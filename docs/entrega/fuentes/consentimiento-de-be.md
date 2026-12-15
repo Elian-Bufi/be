@@ -17,7 +17,7 @@
 
 *Qué es este documento, cuándo se usa y qué falta para que valga.*
 
-> **Aviso importante.** **Es un borrador para que lo revise un abogado matriculado.** Lo escribí siguiendo la Ley 25.326 y lo que BE hace hoy en el código, pero no es asesoramiento legal. Antes de mandarlo, hay que completar lo marcado **[A COMPLETAR]** y resolver con el abogado lo marcado **[A CONFIRMAR CON ABOGADO]**.
+> **Aviso importante.** **Es un borrador para que lo revise un abogado matriculado.** Lo escribimos siguiendo la Ley 25.326 y lo que BE hace hoy en el código, pero no es asesoramiento legal. Antes de mandarlo, hay que completar lo marcado **[A COMPLETAR]** y resolver con el abogado lo marcado **[A CONFIRMAR CON ABOGADO]**.
 
 ### Para qué sirve
 

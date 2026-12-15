@@ -119,7 +119,7 @@ Paquete compartido que se compila con la app, el website y la API: los contratos
 
 *Un monolito modular: una sola aplicación dividida en 39 módulos de NestJS, agrupados de lo que ve la persona a lo que sostiene a todos.*
 
-![Figura 2: Los 39 módulos de la API en cinco franjas, con sus rutas HTTP y sus clases inyectables. La barra es proporcional a las rutas; los de fondo gris son globales](pendiente)
+![Figura 2: Los 39 módulos de la API en cinco franjas, con sus rutas HTTP y sus clases inyectables. La barra es proporcional a las rutas; los de fondo gris son globales](la-arma-la-herramienta)
 
 ## 1.1 Las dependencias
 
@@ -258,7 +258,7 @@ Se cuentan los archivos de pantalla: las pantallas completas y las piezas grande
 
 **Tabla 3.** Las pantallas de la app, agrupadas por tema.
 
-| Tema | Pantallas | Cuáles |
+| Tema | Pantallas | Las principales |
 | --- | --- | --- |
 | Acceso | 10 | login, registro, acceso con Google, inicio del acceso, recuperación, recuperar el acceso, antes de seguir, la presentación de la primera vez, invitación, consentimiento |
 | Inicio | 12 | inicio, tarjeta de inicio, la tira de la semana, inicio de Nutrición, de Entrenamiento, de mediciones y de información, «Completá tus datos», «Tu día» (el registro diario), sus últimos 14 días, novedades, notas de coordinación |
@@ -275,7 +275,7 @@ Se cuentan los archivos de pantalla: las pantallas completas y las piezas grande
 
 Los gráficos ponen la historia de la persona sobre un mismo eje del tiempo, en el lugar donde el profesional decide: al elegir un ejercicio, al escribir una carga o al ajustar un objetivo. Ninguno escribe en el plan, y todos salen de las mismas cuatro capas.
 
-![Figura 4: Las cuatro capas de los gráficos. Cada una usa la de abajo: el website dibuja con piezas comunes, pide los datos a la API y toma del paquete compartido qué serie es cada una y cómo se marca](pendiente)
+![Figura 4: Las cuatro capas de los gráficos. Cada una usa la de abajo: el website dibuja con piezas comunes, pide los datos a la API y toma del paquete compartido qué serie es cada una y cómo se marca](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Lo que ve el profesional

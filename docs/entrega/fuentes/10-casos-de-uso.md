@@ -26,7 +26,7 @@ Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos 
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
-![Figura 1: El mapa de los 64 casos, por módulo. El color dice quién inicia cada uno](pendiente)
+![Figura 1: El mapa de los 64 casos, por módulo. El color dice quién inicia cada uno](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Acceso y cuenta8 casos
@@ -72,7 +72,7 @@ Los identificadores siguen la numeración de la especificación del proyecto y s
 
 Cada caso tiene una ficha breve, siempre con la misma forma. Esta es la de UC-P13, el caso en el que el profesional de Nutrición cierra un período con una revisión.
 
-![Figura 2: Las partes de una ficha, sobre el caso UC-P13](pendiente)
+![Figura 2: Las partes de una ficha, sobre el caso UC-P13](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - UC-P13 · PRINCIPAL
@@ -95,7 +95,7 @@ Cada caso tiene una ficha breve, siempre con la misma forma. Esta es la de UC-P1
 
 Los diagramas siguen la notación de casos de uso de UML. BE es la frontera: los actores quedan afuera y todo lo que hace el sistema, también lo que pasa sin pantalla, queda adentro. Evaluar la autorización (UC-I02) y auditar (UC-I03) los incluye casi todo caso, así que no se dibujan en cada diagrama para no tapar lo importante: figuran en cada ficha y en la Tabla 4.
 
-![Figura 3: Los elementos de los diagramas](pendiente)
+![Figura 3: Los elementos de los diagramas](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Actor
@@ -132,7 +132,7 @@ Los diagramas siguen la notación de casos de uso de UML. BE es la frontera: los
 
 Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: aceptar, autorizar, ver qué le toca, registrar y ver su evolución.
 
-![Figura 4: Los casos que inicia la persona](pendiente)
+![Figura 4: Los casos que inicia la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Persona
@@ -158,7 +158,7 @@ Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 
 Es el actor con más casos: 32. Trabaja en el website y repite el mismo circuito en cada área (evaluar, diseñar, activar y revisar), con la historia de la persona a la vista mientras decide.
 
-![Figura 5: Los casos que inicia el profesional](pendiente)
+![Figura 5: Los casos que inicia el profesional](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Profesional
@@ -184,7 +184,7 @@ Es el actor con más casos: 32. Trabaja en el website y repite el mismo circuito
 
 Participa en 9 casos, y en ninguno ve datos de salud. Decide quién opera en BE y en qué área, deja escrito por qué y atiende lo que se le pide.
 
-![Figura 6: Los casos en los que participa Administración](pendiente)
+![Figura 6: Los casos en los que participa Administración](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Administración
@@ -456,7 +456,7 @@ En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revis
 
 Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir los propios datos y cerrar la cuenta. La cuenta es de quien la crea y es una sola, entre con su contraseña o con Google. El profesional entra con su contraseña o con Google; Administración, que decide quién opera en BE, confirma además con un segundo factor.
 
-![Figura 9: Casos de uso de Acceso y cuenta](pendiente)
+![Figura 9: Casos de uso de Acceso y cuenta](la-arma-la-herramienta)
 
 > **UC-P25 · Registrar la cuenta y el perfil propio.** Principal · Persona o profesional · App y website
 >
@@ -609,7 +609,7 @@ Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir 
 
 Quién trabaja como profesional en BE y en qué área. El profesional no se declara solo: Administración verifica su matrícula o su formación fuera de BE, lo incorpora y después decide sobre cada área, siempre con un fundamento que queda registrado. Administración no ve datos de salud.
 
-![Figura 10: Casos de uso de Profesionales y Administración](pendiente)
+![Figura 10: Casos de uso de Profesionales y Administración](la-arma-la-herramienta)
 
 > **UC-P01 · Incorporar a un profesional.** Principal · Administración · Website, con segundo factor
 >
@@ -699,7 +699,7 @@ Quién trabaja como profesional en BE y en qué área. El profesional no se decl
 
 Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo no es consentir: el permiso sobre los datos de un área es un acto propio de la persona, que puede retirar cuando quiera, con efecto desde ese momento. Son datos de salud: sin ese permiso, el profesional no ve nada.
 
-![Figura 11: Casos de uso de Vínculo y permisos](pendiente)
+![Figura 11: Casos de uso de Vínculo y permisos](la-arma-la-herramienta)
 
 > **UC-P04 · Invitar a una persona o pedirle un vínculo.** Principal · Profesional · Website
 >
@@ -792,7 +792,7 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 
 El circuito completo de un área: la evaluación y el objetivo, el plan en borrador, la activación como versión, lo que la persona registra en la app y la revisión que decide cómo sigue. Cada versión queda unida a lo que se registró mientras rigió.
 
-![Figura 12: Casos de uso de Nutrición](pendiente)
+![Figura 12: Casos de uso de Nutrición](la-arma-la-herramienta)
 
 > **UC-P09 · Registrar la evaluación y el objetivo nutricional.** Principal · Profesional de Nutrición · Website
 >
@@ -910,7 +910,7 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 
 El mismo circuito, con la prescripción serie por serie, la sesión guiada en el teléfono y la historia de cada ejercicio a la vista mientras se planifica: «La vez pasada», el historial y el 1RM estimado (Epley).
 
-![Figura 13: Casos de uso de Entrenamiento](pendiente)
+![Figura 13: Casos de uso de Entrenamiento](la-arma-la-herramienta)
 
 > **UC-P14 · Registrar la evaluación y el objetivo de entrenamiento.** Principal · Profesional de Entrenamiento · Website
 >
@@ -1046,7 +1046,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 
 Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borran y la evolución de cada medida en el tiempo, siempre dentro del mismo protocolo, método y unidad. Y las fotos de chequeo, que la persona saca en la app y comparte, si quiere, con un permiso propio.
 
-![Figura 14: Casos de uso de Antropometría](pendiente)
+![Figura 14: Casos de uso de Antropometría](la-arma-la-herramienta)
 
 > **UC-P19 · Registrar una toma.** Principal · Profesional de Antropometría · Website
 >
@@ -1139,7 +1139,7 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 
 Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. También el informe con que el profesional explica cada revisión y que la persona lee en su app. Los gráficos no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 
-![Figura 15: Casos de uso de Seguimiento y análisis](pendiente)
+![Figura 15: Casos de uso de Seguimiento y análisis](la-arma-la-herramienta)
 
 > **UC-P23 · Ver la cartera y las revisiones pendientes.** Principal · Profesional · Website
 >
@@ -1272,7 +1272,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 
 Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué se probó antes y decidir con más información.
 
-![Figura 16: Casos de uso de la historia anterior](pendiente)
+![Figura 16: Casos de uso de la historia anterior](la-arma-la-herramienta)
 
 > **UC-P34 · Autorizar la historia anterior de un área.** Principal · Persona · App
 >
@@ -1320,7 +1320,7 @@ Cuando la persona cambia de profesional, su historia sigue con ella. El profesio
 
 El pedido de información con plantillas que tienen versión, los hábitos que la persona declara, el centro de novedades y los avisos al teléfono, que nunca llevan datos de salud.
 
-![Figura 17: Casos de uso de Información, novedades y avisos](pendiente)
+![Figura 17: Casos de uso de Información, novedades y avisos](la-arma-la-herramienta)
 
 > **UC-P32 · Pedir información a la persona.** Principal · Profesional autorizado · Website
 >

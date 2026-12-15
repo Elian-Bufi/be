@@ -426,11 +426,11 @@ Si la persona cambia o suma un profesional, no empieza de cero: con su autorizac
 
 Los gráficos ponen la historia en el tiempo: lo que la persona hizo la vez pasada, cómo evolucionó el 1RM estimado de un ejercicio con las versiones del plan de fondo, la alimentación día por día y por semana, y cada toma frente a la primera y a la anterior. Se prueban en el dominio y en el website: que dibujen lo que dice la tabla, que «sin dato» nunca sea cero, que no muestren nada de un área sin acceso y que ninguna palabra califique a la persona.
 
-![Figura 4: El historial de la sentadilla de Diego Sosa, como lo ve el Prof. Martín Acosta: el 1RM estimado (Epley) sesión a sesión, con la versión del plan de fondo. Captura real del website, en Claro, de la corrida 43768543897 de la herramienta de capturas](pendiente)
+![Figura 4: El historial de la sentadilla de Tomás M., como lo ve la Lic. Julieta Arce: el 1RM estimado (Epley) sesión a sesión, con la versión del plan de fondo. Captura del website, en Claro](figuras/11-casos-de-prueba/fig-4.png)
 
 **La herramienta de capturas.** Además de las pruebas, un trabajo de la CI levanta la API, el website y la historia sintética de Diego Sosa en un PostgreSQL propio, entra como el Prof. Martín Acosta y como la Lic. Sofía Paz y fotografía cada gráfico **en Claro y en Azul noche, a 1024, 1280, 1440 y 1920 de ancho**. No da un resultado de pasa o falla: deja la evidencia para mirar cómo se ven, con un índice que dice qué es cada imagen y si algo se desborda.
 
-En su corrida 43768543897, del 23 de noviembre de 2026, con el mismo website y la misma API que la rama principal, fotografió 13 pantallas de gráficos en los dos temas y los cuatro anchos, sin ninguna falla.
+La figura 4 muestra uno de esos gráficos en la historia de Tomás M., como lo ve la Lic. Julieta Arce en «Analizar»: el 1RM estimado (Epley) de la sentadilla trasera con barra sesión a sesión, con las versiones del plan de fondo y, debajo, la tabla con cada serie que entró en la estimación.
 
 La herramienta es `EVIDENCIA/GRAFICOS/herramientas/capturas.mjs`, y la corre `.github/workflows/capturas-de-los-graficos.yml`. No bloquea la integración: se corre a pedido.
 
@@ -515,5 +515,5 @@ El resultado observado se escribe tal cual se vio. Si algo no se comporta como d
 > 4. Los recorridos en el navegador: `test/navegador/recorridos.mjs` y `test/navegador/LEEME.md`.
 > 5. Las pruebas de carreras sin pausas: `test/integration/soporte-concurrencia.ts`. El mecanismo del retiro: la función `be_bloquear_lo_que_corta` de la base y `apps/api/src/autorizacion/pdp.service.ts`.
 > 6. Compartir y la historia anterior: `docs/paquetes/WP-COMPARTIR.md` y `docs/paquetes/WP-HISTORIA-ANTERIOR.md`, con sus tablas de verificación.
-> 7. Las capturas de los gráficos: `EVIDENCIA/GRAFICOS/herramientas/capturas.mjs` y su corrida 43768543897, del 23 de noviembre de 2026.
+> 7. Las capturas de los gráficos: `EVIDENCIA/GRAFICOS/herramientas/capturas.mjs` y `.github/workflows/capturas-de-los-graficos.yml`.
 > 8. Los casos de uso, en el entregable 10; los requisitos, en el 12 y el 13; los pasos de las pruebas manuales, en «Cómo probar BE».

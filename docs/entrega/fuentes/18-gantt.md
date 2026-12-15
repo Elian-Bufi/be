@@ -28,7 +28,7 @@ La construcción, del núcleo a la entrega al tutor, llevó **10 semanas, del 16
 - **25/11** entrega al tutor: Antes de la mesa examinadora.
 - **18/12** la defensa: Ante la mesa examinadora.
 
-![Figura 1: Los hitos del proyecto](pendiente)
+![Figura 1: Los hitos del proyecto](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 18/9

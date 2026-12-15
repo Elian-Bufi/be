@@ -50,7 +50,7 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerpo suele tener más de un profesional. La nutricionista arma un plan en un documento y lo manda por mensajería; el entrenador hace lo mismo por su lado; las mediciones quedan en una planilla, y lo que la persona hace, si lo anota, queda en una app de consumo. Cada uno ve su parte, y solo en la consulta. Nadie mira a la persona entera ni puede reconstruir por qué se decidió lo que se decidió. Y cuando la persona cambia de profesional, el nuevo empieza de cero.
 
-![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](pendiente)
+![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Hoy
@@ -66,13 +66,13 @@ Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerp
 
 Cuando una profesional de Nutrición abre la ficha de una persona, ve su área con todo el detalle. Si la persona también entrena y se mide con otros profesionales, y lo autoriza, ve además el resumen de esas áreas y su plan vigente, los hábitos que la persona eligió compartirle y las notas que le dejan los otros profesionales. Todo cae sobre la misma línea del tiempo: cada plan activado, cada comida y cada sesión registradas, cada toma y cada revisión, en el orden en que pasaron. Así el profesional entiende el cuerpo como un sistema, y no solo su área.
 
-![Figura 3: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 3: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 1.3 Cada cambio, con su porqué
 
 Un plan activado no se modifica: el siguiente es otra versión, y la anterior queda unida a lo que la persona registró mientras estuvo vigente. Lo que importa es lo que eso permite: saber qué planes tuvo la persona y cómo los hizo, comparar un período con el siguiente, ver qué pasó después de cada modificación del plan y entender por qué se tomó cada decisión. Cuando alguien corrige un dato, la corrección se agrega y cita al original, así que siempre se puede reconstruir qué se sabía en cada momento.
 
-![Figura 4: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 4: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 1.4 Comparar para ver patrones
 
@@ -89,17 +89,17 @@ Cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una co
 
 La cuenta y la historia son de la persona. Cuando termina un acompañamiento, ese profesional deja de ver sus datos, pero la historia no se pierde: la persona la sigue viendo y la puede descargar. Cuando empieza con un profesional nuevo de la misma área, puede autorizarlo a ver su historia anterior: los planes que tuvo, lo que registró, sus tomas y las decisiones de cada revisión, en solo lectura y marcadas como de otro profesional. Las notas privadas del profesional anterior no se comparten, y la autorización se puede retirar en cualquier momento. El profesional nuevo ve qué se probó antes con la persona, qué pasó y en qué contexto, y decide con más información.
 
-![Figura 5: Cuando la persona cambia de profesional, su historia sigue con ella](pendiente)
+![Figura 5: Cuando la persona cambia de profesional, su historia sigue con ella](la-arma-la-herramienta)
 
 ## 1.6 El ciclo y la revisión
 
 Una vez que la persona aceptó el vínculo y autorizó el área, el trabajo entre los dos se lee como un ciclo: medir, planificar, ejecutar, revisar y ajustar. La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anteriores y volver a tomar.
 
-![Figura 6: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](pendiente)
+![Figura 6: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](la-arma-la-herramienta)
 
 Mirar los datos no es revisar. Una revisión registra la evidencia, la interpretación, el resultado, el fundamento y la próxima acción, y su resultado es uno de seis. Con eso, la próxima vez que alguien mire la historia sabe qué se decidió y por qué.
 
-![Figura 7: Los seis resultados de una revisión y lo que cada uno hace con el plan](pendiente)
+![Figura 7: Los seis resultados de una revisión y lo que cada uno hace con el plan](la-arma-la-herramienta)
 
 ## 1.7 Qué ve cada uno
 
@@ -125,7 +125,7 @@ Administración no ve datos de salud: de un alimento cargado a mano o de una rec
 
 BE tiene dos usuarios que se necesitan entre sí. **La profesional o el profesional** elige la herramienta y la paga: es quien arma el seguimiento, revisa y decide. **La persona** no paga: sigue su plan y registra desde el teléfono, y sin sus registros no hay nada que revisar.
 
-![Figura 8: Los dos usuarios de BE: quién elige y paga, y quién lo usa todos los días](pendiente)
+![Figura 8: Los dos usuarios de BE: quién elige y paga, y quién lo usa todos los días](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Elige y paga
@@ -156,7 +156,7 @@ La persona usa la app donde come y entrena: ve lo que tiene para hoy, registra c
 
 1. **Habilita** (Administración): Habilita al profesional en un área, con un fundamento que queda registrado.
 2. **Invita** (Profesional): Con un link, un QR o un código de un solo uso.
-3. **Acepta y autoriza** (Persona): El vínculo y el permiso del área: dos actos distintos.
+3. **Acepta y autoriza** (Persona): Acepta el vínculo y enseguida ve todos los permisos juntos, en una sola pantalla: aceptar y autorizar siguen siendo dos actos distintos.
 4. **Pide información** (Profesional): Un formulario de inicio; la persona elige quién ve sus hábitos.
 5. **Evalúa y planifica** (Profesional): La evaluación, el objetivo y el plan, en un borrador que se guarda solo.
 6. **Activa** (Profesional): «Revisar y activar…»: la versión queda fija y la persona recibe el aviso.

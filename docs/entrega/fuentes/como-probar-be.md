@@ -43,7 +43,7 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 
 ## 1.2 Los enlaces
 
-![Figura 1: Los dos enlaces de BE, con su código QR. El de la app baja siempre la última](pendiente)
+![Figura 1: Los dos enlaces de BE, con su código QR. El de la app baja siempre la última](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - La app para Android: https://github.com/Elian-Bufi/be/releases/latest/download/be.apk. Desde el teléfono: se escanea el código con la cámara y baja el archivo «be.apk». El website también la ofrece en su portada, con «Bajar BE».
@@ -146,9 +146,9 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | **Carolina R.**, 34 años | La composición corporal: dos déficits con un mantenimiento en el medio, con un plan sin carne ni pescado. Es la cuenta de la app. | En Antropometría, la evolución «Por medida» y «Por método»; en «Patrones», el peso y la energía en el mismo tiempo, sin afirmar causas. |
 | **Silvia D.**, 58 años | La que recién empieza, por indicación médica: su plan siguiente en preparación, un pedido de información sin responder, y Nutrición con otra colega, la Lic. Natalia Y. | En el «Espacio profesional», su plan siguiente con «Seguir el borrador», y el pedido de información que todavía no respondió. En la ficha, lo que Silvia comparte de Nutrición y las notas de coordinación con la colega. |
 
-![Figura 2: «Analizar», con el 1RM estimado de un ejercicio y las versiones del plan de fondo. Captura del website](pendiente)
+![Figura 2: «Analizar» de Tomás M.: el 1RM estimado (Epley) de la sentadilla trasera con barra y las versiones del plan de fondo. Captura del website](figuras/como-probar-be/fig-2.png)
 
-![Figura 3: La historia anterior de Valeria Q., en solo lectura y marcada como de otro profesional. Captura del website](pendiente)
+![Figura 3: La historia anterior de Entrenamiento de Valeria Q., en solo lectura y marcada como de otro profesional. Captura del website](figuras/como-probar-be/fig-3.png)
 
 # 5. Administración, en el website
 
@@ -221,7 +221,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 - **«En el tiempo» → «Historial»:** el 1RM estimado, una estimación por sesión con las versiones del plan de fondo, y cada estimación dice con qué serie salió («estimado con 5 reps a RPE 8 · 100 kg»).
 - **«Abrir en Analizar»** lleva el ejercicio a «Analizar». Ahí las métricas se ven «Alineadas» o «Superpuestas», y «Armá tu gráfico» junta hasta tres series de distintas áreas. Cuando se superponen dos áreas, el gráfico lo dice: «Coinciden en el tiempo; esto no prueba que una cosa cause la otra.»
 
-![Figura 5: El editor de Entrenamiento con la tabla de series y sus límites, y «Configurar plan» con la «Intensidad del plan». Captura del website](pendiente)
+![Figura 5: El editor de Entrenamiento con la tabla de series y sus límites, y «Configurar plan» con la «Intensidad del plan». Captura del website](figuras/como-probar-be/fig-5.png)
 
 ## 6.6 Retirar algo en «Quién ve qué»
 

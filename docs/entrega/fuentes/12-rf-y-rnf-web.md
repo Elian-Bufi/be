@@ -24,7 +24,7 @@
 
 **Cómo se comprueba.** Cada requisito funcional se sigue hasta su caso de uso (documento 10); los que no tienen un caso de prueba propio en el documento 11 están marcados. Cada no funcional dice con qué criterio se mide, en qué escenario se pone a prueba y dónde está la evidencia, en el repositorio del proyecto.
 
-![Figura 1: Los 57 requisitos funcionales del website, por grupo. Cada baldosa es un requisito, con su número y su prioridad](pendiente)
+![Figura 1: Los 57 requisitos funcionales del website, por grupo. Cada baldosa es un requisito, con su número y su prioridad](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Cuenta y acceso8 requisitos
@@ -113,7 +113,7 @@ La persona también entra al website para ver su cuenta, sus vínculos y sus per
 
 Los requisitos no son una lista suelta: cada grupo sostiene una parte del valor de BE.
 
-![Figura 2: Lo que aporta el website y los requisitos que lo sostienen](pendiente)
+![Figura 2: Lo que aporta el website y los requisitos que lo sostienen](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 01. La persona, en el tiempo
@@ -140,16 +140,15 @@ Los requisitos no son una lista suelta: cada grupo sostiene una parte del valor 
 
 La pantalla que más requisitos junta es el editor de planes. Así se ve el de Entrenamiento, con lo que resuelve cada parte.
 
-![Figura 3: El editor de Entrenamiento, con los requisitos que resuelve cada parte. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](pendiente)
+![Figura 3: El editor de Entrenamiento, con la versión en preparación del plan de Tomás M. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](figuras/12-rf-y-rnf-web/fig-3.png)
 
-> **Texto de la figura:**
-> - 1. **RF-042** (de la app, documento 13). «Camila Ortiz no la ve»: en la app, la persona solo ve la versión activa, nunca la que está en preparación.
-> - 2. **RF-039 y RNF-REL-001.** El plan en preparación se guarda solo, y «Guardado» aparece cuando el servidor lo confirma.
-> - 3. **RF-041.** «Revisar y activar…» activa el plan como una versión que no cambia.
-> - 4. **RF-041.** «Panel» abre «Antes de activar»: lo que impide activar y lo que queda sin completar.
-> - 5. **RF-039.** La fase, su propósito y las sesiones, con sus días.
-> - 6. **RF-040 y RF-045.** «Detalle y fuerza estimada» abre el cuadro del ejercicio: «La vez pasada», serie por serie, y la fuerza estimada (Epley).
-> - 7. **RF-040.** La prescripción por serie: repeticiones, carga, el esfuerzo (RIR o RPE) y el descanso, cada uno con su mínimo, su máximo y su paso.
+**En la figura:**
+
+- **RF-042** (de la app, documento 13). «Tomás M. no la ve»: en la app, la persona solo ve la versión activa, nunca la que está en preparación.
+- **RF-039 y RNF-REL-001.** El plan en preparación se guarda solo, y «Guardado» aparece cuando el servidor lo confirma.
+- **RF-041.** «Revisar y activar…» activa el plan como una versión que no cambia; «Nada impide activar» resume lo que revisa «Antes de activar».
+- **RF-039.** La fase, sus sesiones y, al costado, el almanaque del plan.
+- **RF-040.** La prescripción por serie: las aproximaciones arriba de las efectivas, y las repeticiones, la carga, el RIR y el descanso de cada una.
 
 # 2. Cómo leer este documento
 
@@ -159,7 +158,7 @@ La pantalla que más requisitos junta es el editor de planes. Así se ve el de E
 
 Cada requisito conserva el número de la especificación del proyecto, por eso la numeración tiene saltos. Cada uno está asignado al canal donde se usa: el website, la app o los dos. Los compartidos, y los que resuelve el servidor sin pantalla propia, aparecen en este documento; los que también usa la app están además en el de la app (13). La línea «Funciona en» de cada uno dice dónde se ve.
 
-![Figura 4: Los 57 requisitos funcionales de este documento, por canal](pendiente)
+![Figura 4: Los 57 requisitos funcionales de este documento, por canal](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - **32** solo en el website
@@ -242,15 +241,14 @@ Evaluación y objetivo, plan en borrador, activación como versión, registro de
 
 El mismo circuito, con la prescripción por serie, la corrección sin borrar y el historial de cada ejercicio.
 
-![Figura 5: El historial de un ejercicio en «Analizar», con el 1RM estimado (Epley) y las versiones del plan de fondo. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](pendiente)
+![Figura 5: El historial de un ejercicio en «Analizar», con el 1RM estimado (Epley) y las versiones del plan de fondo. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](figuras/12-rf-y-rnf-web/fig-5.png)
 
-> **Texto de la figura:**
-> - 1. **RF-045.** El 1RM estimado (Epley): una estimación hecha con una serie, que solo ve el profesional.
-> - 2. **RF-045.** Cada versión del plan es una franja: cada estimación se lee contra el plan que regía ese día.
-> - 3. **RF-045.** La lectura de la fecha elegida: la serie de origen, quién la escribió, «Cómo se calculó» y «Ver la sesión».
-> - 4. La diferencia con la estimación anterior, en su unidad, y cuánto mueve la cuenta un RIR de diferencia.
-> - 5. Lo que no tiene estimación se dice, con su motivo; nunca se dibuja como cero.
-> - 6. **RNF-ACC-001.** La tabla equivalente: cada estimación con su serie, su autor y su cálculo.
+**En la figura:**
+
+- **RF-045.** El 1RM estimado (Epley): una estimación hecha con una serie, que solo ve el profesional.
+- **RF-045.** Cada versión del plan es una franja: cada estimación se lee contra el plan que regía ese día.
+- **RF-045.** La lectura de la fecha elegida: la serie de origen, quién la escribió, «Cómo se calculó» y «Ver la sesión».
+- La estimación anterior, en su unidad, y cuánto mueve la cuenta un RIR de diferencia.
 
 | RF | Requisito y qué pide | P | Cómo lo resuelve BE |
 | --- | --- | --- | --- |
@@ -276,12 +274,12 @@ Tomas, cálculos reproducibles, correcciones sin borrar y la evolución del cuer
 | **RF-049**<br>compartido | **Ver la evolución antropométrica.** Comparar tomas en el tiempo con período, unidad y procedencia a la vista. | P0 | «Desde el inicio y desde la anterior» pone cada medida de una toma frente a la primera y a la anterior, con los días entre fechas. Además, el perfil por sitio entre dos tomas y la masa grasa según cada método, en un eje común. Si la persona le compartió sus fotos de chequeo, «Fotos de chequeo» compara dos chequeos de una misma pose, «Lado a lado» o con la «Cortina», un deslizador que también se mueve con el teclado. La persona ve su evolución en la app.<br>*Funciona en: website y app.* |
 | **RF-050**<br>website | **Corregir o anular una medición.** Corregir o anular conservando el original y el motivo. | P0 | Nada se sobrescribe; la anulación queda como estado del registro, con su motivo.<br>*Funciona en: website.* |
 
-![Figura 6: «Desde el inicio y desde la anterior»: cada medida de una toma frente a la primera y a la anterior. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](pendiente)
+![Figura 6: «Desde el inicio y desde la anterior»: cada medida de una toma frente a la primera y a la anterior. Fuente: Captura del website en el tema Claro, a 1280 de ancho (recorte). La persona del ejemplo es sintética](figuras/12-rf-y-rnf-web/fig-6.png)
 
-> **Texto de la figura:**
-> - 1. **RF-049.** Contra qué tomas se compara: la primera y la anterior, con el mismo protocolo, método y unidad.
-> - 2. Desde cuándo se leyeron las tomas.
-> - 3. **RF-049.** Una resta con su signo, su unidad y los días entre las tomas: muestra el cambio, sin calificarlo.
+**En la figura:**
+
+- **RF-049.** Contra qué tomas se compara: la primera y la anterior, y desde cuándo.
+- **RF-049.** Una resta con su signo, su unidad y los días entre las tomas: muestra el cambio, sin calificarlo.
 
 ## 3.7 Seguimiento y coordinación (8)
 
@@ -404,7 +402,7 @@ Con el informe, el profesional explica su revisión de Nutrición o de Entrenami
 
 Los no funcionales conservan el número de la especificación. Valen para el website y, cuando los resuelve el servidor, también para la app. Los siete propios del informe de revisión están con él, en 3.10. Las pruebas de integración están en `test/integration`, contra PostgreSQL 16 real; los recorridos del navegador, en `test/navegador`. Las dos capas corren en la verificación de cada cambio.
 
-![Figura 7: Los 32 requisitos no funcionales del website, por categoría, con su prioridad](pendiente)
+![Figura 7: Los 32 requisitos no funcionales del website, por categoría, con su prioridad](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Seguridad5 requisitos

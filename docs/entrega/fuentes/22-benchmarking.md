@@ -19,12 +19,12 @@
 
 - **9** plataformas relevadas: para profesionales de entrenamiento, nutrición y salud
 - **9 de 9** tienen app o portal: para la persona
-- **0 de 9** dejan decidir a la persona: quién ve cada área
+- **0 de 9** en ninguno se encontró: que la persona decida quién ve cada área
 - **49–69** dólares por mes, para 20 personas: en las plataformas internacionales
 
 *Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda y páginas de precios (20/10, 12/11 y 13/11/2026).*
 
-![Figura 1: Dónde queda cada producto según quién decide el acceso a los datos y cuántas áreas de BE cubre](pendiente)
+![Figura 1: Dónde queda cada producto según quién decide el acceso a los datos y cuántas áreas de BE cubre](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Decide la persona, por área
@@ -46,7 +46,7 @@
 
 BE es software para profesionales, así que la comparación central es con plataformas para profesionales. Las apps de consumo, como MyFitnessPal, quedan como referencia de lo que la persona ya conoce.
 
-![Figura 2: Los tres grupos del relevamiento](pendiente)
+![Figura 2: Los tres grupos del relevamiento](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 4. Plataformas para entrenamiento
@@ -74,7 +74,7 @@ BE es software para profesionales, así que la comparación central es con plata
 
 *Siete preguntas a cada producto. El solapamiento es amplio; la diferencia está en una sola columna.*
 
-![Figura 4: Funciones publicadas por cada producto, según sus propias páginas (20/10/2026). La columna resaltada es la que separa a BE](pendiente)
+![Figura 4: Funciones publicadas por cada producto, según sus propias páginas (20/10/2026). La columna resaltada es la que separa a BE](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Producto
@@ -119,7 +119,7 @@ ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform 
 
 Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 de precio final, unos USD 49.
 
-![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](pendiente)
+![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](la-arma-la-herramienta)
 
 ## 3.2 El detalle
 
@@ -148,7 +148,7 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 
 ## 4.1 El balance
 
-![Figura 6: Dónde se diferencia BE y dónde queda atrás, frente a los nueve productos relevados](pendiente)
+![Figura 6: Dónde se diferencia BE y dónde queda atrás, frente a los nueve productos relevados](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Donde BE se diferencia
@@ -203,5 +203,5 @@ Las conversiones a dólares usan ARS 1.625 por dólar, la cotización del 3/12/2
 > 9. MediFlow. «Software para Nutricionistas: Pacientes, Planes y Seguimiento». mediflow.com.ar/software-para-nutricionistas (consultado el 20/10, el 12/11 y el 13/11/2026).
 > 10. MyFitnessPal. Premium. myfitnesspal.com/premium (consultado el 12 y el 13/11/2026).
 > 11. Capterra. Ficha de Mapple. capterra.co.uk/software/1109062/Mapple (consultado el 12/11/2026).
-> 12. El Economista, «Dólar hoy: cuánto cotiza el jueves 5 de noviembre», y C5N, «Dólar hoy: a cuánto cotiza el 6 de noviembre» (consultados el 12/11/2026).
+> 12. Tipo de cambio: ARS 1.625 por dólar, la cotización del 3/12/2026, la misma de «24 Análisis de viabilidad» y de «21 Buyer persona».
 > 13. BE: la especificación del proyecto y el sistema.
