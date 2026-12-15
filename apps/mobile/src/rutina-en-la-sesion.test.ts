@@ -86,6 +86,13 @@ describe('los renglones de un ejercicio', () => {
     expect(renglonesDelEjercicio([]).avance.completo).toBe(false);
   });
 
+  test('un cardio muestra lo que indica el plan, no «Sin indicar» (la Caminata, capturas del 14/12)', () => {
+    const r = renglonesDelEjercicio([fila(1, { objetivo: objetivo(null, null, null) })], 'RIR', '15 min');
+    expect(r.efectivas[0]).toMatchObject({ numero: 1, plan: '15 min' });
+    expect(r.efectivas[0]!.paraLeer).toBe('Serie 1: 15 min');
+    expect(renglonesDelEjercicio([fila(1, { objetivo: objetivo(null, null, null) })]).efectivas[0]!.plan).toBe('Sin indicar');
+  });
+
   test('los textos no califican ni dicen porcentajes', () => {
     const t = TEXTOS_DE_LA_RUTINA;
     const textos = [...(Object.values(t).filter((x) => typeof x === 'string') as string[]), t.serie(2), t.registradaComo('2 reps'), t.avance(2, 4), t.avanceParaLeer(2, 4), t.pasarA('Zancadas')];

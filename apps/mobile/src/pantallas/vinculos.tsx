@@ -78,7 +78,7 @@ export function PantallaDeVinculos({
         <EstadoDeCarga estado={pendientes.estado} onReintentar={pendientes.recargar} />
         {pendientes.estado.tipo === 'listo' && recibidas.length === 0 ? <Parrafo>{COPY_VINCULO.sinSolicitudes}</Parrafo> : null}
         {/* DL-136: la invitación por código, al lado de lo que llega por solicitud. */}
-        <Boton texto={COPY_INVITACION.tengoUnCodigo} tipo="enlace" onPress={() => ir({ nombre: 'invitacion' })} />
+        <Boton texto={COPY_INVITACION.tengoUnCodigo} tipo="secundario" onPress={() => ir({ nombre: 'invitacion' })} />
         {recibidas.map((s) => (
           <SolicitudRecibida
             key={`${s.relationshipRequestId}:${s.version}`}

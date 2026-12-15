@@ -84,12 +84,15 @@ function Hallazgo({ h, informe, total, ancho }: { h: HallazgoLeido; informe: Inf
           ))}
         </View>
       ) : null}
-      {h.explanation.trim() ? <Parrafo>{h.explanation}</Parrafo> : null}
+      {h.explanation.trim() ? <Parrafo lectura>{h.explanation}</Parrafo> : null}
     </View>
   );
 }
 
-/** El informe registrado, en la revisión de la persona. `enResumen` es la interpretación de la revisión. */
+/**
+ * El informe registrado, en la revisión de la persona. `enResumen` es la interpretación de la revisión. Los textos para
+ * leer van sin guiones que corten palabras (`Parrafo lectura`; crítica de Elián del 15/12).
+ */
 export function InformeDeLaRevision({ informe, enResumen, queSignifica, alCompartir }: { informe: InformeParaLasSalidas; enResumen: string; queSignifica: string; alCompartir: (() => void) | null }) {
   const { width } = useWindowDimensions();
   const ancho = Math.max(260, width - 48);
@@ -97,7 +100,7 @@ export function InformeDeLaRevision({ informe, enResumen, queSignifica, alCompar
   return (
     <>
       <Seccion titulo="En resumen">
-        <Parrafo>{enResumen}</Parrafo>
+        <Parrafo lectura>{enResumen}</Parrafo>
       </Seccion>
       <Seccion titulo="Lo que vio tu profesional">
         <ScrollView horizontal pagingEnabled snapToInterval={ancho + 12} decelerationRate="fast" showsHorizontalScrollIndicator={false} accessibilityHint="Deslizá para ver cada hallazgo">
@@ -109,9 +112,9 @@ export function InformeDeLaRevision({ informe, enResumen, queSignifica, alCompar
       <Seccion titulo="Lo que decidimos">
         <Text style={estilos.decision}>{ETIQUETA_DE_RESULTADO[d.result]}</Text>
         {/* Qué significa ese resultado para tu plan, como en la revisión sin informe. */}
-        <Parrafo tenue>{queSignifica}</Parrafo>
-        <Parrafo>{d.rationale}</Parrafo>
-        {d.nextAction.description.trim() ? <Parrafo>{d.nextAction.description}</Parrafo> : null}
+        <Parrafo tenue lectura>{queSignifica}</Parrafo>
+        <Parrafo lectura>{d.rationale}</Parrafo>
+        {d.nextAction.description.trim() ? <Parrafo lectura>{d.nextAction.description}</Parrafo> : null}
         {d.nextAction.nextReviewAt ? <Dato etiqueta="Próxima revisión" valor={dia(`${d.nextAction.nextReviewAt}T12:00:00Z`)} /> : null}
       </Seccion>
       {alCompartir ? <Boton texto="Guardar o compartir las imágenes" tipo="secundario" onPress={alCompartir} /> : null}

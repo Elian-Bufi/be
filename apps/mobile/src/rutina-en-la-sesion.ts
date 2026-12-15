@@ -101,8 +101,12 @@ export const TEXTOS_DE_LA_RUTINA = {
   reanudaParaCambiar: 'Reanudá la sesión para cambiar de ejercicio.',
 } as const;
 
-/** Los renglones de un ejercicio en «Ver rutina», desde las filas de su tabla (`filasDelEjercicio`). */
-export function renglonesDelEjercicio(filas: readonly FilaDeLaTabla[], notacion: NotacionDelEsfuerzo = 'RIR'): EjercicioEnLaRutina {
+/**
+ * Los renglones de un ejercicio en «Ver rutina», desde las filas de su tabla (`filasDelEjercicio`). En un cardio, el plan
+ * no está en las series sino en la prescripción («15 min · zona 2», `cardioEnPalabras`): llega en `indicadoDelCardio` y
+ * reemplaza al «Sin indicar» que daban sus series vacías (capturas del 14/12, la Caminata).
+ */
+export function renglonesDelEjercicio(filas: readonly FilaDeLaTabla[], notacion: NotacionDelEsfuerzo = 'RIR', indicadoDelCardio: string | null = null): EjercicioEnLaRutina {
   const t = TEXTOS_DE_LA_RUTINA;
   const registradaLaFila = (f: FilaDeLaTabla) => f.estado !== 'sin-registrar';
   const deCalentamiento = filas.filter((f) => f.tipo === 'WARM_UP');
@@ -110,7 +114,7 @@ export function renglonesDelEjercicio(filas: readonly FilaDeLaTabla[], notacion:
     .filter((f) => f.tipo !== 'WARM_UP')
     .map((f): SerieEnLaRutina => {
       const n = f.numero ?? f.setIndex;
-      const plan = f.planificada ? renglonDelPlan(f.objetivo, notacion) : null;
+      const plan = f.planificada ? (indicadoDelCardio ? { texto: indicadoDelCardio, paraLeer: indicadoDelCardio } : renglonDelPlan(f.objetivo, notacion)) : null;
       const registro = f.registrada && registradaLaFila(f) ? renglonDeLoRegistrado(f.registrada, notacion) : null;
       const distinta = registro !== null && (plan === null || registro.texto !== plan.texto) ? t.registradaComo(registro.texto) : null;
       const lectura = [

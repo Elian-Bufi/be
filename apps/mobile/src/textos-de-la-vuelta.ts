@@ -123,6 +123,8 @@ export const TEXTOS_DE_LA_VUELTA = {
   // ─── La medida de la última toma (AV2-07): el cambio, dicho como un dato ─────────────────────
   mediciones: 'Mediciones',
   sinCambioDesde: (fecha: string) => `Sin cambio desde el ${fecha}`,
+  /** De cuándo es la medida de Inicio: la separa del peso de hoy que anota la persona. */
+  tomaDel: (fecha: string) => `Toma del ${fecha}`,
   cambioDesde: (diferencia: string, fecha: string) => `${diferencia} desde el ${fecha}`,
   sinAnteriorComparableOtroGrupo: 'Sin anterior comparable: la toma anterior usó otro protocolo, método o unidad.',
   verLaEvolucion: 'Ver la evolución',

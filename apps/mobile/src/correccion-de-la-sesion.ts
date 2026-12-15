@@ -44,8 +44,9 @@ import {
   tipoDeSerie,
   type TipoDeSerie,
 } from '@be/domain';
+import { cardioDeLaPrescripcion, leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
 import { esfuerzoEnLaFrase, esfuerzoParaEditar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
-import { ANCHO_DE_LA_CASILLA, FILA_VACIA, hayAlgoEscrito, leerFila, MAXIMO_DE_SERIES, origenesDeLaSerie, serieAlTildar, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita, type Unidad } from './series-de-la-sesion';
+import { ANCHO_DE_LA_CASILLA, FILA_VACIA, hayAlgoEscrito, leerFila, MAXIMO_DE_SERIES, origenesDeLaSerie, serieAlTildar, textoDeTiempo, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita, type Unidad } from './series-de-la-sesion';
 
 export type Condicion = 'COMPLETED' | 'COMPLETED_WITH_DEVIATION' | 'NOT_COMPLETED';
 
@@ -88,6 +89,30 @@ export interface EjercicioEnCorreccion {
   readonly filas: readonly FilaEnCorreccion[];
   /** El resumen del ejercicio, en un registro por resumen; `null` en uno por serie. */
   readonly resumen: string | null;
+  /**
+   * DL-199 · un cardio, en un registro por serie: se corrige con lo suyo (cuánto duró, o el resumen con que se
+   * registró), nunca con carga, repeticiones ni RIR. Entonces `filas` va vacío. Ausente: un ejercicio de fuerza.
+   */
+  readonly cardio?: CardioEnCorreccion;
+}
+
+/** Lo de un cardio en la corrección: lo indicado, lo que rige y lo que se escribe. */
+export interface CardioEnCorreccion {
+  /** «30 min · 5 km · zona 2», como lo muestra la sesión. */
+  readonly indicado: string;
+  /** La serie del cardio (la primera del plan). */
+  readonly setIndex: number;
+  /**
+   * `duracion`: se escribe cuánto duró («32:10»), como en el registro rápido. `resumen`: se registró contándolo («15
+   * minutos de caminata») y se corrige ese texto, para mostrar lo mismo que el registro original.
+   */
+  readonly forma: 'duracion' | 'resumen';
+  /** Lo escrito: la duración o el resumen. Arranca con lo que rige. */
+  readonly texto: string;
+  /** La serie registrada que rige (con su duración), o `null`. */
+  readonly antes: SerieEjecutadaApi | null;
+  /** El resumen con que se registró, o `null`. */
+  readonly resumenAntes: string | null;
 }
 
 /** Los motivos de un toque, y «Otro» para escribirlo. */
@@ -162,6 +187,14 @@ export const TEXTOS_DE_LA_CORRECCION = {
   faltaElMotivo: 'Contá por qué corregís el registro.',
   sinCambios: 'La corrección no cambia nada del registro.',
   vaciada: (n: number) => `Anotá la carga o las repeticiones de la serie ${n}, o destildala para quitarla.`,
+  // DL-199: el cardio se corrige con lo suyo.
+  indicado: TEXTOS_DEL_CARDIO.indicado,
+  duracionDelCardio: TEXTOS_DEL_CARDIO.duracion,
+  ayudaDeLaDuracion: TEXTOS_DEL_CARDIO.ayudaDeLaDuracion,
+  resumenDelCardio: 'Cómo fue',
+  cardioRegistrado: (texto: string) => `Registrado: ${texto}`,
+  cardioVaciado: 'Escribí cuánto duró el cardio.',
+  resumenVaciado: 'Contá cómo fue el cardio.',
   sinNingunaSerie: 'Para una sesión realizada, dejá al menos una serie.',
   sinNada: 'Contá cómo fue la sesión.',
   revisaLasSeries: 'Revisá las series marcadas.',
@@ -243,6 +276,22 @@ export function filaDeLaSerie(s: SerieEjecutadaApi, notacion: NotacionDelEsfuerz
 const unidadDe = (u: string | undefined, porDefecto: Unidad): Unidad => (u === 'kg' || u === 'lb' ? u : porDefecto);
 
 /**
+ * DL-199 · lo de un cardio en la corrección, o `null` si la prescripción no es de cardio. Si se registró contándolo,
+ * se corrige ese texto; si no, cuánto duró, con la duración registrada ya escrita («15:00»).
+ */
+export function cardioEnCorreccion(p: SesionConObjetivos['prescriptions'][number], sets: readonly SerieEjecutadaApi[] | null, resumen: string | null): CardioEnCorreccion | null {
+  const c = cardioDeLaPrescripcion(p);
+  if (!c) return null;
+  // Uno registrado con la tabla (más de una serie, o carga y repeticiones sin duración) se corrige como se registró.
+  if (sets && sets.length > 1) return null;
+  const antes = sets?.[0] ?? null;
+  if (antes && antes.durationSeconds == null && (antes.load !== null || antes.completedRepetitions !== null)) return null;
+  if (resumen !== null && !antes) return { indicado: c.indicado, setIndex: c.setIndex, forma: 'resumen', texto: resumen, antes: null, resumenAntes: resumen };
+  const segundos = antes?.durationSeconds ?? null;
+  return { indicado: c.indicado, setIndex: antes?.setIndex ?? c.setIndex, forma: 'duracion', texto: segundos ? textoDeTiempo(segundos) : '', antes, resumenAntes: null };
+}
+
+/**
  * El estado con el que abre la corrección: lo que rige, más lo planificado que no se registró. `sesion` es la de
  * API-SER-02 (con el objetivo de cada serie) o, si no se pudo leer, la de la ocurrencia (`sesionDesdeLaOcurrencia`).
  * DL-202 (EP-D05): `pideElEsfuerzo`, el `askSetEffort` de API-SER-02. Sin pedirlo, un ejercicio con algún esfuerzo
@@ -264,6 +313,12 @@ export function estadoInicial(
     const p = prescripcion(e.prescriptionId);
     const porDefecto = unidadDelEjercicio(p);
     const filas: FilaEnCorreccion[] = [];
+    // DL-199: un cardio se corrige con lo que se registró (cuánto duró o cómo fue), no con la tabla de series.
+    const cardio = forma === 'SET' && p ? cardioEnCorreccion(p, e.sets ?? null, e.executionSummary?.description ?? null) : null;
+    if (cardio) {
+      ejercicios.push({ prescriptionId: e.prescriptionId, nombre: e.prescribedExerciseName, ejecutado: e.substituted ? e.performedExerciseName : null, performedExerciseVersionId: e.performedExerciseVersionId, estaba: true, filas: [], resumen: null, cardio });
+      continue;
+    }
     if (forma === 'SET') {
       for (const s of e.sets ?? []) {
         const planificada = p?.sets.find((x) => x.setIndex === s.setIndex);
@@ -290,6 +345,11 @@ export function estadoInicial(
   for (const p of sesion.prescriptions) {
     if (ejercicios.some((e) => e.prescriptionId === p.prescriptionId)) continue;
     const unidad = unidadDelEjercicio(p);
+    const cardio = forma === 'SET' ? cardioEnCorreccion(p, null, null) : null;
+    if (cardio) {
+      ejercicios.push({ prescriptionId: p.prescriptionId, nombre: p.exerciseName, ejecutado: null, performedExerciseVersionId: p.exerciseVersionId, estaba: false, filas: [], resumen: null, cardio });
+      continue;
+    }
     ejercicios.push({
       prescriptionId: p.prescriptionId,
       nombre: p.exerciseName,
@@ -328,6 +388,8 @@ export type AccionDeCorreccion =
   | { readonly tipo: 'agregar'; readonly prescriptionId: string }
   | { readonly tipo: 'resumen'; readonly prescriptionId: string; readonly texto: string }
   | { readonly tipo: 'resumen-de-sesion'; readonly texto: string }
+  // DL-199: lo escrito en un cardio (cuánto duró, o cómo fue).
+  | { readonly tipo: 'cardio'; readonly prescriptionId: string; readonly texto: string }
   | { readonly tipo: 'motivo'; readonly motivo: MotivoDeCorreccion }
   | { readonly tipo: 'otro-motivo'; readonly texto: string };
 
@@ -373,6 +435,8 @@ export function corregir(e: EstadoDeCorreccion, a: AccionDeCorreccion): EstadoDe
       return cambiarEjercicio(e, a.prescriptionId, (ej) => ({ ...ej, resumen: a.texto }));
     case 'resumen-de-sesion':
       return { ...e, resumenDeSesion: a.texto };
+    case 'cardio':
+      return cambiarEjercicio(e, a.prescriptionId, (ej) => (ej.cardio ? { ...ej, cardio: { ...ej.cardio, texto: a.texto } } : ej));
     case 'motivo':
       return { ...e, motivo: a.motivo };
     case 'otro-motivo':
@@ -391,6 +455,7 @@ export const sePuedeAgregar = (ej: Pick<EjercicioEnCorreccion, 'filas'>): boolea
 
 /** «2 de 3 series registradas» o «Sin registrar», según lo que rige: lo que se escribe todavía no cuenta. */
 export function estadoDelEjercicio(ej: EjercicioEnCorreccion): string {
+  if (ej.cardio) return ej.cardio.resumenAntes !== null ? T.conResumen : ej.cardio.antes?.durationSeconds ? T.cardioRegistrado(textoDeTiempo(ej.cardio.antes.durationSeconds)) : ej.cardio.antes ? TEXTOS_DEL_CARDIO.registrado : T.sinRegistrar;
   if (ej.resumen !== null) return ej.estaba ? T.conResumen : T.sinRegistrar;
   // DL-178: la cuenta es de las series efectivas; el calentamiento se corrige igual, pero no cuenta.
   const efectivas = ej.filas.filter((f) => f.tipo !== 'WARM_UP');
@@ -468,6 +533,25 @@ function serieDeLaFila(f: FilaEnCorreccion): { readonly serie: SerieEjecutadaApi
   return { serie, errores: null };
 }
 
+/**
+ * DL-199 · lo que viaja de un cardio: lo registrado tal cual si no cambió; si no, la serie con la duración escrita (sin
+ * carga, repeticiones ni RIR, como `serieDelCardio`) o el resumen escrito. Uno sin registro y sin nada escrito no viaja;
+ * uno registrado y vaciado no se borra en silencio: es un error en su campo.
+ */
+function ejercicioDelCardio(ej: EjercicioEnCorreccion, c: CardioEnCorreccion): { readonly ejercicio: EjercicioRegistradoEntrada | null } | { readonly error: string } {
+  const base = { prescriptionId: ej.prescriptionId, performedExerciseVersionId: ej.performedExerciseVersionId };
+  const texto = c.texto.trim();
+  if (c.forma === 'resumen') {
+    if (texto === '') return { error: T.resumenVaciado };
+    return { ejercicio: { ...base, executionSummary: { description: texto } } };
+  }
+  if (texto === '') return c.antes ? { error: T.cardioVaciado } : { ejercicio: null };
+  const leida = leerLaDuracionDelCardio(texto);
+  if (!leida.ok) return { error: leida.error };
+  if (c.antes && c.antes.durationSeconds === leida.segundos) return { ejercicio: { ...base, sets: [c.antes] } };
+  return { ejercicio: { ...base, sets: [serieDelCardio(c.setIndex, leida.segundos)] } };
+}
+
 /** El registro corregido que describe el estado, o lo que falta para poder registrarlo. No mira el motivo. */
 export function construirCorreccion(e: EstadoDeCorreccion): ConstruccionDeLaCorreccion {
   const reason = e.comentario.trim() || null;
@@ -483,6 +567,12 @@ export function construirCorreccion(e: EstadoDeCorreccion): ConstruccionDeLaCorr
   }
   const exercises: EjercicioRegistradoEntrada[] = [];
   for (const ej of e.ejercicios) {
+    if (ej.cardio) {
+      const r = ejercicioDelCardio(ej, ej.cardio);
+      if ('error' in r) errores.set(claveDeFila(ej.prescriptionId, ej.cardio.setIndex), { fila: r.error });
+      else if (r.ejercicio) exercises.push(r.ejercicio);
+      continue;
+    }
     const sets: SerieEjecutadaApi[] = [];
     for (const f of ej.filas) {
       const { serie, errores: deLaFila } = serieDeLaFila(f);
@@ -524,7 +614,9 @@ export function pedidoDeCorreccion(e: EstadoDeCorreccion, base: RegistroDeEjecuc
 // ─── Qué cambia ─────────────────────────────────────────────────────────────────────────────────
 
 /** «58 kg · 8 reps · RIR 2»: una serie en una línea corta. Lo que no se anotó no se nombra. DL-192: «RPE 8» en RPE. */
-export function textoCortoDeSerie(s: Pick<SerieEjecutadaApi, 'load' | 'completedRepetitions' | 'rir'>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
+export function textoCortoDeSerie(s: Pick<SerieEjecutadaApi, 'load' | 'completedRepetitions' | 'rir'> & Partial<Pick<SerieEjecutadaApi, 'durationSeconds'>>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
+  // DL-199: la serie de un cardio no tiene carga ni repeticiones: se dice cuánto duró («15:00»).
+  if (!s.load && s.completedRepetitions === null && s.durationSeconds) return textoDeTiempo(s.durationSeconds);
   const partes = [s.load ? cantidad(s.load.value, s.load.unit) : null, s.completedRepetitions === null ? null : `${numero(s.completedRepetitions, 0)} ${COPY_ENTRENAMIENTO.reps.toLowerCase()}`, s.rir === null ? null : esfuerzoEnLaFrase(s.rir, notacion)];
   return partes.filter((p): p is string => p !== null).join(' · ');
 }
@@ -536,7 +628,9 @@ export function textoCortoDeSerie(s: Pick<SerieEjecutadaApi, 'load' | 'completed
  * registrar; lo que se quita se puede deshacer hasta entonces.
  */
 export function cambiosEntre(antes: RegistroCorregido, despues: RegistroCorregido, nombreDe: (prescriptionId: string) => string, notacion: NotacionDelEsfuerzo = 'RIR'): string[] {
-  const textoCorto = (s: Pick<SerieEjecutadaApi, 'load' | 'completedRepetitions' | 'rir'>) => textoCortoDeSerie(s, notacion);
+  const textoCorto = (s: SerieEjecutadaApi) => textoCortoDeSerie(s, notacion);
+  // DL-199: en un cardio cambia cuánto duró, no la carga ni las repeticiones.
+  const mismaSerie = (a: SerieEjecutadaApi, b: SerieEjecutadaApi) => mismosValores(a, b) && (a.load !== null || a.completedRepetitions !== null || (a.durationSeconds ?? null) === (b.durationSeconds ?? null));
   const cambios: string[] = [];
   if (antes.sessionCondition !== despues.sessionCondition) {
     // Con las palabras de las opciones que eligió la persona: «No pude realizarla», no la etiqueta del registro.
@@ -561,7 +655,7 @@ export function cambiosEntre(antes: RegistroCorregido, despues: RegistroCorregid
       const [sa, sd] = [a.find((s) => s.setIndex === i), d.find((s) => s.setIndex === i)];
       if (sa && !sd) cambios.push(`Se quita la serie ${i} de ${nombre} (${textoCorto(sa)})`);
       else if (!sa && sd) cambios.push(`Se suma la serie ${i} de ${nombre}${sd.recordedAs === 'AS_PLANNED' ? `, ${T.comoElPlan}` : ''} (${textoCorto(sd)})`);
-      else if (sa && sd && !mismosValores(sa, sd)) cambios.push(`Cambia la serie ${i} de ${nombre}: ${textoCorto(sa)} → ${textoCorto(sd)}`);
+      else if (sa && sd && !mismaSerie(sa, sd)) cambios.push(`Cambia la serie ${i} de ${nombre}: ${textoCorto(sa)} → ${textoCorto(sd)}`);
     }
     const [ra, rd] = [resumen(antes, id), resumen(despues, id)];
     if (ra !== rd) cambios.push(ra === null ? `${nombre}: se suma un resumen` : rd === null ? `${nombre}: se quita el resumen` : `${nombre}: cambia el resumen`);

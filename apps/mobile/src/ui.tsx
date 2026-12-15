@@ -86,8 +86,23 @@ export function Cifra({ valor, unidad, tamano = 18 }: { valor: string; unidad?: 
  * aviso de ambiente con la «i». Es decorativo: va en `tenue` (DL-170: el cian, solo para lo que se toca). El lector lee
  * el texto, no el ícono.
  */
-export function Parrafo({ children, tenue = false, icono }: { children: ReactNode; tenue?: boolean; icono?: NombreDeIcono }) {
-  const texto = <Text android_hyphenationFrequency="normal" style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
+export function Parrafo({
+  children,
+  tenue = false,
+  icono,
+  lectura = false,
+}: {
+  children: ReactNode;
+  tenue?: boolean;
+  icono?: NombreDeIcono;
+  /**
+   * Un texto para leer de corrido (la revisión y su informe; crítica de Elián del 15/12): sin cortar palabras con guion.
+   * En un renglón ancho, «indica-das» o «si-gue» en medio del texto molestan más de lo que ayudan; el corte con guion
+   * sigue siendo la red de lo angosto (una etiqueta, un botón, una tarjeta chica).
+   */
+  lectura?: boolean;
+}) {
+  const texto = <Text android_hyphenationFrequency={lectura ? 'none' : 'normal'} style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
   if (!icono) return texto;
   return (
     <View style={estilos.parrafoConIcono}>

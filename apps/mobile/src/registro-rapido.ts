@@ -178,9 +178,9 @@ const repeticionesDe = (s: SerieConObjetivo): string | null => {
  */
 export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial<Pick<PrescripcionConObjetivos, 'professionalParameters' | 'suggestedLoad'>>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
   if (p.sets.length === 0) return T.sinSeriesEnElPlan;
-  // DL-199: un cardio se lee con lo suyo («30 min · zona 2»), no como «1 serie».
+  // DL-199: un cardio se lee con lo suyo («30 min · zona 2»), no como «1 serie». Cada número va pegado a su unidad.
   const cardio = cardioDe(p);
-  if (cardio) return cardioEnPalabras(cardio);
+  if (cardio) return cardioEnPalabras(cardio).split(' · ').map(numerosConSuUnidad).join(SEPARADOR);
   // DL-178: la línea resume las series efectivas; el calentamiento se nombra aparte («3 × 8 + 2 de calentamiento»).
   const efectivas = seriesEfectivas(p.sets);
   const calentamiento = p.sets.length - efectivas.length;
@@ -198,8 +198,30 @@ export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial
     carga = valor === null ? null : `${valor} ${[...unidades][0]}`;
   } else if (unidades.size > 1) carga = porSerie(cargas.map((c) => textoDeCarga(c)));
   const series = conCalentamiento(reps === null ? `${numero(n, 0)} ${n === 1 ? 'serie' : 'series'}` : `${numero(n, 0)} × ${reps}`);
-  return [series, rir === null ? null : `${rotuloDelEsfuerzo(notacion)} ${rir}`, carga].filter((x): x is string => x !== null).join(' · ');
+  // Pedido del 15/12: cada parte va entera («4 × 4–6 + 2 de calentamiento», «RIR 2», «16 kg»): el renglón se corta solo
+  // en el «·», nunca entre un número y lo suyo.
+  return [series, rir === null ? null : `${rotuloDelEsfuerzo(notacion)} ${rir}`, carga]
+    .filter((x): x is string => x !== null)
+    .map(sinCorte)
+    .join(SEPARADOR);
 }
+
+/** El espacio que no corta el renglón. */
+export const ESPACIO_SIN_CORTE = ' ';
+/**
+ * El separador de las partes de la línea del plan: el único lugar donde se corta el renglón, y después del «·», que
+ * queda al final del renglón y no al principio del siguiente.
+ */
+export const SEPARADOR_DEL_PLAN = `${ESPACIO_SIN_CORTE}· `;
+const SEPARADOR = SEPARADOR_DEL_PLAN;
+/** El carácter invisible que une: el navegador y Android cortan después de «–» y «/» («6–» y «8»), y con él, no. */
+const UNION = '⁠';
+/** Un rango o una pirámide («6–8», «10/8/6») sin cortes adentro. */
+const sinCorteEnLosRangos = (parte: string): string => parte.replace(/[–/]/g, (c) => `${UNION}${c}${UNION}`);
+/** Una parte de la línea, sin cortes adentro. */
+const sinCorte = (parte: string): string => sinCorteEnLosRangos(parte.replace(/ /g, ESPACIO_SIN_CORTE));
+/** En una parte del cardio, el número pegado a su unidad («15 min», «5 km») y la zona a su número («zona 2»). */
+const numerosConSuUnidad = (parte: string): string => sinCorteEnLosRangos(parte).replace(/(\d) (?=\S)/g, `$1${ESPACIO_SIN_CORTE}`).replace(/(zona|Zona|esfuerzo|Esfuerzo) (?=\d)/g, `$1${ESPACIO_SIN_CORTE}`);
 
 /**
  * La serie que se registra «con lo planificado» (DL-161 `AS_PLANNED`): la carga, las repeticiones y el RIR del objetivo

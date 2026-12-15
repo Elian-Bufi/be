@@ -108,7 +108,7 @@ export function NotaParaTuProfe({
       {lecturaFallo ? (
         <View style={estilos.enviadas}>
           <Parrafo tenue>{T.noSePudoLeer}</Parrafo>
-          <Boton texto={T.reintentar} tipo="enlace" onPress={() => void leer()} />
+          <Boton texto={T.reintentar} tipo="secundario" onPress={() => void leer()} />
         </View>
       ) : null}
       {componiendo ? (
@@ -143,7 +143,7 @@ export function NotaParaTuProfe({
           )}
         </View>
       ) : (
-        <Boton texto={T.otraMas} tipo="enlace" icono="mas" onPress={() => setOtraMas(true)} />
+        <Boton texto={T.otraMas} tipo="secundario" icono="mas" onPress={() => setOtraMas(true)} />
       )}
     </Seccion>
   );

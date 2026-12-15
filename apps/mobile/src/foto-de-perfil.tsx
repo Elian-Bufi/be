@@ -159,7 +159,7 @@ export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { tok
               }}
               alCambiarOcupado={setOcupada}
             />
-            <Boton texto={TEXTOS_DE_LA_FOTO.cerrar} tipo="enlace" onPress={cerrar} deshabilitado={ocupada} />
+            <Boton texto={TEXTOS_DE_LA_FOTO.cerrar} tipo="secundario" onPress={cerrar} deshabilitado={ocupada} />
           </View>
         </View>
       </Modal>

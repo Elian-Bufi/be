@@ -842,7 +842,7 @@ function Repaso({
             {s.lineas.map((l) => (
               <Dato key={l.fieldCode} etiqueta={l.etiqueta} valor={l.valor ?? (obligatorias.has(l.fieldCode) ? V.obligatoriaSinResponder : V.sinResponder)} apilado />
             ))}
-            <Boton texto={V.cambiarParte} etiqueta={V.cambiarParteDe(p.titulo)} tipo="enlace" onPress={() => onCambiar(p.indice)} />
+            <Boton texto={V.cambiarParte} etiqueta={V.cambiarParteDe(p.titulo)} tipo="secundario" onPress={() => onCambiar(p.indice)} />
           </Seccion>
         );
       })}

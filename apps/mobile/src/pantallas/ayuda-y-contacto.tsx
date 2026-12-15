@@ -104,7 +104,7 @@ function UltimoProblemaDeLaApp() {
         {problema.mensaje}
       </Text>
       <Boton texto={T.copiar} tipo="secundario" etiqueta={T.copiarParaLeer} onPress={() => void copiar(problema)} />
-      <Boton texto={T.borrar} tipo="enlace" onPress={() => void borrar()} />
+      <Boton texto={T.borrar} tipo="secundario" onPress={() => void borrar()} />
     </Seccion>
   );
 }

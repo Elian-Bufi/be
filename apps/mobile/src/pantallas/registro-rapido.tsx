@@ -49,6 +49,7 @@ import {
   horaQueSigue,
   horasDisponibles,
   lineaDelPlan,
+  SEPARADOR_DEL_PLAN,
   lineaDeLaSerie,
   loQueVeTuProfesional,
   marcarCambio,
@@ -411,7 +412,7 @@ export function PantallaDeRegistroRapido({
           deshabilitado={ocupado}
         />
       ) : null}
-      <Boton texto={T.pasoAnterior} tipo="enlace" onPress={() => irAPaso(pasoAnterior(ctx, r, paso), r)} deshabilitado={ocupado} />
+      <Boton texto={T.pasoAnterior} tipo="secundario" onPress={() => irAPaso(pasoAnterior(ctx, r, paso), r)} deshabilitado={ocupado} />
     </>
   );
 
@@ -510,7 +511,7 @@ export function PantallaDeRegistroRapido({
               )}
             </View>
           ) : null}
-          {serie.hecha && !abierta ? <Boton texto={T.cambiarLaSerie(rotulo.numero)} tipo="enlace" onPress={() => setAbiertas((a) => new Set(a).add(clave))} /> : null}
+          {serie.hecha && !abierta ? <Boton texto={T.cambiarLaSerie(rotulo.numero)} tipo="secundario" onPress={() => setAbiertas((a) => new Set(a).add(clave))} /> : null}
         </Casilla>
       );
     });
@@ -532,7 +533,7 @@ export function PantallaDeRegistroRapido({
           <Boton texto={T.volverAlFinal} onPress={() => volverAlFinal(p)} />
           <Boton
             texto={T.dejarComoElPlan}
-            tipo="enlace"
+            tipo="secundario"
             icono="deshacer"
             onPress={() => {
               cambiar(dejarComoElPlan(ctx, r, p.prescriptionId));
@@ -559,15 +560,18 @@ export function PantallaDeRegistroRapido({
                 <View style={estilos.textosDelFinal} accessible accessibilityLabel={`${p.exerciseName}. ${plan}. ${texto}`}>
                   <Text style={estilos.lineaDelFinal}>
                     <Text style={estilos.nombreDelFinal}>{p.exerciseName}</Text>
-                    {` · ${plan}`}
+                    {/* El «·» queda pegado al nombre: el renglón se corta después, no antes. */}
+                    {`${SEPARADOR_DEL_PLAN}${plan}`}
                   </Text>
-                  <Text style={[estilos.estadoDelFinal, estado !== 'como-el-plan' && estado !== 'sin-series' && estilos.estadoCambiado]}>{texto}</Text>
+                  {/* Pedido del 15/12: la pista («Anotá cuánto duró.») es texto de ayuda, tenue y sin negrita: en celeste y
+                      negrita parecía un enlace. La acción es el botón «Anotar» de al lado. */}
+                  <Text style={estilos.estadoDelFinal}>{texto}</Text>
                 </View>
                 {/* Sin series en el plan no hay qué cambiar: se cuenta en la nota. */}
                 {estado === 'sin-series' ? null : (
                   <Boton
                     texto={anotar ? T.anotar : T.cambiar}
-                    tipo="enlace"
+                    tipo="secundario"
                     etiqueta={anotar ? T.anotarEjercicio(p.exerciseName) : T.cambiarEjercicio(p.exerciseName)}
                     onPress={() => abrirCambio(p.prescriptionId)}
                   />
@@ -765,7 +769,6 @@ const estilos = estilosPorTema((COLOR) => ({
   lineaDelFinal: { fontSize: 16, lineHeight: 23, color: COLOR.texto },
   nombreDelFinal: { fontWeight: '700' },
   estadoDelFinal: { fontSize: 14, lineHeight: 20, color: COLOR.tenue, marginTop: 2 },
-  estadoCambiado: { color: COLOR.acento, fontWeight: '700' },
   celda: { flex: 1 },
   etiqueta: { fontSize: 16, fontWeight: '600', color: COLOR.texto, marginTop: 8 },
 }));

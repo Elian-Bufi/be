@@ -428,7 +428,7 @@ export function EditorDelDato({
             </Pressable>
           </View>
           {error ? <Text style={estilos.error}>{error}</Text> : null}
-          <Boton texto={T.escribirlo} tipo="enlace" onPress={() => setConTeclado(true)} />
+          <Boton texto={T.escribirlo} tipo="secundario" onPress={() => setConTeclado(true)} />
         </View>
       ) : (
         <>
@@ -448,7 +448,7 @@ export function EditorDelDato({
             onSubmitEditing={alGuardar}
             error={error}
           />
-          {dato === 'sueno' && horas !== null ? <Boton texto={T.usarMasYMenos} tipo="enlace" onPress={() => setConTeclado(false)} /> : null}
+          {dato === 'sueno' && horas !== null ? <Boton texto={T.usarMasYMenos} tipo="secundario" onPress={() => setConTeclado(false)} /> : null}
         </>
       )}
       <View style={estilos.acciones}>
@@ -459,7 +459,7 @@ export function EditorDelDato({
           <Boton texto={C.cancelar} tipo="secundario" onPress={alCancelar} deshabilitado={enviando} />
         </View>
       </View>
-      {actual !== null ? <Boton texto={C.quitar} tipo="enlace" onPress={() => void guardar(null)} deshabilitado={enviando} /> : null}
+      {actual !== null ? <Boton texto={C.quitar} tipo="secundario" onPress={() => void guardar(null)} deshabilitado={enviando} /> : null}
     </View>
   );
 }
@@ -615,7 +615,7 @@ export function EditorDeLaNota({
           <Boton texto={C.cancelar} tipo="secundario" onPress={alCancelar} deshabilitado={enviando} />
         </View>
       </View>
-      {actual !== null ? <Boton texto={C.notaBorrar} tipo="enlace" onPress={() => {
+      {actual !== null ? <Boton texto={C.notaBorrar} tipo="secundario" onPress={() => {
             // Borrar es otro intento, con su clave: si «Guardar» quedó sin respuesta, reusar su clave con otro cuerpo
             // daba IDEMPOTENCY_KEY_REUSED y «No se guardó» (auditoría del 4/12).
             clave.descartar();
