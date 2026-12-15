@@ -406,7 +406,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
         <div className="informe__listo informe__listo--si" role="status">
           <p>
             <Icono nombre="tilde" tamano={15} />
-            Revisión registrada. {nombreDeLaPersona} la ve en su app; las salidas ya se pueden abrir.
+            Revisión registrada. Las salidas ya se pueden abrir: el PDF para mandarle a {nombreDeLaPersona} por correo, la presentación para mostrársela en una reunión y las imágenes del recap.
           </p>
         </div>
         {aplicacion.aplicando ? (
