@@ -38,6 +38,7 @@ import { verificarMatriz } from './matriz.mjs';
 import { CASO_DE_USO, COLEGAS, DOMINIO_DE_CORREO, OPERACION, PERSONAS, PROFESIONAL } from './personas.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
 import { extras } from './extras.mjs';
+import { cantidadesDe } from './cantidades.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
 import { asegurarBorrador } from './borradores.mjs';
 import { METODOS } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/personas.mjs';
@@ -506,7 +507,8 @@ async function comidas(p, proId, aseId, versionesNut) {
       ingestas.push({ id: ingestaId, version_de_plan_id: versionId, asesorado_id: aseId, origen: 'FUERA_DE_PRESCRIPCION', modo: 'DESCRIPCION_LIBRE', fecha_local: c.fecha, zona_horaria: ZONA, descripcion: c.diferente.descripcion, descripcion_de_porcion: c.diferente.aproximada, dia_tipo_de_contexto_id: dia.dayTypeId, comida_de_contexto_id: comida.mealId, dia_tipo_id: null, comida_id: null, opcion_id: null, cantidades_consumidas: null, secuencia: 0, procedencia: PROC, momento_de_ocurrencia: ocurrio, momento_de_registro: registrado });
     } else {
       const opcion = comida.options[c.opcion];
-      ingestas.push({ id: ingestaId, version_de_plan_id: versionId, asesorado_id: aseId, origen: 'PRESCRIPTA', modo: 'OPCIONES_DE_PLATO', fecha_local: c.fecha, zona_horaria: ZONA, descripcion: null, descripcion_de_porcion: null, dia_tipo_de_contexto_id: null, comida_de_contexto_id: null, dia_tipo_id: dia.dayTypeId, comida_id: comida.mealId, opcion_id: opcion.optionId, cantidades_consumidas: cantidadesDe(c.consumo, opcion), secuencia: 0, procedencia: PROC, momento_de_ocurrencia: ocurrio, momento_de_registro: registrado });
+      const delPlan = p.nut.versiones[c.version]?.plan?.[c.diaTipo]?.comidas.find((x) => x.rotulo === c.comida)?.opciones[c.opcion]?.items ?? null;
+      ingestas.push({ id: ingestaId, version_de_plan_id: versionId, asesorado_id: aseId, origen: 'PRESCRIPTA', modo: 'OPCIONES_DE_PLATO', fecha_local: c.fecha, zona_horaria: ZONA, descripcion: null, descripcion_de_porcion: null, dia_tipo_de_contexto_id: null, comida_de_contexto_id: null, dia_tipo_id: dia.dayTypeId, comida_id: comida.mealId, opcion_id: opcion.optionId, cantidades_consumidas: cantidadesDe(c.consumo, opcion, delPlan), secuencia: 0, procedencia: PROC, momento_de_ocurrencia: ocurrio, momento_de_registro: registrado });
       if (c.rectificacion) {
         const momento = new Date(c.rectificacion.momento);
         rectificaciones.push({ id: id(`${c.clave}|rectificacion`), ingesta_id: ingestaId, cantidades: cantidadesDe({ status: 'PLAN_PORTIONS' }, opcion), autor_id: aseId, procedencia: PROC, momento_de_registro: momento, _evento: eventoDeIngesta(proId, aseId, ingestaId, 'CantidadesDeIngestaRectificadas', momento) });
@@ -530,11 +532,6 @@ async function filtrarNuevas(tx, tabla, lista) {
   const todos = lista.map((x) => x.id);
   for (let i = 0; i < todos.length; i += 2000) for (const f of await filas(tx, `SELECT "id"::text AS id FROM "${tabla}" WHERE "id" = ANY($1::uuid[])`, todos.slice(i, i + 2000))) existentes.add(f.id);
   return lista.filter((x) => !existentes.has(x.id));
-}
-function cantidadesDe(consumo, opcion) {
-  if (consumo.status === 'UNCONFIRMED') return { status: 'UNCONFIRMED', items: [] };
-  if (consumo.status === 'PLAN_PORTIONS') return { status: 'PLAN_PORTIONS', items: opcion.items.map((it) => ({ itemId: it.itemId, quantity: it.quantity, notEaten: false })) };
-  return { status: 'REPORTED', items: opcion.items.map((it, i) => ({ itemId: it.itemId, quantity: { value: consumo.items[i], unit: it.quantity.unit }, notEaten: false })) };
 }
 const eventoDeIngesta = (proId, aseId, ingestaId, tipo, ocurrio, registrado = ocurrio) => ({ tipo, profesional_id: proId, asesorado_id: aseId, recurso_tipo: 'IngestaNutricional', recurso_id: ingestaId, actor_id: aseId, procedencia: PROC, momento_de_ocurrencia: ocurrio, momento_de_registro: registrado });
 
@@ -1104,6 +1101,23 @@ async function main() {
           console.error(`DIFERENCIA ${que}: ${m ? m.toISOString() : 'no está'} en la base y ${new Date(momento).toISOString()} en la historia`);
         }
       }
+      // Lo comido informado (REPORTED), ítem por ítem: cada uno con su cantidad. Un ítem sin valor tira abajo la línea de
+      // tiempo y Nutrición de la persona (14/12: Tomás, con la receta del Recetario como opción del plan).
+      const [{ n: sinValor }] = await en((tx) =>
+        filas(
+          tx,
+          `SELECT count(*)::int AS n FROM (
+             SELECT i."cantidades_consumidas" AS c FROM "ingesta_nutricional" i WHERE i."procedencia"->>'operacion' = $1
+             UNION ALL SELECT r."cantidades" FROM "rectificacion_de_cantidades" r WHERE r."procedencia"->>'operacion' = $1
+           ) x, jsonb_array_elements(CASE WHEN jsonb_typeof(x.c->'items') = 'array' THEN x.c->'items' ELSE '[]'::jsonb END) it
+           WHERE x.c->>'status' = 'REPORTED' AND jsonb_typeof(it->'quantity'->'value') IS DISTINCT FROM 'number'`,
+          OPERACION,
+        ),
+      );
+      if (sinValor) {
+        diferencias++;
+        console.error(`DIFERENCIA cantidades informadas: ${sinValor} ítems sin valor (rompen la ficha de la persona)`);
+      } else log('Cantidades informadas: todos los ítems con su valor.');
       // Por la API, con la cuenta de la profesional: su cartera y lo que le toca (REQ-TUT-14 y 74).
       const token = await sesion('julieta');
       const cartera = await pedir('GET', '/me/portfolio', { token });
