@@ -373,3 +373,32 @@ test('TEST-TUT-14 · las recetas de la g3 son del Recetario de BE, por su nombre
   const textos = [...deCarolina.ingredientes.map((i) => i.nombre), ...deCarolina.pasos].join(' ').toLowerCase();
   for (const prohibido of ['pollo', 'carne', 'vacun', 'cerdo', 'merluza', 'atún', 'caldo', 'jamón', 'anchoa']) assert.ok(!textos.includes(prohibido), `la receta de Carolina menciona «${prohibido}»`);
 });
+test('TEST-TUT-15 · lo comido informado nunca deja un ítem sin cantidad, aunque la opción del plan sea una receta del Recetario (14/12, ficha de Tomás)', async () => {
+  const { cantidadesDe, escalada } = await import('./entorno-del-tutor/cantidades.mjs');
+  const { ALIMENTO } = await import('./entorno-del-tutor/catalogo.mjs');
+  const item = (clave, value, unit = 'g') => ({ itemId: `i-${clave}`, catalogItemId: ALIMENTO[clave].id, quantity: { value, unit } });
+  const delPlan = [['arroz', 80], ['avena', 40]];
+  const informado = { status: 'REPORTED', items: [120, 60] };
+  // La opción guardada tiene los mismos alimentos que el plan: las cantidades van una por una, como antes.
+  const igual = cantidadesDe(informado, { label: 'Plato', items: [item('arroz', 80), item('avena', 40)] }, delPlan);
+  assert.deepEqual(igual.items.map((x) => x.quantity.value), [120, 60]);
+  // La opción nació de una receta (más ítems, otros alimentos): cada ítem de la receta, con la misma proporción (×1,5).
+  const receta = cantidadesDe(informado, { label: 'Receta', items: [item('arroz', 100), item('granola', 30), item('arrozIntegral', 2, 'unit'), item('avena', 7)] }, delPlan);
+  assert.deepEqual(receta.items.map((x) => x.quantity), [{ value: 150, unit: 'g' }, { value: 45, unit: 'g' }, { value: 3, unit: 'unit' }, { value: 10, unit: 'g' }]);
+  for (const x of receta.items) assert.ok(Number.isFinite(x.quantity.value) && x.quantity.value > 0);
+  // Mismo largo pero otros alimentos: también es una receta y se escala (no se cruzan gramos de un alimento a otro).
+  const cruzada = cantidadesDe(informado, { label: 'Receta', items: [item('granola', 50), item('arrozIntegral', 50)] }, delPlan);
+  assert.deepEqual(cruzada.items.map((x) => x.quantity.value), [75, 75]);
+  // Sin el plan y con otro largo, falla en voz alta en lugar de guardar un ítem sin valor.
+  assert.throws(() => cantidadesDe(informado, { label: 'Receta', items: [item('arroz', 80)] }), /quedaría sin cantidad/);
+  // Los condimentos no se inflan: lo chico se redondea de a una décima, no a 5 g.
+  assert.equal(escalada({ value: 0.3, unit: 'g' }, 0.75), 0.2);
+  assert.equal(escalada({ value: 1.5, unit: 'g' }, 0.75), 1.1);
+  assert.equal(escalada({ value: 1, unit: 'g' }, 0.01), 0.1);
+  assert.equal(escalada({ value: 140, unit: 'g' }, 0.79), 110);
+  assert.equal(escalada({ value: 1, unit: 'unit' }, 0.1), 0.5);
+  // «comprobar» lo controla en la base: cuenta los ítems informados sin valor como una diferencia.
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  assert.match(cargar, /DIFERENCIA cantidades informadas/);
+  assert.match(cargar, /cantidadesDe\(c\.consumo, opcion, delPlan\)/);
+});
