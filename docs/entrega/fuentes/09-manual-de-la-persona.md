@@ -418,7 +418,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 ![Figura 12: «Mi evolución» de Carolina R., en «Mapa corporal»: los perímetros de la última toma (13 dic) y el cambio contra la primera (20 sept). Captura de la app](figuras/09-manual-de-la-persona/fig-12.png)
 
-**Lo que se ve.** Cada medida con su diferencia respecto de la anterior del mismo protocolo, método y unidad: es una resta, y no dice si el cambio es bueno o malo. Los días sin medición dicen «Sin dato»: no se completan con cero. Los resultados de las fórmulas los calcula tu profesional, y cada uno dice con qué método salió.
+**Lo que se ve.** En el «Mapa corporal», cada medida con su cambio contra la primera toma del período («El cambio es contra la primera toma»). Al tocar un sitio, su detalle suma el cambio respecto de la anterior del mismo protocolo, método y unidad. Es una resta, y no dice si el cambio es bueno o malo. Los días sin medición dicen «Sin dato»: no se completan con cero. Los resultados de las fórmulas los calcula tu profesional, y cada uno dice con qué método salió.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |

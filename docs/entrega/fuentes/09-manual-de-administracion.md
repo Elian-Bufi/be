@@ -26,7 +26,7 @@ Este manual es para quien **administra BE**. Administración trabaja en el **web
 
 - **Personas y acceso.** «Recuperar el acceso», «Pedidos de derechos» e «Incidencias».
 - **Profesionales.** «Profesionales», con su situación en cada área, e «Incorporar un profesional».
-- **Catálogo de BE.** «Alimentos cargados a mano», «Propuestas al Recetario de BE» y «Plantillas de BE».
+- **Catálogo de BE.** «Alimentos del catálogo de BE» (con las cargas a mano), «Propuestas al Recetario de BE» y «Plantillas de BE».
 - **Tu acceso.** «Seguridad de tu acceso»: el autenticador y los códigos de recuperación.
 
 *Figura 1: Los cuatro grupos de la consola, con «Lo que espera una acción» arriba. Esquema.*
@@ -52,7 +52,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Recuperar el acceso de una persona» | Darle un código de un solo uso a quien no pudo recuperar su contraseña |
 | «Resolver un pedido de derechos» | Responder a quien pidió acceso, corrección o supresión de sus datos |
 | «Atender una incidencia» | Responder lo que avisaron sobre el acceso, los datos o la app |
-| «Revisar los alimentos cargados a mano y «Sumar al canon»» | Verificar un alimento con su fuente, o sumarlo al canon de BE |
+| «Revisar las cargas a mano y «Sumar al canon»» | Verificar un alimento con su fuente, o sumarlo al canon de BE |
 | «Revisar las propuestas al Recetario de BE» | Sumar o no las recetas que propusieron los profesionales |
 | «Ofrecer o retirar las Plantillas de BE» | Decidir qué planes de Entrenamiento ofrece BE a todos |
 | «Ejercicios del catálogo: alta, cambios y baja» | Cuidar el catálogo de ejercicios |
@@ -293,7 +293,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 *Lo que se suma, se ofrece o se retira para todos los profesionales.*
 
-## 4.1 Revisar los alimentos cargados a mano y «Sumar al canon»
+## 4.1 Revisar las cargas a mano y «Sumar al canon»
 
 **Para qué.** Verificar con una fuente lo que los profesionales de Nutrición cargaron a mano, o sumar al catálogo verificado de BE un alimento que conviene a todos. Cada carga a mano es solo de quien la hizo, hasta que se suma al canon.
 
@@ -301,10 +301,10 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Los pasos.**
 
-1. En «Catálogo de BE», «Alimentos cargados a mano». Se ven el nombre, los valores cada 100 g, el grupo y quién lo cargó, por su nombre de profesional; nunca a quién se lo indicó ni sus planes.
-2. Elegir la vista: «Parecidos» (agrupados por nombre parecido, con cuántos profesionales cargaron algo así) o «Uno por uno». Filtrar por «Todos», «Sin revisar», «Verificados» o «Equivalentes», o «Buscar por nombre».
-3. Tocar «Revisar» y decidir: «Verificarlo con una fuente» (escribir la «Fuente»: la tabla, la publicación o el rótulo, con lo que haga falta para encontrarlo), «Es equivalente a uno verificado» (buscar entre los verificados y elegirlo) o «Quitar lo decidido». Tocar «Guardar la decisión».
-4. **Para sumar un alimento al canon:** «Sumar al canon». Nace un alimento verificado de BE, que ven todos los profesionales de Nutrición. Elegir los valores de qué carga tomar («Partir de los valores de»), corregirlos si hace falta y escribir la fuente, que es obligatoria. Se puede marcar «las cargas de este grupo como equivalentes del nuevo». Tocar «Sumar al canon».
+1. En «Catálogo de BE», «Alimentos». Se abre «Alimentos del catálogo de BE», con tres pestañas: «Catálogo de BE», «Parecidos» y «Cargas a mano». Las dos últimas muestran lo cargado a mano: el nombre, los valores cada 100 g, el grupo y quién lo cargó, por su nombre de profesional; nunca a quién se lo indicó ni sus planes.
+2. Elegir la pestaña: «Parecidos» (las cargas agrupadas por nombre parecido, con cuántos profesionales cargaron algo así y «Sumar al canon») o «Cargas a mano» (una por una). En «Cargas a mano», filtrar por «Todos», «Sin revisar», «Verificados» o «Equivalentes»; en las dos, «Buscar por nombre».
+3. En «Cargas a mano», tocar «Revisar» en una carga y decidir: «Verificarlo con una fuente» (escribir la «Fuente»: la tabla, la publicación o el rótulo, con lo que haga falta para encontrarlo), «Es equivalente a uno verificado» (buscar entre los verificados y elegirlo) o «Quitar lo decidido». Tocar «Guardar la decisión».
+4. **Para sumar un alimento al canon:** en «Parecidos», «Sumar al canon» en su grupo. Nace un alimento verificado de BE, que ven todos los profesionales de Nutrición. Elegir los valores de qué carga tomar («Partir de los valores de»), corregirlos si hace falta y escribir la fuente, que es obligatoria. Se puede marcar «las cargas de este grupo como equivalentes del nuevo». Tocar «Sumar al canon».
 
 ![Figura 8: «Alimentos del catálogo de BE», vista «Parecidos»: cada grupo con sus cargas, quién las cargó y «Sumar al canon». Captura del website](figuras/09-manual-de-administracion/fig-8.png)
 
