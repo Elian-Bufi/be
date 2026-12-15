@@ -11,6 +11,8 @@
  * - **Un ítem sin cantidad lo dice.** La nota de un ítem se lee como la lee el asesorado en la APK.
  * - **La opción de receta muestra su foto, chica** (crítica del 2026-12-10), la misma del editor, si la sección la pasa
  *   (`fotoDeLaReceta`). Sin foto, el ícono de la receta, como siempre: ningún recuadro vacío.
+ * - **La opción adaptada para la persona lo dice** (DL-228): sus ítems ya no son la porción de la receta, así que no
+ *   dice que lleva «los ingredientes de una porción», sino «Adaptada para esta persona», como el editor.
  * Las reglas (qué día se muestra, qué comidas están abiertas, cómo se dice un ítem) son del dominio
  * (`plan-de-nutricion.ts`), con sus pruebas: acá solo se dibujan.
  */
@@ -18,6 +20,7 @@ import { COPY_DEL_PLAN, COPY_PLANTILLAS, COPY_RECETAS, comidasAbiertas, indicado
 import { useId, type ReactNode } from 'react';
 import { EnPartes } from '../../../../components/en-partes';
 import { Icono } from '../../../../components/icono';
+import { COPY_RECETA_EN_EL_PLAN } from './receta-en-el-plan';
 
 /** El espacio que no se parte, escrito con su código: en la fuente no se distingue de un espacio común. */
 const PEGADO = '\u00A0';
@@ -159,7 +162,8 @@ function ComidaDelPlan({
                       <span>
                         {/* El separador queda al final del renglón de arriba, nunca al principio del de abajo. */}
                         {COPY_RECETAS.opcionDeReceta(o.recipe.name, o.recipe.versionNumber)}
-                        {PEGADO}· {COPY_RECETAS.porcionDeLaOpcion}
+                        {/* DL-228: adaptada para la persona, ya no lleva la porción de la receta: lo dice. */}
+                        {PEGADO}· {o.recipe.adapted ? COPY_RECETA_EN_EL_PLAN.adaptada : COPY_RECETAS.porcionDeLaOpcion}
                       </span>
                     </p>
                   ) : null}
