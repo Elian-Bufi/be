@@ -202,14 +202,35 @@ test('TEST-GPF-007 · ubicar sin calificar: dentro, por encima, por debajo, igua
   for (const t of ['dentro de lo indicado (8 a 10 rep)', '2 por encima de lo indicado (8 a 10 rep)', FR.textoDeLoIndicado({ minimo: 8, maximo: 10 }, rep)]) assert.deepEqual(terminosProhibidosEnUnGrafico(t, ['ENTRENAMIENTO']), [], t);
 });
 
-test('TEST-GPF-008 · GR-03 lleva la franja en repeticiones y carga, no en el RIR (mutación: franja en el RIR)', () => {
+test('TEST-GPF-008 · GR-03 lleva la franja en repeticiones, carga y RIR (DL-244, como en las salidas; mutación: sin franja en el RIR)', () => {
   const carril = (id) => ({ tipo: 'PUNTOS', id, nombre: id, unidad: id === 'carga' ? 'kg' : 'rep', metodo: null, indice: 0, puntos: [], indicado: [], escalones: [], unir: true, escala: { enteros: true }, cobertura: [], descripcion: '' });
   const con = CRI.conLoIndicadoDeFondo([carril('carga'), carril('repeticiones'), carril('rir')], OBS, { serie: 1, unidad: 'kg', vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
-  assert.deepEqual(con.map((c) => (c.franjas ?? []).length), [2, 2, 0]);
+  assert.deepEqual(con.map((c) => (c.franjas ?? []).length), [2, 2, 2]);
   // Un % RM no se convierte a kg: se dice, y no hay franja de la carga.
   const conRm = [obs('e9', 'v1', '2026-10-01', [fila(1, R(8, 10), { reps: 9, kg: 100 })], { cargaSugerida: null, porcentajeRm: { valor: 75, referencia: null } })];
   assert.equal(FR.indicaPorcentajeRm(conRm, 1, { variable: 'carga', unidad: 'kg' }), true);
   assert.deepEqual(FR.franjasDeLoIndicado(conRm, { serie: 1, medida: { variable: 'carga', unidad: 'kg' }, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' }), []);
+});
+
+test('DL-244 · «Última serie» con la franja de la última serie de cada sesión (mutación: la de la serie 1 en todas)', () => {
+  const rep = { variable: 'repeticiones' };
+  const dos = [
+    obs('u1', 'v1', '2026-10-01', [fila(1, R(8, 10), { reps: 9, kg: 100 }), fila(2, R(6, 8), { reps: 7, kg: 100 })]),
+    obs('u2', 'v1', '2026-10-08', [fila(1, R(8, 10), { reps: 9, kg: 100 }), fila(2, R(6, 8), { reps: 6, kg: 100 })]),
+  ];
+  const ultimas = new Map([['u1:p1', 2], ['u2:p1', 2]]);
+  const f = FR.franjasDeLaUltima(dos, ultimas, { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(f.map((x) => [x.desde, x.hasta, x.minimo, x.maximo]), [['2026-09-15', '2026-10-14', 6, 8]]);
+  assert.match(f[0].rotulo, /^Indicado 6 a 8 rep · v1$/);
+  // Si la última cambia de número y lo indicado no coincide, va del menor al mayor y el rótulo lo dice.
+  const mezcla = FR.franjasDeLaUltima(dos, new Map([['u1:p1', 1], ['u2:p1', 2]]), { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(mezcla.map((x) => [x.minimo, x.maximo]), [[6, 10]]);
+  assert.match(mezcla[0].rotulo, /según la sesión del plan/);
+  // Una sesión sin número (no se hizo el ejercicio) no suma; en GR-03, en la carga, las repeticiones y el RIR (DL-244).
+  assert.deepEqual(FR.franjasDeLaUltima(dos, new Map(), { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' }), []);
+  const carril = (id) => ({ tipo: 'PUNTOS', id, nombre: id, unidad: id === 'carga' ? 'kg' : 'rep', metodo: null, indice: 0, puntos: [], indicado: [], escalones: [], unir: true, escala: { enteros: true }, cobertura: [], descripcion: '' });
+  const con = CRI.conLoIndicadoDeLaUltima([carril('carga'), carril('repeticiones'), carril('rir')], dos, ultimas, { unidad: 'kg', vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(con.map((c) => (c.franjas ?? []).length), [1, 1, 1]);
 });
 
 test('TEST-GPF-009 · series y carga × repeticiones, indicadas y hechas, por sesión (mutación: contar una serie sin dato como hecha o un rango como número)', () => {

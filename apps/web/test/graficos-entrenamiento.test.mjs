@@ -397,7 +397,7 @@ test('TEST-GRF-027 · GR-03: un RIR sin escribir no es 0: no se dibuja y la tabl
   assert.equal(TE.lecturaDeLaFecha(tabla, '2026-10-12')[1].texto, 'RIR 1');
 });
 
-test('TEST-GRF-028 · GR-03: lo tildado sin escribir va hueco y gris y lo dice; el RIR indicado de cada sesión va hueco en el panel del RIR (mutación: la carga rápida llena)', () => {
+test('TEST-GRF-028 · GR-03: lo tildado sin escribir va hueco y gris y lo dice; el RIR indicado de cada sesión queda en el panel del RIR para la lectura y se dibuja como franja (mutación: la carga rápida llena)', () => {
   const rapida = { detail: [{ label: DETALLE_DE_CARGA_RAPIDA.label, value: DETALLE_DE_CARGA_RAPIDA.value }] };
   const rir = serieAnalitica('entrenamiento.rir', 'RIR', [punto('i1', '2026-10-05', 2, rapida), punto('i2', '2026-10-12', 1)]);
   // Lo indicado de cada sesión, como lo arma `puntosDeLoIndicado` de la base (probado en graficos-base.test.mjs): huecos.
@@ -426,7 +426,10 @@ test('TEST-GRF-028 · GR-03: lo tildado sin escribir va hueco y gris y lo dice; 
   // En pantalla, lo indicado es el RIR de esa serie en la versión que rigió cada sesión, del comparador.
   const pantalla = leer('graficos/entrenamiento/carga-repeticiones-y-rir-en-pantalla.tsx');
   assert.match(pantalla, /puntosDeLoIndicado\(lista\.ejecuciones, lista\.objetivosPorVersion, \{ exerciseKey, serie: numero, medida: \{ variable: 'rir' \}/);
-  assert.match(pantalla, /leyenda=\{LEYENDA\}/);
+  // DL-244: la leyenda como en las salidas: una ficha por franja, sin «Indicado» hueco (lo hueco dice «sin registro»).
+  assert.match(pantalla, /leyenda=\{conCargaRapida \? LEYENDA_CON_CARGA_RAPIDA : \[\]\}/);
+  assert.doesNotMatch(pantalla, /'INDICADO'/);
+  assert.match(leer('graficos/paneles-alineados.tsx'), /\(\(g\.franjas \?\? \[\]\)\.length > 0 \? \[\] : g\.indicado\)\.map/);
 });
 
 // ─── GR-05 · el RIR indicado y el registrado ─────────────────────────────────────────────────────
@@ -822,8 +825,9 @@ test('TEST-GRVB-002 · la tira de cada sesión va en la leyenda de GR-02, GR-03 
   assert.equal(TX.FICHAS_DE_ENTRENAMIENTO.escalon.glifo, 'LINEA_CORTADA');
   // Las pantallas las pasan a la leyenda de la base, que las dibuja en la misma línea que las marcas.
   assert.match(leer('graficos/entrenamiento/fuerza-estimada-en-pantalla.tsx'), /fichas=\{conTira \? \[FICHA_DE_LA_TIRA\.fuerza\] : \[\]\}/);
-  // GPF-05 (WP-GRAFICOS-POR-FASE): GR-03 suma la ficha de la franja de lo indicado, antes de la tira.
-  assert.match(leer('graficos/entrenamiento/carga-repeticiones-y-rir-en-pantalla.tsx'), /fichas=\{\[\.\.\.\(conFranja \? \[FICHAS_DE_ENTRENAMIENTO\.franja\] : \[\]\), \.\.\.\(conTira \? \[FICHA_DE_LA_TIRA\.serie\] : \[\]\)\]\}/);
+  // GPF-05 (WP-GRAFICOS-POR-FASE): GR-03 suma las fichas de las franjas de lo indicado, antes de la tira; DL-244: una por
+  // franja, con su rótulo y su versión, como en las salidas del informe.
+  assert.match(leer('graficos/entrenamiento/carga-repeticiones-y-rir-en-pantalla.tsx'), /fichas=\{\[\.\.\.fichasDeLasFranjas, \.\.\.\(conTira \? \[FICHA_DE_LA_TIRA\.serie\] : \[\]\)\]\}/);
   assert.match(leer('graficos/entrenamiento/rir-indicado-y-registrado-en-pantalla.tsx'), /\.\.\.\(carril\.escalones\.length > 0 \? \[\{ \.\.\.FICHAS_DE_ENTRENAMIENTO\.escalon, indice: carril\.indice \}\] : \[\]\)/);
   const marcas = leer('graficos/marcas.tsx');
   assert.match(marcas, /\{fichas\.map\(\(f\) => \(\n\s*<li key=\{`\$\{f\.glifo\}-\$\{f\.corto\}`\} data-ficha=\{f\.glifo\}>/);

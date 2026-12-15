@@ -89,7 +89,7 @@ export const PeriodoDelInformeSchema = z.strictObject({ start: FechaCivilSchema,
  * lectura, y el informe, que no se modifica, no cambia de números si después se corrige un registro. Es lo que se vio,
  * no una fuente: el detalle vivo sigue en Analizar.
  */
-export const LIMITES_DE_LA_INSTANTANEA = { graficos: 18, seriesPorGrafico: 4, puntosPorSerie: 800, caracteresPorSerie: 8000 } as const;
+export const LIMITES_DE_LA_INSTANTANEA = { graficos: 18, seriesPorGrafico: 4, puntosPorSerie: 800, caracteresPorSerie: 8000, tramosDeLoIndicado: 24, caracteresDelRotulo: 120 } as const;
 /**
  * Los valores de una serie, uno por día desde el comienzo del período, separados por «;»: vacío, un día que la serie no
  * trae; «n», un día que trae sin dato (no es cero); si no, el número. Va en un texto y no en una lista de pares: la
@@ -100,11 +100,26 @@ export const ValoresDeLaSerieSchema = z
   .string()
   .max(LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie)
   .regex(/^(?:-?\d+(?:\.\d+)?|n)?(?:;(?:-?\d+(?:\.\d+)?|n)?)*$/);
+/**
+ * DL-244 · lo indicado detrás de una serie, para leer lo registrado contra eso: en Nutrición, la línea del objetivo
+ * (`TARGET`, «Objetivo · 1.950 kcal», un escalón por versión del objetivo, con `low` igual a `high`); en Entrenamiento, la
+ * franja del rango que planteó el profesional (`RANGE`, «Indicado 8 a 10 rep · v3», una por versión del plan). Es
+ * opcional: una instantánea de antes no la trae y se dibuja como entonces.
+ */
+export const LoIndicadoDeLaSerieSchema = z.strictObject({
+  kind: z.enum(['TARGET', 'RANGE']),
+  steps: z
+    .array(z.strictObject({ start: FechaCivilSchema, end: FechaCivilSchema, low: z.number(), high: z.number(), label: z.string().max(LIMITES_DE_LA_INSTANTANEA.caracteresDelRotulo) }))
+    .min(1)
+    .max(LIMITES_DE_LA_INSTANTANEA.tramosDeLoIndicado),
+});
+export type LoIndicadoDeLaSerie = z.infer<typeof LoIndicadoDeLaSerieSchema>;
 export const SerieDeLaInstantaneaSchema = z.strictObject({
   metricId: z.string().min(1).max(120),
   label: z.string().max(120),
   unit: z.string().max(40),
   values: ValoresDeLaSerieSchema,
+  indicated: LoIndicadoDeLaSerieSchema.optional(),
 });
 /** Un punto: el día y su valor (`null`, un día sin dato: no es cero). */
 export type PuntoDeLaInstantanea = readonly [fecha: string, valor: number | null];
@@ -155,6 +170,20 @@ export const InstantaneaDeLosGraficosSchema = z.strictObject({
 });
 export type InstantaneaDeLosGraficos = z.infer<typeof InstantaneaDeLosGraficosSchema>;
 
+/**
+ * DL-244 · lo indicado de una serie dentro del período del gráfico: cada tramo recortado a él, sin los que quedan afuera
+ * ni los que van al revés (`low` mayor que `high`); `undefined` si no queda ninguno.
+ */
+export function loIndicadoEnElPeriodo(indicado: LoIndicadoDeLaSerie | undefined, periodo: { readonly start: string; readonly end: string }): LoIndicadoDeLaSerie | undefined {
+  if (!indicado) return undefined;
+  const steps = indicado.steps.flatMap((t) => {
+    const start = t.start < periodo.start ? periodo.start : t.start;
+    const end = t.end > periodo.end ? periodo.end : t.end;
+    return start <= end && Number.isFinite(t.low) && Number.isFinite(t.high) && t.low <= t.high ? [{ ...t, start, end }] : [];
+  });
+  return steps.length > 0 ? { kind: indicado.kind, steps } : undefined;
+}
+
 /** La clave de un gráfico de un hallazgo en la instantánea (la misma que la de los gráficos adjuntos). */
 export const claveDelGraficoDelInforme = (graph: GraficoDelEnfoque): string => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph });
 
@@ -177,7 +206,11 @@ export function instantaneaDelInforme(informe: InformeDeRevision, instantanea: I
     if (!e || vistas.has(c.key) || c.period.start !== e.start || c.period.end !== e.end) return [];
     const series = c.series
       .filter((s) => e.series === null || e.series.has(s.metricId))
-      .map((s) => ({ ...s, values: valoresDeLosPuntos(puntosDeLaSerie(s.values, e), e) }));
+      .map((s) => {
+        const { indicated, ...resto } = s;
+        const enElPeriodo = loIndicadoEnElPeriodo(indicated, e);
+        return { ...resto, values: valoresDeLosPuntos(puntosDeLaSerie(s.values, e), e), ...(enElPeriodo ? { indicated: enElPeriodo } : {}) };
+      });
     if (series.length === 0) return [];
     vistas.add(c.key);
     return [{ ...c, series }];

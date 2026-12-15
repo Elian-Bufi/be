@@ -304,7 +304,7 @@ export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
         </div>
         <div className="patrones__acciones">
           {href ? (
-            <Enlace href={href} className="boton boton--enlace" data-abrir-en-analizar>
+            <Enlace href={href} className="boton boton--secundario boton--compacto" data-abrir-en-analizar>
               <Icono nombre="analizar" tamano={18} />
               {C.abrirEnAnalizar}
               <span className="visualmente-oculto">

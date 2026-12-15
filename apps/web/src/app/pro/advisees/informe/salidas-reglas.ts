@@ -3,14 +3,18 @@
  * presentación, el PDF y el recap. Acá van las reglas, sin React, para probarlas solas; las pantallas, en `salidas*.tsx`.
  * Todo sale de la lectura para las salidas (API-INF-06): lo que ya no se ve llega «no disponible» y así se dibuja.
  */
-import { nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, type ProgresoLeido } from '@be/domain';
+import { claveDelGraficoDelInforme, nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, type ProgresoLeido } from '@be/domain';
+import { graficoConDiasSinRegistro, graficoDeLaInstantanea, graficoDelRecap } from './instantanea-reglas';
 
 export type Salida = 'presentacion' | 'pdf' | 'recap';
 export const SALIDAS: readonly Salida[] = ['presentacion', 'pdf', 'recap'];
 
-/** La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. */
-export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string): string =>
-  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`;
+/**
+ * La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. Con el área
+ * (DL-245), si la salida no se puede abrir, el aviso vuelve a la revisión y no a la ficha.
+ */
+export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string, area: 'nutrition' | 'training' | null = null): string =>
+  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}${area ? `&area=${area}` : ''}`;
 
 export const salidaDeLaDireccion = (valor: string | null): Salida => (SALIDAS.includes(valor as Salida) ? (valor as Salida) : 'presentacion');
 
@@ -28,6 +32,26 @@ export const NOMBRE_DEL_AREA_EN_LA_SALIDA: Readonly<Record<InformeParaLasSalidas
 
 /** El pie de la presentación y del PDF (RF-INF-09): un día sin registro es un día sin dato. */
 export const PIE_DE_LOS_DIAS_SIN_REGISTRO = 'Los días sin registro no cuentan como cero.';
+
+/**
+ * DL-244 (revisión del PR 421): si los gráficos de un hallazgo tienen algún día sin registro. La nota «no cuenta como
+ * cero» va solo donde hay un círculo hueco que explicar. Un gráfico sin instantánea (un informe de antes, dibujado en vivo)
+ * puede tenerlos: se dice, como antes. En el recap, el gráfico y el carril que muestra (`graficoDelRecap`).
+ */
+export function hallazgoConDiasSinRegistro(informe: Pick<InformeParaLasSalidas, 'chartData'>, h: HallazgoLeido, enElRecap = false): boolean {
+  const e = h.evidence;
+  if (e.kind !== 'CHARTS') return false;
+  const graficos = enElRecap ? [e.charts.find((g) => g.availability === 'AVAILABLE') ?? e.charts[0]!] : e.charts;
+  return graficos.some((g) => {
+    if (g.availability !== 'AVAILABLE') return false;
+    const guardado = graficoDeLaInstantanea(informe.chartData, claveDelGraficoDelInforme(g.graph));
+    if (!guardado) return true;
+    return graficoConDiasSinRegistro(enElRecap ? graficoDelRecap(guardado) : guardado, informe.chartData?.dataAsOf);
+  });
+}
+
+/** Si algún hallazgo del informe tiene días sin registro: el pie de la presentación y el del PDF lo dicen solo entonces. */
+export const informeConDiasSinRegistro = (informe: Pick<InformeParaLasSalidas, 'chartData' | 'findings'>): boolean => informe.findings.some((h) => hallazgoConDiasSinRegistro(informe, h));
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const partes = (f: string) => ({ anio: Number(f.slice(0, 4)), mes: Number(f.slice(5, 7)), dia: Number(f.slice(8, 10)) });
@@ -48,8 +72,32 @@ export function periodoEnPalabras(start: string, end: string): string {
   if (start === end) return `el ${a.dia} de ${MESES[a.mes - 1]}`;
   return a.mes === b.mes ? `del ${a.dia} al ${b.dia} de ${MESES[b.mes - 1]}` : `del ${a.dia} de ${MESES[a.mes - 1]} al ${b.dia} de ${MESES[b.mes - 1]}`;
 }
-/** «27 nov — 7 dic», la píldora de la portada del recap. */
-export const periodoCorto = (start: string, end: string): string => `${partes(start).dia} ${MESES[partes(start).mes - 1]!.slice(0, 3)} — ${partes(end).dia} ${MESES[partes(end).mes - 1]!.slice(0, 3)}`;
+/**
+ * DL-244 · El período que se muestra en el pie de la presentación y en la cabecera del PDF: el de los gráficos («Mostrar
+ * desde»), del primer día que muestra alguno al último. Sin gráficos, el de la revisión; nunca más corto que ella.
+ */
+export function periodoQueSeMuestra(
+  revision: { readonly start: string; readonly end: string },
+  hallazgos: readonly HallazgoLeido[],
+): { start: string; end: string } {
+  let { start, end } = revision;
+  for (const h of hallazgos) {
+    if (h.evidence.kind !== 'CHARTS') continue;
+    if (h.evidence.period.start < start) start = h.evidence.period.start;
+    if (h.evidence.period.end > end) end = h.evidence.period.end;
+  }
+  return { start, end };
+}
+/** «7/12 al 14/12», o «14/12» solo si es un día (nunca «14/12 al 14/12»); con `conAnio`, el año al final. */
+export function periodoEnNumeros(start: string, end: string, conAnio = false): string {
+  const anio = conAnio ? `/${end.slice(0, 4)}` : '';
+  return start === end ? `${fechaCorta(end)}${anio}` : `${fechaCorta(start)} al ${fechaCorta(end)}${anio}`;
+}
+/** «27 nov — 7 dic», la píldora de la portada del recap; «14 dic» solo, si es un día. */
+export const periodoCorto = (start: string, end: string): string => {
+  const corta = (f: string) => `${partes(f).dia} ${MESES[partes(f).mes - 1]!.slice(0, 3)}`;
+  return start === end ? corta(end) : `${corta(start)} — ${corta(end)}`;
+};
 
 /** El primer nombre, para hablarle a la persona («Carolina, esto vimos…»). Con «Ocultar nombres», la referencia entera. */
 export const primerNombre = (nombre: string): string => (/·/.test(nombre) ? nombre : (nombre.trim().split(/\s+/)[0] ?? nombre));
@@ -120,11 +168,14 @@ const conComa = (n: number, decimales: number) => n.toLocaleString('es-AR', { mi
 /** «92 mm», «74,0 cm» → con la unidad, coma decimal. */
 export const valorConUnidad = (v: { readonly value: number; readonly unit: string } | null): string => (v ? `${conComa(v.value, 1)} ${v.unit}`.trim() : '—');
 
-/** «−6 mm», «+0,1 cm»: el signo de verdad (U+2212), nunca un color solo. */
+/** Lo que dice un cambio que da cero (DL-245): «sin cambio», no «0 cm». */
+export const SIN_CAMBIO = 'sin cambio';
+
+/** «−6 mm», «+0,1 cm»: el signo de verdad (U+2212), nunca un color solo. Cero es «sin cambio», no «0 cm» (DL-245). */
 export function diferencia(actual: { readonly value: number; readonly unit: string } | null, comparada: { readonly value: number; readonly unit: string } | null): string | null {
   if (!actual || !comparada || actual.unit !== comparada.unit) return null;
   const d = Math.round((actual.value - comparada.value) * 10) / 10;
-  if (d === 0) return `0 ${actual.unit}`.trim();
+  if (d === 0) return SIN_CAMBIO;
   return `${d > 0 ? '+' : '−'}${conComa(Math.abs(d), 1)} ${actual.unit}`.trim();
 }
 

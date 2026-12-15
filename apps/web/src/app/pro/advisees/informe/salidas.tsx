@@ -14,30 +14,33 @@
  * lado), bajadas con la sesión (`fotos-del-informe.tsx`); en el recap no (DL-237, regla 3).
  */
 import { Enlace } from '../../../../components/enlace';
-import { claveDelGraficoDelInforme, nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
+import { claveDelGraficoDelInforme, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BloqueDeEstado, Cargando } from '../../../../components/estados';
+import { Cargando } from '../../../../components/estados';
 import { api, type Resultado } from '../../../../lib/api';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import isotipo from '../../../../marca/isotipo-96.png';
 import { useEspacioProfesional } from '../../espacio-profesional';
 import { hrefDeAntropometriaDesdeUnArea, SiluetaDeLasTomas } from '../anthropometry/silueta-de-las-tomas-en-pantalla';
 import type { TomaDeLaSilueta } from '../anthropometry/silueta-de-las-tomas';
-import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { GraficoDeAnalizarAdjunto, tituloDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
 import {
   diapositivas,
-  diferencia,
   direccionDeLaMedida,
   fechaCorta,
   fechaEnLaZona,
   fechaLarga,
+  hallazgoConDiasSinRegistro,
   iniciales,
+  informeConDiasSinRegistro,
   NOMBRE_DEL_AREA_EN_LA_SALIDA,
+  periodoEnNumeros,
   periodoEnPalabras,
+  periodoQueSeMuestra,
   PIE_DE_LOS_DIAS_SIN_REGISTRO,
   primerNombre,
   salidaDeLaDireccion,
@@ -46,11 +49,14 @@ import {
   TEXTO_DEL_RESULTADO,
   textoDeLaSenal,
   tituloDeLaPortada,
-  valorConUnidad,
 } from './salidas-reglas';
 import { GraficoDeLaInstantanea, type VarianteDeLaInstantanea } from './instantanea';
 import { graficoDeLaInstantanea } from './instantanea-reglas';
 import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
+import { MedidasDeLaFigura } from './medidas-de-la-figura';
+import { AvisoDeLaSalida, LimiteDeLaSalida } from './aviso-de-la-salida';
+import { areaDeLaDireccion, motivoDelAviso, vueltaDeLaSalida, type MotivoDelAviso } from './aviso-de-la-salida-reglas';
+import { medidasEnLaSalida } from './medidas-de-la-figura-reglas';
 import './salidas.css';
 
 const Recap = dynamic(() => import('./recap').then((m) => m.Recap), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el recap" /> });
@@ -63,13 +69,15 @@ export interface Lectura {
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }
 
-type Estado = { tipo: 'cargando' } | { tipo: 'no-disponible' } | { tipo: 'error'; reintentar: () => void } | { tipo: 'listo'; lectura: Lectura };
+type Estado = { tipo: 'cargando' } | { tipo: 'fallo'; motivo: MotivoDelAviso } | { tipo: 'listo'; lectura: Lectura };
 
 export function SalidasDelInforme() {
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const reviewId = parametros.get('review') ?? '';
   const salida = salidaDeLaDireccion(parametros.get('salida'));
+  // DL-245: sin el informe leído, el área para volver a la revisión la trae la dirección (si no, se vuelve a la ficha).
+  const vuelta = vueltaDeLaSalida(id, areaDeLaDireccion(parametros.get('area')));
   const { token, sesionPerdida, yo } = useEspacioProfesional(`/pro/advisees/report?id=${encodeURIComponent(id)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`);
   const { delAsesorado } = useNombres();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
@@ -81,7 +89,7 @@ export function SalidasDelInforme() {
     // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3), así que su lectura no las pide.
     const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId, { sinFotos: salida === 'recap' }), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
     if (sesionPerdida(r) || sesionPerdida(vinculos)) return;
-    if (!r.ok) return setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'no-disponible' } : { tipo: 'error', reintentar: () => void leer() });
+    if (!r.ok) return setEstado({ tipo: 'fallo', motivo: motivoDelAviso(r) });
     const vinculo = vinculos.ok ? vinculos.datos.data.find((v) => v.advisee.identityId === r.datos.data.adviseeId) : undefined;
     setEstado({ tipo: 'listo', lectura: { informe: r.datos.data, nombre: vinculo ? delAsesorado(vinculo.advisee) : 'la persona', token, sesionPerdida } });
   }, [token, yo.tipo, reviewId, salida, sesionPerdida, delAsesorado]);
@@ -92,25 +100,24 @@ export function SalidasDelInforme() {
   const releer = useCallback(() => void leer(true), [leer]);
 
   if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" que="el informe" />;
-  if (estado.tipo === 'no-disponible')
-    return (
-      <BloqueDeEstado tipo="info" icono="aviso">
-        Este informe no está disponible. Puede que la revisión no tenga informe o que ya no tengas acceso a esta persona.
-      </BloqueDeEstado>
-    );
-  if (estado.tipo === 'error')
-    return (
-      <BloqueDeEstado tipo="error" icono="aviso" onReintentar={estado.reintentar} textoDelBoton="Reintentar" rol="alert">
-        No se pudo leer el informe.
-      </BloqueDeEstado>
-    );
+  // DL-245: si no se puede abrir, un aviso en el medio de la pantalla con el camino de vuelta, nunca una línea suelta.
+  if (estado.tipo === 'fallo') return <AvisoDeLaSalida motivo={estado.motivo} vuelta={vuelta} onReintentar={() => void leer()} />;
   const l = estado.lectura;
   const volver = `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
-  if (salida === 'recap') return <Recap lectura={l} volver={volver} />;
+  // Si algo falla al dibujar la salida, el mismo aviso: la página nunca queda en blanco.
+  const vueltaLeida = { href: `${volver}&vista=revisiones`, texto: 'Volver a la revisión' };
+  if (salida === 'recap')
+    return (
+      <LimiteDeLaSalida vuelta={vueltaLeida}>
+        <Recap lectura={l} volver={volver} />
+      </LimiteDeLaSalida>
+    );
   return (
-    <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
-      {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
-    </ProveedorDeFotosDelInforme>
+    <LimiteDeLaSalida vuelta={vueltaLeida}>
+      <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
+        {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
+      </ProveedorDeFotosDelInforme>
+    </LimiteDeLaSalida>
   );
 }
 
@@ -144,6 +151,8 @@ export function GraficosDelHallazgo({
   const graficos = soloElPrimeroDisponible ? [e.charts.find((g) => g.availability === 'AVAILABLE') ?? e.charts[0]!] : e.charts;
   return (
     <ProveedorDeUnGrafico token={lectura.token} asesoradoId={lectura.informe.adviseeId} sesionPerdida={lectura.sesionPerdida} desde={e.period.start} hasta={e.period.end}>
+      {/* DL-244: si el gráfico muestra semanas de antes, la revisión va resaltada (también en vivo, sin instantánea). */}
+      <ProveedorDeLaRevision value={e.period.start < lectura.informe.period.start ? { desde: lectura.informe.period.start, hasta: lectura.informe.period.end } : null}>
       <ProveedorDeSenales value={senales}>
         <div className="salida__graficos" data-graficos-alineados={graficos.length}>
           {graficos.map((g, k) =>
@@ -152,7 +161,11 @@ export function GraficosDelHallazgo({
                 {/* DL-240: lo guardado al registrar, al instante; sin instantánea (un informe de antes), en vivo. */}
                 {(() => {
                   const guardado = graficoDeLaInstantanea(lectura.informe.chartData, claveDelGraficoDelInforme(g.graph));
-                  return guardado ? <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} /> : <GraficoDeAnalizarAdjunto graph={g.graph} />;
+                  return guardado ? (
+                    <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} cuantos={graficos.length} datosAl={lectura.informe.chartData?.dataAsOf} revision={lectura.informe.period} />
+                  ) : (
+                    <GraficoDeAnalizarAdjunto graph={g.graph} />
+                  );
                 })()}
               </div>
             ) : (
@@ -161,6 +174,7 @@ export function GraficosDelHallazgo({
           )}
         </div>
       </ProveedorDeSenales>
+      </ProveedorDeLaRevision>
     </ProveedorDeUnGrafico>
   );
 }
@@ -191,23 +205,30 @@ function tomasDeLaFigura(e: Extract<EvidenciaLeida, { kind: 'FIGURE' }>): { ulti
 }
 
 /** La figura de un hallazgo (RF-INF-07): la silueta con las medidas elegidas. */
-export function FiguraDelHallazgo({ lectura, hallazgo, conTabla }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean }) {
+/**
+ * La figura de un hallazgo: la silueta de las dos tomas y, al lado, sus medidas con el cambio (DL-245): en el PDF, la tabla
+ * (`conTabla`); en la presentación, la lista (`conLista`). En el recap, la silueta sola.
+ */
+export function FiguraDelHallazgo({ lectura, hallazgo, conTabla, conLista = false }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean; conLista?: boolean }) {
   const e = hallazgo.evidence;
   if (e.kind !== 'FIGURE') return null;
   if (e.currentTake.availability !== 'AVAILABLE' || e.comparedTake.availability !== 'AVAILABLE') return <NoDisponible que="La figura de las tomas" />;
   const { ultima, anterior } = tomasDeLaFigura(e);
   const href = hrefDeAntropometriaDesdeUnArea(lectura.informe.adviseeId, (x) => x);
   return (
-    <div className="salida__figura" data-figura>
+    <div className="salida__figura" data-figura data-con-medidas={conTabla ? 'tabla' : conLista ? 'lista' : undefined}>
       {/* DL-245: la figura que trae el informe (el sexo declarado o el de las ecuaciones de las tomas): acá no está el perfil. */}
       <SiluetaDeLasTomas ultima={ultima} anterior={anterior} href={href} conLaLamina={false} figuraDeLaToma={lectura.informe.figure ?? null} />
-      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} /> : null}
+      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} senales={hallazgo.signals} /> : conLista ? <MedidasDeLaFigura evidencia={e} senales={hallazgo.signals} /> : null}
     </div>
   );
 }
 
-/** La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo y, si se sabe, su dirección. */
-function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }> }) {
+/**
+ * La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo («sin cambio» si da cero) y, si
+ * se sabe, su dirección. Las filas, con las mismas reglas que la lista de la presentación (`medidasEnLaSalida`, DL-245).
+ */
+function TablaDeCambios({ lectura, evidencia: e, senales }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }>; senales: HallazgoLeido['signals'] }) {
   return (
     <table className="salida__tabla">
       <caption className="visualmente-oculto">Los cambios entre las dos tomas</caption>
@@ -220,16 +241,15 @@ function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia
         </tr>
       </thead>
       <tbody>
-        {e.measures.map((m) => {
-          const d = diferencia(m.current, m.compared);
-          const direccion = direccionDeLaMedida(lectura.informe.progress, m.key, e.currentTake.takeId, e.comparedTake.takeId);
+        {medidasEnLaSalida(e, senales).map((m) => {
+          const direccion = direccionDeLaMedida(lectura.informe.progress, m.clave, e.currentTake.takeId, e.comparedTake.takeId);
           const palabras = direccion ? TEXTO_DE_LA_DIRECCION[direccion] : null;
           return (
-            <tr key={m.key}>
-              <th scope="row">{nombreCortoDeMetrica(m.key)}</th>
-              <td>{valorConUnidad(m.compared)}</td>
-              <td>{valorConUnidad(m.current)}</td>
-              <td data-direccion={direccion ?? 'sin-dato'}>{[d, palabras].filter(Boolean).join(' · ') || '—'}</td>
+            <tr key={m.clave}>
+              <th scope="row">{m.nombre}</th>
+              <td>{m.antes}</td>
+              <td>{m.ahora}</td>
+              <td data-direccion={direccion ?? 'sin-dato'}>{[m.cambio, m.sinCambio ? null : palabras].filter(Boolean).join(' · ')}</td>
             </tr>
           );
         })}
@@ -308,7 +328,7 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
         <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void escenario.current?.requestFullscreen?.()}>
           Pantalla completa
         </button>
-        <Enlace className="boton boton--discreto boton--compacto" href={volver}>
+        <Enlace className="boton boton--secundario boton--compacto" href={volver}>
           Salir
         </Enlace>
       </div>
@@ -378,7 +398,8 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
               </div>
               <div className="diapositiva__abajo">
                 <Firma lectura={lectura} />
-                <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO}</span>
+                {/* DL-244: solo si algún gráfico del informe tiene un día sin registro. */}
+                {informeConDiasSinRegistro(i) ? <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO}</span> : null}
               </div>
             </>
           )}
@@ -434,7 +455,7 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
       <h2 className="hallazgo__titulo">{h.title}</h2>
       <div className="hallazgo__cuerpo" data-evidencia={h.evidence.kind}>
         <div className="hallazgo__evidencia">
-          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} conLista /> : <FotosDelHallazgo hallazgo={h} />}
         </div>
         <div className="hallazgo__texto">
           {h.signals.length > 0 ? (
@@ -449,7 +470,8 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
           ) : null}
           <p className="hallazgo__explicacion">{primero}</p>
           {resto.length > 0 ? <p className="hallazgo__explicacion hallazgo__explicacion--segunda">{resto.join(' ')}</p> : null}
-          {h.evidence.kind === 'CHARTS' ? (
+          {/* DL-244: solo si el gráfico tiene un día sin registro (un círculo hueco que explicar). */}
+          {hallazgoConDiasSinRegistro(i, h) ? (
             <span className="hallazgo__pie">
               <span className="hallazgo__hueco" aria-hidden="true" />
               Día sin registro: no cuenta como cero.
@@ -459,13 +481,19 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
       </div>
       <div className="diapositiva__abajo">
         <span>
-          {primerNombre(lectura.nombre)} · {NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]} · {fechaCorta(i.period.start)} al {fechaCorta(i.period.end)}
+          {primerNombre(lectura.nombre)} · {NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]} · {periodoDeLosGraficos(i)}
         </span>
         <span>← → para avanzar · Esc para salir</span>
       </div>
     </>
   );
 }
+
+/** El período del pie y de la cabecera: el de los gráficos («Mostrar desde»); «14/12» solo, si es un día. */
+const periodoDeLosGraficos = (i: Lectura['informe'], conAnio = false): string => {
+  const p = periodoQueSeMuestra(i.period, i.findings);
+  return periodoEnNumeros(p.start, p.end, conAnio);
+};
 
 // ─── El PDF ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -489,7 +517,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           Descargar PDF
         </button>
         <span className="nota">En el diálogo, elegí «Guardar como PDF». Sale en A4.</span>
-        <Enlace className="boton boton--discreto" href={volver}>
+        <Enlace className="boton boton--secundario" href={volver}>
           Volver a la revisión
         </Enlace>
       </div>
@@ -508,7 +536,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           <h1>{lectura.nombre}</h1>
           <p>
             <span>
-              <b>Período</b> {fechaCorta(i.period.start)} al {fechaCorta(i.period.end)}/{i.period.end.slice(0, 4)}
+              <b>Período</b> {periodoDeLosGraficos(i, true)}
             </span>
             <span>
               <b>Profesional</b> {a.name}
@@ -553,7 +581,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           </div>
         </div>
         <footer className="pdf__pie">
-          <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO} Los cambios se leen contra el objetivo de la persona.</span>
+          <span>{informeConDiasSinRegistro(i) ? `${PIE_DE_LOS_DIAS_SIN_REGISTRO} ` : ''}Los cambios se leen contra el objetivo de la persona.</span>
           <span>hecho con BE</span>
         </footer>
       </article>

@@ -1,15 +1,16 @@
 /**
  * GR-03 · Carga, repeticiones y RIR de la misma serie, en tres paneles alineados (WP-GRAFICOS fase 2, rama B; DL-174;
- * B10-08 §23). Lo puro: los tres carriles, cada uno con su unidad y su escala, y el RIR indicado de cada sesión, hueco,
- * en el panel del RIR.
+ * B10-08 §23). Lo puro: los tres carriles, cada uno con su unidad y su escala, y lo indicado como franja de fondo en los
+ * tres (DL-244: también el RIR, como en las salidas del informe; antes iba hueco, punto por punto).
  *
  * - Sin doble eje: un panel por magnitud, con el mismo eje de fechas y la regla del cursor común.
  * - La serie del mismo número entre sesiones, sin promediar (la progresión por serie de API-PRJ-01).
  * - El eje del RIR va de 0 al máximo registrado, con 5 como mínimo: el contrato admite de 0 a 20, con decimales.
  * - Un RIR sin escribir no es 0: no es un punto, y la tabla dice «sin dato». Lo tildado sin escribir (carga rápida) son
  *   los valores del plan: va hueco y gris, nunca lleno (`marcaDelPunto`).
- * - El RIR indicado sale del comparador (GR-T14), con `puntosDeLoIndicado` de la base: la prescripción de la versión que
- *   rigió esa sesión, hueca y en la fecha y la hora de la sesión.
+ * - El RIR indicado sale del comparador (GR-T14): la prescripción de la versión que rigió cada sesión. Se dibuja como
+ *   franja de fondo (angosta si es un valor solo); los puntos de lo indicado quedan para la lectura y la tabla, y no se
+ *   dibujan huecos si el panel tiene franja (una marca hueca ya dice «sin registro»).
  * - Con la pasada visual: cada carril es de un punto por sesión (`porSesion`), así la marca se ve sobre la línea.
  *
  * Es puro: lo prueba `apps/web/test/graficos-entrenamiento.test.mjs`.
@@ -31,7 +32,7 @@ import { carrilDeSerie } from '../adaptadores';
 import type { CarrilDePuntos, EscalaDelCarril, PuntoDelCarril } from '../carriles';
 import { seHizoElEjercicio } from './comparador';
 import { COPY_CARGA_REPETICIONES_Y_RIR as C } from './copy';
-import { conLaUbicacion, franjasDeLoIndicado } from './franja-de-lo-indicado';
+import { conLaUbicacion, franjasDeLaUltima, franjasDeLoIndicado } from './franja-de-lo-indicado';
 
 /**
  * C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira. Un número es esa serie en todas las sesiones (la 1 es
@@ -167,7 +168,7 @@ export function carrilesDeCargaRepeticionesYRir(
 /**
  * WP-GRAFICOS-POR-FASE (GPF-05): la franja de lo indicado de fondo en el panel de las repeticiones y, si la unidad es la
  * de lo sugerido, en el de la carga; y en cada punto registrado, dónde queda respecto de lo indicado en su sesión
- * («dentro de lo indicado (8 a 10)», «2 por encima…»), sin calificar. El panel del RIR sigue con lo indicado hueco.
+ * («dentro de lo indicado (8 a 10)», «2 por encima…»), sin calificar. El RIR también (DL-244).
  */
 export function conLoIndicadoDeFondo(
   carriles: readonly CarrilDePuntos[],
@@ -175,10 +176,32 @@ export function conLoIndicadoDeFondo(
   o: { readonly serie: number; readonly unidad: 'kg' | 'lb' | null; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
 ): CarrilDePuntos[] {
   return carriles.map((c) => {
-    const medida: Medida | null = c.id === 'repeticiones' ? { variable: 'repeticiones' } : c.id === 'carga' && o.unidad ? { variable: 'carga', unidad: o.unidad } : null;
+    const medida = medidaConFranja(c.id, o.unidad);
     if (!medida) return c;
     const franjas = franjasDeLoIndicado(observaciones, { serie: o.serie, medida, vigencias: o.vigencias, desde: o.desde, hasta: o.hasta });
     return franjas.length === 0 ? c : { ...c, franjas, puntos: conLaUbicacion(c.puntos, observaciones, o.serie, medida) };
+  });
+}
+
+/** Los paneles de GR-03 con la franja de fondo: las repeticiones, el RIR y, en la unidad de lo sugerido, la carga. */
+const medidaConFranja = (id: string, unidad: 'kg' | 'lb' | null): Medida | null =>
+  id === 'repeticiones' ? { variable: 'repeticiones' } : id === 'rir' ? { variable: 'rir' } : id === 'carga' && unidad ? { variable: 'carga', unidad } : null;
+
+/**
+ * DL-244 · con «Última serie», la misma franja de fondo, con lo indicado a la última serie de cada sesión (`numeros`, de
+ * `seriesDeLaUltima`). La lectura de cada punto no cambia: ya dice qué serie fue.
+ */
+export function conLoIndicadoDeLaUltima(
+  carriles: readonly CarrilDePuntos[],
+  observaciones: readonly ObservacionDeEvolucion[],
+  numeros: ReadonlyMap<string, number>,
+  o: { readonly unidad: 'kg' | 'lb' | null; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
+): CarrilDePuntos[] {
+  return carriles.map((c) => {
+    const medida = medidaConFranja(c.id, o.unidad);
+    if (!medida) return c;
+    const franjas = franjasDeLaUltima(observaciones, numeros, { medida, vigencias: o.vigencias, desde: o.desde, hasta: o.hasta });
+    return franjas.length === 0 ? c : { ...c, franjas };
   });
 }
 

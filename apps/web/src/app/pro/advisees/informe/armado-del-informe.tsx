@@ -54,7 +54,7 @@ import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
 import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
-import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
@@ -62,8 +62,12 @@ import { candidatosParaEmpezar, conDatosEnElPeriodo, datosDelPeriodo, deUnEnfoqu
 import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
+  ALCANCE_POR_OMISION,
+  ALCANCES,
+  alcancesDelPeriodo,
   anuncioDeLaSenal,
   ColaDeGuardado,
+  conAlcance,
   conIdLocal,
   creaUnaSenal,
   cruzaAreas,
@@ -81,6 +85,7 @@ import {
   mover,
   moverBorde,
   nombreDeLaMedida,
+  periodoDelAlcance,
   PISTA_DE_AREAS_CRUZADAS,
   puntoInicial,
   reponerEnSuLugar,
@@ -90,6 +95,7 @@ import {
   textoDeEmpezar,
   tramoDelArrastre,
   tramoInicial,
+  type Alcance,
   type Periodo,
 } from './armado-reglas';
 import { comparacionGuardada, comparacionParaAgregar } from './fotos-del-informe-reglas';
@@ -165,7 +171,7 @@ function NoSeLeyeronLasFotos({ fotos }: { fotos: FotosParaComparar }) {
   return (
     <p className="informe__falta" data-fotos-sin-leer>
       {FOTOS.noSeLeyeron}{' '}
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={fotos.volverALeer}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={fotos.volverALeer}>
         {COPY_FOTOS_DE_CHEQUEO.comparar.reintentar}
       </button>
     </p>
@@ -195,7 +201,9 @@ const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['re
 ];
 
 const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
-const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+// DL-244 · un gráfico nuevo muestra las 4 semanas que terminan con la revisión (nunca menos que la revisión): se ve lo de antes.
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo =>
+  conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: periodoDelAlcance({ start: p.start, end: p.end }, ALCANCE_POR_OMISION) }, signals: [] });
 
 /** Lo que deshace «Deshacer»: solo esa acción, aplicada sobre lo que hay ahora (no una foto de antes). */
 interface Deshacer {
@@ -419,7 +427,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
             No se pudo preparar el plan: {aplicacion.fallo} La revisión quedó registrada: la podés aplicar desde la lista.
           </p>
         ) : null}
-        <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} />
+        <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} area={area} />
         <div className="acciones">
           <button type="button" className="boton boton--primario" onClick={() => onRegistrada(registrada)} data-listo-informe>
             Listo, volver a las revisiones
@@ -502,7 +510,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
           {/* Al terminar de mirar los gráficos se queda al pie: el mismo «Siguiente» que arriba, con «Volver a Empezar». */}
           <div className="acciones informe__pie-del-paso" data-pie-de-hallazgos>
-            <button type="button" className="boton boton--discreto" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
+            <button type="button" className="boton boton--secundario" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
               ← Volver a Empezar
             </button>
             <button type="button" className="boton boton--primario" onClick={() => setPaso('DECISION')} data-siguiente-decision-al-pie>
@@ -900,13 +908,13 @@ function TarjetaDelHallazgo({
           {nombre}
         </h3>
         <div className="informe__orden">
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
             Subir<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
             Bajar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
             Quitar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
         </div>
@@ -925,10 +933,25 @@ function TarjetaDelHallazgo({
 
       <div id={`hallazgo-${n}-evidencia`} tabIndex={-1}>
         {h.evidence?.kind === 'CHARTS' ? (
+          // DL-244 · el gráfico se lee y se dibuja con el período del hallazgo («Mostrar desde»), no solo con el de la revisión;
+          // si muestra semanas de antes, la revisión va resaltada.
+          <ProveedorDeUnGrafico token={persona.token} asesoradoId={persona.asesoradoId} sesionPerdida={persona.sesionPerdida} desde={periodoDeLaEvidencia.start} hasta={periodoDeLaEvidencia.end}>
+          <ProveedorDeLaRevision value={periodoDeLaEvidencia.start < periodo.start ? { desde: periodo.start, hasta: periodo.end } : null}>
           <GraficosConSenales
             numero={n}
             graficos={graficos}
             periodo={periodoDeLaEvidencia}
+            revision={periodo}
+            onAlcance={(a) => {
+              const antes = h;
+              const { quitadas, recortadas } = conAlcance(h, periodo, a);
+              onCambiar(
+                (x) => conAlcance(x, periodo, a).hallazgo,
+                quitadas + recortadas > 0
+                  ? { que: quitadas > 0 ? `Quitaste ${quitadas === 1 ? 'una señal que quedaba' : `${quitadas} señales que quedaban`} fuera de lo que se ve.` : 'Recortaste una señal a lo que se ve.', aplicar: (x) => (x.evidence?.kind === 'CHARTS' && antes.evidence?.kind === 'CHARTS' ? { ...x, evidence: { ...x.evidence, period: antes.evidence.period }, signals: antes.signals } : x) }
+                  : null,
+              );
+            }}
             senales={h.signals}
             letras={letras}
             letraDeLaNueva={letraDeLaNueva}
@@ -943,6 +966,8 @@ function TarjetaDelHallazgo({
             }}
             onAgregarGrafico={onAgregarGrafico}
           />
+          </ProveedorDeLaRevision>
+          </ProveedorDeUnGrafico>
         ) : h.evidence?.kind === 'PHOTOS' ? (
           <FotosEnElArmado evidencia={h.evidence} fotos={fotos} onCambiar={onCambiar} />
         ) : (
@@ -997,6 +1022,8 @@ function GraficosConSenales({
   numero: n,
   graficos,
   periodo,
+  revision,
+  onAlcance,
   senales,
   letras,
   letraDeLaNueva,
@@ -1006,7 +1033,11 @@ function GraficosConSenales({
 }: {
   numero: number;
   graficos: readonly GraficoDelEnfoque[];
+  /** El período del gráfico del hallazgo: el de la revisión o más largo («Mostrar desde»). */
   periodo: Periodo;
+  /** El período de la revisión. */
+  revision: Periodo;
+  onAlcance: (a: Alcance) => void;
   senales: readonly Senal[];
   letras: readonly string[];
   letraDeLaNueva: (s: Senal) => string;
@@ -1054,8 +1085,46 @@ function GraficosConSenales({
     return a ? { x: clientX - a.izquierda, ancho: a.ancho } : null;
   };
 
+  const elegidos = alcancesDelPeriodo(revision, periodo);
+  const elegido = elegidos[0] ?? null;
+  const alTecladoDelAlcance = (e: KeyboardEvent<HTMLButtonElement>, k: number) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const otro = ALCANCES[(k + (e.key === 'ArrowRight' ? 1 : ALCANCES.length - 1)) % ALCANCES.length]!;
+    onAlcance(otro.valor);
+    window.setTimeout(() => document.getElementById(`hallazgo-${n}-alcance-${otro.valor}`)?.focus(), 0);
+  };
+
   return (
     <div className="informe__evidencia">
+      {/* DL-244 · «Mostrar desde»: lo que pasó antes de la revisión, para verlo y marcarlo. Termina siempre con la revisión. */}
+      <div className="informe__alcance">
+        <span className="informe__alcance-rotulo" id={`hallazgo-${n}-alcance`}>
+          Mostrar desde
+        </span>
+        <div className="control-segmentado" role="radiogroup" aria-labelledby={`hallazgo-${n}-alcance`}>
+          {ALCANCES.map((a, k) => (
+            <button
+              key={a.valor}
+              id={`hallazgo-${n}-alcance-${a.valor}`}
+              type="button"
+              role="radio"
+              aria-checked={elegidos.includes(a.valor)}
+              tabIndex={(elegido ?? ALCANCES[0]!.valor) === a.valor ? 0 : -1}
+              className="control-segmentado__opcion"
+              onClick={() => onAlcance(a.valor)}
+              onKeyDown={(e) => alTecladoDelAlcance(e, k)}
+              data-alcance={a.valor}
+            >
+              {a.texto}
+            </button>
+          ))}
+        </div>
+        <span className="nota" data-periodo-del-grafico>
+          {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ').replace(/^el /, 'El ')}
+          {periodo.start < revision.start ? ` · la revisión, ${fechasEnPalabras(revision.start, revision.end)}` : ''}.
+        </span>
+      </div>
       <div className="informe__herramientas" role="toolbar" aria-label={`Señales del hallazgo ${n}`}>
         <button
           type="button"
@@ -1087,7 +1156,7 @@ function GraficosConSenales({
         >
           ◎ Punto
         </button>
-        <button type="button" className="boton boton--discreto boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
+        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
           + Gráfico
         </button>
         <span className="nota">
@@ -1097,7 +1166,9 @@ function GraficosConSenales({
               ? 'Arrastrá sobre el gráfico: la banda se ajusta a días enteros.'
               : modo === 'PUNTO'
                 ? 'Tocá el día que querés marcar.'
-                : `${fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}.`}
+                : periodo.start < revision.start
+                  ? 'Podés marcar cualquier día que se ve, también antes de la revisión.'
+                  : ''}
         </span>
       </div>
 
@@ -1136,7 +1207,7 @@ function GraficosConSenales({
                 <div className="informe__grafico-pie">
                   <button
                     type="button"
-                    className="boton boton--discreto boton--compacto"
+                    className="boton boton--secundario boton--compacto"
                     aria-expanded={abierto}
                     onClick={() => setConDetalle((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])))}
                     data-detalle-del-grafico
@@ -1145,7 +1216,7 @@ function GraficosConSenales({
                     <span className="visualmente-oculto"> del gráfico {k + 1}: lo último, la tabla y cómo leerlo</span>
                   </button>
                   {graficos.length > 1 ? (
-                    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onQuitarGrafico(k)}>
+                    <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onQuitarGrafico(k)}>
                       Quitar este gráfico
                     </button>
                   ) : null}
@@ -1211,7 +1282,7 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
         Nombre de la señal {letra}, opcional
       </label>
       <input id={`${id}-nombre`} className="informe__senal-nombre" type="text" maxLength={LARGO_DEL_NOMBRE_DE_LA_SENAL} placeholder="Nombre, opcional" value={s.label ?? ''} onChange={(e) => onCambiar({ ...s, label: e.target.value || null })} />
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={onQuitar}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={onQuitar}>
         Quitar<span className="visualmente-oculto"> la señal {letra}</span>
       </button>
     </li>
@@ -1349,7 +1420,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
                     <td>
                       <button
                         type="button"
-                        className="boton boton--discreto boton--compacto"
+                        className="boton boton--secundario boton--compacto"
                         aria-pressed={esElPunto}
                         onClick={() =>
                           onCambiar((x) => ({
@@ -1452,7 +1523,7 @@ function Decision({
             <ul>
               {falta.map((f) => (
                 <li key={f.lugar + f.texto}>
-                  <button type="button" className="boton boton--enlace" onClick={() => onIrAlLugar(f.lugar)}>
+                  <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onIrAlLugar(f.lugar)}>
                     {f.texto}
                   </button>
                 </li>
@@ -1466,7 +1537,7 @@ function Decision({
           </p>
         ) : null}
         <div className="acciones">
-          <button type="button" className="boton boton--discreto" onClick={onVolver}>
+          <button type="button" className="boton boton--secundario" onClick={onVolver}>
             ← Volver a los hallazgos
           </button>
           {preparar ? (
@@ -1508,7 +1579,7 @@ function Decision({
  * Las salidas (RF-INF-15 a 18). Antes de registrar dicen qué va a salir; registrada la revisión, cada tarjeta abre su
  * salida (la presentación, el recap y el PDF, en una pestaña nueva) y «Ver como la persona» sigue en la revisión.
  */
-export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId }: { nombreDeLaPersona: string; asesoradoId: string | null; reviewId: string | null }): ReactNode {
+export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId, area = null }: { nombreDeLaPersona: string; asesoradoId: string | null; reviewId: string | null; area?: Area | null }): ReactNode {
   const salidas: readonly { titulo: string; texto: string; accion: string; salida: Salida | null }[] = [
     { titulo: `En la app de ${nombreDeLaPersona}`, texto: 'Le llega al registrar, con un aviso sin datos de salud.', accion: `Ver como ${nombreDeLaPersona}`, salida: null },
     { titulo: 'Presentación', texto: 'Para la consulta: portada, un hallazgo por pantalla y cierre.', accion: 'Presentar', salida: 'presentacion' },
@@ -1525,7 +1596,8 @@ export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId }: 
             <b>{s.titulo}</b>
             <span className="nota">{s.texto}</span>
             {reviewId && asesoradoId && s.salida ? (
-              <a className="informe__salida-accion" href={hrefDeLaSalida(s.salida, asesoradoId, reviewId)} target="_blank" rel="noopener" data-abrir-salida={s.salida}>
+              // Una acción es un botón, no un texto con apariencia de enlace (regla de Elián del 14/12).
+              <a className="boton boton--secundario boton--compacto informe__salida-accion" href={hrefDeLaSalida(s.salida, asesoradoId, reviewId, area === null ? null : area === 'NUTRICION' ? 'nutrition' : 'training')} target="_blank" rel="noopener" data-abrir-salida={s.salida}>
                 {s.accion}
               </a>
             ) : (

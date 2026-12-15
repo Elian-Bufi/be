@@ -1,0 +1,93 @@
+/*
+ * DL-245 · la figura en la presentación: la silueta y, a su derecha, las medidas elegidas con las dos tomas y el cambio.
+ * La tarjeta se ajusta a lo que tiene (la silueta tiene un ancho fijo y la lista, el de su contenido). Las medidas van en
+ * px del diseño de 1920 divididos por el zoom de la figura (1,2): se leen desde la otra punta del consultorio.
+ */
+.hallazgo__cuerpo[data-evidencia='FIGURE'] .hallazgo__evidencia {
+  width: fit-content;
+  max-width: 1120px;
+}
+.salida__figura[data-con-medidas='lista'] {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+}
+.salida__figura[data-con-medidas='lista'] > .silueta {
+  flex: none;
+  /* Con menos, el cuerpo no entra con los valores a los costados y pasa a la lista de abajo (ESCENA_DE_LA_SILUETA). */
+  width: 36rem;
+}
+/* El cambio está en la lista o en la tabla, con su signo o «sin cambio»: en la figura queda el valor solo. */
+.salida__figura[data-con-medidas] .silueta__diferencia {
+  display: none;
+}
+
+.medidas-de-la-figura {
+  flex: 0 1 auto;
+  min-width: 15rem;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.medidas-de-la-figura__tomas {
+  margin: 0;
+  font-size: 15px;
+  color: var(--tenue);
+}
+.medidas-de-la-figura__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.medidas-de-la-figura__medida {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 16px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--salida-gris-16, var(--borde));
+}
+.medidas-de-la-figura__medida:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.medidas-de-la-figura__nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  min-width: 0;
+}
+.medidas-de-la-figura__letra {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--senal);
+  color: var(--fondo);
+  display: inline-grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex: none;
+}
+.medidas-de-la-figura__cambio {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.medidas-de-la-figura__medida[data-sin-cambio='si'] .medidas-de-la-figura__cambio {
+  font-weight: 500;
+  color: var(--tenue);
+}
+.medidas-de-la-figura__valores {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  color: var(--tenue);
+  white-space: nowrap;
+}
