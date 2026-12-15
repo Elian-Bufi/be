@@ -59,7 +59,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Pedir información» | Que complete lo que hace falta saber |
 | «Ver lo que registró la persona y las notas que te dejó» | Ver qué pasó frente a lo indicado, y sus notas |
 | «Registrar una revisión con su informe» | Cerrar un período con hallazgos y una decisión escrita, y mostrársela a la persona |
-| «Cargar una toma por método» | Elegir qué se calcula, medir lo que pide y ubicar cada medida frente a las anteriores |
+| «Cargar una toma por método» | Elegir qué se calcula, medir lo que pide y ver cada medida frente a las anteriores |
 | «Comparar las fotos de chequeo» | Mirar dos chequeos de fotos de la persona, lado a lado o con cortina |
 | «El historial del ejercicio y el 1RM estimado» | Ver un ejercicio sesión a sesión, con el 1RM estimado |
 | «Analizar la historia de la persona» | Responder una pregunta con las métricas en el tiempo |
@@ -484,7 +484,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 ## 3.4 Cargar una toma por método
 
-**Para qué.** Medir a la persona sabiendo de antemano qué se va a calcular, y ubicar cada medida frente a la primera toma y a la anterior, sin calificarla. Primero se elige el método; BE muestra solo lo que ese método pide y, al registrar, calcula todo lo que alcanza.
+**Para qué.** Medir a la persona sabiendo de antemano qué se va a calcular, y ver cada medida frente a la primera toma y a la anterior, sin calificarla. Primero se elige el método; BE muestra solo lo que ese método pide y, al registrar, calcula todo lo que alcanza.
 
 **Quién puede.** El profesional de Antropometría, con el vínculo y el permiso del área vigentes.
 
@@ -545,7 +545,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 ## 4.1 El historial del ejercicio y el 1RM estimado
 
-**Para qué.** Ver cómo evolucionó un ejercicio sesión a sesión mientras se arma la versión siguiente del plan, sin salir del editor: el «1RM estimado (Epley v1)», la carga, las repeticiones y el RIR, con las versiones del plan de fondo.
+**Para qué.** Ver cómo evolucionó un ejercicio sesión a sesión mientras se arma la versión siguiente del plan, sin salir del editor: el «1RM estimado (Epley)», la carga, las repeticiones y el RIR, con las versiones del plan de fondo.
 
 **Quién puede.** El profesional de Entrenamiento, en el editor del plan de una persona que acompaña. El 1RM estimado se calcula en los ejercicios principales con barra, como la sentadilla; en los demás, el cuadro muestra «La vez pasada» y el historial de la carga.
 
@@ -553,13 +553,13 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 1. En «Plan», en el ejercicio, «Detalle y fuerza estimada».
 2. En «En el tiempo», «Historial». Elegir el «Período» («12 semanas», «6 meses» o «Desde que la acompañás») y la «Serie».
-3. Leer los tres gráficos: «1RM estimado (Epley v1)»; «Carga, repeticiones y RIR de la serie 1», y «RIR indicado y registrado en la serie 1». Debajo, «Lo que pasó en el período» («La cinta del tiempo»).
+3. Leer los tres gráficos: «1RM estimado (Epley)»; «Carga, repeticiones y RIR de la serie 1», y «RIR indicado y registrado en la serie 1». Debajo, «Lo que pasó en el período» («La cinta del tiempo»).
 4. «Perfil de carga y repeticiones» muestra la carga frente a las repeticiones.
 5. «Abrir en Analizar» lleva el gráfico a la ficha («Analizar la historia de la persona»).
 
 **Lo que se ve.** Una estimación por sesión, nunca una medición. BE estima solo con series efectivas de RIR 0 a 2 (RPE 8 a 10), y cada estimación dice con qué serie salió: «estimado con 5 reps a RPE 8 · 100 kg». Lo dice también así: «Solo lo ves vos: la persona no ve estimaciones.». Desde la tarjeta de la fuerza, «Registrar una serie observada» suma una serie medida por el profesional, y «Calcular la carga desde la estimación…» propone una carga: «Nada se escribe hasta que confirmes.».
 
-![Figura 16: «1RM estimado (Epley v1)» de la sentadilla de Diego Sosa: una estimación por sesión, con la versión del plan arriba (v8). Captura del website](pendiente)
+![Figura 16: «1RM estimado (Epley)» de la sentadilla de Diego Sosa: una estimación por sesión, con la versión del plan arriba (v8). Captura del website](pendiente)
 
 ![Figura 17: «Carga, repeticiones y RIR de la serie 1»: tres paneles con el mismo eje de fechas, lo registrado lleno y lo indicado hueco. Captura del website](pendiente)
 
@@ -592,7 +592,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 ## 4.3 Comparar dos etapas del plan
 
-**Para qué.** Poner lado a lado dos versiones de un plan: cuánto rigió cada una, qué se registró en cada etapa y la diferencia entre las dos. Sirve para ver cómo un cambio del plan fue afectando a la persona.
+**Para qué.** Poner lado a lado dos versiones de un plan: cuánto rigió cada una, qué se registró en cada etapa y la diferencia entre las dos. Sirve para ver qué pasó después de un cambio del plan.
 
 **Quién puede.** El profesional, con los planes de su área.
 

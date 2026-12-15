@@ -111,7 +111,7 @@ Una línea que sale de una tabla y vuelve a ella es una cadena: cada fila apunta
 
 Un objetivo o una receta no se editan, y un plan tampoco una vez activado: se agrega una versión nueva que apunta a la anterior, y la tabla madre apunta a la vigente. Lo registrado por la persona tampoco se pisa: corregirlo agrega una corrección encadenada; deshacerlo, una anulación. La base lo hace cumplir: la mayoría de las tablas con historia tiene un disparador de solo agregar, `be_solo_agregar`, que rechaza modificar o borrar una fila.
 
-El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver cómo cada cambio del plan fue afectando a la persona depende de que nada se haya pisado.
+El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver qué pasó después de cada cambio del plan depende de que nada se haya pisado.
 
 ![Figura 3: Los dos patrones que se repiten en todos los módulos: la cadena de versiones (arriba) y la corrección que se suma (abajo). Ejemplo con las tablas de Nutrición](pendiente)
 
@@ -1986,7 +1986,7 @@ erDiagram
 
 **La sesión en curso.** La persona carga un `borrador_de_ejecucion_de_entrenamiento` sobre una versión del plan, con sus `evento_de_tiempo_de_entrenamiento`. Al confirmarlo se convierte en una `ejecucion_de_entrenamiento` (uno a uno con el borrador), que ya no se edita: se corrige con `correccion_de_ejecucion_de_entrenamiento`. Después, la persona puede dejarle a su profesional una `nota_de_ejecucion` sobre esa sesión, que va aparte: la sesión registrada no cambia.
 
-**La fuerza estimada.** `serie_observada` guarda cada serie que el profesional observó en un `ejercicio_de_catalogo` de una persona, con el 1RM estimado (Epley, versión 1) guardado como hecho. Corregirla o anularla agrega una fila que sucede a la anterior (`predecesora_id`, una sola sucesora).
+**La fuerza estimada.** `serie_observada` guarda cada serie que el profesional observó en un `ejercicio_de_catalogo` de una persona, con el 1RM estimado (Epley) guardado como hecho. Corregirla o anularla agrega una fila que sucede a la anterior (`predecesora_id`, una sola sucesora).
 
 **La notación del esfuerzo.** El contenido de `version_de_plan_de_entrenamiento` puede declarar que el plan se escribe en RPE, y se congela con la instantánea al activar. Lo guardado en cada serie es siempre el RIR, así que cambiar la notación nunca reescribe la historia. Las series de calentamiento y los bloques dentro de la sesión también viven en ese contenido.
 
@@ -4529,7 +4529,7 @@ erDiagram
 |   | `repeticiones` | integer |   | sí | Las repeticiones observadas; vacías en una anulación. |
 |   | `rir` | double precision |   | sí | Las repeticiones en reserva (RIR), de 0 a 2; vacías en una anulación. |
 |   | `nota` | text |   | sí | Una nota del profesional sobre la serie. |
-|   | `estimacion` | jsonb |   | sí | La fuerza estimada, guardada como hecho: especificación, versión, método (Epley v1), banda, entradas y valor; vacía en una anulación. |
+|   | `estimacion` | jsonb |   | sí | La fuerza estimada, guardada como hecho: especificación, versión, método (Epley), banda, entradas y valor; vacía en una anulación. |
 |   | `tipo` | TipoDeSerieObservada |   |   | Una serie observada o la anulación de la anterior. |
 |   | `predecesora_id` | uuid | FK UK | sí | La fila anterior de la cadena; vacía en la primera. |
 |   | `motivo` | text |   | sí | Por qué se corrigió o se anuló; vacío en la primera de la cadena. |

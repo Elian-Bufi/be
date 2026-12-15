@@ -2,7 +2,7 @@
 
 *Qué hace falta, con qué cuenta entrar y qué probar, paso a paso, con la cartera de una profesional que usa BE todos los días.*
 
-> Todos los datos son sintéticos: la Lic. Julieta Arce, sus colegas y las personas que acompaña no son personas reales.
+> Todo lo que muestran las cuentas de esta guía es sintético: la Lic. Julieta Arce, sus colegas y las personas que acompaña no son personas reales.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -51,7 +51,7 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 
 ## 1.3 Lo que conviene saber
 
-- **Los datos · Son sintéticos.** La profesional, sus colegas y las personas que acompaña están armadas para la evaluación, con nombres ficticios y la inicial del apellido. Ninguna persona es real.
+- **Los datos · Son sintéticos.** La profesional, sus colegas y las personas que acompaña están armadas para la evaluación, con nombres ficticios y la inicial del apellido. Ninguna es una persona real. El ambiente de prueba aloja además unos pocos casos reales, de la prueba con conocidos; estas cuentas no los ven, porque cada profesional ve solo a las personas que acompaña.
 - **La historia · Nada se pisa.** Lo que se acepta, se activa o se registra queda en la historia. Por eso el recorrido completo se hace una vez.
 - **Las ventanas · Una cuenta por ventana.** Si la profesional y la persona se abren en la misma computadora, la segunda va en una ventana privada. Administración tiene su propia sesión.
 - **Lo de ahora · Se actualiza solo.** En el website, al volver a la pestaña, BE se fija si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». En la app, se tira la pantalla hacia abajo: debajo del título dice «Al día» y la hora.

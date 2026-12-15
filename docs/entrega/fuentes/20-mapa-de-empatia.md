@@ -93,7 +93,7 @@ Un mapa de empatía ordena lo que un usuario piensa y siente, ve, oye, dice y ha
 > - Ver la historia de la persona en un solo lugar, en el tiempo.
 > - Revisar en minutos antes de la consulta.
 > - Trabajar con otra área sin perder el control de la suya.
-> - Comparar períodos y áreas para ver qué funcionó.
+> - Comparar períodos y áreas para ver qué cambió.
 
 ## 2.2 El hueco entre consultas
 

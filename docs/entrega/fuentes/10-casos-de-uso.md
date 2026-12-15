@@ -22,7 +22,7 @@ Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, 
 
 Juntos cuentan un circuito. El profesional invita; la persona acepta y autoriza su área; el profesional evalúa, arma y activa un plan; la persona registra desde su teléfono lo que hizo; y el profesional revisa y decide cómo sigue. Cada paso queda en la historia de la persona, en el orden en que pasó y en todas sus áreas: Nutrición, Entrenamiento y Antropometría.
 
-Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver cómo cada cambio del plan fue afectando a la persona y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
+Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver qué pasó después de cada cambio del plan y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
@@ -446,7 +446,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 | E3 | Al aplicar, ya estaba aplicada, o no se puede aplicar ahora. | Dice la causa con su salida: un borrador del plan ya abierto («Abrir el borrador» o «Usar ese borrador para el ajuste»), ningún plan activo («Ir al plan»), o un seguimiento que se cerró o cambió («Actualizar»). No aplica dos veces. |
 | E4 | La persona retiró el permiso. | Responde igual que si no existiera, sin revelar la causa. Lo que el profesional ya no puede ver queda en el informe como «no disponible». |
 
-En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley v1). No hay un séptimo resultado: la progresión es ajustar o sustituir.
+En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley). No hay un séptimo resultado: la progresión es ajustar o sustituir.
 
 # 5. Los casos, módulo por módulo
 
@@ -908,7 +908,7 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 
 ## 5.5 Entrenamiento
 
-El mismo circuito, con la prescripción serie por serie, la sesión guiada en el teléfono y la historia de cada ejercicio a la vista mientras se planifica: «La vez pasada», el historial y el 1RM estimado (Epley, versión 1).
+El mismo circuito, con la prescripción serie por serie, la sesión guiada en el teléfono y la historia de cada ejercicio a la vista mientras se planifica: «La vez pasada», el historial y el 1RM estimado (Epley).
 
 ![Figura 13: Casos de uso de Entrenamiento](pendiente)
 
@@ -937,7 +937,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 >
 > 1. Crea el borrador en blanco o desde una plantilla, y ordena las fases y las sesiones, con sus días; dentro de una sesión puede agrupar ejercicios en un bloque «Seguido» o «En vueltas»
 > 2. Busca los ejercicios en el catálogo, con su imagen y sus zonas musculares; el buscador marca «Con historial» los que ya estuvieron en sesiones registradas de la persona en el último año, con cuántas y la fecha de la última
-> 3. En el cuadro de cada ejercicio ve «La vez pasada» (las últimas tres veces, serie por serie: carga, repeticiones y RIR) y su historial en paneles alineados: carga, repeticiones y RIR de la misma serie, el RIR indicado frente al registrado y, en los ejercicios con método aprobado, el 1RM estimado (Epley v1) sesión a sesión, con las versiones del plan de fondo
+> 3. En el cuadro de cada ejercicio ve «La vez pasada» (las últimas tres veces, serie por serie: carga, repeticiones y RIR) y su historial en paneles alineados: carga, repeticiones y RIR de la misma serie, el RIR indicado frente al registrado y, en los ejercicios con método aprobado, el 1RM estimado (Epley) sesión a sesión, con las versiones del plan de fondo
 > 4. Elige cómo se escribe el esfuerzo: RIR o RPE
 > 5. Indica las series de calentamiento y las efectivas, y de cada serie las repeticiones, la carga, el esfuerzo y el descanso, también con la escritura rápida y «Aplicar»; puede calcular la carga desde la estimación, y la confirma él
 > 6. Mientras planifica, el panel «Contexto de…» le muestra lo de la persona; si un ejercicio no está, lo busca en un catálogo externo o crea uno propio
@@ -1013,7 +1013,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 > **Recorrido.**
 >
 > 1. Toca «Preparar la revisión de Entrenamiento»
-> 2. Compara lo planificado con lo registrado; en «Analizar», el 1RM estimado (Epley v1) con la serie de origen y «Cómo se calculó», y dos etapas lado a lado con todas las observaciones
+> 2. Compara lo planificado con lo registrado; en «Analizar», el 1RM estimado (Epley) con la serie de origen y «Cómo se calculó», y dos etapas lado a lado con todas las observaciones
 > 3. Arma el informe con sus hallazgos (UC-E12) o, sin informe, escribe lo que observó; elige el resultado: mantener, ajustar, sustituir, reprogramar la revisión, cambiar el objetivo o finalizar
 > 4. Registra la revisión y aplica la próxima acción con el botón que dice lo que hace
 >
@@ -1172,7 +1172,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 >
 > **Resultado.** Una lectura de la historia sin calificaciones ni causas: cada media dice su base (por ejemplo, «media de 41 días con cantidades; no cuenta 5 subtotales»), los huecos se ven como huecos y cada cruce dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 >
-> **Para qué.** Ver cómo cada cambio del plan fue afectando a la persona y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
+> **Para qué.** Ver qué pasó después de cada cambio del plan y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03. Lo extiende UC-E07.
 >
@@ -1268,7 +1268,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 
 ## 5.8 La historia anterior
 
-Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué le funcionó y decidir con más información.
+Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué se probó antes y decidir con más información.
 
 ![Figura 16: Casos de uso de la historia anterior](pendiente)
 
@@ -1308,7 +1308,7 @@ Cuando la persona cambia de profesional, su historia sigue con ella. El profesio
 >
 > **Variante.** Sin la autorización, la vista dice cómo pedírsela a la persona, sin mostrar ni insinuar ningún dato. Sin el vínculo, el permiso del área o el consentimiento vigentes, BE responde como si no existiera.
 >
-> **Para qué.** Ver qué le funcionó a la persona y en qué contexto, sin pedirle que lo cuente de memoria.
+> **Para qué.** Ver qué se probó antes con la persona, qué pasó y en qué contexto, sin pedirle que lo cuente de memoria.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
