@@ -90,7 +90,7 @@ import {
   type MomentoDeLaPregunta,
 } from './src/nombre-obligatorio';
 import { paraResponder } from './src/perfil';
-import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, sinBarraInferior, traePedido, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
+import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, rutaQueSePuedeMostrar, sinBarraInferior, traePedido, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
 import type { AlIniciar } from './src/pantallas/acceso-con-google';
 import { PantallaAntesDeSeguir } from './src/pantallas/antes-de-seguir';
 import { PantallaDeMiEvolucion } from './src/pantallas/antropometria';
@@ -340,7 +340,9 @@ function Contenido() {
 
   /** Muestra una pantalla ya resuelta. La usan `ir` (que resuelve el origen con `navegar`) y volver (con `anterior`). */
   const mostrar = useCallback(
-    (r: Ruta) => {
+    (pedida: Ruta) => {
+      // Sin las revisiones en la app, una ruta a ellas (también la de «Atrás») muestra Inicio (src/navegacion.ts).
+      const r = rutaQueSePuedeMostrar(pedida);
       const desde = rutaActual.current;
       if (esRaiz(desde)) alturas.current.set(desde.nombre, desde.nombre === r.nombre ? 0 : alturaActual.current);
       const y = esRaiz(r) && !traePedido(r) ? (alturas.current.get(r.nombre) ?? 0) : 0;

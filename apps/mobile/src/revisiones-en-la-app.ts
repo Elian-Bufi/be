@@ -8,7 +8,10 @@
  * Lo que mira este interruptor:
  * - el botón «Ver las revisiones de tu profesional» de Nutrición y de Entrenamiento;
  * - adónde lleva la novedad de una revisión (`rutaDeNovedad`): con `false` se queda en Novedades, y su texto suma cómo
- *   le llega la revisión (`cuerpoDeNovedad`).
+ *   le llega la revisión (`cuerpoDeNovedad`). Tocar el aviso del teléfono abre Novedades, como siempre;
+ * - la ruta misma (`rutaQueSePuedeMostrar` en `navegacion.ts`): si igual se llega a «Tus revisiones» o a una revisión
+ *   (al navegar o con «Atrás»), se muestra Inicio. Los enlaces que abren la app no llevan a las revisiones.
+ * La prueba que recorre esas entradas con el interruptor apagado y prendido es `revisiones-en-la-app.test.ts`.
  *
  * Las pantallas (`pantallas/revisiones.tsx`), el informe en la app y la API siguen como están: con `true` vuelve todo.
  * La fecha de la próxima revisión solo se mostraba dentro de la revisión: la persona la recibe en el informe.
