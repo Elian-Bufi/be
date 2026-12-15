@@ -179,9 +179,9 @@ test('4 · «Ya la hice»: lo planificado de cada serie y del ejercicio, en RPE'
   assert.match(rr.lineaDeLaSerie(sets[0], 'RPE'), /RPE 8/);
   assert.match(rr.lineaDeLaSerie(sets[0]), /RIR 2/, 'sin notación, RIR');
   const linea = rr.lineaDelPlan({ sets }, 'RPE');
-  assert.match(linea, /RPE 8\/8\/9/, linea);
+  assert.match(linea, /RPE\s8\/8\/9/, linea);
   assert.doesNotMatch(linea, /RIR/);
-  assert.match(rr.lineaDelPlan({ sets }), /RIR 2\/2\/1/);
+  assert.match(rr.lineaDelPlan({ sets }), /RIR\s2\/2\/1/);
 });
 
 test('4 · la corrección: la fila vuelve en RPE con el RIR guardado; sin tocarla sigue igual, y los cambios se dicen en RPE', () => {

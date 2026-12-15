@@ -561,7 +561,9 @@ export function PantallaDeRegistroRapido({
                     <Text style={estilos.nombreDelFinal}>{p.exerciseName}</Text>
                     {` · ${plan}`}
                   </Text>
-                  <Text style={[estilos.estadoDelFinal, estado !== 'como-el-plan' && estado !== 'sin-series' && estilos.estadoCambiado]}>{texto}</Text>
+                  {/* Pedido del 15/12: la pista («Anotá cuánto duró.») es texto de ayuda, tenue y sin negrita: en celeste y
+                      negrita parecía un enlace. La acción es el botón «Anotar» de al lado. */}
+                  <Text style={estilos.estadoDelFinal}>{texto}</Text>
                 </View>
                 {/* Sin series en el plan no hay qué cambiar: se cuenta en la nota. */}
                 {estado === 'sin-series' ? null : (
@@ -765,7 +767,6 @@ const estilos = estilosPorTema((COLOR) => ({
   lineaDelFinal: { fontSize: 16, lineHeight: 23, color: COLOR.texto },
   nombreDelFinal: { fontWeight: '700' },
   estadoDelFinal: { fontSize: 14, lineHeight: 20, color: COLOR.tenue, marginTop: 2 },
-  estadoCambiado: { color: COLOR.acento, fontWeight: '700' },
   celda: { flex: 1 },
   etiqueta: { fontSize: 16, fontWeight: '600', color: COLOR.texto, marginTop: 8 },
 }));
