@@ -8,7 +8,15 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** 14 de diciembre de 2026
 
-> **Resumen.** Una profesional de demostración con las tres áreas y dieciséis meses de uso, cinco personas con historias distintas y creíbles, datos que respetan reglas fisiológicas que se verifican solas y un entorno que se rehace cada noche, separado de todo dato real.
+> **Resumen.** Una profesional de demostración con las tres áreas y dieciséis meses de uso, cinco personas con historias distintas y creíbles, datos que respetan reglas fisiológicas que se verifican solas y un entorno que se rehace a pedido, separado de todo dato real.
+
+> **Lo que cambió después de estos requisitos (19/11 y 15/12).** Rigen las decisiones del paquete de trabajo del entorno, que ajustan varios requisitos de este documento:
+> - **La muestra se rehace a pedido**, no cada noche ni a las 12 y a las 18 (REQ-TUT-67 a 70 y CA-TUT-08). Armarla de cero es una generación nueva, con cuentas nuevas; ponerse al día agrega lo registrado y conserva lo que hizo el tutor (REQ-TUT-49, 50 y 77).
+> - **Sin franja de demostración en pantalla** (REQ-TUT-44): la marca de datos sintéticos va en la guía.
+> - **El tutor no recibe Administración.**
+> - **Los casos reales no se borran** después de la defensa (REQ-TUT-48): quedan fuera del alcance de las cuentas de la evaluación.
+> - **Las personas:** 14 activas y una finalizada, Hugo A.; 15 en total (REQ-TUT-13).
+> - **La revisión con informe precargada** es la de Entrenamiento de Valeria (REQ-TUT-81 describía una de Nutrición de Carolina); la de Carolina se arma en vivo con la guía.
 
 **Fecha:** 14 de diciembre de 2026
 

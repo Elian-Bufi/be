@@ -279,7 +279,7 @@ flowchart LR
 
 - **MONOLITO MODULAR.** Una operación de salud es completa o no ocurre, sin coordinar transacciones entre servicios. Lo elegimos por el tamaño del equipo, la escala esperada y las operaciones atómicas entre áreas; puede separarse si eso cambia.
 
-- **REGLAS EN LA BASE.** Claves foráneas sin borrado en cascada, índices únicos parciales y disparadores: la historia no se puede romper ni desde fuera de la API.
+- **REGLAS EN LA BASE.** Claves foráneas sin borrado en cascada (con una sola excepción, de configuración: la elección de un conjunto de gráficos), índices únicos parciales y disparadores: la historia no se puede romper ni desde fuera de la API.
 
 - **REACT NATIVE CON EXPO.** Una app nativa para Android con el mismo lenguaje que el resto, y el mismo código como base para iPhone.
 

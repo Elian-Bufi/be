@@ -206,7 +206,7 @@ Hoy todo está en una persona: el código, las cuentas y la clave de firma de la
 | Datos de salud en manos de profesionales de la salud (art. 8) | Cada profesional ve solo lo que la persona autorizó en su área. | Cómo encuadran los entrenadores, que no son profesionales de la salud, y el rol de BE como prestador del servicio (art. 25). |
 | Seguridad de los datos (art. 9) | Autorización por área en cada operación, registro de quién hizo qué y segundo factor para Administración; el profesional entra con su contraseña o con Google, con límite de intentos. | Si alcanza. |
 | Acceso en 10 días corridos; rectificación y supresión en 5 días hábiles (arts. 14 y 16) | La persona descarga sus datos y pide su supresión desde la app; las correcciones quedan registradas sin borrar lo anterior. | Los plazos y el procedimiento. |
-| Inscripción de las bases de datos (art. 21) | La inscripción de la base ante la Agencia de Acceso a la Información Pública (AAIP) se tramita antes de operar con datos reales. | Si corresponde inscribirla ante la autoridad de control. |
+| Inscripción de las bases de datos (art. 21) | La inscripción de la base ante la Agencia de Acceso a la Información Pública (AAIP) es lo primero del plan legal: el ambiente de prueba ya aloja unos pocos casos reales, fuera de las cuentas de la evaluación, y la base todavía no está inscripta. | Si corresponde inscribirla ante la autoridad de control. |
 | Transferencia internacional (art. 12) | Los datos se alojan en Frankfurt, en la Unión Europea, que la autoridad de control considera con protección adecuada. Los proveedores tienen sede en los Estados Unidos. | Si hacen falta cláusulas contractuales con cada proveedor. |
 
 La demostración usa datos sintéticos. El ambiente de prueba aloja además unos pocos casos reales, de la prueba con conocidos, que las cuentas de la evaluación no ven; con el piloto, los datos reales van en el ambiente de producción, separado.
@@ -249,7 +249,7 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 | Dimensión | Respuesta | Por qué |
 | --- | --- | --- |
 | Técnica | Viable | Está construido y verificado: 184 tablas, 401 operaciones y 577 archivos de prueba automáticos que corren en cada cambio. |
-| Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional la cubre. Sostener a BE entero pide 9 profesionales con un área (anexo A). |
+| Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional cubre la base de hoy, y la de producción pide dos. Sostener a BE entero pide 9 profesionales con un área (anexo A). |
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |
 

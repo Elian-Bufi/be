@@ -590,7 +590,7 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 
 *Cuatro etapas, cada una con sus tareas, quién las hace y los documentos.*
 
-> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** en el ambiente de prueba: unos pocos casos, de los conocidos que prueban la app y de las personas que el responsable del proyecto sigue como profesional, fuera del alcance de las cuentas de la evaluación. Lo mínimo de la primera etapa se hace ahora.
+> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** en el ambiente de prueba: unos pocos casos, de los conocidos que prueban la app y de las personas que el responsable del proyecto sigue como profesional, fuera del alcance de las cuentas de la evaluación. La configuración del ambiente de prueba todavía dice «solo datos sintéticos»: es la regla con la que nació, y ponerla al día es parte de esta primera etapa. Lo mínimo de la primera etapa se hace ahora.
 
 ## 9.1 Etapa 1 · Hoy: la tesis y la prueba con conocidos
 

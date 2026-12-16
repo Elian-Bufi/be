@@ -212,7 +212,7 @@ BE no es un actor: es la frontera de los diagramas. Lo que hace por su cuenta (d
 5. **Arma el plan** (Profesional): UC-P10 y UC-P15. Un borrador que se guarda solo, con la historia a la vista.
 6. **Revisa y activa** (Profesional): UC-P11 y UC-P16. Una versión que no cambia.
 7. **Registra** (Persona): UC-P12 y UC-P17. Lo que comió o entrenó, aparte del plan.
-8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción, explicada con su informe (UC-E12), que la persona lee en su app (UC-P38).
+8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción, explicada con su informe (UC-E12), que la persona lee en su app (UC-P38; hoy apagado con un interruptor, DL-247: el profesional se la pasa por fuera de la app).
 
 *Figura 7: El circuito de BE, contado con sus casos de uso.*
 
@@ -1224,7 +1224,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 4. Escribe el título y la explicación de cada hallazgo, para la persona; el informe tiene de 1 a 6, que se ordenan arrastrando o con «Subir» y «Bajar»
 > 5. Toca «Siguiente: Decisión» y decide (UC-P13 o UC-P18); el borrador se guarda solo, uno por persona y área, y se retoma al volver
 >
-> **Resultado.** Un informe que, al registrar la revisión, queda de solo agregar, con una instantánea de los gráficos y la fecha de sus datos. Lo adjuntado y señalado es la evidencia examinada. Desde la revisión registrada, «Así sale» abre la presentación para la consulta, el PDF y el recap, y la persona lo lee en su app (UC-P38).
+> **Resultado.** Un informe que, al registrar la revisión, queda de solo agregar, con una instantánea de los gráficos y la fecha de sus datos. Lo adjuntado y señalado es la evidencia examinada. Desde la revisión registrada, «Así sale» abre la presentación para la consulta, el PDF y el recap. La lectura en la app (UC-P38) está diferida por decisión (DL-247): hoy el profesional le pasa la revisión a la persona por fuera de la app.
 >
 > **Para qué.** La revisión deja de ser una nota que solo entiende el profesional: la persona ve qué se miró, dónde y por qué se decidió lo que se decidió.
 >
@@ -1248,7 +1248,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 >
 > **Requisitos.** RF-INF-13
 
-> **UC-P38 · Ver el informe de la revisión en la app.** Principal · Persona · App
+> **UC-P38 · Ver el informe de la revisión en la app.** Principal · Persona · App · *Diferido por decisión (DL-247): la pantalla está hecha y hoy está apagada con un interruptor; el profesional le pasa la revisión a la persona por fuera de la app.*
 >
 > **Objetivo.** Entender qué vio su profesional y qué decidieron, con sus propios datos.
 >

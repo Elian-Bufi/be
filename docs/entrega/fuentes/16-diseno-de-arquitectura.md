@@ -325,7 +325,7 @@ Después de confirmar, el aviso al teléfono sale por Expo Push, lo mejor posibl
 | --- | --- | --- |
 | Monolito modular | Un equipo de una persona, una escala chica y operaciones que tienen que ser atómicas entre áreas. Una sola transacción evita coordinar servicios. | Un solo despliegue: si la API no arranca, no anda nada. |
 | Reglas también en la base | Una escritura que esquive la API (un script, una migración, un error) tampoco puede romper la historia. | Migraciones más complejas y pruebas de integración contra un PostgreSQL real. |
-| Historia por adición | Se puede reconstruir qué se sabía en cada momento: nada se edita ni se borra en cascada. | La base crece y las lecturas resuelven cadenas de versiones y correcciones. |
+| Historia por adición | Se puede reconstruir qué se sabía en cada momento: nada de la historia se edita ni se borra en cascada. | La base crece y las lecturas resuelven cadenas de versiones y correcciones. |
 | Contratos compartidos | Un solo lugar define la forma de cada operación y sus textos; la verificación controla que la especificación OpenAPI no se desvíe. | La app, el website y la API se compilan juntos contra el mismo paquete. |
 | Website estático | Sin servidor de páginas: menos superficie de ataque, menos costo y una CSP estricta. | Todo dato se pide a la API desde el navegador. |
 | App fuera de tiendas | Control total de la firma y publicación inmediata de cada versión. | La instalación es manual y no hay actualización automática de tienda. |

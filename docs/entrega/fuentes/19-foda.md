@@ -131,7 +131,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 |   | Debilidad | Por qué importa |
 | --- | --- | --- |
-| D1 | La adopción se mide en el piloto | El problema sale de la experiencia del autor como coach; los ARS 40.000 por mes por área son un precio de lista definido, no una respuesta del mercado. El piloto con profesionales mide cuántos lo adoptan y valida las promociones. |
+| D1 | La adopción se mide en el piloto | El problema sale de la experiencia del autor como coach; los ARS 40.000 por mes por área, cada 10 personas, son un precio de lista definido, no una respuesta del mercado. El piloto con profesionales mide cuántos lo adoptan y valida las promociones. |
 | D2 | Un solo autor | Construir, sostener, dar soporte y vender depende de una persona. Para crecer hace falta sumar a alguien al equipo. |
 | D3 | El alta del profesional pasa por Administración | El profesional no se registra solo: Administración verifica la matrícula fuera de BE y lo da de alta con su fundamento. Es más seguro con datos de salud, pero cada alta es trabajo manual. |
 | D4 | Solo Android | No hay versión para iPhone. Toda persona con iPhone queda afuera y, con ella, su profesional, que no va a usar dos sistemas. |
