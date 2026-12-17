@@ -103,7 +103,7 @@ BE es software para profesionales, así que comparamos sobre todo con plataforma
 
 Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 de precio final, unos USD 49. Cronometer Pro, que sumamos el 16/12, cuesta USD 39,99 con 10 personas y USD 2,50 por cada una más: USD 64,99 para 20.
 
-![Figura 1: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](la-arma-la-herramienta)
+![Figura 1: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11; Cronometer Pro, el 16/12). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](la-arma-la-herramienta)
 
 ## 4.2 El detalle
 

@@ -194,7 +194,7 @@ La palanca más barata son los bloques: el buyer persona acompaña a unas 30 per
 | El contador factura sin IVA (factura C) | ARS 299.836 | ARS 36.159 | 9 (8,3) |
 | Lo que se paga en dólares lleva solo el IVA (el resumen de la tarjeta se paga con dólares propios) | ARS 299.278 | ARS 36.403 | 9 (8,2) |
 | Lo que se paga en dólares lleva el 56 % de impuestos | ARS 323.450 | ARS 36.118 | 9 (9,0) |
-| Ya soy monotributista por otra actividad y no cambio de categoría | ARS 240.444 | ARS 36.159 | 7 (6,6) |
+| Ya soy monotributista por otra actividad y no cambio de categoría (sin la cuota del monotributo ni la de Ingresos Brutos) | ARS 240.444 | ARS 36.159 | 7 (6,6) |
 | Las herramientas de desarrollo siguen, a la mitad | ARS 467.221 | ARS 36.159 | 13 (12,9) |
 | Las herramientas de desarrollo siguen enteras (USD 120 por mes, con el 51 %: ARS 294.450) | ARS 614.446 | ARS 36.159 | 17 (17,0) |
 
