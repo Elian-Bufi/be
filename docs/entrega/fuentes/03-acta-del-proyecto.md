@@ -353,7 +353,7 @@ Es una línea para después del piloto con profesionales, con una o dos instituc
 - **Ninguno** documenta medidas, ingesta y cargas en el mismo eje del tiempo: Ni convierte la revisión en algo que la persona ve.
 - **USD 20 M** por año factura Trainerize: El líder en entrenamiento. El mercado existe y paga.
 
-*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa (20/10, 12/11 y 13/11/2026 para funciones y precios; 16/12/2026 para la segunda ronda). Detalle y fuentes en el archivo 22.*
+*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa, con la información actualizada. Detalle y fuentes en el archivo 22.*
 
 > **Lo que distingue a BE.** Los líderes ganan en amplitud: app para iOS, turnos, cobros, integraciones y años de mercado. BE compite en **el seguimiento en el tiempo**, que es justamente de lo que más se quejan sus usuarios, y en tres puntos no encontramos a nadie que lo haga igual: **las áreas en el mismo eje del tiempo**, **la revisión que el profesional le presenta a la persona** (presentación, PDF e imágenes con sus propios gráficos) y **cada versión del plan unida a lo registrado**.
 
@@ -367,7 +367,7 @@ Es una línea para después del piloto con profesionales, con una o dos instituc
 | Nutrium | Gestión de pacientes para nutricionistas, app para el cliente, planes y antropometría | Da un PDF de mediciones, no de una revisión; no une cada versión del plan a lo registrado |
 | MediFlow (Argentina) | Gestión para profesionales de la salud, con antropometría ISAK y Kerr, gratis y en pesos | A la par en antropometría; guarda versiones del plan, pero la persona no registra bajo cada una |
 
-*Fuente: Páginas públicas de cada producto, relevadas el 20/10 y el 16/12/2026. Detalle y fuentes en el archivo 22.*
+*Fuente: Páginas públicas de cada producto. Detalle y fuentes en el archivo 22.*
 
 **Lo que no es un diferencial.** Que la persona autorice a cada profesional por área, y pueda retirar el permiso, es lo que piden la Ley 25.326 y la Ley 26.529. BE lo cumple, pero no lo contamos como ventaja: es la condición para operar.
 

@@ -177,7 +177,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 - **44,2 %** con actividad física baja: en la misma encuesta
 - **0 de 11** productos relevados: ninguno pone medidas, ingesta y cargas en el mismo eje del tiempo
 
-*Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de once productos (20/10 y 16/12/2026).*
+*Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de once productos, con la información actualizada (22).*
 
 ## 4.2 Las cinco
 
@@ -276,4 +276,4 @@ La demostración usa datos sintéticos. El detalle de cada paso está en el mapa
 > **Fuentes.** 1. Barbero L. y otros. «Censo Nacional de Profesionales en Nutrición. Resultados de 2023». *Diaeta* (B. Aires) 2025;43:e25043011. diaeta.aalen.org.ar/index.php/2022/article/view/101 (consultado el 20/10/2026). El censo no cubre todo el país y la participación es voluntaria.
 > 2. INDEC y Secretaría de Gobierno de Salud. «4.° Encuesta Nacional de Factores de Riesgo. Resultados definitivos», octubre de 2019. indec.gob.ar/ftp/cuadros/publicaciones/enfr_2018_resultados_definitivos.pdf (consultado el 20/10/2026).
 > 3. Ley 25.326 de Protección de los Datos Personales, artículos 2 y 5. argentina.gob.ar/normativa/nacional/64790/texto (consultado el 12/11/2026).
-> 4. Páginas de funciones y de precios de cada producto, relevadas el 20/10/2026 y el 12/11/2026 y revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking».
+> 4. Páginas de funciones y de precios de cada producto. Detalle y enlaces en «22 Benchmarking».

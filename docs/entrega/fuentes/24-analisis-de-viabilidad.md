@@ -119,7 +119,7 @@ Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cot
 
 Lo que paga el profesional no es solo orden. Cada revisión se la presenta a la persona con los gráficos de su propia historia, en la consulta, en PDF y en imágenes, y eso eleva cómo la persona percibe su trabajo. Es parte del valor que el profesional ofrece, y por eso es parte de lo que paga.
 
-Los precios están definidos (13/12/2026), por mes, cada 10 personas acompañadas, como precio final: BE factura como monotributista, así que no suma IVA. Antropometría va incluida en cualquier suscripción. La persona usa la app sin costo:
+Los precios están definidos, por mes, cada 10 personas acompañadas, como precio final: BE factura como monotributista, así que no suma IVA. Antropometría va incluida en cualquier suscripción. La persona usa la app sin costo:
 
 **Tabla 3.** Los precios de BE para profesionales (precio final).
 

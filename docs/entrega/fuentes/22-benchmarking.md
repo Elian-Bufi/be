@@ -22,7 +22,7 @@
 - **Ninguno** convierte la revisión en algo que la persona ve: presentación, PDF e imágenes con sus propios gráficos
 - **USD 20 M** por año factura Trainerize, el líder en entrenamiento: el mercado existe y paga
 
-*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa (20/10, 12/11 y 13/11/2026 para funciones y precios; 16/12/2026 para la segunda ronda y «Cómo les va»).*
+*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa, con la información actualizada.*
 
 > **Lo que no es un diferencial.** Que la persona autorice a cada profesional por área, y pueda retirar el permiso, es lo que piden la Ley 25.326 para los datos de salud (consentimiento expreso) y la Ley 26.529 de derechos del paciente (autonomía y confidencialidad). BE lo cumple y lo deja registrado, pero no lo contamos como ventaja: es la condición para operar.
 
@@ -34,14 +34,14 @@ BE es software para profesionales, así que comparamos sobre todo con plataforma
 
 - **Entrenamiento:** ABC Trainerize, TrueCoach, Everfit y Hexfit.
 - **Nutrición y salud:** Nutrium, NutriAdmin, Practice Better, Healthie y MediFlow, que es argentina.
-- **Dos referentes que sumamos el 16/12:** Cronometer, el registro de nutrición más preciso del rubro, con su versión para profesionales, porque es el único que documenta dos variables en un mismo gráfico, y Kahunas, porque tiene el circuito de revisiones periódicas más completo y dos profesionales por persona.
+- **Dos referentes:** Cronometer, el registro de nutrición más preciso del rubro, con su versión para profesionales, porque es el único que documenta dos variables en un mismo gráfico, y Kahunas, porque tiene el circuito de revisiones periódicas más completo y dos profesionales por persona.
 - **De referencia:** MyFitnessPal, la app de consumo que la persona ya conoce.
 
 ## 1.1 Cómo se relevó
 
-1. **Funciones · 20/10 y 16/12:** sitio oficial, centro de ayuda y fichas de las tiendas de cada producto.
-2. **Precios · 12/11, revisados el 13/11:** la página de precios de cada uno, con pago mensual.
-3. **Cómo les va · 16/12:** notas de prensa, comunicados oficiales y estimadores de terceros, cada dato marcado como oficial o como estimación. Las notas y las reseñas de las tiendas, de la ficha de Google Play y de la API pública de Apple.
+1. **Funciones:** sitio oficial, centro de ayuda y fichas de las tiendas de cada producto.
+2. **Precios:** la página de precios de cada uno, con pago mensual.
+3. **Cómo les va:** notas de prensa, comunicados oficiales y estimadores de terceros, cada dato marcado como oficial o como estimación. Las notas y las reseñas de las tiendas, de la ficha de Google Play y de la API pública de Apple.
 4. **Regla de lectura:** comparamos lo publicado, sin cuentas de prueba. «—» quiere decir que **no lo encontramos** en las páginas consultadas, no que el producto no lo tenga.
 
 # 2. Las funciones, en lo que más trabajamos
@@ -65,7 +65,7 @@ BE es software para profesionales, así que comparamos sobre todo con plataforma
 | Kahunas | Parcial (web instalable; app de marca en camino) | — | Parcial (la revisión más completa, sin PDF) | — | — | Sí | Sí (dos profesionales) |
 | **BE** | **Parcial (solo Android y website)** | **Sí (medidas, ingesta y cargas)** | **Sí (presentación, PDF e imágenes)** | **Sí** | **Sí (ISAK y Kerr)** | **Sí** | **Sí (uno por área)** |
 
-*Fuente: las páginas de cada producto listadas en las fuentes (consultadas el 20/10 y el 16/12/2026).*
+*Fuente: las páginas de cada producto listadas en las fuentes.*
 
 ## 2.1 Lo que muestra la tabla
 
@@ -91,7 +91,7 @@ BE es software para profesionales, así que comparamos sobre todo con plataforma
 | Kahunas | Las reseñas de noviembre y diciembre de 2026 dicen que la versión 2.0 rompió cosas, también durante la revisión. |
 | MyFitnessPal | El muro de pago, los anuncios y un rediseño confuso. |
 
-*Fuente: reseñas de Google Play y App Store y foros de ideas de cada producto, consultados el 16/12/2026.*
+*Fuente: reseñas de Google Play y App Store y foros de ideas de cada producto.*
 
 # 4. Precios publicados
 
@@ -101,9 +101,9 @@ BE es software para profesionales, así que comparamos sobre todo con plataforma
 
 ## 4.1 El precio para 20 personas
 
-Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 de precio final, unos USD 49. Cronometer Pro, que sumamos el 16/12, cuesta USD 39,99 con 10 personas y USD 2,50 por cada una más: USD 64,99 para 20.
+Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 de precio final, unos USD 49. Cronometer Pro cuesta USD 39,99 con 10 personas y USD 2,50 por cada una más: USD 64,99 para 20.
 
-![Figura 1: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11; Cronometer Pro, el 16/12). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](la-arma-la-herramienta)
+![Figura 1: Precio mensual para acompañar a 20 personas, según las páginas de precios de cada producto. La barra punteada es BE con su precio de lista: un área, 20 personas (dos bloques de 10), precio final y sin promociones](la-arma-la-herramienta)
 
 ## 4.2 El detalle
 
@@ -115,12 +115,12 @@ Veinte personas activas es una cartera chica, menor que la del buyer persona (un
 | Everfit | Sí, hasta 5 | Pro: USD 19 (5) | Pro: USD 49 (20) | Descuento con pago anual |
 | TrueCoach | No; prueba de 14 días | Starter: USD 26,34 (5) | Standard: USD 57,99 (20) | — |
 | Hexfit | No; prueba de 14 días | Coaching Starter: USD 19 (5) | Coaching Solo: desde USD 50 (15 o 30) | La moneda depende de la tarjeta |
-| Nutrium | No; prueba de 14 días | USD 25 (10 por mes) | Sin límite: USD 49 | El 13/11 la página muestra también USD 39, sin aclarar cuál rige; precios para el primer año |
+| Nutrium | No; prueba de 14 días | USD 25 (10 por mes) | Sin límite: USD 49 | La página muestra también USD 39, sin aclarar cuál rige; precios para el primer año |
 | NutriAdmin | No; prueba de 14 días | Basic: USD 34,99 (10 nuevas por mes) | Popular: USD 49,99 (20 nuevas por mes) | Cuenta personas nuevas por mes, no activas |
 | Practice Better | Sí, 3 personas, para estudiantes y quienes empiezan | Starter: USD 35 (10) | Professional: USD 69 (300) | — |
 | Healthie | No; prueba de 14 días | Essentials: USD 49,99 (250) | Essentials: USD 49,99 | — |
 | MediFlow | Sí, Plan Básico | PRO: ARS 15.000 | PRO: ARS 15.000 (pacientes ilimitados) | Hasta 100 turnos por mes |
-| Cronometer Pro | No se encontró | USD 39,99 (10) | USD 64,99 (10 + 10 a USD 2,50) | Relevado el 16/12/2026 |
+| Cronometer Pro | No se encontró | USD 39,99 (10) | USD 64,99 (10 + 10 a USD 2,50) | — |
 | MyFitnessPal | Sí | Premium: USD 9,99 | No aplica: es para la persona | Sin funciones para profesionales |
 
 Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica ronda los USD 50 por mes. La segunda: casi todas cobran por tramos de personas y cuatro tienen un plan gratis con cupo chico (Everfit, ABC Trainerize, Practice Better y MediFlow). Las dos alimentan la decisión de precio del buyer persona (entregable 21).
@@ -146,7 +146,7 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 | Kahunas | No se encontró | No se encontró | Más de 15.000 entrenadores | 3,1 / 3,2 | La versión 2.0 trajo errores |
 | MyFitnessPal | EE. UU. | De Francisco Partners; en abril de 2026 exploraba venderla por más de USD 1.000 M (Reuters, tercero) | 280 M de miembros | 4,4 / 4,7 | Posible venta |
 
-*Fuente: comunicados, prensa, Google Play y la API pública de Apple, consultados el 16/12/2026. Las notas son las de la tienda de EE. UU. salvo Nutrium (Portugal).*
+*Fuente: comunicados, prensa, Google Play y la API pública de Apple. Las notas son las de la tienda de EE. UU. salvo Nutrium (Portugal).*
 
 Tres lecturas. La primera: los líderes tienen dueños grandes o decenas de millones de dólares, así que BE no les gana en cantidad de funciones. La segunda: el mercado paga; Trainerize sola factura USD 20 M por año. La tercera: las notas más bajas están en las apps de la persona, y las quejas son por gráficos, historial y actualizaciones que rompen cosas, que es donde BE puso el esfuerzo.
 
@@ -195,27 +195,27 @@ Tres lecturas. La primera: los líderes tienen dueños grandes o decenas de mill
 | Qué | Por qué |
 | --- | --- |
 | El precio de ABC Trainerize para 20 personas | Su página muestra cifras distintas para el mismo plan en las tarjetas, la tabla y las preguntas frecuentes. |
-| Cuál de los dos precios de Nutrium rige | El 13/11 la página muestra USD 39 y USD 49 para el plan sin límite, sin aclarar cuál es el vigente. Tomamos USD 49, el relevado el 12/11. |
+| Cuál de los dos precios de Nutrium rige | La página muestra USD 39 y USD 49 para el plan sin límite, sin aclarar cuál es el vigente. Tomamos USD 49, el más alto, para no favorecer a BE en la comparación. |
 | El precio de Hexfit para 30 personas | La página dice «desde USD 50» para el plan de 15 o 30 personas, sin el precio de cada tramo. |
 | La inversión de Everfit y de Kahunas, y la empresa detrás de MediFlow | Los directorios de empresas (Crunchbase, CB Insights) no se pudieron consultar, y no encontramos otra fuente. |
 | Los ingresos de casi todos | Solo Trainerize publica una cifra; del resto hay estimaciones de terceros sin respaldo, que no usamos. |
 | Las funciones en la práctica | Sin cuentas de prueba: comparamos lo que cada producto publica. |
 
-Las conversiones a dólares usan ARS 1.625 por dólar, la cotización del 3/12/2026, la misma del análisis de viabilidad (24) y del buyer persona (21).
+Las conversiones a dólares usan ARS 1.625 por dólar, la misma cotización del análisis de viabilidad (24) y del buyer persona (21).
 
-> **Fuentes.** 1. ABC Trainerize. Funciones: trainerize.com/features y trainerize.com/blog/client-progress-tracker (16/12/2026). Pedidos de usuarios: ideas.abcfitness.com, sugerencias 11393046, 51099832 y 47597390 (16/12/2026). Asignar más de un entrenador: help.trainerize.com/hc/en-us/articles/23332207757332 (20/10/2026). Precios: trainerize.com/pricing (12 y 13/11/2026). Ingresos: «Vancouver Startup Trainerize Levels Up Its Leadership, Sets its Sights on $50M ARR USD», PR Newswire, 24/5/2022.
-> 2. TrueCoach. help.truecoach.co, artículos «Metrics», «Nutrition tracking» y «Team Accounts» (20/10 y 16/12/2026). Precios: truecoach.co/pricing (12 y 13/11/2026). Compra: «TSG announces acquisition of TrueCoach», PR Newswire, 2020.
-> 3. Everfit. help.everfit.io, «Track body metrics», «Permission Settings: Add a sub-coach» e «Introducing Meal Plan Generator» (16/12/2026). Precios: everfit.io/pricing (12 y 13/11/2026). everfit.io/about-us (16/12/2026).
-> 4. Hexfit. hexfit.com/es/seguimiento, hexfit.com/es/hexfit-lab y hexfit.com/es/precios (16/12/2026). Precios: hexfit.com/en/pricing (12 y 13/11/2026). Subsidios: search.open.canada.ca (16/12/2026).
-> 5. Nutrium. help.nutrium.com, «How do I use body composition predictive equations» y «How can I download or print my client's measurements report» (16/12/2026). Precios: nutrium.com/en/pricing (12 y 13/11/2026). Inversión: «Startup minhota Nutrium levanta 10 milhões», ECO, 16/9/2025.
-> 6. NutriAdmin. nutriadmin.com/features/client-portal y nutriadmin.com/about (16/12/2026). Precios: nutriadmin.com/pricing (12 y 13/11/2026).
-> 7. Practice Better. practicebetter.io/analyzing-journal-entries y el caso de una clínica de seis profesionales en practicebetter.io/blog (16/12/2026). Precios: practicebetter.io/pricing (12 y 13/11/2026). Inversión: «Practice Better Announces $27 Million Growth Investment», PR Newswire, 27/4/2023; CIBC Innovation Banking, noviembre de 2024.
-> 8. Healthie. help.gethealthie.com, «Tracking metrics», «Multiple providers working with the same client» y «Edit a previous chart note» (16/12/2026). Precios: gethealthie.com/pricing (12 y 13/11/2026). Inversión: «Healthie raises $23M», HIT Consultant, 15/10/2024. Tamaño: gethealthie.com/press, balance de 2025.
-> 9. MediFlow. mediflow.com.ar y mediflow.com.ar/software-para-nutricionistas (20/10, 12/11, 13/11 y 16/12/2026).
-> 10. Cronometer. cronometer.com/blog/charts (gráficos con dos variables, función de Cronometer Gold) y cronometer.com/pro (16/12/2026).
-> 11. Kahunas. kahunas.io/features/check-ins y kahunas.io/features/team-hub (16/12/2026).
-> 12. MyFitnessPal. Premium: myfitnesspal.com/premium (12 y 13/11/2026). Posible venta: «MyFitnessPal explores sale, sources say», Reuters, en Athletech News, 10/4/2026.
-> 13. Tiendas: fichas de Google Play y API pública de Apple (itunes.apple.com/lookup), consultadas el 16/12/2026.
+> **Fuentes.** 1. ABC Trainerize. Funciones: trainerize.com/features y trainerize.com/blog/client-progress-tracker. Pedidos de usuarios: ideas.abcfitness.com, sugerencias 11393046, 51099832 y 47597390. Asignar más de un entrenador: help.trainerize.com/hc/en-us/articles/23332207757332. Precios: trainerize.com/pricing. Ingresos: «Vancouver Startup Trainerize Levels Up Its Leadership, Sets its Sights on $50M ARR USD», PR Newswire, 24/5/2022.
+> 2. TrueCoach. help.truecoach.co, artículos «Metrics», «Nutrition tracking» y «Team Accounts». Precios: truecoach.co/pricing. Compra: «TSG announces acquisition of TrueCoach», PR Newswire, 2020.
+> 3. Everfit. help.everfit.io, «Track body metrics», «Permission Settings: Add a sub-coach» e «Introducing Meal Plan Generator». Precios: everfit.io/pricing. everfit.io/about-us.
+> 4. Hexfit. hexfit.com/es/seguimiento, hexfit.com/es/hexfit-lab y hexfit.com/es/precios. Precios: hexfit.com/en/pricing. Subsidios: search.open.canada.ca.
+> 5. Nutrium. help.nutrium.com, «How do I use body composition predictive equations» y «How can I download or print my client's measurements report». Precios: nutrium.com/en/pricing. Inversión: «Startup minhota Nutrium levanta 10 milhões», ECO, 16/9/2025.
+> 6. NutriAdmin. nutriadmin.com/features/client-portal y nutriadmin.com/about. Precios: nutriadmin.com/pricing.
+> 7. Practice Better. practicebetter.io/analyzing-journal-entries y el caso de una clínica de seis profesionales en practicebetter.io/blog. Precios: practicebetter.io/pricing. Inversión: «Practice Better Announces $27 Million Growth Investment», PR Newswire, 27/4/2023; CIBC Innovation Banking, noviembre de 2024.
+> 8. Healthie. help.gethealthie.com, «Tracking metrics», «Multiple providers working with the same client» y «Edit a previous chart note». Precios: gethealthie.com/pricing. Inversión: «Healthie raises $23M», HIT Consultant, 15/10/2024. Tamaño: gethealthie.com/press, balance de 2025.
+> 9. MediFlow. mediflow.com.ar y mediflow.com.ar/software-para-nutricionistas.
+> 10. Cronometer. cronometer.com/blog/charts (gráficos con dos variables, función de Cronometer Gold) y cronometer.com/pro.
+> 11. Kahunas. kahunas.io/features/check-ins y kahunas.io/features/team-hub.
+> 12. MyFitnessPal. Premium: myfitnesspal.com/premium. Posible venta: «MyFitnessPal explores sale, sources say», Reuters, en Athletech News, 10/4/2026.
+> 13. Tiendas: fichas de Google Play y API pública de Apple (itunes.apple.com/lookup).
 > 14. Leyes: Ley 25.326 de Protección de los Datos Personales y Ley 26.529 de Derechos del Paciente.
-> 15. Tipo de cambio: ARS 1.625 por dólar, la cotización del 3/12/2026, la misma de «24 Análisis de viabilidad» y de «21 Buyer persona».
+> 15. Tipo de cambio: ARS 1.625 por dólar, la misma cotización de «24 Análisis de viabilidad» y de «21 Buyer persona».
 > 16. BE: la especificación del proyecto y el sistema.

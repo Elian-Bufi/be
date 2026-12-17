@@ -203,7 +203,7 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 - **15.000** pesos por mes, plan PRO: MediFlow, la argentina, que además tiene plan gratis
 - **80.000** pesos por mes, para 20 personas: BE con un área y Antropometría incluida; unos USD 49, en el piso de las internacionales
 
-*Fuente: Páginas de precios de cada producto (12/11/2026, revisadas el 13/11; Cronometer Pro, el 16/12). Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.625 (cotización del 3/12/2026).*
+*Fuente: Páginas de precios de cada producto, con la información actualizada. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.625, la misma cotización del análisis de viabilidad (24).*
 
 BE no compite por ser el más barato ni por tener más funciones: en las dos cosas, los líderes le ganan. El precio se sostiene en lo que el benchmarking muestra que nadie hace igual: las áreas en el mismo eje del tiempo, la revisión que el profesional le presenta a la persona con sus propios gráficos y cada versión del plan unida a lo registrado. Y el mercado paga: ABC Trainerize, el líder en entrenamiento, factura USD 20 millones por año.
 
@@ -217,7 +217,7 @@ BE no compite por ser el más barato ni por tener más funciones: en las dos cos
 | Tramos por cantidad de personas | Un precio por tramo, por ejemplo hasta 10, hasta 30 y hasta 60 personas activas. | Acompaña el crecimiento; es lo que usa la mayoría de la competencia. | Hay que definir qué es una persona activa; el salto de tramo se siente. |
 | Monto por persona activa | Se paga por cada persona con seguimiento en el mes. | Se paga por lo que se usa; la entrada es barata. | Ingreso menos previsible; el profesional puede limitar invitaciones para pagar menos. |
 
-BE eligió los tramos: cada bloque de 10 personas activas paga el precio de lista del área (decidido el 13/12/2026). Es simple de explicar, acompaña el crecimiento de la cartera y deja lugar a promociones para quien acompaña a más personas.
+BE eligió los tramos: cada bloque de 10 personas activas paga el precio de lista del área. Es simple de explicar, acompaña el crecimiento de la cartera y deja lugar a promociones para quien acompaña a más personas.
 
 ## 5.3 Cómo se validan las promociones
 
@@ -236,5 +236,5 @@ En el piloto, cada profesional responde cuatro preguntas de sensibilidad al prec
 
 Dentro del rango que salga, se definen las promociones que mejor acompañen a una cartera como la de Sofía, de unas 30 personas (tres bloques), sin castigar a quien recién empieza. El mismo guion de entrevistas está en el mapa de empatía (entregable 20).
 
-> **Fuentes.** 1. Benchmarking (22): precios revisados el 13/11/2026 y «Cómo les va», relevado el 16/12/2026, con sus enlaces.
+> **Fuentes.** 1. Benchmarking (22): precios y «Cómo les va», con sus enlaces.
 > 2. Van Westendorp, P. «NSS Price Sensitivity Meter: A New Approach to Study Consumer Perception of Prices». Congreso de ESOMAR, Venecia, 1976. Es el método de las cuatro preguntas.
