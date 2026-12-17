@@ -22,7 +22,7 @@
 - **Ninguno** convierte la revisión en algo que la persona ve: presentación, PDF e imágenes con sus propios gráficos
 - **USD 20 M** por año factura Trainerize, el líder en entrenamiento: el mercado existe y paga
 
-*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa, con la información actualizada.*
+*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa, con la información actualizada: páginas consultadas entre octubre y diciembre de 2026.*
 
 > **Lo que no es un diferencial.** Que la persona autorice a cada profesional por área, y pueda retirar el permiso, es lo que piden la Ley 25.326 para los datos de salud (consentimiento expreso) y la Ley 26.529 de derechos del paciente (autonomía y confidencialidad). BE lo cumple y lo deja registrado, pero no lo contamos como ventaja: es la condición para operar.
 
@@ -115,7 +115,7 @@ Veinte personas activas es una cartera chica, menor que la del buyer persona (un
 | Everfit | Sí, hasta 5 | Pro: USD 19 (5) | Pro: USD 49 (20) | Descuento con pago anual |
 | TrueCoach | No; prueba de 14 días | Starter: USD 26,34 (5) | Standard: USD 57,99 (20) | — |
 | Hexfit | No; prueba de 14 días | Coaching Starter: USD 19 (5) | Coaching Solo: desde USD 50 (15 o 30) | La moneda depende de la tarjeta |
-| Nutrium | No; prueba de 14 días | USD 25 (10 por mes) | Sin límite: USD 49 | La página muestra también USD 39, sin aclarar cuál rige; precios para el primer año |
+| Nutrium | No; prueba de 14 días | USD 25 (10 por mes) | Sin límite: USD 49 | Al consultarla, la página mostraba también USD 39, sin aclarar cuál regía; precios para el primer año |
 | NutriAdmin | No; prueba de 14 días | Basic: USD 34,99 (10 nuevas por mes) | Popular: USD 49,99 (20 nuevas por mes) | Cuenta personas nuevas por mes, no activas |
 | Practice Better | Sí, 3 personas, para estudiantes y quienes empiezan | Starter: USD 35 (10) | Professional: USD 69 (300) | — |
 | Healthie | No; prueba de 14 días | Essentials: USD 49,99 (250) | Essentials: USD 49,99 | — |
@@ -195,7 +195,7 @@ Tres lecturas. La primera: los líderes tienen dueños grandes o decenas de mill
 | Qué | Por qué |
 | --- | --- |
 | El precio de ABC Trainerize para 20 personas | Su página muestra cifras distintas para el mismo plan en las tarjetas, la tabla y las preguntas frecuentes. |
-| Cuál de los dos precios de Nutrium rige | La página muestra USD 39 y USD 49 para el plan sin límite, sin aclarar cuál es el vigente. Tomamos USD 49, el más alto, para no favorecer a BE en la comparación. |
+| Cuál de los dos precios de Nutrium rige | Al consultarla, la página mostraba USD 39 y USD 49 para el plan sin límite, sin aclarar cuál era el vigente. Tomamos USD 49, el más alto, para no favorecer a BE en la comparación. |
 | El precio de Hexfit para 30 personas | La página dice «desde USD 50» para el plan de 15 o 30 personas, sin el precio de cada tramo. |
 | La inversión de Everfit y de Kahunas, y la empresa detrás de MediFlow | Los directorios de empresas (Crunchbase, CB Insights) no se pudieron consultar, y no encontramos otra fuente. |
 | Los ingresos de casi todos | Solo Trainerize publica una cifra; del resto hay estimaciones de terceros sin respaldo, que no usamos. |

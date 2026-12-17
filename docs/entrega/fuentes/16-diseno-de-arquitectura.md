@@ -37,6 +37,8 @@ BE son tres aplicaciones que comparten un solo servidor: la app de la persona, e
 
 BE tiene tres roles. La persona usa la app para Android: ve lo de hoy, registra lo que hizo y decide quién ve qué. El profesional trabaja desde el website, pensado para el escritorio. Administración también usa el website, con contraseña y segundo factor obligatorio, y habilita a cada profesional por área sin ver datos de salud.
 
+Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salud: el aviso al teléfono dice solo que hay una novedad, y la app la muestra al abrirla. Lo que llega de los catálogos externos no entra directo: el profesional lo revisa antes de importarlo. GitHub no participa de la operación; guarda el código, verifica cada cambio y construye la app.
+
 ```mermaid
 %% BE · Diseño de arquitectura · BE en su contexto: roles y servicios externos (nivel 1 del modelo C4).
 flowchart TB
@@ -87,8 +89,6 @@ Envía el código para recuperar el acceso cuando está configurado`"]
 ```
 
 *Figura 2: BE en su contexto. A la izquierda, los tres roles; a la derecha, los servicios externos y lo único que reciben.*
-
-Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salud: el aviso al teléfono dice solo que hay una novedad, y la app la muestra al abrirla. Lo que llega de los catálogos externos no entra directo: el profesional lo revisa antes de importarlo. GitHub no participa de la operación; guarda el código, verifica cada cambio y construye la app.
 
 # 2. Los contenedores
 
