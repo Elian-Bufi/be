@@ -46,7 +46,7 @@ SCAMPER es una lista de siete preguntas para transformar algo que ya existe: sus
 
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 40, "rankSpacing": 55}}}%%
-flowchart LR
+flowchart TB
   P["Profesional"] -- "plan en PDF" --> M(("Mensajería"))
   M -- "lo lee, o no" --> Pe["Persona"]
   Pe -- "fotos y mensajes sueltos" --> M
