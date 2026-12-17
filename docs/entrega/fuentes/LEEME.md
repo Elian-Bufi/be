@@ -135,7 +135,7 @@ sumó estas correcciones de las fuentes:
 | 6 | 00, 03, 09, 10, 11, 12, 13, 14, 15, 17, 19, 20, 22 | «Cómo cada decisión fue afectando a la persona» pasa a «qué pasó después de cada decisión»; «Más datos, mejores decisiones», a «Más historia, más contexto»; «para ver qué funcionó», a «para ver qué cambió», y «qué le funcionó», a «qué se probó antes». |
 | 4 | 19, 22 | La O3 y la Figura 6 del 22: «se cobra en pesos, sin depender del dólar», en lugar de «un precio en pesos» como ventaja. |
 | 1 | 19 | O4: «Sin dato propio: lo confirma el piloto (20, Tabla 2)». |
-| 5 | 03, 18 | De dónde salen los requisitos: la experiencia como coach, los métodos y protocolos publicados y los perfiles de diseño como hipótesis. |
+| 5 | 03, 18 | De dónde salen los requisitos: mi experiencia como coach, los métodos y protocolos publicados y los perfiles de diseño como hipótesis. |
 | 8 | 18 | El párrafo «Cómo se trabajó» (incremental, con especificación previa, vueltas cortas y control de cambios) y el lema nuevo. |
 | 9 | 24 | 3.3: quién más tiene acceso hoy (nadie) y lo que se suma antes del primer dato real. |
 | 7 | 03 | §4: cómo se mide en el piloto (la TVCC-30 frente a una línea de base y el tiempo de preparar una consulta). |

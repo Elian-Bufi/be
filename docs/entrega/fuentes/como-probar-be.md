@@ -55,14 +55,12 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 - **La historia · Nada se pisa.** Lo que se acepta, se activa o se registra queda en la historia. Por eso el recorrido completo se hace una vez.
 - **Las ventanas · Una cuenta por ventana.** Si la profesional y la persona se abren en la misma computadora, la segunda va en una ventana privada. Administración tiene su propia sesión.
 - **Lo de ahora · Se actualiza solo.** En el website, al volver a la pestaña, BE se fija si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». En la app, se tira la pantalla hacia abajo: debajo del título dice «Al día» y la hora.
-- **La sesión · En la app, no se corta.** En el teléfono, la sesión queda guardada y se renueva sola mientras se usa la app: no hay que volver a entrar, ni se corta en medio de un entrenamiento. Recién después de 7 días sin abrirla, BE pide entrar de nuevo. En el website, la sesión dura 12 horas.
+- **La sesión · En la app, no se corta.** En el teléfono, la sesión queda guardada y se renueva sola mientras se usa la app: no hay que volver a entrar, ni se corta en medio de un entrenamiento. Recién después de 7 días sin abrirla, o a los 90 días de haber entrado, BE pide entrar de nuevo. En el website, la sesión dura 12 horas.
 - **Las fotos · Son siluetas.** Las fotos de chequeo de Carolina R. son siluetas dibujadas, no fotos de una persona. Para probar «Nuevo chequeo» en la app conviene fotografiar un objeto o un dibujo, nunca a una persona.
 
 ## 1.4 Cuentas para probar
 
-[CUENTAS DEL TUTOR: se completan en el documento privado]
-
-Las credenciales no van en este documento ni en el repositorio: se entregan aparte, por el canal acordado con el tutor.
+El correo y la contraseña de cada cuenta se entregan aparte, en un documento privado, por el canal acordado con el tutor: no van en este documento ni en el repositorio.
 
 **Tabla 2.** Las cuentas de la evaluación, quién es cada una y dónde entra.
 

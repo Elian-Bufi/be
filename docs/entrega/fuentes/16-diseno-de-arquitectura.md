@@ -37,6 +37,8 @@ BE son tres aplicaciones que comparten un solo servidor: la app de la persona, e
 
 BE tiene tres roles. La persona usa la app para Android: ve lo de hoy, registra lo que hizo y decide quién ve qué. El profesional trabaja desde el website, pensado para el escritorio. Administración también usa el website, con contraseña y segundo factor obligatorio, y habilita a cada profesional por área sin ver datos de salud.
 
+Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salud: el aviso al teléfono dice solo que hay una novedad, y la app la muestra al abrirla. Lo que llega de los catálogos externos no entra directo: el profesional lo revisa antes de importarlo. GitHub no participa de la operación; guarda el código, verifica cada cambio y construye la app.
+
 ```mermaid
 %% BE · Diseño de arquitectura · BE en su contexto: roles y servicios externos (nivel 1 del modelo C4).
 flowchart TB
@@ -87,8 +89,6 @@ Envía el código para recuperar el acceso cuando está configurado`"]
 ```
 
 *Figura 2: BE en su contexto. A la izquierda, los tres roles; a la derecha, los servicios externos y lo único que reciben.*
-
-Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salud: el aviso al teléfono dice solo que hay una novedad, y la app la muestra al abrirla. Lo que llega de los catálogos externos no entra directo: el profesional lo revisa antes de importarlo. GitHub no participa de la operación; guarda el código, verifica cada cambio y construye la app.
 
 # 2. Los contenedores
 
@@ -325,7 +325,7 @@ Después de confirmar, el aviso al teléfono sale por Expo Push, lo mejor posibl
 | --- | --- | --- |
 | Monolito modular | Un equipo de una persona, una escala chica y operaciones que tienen que ser atómicas entre áreas. Una sola transacción evita coordinar servicios. | Un solo despliegue: si la API no arranca, no anda nada. |
 | Reglas también en la base | Una escritura que esquive la API (un script, una migración, un error) tampoco puede romper la historia. | Migraciones más complejas y pruebas de integración contra un PostgreSQL real. |
-| Historia por adición | Se puede reconstruir qué se sabía en cada momento: nada se edita ni se borra en cascada. | La base crece y las lecturas resuelven cadenas de versiones y correcciones. |
+| Historia por adición | Se puede reconstruir qué se sabía en cada momento: nada de la historia se edita ni se borra en cascada. | La base crece y las lecturas resuelven cadenas de versiones y correcciones. |
 | Contratos compartidos | Un solo lugar define la forma de cada operación y sus textos; la verificación controla que la especificación OpenAPI no se desvíe. | La app, el website y la API se compilan juntos contra el mismo paquete. |
 | Website estático | Sin servidor de páginas: menos superficie de ataque, menos costo y una CSP estricta. | Todo dato se pide a la API desde el navegador. |
 | App fuera de tiendas | Control total de la firma y publicación inmediata de cada versión. | La instalación es manual y no hay actualización automática de tienda. |

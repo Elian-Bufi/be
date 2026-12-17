@@ -128,6 +128,12 @@ for (const [k, v] of Object.entries(proy)) {
     primerPositivo: v.primerPositivo, recupera: v.recupera, cuando: v.cuando,
     profesionalesMes1: v.p12[0], faltaElMesAnterior: -acum[v.recupera - 2], sobraElMes: acum[v.recupera - 1]};
 }
+// La caja para los primeros 6 meses (diciembre de 2026 a mayo de 2027), en el escenario de 6 profesionales a fines de
+// marzo: lo que hay que financiar hasta marzo, más el déficit de abril (mayo ya da positivo). El colchón suma tres
+// meses de costo fijo por si el piloto se atrasa.
+{ const m = proy.meta; const deficitAbril = m.netos[0] < 0 ? -m.netos[0] : 0;
+  anexo.caja6 = {financiarHastaMarzo: -m.arranque, netoAbril: m.netos[0], netoMayo: m.netos[1],
+    caja: -m.arranque + deficitAbril, colchon3Meses: 3 * fijo, cajaConColchon: -m.arranque + deficitAbril + 3 * fijo}; }
 // El anexo A antes de este cambio (main, 15/12): el modelo simple, para la tabla «antes → después» del PR.
 anexo.antes = {costoFijo: 214500, deja40: 35828, deja70: 63308, deja35: 31248, equilibrio40: 6, equilibrio70: 4,
   inversion: '3,2 millones', recupero: 'mes 14, desde cero', ingresosBrutos: '3 % por bloque', mercadoPago: '5,4 % sin IVA'};

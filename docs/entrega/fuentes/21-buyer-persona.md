@@ -50,7 +50,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 > - Donde BE aporta más
 > - ÁREAS DE BE QUE USA →
 > - **Nutricionista que también mide**Sofía. Seguimiento continuo, dos áreas.
-> - **Consultorio o gimnasio chico**Encaje parcial: no hay cuentas de organización.
+> - **Consultorio o gimnasio chico**Hoy, cada profesional con su cuenta; el plan Institución, después del piloto.
 > - **Entrenador independiente**Usa sobre todo Entrenamiento.
 > - **Antropometrista**Tomas periódicas, un área.
 > - **Consulta única**Entrega un plan y no vuelve a ver a la persona.
@@ -63,7 +63,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 | Nutricionista que también mide | Es el perfil principal: cartera activa, revisa seguido, ajusta y mide con protocolo. | Alto: usa dos de las tres áreas. |
 | Entrenador independiente | Usa sobre todo Entrenamiento; le importan la sesión por series y el registro rápido de la persona. | Alto: el área está completa. |
 | Antropometrista | Solo mide; quiere protocolos, métodos y la evolución de las tomas. | Alto, como área única o sumada a otra. |
-| Consultorio o gimnasio chico | Varios profesionales y una sola cuenta que paga. | Parcial: no hay cuentas de organización. |
+| Consultorio o gimnasio chico | Varios profesionales y una sola cuenta que paga. | Parcial hoy: cada profesional usa y paga su propia cuenta. El plan Institución, una sola suscripción para todo el equipo, es para después del piloto (03). |
 | Profesional de consulta única | Entrega un plan y no hace seguimiento. | Bajo: BE vale por el seguimiento. |
 
 # 2. La profesional
@@ -97,7 +97,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 > - «Otra app más que tengo que aprender».
 > - «Mis pacientes no la van a usar».
 > - Precios en dólares y en inglés.
-> - No saber quién ve los datos de salud.
+> - «No tengo tiempo de mirar todo lo que registran».
 > - **Dónde se informa**
 > - Colegas y grupos de egresados.
 > - Colegios y asociaciones de la profesión.
@@ -120,7 +120,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 1. **Se entera**: Por una colega o en un curso, no por publicidad.
 2. **Prueba**: Con una o dos personas de confianza, antes de cambiar su forma de trabajar.
 3. **Mira a la persona**: Si la persona no registra, la herramienta no le sirve.
-4. **Primera revisión**: Abre la ficha antes de una consulta y ve lo indicado, lo registrado, las tomas y cómo cambió cada período.
+4. **Primera revisión**: Abre la ficha antes de una consulta y ve lo indicado, lo registrado, las tomas y cómo cambió cada período. Después se la presenta a la persona con sus propios gráficos, y la persona ve el trabajo que hay detrás.
 5. **Decide y paga**: Sola, comparando en pesos con lo que ya paga.
 
 *Figura 4: El recorrido de compra de la profesional. El paso 4 define la compra.*
@@ -132,9 +132,9 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 | El freno | La respuesta de BE |
 | --- | --- |
 | «Otra app más que tengo que aprender» | Los editores del profesional son simples: el borrador se guarda solo, el plan se activa con «Revisar y activar…» y armar planes y formularios lleva pocos pasos. |
-| «Mis pacientes no la van a usar» | Inicio con lo de hoy, «Ya la hice» en un toque y registro por niveles, desde un toque hasta el detalle de cada serie. |
+| «Mis pacientes no la van a usar» | Inicio con lo de hoy, «Ya la hice» en un toque y registro por niveles, desde un toque hasta el detalle de cada serie. Y lo que la persona registra vuelve a ella en cada revisión, presentado con sus propios gráficos: registrar tiene sentido. |
 | Precios en dólares y en inglés | BE está en español y se cobra en pesos, con un precio de lista definido; las promociones se validan en el piloto («Precio y modelo de cobro»). |
-| No saber quién ve los datos de salud | La persona acepta el vínculo, autoriza cada área por separado y puede retirar el permiso; «Quién ve qué» lo muestra, con cuándo lo miró cada profesional. |
+| «No tengo tiempo de mirar todo lo que registran» | La revisión junta lo indicado y lo registrado del período en una sola vista, con los gráficos que comparan períodos y áreas: llega a la consulta con la lectura hecha, sin revisar mensaje por mensaje. |
 
 # 4. La persona
 
@@ -161,12 +161,12 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 > - Saber qué comer y qué entrenar hoy.
 > - Ver si avanza, con números claros.
 > - No repetir lo mismo a cada profesional.
-> - Decidir qué ve cada uno.
+> - Que le expliquen cada cambio.
 > - **Qué lo frena**
 > - Registrar le lleva tiempo y lo abandona.
-> - Sentirse juzgado por un día complicado.
+> - No ver cambios ni entender por qué hace lo que hace.
 > - Apps que piden demasiados datos.
-> - Desconfiar de dónde quedan sus datos.
+> - Perder lo que hizo cuando le cambian el plan.
 > - **Cómo llega a BE**
 > - Por la invitación de su profesional.
 > - Con un link, un código o un QR.
@@ -175,8 +175,8 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 > - **Qué lo hace volver**
 > - Inicio con lo de hoy y «Ya la hice».
 > - El descanso entre series, que se cuenta solo.
-> - Su evolución, sin colores que juzguen.
-> - «Quién ve qué», a la vista.
+> - Ver su progreso y por qué se ajusta su plan.
+> - Su historia, que no se pierde.
 
 ## 4.2 Su primera semana
 
@@ -185,7 +185,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 3. **Autoriza el área** (Persona): Enseguida ve los permisos juntos, en una sola pantalla, y autoriza el área que corresponde.
 4. **Ve lo de hoy** (Persona): Inicio le muestra qué le toca hoy, del plan vigente.
 5. **Registra** (Persona): «Ya la hice» en un toque, o el detalle de cada serie si quiere.
-6. **Vuelve** (Persona): Si le resultó liviano. Si le pidió datos de más o lo hizo sentir en falta, la abandona.
+6. **Vuelve** (Persona): Si le resultó liviano y ve que lo que registra le sirve. Si no ve para qué sirve, la abandona.
 
 *Figura 6: La primera semana de la persona: de la invitación al hábito.*
 
@@ -199,11 +199,13 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 
 ## 5.1 Lo que cobra el mercado
 
-- **49–69** dólares por mes, para 20 personas: en las plataformas internacionales relevadas
-- **15.000** pesos por mes, plan PRO: de MediFlow, la plataforma argentina relevada
-- **40.000** pesos por mes, cada 10 personas: el precio de BE por área, con Antropometría incluida; unos USD 25
+- **49–69** dólares por mes, para 20 personas: lo que cobran las plataformas internacionales, entre los once productos del benchmarking
+- **15.000** pesos por mes, plan PRO: MediFlow, la argentina, que además tiene plan gratis
+- **80.000** pesos por mes, para 20 personas: BE con un área y Antropometría incluida; unos USD 49, en el piso de las internacionales
 
-*Fuente: Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.625 (cotización del 3/12/2026).*
+*Fuente: Páginas de precios de cada producto, con la información actualizada. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.625, la misma cotización del análisis de viabilidad (24).*
+
+BE no compite por ser el más barato ni por tener más funciones: en las dos cosas, los líderes le ganan. El precio se sostiene en lo que el benchmarking muestra que nadie hace igual: las áreas en el mismo eje del tiempo, la revisión que el profesional le presenta a la persona con sus propios gráficos y cada versión del plan unida a lo registrado. Y el mercado paga: ABC Trainerize, el líder en entrenamiento, factura USD 20 millones por año.
 
 ## 5.2 El modelo elegido
 
@@ -215,7 +217,7 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 | Tramos por cantidad de personas | Un precio por tramo, por ejemplo hasta 10, hasta 30 y hasta 60 personas activas. | Acompaña el crecimiento; es lo que usa la mayoría de la competencia. | Hay que definir qué es una persona activa; el salto de tramo se siente. |
 | Monto por persona activa | Se paga por cada persona con seguimiento en el mes. | Se paga por lo que se usa; la entrada es barata. | Ingreso menos previsible; el profesional puede limitar invitaciones para pagar menos. |
 
-BE eligió los tramos: cada bloque de 10 personas activas paga el precio de lista del área (decidido el 13/12/2026). Es simple de explicar, acompaña el crecimiento de la cartera y deja lugar a promociones para quien acompaña a más personas.
+BE eligió los tramos: cada bloque de 10 personas activas paga el precio de lista del área. Es simple de explicar, acompaña el crecimiento de la cartera y deja lugar a promociones para quien acompaña a más personas.
 
 ## 5.3 Cómo se validan las promociones
 
@@ -234,5 +236,5 @@ En el piloto, cada profesional responde cuatro preguntas de sensibilidad al prec
 
 Dentro del rango que salga, se definen las promociones que mejor acompañen a una cartera como la de Sofía, de unas 30 personas (tres bloques), sin castigar a quien recién empieza. El mismo guion de entrevistas está en el mapa de empatía (entregable 20).
 
-> **Fuentes.** 1. Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking».
+> **Fuentes.** 1. Benchmarking (22): precios y «Cómo les va», con sus enlaces.
 > 2. Van Westendorp, P. «NSS Price Sensitivity Meter: A New Approach to Study Consumer Perception of Prices». Congreso de ESOMAR, Venecia, 1976. Es el método de las cuatro preguntas.

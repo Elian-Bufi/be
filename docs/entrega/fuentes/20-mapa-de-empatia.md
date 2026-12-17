@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Diciembre de 2026
 
-> **Resumen.** Dos mapas, uno por usuario, y un cruce de cada dolor con lo que BE hace. Son perfiles de diseño armados desde el dominio y la experiencia del autor como coach; el último capítulo los convierte en las preguntas del piloto.
+> **Resumen.** Dos mapas, uno por usuario, y un cruce de cada dolor con lo que BE hace. Son perfiles de diseño armados desde el dominio y desde mi experiencia como coach; el último capítulo los convierte en las preguntas del piloto.
 
 **Entregable:** 20 · Mapa de empatía  
 **Fecha:** Diciembre de 2026
@@ -32,9 +32,9 @@ El profesional elige BE y lo paga. La persona lo usa todos los días desde el te
 > - Usa todos los días
 > - La persona
 > - Diego, 34 años. Entrena tres veces por semana; lo acompañan una nutricionista y un entrenador.
-> - Lo que más le pesaRegistrar le cuesta, y no quiere sentirse juzgado.
+> - Lo que más le pesaNo ve cambios y hace cosas sin entender por qué.
 
-> **La idea clave.** Los dos dolores se resuelven juntos: si registrar es fácil y nadie juzga, **la persona registra, y la profesional por fin ve qué pasó entre consultas**.
+> **La idea clave.** Los dos dolores se resuelven juntos: **lo que la persona registra le muestra a la profesional qué pasó entre consultas, y la profesional se lo devuelve como un plan a su medida y una explicación de cómo avanza**.
 
 # 1. Cómo se armaron
 
@@ -50,7 +50,7 @@ Un mapa de empatía ordena lo que un usuario piensa y siente, ve, oye, dice y ha
 
 *Figura 2: De dónde salen los mapas y cómo se confirman.*
 
-> **Perfiles de diseño.** Los mapas salen del dominio y de la experiencia del autor como coach. Los nombres y los datos son inventados y no representan a nadie real. El capítulo 5 («Lo que confirma el piloto») dice cómo se confirman en el piloto.
+> **Perfiles de diseño.** Los mapas salen del dominio y de mi experiencia como coach. Los nombres y los datos son inventados y no representan a nadie real. El capítulo 5 («Lo que confirma el piloto») dice cómo se confirman en el piloto.
 
 # 2. La profesional
 
@@ -120,9 +120,9 @@ Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una pe
 
 # 3. La persona
 
-*Diego no eligió BE: lo invitó su profesional. Si la app le pesa, deja de registrar y la propuesta se cae.*
+*Diego no eligió BE: lo invitó su profesional. Si no ve cambios ni entiende por qué hace lo que hace, deja de registrar y la propuesta se cae.*
 
-> **La idea clave.** Lo que más pesa en su mapa es **el esfuerzo de registrar y el miedo a sentirse juzgado**.
+> **La idea clave.** Lo que más pesa en su mapa es **no ver cambios y hacer cosas sin entender por qué**. Si no ve para qué sirve lo que hace, tampoco ve el valor de su profesional.
 
 ## 3.1 Su mapa
 
@@ -131,9 +131,9 @@ Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una pe
 > **Texto de la figura:**
 > - Qué piensa y siente
 > - ¿Estoy avanzando o es idea mía?
-> - Me da culpa cuando no registro.
-> - No quiero que me juzguen por un día complicado.
-> - No sé bien quién ve mis datos.
+> - Hago lo que me dicen, pero no sé por qué.
+> - Si me cambian el plan, ¿lo que hice se perdió?
+> - ¿Vale la pena lo que pago?
 > - Qué ve
 > - Apps que premian los días seguidos.
 > - El plan en un PDF perdido en el chat.
@@ -151,15 +151,15 @@ Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una pe
 > - Repite lo mismo en cada consulta.
 > - **Diego**34 años · nutricionista y entrenador
 > - Esfuerzos y dolores
-> - Registrar le lleva tiempo y lo abandona.
+> - No ve cambios y lo termina abandonando.
 > - Contar lo mismo a cada profesional.
 > - No ver su evolución en un solo lugar.
-> - No decidir quién ve qué.
+> - No entiende por qué cambia su plan.
 > - Lo que espera lograr
 > - Saber qué le toca hoy, en un vistazo.
 > - Registrar en un toque: «Ya la hice».
-> - Ver dónde está, sin juicios.
-> - Decidir qué ve cada profesional.
+> - Ver su progreso y por qué se ajusta.
+> - Que su esfuerzo de antes no se pierda.
 
 ## 3.2 La semana complicada
 
@@ -186,9 +186,9 @@ Las apps que cuentan días seguidos funcionan mientras todo sale bien y castigan
 > - vie
 > - sáb
 > - dom
-> - 5 sesiones registradas. «Tu actividad» cuenta las sesiones de los últimos 30 días: un número, sin porcentaje ni calificación. El jueves no le quita nada a lo que hizo.
+> - 5 sesiones registradas. «Tu actividad» cuenta las sesiones de los últimos 30 días: un número, sin porcentaje ni calificación. Un día sin registrar, como el jueves, no le quita nada a lo que hizo.
 
-Para la profesional, esto no es un detalle de tono. Si Diego sigue registrando la semana complicada, Sofía ve justo la semana en la que más hace falta ajustar el plan. Si la app lo hace sentir en falta, deja de registrar y esa semana desaparece de la ficha.
+Para la profesional, esto no es un detalle de tono. Si Diego sigue registrando la semana complicada, Sofía ve justo la semana en la que más hace falta ajustar el plan. Si la app le borra lo que hizo, deja de registrar y esa semana desaparece de la ficha.
 
 # 4. Del dolor a la respuesta
 
@@ -209,8 +209,10 @@ Para la profesional, esto no es un detalle de tono. Si Diego sigue registrando l
 | Sofía | Coordinar con otro profesional | Con el permiso de la persona, cada profesional ve el resumen de otra área y, si ella lo autoriza, su plan vigente en solo lectura. Notas entre profesionales. |
 | Sofía | Comparar tomas | Protocolos y métodos con versión; cada toma frente a la primera y a la anterior, con su diferencia escrita. |
 | Diego | A la persona le cuesta registrar | Inicio con lo de hoy; «Ya la hice» en un toque; registro por niveles, desde un toque hasta el detalle de cada serie; el descanso entre series se cuenta solo. |
-| Diego | La persona teme que la juzguen | Ni calificaciones ni colores que juzguen: BE muestra valores y diferencias. |
-| Diego | La persona no sabe quién ve sus datos | Acepta cada vínculo, autoriza cada área y puede retirar el permiso. «Quién ve qué» muestra qué ve cada profesional, desde cuándo y cuándo lo miró. |
+| Diego | La persona no ve cambios | En cada revisión, el profesional le muestra su evolución con sus propios gráficos y tomas, en rendimiento o en lo físico: en la presentación de la consulta, en el PDF y en las imágenes. |
+| Diego | Hace cosas sin entender por qué | Un plan a su medida, armado a partir de lo que le funciona. Cada ajuste llega con su porqué: qué miró el profesional, qué encontró y qué decide. |
+| Diego | Siente que su esfuerzo anterior se pierde | Cada versión del plan queda unida a lo que registró mientras rigió; un día sin registrar no borra nada, y si cambia de profesional, puede autorizar que el nuevo vea su historia. |
+| Diego | No sabe si vale la pena lo que paga | La revisión hace visible el trabajo de su profesional: qué miró, qué encontró y qué decide, con sus propios datos. Lo que paga deja de ser una consulta suelta y pasa a ser un seguimiento que ve. |
 | Diego | La persona repite lo mismo a cada profesional | Formularios de inicio y «Tus hábitos», que completa una vez y comparte con quien autoriza. |
 
 El piloto confirma que cada respuesta funciona con usuarios reales.
@@ -239,8 +241,10 @@ El piloto confirma que cada respuesta funciona con usuarios reales.
 | Supuesto del mapa | Pregunta | Lo que lo tiraría abajo |
 | --- | --- | --- |
 | Registrar le cuesta | ¿Qué anotaste la última semana sobre lo que comiste o entrenaste? ¿Dónde? | Que ya registre sin esfuerzo en otra app y no quiera cambiar. |
-| Teme sentirse juzgado | ¿Qué te hizo dejar de usar la última app de salud que instalaste? | Que el motivo no tenga nada que ver con sentirse juzgado. |
-| No sabe quién ve sus datos | ¿Sabés qué datos tuyos tiene cada profesional que te acompaña? | Que no le importe quién ve qué. |
+| No ve cambios ni entiende por qué hace lo que hace | Contame la última vez que te cambiaron el plan: ¿te explicaron por qué? ¿Cómo sabías si lo anterior te había servido? | Que ya entienda cada cambio y vea su progreso sin ayuda. |
+| Siente que su esfuerzo anterior se pierde | Cuando cambiaste de plan o de profesional, ¿qué pasó con lo que venías haciendo? | Que nunca haya cambiado de plan ni de profesional, o que no le haya importado empezar de nuevo. |
+| No sabe si vale la pena lo que paga | ¿Qué te llevás de cada consulta? ¿Dejaste alguna vez a un profesional? ¿Por qué? | Que ya vea con claridad lo que le da su profesional. |
+| Repite lo mismo a cada profesional | ¿Cuántas veces contaste tu historia este año? ¿A quiénes? | Que tenga un solo profesional y no le pase. |
 
 Si las respuestas contradicen los mapas, cambian los mapas y, detrás de ellos, las prioridades del producto. El mismo guion sirve para el buyer persona (entregable 21) y responde a la primera debilidad del FODA (entregable 19).
 

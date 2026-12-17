@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Diciembre de 2026
 
-> **Resumen.** Un FODA de BE como producto. Lo fuerte es la historia de la persona entre áreas, con el porqué de cada cambio; lo débil, lo propio de un producto nuevo de un solo autor. Termina en cuatro estrategias y un orden.
+> **Resumen.** Un FODA de BE como producto. Lo fuerte es la historia de la persona entre áreas, con el porqué de cada cambio; lo débil, lo propio de un producto nuevo que hoy sostengo solo. Termina en cuatro estrategias y un orden.
 
 **Entregable:** 19 · FODA  
 **Fecha:** Diciembre de 2026
@@ -97,7 +97,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 > - 13 RF Mobile · 10 Casos de uso
 > - F5
 > - Sin juicios sobre la persona
-> - Ni calificaciones ni colores que juzguen. La evolución se muestra con valores y diferencias escritas, y la persona registra sin miedo a quedar en falta.
+> - Ni calificaciones ni colores que juzguen. La evolución se muestra con valores y diferencias escritas: la persona ve cómo avanza, sin notas.
 > - 09 Manual de la persona
 > - F6
 > - Calidad verificable y costo bajo
@@ -116,7 +116,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 | F2 | Cada cambio, unido a lo que pasó | Planificar y ajustar: el plan activado no se toca; ajustar crea una versión nueva y la anterior queda con lo que se registró. |
 | F3 | Comparativas | Revisar: el profesional compara períodos y áreas antes de decidir. |
 | F4 | La historia sigue a la persona | Medir y revisar: el profesional nuevo empieza con contexto, si la persona lo autoriza. |
-| F5 | Sin juicios sobre la persona | Ejecutar: la persona registra sin miedo a quedar en falta. |
+| F5 | Sin juicios sobre la persona | Ejecutar: la persona ve cómo avanza, con valores y sin notas. |
 | F6 | Calidad y costo | Fuera del circuito: cada cambio se verifica antes de entrar, y se puede arrancar chico. |
 
 # 3. Debilidades
@@ -131,8 +131,8 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 |   | Debilidad | Por qué importa |
 | --- | --- | --- |
-| D1 | La adopción se mide en el piloto | El problema sale de la experiencia del autor como coach; los ARS 40.000 por mes por área son un precio de lista definido, no una respuesta del mercado. El piloto con profesionales mide cuántos lo adoptan y valida las promociones. |
-| D2 | Un solo autor | Construir, sostener, dar soporte y vender depende de una persona. Para crecer hace falta sumar a alguien al equipo. |
+| D1 | La adopción se mide en el piloto | El problema sale de mi experiencia como coach; los ARS 40.000 por mes por área, cada 10 personas, son un precio de lista definido, no una respuesta del mercado. El piloto con profesionales mide cuántos lo adoptan y valida las promociones. |
+| D2 | Hoy lo sostengo solo | Construir, sostener, dar soporte y vender depende de mí. Para crecer hace falta sumar a alguien al equipo. |
 | D3 | El alta del profesional pasa por Administración | El profesional no se registra solo: Administración verifica la matrícula fuera de BE y lo da de alta con su fundamento. Es más seguro con datos de salud, pero cada alta es trabajo manual. |
 | D4 | Solo Android | No hay versión para iPhone. Toda persona con iPhone queda afuera y, con ella, su profesional, que no va a usar dos sistemas. |
 | D5 | Operar a escala pide condiciones propias | Con datos reales a escala hacen falta la revisión legal, un ambiente de producción separado y una restauración de la base probada. |
@@ -175,9 +175,9 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 - **43,8 %** trabaja en consultorio particular: el lugar más mencionado
 - **66,1 %** de las personas adultas: con exceso de peso
 - **44,2 %** con actividad física baja: en la misma encuesta
-- **0 de 9** productos relevados: en ninguno se encontró que la persona decida el acceso por área
+- **0 de 11** productos relevados: ninguno pone medidas, ingesta y cargas en el mismo eje del tiempo
 
-*Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de nueve productos (20/10/2026).*
+*Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de once productos, con la información actualizada (22).*
 
 ## 4.2 Las cinco
 
@@ -188,7 +188,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 | O1 | Profesionales con el trabajo repartido | En el censo de nutrición de 2023 el lugar más mencionado fue el consultorio particular y más de la mitad tenía más de un empleo. Quien atiende en varios lugares necesita tener el seguimiento en uno solo. |
 | O2 | Demanda de acompañamiento sostenido | Dos de cada tres personas adultas tienen exceso de peso y más de cuatro de cada diez hacen poca actividad física. No mide disposición a pagar, pero sí el tamaño del problema de fondo. |
 | O3 | La competencia cobra en dólares | Las plataformas internacionales cobran entre USD 49 y USD 69 por mes para 20 personas; la local relevada cobra ARS 15.000, pero se centra en el consultorio de nutrición. Hay lugar para un producto de tres áreas que se cobra en pesos, sin depender del dólar; el precio en pesos, solo, no alcanza como diferencia (22, Tabla 2). |
-| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. En los nueve productos relevados, el acceso lo decide el profesional o quien administra la cuenta. Sin dato propio: lo confirma el piloto (20, Tabla 2). |
+| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. Entre los once productos relevados, ninguno pone medidas, ingesta y cargas en el mismo eje del tiempo (22). Sin dato propio: lo confirma el piloto (20, Tabla 2). |
 | O5 | La ley pide consentimiento para datos de salud | La Ley 25.326 considera sensibles los datos de salud y exige consentimiento libre, expreso e informado. BE ya pide el consentimiento por área y lo registra. |
 
 > **Lo que estos datos no dicen.** El censo no cubre todo el país y la participación fue voluntaria. La encuesta de factores de riesgo mide el problema, no si alguien pagaría por acompañamiento. Por eso O1 y O2 orientan el piloto y no un pronóstico de ventas.
@@ -276,4 +276,4 @@ La demostración usa datos sintéticos. El detalle de cada paso está en el mapa
 > **Fuentes.** 1. Barbero L. y otros. «Censo Nacional de Profesionales en Nutrición. Resultados de 2023». *Diaeta* (B. Aires) 2025;43:e25043011. diaeta.aalen.org.ar/index.php/2022/article/view/101 (consultado el 20/10/2026). El censo no cubre todo el país y la participación es voluntaria.
 > 2. INDEC y Secretaría de Gobierno de Salud. «4.° Encuesta Nacional de Factores de Riesgo. Resultados definitivos», octubre de 2019. indec.gob.ar/ftp/cuadros/publicaciones/enfr_2018_resultados_definitivos.pdf (consultado el 20/10/2026).
 > 3. Ley 25.326 de Protección de los Datos Personales, artículos 2 y 5. argentina.gob.ar/normativa/nacional/64790/texto (consultado el 12/11/2026).
-> 4. Páginas de funciones y de precios de cada producto, relevadas el 20/10/2026 y el 12/11/2026 y revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking».
+> 4. Páginas de funciones y de precios de cada producto. Detalle y enlaces en «22 Benchmarking».
