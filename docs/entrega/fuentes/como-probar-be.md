@@ -60,9 +60,7 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 
 ## 1.4 Cuentas para probar
 
-[CUENTAS DEL TUTOR: se completan en el documento privado]
-
-Las credenciales no van en este documento ni en el repositorio: se entregan aparte, por el canal acordado con el tutor.
+El correo y la contraseña de cada cuenta se entregan aparte, en un documento privado, por el canal acordado con el tutor: no van en este documento ni en el repositorio.
 
 **Tabla 2.** Las cuentas de la evaluación, quién es cada una y dónde entra.
 
