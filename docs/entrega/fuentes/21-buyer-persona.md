@@ -97,7 +97,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 > - «Otra app más que tengo que aprender».
 > - «Mis pacientes no la van a usar».
 > - Precios en dólares y en inglés.
-> - No saber quién ve los datos de salud.
+> - «No tengo tiempo de mirar todo lo que registran».
 > - **Dónde se informa**
 > - Colegas y grupos de egresados.
 > - Colegios y asociaciones de la profesión.
@@ -120,7 +120,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 1. **Se entera**: Por una colega o en un curso, no por publicidad.
 2. **Prueba**: Con una o dos personas de confianza, antes de cambiar su forma de trabajar.
 3. **Mira a la persona**: Si la persona no registra, la herramienta no le sirve.
-4. **Primera revisión**: Abre la ficha antes de una consulta y ve lo indicado, lo registrado, las tomas y cómo cambió cada período.
+4. **Primera revisión**: Abre la ficha antes de una consulta y ve lo indicado, lo registrado, las tomas y cómo cambió cada período. Después se la presenta a la persona con sus propios gráficos, y la persona ve el trabajo que hay detrás.
 5. **Decide y paga**: Sola, comparando en pesos con lo que ya paga.
 
 *Figura 4: El recorrido de compra de la profesional. El paso 4 define la compra.*
@@ -132,9 +132,9 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 | El freno | La respuesta de BE |
 | --- | --- |
 | «Otra app más que tengo que aprender» | Los editores del profesional son simples: el borrador se guarda solo, el plan se activa con «Revisar y activar…» y armar planes y formularios lleva pocos pasos. |
-| «Mis pacientes no la van a usar» | Inicio con lo de hoy, «Ya la hice» en un toque y registro por niveles, desde un toque hasta el detalle de cada serie. |
+| «Mis pacientes no la van a usar» | Inicio con lo de hoy, «Ya la hice» en un toque y registro por niveles, desde un toque hasta el detalle de cada serie. Y lo que la persona registra vuelve a ella en cada revisión, presentado con sus propios gráficos: registrar tiene sentido. |
 | Precios en dólares y en inglés | BE está en español y se cobra en pesos, con un precio de lista definido; las promociones se validan en el piloto («Precio y modelo de cobro»). |
-| No saber quién ve los datos de salud | La persona acepta el vínculo, autoriza cada área por separado y puede retirar el permiso; «Quién ve qué» lo muestra, con cuándo lo miró cada profesional. |
+| «No tengo tiempo de mirar todo lo que registran» | La revisión junta lo indicado y lo registrado del período en una sola vista, con los gráficos que comparan períodos y áreas: llega a la consulta con la lectura hecha, sin revisar mensaje por mensaje. |
 
 # 4. La persona
 
@@ -161,12 +161,12 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 > - Saber qué comer y qué entrenar hoy.
 > - Ver si avanza, con números claros.
 > - No repetir lo mismo a cada profesional.
-> - Decidir qué ve cada uno.
+> - Que le expliquen cada cambio.
 > - **Qué lo frena**
 > - Registrar le lleva tiempo y lo abandona.
-> - Sentirse juzgado por un día complicado.
+> - No ver cambios ni entender por qué hace lo que hace.
 > - Apps que piden demasiados datos.
-> - Desconfiar de dónde quedan sus datos.
+> - Perder lo que hizo cuando le cambian el plan.
 > - **Cómo llega a BE**
 > - Por la invitación de su profesional.
 > - Con un link, un código o un QR.
@@ -175,8 +175,8 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 > - **Qué lo hace volver**
 > - Inicio con lo de hoy y «Ya la hice».
 > - El descanso entre series, que se cuenta solo.
-> - Su evolución, sin colores que juzguen.
-> - «Quién ve qué», a la vista.
+> - Ver su progreso y por qué se ajusta su plan.
+> - Su historia, que no se pierde.
 
 ## 4.2 Su primera semana
 
@@ -185,7 +185,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 3. **Autoriza el área** (Persona): Enseguida ve los permisos juntos, en una sola pantalla, y autoriza el área que corresponde.
 4. **Ve lo de hoy** (Persona): Inicio le muestra qué le toca hoy, del plan vigente.
 5. **Registra** (Persona): «Ya la hice» en un toque, o el detalle de cada serie si quiere.
-6. **Vuelve** (Persona): Si le resultó liviano. Si le pidió datos de más o lo hizo sentir en falta, la abandona.
+6. **Vuelve** (Persona): Si le resultó liviano y ve que lo que registra le sirve. Si no ve para qué sirve, la abandona.
 
 *Figura 6: La primera semana de la persona: de la invitación al hábito.*
 

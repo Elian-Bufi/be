@@ -40,7 +40,7 @@
 
 ### Qué hacer, en este orden
 
-1. **1. El código, con licencia** (Responsable del proyecto): El repositorio es público y declara «todos los derechos reservados» desde el 19/11. Pasarlo a privado es una opción que decide el responsable del proyecto (6.4).
+1. **1. El código, con licencia** (Responsable del proyecto): El repositorio es público y declara «todos los derechos reservados» desde el 19/11. Pasarlo a privado es una opción que decido yo (6.4).
 2. **2. Tener un responsable** (Responsable del proyecto + contador): Alta en ARCA (monotributo) para que «BE» tenga una persona con CUIT detrás.
 3. **3. Validar los textos** (Abogado): Términos, privacidad, consentimiento de salud y compartir: los borradores ya existen con sus huecos marcados.
 4. **4. Inscribir la base** (Responsable del proyecto): Responsable y base ante la AAIP, por TAD. Gratis.
@@ -59,7 +59,7 @@
 
 > **Los tres riesgos mayores de hoy.** 1. **Datos de salud reales sin responsable, sin textos validados y sin base inscripta:** leve por no inscribir; muy grave si el consentimiento no vale (Res. AAIP 126/2024).
 > 2. **El código público:** con la licencia de todos los derechos reservados, pero sin secreto comercial y copiable de hecho.
-> 3. **Todo depende de una persona:** dominio, cuentas y llave de firma de la APK, sin titular empresa ni respaldo documentado.
+> 3. **Todo depende de mí:** dominio, cuentas y llave de firma de la APK, sin titular empresa ni respaldo documentado.
 
 # 1. Los requisitos legales de BE
 
@@ -75,7 +75,7 @@ Prioridad: **Alta** = antes de sumar a una sola persona más fuera del círculo 
 
 | Requisito | Norma | A quién obliga | Qué ya cumple BE | Qué falta | Prioridad |
 | --- | --- | --- | --- | --- | --- |
-| Un responsable identificado | Ley 25.326, arts. 2, 6 y 21 | Al responsable de la base | Los textos en borrador tienen el lugar marcado | Que el responsable del proyecto (con CUIT) o la SAS figure como responsable, con domicilio | Alta |
+| Un responsable identificado | Ley 25.326, arts. 2, 6 y 21 | Al responsable de la base | Los textos en borrador tienen el lugar marcado | Que yo (con mi CUIT) o la SAS figuremos como responsables, con domicilio | Alta |
 | Consentimiento expreso para datos de salud | Ley 25.326, arts. 5 y 7; Dec. 1558/2001, art. 5 | Al responsable | Consentimiento por área y finalidad, con cada versión guardada como evidencia inmutable, revocable | Texto validado por un abogado; separar el consentimiento de salud de la aceptación de los términos | Alta |
 | Informar antes de recolectar | Ley 25.326, art. 6 | Al responsable | Textos versionados con su hash; «Quién ve qué» | Completar responsable, finalidades, plazos, transferencia y la leyenda de la AAIP | Alta |
 | Inscribir la base | Ley 25.326, art. 21; Dec. 1558/2001, art. 1 | Toda base privada que excede el uso personal | — | Inscribir al responsable y a la base por TAD | Alta |
@@ -198,7 +198,7 @@ El art. 21 de la ley obliga a inscribir los archivos privados «destinados a pro
 
 - **Costo:** gratis. **Vencimiento:** no vence; si cambia lo declarado, se modifica. (Recetín dice en sus términos que su inscripción tiene «renovación anual»: hoy la AAIP dice lo contrario.)
 - **Vía:** solo por Trámites a Distancia (TAD), según la Res. AAIP 132/2018.
-- **Persona humana o jurídica:** puede inscribirse el responsable del proyecto con su CUIT; cuando exista la SAS, se inscribe la sociedad (con su clave fiscal o un apoderado en TAD) y se da de baja o se modifica lo anterior ([AAIP, trámites](https://www.argentina.gob.ar/aaip/datospersonales/tramites)).
+- **Persona humana o jurídica:** puedo inscribirme yo con mi CUIT; cuando exista la SAS, se inscribe la sociedad (con su clave fiscal o un apoderado en TAD) y se da de baja o se modifica lo anterior ([AAIP, trámites](https://www.argentina.gob.ar/aaip/datospersonales/tramites)).
 
 ## 3.2 El paso a paso
 
@@ -347,7 +347,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 | Figura | Qué es | Ventajas | Cuándo |
 | --- | --- | --- | --- |
-| Monotributo (persona humana) | El responsable del proyecto factura a su nombre; un pago mensual unifica impuesto, jubilación y obra social | Barato y rápido; factura C en el país y E al exterior | **Ya**, para cobrar las primeras suscripciones |
+| Monotributo (persona humana) | Facturo a mi nombre; un pago mensual unifica impuesto, jubilación y obra social | Barato y rápido; factura C en el país y E al exterior | **Ya**, para cobrar las primeras suscripciones |
 | SAS (Ley 27.349) | Sociedad por acciones simplificada; puede tener un solo socio | Responsabilidad limitada; acciones con clases; constitución simple | Al sumar socios, inversores o clientes empresa que exijan una sociedad |
 | SRL | Sociedad de responsabilidad limitada, por cuotas | Socios fijos, sin capital mínimo legal | Socios estables sin inversores; poco usada en tecnología |
 | SA | Sociedad anónima | La forma clásica para rondas grandes | Con inversores institucionales; más controles y costos |
@@ -413,10 +413,10 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 - **Anthropic (Claude), términos para consumidores, vigentes desde el 8/10/2025:** la persona conserva sus derechos sobre lo que envía, y «we assign to you all of our right, title, and interest—if any—in Outputs», sujeto a cumplir los términos ([Anthropic, Consumer Terms](https://www.anthropic.com/legal/consumer-terms)). Ese «si los hubiera» es clave: Anthropic cede lo que tenga, pero no garantiza que lo generado sea protegible.
 - **OpenAI:** sus términos dicen que, en lo que permita la ley, el usuario es dueño del *output* y OpenAI le cede sus derechos «if any» ([OpenAI, Terms of Use](https://openai.com/policies/row-terms-of-use/) **[la página no se dejó leer; texto confirmado por buscador]**).
 
-**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **el autor definió qué se construía, eligió entre alternativas, rechazó propuestas y aprobó cada integración**. Recomendamos:
+**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **definí qué se construía, elegí entre alternativas, rechacé propuestas y aprobé cada integración**. Recomendamos:
 
 1. **Congelar** esa evidencia: un archivo comprimido del repositorio con su historial, con el hash anotado, depositado junto con el software en la DNDA o certificado ante escribano.
-2. **Escribir una declaración de autoría** de una o dos páginas: qué decidió el autor, qué herramientas usó (incluida la IA como asistente) y cómo revisó lo generado.
+2. **Escribir una declaración de autoría** de una o dos páginas: qué decidí, qué herramientas usé (incluida la IA como asistente) y cómo revisé lo generado.
 3. Seguir registrando las decisiones en el legajo como hasta ahora.
 
 ## 6.4 El repositorio público
@@ -434,7 +434,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 | Público con licencia propietaria | Deja escrito «todos los derechos reservados» y las condiciones de uso | Sigue sin secreto; poco útil frente a lo privado |
 | Público con licencia abierta (MIT, Apache, AGPL) | Comunidad, transparencia | **Cualquiera puede usar el código comercialmente** (con AGPL, compartiendo los cambios); difícil vender licencias o marca blanca después |
 
-**Estado y recomendación:** el `LICENSE` con «Todos los derechos reservados» y el nombre del autor ya está, y el repositorio **sigue público**: la entrega de la tesis enlaza el código y la app. Pasarlo a **privado** sigue siendo lo que recomendamos para recuperar el secreto comercial, cuando el responsable del proyecto lo decida; una licencia abierta, solo si algún día se quiere un modelo de código abierto. **Antes de ser empresa**, el repositorio, la organización de GitHub y sus permisos tienen que quedar a nombre de la sociedad.
+**Estado y recomendación:** el `LICENSE` con «Todos los derechos reservados» y mi nombre ya está, y el repositorio **sigue público**: la entrega de la tesis enlaza el código y la app. Pasarlo a **privado** sigue siendo lo que recomendamos para recuperar el secreto comercial, cuando yo lo decida; una licencia abierta, solo si algún día se quiere un modelo de código abierto. **Antes de ser empresa**, el repositorio, la organización de GitHub y sus permisos tienen que quedar a nombre de la sociedad.
 
 ## 6.5 Las licencias de terceros que usa BE
 
@@ -461,7 +461,7 @@ Revisamos el repositorio: `package-lock.json`, `docs/`, `EVIDENCIA/` y `apps/`.
 - **Empleados.** La Ley 11.723 (art. 4, inc. d, según la Ley 25.036) da la titularidad del software al empleador cuando lo hacen dependientes contratados para eso, en sus funciones, **salvo pacto en contrario**. Igual conviene escribirlo en el contrato.
 - **Freelancers y colaboradores.** Esa regla **no** los alcanza: sin una **cesión escrita**, el autor es el freelancer. Todo colaborador firma antes de empezar un contrato con **cesión de derechos patrimoniales** sobre lo que haga para BE, confidencialidad y la obligación de no usar código ajeno incompatible.
 - **Socios futuros.** El pacto de socios incluye que lo que aporten sea de la sociedad, y qué pasa si alguien se va (*vesting*).
-- **Lo hecho antes de la SAS.** Hoy el software es del responsable del proyecto, como persona humana. Al crear la sociedad se hace un **aporte** del software al capital (valuado) o una **cesión** por contrato (onerosa o gratuita), inscribible en la DNDA ([DNDA, contratos sobre software](https://papelea.com/ar/ministerio-de-justicia/inscribir-un-contrato-sobre-software-obra-multimedia-pagina-web-o-videojuego) **[secundaria]**). Sin eso, la sociedad usaría un software que no es suyo, y un inversor lo va a pedir en su revisión.
+- **Lo hecho antes de la SAS.** Hoy el software es mío, como persona humana. Al crear la sociedad se hace un **aporte** del software al capital (valuado) o una **cesión** por contrato (onerosa o gratuita), inscribible en la DNDA ([DNDA, contratos sobre software](https://papelea.com/ar/ministerio-de-justicia/inscribir-un-contrato-sobre-software-obra-multimedia-pagina-web-o-videojuego) **[secundaria]**). Sin eso, la sociedad usaría un software que no es suyo, y un inversor lo va a pedir en su revisión.
 
 ## 6.7 El secreto comercial y la confidencialidad
 
@@ -469,13 +469,13 @@ La **Ley 24.766** protege la información que es secreta, tiene valor comercial 
 
 ## 6.8 El dominio y las cuentas
 
-Hoy todo depende del responsable del proyecto. Antes de cobrar, y sí o sí antes de la SAS, cada activo tiene que tener un titular claro y un plan de traspaso.
+Hoy todo depende de mí. Antes de cobrar, y sí o sí antes de la SAS, cada activo tiene que tener un titular claro y un plan de traspaso.
 
 **Tabla 10.** Los activos digitales de BE y cómo pasarlos a la empresa.
 
 | Activo | Qué hacer | Cómo se traspasa |
 | --- | --- | --- |
-| Dominio | Registrarlo a nombre del responsable del proyecto con datos que se puedan cambiar; con la SAS, a nombre de la sociedad. Un `.com.ar` se gestiona en NIC Argentina con clave fiscal **[a confirmar el trámite de transferencia]** | Transferencia de titularidad en el registrador |
+| Dominio | Registrarlo a mi nombre con datos que se puedan cambiar; con la SAS, a nombre de la sociedad. Un `.com.ar` se gestiona en NIC Argentina con clave fiscal **[a confirmar el trámite de transferencia]** | Transferencia de titularidad en el registrador |
 | Cuenta de desarrollador de Google Play | Hoy es personal; Google pide verificar la identidad y, para organizaciones, un número D-U-N-S | Transferencia de apps entre cuentas desde Play Console |
 | Cuenta de Apple Developer | Cuando haya iOS, abrirla como organización (requiere D-U-N-S) | Transferencia de apps en App Store Connect |
 | Render, Brevo, GitHub | Cuentas de equipo u organización, con correo de la empresa | Cambiar el propietario o mover los servicios a la organización |
@@ -590,7 +590,7 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 
 *Cuatro etapas, cada una con sus tareas, quién las hace y los documentos.*
 
-> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** en el ambiente de prueba: unos pocos casos, de los conocidos que prueban la app y de las personas que el responsable del proyecto sigue como profesional, fuera del alcance de las cuentas de la evaluación. La configuración del ambiente de prueba todavía dice «solo datos sintéticos»: es la regla con la que nació, y ponerla al día es parte de esta primera etapa. Lo mínimo de la primera etapa se hace ahora.
+> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** en el ambiente de prueba: unos pocos casos, de los conocidos que prueban la app y de las personas que sigo como profesional, fuera del alcance de las cuentas de la evaluación. La configuración del ambiente de prueba todavía dice «solo datos sintéticos»: es la regla con la que nació, y ponerla al día es parte de esta primera etapa. Lo mínimo de la primera etapa se hace ahora.
 
 ## 9.1 Etapa 1 · Hoy: la tesis y la prueba con conocidos
 
@@ -756,7 +756,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 - **Los certificadores con licencia vigente**, según el listado oficial: AC ONTI y AC Modernización-PFDR (públicos), y Encode, Lakaut, Box Custodia de Archivos y Digilogix (privados). La licencia de AC ONTI figura hasta el 12/11/2026 **[a confirmar su renovación]** ([certificadores licenciados](https://www.argentina.gob.ar/firmadigital/certificadoreslicenciados)).
 - **La validación remota ya está en la norma.** El **Decreto 743/2024** (Boletín Oficial del 20/8/2024) cambió el Decreto 182/2019: la verificación de identidad «puede o no hacerse de manera presencial», con biometría y validación en tiempo real contra el RENAPER, y la presencia física ya no es «condición ineludible» (Anexo, arts. 21, inc. 2, y 27) ([Decreto 743/2024](https://biblioteca.afip.gob.ar/dcp/DEC_C_000743_2024_08_19)). **Pero la página oficial de la PFDR todavía pide turno y presentación personal** ([solicitar firma remota](https://www.argentina.gob.ar/servicio/solicitar-firma-digital-remota-sin-token)): hoy hay que ir a una AR **[a confirmar si ya hay un canal remoto]**.
-- **Para el responsable del proyecto, la PFDR es la opción**: gratis, sin token y con la misma validez que la firma con token. Firma PDF, que es el formato de los contratos.
+- **Para mí, la PFDR es la opción**: gratis, sin token y con la misma validez que la firma con token. Firma PDF, que es el formato de los contratos.
 
 ## 11.4 ¿El consentimiento de salud necesita firma digital?
 
@@ -810,7 +810,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 > **Lo que recomendamos.** 1. **Ahora:** ninguna firma digital para las personas. El consentimiento electrónico de BE y, durante la prueba, el de WhatsApp o papel.
 > 2. **Etapa 2, antes de abrir a desconocidos:** verificar el correo al crear la cuenta, publicar los textos validados y dejar por escrito la conservación de la constancia.
-> 3. **Etapa 3, antes de constituir la SAS:** que el responsable del proyecto (y cada socio) saque la **firma digital remota en la PFDR**, gratis, para constituir la SAS por medios digitales, firmar sus actas y la cesión del software.
+> 3. **Etapa 3, antes de constituir la SAS:** sacar yo (y cada socio) la **firma digital remota en la PFDR**, gratis, para constituir la SAS por medios digitales, firmar sus actas y la cesión del software.
 > 4. **Etapa 4, al vender a empresas:** firmar con firma digital el contrato SaaS y el de encargado del art. 25; un servicio privado solo si el cliente lo exige.
 
 # 12. Las preguntas para el contador y para el abogado
@@ -865,7 +865,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 **La publicidad con declaraciones de salud · Prioridad media.** Una frase como «BE te ayuda a combatir la obesidad» puede convertirla en un producto médico (ANMAT), violar la política de Google Play y ser publicidad engañosa (Ley 24.240 y Ley 22.802 de Lealtad Comercial **[no verificada en esta sesión]**). Conviene una lista de frases permitidas y prohibidas para la tienda, el sitio y las redes, y revisar con ella cada pieza.
 
-**La continuidad y el «bus factor» · Prioridad alta.** Todo está en una persona: el código, las cuentas, la keystore, el conocimiento. Si el responsable del proyecto no puede trabajar un mes, BE se detiene, y si se pierde la keystore no se puede actualizar la app. Hace falta un inventario de activos con dónde está cada credencial (sin escribirlas), un respaldo de la keystore en dos lugares cifrados, una persona de confianza con acceso de emergencia, el manual de operación (ya existe buena parte en el legajo) y respaldos de la base probados con una restauración.
+**La continuidad y el «bus factor» · Prioridad alta.** Todo está en una persona, yo: el código, las cuentas, la keystore, el conocimiento. Si no puedo trabajar un mes, BE se detiene, y si se pierde la keystore no se puede actualizar la app. Hace falta un inventario de activos con dónde está cada credencial (sin escribirlas), un respaldo de la keystore en dos lugares cifrados, una persona de confianza con acceso de emergencia, el manual de operación (ya existe buena parte en el legajo) y respaldos de la base probados con una restauración.
 
 **Los costos fijos y el modelo de negocio · Prioridad alta (antes de cobrar).** Render pago desde el 16/10, el dominio, las cuentas de las tiendas, el correo, el contador, el abogado, el seguro y el monotributo son costos fijos que existen con cero clientes. Conviene una planilla con el costo mensual, el precio por profesional y por persona, y cuántos clientes hacen falta para cubrirlo, y decidir quién paga (el profesional, la persona o la empresa).
 

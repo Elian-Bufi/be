@@ -204,10 +204,10 @@ flowchart LR
 ## 4.1 Las ideas que más pesan
 
 - **3** ideas que sacan o invierten: sin calificaciones, sin chat y la persona decide el acceso
-- **0 de 9** competidores: en ninguno se encontró que la persona decida el acceso por área (entregable 22)
+- **0 de 11** competidores: ninguno pone medidas, ingesta y cargas en el mismo eje del tiempo (entregable 22)
 - **2** descartadas a propósito: una IA que arme el plan y la venta de datos
 
-Las ideas que más cambiaron el producto no fueron las que agregan funciones, sino las que sacan o invierten algo: eliminar las calificaciones, eliminar el chat y darle a la persona la decisión sobre el acceso. Son también las que más lo diferencian de la competencia: en ninguno de los nueve productos relevados en el benchmarking (entregable 22) la persona decide quién ve cada área.
+Las ideas que más cambiaron el producto no fueron las que agregan funciones, sino las que sacan o invierten algo: eliminar las calificaciones, eliminar el chat y darle a la persona la decisión sobre el acceso. La última no la contamos como diferencial: es lo que piden las leyes de datos de salud (entregable 22). Lo que más separa a BE de la competencia es lo que sumó en profundidad: las áreas en el mismo eje del tiempo, la revisión que el profesional le presenta a la persona y cada versión del plan unida a lo registrado.
 
 Las dos descartadas también dicen algo. Que una IA arme el plan y vender datos son caminos que el mercado recorre; BE no los toma porque contradicen su principio: mostrar la historia sin juzgarla y no decidir por el profesional.
 
