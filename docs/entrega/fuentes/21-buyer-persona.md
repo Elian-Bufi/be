@@ -50,7 +50,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 > - Donde BE aporta más
 > - ÁREAS DE BE QUE USA →
 > - **Nutricionista que también mide**Sofía. Seguimiento continuo, dos áreas.
-> - **Consultorio o gimnasio chico**Encaje parcial: no hay cuentas de organización.
+> - **Consultorio o gimnasio chico**Hoy, cada profesional con su cuenta; el plan Institución, después del piloto.
 > - **Entrenador independiente**Usa sobre todo Entrenamiento.
 > - **Antropometrista**Tomas periódicas, un área.
 > - **Consulta única**Entrega un plan y no vuelve a ver a la persona.
@@ -63,7 +63,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 | Nutricionista que también mide | Es el perfil principal: cartera activa, revisa seguido, ajusta y mide con protocolo. | Alto: usa dos de las tres áreas. |
 | Entrenador independiente | Usa sobre todo Entrenamiento; le importan la sesión por series y el registro rápido de la persona. | Alto: el área está completa. |
 | Antropometrista | Solo mide; quiere protocolos, métodos y la evolución de las tomas. | Alto, como área única o sumada a otra. |
-| Consultorio o gimnasio chico | Varios profesionales y una sola cuenta que paga. | Parcial: no hay cuentas de organización. |
+| Consultorio o gimnasio chico | Varios profesionales y una sola cuenta que paga. | Parcial hoy: cada profesional usa y paga su propia cuenta. El plan Institución, una sola suscripción para todo el equipo, es para después del piloto (03). |
 | Profesional de consulta única | Entrega un plan y no hace seguimiento. | Bajo: BE vale por el seguimiento. |
 
 # 2. La profesional
