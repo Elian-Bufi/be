@@ -2089,6 +2089,13 @@ details summary {
   margin: 0;
 }
 
+/* El marco de Google es una página clara. Sobre Azul noche (color-scheme: dark), Chrome le pinta un fondo blanco opaco
+   cuando el esquema del marco no coincide con el de la página, y ese blanco asomaba como un borde alrededor del botón.
+   Declarar el marco claro lo deja transparente; en Claro no cambia nada. */
+.acceso-con-google__boton iframe {
+  color-scheme: light;
+}
+
 .acceso-con-google__separador {
   display: flex;
   align-items: center;
