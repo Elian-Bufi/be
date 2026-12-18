@@ -287,6 +287,10 @@ model Identidad {
   invitacionesDeVinculo    InvitacionDeVinculo[]    @relation("InvitacionDelProfesional")
   resolucionesDeInvitacion ResolucionDeInvitacion[] @relation("ResolucionDeInvitacionDelActor")
 
+  // DL-243: los grupos de invitaciones que creó como profesional y los que resolvió (los usó o los anuló)
+  gruposDeInvitaciones GrupoDeInvitaciones[]             @relation("GrupoDeInvitacionesDelProfesional")
+  resolucionesDeGrupo  ResolucionDeGrupoDeInvitaciones[] @relation("ResolucionDeGrupoDelActor")
+
   // WP-NOTAS-DE-COORDINACION (DL-140)
   notasDeCoordinacionEscritas  NotaDeCoordinacion[] @relation("NotaDeCoordinacionDelAutor")
   notasDeCoordinacionSobreElla NotaDeCoordinacion[] @relation("NotaDeCoordinacionDelAsesorado")
@@ -4865,6 +4869,9 @@ enum TipoDeResolucionDeInvitacion {
   USADA
   /// El profesional la anuló antes de que se usara o venciera (API-INV-03).
   REVOCADA
+  /// DL-243: un área de un grupo que no entró al usarlo (API-INV-09), con su motivo. No lleva solicitud. Solo en una
+  /// invitación de un grupo que ya usó esa misma persona (migración 20261218120100).
+  SALTEADA
 }
 
 /// Invitación de vínculo (06 §7.4: «una invitación puede existir con referencia pendiente … sin presuponer correo, teléfono
@@ -4886,9 +4893,14 @@ model InvitacionDeVinculo {
   momentoDeRegistro   DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
   /// 7 días después de crearla (Dirección, 2026-10-16). La base no admite más.
   venceEn             DateTime  @map("vence_en") @db.Timestamptz(3)
+  /// DL-243: el grupo del que es parte (una invitación por área). `null`: una invitación suelta, como las de API-INV-01.
+  /// Su token y su código no se muestran nunca: lo que se comparte es el del grupo. Un área por grupo (índice único
+  /// parcial) y el mismo profesional, la misma ocurrencia y el mismo vencimiento que su grupo (disparador de alta).
+  grupoId             String?   @map("grupo_id") @db.Uuid
 
   profesional Identidad               @relation("InvitacionDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   resolucion  ResolucionDeInvitacion?
+  grupo       GrupoDeInvitaciones?    @relation(fields: [grupoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([profesionalId, momentoDeRegistro(sort: Desc), id(sort: Desc)])
   @@map("invitacion_de_vinculo")
@@ -4903,6 +4915,8 @@ model ResolucionDeInvitacion {
   actorId              String                       @map("actor_id") @db.Uuid
   /// La solicitud de vínculo que nació al usarla (o la equivalente pendiente que ya existía, REG-06-44). Solo en USADA.
   solicitudDeVinculoId String?                      @map("solicitud_de_vinculo_id") @db.Uuid
+  /// DL-243: por qué no entró un área del grupo. Solo en SALTEADA, y obligatorio ahí (CHECK en la migración).
+  motivoDelSalteo      MotivoDelSalteo?             @map("motivo_del_salteo")
   procedencia          Json
   momentoDeOcurrencia  DateTime                     @map("momento_de_ocurrencia") @db.Timestamptz(3)
   momentoDeRegistro    DateTime                     @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
@@ -4914,6 +4928,70 @@ model ResolucionDeInvitacion {
   @@index([solicitudDeVinculoId])
   @@index([actorId])
   @@map("resolucion_de_invitacion")
+}
+
+// ─── DL-243 (ratificada por Dirección el 2026-12-18): invitar a varias áreas a la vez ────────────────────────────────
+// Un solo token y un solo código para todas las áreas que elige el profesional; por dentro, una invitación por área
+// (`invitacion_de_vinculo.grupo_id`). Lo que Prisma no modela (la historia por adición, los CHECK, el índice único
+// parcial de un área por grupo, la coherencia de cada resolución y un código que no se repite entre las dos tablas) está
+// en las migraciones 20261218120000 y 20261218120100.
+
+/// Por qué un área de un grupo no entró al usarlo (API-INV-09). A la persona solo se le dice el primero.
+enum MotivoDelSalteo {
+  /// La persona ya tenía un vínculo vigente con ese profesional en esa área.
+  VINCULO_VIGENTE
+  /// El profesional ya no podía atender esa área (verificación o habilitación perdidas entre crear y usar).
+  AREA_NO_DISPONIBLE
+  /// Antropometría, sin Nutrición ni Entrenamiento con ese profesional al terminar de usar el grupo.
+  SIN_AREA_QUE_ACOMPANE
+}
+
+/// Cómo terminó un grupo. Sin resolución, está pendiente o vencido (el estado se deriva de `vence_en`).
+enum TipoDeResolucionDeGrupo {
+  /// Alguien lo usó y entró al menos un área (API-INV-09).
+  USADO
+  /// El profesional lo anuló entero (API-INV-10), o anuló su última área de Nutrición o Entrenamiento (API-INV-03).
+  ANULADO
+}
+
+/// Grupo de invitaciones (DL-243): lo que comparte el profesional para invitar a una persona a varias áreas a la vez. Guarda
+/// la huella con clave del token y del código, nunca los valores (08 §24.3). Solo se agrega.
+model GrupoDeInvitaciones {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId       String   @map("profesional_id") @db.Uuid
+  /// Huella con clave (HMAC, hex) del token del enlace del grupo. Única, y distinta de toda huella de una invitación.
+  hashDelToken        String   @unique @map("hash_del_token")
+  /// Huella con clave (HMAC, hex) del código corto del grupo. Única, y distinta de toda huella de una invitación.
+  hashDelCodigo       String   @unique @map("hash_del_codigo")
+  procedencia         Json
+  momentoDeOcurrencia DateTime @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  /// 7 días después de crearlo, como sus invitaciones. La base no admite más.
+  venceEn             DateTime @map("vence_en") @db.Timestamptz(3)
+
+  profesional  Identidad                        @relation("GrupoDeInvitacionesDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invitaciones InvitacionDeVinculo[]
+  resolucion   ResolucionDeGrupoDeInvitaciones?
+
+  @@index([profesionalId, momentoDeRegistro(sort: Desc), id(sort: Desc)])
+  @@map("grupo_de_invitaciones")
+}
+
+/// Cómo terminó un grupo: una sola resolución por grupo (la clave primaria es el grupo). Solo se agrega.
+model ResolucionDeGrupoDeInvitaciones {
+  grupoId             String                  @id @map("grupo_id") @db.Uuid
+  tipo                TipoDeResolucionDeGrupo
+  /// USADO: quien lo usó. ANULADO: el profesional que lo creó.
+  actorId             String                  @map("actor_id") @db.Uuid
+  procedencia         Json
+  momentoDeOcurrencia DateTime                @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  grupo GrupoDeInvitaciones @relation(fields: [grupoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor Identidad           @relation("ResolucionDeGrupoDelActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([actorId])
+  @@map("resolucion_de_grupo_de_invitaciones")
 }
 
 // ─── WP-NOTAS-DE-COORDINACION (DEUDA_LEGAJO DL-140; aprobado por Dirección el 2026-10-16) ───────────────────────────

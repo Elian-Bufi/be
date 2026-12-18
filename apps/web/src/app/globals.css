@@ -639,8 +639,7 @@ code {
    tocan; el color de acento dice que se puede tocar. Mide 2 rem de alto: entra en un renglón de una lista o de una
    cabecera sin agrandarlo, y supera el mínimo de 24 px de un blanco táctil (WCAG 2.5.8). */
 /* Pasada final B02: un enlace con forma de botón que abre un renglón queda alineado con el texto que acompaña, no 8 px a la derecha. */
-.lista__item > .boton--discreto:first-child,
-.invitar__historial .boton--discreto {
+.lista__item > .boton--discreto:first-child {
   margin-inline-start: -0.5rem;
 }
 
@@ -14838,8 +14837,10 @@ details[open] > summary:not([class])::before {
 /* «Invitar» es el camino principal del encabezado: va primero, dentro de `.espacio-profesional__acciones`. */
 
 .dialogo.invitar {
-  /* Pasada final A3: ancho para que los cuatro botones entren en un renglón. */
+  /* Pasada final A3: ancho para que los cuatro botones entren en un renglón. DL-243: también el tope de `.dialogo` (36rem),
+     que lo dejaba angosto; con el ancho, el renglón de un grupo y su «Anular» entran juntos. */
   width: min(46rem, calc(100vw - 2rem));
+  max-width: min(46rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
 }
@@ -14916,13 +14917,106 @@ details[open] > summary:not([class])::before {
   padding: 0;
 }
 
-.invitar__items li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
+.invitar__items > li {
   padding: 0.375rem 0;
   border-bottom: 1px solid var(--borde);
+}
+
+/* Un renglón: lo que dice a la izquierda y su botón a la derecha; si no entran, el botón baja. */
+.invitar__renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* El texto se acomoda en su lugar y el botón queda a la derecha, en el mismo renglón mientras entren los dos. */
+.invitar__renglon > span {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+/* «Ver más», debajo de la lista; su aviso de error, al lado. */
+.invitar__ver-mas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.invitar__ver-mas .nota {
+  margin: 0;
+}
+
+/* DL-243: las áreas de un grupo, debajo de su renglón, con una sangría y una línea que las une al grupo. */
+.invitar__areas-del-grupo {
+  list-style: none;
+  margin: 0.375rem 0 0.125rem;
+  padding: 0 0 0 0.85rem;
+  border-inline-start: 2px solid var(--borde);
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.94rem;
+}
+
+/* Antes de anular la última de Nutrición o Entrenamiento: el aviso y los dos botones, en una caja tenue bajo el área. */
+.invitar__confirmar {
+  margin: 0.375rem 0 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  background: var(--fondo-suave);
+}
+
+.invitar__confirmar p {
+  margin: 0 0 0.5rem;
+}
+
+.invitar__confirmar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* DL-243: las áreas en casillas (las de API-INV-07). Un fieldset sin el marco del navegador; la leyenda, como el rótulo
+   de un campo. Las casillas son las de las métricas (`.casilla-de-metrica`), con la casilla de BE adentro. */
+.invitar__areas {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.invitar__areas legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+
+.invitar__casillas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+/* El foco se ve en la caja entera (`.casilla-de-metrica:has(input:focus-visible)`): sin un segundo anillo adentro. */
+.invitar__casillas input[type='checkbox'].casilla-de-be:focus-visible {
+  outline: none;
+}
+
+/* El lugar de «Antropometría va con…» está siempre: aparecer no corre los botones. */
+.invitar__areas [data-antropometria-acompaniada] {
+  min-height: 1.35em;
+}
+
+.invitar__areas--error .casilla-de-metrica:not(:has(input:disabled)) {
+  border-color: var(--error);
 }
 
 /* ─── Notas de coordinación (WP-NOTAS-DE-COORDINACION; DL-140) ─────────────────────────────────── */

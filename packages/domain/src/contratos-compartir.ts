@@ -81,10 +81,19 @@ export const TextoDeLoQueSeComparteSchema = z.strictObject({
 export type TextoDeLoQueSeComparte = z.infer<typeof TextoDeLoQueSeComparteSchema>;
 
 // ─── API-CMP-01 ─────────────────────────────────────────────────────────────────────────────────────────────────────
+/** DL-243: de 1 a 3 componentes a la vez (uno por área del catálogo), en API-CMP-01 y 02. */
+export const MAXIMO_DE_COMPONENTES_A_LA_VEZ = 3;
+
 export const LoQueSePuedeCompartirResponseSchema = z.strictObject({
   data: z.strictObject({
-    /** El componente de la pantalla al aceptar; `null`, todo. */
+    /** El componente de la pantalla al aceptar; `null`, todo (o, DL-243, varios: `relationshipIds`). */
     relationshipId: IdOpaco.nullable(),
+    /**
+     * DL-243: los componentes de la pantalla al aceptar un grupo de invitaciones (de 1 a 3, del mismo profesional), en el
+     * orden en que se pidieron. Solo si se pidieron así (`?relationshipIds=`); entonces `relationshipId` es `null`. La APK
+     * vigente no lo pide y no lo ve.
+     */
+    relationshipIds: z.array(IdOpaco).min(1).max(MAXIMO_DE_COMPONENTES_A_LA_VEZ).optional(),
     /** La versión de lo que se ve: va en API-CMP-02 (`expectedVersion`). */
     version: VersionDeLoQueSeComparteSchema,
     items: z.array(LoQueSeComparteSchema),
@@ -97,8 +106,10 @@ export type LoQueSePuedeCompartirResponse = z.infer<typeof LoQueSePuedeCompartir
 // ─── API-CMP-02 ─────────────────────────────────────────────────────────────────────────────────────────────────────
 export const CompartirLoElegidoRequestSchema = z
   .strictObject({
-    /** El componente de la pantalla al aceptar (el mismo de API-CMP-01); `null`, todo. */
-    relationshipId: IdOpaco.nullable(),
+    /** El componente de la pantalla al aceptar (el mismo de API-CMP-01); `null`, todo. Va este o `relationshipIds`. */
+    relationshipId: IdOpaco.nullable().optional(),
+    /** DL-243: los componentes de la pantalla al aceptar un grupo (los mismos de API-CMP-01), en lugar de `relationshipId`. */
+    relationshipIds: z.array(IdOpaco).min(1).max(MAXIMO_DE_COMPONENTES_A_LA_VEZ).optional(),
     /** La versión que se vio (API-CMP-01): si cambió algo, 409 VERSION_CONFLICT. */
     expectedVersion: VersionDeLoQueSeComparteSchema,
     /** Los textos que se mostraron y la persona acepta (la mostrada es la aceptada, 08 §12.2). */
@@ -106,7 +117,15 @@ export const CompartirLoElegidoRequestSchema = z
     /** Lo elegido: las claves de API-CMP-01. Al menos una. */
     choices: z.array(ClaveDeLoQueSeComparteSchema).min(1).max(80),
   })
-  .refine((p) => new Set(p.choices).size === p.choices.length, { path: ['choices'], message: 'Cada cosa, una sola vez.' });
+  .refine((p) => new Set(p.choices).size === p.choices.length, { path: ['choices'], message: 'Cada cosa, una sola vez.' })
+  .refine((p) => (p.relationshipIds === undefined) !== (p.relationshipId === undefined), {
+    path: ['relationshipIds'],
+    message: 'Va el componente (relationshipId) o los componentes (relationshipIds), uno de los dos.',
+  })
+  .refine((p) => p.relationshipIds === undefined || new Set(p.relationshipIds).size === p.relationshipIds.length, {
+    path: ['relationshipIds'],
+    message: 'Cada componente, una sola vez.',
+  });
 export type CompartirLoElegidoRequest = z.infer<typeof CompartirLoElegidoRequestSchema>;
 
 export const LoElegidoCompartidoResponseSchema = z.strictObject({

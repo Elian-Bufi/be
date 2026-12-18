@@ -165,6 +165,7 @@ export * from './contratos-novedades';
 export * from './copy-novedades';
 export * from './tvcc30';
 export * from './contratos-invitaciones';
+export * from './grupos-de-invitaciones';
 export * from './agenda-de-entrenamiento';
 export * from './planificacion-del-plan';
 export * from './clasificacion-de-ejercicios';
