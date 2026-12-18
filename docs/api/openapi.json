@@ -197695,13 +197695,17 @@
                             "EXPIRED",
                             "REVOKED"
                           ]
+                        },
+                        "usedByYou": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "professional",
                         "areas",
                         "expiresAt",
-                        "state"
+                        "state",
+                        "usedByYou"
                       ],
                       "additionalProperties": false
                     }

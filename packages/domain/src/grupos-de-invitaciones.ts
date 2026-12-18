@@ -88,6 +88,15 @@ export type ResolucionDeGrupo = 'USADO' | 'ANULADO';
  * TEST-INVG-003 · el estado del grupo se deriva, como el de una invitación: la resolución manda sobre el vencimiento; sin
  * resolución, vence exactamente a su hora.
  */
+/**
+ * API-INV-08 `usedByYou`: si quien consulta es quien usó el grupo o la suelta. Solo con el estado USED y el actor de la
+ * resolución igual a quien consulta; para cualquier otra persona, `false` (no revela quién lo usó). Así, quien lo usó y
+ * cerró la app antes de aceptar todo vuelve a sus solicitudes en lugar de leer «ya se usó».
+ */
+export function usadoPorQuienConsulta(e: { readonly estado: EstadoDeInvitacion; readonly actorDelUso: string | null }, quienConsulta: string): boolean {
+  return e.estado === 'USED' && e.actorDelUso !== null && e.actorDelUso.toLowerCase() === quienConsulta.toLowerCase();
+}
+
 export function estadoDelGrupo(g: { readonly resolucion: ResolucionDeGrupo | null; readonly venceEn: Date }, ahora: Date): EstadoDeInvitacion {
   if (g.resolucion === 'USADO') return 'USED';
   if (g.resolucion === 'ANULADO') return 'REVOKED';
