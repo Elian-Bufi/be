@@ -427,7 +427,6 @@ export default function Inicio() {
                   ],
                   ['La lámina', 'Circunferencias, pliegues y conclusiones de cada toma, para descargar como imagen.'],
                   ['La evolución', 'Cada medida, desde la primera toma y desde la anterior.'],
-                  ['Las fotos de chequeo', 'De frente, de perfil y de espalda: dos chequeos lado a lado o con una cortina que se desliza.'],
                 ]}
               >
                 <div className="pt-par">
