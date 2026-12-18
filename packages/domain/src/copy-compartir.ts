@@ -25,6 +25,11 @@ export const COPY_COMPARTIR = {
   /** Qué ve y para qué, en pocas líneas (Ley 25.326, art. 5: libre, expreso e informado). */
   intro: (nombre: string, a: Alcance) =>
     `${nombre} te va a acompañar en ${area(a)}. Para eso necesita ver tus datos de ${area(a)}. Y para planificar teniendo en cuenta todo lo tuyo, sirve que vea el resumen y el plan vigente de tus otras áreas, y que tus otros profesionales vean lo de ${area(a)}.`,
+  /** DL-243: la pantalla al aceptar varias áreas del mismo profesional (un grupo de invitaciones), con las áreas en lista. */
+  introDeVariasAreas: (nombre: string, areas: readonly Alcance[]) => {
+    const lista = enumerarNombres(areas.map(area));
+    return `${nombre} te va a acompañar en ${lista}. Para eso necesita ver tus datos de ${lista}. Y para planificar teniendo en cuenta todo lo tuyo, sirve que vea el resumen y el plan vigente de tus otras áreas, y que tus otros profesionales vean lo de ${lista}.`;
+  },
   introDeTodo: 'Para que tus profesionales planifiquen teniendo en cuenta todo lo tuyo, sirve que cada uno vea el resumen y el plan vigente de tus otras áreas.',
   loQueCompartis: 'Lo que vas a compartir',
   yaLoCompartis: 'Lo que ya compartís',

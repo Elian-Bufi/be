@@ -1,62 +1,38 @@
 /**
- * APK · Invitación de un profesional (WP-INVITACION; DEUDA_LEGAJO DL-136), decidida por Dirección el 2026-10-16.
+ * APK · Invitación de un profesional (WP-INVITACION; DEUDA_LEGAJO DL-136), decidida por Dirección el 2026-10-16, y DL-243
+ * (invitar a varias áreas a la vez, ratificada el 2026-12-18): un solo código y un solo QR, y por dentro una invitación por
+ * área.
  * - Llega con el secreto del enlace (App Link o `be://`, `src/enlace-de-invitacion.ts`) o sin nada, desde «Tengo un
  *   código»: ahí se escribe el código.
- * - Primero se ve quién invita y para qué área (API-INV-04). Si la invitación ya no sirve, se dice por qué.
- * - «Aceptar vínculo» es la misma decisión de 10-B04 que en Vínculos, con su texto (`confirmarAceptacion`): usa la
- *   invitación (API-INV-05, que crea la solicitud del profesional) y la acepta (REL-03), en ese orden. Aceptar no
- *   autoriza el acceso: el paso siguiente es revisar el consentimiento, como en Vínculos (TEST-AUTH-006).
- * - Si ya había una solicitud igual pendiente, se acepta en Vínculos, donde está.
- * - WP-COMPARTIR (DL-176): aceptada, la pantalla única de consentimiento, enseguida, como en Vínculos (`consentimiento.tsx`):
- *   conectar por el enlace, el QR o el código es el único paso aparte; lo demás va preseleccionado.
+ * - Primero se ve quién invita y todas sus áreas (API-INV-08, que lee un grupo o una invitación suelta). Dónde ya trabajan
+ *   juntos, una línea lo dice; un área que el profesional perdió no llega y no se nombra. Si la invitación ya no sirve, se
+ *   dice por qué.
+ * - «Aceptar vínculo» es la misma decisión de 10-B04 que en Vínculos, con su texto para las áreas que se suman: usa el grupo
+ *   (API-INV-09, una solicitud por área) y acepta cada una con REL-03, de a una y cada una con su clave, en el mismo toque;
+ *   también la que ya estaba pendiente (antes mandaba a Vínculos). Aceptar no autoriza el acceso (INV-06-53).
+ * - WP-COMPARTIR (DL-176) y DL-239: aceptado, enseguida, **una sola** pantalla de permisos (`consentimiento.tsx`) con todos
+ *   los componentes aceptados.
+ * - Si una aceptación falla a la mitad, lo aceptado queda (la historia solo se agrega) y se dice qué quedó hecho y qué
+ *   falta: «Reintentar lo que falta» (sin volver a usar el grupo), «Seguir con los permisos» de lo aceptado, o Vínculos,
+ *   donde espera lo que la API rechazó.
+ * La lógica es pura y está en `invitacion-de-varias-areas.ts` (TEST-INVG-040 y 041).
  */
-import { COPY, COPY_INVITACION, COPY_VINCULO, normalizarCodigo, type Resultado, type SecretoDeInvitacionRequest, type VistaPreviaDeInvitacionResponse } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api';
+import { COPY_INVITACION, COPY_VINCULO, normalizarCodigo, type SecretoDeInvitacionRequest } from '@be/domain';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, nuevaClaveDeIdempotencia } from '../api';
 import { useClaveDeIntento } from '../intento';
+import { aMedias, loQueSeVe, motivoDe, rutaDeLosPermisos, todoAceptado, aceptados, usarYAceptar, type Toque, type VistaDelGrupo } from '../invitacion-de-varias-areas';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { Aviso, Boton, Campo, Parrafo, Titulo } from '../ui';
 
-type Vista = VistaPreviaDeInvitacionResponse['data'];
 type Estado =
   | { readonly tipo: 'escribiendo'; readonly error?: string }
   | { readonly tipo: 'buscando' }
-  | { readonly tipo: 'vista'; readonly vista: Vista; readonly error?: string }
-  | { readonly tipo: 'aceptando'; readonly vista: Vista }
-  | { readonly tipo: 'aceptada'; readonly vinculoId: string }
+  | { readonly tipo: 'vista'; readonly vista: VistaDelGrupo; readonly error?: string }
+  | { readonly tipo: 'aceptando'; readonly vista: VistaDelGrupo; readonly toque: Toque | null }
+  /** DL-243: el toque quedó a medias; `toque` guarda lo hecho y las claves de lo que falta. */
+  | { readonly tipo: 'a-medias'; readonly vista: VistaDelGrupo; readonly toque: Toque }
   | { readonly tipo: 'sin-salida'; readonly texto: string };
-
-/** Por qué una invitación no sirve, dicho para la persona. Lo demás, el mensaje general. */
-function motivoDe(r: Resultado<unknown>): string {
-  if (r.ok) return COPY.noDisponible;
-  if (r.tipo !== 'API') return COPY.resultadoIncierto;
-  switch (r.codigo) {
-    case 'RESOURCE_NOT_FOUND':
-      return COPY_INVITACION.noEncontrada;
-    case 'INVITATION_EXPIRED':
-      return COPY_INVITACION.vencida;
-    case 'INVITATION_USED':
-      return COPY_INVITACION.usada;
-    case 'INVITATION_REVOKED':
-      return COPY_INVITACION.anuladaParaLaPersona;
-    case 'COUNTERPART_NOT_ELIGIBLE':
-      return COPY_INVITACION.propia;
-    case 'RESOURCE_CONFLICT':
-      return COPY_INVITACION.yaVinculados;
-    case 'RATE_LIMITED':
-      return COPY_INVITACION.muchosIntentos;
-    default:
-      return COPY.noDisponible;
-  }
-}
-
-/** El estado de una vista previa que ya no se puede usar, con su motivo. `null` si está pendiente. */
-function noSirve(v: Vista): string | null {
-  if (v.state === 'EXPIRED') return COPY_INVITACION.vencida;
-  if (v.state === 'USED') return COPY_INVITACION.usada;
-  if (v.state === 'REVOKED') return COPY_INVITACION.anuladaParaLaPersona;
-  return null;
-}
 
 export function PantallaDeInvitacion({
   token,
@@ -72,7 +48,7 @@ export function PantallaDeInvitacion({
 }) {
   const sesionPerdida = useSesionPerdida(salir);
   const usar = useClaveDeIntento();
-  const aceptar = useClaveDeIntento();
+  const enCurso = useRef(false);
   const [codigo, setCodigo] = useState('');
   const [secreto, setSecreto] = useState<SecretoDeInvitacionRequest | null>(delEnlace ?? null);
   const [estado, setEstado] = useState<Estado>(delEnlace ? { tipo: 'buscando' } : { tipo: 'escribiendo' });
@@ -80,7 +56,7 @@ export function PantallaDeInvitacion({
   const ver = useCallback(
     async (s: SecretoDeInvitacionRequest) => {
       setEstado({ tipo: 'buscando' });
-      const r = await api.verInvitacion(token, s);
+      const r = await api.verInvitacionOGrupo(token, s);
       if (r.ok) return setEstado({ tipo: 'vista', vista: r.datos.data });
       if (sesionPerdida(r)) return;
       // Un código mal escrito se corrige acá mismo; un enlace que no sirve no tiene arreglo en la app.
@@ -101,28 +77,22 @@ export function PantallaDeInvitacion({
     void ver(s);
   }
 
-  async function decidir(vista: Vista) {
-    if (!secreto) return;
-    setEstado({ tipo: 'aceptando', vista });
-    // 1) Usar la invitación: crea la solicitud del profesional dirigida a esta cuenta (o devuelve la igual pendiente).
-    const usada = await api.usarInvitacion(token, secreto, usar.actual());
-    usar.registrar(usada);
-    if (!usada.ok) {
-      if (sesionPerdida(usada)) return;
-      return setEstado({ tipo: 'vista', vista, error: motivoDe(usada) });
-    }
-    const solicitud = usada.datos.data;
-    // Ya había una igual pendiente: se acepta en Vínculos, con su versión a la vista.
-    if (!('version' in solicitud)) return ir({ nombre: 'vinculos' });
-    // 2) Aceptarla: la misma decisión explícita de 10-B04 que en Vínculos.
-    const r = await api.aceptarSolicitud(token, solicitud.relationshipRequestId, solicitud.version, aceptar.actual());
-    aceptar.registrar(r);
-    // DL-176: aceptada, la pantalla única de consentimiento, enseguida (reemplaza a esta).
-    if (r.ok) return ir({ nombre: 'consentimiento', vinculoId: r.datos.data.relationshipId, recienAceptado: true }, 'reemplazar');
-    if (sesionPerdida(r)) return;
-    // La solicitud ya existe: si aceptarla falló, queda en Vínculos para decidir ahí.
-    setEstado({ tipo: 'sin-salida', texto: `${motivoDe(r)} La solicitud quedó en Vínculos.` });
+  /** Un toque: usar el grupo (si todavía no se usó) y aceptar cada solicitud que falta. */
+  async function decidir(vista: VistaDelGrupo, previo: Toque | null) {
+    if (!secreto || enCurso.current) return;
+    enCurso.current = true;
+    setEstado({ tipo: 'aceptando', vista, toque: previo });
+    const r = await usarYAceptar({ api, token, secreto, uso: usar, nuevaClave: nuevaClaveDeIdempotencia, cortar: sesionPerdida, previo });
+    enCurso.current = false;
+    if (r.tipo === 'cortado') return;
+    if (r.tipo === 'sin-usar') return setEstado({ tipo: 'vista', vista, error: motivoDe(r.resultado, vista.areas.length) });
+    // DL-176 y DL-239: todo aceptado, la pantalla única de permisos con todos los componentes, enseguida (reemplaza a esta).
+    const permisos = todoAceptado(r.toque) ? rutaDeLosPermisos(aceptados(r.toque)) : null;
+    if (permisos) return ir({ nombre: 'consentimiento', vinculoId: permisos.vinculoId, vinculoIds: permisos.vinculoIds, recienAceptado: true }, 'reemplazar');
+    setEstado({ tipo: 'a-medias', vista, toque: r.toque });
   }
+
+  const irAVinculos = () => ir({ nombre: 'vinculos' }, 'reemplazar');
 
   return (
     <>
@@ -146,27 +116,9 @@ export function PantallaDeInvitacion({
 
       {estado.tipo === 'buscando' ? <Parrafo tenue>{COPY_INVITACION.buscando}</Parrafo> : null}
 
-      {estado.tipo === 'vista' || estado.tipo === 'aceptando' ? (
-        <>
-          <Parrafo>{COPY_INVITACION.teInvita(estado.vista.professional.displayName, estado.vista.scope.label)}</Parrafo>
-          {noSirve(estado.vista) ? (
-            <Aviso tipo="error" titulo={noSirve(estado.vista) ?? undefined} />
-          ) : (
-            <>
-              {estado.tipo === 'vista' && estado.error ? <Aviso tipo="error" titulo={estado.error} /> : null}
-              {/* 10-B04:265: lo que implica aceptar, justo encima del botón, como en Vínculos. */}
-              <Parrafo>{COPY_VINCULO.confirmarAceptacion(estado.vista.professional.displayName, estado.vista.scope.label)}</Parrafo>
-              <Boton
-                texto={estado.tipo === 'aceptando' ? 'Aceptando…' : COPY_VINCULO.aceptarVinculo}
-                onPress={() => void decidir(estado.vista)}
-                ocupado={estado.tipo === 'aceptando'}
-              />
-              <Boton texto={COPY_INVITACION.ahoraNo} tipo="secundario" onPress={() => ir({ nombre: 'vinculos' })} deshabilitado={estado.tipo === 'aceptando'} />
-            </>
-          )}
-        </>
-      ) : null}
+      {estado.tipo === 'vista' || estado.tipo === 'aceptando' ? <LaInvitacion estado={estado} decidir={decidir} irAVinculos={() => ir({ nombre: 'vinculos' })} /> : null}
 
+      {estado.tipo === 'a-medias' ? <AMediasDelToque estado={estado} decidir={decidir} ir={ir} irAVinculos={irAVinculos} /> : null}
 
       {estado.tipo === 'sin-salida' ? (
         <>
@@ -175,5 +127,79 @@ export function PantallaDeInvitacion({
         </>
       ) : null}
     </>
+  );
+}
+
+/** Quién invita y a qué áreas, con el botón de aceptar si se suma alguna. */
+function LaInvitacion({
+  estado,
+  decidir,
+  irAVinculos,
+}: {
+  estado: Extract<Estado, { tipo: 'vista' | 'aceptando' }>;
+  decidir: (vista: VistaDelGrupo, previo: Toque | null) => Promise<void>;
+  irAVinculos: () => void;
+}) {
+  const ve = loQueSeVe(estado.vista);
+  const aceptando = estado.tipo === 'aceptando';
+  return (
+    <>
+      <Parrafo>{ve.teInvita}</Parrafo>
+      {ve.noSirve ? (
+        <Aviso tipo="error" titulo={ve.noSirve} />
+      ) : ve.confirmar === null ? (
+        // Todas las áreas con vínculo vigente: no hay nada para aceptar, y no se ofrece el botón.
+        <>
+          <Aviso tipo="info" titulo={ve.nadaParaAceptar ?? undefined} />
+          <Boton texto={COPY_INVITACION.aMedias.irAVinculos} tipo="secundario" onPress={irAVinculos} />
+        </>
+      ) : (
+        <>
+          {ve.yaTrabajanJuntos ? <Parrafo>{ve.yaTrabajanJuntos}</Parrafo> : null}
+          {ve.yaHabiaSolicitud ? <Parrafo>{ve.yaHabiaSolicitud}</Parrafo> : null}
+          {estado.tipo === 'vista' && estado.error ? <Aviso tipo="error" titulo={estado.error} /> : null}
+          {/* 10-B04:265: lo que implica aceptar, justo encima del botón, como en Vínculos. */}
+          <Parrafo>{ve.confirmar}</Parrafo>
+          <Boton
+            texto={aceptando ? COPY_INVITACION.aceptando : COPY_VINCULO.aceptarVinculo}
+            onPress={() => void decidir(estado.vista, null)}
+            ocupado={aceptando}
+          />
+          <Boton texto={COPY_INVITACION.ahoraNo} tipo="secundario" onPress={irAVinculos} deshabilitado={aceptando} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** DL-243 · el toque a medias: qué quedó hecho, qué falta y dónde sigue. Nada de lo hecho se deshace. */
+function AMediasDelToque({
+  estado,
+  decidir,
+  ir,
+  irAVinculos,
+}: {
+  estado: Extract<Estado, { tipo: 'a-medias' }>;
+  decidir: (vista: VistaDelGrupo, previo: Toque | null) => Promise<void>;
+  ir: Ir;
+  irAVinculos: () => void;
+}) {
+  const m = aMedias(estado.toque);
+  const permisos = rutaDeLosPermisos(m.permisos);
+  return (
+    <Aviso tipo="info" titulo={COPY_INVITACION.aMedias.titulo}>
+      {m.lineas.map((l) => (
+        <Parrafo key={l}>{l}</Parrafo>
+      ))}
+      {m.reintentar ? <Boton texto={COPY_INVITACION.aMedias.reintentar} onPress={() => void decidir(estado.vista, estado.toque)} /> : null}
+      {permisos ? (
+        <Boton
+          texto={COPY_INVITACION.aMedias.seguirConLosPermisos}
+          tipo={m.reintentar ? 'secundario' : 'primario'}
+          onPress={() => ir({ nombre: 'consentimiento', vinculoId: permisos.vinculoId, vinculoIds: permisos.vinculoIds, recienAceptado: true }, 'reemplazar')}
+        />
+      ) : null}
+      <Boton texto={COPY_INVITACION.aMedias.irAVinculos} tipo="secundario" onPress={irAVinculos} />
+    </Aviso>
   );
 }

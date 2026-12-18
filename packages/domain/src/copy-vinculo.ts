@@ -394,6 +394,29 @@ export const COPY_INVITACION = {
   teInvitaA: (profesional: string, areas: readonly string[]) => `${profesional} te invita a acompañarte en ${enUnaFrase(areas)}.`,
   /** DL-243: las áreas del grupo donde ya trabajan juntos (se saltean): «En Entrenamiento ya trabajan juntos.» */
   yaTrabajanJuntos: (areas: readonly string[]) => `En ${enUnaFrase(areas)} ya trabajan juntos.`,
+  /** DL-243: lo que implica aceptar (10-B04:265), con las áreas que se suman en lista. */
+  confirmarAceptacionDeVariasAreas: (profesional: string, areas: readonly string[]) => COPY_VINCULO.confirmarAceptacion(profesional, enUnaFrase(areas)),
+  /** DL-243: un área con una solicitud suya que ya estaba pendiente (REG-06-44): se acepta en el mismo toque. */
+  yaHabiaSolicitud: (areas: readonly string[]) => `En ${enUnaFrase(areas)} ya tenías una solicitud suya pendiente: se acepta con este mismo botón.`,
+  /** DL-243: todas las áreas de la invitación con vínculo vigente: no hay nada para aceptar (sin el botón). */
+  nadaParaAceptar: 'Ya trabajan juntos en todas las áreas de esta invitación: no hace falta aceptar nada.',
+  /**
+   * DL-243 · el toque que queda a medias (una aceptación falló): lo aceptado queda, porque la historia solo se agrega y no se
+   * deshace nada; se dice qué quedó hecho, qué falta y dónde sigue.
+   */
+  aMedias: {
+    titulo: 'No pudimos aceptar todo',
+    hecho: (areas: readonly string[]) => `Ya quedó aceptado el vínculo en ${enUnaFrase(areas)}.`,
+    porReintentar: (areas: readonly string[]) => `Falta aceptar ${enUnaFrase(areas)}: no tuvimos respuesta. Probá de nuevo.`,
+    enVinculos: (areas: readonly string[]) =>
+      areas.length > 1
+        ? `Las solicitudes de ${enUnaFrase(areas)} quedaron en Vínculos: si siguen pendientes, las aceptás ahí.`
+        : `La solicitud de ${enUnaFrase(areas)} quedó en Vínculos: si sigue pendiente, la aceptás ahí.`,
+    reintentar: 'Reintentar lo que falta',
+    seguirConLosPermisos: 'Seguir con los permisos',
+    irAVinculos: 'Ir a Vínculos',
+  },
+  aceptando: 'Aceptando…',
   queSigue: 'Si aceptás, empieza el vínculo. Después vas a ver qué información necesita y vas a decidir si autorizás el acceso.',
   aceptar: 'Aceptar invitación',
   ahoraNo: 'Ahora no',

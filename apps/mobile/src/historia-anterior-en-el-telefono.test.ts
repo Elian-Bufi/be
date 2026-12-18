@@ -171,7 +171,8 @@ describe('TEST-HA-045 · las pantallas la dibujan, con TalkBack y los dos temas'
       expect(codigo).toContain("ir({ nombre: 'consentimiento', vinculoId: ");
       expect(codigo).toContain('recienAceptado: true }');
     }
-    expect(readFileSync(join(__dirname, 'pantallas', 'consentimiento.tsx'), 'utf8')).toContain('api.loQueSePuedeCompartir(token, vinculoId)');
+    // DL-243 (cambia a propósito): `componentes` es el vínculo de la pantalla o los de una invitación de varias áreas.
+    expect(readFileSync(join(__dirname, 'pantallas', 'consentimiento.tsx'), 'utf8')).toContain('api.loQueSePuedeCompartir(token, componentes)');
   });
   test('el interruptor se lee con su nombre y el estado que se ve (en la etiqueta), y los colores salen del tema', () => {
     const pieza = readFileSync(join(__dirname, 'historia-anterior.tsx'), 'utf8');
