@@ -11852,6 +11852,238 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
 
 ---
 
+## DL-243 — Invitar a varias áreas a la vez: un solo código y un solo QR, y por dentro una invitación por área
+
+**Prioridad:** alta (pedido de Elián del 2026-12-13; eligió la forma el 2026-12-18; primer trabajo después de la defensa) ·
+DL-136 (WP-INVITACION, la familia INV) · DL-239 (los permisos del vínculo, juntos) · DL-176 (compartir) · los precios del
+2026-12-13 (Antropometría va incluida y no se vende sola) · 05 UC-P04 V04 y UC-P05 V01 · 06 §7.3 (REG-06-44 y REG-06-45),
+§7.4 (REG-06-46, INV-06-55 e INV-06-56) e INV-06-53 · 09v8 REL-01 · 08 §24.3 y §24.5 · **Estado:** propuesta, sin
+programar · a ratificar por Dirección.
+
+**Qué pasó.** Hoy una invitación lleva un solo alcance (`invitacion_de_vinculo.alcance`; API-INV-01 con `scope`). Un
+profesional de Nutrición y Antropometría invita dos veces y manda dos enlaces; la persona acepta dos veces y pasa dos
+veces por la pantalla de permisos. El 13/12 Elián pidió que el profesional pueda invitar a una persona a varias áreas a
+la vez. El 18/12 eligió la forma: un solo código y un solo QR para todas las áreas que elija el profesional; por dentro,
+una invitación y una solicitud por área; la persona acepta todo con un toque y ve una sola pantalla de permisos; las
+áreas donde ya hay vínculo se saltean; y Antropometría va siempre acompañada.
+
+**Lo que hay hoy en el código** (lo que la propuesta respeta o tiene que salvar).
+- API-INV-05 usa la invitación con `SolicitudesService.crearEnTransaccion`, el mismo corazón de REL-01: con un vínculo
+  vigente en el área responde 409; con una solicitud equivalente pendiente devuelve esa (REG-06-44); con un profesional
+  que ya no es elegible, 404.
+- Cómo terminó una invitación es una fila de `resolucion_de_invitacion`, una por invitación. La base exige que `USADA`
+  traiga su solicitud (`resolucion_de_invitacion_solicitud_segun_tipo`) y no hay otra forma de cerrarla: un área
+  salteada no tiene cómo quedar registrada.
+- API-INV-04 y 05 están entre las lecturas congeladas de la APK vigente
+  (`packages/domain/fixtures/lecturas-de-la-apk/0.32.0-candidata.1.json`), con objetos estrictos: esa APK no lee una
+  respuesta con varias áreas.
+- La APK ya usa y acepta en un toque (API-INV-05 y después API-REL-03, `apps/mobile/src/pantallas/invitacion.tsx`) y
+  abre enseguida la pantalla de permisos (DL-239). Si la solicitud ya estaba pendiente, la respuesta deduplicada no trae
+  la versión y la APK manda a la persona a Vínculos.
+- La pantalla de permisos (API-CMP-01 y 02) es de **un** componente (`relationshipId`) o de todo (`null`, con todos los
+  profesionales). DL-239 ya da lo principal: un toque escribe todo en una transacción, los hábitos y las fotos de chequeo
+  van una vez por profesional y las fotos de tus comidas, solo en Nutrición. Falta que la pantalla abarque varios
+  componentes del mismo profesional.
+- El website no sabe en qué áreas está habilitado el profesional: «Invitar a una persona»
+  (`apps/web/src/app/pro/invitar-persona.tsx`) ofrece las tres en un desplegable y espera el 422 SCOPE_NOT_AVAILABLE.
+
+**Lo propuesto: el modelo.** Dos migraciones aditivas. No se migra ni se reescribe ninguna fila.
+- **`grupo_de_invitaciones`** (`GrupoDeInvitaciones`): el profesional, la huella con clave del token y la del código
+  (únicas), la procedencia, la doble temporalidad y `vence_en`. Con las mismas garantías de la base que la invitación:
+  solo se agrega (también frente a TRUNCATE), solo huellas en hexadecimal y distintas entre sí, 7 días como máximo y
+  quien invita tiene perfil profesional.
+- **`resolucion_de_grupo_de_invitaciones`** (`ResolucionDeGrupoDeInvitaciones`): una por grupo (la clave primaria es el
+  grupo), `USADO` o `ANULADO` (`TipoDeResolucionDeGrupo`), con su actor. El mismo control que la de la invitación: se
+  resuelve dentro de la vigencia, lo anula su profesional y lo usa otra persona.
+- **`invitacion_de_vinculo.grupo_id`**, nulo, con clave foránea al grupo. Las invitaciones de hoy quedan con `NULL` y
+  siguen sueltas. Un índice único parcial `(grupo_id, alcance)` deja una invitación por área en cada grupo. El
+  disparador de alta exige que sea del mismo profesional y con la misma ocurrencia y el mismo vencimiento que su grupo.
+  Cada invitación del grupo conserva sus huellas (no nulas, como hoy), calculadas desde su propio id, pero su token y su
+  código no se muestran nunca: lo único que se comparte es el del grupo.
+- **Un cierre nuevo, `SALTEADA`**, en `TipoDeResolucionDeInvitacion`, con `motivo_del_salteo` (`MotivoDelSalteo`:
+  `VINCULO_VIGENTE`, `AREA_NO_DISPONIBLE` o `SIN_AREA_QUE_ACOMPANE`), obligatorio solo en ese cierre. No lleva
+  solicitud, así que el CHECK de hoy sigue valiendo. La base la admite solo en una invitación de un grupo que ya usó esa
+  misma persona. El valor nuevo de la enumeración va solo, en la primera migración (`…_grupos_de_invitaciones_1`),
+  porque PostgreSQL no deja usarlo en la misma transacción en que se agrega; las tablas, la columna y los disparadores
+  van en la segunda (`…_grupos_de_invitaciones_2`).
+- **Un código no se repite entre las dos tablas.** El disparador de alta de cada una rechaza una huella que ya esté en
+  la otra: el mismo 409 de hoy, y el reintento genera otro.
+
+**Lo propuesto: las operaciones.** **Conviene sumar operaciones a la familia INV y no cambiar el contrato de API-INV-01,
+04 y 05.** Las dos últimas las lee la APK vigente con objetos estrictos, y en BE lo nuevo va en operaciones nuevas
+(DL-137 D-7).
+
+| ID | Operación | Qué hace |
+|---|---|---|
+| **API-INV-06** (nueva) | `POST /api/v1/relationship-invitation-groups` `{ scopes: [{ code, purpose }] }`, con Idempotency-Key | Crea el grupo y una invitación por área en una transacción: todas o ninguna. 201 `{ groupId, token, code, state, createdAt, expiresAt, invitations }`: la única vez que se ven el token y el código; el reintento los vuelve a calcular, como API-INV-01 (DL-136 D-5). 422 SCOPE_NOT_AVAILABLE (con la ruta del área), PURPOSE_REQUIRED o VALIDATION_FAILED (`SCOPE_REPEATED`; `SCOPE_NEEDS_COMPANION` si Antropometría va sola) |
+| **API-INV-07** (nueva) | `GET /api/v1/relationship-invitation-groups/scopes` | Las áreas en las que el profesional puede invitar hoy (verificado y habilitado, y con el segundo factor de la sesión, UF-11), con su finalidad. Así el website marca de entrada lo que corresponde |
+| **API-INV-08** (nueva) | `POST /api/v1/relationship-invitation-groups/preview` `{ token }` o `{ code }` | Ver antes de decidir, un grupo **o una invitación suelta**: `{ professional: { displayName }, areas: [{ scope, purpose, status }], expiresAt, state }`. `status` es `TO_REQUEST`, `ALREADY_LINKED` o `PENDING_REQUEST`: lo de la propia persona con ese profesional. Las áreas que el profesional ya no puede atender no se listan |
+| **API-INV-09** (nueva) | `POST /api/v1/relationship-invitation-groups/claim` `{ token }` o `{ code }`, con Idempotency-Key | Usar un grupo o una suelta: una solicitud por área, como REL-01. `{ requests: [{ scope, relationshipRequestId, version, deduplicated }], skipped: [{ scope, reason: 'ALREADY_LINKED' }] }`, con la versión también en la deduplicada; 201 si nació al menos una solicitud, 200 si todas ya estaban pendientes |
+| **API-INV-10** (nueva) | `POST /api/v1/relationship-invitation-groups/{groupId}/revoke` `{}`, con Idempotency-Key | Anula el grupo entero: el grupo queda `ANULADO` y cada área pendiente, `REVOCADA`, en una transacción |
+| API-INV-02 (cambia) | la misma | Cada invitación suma `groupId` (o `null`) y, si se salteó, `skippedAt` y `skipReason`. El estado suma `SKIPPED` en un enum propio de la lista (`EstadoDeInvitacionEnLaListaSchema`), sin tocar el de API-INV-04. La lee solo el website, que sale junto con la API |
+| API-INV-03 (cambia la regla, no el contrato) | la misma | Sobre una invitación de un grupo pendiente, anula esa sola área. Si con eso no queda pendiente Nutrición ni Entrenamiento, en la misma transacción anula también Antropometría y el grupo queda `ANULADO` |
+| API-INV-04 y 05 (sin cambio de contrato) | las mismas | Siguen con las sueltas. Una invitación de un grupo no se busca por ellas (la consulta filtra `grupo_id IS NULL`): el mismo 404 |
+| API-CMP-01 y 02 (cambian) | `?relationshipIds=` y `relationshipIds` | Aceptan de 1 a 3 componentes del mismo profesional y de la persona, en lugar de `relationshipId` (uno o el otro). La respuesta de API-CMP-01 trae `relationshipIds` solo si se pidió así: la APK vigente no lo ve |
+
+**Usar el grupo (API-INV-09), paso a paso, en una transacción.**
+1. Cuenta el intento en el mismo límite que API-INV-04 y 05, y busca la huella en los grupos y, si no está, en las
+   sueltas.
+2. Bloquea en el orden único de `prisma/concurrencia.ts`, que suma el grupo antes de la invitación: las dos cuentas, el
+   grupo y sus invitaciones en el orden del alcance; las solicitudes, después. Lee las resoluciones en otra sentencia.
+3. El profesional no usa el suyo (422 COUNTERPART_NOT_ELIGIBLE) y el grupo tiene que estar vigente (422
+   INVITATION_USED, INVITATION_REVOKED o INVITATION_EXPIRED).
+4. Primero Nutrición y Entrenamiento; después, Antropometría. En cada área pendiente: si el profesional ya no puede
+   atenderla, `SALTEADA` (`AREA_NO_DISPONIBLE`); si ya hay un vínculo vigente en esa área, `SALTEADA`
+   (`VINCULO_VIGENTE`); si no, `crearEnTransaccion` y `USADA`, con la solicitud nueva o la pendiente que ya había
+   (REG-06-44). Se mira antes de llamar, para no depender del 409 y del 404 que esa función responde hoy.
+5. Antropometría entra solo si, al terminar, la persona tiene con ese profesional Nutrición o Entrenamiento: un vínculo
+   vigente o una solicitud de este mismo uso. Si no, `SALTEADA` (`SIN_AREA_QUE_ACOMPANE`).
+6. Si no queda ningún área usada, se revierte todo y el grupo sigue sin usar: 409 RESOURCE_CONFLICT si todas tenían
+   vínculo (como hoy) y el mismo 404 si el profesional ya no puede atender ninguna. Si queda alguna, el grupo queda
+   `USADO`.
+7. La auditoría registra el grupo y cada invitación, con el motivo real de cada salteo.
+
+**Lo propuesto: la persona, en la APK** (`pantallas/invitacion.tsx` y `consentimiento.tsx`).
+- «Lucía te invita a acompañarte en Nutrición y Antropometría.» Si en alguna área ya trabajan juntos, una línea lo
+  dice («En Entrenamiento ya trabajan juntos.»).
+- Un solo botón, «Aceptar vínculo», con el texto de 10-B04 para las áreas que se suman. Usa el grupo (API-INV-09) y
+  acepta cada solicitud con API-REL-03, de a una y cada una con su clave, en el mismo toque; también la que ya estaba
+  pendiente, que hoy manda a Vínculos.
+- Aceptar sigue sin dar acceso (INV-06-53). Enseguida aparece **una sola pantalla de permisos** con todos los
+  componentes: el tratamiento de los datos de salud (A3) una vez, si falta; la autorización (B2) de cada área, marcada
+  como hoy; los hábitos y las fotos de chequeo, una vez por profesional; y las fotos de tus comidas solo en Nutrición y
+  sin marcar. «Aceptar y compartir» escribe todo en una transacción (API-CMP-02), y cada B2 sigue siendo un acto propio
+  de su área, con su texto.
+- Si una aceptación falla a la mitad, las aceptadas quedan y las demás esperan en Vínculos, con el aviso de hoy.
+- Hace falta una APK nueva. La vigente sigue andando con las sueltas; con un código de grupo dice «No encontramos esa
+  invitación» (el mismo 404).
+
+**Lo propuesto: el profesional, en el website** (`apps/web/src/app/pro/invitar-persona.tsx`).
+- «Área» pasa de un desplegable a casillas, con las áreas de API-INV-07, todas marcadas. Antropometría, si la tiene
+  habilitada, viene marcada y se puede desmarcar; si no queda marcada Nutrición ni Entrenamiento, se desmarca y se
+  deshabilita, con «Antropometría va con Nutrición o Entrenamiento».
+- Un solo enlace, un solo QR y un solo código. El mensaje de WhatsApp nombra las áreas.
+- En «Tus invitaciones», un renglón por grupo («Nutrición y Antropometría · Pendiente · vence …») con «Anular»
+  (API-INV-10) y, debajo, cada área con su estado y «Anular solo esta área» (API-INV-03). Una salteada dice por qué:
+  «ya tenían vínculo» o «no estaba disponible».
+
+**Lo propuesto: el dominio** (`@be/domain`).
+- En `contratos-invitaciones.ts`: `CrearGrupoDeInvitacionesRequestSchema`, `GrupoDeInvitacionesCreadoResponseSchema`,
+  `AreasParaInvitarResponseSchema`, `VistaPreviaDelGrupoResponseSchema`, `GrupoUsadoResponseSchema`,
+  `EstadoDeInvitacionEnLaListaSchema` (con `SKIPPED`) y `MotivoDelSalteoSchema`. `EstadoDeInvitacionSchema` y los de
+  API-INV-04 y 05 no cambian.
+- Una pieza pura nueva, `grupos-de-invitaciones.ts`: `areasDelGrupo` (sin repetir, de 1 a 3, Antropometría
+  acompañada), `areasMarcadasAlInvitar`, `estadoDelGrupo` (derivado, como `estadoDeInvitacion`) y `ordenDeUso`.
+- Los textos, en `COPY_INVITACION`: `teInvitaA` con las áreas en lista («y» antes de la última),
+  `antropometriaAcompaniada` y `yaTrabajanJuntos`.
+- En `contratos-compartir.ts`, `relationshipIds` en `CompartirLoElegidoRequestSchema` y en
+  `LoQueSePuedeCompartirResponseSchema`.
+- El cliente HTTP (`crearGrupoDeInvitaciones`, `areasParaInvitar`, `verInvitacionOGrupo`, `usarInvitacionOGrupo` y
+  `anularGrupoDeInvitaciones`), `OPERACIONES` y `docs/api/openapi.json`.
+
+**Los casos de uso que cambian.** UC-P04 V04: el profesional elige una o varias áreas y comparte un solo enlace, QR o
+código. UC-P05 V01 («BE vincula la decisión con la invitación correcta sin crear una segunda relación»): un mismo
+Vínculo con un componente por área (06:3091). Las reglas de REL-01, REL-03, CON y CMP no cambian.
+
+**Las garantías que se mantienen.**
+- **Sin oráculo** (08 §24.5; DL-136 D-7): el mismo 404 para un grupo que no existe, un token o un código mal escritos,
+  el secreto de una invitación de un grupo buscado por API-INV-04 o 05, un profesional suspendido o cerrado, y uno que
+  ya no puede atender ninguna de las áreas. Un área que dejó de estar disponible no se nombra: la persona no distingue
+  entre «nunca estuvo» y «ya no está». Lo que sí se le dice es lo suyo: en qué área ya tiene vínculo o una solicitud
+  pendiente con ese profesional.
+- **Un solo uso:** una resolución por grupo y una por invitación (claves primarias). Usar y anular bloquean el grupo y
+  sus invitaciones. De dos usos simultáneos gana uno, y el otro recibe 422 INVITATION_USED, nunca un 500.
+- **El token y el código no se guardan:** solo su huella con clave (HMAC con la clave derivada del secreto de firma,
+  DL-136 D-4). Se calculan desde el id del grupo con etiquetas propias (`grupo-token|`, `grupo-codigo|`) y se vuelven a
+  calcular solo para el reintento de API-INV-06. El token sigue en el fragmento (`/invitacion#t=`) y con la misma forma:
+  el enlace, el QR y el código no cambian de aspecto.
+- **7 días:** el grupo y sus invitaciones vencen juntos. La base no admite más, ni una invitación con otro vencimiento
+  que el de su grupo.
+- **Idempotencia:** API-INV-06, 09 y 10 piden Idempotency-Key. El registro guarda la respuesta sin el token ni el
+  código, y la huella del pedido de API-INV-09 lleva la huella del secreto, no el secreto. Cada API-REL-03 del toque
+  lleva la suya.
+- **Límite de intentos:** API-INV-08 y 09 cuentan en el mismo límite que API-INV-04 y 05 (10 cada 15 minutos por
+  cuenta), antes de buscar: el 429 llega igual exista o no el grupo.
+- **Anulación:** solo el profesional que lo creó y solo mientras está pendiente. Uno ajeno da el mismo 404; sin el
+  segundo factor de la sesión, también (UF-11).
+- **Un área con vínculo o con una solicitud pendiente (REG-06-44):** el vínculo vigente saltea esa área (no es un 409
+  mientras quede otra). La solicitud equivalente pendiente se reusa, no se duplica, y queda en la resolución `USADA`,
+  como hoy. La reiteración con su antecedente (REG-06-45) y la caducidad de la solicitud (DL-037) no cambian.
+- **Usar no acepta nada** (REG-06-46, INV-06-55 e INV-06-56): las solicitudes nacen PENDIENTE. Aceptar sigue siendo
+  API-REL-03, y dar acceso sigue siendo el B2 de cada área (INV-06-53).
+
+**Los casos borde.**
+- **El profesional pierde un área entre crear y usar.** Esa área no se muestra ni se usa (`SALTEADA`,
+  `AREA_NO_DISPONIBLE`), y el profesional lo ve en su lista. Si era Nutrición o Entrenamiento y no queda ninguna de las
+  dos, ni un vínculo con ellas, Antropometría también se saltea. Si no queda ninguna, el mismo 404 de hoy, y el grupo
+  sigue sin usar: si recupera el área antes de que venza, vuelve a servir completo.
+- **Se anula una sola área.** API-INV-03 sobre esa invitación; las demás siguen con el mismo código. Anular la última
+  de Nutrición o Entrenamiento anula también Antropometría y el grupo; el website lo avisa antes de confirmar.
+- **Se anula el grupo entero.** API-INV-10, todo junto. Anular un grupo ya usado, o un área de un grupo usado, es 422
+  INVITATION_USED.
+- **Todas las áreas con vínculo.** 409 RESOURCE_CONFLICT, como hoy, y el grupo sigue sin usar. La vista previa ya lo
+  muestra, sin el botón de aceptar.
+- **Las invitaciones de un área, las de antes y las de API-INV-01.** Siguen andando igual por API-INV-04 y 05 (la APK
+  vigente) y también por API-INV-08 y 09 (la APK nueva), con su estado y sus reglas. No se migran ni se reinterpretan.
+  Una suelta de Antropometría sigue sirviendo sola: la regla de acompañar es del grupo.
+- **La cuenta del profesional se cierra** (DL-136 D-12): sus grupos quedan inutilizables, como sus invitaciones.
+- **Sin invitación, con el identificador** («Solicitar vínculo», REL-01): sigue de a un área.
+
+**Las pruebas** (con la numeración de DL-239: dominio desde 001, integración desde 020, APK desde 040 y website desde
+060).
+- Dominio (`packages/domain/src/grupos-de-invitaciones.test.ts`): TEST-INVG-001, las áreas del grupo (sin repetir, de 1
+  a 3, Antropometría acompañada); TEST-INVG-002, qué viene marcado y cuándo se deshabilita Antropometría; TEST-INVG-003,
+  el estado derivado del grupo; TEST-INVG-004, el orden de uso y la regla de acompañar al usar; TEST-INVG-005, el
+  contrato de API-INV-06 a 10 (rutas, idempotencia, límite de intentos y el token solo en la respuesta de API-INV-06);
+  TEST-INVG-006, los textos con varias áreas.
+- Integración (`test/integration/grupos-de-invitaciones.int-spec.ts`): TEST-INVG-020, la cadena completa (crear con
+  Nutrición, Entrenamiento y Antropometría → ver → usar → tres solicitudes → aceptar las tres → un solo API-CMP-02 con un
+  B2 por área → el profesional ve un vínculo con tres componentes); TEST-INVG-021, un solo uso y dos usos simultáneos;
+  TEST-INVG-022, el mismo 404, incluido el secreto de una invitación de un grupo por API-INV-04; TEST-INVG-023, el límite
+  compartido; TEST-INVG-024, el vínculo vigente en un área y en todas; TEST-INVG-025, la solicitud equivalente
+  pendiente; TEST-INVG-026, la habilitación perdida entre crear y usar; TEST-INVG-027, anular un área, la última de
+  Nutrición o Entrenamiento, y el grupo; TEST-INVG-028, el grupo vencido; TEST-INVG-029, lo que sostiene la base (solo se
+  agrega, TRUNCATE, huellas, 7 días, un área por grupo, el mismo vencimiento, `SALTEADA` coherente y un código sin
+  repetir entre las dos tablas); TEST-INVG-030, las sueltas por API-INV-04 y 05 y por API-INV-08 y 09; TEST-INVG-031, la
+  idempotencia de API-INV-06 y 09; TEST-INVG-032, API-CMP-01 y 02 con varios componentes.
+- Además, `contrato.int-spec.ts` observa API-INV-06 a 10; `schema.int-spec.ts`, el TRUNCATE de las dos tablas nuevas; y
+  `lecturas-de-la-apk.test.ts` sigue verde sin tocar lo congelado.
+- APK (`apps/mobile/src/invitacion-de-varias-areas.test.ts`): TEST-INVG-040, un toque usa y acepta todo y abre la
+  pantalla de permisos con los componentes; TEST-INVG-041, el área donde ya trabajan juntos y la aceptación que falla a
+  la mitad.
+- Website (`apps/web/test/invitar-varias-areas.test.mjs`): TEST-INVG-060, las casillas y Antropometría acompañada;
+  TEST-INVG-061, «Tus invitaciones» por grupo, anular un área y anular el grupo.
+
+**Fuera del alcance.**
+- Invitar a varias personas a la vez, o reenviar una invitación.
+- «Solicitar vínculo» con el identificador (REL-01) para varias áreas: sigue de a una.
+- Aceptar varias solicitudes en una sola operación de la API: se aceptan de a una con API-REL-03, en el mismo toque.
+- Cambiar cómo se resuelve una solicitud, cómo nace el vínculo o cómo se dan el A3 y el B2; migrar o reinterpretar
+  filas existentes.
+- La web de la persona: sigue aceptando por área, en Vínculos.
+- Una novedad «usaron tu invitación» (DL-136 D-3) y juntar las de «aceptó»: el profesional recibe una por área.
+- Las suscripciones y el cobro (DL-206): la regla de Antropometría de esta entrada es solo de la invitación.
+- La retención de las invitaciones (abierta en DL-136) y la rotación del secreto de firma.
+- El iPhone.
+
+**A ratificar por Dirección.**
+1. Operaciones nuevas (API-INV-06 a 10) en lugar de cambiar API-INV-01, 04 y 05, que la APK vigente lee con objetos
+   estrictos. El website crea siempre grupos, también de un área, y API-INV-01 queda en la API sin uso del website.
+2. El modelo: el grupo con su token y su código, `grupo_id` en la invitación y el cierre nuevo `SALTEADA` con su motivo,
+   en dos migraciones aditivas.
+3. Antropometría: marcada si está habilitada y se puede desmarcar; nunca sola al crear; al usar, entra solo si queda
+   Nutrición o Entrenamiento con ese profesional; anular la última de las dos anula también Antropometría. Y dos
+   preguntas: un profesional habilitado solo en Antropometría, ¿no invita? (proponemos que el website se lo diga, porque
+   no hay precio de Antropometría sola); y REL-01 y las sueltas, ¿siguen admitiendo Antropometría sola? (proponemos que
+   sí, sin cambios en esta entrada).
+4. Un área que el profesional perdió entre crear y usar se saltea sin decírselo a la persona, y él lo ve en su lista; si
+   no queda ninguna, el mismo 404.
+5. Un toque: usar y aceptar cada solicitud en el mismo toque, también la que ya estaba pendiente (hoy manda a
+   Vínculos), y una sola pantalla de permisos con varios componentes (`relationshipIds` en API-CMP-01 y 02).
+6. Hace falta una APK nueva. Con la vigente, un código de grupo responde «No encontramos esa invitación».
+
+---
+
 ## DL-244 — Los gráficos del informe: lo indicado detrás de lo registrado, el eje del período y los días sin registro
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
