@@ -36,7 +36,8 @@ test('IA-01 · nada viene marcado: el botón dice cuántos gráficos se eligiero
   assert.equal(R.textoDeEmpezar(0), 'Empezar en blanco');
   assert.equal(R.textoDeEmpezar(1), 'Empezar con 1 gráfico');
   assert.equal(R.textoDeEmpezar(4), 'Empezar con 4 gráficos');
-  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(new Set\(\)\);/);
+  // Nada viene marcado, salvo lo que él mismo marcó «Para la revisión» (`informe-bandeja.test.mjs`).
+  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(\(\) => marcadosAlEmpezar\(marcado\.opciones, clavesDeLosHallazgos\(hallazgos\), MAXIMO_DE_HALLAZGOS - hallazgos\.length\)\);/);
   assert.match(ARMADO, /\{textoDeEmpezar\(elegidos\.size\)\}/);
 });
 
