@@ -473,7 +473,7 @@ export function PantallaDeRegistroRapido({
                 etiqueta={T.cuantoDuro}
                 ayuda={T.ayudaDeCuantoDuro}
                 value={serie.escrita.tiempo ?? ''}
-                placeholder={textoDeTiempo(tiempo.segundos)}
+                placeholder={tiempo.segundos === null ? '' : textoDeTiempo(tiempo.segundos)}
                 error={mensaje}
                 keyboardType="numbers-and-punctuation"
                 maxLength={8}

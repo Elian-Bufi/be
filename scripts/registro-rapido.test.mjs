@@ -405,6 +405,11 @@ test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto dur�
   assert.equal(rr.esPorTiempo({ ...PLANCHA, professionalParameters: [{ label: 'Descanso', value: 60, unit: 's' }] }), false);
   assert.equal(rr.esPorTiempo({ ...GOBLET, professionalParameters: [{ label: 'Tiempo', value: 30, unit: 's' }] }), false, 'con repeticiones y carga, no');
   assert.deepEqual(rr.tiempoDelPlan({ ...PLANCHA, professionalParameters: [{ label: 'Duración', value: 1, unit: 'min' }] }), { segundos: 60, texto: '1 min' });
+  // 18/12 (revisión de PCE): «Segundos 30» también cuenta; «Tiempo 30» sin unidad es por tiempo, sin adivinar si son s o min.
+  assert.deepEqual(rr.tiempoDelPlan({ ...PLANCHA, professionalParameters: [{ label: 'Segundos', value: 30 }] }), { segundos: 30, texto: '30 s' });
+  assert.deepEqual(rr.tiempoDelPlan({ ...PLANCHA, professionalParameters: [{ label: 'Tiempo', value: 30, unit: '' }] }), { segundos: null, texto: '30' });
+  assert.equal(rr.esPorTiempo({ ...PLANCHA, professionalParameters: [{ label: 'Tiempo', value: 30 }] }), true);
+  assert.equal(rr.esPorTiempo({ ...PLANCHA, professionalParameters: [{ label: 'Tiempo', value: 30, unit: 'rep' }] }), false, 'una unidad que no es de tiempo, no');
 
   // «Hice todo lo planificado» sin escribir nada: falta cuánto duró, y lo dice así (no «la carga o las repeticiones»).
   const todo = conTodo(ctx);
@@ -435,7 +440,7 @@ test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto dur�
   // En la pantalla, la fila de la plancha pide «Cuánto duró», con el tiempo del plan en gris.
   const pantalla = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/registro-rapido.tsx'), 'utf8');
   assert.match(pantalla, /const tiempo = esPorTiempo\(p\) \? tiempoDelPlan\(p\) : null;/);
-  assert.match(pantalla, /placeholder=\{textoDeTiempo\(tiempo\.segundos\)\}/);
+  assert.match(pantalla, /placeholder=\{tiempo\.segundos === null \? '' : textoDeTiempo\(tiempo\.segundos\)\}/);
 });
 
 // ─── 6. Una sesión distinta ─────────────────────────────────────────────────────────────────────

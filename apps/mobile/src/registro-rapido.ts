@@ -251,21 +251,30 @@ export function serieDelPlan(s: SerieConObjetivo, pideElEsfuerzo: boolean | null
 /** Lo mínimo de una prescripción para saber si es de cardio y leer su plan. */
 type PlanDelEjercicio = Pick<PrescripcionConObjetivos, 'sets'> & Partial<Pick<PrescripcionConObjetivos, 'professionalParameters' | 'suggestedLoad'>>;
 
-/** El parámetro del profesional con el tiempo de cada serie: «Tiempo 30 s» o «Duración 45 s» (el de una plancha). */
+/** El parámetro del profesional con el tiempo de cada serie: «Tiempo 30 s», «Duración 45 s» o «Segundos 30» (el de una plancha). */
 const ROTULO_DEL_TIEMPO = /^(tiempo|duraci[oó]n)$/i;
+const ROTULO_EN_SEGUNDOS = /^(segundos|seg)$/i;
 const SEGUNDOS_POR_UNIDAD: Readonly<Record<string, number>> = { s: 1, seg: 1, segundos: 1, min: 60, minutos: 60 };
 
 /**
  * El tiempo de cada serie que indica el plan, en segundos y como lo escribió el profesional («30 s»), o `null`. El
  * contrato no tiene un objetivo de tiempo por serie: el profesional lo escribe en un parámetro libre (B10-06:390). Un
  * cardio no cuenta: su duración es la del cardio (DL-199).
+ *
+ * «Tiempo 30», sin unidad, también es un ejercicio por tiempo, pero no se sabe si son segundos o minutos: `segundos` queda
+ * en `null` y se muestra el número como lo escribió, sin adivinar la unidad.
  */
-export function tiempoDelPlan(p: PlanDelEjercicio): { readonly segundos: number; readonly texto: string } | null {
+export function tiempoDelPlan(p: PlanDelEjercicio): { readonly segundos: number | null; readonly texto: string } | null {
   if (cardioDe(p)) return null;
   for (const q of p.professionalParameters ?? []) {
+    const rotulo = q.label.trim();
     const unidad = (q.unit ?? '').trim();
+    if (typeof q.value !== 'number' || !(q.value > 0)) continue;
+    if (ROTULO_EN_SEGUNDOS.test(rotulo) && (unidad === '' || SEGUNDOS_POR_UNIDAD[unidad.toLowerCase()] === 1)) return { segundos: Math.round(q.value), texto: `${numero(q.value)} s` };
+    if (!ROTULO_DEL_TIEMPO.test(rotulo)) continue;
+    if (unidad === '') return { segundos: null, texto: numero(q.value) };
     const factor = SEGUNDOS_POR_UNIDAD[unidad.toLowerCase()];
-    if (!ROTULO_DEL_TIEMPO.test(q.label.trim()) || typeof q.value !== 'number' || factor === undefined || !(q.value > 0)) continue;
+    if (factor === undefined) continue;
     return { segundos: Math.round(q.value * factor), texto: `${numero(q.value)} ${unidad}` };
   }
   return null;
