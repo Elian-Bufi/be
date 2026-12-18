@@ -9,7 +9,18 @@
  *   no se ofrece no deja rastro: no se cuenta ni se dice por qué.
  * - **El ejercicio queda fijo**, el que se ve en la vista previa (`graficoDeLaTarjeta`), como desde «Patrones».
  */
-import { areaDelGraficoDeAnalizar, claveDelGraficoAdjunto, esGraficoQueSeAdjunta, NOMBRE_DEL_AREA, serieDisponible, type CampoDelRegistroDiario, type GraficoDelEnfoque } from '@be/domain';
+import {
+  areaDelGraficoDeAnalizar,
+  claveDelGraficoAdjunto,
+  esGraficoQueSeAdjunta,
+  GRAFICO_DE_ANALIZAR,
+  NOMBRE_DEL_AREA,
+  NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
+  serieDisponible,
+  type CampoDelRegistroDiario,
+  type GraficoAdjuntable,
+  type GraficoDelEnfoque,
+} from '@be/domain';
 import type { Disponibles } from '../graficos/lecturas';
 import { tarjetasDelEnfoque, tituloDeLaTarjeta, type Tarjeta } from '../graficos/patrones/patrones';
 import type { ContextoDelRegistro, RegistroDeGraficos } from '../graficos/registro-de-graficos';
@@ -144,37 +155,99 @@ export function conDatosEnElPeriodo(graph: GraficoDelEnfoque, p: DatosDelPeriodo
 }
 
 /** De dónde viene un gráfico de la lista de «Empezar». */
-export type OrigenDelCandidato = 'ENFOQUE' | 'SUGERIDO' | 'AGREGADO';
+export type OrigenDelCandidato = 'BANDEJA' | 'ENFOQUE' | 'SUGERIDO' | 'AGREGADO';
 
 /** Un gráfico de la lista de «Empezar», con su origen y si tiene datos en el período. */
 export interface CandidatoParaEmpezar extends OpcionDelSelector {
   readonly origen: OrigenDelCandidato;
   readonly conDatos: boolean;
+  /** Solo los de la bandeja: la nota que escribió al marcarlo, si escribió una. Al empezar, es la explicación del hallazgo. */
+  readonly nota?: string;
+}
+
+// ─── La bandeja «Para la revisión» al empezar el informe ────────────────────────────────────────────────────
+
+/** El rótulo de lo que viene de la bandeja, en la lista de «Empezar». */
+export const ROTULO_DE_LA_BANDEJA = 'Lo que marcaste para la revisión';
+
+/** Un gráfico de la bandeja como opción de «Empezar», con su nota. */
+export interface OpcionDeLaBandeja extends OpcionDelSelector {
+  readonly nota: string;
+}
+
+/** Lo que guarda la bandeja de cada elegido (`ElegidoDeLaBandeja`), sin depender de React. */
+interface ElegidoParaEmpezar {
+  readonly chart: GraficoAdjuntable;
+  readonly graph?: GraficoDelEnfoque;
+  readonly titulo?: string;
+  readonly note: string;
+}
+
+/**
+ * Lo de la bandeja que puede empezar el informe, en su orden. Un hallazgo solo lleva gráficos de Analizar (el contrato
+ * del informe): las piezas del Resumen (un código, sin `graph`) no entran, y se devuelven por su nombre para decirlo en
+ * la pantalla (siguen yendo en la revisión sin informe).
+ */
+export function deLaBandeja(elegidos: readonly ElegidoParaEmpezar[]): { readonly opciones: OpcionDeLaBandeja[]; readonly queNoEntran: string[] } {
+  const opciones: OpcionDeLaBandeja[] = [];
+  const queNoEntran: string[] = [];
+  for (const e of elegidos) {
+    if (e.chart === GRAFICO_DE_ANALIZAR && e.graph) {
+      opciones.push({ clave: claveDelGraficoAdjunto(e), graph: e.graph, titulo: e.titulo ?? 'Gráfico de Analizar', detalle: 'marcado para la revisión', nota: e.note });
+    } else if (e.chart !== GRAFICO_DE_ANALIZAR) queNoEntran.push(NOMBRE_DEL_GRAFICO_DE_LA_REVISION[e.chart].titulo);
+  }
+  return { opciones, queNoEntran };
+}
+
+/** Lo que se dice de las piezas del Resumen que quedaron en la bandeja: no entran en el informe y, al registrar, se van. */
+export function textoDeLoQueNoEntra(nombres: readonly string[]): string {
+  const comillas = nombres.map((n) => `«${n}»`);
+  const lista = comillas.length <= 1 ? (comillas[0] ?? '') : `${comillas.slice(0, -1).join(', ')} y ${comillas[comillas.length - 1]}`;
+  const uno = nombres.length === 1;
+  return `${lista}, que marcaste en el Resumen, ${uno ? 'no entra' : 'no entran'} en el informe: el informe lleva gráficos de Analizar. Para ${uno ? 'usarlo' : 'usarlos'}, hacé la revisión sin informe; al registrar esta, la bandeja se vacía.`;
+}
+
+/**
+ * Los que vienen tildados al abrir «Empezar»: los de la bandeja, en su orden, hasta los hallazgos que quedan. Uno que ya
+ * es un hallazgo del informe (se volvió a «Empezar», o se retomó el borrador) no se tilda: se sumaría dos veces.
+ */
+export function marcadosAlEmpezar(bandeja: readonly Pick<OpcionDelSelector, 'clave'>[], enElInforme: ReadonlySet<string>, lugar: number): Set<string> {
+  return new Set(
+    bandeja
+      .filter((o) => !enElInforme.has(o.clave))
+      .slice(0, Math.max(0, lugar))
+      .map((o) => o.clave),
+  );
 }
 
 /**
  * DL-245 · el orden de la lista de «Empezar» (pedido de Elián del 2026-12-14):
+ * 0. **Lo que marcó «Para la revisión»** (la bandeja de esa persona y esa área), en el orden de la bandeja y con su nota:
+ *    lo eligió él mientras miraba los gráficos, así que va primero y tildado (`marcadosAlEmpezar`). Antes, solo lo usaba
+ *    la revisión sin informe y con informe se perdía.
  * 1. **Los del enfoque** que el profesional eligió para la persona, en su orden, tengan o no datos (los eligió él; los que
  *    no tienen lo dicen, pero no se mueven).
  * 2. **Los sugeridos del área con datos** en el período, sin repetir los del enfoque.
  * 3. **Los que sumó con «Agregar otros gráficos»**, que eligió a mano.
  * 4. **Al final, apagados, los sugeridos sin datos** en el período («Sin datos en este período»).
- * Nada viene marcado (CA-01): este orden no elige por él.
+ * Ninguno se repite: el primero que lo trae se queda con él. Fuera de la bandeja, nada viene marcado (CA-01).
  */
 export function candidatosParaEmpezar(
   delEnfoque: readonly OpcionDelSelector[],
   sugeridos: readonly OpcionDelSelector[],
   agregados: readonly OpcionDelSelector[],
   conDatos: (o: OpcionDelSelector) => boolean,
+  bandeja: readonly OpcionDeLaBandeja[] = [],
 ): CandidatoParaEmpezar[] {
   const vistos = new Set<string>();
   const sumar = (o: OpcionDelSelector, origen: OrigenDelCandidato, datos: boolean): CandidatoParaEmpezar[] => {
     if (vistos.has(o.clave)) return [];
     vistos.add(o.clave);
-    return [{ ...o, origen, conDatos: datos }];
+    return [{ clave: o.clave, graph: o.graph, titulo: o.titulo, detalle: o.detalle, origen, conDatos: datos }];
   };
   const sugeridosConDatos = sugeridos.map((o) => ({ o, datos: conDatos(o) }));
   return [
+    ...bandeja.flatMap((o) => sumar(o, 'BANDEJA', conDatos(o)).map((c) => (o.nota.trim() ? { ...c, nota: o.nota.trim() } : c))),
     ...delEnfoque.flatMap((o) => sumar(o, 'ENFOQUE', conDatos(o))),
     ...sugeridosConDatos.filter((x) => x.datos).flatMap((x) => sumar(x.o, 'SUGERIDO', true)),
     ...agregados.flatMap((o) => sumar(o, 'AGREGADO', conDatos(o))),
@@ -182,7 +255,7 @@ export function candidatosParaEmpezar(
   ];
 }
 
-/** Si un candidato va apagado: un sugerido sin datos. Lo que eligió el profesional (el enfoque, lo agregado) nunca. */
+/** Si un candidato va apagado: un sugerido sin datos. Lo que eligió el profesional (la bandeja, el enfoque, lo agregado) nunca. */
 export const vaApagado = (c: Pick<CandidatoParaEmpezar, 'origen' | 'conDatos'>): boolean => c.origen === 'SUGERIDO' && !c.conDatos;
 
 /** Lo armado con «Armá tu gráfico», como se guarda: el título del contrato (hasta 60 letras), las series y el modo. */

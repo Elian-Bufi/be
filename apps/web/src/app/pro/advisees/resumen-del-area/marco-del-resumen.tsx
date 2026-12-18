@@ -94,7 +94,8 @@ export function RaizDelResumenDelArea({
 
 /**
  * La bandeja del pie: lo elegido para la revisión (hasta ocho, también desde Analizar), en su orden, cada uno con su nota,
- * «Subir», «Bajar» y «Sacar», y «Usar en la revisión», que abre el formulario con todo eso. Sin nada elegido, dice cómo se
+ * «Subir», «Bajar» y «Sacar», y «Usar en la revisión», que abre la revisión con todo eso (el formulario, o el informe con
+ * lo de Analizar ya tildado al empezar). Sin nada elegido, dice cómo se
  * elige.
  */
 export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaDeLaBandeja; asesoradoId: string; onUsar: () => void }) {
