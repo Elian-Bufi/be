@@ -362,6 +362,9 @@ export const COPY_INVITACION = {
   otraInvitacion: 'Crear otra',
   tusInvitaciones: 'Tus invitaciones',
   sinInvitaciones: 'Todavía no creaste invitaciones.',
+  /** DL-243: las que no están pendientes, de a 30, en «Tus invitaciones» (las pendientes se leen todas de entrada). */
+  verMas: 'Ver más',
+  cargandoMas: 'Cargando más…',
   /** SKIPPED (DL-243): un área de un grupo que no entró al usarlo. Solo en la lista del profesional (API-INV-02). */
   estado: { PENDING: 'Pendiente', USED: 'Usada', EXPIRED: 'Vencida', REVOKED: 'Anulada', SKIPPED: 'Salteada' },
   /** DL-243: por qué se salteó un área, en «Tus invitaciones». */

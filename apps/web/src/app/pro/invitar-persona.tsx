@@ -12,7 +12,8 @@
  * - Se comparte por WhatsApp (un enlace `wa.me` con el mensaje armado, que nombra las áreas; no usa ninguna API de
  *   WhatsApp), con el menú de compartir del sistema si el navegador lo tiene, o copiando el enlace o el mensaje.
  * - El QR se dibuja en el navegador, porque el enlace lleva el token.
- * - Abajo, sus invitaciones (API-INV-02), un renglón por grupo con cada área y su estado (una salteada, con su motivo):
+ * - Abajo, sus invitaciones (API-INV-02): primero las pendientes, todas, y después las demás hasta completar 30, con «Ver
+ *   más» para seguir (`leerInvitaciones`). Un renglón por grupo, lo pendiente arriba, con cada área y su estado (una salteada, con su motivo):
  *   se anula el grupo entero (API-INV-10) o un área sola (API-INV-03); antes de anular la última de Nutrición o
  *   Entrenamiento, que se lleva Antropometría y el grupo, se pide confirmar.
  * - Mismo patrón de diálogo que «Solicitar vínculo» (GUIA I.3): `<dialog>` modal, el foco adentro, Escape cierra salvo
@@ -34,7 +35,14 @@ import { Aviso } from '../../components/formulario';
 import { CodigoQr } from '../../components/codigo-qr';
 import { api, type Resultado } from '../../lib/api';
 import { esIncierto, useClaveDeIntento } from '../../lib/intento';
-import { agruparInvitaciones, anularLaAreaAnulaElGrupo, sePuedeAnularSoloEstaArea, type RenglonDeInvitaciones } from './invitaciones-por-grupo';
+import {
+  agruparInvitaciones,
+  anularLaAreaAnulaElGrupo,
+  leerInvitaciones,
+  leerMasInvitaciones,
+  sePuedeAnularSoloEstaArea,
+  type Siguiente,
+} from './invitaciones-por-grupo';
 import { ESTADO_DE_LA_INVITACION, venceElDiaYHora } from './vinculo-en-palabras';
 
 type Creada = GrupoDeInvitacionesCreadoResponse['data'] & { readonly enlace: string };
@@ -43,12 +51,13 @@ type Estado =
   | { tipo: 'creando' }
   | { tipo: 'error'; texto: string; incierto: boolean }
   | { tipo: 'lista'; grupo: Creada };
-type Lista = { tipo: 'cargando' } | { tipo: 'listo'; renglones: readonly RenglonDeInvitaciones[] } | { tipo: 'error' };
+/** Lo leído de API-INV-02 (las pendientes primero) y desde dónde sigue «Ver más». */
+type Lista =
+  | { tipo: 'cargando' }
+  | { tipo: 'listo'; items: readonly InvitacionEnLaLista[]; siguiente: Siguiente; mas: 'quieto' | 'cargando' | 'error' }
+  | { tipo: 'error' };
 /** Las áreas de API-INV-07, con su nombre visible. */
 type Areas = { tipo: 'cargando' } | { tipo: 'listo'; disponibles: readonly Alcance[]; nombres: Readonly<Partial<Record<Alcance, string>>> } | { tipo: 'error' };
-
-/** Las invitaciones que se leen: hasta 10 grupos de 3 áreas (API-INV-02 admite hasta 50). */
-const CUANTAS_SE_LEEN = '30';
 
 /** La fecha de vencimiento como la lee una persona: «23 de octubre», en la zona del MVP. */
 const fechaDeVencimiento = (iso: string): string =>
@@ -91,12 +100,22 @@ export function InvitarPersona({
   useEffect(() => setPuedeCompartir(typeof navigator.share === 'function'), []);
   const creando = estado.tipo === 'creando';
 
+  // TEST-INVG-062: primero las pendientes, todas; después las demás hasta completar 30. Lo demás, con «Ver más».
   const cargar = useCallback(async () => {
     setLista({ tipo: 'cargando' });
-    const r = await api.consultarInvitaciones(token, { limit: CUANTAS_SE_LEEN });
-    if (r.ok) setLista({ tipo: 'listo', renglones: agruparInvitaciones(r.datos.data, r.datos.page.hasMore) });
+    const r = await leerInvitaciones((filtro) => api.consultarInvitaciones(token, filtro));
+    if (r.ok) setLista({ tipo: 'listo', items: r.items, siguiente: r.siguiente, mas: 'quieto' });
     else if (!sesionPerdida(r)) setLista({ tipo: 'error' });
   }, [token, sesionPerdida]);
+
+  async function verMas() {
+    if (lista.tipo !== 'listo' || !lista.siguiente || lista.mas === 'cargando') return;
+    const { items, siguiente } = lista;
+    setLista({ ...lista, mas: 'cargando' });
+    const r = await leerMasInvitaciones((filtro) => api.consultarInvitaciones(token, filtro), items, siguiente);
+    if (r.ok) setLista({ tipo: 'listo', items: r.items, siguiente: r.siguiente, mas: 'quieto' });
+    else if (!sesionPerdida(r)) setLista({ tipo: 'listo', items, siguiente, mas: 'error' });
+  }
 
   const cargarAreas = useCallback(async () => {
     setAreas({ tipo: 'cargando' });
@@ -232,6 +251,8 @@ export function InvitarPersona({
     setEstado({ tipo: 'eligiendo' });
   }
 
+  // Un renglón por grupo; lo pendiente, arriba.
+  const renglones = lista.tipo === 'listo' ? agruparInvitaciones(lista.items) : [];
   const creada = estado.tipo === 'lista' ? estado.grupo : null;
   const areasCreadas = creada ? creada.invitations.map((i) => i.scope.label) : [];
   const vence = creada ? fechaDeVencimiento(creada.expiresAt) : '';
@@ -388,10 +409,10 @@ export function InvitarPersona({
         <h3 id={`${id}-historial`}>{COPY_INVITACION.tusInvitaciones}</h3>
         {lista.tipo === 'cargando' ? <p className="nota">Cargando…</p> : null}
         {lista.tipo === 'error' ? <p className="nota">{COPY.noDisponible}</p> : null}
-        {lista.tipo === 'listo' && lista.renglones.length === 0 ? <p className="nota">{COPY_INVITACION.sinInvitaciones}</p> : null}
-        {lista.tipo === 'listo' && lista.renglones.length > 0 ? (
+        {lista.tipo === 'listo' && renglones.length === 0 ? <p className="nota">{COPY_INVITACION.sinInvitaciones}</p> : null}
+        {lista.tipo === 'listo' && renglones.length > 0 ? (
           <ul className="invitar__items">
-            {lista.renglones.map((renglon) => {
+            {renglones.map((renglon) => {
               if (renglon.tipo === 'suelta') {
                 const i = renglon.invitacion;
                 return (
@@ -485,6 +506,16 @@ export function InvitarPersona({
               );
             })}
           </ul>
+        ) : null}
+        {lista.tipo === 'listo' && lista.siguiente ? (
+          <div className="invitar__ver-mas">
+            <button type="button" className="boton boton--secundario" disabled={lista.mas === 'cargando'} aria-busy={lista.mas === 'cargando'} onClick={() => void verMas()} data-ver-mas>
+              {lista.mas === 'cargando' ? COPY_INVITACION.cargandoMas : COPY_INVITACION.verMas}
+            </button>
+            <p className="nota" role="status">
+              {lista.mas === 'error' ? COPY.noDisponible : null}
+            </p>
+          </div>
         ) : null}
       </section>
     </dialog>

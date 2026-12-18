@@ -14937,6 +14937,19 @@ details[open] > summary:not([class])::before {
   min-width: 0;
 }
 
+/* «Ver más», debajo de la lista; su aviso de error, al lado. */
+.invitar__ver-mas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.invitar__ver-mas .nota {
+  margin: 0;
+}
+
 /* DL-243: las áreas de un grupo, debajo de su renglón, con una sangría y una línea que las une al grupo. */
 .invitar__areas-del-grupo {
   list-style: none;

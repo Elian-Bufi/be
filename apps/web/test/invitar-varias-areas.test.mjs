@@ -1,7 +1,8 @@
 /**
  * DL-243 (capa 2, el website; ratificada por Dirección el 2026-12-18) · «Invitar a una persona» a varias áreas a la vez,
  * con un solo enlace, QR y código. TEST-INVG-060 (las casillas y Antropometría acompañada) y TEST-INVG-061 («Tus
- * invitaciones» por grupo, anular un área y anular el grupo). Las reglas puras del grupo las prueba el dominio
+ * invitaciones» por grupo, anular un área y anular el grupo) y TEST-INVG-062 (las pendientes primero, todas, y «Ver
+ * más» para las demás, pedido de la revisión de PCE). Las reglas puras del grupo las prueba el dominio
  * (`grupos-de-invitaciones.test.ts`, TEST-INVG-001 a 006); acá, lo del website.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
@@ -134,13 +135,8 @@ test('TEST-INVG-061 · «Tus invitaciones», un renglón por grupo con el estado
   assert.equal(G.estadoDelGrupoEnLaLista([{ state: 'SKIPPED' }, { state: 'USED' }]), 'USED');
   assert.equal(G.estadoDelGrupoEnLaLista([{ state: 'REVOKED' }, { state: 'EXPIRED' }]), 'EXPIRED');
   assert.equal(G.estadoDelGrupoEnLaLista([{ state: 'REVOKED' }, { state: 'REVOKED' }]), 'REVOKED');
-  // Con más páginas, el último grupo puede venir cortado: se deja afuera.
-  assert.deepEqual(
-    G.agruparInvitaciones(lista.slice(0, 4), true).map((r) => (r.tipo === 'grupo' ? r.groupId : r.invitacion.invitationId)),
-    ['g1', 's1'],
-  );
   // La pantalla: la frase de las áreas del grupo, cada área con su estado y la salteada con su motivo (solo el profesional).
-  assert.match(INVITAR, /agruparInvitaciones\(r\.datos\.data, r\.datos\.page\.hasMore\)/);
+  assert.match(INVITAR, /const renglones = lista\.tipo === 'listo' \? agruparInvitaciones\(lista\.items\) : \[\];/);
   assert.match(INVITAR, /areasEnUnaFrase\(delGrupo\.map\(\(i\) => i\.scope\.label\)\)/);
   assert.match(INVITAR, /\{i\.scope\.label\} · \{COPY_INVITACION\.estado\[i\.state\]\}/);
   assert.match(INVITAR, /i\.state === 'SKIPPED' && i\.skipReason \? ` · \$\{COPY_INVITACION\.motivoDelSalteo\[i\.skipReason\]\}` : ''/);
@@ -168,6 +164,82 @@ test('TEST-INVG-061 · anular el grupo entero (INV-10) o un área sola (INV-03),
   // Lo que queda dicho después: el grupo entero, o el área sola (el enlace sigue para las demás).
   assert.match(INVITAR, /seLlevaElGrupo \? COPY_INVITACION\.anulada : COPY_INVITACION\.areaAnulada\(invitacion\.scope\.label\)/);
   assert.match(D.COPY_INVITACION.areaAnulada('Antropometría'), /^Anulaste Antropometría\. El enlace y el código siguen sirviendo/);
+});
+
+/**
+ * Una API-INV-02 de mentira, con su orden (la más nueva primero), el filtro de estado y el cursor: anota cada pedido.
+ */
+function apiDeMentira(todas) {
+  const pedidos = [];
+  const consultar = async (filtro) => {
+    pedidos.push(filtro);
+    const filtradas = filtro.state ? todas.filter((i) => i.state === filtro.state) : todas;
+    const desde = filtro.cursor ? Number(filtro.cursor) : 0;
+    const limite = Number(filtro.limit);
+    const data = filtradas.slice(desde, desde + limite);
+    const hasMore = desde + limite < filtradas.length;
+    return { ok: true, datos: { data, page: { limit: limite, nextCursor: hasMore ? String(desde + limite) : null, hasMore } } };
+  };
+  return { consultar, pedidos };
+}
+
+test('TEST-INVG-062 · las pendientes se leen todas primero: las anuladas, usadas y vencidas no las dejan afuera', async () => {
+  // 40 viejas que ya no esperan nada, más nuevas que la pendiente (un grupo de dos áreas, una anulada) y una suelta pendiente al fondo.
+  const viejas = Array.from({ length: 40 }, (_, n) => inv(`v${n}`, 'NUTRICION', ['REVOKED', 'USED', 'EXPIRED'][n % 3], null));
+  const todas = [...viejas, inv('p1', 'NUTRICION', 'PENDING', 'gp'), inv('p2', 'ANTROPOMETRIA', 'REVOKED', 'gp'), inv('p3', 'ENTRENAMIENTO', 'PENDING', null)];
+  const { consultar, pedidos } = apiDeMentira(todas);
+  const leida = await G.leerInvitaciones(consultar);
+  assert.equal(leida.ok, true);
+  // Primero, las pendientes (state=PENDING); después, las demás sin filtro, hasta completar 30.
+  assert.deepEqual(pedidos[0], { state: 'PENDING', limit: '50' });
+  assert.equal(pedidos[1].state, undefined);
+  const ids = leida.items.map((i) => i.invitationId);
+  assert.deepEqual(ids.slice(0, 2), ['p1', 'p3']);
+  assert.equal(new Set(ids).size, ids.length, 'ninguna repetida');
+  assert.ok(ids.length >= G.CUANTAS_SE_MUESTRAN);
+  // Lo pendiente, arriba: el grupo con su área pendiente y la suelta pendiente, antes que lo demás.
+  const renglones = G.agruparInvitaciones(leida.items);
+  assert.deepEqual(renglones.slice(0, 2).map((r) => (r.tipo === 'grupo' ? r.groupId : r.invitacion.invitationId)), ['gp', 'p3']);
+  assert.ok(renglones.slice(2).every((r) => (r.tipo === 'grupo' ? r.estado : r.invitacion.state) !== 'PENDING'));
+  // Quedan más: «Ver más» sigue con las demás, sin repetir, hasta que no haya más.
+  assert.ok(leida.siguiente);
+  const mas = await G.leerMasInvitaciones(consultar, leida.items, leida.siguiente);
+  assert.equal(mas.ok, true);
+  assert.equal(mas.siguiente, null);
+  const todasLasIds = mas.items.map((i) => i.invitationId);
+  assert.equal(new Set(todasLasIds).size, todas.length);
+  assert.equal(todasLasIds.length, todas.length);
+  // El área anulada del grupo pendiente se junta con él aunque haya llegado después.
+  const gp = G.agruparInvitaciones(mas.items).find((r) => r.tipo === 'grupo' && r.groupId === 'gp');
+  assert.deepEqual(gp.invitaciones.map((i) => i.invitationId), ['p1', 'p2']);
+  assert.equal(gp.estado, 'PENDING');
+});
+
+test('TEST-INVG-062 · las pendientes se paginan hasta el tope; con 30 o más, las demás esperan a «Ver más» desde el principio', async () => {
+  const pendientes = Array.from({ length: 120 }, (_, n) => inv(`p${n}`, 'NUTRICION', 'PENDING', null));
+  const todas = [...pendientes, inv('u1', 'NUTRICION', 'USED', null)];
+  const { consultar, pedidos } = apiDeMentira(todas);
+  const leida = await G.leerInvitaciones(consultar);
+  assert.equal(leida.items.length, 120);
+  assert.deepEqual(pedidos.map((p) => [p.state, p.cursor]), [['PENDING', undefined], ['PENDING', '50'], ['PENDING', '100']]);
+  assert.deepEqual(leida.siguiente, {});
+  const mas = await G.leerMasInvitaciones(consultar, leida.items, leida.siguiente);
+  assert.deepEqual(mas.items.slice(120).map((i) => i.invitationId), ['u1']);
+  assert.equal(mas.siguiente, null);
+  // El tope: más de 200 pendientes no se leen de una vez.
+  const muchas = apiDeMentira(Array.from({ length: 260 }, (_, n) => inv(`m${n}`, 'NUTRICION', 'PENDING', null)));
+  assert.equal((await G.leerInvitaciones(muchas.consultar)).items.length, G.TOPE_DE_PENDIENTES);
+  // Una falla de la API llega tal cual, para que la pantalla vea si se perdió la sesión.
+  const falla = { ok: false, tipo: 'RED' };
+  assert.equal(await G.leerInvitaciones(async () => falla), falla);
+});
+
+test('TEST-INVG-062 · la pantalla lee así y muestra «Ver más» mientras queden', () => {
+  assert.match(INVITAR, /leerInvitaciones\(\(filtro\) => api\.consultarInvitaciones\(token, filtro\)\)/);
+  assert.match(INVITAR, /leerMasInvitaciones\(\(filtro\) => api\.consultarInvitaciones\(token, filtro\), items, siguiente\)/);
+  assert.match(INVITAR, /\{lista\.tipo === 'listo' && lista\.siguiente \? \(\n\s*<div className="invitar__ver-mas">\n\s*<button type="button" className="boton boton--secundario"/);
+  assert.match(INVITAR, /lista\.mas === 'cargando' \? COPY_INVITACION\.cargandoMas : COPY_INVITACION\.verMas/);
+  assert.equal(D.COPY_INVITACION.verMas, 'Ver más');
 });
 
 test('DL-243 · reglas de la pantalla: acciones como botones, avisos vivos y los textos de BE', () => {
