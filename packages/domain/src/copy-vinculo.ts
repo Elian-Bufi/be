@@ -311,6 +311,12 @@ export function etiquetaDeConsentimiento(estado: 'REQUIRED' | 'ACTIVE' | 'REVOKE
   return COPY_VINCULO.estadoDeConsentimiento[estado];
 }
 
+/** Una lista de áreas en una frase, con «y» antes de la última: «Nutrición, Entrenamiento y Antropometría». */
+function enUnaFrase(nombres: readonly string[]): string {
+  if (nombres.length <= 1) return nombres[0] ?? '';
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+}
+
 /**
  * WP-INVITACION (DEUDA_LEGAJO DL-136): la invitación del profesional por enlace, QR o código, decidida por Dirección el
  * 2026-10-16. Acorta el camino hasta la pregunta del 10-B04, no la reemplaza: la persona igual ve `confirmarAceptacion`
@@ -349,8 +355,22 @@ export const COPY_INVITACION = {
   otraInvitacion: 'Crear otra',
   tusInvitaciones: 'Tus invitaciones',
   sinInvitaciones: 'Todavía no creaste invitaciones.',
-  estado: { PENDING: 'Pendiente', USED: 'Usada', EXPIRED: 'Vencida', REVOKED: 'Anulada' },
+  /** SKIPPED (DL-243): un área de un grupo que no entró al usarlo. Solo en la lista del profesional (API-INV-02). */
+  estado: { PENDING: 'Pendiente', USED: 'Usada', EXPIRED: 'Vencida', REVOKED: 'Anulada', SKIPPED: 'Salteada' },
+  /** DL-243: por qué se salteó un área, en «Tus invitaciones». */
+  motivoDelSalteo: { VINCULO_VIGENTE: 'ya tenían vínculo', AREA_NO_DISPONIBLE: 'no estaba disponible', SIN_AREA_QUE_ACOMPANE: 'no quedó Nutrición ni Entrenamiento' },
+  /** DL-243: Antropometría, sin Nutrición ni Entrenamiento marcadas (desmarcada y deshabilitada), y al crear un grupo así (422). */
+  antropometriaAcompaniada: 'Antropometría va con Nutrición o Entrenamiento.',
+  /** DL-243: un profesional habilitado solo en Antropometría no invita (ratificación del 2026-12-18). */
+  soloAntropometria: 'Para invitar, habilitá Nutrición o Entrenamiento: Antropometría va con alguna de las dos.',
+  /** DL-243: el mensaje de WhatsApp de un grupo, con las áreas en lista. */
+  mensajeDeVariasAreas: (areas: readonly string[], enlace: string, codigo: string, vence: string) =>
+    `Hola. Te invito a hacer tu seguimiento de ${enUnaFrase(areas)} en BE. Abrí este enlace desde tu teléfono: ${enlace}\nSi la app te pide un código, es ${codigo}. La invitación vence el ${vence}.`,
   anular: 'Anular',
+  /** DL-243: anular una sola área de un grupo (API-INV-03); el grupo entero es «Anular» (API-INV-10). */
+  anularSoloEstaArea: 'Anular solo esta área',
+  /** DL-243: antes de anular la última de Nutrición o Entrenamiento de un grupo, que se lleva también Antropometría y el grupo. */
+  anularLaUltimaArea: 'Si anulás esta área, también se anula Antropometría y la invitación entera deja de servir.',
   anulada: 'La invitación quedó anulada: el enlace y el código ya no sirven.',
   conElIdentificador: '¿Ya tenés su código de vínculo? Solicitá el vínculo directo.',
 
@@ -370,12 +390,41 @@ export const COPY_INVITACION = {
   verInvitacion: 'Ver invitación',
   buscando: 'Buscando la invitación…',
   teInvita: (profesional: string, area: string) => `${profesional} te invita a acompañarte en ${area}.`,
+  /** DL-243: «Lucía te invita a acompañarte en Nutrición y Antropometría.» Las áreas en lista, con «y» antes de la última. */
+  teInvitaA: (profesional: string, areas: readonly string[]) => `${profesional} te invita a acompañarte en ${enUnaFrase(areas)}.`,
+  /** DL-243: las áreas del grupo donde ya trabajan juntos (se saltean): «En Entrenamiento ya trabajan juntos.» */
+  yaTrabajanJuntos: (areas: readonly string[]) => `En ${enUnaFrase(areas)} ya trabajan juntos.`,
+  /** DL-243: lo que implica aceptar (10-B04:265), con las áreas que se suman en lista. */
+  confirmarAceptacionDeVariasAreas: (profesional: string, areas: readonly string[]) => COPY_VINCULO.confirmarAceptacion(profesional, enUnaFrase(areas)),
+  /** DL-243: un área con una solicitud suya que ya estaba pendiente (REG-06-44): se acepta en el mismo toque. */
+  yaHabiaSolicitud: (areas: readonly string[]) => `En ${enUnaFrase(areas)} ya tenías una solicitud suya pendiente: se acepta con este mismo botón.`,
+  /** DL-243: todas las áreas de la invitación con vínculo vigente: no hay nada para aceptar (sin el botón). */
+  nadaParaAceptar: 'Ya trabajan juntos en todas las áreas de esta invitación: no hace falta aceptar nada.',
+  /**
+   * DL-243 · el toque que queda a medias (una aceptación falló): lo aceptado queda, porque la historia solo se agrega y no se
+   * deshace nada; se dice qué quedó hecho, qué falta y dónde sigue.
+   */
+  aMedias: {
+    titulo: 'No pudimos aceptar todo',
+    hecho: (areas: readonly string[]) => `Ya quedó aceptado el vínculo en ${enUnaFrase(areas)}.`,
+    porReintentar: (areas: readonly string[]) => `Falta aceptar ${enUnaFrase(areas)}: no tuvimos respuesta. Probá de nuevo.`,
+    enVinculos: (areas: readonly string[]) =>
+      areas.length > 1
+        ? `Las solicitudes de ${enUnaFrase(areas)} quedaron en Vínculos: si siguen pendientes, las aceptás ahí.`
+        : `La solicitud de ${enUnaFrase(areas)} quedó en Vínculos: si sigue pendiente, la aceptás ahí.`,
+    reintentar: 'Reintentar lo que falta',
+    seguirConLosPermisos: 'Seguir con los permisos',
+    irAVinculos: 'Ir a Vínculos',
+  },
+  aceptando: 'Aceptando…',
   queSigue: 'Si aceptás, empieza el vínculo. Después vas a ver qué información necesita y vas a decidir si autorizás el acceso.',
   aceptar: 'Aceptar invitación',
   ahoraNo: 'Ahora no',
   noEncontrada: 'No encontramos esa invitación. Revisá el código o pedile al profesional que te mande otra.',
   vencida: 'Esta invitación venció. Pedile al profesional que te mande otra.',
   usada: 'Esta invitación ya se usó. Pedile al profesional que te mande otra.',
+  /** DL-243: la usó quien la abre (API-INV-08 `usedByYou`) y cerró la app antes de aceptar todo: sus solicitudes lo esperan. */
+  yaLaUsaste: 'Ya la usaste: lo que falta lo aceptás en Vínculos.',
   anuladaParaLaPersona: 'El profesional anuló esta invitación.',
   propia: 'Esta invitación es tuya: mandásela a la persona que querés acompañar.',
   yaVinculados: 'Ya tenés un vínculo vigente con este profesional para esa área.',

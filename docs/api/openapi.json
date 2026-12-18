@@ -162423,6 +162423,15 @@
             }
           },
           {
+            "name": "relationshipIds",
+            "in": "query",
+            "required": false,
+            "description": "DL-243: los componentes de la pantalla al aceptar un grupo de invitaciones, separados por coma: de 1 a 3, sin repetir, de la persona y del mismo profesional (si no, 400 INVALID_REQUEST; uno ajeno o inexistente, 404). En lugar de relationshipId, nunca los dos. La respuesta los devuelve en relationshipIds, con relationshipId null.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "X-BE-Surface",
             "in": "header",
             "required": false,
@@ -162468,6 +162477,15 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "relationshipIds": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
                         },
                         "version": {
                           "type": "string",
@@ -163191,7 +163209,7 @@
     "/me/sharing-choices": {
       "post": {
         "operationId": "API-CMP-02",
-        "summary": "Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3. DL-239: dar las fotos de tus comidas (VISUAL_EVIDENCE:…) registra el acto EVIDENCIA_VISUAL de ese componente, como API-EVI-02 y en la misma transacción, después de su B2: pide la autorización del área vigente o elegida en el mismo toque (si no, 422 RELATIONSHIP_NOT_READY_FOR_CONSENT), no el A3.",
+        "summary": "Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-243: en lugar de relationshipId, relationshipIds (de 1 a 3, sin repetir, del mismo profesional, los mismos de API-CMP-01; los dos a la vez, o de profesionales distintos, 400 INVALID_REQUEST; uno ajeno o inexistente, 404). DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3. DL-239: dar las fotos de tus comidas (VISUAL_EVIDENCE:…) registra el acto EVIDENCIA_VISUAL de ese componente, como API-EVI-02 y en la misma transacción, después de su B2: pide la autorización del área vigente o elegida en el mismo toque (si no, 422 RELATIONSHIP_NOT_READY_FOR_CONSENT), no el A3.",
         "description": "Fuente: DL-176 · WP-COMPARTIR (CMP-D1 a CMP-D8) · Ley 25.326 art. 5 · 08 §12.2 y C-12 · 09v7 T18 · DL-115 · DL-163 D-13 · DL-165 D-9 y D-25 · DL-175 · TB-56 · DL-235. AuthN: SESSION.",
         "security": [
           {
@@ -163251,6 +163269,15 @@
                       }
                     ]
                   },
+                  "relationshipIds": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "expectedVersion": {
                     "type": "string",
                     "pattern": "^p[0-9a-z]{1,16}$"
@@ -163274,7 +163301,6 @@
                   }
                 },
                 "required": [
-                  "relationshipId",
                   "expectedVersion",
                   "acceptedTextIds",
                   "choices"
@@ -195823,7 +195849,7 @@
       },
       "get": {
         "operationId": "API-INV-02",
-        "summary": "Las invitaciones propias del profesional, de la más nueva a la más vieja, con su estado derivado. Nunca el token ni el código.",
+        "summary": "Las invitaciones propias del profesional, de la más nueva a la más vieja, con su estado derivado. Nunca el token ni el código. DL-243: cada una dice de qué grupo es (groupId, null si es suelta) y, si se salteó al usar su grupo, cuándo y por qué (skippedAt, skipReason), con el estado SKIPPED.",
         "description": "Fuente: pedido de Dirección del 2026-10-16 · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-136. AuthN: SESSION.",
         "security": [
           {
@@ -195855,14 +195881,15 @@
             "name": "state",
             "in": "query",
             "required": false,
-            "description": "Estado derivado de la invitación.",
+            "description": "Estado derivado de la invitación (SKIPPED: un área de un grupo que no entró al usarlo).",
             "schema": {
               "type": "string",
               "enum": [
                 "PENDING",
                 "USED",
                 "EXPIRED",
-                "REVOKED"
+                "REVOKED",
+                "SKIPPED"
               ]
             }
           },
@@ -195943,7 +195970,8 @@
                               "PENDING",
                               "USED",
                               "EXPIRED",
-                              "REVOKED"
+                              "REVOKED",
+                              "SKIPPED"
                             ]
                           },
                           "createdAt": {
@@ -195990,6 +196018,44 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "groupId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "skippedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "skipReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "VINCULO_VIGENTE",
+                                  "AREA_NO_DISPONIBLE",
+                                  "SIN_AREA_QUE_ACOMPANE"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -196001,7 +196067,10 @@
                           "expiresAt",
                           "usedAt",
                           "revokedAt",
-                          "relationshipRequestId"
+                          "relationshipRequestId",
+                          "groupId",
+                          "skippedAt",
+                          "skipReason"
                         ],
                         "additionalProperties": false
                       }
@@ -196087,7 +196156,7 @@
     "/relationship-invitations/{invitationId}/revoke": {
       "post": {
         "operationId": "API-INV-03",
-        "summary": "Anular una invitación propia que todavía no se usó ni venció. Una ajena o inexistente: el mismo 404.",
+        "summary": "Anular una invitación propia que todavía no se usó ni venció. Una ajena o inexistente: el mismo 404. DL-243: en una de un grupo, anula esa sola área (con el grupo ya usado, 422 INVITATION_USED); si con eso no queda pendiente Nutrición ni Entrenamiento, anula también Antropometría y el grupo, en la misma transacción.",
         "description": "Fuente: pedido de Dirección del 2026-10-16 · 08 §24.3 · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-136. AuthN: SESSION.",
         "security": [
           {
@@ -196880,6 +196949,1552 @@
           },
           "429": {
             "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relationship-invitation-groups": {
+      "post": {
+        "operationId": "API-INV-06",
+        "summary": "Crear un grupo de invitaciones: de 1 a 3 áreas, cada una con su finalidad, y una invitación de un solo uso por área, todas o ninguna, que vencen juntas a los 7 días. Responde el token del enlace y el código corto del grupo, la única vez que se muestran (BE guarda solo su huella con clave y los vuelve a calcular para el reintento con la misma Idempotency-Key). Las mismas reglas que API-INV-01 por área (fuera del catálogo o sin habilitación, 422 SCOPE_NOT_AVAILABLE con la ruta scopes[i].code; finalidad vacía, 422 PURPOSE_REQUIRED; ajena, 422 VALIDATION_FAILED), y las del grupo: cada área una sola vez (422 VALIDATION_FAILED, SCOPE_REPEATED) y Antropometría con Nutrición o Entrenamiento (422 VALIDATION_FAILED, SCOPE_NEEDS_COMPANION). No crea ninguna solicitud ni concede nada.",
+        "description": "Fuente: Pedido de Elián del 2026-12-13 y forma elegida el 2026-12-18 · 06 §7.4 · 05 UC-P04 V04 · 08 §24.3 · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-243 (ratificada por Dirección el 2026-12-18). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "scopes": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "purpose": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "purpose"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "scopes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "USED",
+                            "EXPIRED",
+                            "REVOKED"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "invitations": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invitationId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "ACOMPANAMIENTO_NUTRICIONAL",
+                                  "PLANIFICACION_DEL_ENTRENAMIENTO",
+                                  "EVALUACION_ANTROPOMETRICA"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING",
+                                  "USED",
+                                  "EXPIRED",
+                                  "REVOKED",
+                                  "SKIPPED"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "usedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "revokedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "relationshipRequestId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "groupId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "skippedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "skipReason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "VINCULO_VIGENTE",
+                                      "AREA_NO_DISPONIBLE",
+                                      "SIN_AREA_QUE_ACOMPANE"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "invitationId",
+                              "scope",
+                              "purpose",
+                              "state",
+                              "createdAt",
+                              "expiresAt",
+                              "usedAt",
+                              "revokedAt",
+                              "relationshipRequestId",
+                              "groupId",
+                              "skippedAt",
+                              "skipReason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "token": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{43}$"
+                        },
+                        "code": {
+                          "type": "string",
+                          "pattern": "^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$"
+                        }
+                      },
+                      "required": [
+                        "groupId",
+                        "state",
+                        "createdAt",
+                        "expiresAt",
+                        "invitations",
+                        "token",
+                        "code"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: SCOPE_NOT_AVAILABLE | PURPOSE_REQUIRED | VALIDATION_FAILED | INVALID_STATE_TRANSITION. SCOPE_NOT_AVAILABLE: SCOPE_NOT_AVAILABLE trae un issue por área que no está en el catálogo o en la que el profesional no está habilitado, con path scopes[i].code. VALIDATION_FAILED trae los issues SCOPE_REPEATED (path scopes[i].code, la repetida), SCOPE_NEEDS_COMPANION (path scopes) o PURPOSE_NOT_AVAILABLE (path scopes[i].purpose).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "details": {
+                              "$schema": "https://json-schema.org/draft/2020-12/schema",
+                              "type": "object",
+                              "properties": {
+                                "issues": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "code": {
+                                        "type": "string"
+                                      },
+                                      "path": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "code",
+                                      "path"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "issues"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relationship-invitation-groups/scopes": {
+      "get": {
+        "operationId": "API-INV-07",
+        "summary": "Las áreas en las que el profesional puede invitar hoy, con su finalidad, en el orden del catálogo: verificado y habilitado en cada una, y con el segundo factor de la sesión (UF-11; sin él, ninguna). Sin Nutrición ni Entrenamiento no puede invitar: Antropometría va con alguna de las dos.",
+        "description": "Fuente: DL-243 (ratificada por Dirección el 2026-12-18) · RF-012 (habilitación por alcance) · UF-11 · ID propio de BE (familia INV). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "areas": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "ACOMPANAMIENTO_NUTRICIONAL",
+                                  "PLANIFICACION_DEL_ENTRENAMIENTO",
+                                  "EVALUACION_ANTROPOMETRICA"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "purpose"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "areas"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relationship-invitation-groups/preview": {
+      "post": {
+        "operationId": "API-INV-08",
+        "summary": "Ver un grupo o una invitación suelta con su token o su código, en el cuerpo: quién invita (nombre visible), cada área con su finalidad y lo de la propia persona con ese profesional en ella (TO_REQUEST, se pide al aceptar; ALREADY_LINKED, ya trabajan juntos y se saltea; PENDING_REQUEST, ya hay una solicitud pendiente y se reusa), el vencimiento y el estado. Las áreas que el profesional ya no puede atender no se listan. No usa nada. Uno que no existe, un código mal escrito, un profesional que ya no está disponible o que no puede atender ninguna de las áreas: el mismo 404. Con el límite de intentos de API-INV-04 y 05.",
+        "description": "Fuente: DL-243 (ratificada por Dirección el 2026-12-18) · 08 §24.5 (sin revelar existencia) · ID propio de BE (familia INV). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      }
+                    },
+                    "required": [
+                      "token"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "professional": {
+                          "type": "object",
+                          "properties": {
+                            "displayName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "displayName"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "areas": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "ACOMPANAMIENTO_NUTRICIONAL",
+                                  "PLANIFICACION_DEL_ENTRENAMIENTO",
+                                  "EVALUACION_ANTROPOMETRICA"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "TO_REQUEST",
+                                  "ALREADY_LINKED",
+                                  "PENDING_REQUEST"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "purpose",
+                              "status"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "USED",
+                            "EXPIRED",
+                            "REVOKED"
+                          ]
+                        },
+                        "usedByYou": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "professional",
+                        "areas",
+                        "expiresAt",
+                        "state",
+                        "usedByYou"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relationship-invitation-groups/claim": {
+      "post": {
+        "operationId": "API-INV-09",
+        "summary": "Usar un grupo o una invitación suelta: en una transacción, una solicitud de vínculo por área, del profesional dirigida a quien lo usa, exactamente como REL-01 (la equivalente pendiente se reusa, REG-06-44), primero Nutrición y Entrenamiento y después Antropometría. Se saltea el área donde ya trabajan juntos y la que el profesional ya no puede atender; Antropometría entra solo si al terminar queda Nutrición o Entrenamiento con ese profesional. Responde cada solicitud con su versión (también la deduplicada) y las áreas donde ya trabajan juntos: 201 si nació al menos una, 200 si todas ya estaban pendientes. Si no entra ninguna, no se usa: 409 RESOURCE_CONFLICT si las que quedan tienen vínculo, y el mismo 404 si el profesional no puede atender ninguna. Aceptar cada solicitud (REL-03) y otorgar B2 siguen siendo actos aparte. Con el límite de intentos de API-INV-04 y 05.",
+        "description": "Fuente: DL-243 (ratificada por Dirección el 2026-12-18) · 06 §7.3 (REG-06-44, REG-06-45) y §7.4 (REG-06-46, INV-06-55/56) · 05 UC-P05 V01 · 09v8 REL-01 · ID propio de BE (familia INV). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      }
+                    },
+                    "required": [
+                      "token"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      }
+                    },
+                    "required": [
+                      "code"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "requests": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "relationshipRequestId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "version": {
+                                "type": "string",
+                                "pattern": "^v[1-9]\\d*$"
+                              },
+                              "deduplicated": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "relationshipRequestId",
+                              "version",
+                              "deduplicated"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "skipped": {
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "ALREADY_LINKED"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "requests",
+                        "skipped"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "requests": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "relationshipRequestId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "version": {
+                                "type": "string",
+                                "pattern": "^v[1-9]\\d*$"
+                              },
+                              "deduplicated": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "relationshipRequestId",
+                              "version",
+                              "deduplicated"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "skipped": {
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "ALREADY_LINKED"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "scope",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "requests",
+                        "skipped"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: COUNTERPART_NOT_ELIGIBLE | INVITATION_EXPIRED | INVITATION_USED | INVITATION_REVOKED | INVALID_STATE_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relationship-invitation-groups/{groupId}/revoke": {
+      "post": {
+        "operationId": "API-INV-10",
+        "summary": "Anular un grupo propio entero mientras está pendiente: el grupo queda anulado y cada área pendiente también, en una transacción. Uno ajeno o inexistente, o sin el segundo factor de la sesión (UF-11): el mismo 404. Un área sola se anula con API-INV-03.",
+        "description": "Fuente: DL-243 (ratificada por Dirección el 2026-12-18) · 08 §24.3 · ID propio de BE (familia INV). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "USED",
+                            "EXPIRED",
+                            "REVOKED"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "invitations": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "invitationId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "scope": {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRICION",
+                                      "ENTRENAMIENTO",
+                                      "ANTROPOMETRIA"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "ACOMPANAMIENTO_NUTRICIONAL",
+                                  "PLANIFICACION_DEL_ENTRENAMIENTO",
+                                  "EVALUACION_ANTROPOMETRICA"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING",
+                                  "USED",
+                                  "EXPIRED",
+                                  "REVOKED",
+                                  "SKIPPED"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "usedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "revokedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "relationshipRequestId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "groupId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "skippedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "skipReason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "VINCULO_VIGENTE",
+                                      "AREA_NO_DISPONIBLE",
+                                      "SIN_AREA_QUE_ACOMPANE"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "invitationId",
+                              "scope",
+                              "purpose",
+                              "state",
+                              "createdAt",
+                              "expiresAt",
+                              "usedAt",
+                              "revokedAt",
+                              "relationshipRequestId",
+                              "groupId",
+                              "skippedAt",
+                              "skipReason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "groupId",
+                        "state",
+                        "createdAt",
+                        "expiresAt",
+                        "invitations"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: INVITATION_EXPIRED | INVITATION_USED | INVITATION_REVOKED",
             "content": {
               "application/json": {
                 "schema": {

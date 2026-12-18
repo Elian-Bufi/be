@@ -99,12 +99,19 @@ import {
   VincularGoogleRequestSchema,
 } from './contratos-acceso-google';
 import {
+  AreasParaInvitarResponseSchema,
+  CrearGrupoDeInvitacionesRequestSchema,
   CrearInvitacionRequestSchema,
+  ESTADOS_DE_INVITACION_EN_LA_LISTA,
+  GrupoDeInvitacionesCreadoResponseSchema,
+  GrupoDeInvitacionesResponseSchema,
+  GrupoUsadoResponseSchema,
   InvitacionCreadaResponseSchema,
   InvitacionResponseSchema,
   ListaDeInvitacionesResponseSchema,
   SecretoDeInvitacionRequestSchema,
   VistaPreviaDeInvitacionResponseSchema,
+  VistaPreviaDelGrupoResponseSchema,
 } from './contratos-invitaciones';
 import {
   ListaDeNovedadesResponseSchema,
@@ -4162,7 +4169,15 @@ const DEFINIDAS: readonly Operacion[] = [
       `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (DL-239: siempre, también a quien todavía no cargó ninguno; incluyen el registro diario y valen para lo que cargue después). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (ratificada por Dirección el 2026-12-10): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión). DL-239: a un cliente que declara ${CAPACIDAD_EVIDENCIA_AL_COMPARTIR}, suma por componente de Nutrición las fotos de sus comidas (VISUAL_EVIDENCE, la evidencia visual de API-EVI-01, con su mismo texto): piden la autorización del área (vigente u ofrecida) y nunca van marcadas. Sin la capacidad, nada cambia (tampoco la versión).`,
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [{ nombre: 'relationshipId', descripcion: 'El componente de vínculo de la pantalla al aceptarlo (o al revisarlo desde el vínculo). Sin él, todo.', schema: { type: 'string', format: 'uuid' } }],
+    query: [
+      { nombre: 'relationshipId', descripcion: 'El componente de vínculo de la pantalla al aceptarlo (o al revisarlo desde el vínculo). Sin él, todo.', schema: { type: 'string', format: 'uuid' } },
+      {
+        nombre: 'relationshipIds',
+        descripcion:
+          'DL-243: los componentes de la pantalla al aceptar un grupo de invitaciones, separados por coma: de 1 a 3, sin repetir, de la persona y del mismo profesional (si no, 400 INVALID_REQUEST; uno ajeno o inexistente, 404). En lugar de relationshipId, nunca los dos. La respuesta los devuelve en relationshipIds, con relationshipId null.',
+        schema: { type: 'string' },
+      },
+    ],
     exitos: [{ status: 200, schema: LoQueSePuedeCompartirResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-176 · WP-COMPARTIR (CMP-D1 a CMP-D5) · Ley 25.326 art. 5 · 08 §12.2 y §12.3 · DL-163 D-13 · DL-165 D-9 · DL-175',
@@ -4172,7 +4187,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/sharing-choices',
     resumen:
-      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3. DL-239: dar las fotos de tus comidas (VISUAL_EVIDENCE:…) registra el acto EVIDENCIA_VISUAL de ese componente, como API-EVI-02 y en la misma transacción, después de su B2: pide la autorización del área vigente o elegida en el mismo toque (si no, 422 RELATIONSHIP_NOT_READY_FOR_CONSENT), no el A3.',
+      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-243: en lugar de relationshipId, relationshipIds (de 1 a 3, sin repetir, del mismo profesional, los mismos de API-CMP-01; los dos a la vez, o de profesionales distintos, 400 INVALID_REQUEST; uno ajeno o inexistente, 404). DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3. DL-239: dar las fotos de tus comidas (VISUAL_EVIDENCE:…) registra el acto EVIDENCIA_VISUAL de ese componente, como API-EVI-02 y en la misma transacción, después de su B2: pide la autorización del área vigente o elegida en el mismo toque (si no, 422 RELATIONSHIP_NOT_READY_FOR_CONSENT), no el A3.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: CompartirLoElegidoRequestSchema,
@@ -4912,10 +4927,11 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-INV-02',
     metodo: 'get',
     ruta: '/relationship-invitations',
-    resumen: 'Las invitaciones propias del profesional, de la más nueva a la más vieja, con su estado derivado. Nunca el token ni el código.',
+    resumen:
+      'Las invitaciones propias del profesional, de la más nueva a la más vieja, con su estado derivado. Nunca el token ni el código. DL-243: cada una dice de qué grupo es (groupId, null si es suelta) y, si se salteó al usar su grupo, cuándo y por qué (skippedAt, skipReason), con el estado SKIPPED.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [LIMIT, CURSOR, { nombre: 'state', descripcion: 'Estado derivado de la invitación.', schema: { type: 'string', enum: ['PENDING', 'USED', 'EXPIRED', 'REVOKED'] } }],
+    query: [LIMIT, CURSOR, { nombre: 'state', descripcion: 'Estado derivado de la invitación (SKIPPED: un área de un grupo que no entró al usarlo).', schema: { type: 'string', enum: [...ESTADOS_DE_INVITACION_EN_LA_LISTA] } }],
     exitos: [{ status: 200, schema: ListaDeInvitacionesResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'] },
     fuente: 'pedido de Dirección del 2026-10-16 · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-136',
@@ -4924,7 +4940,8 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-INV-03',
     metodo: 'post',
     ruta: '/relationship-invitations/{invitationId}/revoke',
-    resumen: 'Anular una invitación propia que todavía no se usó ni venció. Una ajena o inexistente: el mismo 404.',
+    resumen:
+      'Anular una invitación propia que todavía no se usó ni venció. Una ajena o inexistente: el mismo 404. DL-243: en una de un grupo, anula esa sola área (con el grupo ya usado, 422 INVITATION_USED); si con eso no queda pendiente Nutrición ni Entrenamiento, anula también Antropometría y el grupo, en la misma transacción.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: CuerpoVacioSchema,
@@ -4969,6 +4986,95 @@ const DEFINIDAS: readonly Operacion[] = [
       429: ['RATE_LIMITED'],
     },
     fuente: 'pedido de Dirección del 2026-10-16 · 06 §7.4 (REG-06-46, INV-06-55/56) · 05 UC-P05 V01 · 09v8:1108-1192 (REL-01) · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-136',
+  },
+  // DL-243 (ratificada por Dirección el 2026-12-18): invitar a varias áreas a la vez, con un solo código y un solo QR. Por
+  // dentro, una invitación y una solicitud por área. Operaciones nuevas: API-INV-01, 04 y 05 no cambian (DL-137 D-7).
+  {
+    id: 'API-INV-06',
+    metodo: 'post',
+    ruta: '/relationship-invitation-groups',
+    resumen:
+      'Crear un grupo de invitaciones: de 1 a 3 áreas, cada una con su finalidad, y una invitación de un solo uso por área, todas o ninguna, que vencen juntas a los 7 días. Responde el token del enlace y el código corto del grupo, la única vez que se muestran (BE guarda solo su huella con clave y los vuelve a calcular para el reintento con la misma Idempotency-Key). Las mismas reglas que API-INV-01 por área (fuera del catálogo o sin habilitación, 422 SCOPE_NOT_AVAILABLE con la ruta scopes[i].code; finalidad vacía, 422 PURPOSE_REQUIRED; ajena, 422 VALIDATION_FAILED), y las del grupo: cada área una sola vez (422 VALIDATION_FAILED, SCOPE_REPEATED) y Antropometría con Nutrición o Entrenamiento (422 VALIDATION_FAILED, SCOPE_NEEDS_COMPANION). No crea ninguna solicitud ni concede nada.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CrearGrupoDeInvitacionesRequestSchema,
+    exitos: [{ status: 201, schema: GrupoDeInvitacionesCreadoResponseSchema }],
+    errores: {
+      ...SESION,
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      409: ['IDEMPOTENCY_KEY_REUSED'],
+      422: ['SCOPE_NOT_AVAILABLE', 'PURPOSE_REQUIRED', 'VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'],
+    },
+    detalleDe422: {
+      codigo: 'SCOPE_NOT_AVAILABLE',
+      schema: z.object({ issues: z.array(z.object({ code: z.string(), path: z.string() })).min(1) }),
+      descripcion:
+        'SCOPE_NOT_AVAILABLE trae un issue por área que no está en el catálogo o en la que el profesional no está habilitado, con path scopes[i].code. VALIDATION_FAILED trae los issues SCOPE_REPEATED (path scopes[i].code, la repetida), SCOPE_NEEDS_COMPANION (path scopes) o PURPOSE_NOT_AVAILABLE (path scopes[i].purpose).',
+    },
+    fuente: 'Pedido de Elián del 2026-12-13 y forma elegida el 2026-12-18 · 06 §7.4 · 05 UC-P04 V04 · 08 §24.3 · ID propio de BE (familia INV) · DEUDA_LEGAJO DL-243 (ratificada por Dirección el 2026-12-18)',
+  },
+  {
+    id: 'API-INV-07',
+    metodo: 'get',
+    ruta: '/relationship-invitation-groups/scopes',
+    resumen:
+      'Las áreas en las que el profesional puede invitar hoy, con su finalidad, en el orden del catálogo: verificado y habilitado en cada una, y con el segundo factor de la sesión (UF-11; sin él, ninguna). Sin Nutrición ni Entrenamiento no puede invitar: Antropometría va con alguna de las dos.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: AreasParaInvitarResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'] },
+    fuente: 'DL-243 (ratificada por Dirección el 2026-12-18) · RF-012 (habilitación por alcance) · UF-11 · ID propio de BE (familia INV)',
+  },
+  {
+    id: 'API-INV-08',
+    metodo: 'post',
+    ruta: '/relationship-invitation-groups/preview',
+    resumen:
+      'Ver un grupo o una invitación suelta con su token o su código, en el cuerpo: quién invita (nombre visible), cada área con su finalidad y lo de la propia persona con ese profesional en ella (TO_REQUEST, se pide al aceptar; ALREADY_LINKED, ya trabajan juntos y se saltea; PENDING_REQUEST, ya hay una solicitud pendiente y se reusa), el vencimiento y el estado. Las áreas que el profesional ya no puede atender no se listan. No usa nada. Uno que no existe, un código mal escrito, un profesional que ya no está disponible o que no puede atender ninguna de las áreas: el mismo 404. Con el límite de intentos de API-INV-04 y 05.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: SecretoDeInvitacionRequestSchema,
+    exitos: [{ status: 200, schema: VistaPreviaDelGrupoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-243 (ratificada por Dirección el 2026-12-18) · 08 §24.5 (sin revelar existencia) · ID propio de BE (familia INV)',
+  },
+  {
+    id: 'API-INV-09',
+    metodo: 'post',
+    ruta: '/relationship-invitation-groups/claim',
+    resumen:
+      'Usar un grupo o una invitación suelta: en una transacción, una solicitud de vínculo por área, del profesional dirigida a quien lo usa, exactamente como REL-01 (la equivalente pendiente se reusa, REG-06-44), primero Nutrición y Entrenamiento y después Antropometría. Se saltea el área donde ya trabajan juntos y la que el profesional ya no puede atender; Antropometría entra solo si al terminar queda Nutrición o Entrenamiento con ese profesional. Responde cada solicitud con su versión (también la deduplicada) y las áreas donde ya trabajan juntos: 201 si nació al menos una, 200 si todas ya estaban pendientes. Si no entra ninguna, no se usa: 409 RESOURCE_CONFLICT si las que quedan tienen vínculo, y el mismo 404 si el profesional no puede atender ninguna. Aceptar cada solicitud (REL-03) y otorgar B2 siguen siendo actos aparte. Con el límite de intentos de API-INV-04 y 05.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: SecretoDeInvitacionRequestSchema,
+    exitos: [
+      { status: 201, schema: GrupoUsadoResponseSchema },
+      { status: 200, schema: GrupoUsadoResponseSchema },
+    ],
+    errores: {
+      ...ESCRITURA_REVELABLE,
+      409: ['IDEMPOTENCY_KEY_REUSED', 'RESOURCE_CONFLICT'],
+      422: ['COUNTERPART_NOT_ELIGIBLE', 'INVITATION_EXPIRED', 'INVITATION_USED', 'INVITATION_REVOKED', 'INVALID_STATE_TRANSITION'],
+      429: ['RATE_LIMITED'],
+    },
+    fuente: 'DL-243 (ratificada por Dirección el 2026-12-18) · 06 §7.3 (REG-06-44, REG-06-45) y §7.4 (REG-06-46, INV-06-55/56) · 05 UC-P05 V01 · 09v8 REL-01 · ID propio de BE (familia INV)',
+  },
+  {
+    id: 'API-INV-10',
+    metodo: 'post',
+    ruta: '/relationship-invitation-groups/{groupId}/revoke',
+    resumen:
+      'Anular un grupo propio entero mientras está pendiente: el grupo queda anulado y cada área pendiente también, en una transacción. Uno ajeno o inexistente, o sin el segundo factor de la sesión (UF-11): el mismo 404. Un área sola se anula con API-INV-03.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CuerpoVacioSchema,
+    exitos: [{ status: 200, schema: GrupoDeInvitacionesResponseSchema }],
+    errores: {
+      ...ESCRITURA_REVELABLE,
+      409: ['IDEMPOTENCY_KEY_REUSED'],
+      422: ['INVITATION_EXPIRED', 'INVITATION_USED', 'INVITATION_REVOKED'],
+    },
+    fuente: 'DL-243 (ratificada por Dirección el 2026-12-18) · 08 §24.3 · ID propio de BE (familia INV)',
   },
 
   // ─── WP-ACCESO-GOOGLE (DL-138): entrar con Google, verificado por la API; BE sigue siendo la fuente de identidad ─────
@@ -6313,6 +6419,9 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-HIA-04',
   // WP-COMPARTIR (DL-176).
   'API-CMP-01',
+  // DL-243: ver y usar un grupo cuentan en el límite de API-INV-04 y 05 (que lo declaran en su entrada).
+  'API-INV-08',
+  'API-INV-09',
   'API-MED-03',
   'API-ING-03',
   'API-NOV-01',

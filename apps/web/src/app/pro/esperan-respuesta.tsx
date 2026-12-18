@@ -10,7 +10,7 @@
  * Va por antigüedad, lo que espera hace más primero (`mesa.ts`), sin colores ni marcas por persona. Cada lista que no se
  * pudo leer lo dice en su lugar: una falla no es «nada espera».
  */
-import { COPY_CARTERA, CUANDO_DEL_EJEMPLO, fechaCivil, numero, type Invitacion, type SolicitudDeVinculo } from '@be/domain';
+import { COPY_CARTERA, CUANDO_DEL_EJEMPLO, fechaCivil, numero, type InvitacionEnLaLista, type SolicitudDeVinculo } from '@be/domain';
 import { Enlace } from '../../components/enlace';
 import { VistaDeEjemplo } from '../../components/ejemplo';
 import { Cargando } from '../../components/estados';
@@ -41,7 +41,7 @@ export function EsperanRespuesta({
   cartera: EstadoDeLaCartera;
   /** Las solicitudes enviadas por esta cuenta como profesional. */
   solicitudes: ListaQueEspera<SolicitudDeVinculo>;
-  invitaciones: ListaQueEspera<Invitacion>;
+  invitaciones: ListaQueEspera<InvitacionEnLaLista>;
   /** La fecha civil de la cartera, para escribir los días como en «Te toca a vos». */
   hoy: string;
   zona: string;
