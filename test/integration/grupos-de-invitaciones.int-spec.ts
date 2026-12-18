@@ -172,6 +172,7 @@ describe('TEST-INVG-020 — la cadena completa', () => {
       ],
       expiresAt: g.expiresAt,
       state: 'PENDING',
+      usedByYou: false,
     });
     expect(await prisma.solicitudDeVinculo.count({ where: { profesionalId: pro.id } })).toBe(0);
 
@@ -616,6 +617,7 @@ describe('TEST-INVG-030 — las sueltas, por API-INV-04 y 05 y por API-INV-08 y 
       areas: [{ scope: { code: 'ANTROPOMETRIA', label: 'Antropometría' }, purpose: 'EVALUACION_ANTROPOMETRICA', status: 'TO_REQUEST' }],
       expiresAt: antropometria.expiresAt,
       state: 'PENDING',
+      usedByYou: false,
     });
     const u = await usado(usarGrupo(app, ase, { code: antropometria.code }), 201);
     expect(u.requests.map((r) => [r.scope.code, r.deduplicated])).toEqual([['ANTROPOMETRIA', false]]);
@@ -718,5 +720,40 @@ describe('TEST-INVG-032 — API-CMP-01 y 02 con varios componentes', () => {
     expect(tipos.filter((t) => t === 'AREA_CONSENT')).toHaveLength(2);
     const vinculos = ListaDeVinculosResponseSchema.parse((await conSesion(app, pro.token).get('/api/v1/me/relationships').expect(200)).body).data.filter((x) => x.advisee.identityId === ase.id);
     expect(vinculos.map((x) => x.consentState)).toEqual(['ACTIVE', 'ACTIVE']);
+  });
+});
+
+describe('TEST-INVG-033 — API-INV-08 usedByYou: quien lo usó vuelve a sus solicitudes', () => {
+  it('usado y sin aceptar todo: quien lo usó ve USED con usedByYou true; otra persona ve USED con false; anulado o pendiente, false', async () => {
+    const pro = await prepararProfesional(app, 'invg-usado-por-vos', ['NUTRICION', 'ANTROPOMETRIA']);
+    const ase = await prepararAsesorado(app, 'invg-usado-por-vos');
+    const otra = await prepararAsesorado(app, 'invg-usado-por-vos-otra');
+    const g = await grupo(app, pro, ['NUTRICION', 'ANTROPOMETRIA']);
+    expect((await vista(app, ase, { token: g.token })).usedByYou).toBe(false);
+    const u = await usado(usarGrupo(app, ase, { code: g.code }), 201);
+    // Cierra la app antes de aceptar: al volver a abrir el enlace, sus solicitudes la esperan.
+    const propia = await vista(app, ase, { token: g.token });
+    expect([propia.state, propia.usedByYou]).toEqual(['USED', true]);
+    expect(propia.areas.map((a) => `${a.scope.code} ${a.status}`)).toEqual(['NUTRICION PENDING_REQUEST', 'ANTROPOMETRIA PENDING_REQUEST']);
+    // Otra persona: el mismo USED, sin enterarse de quién lo usó.
+    const ajena = await vista(app, otra, { code: g.code });
+    expect([ajena.state, ajena.usedByYou]).toEqual(['USED', false]);
+    expect(JSON.stringify(ajena)).not.toContain(ase.id);
+    // Aceptada una, sigue siendo de ella.
+    await aceptar(app, ase, u.requests[0]!.relationshipRequestId, u.requests[0]!.version).expect(200);
+    expect((await vista(app, ase, { token: g.token })).usedByYou).toBe(true);
+
+    // Una suelta: lo mismo, con el actor de su resolución.
+    const suelta = InvitacionCreadaResponseSchema.parse(
+      (await conSesion(app, pro.token).post(SUELTAS).send({ scope: { code: 'ANTROPOMETRIA' }, purpose: 'EVALUACION_ANTROPOMETRICA' }).expect(201)).body,
+    ).data;
+    await usado(usarGrupo(app, otra, { token: suelta.token }), 201);
+    expect([(await vista(app, otra, { token: suelta.token })).usedByYou, (await vista(app, ase, { code: suelta.code })).usedByYou]).toEqual([true, false]);
+
+    // Anulado: false para todos.
+    const anulado = await grupo(app, pro, ['NUTRICION', 'ANTROPOMETRIA']);
+    await anularGrupo(app, pro.token, anulado.groupId).expect(200);
+    const v = await vista(app, ase, { token: anulado.token });
+    expect([v.state, v.usedByYou]).toEqual(['REVOKED', false]);
   });
 });

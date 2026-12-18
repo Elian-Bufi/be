@@ -30,6 +30,7 @@ import {
   planDeUso,
   puedeInvitarConEstasAreas,
   resultadoDelUso,
+  usadoPorQuienConsulta,
 } from './grupos-de-invitaciones';
 import { documentoOpenApi, erroresDeclarados, OPERACIONES } from './openapi';
 
@@ -341,4 +342,32 @@ test('TEST-INVG-006 · los textos con varias áreas', () => {
   // Sin las palabras que BE no usa.
   const todos = JSON.stringify(COPY_INVITACION) + COPY_INVITACION.teInvitaA('L', ['a', 'b']) + COPY_INVITACION.yaTrabajanJuntos(['a']);
   for (const prohibida of [/cumplimiento/i, /adherencia/i, /volumen/i]) assert.doesNotMatch(todos, prohibida);
+});
+
+test('TEST-INVG-007 · API-INV-08 usedByYou: solo quien lo usó lo ve en true; nadie más se entera de quién fue', () => {
+  const persona = '6f1c1a4e-0000-4000-8000-0000000000aa';
+  const otra = '6f1c1a4e-0000-4000-8000-0000000000bb';
+  // Usado por la persona: ella ve true (también con otras mayúsculas); otra persona, o el profesional, false.
+  assert.equal(usadoPorQuienConsulta({ estado: 'USED', actorDelUso: persona }, persona), true);
+  assert.equal(usadoPorQuienConsulta({ estado: 'USED', actorDelUso: persona.toUpperCase() }, persona), true);
+  assert.equal(usadoPorQuienConsulta({ estado: 'USED', actorDelUso: persona }, otra), false);
+  // Sin usar (pendiente, anulado o vencido): false para todos.
+  for (const estado of ['PENDING', 'REVOKED', 'EXPIRED'] as const) {
+    assert.equal(usadoPorQuienConsulta({ estado, actorDelUso: null }, persona), false);
+    assert.equal(usadoPorQuienConsulta({ estado, actorDelUso: persona }, persona), false);
+  }
+  assert.equal(usadoPorQuienConsulta({ estado: 'USED', actorDelUso: null }, persona), false);
+  // El contrato lo exige siempre, como booleano, y nunca trae quién lo usó.
+  const vista = VistaPreviaDelGrupoResponseSchema.shape.data;
+  const base = {
+    professional: { displayName: 'Profesional' },
+    areas: [{ scope: { code: 'NUTRICION', label: 'Nutrición' }, purpose: 'ACOMPANAMIENTO_NUTRICIONAL', status: 'TO_REQUEST' }],
+    expiresAt: '2026-12-25T12:00:00.000Z',
+    state: 'USED',
+  };
+  assert.equal(vista.safeParse({ ...base, usedByYou: true }).success, true);
+  assert.equal(vista.safeParse(base).success, false);
+  assert.equal(vista.safeParse({ ...base, usedByYou: 'true' }).success, false);
+  assert.equal(vista.safeParse({ ...base, usedByYou: true, usedBy: persona }).success, false);
+  assert.ok(!('usedBy' in vista.shape) && !('actorId' in vista.shape));
 });

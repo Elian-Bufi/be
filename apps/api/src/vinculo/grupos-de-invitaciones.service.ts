@@ -11,6 +11,7 @@ import {
   esAlcance,
   estadoDeInvitacion,
   estadoDelGrupo,
+  usadoPorQuienConsulta,
   formatearCodigo,
   planDeUso,
   resultadoDelUso,
@@ -67,6 +68,8 @@ interface LoQueSeUsa {
   readonly profesionalId: string;
   readonly venceEn: Date;
   readonly estado: EstadoDeInvitacion;
+  /** Quién lo usó (el actor de la resolución USADO o USADA); `null` si no se usó. */
+  readonly actorDelUso: string | null;
   /** Las invitaciones que cuentan: en un grupo pendiente, las pendientes; si no, todas. */
   readonly invitaciones: readonly InvitacionConResolucion[];
 }
@@ -213,6 +216,7 @@ export class GruposDeInvitacionesService {
           })),
           expiresAt: usado.venceEn.toISOString(),
           state: usado.estado,
+          usedByYou: usadoPorQuienConsulta(usado, actor.identidadId),
         },
       };
     } catch (e) {
@@ -409,12 +413,16 @@ export class GruposDeInvitacionesService {
   private async loQueSeUsa(tx: Prisma.TransactionClient, encontrado: { readonly tipo: 'GRUPO' | 'SUELTA'; readonly id: string }, ahora: Date): Promise<LoQueSeUsa> {
     if (encontrado.tipo === 'SUELTA') {
       const i = await tx.invitacionDeVinculo.findUniqueOrThrow({ where: { id: encontrado.id }, include: { resolucion: true } });
-      return { tipo: 'SUELTA', id: i.id, profesionalId: i.profesionalId, venceEn: i.venceEn, estado: estadoDeInvitacion({ resolucion: i.resolucion?.tipo ?? null, venceEn: i.venceEn }, ahora), invitaciones: [i] };
+      return { tipo: 'SUELTA', id: i.id, profesionalId: i.profesionalId, venceEn: i.venceEn, estado: estadoDeInvitacion({ resolucion: i.resolucion?.tipo ?? null, venceEn: i.venceEn }, ahora),
+        actorDelUso: i.resolucion?.tipo === 'USADA' ? i.resolucion.actorId : null,
+        invitaciones: [i],
+      };
     }
     const g = await leerGrupo(tx, encontrado.id);
     const estado = estadoDelGrupo({ resolucion: g.resolucion?.tipo ?? null, venceEn: g.venceEn }, ahora);
     const invitaciones = estado === 'PENDING' ? g.invitaciones.filter((i) => i.resolucion === null) : g.invitaciones;
-    return { tipo: 'GRUPO', id: g.id, profesionalId: g.profesionalId, venceEn: g.venceEn, estado, invitaciones };
+    const actorDelUso = g.resolucion?.tipo === 'USADO' ? g.resolucion.actorId : null;
+    return { tipo: 'GRUPO', id: g.id, profesionalId: g.profesionalId, venceEn: g.venceEn, estado, actorDelUso, invitaciones };
   }
 
   /**
