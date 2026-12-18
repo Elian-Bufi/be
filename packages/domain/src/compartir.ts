@@ -277,21 +277,27 @@ function decidioSobreLosHabitos(e: EstadoParaCompartir, profesionalId: string, v
  * Los pares (quién recibe, de qué área) que se pueden compartir. Con un componente al aceptar, solo los que lo tocan: lo de
  * las otras áreas para ese profesional y, recíprocamente, lo de su área para los otros profesionales de la persona (CMP-D2).
  */
-function paresDeResumen(comps: readonly ComponenteParaCompartir[], este: ComponenteParaCompartir | null): { readonly receptor: string; readonly area: Alcance }[] {
+function paresDeResumen(comps: readonly ComponenteParaCompartir[], estos: readonly ComponenteParaCompartir[] | null): { readonly receptor: string; readonly area: Alcance }[] {
   const profesionales = unicos(comps.map((c) => c.profesionalId)).sort();
-  if (este === null) return profesionales.flatMap((receptor) => ALCANCES.map((area) => ({ receptor, area })));
-  return [...ALCANCES.map((area) => ({ receptor: este.profesionalId, area })), ...profesionales.filter((p) => p !== este.profesionalId).map((receptor) => ({ receptor, area: este.alcance }))];
+  if (estos === null) return profesionales.flatMap((receptor) => ALCANCES.map((area) => ({ receptor, area })));
+  // DL-243: con varios componentes al aceptar (un grupo de invitaciones), la unión de los pares de cada uno, sin repetir.
+  const pares = estos.flatMap((este) => [...ALCANCES.map((area) => ({ receptor: este.profesionalId, area })), ...profesionales.filter((p) => p !== este.profesionalId).map((receptor) => ({ receptor, area: este.alcance }))]);
+  return pares.filter((p, i) => pares.findIndex((q) => q.receptor === p.receptor && q.area === p.area) === i);
 }
 
 /**
  * Lo que la persona puede compartir hoy, con lo que ya está dado. Con `alAceptar` (el componente del vínculo recién
  * aceptado, o el que se revisa desde el vínculo), solo lo que lo toca; sin él, todo (la tarjeta única y «Quién ve qué»).
- * Un componente terminado no tiene nada para dar.
+ * DL-243: también varios componentes a la vez (los de un grupo de invitaciones, del mismo profesional): lo que toca a
+ * alguno, una sola vez (los hábitos y las fotos de chequeo, una vez por profesional). Un componente terminado no tiene nada
+ * para dar.
  */
-export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string | null): LoQueSeComparte[] {
+export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string | readonly string[] | null): LoQueSeComparte[] {
   const comps = vivos(e);
-  const este = alAceptar === null ? null : (e.componentes.find((c) => c.id === alAceptar) ?? null);
-  if (alAceptar !== null && (este === null || este.estado === 'FINALIZADO')) return [];
+  const pedidos = alAceptar === null ? null : typeof alAceptar === 'string' ? [alAceptar] : unicos(alAceptar);
+  const estos = pedidos === null ? null : pedidos.flatMap((id) => e.componentes.filter((c) => c.id === id && c.estado !== 'FINALIZADO'));
+  if (estos !== null && estos.length === 0) return [];
+  const profesionalesDeEstos = estos === null ? null : unicos(estos.map((c) => c.profesionalId));
   const items: LoQueSeComparte[] = [];
 
   // El tratamiento de los datos de salud (A3): sin él, ningún profesional ve nada, y lo demás no se puede compartir.
@@ -299,7 +305,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
   items.push({ tipo: 'HEALTH_DATA', clave: claveDe.datosDeSalud(), dado: a3, desde: a3 ? e.a3.desde : null, ofrecido: !a3, preseleccionado: e.a3.estado === 'NUNCA', textoId: e.textos.datosDeSalud });
 
   // La autorización del área (B2), por componente: se ofrece con el vínculo aceptado, si no está vigente con el texto de hoy.
-  for (const c of este ? [este] : comps) {
+  for (const c of estos ?? comps) {
     const texto = e.textoDeB2.get(c.id);
     if (!texto) continue;
     const b2 = e.b2.get(c.id);
@@ -314,7 +320,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
   // Lo de otras áreas (RES), por par: dado si ya recibe algo; se ofrece si falta algún renglón en el nivel que se ofrece.
   const existentes = renglonesVivos(e);
   const vivosIds = new Set(comps.map((c) => c.id));
-  for (const { receptor, area } of paresDeResumen(comps, este)) {
+  for (const { receptor, area } of paresDeResumen(comps, estos)) {
     const propios = comps.filter((c) => c.profesionalId === receptor);
     const origenes = comps.filter((c) => c.profesionalId !== receptor && c.alcance === area);
     if (propios.length === 0 || origenes.length === 0 || propios.some((c) => c.alcance === area)) continue;
@@ -342,7 +348,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
 
   // La historia anterior (HIA), por componente: solo si antes hubo otro profesional en esa área (HA-T06).
   const todos = e.componentes.map((c) => ({ profesionalId: c.profesionalId, alcance: c.alcance, inicio: c.inicio }));
-  for (const c of este ? [este] : comps) {
+  for (const c of estos ?? comps) {
     if (!huboOtroAntes({ profesionalId: c.profesionalId, alcance: c.alcance, inicio: c.inicio }, todos)) continue;
     const h = e.historia.get(c.id);
     const dado = h?.estado === 'VIGENTE';
@@ -352,7 +358,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
   // Los hábitos (HBT, que incluyen el registro diario), por profesional. DL-239: se ofrecen **siempre**, también a quien
   // todavía no cargó ninguno (antes, CMP-D5, solo si ya tenía o ya los compartía): la autorización es por profesional, no
   // por versión, y vale para lo que cargue después, como en API-HBT-03.
-  for (const p of este ? [este.profesionalId] : unicos(comps.map((c) => c.profesionalId)).sort()) {
+  for (const p of profesionalesDeEstos ?? unicos(comps.map((c) => c.profesionalId)).sort()) {
     const suyos = comps.filter((c) => c.profesionalId === p).map((c) => ({ alcanceDeVinculoId: c.id, alcance: c.alcance, estado: c.estado as 'ACEPTADO' | 'PAUSADO' }));
     if (suyos.length === 0) continue;
     const como = e.habitos.estado === 'ACTIVA' ? comoLosRecibe(suyos, p, e.habitos.renglones) : { sharing: 'DOES_NOT_RECEIVE' as const, sharedSince: null };
@@ -368,7 +374,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
   // decidido nada. Es el dato más sensible que guarda BE: se elige una por una, con su texto a la vista.
   const fotos = e.fotos;
   if (fotos?.ofrecidas && e.textos.fotosDeChequeo) {
-    for (const p of este ? [este.profesionalId] : unicos(comps.map((c) => c.profesionalId)).sort()) {
+    for (const p of profesionalesDeEstos ?? unicos(comps.map((c) => c.profesionalId)).sort()) {
       if (!comps.some((c) => c.profesionalId === p)) continue;
       const ultima = fotos.porProfesional.get(p);
       const dado = ultima?.estado === 'ACTIVA';
@@ -385,7 +391,7 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
   // autorización del área a la vista (vigente, o para dar en este mismo toque): API-EVI-02 la pide.
   const evidencia = e.evidencia;
   if (evidencia?.ofrecida && e.textos.evidenciaVisual) {
-    for (const c of este ? [este] : comps) {
+    for (const c of estos ?? comps) {
       if (c.alcance !== 'NUTRICION') continue;
       const vigente = evidencia.porComponente.get(c.id);
       const dado = vigente !== undefined;
