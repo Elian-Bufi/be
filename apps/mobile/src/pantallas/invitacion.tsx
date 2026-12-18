@@ -145,7 +145,12 @@ function LaInvitacion({
   return (
     <>
       <Parrafo>{ve.teInvita}</Parrafo>
-      {ve.noSirve ? (
+      {ve.yaLaUsaste ? (
+        // DL-243: la usó esta persona y cerró la app antes de aceptar todo: lo que falta la espera en Vínculos.
+        <Aviso tipo="info" titulo={ve.noSirve ?? undefined}>
+          <Boton texto={COPY_INVITACION.aMedias.irAVinculos} onPress={irAVinculos} />
+        </Aviso>
+      ) : ve.noSirve ? (
         <Aviso tipo="error" titulo={ve.noSirve} />
       ) : ve.confirmar === null ? (
         // Todas las áreas con vínculo vigente: no hay nada para aceptar, y no se ofrece el botón.

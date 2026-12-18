@@ -423,6 +423,8 @@ export const COPY_INVITACION = {
   noEncontrada: 'No encontramos esa invitación. Revisá el código o pedile al profesional que te mande otra.',
   vencida: 'Esta invitación venció. Pedile al profesional que te mande otra.',
   usada: 'Esta invitación ya se usó. Pedile al profesional que te mande otra.',
+  /** DL-243: la usó quien la abre (API-INV-08 `usedByYou`) y cerró la app antes de aceptar todo: sus solicitudes lo esperan. */
+  yaLaUsaste: 'Ya la usaste: lo que falta lo aceptás en Vínculos.',
   anuladaParaLaPersona: 'El profesional anuló esta invitación.',
   propia: 'Esta invitación es tuya: mandásela a la persona que querés acompañar.',
   yaVinculados: 'Ya tenés un vínculo vigente con este profesional para esa área.',

@@ -1,5 +1,5 @@
 /**
- * TEST-INVG-040 y 041 (DL-243, capa 3): la invitación de varias áreas en la APK. Se prueba la lógica pura
+ * TEST-INVG-040 a 042 (DL-243, capa 3): la invitación de varias áreas en la APK. Se prueba la lógica pura
  * (`invitacion-de-varias-areas.ts`) contra una API de mentira que anota cada llamada y, leyendo el código, que las
  * pantallas la usan, con TalkBack y los dos temas.
  *
@@ -37,13 +37,14 @@ const alcance = (code: Alcance) => ({ code, label: ETIQUETA[code] });
 const SECRETO = { code: 'ABCD-2345' };
 
 type Estado = 'TO_REQUEST' | 'ALREADY_LINKED' | 'PENDING_REQUEST';
-function vista(areas: readonly (readonly [Alcance, Estado])[], state: 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED' = 'PENDING') {
+function vista(areas: readonly (readonly [Alcance, Estado])[], state: 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED' = 'PENDING', usedByYou = false) {
   return VistaPreviaDelGrupoResponseSchema.parse({
     data: {
       professional: { displayName: 'Lucía Gómez' },
       areas: areas.map(([code, status]) => ({ scope: alcance(code), purpose: FINALIDAD_DE_ALCANCE[code], status })),
       expiresAt: '2026-12-25T12:00:00.000Z',
       state,
+      usedByYou,
     },
   }).data;
 }
@@ -263,5 +264,28 @@ describe('TEST-INVG-041 · el área donde ya trabajan juntos y la aceptación qu
     expect(pantalla).toContain('texto={COPY_INVITACION.aMedias.seguirConLosPermisos}');
     // El resumen a medias va en un aviso, que TalkBack anuncia por su título.
     expect(pantalla).toContain('<Aviso tipo="info" titulo={COPY_INVITACION.aMedias.titulo}>');
+  });
+});
+
+describe('TEST-INVG-042 · la usó esta misma persona y cerró la app antes de aceptar todo: lo que falta, en Vínculos', () => {
+  test('con USED y usedByYou, «Ya la usaste» y el botón a Vínculos; sin el botón de aceptar', () => {
+    const ve = loQueSeVe(vista([['NUTRICION', 'PENDING_REQUEST'], ['ANTROPOMETRIA', 'PENDING_REQUEST']], 'USED', true));
+    expect(ve.yaLaUsaste).toBe(true);
+    expect(ve.noSirve).toBe(COPY_INVITACION.yaLaUsaste);
+    expect(COPY_INVITACION.yaLaUsaste).toBe('Ya la usaste: lo que falta lo aceptás en Vínculos.');
+  });
+  test('usada por otra persona (usedByYou false): el mensaje de siempre, sin revelar quién', () => {
+    const ve = loQueSeVe(vista([['NUTRICION', 'TO_REQUEST']], 'USED', false));
+    expect(ve.yaLaUsaste).toBe(false);
+    expect(ve.noSirve).toBe(COPY_INVITACION.usada);
+    // Pendiente, usedByYou no cambia nada.
+    expect(loQueSeVe(vista([['NUTRICION', 'TO_REQUEST']])).yaLaUsaste).toBe(false);
+  });
+  test('la pantalla: con yaLaUsaste, un aviso con «Ir a Vínculos» como botón, antes del aviso de error', () => {
+    const pantalla = leer('pantallas/invitacion.tsx');
+    const usada = pantalla.indexOf('{ve.yaLaUsaste ? (');
+    expect(usada).toBeGreaterThan(-1);
+    expect(pantalla.indexOf('<Boton texto={COPY_INVITACION.aMedias.irAVinculos} onPress={irAVinculos} />', usada)).toBeGreaterThan(usada);
+    expect(pantalla.indexOf('<Aviso tipo="error" titulo={ve.noSirve} />')).toBeGreaterThan(usada);
   });
 });

@@ -39,6 +39,11 @@ export interface LoQueSeVe {
   readonly confirmar: string | null;
   /** Por qué ya no sirve (vencida, usada, anulada), o `null` si está pendiente. */
   readonly noSirve: string | null;
+  /**
+   * La usó esta misma persona (API-INV-08 `usedByYou`) y cerró la app antes de aceptar todo: en lugar de «ya se usó», se
+   * dice que lo que falta la espera en Vínculos, con el botón para ir. Con otra persona, `false` y el mensaje de siempre.
+   */
+  readonly yaLaUsaste: boolean;
   /** Con todas las áreas con vínculo vigente, lo que se dice en lugar del botón; si no, `null`. */
   readonly nadaParaAceptar: string | null;
 }
@@ -54,7 +59,8 @@ export function loQueSeVe(v: VistaDelGrupo): LoQueSeVe {
     yaTrabajanJuntos: juntos.length > 0 && seSuman.length > 0 ? COPY_INVITACION.yaTrabajanJuntos(juntos) : null,
     yaHabiaSolicitud: pendientes.length > 0 ? COPY_INVITACION.yaHabiaSolicitud(pendientes) : null,
     confirmar: seSuman.length > 0 ? COPY_INVITACION.confirmarAceptacionDeVariasAreas(nombre, seSuman) : null,
-    noSirve: noSirve(v.state),
+    noSirve: v.state === 'USED' && v.usedByYou ? COPY_INVITACION.yaLaUsaste : noSirve(v.state),
+    yaLaUsaste: v.state === 'USED' && v.usedByYou,
     nadaParaAceptar: seSuman.length > 0 ? null : v.areas.length > 1 ? COPY_INVITACION.nadaParaAceptar : COPY_INVITACION.yaVinculados,
   };
 }
