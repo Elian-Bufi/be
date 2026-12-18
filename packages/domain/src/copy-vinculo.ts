@@ -311,7 +311,14 @@ export function etiquetaDeConsentimiento(estado: 'REQUIRED' | 'ACTIVE' | 'REVOKE
   return COPY_VINCULO.estadoDeConsentimiento[estado];
 }
 
-/** Una lista de áreas en una frase, con «y» antes de la última: «Nutrición, Entrenamiento y Antropometría». */
+/**
+ * Una lista de áreas en una frase, con «y» antes de la última: «Nutrición, Entrenamiento y Antropometría». DL-243: la usa
+ * también el website, en el renglón de cada grupo de «Tus invitaciones».
+ */
+export function areasEnUnaFrase(nombres: readonly string[]): string {
+  return enUnaFrase(nombres);
+}
+
 function enUnaFrase(nombres: readonly string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
@@ -363,6 +370,20 @@ export const COPY_INVITACION = {
   antropometriaAcompaniada: 'Antropometría va con Nutrición o Entrenamiento.',
   /** DL-243: un profesional habilitado solo en Antropometría no invita (ratificación del 2026-12-18). */
   soloAntropometria: 'Para invitar, habilitá Nutrición o Entrenamiento: Antropometría va con alguna de las dos.',
+  /** DL-243: las casillas de «Invitar a una persona», con las áreas de API-INV-07. */
+  areas: 'Áreas',
+  areasAyuda: 'Un solo enlace, QR y código para todas las áreas que marques.',
+  /** DL-243: sin ninguna casilla marcada al crear. */
+  marcarUnArea: 'Marcá al menos un área.',
+  /** DL-243: sin ningún área habilitada para invitar (API-INV-07 vacía). */
+  sinAreasParaInvitar: 'Tu cuenta todavía no está habilitada para invitar en ningún área.',
+  /** DL-243: al crear, un área marcada dejó de estar habilitada (422 SCOPE_NOT_AVAILABLE): las casillas se vuelven a leer. */
+  areasActualizadas: 'Una de las áreas marcadas ya no está habilitada en tu cuenta. Actualizamos las casillas: revisalas y creá la invitación de nuevo.',
+  /** DL-243: después de anular una sola área de un grupo (API-INV-03); las demás siguen con el mismo enlace y código. */
+  areaAnulada: (area: string) => `Anulaste ${area}. El enlace y el código siguen sirviendo para las demás áreas.`,
+  /** DL-243: confirmar la anulación de la última de Nutrición o Entrenamiento de un grupo. */
+  siAnular: 'Sí, anular',
+  noAnular: 'No, dejarla',
   /** DL-243: el mensaje de WhatsApp de un grupo, con las áreas en lista. */
   mensajeDeVariasAreas: (areas: readonly string[], enlace: string, codigo: string, vence: string) =>
     `Hola. Te invito a hacer tu seguimiento de ${enUnaFrase(areas)} en BE. Abrí este enlace desde tu teléfono: ${enlace}\nSi la app te pide un código, es ${codigo}. La invitación vence el ${vence}.`,
