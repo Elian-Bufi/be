@@ -392,6 +392,52 @@ test('5 · un plan sin número para registrar pide anotarlo: nunca se fabrica un
   assert.deepEqual([enLaParte.ok, enLaParte.paso, enLaParte.ejercicio], [false, 'detalle', undefined]);
 });
 
+test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto duró cada serie, y no pide la carga ni las repeticiones', () => {
+  // Como la planifica el profesional: series sin repeticiones ni carga, y «Tiempo 30 s» en los parámetros.
+  const PLANCHA_30 = { ...prescripcion('pPlancha30', 3, 'Plancha sobre antebrazos', [1, 2, 3].map((n) => serie(n, {}))), professionalParameters: [{ label: 'Tiempo', value: 30, unit: 's' }] };
+  const ctx = ctxDe(sesion(GOBLET, PLANCHA_30));
+  assert.deepEqual(rr.tiempoDelPlan(PLANCHA_30), { segundos: 30, texto: '30 s' });
+  assert.equal(rr.esPorTiempo(PLANCHA_30), true);
+  assert.equal(rr.seAnotaLaDuracion(PLANCHA_30), true);
+  assert.equal(rr.lineaDelPlan(PLANCHA_30), sinCorte('3 × 30 s'));
+  // Sin el parámetro del tiempo, o con un descanso, no es por tiempo: es una serie sin indicar, como siempre.
+  assert.equal(rr.esPorTiempo(PLANCHA), false);
+  assert.equal(rr.esPorTiempo({ ...PLANCHA, professionalParameters: [{ label: 'Descanso', value: 60, unit: 's' }] }), false);
+  assert.equal(rr.esPorTiempo({ ...GOBLET, professionalParameters: [{ label: 'Tiempo', value: 30, unit: 's' }] }), false, 'con repeticiones y carga, no');
+  assert.deepEqual(rr.tiempoDelPlan({ ...PLANCHA, professionalParameters: [{ label: 'Duración', value: 1, unit: 'min' }] }), { segundos: 60, texto: '1 min' });
+
+  // «Hice todo lo planificado» sin escribir nada: falta cuánto duró, y lo dice así (no «la carga o las repeticiones»).
+  const todo = conTodo(ctx);
+  assert.deepEqual(rr.estadoEnElFinal(PLANCHA_30, todo.ejercicios.pPlancha30), { estado: 'falta-anotar', texto: rr.TEXTOS_DEL_REGISTRO_RAPIDO.anotaLaDuracion });
+  const sinEscribir = rr.armarRegistro(ctx, todo, AHORA);
+  assert.deepEqual([sinEscribir.ok, sinEscribir.paso, sinEscribir.ejercicio, sinEscribir.motivo], [false, 'revisar', 'pPlancha30', 'Plancha sobre antebrazos, serie 1: anotá cuánto duró.']);
+  assert.deepEqual(sinEscribir.errores[rr.claveDeSerie('pPlancha30', 1)], { fila: rr.TEXTOS_DEL_REGISTRO_RAPIDO.escribiCuantoDuro });
+  assert.doesNotMatch(JSON.stringify(sinEscribir), /carga o las repeticiones/);
+
+  // Con el tiempo de cada serie escrito: TYPED, solo con su duración, y la sesión queda «Realizada».
+  let r = todo;
+  for (const [n, t] of [[1, '0:30'], [2, '35'], [3, '0:28']]) r = rr.escribir(r, 'pPlancha30', n, 'tiempo', t);
+  assert.equal(rr.estadoEnElFinal(PLANCHA_30, r.ejercicios.pPlancha30).estado, 'cambiado');
+  const armado = rr.armarRegistro(ctx, r, AHORA);
+  assert.equal(armado.ok, true, armado.motivo);
+  const plancha = armado.changes.exercises.find((e) => e.prescriptionId === 'pPlancha30');
+  assert.deepEqual(plancha.sets, [30, 35, 28].map((segundos, i) => ({ setIndex: i + 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: segundos })));
+  assert.equal(armado.changes.sessionCondition, 'COMPLETED');
+  cumpleElContrato(armado.changes);
+
+  // Una serie destildada no se manda; un tiempo ilegible queda en su campo.
+  const conUnaMenos = rr.marcarSerie(r, 'pPlancha30', 3, false);
+  assert.deepEqual(rr.armarRegistro(ctx, conUnaMenos, AHORA).changes.exercises.find((e) => e.prescriptionId === 'pPlancha30').sets.map((s) => s.setIndex), [1, 2]);
+  const ilegible = rr.armarRegistro(ctx, rr.escribir(r, 'pPlancha30', 2, 'tiempo', 'medio minuto'), AHORA);
+  assert.equal(ilegible.ok, false);
+  assert.ok(ilegible.errores[rr.claveDeSerie('pPlancha30', 2)].tiempo);
+
+  // En la pantalla, la fila de la plancha pide «Cuánto duró», con el tiempo del plan en gris.
+  const pantalla = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/registro-rapido.tsx'), 'utf8');
+  assert.match(pantalla, /const tiempo = esPorTiempo\(p\) \? tiempoDelPlan\(p\) : null;/);
+  assert.match(pantalla, /placeholder=\{textoDeTiempo\(tiempo\.segundos\)\}/);
+});
+
 // ─── 6. Una sesión distinta ─────────────────────────────────────────────────────────────────────
 
 test('6 · «Hice algo distinto» sin nada tildado se registra resumida: la frase y la nota son el resumen', () => {

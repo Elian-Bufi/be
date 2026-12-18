@@ -80,6 +80,9 @@ export const TEXTOS_DE_LA_SESION = {
   medicionResuelta: (deLaSerie: string) => `La medición ${deLaSerie} quedó resuelta: registrala con lo que hiciste.`,
   medicionLarga: (laSerie: string) => `${String(laSerie).charAt(0).toUpperCase()}${String(laSerie).slice(1)} se está midiendo desde hace más de 10 horas: decidí si terminó ahora o si queda incompleta.`,
   repeticionesEnRango: (rango: string) => `Las repeticiones del plan van en un rango (${rango}): anotá las que hiciste, o la carga.`,
+  /** Una serie sin repeticiones ni carga en el plan, como la plancha: el tiempo alcanza para registrarla. */
+  faltaElTiempo: 'Anotá cuánto duró la serie, o la carga o las repeticiones que hiciste.',
+  ayudaPorTiempo: 'Si es una serie por tiempo, como una plancha, alcanza con cuánto duró: medila con el reloj de la fila o escribila.',
   // Antes de finalizar
   escritasTitulo: 'Series escritas sin registrar',
   /** DL-178: `series` son los números efectivos; `conCalentamiento`, si también hay calentamiento escrito sin registrar. */
