@@ -19,7 +19,7 @@ import {
   ETIQUETA_DE_ALCANCE,
   enlaceDeInvitacion,
   type Alcance,
-  type Invitacion,
+  type InvitacionEnLaLista,
   type InvitacionCreadaResponse,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
@@ -35,7 +35,7 @@ type Estado =
   | { tipo: 'creando' }
   | { tipo: 'error'; texto: string; incierto: boolean }
   | { tipo: 'lista'; invitacion: Creada };
-type Lista = { tipo: 'cargando' } | { tipo: 'listo'; items: Invitacion[] } | { tipo: 'error' };
+type Lista = { tipo: 'cargando' } | { tipo: 'listo'; items: InvitacionEnLaLista[] } | { tipo: 'error' };
 
 /** La fecha de vencimiento como la lee una persona: «23 de octubre», en la zona del MVP. */
 const fechaDeVencimiento = (iso: string): string =>
@@ -133,7 +133,7 @@ export function InvitarPersona({
     }
   }
 
-  async function anular(invitacion: Invitacion) {
+  async function anular(invitacion: InvitacionEnLaLista) {
     const r = await api.anularInvitacion(token, invitacion.invitationId, `web-anular-${invitacion.invitationId}`);
     if (r.ok) setAviso(COPY_INVITACION.anulada);
     else if (sesionPerdida(r)) return;
