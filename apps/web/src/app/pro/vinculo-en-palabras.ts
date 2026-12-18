@@ -14,7 +14,7 @@ export const ENTRADAS_DEL_VINCULO = {
   pedir: { titulo: 'Pedir el vínculo a quien ya usa BE', subtitulo: 'con su identificador' },
 } as const;
 
-export type EstadoDeInvitacion = 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED';
+export type EstadoDeInvitacion = 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED' | 'SKIPPED';
 export type EstadoDeSolicitudDeVinculo = 'PENDIENTE' | 'ACEPTADA' | 'RECHAZADA' | 'CADUCADA' | 'INVALIDADA';
 
 /** El estado de una invitación, en palabras. */
@@ -23,6 +23,8 @@ export const ESTADO_DE_LA_INVITACION: Readonly<Record<EstadoDeInvitacion, string
   USED: 'Usada · el vínculo empezó; el acceso a sus datos lo decide la persona',
   EXPIRED: 'Vencida · no se usó a tiempo',
   REVOKED: 'Anulada · el enlace y el código ya no sirven',
+  // DL-243: un área de una invitación a varias áreas que no entró al usarla (ya trabajaban juntos, o el área no seguía disponible).
+  SKIPPED: 'Salteada · no entró al usar la invitación',
 };
 
 /** El estado de una solicitud de vínculo enviada, con el nombre de la persona cuando espera su respuesta. */

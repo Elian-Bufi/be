@@ -2079,6 +2079,83 @@ it('TEST-CT (WP-INVITACION): INV-01 a 05, con éxitos y errores declarados', asy
   await p.post(`/api/v1/relationship-invitations/${vencidaId}/revoke`).send({}).expect(422); // INVITATION_EXPIRED
 });
 
+it('TEST-CT (DL-243): INV-06 a 10, el grupo de invitaciones, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const pro = await prepararProfesional(app, 'ct-invg', ['NUTRICION', 'ANTROPOMETRIA']);
+  const ase = await prepararAsesorado(app, 'ct-invg');
+  const otra = await prepararAsesorado(app, 'ct-invg-2');
+  const p = conSesion(app, pro.token);
+  const a = conSesion(app, ase.token);
+  const o = conSesion(app, otra.token);
+  const GRUPOS = '/api/v1/relationship-invitation-groups';
+  const cuerpo = { scopes: [{ code: 'NUTRICION', purpose: 'ACOMPANAMIENTO_NUTRICIONAL' }, { code: 'ANTROPOMETRIA', purpose: 'EVALUACION_ANTROPOMETRICA' }] };
+  type Creado = { groupId: string; token: string; code: string };
+  const crear = async () => (await p.post(GRUPOS).send(cuerpo).expect(201)).body.data as Creado;
+
+  // INV-06
+  const clave = claveDeIdempotencia();
+  const grupo = (await p.post(GRUPOS, clave).send(cuerpo).expect(201)).body.data as Creado;
+  await p.post(GRUPOS, clave).send({ scopes: [cuerpo.scopes[0]] }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await p.post(GRUPOS).send({ ...cuerpo, adviseeId: ase.id }).expect(400); // UNKNOWN_FIELD
+  await p.post(GRUPOS).send({ scopes: [] }).expect(400); // INVALID_REQUEST
+  await p.post(GRUPOS).send({ scopes: [{ code: 'ENTRENAMIENTO', purpose: 'PLANIFICACION_DEL_ENTRENAMIENTO' }] }).expect(422); // SCOPE_NOT_AVAILABLE
+  await p.post(GRUPOS).send({ scopes: [{ code: 'NUTRICION', purpose: ' ' }] }).expect(422); // PURPOSE_REQUIRED
+  await p.post(GRUPOS).send({ scopes: [{ code: 'ANTROPOMETRIA', purpose: 'EVALUACION_ANTROPOMETRICA' }] }).expect(422); // VALIDATION_FAILED
+  await request(servidor).post(GRUPOS).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(401);
+
+  // INV-07
+  await p.get(`${GRUPOS}/scopes`).expect(200);
+  await p.get(`${GRUPOS}/scopes?x=1`).expect(400); // INVALID_REQUEST
+  await request(servidor).get(`${GRUPOS}/scopes`).expect(401);
+
+  // INV-08
+  await a.post(`${GRUPOS}/preview`).send({ code: grupo.code }).expect(200);
+  await a.post(`${GRUPOS}/preview`).send({ code: 'no-es-un-codigo' }).expect(404);
+  await a.post(`${GRUPOS}/preview`).send({ token: grupo.token, otro: 1 }).expect(400);
+  await request(servidor).post(`${GRUPOS}/preview`).send({ token: grupo.token }).expect(401);
+
+  // INV-09
+  await a.post(`${GRUPOS}/claim`).send({ code: 'no-es-un-codigo' }).expect(404);
+  await p.post(`${GRUPOS}/claim`).send({ token: grupo.token }).expect(422); // COUNTERPART_NOT_ELIGIBLE
+  const claveDeUso = claveDeIdempotencia();
+  await a.post(`${GRUPOS}/claim`, claveDeUso).send({ token: grupo.token }).expect(201);
+  await a.post(`${GRUPOS}/claim`, claveDeUso).send({ code: grupo.code }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await o.post(`${GRUPOS}/claim`).send({ token: grupo.token }).expect(422); // INVITATION_USED
+  await a.post(`${GRUPOS}/claim`).send({ token: grupo.token, code: grupo.code }).expect(400); // INVALID_REQUEST
+  await request(servidor).post(`${GRUPOS}/claim`).set('Authorization', `Bearer ${ase.token}`).send({ token: grupo.token }).expect(400); // sin key
+  await request(servidor).post(`${GRUPOS}/claim`).set('Idempotency-Key', claveDeIdempotencia()).send({ token: grupo.token }).expect(401);
+  // 200: todas ya estaban pendientes (REG-06-44).
+  const segundo = await crear();
+  await solicitar(app, pro, otra.id, 'NUTRICION').expect(201);
+  await solicitar(app, pro, otra.id, 'ANTROPOMETRIA').expect(201);
+  await o.post(`${GRUPOS}/claim`).send({ token: segundo.token }).expect(200);
+  // 409 RESOURCE_CONFLICT: todas con vínculo.
+  const solicitudes = await prisma.solicitudDeVinculo.findMany({ where: { profesionalId: pro.id, asesoradoId: ase.id }, select: { id: true } });
+  for (const s of solicitudes) await aceptar(app, ase, s.id).expect(200);
+  const tercero = await crear();
+  await a.post(`${GRUPOS}/claim`).send({ token: tercero.token }).expect(409);
+
+  // INV-10
+  const claveDeAnular = claveDeIdempotencia();
+  await p.post(`${GRUPOS}/${tercero.groupId}/revoke`, claveDeAnular).send({}).expect(200);
+  await p.post(`${GRUPOS}/${segundo.groupId}/revoke`, claveDeAnular).send({}).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await p.post(`${GRUPOS}/${tercero.groupId}/revoke`).send({}).expect(422); // INVITATION_REVOKED
+  await p.post(`${GRUPOS}/${grupo.groupId}/revoke`).send({}).expect(422); // INVITATION_USED
+  await a.post(`${GRUPOS}/${tercero.groupId}/revoke`).send({}).expect(404);
+  await p.post(`${GRUPOS}/${tercero.groupId}/revoke`).send({ motivo: 'x' }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).post(`${GRUPOS}/${tercero.groupId}/revoke`).set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401);
+  await o.post(`${GRUPOS}/claim`).send({ token: tercero.token }).expect(422); // INVITATION_REVOKED
+  // Vencido: escrito directo en la base (la tabla solo admite agregar), con la vigencia máxima ya cumplida.
+  const vencidoId = randomUUID();
+  const tokenVencido = randomBytes(32).toString('base64url');
+  const sha = (t: string) => huellaDeSecretoDeInvitacion(entornoDePrueba().jwtSecret, t);
+  await prisma.$executeRaw`
+    INSERT INTO "grupo_de_invitaciones" ("id", "profesional_id", "hash_del_token", "hash_del_codigo", "procedencia", "momento_de_ocurrencia", "vence_en")
+    VALUES (${vencidoId}::uuid, ${pro.id}::uuid, ${sha(tokenVencido)}, ${sha(randomUUID())}, '{}'::jsonb, now() - interval '8 days', now() - interval '1 day')`;
+  await o.post(`${GRUPOS}/claim`).send({ token: tokenVencido }).expect(422); // INVITATION_EXPIRED
+  await p.post(`${GRUPOS}/${vencidoId}/revoke`).send({}).expect(422); // INVITATION_EXPIRED
+});
+
 it('TEST-CT (WP-ACCESO-GOOGLE): GOO-01 a 03 y la declaración de mayoría de edad de ACC-01, con éxitos y errores declarados (DL-138)', async () => {
   const servidor = app.getHttpServer();
   const RUTA = '/api/v1/auth/federated/google';
