@@ -420,7 +420,9 @@ export function LoQueViene() {
   else if (plan.leido === null) contenido = <PiezaCargando que="lo que viene en la agenda" forma="tarjeta" />;
   else if (plan.leido.tipo === 'error') contenido = <PiezaConFalla que="el plan vigente" motivo={plan.leido.motivo} onReintentar={plan.recargar} />;
   else if (plan.leido.tipo !== 'lista') contenido = <PiezaSinAcceso que="El plan" />;
-  else if (!datos) contenido = <PiezaVacia>El plan vigente no tiene agenda: sin fechas, no hay «lo que viene».</PiezaVacia>;
+  // Un plan sin agenda es válido: la persona elige cuándo entrena. Se dice qué falta y dónde se elige, no que falla algo.
+  else if (!datos)
+    contenido = <PiezaVacia>Las sesiones del plan no tienen días: la persona elige cuándo entrena. Para ver lo que viene, elegí los días en el plan.</PiezaVacia>;
   else
     contenido = (
       <>
