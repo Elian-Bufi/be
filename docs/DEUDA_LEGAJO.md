@@ -11857,8 +11857,8 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
 **Prioridad:** alta (pedido de Elián del 2026-12-13; eligió la forma el 2026-12-18; primer trabajo después de la defensa) ·
 DL-136 (WP-INVITACION, la familia INV) · DL-239 (los permisos del vínculo, juntos) · DL-176 (compartir) · los precios del
 2026-12-13 (Antropometría va incluida y no se vende sola) · 05 UC-P04 V04 y UC-P05 V01 · 06 §7.3 (REG-06-44 y REG-06-45),
-§7.4 (REG-06-46, INV-06-55 e INV-06-56) e INV-06-53 · 09v8 REL-01 · 08 §24.3 y §24.5 · **Estado:** propuesta, sin
-programar · a ratificar por Dirección.
+§7.4 (REG-06-46, INV-06-55 e INV-06-56) e INV-06-53 · 09v8 REL-01 · 08 §24.3 y §24.5 · **Estado:** **ratificada por
+Dirección el 2026-12-18** (ver «Ratificación»), en programación.
 
 **Qué pasó.** Hoy una invitación lleva un solo alcance (`invitacion_de_vinculo.alcance`; API-INV-01 con `scope`). Un
 profesional de Nutrición y Antropometría invita dos veces y manda dos enlaces; la persona acepta dos veces y pasa dos
@@ -12081,6 +12081,10 @@ Vínculo con un componente por área (06:3091). Las reglas de REL-01, REL-03, CO
 5. Un toque: usar y aceptar cada solicitud en el mismo toque, también la que ya estaba pendiente (hoy manda a
    Vínculos), y una sola pantalla de permisos con varios componentes (`relationshipIds` en API-CMP-01 y 02).
 6. Hace falta una APK nueva. Con la vigente, un código de grupo responde «No encontramos esa invitación».
+
+**Ratificación (Dirección, 2026-12-18).** Los seis puntos, tal como están. En el punto 3: un profesional habilitado solo
+en Antropometría **no invita** (el website le dice que habilite Nutrición o Entrenamiento), y REL-01 y las invitaciones
+sueltas **siguen admitiendo** Antropometría sola, sin cambios. En el punto 4: el área perdida **se saltea en silencio**.
 
 ---
 
