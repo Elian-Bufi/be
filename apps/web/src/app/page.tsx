@@ -194,7 +194,7 @@ export default function Inicio() {
 
               <div className="pt-real">
                 <figure className="pt-figura">
-                  <div className="pt-marco pt-marco--blanco pt-real__apilado">
+                  <div className="pt-marco pt-marco--azul pt-real__apilado">
                     <div className="pt-marco__barra">
                       <span className="pt-puntos" aria-hidden="true">
                         <i />
@@ -202,30 +202,30 @@ export default function Inicio() {
                         <i />
                       </span>
                       <span className="pt-ruta">BE · Patrones · Sentadilla trasera con barra</span>
-                      <span>16 nov elegido</span>
+                      <span>19 sept a 17 dic</span>
                     </div>
                     <Imagen
                       archivo="patrones-lo-que-paso.webp"
                       ancho={1314}
-                      alto={98}
+                      alto={92}
                       angosta="patrones-lo-que-paso-angosta.webp"
                       anchoAngosta={560}
-                      altoAngosta={98}
-                      descripcion="Lo que pasó en el período: la barra del plan de Entrenamiento (V2) y la del plan de Nutrición (su cuarta versión), con sus revisiones, una nota de la persona y las tomas, de 7 sept a 30 nov."
+                      altoAngosta={92}
+                      descripcion="Lo que pasó en el período: la barra del plan de Entrenamiento (V2) y la del plan de Nutrición (su cuarta versión), con sus revisiones, una nota de la persona y las tomas, de 19 sept a 17 dic."
                     />
                     <Imagen
                       archivo="patrones-sentadilla.webp"
                       ancho={1314}
-                      alto={562}
+                      alto={580}
                       angosta="patrones-sentadilla-angosta.webp"
                       anchoAngosta={560}
-                      altoAngosta={562}
-                      descripcion="Tres gráficos alineados sobre las mismas fechas: la carga, las repeticiones y el RIR registrados en la última serie de la sentadilla, con la línea del 16 nov marcada en los tres."
+                      altoAngosta={580}
+                      descripcion="Tres gráficos alineados sobre las mismas fechas: la carga, las repeticiones y el RIR registrados en la última serie de la sentadilla, con la franja de lo indicado en el plan."
                     />
                   </div>
                   <figcaption>
                     <b>Así se ve en BE.</b> Patrones de una persona de muestra: arriba, las versiones de los planes, las revisiones y las tomas; abajo, la carga,
-                    las repeticiones y el RIR de la sentadilla, con el 16 nov marcado en todos.
+                    las repeticiones y el RIR de la sentadilla, sobre las mismas fechas y con la franja de lo indicado.
                   </figcaption>
                 </figure>
                 <ul className="pt-claves">

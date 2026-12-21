@@ -51,9 +51,10 @@ import { getRandomBytes } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { AVISOS_DE_PRUEBA, type RenovacionDeLaSesion } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
+import { escucharAtrasDelNavegador } from './src/atras-del-navegador';
 import { api, apiConfigurada, conectarLaRenovacion, consultarCuentaConSenal, extra, loQueFaltaParaSeguirConTope, renovarSesionConSenal } from './src/api';
 import { crearRenovador, secretoDesdeBytes, type DependenciasDeLaRenovacion, type MotivoDePerdida } from './src/renovacion-de-sesion';
 import { relojDelServidor } from './src/reloj-del-servidor';
@@ -520,8 +521,28 @@ function Contenido() {
     [ir, vigiaDeDemora],
   );
 
+  /**
+   * App web (docs/borradores/PLAN-APP-WEB.md §3.1): en el navegador la credencial vive solo en la memoria de la pestaña, así
+   * que al abrir o recargar no hay nada guardado. La sesión vuelve con la cookie HttpOnly de reanudación (DL-147), que el
+   * JavaScript nunca ve: si la API la acepta, se entra como recién iniciada; si no, sigue el camino de siempre (Bienvenida).
+   */
+  const entrarRef = useRef<AlIniciar | null>(null);
   useEffect(() => {
-    if (alMontar.estado === 'ninguna') void recuperar();
+    if (alMontar.estado !== 'ninguna') return;
+    if (Platform.OS !== 'web') {
+      void recuperar();
+      return;
+    }
+    let vigente = true;
+    void api.reanudarSesion().then((r) => {
+      if (!vigente) return;
+      if (!r.ok || !entrarRef.current) return void recuperar();
+      setRecuperacion(null);
+      entrarRef.current(r.datos.data.session.accessToken, r.datos.data.session.expiresAt, r.datos.data.actor.identityId, r.fechaDelServidor ?? null, null);
+    });
+    return () => {
+      vigente = false;
+    };
   }, [alMontar, recuperar]);
 
   /** DL-133: cuántas novedades hay sin leer, para la campana. Una lectura liviana: una novedad y el conteo. */
@@ -657,7 +678,12 @@ function Contenido() {
   // Se registra una sola vez: `atras` lee la pantalla actual de una referencia.
   useEffect(() => {
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', atras);
-    return () => suscripcion.remove();
+    // App web: el «atrás» del navegador hace lo mismo (src/atras-del-navegador.web.ts); en el teléfono no hace nada.
+    const dejarDeEscuchar = escucharAtrasDelNavegador(atras);
+    return () => {
+      suscripcion.remove();
+      dejarDeEscuchar();
+    };
   }, [atras]);
 
   const salir = useCallback(
@@ -791,6 +817,7 @@ function Contenido() {
     });
     ir(alIniciarSesion(ruta));
   };
+  entrarRef.current = entrar;
 
   return (
     // DL-170 (§3.3): con el visto bueno de Dirección a la muestra (2026-11-12), el vidrio va en toda la app (AV2-26).

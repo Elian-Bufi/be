@@ -12301,3 +12301,27 @@ persona.
 **Pruebas.** `revisiones-en-la-app.test.ts` recorre, con el interruptor apagado, la novedad de una revisión, su aviso, los
 enlaces que abren la app, la navegación y «Atrás», y revisa que toda entrada del código pase por el interruptor; con el
 interruptor prendido, que todo vuelva. `novedades-en-el-telefono.test.ts` cubre el texto de la novedad en los dos estados.
+
+## DL-248 — La app web en Render, detrás de un reenvío: la IP que ve la API
+
+**Prioridad:** media (pedido de Elián del 2026-12-21: la app de la persona en el navegador, en Render y sin dominio
+propio) · DL-030 · DL-147 · 08 §12.2 · docs/borradores/PLAN-APP-WEB.md · **Estado:** riesgo conocido y aceptado mientras
+no haya dominio propio · **Vuelve:** con el dominio propio, o si el primer despliegue muestra que la API ve al reenvío.
+
+**Qué pasa.** La app web va en su propio sitio estático de Render (`be-app`), que reenvía `/api/*` a la API, para que la
+cookie de reanudación sea del mismo sitio y Safari la guarde. Detrás de ese reenvío, la API puede ver a todos los que
+usan la app web con la IP del reenvío, no con la suya: es lo que DL-030 evitó en el website.
+
+**Qué implica, si se confirma.**
+- Los límites de intentos por IP (login por IP, registro, recuperación, invitación) se comparten entre todos los que
+  usan la app web. El límite por cuenta del login sigue siendo de cada cuenta. Con pocas personas, alcanza; con más,
+  alguien podría agotar el límite de todos.
+- La evidencia de los actos (la IP con que se acepta un consentimiento, 08 §12.2) lleva la IP del reenvío.
+
+**Lo que se descartó.** Creerle al reenvío por su subred (una variable con la subred, revisión de PCE del PR 451): las IP
+de salida de Render son infraestructura compartida entre clientes, y cualquier servicio de otro cliente que salga por
+ahí podría mandar `X-Forwarded-For` inventado y la API le creería. Tampoco hay un encabezado secreto: la regla de
+reescritura de Render no agrega encabezados al pedido reenviado.
+
+**Cómo se cierra.** Con un dominio propio, la app y la API pueden ir en subdominios del mismo sitio y la app le habla a
+la API directo, como el website. Antes de eso, medir con el primer despliegue qué IP ve la API desde la app web.
