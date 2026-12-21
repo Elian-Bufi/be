@@ -97,6 +97,65 @@ export const claveDelChequeoPospuesto = (cuenta: string): string => `be.fotos-de
 /** Lo que lee TalkBack de una miniatura: la pose y el día. */
 export const etiquetaDeLaFoto = (pose: PoseDeChequeo, dia: string): string => C.fotoDe(NOMBRE_DE_LA_POSE[pose], dia);
 
+/**
+ * Pedido de Elián del 21/12 · la guía de cada pose es la figura de Antropometría, la de mujer o la de hombre, cuando hay
+ * una figura honesta para esa pose:
+ * - **Frente:** la figura entera de la lámina (`assets/figura/{mujer,hombre}-entero.png`).
+ * - **Espalda:** la de hombre (`assets/zonas/be-body-m-back.webp`). De mujer no hay una figura de espalda: no se usa la de
+ *   frente (se vería el pecho y la cara, que no es lo que la cámara tiene delante) ni se inventa una; va el contorno.
+ * - **Perfil:** no hay figura de perfil, ni de mujer ni de hombre: va el contorno (`SILUETA_DE_LA_POSE`).
+ * - **Sin el sexo del perfil** («Prefiero no decirlo», o no se pudo leer): el contorno en las tres. La guía no elige un
+ *   cuerpo por la persona (la lámina de Mi evolución sí cae en Hombre, pero ahí es un mapa de medidas, no su pose).
+ */
+export type FiguraDeLaGuia = 'MUJER_FRENTE' | 'HOMBRE_FRENTE' | 'HOMBRE_ESPALDA';
+export type GuiaDeLaPose = { readonly tipo: 'FIGURA'; readonly figura: FiguraDeLaGuia; readonly sexo: 'MUJER' | 'HOMBRE' } | { readonly tipo: 'CONTORNO' };
+
+export function guiaDeLaPose(pose: PoseDeChequeo, sexo: 'MUJER' | 'HOMBRE' | null): GuiaDeLaPose {
+  if (sexo === null || pose === 'SIDE') return { tipo: 'CONTORNO' };
+  if (pose === 'FRONT') return { tipo: 'FIGURA', figura: sexo === 'MUJER' ? 'MUJER_FRENTE' : 'HOMBRE_FRENTE', sexo };
+  return sexo === 'HOMBRE' ? { tipo: 'FIGURA', figura: 'HOMBRE_ESPALDA', sexo } : { tipo: 'CONTORNO' };
+}
+
+/** El sexo de la guía, del perfil: Femenino → Mujer, Masculino → Hombre; «Prefiero no decirlo», sin leer o sin dato → `null`. */
+export function sexoDeLaGuia(delPerfil: 'FEMENINO' | 'MASCULINO' | 'NO_INDICA' | null | undefined): 'MUJER' | 'HOMBRE' | null {
+  return delPerfil === 'FEMENINO' ? 'MUJER' : delPerfil === 'MASCULINO' ? 'HOMBRE' : null;
+}
+
+/**
+ * Las medidas de cada figura, para que las tres midan lo mismo de alto en el visor: la proporción del archivo
+ * (ancho / alto) y qué parte de su alto ocupa el cuerpo (las enteras tienen aire arriba y abajo; la de espalda, casi nada).
+ */
+export const MEDIDAS_DE_LA_FIGURA: Readonly<Record<FiguraDeLaGuia, { readonly proporcion: number; readonly cuerpo: number }>> = {
+  MUJER_FRENTE: { proporcion: 900 / 1350, cuerpo: 0.94 },
+  HOMBRE_FRENTE: { proporcion: 900 / 1350, cuerpo: 0.94 },
+  HOMBRE_ESPALDA: { proporcion: 320 / 944, cuerpo: 0.99 },
+};
+
+/** El tamaño de la figura para que el cuerpo mida `altoDelCuerpo` dp. */
+export function tamanoDeLaFigura(figura: FiguraDeLaGuia, altoDelCuerpo: number): { readonly ancho: number; readonly alto: number } {
+  const m = MEDIDAS_DE_LA_FIGURA[figura];
+  const alto = Math.round(altoDelCuerpo / m.cuerpo);
+  return { ancho: Math.round(alto * m.proporcion), alto };
+}
+
+/**
+ * Cómo se ve la guía en el visor:
+ * - antes de sacar o elegir, **sola**, entera, sobre el fondo de la lámina;
+ * - sobre una foto de la cámara, **encima**, semitransparente, para revisar que la persona quedó dentro;
+ * - con una foto de la galería, **de referencia**, chica y arriba: esa foto puede tener otro encuadre, y encima confundiría.
+ * Si la persona la ocultó, ninguna (la foto queda sola). La cámara del teléfono no muestra la guía en su visor (es la del
+ * sistema, por `expo-image-picker`): la guía dentro del visor pide `expo-camera`, un módulo nativo nuevo.
+ */
+export type ModoDeLaGuia = 'SOLA' | 'ENCIMA' | 'REFERENCIA' | 'OCULTA';
+export function modoDeLaGuia(foto: { readonly origen: 'camara' | 'galeria' } | null, visible: boolean): ModoDeLaGuia {
+  if (!visible) return 'OCULTA';
+  if (foto === null) return 'SOLA';
+  return foto.origen === 'camara' ? 'ENCIMA' : 'REFERENCIA';
+}
+
+/** Qué tan opaca va la guía en cada modo: entera sola; sobre la foto, que se vea la foto. */
+export const OPACIDAD_DE_LA_GUIA: Readonly<Record<Exclude<ModoDeLaGuia, 'OCULTA'>, number>> = { SOLA: 0.9, ENCIMA: 0.45, REFERENCIA: 0.9 };
+
 /** La silueta de cada pose, en un lienzo de 70 × 150: la cabeza y el cuerpo, con o sin el perfil. */
 export const SILUETA_DE_LA_POSE: Readonly<Record<PoseDeChequeo, { readonly cabeza: { readonly cx: number; readonly cy: number; readonly r: number }; readonly cuerpo: string; readonly linea: string | null }>> = {
   FRONT: { cabeza: { cx: 35, cy: 18, r: 13 }, cuerpo: 'M14 40h42l6 54h-12l-2 54H22l-2-54H8z', linea: null },

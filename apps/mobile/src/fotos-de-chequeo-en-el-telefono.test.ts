@@ -11,7 +11,26 @@
 import { describe, expect, test } from '@jest/globals';
 import { CAPACIDAD_FOTOS_DE_CHEQUEO, COPY_COMPARTIR, COPY_FOTOS_DE_CHEQUEO as C, LoQueSePuedeCompartirResponseSchema, VERSION_VIGENTE } from '@be/domain';
 import { interruptoresDe, lineaDe, marcadasAlEntrar, pedidoDeUnaCosa } from './compartir-en-el-telefono';
-import { chequeoEnInicio, cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, pospuestoDesdeHoy, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
+import {
+  chequeoEnInicio,
+  cuantasFotos,
+  diaAnterior,
+  diaPosterior,
+  etiquetaDeLaFoto,
+  guiaDeLaPose,
+  MEDIDAS_DE_LA_FIGURA,
+  modoDeLaGuia,
+  OPACIDAD_DE_LA_GUIA,
+  pasoDeLaPose,
+  pedidoDelChequeo,
+  poseSiguiente,
+  pospuestoDesdeHoy,
+  quienesLasVen,
+  sePuedeGuardar,
+  sexoDeLaGuia,
+  SILUETA_DE_LA_POSE,
+  tamanoDeLaFigura,
+} from './fotos-de-chequeo-en-el-telefono';
 import { anterior, moduloDe, textoDeVolverA } from './navegacion';
 
 // Como en las demás pruebas de la APK: sin los tipos de Node en el tsconfig de Expo.
@@ -53,6 +72,63 @@ describe('la captura, pose por pose', () => {
     expect(quienesLasVen([])).toBe(C.noLasVeNadie);
     expect(quienesLasVen([{ professional: { identityId: PAZ, displayName: 'Lic. Paz' }, since: '2026-12-01T12:00:00.000Z' }])).toBe('Las ve: Lic. Paz.');
     expect(etiquetaDeLaFoto('BACK', '4/12/2026')).toBe('Foto de espalda, del 4/12/2026');
+  });
+});
+
+describe('la silueta de Antropometría como guía (pedido del 21/12)', () => {
+  // Mutaciones que ponen esto en rojo: usar la figura de frente para la espalda de una mujer, elegir un cuerpo cuando el
+  // perfil no dice el sexo, o dibujar la figura encima de una foto de la galería (puede tener otro encuadre).
+  test('de frente, la figura de mujer o de hombre según el perfil; de espalda, solo la de hombre; de perfil, el contorno', () => {
+    expect(guiaDeLaPose('FRONT', 'MUJER')).toEqual({ tipo: 'FIGURA', figura: 'MUJER_FRENTE', sexo: 'MUJER' });
+    expect(guiaDeLaPose('FRONT', 'HOMBRE')).toEqual({ tipo: 'FIGURA', figura: 'HOMBRE_FRENTE', sexo: 'HOMBRE' });
+    expect(guiaDeLaPose('BACK', 'HOMBRE')).toEqual({ tipo: 'FIGURA', figura: 'HOMBRE_ESPALDA', sexo: 'HOMBRE' });
+    expect(guiaDeLaPose('BACK', 'MUJER')).toEqual({ tipo: 'CONTORNO' });
+    expect(guiaDeLaPose('SIDE', 'MUJER')).toEqual({ tipo: 'CONTORNO' });
+    expect(guiaDeLaPose('SIDE', 'HOMBRE')).toEqual({ tipo: 'CONTORNO' });
+  });
+
+  test('sin el sexo del perfil («Prefiero no decirlo», sin leer), el contorno en las tres poses', () => {
+    expect(sexoDeLaGuia('FEMENINO')).toBe('MUJER');
+    expect(sexoDeLaGuia('MASCULINO')).toBe('HOMBRE');
+    expect(sexoDeLaGuia('NO_INDICA')).toBeNull();
+    expect(sexoDeLaGuia(null)).toBeNull();
+    expect(sexoDeLaGuia(undefined)).toBeNull();
+    for (const pose of ['FRONT', 'SIDE', 'BACK'] as const) expect(guiaDeLaPose(pose, null)).toEqual({ tipo: 'CONTORNO' });
+  });
+
+  test('sola antes de sacar; encima de la foto de la cámara; de referencia con la de la galería; oculta si se pidió', () => {
+    expect(modoDeLaGuia(null, true)).toBe('SOLA');
+    expect(modoDeLaGuia({ origen: 'camara' }, true)).toBe('ENCIMA');
+    expect(modoDeLaGuia({ origen: 'galeria' }, true)).toBe('REFERENCIA');
+    expect(modoDeLaGuia(null, false)).toBe('OCULTA');
+    expect(modoDeLaGuia({ origen: 'camara' }, false)).toBe('OCULTA');
+    // Encima de la foto, semitransparente: la foto se tiene que ver.
+    expect(OPACIDAD_DE_LA_GUIA.ENCIMA).toBeLessThan(0.6);
+    expect(OPACIDAD_DE_LA_GUIA.ENCIMA).toBeGreaterThan(0.2);
+  });
+
+  test('las figuras miden lo mismo de cuerpo, y entran en el visor (340 dp)', () => {
+    const frente = tamanoDeLaFigura('MUJER_FRENTE', 300);
+    const espalda = tamanoDeLaFigura('HOMBRE_ESPALDA', 300);
+    expect(frente.alto).toBeLessThanOrEqual(340);
+    expect(espalda.alto).toBeLessThanOrEqual(340);
+    expect(Math.abs(frente.alto * MEDIDAS_DE_LA_FIGURA.MUJER_FRENTE.cuerpo - espalda.alto * MEDIDAS_DE_LA_FIGURA.HOMBRE_ESPALDA.cuerpo)).toBeLessThan(2);
+    expect(frente.ancho).toBe(Math.round(frente.alto * (900 / 1350)));
+  });
+
+  test('la pantalla usa las figuras de Antropometría, lee el perfil, explica la silueta y la oculta con un botón', () => {
+    const pantalla = leer('pantallas/fotos-de-chequeo.tsx');
+    expect(pantalla).toContain("require('../../assets/figura/mujer-entero.png')");
+    expect(pantalla).toContain("require('../../assets/figura/hombre-entero.png')");
+    expect(pantalla).toContain("require('../../assets/zonas/be-body-m-back.webp')");
+    expect(pantalla).toMatch(/sexoDeLaGuia\(perfil\.r\?\.ok \? perfil\.r\.datos\.data\.sex : null\)/);
+    expect(pantalla).toMatch(/<Parrafo tenue>\{modo === 'REFERENCIA' \? `\$\{C\.siluetaDeReferencia\} \$\{C\.paraQueLaSilueta\}` : C\.paraQueLaSilueta\}<\/Parrafo>/);
+    // Regla del 14/12: ocultarla es una acción, así que es un botón (no un texto tocable).
+    expect(pantalla).toMatch(/<Boton texto=\{conSilueta \? C\.ocultarLaSilueta : C\.mostrarLaSilueta\}/);
+    // TalkBack: el visor dice qué guía se ve (la figura de mujer o de hombre, o un contorno).
+    expect(pantalla).toMatch(/accessibilityLabel=\{etiquetaDelVisor\(pose, guia, modo, fase\.tipo === 'revisar'\)\}/);
+    expect(C.guiaConFiguraParaLeer('Frente', 'mujer')).toBe('Guía de pose: frente. La silueta de una figura de mujer, para ubicarte en el mismo lugar cada vez.');
+    expect(C.guiaConFiguraParaLeer('Perfil', null)).toBe('Guía de pose: perfil. Un contorno simple, para ubicarte en el mismo lugar cada vez.');
   });
 });
 
