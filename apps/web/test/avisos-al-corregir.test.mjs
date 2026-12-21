@@ -84,6 +84,6 @@ test('TEST-EDP-005 · los formularios usan los avisos vivos: se muestran al envi
   const formulario = leer('components/formulario.tsx');
   assert.match(formulario, /if \(hayErrores\) ref\.current\?\.focus\(\);\n\s*\/\/ A propósito depende solo del envío \(intento\), no de la lista\.\n\s*\}, \[intento\]\);/);
   assert.match(formulario, /role="status" aria-live="polite" data-anuncio-de-los-avisos/);
-  // Invitar: elegir un área corrige su aviso.
-  assert.match(leer('app/pro/invitar-persona.tsx'), /if \(e\.target\.value && errorDeArea === COPY_INVITACION\.elegirArea\) setErrorDeArea\(undefined\);/);
+  // Invitar: marcar un área corrige su aviso. DL-243: el desplegable pasó a casillas (TEST-INVG-060).
+  assert.match(leer('app/pro/invitar-persona.tsx'), /if \(marcar && errorDeArea === COPY_INVITACION\.marcarUnArea\) setErrorDeArea\(undefined\);/);
 });
