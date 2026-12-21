@@ -712,15 +712,36 @@
 /* En el teléfono, la esfera chica y a un costado: el título y «Quiero empezar» entran en la primera pantalla. */
 @media (max-width: 900px) { .pt-servicio .pt-astro { width: min(66vw, 380px); margin: -4vw -12vw -8vw auto; } }
 .pt-servicio__lupas { margin-top: clamp(40px, 6vw, 64px); }
-.pt-servicio__informe { display: grid; gap: 28px; margin-top: clamp(32px, 5vw, 56px); }
-@media (min-width: 1024px) {
-  .pt-servicio__informe { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr; align-items: start; }
-  .pt-servicio__informe > .pt-figura:first-child { grid-column: 1; }
-  .pt-servicio__informe > .pt-figura:nth-child(2) { grid-column: 1; }
-  .pt-servicio__informe > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+/* Las láminas reales de un cliente: en el teléfono, una al lado de la otra para deslizar (la siguiente asoma, así se
+   entiende que hay más); desde 1024 px, las tres a la vista. */
+.pt-servicio__hojas {
+  list-style: none; margin: clamp(32px, 5vw, 56px) -16px 0; padding: 0 16px 8px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 14px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; overscroll-behavior-x: contain;
 }
-/* La lámina entera: en la portada se recorta a la altura del tronco; acá es la pieza que se lleva la persona. */
-.pt-servicio .pt-marco--lamina img { max-height: none; }
+.pt-servicio__hojas > li { scroll-snap-align: start; min-width: 0; }
+.pt-servicio__hoja { margin: 0; }
+.pt-servicio__hoja a { display: block; border-radius: 14px; }
+.pt-servicio__hoja a:focus-visible { outline: 2px solid var(--pt-foco); outline-offset: 3px; }
+.pt-servicio__hoja img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 18px 40px -18px var(--pt-sombra); }
+.pt-servicio__hoja figcaption { margin-top: 12px; font-size: .95rem; color: var(--pt-tenue); }
+.pt-servicio__hoja figcaption b { color: var(--pt-tinta); font-weight: 600; }
+.pt-servicio__nota { margin-top: 14px; font: 400 .74rem/1.5 var(--pt-f-dato); letter-spacing: .02em; color: var(--pt-tenue); }
+@media (min-width: 640px) and (max-width: 1023px) { .pt-servicio__hojas { grid-auto-columns: 46%; } }
+@media (min-width: 1024px) {
+  .pt-servicio__deslizar { display: none; }
+  .pt-servicio__hojas { margin-inline: 0; padding: 0; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); overflow: visible; }
+}
+/* El video de una toma: en el teléfono, a lo ancho pero sin pasar de 420 px; en pantallas anchas, al lado de su texto. */
+.pt-servicio__toma { display: grid; gap: 24px; margin-top: clamp(48px, 7vw, 88px); }
+.pt-servicio__video { margin: 0; width: 100%; max-width: 420px; }
+@media (max-width: 899px) { .pt-servicio__toma-texto { order: -1; } .pt-servicio__video { max-width: min(80vw, 340px); } }
+.pt-servicio__video video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 16px; background: var(--pt-papel-2); box-shadow: 0 18px 40px -18px var(--pt-sombra); }
+.pt-servicio__toma-texto { display: grid; gap: 14px; align-content: center; max-width: 34rem; }
+.pt-servicio__toma-antetitulo { font: 500 .74rem/1 var(--pt-f-dato); letter-spacing: .14em; text-transform: uppercase; color: var(--pt-acento-texto); }
+.pt-servicio__toma-texto h3 { font: 400 clamp(1.7rem, 4vw, 2.4rem)/1.1 var(--pt-f-titulo); letter-spacing: -.02em; text-wrap: balance; }
+.pt-servicio__toma-texto > p:not([class]) { color: var(--pt-tenue); font-size: 1.05rem; line-height: 1.6; }
+@media (min-width: 900px) { .pt-servicio__toma { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); align-items: center; } }
 .pt-servicio__empezar { display: grid; gap: 32px; }
 @media (min-width: 1024px) { .pt-servicio__empezar { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(48px, 6vw, 112px); align-items: start; } }
 .pt-interes { display: grid; gap: 22px; border: 1px solid var(--pt-linea-fuerte); border-radius: 16px; padding: 22px 18px 24px; background: var(--pt-banda); }
