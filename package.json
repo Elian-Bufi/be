@@ -24,7 +24,10 @@
     "next": {
       "postcss": "8.5.28"
     },
-    "effect": "3.22.4"
+    "effect": "3.22.4",
+    "simple-plist": {
+      "plist": "5.0.1"
+    }
   },
   "scripts": {
     "prisma:generate": "prisma generate",
