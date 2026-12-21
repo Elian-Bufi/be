@@ -21,6 +21,10 @@
  *   la define hoy, y `test` es el único ambiente que existe. En `production` los avisos no aparecen nunca.
  * - BE_AVISOS_DE_PRUEBA: el interruptor, tal cual (vacío si no está). «no» apaga los avisos fuera de producción.
  * Ninguna de las dos es secreta: van en el JS del website.
+ *
+ * Página del servicio de seguimiento (/seguimiento, pedido de Elián del 21/12): BE_WHATSAPP_DEL_SERVICIO es el número de
+ * WhatsApp al que llegan los interesados, con el código de país (54 9 …). Es optativo y público (está en la página). Sin
+ * él, el formulario copia el mensaje para mandarlo por Instagram. Con algo que no es un número de teléfono, el build falla.
  * @type {import('next').NextConfig}
  */
 import { readFileSync } from 'node:fs';
@@ -32,6 +36,7 @@ const apiBaseUrl = (process.env.BE_API_BASE_URL ?? '').replace(/\/+$/, '');
 const googleWebClientId = (process.env.BE_GOOGLE_WEB_CLIENT_ID ?? '').trim();
 const ambiente = (process.env.BE_AMBIENTE ?? '').trim() || (desarrollo ? 'development' : 'test');
 const avisosDePrueba = process.env.BE_AVISOS_DE_PRUEBA ?? '';
+const whatsappDelServicio = (process.env.BE_WHATSAPP_DEL_SERVICIO ?? '').replace(/[\s+()-]/g, '');
 
 if (process.env.RENDER && !/^https:\/\/[a-z0-9.-]+$/i.test(apiBaseUrl)) {
   throw new Error('BE_API_BASE_URL es obligatoria en el build de Render: origen https de la API, sin ruta (DL-030)');
@@ -39,6 +44,10 @@ if (process.env.RENDER && !/^https:\/\/[a-z0-9.-]+$/i.test(apiBaseUrl)) {
 // La misma forma que exige la API (apps/api/src/config/entorno.ts).
 if (googleWebClientId && !/^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/.test(googleWebClientId)) {
   throw new Error('BE_GOOGLE_WEB_CLIENT_ID no tiene la forma de un client ID de Google (…apps.googleusercontent.com) (DL-138)');
+}
+
+if (whatsappDelServicio && !/^\d{10,15}$/.test(whatsappDelServicio)) {
+  throw new Error('BE_WHATSAPP_DEL_SERVICIO tiene que ser un número de teléfono con el código de país, solo dígitos (54 9 …)');
 }
 
 const nextConfig = {
@@ -61,6 +70,7 @@ const nextConfig = {
     // WP-USO-FINAL UF-08: el ambiente y el interruptor de los avisos de prueba (ver arriba).
     BE_AMBIENTE: ambiente,
     BE_AVISOS_DE_PRUEBA: avisosDePrueba,
+    BE_WHATSAPP_DEL_SERVICIO: whatsappDelServicio,
     // WP-TABLERO-ALTA-GAMA TB-12: el interruptor del cajón «De a una». Solo «si» lo prende; Render no lo define.
     BE_CAJON_DE_A_UNA: process.env.BE_CAJON_DE_A_UNA === 'si' ? 'si' : '',
   },

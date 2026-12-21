@@ -704,3 +704,46 @@
   .pt *, .pt *::before, .pt *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 @media (prefers-reduced-motion: no-preference) { html:has(.pt) { scroll-behavior: smooth; } }
+
+/* ---------- La página del servicio de seguimiento (/seguimiento, pedido de Elián del 21/12) ----------
+   Primero el teléfono: una columna, campos de 48 px y letra de 16 px (el iPhone no se acerca al tocar un campo); en
+   pantallas anchas, el ciclo en cuatro pasos, el informe en dos columnas y el formulario al lado de su título. */
+@media (min-width: 901px) { .pt-pasos--cuatro { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* En el teléfono, la esfera chica y a un costado: el título y «Quiero empezar» entran en la primera pantalla. */
+@media (max-width: 900px) { .pt-servicio .pt-astro { width: min(66vw, 380px); margin: -4vw -12vw -8vw auto; } }
+.pt-servicio__lupas { margin-top: clamp(40px, 6vw, 64px); }
+.pt-servicio__informe { display: grid; gap: 28px; margin-top: clamp(32px, 5vw, 56px); }
+@media (min-width: 1024px) {
+  .pt-servicio__informe { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto 1fr; align-items: start; }
+  .pt-servicio__informe > .pt-figura:first-child { grid-column: 1; }
+  .pt-servicio__informe > .pt-figura:nth-child(2) { grid-column: 1; }
+  .pt-servicio__informe > :last-child { grid-column: 2; grid-row: 1 / span 2; }
+}
+/* La lámina entera: en la portada se recorta a la altura del tronco; acá es la pieza que se lleva la persona. */
+.pt-servicio .pt-marco--lamina img { max-height: none; }
+.pt-servicio__empezar { display: grid; gap: 32px; }
+@media (min-width: 1024px) { .pt-servicio__empezar { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(48px, 6vw, 112px); align-items: start; } }
+.pt-interes { display: grid; gap: 22px; border: 1px solid var(--pt-linea-fuerte); border-radius: 16px; padding: 22px 18px 24px; background: var(--pt-banda); }
+@media (min-width: 600px) { .pt-interes { padding: 28px 30px 30px; } }
+.pt-interes__titulo { font: 500 .7rem/1 var(--pt-f-dato); letter-spacing: .12em; text-transform: uppercase; color: var(--pt-tenue); }
+.pt-interes__campo { display: grid; gap: 8px; }
+.pt-interes__campo label, .pt-interes__opciones legend { font-weight: 500; font-size: .95rem; }
+.pt-interes__campo label span { color: var(--pt-tenue); font-weight: 400; }
+.pt-interes input:not([type=radio]), .pt-interes textarea {
+  width: 100%; min-height: 48px; padding: 12px 14px; font: 400 16px/1.4 var(--pt-f-texto); color: var(--pt-tinta);
+  background: var(--pt-papel); border: 1px solid var(--pt-linea-fuerte); border-radius: 10px;
+}
+.pt-interes textarea { resize: vertical; }
+.pt-interes input:not([type=radio]):focus-visible, .pt-interes textarea:focus-visible { outline: 2px solid var(--pt-foco); outline-offset: 1px; border-color: var(--pt-acento); }
+.pt-interes input::placeholder { color: var(--pt-tenue); }
+.pt-interes__opciones { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; }
+.pt-interes__opciones legend { padding: 0; margin-bottom: 10px; }
+.pt-interes__opciones .pt-opcion { min-height: 44px; }
+.pt-interes__opciones .pt-opcion:has(input:checked) { border-color: var(--pt-acento); background: var(--pt-papel); }
+.pt-interes__envio { display: grid; gap: 12px; }
+.pt-interes__envio .pt-boton { width: 100%; justify-content: center; min-height: 52px; }
+@media (min-width: 600px) { .pt-interes__envio .pt-boton { width: auto; justify-self: start; } }
+.pt-interes__nota { font-size: .86rem; color: var(--pt-tenue); }
+.pt-interes__nota a { color: var(--pt-acento-texto); }
+.pt-servicio__cierre { padding-bottom: 0; }
+.pt-servicio__cierre .pt-cierre__centro { padding-bottom: clamp(56px, 8vw, 96px); }

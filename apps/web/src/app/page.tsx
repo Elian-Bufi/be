@@ -11,10 +11,9 @@ import { Astro } from '../components/presentacion/astro';
 import { Lupa, Marco, Telefono } from '../components/presentacion/capturas';
 import { CarruselDeTelefonos } from '../components/presentacion/carrusel-de-telefonos';
 import { Carriles } from '../components/presentacion/carriles';
-import { DatosDeLaLamina } from '../components/presentacion/datos-de-la-lamina';
-import { LaminaDeMuestra } from '../components/presentacion/lamina-de-muestra';
 import { epley, numero, RANGO_DEL_PLAN, SERIES_DE_NOVIEMBRE } from '../components/presentacion/muestra';
 import { MuestraEnElTiempo } from '../components/presentacion/muestra-en-el-tiempo';
+import { Cabeza, Lamina, Paso, Pregunta } from '../components/presentacion/piezas';
 import { Precios } from '../components/presentacion/precios';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../lib/ambiente';
 import { COPY_DESCARGA } from '../lib/descarga-de-la-app';
@@ -716,20 +715,6 @@ function ultimaSesion() {
   return `Última sesión: 4 × ${repeticiones} con ${numero(carga)} kg · 1RM estimado (Epley) ≈ ${numero(epley(carga, repeticiones), 1)} kg`;
 }
 
-/** El encabezado de una sección: la regla con su número, el título y, si hay, la bajada. `partida`: la bajada al costado. */
-function Cabeza({ numero, antetitulo, id, titulo, partida = false, children }: { numero: string; antetitulo: string; id: string; titulo: ReactNode; partida?: boolean; children?: ReactNode }) {
-  return (
-    <div className={`pt-cabeza${partida ? ' pt-cabeza--partida' : ''}`}>
-      <p className="pt-regla">
-        <b>{numero}</b>
-        {antetitulo}
-      </p>
-      <h2 id={id}>{titulo}</h2>
-      {children ? <p className="pt-bajada">{children}</p> : null}
-    </div>
-  );
-}
-
 /** Una columna de «El día a día»: cómo se hace hoy y cómo se hace con BE, del lado del trabajo del profesional. */
 function Comparacion({ que, hoy, children }: { que: string; hoy: string; children: ReactNode }) {
   return (
@@ -785,58 +770,6 @@ function Capitulo({
   );
 }
 
-/**
- * Una lámina: un gráfico propio con datos de muestra, numerado como en una revista, con su leyenda y, si tiene, su pie y
- * sus datos en una tabla. En una banda Azul noche (`noche`), va en una caja; en el blanco, con un filete arriba.
- */
-function Lamina({
-  numero,
-  titulo,
-  detalle,
-  leyenda,
-  grafico,
-  resumen,
-  pie,
-  datos = false,
-  noche = false,
-}: {
-  numero: string;
-  titulo: string;
-  detalle: string;
-  leyenda?: ReactNode;
-  grafico: 'nutricion' | 'series' | 'composicion' | 'medidas' | 'diario';
-  resumen: string;
-  pie?: ReactNode;
-  datos?: boolean;
-  noche?: boolean;
-}) {
-  const lamina = (
-    <div className={`pt-lamina${noche ? ' pt-lamina--noche' : ''}`}>
-      <div className="pt-lamina__cabeza">
-        <p className="pt-lamina__titulo">
-          <span className="pt-lamina__n">Lámina {numero}</span>
-          {titulo}
-          <span>{detalle}</span>
-        </p>
-        <span className="pt-chip">Datos de muestra</span>
-      </div>
-      {leyenda ? (
-        <div className="pt-leyenda" aria-hidden="true">
-          {leyenda}
-        </div>
-      ) : null}
-      <LaminaDeMuestra grafico={grafico} titulo={`Lámina ${numero}: ${titulo}, con datos de muestra`} resumen={resumen} />
-      {pie || datos ? (
-        <div className="pt-lamina__pie">
-          {pie ? <span>{pie}</span> : null}
-          {datos && grafico !== 'medidas' && grafico !== 'diario' ? <DatosDeLaLamina grafico={grafico} /> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-  return noche ? lamina : <figure className="pt-figura">{lamina}</figure>;
-}
-
 /** Una imagen apilada dentro de un marco, con su recorte para el teléfono. */
 function Imagen({
   archivo,
@@ -877,28 +810,5 @@ function PasoDeLaApp({ numero, titulo, texto, centro = false, children }: { nume
         <p>{texto}</p>
       </div>
     </li>
-  );
-}
-
-/** Un paso de «Cómo funciona», con su número. */
-function Paso({ numero, titulo, children }: { numero: number; titulo: string; children: ReactNode }) {
-  return (
-    <li className="pt-paso">
-      <span className="pt-paso__n" aria-hidden="true">
-        {numero}
-      </span>
-      <h3>{titulo}</h3>
-      <p>{children}</p>
-    </li>
-  );
-}
-
-/** Una pregunta frecuente que se abre y se cierra sin JavaScript. */
-function Pregunta({ titulo, abierta = false, children }: { titulo: string; abierta?: boolean; children: ReactNode }) {
-  return (
-    <details className="pt-pregunta" open={abierta}>
-      <summary className="pt-pregunta__titulo">{titulo}</summary>
-      <p>{children}</p>
-    </details>
   );
 }
