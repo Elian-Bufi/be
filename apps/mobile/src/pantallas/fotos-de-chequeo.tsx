@@ -90,7 +90,7 @@ export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; 
   const pedir = useCallback(() => api.misFotosDeChequeo(token), [token]);
   const { r, cargar } = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, pedir, sesionPerdida);
   // Pedido del 21/12: la guía es la figura de Antropometría según el sexo del perfil (la misma lectura que Mis datos y Mi
-  // evolución). Mientras se lee, o si no se pudo, la guía es el contorno simple.
+  // evolución). Mientras se lee, ninguna guía (un lugar del mismo tamaño, sin el salto del contorno a la figura); si no se pudo leer, el contorno simple.
   const pedirElPerfil = useCallback(() => api.consultarPerfilPropio(token), [token]);
   const perfil = useLecturaRecordada(token, 'perfil-propio', pedirElPerfil, sesionPerdida);
   const sexo = sexoDeLaGuia(perfil.r?.ok ? perfil.r.datos.data.sex : null);
@@ -119,6 +119,7 @@ export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; 
         token={token}
         hoy={datos.today}
         sexo={sexo}
+        perfilCargando={perfil.r === null}
         sesionPerdida={sesionPerdida}
         alTerminar={(guardado) => {
           setNuevo(false);
@@ -294,7 +295,7 @@ type Fase =
  * achica al elegirla y se sube al guardar; si algo falla, lo ya subido no se vuelve a subir (`mediaId`) y el chequeo se
  * reintenta con la misma clave.
  */
-function NuevoChequeo({ token, hoy, sexo, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
+function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; perfilCargando: boolean; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
   const [pose, setPose] = useState<PoseDeChequeo>(POSES_DE_CHEQUEO[0]);
   const [fase, setFase] = useState<Fase>({ tipo: 'guia' });
   // La silueta se puede ocultar (y volver a mostrar) con un botón; vale para todo el chequeo en curso.
@@ -460,7 +461,12 @@ function NuevoChequeo({ token, hoy, sexo, sesionPerdida, alTerminar }: { token: 
         {fase.tipo === 'revisar' ? <Image source={{ uri: fase.foto.uri }} style={estilos.fotoDelVisor} resizeMode="contain" /> : null}
         {modo === 'OCULTA' ? null : (
           <View style={modo === 'REFERENCIA' ? estilos.guiaDeReferencia : estilos.guia} pointerEvents="none">
-            <GuiaDePose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} />
+            {perfilCargando ? (
+              // Revisión de PCE (aviso 204): mientras llega el perfil, el lugar de la guía vacío y del mismo tamaño.
+              <View style={{ width: ((modo === 'REFERENCIA' ? 96 : 300) * 70) / 150, height: modo === 'REFERENCIA' ? 96 : 300 }} />
+            ) : (
+              <GuiaDePose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} />
+            )}
           </View>
         )}
       </View>
