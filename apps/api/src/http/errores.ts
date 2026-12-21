@@ -128,8 +128,10 @@ export const errores = {
    * Una invitación que no existe, un token o un código mal escritos, o un profesional que ya no está disponible: el mismo
    * 404, sin oráculo (08 §24.5). El motivo real queda solo en la auditoría.
    */
-  invitacionNoEncontrada: (motivo: 'INVITACION_DESCONOCIDA' | 'PROFESIONAL_NO_DISPONIBLE') =>
+  invitacionNoEncontrada: (motivo: 'INVITACION_DESCONOCIDA' | 'PROFESIONAL_NO_DISPONIBLE' | 'INVITACION_DE_UN_GRUPO' | 'NINGUN_AREA_DISPONIBLE') =>
     new ErrorDeApi(404, CodigoDeError.RESOURCE_NOT_FOUND, 'Recurso no encontrado.', undefined, motivo),
+  /** DL-243: las áreas de un grupo en las que el profesional no está habilitado, cada una con su ruta (`scopes[i].code`). */
+  alcancesNoDisponibles: (issues: ValidationIssue[]) => new ErrorDeApi(422, CodigoDeError.SCOPE_NOT_AVAILABLE, 'El alcance no está disponible.', { issues }),
   invitacionVencida: () => new ErrorDeApi(422, CodigoDeError.INVITATION_EXPIRED, 'La invitación venció. Pedile al profesional una nueva.'),
   invitacionUsada: () => new ErrorDeApi(422, CodigoDeError.INVITATION_USED, 'La invitación ya se usó: es de un solo uso.'),
   invitacionAnulada: () => new ErrorDeApi(422, CodigoDeError.INVITATION_REVOKED, 'El profesional anuló esta invitación.'),
