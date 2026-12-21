@@ -23,6 +23,15 @@
         /* El fondo de Azul noche, como el de la ventana de la APK (app.config.ts, FONDO). */
         background-color: #011325;
       }
+      /* El alto visible del navegador (100dvh sigue a la barra de direcciones). Nada se desplaza fuera de la app: el
+         que desplaza es cada pantalla. */
+      @supports (height: 100dvh) {
+        html,
+        body {
+          height: 100dvh;
+        }
+      }
+      html,
       body {
         overflow: hidden;
         overscroll-behavior: none;
@@ -31,6 +40,7 @@
         display: flex;
         height: 100%;
         flex: 1;
+        overflow: hidden;
       }
     </style>
   </head>

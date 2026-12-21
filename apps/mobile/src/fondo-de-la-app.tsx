@@ -14,7 +14,7 @@
  *   cantidad de pasadas queda igual que en la muestra.
  */
 import { useContext } from 'react';
-import { Dimensions, Image, PixelRatio, useWindowDimensions, View } from 'react-native';
+import { Dimensions, Image, PixelRatio, Platform, useWindowDimensions, View } from 'react-native';
 import { useApariencia } from './contexto-de-apariencia';
 import { mosaicoDelGrano, recetaDelFondo } from './receta-de-vidrio';
 import { estilosPorTema, PALETAS } from './tema';
@@ -27,8 +27,9 @@ export function FondoDeLaApp() {
   const { tema } = useApariencia();
   const { altoContraste } = useContext(NivelDeVidrio);
   if (altoContraste) return null;
-  // La ventana puede no contar la barra del sistema: el fondo cubre la pantalla entera.
-  const alto = Math.max(height, Dimensions.get('screen').height);
+  // La ventana puede no contar la barra del sistema: el fondo cubre la pantalla entera. En el navegador, la pantalla es
+  // más alta que la ventana (la barra de direcciones) y lo que se pasa agranda la página: ahí, solo la ventana.
+  const alto = Platform.OS === 'web' ? height : Math.max(height, Dimensions.get('screen').height);
   const grano = mosaicoDelGrano(PALETAS[tema], width, alto, PixelRatio.get());
   return (
     <View
@@ -36,7 +37,7 @@ export function FondoDeLaApp() {
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[estilos.fondo, { width, height: alto, experimental_backgroundImage: recetaDelFondo(PALETAS[tema], tema, width, alto) }]}
+      style={[estilos.fondo, Platform.OS === 'web' ? estilos.recortado : null, { width, height: alto, experimental_backgroundImage: recetaDelFondo(PALETAS[tema], tema, width, alto) }]}
     >
       {grano?.piezas.map((p) => (
         <Image key={`${p.left}-${p.top}`} source={GRANO} fadeDuration={0} style={[estilos.grano, { left: p.left, top: p.top, width: grano.lado, height: grano.lado }]} />
@@ -47,5 +48,8 @@ export function FondoDeLaApp() {
 
 const estilos = estilosPorTema(() => ({
   fondo: { position: 'absolute', top: 0, left: 0 },
+  // App web: el último mosaico del grano se pasa del borde (256 px cada uno). En el teléfono lo recorta la pantalla; en
+  // el navegador ensancharía la página, y Chrome en Android la alejaría para que entre (la app quedaba a media altura).
+  recortado: { overflow: 'hidden' },
   grano: { position: 'absolute' },
 }));
