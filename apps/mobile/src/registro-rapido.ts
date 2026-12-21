@@ -16,6 +16,8 @@
  *   la casilla: lo escrito lleva `PERSON` y lo completado con el plan, `PLAN`; la serie `AS_PLANNED` va sin el campo.
  * - **Nunca se fabrica una serie** (SET_WITHOUT_DATA): si el plan de una serie no trae ni carga ni un número de
  *   repeticiones (por ejemplo, «10–12 rep.»), tildarla sin escribir no alcanza, y el recorrido pide anotarlo.
+ * - **Un ejercicio por tiempo** (`esPorTiempo`, 17/12): la plancha, con «Tiempo 30 s» en los parámetros y series sin
+ *   repeticiones ni carga, se anota con cuánto duró cada serie, como el cardio, y no pide la carga ni las repeticiones.
  * - **Un ejercicio sin tildar no se manda**: queda como no hecho. Con «Hice algo distinto» y nada tildado, la sesión se
  *   registra resumida (`EXERCISE_OR_SESSION`), con la frase elegida y la nota como resumen: el dominio exige un texto.
  * - **La condición** es «Realizada» solo con «Hice todo lo planificado» y todo tildado; si no, «Realizada con desvío».
@@ -51,7 +53,7 @@ import {
 } from '@be/domain';
 import { fechaCorta } from './formato';
 import { esfuerzoParaMostrar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
-import { FILA_VACIA, serieAlTildar, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
+import { FILA_VACIA, serieAlTildar, sinNumerosEnElPlan, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
 import { leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────
@@ -144,6 +146,11 @@ export const TEXTOS_DEL_REGISTRO_RAPIDO = {
   anotarLaDuracionEnElPasoSiguiente: 'Anotá cuánto duró en el paso siguiente.',
   faltaLaDuracion: (ejercicio: string) => `${ejercicio}: anotá cuánto duró.`,
   revisaLaDuracion: (ejercicio: string) => `${ejercicio}: revisá cuánto duró.`,
+  /** 17/12: un ejercicio por tiempo (la plancha) se registra con cuánto duró cada serie, no con la carga o las repeticiones. */
+  cuantoDuro: 'Cuánto duró',
+  ayudaDeCuantoDuro: 'Minutos y segundos (1:30) o solo segundos (45).',
+  escribiCuantoDuro: 'Escribí cuánto duró la serie, por ejemplo 45 o 1:30.',
+  faltaLaDuracionDeLaSerie: (ejercicio: string, n: number | null) => `${ejercicio}, ${n === null ? 'calentamiento' : `serie ${n}`}: anotá cuánto duró.`,
   revisaUnValor: (ejercicio: string, n: number | null) => `${ejercicio}, ${n === null ? 'calentamiento' : `serie ${n}`}: revisá lo que escribiste.`,
   sinPlanDeLaSerie: 'No pudimos leer el plan de cada serie. Sin él no se puede registrar con lo planificado: probá de nuevo.',
   yaEstabaRegistrada: 'Esta sesión ya estaba registrada.',
@@ -187,7 +194,9 @@ export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial
   const conCalentamiento = (texto: string) => (calentamiento > 0 ? `${texto} + ${COPY_TIPOS_DE_SERIE.deCalentamiento(calentamiento)}` : texto);
   const n = efectivas.length;
   if (n === 0) return COPY_TIPOS_DE_SERIE.deCalentamiento(calentamiento);
-  const reps = porSerie(efectivas.map(repeticionesDe));
+  // 17/12: una plancha se lee con su tiempo («3 × 30 s»), no como «3 series».
+  const tiempo = esPorTiempo(p) ? (tiempoDelPlan(p)?.texto ?? null) : null;
+  const reps = tiempo ?? porSerie(efectivas.map(repeticionesDe));
   // DL-192: el RIR de cada serie, escrito en la notación del plan («RPE 8/8/9»).
   const rir = porSerie(efectivas.map((s) => esfuerzoParaMostrar(s.target.rir, notacion)));
   const cargas = efectivas.map((s) => s.target.suggestedLoad);
@@ -241,6 +250,44 @@ export function serieDelPlan(s: SerieConObjetivo, pideElEsfuerzo: boolean | null
 
 /** Lo mínimo de una prescripción para saber si es de cardio y leer su plan. */
 type PlanDelEjercicio = Pick<PrescripcionConObjetivos, 'sets'> & Partial<Pick<PrescripcionConObjetivos, 'professionalParameters' | 'suggestedLoad'>>;
+
+/** El parámetro del profesional con el tiempo de cada serie: «Tiempo 30 s», «Duración 45 s» o «Segundos 30» (el de una plancha). */
+const ROTULO_DEL_TIEMPO = /^(tiempo|duraci[oó]n)$/i;
+const ROTULO_EN_SEGUNDOS = /^(segundos|seg)$/i;
+const SEGUNDOS_POR_UNIDAD: Readonly<Record<string, number>> = { s: 1, seg: 1, segundos: 1, min: 60, minutos: 60 };
+
+/**
+ * El tiempo de cada serie que indica el plan, en segundos y como lo escribió el profesional («30 s»), o `null`. El
+ * contrato no tiene un objetivo de tiempo por serie: el profesional lo escribe en un parámetro libre (B10-06:390). Un
+ * cardio no cuenta: su duración es la del cardio (DL-199).
+ *
+ * «Tiempo 30», sin unidad, también es un ejercicio por tiempo, pero no se sabe si son segundos o minutos: `segundos` queda
+ * en `null` y se muestra el número como lo escribió, sin adivinar la unidad.
+ */
+export function tiempoDelPlan(p: PlanDelEjercicio): { readonly segundos: number | null; readonly texto: string } | null {
+  if (cardioDe(p)) return null;
+  for (const q of p.professionalParameters ?? []) {
+    const rotulo = q.label.trim();
+    const unidad = (q.unit ?? '').trim();
+    if (typeof q.value !== 'number' || !(q.value > 0)) continue;
+    if (ROTULO_EN_SEGUNDOS.test(rotulo) && (unidad === '' || SEGUNDOS_POR_UNIDAD[unidad.toLowerCase()] === 1)) return { segundos: Math.round(q.value), texto: `${numero(q.value)} s` };
+    if (!ROTULO_DEL_TIEMPO.test(rotulo)) continue;
+    if (unidad === '') return { segundos: null, texto: numero(q.value) };
+    const factor = SEGUNDOS_POR_UNIDAD[unidad.toLowerCase()];
+    if (factor === undefined) continue;
+    return { segundos: Math.round(q.value * factor), texto: `${numero(q.value)} ${unidad}` };
+  }
+  return null;
+}
+
+/**
+ * Un ejercicio por tiempo, como la plancha: no es cardio, el plan dice el tiempo de cada serie y ninguna serie trae
+ * repeticiones ni carga. Se registra con cuánto duró cada serie: no se le pide la carga ni las repeticiones.
+ */
+export const esPorTiempo = (p: PlanDelEjercicio): boolean => p.sets.length > 0 && tiempoDelPlan(p) !== null && p.sets.every((s) => sinNumerosEnElPlan(s.target));
+
+/** Si el ejercicio se registra con cuánto duró: un cardio o uno por tiempo. Tildado sin escribirlo, falta. */
+export const seAnotaLaDuracion = (p: PlanDelEjercicio): boolean => cardioDe(p) !== null || esPorTiempo(p);
 
 /**
  * La serie «con lo planificado» de una serie de este ejercicio, o `null` si hay que anotarla. Un cardio (DL-199: la
@@ -377,7 +424,7 @@ export function estadoEnElFinal(p: PrescripcionConObjetivos, e: EjercicioRapido 
   const series = e.cambio ? e.series : seriesComoElPlan(p);
   const hechas = p.sets.filter((s) => series[s.setIndex]?.hecha);
   if (hechas.length === 0) return { estado: 'sin-registrar', texto: T.sinRegistrar };
-  if (hechas.some((s) => !tieneAlgoEscrito(series[s.setIndex]!.escrita) && serieDelPlanDe(p, s) === null)) return { estado: 'falta-anotar', texto: cardioDe(p) ? T.anotaLaDuracion : T.faltaAnotar };
+  if (hechas.some((s) => !tieneAlgoEscrito(series[s.setIndex]!.escrita) && serieDelPlanDe(p, s) === null)) return { estado: 'falta-anotar', texto: seAnotaLaDuracion(p) ? T.anotaLaDuracion : T.faltaAnotar };
   const escritas = hechas.filter((s) => tieneAlgoEscrito(series[s.setIndex]!.escrita)).length;
   if (hechas.length === p.sets.length && escritas === 0) return { estado: 'como-el-plan', texto: T.comoElPlan };
   // DL-178: la cuenta es de las series efectivas; el calentamiento que no se hizo se nombra aparte.
@@ -576,27 +623,31 @@ function seriesDelDetalle(
   }
   const unidad = unidadDelEjercicio(p);
   const rotulos = rotulosDeLasSeries(p.sets);
+  const porTiempo = esPorTiempo(p);
   for (const [i, s] of p.sets.entries()) {
     const n = rotulos[i]!.numero;
     const r = e.series[s.setIndex];
     if (!r?.hecha) continue;
     const escrita = r.escrita;
-    const algoEscrito = escrita.carga.trim() !== '' || escrita.repeticiones.trim() !== '' || escrita.rir.trim() !== '';
-    if (!algoEscrito) {
+    // El tiempo cuenta como escrito: en un ejercicio por tiempo (la plancha) es lo único que se anota.
+    if (!tieneAlgoEscrito(escrita)) {
       const delPlan = serieDelPlan(s, pideElEsfuerzo);
       if (delPlan) series.push(delPlan);
       else {
-        errores[claveDeSerie(p.prescriptionId, s.setIndex)] = { fila: COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato };
-        primerProblema.motivo ??= T.faltaUnDato(p.exerciseName, n);
+        // Por tiempo, «como el plan» no alcanza: la API no acepta una serie del plan sin carga ni repeticiones (DL-161
+        // I-2), y el tiempo no se infiere. Se pide cuánto duró, como en el cardio.
+        errores[claveDeSerie(p.prescriptionId, s.setIndex)] = { fila: porTiempo ? T.escribiCuantoDuro : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato };
+        primerProblema.motivo ??= porTiempo ? T.faltaLaDuracionDeLaSerie(p.exerciseName, n) : T.faltaUnDato(p.exerciseName, n);
         primerProblema.ejercicio ??= p.prescriptionId;
       }
       continue;
     }
-    // Lo escrito y, en lo que quedó vacío, lo planificado que se veía en gris: la regla de la casilla de la sesión.
+    // Lo escrito y, en lo que quedó vacío, lo planificado que se veía en gris: la regla de la casilla de la sesión. Con
+    // solo el tiempo, en una serie sin repeticiones ni carga en el plan, va el tiempo (`serieAlTildar`).
     const leida = serieAlTildar(escrita, s.target, s.setIndex, unidad, tipoDeSerie(s), notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, tipoDeSerie(s)));
     if (!leida.ok) {
       errores[claveDeSerie(p.prescriptionId, s.setIndex)] = leida.errores;
-      primerProblema.motivo ??= leida.errores.fila ? T.faltaUnDato(p.exerciseName, n) : T.revisaUnValor(p.exerciseName, n);
+      primerProblema.motivo ??= !leida.errores.fila ? T.revisaUnValor(p.exerciseName, n) : porTiempo ? T.faltaLaDuracionDeLaSerie(p.exerciseName, n) : T.faltaUnDato(p.exerciseName, n);
       primerProblema.ejercicio ??= p.prescriptionId;
       continue;
     }

@@ -374,6 +374,12 @@ export function valoresDelPlan(objetivo: ObjetivoDeSerie | null, menorDelRango =
 }
 
 /**
+ * Si el plan de la serie no trae repeticiones (ni un número ni un rango) ni carga: una plancha, que se hace por tiempo, o
+ * una serie sin indicar. Ahí el tiempo de la serie alcanza para registrarla (`serieAlTildar`).
+ */
+export const sinNumerosEnElPlan = (objetivo: ObjetivoDeSerie | null): boolean => !objetivo?.repetitions && !objetivo?.suggestedLoad;
+
+/**
  * DL-231: las repeticiones escritas en «¿Cuántas hiciste?», con la misma regla que en la fila: un entero de 0 al máximo.
  * Vacío es un error: en el diálogo hay que decir cuántas.
  */
@@ -407,7 +413,9 @@ export function origenesDeLaSerie(origenes: Partial<Record<CampoConOrigen, Orige
  * rechaza `PERSON` en ella.
  *
  * Un rango de repeticiones (10–12) no se convierte en un número: queda sin informar. Sin carga ni repeticiones, ni
- * escritas ni planificadas, no hay serie: el dominio exige una de las dos (`SET_WITHOUT_DATA`), y nunca se fabrica.
+ * escritas ni planificadas, no hay serie (`SET_WITHOUT_DATA`), y nunca se fabrica. Salvo una serie por tiempo, como la
+ * plancha: si el plan no trae repeticiones ni carga (`sinNumerosEnElPlan`), se registra con el tiempo escrito o medido,
+ * `TYPED` y sin carga ni repeticiones (DL-223: la duración sola es un dato de la serie).
  *
  * DL-202 (EP-D03, EP-D04): si la fila no muestra el campo del esfuerzo (`conEsfuerzo: false`: el plan no lo pide, o es
  * una aproximación; lo decide `seMuestraElEsfuerzoDeLaSerie`), se registra sin esfuerzo: ni lo escrito antes ni el del
@@ -437,12 +445,20 @@ export function serieAlTildar(
   const plan = valoresDelPlan(objetivo, menorDelRango);
   const load = carga !== null ? { value: carga, unit: unidad } : plan.carga;
   const completedRepetitions = repeticiones ?? plan.repeticiones;
-  if (load === null && completedRepetitions === null) {
+  // La plancha y los demás ejercicios por tiempo: si el plan de la serie no trae repeticiones ni carga, el tiempo escrito
+  // o medido alcanza. La API lo acepta como dato de la serie (DL-223, `serieConDatos`). Un rango sigue pidiendo las
+  // repeticiones: ahí el tiempo no reemplaza lo que el plan pregunta.
+  const soloElTiempo = load === null && completedRepetitions === null && sinNumerosEnElPlan(objetivo) && (tiempo.segundos ?? 0) > 0;
+  if (load === null && completedRepetitions === null && !soloElTiempo) {
     const rango = f.repeticiones.trim() === '' && objetivo?.repetitions && 'min' in objetivo.repetitions ? objetivo.repetitions : null;
-    return { ok: false, errores: { fila: rango ? TEXTOS_DE_LA_SESION.repeticionesEnRango(`${numero(rango.min, 0)}–${numero(rango.max, 0)}`) : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato } };
+    if (rango) return { ok: false, errores: { fila: TEXTOS_DE_LA_SESION.repeticionesEnRango(`${numero(rango.min, 0)}–${numero(rango.max, 0)}`) } };
+    // Una serie de más (sin plan) sigue pidiendo la carga o las repeticiones; una planificada sin números, también el tiempo.
+    return { ok: false, errores: { fila: objetivo && sinNumerosEnElPlan(objetivo) ? TEXTOS_DE_LA_SESION.faltaElTiempo : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato } };
   }
   const rirDeLaSerie = conEsfuerzo ? (rir ?? plan.rir) : null;
-  const escrita = hayValoresEscritos(f);
+  // Con solo el tiempo, la serie va `TYPED`: el tiempo lo midió o lo escribió la persona, y la API rechaza una
+  // `AS_PLANNED` sin carga ni repeticiones (DL-161 I-2). Lo que completa el plan, como el RIR, lleva `PLAN`.
+  const escrita = hayValoresEscritos(f) || soloElTiempo;
   // Lo escrito es de la persona; lo que quedó vacío y se completó, del plan; lo que no tiene valor no lleva clave. Lo que
   // volvió de una serie sin procedencia y sigue igual, tampoco: no se sabe quién lo escribió. Una carga con el mismo
   // número en otra unidad tampoco: la unidad es del ejercicio, y cambiarla no es escribir ese número (como en la corrección).
