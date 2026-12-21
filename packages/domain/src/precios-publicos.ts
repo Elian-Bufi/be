@@ -77,6 +77,22 @@ export function packQueMasConviene(packs: readonly PrecioDeUnPack[] = PRECIOS_DE
  * Un importe en pesos enteros con el punto de los miles, siempre: «45.000», «5.000». `Intl` en español no separa los
  * números de cuatro cifras («5000»), y la portada los pone al lado de los de cinco.
  */
+/** La alícuota general del IVA, para la cuenta de la portada: los precios de BE son más IVA. */
+export const IVA_DE_BE = 0.21;
+
+/** Lo que paga por BE con el IVA incluido, en pesos enteros. Un monotributista no lo descuenta: es su costo real. */
+export function conIvaDeBe(pesos: number): number {
+  return Math.round(pesos * (1 + IVA_DE_BE));
+}
+
+/** Hasta dónde acepta la portada lo que cobra el profesional por persona y por mes: una cuenta, no un tope del servicio. */
+export const COBRO_MAXIMO_POR_PERSONA = 9_999_999;
+
+/** Lo escrito en pesos, sin puntos ni signos: «80.000» → 80000, «$ 1.500» → 1500; nada escrito → null. */
+export function pesosEscritos(texto: string): number | null {
+  const solo = texto.replace(/\D/g, '');
+  return solo ? Math.min(Number(solo), COBRO_MAXIMO_POR_PERSONA) : null;
+}
 export function importeEnPesos(pesos: number): string {
   const entero = Math.round(pesos);
   const signo = entero < 0 ? '−' : '';

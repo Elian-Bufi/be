@@ -53,6 +53,13 @@ test('el ahorro de cada pack sale de los precios, y el destacado es el que más 
   assert.equal(P.importeEnPesos(5_000), '5.000', 'con el punto también en cuatro cifras');
   assert.equal(P.importeEnPesos(110_000), '110.000');
   assert.equal(P.importeEnPesos(800), '800');
+  // Lo que cobra el profesional (21/12): lo escrito, en pesos; y BE con su IVA, que para un monotributista es un costo.
+  assert.equal(P.pesosEscritos('80.000'), 80_000);
+  assert.equal(P.pesosEscritos('$ 1.500'), 1_500);
+  assert.equal(P.pesosEscritos(''), null);
+  assert.equal(P.pesosEscritos('abc'), null);
+  assert.equal(P.pesosEscritos('99999999999'), P.COBRO_MAXIMO_POR_PERSONA);
+  assert.equal(P.conIvaDeBe(350_000), 423_500);
 });
 test('ningún precio se escribe a mano en la portada: salen del dominio, siempre en «pesos» y sin el signo', () => {
   for (const [nombre, texto] of TODA_LA_PORTADA) {
@@ -77,9 +84,9 @@ test('ningún precio se escribe a mano en la portada: salen del dominio, siempre
   assert.match(cuenta, /<b>\{importeEnPesos\(porBloque \* bloques\)\}<\/b> pesos \+ IVA por mes/);
   // Lo que cobra por persona (pedido de Elián, 21/12): lo cobrado en el mes y lo que queda después de BE, sin inventar un precio.
   assert.match(cuenta, /const cobrado = cobro === null \? null : cobro \* personas;/);
-  assert.match(cuenta, /importeEnPesos\(cobrado - costo\)/);
-  assert.match(cuenta, /el IVA de BE, aparte/);
-  assert.match(cuenta, /useState<number \| null>\(null\)/);
+  assert.match(cuenta, /const costoConIva = conIvaDeBe\(porBloque \* bloques\);/);
+  assert.match(cuenta, /importeEnPesos\(cobrado - costoConIva\)/);
+  assert.match(cuenta, /useState\(''\)/);
 });
 
 /** El ancho y el alto de un WebP, de su cabecera (VP8, VP8L o VP8X). */

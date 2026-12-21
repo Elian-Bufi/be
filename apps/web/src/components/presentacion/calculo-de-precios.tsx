@@ -6,21 +6,26 @@
  * precio de cada área y el de un pack cuando las áreas elegidas son justo las de un pack con precio (hoy, Nutrición y
  * Entrenamiento). Antropometría va incluida en cualquier suscripción: se ve marcada y no se puede sacar.
  * Pedido de Elián (21/12): además, cuánto cobra el profesional por persona, para ver lo que cobra en el mes y lo que le
- * queda después de pagar BE (el IVA de BE, aparte). Vacío, no muestra nada inventado: invita a ponerlo.
+ * queda después de pagar BE con su IVA (para un monotributista, el IVA es un costo). Vacío, no muestra nada inventado:
+ * invita a ponerlo. Mientras se escribe quedan solo los dígitos; los puntos de miles se ponen al salir del campo.
  * El resultado se anuncia con cortesía. No envía nada: es una cuenta.
  */
-import { AREA_INCLUIDA, AREAS_QUE_SE_CONTRATAN, ETIQUETA_DE_ALCANCE, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, PRECIOS_DE_LOS_PACKS, type AreaQueSeContrata } from '@be/domain';
+import {
+  AREA_INCLUIDA,
+  AREAS_QUE_SE_CONTRATAN,
+  conIvaDeBe,
+  ETIQUETA_DE_ALCANCE,
+  importeEnPesos,
+  IVA_DE_BE,
+  PERSONAS_POR_BLOQUE,
+  pesosEscritos,
+  PRECIO_POR_AREA,
+  PRECIOS_DE_LOS_PACKS,
+  type AreaQueSeContrata,
+} from '@be/domain';
 import { useId, useState } from 'react';
 
 const PERSONAS_DE_PARTIDA = 18;
-/** Hasta dónde se acepta lo que cobra por persona y por mes: una cuenta, no un tope del servicio. */
-const COBRO_MAXIMO = 9_999_999;
-
-/** Lo escrito en pesos, sin puntos ni signos: «80.000» → 80000; nada escrito → null. */
-export function pesosEscritos(texto: string): number | null {
-  const solo = texto.replace(/\D/g, '');
-  return solo ? Math.min(Number(solo), COBRO_MAXIMO) : null;
-}
 
 /** El pack con precio que lleva exactamente esas áreas, si hay. */
 function packDe(areas: readonly AreaQueSeContrata[]) {
@@ -31,14 +36,14 @@ export function CalculoDePrecios() {
   const id = useId();
   const [areas, setAreas] = useState<readonly AreaQueSeContrata[]>(AREAS_QUE_SE_CONTRATAN);
   const [personas, setPersonas] = useState(PERSONAS_DE_PARTIDA);
-  const [cobro, setCobro] = useState<number | null>(null);
+  const [escrito, setEscrito] = useState('');
 
   const bloques = Math.ceil(personas / PERSONAS_POR_BLOQUE);
   const pack = packDe(areas);
   const porBloque = pack ? pack.pesosPorMes : areas.reduce((s, a) => s + PRECIO_POR_AREA[a], 0);
-  const costo = porBloque * bloques;
+  const cobro = pesosEscritos(escrito);
+  const costoConIva = conIvaDeBe(porBloque * bloques);
   const cobrado = cobro === null ? null : cobro * personas;
-
   return (
     <form className="pt-calculo" aria-labelledby={`${id}-titulo`} onSubmit={(e) => e.preventDefault()}>
       <p className="pt-calculo__titulo" id={`${id}-titulo`}>
@@ -83,8 +88,10 @@ export function CalculoDePrecios() {
             inputMode="numeric"
             autoComplete="off"
             placeholder="tu precio"
-            value={cobro === null ? '' : importeEnPesos(cobro)}
-            onChange={(e) => setCobro(pesosEscritos(e.target.value))}
+            value={escrito}
+            onFocus={() => setEscrito(escrito.replace(/\D/g, ''))}
+            onChange={(e) => setEscrito(e.target.value.replace(/\D/g, ''))}
+            onBlur={() => setEscrito(cobro === null ? '' : importeEnPesos(cobro))}
           />
           pesos
         </span>
@@ -92,12 +99,12 @@ export function CalculoDePrecios() {
       <p className="pt-calculo__retorno" aria-live="polite">
         {areas.length === 0 ? null : cobrado === null ? (
           'Poné cuánto cobrás por persona y ves lo que te queda en el mes.'
-        ) : cobrado <= costo ? (
+        ) : cobrado <= costoConIva ? (
           <>Con ese precio, lo que cobrás no cubre BE: probá con más personas o con otro precio.</>
         ) : (
           <>
-            Cobrás <b>{importeEnPesos(cobrado)}</b> pesos por mes ({personas} × {importeEnPesos(cobro ?? 0)}). Después de pagar BE te quedan{' '}
-            <b>{importeEnPesos(cobrado - costo)}</b> pesos (el IVA de BE, aparte).
+            Cobrás <b>{importeEnPesos(cobrado)}</b> pesos por mes ({personas} × {importeEnPesos(cobro ?? 0)}). Después de pagar BE, con su IVA ({Math.round(IVA_DE_BE * 100)} %), te quedan{' '}
+            <b>{importeEnPesos(cobrado - costoConIva)}</b> pesos.
           </>
         )}
       </p>
