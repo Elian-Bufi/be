@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { HEADER_IDEMPOTENCY_KEY, type LoQueSePuedeCompartirResponse } from '@be/domain';
+import { HEADER_IDEMPOTENCY_KEY, MAXIMO_DE_COMPONENTES_A_LA_VEZ, type LoQueSePuedeCompartirResponse } from '@be/domain';
 import type { Response } from 'express';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { errores } from '../http/errores';
@@ -27,15 +27,26 @@ export class CompartirController {
     private readonly limitador: LimitadorService,
   ) {}
 
-  /** API-CMP-01. Lo que puedo compartir y lo que ya comparto; con `relationshipId`, lo que toca a ese componente. */
+  /**
+   * API-CMP-01. Lo que puedo compartir y lo que ya comparto; con `relationshipId`, lo que toca a ese componente. DL-243:
+   * con `relationshipIds` (separados por coma, de 1 a 3, sin repetir), lo que toca a alguno de esos; nunca los dos.
+   */
   @Get('me/sharing-proposal')
   propuesta(@Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<LoQueSePuedeCompartirResponse> {
-    const desconocidos = Object.keys(query ?? {}).filter((k) => k !== 'relationshipId');
+    const desconocidos = Object.keys(query ?? {}).filter((k) => k !== 'relationshipId' && k !== 'relationshipIds');
     const relationshipId = query?.relationshipId;
+    const relationshipIds = query?.relationshipIds;
     if (desconocidos.length > 0) throw errores.solicitudInvalida(desconocidos.map((c) => ({ code: 'UNKNOWN_QUERY_PARAMETER', path: c })));
     if (relationshipId !== undefined && (typeof relationshipId !== 'string' || relationshipId.length === 0)) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'relationshipId' }]);
+    if (relationshipId !== undefined && relationshipIds !== undefined) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'relationshipIds' }]);
+    let varios: string[] | null = null;
+    if (relationshipIds !== undefined) {
+      varios = typeof relationshipIds === 'string' ? relationshipIds.split(',').map((s) => s.trim()) : [];
+      const validos = varios.length >= 1 && varios.length <= MAXIMO_DE_COMPONENTES_A_LA_VEZ && varios.every((s) => s.length > 0) && new Set(varios.map((s) => s.toLowerCase())).size === varios.length;
+      if (!validos) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'relationshipIds' }]);
+    }
     this.limitador.consumir('consultaProtegida', null, actorDe(req).identidadId);
-    return this.compartir.propuesta(actorDe(req), typeof relationshipId === 'string' ? relationshipId : null, contextoDe(req));
+    return this.compartir.propuesta(actorDe(req), varios ?? (typeof relationshipId === 'string' ? relationshipId : null), contextoDe(req));
   }
 
   /** API-CMP-02. Un toque: todo lo elegido, en una sola transacción. */

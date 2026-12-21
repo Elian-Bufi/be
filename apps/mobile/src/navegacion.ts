@@ -60,8 +60,10 @@ export type Ruta =
   // WP-INVITACION (DL-136): la invitación de un profesional, desde su enlace o desde «Tengo un código».
   | { readonly nombre: 'invitacion'; readonly secreto?: SecretoDeInvitacionRequest; readonly desde?: Ruta }
   | { readonly nombre: 'vinculo'; readonly id: string; readonly desde?: Ruta }
-  // WP-COMPARTIR (DL-176): la pantalla única de consentimiento; `recienAceptado`, si se llegó aceptando el vínculo.
-  | { readonly nombre: 'consentimiento'; readonly vinculoId: string; readonly recienAceptado?: boolean; readonly desde?: Ruta }
+  // WP-COMPARTIR (DL-176): la pantalla única de consentimiento; `recienAceptado`, si se llegó aceptando el vínculo. DL-243:
+  // con `vinculoIds` (de 2 a 3, del mismo profesional, el primero es `vinculoId`), la de todos los componentes aceptados con
+  // una invitación de varias áreas.
+  | { readonly nombre: 'consentimiento'; readonly vinculoId: string; readonly vinculoIds?: readonly string[]; readonly recienAceptado?: boolean; readonly desde?: Ruta }
   // WP-COMPARTIR (DL-176): «Compartir todo con tus profesionales», desde la tarjeta única de Inicio.
   | { readonly nombre: 'compartir-todo'; readonly desde?: Ruta }
   | { readonly nombre: 'privacidad'; readonly desde?: Ruta }
@@ -364,7 +366,8 @@ function madre(ruta: Ruta): Ruta | null {
     case 'invitacion':
       return { nombre: 'vinculos' };
     case 'consentimiento':
-      return { nombre: 'vinculo', id: ruta.vinculoId };
+      // DL-243: la de varios componentes vuelve a Vínculos, donde están todos.
+      return ruta.vinculoIds && ruta.vinculoIds.length > 1 ? { nombre: 'vinculos' } : { nombre: 'vinculo', id: ruta.vinculoId };
     case 'compartir-todo':
       return { nombre: 'quien-ve-que' };
     default: {
@@ -388,7 +391,7 @@ export const TOPE_DEL_ORIGEN = 6;
 /** El identificador de una pantalla con datos propios, para saber si dos rutas son la misma pantalla. */
 function identificador(ruta: Ruta): string | null {
   if ('id' in ruta) return ruta.id;
-  if ('vinculoId' in ruta) return ruta.vinculoId;
+  if ('vinculoId' in ruta) return ruta.vinculoIds && ruta.vinculoIds.length > 1 ? ruta.vinculoIds.join(',') : ruta.vinculoId;
   if ('draftId' in ruta) return ruta.draftId;
   if (ruta.nombre === 'comida-diferente') return ruta.comidaId;
   if (ruta.nombre === 'registro-rapido') return ruta.occurrenceId;
