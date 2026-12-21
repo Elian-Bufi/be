@@ -11307,6 +11307,15 @@ texto de demostración. Con personas reales, la versión validada entra como suc
 5. La captura con `expo-image-picker` para la defensa (decidido el 7/12), con `expo-camera` después de la entrega.
 6. El interruptor por profesional como lista de identidades en una variable de entorno.
 
+**La guía de pose con la silueta (pedido de Elián del 2026-12-21, rama `app/silueta-en-las-fotos`).** Al cargar las fotos,
+la guía es la figura de Antropometría según el sexo del perfil, donde hay una figura honesta para la pose:
+- frente: la figura entera de mujer o de hombre;
+- espalda: la de hombre; la de mujer, el contorno, porque no hay figura de espalda de mujer;
+- perfil: el contorno, porque no hay figura de perfil;
+- sin el sexo del perfil («Prefiero no decirlo», o si no se pudo leer): el contorno en las tres poses; mientras se lee, ninguna guía.
+Se ve antes de sacar, encima de la foto de la cámara (semitransparente) o chica como referencia con una de la galería, y se
+puede ocultar. Dentro del visor de la cámara no se ve: necesita `expo-camera` (el punto 5), que queda pendiente.
+
 ---
 
 ## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
