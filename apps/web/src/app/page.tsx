@@ -114,7 +114,7 @@ export default function Inicio() {
                   </div>
                   <p className="pt-portada__datos">
                     <span>
-                      Desde {desde} pesos + IVA por mes, cada {PERSONAS_POR_BLOQUE} personas
+                      Desde {desde} pesos por mes, cada {PERSONAS_POR_BLOQUE} personas
                     </span>
                     <span>Desde el navegador de tu compu</span>
                     <span>App para Android, sin costo para la persona</span>

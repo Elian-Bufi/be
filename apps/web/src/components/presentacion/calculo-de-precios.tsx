@@ -6,17 +6,15 @@
  * precio de cada área y el de un pack cuando las áreas elegidas son justo las de un pack con precio (hoy, Nutrición y
  * Entrenamiento). Antropometría va incluida en cualquier suscripción: se ve marcada y no se puede sacar.
  * Pedido de Elián (21/12): además, cuánto cobra el profesional por persona, para ver lo que cobra en el mes y lo que le
- * queda después de pagar BE con su IVA (para un monotributista, el IVA es un costo). Vacío, no muestra nada inventado:
+ * queda después de pagar BE (precio final: BE no suma IVA). Vacío, no muestra nada inventado:
  * invita a ponerlo. Mientras se escribe quedan solo los dígitos; los puntos de miles se ponen al salir del campo.
  * El resultado se anuncia con cortesía. No envía nada: es una cuenta.
  */
 import {
   AREA_INCLUIDA,
   AREAS_QUE_SE_CONTRATAN,
-  conIvaDeBe,
   ETIQUETA_DE_ALCANCE,
   importeEnPesos,
-  IVA_DE_BE,
   PERSONAS_POR_BLOQUE,
   pesosEscritos,
   PRECIO_POR_AREA,
@@ -42,7 +40,7 @@ export function CalculoDePrecios() {
   const pack = packDe(areas);
   const porBloque = pack ? pack.pesosPorMes : areas.reduce((s, a) => s + PRECIO_POR_AREA[a], 0);
   const cobro = pesosEscritos(escrito);
-  const costoConIva = conIvaDeBe(porBloque * bloques);
+  const costo = porBloque * bloques;
   const cobrado = cobro === null ? null : cobro * personas;
   return (
     <form className="pt-calculo" aria-labelledby={`${id}-titulo`} onSubmit={(e) => e.preventDefault()}>
@@ -76,7 +74,7 @@ export function CalculoDePrecios() {
         ) : (
           <>
             {personas} {personas === 1 ? 'persona' : 'personas'} = {bloques} {bloques === 1 ? 'bloque' : 'bloques'} de {PERSONAS_POR_BLOQUE} ·{' '}
-            <b>{importeEnPesos(porBloque * bloques)}</b> pesos + IVA por mes, con {ETIQUETA_DE_ALCANCE[AREA_INCLUIDA]}
+            <b>{importeEnPesos(costo)}</b> pesos por mes, con {ETIQUETA_DE_ALCANCE[AREA_INCLUIDA]}
           </>
         )}
       </p>
@@ -99,12 +97,12 @@ export function CalculoDePrecios() {
       <p className="pt-calculo__retorno" aria-live="polite">
         {areas.length === 0 ? null : cobrado === null ? (
           'Poné cuánto cobrás por persona y ves lo que te queda en el mes.'
-        ) : cobrado <= costoConIva ? (
+        ) : cobrado <= costo ? (
           <>Con ese precio, lo que cobrás no cubre BE: probá con más personas o con otro precio.</>
         ) : (
           <>
-            Cobrás <b>{importeEnPesos(cobrado)}</b> pesos por mes ({personas} × {importeEnPesos(cobro ?? 0)}). Después de pagar BE, con su IVA ({Math.round(IVA_DE_BE * 100)} %), te quedan{' '}
-            <b>{importeEnPesos(cobrado - costoConIva)}</b> pesos.
+            Cobrás <b>{importeEnPesos(cobrado)}</b> pesos por mes ({personas} × {importeEnPesos(cobro ?? 0)}). Después de pagar BE, te quedan{' '}
+            <b>{importeEnPesos(cobrado - costo)}</b> pesos.
           </>
         )}
       </p>
