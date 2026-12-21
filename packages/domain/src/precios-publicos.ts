@@ -2,14 +2,15 @@
  * Los precios públicos de BE para profesionales: los que muestra la portada del website. Fuente: DECISIÓN de Dirección
  * del 13/12/2026, que reemplaza la del 2/12. Tiene que coincidir con la Tabla 2 bis de «24 · Análisis de viabilidad»
  * (docs/entrega/fuentes/24-analisis-de-viabilidad.md, §2.2): si cambia una, cambia la otra.
- * **Por mes, cada 10 personas acompañadas, más IVA:**
+ * **Por mes, cada 10 personas acompañadas, precio final:** BE factura como monotributista y no suma IVA (decisión de
+ * Elián del 15/12, ratificada el 21/12; coincide con el informe 24, §2.2).
  * - Nutrición, 40.000 pesos;
  * - Entrenamiento, 40.000 pesos;
  * - las dos juntas, 70.000 pesos.
  * Antropometría no se contrata aparte: va incluida en cualquier suscripción. Son los precios del piloto con
  * profesionales que pagan (marzo de 2027).
  *
- * Los bloques de 10 personas y el IVA siguen como el 2/12. Las promociones por cantidad de personas y por meses
+ * Los bloques de 10 personas siguen como el 2/12; el «más IVA» del 2/12 quedó sin efecto. Las promociones por cantidad de personas y por meses
  * suscriptos se validan en el piloto: la portada no las muestra.
  *
  * El ahorro del pack se calcula acá, de los precios, y no se escribe a mano: las dos áreas por separado suman 80.000, y
@@ -55,8 +56,8 @@ export const PRECIOS_DE_LOS_PACKS: readonly PrecioDeUnPack[] = [
   { pack: 'NUTRICION_Y_ENTRENAMIENTO', nombre: 'Nutrición y Entrenamiento', areas: AREAS_QUE_SE_CONTRATAN, pesosPorMes: 70_000 },
 ];
 
-/** Los precios son más IVA: la portada lo dice al lado de cada importe. */
-export const PRECIOS_MAS_IVA = true;
+/** Los precios son finales: BE factura como monotributista y no suma IVA (15/12, ratificado el 21/12). */
+export const PRECIOS_MAS_IVA = false;
 
 /** Lo que costarían las áreas del pack por separado. Nutrición y Entrenamiento valen lo mismo: da igual cuál se elija. */
 export function precioPorSeparado(p: PrecioDeUnPack): number {
@@ -71,6 +72,15 @@ export function ahorroDelPack(p: PrecioDeUnPack): number {
 /** El pack que más ahorra frente a las áreas por separado: el que la portada destaca. */
 export function packQueMasConviene(packs: readonly PrecioDeUnPack[] = PRECIOS_DE_LOS_PACKS): PrecioDeUnPack {
   return packs.reduce((mejor, p) => (ahorroDelPack(p) > ahorroDelPack(mejor) ? p : mejor));
+}
+
+/** Hasta dónde acepta la portada lo que cobra el profesional por persona y por mes: una cuenta, no un tope del servicio. */
+export const COBRO_MAXIMO_POR_PERSONA = 9_999_999;
+
+/** Lo escrito en pesos, sin puntos ni signos: «80.000» → 80000, «$ 1.500» → 1500; nada escrito → null. */
+export function pesosEscritos(texto: string): number | null {
+  const solo = texto.replace(/\D/g, '');
+  return solo ? Math.min(Number(solo), COBRO_MAXIMO_POR_PERSONA) : null;
 }
 
 /**
