@@ -75,6 +75,11 @@ test('ningún precio se escribe a mano en la portada: salen del dominio, siempre
   assert.match(cuenta, /Math\.ceil\(personas \/ PERSONAS_POR_BLOQUE\)/);
   assert.match(cuenta, /pack \? pack\.pesosPorMes : areas\.reduce\(\(s, a\) => s \+ PRECIO_POR_AREA\[a\], 0\)/);
   assert.match(cuenta, /<b>\{importeEnPesos\(porBloque \* bloques\)\}<\/b> pesos \+ IVA por mes/);
+  // Lo que cobra por persona (pedido de Elián, 21/12): lo cobrado en el mes y lo que queda después de BE, sin inventar un precio.
+  assert.match(cuenta, /const cobrado = cobro === null \? null : cobro \* personas;/);
+  assert.match(cuenta, /importeEnPesos\(cobrado - costo\)/);
+  assert.match(cuenta, /el IVA de BE, aparte/);
+  assert.match(cuenta, /useState<number \| null>\(null\)/);
 });
 
 /** El ancho y el alto de un WebP, de su cabecera (VP8, VP8L o VP8X). */

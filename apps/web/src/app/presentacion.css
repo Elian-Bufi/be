@@ -574,6 +574,13 @@
 .pt-calculo__personas output { font: 500 .95rem/1 var(--pt-f-dato); min-width: 3ch; text-align: right; }
 .pt-calculo__resultado { font-size: .95rem; }
 .pt-calculo__resultado b { font: 300 1.7rem/1 var(--pt-f-titulo); letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-inline: 2px; }
+.pt-calculo__cobro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; font-size: .9rem; border-top: 1px dashed var(--pt-linea); padding-top: 16px; }
+.pt-calculo__pesos { display: inline-flex; align-items: center; gap: 8px; color: var(--pt-tenue); }
+.pt-calculo__pesos input { width: 12ch; font: 500 1rem/1 var(--pt-f-dato); font-variant-numeric: tabular-nums; text-align: right; color: var(--pt-tinta); background: transparent; border: 1px solid var(--pt-linea-fuerte); border-radius: 10px; padding: 9px 12px; }
+.pt-calculo__pesos input:focus-visible { outline: 2px solid var(--pt-foco); outline-offset: 2px; border-color: var(--pt-acento); }
+.pt-calculo__retorno { font-size: .95rem; color: var(--pt-tenue); }
+.pt-calculo__retorno b { font: 300 1.7rem/1 var(--pt-f-titulo); letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-inline: 2px; color: var(--pt-tinta); }
+.pt-calculo__retorno b:last-of-type { color: var(--pt-acento-texto); }
 
 /* ---------- Preguntas ---------- */
 .pt-preguntas { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 112px); align-items: start; }
