@@ -2,7 +2,7 @@
 
 *Qué hace falta, con qué cuenta entrar y qué probar, paso a paso, con la cartera de una profesional que usa BE todos los días.*
 
-> Todos los datos son sintéticos: la Lic. Julieta Arce, sus colegas y las personas que acompaña no son personas reales.
+> Todo lo que muestran las cuentas de esta guía es sintético: la Lic. Julieta Arce, sus colegas y las personas que acompaña no son personas reales.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -43,7 +43,7 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 
 ## 1.2 Los enlaces
 
-![Figura 1: Los dos enlaces de BE, con su código QR. El de la app baja siempre la última](pendiente)
+![Figura 1: Los dos enlaces de BE, con su código QR. El de la app baja siempre la última](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - La app para Android: https://github.com/Elian-Bufi/be/releases/latest/download/be.apk. Desde el teléfono: se escanea el código con la cámara y baja el archivo «be.apk». El website también la ofrece en su portada, con «Bajar BE».
@@ -51,7 +51,7 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 
 ## 1.3 Lo que conviene saber
 
-- **Los datos · Son sintéticos.** La profesional, sus colegas y las personas que acompaña están armadas para la evaluación, con nombres ficticios y la inicial del apellido. Ninguna persona es real.
+- **Los datos · Son sintéticos.** La profesional, sus colegas y las personas que acompaña están armadas para la evaluación, con nombres ficticios y la inicial del apellido. Ninguna es una persona real. El ambiente de prueba aloja además unos pocos casos reales, de la prueba con conocidos; estas cuentas no los ven, porque cada profesional ve solo a las personas que acompaña.
 - **La historia · Nada se pisa.** Lo que se acepta, se activa o se registra queda en la historia. Por eso el recorrido completo se hace una vez.
 - **Las ventanas · Una cuenta por ventana.** Si la profesional y la persona se abren en la misma computadora, la segunda va en una ventana privada. Administración tiene su propia sesión.
 - **Lo de ahora · Se actualiza solo.** En el website, al volver a la pestaña, BE se fija si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». En la app, se tira la pantalla hacia abajo: debajo del título dice «Al día» y la hora.
@@ -109,7 +109,7 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | 5 | En el press de banca, que pide de 8 a 10 repeticiones, tildar una serie sin escribir las repeticiones. | «¿Cuántas hiciste?», con «El plan dice de 8 a 10 repeticiones.» y un botón por número: un toque registra la serie. «No preguntar más» anota desde entonces el número menor, y se corrige tocándolo. |
 | 6 | En la caminata, que es cardio, tocar «Empezar» y, después, «Terminar». | El cardio no lleva carga ni repeticiones: se mide con su cronómetro, que «Sigue contando con la pantalla apagada o con la app en segundo plano.», o con «Escribir cuánto duró» («32:10» o «1:02:30»). |
 | 7 | En **Evolución**, mirar la última toma y, abajo, «Fotos de chequeo». | La última toma ubicada sobre la figura, cada medida en el tiempo y lo calculado con su método, siempre como estimación. Ningún valor se marca como bueno o malo. Las fotos de chequeo, por fecha, de frente, de perfil y de espalda, con quién las ve. |
-| 8 | Tocar la **campana** y abrir la revisión. | Las «Novedades»: un plan nuevo, una revisión registrada, un pedido de su profesional. La revisión con informe se lee completa: «En resumen», «Lo que vio tu profesional», un hallazgo por pantalla, y «Lo que decidimos»; «Guardar o compartir las imágenes» ofrece la portada y una imagen por hallazgo. |
+| 8 | Tocar la **campana**. | Las «Novedades»: un plan nuevo, una revisión registrada, un pedido de su profesional. La de la revisión dice que su profesional se la comparte por fuera de la app: el informe por correo y la presentación en una reunión. |
 | 9 | En **Perfil**, abrir «Quién ve qué». | Por profesional y por área: lo que autorizó y desde cuándo, con un interruptor por cosa: «Tus hábitos», «Tus fotos de chequeo» y, con Nutrición, «Las fotos de tus comidas». Arriba, el tratamiento de sus datos de salud y los «Pedidos para responder». |
 
 > **Si se va a hacer el recorrido completo.** Los pasos 2 a 6 quedan registrados en la historia de Carolina. Se pueden dejar para el paso «Registrar» del recorrido completo.
@@ -146,9 +146,9 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | **Carolina R.**, 34 años | La composición corporal: dos déficits con un mantenimiento en el medio, con un plan sin carne ni pescado. Es la cuenta de la app. | En Antropometría, la evolución «Por medida» y «Por método»; en «Patrones», el peso y la energía en el mismo tiempo, sin afirmar causas. |
 | **Silvia D.**, 58 años | La que recién empieza, por indicación médica: su plan siguiente en preparación, un pedido de información sin responder, y Nutrición con otra colega, la Lic. Natalia Y. | En el «Espacio profesional», su plan siguiente con «Seguir el borrador», y el pedido de información que todavía no respondió. En la ficha, lo que Silvia comparte de Nutrición y las notas de coordinación con la colega. |
 
-![Figura 2: «Analizar», con el 1RM estimado de un ejercicio y las versiones del plan de fondo. Captura del website](pendiente)
+![Figura 2: «Analizar» de Tomás M.: el 1RM estimado (Epley) de la sentadilla trasera con barra y las versiones del plan de fondo. Captura del website](figuras/como-probar-be/fig-2.png)
 
-![Figura 3: La historia anterior de Valeria Q., en solo lectura y marcada como de otro profesional. Captura del website](pendiente)
+![Figura 3: La historia anterior de Entrenamiento de Valeria Q., en solo lectura y marcada como de otro profesional. Captura del website](figuras/como-probar-be/fig-3.png)
 
 # 5. Administración, en el website
 
@@ -211,7 +211,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 2. **«Hallazgos»:** cada gráfico es un hallazgo. Marcar un «Tramo» o un «Punto» sobre el gráfico, escribir el «Título · la conclusión» y «Lo que deducís · para la persona», nombrando la señal por su letra. «Agregar evidencia» suma una «Figura», con dos tomas de Antropometría, o las «Fotos» de chequeo, si Carolina las comparte.
 3. **«Decisión y salidas»:** el «Resultado», «Por qué», «Qué cambia» y la «Próxima revisión». Con «Ajustar», «Registrar y preparar el plan ajustado» registra la revisión y abre un borrador del plan; «Solo registrar» la deja sin aplicar.
 
-**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción, y sus salidas: «Presentar», a pantalla completa para la consulta; el «PDF», con la firma y la fecha de los datos, y el «Recap» vertical, para compartir. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la revisión y la lee completa, con un hallazgo por pantalla y sus imágenes para guardar o compartir.
+**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción, y sus salidas: «Presentar», a pantalla completa para la consulta; el «PDF», con la firma y la fecha de los datos, y el «Recap» vertical, para compartir. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la novedad de la revisión, que dice que su profesional se la comparte por fuera de la app: el PDF por correo, la presentación en una reunión y, si quiere, el recap por WhatsApp.
 
 ## 6.5 Mirar los gráficos
 
@@ -221,7 +221,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 - **«En el tiempo» → «Historial»:** el 1RM estimado, una estimación por sesión con las versiones del plan de fondo, y cada estimación dice con qué serie salió («estimado con 5 reps a RPE 8 · 100 kg»).
 - **«Abrir en Analizar»** lleva el ejercicio a «Analizar». Ahí las métricas se ven «Alineadas» o «Superpuestas», y «Armá tu gráfico» junta hasta tres series de distintas áreas. Cuando se superponen dos áreas, el gráfico lo dice: «Coinciden en el tiempo; esto no prueba que una cosa cause la otra.»
 
-![Figura 5: El editor de Entrenamiento con la tabla de series y sus límites, y «Configurar plan» con la «Intensidad del plan». Captura del website](pendiente)
+![Figura 5: El editor de Entrenamiento con la tabla de series y sus límites, y «Configurar plan» con la «Intensidad del plan». Captura del website](figuras/como-probar-be/fig-5.png)
 
 ## 6.6 Retirar algo en «Quién ve qué»
 

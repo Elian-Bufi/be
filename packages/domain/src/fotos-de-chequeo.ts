@@ -204,6 +204,12 @@ export const COPY_FOTOS_DE_CHEQUEO = {
   irAQuienVeQue: 'Ir a «Quién ve qué»',
   chequeoDel: (dia: string) => `Chequeo del ${dia}`,
   fotosDelChequeo: (n: number) => (n === 1 ? '1 foto' : `${n} fotos`),
+  /** DL-246: la tarjeta de Inicio, cuando toca (nunca hubo un chequeo, o el último fue hace 14 días o más). */
+  inicio: {
+    primero: 'Sacá tu primer chequeo: de frente, de perfil y de espalda. Así ves cómo cambia tu cuerpo con el tiempo.',
+    ultimo: (dia: string, dias: number) => `Tu último chequeo fue el ${dia}, hace ${dias} días.`,
+    ahoraNo: 'Ahora no',
+  },
   /** La captura, pose por pose. */
   paso: (i: number, de: number, pose: string) => `${pose} · foto ${i} de ${de}`,
   guia: {
@@ -219,6 +225,15 @@ export const COPY_FOTOS_DE_CHEQUEO = {
   laCamaraNoTieneGuia: 'En la cámara del teléfono la guía no se ve: mirala acá antes, y después revisá la foto con la guía encima.',
   /** Para sacársela sin ayuda: el temporizador de la cámara del teléfono (BE no lo maneja). */
   consejoDelTemporizador: (s: number) => `Si te la sacás solo, apoyá el teléfono y usá el temporizador de su cámara (por ejemplo, ${s} segundos).`,
+  /**
+   * Pedido de Elián del 21/12: la guía es la figura de Antropometría (la de mujer o la de hombre, según el perfil), y se
+   * puede ocultar. Para qué está, dicho en pantalla: no mide nada ni se guarda con la foto.
+   */
+  paraQueLaSilueta: 'La silueta es solo una guía para pararte igual cada vez: no mide nada y no se guarda con la foto.',
+  ocultarLaSilueta: 'Ocultar la silueta',
+  mostrarLaSilueta: 'Mostrar la silueta',
+  /** De una foto de la galería: la silueta va chica, arriba, como referencia (la foto puede tener otro encuadre). */
+  siluetaDeReferencia: 'Arriba, la silueta de referencia: compará la pose con la de tu foto.',
   revisar: '¿Quedaste dentro de la guía?',
   usarEsta: 'Usar esta foto',
   otraVez: 'Sacarla otra vez',
@@ -246,6 +261,9 @@ export const COPY_FOTOS_DE_CHEQUEO = {
   fotoDe: (pose: string, dia: string) => `Foto de ${pose.toLowerCase()}, del ${dia}`,
   sinFoto: (pose: string) => `Sin foto de ${pose.toLowerCase()}`,
   guiaParaLeer: (pose: string) => `Guía de pose: ${pose.toLowerCase()}. Una silueta para ubicarte en el mismo lugar cada vez.`,
+  /** Con la figura de Antropometría: cuál se ve («de mujer», «de hombre»); sin ella, un contorno simple. */
+  guiaConFiguraParaLeer: (pose: string, figura: 'mujer' | 'hombre' | null) =>
+    `Guía de pose: ${pose.toLowerCase()}. ${figura ? `La silueta de una figura de ${figura}` : 'Un contorno simple'}, para ubicarte en el mismo lugar cada vez.`,
   /** Compartir (lo que dice «Quién ve qué»). */
   interruptor: 'Tus fotos de chequeo',
   linea: (nombre: string) => `Tus fotos de chequeo, para ${nombre}: para comparar cómo cambia tu cuerpo entre dos fechas.`,
@@ -310,11 +328,11 @@ export function textosDeFotosDeChequeo(): readonly string[] {
   const K = C.comparar;
   return [
     C.titulo, C.entrada, C.verTusFotos, C.nuevoChequeo, C.sinChequeos, C.necesitaA3, C.noDisponible, C.privadas, C.lasVe('Lic. Sofía Paz'), C.noLasVeNadie, C.compartirDesdeQuienVeQue, C.irAQuienVeQue,
-    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.abrirLaCamara,
-    C.desdeLaGaleria, C.saltear, C.abriendoLaCamara, C.laCamaraNoTieneGuia, C.consejoDelTemporizador(5), C.revisar, C.usarEsta, C.otraVez,
+    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.inicio.primero, C.inicio.ultimo('20/11/2026', 24), C.inicio.ahoraNo, C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.abrirLaCamara,
+    C.desdeLaGaleria, C.saltear, C.abriendoLaCamara, C.laCamaraNoTieneGuia, C.consejoDelTemporizador(5), C.paraQueLaSilueta, C.ocultarLaSilueta, C.mostrarLaSilueta, C.siluetaDeReferencia, C.revisar, C.usarEsta, C.otraVez,
     C.fecha, C.hoy, C.guardar, C.guardando, C.guardado, C.faltaUnaFoto, C.noSeGuardo, C.noSeAbrio, C.permisoDeCamara, C.permisoDeGaleria, C.borrarChequeo, C.borrarFoto,
     C.confirmarBorrarChequeo, C.confirmarBorrarFoto, C.explicarBorrar, C.siBorrar, C.noBorrar, C.borrado, C.noSeBorro, C.fotoDe('Frente', '4/12/2026'), C.sinFoto('Perfil'),
-    C.guiaParaLeer('Espalda'), C.interruptor, C.linea('Lic. Sofía Paz'),
+    C.guiaParaLeer('Espalda'), C.guiaConFiguraParaLeer('Frente', 'mujer'), C.guiaConFiguraParaLeer('Perfil', null), C.interruptor, C.linea('Lic. Sofía Paz'),
     K.eyebrow, K.titulo('Carolina'), K.tituloCorto, K.pose, K.como, K.ladoALado, K.cortina, K.comparando('6 nov', '4 dic', 28), K.comparando('3 dic', '4 dic', 1), K.chequeos, K.elegiDos,
     K.antes('6 nov'), K.despues('4 dic'), K.moverLaCortina, K.cortinaValor(50), K.unSoloChequeo, K.sinPose, K.sinCompartir, K.fotoRetirada, K.fotoRetiradaDetalle, K.cargando,
     K.noSeCargaron, K.noDisponible, K.reintentar, K.cuidado, ...K.cuidados, K.compartidasDesde('4/12/2026'), K.ladoALadoParaLeer('6 nov', '4 dic'), K.cortinaParaLeer('6 nov', '4 dic'),

@@ -37,10 +37,77 @@
 .recap .salida__grafico .grafico-base__leyenda {
   display: none;
 }
+/* Las fotos de un hallazgo, a todo el ancho de la caja: `DosFotos` es una sola pieza (lado a lado trae sus dos columnas;
+   la cortina, una escena), así que una grilla de dos columnas la dejaba en la mitad izquierda. */
 .salida__fotos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.salida__fotos > figure {
+  width: 100%;
+}
+/* Cada marco abraza su foto (3:4, la de la guía de pose) y el par va centrado: las fechas quedan sobre la foto, no en una
+   esquina lejana. */
+.salida__fotos .comparador-de-fotos__lado-a-lado {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.salida__fotos .comparador-de-fotos__marco {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+}
+.salida__fotos .comparador-de-fotos__escena {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-inline: auto;
+}
+/* En la diapositiva, la caja llega hasta el pie y las fotos la llenan también a lo alto (el alto del comparador, en vh, es
+   el de la ventana y no el del escenario, que se escala). */
+.hallazgo__evidencia:has(.salida__fotos) {
+  align-self: stretch;
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+}
+.hallazgo__evidencia .salida__fotos,
+.hallazgo__evidencia .salida__fotos > figure {
+  flex: 1;
+  min-height: 0;
+}
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__lado-a-lado {
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+}
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__escena,
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__marco {
+  height: 100%;
+  min-height: 0;
+}
+/* En la hoja, un alto fijo: el de la pantalla no sirve para imprimir. */
+.pdf .salida__fotos {
+  margin-top: 8px;
+}
+.pdf .salida__fotos .comparador-de-fotos__marco {
+  height: 105mm;
+  min-height: 0;
+}
+/* Con la foto, el marco la abraza exacta, sin franjas de relleno: la foto lleva el alto y su ancho sale de su proporción. */
+.pdf .salida__fotos .comparador-de-fotos__marco:has(> .comparador-de-fotos__imagen) {
+  aspect-ratio: auto;
+  height: auto;
+  max-width: calc(50% - 8px);
+  background: none;
+}
+.pdf .salida__fotos .comparador-de-fotos__imagen {
+  display: block;
+  height: 105mm;
+  width: auto;
+  max-width: 100%;
 }
 .salida__foto {
   margin: 0;
@@ -1027,7 +1094,16 @@
 /* La caja de la diapositiva y la tarjeta del recap tienen un alto: si el hallazgo trae varios gráficos o varios carriles,
    el dibujo se achica entero (sin cortarse) para entrar. En la diapositiva, la caja termina antes del pie. */
 .hallazgo__evidencia:has(.instantanea) {
-  max-height: 600px;
+  max-height: 100%;
+}
+/* Varios paneles en la diapositiva: el título del gráfico en una línea y con letra más chica, para que los paneles tengan
+   su alto. */
+.instantanea--presentacion:not([data-carriles='1']) .instantanea__titulo {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .hallazgo__evidencia:has(.instantanea),
 .recap__tarjeta:has(.instantanea),
@@ -1112,6 +1188,11 @@
 .instantanea__rotulo {
   fill: var(--texto);
   font-weight: 600;
+  /* El tramo es un solo recuadro sobre todos los paneles: su borde no tacha el nombre del panel. */
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 8px;
+  stroke-linejoin: round;
 }
 .instantanea__unidad {
   fill: var(--tenue);
@@ -1136,12 +1217,29 @@
   stroke-dasharray: 4 4;
 }
 /* Lo indicado: la franja del rango y la línea del objetivo, en la tinta de lo indicado (nunca un color de juicio). */
+/* La franja de lo indicado: un relleno que se ve y un borde fino, igual en el gráfico y en la muestra de la leyenda. */
 .instantanea__franja {
-  fill: color-mix(in srgb, var(--grafico-indicado) 16%, transparent);
-  stroke: var(--grafico-indicado);
-  stroke-opacity: 0.7;
+  fill: color-mix(in srgb, var(--grafico-indicado) 26%, transparent);
+  stroke: color-mix(in srgb, var(--grafico-indicado) 75%, transparent);
   stroke-width: 1.25;
-  stroke-dasharray: 5 4;
+}
+/* «Esta revisión», detrás de todo; lo de antes se ve igual (nada de una señal va tenue). */
+.instantanea__revision {
+  fill: color-mix(in srgb, var(--cian) 7%, transparent);
+}
+.instantanea__ficha .instantanea__revision {
+  stroke: color-mix(in srgb, var(--cian) 45%, transparent);
+  stroke-width: 1.25;
+}
+.instantanea__revision-borde {
+  stroke: color-mix(in srgb, var(--cian) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.instantanea__rotulo-revision {
+  fill: var(--tenue);
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .instantanea__objetivo {
   fill: none;
@@ -1221,7 +1319,7 @@
   height: 24px;
 }
 /* En el recap la tarjeta es translúcida sobre el degradado: sin anillos ni halos del color de la superficie. */
-.instantanea--recap :is(.instantanea__punto, .instantanea__valor, .instantanea__rotulo-indicado) {
+.instantanea--recap :is(.instantanea__punto, .instantanea__valor, .instantanea__rotulo-indicado, .instantanea__rotulo) {
   stroke: none;
 }
 .instantanea--recap .instantanea__hueco {

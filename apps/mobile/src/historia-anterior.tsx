@@ -15,7 +15,7 @@
  * respeta la letra grande del teléfono (no se fija `allowFontScaling`), y los colores salen del tema (Claro y Azul noche),
  * sin colores que juzguen.
  */
-import { COPY_HISTORIA_ANTERIOR as C, type HistoriaAnteriorDeUnArea, type Resultado } from '@be/domain';
+import { COPY_COMPARTIR, COPY_HISTORIA_ANTERIOR as C, type HistoriaAnteriorDeUnArea, type Resultado } from '@be/domain';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { api } from './api';
@@ -29,7 +29,6 @@ import {
   exitoAlCompartir,
   loQuePideElInterruptor,
   mensajeDelRechazo,
-  partesDelTexto,
   pedidoDeAutorizar,
   pedidoDeRetirar,
   vistasDeLaHistoriaAnterior,
@@ -124,7 +123,6 @@ function DialogoParaCompartir({
   actualizar: () => void;
   irAPrivacidad?: () => void;
 }) {
-  const { titulo, parrafos } = partesDelTexto(texto.text);
   return (
     <Modal
       visible={visible}
@@ -134,35 +132,30 @@ function DialogoParaCompartir({
         if (!enviando) onAhoraNo();
       }}
     >
+      {/* DL-246 (crítica del 14/12): por capas y con las dos respuestas fijas al pie, a la vista desde que se abre. Arriba
+          lo que hace falta para decidir; el texto entero, plegado («Leer el texto completo»); se desplaza solo el contenido. */}
       <View style={estilos.velo}>
-        <ScrollView contentContainerStyle={estilos.centrado}>
-          <View style={estilos.dialogo} accessibilityViewIsModal>
+        <View style={estilos.dialogo} accessibilityViewIsModal>
+          <ScrollView style={estilos.contenidoDelDialogo} contentContainerStyle={estilos.contenidoAdentro}>
             <Text style={ui.tituloDeSeccion} accessibilityRole="header">
               {C.alAceptar.titulo(item.professional.displayName, item.area)}
             </Text>
             <Parrafo>{C.explicacion(item.professional.displayName, item.area)}</Parrafo>
             <Parrafo tenue>{C.leeAntes}</Parrafo>
-            {texto.approval === 'PENDING_APPROVAL' ? <Aviso tipo="info" titulo={C.propuesta} /> : null}
-            <Superficie style={estilos.textoDelActo}>
-              <Text style={[ui.parrafo, ui.negrita]} accessibilityRole="header">
-                {titulo}
-              </Text>
-              {parrafos.map((p, i) => (
-                <Text key={i} style={ui.parrafo}>
-                  {p}
-                </Text>
-              ))}
-            </Superficie>
+            <TextoDesplegable version={{ id: texto.id, text: texto.text, textHash: texto.textHash, effectiveFrom: texto.effectiveFrom }} textoDelBoton={COPY_COMPARTIR.confirmarDar.leerCompleto} />
+            {texto.approval === 'PENDING_APPROVAL' ? <Parrafo tenue>{C.propuesta}</Parrafo> : null}
             {error ? (
               <Aviso tipo="error" titulo={error.mensaje}>
                 <SalidasDelRechazo error={error} actualizar={actualizar} irAPrivacidad={irAPrivacidad} />
               </Aviso>
             ) : null}
-            {/* Las dos respuestas, del mismo peso: ninguna es la «correcta». */}
+          </ScrollView>
+          {/* Las dos respuestas, del mismo peso: ninguna es la «correcta». */}
+          <View style={estilos.pieDelDialogo}>
             <Boton texto={enviando ? C.compartiendo : C.alAceptar.compartir} tipo="secundario" ocupado={enviando} deshabilitado={enviando || error?.actualizar === true} onPress={onCompartir} />
             <Boton texto={C.alAceptar.ahoraNo} tipo="secundario" deshabilitado={enviando} onPress={onAhoraNo} />
           </View>
-        </ScrollView>
+        </View>
       </View>
     </Modal>
   );
@@ -296,8 +289,10 @@ const estilos = estilosPorTema((COLOR) => ({
   presionada: { opacity: 0.7 },
   textosDeLaFila: { flexShrink: 1, gap: 2 },
   linea: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  velo: { flex: 1, backgroundColor: COLOR.velo },
-  centrado: { flexGrow: 1, justifyContent: 'center', padding: 16 },
-  dialogo: { backgroundColor: COLOR.superficie, borderRadius: 12, padding: 20, borderWidth: 1, borderColor: COLOR.borde, gap: 8 },
-  textoDelActo: { borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, padding: 12, gap: 4 },
+  velo: { flex: 1, backgroundColor: COLOR.velo, justifyContent: 'center', padding: 16 },
+  // DL-246: crece con lo que tiene hasta el alto de la pantalla; pasado eso, se desplaza el contenido y el pie queda.
+  dialogo: { maxHeight: '100%', backgroundColor: COLOR.superficie, borderRadius: 12, borderWidth: 1, borderColor: COLOR.borde, overflow: 'hidden' },
+  contenidoDelDialogo: { flexGrow: 0, flexShrink: 1 },
+  contenidoAdentro: { padding: 20, paddingBottom: 8, gap: 8 },
+  pieDelDialogo: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 16, borderTopWidth: 1, borderTopColor: COLOR.borde },
 }));

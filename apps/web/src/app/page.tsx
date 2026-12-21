@@ -132,15 +132,15 @@ export default function Inicio() {
             <div className="pt-envase">
               <Marco
                 tono="azul"
-                ruta="BE · Ficha de la persona · Vista general · 14 sept a 13 dic"
+                ruta="BE · Ficha de la persona · Vista general · 21 sept a 17 dic"
                 detalle="Persona de muestra · 12 semanas"
                 archivo="ficha-de-la-persona.webp"
                 ancho={1440}
                 alto={1224}
                 angosta="ficha-de-la-persona-angosta.webp"
-                anchoAngosta={470}
-                altoAngosta={964}
-                descripcion="La vista general de la ficha de Carolina R., una persona de muestra, del 14 sept al 13 dic: Nutrición, Entrenamiento y Antropometría lado a lado. En Nutrición, el objetivo de 1.950 kcal por día y la media registrada de 1.724, el reparto de los macros en dos anillos (afuera el objetivo, adentro lo registrado) y las kcal semana a semana. En Entrenamiento, 32 sesiones registradas, las series por zona del plan y las registradas, y las sesiones de cada semana. En Antropometría, cuatro tomas, la composición de la última sobre 63,5 kg (grasa, músculo y resto) y la composición toma a toma."
+                anchoAngosta={451}
+                altoAngosta={960}
+                descripcion="La vista general de la ficha de Carolina R., una persona de muestra, del 21 sept al 17 dic: Nutrición, Entrenamiento y Antropometría lado a lado. En Nutrición, el objetivo de 1.950 kcal por día y la media registrada de 1.793, el reparto de los macros en dos anillos (afuera el objetivo, adentro lo registrado) y las kcal semana a semana. En Entrenamiento, 31 sesiones registradas, las series por zona del plan y las registradas, y las sesiones de cada semana. En Antropometría, tres tomas, la composición de la última sobre 63,5 kg (grasa, músculo y resto) y la composición toma a toma."
                 pie={
                   <>
                     <b>La ficha de la persona.</b> Las tres áreas lado a lado: lo indicado y lo registrado, el reparto en anillos, cómo vino cada semana y la
@@ -165,7 +165,8 @@ export default function Inicio() {
                   Nutrición, Entrenamiento y Antropometría en un mismo lugar, sobre las mismas fechas.
                 </Comparacion>
                 <Comparacion que="Las revisiones" hoy="Cada revisión se arma a mano, buscando qué pasó desde la anterior.">
-                  Preparás la revisión con el período ya ordenado y sus gráficos.
+                  Preparás la revisión con el período ya ordenado y sus gráficos, y se la mostrás a la persona: una presentación, un PDF y las imágenes
+                  para su teléfono.
                 </Comparacion>
               </ul>
             </div>
@@ -397,11 +398,11 @@ export default function Inicio() {
                 <Marco
                   tono="azul"
                   ruta="BE · Entrenamiento · Resumen"
-                  detalle="14 sept a 13 dic"
+                  detalle="21 sept a 17 dic"
                   archivo="entrenamiento-agenda.webp"
                   ancho={799}
                   alto={371}
-                  descripcion="«La agenda, semana por semana», de una persona de muestra: trece semanas, del 14 sept al 7 dic, con cada sesión del plan en su día y su número (1 el lunes, 2 el miércoles y 3 el viernes) y, abajo, cuántas registró cada semana: 3, 3, 3, 1, 2, 3, 3, 3, 3, 3, 1, 2 y 2."
+                  descripcion="«La agenda, semana por semana», de una persona de muestra: trece semanas, del 21 sept al 14 dic, con cada sesión del plan en su día y su número (1 el miércoles, 2 el viernes y 3 el lunes) y, abajo, cuántas registró cada semana: 3, 3, 1, 2, 3, 3, 3, 3, 3, 1, 2, 2 y 2."
                   pie={
                     <>
                       <b>La agenda, semana por semana.</b> Cada sesión del plan en su día y cuántas registró la persona cada semana.
@@ -420,8 +421,8 @@ export default function Inicio() {
                   [
                     'La composición corporal',
                     <>
-                      Por método: <span className="pt-metodo">Durnin y Womersley, Jackson y Pollock, Yuhasz-Carter</span> y la masa muscular de{' '}
-                      <span className="pt-metodo">Lee</span>.
+                      Por método: <span className="pt-metodo">Durnin y Womersley, Jackson y Pollock, Yuhasz-Carter</span>, la masa muscular de{' '}
+                      <span className="pt-metodo">Lee</span> y las cinco masas de <span className="pt-metodo">Kerr</span>.
                     </>,
                   ],
                   ['La lámina', 'Circunferencias, pliegues y conclusiones de cada toma, para descargar como imagen.'],

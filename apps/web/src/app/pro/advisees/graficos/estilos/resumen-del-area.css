@@ -357,6 +357,14 @@
   font-weight: 400;
 }
 
+/* Un rótulo que cruza la línea de hoy (el de la acordada, cuando pasa a la derecha de su punto): un halo lo despega. */
+.ra-grafico .ra-con-halo {
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .ra-grafico .ra-chico {
   font-size: 12px;
 }

@@ -119,7 +119,8 @@ export const COPY_HISTORIA_ANTERIOR = {
   compartidaSinAcceso: (nombre: string, a: Alcance) => `Listo: la compartiste. ${nombre} la va a poder ver cuando tenga acceso a tus datos de ${area(a)}.`,
   retirada: (nombre: string) => `Listo: ${nombre} ya no ve tu historia anterior. No se borró nada.`,
   /** Al compartir se lee el texto entero, como en los hábitos: lo que se acepta no se pliega (08 §12.2). */
-  leeAntes: 'Leé el texto antes de decidir: es lo que aceptás si la compartís.',
+  /** DL-246: por capas; el texto entero va plegado debajo («Leer el texto completo»). */
+  leeAntes: 'Al tocar «Compartir mi historia anterior» aceptás este texto:',
   confirmarRetiro: {
     titulo: 'Dejar de compartir tu historia anterior',
     cuerpo: (nombre: string) => `${nombre} deja de verla desde ahora. No se borra nada, y la podés volver a compartir cuando quieras.`,

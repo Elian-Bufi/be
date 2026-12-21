@@ -11307,6 +11307,15 @@ texto de demostración. Con personas reales, la versión validada entra como suc
 5. La captura con `expo-image-picker` para la defensa (decidido el 7/12), con `expo-camera` después de la entrega.
 6. El interruptor por profesional como lista de identidades en una variable de entorno.
 
+**La guía de pose con la silueta (pedido de Elián del 2026-12-21, rama `app/silueta-en-las-fotos`).** Al cargar las fotos,
+la guía es la figura de Antropometría según el sexo del perfil, donde hay una figura honesta para la pose:
+- frente: la figura entera de mujer o de hombre;
+- espalda: la de hombre; la de mujer, el contorno, porque no hay figura de espalda de mujer;
+- perfil: el contorno, porque no hay figura de perfil;
+- sin el sexo del perfil («Prefiero no decirlo», o si no se pudo leer): el contorno en las tres poses; mientras se lee, ninguna guía.
+Se ve antes de sacar, encima de la foto de la cámara (semitransparente) o chica como referencia con una de la galería, y se
+puede ocultar. Dentro del visor de la cámara no se ve: necesita `expo-camera` (el punto 5), que queda pendiente.
+
 ---
 
 ## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
@@ -11801,6 +11810,12 @@ cintura). Y un cambio en cero decía «0 cm».
   «Ver con sus datos» y «Hacer la revisión sin informe» son botones secundarios, no texto con apariencia de enlace (regla
   de Elián del 14/12), y un nombre que ya termina en punto no lleva otro («los datos de Valeria Q.», no «Q..»; lo mismo en
   el anuncio de una señal cuyo nombre termina en punto): `conPuntoFinal`.
+- **Lo marcado «Para la revisión» llega al informe (2026-12-18, una excepción a CA-01).** Lo que el profesional marcó en
+  la bandeja de esa persona y esa área va primero en «Empezar», ya tildado y con su nota, que arranca la explicación del
+  hallazgo. CA-01 («nada viene marcado») busca que BE no elija por el profesional; acá la elección es suya, hecha mientras
+  miraba los gráficos, así que el criterio se mantiene. Fuera de la bandeja, nada viene marcado. Las piezas del Resumen no
+  son gráficos de Analizar y no entran en el informe: la pantalla las nombra. La bandeja se vacía al registrar, como en la
+  revisión sin informe. A ratificar por Dirección.
 - **La figura en las salidas, con sus medidas.** En la presentación, a la derecha de la silueta, la lista de las medidas
   que eligió el profesional, en su orden: el nombre (con la letra de la señal puesta sobre esa medida, si la hay), el cambio
   con su unidad y su signo («−0,2 mm») y, debajo, de la toma comparada a la del hallazgo («19,7 mm → 19,5 mm»). La silueta
@@ -11852,11 +11867,248 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
 
 ---
 
+## DL-243 — Invitar a varias áreas a la vez: un solo código y un solo QR, y por dentro una invitación por área
+
+**Prioridad:** alta (pedido de Elián del 2026-12-13; eligió la forma el 2026-12-18; primer trabajo después de la defensa) ·
+DL-136 (WP-INVITACION, la familia INV) · DL-239 (los permisos del vínculo, juntos) · DL-176 (compartir) · los precios del
+2026-12-13 (Antropometría va incluida y no se vende sola) · 05 UC-P04 V04 y UC-P05 V01 · 06 §7.3 (REG-06-44 y REG-06-45),
+§7.4 (REG-06-46, INV-06-55 e INV-06-56) e INV-06-53 · 09v8 REL-01 · 08 §24.3 y §24.5 · **Estado:** **ratificada por
+Dirección el 2026-12-18** (ver «Ratificación»), en programación.
+
+**Qué pasó.** Hoy una invitación lleva un solo alcance (`invitacion_de_vinculo.alcance`; API-INV-01 con `scope`). Un
+profesional de Nutrición y Antropometría invita dos veces y manda dos enlaces; la persona acepta dos veces y pasa dos
+veces por la pantalla de permisos. El 13/12 Elián pidió que el profesional pueda invitar a una persona a varias áreas a
+la vez. El 18/12 eligió la forma: un solo código y un solo QR para todas las áreas que elija el profesional; por dentro,
+una invitación y una solicitud por área; la persona acepta todo con un toque y ve una sola pantalla de permisos; las
+áreas donde ya hay vínculo se saltean; y Antropometría va siempre acompañada.
+
+**Lo que hay hoy en el código** (lo que la propuesta respeta o tiene que salvar).
+- API-INV-05 usa la invitación con `SolicitudesService.crearEnTransaccion`, el mismo corazón de REL-01: con un vínculo
+  vigente en el área responde 409; con una solicitud equivalente pendiente devuelve esa (REG-06-44); con un profesional
+  que ya no es elegible, 404.
+- Cómo terminó una invitación es una fila de `resolucion_de_invitacion`, una por invitación. La base exige que `USADA`
+  traiga su solicitud (`resolucion_de_invitacion_solicitud_segun_tipo`) y no hay otra forma de cerrarla: un área
+  salteada no tiene cómo quedar registrada.
+- API-INV-04 y 05 están entre las lecturas congeladas de la APK vigente
+  (`packages/domain/fixtures/lecturas-de-la-apk/0.32.0-candidata.1.json`), con objetos estrictos: esa APK no lee una
+  respuesta con varias áreas.
+- La APK ya usa y acepta en un toque (API-INV-05 y después API-REL-03, `apps/mobile/src/pantallas/invitacion.tsx`) y
+  abre enseguida la pantalla de permisos (DL-239). Si la solicitud ya estaba pendiente, la respuesta deduplicada no trae
+  la versión y la APK manda a la persona a Vínculos.
+- La pantalla de permisos (API-CMP-01 y 02) es de **un** componente (`relationshipId`) o de todo (`null`, con todos los
+  profesionales). DL-239 ya da lo principal: un toque escribe todo en una transacción, los hábitos y las fotos de chequeo
+  van una vez por profesional y las fotos de tus comidas, solo en Nutrición. Falta que la pantalla abarque varios
+  componentes del mismo profesional.
+- El website no sabe en qué áreas está habilitado el profesional: «Invitar a una persona»
+  (`apps/web/src/app/pro/invitar-persona.tsx`) ofrece las tres en un desplegable y espera el 422 SCOPE_NOT_AVAILABLE.
+
+**Lo propuesto: el modelo.** Dos migraciones aditivas. No se migra ni se reescribe ninguna fila.
+- **`grupo_de_invitaciones`** (`GrupoDeInvitaciones`): el profesional, la huella con clave del token y la del código
+  (únicas), la procedencia, la doble temporalidad y `vence_en`. Con las mismas garantías de la base que la invitación:
+  solo se agrega (también frente a TRUNCATE), solo huellas en hexadecimal y distintas entre sí, 7 días como máximo y
+  quien invita tiene perfil profesional.
+- **`resolucion_de_grupo_de_invitaciones`** (`ResolucionDeGrupoDeInvitaciones`): una por grupo (la clave primaria es el
+  grupo), `USADO` o `ANULADO` (`TipoDeResolucionDeGrupo`), con su actor. El mismo control que la de la invitación: se
+  resuelve dentro de la vigencia, lo anula su profesional y lo usa otra persona.
+- **`invitacion_de_vinculo.grupo_id`**, nulo, con clave foránea al grupo. Las invitaciones de hoy quedan con `NULL` y
+  siguen sueltas. Un índice único parcial `(grupo_id, alcance)` deja una invitación por área en cada grupo. El
+  disparador de alta exige que sea del mismo profesional y con la misma ocurrencia y el mismo vencimiento que su grupo.
+  Cada invitación del grupo conserva sus huellas (no nulas, como hoy), calculadas desde su propio id, pero su token y su
+  código no se muestran nunca: lo único que se comparte es el del grupo.
+- **Un cierre nuevo, `SALTEADA`**, en `TipoDeResolucionDeInvitacion`, con `motivo_del_salteo` (`MotivoDelSalteo`:
+  `VINCULO_VIGENTE`, `AREA_NO_DISPONIBLE` o `SIN_AREA_QUE_ACOMPANE`), obligatorio solo en ese cierre. No lleva
+  solicitud, así que el CHECK de hoy sigue valiendo. La base la admite solo en una invitación de un grupo que ya usó esa
+  misma persona. El valor nuevo de la enumeración va solo, en la primera migración (`…_grupos_de_invitaciones_1`),
+  porque PostgreSQL no deja usarlo en la misma transacción en que se agrega; las tablas, la columna y los disparadores
+  van en la segunda (`…_grupos_de_invitaciones_2`).
+- **Un código no se repite entre las dos tablas.** El disparador de alta de cada una rechaza una huella que ya esté en
+  la otra: el mismo 409 de hoy, y el reintento genera otro.
+
+**Lo propuesto: las operaciones.** **Conviene sumar operaciones a la familia INV y no cambiar el contrato de API-INV-01,
+04 y 05.** Las dos últimas las lee la APK vigente con objetos estrictos, y en BE lo nuevo va en operaciones nuevas
+(DL-137 D-7).
+
+| ID | Operación | Qué hace |
+|---|---|---|
+| **API-INV-06** (nueva) | `POST /api/v1/relationship-invitation-groups` `{ scopes: [{ code, purpose }] }`, con Idempotency-Key | Crea el grupo y una invitación por área en una transacción: todas o ninguna. 201 `{ groupId, token, code, state, createdAt, expiresAt, invitations }`: la única vez que se ven el token y el código; el reintento los vuelve a calcular, como API-INV-01 (DL-136 D-5). 422 SCOPE_NOT_AVAILABLE (con la ruta del área), PURPOSE_REQUIRED o VALIDATION_FAILED (`SCOPE_REPEATED`; `SCOPE_NEEDS_COMPANION` si Antropometría va sola) |
+| **API-INV-07** (nueva) | `GET /api/v1/relationship-invitation-groups/scopes` | Las áreas en las que el profesional puede invitar hoy (verificado y habilitado, y con el segundo factor de la sesión, UF-11), con su finalidad. Así el website marca de entrada lo que corresponde |
+| **API-INV-08** (nueva) | `POST /api/v1/relationship-invitation-groups/preview` `{ token }` o `{ code }` | Ver antes de decidir, un grupo **o una invitación suelta**: `{ professional: { displayName }, areas: [{ scope, purpose, status }], expiresAt, state }`. `status` es `TO_REQUEST`, `ALREADY_LINKED` o `PENDING_REQUEST`: lo de la propia persona con ese profesional. Las áreas que el profesional ya no puede atender no se listan |
+| **API-INV-09** (nueva) | `POST /api/v1/relationship-invitation-groups/claim` `{ token }` o `{ code }`, con Idempotency-Key | Usar un grupo o una suelta: una solicitud por área, como REL-01. `{ requests: [{ scope, relationshipRequestId, version, deduplicated }], skipped: [{ scope, reason: 'ALREADY_LINKED' }] }`, con la versión también en la deduplicada; 201 si nació al menos una solicitud, 200 si todas ya estaban pendientes |
+| **API-INV-10** (nueva) | `POST /api/v1/relationship-invitation-groups/{groupId}/revoke` `{}`, con Idempotency-Key | Anula el grupo entero: el grupo queda `ANULADO` y cada área pendiente, `REVOCADA`, en una transacción |
+| API-INV-02 (cambia) | la misma | Cada invitación suma `groupId` (o `null`) y, si se salteó, `skippedAt` y `skipReason`. El estado suma `SKIPPED` en un enum propio de la lista (`EstadoDeInvitacionEnLaListaSchema`), sin tocar el de API-INV-04. La lee solo el website, que sale junto con la API |
+| API-INV-03 (cambia la regla, no el contrato) | la misma | Sobre una invitación de un grupo pendiente, anula esa sola área. Si con eso no queda pendiente Nutrición ni Entrenamiento, en la misma transacción anula también Antropometría y el grupo queda `ANULADO` |
+| API-INV-04 y 05 (sin cambio de contrato) | las mismas | Siguen con las sueltas. Una invitación de un grupo no se busca por ellas (la consulta filtra `grupo_id IS NULL`): el mismo 404 |
+| API-CMP-01 y 02 (cambian) | `?relationshipIds=` y `relationshipIds` | Aceptan de 1 a 3 componentes del mismo profesional y de la persona, en lugar de `relationshipId` (uno o el otro). La respuesta de API-CMP-01 trae `relationshipIds` solo si se pidió así: la APK vigente no lo ve |
+
+**Usar el grupo (API-INV-09), paso a paso, en una transacción.**
+1. Cuenta el intento en el mismo límite que API-INV-04 y 05, y busca la huella en los grupos y, si no está, en las
+   sueltas.
+2. Bloquea en el orden único de `prisma/concurrencia.ts`, que suma el grupo antes de la invitación: las dos cuentas, el
+   grupo y sus invitaciones en el orden del alcance; las solicitudes, después. Lee las resoluciones en otra sentencia.
+3. El profesional no usa el suyo (422 COUNTERPART_NOT_ELIGIBLE) y el grupo tiene que estar vigente (422
+   INVITATION_USED, INVITATION_REVOKED o INVITATION_EXPIRED).
+4. Primero Nutrición y Entrenamiento; después, Antropometría. En cada área pendiente: si el profesional ya no puede
+   atenderla, `SALTEADA` (`AREA_NO_DISPONIBLE`); si ya hay un vínculo vigente en esa área, `SALTEADA`
+   (`VINCULO_VIGENTE`); si no, `crearEnTransaccion` y `USADA`, con la solicitud nueva o la pendiente que ya había
+   (REG-06-44). Se mira antes de llamar, para no depender del 409 y del 404 que esa función responde hoy.
+5. Antropometría entra solo si, al terminar, la persona tiene con ese profesional Nutrición o Entrenamiento: un vínculo
+   vigente o una solicitud de este mismo uso. Si no, `SALTEADA` (`SIN_AREA_QUE_ACOMPANE`).
+6. Si no queda ningún área usada, se revierte todo y el grupo sigue sin usar: 409 RESOURCE_CONFLICT si todas tenían
+   vínculo (como hoy) y el mismo 404 si el profesional ya no puede atender ninguna. Si queda alguna, el grupo queda
+   `USADO`.
+7. La auditoría registra el grupo y cada invitación, con el motivo real de cada salteo.
+
+**Lo propuesto: la persona, en la APK** (`pantallas/invitacion.tsx` y `consentimiento.tsx`).
+- «Lucía te invita a acompañarte en Nutrición y Antropometría.» Si en alguna área ya trabajan juntos, una línea lo
+  dice («En Entrenamiento ya trabajan juntos.»).
+- Un solo botón, «Aceptar vínculo», con el texto de 10-B04 para las áreas que se suman. Usa el grupo (API-INV-09) y
+  acepta cada solicitud con API-REL-03, de a una y cada una con su clave, en el mismo toque; también la que ya estaba
+  pendiente, que hoy manda a Vínculos.
+- Aceptar sigue sin dar acceso (INV-06-53). Enseguida aparece **una sola pantalla de permisos** con todos los
+  componentes: el tratamiento de los datos de salud (A3) una vez, si falta; la autorización (B2) de cada área, marcada
+  como hoy; los hábitos y las fotos de chequeo, una vez por profesional; y las fotos de tus comidas solo en Nutrición y
+  sin marcar. «Aceptar y compartir» escribe todo en una transacción (API-CMP-02), y cada B2 sigue siendo un acto propio
+  de su área, con su texto.
+- Si una aceptación falla a la mitad, las aceptadas quedan y las demás esperan en Vínculos, con el aviso de hoy.
+- Hace falta una APK nueva. La vigente sigue andando con las sueltas; con un código de grupo dice «No encontramos esa
+  invitación» (el mismo 404).
+
+**Lo propuesto: el profesional, en el website** (`apps/web/src/app/pro/invitar-persona.tsx`).
+- «Área» pasa de un desplegable a casillas, con las áreas de API-INV-07, todas marcadas. Antropometría, si la tiene
+  habilitada, viene marcada y se puede desmarcar; si no queda marcada Nutrición ni Entrenamiento, se desmarca y se
+  deshabilita, con «Antropometría va con Nutrición o Entrenamiento».
+- Un solo enlace, un solo QR y un solo código. El mensaje de WhatsApp nombra las áreas.
+- En «Tus invitaciones», un renglón por grupo («Nutrición y Antropometría · Pendiente · vence …») con «Anular»
+  (API-INV-10) y, debajo, cada área con su estado y «Anular solo esta área» (API-INV-03). Una salteada dice por qué:
+  «ya tenían vínculo» o «no estaba disponible».
+
+**Lo propuesto: el dominio** (`@be/domain`).
+- En `contratos-invitaciones.ts`: `CrearGrupoDeInvitacionesRequestSchema`, `GrupoDeInvitacionesCreadoResponseSchema`,
+  `AreasParaInvitarResponseSchema`, `VistaPreviaDelGrupoResponseSchema`, `GrupoUsadoResponseSchema`,
+  `EstadoDeInvitacionEnLaListaSchema` (con `SKIPPED`) y `MotivoDelSalteoSchema`. `EstadoDeInvitacionSchema` y los de
+  API-INV-04 y 05 no cambian.
+- Una pieza pura nueva, `grupos-de-invitaciones.ts`: `areasDelGrupo` (sin repetir, de 1 a 3, Antropometría
+  acompañada), `areasMarcadasAlInvitar`, `estadoDelGrupo` (derivado, como `estadoDeInvitacion`) y `ordenDeUso`.
+- Los textos, en `COPY_INVITACION`: `teInvitaA` con las áreas en lista («y» antes de la última),
+  `antropometriaAcompaniada` y `yaTrabajanJuntos`.
+- En `contratos-compartir.ts`, `relationshipIds` en `CompartirLoElegidoRequestSchema` y en
+  `LoQueSePuedeCompartirResponseSchema`.
+- El cliente HTTP (`crearGrupoDeInvitaciones`, `areasParaInvitar`, `verInvitacionOGrupo`, `usarInvitacionOGrupo` y
+  `anularGrupoDeInvitaciones`), `OPERACIONES` y `docs/api/openapi.json`.
+
+**Los casos de uso que cambian.** UC-P04 V04: el profesional elige una o varias áreas y comparte un solo enlace, QR o
+código. UC-P05 V01 («BE vincula la decisión con la invitación correcta sin crear una segunda relación»): un mismo
+Vínculo con un componente por área (06:3091). Las reglas de REL-01, REL-03, CON y CMP no cambian.
+
+**Las garantías que se mantienen.**
+- **Sin oráculo** (08 §24.5; DL-136 D-7): el mismo 404 para un grupo que no existe, un token o un código mal escritos,
+  el secreto de una invitación de un grupo buscado por API-INV-04 o 05, un profesional suspendido o cerrado, y uno que
+  ya no puede atender ninguna de las áreas. Un área que dejó de estar disponible no se nombra: la persona no distingue
+  entre «nunca estuvo» y «ya no está». Lo que sí se le dice es lo suyo: en qué área ya tiene vínculo o una solicitud
+  pendiente con ese profesional.
+- **Un solo uso:** una resolución por grupo y una por invitación (claves primarias). Usar y anular bloquean el grupo y
+  sus invitaciones. De dos usos simultáneos gana uno, y el otro recibe 422 INVITATION_USED, nunca un 500.
+- **El token y el código no se guardan:** solo su huella con clave (HMAC con la clave derivada del secreto de firma,
+  DL-136 D-4). Se calculan desde el id del grupo con etiquetas propias (`grupo-token|`, `grupo-codigo|`) y se vuelven a
+  calcular solo para el reintento de API-INV-06. El token sigue en el fragmento (`/invitacion#t=`) y con la misma forma:
+  el enlace, el QR y el código no cambian de aspecto.
+- **7 días:** el grupo y sus invitaciones vencen juntos. La base no admite más, ni una invitación con otro vencimiento
+  que el de su grupo.
+- **Idempotencia:** API-INV-06, 09 y 10 piden Idempotency-Key. El registro guarda la respuesta sin el token ni el
+  código, y la huella del pedido de API-INV-09 lleva la huella del secreto, no el secreto. Cada API-REL-03 del toque
+  lleva la suya.
+- **Límite de intentos:** API-INV-08 y 09 cuentan en el mismo límite que API-INV-04 y 05 (10 cada 15 minutos por
+  cuenta), antes de buscar: el 429 llega igual exista o no el grupo.
+- **Anulación:** solo el profesional que lo creó y solo mientras está pendiente. Uno ajeno da el mismo 404; sin el
+  segundo factor de la sesión, también (UF-11).
+- **Un área con vínculo o con una solicitud pendiente (REG-06-44):** el vínculo vigente saltea esa área (no es un 409
+  mientras quede otra). La solicitud equivalente pendiente se reusa, no se duplica, y queda en la resolución `USADA`,
+  como hoy. La reiteración con su antecedente (REG-06-45) y la caducidad de la solicitud (DL-037) no cambian.
+- **Usar no acepta nada** (REG-06-46, INV-06-55 e INV-06-56): las solicitudes nacen PENDIENTE. Aceptar sigue siendo
+  API-REL-03, y dar acceso sigue siendo el B2 de cada área (INV-06-53).
+
+**Los casos borde.**
+- **El profesional pierde un área entre crear y usar.** Esa área no se muestra ni se usa (`SALTEADA`,
+  `AREA_NO_DISPONIBLE`), y el profesional lo ve en su lista. Si era Nutrición o Entrenamiento y no queda ninguna de las
+  dos, ni un vínculo con ellas, Antropometría también se saltea. Si no queda ninguna, el mismo 404 de hoy, y el grupo
+  sigue sin usar: si recupera el área antes de que venza, vuelve a servir completo.
+- **Se anula una sola área.** API-INV-03 sobre esa invitación; las demás siguen con el mismo código. Anular la última
+  de Nutrición o Entrenamiento anula también Antropometría y el grupo; el website lo avisa antes de confirmar.
+- **Se anula el grupo entero.** API-INV-10, todo junto. Anular un grupo ya usado, o un área de un grupo usado, es 422
+  INVITATION_USED.
+- **Todas las áreas con vínculo.** 409 RESOURCE_CONFLICT, como hoy, y el grupo sigue sin usar. La vista previa ya lo
+  muestra, sin el botón de aceptar.
+- **Las invitaciones de un área, las de antes y las de API-INV-01.** Siguen andando igual por API-INV-04 y 05 (la APK
+  vigente) y también por API-INV-08 y 09 (la APK nueva), con su estado y sus reglas. No se migran ni se reinterpretan.
+  Una suelta de Antropometría sigue sirviendo sola: la regla de acompañar es del grupo.
+- **La cuenta del profesional se cierra** (DL-136 D-12): sus grupos quedan inutilizables, como sus invitaciones.
+- **Sin invitación, con el identificador** («Solicitar vínculo», REL-01): sigue de a un área.
+
+**Las pruebas** (con la numeración de DL-239: dominio desde 001, integración desde 020, APK desde 040 y website desde
+060).
+- Dominio (`packages/domain/src/grupos-de-invitaciones.test.ts`): TEST-INVG-001, las áreas del grupo (sin repetir, de 1
+  a 3, Antropometría acompañada); TEST-INVG-002, qué viene marcado y cuándo se deshabilita Antropometría; TEST-INVG-003,
+  el estado derivado del grupo; TEST-INVG-004, el orden de uso y la regla de acompañar al usar; TEST-INVG-005, el
+  contrato de API-INV-06 a 10 (rutas, idempotencia, límite de intentos y el token solo en la respuesta de API-INV-06);
+  TEST-INVG-006, los textos con varias áreas.
+- Integración (`test/integration/grupos-de-invitaciones.int-spec.ts`): TEST-INVG-020, la cadena completa (crear con
+  Nutrición, Entrenamiento y Antropometría → ver → usar → tres solicitudes → aceptar las tres → un solo API-CMP-02 con un
+  B2 por área → el profesional ve un vínculo con tres componentes); TEST-INVG-021, un solo uso y dos usos simultáneos;
+  TEST-INVG-022, el mismo 404, incluido el secreto de una invitación de un grupo por API-INV-04; TEST-INVG-023, el límite
+  compartido; TEST-INVG-024, el vínculo vigente en un área y en todas; TEST-INVG-025, la solicitud equivalente
+  pendiente; TEST-INVG-026, la habilitación perdida entre crear y usar; TEST-INVG-027, anular un área, la última de
+  Nutrición o Entrenamiento, y el grupo; TEST-INVG-028, el grupo vencido; TEST-INVG-029, lo que sostiene la base (solo se
+  agrega, TRUNCATE, huellas, 7 días, un área por grupo, el mismo vencimiento, `SALTEADA` coherente y un código sin
+  repetir entre las dos tablas); TEST-INVG-030, las sueltas por API-INV-04 y 05 y por API-INV-08 y 09; TEST-INVG-031, la
+  idempotencia de API-INV-06 y 09; TEST-INVG-032, API-CMP-01 y 02 con varios componentes.
+- Además, `contrato.int-spec.ts` observa API-INV-06 a 10; `schema.int-spec.ts`, el TRUNCATE de las dos tablas nuevas; y
+  `lecturas-de-la-apk.test.ts` sigue verde sin tocar lo congelado.
+- APK (`apps/mobile/src/invitacion-de-varias-areas.test.ts`): TEST-INVG-040, un toque usa y acepta todo y abre la
+  pantalla de permisos con los componentes; TEST-INVG-041, el área donde ya trabajan juntos y la aceptación que falla a
+  la mitad.
+- Website (`apps/web/test/invitar-varias-areas.test.mjs`): TEST-INVG-060, las casillas y Antropometría acompañada;
+  TEST-INVG-061, «Tus invitaciones» por grupo, anular un área y anular el grupo.
+
+**Fuera del alcance.**
+- Invitar a varias personas a la vez, o reenviar una invitación.
+- «Solicitar vínculo» con el identificador (REL-01) para varias áreas: sigue de a una.
+- Aceptar varias solicitudes en una sola operación de la API: se aceptan de a una con API-REL-03, en el mismo toque.
+- Cambiar cómo se resuelve una solicitud, cómo nace el vínculo o cómo se dan el A3 y el B2; migrar o reinterpretar
+  filas existentes.
+- La web de la persona: sigue aceptando por área, en Vínculos.
+- Una novedad «usaron tu invitación» (DL-136 D-3) y juntar las de «aceptó»: el profesional recibe una por área.
+- Las suscripciones y el cobro (DL-206): la regla de Antropometría de esta entrada es solo de la invitación.
+- La retención de las invitaciones (abierta en DL-136) y la rotación del secreto de firma.
+- El iPhone.
+
+**A ratificar por Dirección.**
+1. Operaciones nuevas (API-INV-06 a 10) en lugar de cambiar API-INV-01, 04 y 05, que la APK vigente lee con objetos
+   estrictos. El website crea siempre grupos, también de un área, y API-INV-01 queda en la API sin uso del website.
+2. El modelo: el grupo con su token y su código, `grupo_id` en la invitación y el cierre nuevo `SALTEADA` con su motivo,
+   en dos migraciones aditivas.
+3. Antropometría: marcada si está habilitada y se puede desmarcar; nunca sola al crear; al usar, entra solo si queda
+   Nutrición o Entrenamiento con ese profesional; anular la última de las dos anula también Antropometría. Y dos
+   preguntas: un profesional habilitado solo en Antropometría, ¿no invita? (proponemos que el website se lo diga, porque
+   no hay precio de Antropometría sola); y REL-01 y las sueltas, ¿siguen admitiendo Antropometría sola? (proponemos que
+   sí, sin cambios en esta entrada).
+4. Un área que el profesional perdió entre crear y usar se saltea sin decírselo a la persona, y él lo ve en su lista; si
+   no queda ninguna, el mismo 404.
+5. Un toque: usar y aceptar cada solicitud en el mismo toque, también la que ya estaba pendiente (hoy manda a
+   Vínculos), y una sola pantalla de permisos con varios componentes (`relationshipIds` en API-CMP-01 y 02).
+6. Hace falta una APK nueva. Con la vigente, un código de grupo responde «No encontramos esa invitación».
+
+**Ratificación (Dirección, 2026-12-18).** Los seis puntos, tal como están. En el punto 3: un profesional habilitado solo
+en Antropometría **no invita** (el website le dice que habilite Nutrición o Entrenamiento), y REL-01 y las invitaciones
+sueltas **siguen admitiendo** Antropometría sola, sin cambios. En el punto 4: el área perdida **se saltea en silencio**.
+
+---
+
 ## DL-244 — Los gráficos del informe: lo indicado detrás de lo registrado, el eje del período y los días sin registro
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
-y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** programada en
-`informe/graficos-profesionales`, sin integrar · a ratificar por Dirección.
+y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** parte 1
+programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde` (PR 420), apilada
+sobre la 1; parte 3 en `informe/fotos-a-lo-ancho`, apilada sobre la 2; sin integrar · a ratificar por Dirección.
 
 **Qué pidió Dirección.** Los gráficos de la presentación, el PDF y el recap se veían vacíos y pobres con pocos datos: un
 punto suelto, un tope de escala de «2.313», el eje que terminaba en «15 dic» cortado y salteaba el 9 y el 14, los días sin
@@ -11893,10 +12145,159 @@ uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coheren
   teléfono. Es la misma regla que ya elegía un solo gráfico del hallazgo para el recap. La presentación y el PDF muestran
   todos.
 
+**Lo programado (parte 2: «Mostrar desde» y la revisión del PR 417).**
+- **«Mostrar desde», en cada hallazgo de gráficos del armado:** «Esta revisión», «4 semanas» o «3 meses», siempre
+  terminando el último día de la revisión y nunca más corto que ella (una revisión de cinco semanas con «4 semanas» se ve
+  entera). Un gráfico nuevo arranca con **4 semanas**: con una revisión de una semana, el gráfico solo se veía vacío. Lo
+  elegido es el período de la evidencia (`evidence.period`), que ya viaja con el hallazgo y con la instantánea: no hay
+  contrato nuevo. La portada, el resumen y los textos siguen hablando del período de la revisión; el pie de la
+  presentación y la cabecera del PDF, del que muestran los gráficos (del primer día que muestra alguno al último). Un
+  período de un solo día se escribe «14/12», sin «al» (antes, «14/12 al 14/12»); también en la píldora del recap.
+- **Las señales, en cualquier día que se ve,** también antes de la revisión («En A, las sesiones de antes…»): la regla del
+  dominio ya las pedía adentro del período de la evidencia. Al achicar, una señal que queda afuera se quita y una que cruza
+  el borde se recorta, y el aviso lo dice con «Deshacer». El gráfico en vivo del armado se lee con el período del hallazgo
+  (antes, con el de la revisión: una revisión de un día no se podía dibujar).
+- **«Esta revisión» resaltada** cuando el gráfico muestra semanas de antes: un fondo cian muy suave desde su primer día, con
+  el borde punteado y su rótulo arriba del primer panel (si no entra, en la leyenda). Lo de antes se ve igual que lo de
+  adentro: con una revisión de un día casi todo el gráfico es «lo de antes», y atenuarlo lavaba también lo marcado en las
+  señales; la banda alcanza para ubicar la revisión. En vivo, el armado muestra el mismo fondo y el mismo rótulo.
+- **La revisión del PR 417 (Dirección, 14/12), en las tres salidas:**
+  - Cada panel de un gráfico de varios tiene un alto de verdad (el doble que antes); la caja de la diapositiva crece hasta
+    el pie en vez de achicar el dibujo, y si el título del gráfico no entra en una línea, queda lo de antes de « · », con
+    letra más chica, nunca cortado a mitad de frase.
+  - El nombre de cada panel va arriba del panel, en su propia franja y con aire: nunca pegado a la base del de arriba. Un
+    tramo marcado sigue siendo un solo recuadro sobre todos los paneles; el nombre lleva un halo del color de la tarjeta
+    para que el borde del tramo no lo tache.
+  - La escala de cada panel de Entrenamiento se ajusta a los datos y a lo indicado, con un margen (de 4 a 10 repeticiones,
+    no de 0 a 10), y no baja de cero si los datos no lo hacen. Las cantidades del día (calorías, gramos, pasos, sueño,
+    sesiones) siguen empezando en cero.
+  - Lo indicado, con un mismo criterio: un rango es una franja y un valor solo (RIR 2) también, angosta; el rótulo de cada
+    franja va en la leyenda, con una muestra igual a la franja del dibujo (antes, una pastilla punteada que casi no se
+    veía). El objetivo de Nutrición sigue siendo una línea con su valor al final.
+  - Los días sin registro van en una tira propia debajo de la base, arriba de las fechas: el círculo hueco ya no se lee
+    como un cero.
+  - Pocos números escritos: el último, el de cada día marcado y, en un tramo, solo el más alto y el más bajo (antes, uno en
+    cada punto del tramo, que tapaba la línea). Cada número va arriba, abajo o a un costado de su punto, donde no pise la
+    línea, otro número ni la letra de una señal; si no entra, no se escribe. La letra de un día marcado va sobre el borde
+    del primer panel, o adentro si ahí pisaría el nombre del panel.
+- **La segunda revisión del PR 420 (Dirección, 14/12):**
+  - Nada de una señal va tenue: se quitó el apagado de lo de antes en las salidas.
+  - La franja de lo indicado y la línea del objetivo se dibujan enteras, iguales en todo el ancho: antes, adentro de la banda
+    angosta de «Esta revisión» la franja quedaba con borde y más oscura, y parecía un cuadrado suelto.
+  - Un número no toca el borde de un tramo: va adentro del recuadro o afuera, como con la línea de un día marcado.
+  - **En vivo (el armado y Analizar), GR-03 como las salidas:** el RIR indicado va como franja (angosta para un valor
+    solo), con el mismo tono y borde que en las salidas; el círculo hueco queda solo para lo que significa en las salidas
+    («sin registro» o la carga rápida), y lo indicado de cada sesión sigue en la lectura y en la tabla. La leyenda nombra
+    cada franja con su versión («Indicado 10 a 12 rep · v5», «Indicado RIR 2 · v5»), así que la fila de «v5» arriba del
+    primer panel no va (la línea de cada cambio de versión, sí). En el armado, los números siguen la regla de las salidas:
+    el último, el elegido, el de cada día marcado y el más alto y el más bajo de cada tramo (antes, también el mínimo del
+    período, que quedaba suelto).
+  - **Ningún texto como botón** (regla de Elián del 14/12): en el armado, «Subir», «Bajar», «Quitar» (el hallazgo, el
+    gráfico y cada señal), «+ Gráfico», «Detalle», «Marcar» de las fotos, «Volver a leer», «Volver a los hallazgos» y cada
+    renglón de «Lo que falta» son botones secundarios; «Abrir en Analizar» de cada gráfico (también en Seguimiento) es un
+    botón secundario chico; en el PDF y el recap, «Volver a la revisión», y en la presentación «Salir», también.
+
+**Lo programado (parte 3: las fotos a lo ancho).** En `informe/fotos-a-lo-ancho`, apilada sobre la 2. El comparador de
+fotos de un hallazgo (DL-237) quedaba en la mitad izquierda de la caja: la salida lo ponía en una grilla de dos columnas y
+el comparador es una sola pieza. Ahora usa todo el ancho, en la presentación y en el PDF: cada marco abraza su foto (3:4,
+la de la guía de pose) y el par va centrado, con las fechas sobre la foto; en la diapositiva, las fotos llenan la caja a lo
+alto (antes, el alto salía de la ventana y no del escenario, que se escala), y en la hoja tienen un alto fijo en
+milímetros. El recap sigue sin fotos (DL-237, regla 3).
+- **La revisión del PR 421 (Dirección, 14/12):**
+  - En el PDF, con la foto, el marco la abraza exacta, sin franjas de relleno a los costados: la foto lleva el alto y el
+    ancho sale de su proporción. Sin la foto (retirada, cargando), el marco conserva su alto y su 3:4.
+  - «Los días sin registro no cuentan como cero» se dice solo donde hay un círculo hueco que explicar: el pie de la
+    diapositiva de un hallazgo, si sus gráficos tienen un día sin registro; el pie del cierre y el del PDF, si lo tiene
+    alguno del informe; la nota de la lámina del recap, si lo tiene el carril que muestra. Un gráfico sin instantánea (un
+    informe de antes, dibujado en vivo) lo sigue diciendo, como antes. Cambia el pie fijo de RF-INF-09 (a ratificar).
+  - La figura de la persona en la silueta (DL-245, PR 414) se verificó con la API y el website de esta rama: sale la de
+    mujer. La de hombre de la captura anterior era de una API compilada antes de fusionar main.
+
 **A ratificar por Dirección.**
 1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
    sesiones).
-2. En la instantánea, la franja también en el panel del RIR (en vivo, el RIR indicado sigue hueco, punto por punto).
+2. La franja también en el panel del RIR, en la instantánea y en vivo (antes, en vivo, el RIR indicado iba hueco, punto
+   por punto; también cambia en Analizar).
 3. En una serie de todos los días, un día que la serie no trae es un día sin registro también en los informes ya
    registrados (se dibuja así; los datos guardados no cambian).
 4. En el recap, un solo carril por gráfico: el de lo indicado (o el primero).
+5. «Mostrar desde» arranca en 4 semanas para un gráfico nuevo (y no en el período de la revisión).
+6. Los rótulos de las franjas de lo indicado, en la leyenda y no adentro del dibujo.
+7. La escala de Entrenamiento ajustada a los datos y a lo indicado, sin empezar en cero.
+8. Lo de antes de la revisión se ve igual que lo de adentro, en el armado y en las salidas; solo la banda la ubica.
+9. «Abrir en Analizar» pasa de enlace a botón secundario chico también en Seguimiento (es la misma tarjeta).
+10. El pie «Los días sin registro no cuentan como cero» (RF-INF-09) sale solo si algún gráfico tiene un día sin registro.
+
+---
+
+## DL-246 — La app, última corrección: compartir por capas, «Sí, compartir» siempre a la vista y ningún texto como botón
+
+**Prioridad:** alta (crítica de Elián del 2026-12-14, probando las fotos de chequeo en la APK 0.41) · DL-176 (compartir) ·
+DL-235 (fotos de chequeo) · DL-239 (fotos de tus comidas) · 08 §12.2 · **Estado:** programada en
+`app/compartir-por-capas`, sin integrar · decidida por Elián el 2026-12-14 («que sea un desplegable, pero el botón de sí
+compartir tiene que ser visible desde el primer instante»).
+
+**Qué pasó.** En la APK 0.41, al prender «Las fotos de tus comidas» en «Quién ve qué», el diálogo mostraba el texto entero
+(«lo que se acepta no se pliega», 08 §12.2) y «Sí, compartir» quedaba al fondo, después de una pared de texto. En «Fotos
+de chequeo», el único camino para compartirlas era un texto en el color del acento, «Ir a «Quién ve qué» ›», que llevaba a
+un interruptor al final de otra pantalla. En «Quién ve qué», el rótulo «Tus fotos de chequeo» repetía el nombre de la fila
+de abajo.
+
+**Lo programado.**
+- **Los botones, fijos al pie del diálogo** (`dialogo.tsx`, todos los diálogos de confirmación, y el de la historia
+  anterior): se desplaza solo el contenido; «Volver» y la acción se ven desde que se abre.
+- **Compartir por capas (cambia 08 §12.2).** Arriba, lo que hace falta para decidir: qué, de quién, para quién y para qué
+  (`lineaDe`), y que se retira cuando se quiera. Debajo, «Al tocar «Sí, compartir» aceptás este texto:» y el texto entero
+  plegado en «Leer el texto completo», con su versión, su vigencia y su huella. El aviso de las propuestas, al final y tenue.
+  Igual en la historia anterior y en «Mis hábitos». La versión que se acepta sigue siendo la que se muestra.
+- **El texto legal se abre con la fila desplegable común** (flecha y rol de botón con estado), no con un texto como botón.
+- **Fotos de chequeo:** compartirlas sale de su pantalla, con un botón «Compartir con …» por profesional que abre el mismo
+  diálogo; si ya las ve, desde cuándo y «Dejar de compartir con …». «Saltear esta pose» y «Cancelar», botones.
+- **«Quién ve qué»:** las fotos de chequeo y las de tus comidas, juntas bajo «Tus fotos», sin repetir el rótulo.
+- **Inicio, debajo de «Tu día»** (pedido de Elián): la tarjeta «Fotos de chequeo» solo cuando toca, si nunca hubo un
+  chequeo o si el último fue hace 14 días o más, con «Nuevo chequeo» y «Ahora no» (la pospone 14 días en el teléfono).
+- **La pantalla al aceptar el vínculo:** «Ir a «Quién ve qué»», botón.
+
+**Pruebas.** TEST-CMP-048 (el pie fijo, las capas, el botón de las fotos y el rótulo único), TEST-HA-045 actualizada y la
+de la tarjeta de Inicio en `fotos-de-chequeo-en-el-telefono.test.ts`.
+
+---
+
+## DL-247 — La revisión le llega a la persona por fuera de la app: el interruptor `REVISIONES_EN_LA_APP`, apagado
+
+**Prioridad:** alta (decisión de Elián del 2026-12-15, para la defensa del 18/12) · REV-A (DL-134) · DL-220 · DL-236 y
+DL-237 (el informe en la app) · DL-245 · RF-INF-18 · **Estado:** programada en `app/revisiones-fuera-de-la-app`, sin
+integrar · **Vuelve:** después del 18/12, cuando la revisión en la app llegue bien hecha.
+
+**Qué pasó.** Al lado de la presentación del website, la revisión en la app se veía pobre y con mucho texto. Elián decidió
+que la persona no la vea en la app («revisión también sale de la app, es mucho texto, si aparece que llegue bien»). La
+profesional se la comparte por fuera: le manda el informe en PDF por correo, se la muestra en una reunión, presencial o
+virtual, con la presentación y, si la persona quiere, le pasa las imágenes del recap por WhatsApp. Todo sale de la revisión
+registrada en el website, que ya ofrece las tres salidas.
+
+**Lo programado.**
+- **Un solo interruptor**, `REVISIONES_EN_LA_APP = false`, en `apps/mobile/src/revisiones-en-la-app.ts`. Las pantallas
+  (`pantallas/revisiones.tsx`), el informe y el recap en la app, la API y sus pruebas quedan como están: prenderlo
+  devuelve todo.
+- **Sin entradas:** Nutrición («Plan actual») y Entrenamiento («Plan» e «Historial») no muestran «Ver las revisiones de tu
+  profesional». Inicio, la agenda y los enlaces que abren la app no llevaban a las revisiones.
+- **Novedades:** la de una revisión sigue llegando (la arma la API, que no cambia) y su aviso abre Novedades, como
+  siempre. Se queda ahí, sin llevar a otra pantalla, y su texto suma «Te la comparte por fuera de la app: el informe por
+  correo y la presentación en una reunión.».
+- **Ningún camino roto:** si igual se llega a «Tus revisiones» o a una revisión (al navegar o con «Atrás»), se muestra
+  Inicio (`rutaQueSePuedeMostrar`, en `revisiones-en-la-app.ts`, que App.tsx aplica a cada pantalla).
+- **Website:** al registrar la revisión, el aviso dice para qué es cada salida (el PDF por correo, la presentación en una
+  reunión y las imágenes del recap). La ayuda de la interpretación dice que la persona la recibe en el informe y en la
+  presentación.
+
+**Lo que queda sin cumplir mientras esté apagado.** RF-INF-18 (la persona lee el informe de su revisión en la app) y la
+parte de REV-A que pide que la persona lea sus revisiones completas en la app (08 §6.2). La API las sigue sirviendo
+(API-INF-07 y los GET de las revisiones propias).
+
+**Para prenderlo después del 18.** Rehacer la revisión en la app con la vara de la presentación (menos texto, la figura y
+los gráficos del informe), volver a poner `true`, actualizar `revisiones-en-la-app.test.ts` y las capturas del Manual de la
+persona.
+
+**Pruebas.** `revisiones-en-la-app.test.ts` recorre, con el interruptor apagado, la novedad de una revisión, su aviso, los
+enlaces que abren la app, la navegación y «Atrás», y revisa que toda entrada del código pase por el interruptor; con el
+interruptor prendido, que todo vuelva. `novedades-en-el-telefono.test.ts` cubre el texto de la novedad en los dos estados.

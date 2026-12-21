@@ -7,7 +7,8 @@
  */
 import { describe, expect, test } from '@jest/globals';
 import { COPY_NOVEDADES, NovedadSchema, textoDeNovedad, vistaDeNovedad, type Novedad } from '@be/domain';
-import { etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from './novedades-en-el-telefono';
+import { cuerpoDeNovedad, etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from './novedades-en-el-telefono';
+import { LA_REVISION_LLEGA_POR_FUERA, REVISIONES_EN_LA_APP } from './revisiones-en-la-app';
 
 /** Una novedad como la devuelve API-NOV-01, validada contra su esquema. */
 function novedad(kind: string, view: string, extra: Partial<Novedad> = {}): Novedad {
@@ -32,7 +33,6 @@ describe('a qué pantalla lleva cada novedad', () => {
     expect(rutaDeNovedad(novedad('PLAN_ACTIVATED', 'NUTRITION'))).toEqual({ nombre: 'hoy' });
     expect(rutaDeNovedad(novedad('PLAN_ACTIVATED', 'TRAINING'))).toEqual({ nombre: 'entrenamiento' });
     expect(rutaDeNovedad(novedad('RELATIONSHIP_PAUSED', 'RELATIONSHIPS'))).toEqual({ nombre: 'vinculos' });
-    expect(rutaDeNovedad(novedad('REVIEW_RECORDED', 'NUTRITION_REVIEW'))).toEqual({ nombre: 'revision', area: 'NUTRICION', id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
     expect(rutaDeNovedad(novedad('FORM_PROPOSAL_LOADED', 'FORMS'))).toEqual({ nombre: 'mis-solicitudes' });
   });
 
@@ -46,6 +46,34 @@ describe('a qué pantalla lleva cada novedad', () => {
     // Un tipo desconocido pasa el esquema (es texto) y se dibuja con el título y el texto que arma BE.
     expect(NovedadSchema.safeParse(novedad('ALGO_NUEVO', 'NEWS')).success).toBe(true);
     expect(rutaDeNovedad(novedad('ALGO_NUEVO', 'NEWS'))).toBeNull();
+  });
+});
+
+describe('la novedad de una revisión, con y sin las revisiones en la app', () => {
+  const nutricion = novedad('REVIEW_RECORDED', 'NUTRITION_REVIEW');
+  const entrenamiento = novedad('REVIEW_RECORDED', 'TRAINING_REVIEW', { scope: 'ENTRENAMIENTO' });
+
+  test('hoy la persona no ve sus revisiones en la app: el interruptor está apagado', () => {
+    expect(REVISIONES_EN_LA_APP).toBe(false);
+  });
+
+  test('sin las revisiones en la app, se queda en Novedades y su texto dice cómo le llega', () => {
+    expect(rutaDeNovedad(nutricion, false)).toBeNull();
+    expect(rutaDeNovedad(entrenamiento, false)).toBeNull();
+    expect(rutaDeNovedad(nutricion)).toBeNull();
+    expect(cuerpoDeNovedad(nutricion, false)).toBe(`Un texto. ${LA_REVISION_LLEGA_POR_FUERA}`);
+    expect(LA_REVISION_LLEGA_POR_FUERA).toMatch(/por fuera de la app/);
+    expect(etiquetaDeNovedad(nutricion, '6/11', false)).toBe(`${COPY_NOVEDADES.noLeida}. Un título. Un texto. ${LA_REVISION_LLEGA_POR_FUERA} 6/11`);
+    // Las demás no cambian.
+    expect(cuerpoDeNovedad(novedad('PLAN_ACTIVATED', 'NUTRITION'), false)).toBe('Un texto.');
+    expect(rutaDeNovedad(novedad('PLAN_ACTIVATED', 'NUTRITION'), false)).toEqual({ nombre: 'hoy' });
+  });
+
+  test('con las revisiones en la app, abre esa revisión, completa, y el texto queda como lo arma BE', () => {
+    expect(rutaDeNovedad(nutricion, true)).toEqual({ nombre: 'revision', area: 'NUTRICION', id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    expect(rutaDeNovedad(entrenamiento, true)).toEqual({ nombre: 'revision', area: 'ENTRENAMIENTO', id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
+    expect(rutaDeNovedad(novedad('REVIEW_RECORDED', 'NUTRITION_REVIEW', { open: { view: 'NUTRITION_REVIEW', referenceId: null } }), true)).toEqual({ nombre: 'revisiones', area: 'NUTRICION' });
+    expect(cuerpoDeNovedad(nutricion, true)).toBe('Un texto.');
   });
 });
 

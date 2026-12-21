@@ -20,6 +20,11 @@
  *   vigente del dominio (TUT-D15).
  * - TEST-TUT-14 · con el Recetario de BE en la base, las recetas de Julieta y las del plan son copias del recetario: cada
  *   nombre está en la semilla, tal cual; la de Carolina no lleva carne, pescado ni caldo (13/12).
+ * - TEST-TUT-16 · el plan con recetas del Recetario: la receta de cada opción por la clasificación de la comida, la de
+ *   energía más cercana con la porción adaptada (de 0,75 a 1,5), sin repetir y siempre la misma; la energía del día, como
+ *   la del plan anterior y la proteína sin caer más del 10 %; lo comido desde su activación va contra esa versión (15/12).
+ * - TEST-TUT-17 · la revisión con informe de Valeria (15/12): cada número sale de lo registrado, pasa el contrato y lo que
+ *   exige registrar, respeta las reglas de los textos, no se repite en el mismo día y se carga solo por la API.
  *
  * Uso: node --test scripts/entorno-del-tutor.test.mjs (con el dominio compilado: `npm run build:domain`).
  */
@@ -372,4 +377,244 @@ test('TEST-TUT-14 · las recetas de la g3 son del Recetario de BE, por su nombre
   const deCarolina = porNombre.get(HERRAMIENTAS.recetasEnElPlan.carolina[2]);
   const textos = [...deCarolina.ingredientes.map((i) => i.nombre), ...deCarolina.pasos].join(' ').toLowerCase();
   for (const prohibido of ['pollo', 'carne', 'vacun', 'cerdo', 'merluza', 'atún', 'caldo', 'jamón', 'anchoa']) assert.ok(!textos.includes(prohibido), `la receta de Carolina menciona «${prohibido}»`);
+});
+test('TEST-TUT-15 · lo comido informado nunca deja un ítem sin cantidad, aunque la opción del plan sea una receta del Recetario (14/12, ficha de Tomás)', async () => {
+  const { cantidadesDe, escalada } = await import('./entorno-del-tutor/cantidades.mjs');
+  const { ALIMENTO } = await import('./entorno-del-tutor/catalogo.mjs');
+  const item = (clave, value, unit = 'g') => ({ itemId: `i-${clave}`, catalogItemId: ALIMENTO[clave].id, quantity: { value, unit } });
+  const delPlan = [['arroz', 80], ['avena', 40]];
+  const informado = { status: 'REPORTED', items: [120, 60] };
+  // La opción guardada tiene los mismos alimentos que el plan: las cantidades van una por una, como antes.
+  const igual = cantidadesDe(informado, { label: 'Plato', items: [item('arroz', 80), item('avena', 40)] }, delPlan);
+  assert.deepEqual(igual.items.map((x) => x.quantity.value), [120, 60]);
+  // La opción nació de una receta (más ítems, otros alimentos): cada ítem de la receta, con la misma proporción (×1,5).
+  const receta = cantidadesDe(informado, { label: 'Receta', items: [item('arroz', 100), item('granola', 30), item('arrozIntegral', 2, 'unit'), item('avena', 7)] }, delPlan);
+  assert.deepEqual(receta.items.map((x) => x.quantity), [{ value: 150, unit: 'g' }, { value: 45, unit: 'g' }, { value: 3, unit: 'unit' }, { value: 10, unit: 'g' }]);
+  for (const x of receta.items) assert.ok(Number.isFinite(x.quantity.value) && x.quantity.value > 0);
+  // Mismo largo pero otros alimentos: también es una receta y se escala (no se cruzan gramos de un alimento a otro).
+  const cruzada = cantidadesDe(informado, { label: 'Receta', items: [item('granola', 50), item('arrozIntegral', 50)] }, delPlan);
+  assert.deepEqual(cruzada.items.map((x) => x.quantity.value), [75, 75]);
+  // Sin el plan y con otro largo, falla en voz alta en lugar de guardar un ítem sin valor.
+  assert.throws(() => cantidadesDe(informado, { label: 'Receta', items: [item('arroz', 80)] }), /quedaría sin cantidad/);
+  // Los condimentos no se inflan: lo chico se redondea de a una décima, no a 5 g.
+  assert.equal(escalada({ value: 0.3, unit: 'g' }, 0.75), 0.2);
+  assert.equal(escalada({ value: 1.5, unit: 'g' }, 0.75), 1.1);
+  assert.equal(escalada({ value: 1, unit: 'g' }, 0.01), 0.1);
+  assert.equal(escalada({ value: 140, unit: 'g' }, 0.79), 110);
+  assert.equal(escalada({ value: 1, unit: 'unit' }, 0.1), 0.5);
+  // «comprobar» lo controla en la base: cuenta los ítems informados sin valor como una diferencia.
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  assert.match(cargar, /DIFERENCIA cantidades informadas/);
+  assert.match(cargar, /cantidadesDe\(c\.consumo, opcion, delPlan\)/);
+});
+
+test('TEST-TUT-16 · el plan con recetas del Recetario: cada opción, una receta para esa comida, la de energía más cercana, sin repetir y siempre la misma (15/12)', async () => {
+  const { CAIDA_MAXIMA_DE_PROTEINA, MARGEN_DEL_DIA, PORCIONES, ajustarElDia, cantidadEnPorciones, distanciaALaOpcion, elegirRecetas, energiaDelDia, esOvolactovegetariana, kcalDeLaPorcion, mejorPorcion, proteinaDeLaPorcion, proteinaDelDia, tipoDePlato, todasConReceta, versionDeLaComida } = await import('./entorno-del-tutor/recetario-en-el-plan.mjs');
+  const r = (id, nombre, tipos, kcal, proteina) => ({ id, nombre, tipos, kcal, proteina });
+  const recetas = [
+    r('a1', 'Avena cocida con banana', ['BREAKFAST_OR_SNACK_MEAL'], 380),
+    r('a2', 'Tostadas con ricota', ['BREAKFAST_OR_SNACK_MEAL', 'SNACK'], 300),
+    r('a3', 'Yogur con granola', ['BREAKFAST_OR_SNACK_MEAL', 'SNACK'], 250),
+    r('a4', 'Budín de banana', ['BREAKFAST_OR_SNACK_MEAL'], 420),
+    r('s1', 'Barrita de cereal casera', ['SNACK'], 190),
+    r('l1', 'Guiso de lentejas', ['LUNCH_OR_DINNER'], 520),
+    r('l2', 'Tarta de acelga', ['LUNCH_OR_DINNER'], 480),
+    r('l3', 'Fideos con ricota', ['LUNCH_OR_DINNER'], 610),
+    r('l4', 'Bowl de quinoa', ['LUNCH_OR_DINNER'], 500),
+    r('l5', 'Omelette con ensalada', ['LUNCH_OR_DINNER'], 400),
+    r('l6', 'Pizza de verduras', ['LUNCH_OR_DINNER'], 700),
+    r('l7', 'Arroz con verduras', ['LUNCH_OR_DINNER'], 480),
+  ];
+  const dias = [
+    {
+      label: 'Todos los días',
+      meals: [
+        { label: 'Desayuno', options: [{ kcal: 400 }, { kcal: 390 }, { kcal: 310 }] },
+        { label: 'Colación', options: [{ kcal: 200 }, { kcal: 210 }] },
+        { label: 'Almuerzo', options: [{ kcal: 600 }, { kcal: 500 }, { kcal: 490 }] },
+        { label: 'Cena', options: [{ kcal: 600 }, { kcal: 500 }, { kcal: 490 }] },
+      ],
+    },
+  ];
+  const eleccion = elegirRecetas(dias, recetas);
+  const [desayuno, colacion, almuerzo, cena] = eleccion[0].meals;
+  const conPorciones = (m) => m.options.map((o) => [o.id, o.porciones]);
+  // La de energía más cercana con la porción que más se acerca (DL-228: de 0,75 a 1,5, de a cuartos); después, el día se
+  // corrige y, dentro del margen, las porciones vuelven a una donde se puede (adaptar solo lo necesario).
+  assert.deepEqual(conPorciones(desayuno), [['a1', 1], ['a2', 1], ['a3', 1]]);
+  // La colación es «Snack»: la barrita y, como las otras con Snack ya están en el día, las tostadas.
+  assert.deepEqual(conPorciones(colacion), [['s1', 1], ['a2', 1]]);
+  // Almuerzo y cena, «Almuerzo o cena», sin repetir dentro de la comida y, mientras haya otras, tampoco en el mismo día.
+  assert.deepEqual(conPorciones(almuerzo), [['l7', 1], ['l4', 1], ['l2', 1]]);
+  assert.deepEqual(conPorciones(cena), [['l5', 1.5], ['l1', 1], ['l3', 1]]);
+  for (const m of eleccion[0].meals) assert.equal(new Set(m.options.map((o) => o.id)).size, m.options.length, `${m.label} repite`);
+  // La energía del día queda como la del plan anterior (a menos del 2 %).
+  assert.ok(Math.abs(energiaDelDia(eleccion[0]) - energiaDelDia(dias[0])) <= energiaDelDia(dias[0]) * MARGEN_DEL_DIA);
+  for (const o of eleccion[0].meals.flatMap((m) => m.options)) assert.ok(PORCIONES.includes(o.porciones), `${o.id}: ${o.porciones} porciones`);
+  // Cuando cada opción, sola, queda debajo, el día se corrige de a un cuarto: 3 × 500 kcal para 560 da −10,7 %; con una en
+  // 1,25 queda en −3,3 %, y otra más lo pasaría (+4,2 %, más lejos).
+  const corregido = elegirRecetas([{ label: 'D', meals: [{ label: 'Almuerzo', options: [{ kcal: 560 }, { kcal: 560 }, { kcal: 560 }] }] }], [
+    r('b1', 'Bowl de arroz', ['LUNCH_OR_DINNER'], 500),
+    r('c1', 'Canelones de verdura', ['LUNCH_OR_DINNER'], 500),
+    r('g1', 'Guiso de garbanzos', ['LUNCH_OR_DINNER'], 500),
+  ]);
+  assert.deepEqual(conPorciones(corregido[0].meals[0]), [['b1', 1.25], ['c1', 1], ['g1', 1]]);
+  assert.equal(Math.round(energiaDelDia(corregido[0])), 542);
+  // Nunca fuera de 0,75 a 1,5: si ni así alcanza, queda en 1,5.
+  const tope = elegirRecetas([{ label: 'D', meals: [{ label: 'Cena', options: [{ kcal: 1000 }] }] }], [r('b1', 'Bowl de arroz', ['LUNCH_OR_DINNER'], 500)]);
+  assert.equal(tope[0].meals[0].options[0].porciones, 1.5);
+  assert.deepEqual(mejorPorcion({ kcal: 500 }, { kcal: null }), { porciones: 1, distancia: 0 });
+  // Las cantidades en porciones: gramos enteros (de a medio por debajo de diez), unidades de a cuartos, nunca cero.
+  assert.deepEqual(cantidadEnPorciones({ value: 22.5, unit: 'g' }, 1.25), { value: 28, unit: 'g' });
+  assert.deepEqual(cantidadEnPorciones({ value: 3.3, unit: 'ml' }, 0.75), { value: 2.5, unit: 'ml' });
+  assert.deepEqual(cantidadEnPorciones({ value: 0.5, unit: 'unit' }, 1.5), { value: 0.75, unit: 'unit' });
+  assert.deepEqual(cantidadEnPorciones({ value: 0.1, unit: 'g' }, 0.75), { value: 0.5, unit: 'g' });
+  // Tres empanadas no son tres opciones: mientras haya otro tipo de plato, va otro, aunque quede más lejos en energía.
+  const cena3 = elegirRecetas([{ label: 'Día', meals: [{ label: 'Cena', options: [{ kcal: 700 }, { kcal: 700 }, { kcal: 700 }] }] }], [
+    r('e1', 'Empanadas de carne', ['LUNCH_OR_DINNER'], 700),
+    r('e2', 'Empanadas de humita', ['LUNCH_OR_DINNER'], 690),
+    r('e3', 'Empanadas de pollo', ['LUNCH_OR_DINNER'], 680),
+    r('t1', 'Tarta de choclo', ['LUNCH_OR_DINNER'], 520),
+    r('p1', 'Pollo con arroz', ['LUNCH_OR_DINNER'], 560),
+  ]);
+  assert.deepEqual(conPorciones(cena3[0].meals[0]), [['e1', 1.25], ['p1', 1], ['t1', 1.25]]);
+  // La proteína (crítica de PCE, 15/12): a igual energía, la receta a la que no le falta proteína. Los fideos dan justo
+  // 600 kcal pero les faltan 30 g; el pollo, 40 kcal menos y nada de proteína que falte.
+  const conProteina = elegirRecetas([{ label: 'D', meals: [{ label: 'Almuerzo', options: [{ kcal: 600, proteina: 45 }] }] }], [
+    r('f1', 'Fideos con manteca', ['LUNCH_OR_DINNER'], 600, 15),
+    r('p2', 'Pollo al horno con papas', ['LUNCH_OR_DINNER'], 560, 48),
+  ]);
+  assert.deepEqual(conPorciones(conProteina[0].meals[0]), [['p2', 1]]);
+  assert.equal(distanciaALaOpcion({ kcal: 600, proteina: 15 }, 1, { kcal: 600, proteina: 45 }), 240);
+  // Y el día: sin salir del margen de energía, las porciones pasan de lo que tiene menos proteína a lo que tiene más.
+  const dia = { label: 'D', meals: [{ label: 'Almuerzo', options: [{ id: 'x', kcal: 500, proteina: 10, porciones: 1 }] }, { label: 'Cena', options: [{ id: 'y', kcal: 500, proteina: 40, porciones: 1 }] }] };
+  const ajustado = ajustarElDia(dia, { kcal: 1000, proteina: 60 });
+  assert.deepEqual(ajustado.meals.map((m) => conPorciones(m)), [[['x', 0.75]], [['y', 1.25]]]);
+  assert.equal(energiaDelDia(ajustado), 1000);
+  assert.equal(proteinaDelDia(ajustado), 57.5);
+  // Si la proteína ya alcanza, no se adapta nada.
+  assert.deepEqual(ajustarElDia(dia, { kcal: 1000, proteina: 50 }).meals.map((m) => conPorciones(m)), [[['x', 1]], [['y', 1]]]);
+  assert.equal(CAIDA_MAXIMA_DE_PROTEINA, 0.1);
+  assert.equal(proteinaDeLaPorcion({ calculation: { perServing: { proteinG: { value: '31.50' } } } }), 31.5);
+  assert.deepEqual(['Empanadas de carne', 'Sándwiches de miga', 'Sándwich de milanesa', 'Ñoquis con salsa', 'Tallarines con pesto'].map(tipoDePlato), ['empanada', 'sandwich', 'sandwich', 'noqui', 'tallarin']);
+  // Siempre la misma elección, aunque las recetas lleguen en otro orden.
+  assert.deepEqual(elegirRecetas(dias, [...recetas].reverse()), eleccion);
+  // Si una comida no tiene recetas suficientes de su tipo, lo dice (no repite ni elige una de otra comida).
+  assert.throws(() => elegirRecetas([{ label: 'Día', meals: [{ label: 'Almuerzo', options: [{ kcal: 500 }, { kcal: 500 }] }] }], [recetas[5]]), /hay 1 recetas para 2 opciones/);
+  assert.throws(() => elegirRecetas([{ label: 'Día', meals: [{ label: 'Brunch', options: [{ kcal: 500 }] }] }], recetas), /no tiene tipos de receta asignados/);
+  // Ovolactovegetariana: ni carne ni pescado por el grupo del alimento, ni pollo o caldo por el nombre; huevo y lácteos, sí.
+  const grupos = new Map([['carne', 'MEAT'], ['merluza', 'FISH'], ['huevo', 'EGGS'], ['ricota', 'DAIRY']]);
+  const receta = (nombre, ingredientes, pasos = []) => ({ name: nombre, ingredients: ingredientes.map(([catalogItemId, name]) => ({ catalogItemId, name })), steps: pasos });
+  assert.equal(esOvolactovegetariana(receta('Tarta de ricota', [['huevo', 'Huevo'], ['ricota', 'Ricota']]), grupos), true);
+  assert.equal(esOvolactovegetariana(receta('Peceto al horno', [['carne', 'Peceto, magro, crudo']]), grupos), false);
+  assert.equal(esOvolactovegetariana(receta('Al horno', [['merluza', 'Filet']]), grupos), false);
+  assert.equal(esOvolactovegetariana(receta('Risotto', [['x', 'Arroz']], ['Agregar el caldo de a poco.']), grupos), false);
+  // La energía de una porción, del cálculo de la API (texto decimal); sin dato, null.
+  assert.equal(kcalDeLaPorcion({ calculation: { perServing: { energyKcal: { value: '512.40' } } } }), 512.4);
+  assert.equal(kcalDeLaPorcion({ calculation: { perServing: { energyKcal: { value: null } } } }), null);
+  // «Ya está»: todas las opciones con receta, y alguna.
+  assert.equal(todasConReceta({ dayTypes: [{ meals: [{ options: [{ recipeVersionId: 'v1' }, { recipeVersionId: 'v2' }] }] }] }), true);
+  assert.equal(todasConReceta({ dayTypes: [{ meals: [{ options: [{ recipeVersionId: 'v1' }, { items: [] }] }] }] }), false);
+  assert.equal(todasConReceta({ dayTypes: [] }), false);
+  // Lo comido va contra la versión de la historia hasta que se activa la de las recetas; después, contra esa.
+  const posteriores = [{ id: 'recetas', desde: new Date('2026-12-15T15:00:00Z') }];
+  assert.equal(versionDeLaComida('2026-12-15T14:59:59Z', 'historia', posteriores), 'historia');
+  assert.equal(versionDeLaComida('2026-12-15T15:00:00Z', 'historia', posteriores), 'recetas');
+  assert.equal(versionDeLaComida('2026-12-16T12:00:00Z', 'historia', []), 'historia');
+  // La carga la usa: el paso por la API después de las versiones de la historia, las comidas por su versión, y «comprobar».
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  assert.match(cargar, /X\.planConRecetario\(p\)/);
+  assert.match(cargar, /versionDeLaComida\(c\.ocurrio, versionesNut\[c\.version\], posteriores\)/);
+  assert.match(cargar, /diferencias \+= await comprobarPlanConRecetario\(h\)/);
+  const extras = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'extras.mjs'), 'utf8');
+  assert.match(extras, /basedOnPlanId: plan\.efectiva\.id/);
+  assert.match(extras, /\/nutrition\/plans\/\$\{borradorId\}\/activate/);
+  assert.match(extras, /cantidadEnPorciones\(it\.quantity, o\.porciones\)/);
+  // Solo recetas con foto (en test, una del recetario no tiene).
+  assert.match(extras, /recetas\.filter\(\(r\) => r\.image && /);
+  assert.doesNotMatch(extras, /INSERT INTO "version_de_plan_nutricional"/);
+  // El comando propio, para una generación ya cargada (test): no crea cuentas ni completa días.
+  assert.match(cargar, /comando === 'recetario-en-planes'/);
+  assert.doesNotMatch(cargar.slice(cargar.indexOf('async function recetarioEnPlanes'), cargar.indexOf('async function origenDeLaBase')), /cuenta\(|cargar\(h\)|\/registrations/);
+  assert.match(cargar, /MAXIMO_DEL_DIA/);
+  assert.match(cargar, /pb < pa \* \(1 - CAIDA_MAXIMA_DE_PROTEINA\)/);
+});
+
+test('TEST-TUT-17 · la revisión con informe de Valeria: números de lo registrado, el contrato, las reglas de los textos, una por día y solo por la API (15/12)', async () => {
+  const { armarLaRevisionConInforme, mejoresSeries, mesetaAntesDe, textosDe, yaHayUnaConInforme, PALABRAS_QUE_NO_VAN } = await import('./entorno-del-tutor/informe-de-la-revision.mjs');
+  const BANCA = 'v-banca';
+  const SENTADILLA = 'v-sentadilla';
+  // Las sesiones como las devuelve API-TRN-21: el original, una corregida y una sin completar.
+  const sesion = (fecha, ejercicios, extra = {}) => ({ executionId: `x-${fecha}`, date: fecha, effectiveView: { kind: 'ORIGINAL' }, corrections: [], original: { sessionCondition: 'COMPLETED', exercises: ejercicios }, ...extra });
+  const series = (version, ...cargas) => ({ performedExerciseVersionId: version, sets: [{ setKind: 'WARM_UP', load: { value: 20, unit: 'kg' }, completedRepetitions: 5 }, ...cargas.map(([kg, reps], i) => ({ setIndex: i + 2, load: { value: kg, unit: 'kg' }, completedRepetitions: reps }))] });
+  const meseta = ['2026-05-21', '2026-05-28', '2026-06-04', '2026-06-18', '2026-07-23'].map((f) => sesion(f, [series(BANCA, [41.25, 7], [41.25, 6])]));
+  const ejecuciones = [
+    sesion('2026-05-14', [series(BANCA, [40, 7])]),
+    ...meseta,
+    sesion('2026-08-06', [series(BANCA, [33.75, 7])]),
+    sesion('2026-08-13', [series(BANCA, [43.75, 4])]),
+    sesion('2026-10-01', [series(SENTADILLA, [60, 5])]),
+    // Corregida: vale la corrección (45 × 6), no el original.
+    sesion('2026-12-10', [series(BANCA, [42.5, 6])], { effectiveView: { kind: 'CORRECTED', correctionId: 'c1' }, corrections: [{ correctionId: 'c1', correction: { sessionCondition: 'COMPLETED', exercises: [series(BANCA, [45, 6]), series(SENTADILLA, [65, 4])] } }] }),
+    sesion('2026-12-12', [series(BANCA, [50, 6])], { original: { sessionCondition: 'NOT_COMPLETED', exercises: [series(BANCA, [50, 6])] } }),
+  ];
+  const banca = mejoresSeries(ejecuciones, BANCA);
+  assert.deepEqual(banca.map((s) => [s.fecha, s.carga, s.reps]).slice(-2), [['2026-08-13', 43.75, 4], ['2026-12-10', 45, 6]]);
+  assert.deepEqual(mesetaAntesDe(banca, '2026-08-04'), { desde: '2026-05-21', hasta: '2026-07-23', carga: 41.25, reps: 7, sesiones: 5 });
+  assert.equal(mesetaAntesDe(banca.slice(0, 3), '2026-08-04'), null);
+  const toma = (id, fecha, peso, cintura) => ({ id, fecha, medidas: { peso, 'perimetro-cintura': cintura, 'perimetro-cadera': 97.5 } });
+  const hechos = {
+    hoy: '2026-12-15',
+    periodo: { start: '2026-09-23', end: '2026-12-15', timeZone: 'America/Argentina/Buenos_Aires' },
+    proxima: '2026-12-21',
+    plan: 'Fuerza 4-6',
+    descarga: { desde: '2026-08-04', hasta: '2026-08-10' },
+    banca: { ejercicioId: '00000000-0000-4000-8000-000000000001', series: banca },
+    sentadilla: { ejercicioId: '00000000-0000-4000-8000-000000000002', series: mejoresSeries(ejecuciones, SENTADILLA) },
+    tomas: [toma('00000000-0000-4000-8000-0000000000a1', '2026-09-10', 62.2, 69.5), toma('00000000-0000-4000-8000-0000000000a2', '2026-10-13', 62.1, 69.4), toma('00000000-0000-4000-8000-0000000000a3', '2026-11-17', 62.2, null)],
+  };
+  const { cuerpo } = armarLaRevisionConInforme(hechos);
+  // El contrato de API-TRN-22 y lo que exige registrar (RF-INF-10): sin un solo problema.
+  dominio.RegistrarRevisionDeEntrenamientoRequestSchema.parse(cuerpo);
+  assert.deepEqual(dominio.problemasDelInforme(cuerpo.report, 'REGISTRO', { area: 'TRAINING' }), []);
+  assert.equal(cuerpo.interpretation, '');
+  assert.equal(cuerpo.result, 'MAINTAIN');
+  assert.equal(cuerpo.nextAction.nextReviewAt, '2026-12-21');
+  // Los hallazgos: el gráfico del press con la meseta, la descarga y la última sesión; la sentadilla; la figura.
+  const [h1, h2, h3] = cuerpo.report.findings;
+  assert.deepEqual(cuerpo.report.findings.map((h) => h.evidence.kind), ['CHARTS', 'CHARTS', 'FIGURE']);
+  assert.match(h1.explanation, /Del 21\/5 al 23\/7, tu mejor serie del press de banca quedó en 41,25 kg en 5 sesiones seguidas \(A\)\./);
+  assert.match(h1.explanation, /la primera sesión registrada fue de 43,75 kg × 4, el 13\/8/);
+  assert.match(h1.explanation, /el 10\/12, llegaste a 45 kg × 6 \(C\)/);
+  assert.deepEqual(h1.signals.map((s) => s.label), ['Misma carga', 'Descarga', 'Última sesión']);
+  assert.match(h2.explanation, /de 60 kg × 5 el 1\/10 a 65 kg × 4 el 10\/12/);
+  // Las tomas del período (la de septiembre queda afuera) y el dato faltante dicho como tal, nunca cero.
+  assert.equal(h3.evidence.currentTakeId, hechos.tomas[2].id);
+  assert.equal(h3.evidence.comparedTakeId, hechos.tomas[1].id);
+  assert.match(h3.explanation, /cintura 69,4 cm → sin dato/);
+  assert.doesNotMatch(h3.explanation, /→ 0/);
+  // El recap: frases cortas con los números de los hallazgos, sin fotos ni medidas, con la fuerza y las sesiones de la agenda.
+  assert.deepEqual(cuerpo.report.recap.items.map((x) => x.phrase), ['Press de banca: de 41,25 kg a 45 kg', 'Sentadilla: de 60 kg a 65 kg']);
+  assert.equal(cuerpo.report.recap.includeMeasures, false);
+  assert.deepEqual(cuerpo.report.recap.progress.consistency, { unit: 'SESSIONS' });
+  // Las reglas de los textos.
+  for (const t of textosDe(cuerpo)) assert.doesNotMatch(t, PALABRAS_QUE_NO_VAN);
+  assert.ok(PALABRAS_QUE_NO_VAN.test('el cumplimiento del plan') && PALABRAS_QUE_NO_VAN.test('Adherencia') && PALABRAS_QUE_NO_VAN.test('volumen semanal'));
+  // Sin sesiones del press, no se inventa: falla antes de mandar nada.
+  assert.throws(() => armarLaRevisionConInforme({ ...hechos, banca: { ...hechos.banca, series: [] } }), /press de banca/);
+  // Una por día: «ya» si ese día (en Buenos Aires) ya tiene una con informe; una sin informe no cuenta.
+  const previas = [{ reviewId: 'r1', recordedAt: '2026-12-16T02:30:00Z', report: { version: 1, findings: 3 } }, { reviewId: 'r0', recordedAt: '2026-12-15T12:00:00Z' }];
+  assert.equal(yaHayUnaConInforme(previas, '2026-12-15')?.reviewId, 'r1');
+  assert.equal(yaHayUnaConInforme(previas, '2026-12-16'), null);
+  // El comando: escribe solo por la API (API-TRN-22 con la clave de la persona y el día), y «comprobar» lee API-INF-07.
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  const comando = cargar.slice(cargar.indexOf('async function revisionConInforme'), cargar.indexOf('async function revisionesConInformeDeValeria'));
+  assert.doesNotMatch(comando, /INSERT|UPDATE|\$executeRaw/);
+  assert.match(comando, /pedir\('POST', `\/advisees\/\$\{aseId\}\/training\/reviews`, \{ token, cuerpo, clave: idCliente\(`revision-con-informe\|\$\{clave\}\|\$\{hoy\}`\) \}\)/);
+  assert.match(comando, /'\/review-reports\/availability'/);
+  assert.match(cargar, /`\/me\/reviews\/\$\{ultima\.reviewId\}\/report`/);
+  assert.match(cargar, /diferencias \+= await comprobarRevisionConInforme\(conInformeDeValeria\)/);
+  // Aplicar (API-TRN-24) solo con la próxima acordada por delante, con esa misma fecha.
+  assert.match(comando, /pedir\('POST', `\/training\/reviews\/\$\{reviewId\}\/apply`/);
+  assert.match(cargar, /comando === 'revision-con-informe'/);
 });

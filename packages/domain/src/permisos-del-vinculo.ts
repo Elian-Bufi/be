@@ -196,9 +196,13 @@ export function textosDeLoMarcado(items: readonly CosaParaCompartir[], marcadas:
   return [...new Set(items.filter((i) => marcadas.has(i.key)).map((i) => i.textId))];
 }
 
-/** El pedido de API-CMP-02: la versión que se vio, los textos de lo marcado (la mostrada es la aceptada) y las claves. */
+/**
+ * El pedido de API-CMP-02: la versión que se vio, los textos de lo marcado (la mostrada es la aceptada) y las claves. Con
+ * los componentes de la pantalla: el mismo de API-CMP-01, o (DL-243) los mismos `relationshipIds` si se pidieron así.
+ */
 export function pedidoParaCompartir(p: PropuestaParaCompartir, marcadas: ReadonlySet<string>): CompartirLoElegidoRequest {
-  return { relationshipId: p.relationshipId, expectedVersion: p.version, acceptedTextIds: textosDeLoMarcado(p.items, marcadas), choices: p.items.filter((i) => marcadas.has(i.key)).map((i) => i.key) };
+  const componentes = p.relationshipIds !== undefined ? { relationshipIds: p.relationshipIds } : { relationshipId: p.relationshipId };
+  return { ...componentes, expectedVersion: p.version, acceptedTextIds: textosDeLoMarcado(p.items, marcadas), choices: p.items.filter((i) => marcadas.has(i.key)).map((i) => i.key) };
 }
 
 /** Lo que se ofrece y lo que ya está dado, por separado, en el orden de la API. */

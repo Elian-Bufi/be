@@ -225,7 +225,9 @@ function FilaQueAbreElHistorial({ fila, ultima, onPress }: { fila: FilaDelHistor
           </View>
         )}
         {fila.detalle ? (
-          <Text style={estilos.detalle} numberOfLines={1}>
+          // En la fila compacta, el estado («Realizada con desvío») ocupa la derecha: el detalle baja a dos líneas en vez de
+          // cortarse en «Carga r…» (capturas del 15/12).
+          <Text style={estilos.detalle} numberOfLines={compacta ? 2 : 1}>
             {fila.detalle}
           </Text>
         ) : null}

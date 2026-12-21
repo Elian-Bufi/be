@@ -39,7 +39,7 @@ const franja = await import('../apps/mobile/src/franja-de-la-sesion.ts');
 const { TEXTOS_DE_LA_SESION, enumerar } = await import('../apps/mobile/src/textos-de-la-sesion.ts');
 const { crearAlmacenDeEntrenamiento, claveDeLaCuenta, DEMORA_DE_LO_ESCRITO_MS } = await import('../apps/mobile/src/almacen-de-entrenamiento.ts');
 const { crearReloj } = await import('../apps/mobile/src/reloj-de-sesion.ts');
-const { COPY_ENTRENAMIENTO_POR_SERIE, EditarBorradorDeEjecucionRequestSchema, SerieEjecutadaSchema, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
+const { COPY_ENTRENAMIENTO_POR_SERIE, EditarBorradorDeEjecucionRequestSchema, SerieEjecutadaSchema, problemasParaConfirmar, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
 
 // ─── Una sesión chica, como la daría API-SER-02 ─────────────────────────────────────────────────
 
@@ -128,6 +128,28 @@ test('1 · sin carga ni repeticiones, ni escritas ni planificadas, no hay serie:
   assert.deepEqual(series.serieAlTildar({ carga: '-4', repeticiones: '', rir: '', tiempo: 'mucho' }, objetivoDe(GOBLET, 1), 1, 'kg').errores, { carga: 'La carga no puede ser negativa.', tiempo: TEXTOS_DE_LA_SESION.tiempoIlegible });
   // La carga 0 planificada es un valor: se registra 0 kg.
   assert.deepEqual(series.serieAlTildar(vacia, objetivo({ min: 8, max: 10 }, { value: 0, unit: 'kg' }), 1, 'kg').serie.load, { value: 0, unit: 'kg' });
+});
+
+test('1 · 17/12: una serie por tiempo (la plancha, sin repeticiones ni carga en el plan) se registra con el tiempo y no pide la carga', () => {
+  const porTiempo = objetivo(null, null);
+  // Sin el tiempo, se pide; el mensaje ya no dice solo la carga o las repeticiones.
+  assert.deepEqual(series.serieAlTildar(vacia, porTiempo, 1, 'kg'), { ok: false, errores: { fila: TEXTOS_DE_LA_SESION.faltaElTiempo } });
+  // Con el tiempo escrito: TYPED (lo escribió la persona; la API rechaza AS_PLANNED sin carga ni repeticiones), sin
+  // carga ni repeticiones, y nada que no se haya escrito o planificado.
+  const escrita = series.serieAlTildar({ ...vacia, tiempo: '0:45' }, porTiempo, 1, 'kg');
+  assert.deepEqual(escrita, { ok: true, serie: { setIndex: 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: 45 } });
+  assert.equal(SerieEjecutadaSchema.safeParse(escrita.serie).success, true);
+  const comoSeConfirma = { condicion: 'REALIZADA', granularidad: 'SERIE', ejercicios: [{ prescriptionId: 'pC', performedExerciseVersionId: 'ev-pC', sets: [escrita.serie] }], resumenDeSesion: null };
+  assert.deepEqual(problemasParaConfirmar(comoSeConfirma), [], 'la API la acepta: la duración sola es un dato (DL-223)');
+  // Con el RIR del plan, el RIR va como del plan.
+  assert.deepEqual(series.serieAlTildar({ ...vacia, tiempo: '30' }, objetivo(null, null, 2), 1, 'kg').serie.fieldOrigins, { rir: 'PLAN' });
+  // Medida con el reloj de la fila: «Terminar serie» registra, sin pedir un dato.
+  assert.deepEqual(series.alTerminarLaSerie(vacia, porTiempo, 1, 'kg', 40_000), { tipo: 'registrar' });
+  assert.equal(series.alTerminarLaSerie(vacia, porTiempo, 1, 'kg', null).tipo, 'falta-un-dato');
+  // Cero segundos no es un dato: se pide.
+  assert.equal(series.serieAlTildar({ ...vacia, tiempo: '0' }, porTiempo, 1, 'kg').ok, false);
+  // Un rango de repeticiones sigue pidiendo las repeticiones: ahí el tiempo no alcanza.
+  assert.deepEqual(series.serieAlTildar({ ...vacia, tiempo: '0:45' }, objetivoDe(PLANCHA, 1), 1, 'kg').errores, { fila: TEXTOS_DE_LA_SESION.repeticionesEnRango('8–10') });
 });
 
 // ─── 2. El tiempo ───────────────────────────────────────────────────────────────────────────────

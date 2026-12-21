@@ -11,9 +11,16 @@
  */
 import { COPY_NOVEDADES, esNovedadImportante, type Novedad } from '@be/domain';
 import type { Ruta } from './navegacion';
+import { LA_REVISION_LLEGA_POR_FUERA, REVISIONES_EN_LA_APP } from './revisiones-en-la-app';
 
-/** La pantalla de la APK que resuelve una novedad, o `null` si se queda en Novedades. */
-export function rutaDeNovedad(n: Pick<Novedad, 'open'>): Ruta | null {
+const esDeUnaRevision = (n: Pick<Novedad, 'open'>): boolean => n.open.view === 'NUTRITION_REVIEW' || n.open.view === 'TRAINING_REVIEW';
+
+/**
+ * La pantalla de la APK que resuelve una novedad, o `null` si se queda en Novedades. Sin las revisiones en la app
+ * (`revisiones-en-la-app.ts`), la de una revisión se queda acá: no hay pantalla a la que llevar.
+ */
+export function rutaDeNovedad(n: Pick<Novedad, 'open'>, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): Ruta | null {
+  if (!revisionesEnLaApp && esDeUnaRevision(n)) return null;
   switch (n.open.view) {
     case 'NUTRITION':
       return { nombre: 'hoy' };
@@ -21,7 +28,7 @@ export function rutaDeNovedad(n: Pick<Novedad, 'open'>): Ruta | null {
       return { nombre: 'entrenamiento' };
     case 'RELATIONSHIPS':
       return { nombre: 'vinculos' };
-    // REV-A (DL-134): la novedad de una revisión abre esa revisión, completa.
+    // REV-A (DL-134): con las revisiones en la app, la novedad de una revisión abre esa revisión, completa.
     case 'NUTRITION_REVIEW':
       return n.open.referenceId ? { nombre: 'revision', area: 'NUTRICION', id: n.open.referenceId } : { nombre: 'revisiones', area: 'NUTRICION' };
     case 'TRAINING_REVIEW':
@@ -63,8 +70,16 @@ export function marcarVistasEnLaLista<N extends Pick<Novedad, 'newsId' | 'record
   return items.map((n) => (n.readAt || !entra(n) ? n : { ...n, readAt: ahora }));
 }
 
+/**
+ * El texto de una novedad. El de BE dice qué pasó; la de una revisión, sin las revisiones en la app, suma cómo le llega
+ * a la persona (la profesional se la comparte por fuera).
+ */
+export function cuerpoDeNovedad(n: Pick<Novedad, 'open' | 'body'>, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): string {
+  return !revisionesEnLaApp && esDeUnaRevision(n) ? `${n.body} ${LA_REVISION_LLEGA_POR_FUERA}` : n.body;
+}
+
 /** Lo que lee TalkBack de una novedad: si está sin leer, si es importante, el título, el texto y la fecha. */
-export function etiquetaDeNovedad(n: Pick<Novedad, 'kind' | 'readAt' | 'title' | 'body'>, fecha: string): string {
+export function etiquetaDeNovedad(n: Pick<Novedad, 'kind' | 'readAt' | 'title' | 'body' | 'open'>, fecha: string, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): string {
   const importante = insigniaDeImportancia(n);
-  return `${n.readAt ? '' : `${COPY_NOVEDADES.noLeida}. `}${importante ? `${importante}. ` : ''}${n.title}. ${n.body} ${fecha}`;
+  return `${n.readAt ? '' : `${COPY_NOVEDADES.noLeida}. `}${importante ? `${importante}. ` : ''}${n.title}. ${cuerpoDeNovedad(n, revisionesEnLaApp)} ${fecha}`;
 }

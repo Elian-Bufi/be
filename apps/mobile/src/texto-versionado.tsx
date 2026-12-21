@@ -8,7 +8,7 @@ import type { VersionDeTexto } from '@be/domain';
 import { useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import { dia } from './formato';
-import { Boton, estilos as ui, estilosPorTema, Superficie } from './ui';
+import { Boton, Desplegable, estilos as ui, estilosPorTema, Superficie } from './ui';
 
 /** Versión tal como la entrega la API: lo que la pantalla muestra es lo que se envía al aceptar. */
 export interface VersionDeLaApi {
@@ -30,9 +30,10 @@ export function TextoDesplegable({
 }) {
   const [abierto, setAbierto] = useState(abiertoAlInicio);
   const [titulo, ...parrafos] = version.text.split('\n\n');
+  // DL-246 (crítica del 14/12, «nunca texto como botón»): se abre con la fila desplegable común, con su flecha y su rol de
+  // botón con estado, no con un texto en el color del acento.
   return (
-    <View>
-      <Boton texto={abierto ? 'Ocultar el texto' : textoDelBoton} tipo="enlace" onPress={() => setAbierto(!abierto)} />
+    <Desplegable titulo={textoDelBoton} control={{ abierto, alternar: () => setAbierto((a) => !a) }}>
       {abierto ? (
         <Superficie style={estilos.desplegado}>
           <Text style={[ui.parrafo, ui.negrita]} accessibilityRole="header">
@@ -52,7 +53,7 @@ export function TextoDesplegable({
           ))}
         </Superficie>
       ) : null}
-    </View>
+    </Desplegable>
   );
 }
 

@@ -36,7 +36,8 @@ test('IA-01 · nada viene marcado: el botón dice cuántos gráficos se eligiero
   assert.equal(R.textoDeEmpezar(0), 'Empezar en blanco');
   assert.equal(R.textoDeEmpezar(1), 'Empezar con 1 gráfico');
   assert.equal(R.textoDeEmpezar(4), 'Empezar con 4 gráficos');
-  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(new Set\(\)\);/);
+  // Nada viene marcado, salvo lo que él mismo marcó «Para la revisión» (`informe-bandeja.test.mjs`).
+  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(\(\) => marcadosAlEmpezar\(marcado\.opciones, clavesDeLosHallazgos\(hallazgos\), MAXIMO_DE_HALLAZGOS - hallazgos\.length\)\);/);
   assert.match(ARMADO, /\{textoDeEmpezar\(elegidos\.size\)\}/);
 });
 
@@ -104,7 +105,8 @@ test('IA-05 · un tramo es un recuadro sobre los gráficos alineados, con los to
   // Cada gráfico dibuja las señales sobre su área de trazado, con su escala; la letra, arriba del primer carril.
   assert.match(ARMADO, /<ProveedorDeSenales value=\{dibujables\}>/);
   const paneles = leer('app/pro/advisees/graficos/paneles-alineados.tsx');
-  assert.match(paneles, /<SenalesDelCarril senales=\{senales\} x=\{xDe\} porDia=\{escala\.porDia\} alto=\{alto\} conLetra=\{primero\} \/>/);
+  // DL-244: también con la revisión resaltada («Mostrar desde»), aunque el hallazgo no tenga señales.
+  assert.match(paneles, /<SenalesDelCarril senales=\{senales \?\? \[\]\} x=\{xDe\} porDia=\{escala\.porDia\} alto=\{alto\} conLetra=\{primero\} revision=\{revision\} \/>/);
   const dibujo = leer('app/pro/advisees/graficos/senales-en-el-grafico.tsx');
   assert.match(dibujo, /stroke="var\(--senal\)"/);
   // El punto es una línea vertical fina sobre su día, no una marca suelta arriba de la tarjeta.
@@ -214,4 +216,60 @@ test('IA-09 · en modo Tramo o Punto, tocar un control o fuera del área de traz
   const h = (n) => ({ title: '', explanation: '', evidence: null, signals: Array.from({ length: n }, () => ({ kind: 'POINT', at: { kind: 'DAY', date: '2026-12-01' }, label: null })) });
   assert.equal(R.letraDeLaSenalNueva([h(2), h(1)], 1, { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-02' }, label: null }), 'D');
   assert.equal(R.letraDeLaSenalNueva([h(0)], 0, { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-02' }, label: null }), 'A');
+});
+
+test('IA-10 · DL-244 «Mostrar desde»: la revisión, 4 semanas o 3 meses, terminando con la revisión y nunca menos', () => {
+  const revision = { start: '2026-12-09', end: '2026-12-14' };
+  assert.deepEqual(R.ALCANCES.map((a) => a.texto), ['Esta revisión', '4 semanas', '3 meses']);
+  assert.deepEqual(R.periodoDelAlcance(revision, 'REVISION'), revision);
+  assert.deepEqual(R.periodoDelAlcance(revision, 'CUATRO_SEMANAS'), { start: '2026-11-17', end: '2026-12-14' });
+  assert.deepEqual(R.periodoDelAlcance(revision, 'TRES_MESES'), { start: '2026-09-15', end: '2026-12-14' });
+  // Una revisión de más de 4 semanas: «4 semanas» es la revisión entera (nunca menos), y los dos quedan elegidos.
+  const larga = { start: '2026-10-01', end: '2026-12-14' };
+  assert.deepEqual(R.periodoDelAlcance(larga, 'CUATRO_SEMANAS'), larga);
+  assert.deepEqual(R.alcancesDelPeriodo(larga, larga), ['REVISION', 'CUATRO_SEMANAS']);
+  assert.equal(R.ALCANCE_POR_OMISION, 'CUATRO_SEMANAS');
+  // Al achicar, una señal de antes se quita y una que cruza el borde se recorta (y se dice, para deshacerlo).
+  const h = {
+    title: '',
+    explanation: '',
+    evidence: { kind: 'CHARTS', charts: [], period: R.periodoDelAlcance(revision, 'CUATRO_SEMANAS') },
+    signals: [
+      { kind: 'RANGE', start: '2026-11-20', end: '2026-11-22', label: null },
+      { kind: 'RANGE', start: '2026-12-07', end: '2026-12-10', label: 'Cruza' },
+      { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-12' }, label: null },
+    ],
+  };
+  const r = R.conAlcance(h, revision, 'REVISION');
+  assert.deepEqual(r.hallazgo.evidence.period, revision);
+  assert.equal(r.quitadas, 1);
+  assert.equal(r.recortadas, 1);
+  assert.deepEqual(r.hallazgo.signals[0], { kind: 'RANGE', start: '2026-12-09', end: '2026-12-10', label: 'Cruza' });
+  assert.equal(r.hallazgo.signals.length, 2);
+  // Al agrandar, nada se pierde.
+  const r2 = R.conAlcance(h, revision, 'TRES_MESES');
+  assert.equal(r2.quitadas + r2.recortadas, 0);
+  assert.equal(r2.hallazgo.signals.length, 3);
+  // La pantalla: el gráfico se lee con el período del hallazgo, la revisión resaltada si se ve lo de antes, y un gráfico
+  // nuevo arranca con 4 semanas.
+  const S = sinComentarios(ARMADO);
+  assert.match(S, /period: periodoDelAlcance\(\{ start: p\.start, end: p\.end \}, ALCANCE_POR_OMISION\)/);
+  assert.match(S, /<ProveedorDeUnGrafico token=\{persona\.token\} asesoradoId=\{persona\.asesoradoId\} sesionPerdida=\{persona\.sesionPerdida\} desde=\{periodoDeLaEvidencia\.start\} hasta=\{periodoDeLaEvidencia\.end\}>/);
+  assert.match(S, /<ProveedorDeLaRevision value=\{periodoDeLaEvidencia\.start < periodo\.start \?/);
+  assert.match(S, /role="radiogroup" aria-labelledby=\{`hallazgo-\$\{n\}-alcance`\}/);
+  assert.match(leer('app/pro/advisees/graficos/senales-en-el-grafico.tsx'), /Esta revisión/);
+});
+test('IA-11 · regla de Elián del 14/12, ningún texto como botón: las acciones de la tarjeta del hallazgo son botones secundarios chicos', () => {
+  const armado = leer('app/pro/advisees/informe/armado-del-informe.tsx');
+  for (const marca of ['data-quitar-hallazgo', 'data-alinear-grafico']) {
+    assert.match(armado, new RegExp(`className="boton boton--secundario boton--compacto"[^\\n]*${marca}`), marca);
+  }
+  for (const texto of ['Subir', 'Bajar', 'Quitar este gráfico']) {
+    assert.match(armado, new RegExp(`className="boton boton--secundario boton--compacto"[^\\n]*>\\s*${texto}`), texto);
+  }
+  // Ninguna acción del armado queda con aspecto de texto o de enlace (tampoco «Lo que falta», que lleva a su lugar).
+  assert.doesNotMatch(armado, /boton--discreto|boton--enlace/);
+  assert.match(leer('app/pro/advisees/graficos/patrones/cuerpo-de-patrones-en-pantalla.tsx'), /<Enlace href=\{href\} className="boton boton--secundario boton--compacto" data-abrir-en-analizar>/);
+  // «Volver a la revisión» del PDF y del recap, y «Salir» de la presentación, también son botones.
+  for (const archivo of ['salidas.tsx', 'recap.tsx']) assert.doesNotMatch(leer(`app/pro/advisees/informe/${archivo}`), /boton--discreto/, archivo);
 });

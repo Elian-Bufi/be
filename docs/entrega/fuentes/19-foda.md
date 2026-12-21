@@ -28,9 +28,9 @@ Este FODA mira a BE como producto. Adentro (fortalezas y debilidades) va lo que 
 
 ### D · Debilidades
 
-- El precio se fija en el piloto con profesionales.
+- La adopción se mide en el piloto con profesionales.
 - Un solo autor sostiene el desarrollo.
-- Por ahora, solo Android.
+- Solo Android.
 
 ### O · Oportunidades
 
@@ -44,9 +44,9 @@ Este FODA mira a BE como producto. Adentro (fortalezas y debilidades) va lo que 
 - La costumbre: mensajería, planilla y PDF.
 - Costos en dólares e ingresos en pesos.
 
-*Figura 1: BE en cuatro cuadrantes. Cada punto se desarrolla en su capítulo.*
+*Figura 1: BE en cuatro cuadrantes: lo principal de cada uno. El desarrollo completo está en su capítulo.*
 
-> **La idea clave.** El FODA termina en un orden: **primero el piloto con profesionales**, después el precio, y con eso la operación con datos reales a escala.
+> **La idea clave.** El FODA termina en un orden: **primero el piloto con profesionales**, que mide la adopción con el precio de lista y valida las promociones; con eso, la operación con datos reales a escala.
 
 # 1. El punto de partida
 
@@ -76,7 +76,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 
 ## 2.1 Lo que BE ya tiene
 
-![Figura 3: Las seis fortalezas, con la evidencia y el entregable donde se ve en detalle](pendiente)
+![Figura 3: Las seis fortalezas, con la evidencia y el entregable donde se ve en detalle](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - F1
@@ -85,7 +85,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 > - 03 Acta · 09 Manual del profesional
 > - F2
 > - Cada cambio de plan, unido a lo que pasó
-> - Un plan activado queda como versión, lo registrado va aparte y corregir no borra: se ve cómo cada cambio fue afectando a la persona. Lo garantiza la base de datos, no solo la aplicación.
+> - Un plan activado queda como versión, lo registrado va aparte y corregir no borra: se ve qué pasó después de cada cambio. Lo garantiza la base de datos, no solo la aplicación.
 > - 14 DER · 15 Diagrama de clases
 > - F3
 > - Comparativas para encontrar patrones
@@ -123,7 +123,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 *Siete, ordenadas por cuánto frenan hoy, no por comodidad.*
 
-> **La idea clave.** La debilidad que más condiciona a las demás es la primera: **el precio y la adopción se fijan con profesionales reales, en el piloto**.
+> **La idea clave.** La debilidad que más condiciona a las demás es la primera: **la adopción se mide con profesionales reales, en el piloto**.
 
 ## 3.1 Las siete
 
@@ -131,7 +131,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 |   | Debilidad | Por qué importa |
 | --- | --- | --- |
-| D1 | El precio y la adopción se fijan en el piloto | El problema sale de la experiencia del autor como coach; los ARS 40.000 por mes por área son un precio decidido, no una respuesta del mercado. El piloto con profesionales los confirma o los corrige. |
+| D1 | La adopción se mide en el piloto | El problema sale de la experiencia del autor como coach; los ARS 40.000 por mes por área son un precio de lista definido, no una respuesta del mercado. El piloto con profesionales mide cuántos lo adoptan y valida las promociones. |
 | D2 | Un solo autor | Construir, sostener, dar soporte y vender depende de una persona. Para crecer hace falta sumar a alguien al equipo. |
 | D3 | El alta del profesional pasa por Administración | El profesional no se registra solo: Administración verifica la matrícula fuera de BE y lo da de alta con su fundamento. Es más seguro con datos de salud, pero cada alta es trabajo manual. |
 | D4 | Solo Android | No hay versión para iPhone. Toda persona con iPhone queda afuera y, con ella, su profesional, que no va a usar dos sistemas. |
@@ -143,7 +143,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 Para ordenarlas, cada una se coloca en dos ejes: cuánto frena a BE como producto y cuánto tarda resolverla. Es una lectura, no una medición, y está escrita para que se pueda discutir.
 
-![Figura 4: Las debilidades según cuánto frenan hoy y cuánto tarda resolverlas. Arriba a la izquierda, lo que conviene atacar primero](pendiente)
+![Figura 4: Las debilidades según cuánto frenan hoy y cuánto tarda resolverlas. Arriba a la izquierda, lo que conviene atacar primero](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Primero
@@ -151,7 +151,7 @@ Para ordenarlas, cada una se coloca en dos ejes: cuánto frena a BE como product
 > - De paso
 > - Cuando haga falta
 > - CUÁNTO FRENA HOY →
-> - **D1**Precio y adopción, en el piloto
+> - **D1**Adopción y promociones, en el piloto
 > - **D3**Alta por Administración
 > - **D5**Condiciones para operar a escala
 > - **D2**Un solo autor
@@ -175,7 +175,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 - **43,8 %** trabaja en consultorio particular: el lugar más mencionado
 - **66,1 %** de las personas adultas: con exceso de peso
 - **44,2 %** con actividad física baja: en la misma encuesta
-- **0 de 9** productos relevados: dejan a la persona decidir el acceso por área
+- **0 de 9** productos relevados: en ninguno se encontró que la persona decida el acceso por área
 
 *Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de nueve productos (20/10/2026).*
 
@@ -187,8 +187,8 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 | --- | --- | --- |
 | O1 | Profesionales con el trabajo repartido | En el censo de nutrición de 2023 el lugar más mencionado fue el consultorio particular y más de la mitad tenía más de un empleo. Quien atiende en varios lugares necesita tener el seguimiento en uno solo. |
 | O2 | Demanda de acompañamiento sostenido | Dos de cada tres personas adultas tienen exceso de peso y más de cuatro de cada diez hacen poca actividad física. No mide disposición a pagar, pero sí el tamaño del problema de fondo. |
-| O3 | La competencia cobra en dólares | Las plataformas internacionales cobran entre USD 49 y USD 69 por mes para 20 personas; la local relevada cobra ARS 15.000, pero se centra en el consultorio de nutrición. Hay lugar para un precio en pesos con tres áreas. |
-| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. En los nueve productos relevados, el acceso lo decide el profesional o quien administra la cuenta. |
+| O3 | La competencia cobra en dólares | Las plataformas internacionales cobran entre USD 49 y USD 69 por mes para 20 personas; la local relevada cobra ARS 15.000, pero se centra en el consultorio de nutrición. Hay lugar para un producto de tres áreas que se cobra en pesos, sin depender del dólar; el precio en pesos, solo, no alcanza como diferencia (22, Tabla 2). |
+| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. En los nueve productos relevados, el acceso lo decide el profesional o quien administra la cuenta. Sin dato propio: lo confirma el piloto (20, Tabla 2). |
 | O5 | La ley pide consentimiento para datos de salud | La Ley 25.326 considera sensibles los datos de salud y exige consentimiento libre, expreso e informado. BE ya pide el consentimiento por área y lo registra. |
 
 > **Lo que estos datos no dicen.** El censo no cubre todo el país y la participación fue voluntaria. La encuesta de factores de riesgo mide el problema, no si alguien pagaría por acompañamiento. Por eso O1 y O2 orientan el piloto y no un pronóstico de ventas.
@@ -203,7 +203,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 **Tabla 4.** Las amenazas, cuándo pesan y la respuesta de BE.
 
-|   | Amenaza | Cuándo pesa | Qué hago |
+|   | Amenaza | Cuándo pesa | Qué hacemos |
 | --- | --- | --- | --- |
 | A1 | Competidores maduros | Desde el primer día | Tienen años de producto y planes gratis para empezar (ABC Trainerize, Everfit, Practice Better y MediFlow). BE no compite por cantidad de funciones sino por la historia de la persona entre áreas, con el porqué de cada cambio. |
 | A2 | La costumbre | Desde el primer día | Mensajería, planilla y PDF no cuestan nada y todos los saben usar. BE baja el costo de empezar: invitación con un link, un QR o un código, y registro en pocos toques para la persona. |
@@ -214,7 +214,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 ## 5.2 Desde cuándo pesa cada una
 
-![Figura 5: Las amenazas en el tiempo: cuáles pesan hoy y cuáles aparecen al crecer](pendiente)
+![Figura 5: Las amenazas en el tiempo: cuáles pesan hoy y cuáles aparecen al crecer](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Hoy
@@ -238,7 +238,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 ## 6.1 Las cuatro estrategias cruzadas
 
-![Figura 6: La matriz de estrategias: cada cruce, con los puntos del FODA que combina](pendiente)
+![Figura 6: La matriz de estrategias: cada cruce, con los puntos del FODA que combina](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Con las fortalezas
@@ -249,8 +249,8 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 > - El mensaje no es «otra app»: es «tu plan, lo que la persona registró y sus tomas, en una ficha, con el permiso de ella».
 > - F1F4O4O5
 > - Corregir · DO
-> - Fijar el precio con el piloto, antes de sumar funciones
-> - Entrevistas a profesionales con el buyer persona como guion, y las cuatro preguntas de precio en pesos.
+> - Validar la adopción y las promociones en el piloto, antes de sumar funciones
+> - Entrevistas a profesionales con el buyer persona como guion, y las cuatro preguntas de precio en pesos para ajustar las promociones.
 > - D1O1O3
 > - Ante las amenazas
 > - Defender · FA
@@ -264,8 +264,8 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 ## 6.2 El orden
 
-1. **El piloto**: Cinco a ocho profesionales con sus personas, para confirmar el uso y el rango de precio (D1).
-2. **Precio y modelo**: Con las respuestas, elegir suscripción, tramos o un monto por persona (O3).
+1. **El piloto**: Cinco a ocho profesionales con sus personas, durante ocho semanas, para confirmar el uso y la adopción con el precio de lista (D1).
+2. **Las promociones**: Con las respuestas, ajustar las promociones por cantidad de personas y por meses, sobre el precio de lista en pesos (O3).
 3. **Duplas**: Presentar BE a duplas que ya comparten personas (F1 y O4).
 4. **Datos reales a escala**: Revisión legal y ambiente de producción separado (A4 y D5).
 

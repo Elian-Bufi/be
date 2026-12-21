@@ -530,8 +530,8 @@ function PieDeLaCorreccion({ acciones }: { acciones: AccionesDeLaTabla }) {
     <View style={estilos.pieDeLaCorreccion} accessibilityLiveRegion="polite">
       <Text style={estilos.estadoDeFila}>{t.cambiasteLoRegistrado}</Text>
       <View style={estilos.enlacesDeLaCorreccion}>
-        {acciones.onGuardarCorreccion ? <Boton texto={t.guardarCambio} tipo="enlace" onPress={acciones.onGuardarCorreccion} /> : null}
-        {acciones.onDeshacerCorreccion ? <Boton texto={t.deshacerCambio} tipo="enlace" onPress={acciones.onDeshacerCorreccion} /> : null}
+        {acciones.onGuardarCorreccion ? <Boton texto={t.guardarCambio} tipo="secundario" onPress={acciones.onGuardarCorreccion} /> : null}
+        {acciones.onDeshacerCorreccion ? <Boton texto={t.deshacerCambio} tipo="secundario" onPress={acciones.onDeshacerCorreccion} /> : null}
       </View>
     </View>
   );
@@ -906,7 +906,8 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
   return (
     <AyudaEnLaCabecera titulo={t.ayudaTitulo} pasos={pasosDeLaSesion(pideElEsfuerzo ? notacion : null)}>
       <Parrafo>{t.ayudaTildar}</Parrafo>
-      <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato}`}</Parrafo>
+      {/* 17/12: la frase de Dirección queda literal; la sigue el caso de la plancha, donde el tiempo alcanza. */}
+      <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato} ${t.ayudaPorTiempo}`}</Parrafo>
       <Parrafo>{t.ayudaDestildar}</Parrafo>
       <Parrafo>{t.ayudaTiempo}</Parrafo>
       {/* En RIR, la ayuda y el ejemplo literales de Dirección; en RPE (DL-192), los mismos dichos en esa notación. */}
@@ -1018,7 +1019,7 @@ export function BloqueDeDescanso({
           <View style={estilos.pedidoDelPermiso}>
             <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
             <Boton texto={T.permitirAvisos} onPress={onPermitir} />
-            <Boton texto={T.ahoraNo} tipo="enlace" onPress={onAhoraNo} />
+            <Boton texto={T.ahoraNo} tipo="secundario" onPress={onAhoraNo} />
           </View>
         ) : (
           <Text style={estilos.detalle}>{T.vibraSoloConLaAppAbierta}</Text>
@@ -1056,13 +1057,13 @@ export function BloqueDeDescanso({
           <Text style={estilos.detalle}>{T.alTerminarSeguisCon(estado.numeroDeLaSiguiente === undefined ? estado.siguiente : estado.numeroDeLaSiguiente)}</Text>
         </View>
       ) : (
-        <Boton texto={e.finalizarDescanso} tipo="enlace" onPress={onFinalizar} deshabilitado={deshabilitado} />
+        <Boton texto={e.finalizarDescanso} tipo="secundario" onPress={onFinalizar} deshabilitado={deshabilitado} />
       )}
       {avisoDelPermiso === 'explicar' ? (
         <View style={estilos.pedidoDelPermiso}>
           <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
           <Boton texto={T.permitirAvisos} onPress={onPermitir} />
-          <Boton texto={T.ahoraNo} tipo="enlace" onPress={onAhoraNo} />
+          <Boton texto={T.ahoraNo} tipo="secundario" onPress={onAhoraNo} />
         </View>
       ) : null}
       {avisoDelPermiso === 'solo-con-la-app-abierta' ? <Text style={estilos.detalle}>{T.vibraSoloConLaAppAbierta}</Text> : null}

@@ -1229,6 +1229,11 @@ test('TEST-AV2-008 · las fichas pasan a una columna si un nombre no entra en me
   assert.match(nutricion, /laQueSigue: \{ borderWidth: 2,/, 'el borde más grueso de la cuenta');
   assert.match(nutricion, /<Icono nombre=\{ICONO_DE_LA_FICHA\[f\.estado\]\} tamano=\{20\}/);
   assert.match(nutricion, /cabezaDeFicha: \{ flexDirection: 'row', alignItems: 'center', gap: 8 \}/);
+  // 17/12 (Elián): el nombre va arriba, a todo el ancho, y la foto con su detalle debajo: al lado de la foto se partía
+  // en sílabas («Al-muer-zo»). La cuenta de arriba mide el nombre con el ícono solo, sin la foto.
+  const ficha = nutricion.slice(nutricion.indexOf('function FichaDeInicio'));
+  assert.ok(ficha.indexOf('estilosDeFichas.cabezaDeFicha') < ficha.indexOf('estilosDeFichas.conMiniatura'), 'el nombre, antes que la fila de la foto');
+  assert.ok(ficha.indexOf('</View>', ficha.indexOf('estilosDeFichas.cabezaDeFicha')) < ficha.indexOf('estilosDeFichas.conMiniatura'), 'el nombre cierra su fila antes de la foto');
   // La propiedad: con dos columnas, la palabra más larga entra en la ficha, del ancho que sea y con la letra que sea.
   for (let ancho = 340; ancho <= 480; ancho += 4) {
     for (const escala of [0.85, 1, ANDROID_115, 1.2, ANDROID_13]) {
@@ -1338,6 +1343,12 @@ test('TEST-AV2-008 · la medida de la última toma: el cambio como un dato, sin 
   assert.equal(inicio.medidaDeInicio(medida(-0.4)).cambio, '−0,4 kg desde el 2 sept');
   assert.equal(inicio.medidaDeInicio(medida(null, { anterior: null, motivoSinAnterior: 'SIN_PREVIA' })).cambio, 'Sin una toma anterior comparable en el período');
   assert.equal(inicio.medidaDeInicio({ ...medida(0), nombre: 'Cintura', actual: { punto: { value: 82, unit: 'cm' } } }).titulo, 'Cintura', 'sin peso, el título es la medida que trae');
+  // Capturas del 14/12: con la fecha de la toma, el peso medido no se confunde con el peso de hoy que anota la persona.
+  const conFecha = inicio.medidaDeInicio({ ...medida(0), actual: { punto: { value: 63.5, unit: 'kg' }, fecha: '2026-12-13' } });
+  assert.equal(conFecha.deCuando, 'Toma del 13 dic');
+  assert.match(conFecha.paraLeer, /^Peso, 63,5 kilos, toma del 13 de diciembre, sin cambio/);
+  assert.equal(sinCambio.deCuando, null, 'sin fecha, la tarjeta queda como antes');
+  assert.match(sinComentarios(leer('pantallas/inicio-mediciones.tsx')), /m\.deCuando \? <Text style=\{estilos\.detalle\}>\{m\.deCuando\}<\/Text> : null/);
   const tarjeta = sinComentarios(leer('pantallas/inicio-mediciones.tsx'));
   assert.doesNotMatch(tarjeta, /16 medidas|resultados? de fórmulas|Ver su evolución|Ver la toma|nombre="(sube|baja)"|tono="(exito|error)"/);
   assert.match(tarjeta, /alTocar=\{\(\) => ir\(\{ nombre: 'mi-evolucion', vista: 'evolucion', metrica: destacada\.metrica \}\)\}/);

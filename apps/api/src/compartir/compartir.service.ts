@@ -99,8 +99,9 @@ export class CompartirService {
 
   // ─── API-CMP-01 · lo que puedo compartir y lo que ya comparto ────────────────────────────────
   /** Sin el A3: la persona tiene que poder ver lo que comparte para poder retirarlo (como API-HIA-01). */
-  propuesta(actor: ActorAutenticado, relationshipId: string | null, ctx: ContextoDeSolicitud): Promise<LoQueSePuedeCompartirResponse> {
-    const recurso = relationshipId ? { tipo: 'AlcanceDeVinculo', id: relationshipId } : null;
+  propuesta(actor: ActorAutenticado, relationshipId: string | readonly string[] | null, ctx: ContextoDeSolicitud): Promise<LoQueSePuedeCompartirResponse> {
+    const primero = typeof relationshipId === 'string' ? relationshipId : (relationshipId?.[0] ?? null);
+    const recurso = primero ? { tipo: 'AlcanceDeVinculo', id: primero } : null;
     return this.ejecutor.leer({
       operacion: 'API-CMP-01',
       casoDeUso: DE_LA_PERSONA,
@@ -109,13 +110,11 @@ export class CompartirService {
       recursoIntentado: recurso,
       lectura: async (tx) => {
         const personaId = actor.identidadId;
-        const alAceptar = relationshipId === null ? null : relationshipId.toLowerCase();
-        if (alAceptar !== null && !(esUuid(alAceptar) && (await esDeLaPersona(tx, personaId, alAceptar)))) {
-          throw this.ejecutor.noRevelable({ operacion: 'API-CMP-01', actorId: personaId, recurso }, ctx);
-        }
+        const alAceptar = await this.componentesDeLaPantalla(tx, personaId, relationshipId, 'API-CMP-01', ctx);
         const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx), this.evidenciaEnLaLectura(ctx));
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
-        return { data: { relationshipId: alAceptar, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2, leido.textoDeEvidencia) } };
+        const componentes = Array.isArray(alAceptar) ? { relationshipId: null, relationshipIds: [...alAceptar] } : { relationshipId: alAceptar as string | null };
+        return { data: { ...componentes, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2, leido.textoDeEvidencia) } };
       },
     });
   }
@@ -134,12 +133,8 @@ export class CompartirService {
       huellaExtra: {},
       efecto: async (tx, pedido, procedencia) => {
         const personaId = actor.identidadId;
-        const alAceptar = pedido.relationshipId === null ? null : pedido.relationshipId.toLowerCase();
-        const recurso = alAceptar ? { tipo: 'AlcanceDeVinculo', id: alAceptar } : null;
-        // El componente de la pantalla tiene que ser suyo: ajeno o inexistente, el mismo 404.
-        if (alAceptar !== null && !(esUuid(alAceptar) && (await esDeLaPersona(tx, personaId, alAceptar)))) {
-          throw this.ejecutor.noRevelable({ operacion: 'API-CMP-02', actorId: personaId, recurso }, ctx);
-        }
+        // El componente de la pantalla (o, DL-243, los componentes) tiene que ser suyo: ajeno o inexistente, el mismo 404.
+        const alAceptar = await this.componentesDeLaPantalla(tx, personaId, pedido.relationshipIds ?? pedido.relationshipId ?? null, 'API-CMP-02', ctx);
         const claves = pedido.choices.map((k) => leerClave(k));
         const tipos = new Set(claves.map((k) => k?.tipo));
 
@@ -381,6 +376,29 @@ export class CompartirService {
   /** DL-239 · las fotos de tus comidas se listan a un cliente que las sabe mostrar en esta pantalla. */
   private evidenciaEnLaLectura(ctx: ContextoDeSolicitud): boolean {
     return ctx.capacidades.has(CAPACIDAD_EVIDENCIA_AL_COMPARTIR);
+  }
+
+  /**
+   * El componente de la pantalla al aceptar, o (DL-243) los componentes de un grupo de invitaciones, en minúsculas. Cada
+   * uno tiene que ser de la persona (ajeno o inexistente: el mismo 404) y, si son varios, del mismo profesional (si no,
+   * 400 INVALID_REQUEST: la pantalla de un grupo es de un profesional).
+   */
+  private async componentesDeLaPantalla(
+    tx: Tx,
+    personaId: string,
+    pedidos: string | readonly string[] | null,
+    operacion: 'API-CMP-01' | 'API-CMP-02',
+    ctx: ContextoDeSolicitud,
+  ): Promise<string | readonly string[] | null> {
+    if (pedidos === null) return null;
+    const ids = (typeof pedidos === 'string' ? [pedidos] : pedidos).map((id) => id.toLowerCase());
+    for (const id of ids) {
+      if (!(esUuid(id) && (await esDeLaPersona(tx, personaId, id)))) throw this.ejecutor.noRevelable({ operacion, actorId: personaId, recurso: { tipo: 'AlcanceDeVinculo', id } }, ctx);
+    }
+    if (typeof pedidos === 'string') return ids[0]!;
+    const vinculos = await tx.alcanceDeVinculo.findMany({ where: { id: { in: ids } }, select: { vinculoId: true } });
+    if (new Set(vinculos.map((v) => v.vinculoId)).size > 1) throw errores.solicitudInvalida([{ code: 'RELATIONSHIPS_OF_DIFFERENT_PROFESSIONALS', path: 'relationshipIds' }]);
+    return ids;
   }
 
   /** DL-235 · las fotos de chequeo se ofrecen con la función prendida y a un cliente que las sabe mostrar. */

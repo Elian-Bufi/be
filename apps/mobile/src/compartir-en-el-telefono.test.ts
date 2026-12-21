@@ -19,6 +19,7 @@ import {
   detalleDeLaFila,
   etiquetaConDetalle,
   etiquetaDelInterruptor,
+  filasDeLasFotosDeChequeo,
   interruptoresDe,
   laTarjetaTieneAlgo,
   lineaDe,
@@ -205,7 +206,8 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
   const leer = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
   test('aceptar lleva a la pantalla única, que lee API-CMP-01 y escribe con un toque (API-CMP-02)', () => {
     const pantalla = leer('pantallas/consentimiento.tsx');
-    expect(pantalla).toContain('api.loQueSePuedeCompartir(token, vinculoId)');
+    // DL-243 (cambia a propósito): `componentes` es el vínculo de la pantalla o los de una invitación de varias áreas.
+    expect(pantalla).toContain('api.loQueSePuedeCompartir(token, componentes)');
     expect(pantalla).toContain('api.compartirLoElegido(token, pedidoDelToque(p, marcadas), intento.actual())');
     expect(pantalla).toContain('<Boton texto={C.elegir} tipo="secundario"');
     // CMP-D8 (ratificado el 19/11): «Elegir qué compartir» y «Ahora no», botones a la vista; ninguno como enlace chico.
@@ -231,6 +233,56 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
     expect(pieza).toContain('estilosPorTema');
     expect(pieza).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(pieza).not.toContain('allowFontScaling');
+  });
+});
+
+describe('TEST-CMP-048 · DL-246: compartir por capas, con «Sí, compartir» a la vista desde que se abre', () => {
+  const leer = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
+  test('el diálogo de confirmación: se desplaza el contenido y los botones quedan fijos al pie', () => {
+    // Mutación: volver a poner los botones dentro del ScrollView (al fondo de un texto largo) la pone en rojo.
+    const dialogo = leer('dialogo.tsx');
+    const pie = dialogo.indexOf('<View style={estilos.pie}>');
+    expect(pie).toBeGreaterThan(dialogo.indexOf('</ScrollView>'));
+    expect(dialogo.indexOf('textoConfirmar', pie)).toBeGreaterThan(pie);
+    expect(dialogo).toMatch(/dialogo: \{ maxHeight: '100%'/);
+    expect(dialogo).toMatch(/contenido: \{ flexGrow: 0, flexShrink: 1 \}/);
+  });
+  test('al compartir desde «Quién ve qué»: arriba lo que hace falta para decidir; el texto entero, plegado', () => {
+    const pieza = leer('compartir.tsx');
+    expect(pieza).toContain('<Parrafo>{lineaDe(abierto.i.cosa)}</Parrafo>');
+    expect(pieza).toContain('<Parrafo tenue>{C.podesRetirar}</Parrafo>');
+    expect(pieza).toContain('textoDelBoton={C.confirmarDar.leerCompleto}');
+    expect(pieza).not.toContain('function TextoEntero');
+    // El texto se abre con la fila desplegable común (flecha y rol de botón con estado), no con un texto como botón.
+    const desplegable = leer('texto-versionado.tsx');
+    expect(desplegable).toContain('<Desplegable titulo={textoDelBoton}');
+    expect(desplegable).not.toContain('tipo="enlace" onPress={() => setAbierto(');
+    expect(C.confirmarDar.leeAntes).toBe('Al tocar «Sí, compartir» aceptás este texto:');
+  });
+  test('las fotos de chequeo se comparten desde su pantalla, con un botón por profesional', () => {
+    // Mutación: dejar de filtrar por CHECK_IN_PHOTOS (o perder el nombre de quién las recibe) la pone en rojo.
+    const fotos = (cambios: Partial<Cosa> = {}) => ({ kind: 'CHECK_IN_PHOTOS' as const, key: `CHECK_IN_PHOTOS:${PAZ.identityId}`, ...base, preselected: false, textId: 'fch', recipient: PAZ, ...cambios }) as Cosa;
+    const conA3 = (items: Cosa[]) => ({ ...propuesta({ HEALTH_DATA: { given: true, since: '2026-11-01T12:00:00.000Z' } }), items: [...propuesta({ HEALTH_DATA: { given: true, since: '2026-11-01T12:00:00.000Z' } }).items, ...items] });
+    const [fila] = filasDeLasFotosDeChequeo(conA3([fotos()]), dia);
+    expect(fila?.nombre).toBe('Lic. Sofía Paz');
+    expect([fila?.i.prendido, fila?.i.habilitado]).toEqual([false, true]);
+    expect(filasDeLasFotosDeChequeo(conA3([]), dia)).toEqual([]);
+    const [dada] = filasDeLasFotosDeChequeo(conA3([fotos({ given: true, offered: false, since: '2026-12-03T12:00:00.000Z' })]), dia);
+    expect(dada?.i.prendido).toBe(true);
+    // Sin el A3, el botón no comparte y dice por qué.
+    const [sinA3] = filasDeLasFotosDeChequeo({ ...propuesta(), items: [...propuesta().items, fotos()] }, dia);
+    expect(sinA3?.i.habilitado).toBe(false);
+    expect(sinA3?.i.porQueNo).toBe(C.pideElA3);
+    const pantalla = leer('pantallas/fotos-de-chequeo.tsx');
+    expect(pantalla).toContain('<CompartirLasFotosDeChequeo token={token}');
+    expect(pantalla).not.toContain('tipo="enlace"');
+    expect(C.fotosDeChequeo.compartirCon('Lic. Sofía Paz')).toBe('Compartir con Lic. Sofía Paz');
+  });
+  test('«Quién ve qué» no repite el rótulo encima de una fila que dice lo mismo', () => {
+    const pieza = leer('compartir.tsx');
+    expect(pieza).toContain('{ rotulo: C.rotuloDeFotos, lista: deFotos }');
+    expect(pieza).not.toContain('{ rotulo: C.interruptorDeFotos');
+    expect(pieza).not.toContain('{ rotulo: C.interruptorDeEvidencia');
   });
 });
 

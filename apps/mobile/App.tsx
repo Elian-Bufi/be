@@ -66,6 +66,7 @@ import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
 import { crearPedidoPendiente, enlaceInicialSinAtender } from './src/enlaces-al-abrir';
 import { PantallaDeInvitacion } from './src/pantallas/invitacion';
+import { rutaQueSePuedeMostrar } from './src/revisiones-en-la-app';
 import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escucharAvisosTocados } from './src/avisos-del-telefono';
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
 import { ProveedorDeCambios, preguntarAntesDeSalir } from './src/cambios-sin-guardar';
@@ -340,7 +341,9 @@ function Contenido() {
 
   /** Muestra una pantalla ya resuelta. La usan `ir` (que resuelve el origen con `navegar`) y volver (con `anterior`). */
   const mostrar = useCallback(
-    (r: Ruta) => {
+    (pedida: Ruta) => {
+      // Sin las revisiones en la app, una ruta a ellas (también la de «Atrás») muestra Inicio (src/revisiones-en-la-app.ts).
+      const r = rutaQueSePuedeMostrar(pedida);
       const desde = rutaActual.current;
       if (esRaiz(desde)) alturas.current.set(desde.nombre, desde.nombre === r.nombre ? 0 : alturaActual.current);
       const y = esRaiz(r) && !traePedido(r) ? (alturas.current.get(r.nombre) ?? 0) : 0;
@@ -907,7 +910,7 @@ function Contenido() {
                 <PantallaDeVinculo key={ruta.id} token={sesion.token} identidadId={sesion.identidadId} id={ruta.id} salir={salir} ir={ir} volver={volver} subir={subir} />
               ) : null}
               {ruta.nombre === 'consentimiento' ? (
-                <PantallaDeConsentimiento key={ruta.vinculoId} token={sesion.token} vinculoId={ruta.vinculoId} recienAceptado={ruta.recienAceptado} salir={salir} ir={ir} volver={volver} subir={subir} />
+                <PantallaDeConsentimiento key={(ruta.vinculoIds ?? [ruta.vinculoId]).join(',')} token={sesion.token} vinculoId={ruta.vinculoId} vinculoIds={ruta.vinculoIds} recienAceptado={ruta.recienAceptado} salir={salir} ir={ir} volver={volver} subir={subir} />
               ) : null}
               {/* WP-COMPARTIR (DL-176): la misma pantalla, para todo lo que se puede compartir entre tus profesionales. */}
               {ruta.nombre === 'compartir-todo' ? <PantallaDeConsentimiento key="todo" token={sesion.token} vinculoId={null} salir={salir} ir={ir} volver={volver} subir={subir} /> : null}

@@ -121,7 +121,7 @@ function ContenidoDeNutricion({
       ) : null}
       {comidas && comidas.fueraDelPlan > 0 ? <Parrafo tenue>{T.fueraDelPlan(comidas.fueraDelPlan)}</Parrafo> : null}
       {plan && elegido ? <Boton texto={T.verElPlan} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'plan-actual' })} /> : null}
-      {plan && elegido && hoy.dayTypes.length > 1 ? <Boton texto={T.cambiarElDia} tipo="enlace" onPress={() => elegirDia(undefined)} /> : null}
+      {plan && elegido && hoy.dayTypes.length > 1 ? <Boton texto={T.cambiarElDia} tipo="secundario" onPress={() => elegirDia(undefined)} /> : null}
 
       {/* Sin registros hoy, el último registro se lee aparte y queda en una línea tenue, para abrirlo. */}
       {pideElUltimoRegistro(hoy) && plan ? <SinRegistrosHoy token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}
@@ -170,17 +170,19 @@ function FichaDeInicio({ ficha: f, ancho, abrir, token, sesionPerdida }: { ficha
       onPress={abrir}
       style={({ pressed }) => [estilosDeFichas.ficha, superficie, { width: ancho }, sigue && estilosDeFichas.laQueSigue, pressed && estilosDeFichas.presionada]}
     >
+      {/*
+        17/12 (Elián): el nombre va arriba, a todo el ancho de la ficha, y la foto con su detalle, debajo. Al lado de la foto
+        quedaba angosto y se partía en sílabas («Al-muer-zo»). Así el ancho del nombre es el que mide `columnasDeLasFichas`.
+      */}
+      <View style={estilosDeFichas.cabezaDeFicha}>
+        <Icono nombre={ICONO_DE_LA_FICHA[f.estado]} tamano={20} tono={f.estado === 'registrada' ? 'exito' : sigue ? 'acento' : 'tenue'} />
+        {/* La red: si una palabra igual no entrara, se parte por sílabas y con guion, no en cualquier letra. */}
+        <Text style={estilosDeFichas.nombre} android_hyphenationFrequency="normal">
+          {f.nombre}
+        </Text>
+      </View>
       <View style={estilosDeFichas.conMiniatura}>
-        <View style={estilosDeFichas.textosDeFicha}>
-          <View style={estilosDeFichas.cabezaDeFicha}>
-            <Icono nombre={ICONO_DE_LA_FICHA[f.estado]} tamano={20} tono={f.estado === 'registrada' ? 'exito' : sigue ? 'acento' : 'tenue'} />
-            {/* La red: si una palabra igual no entrara, se parte por sílabas y con guion, no en cualquier letra. */}
-            <Text style={estilosDeFichas.nombre} android_hyphenationFrequency="normal">
-              {f.nombre}
-            </Text>
-          </View>
-          <Text style={sigue ? estilosDeFichas.registrar : estilos.detalle}>{f.texto}</Text>
-        </View>
+        <Text style={[sigue ? estilosDeFichas.registrar : estilos.detalle, estilosDeFichas.detalleDeFicha]}>{f.texto}</Text>
         {miniatura ? (
           <View style={estilosDeFichas.miniatura} importantForAccessibility="no-hide-descendants">
             <ImagenDeMedio token={token!} mediaId={miniatura} sesionPerdida={sesionPerdida!} rotulo={f.nombre} tamano={LADO_DE_LA_MINIATURA} proporcion={1} respaldoCompacto rotuloVisible={false} liviana />
@@ -213,7 +215,8 @@ const estilosDeFichas = estilosPorTema((COLOR) => ({
   presionada: { opacity: 0.6 },
   cabezaDeFicha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   conMiniatura: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  textosDeFicha: { flex: 1, minWidth: 0, gap: 4 },
+  // El detalle ocupa lo que deja la foto, a su izquierda; la foto sigue a la derecha (12/12).
+  detalleDeFicha: { flex: 1, minWidth: 0 },
   miniatura: { width: LADO_DE_LA_MINIATURA, height: LADO_DE_LA_MINIATURA, borderRadius: 10, overflow: 'hidden' },
   nombre: { fontSize: 16, fontWeight: '800', color: COLOR.texto, flexShrink: 1 },
   registrar: { fontSize: 14, fontWeight: '700', color: COLOR.acento },

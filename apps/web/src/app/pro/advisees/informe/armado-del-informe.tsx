@@ -5,7 +5,8 @@
  * Alineados y Decisión). Con el interruptor prendido (API-INF-01), «Preparar la revisión» abre esto en lugar del formulario
  * de siempre; apagado, la revisión de hoy queda idéntica (CA-07). Tres pasos en tres pantallas (UX-4):
  * 1. **Empezar** (RF-INF-01 a 04): los gráficos del enfoque de la persona como candidatos, ninguno marcado (CA-01), y
- *    «Agregar otros gráficos» con el selector de gráficos. «Empezar con N gráficos» arma un hallazgo por gráfico.
+ *    «Agregar otros gráficos» con el selector de gráficos. «Empezar con N gráficos» arma un hallazgo por gráfico. Arriba
+ *    de todo y ya tildado, lo que el profesional marcó «Para la revisión» (la bandeja), con su nota como explicación.
  * 2. **Hallazgos** (RF-INF-05 a 07, 10): cada uno con su evidencia (un gráfico, hasta 3 alineados con el mismo eje, o la
  *    figura de dos tomas), sus señales (tramos o puntos, con el puntero y con el teclado), su título y su explicación,
  *    obligatorios. Se ordenan con arrastre y con «Subir» y «Bajar»; lo último que se quitó o se movió se puede deshacer por
@@ -16,7 +17,8 @@
  *    las salidas (la app de la persona, la presentación, el recap y el PDF), que se abren desde la revisión registrada.
  *
  * El borrador se guarda solo (API-INF-03, con la versión que se vio) y se retoma al volver (API-INF-02). Registrar va con
- * la revisión (`report`, con `interpretation: ''` y sin la bandeja). Todo con los tokens: la señal es `--senal`.
+ * la revisión (`report`, con `interpretation: ''` y sin gráficos adjuntos: lo de la bandeja ya va en los hallazgos) y vacía
+ * la bandeja, como la revisión sin informe. Todo con los tokens: la señal es `--senal`.
  */
 import {
   areaDelGraficoDeAnalizar,
@@ -54,16 +56,34 @@ import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
 import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
-import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
-import { candidatosParaEmpezar, conDatosEnElPeriodo, datosDelPeriodo, deUnEnfoque, sugeridosDelArea, vaApagado, type OpcionDelSelector } from '../seguimiento/selector-de-graficos-reglas';
+import { useBandeja, vaciarLaBandeja } from '../resumen-del-area/bandeja';
+import {
+  candidatosParaEmpezar,
+  conDatosEnElPeriodo,
+  datosDelPeriodo,
+  deLaBandeja,
+  deUnEnfoque,
+  marcadosAlEmpezar,
+  ROTULO_DE_LA_BANDEJA,
+  sugeridosDelArea,
+  textoDeLoQueNoEntra,
+  vaApagado,
+  type CandidatoParaEmpezar,
+  type OpcionDelSelector,
+} from '../seguimiento/selector-de-graficos-reglas';
 import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
+  ALCANCE_POR_OMISION,
+  ALCANCES,
+  alcancesDelPeriodo,
   anuncioDeLaSenal,
   ColaDeGuardado,
+  conAlcance,
   conIdLocal,
   creaUnaSenal,
   cruzaAreas,
@@ -81,6 +101,7 @@ import {
   mover,
   moverBorde,
   nombreDeLaMedida,
+  periodoDelAlcance,
   PISTA_DE_AREAS_CRUZADAS,
   puntoInicial,
   reponerEnSuLugar,
@@ -90,6 +111,7 @@ import {
   textoDeEmpezar,
   tramoDelArrastre,
   tramoInicial,
+  type Alcance,
   type Periodo,
 } from './armado-reglas';
 import { comparacionGuardada, comparacionParaAgregar } from './fotos-del-informe-reglas';
@@ -165,7 +187,7 @@ function NoSeLeyeronLasFotos({ fotos }: { fotos: FotosParaComparar }) {
   return (
     <p className="informe__falta" data-fotos-sin-leer>
       {FOTOS.noSeLeyeron}{' '}
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={fotos.volverALeer}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={fotos.volverALeer}>
         {COPY_FOTOS_DE_CHEQUEO.comparar.reintentar}
       </button>
     </p>
@@ -195,7 +217,13 @@ const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['re
 ];
 
 const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
-const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+// DL-244 · un gráfico nuevo muestra las 4 semanas que terminan con la revisión (nunca menos que la revisión): se ve lo de antes.
+// La explicación arranca con la nota de la bandeja, si la tiene (lo que vio al marcarlo); el título lo escribe después.
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo, explicacion = ''): Hallazgo =>
+  conIdLocal({ title: '', explanation: explicacion, evidence: { kind: 'CHARTS', charts: [...graficos], period: periodoDelAlcance({ start: p.start, end: p.end }, ALCANCE_POR_OMISION) }, signals: [] });
+/** Las claves de los gráficos que ya son hallazgos del informe (`claveDelGraficoAdjunto`, la misma de la bandeja). */
+const clavesDeLosHallazgos = (hallazgos: readonly Hallazgo[]): ReadonlySet<string> =>
+  new Set(hallazgos.flatMap((h) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts.map((graph) => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph })) : [])));
 
 /** Lo que deshace «Deshacer»: solo esa acción, aplicada sobre lo que hay ahora (no una foto de antes). */
 interface Deshacer {
@@ -384,6 +412,8 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     setEnviando(false);
     if (sesionPerdida(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
+    // Lo de la bandeja «Para la revisión» ya entró como hallazgos: se vacía al registrar, como en la revisión sin informe.
+    vaciarLaBandeja(asesoradoId, area);
     // Registrada: las salidas se abren desde acá (y desde la revisión en la lista); «Listo» vuelve a las revisiones.
     setRegistrada(r.datos.data.reviewId);
     setEstadoDelGuardado('al-dia');
@@ -398,7 +428,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
         <div className="informe__listo informe__listo--si" role="status">
           <p>
             <Icono nombre="tilde" tamano={15} />
-            Revisión registrada. {nombreDeLaPersona} la ve en su app; las salidas ya se pueden abrir.
+            Revisión registrada. Las salidas ya se pueden abrir: el PDF para mandarle a {nombreDeLaPersona} por correo, la presentación para mostrársela en una reunión y las imágenes del recap.
           </p>
         </div>
         {aplicacion.aplicando ? (
@@ -491,8 +521,9 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           persona={persona}
           periodo={periodo}
           nombreDeLaPersona={nombreDeLaPersona}
+          hallazgos={informe.findings}
           onEmpezar={(graficos) => {
-            cambiarInforme((i) => ({ ...i, findings: [...i.findings, ...graficos.map((g) => hallazgoDeGraficos([g], periodo))].slice(0, MAXIMO_DE_HALLAZGOS) }));
+            cambiarInforme((i) => ({ ...i, findings: [...i.findings, ...graficos.map((g) => hallazgoDeGraficos([g.graph], periodo, g.nota))].slice(0, MAXIMO_DE_HALLAZGOS) }));
             setPaso('HALLAZGOS');
           }}
           onSinInforme={onSinInforme}
@@ -502,7 +533,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
           {/* Al terminar de mirar los gráficos se queda al pie: el mismo «Siguiente» que arriba, con «Volver a Empezar». */}
           <div className="acciones informe__pie-del-paso" data-pie-de-hallazgos>
-            <button type="button" className="boton boton--discreto" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
+            <button type="button" className="boton boton--secundario" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
               ← Volver a Empezar
             </button>
             <button type="button" className="boton boton--primario" onClick={() => setPaso('DECISION')} data-siguiente-decision-al-pie>
@@ -554,6 +585,7 @@ function Empezar({
   persona,
   periodo,
   nombreDeLaPersona,
+  hallazgos,
   onEmpezar,
   onSinInforme,
 }: {
@@ -561,10 +593,15 @@ function Empezar({
   persona: Persona;
   periodo: Periodo;
   nombreDeLaPersona: string;
-  onEmpezar: (graficos: readonly GraficoDelEnfoque[]) => void;
+  /** Los hallazgos que ya tiene el informe: lo de la bandeja que ya está ahí no se vuelve a tildar. */
+  hallazgos: readonly Hallazgo[];
+  onEmpezar: (graficos: readonly Pick<CandidatoParaEmpezar, 'graph' | 'nota'>[]) => void;
   onSinInforme: () => void;
 }) {
   const id = useId();
+  // Lo que marcó «Para la revisión» en los gráficos de esta persona y esta área (la bandeja de la pestaña).
+  const bandeja = useBandeja(persona.asesoradoId, area);
+  const marcado = useMemo(() => deLaBandeja(bandeja.elegidos), [bandeja]);
   const disponibles = useDisponibles();
   const acceso = useMemo(() => accesoDeLosDisponibles(disponibles), [disponibles]);
   const contexto = useMemo(() => contextoDelRegistro(acceso, disponibles), [acceso, disponibles]);
@@ -581,11 +618,11 @@ function Empezar({
   const datos = useMemo(() => datosDelPeriodo(disponibles), [disponibles]);
   const [otros, setOtros] = useState<readonly OpcionDelSelector[]>([]);
   const candidatos = useMemo(
-    () => candidatosParaEmpezar(delEnfoque, sugeridos, otros, (o) => conDatosEnElPeriodo(o.graph, datos, REGISTRO_DE_GRAFICOS)),
-    [delEnfoque, sugeridos, otros, datos],
+    () => candidatosParaEmpezar(delEnfoque, sugeridos, otros, (o) => conDatosEnElPeriodo(o.graph, datos, REGISTRO_DE_GRAFICOS), marcado.opciones),
+    [delEnfoque, sugeridos, otros, datos, marcado],
   );
-  // CA-01: nada viene marcado.
-  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  // CA-01: nada viene marcado, salvo lo que él mismo marcó «Para la revisión» (y no es ya un hallazgo del informe).
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => marcadosAlEmpezar(marcado.opciones, clavesDeLosHallazgos(hallazgos), MAXIMO_DE_HALLAZGOS - hallazgos.length));
   const [vista, setVista] = useState<string | null>(null);
   const [selector, setSelector] = useState<'nunca' | 'abierto' | 'cerrado'>('nunca');
   const cargando = disponibles.cargando || elecciones.lectura.tipo === 'cargando' || (rige !== null && enfoques.lectura.tipo === 'cargando');
@@ -598,6 +635,7 @@ function Empezar({
         figura u otros gráficos.
       </p>
       <p className="informe__enfoque">
+        {marcado.opciones.length > 0 ? `${ROTULO_DE_LA_BANDEJA} va arriba, ya tildado; la nota que le escribiste arranca la explicación de su hallazgo. ` : null}
         {enfoque
           ? `Primero, el enfoque «${enfoque.name}», el que elegiste para ${nombreDeLaPersona} en Patrones; después, los sugeridos de ${NOMBRE_DEL_AREA[area]} con datos en el período.`
           : `Sin un enfoque elegido para ${nombreDeLaPersona}: los sugeridos de ${NOMBRE_DEL_AREA[area]}, primero los que tienen datos en el período.`}
@@ -622,6 +660,7 @@ function Empezar({
                   />
                   <span>
                     <b>{c.titulo}</b> <span className="tenue">· {c.detalle}</span>
+                    {c.nota ? <span className="informe__nota-de-la-bandeja">Tu nota: «{c.nota}»</span> : null}
                     {c.conDatos ? null : <span className="informe__sin-datos">Sin datos en este período</span>}
                   </span>
                 </label>
@@ -638,6 +677,12 @@ function Empezar({
           {candidatos.length === 0 ? <li className="nota">No hay gráficos para proponer con este período: agregá otros o empezá en blanco.</li> : null}
         </ul>
       )}
+      {/* Las piezas del Resumen no son gráficos de Analizar: el informe no las lleva. Se dice antes de empezar, no se pierden en silencio. */}
+      {marcado.queNoEntran.length > 0 ? (
+        <p className="nota" data-no-entran-en-el-informe>
+          {textoDeLoQueNoEntra(marcado.queNoEntran)}
+        </p>
+      ) : null}
       <div className="informe__acciones-de-empezar">
         <button type="button" className="boton boton--secundario" onClick={() => setSelector('abierto')} data-agregar-otros>
           <Icono nombre="mas" tamano={18} />
@@ -646,13 +691,13 @@ function Empezar({
         <button
           type="button"
           className="boton boton--primario"
-          onClick={() => onEmpezar(candidatos.filter((c) => elegidos.has(c.clave)).map((c) => c.graph))}
+          onClick={() => onEmpezar(candidatos.filter((c) => elegidos.has(c.clave)))}
           data-empezar
         >
           {textoDeEmpezar(elegidos.size)}
         </button>
       </div>
-      <p className="nota">Nada viene marcado: elegí vos. Con lo que marques, el botón dice «Empezar con N gráficos».</p>
+      <p className="nota">{marcado.opciones.length > 0 ? 'Fuera de lo que marcaste para la revisión, nada viene tildado: elegí vos.' : 'Nada viene marcado: elegí vos.'} Con lo que marques, el botón dice «Empezar con N gráficos».</p>
       <p>
         {/* El otro camino del flujo: un botón, no un enlace (regla de Elián del 14/12). */}
         <button type="button" className="boton boton--secundario" onClick={onSinInforme} data-sin-informe>
@@ -900,13 +945,13 @@ function TarjetaDelHallazgo({
           {nombre}
         </h3>
         <div className="informe__orden">
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
             Subir<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
             Bajar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
             Quitar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
         </div>
@@ -925,10 +970,25 @@ function TarjetaDelHallazgo({
 
       <div id={`hallazgo-${n}-evidencia`} tabIndex={-1}>
         {h.evidence?.kind === 'CHARTS' ? (
+          // DL-244 · el gráfico se lee y se dibuja con el período del hallazgo («Mostrar desde»), no solo con el de la revisión;
+          // si muestra semanas de antes, la revisión va resaltada.
+          <ProveedorDeUnGrafico token={persona.token} asesoradoId={persona.asesoradoId} sesionPerdida={persona.sesionPerdida} desde={periodoDeLaEvidencia.start} hasta={periodoDeLaEvidencia.end}>
+          <ProveedorDeLaRevision value={periodoDeLaEvidencia.start < periodo.start ? { desde: periodo.start, hasta: periodo.end } : null}>
           <GraficosConSenales
             numero={n}
             graficos={graficos}
             periodo={periodoDeLaEvidencia}
+            revision={periodo}
+            onAlcance={(a) => {
+              const antes = h;
+              const { quitadas, recortadas } = conAlcance(h, periodo, a);
+              onCambiar(
+                (x) => conAlcance(x, periodo, a).hallazgo,
+                quitadas + recortadas > 0
+                  ? { que: quitadas > 0 ? `Quitaste ${quitadas === 1 ? 'una señal que quedaba' : `${quitadas} señales que quedaban`} fuera de lo que se ve.` : 'Recortaste una señal a lo que se ve.', aplicar: (x) => (x.evidence?.kind === 'CHARTS' && antes.evidence?.kind === 'CHARTS' ? { ...x, evidence: { ...x.evidence, period: antes.evidence.period }, signals: antes.signals } : x) }
+                  : null,
+              );
+            }}
             senales={h.signals}
             letras={letras}
             letraDeLaNueva={letraDeLaNueva}
@@ -943,6 +1003,8 @@ function TarjetaDelHallazgo({
             }}
             onAgregarGrafico={onAgregarGrafico}
           />
+          </ProveedorDeLaRevision>
+          </ProveedorDeUnGrafico>
         ) : h.evidence?.kind === 'PHOTOS' ? (
           <FotosEnElArmado evidencia={h.evidence} fotos={fotos} onCambiar={onCambiar} />
         ) : (
@@ -997,6 +1059,8 @@ function GraficosConSenales({
   numero: n,
   graficos,
   periodo,
+  revision,
+  onAlcance,
   senales,
   letras,
   letraDeLaNueva,
@@ -1006,7 +1070,11 @@ function GraficosConSenales({
 }: {
   numero: number;
   graficos: readonly GraficoDelEnfoque[];
+  /** El período del gráfico del hallazgo: el de la revisión o más largo («Mostrar desde»). */
   periodo: Periodo;
+  /** El período de la revisión. */
+  revision: Periodo;
+  onAlcance: (a: Alcance) => void;
   senales: readonly Senal[];
   letras: readonly string[];
   letraDeLaNueva: (s: Senal) => string;
@@ -1054,8 +1122,46 @@ function GraficosConSenales({
     return a ? { x: clientX - a.izquierda, ancho: a.ancho } : null;
   };
 
+  const elegidos = alcancesDelPeriodo(revision, periodo);
+  const elegido = elegidos[0] ?? null;
+  const alTecladoDelAlcance = (e: KeyboardEvent<HTMLButtonElement>, k: number) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const otro = ALCANCES[(k + (e.key === 'ArrowRight' ? 1 : ALCANCES.length - 1)) % ALCANCES.length]!;
+    onAlcance(otro.valor);
+    window.setTimeout(() => document.getElementById(`hallazgo-${n}-alcance-${otro.valor}`)?.focus(), 0);
+  };
+
   return (
     <div className="informe__evidencia">
+      {/* DL-244 · «Mostrar desde»: lo que pasó antes de la revisión, para verlo y marcarlo. Termina siempre con la revisión. */}
+      <div className="informe__alcance">
+        <span className="informe__alcance-rotulo" id={`hallazgo-${n}-alcance`}>
+          Mostrar desde
+        </span>
+        <div className="control-segmentado" role="radiogroup" aria-labelledby={`hallazgo-${n}-alcance`}>
+          {ALCANCES.map((a, k) => (
+            <button
+              key={a.valor}
+              id={`hallazgo-${n}-alcance-${a.valor}`}
+              type="button"
+              role="radio"
+              aria-checked={elegidos.includes(a.valor)}
+              tabIndex={(elegido ?? ALCANCES[0]!.valor) === a.valor ? 0 : -1}
+              className="control-segmentado__opcion"
+              onClick={() => onAlcance(a.valor)}
+              onKeyDown={(e) => alTecladoDelAlcance(e, k)}
+              data-alcance={a.valor}
+            >
+              {a.texto}
+            </button>
+          ))}
+        </div>
+        <span className="nota" data-periodo-del-grafico>
+          {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ').replace(/^el /, 'El ')}
+          {periodo.start < revision.start ? ` · la revisión, ${fechasEnPalabras(revision.start, revision.end)}` : ''}.
+        </span>
+      </div>
       <div className="informe__herramientas" role="toolbar" aria-label={`Señales del hallazgo ${n}`}>
         <button
           type="button"
@@ -1087,7 +1193,7 @@ function GraficosConSenales({
         >
           ◎ Punto
         </button>
-        <button type="button" className="boton boton--discreto boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
+        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
           + Gráfico
         </button>
         <span className="nota">
@@ -1097,7 +1203,9 @@ function GraficosConSenales({
               ? 'Arrastrá sobre el gráfico: la banda se ajusta a días enteros.'
               : modo === 'PUNTO'
                 ? 'Tocá el día que querés marcar.'
-                : `${fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}.`}
+                : periodo.start < revision.start
+                  ? 'Podés marcar cualquier día que se ve, también antes de la revisión.'
+                  : ''}
         </span>
       </div>
 
@@ -1136,7 +1244,7 @@ function GraficosConSenales({
                 <div className="informe__grafico-pie">
                   <button
                     type="button"
-                    className="boton boton--discreto boton--compacto"
+                    className="boton boton--secundario boton--compacto"
                     aria-expanded={abierto}
                     onClick={() => setConDetalle((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])))}
                     data-detalle-del-grafico
@@ -1145,7 +1253,7 @@ function GraficosConSenales({
                     <span className="visualmente-oculto"> del gráfico {k + 1}: lo último, la tabla y cómo leerlo</span>
                   </button>
                   {graficos.length > 1 ? (
-                    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onQuitarGrafico(k)}>
+                    <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onQuitarGrafico(k)}>
                       Quitar este gráfico
                     </button>
                   ) : null}
@@ -1211,7 +1319,7 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
         Nombre de la señal {letra}, opcional
       </label>
       <input id={`${id}-nombre`} className="informe__senal-nombre" type="text" maxLength={LARGO_DEL_NOMBRE_DE_LA_SENAL} placeholder="Nombre, opcional" value={s.label ?? ''} onChange={(e) => onCambiar({ ...s, label: e.target.value || null })} />
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={onQuitar}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={onQuitar}>
         Quitar<span className="visualmente-oculto"> la señal {letra}</span>
       </button>
     </li>
@@ -1349,7 +1457,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
                     <td>
                       <button
                         type="button"
-                        className="boton boton--discreto boton--compacto"
+                        className="boton boton--secundario boton--compacto"
                         aria-pressed={esElPunto}
                         onClick={() =>
                           onCambiar((x) => ({
@@ -1452,7 +1560,7 @@ function Decision({
             <ul>
               {falta.map((f) => (
                 <li key={f.lugar + f.texto}>
-                  <button type="button" className="boton boton--enlace" onClick={() => onIrAlLugar(f.lugar)}>
+                  <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onIrAlLugar(f.lugar)}>
                     {f.texto}
                   </button>
                 </li>
@@ -1466,7 +1574,7 @@ function Decision({
           </p>
         ) : null}
         <div className="acciones">
-          <button type="button" className="boton boton--discreto" onClick={onVolver}>
+          <button type="button" className="boton boton--secundario" onClick={onVolver}>
             ← Volver a los hallazgos
           </button>
           {preparar ? (

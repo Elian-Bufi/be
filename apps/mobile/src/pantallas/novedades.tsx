@@ -4,7 +4,8 @@
  * - De la más nueva a la más vieja, con «Ver más». Cada una dice qué pasó, quién y cuándo, nunca el contenido: el plan, la
  *   revisión o el vínculo se ven en su pantalla, que vuelve a pedir el acceso.
  * - Tocar una la marca leída (la API registra la primera lectura) y lleva a su pantalla: Nutrición, Entrenamiento o
- *   Vínculos. Una que no tiene pantalla queda leída acá.
+ *   Vínculos. Una que no tiene pantalla queda leída acá, como la de una revisión cuando la persona no ve sus revisiones en
+ *   la app (`revisiones-en-la-app.ts`): su texto suma que la profesional se la comparte por fuera.
  * - DL-213: también se pueden marcar como vistas sin abrirlas. «Marcar todas como vistas», bajo el título, va hasta la
  *   más nueva que se ve (API-NOV-08); la X de cada una sin leer marca solo esa (API-NOV-07). La X es hermana de la
  *   tarjeta, no hija (una hija de un elemento accesible no la alcanza TalkBack), y la tarjeta ofrece la misma acción en
@@ -26,7 +27,7 @@ import { BotonDeIcono } from '../icono';
 import { useMarcaDeLectura } from '../lecturas';
 import { useListaPaginada } from '../lista';
 import { useSesionPerdida, type Ruta, type Salida } from '../navegacion';
-import { etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from '../novedades-en-el-telefono';
+import { cuerpoDeNovedad, etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from '../novedades-en-el-telefono';
 import { Aviso, Boton, Insignia, Parrafo, SuperficieTocable, Titulo, estilosPorTema } from '../ui';
 
 /** A qué pantalla lleva cada novedad, y cuál se destaca: lógica pura, probada en `novedades-en-el-telefono.test.ts`. */
@@ -120,7 +121,7 @@ export function PantallaDeNovedades({
       <HoraDeLoQueVes />
       {hasta ? (
         <View style={estilos.marcarTodas}>
-          <Boton tipo="enlace" texto={COPY_NOVEDADES.marcarTodas} icono="tilde" ocupado={marcando === 'todas'} onPress={() => void marcar({ hasta })} />
+          <Boton tipo="secundario" texto={COPY_NOVEDADES.marcarTodas} icono="tilde" ocupado={marcando === 'todas'} onPress={() => void marcar({ hasta })} />
         </View>
       ) : null}
       {hecho ? <Parrafo tenue>{hecho}</Parrafo> : null}
@@ -148,7 +149,7 @@ export function PantallaDeNovedades({
                 {insigniaDeImportancia(n) ? <Insignia texto={insigniaDeImportancia(n)!} icono="aviso" /> : null}
                 {n.readAt ? null : <Insignia texto={COPY_NOVEDADES.noLeida} />}
               </View>
-              <Text style={estilos.cuerpo}>{n.body}</Text>
+              <Text style={estilos.cuerpo}>{cuerpoDeNovedad(n)}</Text>
               <Text style={estilos.fecha}>{abriendo === n.newsId ? 'Abriendo…' : fecha(n.occurredAt ?? n.recordedAt)}</Text>
             </SuperficieTocable>
             {conX ? (

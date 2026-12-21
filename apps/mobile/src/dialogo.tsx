@@ -47,14 +47,18 @@ export function DialogoDeConfirmacion({
         if (!enviando) onVolver();
       }}
     >
+      {/* DL-246 (crítica del 14/12): los botones van fijos al pie del diálogo, a la vista desde que se abre; lo que se
+          desplaza es solo el contenido. Un texto largo nunca deja «Sí, compartir» al fondo. */}
       <View style={estilos.fondo}>
-        <ScrollView contentContainerStyle={estilos.centrado}>
-          <View style={estilos.dialogo} accessibilityViewIsModal>
+        <View style={estilos.dialogo} accessibilityViewIsModal>
+          <ScrollView style={estilos.contenido} contentContainerStyle={estilos.contenidoAdentro}>
             <Text style={ui.tituloDeSeccion} accessibilityRole="header">
               {titulo}
             </Text>
             {children}
             {fallo ? <Aviso tipo="error" titulo={fallo.mensaje} /> : null}
+          </ScrollView>
+          <View style={estilos.pie}>
             <Boton texto={COPY_VINCULO.volver} tipo="secundario" onPress={onVolver} deshabilitado={enviando} />
             {fallo?.tipo === 'actualizar' ? <Boton texto="Actualizar" onPress={onActualizar} /> : null}
             {puedeConfirmar ? (
@@ -67,7 +71,7 @@ export function DialogoDeConfirmacion({
               />
             ) : null}
           </View>
-        </ScrollView>
+        </View>
       </View>
     </Modal>
   );
@@ -176,9 +180,12 @@ export function useAccionConfirmada({
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  fondo: { flex: 1, backgroundColor: COLOR.velo },
-  centrado: { flexGrow: 1, justifyContent: 'center', padding: 16 },
-  dialogo: { backgroundColor: COLOR.superficie, borderRadius: 12, padding: 20, borderWidth: 1, borderColor: COLOR.borde },
+  fondo: { flex: 1, backgroundColor: COLOR.velo, justifyContent: 'center', padding: 16 },
+  // El diálogo crece con lo que tiene hasta el alto de la pantalla; pasado eso, se desplaza el contenido y el pie queda.
+  dialogo: { maxHeight: '100%', backgroundColor: COLOR.superficie, borderRadius: 12, borderWidth: 1, borderColor: COLOR.borde, overflow: 'hidden' },
+  contenido: { flexGrow: 0, flexShrink: 1 },
+  contenidoAdentro: { padding: 20, paddingBottom: 8 },
+  pie: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 16, borderTopWidth: 1, borderTopColor: COLOR.borde },
   grupo: { marginVertical: 8 },
   opcion: {
     flexDirection: 'row',

@@ -22,11 +22,11 @@ Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, 
 
 Juntos cuentan un circuito. El profesional invita; la persona acepta y autoriza su área; el profesional evalúa, arma y activa un plan; la persona registra desde su teléfono lo que hizo; y el profesional revisa y decide cómo sigue. Cada paso queda en la historia de la persona, en el orden en que pasó y en todas sus áreas: Nutrición, Entrenamiento y Antropometría.
 
-Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver cómo cada cambio del plan fue afectando a la persona y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
+Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver qué pasó después de cada cambio del plan y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
-![Figura 1: El mapa de los 64 casos, por módulo. El color dice quién inicia cada uno](pendiente)
+![Figura 1: El mapa de los 64 casos, por módulo. El color dice quién inicia cada uno](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Acceso y cuenta8 casos
@@ -72,7 +72,7 @@ Los identificadores siguen la numeración de la especificación del proyecto y s
 
 Cada caso tiene una ficha breve, siempre con la misma forma. Esta es la de UC-P13, el caso en el que el profesional de Nutrición cierra un período con una revisión.
 
-![Figura 2: Las partes de una ficha, sobre el caso UC-P13](pendiente)
+![Figura 2: Las partes de una ficha, sobre el caso UC-P13](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - UC-P13 · PRINCIPAL
@@ -95,7 +95,7 @@ Cada caso tiene una ficha breve, siempre con la misma forma. Esta es la de UC-P1
 
 Los diagramas siguen la notación de casos de uso de UML. BE es la frontera: los actores quedan afuera y todo lo que hace el sistema, también lo que pasa sin pantalla, queda adentro. Evaluar la autorización (UC-I02) y auditar (UC-I03) los incluye casi todo caso, así que no se dibujan en cada diagrama para no tapar lo importante: figuran en cada ficha y en la Tabla 4.
 
-![Figura 3: Los elementos de los diagramas](pendiente)
+![Figura 3: Los elementos de los diagramas](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Actor
@@ -132,7 +132,7 @@ Los diagramas siguen la notación de casos de uso de UML. BE es la frontera: los
 
 Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: aceptar, autorizar, ver qué le toca, registrar y ver su evolución.
 
-![Figura 4: Los casos que inicia la persona](pendiente)
+![Figura 4: Los casos que inicia la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Persona
@@ -158,7 +158,7 @@ Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 
 Es el actor con más casos: 32. Trabaja en el website y repite el mismo circuito en cada área (evaluar, diseñar, activar y revisar), con la historia de la persona a la vista mientras decide.
 
-![Figura 5: Los casos que inicia el profesional](pendiente)
+![Figura 5: Los casos que inicia el profesional](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Profesional
@@ -184,7 +184,7 @@ Es el actor con más casos: 32. Trabaja en el website y repite el mismo circuito
 
 Participa en 9 casos, y en ninguno ve datos de salud. Decide quién opera en BE y en qué área, deja escrito por qué y atiende lo que se le pide.
 
-![Figura 6: Los casos en los que participa Administración](pendiente)
+![Figura 6: Los casos en los que participa Administración](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Administración
@@ -404,7 +404,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 | Elemento | Detalle |
 | --- | --- |
 | Actor principal | Profesional de Nutrición, en el website. |
-| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). |
+| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247. |
 | Disparador | Se acerca o vence la revisión acordada: la cartera y la ficha la muestran, y el profesional toca «Preparar la revisión de Nutrición» (o «Nueva revisión», en Revisiones). |
 | Precondiciones | · El profesional entró y puede operar Nutrición.<br>· La persona mantiene el vínculo y el permiso del área.<br>· Hay un seguimiento de Nutrición abierto: una versión del plan activada. |
 | Resultado | · Una revisión válida, con su período, la evidencia, la interpretación, uno de los resultados, el fundamento y la próxima acción. Con el informe, la evidencia examinada es lo que el profesional adjuntó y señaló en sus hallazgos, y el informe queda de solo agregar.<br>· Registrarla no cambia nada por sí sola. Al aplicarla, BE crea lo que corresponde y la revisión deja de figurar como pendiente.<br>· Queda en la línea de tiempo, y la persona la ve. |
@@ -423,7 +423,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 7. **BE**Comprueba que esté completa (UC-I05): cada hallazgo con su evidencia, su título y su explicación, y la decisión entera. La registra con su informe y su instantánea de los gráficos, deriva la evidencia examinada y publica la novedad para la persona.
 8. **Profesional**Aplica lo decidido con el botón que dice lo que hace («Preparar el plan ajustado», «Confirmar que sigue el plan», «Reprogramar la revisión»…), en el momento o después (UC-I06). Con «Registrar y preparar el plan ajustado», este paso va junto con el anterior.
 9. **BE**Crea lo que corresponde al resultado (el borrador sucesor, el objetivo nuevo, la próxima revisión o el cierre) y recién entonces registra el hecho. La revisión deja de figurar como pendiente.
-10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38).
+10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 **Flujos alternativos**
 
@@ -446,7 +446,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 | E3 | Al aplicar, ya estaba aplicada, o no se puede aplicar ahora. | Dice la causa con su salida: un borrador del plan ya abierto («Abrir el borrador» o «Usar ese borrador para el ajuste»), ningún plan activo («Ir al plan»), o un seguimiento que se cerró o cambió («Actualizar»). No aplica dos veces. |
 | E4 | La persona retiró el permiso. | Responde igual que si no existiera, sin revelar la causa. Lo que el profesional ya no puede ver queda en el informe como «no disponible». |
 
-En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley v1). No hay un séptimo resultado: la progresión es ajustar o sustituir.
+En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley). No hay un séptimo resultado: la progresión es ajustar o sustituir.
 
 # 5. Los casos, módulo por módulo
 
@@ -456,7 +456,7 @@ En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revis
 
 Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir los propios datos y cerrar la cuenta. La cuenta es de quien la crea y es una sola, entre con su contraseña o con Google. El profesional entra con su contraseña o con Google; Administración, que decide quién opera en BE, confirma además con un segundo factor.
 
-![Figura 9: Casos de uso de Acceso y cuenta](pendiente)
+![Figura 9: Casos de uso de Acceso y cuenta](la-arma-la-herramienta)
 
 > **UC-P25 · Registrar la cuenta y el perfil propio.** Principal · Persona o profesional · App y website
 >
@@ -609,7 +609,7 @@ Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir 
 
 Quién trabaja como profesional en BE y en qué área. El profesional no se declara solo: Administración verifica su matrícula o su formación fuera de BE, lo incorpora y después decide sobre cada área, siempre con un fundamento que queda registrado. Administración no ve datos de salud.
 
-![Figura 10: Casos de uso de Profesionales y Administración](pendiente)
+![Figura 10: Casos de uso de Profesionales y Administración](la-arma-la-herramienta)
 
 > **UC-P01 · Incorporar a un profesional.** Principal · Administración · Website, con segundo factor
 >
@@ -699,7 +699,7 @@ Quién trabaja como profesional en BE y en qué área. El profesional no se decl
 
 Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo no es consentir: el permiso sobre los datos de un área es un acto propio de la persona, que puede retirar cuando quiera, con efecto desde ese momento. Son datos de salud: sin ese permiso, el profesional no ve nada.
 
-![Figura 11: Casos de uso de Vínculo y permisos](pendiente)
+![Figura 11: Casos de uso de Vínculo y permisos](la-arma-la-herramienta)
 
 > **UC-P04 · Invitar a una persona o pedirle un vínculo.** Principal · Profesional · Website
 >
@@ -792,7 +792,7 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 
 El circuito completo de un área: la evaluación y el objetivo, el plan en borrador, la activación como versión, lo que la persona registra en la app y la revisión que decide cómo sigue. Cada versión queda unida a lo que se registró mientras rigió.
 
-![Figura 12: Casos de uso de Nutrición](pendiente)
+![Figura 12: Casos de uso de Nutrición](la-arma-la-herramienta)
 
 > **UC-P09 · Registrar la evaluación y el objetivo nutricional.** Principal · Profesional de Nutrición · Website
 >
@@ -908,9 +908,9 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 
 ## 5.5 Entrenamiento
 
-El mismo circuito, con la prescripción serie por serie, la sesión guiada en el teléfono y la historia de cada ejercicio a la vista mientras se planifica: «La vez pasada», el historial y el 1RM estimado (Epley, versión 1).
+El mismo circuito, con la prescripción serie por serie, la sesión guiada en el teléfono y la historia de cada ejercicio a la vista mientras se planifica: «La vez pasada», el historial y el 1RM estimado (Epley).
 
-![Figura 13: Casos de uso de Entrenamiento](pendiente)
+![Figura 13: Casos de uso de Entrenamiento](la-arma-la-herramienta)
 
 > **UC-P14 · Registrar la evaluación y el objetivo de entrenamiento.** Principal · Profesional de Entrenamiento · Website
 >
@@ -937,7 +937,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 >
 > 1. Crea el borrador en blanco o desde una plantilla, y ordena las fases y las sesiones, con sus días; dentro de una sesión puede agrupar ejercicios en un bloque «Seguido» o «En vueltas»
 > 2. Busca los ejercicios en el catálogo, con su imagen y sus zonas musculares; el buscador marca «Con historial» los que ya estuvieron en sesiones registradas de la persona en el último año, con cuántas y la fecha de la última
-> 3. En el cuadro de cada ejercicio ve «La vez pasada» (las últimas tres veces, serie por serie: carga, repeticiones y RIR) y su historial en paneles alineados: carga, repeticiones y RIR de la misma serie, el RIR indicado frente al registrado y, en los ejercicios con método aprobado, el 1RM estimado (Epley v1) sesión a sesión, con las versiones del plan de fondo
+> 3. En el cuadro de cada ejercicio ve «La vez pasada» (las últimas tres veces, serie por serie: carga, repeticiones y RIR) y su historial en paneles alineados: carga, repeticiones y RIR de la misma serie, el RIR indicado frente al registrado y, en los ejercicios con método aprobado, el 1RM estimado (Epley) sesión a sesión, con las versiones del plan de fondo
 > 4. Elige cómo se escribe el esfuerzo: RIR o RPE
 > 5. Indica las series de calentamiento y las efectivas, y de cada serie las repeticiones, la carga, el esfuerzo y el descanso, también con la escritura rápida y «Aplicar»; puede calcular la carga desde la estimación, y la confirma él
 > 6. Mientras planifica, el panel «Contexto de…» le muestra lo de la persona; si un ejercicio no está, lo busca en un catálogo externo o crea uno propio
@@ -1013,7 +1013,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 > **Recorrido.**
 >
 > 1. Toca «Preparar la revisión de Entrenamiento»
-> 2. Compara lo planificado con lo registrado; en «Analizar», el 1RM estimado (Epley v1) con la serie de origen y «Cómo se calculó», y dos etapas lado a lado con todas las observaciones
+> 2. Compara lo planificado con lo registrado; en «Analizar», el 1RM estimado (Epley) con la serie de origen y «Cómo se calculó», y dos etapas lado a lado con todas las observaciones
 > 3. Arma el informe con sus hallazgos (UC-E12) o, sin informe, escribe lo que observó; elige el resultado: mantener, ajustar, sustituir, reprogramar la revisión, cambiar el objetivo o finalizar
 > 4. Registra la revisión y aplica la próxima acción con el botón que dice lo que hace
 >
@@ -1046,7 +1046,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 
 Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borran y la evolución de cada medida en el tiempo, siempre dentro del mismo protocolo, método y unidad. Y las fotos de chequeo, que la persona saca en la app y comparte, si quiere, con un permiso propio.
 
-![Figura 14: Casos de uso de Antropometría](pendiente)
+![Figura 14: Casos de uso de Antropometría](la-arma-la-herramienta)
 
 > **UC-P19 · Registrar una toma.** Principal · Profesional de Antropometría · Website
 >
@@ -1139,7 +1139,7 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 
 Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. También el informe con que el profesional explica cada revisión y que la persona lee en su app. Los gráficos no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 
-![Figura 15: Casos de uso de Seguimiento y análisis](pendiente)
+![Figura 15: Casos de uso de Seguimiento y análisis](la-arma-la-herramienta)
 
 > **UC-P23 · Ver la cartera y las revisiones pendientes.** Principal · Profesional · Website
 >
@@ -1172,7 +1172,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 >
 > **Resultado.** Una lectura de la historia sin calificaciones ni causas: cada media dice su base (por ejemplo, «media de 41 días con cantidades; no cuenta 5 subtotales»), los huecos se ven como huecos y cada cruce dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 >
-> **Para qué.** Ver cómo cada cambio del plan fue afectando a la persona y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
+> **Para qué.** Ver qué pasó después de cada cambio del plan y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03. Lo extiende UC-E07.
 >
@@ -1204,7 +1204,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 1. Abre «Mi evolución»
 > 2. Elige perímetros o pliegues y la zona, y ve cada medida sobre fechas reales, con el cambio respecto de la toma anterior comparable
 > 3. En «Tu historial» ve sus sesiones de los últimos 90 días, serie por serie, con sus correcciones
-> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38)
+> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 >
 > **Resultado.** Su evolución por área, sin diagnósticos, sin causas y sin colores que califiquen.
 >
@@ -1265,12 +1265,14 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
 > **Requisitos.** RF-INF-18, RF-065
+>
+> **Nota.** Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 ## 5.8 La historia anterior
 
-Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué le funcionó y decidir con más información.
+Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué se probó antes y decidir con más información.
 
-![Figura 16: Casos de uso de la historia anterior](pendiente)
+![Figura 16: Casos de uso de la historia anterior](la-arma-la-herramienta)
 
 > **UC-P34 · Autorizar la historia anterior de un área.** Principal · Persona · App
 >
@@ -1308,7 +1310,7 @@ Cuando la persona cambia de profesional, su historia sigue con ella. El profesio
 >
 > **Variante.** Sin la autorización, la vista dice cómo pedírsela a la persona, sin mostrar ni insinuar ningún dato. Sin el vínculo, el permiso del área o el consentimiento vigentes, BE responde como si no existiera.
 >
-> **Para qué.** Ver qué le funcionó a la persona y en qué contexto, sin pedirle que lo cuente de memoria.
+> **Para qué.** Ver qué se probó antes con la persona, qué pasó y en qué contexto, sin pedirle que lo cuente de memoria.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
@@ -1318,7 +1320,7 @@ Cuando la persona cambia de profesional, su historia sigue con ella. El profesio
 
 El pedido de información con plantillas que tienen versión, los hábitos que la persona declara, el centro de novedades y los avisos al teléfono, que nunca llevan datos de salud.
 
-![Figura 17: Casos de uso de Información, novedades y avisos](pendiente)
+![Figura 17: Casos de uso de Información, novedades y avisos](la-arma-la-herramienta)
 
 > **UC-P32 · Pedir información a la persona.** Principal · Profesional autorizado · Website
 >

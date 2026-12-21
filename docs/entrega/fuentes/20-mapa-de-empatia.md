@@ -19,7 +19,7 @@
 
 El profesional elige BE y lo paga. La persona lo usa todos los días desde el teléfono. El profesional no adopta algo que sus personas abandonan, y la persona no instala nada que su profesional no le pida. Por eso hay dos mapas y no uno.
 
-![Figura 1: Los dos usuarios, lo que más le pesa a cada uno y lo que los une](pendiente)
+![Figura 1: Los dos usuarios, lo que más le pesa a cada uno y lo que los une](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Elige y paga
@@ -50,7 +50,7 @@ Un mapa de empatía ordena lo que un usuario piensa y siente, ve, oye, dice y ha
 
 *Figura 2: De dónde salen los mapas y cómo se confirman.*
 
-> **Perfiles de diseño.** Los mapas salen del dominio y de la experiencia del autor como coach. Los nombres y los datos son inventados y no representan a nadie real. El capítulo 6 («Lo que confirma el piloto») dice cómo se confirman en el piloto.
+> **Perfiles de diseño.** Los mapas salen del dominio y de la experiencia del autor como coach. Los nombres y los datos son inventados y no representan a nadie real. El capítulo 5 («Lo que confirma el piloto») dice cómo se confirman en el piloto.
 
 # 2. La profesional
 
@@ -60,7 +60,7 @@ Un mapa de empatía ordena lo que un usuario piensa y siente, ve, oye, dice y ha
 
 ## 2.1 Su mapa
 
-![Figura 3: Mapa de empatía de la profesional](pendiente)
+![Figura 3: Mapa de empatía de la profesional](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Qué piensa y siente
@@ -93,13 +93,13 @@ Un mapa de empatía ordena lo que un usuario piensa y siente, ve, oye, dice y ha
 > - Ver la historia de la persona en un solo lugar, en el tiempo.
 > - Revisar en minutos antes de la consulta.
 > - Trabajar con otra área sin perder el control de la suya.
-> - Comparar períodos y áreas para ver qué funcionó.
+> - Comparar períodos y áreas para ver qué cambió.
 
 ## 2.2 El hueco entre consultas
 
 Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una persona, hoy y con BE.
 
-![Figura 4: Un mes de seguimiento, hoy y con BE. La diferencia está en las semanas del medio](pendiente)
+![Figura 4: Un mes de seguimiento, hoy y con BE. La diferencia está en las semanas del medio](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Consulta
@@ -126,7 +126,7 @@ Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una pe
 
 ## 3.1 Su mapa
 
-![Figura 5: Mapa de empatía de la persona](pendiente)
+![Figura 5: Mapa de empatía de la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Qué piensa y siente
@@ -165,7 +165,7 @@ Este es el dolor que ordena todo el mapa: un mes en la vida de Sofía con una pe
 
 Las apps que cuentan días seguidos funcionan mientras todo sale bien y castigan la semana complicada, que es justo cuando más falta hace el acompañamiento. BE muestra otra cosa: cuánto registró la persona, sin porcentaje ni calificación, y un día sin registrar no borra nada.
 
-![Figura 6: La misma semana, contada de dos maneras. BE muestra un número que no vuelve a cero](pendiente)
+![Figura 6: La misma semana, contada de dos maneras. BE muestra un número que no vuelve a cero](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Una app que cuenta días seguidos
@@ -186,7 +186,7 @@ Las apps que cuentan días seguidos funcionan mientras todo sale bien y castigan
 > - vie
 > - sáb
 > - dom
-> - 5. sesiones registradas. «Tu actividad» cuenta las sesiones de los últimos 30 días: un número, sin porcentaje ni calificación. El jueves no le quita nada a lo que hizo.
+> - 5 sesiones registradas. «Tu actividad» cuenta las sesiones de los últimos 30 días: un número, sin porcentaje ni calificación. El jueves no le quita nada a lo que hizo.
 
 Para la profesional, esto no es un detalle de tono. Si Diego sigue registrando la semana complicada, Sofía ve justo la semana en la que más hace falta ajustar el plan. Si la app lo hace sentir en falta, deja de registrar y esa semana desaparece de la ficha.
 

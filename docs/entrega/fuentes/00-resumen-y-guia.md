@@ -12,7 +12,7 @@
 
 **Entregable:** 00 · Resumen y guía  
 **Fecha:** Diciembre de 2026  
-**Lo acompaña:** El documento de tesis y un archivo por cada tema.
+**Lo acompaña:** Un archivo por cada tema.
 
 # Resumen
 
@@ -20,7 +20,7 @@
 
 Una persona puede tener acompañamiento en su alimentación, en su entrenamiento y en su composición corporal. En BE, cada área conserva sus evaluaciones, objetivos, planes, registros y revisiones dentro de una misma historia, ordenada en el tiempo. El profesional trabaja con todo el detalle de su especialidad y con el contexto de las otras áreas que la persona decide compartirle.
 
-El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver cómo cada ajuste fue afectando a la persona y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
+El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver qué pasó después de cada ajuste y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
 
 Los gráficos ponen esa historia sobre un mismo eje del tiempo: lo de cada área, alineado o superpuesto, para encontrar patrones entre la alimentación, el entrenamiento y el cuerpo. Y si la persona cambia de profesional, su historia sigue con ella: con su autorización, el profesional nuevo ve lo que pasó antes y en qué contexto, y no empieza de cero.
 
@@ -28,7 +28,7 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 > **La idea clave.** BE convierte el seguimiento en **una historia que se puede leer**: qué se indicó, qué hizo la persona y qué cambió, en todas sus áreas y a lo largo del tiempo.
 
-![Figura 1: El mapa de BE: quién lo usa, qué hace cada uno y con qué está construido](pendiente)
+![Figura 1: El mapa de BE: quién lo usa, qué hace cada uno y con qué está construido](la-arma-la-herramienta)
 
 # 1. El problema que resuelve
 
@@ -38,7 +38,7 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerpo suele tener más de un profesional. La nutricionista arma un plan en un documento y lo manda por mensajería; el entrenador hace lo mismo por su lado; las mediciones quedan en una planilla, y lo que la persona hace, si lo anota, queda en una app de consumo. Cada uno ve su parte, y solo en la consulta. Nadie mira a la persona entera ni puede reconstruir por qué se decidió lo que se decidió. Y cuando la persona cambia de profesional, el nuevo empieza de cero.
 
-![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](pendiente)
+![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Hoy
@@ -71,13 +71,13 @@ Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerp
 
 - **02 · Un sistema, no tres planillas.** Nutrición, Entrenamiento y Antropometría sobre la misma persona y el mismo eje del tiempo: el cuerpo se entiende como un sistema.
 
-- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve cómo cada decisión fue afectando a la persona.
+- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve qué pasó después de cada decisión.
 
 - **04 · Comparar para ver patrones.** Gráficos de distintas áreas, alineados o superpuestos, para formular hipótesis con datos y no con recuerdos.
 
 - **05 · No empezar de cero.** Si la persona cambia de profesional, su historia sigue con ella, y el nuevo la ve si ella lo autoriza.
 
-- **06 · Más datos, mejores decisiones.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
+- **06 · Más historia, más contexto.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
 
 *Figura 3: Lo que BE le aporta al profesional y a la persona.*
 
@@ -87,20 +87,20 @@ Cuando una profesional de Nutrición abre la ficha de una persona, ve su área c
 
 Mientras planifica, el profesional tiene ese contexto a la vista, sin salir del editor, y prepara sus plantillas aun sin una persona. El objetivo de Nutrición puede apoyarse en una toma de Antropometría, con el método y su cita a la vista: BE propone y el profesional decide.
 
-![Figura 4: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 4: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 2.2 Cada cambio, con su porqué
 
 Un plan activado no se modifica: el siguiente es otra versión, y la anterior queda unida a lo que la persona registró mientras estuvo vigente. Lo que importa es lo que eso permite: comparar un período con el siguiente, ver qué cambió entre una versión y otra del plan y cómo respondió la persona, y entender por qué se tomó cada decisión. Cuando alguien corrige un dato, la corrección se agrega y cita al original, así que siempre se puede reconstruir qué se sabía en cada momento.
 
-![Figura 5: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 5: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 2.3 Comparar para ver patrones
 
 Los gráficos de BE ponen todas las áreas sobre un mismo eje de fechas, con las versiones de cada plan de fondo. Aparecen donde el profesional decide:
 
 - **Al planificar.** Al elegir un ejercicio, el buscador avisa si la persona ya lo hizo, y el editor muestra «La vez pasada»: qué hizo serie por serie, con qué carga y con cuántas repeticiones en reserva.
-- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley, versión 1), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
+- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
 - **Entre áreas.** En «Analizar», «Armá tu gráfico» pone dos o tres series alineadas, una debajo de la otra, o superpuestas en el mismo gráfico cuando comparten el eje. Por ejemplo, los carbohidratos de una temporada y el 1RM estimado de esas mismas semanas.
 - **Para seguir un tema.** La cinta del tiempo marca, arriba de todos los gráficos, los cambios de plan, las tomas, las revisiones y las notas. Cada profesional guarda sus «Enfoques»: los gráficos que quiere seguir para una persona o para un plan.
 
@@ -110,7 +110,7 @@ Cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una co
 
 La cuenta y la historia son de la persona. Cuando termina un acompañamiento, ese profesional deja de ver sus datos, pero la historia no se pierde: la persona la sigue viendo y la puede descargar. Cuando empieza con un profesional nuevo de la misma área, puede autorizarlo a ver su historia anterior: los planes que tuvo, lo que registró, sus tomas y las decisiones de cada revisión, en solo lectura y marcadas como de otro profesional. Las notas privadas del profesional anterior no se comparten, y la autorización se puede retirar en cualquier momento.
 
-![Figura 6: Cuando la persona cambia de profesional, su historia sigue con ella](pendiente)
+![Figura 6: Cuando la persona cambia de profesional, su historia sigue con ella](la-arma-la-herramienta)
 
 ## 2.5 Cuatro reglas que lo sostienen
 
@@ -136,7 +136,7 @@ Los permisos por área existen porque son datos de salud: la persona acepta cada
 
 Una vez que la persona aceptó el vínculo y autorizó el área, el trabajo entre los dos se lee como un ciclo. Cada paso deja su rastro en la historia.
 
-![Figura 8: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](pendiente)
+![Figura 8: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](la-arma-la-herramienta)
 
 La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anteriores y volver a tomar.
 
@@ -144,9 +144,9 @@ La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anter
 
 Mirar los datos no es revisar. Una revisión registra la evidencia, la interpretación, el resultado, el fundamento y la próxima acción, y su resultado es uno de seis. Con eso, la próxima vez que alguien mire la historia sabe qué se decidió y por qué.
 
-El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale de tres maneras: en la app de la persona, como presentación para la consulta y en PDF, más un recap en imágenes que la persona guarda o comparte. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
+El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale como presentación para la consulta, en PDF y en un recap en imágenes. Así le llega a la persona, por fuera de la app: el PDF por correo, la presentación en una reunión, presencial o virtual, y, si quiere, el recap por WhatsApp. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
 
-![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](pendiente)
+![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](la-arma-la-herramienta)
 
 BE no diagnostica ni califica, y no decide por el profesional: muestra qué se indicó, qué se registró y la diferencia, y la interpretación queda en sus manos. Tampoco es un mercado de profesionales ni reemplaza una historia clínica.
 
@@ -160,12 +160,12 @@ BE no diagnostica ni califica, y no decide por el profesional: muestra qué se i
 6. **Activa** (Profesional): «Revisar y activar…»: la versión queda fija y la persona recibe el aviso.
 7. **Registra** (Persona): Ve lo de hoy y registra comidas y sesiones.
 8. **Revisa y decide** (Profesional): Compara lo indicado con lo registrado, arma el informe con sus hallazgos y deja la decisión escrita.
-9. **Ve su evolución** (Persona): El informe de cada revisión, sus tomas y las diferencias escritas, sin calificaciones; guarda o comparte su recap.
+9. **Ve su evolución** (Persona): Sus tomas y las diferencias escritas, sin calificaciones; el informe de cada revisión le llega por correo y en una reunión, y el recap, por WhatsApp si lo quiere.
 10. **Retira un permiso** (Persona): Cuando quiera: corta hacia adelante y lo registrado se conserva.
 
 *Figura 10: El recorrido entre Administración, un profesional y una persona, de punta a punta.*
 
-Cada paso tiene su tarea en los manuales y su caso de uso en el archivo 10. El video recorre el ciclo entero.
+Cada paso tiene su tarea en los manuales y su caso de uso en el archivo 10.
 
 # 4. Cómo está construido
 
@@ -200,19 +200,25 @@ El detalle está en el modelo de datos (14), las clases (15), la arquitectura (1
 
 # 5. Hacia dónde va
 
-*BE ya ordena la historia. El paso siguiente es leer más de lo que una persona puede leer sola.*
+*La plataforma está lista. Lo que sigue es el plan de negocio: operar con datos reales y crecer.*
 
-Hoy las áreas son Nutrición, Entrenamiento y Antropometría, lo más físico y visible del cambio. La misma forma de trabajar (planes con versiones, registros aparte, tomas con su método y un mismo eje del tiempo) admite sumar otras áreas de la salud: el sueño, los hábitos o el ciclo menstrual, cada una con su autorización. También está prevista la versión para iPhone.
+Hoy BE funciona de punta a punta con datos de prueba. Para operar con datos reales falta lo legal y el entorno de empresa; después viene el crecimiento.
 
-**Lo que viene en la planificación.** Sobre la misma base de planes con versiones y registros aparte, estas son las próximas líneas de trabajo:
+**La próxima fase.** Lo que hace falta para operar con datos reales y cobrar:
 
-- **El carrito de compras familiar.** Un centro familiar donde, si varios integrantes comparten comidas, BE calcula la porción de cada uno con los mismos alimentos de la receta, según el plan de cada persona, y arma el carrito con lo que hace falta. Permite trabajar con familias, desde una pareja hasta familias con varios planes distintos, sin que nadie vea lo que no le corresponde: cada integrante da su propio consentimiento.
-- **La lista de compras semanal.** La suma de lo que el plan indica para la semana, por alimento y en cantidades de compra.
-- **Planificar por porciones o por intercambios.** Además de los gramos, el profesional podrá indicar el plan en porciones o con listas de intercambio, siempre con la opción de seguir trabajando como hoy.
-- **«Ver como la persona».** Desde el editor, ver el plan en preparación tal como lo va a ver la persona en su teléfono, antes de activarlo.
-- **El RPE de la sesión para otros deportes.** Registrar una actividad que no está en el plan (correr, nadar, un partido) con su duración y el esfuerzo percibido de la sesión, para sumarla a la historia del entrenamiento.
+- **Legal y producción.** Los textos validados por un abogado, la base inscripta ante la AAIP y un ambiente de producción separado del de prueba.
+- **Mercado Pago.** El cobro de la suscripción del profesional.
+- **Google Calendar.** Las consultas y las revisiones, en el calendario del profesional.
+- **Correo.** El correo de la cuenta, para recuperar el acceso sin pasar por Administración. Los recordatorios al teléfono ya funcionan: la tarea programada los manda tres veces por día.
 
-Cuanto más se usa BE, más historia hay para leer. Hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes cantidades de datos y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE: hoy ningún dato de salud pasa por un modelo, y cualquier paso en esa dirección necesita su validación y su encuadre legal.
+**La expansión.** Lo que suma alcance una vez que BE opera:
+
+- **iPhone.** La misma app, para iOS.
+- **Sugerencia de carga.** Una carga sugerida para la sesión siguiente, según el esfuerzo que registró la persona; el profesional decide.
+- **Avisos de inactividad.** Un aviso al profesional cuando una persona deja de registrar.
+- **Centro familiar.** Registrar por la familia de forma más simple, con el consentimiento propio de cada integrante.
+
+El orden y las fechas de cada paso están en el análisis de viabilidad (24).
 
 > **La idea de fondo.** Cuanto más se usa, **mejor se entiende a la persona**: la historia crece y cada decisión tiene más contexto.
 
@@ -220,13 +226,12 @@ Cuanto más se usa BE, más historia hay para leer. Hoy el límite es cuántos d
 
 *De lo general a lo técnico: cada archivo responde una pregunta.*
 
-El documento de tesis reúne los catorce apartados que pide la Escuela Da Vinci, en su orden. Cada tema tiene además su archivo propio, con el desarrollo completo y sus figuras. Los dos salen de las mismas fuentes, así que dicen lo mismo.
+Cada tema tiene su archivo propio, con el desarrollo completo y sus figuras. Todos salen de las mismas fuentes, así que dicen lo mismo.
 
 **Tabla 2.** Qué hay en cada archivo.
 
 | Archivo | Qué encontrás |
 | --- | --- |
-| Documento de tesis | Los catorce apartados del instructivo, en orden: el Acta, los requisitos, los casos de uso y de prueba, los diagramas, el Gantt, los enlaces y las cuentas de evaluación |
 | 00 · Resumen y guía | Este documento: qué es BE, qué aporta y cómo recorrer la entrega |
 | 03 · Acta del proyecto | Público, uso previsto, objetivo, alcance, límites, tecnologías, mercado, competencia y roles |
 | 09 · Manuales | Uno por rol (la persona, el profesional y Administración) y uno completo, con pantallas reales |
@@ -246,7 +251,7 @@ El documento de tesis reúne los catorce apartados que pide la Escuela Da Vinci,
 
 ## 6.2 Los enlaces
 
-![Figura 13: Los tres enlaces de BE, con su código QR](pendiente)
+![Figura 13: Los tres enlaces de BE, con su código QR](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Website

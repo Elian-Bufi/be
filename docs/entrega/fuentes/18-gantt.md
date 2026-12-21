@@ -2,7 +2,7 @@
 
 *El cronograma de BE, de la idea a la mesa examinadora: etapas, tareas, fechas, duraciones, dependencias e hitos.*
 
-> Primero entender, después construir: el código empezó cuando la especificación estaba cerrada.
+> Primero entender, después construir: el núcleo empezó con la especificación completa, y cada cambio posterior entró con su decisión registrada.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -17,15 +17,18 @@
 
 *Cómo se ordenó el trabajo en el tiempo y qué habilitó cada etapa.*
 
-El proyecto se planificó en ocho etapas. La especificación completa se escribió antes de programar: la visión y el alcance, el modelo de negocio, los requisitos, los casos de uso, el modelo de dominio, la arquitectura, la seguridad, los contratos de la API y el plan de pruebas. Con eso cerrado, el núcleo (cuentas, vínculos, permisos y las tres áreas) se construyó en diez días, porque cada parte ya tenía definidos sus requisitos, sus operaciones y sus pruebas. Después vinieron dos vueltas de ampliación, una de consolidación con la prueba en el teléfono, el cierre con los gráficos comparativos y la entrega al tutor, y la defensa.
+El proyecto se planificó en ocho etapas. La especificación completa se escribió antes de programar: la visión y el alcance, el modelo de negocio, los requisitos, los casos de uso, el modelo de dominio, la arquitectura, la seguridad, los contratos de la API y el plan de pruebas. Los requisitos salen de tres fuentes: la experiencia de acompañar como coach a personas en nutrición y entrenamiento, los métodos y protocolos publicados de cada área, y los perfiles de diseño del mapa de empatía y del buyer persona, escritos como hipótesis que confirma el piloto. Con eso cerrado, el núcleo (cuentas, vínculos, permisos y las tres áreas) se construyó en diez días, porque cada parte ya tenía definidos sus requisitos, sus operaciones y sus pruebas. Después vinieron dos vueltas de ampliación, una de consolidación con la prueba en el teléfono, el cierre con los gráficos comparativos y la entrega al tutor, y la defensa.
+
+La construcción, del núcleo a la entrega al tutor, llevó **10 semanas, del 16/9 al 27/11/2026, con unas 500 horas de desarrollo**. La etapa de la defensa, del 26/11 al 13/12, suma las correcciones del tutor y lo último que pidió la defensa (el informe de revisión, las fotos de chequeo y las sesiones en la app); del 14 al 17/12 hay solo ensayos, sin código.
 
 - **8** etapas: De junio a diciembre de 2026.
 - **2 meses** de especificación: Antes de la primera línea de código.
 - **10 días** para el núcleo: Del 16 al 25 de septiembre.
+- **10 semanas** de construcción: Del 16/9 al 27/11, unas 500 horas de desarrollo.
 - **25/11** entrega al tutor: Antes de la mesa examinadora.
 - **18/12** la defensa: Ante la mesa examinadora.
 
-![Figura 1: Los hitos del proyecto](pendiente)
+![Figura 1: Los hitos del proyecto](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 18/9
@@ -63,6 +66,8 @@ Tres decisiones ordenan el cronograma:
 - **03 · Probar en todas las etapas.** Cada cambio entra con sus pruebas automáticas y la verificación en verde, y la prueba en el teléfono ordena la vuelta siguiente.
 
 *Figura 2: Las tres decisiones que ordenan el cronograma.*
+
+**Cómo se trabajó.** El desarrollo fue incremental sobre una especificación completa: dos meses de especificación, el ciclo entero funcionando en la nube en diez días y después vueltas cortas, cada una sobre algo que ya andaba de punta a punta; la prueba en el teléfono ordenó las vueltas siguientes. El control de cambios fue el mismo en todo el proyecto: cada cambio de alcance quedó como una decisión registrada, con su requisito, su caso de uso y sus pruebas, y no entró sin la verificación en verde. Lo de diciembre se ordenó igual, después de la devolución del tutor y del simulacro.
 
 ```mermaid
 gantt

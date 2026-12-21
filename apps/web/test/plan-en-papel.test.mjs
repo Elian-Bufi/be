@@ -183,6 +183,16 @@ test('TEST-PG-016 · Nutrición: todos los días tipo y cada comida con sus opci
   assert.equal(cuerpo.dias[1].vacio, 'Este día tipo no tiene comidas.');
 });
 
+test('DL-228 · la opción de receta adaptada para la persona lo dice; la que lleva la porción, también', () => {
+  const conReceta = (adapted) => {
+    const plan = structuredClone(NUTRICION);
+    plan.dayTypes[1].meals[1].options[0].recipe = { ...plan.dayTypes[1].meals[1].options[0].recipe, origin: 'BE_RECIPE_BOOK', adapted };
+    return H.hojaDeNutricion(plan, CONTEXTO).cuerpo.dias[0].comidas[0].opciones[1].receta;
+  };
+  assert.equal(conReceta(false), 'Receta «Avena cremosa», versión 2. La opción lleva los ingredientes de una porción de la receta.');
+  assert.equal(conReceta(true), 'Receta «Avena cremosa», versión 2. Adaptada para esta persona.');
+});
+
 // Crítica 7 de Elián (2026-12-10): la hoja de Nutrición con la estética del PDF del informe.
 const valor = (v) => ({ value: v, missing: v === null ? [{ key: 'i2', reason: 'NO_QUANTITY' }] : [] });
 const nutrientes = (kcal, p, c, g) => ({ energyKcal: valor(kcal), proteinG: valor(p), carbohydrateG: valor(c), fatG: valor(g), fiberG: valor('1') });

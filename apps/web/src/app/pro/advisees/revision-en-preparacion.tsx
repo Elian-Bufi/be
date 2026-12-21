@@ -42,8 +42,8 @@ interface DelArea {
 
 /**
  * La ayuda de la interpretación, en las dos áreas: describe lo observado y no es un diagnóstico. Es la frase de BE
- * (`COPY_NUTRICION`); Entrenamiento no tenía ninguna, y la toma. Desde REV-A (DL-134), además, avisa que la persona lee
- * la revisión completa en su app: es información para quien escribe, no una restricción (propuesta REV-A, §3, D1).
+ * (`COPY_NUTRICION`); Entrenamiento no tenía ninguna, y la toma. Desde REV-A (DL-134), además, avisa que la persona la
+ * recibe en el informe y en la presentación: es información para quien escribe, no una restricción (propuesta REV-A, §3, D1).
  */
 export const AYUDA_DE_LA_INTERPRETACION = `${COPY_NUTRICION.interpretacionNoDiagnostica} ${COPY_REVISIONES_PROPIAS.laPersonaLaLee}`;
 

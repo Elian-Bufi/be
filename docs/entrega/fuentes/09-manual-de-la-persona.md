@@ -59,7 +59,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Ver tu historial de entrenamiento» | Releer tus planes y tus sesiones |
 | «Ver tu evolución» | Ver tus mediciones en el tiempo |
 | «Fotos de chequeo» | Sacarte fotos de frente, de perfil y de espalda para ver cómo cambia tu cuerpo, y borrarlas cuando quieras |
-| «Leer las revisiones y las novedades» | Saber qué decidió tu profesional, leer su informe y guardar sus imágenes, y saber qué cambió |
+| «Recibir las revisiones y leer las novedades» | Saber qué decidió tu profesional, cómo te llega su informe y qué cambió |
 | «Quién ve qué: ver y retirar un permiso» | Ver qué ve cada profesional, retirarlo o darlo, también tus fotos |
 | «Pausar o terminar un vínculo» | Cortar el acceso de un profesional, sin perder tu historia |
 | «Mis hábitos» | Contar tu sueño, tu día y tu semana, y decidir quién los ve, junto con tu registro diario |
@@ -89,13 +89,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Si querés usar Google:** en la entrada, «Continuar con Google» (ver «Entrar y recuperar el acceso»).
 
-![Figura 2: «Crear cuenta» en la app, con el correo, la contraseña, el nombre y las tres casillas. Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. «Correo electrónico» y «Contraseña», con «Al menos 12 caracteres.».
-> - 2. «Nombre y apellido», con su ayuda: «Es el nombre que van a ver tus profesionales.».
-> - 3. Las tres casillas, sin marcar: «Términos de uso», «Información de privacidad» y «Mayoría de edad».
-> - 4. «Crear cuenta» y, debajo, «¿Ya tenés cuenta? Iniciar sesión».
+![Figura 2: «Crear cuenta» en la app, con el nombre, el correo, la contraseña y las tres casillas sin marcar: «Términos de uso», «Información de privacidad» y «Mayoría de edad». Captura de la app](figuras/09-manual-de-la-persona/fig-2.png)
 
 **Lo que se ve.** «Cuenta creada. Iniciá sesión para continuar con la configuración.». Al entrar por primera vez, si falta tu nombre, BE lo pide antes de seguir: «Antes de seguir», «¿Cómo te llamás?», «Guardar y seguir». Tu nombre se puede cambiar después, pero no quitar.
 
@@ -144,13 +138,13 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 2. **Con el código QR:** escanearlo con la cámara del teléfono; abre el mismo enlace.
 3. **Con el código:** en «Perfil», al pie de «Tus profesionales», «Tengo un código». Escribir el «Código de la invitación» («Por ejemplo, ABCD-2345.») y tocar «Ver invitación».
 4. Leer quién te invita: «… te invita a acompañarte en …». Debajo: «Si aceptás, empieza el vínculo. Después vas a ver qué información necesita y vas a decidir si autorizás el acceso.».
-5. Tocar «Aceptar invitación», o «Ahora no». Aceptar es un solo toque.
+5. Tocar «Aceptar vínculo», o «Ahora no». Aceptar es un solo toque.
 
 **Si el profesional te mandó una solicitud en lugar de una invitación** (porque le compartiste «Tu código de vínculo»): en «Perfil», «Vínculos y solicitudes», en «Solicitudes recibidas», abrirla y tocar «Aceptar vínculo» o «Rechazar solicitud». Antes se lee: «Esta solicitud propone iniciar un vínculo profesional. Aceptar el vínculo no autoriza todavía el acceso a tus datos.».
 
 **Para que un profesional te mande una solicitud:** en «Perfil», debajo de tu nombre, tocar «Tu código de vínculo» (o el ícono de compartir, a su lado). Se abre el menú de compartir del teléfono con el código entero, para mandarlo por WhatsApp o por donde quieras. El código solo sirve para pedirte el vínculo: no da acceso a nada. También está en «Mis datos» (ver «Tus datos»).
 
-![Figura 3: La invitación del Prof. Martín Acosta a Diego Sosa, con «Aceptar invitación» y «Ahora no». Captura de la app](pendiente)
+![Figura 3: La invitación de la Lic. Julieta Arce a Martina Gómez para Nutrición, con «Aceptar vínculo» y «Ahora no». Captura de la app](figuras/09-manual-de-la-persona/fig-3.png)
 
 **Lo que se ve.** Enseguida se abre «Qué compartís con …», con «Vínculo aceptado» arriba: todos los permisos de ese vínculo juntos, en una sola pantalla (ver «Elegir qué compartir»). El profesional todavía no ve ningún dato tuyo.
 
@@ -182,21 +176,9 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 8. **«Ahora no»:** si falta algo para que el profesional pueda trabajar, primero muestra ese mismo aviso, con «Compartir lo que falta» (vuelve a esta pantalla, con lo que estaba elegido) y «Seguir sin compartir». Si no falta nada para trabajar, sale sin compartir.
 9. Si todavía no autorizaste el tratamiento de tus datos de salud, después de compartir aparece «Último paso: tus datos de salud» (también está en «Privacidad y consentimientos», con «Autorizar tratamiento de mis datos de salud»).
 
-![Figura 4: «Qué compartís con …» para la Lic. Julieta Arce, en la app de Carolina R., recién aceptado el vínculo: las líneas marcadas, «Lo que no compartís por ahora» con las fotos sin marcar y «Aceptar y compartir». Captura de la app](pendiente)
+![Figura 4: «Qué compartís con Lic. Julieta Arce» en la app de Martina Gómez, recién aceptado el vínculo: las líneas marcadas, «Lo que no compartís por ahora» con las fotos sin marcar y «Aceptar y compartir». Captura de la app](figuras/09-manual-de-la-persona/fig-4.png)
 
-> **Texto de la figura:**
-> - 1. «Vínculo aceptado», «Qué compartís con …» y la frase de para qué.
-> - 2. «Lo que vas a compartir»: una línea por cosa, ya marcada, con «Tus hábitos y tu registro diario».
-> - 3. «Lo que no compartís por ahora»: «Tus fotos de chequeo» y «Las fotos de tus comidas», cada una con su «Sin esto, …».
-> - 4. «Las notas privadas de tus profesionales nunca se comparten.»
-> - 5. «Aceptar y compartir», «Elegir qué compartir» y «Ahora no».
-
-![Figura 4b: «Elegir qué compartir» en la app de Carolina R.: la línea de sus datos de Nutrición para la Lic. Julieta Arce, desmarcada, con su «Sin esto, …» debajo, y el aviso «… todavía no va a poder trabajar con tus datos» con lo que falta. Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. Un interruptor por cosa; la desmarcada dice debajo qué pasa sin ella.
-> - 2. El aviso: «… todavía no va a poder trabajar con tus datos», «Falta compartir tus datos de Nutrición.» y dónde hacerlo después.
-> - 3. «Aceptar y compartir lo elegido» y «Ahora no».
+![Figura 4b: «Elegir qué compartir» en la app de Martina Gómez: la línea de sus datos de Nutrición para la Lic. Julieta Arce, desmarcada, con su «Sin esto, …» debajo, y el aviso «… todavía no va a poder trabajar con tus datos» con lo que falta. Captura de la app](figuras/09-manual-de-la-persona/fig-4b.png)
 
 **Lo que se ve.** «Listo: quedó registrado lo que compartís.». Y debajo: «Lo podés cambiar cuando quieras en «Quién ve qué», en tu Perfil.». El profesional ve tus datos del área recién cuando el vínculo está aceptado, vos autorizaste el acceso y tus datos de salud están autorizados. Las fotos de chequeo y las de tus comidas, solo si las marcaste: lo que no marcaste lo podés dar después, con su interruptor, en «Quién ve qué».
 
@@ -223,24 +205,18 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 **Los pasos.**
 
 1. Abrir la app: la pestaña «Inicio».
-2. Leer «Entrenamiento de hoy»: la sesión del día, con «ejercicios · series», y «Empezar» o «Seguir». Con una sesión en curso se ve «En pausa» o «Continuar».
+2. Leer «Entrenamiento»: la sesión del día, con «ejercicios · series», y «Empezar» o «Seguir». Con una sesión en curso se ve «En pausa» o «Continuar».
 3. Leer «Comidas»: cada comida del plan dice «Registrada» con su hora, «Registrar» (la que sigue), «Sin registrar» (una anterior) o cuántas opciones tiene.
 4. **«Tu día»:** una fila por dato, «Pasos», «Peso» y «Sueño», y una cuarta, «Nota para tu profesional». Cada fila muestra el valor de hoy (o «Cargar», si todavía no lo cargaste) y, a la derecha, sus últimos 7 días.
 5. Tocar la fila para cargar o corregir el dato, y «Guardar». Los pasos van de 0 a 100.000. El peso es «El de tu balanza, en kg. No cambia las mediciones de tu profesional.», con coma o punto. El sueño es lo que dormiste la noche anterior: se carga con − y + de a 15 minutos desde tu última noche cargada, o con «Escribirlo». «Quitar el dato» lo saca; «Cancelar» cierra sin cambiar nada.
 6. En «Nota para tu profesional», «Escribir una nota»: «Algo que le quieras contar de tu día. La lee tal cual: BE no la califica ni la analiza.». Hasta 500 caracteres, con su contador. «Borrar la nota» la saca.
 7. Debajo, «Tus últimos 14 días» muestra lo que cargaste cada día, para cargar o corregir un día anterior.
 8. Leer «Mediciones», con tu última toma y el cambio «desde el …», y «Actividad» («Últimos 30 días»), con las sesiones realizadas.
-9. Si hay un aviso, tocarlo: «Tu profesional todavía no puede ver tus datos» lleva a lo que falta, y las filas de «Para responder» llevan a un formulario. Si una sesión de entrenamiento se cerró sola al llegar a las 12 horas, arriba de «Entrenamiento de hoy» se lee: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.», hasta que tocás «Entendido» (ver «Registrar una sesión de entrenamiento serie por serie»).
+9. Si hay un aviso, tocarlo: «Tu profesional todavía no puede ver tus datos» lleva a lo que falta, y las filas de «Para responder» llevan a un formulario. Si una sesión de entrenamiento se cerró sola al llegar a las 12 horas, arriba de «Entrenamiento» se lee: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.», hasta que tocás «Entendido» (ver «Registrar una sesión de entrenamiento serie por serie»).
 
-![Figura 5: «Inicio» de Diego Sosa: la sesión del día, las comidas y la última medición. Captura de la app](pendiente)
+![Figura 5: «Inicio» de Carolina R. el lunes 14 de diciembre: la semana, «Entrenamiento» con el Día 1 en pausa y «Continuar», y «Comidas» con el desayuno por registrar. Captura de la app](figuras/09-manual-de-la-persona/fig-5.png)
 
-![Figura 5b: «Tu día» en el Inicio de Carolina R.: las filas «Pasos», «Peso», «Sueño» y «Nota para tu profesional», cada una con su valor (o «Cargar») y su tira de 7 días, y «Tus últimos 14 días». Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. Una fila por dato, con el valor de hoy; la que falta dice «Cargar».
-> - 2. A la derecha, los últimos 7 días: un día sin cargar es un hueco, nunca un cero.
-> - 3. «Nota para tu profesional», con «Escribir una nota».
-> - 4. «Tus últimos 14 días».
+![Figura 5b: «Tu día» en el Inicio de Carolina R.: «Pasos», «Peso», «Sueño» (con «Cargar») y «Nota para tu profesional», cada una con su tira de 7 días, «Tus últimos 14 días» y, debajo, «Fotos de chequeo». Captura de la app](figuras/09-manual-de-la-persona/fig-5b.png)
 
 **Lo que se ve.** Una tira con la semana («1 sesión realizada esta semana») que celebra lo hecho, sin rachas ni ceros. Lo que no registraste dice «Sin registrar», sin calificar. Los números no son un juicio. En «Tu día», recién guardado, la fila dice «Guardado». Nada es obligatorio ni insiste: no hay metas ni porcentajes, y un día que no cargaste queda como un hueco, nunca en cero. Tu día y tu nota los ven los profesionales con los que compartís tus hábitos (ver «Mis hábitos»).
 
@@ -267,14 +243,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Para decir cuánto comiste, en «¿Cuánto comiste?»: «Comí las porciones del plan», o «Informar lo que comí de cada ingrediente» y escribir lo comido de cada uno («Guardar cantidades»); si algo no lo comiste, «No lo comí». Un ingrediente vacío queda sin confirmar: no cuenta como cero. También se puede hacer más tarde con «Completar cantidades».
 5. Para corregir, «Ver o corregir registro»; para sacarlo, «Deshacer registro».
 
-![Figura 6: «Hoy» de Nutrición de Carolina R., con el plan de la Lic. Julieta Arce: el carrusel de opciones del almuerzo, «Lo que aporta esta opción», «Ver ingredientes y cantidades» y «Comí esta opción». Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. «Día del plan» y «Comidas del día».
-> - 2. La comida, el nombre de la opción y su posición («2 de 3»), con las flechas del carrusel sobre la foto.
-> - 3. «Lo que aporta esta opción», con la «Estimación para las porciones del plan» y los macros.
-> - 4. «Ver ingredientes y cantidades» y «Comí esta opción».
-> - 5. Debajo, «Comí algo diferente».
+![Figura 6: «Hoy» de Nutrición de Carolina R., con el plan de la Lic. Julieta Arce: el desayuno, la opción 1 de 3 con su foto, «Lo que aporta esta opción», «Ver ingredientes y cantidades» y «Comí esta opción». Captura de la app](figuras/09-manual-de-la-persona/fig-6.png)
 
 **Lo que se ve.** La comida dice «Registrado» (o «Almuerzo registrado»). Las cantidades dicen «Cantidades sin confirmar»: «Registraste la opción. Podés completar cuánto comiste cuando quieras.». Los macros previos son los de las porciones del plan; lo que comiste se calcula solo con las cantidades que confirmes.
 
@@ -300,7 +269,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Tocar «Guardar» con el nombre de la comida («Guardar almuerzo»). Falta una de las dos: «Agregá una foto o una descripción para guardar.».
 5. «Volver al plan».
 
-![Figura 7: «Comí algo diferente» de Diego Sosa: la foto de la cena, la descripción y «Guardar cena». Captura de la app](pendiente)
+![Figura 7: «Comí algo diferente» de Carolina R.: el desayuno del lunes 14 de diciembre con su foto, «Reemplazar foto», «Quitar foto» y «¿Qué comiste?», todavía sin descripción. Captura de la app](figuras/09-manual-de-la-persona/fig-7.png)
 
 **Lo que se ve.** «Guardado.». Las cantidades de lo diferente se estiman de la descripción: si faltan datos, la comida dice **«Macros sin calcular»**: «Faltan datos para estimarlos. Podés guardar el registro igualmente.». Es un aviso, no un error: el registro queda. La foto es privada: la ven vos y el profesional que te acompaña en Nutrición. En «Registros», lo diferente se ve junto a lo del plan, marcado «Comida diferente».
 
@@ -336,26 +305,13 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **El tope de 12 horas.** Una sesión de entrenamiento dura como máximo 12 horas desde que empezó, contando las pausas. Si la dejaste abierta y llega a las 12 horas, se cierra sola como incompleta, aunque la app esté cerrada o sin conexión: lo que registraste queda guardado, nada se completa por vos y sus tiempos no se inventan, ni en cero ni en 12 horas. La próxima vez que mirás tu entrenamiento (en Inicio, en «Entrenamiento» o en la sesión misma) se lee: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.», hasta que tocás «Entendido». Ya podés empezar otra sesión.
 
-![Figura 8: La sesión de Diego Sosa en la app: «Ejercicio 2 de 5 · Serie 3 de 4», la tabla con lo planificado en gris y la fila fija con «Terminar serie 3». Captura de la app](pendiente)
+![Figura 8: La sesión de Carolina R. en la app: «Ejercicio 2 de 5 · Serie 2 de 3», las series hechas tildadas, la «Serie actual» con lo planificado y la fila fija con el descanso y «Empezar serie 2». Captura de la app](figuras/09-manual-de-la-persona/fig-8.png)
 
-> **Texto de la figura:**
-> - 1. «Ejercicio … de … · Serie … de …» y el cronómetro de la sesión.
-> - 2. La tabla: «Serie», «Rep.», carga y esfuerzo; en gris, lo planificado.
-> - 3. La casilla de cada serie, con su reloj.
-> - 4. «Agregar una serie».
-> - 5. La fila fija: «Empezar serie», «Terminar serie» o «Registrar serie», y «Siguiente ejercicio».
+![Figura 8b: El diálogo «¿Cuántas hiciste?» en la sesión de Carolina R., con el plan de la Lic. Julieta Arce: «Serie 2 · El plan dice de 6 a 8 repeticiones.», un botón por número, «Otra cantidad», «No preguntar más» y «Cancelar». Captura de la app](figuras/09-manual-de-la-persona/fig-8b.png)
 
-![Figura 8b: El diálogo «¿Cuántas hiciste?» en la sesión de Carolina R., con el plan de la Lic. Julieta Arce: una serie de 8 a 12 repeticiones, un botón por número, «Otra cantidad», «No preguntar más» y «Cancelar». Captura de la app](pendiente)
+![Figura 9: «Finalizar el entrenamiento» del Día 1 (14 dic): «¿Cómo resultó?», con 7 de 13 series del plan registradas, «Realizada» y «Realizada con desvío», y «Finalizar entrenamiento». Captura de la app](figuras/09-manual-de-la-persona/fig-9.png)
 
-> **Texto de la figura:**
-> - 1. «¿Cuántas hiciste?» y, debajo, la serie y «El plan dice de 8 a 12 repeticiones.».
-> - 2. Un botón grande por número, del 8 al 12.
-> - 3. «Otra cantidad», para escribir un número fuera del rango.
-> - 4. «No preguntar más» y «Cancelar».
-
-![Figura 9: «Finalizar el entrenamiento»: «¿Cómo resultó?», «Realizada» y «Realizada con desvío». Captura de la app](pendiente)
-
-![Figura 9b: Inicio de Carolina R. con el aviso del tope arriba de «Entrenamiento de hoy»: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.» y «Entendido». Captura de la app](pendiente)
+![Figura 9b: Inicio de Carolina R. con el aviso del tope: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.» y «Entendido». Captura de la app](figuras/09-manual-de-la-persona/fig-9b.png)
 
 **Lo que se ve.** Cada serie dice «Serie 3 guardada»; una tildada sin escribir lleva el rótulo «Como el plan», y tu profesional ve si la serie se escribió o se tildó con lo planificado. El número que elegís en «¿Cuántas hiciste?» queda como tuyo; el menor que se anota con «No preguntar más» queda como sacado del plan: nadie te atribuye un número que no dijiste. Lo que no registraste dice «Sin registrar»: no cuenta como hecho ni como no hecho. Los tiempos son los que marcás: «Guardamos los tiempos que marcás para que vos y tu entrenador puedan revisarlos»; incluyen descansos y carga de datos, y no son minutos de esfuerzo ni una evaluación. Lo que escribís queda en el teléfono: si la app se cierra, al volver dice «Tenés un entrenamiento sin finalizar», con «Continuar entrenamiento» o «Dejarlo incompleto».
 
@@ -390,7 +346,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Si no pudiste entrenar:** en «¿No pudiste entrenar?», «No pude realizarla», con el «Motivo (opcional)». Queda registrado así, sin calificar.
 
-![Figura 10: «Listo para registrar»: la sesión de Diego Sosa con lo planificado a la vista y «Registrar sesión». Captura de la app](pendiente)
+![Figura 10: «Listo para registrar» del Día 1 de Carolina R. («Paso 2 de 3 · Revisar»): cada ejercicio con lo planificado y «Anotar», y «Registrar sesión». Captura de la app](figuras/09-manual-de-la-persona/fig-10.png)
 
 **Lo que se ve.** La sesión queda registrada. Tu profesional ve cómo la cargaste: si tildaste con lo planificado o escribiste los valores.
 
@@ -437,7 +393,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 3. Tocar «Ver la sesión» o «Ver el plan». Una sesión corregida dice «Corregida».
 4. Para corregir una sesión registrada, abrirla y tocar «Corregir registro»: queda el «Registro original» y el «Historial de correcciones».
 
-![Figura 11: «Tu historial» de Diego Sosa: las sesiones de los últimos 90 días y sus planes. Captura de la app](pendiente)
+![Figura 11: «Historial» de Entrenamiento de Carolina R.: «Por semana», con las sesiones de las últimas 8 semanas, y las «Sesiones registradas» de los últimos 90 días. Captura de la app](figuras/09-manual-de-la-persona/fig-11.png)
 
 **Lo que se ve.** Tus sesiones, sin puntajes ni comparaciones con otras personas. Lo que no registraste no figura como «no realizada».
 
@@ -460,9 +416,9 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 3. En «Qué ver», elegir «Última toma», «Comparar» o «Evolución».
 4. Tocar un punto del gráfico, o «Anterior» y «Siguiente», para ver su detalle. «Cambiar de medida» pasa a otra.
 
-![Figura 12: «Mi evolución» de Diego Sosa: la figura con las medidas de la última toma y la comparación con la anterior. Captura de la app](pendiente)
+![Figura 12: «Mi evolución» de Carolina R., en «Mapa corporal»: los perímetros de la última toma (13 dic) y el cambio contra la primera (20 sept). Captura de la app](figuras/09-manual-de-la-persona/fig-12.png)
 
-**Lo que se ve.** Cada medida con su diferencia respecto de la anterior del mismo protocolo, método y unidad: es una resta, y no dice si el cambio es bueno o malo. Los días sin medición dicen «Sin dato»: no se completan con cero. Los resultados de las fórmulas los calcula tu profesional, y cada uno dice con qué método salió.
+**Lo que se ve.** En el «Mapa corporal», cada medida con su cambio contra la primera toma del período («El cambio es contra la primera toma»). Al tocar un sitio, su detalle suma el cambio respecto de la anterior del mismo protocolo, método y unidad. Es una resta, y no dice si el cambio es bueno o malo. Los días sin medición dicen «Sin dato»: no se completan con cero. Los resultados de las fórmulas los calcula tu profesional, y cada uno dice con qué método salió.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -486,15 +442,9 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 6. **Para borrar:** en un chequeo, «Borrar el chequeo»; o tocar una foto para verla grande y «Borrar esta foto». Confirmar con «Sí, borrar».
 7. **Para compartirlas con un profesional:** en «Quién ve qué», el interruptor «Tus fotos de chequeo» de ese profesional (ver «Quién ve qué: ver y retirar un permiso»). Es un permiso propio, por profesional, que nunca viene marcado.
 
-![Figura 12b: «Fotos de chequeo» de Carolina R.: la lista de chequeos por fecha, con sus miniaturas de frente, perfil y espalda, quién las ve y «Nuevo chequeo». Captura de la app](pendiente)
+![Figura 12b: «Fotos de chequeo» de Carolina R.: los chequeos del 14 dic y del 2 nov, con frente, perfil y espalda (siluetas dibujadas), «Lic. Julieta Arce las ve desde el 15 dic.» y «Nuevo chequeo». Captura de la app](figuras/09-manual-de-la-persona/fig-12b.png)
 
-![Figura 12c: Un chequeo nuevo de Carolina R., en la pose de perfil: «Perfil · foto 2 de 3», la silueta punteada de la guía, cómo pararse, «Abrir la cámara», «Elegir de la galería» y «Saltear esta pose». Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. La pose y su lugar: «Perfil · foto 2 de 3».
-> - 2. La guía: una silueta punteada para ubicarte en el mismo lugar cada vez.
-> - 3. Cómo pararte y el consejo de la luz, la ropa y la distancia.
-> - 4. «Abrir la cámara», «Elegir de la galería» y «Saltear esta pose».
+![Figura 12c: Un chequeo nuevo de Carolina R., en la pose de perfil: «Perfil · foto 2 de 3», la silueta punteada de la guía, cómo pararse, «Abrir la cámara», «Elegir de la galería» y «Saltear esta pose». Captura de la app](figuras/09-manual-de-la-persona/fig-12c.png)
 
 **Lo que se ve.** «Listo: quedó guardado tu chequeo.». Las fotos son privadas: las ves vos y, solo si se las compartís, el profesional que elijas; nunca van en avisos ni en el correo. Tu profesional las compara entre dos fechas y las puede sumar al informe de una revisión. Borrar es de verdad: «Se borra el archivo de verdad: no se puede recuperar. Si un profesional la usó en una revisión, ahí va a decir «foto retirada».». Retirar el permiso corta el acceso en el acto, y terminar el vínculo también lo retira. Cerrar tu cuenta las borra todas.
 
@@ -507,37 +457,25 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «No pudimos borrarlo. Probá de nuevo.» | Revisar la conexión y repetir. |
 | «Las fotos de chequeo no están disponibles por ahora.» | Volver más tarde: lo demás de «Mi evolución» sigue igual. |
 
-## 3.4 Leer las revisiones y las novedades
+## 3.4 Recibir las revisiones y leer las novedades
 
-**Para qué.** Saber qué decidió tu profesional en cada revisión, leer su informe y guardarte sus imágenes, y saber qué cambió en BE: un plan nuevo, una nota, un cambio en tu vínculo.
+**Para qué.** Saber qué decidió tu profesional en cada revisión y saber qué cambió en BE: un plan nuevo, una nota, un cambio en tu vínculo.
 
-**Quién puede.** La persona. La revisión se lee completa: qué se examinó, qué se observó, qué se decide y por qué. El informe y sus imágenes, cuando el profesional registró la revisión con un informe.
+**Quién puede.** La persona. La revisión te la comparte tu profesional por fuera de la app: te manda el informe en PDF por correo, te lo muestra con la presentación en una reunión, presencial o virtual, y, si querés, te pasa las imágenes del recap por WhatsApp.
 
 **Los pasos.**
 
 1. **Novedades:** tocar «Novedades», arriba, en la cabecera. Cada una dice «Sin leer» o «Importante»; «Ver» abre el detalle.
-2. **Revisiones:** «Ver las revisiones de tu profesional». En Entrenamiento está en las pestañas «Plan» e «Historial»; en Nutrición, en «Plan actual», que se abre desde Inicio con «Ver el plan», en la tarjeta de las comidas. Una novedad de una revisión también la abre. Se ve «Tus revisiones», con una fila por revisión: su fecha, el resultado y quién la hizo.
-3. **El informe de la revisión:** si tu profesional la registró con un informe, al abrirla se lee en la app. «En resumen», lo que observó. «Lo que vio tu profesional»: un hallazgo por tarjeta, que se pasan deslizando («Lo que vio tu profesional · 1 de 3»). Cada uno muestra la cinta del período con los tramos y los puntos que marcó, con su letra; tocar una letra la resalta, y «Ver como tabla» muestra lo mismo en palabras («Ver el gráfico» vuelve). «Lo que decidimos»: el resultado, qué significa para tu plan, por qué y, si la hay, la «Próxima revisión».
-4. **Las imágenes del informe:** «Guardar o compartir las imágenes» abre las imágenes que preparó tu profesional (la portada y una por hallazgo), en tamaño de historia o de publicación. Tocar «Guardar o compartir la imagen 1» (o la que quieras): se abre el menú de compartir del teléfono, que también ofrece guardarla en tu galería. «Volver al informe» vuelve.
+2. **Una revisión nueva:** cuando tu profesional registra una revisión, llega la novedad «Revisión de Nutrición» (o de Entrenamiento), que dice «Te la comparte por fuera de la app: el informe por correo y la presentación en una reunión.».
+3. **El informe:** llega por correo, en PDF: lo que vio tu profesional, hallazgo por hallazgo, lo que deciden, por qué y la próxima revisión. En la reunión, tu profesional lo recorre con vos en la presentación.
+4. **Las imágenes del recap:** si las querés, tu profesional te las pasa por WhatsApp. Qué hacer con ellas lo decidís vos.
 
-![Figura 12d: El informe de una revisión de la Lic. Julieta Arce en la app de Carolina R.: «En resumen», un hallazgo de «Lo que vio tu profesional» con la cinta del período, «Lo que decidimos» y «Guardar o compartir las imágenes». Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. «En resumen».
-> - 2. «Lo que vio tu profesional · 1 de …»: el hallazgo, la cinta del período con sus letras y «Ver como tabla».
-> - 3. «Lo que decidimos», con la «Próxima revisión».
-> - 4. «Guardar o compartir las imágenes».
-
-![Figura 12e: Las imágenes del informe de Carolina R., con el menú de compartir del teléfono abierto sobre «Guardar o compartir la imagen 1». Captura de la app](pendiente)
-
-**Lo que se ve.** Cada revisión con su resultado en palabras y lo que significa para tu plan, sin juicios ni puntajes. Un día sin registro nunca se dibuja como cero. Las imágenes no llevan tus fotos ni medidas de tu cuerpo: se generan en tu teléfono, y solo salen si las compartís vos. Las novedades no se pierden: quedan en la lista.
+**Lo que se ve.** La revisión dice su resultado en palabras y lo que significa para tu plan, sin juicios ni puntajes. Un día sin registro nunca se dibuja como cero. Las imágenes del recap no llevan tus fotos de chequeo. Las novedades no se pierden: quedan en la lista.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
 | «Todavía no tenés novedades. Cuando tu profesional active un plan o registre una revisión, aparece acá.» | No es un error: no hay nada nuevo. |
 | «No pudimos cargar tus novedades. Las novedades no se pierden: probá de nuevo en un momento.» | Reintentar. |
-| «No se pudo preparar la imagen. Probá de nuevo.» | Volver a tocar la imagen. |
-| La revisión no muestra «Guardar o compartir las imágenes» | Tu profesional la registró sin imágenes para compartir: la revisión se lee igual, completa. |
 
 # 4. Lo que compartís
 
@@ -559,14 +497,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 6. **Para retirar el acceso de un profesional entero:** en «Ver el vínculo», «Revocar acceso de …».
 7. **Pedidos:** si un profesional te pidió ver el plan de otra área o tus hábitos, está en «Pedidos para responder», con «Sí, compartir» y «Ahora no», del mismo peso.
 
-![Figura 13: «Quién ve qué» de Carolina R.: el bloque de la Lic. Julieta Arce, con lo que autorizó y los interruptores de sus otras áreas, «Tus hábitos», «Tus fotos de chequeo» y «Las fotos de tus comidas», cada uno con «Lo ve desde el …» o «No lo ve». Captura de la app](pendiente)
-
-> **Texto de la figura:**
-> - 1. «Tratamiento de tus datos de salud» y su estado.
-> - 2. Un bloque por profesional, con su área y «desde el …».
-> - 3. «Lo que ve de tus otras áreas», con un interruptor por cosa, y «Tus hábitos».
-> - 4. «Tus fotos de chequeo» y «Las fotos de tus comidas», con su interruptor propio.
-> - 5. Debajo de cada interruptor, «Lo ve desde el …» o «No lo ve».
+![Figura 13: «Quién ve qué» de Carolina R.: el bloque de la Lic. Julieta Arce con sus tres áreas, y «Tus hábitos» y «Tus fotos de chequeo» («Lo ve desde el 15 dic») y «Las fotos de tus comidas» («No lo ve»). Captura de la app](figuras/09-manual-de-la-persona/fig-13.png)
 
 **Lo que se ve.** «Lo ve desde el …» o «No lo ve». Lo que retirás deja de verse desde ese momento y no se borra nada; con las fotos, el profesional deja de verlas en el acto. Las notas privadas de tus profesionales nunca se comparten. Si el vínculo está en pausa («El vínculo está en pausa: mientras tanto, no ve tus datos.») o terminó («El vínculo terminó: ya no ve tus datos.»), también lo dice.
 
@@ -630,7 +561,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Tocar «Enviar respuesta».
 5. Para cambiar algo ya enviado, «Corregir mi respuesta» y decir «Por qué lo corregís»: la respuesta anterior se conserva y la corrección se agrega.
 
-![Figura 14: Un formulario de «Para responder» en la app de Diego Sosa, con sus preguntas y «Enviar respuesta». Captura de la app](pendiente)
+![Figura 14: Un formulario de «Para responder» en la app de Carolina R.: «Antecedentes de salud declarados», pedido por la Lic. Julieta Arce, en el paso «Repasá antes de enviar», con sus tres respuestas, «Cambiar» y «Enviar respuesta». Captura de la app](figuras/09-manual-de-la-persona/fig-14.png)
 
 **Lo que se ve.** «Respuesta enviada.». La solicitud pasa a «Respondidos» («Respondida»). Lo que respondés queda registrado como declarado por vos: no es una medición ni un diagnóstico, y pedirlo no amplía el acceso de nadie.
 
@@ -664,7 +595,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
    Debajo, «Estado de la cuenta»: el «Estado operativo» y «Esta sesión» («Se renueva sola mientras usás la app. Vence si pasan 7 días sin abrirla.»). Al pie, «Cerrar mi cuenta» (ver «Cerrar la cuenta»).
 
-![Figura 14b: «Mis datos» de Carolina R.: la tarjeta «Tus datos» con sus filas («Teléfono celular», «Tu código de vínculo» con «Compartir», «Nombre», «Correo» y «Sexo para los cálculos»), «Estado de la cuenta» y, al pie, «Cerrar mi cuenta». Captura de la app](pendiente)
+![Figura 14b: «Mis datos» de Carolina R.: la tarjeta «Tus datos» con sus filas («Teléfono celular», «Tu código de vínculo» con «Compartir», «Nombre», «Correo» y «Sexo para los cálculos»), «Estado de la cuenta» y, al pie, «Cerrar mi cuenta». Captura de la app](figuras/09-manual-de-la-persona/fig-14b.png)
 
 Lo que sigue está en otra pantalla, la de tus derechos sobre los datos:
 
@@ -714,7 +645,7 @@ Lo que sigue está en otra pantalla, la de tus derechos sobre los datos:
 2. Leer las consecuencias: «El cierre impide nuevas sesiones y nuevas operaciones cuando se hace efectivo. Los vínculos activos se finalizan mediante eventos y la historia no se borra silenciosamente. La conservación o supresión posterior se aplica según la política de privacidad.» y «El cierre no se puede deshacer.».
 3. Tocar «Confirmar cierre», o «Cancelar».
 
-![Figura 15: «Cerrar mi cuenta» con las consecuencias a la vista, «Cancelar» y «Confirmar cierre». Captura de la app](pendiente)
+![Figura 15: «Cerrar mi cuenta» con las consecuencias a la vista, «Cancelar» y «Confirmar cierre». Captura de la app](figuras/09-manual-de-la-persona/fig-15.png)
 
 **Lo que se ve.** «Solicitud de cierre registrada.». Al cerrarse la cuenta, tus fotos de chequeo se borran todas y el permiso de verlas se retira con cada profesional. Si querés que además se supriman tus otros datos, también podés hacer un pedido en «Tus datos».
 

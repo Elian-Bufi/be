@@ -20,18 +20,18 @@
 
 El DER (14) muestra cómo se guardan los datos. Este documento muestra las clases que los guardan y las que trabajan con ellos, en dos capas que se distinguen en cada vista:
 
-- **La persistencia:** los 184 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó, qué pasó y cómo cada cambio del plan fue afectando a la persona.
+- **La persistencia:** los 184 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó y qué pasó después de cada cambio del plan.
 - **La API:** las 138 clases inyectables (servicios, ejecutores, guards, interceptores y adaptadores), con sus métodos públicos, y los 58 controladores, que son la puerta HTTP: 401 operaciones del contrato. Deciden quién puede hacer qué, escriben y auditan.
 
 La decisión de diseño más importante une las dos capas: toda escritura de un dato de salud pasa por una sola clase abstracta, `EjecutorDeDominio`, que decide el permiso, escribe y deja la auditoría en la misma transacción. Ninguna escritura ocurre sin autorización ni auditoría, porque no depende de que cada servicio se acuerde.
 
-![Figura 1: Las dos capas del diagrama y la clase que las une.Fuente: prisma/schema.prisma y apps/api/src: los modelos, las clases inyectables y los controladores](pendiente)
+![Figura 1: Las dos capas del diagrama y la clase que las une. Fuente: prisma/schema.prisma y apps/api/src: los modelos, las clases inyectables y los controladores](la-arma-la-herramienta)
 
 # 1. Cómo se lee
 
 *La notación UML de las vistas y las láminas, y las convenciones para no repetir lo que ya está en el DER.*
 
-![Figura 2: Los elementos de las vistas y de las láminas del inventario](pendiente)
+![Figura 2: Los elementos de las vistas y de las láminas del inventario](la-arma-la-herramienta)
 
 > **Lo que no se repite.** Casi todas las clases de persistencia tienen un identificador, su procedencia y dos momentos (cuándo pasó y cuándo se registró): no se repiten en cada recuadro, están completos en el DER. Instante es un momento con zona horaria; FechaCivil, un día sin hora; Json, un contenido estructurado que valida el dominio. Las láminas y las fichas llaman «persona» a quien sigue el acompañamiento, también donde el esquema y el código usan otro nombre técnico (en columnas y valores del esquema y en un método de `ProcesoService`). El DER muestra las columnas con su nombre técnico y lo explica en sus convenciones.
 >
@@ -45,7 +45,7 @@ Un `PlanNutricional` es una sucesión de `VersionDePlanNutricional`, cada una co
 
 Esa forma común es la que permite comparar períodos y áreas sobre el mismo eje del tiempo. Los gráficos del profesional no guardan copias: leen estas mismas clases por `AnalisisController` (la línea de tiempo, API-DSH-04, y las proyecciones, API-PRJ-01) y por las lecturas de Entrenamiento y de las notas propias, y en cada pedido el PDP vuelve a decidir el permiso. La historia anterior que la persona autoriza a un profesional nuevo de la misma área sale de las mismas clases: los planes activados, lo registrado bajo ellos, las tomas y las decisiones de las revisiones, en solo lectura y marcados como de otro profesional; las notas propias del profesional anterior no entran. El informe de la revisión se agrega igual: corregirlo suma una `VersionDeInformeDeRevision` que apunta a la anterior, y lo que la persona ve es siempre la vigente.
 
-![Figura 3: La persistencia de un vistazo: las clases centrales y sus asociaciones, con la columna que las guarda y la multiplicidad real del esquema. Hacia Identidad solo se dibujan las del vínculo y el seguimiento: casi todas las demás clases también la referencian. El seguimiento también se asocia a la versión de Entrenamiento que lo abre. Cada módulo conserva su color](pendiente)
+![Figura 3: La persistencia de un vistazo: las clases centrales y sus asociaciones, con la columna que las guarda y la multiplicidad real del esquema. Hacia Identidad solo se dibujan las del vínculo y el seguimiento: casi todas las demás clases también la referencian. El seguimiento también se asocia a la versión de Entrenamiento que lo abre. Cada módulo conserva su color](la-arma-la-herramienta)
 
 # 3. El núcleo: cómo se ejecuta una operación
 
@@ -59,7 +59,7 @@ Esa forma común es la que permite comparar períodos y áreas sobre el mismo ej
 
 Un controlador recibe el pedido, protegido por `SesionGuard`, y lo delega en un servicio de su módulo. El servicio no escribe por su cuenta: lo hace a través de una de las 18 subclases de `EjecutorDeDominio`, que solo fijan el alcance y su finalidad. Un reintento con la misma clave vuelve a decidir el permiso antes de devolver la respuesta guardada: si ya no se permite, es el mismo 404. La vista muestra también las tres clases de persistencia que escribe esa forma común: la decisión de acceso y la auditoría en cada escritura, y el registro de idempotencia cuando el pedido lleva su clave.
 
-![Figura 4: El núcleo de la API: del controlador al ejecutor de dominio, sus colaboradores y las tres clases de persistencia que escribe la forma común. Fuente: apps/api/src/plataforma/ejecutor.ts](pendiente)
+![Figura 4: El núcleo de la API: del controlador al ejecutor de dominio, sus colaboradores y las tres clases de persistencia que escribe la forma común. Fuente: apps/api/src/plataforma/ejecutor.ts](la-arma-la-herramienta)
 
 # 4. Tres operaciones, clase por clase
 
@@ -77,11 +77,11 @@ Cada operación se cuenta igual: para qué sirve, el pedido que la dispara, la v
 
 ## 4.1 Activar un plan
 
-**Para qué.** Activar convierte el borrador del profesional en la versión vigente del plan. Desde ese momento, todo lo que la persona registre queda unido a esa versión; cuando el plan cambia, se activa una versión nueva y la anterior conserva lo que pasó mientras rigió. Por eso se puede ver, período por período, cómo cada cambio del plan fue afectando a la persona y por qué se tomó cada decisión.
+**Para qué.** Activar convierte el borrador del profesional en la versión vigente del plan. Desde ese momento, todo lo que la persona registre queda unido a esa versión; cuando el plan cambia, se activa una versión nueva y la anterior conserva lo que pasó mientras rigió. Por eso se puede ver, período por período, qué pasó después de cada cambio del plan y por qué se tomó cada decisión.
 
 **El pedido.** `POST /nutrition/plans/{planId}/activate` (API-NUT-12), con la versión esperada del borrador y una clave de idempotencia. En Entrenamiento, `PlanesDeEntrenamientoService.activar()` sigue el mismo molde con `EjecutorDeEntrenamiento` y deja su `InstantaneaDePlanDeEntrenamiento`.
 
-![Figura 5: Activar un plan de nutrición: las clases de la API que colaboran y lo que cada una escribe en la persistencia, en el orden del código. Fuente: apps/api/src/nutricion/planes.service.ts](pendiente)
+![Figura 5: Activar un plan de nutrición: las clases de la API que colaboran y lo que cada una escribe en la persistencia, en el orden del código. Fuente: apps/api/src/nutricion/planes.service.ts](la-arma-la-herramienta)
 
 **Tabla 2.** Activar un plan: responsabilidades y colaboraciones.
 
@@ -107,7 +107,7 @@ Lo comprueban las pruebas de integración de `test/integration/nutricion.int-spe
 
 **El pedido.** `POST /me/nutrition/meal-records` (API-ING-02), con una clave de idempotencia. Una sesión de entrenamiento sigue el mismo molde (tabla de abajo).
 
-![Figura 6: Registrar una comida: las clases de la API que colaboran y lo que cada una lee o escribe en la persistencia, en el orden del código. Fuente: apps/api/src/nutricion/registro-de-comidas.service.ts](pendiente)
+![Figura 6: Registrar una comida: las clases de la API que colaboran y lo que cada una lee o escribe en la persistencia, en el orden del código. Fuente: apps/api/src/nutricion/registro-de-comidas.service.ts](la-arma-la-herramienta)
 
 **Tabla 3.** Registrar una comida: responsabilidades y colaboraciones.
 
@@ -143,7 +143,7 @@ Lo comprueban las pruebas de `test/integration/registro-de-comidas.int-spec.ts`:
 
 **Por qué no pasa por EjecutorDeDominio.** No escribe un dato de salud: escribe el permiso mismo. Tiene su propia transacción, con la auditoría adentro, y el mismo cuidado con la concurrencia: bloquea las filas del alcance y del consentimiento en modo de actualización, mientras que cada decisión de `PdpService` las toma en modo compartido (la función `be_bloquear_lo_que_corta`). Si el profesional está escribiendo en ese instante, uno espera al otro: ninguna decisión que permite queda con un momento posterior al retiro.
 
-![Figura 7: Retirar un permiso: las clases de la API que colaboran, lo que escriben en la persistencia y la decisión siguiente del PdpService, que ya deniega. Fuente: apps/api/src/consentimiento/consentimiento-profesional.service.ts](pendiente)
+![Figura 7: Retirar un permiso: las clases de la API que colaboran, lo que escriben en la persistencia y la decisión siguiente del PdpService, que ya deniega. Fuente: apps/api/src/consentimiento/consentimiento-profesional.service.ts](la-arma-la-herramienta)
 
 **Tabla 5.** Retirar un permiso: responsabilidades y colaboraciones.
 

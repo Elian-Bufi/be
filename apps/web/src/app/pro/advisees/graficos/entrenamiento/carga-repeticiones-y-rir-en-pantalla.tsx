@@ -2,8 +2,9 @@
 
 /**
  * GR-03 en pantalla · Carga, repeticiones y RIR de la misma serie, en tres paneles alineados (WP-GRAFICOS fase 2, rama B;
- * DL-174). Un panel por magnitud, con el mismo eje de fechas y la regla del cursor común: sin doble eje. El RIR indicado
- * de cada sesión va hueco en el panel del RIR. Un RIR sin escribir no es 0, y lo tildado sin escribir va hueco y gris.
+ * DL-174). Un panel por magnitud, con el mismo eje de fechas y la regla del cursor común: sin doble eje. Lo indicado va
+ * de fondo como franja en los tres paneles, también el RIR (DL-244), y la leyenda nombra cada franja con su versión, como
+ * en las salidas del informe. Un RIR sin escribir no es 0, y lo tildado sin escribir va hueco y gris.
  *
  * Con la pasada visual (DISENO-VISUAL §2 «B · Entrenamiento»): la tira de abajo de cada panel va en la leyenda («Cada
  * sesión»), junto a las marcas que se ven; lo que aclara cada marca (el RIR sin escribir, lo tildado, lo indicado) va en
@@ -20,6 +21,7 @@ import { COPY_DE_LOS_GRAFICOS as G } from '../copy';
 import { useCursorDeFechas } from '../cursor-de-fechas';
 import { diaYMes, inicioDelEje } from '../eje-de-fechas';
 import { EstadoDelGraficoEnPantalla } from '../estado-del-grafico';
+import { sentidosQueSeVen } from '../carriles';
 import { PanelesAlineados } from '../paneles-alineados';
 import type { PropsDelGrafico } from '../registro-de-graficos';
 import {
@@ -40,7 +42,8 @@ import { COPY_CARGA_REPETICIONES_Y_RIR as C, FICHA_DE_LA_TIRA, FICHAS_DE_ENTRENA
 import { indicaPorcentajeRm } from './franja-de-lo-indicado';
 import { useComparador, useLecturaDeLaSerie } from './lecturas-del-ejercicio';
 
-const LEYENDA: readonly SentidoDeLaMarca[] = ['REGISTRADO', 'INDICADO', 'CARGA_RAPIDA'];
+/** Lo registrado no lleva ficha (cada panel es una sola serie); con carga rápida, las dos, para distinguirlas. */
+const LEYENDA_CON_CARGA_RAPIDA: readonly SentidoDeLaMarca[] = ['REGISTRADO', 'CARGA_RAPIDA'];
 
 const serieDe = (e: EstadoDeSerie) => (e.tipo === 'lista' ? e.serie : null);
 
@@ -179,8 +182,12 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
   if (carriles.every((c) => c.puntos.every((p) => p.valor === null))) return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'SIN_DATOS', texto: C.sinDatos(queSerie) }} />);
   // A la vista, solo lo que falta (el RIR indicado, si el comparador no se leyó); lo que aclara cada marca, en «Cómo leerlo».
   const notas = [...(comparador.tipo === 'error' ? [C.sinIndicado] : []), ...(conPorcentajeRm ? [C.porcentajeRmSinFranja] : [])];
-  const conFranja = carriles.some((c) => (c.franjas ?? []).length > 0);
-  const aclaraciones = [C.sinRirEscrito, C.rirDelPlan, ...(comparador.tipo === 'error' ? [] : [C.indicadoHueco]), ...(comparador.tipo === 'lista' && comparador.enTramos ? [G.leidoEnTramos] : [])];
+  // DL-244: una ficha por franja, con su rótulo («Indicado 10 a 12 rep · v5»), como en las salidas; la versión ya va ahí.
+  const rotulosDeLasFranjas = [...new Set(carriles.flatMap((c) => (c.franjas ?? []).map((f) => f.rotulo)))];
+  const conFranja = rotulosDeLasFranjas.length > 0;
+  const fichasDeLasFranjas = rotulosDeLasFranjas.map((r) => ({ ...FICHAS_DE_ENTRENAMIENTO.franja, corto: r }));
+  const conCargaRapida = sentidosQueSeVen(['CARGA_RAPIDA'], carriles).length > 0;
+  const aclaraciones = [C.sinRirEscrito, C.rirDelPlan, ...(comparador.tipo === 'lista' && comparador.enTramos ? [G.leidoEnTramos] : [])];
   const conTira = carriles.some((c) => c.cobertura.length > 0);
   const periodoEnPalabras = G.periodo(diaYMes(inicioDelEje(periodo), periodo.hoy), periodo.hasta >= periodo.hoy ? null : diaYMes(periodo.hasta, periodo.hoy));
   // C16: con un día elegido, todas las series de esa sesión en orden, sin promediar («S1 50 kg × 7 · RIR 2 · S2 …»).
@@ -211,8 +218,9 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
         // línea de cada versión no dice el cambio de una serie que no es la dibujada.
         bandas={conEleccion && queSerie !== 1 ? bandas.map((b) => ({ ...b, cambio: null })) : bandas}
         densidad={densidad}
-        leyenda={LEYENDA}
-        fichas={[...(conFranja ? [FICHAS_DE_ENTRENAMIENTO.franja] : []), ...(conTira ? [FICHA_DE_LA_TIRA.serie] : [])]}
+        leyenda={conCargaRapida ? LEYENDA_CON_CARGA_RAPIDA : []}
+        fichas={[...fichasDeLasFranjas, ...(conTira ? [FICHA_DE_LA_TIRA.serie] : [])]}
+        sinRotulosDeVersion={conFranja}
         detalle={ultima ? C.detalleDeLaUltima(periodoEnPalabras) : C.detalle(periodoEnPalabras)}
         notas={notas}
         aclaraciones={aclaraciones}

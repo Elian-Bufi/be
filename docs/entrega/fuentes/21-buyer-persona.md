@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Diciembre de 2026
 
-> **Resumen.** El comprador es una profesional independiente que acompaña a personas en el tiempo y hoy hace el seguimiento con mensajería y planillas. La persona acompañada no paga, pero sin ella no hay nada que revisar. Cierra con el modelo de cobro y con el método para fijar el precio en el piloto.
+> **Resumen.** El comprador es una profesional independiente que acompaña a personas en el tiempo y hoy hace el seguimiento con mensajería y planillas. La persona acompañada no paga, pero sin ella no hay nada que revisar. Cierra con el precio de lista y con el método con que el piloto valida las promociones.
 
 **Entregable:** 21 · Buyer persona  
 **Fecha:** Diciembre de 2026
@@ -17,7 +17,7 @@
 
 *En BE quien decide la compra no es quien más la usa. Por eso hay dos perfiles y dos momentos que definen todo.*
 
-![Figura 1: Quién decide, quién paga y quién usa BE, y el momento en que cada uno se queda o se va](pendiente)
+![Figura 1: Quién decide, quién paga y quién usa BE, y el momento en que cada uno se queda o se va](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Perfil
@@ -44,7 +44,7 @@
 
 BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y el ajuste con una versión nueva del plan. Un profesional que entrega un plan y no vuelve a ver a la persona no le saca provecho. Uno que acompaña en el tiempo y trabaja en más de un área, sí.
 
-![Figura 2: Los perfiles considerados, ubicados según su seguimiento y las áreas que usan. El tamaño del círculo no mide nada: solo marca el perfil principal](pendiente)
+![Figura 2: Los perfiles considerados, ubicados según su seguimiento y las áreas que usan. El tamaño del círculo no mide nada: solo marca el perfil principal](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Donde BE aporta más
@@ -74,7 +74,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 
 ## 2.1 Su ficha
 
-![Figura 3: Ficha de la profesional. Perfil inventado: no representa a una persona real ni surge de datos de mercado](pendiente)
+![Figura 3: Ficha de la profesional. Perfil inventado: no representa a una persona real ni surge de datos de mercado](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - SP
@@ -133,7 +133,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 | --- | --- |
 | «Otra app más que tengo que aprender» | Los editores del profesional son simples: el borrador se guarda solo, el plan se activa con «Revisar y activar…» y armar planes y formularios lleva pocos pasos. |
 | «Mis pacientes no la van a usar» | Inicio con lo de hoy, «Ya la hice» en un toque y registro por niveles, desde un toque hasta el detalle de cada serie. |
-| Precios en dólares y en inglés | BE está en español y se cobra en pesos; el precio se fija en el piloto («Precio y modelo de cobro»). |
+| Precios en dólares y en inglés | BE está en español y se cobra en pesos, con un precio de lista definido; las promociones se validan en el piloto («Precio y modelo de cobro»). |
 | No saber quién ve los datos de salud | La persona acepta el vínculo, autoriza cada área por separado y puede retirar el permiso; «Quién ve qué» lo muestra, con cuándo lo miró cada profesional. |
 
 # 4. La persona
@@ -144,7 +144,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 
 ## 4.1 Su ficha
 
-![Figura 5: Ficha de la persona. Perfil inventado: no representa a una persona real ni surge de datos de mercado](pendiente)
+![Figura 5: Ficha de la persona. Perfil inventado: no representa a una persona real ni surge de datos de mercado](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - DS
@@ -182,7 +182,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 
 1. **Recibe la invitación** (Persona): Un link, un QR o un código de un solo uso, que le pasa su profesional.
 2. **Instala y acepta** (Persona): Instala la app Android y acepta el vínculo con su profesional.
-3. **Autoriza el área** (Persona): En un acto aparte, da su consentimiento para el área que corresponde.
+3. **Autoriza el área** (Persona): Enseguida ve los permisos juntos, en una sola pantalla, y autoriza el área que corresponde.
 4. **Ve lo de hoy** (Persona): Inicio le muestra qué le toca hoy, del plan vigente.
 5. **Registra** (Persona): «Ya la hice» en un toque, o el detalle de cada serie si quiere.
 6. **Vuelve** (Persona): Si le resultó liviano. Si le pidió datos de más o lo hizo sentir en falta, la abandona.
@@ -193,9 +193,9 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 
 # 5. Precio y modelo de cobro
 
-*Una referencia para hacer cuentas, el mapa del mercado y un método para fijar el precio en el piloto.*
+*El precio de lista, el mapa del mercado y el método con que el piloto valida las promociones.*
 
-> **La idea clave.** El precio del piloto es **ARS 40.000 por mes en Nutrición o Entrenamiento, y 70.000 las dos juntas**, cada 10 personas, más IVA, con Antropometría incluida. El piloto mide cuántos profesionales lo adoptan.
+> **La idea clave.** El precio de lista es **ARS 40.000 por mes en Nutrición o Entrenamiento, y 70.000 las dos juntas**, cada 10 personas, precio final, con Antropometría incluida. El piloto mide cuántos profesionales lo adoptan y valida las promociones.
 
 ## 5.1 Lo que cobra el mercado
 
@@ -203,11 +203,11 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 - **15.000** pesos por mes, plan PRO: de MediFlow, la plataforma argentina relevada
 - **40.000** pesos por mes, cada 10 personas: el precio de BE por área, con Antropometría incluida; unos USD 25
 
-*Fuente: Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.570 (venta, Banco Nación, 5 y 6/11/2026).*
+*Fuente: Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.625 (cotización del 3/12/2026).*
 
-## 5.2 Tres modelos posibles
+## 5.2 El modelo elegido
 
-**Tabla 3.** Los tres modelos de cobro que se evalúan.
+**Tabla 3.** Los tres modelos de cobro que se compararon.
 
 | Modelo | Cómo funciona | A favor | En contra |
 | --- | --- | --- | --- |
@@ -215,13 +215,13 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 | Tramos por cantidad de personas | Un precio por tramo, por ejemplo hasta 10, hasta 30 y hasta 60 personas activas. | Acompaña el crecimiento; es lo que usa la mayoría de la competencia. | Hay que definir qué es una persona activa; el salto de tramo se siente. |
 | Monto por persona activa | Se paga por cada persona con seguimiento en el mes. | Se paga por lo que se usa; la entrada es barata. | Ingreso menos previsible; el profesional puede limitar invitaciones para pagar menos. |
 
-Los tramos del ejemplo son ilustrativos, no una decisión.
+BE eligió los tramos: cada bloque de 10 personas activas paga el precio de lista del área (decidido el 13/12/2026). Es simple de explicar, acompaña el crecimiento de la cartera y deja lugar a promociones para quien acompaña a más personas.
 
-## 5.3 Cómo se decide
+## 5.3 Cómo se validan las promociones
 
-En el piloto, cada profesional responde cuatro preguntas de sensibilidad al precio, en pesos y por mes. Con las respuestas de varios profesionales se dibujan cuatro curvas, y donde se cruzan queda el rango de precios aceptable.
+En el piloto, cada profesional responde cuatro preguntas de sensibilidad al precio, en pesos y por mes. Con las respuestas de varios profesionales se dibujan cuatro curvas, y donde se cruzan queda el rango de precios aceptable. Ese rango no cambia el precio de lista: dice cuánto pueden bajar las promociones por cantidad de personas y por meses suscriptos.
 
-![Figura 7: El método de las cuatro preguntas, en esquema. Las curvas son ilustrativas](pendiente)
+![Figura 7: El método de las cuatro preguntas, en esquema. Las curvas son ilustrativas](la-arma-la-herramienta)
 
 **Tabla 4.** Las cuatro preguntas, en pesos y por mes.
 
@@ -232,7 +232,7 @@ En el piloto, cada profesional responde cuatro preguntas de sensibilidad al prec
 | 3 | ¿A qué precio empezaría a parecerte caro, aunque lo pagarías? | Caro, pero lo pagaría |
 | 4 | ¿A qué precio no lo pagarías? | No lo pagaría |
 
-Dentro del rango que salga, se elige el modelo que mejor acompañe a una cartera como la de Sofía, de unas 30 personas, sin castigar a quien recién empieza. El mismo guion de entrevistas está en el mapa de empatía (entregable 20).
+Dentro del rango que salga, se definen las promociones que mejor acompañen a una cartera como la de Sofía, de unas 30 personas (tres bloques), sin castigar a quien recién empieza. El mismo guion de entrevistas está en el mapa de empatía (entregable 20).
 
 > **Fuentes.** 1. Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking».
 > 2. Van Westendorp, P. «NSS Price Sensitivity Meter: A New Approach to Study Consumer Perception of Prices». Congreso de ESOMAR, Venecia, 1976. Es el método de las cuatro preguntas.

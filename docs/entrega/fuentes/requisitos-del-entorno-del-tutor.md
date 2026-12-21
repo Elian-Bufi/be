@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** 14 de diciembre de 2026
 
-> **Resumen.** Una profesional de demostración con las tres áreas y catorce meses de uso, cinco personas con historias distintas y creíbles, datos que respetan reglas fisiológicas que se verifican solas y un entorno que se rehace cada noche, separado de todo dato real.
+> **Resumen.** Una profesional de demostración con las tres áreas y dieciséis meses de uso, cinco personas con historias distintas y creíbles, datos que respetan reglas fisiológicas que se verifican solas y un entorno que se rehace cada noche, separado de todo dato real.
 
 **Fecha:** 14 de diciembre de 2026
 
@@ -22,7 +22,7 @@
 
 > **La idea clave.** La muestra no se mide por cuántos datos tiene, sino por **si un nutricionista y un entrenador expertos la miran diez minutos sin encontrar algo que no podría haber pasado**.
 
-- **1** profesional: con las tres áreas y 14 meses de uso
+- **1** profesional: con las tres áreas y 16 meses de uso
 - **5** personas: con historias distintas, de 5 semanas a 16 meses
 - **81** requisitos: REQ-TUT-01 a 81, cada uno con su verificación
 - **22** hallazgos: de la auditoría, todos resueltos en el cuerpo
@@ -50,9 +50,9 @@ El tutor no es usuario de BE ni tiene por qué saber de entrenamiento o nutrici�
 | 4 | **Nada se pierde:** cada cambio del plan queda con su versión y su porqué | Las versiones, las fases, la descarga y las revisiones, sobre la cinta | Tomás, Valeria |
 | 5 | **Continuidad:** un profesional nuevo no empieza de cero, con permiso de la persona | La historia anterior de Valeria y lo que Silvia comparte desde Nutrición | Valeria, Silvia |
 
-**REQ-TUT-01 · Las cinco ideas se ven sin explicación.** Cada idea de Tabla 1 tiene al menos una pantalla donde se entiende sola, con los datos de la muestra. *Se verifica:* en la revisión final, Elián recorre cada pantalla sin la guía y dice en una frase qué entendió; si no coincide con la idea, la pantalla o los datos se corrigen.
+**REQ-TUT-01 · Las cinco ideas se ven sin explicación.** Cada idea de Tabla 1 tiene al menos una pantalla donde se entiende sola, con los datos de la muestra. *Se verifica:* en la revisión final, el responsable del proyecto recorre cada pantalla sin la guía y dice en una frase qué entendió; si no coincide con la idea, la pantalla o los datos se corrigen.
 
-**REQ-TUT-02 · El recorrido sugerido entra en 25 minutos.** La guía propone siete paradas, de lo macro a lo micro, con su tiempo (Figura 1). *Se verifica:* alguien que no conoce BE (no Elián ni yo) lo hace con la guía y un cronómetro: entre 20 y 30 minutos.
+**REQ-TUT-02 · El recorrido sugerido entra en 25 minutos.** La guía propone siete paradas, de lo macro a lo micro, con su tiempo (Figura 1). *Se verifica:* alguien que no conoce BE (nadie del equipo) lo hace con la guía y un cronómetro: entre 20 y 30 minutos.
 
 1. **Su día (3 min)** (Profesional): «Te toca a vos», «Esperan respuesta», «Tu semana» y la cartera: una profesional con trabajo real, ni todo al día ni todo atrasado.
 2. **Una persona en el tiempo (4 min)** (Profesional): La ficha de Valeria: la cinta con 16 meses, las versiones, la descarga y la historia anterior.
@@ -64,7 +64,7 @@ El tutor no es usuario de BE ni tiene por qué saber de entrenamiento o nutrici�
 
 *Figura 1: El recorrido sugerido al tutor: siete paradas, de lo macro a lo micro.*
 
-**REQ-TUT-03 · Tres momentos que tienen que salir perfectos.** Si el tutor ve solo tres pantallas, que sean estas: (a) el cruce de los carbohidratos con la fuerza estimada de Valeria; (b) el editor de Tomás con el contexto y el historial del ejercicio abierto; (c) las tomas de Carolina con «Desde el inicio y desde la anterior». *Se verifica:* las tres capturas, en Claro y en Azul noche, a 1920×1080 y a 1440×900, aprobadas por Elián antes de entregar.
+**REQ-TUT-03 · Tres momentos que tienen que salir perfectos.** Si el tutor ve solo tres pantallas, que sean estas: (a) el cruce de los carbohidratos con la fuerza estimada de Valeria; (b) el editor de Tomás con el contexto y el historial del ejercicio abierto; (c) las tomas de Carolina con «Desde el inicio y desde la anterior». *Se verifica:* las tres capturas, en Claro y en Azul noche, a 1920×1080 y a 1440×900, aprobadas por el responsable del proyecto antes de entregar.
 
 **REQ-TUT-04 · Cada parada funciona sola.** El tutor puede saltar paradas o entrar en otro orden sin que nada dependa de lo anterior (ningún paso exige haber aceptado, activado o registrado algo antes). *Se verifica:* el recorrido se hace también al revés, de la 7 a la 1, sin errores.
 
@@ -72,15 +72,15 @@ El tutor no es usuario de BE ni tiene por qué saber de entrenamiento o nutrici�
 
 # 2. La profesional de demostración
 
-*Una persona ficticia que usa BE todos los días desde hace catorce meses, en las tres áreas.*
+*Una persona ficticia que usa BE todos los días desde hace dieciséis meses, en las tres áreas.*
 
 ## 2.1 Quién es
 
-**REQ-TUT-06 · El perfil.** La profesional se llama **Lic. Julieta Arce** (nombre a confirmar por Elián, D-TUT-01). Es licenciada en Nutrición, profesora de Educación Física y antropometrista, que es la combinación que habilita con naturalidad las tres áreas: el plan alimentario es incumbencia de un licenciado en Nutrición, y un tutor o un nutricionista lo van a notar. *Se verifica:* el perfil en el website lo dice así, y Administración la tiene verificada en las tres áreas con el fundamento «Cuenta de demostración».
+**REQ-TUT-06 · El perfil.** La profesional se llama **Lic. Julieta Arce** (nombre confirmado el 19/11, D-TUT-01). Es licenciada en Nutrición, profesora de Educación Física y antropometrista, que es la combinación que habilita con naturalidad las tres áreas: el plan alimentario es incumbencia de un licenciado en Nutrición, y un tutor o un nutricionista lo van a notar. *Se verifica:* el perfil en el website lo dice así, y Administración la tiene verificada en las tres áreas con el fundamento «Cuenta de demostración».
 
 **REQ-TUT-07 · Ningún dato de matrícula real.** La matrícula, si la pantalla la muestra, es un valor que no puede existir (por ejemplo «MN 0000 · DEMO»). Un número con formato real podría coincidir con el de un profesional de verdad. *Se verifica:* la búsqueda del valor en la base de la muestra y en la pantalla del perfil.
 
-**REQ-TUT-08 · Catorce meses de uso.** La cuenta, su verificación y su primera persona están fechadas hace 14 meses; su actividad (revisiones, planes, tomas) se reparte en todo ese tiempo, en días y horarios de trabajo (de lunes a sábado, de 8 a 21), con más carga en los meses de marzo a noviembre que en enero. *Se verifica:* el chequeo automático (R-PRO-01) cuenta la actividad por mes y por hora: ningún mes de los últimos 12 sin actividad y nada entre las 23 y las 6.
+**REQ-TUT-08 · Dieciséis meses de uso.** La cuenta, su verificación y su primera persona están fechadas hace 16 meses (70 semanas; ninguna persona de la muestra tiene más historia con ella); su actividad (revisiones, planes, tomas) se reparte en todo ese tiempo, en días y horarios de trabajo (de lunes a sábado, de 8 a 21), con más carga en los meses de marzo a noviembre que en enero. *Se verifica:* el chequeo automático (R-PRO-01) cuenta la actividad por mes y por hora: ningún mes de los últimos 12 sin actividad y nada entre las 23 y las 6.
 
 ## 2.2 Sus herramientas, con historia
 
@@ -102,11 +102,11 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 | Enfoques de gráficos | 3 | «Foco en fuerza», «Composición corporal» y «Vuelta al entrenamiento», cada uno elegido para al menos una persona |
 | Vistas guardadas de «Analizar» | 3 a 5 | Con nombres de trabajo, no de demostración |
 
-**REQ-TUT-09 · Las herramientas de Tabla 2 existen, con su historia.** Cada una tiene la cantidad indicada, fechas repartidas en los 14 meses y al menos una versión corregida donde la herramienta tiene versiones. *Se verifica:* el resumen del generador cuenta cada herramienta, y la revisión pantalla por pantalla abre cada una.
+**REQ-TUT-09 · Las herramientas de Tabla 2 existen, con su historia.** Cada una tiene la cantidad indicada, fechas repartidas en los 16 meses y al menos una versión corregida donde la herramienta tiene versiones. *Se verifica:* el resumen del generador cuenta cada herramienta, y la revisión pantalla por pantalla abre cada una.
 
 **REQ-TUT-10 · Lo que sale de una plantilla dice de qué versión salió.** Al menos dos personas tienen planes creados desde versiones distintas de la misma plantilla. *Se verifica:* la nota de origen de cada plan nombra la versión aplicada, no la vigente.
 
-**REQ-TUT-11 · Las notas propias.** Cada persona en profundidad tiene de 3 a 8 notas propias de la profesional, fechadas a lo largo de su historia, algunas atadas a un ejercicio o a una comida, y una o dos archivadas. Se escriben como notas de trabajo, cortas y en tono neutro («Pidió cambiar el día del entrenamiento de pierna por el turno nuevo»), sin juicios sobre el cuerpo ni sobre la conducta. *Se verifica:* el chequeo de vocabulario (R-TXT-01) y la lectura de todas las notas por Elián.
+**REQ-TUT-11 · Las notas propias.** Cada persona en profundidad tiene de 3 a 8 notas propias de la profesional, fechadas a lo largo de su historia, algunas atadas a un ejercicio o a una comida, y una o dos archivadas. Se escriben como notas de trabajo, cortas y en tono neutro («Pidió cambiar el día del entrenamiento de pierna por el turno nuevo»), sin juicios sobre el cuerpo ni sobre la conducta. *Se verifica:* el chequeo de vocabulario (R-TXT-01) y la lectura de todas las notas por el responsable del proyecto.
 
 **REQ-TUT-12 · Las notas de coordinación.** Con la colega de Nutrición de Silvia (REQ-TUT-26), dos o tres notas de coordinación en cada sentido, fechadas en las últimas cinco semanas. *Se verifica:* se ven en la ficha de Silvia y en la cinta.
 
@@ -128,7 +128,7 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 | Lo nuevo | Una nota de la sesión de Valeria de ayer («La última serie de press me molestó el hombro izquierdo»), sin leer | Que la persona le escribe |
 | Tu semana | Entre 6 y 9 eventos: revisiones, una toma, un plan que vence | Una semana con trabajo, sin desbordar |
 
-**REQ-TUT-15 · El ritmo de trabajo es humano.** En los 14 meses, cada persona tiene una revisión por área cada 3 a 6 semanas, y en total la profesional registra de 2 a 7 revisiones por semana. Ninguna revisión cae un domingo, salvo una, a propósito, antes de una competencia de Tomás. *Se verifica:* R-PRO-02 cuenta revisiones por semana y por día.
+**REQ-TUT-15 · El ritmo de trabajo es humano.** En los 16 meses, cada persona tiene una revisión por área cada 3 a 6 semanas, y en total la profesional registra de 2 a 7 revisiones por semana. Ninguna revisión cae un domingo, salvo una, a propósito, antes de una competencia de Tomás. *Se verifica:* R-PRO-02 cuenta revisiones por semana y por día.
 
 # 3. Las personas
 
@@ -217,7 +217,7 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 
 **REQ-TUT-80 · Las fotos de chequeo de Carolina, dibujadas.** Dos chequeos, separados por unas seis semanas y el último de hoy, cada uno con frente, perfil y espalda. Son **siluetas dibujadas**, nunca fotos de una persona, y se suben como las sube la persona, desde su cuenta. Carolina se las comparte a la Lic. Julieta Arce con el permiso propio de las fotos. *Se verifica:* en Antropometría, «Fotos de chequeo» compara las dos fechas con la cortina; el chequeo de privacidad (REQ-TUT-75) no encuentra metadatos ni rostros.
 
-**REQ-TUT-81 · Una revisión con su informe.** La última revisión de Nutrición de Carolina está registrada con su informe: tres hallazgos (un gráfico de las calorías con un tramo, la figura de dos tomas con un punto y las fotos de chequeo), la decisión, su porqué y la próxima revisión. *Se verifica:* la revisión abre «Presentar», el PDF y el recap sin un hallazgo vacío, y la app de Carolina la muestra completa.
+**REQ-TUT-81 · Una revisión con su informe.** La última revisión de Nutrición de Carolina está registrada con su informe: tres hallazgos (un gráfico de las calorías con un tramo, la figura de dos tomas con un punto y las fotos de chequeo), la decisión, su porqué y la próxima revisión. *Se verifica:* la revisión abre «Presentar», el PDF y el recap sin un hallazgo vacío, y la app de Carolina muestra la novedad de la revisión.
 
 ## 3.7 Silvia Domínguez · la que recién empieza
 
@@ -231,7 +231,7 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 
 **REQ-TUT-27 · Diez personas livianas, con las mismas reglas.** Nombres ficticios, de 19 a 72 años, mitad mujeres, con 1 a 8 meses de historia y menos datos: un plan con una o dos versiones, dos o tres tomas, registros de las últimas semanas. Cumplen todas las reglas de «La calidad de los datos». No se recorren en la guía; están para que la cartera y «Tu semana» sean creíbles. *Se verifica:* el chequeo automático corre sobre las 15, no solo sobre las cinco.
 
-**REQ-TUT-28 · Variedad sin estereotipos.** Entre las 15 hay distintas edades, cuerpos, objetivos (salud, rendimiento, composición, volver a moverse), horarios y formas de registrar (quien registra todo, quien registra a la noche, quien se olvida los fines de semana). Ninguna historia se presenta como ejemplo a seguir ni como fracaso. *Se verifica:* la tabla de la cartera, leída por Elián.
+**REQ-TUT-28 · Variedad sin estereotipos.** Entre las 15 hay distintas edades, cuerpos, objetivos (salud, rendimiento, composición, volver a moverse), horarios y formas de registrar (quien registra todo, quien registra a la noche, quien se olvida los fines de semana). Ninguna historia se presenta como ejemplo a seguir ni como fracaso. *Se verifica:* la tabla de la cartera, leída por el responsable del proyecto.
 
 # 4. La calidad de los datos
 
@@ -260,7 +260,7 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 | R-TRN-11 | **La descarga se ve en el plan.** Toda baja de carga de más de 10 por ciento sin una pausa tiene una versión o una fase «Descarga» que la explica: BE no infiere descargas, y la muestra no las esconde | Cada baja contra las versiones |
 | R-TRN-12 | **Volver después de una pausa.** Tras 8 a 12 semanas sin entrenar, el 1RM estimado vuelve entre 5 y 15 por ciento más bajo y se recupera en 4 a 8 semanas | Gustavo y las livianas con pausas |
 | R-TRN-13 | **Esfuerzo de la sesión coherente.** Si la persona registra el esfuerzo de la sesión (de 1 a 10), con RIR 0-1 va de 7 a 9 y en la descarga de 4 a 6 | Cada sesión con esfuerzo |
-| R-TRN-14 | **La fuerza estimada tiene de dónde salir.** Las personas que se lucen en la fuerza estimada hacen ejercicios de la lista de la v1 (los seis con barra del catálogo base), con series de RIR 0 a 2 escritas por la persona (con la procedencia que lo dice), y al menos 4 sesiones por versión | Por persona, contra la matriz |
+| R-TRN-14 | **La fuerza estimada tiene de dónde salir.** Las personas que se lucen en la fuerza estimada hacen ejercicios de la lista de la estimación (los seis con barra del catálogo base), con series de RIR 0 a 2 escritas por la persona (con la procedencia que lo dice), y al menos 4 sesiones por versión | Por persona, contra la matriz |
 
 **REQ-TUT-29 · Las reglas de Tabla 7 se cumplen en las 15 personas.** *Se verifica:* el informe del chequeo automático, con cero fallas.
 
@@ -316,7 +316,7 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 
 **REQ-TUT-39 · Lo raro, en su justa medida.** Por persona y por año: una o dos comidas corregidas por la persona después de cargarlas; una toma con un sitio sin medir; una semana de vacaciones; un día con solo el desayuno registrado; una serie con un RIR fuera de lo esperado. Y una sola rareza grande en toda la muestra: un descanso de 14 minutos en Gustavo, «me olvidé de parar el reloj», **solo si BE ya marca los datos dudosos** cuando se arma la muestra; si no, no va (R-RAR-01). *Se verifica:* el informe lista cada rareza; la lista coincide con esta, ni una más.
 
-**REQ-TUT-40 · Sin calificar, también en lo escrito.** Ningún texto de la muestra (notas propias, notas de la sesión, revisiones, nombres de planes, de recetas y de enfoques) usa las palabras que B05 prohíbe, califica el cuerpo o la conducta, ni afirma causas («gracias a los carbohidratos subió la fuerza»). Las revisiones dicen qué se ve, en qué se funda y qué se hace. *Se verifica:* R-TXT-01, la guardia de vocabulario de BE corrida sobre todos los textos de la muestra, más la lectura de Elián.
+**REQ-TUT-40 · Sin calificar, también en lo escrito.** Ningún texto de la muestra (notas propias, notas de la sesión, revisiones, nombres de planes, de recetas y de enfoques) usa las palabras que B05 prohíbe, califica el cuerpo o la conducta, ni afirma causas («gracias a los carbohidratos subió la fuerza»). Las revisiones dicen qué se ve, en qué se funda y qué se hace. *Se verifica:* R-TXT-01, la guardia de vocabulario de BE corrida sobre todos los textos de la muestra, más la lectura del responsable del proyecto.
 
 **REQ-TUT-41 · Ningún nombre técnico de la persona en pantalla.** *Se verifica:* el texto visible de las capturas de la matriz, buscado por ese nombre.
 
@@ -331,7 +331,7 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 | ID | Gráfico | Hoy en BE | Tomás | Valeria | Gustavo | Carolina | Silvia | Lo que tiene que traer el dato |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GR-01 | «La vez pasada», serie por serie | Funcionando | Luce | Ve | Ve | Ve | Ve | Series escritas por la persona; calentamiento aparte; una vez hecha con otro ejercicio |
-| GR-02 | 1RM estimado (Epley v1) con las versiones | Funcionando | Luce | Luce | Luce | Ve | Vacío | R-TRN-14: lista de la v1, RIR 0-2 escrito por la persona, 4 sesiones por versión |
+| GR-02 | 1RM estimado (Epley) con las versiones | Funcionando | Luce | Luce | Luce | Ve | Vacío | R-TRN-14: los seis con barra, RIR 0-2 escrito por la persona, 4 sesiones por versión |
 | GR-03 | Carga, repeticiones y RIR alineados | Funcionando | Ve | Luce | Ve | Ve | Ve | La serie del mismo número entre sesiones; RIR indicado en el plan; la descarga |
 | GR-04 | «Con historial» en el buscador | Funcionando | Ve | Ve | Ve | Ve | Ve | Sesiones en el último año |
 | GR-05 | RIR indicado y registrado | Funcionando | Ve | Luce | Ve | Ve | Ve | El RIR indicado cambia entre versiones; series a igual carga |
@@ -377,21 +377,21 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 
 **REQ-TUT-44 · Una marca visible de demostración.** El website y la app muestran, con las cuentas de la muestra, una franja discreta «Entorno de demostración · datos ficticios» (D-TUT-04). No interrumpe el recorrido ni tapa contenido. *Se verifica:* las capturas de la matriz la muestran; con cualquier otra cuenta, no aparece.
 
-**REQ-TUT-45 · Ningún nombre real.** Los nombres de las 15 personas, de la profesional y de sus colegas se eligen de una lista ficticia y se cruzan con: los casos reales de Elián, las personas de su servicio con amigos y familia y los nombres de figuras públicas. Elián confirma la lista (D-TUT-01). *Se verifica:* el cruce automático contra una lista que Elián tiene fuera del repositorio, más su confirmación.
+**REQ-TUT-45 · Ningún nombre real.** Los nombres de las 15 personas, de la profesional y de sus colegas se eligen de una lista ficticia y se cruzan con: los casos reales del ambiente de prueba, las personas del servicio con amigos y familia y los nombres de figuras públicas. El responsable del proyecto confirma la lista (D-TUT-01). *Se verifica:* el cruce automático contra una lista que se guarda fuera del repositorio, más esa confirmación.
 
 **REQ-TUT-46 · Correos que no llegan a nadie.** Todas las cuentas de la muestra usan correos de `@example.invalid`, un dominio que no puede existir. Sin teléfonos, documentos ni direcciones. *Se verifica:* la consulta de los correos de las cuentas de la muestra.
 
-**REQ-TUT-47 · Separada de los casos reales.** Las cuentas de la muestra no tienen vínculo, invitación, pedido ni nota con ninguna cuenta que no sea de la muestra; la cuenta de Elián (persona y profesional) no toca la muestra. *Se verifica:* la prueba de permisos de REQ-TUT-76.
+**REQ-TUT-47 · Separada de los casos reales.** Las cuentas de la muestra no tienen vínculo, invitación, pedido ni nota con ninguna cuenta que no sea de la muestra; la cuenta del responsable del proyecto (persona y profesional) no toca la muestra. *Se verifica:* la prueba de permisos de REQ-TUT-76.
 
-**REQ-TUT-48 · Lo real fuera del alcance del tutor.** Antes de entregar, los casos reales que Elián cargó en test se borran (como quedó acordado al cargarlos) o se mueven a otro entorno, y el tutor no recibe la cuenta de Administración de un entorno con datos reales (D-TUT-05). *Se verifica:* el conteo de personas de test que no son de una cohorte sintética es cero el día de la entrega, o Administración no está entre las cuentas del tutor.
+**REQ-TUT-48 · Lo real fuera del alcance del tutor.** Los pocos casos reales del ambiente de prueba no tienen ningún vínculo con la muestra, las cuentas del tutor no los ven y el tutor no recibe la cuenta de Administración de un entorno con datos reales (D-TUT-05). Se dan de baja después de la defensa. *Se verifica:* la prueba de permisos de REQ-TUT-76, y Administración no está entre las cuentas del tutor.
 
 **REQ-TUT-49 · Qué puede romper el tutor, y qué no.** El tutor entra como la profesional y puede hacer todo lo que ella hace: crear planes, activar, revisar, escribir notas, invitar. Nada de eso alcanza a datos fuera de la muestra, y todo se deshace con el restablecimiento (REQ-TUT-66). No puede verificar profesionales ni ver la consola de Administración. *Se verifica:* la prueba de permisos y una prueba de «tutor travieso» (REQ-TUT-77).
 
-**REQ-TUT-50 · Si el tutor invita a alguien real.** La guía le pide no cargar datos reales; si de todos modos invita a una cuenta real o la crea, el restablecimiento corta ese vínculo y borra lo que esa cuenta cargó para la muestra, y se le avisa a Elián. *Se verifica:* la prueba de REQ-TUT-77 con una cuenta creada a mano.
+**REQ-TUT-50 · Si el tutor invita a alguien real.** La guía le pide no cargar datos reales; si de todos modos invita a una cuenta real o la crea, el restablecimiento corta ese vínculo y borra lo que esa cuenta cargó para la muestra, y se avisa al responsable del proyecto. *Se verifica:* la prueba de REQ-TUT-77 con una cuenta creada a mano.
 
-**REQ-TUT-51 · Lo que no es real se declara.** Hay tres cosas que la muestra no puede hacer reales: BE no existía hace 14 meses; los textos de consentimiento y las versiones de los formularios tienen fechas anteriores a su vigencia; y la historia anterior viene de un profesional ficticio. La guía lo dice en una línea, sin esconderlo. *Se verifica:* la línea está en la guía.
+**REQ-TUT-51 · Lo que no es real se declara.** Hay tres cosas que la muestra no puede hacer reales: BE no existía hace 16 meses; los textos de consentimiento y las versiones de los formularios tienen fechas anteriores a su vigencia; y la historia anterior viene de un profesional ficticio. La guía lo dice en una línea, sin esconderlo. *Se verifica:* la línea está en la guía.
 
-**REQ-TUT-52 · Las fotos.** Las fotos de comidas y de recetas son de platos, sin personas ni manos reconocibles, sin marcas y sin metadatos (fecha, lugar, cámara). Salen de fotos propias de Elián o de un banco con licencia que permita este uso, con la fuente anotada fuera del repositorio público. *Se verifica:* la lectura de metadatos de cada imagen da vacío; la lista de fuentes está completa.
+**REQ-TUT-52 · Las fotos.** Las fotos de comidas y de recetas son de platos, sin personas ni manos reconocibles, sin marcas y sin metadatos (fecha, lugar, cámara). Salen de fotos propias o de un banco con licencia que permita este uso, con la fuente anotada fuera del repositorio público. *Se verifica:* la lectura de metadatos de cada imagen da vacío; la lista de fuentes está completa.
 
 # 7. El acceso
 
@@ -403,7 +403,7 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 
 **REQ-TUT-55 · La contraseña.** Una por cuenta, de 16 caracteres o más, que no se usa en ningún otro lado y que se cambia al terminar la evaluación. *Se verifica:* el cambio queda anotado en el estado del proyecto.
 
-**REQ-TUT-56 · Qué recibe el tutor.** La fila «Usuario de prueba» del Excel de la entrega con el enlace del website, el de la app, y las dos cuentas (correo y contraseña), más la guía «Cómo probar BE» rehecha sobre esta muestra (D-TUT-06). Las credenciales no van en ningún PDF ni en el repositorio: Elián las pasa por el canal que use con el tutor. *Se verifica:* ninguna contraseña en los PDF ni en el repositorio (búsqueda).
+**REQ-TUT-56 · Qué recibe el tutor.** La fila «Usuario de prueba» del Excel de la entrega con el enlace del website, el de la app, y las dos cuentas (correo y contraseña), más la guía «Cómo probar BE» rehecha sobre esta muestra (D-TUT-06). Las credenciales no van en ningún PDF ni en el repositorio: van por el canal que se use con el tutor. *Se verifica:* ninguna contraseña en los PDF ni en el repositorio (búsqueda).
 
 **REQ-TUT-57 · Una cuenta por ventana.** La guía avisa que, si abre la profesional y la persona en la misma computadora, la segunda va en una ventana privada. *Se verifica:* está en la guía.
 
@@ -413,7 +413,7 @@ Las reglas van en tres tablas, una por área. Fuera de ellas hay cuatro familias
 
 [CUENTAS DEL TUTOR: se completan en el documento privado]
 
-La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su correo y su contraseña, van solo en el documento privado que Elián le pasa al tutor (REQ-TUT-56).
+La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su correo y su contraseña, van solo en el documento privado que recibe el tutor (REQ-TUT-56).
 
 # 8. La construcción
 
@@ -443,15 +443,15 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 **REQ-TUT-68 · El día se completa.** A las 12 y a las 18, un paso liviano agrega lo que las personas registrarían hasta esa hora (el desayuno y el almuerzo de Carolina, una sesión de Tomás a la tarde), sin borrar nada. Así, quien mire a la tarde no ve un día vacío. *Se verifica:* a las 12:30, Carolina tiene su desayuno de hoy registrado.
 
-**REQ-TUT-69 · Sin abrir la base a una máquina.** Lo que corre de noche corre dentro de Render, junto a la API, sin abrir la base a ninguna dirección de afuera. La carga a mano desde la computadora de Elián queda solo como respaldo, con el acceso abierto y cerrado en el momento, como hoy. *Se verifica:* la lista de direcciones permitidas de la base de test, vacía después de cada carga.
+**REQ-TUT-69 · Sin abrir la base a una máquina.** Lo que corre de noche corre dentro de Render, junto a la API, sin abrir la base a ninguna dirección de afuera. La carga a mano desde la computadora del responsable del proyecto queda solo como respaldo, con el acceso abierto y cerrado en el momento, como hoy. *Se verifica:* la lista de direcciones permitidas de la base de test, vacía después de cada carga.
 
-**REQ-TUT-70 · Si falla de noche, no queda a medias.** Si la carga nocturna falla, la muestra queda como estaba (la del día anterior) y Elián recibe el aviso. Nunca queda una base con la mitad de la muestra. *Se verifica:* una falla provocada en local a mitad de la carga.
+**REQ-TUT-70 · Si falla de noche, no queda a medias.** Si la carga nocturna falla, la muestra queda como estaba (la del día anterior) y el responsable del proyecto recibe el aviso. Nunca queda una base con la mitad de la muestra. *Se verifica:* una falla provocada en local a mitad de la carga.
 
 ## 8.3 Cómo se verifica
 
 **REQ-TUT-71 · El chequeo de verosimilitud.** Un programa que lee la historia generada y aplica todas las reglas R-xx de «La calidad de los datos», con su umbral, y entrega un informe por regla y por persona: cumple, falla (con el dato que falla) o rareza declarada. *Se verifica:* el programa tiene sus propias pruebas, con casos que tienen que fallar (un descanso de 17 minutos, un RIR imposible, macros que no cierran).
 
-**REQ-TUT-72 · Las capturas de cada gráfico por persona.** Cada celda «Luce» y «Vacío» de la matriz, más las tres pantallas de REQ-TUT-03, se captura en Claro y en Azul noche, a 1920×1080 y a 1440×900, con la herramienta de capturas de los gráficos, contra la muestra cargada en test. *Se verifica:* la carpeta de capturas tiene una por celda y yo las reviso antes de mostrárselas a Elián.
+**REQ-TUT-72 · Las capturas de cada gráfico por persona.** Cada celda «Luce» y «Vacío» de la matriz, más las tres pantallas de REQ-TUT-03, se captura en Claro y en Azul noche, a 1920×1080 y a 1440×900, con la herramienta de capturas de los gráficos, contra la muestra cargada en test. *Se verifica:* la carpeta de capturas tiene una por celda, y se revisan antes de la revisión final (REQ-TUT-78).
 
 **REQ-TUT-73 · El chequeo de textos.** R-TXT-01 recorre todos los textos de la muestra con la guardia de vocabulario de BE y la búsqueda del nombre técnico de la persona. *Se verifica:* cero hallazgos.
 
@@ -480,11 +480,11 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 | CA-TUT-07 | La prueba de permisos y la del tutor travieso pasan | Los guiones de prueba |
 | CA-TUT-08 | Dos mañanas seguidas, la muestra se rehízo sola y «hoy» es hoy | Dos capturas de «Te toca a vos» con su fecha |
 | CA-TUT-09 | Alguien que no conoce BE hace el recorrido con la guía en 20 a 30 minutos | El tiempo y sus comentarios |
-| CA-TUT-10 | La revisión con Elián, pantalla por pantalla, termina sin observaciones abiertas | El acta de la revisión |
+| CA-TUT-10 | La revisión final, pantalla por pantalla, termina sin observaciones abiertas | El acta de la revisión |
 
-**REQ-TUT-78 · La revisión final con Elián.** Pantalla por pantalla, siguiendo las siete paradas y después la matriz, Elián mira cada captura y cada pantalla en vivo; lo que observe se corrige en el generador (nunca a mano en la base) y se vuelve a cargar. *Se verifica:* el acta con cada observación y su arreglo.
+**REQ-TUT-78 · La revisión final.** Pantalla por pantalla, siguiendo las siete paradas y después la matriz, el responsable del proyecto mira cada captura y cada pantalla en vivo; lo que observe se corrige en el generador (nunca a mano en la base) y se vuelve a cargar. *Se verifica:* el acta con cada observación y su arreglo.
 
-**REQ-TUT-79 · Una mirada experta, si se puede.** Si Elián tiene a mano un nutricionista o un entrenador de confianza, diez minutos de su mirada sobre Carolina y Valeria valen más que cualquier regla. *Se verifica:* sus comentarios, si los hay, en el acta.
+**REQ-TUT-79 · Una mirada experta, si se puede.** Si el equipo tiene a mano un nutricionista o un entrenador de confianza, diez minutos de su mirada sobre Carolina y Valeria valen más que cualquier regla. *Se verifica:* sus comentarios, si los hay, en el acta.
 
 # 10. Lo que necesitamos decidir
 
@@ -498,7 +498,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 | D-TUT-02 | ¿Solo cinco personas, o cinco en profundidad más diez livianas? | **Cinco más diez livianas.** Con cinco, la cartera y «Tu semana» parecen de alguien que recién empieza, y eso contradice «hace un año que lo usa». Cuesta poco: las livianas usan el mismo generador |
 | D-TUT-03 | ¿Se rehace sola cada noche, o solo cuando la pedimos? | **Cada noche**, durante la evaluación. Si no, en diez días todo lo de «hoy» queda viejo y los pendientes aparecen vencidos. Lo que el tutor cambie se pierde a la noche, y la guía lo avisa |
 | D-TUT-04 | ¿Una franja visible «Entorno de demostración», o solo la aclaración en la guía? | **La franja, discreta.** Es honesto, protege si alguien saca una captura de contexto y no le quita inmersión. Es un cambio chico en el website y la app |
-| D-TUT-05 | ¿Qué hacemos con los casos reales en test? | **Borrarlos antes de entregar** (o moverlos a otro entorno) **y no darle al tutor la cuenta de Administración** de un entorno con datos reales. Es lo que quedó acordado al cargarlos |
+| D-TUT-05 | ¿Qué hacemos con los casos reales en test? | **Dejarlos fuera del alcance del tutor y no darle la cuenta de Administración** de un entorno con datos reales. Se dan de baja después de la defensa (decidido el 19/11) |
 | D-TUT-06 | ¿La guía «Cómo probar BE» se rehace sobre esta muestra? | **Sí.** La de hoy recorre a Diego con tres profesionales; la nueva recorre a Julieta con sus personas. La cohorte de Diego queda para pruebas internas |
 | D-TUT-07 | ¿Con qué persona entra el tutor a la app? | **Carolina**: su día tiene comidas con foto, entrenamiento y tomas, y se entiende rápido. Tomás es la alternativa si queremos mostrar más Entrenamiento |
 | D-TUT-08 | ¿Se construye ahora con lo que está en la rama principal, o después de integrar la planificación? | **Después de integrar la planificación**, que está terminando su revisión: la muestra usa fases, bloques, calentamiento, plantillas y alimentos propios. Construirla antes obliga a hacerla dos veces |
@@ -511,7 +511,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 | Riesgo | Peso | Cómo lo cuidamos |
 | --- | --- | --- |
-| Un experto encuentra un dato imposible | Alto | Las reglas con número (R-xx), el chequeo que bloquea la carga, la revisión con Elián y, si se puede, una mirada experta (REQ-TUT-79) |
+| Un experto encuentra un dato imposible | Alto | Las reglas con número (R-xx), el chequeo que bloquea la carga, la revisión final y, si se puede, una mirada experta (REQ-TUT-79) |
 | Un dato real queda al alcance del tutor | Alto | Separación por vínculos, borrado de los casos reales y sin Administración (REQ-TUT-47 y 48) |
 | La muestra envejece o queda rota a mitad de la evaluación | Medio | Se rehace cada noche, y si falla queda la del día anterior (REQ-TUT-67 y 70) |
 | El generador escribe por SQL y un cambio del esquema lo rompe | Medio | Se construye después de integrar la planificación y se prueba en local contra la rama principal antes de cada cambio de esquema (REQ-TUT-64) |
@@ -555,7 +555,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 | ID | El hallazgo | Cómo quedó |
 | --- | --- | --- |
-| H-11 | La fuerza estimada solo usa los seis ejercicios con barra de la lista de la v1, con RIR 0 a 2 y escritos por la persona; la cohorte de hoy no marca la procedencia salvo con una variable, y sin ella los gráficos quedan vacíos | R-TRN-14 y la matriz dicen qué necesita cada uno |
+| H-11 | La fuerza estimada solo usa los seis ejercicios con barra de la lista de la estimación, con RIR 0 a 2 y escritos por la persona; la cohorte de hoy no marca la procedencia salvo con una variable, y sin ella los gráficos quedan vacíos | R-TRN-14 y la matriz dicen qué necesita cada uno |
 | H-12 | La masa grasa por método pide 8 pliegues (bíceps y cresta ilíaca, para Durnin-Womersley), y la somatocarta pide diámetros que la cohorte no carga | El perfil de cada toma (REQ-TUT-37) |
 | H-13 | Los descansos medidos y la duración salen de los tiempos de la app, que la cohorte no genera | Tiempos de sesión con sus reglas (R-TRN-07 y 08) |
 | H-14 | El cruce de carbohidratos y fuerza solo existe cuando la misma profesional tiene las dos áreas, y pide etapas de al menos 3 semanas separadas por una versión del objetivo | Valeria, con etapas de 5 semanas o más (REQ-TUT-20) |
@@ -565,7 +565,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 | ID | El hallazgo | Cómo quedó |
 | --- | --- | --- |
-| H-16 | Test tiene los casos reales de Elián, y la guía de hoy le da al tutor la cuenta de Administración | Borrarlos o moverlos, y sin Administración (REQ-TUT-48, D-TUT-05) |
+| H-16 | Test tiene unos pocos casos reales, y la guía de hoy le da al tutor la cuenta de Administración | Fuera del alcance de las cuentas del tutor, y sin Administración (REQ-TUT-48, D-TUT-05) |
 | H-17 | Una matrícula con formato real podía coincidir con la de un profesional de verdad; las marcas comerciales en los alimentos propios nombran empresas reales | Matrícula imposible (REQ-TUT-07) y alimentos sin marcas (R-NUT-06) |
 | H-18 | Las fotos de comidas pueden traer la ubicación y la fecha de quien las sacó, o caras | Fotos sin personas y sin metadatos, con fuente (REQ-TUT-52) |
 | H-19 | El tutor podía invitar a una cuenta real y quedar unida a la muestra | El restablecimiento corta y borra, y avisa (REQ-TUT-50) |

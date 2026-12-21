@@ -30,7 +30,7 @@ La forma sigue a lo que BE ofrece. Nutrición, Entrenamiento y Antropometría so
 *Fuente: El repositorio: apps/api/src (módulos y controladores), docs/api/openapi.json, apps/web/src/app y apps/mobile/src/pantallas.*
 
 ```mermaid
-%% BE · Diagrama de componentes v2 · Componentes de la app, el website y la API, y el paquete compartido.
+%% BE · Diagrama de componentes · Componentes de la app, el website y la API, y el paquete compartido.
 flowchart LR
   subgraph APP["App de la persona · Android"]
     direction LR
@@ -119,7 +119,7 @@ Paquete compartido que se compila con la app, el website y la API: los contratos
 
 *Un monolito modular: una sola aplicación dividida en 39 módulos de NestJS, agrupados de lo que ve la persona a lo que sostiene a todos.*
 
-![Figura 2: Los 39 módulos de la API en cinco franjas, con sus rutas HTTP y sus clases inyectables. La barra es proporcional a las rutas; los de fondo gris son globales](pendiente)
+![Figura 2: Los 39 módulos de la API en cinco franjas, con sus rutas HTTP y sus clases inyectables. La barra es proporcional a las rutas; los de fondo gris son globales](la-arma-la-herramienta)
 
 ## 1.1 Las dependencias
 
@@ -258,7 +258,7 @@ Se cuentan los archivos de pantalla: las pantallas completas y las piezas grande
 
 **Tabla 3.** Las pantallas de la app, agrupadas por tema.
 
-| Tema | Pantallas | Cuáles |
+| Tema | Pantallas | Las principales |
 | --- | --- | --- |
 | Acceso | 10 | login, registro, acceso con Google, inicio del acceso, recuperación, recuperar el acceso, antes de seguir, la presentación de la primera vez, invitación, consentimiento |
 | Inicio | 12 | inicio, tarjeta de inicio, la tira de la semana, inicio de Nutrición, de Entrenamiento, de mediciones y de información, «Completá tus datos», «Tu día» (el registro diario), sus últimos 14 días, novedades, notas de coordinación |
@@ -275,12 +275,12 @@ Se cuentan los archivos de pantalla: las pantallas completas y las piezas grande
 
 Los gráficos ponen la historia de la persona sobre un mismo eje del tiempo, en el lugar donde el profesional decide: al elegir un ejercicio, al escribir una carga o al ajustar un objetivo. Ninguno escribe en el plan, y todos salen de las mismas cuatro capas.
 
-![Figura 4: Las cuatro capas de los gráficos. Cada una usa la de abajo: el website dibuja con piezas comunes, pide los datos a la API y toma del paquete compartido qué serie es cada una y cómo se marca](pendiente)
+![Figura 4: Las cuatro capas de los gráficos. Cada una usa la de abajo: el website dibuja con piezas comunes, pide los datos a la API y toma del paquete compartido qué serie es cada una y cómo se marca](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Lo que ve el profesional
 > - en el website
-> - «La vez pasada»«Con historial» en el buscador«Desde el inicio y desde la anterior»El historial del ejercicio, con el 1RM estimado (Epley v1)La alimentación y el cuerpo en el tiempo«Armá tu gráfico»: alineadas o superpuestasLa cinta del tiempo«Patrones»Los enfoques
+> - «La vez pasada»«Con historial» en el buscador«Desde el inicio y desde la anterior»El historial del ejercicio, con el 1RM estimado (Epley)La alimentación y el cuerpo en el tiempo«Armá tu gráfico»: alineadas o superpuestasLa cinta del tiempo«Patrones»Los enfoques
 > - Las piezas comunes
 > - website, una sola vez para todos los gráficos
 > - El eje de fechas comúnLos paneles alineadosEl cursor compartidoLa tabla equivalente de cada gráficoLos estados: cargando, sin datos, poca historia y errorEl registro de los gráficos de cada área
@@ -301,7 +301,7 @@ Tres reglas atraviesan todas las capas:
 
 ## 3.2 La historia anterior, de la autorización a la lectura
 
-Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué le funcionó mejor y decidir con más información. La continuidad atraviesa la app, la API y el website.
+Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué se probó antes y decidir con más información. La continuidad atraviesa la app, la API y el website.
 
 1. **Autoriza** (Persona): En la app, en «Quién ve qué» o al aceptar a un profesional nuevo, le comparte su historia anterior de esa área. Por omisión, no se comparte.
 2. **Decide** (Sistema): Cada cambio queda auditado. En cada lectura, el punto único de decisión pide el vínculo y el consentimiento del área, y el módulo, la autorización vigente.

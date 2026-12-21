@@ -136,6 +136,15 @@
   cursor: default;
 }
 
+/* La nota que escribió en la bandeja «Para la revisión», en su renglón: con ella arranca la explicación del hallazgo. */
+.informe__nota-de-la-bandeja {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
 .informe__sin-datos {
   display: block;
   margin-top: 0.15rem;
@@ -152,6 +161,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+/* DL-244 · «Mostrar desde»: arriba de las herramientas de las señales, con el período que se ve. */
+.informe__alcance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.informe__alcance-rotulo {
+  font-weight: 600;
+}
+.informe__alcance .control-segmentado__opcion {
+  min-height: 2.25rem;
 }
 
 .informe__rotulo {

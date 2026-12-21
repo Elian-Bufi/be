@@ -69,7 +69,8 @@ export const COPY_HABITOS = {
     guardarCambios: 'Guardar cambios',
     eligiAlMenosUno: 'Elegí al menos un profesional. Si no querés que nadie los vea, dejá de compartirlos.',
     sinProfesionales: 'Todavía no tenés profesionales que te acompañen. Cuando tengas, vas a poder compartirlos.',
-    leeAntes: 'Leé esto antes de compartir:',
+    /** DL-246: por capas; el texto entero va plegado debajo («Leer el texto completo»). */
+    leeAntes: 'Al tocar «Acepto y comparto» aceptás este texto:',
     aceptoYComparto: 'Acepto y comparto',
     compartidos: 'Listo: compartiste tus hábitos.',
     cambiosGuardados: 'Listo: guardamos con quiénes los compartís.',

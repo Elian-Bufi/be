@@ -2161,7 +2161,7 @@ Table serie_observada [headercolor: #B0413E] {
   repeticiones integer [note: 'Las repeticiones observadas; vacías en una anulación.']
   rir "double precision" [note: 'Las repeticiones en reserva (RIR), de 0 a 2; vacías en una anulación.']
   nota text [note: 'Una nota del profesional sobre la serie.']
-  estimacion jsonb [note: 'La fuerza estimada, guardada como hecho: especificación, versión, método (Epley v1), banda, entradas y valor; vacía en una anulación.']
+  estimacion jsonb [note: 'La fuerza estimada, guardada como hecho: especificación, versión, método (Epley), banda, entradas y valor; vacía en una anulación.']
   tipo TipoDeSerieObservada [not null, default: 'OBSERVADA', note: 'Una serie observada o la anulación de la anterior.']
   predecesora_id uuid [unique, note: 'La fila anterior de la cadena; vacía en la primera.']
   motivo text [note: 'Por qué se corrigió o se anuló; vacío en la primera de la cadena.']

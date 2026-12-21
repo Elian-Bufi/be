@@ -31,7 +31,7 @@ Los permisos son la condición legal para todo eso: un profesional no ve nada de
 
 *Fuente: El esquema de la base, prisma/schema.prisma, y sus migraciones. Se recuentan con el procedimiento del anexo C.*
 
-![Figura 1: Los trece módulos, en cuatro franjas, con el color que llevan en las láminas. Todo cuelga de una cuenta: **141 de las 203 claves que cruzan de un módulo a otro llegan a Identidad y acceso.**](pendiente)
+![Figura 1: Los trece módulos, en cuatro franjas, con el color que llevan en las láminas. Todo cuelga de una cuenta: **141 de las 203 claves que cruzan de un módulo a otro llegan a Identidad y acceso.**](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - La cuenta y la seguridad
@@ -73,7 +73,7 @@ Los permisos son la condición legal para todo eso: un profesional no ve nada de
 
 Cada línea es una clave foránea y lleva como rótulo la columna que la guarda. Los extremos usan la notación «pata de gallo»: lo que se lee en la punta dice cuántas filas de esa tabla pueden estar en la relación.
 
-![Figura 2: Los tres extremos de la notación pata de gallo, como aparecen en las láminas](pendiente)
+![Figura 2: Los tres extremos de la notación pata de gallo, como aparecen en las láminas](la-arma-la-herramienta)
 
 Una línea que sale de una tabla y vuelve a ella es una cadena: cada fila apunta a la anterior de la misma tabla (una versión a su predecesora, una corrección a la previa). En las vistas de relaciones de cada módulo, esas tablas llevan el signo ↺.
 
@@ -111,13 +111,13 @@ Una línea que sale de una tabla y vuelve a ella es una cadena: cada fila apunta
 
 Un objetivo o una receta no se editan, y un plan tampoco una vez activado: se agrega una versión nueva que apunta a la anterior, y la tabla madre apunta a la vigente. Lo registrado por la persona tampoco se pisa: corregirlo agrega una corrección encadenada; deshacerlo, una anulación. La base lo hace cumplir: la mayoría de las tablas con historia tiene un disparador de solo agregar, `be_solo_agregar`, que rechaza modificar o borrar una fila.
 
-El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver cómo cada cambio del plan fue afectando a la persona depende de que nada se haya pisado.
+El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver qué pasó después de cada cambio del plan depende de que nada se haya pisado.
 
-![Figura 3: Los dos patrones que se repiten en todos los módulos: la cadena de versiones (arriba) y la corrección que se suma (abajo). Ejemplo con las tablas de Nutrición](pendiente)
+![Figura 3: Los dos patrones que se repiten en todos los módulos: la cadena de versiones (arriba) y la corrección que se suma (abajo). Ejemplo con las tablas de Nutrición](la-arma-la-herramienta)
 
 ## 2.2 Cuatro reglas más, en cifras
 
-![](pendiente)
+![](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Nada se borra en cascada
@@ -420,19 +420,19 @@ erDiagram
 | `renovacion_de_sesion` | La renovación de una sesión de la app. Cada renovación agrega una fila con la huella del secreto nuevo, que reemplaza al anterior; la vigente es la que no tiene sucesora. El secreto no se guarda en la base (el teléfono lo conserva en su almacenamiento seguro) y la fila de la sesión no cambia: lo que da cada renovación queda acá, con su acceso y su ventana. Solo se agrega, y solo para una sesión activa, personal y de la app. | 7 | 2 |
 | `recorrido_guiado_visto` | Los recorridos guiados que vio u omitió cada usuario: una fila por recorrido. Es una preferencia de la pantalla, sin datos de salud, y se recuerda por usuario (no por navegador). Sin fila, no lo vio. Mutable: volver a verlo y terminarlo cambia el estado; cada cambio queda en la auditoría. | 5 | 1 |
 
-![Figura 8: Identidad y acceso (1 de 7): `identidad`, `perfil_propio`, `version_de_perfil_propio`](pendiente)
+![Figura 8: Identidad y acceso (1 de 7): `identidad`, `perfil_propio`, `version_de_perfil_propio`](la-arma-la-herramienta)
 
-![Figura 9: Identidad y acceso (2 de 7): `metodo_de_acceso`, `cambio_de_metodo_de_acceso`, `credencial_local`](pendiente)
+![Figura 9: Identidad y acceso (2 de 7): `metodo_de_acceso`, `cambio_de_metodo_de_acceso`, `credencial_local`](la-arma-la-herramienta)
 
-![Figura 10: Identidad y acceso (3 de 7): `sesion`](pendiente)
+![Figura 10: Identidad y acceso (3 de 7): `sesion`](la-arma-la-herramienta)
 
-![Figura 11: Identidad y acceso (4 de 7): `reanudacion_de_sesion`, `control_de_sesion`, `recuperacion_de_acceso`](pendiente)
+![Figura 11: Identidad y acceso (4 de 7): `reanudacion_de_sesion`, `control_de_sesion`, `recuperacion_de_acceso`](la-arma-la-herramienta)
 
-![Figura 12: Identidad y acceso (5 de 7): `cambio_de_credencial`, `version_de_texto`](pendiente)
+![Figura 12: Identidad y acceso (5 de 7): `cambio_de_credencial`, `version_de_texto`](la-arma-la-herramienta)
 
-![Figura 13: Identidad y acceso (6 de 7): `acto_registrable`, `capacidad_de_cliente_declarada`](pendiente)
+![Figura 13: Identidad y acceso (6 de 7): `acto_registrable`, `capacidad_de_cliente_declarada`](la-arma-la-herramienta)
 
-![Figura 14: Identidad y acceso (7 de 7): `renovacion_de_sesion`, `recorrido_guiado_visto`](pendiente)
+![Figura 14: Identidad y acceso (7 de 7): `renovacion_de_sesion`, `recorrido_guiado_visto`](la-arma-la-herramienta)
 
 # 02 · Administración, derechos y auditoría
 
@@ -696,23 +696,23 @@ erDiagram
 | `incidencia` | Una incidencia que reportó una persona o un profesional. La descripción y la categoría no cambian; el estado y quién la tiene a cargo cambian solo con un cambio registrado. | 10 | 2 |
 | `cambio_de_incidencia` | Cada cambio de estado de una incidencia: el motivo, la respuesta para quien la reportó y la cuenta de Administración que lo registró. Solo se agrega. | 10 | 2 |
 
-![Figura 17: Administración, derechos y auditoría (1 de 9): `rol_administrativo`, `codigo_de_incorporacion`](pendiente)
+![Figura 17: Administración, derechos y auditoría (1 de 9): `rol_administrativo`, `codigo_de_incorporacion`](la-arma-la-herramienta)
 
-![Figura 18: Administración, derechos y auditoría (2 de 9): `factor_totp`, `codigo_de_recuperacion`](pendiente)
+![Figura 18: Administración, derechos y auditoría (2 de 9): `factor_totp`, `codigo_de_recuperacion`](la-arma-la-herramienta)
 
-![Figura 19: Administración, derechos y auditoría (3 de 9): `segundo_factor_de_sesion`, `restablecimiento_de_segundo_factor`](pendiente)
+![Figura 19: Administración, derechos y auditoría (3 de 9): `segundo_factor_de_sesion`, `restablecimiento_de_segundo_factor`](la-arma-la-herramienta)
 
-![Figura 20: Administración, derechos y auditoría (4 de 9): `pedido_de_derecho`, `exportacion_propia`](pendiente)
+![Figura 20: Administración, derechos y auditoría (4 de 9): `pedido_de_derecho`, `exportacion_propia`](la-arma-la-herramienta)
 
-![Figura 21: Administración, derechos y auditoría (5 de 9): `decision_de_acceso`](pendiente)
+![Figura 21: Administración, derechos y auditoría (5 de 9): `decision_de_acceso`](la-arma-la-herramienta)
 
-![Figura 22: Administración, derechos y auditoría (6 de 9): `registro_de_auditoria`, `registro_de_idempotencia`](pendiente)
+![Figura 22: Administración, derechos y auditoría (6 de 9): `registro_de_auditoria`, `registro_de_idempotencia`](la-arma-la-herramienta)
 
-![Figura 23: Administración, derechos y auditoría (7 de 9): `evento_de_dominio`, `solicitud_de_cierre_de_cuenta`, `registro_de_supresion`](pendiente)
+![Figura 23: Administración, derechos y auditoría (7 de 9): `evento_de_dominio`, `solicitud_de_cierre_de_cuenta`, `registro_de_supresion`](la-arma-la-herramienta)
 
-![Figura 24: Administración, derechos y auditoría (8 de 9): `incidencia`](pendiente)
+![Figura 24: Administración, derechos y auditoría (8 de 9): `incidencia`](la-arma-la-herramienta)
 
-![Figura 25: Administración, derechos y auditoría (9 de 9): `cambio_de_incidencia`](pendiente)
+![Figura 25: Administración, derechos y auditoría (9 de 9): `cambio_de_incidencia`](la-arma-la-herramienta)
 
 # 03 · Profesionales, vínculos y consentimiento
 
@@ -998,25 +998,25 @@ erDiagram
 | `pedido_para_ser_profesional` | Lo que una cuenta pide para entrar como profesional: el nombre profesional, el tipo, la matrícula de un sanitario, las áreas y un comentario. Es lo pedido, no lo verificado: el perfil lo crea Administración al incorporarla. Solo se agrega; cómo terminó es su resolución, otra fila. Abierto quiere decir sin resolución, y hay uno solo por cuenta. | 12 | 2 |
 | `resolucion_de_pedido_para_ser_profesional` | Cómo terminó un pedido, una sola vez (la clave primaria es el pedido). Habilitado: el administrador que lo incorporó, en la misma transacción que el perfil. No habilitado: el administrador y el motivo que lee la cuenta. Reemplazado: la propia cuenta, al corregirlo. Solo se agrega. | 7 | 2 |
 
-![Figura 28: Profesionales, vínculos y consentimiento (1 de 10): `perfil_profesional`, `cambio_de_nombre_profesional`](pendiente)
+![Figura 28: Profesionales, vínculos y consentimiento (1 de 10): `perfil_profesional`, `cambio_de_nombre_profesional`](la-arma-la-herramienta)
 
-![Figura 29: Profesionales, vínculos y consentimiento (2 de 10): `verificacion_profesional`, `habilitacion`](pendiente)
+![Figura 29: Profesionales, vínculos y consentimiento (2 de 10): `verificacion_profesional`, `habilitacion`](la-arma-la-herramienta)
 
-![Figura 30: Profesionales, vínculos y consentimiento (3 de 10): `evento_de_verificacion`, `capacidad_profesional`, `invitacion_de_vinculo`](pendiente)
+![Figura 30: Profesionales, vínculos y consentimiento (3 de 10): `evento_de_verificacion`, `capacidad_profesional`, `invitacion_de_vinculo`](la-arma-la-herramienta)
 
-![Figura 31: Profesionales, vínculos y consentimiento (4 de 10): `resolucion_de_invitacion`](pendiente)
+![Figura 31: Profesionales, vínculos y consentimiento (4 de 10): `resolucion_de_invitacion`](la-arma-la-herramienta)
 
-![Figura 32: Profesionales, vínculos y consentimiento (5 de 10): `solicitud_de_vinculo`, `vinculo`](pendiente)
+![Figura 32: Profesionales, vínculos y consentimiento (5 de 10): `solicitud_de_vinculo`, `vinculo`](la-arma-la-herramienta)
 
-![Figura 33: Profesionales, vínculos y consentimiento (6 de 10): `alcance_de_vinculo`](pendiente)
+![Figura 33: Profesionales, vínculos y consentimiento (6 de 10): `alcance_de_vinculo`](la-arma-la-herramienta)
 
-![Figura 34: Profesionales, vínculos y consentimiento (7 de 10): `consentimiento`](pendiente)
+![Figura 34: Profesionales, vínculos y consentimiento (7 de 10): `consentimiento`](la-arma-la-herramienta)
 
-![Figura 35: Profesionales, vínculos y consentimiento (8 de 10): `version_de_consentimiento`](pendiente)
+![Figura 35: Profesionales, vínculos y consentimiento (8 de 10): `version_de_consentimiento`](la-arma-la-herramienta)
 
-![Figura 36: Profesionales, vínculos y consentimiento (9 de 10): `evento_de_vinculo`](pendiente)
+![Figura 36: Profesionales, vínculos y consentimiento (9 de 10): `evento_de_vinculo`](la-arma-la-herramienta)
 
-![Figura 37: Profesionales, vínculos y consentimiento (10 de 10): `pedido_para_ser_profesional`, `resolucion_de_pedido_para_ser_profesional`](pendiente)
+![Figura 37: Profesionales, vínculos y consentimiento (10 de 10): `pedido_para_ser_profesional`, `resolucion_de_pedido_para_ser_profesional`](la-arma-la-herramienta)
 
 # 04 · Proceso de acompañamiento
 
@@ -1192,17 +1192,17 @@ erDiagram
 | `borrador_de_informe_de_revision` | El borrador del informe de revisión: uno por profesional, persona y área, guardado solo mientras se escribe. Es trabajo en curso, no historia: se reescribe con su número de versión (que evita pisar un cambio ajeno) y se borra al registrar la revisión o al descartarlo. Lo registrado vive en `version_de_informe_de_revision`. | 8 | 2 |
 | `version_de_informe_de_revision` | Una versión del informe de una revisión, de solo agregar. La 1 nace al registrar la revisión; corregirla suma la siguiente, que remite a la anterior con su motivo. La vigente es la de número más alto. Guarda configuración (qué gráficos, tomas, chequeos y fechas), nunca datos ni píxeles, y la evidencia examinada, que se deriva de lo adjuntado y señalado. | 12 | 4 |
 
-![Figura 39: Proceso de acompañamiento (1 de 6): `proceso_operativo`](pendiente)
+![Figura 39: Proceso de acompañamiento (1 de 6): `proceso_operativo`](la-arma-la-herramienta)
 
-![Figura 40: Proceso de acompañamiento (2 de 6): `evento_de_proceso`](pendiente)
+![Figura 40: Proceso de acompañamiento (2 de 6): `evento_de_proceso`](la-arma-la-herramienta)
 
-![Figura 41: Proceso de acompañamiento (3 de 6): `proxima_revision`](pendiente)
+![Figura 41: Proceso de acompañamiento (3 de 6): `proxima_revision`](la-arma-la-herramienta)
 
-![Figura 42: Proceso de acompañamiento (4 de 6): `resultado_tvcc30`](pendiente)
+![Figura 42: Proceso de acompañamiento (4 de 6): `resultado_tvcc30`](la-arma-la-herramienta)
 
-![Figura 43: Proceso de acompañamiento (5 de 6): `nota_propia`, `archivo_de_nota_propia`](pendiente)
+![Figura 43: Proceso de acompañamiento (5 de 6): `nota_propia`, `archivo_de_nota_propia`](la-arma-la-herramienta)
 
-![Figura 44: Proceso de acompañamiento (6 de 6): `borrador_de_informe_de_revision`, `version_de_informe_de_revision`](pendiente)
+![Figura 44: Proceso de acompañamiento (6 de 6): `borrador_de_informe_de_revision`, `version_de_informe_de_revision`](la-arma-la-herramienta)
 
 # 05 · Nutrición
 
@@ -1465,21 +1465,21 @@ erDiagram
 | `cita_de_respuesta_en_evaluacion_nutricional` | Una respuesta de formulario citada en una evaluación de Nutrición: es una referencia, no una copia, y fija la versión vigente al citar. | 7 | 3 |
 | `calculo_del_objetivo_nutricional` | Con qué se escribió una versión del objetivo: la toma de Antropometría o los datos a mano, los valores usados, el método y sus parámetros. Solo se agrega. | 8 | 2 |
 
-![Figura 46: Nutrición (1 de 8): `elemento_de_catalogo_nutricional`, `version_de_elemento_nutricional`, `evaluacion_nutricional`, `objetivo_nutricional`](pendiente)
+![Figura 46: Nutrición (1 de 8): `elemento_de_catalogo_nutricional`, `version_de_elemento_nutricional`, `evaluacion_nutricional`, `objetivo_nutricional`](la-arma-la-herramienta)
 
-![Figura 47: Nutrición (2 de 8): `version_de_objetivo_nutricional`, `plan_nutricional`](pendiente)
+![Figura 47: Nutrición (2 de 8): `version_de_objetivo_nutricional`, `plan_nutricional`](la-arma-la-herramienta)
 
-![Figura 48: Nutrición (3 de 8): `version_de_plan_nutricional`](pendiente)
+![Figura 48: Nutrición (3 de 8): `version_de_plan_nutricional`](la-arma-la-herramienta)
 
-![Figura 49: Nutrición (4 de 8): `instantanea_de_plan_nutricional`, `rangos_de_plan_nutricional`](pendiente)
+![Figura 49: Nutrición (4 de 8): `instantanea_de_plan_nutricional`, `rangos_de_plan_nutricional`](la-arma-la-herramienta)
 
-![Figura 50: Nutrición (5 de 8): `ingesta_nutricional`](pendiente)
+![Figura 50: Nutrición (5 de 8): `ingesta_nutricional`](la-arma-la-herramienta)
 
-![Figura 51: Nutrición (6 de 8): `correccion_de_ingesta`, `revision_nutricional`](pendiente)
+![Figura 51: Nutrición (6 de 8): `correccion_de_ingesta`, `revision_nutricional`](la-arma-la-herramienta)
 
-![Figura 52: Nutrición (7 de 8): `aplicacion_de_revision`, `evento_de_nutricion`](pendiente)
+![Figura 52: Nutrición (7 de 8): `aplicacion_de_revision`, `evento_de_nutricion`](la-arma-la-herramienta)
 
-![Figura 53: Nutrición (8 de 8): `cita_de_respuesta_en_evaluacion_nutricional`, `calculo_del_objetivo_nutricional`](pendiente)
+![Figura 53: Nutrición (8 de 8): `cita_de_respuesta_en_evaluacion_nutricional`, `calculo_del_objetivo_nutricional`](la-arma-la-herramienta)
 
 # 06 · Recetas, fotos y registro de comidas
 
@@ -1745,23 +1745,23 @@ erDiagram
 | `disponibilidad_de_receta_del_recetario` | Cada baja y cada vuelta de una receta del Recetario de BE, por adición: la vigente es la de mayor `numero`; sin ninguna, se ofrece. Dada de baja, no se ofrece a los profesionales (ni en la lista, ni en la búsqueda, ni para copiar), pero los planes, las opciones y las copias que ya la usan la siguen mostrando: nada se borra. La decide un administrador con su rol vigente; cada cambio alterna con el anterior (disparador). | 8 | 2 |
 | `clasificacion_de_receta` | Para qué comidas sirve una receta: una clasificación de la receta, no su contenido. Por eso va aparte de la versión (que es de solo agregar) y se reescribe: no hace falta una versión nueva para marcar «Snack». Sin fila, o con la lista vacía, queda «Sin indicar». La del Recetario de BE la siembra BE; la de una receta propia, el profesional desde el editor; una copia del recetario nace con la de su origen. | 4 | 2 |
 
-![Figura 55: Recetas, fotos y registro de comidas (1 de 9): `receta`](pendiente)
+![Figura 55: Recetas, fotos y registro de comidas (1 de 9): `receta`](la-arma-la-herramienta)
 
-![Figura 56: Recetas, fotos y registro de comidas (2 de 9): `version_de_receta`, `asociacion_de_imagen_de_receta`](pendiente)
+![Figura 56: Recetas, fotos y registro de comidas (2 de 9): `version_de_receta`, `asociacion_de_imagen_de_receta`](la-arma-la-herramienta)
 
-![Figura 57: Recetas, fotos y registro de comidas (3 de 9): `medio`, `contenido_de_medio`](pendiente)
+![Figura 57: Recetas, fotos y registro de comidas (3 de 9): `medio`, `contenido_de_medio`](la-arma-la-herramienta)
 
-![Figura 58: Recetas, fotos y registro de comidas (4 de 9): `evidencia_visual_de_ingesta`, `anulacion_de_ingesta`, `rectificacion_de_cantidades`](pendiente)
+![Figura 58: Recetas, fotos y registro de comidas (4 de 9): `evidencia_visual_de_ingesta`, `anulacion_de_ingesta`, `rectificacion_de_cantidades`](la-arma-la-herramienta)
 
-![Figura 59: Recetas, fotos y registro de comidas (5 de 9): `variante_de_medio`, `receta_del_recetario`](pendiente)
+![Figura 59: Recetas, fotos y registro de comidas (5 de 9): `variante_de_medio`, `receta_del_recetario`](la-arma-la-herramienta)
 
-![Figura 60: Recetas, fotos y registro de comidas (6 de 9): `copia_de_receta_del_recetario`, `propuesta_al_recetario`](pendiente)
+![Figura 60: Recetas, fotos y registro de comidas (6 de 9): `copia_de_receta_del_recetario`, `propuesta_al_recetario`](la-arma-la-herramienta)
 
-![Figura 61: Recetas, fotos y registro de comidas (7 de 9): `decision_sobre_propuesta_al_recetario`, `recodificacion_de_medio`](pendiente)
+![Figura 61: Recetas, fotos y registro de comidas (7 de 9): `decision_sobre_propuesta_al_recetario`, `recodificacion_de_medio`](la-arma-la-herramienta)
 
-![Figura 62: Recetas, fotos y registro de comidas (8 de 9): `original_de_medio`, `reversion_de_recodificacion`](pendiente)
+![Figura 62: Recetas, fotos y registro de comidas (8 de 9): `original_de_medio`, `reversion_de_recodificacion`](la-arma-la-herramienta)
 
-![Figura 63: Recetas, fotos y registro de comidas (9 de 9): `disponibilidad_de_receta_del_recetario`, `clasificacion_de_receta`](pendiente)
+![Figura 63: Recetas, fotos y registro de comidas (9 de 9): `disponibilidad_de_receta_del_recetario`, `clasificacion_de_receta`](la-arma-la-herramienta)
 
 # 07 · Antropometría
 
@@ -1962,21 +1962,21 @@ erDiagram
 | `chequeo_corporal` | Un chequeo de la persona: una fecha y de una a tres fotos, una por pose. Solo se agrega; borrarlo deja la fila con su momento de supresión (después de suprimir todas sus fotos) para que quien lo citó sepa que se retiró. | 6 | 1 |
 | `foto_de_chequeo` | Una foto de un chequeo: un medio de finalidad «foto de chequeo» del mismo dueño. Borrarla suprime el medio (se borran sus bytes) y deja esta fila con su momento de supresión: una revisión que la citó dice «foto retirada». No se elimina ni se reescribe (disparador). | 6 | 2 |
 
-![Figura 65: Antropometría (1 de 8): `especificacion_antropometrica`, `version_de_especificacion_antropometrica`, `retiro_de_especificacion`](pendiente)
+![Figura 65: Antropometría (1 de 8): `especificacion_antropometrica`, `version_de_especificacion_antropometrica`, `retiro_de_especificacion`](la-arma-la-herramienta)
 
-![Figura 66: Antropometría (2 de 8): `evaluacion_antropometrica`](pendiente)
+![Figura 66: Antropometría (2 de 8): `evaluacion_antropometrica`](la-arma-la-herramienta)
 
-![Figura 67: Antropometría (3 de 8): `medicion_antropometrica`](pendiente)
+![Figura 67: Antropometría (3 de 8): `medicion_antropometrica`](la-arma-la-herramienta)
 
-![Figura 68: Antropometría (4 de 8): `correccion_de_medicion`, `anulacion_de_medicion`](pendiente)
+![Figura 68: Antropometría (4 de 8): `correccion_de_medicion`, `anulacion_de_medicion`](la-arma-la-herramienta)
 
-![Figura 69: Antropometría (5 de 8): `ejecucion_de_calculo`](pendiente)
+![Figura 69: Antropometría (5 de 8): `ejecucion_de_calculo`](la-arma-la-herramienta)
 
-![Figura 70: Antropometría (6 de 8): `entrada_de_calculo`, `referencia_de_calculo`](pendiente)
+![Figura 70: Antropometría (6 de 8): `entrada_de_calculo`, `referencia_de_calculo`](la-arma-la-herramienta)
 
-![Figura 71: Antropometría (7 de 8): `evento_de_antropometria`](pendiente)
+![Figura 71: Antropometría (7 de 8): `evento_de_antropometria`](la-arma-la-herramienta)
 
-![Figura 72: Antropometría (8 de 8): `chequeo_corporal`, `foto_de_chequeo`](pendiente)
+![Figura 72: Antropometría (8 de 8): `chequeo_corporal`, `foto_de_chequeo`](la-arma-la-herramienta)
 
 # 08 · Entrenamiento
 
@@ -1986,7 +1986,7 @@ erDiagram
 
 **La sesión en curso.** La persona carga un `borrador_de_ejecucion_de_entrenamiento` sobre una versión del plan, con sus `evento_de_tiempo_de_entrenamiento`. Al confirmarlo se convierte en una `ejecucion_de_entrenamiento` (uno a uno con el borrador), que ya no se edita: se corrige con `correccion_de_ejecucion_de_entrenamiento`. Después, la persona puede dejarle a su profesional una `nota_de_ejecucion` sobre esa sesión, que va aparte: la sesión registrada no cambia.
 
-**La fuerza estimada.** `serie_observada` guarda cada serie que el profesional observó en un `ejercicio_de_catalogo` de una persona, con el 1RM estimado (Epley, versión 1) guardado como hecho. Corregirla o anularla agrega una fila que sucede a la anterior (`predecesora_id`, una sola sucesora).
+**La fuerza estimada.** `serie_observada` guarda cada serie que el profesional observó en un `ejercicio_de_catalogo` de una persona, con el 1RM estimado (Epley) guardado como hecho. Corregirla o anularla agrega una fila que sucede a la anterior (`predecesora_id`, una sola sucesora).
 
 **La notación del esfuerzo.** El contenido de `version_de_plan_de_entrenamiento` puede declarar que el plan se escribe en RPE, y se congela con la instantánea al activar. Lo guardado en cada serie es siempre el RIR, así que cambiar la notación nunca reescribe la historia. Las series de calentamiento y los bloques dentro de la sesión también viven en ese contenido.
 
@@ -2333,31 +2333,31 @@ erDiagram
 | `uno_rm_de_referencia` | El 1RM de referencia de una persona en un ejercicio, con el que BE calcula las cargas en % RM. De solo agregar (ni UPDATE, ni DELETE, ni TRUNCATE): cada valor nuevo es una fila, con su origen, su fecha y su autor; el que usa BE es el más reciente. Puede salir de una calibración (la serie que vio el profesional y la cuenta de Epley), de un valor declarado a mano o de un registro de la persona que el profesional eligió usar. Cada profesional ve y suma lo propio con la persona. | 15 | 3 |
 | `esfuerzo_de_sesion_de_entrenamiento` | El esfuerzo de la sesión (escala de Foster, de 0 a 10) que la persona respondió al terminar, aparte del RIR de cada serie. Una fila por sesión registrada, de solo agregar: la ejecución registrada no cambia. `minutos` lleva su origen (el cronómetro de la sesión o lo escrito por la persona) o queda vacío si no los dio. | 8 | 2 |
 
-![Figura 75: Entrenamiento (1 de 13): `ejercicio_de_catalogo`, `version_de_ejercicio`](pendiente)
+![Figura 75: Entrenamiento (1 de 13): `ejercicio_de_catalogo`, `version_de_ejercicio`](la-arma-la-herramienta)
 
-![Figura 76: Entrenamiento (2 de 13): `evaluacion_de_entrenamiento`, `cita_de_respuesta_en_evaluacion_de_entrenamiento`, `objetivo_de_entrenamiento`](pendiente)
+![Figura 76: Entrenamiento (2 de 13): `evaluacion_de_entrenamiento`, `cita_de_respuesta_en_evaluacion_de_entrenamiento`, `objetivo_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 77: Entrenamiento (3 de 13): `version_de_objetivo_de_entrenamiento`](pendiente)
+![Figura 77: Entrenamiento (3 de 13): `version_de_objetivo_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 78: Entrenamiento (4 de 13): `revision_de_entrenamiento`](pendiente)
+![Figura 78: Entrenamiento (4 de 13): `revision_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 79: Entrenamiento (5 de 13): `aplicacion_de_revision_de_entrenamiento`](pendiente)
+![Figura 79: Entrenamiento (5 de 13): `aplicacion_de_revision_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 80: Entrenamiento (6 de 13): `plan_de_entrenamiento`](pendiente)
+![Figura 80: Entrenamiento (6 de 13): `plan_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 81: Entrenamiento (7 de 13): `version_de_plan_de_entrenamiento`](pendiente)
+![Figura 81: Entrenamiento (7 de 13): `version_de_plan_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 82: Entrenamiento (8 de 13): `instantanea_de_plan_de_entrenamiento`, `borrador_de_ejecucion_de_entrenamiento`](pendiente)
+![Figura 82: Entrenamiento (8 de 13): `instantanea_de_plan_de_entrenamiento`, `borrador_de_ejecucion_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 83: Entrenamiento (9 de 13): `evento_de_tiempo_de_entrenamiento`, `ejecucion_de_entrenamiento`](pendiente)
+![Figura 83: Entrenamiento (9 de 13): `evento_de_tiempo_de_entrenamiento`, `ejecucion_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 84: Entrenamiento (10 de 13): `correccion_de_ejecucion_de_entrenamiento`, `nota_de_ejecucion`, `evento_de_entrenamiento`](pendiente)
+![Figura 84: Entrenamiento (10 de 13): `correccion_de_ejecucion_de_entrenamiento`, `nota_de_ejecucion`, `evento_de_entrenamiento`](la-arma-la-herramienta)
 
-![Figura 85: Entrenamiento (11 de 13): `serie_observada`](pendiente)
+![Figura 85: Entrenamiento (11 de 13): `serie_observada`](la-arma-la-herramienta)
 
-![Figura 86: Entrenamiento (12 de 13): `clasificacion_de_ejercicio`, `uno_rm_de_referencia`](pendiente)
+![Figura 86: Entrenamiento (12 de 13): `clasificacion_de_ejercicio`, `uno_rm_de_referencia`](la-arma-la-herramienta)
 
-![Figura 87: Entrenamiento (13 de 13): `esfuerzo_de_sesion_de_entrenamiento`](pendiente)
+![Figura 87: Entrenamiento (13 de 13): `esfuerzo_de_sesion_de_entrenamiento`](la-arma-la-herramienta)
 
 # 09 · Catálogos e importación
 
@@ -2591,19 +2591,19 @@ erDiagram
 | `medidas_caseras_de_alimento` | Las medidas caseras de un alimento (la unidad, la cucharada, la taza y la porción), cada una con su equivalencia en gramos. Cada cambio es una versión nueva. | 7 | 2 |
 | `revision_administrativa_de_alimento` | Cada decisión de Administración sobre un alimento cargado a mano, contra la versión que vio: certificarlo con su fuente o marcar su equivalente verificado. La vigente es la de mayor número. | 10 | 4 |
 
-![Figura 89: Catálogos e importación (1 de 7): `candidato_de_importacion`, `resolucion_de_candidato`](pendiente)
+![Figura 89: Catálogos e importación (1 de 7): `candidato_de_importacion`, `resolucion_de_candidato`](la-arma-la-herramienta)
 
-![Figura 90: Catálogos e importación (2 de 7): `item_externo_de_catalogo`, `nombre_alternativo_de_alimento`, `retiro_de_nombre_alternativo_de_alimento`](pendiente)
+![Figura 90: Catálogos e importación (2 de 7): `item_externo_de_catalogo`, `nombre_alternativo_de_alimento`, `retiro_de_nombre_alternativo_de_alimento`](la-arma-la-herramienta)
 
-![Figura 91: Catálogos e importación (3 de 7): `nombre_alternativo_de_ejercicio`, `retiro_de_nombre_alternativo_de_ejercicio`, `asociacion_de_imagen_de_ejercicio`](pendiente)
+![Figura 91: Catálogos e importación (3 de 7): `nombre_alternativo_de_ejercicio`, `retiro_de_nombre_alternativo_de_ejercicio`, `asociacion_de_imagen_de_ejercicio`](la-arma-la-herramienta)
 
-![Figura 92: Catálogos e importación (4 de 7): `zona_muscular`, `asignacion_de_zonas_de_ejercicio`, `zona_de_ejercicio`](pendiente)
+![Figura 92: Catálogos e importación (4 de 7): `zona_muscular`, `asignacion_de_zonas_de_ejercicio`, `zona_de_ejercicio`](la-arma-la-herramienta)
 
-![Figura 93: Catálogos e importación (5 de 7): `grupo_de_alimento`, `alimento_compartido`](pendiente)
+![Figura 93: Catálogos e importación (5 de 7): `grupo_de_alimento`, `alimento_compartido`](la-arma-la-herramienta)
 
-![Figura 94: Catálogos e importación (6 de 7): `alimento_del_canon`, `medidas_caseras_de_alimento`](pendiente)
+![Figura 94: Catálogos e importación (6 de 7): `alimento_del_canon`, `medidas_caseras_de_alimento`](la-arma-la-herramienta)
 
-![Figura 95: Catálogos e importación (7 de 7): `revision_administrativa_de_alimento`](pendiente)
+![Figura 95: Catálogos e importación (7 de 7): `revision_administrativa_de_alimento`](la-arma-la-herramienta)
 
 # 10 · Formularios y hábitos
 
@@ -2820,19 +2820,19 @@ erDiagram
 | `vinculo_de_formulario_en_evaluacion` | Un formulario que la persona respondió, vinculado entero a una evaluación inicial de Nutrición o de Entrenamiento. Es una referencia, no una copia. | 8 | 4 |
 | `registro_diario` | El registro diario de la persona, que es de ella y no de un área: pasos, peso declarado y horas de sueño de una fecha, cada uno optativo y declarado por ella (el peso es el de su balanza, no el de una toma). Solo se agrega: corregir un día es una versión nueva, y la vigente es la de número más alto de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos. Los límites, la fecha (nunca en el futuro) y la sucesión los exige la base. | 11 | 1 |
 
-![Figura 97: Formularios y hábitos (1 de 7): `plantilla_de_formulario`, `version_de_plantilla_de_formulario`](pendiente)
+![Figura 97: Formularios y hábitos (1 de 7): `plantilla_de_formulario`, `version_de_plantilla_de_formulario`](la-arma-la-herramienta)
 
-![Figura 98: Formularios y hábitos (2 de 7): `solicitud_de_formulario`](pendiente)
+![Figura 98: Formularios y hábitos (2 de 7): `solicitud_de_formulario`](la-arma-la-herramienta)
 
-![Figura 99: Formularios y hábitos (3 de 7): `propuesta_de_respuesta_de_formulario`, `respuesta_de_formulario`](pendiente)
+![Figura 99: Formularios y hábitos (3 de 7): `propuesta_de_respuesta_de_formulario`, `respuesta_de_formulario`](la-arma-la-herramienta)
 
-![Figura 100: Formularios y hábitos (4 de 7): `rectificacion_de_respuesta_de_formulario`, `evento_de_formulario`](pendiente)
+![Figura 100: Formularios y hábitos (4 de 7): `rectificacion_de_respuesta_de_formulario`, `evento_de_formulario`](la-arma-la-herramienta)
 
-![Figura 101: Formularios y hábitos (5 de 7): `habitos_de_la_persona`, `autorizacion_de_habitos`](pendiente)
+![Figura 101: Formularios y hábitos (5 de 7): `habitos_de_la_persona`, `autorizacion_de_habitos`](la-arma-la-herramienta)
 
-![Figura 102: Formularios y hábitos (6 de 7): `destinatario_de_habitos`, `pedido_de_acceso_a_habitos`](pendiente)
+![Figura 102: Formularios y hábitos (6 de 7): `destinatario_de_habitos`, `pedido_de_acceso_a_habitos`](la-arma-la-herramienta)
 
-![Figura 103: Formularios y hábitos (7 de 7): `vinculo_de_formulario_en_evaluacion`, `registro_diario`](pendiente)
+![Figura 103: Formularios y hábitos (7 de 7): `vinculo_de_formulario_en_evaluacion`, `registro_diario`](la-arma-la-herramienta)
 
 # 11 · Lo que se comparte entre áreas
 
@@ -2996,15 +2996,15 @@ erDiagram
 | `autorizacion_de_historia_anterior` | La autorización de la persona para que el profesional nuevo de un área vea lo que pasó antes en esa área, en solo lectura y sin las notas privadas. Se puede retirar; cada cambio es una versión. | 14 | 4 |
 | `autorizacion_de_fotos_de_chequeo` | «Compartir mis fotos de chequeo con un profesional»: el permiso propio de las fotos, aparte de todo lo demás que se comparte, por persona y por profesional. Versionado: cada cambio (darlo o retirarlo) es una fila que sucede a la anterior del mismo par. La activa guarda el texto aceptado con su huella; la da y la retira siempre la persona, y solo a un profesional con quien tiene un vínculo. Solo se agrega. | 12 | 4 |
 
-![Figura 105: Lo que se comparte entre áreas (1 de 5): `autorizacion_de_resumenes`](pendiente)
+![Figura 105: Lo que se comparte entre áreas (1 de 5): `autorizacion_de_resumenes`](la-arma-la-herramienta)
 
-![Figura 106: Lo que se comparte entre áreas (2 de 5): `texto_aceptado_de_resumenes`, `destinatario_de_resumenes`](pendiente)
+![Figura 106: Lo que se comparte entre áreas (2 de 5): `texto_aceptado_de_resumenes`, `destinatario_de_resumenes`](la-arma-la-herramienta)
 
-![Figura 107: Lo que se comparte entre áreas (3 de 5): `pedido_de_acceso_a_plan`, `nota_de_coordinacion`](pendiente)
+![Figura 107: Lo que se comparte entre áreas (3 de 5): `pedido_de_acceso_a_plan`, `nota_de_coordinacion`](la-arma-la-herramienta)
 
-![Figura 108: Lo que se comparte entre áreas (4 de 5): `destinatario_de_nota`, `referencia_de_nota`](pendiente)
+![Figura 108: Lo que se comparte entre áreas (4 de 5): `destinatario_de_nota`, `referencia_de_nota`](la-arma-la-herramienta)
 
-![Figura 109: Lo que se comparte entre áreas (5 de 5): `autorizacion_de_historia_anterior`, `autorizacion_de_fotos_de_chequeo`](pendiente)
+![Figura 109: Lo que se comparte entre áreas (5 de 5): `autorizacion_de_historia_anterior`, `autorizacion_de_fotos_de_chequeo`](la-arma-la-herramienta)
 
 # 12 · Herramientas del profesional
 
@@ -3265,19 +3265,19 @@ erDiagram
 | `plantilla_de_be` | Una Plantilla de BE de Entrenamiento, por su clave estable («BE-CUERPO-COMPLETO»…). Las de la siembra las cargó una migración, sin administrador; las demás las da de alta una cuenta administradora con su rol vigente. Su contenido está en las versiones. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE. | 4 | 1 |
 | `version_de_plantilla_de_be` | Una versión del contenido de una Plantilla de BE: su número (1, 2… sin saltos), su nombre (y el normalizado, para que dos ofrecidas no se llamen igual) y el contenido: descripción, división, días, intensidad y fases con sus sesiones y ejercicios. La vigente es la de número más alto. Los planes que ya salieron de una versión no cambian: son de cada persona. Historia por adición. | 9 | 2 |
 
-![Figura 112: Herramientas del profesional (1 de 7): `plantilla_de_plan_de_entrenamiento`, `version_de_plantilla_de_plan_de_entrenamiento`, `plantilla_de_plan_nutricional`, `version_de_plantilla_de_plan_nutricional`](pendiente)
+![Figura 112: Herramientas del profesional (1 de 7): `plantilla_de_plan_de_entrenamiento`, `version_de_plantilla_de_plan_de_entrenamiento`, `plantilla_de_plan_nutricional`, `version_de_plantilla_de_plan_nutricional`](la-arma-la-herramienta)
 
-![Figura 113: Herramientas del profesional (2 de 7): `ejercicio_habitual`, `sesion_habitual`, `alimento_habitual`](pendiente)
+![Figura 113: Herramientas del profesional (2 de 7): `ejercicio_habitual`, `sesion_habitual`, `alimento_habitual`](la-arma-la-herramienta)
 
-![Figura 114: Herramientas del profesional (3 de 7): `comida_habitual`, `vista_de_analisis`, `prescripcion_habitual`](pendiente)
+![Figura 114: Herramientas del profesional (3 de 7): `comida_habitual`, `vista_de_analisis`, `prescripcion_habitual`](la-arma-la-herramienta)
 
-![Figura 115: Herramientas del profesional (4 de 7): `reparto_habitual`](pendiente)
+![Figura 115: Herramientas del profesional (4 de 7): `reparto_habitual`](la-arma-la-herramienta)
 
-![Figura 116: Herramientas del profesional (5 de 7): `preparacion_de_plantilla_de_entrenamiento`, `conjunto_de_graficos`](pendiente)
+![Figura 116: Herramientas del profesional (5 de 7): `preparacion_de_plantilla_de_entrenamiento`, `conjunto_de_graficos`](la-arma-la-herramienta)
 
-![Figura 117: Herramientas del profesional (6 de 7): `eleccion_de_conjunto_de_graficos`, `decision_sobre_plantilla_de_be`](pendiente)
+![Figura 117: Herramientas del profesional (6 de 7): `eleccion_de_conjunto_de_graficos`, `decision_sobre_plantilla_de_be`](la-arma-la-herramienta)
 
-![Figura 118: Herramientas del profesional (7 de 7): `plantilla_de_be`, `version_de_plantilla_de_be`](pendiente)
+![Figura 118: Herramientas del profesional (7 de 7): `plantilla_de_be`, `version_de_plantilla_de_be`](la-arma-la-herramienta)
 
 # 13 · Novedades y avisos
 
@@ -3361,9 +3361,9 @@ erDiagram
 | `aviso_push` | Cada aviso enviado a un teléfono, con su estado e intentos. Dice solo cuántas novedades o recordatorios hay, sin datos de salud. | 9 | 2 |
 | `preferencia_de_recordatorio` | Si la persona quiere los recordatorios diarios de registro, por tipo. | 5 | 1 |
 
-![Figura 120: Novedades y avisos (1 de 2): `novedad`, `lectura_de_novedad`, `suscripcion_push`, `aviso_push`](pendiente)
+![Figura 120: Novedades y avisos (1 de 2): `novedad`, `lectura_de_novedad`, `suscripcion_push`, `aviso_push`](la-arma-la-herramienta)
 
-![Figura 121: Novedades y avisos (2 de 2): `preferencia_de_recordatorio`](pendiente)
+![Figura 121: Novedades y avisos (2 de 2): `preferencia_de_recordatorio`](la-arma-la-herramienta)
 
 # Anexo A. Diccionario de datos
 
@@ -4529,7 +4529,7 @@ erDiagram
 |   | `repeticiones` | integer |   | sí | Las repeticiones observadas; vacías en una anulación. |
 |   | `rir` | double precision |   | sí | Las repeticiones en reserva (RIR), de 0 a 2; vacías en una anulación. |
 |   | `nota` | text |   | sí | Una nota del profesional sobre la serie. |
-|   | `estimacion` | jsonb |   | sí | La fuerza estimada, guardada como hecho: especificación, versión, método (Epley v1), banda, entradas y valor; vacía en una anulación. |
+|   | `estimacion` | jsonb |   | sí | La fuerza estimada, guardada como hecho: especificación, versión, método (Epley), banda, entradas y valor; vacía en una anulación. |
 |   | `tipo` | TipoDeSerieObservada |   |   | Una serie observada o la anulación de la anterior. |
 |   | `predecesora_id` | uuid | FK UK | sí | La fila anterior de la cadena; vacía en la primera. |
 |   | `motivo` | text |   | sí | Por qué se corrigió o se anuló; vacío en la primera de la cadena. |
