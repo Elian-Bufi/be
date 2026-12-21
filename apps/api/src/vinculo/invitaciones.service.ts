@@ -2,18 +2,22 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   CrearInvitacionRequestSchema,
   CuerpoVacioSchema,
-  ESTADOS_DE_INVITACION,
+  ESTADOS_DE_INVITACION_EN_LA_LISTA,
   FINALIDAD_DE_ALCANCE,
   SecretoDeInvitacionRequestSchema,
   VIGENCIA_DE_LA_INVITACION_MS,
   codigoDesdeBytes,
   esTokenDeInvitacion,
+  acompanaAAntropometria,
   estadoDeInvitacion,
+  estadoDelGrupo,
+  estadoEnLaLista,
   formatearCodigo,
   normalizarCodigo,
   type CrearSolicitudDeVinculoResponse,
-  type EstadoDeInvitacion,
+  type EstadoDeInvitacionEnLaLista,
   type Invitacion,
+  type InvitacionEnLaLista,
   type InvitacionCreadaResponse,
   type InvitacionResponse,
   type ListaDeInvitacionesResponse,
@@ -55,10 +59,26 @@ export function huellaDeSecretoDeInvitacion(secretoDeFirma: string, secreto: str
   return createHmac('sha256', clave).update(secreto, 'utf8').digest('hex');
 }
 
-type InvitacionConResolucion = Prisma.InvitacionDeVinculoGetPayload<{ include: { resolucion: true } }>;
+/** La clave con la que se calculan los secretos de las invitaciones y de los grupos (DL-243), derivada del secreto de firma. */
+export function claveDeLosSecretosDeInvitacion(secretoDeFirma: string): Buffer {
+  return createHmac('sha256', secretoDeFirma).update('BE · secretos de las invitaciones de vínculo · v1').digest();
+}
 
-/** Dónde se busca una invitación: la huella con clave del token del enlace o del código normalizado. Nunca el valor. */
-type Busqueda = { readonly hashDelToken: string } | { readonly hashDelCodigo: string };
+/**
+ * El token (32 bytes en base64url) y el código (8 símbolos) de una invitación o de un grupo: HMAC-SHA256 de su id con la
+ * clave de las invitaciones y una etiqueta propia (`token|` y `codigo|` para una invitación; DL-243, `grupo-token|` y
+ * `grupo-codigo|` para un grupo). Impredecibles sin esa clave, aunque el id se conozca.
+ */
+export function secretosDeInvitacion(clave: Buffer, id: string, prefijo: '' | 'grupo-' = ''): { readonly token: string; readonly codigo: string } {
+  const token = createHmac('sha256', clave).update(`${prefijo}token|${id}`).digest().toString('base64url');
+  const codigo = codigoDesdeBytes(createHmac('sha256', clave).update(`${prefijo}codigo|${id}`).digest());
+  return { token, codigo };
+}
+
+export type InvitacionConResolucion = Prisma.InvitacionDeVinculoGetPayload<{ include: { resolucion: true } }>;
+
+/** Dónde se busca una invitación o un grupo: la huella con clave del token del enlace o del código normalizado. Nunca el valor. */
+export type Busqueda = { readonly hashDelToken: string } | { readonly hashDelCodigo: string };
 
 /**
  * Invitaciones de vínculo (WP-INVITACION; DEUDA_LEGAJO DL-136; API-INV-01 a 05). La invitación previa a Identidad BE del
@@ -89,7 +109,7 @@ export class InvitacionesService {
     private readonly solicitudes: SolicitudesService,
     @Inject(ENTORNO) entorno: Entorno,
   ) {
-    this.clave = createHmac('sha256', entorno.jwtSecret).update('BE · secretos de las invitaciones de vínculo · v1').digest();
+    this.clave = claveDeLosSecretosDeInvitacion(entorno.jwtSecret);
     this.huella = (secreto) => huellaDeSecretoDeInvitacion(entorno.jwtSecret, secreto);
   }
 
@@ -144,9 +164,10 @@ export class InvitacionesService {
 
   // ─── API-INV-02 ────────────────────────────────────────────────────────────────────────────
   async listar(actor: ActorAutenticado, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<ListaDeInvitacionesResponse> {
-    const consulta = leerConsultaDeLista(query, { state: ESTADOS_DE_INVITACION });
+    // DL-243: el estado de la lista suma SKIPPED (un área de un grupo que no entró al usarlo).
+    const consulta = leerConsultaDeLista(query, { state: ESTADOS_DE_INVITACION_EN_LA_LISTA });
     const ahora = ctx.momentoDeRecepcion;
-    const estado = consulta.filtros.state as EstadoDeInvitacion | undefined;
+    const estado = consulta.filtros.state as EstadoDeInvitacionEnLaLista | undefined;
     const filas = await this.prisma.invitacionDeVinculo.findMany({
       // UF-11: sin el segundo factor de la sesión, las invitaciones del profesional no existen para ella.
       where: { AND: [{ profesionalId: puedeActuarComoProfesional(actor.identidadId) ? actor.identidadId : SIN_NADIE }, estado ? filtroDeEstado(estado, ahora) : {}, despuesDelCursor(consulta.cursor)] },
@@ -155,7 +176,7 @@ export class InvitacionesService {
       include: { resolucion: true },
     });
     const { pagina, page } = paginar(filas, consulta.limit);
-    return { data: pagina.map((i) => itemDeInvitacion(i, ahora)), page };
+    return { data: pagina.map((i) => itemEnLaLista(i, ahora)), page };
   }
 
   // ─── API-INV-03 ────────────────────────────────────────────────────────────────────────────
@@ -170,11 +191,18 @@ export class InvitacionesService {
         // Solo la propia: una ajena o inexistente da el mismo 404 (09:226).
         if (!UUID.test(invitacionId)) throw errores.recursoNoEncontrado();
         const id = invitacionId.toLowerCase();
-        const [propia] = await tx.$queryRaw<{ id: string }[]>`
-          SELECT "id"::text AS "id" FROM "invitacion_de_vinculo"
-           WHERE "id" = ${id}::uuid AND "profesional_id" = ${actor.identidadId}::uuid FOR NO KEY UPDATE`;
+        // DL-243: una de un grupo se bloquea en el orden único, el grupo antes que sus invitaciones (prisma/concurrencia.ts).
+        // El grupo de una invitación no cambia nunca: se lee sin bloquear, solo para saber qué bloquear.
+        const [suya] = await tx.$queryRaw<{ grupo_id: string | null }[]>`
+          SELECT "grupo_id"::text AS "grupo_id" FROM "invitacion_de_vinculo"
+           WHERE "id" = ${id}::uuid AND "profesional_id" = ${actor.identidadId}::uuid`;
         // UF-11: sin el segundo factor de la sesión, la propia también da el 404 de lo ajeno.
-        if (!propia || !puedeActuarComoProfesional(actor.identidadId)) throw errores.recursoNoEncontrado();
+        if (!suya || !puedeActuarComoProfesional(actor.identidadId)) throw errores.recursoNoEncontrado();
+        if (suya.grupo_id !== null) {
+          const respuesta = await this.anularUnAreaDelGrupo(tx, actor, suya.grupo_id, id, procedencia, ctx);
+          return { estadoHttp: 200, cuerpo: respuesta as unknown as Prisma.InputJsonValue };
+        }
+        await tx.$queryRaw`SELECT 1 FROM "invitacion_de_vinculo" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
         // Con la invitación bloqueada, la resolución se lee en otra sentencia: ve la de un uso que terminó recién.
         const invitacion = await tx.invitacionDeVinculo.findUniqueOrThrow({ where: { id }, include: { resolucion: true } });
         exigirVigente(invitacion, ctx.momentoDeRecepcion);
@@ -189,6 +217,51 @@ export class InvitacionesService {
       await this.auditarRechazo(e, operacion, actor.identidadId, ctx, invitacionId);
       throw e;
     }
+  }
+
+  /**
+   * DL-243 · API-INV-03 sobre un área de un grupo: anula esa sola área. Si con eso no queda pendiente Nutrición ni
+   * Entrenamiento, anula también Antropometría y el grupo, en la misma transacción. Con el grupo ya usado, 422
+   * INVITATION_USED; anulado o vencido, lo de siempre.
+   */
+  private async anularUnAreaDelGrupo(
+    tx: Prisma.TransactionClient,
+    actor: ActorAutenticado,
+    grupoId: string,
+    invitacionId: string,
+    procedencia: Procedencia,
+    ctx: ContextoDeSolicitud,
+  ): Promise<InvitacionResponse> {
+    const ahora = ctx.momentoDeRecepcion;
+    await tx.$queryRaw`SELECT 1 FROM "grupo_de_invitaciones" WHERE "id" = ${grupoId}::uuid FOR NO KEY UPDATE`;
+    await tx.$queryRaw`SELECT 1 FROM "invitacion_de_vinculo" WHERE "grupo_id" = ${grupoId}::uuid ORDER BY "alcance" FOR NO KEY UPDATE`;
+    // Con todo bloqueado, las resoluciones se leen en otra sentencia.
+    const grupo = await tx.grupoDeInvitaciones.findUniqueOrThrow({ where: { id: grupoId }, include: { resolucion: true, invitaciones: { include: { resolucion: true } } } });
+    const estadoDelGrupoHoy = estadoDelGrupo({ resolucion: grupo.resolucion?.tipo ?? null, venceEn: grupo.venceEn }, ahora);
+    if (estadoDelGrupoHoy === 'USED') throw errores.invitacionUsada();
+    if (estadoDelGrupoHoy === 'REVOKED') throw errores.invitacionAnulada();
+    const invitacion = grupo.invitaciones.find((i) => i.id === invitacionId);
+    if (!invitacion) throw errores.recursoNoEncontrado();
+    exigirVigente(invitacion, ahora);
+
+    const anular = async (i: InvitacionConResolucion) => {
+      const r = await tx.resolucionDeInvitacion.create({
+        data: { invitacionId: i.id, tipo: 'REVOCADA', actorId: actor.identidadId, procedencia: procedencia as unknown as Prisma.InputJsonValue, momentoDeOcurrencia: ahora },
+      });
+      await this.auditar(tx, 'API-INV-03', actor.identidadId, null, i.id, ctx);
+      return r;
+    };
+    const resolucion = await anular(invitacion);
+    // Si no queda pendiente Nutrición ni Entrenamiento, Antropometría no tiene con qué ir: se anula con el grupo.
+    const pendientes = grupo.invitaciones.filter((i) => i.id !== invitacionId && i.resolucion === null);
+    if (!pendientes.some((i) => acompanaAAntropometria(i.alcance))) {
+      for (const i of pendientes) await anular(i);
+      await tx.resolucionDeGrupoDeInvitaciones.create({
+        data: { grupoId, tipo: 'ANULADO', actorId: actor.identidadId, procedencia: procedencia as unknown as Prisma.InputJsonValue, momentoDeOcurrencia: ahora },
+      });
+      await auditarGrupo(this.auditoria, tx, 'API-INV-03', actor.identidadId, null, grupoId, ctx);
+    }
+    return { data: itemDeInvitacion({ ...invitacion, resolucion }, ahora) };
   }
 
   // ─── API-INV-04 ────────────────────────────────────────────────────────────────────────────
@@ -206,6 +279,8 @@ export class InvitacionesService {
           })
         : null;
       if (!invitacion) throw errores.invitacionNoEncontrada('INVITACION_DESCONOCIDA');
+      // DL-243: una invitación de un grupo no se busca por API-INV-04 ni 05 (su secreto nunca se muestra): el mismo 404.
+      if (invitacion.grupoId !== null) throw errores.invitacionNoEncontrada('INVITACION_DE_UN_GRUPO');
       // Un profesional suspendido, cerrado o sin el alcance verificado y habilitado no se muestra: usarla daría el mismo 404.
       const cliente = this.prisma as unknown as Prisma.TransactionClient;
       if (!(await this.solicitudes.profesionalDisponible(cliente, invitacion.profesionalId, invitacion.alcance))) {
@@ -265,8 +340,10 @@ export class InvitacionesService {
     ctx: ContextoDeSolicitud,
   ): Promise<ResultadoIdempotente> {
     if (!busqueda) throw errores.invitacionNoEncontrada('INVITACION_DESCONOCIDA');
-    const encontrada = await tx.invitacionDeVinculo.findUnique({ where: busqueda, select: { id: true, profesionalId: true } });
+    const encontrada = await tx.invitacionDeVinculo.findUnique({ where: busqueda, select: { id: true, profesionalId: true, grupoId: true } });
     if (!encontrada) throw errores.invitacionNoEncontrada('INVITACION_DESCONOCIDA');
+    // DL-243: una de un grupo, el mismo 404 (se usa con el secreto del grupo, por API-INV-09).
+    if (encontrada.grupoId !== null) throw errores.invitacionNoEncontrada('INVITACION_DE_UN_GRUPO');
 
     // Orden único de bloqueos (prisma/concurrencia.ts): las dos cuentas en modo compartido y, después, la invitación.
     await this.solicitudes.bloquearCuentas(tx, encontrada.profesionalId, actor.identidadId);
@@ -317,9 +394,7 @@ export class InvitacionesService {
    * invitaciones. Impredecibles sin esa clave, aunque el id se conozca.
    */
   private secretosDe(invitacionId: string): { readonly token: string; readonly codigo: string } {
-    const token = createHmac('sha256', this.clave).update(`token|${invitacionId}`).digest().toString('base64url');
-    const codigo = codigoDesdeBytes(createHmac('sha256', this.clave).update(`codigo|${invitacionId}`).digest());
-    return { token, codigo };
+    return secretosDeInvitacion(this.clave, invitacionId);
   }
 
   /**
@@ -384,7 +459,7 @@ export class InvitacionesService {
 }
 
 /** El hash por el que se busca: el del token si tiene forma de token, el del código si se normaliza; si no, ninguno. */
-function busquedaDe(secreto: SecretoDeInvitacionRequest, huella: (s: string) => string): Busqueda | null {
+export function busquedaDe(secreto: SecretoDeInvitacionRequest, huella: (s: string) => string): Busqueda | null {
   if ('token' in secreto) {
     const token = secreto.token.trim();
     return esTokenDeInvitacion(token) ? { hashDelToken: huella(token) } : null;
@@ -394,7 +469,7 @@ function busquedaDe(secreto: SecretoDeInvitacionRequest, huella: (s: string) => 
 }
 
 /** Una invitación usada, anulada o vencida ya no sirve: 422 con su motivo (quien pregunta tiene el secreto). */
-function exigirVigente(i: InvitacionConResolucion, ahora: Date): void {
+export function exigirVigente(i: InvitacionConResolucion, ahora: Date): void {
   const estado = estadoDeInvitacion({ resolucion: i.resolucion?.tipo ?? null, venceEn: i.venceEn }, ahora);
   if (estado === 'USED') throw errores.invitacionUsada();
   if (estado === 'REVOKED') throw errores.invitacionAnulada();
@@ -402,7 +477,7 @@ function exigirVigente(i: InvitacionConResolucion, ahora: Date): void {
 }
 
 /** El estado derivado como filtro de la base: la resolución y la fecha de vencimiento contra el momento del pedido. */
-function filtroDeEstado(estado: EstadoDeInvitacion, ahora: Date): Prisma.InvitacionDeVinculoWhereInput {
+function filtroDeEstado(estado: EstadoDeInvitacionEnLaLista, ahora: Date): Prisma.InvitacionDeVinculoWhereInput {
   switch (estado) {
     case 'PENDING':
       return { resolucion: { is: null }, venceEn: { gt: ahora } };
@@ -412,11 +487,13 @@ function filtroDeEstado(estado: EstadoDeInvitacion, ahora: Date): Prisma.Invitac
       return { resolucion: { is: { tipo: 'USADA' } } };
     case 'REVOKED':
       return { resolucion: { is: { tipo: 'REVOCADA' } } };
+    case 'SKIPPED':
+      return { resolucion: { is: { tipo: 'SALTEADA' } } };
   }
 }
 
 /** Una invitación vista por su profesional: nunca el token ni el código. */
-function itemDeInvitacion(i: InvitacionConResolucion, ahora: Date): Invitacion {
+export function itemDeInvitacion(i: InvitacionConResolucion, ahora: Date): Invitacion {
   const r = i.resolucion;
   return {
     invitationId: i.id,
@@ -429,4 +506,47 @@ function itemDeInvitacion(i: InvitacionConResolucion, ahora: Date): Invitacion {
     revokedAt: r?.tipo === 'REVOCADA' ? r.momentoDeOcurrencia.toISOString() : null,
     relationshipRequestId: r?.solicitudDeVinculoId ?? null,
   };
+}
+
+/**
+ * Una invitación en la lista de su profesional (API-INV-02) y en un grupo (API-INV-06 y 10). DL-243: de qué grupo es y, si
+ * se salteó, cuándo y por qué, con el estado SKIPPED.
+ */
+export function itemEnLaLista(i: InvitacionConResolucion, ahora: Date): InvitacionEnLaLista {
+  const r = i.resolucion;
+  return {
+    ...itemDeInvitacion(i, ahora),
+    state: estadoEnLaLista({ resolucion: r?.tipo ?? null, venceEn: i.venceEn }, ahora),
+    groupId: i.grupoId,
+    skippedAt: r?.tipo === 'SALTEADA' ? r.momentoDeOcurrencia.toISOString() : null,
+    skipReason: r?.tipo === 'SALTEADA' ? r.motivoDelSalteo : null,
+  };
+}
+
+/** DL-243: la fila de auditoría de un grupo de invitaciones (como la de una invitación, con su propio tipo de recurso). */
+export async function auditarGrupo(
+  auditoria: AuditoriaService,
+  cliente: Prisma.TransactionClient | PrismaService,
+  operacion: string,
+  actorId: string,
+  sujetoId: string | null,
+  grupoId: string,
+  ctx: ContextoDeSolicitud,
+  motivo: string | null = null,
+): Promise<void> {
+  await auditoria.registrar(
+    {
+      operacion,
+      resultado: 'EXITO',
+      motivo,
+      actorId,
+      sujetoId,
+      recursoTipo: 'GrupoDeInvitaciones',
+      recursoId: grupoId,
+      superficie: ctx.superficie,
+      requestId: ctx.requestId,
+      momentoDeOcurrencia: ctx.momentoDeRecepcion,
+    },
+    cliente as Prisma.TransactionClient,
+  );
 }

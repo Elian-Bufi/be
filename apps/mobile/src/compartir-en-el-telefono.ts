@@ -70,14 +70,22 @@ export function textosDeLoMarcado(items: readonly Cosa[], marcadas: ReadonlySet<
   return [...new Set(items.filter((i) => marcadas.has(i.key)).map((i) => i.textId))];
 }
 
+/**
+ * Los componentes de la pantalla, los mismos que se leyeron: uno (`relationshipId`, o `null` para todo) o, DL-243, varios
+ * del mismo profesional (`relationshipIds`, al aceptar una invitación de varias áreas). Va uno de los dos.
+ */
+function componentesDe(p: Propuesta): Pick<CompartirLoElegidoRequest, 'relationshipId' | 'relationshipIds'> {
+  return p.relationshipIds && p.relationshipIds.length > 0 ? { relationshipIds: p.relationshipIds } : { relationshipId: p.relationshipId };
+}
+
 /** El pedido de API-CMP-02: la versión que se vio, los textos de lo marcado y las claves, en el orden de las cosas. */
 export function pedidoDelToque(p: Propuesta, marcadas: ReadonlySet<string>): CompartirLoElegidoRequest {
-  return { relationshipId: p.relationshipId, expectedVersion: p.version, acceptedTextIds: textosDeLoMarcado(p.items, marcadas), choices: p.items.filter((i) => marcadas.has(i.key)).map((i) => i.key) };
+  return { ...componentesDe(p), expectedVersion: p.version, acceptedTextIds: textosDeLoMarcado(p.items, marcadas), choices: p.items.filter((i) => marcadas.has(i.key)).map((i) => i.key) };
 }
 
 /** El pedido para dar una sola cosa (un interruptor de «Quién ve qué», o «Sí, compartir» a un pedido). */
 export function pedidoDeUnaCosa(p: Propuesta, cosa: Cosa): CompartirLoElegidoRequest {
-  return { relationshipId: p.relationshipId, expectedVersion: p.version, acceptedTextIds: [cosa.textId], choices: [cosa.key] };
+  return { ...componentesDe(p), expectedVersion: p.version, acceptedTextIds: [cosa.textId], choices: [cosa.key] };
 }
 
 // ─── Lo que se dice ─────────────────────────────────────────────────────────────────────────────────────────────────

@@ -101,15 +101,25 @@ import { CarteraResponseSchema, type CarteraResponse, type FiltroDeCartera } fro
 import { ColaDeRevisionesResponseSchema, type ColaDeRevisionesResponse, type FiltroDeLaCola } from './contratos-cola-de-revisiones';
 import { DescarteDeBorradorResponseSchema } from './contratos-descarte-de-borrador';
 import {
+  AreasParaInvitarResponseSchema,
+  GrupoDeInvitacionesCreadoResponseSchema,
+  GrupoDeInvitacionesResponseSchema,
+  GrupoUsadoResponseSchema,
   InvitacionCreadaResponseSchema,
   InvitacionResponseSchema,
   ListaDeInvitacionesResponseSchema,
   VistaPreviaDeInvitacionResponseSchema,
+  VistaPreviaDelGrupoResponseSchema,
+  type AreasParaInvitarResponse,
+  type GrupoDeInvitacionesCreadoResponse,
+  type GrupoDeInvitacionesResponse,
+  type GrupoUsadoResponse,
   type InvitacionCreadaResponse,
   type InvitacionResponse,
   type ListaDeInvitacionesResponse,
   type SecretoDeInvitacionRequest,
   type VistaPreviaDeInvitacionResponse,
+  type VistaPreviaDelGrupoResponse,
 } from './contratos-invitaciones';
 import {
   ListaDeNovedadesResponseSchema,
@@ -2156,6 +2166,39 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     usarInvitacion(token: string, secreto: SecretoDeInvitacionRequest, claveDeIdempotencia: string): Promise<Resultado<RespuestaDeCrearSolicitud>> {
       return llamar('POST', '/relationship-invitations/claim', { token, claveDeIdempotencia, esquema: RespuestaDeCrearSolicitudSchema, cuerpo: secreto });
     },
+    // DL-243 · invitar a varias áreas a la vez, con un solo código y un solo QR.
+    /**
+     * API-INV-06: el profesional crea un grupo con una invitación por área (de 1 a 3; Antropometría, con Nutrición o
+     * Entrenamiento). La finalidad de cada una es la de su alcance (DL-039). La respuesta trae el token y el código del
+     * grupo, la única vez que se ven: el enlace se arma con `enlaceDeInvitacion`, como siempre.
+     */
+    crearGrupoDeInvitaciones(token: string, alcances: readonly Alcance[], claveDeIdempotencia: string): Promise<Resultado<GrupoDeInvitacionesCreadoResponse>> {
+      return llamar('POST', '/relationship-invitation-groups', {
+        token,
+        claveDeIdempotencia,
+        esquema: GrupoDeInvitacionesCreadoResponseSchema,
+        cuerpo: { scopes: alcances.map((alcance) => ({ code: alcance, purpose: FINALIDAD_DE_ALCANCE[alcance] })) },
+      });
+    },
+    /** API-INV-07: las áreas en las que el profesional puede invitar hoy, con su finalidad. */
+    areasParaInvitar(token: string): Promise<Resultado<AreasParaInvitarResponse>> {
+      return llamar('GET', '/relationship-invitation-groups/scopes', { token, esquema: AreasParaInvitarResponseSchema });
+    },
+    /** API-INV-08: un grupo o una suelta antes de decidir, con lo de la persona en cada área. El secreto, en el cuerpo. */
+    verInvitacionOGrupo(token: string, secreto: SecretoDeInvitacionRequest): Promise<Resultado<VistaPreviaDelGrupoResponse>> {
+      return llamar('POST', '/relationship-invitation-groups/preview', { token, esquema: VistaPreviaDelGrupoResponseSchema, cuerpo: secreto });
+    },
+    /**
+     * API-INV-09: usar un grupo o una suelta: una solicitud por área, con su versión (también la que ya estaba pendiente).
+     * La persona acepta cada una con `aceptarSolicitud`, cada una con su clave; usar no acepta nada.
+     */
+    usarInvitacionOGrupo(token: string, secreto: SecretoDeInvitacionRequest, claveDeIdempotencia: string): Promise<Resultado<GrupoUsadoResponse>> {
+      return llamar('POST', '/relationship-invitation-groups/claim', { token, claveDeIdempotencia, esquema: GrupoUsadoResponseSchema, cuerpo: secreto });
+    },
+    /** API-INV-10: anular un grupo propio entero, mientras está pendiente. Un área sola se anula con `anularInvitacion`. */
+    anularGrupoDeInvitaciones(token: string, groupId: string, claveDeIdempotencia: string): Promise<Resultado<GrupoDeInvitacionesResponse>> {
+      return llamar('POST', `/relationship-invitation-groups/${encodeURIComponent(groupId)}/revoke`, { token, claveDeIdempotencia, esquema: GrupoDeInvitacionesResponseSchema, cuerpo: {} });
+    },
 
     // ─── CRD · notas de coordinación (WP-NOTAS-DE-COORDINACION; DL-140) ───────────────────────────
     /**
@@ -2446,9 +2489,17 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     // ─── WP-COMPARTIR · CMP: la pantalla única de consentimiento (DL-176). La APK las empieza a leer con su próxima
     // candidata y se congelan con ella (DL-152). ─────────────────────────────────────────────────────────────────────
-    /** API-CMP-01: lo que puedo compartir y lo que ya comparto; con un componente, lo que toca a ese vínculo. */
-    loQueSePuedeCompartir(token: string, relationshipId: string | null = null) {
-      const consulta = relationshipId ? `?relationshipId=${encodeURIComponent(relationshipId)}` : '';
+    /**
+     * API-CMP-01: lo que puedo compartir y lo que ya comparto; con un componente, lo que toca a ese vínculo. DL-243: con
+     * varios (los de un grupo de invitaciones, de 1 a 3 del mismo profesional), lo que toca a alguno.
+     */
+    loQueSePuedeCompartir(token: string, relationshipId: string | readonly string[] | null = null) {
+      const consulta =
+        typeof relationshipId === 'string'
+          ? `?relationshipId=${encodeURIComponent(relationshipId)}`
+          : relationshipId && relationshipId.length > 0
+            ? `?relationshipIds=${relationshipId.map(encodeURIComponent).join(',')}`
+            : '';
       return llamar('GET', `/me/sharing-proposal${consulta}`, { token, esquema: LoQueSePuedeCompartirResponseSchema });
     },
     /** API-CMP-02: un toque escribe todo lo elegido, en una sola transacción. */

@@ -114,6 +114,13 @@ test('el contrato de la familia INV: rutas, idempotencia, límite de intentos, y
     'API-INV-03 POST /relationship-invitations/{invitationId}/revoke',
     'API-INV-04 POST /relationship-invitations/preview',
     'API-INV-05 POST /relationship-invitations/claim',
+    // DL-243 (ratificada por Dirección el 2026-12-18): la familia suma el grupo de invitaciones, sin cambiar 01 a 05. Sus
+    // reglas las prueba grupos-de-invitaciones.test.ts (TEST-INVG-005).
+    'API-INV-06 POST /relationship-invitation-groups',
+    'API-INV-07 GET /relationship-invitation-groups/scopes',
+    'API-INV-08 POST /relationship-invitation-groups/preview',
+    'API-INV-09 POST /relationship-invitation-groups/claim',
+    'API-INV-10 POST /relationship-invitation-groups/{groupId}/revoke',
   ]);
   assert.deepEqual(['API-INV-01', 'API-INV-02', 'API-INV-03', 'API-INV-04', 'API-INV-05'].map((id) => op(id)?.idempotencia), [true, false, true, false, true]);
   for (const id of ['API-INV-04', 'API-INV-05']) {
