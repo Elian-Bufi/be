@@ -8,6 +8,9 @@
  *   temporizador de la cámara del teléfono (decisión del 7/12: la guía dentro del visor, con `expo-camera`, después de la
  *   entrega). La foto se achica en el teléfono (1600 px) y se sube por API-MED-01 y 02 con CHECK_IN_PHOTO; el chequeo se
  *   guarda con API-FCH-02.
+ * - **La guía (pedido de Elián del 21/12):** la figura de Antropometría, de mujer o de hombre según el sexo del perfil,
+ *   donde hay una figura para la pose (`guiaDeLaPose`); si no, el contorno punteado. Sola antes de sacar; encima de la
+ *   foto de la cámara, semitransparente; chica y arriba con una foto de la galería. Se oculta con un botón.
  * - **Privadas:** las ve ella; un profesional, solo si se las comparte, con su permiso propio. DL-246: se comparten desde
  *   acá mismo, con un botón «Compartir con …» por profesional (y en «Quién ve qué», como todo lo demás).
  * - **Borrar es de verdad:** un chequeo entero o una foto (API-FCH-03 y 04), después de confirmar; se borra el archivo.
@@ -20,7 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Modal, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Modal, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { fotoParaSubir, type Achicador } from '../achicar-la-foto';
 import { api, nuevaClaveDeIdempotencia } from '../api';
@@ -31,6 +34,7 @@ import { Cargando, ErrorConReintento } from '../estados';
 import { dia } from '../formato';
 import {
   CLAVE_DE_LAS_FOTOS,
+  OPACIDAD_DE_LA_GUIA,
   SILUETA_DE_LA_POSE,
   chequeoEnInicio,
   claveDelChequeoPospuesto,
@@ -38,14 +42,21 @@ import {
   diaAnterior,
   diaPosterior,
   etiquetaDeLaFoto,
+  guiaDeLaPose,
+  modoDeLaGuia,
   pasoDeLaPose,
   pedidoDelChequeo,
   poseSiguiente,
   pospuestoDesdeHoy,
   quienesLasVen,
   sePuedeGuardar,
+  sexoDeLaGuia,
+  tamanoDeLaFigura,
+  type FiguraDeLaGuia,
   type FotoDeLaCaptura,
   type FotosDeLaCaptura,
+  type GuiaDeLaPose,
+  type ModoDeLaGuia,
 } from '../fotos-de-chequeo-en-el-telefono';
 import { falloDe, useClaveDeIntento } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
@@ -78,6 +89,11 @@ export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; 
   const sesionPerdida = useSesionPerdida(salir);
   const pedir = useCallback(() => api.misFotosDeChequeo(token), [token]);
   const { r, cargar } = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, pedir, sesionPerdida);
+  // Pedido del 21/12: la guía es la figura de Antropometría según el sexo del perfil (la misma lectura que Mis datos y Mi
+  // evolución). Mientras se lee, o si no se pudo, la guía es el contorno simple.
+  const pedirElPerfil = useCallback(() => api.consultarPerfilPropio(token), [token]);
+  const perfil = useLecturaRecordada(token, 'perfil-propio', pedirElPerfil, sesionPerdida);
+  const sexo = sexoDeLaGuia(perfil.r?.ok ? perfil.r.datos.data.sex : null);
   const [nuevo, setNuevo] = useState(false);
   const [aviso, setAviso] = useState<{ readonly n: number; readonly texto: string; readonly tipo: 'exito' | 'error' } | null>(null);
   const avisar = (texto: string, tipo: 'exito' | 'error' = 'exito') => setAviso((a) => ({ n: (a?.n ?? 0) + 1, texto, tipo }));
@@ -102,6 +118,7 @@ export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; 
       <NuevoChequeo
         token={token}
         hoy={datos.today}
+        sexo={sexo}
         sesionPerdida={sesionPerdida}
         alTerminar={(guardado) => {
           setNuevo(false);
@@ -221,11 +238,35 @@ function TarjetaDeChequeo({ token, chequeo, sesionPerdida, alBorrar, alFallar }:
   );
 }
 
-/** La guía de la pose: la silueta punteada, del color de acento, sobre lo que haya debajo (nada, o la foto). */
-function GuiaDePose({ pose, alto }: { pose: PoseDeChequeo; alto: number }) {
+/** Las figuras de Antropometría que sirven de guía (`guiaDeLaPose` dice cuál va en cada pose). */
+const IMAGEN_DE_LA_GUIA: Readonly<Record<FiguraDeLaGuia, ImageSourcePropType>> = {
+  MUJER_FRENTE: require('../../assets/figura/mujer-entero.png') as ImageSourcePropType,
+  HOMBRE_FRENTE: require('../../assets/figura/hombre-entero.png') as ImageSourcePropType,
+  HOMBRE_ESPALDA: require('../../assets/zonas/be-body-m-back.webp') as ImageSourcePropType,
+};
+
+/**
+ * La guía de la pose, sobre lo que haya debajo (nada, o la foto): la figura de Antropometría, o el contorno punteado del
+ * color de acento cuando no hay una figura honesta para la pose (perfil, espalda de mujer, o sin el sexo del perfil).
+ * Sobre una foto de la cámara, la figura va del color de acento y semitransparente: se ve sobre cualquier foto.
+ */
+function GuiaDePose({ pose, guia, modo, alto }: { pose: PoseDeChequeo; guia: GuiaDeLaPose; modo: Exclude<ModoDeLaGuia, 'OCULTA'>; alto: number }) {
+  const opacidad = OPACIDAD_DE_LA_GUIA[modo];
+  if (guia.tipo === 'FIGURA') {
+    const t = tamanoDeLaFigura(guia.figura, alto);
+    return (
+      <Image
+        source={IMAGEN_DE_LA_GUIA[guia.figura]}
+        style={{ width: t.ancho, height: t.alto, opacity: opacidad, ...(modo === 'ENCIMA' ? { tintColor: COLOR.acento } : null) }}
+        resizeMode="contain"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+    );
+  }
   const s = SILUETA_DE_LA_POSE[pose];
   return (
-    <Svg width={(alto * 70) / 150} height={alto} viewBox="0 0 70 150" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width={(alto * 70) / 150} height={alto} viewBox="0 0 70 150" opacity={modo === 'ENCIMA' ? 1 : opacidad} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Circle cx={s.cabeza.cx} cy={s.cabeza.cy} r={s.cabeza.r} fill="none" stroke={COLOR.acento} strokeWidth={1.4} strokeDasharray="3 2" />
       <Path d={s.cuerpo} fill="none" stroke={COLOR.acento} strokeWidth={1.4} strokeDasharray="3 2" />
       {s.linea ? <Path d={s.linea} fill="none" stroke={COLOR.acento} strokeWidth={1} strokeDasharray="2 3" /> : null}
@@ -233,16 +274,31 @@ function GuiaDePose({ pose, alto }: { pose: PoseDeChequeo; alto: number }) {
   );
 }
 
-type Fase = { readonly tipo: 'guia' } | { readonly tipo: 'eligiendo' } | { readonly tipo: 'revisar'; readonly foto: FotoDeLaCaptura } | { readonly tipo: 'fecha' } | { readonly tipo: 'guardando' };
+/** Lo que lee TalkBack del visor: la guía (cuál) si se ve, y si hay foto, la pregunta de revisar. */
+function etiquetaDelVisor(pose: PoseDeChequeo, guia: GuiaDeLaPose, modo: ModoDeLaGuia, revisando: boolean): string {
+  const nombre = NOMBRE_DE_LA_POSE[pose];
+  const deLaGuia = modo === 'OCULTA' ? null : C.guiaConFiguraParaLeer(nombre, guia.tipo === 'FIGURA' ? (guia.sexo === 'MUJER' ? 'mujer' : 'hombre') : null);
+  if (!revisando) return deLaGuia ?? C.guiaParaLeer(nombre);
+  return [C.revisar, deLaGuia].filter(Boolean).join(' ');
+}
+
+type Fase =
+  | { readonly tipo: 'guia' }
+  | { readonly tipo: 'eligiendo' }
+  | { readonly tipo: 'revisar'; readonly foto: FotoDeLaCaptura; readonly origen: 'camara' | 'galeria' }
+  | { readonly tipo: 'fecha' }
+  | { readonly tipo: 'guardando' };
 
 /**
  * «Nuevo chequeo»: pose por pose (frente, perfil y espalda), y al final la fecha y «Guardar el chequeo». Cada foto se
  * achica al elegirla y se sube al guardar; si algo falla, lo ya subido no se vuelve a subir (`mediaId`) y el chequeo se
  * reintenta con la misma clave.
  */
-function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string; hoy: string; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
+function NuevoChequeo({ token, hoy, sexo, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
   const [pose, setPose] = useState<PoseDeChequeo>(POSES_DE_CHEQUEO[0]);
   const [fase, setFase] = useState<Fase>({ tipo: 'guia' });
+  // La silueta se puede ocultar (y volver a mostrar) con un botón; vale para todo el chequeo en curso.
+  const [conSilueta, setConSilueta] = useState(true);
   const [fotos, setFotos] = useState<FotosDeLaCaptura>({});
   const [fecha, setFecha] = useState(hoy);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -284,7 +340,7 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
           setAviso(AVISO_DE_FOTO_INVALIDA[elegida.motivo]);
           return setFase({ tipo: 'guia' });
         }
-        setFase({ tipo: 'revisar', foto: { uri: elegida.foto.uri, ancho: elegida.foto.ancho, alto: elegida.foto.alto, mediaId: null } });
+        setFase({ tipo: 'revisar', foto: { uri: elegida.foto.uri, ancho: elegida.foto.ancho, alto: elegida.foto.alto, mediaId: null }, origen });
         AccessibilityInfo.announceForAccessibility(C.revisar);
       } catch {
         if (!montada.current) return;
@@ -392,18 +448,25 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
     );
   }
 
+  const guia = guiaDeLaPose(pose, sexo);
+  const modo = modoDeLaGuia(fase.tipo === 'revisar' ? { origen: fase.origen } : null, conSilueta);
   return (
     <View style={estilos.pantalla}>
       {encabezado}
       <Text style={estilos.subtitulo} accessibilityRole="header">
         {pasoDeLaPose(pose)}
       </Text>
-      <View style={estilos.visor} accessible accessibilityLabel={fase.tipo === 'revisar' ? `${C.revisar} ${C.guiaParaLeer(NOMBRE_DE_LA_POSE[pose])}` : C.guiaParaLeer(NOMBRE_DE_LA_POSE[pose])}>
+      <View style={[estilos.visor, fase.tipo === 'revisar' ? null : estilos.visorSinFoto]} accessible accessibilityLabel={etiquetaDelVisor(pose, guia, modo, fase.tipo === 'revisar')}>
         {fase.tipo === 'revisar' ? <Image source={{ uri: fase.foto.uri }} style={estilos.fotoDelVisor} resizeMode="contain" /> : null}
-        <View style={estilos.guia} pointerEvents="none">
-          <GuiaDePose pose={pose} alto={300} />
-        </View>
+        {modo === 'OCULTA' ? null : (
+          <View style={modo === 'REFERENCIA' ? estilos.guiaDeReferencia : estilos.guia} pointerEvents="none">
+            <GuiaDePose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} />
+          </View>
+        )}
       </View>
+      {/* Para qué es la silueta, en pantalla (no solo para TalkBack), y el botón para ocultarla o volver a mostrarla. */}
+      <Parrafo tenue>{modo === 'REFERENCIA' ? `${C.siluetaDeReferencia} ${C.paraQueLaSilueta}` : C.paraQueLaSilueta}</Parrafo>
+      <Boton texto={conSilueta ? C.ocultarLaSilueta : C.mostrarLaSilueta} tipo="secundario" onPress={() => setConSilueta((v) => !v)} deshabilitado={fase.tipo === 'eligiendo'} />
       {fase.tipo === 'revisar' ? (
         <>
           <Text style={estilos.texto}>{C.revisar}</Text>
@@ -513,4 +576,8 @@ const estilos = estilosPorTema((COLOR) => ({
   visor: { height: 340, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.fondo },
   fotoDelVisor: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   guia: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  // Sin foto, la figura va sobre el fondo de la lámina de Antropometría (la misma de Mi evolución, en los dos temas).
+  visorSinFoto: { backgroundColor: COLOR.laminaFondo },
+  // De una foto de la galería: la silueta chica, arriba a la derecha, en su recuadro, sin tapar la foto.
+  guiaDeReferencia: { position: 'absolute', top: 8, right: 8, padding: 4, borderRadius: 10, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.laminaFondo, alignItems: 'center' },
 }));
