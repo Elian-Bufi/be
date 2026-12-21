@@ -491,7 +491,6 @@ export function EspacioProfesional() {
       ) : null}
       <InvitarPersona
         abierto={invitar}
-        areaSugerida={areaSugerida}
         token={token}
         sesionPerdida={sesionPerdida}
         onCerrar={() => {

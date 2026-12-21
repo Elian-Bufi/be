@@ -914,45 +914,93 @@ async function grafico({ p, d }) {
   await p.waitForFunction((v) => document.querySelector('.detalle-de-valores')?.textContent.includes(v), { timeout: ESPERA }, String(esperados[2]).replace('.', ','));
 }
 
-/** Abre «Invitar a una persona» y devuelve el selector del área de ese diálogo. */
+/**
+ * Abre «Invitar a una persona» y espera las casillas de las áreas (DL-243: casillas con las áreas de API-INV-07, todas
+ * marcadas, en lugar del desplegable con un área sugerida de DL-149 D-6).
+ */
 async function abrirInvitar(p) {
   await clic(p, '.espacio-profesional__invitar', 'Invitar a alguien nuevo'); // ED-41: el botón dice el camino («Invitar a alguien nuevo · enlace, QR o código»).
-  const area = await elemento(p, 'dialog[open] select');
-  return area;
+  await elemento(p, 'dialog[open] [data-casillas-de-areas] label');
 }
 
-/** Bloque 5: sin vínculos no hay área sugerida; elegir una no habilitada lo dice junto al campo, y una habilitada crea. */
+/** Las casillas de las áreas del diálogo abierto: el área (del id), si está marcada, si se puede tocar y si tiene el foco. */
+const casillasDeAreas = (p) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll('dialog[open] [data-casillas-de-areas] input[type="checkbox"]')].map((c) => ({
+      area: c.id.split('-area-').pop(),
+      marcada: c.checked,
+      habilitada: !c.disabled,
+      foco: c === document.activeElement,
+    })),
+  );
+
+/** Toca la casilla de un área por su nombre visible. */
+const tocarArea = (p, nombre) => clic(p, 'dialog[open] [data-casillas-de-areas] label', nombre);
+
+/** Crea la invitación y espera el código: el formulario se va y quedan las áreas creadas, el código y el QR. */
+async function crearYEsperarElCodigo(p) {
+  await clic(p, 'dialog[open] form button[type="submit"]');
+  await p.waitForFunction(() => !document.querySelector('dialog[open] form') && /\S/.test(document.querySelector('dialog[open] .invitar__codigo')?.textContent ?? ''), { timeout: ESPERA });
+  return p.evaluate(() => document.querySelector('dialog[open] [data-areas-de-la-invitacion]')?.textContent ?? '');
+}
+
+/**
+ * Bloque 5, con DL-243: sin vínculos no hay sugerencia; solo se ofrecen las áreas habilitadas (Antropometría no lo está
+ * para esta cuenta), todas marcadas y con el foco en la primera; sin ninguna marcada, el aviso va junto a las casillas y el
+ * foco vuelve a ellas; con una marcada, la invitación se crea con su código.
+ */
 async function primeraInvitacion({ p, d }) {
   await entrar(p, d.pro.correo);
-  const area = await abrirInvitar(p);
-  await pausa(800);
-  assert.equal(await area.evaluate((s) => s.value), '', 'sin vínculos, ninguna área elegida de entrada');
+  await abrirInvitar(p);
+  await p.waitForFunction(() => document.querySelector('dialog[open] [data-casillas-de-areas] input:focus'), { timeout: ESPERA });
+  const alAbrir = await casillasDeAreas(p);
+  assert.deepEqual(alAbrir.map((c) => c.area).sort(), ['ENTRENAMIENTO', 'NUTRICION'], 'solo las áreas habilitadas: Antropometría no se ofrece');
+  assert.ok(alAbrir.every((c) => c.marcada && c.habilitada), 'de entrada, todas marcadas');
+  assert.ok(alAbrir[0].foco, 'el foco en la primera casilla');
   assert.ok(!(await p.evaluate((t) => document.querySelector('dialog[open]').innerText.includes(t), dominio.COPY_INVITACION.areaSugerida)), 'sin sugerencia');
-  // El servidor valida la habilitación real: Antropometría no está habilitada para esta cuenta.
-  await area.select('ANTROPOMETRIA');
+  // Sin ninguna marcada: el aviso, junto a las casillas y en su descripción; el foco vuelve a la primera.
+  await tocarArea(p, 'Nutrición');
+  await tocarArea(p, 'Entrenamiento');
   await clic(p, 'dialog[open] form button[type="submit"]');
-  await p.waitForFunction((t) => document.querySelector('dialog[open] .campo__error')?.textContent.includes(t), { timeout: ESPERA }, dominio.COPY_INVITACION.areaNoHabilitada);
-  assert.equal(await area.evaluate((s) => s.getAttribute('aria-invalid')), 'true', 'el campo queda marcado');
-  assert.ok(await area.evaluate((s) => s === document.activeElement), 'el foco vuelve al área');
-  await area.select('ENTRENAMIENTO');
-  await clic(p, 'dialog[open] form button[type="submit"]');
-  await p.waitForFunction(() => !document.querySelector('dialog[open] form select'), { timeout: ESPERA });
+  await p.waitForFunction((t) => document.querySelector('dialog[open] [data-casillas-de-areas] .campo__error')?.textContent.includes(t), { timeout: ESPERA }, dominio.COPY_INVITACION.marcarUnArea);
+  const conElAviso = await p.evaluate(() => {
+    const grupo = document.querySelector('dialog[open] [data-casillas-de-areas]');
+    const error = grupo.querySelector('.campo__error');
+    return { describe: (grupo.getAttribute('aria-describedby') ?? '').split(' ').includes(error.id), marcado: grupo.classList.contains('invitar__areas--error') };
+  });
+  assert.ok(conElAviso.describe && conElAviso.marcado, 'el grupo de casillas queda marcado y el aviso es parte de su descripción');
+  await p.waitForFunction(() => document.querySelector('dialog[open] [data-casillas-de-areas] input:not(:disabled)') === document.activeElement, { timeout: ESPERA });
+  // Con Entrenamiento: el aviso se va y la invitación se crea solo con esa área.
+  await tocarArea(p, 'Entrenamiento');
+  await p.waitForFunction(() => !document.querySelector('dialog[open] [data-casillas-de-areas] .campo__error'), { timeout: ESPERA });
+  const areas = await crearYEsperarElCodigo(p);
+  assert.ok(areas.includes('Entrenamiento') && !areas.includes('Nutrición'), `la invitación es de Entrenamiento (${areas})`);
 }
 
-/** Bloque 5: con vínculos en una sola de sus dos áreas, esa viene elegida, se dice que es una sugerencia y se puede cambiar. */
+/**
+ * Bloque 5, con DL-243: con vínculos en una sola de sus dos áreas, ya no hay área sugerida (DL-149 D-6 queda reemplazada):
+ * las dos vienen marcadas, la ayuda de las casillas es su descripción accesible, y con las dos se crea un solo grupo, que
+ * aparece en «Tus invitaciones» con cada área debajo.
+ */
 async function areaSugerida({ p, d, salida }) {
   await entrar(p, d.pro.correo);
-  const area = await abrirInvitar(p);
-  await p.waitForFunction(() => document.querySelector('dialog[open] select')?.value === 'NUTRICION', { timeout: ESPERA });
-  await p.waitForFunction((t) => document.querySelector('dialog[open]').innerText.includes(t), { timeout: ESPERA }, dominio.COPY_INVITACION.areaSugerida);
-  const nodo = await p.accessibility.snapshot({ root: area, interestingOnly: false });
-  assert.ok((nodo?.description ?? '').includes(dominio.COPY_INVITACION.areaSugerida), 'la sugerencia es parte de la descripción del campo');
+  await abrirInvitar(p);
+  const alAbrir = await casillasDeAreas(p);
+  assert.deepEqual(alAbrir.map((c) => c.area).sort(), ['ENTRENAMIENTO', 'NUTRICION'], 'sus dos áreas');
+  assert.ok(alAbrir.every((c) => c.marcada), 'con vínculos en Nutrición, las dos vienen marcadas igual');
+  assert.ok(!(await p.evaluate((t) => document.querySelector('dialog[open]').innerText.includes(t), dominio.COPY_INVITACION.areaSugerida)), 'sin «sugerida»');
+  const describe = await p.evaluate(() => {
+    const grupo = document.querySelector('dialog[open] [data-casillas-de-areas]');
+    return (grupo.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ');
+  });
+  assert.ok(describe.includes(dominio.COPY_INVITACION.areasAyuda), 'la ayuda («un solo enlace, QR y código») es parte de la descripción de las casillas');
   await captura(p, salida, 'invitar-area-sugerida-1440');
-  await area.select('ENTRENAMIENTO');
-  await pausa(200);
-  assert.ok(!(await p.evaluate((t) => document.querySelector('dialog[open]').innerText.includes(t), dominio.COPY_INVITACION.areaSugerida)), 'al elegir otra, deja de decir «sugerida»');
-  await clic(p, 'dialog[open] form button[type="submit"]');
-  await p.waitForFunction(() => !document.querySelector('dialog[open] form select'), { timeout: ESPERA });
+  const areas = await crearYEsperarElCodigo(p);
+  assert.ok(areas.includes('Nutrición') && areas.includes('Entrenamiento'), `un solo código para las dos áreas (${areas})`);
+  await p.waitForFunction(
+    () => [...document.querySelectorAll('dialog[open] [data-grupo-de-invitaciones]')].some((g) => g.querySelectorAll('.invitar__areas-del-grupo > li').length === 2),
+    { timeout: ESPERA },
+  );
 }
 
 /** Bloque 3: «Cerrar todas las sesiones» desde otro lado deja afuera a la pestaña abierta, y la cookie no la revive. */
