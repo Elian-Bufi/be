@@ -299,6 +299,11 @@ export const VistaPreviaDelGrupoResponseSchema = z.strictObject({
     areas: z.array(z.strictObject({ scope: ResumenDeAlcanceSchema, purpose: FinalidadSchema, status: EstadoDelAreaParaLaPersonaSchema })).min(1).max(3),
     expiresAt: Instante,
     state: EstadoDeInvitacionSchema,
+    /**
+     * Si quien consulta es quien lo usó: `true` solo con `state` USED y la resolución a su nombre (sus solicitudes lo
+     * esperan en Vínculos). Para cualquier otra persona, `false`: no revela quién lo usó (`usadoPorQuienConsulta`).
+     */
+    usedByYou: z.boolean(),
   }),
 });
 export type VistaPreviaDelGrupoResponse = z.infer<typeof VistaPreviaDelGrupoResponseSchema>;
