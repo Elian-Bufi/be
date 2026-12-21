@@ -431,7 +431,7 @@
 .pt-frase { padding: 14px 22px 18px; border-top: 1px solid var(--pt-linea); font-size: .88rem; color: var(--pt-tenue); }
 .pt-frase q { color: var(--pt-tinta); quotes: "«" "»"; }
 .pt-real { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: clamp(64px, 7vw, 104px); }
-.pt-real__apilado picture + picture img { border-radius: 0 0 11px 11px; border-top: 1px solid var(--presentacion-marco-blanco-borde); }
+.pt-real__apilado picture + picture img { border-radius: 0 0 11px 11px; border-top: 1px solid var(--pt-marco-borde, var(--pt-linea)); }
 .pt-real__apilado picture:first-of-type img { border-radius: 0; }
 .pt-claves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(20px, 3vw, 40px); }
 .pt-claves li { padding-block: 18px 4px; border-top: 1px solid var(--pt-linea-fuerte); display: grid; gap: 6px; align-content: start; }
