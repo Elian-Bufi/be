@@ -906,7 +906,8 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
   return (
     <AyudaEnLaCabecera titulo={t.ayudaTitulo} pasos={pasosDeLaSesion(pideElEsfuerzo ? notacion : null)}>
       <Parrafo>{t.ayudaTildar}</Parrafo>
-      <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato}`}</Parrafo>
+      {/* 17/12: la frase de Dirección queda literal; la sigue el caso de la plancha, donde el tiempo alcanza. */}
+      <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato} ${t.ayudaPorTiempo}`}</Parrafo>
       <Parrafo>{t.ayudaDestildar}</Parrafo>
       <Parrafo>{t.ayudaTiempo}</Parrafo>
       {/* En RIR, la ayuda y el ejemplo literales de Dirección; en RPE (DL-192), los mismos dichos en esa notación. */}

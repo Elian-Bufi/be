@@ -11810,6 +11810,12 @@ cintura). Y un cambio en cero decía «0 cm».
   «Ver con sus datos» y «Hacer la revisión sin informe» son botones secundarios, no texto con apariencia de enlace (regla
   de Elián del 14/12), y un nombre que ya termina en punto no lleva otro («los datos de Valeria Q.», no «Q..»; lo mismo en
   el anuncio de una señal cuyo nombre termina en punto): `conPuntoFinal`.
+- **Lo marcado «Para la revisión» llega al informe (2026-12-18, una excepción a CA-01).** Lo que el profesional marcó en
+  la bandeja de esa persona y esa área va primero en «Empezar», ya tildado y con su nota, que arranca la explicación del
+  hallazgo. CA-01 («nada viene marcado») busca que BE no elija por el profesional; acá la elección es suya, hecha mientras
+  miraba los gráficos, así que el criterio se mantiene. Fuera de la bandeja, nada viene marcado. Las piezas del Resumen no
+  son gráficos de Analizar y no entran en el informe: la pantalla las nombra. La bandeja se vacía al registrar, como en la
+  revisión sin informe. A ratificar por Dirección.
 - **La figura en las salidas, con sus medidas.** En la presentación, a la derecha de la silueta, la lista de las medidas
   que eligió el profesional, en su orden: el nombre (con la letra de la señal puesta sobre esa medida, si la hay), el cambio
   con su unidad y su signo («−0,2 mm») y, debajo, de la toma comparada a la del hallazgo («19,7 mm → 19,5 mm»). La silueta

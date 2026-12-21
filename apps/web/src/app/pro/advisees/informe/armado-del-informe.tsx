@@ -5,7 +5,8 @@
  * Alineados y Decisión). Con el interruptor prendido (API-INF-01), «Preparar la revisión» abre esto en lugar del formulario
  * de siempre; apagado, la revisión de hoy queda idéntica (CA-07). Tres pasos en tres pantallas (UX-4):
  * 1. **Empezar** (RF-INF-01 a 04): los gráficos del enfoque de la persona como candidatos, ninguno marcado (CA-01), y
- *    «Agregar otros gráficos» con el selector de gráficos. «Empezar con N gráficos» arma un hallazgo por gráfico.
+ *    «Agregar otros gráficos» con el selector de gráficos. «Empezar con N gráficos» arma un hallazgo por gráfico. Arriba
+ *    de todo y ya tildado, lo que el profesional marcó «Para la revisión» (la bandeja), con su nota como explicación.
  * 2. **Hallazgos** (RF-INF-05 a 07, 10): cada uno con su evidencia (un gráfico, hasta 3 alineados con el mismo eje, o la
  *    figura de dos tomas), sus señales (tramos o puntos, con el puntero y con el teclado), su título y su explicación,
  *    obligatorios. Se ordenan con arrastre y con «Subir» y «Bajar»; lo último que se quitó o se movió se puede deshacer por
@@ -16,7 +17,8 @@
  *    las salidas (la app de la persona, la presentación, el recap y el PDF), que se abren desde la revisión registrada.
  *
  * El borrador se guarda solo (API-INF-03, con la versión que se vio) y se retoma al volver (API-INF-02). Registrar va con
- * la revisión (`report`, con `interpretation: ''` y sin la bandeja). Todo con los tokens: la señal es `--senal`.
+ * la revisión (`report`, con `interpretation: ''` y sin gráficos adjuntos: lo de la bandeja ya va en los hallazgos) y vacía
+ * la bandeja, como la revisión sin informe. Todo con los tokens: la señal es `--senal`.
  */
 import {
   areaDelGraficoDeAnalizar,
@@ -58,7 +60,21 @@ import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
-import { candidatosParaEmpezar, conDatosEnElPeriodo, datosDelPeriodo, deUnEnfoque, sugeridosDelArea, vaApagado, type OpcionDelSelector } from '../seguimiento/selector-de-graficos-reglas';
+import { useBandeja, vaciarLaBandeja } from '../resumen-del-area/bandeja';
+import {
+  candidatosParaEmpezar,
+  conDatosEnElPeriodo,
+  datosDelPeriodo,
+  deLaBandeja,
+  deUnEnfoque,
+  marcadosAlEmpezar,
+  ROTULO_DE_LA_BANDEJA,
+  sugeridosDelArea,
+  textoDeLoQueNoEntra,
+  vaApagado,
+  type CandidatoParaEmpezar,
+  type OpcionDelSelector,
+} from '../seguimiento/selector-de-graficos-reglas';
 import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
@@ -202,8 +218,12 @@ const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['re
 
 const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
 // DL-244 · un gráfico nuevo muestra las 4 semanas que terminan con la revisión (nunca menos que la revisión): se ve lo de antes.
-const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo =>
-  conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: periodoDelAlcance({ start: p.start, end: p.end }, ALCANCE_POR_OMISION) }, signals: [] });
+// La explicación arranca con la nota de la bandeja, si la tiene (lo que vio al marcarlo); el título lo escribe después.
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo, explicacion = ''): Hallazgo =>
+  conIdLocal({ title: '', explanation: explicacion, evidence: { kind: 'CHARTS', charts: [...graficos], period: periodoDelAlcance({ start: p.start, end: p.end }, ALCANCE_POR_OMISION) }, signals: [] });
+/** Las claves de los gráficos que ya son hallazgos del informe (`claveDelGraficoAdjunto`, la misma de la bandeja). */
+const clavesDeLosHallazgos = (hallazgos: readonly Hallazgo[]): ReadonlySet<string> =>
+  new Set(hallazgos.flatMap((h) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts.map((graph) => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph })) : [])));
 
 /** Lo que deshace «Deshacer»: solo esa acción, aplicada sobre lo que hay ahora (no una foto de antes). */
 interface Deshacer {
@@ -392,6 +412,8 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     setEnviando(false);
     if (sesionPerdida(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
+    // Lo de la bandeja «Para la revisión» ya entró como hallazgos: se vacía al registrar, como en la revisión sin informe.
+    vaciarLaBandeja(asesoradoId, area);
     // Registrada: las salidas se abren desde acá (y desde la revisión en la lista); «Listo» vuelve a las revisiones.
     setRegistrada(r.datos.data.reviewId);
     setEstadoDelGuardado('al-dia');
@@ -499,8 +521,9 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           persona={persona}
           periodo={periodo}
           nombreDeLaPersona={nombreDeLaPersona}
+          hallazgos={informe.findings}
           onEmpezar={(graficos) => {
-            cambiarInforme((i) => ({ ...i, findings: [...i.findings, ...graficos.map((g) => hallazgoDeGraficos([g], periodo))].slice(0, MAXIMO_DE_HALLAZGOS) }));
+            cambiarInforme((i) => ({ ...i, findings: [...i.findings, ...graficos.map((g) => hallazgoDeGraficos([g.graph], periodo, g.nota))].slice(0, MAXIMO_DE_HALLAZGOS) }));
             setPaso('HALLAZGOS');
           }}
           onSinInforme={onSinInforme}
@@ -562,6 +585,7 @@ function Empezar({
   persona,
   periodo,
   nombreDeLaPersona,
+  hallazgos,
   onEmpezar,
   onSinInforme,
 }: {
@@ -569,10 +593,15 @@ function Empezar({
   persona: Persona;
   periodo: Periodo;
   nombreDeLaPersona: string;
-  onEmpezar: (graficos: readonly GraficoDelEnfoque[]) => void;
+  /** Los hallazgos que ya tiene el informe: lo de la bandeja que ya está ahí no se vuelve a tildar. */
+  hallazgos: readonly Hallazgo[];
+  onEmpezar: (graficos: readonly Pick<CandidatoParaEmpezar, 'graph' | 'nota'>[]) => void;
   onSinInforme: () => void;
 }) {
   const id = useId();
+  // Lo que marcó «Para la revisión» en los gráficos de esta persona y esta área (la bandeja de la pestaña).
+  const bandeja = useBandeja(persona.asesoradoId, area);
+  const marcado = useMemo(() => deLaBandeja(bandeja.elegidos), [bandeja]);
   const disponibles = useDisponibles();
   const acceso = useMemo(() => accesoDeLosDisponibles(disponibles), [disponibles]);
   const contexto = useMemo(() => contextoDelRegistro(acceso, disponibles), [acceso, disponibles]);
@@ -589,11 +618,11 @@ function Empezar({
   const datos = useMemo(() => datosDelPeriodo(disponibles), [disponibles]);
   const [otros, setOtros] = useState<readonly OpcionDelSelector[]>([]);
   const candidatos = useMemo(
-    () => candidatosParaEmpezar(delEnfoque, sugeridos, otros, (o) => conDatosEnElPeriodo(o.graph, datos, REGISTRO_DE_GRAFICOS)),
-    [delEnfoque, sugeridos, otros, datos],
+    () => candidatosParaEmpezar(delEnfoque, sugeridos, otros, (o) => conDatosEnElPeriodo(o.graph, datos, REGISTRO_DE_GRAFICOS), marcado.opciones),
+    [delEnfoque, sugeridos, otros, datos, marcado],
   );
-  // CA-01: nada viene marcado.
-  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  // CA-01: nada viene marcado, salvo lo que él mismo marcó «Para la revisión» (y no es ya un hallazgo del informe).
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => marcadosAlEmpezar(marcado.opciones, clavesDeLosHallazgos(hallazgos), MAXIMO_DE_HALLAZGOS - hallazgos.length));
   const [vista, setVista] = useState<string | null>(null);
   const [selector, setSelector] = useState<'nunca' | 'abierto' | 'cerrado'>('nunca');
   const cargando = disponibles.cargando || elecciones.lectura.tipo === 'cargando' || (rige !== null && enfoques.lectura.tipo === 'cargando');
@@ -606,6 +635,7 @@ function Empezar({
         figura u otros gráficos.
       </p>
       <p className="informe__enfoque">
+        {marcado.opciones.length > 0 ? `${ROTULO_DE_LA_BANDEJA} va arriba, ya tildado; la nota que le escribiste arranca la explicación de su hallazgo. ` : null}
         {enfoque
           ? `Primero, el enfoque «${enfoque.name}», el que elegiste para ${nombreDeLaPersona} en Patrones; después, los sugeridos de ${NOMBRE_DEL_AREA[area]} con datos en el período.`
           : `Sin un enfoque elegido para ${nombreDeLaPersona}: los sugeridos de ${NOMBRE_DEL_AREA[area]}, primero los que tienen datos en el período.`}
@@ -630,6 +660,7 @@ function Empezar({
                   />
                   <span>
                     <b>{c.titulo}</b> <span className="tenue">· {c.detalle}</span>
+                    {c.nota ? <span className="informe__nota-de-la-bandeja">Tu nota: «{c.nota}»</span> : null}
                     {c.conDatos ? null : <span className="informe__sin-datos">Sin datos en este período</span>}
                   </span>
                 </label>
@@ -646,6 +677,12 @@ function Empezar({
           {candidatos.length === 0 ? <li className="nota">No hay gráficos para proponer con este período: agregá otros o empezá en blanco.</li> : null}
         </ul>
       )}
+      {/* Las piezas del Resumen no son gráficos de Analizar: el informe no las lleva. Se dice antes de empezar, no se pierden en silencio. */}
+      {marcado.queNoEntran.length > 0 ? (
+        <p className="nota" data-no-entran-en-el-informe>
+          {textoDeLoQueNoEntra(marcado.queNoEntran)}
+        </p>
+      ) : null}
       <div className="informe__acciones-de-empezar">
         <button type="button" className="boton boton--secundario" onClick={() => setSelector('abierto')} data-agregar-otros>
           <Icono nombre="mas" tamano={18} />
@@ -654,13 +691,13 @@ function Empezar({
         <button
           type="button"
           className="boton boton--primario"
-          onClick={() => onEmpezar(candidatos.filter((c) => elegidos.has(c.clave)).map((c) => c.graph))}
+          onClick={() => onEmpezar(candidatos.filter((c) => elegidos.has(c.clave)))}
           data-empezar
         >
           {textoDeEmpezar(elegidos.size)}
         </button>
       </div>
-      <p className="nota">Nada viene marcado: elegí vos. Con lo que marques, el botón dice «Empezar con N gráficos».</p>
+      <p className="nota">{marcado.opciones.length > 0 ? 'Fuera de lo que marcaste para la revisión, nada viene tildado: elegí vos.' : 'Nada viene marcado: elegí vos.'} Con lo que marques, el botón dice «Empezar con N gráficos».</p>
       <p>
         {/* El otro camino del flujo: un botón, no un enlace (regla de Elián del 14/12). */}
         <button type="button" className="boton boton--secundario" onClick={onSinInforme} data-sin-informe>

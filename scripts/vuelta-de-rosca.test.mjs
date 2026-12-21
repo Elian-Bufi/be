@@ -1229,6 +1229,11 @@ test('TEST-AV2-008 · las fichas pasan a una columna si un nombre no entra en me
   assert.match(nutricion, /laQueSigue: \{ borderWidth: 2,/, 'el borde más grueso de la cuenta');
   assert.match(nutricion, /<Icono nombre=\{ICONO_DE_LA_FICHA\[f\.estado\]\} tamano=\{20\}/);
   assert.match(nutricion, /cabezaDeFicha: \{ flexDirection: 'row', alignItems: 'center', gap: 8 \}/);
+  // 17/12 (Elián): el nombre va arriba, a todo el ancho, y la foto con su detalle debajo: al lado de la foto se partía
+  // en sílabas («Al-muer-zo»). La cuenta de arriba mide el nombre con el ícono solo, sin la foto.
+  const ficha = nutricion.slice(nutricion.indexOf('function FichaDeInicio'));
+  assert.ok(ficha.indexOf('estilosDeFichas.cabezaDeFicha') < ficha.indexOf('estilosDeFichas.conMiniatura'), 'el nombre, antes que la fila de la foto');
+  assert.ok(ficha.indexOf('</View>', ficha.indexOf('estilosDeFichas.cabezaDeFicha')) < ficha.indexOf('estilosDeFichas.conMiniatura'), 'el nombre cierra su fila antes de la foto');
   // La propiedad: con dos columnas, la palabra más larga entra en la ficha, del ancho que sea y con la letra que sea.
   for (let ancho = 340; ancho <= 480; ancho += 4) {
     for (const escala of [0.85, 1, ANDROID_115, 1.2, ANDROID_13]) {

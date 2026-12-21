@@ -42,6 +42,7 @@ import {
   ELECCIONES,
   escribir,
   esElUltimoPaso,
+  esPorTiempo,
   estadoEnElFinal,
   diaFijo,
   franjaDe,
@@ -61,6 +62,7 @@ import {
   pasosDelRecorrido,
   pasoSiguiente,
   respuestasIniciales,
+  seAnotaLaDuracion,
   serieDelPlan,
   seRegistraConElPlan,
   textoAntesDeRegistrar,
@@ -68,6 +70,7 @@ import {
   textoDelResumen,
   TEXTOS_DEL_REGISTRO_RAPIDO as T,
   tieneAlgoEscrito,
+  tiempoDelPlan,
   type Contexto,
   type EjercicioRapido,
   type Franja,
@@ -449,9 +452,40 @@ export function PantallaDeRegistroRapido({
         );
       });
     }
-    const unidad = unidadDelEjercicio(p);
     // DL-178: el calentamiento se nombra así y las efectivas, con su número efectivo, como en la sesión.
     const rotulos = rotulosDeLasSeries(p.sets);
+    // 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto duró cada serie, como el cardio, y no pide la carga
+    // ni las repeticiones. El tiempo del plan se ve en gris, como guía: «como el plan» no alcanza (la API pide carga o
+    // repeticiones en una serie del plan, y el tiempo no se infiere).
+    const tiempo = esPorTiempo(p) ? tiempoDelPlan(p) : null;
+    if (tiempo) {
+      return p.sets.map((s, i) => {
+        const rotulo = rotulos[i]!;
+        const serie = e.series[s.setIndex];
+        if (!serie) return null;
+        const error = errores[claveDeSerie(p.prescriptionId, s.setIndex)];
+        const mensaje = error?.tiempo;
+        const accesible = `${T.cuantoDuro} ${rotulo.deLa} de ${p.exerciseName}`;
+        return (
+          <Casilla key={s.setIndex} marcada={serie.hecha} onCambio={(v) => cambiar(marcarSerie(r, p.prescriptionId, s.setIndex, v))} titulo={T.serie(rotulo.numero)} texto={tiempo.texto} error={error?.fila}>
+            {serie.hecha ? (
+              <Campo
+                etiqueta={T.cuantoDuro}
+                ayuda={T.ayudaDeCuantoDuro}
+                value={serie.escrita.tiempo ?? ''}
+                placeholder={tiempo.segundos === null ? '' : textoDeTiempo(tiempo.segundos)}
+                error={mensaje}
+                keyboardType="numbers-and-punctuation"
+                maxLength={8}
+                accessibilityLabel={mensaje ? `${accesible}. Revisá este campo: ${mensaje}` : accesible}
+                onChangeText={(v) => cambiar(escribir(r, p.prescriptionId, s.setIndex, 'tiempo', v))}
+              />
+            ) : null}
+          </Casilla>
+        );
+      });
+    }
+    const unidad = unidadDelEjercicio(p);
     return p.sets.map((s, i) => {
       const rotulo = rotulos[i]!;
       const serie = e.series[s.setIndex];
@@ -650,7 +684,7 @@ export function PantallaDeRegistroRapido({
                   ) : seRegistraConElPlan(p) ? (
                     <Casilla marcada={e.cambio} onCambio={(v) => cambiar(marcarCambio(r, p.prescriptionId, v))} titulo={T.cambieAlgo} texto={T.cambieAlgoDetalle} />
                   ) : (
-                    <Parrafo tenue>{cardioDe(p) ? T.anotarLaDuracionEnElPasoSiguiente : T.anotarEnElPasoSiguiente}</Parrafo>
+                    <Parrafo tenue>{seAnotaLaDuracion(p) ? T.anotarLaDuracionEnElPasoSiguiente : T.anotarEnElPasoSiguiente}</Parrafo>
                   )
                 ) : null}
               </Casilla>
@@ -671,7 +705,7 @@ export function PantallaDeRegistroRapido({
           {ejerciciosConDetalle(ctx, r).map((p) => (
             <View key={p.prescriptionId}>
               <Subtitulo>{p.exerciseName}</Subtitulo>
-              {!seRegistraConElPlan(p) ? <Parrafo tenue>{cardioDe(p) ? T.anotaLaDuracion : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato}</Parrafo> : null}
+              {!seRegistraConElPlan(p) ? <Parrafo tenue>{seAnotaLaDuracion(p) ? T.anotaLaDuracion : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato}</Parrafo> : null}
               {filasDeSeries(p, r.ejercicios[p.prescriptionId]!, false)}
             </View>
           ))}
