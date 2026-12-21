@@ -332,7 +332,10 @@ test('el token va solo al almacenamiento seguro: la lógica no importa ningún a
   assert.match(app, /const credencial: CredencialGuardada = \{ token, identidadId, expiresAt, vigenciaMs: nueva\.vigenciaMs, \.\.\.\(renovacion \? \{ renovacion: renovacionGuardada\(renovacion\) \} : \{\}\) \};/);
   // Revisión del PR 378: por la fila del renovador, en orden con las renovaciones.
   assert.match(app, /const guardado = renovador\.guardar\(credencial\);/);
-  assert.match(app, /if \(alMontar\.estado === 'ninguna'\) void recuperar\(\);/);
+  // Al montar sin sesión, el teléfono recupera la credencial guardada. La app web no guarda ninguna (almacen-seguro.web.ts):
+  // pide la sesión con la cookie de reanudación y, si no hay, sigue igual que el teléfono (PLAN-APP-WEB).
+  assert.match(app, /if \(alMontar\.estado !== 'ninguna'\) return;\s*if \(Platform\.OS !== 'web'\) \{\s*void recuperar\(\);\s*return;\s*\}/);
+  assert.match(app, /void api\.reanudarSesion\(\)\.then\(/);
   const config = readFileSync(resolve(RAIZ, 'apps/mobile/app.config.ts'), 'utf8');
   // Cambió con el encargo de Dirección del 2026-10-06 para el precierre, §4: «excluir del respaldo y de las
   // transferencias de Android los borradores/eventos locales de entrenamiento y mantener las exclusiones existentes de
