@@ -5,7 +5,6 @@
  * Nunca se imprimen valores: solo nombres de variables (08 §32).
  */
 import { direccionDeContacto, esAlcance, PRESUPUESTO_DEL_PROVEEDOR_MS, TipoDePerfilProfesional, type Alcance } from '@be/domain';
-import { esSubredValida } from '../http/confianza-en-proxies';
 
 export const AMBIENTES = ['development', 'test', 'production'] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
@@ -71,11 +70,6 @@ export interface Entorno {
   };
   /** Saltos de proxy confiables para `req.ip` (Express `trust proxy`). Render: 1. */
   readonly saltosDeProxy: number;
-  /**
-   * App web (PLAN-APP-WEB): subredes del reenvío del sitio de la app (TRUST_PROXY_SUBREDES, separadas por comas), en las
-   * que se cree además de los saltos. Vacío: como siempre (http/confianza-en-proxies.ts).
-   */
-  readonly subredesDeProxy: readonly string[];
   /** WP-03 · plazo de caducidad de una solicitud de vínculo (DEUDA_LEGAJO DL-037). 30 días por defecto. */
   readonly caducidadDeSolicitudMs: number;
   /**
@@ -342,8 +336,6 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
 
   const saltosDeProxy = entero(env.TRUST_PROXY_HOPS, 1);
   if (saltosDeProxy === null || saltosDeProxy < 0 || saltosDeProxy > 5) errores.push('TRUST_PROXY_HOPS debe ser un entero entre 0 y 5');
-  const subredesDeProxy = (env.TRUST_PROXY_SUBREDES ?? '').split(',').map((s) => s.trim()).filter((s) => s.length > 0);
-  if (subredesDeProxy.some((s) => !esSubredValida(s))) errores.push('TRUST_PROXY_SUBREDES lleva IP o subredes CIDR separadas por comas');
 
   const diasDeCaducidad = entero(env.SOLICITUD_DE_VINCULO_CADUCIDAD_DIAS, 30);
   if (diasDeCaducidad === null || diasDeCaducidad < 1 || diasDeCaducidad > 365) {
@@ -430,7 +422,6 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
     costoBcrypt: costoBcrypt as number,
     limites,
     saltosDeProxy: saltosDeProxy as number,
-    subredesDeProxy,
     caducidadDeSolicitudMs: (diasDeCaducidad ?? 30) * 24 * 60 * 60 * 1000,
     demoProfesionales,
     proveedores,

@@ -5,7 +5,6 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { HEADER_DE_CAPACIDADES, HEADER_DE_SUPERFICIE, HEADER_IDEMPOTENCY_KEY, HEADER_REQUEST_ID } from '@be/domain';
 import helmet from 'helmet';
 import { AppModule, OpcionesApp } from './app.module';
-import { confianzaEnProxies } from './http/confianza-en-proxies';
 import { esJsonDePlanOReceta, LIMITE_DE_PLANES_Y_RECETAS } from './http/limite-de-cuerpo';
 import { requestId } from './http/request-id';
 import { abrirElContextoDelPedido } from './sesion/sesion-de-la-solicitud';
@@ -20,9 +19,8 @@ const LIMITE_DE_CUERPO = '16kb';
 /** Construye la aplicación con la misma configuración en runtime y en pruebas. */
 export async function crearApp(opciones: OpcionesApp): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.con(opciones), { logger: ['error', 'warn'] });
-  // `req.ip` = cliente real detrás del proxy de la plataforma (evidencia del acto y límite de intentos); también detrás
-  // del reenvío del sitio de la app web, si su subred está configurada (http/confianza-en-proxies.ts).
-  app.set('trust proxy', confianzaEnProxies(opciones.entorno.saltosDeProxy, opciones.entorno.subredesDeProxy));
+  // `req.ip` = cliente real detrás del proxy de la plataforma (evidencia del acto y límite de intentos).
+  app.set('trust proxy', opciones.entorno.saltosDeProxy);
   // Orden: request id, cabeceras de seguridad y CORS ANTES que los body parsers. Un error del parser (JSON inválido,
   // cuerpo mayor que su límite) saltea los middlewares siguientes: si CORS fuera después, el website (cross-origin desde
   // DL-030) vería ese 400 como un error de red y la respuesta saldría sin X-Request-Id.

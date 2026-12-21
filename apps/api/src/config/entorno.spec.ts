@@ -34,7 +34,6 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
         derechos: { maximo: 10, ventanaMs: 3600000 },
       },
       saltosDeProxy: 1,
-      subredesDeProxy: [],
       caducidadDeSolicitudMs: 30 * 24 * 60 * 60 * 1000,
       demoProfesionales: [],
       proveedores: { openFoodFactsUrl: 'https://world.openfoodfacts.org', wgerUrl: 'https://wger.de', presupuestoMs: 5000 },
@@ -319,11 +318,5 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
 
   it('rechaza TRUST_PROXY_HOPS fuera de rango', () => {
     expect(() => leerEntorno({ ...BASE, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
-  });
-
-  it('lee TRUST_PROXY_SUBREDES y rechaza lo que no es una IP o una subred', () => {
-    expect(leerEntorno({ ...BASE, TRUST_PROXY_SUBREDES: ' 10.0.0.0/8, 2001:db8::/32 ' }).subredesDeProxy).toEqual(['10.0.0.0/8', '2001:db8::/32']);
-    expect(leerEntorno(BASE).subredesDeProxy).toEqual([]);
-    expect(() => leerEntorno({ ...BASE, TRUST_PROXY_SUBREDES: '10.0.0.0/8,*' })).toThrow(/TRUST_PROXY_SUBREDES/);
   });
 });
