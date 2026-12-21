@@ -5,7 +5,8 @@ import { errores } from '../http/errores';
  * Concurrencia en la base (WP-03, hallazgos de la revisión adversarial):
  *
  * Orden único de bloqueos. Toda transacción que escribe toma sus filas en este orden:
- *   identidad → verificación/habilitación → (DL-136) invitación de vínculo → solicitud → alcance de vínculo
+ *   identidad → verificación/habilitación → (DL-243) grupo de invitaciones → (DL-136) invitación de vínculo (las de
+ *   un grupo, en el orden del alcance) → solicitud → alcance de vínculo
  *   → consentimiento → acto A3 → (DL-125) acto EVIDENCIA_VISUAL → (WP-04) plan nutricional → versión de plan
  *   → cerrojo de capacidad → Proceso → objetivo → ingesta.
  * La importación controlada no toma ninguno de esos: toma su candidato y, después, el cerrojo de su ítem externo

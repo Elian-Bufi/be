@@ -910,7 +910,7 @@ function Contenido() {
                 <PantallaDeVinculo key={ruta.id} token={sesion.token} identidadId={sesion.identidadId} id={ruta.id} salir={salir} ir={ir} volver={volver} subir={subir} />
               ) : null}
               {ruta.nombre === 'consentimiento' ? (
-                <PantallaDeConsentimiento key={ruta.vinculoId} token={sesion.token} vinculoId={ruta.vinculoId} recienAceptado={ruta.recienAceptado} salir={salir} ir={ir} volver={volver} subir={subir} />
+                <PantallaDeConsentimiento key={(ruta.vinculoIds ?? [ruta.vinculoId]).join(',')} token={sesion.token} vinculoId={ruta.vinculoId} vinculoIds={ruta.vinculoIds} recienAceptado={ruta.recienAceptado} salir={salir} ir={ir} volver={volver} subir={subir} />
               ) : null}
               {/* WP-COMPARTIR (DL-176): la misma pantalla, para todo lo que se puede compartir entre tus profesionales. */}
               {ruta.nombre === 'compartir-todo' ? <PantallaDeConsentimiento key="todo" token={sesion.token} vinculoId={null} salir={salir} ir={ir} volver={volver} subir={subir} /> : null}

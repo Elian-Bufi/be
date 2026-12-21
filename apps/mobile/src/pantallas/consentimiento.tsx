@@ -31,8 +31,14 @@
  *   falta», que abre esta misma pantalla de permisos para ese vínculo. «Ahora no» primero muestra ese aviso, con
  *   «Compartir lo que falta» y «Seguir sin compartir».
  * Las reglas y los textos son del dominio (`permisos-del-vinculo.ts`), los mismos del website.
+ *
+ * DL-243 (ratificada el 2026-12-18): al aceptar una invitación de varias áreas, **una sola pantalla** con todos los
+ * componentes aceptados (`vinculoIds`, del mismo profesional): API-CMP-01 con `relationshipIds` trae el A3 una vez, el B2 de
+ * cada área, los hábitos y las fotos de chequeo una vez por profesional y las fotos de tus comidas solo en Nutrición; un
+ * toque (API-CMP-02, con los mismos `relationshipIds`) escribe todo en una transacción. Cada B2 sigue siendo un acto de su
+ * área, con su texto.
  */
-import { COPY, COPY_COMPARTIR as C, COPY_VINCULO, avisoDeAhoraNo, avisoSinTrabajar, faltaParaTrabajar, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
+import { COPY, COPY_COMPARTIR as C, COPY_INVITACION, COPY_VINCULO, avisoDeAhoraNo, avisoSinTrabajar, faltaParaTrabajar, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { LoQueSeComparte, LoQueYaSeComparte, SalidasDelRechazo, TextosCompletos } from '../compartir';
@@ -48,7 +54,8 @@ type Carga =
   | { readonly tipo: 'cargando' }
   | { readonly tipo: 'no-revelable' }
   | { readonly tipo: 'error'; readonly sinConexion: boolean }
-  | { readonly tipo: 'listo'; readonly propuesta: Propuesta; readonly vinculo: Vinculo | null };
+  /** `vinculos`: el de la pantalla o, DL-243, los de varias áreas del mismo profesional, en el orden en que se aceptaron. */
+  | { readonly tipo: 'listo'; readonly propuesta: Propuesta; readonly vinculos: readonly Vinculo[] };
 type AvisoSinTrabajar = NonNullable<ReturnType<typeof avisoSinTrabajar>>;
 type Acto =
   | { readonly tipo: 'libre' }
@@ -65,6 +72,7 @@ const sinConexion = (r: Resultado<unknown> | null) => r !== null && !r.ok && r.t
 export function PantallaDeConsentimiento({
   token,
   vinculoId,
+  vinculoIds,
   recienAceptado = false,
   salir,
   ir,
@@ -74,6 +82,8 @@ export function PantallaDeConsentimiento({
   token: string;
   /** El componente del vínculo; `null`, «Compartir todo con tus profesionales». */
   vinculoId: string | null;
+  /** DL-243: los componentes aceptados con una invitación de varias áreas (de 2 a 3; el primero es `vinculoId`). */
+  vinculoIds?: readonly string[];
   /** Se llegó aceptando el vínculo: arriba se dice que quedó aceptado. */
   recienAceptado?: boolean;
   salir: (motivo: Salida) => void;
@@ -91,18 +101,25 @@ export function PantallaDeConsentimiento({
   const enCurso = useRef(false);
   const generacion = useRef(0);
 
-  // API-CMP-01 dice qué se comparte y con qué textos; REL-06, cómo está hoy el vínculo (y con quién).
+  // DL-243: con varios componentes, la pantalla es la de todos (`relationshipIds`); con uno, la de siempre. Va como texto
+  // para que un arreglo nuevo en cada dibujo no vuelva a leer.
+  const losVarios = vinculoIds && vinculoIds.length > 1 ? vinculoIds.join(',') : null;
+  const varios = losVarios !== null;
+
+  // API-CMP-01 dice qué se comparte y con qué textos; REL-06, cómo está hoy cada vínculo (y con quién).
   const cargar = useCallback(async () => {
     const esta = ++generacion.current;
     setCarga({ tipo: 'cargando' });
-    const [p, v] = await Promise.all([api.loQueSePuedeCompartir(token, vinculoId), vinculoId ? api.consultarVinculo(token, vinculoId) : Promise.resolve(null)]);
-    if (esta !== generacion.current || sesionPerdida(p) || (v !== null && sesionPerdida(v))) return;
-    if (noRevelable(p) || (v !== null && noRevelable(v))) return setCarga({ tipo: 'no-revelable' });
-    if (!p.ok || (v !== null && !v.ok)) return setCarga({ tipo: 'error', sinConexion: sinConexion(p) || sinConexion(v) });
-    setCarga({ tipo: 'listo', propuesta: p.datos.data, vinculo: v?.ok ? v.datos.data : null });
+    const ids = losVarios ? losVarios.split(',') : vinculoId ? [vinculoId] : [];
+    const componentes = losVarios ? ids : vinculoId;
+    const [p, vs] = await Promise.all([api.loQueSePuedeCompartir(token, componentes), Promise.all(ids.map((id) => api.consultarVinculo(token, id)))]);
+    if (esta !== generacion.current || sesionPerdida(p) || vs.some((v) => sesionPerdida(v))) return;
+    if (noRevelable(p) || vs.some(noRevelable)) return setCarga({ tipo: 'no-revelable' });
+    if (!p.ok || vs.some((v) => !v.ok)) return setCarga({ tipo: 'error', sinConexion: sinConexion(p) || vs.some(sinConexion) });
+    setCarga({ tipo: 'listo', propuesta: p.datos.data, vinculos: vs.flatMap((v) => (v.ok ? [v.datos.data] : [])) });
     setMarcadas(marcadasAlEntrar(p.datos.data.items));
     setEligiendo(false);
-  }, [token, vinculoId, sesionPerdida]);
+  }, [token, vinculoId, losVarios, sesionPerdida]);
 
   useEffect(() => {
     void cargar();
@@ -115,7 +132,7 @@ export function PantallaDeConsentimiento({
     void cargar();
   };
 
-  const nombreDelVinculo = carga.tipo === 'listo' ? (carga.vinculo?.professional.displayName ?? null) : null;
+  const nombreDelVinculo = carga.tipo === 'listo' ? (carga.vinculos[0]?.professional.displayName ?? null) : null;
 
   /** DL-239: «Ahora no» avisa primero qué pasa, si falta algo para trabajar; si no falta nada, sale como siempre. */
   function ahoraNo(p: Propuesta) {
@@ -157,11 +174,14 @@ export function PantallaDeConsentimiento({
     actualizar();
   };
 
-  // El vínculo reemplaza a esta pantalla: si se llegó desde ese vínculo, se vuelve a él; si no, hereda el origen.
-  const irAlVinculo = () => (vinculoId ? ir({ nombre: 'vinculo', id: vinculoId }, 'reemplazar') : volver());
+  // El vínculo reemplaza a esta pantalla: si se llegó desde ese vínculo, se vuelve a él; si no, hereda el origen. DL-243: con
+  // varios componentes, Vínculos, donde están todos.
+  const irAlVinculo = () => (varios ? ir({ nombre: 'vinculos' }, 'reemplazar') : vinculoId ? ir({ nombre: 'vinculo', id: vinculoId }, 'reemplazar') : volver());
+  const textoDeVerVinculo = varios ? COPY_INVITACION.aMedias.irAVinculos : C.verVinculo;
   const irAQuienVeQue = () => ir({ nombre: 'quien-ve-que' }, 'reemplazar');
   const irAPrivacidad = () => ir({ nombre: 'privacidad' });
-  const vinculo = carga.tipo === 'listo' ? carga.vinculo : null;
+  const vinculos = carga.tipo === 'listo' ? carga.vinculos : [];
+  const vinculo = vinculos[0] ?? null;
   const nombre = vinculo?.professional.displayName ?? null;
   const titulo = nombre ? C.titulo(nombre) : C.tarjeta.titulo;
   const aceptado = recienAceptado ? <Aviso tipo="exito" titulo={COPY_VINCULO.vinculoAceptado} /> : null;
@@ -175,7 +195,7 @@ export function PantallaDeConsentimiento({
             <Parrafo key={l}>{l}</Parrafo>
           ))}
           <Parrafo tenue>{C.listoDetalle}</Parrafo>
-          {vinculoId ? <Boton texto={C.verVinculo} onPress={irAlVinculo} /> : null}
+          {vinculoId ? <Boton texto={textoDeVerVinculo} onPress={irAlVinculo} /> : null}
           <Boton texto={C.irAQuienVeQue} tipo="secundario" onPress={irAQuienVeQue} />
         </Aviso>
         {acto.aviso ? (
@@ -226,25 +246,32 @@ export function PantallaDeConsentimiento({
   const rechazo = acto.tipo === 'fallo' ? acto.rechazo : null;
   // DL-239: con lo marcado ahora, si el profesional todavía no va a poder trabajar (cambia al tocar cada casilla).
   const avisoConLoMarcado = avisoSinTrabajar(p.items, marcadas, nombreDelVinculo);
+  const noAceptado = vinculos.find((v) => v.relationshipState !== 'ACEPTADO') ?? null;
 
   return (
     <>
       <Titulo>{titulo}</Titulo>
       {aceptado}
-      <Parrafo>{vinculo ? C.intro(vinculo.professional.displayName, vinculo.scope.code) : C.introDeTodo}</Parrafo>
+      <Parrafo>
+        {vinculo
+          ? vinculos.length > 1
+            ? C.introDeVariasAreas(vinculo.professional.displayName, vinculos.map((v) => v.scope.code))
+            : C.intro(vinculo.professional.displayName, vinculo.scope.code)
+          : C.introDeTodo}
+      </Parrafo>
 
       {ofrecidas.length === 0 ? (
         <>
-          {vinculo && vinculo.relationshipState !== 'ACEPTADO' ? (
+          {noAceptado ? (
             <>
               <Parrafo>{C.vinculoNoAceptado}</Parrafo>
-              <Dato etiqueta="Estado del vínculo" valor={COPY_VINCULO.estadoDeVinculo[vinculo.relationshipState]} />
+              <Dato etiqueta={vinculos.length > 1 ? `Estado del vínculo · ${noAceptado.scope.label}` : 'Estado del vínculo'} valor={COPY_VINCULO.estadoDeVinculo[noAceptado.relationshipState]} />
             </>
           ) : (
             <Aviso tipo="info" titulo={C.nadaPendiente} />
           )}
           <LoQueYaSeComparte cosas={dadas} />
-          {vinculoId ? <Boton texto={C.verVinculo} tipo="secundario" onPress={irAlVinculo} /> : null}
+          {vinculoId ? <Boton texto={textoDeVerVinculo} tipo="secundario" onPress={irAlVinculo} /> : null}
           {/* DL-246 (crítica del 14/12): una acción es un botón, no un texto en el color del acento. */}
           <Boton texto={C.irAQuienVeQue} tipo="secundario" icono="derecha" iconoAlFinal onPress={irAQuienVeQue} />
         </>

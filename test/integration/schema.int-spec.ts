@@ -272,6 +272,9 @@ describe('08 §29 — historia por adición', () => {
     // DL-136 (2026-10-16): las invitaciones de vínculo y cómo terminó cada una
     'invitacion_de_vinculo',
     'resolucion_de_invitacion',
+    // DL-243 (2026-12-18): el grupo de invitaciones (un solo código para varias áreas) y cómo terminó
+    'grupo_de_invitaciones',
+    'resolucion_de_grupo_de_invitaciones',
     // DL-140 (2026-10-16): las notas de coordinación, sus destinatarios y lo que citan
     'nota_de_coordinacion',
     'destinatario_de_nota',
