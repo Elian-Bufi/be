@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- PRUEBA APP WEB (docs/borradores/PLAN-APP-WEB.md): el ancho del teléfono, sin zoom al tocar un campo y con el
+         área segura del iPhone (viewport-fit=cover; la app ya respeta los márgenes con react-native-safe-area-context). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>BE</title>
+    <!-- Instalable: el manifiesto y el ícono para «Agregar a la pantalla de inicio» (Android e iPhone). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#011325" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BE" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        /* El fondo de Azul noche, como el de la ventana de la APK (app.config.ts, FONDO). */
+        background-color: #011325;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>BE necesita JavaScript para funcionar.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
