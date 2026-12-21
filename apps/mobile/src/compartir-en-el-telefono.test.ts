@@ -206,7 +206,8 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
   const leer = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
   test('aceptar lleva a la pantalla única, que lee API-CMP-01 y escribe con un toque (API-CMP-02)', () => {
     const pantalla = leer('pantallas/consentimiento.tsx');
-    expect(pantalla).toContain('api.loQueSePuedeCompartir(token, vinculoId)');
+    // DL-243 (cambia a propósito): `componentes` es el vínculo de la pantalla o los de una invitación de varias áreas.
+    expect(pantalla).toContain('api.loQueSePuedeCompartir(token, componentes)');
     expect(pantalla).toContain('api.compartirLoElegido(token, pedidoDelToque(p, marcadas), intento.actual())');
     expect(pantalla).toContain('<Boton texto={C.elegir} tipo="secundario"');
     // CMP-D8 (ratificado el 19/11): «Elegir qué compartir» y «Ahora no», botones a la vista; ninguno como enlace chico.

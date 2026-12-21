@@ -115,7 +115,10 @@ describe('API-INV-01 y 02 — el profesional invita y ve sus invitaciones', () =
 
     // API-INV-02: la ve sin el token ni el código.
     const lista = await listar(app, pro);
-    expect(lista.data).toEqual([{ invitationId: r.invitationId, scope: r.scope, purpose: r.purpose, state: 'PENDING', createdAt: r.createdAt, expiresAt: r.expiresAt, usedAt: null, revokedAt: null, relationshipRequestId: null }]);
+    // DL-243: la lista dice además de qué grupo es (una suelta, null) y si se salteó.
+    expect(lista.data).toEqual([
+      { invitationId: r.invitationId, scope: r.scope, purpose: r.purpose, state: 'PENDING', createdAt: r.createdAt, expiresAt: r.expiresAt, usedAt: null, revokedAt: null, relationshipRequestId: null, groupId: null, skippedAt: null, skipReason: null },
+    ]);
     expect(JSON.stringify(lista)).not.toContain(r.token);
   });
 
