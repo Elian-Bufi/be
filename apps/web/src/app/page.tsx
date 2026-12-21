@@ -379,20 +379,20 @@ export default function Inicio() {
                   </p>
                   <Lupa
                     archivo="app-la-vez-pasada.webp"
-                    ancho={340}
-                    alto={232}
-                    descripcion="La tarjeta del ejercicio en la sesión: «La vez pasada, vie 13 nov: 125 kg × 3 · RIR 2 (como el plan)» en cada serie, y los enlaces Ver técnica y Sustituir ejercicio."
+                    ancho={680}
+                    alto={640}
+                    descripcion="Las series de un ejercicio en la sesión: dos de calentamiento y la serie 1 tildadas, con su carga, repeticiones, RIR y tiempo, y «como el plan» debajo; abajo, la serie actual con lo indicado: 6 a 8 repeticiones y RIR 2."
                   >
-                    <b>La vez pasada, serie por serie.</b> Antes de cada serie ve qué hizo la última vez y si fue como el plan.
+                    <b>Serie por serie, contra el plan.</b> Cada serie hecha dice si fue como el plan, y la que sigue ya trae lo indicado.
                   </Lupa>
                   <Lupa
                     archivo="app-sesion-en-curso.webp"
-                    ancho={380}
-                    alto={156}
+                    ancho={760}
+                    alto={228}
                     barra
-                    descripcion="La parte de abajo de la sesión en curso: el botón Finalizar entrenamiento y la barra con Pausar, Empezar serie 1 y Siguiente ejercicio."
+                    descripcion="La parte de abajo de la sesión en curso: el descanso, 0:05 de 2:30, y la barra con Pausar, Empezar serie 2 y Siguiente."
                   >
-                    <b>La sesión en curso.</b> Empezar la serie, pausar o pasar al siguiente ejercicio, con un toque.
+                    <b>La sesión en curso.</b> El descanso corre solo. Empezar la serie, pausar o pasar al siguiente ejercicio, con un toque.
                   </Lupa>
                 </div>
                 <Marco
