@@ -381,9 +381,9 @@ export default function Inicio() {
                     archivo="app-la-vez-pasada.webp"
                     ancho={680}
                     alto={640}
-                    descripcion="Las series de un ejercicio en la sesión: dos de calentamiento y la serie 1 tildadas, con su carga, repeticiones, RIR y tiempo, y «como el plan» debajo; abajo, la serie actual con lo indicado: 6 a 8 repeticiones y RIR 2."
+                    descripcion="Las series de un ejercicio en la sesión: dos de calentamiento tildadas «como el plan» y la serie 1 con 7 repeticiones y RIR 2 anotados, cada una con su tiempo; abajo, la serie actual con lo indicado: 6 a 8 repeticiones y RIR 2."
                   >
-                    <b>Serie por serie, contra el plan.</b> Cada serie hecha dice si fue como el plan, y la que sigue ya trae lo indicado.
+                    <b>Serie por serie, con el plan a la vista.</b> Si la hizo como estaba indicada, la tilda y queda «como el plan»; si no, anota lo que hizo. La que sigue ya trae lo indicado.
                   </Lupa>
                   <Lupa
                     archivo="app-sesion-en-curso.webp"
