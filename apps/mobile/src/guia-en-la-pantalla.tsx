@@ -173,7 +173,9 @@ function CapaDeLaGuia({ guia, contenido, alTerminar }: { guia: DefinicionDeGuia;
         {/* El velo, en cuatro partes alrededor del sector; sin sector, entero. */}
         <Velo hueco={hueco} ancho={anchoDeLaPantalla} alto={altoDeLaPantalla} />
         {hueco ? <View pointerEvents="none" style={[estilos.borde, { left: hueco.x, top: hueco.y, width: hueco.ancho, height: hueco.alto, borderRadius: paso.objetivo === OBJETIVO_DE_LA_AYUDA ? hueco.alto / 2 : 18 }]} /> : null}
-        <View style={[estilos.globo, { top: arribaDelGlobo, opacity: altoDelGlobo > 0 ? 1 : 0 }]} onLayout={(e) => setAltoDelGlobo(Math.ceil(e.nativeEvent.layout.height))} accessibilityViewIsModal>
+        {/* El tope de ancho es el mismo que dan los márgenes de 16 en el teléfono; en la web hace falta decirlo: sin él, el
+            texto estira el globo fuera de la pantalla (PLAN-APP-WEB §2.1). */}
+        <View style={[estilos.globo, { top: arribaDelGlobo, opacity: altoDelGlobo > 0 ? 1 : 0, maxWidth: Math.max(0, anchoDeLaPantalla - 32) }]} onLayout={(e) => setAltoDelGlobo(Math.ceil(e.nativeEvent.layout.height))} accessibilityViewIsModal>
           <View accessible accessibilityLabel={etiquetaDelPasoDeLaGuia(indice, pasos)} accessibilityLiveRegion="polite">
             <Text style={estilos.contador}>{controles.contador}</Text>
             <Text style={estilos.titulo} android_hyphenationFrequency="normal">
