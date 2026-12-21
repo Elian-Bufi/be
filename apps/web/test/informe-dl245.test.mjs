@@ -186,8 +186,9 @@ test('D245-04 · al empezar el informe: el enfoque, los sugeridos con datos sin 
   // En la pantalla: los sugeridos siempre (también con un enfoque), CA-01 intacto y el apagado sin «Ver con sus datos».
   const ARMADO = sinComentarios(leer('app/pro/advisees/informe/armado-del-informe.tsx'));
   assert.match(ARMADO, /const sugeridos = useMemo\(\(\) => \(disponibles\.cargando \? \[\] : sugeridosDelArea\(contexto, REGISTRO_DE_GRAFICOS, area\)\), \[disponibles\.cargando, contexto, area\]\);/);
-  assert.match(ARMADO, /candidatosParaEmpezar\(delEnfoque, sugeridos, otros, \(o\) => conDatosEnElPeriodo\(o\.graph, datos, REGISTRO_DE_GRAFICOS\)\)/);
-  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(new Set\(\)\);/, 'CA-01: nada viene marcado');
+  assert.match(ARMADO, /candidatosParaEmpezar\(delEnfoque, sugeridos, otros, \(o\) => conDatosEnElPeriodo\(o\.graph, datos, REGISTRO_DE_GRAFICOS\), marcado\.opciones\)/);
+  // CA-01: nada viene marcado, salvo lo de la bandeja «Para la revisión» (`informe-bandeja.test.mjs`).
+  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(\(\) => marcadosAlEmpezar\(/, 'CA-01: fuera de la bandeja, nada viene marcado');
   assert.match(ARMADO, /disabled=\{apagado\}/);
   assert.match(ARMADO, /\{c\.conDatos \? null : <span className="informe__sin-datos">Sin datos en este período<\/span>\}/);
   assert.match(ARMADO, /\{apagado \? null : \(\s*<button/);

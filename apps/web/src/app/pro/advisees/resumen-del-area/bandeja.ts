@@ -20,8 +20,10 @@
  *   Analizar con lo que lo define (el gráfico, el ejercicio, la medida o las series y el modo). Uno de Analizar lleva
  *   además el título con que se lo vio (con su ejercicio), solo para decirlo en la bandeja: no viaja a la revisión.
  *
- * «Usar en la revisión» abre el formulario de la revisión, que empieza con lo de la bandeja; al registrar la revisión, la
- * bandeja se vacía.
+ * «Usar en la revisión» abre el formulario de la revisión, que empieza con lo de la bandeja; con el informe prendido, el
+ * paso «Empezar» del armado lo pone arriba y tildado (`deLaBandeja`), y cada uno entra como hallazgo con su nota. Las
+ * piezas del Resumen no entran en el informe (lleva gráficos de Analizar) y se dice. Al registrar la revisión, con informe
+ * o sin él, la bandeja se vacía.
  */
 import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto, type CapaQueNoSeDibuja, type GraficoAdjuntable, type GraficoDelEnfoque } from '@be/domain';
 import { useSyncExternalStore } from 'react';

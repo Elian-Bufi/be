@@ -136,6 +136,15 @@
   cursor: default;
 }
 
+/* La nota que escribió en la bandeja «Para la revisión», en su renglón: con ella arranca la explicación del hallazgo. */
+.informe__nota-de-la-bandeja {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
 .informe__sin-datos {
   display: block;
   margin-top: 0.15rem;
