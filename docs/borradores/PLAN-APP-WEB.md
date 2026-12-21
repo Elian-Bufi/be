@@ -6,6 +6,15 @@
 
 **La respuesta corta:** sí. Con cambios chicos, la misma app ya se exporta para la web y anda contra una API local con datos reales de la muestra: la persona entra, ve Inicio, Nutrición, Entrenamiento, Mi evolución y Perfil, empieza un entrenamiento y elige la foto de una comida. Para usarla de verdad faltan cuatro cosas: la sesión segura en el navegador, Google, los avisos y el alojamiento. La que define el plan es la sesión, y depende de tener un dominio propio.
 
+**Actualización del 21/12/2026 (pedido de Elián: «arrancá la app web, es primordial», en Render y sin dominio por ahora):**
+
+- **Sin dominio propio, igual en el mismo sitio.** La app va en su propio sitio estático de Render (`be-app` en `render.yaml`), que reenvía `/api/*` a la API con una regla de reescritura. La app le habla a su mismo sitio (`API_BASE_URL=mismo-origen`), así la cookie de reanudación (DL-147) es del mismo sitio y Safari la guarda. Esto reemplaza la condición del dominio propio de §3.1 para la prueba en `test`.
+- **La sesión vuelve al recargar.** Al abrir, la app pide `POST /auth/sessions/resume` con la cookie; el token sigue solo en la memoria de la pestaña.
+- **El atrás del navegador** hace lo mismo que el botón de Android (`atras-del-navegador.web.ts`).
+- **La IP de la persona.** Detrás del reenvío, la API vería a todos con la IP del reenvío (el motivo de DL-030). La API suma `TRUST_PROXY_SUBREDES`: cree al reenvío solo si su dirección está en esas subredes (`http/confianza-en-proxies.ts`). Vacía, nada cambia. La subred se averigua con el primer despliegue.
+- **Probado en local** con un servidor que imita a Render (estático, reenvío de `/api` y la CSP de `be-app`) contra una copia de la muestra: entra Carolina, recorre Inicio, Nutrición, Entrenamiento, Mi evolución y Perfil, y después de recargar sigue adentro, sin ningún token en `localStorage` ni bloqueos de la CSP.
+- **Falta:** crear el sitio en Render y sumar su origen a `CORS_ALLOWED_ORIGINS`; la subred del reenvío; Google y los avisos (siguen afuera); la revisión pantalla por pantalla en un teléfono real.
+
 ---
 
 ## 1. Qué hicimos en la prueba

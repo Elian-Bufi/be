@@ -179,3 +179,59 @@ services:
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; font-src 'self'; connect-src 'self' https://be-api-hndp.onrender.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+  # App web de la persona (docs/borradores/PLAN-APP-WEB.md; pedido de Elián del 2026-12-21): la misma app de la APK,
+  # exportada para el navegador, en su propio sitio estático y sin dominio propio por ahora.
+  # - /api/* se reenvía a la API: la app le habla a su mismo sitio (API_BASE_URL=mismo-origen), así la cookie de
+  #   reanudación (DL-147) es del mismo sitio y Safari la guarda. Render pasa las cookies y suma la IP de la persona a
+  #   X-Forwarded-For; para que la API la crea, TRUST_PROXY_SUBREDES de be-api lleva la subred del reenvío
+  #   (http/confianza-en-proxies.ts). Hasta configurarla, la API ve a la app web con la IP del reenvío.
+  # - El origen de este sitio va en CORS_ALLOWED_ORIGINS de be-api: la API exige el Origin en la reanudación.
+  # - La CSP es más estrecha que la del website: la app no carga nada de otros sitios ni usa scripts en línea.
+  - type: web
+    name: be-app
+    runtime: static
+    branch: main
+    buildCommand: npm ci -w @be/mobile -w @be/domain --include-workspace-root && npm run build -w @be/domain && npm run web:exportar -w @be/mobile
+    staticPublishPath: ./apps/mobile/dist/web
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/mobile/**
+        - packages/domain/**
+        - package.json
+        - package-lock.json
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_BASE_URL
+        value: mismo-origen
+      - key: APP_ENV
+        value: test
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://be-api-hndp.onrender.com/api/*
+      # La navegación de la app vive en la memoria, no en la URL: cualquier otra ruta abre la app.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
