@@ -4,7 +4,8 @@
  * - Un tarifario: una fila por cada área que se contrata (Nutrición y Entrenamiento) y, abajo, en Azul noche, el pack que
  *   más ahorra (hoy, las dos juntas), con su ahorro. Antropometría va incluida en cualquier suscripción, y lo dice.
  * - «Hacé la cuenta» (`CalculoDePrecios`): las áreas y las personas, y lo que se paga por mes.
- * - Siempre «pesos», con el punto de los miles, y «+ IVA» al lado de cada importe (decisión del 2/12). Por mes, cada 10
+ * - Siempre «pesos», con el punto de los miles. Precio final, sin IVA: BE factura como monotributista (15/12; el «+ IVA»
+ *   del 2/12 quedó sin efecto). Por mes, cada 10
  *   personas. Las promociones no se muestran.
  */
 import { AREA_INCLUIDA, AREAS_QUE_SE_CONTRATAN, ANIO_DE_LOS_PRECIOS, ahorroDelPack, ETIQUETA_DE_ALCANCE, importeEnPesos, packQueMasConviene, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, type Alcance } from '@be/domain';
@@ -34,7 +35,7 @@ export function Precios() {
             </p>
           </div>
           <p className="pt-nota">
-            Precios del programa piloto {ANIO_DE_LOS_PRECIOS}, en pesos argentinos, más IVA. Se cobran por bloques de {PERSONAS_POR_BLOQUE} personas. Pueden
+            Precios del programa piloto {ANIO_DE_LOS_PRECIOS}, en pesos argentinos, precio final, sin IVA. Se cobran por bloques de {PERSONAS_POR_BLOQUE} personas. Pueden
             cambiar.
           </p>
           <div className="pt-acciones">
@@ -52,7 +53,7 @@ export function Precios() {
             <div key={a} className={`pt-tarifa ${CLASE_DEL_AREA[a]}`}>
               <span className="pt-tarifa__nombre">{ETIQUETA_DE_ALCANCE[a]}</span>
               <span className="pt-tarifa__importe">
-                {importeEnPesos(PRECIO_POR_AREA[a])} <small>pesos + IVA</small>
+                {importeEnPesos(PRECIO_POR_AREA[a])} <small>pesos</small>
               </span>
               <span className="pt-tarifa__unidad">
                 por mes, cada {PERSONAS_POR_BLOQUE} personas · con {incluida}
@@ -69,7 +70,7 @@ export function Precios() {
               {p.nombre}
             </span>
             <span className="pt-tarifa__importe">
-              {importeEnPesos(p.pesosPorMes)} <small>pesos + IVA</small>
+              {importeEnPesos(p.pesosPorMes)} <small>pesos</small>
             </span>
             <span className="pt-tarifa__unidad">
               por mes, cada {PERSONAS_POR_BLOQUE} personas · con {incluida}

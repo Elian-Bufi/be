@@ -33,12 +33,13 @@ const PIEZAS = readdirSync(join(WEB, 'src/components/presentacion'))
   .map((n) => [n, leer(`src/components/presentacion/${n}`)]);
 const TODA_LA_PORTADA = [['page.tsx', PORTADA], ...PIEZAS];
 
-test('los precios del dominio son los decididos por Dirección el 13/12: por mes, cada 10 personas, más IVA, con Antropometría incluida', () => {
+test('los precios del dominio son los decididos por Dirección el 13/12: por mes, cada 10 personas, precio final sin IVA, con Antropometría incluida', () => {
   assert.deepEqual(P.PRECIO_POR_AREA, { NUTRICION: 40_000, ENTRENAMIENTO: 40_000 });
   assert.deepEqual(P.AREAS_QUE_SE_CONTRATAN, ['NUTRICION', 'ENTRENAMIENTO']);
   assert.equal(P.AREA_INCLUIDA, 'ANTROPOMETRIA');
   assert.deepEqual(P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, p.pesosPorMes]), [['NUTRICION_Y_ENTRENAMIENTO', 70_000]]);
-  assert.equal(P.PRECIOS_MAS_IVA, true);
+  // 15/12, ratificado por Elián el 21/12: BE factura como monotributista, el precio es final y no suma IVA.
+  assert.equal(P.PRECIOS_MAS_IVA, false);
   assert.equal(P.PERSONAS_POR_BLOQUE, 10);
   assert.equal(P.ANIO_DE_LOS_PRECIOS, 2027);
 });
@@ -53,28 +54,42 @@ test('el ahorro de cada pack sale de los precios, y el destacado es el que más 
   assert.equal(P.importeEnPesos(5_000), '5.000', 'con el punto también en cuatro cifras');
   assert.equal(P.importeEnPesos(110_000), '110.000');
   assert.equal(P.importeEnPesos(800), '800');
+  // Lo que cobra el profesional (21/12): lo escrito, en pesos.
+  assert.equal(P.pesosEscritos('80.000'), 80_000);
+  assert.equal(P.pesosEscritos('$ 1.500'), 1_500);
+  assert.equal(P.pesosEscritos(''), null);
+  assert.equal(P.pesosEscritos('abc'), null);
+  assert.equal(P.pesosEscritos('99999999999'), P.COBRO_MAXIMO_POR_PERSONA);
+  assert.equal(P.conIvaDeBe, undefined, 'sin IVA: no hay cuenta con IVA');
+  assert.equal(P.IVA_DE_BE, undefined);
 });
 test('ningún precio se escribe a mano en la portada: salen del dominio, siempre en «pesos» y sin el signo', () => {
   for (const [nombre, texto] of TODA_LA_PORTADA) {
     assert.doesNotMatch(texto, /\b\d{1,3}\.000\b|\b\d{2}_000\b|\$\s?\d|ARS/, nombre);
   }
-  // Más IVA (decisión del 2/12): lo dice al lado de cada importe.
-  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\} <small>pesos \+ IVA<\/small>/);
-  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\} <small>pesos \+ IVA<\/small>/);
+  // Precio final, sin IVA (15/12, ratificado el 21/12): ningún «+ IVA» en la portada.
+  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto.replace(/\/\*[\s\S]*?\*\//g, ''), /\+ IVA|más IVA|conIvaDeBe/, nombre);
+  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\} <small>pesos<\/small>/);
+  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\} <small>pesos<\/small>/);
   assert.match(PRECIOS, /importeEnPesos\(ahorroDelPack\(p\)\)\} pesos menos que por separado/);
   assert.match(PRECIOS, /por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
-  assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos, más IVA\./);
+  assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos, precio final, sin IVA\./);
   // El «desde» de la portada es el área más barata, del dominio.
   assert.match(PORTADA, /importeEnPesos\(Math\.min\(\.\.\.AREAS_QUE_SE_CONTRATAN\.map\(\(a\) => PRECIO_POR_AREA\[a\]\)\)\)/);
   // Antropometría va incluida: lo dicen el tarifario y la cuenta, sin precio propio.
   assert.match(PRECIOS, /\{incluida\} va incluida en cualquier suscripción/);
   assert.doesNotMatch(PRECIOS, /PRECIO_POR_AREA\[AREA_INCLUIDA\]/);
-  assert.match(PORTADA, /Desde \{desde\} pesos \+ IVA por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
+  assert.match(PORTADA, /Desde \{desde\} pesos por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
   // «Hacé la cuenta»: los precios, los bloques y los packs, del dominio.
   const cuenta = PIEZAS.find(([n]) => n === 'calculo-de-precios.tsx')[1];
   assert.match(cuenta, /Math\.ceil\(personas \/ PERSONAS_POR_BLOQUE\)/);
   assert.match(cuenta, /pack \? pack\.pesosPorMes : areas\.reduce\(\(s, a\) => s \+ PRECIO_POR_AREA\[a\], 0\)/);
-  assert.match(cuenta, /<b>\{importeEnPesos\(porBloque \* bloques\)\}<\/b> pesos \+ IVA por mes/);
+  assert.match(cuenta, /const costo = porBloque \* bloques;/);
+  assert.match(cuenta, /<b>\{importeEnPesos\(costo\)\}<\/b> pesos por mes/);
+  // Lo que cobra por persona (pedido de Elián, 21/12): lo cobrado en el mes y lo que queda después de BE, sin inventar un precio.
+  assert.match(cuenta, /const cobrado = cobro === null \? null : cobro \* personas;/);
+  assert.match(cuenta, /importeEnPesos\(cobrado - costo\)/);
+  assert.match(cuenta, /useState\(''\)/);
 });
 
 /** El ancho y el alto de un WebP, de su cabecera (VP8, VP8L o VP8X). */
