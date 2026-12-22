@@ -16,6 +16,7 @@ import { LaminaDeMuestra } from '../components/presentacion/lamina-de-muestra';
 import { epley, numero, RANGO_DEL_PLAN, SERIES_DE_NOVIEMBRE } from '../components/presentacion/muestra';
 import { MuestraEnElTiempo } from '../components/presentacion/muestra-en-el-tiempo';
 import { Precios } from '../components/presentacion/precios';
+import { SalidasDeLaRevision } from '../components/presentacion/salidas-de-la-revision';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../lib/ambiente';
 import { COPY_DESCARGA } from '../lib/descarga-de-la-app';
 import { LETRAS_DE_LA_PORTADA } from '../letra/letra-de-la-portada';
@@ -65,6 +66,7 @@ export default function Inicio() {
               <a href="#tiempo">En el tiempo</a>
               <a href="#areas">Las áreas</a>
               <a href="#app">La app</a>
+              <a href="#revisiones">Las revisiones</a>
               <a href="#precios">Precios</a>
               <a href="#preguntas">Preguntas</a>
             </nav>
@@ -502,29 +504,31 @@ export default function Inicio() {
                 <span>Un ejemplo, paso a paso</span>Si hizo otro ejercicio que el planificado
               </p>
               <CarruselDeTelefonos etiqueta="Si hizo otro ejercicio: tres pantallas de la app" pasos={['Ver la rutina', 'Sustituir un ejercicio', 'Elegir del catálogo']}>
-                <PasoDeLaApp numero="01" titulo="Ver la rutina" texto="Los ejercicios de la sesión, cuántas series lleva de cada uno y su técnica, sin salir de la sesión.">
+                <PasoDeLaApp numero="01" titulo="Ver la rutina" texto="Los ejercicios de la sesión, lo indicado en cada serie y cuántas lleva hechas, sin salir de la sesión.">
                   <Telefono
                     archivo="app-ver-la-rutina.webp"
-                    ancho={364}
-                    alto={430}
-                    descripcion="La app durante una sesión: «Piernas A», con la sentadilla como ejercicio activo, 0 de 4 series registradas, y las zancadas, 0 de 3; enlaces Ver técnica y botones Pasar a este ejercicio y Volver a la sesión."
+                    ancho={824}
+                    alto={1784}
+                    llena
+                    descripcion="La app durante una sesión: «Día 1», con la caminata, la sentadilla trasera con barra, marcada «Ahora», y el press de banca con mancuernas; cada uno con su imagen, lo indicado en cada serie, cuántas registró y Ver técnica."
                   />
                 </PasoDeLaApp>
-                <PasoDeLaApp numero="02" titulo="Sustituir un ejercicio" texto="Si hizo otro, lo busca y lo registra en su lugar. Lo planificado no cambia." centro>
+                <PasoDeLaApp numero="02" titulo="Sustituir un ejercicio" texto="Si hizo otro, BE le propone los que trabajan el mismo músculo. Lo planificado no cambia." centro>
                   <Telefono
                     archivo="app-sustituir-ejercicio.webp"
-                    ancho={353}
-                    alto={398}
-                    descripcion="«Sustituir ejercicio»: planificado, sentadilla. Buscá el ejercicio que hiciste en lugar del planificado; vale para todas las series de este ejercicio en esta sesión. Lo planificado no cambia, y el plan de cada serie sigue siendo el suyo. Un campo de búsqueda y los botones Buscar y Volver a la sesión."
+                    ancho={824}
+                    alto={1784}
+                    llena
+                    descripcion="«Sustituir ejercicio»: planificado, sentadilla trasera con barra. Un campo para buscar el que hizo y, debajo, los que trabajan el mismo músculo: subidas al cajón, sentadilla al cajón, sentadilla hack en máquina, hip thrust con barra y otros."
                   />
                 </PasoDeLaApp>
-                <PasoDeLaApp numero="03" titulo="Elegir del catálogo" texto="Busca por nombre y confirma el que hizo, entre los ejercicios del catálogo de BE.">
+                <PasoDeLaApp numero="03" titulo="Elegir del catálogo" texto="O lo busca por su nombre, entre los ejercicios del catálogo de BE.">
                   <Telefono
                     archivo="app-elegir-del-catalogo.webp"
-                    ancho={332}
-                    alto={538}
+                    ancho={824}
+                    alto={1784}
                     llena
-                    descripcion="La búsqueda «Abdominal» con sus resultados del catálogo: abdominales completos, giro ruso, abdominales crunch, en banco inclinado, en bicicleta, crunch en polea y rueda abdominal, cada uno con su botón para confirmar la sustitución."
+                    descripcion="La búsqueda «prensa» en «Sustituir ejercicio», con sus dos resultados del catálogo: prensa de piernas y gemelos en prensa."
                   />
                 </PasoDeLaApp>
               </CarruselDeTelefonos>
@@ -583,10 +587,37 @@ export default function Inicio() {
             </div>
           </section>
 
-          {/* ============ 05 · En tres pasos (blanco) ============ */}
-          <section className="pt-banda pt-seccion" aria-labelledby="titulo-pasos">
+          {/* ============ 05 · Las revisiones (blanco) ============ */}
+          <section id="revisiones" className="pt-banda pt-seccion" aria-labelledby="titulo-revisiones">
             <div className="pt-envase">
-              <Cabeza numero="05" antetitulo="Cómo funciona" id="titulo-pasos" titulo="En tres pasos" partida>
+              <Cabeza
+                numero="05"
+                antetitulo="Las revisiones"
+                id="titulo-revisiones"
+                titulo={
+                  <>
+                    Tu trabajo, como lo ve <span className="pt-serif">la persona</span>
+                  </>
+                }
+                partida
+              >
+                El análisis que hacés casi nunca se ve. En BE, cada revisión termina en algo que podés mostrar: la persona entiende qué cambió, por qué ajustaste y
+                qué sigue.
+              </Cabeza>
+              <SalidasDeLaRevision />
+              <ul className="pt-claves pt-claves--revisiones">
+                <Clave titulo="Se ve lo que pensaste">Elegís el gráfico, señalás el tramo que importa y escribís qué ves ahí.</Clave>
+                <Clave titulo="Cada ajuste, con su porqué">La persona no recibe un plan nuevo y nada más: sabe por qué cambió.</Clave>
+                <Clave titulo="Partís de lo que ya está">Las comidas, las sesiones y las tomas del período llegan ordenadas, con sus fechas.</Clave>
+                <Clave titulo="Se lleva algo tuyo">Un informe con tu nombre, para volver a mirar entre una consulta y la otra.</Clave>
+              </ul>
+            </div>
+          </section>
+
+          {/* ============ 06 · En tres pasos (blanco) ============ */}
+          <section className="pt-banda pt-seccion pt-borde-arriba" aria-labelledby="titulo-pasos">
+            <div className="pt-envase">
+              <Cabeza numero="06" antetitulo="Cómo funciona" id="titulo-pasos" titulo="En tres pasos" partida>
                 Sin instalar nada de tu lado: tu espacio está en el navegador.
               </Cabeza>
               <ol className="pt-pasos">
@@ -603,13 +634,13 @@ export default function Inicio() {
             </div>
           </section>
 
-          {/* ============ 06 · Precios (blanco) ============ */}
+          {/* ============ 07 · Precios (blanco) ============ */}
           <Precios />
 
-          {/* ============ 07 · Preguntas (blanco) ============ */}
+          {/* ============ 08 · Preguntas (blanco) ============ */}
           <section id="preguntas" className="pt-banda pt-seccion pt-borde-arriba" aria-labelledby="titulo-preguntas">
             <div className="pt-envase pt-preguntas">
-              <Cabeza numero="07" antetitulo="Preguntas frecuentes" id="titulo-preguntas" titulo="Lo que más nos preguntan" />
+              <Cabeza numero="08" antetitulo="Preguntas frecuentes" id="titulo-preguntas" titulo="Lo que más nos preguntan" />
               <div>
                 <Pregunta titulo="¿Qué necesito instalar?" abierta>
                   Nada: usás BE desde el navegador de tu compu. La persona baja la app para Android desde esta página.

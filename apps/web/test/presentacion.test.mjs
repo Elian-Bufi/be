@@ -115,7 +115,8 @@ test('cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su 
     // La esfera, escrita en su lugar.
     for (const m of texto.matchAll(/src="\/presentacion\/([^"]+)"\s+width=\{(\d+)\}\s+height=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
   }
-  assert.equal(imagenes.length, 16);
+  // 19 desde el 22/12: se suman las tres salidas de una revisión (la presentación, el PDF y una imagen).
+  assert.equal(imagenes.length, 19);
   const carpeta = join(WEB, 'public/presentacion');
   assert.deepEqual(readdirSync(carpeta).sort(), imagenes.map((c) => c.archivo).sort(), 'ninguna imagen de más ni de menos');
   for (const c of imagenes) {
@@ -137,7 +138,7 @@ test('cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su 
   }
   // Cada imagen con su descripción: nada de «captura» o «imagen» a secas.
   const descripciones = TODA_LA_PORTADA.flatMap(([, texto]) => [...texto.matchAll(/descripcion="([^"]+)"/g)].map((m) => m[1]));
-  assert.equal(descripciones.length, 11);
+  assert.equal(descripciones.length, 14);
   for (const d of descripciones) assert.ok(d.length > 60, d);
 });
 
@@ -154,6 +155,14 @@ test('las láminas son imágenes con su título y su resumen, y las que tienen t
   assert.match(MUESTRA, /role="img"\s+aria-labelledby=\{`pt-panel-\$\{p\.clave\}`\}/);
   assert.match(MUESTRA, /aria-pressed=\{i === sel\}/);
   assert.match(MUESTRA, /<div className="pt-lectura" aria-live="polite">/);
+});
+
+test('las revisiones: lo que la persona se lleva, con las tres salidas del informe, y ninguna promesa que BE no cumpla', () => {
+  assert.match(PORTADA, /id="revisiones"[\s\S]*Tu trabajo, como lo ve/);
+  assert.match(PORTADA, /href="#revisiones"/, 'se llega desde el menú');
+  const salidas = PIEZAS.find(([n]) => n === 'salidas-de-la-revision.tsx')[1];
+  for (const que of ['La presentación.', 'El PDF.', 'Las imágenes.']) assert.ok(salidas.includes(`<b>${que}</b>`), que);
+  assert.doesNotMatch(salidas + PORTADA, /más pacientes|vas a cobrar más|te garantiza/i);
 });
 
 test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y los avisos de prueba', () => {

@@ -27,7 +27,7 @@ export function Precios() {
         <div className="pt-precios__izq">
           <div className="pt-cabeza">
             <p className="pt-regla">
-              <b>06</b>Precios
+              <b>07</b>Precios
             </p>
             <h2 id="titulo-precios">Pagás por las áreas en que trabajás</h2>
             <p className="pt-bajada">
