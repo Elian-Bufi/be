@@ -655,7 +655,8 @@ export type EntradaDeLineaDeTiempo = z.infer<typeof EntradaDeLineaDeTiempoSchema
 
 /**
  * Cuántas entradas tiene el período en el conjunto autorizado, **antes de los filtros**, por tipo y por rasgo de calidad:
- * la cobertura del Resumen sale de una sola lectura. Un alcance denegado no aporta a ningún conteo (TEST-DSH-002).
+ * la cobertura del Resumen sale de una sola lectura. Un alcance denegado no aporta a ningún conteo (TEST-DSH-002). Con
+ * `counts=matching` (DL-249), solo las que cumplen los filtros: es lo que pide quien no usa los del período.
  */
 export const ConteosDelPeriodoSchema = z.strictObject({
   byEventType: z.array(z.strictObject({ eventType: TipoDeEventoSchema, count: z.number().int().positive() })),
@@ -676,7 +677,7 @@ export type NovedadDesde = z.infer<typeof NovedadDesdeSchema>;
 
 /**
  * Los conteos de novedades desde el corte `since`, en el conjunto autorizado y en el período, antes de los demás filtros
- * (como `periodCounts`). Solo se informan si la consulta pidió un corte.
+ * (como `periodCounts`; con `counts=matching`, después). Solo se informan si la consulta pidió un corte.
  */
 export const NovedadesDesdeSchema = z.strictObject({
   since: Instante,

@@ -85,6 +85,11 @@ describe('Desde la última revisión: corte por área, novedades y aplicación',
     expect(conCorte.entries.every((e) => e.eventType === 'MEAL_RECORDED')).toBe(true);
     // Los conteos del período no cambian con el corte: son antes de los filtros.
     expect(conCorte.periodCounts).toEqual((await linea('?limit=1')).periodCounts);
+    // DL-249: lo que pide el Resumen del profesional. Con `counts=matching`, las mismas novedades, y el conteo es de ellas.
+    const delResumen = await linea(`?domain=NUTRITION&since=${desde}&counts=matching&limit=1`);
+    expect(delResumen.sinceCounts).toEqual(conCorte.sinceCounts);
+    expect(delResumen.totalMatching).toBe(3);
+    expect(delResumen.periodCounts.byEventType).toEqual([{ eventType: 'MEAL_RECORDED', count: 3 }]);
     // Sin corte, la extensión no aparece.
     expect((await linea('?limit=1')).sinceCounts).toBeNull();
     // La búsqueda por cuerpo acepta el mismo corte.

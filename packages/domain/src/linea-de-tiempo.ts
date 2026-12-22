@@ -263,8 +263,21 @@ export const DOMINIO_DE_TIPO_DE_EVENTO: Readonly<Record<TipoDeEvento, DominioDeA
 export const NOMBRE_DE_DOMINIO: Readonly<Record<DominioDeAnalisis, string>> = { NUTRITION: 'Nutrición', TRAINING: 'Entrenamiento', ANTHROPOMETRY: 'Antropometría' };
 
 /**
- * Los conteos del período, antes de los filtros: por tipo, por rasgo de calidad y cuántas se cargaron otro día. Solo
- * figuran los tipos y rasgos presentes, en el orden del contrato (no en el de aparición), para que la respuesta sea estable.
+ * Si, con estos filtros de área y de tipo, puede aparecer alguna entrada de estos tipos. La API lo usa para no leer una
+ * fuente que los filtros descartan entera (DL-249): pedir las notas del equipo no tiene que leer un año de comidas. Un tipo
+ * sin área fija lo descarta solo el filtro de tipo. Donde responde que no, `cumpleFiltros` también dice que no.
+ */
+export function puedenAparecer(tipos: readonly TipoDeEvento[], f: Pick<FiltrosDeLineaDeTiempo, 'dominios' | 'tipos'>): boolean {
+  return tipos.some((t) => {
+    const area = DOMINIO_DE_TIPO_DE_EVENTO[t];
+    return (!f.tipos?.length || f.tipos.includes(t)) && (area === null || !f.dominios?.length || f.dominios.includes(area));
+  });
+}
+
+/**
+ * Los conteos de un conjunto de entradas: por tipo, por rasgo de calidad y cuántas se cargaron otro día. La API los da del
+ * período, antes de los filtros, o (DL-249) solo de lo que los cumple. Solo figuran los tipos y rasgos presentes, en el
+ * orden del contrato (no en el de aparición), para que la respuesta sea estable.
  */
 export function conteosDelPeriodo(entradas: readonly EntradaDeLineaDeTiempo[]): ConteosDelPeriodo {
   const porTipo = new Map<TipoDeEvento, number>();

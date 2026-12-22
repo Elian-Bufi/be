@@ -75,6 +75,9 @@ test('cliente: el texto buscado en la línea de tiempo viaja en el cuerpo de un 
   assert.equal(llamadas[1]!.url, `https://api.example.invalid/api/v1/advisees/${asesorado}/timeline?periodStart=2026-09-01`);
   assert.equal(llamadas[1]!.init.body, undefined);
   assert.ok(llamadas.every((l) => !/nombre|propio|cena/i.test(l.url)));
+  // DL-249: `counts` es una de las claves declaradas, así que llega a la API.
+  await cliente.lineaDeTiempo('token', asesorado, { type: 'COORDINATION_NOTE_RECORDED', counts: 'matching', limit: '3' });
+  assert.equal(llamadas[2]!.url, `https://api.example.invalid/api/v1/advisees/${asesorado}/timeline?type=COORDINATION_NOTE_RECORDED&counts=matching&limit=3`);
 });
 
 // ─── Lecturas compartidas (la carga rápida del website, 2026-12-09) ──────────────────────────────

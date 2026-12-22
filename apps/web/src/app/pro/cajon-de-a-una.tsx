@@ -132,7 +132,7 @@ export function CajonDeAUna({
       const entrada = actual.domain === 'anthropometry' ? null : dominios[actual.domain];
       const corte = entrada && entrada.available ? (entrada.summary?.lastReview?.recordedAt ?? null) : null;
       if (!corte) return setLectura({ tipo: 'listo', clave, dominios, novedades: null, leidoDesde: anio, porAplicar: null });
-      const t = await api.lineaDeTiempo(token, actual.advisee.identityId, { periodStart: anio, periodEnd: hoyCivil, domain: DOMINIO[actual.domain], since: corte, limit: '1' });
+      const t = await api.lineaDeTiempo(token, actual.advisee.identityId, { periodStart: anio, periodEnd: hoyCivil, domain: DOMINIO[actual.domain], since: corte, counts: 'matching', limit: '1' });
       if (!vigente || sesionPerdida(t)) return;
       setLectura({ tipo: 'listo', clave, dominios, novedades: t.ok ? t.datos.data.sinceCounts : null, leidoDesde: anio, porAplicar: null });
     })();

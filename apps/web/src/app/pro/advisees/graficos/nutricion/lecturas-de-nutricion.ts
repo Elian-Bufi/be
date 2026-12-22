@@ -81,7 +81,7 @@ export async function leerDiasCargadosDespues(l: LecturaBase, desde: string, has
   const r = await compartirLecturaEnCurso(`tarde|${l.asesoradoId}|${desde}|${hasta}`, () =>
     todasLasPaginas(
       async (f) => {
-        const pagina = await limitarLectura(() => api.lineaDeTiempo(l.token, l.asesoradoId, { periodStart: desde, periodEnd: hasta, domain: 'NUTRITION', type: 'MEAL_RECORDED', late: 'true', ...f }));
+        const pagina = await limitarLectura(() => api.lineaDeTiempo(l.token, l.asesoradoId, { periodStart: desde, periodEnd: hasta, domain: 'NUTRITION', type: 'MEAL_RECORDED', late: 'true', counts: 'matching', ...f }));
         return pagina.ok ? { ok: true as const, datos: { data: pagina.datos.data.entries, page: pagina.datos.page } } : pagina;
       },
       { limite: 50, maximoDePaginas: 10 },

@@ -113,7 +113,7 @@ export function VistaDeRegistros() {
     async (periodo: Contexto['period'], esta: number) => {
       const res = await todasLasPaginas(
         async (f) => {
-          const pagina = await api.lineaDeTiempo(token, asesoradoId, { periodStart: periodo.start, periodEnd: periodo.end, domain: 'NUTRITION', type: 'MEAL_RECORDED', ...f });
+          const pagina = await api.lineaDeTiempo(token, asesoradoId, { periodStart: periodo.start, periodEnd: periodo.end, domain: 'NUTRITION', type: 'MEAL_RECORDED', counts: 'matching', ...f });
           // La línea de tiempo trae sus entradas adentro de `data`: se le da la forma de una lista por páginas.
           return pagina.ok ? { ok: true as const, datos: { data: pagina.datos.data.entries, page: pagina.datos.page } } : pagina;
         },
