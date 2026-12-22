@@ -38,7 +38,7 @@ export function NotasRecientesDelEquipo() {
   const id = useId();
   const hoy = hoyEn();
   const { lectura, recargar } = useLectura<LineaDeTiempoResponse>(`notas-del-equipo|${asesoradoId}|${hoy}`, () =>
-    api.lineaDeTiempo(token, asesoradoId, { periodStart: restarDias(hoy, 365), periodEnd: hoy, type: TIPO, counts: 'matching', limit: String(RECIENTES) }),
+    api.lineaDeTiempo(token, asesoradoId, { periodStart: restarDias(hoy, 365), periodEnd: hoy, type: TIPO, limit: String(RECIENTES) }),
   );
   const notas = lectura.tipo === 'listo' ? lectura.datos.data.entries : [];
   const total = lectura.tipo === 'listo' ? lectura.datos.data.totalMatching : 0;

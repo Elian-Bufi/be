@@ -419,7 +419,7 @@ async function leerLasPaginas(
       paginas++;
       const deEstaPagina: string | null = cursor;
       const r: Resultado<LineaDeTiempoResponse> = await limitarLectura(() =>
-        api.lineaDeTiempo(p.token, p.asesoradoId, { ...filtro, periodStart: tramo.desde, periodEnd: tramo.hasta, counts: 'matching', limit: String(POR_PAGINA), ...(deEstaPagina ? { cursor: deEstaPagina } : {}) }),
+        api.lineaDeTiempo(p.token, p.asesoradoId, { ...filtro, periodStart: tramo.desde, periodEnd: tramo.hasta, limit: String(POR_PAGINA), ...(deEstaPagina ? { cursor: deEstaPagina } : {}) }),
       );
       if (!r.ok) return { falla: r };
       entradas.push(...r.datos.data.entries);

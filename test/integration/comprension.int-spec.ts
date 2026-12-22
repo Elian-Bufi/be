@@ -16,6 +16,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { BusquedaEnCatalogoResponseSchema, DashboardResponseSchema, LineaDeTiempoResponseSchema, ListaDeCatalogoResponseSchema, ProyeccionResponseSchema } from '@be/domain';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
+import { leerSoloLoFiltradoDaLoMismo } from './soporte-linea-de-tiempo';
 import { circuitoConPlanActivo, cuerpoDeRevision } from './soporte-nutricion';
 
 let app: INestApplication;
@@ -90,6 +91,8 @@ describe('Desde la última revisión: corte por área, novedades y aplicación',
     expect(delResumen.sinceCounts).toEqual(conCorte.sinceCounts);
     expect(delResumen.totalMatching).toBe(3);
     expect(delResumen.periodCounts.byEventType).toEqual([{ eventType: 'MEAL_RECORDED', count: 3 }]);
+    // Con una revisión adentro del período: contar solo lo filtrado trae las mismas entradas, también pidiendo las revisiones.
+    expect(await leerSoloLoFiltradoDaLoMismo(app, c.pro, c.ase.id)).toBeGreaterThanOrEqual(6);
     // Sin corte, la extensión no aparece.
     expect((await linea('?limit=1')).sinceCounts).toBeNull();
     // La búsqueda por cuerpo acepta el mismo corte.

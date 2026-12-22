@@ -81,7 +81,6 @@ export function HitosDelPeriodo({
         periodEnd: hoy,
         domain: DOMINIO[area],
         type: TIPOS_DE_HITO_DE_LAS_REVISIONES[area].join(','),
-        counts: 'matching',
         limit: '50',
         ...(desdeAca ? { cursor: desdeAca } : {}),
       });
