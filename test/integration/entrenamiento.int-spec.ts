@@ -12,6 +12,7 @@ import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
 import { a3Vigente, prepararAsesorado, prepararProfesional, revocarB2, vinculoCompleto } from './soporte-vinculo';
+import { EjecucionesDeEntrenamientoService } from '../../apps/api/src/entrenamiento/ejecuciones.service';
 import { PrismaService } from '../../apps/api/src/prisma/prisma.service';
 import { ProcesoService } from '../../apps/api/src/proceso/proceso.service';
 import {
@@ -806,6 +807,30 @@ describe('UC-P18 · contexto de revisión (RF-045; API-TRN-21)', () => {
     const c = await conSesionRegistrada('ctx');
     const texto = JSON.stringify((await contextoDe(c).expect(200)).body).toLowerCase();
     for (const prohibido of ['volume', 'score', 'compliance', 'adherence', 'personalrecord', '"pr"', 'musclemap']) expect(texto).not.toContain(prohibido);
+  });
+});
+
+describe('Las sesiones de un período se leen en lote (API-TRN-21 y API-TRN-19-LISTA)', () => {
+  it('con dos sesiones hay una sola lectura, y salen las dos en su orden, con lo que registró cada una', async () => {
+    const c = await conSesionRegistrada('ctx-lote');
+    const b = (await borradorDe(c.ase.token, c.borradorB).expect(201)).body.data;
+    const v = (await guardar(c.ase.token, b.draftId, b.version, { sessionCondition: 'NOT_COMPLETED' }).expect(200)).body.data;
+    const segunda = (await confirmar(c.ase.token, b.draftId, v.version).expect(201)).body.data.executionId as string;
+    const condiciones = (l: { executionId: string; original: { sessionCondition: string } }[]) => l.map((x) => [x.executionId, x.original.sessionCondition]);
+    const enLote = jest.spyOn(app.get(EjecucionesDeEntrenamientoService), 'ejecucionesApi');
+    try {
+      // Lo que lee el profesional para revisar: del más viejo al más nuevo.
+      const contexto = await contextoDe(c).expect(200);
+      expect(condiciones(contexto.body.data.registeredExecutions)).toEqual([[c.executionId, 'COMPLETED'], [segunda, 'NOT_COMPLETED']]);
+      expect(enLote).toHaveBeenCalledTimes(1);
+      enLote.mockClear();
+      // El historial de la persona, en la app: del más nuevo al más viejo.
+      const historial = await conSesion(app, c.ase.token).get(`/api/v1/me/training/executions?periodStart=${c.fecha}&periodEnd=${c.fecha}`).expect(200);
+      expect(condiciones(historial.body.data.executions)).toEqual([[segunda, 'NOT_COMPLETED'], [c.executionId, 'COMPLETED']]);
+      expect(enLote).toHaveBeenCalledTimes(1);
+    } finally {
+      enLote.mockRestore();
+    }
   });
 });
 

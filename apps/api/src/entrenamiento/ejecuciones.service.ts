@@ -550,8 +550,7 @@ export class EjecucionesDeEntrenamientoService {
           orderBy: [{ fechaLocal: "desc" }, { momentoDeOcurrencia: "desc" }, { id: "desc" }],
           take: MAXIMO_DE_HISTORIAL,
         });
-        const executions: EjecucionDeEntrenamiento[] = [];
-        for (const f of filas) executions.push(await this.ejecucionApi(tx, f.id));
+        const executions = await this.ejecucionesApi(tx, filas.map((f) => f.id));
         return { data: { period: { start: periodStart, end: periodEnd, timeZone: zona }, executions } };
       },
     });
