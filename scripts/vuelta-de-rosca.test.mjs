@@ -914,7 +914,9 @@ test('TEST-AV2-006 · la campana: un punto sin número, y el número en el nombr
 
 test('TEST-AV2-006 · la cabecera: transparente, una fila de 48 dp, el logo con nombre en las raíces, «Volver» en un detalle y el ambiente', () => {
   const cabecera = sinComentarios(leer('cabecera.tsx'));
-  assert.match(cabecera, /cabecera: \{ paddingTop: Constants\.statusBarHeight \+ 2 \},/, 'sin fondo ni línea abajo');
+  // Sin fondo ni línea abajo; arriba, el lugar de la hora: Constants.statusBarHeight en el teléfono y el área segura en la web.
+  assert.match(cabecera, /Platform\.OS === 'web' \? insets\.top : Constants\.statusBarHeight/, 'arriba, el lugar de la barra del sistema');
+  assert.match(cabecera, /<View style=\{\{ paddingTop: barraDelSistema \+ 2 \}\}>/, 'sin fondo ni línea abajo');
   assert.match(cabecera, /fila: \{[^}]*minHeight: 48/);
   assert.match(cabecera, /\{volverA \? \([\s\S]*?\) : conLogo \? \(\s*<Logo \/>\s*\) : null\}/, 'a la izquierda: «Volver» en un detalle o el logo en una raíz');
   assert.match(cabecera, /<View style=\{estilos\.logo\} accessible accessibilityLabel="BE">/, 'el logo es accesible y se llama «BE»');

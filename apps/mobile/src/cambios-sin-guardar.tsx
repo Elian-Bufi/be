@@ -14,6 +14,8 @@
  */
 import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
 import { Alert } from 'react-native';
+import { avisarAlCerrarLaPestana } from './aviso-al-cerrar';
+import { avisarMientrasHayCambios } from './aviso-mientras-hay-cambios';
 import type { RegistroDeCambios } from './registro-de-cambios';
 
 const Contexto = createContext<RegistroDeCambios | null>(null);
@@ -33,6 +35,9 @@ export function useCambiosSinGuardar(que: string | null): void {
     registro?.declarar(id, que);
   }, [registro, id, que]);
   useEffect(() => () => registro?.declarar(id, null), [registro, id]);
+  // App web: mientras haya algo escrito, recargar o cerrar la pestaña también pregunta, con el aviso del navegador
+  // (`aviso-al-cerrar.web.ts`). Sin cambios no se escucha nada. En el teléfono no hace nada.
+  useEffect(() => avisarMientrasHayCambios(que, registro, avisarAlCerrarLaPestana), [registro, que]);
 }
 
 /** Pregunta antes de salir con algo escrito sin guardar. `confirmar` corre solo si la persona lo elige. */
