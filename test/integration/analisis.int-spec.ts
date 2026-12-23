@@ -12,7 +12,8 @@
  * - ocho claves, ninguna extra, y las cinco sin especificación no inventan nada (TEST-PRJ-001);
  * - una vista guardada es solo configuración y no concede acceso;
  * - DL-153: una comida del plan sin ningún registro hace del día un subtotal y se dice cuál, con el mismo criterio que la
- *   pestaña Registros (API-NUT-17); una comida diferente en una comida del plan tiene registro, aunque no sea la opción.
+ *   pestaña Registros (API-NUT-17); una comida diferente en una comida del plan tiene registro, aunque no sea la opción;
+ * - DL-249: con `counts=matching` la línea de tiempo lee solo lo que los filtros admiten y trae las mismas entradas.
  */
 import type { INestApplication } from '@nestjs/common';
 import {
@@ -31,9 +32,12 @@ import { randomUUID } from 'node:crypto';
 import { borradorSembrado, circuitoAntropometrico, medicionSembrada, registrarBorrador } from './soporte-antropometria';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
 import { circuitoListoParaPlanificarEntrenamiento } from './soporte-entrenamiento';
+import { leerSoloLoFiltradoDaLoMismo } from './soporte-linea-de-tiempo';
 import { circuitoConPlanActivo, clavesProhibidas } from './soporte-nutricion';
 import { abrirBorrador, activar as activarDemo, borradorDeLaDemo, ocurrenciaDeHoy, registrarYConfirmar } from './soporte-por-serie';
 import { prepararAsesorado, prepararProfesional, revocarB2, vinculoCompleto, type Parte } from './soporte-vinculo';
+import { EjecucionesDeEntrenamientoService } from '../../apps/api/src/entrenamiento/ejecuciones.service';
+import * as lecturaDeRegistros from '../../apps/api/src/nutricion/lectura-registro';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -186,6 +190,37 @@ describe('API-DSH-04 · línea de tiempo de nutrición', () => {
     expect((await lineaDeTiempo(e.c.pro, e.c.ase.id, '?periodStart=2025-01-01&periodEnd=2026-01-03').expect(400)).body.error.details.issues[0].code).toBe('PERIOD_TOO_LONG');
     expect((await lineaDeTiempo(e.c.pro, e.c.ase.id, '?periodStart=2026-02-02&periodEnd=2026-02-01').expect(400)).body.error.details.issues[0].code).toBe('INVALID_PERIOD');
     expect((await lineaDeTiempo(e.c.pro, e.c.ase.id, '?domain=FINANZAS').expect(400)).body.error.details.issues[0]).toMatchObject({ code: 'INVALID_FILTER', path: 'domain' });
+    expect((await lineaDeTiempo(e.c.pro, e.c.ase.id, '?counts=period').expect(400)).body.error.details.issues[0]).toMatchObject({ code: 'INVALID_FILTER', path: 'counts' });
+  });
+
+  it('DL-249 · contar solo lo filtrado trae las mismas entradas, con cada filtro y con el corte en cada instante en que cambió algo', async () => {
+    // Cuatro comidas (rectificada, completa, anulada y sin cantidades), el plan, el objetivo y el seguimiento abierto.
+    expect(await leerSoloLoFiltradoDaLoMismo(app, e.c.pro, e.c.ase.id)).toBeGreaterThanOrEqual(7);
+  });
+
+  it('DL-249 · lo que los filtros descartan no se lee: por las notas, ni una comida; desde un corte, solo las que cambiaron', async () => {
+    const lectura = jest.spyOn(lecturaDeRegistros, 'registrosApi');
+    const comidasLeidas = async (query: string): Promise<number[]> => {
+      lectura.mockClear();
+      await entradas(e.c.pro, e.c.ase.id, query);
+      return lectura.mock.calls.map(([, filas]) => filas.length);
+    };
+    try {
+      expect(await comidasLeidas('?type=COORDINATION_NOTE_RECORDED&counts=matching')).toEqual([]);
+      // Sin el parámetro, los conteos son los del período: se lee entero, como siempre.
+      expect(await comidasLeidas('?type=COORDINATION_NOTE_RECORDED')).toEqual([4]);
+      const { entries } = (await entradas(e.c.pro, e.c.ase.id, '?type=MEAL_RECORDED&limit=50')).data;
+      const registrada = (recordId: string) => encodeURIComponent(entries.find((x) => x.timelineEntryId === `meal:${recordId}`)!.recordedAt!);
+      // Desde la primera, las cuatro: ella misma cambió después, porque se rectificó.
+      expect(await comidasLeidas(`?since=${registrada(e.rectificado.recordId)}&counts=matching`)).toEqual([4]);
+      // Desde la segunda, dos: las que se registraron después. La primera se había rectificado antes.
+      expect(await comidasLeidas(`?since=${registrada(e.completo.recordId)}&counts=matching`)).toEqual([2]);
+      // Desde la anulada, dos: ella, que se anuló después de registrarse, y la última.
+      expect(await comidasLeidas(`?since=${registrada(e.anulado.recordId)}&counts=matching`)).toEqual([2]);
+      expect(await comidasLeidas(`?since=${registrada(e.sinCantidades.recordId)}&counts=matching`)).toEqual([0]);
+    } finally {
+      lectura.mockRestore();
+    }
   });
 
   it('el texto buscado viaja en el cuerpo: nunca en una URL ni en el registro de requests (DL-127)', async () => {
@@ -406,6 +441,21 @@ describe('API-PRJ-01 y API-DSH-04 · entrenamiento por número de serie', () => 
     expect(sesion.relations).toEqual([expect.objectContaining({ kind: 'EXECUTES_PLAN_VERSION', target: { type: 'TRAINING_PLAN_VERSION', id: plan.planId } })]);
     expect(sesion.details.find((d) => d.label === 'Condición')?.value).toBe('Realizada');
   });
+
+  it('DL-249 · contar solo lo filtrado trae las mismas entradas, y pedir lo de otra área no lee las sesiones', async () => {
+    // La sesión, el plan, el objetivo y el seguimiento abierto.
+    expect(await leerSoloLoFiltradoDaLoMismo(app, plan.pro, plan.ase.id)).toBeGreaterThanOrEqual(4);
+    const enLote = jest.spyOn(app.get(EjecucionesDeEntrenamientoService), 'ejecucionesApi');
+    try {
+      await entradas(plan.pro, plan.ase.id, '?type=TRAINING_PLAN_ACTIVATED,TRAINING_REVIEW_RECORDED&counts=matching');
+      await entradas(plan.pro, plan.ase.id, '?domain=NUTRITION&counts=matching');
+      expect(enLote).not.toHaveBeenCalled();
+      await entradas(plan.pro, plan.ase.id, '?domain=TRAINING&counts=matching');
+      expect(enLote).toHaveBeenCalledTimes(1);
+    } finally {
+      enLote.mockRestore();
+    }
+  });
 });
 
 // ─── Antropometría: dos tomas a más de 92 días ───────────────────────────────────────────────────
@@ -469,6 +519,8 @@ describe('API-PRJ-01 · antropometría longitudinal', () => {
     if (vacio.kind !== 'ANTHROPOMETRY_LONGITUDINAL') throw new Error('otra clave');
     expect(vacio.available).toEqual([]);
     expect(vacio.series).toEqual([]);
+    // DL-249: con las tomas, contar solo lo filtrado también trae las mismas entradas (la de los últimos 30 días y el seguimiento).
+    expect(await leerSoloLoFiltradoDaLoMismo(app, c.pro, c.ase.id)).toBeGreaterThanOrEqual(1);
   });
 });
 
