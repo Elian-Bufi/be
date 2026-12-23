@@ -54,6 +54,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
+import { AnfitrionDePreguntas } from './src/anfitrion-de-preguntas';
 import { escucharAtrasDelNavegador } from './src/atras-del-navegador';
 import { api, apiConfigurada, conectarLaRenovacion, consultarCuentaConSenal, extra, loQueFaltaParaSeguirConTope, renovarSesionConSenal } from './src/api';
 import { crearRenovador, secretoDesdeBytes, type DependenciasDeLaRenovacion, type MotivoDePerdida } from './src/renovacion-de-sesion';
@@ -1035,6 +1036,8 @@ function Contenido() {
           camino hasta esta pantalla; en Novedades, ninguna. */}
       {enLaSesion && filaDeLaSesion ? <FilaFijaDeLaSesion fila={filaDeLaSesion} abajo={altoDeLaBarra ?? 0} alMedir={setAltoDeLaFila} /> : null}
       {conSesion ? <BarraDeZonas actual={pestanaActiva(ruta)} ir={irDesdeLaBarra} alMedir={setAltoDeLaBarra} oculta={!conBarra} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={conMarcaEnPerfil} fija={enLaSesion} /> : null}
+      {/* Las preguntas de la app («¿Salir sin guardar?»), iguales en la APK y en la web (src/preguntas.ts). */}
+      <AnfitrionDePreguntas />
       {/* Los íconos de la barra del sistema: claros sobre Azul noche, oscuros sobre Claro. */}
       <StatusBar style={BARRA_DEL_SISTEMA[tema]} />
     </KeyboardAvoidingView>

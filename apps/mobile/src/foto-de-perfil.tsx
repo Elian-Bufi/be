@@ -12,10 +12,11 @@ import { LIMITES_DE_MEDIO } from '@be/domain';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Image, Modal, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Image, Modal, Pressable, Text, View } from 'react-native';
 import { api, nuevaClaveDeIdempotencia } from './api';
 import { crearFotosDePerfil, cuadradoDelCentro, type EstadoDeLaFoto } from './fotos-de-perfil';
 import { Icono } from './icono';
+import { preguntar } from './preguntas';
 import { COLOR, estilosPorTema } from './tema';
 import { Boton } from './ui';
 
@@ -227,11 +228,14 @@ export function TuFotoDePerfil({
     }
   }
 
-  function preguntarQuitar() {
-    Alert.alert(TEXTOS_DE_LA_FOTO.confirmarQuitar, TEXTOS_DE_LA_FOTO.explicarQuitar, [
-      { text: TEXTOS_DE_LA_FOTO.noQuitar, style: 'cancel' },
-      { text: TEXTOS_DE_LA_FOTO.siQuitar, style: 'destructive', onPress: () => void quitar() },
-    ]);
+  async function preguntarQuitar() {
+    const si = await preguntar<boolean>({
+      titulo: TEXTOS_DE_LA_FOTO.confirmarQuitar,
+      detalle: TEXTOS_DE_LA_FOTO.explicarQuitar,
+      cancelar: { texto: TEXTOS_DE_LA_FOTO.noQuitar, valor: false },
+      opciones: [{ texto: TEXTOS_DE_LA_FOTO.siQuitar, valor: true, tipo: 'peligro' }],
+    });
+    if (si) await quitar();
   }
 
   async function quitar() {
@@ -275,7 +279,7 @@ export function TuFotoDePerfil({
         </View>
         {foto.tipo === 'lista' ? (
           <View style={estilos.accion}>
-            <Boton texto={TEXTOS_DE_LA_FOTO.quitar} tipo="peligroSecundario" onPress={preguntarQuitar} deshabilitado={ocupado} ocupado={estado.tipo === 'quitando'} />
+            <Boton texto={TEXTOS_DE_LA_FOTO.quitar} tipo="peligroSecundario" onPress={() => void preguntarQuitar()} deshabilitado={ocupado} ocupado={estado.tipo === 'quitando'} />
           </View>
         ) : null}
       </View>
