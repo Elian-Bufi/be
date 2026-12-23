@@ -9,14 +9,17 @@ import {
   ordenarEntradas,
   paginarEntradas,
   PROYECCIONES_DERIVADAS,
+  puedenAparecer,
   estimacionDeFuerzaDelPeriodo,
   entrenamientoIndicadoYRegistrado,
   type EstimacionDeFuerzaApi,
   type Alcance,
   type DominioDeAnalisis,
   type EntradaDeLineaDeTiempo,
+  type FiltrosDeLineaDeTiempo,
   type LineaDeTiempoResponse,
   type ProyeccionResponse,
+  type TipoDeEvento,
 } from '@be/domain';
 import { decisionesDe, OperacionProtegida, PdpGuard, type SolicitudAutorizada } from '../autorizacion/pdp.guard';
 import { leerFilas } from '../antropometria/evolucion.service';
@@ -123,6 +126,21 @@ export class AnalisisController {
     const profesionalId = actorDe(req).identidadId;
     const permitidos = decisiones.porAlcance.filter((d) => d.decision.permitida).map((d) => d.alcance);
     const { desde, hasta } = consulta.periodo;
+    const filtros: FiltrosDeLineaDeTiempo = {
+      dominios: consulta.dominios ?? undefined,
+      tipos: consulta.tipos ?? undefined,
+      estados: consulta.estados ?? undefined,
+      calidades: consulta.calidades ?? undefined,
+      planVersionId: consulta.planVersionId ?? undefined,
+      exerciseKey: consulta.exerciseKey ?? undefined,
+      q: consulta.q ?? undefined,
+      soloTardias: consulta.soloTardias,
+      novedadesDesde: consulta.novedadesDesde ?? undefined,
+    };
+    // DL-249: los conteos del período obligan a leer todas las fuentes. Con `counts=matching` son de lo que cumple los
+    // filtros, y la fuente que los filtros descartan entera no se lee: menos tiempo en la transacción y la misma respuesta.
+    const hayQueLeer = (...tipos: TipoDeEvento[]) => !consulta.contarSoloLoFiltrado || puedenAparecer(tipos, filtros);
+    const comidasNuevasDesde = consulta.contarSoloLoFiltrado ? consulta.novedadesDesde : null;
 
     const { entradas, generatedAt } = await conReintento(() =>
       this.prisma.$transaction(async (tx) => {
@@ -131,45 +149,35 @@ export class AnalisisController {
         const nombreDelTitular = await nombreDeAsesoradoPara(tx, profesionalId, titularId);
         const todas: EntradaDeLineaDeTiempo[] = [];
         if (permitidos.includes('NUTRICION')) {
-          const versiones = await versionesActivadas(tx, 'NUTRICION', profesionalId, titularId);
-          todas.push(...(await entradasDeVersiones(versiones, 'NUTRICION', desde, hasta, nombres)));
-          todas.push(...(await entradasDeObjetivos(await versionesDeObjetivo(tx, 'NUTRICION', profesionalId, titularId), 'NUTRICION', desde, hasta, nombres)));
-          todas.push(...entradasDeComidas(await registrosDeComidaDelPeriodo(tx, profesionalId, titularId, desde, hasta), titularId, versiones, nombreDelTitular));
-          todas.push(...(await entradasDeRevisiones(tx, 'NUTRICION', profesionalId, titularId, desde, hasta, nombres)));
+          // Las versiones son entradas y, además, dicen el número del plan de cada comida.
+          const versiones = hayQueLeer('NUTRITION_PLAN_ACTIVATED', 'MEAL_RECORDED') ? await versionesActivadas(tx, 'NUTRICION', profesionalId, titularId) : [];
+          if (hayQueLeer('NUTRITION_PLAN_ACTIVATED')) todas.push(...(await entradasDeVersiones(versiones, 'NUTRICION', desde, hasta, nombres)));
+          if (hayQueLeer('NUTRITION_OBJECTIVE_SET')) todas.push(...(await entradasDeObjetivos(await versionesDeObjetivo(tx, 'NUTRICION', profesionalId, titularId), 'NUTRICION', desde, hasta, nombres)));
+          if (hayQueLeer('MEAL_RECORDED')) todas.push(...entradasDeComidas(await registrosDeComidaDelPeriodo(tx, profesionalId, titularId, desde, hasta, comidasNuevasDesde), titularId, versiones, nombreDelTitular));
+          if (hayQueLeer('NUTRITION_REVIEW_RECORDED')) todas.push(...(await entradasDeRevisiones(tx, 'NUTRICION', profesionalId, titularId, desde, hasta, nombres)));
         }
         if (permitidos.includes('ENTRENAMIENTO')) {
-          const versiones = await versionesActivadas(tx, 'ENTRENAMIENTO', profesionalId, titularId);
-          todas.push(...(await entradasDeVersiones(versiones, 'ENTRENAMIENTO', desde, hasta, nombres)));
-          todas.push(...(await entradasDeObjetivos(await versionesDeObjetivo(tx, 'ENTRENAMIENTO', profesionalId, titularId), 'ENTRENAMIENTO', desde, hasta, nombres)));
-          todas.push(...entradasDeSesiones(await ejecucionesDelPeriodo(tx, this.ejecuciones, profesionalId, titularId, desde, hasta), versiones, nombreDelTitular));
-          todas.push(...(await entradasDeRevisiones(tx, 'ENTRENAMIENTO', profesionalId, titularId, desde, hasta, nombres)));
+          const versiones = hayQueLeer('TRAINING_PLAN_ACTIVATED', 'TRAINING_SESSION_RECORDED') ? await versionesActivadas(tx, 'ENTRENAMIENTO', profesionalId, titularId) : [];
+          if (hayQueLeer('TRAINING_PLAN_ACTIVATED')) todas.push(...(await entradasDeVersiones(versiones, 'ENTRENAMIENTO', desde, hasta, nombres)));
+          if (hayQueLeer('TRAINING_OBJECTIVE_SET')) todas.push(...(await entradasDeObjetivos(await versionesDeObjetivo(tx, 'ENTRENAMIENTO', profesionalId, titularId), 'ENTRENAMIENTO', desde, hasta, nombres)));
+          // Las sesiones se leen siempre del período entero: la identidad de cada ejercicio (`exerciseKeys`) sale de todas.
+          if (hayQueLeer('TRAINING_SESSION_RECORDED')) todas.push(...entradasDeSesiones(await ejecucionesDelPeriodo(tx, this.ejecuciones, profesionalId, titularId, desde, hasta), versiones, nombreDelTitular));
+          if (hayQueLeer('TRAINING_REVIEW_RECORDED')) todas.push(...(await entradasDeRevisiones(tx, 'ENTRENAMIENTO', profesionalId, titularId, desde, hasta, nombres)));
         }
-        if (permitidos.includes('ANTROPOMETRIA')) todas.push(...(await entradasDeTomas(tx, profesionalId, titularId, desde, hasta, nombres)));
-        todas.push(...(await entradasDeSeguimientos(tx, permitidos, profesionalId, titularId, desde, hasta, nombres)));
+        if (permitidos.includes('ANTROPOMETRIA') && hayQueLeer('ANTHROPOMETRIC_EVALUATION_RECORDED')) todas.push(...(await entradasDeTomas(tx, profesionalId, titularId, desde, hasta, nombres)));
+        if (hayQueLeer('FOLLOW_UP_OPENED', 'FOLLOW_UP_CLOSED')) todas.push(...(await entradasDeSeguimientos(tx, permitidos, profesionalId, titularId, desde, hasta, nombres)));
         // DL-140: las notas de coordinación que este profesional escribió o recibió, con algún alcance permitido (el guard).
-        todas.push(...(await entradasDeNotas(tx, profesionalId, titularId, desde, hasta)));
+        if (hayQueLeer('COORDINATION_NOTE_RECORDED')) todas.push(...(await entradasDeNotas(tx, profesionalId, titularId, desde, hasta)));
         // DL-165 D-8: los formularios que este profesional le pidió a la persona, en los alcances permitidos.
-        todas.push(...(await entradasDeFormularios(tx, permitidos, profesionalId, titularId, desde, hasta, nombres, nombreDelTitular)));
+        if (hayQueLeer('FORM_REQUESTED', 'FORM_RESPONDED', 'FORM_LOADED', 'FORM_CONFIRMED', 'FORM_REJECTED'))
+          todas.push(...(await entradasDeFormularios(tx, permitidos, profesionalId, titularId, desde, hasta, nombres, nombreDelTitular)));
         return { entradas: todas, generatedAt: (await momentoDeLaBase(tx)).toISOString() };
       }),
     );
 
     // Los filtros y la búsqueda recorren **todo el período** del conjunto autorizado, no solo lo cargado en pantalla.
-    const coinciden = ordenarEntradas(
-      entradas.filter((e) =>
-        cumpleFiltros(e, {
-          dominios: consulta.dominios ?? undefined,
-          tipos: consulta.tipos ?? undefined,
-          estados: consulta.estados ?? undefined,
-          calidades: consulta.calidades ?? undefined,
-          planVersionId: consulta.planVersionId ?? undefined,
-          exerciseKey: consulta.exerciseKey ?? undefined,
-          q: consulta.q ?? undefined,
-          soloTardias: consulta.soloTardias,
-          novedadesDesde: consulta.novedadesDesde ?? undefined,
-        }),
-      ),
-    );
+    const coinciden = ordenarEntradas(entradas.filter((e) => cumpleFiltros(e, filtros)));
+    const contadas = consulta.contarSoloLoFiltrado ? coinciden : entradas;
     const pagina = paginarEntradas(coinciden, consulta.cursor, consulta.limite);
     return {
       data: {
@@ -178,8 +186,8 @@ export class AnalisisController {
         generatedAt,
         sourceDomains: permitidos.map((a) => DOMINIO[a]),
         totalMatching: coinciden.length,
-        periodCounts: conteosDelPeriodo(entradas),
-        sinceCounts: consulta.novedadesDesde ? conteosDesde(entradas, consulta.novedadesDesde) : null,
+        periodCounts: conteosDelPeriodo(contadas),
+        sinceCounts: consulta.novedadesDesde ? conteosDesde(contadas, consulta.novedadesDesde) : null,
         searchScope: 'WHOLE_PERIOD',
         entries: [...pagina.entradas],
       },

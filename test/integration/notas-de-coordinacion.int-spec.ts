@@ -28,6 +28,7 @@ import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { DespachadorDeAvisos } from '../../apps/api/src/novedades/despachador';
 import { appDePrueba, claveDeIdempotencia, conSesion, NOMBRE_SINTETICO } from './soporte-api';
+import { leerSoloLoFiltradoDaLoMismo } from './soporte-linea-de-tiempo';
 import { circuitoConPlanActivo, circuitoListoParaPlanificar, crearBorrador, cuerpoDeRevision, registrarComida } from './soporte-nutricion';
 import {
   a3Vigente,
@@ -149,6 +150,9 @@ describe('TEST-RF-057 · TEST-UC-E07 · escribir y leer una nota de coordinació
     // La línea de tiempo la cuenta entre sus tipos; la búsqueda la encuentra por su texto.
     const linea = LineaDeTiempoResponseSchema.parse((await conSesion(app, e.ent.token).get(`/api/v1/advisees/${e.ase.id}/timeline?limit=1`).expect(200)).body).data;
     expect(linea.periodCounts.byEventType).toEqual(expect.arrayContaining([{ eventType: 'COORDINATION_NOTE_RECORDED', count: 1 }]));
+    // DL-249: contar solo lo filtrado trae la misma nota, para quien la recibió (es lo único que tiene) y para quien la escribió.
+    expect(await leerSoloLoFiltradoDaLoMismo(app, e.ent, e.ase.id)).toBe(1);
+    expect(await leerSoloLoFiltradoDaLoMismo(app, e.nut, e.ase.id)).toBeGreaterThanOrEqual(2);
     const busqueda = await conSesion(app, e.ent.token).post(`/api/v1/advisees/${e.ase.id}/timeline/search`).send({ q: 'cena más tarde' }).expect(200);
     expect(LineaDeTiempoResponseSchema.parse(busqueda.body).data.entries.map((x) => x.timelineEntryId)).toEqual([`cnote:${nota.noteId}`]);
 

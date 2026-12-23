@@ -1831,6 +1831,9 @@ it('TEST-CT (WP-DASHBOARD-PROFESIONAL): DSH-04, DSH-04-BUSQUEDA, PRJ-01 y VAN-01
   // Extensión aditiva: el corte de una revisión (`since`) trae sus conteos; un instante mal formado es 400.
   await pro.get(`${linea}?since=2026-09-20T15:00:00.000Z&limit=5`).expect(200);
   await pro.get(`${linea}?since=ayer`).expect(400); // INVALID_REQUEST: INVALID_FILTER
+  // Extensión aditiva (DL-249): los conteos de lo que cumple los filtros. El único valor es `matching`.
+  await pro.get(`${linea}?type=MEAL_RECORDED&counts=matching&limit=5`).expect(200);
+  await pro.get(`${linea}?counts=period`).expect(400); // INVALID_REQUEST: INVALID_FILTER
   await tercero.get(linea).expect(404);
   await request(servidor).get(linea).expect(401);
   // DSH-04-BUSQUEDA: la búsqueda con el texto en el cuerpo; mismos errores que la consulta, y UNKNOWN_FIELD.
