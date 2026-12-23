@@ -935,7 +935,20 @@ test('TEST-AV2-006 · la cabecera: transparente, una fila de 48 dp, el logo con 
   assert.match(app, /conLogo=\{raiz\}/, 'el logo, solo en las cinco raíces');
 });
 
-// ─── TEST-AV2-026 · el grano de Azul noche, liviano (AV2-T23, la vuelta de Dirección a la 0.25) ──
+test('la app web instalada en un iPhone, en Claro: el lugar de la hora va en Azul noche, porque el sistema la escribe en blanco', () => {
+  const cabecera = sinComentarios(leer('cabecera.tsx'));
+  const franja = /\{([^{}]+) \? \(\s*<View pointerEvents="none" style=\{\[estilos\.franja, \{ height: barraDelSistema, backgroundColor: PALETAS\['azul-noche'\]\.fondo \}\]\} \/>\s*\) : null\}/.exec(cabecera);
+  assert.ok(franja, 'del alto del área segura, con el fondo de Azul noche y sin tomar los toques');
+  assert.match(cabecera, /franja: \{ position: 'absolute', top: 0, left: 0, right: 0 \}/, 'arriba de todo y de borde a borde');
+  // Cuándo se dibuja: la condición del propio código, probada en cada caso.
+  const seDibuja = new Function('Platform', 'tema', 'barraDelSistema', `return ${franja[1]};`);
+  const en = (OS, tema, alto) => seDibuja({ OS }, tema, alto);
+  assert.deepEqual([en('web', 'claro', 59), en('web', 'claro', 0), en('web', 'azul-noche', 59), en('android', 'claro', 24)], [true, false, false, false], 'solo en la web, en Claro y con área segura');
+  // Encima de la capa que aparece al desplazar, que es del color del tema.
+  assert.ok(cabecera.indexOf('estilos.capa,') !== -1 && cabecera.indexOf('estilos.capa,') < franja.index, 'la franja se dibuja después de la capa');
+});
+
+// ─── TEST-AV2-026· el grano de Azul noche, liviano (AV2-T23, la vuelta de Dirección a la 0.25) ──
 
 test('TEST-AV2-026 · el grano es una imagen chica en mosaico, píxel a píxel, que cubre la pantalla; en Claro no hay', () => {
   for (const [anchoPx, altoPx, densidad, tope] of [[1080, 2400, 2.625, 15], [720, 1600, 2, 8], [1440, 3200, 3.5, 21]]) {

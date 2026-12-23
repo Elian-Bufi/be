@@ -16,6 +16,7 @@ import type { Resultado } from '@be/domain';
 import { useState } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { api } from '../api';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { cuerpoDelEsfuerzo, etiquetaDelPunto, filasDeLaEscala, lineaDeLaDuracion, lineaDeLaElegida, minutosIniciales, POR_FILA, TEXTO_DEL_MOTIVO_DEL_ESFUERZO, TEXTOS_DEL_ESFUERZO as T, trasGuardarElEsfuerzo, type MotivoDelEsfuerzo } from '../esfuerzo-de-la-sesion';
 import { useClaveDeIntento } from '../intento';
 import { Aviso, Boton, Campo, estilosPorTema, Parrafo, Seccion } from '../ui';
@@ -47,6 +48,7 @@ export function EsfuerzoDeLaSesion({
   // DL-214 (E13): el campo de los minutos, plegado hasta tocar «Cambiar» o «Agregar».
   const [conCampo, setConCampo] = useState(false);
   const intento = useClaveDeIntento();
+  useSePierdeAlRecargar(estado.tipo !== 'guardado' && estado.tipo !== 'salteado' && (valor !== null || minutos !== minutosIniciales(delCronometro)));
 
   // Cambiar algo después de un envío sin respuesta es otro pedido: otra clave (con la misma, la API lo rechazaría).
   const cambiar = (nuevo: { valor?: number; minutos?: string }) => {

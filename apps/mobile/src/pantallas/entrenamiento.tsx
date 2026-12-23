@@ -76,7 +76,7 @@ import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { estadoDeSincronizacion, recepcionDelInicio, type SesionLocal } from '../almacen-de-entrenamiento';
 import { api } from '../api';
-import { useCambiosSinGuardar } from '../cambios-sin-guardar';
+import { useCambiosSinGuardar, useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, type AccionDeTiempo, type MotivoDeRechazoLocal } from '../corrida-de-entrenamiento';
 import { useDiaDeLaApi } from '../dia-de-la-api';
 import { entrenamientoLocal, useEntrenamientoLocal } from '../entrenamiento-en-curso';
@@ -1285,6 +1285,8 @@ export function PantallaDeSesion({
   const conEscritura = sinProteger ? prescripciones.find((x) => Object.entries(escritasDeLaSesion).some(([clave, f]) => clave.startsWith(`${x.prescriptionId}:`) && hayAlgoEscrito(f))) : undefined;
   useCambiosSinGuardar(loEscritoEn(conEscritura));
   useCambiosSinGuardar(borrador !== null && (motivo.trim() !== (borrador.reason ?? '').trim() || (finalizando && hora.trim() !== '')) ? 'lo que escribiste en esta sesión' : null);
+  // App web: lo del almacén lo cuida `lo-que-se-pierde-al-recargar.ts`; la corrección de una serie (DL-214) vive acá.
+  useSePierdeAlRecargar(correccion !== null);
 
   // La fila enfocada se guarda en el teléfono: al volver, la misma fila del mismo ejercicio.
   const idDelFoco = p?.prescriptionId ?? null;

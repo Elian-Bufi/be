@@ -75,6 +75,7 @@ import { crearRegistroDeCambios, salirConCuidado } from './src/registro-de-cambi
 import { useCuentaDelEntrenamiento, useEntrenamientoEnCursoDelTelefono, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
 import { borraLosBorradores } from './src/borrador-de-formulario';
 import { borradoresDeFormularios } from './src/formularios-en-el-telefono';
+import { LoQueSePierdeAlRecargar } from './src/lo-que-se-pierde-al-recargar';
 import { actualizarLoQueSeVe, exigirVerificacion, horaDeLoQueVesAhora, memoria, useHayActualizaciones } from './src/lecturas';
 import { admiteTirarParaActualizar, anuncioAlActualizar } from './src/hora-de-lo-que-ves';
 import { horaDeUnInstante } from './src/hora-en-pantalla';
@@ -855,6 +856,8 @@ function Contenido() {
         }
       >
         <ProveedorDeCambios registro={registroDeCambios}>
+        {/* App web: lo guardado en el teléfono no sobrevive a recargar la pestaña (src/lo-que-se-pierde-al-recargar.ts). */}
+        <LoQueSePierdeAlRecargar />
         <ContextoDelTitulo.Provider value={tituloCompartido}>
         <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}

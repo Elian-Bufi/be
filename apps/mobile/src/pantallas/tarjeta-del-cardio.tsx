@@ -12,6 +12,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { relojDelCardio, TEXTOS_DEL_CARDIO, transcurridoDelCardio, type CronometroDelCardio } from '../cronometro-del-cardio';
 import { IconoDeCronometro } from '../iconos-de-entrenamiento';
 import { textoDeTiempo } from '../series-de-la-sesion';
@@ -66,6 +67,7 @@ export function TarjetaDelCardio({
 
   const ahora = Date.now();
   const aMano = !enVivo || escribiendo;
+  useSePierdeAlRecargar(aMano && texto.trim() !== '');
   const registrar = () => {
     const e = onRegistrarEscrito(texto);
     setError(e);

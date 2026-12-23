@@ -1,6 +1,6 @@
 /**
- * Lo que hace `useCambiosSinGuardar` con el aviso de la pestaña, sin React, para probarlo sin renderizar (el jest del
- * repo corre en node, sin teléfono ni navegador).
+ * Lo que hace `useCambiosSinGuardar` con el aviso de la pestaña, sin React. Lo prueba `cambios-sin-guardar.test.ts`, con
+ * el hook de verdad.
  *
  * Escucha solo mientras la pantalla declara algo escrito sin guardar: con `que` en `null` no escucha nada. Es lo que
  * recomienda MDN para `beforeunload`, porque un oyente puesto de más puede dejar sin caché de ida y vuelta a la página.

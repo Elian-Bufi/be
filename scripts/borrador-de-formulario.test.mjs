@@ -12,7 +12,8 @@
  *     cargado cambiaron, o ya se respondió);
  *  5. cada caso de borrado: al enviar, al descartar lo cargado (con y sin `conservarBorrador`), cuando no queda nada
  *     propio, al cerrar la sesión y cuando la bandeja dice que la solicitud ya no está pendiente;
- *  6. si el almacén falla, nada lanza: una lectura que no responde es «sin leer», y una escritura fallida se informa.
+ *  6. si el almacén falla, nada lanza: una lectura que no responde es «sin leer», y una escritura fallida se informa;
+ *  7. si hay algo escrito sin enviar: lo mira la app web, donde lo guardado no sobrevive a recargar la pestaña.
  *
  * **Lo que esto no prueba:** AsyncStorage, el almacenamiento seguro ni el AES de expo-crypto en un teléfono real, ni la
  * pantalla. Eso se comprueba en la próxima candidata: cerrar la app desde Recientes con algo escrito y volver.
@@ -500,4 +501,58 @@ test('6 · borrar, borrar lo de la cuenta y limpiar con la bandeja no lanzan aun
   t.plano.fallarLectura = false;
   await t.borradores.borrarDeLaCuenta('cuenta-a');
   assert.equal(t.plano.datos.size, 0);
+});
+
+// ─── 7. Si hay algo escrito sin enviar ──────────────────────────────────────────────────────────
+
+test('7 · hay algo escrito desde la primera tecla y hasta que se borra, aunque ya esté guardado en el teléfono; avisa solo cuando cambia', async () => {
+  const t = telefono();
+  const avisos = [];
+  const dejar = t.borradores.suscribir(() => avisos.push(t.borradores.hayEscritos()));
+  assert.equal(t.borradores.hayEscritos(), false);
+  t.borradores.escribir(guardado());
+  assert.equal(t.borradores.hayEscritos(), true, 'sin esperar la demora');
+  await escribirYGuardar(t, guardado({ borrador: conNotas('Desayuno mate y tostadas') }));
+  assert.equal(t.borradores.hayEscritos(), true, 'guardado en el teléfono: en la web, recargar lo pierde igual');
+  assert.deepEqual(avisos, [true], 'no avisa con cada tecla');
+  await t.borradores.borrar('cuenta-a', 'sol-1');
+  assert.deepEqual([t.borradores.hayEscritos(), avisos], [false, [true, false]], 'se envió, o la persona borró lo que había escrito');
+  dejar();
+  t.borradores.escribir(guardado());
+  assert.deepEqual([t.borradores.hayEscritos(), avisos.length], [true, 2], 'dejó de escuchar');
+});
+
+test('7 · cada borrado saca solo lo suyo: el de una solicitud, el de la bandeja y el de la cuenta', async () => {
+  const t = telefono();
+  await escribirYGuardar(t, guardado({ formRequestId: 'enviada' }));
+  await escribirYGuardar(t, guardado({ formRequestId: 'respondida' }));
+  await t.borradores.borrar('cuenta-a', 'enviada');
+  assert.equal(t.borradores.hayEscritos(), true, 'queda la otra');
+  await t.borradores.conservarSegunLaLista('cuenta-a', [enLaBandeja('respondida')], true);
+  assert.equal(t.borradores.hayEscritos(), true, 'sigue pendiente');
+  await t.borradores.conservarSegunLaLista('cuenta-a', [enLaBandeja('respondida', { status: 'RESPONDED' })], true);
+  assert.equal(t.borradores.hayEscritos(), false, 'se respondió por otro lado: la bandeja la saca');
+  await escribirYGuardar(t, guardado());
+  t.borradores.escribir(guardado({ formRequestId: 'sol-2' }));
+  await escribirYGuardar(t, guardado({ identidadId: 'cuenta-b' }));
+  await t.borradores.borrarDeLaCuenta('cuenta-a');
+  assert.equal(t.borradores.hayEscritos(), true, 'cerrar la sesión de una cuenta no toca lo de otra');
+  await t.borradores.borrarDeLaCuenta('cuenta-b');
+  assert.equal(t.borradores.hayEscritos(), false);
+});
+
+test('7 · lo que no se pudo guardar en el teléfono lo declara la pantalla, no el almacén; si se sigue escribiendo, vuelve a contar', async () => {
+  const t = telefono();
+  t.plano.fallarEscritura = true;
+  assert.equal(await escribirYGuardar(t, guardado()), false);
+  assert.equal(t.borradores.hayEscritos(), false, 'está solo en la pantalla: al salir de ella ya no hay nada que perder');
+  // La que falla no saca de la cuenta lo que se escribió mientras tanto y espera su demora.
+  t.borradores.escribir(guardado());
+  t.reloj.correr();
+  t.borradores.escribir(guardado({ borrador: conNotas('Otra vez') }));
+  await t.borradores.leer('cuenta-a', 'otra');
+  assert.equal(t.borradores.hayEscritos(), true);
+  t.plano.fallarEscritura = false;
+  assert.equal(await escribirYGuardar(t, guardado({ borrador: conNotas('Otra vez') })), true);
+  assert.equal(t.borradores.hayEscritos(), true);
 });

@@ -271,6 +271,13 @@ export interface BorradoresDeFormularios {
   borrarDeLaCuenta(identidadId: string): Promise<void>;
   /** Con la bandeja recién leída: borra lo de las solicitudes que ya no están pendientes (`seConservaConLaLista`). */
   conservarSegunLaLista(identidadId: string, solicitudes: readonly SolicitudPropiaV2[], completa: boolean): Promise<void>;
+  /**
+   * Si hay algo escrito desde que se abrió la app que todavía no se envió ni se borró, también con la pantalla cerrada. Lo
+   * usa la app web, donde no sobrevive a recargar (`lo-que-se-pierde-al-recargar.ts`).
+   */
+  hayEscritos(): boolean;
+  /** Avisa cuando cambia `hayEscritos`. Devuelve cómo dejar de escuchar. */
+  suscribir(oyente: () => void): () => void;
 }
 
 interface Demorado {
@@ -287,6 +294,16 @@ export function crearBorradoresDeFormularios(deps: DependenciasDeLosBorradores):
       return () => clearTimeout(t);
     });
   const demorados = new Map<string, Demorado>();
+  /** Las claves de lo que se escribió en este proceso y todavía no se borró (`hayEscritos`). */
+  const escritas = new Set<string>();
+  const oyentes = new Set<() => void>();
+  const avisar = () => {
+    for (const oyente of [...oyentes]) oyente();
+  };
+  /** Una clave que se borra deja de contar, salvo que mientras tanto se haya vuelto a escribir en ella. */
+  function yaNoEsta(clave: string): void {
+    if (!demorados.has(clave) && escritas.delete(clave)) avisar();
+  }
   /** Una operación del almacén por vez, en orden: una escritura y un borrado de la misma clave no se cruzan. */
   let cola: Promise<unknown> = Promise.resolve();
   function enCola<T>(hacer: () => Promise<T>): Promise<T> {
@@ -311,13 +328,18 @@ export function crearBorradoresDeFormularios(deps: DependenciasDeLosBorradores):
         await deps.almacen.guardar(clave, JSON.stringify(d.guardado));
       } catch {
         ok = false;
+        // No quedó en el teléfono: lo escrito está solo en la pantalla, y es ella la que lo declara.
+        yaNoEsta(clave);
       }
       d.alTerminar?.(ok);
     });
   }
 
   /** Borra una clave sin lanzar: si no se pudo, queda cifrada y de su cuenta, y la próxima lectura lo vuelve a intentar. */
-  const borrarClave = (clave: string): Promise<void> => enCola(() => deps.plano.borrar(clave)).catch(() => undefined);
+  function borrarClave(clave: string): Promise<void> {
+    yaNoEsta(clave);
+    return enCola(() => deps.plano.borrar(clave)).catch(() => undefined);
+  }
 
   return {
     async leer(identidadId, formRequestId) {
@@ -344,6 +366,9 @@ export function crearBorradoresDeFormularios(deps: DependenciasDeLosBorradores):
         void escribirAhora(clave, { guardado, alTerminar });
       }, DEMORA_DEL_BORRADOR_MS);
       demorados.set(clave, { guardado, alTerminar, cancelar });
+      if (escritas.has(clave)) return;
+      escritas.add(clave);
+      avisar();
     },
     async guardarYa() {
       for (const clave of [...demorados.keys()]) {
@@ -361,6 +386,7 @@ export function crearBorradoresDeFormularios(deps: DependenciasDeLosBorradores):
     async borrarDeLaCuenta(identidadId) {
       const prefijo = prefijoDeLaCuenta(identidadId);
       for (const clave of [...demorados.keys()]) if (clave.startsWith(prefijo)) soltar(clave);
+      for (const clave of [...escritas]) if (clave.startsWith(prefijo)) yaNoEsta(clave);
       await enCola(async () => {
         const todas = await deps.plano.claves();
         for (const clave of todas) if (clave.startsWith(prefijo)) await deps.plano.borrar(clave).catch(() => undefined);
@@ -378,12 +404,22 @@ export function crearBorradoresDeFormularios(deps: DependenciasDeLosBorradores):
             const lectura = await deps.almacen.leer(clave);
             if (lectura.tipo === 'nada') continue;
             const guardado = lectura.tipo === 'texto' ? leerGuardado(lectura.texto, identidadId, formRequestId) : null;
-            if (!guardado || !seConservaConLaLista(guardado, porId.get(formRequestId), completa)) await deps.plano.borrar(clave);
+            if (!guardado || !seConservaConLaLista(guardado, porId.get(formRequestId), completa)) {
+              await deps.plano.borrar(clave);
+              yaNoEsta(clave);
+            }
           } catch {
             // El almacén no respondió para esta clave: queda como está, y la próxima lectura de la bandeja lo reintenta.
           }
         }
       }).catch(() => undefined);
+    },
+    hayEscritos: () => escritas.size > 0,
+    suscribir(oyente) {
+      oyentes.add(oyente);
+      return () => {
+        oyentes.delete(oyente);
+      };
     },
   };
 }

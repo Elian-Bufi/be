@@ -37,6 +37,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDeLaLista } from '../ejemplos-en-el-telefono';
@@ -342,6 +343,7 @@ export function EditorDelDato({
   const [horas, setHoras] = useState<number | null>(inicioDelSueno.horas);
   const [conTeclado, setConTeclado] = useState(dato !== 'sueno' || inicioDelSueno.horas === null);
   const noche = dato === 'sueno' ? nocheDelDia(fecha) : null;
+  useSePierdeAlRecargar(texto !== textoParaEditar(dato, actual) || horas !== inicioDelSueno.horas);
 
   const guardar = async (valor: number | null) => {
     if (enCurso.current) return;
@@ -561,6 +563,7 @@ export function EditorDeLaNota({
   const [enviando, setEnviando] = useState(false);
   const clave = useClaveDeIntento();
   const enCurso = useRef(false);
+  useSePierdeAlRecargar(cambioDeLaNota(dia, texto).tipo !== 'igual');
 
   const mandar = async (cuerpo: GuardarDiaDelRegistroRequest) => {
     if (enCurso.current) return;

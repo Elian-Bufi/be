@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { activar, desactivar, estadoGuardado, type EstadoDeAvisos } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { Cargando, ErrorConReintento } from '../estados';
 import { mensajeDelNombreEnLaRespuesta, revisarElNombre } from '../nombre-obligatorio';
 import type { PerfilCompartido } from '../perfil-propio-compartido';
@@ -142,6 +143,7 @@ export function SeccionDeTuNombre({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
+  useSePierdeAlRecargar(perfil.tipo === 'listo' && editando && normalizarNombreVisible(texto) !== (perfil.datos.displayName ?? ''));
 
   const cargar = useCallback(async () => {
     const datos = await perfilCompartido.cargar();
