@@ -165,6 +165,15 @@ test('las revisiones: lo que la persona se lleva, con las tres salidas del infor
   assert.doesNotMatch(salidas + PORTADA, /más pacientes|vas a cobrar más|te garantiza/i);
 });
 
+test('la fuerza estimada de la muestra usa la cuenta de BE: Epley con las repeticiones más el RIR (DL-171)', () => {
+  // 55 kg × 6 con RIR 1 son 7 repeticiones equivalentes: 67,8 kg. Sin el RIR daba 66,0, y no coincidía con BE.
+  assert.equal(P.epley(55, 6 + 1).toFixed(1), '67.8');
+  assert.match(leer('src/components/presentacion/muestra.ts'), /fuerzaEstimada = \(carga: number, repeticiones: number, rir: number\) => epley\(carga, repeticiones \+ rir\)/);
+  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto, /\/ 30\b/, nombre + ': la cuenta sale del dominio, no se escribe acá');
+  assert.match(MUESTRA, /fuerzaEstimada\(c, r, D\.rir\[sel\]!\)/);
+  assert.match(PORTADA, /fuerzaEstimada\(carga, repeticiones, rir\)/);
+});
+
 test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y los avisos de prueba', () => {
   assert.match(PORTADA, /<PortadaConSesion>/);
   assert.match(PORTADA, /<DescargaDeLaApp textoDelBoton=\{AVISOS_DE_PRUEBA_VISIBLES \? AVISOS_DE_PRUEBA\.descargarLaApk : COPY_DESCARGA\.bajar\} \/>/);

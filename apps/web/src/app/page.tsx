@@ -13,7 +13,7 @@ import { CarruselDeTelefonos } from '../components/presentacion/carrusel-de-tele
 import { Carriles } from '../components/presentacion/carriles';
 import { DatosDeLaLamina } from '../components/presentacion/datos-de-la-lamina';
 import { LaminaDeMuestra } from '../components/presentacion/lamina-de-muestra';
-import { epley, numero, RANGO_DEL_PLAN, SERIES_DE_NOVIEMBRE } from '../components/presentacion/muestra';
+import { DOCE_SEMANAS, fuerzaEstimada, numero, RANGO_DEL_PLAN, SERIES_DE_NOVIEMBRE } from '../components/presentacion/muestra';
 import { MuestraEnElTiempo } from '../components/presentacion/muestra-en-el-tiempo';
 import { Precios } from '../components/presentacion/precios';
 import { SalidasDeLaRevision } from '../components/presentacion/salidas-de-la-revision';
@@ -744,7 +744,8 @@ export default function Inicio() {
 /** La última sesión de la Lámina 02, con su 1RM estimado. */
 function ultimaSesion() {
   const [carga, repeticiones] = SERIES_DE_NOVIEMBRE[SERIES_DE_NOVIEMBRE.length - 1]!.plan;
-  return `Última sesión: 4 × ${repeticiones} con ${numero(carga)} kg · 1RM estimado (Epley) ≈ ${numero(epley(carga, repeticiones), 1)} kg`;
+  const rir = DOCE_SEMANAS.rir[DOCE_SEMANAS.rir.length - 1]!;
+  return `Última sesión: 4 × ${repeticiones} con ${numero(carga)} kg y RIR ${rir} · 1RM estimado (Epley) ≈ ${numero(fuerzaEstimada(carga, repeticiones, rir), 1)} kg`;
 }
 
 /** El encabezado de una sección: la regla con su número, el título y, si hay, la bajada. `partida`: la bajada al costado. */
