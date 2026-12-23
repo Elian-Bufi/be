@@ -820,7 +820,7 @@ test('TEST-AV2-005 · el botón principal: degradé y radio 14 con el vidrio, y 
     // repite, y arriba y abajo quedaba una franja invertida de 2 dp. Los 2 dp pasan a relleno: el alto no cambia.
     for (const estado of [habilitado, receta.botonPrincipal(paleta, { ...PRENDIDO, habilitado: false })]) {
       assert.equal(estado.borderWidth, 0, 'sin borde: el degradé ocupa el botón entero');
-      assert.equal(estado.paddingVertical, receta.BORDE_DEL_BOTON, 'el borde pasa a relleno arriba y abajo');
+      assert.equal(estado.paddingVertical, receta.RELLENO_VERTICAL_DEL_BOTON + receta.BORDE_DEL_BOTON, 'el borde pasa a relleno arriba y abajo');
       assert.equal(estado.paddingHorizontal, receta.RELLENO_DEL_BOTON + receta.BORDE_DEL_BOTON, 'y a los costados');
       assert.equal('borderColor' in estado, false);
     }
@@ -831,8 +831,8 @@ test('TEST-AV2-005 · el botón principal: degradé y radio 14 con el vidrio, y 
   }
   const ui = sinComentarios(leer('ui.tsx'));
   // El botón de siempre (sin el vidrio) conserva su borde de 2 dp y su relleno de 18: los mismos números de la receta.
-  assert.deepEqual([receta.BORDE_DEL_BOTON, receta.RELLENO_DEL_BOTON], [2, 18]);
-  assert.match(ui, /\n  boton: \{ minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON,/);
+  assert.deepEqual([receta.BORDE_DEL_BOTON, receta.RELLENO_DEL_BOTON, receta.RELLENO_VERTICAL_DEL_BOTON], [2, 18, 8]);
+  assert.match(ui, /\n  boton: \{ minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON, paddingVertical: RELLENO_VERTICAL_DEL_BOTON,/);
   assert.match(ui, /const habilitado = !\(deshabilitado \|\| ocupado\);\s*\n[\s\S]*?const principal = useBotonPrincipal\(habilitado\);/);
   assert.match(ui, /tipo === 'primario' \? principal : null/);
   assert.doesNotMatch(ui, /Animated\.(loop|timing)\([^)]*resplandor/i, 'el resplandor no pulsa');

@@ -24,7 +24,7 @@ import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono
 import { AYUDA_PLEGADA, ayudaTras, controlesDelPaso, etiquetaDelPaso, indiceDelPaso, type AccionDeLaAyuda, type EstadoDeLaAyuda, type PasoDeAyuda } from './ayuda-por-pasos';
 import { accesibilidadDelDesplegable } from './desplegable';
 import { useMovimientoReducido } from './movimiento-reducido';
-import { BORDE_DEL_BOTON, estiloDeLaEtiqueta, filoDelEstado, RELLENO_DEL_BOTON, subrayadoDelEnlace } from './receta-de-vidrio';
+import { BORDE_DEL_BOTON, estiloDeLaEtiqueta, filoDelEstado, RELLENO_DEL_BOTON, RELLENO_VERTICAL_DEL_BOTON, subrayadoDelEnlace } from './receta-de-vidrio';
 import { COLOR, estilosPorTema, PALETAS } from './tema';
 import { useTituloFijo, useTituloGrande } from './titulo-en-la-cabecera';
 import { DentroDelNivel, useBotonPrincipal, useSuperficie, useSuperficieDeControl, useVidrio } from './vidrio';
@@ -985,7 +985,7 @@ export const estilos = estilosPorTema((COLOR) => ({
   textoConIconoAlLado: { flex: 1, marginVertical: 0 },
   negrita: { fontWeight: '700', color: COLOR.texto },
   // El borde y el relleno de la receta: con el vidrio, el principal pasa el borde a relleno (`botonPrincipal`).
-  boton: { minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
+  boton: { minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON, paddingVertical: RELLENO_VERTICAL_DEL_BOTON, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
   boton_primario: { backgroundColor: COLOR.botonFondo, borderColor: COLOR.botonFondo },
   // Secundario tonal: relleno apenas más claro y borde fino. El cian queda en el texto: orienta sin competir.
   boton_secundario: { backgroundColor: COLOR.superficieElevada, borderColor: COLOR.borde, borderWidth: 1 },

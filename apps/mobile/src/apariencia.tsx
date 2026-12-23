@@ -9,7 +9,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { esTema, fijarTema, TEMAS, temaVigente, type Tema } from './tema';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useApariencia, type Apariencia } from './contexto-de-apariencia';
 import { estilos, Segmentos } from './ui';
 
@@ -61,6 +61,10 @@ export function useAparienciaGuardada(): Apariencia & { readonly lista: boolean 
   return { tema, cambiarTema, lista };
 }
 
+// En la web, un bloque dentro de una fila que salta de renglón mide lo que su texto entero: sin este tope, el selector era
+// más ancho que la tarjeta y «Claro» quedaba tapado en el teléfono. En la APK el ancho ya llega hasta el de la fila.
+const propios = StyleSheet.create({ selector: { maxWidth: '100%' } });
+
 /**
  * El selector de Cuenta. Es una preferencia visual, como la figura de «Mi evolución», y usa las mismas píldoras
  * (`Segmentos`, rol radiogroup): siempre hay un tema elegido.
@@ -68,7 +72,7 @@ export function useAparienciaGuardada(): Apariencia & { readonly lista: boolean 
 export function SelectorDeApariencia() {
   const { tema, cambiarTema } = useApariencia();
   return (
-    <View style={estilos.campo}>
+    <View style={[estilos.campo, propios.selector]}>
       <Text style={estilos.etiqueta}>Colores de la app</Text>
       <Text style={estilos.tenue}>Azul noche es la predeterminada. Lo que elijas se guarda en este teléfono.</Text>
       <Segmentos etiqueta="Colores de la app" opciones={TEMAS.map((t) => ({ valor: t, texto: NOMBRE_DEL_TEMA[t] }))} valor={tema} alElegir={cambiarTema} />
