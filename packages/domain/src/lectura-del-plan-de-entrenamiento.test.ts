@@ -234,3 +234,27 @@ test('E01 · la duración estimada de una sesión: descansos programados + 5 s p
   assert.equal(SEGUNDOS_POR_REPETICION, 5);
   assert.deepEqual(terminosProhibidosDeEntrenamientoEn(COMO_SE_ESTIMA_LA_DURACION), []);
 });
+
+test('E01 · en un bloque en vueltas también cuenta el descanso al terminar cada una (mutaciones: no sumarlo, sumarlo una sola vez, sumar el de un bloque sin ejercicios o el de uno que va seguido)', () => {
+  const tresPorDiez = (exerciseGroupId: string | null) => ({ exerciseGroupId, sets: iguales(3, { repetitions: { value: 10 }, restSeconds: 0 }) });
+  const prescriptions = [tresPorDiez('g-1'), tresPorDiez('g-1'), tresPorDiez('g-3'), tresPorDiez(null)];
+  const bloque = (groupId: string, kind: 'ROUNDS' | 'SEQUENTIAL', restAfterRoundSeconds: number | null, rounds: number | null = 3) => ({ groupId, label: groupId, kind, rounds, restAfterRoundSeconds });
+  // 12 series de 50 s (10 min) y 3 vueltas con 90 s (270 s).
+  const d = duracionEstimadaDeLaSesion({ prescriptions, exerciseGroups: [bloque('g-1', 'ROUNDS', 90), bloque('g-2', 'ROUNDS', 600), bloque('g-3', 'SEQUENTIAL', 600)] });
+  assert.deepEqual(d, { descansosMinutos: 5, seriesMinutos: 10, cardioMinutos: 0, totalMinutos: 15, seriesSinRepeticiones: 0 });
+  // Sin bloques, o con uno que todavía no dice cuántas vueltas ni cuánto se descansa, queda lo que dicen las series.
+  for (const exerciseGroups of [undefined, null, [], [bloque('g-1', 'ROUNDS', null)], [bloque('g-1', 'ROUNDS', 90, null)]]) {
+    assert.deepEqual(duracionEstimadaDeLaSesion({ prescriptions, exerciseGroups }), { descansosMinutos: 0, seriesMinutos: 10, cardioMinutos: 0, totalMinutos: 10, seriesSinRepeticiones: 0 });
+  }
+});
+
+test('E01 · lo que en el editor está a medio escribir no suma, y la cuenta sigue siendo un número (mutación: sumar un NaN)', () => {
+  const diez = { repetitions: { value: 10 }, restSeconds: 90 };
+  const con = (cambio: Partial<{ repetitions: { value: number } | { min: number; max: number }; restSeconds: number }>) => duracionEstimadaDeLaSesion({ prescriptions: [{ sets: [diez, { ...diez, ...cambio }] }] });
+  assert.deepEqual(con({ restSeconds: Number.NaN }), { descansosMinutos: 2, seriesMinutos: 2, cardioMinutos: 0, totalMinutos: 4, seriesSinRepeticiones: 0 });
+  for (const repetitions of [{ value: Number.NaN }, { min: 8, max: Number.NaN }]) {
+    assert.deepEqual(con({ repetitions }), { descansosMinutos: 3, seriesMinutos: 1, cardioMinutos: 0, totalMinutos: 4, seriesSinRepeticiones: 1 });
+  }
+  const vuelta = { groupId: 'g-1', label: 'Torso', kind: 'ROUNDS' as const, rounds: 3, restAfterRoundSeconds: Number.NaN };
+  assert.equal(duracionEstimadaDeLaSesion({ prescriptions: [{ exerciseGroupId: 'g-1', sets: [diez] }], exerciseGroups: [vuelta] })?.totalMinutos, 3);
+});
