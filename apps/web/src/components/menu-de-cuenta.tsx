@@ -168,6 +168,16 @@ export function MenuDeCuenta() {
               </span>
             </Enlace>
           ) : null}
+          {/* La versión nueva del espacio profesional (`app/nuevo`): las dos conviven, con la misma sesión y los mismos datos. */}
+          {enElEspacio ? (
+            <Enlace href="/nuevo" className="menu-de-cuenta__opcion">
+              <Icono nombre="plantillas" />
+              <span>
+                Versión nueva
+                <span className="nota">Por ahora, Plantillas</span>
+              </span>
+            </Enlace>
+          ) : null}
           <fieldset className="menu-de-cuenta__apariencia">
             <legend>Apariencia</legend>
             {TEMAS.map((t) => (

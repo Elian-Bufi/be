@@ -515,13 +515,13 @@ export const columnasDe = (s: SesionLeida): (typeof COLUMNAS)[number][] => {
   return COLUMNAS.filter((c) => filas.some((f) => f[c.clave] !== null));
 };
 
-const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)} ${n === 1 ? uno : varios}`;
+const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)}\u00a0${n === 1 ? uno : varios}`;
 export const enSesiones = (n: number): string => cuantos(n, 'sesión', 'sesiones');
 export const enSeries = (n: number): string => cuantos(n, 'serie', 'series');
 export const enSemanas = (n: number): string => cuantos(n, 'semana', 'semanas');
 /** «30 a 43 min», «30 min». El número y su unidad van unidos: al partir el renglón, no se separan. */
 const enMinutos = (n: number): string => `${numero(n)}\u00a0min`;
-export const rangoDeMinutos = (m: { readonly min: number; readonly max: number }): string => (m.min === m.max ? enMinutos(m.min) : `${numero(m.min)} a ${enMinutos(m.max)}`);
+export const rangoDeMinutos = (m: { readonly min: number; readonly max: number }): string => (m.min === m.max ? enMinutos(m.min) : `${numero(m.min)}\u00a0a\u00a0${enMinutos(m.max)}`);
 /** «2 h 28 min», «45 min», «2 h». */
 export function enHoras(minutos: number): string {
   const h = Math.floor(minutos / 60);
