@@ -145,7 +145,7 @@ function ContrasteDeNutricion() {
   const [ver, setVer] = useState<QueVer>('TODAS');
   const calidad = QUE_VER[ver].calidad;
   const filtro = useMemo(
-    () => ({ periodStart: periodo.desde, periodEnd: periodo.hasta, domain: 'NUTRITION', type: 'MEAL_RECORDED', ...(calidad ? { quality: calidad } : {}), limit: String(POR_PAGINA) }),
+    () => ({ periodStart: periodo.desde, periodEnd: periodo.hasta, domain: 'NUTRITION', type: 'MEAL_RECORDED', ...(calidad ? { quality: calidad } : {}), counts: 'matching' as const, limit: String(POR_PAGINA) }),
     [periodo.desde, periodo.hasta, calidad],
   );
   const clave = `contraste-nut|${asesoradoId}|${periodo.desde}|${periodo.hasta}|${ver}`;

@@ -5,6 +5,7 @@
  * (`lamina-de-muestra.tsx`) y sus tablas (`datos-de-la-lamina.tsx`), en el servidor y en el navegador: todo es fijo, así
  * que lo que se arma en uno es lo mismo que en el otro (el azar de las comidas sale de una semilla).
  */
+import { epley } from '@be/domain';
 
 export const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
 const DIA_DE_LA_SEMANA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
@@ -65,8 +66,8 @@ export const TOMAS_POR_SEMANA: ReadonlyMap<number, readonly [number, number]> = 
 export const versionDeNutricion = (i: number) => (i >= 3 ? 'plan v4, desde el 28 sep' : 'plan v3');
 export const versionDeEntrenamiento = (i: number) => (i >= 6 ? 'plan v2, desde el 19 oct' : 'plan v1');
 
-/** El 1RM estimado con Epley. */
-export const epley = (carga: number, repeticiones: number) => carga * (1 + repeticiones / 30);
+/** El 1RM estimado, con la misma cuenta que BE: Epley con las repeticiones más las que quedaban en reserva (DL-171). */
+export const fuerzaEstimada = (carga: number, repeticiones: number, rir: number) => epley(carga, repeticiones + rir);
 
 // ─── Noviembre en detalle (las láminas) ───────────────────────────────────────────────────────────
 

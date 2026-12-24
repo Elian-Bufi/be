@@ -156,7 +156,7 @@ export function DialogoDeNota({
     setCitadas(claveDeLaCita ? [claveDeLaCita] : []);
     const hoy = hoyEn();
     void api
-      .lineaDeTiempo(token, asesoradoId, { periodStart: restarDias(hoy, 365), periodEnd: hoy, domain: DOMINIO[origen], type: HITOS_CITABLES[origen].join(','), limit: '50' })
+      .lineaDeTiempo(token, asesoradoId, { periodStart: restarDias(hoy, 365), periodEnd: hoy, domain: DOMINIO[origen], type: HITOS_CITABLES[origen].join(','), counts: 'matching', limit: '50' })
       .then((r) => {
         if (!vigente) return;
         if (!r.ok) {
