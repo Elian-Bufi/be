@@ -37,7 +37,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const series = await import('../apps/mobile/src/series-de-la-sesion.ts');
 const franja = await import('../apps/mobile/src/franja-de-la-sesion.ts');
 const { TEXTOS_DE_LA_SESION, enumerar } = await import('../apps/mobile/src/textos-de-la-sesion.ts');
-const { crearAlmacenDeEntrenamiento, claveDeLaCuenta, DEMORA_DE_LO_ESCRITO_MS } = await import('../apps/mobile/src/almacen-de-entrenamiento.ts');
+const { crearAlmacenDeEntrenamiento, claveDeLaCuenta, DEMORA_DE_LO_ESCRITO_MS, tieneAlgoSinEnviar } = await import('../apps/mobile/src/almacen-de-entrenamiento.ts');
 const { crearReloj } = await import('../apps/mobile/src/reloj-de-sesion.ts');
 const { COPY_ENTRENAMIENTO_POR_SERIE, EditarBorradorDeEjecucionRequestSchema, SerieEjecutadaSchema, problemasParaConfirmar, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
 
@@ -581,6 +581,36 @@ test('4 · destildar una serie que solo está en el teléfono no manda nada al s
   await almacen.sincronizar('borrador-1');
   assert.equal(api.pedidos.length, 0);
   assert.equal(almacen.quitarSerie('borrador-1', 'pB', 2, null), 'sin-serie');
+});
+
+test('4 · lo que la API todavía no tiene (en la app web, recargar lo pierde): lo escrito, el cronómetro del cardio, y lo tildado y lo destildado hasta que se envían', async () => {
+  const api = apiDePrueba();
+  const { almacen } = await almacenListo({ api });
+  almacen.fijarBorrador('borrador-1', api.borrador);
+  const falta = () => tieneAlgoSinEnviar(almacen.sesion('borrador-1'));
+  const fila = { ...vacia, tiempo: '', unidad: 'kg' };
+  // Sumar una fila, elegir la unidad o dejar una fila vacía no es haber escrito algo.
+  almacen.fijarFilasDeMas('borrador-1', 'pA', 1);
+  almacen.fijarUnidad('borrador-1', 'pA', 'lb');
+  almacen.escribirEnFila('borrador-1', 'pA:1', fila);
+  assert.equal(falta(), false);
+  almacen.escribirEnFila('borrador-1', 'pA:1', { ...fila, carga: '18' });
+  assert.equal(falta(), true, 'escrito y sin tildar');
+  almacen.escribirEnFila('borrador-1', 'pA:1', null);
+  assert.equal(falta(), false);
+  almacen.fijarCronometroDelCardio('borrador-1', 'pC', { estado: 'corriendo', desde: 0, acumuladoMs: 0 });
+  assert.equal(falta(), true, 'el cronómetro de un cardio que no se registró');
+  almacen.fijarCronometroDelCardio('borrador-1', 'pC', null);
+  assert.equal(falta(), false);
+  const serie = { setIndex: 1, load: { value: 16, unit: 'kg' }, completedRepetitions: 14, rir: 3, perceivedExertion: null, recordedAs: 'TYPED' };
+  almacen.registrarSerie('borrador-1', { prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie });
+  assert.equal(falta(), true, 'tildada y sin enviar');
+  await almacen.sincronizar('borrador-1');
+  assert.equal(falta(), false, 'la API ya la tiene: vuelve al abrir la sesión');
+  almacen.quitarSerie('borrador-1', 'pA', 1, null);
+  assert.equal(falta(), true, 'destildada y sin enviar');
+  await almacen.sincronizar('borrador-1');
+  assert.equal(falta(), false);
 });
 
 /**

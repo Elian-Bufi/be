@@ -293,6 +293,7 @@ export function PantallaDeMiSolicitud({
   const sinProteger = enElTelefono === 'sin-telefono' || falloAlGuardar;
   // Salir por la barra, la cabecera o atrás pregunta antes solo si lo escrito se perdería (DL-117): guardado en el
   // teléfono, no se pierde, y la pregunta «¿Salir sin guardar?» no sería cierta. Es la regla del entrenamiento (PA-02).
+  // En la app web, recargar sí lo pierde: de eso se ocupa `lo-que-se-pierde-al-recargar.ts`.
   useCambiosSinGuardar(hayAlgoPropio && (enElTelefono !== 'activo' || falloAlGuardar) ? 'tus respuestas' : null);
 
   const precargar = useCallback((valores: Borrador) => {

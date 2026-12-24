@@ -72,6 +72,7 @@ import {
   esQuitada,
   guardadasDe,
   guardadasVigentes,
+  hayAlgoEscrito,
   MAXIMO_DE_SERIES,
   mismosDatos,
   type EscritasDeLaSesion,
@@ -445,6 +446,14 @@ export function estadoDeSincronizacion(s: SesionLocal, enviando: boolean): Estad
   if (enviando) return 'enviando';
   return s.problema?.tipo === 'error' ? 'error' : 'pendiente';
 }
+
+/**
+ * Si la sesión tiene algo que la API todavía no tiene: lo escrito sin registrar, el cronómetro de un cardio sin registrar, o
+ * series, destildes o tiempos sin enviar. Lo enviado vuelve al abrir la sesión, así que no cuenta; tampoco las filas de más
+ * ni la unidad elegida, que solas no son algo escrito. Lo usa la app web (`lo-que-se-pierde-al-recargar.ts`).
+ */
+export const tieneAlgoSinEnviar = (s: SesionLocal): boolean =>
+  estadoDeSincronizacion(s, false) !== 'sincronizado' || Object.values(s.escritas).some(hayAlgoEscrito) || Object.keys(s.cardio ?? {}).length > 0;
 
 const porSecuencia = (a: EventoDeTiempo, b: EventoDeTiempo) => a.sequence - b.sequence;
 const mismaFila = (a: SerieLocal, b: SerieLocal) => a.prescriptionId === b.prescriptionId && a.serie.setIndex === b.serie.setIndex;

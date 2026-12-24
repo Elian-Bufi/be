@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSePierdeAlRecargar } from './cambios-sin-guardar';
 import { TEXTOS_DEL_RANGO as T, type RangoDeRepeticiones } from './repeticiones-en-rango';
 import { estilosPorTema } from './tema';
 import { Boton, Campo, estilos as ui } from './ui';
@@ -40,6 +41,7 @@ export function DialogoDeRepeticiones({
   const [conCampo, setConCampo] = useState(false);
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
+  useSePierdeAlRecargar(texto !== '');
   const titulo = useRef<Text>(null);
   const clave = estado?.tipo === 'pregunta' ? `${estado.serie}:${estado.rango.min}:${estado.rango.max}` : (estado?.tipo ?? '');
 

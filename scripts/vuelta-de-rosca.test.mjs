@@ -820,7 +820,7 @@ test('TEST-AV2-005 · el botón principal: degradé y radio 14 con el vidrio, y 
     // repite, y arriba y abajo quedaba una franja invertida de 2 dp. Los 2 dp pasan a relleno: el alto no cambia.
     for (const estado of [habilitado, receta.botonPrincipal(paleta, { ...PRENDIDO, habilitado: false })]) {
       assert.equal(estado.borderWidth, 0, 'sin borde: el degradé ocupa el botón entero');
-      assert.equal(estado.paddingVertical, receta.BORDE_DEL_BOTON, 'el borde pasa a relleno arriba y abajo');
+      assert.equal(estado.paddingVertical, receta.RELLENO_VERTICAL_DEL_BOTON + receta.BORDE_DEL_BOTON, 'el borde pasa a relleno arriba y abajo');
       assert.equal(estado.paddingHorizontal, receta.RELLENO_DEL_BOTON + receta.BORDE_DEL_BOTON, 'y a los costados');
       assert.equal('borderColor' in estado, false);
     }
@@ -831,8 +831,8 @@ test('TEST-AV2-005 · el botón principal: degradé y radio 14 con el vidrio, y 
   }
   const ui = sinComentarios(leer('ui.tsx'));
   // El botón de siempre (sin el vidrio) conserva su borde de 2 dp y su relleno de 18: los mismos números de la receta.
-  assert.deepEqual([receta.BORDE_DEL_BOTON, receta.RELLENO_DEL_BOTON], [2, 18]);
-  assert.match(ui, /\n  boton: \{ minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON,/);
+  assert.deepEqual([receta.BORDE_DEL_BOTON, receta.RELLENO_DEL_BOTON, receta.RELLENO_VERTICAL_DEL_BOTON], [2, 18, 8]);
+  assert.match(ui, /\n  boton: \{ minHeight: 48, paddingHorizontal: RELLENO_DEL_BOTON, borderRadius: 8, borderWidth: BORDE_DEL_BOTON, paddingVertical: RELLENO_VERTICAL_DEL_BOTON,/);
   assert.match(ui, /const habilitado = !\(deshabilitado \|\| ocupado\);\s*\n[\s\S]*?const principal = useBotonPrincipal\(habilitado\);/);
   assert.match(ui, /tipo === 'primario' \? principal : null/);
   assert.doesNotMatch(ui, /Animated\.(loop|timing)\([^)]*resplandor/i, 'el resplandor no pulsa');
@@ -914,7 +914,9 @@ test('TEST-AV2-006 · la campana: un punto sin número, y el número en el nombr
 
 test('TEST-AV2-006 · la cabecera: transparente, una fila de 48 dp, el logo con nombre en las raíces, «Volver» en un detalle y el ambiente', () => {
   const cabecera = sinComentarios(leer('cabecera.tsx'));
-  assert.match(cabecera, /cabecera: \{ paddingTop: Constants\.statusBarHeight \+ 2 \},/, 'sin fondo ni línea abajo');
+  // Sin fondo ni línea abajo; arriba, el lugar de la hora: Constants.statusBarHeight en el teléfono y el área segura en la web.
+  assert.match(cabecera, /Platform\.OS === 'web' \? insets\.top : Constants\.statusBarHeight/, 'arriba, el lugar de la barra del sistema');
+  assert.match(cabecera, /<View style=\{\{ paddingTop: barraDelSistema \+ 2 \}\}>/, 'sin fondo ni línea abajo');
   assert.match(cabecera, /fila: \{[^}]*minHeight: 48/);
   assert.match(cabecera, /\{volverA \? \([\s\S]*?\) : conLogo \? \(\s*<Logo \/>\s*\) : null\}/, 'a la izquierda: «Volver» en un detalle o el logo en una raíz');
   assert.match(cabecera, /<View style=\{estilos\.logo\} accessible accessibilityLabel="BE">/, 'el logo es accesible y se llama «BE»');
@@ -931,6 +933,19 @@ test('TEST-AV2-006 · la cabecera: transparente, una fila de 48 dp, el logo con 
   assert.match(cabecera, /ambiente: \{[^}]*color: COLOR\.tenue/);
   const app = sinComentarios(readFileSync(join(RAIZ, 'apps/mobile/App.tsx'), 'utf8'));
   assert.match(app, /conLogo=\{raiz\}/, 'el logo, solo en las cinco raíces');
+});
+
+test('la app web instalada en un iPhone, en Claro: el lugar de la hora va en Azul noche, porque el sistema la escribe en blanco', () => {
+  const cabecera = sinComentarios(leer('cabecera.tsx'));
+  const franja = /\{([^{}]+) \? \(\s*<View pointerEvents="none" style=\{\[estilos\.franja, \{ height: barraDelSistema, backgroundColor: PALETAS\['azul-noche'\]\.fondo \}\]\} \/>\s*\) : null\}/.exec(cabecera);
+  assert.ok(franja, 'del alto del área segura, con el fondo de Azul noche y sin tomar los toques');
+  assert.match(cabecera, /franja: \{ position: 'absolute', top: 0, left: 0, right: 0 \}/, 'arriba de todo y de borde a borde');
+  // Cuándo se dibuja: la condición del propio código, probada en cada caso.
+  const seDibuja = new Function('Platform', 'tema', 'barraDelSistema', `return ${franja[1]};`);
+  const en = (OS, tema, alto) => seDibuja({ OS }, tema, alto);
+  assert.deepEqual([en('web', 'claro', 59), en('web', 'claro', 0), en('web', 'azul-noche', 59), en('android', 'claro', 24)], [true, false, false, false], 'solo en la web, en Claro y con área segura');
+  // Encima de la capa que aparece al desplazar, que es del color del tema.
+  assert.ok(cabecera.indexOf('estilos.capa,') !== -1 && cabecera.indexOf('estilos.capa,') < franja.index, 'la franja se dibuja después de la capa');
 });
 
 // ─── TEST-AV2-026 · el grano de Azul noche, liviano (AV2-T23, la vuelta de Dirección a la 0.25) ──

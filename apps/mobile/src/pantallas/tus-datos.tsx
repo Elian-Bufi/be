@@ -23,6 +23,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { api } from '../api';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { Cargando, ErrorConReintento } from '../estados';
 import { dia } from '../formato';
 import { falloDe, useClaveDeIntento } from '../intento';
@@ -47,6 +48,7 @@ export function PantallaDeTusDatos({ token, salir, ir }: { token: string; salir:
   const [enviando, setEnviando] = useState(false);
   const [descargando, setDescargando] = useState(false);
   const [aviso, setAviso] = useState<AvisoDeLaPantalla | null>(null);
+  useSePierdeAlRecargar(nota.trim() !== '');
 
   const leer = useCallback(async () => {
     setLecturaFallida(null);

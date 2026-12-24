@@ -25,7 +25,8 @@
  */
 import { AVISOS_DE_PRUEBA } from '@be/domain';
 import Constants from 'expo-constants';
-import { Animated, Image, Pressable, Text, View } from 'react-native';
+import { Animated, Image, Platform, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './ambiente';
 import { useApariencia } from './apariencia';
@@ -82,10 +83,20 @@ export function Cabecera({
   // La guía de la primera vez de la pantalla, si la tiene: «Ver la guía de nuevo» en la hoja (maqueta del 2026-12-03).
   const guia = useGuiaVigente();
   const botonesALaDerecha = (ayuda ? 1 : 0) + (conSesion && abrirNovedades ? 1 : 0);
+  // Transparente sobre el fondo de la app, sin línea abajo (DL-170). Arriba deja el lugar de la hora y la batería: en la
+  // web `Constants.statusBarHeight` es siempre 0 y lo da el área segura, que dentro del navegador es 0 y con la app
+  // instalada en un iPhone, no.
+  const insets = useSafeAreaInsets();
+  const barraDelSistema = Platform.OS === 'web' ? insets.top : Constants.statusBarHeight;
   return (
-    <View style={estilos.cabecera}>
+    <View style={{ paddingTop: barraDelSistema + 2 }}>
       {cubierta ? (
         <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[estilos.capa, capaDeLaCabecera(PALETAS[tema], altoContraste), { opacity: cubierta }]} />
+      ) : null}
+      {/* En el iPhone, la app instalada recibe la hora y la batería siempre en blanco (`black-translucent`). En Claro no se
+          leerían: esa franja queda en Azul noche. En Android el color de los íconos lo maneja StatusBar. */}
+      {Platform.OS === 'web' && tema === 'claro' && barraDelSistema > 0 ? (
+        <View pointerEvents="none" style={[estilos.franja, { height: barraDelSistema, backgroundColor: PALETAS['azul-noche'].fondo }]} />
       ) : null}
       <View style={estilos.fila}>
         {titulo ? <TituloChico titulo={titulo} conVolver={volverA !== null} botonesALaDerecha={botonesALaDerecha} /> : null}
@@ -210,8 +221,7 @@ function Logo() {
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  // Transparente sobre el fondo de la app, sin línea abajo (DL-170).
-  cabecera: { paddingTop: Constants.statusBarHeight + 2 },
+  franja: { position: 'absolute', top: 0, left: 0, right: 0 },
   fila: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 6 },
   lado: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   izquierda: { justifyContent: 'flex-start' },

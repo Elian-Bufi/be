@@ -8,7 +8,8 @@ module.exports = {
   testTimeout: 30000,
   testMatch: ['<rootDir>/src/**/*.test.ts'],
   // La configuración de Expo (`module: preserve`, `moduleResolution: bundler`) es para Metro; acá se compila a CommonJS.
+  // Los `.tsx`, para probar un hook sin dibujar nada (`cambios-sin-guardar.test.ts`).
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'commonjs', moduleResolution: 'node', esModuleInterop: true, strict: true, target: 'es2022', skipLibCheck: true, types: ['jest'] } }],
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: { module: 'commonjs', moduleResolution: 'node', esModuleInterop: true, strict: true, target: 'es2022', skipLibCheck: true, types: ['jest'], jsx: 'react-jsx' } }],
   },
 };

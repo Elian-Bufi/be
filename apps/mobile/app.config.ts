@@ -2,7 +2,8 @@ import type { ExpoConfig } from 'expo/config';
 
 /**
  * Identidad del APK (07 §34, RNF-PORT-001, TEST-APK-008): versión + commit + ambiente visibles en la app.
- * EAS_BUILD_GIT_COMMIT_HASH lo provee EAS durante el build; APP_ENV y API_BASE_URL vienen del perfil de eas.json.
+ * EAS_BUILD_GIT_COMMIT_HASH lo provee EAS durante el build, y RENDER_GIT_COMMIT lo provee Render en el de la app web;
+ * APP_ENV y API_BASE_URL vienen del perfil de eas.json.
  * Ningún secreto se embebe en el APK (08 §32).
  */
 const VERSION = '0.13.2';
@@ -156,7 +157,7 @@ const config: ExpoConfig = {
     avisosDePrueba: process.env.BE_AVISOS_DE_PRUEBA ?? null,
     apiBaseUrl: process.env.API_BASE_URL ?? null,
     googleWebClientId: CLIENT_ID_WEB_DE_GOOGLE,
-    commit: process.env.EAS_BUILD_GIT_COMMIT_HASH ?? null,
+    commit: process.env.EAS_BUILD_GIT_COMMIT_HASH ?? process.env.RENDER_GIT_COMMIT ?? null,
     construidoEn: new Date().toISOString(),
     // Identificador público del proyecto en EAS (no es un secreto).
     eas: { projectId: '8ef1d1f5-76e3-4d2b-b305-b07146e97f77' },

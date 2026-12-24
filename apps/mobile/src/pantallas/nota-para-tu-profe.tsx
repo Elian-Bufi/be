@@ -12,6 +12,7 @@ import type { NotaDeLaSesion, Resultado } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { api } from '../api';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { fecha, hora, hoyEnZona } from '../formato';
 import { useClaveDeIntento } from '../intento';
 import { alternarFrase, caracteresQueQuedan, FRASES_PARA_TU_PROFE, sePuedeMandar, TEXTO_DEL_MOTIVO, TEXTOS_DE_LA_NOTA as T, textoDeLaNota, trasMandar, type MotivoDeNoEnvio } from '../nota-para-tu-profe';
@@ -61,6 +62,7 @@ export function NotaParaTuProfe({
   }, [leer]);
 
   const texto = textoDeLaNota(frases, escrito);
+  useSePierdeAlRecargar(texto !== '');
   // Cambiar lo escrito después de un envío sin respuesta es otro pedido: otra clave (con la misma, la API lo rechazaría).
   const cambiar = (nuevo: { frases?: readonly string[]; escrito?: string }) => {
     if (envio.tipo === 'no-se-mando') {

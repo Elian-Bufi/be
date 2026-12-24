@@ -120,16 +120,40 @@ Privacidad desde un aviso) lo decide esa pantalla, y que la sesión termine no p
   desmonta ni pierde nada, solo sube.
 - Lo declarado lo borra cada pantalla al desmontarse, no la pregunta. Si la pregunta lo borrara y la pantalla siguiera
   montada, la salida siguiente perdería lo escrito sin preguntar.
+- En la app web, recargar o cerrar la pestaña con algo declarado también pregunta, con el aviso del navegador
+  (`src/aviso-al-cerrar.web.ts`). Se escucha solo mientras alguna pantalla declara algo: `useCambiosSinGuardar` pone el
+  oyente cuando hay algo escrito y lo saca al guardar o al desmontarse la pantalla. El texto es el del navegador y no se
+  puede cambiar. En la APK no hace nada. Probado en Chrome (escritorio, con el celular simulado): sin nada escrito no
+  pregunta, con algo escrito sí, cancelando lo escrito sigue ahí y borrándolo deja de preguntar. **Sin comprobar en un
+  navegador de teléfono**: cada navegador decide cuándo mostrar el aviso.
+- **Se pierde al salir y se pierde al recargar no son lo mismo.** Lo «guardado en el teléfono» (un formulario a medio
+  completar, el entrenamiento en curso) sigue ahí al ir a otra pantalla, y por eso salir no pregunta. En la app web no
+  sobrevive a recargar: queda cifrado, y la clave vive en la memoria de la pestaña (`src/almacen-seguro.web.ts`). Mientras
+  haya algo de eso sin enviar, recargar pregunta desde cualquier pantalla (`src/lo-que-se-pierde-al-recargar.ts`). Otras
+  pantallas con un campo declaran solo esto (`useSePierdeAlRecargar`): salir de ellas sigue sin preguntar.
 
 | Pantalla | Qué declara |
 |---|---|
 | Nutrición, una comida del plan | Las cantidades o la observación escritas con la tarjeta abierta |
 | Nutrición, comida fuera del plan | La descripción o la porción escritas |
 | Sesión de entrenamiento | El motivo, el resumen de la sesión o la hora, distintos de lo guardado en el borrador |
-| Sesión de entrenamiento, un ejercicio | Una serie a medio cargar, o un resumen distinto del guardado |
+| Sesión de entrenamiento, un ejercicio | Una serie a medio cargar, si no se pudo guardar en el teléfono, o un resumen distinto del guardado |
 | Corrección de un registro | El motivo o cualquier valor distinto del registro vigente |
-| Una solicitud de formulario | Las respuestas o el motivo del borrador |
+| Una solicitud de formulario | Las respuestas o el motivo del borrador, si no se pudieron guardar en el teléfono |
 | Crear cuenta | El correo o la contraseña escritos |
+
+| Dónde | Qué se pierde solo al recargar (app web) |
+|---|---|
+| Un formulario a medio completar, desde cualquier pantalla | Lo escrito que no se envió |
+| Un entrenamiento en curso, desde cualquier pantalla | Lo que la API todavía no tiene: lo escrito sin tildar, las series y los tiempos sin enviar, el cronómetro de un cardio |
+| Sesión de entrenamiento | La corrección de una serie, el número de «¿Cuántas hiciste?» y la duración de un cardio escrita a mano |
+| Sesión ya registrada | El esfuerzo elegido y sus minutos, y la nota para tu profe |
+| «Tu día», en Inicio, y «Tus últimos 14 días» | El dato o la nota que se está cambiando |
+| «Mis datos», en Perfil | El nombre o el teléfono celular que se está cambiando |
+| «Tus datos», en Perfil | La nota de un pedido |
+
+No declaran nada las pantallas de entrada (iniciar sesión, recuperar el acceso, la invitación, el nombre la primera vez)
+ni los buscadores (cambiar un ejercicio, registrar otro día).
 
 ### Barra y cabecera: cómo se ven
 
@@ -163,6 +187,11 @@ Privacidad desde un aviso) lo decide esa pantalla, y que la sesión termine no p
     animación. El número sigue en su nombre para el lector: «Novedades, 47 sin leer».
   - Debajo: la línea fina del ambiente de prueba, en `tenue` (08 §33, hasta que UF-08 la resuelva por ambiente), y la
     línea de actualización en cian.
+  - Arriba: el lugar de la hora y la batería. En la app web lo da el área segura del navegador, que solo existe con la app
+    instalada en un iPhone. Ahí la hora va siempre en blanco (`black-translucent` en `index.html`): en Claro, esa franja
+    queda en Azul noche para que se lea, y la fila de la cabecera empieza debajo de ella. Con el área segura en cero (el
+    navegador común) no se dibuja franja y la cabecera queda donde estaba. Probado en Chrome con un área segura simulada
+    de 59 dp y la hora dibujada encima; **sin comprobar en un iPhone real**.
 
 ## 4. Solicitudes por visita
 

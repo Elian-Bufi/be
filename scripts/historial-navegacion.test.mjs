@@ -491,6 +491,29 @@ test('sin pérdidas silenciosas: la barra, volver y el botón atrás preguntan; 
   assert.match(readFileSync(resolve(RAIZ, 'apps/mobile/src/correccion-de-la-sesion.ts'), 'utf8'), /loQueEscribiste: 'la corrección del registro'/);
 });
 
+test('app web: lo que se pierde solo al recargar lo declara cada pantalla, sin sumar preguntas al salir, y lo guardado en el teléfono lo cuida la raíz', () => {
+  const fuenteDe = (archivo) => readFileSync(resolve(RAIZ, 'apps/mobile/src', archivo), 'utf8');
+  const soloAlRecargar = {
+    'pantallas/cuenta-avisos-y-nombre.tsx': ["perfil.tipo === 'listo' && editando && normalizarNombreVisible(texto) !== (perfil.datos.displayName ?? '')"],
+    'pantallas/cuenta-datos-del-perfil.tsx': ["perfil.tipo === 'listo' && abierta && cambioDelTelefono(perfil.datos.phone, codigo, numero).cambia"],
+    'pantallas/esfuerzo-de-la-sesion.tsx': ["estado.tipo !== 'guardado' && estado.tipo !== 'salteado' && (valor !== null || minutos !== minutosIniciales(delCronometro))"],
+    'pantallas/inicio-registro-diario.tsx': ['texto !== textoParaEditar(dato, actual) || horas !== inicioDelSueno.horas', "cambioDeLaNota(dia, texto).tipo !== 'igual'"],
+    'pantallas/nota-para-tu-profe.tsx': ["texto !== ''"],
+    'pantallas/tarjeta-del-cardio.tsx': ["aMano && texto.trim() !== ''"],
+    'pantallas/tus-datos.tsx': ["nota.trim() !== ''"],
+    'dialogo-de-repeticiones.tsx': ["texto !== ''"],
+  };
+  for (const [archivo, condiciones] of Object.entries(soloAlRecargar)) {
+    const fuente = fuenteDe(archivo);
+    for (const condicion of condiciones) assert.ok(fuente.includes(`  useSePierdeAlRecargar(${condicion});\n`), `${archivo} declara «${condicion}»`);
+    assert.doesNotMatch(fuente, /useCambiosSinGuardar/, `${archivo}: salir de la pantalla no pregunta`);
+  }
+  // En la sesión, la corrección de una serie vive en la pantalla y al salir se guarda sola: solo recargar la pierde.
+  assert.match(fuenteDe('pantallas/entrenamiento.tsx'), /^  useSePierdeAlRecargar\(correccion !== null\);$/m);
+  // Lo de los almacenes (formularios y entrenamiento), una sola vez y dentro del registro.
+  assert.match(APP, /<ProveedorDeCambios registro=\{registroDeCambios\}>\s*(?:\{\/\*[^\n]*\*\/\}\s*)?<LoQueSePierdeAlRecargar \/>/);
+});
+
 test('«Volver a Formularios y pedidos», dentro de una solicitud, va a la bandeja aunque se haya abierto desde Inicio, y pregunta antes', () => {
   assert.match(APP, /const volverAFormularios = useCallback\(\(\) => irConCuidado\(\{ nombre: 'mis-solicitudes' \}\), \[irConCuidado\]\)/);
   assert.match(APP, /<PantallaDeMiSolicitud [^>]*volver=\{volverAFormularios\}/);

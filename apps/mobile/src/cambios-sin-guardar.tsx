@@ -13,6 +13,8 @@
  * desde PA-02, un formulario desde FR-01) lo declara solo mientras no quedó guardado: si no, la pregunta no sería cierta.
  */
 import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
+import { avisarAlCerrarLaPestana } from './aviso-al-cerrar';
+import { avisarMientrasHayCambios } from './aviso-mientras-hay-cambios';
 import { preguntar } from './preguntas';
 import type { RegistroDeCambios } from './registro-de-cambios';
 
@@ -33,6 +35,19 @@ export function useCambiosSinGuardar(que: string | null): void {
     registro?.declarar(id, que);
   }, [registro, id, que]);
   useEffect(() => () => registro?.declarar(id, null), [registro, id]);
+  // App web: mientras haya algo escrito, recargar o cerrar la pestaña también pregunta, con el aviso del navegador
+  // (`aviso-al-cerrar.web.ts`). Sin cambios no se escucha nada. En el teléfono no hace nada.
+  useEffect(() => avisarMientrasHayCambios(que, registro, avisarAlCerrarLaPestana), [registro, que]);
+}
+
+/**
+ * App web: declara que recargar o cerrar la pestaña perdería algo, sin que salir de la pantalla pregunte. No es la misma
+ * pérdida: lo guardado cifrado en el teléfono sigue ahí al salir y volver, pero en la web no sobrevive a recargar
+ * (`lo-que-se-pierde-al-recargar.ts`); y hay campos en los que salir de la pantalla no pregunta. Solo pone el aviso del
+ * navegador y no toca el registro: la pregunta de la app sigue saliendo donde salía. En la APK no hace nada.
+ */
+export function useSePierdeAlRecargar(hay: boolean): void {
+  useEffect(() => (hay ? avisarAlCerrarLaPestana(() => true) : undefined), [hay]);
 }
 
 /** Pregunta antes de salir con algo escrito sin guardar. `confirmar` corre solo si la persona lo elige. */

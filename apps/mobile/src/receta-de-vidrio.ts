@@ -159,6 +159,11 @@ export function sombrasDeLaBarra(color: Paleta): readonly SombraDeLaReceta[] {
 /** El borde de un botón (`ui.tsx`) y su relleno a cada costado, en dp. Con el vidrio, el principal pasa el borde a relleno. */
 export const BORDE_DEL_BOTON = 2;
 export const RELLENO_DEL_BOTON = 18;
+/**
+ * El relleno de arriba y de abajo, en dp. Con dos renglones, el texto no toca el borde. Con uno y la letra normal manda el
+ * alto mínimo de 48; con la letra del sistema muy grande (×1,5 o más), el botón de un renglón pasa de 48 y crece.
+ */
+export const RELLENO_VERTICAL_DEL_BOTON = 8;
 
 /** Lo que el botón principal suma con el vidrio: el degradé, el radio, el borde pasado a relleno y, si está habilitado, el resplandor. */
 export interface EstiloDelBotonPrincipal {
@@ -184,7 +189,7 @@ export function botonPrincipal(color: Paleta, opciones: OpcionesDelVidrio & { re
   if (!vidrioPrendido(opciones)) return null;
   return {
     borderWidth: 0,
-    paddingVertical: BORDE_DEL_BOTON,
+    paddingVertical: RELLENO_VERTICAL_DEL_BOTON + BORDE_DEL_BOTON,
     paddingHorizontal: RELLENO_DEL_BOTON + BORDE_DEL_BOTON,
     borderRadius: RADIO_DE_LA_FICHA,
     experimental_backgroundImage: `linear-gradient(to bottom, ${color.botonFondo}, ${color.botonFondoFin})`,

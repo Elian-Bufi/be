@@ -23,6 +23,7 @@ import {
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { api } from '../api';
+import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
 import { Cargando, ErrorConReintento } from '../estados';
 import type { CargaDelPerfil, PerfilCompartido } from '../perfil-propio-compartido';
 import { Aviso, Boton, Campo, Parrafo, estilosPorTema } from '../ui';
@@ -111,6 +112,7 @@ export function FilaDelTelefono({ token, sesionPerdida, perfilCompartido }: { to
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
+  useSePierdeAlRecargar(perfil.tipo === 'listo' && abierta && cambioDelTelefono(perfil.datos.phone, codigo, numero).cambia);
 
   if (perfil.tipo !== 'listo') return <FilaSinPerfil etiqueta={C.telefono} perfil={perfil} recargar={() => void perfilCompartido.cargar()} />;
   const guardado = perfil.datos;
