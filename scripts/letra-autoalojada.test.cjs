@@ -50,7 +50,8 @@ test('las letras de la portada de alta gama también están en el repo, con su l
     }
   };
   recorrer('apps/web/src');
-  assert.deepEqual(usan, ['apps/web/src/app/page.tsx']);
+  // La portada y la página del servicio de seguimiento (21/12), con las mismas letras.
+  assert.deepEqual(usan.sort(), ['apps/web/src/app/page.tsx', 'apps/web/src/app/seguimiento/page.tsx']);
 });
 
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
