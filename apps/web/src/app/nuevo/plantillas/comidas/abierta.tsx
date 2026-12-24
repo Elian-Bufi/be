@@ -13,7 +13,6 @@ import { useMemo, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
 import { useALaVista } from '../../../../lib/medios';
-import { sinDatoEnPalabras } from '../../../pro/advisees/nutrition/rangos';
 import { useComidasAbiertas, useLosAlimentos } from '../../datos/comidas';
 import { useFavoritas } from '../../datos/favoritas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
@@ -37,14 +36,17 @@ import {
   leerPlantillaDeComidas,
   loElegido,
   loQueDaElDia,
+  nutrientesDe,
   opcionElegida,
   porQueNoSuma,
+  queFaltaParaSumar,
   QUE_SE_MIRA,
   queSeMira,
   totalDicho,
   type AlimentoLeido,
   type DiaLeido,
   type Elegidas,
+  type PorQueNoSuma,
   type QueSeMira,
 } from './lectura';
 import { volverALasComidas } from './lista';
@@ -86,7 +88,7 @@ export function ComidasAbiertas({ templateId, token, identidadId, sesionPerdida,
         <p className="be-vacio">Todavía no tiene comidas.</p>
       ) : (
         <>
-          <ElDia dia={dia} dias={conComidas} mira={mira} alCambiarDeDia={(d) => mirar(d, mira)} alMirar={(q) => mirar(dia.clave, q)} seLeyo={alimentos.estado === 'lista'} />
+          <ElDia dia={dia} dias={conComidas} mira={mira} alCambiarDeDia={(d) => mirar(d, mira)} alMirar={(q) => mirar(dia.clave, q)} seLeyo={alimentos.estado !== 'cargando'} />
           <AlLadoDeHoy token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} plantilla={plantilla} clave={clave} mira={mira} alMirar={(q) => mirar(dia.clave, q)} />
         </>
       )}
@@ -112,9 +114,10 @@ function datosDe(p: PlantillaNutricional, dia: DiaLeido | null, dias: number): s
 
 function ElDia({ dia, dias, mira, alCambiarDeDia, alMirar, seLeyo }: { dia: DiaLeido; dias: readonly DiaLeido[]; mira: QueSeMira; alCambiarDeDia: (clave: string) => void; alMirar: (q: QueSeMira) => void; seLeyo: boolean }) {
   const [elegidas, setElegidas] = useState<Elegidas>({});
-  const falta = porQueNoSuma(dia);
+  // Puede faltar un solo nutriente: se dice al mirarlo, y los demás se ven igual.
+  const falta = nutrientesDe(mira).reduce<PorQueNoSuma | null>((f, n) => f ?? porQueNoSuma(dia, n), null);
+  const sinUnDato = falta?.tipo === 'falta' ? falta : null;
   const elegido = useMemo(() => loElegido(dia, elegidas), [dia, elegidas]);
-  const frase = <Frase dia={dia} mira={mira} />;
   return (
     <section aria-label={`Un día con esta plantilla${dias.length > 1 ? `: ${dia.nombre}` : ''}`}>
       {dias.length > 1 ? (
@@ -122,19 +125,26 @@ function ElDia({ dia, dias, mira, alCambiarDeDia, alMirar, seLeyo }: { dia: DiaL
           <Segmento etiqueta="Qué día" valor={dia.clave} opciones={dias.map((d) => ({ valor: d.clave, texto: d.nombre }))} alElegir={alCambiarDeDia} />
         </div>
       ) : null}
-      {falta ? null : (
+      {!falta || sinUnDato ? (
         <div className="be-abierta__que-se-mira be-que-da">
-          {frase}
+          {sinUnDato ? <NoSuma falta={sinUnDato} /> : <Frase dia={dia} mira={mira} />}
           <Segmento etiqueta="Qué se mira" valor={mira} opciones={QUE_SE_MIRA} alElegir={alMirar} />
         </div>
-      )}
-      {!falta ? <DibujoDelDia dia={dia} mira={mira} elegidas={elegidas} /> : falta.tipo === 'leyendo' ? seLeyo ? null : <EsperaDelDia /> : <NoSuma falta={falta} />}
-      {falta ? null : <p className="visualmente-oculto">{diaEnPalabras(dia)}</p>}
-      <OpcionesDelDia dia={dia} mira={falta ? 'kcal' : mira} elegidas={elegidas} alElegir={(comida, opcion) => setElegidas((e) => ({ ...e, [comida]: opcion }))} />
+      ) : null}
+      {falta?.tipo === 'sin-cantidades' ? <NoSuma falta={falta} /> : null}
+      {falta?.tipo === 'leyendo' && !seLeyo ? <EsperaDelDia /> : null}
       {falta ? null : (
+        <>
+          <DibujoDelDia dia={dia} mira={mira} elegidas={elegidas} />
+          <p className="visualmente-oculto">{diaEnPalabras(dia)}</p>
+        </>
+      )}
+      <OpcionesDelDia dia={dia} mira={mira} elegidas={elegidas} alElegir={(comida, opcion) => setElegidas((e) => ({ ...e, [comida]: opcion }))} />
+      {elegido.total.energyKcal === null ? null : (
         <p className="be-nota be-lo-elegido">
           {/* Se vuelve a leer cuando cambia lo elegido; la explicación, no. */}
-          <span role="status">Con lo elegido: {totalDicho(elegido.total)}.</span> La línea punteada es el promedio; al usarla con alguien se compara con su objetivo.
+          <span role="status">Con lo elegido: {totalDicho(elegido.total)}.</span>
+          {falta ? null : ` ${mira === 'macros' ? 'Al' : 'La línea punteada es el promedio; al'} usarla con alguien se compara con su objetivo.`}
         </p>
       )}
       <QueLleva dia={dia} elegidas={elegidas} />
@@ -153,16 +163,16 @@ function Frase({ dia, mira }: { dia: DiaLeido; mira: QueSeMira }) {
   );
 }
 
-function NoSuma({ falta }: { falta: Exclude<NonNullable<ReturnType<typeof porQueNoSuma>>, { tipo: 'leyendo' }> }) {
+function NoSuma({ falta }: { falta: Exclude<PorQueNoSuma, { tipo: 'leyendo' }> }) {
   return (
-    <div className="be-aparte">
+    <div className="be-aparte be-no-suma">
       {falta.tipo === 'sin-cantidades' ? (
         <p>
           <strong>Se guardó sin cantidades.</strong> Las ponés al usarla con alguien, y ahí aparecen las calorías y los macros.
         </p>
       ) : (
         <p>
-          <strong>No se puede sumar el día.</strong> {sinDatoEnPalabras(falta.rango.faltan)}.
+          <strong>No se puede sumar el día.</strong> {queFaltaParaSumar(falta.rango.faltan)}
         </p>
       )}
     </div>

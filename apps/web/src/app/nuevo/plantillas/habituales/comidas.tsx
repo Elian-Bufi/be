@@ -6,7 +6,6 @@
  */
 import { COPY_HABITUALES, type ComidaHabitual } from '@be/domain';
 import { useMemo } from 'react';
-import { sinDatoEnPalabras } from '../../../pro/advisees/nutrition/rangos';
 import type { LosAlimentos } from '../../datos/comidas';
 import type { LoGuardado } from '../../datos/habituales';
 import { textoDelPorQue } from '../../datos/usar-estante';
@@ -15,7 +14,7 @@ import { Falla } from '../../piezas/falla';
 import { elDia } from '../../piezas/fecha';
 import { Alimento } from '../comidas/abierta';
 import { BarraDeMacros, ConLetras, DibujoDelPlato, TresMacros } from '../comidas/instrumentos';
-import { enOpciones, porQueNoSuma, rangoCortito, repartoDelDia, type ComidaLeida, type DiaLeido } from '../comidas/lectura';
+import { enOpciones, porQueNoSuma, queFaltaParaSumar, rangoCortito, repartoDelDia, type ComidaLeida, type DiaLeido } from '../comidas/lectura';
 import { Guardados } from './guardados';
 import { comidaEntera, leerComidaHabitual } from './lectura';
 
@@ -62,7 +61,7 @@ function Renglon({ habitual: h, alimentos }: { habitual: ComidaHabitual; aliment
       <span className="be-guardado__dice">
         <strong>{h.name}</strong>
         {falta ? (
-          <span>{falta.tipo === 'leyendo' ? COPY_HABITUALES.alimentos(h.itemCount) : falta.tipo === 'sin-cantidades' ? `${COPY_HABITUALES.alimentos(h.itemCount)} · sin cantidades` : sinDatoEnPalabras(falta.rango.faltan)}</span>
+          <span>{falta.tipo === 'leyendo' ? COPY_HABITUALES.alimentos(h.itemCount) : falta.tipo === 'sin-cantidades' ? `${COPY_HABITUALES.alimentos(h.itemCount)} · sin cantidades` : queFaltaParaSumar(falta.rango.faltan)}</span>
         ) : (
           <span className="be-guardado__aporta">
             <b>{rangoCortito(dia.rango.energyKcal)}&nbsp;kcal</b>
@@ -86,7 +85,7 @@ function LoQueLleva({ habitual: h, alimentos }: { habitual: ComidaHabitual; alim
     <>
       {alimentos.estado === 'falla' ? <Falla texto={textoDelPorQue(alimentos.motivo ?? 'OTRO', 'lo que trae cada alimento')} reintentar={alimentos.releer} /> : null}
       {falta?.tipo === 'sin-cantidades' ? <p className="be-aparte">Se guardó sin cantidades: las ponés en el plan, y ahí aparecen las calorías y los macros.</p> : null}
-      {falta?.tipo === 'falta' ? <p className="be-aparte">{sinDatoEnPalabras(falta.rango.faltan)}.</p> : null}
+      {falta?.tipo === 'falta' ? <p className="be-aparte">{queFaltaParaSumar(falta.rango.faltan)}</p> : null}
       {falta ? null : (
         <div className="be-habitual__aporta">
           <p className="be-frase">

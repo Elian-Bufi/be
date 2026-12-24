@@ -29,11 +29,11 @@ const ENTRE_FIGURAS = 2.75;
 const PROPORCION = 320 / 944;
 const LINEAS = { min: 3.75, max: 8, delAncho: 0.1 } as const;
 const ROTULO = { min: 12, max: 20 } as const;
-/** Desde el borde del rótulo hasta donde empieza la línea, y desde su comienzo hasta la mitad del nombre. */
-const AIRE = 0.625;
+/** Cuánto pasa de la letra el borde de un rótulo, que es de donde salen las líneas (el mismo que en `nuevo.css`); y desde arriba hasta la mitad del nombre. */
+const BORDE = 0.5;
 const MITAD_DEL_NOMBRE = 0.75;
-/** Los corchetes: a cuánto pasan de la letra más larga, cuánto se separan entre ellos y el aire hasta los nombres que unen. */
-const CORCHETE = { deLaLetra: 1.5, entreCarriles: 0.5, delNombre: 0.5 } as const;
+/** Los corchetes: a cuánto pasan de la letra más larga y cuánto se separan entre ellos. */
+const CORCHETE = { deLaLetra: 1.5, entreCarriles: 0.5 } as const;
 const entre = (min: number, valor: number, max: number): number => Math.min(max, Math.max(min, valor));
 
 interface PorPapel {
@@ -80,16 +80,18 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
   const arriba = (alto - altoDeLaFigura) / 2;
   const puntoDe = (r: Rotulo): Punto => [(r.vista === 'ANTERIOR' ? ancho / 2 - hastaElBorde : ancho / 2 + (ENTRE_FIGURAS / 2) * rem) + (anchoDeLaFigura * r.punto[0]) / 100, arriba + (altoDeLaFigura * r.punto[1]) / 100];
   const desde = porVista.map((l) => acomodar(l.map((r) => puntoDe(r)[1] - MITAD_DEL_NOMBRE * rem), altosDe(l), alto));
-  // Los corchetes salen de donde termina cada nombre y van por afuera de la letra más larga de su lado. El del ejercicio que se
-  // mira va encima, encendido y solo con sus puntas.
+  // Los corchetes salen del borde de cada rótulo y van por afuera del más largo de su lado. El del ejercicio que se mira va
+  // encima, encendido y solo con sus puntas.
   const alCostado = (vista: Rotulo['vista'], largo: number) => ancho / 2 + (vista === 'ANTERIOR' ? -1 : 1) * (hastaElBorde + paraLasLineas + largo);
   const masLarga = porVista.map((l) => Math.max(0, ...l.map((r) => medidas.get(r.clave)?.letra ?? 0)));
   const puntaDe = (r: Rotulo, ejercicio: EjercicioLeido | null): Punto | null => {
     const m = medidas.get(r.clave);
     const suya = ejercicio ? m?.ejercicios[r.ejercicios.indexOf(ejercicio)] : m ? ([m.nombre, MITAD_DEL_NOMBRE * rem] as const) : null;
     const i = VISTAS.indexOf(r.vista);
-    return suya ? [alCostado(r.vista, suya[0] + CORCHETE.delNombre * rem), desde[i][porVista[i].indexOf(r)] + suya[1]] : null;
+    return suya ? [alCostado(r.vista, suya[0] + BORDE * rem), desde[i][porVista[i].indexOf(r)] + suya[1]] : null;
   };
+  /** Hasta dónde llega lo escrito en un botón, para que el borde lo ciña aunque el nombre ocupe dos renglones. En una lista, van todos iguales. */
+  const cenido = (largo: number | undefined) => (angosta || largo === undefined ? undefined : ({ '--letra': `${largo}px` } as CSSProperties));
   const corchetes = lazos.corchetes.flatMap(({ vista, musculos, ejercicios: suyos, carril }) => {
     const x = alCostado(vista, masLarga[VISTAS.indexOf(vista)] + (CORCHETE.deLaLetra + carril * CORCHETE.entreCarriles) * rem);
     const camino = (cuales: typeof suyos) => trazoDelCorchete([...musculos.map((r) => puntaDe(r, null)), ...cuales.map((c) => puntaDe(c.casa, c.ejercicio))], x);
@@ -114,7 +116,7 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
             {porVista.map((l, i) =>
               l.map((r, j) => {
                 const hacia = i === 0 ? 1 : -1;
-                const x = ancho / 2 - hacia * (hastaElBorde + paraLasLineas - AIRE * rem);
+                const x = ancho / 2 - hacia * (hastaElBorde + paraLasLineas - BORDE * rem);
                 return <Linea key={r.clave} desde={[x, desde[i][j] + MITAD_DEL_NOMBRE * rem]} hacia={hacia} punto={puntoDe(r)} encendida={seEnciende(r)} />;
               }),
             )}
@@ -124,12 +126,12 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
           <ul key={VISTAS[i]} className="be-lamina__lado" data-lado={VISTAS[i]} aria-label={DE_QUE_LADO[VISTAS[i]]} style={angosta ? undefined : { width: anchoDelRotulo[i], [i === 0 ? 'right' : 'left']: ancho / 2 + hastaElBorde + paraLasLineas }}>
             {l.map((r, j) => (
               <Medido key={r.clave} clave={r.clave} vista={r.vista} alMedir={alMedir} desde={angosta ? null : desde[i][j]} encendido={mirado ? seEnciende(r) : null}>
-                <button className="be-rotulo__musculo" {...tocar(`m:${r.clave}`)}>
+                <button className="be-rotulo__musculo" style={cenido(medidas.get(r.clave)?.nombre)} {...tocar(`m:${r.clave}`)}>
                   <strong>{r.nombre}</strong>
                   {r.dice ? <span>{r.dice}</span> : null}
                 </button>
-                {r.ejercicios.map((e) => (
-                  <button key={e.clave} className="be-rotulo__ejercicio" data-encendido={elEjercicio && seEnciende(r) && e !== elEjercicio ? 'no' : undefined} {...tocar(`e:${e.clave}`)}>
+                {r.ejercicios.map((e, k) => (
+                  <button key={e.clave} className="be-rotulo__ejercicio" style={cenido(medidas.get(r.clave)?.ejercicios[k]?.[0])} data-encendido={elEjercicio && seEnciende(r) && e !== elEjercicio ? 'no' : undefined} {...tocar(`e:${e.clave}`)}>
                     <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(e.exerciseId)} />
                     <span>
                       <strong>{e.nombre}</strong>
@@ -167,7 +169,7 @@ export function LoQueSeHace({ ejercicio }: { ejercicio: EjercicioLeido }) {
 
 interface MedidaDelRotulo {
   readonly alto: number;
-  /** Hasta dónde llega lo escrito, contando desde el borde que da al cuerpo: lo más largo, el nombre del músculo y el de cada ejercicio, con la altura de su mitad. */
+  /** Hasta dónde llega lo escrito, contando desde el lado que da al cuerpo: lo más largo, el músculo y cada ejercicio, con la altura de su mitad. */
   readonly letra: number;
   readonly nombre: number;
   readonly ejercicios: readonly Punto[];
@@ -183,16 +185,21 @@ function Medido({ clave, vista, alMedir, desde, encendido, children }: { clave: 
     const medir = () => {
       if (!sigue) return;
       const caja = n.getBoundingClientRect();
-      const letraDe = (que: string) =>
-        [...n.querySelectorAll(que)].map((e): Punto => {
-          const suya = document.createRange();
-          suya.selectNodeContents(e);
-          const b = suya.getBoundingClientRect();
-          return [Math.round(vista === 'ANTERIOR' ? caja.right - b.left : b.right - caja.left), Math.round(b.top - caja.top + b.height / 2)];
-        });
-      const nombre = letraDe('.be-rotulo__musculo > *').map(([largo]) => largo);
-      const ejercicios = letraDe('.be-rotulo__ejercicio > span > strong');
-      alMedir(clave, { alto: n.offsetHeight, letra: Math.max(...nombre, ...[...ejercicios, ...letraDe('.be-lo-que-se-hace')].map(([largo]) => largo)), nombre: nombre[0], ejercicios });
+      const letraDe = (boton: Element, que: string) =>
+        Math.max(
+          ...[...boton.querySelectorAll(que)].map((e) => {
+            const suya = document.createRange();
+            suya.selectNodeContents(e);
+            const b = suya.getBoundingClientRect();
+            return Math.ceil(vista === 'ANTERIOR' ? caja.right - b.left : b.right - caja.left);
+          }),
+        );
+      const nombre = letraDe(n, '.be-rotulo__musculo > *');
+      const ejercicios = [...n.querySelectorAll('.be-rotulo__ejercicio')].map((boton): Punto => {
+        const b = boton.getBoundingClientRect();
+        return [letraDe(boton, ':scope > span > strong, .be-lo-que-se-hace'), Math.round(b.top - caja.top + b.height / 2)];
+      });
+      alMedir(clave, { alto: n.offsetHeight, letra: Math.max(nombre, ...ejercicios.map(([largo]) => largo)), nombre, ejercicios });
     };
     medir();
     void document.fonts.ready.then(medir);

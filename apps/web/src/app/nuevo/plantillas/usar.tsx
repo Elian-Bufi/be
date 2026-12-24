@@ -12,6 +12,7 @@ import { olvidarLosPlanes, useObjetivoDeHoy, usePlanDeHoy, type UnaPersona } fro
 import { useLosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
+import { EscalaDeBarras } from '../piezas/matriz';
 import { EsperaDeLaPersona, VentanaDeUsarla, type CrearElBorrador, type SuArea } from '../piezas/usarla';
 import { ClaveDelVs, Senal } from '../piezas/vs';
 import { caraACara, loQueTiene, seriesPorGrupo } from './comparacion';
@@ -49,7 +50,7 @@ export function VentanaDeUsar({
   const plan = usePlanDeHoy(token, persona?.id ?? null, sesionPerdida);
   const objetivo = useObjetivoDeHoy(token, persona?.id ?? null, sesionPerdida);
   return (
-    <VentanaDeUsarla {...cuenta} suArea={EN_ENTRENAMIENTO} persona={persona} alElegir={setPersona} plan={plan} objetivo={objetivo} enunciado={objetivo.lectura.tipo === 'lista' ? objetivo.lectura.valor?.enunciado : null}>
+    <VentanaDeUsarla {...cuenta} ancho="grande" suArea={EN_ENTRENAMIENTO} persona={persona} alElegir={setPersona} plan={plan} objetivo={objetivo} enunciado={objetivo.lectura.tipo === 'lista' ? objetivo.lectura.valor?.enunciado : null}>
       {plan.lectura.tipo === 'lista' ? <QueCambia token={token} sesionPerdida={sesionPerdida} vigente={plan.lectura.valor.vigente} plantilla={plantilla} /> : null}
       {nota ? <p className="be-nota">{nota}</p> : null}
     </VentanaDeUsarla>
@@ -116,6 +117,7 @@ function QueCambia({ token, sesionPerdida, vigente, plantilla }: { token: string
       </div>
       <div>
         <h4>Series por semana</h4>
+        <EscalaDeBarras />
         <Mariposa que="Series por semana de cada grupo muscular" nombres={['Hoy', 'Plantilla']} filas={seriesPorGrupo(deHoy, semana, ejercicios.zonas)} />
         {noSeSabe ? <p className="be-nota">{noSeSabe}</p> : null}
       </div>

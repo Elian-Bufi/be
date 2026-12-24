@@ -28,6 +28,7 @@ export function TapaDeComidas({ token, sesionPerdida, plantilla, favorita, alAlt
   const alimentos = useLosAlimentos(token, useMemo(() => (detalle ? alimentosDe(detalle) : []), [detalle]), sesionPerdida);
   const leida = useMemo(() => (detalle ? leerPlantillaDeComidas(detalle, alimentos.delCatalogo) : null), [detalle, alimentos]);
   const dia = leida ? diaDeLaTapa(leida) : null;
+  const deVarios = (leida?.dias.filter((d) => d.comidas.length > 0).length ?? 0) > 1;
   const reparto = dia ? repartoDelDia(dia.promedio) : null;
   const retirada = plantilla.state === 'ARCHIVED';
   const falla = lectura.tipo === 'falla' ? releer : alimentos.estado === 'falla' ? alimentos.releer : null;
@@ -35,7 +36,7 @@ export function TapaDeComidas({ token, sesionPerdida, plantilla, favorita, alAlt
     <li ref={ref} className={`be-tapa be-tapa--comidas${retirada ? ' be-tapa--retirada' : ''}`} data-tapa>
       <div className="be-tapa__dibujo">
         {retirada ? <span className="be-sello">Retirada</span> : null}
-        {falla ? <FallaEnLaTapa reintentar={falla} /> : dia ? <QueDaElDia dia={dia} /> : leida ? <p className="be-nota">Todavía sin comidas.</p> : <EsperaDeLosHaces />}
+        {falla ? <FallaEnLaTapa reintentar={falla} /> : dia ? <QueDaElDia dia={dia} nombre={deVarios ? dia.nombre : null} /> : leida ? <p className="be-nota">Todavía sin comidas.</p> : <EsperaDeLosHaces />}
       </div>
       <h3 className="be-tapa__nombre">
         <Enlace href={hrefDeUnaDeComidas(plantilla.templateId)} className="be-tapa__enlace" aria-describedby={`${id}-renglon ${id}-dia`}>
@@ -59,19 +60,22 @@ export function TapaDeComidas({ token, sesionPerdida, plantilla, favorita, alAlt
 
 const enPalabras = (c: ComidasLeidas): string => c.dias.map(diaEnPalabras).join(' ');
 
-function QueDaElDia({ dia }: { dia: DiaLeido }) {
+function QueDaElDia({ dia, nombre }: { dia: DiaLeido; /** Cuál es, si la plantilla tiene varios. */ nombre: string | null }) {
   const falta = porQueNoSuma(dia);
-  if (!falta) return <HacesDeLaTapa dia={dia} />;
+  if (!falta) return <HacesDeLaTapa dia={dia} nombre={nombre} />;
   if (falta.tipo === 'leyendo') return <EsperaDeLosHaces />;
   return (
-    <SusComidas dia={dia}>{falta.tipo === 'sin-cantidades' ? 'Sin cantidades: las calorías aparecen cuando las pongas en un plan.' : 'Le falta un dato para sumar las calorías.'}</SusComidas>
+    <SusComidas dia={dia} nombre={nombre}>
+      {falta.tipo === 'sin-cantidades' ? 'Sin cantidades: las ponés al usarla.' : 'Le falta un dato para sumar las calorías.'}
+    </SusComidas>
   );
 }
 
 /** Las comidas del día con los dibujos de su primera opción: lo que se puede ver cuando no hay qué sumar. */
-function SusComidas({ dia, children }: { dia: DiaLeido; children: ReactNode }) {
+function SusComidas({ dia, nombre, children }: { dia: DiaLeido; nombre: string | null; children: ReactNode }) {
   return (
     <div className="be-tapa__comidas">
+      {nombre ? <small className="be-tapa__que-dia">{nombre}</small> : null}
       <ul>
         {dia.comidas.slice(0, 6).map((c) => (
           <li key={c.clave}>

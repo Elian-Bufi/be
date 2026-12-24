@@ -120,13 +120,17 @@ export interface ParDeSeries {
   readonly nombre: string;
   readonly a: number;
   readonly b: number;
+  /** De esas, cuántas son de ejercicios en los que el músculo solo acompaña: cada una cuenta media. */
+  readonly mediasA?: number;
+  readonly mediasB?: number;
 }
 const conAlgo = (l: readonly ParDeSeries[]) => l.filter((x) => x.a > 0 || x.b > 0);
 
 /** Los ocho grupos, siempre todos: lo que ninguna trabaja también se tiene que ver. */
 export function seriesPorGrupo(a: SemanaLeida, b: SemanaLeida, zonas: ZonasDeLosEjercicios): ParDeSeries[] {
   const deB = matrizDeLaSemana(b, zonas);
-  return matrizDeLaSemana(a, zonas).map((f, i) => ({ clave: f.clave, nombre: f.nombre, a: f.total, b: deB[i].total }));
+  const enLaSemana = (l: readonly number[]) => l.reduce((x, y) => x + y, 0);
+  return matrizDeLaSemana(a, zonas).map((f, i) => ({ clave: f.clave, nombre: f.nombre, a: f.total, b: deB[i].total, mediasA: enLaSemana(f.mediasPorDia), mediasB: enLaSemana(deB[i].mediasPorDia) }));
 }
 
 /** Según cuántas repeticiones llevan. Con un rango vale su punto medio, para abajo: de 8 a 12 son 10; de 10 a 15, 12. */
@@ -146,7 +150,7 @@ export function seriesPorRepeticiones(a: SemanaLeida, b: SemanaLeida): ParDeSeri
     const entra = (n: number | null) => n !== null && n > desde && n <= r.hasta;
     return { clave: r.clave, nombre: r.nombre, a: contar(a, entra), b: contar(b, entra) };
   });
-  return conAlgo([...filas, { clave: 'sin-indicar', nombre: 'Sin indicar', a: contar(a, (n) => n === null), b: contar(b, (n) => n === null) }]);
+  return conAlgo([...filas, { clave: 'sin-indicar', nombre: 'Sin repeticiones', a: contar(a, (n) => n === null), b: contar(b, (n) => n === null) }]);
 }
 
 /** Qué movimiento es cada ejercicio, según su clasificación en el catálogo. */

@@ -126,6 +126,15 @@ test('una serie cuenta entera en lo principal y media en lo que acompaña; dentr
   assert.equal(fila('espalda').total, 0);
 });
 
+test('las barras dicen el número que va al lado: las series en las que acompaña se cuentan aparte, y cada una vale media', () => {
+  const semana = plantilla(fase('Base', [sesion('A', [BANCA, ej('soga', veces(2, de(12)))]), sesion('B', [BANCA])])).semanas[0];
+  const brazos = L.matrizDeLaSemana(semana, ZONAS).find((f) => f.clave === 'brazos');
+  assert.deepEqual([brazos.porDia, brazos.mediasPorDia], [[3.5, 1.5], [3, 3]], 'el tríceps acompaña en tres de banca y es el principal en dos de soga');
+  for (const f of L.matrizDeLaSemana(semana, ZONAS)) f.porDia.forEach((n, i) => assert.ok(Number.isInteger(n - f.mediasPorDia[i] / 2), `${f.nombre}, día ${i + 1}: enteras y medias dan el número justo`));
+  const deLosDos = C.seriesPorGrupo(semana, semana, ZONAS).find((f) => f.clave === 'brazos');
+  assert.deepEqual([deLosDos.a, deLosDos.mediasA, deLosDos.b, deLosDos.mediasB], [5, 6, 5, 6]);
+});
+
 test('un ejercicio sin músculos cargados no suma nada, y si son todos se dice', () => {
   const semana = plantilla(fase('Base', [sesion('A', [ej('perro', veces(3, de(8)))])])).semanas[0];
   assert.ok(L.matrizDeLaSemana(semana, ZONAS).every((f) => f.total === 0));
@@ -175,6 +184,7 @@ test('la planilla junta las series iguales que van seguidas, y una columna que n
   assert.deepEqual(L.columnasDe(s).map((c) => c.clave), ['repeticiones', 'rir']);
   const [, sinPausa] = L.filasDeSeries(leerUna([ej('banca', [de(8), de(8, 8, { restSeconds: 0 })])]).ejercicios[0]);
   assert.equal(sinPausa.descanso, 'sin pausa', 'cero no es una raya');
+  assert.ok(L.COLUMNAS.every((c) => (c.corto ?? c.titulo).length <= 9), 'en un teléfono cada título entra en su columna');
 });
 
 test('las aproximaciones van en un renglón y se dicen una por una; si cambia el descanso, en dos', () => {
@@ -492,7 +502,7 @@ test('las series se reparten por repeticiones una sola vez, con el punto medio d
   const semana = plantilla(fase('Base', [sesion('A', [ej('banca', [de(5), de(6, 8), de(8, 12), de(10, 15), de(15, 20), { repetitions: null }, de(3, 3, { setKind: 'WARM_UP' })])])])).semanas[0];
   const nada = plantilla(fase('Base', [])).semanas[0];
   const filas = C.seriesPorRepeticiones(semana, nada);
-  assert.deepEqual(filas.map((f) => [f.nombre, f.a]), [['Hasta 5', 1], ['De 6 a 8', 1], ['De 9 a 12', 2], ['13 o más', 1], ['Sin indicar', 1]]);
+  assert.deepEqual(filas.map((f) => [f.nombre, f.a]), [['Hasta 5', 1], ['De 6 a 8', 1], ['De 9 a 12', 2], ['13 o más', 1], ['Sin repeticiones', 1]]);
   assert.ok(filas.every((f) => f.b === 0));
 });
 
@@ -797,6 +807,28 @@ const FUENTES = readdirSync(RAIZ, { recursive: true, encoding: 'utf8' })
 
 test('nada del sistema operativo a la vista: ni sus listas, ni sus carteles, ni sus ventanas', () => {
   for (const { archivo, codigo } of FUENTES) assert.doesNotMatch(codigo, /\stitle=|<select\b|<abbr\b|<datalist\b|\b(?:alert|confirm|prompt)\(/, archivo);
+});
+
+test('el «?» dice qué abre con su nombre para el lector de pantalla, y no con el cartel del navegador', () => {
+  for (const { archivo, codigo } of FUENTES) {
+    for (const [abre] of codigo.matchAll(/<ExplicacionAPedido\b[^>]*>/g)) assert.match(abre, /\sconCartel=\{false\}/, archivo);
+    assert.doesNotMatch(codigo, /<EncabezadoConAyuda\b/, `${archivo}: su «?» trae el cartel`);
+  }
+});
+
+test('lo que se puede tocar se ve sin pasar por encima: con borde, y nada aparece recién con el puntero', () => {
+  const css = readFileSync(new URL('nuevo.css', RAIZ), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const reglaDe = (selector) => css.split('}').map((r) => r.split('{')).find(([s]) => s.trim() === selector)?.[1] ?? '';
+  for (const selector of ['.be-rotulo > button::before', '.be-plato', '.be-personas button', '.be-alimentos--para-elegir > li > button']) assert.match(reglaDe(selector), /border: 1px solid var\(--be-borde-tocable\)/, selector);
+  assert.ok(reglaDe('.be-ejercicio__quitar.be-redondo') && !/opacity/.test(reglaDe('.be-ejercicio__quitar.be-redondo')), '«Quitar» está siempre');
+});
+
+test('en la lámina, las líneas salen del borde del rótulo: su medida es la misma en el dibujo y en el estilo', () => {
+  const css = readFileSync(new URL('nuevo.css', RAIZ), 'utf8');
+  const enElDibujo = /const BORDE = ([\d.]+);/.exec(readFileSync(new URL('plantillas/lamina.tsx', RAIZ), 'utf8'))?.[1];
+  const enElEstilo = [...css.matchAll(/calc\(100% - var\(--letra, 100%\) - ([\d.]+)rem\)/g)].map((m) => m[1]);
+  assert.ok(enElDibujo && enElEstilo.length === 2, 'el de cada lado');
+  assert.deepEqual([...new Set(enElEstilo)], [enElDibujo]);
 });
 
 test('una ventana con algo escrito tiene «Cancelar», que pregunta igual que la cruz, y nadie cierra por otro lado', () => {

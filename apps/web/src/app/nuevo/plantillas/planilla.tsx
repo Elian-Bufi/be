@@ -88,12 +88,15 @@ export function Planilla({ sesion, ejercicios, token, sesionPerdida }: { sesion:
             <tr>
               {angosta ? null : <th scope="col">Ejercicio</th>}
               <th scope="col">Series</th>
-              {columnas.map((c) => (
-                <th key={c.clave} scope="col">
-                  {c.titulo}
-                  {c.enLargo ? <span className="visualmente-oculto">: {c.enLargo}</span> : null}
-                </th>
-              ))}
+              {columnas.map((c) => {
+                const { titulo, enLargo } = angosta && c.corto ? { titulo: c.corto, enLargo: c.titulo.toLowerCase() } : c;
+                return (
+                  <th key={c.clave} scope="col">
+                    {titulo}
+                    {enLargo ? <span className="visualmente-oculto">: {enLargo}</span> : null}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           {sesion.partes.map((p, i) => (

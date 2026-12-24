@@ -153,7 +153,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
             <p className="be-nota">Al lado del cuerpo, qué trabaja cada día. De las que tienen varias fases, se ve la primera.</p>
             <span className="be-pie-de-tapas__escala">
               <EscalaDeSeries />
-              <ExplicacionAPedido nombre="Qué dice cada color" como="div" lugar="esquina">
+              <ExplicacionAPedido nombre="Qué dice cada color" como="div" lugar="esquina" conCartel={false}>
                 <p className="nota">{QUE_DICE_EL_COLOR.semana}</p>
                 <p className="nota">{QUE_DICE_EL_COLOR.dia}</p>
                 <p className="nota">{QUE_DICE_EL_COLOR.cuenta}</p>

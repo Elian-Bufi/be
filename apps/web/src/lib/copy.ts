@@ -56,6 +56,8 @@ const RUTAS_CON_ID: ReadonlySet<string> = new Set([
 /** El nombre del parámetro con el identificador, si no es `id`: «Mis recetas» abre una receta con `?receta=` (DL-119). */
 const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Una plantilla de BE no tiene un identificador: se abre por su clave (`?be=BE-TORSO-PIERNA`), con la forma del contrato. */
+const CLAVE_DE_BE = /^BE-[A-Z0-9-]{2,60}$/;
 
 /**
  * DL-147: las vistas a las que se puede volver en cada ruta después de entrar de nuevo. Un pedido de información a medio
@@ -92,18 +94,22 @@ export function destinoSeguro(valor: string | null): string {
   const pares = valor.slice(corte + 1).split('&').map((p) => p.split('='));
   if (pares.some((p) => p.length !== 2) || new Set(pares.map(([n]) => n)).size !== pares.length) return INICIO_DE_LA_PERSONA;
   const de = new Map(pares.map(([n, v]) => [n, v] as const));
+  if (ruta === '/nuevo/plantillas' && de.size === 1 && CLAVE_DE_BE.test(de.get('be') ?? '')) return valor;
   const id = de.get(parametro);
   if (!id || !UUID.test(id)) return INICIO_DE_LA_PERSONA;
   const vista = de.get('vista');
   const p = de.get('p');
   const desde = de.get('desde');
   const hasta = de.get('hasta');
-  const conocidos = new Set([parametro, 'vista', 'p', 'desde', 'hasta']);
+  // El editor de una plantilla sabe a qué versión del espacio se vuelve (`vuelta.ts`).
+  const volver = de.get('volver');
+  const conocidos = new Set([parametro, 'vista', 'p', 'desde', 'hasta', ...(ruta === '/pro/templates/training' ? ['volver'] : [])]);
   if ([...de.keys()].some((n) => !conocidos.has(n))) return INICIO_DE_LA_PERSONA;
   if (vista !== undefined && !VISTAS_DEL_RETORNO[ruta]?.has(vista)) return INICIO_DE_LA_PERSONA;
+  if (volver !== undefined && volver !== 'nuevo') return INICIO_DE_LA_PERSONA;
   if (p !== undefined && !DIAS_DE_UN_ATAJO.has(p)) return INICIO_DE_LA_PERSONA;
   if ((desde === undefined) !== (hasta === undefined) || (desde !== undefined && (!FECHA.test(desde) || !FECHA.test(hasta ?? '') || p !== undefined))) return INICIO_DE_LA_PERSONA;
-  return [`${ruta}?${parametro}=${id}`, vista ? `vista=${vista}` : null, p ? `p=${p}` : null, desde ? `desde=${desde}&hasta=${hasta}` : null].filter(Boolean).join('&');
+  return [`${ruta}?${parametro}=${id}`, vista ? `vista=${vista}` : null, p ? `p=${p}` : null, desde ? `desde=${desde}&hasta=${hasta}` : null, volver ? `volver=${volver}` : null].filter(Boolean).join('&');
 }
 
 /**
@@ -116,7 +122,7 @@ export function retornoDeLaPagina(ruta: string, busqueda: string, pedido: string
   const limpia = ruta.length > 1 ? ruta.replace(/\/+$/, '') : ruta;
   const p = new URLSearchParams(busqueda);
   // «plantilla» es el identificador solo en las rutas que abren una (la versión nueva); en otras quiere decir otra cosa.
-  const partes = ['id', 'receta', ...(PARAMETRO_DEL_ID[limpia] === 'plantilla' ? ['plantilla'] : []), 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
+  const partes = ['id', 'receta', ...(PARAMETRO_DEL_ID[limpia] === 'plantilla' ? ['plantilla'] : []), ...(limpia === '/nuevo/plantillas' ? ['be'] : []), 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
   const seguro = destinoSeguro(partes.length > 0 ? `${limpia}?${partes.join('&')}` : limpia);
   return seguro !== INICIO_DE_LA_PERSONA || limpia === INICIO_DE_LA_PERSONA ? seguro : pedido;
 }

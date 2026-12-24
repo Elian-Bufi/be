@@ -49,6 +49,7 @@ export function VentanaDeUsarla({
   token,
   identidadId,
   sesionPerdida,
+  ancho = 'media',
   suArea,
   persona,
   alElegir,
@@ -59,6 +60,8 @@ export function VentanaDeUsarla({
   alCerrar,
   children,
 }: {
+  /** `grande`: si lo que cambia lleva un dibujo que en una más angosta no se lee. */
+  ancho?: 'media' | 'grande';
   token: string;
   identidadId: string;
   sesionPerdida: SesionPerdida;
@@ -109,6 +112,7 @@ export function VentanaDeUsarla({
     <Ventana
       titulo="Usarla con alguien"
       bajada="Nace un borrador en su plan. No lo ve hasta que lo actives."
+      ancho={ancho}
       enviando={creando}
       alCerrar={alCerrar}
       pie={

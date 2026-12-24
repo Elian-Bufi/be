@@ -93,6 +93,9 @@ export function TuCuenta() {
             <li>
               <Opcion href="/pro/guia" icono="ayuda" texto="Guía del espacio profesional" nota="Cómo se lee cada pantalla" />
             </li>
+            <li>
+              <Opcion href="/legal/fuentes" icono="origen" texto="Fuentes del catálogo" nota="De dónde salen los alimentos y los ejercicios" />
+            </li>
             {SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO ? (
               <li>
                 <Opcion href="/pro/security" icono="candado" texto="Seguridad de tu acceso" nota="Tu segundo factor y sus códigos" />

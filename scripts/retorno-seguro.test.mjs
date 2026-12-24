@@ -74,6 +74,19 @@ test('DL-211: cualquier otra cosa vuelve al Inicio de la persona, no a Cuenta', 
   }
 });
 
+test('la versión nueva: vuelve a la plantilla abierta, tuya o de BE, y del editor a la versión de la que se salió', () => {
+  assert.equal(destinoSeguro(`/nuevo/plantillas?plantilla=${UUID}`), `/nuevo/plantillas?plantilla=${UUID}`);
+  assert.equal(destinoSeguro('/nuevo/plantillas?be=BE-TORSO-PIERNA'), '/nuevo/plantillas?be=BE-TORSO-PIERNA');
+  // La fase y la sesión que se miraban no se conservan: se vuelve a la misma plantilla.
+  assert.equal(retornoDeLaPagina('/nuevo/plantillas/', '?be=BE-TORSO-PIERNA&fase=f0&sesion=2', '/nuevo/plantillas'), '/nuevo/plantillas?be=BE-TORSO-PIERNA');
+  assert.equal(retornoDeLaPagina('/nuevo/plantillas/', `?plantilla=${UUID}&sesion=2`, '/nuevo/plantillas'), `/nuevo/plantillas?plantilla=${UUID}`);
+  const editor = `/pro/templates/training?preparacion=${UUID}`;
+  assert.equal(destinoSeguro(editor), editor);
+  assert.equal(destinoSeguro(`${editor}&volver=nuevo`), `${editor}&volver=nuevo`);
+  assert.equal(retornoDeLaPagina('/pro/templates/training/', `?preparacion=${UUID}&volver=nuevo&fase=f0`, `${editor}&volver=nuevo`), `${editor}&volver=nuevo`);
+  for (const valor of ['/nuevo/plantillas?be=be-torso', '/nuevo/plantillas?be=BE-', '/nuevo/plantillas?be=BE-TORSO&otro=1', '/nuevo/plantillas/comidas?be=BE-TORSO', '/pro/templates?be=BE-TORSO', `${editor}&volver=otra`, `/pro/advisees?id=${UUID}&volver=nuevo`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
+});
+
 test('sin un retorno pedido, el profesional entra a su espacio y el resto a su Inicio (DL-025, 2026-10-17; DL-211, 2026-12-02)', () => {
   assert.equal(inicioPropio(['PROFESSIONAL_WORKSPACE']), '/pro');
   assert.equal(inicioPropio(['OTRA', 'PROFESSIONAL_WORKSPACE']), '/pro');

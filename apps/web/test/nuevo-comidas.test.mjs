@@ -105,6 +105,31 @@ test('mientras el catálogo no llega se está leyendo; si no trae un alimento, f
   assert.deepEqual(sinQueso.rango.faltan.map((f) => [f.nombre, f.motivo]), [['Queso fresco', 'SIN_COMPOSICION']]);
 });
 
+test('un plato sin número dice «sin dato» solo si al catálogo le falta uno; sin cantidades o mientras se lee, no', () => {
+  const p = plantilla(dia('Todos los días', DESAYUNO));
+  const tostadas = (delCatalogo) => leer(p, delCatalogo).dias[0].comidas[0].opciones[0];
+  const sinGrasas = { ...CATALOGO.queso, composition: { ...CATALOGO.queso.composition, fatG: undefined } };
+  const falta = (o, n = 'energyKcal') => L.leFaltaUnDato(o, n);
+  assert.equal(falta(tostadas(enElCatalogo)), false);
+  assert.equal(falta(tostadas((id) => (id === 'queso' ? null : enElCatalogo(id)))), true);
+  assert.equal(falta(tostadas((id) => (id === 'queso' ? undefined : enElCatalogo(id)))), false, 'todavía se está leyendo');
+  assert.equal(falta(elDia(comida('Cena', opcion('Pollo', item('pollo', null)))).comidas[0].opciones[0]), false, 'sin cantidad no es un dato que falte');
+  const conQuesoSinGrasas = leer(p, (id) => (id === 'queso' ? sinGrasas : enElCatalogo(id))).dias[0];
+  assert.deepEqual([falta(conQuesoSinGrasas.comidas[0].opciones[0], 'fatG'), falta(conQuesoSinGrasas.comidas[0].opciones[0])], [true, false]);
+  assert.deepEqual([L.porQueNoSuma(conQuesoSinGrasas), L.porQueNoSuma(conQuesoSinGrasas, 'fatG').tipo], [null, 'falta'], 'las calorías se ven aunque falten las grasas de uno');
+});
+
+test('lo que impide sumar un día se dice por alimento, una sola vez aunque esté en varios platos', () => {
+  const sin = (motivo, ...nombres) => nombres.map((nombre, i) => ({ donde: `Almuerzo · Opción ${i + 1}`, nombre, motivo }));
+  const avena = 'Avena arrollada, cruda';
+  assert.equal(L.queFaltaParaSumar(sin('SIN_COMPOSICION', avena, avena)), 'No se pudo leer qué trae «Avena arrollada, cruda».');
+  assert.equal(L.queFaltaParaSumar([...sin('SIN_CANTIDAD', 'Arroz', avena), ...sin('EN_UNIDADES', 'Huevo')]), '«Arroz» y «Avena arrollada, cruda» van sin cantidad. «Huevo» va en unidades, y no se sabe cuánto pesa cada una.');
+  assert.equal(L.queFaltaParaSumar(sin('SIN_CANTIDAD', 'A', 'B', 'C', 'D')), '«A», «B», «C» y «D» van sin cantidad.', 'por uno solo no se dice «1 más»');
+  assert.equal(L.queFaltaParaSumar(sin('SIN_CANTIDAD', 'A', 'B', 'C', 'D', 'E')), '«A», «B», «C» y 2 más van sin cantidad.');
+  assert.equal(L.queFaltaParaSumar(L.porQueNoSuma(elDia(DESAYUNO, comida('Colación'))).rango.faltan), '«Colación» no tiene opciones.');
+  assert.equal(L.queFaltaParaSumar(L.porQueNoSuma(elDia()).rango.faltan), 'No tiene comidas.');
+});
+
 // ─── El dibujo ────────────────────────────────────────────────────────────────────────────────
 
 test('muchos días posibles se dibujan con una muestra fija, que trae los dos bordes', () => {
@@ -176,6 +201,11 @@ test('los números van enteros, con su unidad pegada', () => {
   assert.equal(deCorrido(L.totalDicho(EJEMPLO.promedio)), '645 kcal, 56 g de proteínas, 76 g de carbohidratos y 12 g de grasas');
 });
 
+test('donde no entra el nombre de una comida va cortado, y dos distintas no quedan iguales', () => {
+  const nombres = ['Desayuno', 'Media mañana', 'Almuerzo', 'Merienda', 'Pre entreno', 'Post entreno', 'Cena', 'Colación 2', 'Antes de dormir', ' '];
+  assert.deepEqual(nombres.map(L.enCorto), ['des.', 'med. mañ.', 'alm.', 'mer.', 'pre ent.', 'post ent.', 'cena', 'col. 2', 'ant. dor.', '']);
+});
+
 test('cuántos días distintos tiene y cuántas combinaciones da cada uno', () => {
   const renglones = (...dias) => L.renglonesDeComidas(leer(plantilla(...dias))).map(deCorrido);
   assert.deepEqual(renglones(dia('Todos', DESAYUNO, ALMUERZO)), ['El mismo día siempre', '6 combinaciones']);
@@ -207,7 +237,7 @@ const PLAN = {
       label: 'Los días de Ana',
       meals: [
         { mealId: 'm1', label: 'Desayuno', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o1', label: 'Lo que le gusta a Ana', recipe: null, items: [{ itemId: 'i1', catalogItemId: 'pan', name: 'Pan de campo', quantity: { value: 100, unit: 'g' }, preparationState: null, note: 'Sin sal, por la presión' }] }] },
-        { mealId: 'm2', label: 'Cena', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o2', label: '', recipe: { recipeId: 'r1', origin: 'OWN' }, items: [{ itemId: 'i2', catalogItemId: 'pollo', name: 'Pollo a la plancha', quantity: { value: 200, unit: 'g' }, preparationState: null, note: null }] }] },
+        { mealId: 'm2', label: 'Cena', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o2', label: '', recipe: { recipeId: 'r1', name: 'Pollo de la abuela', origin: 'OWN' }, items: [{ itemId: 'i2', catalogItemId: 'pollo', name: 'Pollo a la plancha', quantity: { value: 200, unit: 'g' }, preparationState: null, note: null }] }] },
       ],
     },
   ],
@@ -227,6 +257,13 @@ test('de un plan a una plantilla, lo que se escribió para esa persona se ve de 
   for (const t of ['Los días de Ana', 'Lo que le gusta a Ana', 'Sin sal, por la presión']) assert.ok(dichos.includes(t), `falta «${t}»`);
   assert.ok(textos.every((t) => t.medida === false), 'ninguno viaja sin que se lo elija');
   assert.equal(textos.find((t) => t.texto.startsWith('Sin sal')).rotulo, 'Nota de Pan de campo, en «Desayuno»');
+});
+
+test('las recetas de un plan se nombran antes de guardar la plantilla: pasan como alimentos sueltos', () => {
+  assert.deepEqual(P.recetasDelPlan(PLAN), ['Pollo de la abuela']);
+  const [d] = PLAN.dayTypes;
+  assert.deepEqual(P.recetasDelPlan({ dayTypes: [d, d] }), ['Pollo de la abuela'], 'cada una, una vez');
+  assert.doesNotMatch(JSON.stringify(P.estructuraParaLaPlantilla(PLAN, new Set())), /recipe|abuela/);
 });
 
 test('lo que no se marca no pasa; los alimentos pasan siempre y el plan no se toca', () => {

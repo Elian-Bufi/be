@@ -18,6 +18,7 @@ import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { EscalaDeBarras } from '../piezas/matriz';
 import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import { NO_HAY_NADIE } from '../piezas/personas';
 import { CaraACara } from '../piezas/vs';
@@ -175,14 +176,16 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
   if (queFalta.length > 0) return <>{queFalta}</>;
   if (ejercicios.estado === 'falla') return <Falla texto="No se pudieron leer los músculos de los ejercicios." reintentar={ejercicios.releer} />;
   if (!cuentas || a.tipo !== 'lista' || b.tipo !== 'lista') return <EsperaDeLaComparacion />;
-  const nombres = [a.nombre, b.nombre] as const;
+  // Una tuya puede llamarse igual que la de BE de la que salió: ahí cada una dice de quién es.
+  const [nombreA, nombreB] = a.nombre === b.nombre ? [conDeQuienEs(a), conDeQuienEs(b)] : [a.nombre, b.nombre];
+  const nombres = [nombreA, nombreB] as const;
   const foto = (exerciseId: string | null) => <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(exerciseId)} />;
   return (
     <>
       <div className="be-vs-caja">
         <div className="be-vs">
           <Cuerpo niveles={cuentas.niveles[0]} />
-          <CaraACara que={`${a.nombre} al lado de ${b.nombre}`} cabezas={[<QueSeMira key="a" lado={a} />, <QueSeMira key="b" lado={b} />]} filas={cuentas.filas} />
+          <CaraACara que={`${nombreA} al lado de ${nombreB}`} cabezas={[<QueSeMira key="a" lado={a} nombre={nombreA} />, <QueSeMira key="b" lado={b} nombre={nombreB} />]} filas={cuentas.filas} />
           <Cuerpo niveles={cuentas.niveles[1]} />
         </div>
       </div>
@@ -190,16 +193,17 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
         <h2>Cuánto tiempo lleva la semana</h2>
         <div className="be-nota be-con-pregunta">
           Lleno, el tiempo de trabajo; más suave, el de descanso. Es una estimación.
-          <ExplicacionAPedido nombre="Cómo se estima el tiempo" como="div" lugar="esquina">
+          <ExplicacionAPedido nombre="Cómo se estima el tiempo" como="div" lugar="esquina" conCartel={false}>
             <p className="nota">{COMO_SE_ESTIMA_LA_DURACION}</p>
           </ExplicacionAPedido>
         </div>
-        <TiemposDeLaSemana semanas={[{ clave: 'a', nombre: a.nombre, semana: a.semana }, { clave: 'b', nombre: b.nombre, semana: b.semana }]} />
+        <TiemposDeLaSemana semanas={[{ clave: 'a', nombre: nombreA, semana: a.semana }, { clave: 'b', nombre: nombreB, semana: b.semana }]} />
       </section>
       <div className="be-seccion be-de-a-dos">
         <section>
           <h2>Qué músculos trabaja</h2>
-          <p className="be-nota">Series por semana. Enteras si es el principal, medias si acompaña.</p>
+          <p className="be-nota">Series por semana.</p>
+          <EscalaDeBarras />
           <Mariposa que="Series por semana de cada grupo muscular" nombres={nombres} filas={cuentas.grupos} />
         </section>
         <div>
@@ -227,9 +231,9 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
         <h2>Con qué ejercicios</h2>
         <p className="be-nota">{cuentas.lista.enLasDos.length === 0 ? 'No comparten ninguno.' : `Comparten ${cuentas.lista.enLasDos.length}.`}</p>
         <div className="be-tres-listas">
-          <ListaDeEjercicios titulo={`Solo ${a.nombre}`} lista={cuentas.lista.soloA} foto={foto} />
+          <ListaDeEjercicios titulo={`Solo ${nombreA}`} lista={cuentas.lista.soloA} foto={foto} />
           <ListaDeEjercicios titulo="En las dos" lista={cuentas.lista.enLasDos} foto={foto} />
-          <ListaDeEjercicios titulo={`Solo ${b.nombre}`} lista={cuentas.lista.soloB} foto={foto} />
+          <ListaDeEjercicios titulo={`Solo ${nombreB}`} lista={cuentas.lista.soloB} foto={foto} />
         </div>
       </section>
     </>
@@ -256,12 +260,13 @@ function ListaDeEjercicios({ titulo, lista, foto }: { titulo: string; lista: rea
 }
 
 type LadoListo = Extract<UnLado, { tipo: 'lista' }>;
+const conDeQuienEs = ({ nombre, leida }: LadoListo): string => `${nombre} (${leida.de === 'BE' ? 'de BE' : 'tuya'})`;
 /** El nombre y, si tiene varias fases, cuál se mira. */
-function QueSeMira({ lado }: { lado: LadoListo }) {
+function QueSeMira({ lado, nombre }: { lado: LadoListo; nombre: string }) {
   return (
     <>
-      {sinAbrirConElPunto(lado.nombre)}
-      {lado.leida.semanas.length > 1 ? <Desplegable className="be-desplegable--chico" etiqueta={`Qué fase de ${lado.nombre}`} valor={lado.semana.clave} opciones={lado.leida.semanas.map((s) => ({ valor: s.clave, texto: s.nombre }))} alElegir={lado.elegirSemana} /> : null}
+      {sinAbrirConElPunto(nombre)}
+      {lado.leida.semanas.length > 1 ? <Desplegable className="be-desplegable--chico" etiqueta={`Qué fase de ${nombre}`} valor={lado.semana.clave} opciones={lado.leida.semanas.map((s) => ({ valor: s.clave, texto: s.nombre }))} alElegir={lado.elegirSemana} /> : null}
     </>
   );
 }

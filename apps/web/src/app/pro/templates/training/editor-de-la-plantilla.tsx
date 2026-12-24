@@ -25,7 +25,7 @@ import { EditorDePlantilla } from '../../advisees/training/editor';
 import { ProveedorDelEditorSinPersona, type ContextoDelEditorDeEntrenamiento } from '../../advisees/training/entrenamiento';
 import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { SinEspacioProfesional, useEspacioProfesional } from '../../espacio-profesional';
-import { coleccionDe, hrefDeLaPlantilla, hrefDelEditor } from './vuelta';
+import { coleccionDe, DESDE_LA_NUEVA, hrefDeLaPlantilla, hrefDelEditor } from './vuelta';
 
 export { hrefDeLaPlantilla, hrefDelEditor };
 
@@ -36,7 +36,7 @@ export function EditorDeLaPlantillaEnSuPagina() {
   const ruta = usePathname();
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
-  const sesion = useEspacioProfesional(hrefDelEditor(preparacionId));
+  const sesion = useEspacioProfesional(hrefDelEditor(preparacionId, parametros.get('volver') === DESDE_LA_NUEVA ? DESDE_LA_NUEVA : null));
   const { token, sesionPerdida, yo, cargarYo } = sesion;
   // Una escritura con 404 (se guardó o se descartó en otra pestaña): lo preparado ya no está.
   const [yaNoEsta, setYaNoEsta] = useState(false);

@@ -13,7 +13,7 @@ import { ClaveDelVs, Senal } from '../../piezas/vs';
 import { hrefDeSuPlanDeComidas, hrefDeSuResumenDeNutricion } from '../rutas';
 import { quienQuedaMasCerca, type ObjetivoDelDia } from './comparacion';
 import { TresMacros } from './instrumentos';
-import { conSuUnidad, diaDeLaTapa, enComidas, enEnteros, leerPlanDeComidas, MACROS, NUTRIENTES, porQueNoSuma, RAYA, UNIDAD_DEL_NUTRIENTE, type ComidasLeidas, type Exactos } from './lectura';
+import { conSuUnidad, diaDeLaTapa, enComidas, enEnteros, leerPlanDeComidas, MACROS, NUTRIENTES, porQueNoSuma, queFaltaParaSumar, RAYA, UNIDAD_DEL_NUTRIENTE, type ComidasLeidas, type Exactos } from './lectura';
 
 const EN_NUTRICION: SuArea = {
   area: 'NUTRICION',
@@ -73,7 +73,21 @@ const QUE_SE_COMPARA = [{ nutriente: 'energyKcal', nombre: 'Calorías' }, ...MAC
 function QueCambia({ vigente, plantilla, objetivo }: { vigente: PlanDeComidasDeHoy['vigente']; plantilla: ComidasLeidas; objetivo: ObjetivoDelDia }) {
   const suPlan = useMemo(() => (vigente ? leerPlanDeComidas(vigente.plan, vigente.estimacion) : null), [vigente]);
   const [hoy, nuevo] = [suPlan ? diaDeLaTapa(suPlan) : null, diaDeLaTapa(plantilla)];
-  if (!nuevo || porQueNoSuma(nuevo)) return vigente ? null : <PrimerPlan plantilla={plantilla} />;
+  const falta = nuevo ? porQueNoSuma(nuevo) : null;
+  if (!nuevo || falta) {
+    return (
+      <>
+        {vigente ? null : <PrimerPlan plantilla={plantilla} />}
+        {falta?.tipo === 'falta' ? (
+          <p className="be-aparte">
+            <span>
+              <strong>No se puede comparar con su día.</strong> {queFaltaParaSumar(falta.rango.faltan)}
+            </span>
+          </p>
+        ) : null}
+      </>
+    );
+  }
   const deHoy = hoy && !porQueNoSuma(hoy) ? hoy : null;
   const filas = QUE_SE_COMPARA.map(({ nutriente: n, nombre }) => {
     const [a, b] = [deHoy?.promedio[n] ?? null, nuevo.promedio[n]];

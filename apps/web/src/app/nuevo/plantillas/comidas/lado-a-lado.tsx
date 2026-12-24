@@ -10,7 +10,6 @@
 import type { ResumenDePlantillaNutricional } from '@be/domain';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useFotosDeLasRecetasDelPlan, type RecetaDelPlanActivo } from '../../../pro/advisees/nutrition/fotos-del-plan-activo';
-import { sinDatoEnPalabras } from '../../../pro/advisees/nutrition/rangos';
 import { useDetalleDeComidas, useLosAlimentos, useObjetivoDeComidas, usePlanDeComidasDeHoy } from '../../datos/comidas';
 import { usePersonasDelArea } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
@@ -34,6 +33,7 @@ import {
   MACROS,
   nutrientesDe,
   porQueNoSuma,
+  queFaltaParaSumar,
   QUE_SE_MIRA,
   rangoCortito,
   TONO,
@@ -260,7 +260,7 @@ function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { toke
 
 function porQueNoTiene(l: LadoListo): string {
   const falta = porQueNoSuma(l.dia);
-  return falta?.tipo === 'falta' ? `De «${l.nombre}», ${sinDatoEnPalabras(falta.rango.faltan).replace(/^S/, 's')}.` : `«${l.nombre}» no tiene cantidades.`;
+  return falta?.tipo === 'falta' ? `En «${l.nombre}»: ${queFaltaParaSumar(falta.rango.faltan).replace(/^\p{Lu}/u, (m) => m.toLowerCase())}` : `«${l.nombre}» no tiene cantidades.`;
 }
 
 /** Las fotos de las recetas que citan los dos días. */

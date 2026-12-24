@@ -20,6 +20,7 @@ import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
 import { elDia } from '../piezas/fecha';
+import { EscalaDeBarras } from '../piezas/matriz';
 import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import { Segmento } from '../piezas/segmento';
 import { NoSeAbrio, Volver } from '../piezas/volver';
@@ -201,7 +202,7 @@ function Abierta({
           {ejercicios.estado === 'lista' ? (
             <section className="be-seccion" aria-labelledby="titulo-de-la-huella">
               <h2 id="titulo-de-la-huella">La huella de la semana</h2>
-              <p className="be-nota">Una barra es una serie. La hueca, media: el músculo acompaña.</p>
+              <EscalaDeBarras />
               <HuellaDeLaSemana semana={semana} filas={filas} />
             </section>
           ) : null}

@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Los dibujos con los que se lee una semana de entrenamiento. Todos cuentan lo mismo que dicen: una barra es una serie, y
- * media barra, una serie en la que el músculo acompaña. Cada uno es una tabla o una lista de verdad, con el número
- * escrito: el dibujo ayuda a verlo y no hace falta para saberlo.
+ * Los dibujos con los que se lee una semana de entrenamiento. Todos cuentan lo mismo que dicen: una barra entera es una serie
+ * en la que el músculo es el principal, y media barra, una en la que acompaña. Cada uno es una tabla o una lista de verdad,
+ * con el número escrito: el dibujo ayuda a verlo y no hace falta para saberlo.
  */
 import { numero } from '@be/domain';
 import { useId, type ReactNode } from 'react';
@@ -18,15 +18,16 @@ import { LoQueSeHace } from './lamina';
 import { cuantasSeries, enFila, enHoras, enSuTiempo, loQueElTiempoNoCuenta, queDicenLasBarras, sobreSuTiempo, type EjercicioLeido, type FilaDeLaMatriz, type SemanaLeida, type SesionEnElTiempo } from './lectura';
 import { acomodar } from './rotulos';
 
-/** Una barrita por serie; la media, al final y hueca. */
-function Barras({ series, hacia = 'derecha', huecas = false }: { series: number; hacia?: 'derecha' | 'izquierda'; huecas?: boolean }) {
-  const enteras = Math.floor(series);
+/** Una barra por serie: las enteras primero y, después, las medias, más claras. El largo de la fila es el número que va al lado. */
+function Barras({ series, medias = 0, hacia = 'derecha' }: { series: number; /** De esas, en cuántas acompaña. */ medias?: number; hacia?: 'derecha' | 'izquierda' }) {
   return (
-    <span className="be-barras" data-hacia={hacia} data-huecas={huecas ? '' : undefined} aria-hidden="true">
-      {Array.from({ length: enteras }, (_, i) => (
+    <span className="be-barras" data-hacia={hacia} aria-hidden="true">
+      {Array.from({ length: Math.round(series - medias / 2) }, (_, i) => (
         <i key={i} />
       ))}
-      {series > enteras ? <i data-media="" /> : null}
+      {Array.from({ length: medias }, (_, i) => (
+        <i key={`m${i}`} data-media="" />
+      ))}
     </span>
   );
 }
@@ -44,13 +45,18 @@ export function HuellaDeLaSemana({ semana, filas }: { semana: SemanaLeida; filas
           <tr>
             <th scope="col">
               <span className="visualmente-oculto">Grupo</span>
+              <EnCorto>día</EnCorto>
             </th>
-            {semana.sesiones.map((s) => (
+            {semana.sesiones.map((s, i) => (
               <th key={s.clave} scope="col">
-                {s.nombre}
+                <span className="be-huella__entero">{s.nombre}</span>
+                <EnCorto>{numero(i + 1)}</EnCorto>
               </th>
             ))}
-            <th scope="col">por semana</th>
+            <th scope="col">
+              <span className="be-huella__entero">por semana</span>
+              <EnCorto>sem.</EnCorto>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -60,7 +66,7 @@ export function HuellaDeLaSemana({ semana, filas }: { semana: SemanaLeida; filas
               {f.porDia.map((n, i) => (
                 <td key={semana.sesiones[i].clave}>
                   <div className="be-huella__casilla">
-                    {n > 0 ? <Barras series={n} /> : <i className="be-huella__nada" aria-hidden="true" />}
+                    {n > 0 ? <Barras series={n} medias={f.mediasPorDia[i]} /> : <i className="be-huella__nada" aria-hidden="true" />}
                     <span className="visualmente-oculto">{n > 0 ? numero(n) : 'ninguna'}</span>
                   </div>
                 </td>
@@ -73,6 +79,13 @@ export function HuellaDeLaSemana({ semana, filas }: { semana: SemanaLeida; filas
     </Corre>
   );
 }
+
+/** El encabezado de una columna en un teléfono: el número de la sesión, como en las tapas. Para el lector de pantalla, su nombre. */
+const EnCorto = ({ children }: { children: ReactNode }) => (
+  <span className="be-huella__corto" aria-hidden="true">
+    {children}
+  </span>
+);
 
 // ─── Dos cuentas, de espaldas ─────────────────────────────────────────────────────────────────
 
@@ -95,13 +108,13 @@ export function Mariposa({ que, nombres, filas }: { /** Qué se compara, para el
             <td>
               <div className="be-mariposa__lado" data-lado="a">
                 <span>{f.a > 0 ? numero(f.a) : RAYA}</span>
-                <Barras series={f.a} hacia="izquierda" huecas />
+                <Barras series={f.a} medias={f.mediasA} hacia="izquierda" />
               </div>
             </td>
             <th scope="row">{f.nombre}</th>
             <td>
               <div className="be-mariposa__lado" data-lado="b">
-                <Barras series={f.b} />
+                <Barras series={f.b} medias={f.mediasB} />
                 <span>{f.b > 0 ? numero(f.b) : RAYA}</span>
               </div>
             </td>

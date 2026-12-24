@@ -414,12 +414,15 @@ export interface FilaDeLaMatriz {
   readonly clave: ClaveDeGrupo;
   readonly nombre: string;
   readonly porDia: readonly number[];
+  /** De esas, cuántas son de ejercicios en los que el grupo solo acompaña: cada una cuenta media. */
+  readonly mediasPorDia: readonly number[];
   readonly total: number;
 }
 export function matrizDeLaSemana(semana: SemanaLeida, zonas: ZonasDeLosEjercicios): FilaDeLaMatriz[] {
   return GRUPOS.map((g) => {
     const porDia = semana.sesiones.map((s) => seriesDelGrupo(s, g, zonas));
-    return { clave: g.clave, nombre: g.nombre, porDia, total: porDia.reduce((a, b) => a + b, 0) };
+    const mediasPorDia = semana.sesiones.map((s) => s.ejercicios.reduce((n, e) => n + (pesoEnElGrupo(e, g, zonas) === PESO_DEL_ROL.SECONDARY ? (e.efectivas ?? 0) : 0), 0));
+    return { clave: g.clave, nombre: g.nombre, porDia, mediasPorDia, total: porDia.reduce((a, b) => a + b, 0) };
   });
 }
 
@@ -651,13 +654,13 @@ export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; reado
   };
 }
 
-/** Las columnas de la planilla de una sesión: cada número va debajo de la suya, y la que nadie usa no está. */
+/** Las columnas de la planilla de una sesión: cada número va debajo de la suya, y la que nadie usa no está. Con poco lugar vale el título corto. */
 export const COLUMNAS = [
-  { clave: 'repeticiones', titulo: 'Repeticiones', enLargo: null },
-  { clave: 'rir', titulo: 'RIR', enLargo: 'repeticiones en reserva, cuántas más se podrían hacer' },
-  { clave: 'maximo', titulo: '% del 1RM', enLargo: 'la carga con la que se puede hacer una sola repetición' },
-  { clave: 'carga', titulo: 'Carga', enLargo: null },
-  { clave: 'descanso', titulo: 'Descanso', enLargo: null },
+  { clave: 'repeticiones', titulo: 'Repeticiones', corto: 'Reps', enLargo: null },
+  { clave: 'rir', titulo: 'RIR', corto: null, enLargo: 'repeticiones en reserva, cuántas más se podrían hacer' },
+  { clave: 'maximo', titulo: '% del 1RM', corto: null, enLargo: 'la carga con la que se puede hacer una sola repetición' },
+  { clave: 'carga', titulo: 'Carga', corto: null, enLargo: null },
+  { clave: 'descanso', titulo: 'Descanso', corto: null, enLargo: null },
 ] as const;
 export type ClaveDeColumna = (typeof COLUMNAS)[number]['clave'];
 

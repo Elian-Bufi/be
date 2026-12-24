@@ -22,7 +22,9 @@ import {
   caminoDelDia,
   conSuUnidad,
   diasPosibles,
+  enCorto,
   enEnteros,
+  leFaltaUnDato,
   loElegido,
   MACROS,
   nutrientesDe,
@@ -79,8 +81,8 @@ const ultimo = (camino: readonly number[]): number => camino[camino.length - 1] 
 /** Hasta dónde llega el dibujo de una tapa: el mismo para todas, para que se puedan mirar juntas. Si una lo pasa, usa el suyo. */
 const LLEGA_HASTA = { kcal: 2800, gramos: 340 } as const;
 
-/** Las calorías de un lado y los tres macronutrientes del otro, con sus números. */
-export function HacesDeLaTapa({ dia }: { dia: DiaLeido }) {
+/** Las calorías de un lado y los tres macronutrientes del otro, con sus números. Si la plantilla tiene varios días, arriba dice cuál es. */
+export function HacesDeLaTapa({ dia, nombre = null }: { dia: DiaLeido; nombre?: string | null }) {
   const haces = useMemo(() => {
     const de = (n: Nutriente) => ({ n, dias: diasPosibles(dia, n), hasta: ultimo(caminoDelDia(dia, n)?.mas ?? [0]) });
     return { kcal: de('energyKcal'), macros: MACROS.map((m) => de(m.nutriente)) };
@@ -91,6 +93,7 @@ export function HacesDeLaTapa({ dia }: { dia: DiaLeido }) {
   const verticales = Array.from({ length: comidas }, (_, i) => <path key={i} className="be-lienzo__comida" d={`M${aLoAncho(i + 1, comidas)},0V100`} />);
   return (
     <div className="be-haces" aria-hidden="true">
+      {nombre ? <small className="be-tapa__que-dia">{nombre}</small> : null}
       <div>
         <Lienzo>
           {verticales}
@@ -218,12 +221,14 @@ export function DibujoDelDia({ dia, mira, elegidas }: { dia: DiaLeido; mira: Que
 
 const Punto = ({ x, y, tono }: { x: number; y: number; tono: Tono }) => <i className="be-punto" data-tono={tono} style={{ left: `${x}%`, top: `${y}%` }} />;
 
+/** Debajo de cada tramo del dibujo. Donde no entran, van cortados siempre igual: «des.», «alm.», «mer.», «cena». */
 function NombresDeLasComidas({ comidas }: { comidas: readonly { readonly clave: string; readonly nombre: string }[] }) {
   return (
     <ol className="be-dia__comidas">
       {comidas.map((c) => (
         <li key={c.clave}>
-          <span>{c.nombre.toLowerCase()}</span>
+          <span className="be-dia__entero">{c.nombre.toLowerCase()}</span>
+          <span className="be-dia__corto">{enCorto(c.nombre)}</span>
         </li>
       ))}
     </ol>
@@ -246,10 +251,12 @@ export function ConLetras({ de }: { de: (nutriente: (typeof MACROS)[number]['nut
 
 /**
  * Lo que pone una opción de lo que se está mirando: de los tres macros van los tres, cada uno con su marca de color. Al lado
- * de otra, donde el color ya dice de cuál es, van con su letra.
+ * de otra, donde el color ya dice de cuál es, van con su letra. Si no se puede contar porque falta un dato, lo dice.
  */
 export function LoQueAporta({ opcion, mira, conLetras = false }: { opcion: Pick<OpcionLeida, 'total'>; mira: QueSeMira; conLetras?: boolean }) {
-  const [n] = nutrientesDe(mira);
+  const cuales = nutrientesDe(mira);
+  const [n] = cuales;
+  if (cuales.every((x) => opcion.total[x].exacto === null)) return cuales.some((x) => leFaltaUnDato(opcion, x)) ? <small className="be-plato__sin-dato">sin dato</small> : null;
   if (mira === 'macros' && conLetras) return <ConLetras de={(nutriente) => opcion.total[nutriente].exacto} />;
   if (mira === 'macros') {
     return (
@@ -285,7 +292,7 @@ export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeid
                 <input type="radio" name={`${id}-${c.clave}`} checked={o.clave === elegida?.clave} onChange={() => alElegir(c.clave, o.clave)} />
                 <DibujoDelPlato opcion={o} />
                 <span className="be-plato__nombre">{o.nombre}</span>
-                {o.total.energyKcal.exacto === null ? null : <LoQueAporta opcion={o} mira={mira} />}
+                <LoQueAporta opcion={o} mira={mira} />
               </label>
             ))}
           </fieldset>
@@ -501,7 +508,7 @@ export function PlatosDeUnLado({ nombre, tono, comidas, mirada, mira, tope, foto
                 {/* Con los tres macros no hay una sola barra que dibujar: van con su número. */}
                 {o.total[n].exacto === null || mira === 'macros' ? null : <i style={conVariables({ '--parte': Number(o.total[n].exacto) / tope })} />}
               </span>
-              {o.total[n].exacto === null ? null : <LoQueAporta opcion={o} mira={mira} conLetras />}
+              <LoQueAporta opcion={o} mira={mira} conLetras />
             </li>
           ));
         })}

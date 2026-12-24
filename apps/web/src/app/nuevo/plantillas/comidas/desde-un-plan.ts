@@ -27,5 +27,8 @@ export function textosDelPlanDeComidas(plan: VersionDePlan): TextoDelPlan[] {
   ];
 }
 
+/** Las recetas de su plan, cada una una vez: una plantilla todavía no las guarda y pasan con sus alimentos sueltos (DL-119, DL-132). */
+export const recetasDelPlan = (plan: Pick<VersionDePlan, 'dayTypes'>): string[] => [...new Set(plan.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => (o.recipe ? [o.recipe.name] : [])))))];
+
 /** Los días, las comidas y las opciones de su plan, con los textos que se eligió llevar y sin el resto. */
 export const estructuraParaLaPlantilla = (plan: VersionDePlan, seLlevan: ReadonlySet<string>): EstructuraDePlanEntrada => sinLosQueNoVan(estructuraNutricionalComoEntrada(plan), seLlevan, LOS_TEXTOS);

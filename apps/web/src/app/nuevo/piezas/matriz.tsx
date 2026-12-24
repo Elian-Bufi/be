@@ -48,6 +48,18 @@ export function EscalaDeSeries() {
   );
 }
 
+/** Donde se cuentan las series con barras: qué es una entera y qué es media. */
+export function EscalaDeBarras() {
+  return (
+    <span className="be-escala be-escala--barras">
+      <i aria-hidden="true" />
+      <span>una serie, si es el principal</span>
+      <i aria-hidden="true" />
+      <span>media, si acompaña</span>
+    </span>
+  );
+}
+
 /** En una sesión sola el color dice el papel de cada músculo, y no cuántas series lleva. */
 export function EscalaDePapeles() {
   return (

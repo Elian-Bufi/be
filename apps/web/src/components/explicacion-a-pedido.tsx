@@ -27,6 +27,7 @@ export function ExplicacionAPedido({
   nombre,
   como = 'span',
   lugar = 'en-la-linea',
+  conCartel = true,
   children,
 }: {
   /** Lo que dice el botón: «?» o «Fuente». */
@@ -36,6 +37,8 @@ export function ExplicacionAPedido({
   como?: 'span' | 'div';
   /** `esquina`: arriba a la derecha de su contenedor, con lo desplegado flotando (RP-24). */
   lugar?: 'en-la-linea' | 'esquina';
+  /** El nombre también al pasar el puntero, en el cartel del navegador. La versión nueva no usa nada que dibuje el sistema. */
+  conCartel?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -96,7 +99,7 @@ export function ExplicacionAPedido({
   };
   return (
     <Envoltorio ref={guardar} className={`a-pedido a-pedido--${boton === '?' ? 'ayuda' : 'fuente'}${flota ? ' a-pedido--esquina' : ''}`} data-a-pedido data-lugar={lugar}>
-      <button ref={elBoton} type="button" className="boton boton--quieto boton--compacto a-pedido__boton" aria-expanded={abierta} aria-controls={id} title={nombre} onClick={() => setAbierta((x) => !x)}>
+      <button ref={elBoton} type="button" className="boton boton--quieto boton--compacto a-pedido__boton" aria-expanded={abierta} aria-controls={id} title={conCartel ? nombre : undefined} onClick={() => setAbierta((x) => !x)}>
         {boton === '?' ? <span aria-hidden="true">?</span> : boton}
         <span className="visualmente-oculto">{boton === '?' ? nombre : `: ${nombre}`}</span>
       </button>

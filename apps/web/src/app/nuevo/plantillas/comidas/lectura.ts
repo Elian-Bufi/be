@@ -12,6 +12,7 @@
  */
 import {
   composicionDeLosMacros,
+  enumerarZonas,
   indicadoDelItem,
   medidaElegidaEnPalabras,
   mediaExacta,
@@ -24,7 +25,7 @@ import {
   type PlantillaNutricional,
   type VersionDePlan,
 } from '@be/domain';
-import { nombreDeLaComida, nombreDelDiaTipo, NUTRIENTES_DEL_RANGO, rangoDelDia, rangoDeLaComida, rangoEnTexto, totalDeLaOpcion, type Composiciones, type NutrienteDelRango, type Rango, type RangoPorNutriente, type TotalDeLaOpcion } from '../../../pro/advisees/nutrition/rangos';
+import { nombreDeLaComida, nombreDelDiaTipo, NUTRIENTES_DEL_RANGO, rangoDelDia, rangoDeLaComida, rangoEnTexto, totalDeLaOpcion, type Composiciones, type NutrienteDelRango, type PorQueFalta, type QueFalta, type Rango, type RangoPorNutriente, type TotalDeLaOpcion } from '../../../pro/advisees/nutrition/rangos';
 
 export { NUTRIENTES_DEL_RANGO as NUTRIENTES, type NutrienteDelRango as Nutriente } from '../../../pro/advisees/nutrition/rangos';
 type Nutriente = NutrienteDelRango;
@@ -253,6 +254,43 @@ export function porQueNoSuma(dia: DiaLeido, n: Nutriente = 'energyKcal'): PorQue
   return { tipo: 'falta', rango };
 }
 
+/** Lo que impide sumar una opción sin que a un alimento le falte un dato: no lleva cantidades, está vacía o todavía se lee. */
+const NO_ES_UN_DATO: ReadonlySet<string> = new Set(['SIN_CANTIDAD', 'SIN_ALIMENTOS', 'LEYENDO']);
+/** Si una opción se queda sin número porque el catálogo no trae el dato de alguno de sus alimentos. */
+export const leFaltaUnDato = (o: Pick<OpcionLeida, 'total'>, n: Nutriente): boolean => o.total[n].exacto === null && o.total[n].faltan.some((f) => !NO_ES_UN_DATO.has(f.motivo));
+
+/** Los nombres van entre comillas: muchos alimentos llevan una coma adentro. */
+const LO_QUE_FALTA: Readonly<Record<PorQueFalta, (quienes: string, varios: boolean) => string>> = {
+  SIN_CANTIDAD: (q, v) => `${q} ${v ? 'van' : 'va'} sin cantidad.`,
+  SIN_COMPOSICION: (q, v) => `No se pudo leer qué ${v ? 'traen' : 'trae'} ${q}.`,
+  SIN_DATO_DEL_NUTRIENTE: (q) => `La fuente no trae ese dato de ${q}.`,
+  EN_UNIDADES: (q, v) => `${q} ${v ? 'van' : 'va'} en unidades, y no se sabe cuánto pesa cada una.`,
+  OTRA_UNIDAD: (q, v) => `${q} ${v ? 'van' : 'va'} en una unidad distinta de la de su composición: una en gramos y la otra en mililitros.`,
+  LEYENDO: (q, v) => `Leyendo qué ${v ? 'traen' : 'trae'} ${q}.`,
+  RECETA_SIN_GUARDAR: (q) => `${q}: la receta se calcula cuando se guarda el plan.`,
+  SIN_ALIMENTOS: (q, v) => `${q} no ${v ? 'llevan' : 'lleva'} alimentos.`,
+  SIN_OPCIONES: (q, v) => `${q} no ${v ? 'tienen' : 'tiene'} opciones.`,
+  SIN_COMIDAS: () => 'No tiene comidas.',
+};
+/**
+ * Qué impide sumar un día: una frase por motivo, con cada alimento una sola vez aunque esté en varios platos (el plato que lo
+ * lleva ya dice «sin dato»). Hasta tres, y cuántos más.
+ */
+export function queFaltaParaSumar(faltan: readonly QueFalta[]): string {
+  const porMotivo = new Map<PorQueFalta, Set<string>>();
+  for (const f of faltan) {
+    const quien = f.nombre || f.donde;
+    porMotivo.set(f.motivo, (porMotivo.get(f.motivo) ?? new Set()).add(quien ? `«${quien}»` : 'Una opción'));
+  }
+  return [...porMotivo]
+    .map(([motivo, quienes]) => {
+      const lista = [...quienes];
+      const mas = lista.length > 4 ? lista.length - 3 : 0;
+      return LO_QUE_FALTA[motivo](enumerarZonas(mas > 0 ? [...lista.slice(0, 3), `${numero(mas)} más`] : lista), lista.length > 1);
+    })
+    .join(' ');
+}
+
 // ─── Los días posibles, para dibujarlos ───────────────────────────────────────────────────────
 
 /** Cuántas líneas alcanzan para ver la forma del conjunto. */
@@ -355,6 +393,15 @@ export const RAYA = '—';
 /** «1.711 a 1.744», «500» si siempre da lo mismo; `null` si no se puede sumar. Sin la unidad. */
 export function rangoCortito(r: Rango): string | null {
   return r.tipo === 'sin-dato' ? null : rangoEnTexto(enEnteros(r.min) ?? RAYA, enEnteros(r.max) ?? RAYA).replaceAll(' ', JUNTO);
+}
+
+const DE_PASO: ReadonlySet<string> = new Set(['a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'y']);
+/** «des.», «cena», «med. mañ.», «pre ent.»: el nombre de una comida donde no entra entero. Una palabra de hasta cuatro letras va completa. */
+export function enCorto(nombre: string): string {
+  const palabras = nombre.trim().toLowerCase().split(/\s+/);
+  const dicen = palabras.filter((p) => !DE_PASO.has(p));
+  const [primera, ...resto] = dicen.length > 0 ? dicen : palabras;
+  return [primera, ...resto.slice(-1)].map((p) => (p.length <= 4 ? p : `${p.slice(0, 3)}.`)).join(' ');
 }
 
 /** «54 combinaciones», «una sola combinación», «más de 100.000 combinaciones». */
