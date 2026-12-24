@@ -14,10 +14,11 @@
  *   desde el 2026-11-12 va prendido en toda la app (AV2-26). Apagado, una tarjeta es la superficie opaca de siempre. Con el «Texto de alto contraste» de
  *   Android (`alto-contraste.ts`), todo vuelve a ser opaco y el fondo, liso.
  * - **Los estilos se arman una vez** por tema, nivel y estado, y se reusan: no cambian de identidad en cada dibujo.
- * La verificación en Android queda para el teléfono: el render del navegador no usa Yoga ni dibuja estas propiedades.
+ * La verificación en Android queda para el teléfono. En la web, los degradés pasan a CSS (`fondo-dibujado.web.ts`).
  */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useApariencia } from './contexto-de-apariencia';
+import { fondoDibujado } from './fondo-dibujado';
 import { botonPrincipal, nivelDelControl, nivelQueSigue, superficieDeVidrio, vidrioPrendido, type EstiloDelBotonPrincipal, type EstiloDeSuperficie, type NivelDeLaSuperficie, type NivelDelContexto } from './receta-de-vidrio';
 import { PALETAS, type Tema } from './tema';
 
@@ -68,7 +69,7 @@ export function useSuperficie(): { readonly estilo: EstiloDeSuperficie; readonly
   const clave = `${tema}|${nivel}|${prendido}`;
   let estilo = superficies.get(clave);
   if (!estilo) {
-    estilo = superficieDeVidrio(PALETAS[tema], tema, nivel, { activo, altoContraste });
+    estilo = fondoDibujado(superficieDeVidrio(PALETAS[tema], tema, nivel, { activo, altoContraste }));
     superficies.set(clave, estilo);
   }
   return { estilo, nivel, prendido };
@@ -85,7 +86,7 @@ export function useSuperficieDeControl(): EstiloDeSuperficie | null {
   const clave = `${tema}|${nivel}|${prendido}`;
   let estilo = superficies.get(clave);
   if (!estilo) {
-    estilo = superficieDeVidrio(PALETAS[tema], tema, nivel, { activo, altoContraste });
+    estilo = fondoDibujado(superficieDeVidrio(PALETAS[tema], tema, nivel, { activo, altoContraste }));
     superficies.set(clave, estilo);
   }
   return estilo;
@@ -97,7 +98,10 @@ const botones = new Map<string, EstiloDelBotonPrincipal | null>();
 export function useBotonPrincipal(habilitado: boolean): EstiloDelBotonPrincipal | null {
   const { tema, prendido, activo, altoContraste } = useVidrio();
   const clave = `${tema}|${prendido}|${habilitado}`;
-  if (!botones.has(clave)) botones.set(clave, botonPrincipal(PALETAS[tema], { activo, altoContraste, habilitado }));
+  if (!botones.has(clave)) {
+    const estilo = botonPrincipal(PALETAS[tema], { activo, altoContraste, habilitado });
+    botones.set(clave, estilo && fondoDibujado(estilo));
+  }
   return botones.get(clave) ?? null;
 }
 
