@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './ambiente';
 import { useApariencia } from './apariencia';
+import { fondoDibujado } from './fondo-dibujado';
 import { registrarElBotonDeAyuda, useAyudaVigente } from './ayuda-en-la-cabecera';
 import { useGuiaVigente } from './guia-en-la-pantalla';
 import { HojaDeAyuda } from './ui';
@@ -157,7 +158,7 @@ export function DesvanecidoDeLaCabecera({ cubierta, altoContraste }: { cubierta:
       pointerEvents="none"
       accessible={false}
       importantForAccessibility="no-hide-descendants"
-      style={[estilos.desvanecido, { experimental_backgroundImage: degrade, opacity: cubierta }]}
+      style={[estilos.desvanecido, fondoDibujado({ experimental_backgroundImage: degrade }), { opacity: cubierta }]}
     />
   );
 }

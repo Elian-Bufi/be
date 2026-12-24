@@ -5,7 +5,8 @@
  *   encima y el fondo no se vuelve a dibujar.
  * - No recibe toques (`pointerEvents="none"`) y el lector de pantalla no lo recorre, como el velo de la barra.
  * - Lo dibuja Android con `experimental_backgroundImage`, desde los tokens (`recetaDelFondo`): sin SVG ni mapa de bits,
- *   que a pantalla completa costarían unos 10 MB (AV2-T1).
+ *   que a pantalla completa costarían unos 10 MB (AV2-T1). En la web, el mismo degradé en CSS (`fondoDibujado`), y la
+ *   página toma el color del tema.
  * - Sus medidas salen de la ventana, nunca en porcentajes: al abrir el teclado no cambia de tamaño ni salta.
  * - Con el «Texto de alto contraste» no dibuja nada, y la raíz pinta `fondo` liso.
  * - **El grano de Azul noche** (AV2-T23, con la vuelta de Dirección a la 0.25): una imagen chica en mosaico encima de las
@@ -13,9 +14,10 @@
  *   liso debajo del degradé, que es opaco y se vio en el teléfono con la 0.25 (el plan B de §3.2 ya no hace falta): la
  *   cantidad de pasadas queda igual que en la muestra.
  */
-import { useContext } from 'react';
+import { useContext, useEffect } from 'react';
 import { Dimensions, Image, PixelRatio, Platform, useWindowDimensions, View } from 'react-native';
 import { useApariencia } from './contexto-de-apariencia';
+import { fondoDibujado, pintarLaPagina } from './fondo-dibujado';
 import { mosaicoDelGrano, recetaDelFondo } from './receta-de-vidrio';
 import { estilosPorTema, PALETAS } from './tema';
 import { NivelDeVidrio } from './vidrio';
@@ -26,6 +28,7 @@ export function FondoDeLaApp() {
   const { width, height } = useWindowDimensions();
   const { tema } = useApariencia();
   const { altoContraste } = useContext(NivelDeVidrio);
+  useEffect(() => pintarLaPagina(PALETAS[tema].fondo), [tema]);
   if (altoContraste) return null;
   // La ventana puede no contar la barra del sistema: el fondo cubre la pantalla entera. En el navegador, la pantalla es
   // más alta que la ventana (la barra de direcciones) y lo que se pasa agranda la página: ahí, solo la ventana.
@@ -37,7 +40,7 @@ export function FondoDeLaApp() {
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[estilos.fondo, Platform.OS === 'web' ? estilos.recortado : null, { width, height: alto, experimental_backgroundImage: recetaDelFondo(PALETAS[tema], tema, width, alto) }]}
+      style={[estilos.fondo, Platform.OS === 'web' ? estilos.recortado : null, fondoDibujado({ width, height: alto, experimental_backgroundImage: recetaDelFondo(PALETAS[tema], tema, width, alto) })]}
     >
       {grano?.piezas.map((p) => (
         <Image key={`${p.left}-${p.top}`} source={GRANO} fadeDuration={0} style={[estilos.grano, { left: p.left, top: p.top, width: grano.lado, height: grano.lado }]} />
