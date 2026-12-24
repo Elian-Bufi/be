@@ -18,6 +18,13 @@ describe('la duración estimada de la sesión, en su tarjeta de Hoy', () => {
     expect(textoDeLaDuracionEstimada({ prescriptions: [cardio] })).toBe('≈ 30 min');
   });
 
+  test('en un bloque en vueltas suma el descanso al terminar cada una', () => {
+    // 3 × 12 sin pausa: 180 s de series (3 min); 3 vueltas con 90 s: 270 s de descansos (5 min).
+    const curl = { exerciseGroupId: 'g-1', sets: [serie(12, 0), serie(12, 0), serie(12, 0)] };
+    const vueltas = { groupId: 'g-1', label: 'Brazos', kind: 'ROUNDS' as const, rounds: 3, restAfterRoundSeconds: 90 };
+    expect(textoDeLaDuracionEstimada({ prescriptions: [curl], exerciseGroups: [vueltas] })).toBe('≈ 8 min');
+  });
+
   test('sin datos para estimarla, nada: no se inventa un número', () => {
     expect(textoDeLaDuracionEstimada({ prescriptions: [] })).toBeNull();
     expect(textoDeLaDuracionEstimada({ prescriptions: [{ sets: [serie(null, null)] }] })).toBeNull();

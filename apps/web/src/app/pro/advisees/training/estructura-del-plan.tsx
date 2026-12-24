@@ -36,6 +36,7 @@ import {
   duracionEstimadaDeLaSesion,
   duracionEstimadaEnPalabras,
   type PrescripcionParaEstimar,
+  type SesionConBloques,
 } from '@be/domain';
 import { createContext, useContext, useId, type ReactNode } from 'react';
 
@@ -195,7 +196,7 @@ export function EjerciciosDeLaSesion({
  * E01 (2/12): cuánto dura la sesión, estimado con lo indicado, con la cuenta a la vista: «≈ 52 min · descansos 30 min +
  * series 22 min». La usan la lectura del plan y el editor; sin nada para sumar, no está.
  */
-export function DuracionEstimada({ sesion, className = 'nota' }: { sesion: { readonly prescriptions: readonly PrescripcionParaEstimar[] }; className?: string }) {
+export function DuracionEstimada({ sesion, className = 'nota' }: { sesion: SesionConBloques<PrescripcionParaEstimar>; className?: string }) {
   const d = duracionEstimadaDeLaSesion(sesion);
   if (!d) return null;
   return (
