@@ -186,6 +186,7 @@ import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
 import { TiemposDeLaEjecucion } from './tiempos-de-la-sesion';
+import { DONDE_SE_GUARDA } from '../donde-se-guarda';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 
@@ -913,7 +914,7 @@ function OtraSesionQueBloquea({ draftId, token, sesionPerdida, ir, alTerminar }:
       token={token}
       sesionPerdida={sesionPerdida}
       ir={ir}
-      motivo="Hasta que lo cierres, los tiempos de esta sesión no se guardan. Lo que registraste acá sigue en el teléfono."
+      motivo={`Hasta que lo cierres, los tiempos de esta sesión no se guardan. ${DONDE_SE_GUARDA.loRegistradoAcaSigue}`}
       alTerminar={() => {
         setOtra(null);
         void alTerminar().then(() => setVuelta((v) => v + 1));
@@ -1886,7 +1887,7 @@ export function PantallaDeSesion({
       if (series && sesionPerdida(series)) return;
       s = entrenamientoLocal.sesion(draftId);
       if (!s) return;
-      if (s.series.length > 0 || s.quitadas.length > 0) return setAviso({ tipo: 'error', texto: 'Hay series guardadas en el teléfono que todavía no se enviaron. Revisá el estado del envío y reintentá.' });
+      if (s.series.length > 0 || s.quitadas.length > 0) return setAviso({ tipo: 'error', texto: DONDE_SE_GUARDA.seriesSinEnviar });
       const falta = problemaParaConfirmar(s.borrador);
       if (falta) return setAviso({ tipo: 'error', texto: falta });
       if (modo === 'en-vivo' && corridaAbierta(s.corrida)) {
@@ -2106,12 +2107,12 @@ export function PantallaDeSesion({
       onReintentarLectura={() => void entrenamientoLocal.reintentarLectura()}
       onActualizar={() => void entrenamientoLocal.actualizarBorrador(draftId)}
       onUsarLoDelServidor={() =>
-        void confirmar('Usar los tiempos guardados', 'Se descartan los tiempos marcados en este teléfono que todavía no se guardaron. Lo ya guardado no cambia.', 'Descartar los del teléfono').then((si) => {
+        void confirmar('Usar los tiempos guardados', DONDE_SE_GUARDA.tiemposQueSeDescartan, DONDE_SE_GUARDA.descartarLosTiemposDeAca).then((si) => {
           if (si) void entrenamientoLocal.usarLosTiemposDelServidor(draftId);
         })
       }
       onDescartarSerie={(l) =>
-        void confirmar('Descartar la serie del teléfono', `Se descarta la serie ${l.serie.setIndex} de ${nombreDe(l.prescriptionId)} guardada en este teléfono. La del servidor queda como está.`, 'Descartar').then((si) => {
+        void confirmar(DONDE_SE_GUARDA.descartarLaSerieDeAca, `${DONDE_SE_GUARDA.laSerieQueSeDescarta(l.serie.setIndex, nombreDe(l.prescriptionId))} La del servidor queda como está.`, 'Descartar').then((si) => {
           if (si) entrenamientoLocal.descartarSerie(draftId, l.prescriptionId, l.serie.setIndex);
         })
       }

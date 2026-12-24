@@ -67,6 +67,7 @@ import { esSitioDeLaFigura } from '../disposicion-de-la-toma';
 import { Boton, Segmentos } from '../ui';
 import { sombraDeVidrio } from '../vidrio';
 import { textoDeLaClase, textoDelCambio } from './progreso-de-una-medida';
+import { estadoParaElLector } from '../para-el-lector';
 
 export const IMAGEN: Readonly<Record<SexoDeLaLamina, ImageSourcePropType>> = {
   HOMBRE: require('../../assets/figura/hombre-entero.png') as ImageSourcePropType,
@@ -369,7 +370,7 @@ function TarjetaDelMapa({
     <Pressable
       onPress={() => alternar(sitio.clave)}
       accessibilityRole="button"
-      accessibilityState={{ selected: elegida }}
+      {...estadoParaElLector({ selected: elegida }, 'button')}
       style={({ pressed }) => ({
         position: 'absolute',
         left: tarjeta.x,
@@ -442,7 +443,7 @@ function ListaDeNumeros({
           key={s.clave}
           onPress={() => alternar(s.clave)}
           accessibilityRole="button"
-          accessibilityState={{ selected: s.clave === elegida }}
+          {...estadoParaElLector({ selected: s.clave === elegida }, 'button')}
           style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 48, paddingVertical: 6, paddingHorizontal: 4, borderTopWidth: s.numero === 1 ? 0 : 1, borderTopColor: lamina.borde, borderRadius: 8, borderWidth: s.clave === elegida ? 1 : 0, borderColor: lamina.valor }}
         >
           <View style={{ width: ficha, height: ficha, borderRadius: ficha / 2, borderWidth: 1, borderColor: lamina.borde, backgroundColor: lamina.tarjeta, alignItems: 'center', justifyContent: 'center' }}>

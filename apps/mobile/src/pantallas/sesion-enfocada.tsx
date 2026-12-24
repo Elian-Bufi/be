@@ -84,6 +84,9 @@ import {
 } from '../series-de-la-sesion';
 import { pasosDeLaSesion } from '../pasos-de-las-ayudas';
 import { Aviso, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
+import { estadoParaElLector } from '../para-el-lector';
+import { AVISOS_SEGUN_DONDE } from '../avisos-segun-donde';
+import { DONDE_SE_GUARDA } from '../donde-se-guarda';
 
 /**
  * El lado de la imagen del ejercicio activo, en dp. Era 112 (§7.2: de 100 a 140) y ocupaba un tercio de la pantalla:
@@ -585,7 +588,7 @@ function FilaDeTabla({ fila: f, activa, unidad, escrita, errores, relojEnCurso, 
         {/* El número de la serie lleva la frase entera de la fila para el lector de pantalla, y la enfoca. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ selected: activa }}
+          {...estadoParaElLector({ selected: activa }, 'button')}
           accessibilityLabel={fraseDeLaFila(f, unidad, activa, escrita, notacion)}
           accessibilityHint={activa ? undefined : 'Enfoca esta serie'}
           onPress={() => acciones.onEnfocar(f.setIndex)}
@@ -669,7 +672,7 @@ function CeldaDeTiempo({ fila: f, activa, escrita, error, relojEnCurso, relojDis
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t.pararElReloj(f.numero)}. ${t.relojEnCurso(f.numero, relojEnCurso.minutos)}`}
-        accessibilityState={{ disabled: ocupado, busy: true }}
+        {...estadoParaElLector({ disabled: ocupado, busy: true })}
         disabled={ocupado}
         onPress={() => acciones.onReloj(f.setIndex)}
         style={({ pressed }) => [estilos.celda, estilos.celdaEnCurso, pressed && estilos.presionado]}
@@ -699,7 +702,7 @@ function CeldaDeTiempo({ fila: f, activa, escrita, error, relojEnCurso, relojDis
       accessibilityRole="button"
       accessibilityLabel={t.medirLaSerie(f.numero)}
       accessibilityHint={t.mantenerParaEscribir}
-      accessibilityState={{ disabled: ocupado }}
+      {...estadoParaElLector({ disabled: ocupado })}
       accessibilityActions={[{ name: 'longpress', label: t.escribirElTiempo }]}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === 'longpress') acciones.onEscribirTiempo(f.setIndex);
@@ -853,7 +856,7 @@ function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurs
   };
   return (
     <Superficie style={estilos.tarjetaDeSerie} encima={[(f.estado === 'guardada' || f.estado === 'pendiente-de-enviar') && estilos.tarjetaRegistrada, activa && estilos.tarjetaActiva]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: activa }} accessibilityLabel={fraseDeLaFila(f, unidad, activa, escrita, notacion)} onPress={() => acciones.onEnfocar(f.setIndex)} style={({ pressed }) => [pressed && estilos.presionado]}>
+      <Pressable accessibilityRole="button" {...estadoParaElLector({ selected: activa }, 'button')} accessibilityLabel={fraseDeLaFila(f, unidad, activa, escrita, notacion)} onPress={() => acciones.onEnfocar(f.setIndex)} style={({ pressed }) => [pressed && estilos.presionado]}>
         <Text style={estilos.tituloDeTarjeta}>{titulo}</Text>
         {campos.map((campo) => (
           <View key={campo} style={estilos.parDeTarjeta} importantForAccessibility="no-hide-descendants">
@@ -1124,7 +1127,7 @@ export function HojaDelDescanso({
             alElegir={(inicio) => onCambiar({ inicio })}
           />
           <CasillaSimple marcada={ajustes.vibrar} onCambio={(vibrar) => onCambiar({ vibrar })} texto={T.vibrarAlLlegar} />
-          {ajustes.vibrar ? <CasillaSimple marcada={ajustes.tambienBloqueado} onCambio={(tambienBloqueado) => onCambiar({ tambienBloqueado })} texto={T.tambienBloqueado} /> : null}
+          {ajustes.vibrar && AVISOS_SEGUN_DONDE.llegan ? <CasillaSimple marcada={ajustes.tambienBloqueado} onCambio={(tambienBloqueado) => onCambiar({ tambienBloqueado })} texto={T.tambienBloqueado} /> : null}
           {ajustes.vibrar && ajustes.tambienBloqueado && permiso === 'sin-pedir' ? (
             <View style={estilos.pedidoDelPermiso}>
               <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
@@ -1230,7 +1233,7 @@ export function AvisoDeMedicionAbierta({ titulo, descripcion, onTerminoAhora, on
 /** Qué pasó con un conflicto, dicho para la persona. Ninguno se pisa en silencio. */
 export function explicacionDelConflicto(problema: Extract<ProblemaDeSincronizacion, { tipo: 'conflicto' }>): string {
   if (problema.de === 'borrador') {
-    if (problema.motivo === 'SET_ALREADY_REGISTERED') return 'Una serie que guardaste en el teléfono ya está guardada con otros datos. No la pisamos: elegí qué hacer con la del teléfono.';
+    if (problema.motivo === 'SET_ALREADY_REGISTERED') return DONDE_SE_GUARDA.serieEnConflicto;
     if (problema.motivo === 'VERSION_CONFLICT') return 'El registro de esta sesión cambió en otro dispositivo. No pisamos esos cambios: actualizá para ver lo que quedó guardado.';
     return 'El servicio no aceptó un dato de las series. Actualizá para ver lo que quedó guardado.';
   }
@@ -1332,7 +1335,7 @@ export function EstadoDelEnvio({
         {conflictos.map((s) => (
           <View key={`${s.prescriptionId}-${s.serie.setIndex}`}>
             <Parrafo>{`${s.nombre} · ${COPY_ENTRENAMIENTO.serie} ${s.serie.setIndex}`}</Parrafo>
-            <Boton texto="Descartar la del teléfono" tipo="peligroSecundario" onPress={() => onDescartarSerie(s)} />
+            <Boton texto={DONDE_SE_GUARDA.descartarLaDeAca} tipo="peligroSecundario" onPress={() => onDescartarSerie(s)} />
           </View>
         ))}
         {conflicto.de === 'borrador' && conflictos.length === 0 ? <Boton texto="Actualizar" tipo="secundario" onPress={onActualizar} /> : null}

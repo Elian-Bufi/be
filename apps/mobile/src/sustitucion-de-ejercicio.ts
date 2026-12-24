@@ -27,6 +27,7 @@
  * `scripts/sustitucion-de-ejercicio.test.mjs`.
  */
 import { cantidadDeSeries, COPY_ENTRENAMIENTO, numero, type BorradorDeEjecucion, type EjercicioRegistradoEntrada, type PrescripcionConObjetivos } from '@be/domain';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 import { ejerciciosParaGuardar, filasDelEjercicio, guardadasDe, type SerieLocal } from './series-de-la-sesion';
 
 export const TEXTOS_DE_LA_SUSTITUCION = {
@@ -46,7 +47,7 @@ export const TEXTOS_DE_LA_SUSTITUCION = {
    * R-5: sustituir necesita conexión (buscar y guardar son pedidos a la API). Sin conexión se dice eso, no «probá de nuevo»
    * a secas, y que lo registrado no se pierde (encargo del 2026-10-25, etapa B).
    */
-  sinConexionAlBuscar: 'Sustituir un ejercicio necesita conexión, y ahora no hay. Lo que ya registraste sigue guardado en el teléfono.',
+  sinConexionAlBuscar: `Sustituir un ejercicio necesita conexión, y ahora no hay. ${DONDE_SE_GUARDA.loRegistradoSigue}`,
   /** Sin respuesta al guardar: no se sabe si llegó. La tarjeta, que se relee, dice lo que quedó guardado. */
   sinRespuestaAlGuardar:
     'No sabemos si la sustitución llegó: no hubo respuesta de BE. La tarjeta dice lo que quedó guardado; si sigue igual, probá de nuevo con conexión. Lo que registraste no se pierde.',

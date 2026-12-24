@@ -17,7 +17,7 @@
  */
 import { COPY_AYUDA, COPY_DERECHOS, COPY_INVITACION, COPY_VINCULO, ETIQUETA_DE_ALCANCE, type Alcance } from '@be/domain';
 import { Fragment, useCallback, useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, Share, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, Share, Text, View } from 'react-native';
 import { api } from '../api';
 import { SelectorDeApariencia } from '../apariencia';
 import { IconoDeZona } from '../barra-de-zonas';
@@ -38,6 +38,8 @@ import { COLOR, estilosPorTema, Rotulo, Superficie, SuperficieTocable } from '..
 import { Verificando } from './tarjeta-de-inicio';
 import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
 import { GUIA_DE_PERFIL } from '../guias-de-nutricion-e-inicio';
+import { DibujoDelInterruptor } from '../dibujo-del-interruptor';
+import { estadoParaElLector } from '../para-el-lector';
 
 /** El ícono del área de un profesional, el mismo de la barra. */
 export const ZONA_DEL_ALCANCE: Readonly<Record<Alcance, Zona>> = { NUTRICION: 'nutricion', ENTRENAMIENTO: 'entrenamiento', ANTROPOMETRIA: 'evolucion' };
@@ -240,7 +242,7 @@ function FilaDeLaHaptica() {
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={`${TP.haptica}. ${TP.hapticaDetalle}`}
-      accessibilityState={{ checked: haptica }}
+      {...estadoParaElLector({ checked: haptica })}
       onPress={cambiar}
       style={({ pressed }) => [estilos.fila, estilos.conLinea, pressed && estilos.presionado]}
     >
@@ -252,9 +254,7 @@ function FilaDeLaHaptica() {
           <Text style={estilos.tituloDeFila}>{TP.haptica}</Text>
           <Text style={estilos.detalle}>{TP.hapticaDetalle}</Text>
         </View>
-        <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <Switch value={haptica} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
-        </View>
+        <DibujoDelInterruptor prendido={haptica} />
       </View>
     </Pressable>
   );
@@ -272,7 +272,7 @@ function FilaDelRango({ cuenta }: { cuenta: string }) {
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={`${TEXTOS_DEL_RANGO.ajuste}. ${TEXTOS_DEL_RANGO.ajusteDetalle}`}
-      accessibilityState={{ checked: preguntar }}
+      {...estadoParaElLector({ checked: preguntar })}
       onPress={cambiar}
       style={({ pressed }) => [estilos.fila, estilos.conLinea, pressed && estilos.presionado]}
     >
@@ -284,9 +284,7 @@ function FilaDelRango({ cuenta }: { cuenta: string }) {
           <Text style={estilos.tituloDeFila}>{TEXTOS_DEL_RANGO.ajuste}</Text>
           <Text style={estilos.detalle}>{TEXTOS_DEL_RANGO.ajusteDetalle}</Text>
         </View>
-        <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <Switch value={preguntar} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
-        </View>
+        <DibujoDelInterruptor prendido={preguntar} />
       </View>
     </Pressable>
   );

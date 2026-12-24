@@ -29,6 +29,7 @@ import { useListaPaginada } from '../lista';
 import { useSesionPerdida, type Ruta, type Salida } from '../navegacion';
 import { cuerpoDeNovedad, etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from '../novedades-en-el-telefono';
 import { Aviso, Boton, Insignia, Parrafo, SuperficieTocable, Titulo, estilosPorTema } from '../ui';
+import { estadoParaElLector } from '../para-el-lector';
 
 /** A qué pantalla lleva cada novedad, y cuál se destaca: lógica pura, probada en `novedades-en-el-telefono.test.ts`. */
 export { rutaDeNovedad } from '../novedades-en-el-telefono';
@@ -135,7 +136,7 @@ export function PantallaDeNovedades({
             <SuperficieTocable
               accessibilityRole="button"
               accessibilityLabel={etiquetaDeNovedad(n, fecha(n.occurredAt ?? n.recordedAt))}
-              accessibilityState={{ busy: abriendo === n.newsId || marcando === n.newsId }}
+              {...estadoParaElLector({ busy: abriendo === n.newsId || marcando === n.newsId })}
               accessibilityActions={conX ? [{ name: 'marcar', label: COPY_NOVEDADES.marcarComoVista }] : undefined}
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'marcar') void marcar({ ids: [n.newsId] });

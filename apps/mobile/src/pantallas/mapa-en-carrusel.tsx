@@ -46,6 +46,7 @@ import { useMovimientoReducido } from '../movimiento-reducido';
 import { estilosPorTema, Rotulo, Segmentos } from '../ui';
 import { sombraDeVidrio } from '../vidrio';
 import { CapasDelSitio, CORRIMIENTOS_DEL_CONTORNO, FiguraDeLaToma, IMAGEN, laminaDe, OPACIDAD_DEL_CUERPO, TEMA_DE_LA_LAMINA, useSexoDeLaFigura } from './figura-de-la-toma';
+import { estadoParaElLector } from '../para-el-lector';
 
 /** Lo que dura el corrimiento del cuerpo de una página a la otra, en ms. */
 const DURACION = 280;
@@ -259,7 +260,7 @@ function Lamina({ paginas, ancho, alto, sexo, verSuProgreso }: { paginas: readon
             <Pressable
               key={p.pagina}
               accessibilityRole="tab"
-              accessibilityState={{ selected: i === actual }}
+              {...estadoParaElLector({ selected: i === actual })}
               accessibilityLabel={`${NOMBRE_DE_LA_PAGINA[p.pagina]}, ${i + 1} de ${paginas.length}`}
               onPress={() => ir(i)}
               style={({ pressed }) => [estilos.pagina, i === actual && estilos.paginaElegida, pressed && estilos.presionado]}

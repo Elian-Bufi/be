@@ -5,29 +5,33 @@
  * Nunca «guardada en el teléfono» antes de que la escritura que la incluye termine bien, ni «enviado» sin que el servicio
  * lo tenga. Cuando falla el guardado en el teléfono o no se pudo leer lo guardado, se dice qué se pierde si se cierra la
  * app, y se ofrece reintentar.
+ *
+ * «El teléfono» es cierto en la APK. En la app web lo guardado vive mientras la pestaña esté abierta: esas frases salen de
+ * `donde-se-guarda.ts`, que tiene su versión para la web.
  */
 import type { EstadoDelGuardado, EstadoDeSincronizacion } from './almacen-de-entrenamiento';
+import { DONDE_SE_GUARDA as D } from './donde-se-guarda';
 import type { FilaDeLaTabla, ProteccionDeSerie } from './series-de-la-sesion';
 
 export const TEXTOS_DEL_GUARDADO = {
   fila: {
-    'en-el-telefono': 'Guardada en el teléfono',
-    guardando: 'Guardando en el teléfono…',
-    'solo-en-la-app': 'Solo en la app: todavía no está guardada en el teléfono',
+    'en-el-telefono': D.guardada,
+    guardando: D.guardando,
+    'solo-en-la-app': D.todaviaNoGuardada,
   } satisfies Readonly<Record<ProteccionDeSerie, string>>,
   guardadaEnBe: 'Guardada',
   enConflicto: 'En conflicto',
-  pendienteEnElTelefono: 'Guardado en el teléfono; falta enviarlo.',
-  pendienteGuardando: 'Guardando en el teléfono…',
+  pendienteEnElTelefono: D.guardadoFaltaEnviar,
+  pendienteGuardando: D.guardando,
   enviadoAlServicio: 'Enviado: está guardado en BE.',
   noSePudoEnviar: 'No se pudo enviar.',
-  quedaEnElTelefono: 'Queda guardado en el teléfono.',
-  falloAlGuardarTitulo: 'No pudimos guardar en el teléfono',
-  falloAlGuardar: 'Lo que registraste sigue en la app, pero todavía no está protegido: si la cerrás, se pierde.',
+  quedaEnElTelefono: D.quedaGuardado,
+  falloAlGuardarTitulo: D.noPudimosGuardar,
+  falloAlGuardar: D.siSeCierra,
   loEnviadoEstaEnBe: 'Lo que ya se envió está guardado en BE.',
   reintentarGuardar: 'Reintentar guardar',
-  sinLeerTitulo: 'No pudimos leer lo que había guardado en este teléfono',
-  sinLeer: 'No lo borramos ni lo pisamos. Lo que registres ahora queda solo en la app hasta que podamos leerlo: si la cerrás, se pierde.',
+  sinLeerTitulo: D.noPudimosLeer,
+  sinLeer: D.sinLeer,
   reintentarLeer: 'Reintentar',
 } as const;
 

@@ -261,7 +261,7 @@ describe('la pieza y las pantallas (lectura del código)', () => {
     // `Boton` da el rol de botón, el estado deshabilitado y los 48 dp de alto.
     const boton = ui.slice(ui.indexOf('export function Boton('), ui.indexOf('function TextoDeError('));
     expect(boton).toContain("accessibilityRole={tipo === 'enlace' ? 'link' : 'button'}");
-    expect(boton).toContain('accessibilityState={{ disabled: deshabilitado || ocupado');
+    expect(boton).toContain('{...estadoParaElLector({ disabled: deshabilitado || ocupado');
     expect(ui).toMatch(/boton: \{ minHeight: 48,/);
   });
 

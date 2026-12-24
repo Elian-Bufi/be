@@ -28,6 +28,7 @@ import { BORDE_DEL_BOTON, estiloDeLaEtiqueta, filoDelEstado, RELLENO_DEL_BOTON, 
 import { COLOR, estilosPorTema, PALETAS } from './tema';
 import { useTituloFijo, useTituloGrande } from './titulo-en-la-cabecera';
 import { DentroDelNivel, useBotonPrincipal, useSuperficie, useSuperficieDeControl, useVidrio } from './vidrio';
+import { estadoParaElLector } from './para-el-lector';
 
 // Los colores viven en tema.ts, donde los verifica la prueba de contraste; se reexportan para las pantallas.
 export { COLOR, estilosPorTema } from './tema';
@@ -170,7 +171,7 @@ export function Boton({
     <Pressable
       accessibilityRole={tipo === 'enlace' ? 'link' : 'button'}
       accessibilityLabel={etiqueta}
-      accessibilityState={{ disabled: deshabilitado || ocupado, busy: ocupado, ...(seleccionado === undefined ? {} : { selected: seleccionado }) }}
+      {...estadoParaElLector({ disabled: deshabilitado || ocupado, busy: ocupado, ...(seleccionado === undefined ? {} : { selected: seleccionado }) }, 'button')}
       disabled={deshabilitado || ocupado}
       onPress={onPress}
       style={({ pressed }) => [
@@ -298,7 +299,7 @@ export function CampoSiONo({
             <Pressable
               key={o.valor}
               accessibilityRole="radio"
-              accessibilityState={{ checked: elegida }}
+              {...estadoParaElLector({ checked: elegida })}
               accessibilityLabel={o.texto}
               // Tocar lo ya elegido lo suelta: sin esto, una elección por error no tendría vuelta atrás.
               onPress={() => onCambio(elegida ? '' : o.valor)}
@@ -350,7 +351,7 @@ export function Segmentos<T extends string>({
           <Pressable
             key={o.valor}
             accessibilityRole="radio"
-            accessibilityState={{ checked: elegida, disabled: deshabilitado }}
+            {...estadoParaElLector({ checked: elegida, disabled: deshabilitado })}
             accessibilityLabel={o.texto}
             onPress={() => alElegir(o.valor)}
             disabled={deshabilitado}
@@ -407,7 +408,7 @@ export function Pestanas<T extends string>({
           <Pressable
             key={o.valor}
             accessibilityRole="tab"
-            accessibilityState={{ selected: elegida }}
+            {...estadoParaElLector({ selected: elegida })}
             accessibilityLabel={o.texto}
             onPress={() => alElegir(o.valor)}
             hitSlop={fina ? { top: 6, bottom: 6 } : undefined}
@@ -512,7 +513,7 @@ export function CasillaSola({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: marcada, disabled: deshabilitada }}
+      {...estadoParaElLector({ checked: marcada, disabled: deshabilitada })}
       accessibilityLabel={etiqueta}
       accessibilityHint={pista}
       disabled={deshabilitada}
@@ -547,7 +548,7 @@ export function Casilla({
     <Superficie style={estilos.acto} encima={error ? estilos.actoConError : null}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: marcada, disabled: deshabilitada }}
+        {...estadoParaElLector({ checked: marcada, disabled: deshabilitada })}
         accessibilityLabel={`${titulo}. ${texto}`}
         accessibilityHint={error ?? undefined}
         disabled={deshabilitada}

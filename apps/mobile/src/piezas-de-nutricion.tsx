@@ -13,6 +13,7 @@ import { Flecha, IconoDeInformacion } from './iconos-de-nutricion';
 import { COLOR, estilosPorTema } from './tema';
 import { CajaDeCasilla, Cifra, Superficie } from './ui';
 import { useSuperficie } from './vidrio';
+import { estadoParaElLector } from './para-el-lector';
 
 /** Lo que aporta una opción en una sola línea (lineaDeMacros), con su lectura entera para el lector de pantalla. */
 export function LineaDeMacros({ nutrientes }: { nutrientes: Nutrientes }) {
@@ -121,7 +122,7 @@ export function FilaQueAbre({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={detalle ? `${texto}. ${detalle}` : texto}
-      accessibilityState={{ disabled: deshabilitada }}
+      {...estadoParaElLector({ disabled: deshabilitada })}
       disabled={deshabilitada}
       onPress={onPress}
       style={({ pressed }) => [estilos.filaQueAbre, destacada && [estilos.filaDestacada, estilo, estilos.bordeDestacado], pressed && estilos.presionada, deshabilitada && estilos.deshabilitada]}
@@ -154,7 +155,7 @@ export function CasillaSimple({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: marcada, disabled: deshabilitada }}
+      {...estadoParaElLector({ checked: marcada, disabled: deshabilitada })}
       accessibilityLabel={paraLeer ?? texto}
       disabled={deshabilitada}
       onPress={() => onCambio(!marcada)}

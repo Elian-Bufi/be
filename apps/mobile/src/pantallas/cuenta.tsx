@@ -34,6 +34,7 @@ import { retirarAlSalir } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
 import { SeccionDeAvisos, SeccionDeTuNombre } from './cuenta-avisos-y-nombre';
 import { FilaDeMisDatos, FilaDelSexo, FilaDelTelefono, TEXTOS_DE_MIS_DATOS, estilos as estilosDeLaFila } from './cuenta-datos-del-perfil';
+import { DONDE_SE_GUARDA } from '../donde-se-guarda';
 
 /**
  * Antes de cerrar la sesión: este teléfono deja de recibir los avisos de la cuenta (DL-133). Lo mejor posible y con
@@ -173,10 +174,10 @@ export function PantallaDeCuenta({
       <Seccion titulo="Seguridad">
         <Parrafo>Cerrar sesión no cierra tu cuenta.</Parrafo>
         {sesionRecordada === true && sesionRenovable ? (
-          <Parrafo tenue>Tu sesión queda guardada de forma segura en este teléfono y se renueva sola mientras usás la app. Si pasan 7 días sin abrirla, te pedimos que vuelvas a entrar. Cerrar sesión la borra.</Parrafo>
+          <Parrafo tenue>{DONDE_SE_GUARDA.sesionQueSeRenueva}</Parrafo>
         ) : null}
-        {sesionRecordada === true && !sesionRenovable ? <Parrafo tenue>Tu sesión queda guardada de forma segura en este teléfono hasta que venza, para que no tengas que volver a entrar si cerrás la app. Cerrar sesión la borra.</Parrafo> : null}
-        {sesionRecordada === false ? <Parrafo tenue>No se pudo guardar la sesión en este teléfono: si cerrás la app, vas a tener que volver a iniciar sesión.</Parrafo> : null}
+        {sesionRecordada === true && !sesionRenovable ? <Parrafo tenue>{DONDE_SE_GUARDA.sesionHastaQueVenza}</Parrafo> : null}
+        {sesionRecordada === false ? <Parrafo tenue>{DONDE_SE_GUARDA.sesionSinGuardar}</Parrafo> : null}
         {typeof accion === 'object' ? <Aviso tipo="error" titulo={accion.error} /> : null}
         <Boton texto={accion === 'una' ? 'Cerrando sesión…' : COPY.cerrarSesion} tipo="secundario" onPress={() => cerrarSesion('una')} ocupado={accion === 'una'} deshabilitado={ocupado} />
         <Boton texto={accion === 'todas' ? 'Cerrando sesiones…' : COPY.cerrarTodas} tipo="secundario" onPress={() => cerrarSesion('todas')} ocupado={accion === 'todas'} deshabilitado={ocupado} />
