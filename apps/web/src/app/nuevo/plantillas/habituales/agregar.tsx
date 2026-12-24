@@ -22,7 +22,7 @@ import {
   type ElementoEncontrado,
   type GrupoMuscular,
 } from '@be/domain';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icono } from '../../../../components/icono';
 import { api } from '../../../../lib/api';
 import { dia } from '../../../../lib/formato';
@@ -34,6 +34,7 @@ import type { LosAlimentos } from '../../datos/comidas';
 import type { LoMarcado } from '../../datos/habituales';
 import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { Buscar } from '../../piezas/buscar';
 import { Falla } from '../../piezas/falla';
 import { Segmento } from '../../piezas/segmento';
 import { siNoEspera } from '../../piezas/si-no-espera';
@@ -65,28 +66,9 @@ function useInterruptor<V extends { readonly name: string }>(marcado: LoMarcado<
 
 /** El campo donde se busca y, al lado, cuántos hay. */
 function Buscador({ etiqueta, ayuda, campo, texto, alEscribir, cuantos, children }: { etiqueta: string; ayuda: string; campo: RefObject<HTMLInputElement | null>; texto: string; alEscribir: (t: string) => void; cuantos: string; children?: ReactNode }) {
-  const id = useId();
   return (
     <div className="be-agregar__busca">
-      <label htmlFor={id} className="visualmente-oculto">
-        {etiqueta}
-      </label>
-      <div className="be-buscar">
-        <Icono nombre="buscar" tamano={18} />
-        <input ref={campo} id={id} type="text" inputMode="search" autoComplete="off" spellCheck={false} placeholder={ayuda} value={texto} onChange={(e) => alEscribir(e.target.value)} />
-        {texto ? (
-          <button
-            type="button"
-            aria-label="Borrar la búsqueda"
-            onClick={() => {
-              alEscribir('');
-              campo.current?.focus();
-            }}
-          >
-            <Icono nombre="cerrar" tamano={18} />
-          </button>
-        ) : null}
-      </div>
+      <Buscar etiqueta={etiqueta} ayuda={ayuda} referencia={campo} texto={texto} alEscribir={alEscribir} />
       {children}
       <p className="be-nota" role="status">
         {cuantos}

@@ -2644,6 +2644,32 @@ html:has(> body .be) {
   width: min(66rem, calc(100vw - 2rem));
 }
 
+/* Pegada a la derecha, de arriba abajo: lo que queda a la izquierda se sigue viendo. */
+.be-ventana--cajon {
+  width: min(34rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 1.5rem 0 0 1.5rem;
+}
+
+.be-ventana--cajon[open] {
+  animation-name: be-del-costado;
+}
+
+.be-ventana.be-ventana--cajon::backdrop {
+  background: color-mix(in srgb, var(--velo) 62%, transparent);
+  backdrop-filter: none;
+}
+
+@keyframes be-del-costado {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
 .be-ventana::backdrop {
   background: var(--velo);
   backdrop-filter: blur(3px);
@@ -4854,6 +4880,782 @@ html:has(> body .be) {
   }
 }
 
+/* ─── Ejercicios ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* El cuerpo y la lista de músculos quedan a la vista mientras se recorre lo que se encontró. */
+.be-por-musculo {
+  display: grid;
+  grid-template-columns: clamp(15rem, 30%, 21.875rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  margin-top: 0.875rem;
+}
+
+.be-por-musculo__mapa {
+  display: grid;
+  position: sticky;
+  top: 0.875rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  max-height: calc(100dvh - 1.75rem);
+  container: mapa / inline-size;
+}
+
+.be-por-musculo__mapa > .be-cuerpo {
+  justify-content: center;
+  height: min(clamp(15rem, 100dvh - 20.25rem, 34rem), (100cqi - 0.625rem) / 2 * 944 / 320);
+}
+
+/* En una columna angosta los músculos ocupan más renglones: el cuerpo les deja lugar. */
+@container mapa (max-width: 18rem) {
+  .be-por-musculo__mapa > .be-cuerpo {
+    height: min(clamp(15rem, 100dvh - 27rem, 34rem), (100cqi - 0.625rem) / 2 * 944 / 320);
+  }
+}
+
+/* El borde del foco necesita aire para no cortarse. */
+.be-por-musculo__lista {
+  margin: -0.3125rem;
+  padding: 0.3125rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Los 17 músculos entran enteros debajo del cuerpo. */
+.be-por-musculo__lista > .be-pastillas__todas {
+  gap: 0.3125rem;
+}
+
+.be-por-musculo__lista .be-pastilla {
+  min-height: 1.6875rem;
+  padding: 0.125rem 0.5rem;
+}
+
+.be-por-musculo__encontrados {
+  min-width: 0;
+}
+
+.be-por-musculo__encontrados > .be-filtros:first-child {
+  margin-top: 0;
+}
+
+.be-por-musculo__encontrados > .be-falla {
+  margin-bottom: 1rem;
+}
+
+.be-filtros--juntos {
+  gap: 0.625rem;
+  margin-top: 0.625rem;
+}
+
+.be-filtros--juntos > .be-buscar {
+  flex: 1 1 14rem;
+  min-height: var(--alto-control);
+}
+
+.be-filtros--juntos > .be-desplegable {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-filtros--juntos > .be-desplegable > .be-desplegable__boton {
+  width: 100%;
+  color: var(--tenue);
+}
+
+.be-filtros--juntos .be-desplegable__boton > span {
+  flex: 1 1 auto;
+}
+
+/* Uno puesto se nota sin leerlo. */
+.be-filtros--juntos > .be-desplegable--puesto > .be-desplegable__boton {
+  border-color: var(--be-tinta);
+  color: var(--texto);
+}
+
+.be-encontrados__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.125rem;
+  margin-top: 0.75rem;
+}
+
+.be .be-ejercicios--en-la-lista {
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, calc(50% - 0.5rem)), 1fr));
+  margin-top: 0.5rem;
+}
+
+/* Dos renglones de músculos: todos se ven en el cuerpo al pasar por la tarjeta, y en su ficha. */
+.be-ejercicios--en-la-lista .be-ejercicio__abrir > small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.be-aparte-del-grupo {
+  margin-top: 1.5rem;
+  padding: 1.125rem 1.25rem 0;
+  border: 1.5px dashed var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+}
+
+.be-aparte-del-grupo > .be-ver-mas {
+  margin-block: 0 1.25rem;
+}
+
+.be-ejercicio__de {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 3.25rem);
+  padding: 0.125rem 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--be-vidrio);
+  color: var(--texto);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La estrella, en la esquina de la foto. */
+.be-favorito {
+  display: inline-flex;
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  background: var(--be-vidrio);
+  color: var(--tenue);
+  cursor: pointer;
+}
+
+.be-favorito:hover {
+  border-color: var(--boton-fondo);
+  color: var(--texto);
+}
+
+.be-favorito[aria-pressed='true'],
+.be-boton--favorito[data-puesta] > svg {
+  color: var(--boton-fondo);
+}
+
+.be-favorito[aria-pressed='true'] path,
+.be-boton--favorito[data-puesta] path {
+  fill: currentColor;
+}
+
+/* ─── El cuerpo que se toca ────────────────────────────────────────────────────────────────────────────────────── */
+.be-cuerpo--se-toca {
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.be-cuerpo__lado {
+  position: relative;
+  height: 100%;
+}
+
+.be-cuerpo__lado[data-se-toca] {
+  cursor: pointer;
+}
+
+.be-cuerpo__zona[data-nivel='0'] {
+  background-color: var(--be-cuerpo);
+}
+
+.be-cuerpo__zona[data-elegida] {
+  background-color: var(--be-tinta);
+}
+
+.be-cuerpo__zona[data-encima] {
+  filter: brightness(1.28) saturate(1.1);
+}
+
+[data-tema='claro'] .be-cuerpo__zona[data-encima] {
+  filter: brightness(0.82) saturate(1.25);
+}
+
+[data-tema='claro'] .be-cuerpo__zona[data-elegida][data-encima] {
+  filter: brightness(1.6);
+}
+
+/* Al lado del músculo y arriba de él: nunca tapa lo que nombra. */
+.be-cuerpo__etiqueta {
+  position: absolute;
+  z-index: 4;
+  top: var(--y);
+  left: var(--x);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  background: var(--be-vidrio);
+  box-shadow: var(--be-sombra);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  transform: translate(-50%, calc(-100% - 1.125rem));
+}
+
+/* ─── Las pastillas ────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-pastillas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.be-pastillas__etiqueta {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-pastillas__todas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.be-pastillas__etiqueta ~ .be-pastillas__todas {
+  margin-top: 0.125rem;
+}
+
+.be-pastilla {
+  position: relative;
+  flex: none;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.6875rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: 500 0.8125rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido),
+    color var(--be-rapido);
+}
+
+.be-pastilla > small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.be-pastilla[data-falta] {
+  border-style: dashed;
+  border-color: var(--be-linea-fuerte);
+}
+
+.be-pastilla:is(:hover, [data-senalada]) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-pastilla[aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  color: var(--tenue);
+  cursor: default;
+}
+
+/* La elegida lleva el mismo color que su músculo en el cuerpo. */
+.be-pastilla[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-pastilla[data-encendida='principal'] {
+  border-color: transparent;
+  background: var(--be-calor-3);
+  color: var(--superficie);
+}
+
+.be-pastilla[data-encendida='acompana'] {
+  border-color: transparent;
+  background: var(--be-calor-1);
+  color: var(--texto);
+}
+
+.be-pastilla:is([aria-pressed='true'], [data-encendida='principal'], [data-encendida='acompana']) > small {
+  color: inherit;
+}
+
+.be-pastilla[data-encendida='no'] {
+  border-color: var(--borde);
+  background: none;
+  color: var(--tenue);
+}
+
+/* ─── Un ejercicio abierto ─────────────────────────────────────────────────────────────────────────────────────── */
+.be-un-ejercicio__novedad {
+  margin: 0;
+  color: var(--exito);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-un-ejercicio__novedad:not(:empty) {
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--exito-fondo);
+}
+
+.be-un-ejercicio__foto {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.be-un-ejercicio__foto > .be-foto {
+  width: 100%;
+  height: clamp(11rem, 27dvh, 19rem);
+  border-radius: 1rem;
+}
+
+.be-un-ejercicio__foto > .be-foto > img {
+  object-fit: contain;
+}
+
+.be-un-ejercicio__foto > .be-foto[data-recortada] > img {
+  padding: 1rem;
+}
+
+.be-un-ejercicio__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.be-un-ejercicio__espera {
+  height: 17rem;
+  border-radius: 1rem;
+}
+
+.be-un-ejercicio__origen {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-parte {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.be-parte > .be-nota {
+  margin-top: -0.5rem;
+}
+
+.be-parte__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.125rem;
+}
+
+.be-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+}
+
+.be-datos dt {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-datos dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.be-datos dd[data-falta] {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-parecidos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-parecido {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 1rem;
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-parecido:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-parecido > .be-foto {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.be-parecido > span:last-child {
+  min-width: 0;
+}
+
+.be-parecido strong {
+  display: block;
+  font-weight: 600;
+}
+
+.be-parecido small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* Los músculos con su nombre al costado: las medidas las da la pieza (`sus-musculos.tsx`). */
+.be-sus-musculos {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.be-sus-musculos__dibujo {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  width: 100%;
+  height: var(--alto);
+}
+
+.be-sus-musculos__dibujo > .be-cuerpo {
+  gap: var(--entre-figuras);
+}
+
+.be-sus-musculos__lineas {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--ancho) / 2);
+  width: var(--ancho);
+  height: var(--alto);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.be-sus-musculos__lineas path {
+  fill: none;
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-sus-musculos__lineas circle {
+  fill: var(--superficie);
+  stroke: var(--be-calor-1);
+  stroke-width: 1.2;
+}
+
+.be-sus-musculos__lineas [data-papel='principal'] circle {
+  fill: var(--be-calor-3);
+  stroke: var(--superficie);
+}
+
+.be-sus-musculos__lineas [data-papel='principal'] path {
+  stroke: var(--be-calor-3);
+}
+
+.be-sus-musculos__lado {
+  position: absolute;
+  width: calc(50% - var(--ancho) / 2 - 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  inset-block: 0;
+}
+
+.be-sus-musculos__lado[data-lado='ANTERIOR'] {
+  left: 0;
+  text-align: end;
+}
+
+.be-sus-musculos__lado[data-lado='POSTERIOR'] {
+  right: 0;
+}
+
+.be-sus-musculos__lado > li {
+  position: absolute;
+  top: var(--desde);
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  inset-inline: 0;
+}
+
+.be-sus-musculos__lado > li[data-papel='principal'] {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Lo mismo en palabras: a la vista, donde no entran los nombres; si no, para el lector de pantalla. */
+.be-sus-musculos__renglon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ─── Crear uno y cambiarlo ────────────────────────────────────────────────────────────────────────────────────── */
+.be-elegir-musculos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.be-elegir-musculos > .be-cuerpo {
+  height: clamp(17rem, 100dvh - 17rem, 26rem);
+}
+
+.be-elegir-musculos__queda {
+  margin: 0.875rem 0 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-elegir-musculos__queda strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-crear,
+.be-poner-imagen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 2.25rem;
+  align-items: start;
+}
+
+:is(.be-crear, .be-poner-imagen) > .be-falla {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.be-crear > .be-elegir-musculos {
+  gap: 1.25rem;
+}
+
+.be-crear > .be-elegir-musculos > .be-cuerpo {
+  height: 17rem;
+}
+
+.be-soltar {
+  display: grid;
+  position: relative;
+  place-content: center;
+  place-items: center;
+  gap: 0.75rem;
+  min-height: 17rem;
+  padding: 1.25rem;
+  border: 1.5px dashed var(--be-borde-control);
+  border-radius: var(--be-radio);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-soltar:is(:hover, [data-arriba]) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-soltar:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-soltar > img {
+  display: block;
+  max-width: 100%;
+  max-height: 17rem;
+  border-radius: 0.75rem;
+  background: var(--imagen-fondo);
+}
+
+.be-soltar > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* ─── Traer uno de wger ────────────────────────────────────────────────────────────────────────────────────────── */
+.be-consultar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+/* A la altura del campo y no de su nombre. */
+.be-consultar > .be-boton {
+  min-height: 2.75rem;
+  margin-top: 1.625rem;
+}
+
+.be-candidato {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-candidato > :is(p, h3) {
+  margin: 0;
+}
+
+.be-candidato > h3 + .be-nota {
+  margin-top: -0.75rem;
+}
+
+@media (max-width: 47.5em) {
+  .be-por-musculo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .be-por-musculo__mapa {
+    position: static;
+    max-height: none;
+  }
+
+  .be-por-musculo__mapa > .be-cuerpo {
+    height: 15.5rem;
+  }
+
+  /* Los músculos, en una sola fila que se corre: el cuerpo es el que se toca. */
+  .be-por-musculo__lista {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .be-por-musculo__lista > .be-pastillas__todas {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * clamp(1.25rem, 3vw, 2.75rem));
+    padding: 0.3125rem clamp(1.25rem, 3vw, 2.75rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .be-filtros--juntos > :is(.be-segmento, .be-buscar) {
+    flex: 1 1 100%;
+  }
+
+  /* Los tres filtros, en un solo renglón: la lista empieza antes. */
+  .be-filtros--de-clase {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .be-filtros--de-clase .be-desplegable__boton {
+    gap: 0.125rem;
+    padding-inline: 0.5625rem 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Si no entran los tres, cede el que dice lo elegido. */
+  .be-filtros--de-clase > .be-desplegable:not(.be-desplegable--puesto) {
+    flex-shrink: 0;
+  }
+
+  .be-filtros--de-clase > .be-desplegable:not(:last-child) > .be-desplegable__lista {
+    right: auto;
+    left: 0;
+  }
+
+  .be-aparte-del-grupo {
+    padding-inline: 0.875rem;
+  }
+
+  .be-datos {
+    gap: 0.75rem;
+  }
+
+  .be-crear,
+  .be-poner-imagen,
+  .be-elegir-musculos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-elegir-musculos > .be-cuerpo {
+    justify-content: center;
+    height: 18rem;
+  }
+}
+
+/* Donde los nombres no entran a los costados del cuerpo, los dice el renglón de abajo. */
+@media (max-width: 30em) {
+  .be-sus-musculos__lado,
+  .be-sus-musculos__lineas {
+    display: none;
+  }
+
+  .be-sus-musculos__renglon {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
 /* En un teléfono se toca con el dedo: lo principal llega a 44 px, y lo que va apretado entre otras cosas, a 40. */
 @media (max-width: 47.5em) {
   .be {
@@ -4878,8 +5680,19 @@ html:has(> body .be) {
     height: 2.5rem;
   }
 
+  .be .be-pastilla {
+    min-height: 2.5rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .be-ventana--cajon {
+    border-width: 0;
+    border-radius: 0;
+  }
+
   /* Se ven chicos, y se tocan igual que los demás. */
-  .be-ejercicio__quitar::after,
+  :is(.be-ejercicio__quitar, .be-favorito)::after,
   .be .a-pedido__boton::after {
     position: absolute;
     content: '';
@@ -4953,6 +5766,13 @@ html:has(> body .be) {
 
   .be-tramos thead th:last-child {
     font-size: 0.75rem;
+  }
+}
+
+/* Donde los tres filtros no entran en un renglón, el último baja. */
+@media (max-width: 23em) {
+  .be-filtros--de-clase {
+    flex-wrap: wrap;
   }
 }
 

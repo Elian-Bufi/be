@@ -8,7 +8,7 @@
  * - **De algo de paso** (el aviso de abajo), en lo que lo tenía antes.
  * - **De un elemento que se fue de una lista,** en el que ocupa su lugar.
  * - **De lo demás,** en el título de la parte donde estaba o, si se fue entera, en el de la página. De vuelta en una lista, en la
- *   tapa por la que se había entrado.
+ *   tapa por la que se había entrado. Con una ventana abierta, en el de la ventana: lo de atrás no se puede enfocar.
  *
  * Con el mouse pasa lo mismo sin mover la página: solo con el teclado se la corre hasta donde quedó el foco. Lo que una pieza ya
  * resuelve —una ventana que vuelve al botón que la abrió, un menú— no llega a perderse, y lo que la persona soltó sola no se toca.
@@ -31,6 +31,9 @@ function tituloDe(n: Element): HTMLElement | null {
   const titulo = n.querySelector<HTMLElement>(TITULO);
   return titulo?.querySelector<HTMLElement>('a[href]') ?? titulo;
 }
+
+/** La hoja o, si hay ventanas abiertas, la de más arriba. */
+const loQueSePuedeEnfocar = (hoja: HTMLElement): HTMLElement => [...hoja.querySelectorAll<HTMLElement>('dialog[open]')].at(-1) ?? hoja;
 
 /** Cuida el foco adentro de la hoja. Devuelve cómo dejar de hacerlo. */
 export function cuidarElFoco(hoja: HTMLElement): () => void {
@@ -88,7 +91,7 @@ export function cuidarElFoco(hoja: HTMLElement): () => void {
       // La lista todavía se está leyendo: puede estar por llegar.
       if (hoja.querySelector('.be-tapas[aria-busy]')) return;
     }
-    yield tituloDe(hoja);
+    yield tituloDe(loQueSePuedeEnfocar(hoja));
   }
 
   const seguir = () => {

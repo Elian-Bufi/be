@@ -840,6 +840,14 @@ test('una ventana con algo escrito tiene «Cancelar», que pregunta igual que la
   }
 });
 
+test('«Seguir editando» no guarda: la pregunta y las acciones de una ventana no comparten botones', () => {
+  // Sin una `key` distinta, React reusa el botón: en medio del clic pasa a ser el de guardar, y el navegador manda el formulario.
+  const { codigo } = FUENTES.find((f) => f.archivo === 'piezas/ventana.tsx');
+  const pies = [...codigo.matchAll(/<div ([^>]*)className="be-ventana__pie/g)].map(([, antes]) => /key="(\w+)"/.exec(antes)?.[1]);
+  assert.equal(pies.length, 2);
+  assert.ok(pies.every(Boolean) && pies[0] !== pies[1], JSON.stringify(pies));
+});
+
 test('mientras se manda algo, el botón que se tocó no se apaga: el foco se queda donde estaba', () => {
   for (const { archivo, codigo } of FUENTES) assert.doesNotMatch(codigo, /type="submit"[^>]*\sdisabled=\{(?:guardando|cambiando|creando|editor\.abriendo)/, archivo);
 });

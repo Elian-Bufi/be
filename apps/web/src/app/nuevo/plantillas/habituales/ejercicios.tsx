@@ -20,6 +20,7 @@ import { useSeguirEnLaLista } from '../../piezas/usar-seguir';
 import { Ventana } from '../../piezas/ventana';
 import { nivelesDe, QueMusculos } from '../lamina';
 import { AgregarEjercicios } from './agregar';
+import type { ZonaDelEjercicio } from '../lectura';
 import { conSuNombre, musculosEnCorto, porPapel } from './lectura';
 
 /** Hasta cuántos se ven sin pedir más; si son más que esos, dos filas de una compu chica y un botón. */
@@ -102,15 +103,18 @@ export function EjerciciosHabituales({ marcado, fichas, avisar, ...cuenta }: DeU
   );
 }
 
-/** Lo que muestra la tarjeta de un ejercicio: su foto, su nombre y sus músculos; más fuerte, los principales. */
-export function LoDelEjercicio({ ejercicio, ficha, token, sesionPerdida }: DeUno & { ejercicio: Pick<EjercicioDeCatalogo, 'name' | 'muscleZones'>; ficha: FichaVisualDeEjercicio | null | undefined }) {
-  const { principales, acompanan } = musculosEnCorto(ejercicio.muscleZones);
+/**
+ * Lo que muestra la tarjeta de un ejercicio: su foto, su nombre y sus músculos; más fuerte, los principales. Con los músculos en
+ * `null` (los trae su ficha, que todavía no llegó) no se dice nada: que no se sepa no es que no tenga.
+ */
+export function LoDelEjercicio({ ejercicio, ficha, token, sesionPerdida }: DeUno & { ejercicio: { readonly name: string; readonly muscleZones: readonly ZonaDelEjercicio[] | null }; ficha: FichaVisualDeEjercicio | null | undefined }) {
+  const { principales, acompanan } = musculosEnCorto(ejercicio.muscleZones ?? []);
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ficha} className="be-ejercicio__foto" />
       <strong>{ejercicio.name}</strong>
       <small>
-        {principales || acompanan ? null : 'Sin músculos cargados'}
+        {principales || acompanan || !ejercicio.muscleZones ? null : 'Sin músculos cargados'}
         {principales ? <b>{principales}</b> : null}
         {principales && acompanan ? ', ' : null}
         {acompanan}
@@ -147,11 +151,12 @@ function EnGrande({ ejercicio, ficha, quitando, alQuitar, alCerrar, ...cuenta }:
   );
 }
 
-export function EjerciciosQueVienen({ cuantos = 7 }: { cuantos?: number }) {
+/** La espera, en la misma grilla que lo que viene: al llegar, nada cambia de lugar. */
+export function EjerciciosQueVienen({ cuantos = 7, className = '' }: { cuantos?: number; className?: string }) {
   return (
     <div role="status">
       <span className="visualmente-oculto">Leyendo los ejercicios…</span>
-      <ul className="be-ejercicios" aria-hidden="true">
+      <ul className={`be-ejercicios ${className}`} aria-hidden="true">
         {Array.from({ length: cuantos }, (_, i) => (
           <li key={i} className="be-ejercicio be-ejercicio--que-viene">
             <i className="be-espera be-ejercicio__foto" />

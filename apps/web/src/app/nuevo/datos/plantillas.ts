@@ -127,6 +127,9 @@ export interface LosEjercicios {
   readonly releer: () => void;
 }
 
+/** Para dejar la ficha que devolvió un cambio (los músculos o la imagen de uno tuyo). Se pide antes de mandarlo. */
+export const paraDejarLaFicha = () => fichas.paraDejar();
+
 /** Las fichas de unos ejercicios: su foto y sus músculos. */
 export function useLosEjercicios(token: string, ids: readonly string[], sesionPerdida: SesionPerdida): LosEjercicios {
   const clave = ids.join(',');

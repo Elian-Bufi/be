@@ -12,20 +12,23 @@ import { ZONAS_MUSCULARES, type VistaAnatomica } from '@be/domain';
 import type { CSSProperties } from 'react';
 
 export type Nivel = 0 | 1 | 2 | 3 | 4;
-const ARCHIVO: Readonly<Record<VistaAnatomica, 'front' | 'back'>> = { ANTERIOR: 'front', POSTERIOR: 'back' };
+export const ARCHIVO: Readonly<Record<VistaAnatomica, 'front' | 'back'>> = { ANTERIOR: 'front', POSTERIOR: 'back' };
 
 /** Lo que le pasa a cada zona: su nivel. Una que no figura, o en 0, queda con el color del cuerpo. */
 export type NivelesPorZona = ReadonlyMap<string, Nivel>;
 
-export function VistaDelCuerpo({ vista, niveles, className = '' }: { vista: VistaAnatomica; niveles: NivelesPorZona; className?: string }) {
+/** `elegidas`, las que se tocaron (`cuerpo-que-se-toca.tsx`); `senalada`, la que está debajo del puntero o tiene el foco en la lista. */
+export function VistaDelCuerpo({ vista, niveles, elegidas, senalada = null, className = '' }: { vista: VistaAnatomica; niveles: NivelesPorZona; elegidas?: ReadonlySet<string>; senalada?: string | null; className?: string }) {
   const lado = ARCHIVO[vista];
   return (
     <span className={`be-cuerpo__vista ${className}`} style={{ '--figura': `url(/zonas/be-body-m-${lado}.webp)` } as CSSProperties}>
       <i className="be-cuerpo__silueta" />
       {ZONAS_MUSCULARES.map((z) => {
         const nivel = niveles.get(z.zoneId) ?? 0;
-        return nivel > 0 && (z.anatomicalViews as readonly VistaAnatomica[]).includes(vista) ? (
-          <i key={z.zoneId} className="be-cuerpo__zona" data-zona={z.zoneId} data-nivel={nivel} style={{ '--mascara': `url(/zonas/be-mask-m-${lado}-${z.zoneId}.png)` } as CSSProperties} />
+        const elegida = elegidas?.has(z.zoneId) ?? false;
+        const encima = z.zoneId === senalada;
+        return (nivel > 0 || elegida || encima) && (z.anatomicalViews as readonly VistaAnatomica[]).includes(vista) ? (
+          <i key={z.zoneId} className="be-cuerpo__zona" data-zona={z.zoneId} data-nivel={nivel} data-elegida={elegida ? '' : undefined} data-encima={encima ? '' : undefined} style={{ '--mascara': `url(/zonas/be-mask-m-${lado}-${z.zoneId}.png)` } as CSSProperties} />
         ) : null;
       })}
     </span>

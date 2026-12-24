@@ -8,7 +8,8 @@ import { enOrdenAlfabetico, type EjercicioEncontrado, type PatronDeMovimiento } 
 import { useCallback, useMemo } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
-import { catalogoDeLaSesion } from '../../pro/advisees/training/catalogo-en-la-sesion';
+import { catalogoDeLaSesion, invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-sesion';
+import type { Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export interface ElCatalogo {
@@ -18,31 +19,47 @@ export interface ElCatalogo {
   readonly completo: boolean;
 }
 
+const TODOS = 'todos';
 const catalogo = estanteDeLaApi<ElCatalogo>(1);
 alSalirDeLaSesion(() => catalogo.olvidar());
 
+async function leerElCatalogo(token: string, sesionPerdida: SesionPerdida): Promise<Terminada<ElCatalogo, PorQueNo> | null> {
+  let motivo: PorQueNo = 'OTRO';
+  const r = await catalogoDeLaSesion<EjercicioEncontrado>(
+    token,
+    async (cursor) => {
+      const p = await api.paginaDelCatalogoDeEjercicios(token, cursor);
+      if (sesionPerdida(p)) return { ok: false, motivo: '', sesionPerdida: true };
+      if (!p.ok) {
+        motivo = porQueNo(p);
+        return { ok: false, motivo };
+      }
+      return { ok: true, data: p.datos.data, hasMore: p.datos.page.hasMore, nextCursor: p.datos.page.nextCursor ?? null };
+    },
+    enOrdenAlfabetico,
+  );
+  if (r.tipo === 'sesion-perdida') return null;
+  return r.tipo === 'lista' ? { tipo: 'lista', valor: { ejercicios: r.ejercicios, completo: r.completo } } : { tipo: 'falla', motivo };
+}
+
 /** Con `haceFalta` en falso (todavía no se va a ver), no pide nada. */
 export function useElCatalogo(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
-  const leer = useCallback(async () => {
-    let motivo: PorQueNo = 'OTRO';
-    const r = await catalogoDeLaSesion<EjercicioEncontrado>(
-      token,
-      async (cursor) => {
-        const p = await api.paginaDelCatalogoDeEjercicios(token, cursor);
-        if (sesionPerdida(p)) return { ok: false, motivo: '', sesionPerdida: true };
-        if (!p.ok) {
-          motivo = porQueNo(p);
-          return { ok: false, motivo };
-        }
-        return { ok: true, data: p.datos.data, hasMore: p.datos.page.hasMore, nextCursor: p.datos.page.nextCursor ?? null };
-      },
-      enOrdenAlfabetico,
-    );
-    if (r.tipo === 'sesion-perdida') return null;
-    return r.tipo === 'lista' ? ({ tipo: 'lista', valor: { ejercicios: r.ejercicios, completo: r.completo } } as const) : ({ tipo: 'falla', motivo } as const);
-  }, [token, sesionPerdida]);
+  const leer = useCallback(() => leerElCatalogo(token, sesionPerdida), [token, sesionPerdida]);
   // Cada vez que hace falta se vuelve a mirar: mientras está vigente no cuesta un pedido, y después trae lo nuevo.
-  return useDelEstante<ElCatalogo, PorQueNo>(catalogo, haceFalta ? 'todos' : null, leer, 'de-nuevo');
+  return useDelEstante<ElCatalogo, PorQueNo>(catalogo, haceFalta ? TODOS : null, leer, 'de-nuevo');
+}
+
+/**
+ * Se sumó uno: el catálogo se vuelve a leer ya, aunque lo guardado siga vigente, y queda a la vista antes de abrirlo. Falso si no
+ * se pudo: el nuevo está en BE, pero todavía no hay cómo mostrarlo.
+ */
+export async function volverALeerElCatalogo(token: string, sesionPerdida: SesionPerdida): Promise<boolean> {
+  invalidarElCatalogo();
+  const dejar = catalogo.paraDejar();
+  const r = await leerElCatalogo(token, sesionPerdida);
+  if (r?.tipo !== 'lista') return false;
+  dejar(TODOS, r.valor);
+  return true;
 }
 
 export interface LosMovimientos {

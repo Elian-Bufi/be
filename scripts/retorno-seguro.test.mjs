@@ -87,6 +87,14 @@ test('la versión nueva: vuelve a la plantilla abierta, tuya o de BE, y del edit
   for (const valor of ['/nuevo/plantillas?be=be-torso', '/nuevo/plantillas?be=BE-', '/nuevo/plantillas?be=BE-TORSO&otro=1', '/nuevo/plantillas/comidas?be=BE-TORSO', '/pro/templates?be=BE-TORSO', `${editor}&volver=otra`, `/pro/advisees?id=${UUID}&volver=nuevo`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
 });
 
+test('la versión nueva: vuelve al ejercicio abierto, sin los filtros con los que se lo miraba', () => {
+  assert.equal(destinoSeguro('/nuevo/ejercicios'), '/nuevo/ejercicios');
+  assert.equal(destinoSeguro(`/nuevo/ejercicios?ejercicio=${UUID}`), `/nuevo/ejercicios?ejercicio=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/ejercicios/', `?de=tuyos&musculos=dorsal&ejercicio=${UUID}`, '/nuevo/ejercicios'), `/nuevo/ejercicios?ejercicio=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/ejercicios/', '?musculos=dorsal', '/nuevo/ejercicios'), '/nuevo/ejercicios');
+  for (const valor of ['/nuevo/ejercicios?ejercicio=inventado', `/nuevo/ejercicios?plantilla=${UUID}`, `/nuevo/plantillas?ejercicio=${UUID}`, `/pro/exercises?ejercicio=${UUID}`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
+});
+
 test('sin un retorno pedido, el profesional entra a su espacio y el resto a su Inicio (DL-025, 2026-10-17; DL-211, 2026-12-02)', () => {
   assert.equal(inicioPropio(['PROFESSIONAL_WORKSPACE']), '/pro');
   assert.equal(inicioPropio(['OTRA', 'PROFESSIONAL_WORKSPACE']), '/pro');

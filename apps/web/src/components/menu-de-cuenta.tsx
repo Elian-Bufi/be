@@ -174,7 +174,7 @@ export function MenuDeCuenta() {
               <Icono nombre="plantillas" />
               <span>
                 Versión nueva
-                <span className="nota">Por ahora, Plantillas</span>
+                <span className="nota">Por ahora, Plantillas y Ejercicios</span>
               </span>
             </Enlace>
           ) : null}

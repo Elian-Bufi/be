@@ -79,7 +79,7 @@ export interface Rotulo {
 }
 
 /** En qué figura va un músculo de un ejercicio. El que está en las dos (deltoides, antebrazo) va donde está el resto. */
-function vistaDe(zona: string, principales: readonly string[]): VistaAnatomica | null {
+export function vistaDe(zona: string, principales: readonly string[]): VistaAnatomica | null {
   const vistas = vistasDeZona(zona);
   if (vistas.length < 2) return vistas[0] ?? null;
   const soloEn = (v: VistaAnatomica) => principales.filter((z) => vistasDeZona(z).length === 1 && vistasDeZona(z)[0] === v).length;

@@ -28,13 +28,9 @@ const VISTAS = [
   { vista: 'POSTERIOR', archivo: 'back', rotulo: COPY_FIGURA_DE_ZONAS.deEspalda },
 ] as const;
 
-/** Las máscaras ya leídas, por archivo: se leen una vez por página. */
-const MASCARAS = new Map<string, Promise<ImageData | null>>();
-
-function leerMascara(url: string): Promise<ImageData | null> {
-  const ya = MASCARAS.get(url);
-  if (ya) return ya;
-  const promesa = new Promise<ImageData | null>((resolver) => {
+/** Los puntos de una máscara, leídos en un lienzo; `null` si no se pudo. */
+export function puntosDeLaMascara(url: string): Promise<ImageData | null> {
+  return new Promise((resolver) => {
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => {
@@ -53,11 +49,20 @@ function leerMascara(url: string): Promise<ImageData | null> {
     img.onerror = () => resolver(null);
     img.src = url;
   });
+}
+
+/** Las máscaras ya leídas, por archivo: se leen una vez por página. */
+const MASCARAS = new Map<string, Promise<ImageData | null>>();
+
+function leerMascara(url: string): Promise<ImageData | null> {
+  const ya = MASCARAS.get(url);
+  if (ya) return ya;
+  const promesa = puntosDeLaMascara(url);
   MASCARAS.set(url, promesa);
   return promesa;
 }
 
-const urlDe = (archivo: string, zona: string) => `/zonas/be-mask-m-${archivo}-${zona}.png`;
+export const urlDe = (archivo: string, zona: string) => `/zonas/be-mask-m-${archivo}-${zona}.png`;
 
 export function FiguraDeCalor({
   zonas,

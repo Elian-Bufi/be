@@ -15,6 +15,8 @@ import { aQueOpcionVa } from './moverse-en-la-lista';
 export interface OpcionDelDesplegable<V extends string> {
   readonly valor: V;
   readonly texto: string;
+  /** Lo que dice el botón con esa elegida, si es más corto: «Equipo», por «Cualquier equipo». */
+  readonly enElBoton?: string;
   /** Una línea debajo, más tenue. */
   readonly detalle?: string;
   /** El título bajo el que va. Las de un mismo grupo tienen que venir juntas. */
@@ -134,7 +136,7 @@ export function Desplegable<V extends string>({
         }}
       >
         {icono}
-        <span>{elegida >= 0 ? opciones[elegida].texto : sinElegir}</span>
+        <span>{elegida >= 0 ? (opciones[elegida].enElBoton ?? opciones[elegida].texto) : sinElegir}</span>
         <Icono nombre="abajo" tamano={18} />
       </button>
       <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={haciaArriba ? '' : undefined} hidden={!abierto} tabIndex={-1}>

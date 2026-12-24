@@ -139,6 +139,8 @@ export type LeerUnLote<V, F> = (claves: readonly string[]) => Promise<Terminada<
 export interface EstantePorLotes<V, F> extends Mirable<V | null, F> {
   /** Pide las que faltan. Las que se piden casi juntas, desde distintos lugares de la pantalla, van en el mismo lote. */
   readonly pedir: (claves: readonly string[], leer: LeerUnLote<V, F>) => void;
+  /** Para guardar una que devolvió un cambio, sin volver a leerla. Se pide antes de mandarlo, como en el otro estante. */
+  readonly paraDejar: () => (clave: string, valor: V) => void;
 }
 
 /**
@@ -156,11 +158,14 @@ export function crearEstantePorLotes<V, F>(porLote: number, esperar: (hacer: () 
     for (let i = 0; i < claves.length; i += porLote) {
       const lote = claves.slice(i, i + porLote);
       const deEsta = epoca;
+      /** Las que se dejaron mientras tanto ya no esperan esta respuesta: es más vieja. */
+      const esperan = new Map(lote.map((clave) => [clave, guardado.get(clave)]));
       void leer(lote)
         .catch(() => null)
         .then((r) => {
           if (deEsta !== epoca) return;
           for (const clave of lote) {
+            if (guardado.get(clave) !== esperan.get(clave)) continue;
             if (r === null) guardado.delete(clave);
             else guardado.set(clave, r.tipo === 'lista' ? { tipo: 'lista', valor: r.valor.get(clave) ?? null } : r);
           }
@@ -184,6 +189,15 @@ export function crearEstantePorLotes<V, F>(porLote: number, esperar: (hacer: () 
       }
       avisar();
       if (!yaEsperaba) esperar(() => (deEsta === epoca ? mandar(leer) : undefined));
+    },
+    paraDejar: () => {
+      const deEsta = epoca;
+      return (clave, valor) => {
+        if (deEsta !== epoca) return;
+        juntando.delete(clave);
+        guardado.set(clave, { tipo: 'lista', valor });
+        avisar();
+      };
     },
     olvidar: () => {
       epoca += 1;

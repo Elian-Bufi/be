@@ -258,6 +258,7 @@ test('un interruptor dice si está puesto, y un campo se nombra', () => {
   const agregar = leer(`${CARPETA}/agregar.tsx`);
   assert.equal(agregar.match(/aria-pressed=/g)?.length, 2, 'los ejercicios y los alimentos');
   assert.doesNotMatch(agregar, /aria-pressed=[^>]*\sdisabled=/, 'mientras se guarda no pierde el foco');
-  assert.match(agregar, /<label htmlFor=\{id\}[\s\S]*<input [^>]*id=\{id\}/);
+  assert.match(agregar, /<Buscar etiqueta=/);
+  assert.match(leer('app/nuevo/piezas/buscar.tsx'), /<label htmlFor=\{id\}[\s\S]*<input [^>]*id=\{id\}/);
   for (const archivo of PANTALLAS) assert.doesNotMatch(sinComentarios(leer(`${CARPETA}/${archivo}`)), /\stitle=|<select|<abbr|\b(?:alert|confirm|prompt)\(/, `${archivo}: nada del sistema operativo a la vista`);
 });

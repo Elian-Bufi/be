@@ -20,7 +20,7 @@ export const TU_TRABAJO: readonly Seccion[] = [
 export const BIBLIOTECA: readonly Seccion[] = [
   { href: '/nuevo/plantillas', texto: 'Plantillas', icono: 'plantillas' },
   { href: '/pro/recipes', texto: 'Recetas', icono: 'receta', enLaAnterior: true },
-  { href: '/pro/exercises', texto: 'Ejercicios', icono: 'entrenamiento', enLaAnterior: true },
+  { href: '/nuevo/ejercicios', texto: 'Ejercicios', icono: 'entrenamiento' },
   { href: '/pro/foods', texto: 'Alimentos', icono: 'alimento', enLaAnterior: true },
 ];
 

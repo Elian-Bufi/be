@@ -10,7 +10,12 @@
  * - El navegador puede cerrarla por su cuenta, sin preguntarle a la página: si no se perdía nada, queda cerrada; si no, vuelve a
  *   abrirse.
  * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia. En
- *   una que es para buscar, va al campo (`enfocar`).
+ *   una que es para buscar, va al campo (`enfocar`). Si sin cerrarse pasa a mostrar otra cosa (`queMuestra`), vuelve al
+ *   comienzo igual que si se abriera.
+ * - El cajón (`ancho="cajon"`) es para mirar algo de una lista sin perderla de vista: va pegado a la derecha, de arriba abajo.
+ *
+ * La pregunta y las acciones van en el mismo lugar, cada una con su `key`. Sin eso React reusa los botones: «Seguir editando» se
+ * vuelve el de guardar antes de que el navegador termine el clic, y el clic manda el formulario.
  */
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { COPY_CUADRO_ENFOCADO } from '../../../components/cuadro-enfocado';
@@ -38,13 +43,14 @@ export function Ventana({
   sinGuardar = null,
   pie = null,
   enfocar,
+  queMuestra,
   alCerrar,
   children,
 }: {
   titulo: ReactNode;
   /** Un renglón debajo del título. */
   bajada?: ReactNode;
-  ancho?: 'chica' | 'media' | 'grande';
+  ancho?: 'chica' | 'media' | 'grande' | 'cajon';
   /** Con un envío en curso no se cierra. */
   enviando?: boolean;
   /** Lo escrito que se perdería al cerrar, con su nombre: «la plantilla nueva». `null`: nada. */
@@ -53,12 +59,16 @@ export function Ventana({
   pie?: ReactNode;
   /** A dónde va el foco al abrirse, si no es al título. */
   enfocar?: RefObject<HTMLElement | null>;
+  /** Lo que se está mirando, si puede cambiar con la ventana abierta. */
+  queMuestra?: string;
   alCerrar: () => void;
   children: ReactNode;
 }) {
   const id = useId();
   const cuadro = useRef<HTMLDialogElement>(null);
   const cabeza = useRef<HTMLHeadingElement>(null);
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const muestra = useRef(queMuestra);
   const seguir = useRef<HTMLButtonElement>(null);
   const [preguntando, setPreguntando] = useState(false);
   const seguirEditando = useSeguirEditando(cuadro, () => cabeza.current, preguntando);
@@ -76,6 +86,12 @@ export function Ventana({
   useLayoutEffect(() => {
     if (preguntando) seguir.current?.focus();
   }, [preguntando]);
+  useLayoutEffect(() => {
+    if (muestra.current === queMuestra) return;
+    muestra.current = queMuestra;
+    cuerpo.current?.scrollTo(0, 0);
+    cabeza.current?.focus();
+  }, [queMuestra]);
 
   const pedirCerrar = () => {
     if (enviando) return;
@@ -119,9 +135,11 @@ export function Ventana({
             <Icono nombre="cerrar" />
           </button>
         </header>
-        <div className="be-ventana__cuerpo">{children}</div>
+        <div ref={cuerpo} className="be-ventana__cuerpo">
+          {children}
+        </div>
         {preguntando ? (
-          <div className="be-ventana__pie be-ventana__pregunta" role="alertdialog" aria-labelledby={`${id}-pregunta`} data-pregunta-al-cerrar>
+          <div key="pregunta" className="be-ventana__pie be-ventana__pregunta" role="alertdialog" aria-labelledby={`${id}-pregunta`} data-pregunta-al-cerrar>
             <p id={`${id}-pregunta`}>
               <strong>{COPY_CUADRO_ENFOCADO.preguntaAlCerrar}</strong> {COPY_CUADRO_ENFOCADO.explicacionAlCerrar}
             </p>
@@ -133,7 +151,9 @@ export function Ventana({
             </button>
           </div>
         ) : pie ? (
-          <div className="be-ventana__pie">{pie}</div>
+          <div key="acciones" className="be-ventana__pie">
+            {pie}
+          </div>
         ) : null}
       </LaVentana>
     </dialog>
