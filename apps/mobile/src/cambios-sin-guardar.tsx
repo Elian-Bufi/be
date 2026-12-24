@@ -1,8 +1,8 @@
 /**
  * «Sin pérdidas silenciosas» (DL-117, decisión de Dirección del 2026-10-04). Una pantalla con algo escrito y todavía sin
  * guardar lo declara (`useCambiosSinGuardar`). Salir de ella por la barra, la cabecera, el avatar, el menú o el botón
- * atrás pregunta antes, con el diálogo del sistema, que es accesible y dice qué se pierde. «Seguir acá» es la salida
- * segura, y es la que elige el botón atrás sobre el diálogo.
+ * atrás pregunta antes, con la ventana de preguntas de la app (`preguntas.ts`), que dice qué se pierde. «Seguir acá» es la
+ * salida segura, y es la que eligen el botón atrás, Escape y tocar afuera.
  *
  * Solo preguntan esas salidas, que son las mismas en toda la app. Lo que una pantalla hace por sí misma (registrar y
  * pasar al detalle, ir a Privacidad desde un aviso) lo decide esa pantalla. Que la sesión termine tampoco pregunta: el
@@ -13,9 +13,9 @@
  * desde PA-02, un formulario desde FR-01) lo declara solo mientras no quedó guardado: si no, la pregunta no sería cierta.
  */
 import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
-import { Alert } from 'react-native';
 import { avisarAlCerrarLaPestana } from './aviso-al-cerrar';
 import { avisarMientrasHayCambios } from './aviso-mientras-hay-cambios';
+import { preguntar } from './preguntas';
 import type { RegistroDeCambios } from './registro-de-cambios';
 
 const Contexto = createContext<RegistroDeCambios | null>(null);
@@ -52,13 +52,12 @@ export function useSePierdeAlRecargar(hay: boolean): void {
 
 /** Pregunta antes de salir con algo escrito sin guardar. `confirmar` corre solo si la persona lo elige. */
 export function preguntarAntesDeSalir(que: string, confirmar: () => void): void {
-  Alert.alert(
-    '¿Salir sin guardar?',
-    `Todavía no guardaste ${que}. Si salís ahora, se pierde lo que escribiste.`,
-    [
-      { text: 'Seguir acá', style: 'cancel' },
-      { text: 'Salir sin guardar', style: 'destructive', onPress: confirmar },
-    ],
-    { cancelable: true },
-  );
+  void preguntar<boolean>({
+    titulo: '¿Salir sin guardar?',
+    detalle: `Todavía no guardaste ${que}. Si salís ahora, se pierde lo que escribiste.`,
+    cancelar: { texto: 'Seguir acá', valor: false },
+    opciones: [{ texto: 'Salir sin guardar', valor: true, tipo: 'peligro' }],
+  }).then((salir) => {
+    if (salir) confirmar();
+  });
 }

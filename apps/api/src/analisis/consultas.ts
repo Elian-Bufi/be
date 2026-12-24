@@ -123,6 +123,11 @@ export interface ConsultaDeLineaDeTiempo {
    * respuesta trae `sinceCounts` y las entradas se filtran a las que traen algo nuevo desde ese instante.
    */
   readonly novedadesDesde: string | null;
+  /**
+   * Extensión aditiva (DL-249), `counts=matching`: `periodCounts` y `sinceCounts` cuentan solo lo que cumple los filtros, y
+   * entonces no hace falta leer lo que los filtros descartan. Sin el parámetro, cuentan el período entero, como siempre.
+   */
+  readonly contarSoloLoFiltrado: boolean;
   readonly q: string | null;
   readonly limite: number;
   readonly cursor: ClaveDeOrden | null;
@@ -133,7 +138,7 @@ export interface ConsultaDeLineaDeTiempo {
  * una URL queda en historiales y en bitácoras de proxies y de la plataforma. La búsqueda va en el cuerpo de
  * API-DSH-04-BUSQUEDA (DL-127); `q` en la URL es un parámetro desconocido (400).
  */
-const PARAMETROS_DE_LINEA_DE_TIEMPO = ['periodStart', 'periodEnd', 'domain', 'type', 'state', 'quality', 'late', 'planVersionId', 'exerciseId', 'since', 'limit', 'cursor'] as const;
+const PARAMETROS_DE_LINEA_DE_TIEMPO = ['periodStart', 'periodEnd', 'domain', 'type', 'state', 'quality', 'late', 'planVersionId', 'exerciseId', 'since', 'counts', 'limit', 'cursor'] as const;
 
 /** La consulta de la línea de tiempo (09 v0.11 §16 y las extensiones de DL-127). Sin período: los últimos 30 días. */
 export function leerConsultaDeLineaDeTiempo(query: Record<string, unknown>): ConsultaDeLineaDeTiempo {
@@ -169,6 +174,8 @@ function consultaDeLineaDeTiempo(query: Record<string, unknown>): ConsultaDeLine
   if (exerciseKey !== null && !CLAVE_DE_EJERCICIO.test(exerciseKey)) invalida('INVALID_FILTER', 'exerciseId');
   const since = texto(query, 'since') ?? null;
   if (since !== null && (!INSTANTE.test(since) || Number.isNaN(Date.parse(since)))) invalida('INVALID_FILTER', 'since');
+  const counts = texto(query, 'counts');
+  if (counts !== undefined && counts !== 'matching') invalida('INVALID_FILTER', 'counts');
   let limite: number = LIMITE_DE_LINEA_DE_TIEMPO.porDefecto;
   const l = texto(query, 'limit');
   if (l !== undefined) {
@@ -189,6 +196,7 @@ function consultaDeLineaDeTiempo(query: Record<string, unknown>): ConsultaDeLine
     planVersionId: planVersionId?.toLowerCase() ?? null,
     exerciseKey: exerciseKey ? `${exerciseKey[0]}:${exerciseKey.slice(2).toLowerCase()}` : null,
     novedadesDesde: since === null ? null : new Date(since).toISOString(),
+    contarSoloLoFiltrado: counts === 'matching',
     q: null,
     limite,
     cursor,

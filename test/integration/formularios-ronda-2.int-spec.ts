@@ -16,6 +16,7 @@ import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { appDePrueba, conSesion } from './soporte-api';
 import { CAMPOS_V2, CAMPOS_V3, CON_FORMATO_3, conAgua, conDiasParaReservar, circuitoV2, fri, pedirV2, REQUERIDOS_V3, RESPUESTAS_V2, RESPUESTAS_V3, sembrarPlantillaV3 } from './soporte-formularios-v2';
+import { leerSoloLoFiltradoDaLoMismo } from './soporte-linea-de-tiempo';
 import { prepararAsesorado, prepararProfesional, vinculoCompleto, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
@@ -206,6 +207,8 @@ describe('FR-09 · los formularios en la Línea de tiempo (DL-165 D-8)', () => {
     // La cuentan los conteos del período.
     const linea = LineaDeTiempoResponseSchema.parse((await conSesion(app, c.pro.token).get(`/api/v1/advisees/${c.ase.id}/timeline?limit=1`).expect(200)).body).data;
     expect(linea.periodCounts.byEventType).toEqual(expect.arrayContaining([{ eventType: 'FORM_LOADED', count: 2 }, { eventType: 'FORM_CONFIRMED', count: 1 }]));
+    // DL-249: contar solo lo filtrado trae los mismos hechos de los formularios, con cada filtro y cada corte.
+    expect(await leerSoloLoFiltradoDaLoMismo(app, c.pro, c.ase.id)).toBeGreaterThanOrEqual(5);
     // Otra profesional que acompaña a la misma persona en otra área no ve los formularios que no pidió ella.
     const otra = await prepararProfesional(app, `r2-linea-otra-${contador}`, ['ENTRENAMIENTO']);
     await vinculoCompleto(app, otra, c.ase, 'ENTRENAMIENTO');

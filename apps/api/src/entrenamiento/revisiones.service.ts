@@ -160,9 +160,9 @@ export class RevisionesDeEntrenamientoService {
           select: { id: true, fechaLocal: true },
           orderBy: [{ fechaLocal: 'asc' }, { momentoDeOcurrencia: 'asc' }, { id: 'asc' }],
         });
-        // En serie: una transacción interactiva usa una sola conexión.
-        const registradas = [];
-        for (const x of ejecuciones) registradas.push(await this.ejecuciones.ejecucionApi(tx, x.id));
+        // En lote, como DSH-04 y PRJ-01, y en el orden de `ejecuciones`. De a una, en serie y adentro de la transacción,
+        // tres meses de sesiones pasaban su tope de 5 segundos (P2028) y la Vista general quedaba sin esta parte.
+        const registradas = await this.ejecuciones.ejecucionesApi(tx, ejecuciones.map((x) => x.id));
         const conRegistro = new Set(ejecuciones.map((x) => fechaDe(x.fechaLocal)));
 
         // Las correcciones registradas dentro del período, de cualquier ejecución de este seguimiento.

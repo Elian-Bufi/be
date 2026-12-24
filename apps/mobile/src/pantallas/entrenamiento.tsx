@@ -60,11 +60,12 @@ import {
   seMuestraElEsfuerzoDeLaSerie,
 } from '@be/domain';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Text, useWindowDimensions, Vibration, View } from 'react-native';
+import { AccessibilityInfo, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { ajustesDelDescanso, marcaDeLaExplicacion, useAjustesDelDescanso } from '../ajustes-del-descanso';
 import { tocarPorUnError, tocarTrasLaSerie } from '../haptica';
 import { usePantallaEncendida } from '../pantalla-encendida-en-la-sesion';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
+import { preguntar } from '../preguntas';
 import { DialogoDeRepeticiones, type EstadoDelDialogoDeRepeticiones } from '../dialogo-de-repeticiones';
 import { AvisoDelTope } from '../aviso-del-tope';
 import { alTildarConRango, rangoParaPreguntar } from '../repeticiones-en-rango';
@@ -202,54 +203,40 @@ export function textoDePrescripcion(p: Prescripcion, notacion: NotacionDelEsfuer
 }
 
 /**
- * Antes de una acción sensible se pregunta (B10-10:337: no se ejecuta de un toque, y menos al lado de una frecuente). El
- * diálogo del sistema es accesible y dice qué pasa. Lo que descarta algo es `destructive`; lo que cambia sin borrar (una
- * sustitución con series ya registradas), `default`.
+ * Antes de una acción sensible se pregunta (B10-10:337: no se ejecuta de un toque, y menos al lado de una frecuente). La
+ * ventana (`preguntas.ts`) dice qué pasa. Lo que descarta algo es `peligro`; lo que cambia sin descartar (saltear una
+ * sesión, dejarla incompleta), `primario`.
  */
-function preguntar(titulo: string, detalle: string, accion: string, estilo: 'destructive' | 'default' = 'destructive'): Promise<boolean> {
-  return new Promise((resolver) =>
-    Alert.alert(
-      titulo,
-      detalle,
-      [
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolver(false) },
-        { text: accion, style: estilo, onPress: () => resolver(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolver(false) },
-    ),
-  );
-}
+const confirmar = (titulo: string, detalle: string, accion: string, tipo: 'peligro' | 'primario' = 'peligro'): Promise<boolean> =>
+  preguntar<boolean>({ titulo, detalle, cancelar: { texto: 'Cancelar', valor: false }, opciones: [{ texto: accion, valor: true, tipo }] });
 
-/** DL-137: al empezar una sesión con otra pendiente, qué hace la persona con la pendiente. */
 /** «Terminar serie N» con una medición de más de diez horas (AV2-30): qué pasó con ella, como en su diálogo. */
 function preguntarPorLaMedicionLarga(detalle: string): Promise<'termino-ahora' | 'incompleta' | 'cancelar'> {
-  return new Promise((resolver) =>
-    Alert.alert(
-      COPY_ENTRENAMIENTO_POR_SERIE.medicionAbierta,
-      detalle,
-      [
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolver('cancelar') },
-        { text: COPY_ENTRENAMIENTO_POR_SERIE.dejarIncompleta, onPress: () => resolver('incompleta') },
-        { text: COPY_ENTRENAMIENTO_POR_SERIE.terminoAhora, onPress: () => resolver('termino-ahora') },
-      ],
-      { cancelable: true, onDismiss: () => resolver('cancelar') },
-    ),
-  );
+  return preguntar<'termino-ahora' | 'incompleta' | 'cancelar'>({
+    titulo: COPY_ENTRENAMIENTO_POR_SERIE.medicionAbierta,
+    detalle,
+    cancelar: { texto: 'Cancelar', valor: 'cancelar' },
+    opciones: [
+      { texto: COPY_ENTRENAMIENTO_POR_SERIE.dejarIncompleta, valor: 'incompleta', tipo: 'secundario' },
+      { texto: COPY_ENTRENAMIENTO_POR_SERIE.terminoAhora, valor: 'termino-ahora' },
+    ],
+  });
 }
 
+/**
+ * DL-137: al empezar una sesión con otra pendiente, qué hace la persona con la pendiente. Dejarla es tan válido como
+ * saltearla, así que los dos botones pesan lo mismo.
+ */
 function preguntarPorLaPendiente(p: { readonly etiqueta: string; readonly fecha: string }): Promise<'saltear' | 'dejar' | 'cancelar'> {
-  return new Promise((resolver) =>
-    Alert.alert(
-      AG.preguntaPendiente(p.etiqueta, p.fecha),
-      AG.preguntaPendienteDetalle,
-      [
-        { text: 'Cancelar', style: 'cancel', onPress: () => resolver('cancelar') },
-        { text: AG.dejarlaPendiente, onPress: () => resolver('dejar') },
-        { text: AG.saltearla, onPress: () => resolver('saltear') },
-      ],
-      { cancelable: true, onDismiss: () => resolver('cancelar') },
-    ),
-  );
+  return preguntar<'saltear' | 'dejar' | 'cancelar'>({
+    titulo: AG.preguntaPendiente(p.etiqueta, p.fecha),
+    detalle: AG.preguntaPendienteDetalle,
+    cancelar: { texto: 'Cancelar', valor: 'cancelar' },
+    opciones: [
+      { texto: AG.dejarlaPendiente, valor: 'dejar' },
+      { texto: AG.saltearla, valor: 'saltear' },
+    ],
+  });
 }
 
 /** Por qué no se pudo marcar un tiempo, dicho para la persona. */
@@ -664,7 +651,7 @@ function TarjetaDePendiente({
   const laHiceEseDia = !local.sesiones().some((s) => s.occurrenceId === occurrenceId);
 
   async function saltear() {
-    if (!(await preguntar(AG.saltearTitulo, AG.saltearDetalle(etiqueta, prevista), AG.saltearla))) return;
+    if (!(await confirmar(AG.saltearTitulo, AG.saltearDetalle(etiqueta, prevista), AG.saltearla, 'primario'))) return;
     setSalteando(true);
     setProblema(null);
     const motivo = await saltearSesion(token, occurrenceId, intento.actual(), sesionPerdida);
@@ -710,10 +697,11 @@ export function useDejarIncompleto({ enCurso: e, token, sesionPerdida, alTermina
   const [fallo, setFallo] = useState<string | null>(null);
 
   async function dejarIncompleto() {
-    const decidido = await preguntar(
+    const decidido = await confirmar(
       COPY_ENTRENAMIENTO_POR_SERIE.dejarSesionIncompleta,
       'Los tiempos de ese entrenamiento quedan incompletos: no se cierra a esta hora. Lo que registraste en las series sigue en su borrador.',
       COPY_ENTRENAMIENTO_POR_SERIE.dejarSesionIncompleta,
+      'primario',
     );
     if (!decidido) return;
     setDejando(true);
@@ -1802,7 +1790,7 @@ export function PantallaDeSesion({
   async function cambiarAPorSerie() {
     if (!borrador) return;
     const cargado = borrador.exercises.length > 0 || borrador.sessionSummary !== null;
-    if (cargado && !(await preguntar('Registrar por serie', 'Se descarta lo cargado por ejercicio o sesión: lo cargado de una forma no se pasa a la otra.', 'Descartar y seguir'))) return;
+    if (cargado && !(await confirmar('Registrar por serie', 'Se descarta lo cargado por ejercicio o sesión: lo cargado de una forma no se pasa a la otra.', 'Descartar y seguir'))) return;
     await guardarEnElBorrador({ granularity: 'SET', exercises: [], sessionSummary: null });
   }
 
@@ -1811,7 +1799,7 @@ export function PantallaDeSesion({
     // Un acto explícito: sin granularidad ni series, con motivo opcional (REG-06-131). Si ya había algo registrado, se
     // descarta, y se pregunta antes.
     const series = borrador.exercises.reduce((n, e) => n + (e.sets?.length ?? 0), 0) + (local?.series.length ?? 0);
-    if (series > 0 && !(await preguntar(COPY_ENTRENAMIENTO.noPudeRealizarla, `Se descartan ${cantidadDeSeries(series)} de esta sesión.`, 'Descartar y seguir'))) return;
+    if (series > 0 && !(await confirmar(COPY_ENTRENAMIENTO.noPudeRealizarla, `Se descartan ${cantidadDeSeries(series)} de esta sesión.`, 'Descartar y seguir'))) return;
     entrenamientoLocal.descartarSeries(draftId);
     await guardarEnElBorrador({ sessionCondition: 'NOT_COMPLETED', granularity: null, exercises: [], sessionSummary: null, reason: motivoQueViaja('NOT_COMPLETED', motivo) });
   }
@@ -1853,7 +1841,7 @@ export function PantallaDeSesion({
   }
 
   async function descartarEscritas() {
-    if (!(await preguntar(TEXTOS_DE_LA_SESION.descartarLoEscrito, TEXTOS_DE_LA_SESION.descartarDetalle, TEXTOS_DE_LA_SESION.descartar))) return;
+    if (!(await confirmar(TEXTOS_DE_LA_SESION.descartarLoEscrito, TEXTOS_DE_LA_SESION.descartarDetalle, TEXTOS_DE_LA_SESION.descartar))) return;
     entrenamientoLocal.olvidarEscritas(draftId, pendientesAhora().map((x) => claveDeFila(x.prescriptionId, x.setIndex)));
   }
 
@@ -2118,12 +2106,12 @@ export function PantallaDeSesion({
       onReintentarLectura={() => void entrenamientoLocal.reintentarLectura()}
       onActualizar={() => void entrenamientoLocal.actualizarBorrador(draftId)}
       onUsarLoDelServidor={() =>
-        void preguntar('Usar los tiempos guardados', 'Se descartan los tiempos marcados en este teléfono que todavía no se guardaron. Lo ya guardado no cambia.', 'Descartar los del teléfono').then((si) => {
+        void confirmar('Usar los tiempos guardados', 'Se descartan los tiempos marcados en este teléfono que todavía no se guardaron. Lo ya guardado no cambia.', 'Descartar los del teléfono').then((si) => {
           if (si) void entrenamientoLocal.usarLosTiemposDelServidor(draftId);
         })
       }
       onDescartarSerie={(l) =>
-        void preguntar('Descartar la serie del teléfono', `Se descarta la serie ${l.serie.setIndex} de ${nombreDe(l.prescriptionId)} guardada en este teléfono. La del servidor queda como está.`, 'Descartar').then((si) => {
+        void confirmar('Descartar la serie del teléfono', `Se descarta la serie ${l.serie.setIndex} de ${nombreDe(l.prescriptionId)} guardada en este teléfono. La del servidor queda como está.`, 'Descartar').then((si) => {
           if (si) entrenamientoLocal.descartarSerie(draftId, l.prescriptionId, l.serie.setIndex);
         })
       }
