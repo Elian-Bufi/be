@@ -228,7 +228,7 @@ function Espera() {
         <Volver href={volverALaLista()} />
         <span className="be-espera be-abierta__nombre-que-viene" aria-hidden="true" />
       </header>
-      <div className="be-lamina be-lamina--espera" aria-hidden="true">
+      <div className="be-lamina" aria-hidden="true">
         <Cuerpo niveles={new Map()} className="be-lamina__cuerpo be-cuerpo--espera" />
       </div>
     </div>

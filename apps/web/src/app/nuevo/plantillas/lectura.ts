@@ -437,7 +437,7 @@ export function altoDeLaSerie(s: SerieLeida, porcentajeDelMaximo: number | null)
 }
 
 export interface SerieEnElTiempo {
-  /** Desde cuándo y cuánto, en segundos desde que empieza el ejercicio. */
+  /** Desde cuándo y cuánto, en segundos desde que empieza la sesión. */
   readonly desde: number;
   readonly segundos: number;
   readonly alto: number;
@@ -445,47 +445,74 @@ export interface SerieEnElTiempo {
 }
 export interface EjercicioEnElTiempo {
   readonly ejercicio: EjercicioLeido;
+  /** Cuándo empieza: su primera serie. */
+  readonly desde: number;
+  /** Lo que lleva, con sus descansos y sin lo que se hace en el medio. */
   readonly segundos: number;
   readonly series: readonly SerieEnElTiempo[];
+  /** Qué lugar tiene entre los que se alternan, desde cero; `null` si va solo. */
+  readonly turno: number | null;
 }
-export interface SesionEnElTiempo {
+/** Lo que va seguido: un ejercicio, o todos los de un bloque en vueltas. */
+export interface TramoDeLaSesion {
+  readonly desde: number;
   readonly segundos: number;
   readonly ejercicios: readonly EjercicioEnElTiempo[];
 }
-const juntar = (ejercicios: readonly EjercicioEnElTiempo[]): SesionEnElTiempo => ({ segundos: ejercicios.reduce((n, e) => n + e.segundos, 0), ejercicios });
+export interface SesionEnElTiempo {
+  readonly segundos: number;
+  readonly tramos: readonly TramoDeLaSesion[];
+}
+
+/** Lo que ocupa cada serie, con su descanso. Sin `serie`, un lugar vacío: un ejercicio que todavía no las tiene. */
+interface Paso {
+  readonly ocupa: number;
+  readonly serie: Omit<SerieEnElTiempo, 'desde'> | null;
+}
+/** Pone una cosa detrás de la otra, en el orden en que se hacen: en un bloque en vueltas, una serie de cada uno por vuelta. */
+function enOrden(s: SesionLeida, pasosDe: (e: EjercicioLeido) => readonly Paso[]): SesionEnElTiempo {
+  let ahora = 0;
+  const poner = (juntos: readonly EjercicioLeido[]): TramoDeLaSesion => {
+    const desde = ahora;
+    const cadaUno = juntos.map((ejercicio, i) => ({ ejercicio, pasos: pasosDe(ejercicio), turno: juntos.length > 1 ? i : null, empieza: null as number | null, segundos: 0, series: [] as SerieEnElTiempo[] }));
+    const vueltas = Math.max(0, ...cadaUno.map((e) => e.pasos.length));
+    for (let vuelta = 0; vuelta < vueltas; vuelta += 1) {
+      for (const e of cadaUno) {
+        const paso = e.pasos[vuelta];
+        if (!paso) continue;
+        e.empieza ??= ahora;
+        if (paso.serie) e.series.push({ ...paso.serie, desde: ahora });
+        e.segundos += paso.ocupa;
+        ahora += paso.ocupa;
+      }
+    }
+    return { desde, segundos: ahora - desde, ejercicios: cadaUno.map(({ ejercicio, turno, empieza, segundos, series }) => ({ ejercicio, desde: empieza ?? desde, segundos, series, turno })) };
+  };
+  const tramos = s.partes.flatMap((p) => (p.bloque?.enVueltas ? [poner(p.ejercicios)] : p.ejercicios.map((e) => poner([e]))));
+  return { segundos: ahora, tramos };
+}
 
 /**
- * Una sesión puesta en el tiempo: cada serie con lo que lleva hacerla y, después, su descanso. Los ejercicios de un bloque
- * en vueltas se alternan, y acá van uno detrás del otro: la duración es la misma. `null` si no se indicó ningún descanso ni
- * un cardio con minutos: se ven las series, no el tiempo.
+ * Una sesión puesta en el tiempo: cada serie con lo que lleva hacerla y, después, su descanso. `null` si no se indicó ningún
+ * descanso ni un cardio con minutos: se ven las series, no el tiempo.
  */
 export function enSuTiempo(s: SesionLeida): SesionEnElTiempo | null {
   if (!s.ejercicios.some((e) => (e.minutosDeCardio ?? 0) > 0 || e.series.some((x) => x.descanso !== null))) return null;
-  const ejercicios = s.ejercicios.map((e): EjercicioEnElTiempo => {
+  return enOrden(s, (e) => {
     if (e.cardio) {
       const segundos = (e.minutosDeCardio ?? 0) * 60;
-      return { ejercicio: e, segundos, series: segundos > 0 ? [{ desde: 0, segundos, alto: 0.6, aproximacion: false }] : [] };
+      return segundos > 0 ? [{ ocupa: segundos, serie: { segundos, alto: 0.6, aproximacion: false } }] : [];
     }
-    let desde = 0;
-    const series = e.series.map((x) => {
-      const una = { desde, segundos: segundosDeLaSerie(x), alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion };
-      desde += una.segundos + (x.descanso ?? 0);
-      return una;
+    return e.series.map((x) => {
+      const segundos = segundosDeLaSerie(x);
+      return { ocupa: segundos + (x.descanso ?? 0), serie: { segundos, alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion } };
     });
-    return { ejercicio: e, segundos: desde, series };
   });
-  return juntar(ejercicios);
 }
 
 /** Las mismas series, parejas y una detrás de la otra: para cuando no hay un tiempo que dibujar. Acá `segundos` es solo el lugar que ocupan. */
 export const enFila = (s: SesionLeida): SesionEnElTiempo =>
-  juntar(
-    s.ejercicios.map((e) => ({
-      ejercicio: e,
-      segundos: Math.max(1, e.series.length) * 10,
-      series: e.series.map((x, i) => ({ desde: i * 10, segundos: 6, alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion })),
-    })),
-  );
+  enOrden(s, (e) => (e.series.length === 0 ? [{ ocupa: 10, serie: null }] : e.series.map((x) => ({ ocupa: 10, serie: { segundos: 6, alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion } }))));
 
 // ─── La planilla ──────────────────────────────────────────────────────────────────────────────
 

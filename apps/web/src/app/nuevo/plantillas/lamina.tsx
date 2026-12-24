@@ -76,7 +76,7 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
   const desde = porVista.map((l) => acomodar(l.map((r) => puntoDe(r)[1] - MITAD_DEL_NOMBRE * rem), altosDe(l), alto));
 
   return (
-    <div className="be-lamina-caja">
+    <div>
       <div ref={ref} className="be-lamina" data-angosta={angosta ? (sesion ? 'con-ejercicios' : 'solo-nombres') : undefined} style={{ '--alto': `${alto}px`, '--figura-alto': `${altoDeLaFigura}px`, '--entre-figuras': `${ENTRE_FIGURAS}rem` } as CSSProperties}>
         <Cuerpo niveles={niveles} className="be-lamina__cuerpo" />
         {angosta ? null : (

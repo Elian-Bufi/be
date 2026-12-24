@@ -142,7 +142,7 @@ export function DibujoDelPlato({ opcion, foto = null, grande = false }: { opcion
       ))}
     </span>
   );
-  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto be-plato__foto--grande' : 'be-plato__foto'} siFalta={dibujos} /> : dibujos;
+  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : undefined} siFalta={dibujos} /> : dibujos;
 }
 
 // ─── El día que se arma ───────────────────────────────────────────────────────────────────────
@@ -424,7 +424,7 @@ export function PanelesDeDiferencias({ comidas, paneles, mirar }: { comidas: rea
   const [arriba, abajo] = [Math.max(0, ...valores), Math.min(0, ...valores)];
   const total = arriba - abajo || 1;
   return (
-    <div className="be-paneles be-paneles--diferencias" data-cuantos={paneles.length}>
+    <div className="be-paneles" data-cuantos={paneles.length}>
       {paneles.map((p, i) => (
         <div key={p.clave} className="be-panel">
           <div className="be-panel__cabeza" aria-hidden="true">

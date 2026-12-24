@@ -169,12 +169,15 @@ const CARTEL = { min: 6.5, max: 12 } as const;
 const HILOS = 1.25;
 /** El aire entre dos ejercicios, en píxeles: se dibuja, no se suma al tiempo. */
 const ENTRE_TRAMOS = 4;
+/** Los que se alternan llevan un tono cada uno; con más de tres, se repiten en el mismo orden. */
+const TONOS = 3;
 /** Cada cuántos minutos va una marca, según lo que dure la sesión más larga. */
 const cadaCuanto = (minutos: number): number => (minutos <= 12 ? 2 : minutos <= 30 ? 5 : minutos <= 80 ? 10 : 20);
 
 /**
  * Las sesiones de una semana, cada una sobre su pista: un ejercicio detrás del otro, tan largo como lo que lleva, con sus
- * series puestas donde van. Todas tienen la misma escala: la más larga ocupa todo el ancho.
+ * series puestas donde van. Todas tienen la misma escala: la más larga ocupa todo el ancho. Los de un bloque en vueltas van
+ * en el mismo tramo y se alternan, cada uno con su tono.
  * - **Cada foto va arriba de su tramo.** Si dos quedarían encimadas se corren, y un hilo dice cuál es cuál: la pista nunca se
  *   estira para que entren, porque su largo es el tiempo.
  * - Sin descansos indicados no hay tiempo que dibujar: van las series, parejas, y se dice.
@@ -254,43 +257,48 @@ function loQueNoEntra(s: SesionLeida): string[] {
 
 function Pista({ nombre, puesta, tope, conTiempo, largo, rem, foto }: { nombre: string; puesta: SesionEnElTiempo; tope: number; conTiempo: boolean; largo: number; rem: number; foto: (e: EjercicioLeido) => ReactNode }) {
   const x = (segundos: number): number => (segundos / tope) * largo;
-  let van = 0;
-  const tramos = puesta.ejercicios.map((e) => {
-    const desde = x(van);
-    van += e.segundos;
-    return { ...e, desde };
-  });
-  const anchoDelCartel = Math.min(CARTEL.max * rem, largo / tramos.length);
-  const carteles = acomodar(tramos.map((t) => t.desde), tramos.map(() => anchoDelCartel), largo);
-  const corridos = tramos.some((t, i) => Math.abs(carteles[i] - t.desde) > 1);
+  const todos = puesta.tramos.flatMap((t) => t.ejercicios);
+  const anchoDelCartel = Math.min(CARTEL.max * rem, largo / todos.length);
+  const carteles = acomodar(todos.map((e) => x(e.desde)), todos.map(() => anchoDelCartel), largo);
+  const corridos = todos.some((e, i) => Math.abs(carteles[i] - x(e.desde)) > 1);
   const cada = cadaCuanto(tope / 60);
   const marcas = conTiempo ? Array.from({ length: Math.floor(puesta.segundos / 60 / cada) }, (_, i) => (i + 1) * cada) : [];
   return (
     <Corre nombre={nombre}>
       <div className="be-pista" style={{ width: largo }}>
         <ol>
-          {tramos.map((t, i) => (
-            <li key={t.ejercicio.clave} style={{ marginInlineStart: carteles[i], width: anchoDelCartel }}>
-              {foto(t.ejercicio)}
-              <strong>{t.ejercicio.nombre}</strong>
-              <LoQueSeHace ejercicio={t.ejercicio} />
-              {conTiempo && t.segundos > 0 ? <span className="visualmente-oculto">, unos {enHoras(Math.max(1, Math.round(t.segundos / 60)))}</span> : null}
+          {todos.map((e, i) => (
+            <li key={e.ejercicio.clave} style={{ marginInlineStart: carteles[i], width: anchoDelCartel }}>
+              {foto(e.ejercicio)}
+              <strong>
+                {e.turno === null ? null : <i className="be-turno" data-turno={e.turno % TONOS} aria-hidden="true" />}
+                {e.ejercicio.nombre}
+              </strong>
+              <LoQueSeHace ejercicio={e.ejercicio} />
+              {conTiempo && e.segundos > 0 ? <span className="visualmente-oculto">, unos {enHoras(Math.max(1, Math.round(e.segundos / 60)))}</span> : null}
             </li>
           ))}
         </ol>
         {corridos ? (
           <svg className="be-pista__hilos" width={largo} height={HILOS * rem} aria-hidden="true" focusable="false">
-            {tramos.map((t, i) => (
-              <path key={t.ejercicio.clave} d={`M${(carteles[i] + 0.5).toFixed(1)} 0V${(HILOS * rem * 0.3).toFixed(1)}L${(t.desde + 0.5).toFixed(1)} ${(HILOS * rem * 0.8).toFixed(1)}V${(HILOS * rem).toFixed(1)}`} />
+            {todos.map((e, i) => (
+              <path key={e.ejercicio.clave} d={`M${(carteles[i] + 0.5).toFixed(1)} 0V${(HILOS * rem * 0.3).toFixed(1)}L${(x(e.desde) + 0.5).toFixed(1)} ${(HILOS * rem * 0.8).toFixed(1)}V${(HILOS * rem).toFixed(1)}`} />
             ))}
           </svg>
         ) : null}
         <div className="be-pista__tira" aria-hidden="true">
-          {tramos.map((t) => (
-            <span key={t.ejercicio.clave} style={{ left: t.desde, width: Math.max(3, x(t.segundos) - ENTRE_TRAMOS) }}>
-              {t.series.map((s, i) => (
-                <i key={i} data-aproximacion={s.aproximacion ? '' : undefined} style={{ left: x(s.desde), width: x(s.segundos), height: `${Math.round(s.alto * 100)}%` }} />
-              ))}
+          {puesta.tramos.map((t, i) => (
+            <span key={i} style={{ left: x(t.desde), width: Math.max(3, x(t.segundos) - ENTRE_TRAMOS) }}>
+              {t.ejercicios.flatMap((e) =>
+                e.series.map((s) => (
+                  <i
+                    key={s.desde}
+                    data-aproximacion={s.aproximacion ? '' : undefined}
+                    data-turno={e.turno === null ? undefined : e.turno % TONOS}
+                    style={{ left: x(s.desde - t.desde), width: x(s.segundos), height: `${Math.round(s.alto * 100)}%` }}
+                  />
+                )),
+              )}
             </span>
           ))}
         </div>
