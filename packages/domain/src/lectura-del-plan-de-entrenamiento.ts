@@ -13,6 +13,7 @@
  *   nunca un cero.
  * - **Sin criterio de intensidad, se dice:** es legítimo, y el profesional tiene que verlo.
  */
+import { bloqueDe, type ConBloque, type SesionConBloques } from './bloques-de-la-sesion';
 import type { PlanConObjetivos, PrescripcionConObjetivos, SesionConObjetivos } from './contratos-entrenamiento-por-serie';
 import { COPY_ENTRENAMIENTO, ETIQUETA_DE_CRITERIO, cantidadDeSeries as cantidadDeSeriesComun } from './copy-entrenamiento';
 import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES, textoDeCarga, textoDeRepeticiones, textoDeRir, textoDeSegundos } from './copy-entrenamiento-por-serie';
@@ -83,7 +84,7 @@ type RepeticionesParaEstimar = { readonly value: number } | { readonly min: numb
  * Una prescripción tal como la tienen el borrador del editor (`repetitions` y `restSeconds` en la serie, que si falta
  * hereda el de la prescripción) y la lectura de una versión (`target`, ya resuelto por la API).
  */
-export interface PrescripcionParaEstimar {
+export interface PrescripcionParaEstimar extends ConBloque {
   readonly sets: readonly {
     readonly repetitions?: RepeticionesParaEstimar;
     readonly restSeconds?: number | null;
@@ -104,15 +105,22 @@ export interface DuracionEstimadaDeLaSesion {
   readonly seriesSinRepeticiones: number;
 }
 
-const repeticionesParaEstimar = (r: RepeticionesParaEstimar | undefined): number | null => (!r ? null : 'value' in r ? r.value : (r.min + r.max) / 2);
+/** Lo que en el editor está a medio escribir viaja como `NaN`: todavía no se sabe cuánto es. */
+const seSabe = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+const loIndicado = (n: number | null | undefined): number => (seSabe(n) ? n : 0);
+const repeticionesParaEstimar = (r: RepeticionesParaEstimar | undefined): number | null => {
+  const n = !r ? null : 'value' in r ? r.value : (r.min + r.max) / 2;
+  return seSabe(n) ? n : null;
+};
 const enMinutos = (segundos: number): number => (segundos <= 0 ? 0 : Math.max(1, Math.round(segundos / 60)));
 
 /**
  * E01 (pedido de Elián, 2/12): cuánto dura una sesión, estimado con lo que indica el plan: los descansos programados de
- * cada serie más unos 5 segundos por repetición (un rango cuenta su punto medio) y, en el cardio, su duración. No mide
- * nada de la persona: es una cuenta sobre lo indicado, y se muestra con la cuenta. `null` si no hay nada para sumar.
+ * cada serie —y, en un bloque en vueltas, el que va al terminar cada una— más unos 5 segundos por repetición (un rango
+ * cuenta su punto medio) y, en el cardio, su duración. No mide nada de la persona: es una cuenta sobre lo indicado, y se
+ * muestra con la cuenta. `null` si no hay nada para sumar.
  */
-export function duracionEstimadaDeLaSesion(sesion: { readonly prescriptions: readonly PrescripcionParaEstimar[] }): DuracionEstimadaDeLaSesion | null {
+export function duracionEstimadaDeLaSesion(sesion: SesionConBloques<PrescripcionParaEstimar>): DuracionEstimadaDeLaSesion | null {
   let descansos = 0;
   let series = 0;
   let cardio = 0;
@@ -120,7 +128,7 @@ export function duracionEstimadaDeLaSesion(sesion: { readonly prescriptions: rea
   for (const p of sesion.prescriptions) {
     const delCardio = cardioDe(p);
     if (delCardio) {
-      cardio += (delCardio.duracionMinutos ?? 0) * 60;
+      cardio += loIndicado(delCardio.duracionMinutos) * 60;
       continue;
     }
     for (const s of p.sets) {
@@ -128,8 +136,12 @@ export function duracionEstimadaDeLaSesion(sesion: { readonly prescriptions: rea
       const descanso = s.target ? s.target.restSeconds : s.restSeconds === undefined ? (p.restSeconds ?? null) : s.restSeconds;
       if (reps === null) sinRepeticiones += 1;
       else series += reps * SEGUNDOS_POR_REPETICION;
-      descansos += descanso ?? 0;
+      descansos += loIndicado(descanso);
     }
+  }
+  // Como en una serie, el de la última vuelta también cuenta. Un bloque que quedó sin ejercicios no suma nada.
+  for (const g of sesion.exerciseGroups ?? []) {
+    if (g.kind === 'ROUNDS' && sesion.prescriptions.some((p) => bloqueDe(p) === g.groupId)) descansos += loIndicado(g.rounds) * loIndicado(g.restAfterRoundSeconds);
   }
   if (descansos + series + cardio === 0) return null;
   const d = { descansosMinutos: enMinutos(descansos), seriesMinutos: enMinutos(series), cardioMinutos: enMinutos(cardio) };
@@ -148,7 +160,7 @@ export function duracionEstimadaEnPalabras(d: DuracionEstimadaDeLaSesion): strin
 }
 
 /** La aclaración de la cuenta, para el lector de pantalla y el título: qué se suma y que es una estimación. */
-export const COMO_SE_ESTIMA_LA_DURACION = `Duración estimada: los descansos programados más unos ${SEGUNDOS_POR_REPETICION} segundos por repetición indicada (un rango cuenta su punto medio) y, en el cardio, su duración.`;
+export const COMO_SE_ESTIMA_LA_DURACION = `Duración estimada: los descansos programados, también los que van al terminar cada vuelta de un bloque, más unos ${SEGUNDOS_POR_REPETICION} segundos por repetición indicada (un rango cuenta su punto medio) y, en el cardio, su duración.`;
 
 // ─── Un ejercicio ───────────────────────────────────────────────────────────────────────────────
 
