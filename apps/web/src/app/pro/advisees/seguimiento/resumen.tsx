@@ -252,7 +252,7 @@ function useNovedades(area: 'NUTRICION' | 'ENTRENAMIENTO'): Novedades {
   const desde = restarDias(hoy, 365);
   const { lectura, recargar } = useLectura<LineaDeTiempoResponse>(
     corte ? `novedades|${asesoradoId}|${dominio}|${corte}|${hoy}` : null,
-    () => api.lineaDeTiempo(token, asesoradoId, { periodStart: desde, periodEnd: hoy, domain: dominio, since: corte ?? undefined, limit: '1' }),
+    () => api.lineaDeTiempo(token, asesoradoId, { periodStart: desde, periodEnd: hoy, domain: dominio, since: corte ?? undefined, counts: 'matching', limit: '1' }),
     dominio,
   );
   if (corte === null) return { estado: 'NO_APLICA', cargando: false, recargar };

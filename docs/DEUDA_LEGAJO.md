@@ -12329,8 +12329,8 @@ la API directo, como el website. Antes de eso, medir con el primer despliegue qu
 ## DL-249 — La línea de tiempo lee solo lo que le piden: `counts=matching` en API-DSH-04
 
 **Prioridad:** alta (la Vista general de la ficha responde 503 cuando la API está exigida; medición del 2026-12-22) ·
-API-DSH-04 y API-DSH-04-BUSQUEDA · DL-127 · WP-DASHBOARD-COMPRENSION (`since`) · 09 v0.11 §16 · **Estado:** programada en
-`api/linea-de-tiempo-lee-lo-pedido`, sin integrar · **Vuelve:** si otro cliente necesita los conteos del período junto con
+API-DSH-04 y API-DSH-04-BUSQUEDA · DL-127 · WP-DASHBOARD-COMPRENSION (`since`) · 09 v0.11 §16 · **Estado:** la API, integrada
+el 2026-12-23; el website la usa desde `web/linea-de-tiempo-pide-lo-justo` · **Vuelve:** si otro cliente necesita los conteos del período junto con
 filtros, o cuando los conteos del período se puedan sacar sin leer todo.
 
 **Qué pasa.** La Vista general de la ficha pide la línea de tiempo cuatro veces: las tres notas recientes del equipo (un
