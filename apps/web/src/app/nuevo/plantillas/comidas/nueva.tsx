@@ -12,7 +12,7 @@ import { Campo, Casilla } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
 import { LoQueEscribiste } from '../../piezas/lo-que-escribiste';
 import { ElegirPersona } from '../../piezas/personas';
-import { Ventana } from '../../piezas/ventana';
+import { Cancelar, Ventana } from '../../piezas/ventana';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from '../nombre';
 import { estructuraParaLaPlantilla, textosDelPlanDeComidas } from './desde-un-plan';
 import { leerPlanDeComidas, renglonDeComidas } from './lectura';
@@ -52,14 +52,12 @@ export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, alCer
       titulo="Nueva plantilla de comidas"
       bajada="Se guarda desde el plan de alguien. En su plan no cambia nada."
       enviando={guardando}
-      sinGuardar={nombre.trim() !== '' || seLlevan.size > 0 || conCantidades}
+      sinGuardar={nombre.trim() !== '' || seLlevan.size > 0 || conCantidades ? 'la plantilla nueva' : null}
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={guardando} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="submit" form={id} className="be-boton" disabled={guardando || !vigente}>
+          <Cancelar />
+          <button type="submit" form={id} className="be-boton" aria-disabled={guardando || undefined} disabled={!vigente}>
             {guardando ? 'Guardando…' : 'Guardar la plantilla'}
           </button>
         </>

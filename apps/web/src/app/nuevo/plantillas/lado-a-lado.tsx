@@ -40,7 +40,7 @@ export type UnLado =
   | { readonly tipo: 'lista'; readonly nombre: string; readonly leida: PlantillaLeida; readonly semana: SemanaLeida; readonly elegirSemana: (clave: string) => void };
 
 /** Lee lo elegido para un lado, sea lo que sea. */
-function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, hay: LoQueSePuedeComparar, personas: readonly { readonly id: string; readonly nombre: string }[]): UnLado {
+function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, hay: LoQueSePuedeComparar, personas: readonly { readonly id: string; readonly nombre: string }[], leyendo: boolean): UnLado {
   const tuya = clave.startsWith('t:') ? (hay.tuyas.find((p) => p.templateId === clave.slice(2)) ?? null) : null;
   const deBe = clave.startsWith('be:') ? (hay.deBe.find((p) => p.key === clave.slice(3)) ?? null) : null;
   const persona = clave.startsWith('p:') ? (personas.find((p) => p.id === clave.slice(2)) ?? null) : null;
@@ -73,8 +73,9 @@ function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, h
       const leido = leerPlan(vigente);
       return listo(nombre, leido, semanaDeHoy(vigente, leido, hoyEnBuenosAires()));
     }
+    if (clave.startsWith('p:') && leyendo) return { tipo: 'cargando', nombre: '' };
     return { tipo: 'sin-nada', nombre: '', texto: 'Elegí qué comparar.' };
-  }, [clave, tuya, deBe, persona, detalle, plan, fase]);
+  }, [clave, tuya, deBe, persona, leyendo, detalle, plan, fase]);
 }
 
 // ─── Elegir ───────────────────────────────────────────────────────────────────────────────────
@@ -111,8 +112,9 @@ export function LadoALado({
 }) {
   const { lectura: personas, releer } = usePersonasDelArea('ENTRENAMIENTO', token, identidadId, sesionPerdida, haceFalta);
   const lista = personas.tipo === 'lista' ? personas.valor : SIN_PERSONAS;
-  const ladoA = useUnLado(token, sesionPerdida, a ?? '', hay, lista);
-  const ladoB = useUnLado(token, sesionPerdida, b ?? '', hay, lista);
+  const leyendo = personas.tipo === 'cargando';
+  const ladoA = useUnLado(token, sesionPerdida, a ?? '', hay, lista, leyendo);
+  const ladoB = useUnLado(token, sesionPerdida, b ?? '', hay, lista, leyendo);
   const opciones = useMemo<OpcionDelDesplegable<string>[]>(
     () => [
       ...(soloPersonas ? [] : hay.tuyas.map((p) => ({ valor: `t:${p.templateId}`, texto: p.name, grupo: 'Tuyas' }))),
@@ -121,7 +123,6 @@ export function LadoALado({
     ],
     [hay, lista, soloPersonas],
   );
-  const leyendo = personas.tipo === 'cargando';
   /** No hay a quién elegir: se dice, en vez de dejar un desplegable vacío. */
   const sinNadie = soloPersonas && !leyendo && lista.length === 0;
   const elegir = (lado: 'a' | 'b', clave: string | null, etiqueta: string) =>
@@ -164,11 +165,11 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
       filas: caraACara(loQueTiene(x, ejercicios.zonas), loQueTiene(y, ejercicios.zonas)),
       grupos: seriesPorGrupo(x, y, ejercicios.zonas),
       repeticiones: seriesPorRepeticiones(x, y),
-      movimientos: movimientos ? seriesPorMovimiento(x, y, movimientos) : null,
+      movimientos: movimientos.deCada ? seriesPorMovimiento(x, y, movimientos.deCada) : null,
       lista: ejerciciosDeLasDos(x, y),
       niveles: [nivelesDelCuerpo(x, ejercicios.zonas), nivelesDelCuerpo(y, ejercicios.zonas)] as const,
     };
-  }, [a, b, ejercicios, movimientos]);
+  }, [a, b, ejercicios, movimientos.deCada]);
 
   const queFalta = [a, b].flatMap((l, i) => (l.tipo === 'falla' ? [<Falla key={i} texto={l.texto} reintentar={l.reintentar} />] : l.tipo === 'sin-nada' ? [<p key={i} className="be-vacio">{l.texto}</p>] : []));
   if (queFalta.length > 0) return <>{queFalta}</>;
@@ -188,7 +189,7 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
       <section className="be-seccion">
         <h2>Cuánto tiempo lleva la semana</h2>
         <div className="be-nota be-con-pregunta">
-          Lleno, el tiempo de trabajo; claro, el de descanso. Es una estimación.
+          Lleno, el tiempo de trabajo; más suave, el de descanso. Es una estimación.
           <ExplicacionAPedido nombre="Cómo se estima el tiempo" como="div" lugar="esquina">
             <p className="nota">{COMO_SE_ESTIMA_LA_DURACION}</p>
           </ExplicacionAPedido>
@@ -207,11 +208,17 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
             <p className="be-nota">Cuántas, según sus repeticiones. Un rango cuenta por su punto medio.</p>
             <Mariposa que="Series según cuántas repeticiones llevan" nombres={nombres} filas={cuentas.repeticiones} />
           </section>
-          {cuentas.movimientos ? (
+          {cuentas.movimientos || movimientos.motivo ? (
             <section>
               <h2>Qué movimientos tiene</h2>
-              <p className="be-nota">Series por semana de cada uno.</p>
-              <Mariposa que="Series por semana de cada movimiento" nombres={nombres} filas={cuentas.movimientos} />
+              {cuentas.movimientos ? (
+                <>
+                  <p className="be-nota">Series por semana de cada uno.</p>
+                  <Mariposa que="Series por semana de cada movimiento" nombres={nombres} filas={cuentas.movimientos} />
+                </>
+              ) : movimientos.motivo ? (
+                <Falla texto={textoDelPorQue(movimientos.motivo, 'qué movimiento es cada ejercicio')} reintentar={movimientos.releer} />
+              ) : null}
             </section>
           ) : null}
         </div>

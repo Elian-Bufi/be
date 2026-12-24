@@ -74,6 +74,7 @@ export function EjerciciosHabituales({ marcado, fichas, avisar, ...cuenta }: DeU
       </div>
       {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'tus ejercicios habituales')} reintentar={releer} /> : null}
+      {seVen && seVen.length > 0 && fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos')} reintentar={fichas.releer} /> : null}
       {seVen && seVen.length === 0 ? <p className="be-vacio">Todavía no marcaste ninguno. Los que marques quedan a mano, en «Favoritos», al armar una sesión.</p> : null}
       {lectura.tipo === 'cargando' ? <EjerciciosQueVienen /> : null}
       {seVen && seVen.length > 0 ? (
@@ -127,7 +128,7 @@ function EnGrande({ ejercicio, ficha, quitando, alQuitar, alCerrar, ...cuenta }:
       enviando={quitando}
       alCerrar={alCerrar}
       pie={
-        <button type="button" className="be-boton be-boton--secundario" disabled={quitando} onClick={alQuitar}>
+        <button type="button" className="be-boton be-boton--secundario" {...siNoEspera(quitando, alQuitar)}>
           {quitando ? 'Quitando…' : 'Quitar de tus habituales'}
         </button>
       }

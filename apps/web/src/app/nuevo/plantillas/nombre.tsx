@@ -7,7 +7,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
-import { Ventana } from '../piezas/ventana';
+import { Cancelar, Ventana } from '../piezas/ventana';
 
 /** Los topes del contrato (`contratos-plantillas.ts`). */
 export const TOPE_DEL_NOMBRE = 120;
@@ -61,14 +61,12 @@ export function VentanaDeNombre<P extends { readonly name: string; readonly desc
       bajada={bajada}
       ancho="chica"
       enviando={cambiando}
-      sinGuardar={cambio}
+      sinGuardar={cambio ? (plantilla.description === undefined ? 'el nombre' : 'el nombre y la descripción') : null}
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={cambiando} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="submit" form={id} className="be-boton" disabled={cambiando}>
+          <Cancelar />
+          <button type="submit" form={id} className="be-boton" aria-disabled={cambiando || undefined}>
             {cambiando ? 'Guardando…' : 'Guardar'}
           </button>
         </>
@@ -80,13 +78,14 @@ export function VentanaDeNombre<P extends { readonly name: string; readonly desc
           valor={nombre}
           maximo={TOPE_DEL_NOMBRE}
           referencia={campo}
+          deshabilitado={cambiando}
           error={falta && !n ? FALTA_EL_NOMBRE : null}
           alCambiar={(v) => {
             setNombre(v);
             setFalta(false);
           }}
         />
-        {plantilla.description === undefined ? null : <Campo etiqueta="Descripción" opcional valor={descripcion} maximo={TOPE_DE_LA_DESCRIPCION} renglones={4} alCambiar={setDescripcion} ayuda="Para qué sirve, a quién le va bien. Solo la ves vos." />}
+        {plantilla.description === undefined ? null : <Campo etiqueta="Descripción" opcional valor={descripcion} maximo={TOPE_DE_LA_DESCRIPCION} renglones={4} deshabilitado={cambiando} alCambiar={setDescripcion} ayuda="Para qué sirve, a quién le va bien. Solo la ves vos." />}
         {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
       </form>
     </Ventana>

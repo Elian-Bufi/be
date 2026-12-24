@@ -7,11 +7,13 @@
  *   antes (`marco-de-la-espera.tsx`). Hasta entonces, la marca sola: ninguna otra barra le corresponde todavía.
  * - **La barra se achica** con su botón o con Ctrl B, y queda como se la dejó en este navegador. Sin elegir, arranca chica en
  *   una ventana angosta, donde le sacaría lugar a lo que se vino a mirar (`nuevo.css`, `data-lado`).
+ * - **El foco no se pierde** cuando algo de la página se va con él (`usar-no-perder-el-foco.ts`).
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProveedorDelMarco } from '../../../components/marco-de-la-espera';
 import { useRoles } from '../../../lib/roles';
 import { BarraLateralDelMarco } from './barra';
+import { useNoPerderElFoco } from './usar-no-perder-el-foco';
 
 const CLAVE_DE_LA_BARRA = 'be-barra';
 /** Por debajo de este ancho, sin elegir, la barra arranca chica. El mismo corte está en `nuevo.css`. */
@@ -53,6 +55,8 @@ export function Marco({ children }: { children: ReactNode }) {
   const marco = useMemo(() => ({ avisarDelPaso: setHayUnPaso }), []);
   const { elegido, chica, alternar } = useLado();
   const conSecciones = lectura.tipo === 'listo' && lectura.roles.esProfesional && !hayUnPaso;
+  const hoja = useRef<HTMLElement>(null);
+  useNoPerderElFoco(hoja);
 
   // Ctrl B, como en un editor de texto: solo si no se está escribiendo en algo que lo use para la negrita.
   useEffect(() => {
@@ -74,7 +78,7 @@ export function Marco({ children }: { children: ReactNode }) {
       </a>
       <div className="be-app" data-lado={elegido ?? 'sin-elegir'}>
         <BarraLateralDelMarco conSecciones={conSecciones} chica={chica} alAlternar={alternar} />
-        <main id="contenido" className="be-hoja" tabIndex={-1}>
+        <main ref={hoja} id="contenido" className="be-hoja" tabIndex={-1}>
           {children}
         </main>
       </div>

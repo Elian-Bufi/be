@@ -11,7 +11,7 @@
 import { planificacionParaLaPlantilla, type PlanConObjetivos, type PlantillaDeBeApi, type ResumenDePlantillaDeEntrenamiento } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
-import { useAbrirElEditor, useGuardarUnaNueva } from '../datos/las-tuyas';
+import { useGuardarUnaNueva, type AbrirElEditor } from '../datos/las-tuyas';
 import { usePlanDeHoy, type UnaPersona } from '../datos/personas';
 import { useDetalleDeLaPlantilla, useLosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
@@ -20,7 +20,8 @@ import { Cuerpo } from '../piezas/cuerpo';
 import { Falla } from '../piezas/falla';
 import { LoQueEscribiste } from '../piezas/lo-que-escribiste';
 import { ElegirPersona } from '../piezas/personas';
-import { Ventana } from '../piezas/ventana';
+import { siNoEspera } from '../piezas/si-no-espera';
+import { Cancelar, Ventana } from '../piezas/ventana';
 import { estructuraDelPlan, sinLosTextos, textosDelPlan } from './desde-un-plan';
 import { ejerciciosDe, enSesiones, leerPlan, leerPlantilla, leerPlantillaDeBe, renglonDeLaTapa, semanaDeLaTapa, type PlantillaLeida } from './lectura';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from './nombre';
@@ -35,20 +36,20 @@ interface Cuenta {
 export function VentanaDeUnaNueva({
   tuyas,
   deBe,
+  editor,
   alElegirUnaDeBe,
   alCerrar,
   ...cuenta
-}: Cuenta & { tuyas: readonly ResumenDePlantillaDeEntrenamiento[]; deBe: readonly PlantillaDeBeApi[]; alElegirUnaDeBe: (p: PlantillaDeBeApi) => void; alCerrar: () => void }) {
+}: Cuenta & { tuyas: readonly ResumenDePlantillaDeEntrenamiento[]; deBe: readonly PlantillaDeBeApi[]; editor: AbrirElEditor; alElegirUnaDeBe: (p: PlantillaDeBeApi) => void; alCerrar: () => void }) {
   const { token, sesionPerdida } = cuenta;
   const [desdeUnPlan, setDesdeUnPlan] = useState(false);
   const [borrador, setBorrador] = useState<BorradorDesdeUnPlan>(SIN_EMPEZAR);
   const [error, setError] = useState<string | null>(null);
-  const editor = useAbrirElEditor(token, sesionPerdida, setError);
   if (desdeUnPlan) return <VentanaDesdeUnPlan {...cuenta} borrador={borrador} alCambiar={(que) => setBorrador((b) => ({ ...b, ...que }))} alVolver={() => setDesdeUnPlan(false)} alCerrar={alCerrar} />;
   const comunes = { token, sesionPerdida, deshabilitada: editor.abriendo };
   const abrir = (versionId?: string) => {
     setError(null);
-    void editor.nueva(versionId);
+    void editor.nueva(versionId, setError);
   };
   return (
     <Ventana
@@ -56,16 +57,15 @@ export function VentanaDeUnaNueva({
       bajada="Desde qué arrancar."
       ancho="grande"
       enviando={editor.abriendo}
-      sinGuardar={hayAlgoEn(borrador)}
+      // Al abrir el editor se deja esta ventana a propósito: ahí no hay nada que preguntar.
+      sinGuardar={hayAlgoEn(borrador) && !editor.abriendo ? 'la plantilla nueva' : null}
       alCerrar={alCerrar}
       pie={
         <>
           <p className="be-nota be-ventana__estado" role="status">
             {editor.abriendo ? 'Abriendo el editor…' : ''}
           </p>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={editor.abriendo} onClick={alCerrar}>
-            Cancelar
-          </button>
+          <Cancelar />
         </>
       }
     >
@@ -94,7 +94,7 @@ export function VentanaDeUnaNueva({
 
 function Opcion({ icono, titulo, detalle, deshabilitada, alElegir }: { icono: 'mas' | 'persona'; titulo: string; detalle: string; deshabilitada: boolean; alElegir: () => void }) {
   return (
-    <button type="button" className="be-opcion" disabled={deshabilitada} onClick={alElegir}>
+    <button type="button" className="be-opcion" {...siNoEspera(deshabilitada, alElegir)}>
       <span className="be-opcion__icono">
         <Icono nombre={icono} />
       </span>
@@ -141,7 +141,7 @@ function Mini({ token, sesionPerdida, deshabilitada, alElegir, nombre, leida, re
   const semana = leida ? semanaDeLaTapa(leida) : null;
   const niveles = useMemo(() => (semana && ejercicios.estado === 'lista' ? nivelesDelCuerpo(semana, ejercicios.zonas) : null), [semana, ejercicios]);
   return (
-    <button type="button" className="be-opcion be-mini" disabled={deshabilitada} onClick={alElegir}>
+    <button type="button" className="be-opcion be-mini" {...siNoEspera(deshabilitada, alElegir)}>
       <Cuerpo niveles={niveles ?? new Map()} className={niveles ? '' : 'be-cuerpo--espera'} />
       <span>
         <strong>{nombre}</strong>
@@ -208,14 +208,14 @@ function VentanaDesdeUnPlan({
       titulo="Desde el plan de alguien"
       bajada="Se guarda como plantilla tuya. En su plan no cambia nada."
       enviando={guardando}
-      sinGuardar={hayAlgoEn(borrador)}
+      sinGuardar={hayAlgoEn(borrador) ? 'la plantilla nueva' : null}
       alCerrar={alCerrar}
       pie={
         <>
           <button type="button" className="be-boton be-boton--secundario" disabled={guardando} onClick={alVolver}>
             Volver
           </button>
-          <button type="submit" form={id} className="be-boton" disabled={guardando || !vigente}>
+          <button type="submit" form={id} className="be-boton" aria-disabled={guardando || undefined} disabled={!vigente}>
             {guardando ? 'Guardando…' : 'Guardar la plantilla'}
           </button>
         </>

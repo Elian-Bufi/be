@@ -3,23 +3,39 @@
 /**
  * Una ventana de la versión nueva: encima de la página, con el foco adentro mientras está abierta. Es un `<dialog>` del
  * navegador en modo modal, sin nada de su apariencia.
- * - Se cierra con su botón, con Escape o tocando afuera; nunca mientras se envía algo.
- * - Con algo escrito sin guardar (`sinGuardar`), Escape y tocar afuera primero preguntan, en la misma ventana. «Seguir
- *   editando» devuelve el foco adonde se estaba (`components/tocar-afuera.ts`).
+ * - Se cierra con su botón, con «Cancelar», con Escape o tocando afuera; nunca mientras se envía algo.
+ * - Con algo escrito sin guardar (`sinGuardar`), cualquiera de esas salidas primero pregunta, en la misma ventana. «Seguir
+ *   editando» devuelve el foco adonde se estaba (`components/tocar-afuera.ts`). Recargar o cerrar la pestaña también pregunta
+ *   (`components/salida-segura.tsx`).
+ * - El navegador puede cerrarla por su cuenta, sin preguntarle a la página: si no se perdía nada, queda cerrada; si no, vuelve a
+ *   abrirse.
  * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia. En
  *   una que es para buscar, va al campo (`enfocar`).
  */
-import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { COPY_CUADRO_ENFOCADO } from '../../../components/cuadro-enfocado';
 import { Icono } from '../../../components/icono';
+import { useCambiosParaSalir } from '../../../components/salida-segura';
 import { useSeguirEditando, useTocarAfuera } from '../../../components/tocar-afuera';
+
+const LaVentana = createContext<{ readonly pedirCerrar: () => void; readonly enviando: boolean }>({ pedirCerrar: () => {}, enviando: false });
+
+/** «Cancelar», para el pie: sale por el mismo lugar que la cruz. Si hay algo sin guardar, primero pregunta. */
+export function Cancelar() {
+  const { pedirCerrar, enviando } = useContext(LaVentana);
+  return (
+    <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={enviando} onClick={pedirCerrar}>
+      Cancelar
+    </button>
+  );
+}
 
 export function Ventana({
   titulo,
   bajada = null,
   ancho = 'media',
   enviando = false,
-  sinGuardar = false,
+  sinGuardar = null,
   pie = null,
   enfocar,
   alCerrar,
@@ -31,8 +47,8 @@ export function Ventana({
   ancho?: 'chica' | 'media' | 'grande';
   /** Con un envío en curso no se cierra. */
   enviando?: boolean;
-  /** Hay algo escrito que se perdería al cerrar. */
-  sinGuardar?: boolean;
+  /** Lo escrito que se perdería al cerrar, con su nombre: «la plantilla nueva». `null`: nada. */
+  sinGuardar?: string | null;
   /** Las acciones, abajo a la derecha. */
   pie?: ReactNode;
   /** A dónde va el foco al abrirse, si no es al título. */
@@ -46,6 +62,7 @@ export function Ventana({
   const seguir = useRef<HTMLButtonElement>(null);
   const [preguntando, setPreguntando] = useState(false);
   const seguirEditando = useSeguirEditando(cuadro, () => cabeza.current, preguntando);
+  useCambiosParaSalir(sinGuardar !== null, sinGuardar ?? '');
 
   // Se abre al aparecer y se cierra al irse: el navegador devuelve el foco a lo que la abrió.
   useLayoutEffect(() => {
@@ -62,11 +79,20 @@ export function Ventana({
 
   const pedirCerrar = () => {
     if (enviando) return;
-    if (sinGuardar && !preguntando) return setPreguntando(true);
+    if (sinGuardar !== null && !preguntando) return setPreguntando(true);
     setPreguntando(false);
     alCerrar();
   };
   const afuera = useTocarAfuera(pedirCerrar, !enviando);
+  /** Se cerró sin pasar por acá: la cerró el navegador. */
+  const alCerrarse = () => {
+    const d = cuadro.current;
+    if (!d || d.open) return;
+    if (!enviando && (sinGuardar === null || preguntando)) return alCerrar();
+    d.showModal();
+    if (enviando) cabeza.current?.focus();
+    else setPreguntando(true);
+  };
 
   return (
     <dialog
@@ -77,36 +103,39 @@ export function Ventana({
         e.preventDefault();
         pedirCerrar();
       }}
+      onClose={alCerrarse}
       onFocus={seguirEditando.alEnfocar}
       {...afuera}
     >
-      <header className="be-ventana__cabeza">
-        <div>
-          <h2 ref={cabeza} id={`${id}-titulo`} tabIndex={-1}>
-            {titulo}
-          </h2>
-          {bajada ? <p className="be-nota">{bajada}</p> : null}
-        </div>
-        <button type="button" className="be-redondo" onClick={pedirCerrar} disabled={enviando} aria-label="Cerrar" data-pide-cerrar>
-          <Icono nombre="cerrar" />
-        </button>
-      </header>
-      <div className="be-ventana__cuerpo">{children}</div>
-      {preguntando ? (
-        <div className="be-ventana__pie be-ventana__pregunta" role="alertdialog" aria-labelledby={`${id}-pregunta`} data-pregunta-al-cerrar>
-          <p id={`${id}-pregunta`}>
-            <strong>{COPY_CUADRO_ENFOCADO.preguntaAlCerrar}</strong> {COPY_CUADRO_ENFOCADO.explicacionAlCerrar}
-          </p>
-          <button ref={seguir} type="button" className="be-boton be-boton--secundario" onClick={() => seguirEditando.seguir(() => setPreguntando(false))}>
-            {COPY_CUADRO_ENFOCADO.seguirEditando}
+      <LaVentana value={{ pedirCerrar, enviando }}>
+        <header className="be-ventana__cabeza">
+          <div>
+            <h2 ref={cabeza} id={`${id}-titulo`} tabIndex={-1}>
+              {titulo}
+            </h2>
+            {bajada ? <p className="be-nota">{bajada}</p> : null}
+          </div>
+          <button type="button" className="be-redondo" onClick={pedirCerrar} disabled={enviando} aria-label="Cerrar" data-pide-cerrar>
+            <Icono nombre="cerrar" />
           </button>
-          <button type="button" className="be-boton be-boton--quieto" onClick={pedirCerrar}>
-            {COPY_CUADRO_ENFOCADO.cerrarSinGuardar}
-          </button>
-        </div>
-      ) : pie ? (
-        <div className="be-ventana__pie">{pie}</div>
-      ) : null}
+        </header>
+        <div className="be-ventana__cuerpo">{children}</div>
+        {preguntando ? (
+          <div className="be-ventana__pie be-ventana__pregunta" role="alertdialog" aria-labelledby={`${id}-pregunta`} data-pregunta-al-cerrar>
+            <p id={`${id}-pregunta`}>
+              <strong>{COPY_CUADRO_ENFOCADO.preguntaAlCerrar}</strong> {COPY_CUADRO_ENFOCADO.explicacionAlCerrar}
+            </p>
+            <button ref={seguir} type="button" className="be-boton be-boton--secundario" onClick={() => seguirEditando.seguir(() => setPreguntando(false))}>
+              {COPY_CUADRO_ENFOCADO.seguirEditando}
+            </button>
+            <button type="button" className="be-boton be-boton--quieto" onClick={pedirCerrar}>
+              {COPY_CUADRO_ENFOCADO.cerrarSinGuardar}
+            </button>
+          </div>
+        ) : pie ? (
+          <div className="be-ventana__pie">{pie}</div>
+        ) : null}
+      </LaVentana>
     </dialog>
   );
 }

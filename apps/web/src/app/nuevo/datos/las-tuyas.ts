@@ -26,7 +26,8 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { useListaCompleta } from '../../../lib/lista-completa';
 import { DESDE_LA_NUEVA, hrefDelEditor } from '../../pro/templates/training/vuelta';
 import { hrefDeUnaPropia, RUTA_DE_PLANTILLAS } from '../plantillas/rutas';
-import { dejarElDetalle, type SesionPerdida } from './plantillas';
+import { paraDejarElDetalle, type SesionPerdida } from './plantillas';
+import { useSigueAca } from './usar-estante';
 
 /** De a cuántas las da la API, y cuántas tandas se leen de una vez: cien plantillas antes de tener que pedir más. */
 const LEER = { limite: 20, paginas: 5 } as const;
@@ -87,6 +88,7 @@ export function useCambiarla(token: string, sesionPerdida: SesionPerdida) {
   const cambiar = useCallback(
     async (p: Pick<PlantillaDeEntrenamiento, 'templateId' | 'version'>, que: Omit<EditarPlantillaRequest, 'expectedVersion'>): Promise<{ readonly quedo: PlantillaDeEntrenamiento } | { readonly noSePudo: string } | null> => {
       setCambiando(true);
+      const dejarElDetalle = paraDejarElDetalle();
       const r = await api.editarPlantillaDeEntrenamiento(token, p.templateId, { expectedVersion: p.version, ...que });
       setCambiando(false);
       if (sesionPerdida(r)) return null;
@@ -101,6 +103,7 @@ export function useCambiarla(token: string, sesionPerdida: SesionPerdida) {
 
 /** Guardar una plantilla nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. */
 export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida) {
+  const sigueAca = useSigueAca();
   const intento = useClaveDeIntento();
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +111,7 @@ export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida) 
     if (guardando) return;
     setGuardando(true);
     setError(null);
+    const dejarElDetalle = paraDejarElDetalle();
     // Lo mismo, mandado de nuevo después de un corte, es el mismo intento: no quedan dos.
     const r = await api.crearPlantillaDeEntrenamiento(token, cuerpo, intento.actual(JSON.stringify(cuerpo)));
     intento.registrar(r);
@@ -116,41 +120,52 @@ export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida) 
     if (!r.ok) return setError(porQueNoSeGuardo(r));
     dejarElDetalle(r.datos.data);
     dejarAvisoPara(RUTA_DE_PLANTILLAS, aviso);
+    // Si mientras se guardaba se fue a otra página, no se la mueve: el aviso la espera cuando vuelva.
+    if (!sigueAca()) return;
     cambiarLaDireccion(hrefDeUnaPropia(r.datos.data.templateId), { agregarAlHistorial: true });
   };
   return { guardando, error, guardar };
 }
 
-/** Abrir el editor: con una nueva (en blanco o como copia de una versión) o con los cambios de una que ya existe. */
-export function useAbrirElEditor(token: string, sesionPerdida: SesionPerdida, alFallar: (texto: string) => void) {
+/** Dónde se dice que no se pudo abrir: en la ventana que lo pidió, o en la página. */
+type AlFallar = (texto: string) => void;
+
+/**
+ * Abrir el editor: con una nueva (en blanco o como copia de una versión) o con los cambios de una que ya existe.
+ *
+ * Va en la página, y las ventanas lo reciben: si se corta la red, cerrar la ventana y volver a tocar es el mismo intento, y no
+ * deja otra plantilla sin terminar.
+ */
+export function useAbrirElEditor(token: string, sesionPerdida: SesionPerdida) {
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
+  const sigueAca = useSigueAca();
   const intento = useClaveDeIntento();
   const [abriendo, setAbriendo] = useState(false);
-  const ir = useCallback(
-    (r: Resultado<{ data: { draftId: string } }>) => {
-      intento.registrar(r);
-      if (sesionPerdida(r)) return;
-      if (!r.ok) {
-        setAbriendo(false);
-        return alFallar(porQueNoSeGuardo(r));
-      }
-      // Sigue «abriendo» hasta que la página cambia: un segundo toque en el medio no crea otra.
-      antesDeSalir(() => router.push(hrefDelEditor(r.datos.data.draftId, DESDE_LA_NUEVA)));
-    },
-    [intento, sesionPerdida, alFallar, antesDeSalir, router],
-  );
+  const ir = (r: Resultado<{ data: { draftId: string } }>, alFallar: AlFallar) => {
+    if (sesionPerdida(r)) return;
+    if (!r.ok) {
+      setAbriendo(false);
+      return alFallar(porQueNoSeGuardo(r));
+    }
+    // Si mientras se abría se fue a otra página, no se la mueve: lo que se preparó queda en la lista, sin terminar.
+    if (!sigueAca()) return;
+    // Sigue «abriendo» hasta que la página cambia: un segundo toque en el medio no crea otra.
+    antesDeSalir(() => router.push(hrefDelEditor(r.datos.data.draftId, DESDE_LA_NUEVA)));
+  };
   return {
     abriendo,
-    nueva: async (fromTemplateVersionId?: string) => {
+    nueva: async (fromTemplateVersionId: string | undefined, alFallar: AlFallar) => {
       if (abriendo) return;
       setAbriendo(true);
-      ir(await api.crearPreparacionDePlantilla(token, fromTemplateVersionId ? { fromTemplateVersionId } : {}, intento.actual(fromTemplateVersionId ?? 'en-blanco')));
+      const r = await api.crearPreparacionDePlantilla(token, fromTemplateVersionId ? { fromTemplateVersionId } : {}, intento.actual(fromTemplateVersionId ?? 'en-blanco'));
+      intento.registrar(r);
+      ir(r, alFallar);
     },
-    editar: async (templateId: string) => {
+    editar: async (templateId: string, alFallar: AlFallar) => {
       if (abriendo) return;
       setAbriendo(true);
-      ir(await api.abrirPreparacionDePlantilla(token, templateId));
+      ir(await api.abrirPreparacionDePlantilla(token, templateId), alFallar);
     },
   };
 }

@@ -34,6 +34,7 @@ export function Campo({
   /** Con más de uno, un cuadro que crece con lo escrito. */
   renglones?: number;
   referencia?: Ref<HTMLInputElement>;
+  /** Mientras se guarda: se lee y no se cambia. No se apaga, porque quien guardó con Enter perdería el foco. */
   deshabilitado?: boolean;
 }) {
   const id = useId();
@@ -44,7 +45,7 @@ export function Campo({
     id,
     value: valor,
     maxLength: maximo,
-    disabled: deshabilitado,
+    readOnly: deshabilitado,
     autoComplete: 'off',
     'aria-describedby': describen || undefined,
     'aria-invalid': error ? true : undefined,

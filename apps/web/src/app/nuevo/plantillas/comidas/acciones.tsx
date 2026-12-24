@@ -13,6 +13,7 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiarLasComidas } from '../../datos/comidas';
 import type { SesionPerdida } from '../../datos/usar-estante';
 import type { AvisoDeLaPagina } from '../../piezas/aviso';
+import { siNoEspera } from '../../piezas/si-no-espera';
 import { SU_PLAN_CAMBIO, type CrearElBorrador } from '../../piezas/usarla';
 import type { DeLaPagina } from '../acciones';
 import { VentanaDeNombre } from '../nombre';
@@ -63,15 +64,10 @@ export function AccionesDeUnaDeComidas({ plantilla, leida, pagina, ...cuenta }: 
           ...(retirada ? [] : [{ clave: 'retirar', texto: 'Retirar', icono: <Icono nombre="oculto" tamano={18} />, detalle: 'Deja de ofrecerse; no se borra', alElegir: () => void retirarla() }]),
         ]}
       />
-      {retirada ? (
-        <button type="button" className="be-boton" disabled={cambiando} onClick={() => void usarlaDeNuevo(plantilla)}>
-          Volver a ponerla en uso
-        </button>
-      ) : (
-        <button type="button" className="be-boton" disabled={cambiando || plantilla.mealCount === 0} onClick={() => setVentana('usar')}>
-          Usarla con alguien
-        </button>
-      )}
+      {/* Es siempre el mismo botón: al volver a ponerla en uso, el foco queda en él. */}
+      <button type="button" className="be-boton" disabled={!retirada && plantilla.mealCount === 0} {...siNoEspera(cambiando, () => (retirada ? void usarlaDeNuevo(plantilla) : setVentana('usar')))}>
+        {retirada ? 'Volver a ponerla en uso' : 'Usarla con alguien'}
+      </button>
       {ventana === 'nombre' ? <VentanaDeNombre plantilla={plantilla} cambiando={cambiando} cambiar={cambiar} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
       {ventana === 'usar' ? <VentanaDeUsarLasComidas {...cuenta} plantilla={leida} conCantidades={plantilla.copiedQuantities} crear={crear} alCerrar={cerrar} /> : null}
     </>

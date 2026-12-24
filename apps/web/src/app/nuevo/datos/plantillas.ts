@@ -22,16 +22,16 @@ import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
-import { crearEstante, crearEstantePorLotes } from './estante';
-import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+import { crearEstantePorLotes } from './estante';
+import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export type { PorQueNo, SesionPerdida } from './usar-estante';
 
-const lasDeBe = crearEstante<readonly PlantillaDeBeApi[], PorQueNo>(1);
-const detalles = crearEstante<PlantillaDeEntrenamiento, PorQueNo>(4);
-const abiertas = crearEstante<PlantillaDeEntrenamiento, PorQueNo>(2);
-const preparaciones = crearEstante<PreparacionDePlantilla, PorQueNo>(2);
-const versiones = crearEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(1);
+const lasDeBe = estanteDeLaApi<readonly PlantillaDeBeApi[]>(1);
+const detalles = estanteDeLaApi<PlantillaDeEntrenamiento>(4);
+const abiertas = estanteDeLaApi<PlantillaDeEntrenamiento>(2);
+const preparaciones = estanteDeLaApi<PreparacionDePlantilla>(2);
+const versiones = estanteDeLaApi<readonly VersionDePlantillaDeEntrenamiento[]>(1);
 const fichas = crearEstantePorLotes<FichaVisualDeEjercicio, PorQueNo>(50);
 alSalirDeLaSesion(() => {
   lasDeBe.olvidar();
@@ -60,19 +60,23 @@ const claveDelDetalle = (p: Pick<ResumenDePlantillaDeEntrenamiento, 'templateId'
 export function useDetalleDeLaPlantilla(token: string, plantilla: Pick<ResumenDePlantillaDeEntrenamiento, 'templateId' | 'version'> | null, sesionPerdida: SesionPerdida) {
   const templateId = plantilla?.templateId ?? null;
   const leer = useCallback(async () => {
+    const dejar = abiertas.paraDejar();
     const r = await api.consultarPlantillaDeEntrenamiento(token, templateId ?? '');
     if (sesionPerdida(r)) return null;
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
-    abiertas.dejar(r.datos.data.templateId, r.datos.data);
+    dejar(r.datos.data.templateId, r.datos.data);
     return { tipo: 'lista', valor: r.datos.data } as const;
   }, [templateId, token, sesionPerdida]);
   return useDelEstante<PlantillaDeEntrenamiento, PorQueNo>(detalles, plantilla ? claveDelDetalle(plantilla) : null, leer);
 }
 
-/** Deja el detalle que devolvió un cambio (el nombre, retirarla): no hace falta volver a pedirlo. */
-export function dejarElDetalle(p: PlantillaDeEntrenamiento): void {
-  detalles.dejar(claveDelDetalle(p), p);
-  abiertas.dejar(p.templateId, p);
+/** Para dejar el detalle que devuelva un cambio (el nombre, retirarla), sin volver a pedirlo. Se toma antes de mandarlo. */
+export function paraDejarElDetalle(): (p: PlantillaDeEntrenamiento) => void {
+  const [enSuTapa, abierta] = [detalles.paraDejar(), abiertas.paraDejar()];
+  return (p) => {
+    enSuTapa(claveDelDetalle(p), p);
+    abierta(p.templateId, p);
+  };
 }
 
 /**
@@ -81,16 +85,14 @@ export function dejarElDetalle(p: PlantillaDeEntrenamiento): void {
  */
 export function usePlantillaAbierta(token: string, templateId: string, sesionPerdida: SesionPerdida) {
   const leer = useCallback(async () => {
+    const dejar = detalles.paraDejar();
     const r = await api.consultarPlantillaDeEntrenamiento(token, templateId);
     if (sesionPerdida(r)) return null;
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
-    detalles.dejar(claveDelDetalle(r.datos.data), r.datos.data);
+    dejar(claveDelDetalle(r.datos.data), r.datos.data);
     return { tipo: 'lista', valor: r.datos.data } as const;
   }, [templateId, token, sesionPerdida]);
-  const abierta = useDelEstante<PlantillaDeEntrenamiento, PorQueNo>(abiertas, templateId, leer);
-  const { releer } = abierta;
-  useEffect(() => releer(true), [releer]);
-  return abierta;
+  return useDelEstante<PlantillaDeEntrenamiento, PorQueNo>(abiertas, templateId, leer, 'de-nuevo');
 }
 
 /** Lo que lleva una que quedó sin terminar (API-TPL-09), para su tapa. Con `null`, no pide nada. */
@@ -111,10 +113,7 @@ export function useLasVersiones(token: string, templateId: string, sesionPerdida
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [templateId, token, sesionPerdida]);
-  const leidas = useDelEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(versiones, templateId, leer);
-  const { releer } = leidas;
-  useEffect(() => releer(true), [releer]);
-  return leidas;
+  return useDelEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(versiones, templateId, leer, 'de-nuevo');
 }
 
 export interface LosEjercicios {

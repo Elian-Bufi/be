@@ -64,7 +64,7 @@ interface LadoListo {
   readonly elegirDia: (clave: string) => void;
 }
 
-function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, hay: LoQueSePuedeComparar, personas: readonly { readonly id: string; readonly nombre: string }[]): UnLado {
+function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, hay: LoQueSePuedeComparar, personas: readonly { readonly id: string; readonly nombre: string }[], leyendo: boolean): UnLado {
   const tuya = clave.startsWith('c:') ? (hay.tuyas.find((p) => p.templateId === clave.slice(2)) ?? null) : null;
   const persona = clave.startsWith('p:') ? (personas.find((p) => p.id === clave.slice(2)) ?? null) : null;
   const detalle = useDetalleDeComidas(token, tuya, sesionPerdida);
@@ -91,8 +91,9 @@ function useUnLado(token: string, sesionPerdida: SesionPerdida, clave: string, h
       const { vigente } = plan.lectura.valor;
       return vigente ? listo(nombre, leerPlanDeComidas(vigente.plan, vigente.estimacion)) : { tipo: 'sin-nada', nombre, texto: `${persona.nombre} todavía no tiene un plan de comidas activo.` };
     }
+    if (clave.startsWith('p:') && leyendo) return { tipo: 'cargando', nombre: '' };
     return { tipo: 'sin-nada', nombre: '', texto: 'Elegí qué comparar.' };
-  }, [clave, tuya, persona, detalle, abierta, alimentos, plan, elegido]);
+  }, [clave, tuya, persona, leyendo, detalle, abierta, alimentos, plan, elegido]);
 }
 
 // ─── Elegir ───────────────────────────────────────────────────────────────────────────────────
@@ -133,8 +134,9 @@ export function LadoALadoDeComidas({
 }) {
   const { lectura: personas, releer } = usePersonasDelArea('NUTRICION', token, identidadId, sesionPerdida, haceFalta);
   const lista = personas.tipo === 'lista' ? personas.valor : SIN_PERSONAS;
-  const ladoA = useUnLado(token, sesionPerdida, a ?? '', hay, lista);
-  const ladoB = useUnLado(token, sesionPerdida, b ?? '', hay, lista);
+  const leyendo = personas.tipo === 'cargando';
+  const ladoA = useUnLado(token, sesionPerdida, a ?? '', hay, lista, leyendo);
+  const ladoB = useUnLado(token, sesionPerdida, b ?? '', hay, lista, leyendo);
   // Con una sola persona hay un objetivo contra el que mirar; con dos, cada una tiene el suyo.
   const deQuien = [a, b].filter((x) => x?.startsWith('p:'));
   const suObjetivo = useObjetivoDeComidas(token, deQuien.length === 1 ? deQuien[0]!.slice(2) : null, sesionPerdida);
@@ -143,7 +145,6 @@ export function LadoALadoDeComidas({
     () => [...(soloPersonas ? [] : hay.tuyas.map((p) => ({ valor: `c:${p.templateId}`, texto: p.name, grupo: 'Tuyas' }))), ...lista.map((p) => ({ valor: `p:${p.id}`, texto: p.nombre, grupo: 'Lo que come hoy' }))],
     [hay, lista, soloPersonas],
   );
-  const leyendo = personas.tipo === 'cargando';
   /** No hay contra qué: ni otra plantilla ni nadie. Se dice, en vez de dejar un desplegable vacío. */
   const sinOtra = !leyendo && opciones.length < (soloPersonas ? 1 : 2);
   // Cada lado con su color, que es el de su línea en el dibujo: elegir y la leyenda son lo mismo.
@@ -171,6 +172,7 @@ export function LadoALadoDeComidas({
         </div>
       </div>
       {personas.tipo === 'falla' && personas.motivo !== 'SIN_AREA' ? <Falla texto={textoDelPorQue(personas.motivo, 'las personas que acompañás')} reintentar={releer} /> : null}
+      {deQuien.length === 1 && suObjetivo.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(suObjetivo.lectura.motivo, 'su objetivo')} reintentar={suObjetivo.releer} /> : null}
       {sinOtra ? (
         personas.tipo === 'lista' ? <p className="be-vacio">{soloPersonas ? NO_HAY_NADIE.NUTRICION : 'Tenés una sola en uso y todavía no acompañás la alimentación de nadie. Con otra plantilla, se ven una al lado de la otra.'}</p> : null
       ) : a && b ? (
@@ -248,6 +250,7 @@ function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { toke
           </div>
           <div className="be-vs-caja">
             <CaraACara que={`${a.nombre} al lado de ${b.nombre}`} cabezas={[sinAbrirConElPunto(a.nombre), sinAbrirConElPunto(b.nombre)]} filas={caraACaraDeComidas(a.dia, b.dia, objetivo?.porDia ?? null, objetivo?.peso ?? null)} />
+            {objetivo && objetivo.peso === null ? <p className="be-nota">Sin su peso no se sabe cuántas proteínas son por kilo.</p> : null}
           </div>
         </>
       )}

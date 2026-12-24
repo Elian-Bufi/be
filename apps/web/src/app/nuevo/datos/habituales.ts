@@ -9,13 +9,13 @@
  * Nada se adelanta: la lista cambia recién cuando la API contesta que quedó.
  */
 import { COPY_HABITUALES, todasLasPaginas, type ComidaHabitual, type EditarHabitualRequest, type EjercicioDeCatalogo, type ElementoDeCatalogo, type EstadoDeMarca, type SesionHabitual } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
-import { crearEstante, type EnElEstante, type Estante } from './estante';
+import type { EnElEstante, Estante } from './estante';
 import { conUno, sinUno } from './listas';
-import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 // ─── Las cuatro listas ────────────────────────────────────────────────────────────────────────
 
@@ -44,26 +44,26 @@ export interface ListaDeGuardados<V extends Guardado> extends Lista<V> {
 }
 
 export const EJERCICIOS: ListaDeMarcas<EjercicioDeCatalogo> = {
-  estante: crearEstante(1),
+  estante: estanteDeLaApi(1),
   leer: (token) => api.listarEjerciciosHabituales(token),
   claveDe: (e) => e.exerciseId,
   marcar: (token, exerciseId, state) => api.marcarEjercicioHabitual(token, exerciseId, { state }),
 };
 export const ALIMENTOS: ListaDeMarcas<ElementoDeCatalogo> = {
-  estante: crearEstante(1),
+  estante: estanteDeLaApi(1),
   leer: (token) => api.listarAlimentosHabituales(token),
   claveDe: (a) => a.catalogItemId,
   marcar: (token, catalogItemId, state) => api.marcarAlimentoHabitual(token, catalogItemId, { state }),
 };
 export const SESIONES: ListaDeGuardados<SesionHabitual> = {
-  estante: crearEstante(1),
+  estante: estanteDeLaApi(1),
   leer: (token) => todasLasPaginas((f) => api.listarSesionesHabituales(token, f)),
   claveDe: (s) => s.presetId,
   editar: (token, presetId, cuerpo) => api.editarSesionHabitual(token, presetId, cuerpo),
   guardarDeNuevo: (token, s, intento) => api.guardarSesionHabitual(token, { name: s.name, structure: s.structure, copySuggestedLoads: s.copiedLoads }, intento),
 };
 export const COMIDAS: ListaDeGuardados<ComidaHabitual> = {
-  estante: crearEstante(1),
+  estante: estanteDeLaApi(1),
   leer: (token) => todasLasPaginas((f) => api.listarComidasHabituales(token, f)),
   claveDe: (c) => c.presetId,
   editar: (token, presetId, cuerpo) => api.editarComidaHabitual(token, presetId, cuerpo),
@@ -85,10 +85,7 @@ function useLaLista<V>(cual: Lista<V>, token: string, sesionPerdida: SesionPerdi
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [cual, token, sesionPerdida]);
-  const leida = useDelEstante<readonly V[], PorQueNo>(cual.estante, TODOS, leer);
-  const { releer } = leida;
-  useEffect(() => releer(true), [releer]);
-  return leida;
+  return useDelEstante<readonly V[], PorQueNo>(cual.estante, TODOS, leer, 'de-nuevo');
 }
 
 /** Lo que se está guardando ahora: ese botón espera, y los demás siguen andando. */
@@ -130,12 +127,13 @@ export function useLoMarcado<V>(cual: ListaDeMarcas<V>, token: string, sesionPer
     (v: V, state: EstadoDeMarca, ponerEn: number) =>
       mientras(cual.claveDe(v), async () => {
         const clave = cual.claveDe(v);
+        const dejar = cual.estante.paraDejar();
         const r = await cual.marcar(token, clave, state);
         if (sesionPerdida(r)) return null;
         if (!r.ok) return { noSePudo: porQueNoSeMarco(r) };
         const hay = loQueHay(cual);
         const estabaEn = hay.findIndex((x) => cual.claveDe(x) === clave);
-        cual.estante.dejar(TODOS, state === 'MARKED' ? conUno(hay, v, ponerEn, cual.claveDe) : sinUno(hay, clave, cual.claveDe));
+        dejar(TODOS, state === 'MARKED' ? conUno(hay, v, ponerEn, cual.claveDe) : sinUno(hay, clave, cual.claveDe));
         return { lugar: state === 'MARKED' ? ponerEn : Math.max(0, estabaEn) };
       }),
     [cual, token, sesionPerdida, mientras],
@@ -173,12 +171,12 @@ export function useLoGuardado<V extends Guardado>(cual: ListaDeGuardados<V>, tok
   const intento = useClaveDeIntento();
   /** Si cambió o se quitó en otra pestaña, primero se vuelve a leer la lista: lo que dice el aviso es lo que se ve. */
   const noQuedo = useCallback(
-    async (r: Resultado<unknown>): Promise<NoSePudo | null> => {
+    async (r: Resultado<unknown>, dejar: (clave: string, valor: readonly V[]) => void): Promise<NoSePudo | null> => {
       if (sesionPerdida(r)) return null;
       if (esDeLaApi(r, CAMBIO) || esDeLaApi(r, NO_ESTA)) {
         const como = await cual.leer(token);
         if (sesionPerdida(como)) return null;
-        if (como.ok) cual.estante.dejar(TODOS, como.datos.data);
+        if (como.ok) dejar(TODOS, como.datos.data);
       }
       return { noSePudo: porQueNoSeGuardo(r) };
     },
@@ -187,10 +185,11 @@ export function useLoGuardado<V extends Guardado>(cual: ListaDeGuardados<V>, tok
   const renombrar = useCallback(
     (v: V, name: string) =>
       mientras(v.presetId, async () => {
+        const dejar = cual.estante.paraDejar();
         const r = await cual.editar(token, v.presetId, { expectedVersion: v.version, name });
-        if (!r.ok) return noQuedo(r);
+        if (!r.ok) return noQuedo(r, dejar);
         const quedo = r.datos.data;
-        cual.estante.dejar(
+        dejar(
           TODOS,
           loQueHay(cual).map((x) => (x.presetId === quedo.presetId ? quedo : x)),
         );
@@ -201,11 +200,12 @@ export function useLoGuardado<V extends Guardado>(cual: ListaDeGuardados<V>, tok
   const quitar = useCallback(
     (v: V) =>
       mientras(v.presetId, async () => {
+        const dejar = cual.estante.paraDejar();
         const r = await cual.editar(token, v.presetId, { expectedVersion: v.version, state: 'REMOVED' });
-        if (!r.ok) return noQuedo(r);
+        if (!r.ok) return noQuedo(r, dejar);
         const hay = loQueHay(cual);
         const lugar = hay.findIndex((x) => x.presetId === v.presetId);
-        cual.estante.dejar(TODOS, sinUno(hay, v.presetId, cual.claveDe));
+        dejar(TODOS, sinUno(hay, v.presetId, cual.claveDe));
         return { lugar: Math.max(0, lugar) };
       }),
     [cual, token, mientras, noQuedo],
@@ -213,11 +213,12 @@ export function useLoGuardado<V extends Guardado>(cual: ListaDeGuardados<V>, tok
   const recuperar = useCallback(
     (v: V, lugar: number) =>
       mientras(v.presetId, async () => {
+        const dejar = cual.estante.paraDejar();
         const r = await cual.guardarDeNuevo(token, v, intento.actual(`${v.presetId}|${v.version}`));
         intento.registrar(r);
-        if (!r.ok) return noQuedo(r);
+        if (!r.ok) return noQuedo(r, dejar);
         const quedo = r.datos.data;
-        cual.estante.dejar(TODOS, conUno(loQueHay(cual), quedo, lugar, cual.claveDe));
+        dejar(TODOS, conUno(loQueHay(cual), quedo, lugar, cual.claveDe));
         return { quedo };
       }),
     [cual, token, mientras, noQuedo, intento],

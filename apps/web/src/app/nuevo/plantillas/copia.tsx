@@ -11,7 +11,7 @@ import { useLosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
-import { Ventana } from '../piezas/ventana';
+import { Cancelar, Ventana } from '../piezas/ventana';
 import { copiaDeBe } from './copia-de-be';
 import { ejerciciosDe, leerPlantillaDeBe } from './lectura';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from './nombre';
@@ -53,14 +53,12 @@ export function VentanaDeCopia({ token, sesionPerdida, plantilla, alCerrar }: { 
       bajada={`De «${plantilla.name}». Queda entre las tuyas y la cambiás como quieras.`}
       ancho="chica"
       enviando={guardando}
-      sinGuardar={nombre.trim() !== sugerido}
+      sinGuardar={nombre.trim() !== sugerido ? 'el nombre de tu copia' : null}
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={guardando} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="submit" form={id} className="be-boton" disabled={guardando || !copia}>
+          <Cancelar />
+          <button type="submit" form={id} className="be-boton" aria-disabled={guardando || undefined} disabled={!copia}>
             {guardando ? 'Guardando…' : 'Guardar mi copia'}
           </button>
         </>

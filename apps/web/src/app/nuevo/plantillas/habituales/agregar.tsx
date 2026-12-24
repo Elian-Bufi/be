@@ -139,6 +139,7 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
       </Buscador>
       {falla}
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el catálogo')} reintentar={releer} /> : null}
+      {seVen.length > 0 && fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos')} reintentar={fichas.releer} /> : null}
       {catalogo && !catalogo.completo ? <Falla texto={COPY_CATALOGO_EN_LA_SESION.incompleto(total)} reintentar={() => releer(true)} /> : null}
       {lectura.tipo === 'cargando' ? <EjerciciosQueVienen cuantos={DE_A} /> : null}
       {catalogo && encontrados.length === 0 ? <p className="be-vacio">Ningún ejercicio coincide. Probá con otra palabra o con otro grupo.</p> : null}

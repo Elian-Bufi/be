@@ -7,17 +7,21 @@
 import { COPY_PREPARACION_DE_PLANTILLA as PLT } from '@be/domain';
 import { useState } from 'react';
 import { fecha } from '../../../lib/formato';
-import { useAbrirElEditor } from '../datos/las-tuyas';
+import type { AbrirElEditor } from '../datos/las-tuyas';
 import { useLasVersiones } from '../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
+import { siNoEspera } from '../piezas/si-no-espera';
 import { Ventana } from '../piezas/ventana';
 import { enSesiones } from './lectura';
 
-export function VentanaDeVersiones({ token, sesionPerdida, templateId, nombre, alCerrar }: { token: string; sesionPerdida: SesionPerdida; templateId: string; nombre: string; alCerrar: () => void }) {
+export function VentanaDeVersiones({ token, sesionPerdida, editor, templateId, nombre, alCerrar }: { token: string; sesionPerdida: SesionPerdida; editor: AbrirElEditor; templateId: string; nombre: string; alCerrar: () => void }) {
   const { lectura, releer } = useLasVersiones(token, templateId, sesionPerdida);
   const [error, setError] = useState<string | null>(null);
-  const editor = useAbrirElEditor(token, sesionPerdida, setError);
+  const abrirDesde = (versionId: string) => {
+    setError(null);
+    void editor.nueva(versionId, setError);
+  };
   return (
     <Ventana titulo="Versiones" bajada={nombre} enviando={editor.abriendo} alCerrar={alCerrar}>
       {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
@@ -42,7 +46,7 @@ export function VentanaDeVersiones({ token, sesionPerdida, templateId, nombre, a
                   </h3>
                   <p className="be-nota">{[`Guardada el ${fecha(v.createdAt)}`, enSesiones(v.sessionCount), v.copiedLoads ? 'con cargas de referencia' : 'sin cargas', PLT.planesCreados(v.plansCreated)].join(' · ')}</p>
                 </div>
-                <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={editor.abriendo} onClick={() => void editor.nueva(v.versionId)}>
+                <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(editor.abriendo, () => abrirDesde(v.versionId))}>
                   Crear otra desde esta<span className="visualmente-oculto">: {PLT.version(v.versionNumber)}</span>
                 </button>
               </li>

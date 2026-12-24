@@ -6,7 +6,7 @@
  */
 import { nombreDeZona, normalizarTexto, numero, zonasJuntas, type ComidaHabitual, type Composicion, type SesionHabitual } from '@be/domain';
 import { alimentosDe, leerPlantillaDeComidas, type AlimentosDelCatalogo, type DiaLeido, type Exactos } from '../comidas/lectura';
-import { enEjercicios, enSeries, leerSesion, type SesionLeida, type ZonaDelEjercicio } from '../lectura';
+import { cuantasSeries, enEjercicios, leerSesion, type SesionLeida, type ZonaDelEjercicio } from '../lectura';
 
 // ─── Un ejercicio ─────────────────────────────────────────────────────────────────────────────
 
@@ -17,11 +17,15 @@ export function porPapel(zonas: readonly ZonaDelEjercicio[]): { readonly princip
   return { principales: de('PRIMARY'), acompanan: de('SECONDARY') };
 }
 
-/** Los mismos, para un renglón corto: «Glúteos, Cuádriceps» los principales y, en minúscula, «aductores» los que acompañan. */
+/** «Glúteos, cuádriceps»: en un renglón, con mayúscula solo al empezar. */
+export function enUnRenglon(ids: readonly string[]): string {
+  const juntos = ids.map(nombreDeZona).join(', ').toLowerCase();
+  return juntos.charAt(0).toUpperCase() + juntos.slice(1);
+}
+/** Los mismos, para un renglón corto: «Glúteos, cuádriceps» los principales y «aductores» los que acompañan, que van después. */
 export function musculosEnCorto(zonas: readonly ZonaDelEjercicio[]): { readonly principales: string; readonly acompanan: string } {
   const { principales, acompanan } = porPapel(zonas);
-  const juntos = (ids: readonly string[]) => ids.map(nombreDeZona).join(', ');
-  return { principales: juntos(principales), acompanan: juntos(acompanan).toLowerCase() };
+  return { principales: enUnRenglon(principales), acompanan: enUnRenglon(acompanan).toLowerCase() };
 }
 
 /** De lo que se encontró, primero los que llevan todo lo escrito en el nombre: «sentadilla» también trae los que se le parecen. */
@@ -39,11 +43,11 @@ export const conSuNombre = (nombre: string, motivo: string): string => `«${nomb
 
 export const leerSesionHabitual = (h: Pick<SesionHabitual, 'presetId' | 'structure' | 'exercises'>): SesionLeida => leerSesion(h.structure, h.presetId, h.exercises);
 
-/** «3 ejercicios · 9 series», «2 ejercicios · 2 series · 10 min de cardio». */
+/** «3 ejercicios · 9 series · unos 14 min», «2 ejercicios · 2 series · 10 min de cardio · unos 13 min». */
 export function cuantoLleva(s: SesionLeida): string {
-  const suma = (de: (e: SesionLeida['ejercicios'][number]) => number | null) => s.ejercicios.reduce((n, e) => n + (de(e) ?? 0), 0);
-  const [series, cardio] = [suma((e) => e.efectivas), suma((e) => e.minutosDeCardio)];
-  return [enEjercicios(s.ejercicios.length), series > 0 ? enSeries(series) : null, cardio > 0 ? `${numero(cardio)} min de cardio` : null].filter(Boolean).join(' · ');
+  const cardio = s.ejercicios.reduce((n, e) => n + (e.minutosDeCardio ?? 0), 0);
+  const entero = s.duracion && s.duracion.totalMinutos > cardio ? `unos ${numero(s.duracion.totalMinutos)}\u00a0min` : null;
+  return [enEjercicios(s.ejercicios.length), cuantasSeries(s.ejercicios), cardio > 0 ? `${numero(cardio)}\u00a0min de cardio` : null, entero].filter(Boolean).join(' · ');
 }
 
 /**

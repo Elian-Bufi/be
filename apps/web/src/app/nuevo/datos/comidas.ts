@@ -6,7 +6,8 @@
  * - **Las tuyas** (API-TPL-02) vienen como lista; lo que tiene cada una, de a una (API-TPL-03), con la tapa por verse.
  * - **La composición de los alimentos** (API-CAT) se pide aparte, de a 200: la plantilla guarda qué va, y no qué trae.
  * - **El plan de una persona** (API-NUT-08 y 09) viene con la composición que quedó guardada al activarlo (API-PLN-01).
- * - **Su objetivo** (API-NUT-06) y su último peso (API-OBC-01) se leen al ponerla al lado de alguien o al usarla.
+ * - **Su objetivo** (API-NUT-06) y su último peso (API-OBC-01) se leen al ponerla al lado de alguien o al usarla. Lo de una
+ *   persona se lee cada vez, y lo anterior no se muestra (`personas.ts`).
  * Al cerrar la sesión, o si entra otra cuenta en la misma pestaña, se olvida todo.
  */
 import {
@@ -33,8 +34,8 @@ import { useListaCompleta } from '../../../lib/lista-completa';
 import { proporcionDeclarada } from '../../pro/advisees/nutrition/macros-del-objetivo';
 import type { ObjetivoDelDia } from '../plantillas/comidas/comparacion';
 import { hrefDeUnaDeComidas, RUTA_DE_COMIDAS } from '../plantillas/rutas';
-import { crearEstante, crearEstantePorLotes } from './estante';
-import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+import { crearEstantePorLotes } from './estante';
+import { estanteDeLaApi, porQueNo, useDelEstante, useSigueAca, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 /** El plan de comidas de alguien: el vigente, con lo que aporta cada opción, y si además hay uno en preparación. */
 export interface PlanDeComidasDeHoy {
@@ -49,11 +50,11 @@ export interface ObjetivoDeComidas {
   readonly peso: number | null;
 }
 
-const detalles = crearEstante<PlantillaNutricional, PorQueNo>(4);
-const abiertas = crearEstante<PlantillaNutricional, PorQueNo>(2);
+const detalles = estanteDeLaApi<PlantillaNutricional>(4);
+const abiertas = estanteDeLaApi<PlantillaNutricional>(2);
 const alimentos = crearEstantePorLotes<AlimentoConsultado, PorQueNo>(200);
-const planes = crearEstante<PlanDeComidasDeHoy, PorQueNo>(2);
-const objetivos = crearEstante<ObjetivoDeComidas | null, PorQueNo>(1);
+const planes = estanteDeLaApi<PlanDeComidasDeHoy>(2);
+const objetivos = estanteDeLaApi<ObjetivoDeComidas | null>(1);
 alSalirDeLaSesion(() => {
   detalles.olvidar();
   abiertas.olvidar();
@@ -88,34 +89,36 @@ const claveDelDetalle = (p: Pick<ResumenDePlantillaNutricional, 'templateId' | '
 export function useDetalleDeComidas(token: string, plantilla: Pick<ResumenDePlantillaNutricional, 'templateId' | 'version'> | null, sesionPerdida: SesionPerdida) {
   const templateId = plantilla?.templateId ?? null;
   const leer = useCallback(async () => {
+    const dejar = abiertas.paraDejar();
     const r = await api.consultarPlantillaNutricional(token, templateId ?? '');
     if (sesionPerdida(r)) return null;
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
-    abiertas.dejar(r.datos.data.templateId, r.datos.data);
+    dejar(r.datos.data.templateId, r.datos.data);
     return { tipo: 'lista', valor: r.datos.data } as const;
   }, [templateId, token, sesionPerdida]);
   return useDelEstante<PlantillaNutricional, PorQueNo>(detalles, plantilla ? claveDelDetalle(plantilla) : null, leer);
 }
 
-/** Deja el detalle que devolvió un cambio (el nombre, retirarla): no hace falta volver a pedirlo. */
-function dejarElDetalle(p: PlantillaNutricional): void {
-  detalles.dejar(claveDelDetalle(p), p);
-  abiertas.dejar(p.templateId, p);
+/** Para dejar el detalle que devuelva un cambio (el nombre, retirarla), sin volver a pedirlo. Se toma antes de mandarlo. */
+function paraDejarElDetalle(): (p: PlantillaNutricional) => void {
+  const [enSuTapa, abierta] = [detalles.paraDejar(), abiertas.paraDejar()];
+  return (p) => {
+    enSuTapa(claveDelDetalle(p), p);
+    abierta(p.templateId, p);
+  };
 }
 
 /** La que se abrió. Si ya se había leído, se ve enseguida; al abrirla se vuelve a pedir igual: pudo cambiar en otra pestaña. */
 export function useComidasAbiertas(token: string, templateId: string, sesionPerdida: SesionPerdida) {
   const leer = useCallback(async () => {
+    const dejar = detalles.paraDejar();
     const r = await api.consultarPlantillaNutricional(token, templateId);
     if (sesionPerdida(r)) return null;
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
-    detalles.dejar(claveDelDetalle(r.datos.data), r.datos.data);
+    dejar(claveDelDetalle(r.datos.data), r.datos.data);
     return { tipo: 'lista', valor: r.datos.data } as const;
   }, [templateId, token, sesionPerdida]);
-  const abierta = useDelEstante<PlantillaNutricional, PorQueNo>(abiertas, templateId, leer);
-  const { releer } = abierta;
-  useEffect(() => releer(true), [releer]);
-  return abierta;
+  return useDelEstante<PlantillaNutricional, PorQueNo>(abiertas, templateId, leer, 'de-nuevo');
 }
 
 export interface LosAlimentos {
@@ -173,11 +176,11 @@ export function usePlanDeComidasDeHoy(token: string, personaId: string | null, s
     if (!estimacion.ok) return { tipo: 'falla', motivo: porQueNo(estimacion) } as const;
     return { tipo: 'lista', valor: { vigente: { plan: plan.datos.data, estimacion: estimacion.datos.data }, enPreparacion } } as const;
   }, [token, personaId, sesionPerdida]);
-  return useDelEstante<PlanDeComidasDeHoy, PorQueNo>(planes, personaId, leer);
+  return useDelEstante<PlanDeComidasDeHoy, PorQueNo>(planes, personaId, leer, 'de-cero');
 }
 
 /**
- * El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan. Se vuelve a leer cada vez que se elige.
+ * El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan.
  * Un macro escrito como parte de las calorías (los objetivos viejos) se pasa a gramos con 4, 4 y 9 kcal por gramo.
  */
 export function useObjetivoDeComidas(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
@@ -203,10 +206,7 @@ export function useObjetivoDeComidas(token: string, personaId: string | null, se
       },
     } as const;
   }, [token, personaId, sesionPerdida]);
-  const objetivo = useDelEstante<ObjetivoDeComidas | null, PorQueNo>(objetivos, personaId, leer);
-  const { releer } = objetivo;
-  useEffect(() => releer(true), [releer]);
-  return objetivo;
+  return useDelEstante<ObjetivoDeComidas | null, PorQueNo>(objetivos, personaId, leer, 'de-cero');
 }
 
 /** Después de empezar un plan con alguien, lo leído de esa persona ya no vale. */
@@ -231,6 +231,7 @@ export function useCambiarLasComidas(token: string, sesionPerdida: SesionPerdida
   const cambiar = useCallback(
     async (p: Pick<PlantillaNutricional, 'templateId' | 'version'>, que: Omit<EditarPlantillaRequest, 'expectedVersion'>): Promise<{ readonly quedo: PlantillaNutricional } | { readonly noSePudo: string } | null> => {
       setCambiando(true);
+      const dejarElDetalle = paraDejarElDetalle();
       const r = await api.editarPlantillaNutricional(token, p.templateId, { expectedVersion: p.version, ...que });
       setCambiando(false);
       if (sesionPerdida(r)) return null;
@@ -245,6 +246,7 @@ export function useCambiarLasComidas(token: string, sesionPerdida: SesionPerdida
 
 /** Guardar una nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. */
 export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdida) {
+  const sigueAca = useSigueAca();
   const intento = useClaveDeIntento();
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -252,6 +254,7 @@ export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdi
     if (guardando) return;
     setGuardando(true);
     setError(null);
+    const dejarElDetalle = paraDejarElDetalle();
     // Lo mismo, mandado de nuevo después de un corte, es el mismo intento: no quedan dos.
     const r = await api.crearPlantillaNutricional(token, cuerpo, intento.actual(JSON.stringify(cuerpo)));
     intento.registrar(r);
@@ -260,6 +263,8 @@ export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdi
     if (!r.ok) return setError(porQueNoSeGuardo(r));
     dejarElDetalle(r.datos.data);
     dejarAvisoPara(RUTA_DE_COMIDAS, aviso);
+    // Si mientras se guardaba se fue a otra página, no se la mueve: el aviso la espera cuando vuelva.
+    if (!sigueAca()) return;
     cambiarLaDireccion(hrefDeUnaDeComidas(r.datos.data.templateId), { agregarAlHistorial: true });
   };
   return { guardando, error, guardar };

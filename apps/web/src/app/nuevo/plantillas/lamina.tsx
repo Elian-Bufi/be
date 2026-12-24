@@ -18,7 +18,7 @@ import { FotoDelEjercicio } from '../piezas/foto';
 import { EscalaDePapeles, EscalaDeSeries } from '../piezas/matriz';
 import { useMedida } from '../piezas/usar-medida';
 import { useMirar } from '../piezas/usar-mirar';
-import { enSeries, loQueSeHace, matrizDeLaSemana, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
+import { enSeries, loQueNoSeSabe, loQueSeHace, matrizDeLaSemana, sinMusculos, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
 import { acomodar, lazosDe, musculosDe, musculosDeTodos, quienesTrabajan, rotulosDeLaSemana, rotulosDeLaSesion, trazoDelArco, trazoDelCorchete, VISTAS, type Punto, type Rotulo } from './rotulos';
 import { nivelesDelCuerpo } from './tapa';
 
@@ -45,7 +45,7 @@ export const nivelesDe = (m: PorPapel): NivelesPorZona => new Map([...m.acompana
 export const nivelesPorPapel = (ejercicios: readonly EjercicioLeido[], zonas: ZonasDeLosEjercicios): NivelesPorZona => nivelesDe(musculosDeTodos(ejercicios, zonas));
 
 const cuandoYCuanto = (deCuantas: number) => (series: number, dias: readonly number[]) =>
-  `${enSeries(series)}${deCuantas < 2 ? '' : ` · ${dias.length === deCuantas ? 'todos los días' : `${dias.length === 1 ? 'día' : 'días'} ${enumerarZonas(dias.map((d) => numero(d)))}`}`}`;
+  `${enSeries(series)}${deCuantas < 2 ? '' : ` · ${dias.length === deCuantas ? 'en todas las sesiones' : `${dias.length === 1 ? 'día' : 'días'} ${enumerarZonas(dias.map((d) => numero(d)))}`}`}`;
 /** «remo sentado», de «Remo sentado en polea baja»: alcanza cuando el nombre entero está al lado. */
 const enCorto = (nombre: string): string => nombre.split(/ con | en |, /)[0].toLowerCase();
 
@@ -147,7 +147,7 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
         ))}
       </div>
       <div className="be-lamina__abajo">
-        <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : <DeTodo semana={semana} indice={indice} zonas={zonas} />}</p>
+        <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : ejercicios.estado === 'lista' ? <DeTodo semana={semana} indice={indice} zonas={zonas} /> : ejercicios.estado === 'cargando' ? 'Leyendo sus músculos…' : null}</p>
         {sesion ? <EscalaDePapeles /> : <EscalaDeSeries />}
       </div>
     </div>
@@ -264,17 +264,15 @@ function DeUnMusculo({ rotulo, semana, indice, zonas }: { rotulo: Rotulo; semana
 function DeTodo({ semana, indice, zonas }: { semana: SemanaLeida; indice: number | null; zonas: ZonasDeLosEjercicios }) {
   const suyos = (indice === null ? semana.sesiones : semana.sesiones.slice(indice, indice + 1)).flatMap((s) => s.ejercicios);
   if (suyos.length === 0) return 'Todavía no tiene ejercicios.';
-  const sinMusculos = [...new Set(suyos.filter((e) => musculosDe(e, zonas).principales.length === 0).map((e) => e.nombre.toLowerCase()))];
-  const falta = sinMusculos.length > 0 ? ` Sin músculos cargados: ${enumerarZonas(sinMusculos)}.` : '';
+  const noSeSabe = loQueNoSeSabe(sinMusculos(suyos, zonas));
   if (indice !== null) {
     const m = musculosDeTodos(suyos, zonas);
     return (
       <>
-        {m.principales.length + m.acompanan.length > 0 ? <QueMusculos {...m} /> : null}
-        {falta}
+        {m.principales.length + m.acompanan.length > 0 ? <QueMusculos {...m} /> : null} {noSeSabe}
       </>
     );
   }
   const sinSeries = matrizDeLaSemana(semana, zonas).flatMap((f) => (f.total === 0 ? [f.nombre.toLowerCase()] : []));
-  return `${sinSeries.length === 0 ? 'Trabaja todos los grupos musculares.' : `Sin series en la semana: ${enumerarZonas(sinSeries)}.`}${falta}`;
+  return [sinSeries.length === 0 ? 'Trabaja todos los grupos musculares.' : `${noSeSabe ? 'Sin series contadas' : 'Sin series en la semana'}: ${enumerarZonas(sinSeries)}.`, noSeSabe].filter(Boolean).join(' ');
 }

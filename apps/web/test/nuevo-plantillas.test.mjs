@@ -78,6 +78,20 @@ test('un cardio no tiene series: tiene lo que se indicó', () => {
   assert.deepEqual(e.aparte, [], 'su duración ya está dicha');
 });
 
+test('un ejercicio que todavía no tiene series no es cero: lo contado es de ahí para arriba', () => {
+  const sinSeries = ej('curl', []);
+  assert.equal(leerUna([sinSeries]).ejercicios[0].efectivas, null);
+  const cuantas = (...p) => {
+    const c = L.cuantasSeries(leerUna(p).ejercicios);
+    return c && deCorrido(c);
+  };
+  assert.deepEqual([cuantas(BANCA), cuantas(BANCA, sinSeries), cuantas(sinSeries, BICI), cuantas(BICI)], ['3 series', 'más de 3 series', 'sin series indicadas', null]);
+  const tapa = (...p) => deCorrido(L.renglonDeLaTapa(plantilla(fase('Base', [sesion('A', p)]))));
+  assert.match(tapa(BANCA, sinSeries), /^1 sesión · más de 3 series · /);
+  assert.equal(tapa(), '1 sesión · todavía sin ejercicios');
+  assert.doesNotMatch(tapa(BICI), /serie/, 'un cardio no las lleva');
+});
+
 test('un ejercicio que ya no está en el catálogo se dice, no desaparece', () => {
   const [e] = leerUna([ej('borrado', veces(3, de(10)))]).ejercicios;
   assert.deepEqual([e.nombre, e.disponible, e.exerciseId, e.efectivas], ['Ejercicio que ya no está', false, null, 3]);
@@ -118,6 +132,20 @@ test('un ejercicio sin músculos cargados no suma nada, y si son todos se dice',
   assert.equal(L.trabajoEnPalabras(semana, ZONAS), 'Sus ejercicios no tienen músculos cargados.');
 });
 
+test('de un ejercicio sin músculos cargados no se sabe qué trabaja: se nombra, y no se afirma que un músculo no se trabaja', () => {
+  const semanaDe = (...p) => plantilla(fase('Base', [sesion('A', p)])).semanas[0];
+  const perro = ej('perro', veces(3, de(8)));
+  const semana = semanaDe(BANCA, perro, perro, BICI);
+  assert.deepEqual(L.sinMusculos(semana.sesiones[0].ejercicios, ZONAS), ['bird dog'], 'una vez, y el cardio no cuenta');
+  assert.equal(L.loQueNoSeSabe(['bird dog']), 'No se sabe qué trabaja bird dog: no tiene músculos cargados.');
+  assert.equal(L.loQueNoSeSabe(['bird dog', 'puente']), 'No se sabe qué trabajan bird dog y puente: no tienen músculos cargados.');
+  assert.equal(L.loQueNoSeSabe([]), null);
+  const dice = (s) => deCorrido(L.trabajoEnPalabras(s, ZONAS));
+  assert.match(dice(semana), /Sin series contadas: .*espalda.*\. No se sabe qué trabaja bird dog/);
+  assert.match(dice(semanaDe(BANCA)), /Sin series: /, 'si todos los tienen, se sabe');
+  assert.deepEqual([dice(semanaDe()), dice(semanaDe(BICI)), dice(semanaDe(ej('curl', [])))], ['Todavía no tiene ejercicios.', 'No lleva series: es cardio.', 'No dice cuántas series lleva.']);
+});
+
 test('el color tiene cortes fijos: la misma cantidad se pinta igual en todas', () => {
   assert.deepEqual([0, 0.5, 4.5, 5, 10, 15, 40].map(L.nivelDeLaSemana), [0, 1, 1, 2, 3, 4, 4]);
   assert.deepEqual([0, 1, 4, 7, 10].map(L.nivelDelDia), [0, 1, 2, 3, 4]);
@@ -149,10 +177,23 @@ test('la planilla junta las series iguales que van seguidas, y una columna que n
   assert.equal(sinPausa.descanso, 'sin pausa', 'cero no es una raya');
 });
 
+test('las aproximaciones van en un renglón y se dicen una por una; si cambia el descanso, en dos', () => {
+  const previa = (reps, kg, restSeconds = 60) => de(reps, reps, { setKind: 'WARM_UP', restSeconds, suggestedLoad: kg && { value: kg, unit: 'kg' } });
+  const filas = (...previas) =>
+    L.filasDeSeries(leerUna([ej('banca', [...previas, ...veces(3, de(8, 10))], { restSeconds: 120, suggestedLoad: { value: 80, unit: 'kg' } })]).ejercicios[0]).map((f) => [f.cuantas, f.repeticiones, f.carga && deCorrido(f.carga), deCorrido(f.descanso)]);
+  const EFECTIVAS = [3, '8–10', '80 kg', '2 min'];
+  assert.deepEqual(filas(previa(8, 20), previa(5, 40), previa(3, 60)), [[3, '8, 5 y 3', '20, 40 y 60 kg', '1 min'], EFECTIVAS]);
+  assert.deepEqual(filas(previa(8, 20), previa(8, 40)), [[2, '8', '20 y 40 kg', '1 min'], EFECTIVAS], 'lo que no cambia se dice una vez');
+  assert.deepEqual(filas(previa(8, 20), previa(5, 40, 90)), [[1, '8', '20 kg', '1 min'], [1, '5', '40 kg', '90 s'], EFECTIVAS]);
+  assert.deepEqual(filas(previa(8, 20), previa(5, null)), [[1, '8', '20 kg', '1 min'], [1, '5', null, '1 min'], EFECTIVAS], 'a la que le falta la carga no se le pone la de otra');
+});
+
 // ─── La sesión en su tiempo ───────────────────────────────────────────────────────────────────
 
 test('la sesión dibujada dura lo mismo que la estimada de BE', () => {
-  for (const s of [leerUna([BANCA, BICI]), leerUna([BANCA, ...EN_VUELTAS], { exerciseGroups: BLOQUE })]) {
+  const conAproximacion = [ej('curl', [de(10, 10, { setKind: 'WARM_UP', restSeconds: 45 }), ...veces(3, de(12))], { exerciseGroupId: 'g' }), EN_VUELTAS[1]];
+  const deLasDeBe = PLANTILLAS_DE_BE.flatMap((p) => L.leerPlantillaDeBe(comoLaDaLaApi(p)).semanas.flatMap((s) => s.sesiones));
+  for (const s of [leerUna([BANCA, BICI]), leerUna([BANCA, ...EN_VUELTAS], { exerciseGroups: BLOQUE }), leerUna(conAproximacion, { exerciseGroups: BLOQUE }), ...deLasDeBe]) {
     const minutos = L.enSuTiempo(s).segundos / 60;
     // La cuenta de BE redondea por separado el trabajo, los descansos y el cardio.
     assert.ok(Math.abs(minutos - s.duracion.totalMinutos) <= 1.5, `${minutos} y ${s.duracion.totalMinutos}`);
@@ -169,14 +210,48 @@ test('los de un bloque en vueltas se alternan, y el resto va uno detrás del otr
   assert.equal(curl.desde, s.tramos[0].segundos);
   const enQueOrden = [...curl.series.map((x) => ['curl', x.desde]), ...soga.series.map((x) => ['soga', x.desde])].sort((a, b) => a[1] - b[1]).map(([quien]) => quien);
   assert.deepEqual(enQueOrden, ['curl', 'soga', 'curl', 'soga', 'curl', 'soga']);
-  assert.equal(curl.segundos + soga.segundos, s.tramos[1].segundos);
+  assert.equal(curl.segundos + soga.segundos + 3 * 90, s.tramos[1].segundos, 'y al terminar cada vuelta, su descanso');
   assert.equal(s.tramos[1].desde + s.tramos[1].segundos, s.segundos);
 });
 
 test('en vueltas, el que tiene menos series termina antes y no deja un hueco', () => {
   const s = L.enSuTiempo(leerUna([ej('curl', veces(3, de(12, 12, { restSeconds: 30 })), { exerciseGroupId: 'g' }), ej('soga', [de(12)], { exerciseGroupId: 'g' })], { exerciseGroups: BLOQUE }));
   const series = s.tramos[0].ejercicios.flatMap((e) => e.series.map((x) => x.desde)).sort((a, b) => a - b);
-  assert.deepEqual(series, [0, 90, 150, 240]);
+  assert.deepEqual(series, [0, 90, 240, 420]);
+});
+
+test('las aproximaciones de uno que va en vueltas van antes: después de ellas no se descansa una vuelta', () => {
+  const curl = ej('curl', [de(10, 10, { setKind: 'WARM_UP', restSeconds: 45 }), ...veces(3, de(12))], { exerciseGroupId: 'g' });
+  const s = L.enSuTiempo(leerUna([curl], { exerciseGroups: BLOQUE }));
+  assert.deepEqual(s.tramos[0].ejercicios[0].series.map((x) => x.desde), [0, 95, 245, 395], '50 s de trabajo y 45 de descanso; después, 60 y los 90 de cada vuelta');
+  assert.equal(s.segundos, 95 + 3 * 150);
+});
+
+test('el tiempo se dice si hay algún descanso o un cardio con minutos: con las repeticiones solas saldría corto', () => {
+  const dura = (...a) => leerUna(...a).duracion?.totalMinutos ?? null;
+  assert.equal(dura([ej('banca', veces(4, de(8)))]), null);
+  assert.ok(dura([ej('banca', veces(4, de(8)), { restSeconds: 60 })]) > 0);
+  assert.ok(dura([BICI]) === 15);
+  assert.ok(dura(EN_VUELTAS, { exerciseGroups: BLOQUE }) > 0, 'el de las vueltas también es un descanso');
+});
+
+test('lo que hay que saber para leer los minutos está dicho: cómo van las vueltas y qué no suma', () => {
+  const sin = ej('plancha', [{ repetitions: null, restSeconds: 45 }, { repetitions: null, restSeconds: 45 }]);
+  const s = leerUna([ej('banca', veces(3, de(8))), sin, ...EN_VUELTAS], { exerciseGroups: BLOQUE });
+  assert.deepEqual(L.sobreSuTiempo(s).map(deCorrido), [
+    '«Brazos» va en vueltas: sus ejercicios se alternan, con 90 s de descanso al terminar cada una.',
+    'Sin descanso indicado: press de banca. Su tiempo sale más corto.',
+    '2 series sin repeticiones no suman tiempo.',
+  ]);
+  assert.equal(deCorrido(L.loQueElTiempoNoCuenta([s])), '2 series sin repeticiones no suman tiempo.');
+  assert.equal(L.loQueElTiempoNoCuenta([leerUna([BANCA])]), null);
+});
+
+test('la leyenda dice solo lo que en el dibujo hay', () => {
+  const dice = (conTiempo, ...p) => L.queDicenLasBarras([leerUna(p)], conTiempo);
+  assert.equal(dice(true, BANCA), 'Cada barra es una serie; el aire, el descanso; el alto, qué tan cerca del límite. Hueca, la aproximación.');
+  const sinNada = ej('curl', veces(3, de(12)));
+  assert.equal(dice(false, sinNada), 'Cada barra es una serie. Más suave, sin intensidad indicada. Los descansos no están indicados: no se puede estimar cuánto lleva.');
 });
 
 test('sin descansos no hay tiempo que dibujar: van las series, parejas', () => {
@@ -192,6 +267,9 @@ test('la que llega más cerca del límite se dibuja más alta', () => {
   assert.ok(alto(0) > alto(2) && alto(2) > alto(4) && alto(4) > alto(null, null, true));
   assert.ok(alto(null, 90) > alto(null, 60));
   assert.ok(alto(0) <= 1 && alto(null, 200) <= 1, 'nunca se sale de su lugar');
+  assert.ok(alto(null) <= alto(4) && alto(null) <= alto(null, 50), 'la que no lo dice no se ve más exigente que ninguna que sí');
+  const series = (p) => L.enFila(leerUna([p])).tramos[0].ejercicios[0].series.map((x) => x.sinIntensidad);
+  assert.deepEqual([series(BANCA), series(ej('curl', veces(2, de(12))))], [[false, false, false, false], [true, true]]);
 });
 
 test('la duración se dice en horas y minutos, y un rango de iguales es un solo número', () => {
@@ -220,14 +298,41 @@ test('la indicación de una de BE dice cuántas series lleva; si no empieza así
   assert.equal(L.seriesDeLaIndicacion('Hasta el fallo'), null);
 });
 
-test('las cuatro de BE se leen enteras: con sus series, sus semanas y sin inventarles un tiempo', () => {
+test('las cuatro de BE se leen enteras: con sus series, sus descansos y las aproximaciones que faltan armar', () => {
   for (const p of PLANTILLAS_DE_BE) {
     const leida = L.leerPlantillaDeBe(comoLaDaLaApi(p));
     assert.equal(leida.semanas.length, p.fases.length, p.clave);
     leida.semanas.forEach((s, i) => assert.equal(L.resumenDeLaSemana(s).series, p.fases[i].sesiones.flatMap((x) => x.ejercicios).reduce((n, e) => n + e.series, 0), `${p.clave}, fase ${i + 1}`));
-    assert.equal(L.resumenDeLaSemana(leida.semanas[0]).minutos, null);
-    assert.match(deCorrido(L.renglonDeLaTapa(leida)), /^\d sesiones · \d+ series · \d+ semanas$/, p.clave);
+    const [leidos, definidos] = [leida.semanas.flatMap((s) => s.sesiones.flatMap((x) => x.ejercicios)), p.fases.flatMap((f) => f.sesiones.flatMap((x) => x.ejercicios))];
+    assert.deepEqual(leidos.map((e) => [e.series[0].descanso, e.porArmar]), definidos.map((e) => [e.descanso, e.aproximaciones ?? 0]), p.clave);
+    assert.match(deCorrido(L.renglonDeLaTapa(leida)), /^\d sesiones · \d+ series · \d+(?: a \d+)? min$/, p.clave);
+    assert.match(L.loQueElTiempoNoCuenta(leida.semanas[0].sesiones), /Faltan las aproximaciones/, 'se arman con la carga de cada persona: el tiempo no las cuenta, y se dice');
   }
+});
+
+test('la primera sesión de «Cuerpo completo» dura lo que da la cuenta a mano', () => {
+  const [ejercicios, { duracion }] = [DE_BE.fases[0].sesiones[0].ejercicios, L.leerPlantillaDeBe(comoLaDaLaApi(DE_BE)).semanas[0].sesiones[0]];
+  const repeticiones = (r) => (typeof r === 'number' ? r : (r.min + r.max) / 2);
+  const segundos = ejercicios.reduce((n, e) => n + e.series * (repeticiones(e.repeticiones) * 5 + e.descanso), 0);
+  assert.ok(Math.abs(duracion.totalMinutos - segundos / 60) <= 1, `${duracion.totalMinutos} y ${segundos / 60}`);
+});
+
+test('si Administración la cambió, sus descansos no se saben: dice cuántas semanas dura, no un tiempo inventado', () => {
+  const leida = L.leerPlantillaDeBe({ ...comoLaDaLaApi(DE_BE), version: 99 });
+  assert.equal(L.resumenDeLaSemana(leida.semanas[0]).minutos, null);
+  assert.ok(leida.semanas[0].sesiones.every((s) => s.ejercicios.every((e) => e.series[0].descanso === null && e.porArmar === 0)));
+  assert.match(deCorrido(L.renglonDeLaTapa(leida)), /^\d sesiones · \d+ series · \d+ semanas$/);
+});
+
+test('una plantilla tuya dice cómo avanza cada fase, y cuántas aproximaciones faltan armar', () => {
+  const copia = copiaDeBe(comoLaDaLaApi(DE_BE), versionDe);
+  const exercises = Object.fromEntries([...DEL_CATALOGO.values()].map((e) => [e.exerciseVersionId, { exerciseId: e.exerciseId, exerciseName: e.nombre, available: true }]));
+  const leida = L.leerPlantilla({ name: 'Mi copia', description: null, structure: copia.estructura, exercises, planning: copia.planificacion });
+  assert.ok(leida.semanas.every((s) => /por semana/.test(s.progresion)), leida.semanas.map((s) => s.progresion).join(' | '));
+  const deBe = L.leerPlantillaDeBe(comoLaDaLaApi(DE_BE));
+  const porArmar = (l) => l.semanas.map((s) => s.sesiones.map((x) => x.ejercicios.map((e) => e.porArmar)));
+  assert.deepEqual(porArmar(leida), porArmar(deBe), 'las mismas que dice la de BE');
+  assert.deepEqual(leida.semanas.map((s) => L.resumenDeLaSemana(s).minutos), deBe.semanas.map((s) => L.resumenDeLaSemana(s).minutos), 'y dura lo mismo');
 });
 
 test('la copia de una de BE sale entera: con los descansos, las aproximaciones y la progresión', () => {
@@ -269,7 +374,7 @@ const serieDelPlan = (min, max, mas = {}) => ({ target: { repetitions: min === n
 const delPlan = (id, sets, mas = {}) => ({ prescriptionId: `p-${id}`, exerciseId: id, exerciseVersionId: `v-${id}`, exerciseName: NOMBRES[id], sets, intensity: null, suggestedLoad: null, restSeconds: null, loadBasis: null, repetitionBasis: null, professionalParameters: [], note: null, ...mas });
 const PLAN = {
   planning: { startDate: '2026-12-01', weeks: 4, goal: null, phases: [{ blockId: 'a', weeks: 2 }, { blockId: 'b', weeks: 2 }] },
-  agenda: { sessions: [{ sessionId: 's1', weekdays: [1, 4] }, { sessionId: 's2', weekdays: [4] }, { sessionId: 'otra', weekdays: [6] }] },
+  agenda: { sessions: [{ sessionId: 's1', weekdays: ['THURSDAY', 'MONDAY'] }, { sessionId: 's2', weekdays: ['THURSDAY'] }, { sessionId: 'otra', weekdays: ['SATURDAY'] }] },
   blocks: [
     {
       blockId: 'a',
@@ -292,6 +397,20 @@ test('del plan de una persona se mira la fase de hoy, y sus días salen de la ag
   assert.equal(L.semanaDeHoy(PLAN, leido, '2027-03-01').nombre, 'Fase 1', 'fuera de sus fechas, la primera');
   assert.equal(leido.semanas[0].dias, 2, 'lunes y jueves, aunque sean tres sesiones');
   assert.equal(leido.semanas[1].dias, null, 'sin agenda no se dice');
+});
+
+test('una sesión que se hace dos días está dos veces en su semana, en el orden de los días y con sus series', () => {
+  const conAgenda = (sessions) => L.leerPlan({ ...PLAN, agenda: { sessions } }).semanas[0];
+  const semana = conAgenda([{ sessionId: 's1', weekdays: ['THURSDAY', 'MONDAY'] }, { sessionId: 's2', weekdays: ['TUESDAY'] }]);
+  assert.deepEqual(semana.sesiones.map((s) => s.nombre), ['Rodilla de Ana', 'Día 2', 'Rodilla de Ana'], 'lunes, martes y jueves');
+  assert.equal(semana.dias, 3);
+  const claves = semana.sesiones.flatMap((s) => [s.clave, ...s.ejercicios.map((e) => e.clave)]);
+  assert.equal(new Set(claves).size, claves.length, 'cada vez, con su clave');
+  const [una, dos] = [L.resumenDeLaSemana(conAgenda([])), L.resumenDeLaSemana(semana)];
+  assert.deepEqual([una.sesiones, dos.sesiones, una.series, dos.series], [2, 3, 4, 6]);
+  assert.ok(dos.minutos.total > una.minutos.total);
+  const sinUna = conAgenda([{ sessionId: 's2', weekdays: ['FRIDAY'] }]);
+  assert.deepEqual(sinUna.sesiones.map((s) => s.nombre), ['Día 2', 'Rodilla de Ana'], 'la que no tiene día no se pierde: va al final, una vez');
 });
 
 test('una medida no nombra a nadie; un rótulo o un texto libre, puede', () => {
@@ -335,7 +454,8 @@ test('la flecha dice quién tiene más, y cuánto: verde si es bastante, amarill
 
 test('cara a cara: lo que una no dice es una raya, y lo que ninguna dice no está', () => {
   const tuya = plantilla(fase('Base', [sesion('A', [BANCA]), sesion('B', [ej('sentadilla', veces(4, de(8)), { restSeconds: 90 })])])).semanas[0];
-  const be = L.leerPlantillaDeBe(comoLaDaLaApi(DE_BE)).semanas[0];
+  // Una que cambió Administración: sus descansos no se saben.
+  const be = L.leerPlantillaDeBe({ ...comoLaDaLaApi(DE_BE), version: 99 }).semanas[0];
   const filas = C.caraACara(C.loQueTiene(tuya, ZONAS), C.loQueTiene(be, ZONAS));
   const una = (clave) => filas.find((f) => f.clave === clave);
   assert.deepEqual([una('tiempo').b, una('tiempo').mas], [C.RAYA, null]);
@@ -348,6 +468,20 @@ test('cara a cara: lo que una no dice es una raya, y lo que ninguna dice no est�
   const sinMaximo = C.caraACara(C.loQueTiene(tuya, ZONAS), C.loQueTiene(tuya, ZONAS));
   assert.ok(!sinMaximo.some((f) => f.clave === 'maximo'));
   assert.equal(sinMaximo.at(-1).a, 'espalda, core, pantorrillas');
+});
+
+test('cara a cara, lo que se sabe a medias no gana ni pierde: «más de» no lleva flecha, y un ejercicio sin músculos se nombra', () => {
+  const semana = (...p) => plantilla(fase('Base', [sesion('A', p)])).semanas[0];
+  const filas = (a, b) => C.caraACara(C.loQueTiene(a, ZONAS), C.loQueTiene(b, ZONAS));
+  const una = (l, clave) => l.find((f) => f.clave === clave);
+  const aMedias = filas(semana(BANCA, ej('curl', [])), semana(BANCA));
+  assert.deepEqual([una(aMedias, 'series').a, una(aMedias, 'series').b, una(aMedias, 'series').mas], ['más de 3', '3', null]);
+  assert.equal(una(filas(semana(ej('curl', [])), semana(BANCA)), 'series').a, C.RAYA, 'ninguna dicha no es cero');
+  assert.equal(una(filas(semana(BANCA), semana(BANCA, BANCA)), 'series').mas.lado, 'b');
+  assert.equal(una(aMedias, 'sin-musculos'), undefined);
+  assert.equal(una(aMedias, 'sin-trabajar').que, 'Sin trabajar');
+  const conUno = filas(semana(BANCA, ej('perro', veces(3, de(8)))), semana(BANCA));
+  assert.deepEqual([una(conUno, 'sin-trabajar').que, una(conUno, 'sin-musculos').a, una(conUno, 'sin-musculos').b], ['Sin series contadas', 'bird dog', 'ninguno']);
 });
 
 test('un descanso en promedio se dice en minutos y segundos', () => {
@@ -523,9 +657,36 @@ test('lo que ya está no se pide otra vez, y dos que piden lo mismo esperan la m
   assert.deepEqual(estante.ver('a'), lista(1));
   estante.pedir('a', leer('a'));
   assert.equal(pedidas.length, 1);
-  estante.pedir('a', leer('a'), true);
+  estante.pedir('a', leer('a'), 'de-nuevo');
   assert.equal(pedidas.length, 2);
   assert.deepEqual(estante.ver('a'), lista(1), 'mientras se vuelve a leer, sigue a la vista');
+});
+
+test('lo que se pide de cero no se muestra viejo ni un instante, aunque ya se estuviera leyendo', async () => {
+  const estante = crearEstante(2);
+  const { leer, pedidas } = lectura();
+  estante.pedir('a', leer('a'));
+  pedidas[0].resolver(lista('el plan de ayer'));
+  await respiro();
+  estante.pedir('a', leer('a'), 'de-nuevo');
+  estante.pedir('a', leer('a'), 'de-cero');
+  assert.equal(estante.ver('a').tipo, 'cargando');
+  assert.equal(pedidas.length, 2, 'esperan la misma lectura');
+  pedidas[1].resolver(falla('sin conexión'));
+  await respiro();
+  assert.deepEqual(estante.ver('a'), falla('sin conexión'), 'si no se pudo, se dice: no vuelve el de ayer');
+});
+
+test('si al volver a leer dice que ya no está, lo que se tenía deja de valer', async () => {
+  const estante = crearEstante(1, (motivo) => motivo === 'NO_ESTA');
+  const { leer, pedidas } = lectura();
+  estante.pedir('a', leer('a'));
+  pedidas[0].resolver(lista(1));
+  await respiro();
+  estante.pedir('a', leer('a'), 'de-nuevo');
+  pedidas[1].resolver(falla('NO_ESTA'));
+  await respiro();
+  assert.deepEqual(estante.ver('a'), falla('NO_ESTA'));
 });
 
 test('se piden de a pocas, en el orden en que se pidieron', async () => {
@@ -552,7 +713,7 @@ test('una falla se puede volver a pedir, y si falla releer algo, queda lo que ha
   estante.pedir('a', leer('a'));
   pedidas[1].resolver(lista(1));
   await respiro();
-  estante.pedir('a', leer('a'), true);
+  estante.pedir('a', leer('a'), 'de-nuevo');
   pedidas[2].resolver(falla('sin conexión'));
   await respiro();
   assert.deepEqual(estante.ver('a'), lista(1));
@@ -578,7 +739,7 @@ test('lo que devolvió un cambio no lo pisa una lectura anterior', async () => {
   let avisos = 0;
   const dejarDeMirar = estante.suscribir(() => (avisos += 1));
   estante.pedir('a', leer('a'));
-  estante.dejar('a', 'el nombre nuevo');
+  estante.paraDejar()('a', 'el nombre nuevo');
   pedidas[0].resolver(lista('el nombre viejo'));
   await respiro();
   assert.deepEqual(estante.ver('a'), lista('el nombre nuevo'));
@@ -586,6 +747,16 @@ test('lo que devolvió un cambio no lo pisa una lectura anterior', async () => {
   dejarDeMirar();
   estante.olvidar();
   assert.ok(estante.vuelta() > avisos);
+});
+
+test('un cambio que empezó antes de cerrar la sesión no deja nada en la que sigue', () => {
+  const estante = crearEstante(1);
+  const dejar = estante.paraDejar();
+  estante.olvidar();
+  dejar('a', 'de la cuenta anterior');
+  assert.equal(estante.ver('a'), undefined);
+  estante.paraDejar()('a', 'de esta');
+  assert.deepEqual(estante.ver('a'), lista('de esta'));
 });
 
 test('si se perdió la sesión, no queda nada esperando', async () => {
@@ -626,6 +797,39 @@ const FUENTES = readdirSync(RAIZ, { recursive: true, encoding: 'utf8' })
 
 test('nada del sistema operativo a la vista: ni sus listas, ni sus carteles, ni sus ventanas', () => {
   for (const { archivo, codigo } of FUENTES) assert.doesNotMatch(codigo, /\stitle=|<select\b|<abbr\b|<datalist\b|\b(?:alert|confirm|prompt)\(/, archivo);
+});
+
+test('una ventana con algo escrito tiene «Cancelar», que pregunta igual que la cruz, y nadie cierra por otro lado', () => {
+  const conAlgo = FUENTES.filter((f) => /\ssinGuardar=/.test(f.codigo) && !f.archivo.endsWith('ventana.tsx'));
+  assert.ok(conAlgo.length >= 4, 'nueva, copia, nombre y la de comidas');
+  for (const { archivo, codigo } of conAlgo) {
+    assert.match(codigo, /<Cancelar \/>/, archivo);
+    assert.doesNotMatch(codigo, /onClick=\{(?:alCerrar|\(\) => alCerrar\(\))\}/, `${archivo}: un botón que cierra sin preguntar`);
+  }
+});
+
+test('mientras se manda algo, el botón que se tocó no se apaga: el foco se queda donde estaba', () => {
+  for (const { archivo, codigo } of FUENTES) assert.doesNotMatch(codigo, /type="submit"[^>]*\sdisabled=\{(?:guardando|cambiando|creando|editor\.abriendo)/, archivo);
+});
+
+test('el foco no se pierde cuando algo de la página se va con él: lo cuida el marco, en la hoja de todas las pantallas', () => {
+  const marco = FUENTES.find((f) => f.archivo === 'marco/marco.tsx').codigo;
+  assert.match(marco, /useNoPerderElFoco\(hoja\);/);
+  assert.match(marco, /<main ref=\{hoja\} id="contenido"[^>]*>\s*\{children\}\s*<\/main>/);
+  assert.deepEqual(FUENTES.filter((f) => /useNoPerderElFoco\(/.test(f.codigo)).map((f) => f.archivo).sort(), ['marco/marco.tsx', 'marco/usar-no-perder-el-foco.ts'], 'una sola vez: dos se pelearían por el foco');
+});
+
+test('la tapa por la que se entró se reconoce a la vuelta: cada una dice que lo es y tiene su enlace', () => {
+  for (const archivo of ['plantillas/tapa.tsx', 'plantillas/comidas/tapa.tsx']) {
+    const { codigo } = FUENTES.find((f) => f.archivo === archivo);
+    assert.match(codigo, /<li [^>]*\sdata-tapa>/, archivo);
+    assert.match(codigo, /className="be-tapa__enlace"/, archivo);
+  }
+});
+
+test('el editor se abre desde la página: si se corta la red, cerrar la ventana y volver a tocar es el mismo intento', () => {
+  const quienes = FUENTES.filter((f) => /=\s*useAbrirElEditor\(/.test(f.codigo)).map((f) => f.archivo);
+  assert.deepEqual(quienes.sort(), ['plantillas/acciones.tsx', 'plantillas/lista.tsx']);
 });
 
 test('cada clase que se usa tiene su estilo, y ningún estilo quedó sin uso', () => {

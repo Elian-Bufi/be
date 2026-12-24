@@ -13,10 +13,10 @@ import { Enlace } from '../../../components/enlace';
 import { useAntesDeSalir } from '../../../components/salida-segura';
 import type { EnElEstante } from '../datos/estante';
 import type { AreaDeTrabajo, UnaPersona } from '../datos/personas';
-import { textoDelPorQue, type PorQueNo, type SesionPerdida } from '../datos/usar-estante';
+import { textoDelPorQue, useSigueAca, type PorQueNo, type SesionPerdida } from '../datos/usar-estante';
 import { Falla } from './falla';
 import { ElegirPersona } from './personas';
-import { Ventana } from './ventana';
+import { Cancelar, Ventana } from './ventana';
 
 /** Cómo terminó el pedido de crear el borrador. */
 export type ComoSalio =
@@ -77,6 +77,7 @@ export function VentanaDeUsarla({
 }) {
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
+  const sigueAca = useSigueAca();
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const suObjetivo = objetivo.lectura.tipo === 'lista' ? objetivo.lectura.valor : null;
@@ -91,6 +92,8 @@ export function VentanaDeUsarla({
     if (r.tipo === 'sesion-perdida') return;
     if (r.tipo === 'listo') {
       suArea.alCrearlo(r.aviso);
+      // Si mientras se creaba se fue a otra página, no se la mueve: el borrador ya está en su plan.
+      if (!sigueAca()) return;
       // Sigue «creando» hasta que la página cambia: un segundo toque en el medio no pide otro.
       return antesDeSalir(() => router.push(suArea.hrefDeSuPlan(persona.id)));
     }
@@ -110,10 +113,8 @@ export function VentanaDeUsarla({
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={creando} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="button" className="be-boton" disabled={!persona || !suObjetivo || !libre || creando} onClick={() => void crearElBorrador()}>
+          <Cancelar />
+          <button type="button" className="be-boton" aria-disabled={creando || undefined} disabled={!persona || !suObjetivo || !libre} onClick={() => void crearElBorrador()}>
             {creando ? 'Creando…' : 'Crear el borrador'}
           </button>
         </>

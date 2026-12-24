@@ -520,11 +520,11 @@
     border-color var(--be-rapido);
 }
 
-.be-boton:hover:not(:disabled) {
+.be-boton:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--boton-fondo-activo);
 }
 
-.be-boton:disabled {
+.be-boton:is(:disabled, [aria-disabled='true']) {
   opacity: 0.55;
   cursor: default;
 }
@@ -535,7 +535,7 @@
   color: var(--texto);
 }
 
-.be-boton--secundario:hover:not(:disabled) {
+.be-boton--secundario:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--boton-fondo);
   background: var(--be-velo);
 }
@@ -545,7 +545,7 @@
   color: var(--texto);
 }
 
-.be-boton--quieto:hover:not(:disabled) {
+.be-boton--quieto:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--be-hueco);
 }
 
@@ -569,6 +569,22 @@
   border-radius: 999px;
   background: var(--be-alta);
   scrollbar-width: none;
+}
+
+/* No entran todas: el borde por donde siguen se desvanece. */
+.be-segmento[data-sigue] {
+  --antes: 0rem;
+  --despues: 0rem;
+
+  mask-image: linear-gradient(to right, transparent, black var(--antes), black calc(100% - var(--despues)), transparent);
+}
+
+.be-segmento:is([data-sigue='antes'], [data-sigue='ambos']) {
+  --antes: 2.75rem;
+}
+
+.be-segmento:is([data-sigue='despues'], [data-sigue='ambos']) {
+  --despues: 2.75rem;
 }
 
 .be-segmento--entero {
@@ -1128,6 +1144,20 @@
 }
 
 /* ─── Las secciones de una página ──────────────────────────────────────────────────────────────────────────────── */
+.be-seccion h2[tabindex] {
+  scroll-margin-top: 1.5rem;
+}
+
+/* A un título llega el foco cuando lo que lo tenía se fue: el aro va justo alrededor del texto, sin correrlo ni tapar lo de abajo. */
+.be :is(h1, h2, h3)[tabindex]:focus-visible {
+  width: fit-content;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  outline-width: 2px;
+  outline-offset: -1px;
+}
+
 .be-seccion {
   margin-top: 2rem;
   padding-top: 1.75rem;
@@ -1464,14 +1494,12 @@
 
 .be-mariposa thead th {
   padding: 0.25rem 0.75rem;
-  overflow: hidden;
   color: var(--tenue);
-  font-family: var(--be-eje);
-  font-size: 0.75rem;
-  font-weight: 400;
+  font: 400 0.75rem/1.0625rem var(--be-eje);
   text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  vertical-align: bottom;
 }
 
 .be-mariposa thead th:first-child {
@@ -2117,6 +2145,51 @@
   min-width: 100%;
 }
 
+/* Un ejercicio por renglón: la foto y, a su lado, el nombre arriba de su parte de los minutos. */
+.be-renglones > ol {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-renglones li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-renglones .be-foto {
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 0.875rem;
+}
+
+.be-renglones strong {
+  display: block;
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-renglones .be-pista__tira {
+  display: block;
+  height: 1.5rem;
+  margin-top: 0.375rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--be-calor-2) 7%, transparent);
+}
+
+.be-renglones .be-pista__eje {
+  margin-inline-start: 4.5rem;
+}
+
 /* Los carteles van todos en la misma fila; dónde empieza cada uno lo dice `instrumentos.tsx`. */
 .be-pista > ol {
   display: grid;
@@ -2195,6 +2268,11 @@
   margin-inline-end: 0.375rem;
   border-radius: 3px;
   background: var(--be-calor-2);
+}
+
+/* Sin intensidad indicada, el alto no dice nada: más suave, para que no se lea como una serie más fácil o más difícil. */
+.be-pista__tira i[data-sin-intensidad] {
+  opacity: 0.5;
 }
 
 .be-pista__tira i[data-aproximacion] {
@@ -2542,7 +2620,7 @@
   scrollbar-width: thin;
 }
 
-.be-campo :is(input, textarea):hover:not(:disabled) {
+.be-campo :is(input, textarea):hover:not(:read-only) {
   border-color: var(--boton-fondo);
 }
 
@@ -2550,7 +2628,7 @@
   border-color: var(--error);
 }
 
-.be-campo :is(input, textarea):disabled {
+.be-campo :is(input, textarea):read-only {
   opacity: 0.6;
 }
 
@@ -4157,13 +4235,9 @@
 }
 
 .be-ejercicio__abrir > small {
-  display: -webkit-box;
   margin-top: 0.125rem;
-  overflow: hidden;
   color: var(--tenue);
   font-size: 0.8125rem;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .be-ejercicio__abrir > small > b {

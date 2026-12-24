@@ -7,6 +7,7 @@
 import type { ResumenDePlantillaNutricional } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { alSalirDeLaSesion } from '../../../../lib/al-salir-de-la-sesion';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
@@ -18,9 +19,10 @@ import { Aviso, useAviso } from '../../piezas/aviso';
 import { Desplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
 import { Segmento } from '../../piezas/segmento';
+import { siNoEspera } from '../../piezas/si-no-espera';
 import { CabezaDePlantillas } from '../cabeza';
 import { DE_QUIEN, EN_QUE_ESTADO, esDe, estaEnElEstado, hrefDeLaLista, lasQueSeVen, unoDe, type EnQueEstado, type PlantillaDeLaLista } from '../filtros';
-import { RUTA_DE_COMIDAS as RUTA } from '../rutas';
+import { RUTA_DE_COMIDAS as RUTA, RUTA_DE_PLANTILLAS } from '../rutas';
 import { LadoALadoDeComidas } from './lado-a-lado';
 import type { QueSeMira } from './lectura';
 import { VentanaDeUnaDeComidas } from './nueva';
@@ -51,14 +53,33 @@ export function ListaDeComidas({ token, identidadId, sesionPerdida, parametros }
   const leyendo = estado.tipo === 'cargando';
   /** Sin ninguna plantilla no hay qué filtrar. */
   const vacia = estado.tipo === 'listo' && todas.length === 0;
-  const cuantas = (d: typeof de) => (leyendo ? null : todas.filter((p) => estaEnElEstado(p, ver) && esDe(p, d, favoritas)).length);
+  /** Una lista que no se pudo leer no tiene cero: no se sabe cuántas hay. */
+  const cuantas = (d: typeof de) => (estado.tipo === 'listo' ? todas.filter((p) => estaEnElEstado(p, ver) && esDe(p, d, favoritas)).length : null);
+  /** Hay más de las que se leyeron: se piden con «Ver más». */
+  const faltan = estado.tipo === 'listo' && !estado.completa;
+
+  // Sin el área no hay nada que reintentar: se dice y se ofrece la otra.
+  if (sinArea) {
+    return (
+      <>
+        <Aviso aviso={aviso} alCerrar={cerrar} />
+        <CabezaDePlantillas actual={RUTA} />
+        <div className="be-vacio">
+          <p>Esta parte es de Nutrición, y tu cuenta no tiene esa área.</p>
+          <Enlace href={RUTA_DE_PLANTILLAS} className="be-boton be-boton--secundario">
+            Ver las de entrenamiento
+          </Enlace>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
       <Aviso aviso={aviso} alCerrar={cerrar} />
       <CabezaDePlantillas actual={RUTA}>
-        {vacia ? null : <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, de, v))} deshabilitado={sinArea} />}
-        <button type="button" className="be-boton" disabled={sinArea} onClick={() => setNueva(true)}>
+        {vacia ? null : <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, de, v))} />}
+        <button type="button" className="be-boton" onClick={() => setNueva(true)}>
           <Icono nombre="mas" tamano={18} />
           Nueva plantilla
         </button>
@@ -68,41 +89,36 @@ export function ListaDeComidas({ token, identidadId, sesionPerdida, parametros }
         <h2 id="titulo-de-la-lista" className="visualmente-oculto">
           De comidas
         </h2>
-        {sinArea ? (
-          <p className="be-vacio">Esta parte es de Nutrición, y tu cuenta no tiene esa área.</p>
-        ) : (
-          <>
-            {vacia ? null : (
-              <div className="be-filtros">
-                <Segmento etiqueta="Cuáles" valor={de} opciones={DE_LAS_COMIDAS.map((o) => ({ ...o, cuantas: cuantas(o.valor) }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, v, ver))} />
-                {de === 'favoritas' ? <p className="be-nota">Las favoritas se guardan en este navegador.</p> : null}
-              </div>
-            )}
-            {estado.tipo === 'error' ? <Falla texto={textoDelPorQue(estado.motivo, 'tus plantillas de comidas')} reintentar={() => void recargar()} /> : null}
-            {seVen.length > 0 || leyendo ? (
-              <ul className="be-tapas" aria-busy={leyendo || undefined}>
-                {seVen.map((p) => (
-                  <TapaDeComidas key={p.clave} token={token} sesionPerdida={sesionPerdida} plantilla={p.tuya} favorita={favoritas.has(p.clave)} alAlternar={() => alternar(p.clave)} />
-                ))}
-                {leyendo ? [0, 1, 2].map((i) => <TapaQueViene key={i} />) : null}
-              </ul>
-            ) : estado.tipo === 'listo' ? (
-              <NoHayNinguna deFavoritas={de === 'favoritas'} ver={ver} hayAlguna={todas.length > 0} />
-            ) : null}
-            {estado.tipo === 'listo' && !estado.completa ? (
-              <button type="button" className="be-boton be-boton--secundario be-ver-mas" disabled={estado.actualizando} onClick={() => void verMas()}>
-                {estado.actualizando ? 'Leyendo…' : 'Ver más'}
-              </button>
-            ) : null}
-            {seVen.length > 0 ? (
-              <div className="be-pie-de-tapas">
-                <p className="be-nota">Cada línea es un día posible: una opción de cada comida. Un haz cerrado da casi las mismas calorías elija lo que elija; uno abierto deja mucha diferencia.</p>
-              </div>
-            ) : null}
-          </>
+        {vacia ? null : (
+          <div className="be-filtros">
+            <Segmento etiqueta="Cuáles" valor={de} opciones={DE_LAS_COMIDAS.map((o) => ({ ...o, cuantas: cuantas(o.valor), alMenos: faltan }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, v, ver))} />
+            {de === 'favoritas' ? <p className="be-nota">Las favoritas se guardan en este navegador.</p> : null}
+          </div>
         )}
+        {estado.tipo === 'error' ? <Falla texto={textoDelPorQue(estado.motivo, 'tus plantillas de comidas')} reintentar={() => void recargar()} /> : null}
+        {seVen.length > 0 || leyendo ? (
+          <ul className="be-tapas" aria-busy={leyendo || undefined}>
+            {seVen.map((p) => (
+              <TapaDeComidas key={p.clave} token={token} sesionPerdida={sesionPerdida} plantilla={p.tuya} favorita={favoritas.has(p.clave)} alAlternar={() => alternar(p.clave)} />
+            ))}
+            {leyendo ? [0, 1, 2].map((i) => <TapaQueViene key={i} />) : null}
+          </ul>
+        ) : estado.tipo === 'listo' ? (
+          <NoHayNinguna deFavoritas={de === 'favoritas'} ver={ver} hayAlguna={todas.length > 0} faltan={faltan} />
+        ) : null}
+        {estado.tipo === 'listo' && estado.fallaAlActualizar ? <Falla texto={textoDelPorQue(estado.fallaAlActualizar, faltan ? 'las que faltan' : 'tus plantillas de comidas')} reintentar={() => void recargar()} /> : null}
+        {estado.tipo === 'listo' && !estado.completa ? (
+          <button type="button" className="be-boton be-boton--secundario be-ver-mas" {...siNoEspera(estado.actualizando, () => void verMas())}>
+            {estado.actualizando ? 'Leyendo…' : 'Ver más'}
+          </button>
+        ) : null}
+        {seVen.length > 0 ? (
+          <div className="be-pie-de-tapas">
+            <p className="be-nota">Cada línea es un día posible: una opción de cada comida. Un haz cerrado da casi las mismas calorías elija lo que elija; uno abierto deja mucha diferencia.</p>
+          </div>
+        ) : null}
       </section>
-      {sinArea ? null : <Comparar token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hay={paraComparar} />}
+      <Comparar token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hay={paraComparar} />
       {nueva ? <VentanaDeUnaDeComidas token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} alCerrar={() => setNueva(false)} /> : null}
     </>
   );
@@ -160,8 +176,8 @@ function TapaQueViene() {
   );
 }
 
-function NoHayNinguna({ deFavoritas, ver, hayAlguna }: { deFavoritas: boolean; ver: EnQueEstado; hayAlguna: boolean }) {
-  const que = !hayAlguna ? 'Todavía no tenés ninguna. Se guardan desde el plan de alguien, sin su nombre ni tus notas.' : deFavoritas ? 'Tocá la estrella de una plantilla y queda acá.' : ver === 'retiradas' ? 'No retiraste ninguna.' : 'No tenés ninguna en uso.';
+function NoHayNinguna({ deFavoritas, ver, hayAlguna, faltan }: { deFavoritas: boolean; ver: EnQueEstado; hayAlguna: boolean; faltan: boolean }) {
+  const que = !hayAlguna ? 'Todavía no tenés ninguna. Se guardan desde el plan de alguien, sin su nombre ni tus notas.' : faltan ? 'Entre las que se leyeron no hay ninguna: con «Ver más» se leen las que faltan.' : deFavoritas ? 'Tocá la estrella de una plantilla y queda acá.' : ver === 'retiradas' ? 'No retiraste ninguna.' : 'No tenés ninguna en uso.';
   return (
     <div className="be-vacio">
       <p>{que}</p>

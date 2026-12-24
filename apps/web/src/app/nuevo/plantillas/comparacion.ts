@@ -2,11 +2,11 @@
  * Dos semanas de entrenamiento, una al lado de la otra, en números y sin React (`test/nuevo-plantillas.test.mjs`).
  * - **La flecha dice quién tiene más, no quién es mejor.** Verde si es bastante más (un 20 % o más); amarilla si es un poco
  *   (de un 5 % en adelante). Con menos diferencia no hay flecha.
- * - **Lo que una de las dos no dice se muestra con una raya.** Una Plantilla de BE no trae los descansos: su tiempo no se
- *   estima y no se compara contra cero.
+ * - **Lo que una de las dos no dice se muestra con una raya,** y no se compara contra cero: el tiempo de una que no indica los
+ *   descansos, o las series de una que no dice cuántas son.
  */
 import { numero, type PatronDeMovimiento } from '@be/domain';
-import { enHoras, matrizDeLaSemana, resumenDeLaSemana, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
+import { enHoras, matrizDeLaSemana, resumenDeLaSemana, sinMusculos, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
 
 export type Lado = 'a' | 'b';
 export interface QuienTieneMas {
@@ -33,13 +33,16 @@ export interface LoQueTiene {
   readonly minutos: number | null;
   readonly masLarga: number | null;
   readonly series: number;
+  /** Cuántos ejercicios no dicen cuántas series llevan: con uno, `series` es de ahí para arriba. */
+  readonly sinDecir: number;
   readonly ejercicios: number;
   /** El descanso entre series, en segundos, en promedio de las que lo indican. */
   readonly descanso: number | null;
   readonly enReserva: number | null;
   readonly delMaximo: number | null;
-  /** Los grupos sin una sola serie. */
+  /** Los grupos sin una sola serie contada, y los ejercicios que no se sabe qué trabajan. */
   readonly sinTrabajar: readonly string[];
+  readonly sinMusculos: readonly string[];
 }
 
 const promedio = (l: readonly number[]): number | null => (l.length === 0 ? null : l.reduce((x, y) => x + y, 0) / l.length);
@@ -54,12 +57,14 @@ export function loQueTiene(semana: SemanaLeida, zonas: ZonasDeLosEjercicios): Lo
     minutos: r.minutos?.total ?? null,
     masLarga: r.minutos?.max ?? null,
     series: r.series,
+    sinDecir: r.sinSeries,
     ejercicios: r.ejerciciosDistintos,
     descanso: promedio(series.flatMap((s) => (s.descanso === null ? [] : [s.descanso]))),
     enReserva: promedio(series.flatMap((s) => (s.rir === null ? [] : [s.rir]))),
     // Cada ejercicio pesa por las series que lleva, como en las repeticiones en reserva.
     delMaximo: promedio(ejercicios.flatMap((e) => (e.porcentajeDelMaximo === null ? [] : Array.from({ length: e.efectivas ?? 0 }, () => e.porcentajeDelMaximo as number)))),
     sinTrabajar: matrizDeLaSemana(semana, zonas).flatMap((f) => (f.total === 0 ? [f.nombre.toLowerCase()] : [])),
+    sinMusculos: sinMusculos(ejercicios, zonas),
   };
 }
 
@@ -86,11 +91,12 @@ export function caraACara(a: LoQueTiene, b: LoQueTiene): FilaDeLaComparacion[] {
     const [x, y] = [de(a), de(b)];
     return { clave, que, a: x === null ? RAYA : texto(x), b: y === null ? RAYA : texto(y), mas: conFlecha ? quienTieneMas(x, y) : null };
   };
+  const series = (x: LoQueTiene): string => (x.sinDecir === 0 ? numero(x.series) : x.series === 0 ? RAYA : `más de ${numero(x.series)}`);
   const filas = [
     fila('dias', 'Días por semana', (x) => x.dias, numero),
     fila('tiempo', 'Tiempo por semana', (x) => x.minutos, enHoras),
     fila('larga', 'La sesión más larga', (x) => x.masLarga, enHoras),
-    fila('series', 'Series por semana', (x) => x.series, numero),
+    { clave: 'series', que: 'Series por semana', a: series(a), b: series(b), mas: a.sinDecir + b.sinDecir === 0 ? quienTieneMas(a.series, b.series) : null },
     fila('ejercicios', 'Ejercicios distintos', (x) => x.ejercicios, numero),
     fila('descanso', 'Descanso, en promedio', (x) => x.descanso, enMinutosYSegundos),
     // Estas dos dicen cómo se indica la intensidad: tener más no es tener más trabajo, y van sin flecha.
@@ -98,7 +104,12 @@ export function caraACara(a: LoQueTiene, b: LoQueTiene): FilaDeLaComparacion[] {
     fila('maximo', '% del 1RM', (x) => x.delMaximo, conDecimal, false),
   ];
   const nada = (l: readonly string[]) => (l.length === 0 ? 'ninguno' : l.join(', '));
-  return [...filas.filter((f) => f.a !== RAYA || f.b !== RAYA), { clave: 'sin-trabajar', que: 'Sin trabajar', a: nada(a.sinTrabajar), b: nada(b.sinTrabajar), mas: null }];
+  const noSeSabe = a.sinMusculos.length + b.sinMusculos.length > 0;
+  return [
+    ...filas.filter((f) => f.a !== RAYA || f.b !== RAYA),
+    { clave: 'sin-trabajar', que: noSeSabe ? 'Sin series contadas' : 'Sin trabajar', a: nada(a.sinTrabajar), b: nada(b.sinTrabajar), mas: null },
+    ...(noSeSabe ? [{ clave: 'sin-musculos', que: 'Ejercicios sin músculos cargados', a: nada(a.sinMusculos), b: nada(b.sinMusculos), mas: null }] : []),
+  ];
 }
 
 // ─── Las cuentas de a pares ───────────────────────────────────────────────────────────────────

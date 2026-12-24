@@ -45,9 +45,16 @@ const guardada = (prescriptions, mas = {}, sinEstos = []) => ({
 
 test('una sesión habitual dice cuánto lleva: sus ejercicios, sus series y el cardio aparte', () => {
   const lleva = (...p) => deCorrido(H.cuantoLleva(H.leerSesionHabitual(guardada(p))));
-  assert.equal(lleva(CURL, SOGA), '2 ejercicios · 6 series');
-  assert.equal(lleva(CAMINATA, PERRO), '2 ejercicios · 2 series · 10 min de cardio');
-  assert.equal(lleva(CAMINATA), '1 ejercicio · 10 min de cardio', 'un cardio no tiene series: no son cero');
+  assert.equal(lleva(CURL, SOGA), '2 ejercicios · 6 series', 'sin descansos no se dice un tiempo');
+  assert.equal(lleva(CAMINATA, PERRO), '2 ejercicios · 2 series · 10 min de cardio · unos 14 min', '90 s de series y 90 de descansos: BE redondea cada parte');
+  assert.equal(lleva(CAMINATA), '1 ejercicio · 10 min de cardio', 'un cardio no tiene series: no son cero, y lo que dura ya está dicho');
+  assert.equal(lleva(CURL, { ...SOGA, sets: [] }), '2 ejercicios · más de 3 series');
+});
+
+test('una en vueltas dice cuánto dura, con el descanso que va al terminar cada una', () => {
+  const enVueltas = guardada([CURL, SOGA], { exerciseGroups: [{ kind: 'ROUNDS', label: 'Brazos', rounds: 3, groupId: 'vueltas', restAfterRoundSeconds: 90 }] });
+  // 6 series de 11 repeticiones a 5 segundos, 330 s; y 3 vueltas con 90 s, 270 s.
+  assert.equal(deCorrido(H.cuantoLleva(H.leerSesionHabitual(enVueltas))), '2 ejercicios · 6 series · unos 11 min', 'trabajo y descansos se redondean por separado');
 });
 
 test('las aproximaciones no se cuentan', () => {
@@ -130,8 +137,7 @@ test('los músculos van por su papel, y el que figura de las dos formas es princ
   const { principales, acompanan } = H.porPapel(zonas);
   assert.deepEqual([new Set(principales), acompanan], [new Set(['gluteos', 'cuadriceps']), ['aductores']]);
   const corto = H.musculosEnCorto(zonas);
-  assert.match(corto.principales, /Glúteos/);
-  assert.match(corto.principales, /Cuádriceps/);
+  assert.ok(['Glúteos, cuádriceps', 'Cuádriceps, glúteos'].includes(corto.principales), `mayúscula solo al empezar: ${corto.principales}`);
   assert.equal(corto.acompanan, 'aductores', 'los que acompañan van en minúscula: se distinguen sin el color');
   assert.deepEqual(H.musculosEnCorto([]), { principales: '', acompanan: '' });
 });
@@ -243,7 +249,7 @@ test('la lista cambia recién cuando BE contesta que quedó', () => {
   const datos = sinComentarios(leer('app/nuevo/datos/habituales.ts'));
   for (const tramo of datos.split('mientras(').slice(1)) {
     const contesta = tramo.search(/if \(!r\.ok\)/);
-    const cambia = tramo.indexOf('estante.dejar(TODOS');
+    const cambia = tramo.search(/\bdejar\(TODOS/);
     assert.ok(cambia === -1 || (contesta !== -1 && contesta < cambia), 'primero se mira la respuesta y después se cambia la lista');
   }
 });

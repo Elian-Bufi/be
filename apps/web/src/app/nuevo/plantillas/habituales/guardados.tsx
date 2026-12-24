@@ -15,7 +15,7 @@ import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { siNoEspera } from '../../piezas/si-no-espera';
 import { useSeguirEnLaLista } from '../../piezas/usar-seguir';
-import { Ventana } from '../../piezas/ventana';
+import { Cancelar, Ventana } from '../../piezas/ventana';
 import { VentanaDeNombre } from '../nombre';
 import { conSuNombre } from './lectura';
 
@@ -27,6 +27,8 @@ export interface Cuales<V> {
   readonly bajada: ReactNode;
   /** «tus sesiones habituales»: para decir qué no se pudo leer. */
   readonly que: string;
+  /** Si no se pudo leer lo que llevan (sus fotos, lo que trae cada alimento), se dice arriba de la lista. */
+  readonly falla?: ReactNode;
   readonly siNoHay: string;
   /** Si, después de quitarla, se la podría traer de vuelta. */
   readonly tieneVuelta: (v: V) => boolean;
@@ -74,6 +76,7 @@ export function Guardados<V extends Guardado>({ cuales, guardado, avisar }: { cu
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, cuales.que)} reintentar={releer} /> : null}
       {lectura.tipo === 'cargando' ? <RenglonesQueVienen que={cuales.que} /> : null}
       {lista && lista.length === 0 ? <p className="be-vacio">{cuales.siNoHay}</p> : null}
+      {lista && lista.length > 0 ? cuales.falla : null}
       {lista && lista.length > 0 ? (
         <ul className="be-guardados">
           {lista.map((v) => (
@@ -118,10 +121,10 @@ function EnUnaVentana<V extends Guardado>({ cuales, una, quitando, alQuitar, alR
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" disabled={quitando} onClick={alQuitar}>
+          <button type="button" className="be-boton be-boton--secundario" {...siNoEspera(quitando, alQuitar)}>
             {quitando ? 'Quitando…' : 'Quitar'}
           </button>
-          <button type="button" className="be-boton be-boton--secundario" disabled={quitando} onClick={alRenombrar}>
+          <button type="button" className="be-boton be-boton--secundario" {...siNoEspera(quitando, alRenombrar)}>
             Cambiar el nombre
           </button>
         </>
@@ -141,10 +144,8 @@ function SinVuelta({ una, quitando, alQuitar, alCerrar }: { una: Guardado; quita
       alCerrar={alCerrar}
       pie={
         <>
-          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={quitando} onClick={alCerrar}>
-            Cancelar
-          </button>
-          <button type="button" className="be-boton" disabled={quitando} onClick={alQuitar}>
+          <Cancelar />
+          <button type="button" className="be-boton" {...siNoEspera(quitando, alQuitar)}>
             {quitando ? 'Quitando…' : 'Quitar'}
           </button>
         </>

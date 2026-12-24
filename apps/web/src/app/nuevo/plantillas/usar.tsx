@@ -16,7 +16,7 @@ import { EsperaDeLaPersona, VentanaDeUsarla, type CrearElBorrador, type SuArea }
 import { ClaveDelVs, Senal } from '../piezas/vs';
 import { caraACara, loQueTiene, seriesPorGrupo } from './comparacion';
 import { Mariposa } from './instrumentos';
-import { ejerciciosDe, leerPlan, renglonDeLaTapa, semanaDeHoy, semanaDeLaTapa, type PlantillaLeida } from './lectura';
+import { ejerciciosDe, leerPlan, loQueNoSeSabe, renglonDeLaTapa, semanaDeHoy, semanaDeLaTapa, sinMusculos, type PlantillaLeida } from './lectura';
 import { hrefDeSuPlan, hrefDeSuResumen, RUTA_DE_SU_ENTRENAMIENTO } from './rutas';
 
 const EN_ENTRENAMIENTO: SuArea = {
@@ -81,6 +81,7 @@ function QueCambia({ token, sesionPerdida, vigente, plantilla }: { token: string
   if (!deHoy || !semana || deHoy.sesiones.length === 0) return <p className="be-nota">Su plan de hoy no tiene sesiones: no hay con qué comparar.</p>;
   if (ejercicios.estado === 'falla') return <Falla texto={textoDelPorQue(ejercicios.motivo ?? 'OTRO', 'los músculos de los ejercicios')} reintentar={ejercicios.releer} />;
   if (ejercicios.estado === 'cargando') return <EsperaDeLaPersona />;
+  const noSeSabe = loQueNoSeSabe(sinMusculos([deHoy, semana].flatMap((s) => s.sesiones.flatMap((x) => x.ejercicios)), ejercicios.zonas));
   const filas = caraACara(loQueTiene(deHoy, ejercicios.zonas), loQueTiene(semana, ejercicios.zonas)).filter((f) => SE_COMPARA.has(f.clave));
   return (
     <section className="be-cambia" aria-labelledby="titulo-de-lo-que-cambia">
@@ -116,6 +117,7 @@ function QueCambia({ token, sesionPerdida, vigente, plantilla }: { token: string
       <div>
         <h4>Series por semana</h4>
         <Mariposa que="Series por semana de cada grupo muscular" nombres={['Hoy', 'Plantilla']} filas={seriesPorGrupo(deHoy, semana, ejercicios.zonas)} />
+        {noSeSabe ? <p className="be-nota">{noSeSabe}</p> : null}
       </div>
     </section>
   );

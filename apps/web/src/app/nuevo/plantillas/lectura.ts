@@ -7,20 +7,23 @@
  *   todas sus sesiones contaría lo mismo varias veces. Se mira una, se dice cuál es y se puede elegir otra.
  * - **Las cuentas son las de BE** (`@be/domain`): una serie cuenta 1 en las zonas principales del ejercicio y ½ en las que
  *   acompañan, las aproximaciones no cuentan y la duración es la de `duracionEstimadaDeLaSesion`.
- * - **Lo que no se sabe no es cero.** Un ejercicio sin zonas cargadas o una sesión de BE sin descansos indicados se dicen
- *   como lo que falta; no suman nada en silencio.
+ * - **Lo que no se sabe no es cero.** Un ejercicio sin músculos cargados, uno que no dice cuántas series lleva o una sesión sin
+ *   descansos indicados se dicen como lo que falta; no suman nada en silencio.
  */
 import {
   cardioDe,
   cardioEnPalabras,
   descansoEnPalabras,
+  DIAS_DE_LA_SEMANA,
   distribucionPorMusculo,
   duracionEstimadaDeLaSesion,
+  enumerarZonas,
   ETIQUETA_DE_BASE_DE_CARGA,
   fechasDeLasFases,
   nombreDeLaFase,
   numero,
   PESO_DEL_ROL,
+  progresionEnPalabras,
   ROTULOS_DEL_CARDIO,
   SEGUNDOS_POR_REPETICION,
   type BaseDeCarga,
@@ -34,6 +37,7 @@ import {
   type PlantillaDeEntrenamiento,
 } from '@be/domain';
 import { partesParaLeer } from '../../pro/advisees/training/bloques-en-la-lectura';
+import { definicionDe } from './definicion-de-be';
 
 // ─── Lo leído ─────────────────────────────────────────────────────────────────────────────────
 
@@ -62,8 +66,10 @@ export interface EjercicioLeido {
   /** Falso si el ejercicio ya no está en tu catálogo (o, en una de BE, si no se encontró). */
   readonly disponible: boolean;
   readonly series: readonly SerieLeida[];
-  /** Cuántas son efectivas (sin las aproximaciones); `null` si la indicación no lo dice. */
+  /** Cuántas son efectivas (sin las aproximaciones); `null` si no se indicó: todavía no tiene series, o la indicación no lo dice. */
   readonly efectivas: number | null;
+  /** Cuántas aproximaciones se arman recién con la carga de cada persona: no están entre las series ni en la cuenta del tiempo. */
+  readonly porArmar: number;
   /** «65», si la intensidad se indica en porcentaje de la repetición máxima. */
   readonly porcentajeDelMaximo: number | null;
   /** «3 × 10 · 65 % RM»: la indicación tal como viene escrita, en una de BE. */
@@ -86,6 +92,7 @@ export interface ParteDeLaSesion {
     /** «En vueltas · se alternan 2 ejercicios · 3 vueltas». */
     readonly detalle: string | null;
     readonly enVueltas: boolean;
+    readonly vueltas: number | null;
     /** El descanso al terminar cada vuelta, en segundos, si se indicó. */
     readonly descanso: number | null;
   } | null;
@@ -112,6 +119,7 @@ export interface SemanaLeida {
   readonly progresion: string | null;
   /** Cuántos días de la semana ocupa, si el plan tiene los días puestos; si no, uno por sesión. */
   readonly dias: number | null;
+  /** Todas las de una semana: en el plan de una persona, la que hace dos días está dos veces. */
   readonly sesiones: readonly SesionLeida[];
 }
 
@@ -148,6 +156,18 @@ function loDemas(p: LoDemas, esCardio: boolean, series: readonly SerieLeida[]): 
   };
 }
 
+/** Las que no son de aproximación. Un cardio no lleva; de uno al que todavía no se le pusieron series no se sabe cuántas: `null`, nunca cero. */
+const cuantasEfectivas = (series: readonly SerieLeida[], esCardio: boolean): number | null => (esCardio ? 0 : series.length === 0 ? null : series.filter((x) => !x.aproximacion).length);
+
+/**
+ * Cuánto dura una sesión, si lo indicado alcanza para decirlo: algún descanso, o un cardio con minutos. Con las repeticiones
+ * solas, la cuenta saldría mucho más corta de lo que la sesión es.
+ */
+function duracionDe(s: Pick<SesionLeida, 'ejercicios' | 'partes'>, indicada: Parameters<typeof duracionEstimadaDeLaSesion>[0]): DuracionEstimadaDeLaSesion | null {
+  const alcanza = s.ejercicios.some((e) => (e.minutosDeCardio ?? 0) > 0 || e.series.some((x) => x.descanso !== null)) || s.partes.some((p) => p.bloque !== null && p.bloque.descanso !== null);
+  return alcanza ? duracionEstimadaDeLaSesion(indicada) : null;
+}
+
 /** Las partes de una sesión, con la misma regla que el editor y la aplicación (`partesDeLaSesion`). */
 function enPartes(prescripciones: readonly { readonly exerciseGroupId?: string | null }[], bloques: readonly BloqueParaLeer[] | null | undefined, ejercicios: readonly EjercicioLeido[]): ParteDeLaSesion[] {
   const conLugar = prescripciones.map((p, order) => ({ order, exerciseGroupId: p.exerciseGroupId ?? null }));
@@ -158,12 +178,14 @@ function enPartes(prescripciones: readonly { readonly exerciseGroupId?: string |
     const detalle = p.encabezado.detalle?.startsWith(`${nombre} · `) ? p.encabezado.detalle.slice(nombre.length + 3) : p.encabezado.detalle;
     const guardado = bloques?.find((b) => b.groupId === groupId);
     const enVueltas = guardado?.kind === 'ROUNDS';
-    return { bloque: { nombre, detalle, enVueltas, descanso: enVueltas ? (guardado.restAfterRoundSeconds ?? null) : null }, ejercicios: p.ejercicios.map((x) => ejercicios[x.order]) };
+    return { bloque: { nombre, detalle, enVueltas, vueltas: enVueltas ? (guardado.rounds ?? null) : null, descanso: enVueltas ? (guardado.restAfterRoundSeconds ?? null) : null }, ejercicios: p.ejercicios.map((x) => ejercicios[x.order]) };
   });
 }
 
-/** Una sesión de una plantilla tuya: lo que la serie no dice lo hereda del ejercicio. */
-export function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: PlantillaDeEntrenamiento['exercises']): SesionLeida {
+const SIN_NADA_POR_ARMAR: ReadonlyMap<string, number> = new Map();
+
+/** Una sesión de una plantilla tuya: lo que la serie no dice lo hereda del ejercicio. `porArmar`: cuántas aproximaciones calcula BE de cada uno. */
+export function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: PlantillaDeEntrenamiento['exercises'], porArmar = SIN_NADA_POR_ARMAR): SesionLeida {
   const ejercicios = s.prescriptions.map((p, i): EjercicioLeido => {
     const e = delCatalogo[p.exerciseVersionId];
     const cardio = cardioDe(p);
@@ -186,7 +208,8 @@ export function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: P
       nombre: e?.exerciseName ?? 'Ejercicio que ya no está',
       disponible: e?.available ?? false,
       series,
-      efectivas: series.filter((x) => !x.aproximacion).length,
+      efectivas: cuantasEfectivas(series, cardio !== null),
+      porArmar: cardio || series.some((x) => x.aproximacion) ? 0 : (porArmar.get(p.prescriptionId ?? '') ?? 0),
       porcentajeDelMaximo: p.intensity?.criterion === 'PERCENT_RM' ? p.intensity.target.value : null,
       indicacion: null,
       cardio: cardio ? cardioEnPalabras(cardio) : null,
@@ -195,7 +218,8 @@ export function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: P
       nota: p.note?.trim() || null,
     };
   });
-  return { clave, nombre: s.label, indicaciones: s.instructions?.trim() || null, ejercicios, partes: enPartes(s.prescriptions, s.exerciseGroups, ejercicios), duracion: duracionEstimadaDeLaSesion(s) };
+  const partes = enPartes(s.prescriptions, s.exerciseGroups, ejercicios);
+  return { clave, nombre: s.label, indicaciones: s.instructions?.trim() || null, ejercicios, partes, duracion: duracionDe({ ejercicios, partes }, s) };
 }
 
 /** Una sesión del plan de una persona: la API ya resolvió qué hereda cada serie (`target`). */
@@ -217,7 +241,8 @@ function leerSesionDelPlan(s: SesionDelPlan, clave: string): SesionLeida {
       nombre: p.exerciseName,
       disponible: true,
       series,
-      efectivas: series.filter((x) => !x.aproximacion).length,
+      efectivas: cuantasEfectivas(series, cardio !== null),
+      porArmar: 0,
       porcentajeDelMaximo: p.intensity?.criterion === 'PERCENT_RM' ? p.intensity.target.value : null,
       indicacion: null,
       cardio: cardio ? cardioEnPalabras(cardio) : null,
@@ -226,47 +251,61 @@ function leerSesionDelPlan(s: SesionDelPlan, clave: string): SesionLeida {
       nota: p.note?.trim() || null,
     };
   });
-  return { clave, nombre: s.label, indicaciones: s.instructions?.trim() || null, ejercicios, partes: enPartes(s.prescriptions, s.exerciseGroups, ejercicios), duracion: duracionEstimadaDeLaSesion(s) };
+  const partes = enPartes(s.prescriptions, s.exerciseGroups, ejercicios);
+  return { clave, nombre: s.label, indicaciones: s.instructions?.trim() || null, ejercicios, partes, duracion: duracionDe({ ejercicios, partes }, s) };
 }
 
 /** Una plantilla tuya. Cada fase es una semana; si se organiza en microciclos, cada microciclo lo es. */
 export function leerPlantilla(p: Pick<PlantillaDeEntrenamiento, 'name' | 'description' | 'structure' | 'exercises' | 'planning'>): PlantillaLeida {
+  const porArmar = new Map((p.planning?.warmUps ?? []).flatMap((w) => (w.mode === 'FROM_WORKING_LOAD' ? [[w.prescriptionId, w.workingLoadShares.length] as const] : [])));
   const semanas = p.structure.blocks.flatMap((b, i): SemanaLeida[] => {
     const nombre = nombreDeLaFase(b.label, i);
     const deLaFase = p.planning?.phases.find((f) => f.blockId === b.blockId)?.weeks ?? null;
+    const progresion = p.planning?.progressions?.flatMap((x) => (x.blockId === b.blockId ? [progresionEnPalabras(x, 'kg')] : [])).join(' · ') || null;
     const microciclos = b.microcycles ?? [];
     if (microciclos.length === 0) {
-      return [{ clave: `f${i}`, nombre, proposito: b.purpose?.trim() || null, semanas: deLaFase, progresion: null, dias: null, sesiones: (b.sessions ?? []).map((s, j) => leerSesion(s, `f${i}-s${j}`, p.exercises)) }];
+      return [{ clave: `f${i}`, nombre, proposito: b.purpose?.trim() || null, semanas: deLaFase, progresion, dias: null, sesiones: (b.sessions ?? []).map((s, j) => leerSesion(s, `f${i}-s${j}`, p.exercises, porArmar)) }];
     }
     return microciclos.map((m, k) => ({
       clave: `f${i}-m${k}`,
       nombre: `${nombre} · ${m.label}`,
       proposito: m.purpose?.trim() || b.purpose?.trim() || null,
       semanas: null,
-      progresion: null,
+      progresion,
       dias: null,
-      sesiones: m.sessions.map((s, j) => leerSesion(s, `f${i}-m${k}-s${j}`, p.exercises)),
+      sesiones: m.sessions.map((s, j) => leerSesion(s, `f${i}-m${k}-s${j}`, p.exercises, porArmar)),
     }));
   });
   return { de: 'TUYA', nombre: p.name, descripcion: p.description?.trim() || null, semanas };
 }
 
-/** El plan vigente de una persona, para ponerlo al lado de una plantilla. Los días salen de su agenda, si los tiene puestos. */
+/**
+ * El plan vigente de una persona, para ponerlo al lado de una plantilla. Los días salen de su agenda, si los tiene puestos: una
+ * sesión que hace lunes y jueves va dos veces en su semana, con sus series y su tiempo, y una sin día, una vez (como en
+ * `distribucionPorMusculo`).
+ */
 export function leerPlan(p: Pick<PlanConObjetivos, 'blocks' | 'agenda' | 'planning'>): PlantillaLeida {
-  const dias = (sesiones: readonly SesionDelPlan[]): number | null => {
-    const ids = new Set(sesiones.map((s) => s.sessionId));
-    const puestos = new Set((p.agenda?.sessions ?? []).filter((s) => ids.has(s.sessionId)).flatMap((s) => s.weekdays));
-    return puestos.size > 0 ? puestos.size : null;
-  };
+  const susDias = (s: SesionDelPlan): number[] => [...new Set((p.agenda?.sessions ?? []).filter((x) => x.sessionId === s.sessionId).flatMap((x) => x.weekdays))].map((d) => DIAS_DE_LA_SEMANA.indexOf(d));
+  const dias = (sesiones: readonly SesionDelPlan[]): number | null => new Set(sesiones.flatMap(susDias)).size || null;
+  const enLaSemana = (sesiones: readonly SesionDelPlan[], de: string): SesionLeida[] =>
+    sesiones
+      .flatMap((s, j) => {
+        const puestos = susDias(s);
+        return (puestos.length > 0 ? puestos : [SIN_DIA]).map((dia, v) => ({ dia, sesion: leerSesionDelPlan(s, `${de}-s${j}${v > 0 ? `v${v}` : ''}`) }));
+      })
+      .sort((a, b) => a.dia - b.dia)
+      .map((x) => x.sesion);
   const semanas = p.blocks.flatMap((b, i): SemanaLeida[] => {
     const nombre = nombreDeLaFase(b.label, i);
     if (b.microcycles.length === 0) {
-      return [{ clave: `f${i}`, nombre, proposito: b.purpose, semanas: p.planning?.phases.find((f) => f.blockId === b.blockId)?.weeks ?? null, progresion: null, dias: dias(b.sessions), sesiones: b.sessions.map((s, j) => leerSesionDelPlan(s, `f${i}-s${j}`)) }];
+      return [{ clave: `f${i}`, nombre, proposito: b.purpose, semanas: p.planning?.phases.find((f) => f.blockId === b.blockId)?.weeks ?? null, progresion: null, dias: dias(b.sessions), sesiones: enLaSemana(b.sessions, `f${i}`) }];
     }
-    return b.microcycles.map((m, k) => ({ clave: `f${i}-m${k}`, nombre: `${nombre} · ${m.label}`, proposito: m.purpose, semanas: null, progresion: null, dias: dias(m.sessions), sesiones: m.sessions.map((s, j) => leerSesionDelPlan(s, `f${i}-m${k}-s${j}`)) }));
+    return b.microcycles.map((m, k) => ({ clave: `f${i}-m${k}`, nombre: `${nombre} · ${m.label}`, proposito: m.purpose, semanas: null, progresion: null, dias: dias(m.sessions), sesiones: enLaSemana(m.sessions, `f${i}-m${k}`) }));
   });
   return { de: 'TUYA', nombre: '', descripcion: null, semanas };
 }
+/** Las que no tienen día van al final, en su orden. */
+const SIN_DIA = DIAS_DE_LA_SEMANA.length;
 
 /** En qué fase del plan está hoy, si sus fechas lo dicen; si no, la primera con sesiones. */
 export function semanaDeHoy(p: Pick<PlanConObjetivos, 'blocks' | 'planning'>, leido: PlantillaLeida, hoy: string): SemanaLeida | null {
@@ -285,8 +324,9 @@ export function seriesDeLaIndicacion(texto: string): { readonly series: number; 
   return { series: Number(m[1]), repeticiones: { min, max: m[3] ? Number(m[3]) : min } };
 }
 
-/** Una plantilla de BE. Sus indicaciones no traen descansos: la duración no se estima (no se inventa un descanso). */
+/** Una plantilla de BE. Los descansos y las aproximaciones salen de su definición; si Administración la cambió, no se saben y no se inventan. */
 export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
+  const definicion = definicionDe(t);
   return {
     de: 'BE',
     nombre: t.name,
@@ -301,13 +341,15 @@ export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
       sesiones: f.sessions.map((s, j): SesionLeida => {
         const ejercicios = s.exercises.map((e, k): EjercicioLeido => {
           const dicho = seriesDeLaIndicacion(e.prescription);
+          const definido = definicion?.fases[i].sesiones[j].ejercicios[k];
           return {
             clave: `f${i}-s${j}-${k}`,
             exerciseId: e.exerciseId,
             nombre: e.name,
             disponible: e.exerciseId !== null,
-            series: dicho ? Array.from({ length: dicho.series }, () => ({ aproximacion: false, repeticiones: dicho.repeticiones, rir: null, descanso: null, carga: null })) : [],
+            series: dicho ? Array.from({ length: dicho.series }, () => ({ aproximacion: false, repeticiones: dicho.repeticiones, rir: null, descanso: definido?.descanso ?? null, carga: null })) : [],
             efectivas: dicho ? dicho.series : null,
+            porArmar: definido?.aproximaciones ?? 0,
             porcentajeDelMaximo: e.oneRepMaxShare,
             indicacion: e.prescription,
             cardio: null,
@@ -317,7 +359,9 @@ export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
             nota: null,
           };
         });
-        return { clave: `f${i}-s${j}`, nombre: s.label, indicaciones: null, ejercicios, partes: ejercicios.map((e) => ({ bloque: null, ejercicios: [e] })), duracion: null };
+        const partes = ejercicios.map((e) => ({ bloque: null, ejercicios: [e] }));
+        const indicada = { prescriptions: ejercicios.map((e) => ({ sets: e.series.map((x) => ({ repetitions: x.repeticiones, restSeconds: x.descanso })) })) };
+        return { clave: `f${i}-s${j}`, nombre: s.label, indicaciones: null, ejercicios, partes, duracion: duracionDe({ ejercicios, partes }, indicada) };
       }),
     })),
   };
@@ -348,6 +392,15 @@ export type Grupo = (typeof GRUPOS)[number];
 export type ClaveDeGrupo = Grupo['clave'];
 
 const zonasDelEjercicio = (e: EjercicioLeido, zonas: ZonasDeLosEjercicios): readonly ZonaDelEjercicio[] => (e.exerciseId ? (zonas.get(e.exerciseId) ?? []) : []);
+
+/** Los que no tienen músculos cargados, cada uno una vez: no se sabe qué trabajan. Un cardio no lleva series, y no cuenta. */
+export const sinMusculos = (ejercicios: readonly EjercicioLeido[], zonas: ZonasDeLosEjercicios): string[] => [...new Set(ejercicios.filter((e) => !e.cardio && zonasDelEjercicio(e, zonas).length === 0).map((e) => e.nombre.toLowerCase()))];
+/** «No se sabe qué trabaja press de banca: no tiene músculos cargados.»; `null` si todos los tienen. */
+export function loQueNoSeSabe(sinCargar: readonly string[]): string | null {
+  if (sinCargar.length === 0) return null;
+  const uno = sinCargar.length === 1;
+  return `No se sabe qué ${uno ? 'trabaja' : 'trabajan'} ${enumerarZonas(sinCargar)}: no ${uno ? 'tiene' : 'tienen'} músculos cargados.`;
+}
 
 /** Cuánto cuenta una serie de este ejercicio en un grupo: 1 si alguna de sus zonas es principal, ½ si acompaña, 0 si no lo toca. */
 export const pesoEnElGrupo = (e: EjercicioLeido, grupo: Grupo, zonas: ZonasDeLosEjercicios): number =>
@@ -425,16 +478,21 @@ export function resumenDeLaSemana(semana: SemanaLeida): ResumenDeLaSemana {
 /** Cuánto lleva hacer una serie: la cuenta de BE, con el punto medio de un rango. Sin repeticiones indicadas, no se sabe. */
 export const segundosDeLaSerie = (s: SerieLeida): number => (s.repeticiones ? ((s.repeticiones.min + s.repeticiones.max) / 2) * SEGUNDOS_POR_REPETICION : 0);
 
+/** Si dice qué tan cerca del límite va: con repeticiones en reserva o con porcentaje del máximo. */
+const diceLaIntensidad = (s: SerieLeida, porcentajeDelMaximo: number | null): boolean => s.rir !== null || porcentajeDelMaximo !== null;
+
 /**
  * El alto con el que se dibuja una serie: qué tan cerca del límite se indica. Con repeticiones en reserva, la que llega a
- * cero es la más alta; con porcentaje del máximo, la más pesada. Sin ninguna de las dos, una altura media.
+ * cero es la más alta; con porcentaje del máximo, la más pesada. Sin ninguna de las dos no se sabe: va baja y más suave
+ * (`sinIntensidad`), para que no parezca más exigente que una que sí lo dice.
  */
 export function altoDeLaSerie(s: SerieLeida, porcentajeDelMaximo: number | null): number {
   if (s.aproximacion) return 0.32;
-  if (s.rir !== null) return 0.52 + (4 - Math.min(4, Math.max(0, s.rir))) * 0.12;
-  if (porcentajeDelMaximo !== null) return 0.52 + (Math.min(100, Math.max(50, porcentajeDelMaximo)) - 50) * 0.0096;
-  return 0.7;
+  if (s.rir !== null) return ALTO_MINIMO + (4 - Math.min(4, Math.max(0, s.rir))) * 0.12;
+  if (porcentajeDelMaximo !== null) return ALTO_MINIMO + (Math.min(100, Math.max(50, porcentajeDelMaximo)) - 50) * 0.0096;
+  return ALTO_MINIMO;
 }
+const ALTO_MINIMO = 0.52;
 
 export interface SerieEnElTiempo {
   /** Desde cuándo y cuánto, en segundos desde que empieza la sesión. */
@@ -442,6 +500,8 @@ export interface SerieEnElTiempo {
   readonly segundos: number;
   readonly alto: number;
   readonly aproximacion: boolean;
+  /** No se indicó qué tan cerca del límite va: su alto no dice nada. */
+  readonly sinIntensidad: boolean;
 }
 export interface EjercicioEnElTiempo {
   readonly ejercicio: EjercicioLeido;
@@ -469,50 +529,96 @@ interface Paso {
   readonly ocupa: number;
   readonly serie: Omit<SerieEnElTiempo, 'desde'> | null;
 }
-/** Pone una cosa detrás de la otra, en el orden en que se hacen: en un bloque en vueltas, una serie de cada uno por vuelta. */
-function enOrden(s: SesionLeida, pasosDe: (e: EjercicioLeido) => readonly Paso[]): SesionEnElTiempo {
+/**
+ * Pone una cosa detrás de la otra, en el orden en que se hacen: en un bloque en vueltas, una serie de cada uno por vuelta y, al
+ * terminarla, su descanso (`conDescansos`). Si alguno lleva aproximaciones, van antes: las vueltas son las últimas pasadas.
+ */
+function enOrden(s: SesionLeida, conDescansos: boolean, pasosDe: (e: EjercicioLeido) => readonly Paso[]): SesionEnElTiempo {
   let ahora = 0;
-  const poner = (juntos: readonly EjercicioLeido[]): TramoDeLaSesion => {
+  const poner = (juntos: readonly EjercicioLeido[], vueltas = 0, alTerminarCadaUna = 0): TramoDeLaSesion => {
     const desde = ahora;
     const cadaUno = juntos.map((ejercicio, i) => ({ ejercicio, pasos: pasosDe(ejercicio), turno: juntos.length > 1 ? i : null, empieza: null as number | null, segundos: 0, series: [] as SerieEnElTiempo[] }));
-    const vueltas = Math.max(0, ...cadaUno.map((e) => e.pasos.length));
-    for (let vuelta = 0; vuelta < vueltas; vuelta += 1) {
+    const pasadas = Math.max(vueltas, ...cadaUno.map((e) => e.pasos.length));
+    for (let pasada = 0; pasada < pasadas; pasada += 1) {
       for (const e of cadaUno) {
-        const paso = e.pasos[vuelta];
+        const paso = e.pasos[pasada];
         if (!paso) continue;
         e.empieza ??= ahora;
         if (paso.serie) e.series.push({ ...paso.serie, desde: ahora });
         e.segundos += paso.ocupa;
         ahora += paso.ocupa;
       }
+      if (pasadas - pasada <= vueltas) ahora += alTerminarCadaUna;
     }
     return { desde, segundos: ahora - desde, ejercicios: cadaUno.map(({ ejercicio, turno, empieza, segundos, series }) => ({ ejercicio, desde: empieza ?? desde, segundos, series, turno })) };
   };
-  const tramos = s.partes.flatMap((p) => (p.bloque?.enVueltas ? [poner(p.ejercicios)] : p.ejercicios.map((e) => poner([e]))));
+  const tramos = s.partes.flatMap(({ bloque, ejercicios }) => (bloque?.enVueltas ? [conDescansos ? poner(ejercicios, bloque.vueltas ?? 0, bloque.descanso ?? 0) : poner(ejercicios)] : ejercicios.map((e) => poner([e]))));
   return { segundos: ahora, tramos };
 }
 
+/** Cómo se dibuja una serie, dure lo que dure. */
+const comoSeVe = (x: SerieLeida, e: EjercicioLeido): Omit<SerieEnElTiempo, 'desde' | 'segundos'> => ({
+  alto: altoDeLaSerie(x, e.porcentajeDelMaximo),
+  aproximacion: x.aproximacion,
+  sinIntensidad: !x.aproximacion && !diceLaIntensidad(x, e.porcentajeDelMaximo),
+});
+
 /**
- * Una sesión puesta en el tiempo: cada serie con lo que lleva hacerla y, después, su descanso. `null` si no se indicó ningún
- * descanso ni un cardio con minutos: se ven las series, no el tiempo.
+ * Una sesión puesta en el tiempo: cada serie con lo que lleva hacerla y, después, su descanso. `null` si no se puede estimar
+ * cuánto dura (`duracionDe`): se ven las series, no el tiempo.
  */
 export function enSuTiempo(s: SesionLeida): SesionEnElTiempo | null {
-  if (!s.ejercicios.some((e) => (e.minutosDeCardio ?? 0) > 0 || e.series.some((x) => x.descanso !== null))) return null;
-  return enOrden(s, (e) => {
+  if (!s.duracion) return null;
+  return enOrden(s, true, (e) => {
     if (e.cardio) {
       const segundos = (e.minutosDeCardio ?? 0) * 60;
-      return segundos > 0 ? [{ ocupa: segundos, serie: { segundos, alto: 0.6, aproximacion: false } }] : [];
+      return segundos > 0 ? [{ ocupa: segundos, serie: { segundos, alto: 0.6, aproximacion: false, sinIntensidad: false } }] : [];
     }
     return e.series.map((x) => {
       const segundos = segundosDeLaSerie(x);
-      return { ocupa: segundos + (x.descanso ?? 0), serie: { segundos, alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion } };
+      return { ocupa: segundos + (x.descanso ?? 0), serie: { segundos, ...comoSeVe(x, e) } };
     });
   });
 }
 
 /** Las mismas series, parejas y una detrás de la otra: para cuando no hay un tiempo que dibujar. Acá `segundos` es solo el lugar que ocupan. */
 export const enFila = (s: SesionLeida): SesionEnElTiempo =>
-  enOrden(s, (e) => (e.series.length === 0 ? [{ ocupa: 10, serie: null }] : e.series.map((x) => ({ ocupa: 10, serie: { segundos: 6, alto: altoDeLaSerie(x, e.porcentajeDelMaximo), aproximacion: x.aproximacion } }))));
+  enOrden(s, false, (e) => (e.series.length === 0 ? [{ ocupa: 10, serie: null }] : e.series.map((x) => ({ ocupa: 10, serie: { segundos: 6, ...comoSeVe(x, e) } }))));
+
+/** «1 serie sin repeticiones no suma tiempo.» */
+const seriesQueNoSuman = (n: number): string => (n === 1 ? '1\u00a0serie sin repeticiones no suma tiempo.' : `${numero(n)}\u00a0series sin repeticiones no suman tiempo.`);
+const FALTAN_LAS_POR_ARMAR = 'Faltan las aproximaciones: se arman con la carga de cada persona.';
+const hayPorArmar = (sesiones: readonly SesionLeida[]): boolean => sesiones.some((s) => s.ejercicios.some((e) => e.porArmar > 0));
+
+/** Qué quiere decir el dibujo de las sesiones de una semana: solo lo que en esa semana hay. */
+export function queDicenLasBarras(sesiones: readonly SesionLeida[], conTiempo: boolean): string {
+  const series = sesiones.flatMap((s) => s.ejercicios.flatMap((e) => e.series.map((x) => comoSeVe(x, e))));
+  return [
+    `Cada barra es una serie${conTiempo ? '; el aire, el descanso' : ''}${series.some((x) => !x.aproximacion && !x.sinIntensidad) ? '; el alto, qué tan cerca del límite' : ''}.`,
+    series.some((x) => x.aproximacion) ? 'Hueca, la aproximación.' : null,
+    series.some((x) => x.sinIntensidad) ? 'Más suave, sin intensidad indicada.' : null,
+    conTiempo ? null : 'Los descansos no están indicados: no se puede estimar cuánto lleva.',
+    hayPorArmar(sesiones) ? FALTAN_LAS_POR_ARMAR : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Lo que hace falta saber para leer los minutos de una sesión: cómo van las vueltas y qué quedó afuera de la cuenta. */
+export function sobreSuTiempo(s: SesionLeida): string[] {
+  const enVueltas = s.partes.flatMap((p) => (p.bloque?.enVueltas ? [{ ...p.bloque, ejercicios: p.ejercicios }] : []));
+  const sinDescanso = s.ejercicios.filter((e) => !enVueltas.some((b) => b.ejercicios.includes(e)) && e.series.length > 1 && e.series.every((x) => x.descanso === null)).map((e) => e.nombre.toLowerCase());
+  return [
+    ...enVueltas.map((b) => `«${b.nombre}» va en vueltas: sus ejercicios se alternan${b.descanso ? `, con ${descansoEnPalabras(b.descanso).replaceAll(' ', '\u00a0')} de descanso al terminar cada una` : ''}.`),
+    ...(sinDescanso.length > 0 ? [`Sin descanso indicado: ${enumerarZonas(sinDescanso)}. Su tiempo sale más corto.`] : []),
+    ...(s.duracion && s.duracion.seriesSinRepeticiones > 0 ? [seriesQueNoSuman(s.duracion.seriesSinRepeticiones)] : []),
+  ];
+}
+/** Lo que el tiempo de toda una semana deja afuera, en un renglón; `null` si no falta nada. */
+export function loQueElTiempoNoCuenta(sesiones: readonly SesionLeida[]): string | null {
+  const sinRepeticiones = sesiones.reduce((n, s) => n + (s.duracion?.seriesSinRepeticiones ?? 0), 0);
+  return [sinRepeticiones > 0 ? seriesQueNoSuman(sinRepeticiones) : null, hayPorArmar(sesiones) ? FALTAN_LAS_POR_ARMAR : null].filter(Boolean).join(' ') || null;
+}
 
 // ─── La planilla ──────────────────────────────────────────────────────────────────────────────
 
@@ -555,10 +661,24 @@ export const COLUMNAS = [
 ] as const;
 export type ClaveDeColumna = (typeof COLUMNAS)[number]['clave'];
 
-/** Las series iguales que van seguidas, juntas en una fila. Lo que no se indicó es `null`: se ve una raya, no un cero. */
+/**
+ * Las series iguales que van seguidas, juntas en una fila. Lo que no se indicó es `null`: se ve una raya, no un cero. Las
+ * aproximaciones van juntas aunque cambien de una a otra, y se dicen una por una («3 de aproximación, 8, 5 y 3»); si cambia su
+ * descanso, van en filas distintas.
+ */
 export type FilaDeSeries = { readonly cuantas: number; readonly aproximacion: boolean } & Readonly<Record<ClaveDeColumna, string | null>>;
+const vanJuntas = (a: FilaDeSeries, b: FilaDeSeries): boolean =>
+  a.aproximacion === b.aproximacion && COLUMNAS.every(({ clave }) => a[clave] === b[clave] || (a.aproximacion && clave !== 'descanso' && a[clave] !== null && b[clave] !== null));
+/** «8, 5 y 3», «20, 40 y 60 kg»: lo que tienen todos iguales se dice una vez, y la unidad también. */
+function cadaUna(valores: readonly (string | null)[]): string | null {
+  const [primero] = valores;
+  if (primero === null || valores.every((v) => v === primero)) return primero;
+  const partes = valores.map((v) => /^([\d.,–]+)(.*)$/.exec(v ?? ''));
+  const cola = partes[0]?.[2];
+  return cola !== undefined && partes.every((p) => p?.[2] === cola) ? `${enumerarZonas(partes.map((p) => p![1]))}${cola}` : enumerarZonas(valores.map((v) => v ?? 'sin indicar'));
+}
 export function filasDeSeries(e: EjercicioLeido): FilaDeSeries[] {
-  const filas: FilaDeSeries[] = [];
+  const grupos: FilaDeSeries[][] = [];
   for (const s of e.series) {
     const repeticiones = repeticionesEnTexto(s);
     const una: FilaDeSeries = {
@@ -570,11 +690,11 @@ export function filasDeSeries(e: EjercicioLeido): FilaDeSeries[] {
       carga: s.carga,
       descanso: s.descanso === null ? null : s.descanso === 0 ? 'sin pausa' : descansoEnPalabras(s.descanso),
     };
-    const ultima = filas[filas.length - 1];
-    if (ultima && ultima.aproximacion === una.aproximacion && COLUMNAS.every((c) => ultima[c.clave] === una[c.clave])) filas[filas.length - 1] = { ...ultima, cuantas: ultima.cuantas + 1 };
-    else filas.push(una);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && vanJuntas(ultimo[ultimo.length - 1], una)) ultimo.push(una);
+    else grupos.push([una]);
   }
-  return filas;
+  return grupos.map((g) => COLUMNAS.reduce<FilaDeSeries>((fila, { clave }) => ({ ...fila, [clave]: cadaUna(g.map((x) => x[clave])) }), { ...g[0], cuantas: g.length }));
 }
 export const columnasDe = (s: SesionLeida): (typeof COLUMNAS)[number][] => {
   const filas = s.ejercicios.flatMap(filasDeSeries);
@@ -586,6 +706,14 @@ export const enSesiones = (n: number): string => cuantos(n, 'sesión', 'sesiones
 export const enEjercicios = (n: number): string => cuantos(n, 'ejercicio', 'ejercicios');
 export const enSeries = (n: number): string => cuantos(n, 'serie', 'series');
 export const enSemanas = (n: number): string => cuantos(n, 'semana', 'semanas');
+/** «3 aproximaciones antes, según la carga»: las que BE arma recién con la de cada persona. */
+export const enAproximaciones = (n: number): string => `${cuantos(n, 'aproximación', 'aproximaciones')} antes, según la carga`;
+/** «27 series»; «más de 27 series» si alguno no dice cuántas lleva. `null` si no hay ninguna que decir: es todo cardio. */
+export function cuantasSeries(ejercicios: readonly EjercicioLeido[]): string | null {
+  const dichas = ejercicios.reduce((n, e) => n + (e.efectivas ?? 0), 0);
+  if (ejercicios.some((e) => e.efectivas === null)) return dichas === 0 ? 'sin series indicadas' : `más de ${enSeries(dichas)}`;
+  return dichas === 0 ? null : enSeries(dichas);
+}
 /** «30 a 43 min», «30 min». El número y su unidad van unidos: al partir el renglón, no se separan. */
 const enMinutos = (n: number): string => `${numero(n)}\u00a0min`;
 export const rangoDeMinutos = (m: { readonly min: number; readonly max: number }): string => (m.min === m.max ? enMinutos(m.min) : `${numero(m.min)}\u00a0a\u00a0${enMinutos(m.max)}`);
@@ -597,9 +725,8 @@ export function enHoras(minutos: number): string {
 }
 
 /**
- * El renglón de la tapa: «4 sesiones · 47 series · 30 a 43 min». Una de BE no trae los descansos y su duración no se estima:
- * dice cuántas semanas dura. Con más de una fase, los números son los de la primera: el pie de la lista lo dice, y el
- * detalle muestra las otras.
+ * El renglón de la tapa: «4 sesiones · 47 series · 30 a 43 min». Si su duración no se puede estimar, dice cuántas semanas dura.
+ * Con más de una fase, los números son los de la primera: el pie de la lista lo dice, y el detalle muestra las otras.
  */
 export function renglonDeLaTapa(p: PlantillaLeida): string {
   const semana = semanaDeLaTapa(p);
@@ -608,7 +735,7 @@ export function renglonDeLaTapa(p: PlantillaLeida): string {
   const semanas = p.semanas.reduce<number | null>((n, s) => (n === null || s.semanas === null ? null : n + s.semanas), 0);
   return [
     enSesiones(r.sesiones),
-    r.sinSeries === 0 ? enSeries(r.series) : `más de ${enSeries(r.series)}`,
+    r.ejerciciosDistintos === 0 ? 'todavía sin ejercicios' : cuantasSeries(semana.sesiones.flatMap((s) => s.ejercicios)),
     r.minutos ? rangoDeMinutos(r.minutos) : null,
     !r.minutos && semanas ? enSemanas(semanas) : null,
   ]
@@ -618,10 +745,15 @@ export function renglonDeLaTapa(p: PlantillaLeida): string {
 
 /** Lo mismo que muestran el cuerpo y la tabla de una tapa, en palabras: para el lector de pantalla. */
 export function trabajoEnPalabras(semana: SemanaLeida, zonas: ZonasDeLosEjercicios): string {
+  const ejercicios = semana.sesiones.flatMap((s) => s.ejercicios);
+  const conSeries = ejercicios.filter((e) => !e.cardio);
+  if (conSeries.length === 0) return ejercicios.length === 0 ? 'Todavía no tiene ejercicios.' : 'No lleva series: es cardio.';
+  if (conSeries.every((e) => zonasDelEjercicio(e, zonas).length === 0)) return 'Sus ejercicios no tienen músculos cargados.';
+  const noSeSabe = loQueNoSeSabe(sinMusculos(ejercicios, zonas));
   const matriz = matrizDeLaSemana(semana, zonas);
   const trabajados = matriz.filter((f) => f.total > 0);
-  if (trabajados.length === 0) return 'Sus ejercicios no tienen músculos cargados.';
+  if (trabajados.length === 0) return ['No dice cuántas series lleva.', noSeSabe].filter(Boolean).join(' ');
   const sin = matriz.filter((f) => f.total === 0).map((f) => f.nombre.toLowerCase());
   const lista = trabajados.map((f) => `${f.nombre.toLowerCase()}, ${enSeries(f.total)} por semana en ${cuantos(f.porDia.filter((n) => n > 0).length, 'día', 'días')}`).join('; ');
-  return `Trabaja ${lista}.${sin.length > 0 ? ` Sin series: ${sin.join(', ')}.` : ''}`;
+  return [`Trabaja ${lista}.`, sin.length > 0 ? `${noSeSabe ? 'Sin series contadas' : 'Sin series'}: ${sin.join(', ')}.` : null, noSeSabe].filter(Boolean).join(' ');
 }

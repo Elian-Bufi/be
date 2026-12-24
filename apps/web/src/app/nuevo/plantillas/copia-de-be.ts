@@ -1,8 +1,7 @@
 /**
  * «Hacer mi copia» de una Plantilla de BE: lo que se guarda como plantilla tuya, sin React (`test/nuevo-plantillas.test.mjs`).
  *
- * La lista de BE (API-TPB-01) trae cada ejercicio con su indicación escrita («3 × 10 · 65 % RM»), sin los descansos, las
- * series de aproximación ni la progresión. Eso está en la definición de BE que viene con la página (`PLANTILLAS_DE_BE`):
+ * Lo que la lista de BE no trae está en la definición que viene con la página (`definicion-de-be.ts`):
  * - **Si lo que llegó es esa misma definición,** la copia sale entera, armada con la misma cuenta que un plan nuevo.
  * - **Si no** (la creó o la cambió Administración), sale lo que se lee y se dice qué falta: nada se inventa.
  *
@@ -10,15 +9,13 @@
  */
 import {
   armarPlantillaDeBe,
-  plantillaDeBe,
   referenciaDelEjercicioDeBe,
-  renglonDelEjercicioDeBe,
   type EjercicioResuelto,
   type EstructuraDePlanDeEntrenamientoEntrada,
   type PlanificacionDeLaPlantilla,
-  type PlantillaDeBe,
   type PlantillaDeBeApi,
 } from '@be/domain';
+import { definicionDe } from './definicion-de-be';
 import { seriesDeLaIndicacion } from './lectura';
 
 export interface CopiaDeBe {
@@ -30,22 +27,10 @@ export interface CopiaDeBe {
   readonly entera: boolean;
 }
 
-/** Si lo que mandó la API es la definición que viene con la página: las mismas fases, sesiones e indicaciones, en orden. */
-const esLaMisma = (s: PlantillaDeBe, t: PlantillaDeBeApi): boolean =>
-  s.fases.length === t.phases.length &&
-  s.fases.every((f, i) => {
-    const sesiones = t.phases[i].sessions;
-    return (
-      f.semanas === t.phases[i].weeks &&
-      f.sesiones.length === sesiones.length &&
-      f.sesiones.every((x, j) => x.ejercicios.length === sesiones[j].exercises.length && x.ejercicios.every((e, k) => renglonDelEjercicioDeBe(e) === sesiones[j].exercises[k].prescription))
-    );
-  });
-
 /** `versionDe`: la versión vigente de un ejercicio del catálogo, o `null` si no está. */
 export function copiaDeBe(t: PlantillaDeBeApi, versionDe: (exerciseId: string) => string | null): CopiaDeBe {
-  const definicion = plantillaDeBe(t.key, t.version);
-  if (definicion && esLaMisma(definicion, t)) {
+  const definicion = definicionDe(t);
+  if (definicion) {
     const catalogo = new Map<string, EjercicioResuelto>();
     definicion.fases.forEach((f, i) =>
       f.sesiones.forEach((s, j) =>

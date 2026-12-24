@@ -13,7 +13,7 @@ import { Corre } from '../piezas/corre';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { useMedida } from '../piezas/usar-medida';
 import { LoQueSeHace } from './lamina';
-import { columnasDe, filasDeSeries, type EjercicioLeido, type SesionLeida } from './lectura';
+import { columnasDe, enAproximaciones, filasDeSeries, type EjercicioLeido, type SesionLeida } from './lectura';
 
 /** Desde cuántos rem entran el nombre y sus números en el mismo renglón. */
 const CON_EL_NOMBRE_AL_LADO = 34;
@@ -36,6 +36,7 @@ export function Planilla({ sesion, ejercicios, token, sesionPerdida }: { sesion:
                 <Icono nombre="aviso" tamano={15} /> Ya no está en el catálogo
               </small>
             )}
+            {e.porArmar > 0 ? <small>{enAproximaciones(e.porArmar)}</small> : null}
             {e.aparte.map((a) => (
               <small key={a}>{a}</small>
             ))}

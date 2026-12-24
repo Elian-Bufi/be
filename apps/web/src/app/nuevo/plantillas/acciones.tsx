@@ -17,6 +17,7 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { cambiosDe, useAbrirElEditor, useCambiarla, usePreparaciones } from '../datos/las-tuyas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import type { AvisoDeLaPagina } from '../piezas/aviso';
+import { siNoEspera } from '../piezas/si-no-espera';
 import { SU_PLAN_CAMBIO, type CrearElBorrador } from '../piezas/usarla';
 import { VentanaDeCopia } from './copia';
 import type { PlantillaLeida } from './lectura';
@@ -44,12 +45,20 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
   const { token, sesionPerdida } = cuenta;
   const { avisar, fallar } = pagina;
   const preparaciones = usePreparaciones(token, sesionPerdida);
-  const editor = useAbrirElEditor(token, sesionPerdida, fallar);
+  const editor = useAbrirElEditor(token, sesionPerdida);
   const { cambiando, cambiar } = useCambiarla(token, sesionPerdida);
   const intento = useClaveDeIntento();
   const [ventana, setVentana] = useState<'nombre' | 'versiones' | 'usar' | null>(null);
   const cerrar = () => setVentana(null);
   const retirada = plantilla.state === 'ARCHIVED';
+  const crearOtra = () => {
+    fallar(null);
+    void editor.nueva(plantilla.versionId, fallar);
+  };
+  const editar = () => {
+    fallar(null);
+    void editor.editar(plantilla.templateId, fallar);
+  };
 
   const ponerla = async (p: PlantillaDeEntrenamiento, state: PlantillaDeEntrenamiento['state'], alQuedar: (p: PlantillaDeEntrenamiento) => AvisoDeLaPagina) => {
     fallar(null);
@@ -83,27 +92,22 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
         texto="Más"
         acciones={[
           { clave: 'nombre', texto: 'Cambiar el nombre', icono: <Icono nombre="texto" tamano={18} />, detalle: 'Y la descripción', alElegir: () => setVentana('nombre') },
-          { clave: 'otra', texto: 'Crear otra desde esta', icono: <Icono nombre="duplicar" tamano={18} />, detalle: 'Se abre una copia; esta no se toca', alElegir: () => void editor.nueva(plantilla.versionId) },
+          { clave: 'otra', texto: 'Crear otra desde esta', icono: <Icono nombre="duplicar" tamano={18} />, detalle: 'Se abre una copia; esta no se toca', alElegir: crearOtra },
           { clave: 'versiones', texto: 'Versiones', icono: <Icono nombre="linea-de-tiempo" tamano={18} />, detalle: 'Todas las que guardaste', alElegir: () => setVentana('versiones') },
           ...(retirada ? [] : [{ clave: 'retirar', texto: 'Retirar', icono: <Icono nombre="oculto" tamano={18} />, detalle: 'Deja de ofrecerse; no se borra', alElegir: () => void retirarla() }]),
         ]}
       />
-      {retirada ? (
-        <button type="button" className="be-boton" disabled={cambiando} onClick={() => void usarlaDeNuevo(plantilla)}>
-          Volver a ponerla en uso
+      {retirada ? null : (
+        <button type="button" className="be-boton be-boton--secundario" {...siNoEspera(editor.abriendo || cambiando, editar)}>
+          {editor.abriendo ? 'Abriendo…' : cambiosDe(preparaciones, plantilla.templateId) ? 'Retomar los cambios' : 'Editar'}
         </button>
-      ) : (
-        <>
-          <button type="button" className="be-boton be-boton--secundario" disabled={editor.abriendo || cambiando} onClick={() => void editor.editar(plantilla.templateId)}>
-            {editor.abriendo ? 'Abriendo…' : cambiosDe(preparaciones, plantilla.templateId) ? 'Retomar los cambios' : 'Editar'}
-          </button>
-          <button type="button" className="be-boton" disabled={cambiando || !tieneSesiones(leida)} onClick={() => setVentana('usar')}>
-            Usarla con alguien
-          </button>
-        </>
       )}
+      {/* Es siempre el mismo botón: al volver a ponerla en uso, el foco queda en él. */}
+      <button type="button" className="be-boton" disabled={!retirada && !tieneSesiones(leida)} {...siNoEspera(cambiando, () => (retirada ? void usarlaDeNuevo(plantilla) : setVentana('usar')))}>
+        {retirada ? 'Volver a ponerla en uso' : 'Usarla con alguien'}
+      </button>
       {ventana === 'nombre' ? <VentanaDeNombre plantilla={plantilla} cambiando={cambiando} cambiar={cambiar} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
-      {ventana === 'versiones' ? <VentanaDeVersiones token={token} sesionPerdida={sesionPerdida} templateId={plantilla.templateId} nombre={plantilla.name} alCerrar={cerrar} /> : null}
+      {ventana === 'versiones' ? <VentanaDeVersiones token={token} sesionPerdida={sesionPerdida} editor={editor} templateId={plantilla.templateId} nombre={plantilla.name} alCerrar={cerrar} /> : null}
       {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={plantilla.copiedLoads ? 'Las cargas de referencia pasan al borrador: revisalas para esta persona.' : null} crear={crear} alCerrar={cerrar} /> : null}
     </>
   );

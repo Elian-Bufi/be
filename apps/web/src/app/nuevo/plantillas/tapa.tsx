@@ -23,6 +23,7 @@ import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import {
   distribucionDeLaSemana,
   ejerciciosDe,
+  enEjercicios,
   enSesiones,
   leerPlantilla,
   leerPlantillaDeBe,
@@ -31,6 +32,7 @@ import {
   nivelDelDia,
   renglonDeLaTapa,
   semanaDeLaTapa,
+  sinMusculos,
   trabajoEnPalabras,
   type PlantillaLeida,
   type SemanaLeida,
@@ -140,7 +142,8 @@ function Tapa({
 }) {
   const id = useId();
   const semana = leida ? semanaDeLaTapa(leida) : null;
-  const conDibujo = semana && semana.sesiones.length > 0 && ejercicios.estado !== 'cargando';
+  const conDibujo = semana && semana.sesiones.length > 0 && ejercicios.estado === 'lista';
+  const sinCargar = conDibujo ? sinMusculos(semana.sesiones.flatMap((s) => s.ejercicios), ejercicios.zonas).length : 0;
   const sello = <SelloDeQuien de={de} retirada={retirada} />;
   return (
     <li ref={referencia} className={`be-tapa${retirada ? ' be-tapa--retirada' : ''}`} data-tapa>
@@ -166,6 +169,12 @@ function Tapa({
         <p className="be-tapa__aviso">
           <Icono nombre="borrador" tamano={15} />
           {aviso}
+        </p>
+      ) : null}
+      {sinCargar > 0 ? (
+        <p className="be-tapa__aviso">
+          <Icono nombre="sin-datos" tamano={15} />
+          {enEjercicios(sinCargar)} sin músculos cargados
         </p>
       ) : null}
       <p id={`${id}-trabajo`} className="visualmente-oculto">

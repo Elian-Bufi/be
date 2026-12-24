@@ -8,7 +8,7 @@
  */
 import type { PlantillaDeBeApi, PlantillaDeEntrenamiento } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { useALaVista } from '../../../lib/medios';
 import { useFavoritas } from '../datos/favoritas';
@@ -27,7 +27,7 @@ import { AccionesDeUnaDeBe, AccionesDeUnaPropia, type DeLaPagina } from './accio
 import { HuellaDeLaSemana, SesionesEnSuTiempo } from './instrumentos';
 import { LadoALado } from './lado-a-lado';
 import { Lamina } from './lamina';
-import { ejerciciosDe, enSemanas, enSeries, enSesiones, leerPlantilla, leerPlantillaDeBe, matrizDeLaSemana, rangoDeMinutos, resumenDeLaSemana, semanaDeLaTapa, type PlantillaLeida, type SemanaLeida } from './lectura';
+import { cuantasSeries, ejerciciosDe, enSemanas, enSesiones, leerPlantilla, leerPlantillaDeBe, matrizDeLaSemana, rangoDeMinutos, resumenDeLaSemana, semanaDeLaTapa, type PlantillaLeida, type SemanaLeida } from './lectura';
 import { volverALaLista } from './lista';
 import { Planilla } from './planilla';
 import { hrefDeUnaDeBe, hrefDeUnaPropia, RUTA_DE_PLANTILLAS } from './rutas';
@@ -62,7 +62,13 @@ export function PlantillaPropiaAbierta({ templateId, ...cuenta }: Cuenta & { tem
   );
 }
 
-const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya', `versión ${p.versionNumber}`, ...(p.copiedLoads ? ['con cargas de referencia'] : []), `actualizada el ${elDia(p.updatedAt)}`];
+const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [
+  p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya',
+  `versión ${p.versionNumber}`,
+  ...(p.copiedLoads ? ['con cargas de referencia'] : []),
+  ...(p.origin ? ['guardada desde un plan'] : []),
+  `actualizada el ${elDia(p.updatedAt)}`,
+];
 
 // ─── Una de BE ────────────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +77,7 @@ export function PlantillaDeBeAbierta({ clave, ...cuenta }: Cuenta & { clave: str
   const plantilla = lectura.tipo === 'lista' ? (lectura.valor.find((p) => p.key === clave) ?? null) : null;
   const leida = useMemo(() => (plantilla ? leerPlantillaDeBe(plantilla) : null), [plantilla]);
   const paraComparar = useMemo(() => ({ tuyas: [], deBe: plantilla ? [plantilla] : [] }), [plantilla]);
-  if (lectura.tipo === 'falla') return <NoSeAbrio href={volverALaLista()} texto={textoDelPorQue(lectura.motivo, 'las plantillas de BE')} reintentar={releer} />;
+  if (lectura.tipo === 'falla') return <NoSeAbrio href={volverALaLista()} texto={textoDelPorQue(lectura.motivo, 'las plantillas de BE')} reintentar={lectura.motivo === 'SIN_AREA' ? null : releer} />;
   if (lectura.tipo === 'cargando') return <Espera />;
   if (!plantilla || !leida) return <NoSeAbrio href={volverALaLista()} texto="Esa plantilla de BE ya no está." reintentar={null} />;
   return (
@@ -126,6 +132,19 @@ function Abierta({
   const ejercicios = useLosEjercicios(token, useMemo(() => ejerciciosDe([leida]), [leida]), sesionPerdida);
   const filas = useMemo(() => (semana ? matrizDeLaSemana(semana, ejercicios.zonas) : []), [semana, ejercicios.zonas]);
   const comunes = { token, sesionPerdida, ejercicios };
+  // «Serie por serie», al lado de una sesión, lleva a su tabla.
+  const tabla = useRef<HTMLHeadingElement>(null);
+  const irALaTabla = useRef(false);
+  useEffect(() => {
+    if (!irALaTabla.current) return;
+    irALaTabla.current = false;
+    tabla.current?.focus({ preventScroll: true });
+    // La lámina de esa sesión toma su medida en el primer cuadro: hasta entonces, la tabla no está en su lugar.
+    let cuadro = requestAnimationFrame(() => {
+      cuadro = requestAnimationFrame(() => tabla.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [indice]);
   return (
     <>
       <Aviso aviso={aviso} alCerrar={cerrar} />
@@ -163,7 +182,9 @@ function Abierta({
           </section>
           {sesion ? (
             <section className="be-seccion" aria-labelledby="titulo-de-la-planilla">
-              <h2 id="titulo-de-la-planilla">Serie por serie</h2>
+              <h2 ref={tabla} id="titulo-de-la-planilla" tabIndex={-1}>
+                Serie por serie
+              </h2>
               {sesion.indicaciones ? <p className="be-indicaciones">{sesion.indicaciones}</p> : null}
               {sesion.ejercicios.length > 0 ? <Planilla sesion={sesion} {...comunes} /> : <p className="be-nota">Sin ejercicios todavía: se completan al usarla con alguien.</p>}
             </section>
@@ -172,16 +193,18 @@ function Abierta({
             semana={semana}
             elegida={indice}
             alElegir={(i) => {
+              irALaTabla.current = true;
               mirar(semana.clave, i + 1);
-              window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
             }}
             {...comunes}
           />
-          <section className="be-seccion" aria-labelledby="titulo-de-la-huella">
-            <h2 id="titulo-de-la-huella">La huella de la semana</h2>
-            <p className="be-nota">Una barra es una serie. La hueca, media: el músculo acompaña.</p>
-            <HuellaDeLaSemana semana={semana} filas={filas} />
-          </section>
+          {ejercicios.estado === 'lista' ? (
+            <section className="be-seccion" aria-labelledby="titulo-de-la-huella">
+              <h2 id="titulo-de-la-huella">La huella de la semana</h2>
+              <p className="be-nota">Una barra es una serie. La hueca, media: el músculo acompaña.</p>
+              <HuellaDeLaSemana semana={semana} filas={filas} />
+            </section>
+          ) : null}
           <AlLadoDeHoy token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hay={paraComparar} clave={clave} />
         </>
       )}
@@ -189,12 +212,18 @@ function Abierta({
   );
 }
 
-/** «3 sesiones · 27 series por semana · 22 a 30 min cada una». Una de BE no trae los descansos: dice cuántas semanas dura. */
+/** «3 sesiones · 27 series por semana · 22 a 30 min cada una» y, si va en varias fases, cuántas semanas dura (con una sola, se dice abajo). */
 function loQueLleva(p: PlantillaLeida, semana: SemanaLeida): string[] {
   if (semana.sesiones.length === 0) return [];
   const r = resumenDeLaSemana(semana);
   const semanas = p.semanas.reduce<number | null>((n, s) => (n === null || s.semanas === null ? null : n + s.semanas), 0);
-  return [enSesiones(r.sesiones), `${r.sinSeries > 0 ? 'más de ' : ''}${enSeries(r.series)} por semana`, r.minutos ? `${rangoDeMinutos(r.minutos)}${r.sesiones > 1 ? ' cada una' : ''}` : null, !r.minutos && semanas ? enSemanas(semanas) : null].filter((x): x is string => x !== null);
+  const series = r.ejerciciosDistintos === 0 ? 'todavía sin ejercicios' : cuantasSeries(semana.sesiones.flatMap((s) => s.ejercicios));
+  return [
+    enSesiones(r.sesiones),
+    r.series > 0 ? `${series} por semana` : series,
+    r.minutos ? `${rangoDeMinutos(r.minutos)}${r.sesiones > 1 ? ' cada una' : ''}` : null,
+    semanas && p.semanas.length > 1 ? enSemanas(semanas) : null,
+  ].filter((x): x is string => x !== null);
 }
 
 /** Lo que la plantilla dice de la fase que se mira: cuánto dura, para qué es y cómo avanza. Lo que ya está arriba no se repite. */
