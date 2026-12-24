@@ -14,17 +14,3 @@ export function Flecha({ cuanto }: { cuanto: keyof typeof DICE_LA_FLECHA }) {
     </span>
   );
 }
-
-/** Qué quiere decir cada flecha, debajo de donde aparecen. */
-export function ClaveDeLasFlechas() {
-  return (
-    <p className="be-nota be-vs__clave" aria-hidden="true">
-      <span>
-        <Flecha cuanto="bastante" /> tiene bastante más
-      </span>
-      <span>
-        <Flecha cuanto="un-poco" /> un poco más
-      </span>
-    </p>
-  );
-}

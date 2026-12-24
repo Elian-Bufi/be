@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Las personas que entrenan con vos y el plan que hace hoy cada una: para poner una plantilla al lado de lo que ya hace, o
+ * Las personas que acompañás en cada área y el plan de entrenamiento que hace hoy cada una: para poner una plantilla al lado de lo que ya hace, o
  * usarla con alguien. Los vínculos (API-REL-05) y el plan con sus series (API-TRN-08 y API-SER-01) consumen el cupo de
  * lecturas protegidas: se leen recién cuando se abre esa parte, y una sola vez.
  * El objetivo de entrenamiento (API-TRN-06) se lee al usar una plantilla con alguien: un plan nace para el que está vigente.
@@ -38,13 +38,15 @@ export interface ObjetivoDeHoy {
   readonly enunciado: string;
 }
 
-export interface QuienEntrena {
+export interface UnaPersona {
   readonly id: string;
   readonly nombre: string;
 }
 
-/** Las personas de quienes ves el entrenamiento, por nombre. */
-export function usePersonasQueEntrenan(token: string, identidadId: string, sesionPerdida: SesionPerdida, haceFalta: boolean): { readonly lectura: EnElEstante<readonly QuienEntrena[], PorQueNo>; readonly releer: () => void } {
+export type AreaDeTrabajo = 'ENTRENAMIENTO' | 'NUTRICION';
+
+/** Las personas de quienes ves esa área, por nombre. Los vínculos se leen una sola vez para las dos. */
+export function usePersonasDelArea(area: AreaDeTrabajo, token: string, identidadId: string, sesionPerdida: SesionPerdida, haceFalta: boolean): { readonly lectura: EnElEstante<readonly UnaPersona[], PorQueNo>; readonly releer: () => void } {
   const nombres = useNombres();
   const leer = useCallback(async () => {
     const r = await todasLasPaginas((f) => api.consultarVinculos(token, f));
@@ -54,10 +56,10 @@ export function usePersonasQueEntrenan(token: string, identidadId: string, sesio
   const { lectura, releer } = useDelEstante<readonly Vinculo[], PorQueNo>(vinculos, haceFalta ? 'todos' : null, leer);
   return useMemo(() => {
     if (lectura.tipo !== 'lista') return { lectura, releer };
-    const conEntrenamiento = armarElDirectorio(lectura.valor, identidadId, nombres.delAsesorado).filter((p) => p.vinculos.some((v) => v.alcance === 'ENTRENAMIENTO' && v.conAcceso));
-    const valor = conEntrenamiento.map((p) => ({ id: p.identityId, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const suyas = armarElDirectorio(lectura.valor, identidadId, nombres.delAsesorado).filter((p) => p.vinculos.some((v) => v.alcance === area && v.conAcceso));
+    const valor = suyas.map((p) => ({ id: p.identityId, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     return { lectura: { tipo: 'lista', valor } as const, releer };
-  }, [lectura, releer, identidadId, nombres]);
+  }, [area, lectura, releer, identidadId, nombres]);
 }
 
 export function usePlanDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {

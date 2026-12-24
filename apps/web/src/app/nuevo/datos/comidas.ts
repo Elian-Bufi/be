@@ -1,0 +1,266 @@
+'use client';
+
+/**
+ * Lo que las plantillas de comidas leen y cambian, con lo que esta pestaña recuerda mientras dura la sesión (`estante.ts`).
+ * Todo sale de operaciones que ya existían.
+ * - **Las tuyas** (API-TPL-02) vienen como lista; lo que tiene cada una, de a una (API-TPL-03), con la tapa por verse.
+ * - **La composición de los alimentos** (API-CAT) se pide aparte, de a 200: la plantilla guarda qué va, y no qué trae.
+ * - **El plan de una persona** (API-NUT-08 y 09) viene con la composición que quedó guardada al activarlo (API-PLN-01).
+ * - **Su objetivo** (API-NUT-06) y su último peso (API-OBC-01) se leen al ponerla al lado de alguien o al usarla.
+ * Al cerrar la sesión, o si entra otra cuenta en la misma pestaña, se olvida todo.
+ */
+import {
+  COPY_GUARDADO,
+  COPY_PLANTILLAS,
+  falloDeGuardado,
+  KCAL_POR_GRAMO,
+  todasLasPaginas,
+  type AlimentoConsultado,
+  type CrearPlantillaNutricionalRequest,
+  type EditarPlantillaRequest,
+  type EstimacionDeLasOpcionesResponse,
+  type PlantillaNutricional,
+  type ResumenDePlantillaNutricional,
+  type VersionDePlan,
+} from '@be/domain';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
+import { api, type Resultado } from '../../../lib/api';
+import { dejarAvisoPara } from '../../../lib/aviso-al-llegar';
+import { cambiarLaDireccion } from '../../../lib/direccion';
+import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
+import { useListaCompleta } from '../../../lib/lista-completa';
+import { proporcionDeclarada } from '../../pro/advisees/nutrition/macros-del-objetivo';
+import type { ObjetivoDelDia } from '../plantillas/comidas/comparacion';
+import type { AlimentosDelCatalogo } from '../plantillas/comidas/lectura';
+import { hrefDeUnaDeComidas, RUTA_DE_COMIDAS } from '../plantillas/rutas';
+import { crearEstante, crearEstantePorLotes } from './estante';
+import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+
+/** El plan de comidas de alguien: el vigente, con lo que aporta cada opción, y si además hay uno en preparación. */
+export interface PlanDeComidasDeHoy {
+  /** `null`: todavía no tiene un plan activo. */
+  readonly vigente: { readonly plan: VersionDePlan; readonly estimacion: EstimacionDeLasOpcionesResponse['data'] } | null;
+  readonly enPreparacion: string | null;
+}
+/** Lo que tiene indicado por día y, si se midió, cuánto pesa. */
+export interface ObjetivoDeComidas {
+  readonly versionId: string;
+  readonly porDia: ObjetivoDelDia;
+  readonly peso: number | null;
+}
+
+const detalles = crearEstante<PlantillaNutricional, PorQueNo>(4);
+const abiertas = crearEstante<PlantillaNutricional, PorQueNo>(2);
+const alimentos = crearEstantePorLotes<AlimentoConsultado, PorQueNo>(200);
+const planes = crearEstante<PlanDeComidasDeHoy, PorQueNo>(2);
+const objetivos = crearEstante<ObjetivoDeComidas | null, PorQueNo>(1);
+alSalirDeLaSesion(() => {
+  detalles.olvidar();
+  abiertas.olvidar();
+  alimentos.olvidar();
+  planes.olvidar();
+  objetivos.olvidar();
+});
+
+// ─── Las plantillas ───────────────────────────────────────────────────────────────────────────
+
+/** De a cuántas las da la API, y cuántas tandas se leen de una vez: cien plantillas antes de tener que pedir más. */
+const LEER = { limite: 20, paginas: 5 } as const;
+
+export function useLasTuyasDeComidas(token: string, sesionPerdida: SesionPerdida) {
+  const [sinArea, setSinArea] = useState(false);
+  const pedir = useMemo(
+    () => (filtro: { cursor?: string }) =>
+      api.listarPlantillasNutricionales(token, filtro.cursor ? { cursor: filtro.cursor } : {}).then((r) => {
+        // Un profesional sin Nutrición: esta parte no es para él. No es una falla.
+        if (!r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN') setSinArea(true);
+        return r;
+      }),
+    [token],
+  );
+  const lista = useListaCompleta(pedir, sesionPerdida, LEER);
+  return { ...lista, sinArea };
+}
+
+const claveDelDetalle = (p: Pick<ResumenDePlantillaNutricional, 'templateId' | 'version'>): string => `${p.templateId}|${p.version}`;
+
+/** Lo que tiene una tuya. Con `plantilla` en `null` (todavía no está por verse), no pide nada. */
+export function useDetalleDeComidas(token: string, plantilla: Pick<ResumenDePlantillaNutricional, 'templateId' | 'version'> | null, sesionPerdida: SesionPerdida) {
+  const templateId = plantilla?.templateId ?? null;
+  const leer = useCallback(async () => {
+    const r = await api.consultarPlantillaNutricional(token, templateId ?? '');
+    if (sesionPerdida(r)) return null;
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    abiertas.dejar(r.datos.data.templateId, r.datos.data);
+    return { tipo: 'lista', valor: r.datos.data } as const;
+  }, [templateId, token, sesionPerdida]);
+  return useDelEstante<PlantillaNutricional, PorQueNo>(detalles, plantilla ? claveDelDetalle(plantilla) : null, leer);
+}
+
+/** Deja el detalle que devolvió un cambio (el nombre, retirarla): no hace falta volver a pedirlo. */
+function dejarElDetalle(p: PlantillaNutricional): void {
+  detalles.dejar(claveDelDetalle(p), p);
+  abiertas.dejar(p.templateId, p);
+}
+
+/** La que se abrió. Si ya se había leído, se ve enseguida; al abrirla se vuelve a pedir igual: pudo cambiar en otra pestaña. */
+export function useComidasAbiertas(token: string, templateId: string, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await api.consultarPlantillaNutricional(token, templateId);
+    if (sesionPerdida(r)) return null;
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    detalles.dejar(claveDelDetalle(r.datos.data), r.datos.data);
+    return { tipo: 'lista', valor: r.datos.data } as const;
+  }, [templateId, token, sesionPerdida]);
+  const abierta = useDelEstante<PlantillaNutricional, PorQueNo>(abiertas, templateId, leer);
+  const { releer } = abierta;
+  useEffect(() => releer(true), [releer]);
+  return abierta;
+}
+
+export interface LosAlimentos {
+  /** Si ya llegó la respuesta de todos, estén o no en el catálogo. */
+  readonly estado: 'cargando' | 'lista' | 'falla';
+  readonly motivo: PorQueNo | null;
+  readonly delCatalogo: AlimentosDelCatalogo;
+  readonly releer: () => void;
+}
+
+/** Lo que trae cada alimento, según el catálogo. */
+export function useLosAlimentos(token: string, ids: readonly string[], sesionPerdida: SesionPerdida): LosAlimentos {
+  const clave = ids.join(',');
+  const vuelta = useSyncExternalStore(alimentos.suscribir, alimentos.vuelta, () => 0);
+  const releer = useCallback(() => {
+    if (!clave) return;
+    alimentos.pedir(clave.split(','), async (lote) => {
+      const r = await api.consultarAlimentos(token, lote);
+      if (sesionPerdida(r)) return null;
+      return r.ok ? { tipo: 'lista', valor: new Map(r.datos.data.map((a) => [a.catalogItemId, a])) } : { tipo: 'falla', motivo: porQueNo(r) };
+    });
+  }, [clave, token, sesionPerdida]);
+  useEffect(releer, [releer]);
+  return useMemo(() => {
+    // `vuelta` cambia con cada respuesta del estante: por eso está entre lo que obliga a volver a mirar.
+    void vuelta;
+    const leidos = (clave ? clave.split(',') : []).map((id) => alimentos.ver(id));
+    const falla = leidos.find((l) => l?.tipo === 'falla');
+    return {
+      estado: falla ? 'falla' : leidos.every((l) => l?.tipo === 'lista') ? 'lista' : 'cargando',
+      motivo: falla?.tipo === 'falla' ? falla.motivo : null,
+      delCatalogo: (id) => {
+        const l = alimentos.ver(id);
+        return l?.tipo === 'lista' ? l.valor : undefined;
+      },
+      releer,
+    };
+  }, [clave, vuelta, releer]);
+}
+
+// ─── Una persona ──────────────────────────────────────────────────────────────────────────────
+
+export function usePlanDeComidasDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const lista = await todasLasPaginas((f) => api.listarPlanes(token, personaId ?? '', f));
+    if (sesionPerdida(lista)) return null;
+    if (!lista.ok) return { tipo: 'falla', motivo: porQueNo(lista) } as const;
+    const vigente = lista.datos.data.find((p) => p.isEffective) ?? null;
+    const enPreparacion = lista.datos.data.find((p) => p.state === 'DRAFT')?.planId ?? null;
+    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion } } as const;
+    const [plan, estimacion] = await Promise.all([api.consultarPlan(token, vigente.planId), api.estimarLasOpcionesDelPlan(token, vigente.planId)]);
+    if (sesionPerdida(plan) || sesionPerdida(estimacion)) return null;
+    if (!plan.ok) return { tipo: 'falla', motivo: porQueNo(plan) } as const;
+    if (!estimacion.ok) return { tipo: 'falla', motivo: porQueNo(estimacion) } as const;
+    return { tipo: 'lista', valor: { vigente: { plan: plan.datos.data, estimacion: estimacion.datos.data }, enPreparacion } } as const;
+  }, [token, personaId, sesionPerdida]);
+  return useDelEstante<PlanDeComidasDeHoy, PorQueNo>(planes, personaId, leer);
+}
+
+/**
+ * El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan. Se vuelve a leer cada vez que se elige.
+ * Un macro escrito como parte de las calorías (los objetivos viejos) se pasa a gramos con 4, 4 y 9 kcal por gramo.
+ */
+export function useObjetivoDeComidas(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const [r, tomas] = await Promise.all([api.objetivoEfectivo(token, personaId ?? ''), api.tomasDeReferencia(token, personaId ?? '')]);
+    if (sesionPerdida(r) || sesionPerdida(tomas)) return null;
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    const { objective } = r.datos.data;
+    if (!objective) return { tipo: 'lista', valor: null } as const;
+    const kcal = objective.estimatedEnergyRequirement.value;
+    const gramos = (cual: 'protein' | 'carbohydrate' | 'fat', porGramo: number): number => {
+      const m = objective.macronutrientDistribution[cual];
+      return m.unit === 'g/day' ? m.value : (kcal * proporcionDeclarada(m.value)) / porGramo;
+    };
+    // Las tomas vienen de la más nueva a la más vieja. Si no se pudieron leer, falta un renglón y nada más.
+    const peso = tomas.ok ? (tomas.datos.data.measurements.find((m) => m.weightKg !== null)?.weightKg ?? null) : null;
+    return {
+      tipo: 'lista',
+      valor: {
+        versionId: objective.versionId,
+        porDia: { energyKcal: kcal, proteinG: gramos('protein', KCAL_POR_GRAMO.proteinas), carbohydrateG: gramos('carbohydrate', KCAL_POR_GRAMO.carbohidratos), fatG: gramos('fat', KCAL_POR_GRAMO.grasas) },
+        peso,
+      },
+    } as const;
+  }, [token, personaId, sesionPerdida]);
+  const objetivo = useDelEstante<ObjetivoDeComidas | null, PorQueNo>(objetivos, personaId, leer);
+  const { releer } = objetivo;
+  useEffect(() => releer(true), [releer]);
+  return objetivo;
+}
+
+/** Después de empezar un plan con alguien, lo leído de esa persona ya no vale. */
+export const olvidarLosPlanesDeComidas = (): void => planes.olvidar();
+
+// ─── Lo que se cambia ─────────────────────────────────────────────────────────────────────────
+
+/** Lo que se dice cuando no se pudo guardar o cambiar una plantilla. */
+function porQueNoSeGuardo(r: Resultado<unknown>): string {
+  if (!r.ok && r.tipo === 'API') {
+    if (r.codigo === 'TEMPLATE_NAME_TAKEN') return COPY_PLANTILLAS.nombreTomado;
+    if (r.codigo === 'TEMPLATE_ARCHIVED') return 'La retiraste: volvé a ponerla en uso para cambiarla.';
+    if (r.issues.some((i) => i.code === 'TEMPLATE_ORIGIN_NOT_OWN')) return 'Ese plan lo armó otra persona: solo se guardan como plantilla los tuyos.';
+    if (falloDeGuardado(r) === 'DEMASIADO_GRANDE') return COPY_GUARDADO.demasiadoGrande;
+  }
+  return mensajeDeFallo(r);
+}
+
+/** Cambiar el nombre, la descripción o si está en uso (API-TPL-05): no crea una versión ni toca los planes que salieron de ella. */
+export function useCambiarLasComidas(token: string, sesionPerdida: SesionPerdida) {
+  const [cambiando, setCambiando] = useState(false);
+  const cambiar = useCallback(
+    async (p: Pick<PlantillaNutricional, 'templateId' | 'version'>, que: Omit<EditarPlantillaRequest, 'expectedVersion'>): Promise<{ readonly quedo: PlantillaNutricional } | { readonly noSePudo: string } | null> => {
+      setCambiando(true);
+      const r = await api.editarPlantillaNutricional(token, p.templateId, { expectedVersion: p.version, ...que });
+      setCambiando(false);
+      if (sesionPerdida(r)) return null;
+      if (!r.ok) return { noSePudo: porQueNoSeGuardo(r) };
+      dejarElDetalle(r.datos.data);
+      return { quedo: r.datos.data };
+    },
+    [token, sesionPerdida],
+  );
+  return { cambiando, cambiar };
+}
+
+/** Guardar una nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. */
+export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdida) {
+  const intento = useClaveDeIntento();
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const guardar = async (cuerpo: CrearPlantillaNutricionalRequest, aviso: string) => {
+    if (guardando) return;
+    setGuardando(true);
+    setError(null);
+    // Lo mismo, mandado de nuevo después de un corte, es el mismo intento: no quedan dos.
+    const r = await api.crearPlantillaNutricional(token, cuerpo, intento.actual(JSON.stringify(cuerpo)));
+    intento.registrar(r);
+    if (sesionPerdida(r)) return;
+    setGuardando(false);
+    if (!r.ok) return setError(porQueNoSeGuardo(r));
+    dejarElDetalle(r.datos.data);
+    dejarAvisoPara(RUTA_DE_COMIDAS, aviso);
+    cambiarLaDireccion(hrefDeUnaDeComidas(r.datos.data.templateId), { agregarAlHistorial: true });
+  };
+  return { guardando, error, guardar };
+}

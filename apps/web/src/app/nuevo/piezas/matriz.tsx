@@ -47,3 +47,15 @@ export function EscalaDeSeries() {
     </span>
   );
 }
+
+/** En una sesión sola el color dice el papel de cada músculo, y no cuántas series lleva. */
+export function EscalaDePapeles() {
+  return (
+    <span className="be-escala be-escala--papeles">
+      <i aria-hidden="true" />
+      <span>principales</span>
+      <i aria-hidden="true" />
+      <span>acompañan</span>
+    </span>
+  );
+}

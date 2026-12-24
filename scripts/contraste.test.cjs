@@ -329,12 +329,38 @@ const PARES_DE_LA_VERSION_NUEVA = [
   ['foco', 'be-alta', NO_TEXTO, 'el anillo de foco dentro de un segmento'],
   ['exito', 'fondo', NO_TEXTO, 'la flecha de «por mucho»'],
   ['be-poco', 'fondo', NO_TEXTO, 'la flecha de «por poco»'],
+  // Un día de comidas, dibujado: el color marca una línea, una barra o un punto; el número va en el del texto.
+  ...['fondo', 'superficie', 'be-alta'].flatMap((sobre) => [
+    ['be-nutricion', sobre, NO_TEXTO, 'las calorías y la segunda de una comparación'],
+    ['be-nutricion-tinta', sobre, NO_TEXTO, 'las calorías en una tapa y los íconos de un plato'],
+    ['be-proteinas', sobre, NO_TEXTO, 'las proteínas'],
+    ['be-carbohidratos', sobre, NO_TEXTO, 'los carbohidratos'],
+    ['be-grasas', sobre, NO_TEXTO, 'las grasas'],
+  ]),
 ];
 
 test('website · la versión nueva del espacio profesional, en las dos apariencias', () => {
   const { claro, oscuro } = temasWeb();
   verificar(claro, PARES_DE_LA_VERSION_NUEVA, 'claro');
   verificar(oscuro, PARES_DE_LA_VERSION_NUEVA, 'azul noche');
+});
+
+/** Los colores que conviven en un dibujo de comidas se distinguen entre sí (ΔE 15 o más); al lado de cada uno va siempre su nombre. */
+test('website · los colores de un día de comidas se distinguen donde conviven', () => {
+  const CONVIVEN = [
+    ['be-proteinas', 'be-carbohidratos', 'be-grasas'], // los tres macronutrientes juntos
+    ['be-nutricion-tinta', 'be-proteinas'], // las calorías y las proteínas, en una tapa
+    ['be-tinta', 'be-nutricion'], // la primera y la segunda de una comparación
+  ];
+  const fallas = [];
+  for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {
+    for (const [i, a, b] of CONVIVEN.flatMap((g, k) => g.flatMap((x, j) => g.slice(j + 1).map((y) => [k, x, y])))) {
+      assert.ok(tema[a] && tema[b], `${nombreDelTema}: falta «${a}» o «${b}»`);
+      const d = deltaE(tema[a], tema[b]);
+      if (d < 15) fallas.push(`${nombreDelTema} · grupo ${i + 1} · ${a} y ${b}: ΔE ${d.toFixed(1)}`);
+    }
+  }
+  assert.deepEqual(fallas, []);
 });
 
 /**

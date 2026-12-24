@@ -1,21 +1,27 @@
 'use client';
 
 /**
- * Elegir con quién: se busca por el nombre, sin importar las tildes ni las mayúsculas, entre las personas que entrenan con
- * vos. La elegida queda arriba, sola, con «Cambiar»: lo que sigue se lee debajo.
+ * Elegir con quién: se busca por el nombre, sin importar las tildes ni las mayúsculas, entre las personas que acompañás en
+ * esa área. La elegida queda arriba, sola, con «Cambiar»: lo que sigue se lee debajo.
  */
 import { normalizarTexto } from '@be/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { usePersonasQueEntrenan, type QuienEntrena } from '../datos/personas';
+import { usePersonasDelArea, type AreaDeTrabajo, type UnaPersona } from '../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Falla } from './falla';
+
+const NO_HAY_NADIE: Readonly<Record<AreaDeTrabajo, string>> = {
+  ENTRENAMIENTO: 'Todavía no acompañás el entrenamiento de nadie.',
+  NUTRICION: 'Todavía no acompañás la alimentación de nadie.',
+};
 
 export function ElegirPersona({
   token,
   identidadId,
   sesionPerdida,
+  area,
   etiqueta,
   elegida,
   alElegir,
@@ -24,14 +30,15 @@ export function ElegirPersona({
   token: string;
   identidadId: string;
   sesionPerdida: SesionPerdida;
+  area: AreaDeTrabajo;
   /** Para qué se elige: «Con quién», «Del plan de quién». */
   etiqueta: string;
-  elegida: QuienEntrena | null;
-  alElegir: (p: QuienEntrena | null) => void;
+  elegida: UnaPersona | null;
+  alElegir: (p: UnaPersona | null) => void;
   deshabilitado?: boolean;
 }) {
   const id = useId();
-  const { lectura, releer } = usePersonasQueEntrenan(token, identidadId, sesionPerdida, true);
+  const { lectura, releer } = usePersonasDelArea(area, token, identidadId, sesionPerdida, true);
   const [busca, setBusca] = useState('');
   const campo = useRef<HTMLInputElement>(null);
   const cambiar = useRef<HTMLButtonElement>(null);
@@ -40,7 +47,7 @@ export function ElegirPersona({
   useEffect(() => {
     if (seToco.current) (elegida ? cambiar.current : campo.current)?.focus();
   }, [elegida]);
-  const elegir = (p: QuienEntrena | null) => {
+  const elegir = (p: UnaPersona | null) => {
     seToco.current = true;
     alElegir(p);
   };
@@ -106,7 +113,7 @@ export function ElegirPersona({
           ))}
         </ul>
       ) : (
-        <p className="be-nota">{todas.length === 0 ? 'Todavía no acompañás el entrenamiento de nadie.' : `Nadie coincide con «${busca.trim()}».`}</p>
+        <p className="be-nota">{todas.length === 0 ? NO_HAY_NADIE[area] : `Nadie coincide con «${busca.trim()}».`}</p>
       )}
     </div>
   );

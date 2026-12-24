@@ -754,6 +754,17 @@
   margin-inline-start: auto;
 }
 
+@media (max-width: 47.5em) {
+  .be-cabeza__acciones {
+    flex: 1 1 100%;
+    margin-inline-start: 0;
+  }
+
+  .be-segmento__opcion {
+    padding-inline: 0.6875rem;
+  }
+}
+
 .be-filtros {
   display: flex;
   flex-wrap: wrap;
@@ -895,7 +906,7 @@
   width: 2.5rem;
   height: 2.5rem;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--be-linea-fuerte);
   border-radius: 50%;
   background: none;
   color: var(--tenue);
@@ -903,6 +914,7 @@
 }
 
 .be-favorita:hover {
+  border-color: var(--boton-fondo);
   background: var(--be-velo);
   color: var(--texto);
 }
@@ -1078,6 +1090,23 @@
   margin-inline-start: 0.375rem;
 }
 
+.be-escala--papeles {
+  gap: 0.375rem;
+}
+
+.be-escala--papeles > i:nth-of-type(1) {
+  background: var(--be-calor-3);
+}
+
+.be-escala--papeles > i:nth-of-type(2) {
+  margin-inline-start: 0.625rem;
+  background: var(--be-calor-1);
+}
+
+.be-escala--papeles > span:is(:first-of-type, :last-of-type) {
+  margin-inline: 0;
+}
+
 /* Al pasar por un día, los otros se corren para atrás: el cuerpo muestra ese. */
 .be-matriz > i[data-otro] {
   opacity: 0.3;
@@ -1129,6 +1158,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .be-con-pregunta {
@@ -1206,6 +1236,10 @@
   height: 20rem;
 }
 
+.be-vs__tabla {
+  min-width: 0;
+}
+
 .be-vs__tabla table {
   width: 100%;
   border-collapse: collapse;
@@ -1243,7 +1277,7 @@
 }
 
 .be-vs__tabla tbody th {
-  padding: 0.4375rem 0;
+  padding: 0.4375rem 0.25rem;
   color: var(--tenue);
   font-size: 0.9375rem;
   font-weight: 400;
@@ -1263,8 +1297,9 @@
 
 .be-vs__clave {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 1.25rem;
+  gap: 0.125rem 1.25rem;
   margin-top: 0.625rem;
 }
 
@@ -1285,6 +1320,11 @@
 
 .be-flecha[data-cuanto='un-poco'] {
   color: var(--be-poco);
+}
+
+/* Más alta que la flecha: se baja para que quede a la altura del número. */
+.be-flecha--tilde {
+  vertical-align: -0.25rem;
 }
 
 .be-tiempos {
@@ -1506,12 +1546,19 @@
 
 @container vs (max-width: 53.5rem) {
   .be-vs {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .be-vs > :nth-child(2) {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+}
+
+@container vs (max-width: 20rem) {
+  .be-vs > .be-cuerpo {
+    gap: 0.75rem;
+    height: 11rem;
   }
 }
 
@@ -1539,19 +1586,20 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  min-height: 1.75rem;
-  margin-inline-start: -0.375rem;
-  padding-inline: 0.125rem 0.625rem;
+  min-height: 1.875rem;
+  margin-bottom: 0.375rem;
+  padding-inline: 0.375rem 0.75rem;
+  border: 1px solid var(--be-borde-control);
   border-radius: 999px;
-  color: var(--tenue);
+  color: var(--texto);
   font-size: 0.9375rem;
   font-weight: 500;
   text-decoration: none;
 }
 
 .be-volver:hover {
+  border-color: var(--boton-fondo);
   background: var(--be-velo);
-  color: var(--texto);
 }
 
 .be-abierta {
@@ -1817,6 +1865,12 @@
   height: auto;
 }
 
+/* Los nombres solos entran de a dos: cada lista, debajo de su figura. */
+.be-lamina[data-angosta='solo-nombres'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1rem;
+}
+
 .be-lamina[data-angosta] > .be-lamina__cuerpo {
   position: static;
   grid-column: 1 / -1;
@@ -1837,9 +1891,23 @@
 }
 
 /* Dos renglones de lugar: al pasar de un rótulo a otro, lo de abajo no salta. */
+.be-lamina__abajo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 2rem;
+  margin-top: 0.75rem;
+}
+
+.be-lamina__abajo > .be-escala {
+  flex: none;
+  min-height: 1.375rem;
+}
+
 .be-lamina__pie {
+  flex: 1 1 20rem;
   min-height: 2.75rem;
-  margin: 0.75rem 0 0;
+  margin: 0;
   color: var(--tenue);
   font-size: 0.9375rem;
   line-height: 1.375rem;
@@ -2788,9 +2856,23 @@
   justify-content: flex-start;
 }
 
+.be-cambia__cifras th > small {
+  font-size: 0.75rem;
+}
+
 @container usar (max-width: 36rem) {
   .be-cambia {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container usar (max-width: 24rem) {
+  .be-cambia__cifras :is(th, td):not(:first-child) {
+    padding-inline-start: 0.5rem;
+  }
+
+  .be-cambia__cifras .be-flecha {
+    margin-inline: 0.125rem;
   }
 }
 
@@ -2997,6 +3079,1011 @@
 
 .be .aviso-flotante__cerrar:hover {
   background: var(--be-velo);
+}
+
+/* ─── Un día de comidas, dibujado ──────────────────────────────────────────────────────────────────────────────── */
+/* De qué color va cada cosa. El color marca una línea, una barra o un punto; el número y el nombre van siempre en el del texto. */
+.be [data-tono='kcal'],
+.be [data-tono='b'] {
+  --tono: var(--be-nutricion);
+}
+
+/* En la tapa las calorías van al lado de las proteínas, que son casi del mismo color: más claras, no se confunden. */
+.be .be-haces [data-tono='kcal'] {
+  --tono: var(--be-nutricion-tinta);
+}
+
+.be [data-tono='a'] {
+  --tono: var(--be-tinta);
+}
+
+.be [data-tono='proteinas'] {
+  --tono: var(--be-proteinas);
+}
+
+.be [data-tono='carbohidratos'] {
+  --tono: var(--be-carbohidratos);
+}
+
+.be [data-tono='grasas'] {
+  --tono: var(--be-grasas);
+}
+
+.be-lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* El lienzo se estira al lugar que haya; los trazos no se deforman con él. */
+.be-lienzo path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-lienzo__comida {
+  stroke: var(--be-linea-fuerte);
+  stroke-dasharray: 2 4;
+  stroke-width: 1px;
+}
+
+.be-lienzo__marca {
+  stroke: var(--tenue);
+  stroke-dasharray: 6 5;
+  stroke-width: 1px;
+}
+
+/* Muchas líneas finas y translúcidas: donde se juntan, se ve más. */
+.be-haz path {
+  opacity: 0.34;
+  stroke: var(--tono);
+  stroke-linejoin: round;
+  stroke-width: 1px;
+}
+
+.be-haz[data-pocas] path {
+  opacity: 0.7;
+}
+
+.be-lienzo__linea {
+  stroke: var(--tono);
+  stroke-linejoin: round;
+  stroke-width: 2.25px;
+}
+
+.be-lienzo path.be-lienzo__banda {
+  fill: color-mix(in srgb, var(--tono) 15%, transparent);
+  stroke: color-mix(in srgb, var(--tono) 45%, transparent);
+  stroke-width: 1px;
+}
+
+.be-con-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-con-marca::before,
+.be-haces__macros small::before,
+.be-plato__macros > span::before,
+.be-dia__final:not([data-tono='a'], [data-tono='b']) > small::before {
+  display: inline-block;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono);
+  content: '';
+}
+
+/* En la tapa: las calorías de un lado y los tres macronutrientes del otro. */
+.be-haces {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 1.125rem;
+  min-width: 0;
+}
+
+.be-haces > div {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.be-haces p {
+  display: grid;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.be-haces b {
+  font: 400 1.0625rem/1.375rem var(--be-titulo);
+  letter-spacing: -0.01em;
+}
+
+.be-haces small {
+  display: flex;
+  align-items: center;
+  gap: 0.1875rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-haces__macros small::before {
+  width: 0.375rem;
+  height: 0.375rem;
+}
+
+.be-haces p.be-haces__macros {
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  letter-spacing: -0.01em;
+}
+
+.be-haces__macros > span {
+  display: grid;
+}
+
+.be-haces > div > .be-espera {
+  height: 1.375rem;
+}
+
+.be-haces > div > .be-haces__espera {
+  height: 100%;
+}
+
+.be-tapa--comidas .be-tapa__dibujo {
+  padding: 0.875rem 1rem 0.75rem;
+}
+
+.be-tapa--comidas .be-sello {
+  position: absolute;
+  z-index: 1;
+  top: 0.625rem;
+  right: 0.625rem;
+}
+
+.be-tapa--retirada :is(.be-lienzo, .be-reparto, .be-plato__dibujo) {
+  opacity: 0.5;
+}
+
+.be-reparto {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  height: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.be-reparto > i {
+  flex: var(--parte) 1 0;
+  border-radius: 2px;
+  background: var(--tono);
+}
+
+.be-reparto > i:first-child {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.be-reparto > i:last-child {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+/* Sin cantidades no hay qué dibujar: se ve con qué se arma cada comida. */
+.be-tapa__comidas {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.be-tapa__comidas > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.625rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tapa__comidas li {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-tapa__comidas li > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El día que se arma: todos los posibles atrás y el elegido adelante. */
+.be-que-da {
+  justify-content: space-between;
+}
+
+.be-frase {
+  flex: 1 1 24rem;
+  margin: 0;
+  font: 300 1.1875rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.015em;
+}
+
+.be-frase > strong {
+  font-weight: 500;
+}
+
+.be-dia {
+  margin-top: 1rem;
+  padding-inline-end: 9rem;
+}
+
+.be-dia--espera > .be-espera {
+  height: 16rem;
+  border-radius: var(--be-radio);
+}
+
+.be-dia__dibujo {
+  position: relative;
+}
+
+.be-dia__dibujo > .be-lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.be-punto {
+  position: absolute;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  margin: -0.34375rem;
+  border: 2px solid var(--fondo);
+  border-radius: 50%;
+  background: var(--tono);
+  pointer-events: none;
+}
+
+.be-dia__marca {
+  position: absolute;
+  left: 0;
+  padding: 0 0.5rem 0.125rem 0;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  transform: translateY(-100%);
+}
+
+.be-dia__final {
+  position: absolute;
+  left: calc(100% + 1.125rem);
+  display: grid;
+  height: 2.75rem;
+  white-space: nowrap;
+}
+
+.be-dia__final > strong {
+  font: 300 1.625rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.be-dia__final > small {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  letter-spacing: -0.02em;
+}
+
+/* Las líneas de los tres macronutrientes terminan cerca: el número va más chico y entran los tres. */
+.be-dia__final:not([data-tono='a'], [data-tono='b']) > strong {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.be-dia__comidas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  text-align: center;
+  list-style: none;
+}
+
+.be-dia__comidas > li {
+  min-width: 0;
+  padding-inline: 0.125rem;
+}
+
+.be-dia__comidas span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Una columna por comida, con sus platos para elegir. */
+.be-comidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: 1rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.be-comida {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-comida > legend {
+  padding: 0 0 0.375rem;
+  font: 500 0.9375rem/1.25rem var(--be-titulo);
+}
+
+.be-comida > legend > small {
+  color: var(--tenue);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-plato {
+  display: grid;
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.625rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  font-size: 0.9375rem;
+  line-height: 1.1875rem;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-plato + .be-plato {
+  margin-top: 0.25rem;
+}
+
+.be-plato > input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  inset: 0;
+}
+
+.be-plato:hover {
+  background: var(--be-velo);
+}
+
+.be-plato:has(:checked) {
+  border-color: var(--be-tinta);
+  background: var(--be-alta);
+}
+
+.be-plato:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-plato__dibujo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 2.375rem;
+  height: 2.375rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--be-nutricion) 16%, transparent);
+  color: var(--be-nutricion-tinta);
+}
+
+.be-plato__dibujo--grande,
+.be-foto.be-plato__foto--grande {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.be-plato__nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.be-plato__cuanto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.be-plato__macros {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  gap: 0 0.75rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-plato__macros > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.be-lo-elegido {
+  margin-top: 0.75rem;
+}
+
+.be-comidas--alimentos {
+  gap: 1.5rem 2rem;
+}
+
+.be-comidas--alimentos h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-comidas--alimentos h3 > small {
+  display: block;
+  margin: 0;
+}
+
+.be-comidas--alimentos ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-comidas--alimentos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.875rem;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-comidas--alimentos li > b {
+  max-width: 10rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: end;
+}
+
+.be-comidas--alimentos li > small {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-comidas--alimentos li > small.be-alimento__aviso {
+  color: var(--aviso-texto);
+}
+
+/* ─── Dos días de comidas ──────────────────────────────────────────────────────────────────────────────────────── */
+.be-comparar__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+
+.be-tapa--comidas .be-tapa__renglon > span {
+  display: block;
+}
+
+/* Cada lado con su color: lo que se elige arriba es la leyenda del dibujo. */
+.be-lado-del-vs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  max-width: 100%;
+}
+
+.be-lado-del-vs > .be-desplegable--chico {
+  margin-inline-start: 0;
+}
+
+.be-raya,
+.be-con-raya::before,
+.be-platos > h4::before,
+.be-tramos thead th[data-tono]::before {
+  display: inline-block;
+  flex: none;
+  width: 1.125rem;
+  height: 0.1875rem;
+  border-radius: 999px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-con-raya,
+.be-platos > h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-con-raya {
+  min-height: var(--alto-control);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-comparar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.25rem;
+}
+
+.be-comparar__espera {
+  height: 19rem;
+  border-radius: var(--be-radio);
+}
+
+.be-comparar__dibujo {
+  min-width: 0;
+  margin: 0;
+}
+
+.be-comparar__dibujo > figcaption:not(.visualmente-oculto) {
+  margin-top: 0.75rem;
+}
+
+.be-paneles {
+  display: grid;
+  gap: 1.5rem 2rem;
+}
+
+.be-paneles[data-cuantos='2'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+/* Los tres macronutrientes, uno al lado del otro y con la misma escala. */
+.be-paneles[data-cuantos='3'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+/* Cada número en su renglón: así las tres cabezas ocupan lo mismo y los dibujos quedan a la par. */
+.be-paneles[data-cuantos='3'] .be-panel__cabeza > span {
+  flex: 1 1 100%;
+}
+
+.be-panel {
+  min-width: 0;
+}
+
+.be-panel[data-solo] {
+  padding-inline-end: 9.5rem;
+}
+
+.be-panel__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  margin-bottom: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.be-panel__cabeza > strong {
+  flex: 1 1 100%;
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-panel__cabeza > span {
+  white-space: nowrap;
+}
+
+.be-panel__cabeza > span::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: var(--tono);
+  content: '';
+}
+
+.be-panel__cabeza b {
+  font-weight: 600;
+}
+
+.be-panel__cabeza small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-franjas {
+  display: grid;
+  position: absolute;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  inset: 0;
+}
+
+.be-franjas > button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+}
+
+.be-franjas > button:is(:hover, [aria-pressed='true']) {
+  background: var(--be-velo);
+}
+
+.be-diferencias {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(var(--barras), minmax(0, 1fr));
+  height: 13rem;
+  margin-block: 1.5rem;
+}
+
+/* El cero: arriba da más la segunda; abajo, menos. */
+.be-diferencias::before {
+  position: absolute;
+  top: calc(var(--cero) * 100%);
+  border-top: 1px solid var(--be-borde-control);
+  content: '';
+  inset-inline: 0;
+}
+
+.be-diferencia {
+  position: relative;
+}
+
+.be-diferencia > i {
+  position: absolute;
+  bottom: calc((1 - var(--cero)) * 100%);
+  height: calc(var(--parte) * 100%);
+  border-radius: 4px 4px 0 0;
+  background: var(--tono);
+  inset-inline: max(calc(50% - 1.75rem), 12%);
+}
+
+.be-diferencia[data-menos] > i {
+  top: calc(var(--cero) * 100%);
+  bottom: auto;
+  border-radius: 0 0 4px 4px;
+}
+
+.be-diferencia > b {
+  position: absolute;
+  bottom: calc((1 - var(--cero) + var(--parte)) * 100% + 0.25rem);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  text-align: center;
+  white-space: nowrap;
+  inset-inline: 0;
+}
+
+.be-diferencia[data-menos] > b {
+  top: calc((var(--cero) + var(--parte)) * 100% + 0.25rem);
+  bottom: auto;
+}
+
+/* Los platos de cada una, al lado del dibujo. */
+.be-comparar__platos > div {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.be-platos > h4 {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-platos > ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-platos__plato {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+}
+
+.be-platos__plato > span:nth-child(2) > i {
+  display: block;
+  width: calc(var(--parte) * 100%);
+  height: 0.1875rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: var(--tono);
+}
+
+.be-platos small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-plato__letras {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.be-plato__letras b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-platos__falta {
+  padding-block: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-comparar__controles ~ .be-comparar__platos {
+  margin-top: 1rem;
+}
+
+.be-comparar__controles ~ .be-aparte {
+  margin-top: 1rem;
+}
+
+.be-comparar__controles ~ .be-comparar__platos > div {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+/* Comida por comida: de cuánto a cuánto va con cada una. */
+.be-tramos {
+  width: 100%;
+  margin-top: 1.5rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.be-tramos :is(th, td) {
+  padding: 0.4375rem 0.875rem 0.4375rem 0;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-tramos thead :is(th, td) {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: normal;
+}
+
+.be-tramos tbody tr {
+  border-top: 1px solid var(--borde);
+}
+
+.be-tramos tbody tr:last-child {
+  border-top-color: var(--be-linea-fuerte);
+}
+
+.be-tramos tbody th,
+.be-tramos tbody tr:last-child td {
+  font-weight: 600;
+}
+
+.be-tramos tbody td:last-child,
+.be-tramos thead th:last-child {
+  padding-inline-end: 0;
+  text-align: end;
+}
+
+.be-tramos:not(.be-tramos--macros) td:nth-child(3) {
+  width: 44%;
+}
+
+.be-tramos thead th:last-child {
+  white-space: nowrap;
+}
+
+.be-tramos__dibujo {
+  display: grid;
+  gap: 3px;
+}
+
+.be-tramo {
+  display: block;
+  position: relative;
+  height: 0.5rem;
+}
+
+.be-tramo > i {
+  position: absolute;
+  left: calc(var(--desde) * 100%);
+  width: max(3px, calc(var(--ancho) * 100%));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 45%, transparent);
+  inset-block: 1px;
+}
+
+.be-tramo > b {
+  position: absolute;
+  top: 0;
+  left: calc(var(--promedio) * 100%);
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-start: -0.25rem;
+  border-radius: 50%;
+  background: var(--tono);
+}
+
+.be-tramos--macros {
+  table-layout: fixed;
+}
+
+.be-tramos--macros thead th:first-child {
+  width: 30%;
+}
+
+.be-tramos--macros :is(th, td):not(:first-child),
+.be-tramos--macros thead tr:last-child th {
+  text-align: end;
+}
+
+.be-comparar + .be-vs-caja {
+  margin-top: 1.75rem;
+}
+
+.be-comparar + .be-vs-caja > .be-vs__tabla {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.be-vs__tabla tbody th > small {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+
+/* Su objetivo por día, en un renglón. */
+.be-por-dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1.25rem;
+}
+
+.be-por-dia > b {
+  font-weight: 600;
+}
+
+.be-cambia--entero {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 71.875em) {
+  .be-comparar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-comparar__platos > div {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+}
+
+/* En un teléfono el número del final va más chico y sin la unidad, que ya está dicha; los nombres largos ocupan dos renglones. */
+@media (max-width: 47.5em) {
+  .be-lado-del-vs .be-desplegable__boton > span {
+    padding-block: 0.375rem;
+    white-space: normal;
+  }
+
+  .be-dia__unidad {
+    display: none;
+  }
+
+  .be-vs__tabla tbody td {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .be-vs__tabla .be-flecha {
+    margin-inline: 0.25rem;
+  }
+
+  .be-tramos thead th:last-child {
+    white-space: normal;
+  }
+
+  .be-frase {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .be-dia,
+  .be-panel[data-solo] {
+    padding-inline-end: 6.25rem;
+  }
+
+  .be-dia__final {
+    left: calc(100% + 0.625rem);
+  }
+
+  .be-dia__final > strong {
+    font-size: 1.25rem;
+  }
+
+  .be-dia__final > small {
+    font-size: 0.6875rem;
+    letter-spacing: -0.05em;
+  }
+
+  .be-tramos {
+    font-size: 0.875rem;
+  }
+
+  .be-tramos:not(.be-tramos--macros) :is(th, td):nth-child(3) {
+    display: none;
+  }
+
+  .be-tramos :is(th, td) {
+    padding-inline-end: 0.5rem;
+    white-space: normal;
+  }
+
+  .be-tramos thead th:last-child {
+    font-size: 0.75rem;
+  }
+}
+
+/* El ancho de los teléfonos más chicos. */
+@media (max-width: 22.5em) {
+  .be-tramos {
+    font-size: 0.75rem;
+  }
+
+  .be-tramos :is(th, td) {
+    padding-inline-end: 0.25rem;
+  }
+
+  .be-tramos thead th:last-child {
+    font-size: 0.6875rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

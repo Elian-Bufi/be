@@ -6,17 +6,16 @@
  * escrito: el dibujo ayuda a verlo y no hace falta para saberlo.
  */
 import { descansoEnPalabras, enumerarZonas, numero } from '@be/domain';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
 import { Corre } from '../piezas/corre';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { useMedida } from '../piezas/usar-medida';
+import { conVariables } from '../piezas/variables';
 import { RAYA, type ParDeSeries } from './comparacion';
 import { LoQueSeHace } from './lamina';
 import { enFila, enHoras, enSeries, enSuTiempo, type EjercicioLeido, type FilaDeLaMatriz, type SemanaLeida, type SesionEnElTiempo, type SesionLeida } from './lectura';
 import { acomodar } from './rotulos';
-
-const conVariables = (v: Readonly<Record<`--${string}`, string | number>>) => v as CSSProperties;
 
 /** Una barrita por serie; la media, al final y hueca. */
 function Barras({ series, hacia = 'derecha', huecas = false }: { series: number; hacia?: 'derecha' | 'izquierda'; huecas?: boolean }) {

@@ -4,10 +4,7 @@
  * Cambiar el nombre y la descripción de una plantilla tuya. No crea una versión: lo que tiene adentro no cambia, ni los planes
  * que ya salieron de ella.
  */
-import type { PlantillaDeEntrenamiento } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useCambiarla } from '../datos/las-tuyas';
-import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
 import { Ventana } from '../piezas/ventana';
@@ -17,9 +14,21 @@ export const TOPE_DEL_NOMBRE = 120;
 export const TOPE_DE_LA_DESCRIPCION = 1000;
 export const FALTA_EL_NOMBRE = 'Escribí un nombre: así la encontrás después.';
 
-export function VentanaDeNombre({ token, sesionPerdida, plantilla, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; plantilla: PlantillaDeEntrenamiento; alGuardar: (texto: string) => void; alCerrar: () => void }) {
+export function VentanaDeNombre<P extends { readonly name: string; readonly description: string | null }>({
+  plantilla,
+  cambiando,
+  cambiar,
+  alGuardar,
+  alCerrar,
+}: {
+  plantilla: P;
+  cambiando: boolean;
+  /** Lo cambia y dice cómo quedó, o por qué no se pudo; `null`, si se perdió la sesión. */
+  cambiar: (p: P, que: { name?: string; description?: string | null }) => Promise<{ readonly quedo: P } | { readonly noSePudo: string } | null>;
+  alGuardar: (texto: string) => void;
+  alCerrar: () => void;
+}) {
   const id = useId();
-  const { cambiando, cambiar } = useCambiarla(token, sesionPerdida);
   const [nombre, setNombre] = useState(plantilla.name);
   const [descripcion, setDescripcion] = useState(plantilla.description ?? '');
   const [falta, setFalta] = useState(false);

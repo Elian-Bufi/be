@@ -17,10 +17,11 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { cambiosDe, useAbrirElEditor, useCambiarla, usePreparaciones } from '../datos/las-tuyas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import type { AvisoDeLaPagina } from '../piezas/aviso';
+import { SU_PLAN_CAMBIO, type CrearElBorrador } from '../piezas/usarla';
 import { VentanaDeCopia } from './copia';
 import type { PlantillaLeida } from './lectura';
 import { VentanaDeNombre } from './nombre';
-import { VentanaDeUsar, type CrearElBorrador } from './usar';
+import { VentanaDeUsar } from './usar';
 import { VentanaDeVersiones } from './versiones';
 
 /** Lo que las acciones le dicen a la página que las muestra. */
@@ -36,7 +37,6 @@ interface Cuenta {
 }
 
 const tieneSesiones = (p: PlantillaLeida): boolean => p.semanas.some((s) => s.sesiones.length > 0);
-const EL_BORRADOR_CAMBIO = 'Su plan cambió hace un momento: mirá cómo quedó y volvé a intentar.';
 
 // ─── Una tuya ─────────────────────────────────────────────────────────────────────────────────
 
@@ -72,7 +72,7 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
     if (sesionPerdida(r)) return { tipo: 'sesion-perdida' };
     if (r.ok) return { tipo: 'listo', aviso: COPY_PLANTILLAS.aplicada };
     if (r.tipo === 'API' && r.codigo === 'TEMPLATE_ARCHIVED') return { tipo: 'falla', texto: 'La retiraste: volvé a ponerla en uso para usarla con alguien.' };
-    if (r.tipo === 'API' && (r.codigo === 'RESOURCE_CONFLICT' || r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE')) return { tipo: 'cambio', siNo: EL_BORRADOR_CAMBIO };
+    if (r.tipo === 'API' && (r.codigo === 'RESOURCE_CONFLICT' || r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE')) return { tipo: 'cambio', siNo: SU_PLAN_CAMBIO };
     return { tipo: 'falla', texto: mensajeDeFallo(r) };
   };
 
@@ -102,7 +102,7 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
           </button>
         </>
       )}
-      {ventana === 'nombre' ? <VentanaDeNombre token={token} sesionPerdida={sesionPerdida} plantilla={plantilla} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
+      {ventana === 'nombre' ? <VentanaDeNombre plantilla={plantilla} cambiando={cambiando} cambiar={cambiar} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
       {ventana === 'versiones' ? <VentanaDeVersiones token={token} sesionPerdida={sesionPerdida} templateId={plantilla.templateId} nombre={plantilla.name} alCerrar={cerrar} /> : null}
       {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={plantilla.copiedLoads ? 'Las cargas de referencia pasan al borrador: revisalas para esta persona.' : null} crear={crear} alCerrar={cerrar} /> : null}
     </>
@@ -133,7 +133,7 @@ export function AccionesDeUnaDeBe({ plantilla, leida, ...cuenta }: Cuenta & { pl
     if (r.tipo === 'API' && r.codigo === 'TEMPLATE_ARCHIVED') return { tipo: 'falla', texto: 'BE retiró esta plantilla: ya no se puede usar.' };
     // El mismo código sirve para «ya hay un borrador» y para «BE la cambió»: la ventana vuelve a leer y dice cuál de las dos.
     if (r.tipo === 'API' && r.codigo === 'RESOURCE_CONFLICT') return { tipo: 'cambio', siNo: 'BE cambió esta plantilla hace un momento: volvé a cargar la página para usar la de ahora.' };
-    if (r.tipo === 'API' && r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE') return { tipo: 'cambio', siNo: EL_BORRADOR_CAMBIO };
+    if (r.tipo === 'API' && r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE') return { tipo: 'cambio', siNo: SU_PLAN_CAMBIO };
     return { tipo: 'falla', texto: mensajeDeFallo(r) };
   };
 

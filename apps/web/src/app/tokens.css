@@ -318,6 +318,13 @@
   --be-escenario-1: #f3f7fb;
   --be-escenario-2: #cfdce8;
   --be-escenario-3: #b9cad9;
+  /* Las comidas: las calorías van en el verde agua de Nutrición y cada macronutriente en el suyo. Marcan líneas, barras y
+     puntos; el número y el nombre, siempre al lado, van en el color del texto. `-tinta` es para los dibujos de un plato. */
+  --be-nutricion: #00796b;
+  --be-nutricion-tinta: #004e44;
+  --be-proteinas: #0e9296;
+  --be-carbohidratos: #35690f;
+  --be-grasas: #9a8600;
   color-scheme: light;
 }
 
@@ -456,6 +463,11 @@
   --be-escenario-1: #5f8fb4;
   --be-escenario-2: #27587a;
   --be-escenario-3: #133850;
+  --be-nutricion: #2bb3a3;
+  --be-nutricion-tinta: #75f0df;
+  --be-proteinas: #17a5a0;
+  --be-carbohidratos: #86cf4a;
+  --be-grasas: #f0ee86;
   color-scheme: dark;
 }
 

@@ -13,23 +13,11 @@ import {
   loQueViajaALaPlantilla,
   normalizarTexto,
   notasDeLaEstructura,
-  vaciarLoQueViaja,
-  vaciarNota,
   type EstructuraDePlanDeEntrenamientoEntrada,
   type PlanConObjetivos,
 } from '@be/domain';
-
-export interface TextoDelPlan {
-  /** Dónde está: sirve para elegirlo. No cambia mientras se eligen los demás. */
-  readonly lugar: string;
-  /** «Nombre de la sesión 1 (fase «Base»)», «Nota de Sentadilla, en «Día 1»». */
-  readonly rotulo: string;
-  readonly texto: string;
-  /** Lo que queda en su lugar si no pasa: «Sesión A». `null`: no queda nada. */
-  readonly queda: string | null;
-  /** Es solo una medida: no puede nombrar a nadie, y viene marcada. */
-  readonly medida: boolean;
-}
+import type { TextoDelPlan } from '../piezas/lo-que-escribiste';
+import { sinLosQueNoVan } from './textos-de-un-plan';
 
 export const estructuraDelPlan = (plan: PlanConObjetivos): EstructuraDePlanDeEntrenamientoEntrada => ({ blocks: estructuraConObjetivosComoEntrada(plan) });
 
@@ -75,17 +63,6 @@ export function textosDelPlan(plan: PlanConObjetivos): TextoDelPlan[] {
   ];
 }
 
+const LOS_TEXTOS = { nombres: loQueViajaALaPlantilla, notas: notasDeLaEstructura } as const;
 /** La estructura con lo que se eligió llevar, y sin el resto de los textos. */
-export function sinLosTextos(e: EstructuraDePlanDeEntrenamientoEntrada, seLlevan: ReadonlySet<string>): EstructuraDePlanDeEntrenamientoEntrada {
-  let r = e;
-  // Los nombres, de a uno y volviendo a mirar: el que queda («Sesión A») depende de los de al lado, y no puede repetirse.
-  for (let quedan = loQueViajaALaPlantilla(e).length; quedan > 0; quedan -= 1) {
-    const x = loQueViajaALaPlantilla(r).find((y) => y.tipo === 'NOMBRE' && !seLlevan.has(y.lugar));
-    if (!x) break;
-    r = vaciarLoQueViaja(r, x);
-  }
-  for (const n of notasDeLaEstructura(r)) if (!seLlevan.has(n.lugar)) r = vaciarNota(r, n.lugar);
-  // Los parámetros, del último al primero: quitar uno corre a los que le siguen.
-  for (const x of loQueViajaALaPlantilla(r).reverse()) if (x.tipo !== 'NOMBRE' && !seLlevan.has(x.lugar)) r = vaciarLoQueViaja(r, x);
-  return r;
-}
+export const sinLosTextos = (e: EstructuraDePlanDeEntrenamientoEntrada, seLlevan: ReadonlySet<string>): EstructuraDePlanDeEntrenamientoEntrada => sinLosQueNoVan(e, seLlevan, LOS_TEXTOS);

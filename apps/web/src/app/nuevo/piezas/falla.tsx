@@ -19,3 +19,15 @@ export function Falla({ texto, reintentar, alCerrar }: { texto: string; reintent
     </div>
   );
 }
+
+/** La misma falla, en el lugar del dibujo de una tapa. Va por encima del enlace que la abre. */
+export function FallaEnLaTapa({ reintentar }: { reintentar: () => void }) {
+  return (
+    <span className="be-tapa__falla">
+      No se pudo leer.
+      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={reintentar}>
+        Reintentar
+      </button>
+    </span>
+  );
+}

@@ -9,8 +9,6 @@
 import type { PlantillaDeBeApi, PlantillaDeEntrenamiento } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Enlace } from '../../../components/enlace';
-import { Icono } from '../../../components/icono';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { diaSinElAnioEnCurso } from '../../../lib/formato';
 import { useALaVista } from '../../../lib/medios';
@@ -21,7 +19,9 @@ import { Aviso, useAviso } from '../piezas/aviso';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
+import { BotonDeFavorita } from '../piezas/favorita';
 import { Segmento } from '../piezas/segmento';
+import { NoSeAbrio, Volver } from '../piezas/volver';
 import { AccionesDeUnaDeBe, AccionesDeUnaPropia, type DeLaPagina } from './acciones';
 import { HuellaDeLaSemana, SesionesEnSuTiempo } from './instrumentos';
 import { LadoALado } from './lado-a-lado';
@@ -30,7 +30,6 @@ import { ejerciciosDe, enSemanas, enSeries, enSesiones, leerPlantilla, leerPlant
 import { volverALaLista } from './lista';
 import { Planilla } from './planilla';
 import { hrefDeUnaDeBe, hrefDeUnaPropia, RUTA_DE_PLANTILLAS } from './rutas';
-import { BotonDeFavorita } from './tapa';
 
 interface Cuenta {
   readonly token: string;
@@ -47,7 +46,7 @@ export function PlantillaPropiaAbierta({ templateId, ...cuenta }: Cuenta & { tem
   const plantilla = lectura.tipo === 'lista' ? lectura.valor : null;
   const leida = useMemo(() => (plantilla ? leerPlantilla(plantilla) : null), [plantilla]);
   const paraComparar = useMemo(() => ({ tuyas: plantilla ? [plantilla] : [], deBe: [] }), [plantilla]);
-  if (lectura.tipo === 'falla') return <NoSeAbrio texto={textoDelPorQue(lectura.motivo, 'esa plantilla')} reintentar={lectura.motivo === 'NO_ESTA' || lectura.motivo === 'SIN_AREA' ? null : releer} />;
+  if (lectura.tipo === 'falla') return <NoSeAbrio href={volverALaLista()} texto={textoDelPorQue(lectura.motivo, 'esa plantilla')} reintentar={lectura.motivo === 'NO_ESTA' || lectura.motivo === 'SIN_AREA' ? null : releer} />;
   if (!plantilla || !leida) return <Espera />;
   return (
     <Abierta
@@ -71,9 +70,9 @@ export function PlantillaDeBeAbierta({ clave, ...cuenta }: Cuenta & { clave: str
   const plantilla = lectura.tipo === 'lista' ? (lectura.valor.find((p) => p.key === clave) ?? null) : null;
   const leida = useMemo(() => (plantilla ? leerPlantillaDeBe(plantilla) : null), [plantilla]);
   const paraComparar = useMemo(() => ({ tuyas: [], deBe: plantilla ? [plantilla] : [] }), [plantilla]);
-  if (lectura.tipo === 'falla') return <NoSeAbrio texto={textoDelPorQue(lectura.motivo, 'las plantillas de BE')} reintentar={releer} />;
+  if (lectura.tipo === 'falla') return <NoSeAbrio href={volverALaLista()} texto={textoDelPorQue(lectura.motivo, 'las plantillas de BE')} reintentar={releer} />;
   if (lectura.tipo === 'cargando') return <Espera />;
-  if (!plantilla || !leida) return <NoSeAbrio texto="Esa plantilla de BE ya no está." reintentar={null} />;
+  if (!plantilla || !leida) return <NoSeAbrio href={volverALaLista()} texto="Esa plantilla de BE ya no está." reintentar={null} />;
   return (
     <Abierta
       {...cuenta}
@@ -130,7 +129,7 @@ function Abierta({
     <>
       <Aviso aviso={aviso} alCerrar={cerrar} />
       <header className="be-abierta">
-        <Volver />
+        <Volver href={volverALaLista()} />
         <div className="be-abierta__nombre">
           <h1>{leida.nombre}</h1>
           <p className="be-nota">{[...datos.slice(0, 2), ...(semana ? loQueLleva(leida, semana) : []), ...datos.slice(2)].join(' · ')}</p>
@@ -221,32 +220,12 @@ function AlLadoDeHoy({ clave, ...resto }: { token: string; identidadId: string; 
   );
 }
 
-function Volver() {
-  return (
-    <Enlace href={volverALaLista()} className="be-volver">
-      <Icono nombre="volver" tamano={18} />
-      Plantillas
-    </Enlace>
-  );
-}
-
-function NoSeAbrio({ texto, reintentar }: { texto: string; reintentar: (() => void) | null }) {
-  return (
-    <>
-      <header className="be-abierta">
-        <Volver />
-      </header>
-      <Falla texto={texto} reintentar={reintentar ?? undefined} />
-    </>
-  );
-}
-
 function Espera() {
   return (
     <div role="status" aria-busy="true">
       <span className="visualmente-oculto">Leyendo la plantilla…</span>
       <header className="be-abierta">
-        <Volver />
+        <Volver href={volverALaLista()} />
         <span className="be-espera be-abierta__nombre-que-viene" aria-hidden="true" />
       </header>
       <div className="be-lamina be-lamina--espera" aria-hidden="true">

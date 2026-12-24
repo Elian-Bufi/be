@@ -16,7 +16,8 @@ import { useALaVista } from '../../../lib/medios';
 import isotipo from '../../../marca/isotipo-96.png';
 import { useDetalleDeLaPlantilla, useDetalleDeLaPreparacion, useLosEjercicios, type LosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
-import { Estrella } from '../piezas/dibujos';
+import { FallaEnLaTapa } from '../piezas/falla';
+import { BotonDeFavorita } from '../piezas/favorita';
 import { MatrizDeLaSemana } from '../piezas/matriz';
 import {
   distribucionDeLaSemana,
@@ -65,14 +66,6 @@ export function SelloDeQuien({ de, retirada = false }: { de: 'BE' | 'TUYA'; reti
       {de === 'BE' ? <img src={isotipo.src} width={18} height={18} alt="" /> : null}
       {de === 'BE' ? 'De BE' : retirada ? 'Retirada' : 'Tuya'}
     </span>
-  );
-}
-
-export function BotonDeFavorita({ nombre, favorita, alAlternar, className = '' }: { nombre: string; favorita: boolean; alAlternar: () => void; className?: string }) {
-  return (
-    <button type="button" className={`be-favorita ${className}`} aria-pressed={favorita} aria-label={`Favorita: ${nombre}`} onClick={alAlternar}>
-      <Estrella tamano={19} />
-    </button>
   );
 }
 
@@ -155,7 +148,7 @@ function Tapa({
           <QueTrabaja semana={semana} ejercicios={ejercicios} sello={sello} />
         ) : (
           <EsperaDelDibujo sello={sello} quieto={!!falla || ejercicios.estado === 'falla' || semana?.sesiones.length === 0}>
-            {falla || ejercicios.estado === 'falla' ? <NoSeLeyo reintentar={falla ?? ejercicios.releer} /> : null}
+            {falla || ejercicios.estado === 'falla' ? <FallaEnLaTapa reintentar={falla ?? ejercicios.releer} /> : null}
           </EsperaDelDibujo>
         )}
       </div>
@@ -179,17 +172,6 @@ function Tapa({
         {conDibujo ? ` ${trabajoEnPalabras(semana, ejercicios.zonas)}` : ''}
       </p>
     </li>
-  );
-}
-
-function NoSeLeyo({ reintentar }: { reintentar: () => void }) {
-  return (
-    <span className="be-tapa__falla">
-      No se pudo leer.
-      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={reintentar}>
-        Reintentar
-      </button>
-    </span>
   );
 }
 

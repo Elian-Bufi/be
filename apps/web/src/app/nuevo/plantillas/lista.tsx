@@ -28,24 +28,14 @@ import { EscalaDeSeries } from '../piezas/matriz';
 import { Segmento } from '../piezas/segmento';
 import { CabezaDePlantillas } from './cabeza';
 import { VentanaDeCopia } from './copia';
+import { DE_QUIEN, EN_QUE_ESTADO, esDe, estaEnElEstado, hrefDeLaLista, lasQueSeVen, unoDe, type DeQuien, type EnQueEstado, type PlantillaDeLaLista } from './filtros';
 import { LadoALado, type LoQueSePuedeComparar } from './lado-a-lado';
-import { DE_QUIEN, EN_QUE_ESTADO, esDe, estaEnElEstado, lasQueSeVen, QUE_DICE_EL_COLOR, type DeQuien, type EnQueEstado, type PlantillaDeLaLista } from './lectura';
+import { QUE_DICE_EL_COLOR } from './lectura';
 import { VentanaDeUnaNueva } from './nueva';
 import { hrefDeUnaDeBe, hrefDeUnaPropia, RUTA_DE_PLANTILLAS as RUTA } from './rutas';
 import { EsperaDelDibujo, TapaDeBe, TapaPropia, TapaSinTerminar } from './tapa';
 
 type EnLaLista = PlantillaDeLaLista & ({ readonly de: 'BE'; readonly be: PlantillaDeBeApi } | { readonly de: 'TUYA'; readonly tuya: ResumenDePlantillaDeEntrenamiento });
-
-const unoDe = <V extends string>(opciones: readonly { readonly valor: V }[], pedido: string | null): V => (opciones.find((o) => o.valor === pedido) ?? opciones[0]).valor;
-
-/** La dirección de la lista con sus filtros; los de siempre no se escriben. */
-export function hrefDeLaLista(de: DeQuien, ver: EnQueEstado): string {
-  const p = new URLSearchParams();
-  if (de !== DE_QUIEN[0].valor) p.set('de', de);
-  if (ver !== EN_QUE_ESTADO[0].valor) p.set('ver', ver);
-  const texto = p.toString();
-  return texto ? `${RUTA}?${texto}` : RUTA;
-}
 
 // Los filtros con los que se estaba mirando la lista: «Plantillas», en una abierta, vuelve ahí.
 let dondeEstaba = RUTA;
@@ -61,7 +51,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
   const { aviso, cerrar } = useAviso(RUTA);
   const [ventana, setVentana] = useState<'nueva' | PlantillaDeBeApi | null>(null);
   useEffect(() => {
-    dondeEstaba = hrefDeLaLista(de, ver);
+    dondeEstaba = hrefDeLaLista(RUTA, de, ver);
   }, [de, ver]);
 
   const todas = useMemo<EnLaLista[]>(
@@ -85,7 +75,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
     <>
       <Aviso aviso={aviso} alCerrar={cerrar} />
       <CabezaDePlantillas actual={RUTA}>
-        <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(de, v))} />
+        <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, de, v))} />
         <button type="button" className="be-boton" disabled={sinArea} onClick={() => setVentana('nueva')}>
           <Icono nombre="mas" tamano={18} />
           Nueva plantilla
@@ -97,7 +87,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
           De entrenamiento
         </h2>
         <div className="be-filtros">
-          <Segmento etiqueta="De quién" valor={de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: cuantas(o.valor) }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(v, ver))} />
+          <Segmento etiqueta="De quién" valor={de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: cuantas(o.valor) }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, v, ver))} />
           {de === 'favoritas' ? <p className="be-nota">Las favoritas se guardan en este navegador.</p> : null}
         </div>
         {tuyas.tipo === 'error' ? <Falla texto={textoDelPorQue(tuyas.motivo, 'tus plantillas')} reintentar={() => void recargar()} /> : null}

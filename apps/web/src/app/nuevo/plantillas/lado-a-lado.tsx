@@ -10,16 +10,16 @@ import { COMO_SE_ESTIMA_LA_DURACION, type PlantillaDeBeApi, type ResumenDePlanti
 import { useMemo, useState, type ReactNode } from 'react';
 import { ExplicacionAPedido } from '../../../components/explicacion-a-pedido';
 import { hoyEnBuenosAires } from '../../../lib/fecha-en-palabras';
-import { usePersonasQueEntrenan, usePlanDeHoy } from '../datos/personas';
+import { usePersonasDelArea, usePlanDeHoy } from '../datos/personas';
 import { useDetalleDeLaPlantilla, useLosEjercicios, useLosMovimientos, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
-import { ClaveDeLasFlechas, Flecha } from '../piezas/flecha';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { CaraACara } from '../piezas/vs';
 import { Mariposa, TiemposDeLaSemana } from './instrumentos';
-import { caraACara, ejerciciosDeLasDos, loQueTiene, seriesPorGrupo, seriesPorMovimiento, seriesPorRepeticiones, type EjercicioDeLaLista, type FilaDeLaComparacion } from './comparacion';
+import { caraACara, ejerciciosDeLasDos, loQueTiene, seriesPorGrupo, seriesPorMovimiento, seriesPorRepeticiones, type EjercicioDeLaLista } from './comparacion';
 import { ejerciciosDe, leerPlan, leerPlantilla, leerPlantillaDeBe, semanaDeHoy, semanaDeLaTapa, type PlantillaLeida, type SemanaLeida } from './lectura';
 import { nivelesDelCuerpo } from './tapa';
 
@@ -106,7 +106,7 @@ export function LadoALado({
   /** Si ya está por verse: antes no se piden las personas. */
   haceFalta: boolean;
 }) {
-  const { lectura: personas, releer } = usePersonasQueEntrenan(token, identidadId, sesionPerdida, haceFalta);
+  const { lectura: personas, releer } = usePersonasDelArea('ENTRENAMIENTO', token, identidadId, sesionPerdida, haceFalta);
   const lista = personas.tipo === 'lista' ? personas.valor : SIN_PERSONAS;
   const ladoA = useUnLado(token, sesionPerdida, a ?? '', hay, lista);
   const ladoB = useUnLado(token, sesionPerdida, b ?? '', hay, lista);
@@ -168,7 +168,7 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
       <div className="be-vs-caja">
         <div className="be-vs">
           <Cuerpo niveles={cuentas.niveles[0]} />
-          <CaraACara a={a} b={b} filas={cuentas.filas} />
+          <CaraACara que={`${a.nombre} al lado de ${b.nombre}`} cabezas={[<QueSeMira key="a" lado={a} />, <QueSeMira key="b" lado={b} />]} filas={cuentas.filas} />
           <Cuerpo niveles={cuentas.niveles[1]} />
         </div>
       </div>
@@ -236,55 +236,6 @@ function ListaDeEjercicios({ titulo, lista, foto }: { titulo: string; lista: rea
 }
 
 type LadoListo = Extract<UnLado, { tipo: 'lista' }>;
-function CaraACara({ a, b, filas }: { a: LadoListo; b: LadoListo; filas: readonly FilaDeLaComparacion[] }) {
-  return (
-    <div className="be-vs__tabla">
-      <table>
-        <caption className="visualmente-oculto">
-          {a.nombre} al lado de {b.nombre}
-        </caption>
-        {/* Los nombres llegan casi hasta el medio; lo que se compara va en una columna ancha: por eso son cinco. */}
-        <colgroup>
-          <col style={{ width: '31%' }} />
-          <col style={{ width: '14.5%' }} />
-          <col style={{ width: '9%' }} />
-          <col style={{ width: '14.5%' }} />
-          <col style={{ width: '31%' }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" colSpan={2}>
-              <QueSeMira lado={a} />
-            </th>
-            <td aria-hidden="true">vs</td>
-            <th scope="col" colSpan={2}>
-              <QueSeMira lado={b} />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((f) => (
-            <tr key={f.clave}>
-              <td>
-                {f.mas?.lado === 'a' ? <Flecha cuanto={f.mas.cuanto} /> : null}
-                {f.a}
-              </td>
-              <th scope="row" colSpan={3}>
-                {f.que}
-              </th>
-              <td>
-                {f.b}
-                {f.mas?.lado === 'b' ? <Flecha cuanto={f.mas.cuanto} /> : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {filas.some((f) => f.mas) ? <ClaveDeLasFlechas /> : null}
-    </div>
-  );
-}
-
 /** El nombre y, si tiene varias fases, cuál se mira. */
 function QueSeMira({ lado }: { lado: LadoListo }) {
   return (

@@ -12,15 +12,16 @@ import { planificacionParaLaPlantilla, type PlanConObjetivos, type PlantillaDeBe
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { useAbrirElEditor, useGuardarUnaNueva } from '../datos/las-tuyas';
-import { usePlanDeHoy, type QuienEntrena } from '../datos/personas';
+import { usePlanDeHoy, type UnaPersona } from '../datos/personas';
 import { useDetalleDeLaPlantilla, useLosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Campo, Casilla } from '../piezas/campo';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Falla } from '../piezas/falla';
+import { LoQueEscribiste } from '../piezas/lo-que-escribiste';
 import { ElegirPersona } from '../piezas/personas';
 import { Ventana } from '../piezas/ventana';
-import { estructuraDelPlan, sinLosTextos, textosDelPlan, type TextoDelPlan } from './desde-un-plan';
+import { estructuraDelPlan, sinLosTextos, textosDelPlan } from './desde-un-plan';
 import { ejerciciosDe, enSesiones, leerPlan, leerPlantilla, leerPlantillaDeBe, renglonDeLaTapa, semanaDeLaTapa, type PlantillaLeida } from './lectura';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from './nombre';
 import { nivelesDelCuerpo } from './tapa';
@@ -153,7 +154,7 @@ function Mini({ token, sesionPerdida, deshabilitada, alElegir, nombre, leida, re
 // ─── Desde el plan de alguien ─────────────────────────────────────────────────────────────────
 
 interface BorradorDesdeUnPlan {
-  readonly persona: QuienEntrena | null;
+  readonly persona: UnaPersona | null;
   readonly nombre: string;
   /** Los textos elegidos para llevar. `null`: como vinieron, solo las medidas. */
   readonly seLlevan: ReadonlySet<string> | null;
@@ -225,6 +226,7 @@ function VentanaDesdeUnPlan({
           token={token}
           identidadId={identidadId}
           sesionPerdida={sesionPerdida}
+          area="ENTRENAMIENTO"
           etiqueta="Del plan de quién"
           elegida={persona}
           deshabilitado={guardando}
@@ -272,34 +274,3 @@ function VentanaDesdeUnPlan({
 }
 
 const renglonDelPlan = (p: PlanConObjetivos): string => `Pasan sus ejercicios, las series, los descansos y la intensidad: ${renglonDeLaTapa(leerPlan(p))}.`;
-
-/** Los textos de ese plan, con lo que pasa si no se llevan. Solo las medidas vienen marcadas: lo demás puede nombrar a la persona. */
-function LoQueEscribiste({ textos, seLlevan, alCambiar, deshabilitado }: { textos: readonly TextoDelPlan[]; seLlevan: ReadonlySet<string>; alCambiar: (s: ReadonlySet<string>) => void; deshabilitado: boolean }) {
-  const todos = textos.every((t) => seLlevan.has(t.lugar));
-  const alternar = (t: TextoDelPlan, marcado: boolean) => {
-    const nuevo = new Set(seLlevan);
-    if (marcado) nuevo.add(t.lugar);
-    else nuevo.delete(t.lugar);
-    alCambiar(nuevo);
-  };
-  return (
-    <fieldset className="be-textos" disabled={deshabilitado}>
-      <legend>Lo que escribiste vos</legend>
-      <div className="be-textos__cabeza">
-        <p className="be-nota">Puede nombrar a la persona o contar algo suyo: pasa solo lo marcado.{textos.some((t) => t.medida) ? ' Las medidas ya vienen marcadas.' : ''}</p>
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alCambiar(todos ? new Set() : new Set(textos.map((t) => t.lugar)))}>
-          {todos ? 'No llevar ninguno' : 'Llevar todos'}
-        </button>
-      </div>
-      <ul>
-        {textos.map((t) => (
-          <li key={t.lugar}>
-            <Casilla marcada={seLlevan.has(t.lugar)} alCambiar={(v) => alternar(t, v)} detalle={`${t.rotulo}. ${t.queda ? `Si no, queda «${t.queda}».` : 'Si no, no va.'}`}>
-              {t.texto}
-            </Casilla>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  );
-}

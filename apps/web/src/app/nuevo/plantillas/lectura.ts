@@ -558,38 +558,3 @@ export function trabajoEnPalabras(semana: SemanaLeida, zonas: ZonasDeLosEjercici
   const lista = trabajados.map((f) => `${f.nombre.toLowerCase()}, ${enSeries(f.total)} por semana en ${cuantos(f.porDia.filter((n) => n > 0).length, 'día', 'días')}`).join('; ');
   return `Trabaja ${lista}.${sin.length > 0 ? ` Sin series: ${sin.join(', ')}.` : ''}`;
 }
-
-// ─── La lista ─────────────────────────────────────────────────────────────────────────────────
-
-export type DeQuien = 'todas' | 'favoritas' | 'tuyas' | 'be';
-export type EnQueEstado = 'en-uso' | 'retiradas' | 'cualquiera';
-export const DE_QUIEN: readonly { readonly valor: DeQuien; readonly texto: string }[] = [
-  { valor: 'todas', texto: 'Todas' },
-  { valor: 'favoritas', texto: 'Favoritas' },
-  { valor: 'tuyas', texto: 'Tuyas' },
-  { valor: 'be', texto: 'De BE' },
-];
-export const EN_QUE_ESTADO: readonly { readonly valor: EnQueEstado; readonly texto: string }[] = [
-  { valor: 'en-uso', texto: 'En uso' },
-  { valor: 'retiradas', texto: 'Retiradas' },
-  { valor: 'cualquiera', texto: 'Todas' },
-];
-
-/** Lo que la lista sabe de cada plantilla antes de leerla entera. */
-export interface PlantillaDeLaLista {
-  /** `t:<templateId>` o `be:<clave>`: única en la lista, y la de sus favoritas. */
-  readonly clave: string;
-  readonly de: 'BE' | 'TUYA';
-  readonly nombre: string;
-  readonly retirada: boolean;
-}
-
-export const estaEnElEstado = (p: PlantillaDeLaLista, estado: EnQueEstado): boolean => estado === 'cualquiera' || p.retirada === (estado === 'retiradas');
-export const esDe = (p: PlantillaDeLaLista, de: DeQuien, favoritas: ReadonlySet<string>): boolean =>
-  de === 'todas' || (de === 'favoritas' ? favoritas.has(p.clave) : de === 'be' ? p.de === 'BE' : p.de === 'TUYA');
-
-/** Las que se ven: las favoritas primero, y adentro de cada parte, en el orden en que llegaron (las tuyas, la última que tocaste antes). */
-export function lasQueSeVen<P extends PlantillaDeLaLista>(todas: readonly P[], estado: EnQueEstado, de: DeQuien, favoritas: ReadonlySet<string>): P[] {
-  const quedan = todas.filter((p) => estaEnElEstado(p, estado) && esDe(p, de, favoritas));
-  return [...quedan.filter((p) => favoritas.has(p.clave)), ...quedan.filter((p) => !favoritas.has(p.clave))];
-}

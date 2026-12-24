@@ -83,14 +83,16 @@ const deLaVersionNueva = (...carpeta) => {
   const dir = join(RAIZ, 'apps/web/src/app/nuevo', ...carpeta);
   return readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []));
 };
-const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas');
+const DE_COMIDAS_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'comidas');
+const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas').filter((a) => !DE_COMIDAS_EN_LA_NUEVA.includes(a));
+const DE_UN_AREA_EN_LA_NUEVA = [...DE_ENTRENAMIENTO_EN_LA_NUEVA, ...DE_COMIDAS_EN_LA_NUEVA];
 
 /** Las pantallas de cada dominio, con la lista de términos que le corresponde. */
 const DOMINIOS = [
   {
     // El marco, las piezas y los datos sirven a todas las áreas: van con la lista de la cartera, que las reúne.
     nombre: 'la versión nueva: el marco y las piezas',
-    archivos: deLaVersionNueva().filter((a) => !DE_ENTRENAMIENTO_EN_LA_NUEVA.includes(a)),
+    archivos: deLaVersionNueva().filter((a) => !DE_UN_AREA_EN_LA_NUEVA.includes(a)),
     prohibidos: terminosProhibidosDeCarteraEn,
     minimo: 20,
   },
@@ -100,6 +102,12 @@ const DOMINIOS = [
     archivos: DE_ENTRENAMIENTO_EN_LA_NUEVA,
     prohibidos: (texto) => [...new Set([...terminosProhibidosDeEntrenamientoEn(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
     minimo: 12,
+  },
+  {
+    nombre: 'la versión nueva: las plantillas de comidas',
+    archivos: DE_COMIDAS_EN_LA_NUEVA,
+    prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
+    minimo: 8,
   },
   {
     // NUP-08: las pantallas de Nutrición del website del profesional, con el «%» con su base.

@@ -13,6 +13,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProper
 import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { EscalaDePapeles, EscalaDeSeries } from '../piezas/matriz';
 import { useMedida } from '../piezas/usar-medida';
 import { useMirar } from '../piezas/usar-mirar';
 import { enSeries, loQueSeHace, matrizDeLaSemana, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
@@ -74,7 +75,7 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
 
   return (
     <div className="be-lamina-caja">
-      <div ref={ref} className="be-lamina" data-angosta={angosta ? '' : undefined} style={{ '--alto': `${alto}px`, '--figura-alto': `${altoDeLaFigura}px`, '--entre-figuras': `${ENTRE_FIGURAS}rem` } as CSSProperties}>
+      <div ref={ref} className="be-lamina" data-angosta={angosta ? (sesion ? 'con-ejercicios' : 'solo-nombres') : undefined} style={{ '--alto': `${alto}px`, '--figura-alto': `${altoDeLaFigura}px`, '--entre-figuras': `${ENTRE_FIGURAS}rem` } as CSSProperties}>
         <Cuerpo niveles={niveles} className="be-lamina__cuerpo" />
         {angosta ? null : (
           <svg className="be-lamina__lineas" width={ancho} height={alto} aria-hidden="true" focusable="false" data-mirando={mirado ? '' : undefined}>
@@ -113,7 +114,10 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
           </ul>
         ))}
       </div>
-      <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : <DeTodo semana={semana} indice={indice} zonas={zonas} />}</p>
+      <div className="be-lamina__abajo">
+        <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : <DeTodo semana={semana} indice={indice} zonas={zonas} />}</p>
+        {sesion ? <EscalaDePapeles /> : <EscalaDeSeries />}
+      </div>
     </div>
   );
 }
