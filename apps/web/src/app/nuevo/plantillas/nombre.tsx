@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Cambiar el nombre y la descripción de una plantilla tuya. No crea una versión: lo que tiene adentro no cambia, ni los planes
- * que ya salieron de ella.
+ * Cambiar el nombre y la descripción de una plantilla tuya, o el nombre de un habitual, que no lleva descripción. Lo que tiene
+ * adentro no cambia, ni los planes que ya salieron de ahí.
  */
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Campo } from '../piezas/campo';
@@ -14,14 +14,16 @@ export const TOPE_DEL_NOMBRE = 120;
 export const TOPE_DE_LA_DESCRIPCION = 1000;
 export const FALTA_EL_NOMBRE = 'Escribí un nombre: así la encontrás después.';
 
-export function VentanaDeNombre<P extends { readonly name: string; readonly description: string | null }>({
+export function VentanaDeNombre<P extends { readonly name: string; readonly description?: string | null }>({
   plantilla,
+  bajada = 'No crea una versión: lo que tiene adentro no cambia.',
   cambiando,
   cambiar,
   alGuardar,
   alCerrar,
 }: {
   plantilla: P;
+  bajada?: string;
   cambiando: boolean;
   /** Lo cambia y dice cómo quedó, o por qué no se pudo; `null`, si se perdió la sesión. */
   cambiar: (p: P, que: { name?: string; description?: string | null }) => Promise<{ readonly quedo: P } | { readonly noSePudo: string } | null>;
@@ -56,7 +58,7 @@ export function VentanaDeNombre<P extends { readonly name: string; readonly desc
   return (
     <Ventana
       titulo="Cambiar el nombre"
-      bajada="No crea una versión: lo que tiene adentro no cambia."
+      bajada={bajada}
       ancho="chica"
       enviando={cambiando}
       sinGuardar={cambio}
@@ -84,7 +86,7 @@ export function VentanaDeNombre<P extends { readonly name: string; readonly desc
             setFalta(false);
           }}
         />
-        <Campo etiqueta="Descripción" opcional valor={descripcion} maximo={TOPE_DE_LA_DESCRIPCION} renglones={4} alCambiar={setDescripcion} ayuda="Para qué sirve, a quién le va bien. Solo la ves vos." />
+        {plantilla.description === undefined ? null : <Campo etiqueta="Descripción" opcional valor={descripcion} maximo={TOPE_DE_LA_DESCRIPCION} renglones={4} alCambiar={setDescripcion} ayuda="Para qué sirve, a quién le va bien. Solo la ves vos." />}
         {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
       </form>
     </Ventana>

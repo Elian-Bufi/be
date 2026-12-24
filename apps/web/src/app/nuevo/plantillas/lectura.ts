@@ -16,11 +16,15 @@ import {
   descansoEnPalabras,
   distribucionPorMusculo,
   duracionEstimadaDeLaSesion,
+  ETIQUETA_DE_BASE_DE_CARGA,
   fechasDeLasFases,
   nombreDeLaFase,
   numero,
   PESO_DEL_ROL,
+  ROTULOS_DEL_CARDIO,
   SEGUNDOS_POR_REPETICION,
+  type BaseDeCarga,
+  type BaseDeRepeticiones,
   type BloqueParaLeer,
   type DistribucionDeLaFase,
   type DuracionEstimadaDeLaSesion,
@@ -68,6 +72,10 @@ export interface EjercicioLeido {
   readonly cardio: string | null;
   /** Los minutos de un cardio, si los dice. */
   readonly minutosDeCardio: number | null;
+  /** Las repeticiones son de cada lado: «10 por lado». */
+  readonly porLado: boolean;
+  /** Lo demás que se indicó, con su rótulo: «Tiempo: 30 s», de una plancha. */
+  readonly aparte: readonly string[];
   readonly nota: string | null;
 }
 
@@ -122,12 +130,32 @@ type SesionDelPlan = PlanConObjetivos['blocks'][number]['sessions'][number];
 
 const cargaEnTexto = (c: { readonly value: number; readonly unit: string } | null | undefined): string | null => (c ? `${numero(c.value)} ${c.unit}` : null);
 
+interface LoDemas {
+  readonly professionalParameters?: readonly { readonly label: string; readonly value: string | number; readonly unit?: string | null }[] | null;
+  readonly loadBasis?: BaseDeCarga | null;
+  readonly repetitionBasis?: BaseDeRepeticiones | null;
+}
+const DEL_CARDIO: readonly string[] = Object.values(ROTULOS_DEL_CARDIO);
+/** Lo que se indicó aparte de las series. De un cardio, su duración, su distancia y su intensidad ya están dichas. */
+function loDemas(p: LoDemas, esCardio: boolean, series: readonly SerieLeida[]): Pick<EjercicioLeido, 'porLado' | 'aparte'> {
+  const parametros = (p.professionalParameters ?? []).filter((q) => !esCardio || !DEL_CARDIO.includes(q.label));
+  return {
+    porLado: p.repetitionBasis === 'PER_SIDE',
+    aparte: [
+      ...parametros.map((q) => `${q.label}: ${typeof q.value === 'number' ? numero(q.value) : q.value}${q.unit ? `\u00a0${q.unit}` : ''}`),
+      ...(p.loadBasis && series.some((s) => s.carga !== null) ? [`La carga: ${ETIQUETA_DE_BASE_DE_CARGA[p.loadBasis]}`] : []),
+    ],
+  };
+}
+
 /** Las partes de una sesión, con la misma regla que el editor y la aplicación (`partesDeLaSesion`). */
 function enPartes(prescripciones: readonly { readonly exerciseGroupId?: string | null }[], bloques: readonly BloqueParaLeer[] | null | undefined, ejercicios: readonly EjercicioLeido[]): ParteDeLaSesion[] {
   const conLugar = prescripciones.map((p, order) => ({ order, exerciseGroupId: p.exerciseGroupId ?? null }));
   return partesParaLeer({ prescriptions: conLugar, exerciseGroups: bloques ?? [] }).map((p) => {
     if (p.tipo === 'suelto') return { bloque: null, ejercicios: [ejercicios[p.ejercicio.order]] };
-    const { groupId, nombre, detalle } = p.encabezado;
+    const { groupId, nombre } = p.encabezado;
+    // Uno al que no le pusiste nombre se llama como su tipo, y el detalle empieza diciéndolo otra vez.
+    const detalle = p.encabezado.detalle?.startsWith(`${nombre} · `) ? p.encabezado.detalle.slice(nombre.length + 3) : p.encabezado.detalle;
     const guardado = bloques?.find((b) => b.groupId === groupId);
     const enVueltas = guardado?.kind === 'ROUNDS';
     return { bloque: { nombre, detalle, enVueltas, descanso: enVueltas ? (guardado.restAfterRoundSeconds ?? null) : null }, ejercicios: p.ejercicios.map((x) => ejercicios[x.order]) };
@@ -135,7 +163,7 @@ function enPartes(prescripciones: readonly { readonly exerciseGroupId?: string |
 }
 
 /** Una sesión de una plantilla tuya: lo que la serie no dice lo hereda del ejercicio. */
-function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: PlantillaDeEntrenamiento['exercises']): SesionLeida {
+export function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: PlantillaDeEntrenamiento['exercises']): SesionLeida {
   const ejercicios = s.prescriptions.map((p, i): EjercicioLeido => {
     const e = delCatalogo[p.exerciseVersionId];
     const cardio = cardioDe(p);
@@ -163,6 +191,7 @@ function leerSesion(s: SesionDeLaPlantilla, clave: string, delCatalogo: Plantill
       indicacion: null,
       cardio: cardio ? cardioEnPalabras(cardio) : null,
       minutosDeCardio: cardio?.duracionMinutos ?? null,
+      ...loDemas(p, cardio !== null, series),
       nota: p.note?.trim() || null,
     };
   });
@@ -193,6 +222,7 @@ function leerSesionDelPlan(s: SesionDelPlan, clave: string): SesionLeida {
       indicacion: null,
       cardio: cardio ? cardioEnPalabras(cardio) : null,
       minutosDeCardio: cardio?.duracionMinutos ?? null,
+      ...loDemas(p, cardio !== null, series),
       nota: p.note?.trim() || null,
     };
   });
@@ -282,6 +312,8 @@ export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
             indicacion: e.prescription,
             cardio: null,
             minutosDeCardio: null,
+            porLado: false,
+            aparte: [],
             nota: null,
           };
         });
@@ -458,11 +490,12 @@ export const enFila = (s: SesionLeida): SesionEnElTiempo =>
 // ─── La planilla ──────────────────────────────────────────────────────────────────────────────
 
 const repeticionesEnTexto = ({ repeticiones: r }: SerieLeida): string | null => (!r ? null : r.min === r.max ? numero(r.min) : `${numero(r.min)}–${numero(r.max)}`);
+const POR_LADO = '\u00a0por\u00a0lado';
 
 /**
  * Lo que se hace de un ejercicio, en pocas palabras: «4 × 6–8» y «RIR 2». Son las series efectivas; las aproximaciones, la
  * carga y el descanso están en la planilla. Lo que cambia de una serie a otra no se resume con un rango: se dice una por una
- * («8-8-6-6») o se dice que cambia.
+ * («8-8-6-6») o se dice que cambia. Sin repeticiones, lo que se indicó aparte es lo que hay que hacer («3 series, tiempo 30 s»).
  */
 export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; readonly como: string | null } | null {
   const escrito = e.cardio ?? e.indicacion;
@@ -477,7 +510,12 @@ export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; reado
   const rires = efectivas.map((s) => (s.rir === null ? null : `RIR ${numero(s.rir)}`));
   const unaPorUna = iguales(repeticiones) ? null : repeticiones.every((r) => r !== null && !r.includes('–')) ? repeticiones.join('-') : 'repeticiones por serie';
   const intensidad = e.porcentajeDelMaximo !== null ? `${numero(e.porcentajeDelMaximo)} % del 1RM` : iguales(rires) ? rires[0] : 'RIR por serie';
-  return { cuanto: iguales(repeticiones) && repeticiones[0] ? `${numero(efectivas.length)} × ${repeticiones[0]}` : enSeries(efectivas.length), como: [unaPorUna, intensidad].filter(Boolean).join(', ') || null };
+  const lado = e.porLado ? POR_LADO : '';
+  const enVezDeRepeticiones = repeticiones.every((r) => r === null) ? e.aparte.map((a) => a.replace(': ', ' ').toLowerCase()) : [];
+  return {
+    cuanto: iguales(repeticiones) && repeticiones[0] ? `${numero(efectivas.length)} × ${repeticiones[0]}${lado}` : enSeries(efectivas.length),
+    como: [unaPorUna && `${unaPorUna}${lado}`, ...enVezDeRepeticiones, intensidad].filter(Boolean).join(', ') || null,
+  };
 }
 
 /** Las columnas de la planilla de una sesión: cada número va debajo de la suya, y la que nadie usa no está. */
@@ -495,10 +533,11 @@ export type FilaDeSeries = { readonly cuantas: number; readonly aproximacion: bo
 export function filasDeSeries(e: EjercicioLeido): FilaDeSeries[] {
   const filas: FilaDeSeries[] = [];
   for (const s of e.series) {
+    const repeticiones = repeticionesEnTexto(s);
     const una: FilaDeSeries = {
       cuantas: 1,
       aproximacion: s.aproximacion,
-      repeticiones: repeticionesEnTexto(s),
+      repeticiones: repeticiones && e.porLado ? `${repeticiones}${POR_LADO}` : repeticiones,
       rir: s.rir === null ? null : numero(s.rir),
       maximo: s.aproximacion || e.porcentajeDelMaximo === null ? null : numero(e.porcentajeDelMaximo),
       carga: s.carga,
@@ -517,6 +556,7 @@ export const columnasDe = (s: SesionLeida): (typeof COLUMNAS)[number][] => {
 
 const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)}\u00a0${n === 1 ? uno : varios}`;
 export const enSesiones = (n: number): string => cuantos(n, 'sesión', 'sesiones');
+export const enEjercicios = (n: number): string => cuantos(n, 'ejercicio', 'ejercicios');
 export const enSeries = (n: number): string => cuantos(n, 'serie', 'series');
 export const enSemanas = (n: number): string => cuantos(n, 'semana', 'semanas');
 /** «30 a 43 min», «30 min». El número y su unidad van unidos: al partir el renglón, no se separan. */

@@ -32,11 +32,13 @@ const AIRE = 0.625;
 const MITAD_DEL_NOMBRE = 0.75;
 const entre = (min: number, valor: number, max: number): number => Math.min(max, Math.max(min, valor));
 
-/** Los músculos por su papel: los principales, fuertes; los que acompañan, suaves. */
-function nivelesPorPapel(ejercicios: readonly EjercicioLeido[], zonas: ZonasDeLosEjercicios): NivelesPorZona {
-  const m = musculosDeTodos(ejercicios, zonas);
-  return new Map([...m.acompanan.map((z) => [z, 1] as const), ...m.principales.map((z) => [z, 3] as const)]);
+interface PorPapel {
+  readonly principales: readonly string[];
+  readonly acompanan: readonly string[];
 }
+/** Los músculos por su papel: los principales, fuertes; los que acompañan, suaves. */
+export const nivelesDe = (m: PorPapel): NivelesPorZona => new Map([...m.acompanan.map((z) => [z, 1] as const), ...m.principales.map((z) => [z, 3] as const)]);
+export const nivelesPorPapel = (ejercicios: readonly EjercicioLeido[], zonas: ZonasDeLosEjercicios): NivelesPorZona => nivelesDe(musculosDeTodos(ejercicios, zonas));
 
 const cuandoYCuanto = (deCuantas: number) => (series: number, dias: readonly number[]) =>
   `${enSeries(series)}${deCuantas < 2 ? '' : ` · ${dias.length === deCuantas ? 'todos los días' : `${dias.length === 1 ? 'día' : 'días'} ${enumerarZonas(dias.map((d) => numero(d)))}`}`}`;
@@ -167,7 +169,7 @@ function Linea({ desde: [x, y], hacia, punto: [a, b], encendida }: { desde: read
 
 // ─── Lo mismo, en palabras ────────────────────────────────────────────────────────────────────
 
-function QueMusculos({ principales, acompanan }: { principales: readonly string[]; acompanan: readonly string[] }) {
+export function QueMusculos({ principales, acompanan }: PorPapel) {
   if (principales.length === 0 && acompanan.length === 0) return 'No tiene músculos cargados.';
   const { principales: p, secundarias: s } = zonasEnTexto([...principales.map((zoneId) => ({ zoneId, role: 'PRIMARY' as const })), ...acompanan.map((zoneId) => ({ zoneId, role: 'SECONDARY' as const }))]);
   return (

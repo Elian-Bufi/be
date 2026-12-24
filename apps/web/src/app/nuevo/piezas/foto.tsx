@@ -1,26 +1,28 @@
 'use client';
 
 /**
- * La foto de un ejercicio o de una receta, en chico: se pide recién cuando está por verse y se recuerda en esta pestaña. Va
- * siempre al lado del nombre, así que para el lector de pantalla no agrega nada. Sin foto cargada queda un dibujo en su
- * lugar: se nota que falta y no parece rota.
+ * La foto de un ejercicio o de una receta: se pide recién cuando está por verse y se recuerda en esta pestaña. Va siempre al
+ * lado del nombre, así que para el lector de pantalla no agrega nada. Sin foto cargada queda un dibujo en su lugar: se nota
+ * que falta y no parece rota. La de un ejercicio va sin su fondo blanco (`foto-sin-fondo.ts`), apoyada en el escenario.
+ * Mientras no llegó su ficha (`undefined`) es una espera: recién sin ficha, o sin foto en ella, falta.
  */
-import type { FichaVisualDeEjercicio } from '@be/domain';
+import type { FichaVisualDeEjercicio, VarianteDeMedio } from '@be/domain';
 import type { ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import type { imagenDeLaCabecera } from '../../pro/advisees/nutrition/imagenes-de-las-recetas';
 import type { SesionPerdida } from '../datos/usar-estante';
+import { useFotoSinFondo } from './foto-sin-fondo';
 
-export function FotoDelEjercicio({ token, sesionPerdida, ficha, className = '' }: { token: string; sesionPerdida: SesionPerdida; ficha: FichaVisualDeEjercicio | null; className?: string }) {
+export function FotoDelEjercicio({ token, sesionPerdida, ficha, variante = 'thumbnail', className = '' }: { token: string; sesionPerdida: SesionPerdida; ficha: FichaVisualDeEjercicio | null | undefined; variante?: VarianteDeMedio; className?: string }) {
   const medioId = ficha?.image?.mediaId ?? null;
   const { ref, aLaVista } = useALaVista<HTMLSpanElement>(medioId !== null);
-  const { estado } = useImagenDeMedio(token, aLaVista ? medioId : null, sesionPerdida, { recordar: true, variante: 'thumbnail' });
-  const espera = medioId !== null && (estado.tipo === 'cargando' || estado.tipo === 'sin-imagen');
+  const foto = useFotoSinFondo(token, aLaVista ? medioId : null, variante, sesionPerdida);
+  const falta = ficha !== undefined && (medioId === null || foto.tipo === 'falta');
   return (
-    <span ref={ref} className={`be-foto ${className}`} data-falta={medioId === null || estado.tipo === 'fallo' ? '' : undefined} aria-hidden="true">
+    <span ref={ref} className={`be-foto ${className}`} data-falta={falta ? '' : undefined} data-recortada={foto.tipo === 'lista' && foto.recortada ? '' : undefined} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {estado.tipo === 'lista' ? <img src={estado.dataUrl} alt="" decoding="async" /> : espera ? <i className="be-espera" /> : <Icono nombre="entrenamiento" tamano={20} />}
+      {foto.tipo === 'lista' ? <img src={foto.src} alt="" decoding="async" /> : falta ? <Icono nombre="entrenamiento" tamano={20} /> : <i className="be-espera" />}
     </span>
   );
 }

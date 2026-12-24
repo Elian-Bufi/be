@@ -42,6 +42,8 @@ export interface AlimentoLeido {
   /** «cocido», «tal como se adquiere». */
   readonly preparacion: string | null;
   readonly nota: string | null;
+  /** Su grupo, para reconocerlo por el dibujo; `null` si no se sabe. */
+  readonly grupo: GrupoDeAlimento | null;
   /** Lo que conviene saber de él antes de usarla: ya no está en tu catálogo, o se retiró. */
   readonly aviso: 'ya-no-esta' | 'retirado' | null;
 }
@@ -172,6 +174,7 @@ export function leerPlantillaDeComidas(p: Pick<PlantillaNutricional, 'name' | 'd
             nombre: ingredientes[l].nombre,
             ...loIndicado(it),
             nota: it.note?.trim() || null,
+            grupo: ingredientes[l].grupo,
             aviso: !p.items[it.catalogItemId]?.available ? 'ya-no-esta' : delCatalogo(it.catalogItemId)?.retired ? 'retirado' : null,
           })),
           grupos: gruposDe(ingredientes, composiciones),
@@ -201,7 +204,7 @@ export function leerPlanDeComidas(plan: Pick<VersionDePlan, 'dayTypes'>, estimac
         return {
           clave,
           nombre: nombreDeLaOpcion(o.label, k),
-          alimentos: o.items.map((it, l) => ({ clave: `${clave}-${l}`, nombre: it.name, ...loIndicado(it), nota: it.note?.trim() || null, aviso: estimados.get(it.itemId)?.retired ? 'retirado' : null })),
+          alimentos: o.items.map((it, l) => ({ clave: `${clave}-${l}`, nombre: it.name, ...loIndicado(it), nota: it.note?.trim() || null, grupo: ingredientes[l].grupo, aviso: estimados.get(it.itemId)?.retired ? 'retirado' : null })),
           grupos: gruposDe(ingredientes, composiciones),
           total: totalDe(ingredientes, composiciones),
           receta: o.recipe ? { recipeId: o.recipe.recipeId, origin: o.recipe.origin } : null,
@@ -360,7 +363,7 @@ export function enCombinaciones(n: number): string {
   return n > 100_000 ? `más de ${numero(100_000)}${JUNTO}combinaciones` : `${numero(n)}${JUNTO}combinaciones`;
 }
 export const enComidas = (n: number): string => `${numero(n)}${JUNTO}${n === 1 ? 'comida' : 'comidas'}`;
-const enOpciones = (n: number): string => `${numero(n)}${JUNTO}${n === 1 ? 'opción' : 'opciones'}`;
+export const enOpciones = (n: number): string => `${numero(n)}${JUNTO}${n === 1 ? 'opción' : 'opciones'}`;
 
 /** Cuántos días distintos tiene y cuántas combinaciones da cada uno: «El mismo día siempre» / «54 combinaciones», «2 días distintos» / «de 36 a 54 combinaciones por día». */
 export function renglonesDeComidas(c: ComidasLeidas): readonly string[] {

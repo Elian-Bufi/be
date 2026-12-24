@@ -32,7 +32,6 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { useListaCompleta } from '../../../lib/lista-completa';
 import { proporcionDeclarada } from '../../pro/advisees/nutrition/macros-del-objetivo';
 import type { ObjetivoDelDia } from '../plantillas/comidas/comparacion';
-import type { AlimentosDelCatalogo } from '../plantillas/comidas/lectura';
 import { hrefDeUnaDeComidas, RUTA_DE_COMIDAS } from '../plantillas/rutas';
 import { crearEstante, crearEstantePorLotes } from './estante';
 import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
@@ -123,7 +122,8 @@ export interface LosAlimentos {
   /** Si ya llegó la respuesta de todos, estén o no en el catálogo. */
   readonly estado: 'cargando' | 'lista' | 'falla';
   readonly motivo: PorQueNo | null;
-  readonly delCatalogo: AlimentosDelCatalogo;
+  /** `undefined`: todavía no llegó. `null`: la API respondió y ese no vino. */
+  readonly delCatalogo: (catalogItemId: string) => AlimentoConsultado | null | undefined;
   readonly releer: () => void;
 }
 

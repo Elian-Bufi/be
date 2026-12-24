@@ -10,8 +10,9 @@ import { COMO_SE_ESTIMA_LA_DURACION, type PlantillaDeBeApi, type ResumenDePlanti
 import { useMemo, useState, type ReactNode } from 'react';
 import { ExplicacionAPedido } from '../../../components/explicacion-a-pedido';
 import { hoyEnBuenosAires } from '../../../lib/fecha-en-palabras';
+import { useLosMovimientos } from '../datos/catalogo';
 import { usePersonasDelArea, usePlanDeHoy } from '../datos/personas';
-import { useDetalleDeLaPlantilla, useLosEjercicios, useLosMovimientos, type SesionPerdida } from '../datos/plantillas';
+import { useDetalleDeLaPlantilla, useLosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
@@ -151,11 +152,11 @@ function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesi
       filas: caraACara(loQueTiene(x, ejercicios.zonas), loQueTiene(y, ejercicios.zonas)),
       grupos: seriesPorGrupo(x, y, ejercicios.zonas),
       repeticiones: seriesPorRepeticiones(x, y),
-      movimientos: movimientos.lectura.tipo === 'lista' ? seriesPorMovimiento(x, y, movimientos.lectura.valor) : null,
+      movimientos: movimientos ? seriesPorMovimiento(x, y, movimientos) : null,
       lista: ejerciciosDeLasDos(x, y),
       niveles: [nivelesDelCuerpo(x, ejercicios.zonas), nivelesDelCuerpo(y, ejercicios.zonas)] as const,
     };
-  }, [a, b, ejercicios, movimientos.lectura]);
+  }, [a, b, ejercicios, movimientos]);
 
   const queFalta = [a, b].flatMap((l, i) => (l.tipo === 'falla' ? [<Falla key={i} texto={l.texto} reintentar={l.reintentar} />] : l.tipo === 'sin-nada' ? [<p key={i} className="be-vacio">{l.texto}</p>] : []));
   if (queFalta.length > 0) return <>{queFalta}</>;

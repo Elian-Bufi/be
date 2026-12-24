@@ -229,24 +229,27 @@ function NombresDeLasComidas({ comidas }: { comidas: readonly { readonly clave: 
   );
 }
 
+/** «12 P 36 C 1 G»: los tres macronutrientes en un renglón apretado, cada uno con su letra. */
+export function ConLetras({ de }: { de: (nutriente: (typeof MACROS)[number]['nutriente']) => string | null }) {
+  return (
+    <span className="be-plato__letras">
+      {MACROS.map((m) => (
+        <span key={m.clave}>
+          <b>{enEnteros(de(m.nutriente)) ?? '—'}</b> <span aria-hidden="true">{m.letra}</span>
+          <span className="visualmente-oculto">gramos de {m.nombre.toLowerCase()}, </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * Lo que pone una opción de lo que se está mirando: de los tres macros van los tres, cada uno con su marca de color. Al lado
  * de otra, donde el color ya dice de cuál es, van con su letra.
  */
 export function LoQueAporta({ opcion, mira, conLetras = false }: { opcion: Pick<OpcionLeida, 'total'>; mira: QueSeMira; conLetras?: boolean }) {
   const [n] = nutrientesDe(mira);
-  if (mira === 'macros' && conLetras) {
-    return (
-      <span className="be-plato__letras">
-        {MACROS.map((m) => (
-          <span key={m.clave}>
-            <b>{enEnteros(opcion.total[m.nutriente].exacto) ?? '—'}</b> <span aria-hidden="true">{m.letra}</span>
-            <span className="visualmente-oculto">gramos de {m.nombre.toLowerCase()}, </span>
-          </span>
-        ))}
-      </span>
-    );
-  }
+  if (mira === 'macros' && conLetras) return <ConLetras de={(nutriente) => opcion.total[nutriente].exacto} />;
   if (mira === 'macros') {
     return (
       <span className="be-plato__macros">

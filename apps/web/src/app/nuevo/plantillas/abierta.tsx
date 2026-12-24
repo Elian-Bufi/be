@@ -10,7 +10,6 @@ import type { PlantillaDeBeApi, PlantillaDeEntrenamiento } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { cambiarLaDireccion } from '../../../lib/direccion';
-import { diaSinElAnioEnCurso } from '../../../lib/formato';
 import { useALaVista } from '../../../lib/medios';
 import { useFavoritas } from '../datos/favoritas';
 import { useLasDeBe, useLosEjercicios, usePlantillaAbierta, type SesionPerdida } from '../datos/plantillas';
@@ -20,6 +19,7 @@ import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
+import { elDia } from '../piezas/fecha';
 import { Segmento } from '../piezas/segmento';
 import { NoSeAbrio, Volver } from '../piezas/volver';
 import { AccionesDeUnaDeBe, AccionesDeUnaPropia, type DeLaPagina } from './acciones';
@@ -61,7 +61,7 @@ export function PlantillaPropiaAbierta({ templateId, ...cuenta }: Cuenta & { tem
   );
 }
 
-const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya', `versión ${p.versionNumber}`, ...(p.copiedLoads ? ['con cargas de referencia'] : []), `actualizada el ${diaSinElAnioEnCurso(p.updatedAt)}`];
+const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya', `versión ${p.versionNumber}`, ...(p.copiedLoads ? ['con cargas de referencia'] : []), `actualizada el ${elDia(p.updatedAt)}`];
 
 // ─── Una de BE ────────────────────────────────────────────────────────────────────────────────
 

@@ -6,13 +6,11 @@
  * - **Las de BE** (API-TPB-01) vienen enteras y todas juntas.
  * - **Las tuyas** vienen como lista; el detalle con sus ejercicios, de a una (API-TPL-03). Se piden cuando la tapa está por
  *   verse, de a cuatro a la vez.
- * - **Los músculos y la foto de cada ejercicio** salen de su ficha visual (API-EJE-05), de a 50; qué movimiento es, del
- *   catálogo con su clasificación (DL-197), entero y una sola vez.
+ * - **Los músculos y la foto de cada ejercicio** salen de su ficha visual (API-EJE-05), de a 50.
  * Al cerrar la sesión, o si entra otra cuenta en la misma pestaña, se olvida todo.
  */
 import type {
   FichaVisualDeEjercicio,
-  PatronDeMovimiento,
   PlantillaDeBeApi,
   PlantillaDeEntrenamiento,
   PreparacionDePlantilla,
@@ -35,7 +33,6 @@ const abiertas = crearEstante<PlantillaDeEntrenamiento, PorQueNo>(2);
 const preparaciones = crearEstante<PreparacionDePlantilla, PorQueNo>(2);
 const versiones = crearEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(1);
 const fichas = crearEstantePorLotes<FichaVisualDeEjercicio, PorQueNo>(50);
-const movimientos = crearEstante<ReadonlyMap<string, PatronDeMovimiento | null>, PorQueNo>(1);
 alSalirDeLaSesion(() => {
   lasDeBe.olvidar();
   detalles.olvidar();
@@ -43,7 +40,6 @@ alSalirDeLaSesion(() => {
   preparaciones.olvidar();
   versiones.olvidar();
   fichas.olvidar();
-  movimientos.olvidar();
 });
 
 const TODAS = 'todas';
@@ -125,7 +121,8 @@ export interface LosEjercicios {
   /** Si ya llegó la respuesta de todos, con o sin ficha. */
   readonly estado: 'cargando' | 'lista' | 'falla';
   readonly motivo: PorQueNo | null;
-  readonly ficha: (exerciseId: string | null) => FichaVisualDeEjercicio | null;
+  /** `null` si no tiene; `undefined` mientras no se sabe: esa foto espera, no falta. */
+  readonly ficha: (exerciseId: string | null) => FichaVisualDeEjercicio | null | undefined;
   /** Las zonas de cada uno, para las cuentas. */
   readonly zonas: ReadonlyMap<string, readonly ZonaDelEjercicio[]>;
   readonly releer: () => void;
@@ -156,28 +153,12 @@ export function useLosEjercicios(token: string, ids: readonly string[], sesionPe
       estado: falla ? 'falla' : leidas.every((l) => l?.tipo === 'lista') ? 'lista' : 'cargando',
       motivo: falla?.tipo === 'falla' ? falla.motivo : null,
       ficha: (id) => {
-        const l = id ? fichas.ver(id) : undefined;
-        return l?.tipo === 'lista' ? l.valor : null;
+        if (!id) return null;
+        const l = fichas.ver(id);
+        return l?.tipo === 'lista' ? l.valor : l?.tipo === 'falla' ? null : undefined;
       },
       zonas,
       releer,
     };
   }, [clave, vuelta, releer]);
-}
-
-/** Qué movimiento es cada ejercicio del catálogo (empuje, tracción…). `null`: está, y todavía no se clasificó. */
-export function useLosMovimientos(token: string, sesionPerdida: SesionPerdida, haceFalta: boolean) {
-  const leer = useCallback(async () => {
-    const todos = new Map<string, PatronDeMovimiento | null>();
-    let cursor: string | null = null;
-    do {
-      const r: Awaited<ReturnType<typeof api.paginaDelCatalogoDeEjercicios>> = await api.paginaDelCatalogoDeEjercicios(token, cursor);
-      if (sesionPerdida(r)) return null;
-      if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
-      for (const e of r.datos.data) todos.set(e.exerciseId, e.classification?.movementPattern ?? null);
-      cursor = r.datos.page.nextCursor;
-    } while (cursor);
-    return { tipo: 'lista', valor: todos } as const;
-  }, [token, sesionPerdida]);
-  return useDelEstante<ReadonlyMap<string, PatronDeMovimiento | null>, PorQueNo>(movimientos, haceFalta ? TODAS : null, leer);
 }

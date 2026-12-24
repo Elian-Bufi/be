@@ -6,9 +6,10 @@
  * - Se cierra con su botón, con Escape o tocando afuera; nunca mientras se envía algo.
  * - Con algo escrito sin guardar (`sinGuardar`), Escape y tocar afuera primero preguntan, en la misma ventana. «Seguir
  *   editando» devuelve el foco adonde se estaba (`components/tocar-afuera.ts`).
- * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia.
+ * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia. En
+ *   una que es para buscar, va al campo (`enfocar`).
  */
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { COPY_CUADRO_ENFOCADO } from '../../../components/cuadro-enfocado';
 import { Icono } from '../../../components/icono';
 import { useSeguirEditando, useTocarAfuera } from '../../../components/tocar-afuera';
@@ -20,6 +21,7 @@ export function Ventana({
   enviando = false,
   sinGuardar = false,
   pie = null,
+  enfocar,
   alCerrar,
   children,
 }: {
@@ -33,6 +35,8 @@ export function Ventana({
   sinGuardar?: boolean;
   /** Las acciones, abajo a la derecha. */
   pie?: ReactNode;
+  /** A dónde va el foco al abrirse, si no es al título. */
+  enfocar?: RefObject<HTMLElement | null>;
   alCerrar: () => void;
   children: ReactNode;
 }) {
@@ -47,11 +51,11 @@ export function Ventana({
   useLayoutEffect(() => {
     const d = cuadro.current;
     if (d && !d.open) d.showModal();
-    cabeza.current?.focus();
+    (enfocar?.current ?? cabeza.current)?.focus();
     return () => {
       if (d?.open) d.close();
     };
-  }, []);
+  }, [enfocar]);
   useLayoutEffect(() => {
     if (preguntando) seguir.current?.focus();
   }, [preguntando]);

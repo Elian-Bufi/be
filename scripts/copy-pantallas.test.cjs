@@ -78,14 +78,21 @@ const VUELTA_2 = [
 const porcentajeSinSuBase = (t) => /%(?!\s*de\s+l[ao]s?(?:\s+\d|\s*\$\{|\s*$))/.test(t);
 const prohibidosDelProfesionalEnNutricion = (texto) => terminosProhibidosEn(texto).filter((p) => p !== '%' || porcentajeSinSuBase(texto));
 
-/** La versión nueva del espacio profesional (2026-12-24): todo lo de una carpeta de `app/nuevo`, con sus módulos puros. */
+/**
+ * La versión nueva del espacio profesional (2026-12-24): todo lo de una carpeta de `app/nuevo`, con sus módulos puros. Uno
+ * que solo hace cuentas y no escribe ninguna palabra no tiene qué revisar.
+ */
 const deLaVersionNueva = (...carpeta) => {
   const dir = join(RAIZ, 'apps/web/src/app/nuevo', ...carpeta);
-  return readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []));
+  return readdirSync(dir)
+    .flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []))
+    .filter((a) => a.endsWith('.tsx') || textosDe(a).length > 0);
 };
 const DE_COMIDAS_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'comidas');
-const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas').filter((a) => !DE_COMIDAS_EN_LA_NUEVA.includes(a));
-const DE_UN_AREA_EN_LA_NUEVA = [...DE_ENTRENAMIENTO_EN_LA_NUEVA, ...DE_COMIDAS_EN_LA_NUEVA];
+/** Tus habituales junta las dos áreas: sus textos pasan por las dos listas. */
+const HABITUALES_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'habituales');
+const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas').filter((a) => !DE_COMIDAS_EN_LA_NUEVA.includes(a) && !HABITUALES_EN_LA_NUEVA.includes(a));
+const DE_UN_AREA_EN_LA_NUEVA = [...DE_ENTRENAMIENTO_EN_LA_NUEVA, ...DE_COMIDAS_EN_LA_NUEVA, ...HABITUALES_EN_LA_NUEVA];
 
 /** Las pantallas de cada dominio, con la lista de términos que le corresponde. */
 const DOMINIOS = [
@@ -107,6 +114,12 @@ const DOMINIOS = [
     nombre: 'la versión nueva: las plantillas de comidas',
     archivos: DE_COMIDAS_EN_LA_NUEVA,
     prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
+    minimo: 8,
+  },
+  {
+    nombre: 'la versión nueva: tus habituales',
+    archivos: HABITUALES_EN_LA_NUEVA,
+    prohibidos: (texto) => [...new Set([...terminosProhibidosEn(texto), ...terminosProhibidosDeEntrenamientoEn(texto), ...terminosProhibidosDeCarteraEn(texto)])],
     minimo: 8,
   },
   {

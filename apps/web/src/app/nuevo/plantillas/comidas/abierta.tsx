@@ -7,11 +7,11 @@
  *   cada comida es para mirar, no se guarda.
  * - **Sin cantidades no hay calorías,** y se dice: igual se ven las comidas, sus opciones y sus alimentos.
  */
-import type { PlantillaNutricional } from '@be/domain';
+import { iconoDelAlimento, type PlantillaNutricional } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { Icono } from '../../../../components/icono';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
-import { diaSinElAnioEnCurso } from '../../../../lib/formato';
 import { useALaVista } from '../../../../lib/medios';
 import { sinDatoEnPalabras } from '../../../pro/advisees/nutrition/rangos';
 import { useComidasAbiertas, useLosAlimentos } from '../../datos/comidas';
@@ -20,6 +20,7 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { BotonDeFavorita } from '../../piezas/favorita';
+import { elDia } from '../../piezas/fecha';
 import { Segmento } from '../../piezas/segmento';
 import { NoSeAbrio, Volver } from '../../piezas/volver';
 import { hrefDeUnaDeComidas, RUTA_DE_COMIDAS } from '../rutas';
@@ -94,7 +95,7 @@ export function ComidasAbiertas({ templateId, token, identidadId, sesionPerdida,
 
 /** «Tuya · versión 1 · 4 comidas · 54 combinaciones por día · guardada desde un plan el 12 de nov». */
 function datosDe(p: PlantillaNutricional, dia: DiaLeido | null, dias: number): string[] {
-  const [creada, cambiada] = [diaSinElAnioEnCurso(p.createdAt), diaSinElAnioEnCurso(p.updatedAt)];
+  const [creada, cambiada] = [elDia(p.createdAt), elDia(p.updatedAt)];
   return [
     p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya',
     `versión ${p.versionNumber}`,
@@ -203,10 +204,16 @@ const DICE_EL_AVISO: Readonly<Record<NonNullable<AlimentoLeido['aviso']>, string
   'ya-no-esta': 'Ya no está en tu catálogo: cambialo al usarla.',
   retirado: 'Se retiró del catálogo.',
 };
-function Alimento({ alimento: a, siFalta }: { alimento: AlimentoLeido; siFalta: string | null }) {
+/** Un renglón de la lista de alimentos de un plato. Donde hay lugar, con el dibujo de su grupo. */
+export function Alimento({ alimento: a, siFalta, conDibujo = false }: { alimento: AlimentoLeido; siFalta: string | null; conDibujo?: boolean }) {
   const cantidad = a.cantidad ?? siFalta;
   return (
     <li>
+      {conDibujo ? (
+        <span className="be-plato__dibujo" aria-hidden="true">
+          <Icono nombre={iconoDelAlimento(a.grupo)} tamano={18} />
+        </span>
+      ) : null}
       <span>{a.nombre}</span>
       {cantidad ? <b>{cantidad}</b> : null}
       {a.preparacion || a.nota ? <small>{[a.preparacion, a.nota].filter(Boolean).join(' · ')}</small> : null}

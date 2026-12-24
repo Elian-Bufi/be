@@ -27,6 +27,9 @@ export function Planilla({ sesion, ejercicios, token, sesionPerdida }: { sesion:
                 <Icono nombre="aviso" tamano={15} /> Ya no está en el catálogo
               </small>
             )}
+            {e.aparte.map((a) => (
+              <small key={a}>{a}</small>
+            ))}
             {e.nota ? <small>{e.nota}</small> : null}
           </span>
         </div>
@@ -87,8 +90,10 @@ export function Planilla({ sesion, ejercicios, token, sesionPerdida }: { sesion:
               <tbody className="be-planilla__bloque">
                 <tr>
                   <th scope="rowgroup" colSpan={ancho + 1}>
-                    {p.bloque.nombre}
-                    {p.bloque.detalle ? <small> · {p.bloque.detalle}</small> : null}
+                    <span>
+                      {p.bloque.nombre}
+                      {p.bloque.detalle ? <small> · {p.bloque.detalle}</small> : null}
+                    </span>
                   </th>
                 </tr>
               </tbody>

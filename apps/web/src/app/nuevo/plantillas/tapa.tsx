@@ -11,13 +11,13 @@ import type { PlantillaDeBeApi, ResumenDePlantillaDeEntrenamiento, ResumenDePrep
 import { useId, useMemo, useState, type ReactNode, type Ref } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
-import { diaSinElAnioEnCurso } from '../../../lib/formato';
 import { useALaVista } from '../../../lib/medios';
 import isotipo from '../../../marca/isotipo-96.png';
 import { useDetalleDeLaPlantilla, useDetalleDeLaPreparacion, useLosEjercicios, type LosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
 import { FallaEnLaTapa } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
+import { elDia } from '../piezas/fecha';
 import { MatrizDeLaSemana } from '../piezas/matriz';
 import {
   distribucionDeLaSemana,
@@ -100,7 +100,7 @@ export function TapaPropia({
       ejercicios={ejercicios}
       falla={lectura.tipo === 'falla' ? releer : null}
       renglon={leida ? renglonDeLaTapa(leida) : enSesiones(plantilla.sessionCount)}
-      aviso={preparacion ? `Con cambios sin terminar, del ${diaSinElAnioEnCurso(preparacion.updatedAt)}` : null}
+      aviso={preparacion ? `Con cambios sin terminar, del ${elDia(preparacion.updatedAt)}` : null}
     />
   );
 }
@@ -228,7 +228,7 @@ export function TapaSinTerminar({ token, sesionPerdida, preparacion, href }: { t
         </Enlace>
       </h3>
       <p id={`${id}-renglon`} className="be-tapa__renglon">
-        {enSesiones(preparacion.sessionCount)} · del {diaSinElAnioEnCurso(preparacion.updatedAt)}
+        {enSesiones(preparacion.sessionCount)} · del {elDia(preparacion.updatedAt)}
       </p>
       <p id={`${id}-trabajo`} className="visualmente-oculto">
         Sin terminar: todavía no se puede usar con nadie.{conDibujo ? ` ${trabajoEnPalabras(semana, ejercicios.zonas)}` : ''}
