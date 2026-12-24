@@ -948,7 +948,7 @@ test('la app web instalada en un iPhone, en Claro: el lugar de la hora va en Azu
   assert.ok(cabecera.indexOf('estilos.capa,') !== -1 && cabecera.indexOf('estilos.capa,') < franja.index, 'la franja se dibuja después de la capa');
 });
 
-// ─── TEST-AV2-026· el grano de Azul noche, liviano (AV2-T23, la vuelta de Dirección a la 0.25) ──
+// ─── TEST-AV2-026 · el grano de Azul noche, liviano (AV2-T23, la vuelta de Dirección a la 0.25) ──
 
 test('TEST-AV2-026 · el grano es una imagen chica en mosaico, píxel a píxel, que cubre la pantalla; en Claro no hay', () => {
   for (const [anchoPx, altoPx, densidad, tope] of [[1080, 2400, 2.625, 15], [720, 1600, 2, 8], [1440, 3200, 3.5, 21]]) {
