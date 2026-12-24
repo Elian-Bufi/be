@@ -8,6 +8,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { falloDe, useClaveDeIntento, type Fallo } from './intento';
 import { Aviso, Boton, estilos as ui, estilosPorTema } from './ui';
+import { estadoParaElLector } from './para-el-lector';
 
 export function DialogoDeConfirmacion({
   visible,
@@ -100,7 +101,7 @@ export function SelectorDeMotivo<M extends Motivo>({
           <Pressable
             key={m}
             accessibilityRole="radio"
-            accessibilityState={{ checked: elegido, disabled: deshabilitado }}
+            {...estadoParaElLector({ checked: elegido, disabled: deshabilitado })}
             disabled={deshabilitado}
             onPress={() => onCambio(m)}
             style={({ pressed }) => [estilos.opcion, elegido && estilos.opcionElegida, pressed && ui.presionado, deshabilitado && ui.deshabilitado]}

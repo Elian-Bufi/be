@@ -12,6 +12,7 @@
  * - **Abrir no escribe nada:** la pieza solo guarda si está abierta, en la pantalla. No recibe el cliente de la API ni el
  *   almacén del teléfono.
  */
+import { estadoParaElLector } from './para-el-lector';
 
 /** Las clases de dato que una vista puede mostrar, para decidir si se pueden plegar. */
 export type ClaseDeDato =
@@ -54,10 +55,10 @@ export function accesibilidadDelDesplegable(
   abierto: boolean,
   nombre: string,
   seleccionado?: boolean,
-): { readonly accessibilityRole: 'button'; readonly accessibilityState: { readonly expanded: boolean; readonly selected?: boolean }; readonly accessibilityLabel: string } {
+): { readonly accessibilityRole: 'button'; readonly accessibilityLabel: string } & ReturnType<typeof estadoParaElLector> {
   return {
     accessibilityRole: 'button',
-    accessibilityState: seleccionado === undefined ? { expanded: abierto } : { expanded: abierto, selected: seleccionado },
+    ...estadoParaElLector(seleccionado === undefined ? { expanded: abierto } : { expanded: abierto, selected: seleccionado }, 'button'),
     accessibilityLabel: nombre,
   };
 }

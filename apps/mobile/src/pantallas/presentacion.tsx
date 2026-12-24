@@ -32,6 +32,7 @@ import {
 } from '../presentacion';
 import { registroDeLaPresentacion } from '../presentacion-en-el-telefono';
 import { Aviso, Boton, estilosPorTema, Parrafo, Superficie } from '../ui';
+import { AVISOS_SEGUN_DONDE } from '../avisos-segun-donde';
 
 /** Lo que tarda en entrar una tarjeta, sin «reducir movimiento». */
 const FUNDIDO_DE_LA_TARJETA_MS = 180;
@@ -119,7 +120,7 @@ export function PantallaDePresentacion({ token, identidadId }: { token: string; 
             {tarjeta.titulo}
           </Text>
           <Parrafo>{tarjeta.texto}</Parrafo>
-          {enLosAvisos ? (
+          {enLosAvisos && AVISOS_SEGUN_DONDE.llegan ? (
             <View style={estilos.avisos}>
               <Text style={estilos.subtitulo} accessibilityRole="header">
                 {T.avisosTitulo}
@@ -154,6 +155,8 @@ export function PantallaDePresentacion({ token, identidadId }: { token: string; 
       </View>
       <View style={estilos.abajo}>
         {!enLosAvisos ? <Boton texto={T.siguiente} icono="derecha" iconoAlFinal onPress={() => despachar({ tipo: 'siguiente' })} /> : null}
+        {/* Donde los avisos no llegan (la app web), la tercera no los ofrece: se entra. */}
+        {enLosAvisos && !AVISOS_SEGUN_DONDE.llegan ? <Boton texto={T.entrar} onPress={() => despachar({ tipo: 'entrar' })} /> : null}
         {paso.indice > 0 ? <Boton texto={T.anterior} tipo="enlace" icono="izquierda" deshabilitado={pidiendo} onPress={() => despachar({ tipo: 'anterior' })} /> : null}
       </View>
     </View>

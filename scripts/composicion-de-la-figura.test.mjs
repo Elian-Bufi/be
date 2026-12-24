@@ -255,8 +255,8 @@ test('las filas que eligen un sitio dicen su rol y si están elegidas; la lista 
   // La selección coordinada (fila, aro y detalle) se ve en el dibujo; el lector de pantalla tiene que oír cuál está
   // elegida (B10-10:36). Las filas de las tarjetas miden lo que fija la composición; la lista de números no depende de ella.
   const fuente = readFileSync(new URL('../apps/mobile/src/pantallas/figura-de-la-toma.tsx', import.meta.url), 'utf8');
-  assert.match(fuente, /accessibilityState={{ selected: elegida }}/);
-  assert.match(fuente, /accessibilityState={{ selected: s.clave === elegida }}/);
+  assert.match(fuente, /estadoParaElLector\(\{ selected: elegida \}, 'button'\)/);
+  assert.match(fuente, /estadoParaElLector\(\{ selected: s\.clave === elegida \}, 'button'\)/);
   // Las tarjetas del mapa y la lista de números. «Figura: Mujer» (DL-208) salió el 2026-12-03: la figura sale del sexo
   // registrado, no la elige la persona.
   assert.equal((fuente.match(/accessibilityRole="button"/g) ?? []).length, 2);

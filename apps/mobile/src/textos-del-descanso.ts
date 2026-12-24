@@ -5,7 +5,9 @@
  * entrenador (PV-7): ubica dónde va el descanso, no califica a la persona.
  */
 import { numero } from '@be/domain';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 import { enumerar } from './textos-por-toma';
+import { AVISOS_SEGUN_DONDE } from './avisos-segun-donde';
 
 const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)} ${n === 1 ? uno : varios}`;
 
@@ -41,11 +43,11 @@ export const TEXTOS_DEL_DESCANSO = {
   loInicioYo: 'Lo inicio yo',
   vibrarAlLlegar: 'Vibrar al llegar al recomendado',
   tambienBloqueado: 'También con el teléfono bloqueado.',
-  ajustesEnEsteTelefono: 'Estos ajustes quedan en este teléfono.',
+  ajustesEnEsteTelefono: DONDE_SE_GUARDA.estosAjustes,
   paraVibrarBloqueado: 'Con el teléfono bloqueado, BE vibra con un aviso. Para eso falta tu permiso de avisos.',
   permitirAvisos: 'Permitir avisos',
   ahoraNo: 'Ahora no',
-  vibraSoloConLaAppAbierta: 'Vibra solo con la app abierta. Podés dar el permiso de avisos en Perfil, en «Avisos».',
+  vibraSoloConLaAppAbierta: AVISOS_SEGUN_DONDE.vibraSoloAlaVista,
   avisoDelDescanso: 'Tu descanso llegó al recomendado',
   canalDelDescanso: 'El descanso',
   pausar: 'Pausar',

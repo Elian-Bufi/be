@@ -55,6 +55,7 @@ import { fechaCorta } from './formato';
 import { esfuerzoParaMostrar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
 import { FILA_VACIA, serieAlTildar, sinNumerosEnElPlan, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
 import { leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────
 
@@ -155,7 +156,7 @@ export const TEXTOS_DEL_REGISTRO_RAPIDO = {
   sinPlanDeLaSerie: 'No pudimos leer el plan de cada serie. Sin él no se puede registrar con lo planificado: probá de nuevo.',
   yaEstabaRegistrada: 'Esta sesión ya estaba registrada.',
   conDatosCargados: 'Esa sesión ya tiene series o un resumen cargados. Para no pisarlos, continuala desde Entrenamiento.',
-  enCursoEnElTelefono: 'Esa sesión ya se está registrando en este teléfono. Continuala desde Entrenamiento.',
+  enCursoEnElTelefono: `${DONDE_SE_GUARDA.yaSeRegistra} Continuala desde Entrenamiento.`,
   otroPlanEseDia: 'Ese día regía otra versión de tu plan. Registrala desde «Registrar otro día», en Entrenamiento.',
   sinSesionEseDia: 'Ese día tu plan no tenía esta sesión.',
   revisaLaHora: 'Revisá la hora: tiene que ser de ese día y no posterior a ahora.',

@@ -12,6 +12,7 @@ import { dia } from './formato';
 import { descripcionDeLaCinta, lineasDeLaEvidencia, marcasDeLaCinta, periodoDelHallazgo, textoDeLaSenal, type MarcaDeLaCinta } from './informe-en-la-app';
 import { COLOR } from './tema';
 import { Boton, Dato, Parrafo, Seccion, estilosPorTema } from './ui';
+import { estadoParaElLector } from './para-el-lector';
 
 /** La cinta del período con sus marcas. Tocar una letra resalta su tramo. */
 export function CintaDelPeriodo({ marcas, activa, ancho, alto = 56, descripcion }: { marcas: readonly MarcaDeLaCinta[]; activa: string | null; ancho: number; alto?: number; descripcion: string }) {
@@ -76,7 +77,7 @@ function Hallazgo({ h, informe, total, ancho }: { h: HallazgoLeido; informe: Inf
               onPress={() => setActiva((a) => (a === s.letter ? null : s.letter))}
               style={[estilos.senal, activa === s.letter && estilos.senalActiva]}
               accessibilityRole="button"
-              accessibilityState={{ selected: activa === s.letter }}
+              {...estadoParaElLector({ selected: activa === s.letter }, 'button')}
               accessibilityLabel={`Resaltar ${textoDeLaSenal(s)}`}
             >
               <Text style={estilos.textoDeLaSenal}>{textoDeLaSenal(s)}</Text>

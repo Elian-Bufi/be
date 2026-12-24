@@ -23,6 +23,7 @@ import { alternarEnElSubvalor, claveDeParte, claveDeSubcampo, codigosDelSubvalor
 import { accesibilidadDelDesplegable } from './desplegable';
 import { Icono } from './icono';
 import { Boton, CajaDeCasilla, Campo, CampoSiONo, Subtitulo, Tarjeta, estilos as ui, estilosPorTema } from './ui';
+import { estadoParaElLector } from './para-el-lector';
 
 type CampoDeOpcion = Extract<CampoDePlantillaV2, { dataType: 'CHOICE' }>;
 type CampoDeOpciones = Extract<CampoDePlantillaV2, { dataType: 'MULTI_CHOICE' }>;
@@ -141,7 +142,7 @@ function RenglonDeOpcion({ texto, elegida, onPress, etiqueta }: { texto: string;
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: elegida }}
+      {...estadoParaElLector({ checked: elegida })}
       accessibilityLabel={etiqueta ?? texto}
       onPress={onPress}
       style={({ pressed }) => [estilos.renglon, elegida && estilos.renglonElegido, pressed && ui.presionado]}
@@ -233,7 +234,7 @@ export function OpcionesMultiples({
           <Pressable
             key={o.code}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: marcada, disabled: deshabilitada }}
+            {...estadoParaElLector({ checked: marcada, disabled: deshabilitada })}
             accessibilityLabel={nombreDelPrimero(o.label, i === 0, cabecera.error)}
             disabled={deshabilitada}
             onPress={() => onAlternar(o.code)}
@@ -261,7 +262,7 @@ function Chip({ texto, etiqueta, elegido, rol, deshabilitado = false, onPress }:
   return (
     <Pressable
       accessibilityRole={rol}
-      accessibilityState={{ checked: elegido, disabled: deshabilitado }}
+      {...estadoParaElLector({ checked: elegido, disabled: deshabilitado })}
       accessibilityLabel={etiqueta ?? texto}
       disabled={deshabilitado}
       onPress={onPress}

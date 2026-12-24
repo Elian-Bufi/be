@@ -395,7 +395,7 @@ test('App.tsx: cabecera arriba, barra flotante después del ScrollView, solo con
 test('la barra: pestañas accesibles de 48 dp, sin los indicadores viejos, sobre el área segura y oculta con el teclado', () => {
   const BARRA = readFileSync(resolve(RAIZ, 'apps/mobile/src/barra-de-zonas.tsx'), 'utf8');
   assert.match(BARRA, /accessibilityRole="tab"/);
-  assert.match(BARRA, /accessibilityState=\{\{ selected: elegida \}\}/);
+  assert.match(BARRA, /estadoParaElLector\(\{ selected: elegida \}\)/);
   assert.match(BARRA, /accessibilityRole="tablist"/);
   const alto = Number(/destino: \{[^}]*minHeight: (\d+)/.exec(BARRA)?.[1]);
   const ancho = Number(/destino: \{[^}]*minWidth: (\d+)/.exec(BARRA)?.[1]);

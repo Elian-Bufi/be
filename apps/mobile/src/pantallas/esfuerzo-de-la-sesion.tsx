@@ -21,6 +21,7 @@ import { cuerpoDelEsfuerzo, etiquetaDelPunto, filasDeLaEscala, lineaDeLaDuracion
 import { useClaveDeIntento } from '../intento';
 import { Aviso, Boton, Campo, estilosPorTema, Parrafo, Seccion } from '../ui';
 import { useSuperficieDeControl } from '../vidrio';
+import { estadoParaElLector } from '../para-el-lector';
 
 type Estado =
   | { readonly tipo: 'preguntando' }
@@ -157,7 +158,7 @@ function ChipsDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | n
                 key={v}
                 accessibilityRole="radio"
                 accessibilityLabel={etiquetaDelPunto(v)}
-                accessibilityState={{ checked: elegida, selected: elegida, disabled: deshabilitado }}
+                {...estadoParaElLector({ checked: elegida, selected: elegida, disabled: deshabilitado })}
                 onPress={() => alElegir(v)}
                 disabled={deshabilitado}
                 style={({ pressed }) => [estilos.punto, control, control && estilos.radioDelPunto, elegida && estilos.puntoElegido, deshabilitado && estilos.puntoDeshabilitado, pressed && estilos.presionado]}

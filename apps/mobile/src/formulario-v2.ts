@@ -40,6 +40,7 @@ import {
   type ValorDeRespuestaV2,
   type ValorDeSubcampo,
 } from '@be/domain';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 /** Textos propios de la APK para los formularios V2; los compartidos con el website están en `COPY_FORMULARIOS_V2`. */
 export const TEXTOS_DE_FORMULARIO_V2 = {
@@ -70,7 +71,7 @@ export const TEXTOS_DE_FORMULARIO_V2 = {
   // FR-01 · el borrador guardado en el teléfono (`borrador-de-formulario.ts`).
   recuperamosLoEscrito: 'Recuperamos lo que habías escrito: todavía no se envió.',
   siDescartasLoCargado: 'Si descartás lo cargado, lo que escribiste sigue en el formulario.',
-  noSeGuardoEnElTelefono: 'No se pudo guardar en este teléfono. Si cerrás la app, se pierde lo que escribiste.',
+  noSeGuardoEnElTelefono: DONDE_SE_GUARDA.formularioSinGuardar,
   // Con la solicitud en pausa (el PDP dice que no se puede responder) lo cargado se puede ver y descartar, no confirmar.
   porAhoraNoSePuedeResponder: 'Por ahora no se puede responder: puede que el vínculo esté en pausa o que tus autorizaciones hayan cambiado.',
   revisarSinResponder: 'Podés ver lo que se cargó y, si no es correcto, descartarlo. Para confirmarlo o corregirlo hace falta que se pueda responder.',

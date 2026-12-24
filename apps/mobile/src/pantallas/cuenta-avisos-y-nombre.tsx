@@ -28,10 +28,28 @@ import type { PerfilCompartido } from '../perfil-propio-compartido';
 import { View } from 'react-native';
 import { Aviso, Boton, Campo, Casilla, Parrafo, Seccion } from '../ui';
 import { FilaDeMisDatos, TEXTOS_DE_MIS_DATOS, estilos as estilosDeLaFila, usePerfilCompartido } from './cuenta-datos-del-perfil';
+import { AVISOS_SEGUN_DONDE } from '../avisos-segun-donde';
 
 type Carga<T> = { tipo: 'cargando' } | { tipo: 'listo'; datos: T } | { tipo: 'error'; sinConexion: boolean };
 
-export function SeccionDeAvisos({ token, identidadId, sesionPerdida }: { token: string; identidadId: string; sesionPerdida: (r: Resultado<unknown>) => boolean }) {
+interface PropsDeLosAvisos {
+  token: string;
+  identidadId: string;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+}
+
+/** Donde los avisos no llegan (la app web) no se ofrece activarlos: dice dónde se ve lo nuevo. */
+export function SeccionDeAvisos(props: PropsDeLosAvisos) {
+  const sin = AVISOS_SEGUN_DONDE.sinAvisos;
+  if (!sin) return <AvisosQueLlegan {...props} />;
+  return (
+    <Aviso tipo="info" titulo={sin.titulo}>
+      <Parrafo>{sin.texto}</Parrafo>
+    </Aviso>
+  );
+}
+
+function AvisosQueLlegan({ token, identidadId, sesionPerdida }: PropsDeLosAvisos) {
   const [estado, setEstado] = useState<EstadoDeAvisos | null>(null);
   const [preferencias, setPreferencias] = useState<Carga<PreferenciasDeAvisos & { updatedAt: string | null }>>({ tipo: 'cargando' });
   const [ocupado, setOcupado] = useState(false);

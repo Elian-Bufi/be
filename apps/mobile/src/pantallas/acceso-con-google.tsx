@@ -21,6 +21,7 @@ import { api } from '../api';
 import { CLIENT_ID_WEB_DE_GOOGLE, elegirCuentaDeGoogle } from '../google';
 import { revisarElNombre } from '../nombre-obligatorio';
 import { Aviso, Boton, Campo, COLOR, Parrafo, Subtitulo, estilos as ui, estilosPorTema } from '../ui';
+import { estadoParaElLector } from '../para-el-lector';
 
 /**
  * La misma firma que el login: la sesión de BE y la hora del servidor de la respuesta (DL-012). DL-229: con el primer
@@ -116,7 +117,7 @@ function BotonDeGoogle({ texto, ocupado, onPress }: { texto: string; ocupado: bo
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={texto}
-      accessibilityState={{ disabled: ocupado, busy: ocupado }}
+      {...estadoParaElLector({ disabled: ocupado, busy: ocupado })}
       disabled={ocupado}
       onPress={onPress}
       style={({ pressed }) => [ui.boton, ui.boton_secundario, estilos.botonDeGoogle, ocupado && ui.deshabilitado, pressed && ui.presionado]}

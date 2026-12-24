@@ -16,6 +16,7 @@ import { COPY_ENTRENAMIENTO_POR_SERIE } from '@be/domain';
 import { OPCIONES_DEL_RPE, opcionDelTexto, textosDelEsfuerzo } from './esfuerzo-en-la-app';
 import { estilosPorTema } from './tema';
 import { Boton, estilos as ui } from './ui';
+import { estadoParaElLector } from './para-el-lector';
 
 export const TEXTOS_DEL_SELECTOR_DE_RPE = {
   pista: 'Abre las opciones del RPE',
@@ -103,7 +104,7 @@ export function SelectorDeRpe({
                     <Pressable
                       key={o.texto}
                       accessibilityRole="radio"
-                      accessibilityState={{ checked: marcada }}
+                      {...estadoParaElLector({ checked: marcada })}
                       accessibilityLabel={`${textosDelEsfuerzo('RPE').columna} ${o.texto}`}
                       onPress={() => elegir(o.texto)}
                       style={({ pressed }) => [estilos.opcion, marcada && estilos.opcionElegida, pressed && ui.presionado]}

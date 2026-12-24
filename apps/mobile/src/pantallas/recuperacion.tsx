@@ -26,6 +26,7 @@ import { IconoDeNubeConAviso } from '../iconos-de-entrenamiento';
 import { LADO_DEL_EMBLEMA, LADO_DEL_LOGO_DE_LA_CARGA, RADIO_DEL_ARO } from '../logo-de-la-carga';
 import type { CausaDeLaFalla } from '../sesion-persistente';
 import { Boton, COLOR, estilosPorTema } from '../ui';
+import { DONDE_SE_GUARDA } from '../donde-se-guarda';
 
 const ISOTIPO = require('../../assets/isotipo.png');
 
@@ -37,10 +38,10 @@ export const TEXTOS_DE_LA_RECUPERACION = {
   tardando: 'Está tardando más de lo habitual',
   todaviaNo: 'Si el servicio estaba en reposo, puede tardar alrededor de un minuto en responder.',
   seguimosEsperando: 'Seguimos esperando la respuesta: no hace falta que hagas nada.',
-  podesReintentar: 'Podés volver a intentarlo sin cerrar la app.',
+  podesReintentar: DONDE_SE_GUARDA.podesReintentar,
   siContinua: 'Si continúa, revisá tu conexión.',
   noPudimos: 'No pudimos comprobar tu sesión',
-  sigueGuardada: 'Tu sesión sigue guardada en este teléfono: podés volver a intentarlo sin cerrar la app.',
+  sigueGuardada: DONDE_SE_GUARDA.tuSesionSigue,
   reintentar: 'Reintentar',
   iniciarDeNuevo: 'Iniciar sesión de nuevo',
 } as const;

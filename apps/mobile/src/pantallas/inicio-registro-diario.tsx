@@ -72,6 +72,7 @@ import {
 } from '../registro-diario-en-el-telefono';
 import { Boton, Campo, COLOR, estilos as ui, estilosPorTema, Parrafo } from '../ui';
 import { faltaElA3, NoSePudo, SinA3, TarjetaDeInicio, Verificando, type AlPerderLaSesion } from './tarjeta-de-inicio';
+import { estadoParaElLector } from '../para-el-lector';
 
 /** La clave de la lectura de API-DIA-01: la comparten la tarjeta y «Tus últimos 14 días». */
 export const CLAVE_DEL_REGISTRO_DIARIO = 'mi-registro-diario';
@@ -399,7 +400,7 @@ export function EditorDelDato({
               disabled={horas <= 0}
               accessibilityRole="button"
               accessibilityLabel={T.menos}
-              accessibilityState={{ disabled: horas <= 0 }}
+              {...estadoParaElLector({ disabled: horas <= 0 })}
               style={({ pressed }) => [estilos.paso, horas <= 0 && estilos.pasoApagado, pressed && estilos.presionada]}
             >
               <Text style={estilos.signo}>−</Text>
@@ -423,7 +424,7 @@ export function EditorDelDato({
               disabled={horas >= 24}
               accessibilityRole="button"
               accessibilityLabel={T.mas}
-              accessibilityState={{ disabled: horas >= 24 }}
+              {...estadoParaElLector({ disabled: horas >= 24 })}
               style={({ pressed }) => [estilos.paso, horas >= 24 && estilos.pasoApagado, pressed && estilos.presionada]}
             >
               <Text style={estilos.signo}>+</Text>

@@ -228,8 +228,10 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
   test('cada interruptor es una fila con rol de interruptor, el estado en la etiqueta, y los colores del tema', () => {
     const pieza = leer('compartir.tsx');
     expect(pieza).toContain('accessibilityRole="switch"');
-    expect(pieza).toContain('accessibilityState={{ checked: prendido');
-    expect(pieza).toContain('importantForAccessibility="no-hide-descendants"');
+    expect(pieza).toContain('{...estadoParaElLector({ checked: prendido');
+    // El dibujo del interruptor no se recorre: el control es la fila.
+    expect(pieza).toContain('<DibujoDelInterruptor prendido={prendido}');
+    expect(leer('dibujo-del-interruptor.tsx')).toContain('importantForAccessibility="no-hide-descendants"');
     expect(pieza).toContain('estilosPorTema');
     expect(pieza).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(pieza).not.toContain('allowFontScaling');
