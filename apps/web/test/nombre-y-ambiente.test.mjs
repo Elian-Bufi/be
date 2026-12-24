@@ -187,8 +187,8 @@ test('TEST-UF-005 · después de un 409, si lo leído es lo que se quería guard
   assert.equal(N.yaSeGuardo(perfil(null, 'v0'), 'Persona Sintética'), false);
 });
 
-test('TEST-UF-005 · la compuerta envuelve a /account y a /pro, pregunta API-ACC-07 y no está en /admin', () => {
-  for (const layout of ['src/app/account/layout.tsx', 'src/app/pro/layout.tsx']) {
+test('TEST-UF-005 · la compuerta envuelve a /account, a /pro y a la versión nueva, pregunta API-ACC-07 y no está en /admin', () => {
+  for (const layout of ['src/app/account/layout.tsx', 'src/app/nuevo/layout.tsx', 'src/app/pro/layout.tsx']) {
     // UF-11 (DL-169): en /pro la página va, además, adentro del segundo factor del profesional; «Antes de seguir» sigue
     // envolviendo todo.
     assert.match(leer(layout), /<AntesDeSeguir espacio="(cuenta|pro)">\s*(\{children\}|<SegundoFactorDelProfesional>\{children\}<\/SegundoFactorDelProfesional>)\s*<\/AntesDeSeguir>/, layout);
@@ -200,7 +200,7 @@ test('TEST-UF-005 · la compuerta envuelve a /account y a /pro, pregunta API-ACC
   const enAdmin = archivos(join(WEB, 'src/app/admin')).filter((r) => readFileSync(r, 'utf8').includes('AntesDeSeguir'));
   assert.deepEqual(enAdmin.map(nombre), [], 'la consola usa otra identidad');
   const usan = FUENTES.filter((r) => /<AntesDeSeguir\b/.test(readFileSync(r, 'utf8'))).map(nombre).sort();
-  assert.deepEqual(usan, ['src/app/account/layout.tsx', 'src/app/pro/layout.tsx'], 'un solo lugar por espacio: el layout');
+  assert.deepEqual(usan, ['src/app/account/layout.tsx', 'src/app/nuevo/layout.tsx', 'src/app/pro/layout.tsx'], 'un solo lugar por espacio: el layout');
 });
 
 test('UF-D3 · en Cuenta el nombre se cambia, pero no se quita', () => {

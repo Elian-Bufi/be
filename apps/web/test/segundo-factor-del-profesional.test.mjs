@@ -69,11 +69,13 @@ test('desde el mismo teléfono: la clave a la vista, con un botón para copiarla
   for (const clave of ['copiarLaClave', 'claveCopiada', 'noSePudoCopiar', 'abrirEnLaAplicacion', 'desdeElTelefono']) assert.ok(C.configuracion[clave]?.trim(), clave);
 });
 
-test('TEST-UF-014 · /pro pone el segundo factor adentro de «Antes de seguir»; /account no lo pide', () => {
-  const pro = leer('src/app/pro/layout.tsx');
-  const adentro = pro.indexOf('<SegundoFactorDelProfesional>');
-  assert.ok(adentro > pro.indexOf('<AntesDeSeguir espacio="pro">') && pro.indexOf('<AntesDeSeguir espacio="pro">') >= 0, 'el nombre primero, el segundo factor después');
-  assert.ok(pro.indexOf('{children}', adentro) > adentro, 'la página va adentro del segundo factor');
+test('TEST-UF-014 · /pro y la versión nueva ponen el segundo factor adentro de «Antes de seguir»; /account no lo pide', () => {
+  for (const espacio of ['pro', 'nuevo']) {
+    const pro = leer(`src/app/${espacio}/layout.tsx`);
+    const adentro = pro.indexOf('<SegundoFactorDelProfesional>');
+    assert.ok(adentro > pro.indexOf('<AntesDeSeguir espacio="pro">') && pro.indexOf('<AntesDeSeguir espacio="pro">') >= 0, 'el nombre primero, el segundo factor después');
+    assert.ok(pro.indexOf('{children}', adentro) > adentro, 'la página va adentro del segundo factor');
+  }
   assert.doesNotMatch(leer('src/app/account/layout.tsx'), /SegundoFactorDelProfesional/);
   const compuerta = leer('src/components/segundo-factor-del-profesional.tsx');
   assert.match(compuerta, /case 'seguir':\s*return <>\{children\}<\/>;/, 'solo el paso «seguir» monta la página');

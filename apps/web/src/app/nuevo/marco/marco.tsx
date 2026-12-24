@@ -1,0 +1,83 @@
+'use client';
+
+/**
+ * El marco de la versión nueva: la barra lateral y, al lado, la página. Va por afuera de las compuertas (`layout.tsx`), así
+ * la barra está siempre y no se vuelve a montar al pasar de una página a otra.
+ * - **Las secciones salen recién cuando se sabe que la cuenta tiene el espacio profesional** y no hay un paso que resolver
+ *   antes (`marco-de-la-espera.tsx`). Hasta entonces, la marca sola: ninguna otra barra le corresponde todavía.
+ * - **La barra se achica** con su botón o con Ctrl B, y queda como se la dejó en este navegador. Sin elegir, arranca chica en
+ *   una ventana angosta, donde le sacaría lugar a lo que se vino a mirar (`nuevo.css`, `data-lado`).
+ */
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ProveedorDelMarco } from '../../../components/marco-de-la-espera';
+import { useRoles } from '../../../lib/roles';
+import { BarraLateralDelMarco } from './barra';
+
+const CLAVE_DE_LA_BARRA = 'be-barra';
+/** Por debajo de este ancho, sin elegir, la barra arranca chica. El mismo corte está en `nuevo.css`. */
+const VENTANA_ANGOSTA = '(max-width: 1239px)';
+type Lado = 'grande' | 'chica';
+
+function useLado() {
+  const [elegido, setElegido] = useState<Lado | null>(null);
+  const [angosta, setAngosta] = useState(false);
+  useEffect(() => {
+    try {
+      const guardado = window.localStorage.getItem(CLAVE_DE_LA_BARRA);
+      if (guardado === 'grande' || guardado === 'chica') setElegido(guardado);
+    } catch {
+      // Sin almacenamiento, la decide el ancho de la ventana.
+    }
+    const ventana = window.matchMedia(VENTANA_ANGOSTA);
+    const mirar = () => setAngosta(ventana.matches);
+    mirar();
+    ventana.addEventListener('change', mirar);
+    return () => ventana.removeEventListener('change', mirar);
+  }, []);
+  const chica = (elegido ?? (angosta ? 'chica' : 'grande')) === 'chica';
+  const alternar = useCallback(() => {
+    const nuevo: Lado = chica ? 'grande' : 'chica';
+    setElegido(nuevo);
+    try {
+      window.localStorage.setItem(CLAVE_DE_LA_BARRA, nuevo);
+    } catch {
+      // Vale por la visita.
+    }
+  }, [chica]);
+  return { elegido, chica, alternar };
+}
+
+export function Marco({ children }: { children: ReactNode }) {
+  const { lectura } = useRoles();
+  const [hayUnPaso, setHayUnPaso] = useState(false);
+  const marco = useMemo(() => ({ avisarDelPaso: setHayUnPaso }), []);
+  const { elegido, chica, alternar } = useLado();
+  const conSecciones = lectura.tipo === 'listo' && lectura.roles.esProfesional && !hayUnPaso;
+
+  // Ctrl B, como en un editor de texto: solo si no se está escribiendo en algo que lo use para la negrita.
+  useEffect(() => {
+    if (!conSecciones) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'b') return;
+      if (e.target instanceof HTMLElement && e.target.isContentEditable) return;
+      e.preventDefault();
+      alternar();
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [conSecciones, alternar]);
+
+  return (
+    <ProveedorDelMarco value={marco}>
+      <a className="saltar" href="#contenido">
+        Saltar al contenido
+      </a>
+      <div className="be-app" data-lado={elegido ?? 'sin-elegir'}>
+        <BarraLateralDelMarco conSecciones={conSecciones} chica={chica} alAlternar={alternar} />
+        <main id="contenido" className="be-hoja" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </ProveedorDelMarco>
+  );
+}

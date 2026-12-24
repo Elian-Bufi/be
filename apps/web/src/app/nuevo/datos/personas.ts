@@ -1,0 +1,70 @@
+'use client';
+
+/**
+ * Las personas que entrenan con vos y el plan que hace hoy cada una: para poner una plantilla al lado de lo que ya hace, o
+ * usarla con alguien. Los vínculos (API-REL-05) y el plan con sus series (API-TRN-08 y API-SER-01) consumen el cupo de
+ * lecturas protegidas: se leen recién cuando se abre esa parte, y una sola vez.
+ */
+import { todasLasPaginas, type PlanConObjetivos, type Vinculo } from '@be/domain';
+import { useCallback, useMemo } from 'react';
+import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
+import { api } from '../../../lib/api';
+import { useNombres } from '../../../lib/nombres-ocultos';
+import { armarElDirectorio } from '../../pro/directorio';
+import { crearEstante, type EnElEstante } from './estante';
+import { porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+
+/** El plan de entrenamiento de alguien: el vigente, y si además hay uno en preparación. */
+export interface PlanDeHoy {
+  /** `null`: todavía no tiene un plan activo. */
+  readonly vigente: PlanConObjetivos | null;
+  /** El borrador que ya está abierto: hay uno a la vez, y mientras esté no se puede empezar otro. */
+  readonly enPreparacion: string | null;
+}
+
+const vinculos = crearEstante<readonly Vinculo[], PorQueNo>(1);
+const planes = crearEstante<PlanDeHoy, PorQueNo>(2);
+alSalirDeLaSesion(() => {
+  vinculos.olvidar();
+  planes.olvidar();
+});
+
+export interface QuienEntrena {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+/** Las personas de quienes ves el entrenamiento, por nombre. */
+export function usePersonasQueEntrenan(token: string, identidadId: string, sesionPerdida: SesionPerdida, haceFalta: boolean): { readonly lectura: EnElEstante<readonly QuienEntrena[], PorQueNo>; readonly releer: () => void } {
+  const nombres = useNombres();
+  const leer = useCallback(async () => {
+    const r = await todasLasPaginas((f) => api.consultarVinculos(token, f));
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, sesionPerdida]);
+  const { lectura, releer } = useDelEstante<readonly Vinculo[], PorQueNo>(vinculos, haceFalta ? 'todos' : null, leer);
+  return useMemo(() => {
+    if (lectura.tipo !== 'lista') return { lectura, releer };
+    const conEntrenamiento = armarElDirectorio(lectura.valor, identidadId, nombres.delAsesorado).filter((p) => p.vinculos.some((v) => v.alcance === 'ENTRENAMIENTO' && v.conAcceso));
+    const valor = conEntrenamiento.map((p) => ({ id: p.identityId, nombre: p.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    return { lectura: { tipo: 'lista', valor } as const, releer };
+  }, [lectura, releer, identidadId, nombres]);
+}
+
+export function usePlanDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const lista = await todasLasPaginas((f) => api.listarPlanesDeEntrenamiento(token, personaId ?? '', f));
+    if (sesionPerdida(lista)) return null;
+    if (!lista.ok) return { tipo: 'falla', motivo: porQueNo(lista) } as const;
+    const vigente = lista.datos.data.find((p) => p.isEffective) ?? null;
+    const enPreparacion = lista.datos.data.find((p) => p.state === 'DRAFT')?.planId ?? null;
+    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion } } as const;
+    const plan = await api.planConObjetivos(token, vigente.planId);
+    if (sesionPerdida(plan)) return null;
+    return plan.ok ? ({ tipo: 'lista', valor: { vigente: plan.datos.data, enPreparacion } } as const) : ({ tipo: 'falla', motivo: porQueNo(plan) } as const);
+  }, [token, personaId, sesionPerdida]);
+  return useDelEstante<PlanDeHoy, PorQueNo>(planes, personaId, leer);
+}
+
+/** Después de empezar un plan con alguien, lo leído de esa persona ya no vale. */
+export const olvidarLosPlanes = (): void => planes.olvidar();

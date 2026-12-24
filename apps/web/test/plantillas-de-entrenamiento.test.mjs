@@ -12,6 +12,7 @@ import test from 'node:test';
 const d = await import('@be/domain');
 const Q = await import('../src/app/pro/advisees/training/lo-que-se-edita.ts');
 const M = await import('../src/app/pro/advisees/es-lo-que-mande.ts');
+const V = await import('../src/app/pro/templates/training/vuelta.ts');
 const fuente = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const EDITOR = fuente('../src/app/pro/advisees/training/editor.tsx');
 const EDICION = fuente('../src/app/pro/advisees/training/edicion-de-plantilla.tsx');
@@ -195,7 +196,13 @@ test('La colección: «Nueva plantilla» sin pedir nada antes, lo que está en p
   assert.match(COLECCION, /antesDeSalir\(\(\) => router\.push\(hrefDelEditor\(r\.datos\.data\.draftId\)\)\);/);
   // Al volver, la plantilla guardada queda abierta y se dice qué se guardó.
   assert.match(COLECCION, /useState<string \| null>\(pedida\)/);
-  assert.match(PAGINA, /dejarAvisoPara\(COLECCION, primera \? P\.guardadaPrimera : P\.guardadaVersion\(p\.versionNumber\)\);/);
+  assert.match(PAGINA, /dejarAvisoPara\(coleccion, primera \? P\.guardadaPrimera : P\.guardadaVersion\(p\.versionNumber\)\);/);
+  // Vuelve a la colección de la que se salió: la de siempre o, si la dirección lo dice, la de la versión nueva.
+  assert.deepEqual([null, '', 'otra', 'https://otro.sitio', V.DESDE_LA_NUEVA].map(V.coleccionDe), [V.COLECCION, V.COLECCION, V.COLECCION, V.COLECCION, V.COLECCION_DE_LA_NUEVA]);
+  assert.equal(V.hrefDelEditor('d1'), '/pro/templates/training?preparacion=d1');
+  assert.equal(V.hrefDelEditor('d1', V.DESDE_LA_NUEVA), '/pro/templates/training?preparacion=d1&volver=nuevo');
+  assert.equal(V.hrefDeLaPlantilla('t1'), '/pro/templates?plantilla=t1');
+  assert.equal(V.hrefDeLaPlantilla('t1', V.COLECCION_DE_LA_NUEVA), '/nuevo/plantillas?plantilla=t1');
   assert.equal(P.cambiosEnPreparacion(2), 'Versión 2 disponible · cambios en preparación');
 });
 

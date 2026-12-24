@@ -34,7 +34,9 @@ export const PAGINA_DEL_PEDIDO = '/account/professional';
 
 /** Rutas propias a las que se puede volver después del login. */
 // DL-191: también el Recetario de BE, la otra pestaña de las recetas. DL-218: también la página del pedido.
-const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news']);
+const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news',
+  // La versión nueva del espacio profesional (Dirección, 2026-12-24).
+  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',
@@ -47,9 +49,12 @@ const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/pro/recipes',
   // PLT (DL-182): el editor de una plantilla de entrenamiento, por su preparación.
   '/pro/templates/training',
+  // La versión nueva: una plantilla abierta.
+  '/nuevo/plantillas',
+  '/nuevo/plantillas/comidas',
 ]);
 /** El nombre del parámetro con el identificador, si no es `id`: «Mis recetas» abre una receta con `?receta=` (DL-119). */
-const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion' };
+const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -110,7 +115,8 @@ export function destinoSeguro(valor: string | null): string {
 export function retornoDeLaPagina(ruta: string, busqueda: string, pedido: string): string {
   const limpia = ruta.length > 1 ? ruta.replace(/\/+$/, '') : ruta;
   const p = new URLSearchParams(busqueda);
-  const partes = ['id', 'receta', 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
+  // «plantilla» es el identificador solo en las rutas que abren una (la versión nueva); en otras quiere decir otra cosa.
+  const partes = ['id', 'receta', ...(PARAMETRO_DEL_ID[limpia] === 'plantilla' ? ['plantilla'] : []), 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
   const seguro = destinoSeguro(partes.length > 0 ? `${limpia}?${partes.join('&')}` : limpia);
   return seguro !== INICIO_DE_LA_PERSONA || limpia === INICIO_DE_LA_PERSONA ? seguro : pedido;
 }
@@ -131,8 +137,8 @@ export function inicioPropio(capacidades: readonly string[] | null): '/pro' | ty
  * en `/pro` con «No encontramos un recurso disponible»: el retorno (`volver=/pro`) había quedado de la sesión anterior, de
  * otra cuenta, y se seguía sin mirar la cuenta que entró. Ahora:
  * - **sin retorno,** el inicio propio (`inicioPropio`);
- * - **con un retorno del espacio profesional** (`/pro…`), solo si la API le informa el espacio a esta cuenta; si no, su
- *   Inicio de persona, que muestra arriba su pedido para ser profesional si lo tiene;
+ * - **con un retorno del espacio profesional** (`/pro…` o, en la versión nueva, `/nuevo…`), solo si la API le informa el
+ *   espacio a esta cuenta; si no, su Inicio de persona, que muestra arriba su pedido para ser profesional si lo tiene;
  * - **con otro retorno propio,** ese (`destinoSeguro`).
  * Sin la respuesta de la API (`null`), un retorno de `/pro` tampoco se sigue: el Inicio reintenta.
  */
@@ -143,5 +149,5 @@ export function destinoAlEntrar(volver: string | null, capacidades: readonly str
   return destino;
 }
 
-/** Si una ruta (con o sin parámetros) es del espacio profesional. */
-export const esDelEspacioProfesional = (ruta: string): boolean => ruta === '/pro' || ruta.startsWith('/pro/') || ruta.startsWith('/pro?');
+/** Si una ruta (con o sin parámetros) es del espacio profesional: la versión de siempre o la nueva. */
+export const esDelEspacioProfesional = (ruta: string): boolean => ['/pro', '/nuevo'].some((raiz) => ruta === raiz || ruta.startsWith(`${raiz}/`) || ruta.startsWith(`${raiz}?`));

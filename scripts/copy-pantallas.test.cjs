@@ -78,8 +78,29 @@ const VUELTA_2 = [
 const porcentajeSinSuBase = (t) => /%(?!\s*de\s+l[ao]s?(?:\s+\d|\s*\$\{|\s*$))/.test(t);
 const prohibidosDelProfesionalEnNutricion = (texto) => terminosProhibidosEn(texto).filter((p) => p !== '%' || porcentajeSinSuBase(texto));
 
+/** La versión nueva del espacio profesional (2026-12-24): todo lo de una carpeta de `app/nuevo`, con sus módulos puros. */
+const deLaVersionNueva = (...carpeta) => {
+  const dir = join(RAIZ, 'apps/web/src/app/nuevo', ...carpeta);
+  return readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []));
+};
+const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas');
+
 /** Las pantallas de cada dominio, con la lista de términos que le corresponde. */
 const DOMINIOS = [
+  {
+    // El marco, las piezas y los datos sirven a todas las áreas: van con la lista de la cartera, que las reúne.
+    nombre: 'la versión nueva: el marco y las piezas',
+    archivos: deLaVersionNueva().filter((a) => !DE_ENTRENAMIENTO_EN_LA_NUEVA.includes(a)),
+    prohibidos: terminosProhibidosDeCarteraEn,
+    minimo: 20,
+  },
+  {
+    // «70 % del máximo» es una indicación de entrenamiento: el «%» es el de siempre, con su base.
+    nombre: 'la versión nueva: las plantillas de entrenamiento',
+    archivos: DE_ENTRENAMIENTO_EN_LA_NUEVA,
+    prohibidos: (texto) => [...new Set([...terminosProhibidosDeEntrenamientoEn(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
+    minimo: 12,
+  },
   {
     // NUP-08: las pantallas de Nutrición del website del profesional, con el «%» con su base.
     nombre: 'nutrición en el website del profesional',

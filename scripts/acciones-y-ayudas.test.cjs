@@ -13,7 +13,7 @@
  *    `boton--discreto` con flecha (`boton--con-flecha`). Una acción (cambiar, quitar, duplicar, abrir un cuadro, desplegar,
  *    reintentar) es un botón: `boton--discreto`, `boton--quieto` o `boton--secundario`.
  * 2. Un `<a>` no es una acción: no lleva `onClick` sin `href`.
- * 3. En todo /pro y en los componentes, un «?» (`ExplicacionAPedido` sin `boton="Fuente"`) va con `lugar="esquina"`, y
+ * 3. En todo /pro, en la versión nueva y en los componentes, un «?» (`ExplicacionAPedido` sin `boton="Fuente"`) va con `lugar="esquina"`, y
  *    nunca adentro de un título (`h1` a `h6`). La clase `titulo-con-ayuda`, que lo ponía al lado del título, no vuelve.
  *
  * Uso: node --test scripts/acciones-y-ayudas.test.cjs
@@ -45,9 +45,11 @@ const PLANIFICACION = [
   ...archivos(join(WEB, 'app/pro'), false),
   ...['seguimiento', 'contexto', 'graficos', 'fuerza'].flatMap((d) => archivos(join(WEB, 'app/pro/advisees', d))),
   ...['texto-a-pedido.tsx', 'cuadro-enfocado.tsx', 'campo-de-fecha.tsx', 'estados.tsx', 'explicacion-a-pedido.tsx'].map((n) => join(WEB, 'components', n)),
+  // La versión nueva del espacio profesional (2026-12-24), entera.
+  ...archivos(join(WEB, 'app/nuevo')),
 ];
-/** Donde rige la regla del «?»: todo /pro y los componentes. */
-const CON_AYUDAS = [...archivos(join(WEB, 'app/pro')), ...archivos(join(WEB, 'components'))];
+/** Donde rige la regla del «?»: todo /pro, la versión nueva y los componentes. */
+const CON_AYUDAS = [...archivos(join(WEB, 'app/pro')), ...archivos(join(WEB, 'app/nuevo')), ...archivos(join(WEB, 'components'))];
 
 const NAVEGACION = new Set(['Enlace', 'Link']);
 

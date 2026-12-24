@@ -30,6 +30,7 @@ import { Cargando, ErrorConReintento } from './estados';
 import { CierreDeCuenta } from '../app/account/cuenta';
 import { dia } from '../lib/formato';
 import { Aviso, ResumenDeErrores } from './formulario';
+import { PasoAdentroDelMarco, useMarcoPuesto } from './marco-de-la-espera';
 import { NavegacionDeCuenta, NavegacionProfesional } from './navegacion';
 import { CampoDeNombreYApellido } from './nombre-y-apellido';
 
@@ -146,8 +147,12 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
   }
 }
 
-/** Mientras se espera o si no hubo respuesta: el encabezado de la página, con su navegación, para que nada salte. */
+/**
+ * Mientras se espera o si no hubo respuesta: el encabezado de la página, con su navegación, para que nada salte. Adentro
+ * de un marco ya puesto (la versión nueva), el encabezado es el suyo.
+ */
 function Marco({ espacio, children }: { espacio: Espacio; children: ReactNode }) {
+  if (useMarcoPuesto()) return children;
   return (
     <>
       <Encabezado navegacion={espacio === 'pro' ? <NavegacionProfesional /> : <NavegacionDeCuenta />} />
@@ -160,6 +165,8 @@ function Marco({ espacio, children }: { espacio: Espacio; children: ReactNode })
 
 /** El paso, solo: sin la navegación ni las novedades, que llevarían a otra pantalla. El menú de la cuenta queda. */
 function MarcoDelPaso({ children }: { children: ReactNode }) {
+  const marco = useMarcoPuesto();
+  if (marco) return <PasoAdentroDelMarco marco={marco}>{children}</PasoAdentroDelMarco>;
   return (
     <>
       <Encabezado campana={false} />

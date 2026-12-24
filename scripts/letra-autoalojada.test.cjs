@@ -53,6 +53,22 @@ test('las letras de la portada de alta gama también están en el repo, con su l
   assert.deepEqual(usan, ['apps/web/src/app/page.tsx']);
 });
 
+test('las letras de la versión nueva son las del repo, y solo las carga su marco: la versión de la tesis no las pide', () => {
+  const modulo = leer(`${LETRA}/letra-de-la-version-nueva.ts`);
+  assert.match(modulo, /from 'next\/font\/local'/);
+  for (const [, archivo] of modulo.matchAll(/'\.\/([a-z0-9-]+\.woff2)'/g)) assert.ok(fs.existsSync(path.join(RAIZ, LETRA, archivo)), `${archivo} está en el repo`);
+  const usan = [];
+  const recorrer = (dir) => {
+    for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) {
+      const r = `${dir}/${e.name}`;
+      if (e.isDirectory()) recorrer(r);
+      else if (/\.tsx?$/.test(e.name) && /letra-de-la-version-nueva/.test(leer(r)) && !r.endsWith('letra-de-la-version-nueva.ts')) usan.push(r);
+    }
+  };
+  recorrer('apps/web/src');
+  assert.deepEqual(usan, ['apps/web/src/app/nuevo/layout.tsx']);
+});
+
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
   const csp = /name: Content-Security-Policy\s+value: "([^"]+)"/.exec(leer('render.yaml'))[1];
   assert.match(csp, /font-src 'self';/);

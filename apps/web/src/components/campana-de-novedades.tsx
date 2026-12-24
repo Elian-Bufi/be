@@ -16,7 +16,8 @@ import { useSesion } from '../lib/sesion';
 import { EVENTO_NOVEDADES_SIN_LEER } from './centro-de-novedades';
 import { Icono } from './icono';
 
-export function CampanaDeNovedades() {
+/** Cuántas novedades hay sin leer, o `null` si no se sabe. La usan la campana y la barra lateral de la versión nueva. */
+export function useNovedadesSinLeer(): number | null {
   const ruta = usePathname();
   const { sesion } = useSesion();
   const token = sesion?.token ?? null;
@@ -43,7 +44,15 @@ export function CampanaDeNovedades() {
     return () => window.removeEventListener(EVENTO_NOVEDADES_SIN_LEER, alCambiar);
   }, []);
 
-  if (!token) return null;
+  return sinLeer;
+}
+
+export function CampanaDeNovedades() {
+  const ruta = usePathname();
+  const { sesion } = useSesion();
+  const sinLeer = useNovedadesSinLeer();
+
+  if (!sesion) return null;
   const destino = ruta.startsWith('/pro') ? '/pro/news' : '/account/news';
   const actual = ruta === destino;
   const nombre = sinLeer && sinLeer > 0 ? `Novedades, ${sinLeer} sin leer` : 'Novedades';

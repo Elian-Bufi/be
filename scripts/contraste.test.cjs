@@ -306,6 +306,59 @@ test('website · la portada de alta gama, en las dos apariencias', () => {
   verificar(oscuro, PARES_PRESENTACION, 'azul noche');
 });
 
+/**
+ * La versión nueva del espacio profesional (`app/nuevo/`; Dirección, 2026-12-24), en las dos apariencias. El texto y los
+ * controles sobre las dos superficies que suma: la honda de la barra lateral y la alta de los segmentos y de lo elegido.
+ */
+const PARES_DE_LA_VERSION_NUEVA = [
+  ['be-tinta', 'fondo', TEXTO, 'títulos y nombres'],
+  ['be-tinta', 'superficie', TEXTO, 'títulos y nombres dentro de una tarjeta'],
+  ['be-tinta', 'be-hondo', TEXTO, 'la sección actual en la barra lateral'],
+  ['be-tinta', 'be-alta', TEXTO, 'lo elegido, sobre la superficie alta'],
+  ['fondo', 'be-tinta', TEXTO, 'la opción elegida de un segmento'],
+  ['tenue', 'be-hondo', TEXTO, 'las secciones de la barra lateral'],
+  ['tenue', 'be-alta', TEXTO, 'las opciones sin elegir de un segmento'],
+  ['enlace', 'be-hondo', TEXTO, 'enlaces en la barra lateral'],
+  ['enlace', 'be-alta', TEXTO, 'enlaces y acciones sobre la superficie alta'],
+  ['error', 'superficie', TEXTO, 'un error dentro de una ventana'],
+  ['boton-fondo', 'fondo', NO_TEXTO, 'el botón principal y la estrella encendida'],
+  ['boton-fondo', 'superficie', NO_TEXTO, 'la estrella encendida sobre una tarjeta'],
+  ['be-borde-control', 'fondo', NO_TEXTO, 'el borde de un botón secundario o de un desplegable'],
+  ['be-borde-control', 'superficie', NO_TEXTO, 'el borde de un campo dentro de una ventana'],
+  ['foco', 'be-hondo', NO_TEXTO, 'el anillo de foco en la barra lateral'],
+  ['foco', 'be-alta', NO_TEXTO, 'el anillo de foco dentro de un segmento'],
+  ['exito', 'fondo', NO_TEXTO, 'la flecha de «por mucho»'],
+  ['be-poco', 'fondo', NO_TEXTO, 'la flecha de «por poco»'],
+];
+
+test('website · la versión nueva del espacio profesional, en las dos apariencias', () => {
+  const { claro, oscuro } = temasWeb();
+  verificar(claro, PARES_DE_LA_VERSION_NUEVA, 'claro');
+  verificar(oscuro, PARES_DE_LA_VERSION_NUEVA, 'azul noche');
+});
+
+/**
+ * El cuerpo con sus músculos: los cuatro niveles se distinguen entre sí, del cuerpo sin trabajar y de la casilla vacía
+ * (ΔE 15 o más), y su luminosidad cambia siempre para el mismo lado, así el orden se lee también sin ver el color.
+ */
+test('website · los niveles del cuerpo se distinguen entre sí y del cuerpo, y van en orden', () => {
+  const fallas = [];
+  for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {
+    const niveles = [1, 2, 3, 4].map((n) => `be-calor-${n}`);
+    for (const [i, a] of niveles.entries()) {
+      for (const b of ['be-cuerpo', 'be-hueco', ...niveles.slice(i + 1)]) {
+        assert.ok(tema[a] && tema[b], `${nombreDelTema}: falta «${a}» o «${b}»`);
+        const d = deltaE(tema[a], tema[b]);
+        if (d < 15) fallas.push(`${nombreDelTema} · ${a} ${tema[a]} y ${b} ${tema[b]}: ΔE ${d.toFixed(1)}`);
+      }
+    }
+    const luz = niveles.map((n) => lab(tema[n])[0]);
+    const sentido = Math.sign(luz[3] - luz[0]);
+    for (let i = 1; i < luz.length; i++) if ((luz[i] - luz[i - 1]) * sentido < 8) fallas.push(`${nombreDelTema} · del nivel ${i} al ${i + 1} la luminosidad cambia ${((luz[i] - luz[i - 1]) * sentido).toFixed(1)}`);
+  }
+  assert.deepEqual(fallas, []);
+});
+
 /** sRGB → CIELAB (D65), para medir cuán distintos se ven dos colores (ΔE 1976). */
 function lab(hex) {
   const [r, g, b] = rgb(hex).map(lineal);

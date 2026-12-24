@@ -33,6 +33,7 @@ import { CodigoQr } from './codigo-qr';
 import { Encabezado } from './encabezado';
 import { Cargando, ErrorConReintento } from './estados';
 import { Aviso, Campo } from './formulario';
+import { PasoAdentroDelMarco, useMarcoPuesto } from './marco-de-la-espera';
 import { NavegacionProfesional } from './navegacion';
 
 const C = COPY_SEGUNDO_FACTOR_DEL_PROFESIONAL;
@@ -179,8 +180,9 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
   }
 }
 
-/** Mientras se espera o si no hubo respuesta: el encabezado del espacio, para que nada salte. */
+/** Mientras se espera o si no hubo respuesta: el encabezado del espacio, para que nada salte. Adentro de un marco ya puesto, el suyo. */
 function Marco({ children }: { children: ReactNode }) {
+  if (useMarcoPuesto()) return children;
   return (
     <>
       <Encabezado navegacion={<NavegacionProfesional />} />
@@ -193,6 +195,8 @@ function Marco({ children }: { children: ReactNode }) {
 
 /** El paso, solo: sin la navegación ni las novedades, que llevarían a otra pantalla. El menú de la cuenta queda. */
 function MarcoDelPaso({ children }: { children: ReactNode }) {
+  const marco = useMarcoPuesto();
+  if (marco) return <PasoAdentroDelMarco marco={marco}>{children}</PasoAdentroDelMarco>;
   return (
     <>
       <Encabezado campana={false} />

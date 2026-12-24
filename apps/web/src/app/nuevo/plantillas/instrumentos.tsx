@@ -1,0 +1,311 @@
+'use client';
+
+/**
+ * Los dibujos con los que se lee una semana de entrenamiento. Todos cuentan lo mismo que dicen: una barra es una serie, y
+ * media barra, una serie en la que el músculo acompaña. Cada uno es una tabla o una lista de verdad, con el número
+ * escrito: el dibujo ayuda a verlo y no hace falta para saberlo.
+ */
+import { descansoEnPalabras, enumerarZonas, numero } from '@be/domain';
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
+import { Corre } from '../piezas/corre';
+import { FotoDelEjercicio } from '../piezas/foto';
+import { useMedida } from '../piezas/usar-medida';
+import { RAYA, type ParDeSeries } from './comparacion';
+import { LoQueSeHace } from './lamina';
+import { enFila, enHoras, enSeries, enSuTiempo, type EjercicioLeido, type FilaDeLaMatriz, type SemanaLeida, type SesionEnElTiempo, type SesionLeida } from './lectura';
+import { acomodar } from './rotulos';
+
+const conVariables = (v: Readonly<Record<`--${string}`, string | number>>) => v as CSSProperties;
+
+/** Una barrita por serie; la media, al final y hueca. */
+function Barras({ series, hacia = 'derecha', huecas = false }: { series: number; hacia?: 'derecha' | 'izquierda'; huecas?: boolean }) {
+  const enteras = Math.floor(series);
+  return (
+    <span className="be-barras" data-hacia={hacia} data-huecas={huecas ? '' : undefined} aria-hidden="true">
+      {Array.from({ length: enteras }, (_, i) => (
+        <i key={i} />
+      ))}
+      {series > enteras ? <i data-media="" /> : null}
+    </span>
+  );
+}
+
+// ─── La huella de la semana ───────────────────────────────────────────────────────────────────
+
+/** Cuántas series hace cada grupo en cada sesión, y en toda la semana. */
+export function HuellaDeLaSemana({ semana, filas }: { semana: SemanaLeida; filas: readonly FilaDeLaMatriz[] }) {
+  const maximo = Math.max(1, ...filas.flatMap((f) => f.porDia.map(Math.ceil)));
+  return (
+    <Corre nombre="La huella de la semana">
+      <table className="be-huella" style={conVariables({ '--maximo': maximo, '--dias': Math.max(1, semana.sesiones.length) })}>
+        <caption className="visualmente-oculto">Series de cada grupo muscular en cada sesión y en la semana</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="visualmente-oculto">Grupo</span>
+            </th>
+            {semana.sesiones.map((s) => (
+              <th key={s.clave} scope="col">
+                {s.nombre}
+              </th>
+            ))}
+            <th scope="col">por semana</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr key={f.clave}>
+              <th scope="row">{f.nombre}</th>
+              {f.porDia.map((n, i) => (
+                <td key={semana.sesiones[i].clave}>
+                  <div className="be-huella__casilla">
+                    {n > 0 ? <Barras series={n} /> : <i className="be-huella__nada" aria-hidden="true" />}
+                    <span className="visualmente-oculto">{n > 0 ? numero(n) : 'ninguna'}</span>
+                  </div>
+                </td>
+              ))}
+              <td className="be-huella__total">{f.total > 0 ? numero(f.total) : RAYA}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Corre>
+  );
+}
+
+// ─── Dos cuentas, de espaldas ─────────────────────────────────────────────────────────────────
+
+/** Las mismas filas de las dos semanas: una hacia cada lado, con el nombre en el medio. */
+export function Mariposa({ que, nombres, filas }: { /** Qué se compara, para el lector de pantalla. */ que: string; nombres: readonly [string, string]; filas: readonly ParDeSeries[] }) {
+  const maximo = Math.max(1, ...filas.flatMap((f) => [Math.ceil(f.a), Math.ceil(f.b)]));
+  return (
+    <table className="be-mariposa" style={conVariables({ '--maximo': maximo })}>
+      <caption className="visualmente-oculto">{que}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{nombres[0]}</th>
+          <td />
+          <th scope="col">{nombres[1]}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr key={f.clave}>
+            <td>
+              <div className="be-mariposa__lado" data-lado="a">
+                <span>{f.a > 0 ? numero(f.a) : RAYA}</span>
+                <Barras series={f.a} hacia="izquierda" huecas />
+              </div>
+            </td>
+            <th scope="row">{f.nombre}</th>
+            <td>
+              <div className="be-mariposa__lado" data-lado="b">
+                <Barras series={f.b} />
+                <span>{f.b > 0 ? numero(f.b) : RAYA}</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// ─── Cuánto tiempo lleva la semana ────────────────────────────────────────────────────────────
+
+/**
+ * Cada sesión, tan larga como lo que dura, con la parte de trabajo llena. Las dos semanas van con la misma escala: la más
+ * larga ocupa todo el ancho.
+ */
+export function TiemposDeLaSemana({ semanas }: { semanas: readonly { readonly clave: string; readonly nombre: string; readonly semana: SemanaLeida }[] }) {
+  const deCadaUna = semanas.map((s) => {
+    const sesiones = s.semana.sesiones.filter((x) => x.ejercicios.length > 0);
+    const total = sesiones.every((x) => x.duracion) ? sesiones.reduce((n, x) => n + (x.duracion?.totalMinutos ?? 0), 0) : null;
+    return { ...s, sesiones, total: sesiones.length > 0 ? total : null };
+  });
+  const tope = Math.max(1, ...deCadaUna.map((s) => s.total ?? 0));
+  return (
+    <div className="be-tiempos">
+      {deCadaUna.map((s) => (
+        <section key={s.clave} aria-label={s.nombre}>
+          <h3>{s.nombre}</h3>
+          {s.total === null ? (
+            <p className="be-nota">{s.sesiones.length === 0 ? 'Todavía sin ejercicios.' : 'No indica los descansos: su tiempo no se puede estimar.'}</p>
+          ) : (
+            <div className="be-tiempos__fila">
+              <ol style={conVariables({ '--ancho': s.total / tope })}>
+                {s.sesiones.map((x) => {
+                  const d = x.duracion!;
+                  const trabajo = d.seriesMinutos + d.cardioMinutos;
+                  return (
+                    <li key={x.clave} style={conVariables({ '--minutos': d.totalMinutos, '--trabajo': trabajo / d.totalMinutos })}>
+                      <span className="be-tiempos__tramo" aria-hidden="true">
+                        <span>
+                          {numero(d.totalMinutos)}
+                          <span> min</span>
+                        </span>
+                      </span>
+                      <small>{x.nombre}</small>
+                      <span className="visualmente-oculto">
+                        : {numero(d.totalMinutos)} minutos, {numero(trabajo)} de trabajo y {numero(d.descansosMinutos)} de descanso
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <strong>{enHoras(s.total)}</strong>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+// ─── Cada sesión, en su tiempo ────────────────────────────────────────────────────────────────
+
+/** El ancho del cartel de un ejercicio, en rem: con lugar de sobra no crece; si no entran todos, la pista se corre. */
+const CARTEL = { min: 6.5, max: 12 } as const;
+const HILOS = 1.25;
+/** El aire entre dos ejercicios, en píxeles: se dibuja, no se suma al tiempo. */
+const ENTRE_TRAMOS = 4;
+/** Cada cuántos minutos va una marca, según lo que dure la sesión más larga. */
+const cadaCuanto = (minutos: number): number => (minutos <= 12 ? 2 : minutos <= 30 ? 5 : minutos <= 80 ? 10 : 20);
+
+/**
+ * Las sesiones de una semana, cada una sobre su pista: un ejercicio detrás del otro, tan largo como lo que lleva, con sus
+ * series puestas donde van. Todas tienen la misma escala: la más larga ocupa todo el ancho.
+ * - **Cada foto va arriba de su tramo.** Si dos quedarían encimadas se corren, y un hilo dice cuál es cuál: la pista nunca se
+ *   estira para que entren, porque su largo es el tiempo.
+ * - Sin descansos indicados no hay tiempo que dibujar: van las series, parejas, y se dice.
+ */
+export function SesionesEnSuTiempo({
+  semana,
+  elegida,
+  alElegir,
+  token,
+  sesionPerdida,
+  ejercicios,
+}: {
+  semana: SemanaLeida;
+  /** La que se está mirando arriba, si se mira una. */
+  elegida: number | null;
+  alElegir: (indice: number) => void;
+  token: string;
+  sesionPerdida: SesionPerdida;
+  ejercicios: LosEjercicios;
+}) {
+  const id = useId();
+  const [ref, { ancho, rem }] = useMedida<HTMLDivElement>();
+  const enTiempo = semana.sesiones.map(enSuTiempo);
+  const conTiempo = semana.sesiones.every((s, i) => s.ejercicios.length === 0 || enTiempo[i] !== null);
+  const puestas = semana.sesiones.map((s, i) => (conTiempo ? enTiempo[i] : null) ?? enFila(s));
+  const tope = Math.max(1, ...puestas.map((p) => p.segundos));
+  const largo = Math.max(ancho, CARTEL.min * rem * Math.max(...semana.sesiones.map((s) => s.ejercicios.length)));
+  return (
+    <section className="be-seccion" aria-labelledby={id}>
+      <h2 id={id}>{conTiempo ? 'Cada sesión, en su tiempo' : 'Sesión por sesión'}</h2>
+      <p className="be-nota">
+        Cada barra es una serie; {conTiempo ? 'el aire, el descanso; ' : ''}el alto, qué tan cerca del límite. Hueca, la aproximación.{conTiempo ? '' : ' Los descansos no están indicados: no se puede estimar cuánto lleva.'}
+      </p>
+      <div ref={ref} className="be-sesiones">
+        {semana.sesiones.map((s, i) => {
+          const efectivas = s.ejercicios.reduce((n, e) => n + (e.efectivas ?? 0), 0);
+          return (
+            <article key={s.clave} className="be-sesion" aria-labelledby={`${id}-${i}`} data-elegida={i === elegida ? '' : undefined}>
+              <header>
+                <h3 id={`${id}-${i}`}>{s.nombre}</h3>
+                <p className="be-nota">{[conTiempo && s.duracion ? `unos ${numero(s.duracion.totalMinutos)} minutos` : null, efectivas > 0 ? enSeries(efectivas) : null].filter(Boolean).join(' · ')}</p>
+                {i === elegida || s.ejercicios.length === 0 ? null : (
+                  <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alElegir(i)}>
+                    Serie por serie<span className="visualmente-oculto"> de {s.nombre}</span>
+                  </button>
+                )}
+              </header>
+              {s.ejercicios.length === 0 ? (
+                <p className="be-nota">Sin ejercicios todavía: se completan al usarla con alguien.</p>
+              ) : ancho > 0 ? (
+                <Pista nombre={`Los ejercicios de ${s.nombre}`} puesta={puestas[i]} tope={tope} conTiempo={conTiempo} largo={largo} rem={rem} foto={(e) => <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(e.exerciseId)} className="be-foto--grande" />} />
+              ) : null}
+              {conTiempo ? loQueNoEntra(s).map((dice) => (
+                <p key={dice} className="be-nota">
+                  {dice}
+                </p>
+              )) : null}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Un espacio que no se parte: «90 s» no termina un renglón en «90». */
+const ESPACIO_FIJO = '\u00a0';
+/** Lo que la cuenta del tiempo de una sesión no tiene en cuenta, y por qué. */
+function loQueNoEntra(s: SesionLeida): string[] {
+  const enVueltas = s.partes.flatMap((p) => (p.bloque?.enVueltas ? [{ ...p.bloque, ejercicios: p.ejercicios }] : []));
+  const sinDescanso = s.ejercicios.filter((e) => !enVueltas.some((b) => b.ejercicios.includes(e)) && e.series.length > 1 && e.series.every((x) => x.descanso === null)).map((e) => e.nombre.toLowerCase());
+  return [
+    ...enVueltas.map((b) => `«${b.nombre}» va en vueltas: sus ejercicios se alternan${b.descanso ? `, y los ${descansoEnPalabras(b.descanso).replaceAll(' ', ESPACIO_FIJO)} entre vuelta y vuelta no entran en la cuenta` : ''}.`),
+    ...(sinDescanso.length > 0 ? [`Sin descanso indicado: ${enumerarZonas(sinDescanso)}. Su tiempo sale más corto.`] : []),
+  ];
+}
+
+function Pista({ nombre, puesta, tope, conTiempo, largo, rem, foto }: { nombre: string; puesta: SesionEnElTiempo; tope: number; conTiempo: boolean; largo: number; rem: number; foto: (e: EjercicioLeido) => ReactNode }) {
+  const x = (segundos: number): number => (segundos / tope) * largo;
+  let van = 0;
+  const tramos = puesta.ejercicios.map((e) => {
+    const desde = x(van);
+    van += e.segundos;
+    return { ...e, desde };
+  });
+  const anchoDelCartel = Math.min(CARTEL.max * rem, largo / tramos.length);
+  const carteles = acomodar(tramos.map((t) => t.desde), tramos.map(() => anchoDelCartel), largo);
+  const corridos = tramos.some((t, i) => Math.abs(carteles[i] - t.desde) > 1);
+  const cada = cadaCuanto(tope / 60);
+  const marcas = conTiempo ? Array.from({ length: Math.floor(puesta.segundos / 60 / cada) }, (_, i) => (i + 1) * cada) : [];
+  return (
+    <Corre nombre={nombre}>
+      <div className="be-pista" style={{ width: largo }}>
+        <ol>
+          {tramos.map((t, i) => (
+            <li key={t.ejercicio.clave} style={{ marginInlineStart: carteles[i], width: anchoDelCartel }}>
+              {foto(t.ejercicio)}
+              <strong>{t.ejercicio.nombre}</strong>
+              <LoQueSeHace ejercicio={t.ejercicio} />
+              {conTiempo && t.segundos > 0 ? <span className="visualmente-oculto">, unos {enHoras(Math.max(1, Math.round(t.segundos / 60)))}</span> : null}
+            </li>
+          ))}
+        </ol>
+        {corridos ? (
+          <svg className="be-pista__hilos" width={largo} height={HILOS * rem} aria-hidden="true" focusable="false">
+            {tramos.map((t, i) => (
+              <path key={t.ejercicio.clave} d={`M${(carteles[i] + 0.5).toFixed(1)} 0V${(HILOS * rem * 0.3).toFixed(1)}L${(t.desde + 0.5).toFixed(1)} ${(HILOS * rem * 0.8).toFixed(1)}V${(HILOS * rem).toFixed(1)}`} />
+            ))}
+          </svg>
+        ) : null}
+        <div className="be-pista__tira" aria-hidden="true">
+          {tramos.map((t) => (
+            <span key={t.ejercicio.clave} style={{ left: t.desde, width: Math.max(3, x(t.segundos) - ENTRE_TRAMOS) }}>
+              {t.series.map((s, i) => (
+                <i key={i} data-aproximacion={s.aproximacion ? '' : undefined} style={{ left: x(s.desde), width: x(s.segundos), height: `${Math.round(s.alto * 100)}%` }} />
+              ))}
+            </span>
+          ))}
+        </div>
+        {conTiempo ? (
+          <div className="be-pista__eje" aria-hidden="true">
+            <span style={{ left: 0 }}>min</span>
+            {marcas.map((m) => (
+              <span key={m} data-minuto={x(m * 60) > largo - rem ? 'ultimo' : ''} style={{ left: x(m * 60) }}>
+                {numero(m)}′
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </Corre>
+  );
+}

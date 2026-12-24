@@ -6,7 +6,8 @@
  * Es el mismo editor del plan (`advisees/training/editor.tsx`, con `EditorDePlantilla`): la página le da lo que el editor
  * lee (la sesión, la dirección y `asesoradoId: null`) y qué hacer al guardar o al descartar. Lo que se mira (la fase, la
  * sesión, los ejercicios abiertos) vive en la dirección, como en el plan: «Actualizar» y volver atrás lo conservan.
- * Guardada o descartada, vuelve a «Plantillas y habituales» con el aviso, y la plantilla guardada queda abierta.
+ * Guardada o descartada, vuelve a «Plantillas y habituales» con el aviso, y la plantilla guardada queda abierta; si se abrió
+ * desde la versión nueva, vuelve a la suya (`vuelta.ts`).
  */
 import type { PlantillaDeEntrenamiento } from '@be/domain';
 import { COPY_PREPARACION_DE_PLANTILLA as P } from '@be/domain';
@@ -24,17 +25,14 @@ import { EditorDePlantilla } from '../../advisees/training/editor';
 import { ProveedorDelEditorSinPersona, type ContextoDelEditorDeEntrenamiento } from '../../advisees/training/entrenamiento';
 import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { SinEspacioProfesional, useEspacioProfesional } from '../../espacio-profesional';
+import { coleccionDe, hrefDeLaPlantilla, hrefDelEditor } from './vuelta';
 
-const COLECCION = '/pro/templates';
-
-/** Adónde vuelve: a la colección, con la plantilla abierta si ya existe. */
-export const hrefDeLaPlantilla = (templateId: string): string => `${COLECCION}?plantilla=${encodeURIComponent(templateId)}`;
-/** El editor de una preparación. */
-export const hrefDelEditor = (draftId: string): string => `/pro/templates/training?preparacion=${encodeURIComponent(draftId)}`;
+export { hrefDeLaPlantilla, hrefDelEditor };
 
 export function EditorDeLaPlantillaEnSuPagina() {
   const parametros = useSearchParams();
   const preparacionId = parametros.get('preparacion') ?? '';
+  const coleccion = coleccionDe(parametros.get('volver'));
   const ruta = usePathname();
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
@@ -60,24 +58,24 @@ export function EditorDeLaPlantillaEnSuPagina() {
   const plantilla = useMemo<EdicionDePlantilla>(
     () => ({
       preparacionId,
-      volver: COLECCION,
+      volver: coleccion,
       onGuardada: (p: PlantillaDeEntrenamiento, primera: boolean) => {
-        dejarAvisoPara(COLECCION, primera ? P.guardadaPrimera : P.guardadaVersion(p.versionNumber));
-        antesDeSalir(() => router.push(hrefDeLaPlantilla(p.templateId)));
+        dejarAvisoPara(coleccion, primera ? P.guardadaPrimera : P.guardadaVersion(p.versionNumber));
+        antesDeSalir(() => router.push(hrefDeLaPlantilla(p.templateId, coleccion)));
       },
       onDescartada: (texto: string) => {
-        dejarAvisoPara(COLECCION, texto);
-        antesDeSalir(() => router.push(COLECCION));
+        dejarAvisoPara(coleccion, texto);
+        antesDeSalir(() => router.push(coleccion));
       },
     }),
-    [preparacionId, router, antesDeSalir],
+    [preparacionId, coleccion, router, antesDeSalir],
   );
 
   if (!token) return <EsperandoSesion />;
   if (yo.tipo === 'cargando') return <Cargando />;
   if (yo.tipo === 'error') return <ErrorConReintento onReintentar={cargarYo} />;
   if (yo.tipo === 'sin-espacio') return <SinEspacioProfesional />;
-  if (!preparacionId || yaNoEsta) return <PreparacionQueYaNoEsta volver={COLECCION} />;
+  if (!preparacionId || yaNoEsta) return <PreparacionQueYaNoEsta volver={coleccion} />;
   return contexto ? (
     <ProveedorDelEditorSinPersona value={contexto}>
       <EditorDePlantilla key={preparacionId} plantilla={plantilla} />

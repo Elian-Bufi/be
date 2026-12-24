@@ -8,6 +8,7 @@
  *   dice en una línea mientras va, sin la barra del profesional.
  * - **Mientras se lee,** el encabezado sin barra: ninguna de las dos barras es todavía la que corresponde.
  * - **Sin sesión, o sin respuesta de la API,** cada página hace lo de siempre (mandar a entrar, o «Reintentar»).
+ * - **Adentro de un marco ya puesto** (la versión nueva, `marco-de-la-espera.tsx`), va solo la línea o la espera.
  * Lo que se muestra no autoriza nada: cada lectura del espacio la decide la API.
  */
 import { useRouter } from 'next/navigation';
@@ -18,6 +19,7 @@ import { useSesion } from '../lib/sesion';
 import { Encabezado } from './encabezado';
 import { adelantarElSegundoFactor } from './segundo-factor-del-profesional';
 import { Cargando } from './estados';
+import { useMarcoPuesto } from './marco-de-la-espera';
 
 export const TE_LLEVAMOS_A_TU_INICIO = 'Tu cuenta todavía no tiene el Espacio profesional: te llevamos a tu Inicio…';
 
@@ -27,6 +29,7 @@ export function SoloConEspacioProfesional({ children }: { children: ReactNode })
   const { lectura } = useRoles();
   const sinEspacio = lectura.tipo === 'listo' && !lectura.roles.esProfesional;
   const token = sesion?.token ?? null;
+  const marco = useMarcoPuesto();
 
   // La carga rápida (2026-12-09; revisión del PR 389): las tres compuertas de `/pro` preguntaban una detrás de otra (los
   // roles, lo que falta para seguir, el segundo factor). Con los roles leídos y solo si la cuenta es profesional, el
@@ -42,17 +45,19 @@ export function SoloConEspacioProfesional({ children }: { children: ReactNode })
   }, [sinEspacio, router]);
 
   if (!sesion || lectura.tipo === 'error' || (lectura.tipo === 'listo' && lectura.roles.esProfesional)) return <>{children}</>;
+  const mientras = sinEspacio ? (
+    <p className="nota" role="status">
+      {TE_LLEVAMOS_A_TU_INICIO}
+    </p>
+  ) : (
+    <Cargando forma="tarjeta" filas={3} />
+  );
+  if (marco) return mientras;
   return (
     <>
       <Encabezado campana={false} />
       <main id="contenido" className="contenido">
-        {sinEspacio ? (
-          <p className="nota" role="status">
-            {TE_LLEVAMOS_A_TU_INICIO}
-          </p>
-        ) : (
-          <Cargando forma="tarjeta" filas={3} />
-        )}
+        {mientras}
       </main>
     </>
   );

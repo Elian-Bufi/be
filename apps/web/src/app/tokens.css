@@ -292,6 +292,32 @@
   --presentacion-tel-camara-borde: #1c2733;
   --presentacion-tel-velo: #06111c;
   --presentacion-tel-velo-2: #02070d;
+  /* La versión nueva del espacio profesional (`app/nuevo/`; Dirección, 2026-12-24). Usa los colores de siempre y suma los
+     que faltaban: la superficie más honda (la barra lateral), la más alta (los segmentos, lo elegido), la tinta de lo
+     elegido, dos líneas más y el velo del puntero. */
+  --be-hondo: #e6edf7;
+  --be-alta: #e4ecf8;
+  --be-tinta: #0a1f44;
+  --be-linea-fuerte: #b3c2d6;
+  --be-borde-control: #6d819c;
+  --be-velo: #1e6bf214;
+  --be-vidrio: #ffffffd9;
+  --be-sombra: 0 24px 60px -24px #0a1f4459;
+  /* El cuerpo con sus músculos: el mismo maniquí, pintado con un color que se multiplica por su sombreado. En Claro, más
+     series es más oscuro; en Azul noche, más claro. Los cuatro niveles valen para el cuerpo y para la tabla de al lado, que
+     dice lo mismo con sus nombres: el color nunca es el único dato. */
+  --be-cuerpo: #c9d5e2;
+  --be-calor-1: #8db5f5;
+  --be-calor-2: #4f8ae4;
+  --be-calor-3: #1f5bbb;
+  --be-calor-4: #0b3278;
+  --be-hueco: #dbe5f1;
+  /* Un plan al lado del otro: la flecha de «por mucho» es el verde de siempre; la de «por poco», este amarillo. */
+  --be-poco: #8a6d00;
+  /* El fondo de la foto de un ejercicio. */
+  --be-escenario-1: #f3f7fb;
+  --be-escenario-2: #cfdce8;
+  --be-escenario-3: #b9cad9;
   color-scheme: light;
 }
 
@@ -411,6 +437,25 @@
   --presentacion-libre: #4f97ea;
   --presentacion-grasa: #16a085;
   --presentacion-sombra: 0 30px 70px -30px #000000b3;
+  /* La versión nueva del espacio profesional: los mismos nombres, en Azul noche. */
+  --be-hondo: #000f1b;
+  --be-alta: #0a2c47;
+  --be-tinta: #f4f8fc;
+  --be-linea-fuerte: #2f5a7e;
+  --be-borde-control: #5f83a1;
+  --be-velo: #27d5f91a;
+  --be-vidrio: #052238d9;
+  --be-sombra: 0 24px 60px -24px #000000cc;
+  --be-cuerpo: #4a6478;
+  --be-calor-1: #2a5cb8;
+  --be-calor-2: #4b8bf7;
+  --be-calor-3: #83b4ff;
+  --be-calor-4: #c3dbff;
+  --be-hueco: #14334d;
+  --be-poco: #f0ee86;
+  --be-escenario-1: #5f8fb4;
+  --be-escenario-2: #27587a;
+  --be-escenario-3: #133850;
   color-scheme: dark;
 }
 

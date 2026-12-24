@@ -1,0 +1,2360 @@
+/*
+ * La versión nueva del espacio profesional (Dirección, 2026-12-24). Todo va bajo `.be`, así no toca a la versión anterior,
+ * que comparte el sitio y se abre desde acá. Ningún color se escribe en este archivo: salen de `tokens.css`.
+ *
+ * Las medidas van en rem, con 16 px de base: acá no se usa `.superficie-escritorio`, la escala de 14 px de la anterior.
+ */
+.be {
+  --be-titulo: var(--letra-be-titulo, Poppins), var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  --be-serif: var(--letra-be-serif, 'Instrument Serif'), Georgia, serif;
+  --be-eje: var(--letra-be-eje, 'IBM Plex Mono'), Consolas, monospace;
+  --alto-control: 2.5rem;
+  --be-radio-chico: 4px;
+  --be-radio-control: 12px;
+  --be-radio: 20px;
+  --be-rapido: 160ms;
+  --be-medio: 240ms;
+  --be-lento: 700ms;
+  --be-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --be-escenario: radial-gradient(78% 72% at 50% 40%, var(--be-escenario-1), var(--be-escenario-2) 58%, var(--be-escenario-3));
+  font-variant-numeric: tabular-nums;
+}
+
+.be :is(h1, h2, h3, h4) {
+  margin: 0;
+  font-family: var(--be-titulo);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.be h1 {
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 2.25rem;
+  letter-spacing: -0.02em;
+}
+
+.be h2 {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+  letter-spacing: -0.01em;
+}
+
+.be h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.be :is(ul, ol).be-sin-marcas,
+.be-lado :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-nota {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* ─── El marco ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-app {
+  --be-lado: 13.625rem;
+  display: grid;
+  grid-template-columns: var(--be-lado) minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.be-app[data-lado='chica'] {
+  --be-lado: 4.25rem;
+}
+
+/* Sin elegir, en una ventana angosta la barra arranca chica (`VENTANA_ANGOSTA`, `marco.tsx`). */
+@media (max-width: 1239px) {
+  .be-app[data-lado='sin-elegir'] {
+    --be-lado: 4.25rem;
+  }
+}
+
+.be-hoja {
+  min-width: 0;
+  padding: 0.875rem clamp(1.25rem, 3vw, 2.75rem) 4.5rem;
+}
+
+.be-hoja > * {
+  max-width: 100rem;
+  margin-inline: auto;
+}
+
+.be-hoja:focus {
+  outline: none;
+}
+
+.be-lado {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  height: 100dvh;
+  padding: 0.875rem 0.75rem;
+  background: var(--be-hondo);
+  container: lado / inline-size;
+}
+
+.be-lado__marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.be-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--be-radio-control);
+  color: var(--texto);
+  font-family: var(--be-titulo);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.be-marca img {
+  display: block;
+  border-radius: 50%;
+}
+
+.be-lado__cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.be-lado__cuerpo > nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-lado__cuerpo li + li {
+  margin-top: 1px;
+}
+
+.be-lado__fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--tenue);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    color var(--be-rapido);
+}
+
+.be-lado__fila:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-lado__fila[aria-current],
+.be-lado__fila[aria-expanded='true'] {
+  background: var(--be-alta);
+  color: var(--texto);
+}
+
+[data-tema='claro'] .be-lado__fila[aria-current],
+[data-tema='claro'] .be-lado__fila[aria-expanded='true'] {
+  background: var(--superficie);
+}
+
+.be-lado__nombre {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Lo que todavía se abre en la versión anterior: una flecha chica, que se aviva al pasar. */
+.be-lado__afuera {
+  display: inline-flex;
+  opacity: 0.55;
+}
+
+.be-lado__fila:hover .be-lado__afuera {
+  opacity: 1;
+}
+
+.be-lado__titulo {
+  margin: 0.75rem 0 0.25rem !important;
+  padding: 0.75rem 0.625rem 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+}
+
+.be-lado__pie {
+  display: grid;
+  gap: 1px;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-lado__cuantas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.be-lado__fila--cuenta {
+  padding-inline-start: 0.4rem;
+}
+
+.be-lado__achicar,
+.be-lado__secciones {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--tenue);
+  font: 500 0.9375rem/1 var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.be-lado__achicar:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-lado__secciones {
+  display: none;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  color: var(--texto);
+}
+
+/* El nombre de un dibujo solo, al pasar el mouse o llegar con el teclado. Está siempre en el documento: el lector de
+   pantalla lo lee igual. */
+.be-lado__achicar .be-lado__nombre {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--be-rapido);
+}
+
+.be-lado__achicar:is(:hover, :focus-visible) .be-lado__nombre {
+  opacity: 1;
+}
+
+@container lado (max-width: 100px) {
+  .be-lado__marca {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .be-marca {
+    padding-inline: 0;
+  }
+
+  .be-marca > span {
+    display: none;
+  }
+
+  .be-lado__cuerpo > nav {
+    overflow: visible;
+  }
+
+  .be-lado__fila {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .be-lado__fila > .be-lado__nombre,
+  .be-lado__achicar .be-lado__nombre {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    right: auto;
+    left: calc(100% + 0.5rem);
+    padding: 0.3rem 0.6rem;
+    border-radius: 8px;
+    background: var(--be-tinta);
+    color: var(--fondo);
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition: opacity var(--be-rapido);
+  }
+
+  .be-lado__fila:is(:hover, :focus-visible) > .be-lado__nombre {
+    opacity: 1;
+  }
+
+  .be-lado__fila[aria-expanded='true'] > .be-lado__nombre {
+    opacity: 0;
+  }
+
+  .be-lado__afuera {
+    display: none;
+  }
+
+  .be-lado__titulo {
+    padding: 0;
+  }
+
+  .be-lado__titulo > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .be-lado__cuantas {
+    position: absolute;
+    top: 0;
+    right: 0.1rem;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    font-size: 0.6875rem;
+  }
+}
+
+/* ─── Tu cuenta ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-cuenta {
+  position: relative;
+}
+
+.be-cuenta__panel {
+  position: absolute;
+  z-index: 30;
+  bottom: 0;
+  left: calc(100% + 1.25rem);
+  width: 20rem;
+  max-height: calc(100dvh - 1.75rem);
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+  color: var(--texto);
+}
+
+.be-cuenta__quien {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.375rem;
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.be-cuenta__panel > nav {
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-cuenta__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.be-cuenta__opcion > .icono:first-child {
+  color: var(--tenue);
+}
+
+.be-cuenta__opcion > span {
+  flex: 1 1 auto;
+}
+
+.be-cuenta__opcion:hover {
+  background: var(--be-velo);
+}
+
+.be-cuenta__opcion small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-cuenta__apariencia {
+  margin: 0.25rem 0;
+  padding: 0.625rem 0.75rem;
+  border: solid var(--borde);
+  border-width: 1px 0;
+}
+
+.be-cuenta__problema {
+  margin: 0.25rem 0.75rem 0.5rem;
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+/* ─── En un teléfono: la barra va arriba y las secciones, detrás de un botón ───────────────────────────────────── */
+@media (max-width: 759px) {
+  .be-app {
+    display: block;
+  }
+
+  .be-lado {
+    height: auto;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--borde);
+    container: none;
+  }
+
+  .be-lado__achicar {
+    display: none;
+  }
+
+  .be-lado__secciones {
+    display: inline-flex;
+  }
+
+  .be-lado:not([data-abierto]) > .be-lado__cuerpo {
+    display: none;
+  }
+
+  .be-lado__cuerpo {
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
+  }
+
+  .be-lado__cuerpo > nav {
+    overflow: visible;
+  }
+
+  .be-lado__fila {
+    min-height: 2.75rem;
+  }
+
+  .be-cuenta__panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 0.5rem;
+    box-shadow: none;
+  }
+}
+
+/* ─── Los controles ────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-boton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--alto-control);
+  padding: 0 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-boton:hover:not(:disabled) {
+  background: var(--boton-fondo-activo);
+}
+
+.be-boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.be-boton--secundario {
+  border-color: var(--be-borde-control);
+  background: none;
+  color: var(--texto);
+}
+
+.be-boton--secundario:hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-boton--quieto {
+  background: var(--be-alta);
+  color: var(--texto);
+}
+
+.be-boton--quieto:hover:not(:disabled) {
+  background: var(--be-hueco);
+}
+
+.be-boton--compacto {
+  min-height: 2.125rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.be-segmento {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 999px;
+  background: var(--be-alta);
+  scrollbar-width: none;
+}
+
+.be-segmento--entero {
+  display: flex;
+}
+
+.be-segmento--entero > .be-segmento__opcion {
+  flex: 1 1 0;
+}
+
+.be-segmento__opcion {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: calc(var(--alto-control) - 6px);
+  padding: 0 1rem;
+  border-radius: 999px;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    color var(--be-rapido);
+}
+
+.be-segmento__opcion > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.be-segmento__opcion small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-segmento__opcion:hover {
+  color: var(--texto);
+}
+
+.be-segmento__opcion:is([aria-current], :has(:checked)) {
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-segmento__opcion:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-desplegable {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+}
+
+.be-desplegable__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  min-height: var(--alto-control);
+  padding: 0 0.875rem 0 1rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-desplegable__boton:hover:not(:disabled),
+.be-desplegable[data-abierto] .be-desplegable__boton {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-desplegable__boton > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-desplegable__boton > .icono:last-child {
+  color: var(--tenue);
+}
+
+.be-desplegable__lista {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(24rem, 86vw);
+  max-height: min(24rem, 60dvh);
+  padding: 0.375rem;
+  overflow-y: auto;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+  scrollbar-width: thin;
+}
+
+.be-desplegable__lista[data-arriba] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.be-desplegable__grupo {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+
+.be-desplegable__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.be-desplegable__opcion > span {
+  flex: 1 1 auto;
+}
+
+.be-desplegable__opcion small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-desplegable__opcion > .icono {
+  color: var(--enlace);
+}
+
+.be-desplegable__opcion[data-marcada] {
+  background: var(--be-velo);
+}
+
+/* ─── La cabeza de una pantalla ────────────────────────────────────────────────────────────────────────────────── */
+.be-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem clamp(0.875rem, 1.8vw, 1.625rem);
+}
+
+/* Lo primero que se acomoda cuando falta lugar: antes de mandar las acciones a otro renglón, se parte en dos. */
+.be-cabeza > .be-nota {
+  flex: 1 1 5.5rem;
+  text-wrap: balance;
+}
+
+.be-cabeza__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+  margin-inline-start: auto;
+}
+
+.be-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.875rem;
+}
+
+/* ─── Las tapas ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-tapas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(16.375rem, 22%), 1fr));
+  gap: 1.375rem 1.125rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tapa {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-tapa__dibujo {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.875rem;
+  height: clamp(11.125rem, 27dvh, 14.25rem);
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 0.875rem;
+  overflow: hidden;
+  border-radius: var(--be-radio);
+  background:
+    radial-gradient(90% 120% at 100% 0, var(--be-alta), transparent 72%),
+    var(--superficie);
+  transition: background-color var(--be-medio);
+}
+
+.be-tapa:hover .be-tapa__dibujo {
+  background-color: var(--be-alta);
+}
+
+.be-tapa__nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* El enlace es el nombre, y toda la tapa lo abre: la estrella va por encima. */
+.be-tapa__enlace {
+  color: inherit;
+  text-decoration: none;
+}
+
+.be-tapa__enlace::after {
+  position: absolute;
+  z-index: 1;
+  border-radius: var(--be-radio);
+  content: '';
+  inset: 0;
+}
+
+.be-tapa__enlace:focus-visible {
+  outline: none;
+}
+
+.be-tapa__enlace:focus-visible::after {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.be-tapa__renglon {
+  grid-column: 1;
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.be-tapa__aviso {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* A la derecha del cuerpo: de quién es y, debajo, qué trabaja cada día. El cuerpo queda entero, sin nada encima. */
+.be-tapa__al-lado {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.be-sello {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-end;
+  gap: 0.375rem;
+  height: 1.5rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 82%, transparent);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.be-sello:has(> img) {
+  padding-inline-start: 0.1875rem;
+}
+
+.be-sello > img {
+  display: block;
+  border-radius: 50%;
+}
+
+.be-favorita {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  grid-row: 2 / span 2;
+  grid-column: 2;
+  align-items: center;
+  align-self: start;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tenue);
+  cursor: pointer;
+}
+
+.be-favorita:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-favorita[aria-pressed='true'] {
+  color: var(--boton-fondo);
+}
+
+.be-favorita[aria-pressed='true'] path {
+  fill: currentColor;
+}
+
+/* Una nueva, sin terminar: el borde punteado, que en BE es lo que todavía no está. */
+.be-tapa--sin-terminar .be-tapa__dibujo {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  border: 1.5px dashed var(--be-linea-fuerte);
+  background: none;
+}
+
+.be-tapa--retirada .be-cuerpo,
+.be-tapa--retirada .be-matriz {
+  opacity: 0.6;
+}
+
+/* ─── El cuerpo ────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* El maniquí se pinta multiplicando su propia imagen por un color: las sombras del dibujo quedan y el color es del tema.
+   Repetir la capa la oscurece: en Azul noche va tres veces y en Claro, dos (`cuerpo.tsx`). */
+.be-cuerpo {
+  display: flex;
+  flex: none;
+  gap: 0.625rem;
+  height: 100%;
+}
+
+.be-cuerpo__vista {
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 320 / 944;
+}
+
+.be-cuerpo__silueta,
+.be-cuerpo__zona {
+  position: absolute;
+  background-image: var(--figura), var(--figura), var(--figura);
+  background-size: 100% 100%;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--mascara, var(--figura)) center / 100% 100% no-repeat;
+  mask: var(--mascara, var(--figura)) center / 100% 100% no-repeat;
+  inset: 0;
+}
+
+[data-tema='claro'] :is(.be-cuerpo__silueta, .be-cuerpo__zona) {
+  background-image: var(--figura), var(--figura);
+}
+
+.be-cuerpo__silueta {
+  background-color: var(--be-cuerpo);
+}
+
+.be-cuerpo__zona {
+  transition: background-color var(--be-medio);
+}
+
+.be-cuerpo__zona[data-nivel='1'] {
+  background-color: var(--be-calor-1);
+}
+
+.be-cuerpo__zona[data-nivel='2'] {
+  background-color: var(--be-calor-2);
+}
+
+.be-cuerpo__zona[data-nivel='3'] {
+  background-color: var(--be-calor-3);
+}
+
+.be-cuerpo__zona[data-nivel='4'] {
+  background-color: var(--be-calor-4);
+}
+
+/* ─── Qué trabaja cada día ─────────────────────────────────────────────────────────────────────────────────────── */
+.be-matriz {
+  display: grid;
+  grid-template-columns: max-content repeat(var(--dias), minmax(0.375rem, 1.625rem));
+  align-items: center;
+  justify-content: end;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 0.75rem;
+}
+
+.be-matriz > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-matriz__nombre {
+  padding-inline-end: 0.375rem;
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.be-matriz__nombre[data-sin] {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-matriz__dia {
+  color: var(--tenue);
+  text-align: center;
+}
+
+.be-matriz__dia:first-child {
+  text-align: start;
+}
+
+.be-matriz > i {
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--be-hueco);
+}
+
+.be-matriz > i[data-nivel='1'],
+.be-escala > i:nth-of-type(1) {
+  background: var(--be-calor-1);
+}
+
+.be-matriz > i[data-nivel='2'],
+.be-escala > i:nth-of-type(2) {
+  background: var(--be-calor-2);
+}
+
+.be-matriz > i[data-nivel='3'],
+.be-escala > i:nth-of-type(3) {
+  background: var(--be-calor-3);
+}
+
+.be-matriz > i[data-nivel='4'],
+.be-escala > i:nth-of-type(4) {
+  background: var(--be-calor-4);
+}
+
+.be-pie-de-tapas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.be-escala {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-escala > i {
+  width: 1.25rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.be-escala > span:first-child {
+  margin-inline-end: 0.375rem;
+}
+
+.be-escala > span:last-of-type {
+  margin-inline-start: 0.375rem;
+}
+
+/* Al pasar por un día, los otros se corren para atrás: el cuerpo muestra ese. */
+.be-matriz > i[data-otro] {
+  opacity: 0.3;
+}
+
+.be-matriz__dia[data-mirado] {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-pie-de-tapas__escala {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.be-ver-mas {
+  margin-top: 1.25rem;
+}
+
+/* ─── Las secciones de una página ──────────────────────────────────────────────────────────────────────────────── */
+.be-seccion {
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-seccion h3 {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-seccion h3 > small {
+  margin-inline-start: 0.375rem;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-seccion__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.be-seccion__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.be-con-pregunta {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.be-de-a-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  gap: 2.5rem 3rem;
+}
+
+.be-de-a-dos > div {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+}
+
+@media (max-width: 71.875em) {
+  .be-de-a-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Relativa: si no, los textos para el lector de pantalla de adentro se escapan y ensanchan la página. */
+.be-corre {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.be-foto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--be-escenario);
+  color: var(--tenue);
+}
+
+.be-foto > img,
+.be-foto > .be-espera {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.be-foto[data-falta] {
+  border: 1px dashed var(--be-linea-fuerte);
+  background: none;
+}
+
+/* ─── Una al lado de la otra ───────────────────────────────────────────────────────────────────────────────────── */
+/* Cuánto lugar hay lo dice esta caja y no la ventana: la barra del costado puede estar grande o chica. */
+.be-vs-caja {
+  container: vs / inline-size;
+}
+
+.be-vs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.be-vs > .be-cuerpo {
+  justify-self: center;
+  gap: 1.75rem;
+  height: 20rem;
+}
+
+.be-vs__tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-vs__tabla thead th {
+  padding: 0 0.875rem 0.625rem;
+  font-family: var(--be-titulo);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+  text-align: start;
+  text-wrap: balance;
+  vertical-align: baseline;
+}
+
+.be-vs__tabla thead th:first-child {
+  text-align: end;
+}
+
+.be-vs__tabla thead td {
+  padding: 0;
+  color: var(--tenue);
+  font-family: var(--be-serif);
+  font-size: 1.375rem;
+  font-style: italic;
+  line-height: 1.5rem;
+  text-align: center;
+  vertical-align: baseline;
+}
+
+.be-vs__tabla tbody tr {
+  border-top: 1px solid var(--borde);
+}
+
+.be-vs__tabla tbody th {
+  padding: 0.4375rem 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.be-vs__tabla tbody td {
+  padding: 0.4375rem 0.875rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.be-vs__tabla tbody td:first-child {
+  text-align: end;
+}
+
+.be-vs__clave {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 0.625rem;
+}
+
+.be-vs__espera {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-vs__espera > i {
+  height: 1.5rem;
+}
+
+.be-flecha {
+  display: inline-flex;
+  margin-inline: 0.375rem;
+  color: var(--exito);
+}
+
+.be-flecha[data-cuanto='un-poco'] {
+  color: var(--be-poco);
+}
+
+.be-tiempos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.be-tiempos__fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-top: 0.375rem;
+}
+
+.be-tiempos__fila > ol {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  width: calc((100% - 7.5rem) * var(--ancho));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tiempos__fila li {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  flex: var(--minutos) 1 0;
+  gap: 0.25rem;
+  min-width: 1.5rem;
+}
+
+.be-tiempos__fila li > small {
+  overflow: hidden;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-tiempos__tramo {
+  container-type: inline-size;
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: flex-end;
+  height: 2.25rem;
+  padding-inline-end: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--be-calor-2) 24%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.be-tiempos__tramo::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--trabajo) * 100%);
+  border-radius: 0.5rem;
+  background: var(--be-calor-2);
+  content: '';
+}
+
+.be-tiempos__tramo > span {
+  position: relative;
+}
+
+/* Una sesión corta, en una pantalla angosta: queda el número, que es lo que se compara. */
+@container (max-width: 3.25rem) {
+  .be-tiempos__tramo > span > span {
+    display: none;
+  }
+}
+
+.be-tiempos__fila > strong {
+  flex: none;
+  font-family: var(--be-titulo);
+  font-size: 1.25rem;
+  font-weight: 300;
+  line-height: 2.25rem;
+  white-space: nowrap;
+}
+
+/* Una barra es una serie. El paso se achica para que entre la fila más larga. */
+.be-barras {
+  --paso: min(var(--paso-entero, 0.625rem), calc((100cqw - var(--reserva, 2.75rem)) / var(--maximo, 1)));
+
+  display: inline-flex;
+  flex: none;
+  gap: calc(var(--paso) * 0.36);
+  height: 1.125rem;
+}
+
+.be-barras > i {
+  flex: none;
+  width: calc(var(--paso) * 0.64);
+  border-radius: 2px;
+  background: var(--be-calor-2);
+}
+
+.be-barras > i[data-media],
+.be-barras[data-huecas] > i {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--be-calor-3);
+}
+
+.be-barras[data-huecas] > i[data-media] {
+  opacity: 0.6;
+}
+
+.be-barras > i[data-media] {
+  width: calc(var(--paso) * 0.34);
+}
+
+.be-barras[data-hacia='izquierda'] {
+  flex-direction: row-reverse;
+}
+
+.be-mariposa {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-mariposa thead th {
+  padding: 0.25rem 0.75rem;
+  overflow: hidden;
+  color: var(--tenue);
+  font-family: var(--be-eje);
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-mariposa thead th:first-child {
+  text-align: end;
+}
+
+.be-mariposa thead td {
+  width: 7.5rem;
+}
+
+.be-mariposa tbody tr,
+.be-huella tbody tr {
+  border-top: 1px solid var(--borde);
+}
+
+.be-mariposa tbody th {
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.be-mariposa tbody td {
+  padding: 0.25rem 0.75rem;
+}
+
+.be-mariposa__lado {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  container-type: inline-size;
+  height: 1.375rem;
+}
+
+.be-mariposa__lado[data-lado='a'] {
+  justify-content: flex-end;
+}
+
+.be-mariposa__lado > span:not(.be-barras) {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-tres-listas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.5rem 2.5rem;
+  margin-top: 1rem;
+}
+
+.be-tres-listas ul {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tres-listas li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+@container vs (max-width: 70rem) {
+  .be-vs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .be-vs > .be-cuerpo {
+    gap: 1rem;
+    height: 14rem;
+  }
+}
+
+@container vs (max-width: 53.5rem) {
+  .be-vs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .be-vs > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* La fase de un plan, al lado del nombre. */
+.be-desplegable--chico {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  font-weight: 400;
+}
+
+.be-desplegable--chico > .be-desplegable__boton {
+  min-height: 1.75rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.be-vs__tabla thead th:last-child .be-desplegable__lista {
+  right: auto;
+  left: 0;
+}
+
+/* ─── Una plantilla abierta ────────────────────────────────────────────────────────────────────────────────────── */
+.be-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+  margin-inline-start: -0.375rem;
+  padding-inline: 0.125rem 0.625rem;
+  border-radius: 999px;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.be-volver:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-abierta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 1.5rem;
+}
+
+.be-abierta > .be-volver {
+  justify-self: start;
+}
+
+.be-abierta__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.be-abierta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.be-abierta__acciones > .be-favorita {
+  align-self: center;
+}
+
+.be-abierta__descripcion {
+  grid-column: 1 / -1;
+  max-width: 62rem;
+  margin: 0.125rem 0 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-abierta__que-se-mira {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  margin-top: 0.875rem;
+}
+
+.be-abierta__fase {
+  margin-top: 0.625rem;
+}
+
+.be-abierta__nombre-que-viene {
+  grid-column: 1;
+  width: min(22rem, 60%);
+  height: 1.75rem;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 47.5em) {
+  .be-abierta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-abierta__acciones {
+    grid-row: auto;
+    grid-column: 1;
+    justify-content: flex-start;
+    margin-top: 0.75rem;
+  }
+}
+
+/* ─── La lámina ────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Las alturas y los lugares los pone `lamina.tsx`, con lo que midió; estos valen mientras se lee. */
+.be-lamina {
+  --alto: 25rem;
+  --figura-alto: 23.5rem;
+  --entre-figuras: 2.75rem;
+
+  position: relative;
+  height: var(--alto);
+  margin-top: 0.875rem;
+}
+
+.be-lamina__cuerpo {
+  position: absolute;
+  top: calc((var(--alto) - var(--figura-alto)) / 2);
+  left: 50%;
+  gap: var(--entre-figuras);
+  height: var(--figura-alto);
+  transform: translateX(-50%);
+}
+
+.be-lamina__lineas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.be-lamina__lineas path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--texto) 78%, transparent);
+  stroke-width: 1px;
+}
+
+.be-lamina__lineas path.be-lamina__sombra {
+  stroke: color-mix(in srgb, var(--fondo) 60%, transparent);
+  stroke-width: 3px;
+}
+
+.be-lamina__lineas circle {
+  fill: color-mix(in srgb, var(--fondo) 30%, transparent);
+  stroke: color-mix(in srgb, var(--texto) 55%, transparent);
+  stroke-width: 1px;
+}
+
+.be-lamina__lineas circle.be-lamina__punto {
+  fill: var(--fondo);
+  stroke: var(--texto);
+  stroke-width: 2px;
+}
+
+.be-lamina__lineas g {
+  transition: opacity var(--be-rapido);
+}
+
+.be-lamina__lineas[data-mirando] g:not([data-encendida]) {
+  opacity: 0.28;
+}
+
+.be-lamina__lineas g[data-encendida] path:not(.be-lamina__sombra) {
+  stroke: var(--texto);
+  stroke-width: 1.5px;
+}
+
+.be-lamina__lado {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  inset-block: 0;
+}
+
+.be-rotulo {
+  position: absolute;
+  padding-bottom: 0.75rem;
+  transition: opacity var(--be-rapido);
+  inset-inline: 0;
+}
+
+.be-rotulo[data-encendido='no'] {
+  opacity: 0.5;
+}
+
+.be-rotulo > button {
+  display: flex;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* El fondo al pasar sale del botón sin correr el texto: el nombre queda a la altura de su línea. */
+.be-rotulo > button::before {
+  position: absolute;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background: var(--be-velo);
+  content: '';
+  opacity: 0;
+  transition: opacity var(--be-rapido);
+  inset: -0.25rem -0.5rem;
+}
+
+.be-rotulo > button:is(:hover, [aria-pressed='true'])::before {
+  opacity: 1;
+}
+
+.be-rotulo__musculo {
+  flex-direction: column;
+}
+
+.be-rotulo__musculo > strong {
+  font: 500 1.0625rem/1.5rem var(--be-titulo);
+  letter-spacing: -0.01em;
+}
+
+.be-rotulo__musculo > span,
+.be-rotulo > p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-rotulo__ejercicio {
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.be-rotulo__ejercicio + .be-rotulo__ejercicio {
+  margin-top: 0.5rem;
+}
+
+.be-rotulo__ejercicio > span:last-child {
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-rotulo__ejercicio strong {
+  display: block;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.be-lo-que-se-hace {
+  color: var(--tenue);
+}
+
+.be-lo-que-se-hace > b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-lamina:not([data-angosta]) > [data-lado='ANTERIOR'] .be-rotulo {
+  text-align: end;
+}
+
+.be-lamina:not([data-angosta]) > [data-lado='ANTERIOR'] .be-rotulo > button {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.be-lamina:not([data-angosta]) > [data-lado='ANTERIOR'] .be-rotulo__ejercicio {
+  flex-direction: row-reverse;
+  align-items: center !important;
+}
+
+/* Sin lugar para las líneas: el cuerpo arriba y los rótulos en una lista, los de frente y los de espalda. */
+.be-lamina[data-angosta] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem 2rem;
+  height: auto;
+}
+
+.be-lamina[data-angosta] > .be-lamina__cuerpo {
+  position: static;
+  grid-column: 1 / -1;
+  justify-self: center;
+  transform: none;
+}
+
+.be-lamina[data-angosta] > .be-lamina__lado {
+  position: static;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.be-lamina[data-angosta] .be-rotulo {
+  position: static;
+  padding-bottom: 0;
+}
+
+/* Dos renglones de lugar: al pasar de un rótulo a otro, lo de abajo no salta. */
+.be-lamina__pie {
+  min-height: 2.75rem;
+  margin: 0.75rem 0 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-lamina__pie :is(b, strong) {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+/* ─── La planilla ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-indicaciones {
+  max-width: 46rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  white-space: pre-line;
+}
+
+.be-planilla {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+}
+
+.be-planilla thead th {
+  padding: 0.25rem 1rem 0.5rem 0;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-planilla thead th:first-child {
+  width: 38%;
+}
+
+.be-planilla tbody {
+  border-top: 1px solid var(--borde);
+}
+
+.be-planilla :is(td, .be-planilla__ejercicio) {
+  padding: 0.4375rem 1rem 0.4375rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  vertical-align: middle;
+}
+
+.be-planilla td {
+  white-space: nowrap;
+}
+
+.be-planilla td.be-planilla__suelto {
+  white-space: normal;
+}
+
+.be-planilla__ejercicio {
+  font-weight: 600;
+  text-align: start;
+}
+
+.be-planilla__ejercicio > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.be-planilla small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-planilla__ejercicio small {
+  display: block;
+  line-height: 1.125rem;
+}
+
+.be-planilla__ejercicio > div > span:last-child {
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.be-planilla small.be-planilla__no-esta {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--aviso-texto, var(--tenue));
+}
+
+.be-planilla tr[data-aproximacion] > td {
+  color: var(--tenue);
+}
+
+/* Un bloque —una superserie, un circuito— va con su nombre arriba y una línea que junta a los suyos. */
+.be-planilla__bloque th {
+  padding: 0.875rem 0 0.375rem;
+  font: 500 0.9375rem/1.375rem var(--be-titulo);
+  text-align: start;
+}
+
+.be-planilla tbody[data-en-bloque] {
+  border-top-color: transparent;
+}
+
+.be-planilla tbody[data-en-bloque] .be-planilla__ejercicio {
+  padding-inline-start: 1rem;
+  box-shadow: inset 1px 0 0 var(--be-linea-fuerte);
+}
+
+/* ─── Cada sesión, en su tiempo ────────────────────────────────────────────────────────────────────────────────── */
+.be-sesiones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+.be-sesion {
+  min-width: 0;
+  margin-inline: -1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--be-radio);
+}
+
+.be-sesion[data-elegida] {
+  background: color-mix(in srgb, var(--be-alta) 60%, transparent);
+}
+
+.be-sesion > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 2.125rem;
+  margin-bottom: 0.625rem;
+}
+
+.be-sesion > header > .be-nota {
+  margin-inline-start: auto;
+}
+
+.be-sesion > p.be-nota {
+  margin-top: 0.5rem;
+}
+
+.be-sesion h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+.be-foto--grande {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 1rem;
+}
+
+.be-pista {
+  position: relative;
+  min-width: 100%;
+}
+
+/* Los carteles van todos en la misma fila; dónde empieza cada uno lo dice `instrumentos.tsx`. */
+.be-pista > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-pista > ol > li {
+  display: grid;
+  grid-area: 1 / 1;
+  align-content: start;
+  justify-items: start;
+  padding: 0 0.75rem 0.5rem 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-pista > ol > li > strong {
+  margin-top: 0.5rem;
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-pista__hilos {
+  display: block;
+}
+
+.be-pista__hilos path {
+  fill: none;
+  stroke: var(--be-linea-fuerte);
+}
+
+.be-pista__tira {
+  position: relative;
+  height: 3rem;
+}
+
+.be-pista__tira > span {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--be-calor-2) 15%, transparent);
+  inset-block: 0;
+}
+
+.be-pista__tira i {
+  position: absolute;
+  bottom: 0;
+  min-width: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--be-calor-2);
+}
+
+.be-pista__tira i[data-aproximacion] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--be-calor-3);
+}
+
+.be-pista__eje {
+  position: relative;
+  height: 1.375rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-pista__eje > span {
+  position: absolute;
+  bottom: 0;
+}
+
+.be-pista__eje > span[data-minuto] {
+  transform: translateX(-50%);
+}
+
+.be-pista__eje > span[data-minuto='ultimo'] {
+  transform: translateX(-100%);
+}
+
+.be-pista__eje > span[data-minuto]::before {
+  position: absolute;
+  top: -0.375rem;
+  left: 50%;
+  height: 0.3125rem;
+  border-inline-start: 1px solid var(--be-linea-fuerte);
+  content: '';
+}
+
+.be-pista__eje > span[data-minuto='ultimo']::before {
+  left: calc(100% - 1px);
+}
+
+/* ─── La huella de la semana ───────────────────────────────────────────────────────────────────────────────────── */
+.be-huella {
+  width: 100%;
+  min-width: calc(13.5rem + var(--dias) * 5rem);
+  margin-top: 0.625rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-huella thead th {
+  padding: 0.25rem 1rem 0.375rem 0;
+  overflow: hidden;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-huella thead th:first-child {
+  width: 7rem;
+}
+
+.be-huella thead th:last-child {
+  width: 6.5rem;
+  padding-inline-end: 0;
+  text-align: end;
+}
+
+.be-huella tbody th {
+  padding: 0.3125rem 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  text-align: start;
+}
+
+.be-huella tbody td {
+  padding: 0.3125rem 1rem 0.3125rem 0;
+}
+
+.be-huella__casilla {
+  --reserva: 0.25rem;
+
+  display: flex;
+  container-type: inline-size;
+  align-items: center;
+  height: 1.25rem;
+}
+
+.be-huella__nada {
+  width: 1rem;
+  border-top: 2px dotted var(--be-linea-fuerte);
+}
+
+.be-huella tbody td.be-huella__total {
+  padding-inline-end: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: end;
+}
+
+/* ─── Mientras se lee, y cuando no hay ─────────────────────────────────────────────────────────────────────────── */
+.be-espera {
+  display: block;
+  border-radius: 6px;
+  background: var(--be-hueco);
+  animation: be-espera 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes be-espera {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 0.9;
+  }
+}
+
+.be-vacio {
+  display: grid;
+  justify-items: start;
+  gap: 0.875rem;
+  max-width: 34rem;
+  margin-top: 1rem;
+  padding: 1.5rem;
+  border: 1.5px dashed var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+}
+
+.be-vacio > p {
+  margin: 0;
+}
+
+.be-falla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.875rem 0.75rem 1rem;
+  border-radius: var(--be-radio-control);
+  background: var(--error-fondo);
+  color: var(--error);
+  font-size: 0.9375rem;
+}
+
+.be-falla > p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.be-cuerpo--espera {
+  opacity: 0.45;
+}
+
+.be-tapa__espera {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 5px;
+}
+
+.be-tapa__espera > i {
+  height: 0.6875rem;
+}
+
+.be-tapa__espera > i:nth-child(3n) {
+  width: 82%;
+}
+
+.be-tapa__nombre-que-viene {
+  width: 60%;
+  height: 1.125rem;
+}
+
+.be-tapa__falla {
+  display: grid;
+  position: relative;
+  z-index: 2;
+  justify-items: start;
+  gap: 0.625rem;
+  margin-top: auto;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+}
+
+/* «Retomar» se ve como un botón y es parte del enlace de la tapa: tocarlo la abre. */
+.be-tapa__retomar {
+  grid-row: 2 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+
+.be-redondo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.be-redondo:hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+/* ─── Las ventanas ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-ventana {
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(46rem, calc(100dvh - 2rem));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 1.5rem;
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+  color: var(--texto);
+}
+
+.be-ventana[open] {
+  display: flex;
+  flex-direction: column;
+  animation: be-aparecer var(--be-medio) var(--be-curva);
+}
+
+.be-ventana--chica {
+  width: min(32rem, calc(100vw - 2rem));
+}
+
+.be-ventana--grande {
+  width: min(66rem, calc(100vw - 2rem));
+}
+
+.be-ventana::backdrop {
+  background: var(--velo);
+  backdrop-filter: blur(3px);
+}
+
+@keyframes be-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.985);
+  }
+}
+
+.be-ventana__cabeza {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 0.75rem 1.5rem;
+}
+
+.be-ventana__cabeza h2 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+.be-ventana__cabeza h2:focus {
+  outline: none;
+}
+
+.be-ventana__cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.25rem 1.5rem 1.25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-ventana__pie {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding: 0.875rem 1.5rem 1.125rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-ventana__pregunta > p {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .be *,
+  .be *::before,
+  .be *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

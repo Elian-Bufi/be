@@ -139,12 +139,13 @@ const NAVEGAN_SIN_LA_GUARDIA = {
   'app/pro/advisees/forms/pedir.tsx': 'después de enviar el pedido: lo escrito ya se guardó, y el editor todavía no dibujó que no le queda nada',
   'components/antes-de-seguir.tsx': 'cierra la sesión y sale de la compuerta de UF-05: mientras pide los textos, la página de /pro no está montada y no hay nada sin guardar',
   'components/solo-con-espacio-profesional.tsx': 'DL-218: la compuerta de /pro lleva a su Inicio a una cuenta sin el espacio profesional; la página de /pro no se montó y no hay nada sin guardar',
+  'app/nuevo/al-comienzo.tsx': '/nuevo no tiene pantalla propia: lleva a la primera que ya está, sin nada montado antes',
 };
 
-test('TEST-EDP-003 · ningún enlace interno de /pro ni de los componentes se salta la guardia (tampoco un router.push)', () => {
+test('TEST-EDP-003 · ningún enlace interno de /pro, de la versión nueva ni de los componentes se salta la guardia (tampoco un router.push)', () => {
   // Revisión adversaria de la etapa 1: la marca «BE», la campana de Novedades, el menú de la cuenta, «Ir a Mis recetas»
   // adentro del editor de Nutrición y el centro de novedades navegaban sin la guardia, y lo escrito se perdía sin aviso.
-  const archivos = ['app/pro', 'components'].flatMap(archivosDe);
+  const archivos = ['app/pro', 'app/nuevo', 'components'].flatMap(archivosDe);
   assert.ok(archivos.length > 100, `se recorren los archivos (${archivos.length})`);
   // Nadie importa `next/link` directo: el enlace interno es `Enlace`, que pasa por la guardia.
   assert.deepEqual(
@@ -159,6 +160,13 @@ test('TEST-EDP-003 · ningún enlace interno de /pro ni de los componentes se sa
     return [...fuente.matchAll(/router\.(push|replace)\(/g)].filter((m) => !/antesDeSalir\(\(\) => $/.test(fuente.slice(Math.max(0, m.index - 40), m.index))).map((m) => `${a}: router.${m[1]}`);
   });
   assert.deepEqual(sinGuardia, []);
+});
+
+test('la versión nueva: el marco y las compuertas van adentro de la guardia, en el mismo orden que en /pro', () => {
+  assert.match(
+    leer('app/nuevo/layout.tsx'),
+    /<SalidaSegura>\n\s*<Marco>\n\s*<SoloConEspacioProfesional>\n\s*<AntesDeSeguir espacio="pro">\n\s*<SegundoFactorDelProfesional>\{children\}<\/SegundoFactorDelProfesional>\n\s*<\/AntesDeSeguir>\n\s*<\/SoloConEspacioProfesional>\n\s*<\/Marco>\n\s*<\/SalidaSegura>/,
+  );
 });
 
 test('TEST-EDP-003 · cada enlace interno pasa por la guardia: la barra, las pestañas y «Volver a la ficha»', () => {

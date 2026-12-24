@@ -1,0 +1,42 @@
+/**
+ * El cuerpo con sus músculos encendidos: el mismo maniquí y las mismas zonas que usa BE (`public/zonas/`; DL-105), de frente
+ * y de espalda.
+ *
+ * Cada zona se pinta con el sombreado del propio maniquí: su imagen se multiplica por el color del nivel y se recorta con la
+ * máscara de la zona (`nuevo.css`). Así el músculo conserva su relieve en vez de quedar como una mancha encima, y funciona
+ * igual en Claro y en Azul noche, que cambian solo los colores (`tokens.css`, `--be-cuerpo` y `--be-calor-1..4`).
+ *
+ * Es un dibujo: para el lector de pantalla no existe. Quien lo usa pone al lado, o en palabras, lo mismo que muestra.
+ */
+import { ZONAS_MUSCULARES, type VistaAnatomica } from '@be/domain';
+import type { CSSProperties } from 'react';
+
+export type Nivel = 0 | 1 | 2 | 3 | 4;
+const ARCHIVO: Readonly<Record<VistaAnatomica, 'front' | 'back'>> = { ANTERIOR: 'front', POSTERIOR: 'back' };
+
+/** Lo que le pasa a cada zona: su nivel. Una que no figura, o en 0, queda con el color del cuerpo. */
+export type NivelesPorZona = ReadonlyMap<string, Nivel>;
+
+export function VistaDelCuerpo({ vista, niveles, className = '' }: { vista: VistaAnatomica; niveles: NivelesPorZona; className?: string }) {
+  const lado = ARCHIVO[vista];
+  return (
+    <span className={`be-cuerpo__vista ${className}`} style={{ '--figura': `url(/zonas/be-body-m-${lado}.webp)` } as CSSProperties}>
+      <i className="be-cuerpo__silueta" />
+      {ZONAS_MUSCULARES.map((z) => {
+        const nivel = niveles.get(z.zoneId) ?? 0;
+        return nivel > 0 && (z.anatomicalViews as readonly VistaAnatomica[]).includes(vista) ? (
+          <i key={z.zoneId} className="be-cuerpo__zona" data-zona={z.zoneId} data-nivel={nivel} style={{ '--mascara': `url(/zonas/be-mask-m-${lado}-${z.zoneId}.png)` } as CSSProperties} />
+        ) : null;
+      })}
+    </span>
+  );
+}
+
+export function Cuerpo({ niveles, className = '' }: { niveles: NivelesPorZona; className?: string }) {
+  return (
+    <span className={`be-cuerpo ${className}`} aria-hidden="true">
+      <VistaDelCuerpo vista="ANTERIOR" niveles={niveles} />
+      <VistaDelCuerpo vista="POSTERIOR" niveles={niveles} />
+    </span>
+  );
+}
