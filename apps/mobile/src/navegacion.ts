@@ -20,7 +20,6 @@
  */
 import { CODIGOS_DE_SESION_NO_VALIDA, type Resultado, type SecretoDeInvitacionRequest, type SesionDeOcurrencia } from '@be/domain';
 import { useCallback, useState } from 'react';
-import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 /** Las vistas de «Mi evolución», sus pestañas. */
 export type VistaDeEvolucion = 'ultima' | 'comparar' | 'evolucion';
@@ -469,7 +468,7 @@ export function navegar(actual: Ruta, destino: Ruta, modo: ModoDeNavegacion = 'i
 const VOLVER_A_LA_SECCION: Readonly<Record<SeccionDeCuenta, string>> = {
   datos: 'Volver a Mis datos',
   avisos: 'Volver a Avisos',
-  sesion: `Volver a ${DONDE_SE_GUARDA.sesionYDonde}`,
+  sesion: 'Volver a Sesión',
   cierre: 'Volver a Cerrar mi cuenta',
 };
 const volverALaSeccion = (seccion: SeccionDeCuenta | undefined): string => VOLVER_A_LA_SECCION[seccion ?? 'datos'];
