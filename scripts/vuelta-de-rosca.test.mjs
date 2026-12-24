@@ -2025,7 +2025,7 @@ test('TEST-AV2-036 · el motivo: opcional con la no realizada (REG-06-131) y con
 test('TEST-AV2-036 · mientras se guarda, los segmentos de la condición no se tocan; y el cierre no arrastra el aviso de la sesión', () => {
   const ui = sinComentarios(leer('ui.tsx'));
   const segmentos = ui.slice(ui.indexOf('export function Segmentos'), ui.indexOf('export function Pestanas'));
-  assert.match(segmentos, /accessibilityState=\{\{ checked: elegida, disabled: deshabilitado \}\}/);
+  assert.match(segmentos, /estadoParaElLector\(\{ checked: elegida, disabled: deshabilitado \}\)/);
   assert.match(segmentos, /disabled=\{deshabilitado\}/);
   const PANTALLA = sinComentarios(leer('pantallas/entrenamiento.tsx'));
   const hoja = PANTALLA.slice(PANTALLA.indexOf('if (finalizando) {'), PANTALLA.indexOf('const bases = basesDeLaPrescripcion(p);'));

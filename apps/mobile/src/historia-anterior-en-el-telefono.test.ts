@@ -177,7 +177,7 @@ describe('TEST-HA-045 · las pantallas la dibujan, con TalkBack y los dos temas'
   test('el interruptor se lee con su nombre y el estado que se ve (en la etiqueta), y los colores salen del tema', () => {
     const pieza = readFileSync(join(__dirname, 'historia-anterior.tsx'), 'utf8');
     expect(pieza).toContain('accessibilityRole="switch"');
-    expect(pieza).toContain('accessibilityState={{ checked:');
+    expect(pieza).toContain('{...estadoParaElLector({ checked:');
     expect(pieza).toContain('accessibilityLabel={etiquetaDelInterruptor(vista, estadoVisible)}');
     expect(pieza).toContain('accessibilityHint={vista.sugerencia}');
     expect(pieza).toContain('estilosPorTema');

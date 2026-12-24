@@ -21,6 +21,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useApariencia } from './contexto-de-apariencia';
 import { COLOR, estilosPorTema, type Paleta } from './tema';
+import { estadoParaElLector } from './para-el-lector';
 
 /** El lado de la caja de un ícono de tarjeta o de sección, en dp, y su separación del título. */
 export const CAJA_DEL_ICONO = 32;
@@ -142,7 +143,7 @@ export function BotonDeIcono({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityState={{ disabled: deshabilitado, ...(seleccionado === undefined ? {} : { selected: seleccionado }) }}
+      {...estadoParaElLector({ disabled: deshabilitado, ...(seleccionado === undefined ? {} : { selected: seleccionado }) }, 'button')}
       disabled={deshabilitado}
       onPress={onPress}
       hitSlop={4}

@@ -468,7 +468,7 @@ export function navegar(actual: Ruta, destino: Ruta, modo: ModoDeNavegacion = 'i
 const VOLVER_A_LA_SECCION: Readonly<Record<SeccionDeCuenta, string>> = {
   datos: 'Volver a Mis datos',
   avisos: 'Volver a Avisos',
-  sesion: 'Volver a Sesión y este teléfono',
+  sesion: 'Volver a Sesión',
   cierre: 'Volver a Cerrar mi cuenta',
 };
 const volverALaSeccion = (seccion: SeccionDeCuenta | undefined): string => VOLVER_A_LA_SECCION[seccion ?? 'datos'];

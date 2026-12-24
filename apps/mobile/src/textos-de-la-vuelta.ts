@@ -7,6 +7,8 @@
  * «racha»; los textos de acceso no prometen más de lo autorizado (10-B04: nunca «puede ver todos tus datos»).
  */
 import { numero } from '@be/domain';
+import { AVISOS_SEGUN_DONDE } from './avisos-segun-donde';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 /** «3 ingredientes», «1 paso»: una cuenta con su palabra, en singular o plural. */
 const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)} ${n === 1 ? uno : varios}`;
@@ -49,9 +51,9 @@ export const TEXTOS_DE_LA_VUELTA = {
   ajustes: 'Ajustes',
   apariencia: 'Apariencia',
   avisos: 'Avisos',
-  avisosDetalle: 'Comidas y entrenamiento',
+  avisosDetalle: AVISOS_SEGUN_DONDE.detalleDeLaFila,
   privacidad: 'Privacidad y consentimientos',
-  sesionYEsteTelefono: 'Sesión y este teléfono',
+  sesionYEsteTelefono: DONDE_SE_GUARDA.sesionYDonde,
   sesionYEsteTelefonoDetalle: 'Cerrar sesión',
   cerrarMiCuenta: 'Cerrar mi cuenta',
 

@@ -15,7 +15,7 @@
  */
 import { COPY_COMPARTIR as C, type Resultado } from '@be/domain';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from './api';
 import {
@@ -49,6 +49,8 @@ import { useLecturaRecordada } from './lecturas';
 import type { Ir } from './navegacion';
 import { TextoDesplegable } from './texto-versionado';
 import { Aviso, Boton, COLOR, Desplegable, estilosPorTema, Parrafo, Superficie } from './ui';
+import { DibujoDelInterruptor } from './dibujo-del-interruptor';
+import { estadoParaElLector } from './para-el-lector';
 
 /** La marca de la tarjeta única, una vez por cuenta en este teléfono. */
 export const marcaDeLaTarjeta = crearMarcaDeLaTarjeta(AsyncStorage);
@@ -63,7 +65,7 @@ function FilaConInterruptor({ rotulo, detalle, prendido, deshabilitado, ocupado,
       accessibilityRole="switch"
       accessibilityLabel={etiquetaConDetalle(etiqueta, detalle)}
       accessibilityHint={sugerencia}
-      accessibilityState={{ checked: prendido, disabled: deshabilitado, busy: ocupado === true }}
+      {...estadoParaElLector({ checked: prendido, disabled: deshabilitado, busy: ocupado === true })}
       disabled={deshabilitado}
       onPress={onPress}
       style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}
@@ -72,9 +74,7 @@ function FilaConInterruptor({ rotulo, detalle, prendido, deshabilitado, ocupado,
         <Text style={[estilos.texto, deshabilitado && estilos.tenue]}>{rotulo}</Text>
         {detalle ? <Text style={[estilos.texto, estilos.tenue]}>{detalle}</Text> : null}
       </View>
-      <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
-        <Switch value={prendido} disabled={deshabilitado} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
-      </View>
+      <DibujoDelInterruptor prendido={prendido} deshabilitado={deshabilitado} />
     </Pressable>
   );
 }

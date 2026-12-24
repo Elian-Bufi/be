@@ -57,6 +57,7 @@ import { CajaInformativa } from '../piezas-de-nutricion';
 import { ahoraEnElServidor, registrarComida } from '../registro-de-comidas';
 import { relojDelServidor } from '../reloj-del-servidor';
 import { Aviso, Boton, Campo, COLOR, estilos as ui, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
+import { estadoParaElLector } from '../para-el-lector';
 
 /** Lo escrito mientras la cámara o la galería están abiertas, por si Android cierra la app (ver arriba). */
 const borradoresEnElSelector = new Map<string, { readonly descripcion: string; readonly cantidad: string }>();
@@ -432,7 +433,7 @@ function BotonDeOrigen({ texto, icono, onPress, deshabilitado, anchoBase }: { te
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={texto}
-      accessibilityState={{ disabled: deshabilitado }}
+      {...estadoParaElLector({ disabled: deshabilitado })}
       disabled={deshabilitado}
       onPress={onPress}
       style={({ pressed }) => [estilos.origen, { flexBasis: anchoBase }, deshabilitado && estilos.deshabilitado, pressed && estilos.presionado]}

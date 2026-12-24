@@ -16,6 +16,7 @@
  *   (`TOPE_DE_LO_GUARDADO`): un error enorme no llena el teléfono.
  * - **Se ve y se borra** en Perfil → Ayuda y contacto, «El último problema de la app», con «Copiar» y «Borrar».
  */
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 /** Dónde pasó: al dibujar una pantalla (la barrera lo atajó y la app siguió) o un error fatal (la app se cerró). */
 export type OrigenDelProblema = 'pantalla' | 'fatal';
@@ -299,7 +300,7 @@ export function textoParaCopiar(p: UltimoProblema): string {
 export const TEXTOS_DE_LA_RED = {
   titulo: 'Algo salió mal',
   quePaso: (desde: string) => `Esta pantalla tuvo un problema y no se pudo mostrar. Podés seguir desde ${desde}.`,
-  entrenamiento: 'Lo que anotaste en el entrenamiento en curso sigue guardado en este teléfono: lo encontrás al volver.',
+  entrenamiento: DONDE_SE_GUARDA.loAnotadoSigue,
   dondeVerlo: 'Si querés contarnos qué pasó, el detalle queda en Perfil → Ayuda y contacto.',
   volverAInicio: 'Volver a Inicio',
   volverAlPrincipio: 'Volver al principio',

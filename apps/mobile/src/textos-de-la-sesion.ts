@@ -7,6 +7,7 @@
  * puntajes, y la ausencia de una serie es «sin registrar», no «no realizada» (DL-106).
  */
 import { COPY_REGISTRO_POR_NIVELES, numero } from '@be/domain';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 /** «1», «1 y 2», «1, 2 y 3». */
 export function enumerar(numeros: readonly number[]): string {
@@ -68,7 +69,7 @@ export const TEXTOS_DE_LA_SESION = {
   ayudaDestildar: 'Para corregir una serie, destildala: vuelve a quedar sin registrar, con lo que habías escrito, mientras no finalices.',
   ayudaTiempo:
     'El tiempo es opcional. Tocá el reloj de la fila para medir la serie y otra vez para pararlo; tildar la serie también lo para. Para escribirlo sin medir, mantené apretado el reloj; lo medido también se puede corregir. Va en minutos y segundos (1:30) o solo en segundos (45).',
-  ayudaGuardado: 'Lo que escribís queda guardado en el teléfono: podés ir a otra pantalla y volver sin perderlo.',
+  ayudaGuardado: DONDE_SE_GUARDA.loQueEscribis,
   // El tiempo escrito
   tiempoIlegible: 'Escribí el tiempo en minutos y segundos (1:30) o solo en segundos (45).',
   tiempoMaximo: 'Revisá el tiempo: el máximo es de 10 horas.',

@@ -58,6 +58,7 @@ import { ahoraEnElServidor, rectificarCantidades, registrarComida, useDeshacer }
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from '../pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { Aviso, Boton, COLOR, EstadoVacio, estilosPorTema, Parrafo, Superficie } from '../ui';
+import { estadoParaElLector } from '../para-el-lector';
 
 export type HoyConOpciones = HoyConOpcionesResponse['data'];
 type Comida = HoyConOpciones['meals'][number];
@@ -347,7 +348,7 @@ function FichasDeComidas({ comidas, registros, elegida, alElegir }: { comidas: r
           <Pressable
             key={c.mealId}
             accessibilityRole="tab"
-            accessibilityState={{ selected: laElegida }}
+            {...estadoParaElLector({ selected: laElegida })}
             accessibilityLabel={etiquetaDeLaComida(c.label, registrada)}
             onPress={() => alElegir(c.mealId)}
             style={({ pressed }) => [estilos.ficha, { width: anchoDeFicha }, laElegida && estilos.fichaElegida, pressed && estilos.presionada]}
@@ -787,7 +788,7 @@ function BotonDeFlecha({ hacia, texto, habilitado, onPress }: { hacia: 'izquierd
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={texto}
-      accessibilityState={{ disabled: !habilitado }}
+      {...estadoParaElLector({ disabled: !habilitado })}
       disabled={!habilitado}
       onPress={onPress}
       style={({ pressed }) => [estilos.flecha, !habilitado && estilos.flechaDeshabilitada, pressed && estilos.presionada]}

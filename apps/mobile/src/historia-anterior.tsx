@@ -17,7 +17,7 @@
  */
 import { COPY_COMPARTIR, COPY_HISTORIA_ANTERIOR as C, type HistoriaAnteriorDeUnArea, type Resultado } from '@be/domain';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { api } from './api';
 import { DialogoDeConfirmacion } from './dialogo';
 import { fechaCivilDeUnInstante, dia } from './formato';
@@ -36,6 +36,8 @@ import {
   type VistaDeLaHistoriaAnterior,
 } from './historia-anterior-en-el-telefono';
 import { Aviso, Boton, COLOR, estilos as ui, estilosPorTema, Parrafo, Superficie } from './ui';
+import { DibujoDelInterruptor } from './dibujo-del-interruptor';
+import { estadoParaElLector } from './para-el-lector';
 
 type Texto = MiHistoriaAnterior['text'];
 type Respuesta = Resultado<{ readonly data: HistoriaAnteriorDeUnArea }>;
@@ -230,7 +232,7 @@ export function HistoriaAnteriorDelArea({
         accessibilityRole="switch"
         accessibilityLabel={etiquetaDelInterruptor(vista, estadoVisible)}
         accessibilityHint={vista.sugerencia}
-        accessibilityState={{ checked: vista.compartida, disabled: cambio.enviando, busy: cambio.enviando }}
+        {...estadoParaElLector({ checked: vista.compartida, disabled: cambio.enviando, busy: cambio.enviando })}
         onPress={tocar}
         style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}
       >
@@ -238,9 +240,7 @@ export function HistoriaAnteriorDelArea({
           <Text style={estilos.rotulo}>{C.interruptor}</Text>
           <Text style={[estilos.texto, estilos.tenue]}>{estadoVisible}</Text>
         </View>
-        <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <Switch value={vista.compartida} disabled={cambio.enviando} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
-        </View>
+        <DibujoDelInterruptor prendido={vista.compartida} deshabilitado={cambio.enviando} />
       </Pressable>
       {miro}
       <TextoDesplegable version={{ id: texto.id, text: texto.text, textHash: texto.textHash, effectiveFrom: texto.effectiveFrom }} textoDelBoton={C.leerElTexto} />

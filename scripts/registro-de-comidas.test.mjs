@@ -147,7 +147,7 @@ test('1 · TEST-A32-005 · el carrusel en la pantalla: imán, flechas, puntitos,
   // Las flechas: 48 dp, su nombre y deshabilitadas en el extremo.
   const flecha = HOY.slice(HOY.indexOf('function BotonDeFlecha('), HOY.indexOf('/** El lado de la miniatura de reemplazo'));
   assert.match(flecha, /accessibilityLabel=\{texto\}/);
-  assert.match(flecha, /accessibilityState=\{\{ disabled: !habilitado \}\}/);
+  assert.match(flecha, /estadoParaElLector\(\{ disabled: !habilitado \}\)/);
   assert.match(HOY, /flecha: \{ width: 48, height: 48,/);
   // Sin segmentos.
   assert.doesNotMatch(HOY, /<Segmentos|segmentosDeLasOpciones|OpcionesEnSegmentos/);

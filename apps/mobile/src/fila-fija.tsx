@@ -28,6 +28,7 @@ import type { FilaDeAcciones } from './descanso-automatico';
 import { BotonDeIcono, Icono } from './icono';
 import { TEXTOS_DEL_DESCANSO } from './textos-del-descanso';
 import { estilosPorTema } from './ui';
+import { estadoParaElLector } from './para-el-lector';
 
 export interface AccionesDeLaFila {
   izquierda(): void;
@@ -118,7 +119,7 @@ export function FilaFijaDeLaSesion({ fila, abajo, alMedir }: { fila: FilaPublica
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={['paraLeer' in medio ? medio.paraLeer : medio.texto, datos.nota].filter(Boolean).join('. ')}
-            accessibilityState={{ disabled: !medioHabilitado }}
+            {...estadoParaElLector({ disabled: !medioHabilitado })}
             onPress={unaSolaVez(() => acciones.current.medio())}
             disabled={!medioHabilitado}
             style={({ pressed }) => [estilos.medio, !medioHabilitado && estilos.deshabilitado, pressed && estilos.presionado]}
@@ -133,7 +134,7 @@ export function FilaFijaDeLaSesion({ fila, abajo, alMedir }: { fila: FilaPublica
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={derecha.paraLeer}
-            accessibilityState={{ disabled: !derecha.habilitado || ocupado }}
+            {...estadoParaElLector({ disabled: !derecha.habilitado || ocupado })}
             disabled={!derecha.habilitado || ocupado}
             onPress={unaSolaVez(() => acciones.current.siguiente())}
             style={({ pressed }) => [estilos.lateral, (!derecha.habilitado || ocupado) && estilos.deshabilitado, pressed && estilos.presionado]}

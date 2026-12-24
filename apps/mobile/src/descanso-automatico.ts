@@ -24,6 +24,7 @@ import { disposicionDeLaBarra } from './disposicion-de-la-barra';
 import type { Zona } from './navegacion';
 import { TEXTOS_DEL_DESCANSO as T } from './textos-del-descanso';
 import { TEXTOS_DEL_CALENTAMIENTO } from './textos-del-calentamiento';
+import { AVISOS_SEGUN_DONDE } from './avisos-segun-donde';
 
 // ─── Los ajustes del descanso, en el teléfono (AV-11; PV-10) ────────────────────────────────────
 
@@ -170,7 +171,8 @@ export function planDelAviso(d: { readonly descansoCorriendo: boolean; readonly 
  * vuelve a preguntar en esa sesión. Negado, una línea dice que vibra solo con la app abierta. Nunca al abrir la app.
  */
 export function pedidoDelPermiso(d: { readonly ajustes: AjustesDelDescanso; readonly permiso: PermisoDeAvisos; readonly descansoCorriendo: boolean; readonly cerradoEnEstaSesion: boolean }): 'nada' | 'explicar' | 'solo-con-la-app-abierta' {
-  if (!d.ajustes.vibrar || !d.ajustes.tambienBloqueado) return 'nada';
+  // Donde los avisos no llegan (la app web) no hay permiso que pedir: cuándo vibra lo dice la hoja de los ajustes.
+  if (!AVISOS_SEGUN_DONDE.llegan || !d.ajustes.vibrar || !d.ajustes.tambienBloqueado) return 'nada';
   if (d.permiso === 'negado') return 'solo-con-la-app-abierta';
   if (d.permiso === 'sin-pedir' && d.descansoCorriendo && !d.cerradoEnEstaSesion) return 'explicar';
   return 'nada';

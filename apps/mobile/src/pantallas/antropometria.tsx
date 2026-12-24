@@ -85,6 +85,7 @@ import { Progreso } from './progreso';
 import { GraficoCompacto } from './progreso-de-una-medida';
 import { CLAVE_DE_LAS_FOTOS } from '../fotos-de-chequeo-en-el-telefono';
 import { EntradaDeFotosDeChequeo } from './fotos-de-chequeo';
+import { estadoParaElLector } from '../para-el-lector';
 
 type Datos = EvolucionResponse['data'];
 
@@ -319,7 +320,7 @@ function SelectorDeToma({ tomas, elegida, alElegir, periodo }: { tomas: readonly
           <Pressable
             key={t.evaluacionId}
             accessibilityRole="radio"
-            accessibilityState={{ checked: esLaElegida }}
+            {...estadoParaElLector({ checked: esLaElegida })}
             accessibilityLabel={`Toma del ${fechaCivil(t.fecha)}`}
             hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => alElegir(t.evaluacionId)}

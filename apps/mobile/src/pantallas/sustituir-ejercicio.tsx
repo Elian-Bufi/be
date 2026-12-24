@@ -21,6 +21,7 @@ import { ImagenDeMedio } from '../imagen-de-medio';
 import { recordarEjercicioDeLaVersion, sustitutosPosibles, textoDeLaConfirmacion, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado, type SustitucionDelEjercicio } from '../sustitucion-de-ejercicio';
 import { Aviso, Boton, Campo, COLOR, Dato, estilosPorTema, Parrafo } from '../ui';
 import { Dialogo, LineaDeLaSustitucion, RESPALDO_DE_EJERCICIO } from './sesion-enfocada';
+import { estadoParaElLector } from '../para-el-lector';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 
@@ -163,7 +164,7 @@ export function SustituirEjercicio({
             key={e.versionId}
             accessibilityRole="button"
             accessibilityLabel={t.sustituirPor(nombreConAlternativo(e.name, e.matchedAlternativeName))}
-            accessibilityState={{ disabled: ocupado }}
+            {...estadoParaElLector({ disabled: ocupado })}
             disabled={ocupado}
             onPress={() => elegir(e)}
             style={({ pressed }) => [estilos.resultado, ocupado && estilos.deshabilitado, pressed && estilos.presionado]}

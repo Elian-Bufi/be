@@ -205,7 +205,7 @@ describe('leyendo el código', () => {
     expect(pregunta).toContain('accessibilityRole="radiogroup"');
     expect(pregunta).toContain('accessibilityRole="radio"');
     expect(pregunta).toContain('accessibilityLabel={etiquetaDelPunto(v)}');
-    expect(pregunta).toMatch(/accessibilityState=\{\{ checked: elegida, selected: elegida/);
+    expect(pregunta).toMatch(/estadoParaElLector\(\{ checked: elegida, selected: elegida/);
   });
 
   test('el rótulo de la semana va junto al nombre de la sesión y en el plan', () => {

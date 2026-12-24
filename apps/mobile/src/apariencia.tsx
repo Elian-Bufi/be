@@ -12,6 +12,7 @@ import { esTema, fijarTema, TEMAS, temaVigente, type Tema } from './tema';
 import { StyleSheet, Text, View } from 'react-native';
 import { useApariencia, type Apariencia } from './contexto-de-apariencia';
 import { estilos, Segmentos } from './ui';
+import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
 // El contexto vive aparte (`contexto-de-apariencia.ts`) para que el ícono de la familia lo lea sin un círculo de
 // importaciones con `ui.tsx`; se reexporta acá, donde lo buscan las pantallas.
@@ -74,7 +75,7 @@ export function SelectorDeApariencia() {
   return (
     <View style={[estilos.campo, propios.selector]}>
       <Text style={estilos.etiqueta}>Colores de la app</Text>
-      <Text style={estilos.tenue}>Azul noche es la predeterminada. Lo que elijas se guarda en este teléfono.</Text>
+      <Text style={estilos.tenue}>{`Azul noche es la predeterminada. ${DONDE_SE_GUARDA.loQueElijas}`}</Text>
       <Segmentos etiqueta="Colores de la app" opciones={TEMAS.map((t) => ({ valor: t, texto: NOMBRE_DEL_TEMA[t] }))} valor={tema} alElegir={cambiarTema} />
     </View>
   );
