@@ -10,8 +10,7 @@ import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { PlantillaDeBeAbierta, PlantillaPropiaAbierta } from './abierta';
 import { ListaDePlantillas } from './lista';
-
-export const RUTA_DE_PLANTILLAS = '/nuevo/plantillas';
+import { RUTA_DE_PLANTILLAS } from './rutas';
 
 export function PlantillasDeEntrenamiento() {
   const { token, sesionPerdida } = useSesionRequerida(RUTA_DE_PLANTILLAS);

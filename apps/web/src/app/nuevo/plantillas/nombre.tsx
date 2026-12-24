@@ -1,0 +1,83 @@
+'use client';
+
+/**
+ * Cambiar el nombre y la descripción de una plantilla tuya. No crea una versión: lo que tiene adentro no cambia, ni los planes
+ * que ya salieron de ella.
+ */
+import type { PlantillaDeEntrenamiento } from '@be/domain';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { useCambiarla } from '../datos/las-tuyas';
+import type { SesionPerdida } from '../datos/usar-estante';
+import { Campo } from '../piezas/campo';
+import { Falla } from '../piezas/falla';
+import { Ventana } from '../piezas/ventana';
+
+/** Los topes del contrato (`contratos-plantillas.ts`). */
+export const TOPE_DEL_NOMBRE = 120;
+export const TOPE_DE_LA_DESCRIPCION = 1000;
+export const FALTA_EL_NOMBRE = 'Escribí un nombre: así la encontrás después.';
+
+export function VentanaDeNombre({ token, sesionPerdida, plantilla, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; plantilla: PlantillaDeEntrenamiento; alGuardar: (texto: string) => void; alCerrar: () => void }) {
+  const id = useId();
+  const { cambiando, cambiar } = useCambiarla(token, sesionPerdida);
+  const [nombre, setNombre] = useState(plantilla.name);
+  const [descripcion, setDescripcion] = useState(plantilla.description ?? '');
+  const [falta, setFalta] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const campo = useRef<HTMLInputElement>(null);
+  const [n, d] = [nombre.trim(), descripcion.trim()];
+  const cambio = n !== plantilla.name || d !== (plantilla.description ?? '');
+
+  const guardar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (cambiando) return;
+    if (!n) {
+      setFalta(true);
+      return campo.current?.focus();
+    }
+    if (!cambio) return alCerrar();
+    setError(null);
+    const r = await cambiar(plantilla, { ...(n === plantilla.name ? {} : { name: n }), ...(d === (plantilla.description ?? '') ? {} : { description: d || null }) });
+    if (!r) return;
+    if ('noSePudo' in r) return setError(r.noSePudo);
+    alGuardar('Guardado.');
+    alCerrar();
+  };
+
+  return (
+    <Ventana
+      titulo="Cambiar el nombre"
+      bajada="No crea una versión: lo que tiene adentro no cambia."
+      ancho="chica"
+      enviando={cambiando}
+      sinGuardar={cambio}
+      alCerrar={alCerrar}
+      pie={
+        <>
+          <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={cambiando} onClick={alCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" form={id} className="be-boton" disabled={cambiando}>
+            {cambiando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </>
+      }
+    >
+      <form id={id} className="be-formulario" onSubmit={(e) => void guardar(e)} noValidate>
+        <Campo
+          etiqueta="Nombre"
+          valor={nombre}
+          maximo={TOPE_DEL_NOMBRE}
+          referencia={campo}
+          error={falta && !n ? FALTA_EL_NOMBRE : null}
+          alCambiar={(v) => {
+            setNombre(v);
+            setFalta(false);
+          }}
+        />
+        <Campo etiqueta="Descripción" opcional valor={descripcion} maximo={TOPE_DE_LA_DESCRIPCION} renglones={4} alCambiar={setDescripcion} ayuda="Para qué sirve, a quién le va bien. Solo la ves vos." />
+        {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
+      </form>
+    </Ventana>
+  );
+}

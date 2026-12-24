@@ -10,7 +10,16 @@
  *   catálogo con su clasificación (DL-197), entero y una sola vez.
  * Al cerrar la sesión, o si entra otra cuenta en la misma pestaña, se olvida todo.
  */
-import type { FichaVisualDeEjercicio, PatronDeMovimiento, PlantillaDeBeApi, PlantillaDeEntrenamiento, ResumenDePlantillaDeEntrenamiento } from '@be/domain';
+import type {
+  FichaVisualDeEjercicio,
+  PatronDeMovimiento,
+  PlantillaDeBeApi,
+  PlantillaDeEntrenamiento,
+  PreparacionDePlantilla,
+  ResumenDePlantillaDeEntrenamiento,
+  ResumenDePreparacionDePlantilla,
+  VersionDePlantillaDeEntrenamiento,
+} from '@be/domain';
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
@@ -23,12 +32,16 @@ export type { PorQueNo, SesionPerdida } from './usar-estante';
 const lasDeBe = crearEstante<readonly PlantillaDeBeApi[], PorQueNo>(1);
 const detalles = crearEstante<PlantillaDeEntrenamiento, PorQueNo>(4);
 const abiertas = crearEstante<PlantillaDeEntrenamiento, PorQueNo>(2);
+const preparaciones = crearEstante<PreparacionDePlantilla, PorQueNo>(2);
+const versiones = crearEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(1);
 const fichas = crearEstantePorLotes<FichaVisualDeEjercicio, PorQueNo>(50);
 const movimientos = crearEstante<ReadonlyMap<string, PatronDeMovimiento | null>, PorQueNo>(1);
 alSalirDeLaSesion(() => {
   lasDeBe.olvidar();
   detalles.olvidar();
   abiertas.olvidar();
+  preparaciones.olvidar();
+  versiones.olvidar();
   fichas.olvidar();
   movimientos.olvidar();
 });
@@ -82,6 +95,30 @@ export function usePlantillaAbierta(token: string, templateId: string, sesionPer
   const { releer } = abierta;
   useEffect(() => releer(true), [releer]);
   return abierta;
+}
+
+/** Lo que lleva una que quedó sin terminar (API-TPL-09), para su tapa. Con `null`, no pide nada. */
+export function useDetalleDeLaPreparacion(token: string, preparacion: Pick<ResumenDePreparacionDePlantilla, 'draftId' | 'version'> | null, sesionPerdida: SesionPerdida) {
+  const draftId = preparacion?.draftId ?? null;
+  const leer = useCallback(async () => {
+    const r = await api.consultarPreparacionDePlantilla(token, draftId ?? '');
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [draftId, token, sesionPerdida]);
+  return useDelEstante<PreparacionDePlantilla, PorQueNo>(preparaciones, preparacion ? `${preparacion.draftId}|${preparacion.version}` : null, leer);
+}
+
+/** Las versiones de una tuya (API-TPL-14), de la más nueva a la primera. Se vuelven a leer cada vez: cada plan nuevo las cambia. */
+export function useLasVersiones(token: string, templateId: string, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await api.versionesDePlantillaDeEntrenamiento(token, templateId);
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [templateId, token, sesionPerdida]);
+  const leidas = useDelEstante<readonly VersionDePlantillaDeEntrenamiento[], PorQueNo>(versiones, templateId, leer);
+  const { releer } = leidas;
+  useEffect(() => releer(true), [releer]);
+  return leidas;
 }
 
 export interface LosEjercicios {

@@ -452,7 +452,9 @@
 
 /* ─── En un teléfono: la barra va arriba y las secciones, detrás de un botón ───────────────────────────────────── */
 @media (max-width: 759px) {
-  .be-app {
+  .be-app,
+  .be-app[data-lado] {
+    --be-lado: 0rem;
     display: block;
   }
 
@@ -915,9 +917,6 @@
 
 /* Una nueva, sin terminar: el borde punteado, que en BE es lo que todavía no está. */
 .be-tapa--sin-terminar .be-tapa__dibujo {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
   border: 1.5px dashed var(--be-linea-fuerte);
   background: none;
 }
@@ -1625,8 +1624,14 @@
   .be-abierta__acciones {
     grid-row: auto;
     grid-column: 1;
+    order: 1;
     justify-content: flex-start;
     margin-top: 0.75rem;
+  }
+
+  .be-abierta__acciones > .be-boton:last-child {
+    flex: 1 1 100%;
+    justify-content: center;
   }
 }
 
@@ -2348,6 +2353,650 @@
   flex: 1 1 18rem;
   margin: 0;
   font-size: 0.9375rem;
+}
+
+.be-ventana__estado {
+  flex: 1 1 auto;
+}
+
+/* ─── Lo que se escribe y lo que se marca ──────────────────────────────────────────────────────────────────────── */
+.be-formulario {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.be-campo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.be-campo > label,
+.be-elegir-persona > label,
+.be-textos > legend {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-campo > label small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-campo :is(input, textarea) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 1rem/1.5rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  transition: border-color var(--be-rapido);
+}
+
+/* Crece con lo escrito: sin el agarre del navegador para estirarlo. */
+.be-campo textarea {
+  max-height: 14rem;
+  resize: none;
+  field-sizing: content;
+  scrollbar-width: thin;
+}
+
+.be-campo :is(input, textarea):hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+}
+
+.be-campo :is(input, textarea)[aria-invalid] {
+  border-color: var(--error);
+}
+
+.be-campo :is(input, textarea):disabled {
+  opacity: 0.6;
+}
+
+.be-campo__error {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--error);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-casilla {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1.375rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  cursor: pointer;
+}
+
+.be-casilla > input {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.be-casilla__marca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 1.5px solid var(--be-borde-control);
+  border-radius: 7px;
+  color: transparent;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-casilla:hover > input:not(:disabled) + .be-casilla__marca {
+  border-color: var(--boton-fondo);
+}
+
+.be-casilla > input:checked + .be-casilla__marca {
+  border-color: var(--boton-fondo);
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+
+.be-casilla > input:focus-visible + .be-casilla__marca {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-casilla:has(> input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.be-casilla > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.be-casilla small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-textos {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-textos > legend {
+  padding: 0;
+}
+
+.be-textos__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.be-textos > ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+  list-style: none;
+}
+
+/* Algo que hay que resolver antes de seguir, con su salida. */
+.be-aparte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-alta);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-aparte > :is(p, span) {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.be-aparte > ul {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+}
+
+/* ─── Elegir a alguien ─────────────────────────────────────────────────────────────────────────────────────────── */
+.be-elegir-persona {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.be-buscar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem 0.375rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+  transition: border-color var(--be-rapido);
+}
+
+.be-buscar:hover {
+  border-color: var(--boton-fondo);
+}
+
+.be-buscar:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-buscar > .icono {
+  color: var(--tenue);
+}
+
+.be-buscar > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--texto);
+  font: 400 1rem/1.5rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-buscar > input::placeholder {
+  color: var(--tenue);
+  opacity: 1;
+}
+
+.be-buscar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tenue);
+  cursor: pointer;
+}
+
+.be-buscar > button:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-personas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.25rem 0.75rem;
+  max-height: 19rem;
+  margin: 0.375rem -0.5rem 0;
+  padding: 0 0.125rem;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.be-personas button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-personas button:hover {
+  background: var(--be-velo);
+}
+
+.be-personas button:focus-visible {
+  outline-offset: -3px;
+}
+
+.be-personas button > span:not(.retrato) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-personas button > .icono {
+  color: var(--tenue);
+}
+
+.be-personas .be-espera {
+  height: 2.5rem;
+  margin: 0.25rem 0.375rem;
+  border-radius: 12px;
+}
+
+.be-elegida {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.be-elegida > p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.be-elegida :is(small, strong),
+.be-usar__objetivo > small {
+  display: block;
+}
+
+.be-elegida small,
+.be-usar__objetivo > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-elegida strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+/* ─── Usarla con alguien ───────────────────────────────────────────────────────────────────────────────────────── */
+.be-usar {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  container: usar / inline-size;
+}
+
+.be-usar__objetivo {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Alta como lo que llega: la ventana no se achica y se agranda. */
+.be-usar__espera {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 18rem;
+}
+
+.be-cambia .be-usar__espera {
+  min-height: 0;
+}
+
+.be-usar__espera > i {
+  height: 1.375rem;
+}
+
+.be-usar__espera > i:nth-child(even) {
+  width: 78%;
+}
+
+.be-cambia {
+  display: grid;
+  grid-template-columns: minmax(0, 17.5rem) minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-cambia h4 {
+  color: var(--tenue);
+  font-family: var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.be-cambia .be-mariposa {
+  margin-top: 0;
+}
+
+.be-cambia .be-mariposa thead td {
+  width: 6.25rem;
+}
+
+.be-cambia__cifras {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-cambia__cifras :is(th, td) {
+  padding: 0.4375rem 0;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.be-cambia__cifras :is(th, td):not(:first-child) {
+  padding-inline-start: 0.875rem;
+}
+
+.be-cambia__cifras :is(thead th, tbody th) {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-cambia__cifras tbody tr {
+  border-top: 1px solid var(--borde);
+}
+
+.be-cambia__cifras tbody td {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.be-cambia .be-vs__clave {
+  justify-content: flex-start;
+}
+
+@container usar (max-width: 36rem) {
+  .be-cambia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ─── Desde qué arrancar ───────────────────────────────────────────────────────────────────────────────────────── */
+.be-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.be-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 16px;
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-opcion:hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-opcion:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.be-opcion > span:last-child {
+  min-width: 0;
+}
+
+.be-opcion :is(strong, small) {
+  display: block;
+}
+
+.be-opcion strong {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.be-opcion small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-opcion__icono {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 12px;
+  background: var(--be-alta);
+  color: var(--enlace);
+}
+
+.be-partida {
+  margin-top: 1.25rem;
+}
+
+.be-partida > :is(h3, .be-nota) {
+  display: inline;
+}
+
+.be-partida > .be-nota {
+  margin-inline-start: 0.625rem;
+}
+
+.be-minis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14.25rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.625rem;
+}
+
+.be-mini > .be-cuerpo {
+  gap: 0.375rem;
+  height: 5rem;
+}
+
+/* ─── Las versiones ────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-versiones {
+  display: grid;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  list-style: none;
+}
+
+.be-versiones > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.875rem;
+}
+
+.be-versiones > li + li {
+  border-top: 1px solid var(--borde);
+}
+
+.be-versiones > li > div {
+  flex: 1 1 18rem;
+}
+
+.be-versiones h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.be-versiones__espera {
+  height: 3rem;
+  margin-block: 0.5rem;
+  border-radius: 12px;
+}
+
+/* ─── El menú de acciones y el aviso, con la forma de la versión nueva ─────────────────────────────────────────── */
+.be .menu-de-acciones__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--alto-control);
+  padding: 0 1rem 0 0.75rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be .menu-de-acciones__boton:hover:not(:disabled),
+.be .menu-de-acciones[data-abierto] .menu-de-acciones__boton {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be .menu-de-acciones__panel {
+  padding: 0.375rem;
+  border-color: var(--be-linea-fuerte);
+  border-radius: 16px;
+  box-shadow: var(--be-sombra);
+}
+
+.be .menu-de-acciones__accion {
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be .menu-de-acciones__accion:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be .menu-de-acciones__accion > svg {
+  color: var(--enlace);
+}
+
+.be .menu-de-acciones__detalle {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* Al medio de la hoja, no de la ventana: la barra del costado no cuenta. */
+.be .aviso-flotante {
+  bottom: 1.5rem;
+  left: calc(50% + var(--be-lado, 0rem) / 2);
+  max-width: min(44rem, calc(100vw - var(--be-lado, 0rem) - 2rem));
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border: 1px solid var(--exito);
+  border-radius: 1.5rem;
+  box-shadow: var(--be-sombra);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be .aviso-flotante__texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.be .aviso-flotante__cerrar {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border-color: var(--be-linea-fuerte);
+  background: none;
+}
+
+.be .aviso-flotante__cerrar:hover {
+  background: var(--be-velo);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,30 +8,30 @@
  */
 import type { PlantillaDeBeApi, PlantillaDeEntrenamiento } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AvisoFlotante } from '../../../components/ayuda';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
-import { tomarAvisoPara } from '../../../lib/aviso-al-llegar';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { diaSinElAnioEnCurso } from '../../../lib/formato';
 import { useALaVista } from '../../../lib/medios';
 import { useFavoritas } from '../datos/favoritas';
 import { useLasDeBe, useLosEjercicios, usePlantillaAbierta, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
+import { Aviso, useAviso } from '../piezas/aviso';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
+import { AccionesDeUnaDeBe, AccionesDeUnaPropia, type DeLaPagina } from './acciones';
 import { HuellaDeLaSemana, SesionesEnSuTiempo } from './instrumentos';
 import { LadoALado } from './lado-a-lado';
 import { Lamina } from './lamina';
 import { ejerciciosDe, enSemanas, enSeries, enSesiones, leerPlantilla, leerPlantillaDeBe, matrizDeLaSemana, rangoDeMinutos, resumenDeLaSemana, semanaDeLaTapa, type PlantillaLeida, type SemanaLeida } from './lectura';
 import { volverALaLista } from './lista';
 import { Planilla } from './planilla';
+import { hrefDeUnaDeBe, hrefDeUnaPropia, RUTA_DE_PLANTILLAS } from './rutas';
 import { BotonDeFavorita } from './tapa';
 
-const RUTA = '/nuevo/plantillas';
 interface Cuenta {
   readonly token: string;
   readonly identidadId: string;
@@ -49,10 +49,20 @@ export function PlantillaPropiaAbierta({ templateId, ...cuenta }: Cuenta & { tem
   const paraComparar = useMemo(() => ({ tuyas: plantilla ? [plantilla] : [], deBe: [] }), [plantilla]);
   if (lectura.tipo === 'falla') return <NoSeAbrio texto={textoDelPorQue(lectura.motivo, 'esa plantilla')} reintentar={lectura.motivo === 'NO_ESTA' || lectura.motivo === 'SIN_AREA' ? null : releer} />;
   if (!plantilla || !leida) return <Espera />;
-  return <Abierta {...cuenta} direccion={`${RUTA}?plantilla=${encodeURIComponent(templateId)}`} clave={`t:${templateId}`} leida={leida} paraComparar={paraComparar} datos={datosDeUnaPropia(plantilla)} />;
+  return (
+    <Abierta
+      {...cuenta}
+      direccion={hrefDeUnaPropia(templateId)}
+      clave={`t:${templateId}`}
+      leida={leida}
+      paraComparar={paraComparar}
+      datos={datosDeUnaPropia(plantilla)}
+      acciones={(pagina) => <AccionesDeUnaPropia token={token} identidadId={cuenta.identidadId} sesionPerdida={sesionPerdida} plantilla={plantilla} leida={leida} pagina={pagina} />}
+    />
+  );
 }
 
-const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya', `versión ${p.versionNumber}`, `actualizada el ${diaSinElAnioEnCurso(p.updatedAt)}`];
+const datosDeUnaPropia = (p: PlantillaDeEntrenamiento): string[] => [p.state === 'ARCHIVED' ? 'Tuya, retirada' : 'Tuya', `versión ${p.versionNumber}`, ...(p.copiedLoads ? ['con cargas de referencia'] : []), `actualizada el ${diaSinElAnioEnCurso(p.updatedAt)}`];
 
 // ─── Una de BE ────────────────────────────────────────────────────────────────────────────────
 
@@ -64,7 +74,17 @@ export function PlantillaDeBeAbierta({ clave, ...cuenta }: Cuenta & { clave: str
   if (lectura.tipo === 'falla') return <NoSeAbrio texto={textoDelPorQue(lectura.motivo, 'las plantillas de BE')} reintentar={releer} />;
   if (lectura.tipo === 'cargando') return <Espera />;
   if (!plantilla || !leida) return <NoSeAbrio texto="Esa plantilla de BE ya no está." reintentar={null} />;
-  return <Abierta {...cuenta} direccion={`${RUTA}?be=${encodeURIComponent(clave)}`} clave={`be:${clave}`} leida={leida} paraComparar={paraComparar} datos={datosDeUnaDeBe(plantilla)} />;
+  return (
+    <Abierta
+      {...cuenta}
+      direccion={hrefDeUnaDeBe(clave)}
+      clave={`be:${clave}`}
+      leida={leida}
+      paraComparar={paraComparar}
+      datos={datosDeUnaDeBe(plantilla)}
+      acciones={() => <AccionesDeUnaDeBe token={cuenta.token} identidadId={cuenta.identidadId} sesionPerdida={cuenta.sesionPerdida} plantilla={plantilla} leida={leida} />}
+    />
+  );
 }
 
 /** «lun, mié y vie», de «lun · mié · vie»: en un renglón separado con puntos, los días se leen como una lista. */
@@ -83,7 +103,7 @@ function Abierta({
   leida,
   datos,
   paraComparar,
-  acciones = null,
+  acciones,
 }: Cuenta & {
   /** La dirección de esta plantilla, sin lo que se mira adentro. */
   direccion: string;
@@ -92,14 +112,12 @@ function Abierta({
   leida: PlantillaLeida;
   datos: readonly string[];
   paraComparar: { readonly tuyas: readonly PlantillaDeEntrenamiento[]; readonly deBe: readonly PlantillaDeBeApi[] };
-  acciones?: ReactNode;
+  /** Lo que se puede hacer con ella (`acciones.tsx`). */
+  acciones: (pagina: DeLaPagina) => ReactNode;
 }) {
   const { favoritas, alternar } = useFavoritas(identidadId);
-  const [aviso, setAviso] = useState<string | null>(null);
-  useEffect(() => {
-    const llegada = tomarAvisoPara(RUTA);
-    if (llegada) setAviso(llegada);
-  }, []);
+  const { aviso, avisar, cerrar } = useAviso(RUTA_DE_PLANTILLAS);
+  const [error, setError] = useState<string | null>(null);
   const semana = leida.semanas.find((s) => s.clave === parametros.get('fase')) ?? semanaDeLaTapa(leida);
   const pedida = Number(parametros.get('sesion') ?? 0);
   const indice = semana && Number.isInteger(pedida) && pedida >= 1 && pedida <= semana.sesiones.length ? pedida - 1 : null;
@@ -110,11 +128,7 @@ function Abierta({
   const comunes = { token, sesionPerdida, ejercicios };
   return (
     <>
-      {aviso ? (
-        <AvisoFlotante onCerrar={() => setAviso(null)}>
-          <p>{aviso}</p>
-        </AvisoFlotante>
-      ) : null}
+      <Aviso aviso={aviso} alCerrar={cerrar} />
       <header className="be-abierta">
         <Volver />
         <div className="be-abierta__nombre">
@@ -123,10 +137,11 @@ function Abierta({
         </div>
         <div className="be-abierta__acciones">
           <BotonDeFavorita nombre={leida.nombre} favorita={favoritas.has(clave)} alAlternar={() => alternar(clave)} />
-          {acciones}
+          {acciones({ avisar, fallar: setError })}
         </div>
         {leida.descripcion ? <p className="be-abierta__descripcion">{leida.descripcion}</p> : null}
       </header>
+      {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
 
       {!semana || semana.sesiones.length === 0 ? (
         <p className="be-vacio">Todavía no tiene sesiones: se agregan desde «Editar».</p>

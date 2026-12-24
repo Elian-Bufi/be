@@ -4,9 +4,10 @@
  * Las personas que entrenan con vos y el plan que hace hoy cada una: para poner una plantilla al lado de lo que ya hace, o
  * usarla con alguien. Los vínculos (API-REL-05) y el plan con sus series (API-TRN-08 y API-SER-01) consumen el cupo de
  * lecturas protegidas: se leen recién cuando se abre esa parte, y una sola vez.
+ * El objetivo de entrenamiento (API-TRN-06) se lee al usar una plantilla con alguien: un plan nace para el que está vigente.
  */
 import { todasLasPaginas, type PlanConObjetivos, type Vinculo } from '@be/domain';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
 import { useNombres } from '../../../lib/nombres-ocultos';
@@ -24,10 +25,18 @@ export interface PlanDeHoy {
 
 const vinculos = crearEstante<readonly Vinculo[], PorQueNo>(1);
 const planes = crearEstante<PlanDeHoy, PorQueNo>(2);
+const objetivos = crearEstante<ObjetivoDeHoy | null, PorQueNo>(1);
 alSalirDeLaSesion(() => {
   vinculos.olvidar();
   planes.olvidar();
+  objetivos.olvidar();
 });
+
+/** Para qué entrena: el objetivo vigente. */
+export interface ObjetivoDeHoy {
+  readonly versionId: string;
+  readonly enunciado: string;
+}
 
 export interface QuienEntrena {
   readonly id: string;
@@ -64,6 +73,21 @@ export function usePlanDeHoy(token: string, personaId: string | null, sesionPerd
     return plan.ok ? ({ tipo: 'lista', valor: { vigente: plan.datos.data, enPreparacion } } as const) : ({ tipo: 'falla', motivo: porQueNo(plan) } as const);
   }, [token, personaId, sesionPerdida]);
   return useDelEstante<PlanDeHoy, PorQueNo>(planes, personaId, leer);
+}
+
+/** El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan. Se vuelve a leer cada vez que se elige. */
+export function useObjetivoDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await api.objetivoDeEntrenamientoEfectivo(token, personaId ?? '');
+    if (sesionPerdida(r)) return null;
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    const { objective } = r.datos.data;
+    return { tipo: 'lista', valor: objective ? { versionId: objective.versionId, enunciado: objective.objective.statement } : null } as const;
+  }, [token, personaId, sesionPerdida]);
+  const objetivo = useDelEstante<ObjetivoDeHoy | null, PorQueNo>(objetivos, personaId, leer);
+  const { releer } = objetivo;
+  useEffect(() => releer(true), [releer]);
+  return objetivo;
 }
 
 /** Después de empezar un plan con alguien, lo leído de esa persona ya no vale. */

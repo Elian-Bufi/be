@@ -11,10 +11,10 @@ import type { PlantillaDeBeApi, ResumenDePlantillaDeEntrenamiento, ResumenDePrep
 import { useId, useMemo, useState, type ReactNode, type Ref } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
-import { fecha } from '../../../lib/formato';
+import { diaSinElAnioEnCurso } from '../../../lib/formato';
 import { useALaVista } from '../../../lib/medios';
 import isotipo from '../../../marca/isotipo-96.png';
-import { useDetalleDeLaPlantilla, useLosEjercicios, type LosEjercicios, type SesionPerdida } from '../datos/plantillas';
+import { useDetalleDeLaPlantilla, useDetalleDeLaPreparacion, useLosEjercicios, type LosEjercicios, type SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
 import { Estrella } from '../piezas/dibujos';
 import { MatrizDeLaSemana } from '../piezas/matriz';
@@ -107,7 +107,7 @@ export function TapaPropia({
       ejercicios={ejercicios}
       falla={lectura.tipo === 'falla' ? releer : null}
       renglon={leida ? renglonDeLaTapa(leida) : enSesiones(plantilla.sessionCount)}
-      aviso={preparacion ? `Con cambios sin terminar, del ${fecha(preparacion.updatedAt)}` : null}
+      aviso={preparacion ? `Con cambios sin terminar, del ${diaSinElAnioEnCurso(preparacion.updatedAt)}` : null}
     />
   );
 }
@@ -215,23 +215,41 @@ export function EsperaDelDibujo({ sello = null, quieto = false, children }: { se
 }
 const SIN_NIVELES: NivelesPorZona = new Map();
 
-/** Una plantilla nueva que quedó sin terminar: todavía no es una plantilla, y se ve. */
-export function TapaSinTerminar({ preparacion, href }: { preparacion: ResumenDePreparacionDePlantilla; href: string }) {
+/**
+ * Una nueva que quedó sin terminar: todavía no es una plantilla, y se ve. Muestra lo que ya tiene cargado; si no se pudo
+ * leer, el cuerpo queda sin pintar y se abre igual.
+ */
+export function TapaSinTerminar({ token, sesionPerdida, preparacion, href }: { token: string; sesionPerdida: SesionPerdida; preparacion: ResumenDePreparacionDePlantilla; href: string }) {
   const id = useId();
+  const { ref, aLaVista } = useALaVista<HTMLLIElement>(true);
+  const { lectura } = useDetalleDeLaPreparacion(token, aLaVista ? preparacion : null, sesionPerdida);
+  const leida = useMemo(() => (lectura.tipo === 'lista' ? leerPlantilla(lectura.valor) : null), [lectura]);
+  const ejercicios = useLosEjercicios(token, useMemo(() => (leida ? ejerciciosDe([leida]) : []), [leida]), sesionPerdida);
+  const semana = leida ? semanaDeLaTapa(leida) : null;
+  const sinEjercicios = !!leida && ejerciciosDe([leida]).length === 0;
+  const conDibujo = semana && !sinEjercicios && ejercicios.estado === 'lista';
+  const sello = <span className="be-sello">Sin terminar</span>;
   return (
-    <li className="be-tapa be-tapa--sin-terminar">
+    <li ref={ref} className="be-tapa be-tapa--sin-terminar" data-tapa>
       <div className="be-tapa__dibujo">
-        <span className="be-sello">Sin terminar</span>
-        <Icono nombre="borrador" tamano={24} />
-        <span className="be-nota">Todavía no se puede usar con nadie.</span>
+        {conDibujo ? (
+          <QueTrabaja semana={semana} ejercicios={ejercicios} sello={sello} />
+        ) : (
+          <EsperaDelDibujo sello={sello} quieto={sinEjercicios || lectura.tipo === 'falla' || ejercicios.estado === 'falla'}>
+            {sinEjercicios ? <span className="be-nota">Todavía sin ejercicios.</span> : null}
+          </EsperaDelDibujo>
+        )}
       </div>
       <h3 className="be-tapa__nombre">
-        <Enlace href={href} className="be-tapa__enlace" aria-describedby={`${id}-renglon`}>
+        <Enlace href={href} className="be-tapa__enlace" aria-describedby={`${id}-renglon ${id}-trabajo`}>
           {preparacion.name.trim() || 'Sin nombre'}
         </Enlace>
       </h3>
       <p id={`${id}-renglon`} className="be-tapa__renglon">
-        {enSesiones(preparacion.sessionCount)} · guardada el {fecha(preparacion.updatedAt)}
+        {enSesiones(preparacion.sessionCount)} · del {diaSinElAnioEnCurso(preparacion.updatedAt)}
+      </p>
+      <p id={`${id}-trabajo`} className="visualmente-oculto">
+        Sin terminar: todavía no se puede usar con nadie.{conDibujo ? ` ${trabajoEnPalabras(semana, ejercicios.zonas)}` : ''}
       </p>
       <span className="be-boton be-boton--secundario be-boton--compacto be-tapa__retomar" aria-hidden="true">
         Retomar

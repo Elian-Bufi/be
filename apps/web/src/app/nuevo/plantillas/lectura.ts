@@ -519,13 +519,14 @@ const cuantos = (n: number, uno: string, varios: string): string => `${numero(n)
 export const enSesiones = (n: number): string => cuantos(n, 'sesión', 'sesiones');
 export const enSeries = (n: number): string => cuantos(n, 'serie', 'series');
 export const enSemanas = (n: number): string => cuantos(n, 'semana', 'semanas');
-/** «30 a 43 min», «30 min». */
-export const rangoDeMinutos = (m: { readonly min: number; readonly max: number }): string => (m.min === m.max ? `${numero(m.min)} min` : `${numero(m.min)} a ${numero(m.max)} min`);
+/** «30 a 43 min», «30 min». El número y su unidad van unidos: al partir el renglón, no se separan. */
+const enMinutos = (n: number): string => `${numero(n)}\u00a0min`;
+export const rangoDeMinutos = (m: { readonly min: number; readonly max: number }): string => (m.min === m.max ? enMinutos(m.min) : `${numero(m.min)} a ${enMinutos(m.max)}`);
 /** «2 h 28 min», «45 min», «2 h». */
 export function enHoras(minutos: number): string {
   const h = Math.floor(minutos / 60);
   const m = minutos % 60;
-  return [h > 0 ? `${numero(h)} h` : null, m > 0 || h === 0 ? `${numero(m)} min` : null].filter(Boolean).join(' ');
+  return [h > 0 ? `${numero(h)}\u00a0h` : null, m > 0 || h === 0 ? enMinutos(m) : null].filter(Boolean).join(' ');
 }
 
 /**

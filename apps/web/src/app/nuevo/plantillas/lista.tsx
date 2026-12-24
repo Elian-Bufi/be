@@ -9,32 +9,33 @@
  * - **Lo que no se pudo leer se dice y se reintenta,** sin tapar el resto: que fallen las de BE no esconde las propias.
  */
 import type { PlantillaDeBeApi, ResumenDePlantillaDeEntrenamiento } from '@be/domain';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
-import { AvisoFlotante } from '../../../components/ayuda';
 import { ExplicacionAPedido } from '../../../components/explicacion-a-pedido';
 import { Icono } from '../../../components/icono';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
-import { tomarAvisoPara } from '../../../lib/aviso-al-llegar';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { useALaVista } from '../../../lib/medios';
 import { DESDE_LA_NUEVA, hrefDelEditor } from '../../pro/templates/training/vuelta';
 import { useFavoritas } from '../datos/favoritas';
-import { cambiosDe, useAbrirElEditor, useLasTuyas, usePreparaciones } from '../datos/las-tuyas';
+import { cambiosDe, useLasTuyas, usePreparaciones } from '../datos/las-tuyas';
 import { useLasDeBe, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
+import { Aviso, useAviso } from '../piezas/aviso';
 import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { EscalaDeSeries } from '../piezas/matriz';
 import { Segmento } from '../piezas/segmento';
 import { CabezaDePlantillas } from './cabeza';
+import { VentanaDeCopia } from './copia';
 import { LadoALado, type LoQueSePuedeComparar } from './lado-a-lado';
 import { DE_QUIEN, EN_QUE_ESTADO, esDe, estaEnElEstado, lasQueSeVen, QUE_DICE_EL_COLOR, type DeQuien, type EnQueEstado, type PlantillaDeLaLista } from './lectura';
+import { VentanaDeUnaNueva } from './nueva';
+import { hrefDeUnaDeBe, hrefDeUnaPropia, RUTA_DE_PLANTILLAS as RUTA } from './rutas';
 import { EsperaDelDibujo, TapaDeBe, TapaPropia, TapaSinTerminar } from './tapa';
 
 type EnLaLista = PlantillaDeLaLista & ({ readonly de: 'BE'; readonly be: PlantillaDeBeApi } | { readonly de: 'TUYA'; readonly tuya: ResumenDePlantillaDeEntrenamiento });
 
-const RUTA = '/nuevo/plantillas';
 const unoDe = <V extends string>(opciones: readonly { readonly valor: V }[], pedido: string | null): V => (opciones.find((o) => o.valor === pedido) ?? opciones[0]).valor;
 
 /** La dirección de la lista con sus filtros; los de siempre no se escriben. */
@@ -57,16 +58,11 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
   const { lectura: deBe, releer: releerLasDeBe } = useLasDeBe(token, sesionPerdida);
   const preparaciones = usePreparaciones(token, sesionPerdida);
   const { favoritas, alternar } = useFavoritas(identidadId);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const editor = useAbrirElEditor(token, sesionPerdida, useCallback((texto: string) => setError(texto), []));
+  const { aviso, cerrar } = useAviso(RUTA);
+  const [ventana, setVentana] = useState<'nueva' | PlantillaDeBeApi | null>(null);
   useEffect(() => {
     dondeEstaba = hrefDeLaLista(de, ver);
   }, [de, ver]);
-  useEffect(() => {
-    const llegada = tomarAvisoPara(RUTA);
-    if (llegada) setAviso(llegada);
-  }, []);
 
   const todas = useMemo<EnLaLista[]>(
     () => [
@@ -87,19 +83,14 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
 
   return (
     <>
-      {aviso ? (
-        <AvisoFlotante onCerrar={() => setAviso(null)}>
-          <p>{aviso}</p>
-        </AvisoFlotante>
-      ) : null}
+      <Aviso aviso={aviso} alCerrar={cerrar} />
       <CabezaDePlantillas actual={RUTA}>
         <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(de, v))} />
-        <button type="button" className="be-boton" disabled={editor.abriendo || sinArea} onClick={() => void editor.nueva()}>
+        <button type="button" className="be-boton" disabled={sinArea} onClick={() => setVentana('nueva')}>
           <Icono nombre="mas" tamano={18} />
-          {editor.abriendo ? 'Abriendo…' : 'Nueva plantilla'}
+          Nueva plantilla
         </button>
       </CabezaDePlantillas>
-      {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
 
       <section aria-labelledby="titulo-de-la-lista">
         <h2 id="titulo-de-la-lista" className="visualmente-oculto">
@@ -115,11 +106,11 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
         {seVen.length > 0 || conSinTerminar.length > 0 || leyendo ? (
           <ul className="be-tapas" aria-busy={leyendo || undefined}>
             {conSinTerminar.map((p) => (
-              <TapaSinTerminar key={p.draftId} preparacion={p} href={hrefDelEditor(p.draftId, DESDE_LA_NUEVA)} />
+              <TapaSinTerminar key={p.draftId} token={token} sesionPerdida={sesionPerdida} preparacion={p} href={hrefDelEditor(p.draftId, DESDE_LA_NUEVA)} />
             ))}
             {seVen.map((p) =>
               p.de === 'BE' ? (
-                <TapaDeBe key={p.clave} token={token} sesionPerdida={sesionPerdida} plantilla={p.be} href={`${RUTA}?be=${encodeURIComponent(p.be.key)}`} favorita={favoritas.has(p.clave)} alAlternar={() => alternar(p.clave)} />
+                <TapaDeBe key={p.clave} token={token} sesionPerdida={sesionPerdida} plantilla={p.be} href={hrefDeUnaDeBe(p.be.key)} favorita={favoritas.has(p.clave)} alAlternar={() => alternar(p.clave)} />
               ) : (
                 <TapaPropia
                   key={p.clave}
@@ -127,7 +118,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
                   sesionPerdida={sesionPerdida}
                   plantilla={p.tuya}
                   preparacion={cambiosDe(preparaciones, p.tuya.templateId)}
-                  href={`${RUTA}?plantilla=${encodeURIComponent(p.tuya.templateId)}`}
+                  href={hrefDeUnaPropia(p.tuya.templateId)}
                   favorita={favoritas.has(p.clave)}
                   alAlternar={() => alternar(p.clave)}
                 />
@@ -159,6 +150,8 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
         ) : null}
       </section>
       <Comparar token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hay={paraComparar} />
+      {ventana === 'nueva' ? <VentanaDeUnaNueva token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} {...paraComparar} alElegirUnaDeBe={setVentana} alCerrar={() => setVentana(null)} /> : null}
+      {ventana && ventana !== 'nueva' ? <VentanaDeCopia token={token} sesionPerdida={sesionPerdida} plantilla={ventana} alCerrar={() => setVentana(null)} /> : null}
     </>
   );
 }

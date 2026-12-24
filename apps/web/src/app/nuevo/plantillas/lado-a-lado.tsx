@@ -15,7 +15,7 @@ import { useDetalleDeLaPlantilla, useLosEjercicios, useLosMovimientos, type Sesi
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
-import { FlechaLlena } from '../piezas/dibujos';
+import { ClaveDeLasFlechas, Flecha } from '../piezas/flecha';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { Mariposa, TiemposDeLaSemana } from './instrumentos';
@@ -235,19 +235,8 @@ function ListaDeEjercicios({ titulo, lista, foto }: { titulo: string; lista: rea
   );
 }
 
-const DICE_LA_FLECHA = { bastante: 'bastante más', 'un-poco': 'un poco más' } as const;
-function Flecha({ cuanto }: { cuanto: 'bastante' | 'un-poco' }) {
-  return (
-    <span className="be-flecha" data-cuanto={cuanto}>
-      <FlechaLlena />
-      <span className="visualmente-oculto">, {DICE_LA_FLECHA[cuanto]}</span>
-    </span>
-  );
-}
-
 type LadoListo = Extract<UnLado, { tipo: 'lista' }>;
 function CaraACara({ a, b, filas }: { a: LadoListo; b: LadoListo; filas: readonly FilaDeLaComparacion[] }) {
-  const hayFlechas = filas.some((f) => f.mas);
   return (
     <div className="be-vs__tabla">
       <table>
@@ -291,16 +280,7 @@ function CaraACara({ a, b, filas }: { a: LadoListo; b: LadoListo; filas: readonl
           ))}
         </tbody>
       </table>
-      {hayFlechas ? (
-        <p className="be-nota be-vs__clave" aria-hidden="true">
-          <span>
-            <Flecha cuanto="bastante" /> tiene bastante más
-          </span>
-          <span>
-            <Flecha cuanto="un-poco" /> un poco más
-          </span>
-        </p>
-      ) : null}
+      {filas.some((f) => f.mas) ? <ClaveDeLasFlechas /> : null}
     </div>
   );
 }
