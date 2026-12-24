@@ -113,8 +113,8 @@ Son tres cosas separadas:
 ### Sin pérdidas silenciosas
 
 Una pantalla con algo escrito y sin guardar lo declara (`useCambiosSinGuardar`, en `src/cambios-sin-guardar.tsx`).
-Salir por la barra, la cabecera, el avatar, el menú o el botón atrás pregunta antes, con el diálogo del sistema:
-«Seguir acá» o «Salir sin guardar». Lo que una pantalla hace por sí misma (registrar y pasar al detalle, ir a
+Salir por la barra, la cabecera, el avatar, el menú o el botón atrás pregunta antes, con la ventana de preguntas de la
+app (`src/preguntas.ts`), que es la misma en la APK y en la web: «Seguir acá» o «Salir sin guardar». Lo que una pantalla hace por sí misma (registrar y pasar al detalle, ir a
 Privacidad desde un aviso) lo decide esa pantalla, y que la sesión termine no pregunta.
 - Ir a la pantalla en la que ya se está (tocar su destino en la barra, o el avatar en Cuenta) no pregunta: no la
   desmonta ni pierde nada, solo sube.

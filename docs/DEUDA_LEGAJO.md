@@ -12325,3 +12325,78 @@ reescritura de Render no agrega encabezados al pedido reenviado.
 
 **Cómo se cierra.** Con un dominio propio, la app y la API pueden ir en subdominios del mismo sitio y la app le habla a
 la API directo, como el website. Antes de eso, medir con el primer despliegue qué IP ve la API desde la app web.
+
+## DL-249 — La línea de tiempo lee solo lo que le piden: `counts=matching` en API-DSH-04
+
+**Prioridad:** alta (la Vista general de la ficha responde 503 cuando la API está exigida; medición del 2026-12-22) ·
+API-DSH-04 y API-DSH-04-BUSQUEDA · DL-127 · WP-DASHBOARD-COMPRENSION (`since`) · 09 v0.11 §16 · **Estado:** programada en
+`api/linea-de-tiempo-lee-lo-pedido`, sin integrar · **Vuelve:** si otro cliente necesita los conteos del período junto con
+filtros, o cuando los conteos del período se puedan sacar sin leer todo.
+
+**Qué pasa.** La Vista general de la ficha pide la línea de tiempo cuatro veces: las tres notas recientes del equipo (un
+año), lo nuevo desde la última revisión de Nutrición y de Entrenamiento (un año, con `limit=1`: solo mira `sinceCounts`) y
+los conteos del período. Para responder cualquiera de las cuatro, la API leía todas las fuentes del período —un año de
+comidas y de sesiones— adentro de la transacción, porque `periodCounts` se define «antes de los filtros». Con la muestra
+local, 860 ms por pedido para devolver cero notas. Con la API exigida, esos pedidos pasan los 5 segundos de la transacción y
+terminan en 503.
+
+**Qué dice el 09 y por qué no alcanza.** `periodCounts` no admite `null` y cuenta el período entero (09 v0.11 §16);
+`sinceCounts`, que es una extensión de BE, también. A quien pide con filtros y no usa esos conteos lo obligan a esperar una
+lectura que después se descarta.
+
+**Opciones.**
+- **A (la programada).** Un parámetro optativo y aditivo, `counts=matching`: los dos conteos de la respuesta pasan a ser los
+  de lo que cumple los filtros, y la API lee solo las fuentes que los filtros de área y de tipo admiten. Sin el parámetro,
+  todo sigue igual. La forma de la respuesta no cambia.
+- **B.** Sacar los conteos del período de la base, con consultas de agregación. No sirve para todos: el rasgo «cantidades
+  distintas de lo indicado» sale de comparar cada comida con su opción, ingrediente por ingrediente, y la identidad de cada
+  ejercicio se arma con todas las sesiones del período.
+- **C.** Operaciones nuevas (una para las notas, otra para las novedades). Más contrato para lo mismo.
+
+**Provisorio en código (opción A).**
+- `apps/api/src/analisis/consultas.ts`: `counts` es un parámetro de la URL de API-DSH-04. Su único valor es `matching`;
+  otro es 400 `INVALID_FILTER`, antes del PDP. El cuerpo de la búsqueda no lo lleva.
+- `apps/api/src/analisis/analisis.controller.ts`: con el parámetro, cada fuente se lee solo si alguno de sus tipos puede
+  aparecer (`puedenAparecer`, en `packages/domain/src/linea-de-tiempo.ts`), y `periodCounts` y `sinceCounts` se calculan
+  sobre lo que cumple los filtros.
+- `apps/api/src/analisis/fuentes.ts`: con el parámetro y `since`, las comidas se leen si se registraron después del corte o
+  si tienen una rectificación, una corrección o una anulación posterior. Es un filtro previo, que puede traer de más y nunca
+  de menos: quien decide sigue siendo `novedadDesde`.
+- Las sesiones se leen siempre del período entero cuando su tipo puede aparecer: `exerciseKeys` se arma con todas.
+- **En dos pasos.** Este cambio lleva solo la API y el dominio. El website lo manda en un segundo cambio (rama
+  `web/linea-de-tiempo-pide-lo-justo`), que se integra **después** de que la API esté desplegada: la API de antes
+  rechaza un parámetro que no conoce con 400, y el website y la API se despliegan por separado. Son diez pedidos que no
+  usan los conteos del período: las notas del equipo, las novedades del Resumen y del cajón, los hitos de las revisiones,
+  lo citable de una nota, los registros y el contraste de Nutrición, la cinta de los gráficos, los días cargados después y
+  los hitos de «Analizar». Los que sí los usan (el Resumen, Información y la Línea de tiempo) siguen igual.
+- La app del teléfono no usa esta operación.
+
+**Lo que no cambia.** Sin el parámetro, la respuesta es la de siempre. Con él, las entradas, `totalMatching` y la paginación
+son las mismas: solo cambian los dos conteos.
+
+**Medición** (2026-12-22, muestra local, website y API compilados; la misma página, con el parámetro y sin él):
+- **Sin exigir nada** (3 cargas): los cuatro pedidos pasan de 834-866 ms a 229 (notas), 359 y 397 (novedades) y 475 ms
+  (conteos del período, que no lleva el parámetro y baja porque los otros tres ya no compiten con él). La página termina en
+  1,1 s; antes, en 1,6.
+- **Con 20 ms de demora en cada ida y vuelta a la base** (5 cargas): de 6,4-7,0 s a 2,8 (notas), 4,1 y 4,4 (novedades) y
+  5,6 s (conteos).
+- **Con la API en un núcleo compartido con otros tres procesos** (5 cargas): de 3,3-4,2 s a 2,4-3,4 s.
+- **Junto con la lectura en lote de las sesiones** (`api/sesiones-en-lote`), con el núcleo compartido: de 2 cargas de 5 con
+  503 en la línea de tiempo a ninguna de 5.
+- Las mediciones exigidas se hicieron con la máquina ocupada también en otra tarea, en prioridad baja: sirven para comparar
+  con el parámetro y sin él, no como tiempos absolutos.
+
+**Lo que queda.** El pedido de los conteos del período sigue leyendo todo: es el más lento de los cuatro. Achicarlo es la
+opción B, para los conteos que sí se pueden sacar de la base.
+
+**Pruebas.** `test/integration/soporte-linea-de-tiempo.ts` compara la respuesta con el parámetro y sin él para cada tipo,
+cada área, varias combinaciones y un corte en cada instante en que se registró o cambió algo (el instante exacto y un
+milisegundo antes). Se usa en los escenarios de comidas (rectificada, anulada y cargada tarde), sesiones, tomas, notas y
+formularios. `analisis.int-spec.ts` además cuenta lo que se lee: por las notas, ninguna comida; desde un corte, solo las que
+cambiaron. En el dominio, `puedenAparecer` se contrasta con `cumpleFiltros` para cada tipo y cada filtro.
+
+**Revisión antes de publicar** (un segundo agente, intentando refutarlo): 3.971 consultas con el parámetro y sin él contra
+un cálculo independiente, con los 17 tipos, tres áreas, un alcance revocado y un seguimiento cerrado: ninguna diferencia.
+Lo que encontró: el orden de despliegue (por eso los dos pasos); que las pruebas no tenían una revisión adentro del
+período (se sumó en `comprension.int-spec.ts`); que todavía no cubren un seguimiento cerrado ni una sesión corregida; y
+que `docs/api/openapi.json` no declara `counts` (tampoco declaraba `since`).

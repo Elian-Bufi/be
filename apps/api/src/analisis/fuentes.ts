@@ -80,10 +80,20 @@ export function vigenciasEnElPeriodo(versiones: readonly VersionActivada[], domi
 /**
  * Los registros de comida del período en su modelo v2 (DL-121), **con los anulados**: la línea de tiempo los muestra
  * marcados y las proyecciones los excluyen del agregado y los cuentan aparte.
+ *
+ * Con `nuevosDesde` (DL-249), solo los que pueden traer algo nuevo desde ese instante: registrados después, o antes y
+ * rectificados, corregidos o anulados después. Es lo que mira `novedadDesde`, que es quien decide sobre lo leído: acá se
+ * puede traer de más, nunca de menos.
  */
-export async function registrosDeComidaDelPeriodo(tx: Tx, profesionalId: string, asesoradoId: string, desde: string, hasta: string): Promise<RegistroDeComida[]> {
+export async function registrosDeComidaDelPeriodo(tx: Tx, profesionalId: string, asesoradoId: string, desde: string, hasta: string, nuevosDesde: string | null = null): Promise<RegistroDeComida[]> {
+  const despues = nuevosDesde === null ? null : { momentoDeRegistro: { gt: new Date(nuevosDesde) } };
   const filas = await tx.ingestaNutricional.findMany({
-    where: { asesoradoId, versionDePlan: { plan: { profesionalId } }, fechaLocal: { gte: comoFecha(desde), lte: comoFecha(hasta) } },
+    where: {
+      asesoradoId,
+      versionDePlan: { plan: { profesionalId } },
+      fechaLocal: { gte: comoFecha(desde), lte: comoFecha(hasta) },
+      ...(despues ? { OR: [despues, { rectificaciones: { some: despues } }, { correcciones: { some: despues } }, { anulacion: { is: despues } }] } : {}),
+    },
     include: INCLUIR_REGISTRO,
     orderBy: [{ fechaLocal: 'asc' }, { momentoDeOcurrencia: 'asc' }, { id: 'asc' }],
   });

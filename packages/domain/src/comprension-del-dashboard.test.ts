@@ -7,7 +7,9 @@ import { test } from 'node:test';
 import {
   ConfiguracionDeAnalisisSchema,
   DIAS_DE_UN_PERIODO_RELATIVO,
+  DominioDeAnalisisSchema,
   ParametrosDePreguntaSchema,
+  TIPOS_DE_EVENTO,
   type EjercicioDelPeriodo,
   type EntradaDeLineaDeTiempo,
   type NovedadesDesde,
@@ -29,7 +31,7 @@ import {
   type EtapaDePlanificacion,
 } from './etapas-de-planificacion';
 import { comidaFrenteALoIndicado, contrasteDeLaComida, diferenciaDeLaFilaEnPalabras, filaEnPalabras, frenteALoIndicadoEnPalabras, TEXTO_DEL_MODO_DE_REGISTRO } from './contraste-de-comida';
-import { conteosDesde, cumpleFiltros, novedadDesde } from './linea-de-tiempo';
+import { conteosDesde, cumpleFiltros, DOMINIO_DE_TIPO_DE_EVENTO, novedadDesde, puedenAparecer } from './linea-de-tiempo';
 import { definicionAntropometrica, definicionDeMetrica, MAXIMO_DE_METRICAS, type DefinicionDeMetrica } from './metricas-del-analisis';
 import { PREGUNTAS_PROFESIONALES, requisitosDe, resolverPregunta, traeSeleccionesDelAsesorado, type ContextoDeLaPregunta } from './preguntas-profesionales';
 import { coberturaBreve, compararPeriodos, huecosDelRango, partesDeLaCobertura, resumirPeriodo } from './series-del-analisis';
@@ -124,6 +126,24 @@ test('los conteos desde el corte separan clase, dominio y tipo, y el filtro deja
     entradas.filter((e) => cumpleFiltros(e, { dominios: ['NUTRITION'], novedadesDesde: CORTE })).map((e) => e.timelineEntryId),
     ['meal:1', 'meal:2', 'meal:3'],
   );
+});
+
+test('DL-249: una fuente se saltea solo si los filtros de área y de tipo descartan todas sus entradas', () => {
+  // Con cada tipo de evento y cada filtro, `puedenAparecer` dice lo mismo que probar `cumpleFiltros` con esa entrada en cada
+  // área en la que puede estar: un tipo sin área fija (una nota, un seguimiento, un formulario) puede ser de cualquiera.
+  const areas = DominioDeAnalisisSchema.options;
+  for (const eventType of TIPOS_DE_EVENTO) {
+    const fija = DOMINIO_DE_TIPO_DE_EVENTO[eventType];
+    const posibles = (fija === null ? areas : [fija]).map((domain) => entrada('1', { eventType, domain }));
+    for (const tipos of [undefined, [], [eventType], TIPOS_DE_EVENTO.filter((t) => t !== eventType)]) {
+      for (const dominios of [undefined, [], ...areas.map((a) => [a])]) {
+        assert.equal(puedenAparecer([eventType], { tipos, dominios }), posibles.some((e) => cumpleFiltros(e, { tipos, dominios })), `${eventType} · tipos ${tipos?.length} · áreas ${dominios}`);
+      }
+    }
+  }
+  // Una fuente con varios tipos se lee si alguno puede aparecer.
+  assert.equal(puedenAparecer(['FOLLOW_UP_OPENED', 'FOLLOW_UP_CLOSED'], { tipos: ['FOLLOW_UP_CLOSED'] }), true);
+  assert.equal(puedenAparecer(['FOLLOW_UP_OPENED', 'FOLLOW_UP_CLOSED'], { tipos: ['MEAL_RECORDED'] }), false);
 });
 
 // ─── Etapas de planificación (eje 4) ────────────────────────────────────────────────────────────

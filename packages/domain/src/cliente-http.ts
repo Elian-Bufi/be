@@ -202,11 +202,16 @@ export type FiltroDeLineaDeTiempo = {
   readonly exerciseId?: string;
   /** El instante de un corte (la última revisión de un área): lo nuevo desde entonces (WP-DASHBOARD-COMPRENSION). */
   readonly since?: string;
+  /**
+   * `matching` (DL-249): los conteos de la respuesta son de lo que cumple los filtros y no del período, y la API lee solo
+   * eso. Va en todo pedido con filtros que no use `periodCounts`: sin él, pedir tres notas lee un año de comidas.
+   */
+  readonly counts?: 'matching';
   readonly limit?: string;
   readonly cursor?: string;
 };
 
-const CLAVES_DE_LA_LINEA_DE_TIEMPO = ['periodStart', 'periodEnd', 'domain', 'type', 'state', 'quality', 'late', 'planVersionId', 'exerciseId', 'since', 'limit', 'cursor'] as const satisfies readonly (keyof FiltroDeLineaDeTiempo)[];
+const CLAVES_DE_LA_LINEA_DE_TIEMPO = ['periodStart', 'periodEnd', 'domain', 'type', 'state', 'quality', 'late', 'planVersionId', 'exerciseId', 'since', 'counts', 'limit', 'cursor'] as const satisfies readonly (keyof FiltroDeLineaDeTiempo)[];
 
 /** Los parámetros de API-PRJ-01, ya como texto de la consulta. */
 export type FiltroDeProyeccion = {

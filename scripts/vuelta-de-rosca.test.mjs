@@ -989,6 +989,8 @@ test('TEST-AV2-027 · arriba de todo, transparente; con contenido detrás, un fo
  * la historia anterior (DL-175, HA-T16) es uno más de los diálogos.
  */
 const OPACO_POR_DECISION = [
+  // Las preguntas de la app («¿Salir sin guardar?») son un diálogo más, centrado y opaco.
+  'anfitrion-de-preguntas.tsx · dialogo',
   'campos-de-formulario.tsx · chip',
   'campos-de-formulario.tsx · renglon',
   'cuenta.tsx · dialogo',
