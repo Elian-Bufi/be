@@ -26,6 +26,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { api } from '../lib/api';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { horaDelDia } from '../lib/formato';
+import { crearPase, usePase } from '../lib/pase-de-la-compuerta';
 import { alEnviarUnCodigo, borradoDelPortapapeles, claveEnGrupos, claveParaCopiar, pasoDelSegundoFactor, restoDelEnlaceOtpauth, type PasoDelSegundoFactor } from '../lib/segundo-factor-del-profesional';
 import { EsperandoSesion, useSesion } from '../lib/sesion';
 import { useSesionPerdida } from '../lib/sesion-requerida';
@@ -40,7 +41,7 @@ const C = COPY_SEGUNDO_FACTOR_DEL_PROFESIONAL;
 const hora = (iso: string): string => horaDelDia(new Date(iso));
 
 /** La sesión a la que API-MFA-01 ya le dijo que puede seguir: con ella, esta pestaña no vuelve a preguntar. */
-let verificada: string | null = null;
+const verificada = crearPase();
 
 /**
  * La carga rápida (2026-12-09; revisión del PR 389): la compuerta de afuera pide el estado apenas los roles dicen que la
@@ -54,7 +55,7 @@ let preguntadoPor: string | null = null;
 const VIGENCIA_DE_LO_ADELANTADO_MS = 60_000;
 
 export function adelantarElSegundoFactor(token: string): void {
-  if (token === verificada || token === preguntadoPor || adelantado?.token === token) return;
+  if (token === verificada.leer() || token === preguntadoPor || adelantado?.token === token) return;
   adelantado = { token, en: Date.now(), promesa: api.segundoFactorDeLaSesion(token) };
 }
 
@@ -73,6 +74,7 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
   const { sesion, restaurando } = useSesion();
   const token = sesion?.token ?? null;
   const { sesionPerdida } = useSesionPerdida(ruta);
+  const yaPaso = usePase(verificada);
   const [lectura, setLectura] = useState<Lectura | null>(null);
   const [saliendo, setSaliendo] = useState(false);
   const [vuelta, setVuelta] = useState(0);
@@ -91,7 +93,7 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
   }, []);
 
   useEffect(() => {
-    if (!token || token === verificada) return;
+    if (!token || token === verificada.leer()) return;
     let vigente = true;
     setLectura(null);
     void (tomarLoAdelantado(token) ?? api.segundoFactorDeLaSesion(token)).then((r) => {
@@ -101,7 +103,7 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
         alPerderLaSesion(r);
         return;
       }
-      if (paso.tipo === 'seguir') verificada = token;
+      if (paso.tipo === 'seguir') verificada.poner(token);
       setLectura({ para: token, paso });
     });
     return () => {
@@ -116,17 +118,17 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
     if (!token) return;
     let vigente = true;
     const revisar = () => {
-      if (verificada !== token || document.visibilityState !== 'visible') return;
+      if (verificada.leer() !== token || document.visibilityState !== 'visible') return;
       void api.segundoFactorDeLaSesion(token).then((r) => {
-        if (!vigente || verificada !== token) return;
+        if (!vigente || verificada.leer() !== token) return;
         const nuevo = pasoDelSegundoFactor(r);
         if (nuevo.tipo === 'seguir' || nuevo.tipo === 'sin-respuesta') return;
         if (nuevo.tipo === 'sesion') {
           alPerderLaSesion(r);
           return;
         }
-        verificada = null;
         setLectura({ para: token, paso: nuevo });
+        verificada.poner(null);
       });
     };
     revisar();
@@ -137,7 +139,7 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
     };
   }, [token, ruta, alPerderLaSesion]);
 
-  const paso: PasoDelSegundoFactor | null = token === null ? null : token === verificada ? { tipo: 'seguir' } : lectura?.para === token ? lectura.paso : null;
+  const paso: PasoDelSegundoFactor | null = token === null ? null : token === yaPaso ? { tipo: 'seguir' } : lectura?.para === token ? lectura.paso : null;
   const sinRespuesta = paso?.tipo === 'sin-respuesta';
   useEffect(() => {
     if (!sinRespuesta) return;

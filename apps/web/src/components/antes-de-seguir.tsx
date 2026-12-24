@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { api, type Resultado } from '../lib/api';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { alGuardarElNombre, errorDelNombre, pasoQueSigue, yaSeGuardo, type PasoQueSigue } from '../lib/nombre-y-apellido';
+import { crearPase, usePase } from '../lib/pase-de-la-compuerta';
 import { EsperandoSesion, useSesion } from '../lib/sesion';
 import { useSesionPerdida } from '../lib/sesion-requerida';
 import { Encabezado } from './encabezado';
@@ -36,11 +37,8 @@ import { CampoDeNombreYApellido } from './nombre-y-apellido';
 
 type Espacio = 'cuenta' | 'pro';
 
-/**
- * La sesión a la que API-ACC-07 ya le dijo que no falta nada: con ella, esta pestaña no vuelve a preguntar. Vive en la
- * memoria de la pestaña, como la sesión; otra sesión (otro token) pregunta de nuevo.
- */
-let sinPendientes: string | null = null;
+/** La sesión a la que API-ACC-07 ya le dijo que no falta nada: con ella, esta pestaña no vuelve a preguntar. */
+const sinPendientes = crearPase();
 
 /** Lo que respondió API-ACC-07 y para qué sesión: una respuesta de otra sesión no cuenta. */
 type Lectura = { readonly para: string; readonly paso: PasoQueSigue };
@@ -50,6 +48,7 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
   const { sesion, restaurando } = useSesion();
   const token = sesion?.token ?? null;
   const { sesionPerdida } = useSesionPerdida(ruta);
+  const yaPaso = usePase(sinPendientes);
   const [lectura, setLectura] = useState<Lectura | null>(null);
   const [saliendo, setSaliendo] = useState(false);
   const [vuelta, setVuelta] = useState(0);
@@ -66,7 +65,7 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
   const preguntarDeNuevo = useCallback(() => setVuelta((n) => n + 1), []);
 
   useEffect(() => {
-    if (!token || token === sinPendientes) return;
+    if (!token || token === sinPendientes.leer()) return;
     let vigente = true;
     setLectura(null);
     void api.loQueFaltaParaSeguir(token).then((r) => {
@@ -76,7 +75,7 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
         alPerderLaSesion(r);
         return;
       }
-      if (paso.tipo === 'seguir') sinPendientes = token;
+      if (paso.tipo === 'seguir') sinPendientes.poner(token);
       setLectura({ para: token, paso });
     });
     return () => {
@@ -84,7 +83,7 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
     };
   }, [token, vuelta, alPerderLaSesion]);
 
-  const paso: PasoQueSigue | null = token === null ? null : token === sinPendientes ? { tipo: 'seguir' } : lectura?.para === token ? lectura.paso : null;
+  const paso: PasoQueSigue | null = token === null ? null : token === yaPaso ? { tipo: 'seguir' } : lectura?.para === token ? lectura.paso : null;
 
   // Sin conexión no se deja pasar: se reintenta al tocar «Reintentar» o, solo, cuando vuelve la conexión.
   const sinRespuesta = paso?.tipo === 'sin-respuesta';
