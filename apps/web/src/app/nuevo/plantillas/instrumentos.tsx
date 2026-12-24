@@ -10,6 +10,7 @@ import { useId, type ReactNode } from 'react';
 import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
 import { Corre } from '../piezas/corre';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import { useMedida } from '../piezas/usar-medida';
 import { conVariables } from '../piezas/variables';
 import { RAYA, type ParDeSeries } from './comparacion';
@@ -128,7 +129,7 @@ export function TiemposDeLaSemana({ semanas }: { semanas: readonly { readonly cl
     <div className="be-tiempos">
       {deCadaUna.map((s) => (
         <section key={s.clave} aria-label={s.nombre}>
-          <h3>{s.nombre}</h3>
+          <h3>{sinAbrirConElPunto(s.nombre)}</h3>
           {s.total === null ? (
             <p className="be-nota">{s.sesiones.length === 0 ? 'Todavía sin ejercicios.' : 'No indica los descansos: su tiempo no se puede estimar.'}</p>
           ) : (

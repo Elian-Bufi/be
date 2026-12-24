@@ -34,7 +34,7 @@ const deCorrido = (texto) => texto.replaceAll(' ', ' ');
 
 // ─── Una plantilla de ejemplo ─────────────────────────────────────────────────────────────────
 
-const NOMBRES = { banca: 'Press de banca', sentadilla: 'Sentadilla', curl: 'Curl', soga: 'Extensión con soga', bici: 'Bicicleta', plancha: 'Plancha', perro: 'Bird dog' };
+const NOMBRES = { banca: 'Press de banca', sentadilla: 'Sentadilla', curl: 'Curl', soga: 'Extensión con soga', bici: 'Bicicleta', plancha: 'Plancha', perro: 'Bird dog', remo: 'Remo', jalon: 'Jalón', face: 'Face pull', prensa: 'Prensa', muerto: 'Peso muerto', puente: 'Puente' };
 const CATALOGO = Object.fromEntries(Object.entries(NOMBRES).map(([id, exerciseName]) => [`v-${id}`, { exerciseId: id, exerciseName, available: true }]));
 const ZONAS = new Map(
   Object.entries({
@@ -387,6 +387,44 @@ test('en una sesión, cada ejercicio cuelga de uno solo de sus músculos y los o
   assert.deepEqual(cuelgan.sort(), [['Press de banca', 'pectoral'], ['Sentadilla', 'cuadriceps']]);
   assert.deepEqual(rotulos.find((r) => r.zona === 'gluteos').tambien.map((e) => e.nombre), ['Sentadilla']);
   assert.ok(!rotulos.some((r) => r.zona === 'triceps'), 'los que acompañan no llevan rótulo');
+});
+
+const todosPrincipales = (...zonas) => zonas.map((zoneId) => ({ zoneId, role: 'PRIMARY' }));
+const DE_VARIOS = new Map([
+  ['remo', todosPrincipales('dorsal', 'trapecio', 'romboides')],
+  ['jalon', todosPrincipales('dorsal', 'trapecio', 'romboides')],
+  ['face', todosPrincipales('deltoides', 'romboides')],
+  ['sentadilla', todosPrincipales('cuadriceps', 'gluteos')],
+  ['prensa', todosPrincipales('cuadriceps', 'gluteos')],
+  ['curl', todosPrincipales('biceps')],
+  ['muerto', todosPrincipales('dorsal', 'isquios')],
+  ['puente', todosPrincipales('gluteos', 'erectores')],
+]);
+const lazosDe = (...ids) => R.lazosDe(R.rotulosDeLaSesion(leerUna(ids.map((id) => ej(id, [de(8)]))), DE_VARIOS));
+
+test('el mismo ejercicio en otro músculo se une con una línea: de su lado, un corchete; en la otra figura, un arco', () => {
+  const { corchetes, arcos } = lazosDe('remo', 'sentadilla', 'prensa', 'curl');
+  assert.deepEqual(
+    corchetes.map((c) => [c.vista, c.musculos.map((m) => m.zona), c.ejercicios.map((e) => [e.ejercicio.nombre, e.casa.zona])]),
+    [['POSTERIOR', ['trapecio', 'romboides'], [['Remo', 'dorsal']]]],
+  );
+  assert.deepEqual(arcos.map((a) => [a.musculos.map((m) => m.zona), a.ejercicios.map((e) => e.nombre)]), [[['cuadriceps', 'gluteos'], ['Sentadilla', 'Prensa']]], 'aunque los unan dos ejercicios, es uno solo');
+});
+
+test('los que trabajan los mismos músculos comparten el corchete, y el que abarca a otro va por afuera', () => {
+  const carriles = (...ids) => lazosDe(...ids).corchetes.map((c) => [c.ejercicios.map((e) => e.ejercicio.nombre), c.carril]);
+  assert.deepEqual(carriles('remo', 'face', 'jalon'), [[['Face pull'], 0], [['Remo', 'Jalón'], 1]]);
+  assert.deepEqual(carriles('muerto', 'puente'), [[['Puente'], 0], [['Peso muerto'], 1]], 'aunque el largo venga antes');
+  const semana = plantilla(fase('Base', [sesion('A', [ej('remo', [de(8)])])])).semanas[0];
+  assert.deepEqual(R.lazosDe(R.rotulosDeLaSemana(semana, DE_VARIOS, () => '')), { corchetes: [], arcos: [] }, 'en la semana no cuelgan ejercicios');
+});
+
+test('un corchete llega a todas sus puntas, y mientras falte medir una no se dibuja', () => {
+  const trazo = R.trazoDelCorchete([[300, 40], [280, 90], [310, 10]], 350);
+  assert.ok(trazo.startsWith('M310.0 10.0H') && trazo.endsWith('M300.0 40.0H350.0') && trazo.includes('90.0H280.0'), trazo);
+  assert.match(R.trazoDelCorchete([[-300, 40], [-280, 90]], -350), /^M-300\.0 40\.0H-343\.0Q-350\.0 /, 'del otro lado, dobla para el otro lado');
+  assert.equal(R.trazoDelCorchete([[300, 40], [280, 90], null], 350), '');
+  assert.equal(R.trazoDelCorchete([[300, 40]], 350), '');
 });
 
 test('en la semana, cada músculo dice cuántas series lleva y qué días', () => {

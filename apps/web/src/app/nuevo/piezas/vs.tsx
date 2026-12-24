@@ -71,9 +71,6 @@ export function ClaveDelVs({ filas }: { filas: readonly Pick<FilaDelVs, 'mas' | 
   );
 }
 
-/** «Vegetariana · descenso gradual»: si el nombre se parte, el punto queda con lo de antes y no abre el renglón. */
-const sinAbrirConElPunto = (cabeza: ReactNode): ReactNode => (typeof cabeza === 'string' ? cabeza.replaceAll(' · ', '\u00a0· ') : cabeza);
-
 export function CaraACara({
   que,
   cabezas,
@@ -100,11 +97,11 @@ export function CaraACara({
         <thead>
           <tr>
             <th scope="col" colSpan={2}>
-              {sinAbrirConElPunto(cabezas[0])}
+              {cabezas[0]}
             </th>
             <td aria-hidden="true">vs</td>
             <th scope="col" colSpan={2}>
-              {sinAbrirConElPunto(cabezas[1])}
+              {cabezas[1]}
             </th>
           </tr>
         </thead>

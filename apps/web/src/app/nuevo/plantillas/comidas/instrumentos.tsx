@@ -13,6 +13,7 @@ import { iconoDelAlimento } from '@be/domain';
 import { useId, useMemo, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { FotoDeLaReceta, type FotoDelPlato } from '../../piezas/foto';
+import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
 import type { useMirar } from '../../piezas/usar-mirar';
 import { useMedida } from '../../piezas/usar-medida';
 import { conVariables } from '../../piezas/variables';
@@ -476,7 +477,7 @@ export function PlatosDeUnLado({ nombre, tono, comidas, mirada, mira, tope, foto
   const seVen = mirada === null ? comidas : comidas.filter((c) => c.clave === mirada);
   return (
     <section className="be-platos" data-tono={tono}>
-      <h4>{nombre}</h4>
+      <h4>{sinAbrirConElPunto(nombre)}</h4>
       <ul>
         {seVen.flatMap((c) => {
           if (!c.comida || c.comida.opciones.length === 0) {

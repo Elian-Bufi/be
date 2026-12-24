@@ -1722,6 +1722,13 @@
   stroke-width: 1px;
 }
 
+/* El mismo ejercicio en otro músculo: punteada, para que no se confunda con la que señala. */
+.be-lamina__lineas path.be-lamina__lazo {
+  stroke-dasharray: 1.5 4.5;
+  stroke-linecap: round;
+  stroke-width: 1.25px;
+}
+
 .be-lamina__lineas path.be-lamina__sombra {
   stroke: color-mix(in srgb, var(--fondo) 60%, transparent);
   stroke-width: 3px;
@@ -1767,7 +1774,8 @@
   inset-inline: 0;
 }
 
-.be-rotulo[data-encendido='no'] {
+.be-rotulo[data-encendido='no'],
+.be-rotulo__ejercicio[data-encendido='no'] {
   opacity: 0.5;
 }
 
@@ -1822,6 +1830,7 @@
   align-items: center;
   gap: 0.75rem;
   margin-top: 0.25rem;
+  transition: opacity var(--be-rapido);
 }
 
 .be-rotulo__ejercicio + .be-rotulo__ejercicio {
@@ -1947,7 +1956,7 @@
   white-space: nowrap;
 }
 
-.be-planilla thead th:first-child {
+.be-planilla:not([data-angosta]) thead th:first-child {
   width: 38%;
 }
 
@@ -2020,7 +2029,8 @@
   container-type: inline-size;
 }
 
-.be-planilla__bloque th > span {
+.be-planilla__bloque th > span,
+.be-planilla[data-angosta] .be-planilla__ejercicio > div {
   display: inline-block;
   position: sticky;
   left: 0;
@@ -2031,9 +2041,28 @@
   border-top-color: transparent;
 }
 
-.be-planilla tbody[data-en-bloque] .be-planilla__ejercicio {
+.be-planilla tbody[data-en-bloque] .be-planilla__ejercicio,
+.be-planilla[data-angosta] tbody[data-en-bloque] td:first-child {
   padding-inline-start: 1rem;
   box-shadow: inset 1px 0 0 var(--be-linea-fuerte);
+}
+
+/* El nombre arriba y sus números debajo: entre uno y otro, menos aire que entre dos ejercicios. */
+.be-planilla[data-angosta] .be-planilla__ejercicio {
+  padding-block: 0.75rem 0.25rem;
+  padding-inline-end: 0;
+}
+
+.be-planilla[data-angosta] .be-planilla__ejercicio > div {
+  display: inline-flex;
+}
+
+.be-planilla[data-angosta] td {
+  padding: 0.125rem 0.75rem 0.125rem 0;
+}
+
+.be-planilla[data-angosta] tr:last-child > td {
+  padding-bottom: 0.75rem;
 }
 
 /* ─── Cada sesión, en su tiempo ────────────────────────────────────────────────────────────────────────────────── */

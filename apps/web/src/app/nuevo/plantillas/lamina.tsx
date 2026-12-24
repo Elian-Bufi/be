@@ -3,6 +3,8 @@
 /**
  * La lámina: qué trabaja una sesión, o la semana entera, sobre el cuerpo. Cada músculo lleva su nombre al costado, unido con
  * una línea, y de él cuelgan los ejercicios que lo trabajan (`rotulos.ts`).
+ * - **El mismo ejercicio en otro músculo** se une con una línea punteada, sin escribirlo: si el músculo está de su lado, por
+ *   afuera de los rótulos; si está en la otra figura, de un cuerpo al otro.
  * - **Pasar por un ejercicio o por un músculo** deja encendido solo lo suyo y lo dice abajo en palabras; tocarlo lo deja así.
  * - De una sesión, el color dice el papel: fuerte, los principales; suave, los que acompañan. De la semana, cuántas series.
  * - En una pantalla angosta no entran las líneas: el cuerpo va arriba y los rótulos, en una lista.
@@ -17,7 +19,7 @@ import { EscalaDePapeles, EscalaDeSeries } from '../piezas/matriz';
 import { useMedida } from '../piezas/usar-medida';
 import { useMirar } from '../piezas/usar-mirar';
 import { enSeries, loQueSeHace, matrizDeLaSemana, type EjercicioLeido, type SemanaLeida, type ZonasDeLosEjercicios } from './lectura';
-import { acomodar, musculosDe, musculosDeTodos, quienesTrabajan, rotulosDeLaSemana, rotulosDeLaSesion, VISTAS, type Rotulo } from './rotulos';
+import { acomodar, lazosDe, musculosDe, musculosDeTodos, quienesTrabajan, rotulosDeLaSemana, rotulosDeLaSesion, trazoDelArco, trazoDelCorchete, VISTAS, type Punto, type Rotulo } from './rotulos';
 import { nivelesDelCuerpo } from './tapa';
 
 const DE_QUE_LADO = { ANTERIOR: 'De frente', POSTERIOR: 'De espalda' } as const;
@@ -30,6 +32,8 @@ const ROTULO = { min: 12, max: 20 } as const;
 /** Desde el borde del rótulo hasta donde empieza la línea, y desde su comienzo hasta la mitad del nombre. */
 const AIRE = 0.625;
 const MITAD_DEL_NOMBRE = 0.75;
+/** Los corchetes: a cuánto pasan de la letra más larga, cuánto se separan entre ellos y el aire hasta los nombres que unen. */
+const CORCHETE = { deLaLetra: 1.5, entreCarriles: 0.5, delNombre: 0.5 } as const;
 const entre = (min: number, valor: number, max: number): number => Math.min(max, Math.max(min, valor));
 
 interface PorPapel {
@@ -48,11 +52,12 @@ const enCorto = (nombre: string): string => nombre.split(/ con | en |, /)[0].toL
 export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { semana: SemanaLeida; /** Qué sesión se mira; `null`, la semana entera. */ indice: number | null; ejercicios: LosEjercicios; token: string; sesionPerdida: SesionPerdida }) {
   const [ref, { ancho, rem, ventana }] = useMedida<HTMLDivElement>();
   const { mirado, tocar } = useMirar();
-  const [altos, setAltos] = useState<ReadonlyMap<string, number>>(new Map());
-  const alMedir = useCallback((clave: string, alto: number) => setAltos((antes) => (antes.get(clave) === alto ? antes : new Map(antes).set(clave, alto))), []);
+  const [medidas, setMedidas] = useState<ReadonlyMap<string, MedidaDelRotulo>>(new Map());
+  const alMedir = useCallback((clave: string, m: MedidaDelRotulo) => setMedidas((antes) => (JSON.stringify(antes.get(clave)) === JSON.stringify(m) ? antes : new Map(antes).set(clave, m))), []);
   const { zonas } = ejercicios;
   const sesion = indice === null ? null : (semana.sesiones[indice] ?? null);
   const rotulos = useMemo(() => (sesion ? rotulosDeLaSesion(sesion, zonas) : rotulosDeLaSemana(semana, zonas, cuandoYCuanto(semana.sesiones.length))), [semana, sesion, zonas]);
+  const lazos = useMemo(() => lazosDe(rotulos), [rotulos]);
 
   const elRotulo = rotulos.find((r) => `m:${r.clave}` === mirado) ?? null;
   const elEjercicio = sesion?.ejercicios.find((e) => `e:${e.clave}` === mirado) ?? null;
@@ -66,14 +71,33 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
   const hastaElBorde = (ENTRE_FIGURAS / 2) * rem + anchoDeLaFigura;
   const paraLasLineas = entre(LINEAS.min * rem, ancho * LINEAS.delAncho, LINEAS.max * rem);
   const libre = ancho / 2 - hastaElBorde - paraLasLineas;
-  const angosta = libre < ROTULO.min * rem;
-  const anchoDelRotulo = Math.min(ROTULO.max * rem, libre);
+  const paraLosCorchetes = VISTAS.map((v) => Math.max(0, ...lazos.corchetes.map((c) => (c.vista === v ? (CORCHETE.deLaLetra + c.carril * CORCHETE.entreCarriles) * rem + 2 : 0))));
+  const angosta = libre - Math.max(...paraLosCorchetes) < ROTULO.min * rem;
+  const anchoDelRotulo = paraLosCorchetes.map((c) => Math.min(ROTULO.max * rem, libre - c));
   const porVista = VISTAS.map((v) => rotulos.filter((r) => r.vista === v));
-  const altosDe = (l: readonly Rotulo[]) => l.map((r) => altos.get(r.clave) ?? 0);
+  const altosDe = (l: readonly Rotulo[]) => l.map((r) => medidas.get(r.clave)?.alto ?? 0);
   const alto = Math.max(altoDeLaFigura + 1.5 * rem, ...porVista.map((l) => altosDe(l).reduce((a, b) => a + b, 0)));
   const arriba = (alto - altoDeLaFigura) / 2;
-  const puntoDe = (r: Rotulo): readonly [number, number] => [(r.vista === 'ANTERIOR' ? ancho / 2 - hastaElBorde : ancho / 2 + (ENTRE_FIGURAS / 2) * rem) + (anchoDeLaFigura * r.punto[0]) / 100, arriba + (altoDeLaFigura * r.punto[1]) / 100];
+  const puntoDe = (r: Rotulo): Punto => [(r.vista === 'ANTERIOR' ? ancho / 2 - hastaElBorde : ancho / 2 + (ENTRE_FIGURAS / 2) * rem) + (anchoDeLaFigura * r.punto[0]) / 100, arriba + (altoDeLaFigura * r.punto[1]) / 100];
   const desde = porVista.map((l) => acomodar(l.map((r) => puntoDe(r)[1] - MITAD_DEL_NOMBRE * rem), altosDe(l), alto));
+  // Los corchetes salen de donde termina cada nombre y van por afuera de la letra más larga de su lado. El del ejercicio que se
+  // mira va encima, encendido y solo con sus puntas.
+  const alCostado = (vista: Rotulo['vista'], largo: number) => ancho / 2 + (vista === 'ANTERIOR' ? -1 : 1) * (hastaElBorde + paraLasLineas + largo);
+  const masLarga = porVista.map((l) => Math.max(0, ...l.map((r) => medidas.get(r.clave)?.letra ?? 0)));
+  const puntaDe = (r: Rotulo, ejercicio: EjercicioLeido | null): Punto | null => {
+    const m = medidas.get(r.clave);
+    const suya = ejercicio ? m?.ejercicios[r.ejercicios.indexOf(ejercicio)] : m ? ([m.nombre, MITAD_DEL_NOMBRE * rem] as const) : null;
+    const i = VISTAS.indexOf(r.vista);
+    return suya ? [alCostado(r.vista, suya[0] + CORCHETE.delNombre * rem), desde[i][porVista[i].indexOf(r)] + suya[1]] : null;
+  };
+  const corchetes = lazos.corchetes.flatMap(({ vista, musculos, ejercicios: suyos, carril }) => {
+    const x = alCostado(vista, masLarga[VISTAS.indexOf(vista)] + (CORCHETE.deLaLetra + carril * CORCHETE.entreCarriles) * rem);
+    const camino = (cuales: typeof suyos) => trazoDelCorchete([...musculos.map((r) => puntaDe(r, null)), ...cuales.map((c) => puntaDe(c.casa, c.ejercicio))], x);
+    const clave = musculos.map((m) => m.clave).join('|');
+    const elQueSeMira = suyos.filter((s) => s.ejercicio === elEjercicio);
+    return [{ clave, camino: camino(suyos), encendido: false }, ...(elQueSeMira.length > 0 ? [{ clave: `${clave}|suyo`, camino: camino(elQueSeMira), encendido: true }] : [])];
+  });
+  const arcos = lazos.arcos.map((a, i) => ({ clave: a.musculos.map((m) => m.clave).join('~'), camino: trazoDelArco(puntoDe(a.musculos[0]), puntoDe(a.musculos[1]), i), encendido: elEjercicio !== null && a.ejercicios.includes(elEjercicio) }));
 
   return (
     <div>
@@ -81,6 +105,12 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
         <Cuerpo niveles={niveles} className="be-lamina__cuerpo" />
         {angosta ? null : (
           <svg className="be-lamina__lineas" width={ancho} height={alto} aria-hidden="true" focusable="false" data-mirando={mirado ? '' : undefined}>
+            {[...arcos, ...corchetes].map((l) => (
+              <g key={l.clave} data-encendida={l.encendido ? '' : undefined}>
+                <path className="be-lamina__sombra" d={l.camino} />
+                <path className="be-lamina__lazo" d={l.camino} />
+              </g>
+            ))}
             {porVista.map((l, i) =>
               l.map((r, j) => {
                 const hacia = i === 0 ? 1 : -1;
@@ -91,15 +121,15 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
           </svg>
         )}
         {porVista.map((l, i) => (
-          <ul key={VISTAS[i]} className="be-lamina__lado" data-lado={VISTAS[i]} aria-label={DE_QUE_LADO[VISTAS[i]]} style={angosta ? undefined : { width: anchoDelRotulo, [i === 0 ? 'right' : 'left']: ancho / 2 + hastaElBorde + paraLasLineas }}>
+          <ul key={VISTAS[i]} className="be-lamina__lado" data-lado={VISTAS[i]} aria-label={DE_QUE_LADO[VISTAS[i]]} style={angosta ? undefined : { width: anchoDelRotulo[i], [i === 0 ? 'right' : 'left']: ancho / 2 + hastaElBorde + paraLasLineas }}>
             {l.map((r, j) => (
-              <Medido key={r.clave} clave={r.clave} alMedir={alMedir} desde={angosta ? null : desde[i][j]} encendido={mirado ? seEnciende(r) : null}>
+              <Medido key={r.clave} clave={r.clave} vista={r.vista} alMedir={alMedir} desde={angosta ? null : desde[i][j]} encendido={mirado ? seEnciende(r) : null}>
                 <button className="be-rotulo__musculo" {...tocar(`m:${r.clave}`)}>
                   <strong>{r.nombre}</strong>
                   {r.dice ? <span>{r.dice}</span> : null}
                 </button>
                 {r.ejercicios.map((e) => (
-                  <button key={e.clave} className="be-rotulo__ejercicio" {...tocar(`e:${e.clave}`)}>
+                  <button key={e.clave} className="be-rotulo__ejercicio" data-encendido={elEjercicio && seEnciende(r) && e !== elEjercicio ? 'no' : undefined} {...tocar(`e:${e.clave}`)}>
                     <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(e.exerciseId)} />
                     <span>
                       <strong>{e.nombre}</strong>
@@ -110,7 +140,7 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
                     </span>
                   </button>
                 ))}
-                {r.tambien.length > 0 ? <p>también, con {enumerarZonas([...new Set(r.tambien.map((e) => enCorto(e.nombre)))])}</p> : null}
+                {r.tambien.length > 0 ? <p className={angosta ? undefined : 'visualmente-oculto'}>también, con {enumerarZonas([...new Set(r.tambien.map((e) => enCorto(e.nombre)))])}</p> : null}
               </Medido>
             ))}
           </ul>
@@ -135,18 +165,44 @@ export function LoQueSeHace({ ejercicio }: { ejercicio: EjercicioLeido }) {
   );
 }
 
+interface MedidaDelRotulo {
+  readonly alto: number;
+  /** Hasta dónde llega lo escrito, contando desde el borde que da al cuerpo: lo más largo, el nombre del músculo y el de cada ejercicio, con la altura de su mitad. */
+  readonly letra: number;
+  readonly nombre: number;
+  readonly ejercicios: readonly Punto[];
+}
+
 /** Un rótulo en su lugar, que avisa cuánto ocupa. */
-function Medido({ clave, alMedir, desde, encendido, children }: { clave: string; alMedir: (clave: string, alto: number) => void; desde: number | null; encendido: boolean | null; children: ReactNode }) {
+function Medido({ clave, vista, alMedir, desde, encendido, children }: { clave: string; vista: Rotulo['vista']; alMedir: (clave: string, m: MedidaDelRotulo) => void; desde: number | null; encendido: boolean | null; children: ReactNode }) {
   const ref = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {
     const n = ref.current;
     if (!n) return;
-    const medir = () => alMedir(clave, n.offsetHeight);
+    let sigue = true;
+    const medir = () => {
+      if (!sigue) return;
+      const caja = n.getBoundingClientRect();
+      const letraDe = (que: string) =>
+        [...n.querySelectorAll(que)].map((e): Punto => {
+          const suya = document.createRange();
+          suya.selectNodeContents(e);
+          const b = suya.getBoundingClientRect();
+          return [Math.round(vista === 'ANTERIOR' ? caja.right - b.left : b.right - caja.left), Math.round(b.top - caja.top + b.height / 2)];
+        });
+      const nombre = letraDe('.be-rotulo__musculo > *').map(([largo]) => largo);
+      const ejercicios = letraDe('.be-rotulo__ejercicio > span > strong');
+      alMedir(clave, { alto: n.offsetHeight, letra: Math.max(...nombre, ...[...ejercicios, ...letraDe('.be-lo-que-se-hace')].map(([largo]) => largo)), nombre: nombre[0], ejercicios });
+    };
     medir();
+    void document.fonts.ready.then(medir);
     const mirar = new ResizeObserver(medir);
     mirar.observe(n);
-    return () => mirar.disconnect();
-  }, [clave, alMedir]);
+    return () => {
+      sigue = false;
+      mirar.disconnect();
+    };
+  }, [clave, vista, alMedir]);
   return (
     <li ref={ref} className="be-rotulo" data-encendido={encendido === null ? undefined : encendido ? 'si' : 'no'} style={desde === null ? undefined : { top: desde }}>
       {children}

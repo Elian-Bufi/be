@@ -19,6 +19,7 @@ import { FallaEnLaTapa } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
 import { elDia } from '../piezas/fecha';
 import { MatrizDeLaSemana } from '../piezas/matriz';
+import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import {
   distribucionDeLaSemana,
   ejerciciosDe,
@@ -154,7 +155,7 @@ function Tapa({
       </div>
       <h3 className="be-tapa__nombre">
         <Enlace href={href} className="be-tapa__enlace" aria-describedby={`${id}-renglon ${id}-trabajo`}>
-          {nombre}
+          {sinAbrirConElPunto(nombre)}
         </Enlace>
       </h3>
       <p id={`${id}-renglon`} className="be-tapa__renglon">

@@ -49,13 +49,15 @@ export function ListaDeComidas({ token, identidadId, sesionPerdida, parametros }
   const paraComparar = useMemo(() => ({ tuyas: todas.filter((p) => !p.retirada).map((p) => p.tuya) }), [todas]);
   const seVen = lasQueSeVen(todas, ver, de, favoritas);
   const leyendo = estado.tipo === 'cargando';
+  /** Sin ninguna plantilla no hay qué filtrar. */
+  const vacia = estado.tipo === 'listo' && todas.length === 0;
   const cuantas = (d: typeof de) => (leyendo ? null : todas.filter((p) => estaEnElEstado(p, ver) && esDe(p, d, favoritas)).length);
 
   return (
     <>
       <Aviso aviso={aviso} alCerrar={cerrar} />
       <CabezaDePlantillas actual={RUTA}>
-        <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, de, v))} deshabilitado={sinArea} />
+        {vacia ? null : <Desplegable etiqueta="Qué plantillas se ven" valor={ver} opciones={EN_QUE_ESTADO} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, de, v))} deshabilitado={sinArea} />}
         <button type="button" className="be-boton" disabled={sinArea} onClick={() => setNueva(true)}>
           <Icono nombre="mas" tamano={18} />
           Nueva plantilla
@@ -70,10 +72,12 @@ export function ListaDeComidas({ token, identidadId, sesionPerdida, parametros }
           <p className="be-vacio">Esta parte es de Nutrición, y tu cuenta no tiene esa área.</p>
         ) : (
           <>
-            <div className="be-filtros">
-              <Segmento etiqueta="Cuáles" valor={de} opciones={DE_LAS_COMIDAS.map((o) => ({ ...o, cuantas: cuantas(o.valor) }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, v, ver))} />
-              {de === 'favoritas' ? <p className="be-nota">Las favoritas se guardan en este navegador.</p> : null}
-            </div>
+            {vacia ? null : (
+              <div className="be-filtros">
+                <Segmento etiqueta="Cuáles" valor={de} opciones={DE_LAS_COMIDAS.map((o) => ({ ...o, cuantas: cuantas(o.valor) }))} alElegir={(v) => cambiarLaDireccion(hrefDeLaLista(RUTA, v, ver))} />
+                {de === 'favoritas' ? <p className="be-nota">Las favoritas se guardan en este navegador.</p> : null}
+              </div>
+            )}
             {estado.tipo === 'error' ? <Falla texto={textoDelPorQue(estado.motivo, 'tus plantillas de comidas')} reintentar={() => void recargar()} /> : null}
             {seVen.length > 0 || leyendo ? (
               <ul className="be-tapas" aria-busy={leyendo || undefined}>

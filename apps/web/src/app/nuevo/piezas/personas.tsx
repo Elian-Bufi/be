@@ -12,7 +12,7 @@ import { usePersonasDelArea, type AreaDeTrabajo, type UnaPersona } from '../dato
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Falla } from './falla';
 
-const NO_HAY_NADIE: Readonly<Record<AreaDeTrabajo, string>> = {
+export const NO_HAY_NADIE: Readonly<Record<AreaDeTrabajo, string>> = {
   ENTRENAMIENTO: 'Todavía no acompañás el entrenamiento de nadie.',
   NUTRICION: 'Todavía no acompañás la alimentación de nadie.',
 };

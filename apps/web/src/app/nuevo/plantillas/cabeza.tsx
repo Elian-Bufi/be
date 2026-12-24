@@ -6,9 +6,9 @@ import type { ReactNode } from 'react';
 import { SegmentoDePaginas } from '../piezas/segmento';
 
 export const PAGINAS_DE_PLANTILLAS = [
-  { href: '/nuevo/plantillas', texto: 'Entrenamiento' },
-  { href: '/nuevo/plantillas/comidas', texto: 'Comidas' },
-  { href: '/nuevo/plantillas/habituales', texto: 'Habituales' },
+  { href: '/nuevo/plantillas', texto: 'Entrenamiento', quienVe: 'Las tuyas solo las ves vos.' },
+  { href: '/nuevo/plantillas/comidas', texto: 'Comidas', quienVe: 'Las tuyas solo las ves vos.' },
+  { href: '/nuevo/plantillas/habituales', texto: 'Habituales', quienVe: 'Tus habituales solo los ves vos.' },
 ] as const;
 
 export function CabezaDePlantillas({ actual, children }: { actual: (typeof PAGINAS_DE_PLANTILLAS)[number]['href']; children?: ReactNode }) {
@@ -16,7 +16,7 @@ export function CabezaDePlantillas({ actual, children }: { actual: (typeof PAGIN
     <header className="be-cabeza">
       <h1>Plantillas</h1>
       <SegmentoDePaginas etiqueta="Qué plantillas" paginas={PAGINAS_DE_PLANTILLAS} actual={actual} />
-      <p className="be-nota">Las tuyas solo las ves vos.</p>
+      <p className="be-nota">{PAGINAS_DE_PLANTILLAS.find((p) => p.href === actual)?.quienVe}</p>
       {children ? <div className="be-cabeza__acciones">{children}</div> : null}
     </header>
   );

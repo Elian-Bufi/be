@@ -21,6 +21,7 @@ import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { BotonDeFavorita } from '../../piezas/favorita';
 import { elDia } from '../../piezas/fecha';
+import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
 import { Segmento } from '../../piezas/segmento';
 import { NoSeAbrio, Volver } from '../../piezas/volver';
 import { hrefDeUnaDeComidas, RUTA_DE_COMIDAS } from '../rutas';
@@ -70,7 +71,7 @@ export function ComidasAbiertas({ templateId, token, identidadId, sesionPerdida,
       <header className="be-abierta">
         <Volver href={volverALasComidas()} />
         <div className="be-abierta__nombre">
-          <h1>{leida.nombre}</h1>
+          <h1>{sinAbrirConElPunto(leida.nombre)}</h1>
           <p className="be-nota">{datosDe(plantilla, dia, conComidas.length).join(' · ')}</p>
         </div>
         <div className="be-abierta__acciones">

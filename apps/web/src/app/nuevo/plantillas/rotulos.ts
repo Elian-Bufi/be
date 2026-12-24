@@ -2,7 +2,7 @@
  * La lámina de una plantilla, sin React (`test/nuevo-plantillas.test.mjs`): qué músculos llevan rótulo, en cuál de las dos
  * figuras, qué ejercicios cuelgan de cada uno y a qué altura van.
  * - **De una sesión,** cada ejercicio cuelga de un solo músculo: de sus principales, el que mejor cuenta el movimiento. Los
- *   otros principales también llevan rótulo y dicen con cuál se trabajan.
+ *   otros principales también llevan rótulo, y una línea punteada los une con él (`lazosDe`).
  * - **De la semana,** cada músculo dice cuántas series lleva y qué días; quiénes lo trabajan se ve al pasar por él.
  */
 import { nombreDeZona, ordenDeZona, vistasDeZona, type IdDeZonaMuscular, type VistaAnatomica } from '@be/domain';
@@ -118,6 +118,82 @@ export function rotulosDeLaSemana(semana: SemanaLeida, zonas: ZonasDeLosEjercici
 function armar(clave: string, vista: VistaAnatomica, zona: string, dice: string | null, ejercicios: readonly EjercicioLeido[], tambien: readonly EjercicioLeido[]): Rotulo[] {
   const punto = ANCLAS[vista][zona as IdDeZonaMuscular];
   return punto ? [{ clave, vista, zona, nombre: nombreDeZona(zona) ?? zona, punto, dice, ejercicios, tambien }] : [];
+}
+
+// ─── El mismo ejercicio, en varios músculos ───────────────────────────────────────────────────
+
+/** Con los músculos de su lado: un corchete por afuera de los rótulos. Los ejercicios que trabajan los mismos lo comparten. */
+export interface Corchete {
+  readonly vista: VistaAnatomica;
+  readonly musculos: readonly Rotulo[];
+  /** Cada ejercicio, con el rótulo del que cuelga. */
+  readonly ejercicios: readonly { readonly ejercicio: EjercicioLeido; readonly casa: Rotulo }[];
+  /** Cuántos corchetes le quedan adentro: el más largo va siempre por afuera del que abarca. */
+  readonly carril: number;
+}
+/** Con un músculo de la otra figura: un arco de uno al otro. Aunque los unan varios ejercicios, es uno solo. */
+export interface Arco {
+  readonly musculos: readonly [deFrente: Rotulo, deEspalda: Rotulo];
+  readonly ejercicios: readonly EjercicioLeido[];
+}
+
+/** Los rótulos tienen que venir de arriba abajo, como los da `rotulosDeLaSesion`. */
+export function lazosDe(rotulos: readonly Rotulo[]): { readonly corchetes: readonly Corchete[]; readonly arcos: readonly Arco[] } {
+  const arcos = new Map<string, { musculos: readonly [Rotulo, Rotulo]; ejercicios: EjercicioLeido[] }>();
+  const juntos = new Map<string, Omit<Corchete, 'carril'> & { lugares: number[] }>();
+  rotulos.forEach((casa, lugar) =>
+    casa.ejercicios.forEach((ejercicio, i) => {
+      const otros = rotulos.filter((r) => r.tambien.includes(ejercicio));
+      for (const otro of otros.filter((r) => r.vista !== casa.vista)) {
+        const musculos = casa.vista === 'ANTERIOR' ? ([casa, otro] as const) : ([otro, casa] as const);
+        const clave = musculos.map((m) => m.clave).join('|');
+        arcos.set(clave, { musculos, ejercicios: [...(arcos.get(clave)?.ejercicios ?? []), ejercicio] });
+      }
+      const musculos = otros.filter((r) => r.vista === casa.vista);
+      if (musculos.length === 0) return;
+      const clave = musculos.map((m) => m.clave).join('|');
+      const este = juntos.get(clave);
+      juntos.set(clave, {
+        vista: casa.vista,
+        musculos,
+        ejercicios: [...(este?.ejercicios ?? []), { ejercicio, casa }],
+        lugares: [...(este?.lugares ?? musculos.map((r) => rotulos.indexOf(r))), lugar + (i + 1) / 100],
+      });
+    }),
+  );
+  // Del más corto al más largo, cada uno en el carril de más adentro que le deje libre el camino.
+  const puestos: { corchete: Corchete; desde: number; hasta: number }[] = [];
+  const conSuTramo = [...juntos.values()].map(({ lugares, ...corchete }) => ({ corchete, desde: Math.min(...lugares), hasta: Math.max(...lugares) }));
+  for (const { corchete, desde, hasta } of conSuTramo.sort((a, b) => a.hasta - a.desde - (b.hasta - b.desde))) {
+    const ocupados = new Set(puestos.filter((p) => p.corchete.vista === corchete.vista && p.desde <= hasta && desde <= p.hasta).map((p) => p.corchete.carril));
+    let carril = 0;
+    while (ocupados.has(carril)) carril += 1;
+    puestos.push({ corchete: { ...corchete, carril }, desde, hasta });
+  }
+  return { corchetes: puestos.map((p) => p.corchete), arcos: [...arcos.values()] };
+}
+
+export type Punto = readonly [x: number, y: number];
+const enPx = (n: number): string => n.toFixed(1);
+
+/**
+ * Las puntas de un corchete, juntas en una vertical en `x`: la de más arriba y la de más abajo doblan; las del medio llegan
+ * derecho. Mientras falte medir una (`null`), nada.
+ */
+export function trazoDelCorchete(puntas: readonly (Punto | null)[], x: number): string {
+  const [primera, ...resto] = puntas.flatMap((p) => (p ? [p] : [])).sort((a, b) => a[1] - b[1]);
+  const ultima = resto.at(-1);
+  if (!ultima || resto.length + 1 < puntas.length) return '';
+  const r = Math.min(7, (ultima[1] - primera[1]) / 2);
+  const dobla = enPx(x + Math.sign(primera[0] - x) * r);
+  const [x0, y0, x1, y1] = [...primera, ...ultima].map(enPx);
+  const entero = `M${x0} ${y0}H${dobla}Q${enPx(x)} ${y0} ${enPx(x)} ${enPx(primera[1] + r)}V${enPx(ultima[1] - r)}Q${enPx(x)} ${y1} ${dobla} ${y1}H${x1}`;
+  return [entero, ...resto.slice(0, -1).map((p) => `M${enPx(p[0])} ${enPx(p[1])}H${enPx(x)}`)].join('');
+}
+
+/** De un músculo al otro, por arriba de los dos; si hay varios arcos, cada uno un poco más alto que el anterior. */
+export function trazoDelArco([a, b]: Punto, [c, d]: Punto, cual: number): string {
+  return `M${enPx(a + 10)} ${enPx(b)}Q${enPx((a + c) / 2)} ${enPx(Math.min(b, d) - 32 - cual * 6)} ${enPx(c - 10)} ${enPx(d)}`;
 }
 
 /** Quiénes trabajan un músculo y con cuántas series suyas; el mismo ejercicio en dos sesiones va una vez, sumado. */

@@ -20,6 +20,7 @@ import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
 import { elDia } from '../piezas/fecha';
+import { sinAbrirConElPunto } from '../piezas/nombre-largo';
 import { Segmento } from '../piezas/segmento';
 import { NoSeAbrio, Volver } from '../piezas/volver';
 import { AccionesDeUnaDeBe, AccionesDeUnaPropia, type DeLaPagina } from './acciones';
@@ -131,7 +132,7 @@ function Abierta({
       <header className="be-abierta">
         <Volver href={volverALaLista()} />
         <div className="be-abierta__nombre">
-          <h1>{leida.nombre}</h1>
+          <h1>{sinAbrirConElPunto(leida.nombre)}</h1>
           <p className="be-nota">{[...datos.slice(0, 2), ...(semana ? loQueLleva(leida, semana) : []), ...datos.slice(2)].join(' · ')}</p>
         </div>
         <div className="be-abierta__acciones">

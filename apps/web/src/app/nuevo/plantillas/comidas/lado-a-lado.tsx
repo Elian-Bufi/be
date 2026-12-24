@@ -17,6 +17,8 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Desplegable, type OpcionDelDesplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
 import type { FotoDelPlato } from '../../piezas/foto';
+import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
+import { NO_HAY_NADIE } from '../../piezas/personas';
 import { Segmento } from '../../piezas/segmento';
 import { useMirar } from '../../piezas/usar-mirar';
 import { CaraACara } from '../../piezas/vs';
@@ -141,14 +143,17 @@ export function LadoALadoDeComidas({
     () => [...(soloPersonas ? [] : hay.tuyas.map((p) => ({ valor: `c:${p.templateId}`, texto: p.name, grupo: 'Tuyas' }))), ...lista.map((p) => ({ valor: `p:${p.id}`, texto: p.nombre, grupo: 'Lo que come hoy' }))],
     [hay, lista, soloPersonas],
   );
+  const leyendo = personas.tipo === 'cargando';
+  /** No hay contra qué: ni otra plantilla ni nadie. Se dice, en vez de dejar un desplegable vacío. */
+  const sinOtra = !leyendo && opciones.length < (soloPersonas ? 1 : 2);
   // Cada lado con su color, que es el de su línea en el dibujo: elegir y la leyenda son lo mismo.
   const deUnLado = (lado: 'a' | 'b', clave: string | null, leido: UnLado, etiqueta: string) =>
-    fijo === lado && !(a && b) ? null : (
+    sinOtra || (fijo === lado && !(a && b)) ? null : (
       <div className="be-lado-del-vs" data-tono={lado}>
         {fijo === lado ? (
           <strong className="be-con-raya">Esta plantilla</strong>
         ) : (
-          <Desplegable etiqueta={etiqueta} valor={clave} opciones={opciones} alElegir={(v) => alElegir(lado, v)} sinElegir={soloPersonas ? 'Elegí a quién' : 'Elegí una'} deshabilitado={opciones.length === 0} icono={clave ? <i className="be-raya" aria-hidden="true" /> : undefined} />
+          <Desplegable etiqueta={etiqueta} valor={clave} opciones={opciones} alElegir={(v) => alElegir(lado, v)} sinElegir={!soloPersonas ? 'Elegí una' : leyendo ? 'Leyendo…' : 'Elegí a quién'} deshabilitado={opciones.length === 0} icono={clave ? <i className="be-raya" aria-hidden="true" /> : undefined} />
         )}
         {leido.tipo === 'lista' ? <QueDia lado={leido} /> : null}
       </div>
@@ -166,7 +171,9 @@ export function LadoALadoDeComidas({
         </div>
       </div>
       {personas.tipo === 'falla' && personas.motivo !== 'SIN_AREA' ? <Falla texto={textoDelPorQue(personas.motivo, 'las personas que acompañás')} reintentar={releer} /> : null}
-      {a && b ? (
+      {sinOtra ? (
+        personas.tipo === 'lista' ? <p className="be-vacio">{soloPersonas ? NO_HAY_NADIE.NUTRICION : 'Tenés una sola en uso y todavía no acompañás la alimentación de nadie. Con otra plantilla, se ven una al lado de la otra.'}</p> : null
+      ) : a && b ? (
         <LasDos token={token} sesionPerdida={sesionPerdida} a={ladoA} b={ladoB} mira={mira} alMirar={alMirar} objetivo={objetivo} />
       ) : (
         <p className="be-vacio">{soloPersonas ? 'Elegí a alguien y se ve cuánto da su día de hoy y cuánto daría con esta plantilla.' : 'Elegí dos y se ven una al lado de la otra.'}</p>
@@ -240,7 +247,7 @@ function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { toke
             {platos}
           </div>
           <div className="be-vs-caja">
-            <CaraACara que={`${a.nombre} al lado de ${b.nombre}`} cabezas={[a.nombre, b.nombre]} filas={caraACaraDeComidas(a.dia, b.dia, objetivo?.porDia ?? null, objetivo?.peso ?? null)} />
+            <CaraACara que={`${a.nombre} al lado de ${b.nombre}`} cabezas={[sinAbrirConElPunto(a.nombre), sinAbrirConElPunto(b.nombre)]} filas={caraACaraDeComidas(a.dia, b.dia, objetivo?.porDia ?? null, objetivo?.peso ?? null)} />
           </div>
         </>
       )}

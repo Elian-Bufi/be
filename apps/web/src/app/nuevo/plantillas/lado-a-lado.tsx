@@ -18,6 +18,8 @@ import { Cuerpo } from '../piezas/cuerpo';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { sinAbrirConElPunto } from '../piezas/nombre-largo';
+import { NO_HAY_NADIE } from '../piezas/personas';
 import { CaraACara } from '../piezas/vs';
 import { Mariposa, TiemposDeLaSemana } from './instrumentos';
 import { caraACara, ejerciciosDeLasDos, loQueTiene, seriesPorGrupo, seriesPorMovimiento, seriesPorRepeticiones, type EjercicioDeLaLista } from './comparacion';
@@ -119,7 +121,11 @@ export function LadoALado({
     ],
     [hay, lista, soloPersonas],
   );
-  const elegir = (lado: 'a' | 'b', clave: string | null, etiqueta: string) => (fijo === lado ? null : <Desplegable etiqueta={etiqueta} valor={clave} opciones={opciones} alElegir={(v) => alElegir(lado, v)} sinElegir={soloPersonas ? 'Elegí a quién' : 'Elegí una'} deshabilitado={opciones.length === 0} />);
+  const leyendo = personas.tipo === 'cargando';
+  /** No hay a quién elegir: se dice, en vez de dejar un desplegable vacío. */
+  const sinNadie = soloPersonas && !leyendo && lista.length === 0;
+  const elegir = (lado: 'a' | 'b', clave: string | null, etiqueta: string) =>
+    fijo === lado || sinNadie ? null : <Desplegable etiqueta={etiqueta} valor={clave} opciones={opciones} alElegir={(v) => alElegir(lado, v)} sinElegir={!soloPersonas ? 'Elegí una' : leyendo ? 'Leyendo…' : 'Elegí a quién'} deshabilitado={opciones.length === 0} />;
   return (
     <section className="be-seccion" aria-label={titulo}>
       <div className="be-seccion__cabeza">
@@ -133,7 +139,13 @@ export function LadoALado({
         </div>
       </div>
       {personas.tipo === 'falla' && personas.motivo !== 'SIN_AREA' ? <Falla texto={textoDelPorQue(personas.motivo, 'las personas que acompañás')} reintentar={releer} /> : null}
-      {a && b ? <LasDos token={token} sesionPerdida={sesionPerdida} a={ladoA} b={ladoB} haceFalta={haceFalta} /> : <p className="be-vacio">{soloPersonas ? 'Elegí a alguien y se ve qué suma, qué saca y cuánto tiempo lleva.' : 'Elegí dos y se ven una al lado de la otra.'}</p>}
+      {sinNadie ? (
+        personas.tipo === 'lista' ? <p className="be-vacio">{NO_HAY_NADIE.ENTRENAMIENTO}</p> : null
+      ) : a && b ? (
+        <LasDos token={token} sesionPerdida={sesionPerdida} a={ladoA} b={ladoB} haceFalta={haceFalta} />
+      ) : (
+        <p className="be-vacio">{soloPersonas ? 'Elegí a alguien y se ve qué suma, qué saca y cuánto tiempo lleva.' : 'Elegí dos y se ven una al lado de la otra.'}</p>
+      )}
     </section>
   );
 }
@@ -241,7 +253,7 @@ type LadoListo = Extract<UnLado, { tipo: 'lista' }>;
 function QueSeMira({ lado }: { lado: LadoListo }) {
   return (
     <>
-      {lado.nombre}
+      {sinAbrirConElPunto(lado.nombre)}
       {lado.leida.semanas.length > 1 ? <Desplegable className="be-desplegable--chico" etiqueta={`Qué fase de ${lado.nombre}`} valor={lado.semana.clave} opciones={lado.leida.semanas.map((s) => ({ valor: s.clave, texto: s.nombre }))} alElegir={lado.elegirSemana} /> : null}
     </>
   );

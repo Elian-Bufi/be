@@ -1,8 +1,8 @@
 /**
- * Las compuertas de `/account`, `/pro` y `/nuevo` no se quedan en «Cargando…» al pasar de una parte del sitio a otra
- * (2026-12-24). La compuerta que se va podía recibir la respuesta cuando la que llega ya estaba dibujada: la sesión quedaba
- * anotada, la que llega no preguntaba y nadie la volvía a dibujar. En el navegador se comprobó entregando la respuesta justo
- * en ese instante: cuatro de cinco pasos se quedaban esperando; con el pase que avisa, abren los cinco.
+ * Las compuertas no se quedan en «Cargando…» al pasar de una parte del sitio a otra (2026-12-24). La que se va podía recibir
+ * la respuesta cuando la que llega ya estaba dibujada: la sesión quedaba anotada, la que llega no preguntaba y nadie la
+ * volvía a dibujar. En el navegador se comprobó entregando la respuesta justo en ese instante: antes se quedaba esperando;
+ * con el pase que avisa, abre.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

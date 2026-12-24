@@ -4,10 +4,10 @@
  * La sesión que ya pasó una compuerta («Antes de seguir», el segundo factor): esta pestaña no vuelve a preguntar por ella.
  * Vive en la memoria de la pestaña, como la sesión; otra sesión (otro token) pregunta de nuevo.
  *
- * **Avisa cuando cambia, y hace falta.** Al ir de una parte del sitio a otra (`/account`, `/pro`, `/nuevo`), la compuerta
- * que se va y la que llega conviven un instante. Si la respuesta le llega a la que se va cuando la otra ya se dibujó, la que
- * llega encuentra la sesión anotada y no pregunta: sin este aviso nadie la volvía a dibujar, y quedaba en «Cargando…» hasta
- * recargar la página (2026-12-24).
+ * **Avisa cuando cambia, y hace falta.** Al ir de una parte del sitio a otra (de «Tu cuenta» al espacio profesional), la
+ * compuerta que se va y la que llega conviven un instante. Si la respuesta le llega a la que se va cuando la otra ya se
+ * dibujó, la que llega encuentra la sesión anotada y no pregunta: sin este aviso nadie la volvía a dibujar, y quedaba en
+ * «Cargando…» hasta recargar la página (2026-12-24).
  */
 import { useSyncExternalStore } from 'react';
 

@@ -14,6 +14,7 @@ import { useDetalleDeComidas, useLosAlimentos } from '../../datos/comidas';
 import type { SesionPerdida } from '../../datos/usar-estante';
 import { FallaEnLaTapa } from '../../piezas/falla';
 import { BotonDeFavorita } from '../../piezas/favorita';
+import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
 import { hrefDeUnaDeComidas } from '../rutas';
 import { BarraDeMacros, DibujoDelPlato, HacesDeLaTapa } from './instrumentos';
 import { alimentosDe, diaDeLaTapa, diaEnPalabras, enComidas, leerPlantillaDeComidas, porQueNoSuma, renglonesDeComidas, repartoDelDia, type ComidasLeidas, type DiaLeido } from './lectura';
@@ -38,7 +39,7 @@ export function TapaDeComidas({ token, sesionPerdida, plantilla, favorita, alAlt
       </div>
       <h3 className="be-tapa__nombre">
         <Enlace href={hrefDeUnaDeComidas(plantilla.templateId)} className="be-tapa__enlace" aria-describedby={`${id}-renglon ${id}-dia`}>
-          {plantilla.name}
+          {sinAbrirConElPunto(plantilla.name)}
         </Enlace>
       </h3>
       <p id={`${id}-renglon`} className="be-tapa__renglon">
