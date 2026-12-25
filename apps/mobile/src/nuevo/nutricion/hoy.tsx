@@ -59,7 +59,10 @@ export const TEXTOS_DE_HOY = {
   cuantoFue: 'Todavía no suma al día. ¿Cuánto comiste?',
   otroPlan: 'Ese día regía otro plan: acá se ve lo que anotaste.',
   sinRegistros: 'Ese día no tiene nada anotado. No quiere decir que no hayas comido.',
+  /** De algo diferente no hay cantidades que corregir: se mira, se borra la foto o se deshace. */
+  verElRegistro: 'Ver registro',
   opcionDelPlan: (n: number, total: number) => `${n} de ${total} del plan`,
+  /** A la vista va corta: con más de mil kcal, la frase entera se cortaba en dos. El lector de pantalla la dice completa. */
   opcionEnCorto: (n: number, total: number) => `${n} de ${total}`,
 } as const;
 
@@ -69,8 +72,6 @@ const FUERA_DEL_PLATO = 510;
 const EL_TIPO_DE_DIA = 56;
 /** Por debajo de este alto, la vista es la de un teléfono chico. */
 const VISTA_BAJA = 620;
-/** Con menos ancho, «1 de 3 del plan» cortaba en dos el renglón de las calorías. */
-const ANCHO_PARA_LA_FRASE = 360;
 /** Un aviso arriba («Registro deshecho»), en dos renglones. */
 const EL_AVISO = 52;
 /** El aviso de que no se pudo guardar: el plato se achica para que se lea entero, con su botón, sin desplazarse. */
@@ -461,7 +462,7 @@ function ComidaDelDia({
           </View>
           {!registro && opciones.length > 1 ? (
             <Texto clase="nota" color="tenue" accessibilityLabel={TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}>
-              {ancho < ANCHO_PARA_LA_FRASE ? TEXTOS_DE_HOY.opcionEnCorto(indice + 1, opciones.length) : TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}
+              {TEXTOS_DE_HOY.opcionEnCorto(indice + 1, opciones.length)}
             </Texto>
           ) : null}
         </View>
@@ -531,7 +532,7 @@ function ComidaDelDia({
               style={estilos.crece}
             />
           ) : null}
-          {registro ? <Boton texto={TC.corregir} etiqueta={COPY_REGISTRO_DE_COMIDAS.verOCorregir} alto="chico" alTocar={() => ir({ nombre: 'registro-nutricional', id: registro.recordId })} style={estilos.crece} /> : null}
+          {registro ? <Boton texto={registro.kind === 'DIFFERENT' ? TEXTOS_DE_HOY.verElRegistro : TC.corregir} etiqueta={registro.kind === 'DIFFERENT' ? undefined : COPY_REGISTRO_DE_COMIDAS.verOCorregir} alto="chico" alTocar={() => ir({ nombre: 'registro-nutricional', id: registro.recordId })} style={estilos.crece} /> : null}
           {registro ? <Boton texto="Deshacer" etiqueta={COPY_REGISTRO_DE_COMIDAS.deshacer} alto="chico" icono="deshacer" alTocar={() => deshacer.preguntar(registro)} deshabilitado={ocupado} style={estilos.crece} /> : null}
         </View>
       </View>

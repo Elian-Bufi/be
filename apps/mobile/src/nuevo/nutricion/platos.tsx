@@ -140,7 +140,7 @@ export function PlatosDeLaComida({
             ]}
           >
             {/* El lector usa los botones, que dicen a qué opción llevan. */}
-            <Pressable onPress={() => (enElCentro ? alTocarElCentro?.() : alElegir(i))} disabled={enElCentro && !alTocarElCentro} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Pressable onPress={() => (enElCentro ? alTocarElCentro?.() : alElegir(i))} disabled={enElCentro && !alTocarElCentro} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden tabIndex={-1}>
               <ImagenRedonda token={token} mediaId={o.mediaId} sesionPerdida={sesionPerdida} diametro={diametro} icono={o.icono ?? 'comida'} punteado={porcion === null || !enElCentro} />
             </Pressable>
             {enElCentro && porcion !== null ? <AroDeLaPorcion diametro={diametro} porcion={porcion} /> : null}

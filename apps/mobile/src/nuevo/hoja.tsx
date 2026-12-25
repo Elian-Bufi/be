@@ -52,7 +52,7 @@ export function Hoja({
   return (
     <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={alCerrar} onShow={() => (paraLeer ? AccessibilityInfo.announceForAccessibility(paraLeer) : undefined)} accessibilityLabel={paraLeer ?? titulo} statusBarTranslucent>
       <KeyboardAvoidingView style={estilos.fondo} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
-        <Pressable style={estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" />
+        <Pressable style={estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" aria-hidden tabIndex={-1} />
         <ScrollView style={[estilos.hoja, { maxHeight: Math.round(height * 0.8) }]} contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + 32 }]} accessibilityViewIsModal keyboardShouldPersistTaps="handled">
           <View style={estilos.cabeza}>
             <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
