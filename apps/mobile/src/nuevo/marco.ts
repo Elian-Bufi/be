@@ -12,6 +12,7 @@ import { createElement, Fragment, useEffect, useState } from 'react';
 import { versionALaVista, type Version } from '../version';
 import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
+import { PantallaDeEvolucionNueva, PantallaDeFotosNueva } from './evolucion/pantalla';
 import { FondoNuevo } from './fondo';
 import { PantallaDeInicioNueva } from './inicio/pantalla';
 import { useLetrasDeLaVersionNueva } from './letra';
@@ -53,6 +54,8 @@ export const MARCO_NUEVO = {
   PantallaDeRegistroNutricional: PantallaDelRegistroNueva,
   PantallaDeOpcionDeComida: PantallaDeOpcionNueva,
   PantallaDeComidaDiferente: ComidaDiferenteNueva,
+  PantallaDeMiEvolucion: PantallaDeEvolucionNueva,
+  PantallaDeFotosDeChequeo: PantallaDeFotosNueva,
 } as const;
 
 /**

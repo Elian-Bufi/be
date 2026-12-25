@@ -62,6 +62,9 @@ const PRESTADO = {
   '../pantallas/entrenamiento': ['AvisoDeEntrenamientoEnCurso', 'useDejarIncompleto'],
   // «Cómo estás hoy»: los pasos, el peso y el sueño del día.
   '../pantallas/inicio-registro-diario': ['RegistroDiarioDeHoy'],
+  // Las fotos de chequeo: la captura con su guía de pose, y con quién se comparten (los permisos se pasan todos juntos).
+  '../compartir': ['CompartirLasFotosDeChequeo'],
+  '../pantallas/fotos-de-chequeo': ['NuevoChequeo'],
 };
 
 /**
@@ -80,6 +83,9 @@ const COMPARTIDO = {
   '../icono': ['DibujoDeIcono', 'NombreDeIcono'],
   '../cambios-sin-guardar': ['useCambiosSinGuardar'],
   '../dialogo': ['useAccionConfirmada'],
+  '../ejemplo': ['preferenciaDeEjemplos', 'useEjemplosVisibles'],
+  // El cuerpo de Medidas es la misma figura, elegida con la misma regla; la pinta nuevo/evolucion/lamina-dibujada.tsx.
+  '../pantallas/figura-de-la-toma': ['CORRIMIENTOS_DEL_CONTORNO', 'IMAGEN', 'useSexoDeLaFigura'],
   '../pantallas/barritas-del-dia': ['TEXTOS_DE_LAS_BARRITAS', 'textosDeLoQueNoSuma'],
   // La comida diferente es la de siempre, con sus reglas (la foto, la subida, el borrador): la nueva la dibuja.
   '../pantallas/comida-diferente': ['ComidaDiferenteParaDibujar', 'PantallaDeComidaDiferente'],
@@ -137,14 +143,14 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeOpcionDeComida', 'PantallaDePlanActual', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePlanActual', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente \} = marco;/);
+  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo \} = marco;/);
   // Cada pantalla pasada se dibuja una sola vez, con la pieza del juego elegido.
   assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
-  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente']) {
+  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo']) {
     assert.equal((APP.match(new RegExp(`<${p}\\s`, 'g')) ?? []).length, 1, p);
   }
   // Las piezas se eligen antes de usarlas, y el armado no pregunta por la versión en ningún otro lado.

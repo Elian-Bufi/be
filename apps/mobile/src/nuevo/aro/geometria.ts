@@ -46,8 +46,8 @@ export const escalaSegunAsoma = (v: number): number => 0.6 + 0.4 * v;
  * Los puntos para animar, con el giro como entrada, cuánto asoma algo que está en la vuelta `a`. El giro va de `desde` a
  * `hasta` vueltas (enteras): con más de una vuelta de arrastre, el plato sigue apagándose cada vez que pasa por arriba.
  */
-export function tramosDeAsoma(a: number, desde: number, hasta: number): { readonly giros: number[]; readonly valores: number[] } {
-  const { apagado, entero } = CORTES_DE_ASOMA;
+export function tramosDeAsoma(a: number, desde: number, hasta: number, cortes: { readonly apagado: number; readonly entero: number } = CORTES_DE_ASOMA): { readonly giros: number[]; readonly valores: number[] } {
+  const { apagado, entero } = cortes;
   const giros: number[] = [];
   const valores: number[] = [];
   // Algo en la vuelta `a` está arriba cuando giro + a es un entero k: giro = k - a.

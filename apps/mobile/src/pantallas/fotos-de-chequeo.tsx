@@ -295,7 +295,7 @@ type Fase =
  * achica al elegirla y se sube al guardar; si algo falla, lo ya subido no se vuelve a subir (`mediaId`) y el chequeo se
  * reintenta con la misma clave.
  */
-function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; perfilCargando: boolean; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
+export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; perfilCargando: boolean; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
   const [pose, setPose] = useState<PoseDeChequeo>(POSES_DE_CHEQUEO[0]);
   const [fase, setFase] = useState<Fase>({ tipo: 'guia' });
   // La silueta se puede ocultar (y volver a mostrar) con un botón; vale para todo el chequeo en curso.

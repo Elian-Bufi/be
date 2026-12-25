@@ -316,7 +316,7 @@ export function ChequeoDeFotos({ token, identidadId, sesionPerdida, ir }: { toke
     AsyncStorage.setItem(clave, hasta).catch(() => undefined);
   };
   return (
-    <Aviso titulo={C.titulo} texto={toca.ultimo !== null && toca.dias !== null ? C.inicio.ultimo(diaDe(toca.ultimo), toca.dias) : C.inicio.primero} icono="camara">
+    <Aviso titulo={C.titulo} texto={toca.ultimo !== null && toca.dias !== null ? C.inicio.ultimo(fechaCivil(toca.ultimo), toca.dias) : C.inicio.primero} icono="camara">
       <Boton texto={C.nuevoChequeo} icono="camara" alTocar={() => ir({ nombre: 'fotos-de-chequeo' })} />
       <Boton texto={C.inicio.ahoraNo} alTocar={posponer} />
     </Aviso>
