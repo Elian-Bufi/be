@@ -15,14 +15,13 @@
  */
 import { numero } from '@be/domain';
 import { memo, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { arrastrar, cajaEntre, dentroDe, finDeLaRecta, lugarEnElEje, masCercano, punteroPara, queSeAgarra, rotular, sobreLaRecta, valorEnElEje, type Caja, type EnElDibujo, type FinDeLaRecta, type Lado } from './cuentas-del-mapa';
+import { arrastrar, cajaEntre, dentroDe, finDeLaRecta, lugarEn, masCercano, punteroPara, queSeAgarra, rotular, sobreLaRecta, valorEn, type Caja, type EnElDibujo, type Escala, type FinDeLaRecta, type Lado } from './cuentas-del-mapa';
 import { useMedida } from './usar-medida';
 import { conVariables } from './variables';
 
-export interface EjeDelMapa {
+/** Un eje: hasta dónde llega y cómo va (`Escala`), y lo que se escribe en él. Conviene que sea siempre el mismo objeto. */
+export interface EjeDelMapa extends Escala {
   readonly unidad: string;
-  /** Hasta dónde llega. */
-  readonly tope: number;
   /** Los valores que se marcan, de menor a mayor. */
   readonly guias: readonly number[];
   /** A qué valor salta un borde de la caja. */
@@ -64,7 +63,10 @@ const RADIO = 4.5;
 const HITOS = 15;
 const POCOS = 36;
 
-/** Una recta punteada desde el cero: cuánto de `x` hay por cada uno de `y`, y qué quiere decir estar sobre ella. */
+/**
+ * Una recta punteada desde el cero: cuánto de `x` hay por cada uno de `y`, y qué quiere decir estar sobre ella. Solo es una recta
+ * con los dos ejes desde cero y en escala de raíz: con otro eje no se dibuja.
+ */
 export interface LineaDelMapa {
   readonly porCada: number;
   readonly dice: string;
@@ -106,14 +108,15 @@ export function Mapa({
 }) {
   const [ref, { ancho, alto, rem }] = useMedida<HTMLDivElement>(true);
   const limites = useMemo<Caja>(() => ({ x0: 2.75 * rem, y0: 0.625 * rem, x1: Math.max(2.75 * rem + 1, ancho - 0.625 * rem), y1: alto - 1.5 * rem }), [ancho, alto, rem]);
-  const enX = (v: number): number => limites.x0 + lugarEnElEje(v, ejeX.tope) * (limites.x1 - limites.x0);
-  const enY = (v: number): number => limites.y1 - lugarEnElEje(v, ejeY.tope) * (limites.y1 - limites.y0);
+  const enX = (v: number): number => limites.x0 + lugarEn(v, ejeX) * (limites.x1 - limites.x0);
+  const enY = (v: number): number => limites.y1 - lugarEn(v, ejeY) * (limites.y1 - limites.y0);
   const losPuntos = useMemo<readonly EnSuLugar[]>(
-    () => puntos.map((punto) => ({ punto, x: limites.x0 + lugarEnElEje(punto.x, ejeX.tope) * (limites.x1 - limites.x0), y: limites.y1 - lugarEnElEje(punto.y, ejeY.tope) * (limites.y1 - limites.y0) })),
-    [puntos, limites, ejeX.tope, ejeY.tope],
+    () => puntos.map((punto) => ({ punto, x: limites.x0 + lugarEn(punto.x, ejeX) * (limites.x1 - limites.x0), y: limites.y1 - lugarEn(punto.y, ejeY) * (limites.y1 - limites.y0) })),
+    [puntos, limites, ejeX, ejeY],
   );
 
-  const cajaDe = ({ x, y }: Zona): Caja | null => (x || y ? { x0: x?.desde ? enX(x.desde) : limites.x0, x1: x?.hasta != null ? enX(x.hasta) : limites.x1, y0: y?.hasta != null ? enY(y.hasta) : limites.y0, y1: y?.desde ? enY(y.desde) : limites.y1 } : null);
+  // Un límite en cero es un límite: en un eje que no empieza en cero no cae en el borde.
+  const cajaDe = ({ x, y }: Zona): Caja | null => (x || y ? { x0: x?.desde != null ? enX(x.desde) : limites.x0, x1: x?.hasta != null ? enX(x.hasta) : limites.x1, y0: y?.hasta != null ? enY(y.hasta) : limites.y0, y1: y?.desde != null ? enY(y.desde) : limites.y1 } : null);
   /** La zona que se está arrastrando; hasta soltarla, la de afuera no cambia. */
   const [enMovimiento, setEnMovimiento] = useState<Zona | null>(null);
   const laCaja = cajaDe(zona);
@@ -125,7 +128,8 @@ export function Mapa({
   const { x: enEjeX, y: enEjeY } = enMovimiento ?? zona;
   const dibujados = useMemo<readonly Dibujado[]>(() => losPuntos.map((p) => ({ ...p, entra: p.punto.cumple && enElTramo(p.punto.x, enEjeX) && enElTramo(p.punto.y, enEjeY) })), [losPuntos, enEjeX, enEjeY]);
   const seTocan = useMemo(() => dibujados.filter((p) => p.entra), [dibujados]);
-  const fin = useMemo(() => (linea ? finDeLaRecta(linea.porCada, ejeX.tope, ejeY.tope, limites) : null), [linea, ejeX.tope, ejeY.tope, limites]);
+  const deCeroYEnRaiz = !ejeX.desde && !ejeX.pareja && !ejeY.desde && !ejeY.pareja;
+  const fin = useMemo(() => (linea && deCeroYEnRaiz ? finDeLaRecta(linea.porCada, ejeX.tope, ejeY.tope, limites) : null), [linea, deCeroYEnRaiz, ejeX.tope, ejeY.tope, limites]);
   /** Lo que ya está escrito: la nota del rincón y lo que dice la recta. */
   const ocupado = useMemo<readonly Caja[]>(
     () => [...(nota ? [{ x0: limites.x0, y0: 0, x1: limites.x0 + 11.5 * rem, y1: limites.y0 + 4 * rem }] : []), ...(linea && fin ? sobreLaRecta(fin, (linea.dice.length * 0.42 + 0.75) * rem, rem) : [])],
@@ -150,7 +154,7 @@ export function Mapa({
 
   /** De píxeles a valores. Un borde de la caja pegado al del dibujo no pone límite. */
   const zonaDe = ({ x0, x1, y0, y1 }: Caja): Zona => {
-    const valor = (parte: number, de: number, a: number, eje: EjeDelMapa): number => eje.redondear(valorEnElEje((parte - de) / (a - de), eje.tope));
+    const valor = (parte: number, de: number, a: number, eje: EjeDelMapa): number => eje.redondear(valorEn((parte - de) / (a - de), eje));
     const tramo = (desde: number | null, hasta: number | null): Tramo | null => (desde === null && hasta === null ? null : { desde, hasta });
     return {
       x: tramo(x0 <= limites.x0 + AL_BORDE ? null : valor(x0, limites.x0, limites.x1, ejeX), x1 >= limites.x1 - AL_BORDE ? null : valor(x1, limites.x0, limites.x1, ejeX)),
@@ -252,15 +256,17 @@ export function Mapa({
 
 /** Las guías con sus valores y la recta punteada. No cambian al pasar por los puntos. */
 const Ejes = memo(function Ejes({ limites: l, ejeX, ejeY, dice, fin }: { limites: Caja; ejeX: EjeDelMapa; ejeY: EjeDelMapa; dice: string | null; fin: FinDeLaRecta | null }) {
-  const x = (v: number): number => l.x0 + lugarEnElEje(v, ejeX.tope) * (l.x1 - l.x0);
-  const y = (v: number): number => l.y1 - lugarEnElEje(v, ejeY.tope) * (l.y1 - l.y0);
+  const x = (v: number): number => l.x0 + lugarEn(v, ejeX) * (l.x1 - l.x0);
+  const y = (v: number): number => l.y1 - lugarEn(v, ejeY) * (l.y1 - l.y0);
   const [ultimaX, ultimaY] = [ejeX.guias.at(-1), ejeY.guias.at(-1)];
+  // La última lleva la unidad: termina en el borde o, si la guía queda lejos de él, con su número debajo de la guía.
+  const finDeLaUltima = ultimaX === undefined ? l.x1 : Math.min(l.x1, x(ultimaX) + 12 + ejeX.unidad.length * 6);
   // En un mapa angosto no entran todos los números de abajo: se saltea el que tocaría al de su derecha.
   const conNumero = new Set<number>();
   let libreHasta = Infinity;
   for (const v of [...ejeX.guias].reverse()) {
     const ancho = v === ultimaX ? 58 : 26;
-    const derecha = v === ultimaX ? l.x1 : x(v) + ancho / 2;
+    const derecha = v === ultimaX ? finDeLaUltima : x(v) + ancho / 2;
     if (derecha > libreHasta) continue;
     conNumero.add(v);
     libreHasta = derecha - ancho;
@@ -271,7 +277,7 @@ const Ejes = memo(function Ejes({ limites: l, ejeX, ejeY, dice, fin }: { limites
         <g key={`x${v}`}>
           <path d={`M${x(v)},${l.y0}V${l.y1}`} />
           {conNumero.has(v) ? (
-            <text x={v === ultimaX ? l.x1 : x(v)} y={l.y1 + 16} textAnchor={v === ultimaX ? 'end' : v === 0 ? 'start' : 'middle'}>
+            <text x={v === ultimaX ? finDeLaUltima : x(v)} y={l.y1 + 16} textAnchor={v === ultimaX ? 'end' : v === (ejeX.desde ?? 0) ? 'start' : 'middle'}>
               {v === ultimaX ? `${numero(v)} ${ejeX.unidad}` : numero(v)}
             </text>
           ) : null}

@@ -8,7 +8,7 @@
  * ficha, o sin foto en ella, falta.
  */
 import type { FichaVisualDeEjercicio, VarianteDeMedio } from '@be/domain';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import type { imagenDeLaCabecera } from '../../pro/advisees/nutrition/imagenes-de-las-recetas';
@@ -44,14 +44,31 @@ export function FotoDelEjercicio({ token, sesionPerdida, ficha, variante = 'thum
 /** La foto de una receta, con sus rutas firmadas: vienen con la receta, no se pide un acceso por cada una. */
 export type FotoDelPlato = NonNullable<ReturnType<typeof imagenDeLaCabecera>> & { readonly token: string; readonly sesionPerdida: SesionPerdida };
 
-export function FotoDeLaReceta({ foto, siFalta, className = '' }: { foto: FotoDelPlato; /** Lo que va en su lugar si no se pudo leer. */ siFalta: ReactNode; className?: string }) {
+export function FotoDeLaReceta({
+  foto,
+  siFalta,
+  variante = 'thumbnail',
+  dice = null,
+  className = '',
+}: {
+  foto: FotoDelPlato;
+  /** Lo que va en su lugar si no se pudo leer. */
+  siFalta: ReactNode;
+  variante?: VarianteDeMedio;
+  /** Sola, en su ficha: qué muestra. En una lista va al lado del nombre y no agrega nada. */
+  dice?: string | null;
+  className?: string;
+}) {
   const { ref, aLaVista } = useALaVista<HTMLSpanElement>(true);
-  const { estado } = useImagenDeMedio(foto.token, aLaVista ? foto.medioId : null, foto.sesionPerdida, { recordar: true, variante: 'thumbnail', rutas: foto.rutas });
+  // Las rutas con que llegó: cada lectura de la lista trae otras, y la foto que ya se ve no se pide de nuevo por eso.
+  const [fijas, setFijas] = useState({ medioId: foto.medioId, rutas: foto.rutas });
+  if (fijas.medioId !== foto.medioId) setFijas({ medioId: foto.medioId, rutas: foto.rutas });
+  const { estado } = useImagenDeMedio(foto.token, aLaVista ? foto.medioId : null, foto.sesionPerdida, { recordar: true, variante, rutas: fijas.medioId === foto.medioId ? fijas.rutas : foto.rutas });
   if (estado.tipo === 'fallo') return siFalta;
   return (
-    <span ref={ref} className={`be-foto ${className}`} aria-hidden="true">
+    <span ref={ref} className={`be-foto ${className}`} aria-hidden={dice ? undefined : 'true'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {estado.tipo === 'lista' ? <img src={estado.dataUrl} alt="" decoding="async" /> : <i className="be-espera" />}
+      {estado.tipo === 'lista' ? <img src={estado.dataUrl} alt={dice ?? ''} decoding="async" /> : <i className="be-espera" />}
     </span>
   );
 }

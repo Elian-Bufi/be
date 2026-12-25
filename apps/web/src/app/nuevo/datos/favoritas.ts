@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * Las plantillas que el profesional marcó con la estrella. Por ahora viven en este navegador y la pantalla lo dice: para que
- * lo sigan a otra computadora hace falta un lugar en la cuenta (una tabla nueva, por profesional), que espera el sí de
- * Dirección. Se guardan solo identificadores, por cuenta: dos profesionales que usan la misma computadora no se pisan.
+ * Las plantillas y las recetas que el profesional marcó con la estrella. Por ahora viven en este navegador y la pantalla lo
+ * dice: para que lo sigan a otra computadora hace falta un lugar en la cuenta (una tabla nueva, por profesional), que espera el
+ * sí de Dirección. Se guardan solo identificadores, por cuenta: dos profesionales que usan la misma computadora no se pisan.
+ * Cada clave dice de qué es: `t` y `c`, una plantilla propia; `be`, una de BE; `r`, una receta.
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
@@ -35,7 +36,7 @@ function leer(identidadId: string | null): string {
 export function favoritasGuardadas(texto: string): string[] {
   try {
     const v: unknown = JSON.parse(texto || '[]');
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^(t|be|c):[A-Za-z0-9-]{1,80}$/.test(x)).slice(0, COMO_MAXIMO) : [];
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^(t|be|c|r):[A-Za-z0-9-]{1,80}$/.test(x)).slice(0, COMO_MAXIMO) : [];
   } catch {
     return [];
   }

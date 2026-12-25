@@ -2,15 +2,38 @@
  * Las cuentas de un mapa de puntos (`mapa.tsx`), sin React (`test/nuevo-alimentos.test.mjs`): dónde va cada valor, qué punto está
  * más cerca, cómo se arrastra la caja que marca una zona y qué puntos pueden llevar su nombre al lado sin tapar nada.
  *
- * Los dos ejes van en escala de raíz. En una común casi todos los puntos quedan apretados en un rincón: la mitad de los alimentos
- * tiene menos de 150 kcal cada 100 g, y el eje llega a 900. Con la raíz los chicos se separan, los grandes no se van del dibujo y
- * el cero sigue siendo cero, que con un logaritmo no se podría.
+ * Si no se dice otra cosa, un eje va desde cero y en escala de raíz. En una común casi todos los puntos quedan apretados en un
+ * rincón: la mitad de los alimentos tiene menos de 150 kcal cada 100 g, y el eje llega a 900. Con la raíz los chicos se separan, los
+ * grandes no se van del dibujo y el cero sigue siendo cero, que con un logaritmo no se podría.
+ *
+ * Con las recetas pasa lo contrario: una porción no baja de 150 kcal ni se amontona contra el cero. Ahí el eje empieza donde
+ * empiezan los datos (`desde`) y va parejo (`pareja`): la raíz gastaría medio dibujo en valores que no tiene ninguna.
  */
 
+/** Cómo va un eje. */
+export interface Escala {
+  /** Hasta dónde llega. */
+  readonly tope: number;
+  /** Dónde empieza, si no es en el cero. */
+  readonly desde?: number;
+  /** Cada paso mide lo mismo. Sin esto va en escala de raíz. */
+  readonly pareja?: boolean;
+}
+
 /** De 0 a 1, en qué parte del eje va un valor. */
-export const lugarEnElEje = (valor: number, tope: number): number => Math.sqrt(Math.min(Math.max(valor, 0), tope) / tope);
+export function lugarEn(valor: number, { tope, desde = 0, pareja = false }: Escala): number {
+  const parte = Math.min(Math.max((valor - desde) / (tope - desde), 0), 1);
+  return pareja ? parte : Math.sqrt(parte);
+}
 /** Lo inverso: qué valor hay en esa parte del eje. */
-export const valorEnElEje = (lugar: number, tope: number): number => tope * Math.min(Math.max(lugar, 0), 1) ** 2;
+export function valorEn(lugar: number, { tope, desde = 0, pareja = false }: Escala): number {
+  const parte = Math.min(Math.max(lugar, 0), 1);
+  return desde + (tope - desde) * (pareja ? parte : parte ** 2);
+}
+
+/** Lo mismo, en un eje desde cero y en escala de raíz. */
+export const lugarEnElEje = (valor: number, tope: number): number => lugarEn(valor, { tope });
+export const valorEnElEje = (lugar: number, tope: number): number => valorEn(lugar, { tope });
 
 export interface EnElDibujo {
   readonly x: number;
