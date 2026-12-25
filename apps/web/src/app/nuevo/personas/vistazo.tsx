@@ -2,8 +2,8 @@
 
 /**
  * Una persona, sin salir de la lista: su recorrido, qué hay pendiente con el camino para resolverlo, y cómo viene en cada área.
- * - **Lo pendiente es lo mismo que dice la lista.** Lo demás se lee al abrirla, de a una (`useElTablero`): ahí se sabe también lo que la
- *   lista no trae, como una revisión para dentro de un mes o la última toma.
+ * - **Lo pendiente, el último registro y la próxima revisión son los que dice la lista.** Lo demás se lee al abrirla, de a una
+ *   (`useElTablero`): desde cuándo rige su plan, el objetivo, la última revisión y las tomas.
  * - **Se pasa a la anterior y a la que sigue** en el orden de la lista, con los botones de abajo: el foco se queda en ellos.
  * - **La ficha y cada área** todavía son las de la versión anterior: se abren desde acá, y se dice.
  * - **El teléfono** solo sirve para armar el enlace de WhatsApp. Sin él, se abre con el saludo escrito y se elige el contacto. Con
@@ -52,9 +52,9 @@ export function Vistazo({
   const tablero = useElTablero(token, conAcceso ? p.identityId : null, sesionPerdida);
   useAlVolver(tablero.enSilencio);
   const leido = tablero.lectura.tipo === 'lista' ? tablero.lectura.valor : null;
-  const areas = useMemo(() => (leido ? areasDelTablero(leido, p.pendientes, hoy, zona) : []), [leido, p.pendientes, hoy, zona]);
+  const areas = useMemo(() => (leido ? areasDelTablero(leido, p.hilos, hoy, zona) : []), [leido, p.hilos, hoy, zona]);
   // Hasta que llega, lo que ya se sabía de la lista: cada área ya tiene su lugar.
-  const hilos = leido ? areas.map((a) => a.hilo) : p.areas.map((area) => p.hilos.find((h) => h.area === area) ?? { area, ultimo: undefined, revision: null });
+  const hilos = leido ? areas.map((a) => a.hilo) : p.areas.map((area) => p.hilos.find((h) => h.area === area) ?? { area, ultimo: undefined, proxima: undefined, revision: null });
   const escala = escalaDe(diasDe(hilos), hoy);
   const ocultos = useNombresOcultos();
   const telefono = telefonoALaVista(leido?.adviseeProfile?.phone, ocultos);
