@@ -9,13 +9,13 @@
  *
  * Solo para un destino en la misma ruta. Para ir a otra página se sigue usando el enrutador o un enlace.
  */
+export function cambiarLaDireccion(destino: string, { agregarAlHistorial = false }: { readonly agregarAlHistorial?: boolean } = {}): void {
+  if (agregarAlHistorial) window.history.pushState(null, '', destino);
+  else window.history.replaceState(null, '', destino);
+}
+
 /**
  * Lo que dice la dirección en este momento. `useSearchParams` se entera un rato después, cuando React termina de dibujar el cambio:
  * el que se arma con lo que todavía se ve en la pantalla pisa al que está en camino.
  */
 export const loQueDiceLaDireccion = (): URLSearchParams => new URLSearchParams(window.location.search);
-
-export function cambiarLaDireccion(destino: string, { agregarAlHistorial = false }: { readonly agregarAlHistorial?: boolean } = {}): void {
-  if (agregarAlHistorial) window.history.pushState(null, '', destino);
-  else window.history.replaceState(null, '', destino);
-}

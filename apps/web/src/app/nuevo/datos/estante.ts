@@ -10,6 +10,7 @@
  *   (`de-cero`): lo de una persona nunca se ve viejo, ni un instante.
  * - **Una falla no queda para siempre:** se puede volver a pedir. Si lo que falla es volver a leer, sigue lo que se tenía;
  *   salvo que diga que eso ya no está, o que no es para esta cuenta (`definitiva`).
+ * - **Lo que se supo por otro lado se suma a lo que hay** (`retocar`), sin volver a leer todo.
  * - **Al olvidar** (se cerró la sesión, entró otra cuenta), una respuesta que llega tarde no vuelve a llenar el estante, y el
  *   resultado de un cambio que había empezado antes tampoco.
  * - Una lectura que devuelve `null` (se perdió la sesión) no deja nada: la página ya redirige.
@@ -38,6 +39,8 @@ export interface Estante<V, F> extends Mirable<V, F> {
    * terminar. Una lectura anterior que llega después no lo pisa; si en el medio se olvidó todo, no deja nada.
    */
   readonly paraDejar: () => (clave: string, valor: V) => void;
+  /** Cambia lo que ya está, si está. Una lectura en camino sigue valiendo: cuando llega, manda ella. */
+  readonly retocar: (clave: string, como: (valor: V) => V) => void;
 }
 
 function oyentesDelEstante() {
@@ -120,6 +123,14 @@ export function crearEstante<V, F>(aLaVez: number, definitiva: (motivo: F) => bo
         avisar();
       };
     },
+    retocar: (clave, como) => {
+      const hay = guardado.get(clave);
+      if (hay?.tipo !== 'lista') return;
+      const valor = como(hay.valor);
+      if (valor === hay.valor) return;
+      guardado.set(clave, { tipo: 'lista', valor });
+      avisar();
+    },
     olvidar: () => {
       epoca += 1;
       guardado.clear();
@@ -137,8 +148,11 @@ export function crearEstante<V, F>(aLaVez: number, definitiva: (motivo: F) => bo
 export type LeerUnLote<V, F> = (claves: readonly string[]) => Promise<Terminada<ReadonlyMap<string, V>, F> | null>;
 
 export interface EstantePorLotes<V, F> extends Mirable<V | null, F> {
-  /** Pide las que faltan. Las que se piden casi juntas, desde distintos lugares de la pantalla, van en el mismo lote. */
-  readonly pedir: (claves: readonly string[], leer: LeerUnLote<V, F>) => void;
+  /**
+   * Pide las que faltan. Las que se piden casi juntas, desde distintos lugares de la pantalla, van en el mismo lote. Con
+   * `deNuevo`, también las que ya están: siguen a la vista mientras llega la respuesta y, si falla, quedan como estaban.
+   */
+  readonly pedir: (claves: readonly string[], leer: LeerUnLote<V, F>, deNuevo?: boolean) => void;
   /** Para guardar una que devolvió un cambio, sin volver a leerla. Se pide antes de mandarlo, como en el otro estante. */
   readonly paraDejar: () => (clave: string, valor: V) => void;
 }
@@ -166,8 +180,11 @@ export function crearEstantePorLotes<V, F>(porLote: number, esperar: (hacer: () 
           if (deEsta !== epoca) return;
           for (const clave of lote) {
             if (guardado.get(clave) !== esperan.get(clave)) continue;
-            if (r === null) guardado.delete(clave);
-            else guardado.set(clave, r.tipo === 'lista' ? { tipo: 'lista', valor: r.valor.get(clave) ?? null } : r);
+            const estaba = guardado.get(clave)?.tipo === 'lista';
+            if (r === null) {
+              if (!estaba) guardado.delete(clave);
+            } else if (r.tipo === 'lista') guardado.set(clave, { tipo: 'lista', valor: r.valor.get(clave) ?? null });
+            else if (!estaba) guardado.set(clave, r);
           }
           avisar();
         });
@@ -175,17 +192,17 @@ export function crearEstantePorLotes<V, F>(porLote: number, esperar: (hacer: () 
   };
   return {
     ver: (clave) => guardado.get(clave),
-    pedir: (claves, leer) => {
+    pedir: (claves, leer, deNuevo = false) => {
       const faltan = claves.filter((c) => {
         const hay = guardado.get(c);
-        return !hay || hay.tipo === 'falla';
+        return !hay || hay.tipo === 'falla' || (deNuevo && hay.tipo === 'lista');
       });
       if (faltan.length === 0) return;
       const yaEsperaba = juntando.size > 0;
       const deEsta = epoca;
       for (const c of faltan) {
         juntando.add(c);
-        guardado.set(c, { tipo: 'cargando' });
+        if (guardado.get(c)?.tipo !== 'lista') guardado.set(c, { tipo: 'cargando' });
       }
       avisar();
       if (!yaEsperaba) esperar(() => (deEsta === epoca ? mandar(leer) : undefined));

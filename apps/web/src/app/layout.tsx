@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { SCRIPT_DE_INICIO, TEMA_PREDETERMINADO } from '../lib/apariencia';
+import { SCRIPT_DE_ATRAS } from '../lib/ir-atras';
 import { ProveedorDeSesion } from '../lib/sesion';
 import { letraDeMarca, letraDeTexto } from '../letra/letra';
 import './tokens.css';
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="es-AR" data-tema={TEMA_PREDETERMINADO} className={`${letraDeTexto.variable} ${letraDeMarca.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_DE_INICIO }} />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_DE_ATRAS }} />
       </head>
       <body>
         <ProveedorDeSesion>{children}</ProveedorDeSesion>

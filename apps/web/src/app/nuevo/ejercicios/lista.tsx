@@ -9,14 +9,16 @@
  * - **Cada opción dice cuántos quedan,** y las que no llevan a ninguno no se ofrecen.
  * - **Los que no tienen músculos cargados** no se pierden: tienen su cuenta, y al elegir un músculo se ofrecen aparte los de su
  *   mismo grupo.
+ * - **Lo que se busca y lo que no se pudo leer** se dicen como en todas las listas (`piezas/encontrados.ts`).
  */
 import {
   ARTICULACIONES,
   EQUIPAMIENTOS,
+  GRUPOS_MUSCULARES,
   NOMBRE_DE_LAS_ARTICULACIONES,
   NOMBRE_DEL_EQUIPAMIENTO,
+  NOMBRE_DEL_GRUPO_MUSCULAR,
   NOMBRE_DEL_PATRON,
-  nombreConAlternativo,
   nombreDeZona,
   numero,
   PATRONES_DE_MOVIMIENTO,
@@ -24,26 +26,27 @@ import {
   type FichaVisualDeEjercicio,
 } from '@be/domain';
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../pro/advisees/nutrition/opcion-en-un-cuadro';
-import { useConOtroNombre } from '../datos/ejercicios';
+import { useLosQueEncuentraBe } from '../datos/ejercicios';
 import { useLosEjercicios } from '../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Buscar } from '../piezas/buscar';
 import { CuerpoQueSeToca } from '../piezas/cuerpo-que-se-toca';
 import { Desplegable } from '../piezas/desplegable';
 import { Estrella } from '../piezas/dibujos';
+import { comoSeDice, seEspera, type LoQueHay } from '../piezas/encontrados';
 import { Falla } from '../piezas/falla';
 import { Pastillas } from '../piezas/pastillas';
 import { Segmento } from '../piezas/segmento';
 import { siNoEspera } from '../piezas/si-no-espera';
+import { SiNoHay } from '../piezas/si-no-hay';
+import { useLoEscrito } from '../piezas/usar-lo-escrito';
 import { useMirado } from '../piezas/usar-mirado';
-import { usePausa } from '../piezas/usar-pausa';
 import { EjerciciosQueVienen, LoDelEjercicio } from '../plantillas/habituales/ejercicios';
 import { porPapel } from '../plantillas/habituales/lectura';
 import { nivelesDe } from '../plantillas/lamina';
 import {
-  algoSeLlamaAsi,
   alternarMusculo,
+  claseEnCorto,
   alternarSinCargar,
   conSuClase,
   conSusMusculos,
@@ -51,17 +54,18 @@ import {
   cuantosSeVen,
   DE_QUIEN,
   delGrupoSinCargar,
+  encontrar,
   enEjercicios,
   esDe,
   hayFiltros,
   hrefDeEjercicios,
-  losQueDicen,
   nivelesDelMapa,
   SIN_FILTROS,
   sinMusculosCargados,
   tituloDeLaLista,
   type Ejercicio,
   type Filtros,
+  type LoQueEncontroBe,
 } from './lectura';
 
 /** Los que se ven sin pedir más: cada foto nueva es un acceso que cuenta para el límite de lecturas. */
@@ -70,8 +74,9 @@ const DEL_GRUPO = 8;
 const SIN_CARGAR = 'sin-cargar';
 const CUALQUIERA = 'cualquiera';
 const NINGUNA: ReadonlySet<string> = new Set();
-/** Lo que se dice en lugar de cuántos hay, si esa parte no se pudo leer: no se sabe, y no es cero. */
-const SIN_LEER: Readonly<Partial<Record<Filtros['de'], string>>> = { favoritos: 'Tus favoritos', tuyos: 'Tus ejercicios' };
+const NADA: LoQueEncontroBe = [];
+/** Cómo se llama cada parte, si no se pudo leer y no se sabe cuántos tiene. */
+const SIN_LEER: Readonly<Record<Filtros['de'], string>> = { todos: 'Los ejercicios', favoritos: 'Tus favoritos', tuyos: 'Tus ejercicios', be: 'Los de BE' };
 /** El lugar de un número de dos cifras, hasta que se sepa: al llegar, los músculos no se corren. */
 const POR_VENIR = '\u2007\u2007';
 const puesto = (filtro: string | null): string => (filtro ? 'be-desplegable--puesto' : '');
@@ -88,17 +93,21 @@ export function ListaDeEjercicios({
   sesionPerdida,
   todos,
   leyendo,
+  leido,
   tuyosLeidos,
   filtros,
   alFiltrar,
   favoritos,
   alAbrir,
   siNoHay,
+  siNoSeLeyo,
 }: {
   token: string;
   sesionPerdida: SesionPerdida;
   todos: readonly Ejercicio[];
   leyendo: boolean;
+  /** Cuánto del catálogo se pudo leer. Con `nada`, lo que se ve son los tuyos. */
+  leido: 'todo' | 'parte' | 'nada';
   /** Si se pudo leer tu lista: el catálogo trae los tuyos que se pueden usar, y no los retirados. */
   tuyosLeidos: boolean;
   filtros: Filtros;
@@ -108,30 +117,21 @@ export function ListaDeEjercicios({
   alAbrir: (exerciseId: string) => void;
   /** Qué se dice en una parte que está vacía de por sí: sin favoritos, sin propios. */
   siNoHay: (de: Filtros['de']) => ReactNode;
+  /** Qué se dice en una que no se pudo leer, si hay algo más que el aviso de arriba. */
+  siNoSeLeyo: (de: Filtros['de']) => ReactNode;
 }) {
-  const [texto, setTexto] = useState('');
   const [senalada, setSenalada] = useState<string | null>(null);
   const marcados = favoritos.cuales ?? NINGUNA;
 
-  // Si nada se llama así, puede ser que en BE se llame de otra manera: eso lo sabe la API.
-  const buscado = texto.trim();
-  const quieto = usePausa(buscado, PAUSA_DEL_BUSCADOR);
-  const nadaSeLlamaAsi = useMemo(() => buscado !== '' && !algoSeLlamaAsi(todos, buscado), [todos, buscado]);
-  const otroNombre = useConOtroNombre(token, nadaSeLlamaAsi && !leyendo && quieto === buscado && hayQueBuscar(buscado) ? buscado : null, sesionPerdida);
-  const seBuscaOtroNombre = nadaSeLlamaAsi && hayQueBuscar(buscado) && (quieto !== buscado || otroNombre.lectura.tipo === 'cargando');
+  const { texto, setTexto, buscado, paraPreguntar, loQueContesto } = useLoEscrito(leyendo);
+  const deBe = useLosQueEncuentraBe(token, paraPreguntar, sesionPerdida);
+  const { preguntando, sinRespuesta, contesto } = loQueContesto(deBe.lectura, NADA);
+  const { encontrados, sonParecidos } = useMemo(() => encontrar(todos, buscado, contesto), [todos, buscado, contesto]);
 
-  // De lo más ancho a lo más angosto: de quién y qué dice, su clase, sus músculos. Lo que se encontró por otro nombre, igual.
-  const dichos = useMemo(() => {
-    if (!nadaSeLlamaAsi) return losQueDicen(todos, filtros.de, marcados, buscado);
-    if (otroNombre.lectura.tipo !== 'lista') return [];
-    const deEsaParte = new Map(todos.filter((e) => esDe(e, filtros.de, marcados)).map((e) => [e.exerciseId, e]));
-    return otroNombre.lectura.valor.flatMap((x) => {
-      const e = deEsaParte.get(x.exerciseId);
-      return e ? [{ ...e, name: nombreConAlternativo(e.name, x.matchedAlternativeName) }] : [];
-    });
-  }, [nadaSeLlamaAsi, otroNombre.lectura, todos, filtros.de, marcados, buscado]);
+  // De lo más ancho a lo más angosto: qué dice y de quién es, su clase, sus músculos.
+  const dichos = useMemo(() => encontrados.filter((e) => esDe(e, filtros.de, marcados)), [encontrados, filtros.de, marcados]);
   const deSuClase = useMemo(() => conSuClase(dichos, filtros), [dichos, filtros]);
-  const lista = useMemo(() => conSusMusculos(deSuClase, filtros, nadaSeLlamaAsi ? '' : buscado), [deSuClase, filtros, nadaSeLlamaAsi, buscado]);
+  const lista = useMemo(() => conSusMusculos(deSuClase, filtros, sonParecidos ? '' : buscado), [deSuClase, filtros, sonParecidos, buscado]);
   const cuantos = useMemo(() => cuantosPorMusculo(deSuClase, filtros.musculos), [deSuClase, filtros.musculos]);
   const sinCargar = useMemo(() => deSuClase.filter(sinMusculosCargados), [deSuClase]);
   const aparte = useMemo(() => delGrupoSinCargar(sinCargar, filtros.musculos), [sinCargar, filtros.musculos]);
@@ -156,12 +156,16 @@ export function ListaDeEjercicios({
   };
   const cuantosDe = (zona: string) => new Map<string, number>(cuantos).get(zona) ?? 0;
   const seToca = (zona: string) => cuantosDe(zona) > 0 || elegidas.has(zona);
+  const cuantosCon = (f: Filtros) => {
+    const n = conSusMusculos(conSuClase(dichos, f), f).length;
+    return { n, dice: numero(n), seOye: enEjercicios(n) };
+  };
   /** Cada opción con los que quedarían si se la elige. Las que no llevan a ninguno no se ofrecen. */
   const opciones = <V extends string>(cualquiera: string, enElBoton: string, valores: readonly V[], nombres: Readonly<Record<V, string>>, elegida: V | null, con: (v: V | null) => Filtros) => [
-    { valor: CUALQUIERA, texto: cualquiera, enElBoton },
+    { valor: CUALQUIERA, texto: cualquiera, enElBoton, cuantos: cuantosCon(con(null)) },
     ...valores.flatMap((v) => {
-      const n = conSusMusculos(conSuClase(dichos, con(v)), filtros).length;
-      return n > 0 || v === elegida ? [{ valor: v as string, texto: nombres[v], detalle: enEjercicios(n) }] : [];
+      const cuantos = cuantosCon(con(v));
+      return cuantos.n > 0 || v === elegida ? [{ valor: v as string, texto: nombres[v], cuantos }] : [];
     }),
   ];
   const elegida = <V extends string>(valores: readonly V[], v: string): V | null => valores.find((x) => x === v) ?? null;
@@ -172,11 +176,22 @@ export function ListaDeEjercicios({
       ))}
     </ul>
   );
-  /** Una parte que no se pudo leer: ni cuántos hay, ni que no hay ninguno. El porqué lo dice el aviso de arriba. */
-  const sinLeer = (de: Filtros['de']): boolean => (de === 'favoritos' && !favoritos.cuales) || (de === 'tuyos' && !tuyosLeidos);
-  const titulo = nadaSeLlamaAsi ? `Nada se llama «${buscado}»` : ((sinLeer(filtros.de) ? SIN_LEER[filtros.de] : null) ?? tituloDeLaLista(lista.length, filtros));
-  const vacia = !leyendo && !seBuscaOtroNombre && !sinLeer(filtros.de) && seVen.length === 0;
-  const deEsaParte = (de: Filtros['de']) => todos.filter((e) => esDe(e, de, marcados)).length;
+  /** Una parte que no se pudo leer: ni cuántos hay, ni que no hay ninguno. */
+  const sinLeer = (de: Filtros['de']): boolean => (de === 'tuyos' ? !tuyosLeidos : (de === 'favoritos' && !favoritos.cuales) || leido === 'nada');
+  /** De lo que se leyó por la mitad se sabe cuántos hay al menos. De los favoritos, ni eso: pueden ser de los que faltan. */
+  const cuantasHay = (de: Filtros['de']): number | null => (leyendo || sinLeer(de) || (leido === 'parte' && de === 'favoritos') ? null : todos.filter((e) => esDe(e, de, marcados)).length);
+  const hay: LoQueHay = {
+    buscado,
+    leyendo,
+    preguntando,
+    sinRespuesta: sinRespuesta !== null,
+    sonParecidos,
+    leido: sinLeer(filtros.de) ? 'nada' : filtros.de === 'tuyos' ? 'todo' : leido,
+    quedan: lista.length,
+    sinFiltros: dichos.length,
+    enTodos: filtros.de === 'todos' ? null : encontrados.filter((e) => esDe(e, 'todos', marcados)).length,
+  };
+  const { titulo, hayParecidos, seOye } = comoSeDice(hay, { cuenta: tituloDeLaLista(lista.length, filtros, buscado), laParte: SIN_LEER[filtros.de], enCuantos: enEjercicios });
 
   return (
     <div className="be-por-musculo">
@@ -218,10 +233,17 @@ export function ListaDeEjercicios({
 
       <section className="be-por-musculo__encontrados" aria-labelledby="titulo-de-la-lista">
         <div className="be-filtros be-filtros--juntos">
-          <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: leyendo || sinLeer(o.valor) ? null : deEsaParte(o.valor) }))} alElegir={(de) => alFiltrar((f) => ({ ...f, de }))} />
+          <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: cuantasHay(o.valor), alMenos: leido === 'parte' && o.valor !== 'tuyos' }))} alElegir={(de) => alFiltrar((f) => ({ ...f, de }))} />
           <Buscar etiqueta="Buscar un ejercicio" ayuda="Sentadilla, remo, espalda…" texto={texto} alEscribir={setTexto} />
         </div>
         <div className="be-filtros be-filtros--juntos be-filtros--de-clase">
+          <Desplegable
+            etiqueta="Grupo muscular"
+            valor={filtros.grupo ?? CUALQUIERA}
+            className={puesto(filtros.grupo)}
+            opciones={opciones('Cualquier grupo', 'Grupo', GRUPOS_MUSCULARES, NOMBRE_DEL_GRUPO_MUSCULAR, filtros.grupo, (grupo) => ({ ...filtros, grupo }))}
+            alElegir={(v) => alFiltrar((f) => ({ ...f, grupo: elegida(GRUPOS_MUSCULARES, v) }))}
+          />
           <Desplegable
             etiqueta="Con qué se hace"
             valor={filtros.equipo ?? CUALQUIERA}
@@ -255,19 +277,19 @@ export function ListaDeEjercicios({
           ) : null}
         </div>
         <p className="visualmente-oculto" role="status">
-          {leyendo ? '' : titulo}
+          {seOye}
         </p>
-        {nadaSeLlamaAsi && lista.length > 0 ? <p className="be-nota">Puede tener otro nombre en BE. Esto es lo que más se parece:</p> : null}
-        {nadaSeLlamaAsi && otroNombre.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(otroNombre.lectura.motivo, 'los que tienen otro nombre')} reintentar={otroNombre.releer} /> : null}
+        {hayParecidos ? <p className="be-nota">Esto es lo que más se le parece:</p> : null}
+        {sinRespuesta ? <Falla texto={textoDelPorQue(sinRespuesta, 'los que tienen otro nombre')} reintentar={deBe.releer} /> : null}
         {fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos')} reintentar={fichas.releer} /> : null}
-        {leyendo || (seBuscaOtroNombre && seVen.length === 0) ? <EjerciciosQueVienen cuantos={10} className="be-ejercicios--en-la-lista" /> : null}
+        {leyendo || seEspera(hay) ? <EjerciciosQueVienen cuantos={10} className="be-ejercicios--en-la-lista" /> : null}
         {seVen.length > 0 ? tarjetas(seVen) : null}
         {siguen > 0 ? (
           <button type="button" className="be-boton be-boton--secundario be-ver-mas" onClick={() => setVisto({ que: queSeVe, cuantos: hasta + DE_A, delGrupo })}>
             Ver {numero(siguen)} más
           </button>
         ) : null}
-        {vacia ? (deEsaParte(filtros.de) === 0 && !buscado ? siNoHay(filtros.de) : <p className="be-vacio">{hayFiltros(filtros) ? 'Ninguno cumple con todo. Soltá un músculo o un filtro.' : 'Probá con otra palabra, o con un músculo del cuerpo.'}</p>) : null}
+        <SiNoHay hay={hay} enCuantos={enEjercicios} siEstaVacia={siNoHay(filtros.de)} siNoSeLeyo={siNoSeLeyo(filtros.de)} alVerTodos={() => alFiltrar(() => SIN_FILTROS)} />
 
         {delGrupoSeVen.length > 0 ? (
           <section className="be-aparte-del-grupo" aria-labelledby="titulo-del-grupo">
@@ -315,7 +337,7 @@ const Tarjeta = memo(function Tarjeta({
   return (
     <li className="be-ejercicio" onPointerEnter={() => alMirar(e.exerciseId)} onPointerLeave={() => alMirar(null)} onFocus={(ev) => (ev.target.matches(':focus-visible') ? alMirar(e.exerciseId) : undefined)} onBlur={() => alMirar(null)}>
       <button type="button" className="be-ejercicio__abrir" aria-haspopup="dialog" onClick={() => alAbrir(e.exerciseId)}>
-        <LoDelEjercicio token={token} sesionPerdida={sesionPerdida} ejercicio={{ name: e.name, muscleZones: ficha?.muscleZones ?? e.muscleZones }} ficha={ficha} />
+        <LoDelEjercicio token={token} sesionPerdida={sesionPerdida} ejercicio={{ name: e.name, muscleZones: ficha?.muscleZones ?? e.muscleZones }} ficha={ficha} clase={claseEnCorto(e)} />
         {marca ? <span className="be-ejercicio__de">{marca}</span> : null}
       </button>
       {favorito === null || !e.available ? null : (

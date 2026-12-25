@@ -76,7 +76,7 @@ test('el catálogo y los tuyos van en una sola lista, cada uno una vez y por ord
   );
   const mio = lista.find((e) => e.exerciseId === 'mio');
   assert.equal(mio.de, 'TUYO');
-  assert.equal(L.algoSeLlamaAsi(lista, 'aperturas viejas'), true, 'uno retirado también cuenta: no se busca con otro nombre');
+  assert.deepEqual(ids(L.encontrar(lista, 'aperturas viejas', []).encontrados), ['retirado'], 'uno retirado también se encuentra');
   assert.deepEqual(mio.muscleZones, [P('isquios')], 'uno tuyo que está en el catálogo conserva los músculos que vinieron');
   assert.ok(mio.propio && mio.delCatalogo);
 });
@@ -88,6 +88,16 @@ test('de uno tuyo manda lo que dice tu lista, y los que no están en el catálog
   assert.equal(retirado.muscleZones, null);
   assert.equal(retirado.available, false);
   assert.equal(L.sinMusculosCargados(retirado), false, 'no se sabe todavía: no se dice que no tiene');
+});
+
+test('los músculos de uno tuyo son los de su ficha, que es lo último que cambiaste', () => {
+  const suya = { origin: { loadedBy: 'YOU', approximateCorrespondence: null }, provenance: 'PROFESSIONAL_MANUAL', loadedByProfessional: true };
+  const catalogo = [deBe('mio', 'Buenos días', [P('isquios')], undefined, suya), ...CATALOGO];
+  const lista = L.juntar(catalogo, [propio('mio', 'Buenos días'), propio('retirado', 'Viejo', { available: false })], new Map([['mio', [P('gluteos')]], ['retirado', []]]));
+  assert.deepEqual(lista.find((e) => e.exerciseId === 'mio').muscleZones, [P('gluteos')], 'la tarjeta, el cuerpo y los filtros cuentan lo mismo');
+  assert.equal(L.sinMusculosCargados(lista.find((e) => e.exerciseId === 'retirado')), true, 'con su ficha leída ya se sabe que no tiene');
+  assert.deepEqual(L.cualesSonTuyos(catalogo, [propio('retirado', 'Viejo', { available: false })]), ['mio', 'retirado'], 'también los que dice el catálogo, si tu lista no se pudo leer');
+  assert.deepEqual(L.cualesSonTuyos(catalogo, [propio('mio', 'Buenos días')]), ['mio'], 'cada uno una vez');
 });
 
 test('de quién es, con lo que dice la API: de uno traído de wger no se sabe quién lo trajo, y no se dice', () => {
@@ -180,16 +190,30 @@ test('elegir un músculo suelta «sin músculos cargados», y al revés', () => 
 
 test('de quién, lo escrito y la clase se suman', () => {
   const lista = L.juntar(CATALOGO, [propio('retirado', 'Remo viejo', { available: false })]);
-  assert.equal(L.losQueDicen(lista, 'todos', NADIE, '').length, CATALOGO.length, 'uno retirado no se ofrece');
-  assert.deepEqual(ids(L.losQueDicen(lista, 'tuyos', NADIE, '')), ['retirado'], 'y sigue entre los tuyos');
-  assert.deepEqual(ids(L.losQueDicen(lista, 'favoritos', new Set(['curl', 'retirado']), '')), ['curl']);
-  assert.deepEqual(ids(L.losQueDicen(lista, 'todos', NADIE, 'JALON')), ['jalon'], 'sin mirar tildes ni mayúsculas');
+  const de = (parte, texto = '', marcados = NADIE) => ids(L.encontrar(lista, texto, []).encontrados.filter((e) => L.esDe(e, parte, marcados)));
+  assert.equal(de('todos').length, CATALOGO.length, 'uno retirado no se ofrece');
+  assert.deepEqual(de('tuyos'), ['retirado'], 'y sigue entre los tuyos');
+  assert.deepEqual(de('favoritos', '', new Set(['curl', 'retirado'])), ['curl']);
+  assert.deepEqual(de('todos', 'JALON'), ['jalon'], 'sin mirar tildes ni mayúsculas');
   assert.deepEqual(ids(L.conSuClase(lista, con({ equipo: 'BARBELL', movimiento: 'PULL' }))), ['curl', 'remo']);
   assert.deepEqual(ids(L.conSuClase(lista, con({ articulaciones: 'SINGLE' }))), ['curl']);
+  assert.deepEqual(ids(L.conSuClase(lista, con({ grupo: 'CHEST' }))), ['press-sin', 'press']);
+});
+
+test('lo escrito se busca en el nombre, en cómo se hace y en los músculos, en singular o en plural, y BE suma los otros nombres', () => {
+  const que = (texto, deBe = []) => L.encontrar(todos, texto, deBe);
+  assert.deepEqual(ids(que('dominada').encontrados), ['dominadas-sin', 'dominadas']);
+  assert.deepEqual(ids(que('remos').encontrados), ['remo']);
+  assert.deepEqual(ids(que('tracciones').encontrados), ids(todos.filter((e) => e.classification?.movementPattern === 'PULL')));
+  assert.deepEqual(ids(que('pecho barra').encontrados), ['press-sin', 'press'], 'las palabras pueden estar en lugares distintos');
+  assert.ok(ids(que('dorsal').encontrados).includes('jalon'));
+  const deOtroNombre = que('lat pulldown', [{ exerciseId: 'jalon', matchedAlternativeName: 'Lat pulldown' }]);
+  assert.deepEqual([deOtroNombre.encontrados.map((e) => e.name), deOtroNombre.sonParecidos], [['Jalón al pecho (lat pulldown)'], false]);
+  assert.deepEqual(que('jalom', [{ exerciseId: 'jalon', matchedAlternativeName: null }]).sonParecidos, true, 'uno que solo se parece se dice que se parece');
 });
 
 test('los que llevan lo escrito en el nombre van antes que los que lo llevan en otro lado', () => {
-  const lista = L.losQueDicen(todos, 'todos', NADIE, 'dominadas');
+  const lista = L.encontrar(todos, 'dominadas', []).encontrados;
   assert.equal(L.conSusMusculos(lista, L.SIN_FILTROS, 'dominadas')[0].exerciseId, 'dominadas-sin');
 });
 
@@ -222,8 +246,9 @@ test('lo que se elige va y vuelve por la dirección, entero', () => {
   const casos = [
     L.SIN_FILTROS,
     con({ de: 'tuyos' }),
-    con({ musculos: ['dorsal', 'biceps'], equipo: 'BARBELL', movimiento: 'PULL', articulaciones: 'MULTI' }),
+    con({ musculos: ['dorsal', 'biceps'], grupo: 'BACK', equipo: 'BARBELL', movimiento: 'PULL', articulaciones: 'MULTI' }),
     con({ de: 'favoritos', sinCargar: true }),
+    ...D.GRUPOS_MUSCULARES.map((grupo) => con({ grupo })),
     ...D.EQUIPAMIENTOS.map((equipo) => con({ equipo })),
     ...D.PATRONES_DE_MOVIMIENTO.map((movimiento) => con({ movimiento })),
     ...D.ARTICULACIONES.map((articulaciones) => con({ articulaciones })),
@@ -238,7 +263,7 @@ test('lo que se elige va y vuelve por la dirección, entero', () => {
 });
 
 test('un enlace viejo o mal copiado abre la lista igual', () => {
-  const leidos = L.leerFiltros(new URLSearchParams('de=marcianos&musculos=dorsal,cuello,dorsal&equipo=escoba&movimiento=&articulaciones=tres'));
+  const leidos = L.leerFiltros(new URLSearchParams('de=marcianos&musculos=dorsal,cuello,dorsal&grupo=cuello&equipo=escoba&movimiento=&articulaciones=tres'));
   assert.deepEqual(leidos, con({ musculos: ['dorsal'] }));
 });
 
@@ -292,6 +317,23 @@ test('el título dice cuántos hay y de qué', () => {
   assert.equal(L.tituloDeLaLista(1, con({ musculos: ['dorsal'] })), '1\u00a0ejercicio de dorsal ancho');
   assert.equal(L.tituloDeLaLista(6, con({ musculos: ['pectoral', 'triceps'] })), '6\u00a0ejercicios de pectoral y tríceps');
   assert.equal(L.tituloDeLaLista(46, con({ sinCargar: true })), '46\u00a0ejercicios sin músculos cargados');
+});
+
+test('la tarjeta dice cómo se hace y, si no se sabe, de qué grupo es', () => {
+  const dice = (mas) => L.claseEnCorto({ classification: mas && { ...D.CLASIFICACION_VACIA, ...mas } });
+  assert.deepEqual(dice({ movementPattern: 'PULL', equipment: ['BARBELL', 'BENCH'], muscleGroup: 'BACK' }), ['Tracción', 'Barra']);
+  assert.deepEqual(dice({ equipment: ['BARBELL'], muscleGroup: 'BACK' }), ['Barra']);
+  assert.deepEqual(dice({ movementPattern: 'OTHER', muscleGroup: 'CARDIO' }), ['Cardio'], '«Otro» no dice nada');
+  assert.deepEqual([dice({}), dice(null)], [[], []]);
+  assert.equal(L.queMovimiento({ ...D.CLASIFICACION_VACIA, movementPattern: 'PULL', equipment: ['BARBELL'] }), 'Tracción · Barra');
+  assert.equal(L.queMovimiento(null), null);
+});
+
+test('el título nombra lo que se buscó y, si no quedó ninguno, todo lo elegido', () => {
+  assert.equal(L.tituloDeLaLista(3, con({ musculos: ['dorsal'] }), 'remo'), '3\u00a0ejercicios de dorsal ancho con «remo»');
+  assert.equal(L.tituloDeLaLista(0, con({ musculos: ['dorsal'], equipo: 'BARBELL' })), 'Ningún ejercicio de dorsal ancho con esos filtros', '«Ningún ejercicio de dorsal ancho» a secas no es cierto');
+  assert.equal(L.tituloDeLaLista(0, con({ grupo: 'CHEST' }), 'remo'), 'Ningún ejercicio con «remo» y esos filtros');
+  assert.equal(L.tituloDeLaLista(2, con({ grupo: 'CHEST' })), '2\u00a0ejercicios');
 });
 
 test('el movimiento se dice con el equipo principal, y «Otro» no se dice', () => {
@@ -348,20 +390,26 @@ test('la ficha que se acaba de cambiar no la pisa una lectura que ya estaba en c
 
 test('todo lo que se hacía en la pantalla anterior está en la nueva', () => {
   const datos = sinComentarios(leer('app/nuevo/datos/ejercicios.ts'));
-  for (const operacion of ['ejerciciosPropios', 'buscarEjercicios', 'crearEjercicio', 'cambiarZonasDeEjercicio', 'cambiarClasificacionDeEjercicio', 'asociarImagenDeEjercicio', 'retirarImagenDeEjercicio', 'crearCandidatoDeEjercicio', 'resolverCandidatoDeEjercicio']) {
+  for (const operacion of ['ejerciciosPropios', 'paginaDelCatalogoDeEjercicios', 'crearEjercicio', 'cambiarZonasDeEjercicio', 'cambiarClasificacionDeEjercicio', 'asociarImagenDeEjercicio', 'retirarImagenDeEjercicio', 'crearCandidatoDeEjercicio', 'resolverCandidatoDeEjercicio']) {
     assert.match(datos, new RegExp(`api\\.${operacion}\\(`), operacion);
   }
   const pantalla = codigoDe('ejercicios.tsx');
   for (const pieza of ['CrearUno', 'TraerDeWger', 'Clasificar', 'CambiarMusculos', 'PonerImagen', 'RetirarImagen', 'Detalle', 'ListaDeEjercicios']) assert.match(pantalla, new RegExp(`<${pieza}\\b`), pieza);
+  // No alcanza con las operaciones: también cada filtro de aquella (`pro/exercises/catalogo-de-be.tsx`) y lo que dice cada tarjeta.
+  const lista = codigoDe('lista.tsx');
+  for (const filtro of ['Grupo muscular', 'Con qué se hace', 'Movimiento', 'Articulaciones que mueve']) assert.match(lista, new RegExp(`<Desplegable\\s+etiqueta="${filtro}"`), filtro);
+  assert.match(lista, /clase=\{claseEnCorto\(e\)\}/);
 });
 
-test('lo que no se pudo leer no se cuenta ni se da por vacío', () => {
+test('lo que no se pudo leer no se cuenta ni se da por vacío, y lo demás se puede usar igual', () => {
   const pantalla = codigoDe('ejercicios.tsx');
-  assert.match(pantalla, /catalogo\.lectura\.tipo === 'falla' \? null : \(\s*<ListaDeEjercicios/, 'sin el catálogo no hay lista ni mapa');
+  assert.match(pantalla, /const hayLista = catalogo\.lectura\.tipo !== 'falla' \|\| todos\.length > 0;/, 'con el catálogo caído quedan los tuyos');
+  assert.match(pantalla, /\{hayLista \? \(\s*<ListaDeEjercicios/);
   assert.match(pantalla, /tuyosLeidos=\{losTuyos !== null\}/);
+  assert.match(pantalla, /<NoEsta [^>]*reintentar=\{faltaLeer \? reintentar : null\}/, 'si falta leer no se dice que no está');
   const lista = codigoDe('lista.tsx');
-  assert.match(lista, /const vacia = [^;]*!sinLeer\(filtros\.de\)/, '«Todavía no creaste ninguno» solo si se sabe');
-  assert.match(lista, /cuantas: leyendo \|\| sinLeer\(o\.valor\) \? null/);
+  assert.match(lista, /leido: sinLeer\(filtros\.de\) \? 'nada' : filtros\.de === 'tuyos' \? 'todo' : leido,/, '«Todavía no creaste ninguno» solo si se sabe');
+  assert.match(lista, /=> \(leyendo \|\| sinLeer\(de\) \|\| \(leido === 'parte' && de === 'favoritos'\) \? null : /);
   assert.match(lista, /dice: leyendo \? POR_VENIR : numero\(n\)/, 'mientras se lee no dice 0');
 });
 
@@ -382,7 +430,7 @@ test('el cuerpo que se toca es un dibujo: cada músculo tiene su botón al lado'
 test('lo que devuelve wger se muestra como candidato y nunca se copia como músculo de BE', () => {
   const codigo = codigoDe('wger.tsx');
   assert.match(codigo, /candidatoAviso/);
-  assert.match(codigo, /noVerificadoPorBe/);
+  assert.match(codigo, /deQueFuente\(candidato, /);
   assert.doesNotMatch(codigo, /muscleZones|cambiarZonas/);
 });
 

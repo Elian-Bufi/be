@@ -5,6 +5,9 @@
  * clasificación y los músculos se pueden cargar ahora o después, y la imagen se suma desde su ficha.
  *
  * El grupo muscular se propone según el músculo principal mientras no se elija otro: queda a la vista y se cambia ahí mismo.
+ *
+ * Si se corta la conexión, reintentar no crea otro (`datos/una-vez.ts`). Si quedó creado y no todo lo suyo, se puede mandar lo que falta
+ * o dejarlo así.
  */
 import { CLASIFICACION_VACIA, type ClasificacionDeEjercicio } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -22,10 +25,10 @@ import { eleccionDe, grupoPropuesto, loClasificado, loElegido, mismaClasificacio
 const A_TU_MANERA = ', a tu manera';
 const nombreDeLaCopia = (nombre: string): string => `${nombre.slice(0, TOPE_DEL_NOMBRE - A_TU_MANERA.length).trimEnd()}${A_TU_MANERA}`;
 
-/** De cuál se copia, con sus músculos. */
+/** De cuál se copia, con sus músculos. `null`: no se pudieron leer. */
 export interface Desde {
   readonly ejercicio: Ejercicio;
-  readonly zonas: readonly ZonaDelEjercicio[];
+  readonly zonas: readonly ZonaDelEjercicio[] | null;
 }
 
 export function CrearUno({
@@ -53,9 +56,9 @@ export function CrearUno({
   const [grupoElegido, setGrupoElegido] = useState(desde !== null);
   const [falta, setFalta] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Quedó creado sin sus músculos: lo que sigue es volver a mandarlos. */
+  /** Quedó creado, y no todo lo suyo: lo que sigue es mandar lo que falta. */
   const [creado, setCreado] = useState<Creado | null>(null);
-  const { creando, crear } = useCrearUnEjercicio(token, sesionPerdida);
+  const { creando, crear, alIrse } = useCrearUnEjercicio(token, sesionPerdida);
   const clasificacion: ClasificacionDeEjercicio = grupoElegido ? clase : { ...clase, muscleGroup: grupoPropuesto(eleccion) };
   const cambio = nombre.trim() !== de.nombre || !sonLosMismos(de.eleccion, eleccion) || !mismaClasificacion(de.clase, clase);
 
@@ -72,29 +75,34 @@ export function CrearUno({
     if ('noSePudo' in r) return setError(r.noSePudo);
     if (r.faltaron === null) return alCrear(r);
     setCreado(r);
-    setError(`«${nombre.trim()}» quedó creado, pero no pudimos guardar sus músculos. ${r.faltaron}`);
+    setError(`«${nombre.trim()}» quedó creado, pero ${r.faltaron}.`);
+  };
+  const cerrar = () => {
+    alIrse();
+    if (creado) alCrear(creado);
+    else alCerrar();
   };
 
   return (
     <Ventana
       titulo={desde ? 'Editar una copia' : 'Crear un ejercicio'}
-      bajada={desde ? `Arranca de «${desde.ejercicio.name}», que queda como está.` : 'Queda en los tuyos y se puede usar en cualquier plan. La imagen se suma después, desde su ficha.'}
+      bajada={desde ? `Arranca de «${desde.ejercicio.name}», que queda como está.${desde.zonas ? '' : ' No pudimos leer sus músculos: elegilos acá.'}` : 'Queda en los tuyos y se puede usar en cualquier plan. La imagen se suma después, desde su ficha.'}
       ancho="grande"
       enviando={creando}
       sinGuardar={cambio && !creado ? 'el ejercicio nuevo' : null}
       enfocar={campo}
-      alCerrar={() => (creado ? alCrear(creado) : alCerrar())}
+      alCerrar={cerrar}
       pie={
         <>
           {creado ? (
             <button type="button" className="be-boton be-boton--secundario" onClick={() => alCrear(creado)}>
-              Seguir sin los músculos
+              Dejarlo así
             </button>
           ) : (
             <Cancelar />
           )}
           <button type="submit" form={id} className="be-boton" aria-disabled={creando || undefined}>
-            {creando ? 'Guardando…' : creado ? 'Guardar los músculos' : 'Crear el ejercicio'}
+            {creando ? 'Guardando…' : creado ? 'Guardar lo que falta' : 'Crear el ejercicio'}
           </button>
         </>
       }

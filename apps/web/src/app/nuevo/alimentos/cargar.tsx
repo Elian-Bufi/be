@@ -7,13 +7,14 @@
  * - **Al costado se ve cómo va quedando** y lo que conviene mirar otra vez: unos kilojoules puestos como calorías, un número de más.
  *   Nada de eso frena: quien carga es quien tiene la etiqueta.
  * - **Corregir hace una versión nueva.** Los planes, las recetas y los registros siguen con la que citaban.
+ * - **Si se corta la conexión,** reintentar no carga otro (`datos/una-vez.ts`), aunque mientras tanto se haya cambiado algo.
  */
 import { COPY_ALIMENTOS, COPY_MIS_ALIMENTOS, leerNumero, motivoDeNumeroIlegible, NOMBRE_DE_LA_MEDIDA, numero, TIPOS_DE_MEDIDA_CASERA, type AlimentoPropio } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { enterAlQueFalta } from '../../../components/formulario';
 import { numeroEnCampo } from '../../../lib/formato';
 import { ALIMENTO_EN_BLANCO, alimentoEscrito, valoresDelAlimento, type AlimentoEscrito } from '../../pro/advisees/nutrition/valores-del-alimento';
-import { useCargarUno, useCorregirUno, type ElNuevo, type LoQueSeCarga } from '../datos/alimentos';
+import { useCargarUno, useCorregirUno, type Cargado } from '../datos/alimentos';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
@@ -22,10 +23,10 @@ import { Cancelar, Ventana } from '../piezas/ventana';
 import { nombreDeLaCopia, TOPE_DEL_NOMBRE } from '../plantillas/nombre';
 import { ElegirGrupo } from './grupos';
 import { ComoQueda } from './lo-que-trae';
-import { deKilojoules, elQueSeLlamaAsi, elVerificadoIgual, llevarACien, TOPE_DE_LA_CANTIDAD, unidadDe, valoresEscritos, type Alimento } from './lectura';
+import { deKilojoules, elQueSeLlamaAsi, elVerificadoIgual, llevarACien, TOPE_DE_LA_CANTIDAD, unidadDe, valoresEscritos, type Alimento, type LoQueSeCarga } from './lectura';
 
-export function CargarUno({ token, sesionPerdida, desde, todos, alCargar, alAbrir, alCerrar }: { token: string; sesionPerdida: SesionPerdida; /** De cuál se copia. */ desde: Alimento | null; todos: readonly Alimento[]; alCargar: (nuevo: ElNuevo) => void; alAbrir: (catalogItemId: string) => void; alCerrar: () => void }) {
-  const { guardando, cargar } = useCargarUno(token, sesionPerdida);
+export function CargarUno({ token, sesionPerdida, desde, todos, alCargar, alAbrir, alCerrar }: { token: string; sesionPerdida: SesionPerdida; /** De cuál se copia. */ desde: Alimento | null; todos: readonly Alimento[]; alCargar: (nuevo: Cargado) => void; alAbrir: (catalogItemId: string) => void; alCerrar: () => void }) {
+  const { guardando, cargar, alIrse } = useCargarUno(token, sesionPerdida);
   return (
     <Formulario
       titulo={desde ? 'Hacer mi copia' : 'Cargar un alimento'}
@@ -35,8 +36,14 @@ export function CargarUno({ token, sesionPerdida, desde, todos, alCargar, alAbri
       guardando={guardando}
       boton={desde ? 'Guardar mi copia' : 'Cargar el alimento'}
       sinGuardar="el alimento nuevo"
-      alAbrir={alAbrir}
-      alCerrar={alCerrar}
+      alAbrir={(catalogItemId) => {
+        alIrse();
+        alAbrir(catalogItemId);
+      }}
+      alCerrar={() => {
+        alIrse();
+        alCerrar();
+      }}
       guardar={async (lo) => {
         const r = await cargar(lo);
         if (r && 'noSePudo' in r) return r.noSePudo;
@@ -48,9 +55,9 @@ export function CargarUno({ token, sesionPerdida, desde, todos, alCargar, alAbri
 }
 
 export function CorregirUno({ token, sesionPerdida, propio: ahora, todos, alCorregir, alCerrar }: { token: string; sesionPerdida: SesionPerdida; propio: AlimentoPropio; todos: readonly Alimento[]; alCorregir: (como: AlimentoPropio) => void; alCerrar: () => void }) {
-  const { guardando, corregir } = useCorregirUno(token, sesionPerdida);
-  // Se corrige la versión que se abrió: si en el medio cambió en otro lado, no se pisa sin haberla visto.
-  const [propio] = useState(ahora);
+  const { guardando, corregir, alIrse } = useCorregirUno(token, sesionPerdida);
+  // Se corrige la versión que se abrió: si en el medio cambió en otro lado, primero se dice qué hay ahora. Recién ahí se la puede pisar.
+  const [propio, setPropio] = useState(ahora);
   return (
     <Formulario
       titulo={COPY_MIS_ALIMENTOS.corregirTitulo(propio.name)}
@@ -62,10 +69,16 @@ export function CorregirUno({ token, sesionPerdida, propio: ahora, todos, alCorr
       sinGuardar="la corrección"
       conGrupo={propio.foodGroup !== null}
       alAbrir={null}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        alIrse();
+        alCerrar();
+      }}
       guardar={async (lo) => {
         const r = await corregir(propio, lo);
-        if (r && 'noSePudo' in r) return r.noSePudo;
+        if (r && 'noSePudo' in r) {
+          setPropio(r.ahora);
+          return r.noSePudo;
+        }
         if (r) alCorregir(r.como);
         return null;
       }}

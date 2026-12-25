@@ -105,9 +105,10 @@ export function EjerciciosHabituales({ marcado, fichas, avisar, ...cuenta }: DeU
 
 /**
  * Lo que muestra la tarjeta de un ejercicio: su foto, su nombre y sus músculos; más fuerte, los principales. Con los músculos en
- * `null` (los trae su ficha, que todavía no llegó) no se dice nada: que no se sepa no es que no tenga.
+ * `null` (los trae su ficha, que todavía no llegó) no se dice nada: que no se sepa no es que no tenga. `clase` es un renglón más,
+ * con cómo se hace: «Tracción · Barra».
  */
-export function LoDelEjercicio({ ejercicio, ficha, token, sesionPerdida }: DeUno & { ejercicio: { readonly name: string; readonly muscleZones: readonly ZonaDelEjercicio[] | null }; ficha: FichaVisualDeEjercicio | null | undefined }) {
+export function LoDelEjercicio({ ejercicio, ficha, clase = [], token, sesionPerdida }: DeUno & { ejercicio: { readonly name: string; readonly muscleZones: readonly ZonaDelEjercicio[] | null }; ficha: FichaVisualDeEjercicio | null | undefined; clase?: readonly string[] }) {
   const { principales, acompanan } = musculosEnCorto(ejercicio.muscleZones ?? []);
   return (
     <>
@@ -119,6 +120,13 @@ export function LoDelEjercicio({ ejercicio, ficha, token, sesionPerdida }: DeUno
         {principales && acompanan ? ', ' : null}
         {acompanan}
       </small>
+      {clase.length > 0 ? (
+        <small className="be-ejercicio__clase">
+          {clase.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </small>
+      ) : null}
     </>
   );
 }

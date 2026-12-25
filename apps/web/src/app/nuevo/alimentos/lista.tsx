@@ -7,19 +7,21 @@
  *   los que tienen muchas proteínas y pocas grasas.
  * - **El mapa y la lista son lo mismo:** pasar por uno enciende el otro, y los que no entran en lo elegido quedan apenas marcados.
  * - **Los que no tienen el dato de lo que se mira** no están en el mapa, porque no se sabe dónde irían: se dice cuántos son.
+ * - **Lo que se busca y lo que no se pudo leer** se dicen como en todas las listas (`piezas/encontrados.ts`).
  */
-import { nombreConAlternativo, numero } from '@be/domain';
+import { numero } from '@be/domain';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
-import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../pro/advisees/nutrition/opcion-en-un-cuadro';
-import { useAlimentosConOtroNombre } from '../datos/alimentos';
+import { useLosQueEncuentraBe } from '../datos/alimentos';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Buscar } from '../piezas/buscar';
+import { comoSeDice, seEspera, type LoQueHay } from '../piezas/encontrados';
 import { Falla } from '../piezas/falla';
 import { Mapa, type EjeDelMapa, type LineaDelMapa, type PuntoDelMapa, type Zona } from '../piezas/mapa';
 import { Segmento } from '../piezas/segmento';
+import { SiNoHay } from '../piezas/si-no-hay';
+import { useLoEscrito } from '../piezas/usar-lo-escrito';
 import { useMirado } from '../piezas/usar-mirado';
-import { usePausa } from '../piezas/usar-pausa';
 import { Grupos } from './grupos';
 import {
   alternarGrupo,
@@ -32,12 +34,12 @@ import {
   DE_QUIEN,
   deSusGrupos,
   enAlimentos,
+  encontrar,
   esDe,
   grupoDe,
   hayFiltros,
   hrefDeAlimentos,
   limpios,
-  losQueDicen,
   nombreCorto,
   NUTRIENTE,
   NUTRIENTES,
@@ -45,11 +47,13 @@ import {
   ordenarPor,
   rangoEnPalabras,
   redondo,
+  tituloDeLaLista,
   unidadDe,
   valorDe,
   type Alimento,
   type Aporte,
   type Filtros,
+  type LoQueEncontroBe,
   type Nutriente,
 } from './lectura';
 import { Planilla, PlanillaQueViene, type MarcarFavorito } from './planilla';
@@ -57,8 +61,9 @@ import { CamposDeLaZona } from './zona';
 
 const DE_A = 24;
 const NINGUNA: ReadonlySet<string> = new Set();
-/** Lo que se dice en lugar de cuántos hay, si esa parte no se pudo leer: no se sabe, y no es cero. */
-const SIN_LEER: Readonly<Partial<Record<Filtros['de'], string>>> = { favoritos: 'Tus favoritos', tuyos: 'Tus alimentos' };
+const NADA: LoQueEncontroBe = [];
+/** Cómo se llama cada parte, si no se pudo leer y no se sabe cuántos tiene. */
+const SIN_LEER: Readonly<Record<Filtros['de'], string>> = { todos: 'Los alimentos', favoritos: 'Tus favoritos', tuyos: 'Tus alimentos', be: 'Los de BE' };
 /** Qué quiere decir estar sobre la recta punteada: todas sus calorías vienen de eso. La fibra no tiene: ya está en los carbohidratos. */
 const SOLO: Readonly<Partial<Record<Aporte, string>>> = { proteinas: 'Solo proteínas', carbohidratos: 'Solo carbohidratos', grasas: 'Solo grasas' };
 const ejeDe = (n: Nutriente): EjeDelMapa => ({ unidad: NUTRIENTE[n].unidad, tope: NUTRIENTE[n].tope, guias: NUTRIENTE[n].guias, redondear: (v) => redondo(v, n) });
@@ -68,6 +73,7 @@ export function ListaDeAlimentos({
   sesionPerdida,
   todos,
   leyendo,
+  leido,
   tuyosLeidos,
   filtros,
   alFiltrar,
@@ -80,6 +86,8 @@ export function ListaDeAlimentos({
   sesionPerdida: SesionPerdida;
   todos: readonly Alimento[];
   leyendo: boolean;
+  /** Cuánto del catálogo se pudo leer. Con `nada`, lo que se ve son los tuyos. */
+  leido: 'todo' | 'parte' | 'nada';
   /** Si se pudo leer tu lista: el catálogo trae los tuyos que se pueden usar, y no los retirados. */
   tuyosLeidos: boolean;
   filtros: Filtros;
@@ -92,30 +100,18 @@ export function ListaDeAlimentos({
   /** Qué se dice en una parte que está vacía de por sí: sin favoritos, sin propios. */
   siNoHay: (de: Filtros['de']) => ReactNode;
 }) {
-  const [texto, setTexto] = useState('');
   const marcados = favoritos.cuales ?? NINGUNA;
   const { ver, rangos } = filtros;
 
-  // Si nada se llama así, puede ser que en BE se llame de otra manera: eso lo sabe la API.
-  const buscado = texto.trim();
-  const quieto = usePausa(buscado, PAUSA_DEL_BUSCADOR);
-  const nadaSeLlamaAsi = useMemo(() => buscado !== '' && losQueDicen(todos, buscado).length === 0, [todos, buscado]);
-  const otroNombre = useAlimentosConOtroNombre(token, nadaSeLlamaAsi && !leyendo && quieto === buscado && hayQueBuscar(buscado) ? buscado : null, sesionPerdida);
-  const seBuscaOtroNombre = nadaSeLlamaAsi && hayQueBuscar(buscado) && (quieto !== buscado || otroNombre.lectura.tipo === 'cargando');
+  const { texto, setTexto, buscado, paraPreguntar, loQueContesto } = useLoEscrito(leyendo);
+  const deBe = useLosQueEncuentraBe(token, paraPreguntar, sesionPerdida);
+  const { preguntando, sinRespuesta, contesto } = loQueContesto(deBe.lectura, NADA);
+  const { encontrados, sonParecidos } = useMemo(() => encontrar(todos, buscado, contesto), [todos, buscado, contesto]);
 
-  // De lo más ancho a lo más angosto: de quién, qué dice, cuánto trae, de qué grupo. Lo que se encontró por otro nombre, igual.
-  const deEsaParte = useMemo(() => todos.filter((a) => esDe(a, filtros.de, marcados)), [todos, filtros.de, marcados]);
-  const dichos = useMemo(() => {
-    if (!nadaSeLlamaAsi) return losQueDicen(deEsaParte, buscado);
-    if (otroNombre.lectura.tipo !== 'lista') return [];
-    const hay = new Map(deEsaParte.map((a) => [a.catalogItemId, a]));
-    return otroNombre.lectura.valor.flatMap((x) => {
-      const a = hay.get(x.catalogItemId);
-      return a ? [{ ...a, name: nombreConAlternativo(a.name, x.matchedAlternativeName) }] : [];
-    });
-  }, [nadaSeLlamaAsi, otroNombre.lectura, deEsaParte, buscado]);
+  // De lo más ancho a lo más angosto: qué dice y de quién es, cuánto trae, de qué grupo.
+  const dichos = useMemo(() => encontrados.filter((a) => esDe(a, filtros.de, marcados)), [encontrados, filtros.de, marcados]);
   const conEsosValores = useMemo(() => conSusValores(dichos, rangos), [dichos, rangos]);
-  const lista = useMemo(() => ordenar(deSusGrupos(conEsosValores, filtros.grupos), filtros, buscado), [conEsosValores, filtros, buscado]);
+  const lista = useMemo(() => ordenar(deSusGrupos(conEsosValores, filtros.grupos), filtros, sonParecidos ? '' : buscado), [conEsosValores, filtros, sonParecidos, buscado]);
   const { mirado: senalado, mirar } = useMirado(useMemo(() => new Set(lista.map((a) => a.catalogItemId)), [lista]));
   const mirado = senalado ?? encendido;
   const porGrupo = useMemo(() => cuantosPorGrupo(conEsosValores), [conEsosValores]);
@@ -145,10 +141,22 @@ export function ListaDeAlimentos({
   const ejeX = useMemo(() => ejeDe('kcal'), []);
   const ejeY = useMemo(() => ejeDe(ver), [ver]);
 
-  /** Una parte que no se pudo leer: ni cuántos hay, ni que no hay ninguno. El porqué lo dice el aviso de arriba. */
-  const sinLeer = (de: Filtros['de']): boolean => (de === 'favoritos' && !favoritos.cuales) || (de === 'tuyos' && !tuyosLeidos);
-  const titulo = nadaSeLlamaAsi ? `Nada se llama «${buscado}»` : ((sinLeer(filtros.de) ? SIN_LEER[filtros.de] : null) ?? enAlimentos(lista.length));
-  const vacia = !leyendo && !seBuscaOtroNombre && !sinLeer(filtros.de) && lista.length === 0;
+  /** Una parte que no se pudo leer: ni cuántos hay, ni que no hay ninguno. */
+  const sinLeer = (de: Filtros['de']): boolean => (de === 'tuyos' ? !tuyosLeidos : (de === 'favoritos' && !favoritos.cuales) || leido === 'nada');
+  /** De lo que se leyó por la mitad se sabe cuántos hay al menos. De los favoritos, ni eso: pueden ser de los que faltan. */
+  const cuantasHay = (de: Filtros['de']): number | null => (leyendo || sinLeer(de) || (leido === 'parte' && de === 'favoritos') ? null : todos.filter((a) => esDe(a, de, marcados)).length);
+  const hay: LoQueHay = {
+    buscado,
+    leyendo,
+    preguntando,
+    sinRespuesta: sinRespuesta !== null,
+    sonParecidos,
+    leido: sinLeer(filtros.de) ? 'nada' : filtros.de === 'tuyos' ? 'todo' : leido,
+    quedan: lista.length,
+    sinFiltros: dichos.length,
+    enTodos: filtros.de === 'todos' ? null : encontrados.filter((a) => esDe(a, 'todos', marcados)).length,
+  };
+  const { titulo, hayParecidos, seOye } = comoSeDice(hay, { cuenta: tituloDeLaLista(lista.length, filtros, buscado), laParte: SIN_LEER[filtros.de], enCuantos: enAlimentos });
   const { nombre } = NUTRIENTE[ver];
   const linea = useMemo<LineaDelMapa | null>(() => {
     const [porCada, dice] = [NUTRIENTE[ver].kcalPorGramo, SOLO[ver]];
@@ -190,11 +198,11 @@ export function ListaDeAlimentos({
           </aside>
 
           <section className="be-mapa-y-lista__lista" aria-labelledby="titulo-de-la-lista">
-            <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: leyendo || sinLeer(o.valor) ? null : todos.filter((a) => esDe(a, o.valor, marcados)).length }))} alElegir={(de) => alFiltrar((f) => ({ ...f, de }))} />
+            <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: cuantasHay(o.valor), alMenos: leido === 'parte' && o.valor !== 'tuyos' }))} alElegir={(de) => alFiltrar((f) => ({ ...f, de }))} />
             <div className="be-encontrados__cabeza be-encontrados__cabeza--con-buscador">
               <h2 id="titulo-de-la-lista" tabIndex={-1}>
                 {leyendo ? 'Leyendo los alimentos…' : titulo}
-                {leyendo || nadaSeLlamaAsi || lista.length === 0 ? null : <small> cada 100{' '}g</small>}
+                {leyendo || sonParecidos || lista.length === 0 ? null : <small> cada 100{' '}g</small>}
               </h2>
               {hayFiltros(filtros) ? (
                 <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alFiltrar(limpios)}>
@@ -204,7 +212,7 @@ export function ListaDeAlimentos({
               <Buscar etiqueta="Buscar un alimento" ayuda="Palta, avena, yogur…" texto={texto} alEscribir={setTexto} />
             </div>
             <p className="visualmente-oculto" role="status">
-              {leyendo ? '' : titulo}
+              {seOye}
             </p>
             {Object.keys(rangos).length > 0 ? (
               <ul className="be-marcados" aria-label="Lo que se marcó">
@@ -224,16 +232,16 @@ export function ListaDeAlimentos({
                 })}
               </ul>
             ) : null}
-            {nadaSeLlamaAsi && lista.length > 0 ? <p className="be-nota">Puede tener otro nombre en BE. Esto es lo que más se parece:</p> : null}
-            {nadaSeLlamaAsi && otroNombre.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(otroNombre.lectura.motivo, 'los que tienen otro nombre')} reintentar={otroNombre.releer} /> : null}
-            {leyendo || (seBuscaOtroNombre && lista.length === 0) ? <PlanillaQueViene /> : null}
+            {hayParecidos ? <p className="be-nota">Esto es lo que más se le parece:</p> : null}
+            {sinRespuesta ? <Falla texto={textoDelPorQue(sinRespuesta, 'los que tienen otro nombre')} reintentar={deBe.releer} /> : null}
+            {leyendo || seEspera(hay) ? <PlanillaQueViene /> : null}
             {seVen.length > 0 ? <Planilla lista={seVen} filtros={filtros} favoritos={favoritos} mirado={mirado} alOrdenar={(c) => alFiltrar((f) => ordenarPor(f, c))} alAbrir={alAbrir} alMirar={mirar} /> : null}
             {siguen > 0 ? (
               <button type="button" className="be-boton be-boton--secundario be-ver-mas" onClick={() => setVisto({ que: queSeVe, cuantos: hasta + DE_A })}>
                 Ver {numero(siguen)} más
               </button>
             ) : null}
-            {vacia ? (deEsaParte.length === 0 && !buscado ? siNoHay(filtros.de) : <p className="be-vacio">{hayFiltros(filtros) ? 'Ninguno cumple con todo. Soltá un grupo o agrandá la zona.' : 'Probá con otra palabra, o marcando una zona en el mapa.'}</p>) : null}
+            <SiNoHay hay={hay} enCuantos={enAlimentos} siEstaVacia={siNoHay(filtros.de)} siNoSeLeyo={null} alVerTodos={() => alFiltrar((f) => ({ ...limpios(f), de: 'todos' }))} />
           </section>
         </div>
       </div>

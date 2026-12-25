@@ -4,7 +4,8 @@
  * El foco no se pierde cuando lo que lo tenía ya no está: una plantilla que se abre y se lleva la lista, un botón que hizo lo
  * suyo, un aviso que se cerró. El navegador lo manda al comienzo de la página sin decir nada, y quien usa el teclado o un lector
  * de pantalla queda afuera de lo que estaba haciendo. Acá sigue donde corresponde:
- * - **De un «Ver más» que ya no hace falta,** en lo primero que apareció.
+ * - **De un «Ver más» que ya no hace falta,** en lo primero que apareció. Con el teclado, también si el botón queda: está después de
+ *   todo lo nuevo, y habría que volver para atrás a buscarlo.
  * - **De algo de paso** (el aviso de abajo), en lo que lo tenía antes.
  * - **De un elemento que se fue de una lista,** en el que ocupa su lugar.
  * - **De lo demás,** en el título de la parte donde estaba o, si se fue entera, en el de la página. De vuelta en una lista, en la
@@ -45,7 +46,12 @@ export function cuidarElFoco(hoja: HTMLElement): () => void {
   /** Dónde se estaba: lo que tenía el foco y, hacia afuera, lo que lo contiene; cada uno con su lugar entre los de al lado. */
   let camino: { readonly nodo: HTMLElement; readonly lugar: number }[] = [];
   /** Al tocar un «Ver más», los que ya estaban en su lista. */
-  let alVerMas: { readonly lista: Element; readonly estaban: ReadonlySet<Element> } | null = null;
+  let alVerMas: { readonly lista: Element; readonly estaban: ReadonlySet<Element>; readonly conTeclado: boolean } | null = null;
+  const loPrimeroNuevo = (): HTMLElement | null => {
+    if (!alVerMas) return null;
+    const { lista, estaban } = alVerMas;
+    return controlDe([...lista.children].find((e) => !estaban.has(e)));
+  };
   /** El enlace de la tapa por la que se entró. */
   let porCual: string | null = null;
   let reloj: number | null = null;
@@ -63,18 +69,16 @@ export function cuidarElFoco(hoja: HTMLElement): () => void {
     window.setTimeout(() => {
       if (tenia?.isConnected && document.activeElement === document.body) tenia = null;
     });
-  const alTocar = ({ target }: MouseEvent) => {
+  const alTocar = ({ target, detail }: MouseEvent) => {
     let antes = target instanceof Element ? (target.closest(VER_MAS)?.previousElementSibling ?? null) : null;
     while (antes && !listaDe(antes)) antes = antes.previousElementSibling;
     const lista = antes ? listaDe(antes) : null;
-    if (lista) alVerMas = { lista, estaban: new Set(lista.children) };
+    // Un clic del teclado no cuenta toques: `detail` es cero.
+    if (lista) alVerMas = { lista, estaban: new Set(lista.children), conTeclado: detail === 0 };
   };
 
   function* aDonde(perdido: HTMLElement): Generator<HTMLElement | null> {
-    if (alVerMas && perdido.matches(VER_MAS)) {
-      const { lista, estaban } = alVerMas;
-      yield controlDe([...lista.children].find((e) => !estaban.has(e)));
-    }
+    if (perdido.matches(VER_MAS)) yield loPrimeroNuevo();
     const antes = camino[0]?.nodo;
     if (antes && antes !== perdido && antes.isConnected) yield antes;
     let seFue: { readonly lugar: number } | null = null;
@@ -110,6 +114,12 @@ export function cuidarElFoco(hoja: HTMLElement): () => void {
   };
   const mirar = new MutationObserver(() => {
     if (tenia && !tenia.isConnected) reloj ??= window.setTimeout(seguir, ESPERA);
+    else if (alVerMas?.conTeclado && tenia?.matches(VER_MAS)) {
+      const nuevo = loPrimeroNuevo();
+      if (!nuevo) return;
+      alVerMas = null;
+      nuevo.focus();
+    }
   });
 
   document.addEventListener('focusin', alEnfocar);

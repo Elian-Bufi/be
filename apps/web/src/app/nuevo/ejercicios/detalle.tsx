@@ -5,14 +5,13 @@
  * - **Foto arriba y músculos abajo.** De la foto se dice quién la hizo; de los músculos, cuál es principal y cuál acompaña.
  * - **Los parecidos** son para cambiarlo cuando falta la máquina o molesta algo: el mismo movimiento y un principal en común.
  * - **De uno tuyo,** cada parte se carga o se cambia desde acá. Los de BE se ajustan en una copia: el original no se toca.
+ * - **Lo que no se pudo leer no es que falte:** se dice que no se leyó, y cómo reintentar.
  */
 import {
   COPY_EJERCICIOS_PROPIOS,
   COPY_FIGURA_DE_ZONAS,
-  COPY_INTEGRACIONES,
   COPY_ORIGEN_EN_EL_CATALOGO,
   ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN,
-  ETIQUETA_DE_PROVEEDOR,
   ETIQUETA_DE_REVISION_TECNICA,
   NOMBRE_DE_LAS_ARTICULACIONES,
   NOMBRE_DEL_EQUIPAMIENTO,
@@ -26,6 +25,7 @@ import { dia, fecha } from '../../../lib/formato';
 import { COPY_CATALOGO_DE_BE } from '../../pro/exercises/catalogo-de-be';
 import { useLosEjercicios } from '../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
+import { importadoDe } from '../piezas/de-donde-sale';
 import { Estrella } from '../piezas/dibujos';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
@@ -54,6 +54,8 @@ export function Detalle({
   marcando,
   error,
   novedad,
+  conElArea,
+  tuyosSinLeer,
   alMarcar,
   alCerrarElError,
   alHacer,
@@ -71,21 +73,26 @@ export function Detalle({
   error: string | null;
   /** Lo que acaba de quedar, dicho una vez: «Quedó en los tuyos». */
   novedad: string | null;
+  /** Con el área de Entrenamiento se puede copiar. */
+  conElArea: boolean;
+  /** Tu lista no se pudo leer: de uno tuyo no se sabe qué se puede cambiar. */
+  tuyosSinLeer: { readonly texto: string; readonly reintentar: () => void } | null;
   alMarcar: () => void;
   alCerrarElError: () => void;
-  alHacer: (que: QueHacer, con: { readonly ficha: FichaVisualDeEjercicio | null; readonly zonas: readonly ZonaDelEjercicio[] }) => void;
+  alHacer: (que: QueHacer, con: { readonly ficha: FichaVisualDeEjercicio | null; /** `null`: no se pudieron leer. */ readonly zonas: readonly ZonaDelEjercicio[] | null }) => void;
   alAbrir: (exerciseId: string) => void;
   alCerrar: () => void;
 }) {
   const cuenta = { token, sesionPerdida };
-  const suFicha = useLosEjercicios(token, useMemo(() => [e.exerciseId], [e.exerciseId]), sesionPerdida);
+  const suFicha = useLosEjercicios(token, useMemo(() => [e.exerciseId], [e.exerciseId]), sesionPerdida, e.de === 'TUYO');
+  const sinFicha = suFicha.estado === 'falla';
   const ficha = suFicha.ficha(e.exerciseId);
   const zonas = ficha?.muscleZones ?? e.muscleZones;
   const papeles = porPapel(zonas ?? []);
   const tieneMusculos = papeles.principales.length + papeles.acompanan.length > 0;
   const parecidos = useMemo(() => parecidosA(e, todos, zonas), [e, todos, zonas]);
   const deLosParecidos = useLosEjercicios(token, useMemo(() => parecidos.ejercicios.map((p) => p.exerciseId), [parecidos]), sesionPerdida);
-  const hacer = (que: QueHacer) => () => alHacer(que, { ficha: ficha ?? null, zonas: zonas ?? [] });
+  const hacer = (que: QueHacer) => () => alHacer(que, { ficha: ficha ?? null, zonas });
   const { propio } = e;
   const c = e.classification;
 
@@ -95,28 +102,37 @@ export function Detalle({
       bajada={queMovimiento(c)}
       ancho="cajon"
       queMuestra={e.exerciseId}
+      enLaDireccion
       alCerrar={alCerrar}
       pie={
-        <>
-          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={hacer('copia')}>
-            Editar una copia
-          </button>
-          {favorito === null ? null : (
-            <button type="button" className="be-boton be-boton--secundario be-boton--favorito" data-puesta={favorito ? '' : undefined} {...siNoEspera(marcando, alMarcar)}>
-              <Estrella tamano={18} />
-              {favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
-            </button>
-          )}
-        </>
+        conElArea || favorito !== null ? (
+          <>
+            {conElArea ? (
+              <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" {...siNoEspera(zonas === null && !sinFicha, hacer('copia'))}>
+                Editar una copia
+              </button>
+            ) : null}
+            {favorito === null ? null : (
+              <button type="button" className="be-boton be-boton--secundario be-boton--favorito" data-puesta={favorito ? '' : undefined} {...siNoEspera(marcando, alMarcar)}>
+                <Estrella tamano={18} />
+                {favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+              </button>
+            )}
+          </>
+        ) : null
       }
     >
       {error ? <Falla texto={error} alCerrar={alCerrarElError} /> : null}
       <Novedad dice={novedad} />
-      {suFicha.estado === 'falla' ? <Falla texto={textoDelPorQue(suFicha.motivo ?? 'OTRO', 'su foto y sus músculos')} reintentar={suFicha.releer} /> : null}
-      <figure className="be-un-ejercicio__foto">
-        <FotoDelEjercicio {...cuenta} ficha={ficha} variante="large" />
-        <DeLaFoto ejercicio={e} ficha={ficha} />
-      </figure>
+      {sinFicha ? (
+        <Falla texto={textoDelPorQue(suFicha.motivo ?? 'OTRO', 'su foto y sus músculos')} reintentar={suFicha.releer} />
+      ) : (
+        <figure className="be-un-ejercicio__foto">
+          <FotoDelEjercicio {...cuenta} ficha={ficha} variante="large" enSuFicha />
+          <DeLaFoto ejercicio={e} ficha={ficha} />
+        </figure>
+      )}
+      {e.de === 'TUYO' && !propio && tuyosSinLeer ? <Falla texto={`${tuyosSinLeer.texto} Hasta entonces no se lo puede cambiar.`} reintentar={tuyosSinLeer.reintentar} /> : null}
       {propio ? (
         <div className="be-abierto__acciones">
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={hacer('imagen')}>
@@ -131,7 +147,7 @@ export function Detalle({
       ) : null}
 
       <Parte titulo="Qué músculos trabaja" accion={propio && ficha ? { texto: tieneMusculos ? 'Cambiar' : 'Cargar', deQue: 'sus músculos', alTocar: hacer('musculos') } : null}>
-        {tieneMusculos ? <SusMusculos {...papeles} /> : zonas === null ? <i className="be-espera be-un-ejercicio__espera" /> : <p className="be-nota">{SIN_SUS_MUSCULOS[e.de]}</p>}
+        {tieneMusculos ? <SusMusculos {...papeles} /> : zonas !== null ? <p className="be-nota">{SIN_SUS_MUSCULOS[e.de]}</p> : sinFicha ? <p className="be-nota">No se pudieron leer.</p> : <i className="be-espera be-un-ejercicio__espera" />}
       </Parte>
 
       <Parte titulo="Cómo se clasifica" accion={propio ? { texto: c ? 'Cambiar' : 'Clasificar', deQue: 'cómo se clasifica', alTocar: hacer('clasificacion') } : null}>
@@ -173,7 +189,7 @@ function deDondeSale(e: Ejercicio): string {
   if (e.de === 'OTRO') return COPY_ORIGEN_EN_EL_CATALOGO.detalleCargadoPorOtro;
   const fuente = e.delCatalogo?.externalSource;
   if (!fuente) return 'Lo cargó BE.';
-  return `${COPY_INTEGRACIONES.importadoDe} ${ETIQUETA_DE_PROVEEDOR[fuente.provider]} el ${dia(fuente.receivedAt)}. Licencia: ${fuente.license.label}.${e.de === 'WGER' ? ' Es de todos: su imagen y sus músculos los carga BE.' : ''}`;
+  return `${importadoDe(fuente)}${e.de === 'WGER' ? ' Es de todos: su imagen y sus músculos los carga BE.' : ''}`;
 }
 
 function DeLaFoto({ ejercicio, ficha }: { ejercicio: Ejercicio; ficha: FichaVisualDeEjercicio | null | undefined }) {

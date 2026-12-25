@@ -3,21 +3,20 @@
 /**
  * Agregar a tus habituales. Cada cosa del catálogo es un interruptor: tocarla la suma, tocarla otra vez la saca, y la ventana
  * queda abierta para seguir.
- * - **Los ejercicios** se leen enteros una vez y se filtran acá, por nombre, músculo o equipo (`filtrarElCatalogo`). Se ven de a
- *   doce: cada foto nueva es un acceso que cuenta para el límite de lecturas.
+ * - **Los ejercicios** se leen enteros una vez y se buscan acá, por nombre, músculo o equipo; los que en BE también se llaman de
+ *   otra manera los trae ella, igual que en «Ejercicios» (`encontrar`). Se ven de a doce: cada foto nueva es un acceso que cuenta
+ *   para el límite de lecturas.
  * - **Los alimentos** son miles: los busca la API mientras se escribe, como en el editor de un plan. Antes de buscar se proponen
  *   los de tus comidas habituales.
  */
 import {
-  filtrarElCatalogo,
   GRUPOS_MUSCULARES,
   iconoDelAlimento,
-  nombreConAlternativo,
   NOMBRE_DEL_GRUPO_MUSCULAR,
   numero,
   origenEnElCatalogo,
-  SIN_FILTROS,
   type EjercicioDeCatalogo,
+  type EjercicioEncontrado,
   type ElementoDeCatalogo,
   type ElementoEncontrado,
   type GrupoMuscular,
@@ -31,10 +30,13 @@ import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../../pro/advisees/nutritio
 import { COPY_CATALOGO_EN_LA_SESION } from '../../../pro/advisees/training/catalogo-en-la-sesion';
 import { useElCatalogo } from '../../datos/catalogo';
 import type { LosAlimentos } from '../../datos/comidas';
+import { useLosQueEncuentraBe } from '../../datos/ejercicios';
 import type { LoMarcado } from '../../datos/habituales';
 import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { encontrar } from '../../ejercicios/lectura';
 import { Buscar } from '../../piezas/buscar';
+import { conElOtroNombre } from '../../piezas/como-se-busca';
 import { Falla } from '../../piezas/falla';
 import { Segmento } from '../../piezas/segmento';
 import { siNoEspera } from '../../piezas/si-no-espera';
@@ -88,15 +90,26 @@ const Marca = ({ puesta }: { puesta: boolean }) => (
 const DE_A = 12;
 const GRUPOS: readonly { readonly valor: GrupoMuscular | 'todos'; readonly texto: string }[] = [{ valor: 'todos', texto: 'Todos' }, ...GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: NOMBRE_DEL_GRUPO_MUSCULAR[g] }))];
 const claveDelEjercicio = (e: EjercicioDeCatalogo): string => e.exerciseId;
+const NINGUNO: readonly EjercicioEncontrado[] = [];
 
 export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: Agregar<EjercicioDeCatalogo>) {
   const campo = useRef<HTMLInputElement>(null);
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<GrupoMuscular | 'todos'>('todos');
-  const buscado = usePausa(texto, PAUSA_DEL_BUSCADOR);
+  const buscado = usePausa(texto, PAUSA_DEL_BUSCADOR).trim();
   const { lectura, releer } = useElCatalogo(token, sesionPerdida);
   const catalogo = lectura.tipo === 'lista' ? lectura.valor : null;
-  const encontrados = useMemo(() => (catalogo ? porSuNombrePrimero(filtrarElCatalogo(catalogo.ejercicios, { ...SIN_FILTROS, texto: buscado, grupo: grupo === 'todos' ? null : grupo }), buscado) : []), [catalogo, buscado, grupo]);
+  const deBe = useLosQueEncuentraBe(token, catalogo && hayQueBuscar(buscado) ? buscado : null, sesionPerdida);
+  const buscando = hayQueBuscar(buscado) && deBe.lectura.tipo === 'cargando';
+  const contesto = hayQueBuscar(buscado) && deBe.lectura.tipo === 'lista' ? deBe.lectura.valor : NINGUNO;
+  const sinRespuesta = hayQueBuscar(buscado) && deBe.lectura.tipo === 'falla' ? deBe.lectura.motivo : null;
+  /** Todavía no se puede decir que no hay ninguno: BE no contestó, o no se le pudo preguntar. */
+  const noSeSabe = buscando || sinRespuesta !== null;
+  const { encontrados, sonParecidos } = useMemo(() => {
+    const r = encontrar(catalogo?.ejercicios ?? NINGUNO, buscado, contesto);
+    const deSuGrupo = r.encontrados.filter((e) => grupo === 'todos' || e.classification?.muscleGroup === grupo);
+    return { encontrados: porSuNombrePrimero(deSuGrupo, r.sonParecidos ? '' : buscado), sonParecidos: r.sonParecidos };
+  }, [catalogo, buscado, contesto, grupo]);
   // Al cambiar lo que se busca se vuelve a los primeros doce.
   const filtro = `${grupo}|${buscado}`;
   const [visto, setVisto] = useState({ filtro, cuantos: DE_A });
@@ -106,6 +119,9 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
   const { marcadas, tocar, falla } = useInterruptor(marcado, claveDelEjercicio);
   const total = catalogo?.ejercicios.length ?? 0;
   const faltan = encontrados.length - seVen.length;
+  const cuantosHay = encontrados.length === total ? `${numero(total)} ejercicios` : `${numero(encontrados.length)} de ${numero(total)} ejercicios`;
+  /** Marcar guarda el del catálogo: el otro nombre es de esta búsqueda. */
+  const elDelCatalogo = (e: EjercicioEncontrado): EjercicioDeCatalogo => catalogo?.ejercicios.find((x) => x.exerciseId === e.exerciseId) ?? e;
 
   return (
     <Ventana titulo="Agregar ejercicios" bajada="Tocá los que más usás: quedan en «Favoritos» para cualquier plan." ancho="grande" enfocar={campo} alCerrar={alCerrar}>
@@ -115,7 +131,7 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
         campo={campo}
         texto={texto}
         alEscribir={setTexto}
-        cuantos={!catalogo ? '' : encontrados.length === total ? `${numero(total)} ejercicios` : `${numero(encontrados.length)} de ${numero(total)} ejercicios`}
+        cuantos={!catalogo || (noSeSabe && encontrados.length === 0) ? '' : sonParecidos && encontrados.length > 0 ? `Nada se llama «${buscado}». Esto es lo que más se le parece.` : cuantosHay}
       >
         <Segmento etiqueta="Qué grupo muscular" valor={grupo} opciones={GRUPOS} alElegir={setGrupo} />
       </Buscador>
@@ -123,13 +139,14 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el catálogo')} reintentar={releer} /> : null}
       {seVen.length > 0 && fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos')} reintentar={fichas.releer} /> : null}
       {catalogo && !catalogo.completo ? <Falla texto={COPY_CATALOGO_EN_LA_SESION.incompleto(total)} reintentar={() => releer(true)} /> : null}
-      {lectura.tipo === 'cargando' ? <EjerciciosQueVienen cuantos={DE_A} /> : null}
-      {catalogo && encontrados.length === 0 ? <p className="be-vacio">Ningún ejercicio coincide. Probá con otra palabra o con otro grupo.</p> : null}
+      {sinRespuesta ? <Falla texto={textoDelPorQue(sinRespuesta, 'los que tienen otro nombre')} reintentar={deBe.releer} /> : null}
+      {lectura.tipo === 'cargando' || (buscando && encontrados.length === 0) ? <EjerciciosQueVienen cuantos={DE_A} /> : null}
+      {catalogo && !noSeSabe && encontrados.length === 0 ? <p className="be-vacio">Ningún ejercicio coincide. Probá con otra palabra o con otro grupo.</p> : null}
       {seVen.length > 0 ? (
         <ul className="be-ejercicios">
           {seVen.map((e) => (
             <li key={e.exerciseId} className="be-ejercicio">
-              <button type="button" className="be-ejercicio__abrir" aria-pressed={marcadas.has(e.exerciseId)} {...siNoEspera(marcado.enCurso.has(e.exerciseId), () => void tocar(e))}>
+              <button type="button" className="be-ejercicio__abrir" aria-pressed={marcadas.has(e.exerciseId)} {...siNoEspera(marcado.enCurso.has(e.exerciseId), () => void tocar(elDelCatalogo(e)))}>
                 <LoDelEjercicio token={token} sesionPerdida={sesionPerdida} ejercicio={e} ficha={fichas.ficha(e.exerciseId)} />
                 <Marca puesta={marcadas.has(e.exerciseId)} />
               </button>
@@ -209,7 +226,7 @@ export function AgregarAlimentos({ token, sesionPerdida, marcado, alimentos, deT
           {hay.map((a) => (
             <li key={a.catalogItemId}>
               <button type="button" aria-pressed={marcadas.has(a.catalogItemId)} {...siNoEspera(marcado.enCurso.has(a.catalogItemId), () => void tocar(a))}>
-                <LoQueTrae nombre={nombreConAlternativo(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} origen={origenEnElCatalogo(a, dia).breve} />
+                <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} origen={origenEnElCatalogo(a, dia).breve} />
                 <Marca puesta={marcadas.has(a.catalogItemId)} />
               </button>
             </li>

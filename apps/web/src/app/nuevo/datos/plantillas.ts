@@ -130,18 +130,19 @@ export interface LosEjercicios {
 /** Para dejar la ficha que devolvió un cambio (los músculos o la imagen de uno tuyo). Se pide antes de mandarlo. */
 export const paraDejarLaFicha = () => fichas.paraDejar();
 
-/** Las fichas de unos ejercicios: su foto y sus músculos. */
-export function useLosEjercicios(token: string, ids: readonly string[], sesionPerdida: SesionPerdida): LosEjercicios {
+/** Las fichas de unos ejercicios: su foto y sus músculos. Con `deNuevo` se vuelven a leer, con lo anterior a la vista. */
+export function useLosEjercicios(token: string, ids: readonly string[], sesionPerdida: SesionPerdida, deNuevo = false): LosEjercicios {
   const clave = ids.join(',');
   const vuelta = useSyncExternalStore(fichas.suscribir, fichas.vuelta, () => 0);
   const releer = useCallback(() => {
     if (!clave) return;
-    fichas.pedir(clave.split(','), async (lote) => {
-      const r = await api.fichasVisualesDeEjercicios(token, lote);
+    const leer = async (lote: readonly string[]) => {
+      const r = await api.fichasVisualesDeEjercicios(token, [...lote]);
       if (sesionPerdida(r)) return null;
-      return r.ok ? { tipo: 'lista', valor: new Map(r.datos.data.map((f) => [f.exerciseId, f])) } : { tipo: 'falla', motivo: porQueNo(r) };
-    });
-  }, [clave, token, sesionPerdida]);
+      return r.ok ? ({ tipo: 'lista', valor: new Map(r.datos.data.map((f) => [f.exerciseId, f])) } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+    };
+    fichas.pedir(clave.split(','), leer, deNuevo);
+  }, [clave, token, sesionPerdida, deNuevo]);
   useEffect(releer, [releer]);
   return useMemo(() => {
     // `vuelta` cambia con cada respuesta del estante: por eso está entre lo que obliga a volver a mirar.

@@ -69,7 +69,7 @@ export function Clasificar({ token, sesionPerdida, propio, alGuardar, alCerrar }
   const tenia = propio.classification ?? CLASIFICACION_VACIA;
   const [valor, setValor] = useState<ClasificacionDeEjercicio>(tenia);
   const [error, setError] = useState<string | null>(null);
-  const { guardando, clasificar } = useClasificarlo(token, sesionPerdida);
+  const { guardando, clasificar, alIrse } = useClasificarlo(token, sesionPerdida);
   const cambio = !mismaClasificacion(tenia, valor);
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,13 +81,17 @@ export function Clasificar({ token, sesionPerdida, propio, alGuardar, alCerrar }
     if ('noSePudo' in r) return setError(r.noSePudo);
     alGuardar();
   };
+  const cerrar = () => {
+    alIrse(propio.exerciseId);
+    alCerrar();
+  };
   return (
     <Ventana
       titulo={`Clasificar «${propio.name}»`}
       bajada="La usan los filtros para encontrarlo. No cambia ningún plan."
       enviando={guardando}
       sinGuardar={cambio ? 'la clasificación' : null}
-      alCerrar={alCerrar}
+      alCerrar={cerrar}
       pie={
         <>
           <Cancelar />

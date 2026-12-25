@@ -224,10 +224,19 @@ test('de quién: uno retirado solo está entre los tuyos', () => {
 });
 
 test('lo escrito se busca en el nombre, sin tildes y en cualquier orden; si nada se llama así, en el grupo', () => {
-  assert.deepEqual(ids(L.losQueDicen(todos, 'FRANCES pan')), ['pan']);
-  assert.deepEqual(ids(L.losQueDicen(todos, 'lacteos')), ['queso']);
-  assert.deepEqual(ids(L.losQueDicen(todos, 'zzz')), []);
-  assert.equal(L.losQueDicen(todos, '  ').length, todos.length);
+  const que = (texto, deBe = []) => L.encontrar(todos, texto, deBe);
+  assert.deepEqual(ids(que('FRANCES pan').encontrados), ['pan']);
+  assert.deepEqual(ids(que('panes franceses').encontrados), ['pan'], 'en plural también');
+  assert.deepEqual([ids(que('lacteos').encontrados), que('lacteos').sonParecidos], [['queso'], false]);
+  assert.deepEqual(que('zzz'), { encontrados: [], sonParecidos: true });
+  assert.equal(que('  ').encontrados.length, todos.length);
+  assert.deepEqual(que('olive oil', [{ catalogItemId: 'oliva', matchedAlternativeName: 'Olive oil' }]).encontrados.map((a) => a.name), ['Aceite de oliva (olive oil)'], 'los otros nombres los sabe BE');
+});
+
+test('el título nombra lo que se buscó y, si no quedó ninguno, que hay filtros puestos', () => {
+  assert.equal(L.tituloDeLaLista(3, con({ grupos: ['MEAT'] }), 'pollo'), '3 alimentos con «pollo»');
+  assert.equal(L.tituloDeLaLista(0, con({ grupos: ['MEAT'] }), 'palta'), 'Ningún alimento con «palta» y esos filtros');
+  assert.equal(L.tituloDeLaLista(0, con({ de: 'tuyos' })), 'Ningún alimento', 'de quién son no es un filtro');
 });
 
 test('un rango deja los que están adentro, y uno sin el dato no entra en ninguno', () => {
@@ -259,10 +268,12 @@ test('los que no tienen el dato van al final, se ordene como se ordene; los que 
 });
 
 test('con algo escrito van primero los que se llaman así', () => {
-  const lista = L.losQueDicen(todos, 'pan');
-  assert.deepEqual(ids(L.ordenar(lista, con({}), 'pan')), ['panceta', 'pan'], 'los dos empiezan así: por proteínas');
-  const arroz = [uno('arroz'), { ...uno('pan'), catalogItemId: 'leche', name: 'Leche de arroz' }];
-  assert.equal(L.ordenar(arroz, con({}), 'arroz')[0].catalogItemId, 'arroz', 'aunque el otro tenga más');
+  const enOrden = (escrito, lista = L.encontrar(todos, escrito, []).encontrados) => ids(L.ordenar(lista, con({}), escrito));
+  assert.deepEqual(enOrden('pan'), ['pan', 'panceta'], 'la panceta tiene más proteínas y solo empieza parecido');
+  assert.deepEqual(enOrden('panes'), ['pan', 'panceta']);
+  assert.deepEqual(enOrden('panc'), ['panceta']);
+  const arroz = [uno('arroz'), { ...uno('pan'), catalogItemId: 'leche', name: 'Leche de arroz' }, { ...uno('pan'), catalogItemId: 'harina', name: 'Harinarroz' }];
+  assert.deepEqual(enOrden('arroz', arroz), ['arroz', 'leche', 'harina'], 'aunque los otros tengan más');
 });
 
 test('tocar una columna ordena por ella, y otra vez, al revés; las que se cruzan con las calorías van al mapa', () => {
@@ -469,22 +480,43 @@ test('los destacados llevan su nombre antes que nadie, y dos que se llaman igual
   assert.equal(C.rotular(dos, { limites: MARCO, cuantos: 9, letra: 11, radio: 4.5 }).filter((r) => r.texto === 'Queso fresco').length, 1);
 });
 
+// ─── Lo que se guarda ─────────────────────────────────────────────────────────────────────────
+
+test('después de un corte se sabe si ya quedó como se quería', () => {
+  const guardado = propio('guiso', 'Guiso de lentejas casero', cada100(98, 6.2, 12.1, 2.4, 3.8), { foodGroup: 'LEGUMES', householdMeasures: [{ kind: 'CUP', amount: 240 }, { kind: 'PORTION', amount: 300 }] });
+  const lo = (mas = {}) => ({ nombre: guardado.name, composicion: guardado.composition, grupo: 'LEGUMES', medidas: [{ kind: 'PORTION', amount: 300 }, { kind: 'CUP', amount: 240 }], ...mas });
+  assert.equal(L.yaEstaAsi(guardado, lo()), true, 'el orden de las medidas no cuenta');
+  assert.equal(L.yaEstaAsi(guardado, lo({ grupo: null })), true, 'sin elegir un grupo, el que tiene se queda');
+  assert.equal(L.yaEstaAsi(guardado, lo({ nombre: 'Guiso de lentejas' })), false);
+  assert.equal(L.yaEstaAsi(guardado, lo({ grupo: 'OTHER' })), false);
+  assert.equal(L.yaEstaAsi(guardado, lo({ medidas: [] })), false);
+  assert.equal(L.yaEstaAsi(guardado, lo({ medidas: [{ kind: 'CUP', amount: 200 }, { kind: 'PORTION', amount: 300 }] })), false);
+  assert.equal(L.yaEstaAsi(guardado, lo({ composicion: cada100(98, 6.2, 12.1, 2.4) })), false, 'sin el dato de fibra no es lo mismo que con 3,8');
+  assert.equal(L.yaEstaAsi(guardado, lo({ composicion: cada100(98, 6.2, 12.1, 2.4, 3.8, '100ml') })), false);
+});
+
+test('lo que trae uno se dice en una frase', () => {
+  assert.equal(L.enUnaFrase(cada100(95, 10, 4.25, 3)), `95${U}kcal, 10${U}g de proteínas, 4,3${U}g de carbohidratos y 3${U}g de grasas`);
+});
+
 // ─── Lo que la pantalla no puede perder ───────────────────────────────────────────────────────
 
 test('todo lo que se hacía en la pantalla anterior está en la nueva', () => {
   const datos = sinComentarios(leer('app/nuevo/datos/alimentos.ts'));
-  for (const operacion of ['paginaDelCatalogoDeAlimentos', 'alimentosPropios', 'buscarEnCatalogo', 'crearElementoDeCatalogo', 'corregirAlimento', 'retirarAlimento', 'crearCandidatoDeAlimento', 'resolverCandidatoDeAlimento', 'consultarAlimentos']) assert.match(datos, new RegExp(`api\\.${operacion}\\(`), operacion);
+  for (const operacion of ['paginaDelCatalogoDeAlimentos', 'alimentosPropios', 'crearElementoDeCatalogo', 'corregirAlimento', 'retirarAlimento', 'crearCandidatoDeAlimento', 'resolverCandidatoDeAlimento', 'consultarAlimentos']) assert.match(datos, new RegExp(`api\\.${operacion}\\(`), operacion);
   const pantalla = codigoDe('alimentos.tsx');
   for (const pieza of ['CargarUno', 'CorregirUno', 'RetirarUno', 'TraerPorCodigo', 'Detalle', 'ListaDeAlimentos']) assert.match(pantalla, new RegExp(`<${pieza}\\b`), pieza);
 });
 
-test('lo que no se pudo leer no se cuenta ni se da por vacío', () => {
+test('lo que no se pudo leer no se cuenta ni se da por vacío, y lo demás se puede usar igual', () => {
   const pantalla = codigoDe('alimentos.tsx');
-  assert.match(pantalla, /catalogo\.lectura\.tipo === 'falla' \? null : \(\s*<ListaDeAlimentos/, 'sin el catálogo no hay lista ni mapa');
+  assert.match(pantalla, /const hayLista = catalogo\.lectura\.tipo !== 'falla' \|\| todos\.length > 0;/, 'con el catálogo caído quedan los tuyos');
+  assert.match(pantalla, /\{hayLista \? \(\s*<ListaDeAlimentos/);
   assert.match(pantalla, /tuyosLeidos=\{losTuyos !== null\}/);
+  assert.match(pantalla, /<NoEsta [^>]*reintentar=\{faltaLeer \? reintentar : null\}/, 'si falta leer no se dice que no está');
   const lista = codigoDe('lista.tsx');
-  assert.match(lista, /const vacia = [^;]*!sinLeer\(filtros\.de\)/, '«Todavía no cargaste ninguno» solo si se sabe');
-  assert.match(lista, /cuantas: leyendo \|\| sinLeer\(o\.valor\) \? null/);
+  assert.match(lista, /leido: sinLeer\(filtros\.de\) \? 'nada' : filtros\.de === 'tuyos' \? 'todo' : leido,/, '«Todavía no cargaste ninguno» solo si se sabe');
+  assert.match(lista, /=> \(leyendo \|\| sinLeer\(de\) \|\| \(leido === 'parte' && de === 'favoritos'\) \? null : /);
   assert.match(codigoDe('grupos.tsx'), /leyendo \? POR_VENIR : numero\(n\)/, 'mientras se lee no dice 0');
 });
 
@@ -494,15 +526,18 @@ test('lo escrito en el buscador no viaja en la dirección', () => {
 });
 
 test('dos cambios seguidos no se pisan: cada uno parte de lo que ya dice la dirección', () => {
-  for (const [ruta, href] of [['alimentos/alimentos.tsx', 'hrefDeAlimentos'], ['ejercicios/ejercicios.tsx', 'hrefDeEjercicios']]) {
+  const pieza = sinComentarios(leer('app/nuevo/piezas/usar-en-la-direccion.ts'));
+  assert.match(pieza, /cambiarLaDireccion\(como\.href\(cambio\(como\.leer\(loQueDiceLaDireccion\(\)\)\), null\)\)/);
+  assert.doesNotMatch(pieza, /como\.href\(filtros/, 'lo que se ve puede estar un paso atrás');
+  for (const ruta of ['alimentos/alimentos.tsx', 'ejercicios/ejercicios.tsx']) {
     const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
-    assert.match(codigo, new RegExp(`cambiarLaDireccion\\(${href}\\(cambio\\(leerFiltros\\(loQueDiceLaDireccion\\(\\)\\)\\)\\)\\)`), ruta);
-    assert.doesNotMatch(codigo, new RegExp(`${href}\\(filtros`), `${ruta}: lo que se ve puede estar un paso atrás`);
+    assert.match(codigo, /= useEnLaDireccion\(EN_LA_DIRECCION, parametros\)/, ruta);
+    assert.doesNotMatch(codigo, /cambiarLaDireccion|history\./, `${ruta}: nadie la cambia por su cuenta`);
   }
   for (const ruta of ['alimentos/lista.tsx', 'ejercicios/lista.tsx']) {
     const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
-    assert.doesNotMatch(codigo, /alFiltrar\((?!\(f\) => |limpios\)|alternarSinCargar\))/, `${ruta}: se dice qué cambia, no cómo queda todo`);
-    assert.doesNotMatch(codigo, /alFiltrar\(\(f\) => [^}]*\bfiltros\b/, ruta);
+    assert.doesNotMatch(codigo, /alFiltrar\((?!\(f\) => |limpios\)|alternarSinCargar\)|\(\) => SIN_FILTROS\))/, `${ruta}: se dice qué cambia, no cómo queda todo`);
+    assert.doesNotMatch(codigo, /alFiltrar\(\(f\) => [^};]*\bfiltros\b/, ruta);
   }
 });
 
@@ -517,12 +552,15 @@ test('de un producto traído por su código, lo que no vino queda vacío y se di
   const codigo = codigoDe('barras.tsx');
   assert.match(codigo, /NO_VINO/);
   assert.match(codigo, /candidatoAviso/);
-  assert.match(codigo, /noVerificadoPorBe/);
+  assert.match(codigo, /deQueFuente\(candidato, /);
   assert.doesNotMatch(codigo, /\?\? 0\b|\|\| 0\b/, 'nunca un cero en su lugar');
   assert.match(codigo, /setPendiente\(quedo\.por === 'INCIERTO' \? d : null\)/, 'si no se sabe si quedó, se reintenta la misma decisión');
 });
 
-test('se corrige la versión que se abrió, no la que haya llegado después', () => {
-  assert.match(codigoDe('cargar.tsx'), /const \[propio\] = useState\(ahora\)/);
+test('se corrige la versión que se abrió; una que llegó después se pisa recién cuando se dijo qué tiene', () => {
+  const codigo = codigoDe('cargar.tsx');
+  assert.match(codigo, /const \[propio, setPropio\] = useState\(ahora\)/);
+  assert.deepEqual(codigo.match(/setPropio\([^)]*\);\s*return r\.noSePudo;/g)?.length, 1);
+  assert.equal(codigo.match(/setPropio\(/g).length, 1);
   assert.match(sinComentarios(leer('app/nuevo/datos/alimentos.ts')), /expectedVersion: propio\.version/);
 });

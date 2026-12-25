@@ -10,7 +10,7 @@ import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
 
 export function RetirarUno({ token, sesionPerdida, propio, alRetirar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; propio: AlimentoPropio; alRetirar: () => void; alCerrar: () => void }) {
-  const { guardando, retirar } = useRetirarUno(token, sesionPerdida);
+  const { guardando, retirar, alIrse } = useRetirarUno(token, sesionPerdida);
   const [error, setError] = useState<string | null>(null);
   const confirmar = async () => {
     setError(null);
@@ -24,7 +24,10 @@ export function RetirarUno({ token, sesionPerdida, propio, alRetirar, alCerrar }
       titulo={C.retirarTitulo(propio.name)}
       ancho="chica"
       enviando={guardando}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        alIrse();
+        alCerrar();
+      }}
       pie={
         <>
           <Cancelar />

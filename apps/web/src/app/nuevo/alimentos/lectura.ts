@@ -11,6 +11,7 @@
 import {
   claveDeNombreParecido,
   enOrdenAlfabetico,
+  enumerarNombres,
   GRUPOS_DE_ALIMENTO,
   ICONO_DEL_GRUPO,
   KCAL_POR_GRAMO,
@@ -26,6 +27,8 @@ import {
   type MedidaCasera,
   type NombreDeIcono,
 } from '@be/domain';
+import { encontrarEn, loBuscado, sinConectores, type LoBuscado, type LoEncontrado } from '../piezas/como-se-busca';
+import { conQue } from '../piezas/encontrados';
 
 /** Un espacio que no se parte: el número y su unidad van juntos. */
 const JUNTO = ' ';
@@ -150,6 +153,10 @@ export const conSuUnidad = (valor: number | null, n: Nutriente): string => (valo
 export const unidadDe = (c: Pick<Composicion, 'referenceAmount'>): 'g' | 'ml' => (c.referenceAmount === '100ml' ? 'ml' : 'g');
 export const cadaCuanto = (c: Pick<Composicion, 'referenceAmount'>): string => `cada 100${JUNTO}${unidadDe(c)}`;
 
+/** «95 kcal, 10 g de proteínas, 4 g de carbohidratos y 3 g de grasas». */
+export const enUnaFrase = (composition: Composicion): string =>
+  enumerarNombres([conSuUnidad(composition.energyKcal, 'kcal'), ...MACROS.map((m) => `${conSuUnidad(valorDe({ composition }, m), m)} de ${NUTRIENTE[m].nombre.toLowerCase()}`)]);
+
 /** Lo que trae una cantidad. `null`: no se sabe, y nunca es cero. */
 export type Valores = Readonly<Record<Nutriente, number | null>>;
 export const loQueTrae = (a: Pick<Alimento, 'composition'>, cantidad = 100): Valores =>
@@ -211,6 +218,22 @@ export const llevarACien = (c: Composicion, de: number): Composicion => ({
   fatG: aCien(c.fatG, de),
   ...(typeof c.fiberG === 'number' ? { fiberG: aCien(c.fiberG, de) } : {}),
 });
+
+/** Lo que se escribe de un alimento, ya leído. */
+export interface LoQueSeCarga {
+  readonly nombre: string;
+  readonly composicion: Composicion;
+  readonly grupo: GrupoDeAlimento | null;
+  readonly medidas: readonly MedidaCasera[];
+}
+const mismasMedidas = (a: readonly MedidaCasera[], b: readonly MedidaCasera[]): boolean => a.length === b.length && a.every((m) => b.some((x) => x.kind === m.kind && x.amount === m.amount));
+/** Si en BE ya está como se lo quiere dejar. Sin un grupo elegido, el que tiene queda: no se le puede quitar. */
+export const yaEstaAsi = (p: Pick<AlimentoPropio, 'name' | 'composition' | 'foodGroup' | 'householdMeasures'>, lo: LoQueSeCarga): boolean =>
+  p.name === lo.nombre &&
+  p.composition.referenceAmount === lo.composicion.referenceAmount &&
+  NUTRIENTES.every((n) => valorDe(p, n) === valorDe({ composition: lo.composicion }, n)) &&
+  (lo.grupo === null || p.foodGroup === lo.grupo) &&
+  mismasMedidas(p.householdMeasures ?? [], lo.medidas);
 
 /** Los valores como se escriben, con las claves del formulario de siempre (`valores-del-alimento.ts`). */
 export interface ValoresEscritos {
@@ -354,20 +377,15 @@ export function ordenDeLaColumna(f: Filtros, columna: Nutriente | 'nombre'): 'as
 export const esDe = (a: Alimento, de: FiltroDeQuien, favoritos: ReadonlySet<string>): boolean =>
   de === 'tuyos' ? a.de === 'TUYO' : a.available && (de === 'todos' || (de === 'be' ? a.de === 'BE' : favoritos.has(a.catalogItemId)));
 
-const enPalabras = (texto: string): string[] => normalizarTexto(texto).split(' ').filter(Boolean);
-const lasLleva = (donde: string, palabras: readonly string[]): boolean => palabras.every((p) => donde.includes(p));
+/** Lo que contestó BE a una búsqueda: cuáles, y por qué otro nombre si fue por uno. */
+export type LoQueEncontroBe = readonly Pick<ElementoEncontrado, 'catalogItemId' | 'matchedAlternativeName'>[];
 
 /**
- * Los que llevan lo escrito en el nombre, sin tildes y en cualquier orden. Si ninguno se llama así, los de un grupo que sí: quien
- * escribe «lácteos» busca el grupo. No se mezclan: «pan» no puede traer todos los panificados.
+ * Los que llevan lo escrito en el nombre, y los que encontró BE. Si ninguno se llama así, los de un grupo que sí: quien escribe
+ * «lácteos» busca el grupo. No se mezclan: «pan» no puede traer todos los panificados.
  */
-export function losQueDicen(todos: readonly Alimento[], texto: string): Alimento[] {
-  const palabras = enPalabras(texto);
-  if (palabras.length === 0) return [...todos];
-  const porNombre = todos.filter((a) => lasLleva(normalizarTexto(a.name), palabras));
-  if (porNombre.length > 0) return porNombre;
-  return todos.filter((a) => a.grupo !== null && lasLleva(normalizarTexto(NOMBRE_DEL_GRUPO[a.grupo]), palabras));
-}
+export const encontrar = <A extends Pick<Alimento, 'catalogItemId' | 'name' | 'grupo'>>(todos: readonly A[], texto: string, deBe: LoQueEncontroBe): LoEncontrado<A> =>
+  encontrarEn(todos, texto, deBe, { cual: (x) => x.catalogItemId, donde: (a) => a.name, siNo: (a) => (a.grupo ? NOMBRE_DEL_GRUPO[a.grupo] : '') });
 
 /** Uno sin el dato no entra en ningún rango de ese dato: no se sabe si cumple. */
 const entra = (valor: number | null, r: Rango): boolean => valor !== null && (r.desde === null || valor >= r.desde) && (r.hasta === null || valor <= r.hasta);
@@ -379,17 +397,22 @@ export function cuantosPorGrupo(lista: readonly Alimento[]): ReadonlyMap<GrupoEl
   return cuantos;
 }
 
-/** Qué tan parecido es el nombre a lo que se escribió: 0, empieza así; 1, alguna de sus palabras; 2, en el medio de una. */
-function queTanDirecto(nombre: string, palabras: readonly string[]): number {
-  const n = normalizarTexto(nombre);
-  if (palabras.length > 0 && n.startsWith(palabras.join(' '))) return 0;
-  const suyas = n.split(/[^a-z0-9ñ]+/);
-  return palabras.every((p) => suyas.some((s) => s.startsWith(p))) ? 1 : 2;
+const palabrasDe = (a: Pick<Alimento, 'name'>): string[] => normalizarTexto(a.name).split(/[^a-z0-9ñ]+/).filter(Boolean);
+/**
+ * Qué tan cerca está el nombre de lo que se escribió: 0, sus primeras palabras son esas; 1, empiezan así; 2, alguna otra empieza así;
+ * 3, está en el medio de una. Con «pan», el pan va antes que la panceta.
+ */
+function queTanDirecto(a: Pick<Alimento, 'name'>, buscado: LoBuscado): number {
+  const suyas = sinConectores(palabrasDe(a));
+  const empieza = (palabra: string | undefined, formas: readonly string[]): boolean => palabra !== undefined && formas.some((f) => palabra.startsWith(f));
+  if (buscado.every((formas, i) => formas.includes(suyas[i] ?? ''))) return 0;
+  if (buscado.every((formas, i) => empieza(suyas[i], formas))) return 1;
+  return buscado.every((formas) => suyas.some((s) => empieza(s, formas))) ? 2 : 3;
 }
 
 /** En el orden elegido. Los que no tienen el dato van al final; los que empatan, por nombre. Con algo escrito, primero los que se llaman así. */
 export function ordenar(lista: readonly Alimento[], f: Pick<Filtros, 'ver' | 'orden'>, texto = ''): Alimento[] {
-  const palabras = enPalabras(texto);
+  const buscado = loBuscado(texto);
   const porNombre = enOrdenAlfabetico(lista);
   const n: Nutriente = f.orden === 'mas-kcal' || f.orden === 'menos-kcal' ? 'kcal' : f.ver;
   const sentido = f.orden === 'menos' || f.orden === 'menos-kcal' ? 1 : -1;
@@ -398,7 +421,7 @@ export function ordenar(lista: readonly Alimento[], f: Pick<Filtros, 'ver' | 'or
     return x === null || y === null ? Number(x === null) - Number(y === null) : (x - y) * sentido;
   };
   const enOrden = f.orden === 'nombre' ? porNombre : porNombre.sort(porValor);
-  return palabras.length > 0 ? enOrden.sort((a, b) => queTanDirecto(a.name, palabras) - queTanDirecto(b.name, palabras)) : enOrden;
+  return buscado.length > 0 ? enOrden.sort((a, b) => queTanDirecto(a, buscado) - queTanDirecto(b, buscado)) : enOrden;
 }
 
 const UNA_TANDA = 5;
@@ -408,6 +431,9 @@ export const cuantosSeVen = (hasta: number, hay: number): number => (hay - hasta
 // ─── En palabras ──────────────────────────────────────────────────────────────────────────────
 
 export const enAlimentos = (n: number): string => (n === 0 ? 'Ningún alimento' : n === 1 ? '1 alimento' : `${numero(n)} alimentos`);
+
+/** «3 alimentos con «palta»», «Ningún alimento con «palta» y esos filtros». */
+export const tituloDeLaLista = (cuantos: number, f: Filtros, buscado = ''): string => `${enAlimentos(cuantos)}${conQue(buscado, cuantos === 0 && hayFiltros(f))}`;
 
 /** «100 a 200 kcal», «20 g o más de proteínas», «hasta 5 g de grasas». */
 export function rangoEnPalabras(n: Nutriente, { desde, hasta }: Rango): string {
@@ -473,7 +499,6 @@ export function queTanLejos(a: Composicion, b: Composicion): number {
   return reparto + PESO_DE_LA_CONCENTRACION * Math.abs(Math.log(a.energyKcal / b.energyKcal));
 }
 
-const palabrasDe = (a: Pick<Alimento, 'name'>): string[] => normalizarTexto(a.name).split(/[^a-z0-9ñ]+/).filter(Boolean);
 /** El mismo: se llama igual, o uno dice todo lo que dice el otro y traen casi lo mismo. */
 function esElMismo(a: Alimento, b: Alimento): boolean {
   if (normalizarTexto(a.name) === normalizarTexto(b.name)) return true;

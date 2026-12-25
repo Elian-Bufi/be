@@ -5,14 +5,15 @@
  * - Primero se consulta y se mira: lo que contesta wger es **un candidato**, y nada dice que ya está en BE hasta que se decide.
  * - Sus músculos y su material se muestran como dato de wger: no se copian como músculos de BE (REG-06-139).
  * - Si ya lo trajo alguien, se usa ese: hay uno solo por ejercicio de wger, y es de todos (DL-141).
- * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262).
+ * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262). Al cerrar con esa duda se vuelve
+ *   a leer el catálogo: si quedó, está.
  */
-import { camposCorregidosDeEjercicio, COPY_INTEGRACIONES as COPY, ETIQUETA_DE_PROVEEDOR, type CandidatoDeEjercicio } from '@be/domain';
+import { camposCorregidosDeEjercicio, COPY_INTEGRACIONES as COPY, type CandidatoDeEjercicio } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { dia } from '../../../lib/formato';
 import { useTraerDeWger, type Decision, type ElNuevo, type NoSeTrajo } from '../datos/ejercicios';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
+import { deQueFuente } from '../piezas/de-donde-sale';
 import { Falla } from '../piezas/falla';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
@@ -35,9 +36,11 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
   const [rechazado, setRechazado] = useState(false);
   /** La decisión que quedó sin saberse: mientras tanto no se cambia nada. */
   const [pendiente, setPendiente] = useState<Decision | null>(null);
-  const { esperando, consultar, decidir } = useTraerDeWger(token, sesionPerdida);
+  const { esperando, consultar, decidir, alIrse } = useTraerDeWger(token, sesionPerdida);
   const cerrado = falla?.por === 'CERRADO';
   const quieto = esperando || pendiente !== null || cerrado;
+  const rationale = fundamento.trim() || null;
+  const corregido = candidato !== null && !cerrado && (rationale !== null || nombre.trim() !== (candidato.candidate.name ?? '').trim());
 
   const buscar = async (e: FormEvent) => {
     e.preventDefault();
@@ -48,6 +51,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
       return campo.current?.focus();
     }
     setMalNumero(null);
+    if (corregido) return setFalla({ por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' });
     setFalla(null);
     setRechazado(false);
     const r = await consultar(limpio);
@@ -76,8 +80,6 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
     setRechazado(true);
     campo.current?.focus();
   };
-  const rationale = fundamento.trim() || null;
-  const corregido = candidato !== null && !cerrado && (rationale !== null || nombre.trim() !== (candidato.candidate.name ?? '').trim());
   const incorporar = (e: FormEvent) => {
     e.preventDefault();
     if (quieto) return;
@@ -95,7 +97,10 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
       enviando={esperando}
       sinGuardar={pendiente || corregido ? 'la revisión de este ejercicio' : null}
       enfocar={campo}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        alIrse();
+        alCerrar();
+      }}
       pie={
         candidato ? (
           <>
@@ -141,7 +146,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
       {candidato && c ? (
         <section className="be-candidato" aria-labelledby={`${deDecidir}-titulo`}>
           <h3 id={`${deDecidir}-titulo`}>{yaEsta ? COPY.yaEstaEnElCatalogo : COPY.candidatoTitulo}</h3>
-          <p className="be-nota">{yaEsta ? COPY.yaEstaElEjercicio : COPY.candidatoAviso}</p>
+          {pendiente ? null : <p className="be-nota">{yaEsta ? COPY.yaEstaElEjercicio : COPY.candidatoAviso}</p>}
           {yaEsta ? (
             <p>
               <strong>{yaEsta.name}</strong>
@@ -181,10 +186,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
               <Campo etiqueta="Fundamento de la decisión" opcional valor={fundamento} alCambiar={setFundamento} maximo={TOPE_DEL_FUNDAMENTO} renglones={2} deshabilitado={quieto} />
             </form>
           )}
-          <p className="be-nota">
-            {COPY.fuente}: {ETIQUETA_DE_PROVEEDOR[candidato.provider]}, ejercicio {candidato.externalId}. {COPY.licencia}: {candidato.provenance.license.label}
-            {candidato.provenance.license.attribution ? ` (${candidato.provenance.license.attribution})` : ''}. {COPY.recibido} {dia(candidato.receivedAt)}.{yaEsta ? '' : ` ${COPY.vence} ${dia(candidato.expiresAt)}.`} {COPY.noVerificadoPorBe}
-          </p>
+          <p className="be-nota">{deQueFuente(candidato, 'ejercicio', yaEsta && { entro: yaEsta.externalSource?.receivedAt ?? null })}</p>
         </section>
       ) : null}
     </Ventana>

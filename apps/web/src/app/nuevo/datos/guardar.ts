@@ -1,8 +1,10 @@
 'use client';
 
-/** Lo que comparten los cambios que se guardan en BE: uno por vez, y qué se devuelve si quedó. */
+/** Lo que comparten los cambios que se guardan en BE: uno por vez, qué se devuelve si quedó y qué se hace si no se sabe. */
 import { useCallback, useState } from 'react';
 import type { Resultado } from '../../../lib/api';
+import { esIncierto } from '../../../lib/intento';
+import { insistirSi } from './una-vez';
 
 export const esDeLaApi = (r: Resultado<unknown>, ...codigos: readonly string[]): boolean => !r.ok && r.tipo === 'API' && codigos.includes(r.codigo);
 
@@ -19,6 +21,15 @@ export function useGuardar() {
   }, []);
   return { guardando, guardar };
 }
+
+/**
+ * Manda un cambio y, si la respuesta no llegó, lo vuelve a mandar igual una sola vez. La clave se calcula antes, afuera de
+ * `mandar`: con la misma, BE no lo hace dos veces.
+ */
+export const insistir = <T>(mandar: () => Promise<Resultado<T>>): Promise<Resultado<T>> => insistirSi(mandar, esIncierto);
+
+/** Para lo que se crea: se puede decir porque el reintento manda lo mismo (`una-vez.ts`). */
+export const SIN_SABER_SI_QUEDO = 'No pudimos confirmar si quedó. Reintentá: si ya estaba, no se crea otro.';
 
 export type Quedo = { readonly quedo: true };
 export const QUEDO: Quedo = { quedo: true };

@@ -42,6 +42,7 @@ export function Detalle({
   marcando,
   error,
   novedad,
+  tuyosSinLeer,
   poniendoElGrupo,
   alMarcar,
   alCerrarElError,
@@ -60,6 +61,8 @@ export function Detalle({
   error: string | null;
   /** Lo que acaba de quedar, dicho una vez: «Quedó en los tuyos». */
   novedad: string | null;
+  /** Tu lista no se pudo leer: de uno tuyo no se sabe qué se puede cambiar. */
+  tuyosSinLeer: { readonly texto: string; readonly reintentar: () => void } | null;
   poniendoElGrupo: boolean;
   alMarcar: () => void;
   alCerrarElError: () => void;
@@ -87,6 +90,7 @@ export function Detalle({
       bajada={nombreDelGrupo(a.grupo)}
       ancho="cajon"
       queMuestra={a.catalogItemId}
+      enLaDireccion
       alCerrar={alCerrar}
       pie={
         <>
@@ -136,6 +140,7 @@ export function Detalle({
         }}
       />
 
+      {a.de === 'TUYO' && !propio && tuyosSinLeer ? <Falla texto={`${tuyosSinLeer.texto} Hasta entonces no se lo puede cambiar.`} reintentar={tuyosSinLeer.reintentar} /> : null}
       {propio ? (
         <Parte titulo="En tus alimentos">
           <dl className="be-datos">

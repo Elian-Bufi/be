@@ -7,6 +7,8 @@
  *   quedarían si se lo suma a lo ya elegido: el que lleva a una lista vacía se ve antes de tocarlo.
  * - **Uno sin músculos cargados no es uno que no trabaja ninguno.** Tienen su propia cuenta y, al elegir un músculo, los de su
  *   mismo grupo se ofrecen aparte: «Press de banca» no puede desaparecer al buscar pecho porque nadie le cargó los músculos.
+ * - **Lo escrito se busca igual que en BE** (`piezas/como-se-busca.ts`), y además en los músculos y en cómo se clasifica. Los otros
+ *   nombres de cada uno los sabe BE: lo que ella encuentra se suma.
  */
 import {
   ARTICULACIONES,
@@ -16,7 +18,7 @@ import {
   EQUIPAMIENTOS,
   equipamientoPrincipal,
   esZonaMuscular,
-  filtrarElCatalogo,
+  GRUPOS_MUSCULARES,
   NOMBRE_DE_LAS_ARTICULACIONES,
   NOMBRE_DEL_EQUIPAMIENTO,
   NOMBRE_DEL_GRUPO_MUSCULAR,
@@ -25,7 +27,6 @@ import {
   normalizarTexto,
   numero,
   PATRONES_DE_MOVIMIENTO,
-  SIN_FILTROS as SIN_FILTRAR,
   ZONAS_MUSCULARES,
   type Articulaciones,
   type ClasificacionDeEjercicio,
@@ -36,7 +37,9 @@ import {
   type IdDeZonaMuscular,
   type PatronDeMovimiento,
 } from '@be/domain';
+import { encontrarEn, type LoEncontrado } from '../piezas/como-se-busca';
 import type { Nivel, NivelesPorZona } from '../piezas/cuerpo';
+import { conQue } from '../piezas/encontrados';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
 import { porPapel, porSuNombrePrimero } from '../plantillas/habituales/lectura';
 
@@ -73,8 +76,16 @@ export function deQuienEs(e: Pick<EjercicioEncontrado, 'origin' | 'loadedByProfe
 /** Con todo en «sin indicar» es lo mismo que no tener ninguna. */
 export const loClasificado = (c: ClasificacionDeEjercicio | null | undefined): ClasificacionDeEjercicio | null => (c && (c.muscleGroup || c.equipment.length > 0 || c.movementPattern || c.joints) ? c : null);
 
-/** El catálogo con los tuyos, por orden alfabético. De uno tuyo manda lo que dice tu lista, que es lo último que cambiaste. */
-export function juntar(catalogo: readonly EjercicioEncontrado[], propios: readonly EjercicioPropio[]): Ejercicio[] {
+/** Cuáles son tuyos: los de tu lista y, si no se la pudo leer, los que el catálogo dice que cargaste vos. */
+export const cualesSonTuyos = (catalogo: readonly EjercicioEncontrado[], propios: readonly Pick<EjercicioPropio, 'exerciseId'>[]): string[] =>
+  [...new Set([...propios.map((p) => p.exerciseId), ...catalogo.filter((e) => deQuienEs(e) === 'TUYO').map((e) => e.exerciseId)])].sort();
+
+const SIN_ZONAS: ReadonlyMap<string, readonly ZonaDelEjercicio[]> = new Map();
+/**
+ * El catálogo con los tuyos, por orden alfabético. De uno tuyo manda lo que dice tu lista y, en los músculos, su ficha (`zonas`): es
+ * lo último que cambiaste, y así la tarjeta, el cuerpo y los filtros cuentan lo mismo.
+ */
+export function juntar(catalogo: readonly EjercicioEncontrado[], propios: readonly EjercicioPropio[], zonas: ReadonlyMap<string, readonly ZonaDelEjercicio[]> = SIN_ZONAS): Ejercicio[] {
   const tuyos = new Map(propios.map((p) => [p.exerciseId, p]));
   const estan = new Set(catalogo.map((e) => e.exerciseId));
   return enOrdenAlfabetico([
@@ -86,15 +97,15 @@ export function juntar(catalogo: readonly EjercicioEncontrado[], propios: readon
         name: e.name,
         de: propio ? 'TUYO' : deQuienEs(e),
         available: e.available,
-        muscleZones: e.muscleZones,
-        classification: loClasificado(propio?.classification ?? e.classification),
+        muscleZones: zonas.get(e.exerciseId) ?? e.muscleZones,
+        classification: loClasificado(propio ? propio.classification : e.classification),
         delCatalogo: e,
         propio,
       };
     }),
     ...propios
       .filter((p) => !estan.has(p.exerciseId))
-      .map((p): Ejercicio => ({ exerciseId: p.exerciseId, versionId: p.versionId, name: p.name, de: 'TUYO', available: p.available, muscleZones: null, classification: loClasificado(p.classification), delCatalogo: null, propio: p })),
+      .map((p): Ejercicio => ({ exerciseId: p.exerciseId, versionId: p.versionId, name: p.name, de: 'TUYO', available: p.available, muscleZones: zonas.get(p.exerciseId) ?? null, classification: loClasificado(p.classification), delCatalogo: null, propio: p })),
   ]);
 }
 
@@ -107,11 +118,19 @@ export function papelDe(e: Pick<Ejercicio, 'muscleZones'>, zona: string): ZonaDe
 /** Se sabe que no tiene ninguno. De uno que todavía no trajo su ficha no se puede decir. */
 export const sinMusculosCargados = (e: Pick<Ejercicio, 'muscleZones'>): boolean => e.muscleZones !== null && !e.muscleZones.some((z) => esZonaMuscular(z.zoneId));
 
-/** «Tracción · Barra»: el movimiento y con qué se hace, lo que se sepa. */
-export function queMovimiento(c: ClasificacionDeEjercicio | null): string | null {
+/** El movimiento y con qué se hace, lo que se sepa: «Tracción» y «Barra». */
+function comoSeHace(c: ClasificacionDeEjercicio | null): readonly string[] {
   const equipo = c ? equipamientoPrincipal(c.equipment) : null;
-  const partes = [c?.movementPattern && c.movementPattern !== 'OTHER' ? NOMBRE_DEL_PATRON[c.movementPattern] : null, equipo && equipo !== 'OTHER' ? NOMBRE_DEL_EQUIPAMIENTO[equipo] : null].filter((x): x is string => x !== null);
-  return partes.length > 0 ? partes.join(' · ') : null;
+  return [c?.movementPattern && c.movementPattern !== 'OTHER' ? NOMBRE_DEL_PATRON[c.movementPattern] : null, equipo && equipo !== 'OTHER' ? NOMBRE_DEL_EQUIPAMIENTO[equipo] : null].filter((x): x is string => x !== null);
+}
+
+/** Lo mismo en una frase: «Tracción · Barra». */
+export const queMovimiento = (c: ClasificacionDeEjercicio | null): string | null => comoSeHace(c).join(' · ') || null;
+
+/** Lo que su tarjeta dice después de los músculos: cómo se hace o, si no se sabe, de qué grupo es. */
+export function claseEnCorto({ classification: c }: Pick<Ejercicio, 'classification'>): readonly string[] {
+  const hecho = comoSeHace(c);
+  return hecho.length > 0 || !c?.muscleGroup ? hecho : [NOMBRE_DEL_GRUPO_MUSCULAR[c.muscleGroup]];
 }
 
 /** Los que se pueden poner en su lugar: el mismo movimiento y un músculo principal en común. Sin músculos cargados, el mismo grupo. */
@@ -152,13 +171,16 @@ export interface Filtros {
   readonly musculos: readonly IdDeZonaMuscular[];
   /** Los que todavía no tienen músculos cargados. Con esto no hay ninguno elegido. */
   readonly sinCargar: boolean;
+  readonly grupo: GrupoMuscular | null;
   readonly equipo: Equipamiento | null;
   readonly movimiento: PatronDeMovimiento | null;
   readonly articulaciones: Articulaciones | null;
 }
-export const SIN_FILTROS: Filtros = { de: 'todos', musculos: [], sinCargar: false, equipo: null, movimiento: null, articulaciones: null };
+export const SIN_FILTROS: Filtros = { de: 'todos', musculos: [], sinCargar: false, grupo: null, equipo: null, movimiento: null, articulaciones: null };
+/** Si se eligió algo de cómo se clasifican. */
+export const hayDeSuClase = (f: Filtros): boolean => f.grupo !== null || f.equipo !== null || f.movimiento !== null || f.articulaciones !== null;
 /** Si hay algo que limpiar. De quién son se elige aparte: no es un filtro que se olvide puesto. */
-export const hayFiltros = (f: Filtros): boolean => f.musculos.length > 0 || f.sinCargar || f.equipo !== null || f.movimiento !== null || f.articulaciones !== null;
+export const hayFiltros = (f: Filtros): boolean => f.musculos.length > 0 || f.sinCargar || hayDeSuClase(f);
 
 /** Tocar un músculo lo suma o lo suelta. */
 export const alternarMusculo = (f: Filtros, zona: IdDeZonaMuscular): Filtros => ({
@@ -171,19 +193,32 @@ export const alternarSinCargar = (f: Filtros): Filtros => ({ ...f, musculos: [],
 export const esDe = (e: Ejercicio, de: FiltroDeQuien, favoritos: ReadonlySet<string>): boolean =>
   de === 'tuyos' ? e.de === 'TUYO' : e.available && (de === 'todos' || (de === 'be' ? e.de === 'BE' : favoritos.has(e.exerciseId)));
 
-/** Si algo lleva lo escrito, en cualquier parte: también entre los tuyos retirados. */
-export const algoSeLlamaAsi = (todos: readonly Ejercicio[], texto: string): boolean => filtrarElCatalogo([...todos], { ...SIN_FILTRAR, texto }).length > 0;
+/** Lo que hace falta de un ejercicio para buscarlo. */
+interface LoQueSeBusca {
+  readonly name: string;
+  readonly classification?: ClasificacionDeEjercicio | null;
+  readonly muscleZones: readonly { readonly zoneId: string }[] | null;
+}
+/** Dónde se busca lo escrito: el nombre, cómo se clasifica y sus músculos. */
+const dondeSeBusca = ({ name, classification: c, muscleZones }: LoQueSeBusca): string =>
+  [
+    name,
+    c?.muscleGroup ? NOMBRE_DEL_GRUPO_MUSCULAR[c.muscleGroup] : '',
+    ...(c?.equipment ?? []).map((x) => NOMBRE_DEL_EQUIPAMIENTO[x]),
+    c?.movementPattern ? NOMBRE_DEL_PATRON[c.movementPattern] : '',
+    c?.joints ? NOMBRE_DE_LAS_ARTICULACIONES[c.joints] : '',
+    ...(muscleZones ?? []).map((z) => nombreDeZona(z.zoneId) ?? ''),
+  ].join(' ');
 
-/** Los de esa parte que llevan lo escrito en el nombre, el músculo, el equipo o el movimiento (como «Agregar ejercicios»). */
-export const losQueDicen = (todos: readonly Ejercicio[], de: FiltroDeQuien, favoritos: ReadonlySet<string>, texto: string): Ejercicio[] =>
-  filtrarElCatalogo(
-    todos.filter((e) => esDe(e, de, favoritos)),
-    { ...SIN_FILTRAR, texto },
-  );
+/** Lo que contestó BE a una búsqueda: cuáles, y por qué otro nombre si fue por uno. */
+export type LoQueEncontroBe = readonly Pick<EjercicioEncontrado, 'exerciseId' | 'matchedAlternativeName'>[];
 
-/** Los que cumplen con el equipo, el movimiento y las articulaciones, sin mirar los músculos. */
+/** Los que llevan lo escrito en el nombre, en cómo se clasifican o en sus músculos, y los que encontró BE. */
+export const encontrar = <E extends LoQueSeBusca & { readonly exerciseId: string }>(todos: readonly E[], texto: string, deBe: LoQueEncontroBe): LoEncontrado<E> => encontrarEn(todos, texto, deBe, { cual: (x) => x.exerciseId, donde: dondeSeBusca });
+
+/** Los que cumplen con el grupo, el equipo, el movimiento y las articulaciones, sin mirar los músculos. */
 export const conSuClase = (lista: readonly Ejercicio[], f: Filtros): Ejercicio[] =>
-  lista.filter((e) => (!f.equipo || e.classification?.equipment.includes(f.equipo)) && (!f.movimiento || e.classification?.movementPattern === f.movimiento) && (!f.articulaciones || e.classification?.joints === f.articulaciones));
+  lista.filter((e) => (!f.grupo || e.classification?.muscleGroup === f.grupo) && (!f.equipo || e.classification?.equipment.includes(f.equipo)) && (!f.movimiento || e.classification?.movementPattern === f.movimiento) && (!f.articulaciones || e.classification?.joints === f.articulaciones));
 
 const PESO = { PRIMARY: 2, SECONDARY: 1 } as const;
 /** Los que trabajan todos los músculos elegidos: primero los que los tienen como principales. */
@@ -266,10 +301,13 @@ export const cuantosSeVen = (hasta: number, hay: number): number => (hay - hasta
 export const enEjercicios = (n: number): string => (n === 0 ? 'Ningún ejercicio' : n === 1 ? '1 ejercicio' : `${numero(n)} ejercicios`);
 /** «Dorsal ancho y bíceps», para el medio de una frase. */
 export const musculosEnFrase = (zonas: readonly string[]): string => enumerarZonas(zonas.map((z) => nombreDeZona(z) ?? z)).toLowerCase();
-/** «31 ejercicios de dorsal ancho», «46 ejercicios sin músculos cargados». */
-export function tituloDeLaLista(cuantos: number, f: Filtros): string {
-  const que = enEjercicios(cuantos);
-  return f.sinCargar ? `${que} sin músculos cargados` : f.musculos.length > 0 ? `${que} de ${musculosEnFrase(f.musculos)}` : que;
+/**
+ * «31 ejercicios de dorsal ancho», «3 ejercicios de dorsal ancho con «remo»». Si no hay ninguno nombra todo lo elegido: «Ningún
+ * ejercicio de dorsal ancho», con otra cosa puesta además, no es cierto.
+ */
+export function tituloDeLaLista(cuantos: number, f: Filtros, buscado = ''): string {
+  const cuales = f.sinCargar ? ' sin músculos cargados' : f.musculos.length > 0 ? ` de ${musculosEnFrase(f.musculos)}` : '';
+  return `${enEjercicios(cuantos)}${cuales}${conQue(buscado, cuantos === 0 && hayDeSuClase(f))}`;
 }
 
 // ─── La dirección ─────────────────────────────────────────────────────────────────────────────
@@ -287,6 +325,7 @@ export function leerFiltros(p: { readonly get: (nombre: string) => string | null
     de: DE_QUIEN.find((o) => o.valor === p.get('de'))?.valor ?? 'todos',
     musculos: [...new Set((musculos ?? '').split(',').filter(esZonaMuscular))],
     sinCargar: musculos === SIN_CARGAR,
+    grupo: elQueSeLlama(GRUPOS_MUSCULARES, NOMBRE_DEL_GRUPO_MUSCULAR, p.get('grupo')),
     equipo: elQueSeLlama(EQUIPAMIENTOS, NOMBRE_DEL_EQUIPAMIENTO, p.get('equipo')),
     movimiento: elQueSeLlama(PATRONES_DE_MOVIMIENTO, NOMBRE_DEL_PATRON, p.get('movimiento')),
     articulaciones: elQueSeLlama(ARTICULACIONES, NOMBRE_DE_LAS_ARTICULACIONES, p.get('articulaciones')),
@@ -298,6 +337,7 @@ export function hrefDeEjercicios(f: Filtros, ejercicio: string | null = null): s
   const partes = [
     f.de === 'todos' ? null : `de=${f.de}`,
     f.sinCargar ? `musculos=${SIN_CARGAR}` : f.musculos.length > 0 ? `musculos=${f.musculos.join(',')}` : null,
+    f.grupo ? `grupo=${enLaDireccion(NOMBRE_DEL_GRUPO_MUSCULAR[f.grupo])}` : null,
     f.equipo ? `equipo=${enLaDireccion(NOMBRE_DEL_EQUIPAMIENTO[f.equipo])}` : null,
     f.movimiento ? `movimiento=${enLaDireccion(NOMBRE_DEL_PATRON[f.movimiento])}` : null,
     f.articulaciones ? `articulaciones=${enLaDireccion(NOMBRE_DE_LAS_ARTICULACIONES[f.articulaciones])}` : null,

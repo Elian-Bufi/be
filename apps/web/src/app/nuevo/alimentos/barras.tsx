@@ -6,15 +6,17 @@
  * - **Lo que no vino queda vacío y se dice:** nunca va un cero en su lugar. Cada valor muestra al lado el que trajo el proveedor, y si
  *   se lo cambió.
  * - Si ya lo trajo alguien, se usa ese: hay uno solo por producto, y es de todos (DL-141).
- * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262).
+ * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262). Al cerrar con esa duda se vuelve
+ *   a leer el catálogo: si quedó, está.
  */
 import { camposCorregidosDeAlimento, COPY_INTEGRACIONES as COPY, ETIQUETA_DE_PROVEEDOR, leerNumero, motivoDeNumeroIlegible, type AlimentoCandidato, type CandidatoDeAlimento } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { enterAlQueFalta } from '../../../components/formulario';
-import { dia, numeroEnCampo } from '../../../lib/formato';
+import { numeroEnCampo } from '../../../lib/formato';
 import { useTraerPorCodigo, type Decision, type Donde, type ElNuevo, type NoSeTrajo } from '../datos/alimentos';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
+import { deQueFuente } from '../piezas/de-donde-sale';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { siNoEspera } from '../piezas/si-no-espera';
@@ -65,9 +67,13 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
   const [rechazado, setRechazado] = useState(false);
   /** La decisión que quedó sin saberse: mientras tanto no se cambia nada. */
   const [pendiente, setPendiente] = useState<Decision | null>(null);
-  const { esperando, consultar, decidir } = useTraerPorCodigo(token, sesionPerdida);
+  const { esperando, consultar, decidir, alIrse } = useTraerPorCodigo(token, sesionPerdida);
   const cerrado = falla?.por === 'CERRADO';
   const quieto = esperando || pendiente !== null || cerrado;
+  const rationale = fundamento.trim() || null;
+  const vino = candidato?.candidate ?? null;
+  const yaEsta = candidato?.existingCatalogItem ?? null;
+  const tocado = vino !== null && r !== null && !cerrado && (rationale !== null || JSON.stringify(r) !== JSON.stringify(comoVino(vino)));
 
   const buscar = async (e: FormEvent) => {
     e.preventDefault();
@@ -78,13 +84,14 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       return campo.current?.focus();
     }
     setMalCodigo(null);
+    if (tocado) return setFalla({ por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' });
     setFalla(null);
     setRechazado(false);
-    const vino = await consultar(limpio);
-    if (!vino) return;
-    if ('por' in vino) return setFalla(vino);
-    setCandidato(vino.candidato);
-    setR(comoVino(vino.candidato.candidate));
+    const contesto = await consultar(limpio);
+    if (!contesto) return;
+    if ('por' in contesto) return setFalla(contesto);
+    setCandidato(contesto.candidato);
+    setR(comoVino(contesto.candidato.candidate));
     setMalos({});
     setFundamento('');
   };
@@ -108,16 +115,12 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
     campo.current?.focus();
   };
 
-  const vino = candidato?.candidate ?? null;
-  const yaEsta = candidato?.existingCatalogItem ?? null;
-  const rationale = fundamento.trim() || null;
   const enNumero = (texto: string): number | null => leerNumero(texto);
   const revisado: AlimentoCandidato | null = r && {
     name: r.nombre.trim() || null,
     composition: { referenceAmount: r.base === null ? null : `100${r.base}`, energyKcal: enNumero(r.kcal), proteinG: enNumero(r.p), carbohydrateG: enNumero(r.c), fatG: enNumero(r.g) },
   };
   const corregidos = vino && revisado ? camposCorregidosDeAlimento(vino, revisado) : [];
-  const seToco = vino !== null && r !== null && JSON.stringify(r) !== JSON.stringify(comoVino(vino));
 
   /** Lo que falta o no se entiende, en cada campo. */
   const problemas: Partial<Record<Donde, string>> = {};
@@ -154,9 +157,12 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       bajada={`De ${ETIQUETA_DE_PROVEEDOR.OPEN_FOOD_FACTS}, una base abierta que carga la gente. Lo revisás antes de sumarlo, y queda para todos los profesionales.`}
       ancho={candidato && !yaEsta ? 'grande' : 'media'}
       enviando={esperando}
-      sinGuardar={pendiente || (!cerrado && (seToco || rationale !== null)) ? 'la revisión de este alimento' : null}
+      sinGuardar={pendiente || tocado ? 'la revisión de este alimento' : null}
       enfocar={campo}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        alIrse();
+        alCerrar();
+      }}
       pie={
         candidato ? (
           <>
@@ -202,7 +208,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       {candidato && vino && r ? (
         <section className="be-candidato" aria-labelledby={`${deDecidir}-titulo`}>
           <h3 id={`${deDecidir}-titulo`}>{yaEsta ? COPY.yaEstaEnElCatalogo : COPY.candidatoTitulo}</h3>
-          <p className="be-nota">{yaEsta ? COPY.yaEstaElAlimento : COPY.candidatoAviso}</p>
+          {pendiente ? null : <p className="be-nota">{yaEsta ? COPY.yaEstaElAlimento : COPY.candidatoAviso}</p>}
           {yaEsta ? (
             <div className="be-como-queda">
               <h3>
@@ -278,10 +284,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
               </div>
             </form>
           )}
-          <p className="be-nota">
-            {COPY.fuente}: {ETIQUETA_DE_PROVEEDOR[candidato.provider]}, producto {candidato.externalId}. {COPY.licencia}: {candidato.provenance.license.label}
-            {candidato.provenance.license.attribution ? ` (${candidato.provenance.license.attribution})` : ''}. {COPY.recibido} {dia(candidato.receivedAt)}.{yaEsta ? '' : ` ${COPY.vence} ${dia(candidato.expiresAt)}.`} {COPY.noVerificadoPorBe}
-          </p>
+          <p className="be-nota">{deQueFuente(candidato, 'producto', yaEsta && { entro: yaEsta.externalSource?.receivedAt ?? null })}</p>
         </section>
       ) : null}
     </Ventana>

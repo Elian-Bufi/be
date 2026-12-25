@@ -56,7 +56,11 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
   const [revisada, setRevisada] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [arriba, setArriba] = useState(false);
-  const { guardando, poner } = useSuImagen(token, sesionPerdida);
+  const { guardando, poner, alIrse } = useSuImagen(token, sesionPerdida);
+  const cerrar = () => {
+    alIrse(propio.exerciseId);
+    alCerrar();
+  };
 
   const elegir = async (archivo: File | undefined) => {
     if (!archivo || guardando) return;
@@ -97,8 +101,8 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
       titulo={propio.image ? `Cambiar la imagen de «${propio.name}»` : `La imagen de «${propio.name}»`}
       ancho="grande"
       enviando={guardando}
-      sinGuardar={imagen || [autoria, alternativo, terminos, ...Object.values(licencia)].some((x) => x.trim()) ? 'la imagen' : null}
-      alCerrar={alCerrar}
+      sinGuardar={imagen || procedencia || tipo || revisada || [autoria, alternativo, terminos, ...Object.values(licencia)].some((x) => x.trim()) ? 'la imagen' : null}
+      alCerrar={cerrar}
       pie={
         <>
           <Cancelar />
@@ -150,7 +154,11 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
 
 export function RetirarImagen({ token, sesionPerdida, propio, ficha, alGuardar, alCerrar }: DeUno) {
   const [error, setError] = useState<string | null>(null);
-  const { guardando, retirar } = useSuImagen(token, sesionPerdida);
+  const { guardando, retirar, alIrse } = useSuImagen(token, sesionPerdida);
+  const cerrar = () => {
+    alIrse(propio.exerciseId);
+    alCerrar();
+  };
   const confirmar = async () => {
     setError(null);
     const r = await retirar(propio, ficha);
@@ -163,7 +171,7 @@ export function RetirarImagen({ token, sesionPerdida, propio, ficha, alGuardar, 
       titulo={`Retirar la imagen de «${propio.name}»`}
       ancho="chica"
       enviando={guardando}
-      alCerrar={alCerrar}
+      alCerrar={cerrar}
       pie={
         <>
           <Cancelar />

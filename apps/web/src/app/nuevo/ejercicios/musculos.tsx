@@ -1,8 +1,11 @@
 'use client';
 
-/** Cargar o cambiar los músculos de un ejercicio tuyo. Vale para la versión que se vio: si cambió en otra pestaña, se dice. */
+/**
+ * Cargar o cambiar los músculos de un ejercicio tuyo. Si mientras tanto cambiaron en otro lado, se dice cuáles tiene ahora: guardar de
+ * nuevo parte de esos.
+ */
 import type { FichaVisualDeEjercicio } from '@be/domain';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type FormEvent } from 'react';
 import { useCambiarSusMusculos } from '../datos/ejercicios';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
@@ -10,12 +13,14 @@ import { Cancelar, Ventana } from '../piezas/ventana';
 import { ElegirMusculos } from './elegir-musculos';
 import { eleccionDe, loElegido, sonLosMismos, type Eleccion } from './lectura';
 
-export function CambiarMusculos({ token, sesionPerdida, ficha, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; ficha: FichaVisualDeEjercicio; alGuardar: () => void; alCerrar: () => void }) {
+export function CambiarMusculos({ token, sesionPerdida, ficha: laQueSeVio, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; ficha: FichaVisualDeEjercicio; alGuardar: () => void; alCerrar: () => void }) {
   const id = useId();
-  const [tenia] = useState<Eleccion>(() => eleccionDe(ficha.muscleZones));
+  /** La que hay en BE, hasta donde se sabe. */
+  const [ficha, setFicha] = useState(laQueSeVio);
+  const tenia = useMemo(() => eleccionDe(ficha.muscleZones), [ficha]);
   const [eleccion, setEleccion] = useState<Eleccion>(tenia);
   const [error, setError] = useState<string | null>(null);
-  const { guardando, cambiar } = useCambiarSusMusculos(token, sesionPerdida);
+  const { guardando, cambiar, alIrse } = useCambiarSusMusculos(token, sesionPerdida);
   const cambio = !sonLosMismos(tenia, eleccion);
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -24,8 +29,15 @@ export function CambiarMusculos({ token, sesionPerdida, ficha, alGuardar, alCerr
     setError(null);
     const r = await cambiar(ficha, loElegido(eleccion));
     if (!r) return;
-    if ('noSePudo' in r) return setError(r.noSePudo);
+    if ('noSePudo' in r) {
+      setFicha(r.ahora);
+      return setError(r.noSePudo);
+    }
     alGuardar();
+  };
+  const cerrar = () => {
+    alIrse(ficha.exerciseId);
+    alCerrar();
   };
   return (
     <Ventana
@@ -34,7 +46,7 @@ export function CambiarMusculos({ token, sesionPerdida, ficha, alGuardar, alCerr
       ancho="grande"
       enviando={guardando}
       sinGuardar={cambio ? 'los músculos' : null}
-      alCerrar={alCerrar}
+      alCerrar={cerrar}
       pie={
         <>
           <Cancelar />

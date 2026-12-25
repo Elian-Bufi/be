@@ -6,7 +6,7 @@
  *
  * Se recorta una vez por foto y se recuerda mientras dura la sesión, de a una para no trabar la pantalla. Lo que ya está
  * recortado no se vuelve a pedir: cada pedido de una imagen es un acceso que cuenta para el límite de lecturas. Mientras llega
- * la grande, o si no llega, va la chica que ya se vio en la lista.
+ * la grande, o si no llega, va la chica que ya se vio en la lista. Una que no se pudo leer se pide de nuevo cuando vuelve la conexión.
  */
 import type { VarianteDeMedio } from '@be/domain';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -21,7 +21,7 @@ interface FotoLista {
   readonly src: string;
   readonly recortada: boolean;
 }
-export type EstadoDeLaFoto = { readonly tipo: 'espera' } | { readonly tipo: 'falta' } | ({ readonly tipo: 'lista' } & FotoLista);
+export type EstadoDeLaFoto = { readonly tipo: 'espera' } | { readonly tipo: 'falla'; readonly reintentar: () => void } | ({ readonly tipo: 'lista' } & FotoLista);
 
 const listas = crearEstante<FotoLista, never>(1);
 alSalirDeLaSesion(() => listas.olvidar());
@@ -37,15 +37,22 @@ export function useFotoSinFondo(token: string, medioId: string | null, variante:
     () => (clave ? listas.ver(clave) : undefined),
     () => undefined,
   );
-  const { estado } = useImagenDeMedio(token, lista?.tipo === 'lista' ? null : medioId, sesionPerdida, { recordar: true, variante });
+  const { estado, recargar } = useImagenDeMedio(token, lista?.tipo === 'lista' ? null : medioId, sesionPerdida, { recordar: true, variante });
   const comoVino = estado.tipo === 'lista' ? estado.dataUrl : null;
   useEffect(() => {
     if (clave && comoVino) listas.pedir(clave, async () => ({ tipo: 'lista', valor: await sinFondo(comoVino) }));
   }, [clave, comoVino]);
+  const fallo = medioId !== null && estado.tipo === 'fallo';
+  useEffect(() => {
+    if (!fallo) return undefined;
+    const deNuevo = () => void recargar();
+    window.addEventListener('online', deNuevo);
+    return () => window.removeEventListener('online', deNuevo);
+  }, [fallo, recargar]);
   if (lista?.tipo === 'lista') return { tipo: 'lista', ...lista.valor };
   const chica = medioId && variante === 'large' ? listas.ver(`${medioId}|thumbnail`) : undefined;
   if (chica?.tipo === 'lista') return { tipo: 'lista', ...chica.valor };
-  return { tipo: medioId && estado.tipo === 'fallo' ? 'falta' : 'espera' };
+  return fallo ? { tipo: 'falla', reintentar: () => void recargar() } : { tipo: 'espera' };
 }
 
 /** Si el navegador no puede (no la decodifica, no hay lienzo), la foto va como vino: es mejor que ninguna. */

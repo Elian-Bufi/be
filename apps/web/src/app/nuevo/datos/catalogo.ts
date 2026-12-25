@@ -50,16 +50,29 @@ export function useElCatalogo(token: string, sesionPerdida: SesionPerdida, haceF
 }
 
 /**
- * Se sumó uno: el catálogo se vuelve a leer ya, aunque lo guardado siga vigente, y queda a la vista antes de abrirlo. Falso si no
+ * Se sumó uno: el catálogo se vuelve a leer ya, aunque lo guardado siga vigente, y queda a la vista antes de abrirlo. `null` si no
  * se pudo: el nuevo está en BE, pero todavía no hay cómo mostrarlo.
  */
-export async function volverALeerElCatalogo(token: string, sesionPerdida: SesionPerdida): Promise<boolean> {
+export async function volverALeerElCatalogo(token: string, sesionPerdida: SesionPerdida): Promise<ElCatalogo | null> {
   invalidarElCatalogo();
   const dejar = catalogo.paraDejar();
   const r = await leerElCatalogo(token, sesionPerdida);
-  if (r?.tipo !== 'lista') return false;
+  if (r?.tipo !== 'lista') return null;
   dejar(TODOS, r.valor);
-  return true;
+  return r.valor;
+}
+
+/**
+ * Los que una búsqueda trajo y acá no estaban: uno que se sumó hace un rato, o de una parte del catálogo que no se llegó a leer. Se
+ * suman a lo que hay: si BE lo encontró, la pantalla no puede decir que no está.
+ */
+export function sumarAlCatalogo(filas: readonly EjercicioEncontrado[]): void {
+  catalogo.retocar(TODOS, (hay) => {
+    const estan = new Set(hay.ejercicios.map((e) => e.exerciseId));
+    const nuevos = filas.filter((e) => !estan.has(e.exerciseId));
+    // Con el texto de una búsqueda vino por qué nombre coincidió: eso es de esa búsqueda, no del ejercicio.
+    return nuevos.length === 0 ? hay : { ...hay, ejercicios: enOrdenAlfabetico([...hay.ejercicios, ...nuevos.map((e) => ({ ...e, matchedAlternativeName: null }))]) };
+  });
 }
 
 export interface LosMovimientos {

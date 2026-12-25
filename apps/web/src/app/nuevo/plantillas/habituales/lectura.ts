@@ -4,7 +4,8 @@
  * Una sesión habitual es una sesión suelta, y una comida habitual, un día con una sola comida. Acá pasan a la misma forma que
  * las plantillas: de ahí salen sus cuentas, sus dibujos y su detalle, sin otra cuenta aparte.
  */
-import { nombreDeZona, normalizarTexto, numero, zonasJuntas, type ComidaHabitual, type Composicion, type SesionHabitual } from '@be/domain';
+import { nombreDeZona, numero, zonasJuntas, type ComidaHabitual, type Composicion, type SesionHabitual } from '@be/domain';
+import { loBuscado, loDice } from '../../piezas/como-se-busca';
 import { alimentosDe, leerPlantillaDeComidas, type AlimentosDelCatalogo, type DiaLeido, type Exactos } from '../comidas/lectura';
 import { cuantasSeries, enEjercicios, leerSesion, type SesionLeida, type ZonaDelEjercicio } from '../lectura';
 
@@ -29,10 +30,10 @@ export function musculosEnCorto(zonas: readonly ZonaDelEjercicio[]): { readonly 
 }
 
 /** De lo que se encontró, primero los que llevan todo lo escrito en el nombre: «sentadilla» también trae los que se le parecen. */
-export function porSuNombrePrimero<E extends { readonly name: string }>(encontrados: readonly E[], buscado: string): readonly E[] {
-  const palabras = normalizarTexto(buscado).split(/\s+/).filter(Boolean);
-  if (palabras.length === 0) return encontrados;
-  const seLlamaAsi = (e: E) => palabras.every((p) => normalizarTexto(e.name).includes(p));
+export function porSuNombrePrimero<E extends { readonly name: string }>(encontrados: readonly E[], texto: string): readonly E[] {
+  const buscado = loBuscado(texto);
+  if (buscado.length === 0) return encontrados;
+  const seLlamaAsi = (e: E) => loDice(e.name, buscado);
   return [...encontrados.filter(seLlamaAsi), ...encontrados.filter((e) => !seLlamaAsi(e))];
 }
 

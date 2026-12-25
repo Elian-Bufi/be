@@ -1477,10 +1477,11 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     },
     /**
      * Una página del catálogo entero de alimentos, sin nada escrito en el buscador: la misma operación, siguiendo su cursor. Es
-     * para el mapa de alimentos, que los muestra todos y filtra en el navegador. Llega hasta el final quien la llama.
+     * para el mapa de alimentos, que los muestra todos y filtra en el navegador. Con `texto`, solo los que lo llevan. Llega hasta
+     * el final quien la llama.
      */
-    paginaDelCatalogoDeAlimentos(token: string, cursor: string | null) {
-      return llamar('POST', '/nutrition/catalog-items/search', { token, esquema: BusquedaEnCatalogoResponseSchema, cuerpo: { q: '', limit: 50, ...(cursor ? { cursor } : {}) } });
+    paginaDelCatalogoDeAlimentos(token: string, cursor: string | null, texto = '') {
+      return llamar('POST', '/nutrition/catalog-items/search', { token, esquema: BusquedaEnCatalogoResponseSchema, cuerpo: { q: texto, limit: 50, ...(cursor ? { cursor } : {}) } });
     },
     /** API-INT-NUT-01. */
     crearElementoDeCatalogo(token: string, cuerpo: CrearElementoDeCatalogoRequest, claveDeIdempotencia: string) {
@@ -1889,10 +1890,11 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     },
     /**
      * DL-197 (ET1-D12): una página del catálogo entero, con la clasificación de cada ejercicio, para «Agregar ejercicios»
-     * (que lista todo al abrir y filtra en el navegador). Sigue el cursor hasta el final quien la llama.
+     * (que lista todo al abrir y filtra en el navegador). Con `texto`, solo los que lo llevan. Sigue el cursor hasta el final
+     * quien la llama.
      */
-    paginaDelCatalogoDeEjercicios(token: string, cursor: string | null) {
-      return llamar('POST', '/training/exercises/search', { token, esquema: BusquedaDeEjerciciosResponseSchema, cuerpo: { q: '', withClassification: true, limit: 50, ...(cursor ? { cursor } : {}) } });
+    paginaDelCatalogoDeEjercicios(token: string, cursor: string | null, texto = '') {
+      return llamar('POST', '/training/exercises/search', { token, esquema: BusquedaDeEjerciciosResponseSchema, cuerpo: { q: texto, withClassification: true, limit: 50, ...(cursor ? { cursor } : {}) } });
     },
     /** API-INT-TRN-01: carga manual, con cero zonas hasta WP-07. DL-197: con su clasificación, si se eligió. */
     crearEjercicio(token: string, nombre: string, claveDeIdempotencia: string, clasificacion?: ClasificacionDeEjercicio) {

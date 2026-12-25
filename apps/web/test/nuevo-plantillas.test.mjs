@@ -849,6 +849,18 @@ test('«Seguir editando» no guarda: la pregunta y las acciones de una ventana n
   assert.ok(pies.every(Boolean) && pies[0] !== pies[1], JSON.stringify(pies));
 });
 
+test('con la pregunta a la vista, insistir no pierde nada: solo cierra «Cerrar sin guardar»', () => {
+  const ventana = FUENTES.find((f) => f.archivo === 'piezas/ventana.tsx').codigo;
+  const pedirCerrar = /const pedirCerrar = \(\) => \{([\s\S]*?)\n  \};/.exec(ventana)[1];
+  assert.match(pedirCerrar, /if \(preguntando\) return seguirAca\(\);\s*if \(sinGuardar !== null\) return setPregunta\(true\);\s*alCerrar\(\);/, 'en ese orden');
+  // Las salidas por descuido pasan todas por ahí: Escape, afuera, «atrás» y la cruz, que mientras pregunta se apaga.
+  assert.match(ventana, /onCancel=\{\(e\) => \{\s*e\.preventDefault\(\);\s*pedirCerrar\(\);/);
+  assert.match(ventana, /useTocarAfuera\(pedirCerrar, /);
+  assert.match(ventana, /useAtras\(enLaDireccion \? null : pedirCerrar\)/);
+  assert.match(ventana, /deUnToque\(pedirCerrar\)\} disabled=\{enviando \|\| preguntando\}/);
+  assert.equal(ventana.match(/deUnToque\(alCerrar\)/g).length, 1, 'y cierra una sola');
+});
+
 test('un doble clic vale por uno: el segundo toque no cierra la ventana que abrió el primero, ni contesta su pregunta', () => {
   let veces = 0;
   const tocar = deUnToque(() => (veces += 1));

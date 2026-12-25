@@ -6,11 +6,14 @@
  * - **Con el teclado:** Enter, Espacio o las flechas lo abren; las flechas, Inicio y Fin se mueven; escribir salta a la que
  *   empieza así; Enter, Espacio o Tab eligen; Escape lo cierra sin cambiar nada, y no llega a la ventana que lo contenga.
  * - **Con el lector de pantalla** es un «combobox» sin texto para escribir: dice qué se elige, el valor y cuántas hay.
- * - Se abre hacia arriba si abajo no entra.
+ * - Empieza donde empieza el botón. Si por ese lado no entra, termina donde termina él; y si abajo no entra, se abre hacia arriba.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { aQueOpcionVa } from './moverse-en-la-lista';
+
+/** Dónde se dibuja la lista. */
+const DEBAJO = { arriba: false, hastaElFinal: false };
 
 export interface OpcionDelDesplegable<V extends string> {
   readonly valor: V;
@@ -19,6 +22,8 @@ export interface OpcionDelDesplegable<V extends string> {
   readonly enElBoton?: string;
   /** Una línea debajo, más tenue. */
   readonly detalle?: string;
+  /** Cuántos hay de esa, al final del renglón; y dicho entero para quien no ve la pantalla. */
+  readonly cuantos?: { readonly dice: string; readonly seOye: string };
   /** El título bajo el que va. Las de un mismo grupo tienen que venir juntas. */
   readonly grupo?: string;
 }
@@ -49,7 +54,7 @@ export function Desplegable<V extends string>({
   const lista = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [marcada, setMarcada] = useState(0);
-  const [haciaArriba, setHaciaArriba] = useState(false);
+  const [donde, setDonde] = useState(DEBAJO);
   const escrito = useRef({ texto: '', en: 0 });
   const elegida = opciones.findIndex((o) => o.valor === valor);
 
@@ -66,10 +71,14 @@ export function Desplegable<V extends string>({
   };
 
   useLayoutEffect(() => {
-    if (!abierto) return setHaciaArriba(false);
-    const b = boton.current?.getBoundingClientRect();
-    const alto = lista.current?.offsetHeight ?? 0;
-    if (b) setHaciaArriba(b.bottom + 6 + alto > window.innerHeight && b.top > window.innerHeight - b.bottom);
+    const [b, l, caja] = [boton.current?.getBoundingClientRect(), lista.current, raiz.current?.closest('.be-hoja, .be-ventana__cuerpo')];
+    if (!abierto || !b || !l || !caja) return setDonde(DEBAJO);
+    const [{ left: de, right: a }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
+    const [aLaDerecha, aLaIzquierda] = [a - margen - b.left, b.right - margen - de];
+    setDonde({
+      arriba: b.bottom + 6 + l.offsetHeight > window.innerHeight && b.top > window.innerHeight - b.bottom,
+      hastaElFinal: l.offsetWidth > aLaDerecha && aLaIzquierda > aLaDerecha,
+    });
   }, [abierto]);
   useLayoutEffect(() => {
     if (abierto) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
@@ -139,7 +148,7 @@ export function Desplegable<V extends string>({
         <span>{elegida >= 0 ? (opciones[elegida].enElBoton ?? opciones[elegida].texto) : sinElegir}</span>
         <Icono nombre="abajo" tamano={18} />
       </button>
-      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={haciaArriba ? '' : undefined} hidden={!abierto} tabIndex={-1}>
+      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde.arriba ? '' : undefined} data-hasta-el-final={donde.hastaElFinal ? '' : undefined} hidden={!abierto} tabIndex={-1}>
         {abierto
           ? grupos.map((g, n) => (
               <div key={g.nombre ?? n} role={g.nombre ? 'group' : 'presentation'} aria-labelledby={g.nombre ? `${id}-g${n}` : undefined}>
@@ -165,6 +174,12 @@ export function Desplegable<V extends string>({
                       {o.texto}
                       {o.detalle ? <small>{o.detalle}</small> : null}
                     </span>
+                    {o.cuantos ? (
+                      <span className="be-desplegable__cuantos">
+                        <span aria-hidden="true">{o.cuantos.dice}</span>
+                        <span className="visualmente-oculto">{o.cuantos.seOye}</span>
+                      </span>
+                    ) : null}
                     {i === elegida ? <Icono nombre="tilde" tamano={18} /> : null}
                   </div>
                 ))}

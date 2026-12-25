@@ -8,28 +8,31 @@
  * - Nada se adelanta: la pantalla cambia recién cuando la API contesta que quedó.
  * - **De los tuyos manda tu lista,** que se vuelve a leer cada vez que se entra. Lo que se carga, se corrige o se retira queda ahí
  *   con lo que devolvió la API: no hace falta volver a pedir todo el catálogo.
+ * - **Si se corta la conexión, se vuelve a mandar lo mismo** y, si tampoco llega, se mira qué hay en BE. Recién ahí se dice que no se
+ *   sabe. Al cerrar con esa duda se vuelve a mirar.
+ * - **Si mientras tanto cambió en otro lado,** se lee lo de ahora y se dice qué es: guardar de nuevo parte de eso.
  */
 import {
+  claveDeNombreParecido,
   COPY_INTEGRACIONES,
   COPY_MIS_ALIMENTOS,
   enOrdenAlfabetico,
   todasLasPaginas,
   type AlimentoPropio,
   type CandidatoDeAlimento,
-  type Composicion,
   type ElementoEncontrado,
-  type GrupoDeAlimento,
-  type MedidaCasera,
   type ResolverCandidatoDeAlimentoRequest,
 } from '@be/domain';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
-import { api } from '../../../lib/api';
+import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { catalogoDeLaSesion, invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-sesion';
+import { cadaCuanto, enUnaFrase, yaEstaAsi, type LoQueSeCarga } from '../alimentos/lectura';
 import type { Terminada } from './estante';
-import { esDeLaApi, QUEDO, useGuardar, type Quedo } from './guardar';
+import { esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
+import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export interface ElCatalogo {
@@ -42,11 +45,14 @@ export interface ElCatalogo {
 const TODOS = 'todos';
 const catalogo = estanteDeLaApi<ElCatalogo>(1);
 const tuyos = estanteDeLaApi<readonly AlimentoPropio[]>(1);
-const conOtroNombre = estanteDeLaApi<readonly ElementoEncontrado[]>(1);
+const buscados = estanteDeLaApi<readonly ElementoEncontrado[]>(1);
+/** Los que se mandaron a cargar y no se sabe si quedaron (`una-vez.ts`). `habia`: cuántos tuyos se llamaban así antes. */
+const altas = altasSinRepetir<LoQueSeCarga & { readonly habia: number }>(nuevaClaveDeIdempotencia, (a, b) => a.nombre === b.nombre);
 alSalirDeLaSesion(() => {
   catalogo.olvidar();
   tuyos.olvidar();
-  conOtroNombre.olvidar();
+  buscados.olvidar();
+  altas.olvidar();
 });
 
 // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────
@@ -73,6 +79,23 @@ async function leerElCatalogo(token: string, sesionPerdida: SesionPerdida): Prom
   return r.tipo === 'lista' ? { tipo: 'lista', valor: { alimentos: r.ejercicios, completo: r.completo } } : { tipo: 'falla', motivo };
 }
 
+/** El catálogo como está ahora en BE, aunque lo guardado siga vigente, y queda a la vista. */
+async function volverALeerElCatalogo(token: string, sesionPerdida: SesionPerdida): Promise<void> {
+  invalidarElCatalogo(claveDelCatalogo(token));
+  const dejar = catalogo.paraDejar();
+  const r = await leerElCatalogo(token, sesionPerdida);
+  if (r?.tipo === 'lista') dejar(TODOS, r.valor);
+}
+
+/** Los que una búsqueda trajo y acá no estaban se suman: si BE lo encontró, la pantalla no puede decir que no está. */
+function sumarAlCatalogo(filas: readonly ElementoEncontrado[]): void {
+  catalogo.retocar(TODOS, (hay) => {
+    const estan = new Set(hay.alimentos.map((a) => a.catalogItemId));
+    const nuevos = filas.filter((a) => !estan.has(a.catalogItemId));
+    return nuevos.length === 0 ? hay : { ...hay, alimentos: enOrdenAlfabetico([...hay.alimentos, ...nuevos.map((a) => ({ ...a, matchedAlternativeName: null }))]) };
+  });
+}
+
 export function useElCatalogoDeAlimentos(token: string, sesionPerdida: SesionPerdida) {
   const leer = useCallback(() => leerElCatalogo(token, sesionPerdida), [token, sesionPerdida]);
   return useDelEstante<ElCatalogo, PorQueNo>(catalogo, TODOS, leer, 'de-nuevo');
@@ -89,16 +112,18 @@ export function useTusAlimentos(token: string, sesionPerdida: SesionPerdida) {
 }
 
 /**
- * Los que en BE se llaman de otra manera («aguacate») o se le parecen: esos nombres no vienen con el catálogo, los sabe la API. Con
- * `texto` en `null` (algo se encontró por su nombre, o todavía se está escribiendo), no pide nada.
+ * Los que encuentra BE: además del nombre que se ve sabe los otros («aguacate»), y si no hay ninguno trae lo que más se le parece. Con
+ * `texto` en `null` (no hay nada escrito, o todavía se está escribiendo), no pide nada.
  */
-export function useAlimentosConOtroNombre(token: string, texto: string | null, sesionPerdida: SesionPerdida) {
+export function useLosQueEncuentraBe(token: string, texto: string | null, sesionPerdida: SesionPerdida) {
   const leer = useCallback(async () => {
-    const r = await api.buscarEnCatalogo(token, texto ?? '');
+    const r = await todasLasPaginas((f) => api.paginaDelCatalogoDeAlimentos(token, f.cursor ?? null, texto ?? ''));
     if (sesionPerdida(r)) return null;
-    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    sumarAlCatalogo(r.datos.data);
+    return { tipo: 'lista', valor: r.datos.data } as const;
   }, [token, texto, sesionPerdida]);
-  return useDelEstante<readonly ElementoEncontrado[], PorQueNo>(conOtroNombre, texto, leer);
+  return useDelEstante<readonly ElementoEncontrado[], PorQueNo>(buscados, texto, leer);
 }
 
 // ─── Los tuyos: cargar, corregir, retirar ─────────────────────────────────────────────────────
@@ -108,71 +133,117 @@ const loQueHay = (): readonly AlimentoPropio[] => {
   return hay?.tipo === 'lista' ? hay.valor : [];
 };
 const conEste = (este: AlimentoPropio): readonly AlimentoPropio[] => loQueHay().map((x) => (x.catalogItemId === este.catalogItemId ? este : x));
-/** La lista entera otra vez, después de algo que cambió. Si no se puede, queda la que había. */
+const cuantosSeLlaman = (nombre: string): number => loQueHay().filter((a) => claveDeNombreParecido(a.name) === claveDeNombreParecido(nombre)).length;
+
+/** Los tuyos como están ahora en BE, y quedan a la vista. Si no se puede, queda la lista que había. */
 async function volverALeerLosTuyos(token: string) {
   const dejar = tuyos.paraDejar();
   const r = await todasLasPaginas((f) => api.alimentosPropios(token, f.cursor));
   if (r.ok) dejar(TODOS, r.datos.data);
   return r;
 }
-
-/** Lo que se escribe de un alimento, ya leído. */
-export interface LoQueSeCarga {
-  readonly nombre: string;
-  readonly composicion: Composicion;
-  readonly grupo: GrupoDeAlimento | null;
-  readonly medidas: readonly MedidaCasera[];
+/** Uno tuyo como está ahora, con la lista entera al día. */
+async function volverALeerlo(token: string, catalogItemId: string) {
+  const r = await volverALeerLosTuyos(token);
+  return { r, ahora: r.ok ? (r.datos.data.find((a) => a.catalogItemId === catalogItemId) ?? null) : null };
 }
+
+const hayQueMirar = (r: Resultado<unknown>): boolean => esIncierto(r) || esDeLaApi(r, 'VERSION_CONFLICT', 'INVALID_STATE_TRANSITION');
+/** Las medidas van siempre: una lista vacía las quita. */
+const comoSeCorrige = (lo: LoQueSeCarga) => ({ name: lo.nombre, composition: lo.composicion, ...(lo.grupo ? { group: lo.grupo } : {}), householdMeasures: [...lo.medidas] });
+
 /** Uno que ya está en BE. `seVe`: la lista que se tiene ya lo trae; si no, no hay cómo abrirlo todavía. */
 export interface ElNuevo {
   readonly catalogItemId: string;
   readonly seVe: boolean;
 }
+export interface Cargado extends ElNuevo {
+  /** Quedó como se había escrito antes de un corte: lo que se cambió después no se pudo guardar. */
+  readonly conLoDeAntes: boolean;
+}
 
+/** Volver a intentar no carga otro: después de un corte se manda lo mismo que la primera vez, y lo que se cambió mientras tanto se corrige. */
 export function useCargarUno(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
-  const intento = useClaveDeIntento();
+  /** Cuál es esta ventana, para saber si lo que quedó en duda es suyo. */
+  const [ventana] = useState<object>(() => ({}));
   const cargar = useCallback(
     (lo: LoQueSeCarga) =>
-      guardar(async (): Promise<ElNuevo | NoSePudo | null> => {
-        const pedido = { name: lo.nombre, itemType: 'FOOD' as const, composition: lo.composicion, ...(lo.grupo ? { group: lo.grupo } : {}), ...(lo.medidas.length > 0 ? { householdMeasures: [...lo.medidas] } : {}) };
-        const r = await api.crearElementoDeCatalogo(token, pedido, intento.actual(JSON.stringify(pedido)));
-        intento.registrar(r);
+      guardar(async (): Promise<Cargado | NoSePudo | null> => {
+        const alta = altas.paraMandar({ ...lo, habia: cuantosSeLlaman(lo.nombre) }, ventana, (d) => cuantosSeLlaman(d.nombre) > d.habia);
+        const { habia: _, ...mandado } = alta.lo;
+        const pedido = {
+          name: mandado.nombre,
+          itemType: 'FOOD' as const,
+          composition: mandado.composicion,
+          ...(mandado.grupo ? { group: mandado.grupo } : {}),
+          ...(mandado.medidas.length > 0 ? { householdMeasures: [...mandado.medidas] } : {}),
+        };
+        const r = await insistir(() => api.crearElementoDeCatalogo(token, pedido, alta.clave));
+        altas.registrar(alta, !esIncierto(r));
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return { noSePudo: esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r) };
+        if (!r.ok) return { noSePudo: esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r) };
+        const { catalogItemId } = r.datos.data;
         // Con la lista al día antes de abrirlo, el nuevo se ve entero, con su versión.
-        const lista = await volverALeerLosTuyos(token);
+        const { r: lista, ahora } = await volverALeerlo(token, catalogItemId);
         if (sesionPerdida(lista)) return null;
-        return { catalogItemId: r.datos.data.catalogItemId, seVe: lista.ok };
+        if (JSON.stringify(mandado) === JSON.stringify(lo)) return { catalogItemId, seVe: ahora !== null, conLoDeAntes: false };
+        if (!ahora) return { catalogItemId, seVe: false, conLoDeAntes: true };
+        const correccion = { expectedVersion: ahora.version, ...comoSeCorrige(lo) };
+        const clave = nuevaClaveDeIdempotencia();
+        const dejar = tuyos.paraDejar();
+        const c = await insistir(() => api.corregirAlimento(token, catalogItemId, correccion, clave));
+        if (sesionPerdida(c)) return null;
+        if (c.ok) dejar(TODOS, conEste(c.datos.data));
+        return { catalogItemId, seVe: true, conLoDeAntes: !c.ok };
       }),
-    [token, sesionPerdida, guardar, intento],
+    [token, sesionPerdida, guardar, ventana],
   );
-  return { guardando, cargar };
+  /** Al cerrar sin saber si quedó: si está, aparece en los tuyos. */
+  const alIrse = useCallback(() => {
+    if (altas.enDuda()?.ventana === ventana) void volverALeerLosTuyos(token);
+  }, [token, ventana]);
+  return { guardando, cargar, alIrse };
 }
+
+/** Por qué una corrección no quedó, según lo que hay ahora en BE. */
+const porQueNoQuedo = (antes: AlimentoPropio, ahora: AlimentoPropio): string =>
+  !ahora.available
+    ? 'Mientras lo corregías se retiró en otro lado, y ya no se puede corregir. Si lo necesitás, hacé una copia.'
+    : ahora.version === antes.version
+      ? 'No quedó guardado: se cortó la conexión. Reintentá.'
+      : `Mientras lo corregías cambió en otro lado: ahora es «${ahora.name}», versión ${ahora.versionNumber}, con ${enUnaFrase(ahora.composition)} ${cadaCuanto(ahora.composition)}. Si guardás de nuevo, queda lo que escribiste acá.`;
 
 export function useCorregirUno(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
   const intento = useClaveDeIntento();
-  /** Las medidas van siempre: una lista vacía las quita. Devuelve cómo quedó, con su versión. */
+  /** Devuelve cómo quedó, con su versión; si no se pudo, cómo está ahora: guardar de nuevo parte de ahí. */
   const corregir = useCallback(
     (propio: AlimentoPropio, lo: LoQueSeCarga) =>
-      guardar(async (): Promise<{ readonly como: AlimentoPropio } | NoSePudo | null> => {
-        const pedido = { expectedVersion: propio.version, name: lo.nombre, composition: lo.composicion, ...(lo.grupo ? { group: lo.grupo } : {}), householdMeasures: [...lo.medidas] };
+      guardar(async (): Promise<{ readonly como: AlimentoPropio } | (NoSePudo & { readonly ahora: AlimentoPropio }) | null> => {
+        const pedido = { expectedVersion: propio.version, ...comoSeCorrige(lo) };
+        const clave = intento.actual(JSON.stringify([propio.catalogItemId, pedido]));
         const dejar = tuyos.paraDejar();
-        const r = await api.corregirAlimento(token, propio.catalogItemId, pedido, intento.actual(JSON.stringify(pedido)));
+        const r = await insistir(() => api.corregirAlimento(token, propio.catalogItemId, pedido, clave));
         intento.registrar(r);
         if (sesionPerdida(r)) return null;
-        if (esDeLaApi(r, 'VERSION_CONFLICT', 'INVALID_STATE_TRANSITION')) {
-          void volverALeerLosTuyos(token);
-          return { noSePudo: COPY_MIS_ALIMENTOS.cambioMientras };
+        if (r.ok) {
+          dejar(TODOS, conEste(r.datos.data));
+          return { como: r.datos.data };
         }
-        if (!r.ok) return { noSePudo: mensajeDeFallo(r) };
-        dejar(TODOS, conEste(r.datos.data));
-        return { como: r.datos.data };
+        if (!hayQueMirar(r)) return { noSePudo: mensajeDeFallo(r), ahora: propio };
+        const { r: lista, ahora } = await volverALeerlo(token, propio.catalogItemId);
+        if (sesionPerdida(lista)) return null;
+        if (!ahora) return { noSePudo: esIncierto(r) ? mensajeDeFallo(r) : 'Mientras lo corregías cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.', ahora: propio };
+        if (!ahora.available || !yaEstaAsi(ahora, lo)) return { noSePudo: porQueNoQuedo(propio, ahora), ahora };
+        intento.descartar();
+        return { como: ahora };
       }),
     [token, sesionPerdida, guardar, intento],
   );
-  return { guardando, corregir };
+  /** Al cerrar sin saber si quedó: lo que se ve es lo que hay. */
+  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLosTuyos(token) : undefined), [token, intento]);
+  return { guardando, corregir, alIrse };
 }
 
 export function useRetirarUno(token: string, sesionPerdida: SesionPerdida) {
@@ -181,21 +252,29 @@ export function useRetirarUno(token: string, sesionPerdida: SesionPerdida) {
   const retirar = useCallback(
     (propio: AlimentoPropio) =>
       guardar(async (): Promise<Quedo | NoSePudo | null> => {
+        const clave = intento.actual(`${propio.catalogItemId}|${propio.version}`);
         const dejar = tuyos.paraDejar();
-        const r = await api.retirarAlimento(token, propio.catalogItemId, { expectedVersion: propio.version }, intento.actual(`${propio.catalogItemId}|${propio.version}`));
+        const r = await insistir(() => api.retirarAlimento(token, propio.catalogItemId, { expectedVersion: propio.version }, clave));
         intento.registrar(r);
         if (sesionPerdida(r)) return null;
-        if (esDeLaApi(r, 'VERSION_CONFLICT')) {
-          void volverALeerLosTuyos(token);
-          return { noSePudo: COPY_MIS_ALIMENTOS.cambioMientras };
+        if (r.ok) {
+          dejar(TODOS, conEste(r.datos.data));
+          return QUEDO;
         }
-        if (!r.ok) return { noSePudo: mensajeDeFallo(r) };
-        dejar(TODOS, conEste(r.datos.data));
-        return QUEDO;
+        if (!hayQueMirar(r)) return { noSePudo: mensajeDeFallo(r) };
+        const { r: lista, ahora } = await volverALeerlo(token, propio.catalogItemId);
+        if (sesionPerdida(lista)) return null;
+        if (!ahora) return { noSePudo: esIncierto(r) ? mensajeDeFallo(r) : 'Mientras tanto cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.' };
+        if (!ahora.available) {
+          intento.descartar();
+          return QUEDO;
+        }
+        return { noSePudo: ahora.version === propio.version ? 'No quedó retirado: se cortó la conexión. Reintentá.' : `Mientras tanto cambió en otro lado: ahora es «${ahora.name}», versión ${ahora.versionNumber}. Si seguís, se retira así.` };
       }),
     [token, sesionPerdida, guardar, intento],
   );
-  return { guardando, retirar };
+  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLosTuyos(token) : undefined), [token, intento]);
+  return { guardando, retirar, alIrse };
 }
 
 // ─── Traer uno por su código de barras ────────────────────────────────────────────────────────
@@ -231,7 +310,8 @@ export function useTraerPorCodigo(token: string, sesionPerdida: SesionPerdida) {
   const consultar = useCallback(
     (codigo: string) =>
       esperar(async (): Promise<{ readonly candidato: CandidatoDeAlimento } | NoSeTrajo | null> => {
-        const r = await api.crearCandidatoDeAlimento(token, codigo, deConsultar.actual(codigo));
+        const clave = deConsultar.actual(codigo);
+        const r = await insistir(() => api.crearCandidatoDeAlimento(token, codigo, clave));
         deConsultar.registrar(r);
         if (sesionPerdida(r)) return null;
         if (r.ok) return { candidato: r.datos.data };
@@ -261,7 +341,8 @@ export function useTraerPorCodigo(token: string, sesionPerdida: SesionPerdida) {
   const decidir = useCallback(
     (candidateId: string, decision: Decision) =>
       esperar(async (): Promise<{ readonly nuevo: ElNuevo | null } | NoSeTrajo | null> => {
-        const r = await api.resolverCandidatoDeAlimento(token, candidateId, decision, deDecidir.actual(JSON.stringify([candidateId, decision])));
+        const clave = deDecidir.actual(JSON.stringify([candidateId, decision]));
+        const r = await insistir(() => api.resolverCandidatoDeAlimento(token, candidateId, decision, clave));
         deDecidir.registrar(r);
         if (sesionPerdida(r)) return null;
         if (r.ok) {
@@ -278,5 +359,7 @@ export function useTraerPorCodigo(token: string, sesionPerdida: SesionPerdida) {
       }),
     [token, sesionPerdida, esperar, deDecidir, sumarlo],
   );
-  return { esperando, consultar, decidir };
+  /** Al cerrar sin saber si se importó: si está, aparece en la lista. */
+  const alIrse = useCallback(() => (deDecidir.quedoIncierto() ? void volverALeerElCatalogo(token, sesionPerdida) : undefined), [token, sesionPerdida, deDecidir]);
+  return { esperando, consultar, decidir, alIrse };
 }

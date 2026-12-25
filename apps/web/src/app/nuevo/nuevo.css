@@ -700,7 +700,7 @@ html:has(> body .be) {
   position: absolute;
   z-index: 40;
   top: calc(100% + 6px);
-  right: 0;
+  left: 0;
   width: max-content;
   min-width: 100%;
   max-width: min(24rem, 86vw);
@@ -717,6 +717,11 @@ html:has(> body .be) {
 .be-desplegable__lista[data-arriba] {
   top: auto;
   bottom: calc(100% + 6px);
+}
+
+.be-desplegable__lista[data-hasta-el-final] {
+  right: 0;
+  left: auto;
 }
 
 .be-desplegable__grupo {
@@ -749,6 +754,18 @@ html:has(> body .be) {
   color: var(--tenue);
   font-size: 0.8125rem;
   line-height: 1.125rem;
+}
+
+.be-desplegable__opcion > .be-desplegable__cuantos {
+  flex: none;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El lugar del tilde: los números quedan en una columna, también al lado de la elegida. */
+.be-desplegable__cuantos:last-child {
+  margin-inline-end: 1.875rem;
 }
 
 .be-desplegable__opcion > .icono {
@@ -788,6 +805,7 @@ html:has(> body .be) {
   }
 
   .be-segmento__opcion {
+    height: 2.5rem;
     padding-inline: 0.6875rem;
   }
 }
@@ -1273,6 +1291,11 @@ html:has(> body .be) {
   background: none;
 }
 
+.be-foto > .be-tapa__falla {
+  margin: auto;
+  justify-items: center;
+}
+
 /* ─── Una al lado de la otra ───────────────────────────────────────────────────────────────────────────────────── */
 /* Cuánto lugar hay lo dice esta caja y no la ventana: la barra del costado puede estar grande o chica. */
 .be-vs-caja {
@@ -1672,11 +1695,6 @@ html:has(> body .be) {
   padding: 0 0.5rem 0 0.75rem;
   border-radius: 999px;
   font-size: 0.8125rem;
-}
-
-.be-vs__tabla thead th:last-child .be-desplegable__lista {
-  right: auto;
-  left: 0;
 }
 
 /* ─── Una plantilla abierta ────────────────────────────────────────────────────────────────────────────────────── */
@@ -2536,6 +2554,11 @@ html:has(> body .be) {
   margin: 0;
 }
 
+/* Solo en la hoja: empieza donde empieza el título, y no en el medio. */
+.be-hoja > .be-vacio {
+  margin-inline: max(0px, (100% - 100rem) / 2) auto;
+}
+
 .be-falla {
   display: flex;
   flex-wrap: wrap;
@@ -2702,9 +2725,14 @@ html:has(> body .be) {
   padding: 1.25rem 1.25rem 0.75rem 1.5rem;
 }
 
+.be-ventana__cabeza > div {
+  min-width: 0;
+}
+
 .be-ventana__cabeza h2 {
   font-size: 1.25rem;
   line-height: 1.75rem;
+  overflow-wrap: anywhere;
 }
 
 .be-ventana__cabeza h2:focus {
@@ -2939,6 +2967,7 @@ html:has(> body .be) {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  min-width: 0;
   min-height: 2.75rem;
   padding-inline: 0.875rem 0.375rem;
   border: 1px solid var(--be-borde-control);
@@ -3386,6 +3415,8 @@ html:has(> body .be) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .be .aviso-flotante__cerrar {
@@ -5000,6 +5031,11 @@ html:has(> body .be) {
   margin-top: 0.5rem;
 }
 
+/* Un renglón más que en las otras: con qué se hace. */
+.be-ejercicios--en-la-lista > .be-ejercicio {
+  grid-row: span 4;
+}
+
 /* Dos renglones de músculos: todos se ven en el cuerpo al pasar por la tarjeta, y en su ficha. */
 .be-ejercicios--en-la-lista .be-ejercicio__abrir > small {
   display: -webkit-box;
@@ -5007,6 +5043,24 @@ html:has(> body .be) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+
+/* El movimiento y con qué se hace. Si no entran en un renglón, cada cosa va en el suyo; el punto que las separa va en el espacio que
+   hay antes de cada una, así que el de la primera de cada renglón queda afuera y no se ve. */
+.be-ejercicios--en-la-lista .be-ejercicio__abrir > .be-ejercicio__clase {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.875em;
+  overflow: hidden;
+}
+
+.be-ejercicio__clase > span::before {
+  content: '·';
+  content: '·' / '';
+  display: inline-block;
+  width: 0.875em;
+  margin-left: -0.875em;
+  text-align: center;
 }
 
 .be-aparte-del-grupo {
@@ -5454,7 +5508,7 @@ div.be-abierto__origen {
   position: absolute;
   top: var(--desde);
   color: var(--tenue);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.5rem;
   white-space: nowrap;
   inset-inline: 0;
@@ -6695,26 +6749,17 @@ div.be-abierto__origen {
     flex: 1 1 100%;
   }
 
-  /* Los tres filtros, en un solo renglón: la lista empieza antes. */
+  /* Los cuatro filtros, de a dos: cada uno se lee entero. */
   .be-filtros--de-clase {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
 
   .be-filtros--de-clase .be-desplegable__boton {
-    gap: 0.125rem;
-    padding-inline: 0.5625rem 0.25rem;
-    font-size: 0.8125rem;
-  }
-
-  /* Si no entran los tres, cede el que dice lo elegido. */
-  .be-filtros--de-clase > .be-desplegable:not(.be-desplegable--puesto) {
-    flex-shrink: 0;
-  }
-
-  .be-filtros--de-clase > .be-desplegable:not(:last-child) > .be-desplegable__lista {
-    right: auto;
-    left: 0;
+    gap: 0.25rem;
+    padding-inline: 0.75rem 0.5rem;
+    font-size: 0.875rem;
   }
 
   .be-aparte-del-grupo {
@@ -6920,13 +6965,6 @@ div.be-abierto__origen {
 
   .be-tramos thead th:last-child {
     font-size: 0.75rem;
-  }
-}
-
-@media (max-width: 23em) {
-  /* Donde los tres filtros no entran en un renglón, el último baja. */
-  .be-filtros--de-clase {
-    flex-wrap: wrap;
   }
 }
 
