@@ -14,6 +14,7 @@ import { useMovimientoReducido } from '../../movimiento-reducido';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
 import { punto, radioDeLaMarca, trazoDelArco } from '../aro/geometria';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
+import { useEsCompu } from '../usar-compu';
 import { arcosDeLasSeries, giroDeLasSeries, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
@@ -48,6 +49,7 @@ export function Escenario({
   /** Lo que va apoyado abajo, sobre la escena: una acción del momento. */
   readonly sobre?: ReactNode;
 }) {
+  const compu = useEsCompu();
   const [medida, setMedida] = useState<{ readonly ancho: number; readonly alto: number } | null>(null);
   const medir = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -55,7 +57,7 @@ export function Escenario({
     setMedida((antes) => (antes && antes.ancho === nueva.ancho && antes.alto === nueva.alto ? antes : nueva));
   };
   return (
-    <View style={estilos.escena} onLayout={medir}>
+    <View style={[estilos.escena, compu && estilos.enSuColumna]} onLayout={medir}>
       {medida && medida.alto > 0 ? (
         <Dibujo {...medida} filas={filas} activa={activa} marcas={marcas} apagado={apagado}>
           {(lado) =>
@@ -175,6 +177,7 @@ const estilos = estilosPorTema(() => ({
   // Crece con lo que sobra de la primera vista. En un teléfono bajo se achica hasta acá: el esfuerzo, que se anota en cada
   // serie, tiene que verse sin desplazar.
   escena: { flexGrow: 1, flexShrink: 0, minHeight: 124, maxHeight: 380 },
+  enSuColumna: { maxHeight: 640 },
   capa: { position: 'absolute', left: 0, top: 0 },
   centro: { alignItems: 'center', justifyContent: 'center' },
   apagado: { opacity: 0.45 },

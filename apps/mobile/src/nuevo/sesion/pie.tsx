@@ -9,8 +9,10 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '../boton';
 import { medidasDelMarco } from '../medidas-del-marco';
-import { estilosPorTema, MARGEN } from '../tema';
+import { COMPU } from '../compu';
+import { ESPACIO, estilosPorTema, MARGEN } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import type { LoPublicado, PieDeLaSesion } from './marco-de-la-sesion';
 
 /** Lo que tarda en aceptar otro toque: un doble toque es una sola acción. Debajo del dedo, el botón ya es otro. */
@@ -19,6 +21,7 @@ const ESPERA_ENTRE_TOQUES_MS = 500;
 export function PieEnLaBarra({ pie, acciones, conTeclado, alMedir }: { readonly pie: PieDeLaSesion; readonly acciones: LoPublicado['acciones']; readonly conTeclado: boolean; readonly alMedir: (alto: number) => void }) {
   const insets = useSafeAreaInsets();
   const ultimo = useRef(0);
+  const compu = useEsCompu();
   return (
     <View
       onLayout={(e) => {
@@ -27,7 +30,7 @@ export function PieEnLaBarra({ pie, acciones, conTeclado, alMedir }: { readonly 
         // Con el teclado, el pie es más bajo y la vista no cambia de alto: la escena no se achica al escribir.
         if (!conTeclado) medidasDelMarco.medirLaBarra(alto);
       }}
-      style={[estilos.pie, { paddingBottom: (conTeclado ? 0 : insets.bottom) + 10 }]}
+      style={[estilos.pie, compu && estilos.enSuPanel, { paddingBottom: (conTeclado ? 0 : insets.bottom) + (compu ? ESPACIO.grande : 10) }]}
     >
       <View style={estilos.tramos} accessible accessibilityLabel={pie.cuenta}>
         {pie.tramos.map((t, i) => (
@@ -60,6 +63,8 @@ export function PieEnLaBarra({ pie, acciones, conTeclado, alMedir }: { readonly 
 
 const estilos = estilosPorTema((C) => ({
   pie: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 9, paddingTop: 8, paddingHorizontal: MARGEN, backgroundColor: C.fondo },
+  // En la computadora, debajo del panel de la serie: la mano que escribe la carga está al lado del botón.
+  enSuPanel: { left: 'auto', right: COMPU.margen, width: COMPU.pie, paddingHorizontal: 0, backgroundColor: 'transparent' },
   tramos: { flexDirection: 'row', gap: 4, height: 5, alignItems: 'center' },
   // Lo hecho y lo que toca se distinguen también por el alto; lo que falta es una línea fina y apagada.
   tramo: { flex: 1, borderRadius: 3 },

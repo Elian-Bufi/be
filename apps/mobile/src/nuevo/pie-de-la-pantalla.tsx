@@ -11,9 +11,11 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton, type TipoDeBoton } from './boton';
 import type { NombreDeIconoNuevo } from './icono';
+import { COMPU } from './compu';
 import { medidasDelMarco } from './medidas-del-marco';
 import { ESPACIO, estilosPorTema, MARGEN } from './tema';
 import { Texto } from './texto';
+import { useEsCompu } from './usar-compu';
 
 export interface BotonDelPie {
   readonly texto: string;
@@ -80,6 +82,7 @@ const ESPERA_ENTRE_TOQUES_MS = 350;
 export function PieDeLaPantallaEnLaBarra({ publicado, conTeclado, alMedir }: { readonly publicado: Publicado; readonly conTeclado: boolean; readonly alMedir: (alto: number) => void }) {
   const insets = useSafeAreaInsets();
   const ultimo = useRef(0);
+  const compu = useEsCompu();
   const { pie, acciones } = publicado;
   return (
     <View
@@ -88,14 +91,14 @@ export function PieDeLaPantallaEnLaBarra({ publicado, conTeclado, alMedir }: { r
         alMedir(alto);
         if (!conTeclado) medidasDelMarco.medirLaBarra(alto);
       }}
-      style={[estilos.pie, { paddingBottom: (conTeclado ? 0 : insets.bottom) + 10 }]}
+      style={[estilos.pie, compu && estilos.pieEnLaCompu, { paddingBottom: (conTeclado ? 0 : insets.bottom) + (compu ? ESPACIO.normal : 10) }]}
     >
       {pie.nota ? (
-        <Texto clase="nota" color="tenue" style={estilos.nota} accessibilityLiveRegion="polite">
+        <Texto clase="nota" color="tenue" style={compu ? estilos.enLaCompu : estilos.nota} accessibilityLiveRegion="polite">
           {pie.nota}
         </Texto>
       ) : null}
-      <View style={estilos.botones}>
+      <View style={[estilos.botones, compu && estilos.enLaCompu]}>
         {pie.botones.map((b, i) => (
           <Boton
             key={i}
@@ -127,4 +130,7 @@ const estilos = estilosPorTema((C) => ({
   principal: { flexGrow: 3, flexShrink: 1, flexBasis: 'auto' },
   otro: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   nota: { textAlign: 'center' },
+  // Al lado de los destinos y alineado con la pregunta: un botón de punta a punta de la ventana no se lee como botón.
+  pieEnLaCompu: { left: COMPU.costado, paddingHorizontal: COMPU.margen },
+  enLaCompu: { maxWidth: COMPU.pie },
 }));

@@ -32,6 +32,7 @@ import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { NOMBRE_DE_LA_VERSION, VERSIONES } from '../../version';
 import { TEXTOS_DE_LA_VERSION, useVersion } from '../../version-de-la-app';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
 import { FotoParaCambiar } from '../cuenta/foto';
 import { Interruptor } from '../campo';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
@@ -39,6 +40,7 @@ import { NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
 import { Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { Avatar } from './avatar';
 import { estadoDeLaMarca, Marca } from './marca';
 import { FilasParaResponder, useParaResponder } from './para-responder';
@@ -65,6 +67,7 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
   useTituloFijo(T.perfil, true);
   useAyudaDeLaPantalla(AYUDA);
 
+  const compu = useEsCompu();
   const datos = foto.r?.ok ? foto.r.datos : null;
   const todos = datos ? quienVe(datos, dia) : null;
   const activos = todos?.filter((p) => !p.terminado) ?? null;
@@ -81,8 +84,8 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
     }
   };
 
-  return (
-    <View style={estilos.pantalla}>
+  const vosYLosTuyos = (
+    <>
       <View style={estilos.quienSos}>
         <FotoParaCambiar token={token} identidad={identidadId} nombre={quien} diametro={72} />
         <View style={estilos.textos}>
@@ -124,7 +127,11 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
         </View>
       </Seccion>
 
-      <Seccion titulo={T.habitosYFormularios} style={estilos.deFilas}>
+    </>
+  );
+  const loDemas = (
+    <>
+      <Seccion titulo={T.habitosYFormularios} primera={compu} style={estilos.deFilas}>
         <View>
           <Fila icono="habitos" titulo={T.misHabitos} detalle={estadoDeMisHabitos(deLosHabitos)} abrir={() => ir({ nombre: 'mis-habitos' })} />
           <Fila icono="informacion" titulo="Formularios" detalle={detalleDeLosFormularios(formularios?.solicitudes.filter((s) => s.status === 'PENDING').length ?? null, respondidos)} abrir={() => ir({ nombre: 'mis-solicitudes' })} />
@@ -147,8 +154,9 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
         <Version />
         <Preferencias cuenta={identidadId} />
       </Seccion>
-    </View>
+    </>
   );
+  return <Columnas primera={vosYLosTuyos} segunda={loDemas} parte="50%" separacion={ESPACIO.grande} />;
 }
 
 /** «1 para responder y 12 respondidos»: lo que hay, sin ceros. */
@@ -248,7 +256,6 @@ function Preferencias({ cuenta }: { readonly cuenta: string }) {
 }
 
 const estilos = estilosPorTema((C) => ({
-  pantalla: { gap: ESPACIO.grande },
   quienSos: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.normal },
   textos: { flex: 1, gap: 2 },
   deFilas: { gap: ESPACIO.minimo },

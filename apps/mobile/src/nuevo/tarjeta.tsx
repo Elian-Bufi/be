@@ -8,6 +8,7 @@
  */
 import { Children, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ConPuntero } from './boton';
 import { Icono, type NombreDeIconoNuevo } from './icono';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from './tema';
 import { Texto } from './texto';
@@ -86,7 +87,7 @@ export function Renglon({
   );
   if (!alTocar) return <View style={estilos.renglon}>{adentro}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta ?? [titulo, detalle].filter(Boolean).join('. ')} onPress={alTocar} style={({ pressed }) => [estilos.renglon, pressed && estilos.apretado]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={etiqueta ?? [titulo, detalle].filter(Boolean).join('. ')} onPress={alTocar} style={({ pressed, hovered }: ConPuntero) => [estilos.renglon, hovered && estilos.encima, pressed && estilos.apretado]}>
       {adentro}
     </Pressable>
   );
@@ -103,4 +104,5 @@ const estilos = estilosPorTema((C) => ({
   renglon: { minHeight: Math.max(TOQUE, 64), flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },
   textoDelRenglon: { flex: 1, gap: 2 },
   apretado: { opacity: 0.6 },
+  encima: { backgroundColor: C.velo },
 }));

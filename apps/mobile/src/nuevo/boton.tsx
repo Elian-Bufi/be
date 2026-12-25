@@ -6,14 +6,17 @@
  * El lector de pantalla dice qué hace, si está elegido, ocupado o deshabilitado (`estadoParaElLector`, que en la web pasa
  * esos estados a los atributos del navegador).
  */
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type PressableStateCallbackType, type StyleProp, type ViewStyle } from 'react-native';
 import { estadoParaElLector } from '../para-el-lector';
 import { Icono, type NombreDeIconoNuevo } from './icono';
-import { COLOR, estilosPorTema, TOQUE, type PaletaNueva } from './tema';
+import { estilosPorTema, TOQUE, type PaletaNueva } from './tema';
 import { Texto } from './texto';
 
 export type TipoDeBoton = 'principal' | 'secundario' | 'entrenamiento' | 'senal' | 'peligro';
 export type AltoDeBoton = 'grande' | 'normal' | 'chico';
+
+/** El estado de lo que se toca. En la web, además, si el puntero está encima; en el teléfono no hay puntero y no llega. */
+export type ConPuntero = PressableStateCallbackType & { readonly hovered?: boolean };
 
 const COLOR_DEL_TEXTO: Readonly<Record<TipoDeBoton, keyof PaletaNueva>> = { principal: 'sobreAccion', secundario: 'tinta', entrenamiento: 'tinta', senal: 'senal', peligro: 'error' };
 
@@ -57,10 +60,11 @@ export function Boton({
       {...estadoParaElLector({ disabled: quieto, busy: ocupado, ...(elegido === undefined ? {} : { selected: elegido }) }, 'button')}
       disabled={quieto}
       onPress={alTocar}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: ConPuntero) => [
         estilos.boton,
         estilos[`alto_${alto}`],
         tipo === 'principal' ? estilos.principal : estilos[`borde_${tipo}`],
+        hovered && !quieto && (tipo === 'principal' ? estilos.principalEncima : estilos.encima),
         elegido && estilos.elegido,
         quieto && estilos.quieto,
         pressed && estilos.apretado,
@@ -100,7 +104,7 @@ export function BotonRedondo({
       disabled={deshabilitado}
       onPress={alTocar}
       hitSlop={4}
-      style={({ pressed }) => [estilos.redondo, borde && estilos.redondoConBorde, deshabilitado && estilos.quieto, pressed && estilos.apretado, style]}
+      style={({ pressed, hovered }: ConPuntero) => [estilos.redondo, borde && estilos.redondoConBorde, hovered && !deshabilitado && estilos.encima, deshabilitado && estilos.quieto, pressed && estilos.apretado, style]}
     >
       <View pointerEvents="none">
         <Icono nombre={icono} tamano={22} />
@@ -120,6 +124,9 @@ const estilos = estilosPorTema((C) => ({
   borde_senal: { borderColor: C.senal },
   borde_peligro: { backgroundColor: C.boton, borderColor: C.error },
   elegido: { backgroundColor: C.tinta, borderColor: C.tinta },
+  // Con el puntero encima: se nota que se puede tocar, sin moverse de lugar.
+  principalEncima: { backgroundColor: C.accionActiva, borderColor: C.accionActiva },
+  encima: { backgroundColor: C.velo },
   quieto: { opacity: 0.55 },
   apretado: { transform: [{ scale: 0.97 }], opacity: 0.92 },
   // El texto puede ocupar dos renglones con la letra grande: el botón crece, no lo corta.

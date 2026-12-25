@@ -20,7 +20,7 @@ import { Icono } from '../icono';
 import { LETRA } from '../letra';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { descansoCorto, esBajo, relojALaVista, relojDelDescanso } from './escena';
+import { descansoCorto, relojALaVista, relojDelDescanso, tamanosDelPanel } from './escena';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 import { MenosYMas, NumeroGrande } from './numero';
@@ -44,6 +44,11 @@ import {
 const EN_PALABRAS = { kg: 'kilos', lb: 'libras' } as const;
 /** Entre las dos columnas de números. */
 const ENTRE_COLUMNAS = 14;
+
+function useTamanos() {
+  const { width, height } = useWindowDimensions();
+  return tamanosDelPanel({ ancho: width, alto: height });
+}
 
 // ─── Las cuatro herramientas ────────────────────────────────────────────────────────────────────
 
@@ -101,11 +106,11 @@ export function NombreDelEjercicio({
   readonly alDarVuelta: () => void;
   readonly s: Pick<SesionParaDibujar, 'token' | 'sesionPerdida'>;
 }) {
-  const bajo = esBajo(useWindowDimensions().height);
+  const { nombre: letraDelNombre, sinLosMusculos } = useTamanos();
   return (
     <View style={estilos.ejercicio}>
       <View style={estilos.textos}>
-        <Texto clase="seccion" accessibilityRole="header" numberOfLines={2}>
+        <Texto clase={letraDelNombre} accessibilityRole="header" numberOfLines={2}>
           {nombre}
         </Texto>
         {linea ? <Texto clase="nota">{linea}</Texto> : null}
@@ -118,7 +123,7 @@ export function NombreDelEjercicio({
           <Texto clase="nota" color="tenue">
             {bloque}
           </Texto>
-        ) : musculos && !(bajo && mediaId) ? (
+        ) : musculos && !(sinLosMusculos && mediaId) ? (
           <Texto clase="nota" color="tenue" numberOfLines={1}>
             {musculos.texto}
           </Texto>
@@ -152,7 +157,7 @@ export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { 
   const errores = erroresDe(s, fila);
   const bases = basesDeLaPrescripcion(s.prescripcion);
   const mitad = (ancho - ENTRE_COLUMNAS) / 2;
-  const maximo = esBajo(useWindowDimensions().height) ? 52 : undefined;
+  const maximo = useTamanos().numero;
   const cual = nombreDeLaSerie(s.filas, fila).toLowerCase();
   const cargaMovida = (hacia: -1 | 1) => moverLaCarga(carga, hacia, s.unidad, conQue);
   const repsMovidas = (hacia: -1 | 1) => moverLasRepeticiones(reps, hacia, repeticionesDeReferencia({ fila, filas: s.filas, antes }));
@@ -267,10 +272,11 @@ export function PanelDelTiempo({ s, fila, antes, alEscribirlo, alContar }: { rea
 }
 
 function RelojGrande({ texto, debajo, paraLeer, apagado = false, alLado }: { readonly texto: string; readonly debajo?: string | null; readonly paraLeer: string; readonly apagado?: boolean; readonly alLado?: ReactNode }) {
+  const { reloj } = useTamanos();
   return (
     <View style={estilos.reloj}>
       <View style={estilos.textos} accessible accessibilityLabel={debajo ? `${paraLeer} ${debajo}` : paraLeer}>
-        <Texto clase="cifraGrande" color={apagado ? 'tenue' : 'tinta'} style={estilos.hora} maxFontSizeMultiplier={1.15}>
+        <Texto clase="cifraGrande" color={apagado ? 'tenue' : 'tinta'} style={[estilos.hora, { fontSize: reloj, lineHeight: reloj + 4 }]} maxFontSizeMultiplier={1.15}>
           {relojALaVista(texto)}
         </Texto>
         {debajo ? (
@@ -478,7 +484,7 @@ const estilos = estilosPorTema((C) => ({
   elegida: { backgroundColor: C.tinta, borderColor: C.tinta, borderStyle: 'solid' },
 
   reloj: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio },
-  hora: { fontFamily: LETRA.tituloFino, fontSize: 64, lineHeight: 68, letterSpacing: -2.6 },
+  hora: { fontFamily: LETRA.tituloFino, letterSpacing: -2.6 },
   correr: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   sigue: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.linea },
   // Con la interlínea de la cifra, la cola de la «g» queda cortada.

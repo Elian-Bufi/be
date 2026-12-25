@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
-import { anchoDelNumero, arcosDeLasSeries, cuentaDelCierre, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
+import { anchoDelNumero, arcosDeLasSeries, cuentaDelCierre, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tamanosDelPanel, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
 
 const fila = (setIndex: number, hecha = false, tipo: 'WORKING' | 'WARM_UP' = 'WORKING'): FilaDeLaTabla =>
   ({ setIndex, tipo, planificada: true, objetivo: null, nota: null, numero: setIndex, estado: hecha ? 'guardada' : 'sin-registrar', proteccion: null, registrada: null }) as FilaDeLaTabla;
@@ -112,4 +112,11 @@ test('el cierre dice cuánto se registró de cada ejercicio, sin contar ceros', 
   expect(cuentaDelCierre({ ...r, registradas: 3, sinRegistrar: [6] })).toBe('3 de 4 series registradas. Sin registrar: serie 4');
   expect(cuentaDelCierre({ registradas: 1, planificadas: 1, sinRegistrar: [], escritas: [] })).toBe('1 de 1 serie registrada');
   expect(cuentaDelCierre({ registradas: 0, planificadas: 3, sinRegistrar: [1, 2, 3], escritas: [2] })).toBe('Sin registrar · 1 escrita sin marcar');
+});
+
+test('el panel: en el teléfono, lo de siempre; en la computadora crece, y una ventana baja no la vuelve un teléfono bajo', () => {
+  expect(tamanosDelPanel({ ancho: 412, alto: 915 })).toEqual({ nombre: 'seccion', numero: undefined, reloj: 64, sinLosMusculos: false });
+  expect(tamanosDelPanel({ ancho: 375, alto: 700 })).toEqual({ nombre: 'seccion', numero: 52, reloj: 64, sinLosMusculos: true });
+  expect(tamanosDelPanel({ ancho: 1480, alto: 665 })).toEqual({ nombre: 'pantalla', numero: 76, reloj: 88, sinLosMusculos: false });
+  expect(tamanosDelPanel({ ancho: 1920, alto: 1080 })).toMatchObject({ nombre: 'frase', numero: 88 });
 });

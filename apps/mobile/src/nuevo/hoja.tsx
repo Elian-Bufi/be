@@ -9,12 +9,14 @@
  * - Con «reducir movimiento», aparece sin deslizarse.
  * - Recién abierta no recibe toques: el botón que la abrió suele estar abajo, donde queda el último de la hoja, y un doble
  *   toque elegía ese sin que la persona llegara a verlo.
+ * - **En una computadora** es una ventana en el centro: no sube desde abajo ni cruza la pantalla.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import { BotonRedondo } from './boton';
+import { esCompu } from './compu';
 import { ESPACIO, estilosPorTema, MARGEN, RADIO } from './tema';
 import { Texto } from './texto';
 
@@ -45,7 +47,8 @@ export function Hoja({
   readonly children: ReactNode;
 }) {
   const reducido = useMovimientoReducido();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const compu = esCompu(width);
   const { bottom } = useSafeAreaInsets();
   const [recibeToques, setRecibeToques] = useState(false);
   useEffect(() => {
@@ -54,11 +57,11 @@ export function Hoja({
     return () => clearTimeout(id);
   }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={alCerrar} onShow={() => (paraLeer ? AccessibilityInfo.announceForAccessibility(paraLeer) : undefined)} accessibilityLabel={paraLeer ?? titulo} statusBarTranslucent>
-      <KeyboardAvoidingView style={estilos.fondo} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
-        <Pressable style={estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" aria-hidden tabIndex={-1} />
-        <View style={[estilos.hoja, { maxHeight: Math.round(height * 0.8) }]} accessibilityViewIsModal>
-          <ScrollView style={estilos.lista} contentContainerStyle={[estilos.contenido, { paddingBottom: pie ? ESPACIO.normal : bottom + 32 }]} keyboardShouldPersistTaps="handled">
+    <Modal visible={visible} transparent animationType={reducido ? 'none' : compu ? 'fade' : 'slide'} onRequestClose={alCerrar} onShow={() => (paraLeer ? AccessibilityInfo.announceForAccessibility(paraLeer) : undefined)} accessibilityLabel={paraLeer ?? titulo} statusBarTranslucent>
+      <KeyboardAvoidingView style={[estilos.fondo, compu && estilos.alCentro]} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
+        <Pressable style={compu ? estilos.detras : estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" aria-hidden tabIndex={-1} />
+        <View style={[estilos.hoja, compu && estilos.ventana, { maxHeight: Math.round(height * (compu ? 0.9 : 0.8)) }]} accessibilityViewIsModal>
+          <ScrollView style={estilos.lista} contentContainerStyle={[estilos.contenido, { paddingBottom: pie ? ESPACIO.normal : compu ? ESPACIO.grande : bottom + 32 }]} keyboardShouldPersistTaps="handled">
             <View style={estilos.cabeza}>
               <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
                 {titulo}
@@ -83,6 +86,9 @@ const estilos = estilosPorTema((C) => ({
   fondo: { flex: 1, justifyContent: 'flex-end', backgroundColor: C.cortina },
   afuera: { flex: 1 },
   hoja: { overflow: 'hidden', backgroundColor: C.superficie, borderTopLeftRadius: RADIO.tarjeta, borderTopRightRadius: RADIO.tarjeta, borderTopWidth: 1, borderColor: C.linea },
+  alCentro: { justifyContent: 'center', alignItems: 'center' },
+  detras: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  ventana: { width: '92%', maxWidth: 580, borderWidth: 1, borderRadius: RADIO.tarjeta },
   // `flexGrow: 0`: una lista que se desplaza crece por defecto y la hoja quedaría más alta que lo que lleva adentro.
   lista: { flexGrow: 0, flexShrink: 1 },
   pie: { gap: ESPACIO.chico, paddingHorizontal: MARGEN, paddingTop: ESPACIO.medio, borderTopWidth: 1, borderTopColor: C.suave },

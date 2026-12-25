@@ -11,13 +11,19 @@ import { fechaCivil, fechaCorta, valorConUnDecimal } from '../../formato';
 import { baseDelPorcentaje, diferenciaConUnidad, filaDeLaMedida, medidasEnElMismoTiempo, nombreEnElSelector, rotuloDeLaFila, type FilaDelMismoTiempo } from '../../medidas-en-el-mismo-tiempo';
 import { estadoParaElLector } from '../../para-el-lector';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
+import { useAltoDeLaVista } from '../medidas-del-marco';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Seccion } from '../tarjeta';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import type { DatosDeEvolucion } from './anio';
 import { AnilloDelAnio } from './anillo-del-anio';
 import { LineaChica } from './linea-chica';
 import { cualEsLaToma, QueToma, type TomaDelRiel } from './riel';
+
+/** En la computadora, lo que ocupan los meses y la fecha alrededor del aro, con las flechas de la toma debajo. */
+const FUERA_DEL_ARO = 178;
 
 const escrito = (fila: FilaDelMismoTiempo, valor: number): string => (fila.medida ? valorConUnDecimal(valor) : numero(valor));
 
@@ -57,12 +63,17 @@ export function EnElTiempo({
   const toma = tomas[indice]!;
   const valor = elegida ? (elegida.valores[indice] ?? null) : null;
   const nombre = elegida ? rotuloDeLaFila(elegida).nombre : null;
-  return (
-    <View style={estilos.columna}>
+  const compu = useEsCompu();
+  // El aro y sus flechas entran enteros en la ventana: elegir una medida y verla en el centro es un solo vistazo.
+  const vista = useAltoDeLaVista();
+  const tope = compu ? Math.round(Math.max(120, Math.min(200, ((vista ?? 640) - FUERA_DEL_ARO) / 2))) : undefined;
+  const elAnio = (
+    <>
       <View onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))} style={ancho === 0 && estilos.sinMedir}>
         {ancho > 0 ? (
           <AnilloDelAnio
             ancho={ancho}
+            tope={tope}
             periodo={datos.period}
             tomas={tomas}
             indice={indice}
@@ -98,18 +109,21 @@ export function EnElTiempo({
         ) : null}
       </View>
       <QueToma tomas={tomas} indice={indice} alElegir={alElegirLaToma} titulo={cualEsLaToma(indice, tomas.length)} />
-      <Seccion titulo="En las mismas fechas" alLado={elegida ? <Boton texto="Toma por toma" etiqueta={`${nombre}, toma por toma`} alto="chico" alTocar={() => abrir(elegida.metrica)} /> : null}>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Qué medida va en el centro">
-          {todas.map((f) => (
-            <FilaDeLaMedida key={f.metrica} fila={f} tomas={tomas} indice={indice} elegida={f === elegida} alTocar={() => alElegirLaMedida(f.metrica)} />
-          ))}
-        </View>
-        <Texto clase="nota" color="tenue">
-          Tocá una para verla en el centro. Que dos cambien juntas no dice que una cause la otra.
-        </Texto>
-      </Seccion>
-    </View>
+    </>
   );
+  const lasMedidas = (
+    <Seccion titulo="En las mismas fechas" primera={compu} alLado={elegida ? <Boton texto="Toma por toma" etiqueta={`${nombre}, toma por toma`} alto="chico" alTocar={() => abrir(elegida.metrica)} /> : null}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Qué medida va en el centro">
+        {todas.map((f) => (
+          <FilaDeLaMedida key={f.metrica} fila={f} tomas={tomas} indice={indice} elegida={f === elegida} alTocar={() => alElegirLaMedida(f.metrica)} />
+        ))}
+      </View>
+      <Texto clase="nota" color="tenue">
+        Tocá una para verla en el centro. Que dos cambien juntas no dice que una cause la otra.
+      </Texto>
+    </Seccion>
+  );
+  return <Columnas primera={elAnio} segunda={lasMedidas} parte="50%" separacion={ESPACIO.normal} />;
 }
 
 function FilaDeLaMedida({ fila, tomas, indice, elegida, alTocar }: { fila: FilaDelMismoTiempo; tomas: readonly TomaDelRiel[]; indice: number; elegida: boolean; alTocar: () => void }) {
@@ -144,7 +158,6 @@ function FilaDeLaMedida({ fila, tomas, indice, elegida, alTocar }: { fila: FilaD
 }
 
 const estilos = estilosPorTema((C) => ({
-  columna: { gap: ESPACIO.normal },
   sinMedir: { height: 340 },
   alMedio: { textAlign: 'center' },
   fila: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: ESPACIO.chico, paddingVertical: ESPACIO.chico, paddingHorizontal: ESPACIO.medio, borderRadius: RADIO.control, borderWidth: 1, borderColor: 'transparent' },

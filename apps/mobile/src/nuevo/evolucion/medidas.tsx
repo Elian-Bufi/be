@@ -15,9 +15,11 @@ import { filaDeLaMedida } from '../../medidas-en-el-mismo-tiempo';
 import { useSexoDeLaFigura } from '../../pantallas/figura-de-la-toma';
 import { resumenDe } from '../../serie-de-la-medida';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
 import { Aviso } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import type { DatosDeEvolucion } from './anio';
 import { LoCalculado } from './calculadas';
 import { cambioDeLaMedida, contraQueToma, type ContraQue } from './comparar';
@@ -63,6 +65,7 @@ export function MedidasDelCuerpo({
   readonly abrir: (metrica: string) => void;
 }) {
   const figura = useSexoDeLaFigura(sexoDelPerfil, sexoDeLasTomas);
+  const compu = useEsCompu();
   const { evaluacionId } = tomas[indice]!;
   const toma = useMemo(() => resumenDe(datos, evaluacionId), [datos, evaluacionId]);
   const primera = useMemo(() => resumenDe(datos, tomas[0]!.evaluacionId), [datos, tomas]);
@@ -75,8 +78,14 @@ export function MedidasDelCuerpo({
   const anterior = tomas[indice - 1] ?? null;
   const laElegida = toma.medidas.find((m) => m.metrica === elegida) ?? null;
   const loQueSeMira = { datos, toma, tomas, indice, primera, contra, abrir };
-  return (
-    <View style={estilos.columna}>
+  const deLaPrimeraAEsta = (
+    <View style={estilos.botones}>
+      <DeLaPrimeraAEsta nombre="Peso" medida={toma.medidas.find((m) => m.metrica === 'peso')} primera={primera} abrir={abrir} />
+      <DeLaPrimeraAEsta nombre="Seis pliegues" medida={toma.derivadas.find((m) => m.metrica === SUMA_DEL_MAPA)} primera={primera} abrir={abrir} />
+    </View>
+  );
+  const elCuerpo = (
+    <>
       <RielDeTomas tomas={tomas} indice={indice} alElegir={alElegirLaToma} />
       <PuedeEstarIncompleta toma={toma} otras={tomas.filter((t) => t.evaluacionId !== evaluacionId && t.fecha === toma.fecha)} />
       {conPerimetros && conPliegues ? (
@@ -86,10 +95,7 @@ export function MedidasDelCuerpo({
           ))}
         </View>
       ) : null}
-      <View style={estilos.botones}>
-        <DeLaPrimeraAEsta nombre="Peso" medida={toma.medidas.find((m) => m.metrica === 'peso')} primera={primera} abrir={abrir} />
-        <DeLaPrimeraAEsta nombre="Seis pliegues" medida={toma.derivadas.find((m) => m.metrica === SUMA_DEL_MAPA)} primera={primera} abrir={abrir} />
-      </View>
+      {compu ? null : deLaPrimeraAEsta}
       {claves.length === 0 && (conPerimetros || conPliegues) ? (
         <Aviso titulo={`La toma del ${fechaCorta(toma.fecha)} no tiene ${visible === 'PERIMETROS' ? 'circunferencias' : 'pliegues'}`} texto="Con las flechas de arriba podés ver otra." icono="antropometria" />
       ) : null}
@@ -109,10 +115,17 @@ export function MedidasDelCuerpo({
           </View>
         </>
       ) : null}
+    </>
+  );
+  const losNumeros = (
+    <>
+      {compu ? deLaPrimeraAEsta : null}
       {elegida && laElegida ? <ElAnioDeLaMedida datos={datos} metrica={elegida} nombre={laElegida.nombre} evaluacionId={evaluacionId} contra={contra} alElegirLaToma={alElegirLaToma} abrir={() => abrir(elegida)} /> : null}
       <LoCalculado {...loQueSeMira} sexoDelPerfil={sexoDelPerfil} />
-    </View>
+    </>
   );
+  // En la computadora, tocar un lugar del cuerpo cambia lo de al lado: no hay que bajar a buscarlo.
+  return <Columnas primera={elCuerpo} segunda={losNumeros} parte="50%" tope={600} separacion={ESPACIO.normal} />;
 }
 
 function LaminaDeLaToma({
@@ -195,7 +208,6 @@ function PuedeEstarIncompleta({ toma, otras }: { toma: UltimaToma; otras: readon
 }
 
 const estilos = estilosPorTema((C) => ({
-  columna: { gap: ESPACIO.normal },
   botones: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
   // Dos en la fila, del mismo ancho; con la letra grande, cada uno toma la suya.
   mitad: { flexGrow: 1, flexBasis: 140 },

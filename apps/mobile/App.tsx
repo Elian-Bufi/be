@@ -50,7 +50,7 @@ import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { AVISOS_DE_PRUEBA, type RenovacionDeLaSesion } from '@be/domain';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
@@ -214,12 +214,17 @@ const renovacionGuardada = (r: RenovacionDeLaSesion) => ({ secreto: r.secret, re
 const version = Constants.expoConfig?.version ?? 'no declarada';
 const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
 
+/** El ancho del contenido. La de siempre usa el de la ventana; la nueva lo acomoda en una computadora (`src/nuevo/ancho.tsx`). */
+function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readonly children: ReactNode }) {
+  return <>{children}</>;
+}
+
 /**
  * Las piezas del marco de la versión de siempre: lo que rodea a cada pantalla. La versión nueva (Dirección, 2026-12-24)
  * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
  * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
  */
-const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion };
+const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion };
 
 /**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
@@ -807,7 +812,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
   // cabecera, la barra y el lugar del contenido son los de `src/nuevo/`. Entrar, crear la cuenta, «Antes de seguir» y la
   // presentación siguen con el marco de siempre hasta tener su pantalla nueva.
   const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
-  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion } = marco;
+  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.
@@ -883,6 +888,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
         <LoQueSePierdeAlRecargar />
         <ContextoDelTitulo.Provider value={tituloCompartido}>
         <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
+        <AnchoDeLaPantalla ruta={ruta.nombre}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}
 
           {recuperacion && faseDeLaRecuperacion ? (
@@ -1048,6 +1054,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
               <Boton texto="Iniciar sesión" onPress={() => ir({ nombre: 'login' })} />
             </Aviso>
           ) : null}
+        </AnchoDeLaPantalla>
         </ContextoDeLaRutaVigente.Provider>
         </ContextoDelTitulo.Provider>
         </ProveedorDeCambios>

@@ -22,12 +22,14 @@ import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../..
 import { useLecturaDeHoyConOpciones } from '../../pantallas/nutricion-hoy';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
 import { ImagenRedonda } from '../imagen-redonda';
 import { NoSePudo, Verificando } from '../inicio/bloques';
 import { useRegistroDesdeInicio } from '../inicio/comida';
 import { Aviso, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { ElegirPorcion } from './elegir-porcion';
 import { EstadoDeNutricion, estadoDeNutricion } from './estado';
 import { CadaIngrediente, useCadaIngrediente } from './ingredientes';
@@ -143,6 +145,7 @@ function LaOpcion({
   const contable = seCuentaEnPorciones(opcion.items);
   const sinConfirmar = registro?.consumption?.status === 'UNCONFIRMED';
   const deAntes = registro && !sinConfirmar ? porcionDelRegistro(registro.consumption, opcion.items) : null;
+  const compu = useEsCompu();
   const [porcion, setPorcion] = useState(deAntes ?? UNA_PORCION);
   // Lo que se informó por ingrediente y no es una porción redonda se corrige por ingrediente.
   const [forma, setForma] = useState<'porcion' | 'ingredientes'>(registro?.consumption?.status === 'REPORTED' && deAntes === null ? 'ingredientes' : 'porcion');
@@ -158,10 +161,10 @@ function LaOpcion({
   }
 
   const receta = <LaReceta descripcion={opcion.recipe?.description} items={opcion.items} pasos={opcion.recipe?.steps ?? null} aporte={opcion.planned} porcion={contable && forma === 'porcion' && !ocupadaPorOtra ? porcion : UNA_PORCION} />;
-  return (
-    <View style={estilos.columna}>
-      <View style={estilos.cabeza}>
-        <ImagenRedonda token={token} mediaId={opcion.image?.mediaId ?? null} sesionPerdida={sesionPerdida} diametro={168} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} />
+  const cabeza = (
+    <>
+      <View style={compu ? null : estilos.cabeza}>
+        <ImagenRedonda token={token} mediaId={opcion.image?.mediaId ?? null} sesionPerdida={sesionPerdida} diametro={compu ? 240 : 168} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} />
       </View>
       <View>
         {contexto ? (
@@ -173,8 +176,12 @@ function LaOpcion({
           {opcion.label}
         </Texto>
       </View>
+    </>
+  );
+  const cuantoFue = (
+    <>
       {/* Al completar o corregir se viene a decir cuánto: eso va primero, y la receta queda abajo para consultarla. */}
-      {registro ? null : receta}
+      {registro || compu ? null : receta}
 
       {ocupadaPorOtra ? (
         <Aviso titulo={COPY_REGISTRO_DE_COMIDAS.yaRegistradaConOtraOpcion} icono="info" />
@@ -209,7 +216,26 @@ function LaOpcion({
           )}
         </Seccion>
       )}
-      {registro ? receta : null}
+      {registro && !compu ? receta : null}
+    </>
+  );
+  // En la computadora entran las dos cosas a la vez: el plato con cuánto fue y, al lado, qué lleva y cómo se prepara.
+  return compu ? (
+    <Columnas
+      primera={
+        <>
+          {cabeza}
+          {cuantoFue}
+        </>
+      }
+      segunda={receta}
+      tope={420}
+      separacion={ESPACIO.normal}
+    />
+  ) : (
+    <View style={estilos.columna}>
+      {cabeza}
+      {cuantoFue}
     </View>
   );
 }

@@ -17,6 +17,7 @@ import { etiquetaDeLaFoto, quienesLasVen, sexoDeLaGuia } from '../../fotos-de-ch
 import type { Ir } from '../../navegacion';
 import { NuevoChequeo } from '../../pantallas/fotos-de-chequeo';
 import { Boton, BotonRedondo } from '../boton';
+import { Columnas } from '../columnas';
 import { HojaDeConfirmacion } from '../confirmar';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
@@ -67,11 +68,15 @@ export function FotosDeChequeo({
     AccessibilityInfo.announceForAccessibility(C.borrado);
     recargar();
   };
-  return (
-    <View style={estilos.columna}>
+  const lasDos = (
+    <>
       {aviso ? <Aviso titulo={aviso} icono="tilde" /> : null}
       {datos.checkIns.length > 0 ? <AntesYAhora chequeos={datos.checkIns} /> : null}
       {datos.checkIns.length === 0 ? <Aviso titulo="Tu primer chequeo" texto={C.sinChequeos} icono="camara" /> : null}
+    </>
+  );
+  const elResto = (
+    <>
       <Boton texto={C.nuevoChequeo} icono="camara" tipo="principal" alto="grande" alTocar={() => setSacando(true)} />
       <Seccion titulo="Quién las ve">
         <Texto clase="nota" color="tenue">
@@ -86,8 +91,9 @@ export function FotosDeChequeo({
           ))}
         </Seccion>
       ) : null}
-    </View>
+    </>
   );
+  return <Columnas primera={lasDos} segunda={elResto} parte="56%" separacion={ESPACIO.normal} />;
 }
 
 /** Sin el consentimiento, o con la función apagada: qué pasa y, si se puede, qué hacer. */
@@ -273,7 +279,6 @@ function Chequeo({ token, chequeo, sesionPerdida, alBorrar, recargar }: { token:
 }
 
 const estilos = estilosPorTema((C2) => ({
-  columna: { gap: ESPACIO.normal },
   botones: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
   parejo: { flexGrow: 1 },
   dos: { flexDirection: 'row', gap: ESPACIO.chico },

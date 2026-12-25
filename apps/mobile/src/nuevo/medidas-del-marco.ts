@@ -43,6 +43,8 @@ export function crearMedidasDelMarco() {
     medirLaBarra: (alto: number) => {
       if (alto > 0) fijar('barra', alto);
     },
+    /** Los destinos están al costado (una computadora): abajo no hay barra, y su lugar es del contenido. */
+    sinLaBarra: () => fijar('barra', 0),
     leer: (): MedidasDelMarco => medidas,
     suscribir: (oyente: () => void) => {
       oyentes.add(oyente);

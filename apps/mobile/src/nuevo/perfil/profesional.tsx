@@ -19,11 +19,13 @@ import { useSesionPerdida, type Ir, type Salida } from '../../navegacion';
 import { lineaDe, quienMiro } from '../../quien-miro';
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
 import { Icono } from '../icono';
 import { NoSePudo, SinActualizar, Verificando } from '../inicio/bloques';
 import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { Avatar } from './avatar';
 import { Llaves } from './llaves';
 import { TEXTOS_DE_QUIEN_VE, areasEnUnaFrase, cuantasVe, hayPermisoDeSalud, iconoDeLaFila, loQueFalta, quienVe, rutaDeLoQueFalta, type AreaQueAcompana, type Profesional } from './quien-ve';
@@ -44,6 +46,7 @@ export function PantallaDeUnProfesional({ token, id, salir, ir, volver, subir }:
   const sesionPerdida = useSesionPerdida(salir);
   const foto = useQuienVe(token, sesionPerdida);
   useAyudaDeLaPantalla(AYUDA);
+  const compu = useEsCompu();
   const datos = foto.r?.ok ? foto.r.datos : null;
   const p = datos ? quienVe(datos, dia).find((x) => x.areas.some((a) => a.vinculo.relationshipId === id) || datos.vinculos.some((v) => v.relationshipId === id && v.professional.identityId === x.id)) : undefined;
   const cosas = useUnaCosa({ token, propuesta: datos?.propuesta ?? null, sesionPerdida, actualizar: () => void foto.cargar(), ir, enElVinculo: true });
@@ -64,8 +67,8 @@ export function PantallaDeUnProfesional({ token, id, salir, ir, volver, subir }:
   const miradaDe = (vinculoId: string): string | null => deLaHistoria?.get(vinculoId)?.miro ?? null;
   const conSalud = hayPermisoDeSalud(datos.propuesta);
   const { ve, de } = cuantasVe(p);
-  return (
-    <View style={estilos.pantalla}>
+  const loQueVe = (
+    <>
       <SinActualizar visible={foto.sinActualizar} reintentar={() => void foto.cargar()} />
       <View style={estilos.cabeza}>
         <Avatar token={token} identidad={p.id} nombre={p.nombre} diametro={64} />
@@ -104,20 +107,26 @@ export function PantallaDeUnProfesional({ token, id, salir, ir, volver, subir }:
         </Texto>
       )}
 
-      <Seccion titulo={p.areas.length === 1 ? 'El vínculo' : 'Los vínculos'} style={estilos.grupo}>
-        <View>
-          {p.areas.map((a) => (
-            <Renglon
-              key={a.vinculo.relationshipId}
-              titulo={a.nombre}
-              detalle={[ESTADO_EN_PALABRAS[a.estado], a.estado === 'terminado' ? `empezó el ${dia(a.vinculo.acceptedAt)}` : T.desde(dia(a.vinculo.acceptedAt)), p.terminado ? miradaDe(a.vinculo.relationshipId) : null].filter(Boolean).join(' · ')}
-              antes={<Icono nombre={iconoDeLaFila(`AREA:${a.area}`)} tamano={22} color="tenue" />}
-              alTocar={() => setAbierta({ area: a, paso: 'ver' })}
-            />
-          ))}
-        </View>
-      </Seccion>
-
+    </>
+  );
+  const losVinculos = (
+    <Seccion titulo={p.areas.length === 1 ? 'El vínculo' : 'Los vínculos'} primera={compu} style={estilos.grupo}>
+      <View>
+        {p.areas.map((a) => (
+          <Renglon
+            key={a.vinculo.relationshipId}
+            titulo={a.nombre}
+            detalle={[ESTADO_EN_PALABRAS[a.estado], a.estado === 'terminado' ? `empezó el ${dia(a.vinculo.acceptedAt)}` : T.desde(dia(a.vinculo.acceptedAt)), p.terminado ? miradaDe(a.vinculo.relationshipId) : null].filter(Boolean).join(' · ')}
+            antes={<Icono nombre={iconoDeLaFila(`AREA:${a.area}`)} tamano={22} color="tenue" />}
+            alTocar={() => setAbierta({ area: a, paso: 'ver' })}
+          />
+        ))}
+      </View>
+    </Seccion>
+  );
+  return (
+    <View style={estilos.pantalla}>
+      <Columnas primera={loQueVe} segunda={losVinculos} parte="56%" separacion={ESPACIO.grande} />
       {cosas.hoja}
       {abierta ? (
         <HojaDelVinculo

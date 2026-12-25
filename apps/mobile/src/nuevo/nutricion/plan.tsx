@@ -23,6 +23,7 @@ import { autorDelPlan, opcionesDelPlan, type OpcionDelPlan } from '../../plan-de
 import { REVISIONES_EN_LA_APP } from '../../revisiones-en-la-app';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
+import { Columnas } from '../columnas';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
@@ -31,6 +32,7 @@ import { Aporte, aporteParaLeer, MACROS, NOMBRE_DEL_MACRO, RELLENO_DEL_MACRO, ty
 import { Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { SinPlan } from './estado';
 import { LaReceta } from './receta';
 
@@ -91,8 +93,9 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida }: { readonly 
   const [abierta, setAbierta] = useState<{ readonly opcion: OpcionDelPlan<Nutrientes>; readonly descripcion: string | null } | null>(null);
   const [visible, setVisible] = useState(false);
   const comidas = [...(visto?.meals ?? [])].sort((a, b) => a.order - b.order);
-  return (
-    <View style={estilos.columna}>
+  const compu = useEsCompu();
+  const loDelPlan = (
+    <>
       <Texto clase="nota" color="tenue">
         {COPY_REGISTRO_DE_COMIDAS.renglonDelPlan({ autor: autorDelPlan(vinculos.r?.ok ? vinculos.r.datos.data : null), desde: diaEscrito(plan.activatedAt, zona), comidas: visto?.meals.length ?? null, dias: tipos.length })}
       </Texto>
@@ -104,13 +107,17 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida }: { readonly 
           ))}
         </View>
       ) : null}
+    </>
+  );
+  const susComidas = (
+    <>
       {comidas.length === 0 ? (
         <Texto clase="nota" color="tenue">
           {COPY_REGISTRO_DE_COMIDAS.sinComidas}
         </Texto>
       ) : null}
-      {comidas.map((c) => (
-        <Seccion key={c.mealId} titulo={c.label}>
+      {comidas.map((c, i) => (
+        <Seccion key={c.mealId} titulo={c.label} primera={compu && i === 0}>
           <View>
             {opcionesDelPlan(c, plan, ing01).map((o) => (
               <Opcion
@@ -128,6 +135,11 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida }: { readonly 
           </View>
         </Seccion>
       ))}
+    </>
+  );
+  return (
+    <View style={estilos.columna}>
+      <Columnas primera={loDelPlan} segunda={susComidas} tope={420} />
       {/* La hoja conserva lo que muestra mientras baja: por eso `abierta` no se vacía al cerrarla. */}
       <Hoja visible={visible} titulo={abierta?.opcion.label ?? ''} alCerrar={() => setVisible(false)}>
         {abierta ? (

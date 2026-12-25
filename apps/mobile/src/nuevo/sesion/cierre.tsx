@@ -13,10 +13,12 @@ import { fechaCivil } from '../../formato';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
+import { COMPU } from '../compu';
 import { Campo } from '../campo';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Aviso, Seccion } from '../tarjeta';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { EstadoDelRegistro, MedicionAbierta } from './envio';
 import { cuentaDelCierre, type EstadoDelArco } from './escena';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
@@ -43,10 +45,11 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
     },
     { principal: c.hacer.finalizar, pausa: () => undefined, terminar: () => undefined },
   );
+  const compu = useEsCompu();
   const conDesvio = c.condicion === 'COMPLETED_WITH_DEVIATION';
   const motivo = <Campo etiqueta={COPY_ENTRENAMIENTO.motivoOpcional} ayuda={COPY_ENTRENAMIENTO.ayudaDelMotivo} value={c.motivo} onChangeText={c.hacer.escribirMotivo} multiline maxLength={500} />;
-  return (
-    <View style={estilos.pantalla}>
+  const laDecision = (
+    <>
       <View style={estilos.cabeza}>
         <Texto clase="pantalla" accessibilityRole="header">
           ¿Cómo salió?
@@ -112,60 +115,65 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
       <EstadoDelRegistro envio={c.envio} soloSiHayQueHacer />
       {c.aviso ? <Aviso titulo={c.aviso.texto} icono={c.aviso.tipo === 'error' ? 'aviso' : 'info'} senal={c.aviso.tipo === 'error'} /> : null}
 
-      <Seccion titulo="Lo que registraste">
-        <View>
-          {c.resumen.map((r) => {
-            const cuenta = cuentaDelCierre(r);
-            return (
-              <View key={r.prescriptionId} style={estilos.ejercicio} accessible accessibilityLabel={`${r.ejecutado ?? r.nombre}: ${cuenta}.`}>
-                <Texto clase="nombre">{r.ejecutado ?? r.nombre}</Texto>
-                {r.ejecutado ? (
-                  <Texto clase="nota" color="tenue">
-                    {`En lugar de: ${r.nombre}`}
-                  </Texto>
-                ) : null}
-                <View style={estilos.series}>
-                  {Array.from({ length: r.registradas }, (_, i) => (
-                    <View key={`r${i}`} style={[estilos.serie, estilos.registrada]} />
-                  ))}
-                  {r.sinRegistrar.map((n) => (
-                    <View key={`s${n}`} style={estilos.serie} />
-                  ))}
-                </View>
+    </>
+  );
+  const loRegistrado = (
+    <Seccion titulo="Lo que registraste" primera={compu}>
+      <View>
+        {c.resumen.map((r) => {
+          const cuenta = cuentaDelCierre(r);
+          return (
+            <View key={r.prescriptionId} style={estilos.ejercicio} accessible accessibilityLabel={`${r.ejecutado ?? r.nombre}: ${cuenta}.`}>
+              <Texto clase="nombre">{r.ejecutado ?? r.nombre}</Texto>
+              {r.ejecutado ? (
                 <Texto clase="nota" color="tenue">
-                  {cuenta}
+                  {`En lugar de: ${r.nombre}`}
                 </Texto>
+              ) : null}
+              <View style={estilos.series}>
+                {Array.from({ length: r.registradas }, (_, i) => (
+                  <View key={`r${i}`} style={[estilos.serie, estilos.registrada]} />
+                ))}
+                {r.sinRegistrar.map((n) => (
+                  <View key={`s${n}`} style={estilos.serie} />
+                ))}
               </View>
-            );
-          })}
-        </View>
-        {c.resumen.some((r) => r.sinRegistrar.length > 0) ? (
+              <Texto clase="nota" color="tenue">
+                {cuenta}
+              </Texto>
+            </View>
+          );
+        })}
+      </View>
+      {c.resumen.some((r) => r.sinRegistrar.length > 0) ? (
+        <Texto clase="nota" color="tenue">
+          {t.sinTildarNoCuentan.replace('sin tildar', 'que no marcaste')}
+        </Texto>
+      ) : null}
+      {c.tiempos.length > 0 ? <Boton texto={tiempos ? 'Ocultar los tiempos' : 'Ver los tiempos'} icono="reloj" alTocar={() => setTiempos((v) => !v)} /> : null}
+      {tiempos ? (
+        <View style={estilos.tiempos}>
+          {c.tiempos.map((x) => (
+            <View key={x.prescriptionId}>
+              <Texto clase="notaFuerte">{x.nombre}</Texto>
+              {[x.descansos, x.series].map((l) =>
+                l ? (
+                  <Texto key={l} clase="nota" color="tenue">
+                    {l}
+                  </Texto>
+                ) : null,
+              )}
+            </View>
+          ))}
           <Texto clase="nota" color="tenue">
-            {t.sinTildarNoCuentan.replace('sin tildar', 'que no marcaste')}
+            {e.noSonMinutosDeEsfuerzo}
           </Texto>
-        ) : null}
-        {c.tiempos.length > 0 ? <Boton texto={tiempos ? 'Ocultar los tiempos' : 'Ver los tiempos'} icono="reloj" alTocar={() => setTiempos((v) => !v)} /> : null}
-        {tiempos ? (
-          <View style={estilos.tiempos}>
-            {c.tiempos.map((x) => (
-              <View key={x.prescriptionId}>
-                <Texto clase="notaFuerte">{x.nombre}</Texto>
-                {[x.descansos, x.series].map((l) =>
-                  l ? (
-                    <Texto key={l} clase="nota" color="tenue">
-                      {l}
-                    </Texto>
-                  ) : null,
-                )}
-              </View>
-            ))}
-            <Texto clase="nota" color="tenue">
-              {e.noSonMinutosDeEsfuerzo}
-            </Texto>
-          </View>
-        ) : null}
-      </Seccion>
-
+        </View>
+      ) : null}
+    </Seccion>
+  );
+  const lasSalidas = (
+    <>
       <View style={estilos.salidas}>
         <Boton texto={C.volverALaSesion} icono="volver" alTocar={c.hacer.volver} />
         <Texto clase="nota" color="tenue">
@@ -177,12 +185,35 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
         {conDesvio ? null : motivo}
         <Boton texto={COPY_ENTRENAMIENTO.noPudeRealizarla} elegido={c.condicion === 'NOT_COMPLETED'} alTocar={c.hacer.noPude} deshabilitado={c.ocupado} />
       </Seccion>
+    </>
+  );
+  // En la computadora, lo que se decide va arriba de su botón, donde estaba el panel de la serie, y lo registrado al lado.
+  if (compu) {
+    return (
+      <View style={estilos.enLaCompu}>
+        <View style={estilos.panel}>
+          {laDecision}
+          {lasSalidas}
+        </View>
+        <View style={estilos.alLado}>{loRegistrado}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={estilos.pantalla}>
+      {laDecision}
+      {loRegistrado}
+      {lasSalidas}
     </View>
   );
 }
 
 const estilos = estilosPorTema((C) => ({
   pantalla: { gap: ESPACIO.normal, marginTop: -6 },
+  // Al revés en la pantalla que en el orden de lectura: primero se lee la pregunta.
+  enLaCompu: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: ESPACIO.enorme },
+  panel: { width: COMPU.pie, gap: ESPACIO.normal },
+  alLado: { flex: 1, minWidth: 0, maxWidth: COMPU.una },
   cabeza: { gap: 4 },
   opciones: { gap: ESPACIO.chico },
   opcion: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingHorizontal: ESPACIO.normal, paddingVertical: 12, borderRadius: RADIO.tarjeta, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.superficie },

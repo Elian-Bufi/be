@@ -28,14 +28,17 @@ const BANDA = { adentro: 30, afuera: 40 } as const;
 /** El nombre de un mes se apaga antes de tocar la fecha, que va escrita arriba. En vueltas, desde arriba. */
 const CORTES_DEL_MES = { apagado: 0.054, entero: 0.066 } as const;
 
+const RADIO_EN_EL_TELEFONO = 156;
+
 /** Lo que mide el aro en un ancho dado: el radio y el alto que ocupa, con la fecha arriba y los meses alrededor. */
-export function medidasDelAnillo(ancho: number): { readonly R: number; readonly alto: number; readonly cx: number; readonly cy: number } {
-  const R = Math.round(Math.min(156, Math.max(96, ancho * 0.355)));
+export function medidasDelAnillo(ancho: number, tope = RADIO_EN_EL_TELEFONO): { readonly R: number; readonly alto: number; readonly cx: number; readonly cy: number } {
+  const R = Math.round(Math.min(tope, Math.max(96, ancho * 0.355)));
   return { R, alto: 2 * R + 40 + 34, cx: ancho / 2, cy: R + 40 };
 }
 
 export function AnilloDelAnio({
   ancho,
+  tope,
   periodo,
   tomas,
   indice,
@@ -44,6 +47,8 @@ export function AnilloDelAnio({
   children,
 }: {
   readonly ancho: number;
+  /** El radio más grande: en la computadora tiene más lugar. */
+  readonly tope?: number;
   readonly periodo: PeriodoDeLaVuelta;
   readonly tomas: readonly { readonly evaluacionId: string; readonly fecha: string }[];
   readonly indice: number;
@@ -52,7 +57,7 @@ export function AnilloDelAnio({
   readonly children: ReactNode;
 }) {
   const reducido = useMovimientoReducido();
-  const { R, alto, cx, cy } = medidasDelAnillo(ancho);
+  const { R, alto, cx, cy } = medidasDelAnillo(ancho, tope);
   const vueltas = useMemo(() => tomas.map((t) => vueltaDeLaFecha(t.fecha, periodo)), [tomas, periodo]);
   const meses = useMemo(() => mesesDeLaVuelta(periodo), [periodo]);
   const semanas = useMemo(() => semanasDeLaVuelta(periodo, meses), [periodo, meses]);

@@ -24,6 +24,7 @@ import { TEXTOS_DE_LA_VUELTA } from '../../textos-de-la-vuelta';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { VISTA_RECORDADA } from '../../volver-a-hoy';
 import { Boton, BotonRedondo } from '../boton';
+import { Columnas } from '../columnas';
 import { Icono } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
 import { NoSePudo, Verificando } from '../inicio/bloques';
@@ -34,6 +35,7 @@ import { enKcal, LosMacros, MACROS, NOMBRE_DEL_MACRO, RELLENO_DEL_MACRO, type Ma
 import { Aviso, Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { BarrasDelDia } from './barras';
 import { GraficoDeRegistros, type LineaDelGrafico } from './grafico';
 import { diasDeLaSerie, mediaDe, moverPorLosDias, type DiaDeLaSerie, type NutrienteDeLaSerie } from './serie';
@@ -103,6 +105,7 @@ export function RegistrosDeNutricion({ token, sesionPerdida, ir, primerDiaParaCo
   );
   const faltan = deHoy?.ok && deHoy.datos.data.selectedDayTypeId ? comidasQueFaltan(deHoy.datos.data.meals, deHoy.datos.data.records) : [];
 
+  const compu = useEsCompu();
   const [eleccion, setEleccion] = useState<Readonly<Record<string, boolean>>>({});
   const estado = lista.estado;
   if (estado.tipo === 'cargando') return <Verificando />;
@@ -129,41 +132,44 @@ export function RegistrosDeNutricion({ token, sesionPerdida, ir, primerDiaParaCo
   const ultimoDia = [...tramos].reverse().find((t) => t.tipo === 'dia');
   const diaParcial = estado.siguiente !== null && ultimoDia?.tipo === 'dia' ? ultimoDia.fecha : null;
   return (
-    <View style={estilos.columna}>
-      <ElPeriodo token={token} sesionPerdida={sesionPerdida} hoy={hoy} objetivo={planQueRige} primerDiaParaCompletar={primerDiaParaCompletar} verElDia={verElDia} />
-      <Seccion titulo="Día por día">
-        <View>
-          {tramos.map((t) =>
-            t.tipo === 'dia' ? (
-              <UnDia
-                key={t.fecha}
-                token={token}
-                sesionPerdida={sesionPerdida}
-                ir={ir}
-                fecha={t.fecha}
-                hoy={hoy}
-                registros={t.registros}
-                objetivo={objetivoDelDia(t.fecha, t.registros, planQueRige)}
-                faltan={t.fecha === hoy ? faltan : []}
-                parcial={t.fecha === diaParcial}
-                abierto={eleccion[t.fecha] ?? t.fecha === hoy}
-                alAlternar={() => setEleccion((e) => ({ ...e, [t.fecha]: !(e[t.fecha] ?? t.fecha === hoy) }))}
-                completar={t.fecha >= primerDiaParaCompletar ? () => verElDia(t.fecha) : null}
-                deOtroPlan={planQueRige !== null && t.fecha < planQueRige.diaDeActivacion}
-              />
-            ) : (
-              <SinRegistros key={`sin-${t.desde}`} desde={t.desde} hasta={t.hasta} hoy={hoy} faltan={t.desde === hoy ? faltan : []} completar={t.desde === t.hasta && t.desde >= primerDiaParaCompletar && planQueRige !== null && t.desde >= planQueRige.diaDeActivacion ? () => verElDia(t.desde) : null} />
-            ),
-          )}
-        </View>
-        {estado.mas === 'error' || estado.mas === 'sin-conexion' ? (
-          <Texto clase="nota" color="error" accessibilityRole="alert">
-            {estado.mas === 'sin-conexion' ? 'Sin conexión: no pudimos traer más días.' : 'No pudimos traer más días.'}
-          </Texto>
-        ) : null}
-        {estado.siguiente !== null ? <Boton texto={estado.mas === 'error' || estado.mas === 'sin-conexion' ? 'Reintentar' : 'Ver más días'} alTocar={() => void lista.verMas()} ocupado={estado.mas === 'cargando'} /> : null}
-      </Seccion>
-    </View>
+    <Columnas
+      primera={<ElPeriodo token={token} sesionPerdida={sesionPerdida} hoy={hoy} objetivo={planQueRige} primerDiaParaCompletar={primerDiaParaCompletar} verElDia={verElDia} />}
+      parte="52%"
+      segunda={
+        <Seccion titulo="Día por día" primera={compu}>
+          <View>
+            {tramos.map((t) =>
+              t.tipo === 'dia' ? (
+                <UnDia
+                  key={t.fecha}
+                  token={token}
+                  sesionPerdida={sesionPerdida}
+                  ir={ir}
+                  fecha={t.fecha}
+                  hoy={hoy}
+                  registros={t.registros}
+                  objetivo={objetivoDelDia(t.fecha, t.registros, planQueRige)}
+                  faltan={t.fecha === hoy ? faltan : []}
+                  parcial={t.fecha === diaParcial}
+                  abierto={eleccion[t.fecha] ?? t.fecha === hoy}
+                  alAlternar={() => setEleccion((e) => ({ ...e, [t.fecha]: !(e[t.fecha] ?? t.fecha === hoy) }))}
+                  completar={t.fecha >= primerDiaParaCompletar ? () => verElDia(t.fecha) : null}
+                  deOtroPlan={planQueRige !== null && t.fecha < planQueRige.diaDeActivacion}
+                />
+              ) : (
+                <SinRegistros key={`sin-${t.desde}`} desde={t.desde} hasta={t.hasta} hoy={hoy} faltan={t.desde === hoy ? faltan : []} completar={t.desde === t.hasta && t.desde >= primerDiaParaCompletar && planQueRige !== null && t.desde >= planQueRige.diaDeActivacion ? () => verElDia(t.desde) : null} />
+              ),
+            )}
+          </View>
+          {estado.mas === 'error' || estado.mas === 'sin-conexion' ? (
+            <Texto clase="nota" color="error" accessibilityRole="alert">
+              {estado.mas === 'sin-conexion' ? 'Sin conexión: no pudimos traer más días.' : 'No pudimos traer más días.'}
+            </Texto>
+          ) : null}
+          {estado.siguiente !== null ? <Boton texto={estado.mas === 'error' || estado.mas === 'sin-conexion' ? 'Reintentar' : 'Ver más días'} alTocar={() => void lista.verMas()} ocupado={estado.mas === 'cargando'} /> : null}
+        </Seccion>
+      }
+    />
   );
 }
 

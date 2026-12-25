@@ -7,6 +7,7 @@
  */
 import type { FilaDeLaTabla, ResumenDelEjercicio } from '../../series-de-la-sesion';
 import { VUELTA, type Arco } from '../aro/geometria';
+import { esCompu } from '../compu';
 
 export type EstadoDelArco = 'hecha' | 'actual' | 'falta';
 
@@ -154,6 +155,25 @@ export function tramosDeLaSesion(ejercicios: readonly { readonly prescriptionId:
  * otro lado: el nombre del músculo (está encendido en la figura de al lado) y el tamaño de los números.
  */
 export const esBajo = (alto: number): boolean => alto < 740;
+
+/**
+ * De qué tamaño va lo del panel según la ventana. En un teléfono bajo los números se achican y los músculos se dicen solo en
+ * la figura, para que el esfuerzo se vea sin desplazar. En la computadora el panel está al lado de la escena, no debajo: ese
+ * lugar no se disputa, y todo crece.
+ */
+export function tamanosDelPanel({ ancho, alto }: { readonly ancho: number; readonly alto: number }): {
+  readonly nombre: 'seccion' | 'pantalla' | 'frase';
+  readonly numero: number | undefined;
+  readonly reloj: number;
+  readonly sinLosMusculos: boolean;
+} {
+  if (esCompu(ancho)) {
+    const alta = alto >= 800;
+    return { nombre: alta ? 'frase' : 'pantalla', numero: alta ? 88 : 76, reloj: 88, sinLosMusculos: false };
+  }
+  const bajo = esBajo(alto);
+  return { nombre: 'seccion', numero: bajo ? 52 : undefined, reloj: 64, sinLosMusculos: bajo };
+}
 
 /** Cuánto se juntan los números grandes, respecto del tamaño de la letra. */
 export const JUNTOS = 0.045;

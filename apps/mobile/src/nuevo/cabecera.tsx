@@ -13,6 +13,9 @@
  * No tiene fondo propio: va sobre el fondo liso de la app, y con contenido detrás le aparece una línea fina abajo. Arriba
  * deja el lugar de la hora y la batería. Los textos crecen con la letra hasta 1,15 veces: la cabecera queda compacta y el
  * contenido de cada pantalla crece sin tope.
+ *
+ * **En una computadora** empieza al lado de los destinos, que ya tienen la esfera; el título de una raíz va grande y, al
+ * lado, sus pestañas (`pestanas-en-la-cabecera.ts`).
  */
 import { AVISOS_DE_PRUEBA } from '@be/domain';
 import Constants from 'expo-constants';
@@ -30,12 +33,16 @@ import { PALETAS_NUEVAS } from '../tema';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { useTituloDeLaCabecera, type TituloCompartido } from '../titulo-en-la-cabecera';
 import { HojaDeAyuda } from '../ui';
+import { COMPU } from './compu';
 import { Icono } from './icono';
 import { medidasDelMarco } from './medidas-del-marco';
 import { usePedidoVigente } from './pedido-en-la-cabecera';
+import { TiraDePestanas } from './pestanas';
+import { usePestanasVigentes } from './pestanas-en-la-cabecera';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
-import { estilosPorTema, MARGEN, TOQUE } from './tema';
-import { Texto } from './texto';
+import { ESPACIO, estilosPorTema, MARGEN, TOQUE } from './tema';
+import { Texto, type ClaseDeTexto } from './texto';
+import { useConCostado, useEsCompu } from './usar-compu';
 
 const ISOTIPO = require('../../assets/isotipo.png');
 
@@ -74,21 +81,29 @@ export function CabeceraNueva({
   // instalada en un iPhone, no).
   const insets = useSafeAreaInsets();
   const barraDelSistema = Platform.OS === 'web' ? insets.top : Constants.statusBarHeight;
+  const compu = useEsCompu();
+  const conCostado = useConCostado();
+  const pestanas = usePestanasVigentes();
   return (
-    <View onLayout={(e) => medidasDelMarco.medirLaCabecera(e.nativeEvent.layout.height)} style={{ paddingTop: barraDelSistema + 2 }}>
+    <View onLayout={(e) => medidasDelMarco.medirLaCabecera(e.nativeEvent.layout.height)} style={[{ paddingTop: barraDelSistema + 2 }, conCostado && estilos.alLadoDeLosDestinos]}>
       {/* En el iPhone, la app instalada recibe la hora y la batería siempre en blanco: en Claro, esa franja queda en Azul noche. */}
       {Platform.OS === 'web' && tema === 'claro' && barraDelSistema > 0 ? <View pointerEvents="none" style={[estilos.franja, { height: barraDelSistema, backgroundColor: PALETAS_NUEVAS['azul-noche'].fondo }]} /> : null}
-      <View style={estilos.fila}>
+      <View style={[estilos.fila, compu && estilos.filaEnLaCompu]}>
         {volverA ? (
           <Pressable accessibilityRole="button" accessibilityLabel={textoDeVolverA(volverA)} onPress={volver} hitSlop={4} style={({ pressed }) => [estilos.volver, pressed && estilos.apretado]}>
             <Icono nombre="izquierda" tamano={24} />
           </Pressable>
-        ) : conLogo ? (
+        ) : conLogo && !conCostado ? (
           <View style={estilos.logo} accessible accessibilityLabel="BE">
             <Image source={ISOTIPO} style={estilos.isotipo} accessible={false} />
           </View>
         ) : null}
-        <View style={estilos.lugarDelTitulo}>{titulo ? <TituloDeLaPantalla titulo={titulo} /> : null}</View>
+        <View style={[estilos.lugarDelTitulo, compu && pestanas && estilos.tituloConPestanas]}>{titulo ? <TituloDeLaPantalla titulo={titulo} clase={!compu ? 'seccion' : volverA ? 'pantalla' : 'frase'} /> : null}</View>
+        {compu && pestanas ? (
+          <View style={estilos.lugarDeLasPestanas}>
+            <TiraDePestanas {...pestanas.pestanas} separadas alElegir={(v) => pestanas.elegir.current(v)} />
+          </View>
+        ) : null}
         {sesion && mando ? (
           <View style={estilos.derecha}>
             {mando.tiempo !== null ? (
@@ -152,19 +167,19 @@ export function CabeceraNueva({
  * El título, de una línea. Fijo, es el encabezado de la pantalla y lo lee el lector. El que sube al desplazar no se recorre:
  * el título se lee una sola vez, el grande, que está en el contenido.
  */
-function TituloDeLaPantalla({ titulo }: { titulo: TituloCompartido }) {
+function TituloDeLaPantalla({ titulo, clase }: { titulo: TituloCompartido; clase: ClaseDeTexto }) {
   const actual = useTituloDeLaCabecera(titulo.registro);
   if (!actual) return null;
   if (actual.fijo) {
     return (
-      <Texto clase="seccion" numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
+      <Texto clase={clase} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
         {actual.texto}
       </Texto>
     );
   }
   return (
     <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ opacity: titulo.valor }}>
-      <Texto clase="seccion" numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15}>
+      <Texto clase={clase} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15}>
         {actual.texto}
       </Texto>
     </Animated.View>
@@ -174,6 +189,11 @@ function TituloDeLaPantalla({ titulo }: { titulo: TituloCompartido }) {
 const estilos = estilosPorTema((C) => ({
   franja: { position: 'absolute', top: 0, left: 0, right: 0 },
   fila: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: MARGEN, paddingRight: 12, gap: 8 },
+  // En la computadora, el mismo aire que el contenido de abajo.
+  alLadoDeLosDestinos: { marginLeft: COMPU.costado },
+  filaEnLaCompu: { minHeight: 64, paddingLeft: COMPU.margen, paddingRight: COMPU.margen },
+  tituloConPestanas: { flexGrow: 0, flexBasis: 'auto' },
+  lugarDeLasPestanas: { flexGrow: 1, marginLeft: ESPACIO.grande },
   apretado: { opacity: 0.6 },
   // El botón de volver se corre 10 a la izquierda: la flecha queda alineada con el borde del contenido.
   volver: { width: TOQUE, height: TOQUE, marginLeft: -10, borderRadius: TOQUE / 2, alignItems: 'center', justifyContent: 'center' },

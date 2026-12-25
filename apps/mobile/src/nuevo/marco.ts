@@ -10,6 +10,7 @@
  */
 import { createElement, Fragment, useEffect, useState } from 'react';
 import { versionALaVista, type Version } from '../version';
+import { AnchoNuevo } from './ancho';
 import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
 import { PantallaDeAyudaYContactoNueva } from './cuenta/ayuda';
@@ -60,6 +61,7 @@ export const MARCO_NUEVO = {
   FundidoSobreLaBarra: SinDibujo,
   FilaFijaDeLaSesion: SinFilaFija,
   lugarDelContenido: lugarDelContenidoNuevo,
+  AnchoDeLaPantalla: AnchoNuevo,
   PantallaDeInicio: PantallaDeInicioNueva,
   PantallaDeSesion: PantallaDeSesionNueva,
   PantallaDeEjecucionDeEntrenamiento: SesionRegistradaNueva,

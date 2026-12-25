@@ -41,6 +41,7 @@ import { horaDe, useAhora } from '../ahora';
 import { Aro, diametroDelCentro, type MarcaDelAro, type PlatoDelAro } from '../aro/aro';
 import { ALTO_MINIMO_DE_LA_ESCENA, cuadroDeInicio, type Caja } from '../aro/geometria';
 import { Boton, BotonRedondo } from '../boton';
+import { COMPU, costadosDeInicio, entraLaFraseGrande } from '../compu';
 import { Icono } from '../icono';
 import { IconoRedondo, ImagenRedonda } from '../imagen-redonda';
 import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
@@ -51,13 +52,13 @@ import { usePedidoVigente } from '../pedido-en-la-cabecera';
 import { Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, MARGEN, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { useColumnas } from '../usar-compu';
 import { AccesoIncompleto, Actividad, AvisoDelTope, ChequeoDeFotos, CompartirConTusProfesionales, CompletaTusDatos, NoSePudo, ParaResponder, SinActualizar, UltimaMedida } from './bloques';
 import { HojaDeCuando, TEXTOS_DE_LA_COMIDA as TC, useRegistroDesdeInicio } from './comida';
 import { cuandoDe, enMayuscula, lugarAlVolver, textoDeCuando, type Cuando, type CuandoDeUnaComida, type LugarEnInicio } from './cuando';
 import {
   centroDeHoy,
   centroDeOtroDia,
-  CLAVE_DE_LA_SESION,
   cualDia,
   enElOrdenDelDia,
   enHora,
@@ -118,6 +119,10 @@ const AYUDA = {
  * botones, la otra mitad del día y lo que llevás. El aro toma el alto que queda.
  */
 const FUERA_DEL_ARO = 448;
+/** En la computadora: el aire de arriba y lo que asoma de la parte de abajo, para que se note que la pantalla sigue. */
+const FUERA_DEL_ARO_EN_LA_COMPU = 54;
+/** Con una ventana más baja que esto, la primera vista se desplaza en lugar de apretarse. */
+const ALTO_MINIMO_EN_LA_COMPU = 500;
 
 const numeroDelDia = (fecha: string): number => Number(fecha.slice(8, 10));
 
@@ -159,9 +164,14 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   };
   // En un teléfono angosto, con algo para responder al lado, el día entero no entra: va abreviado («Vie 25»), nunca cortado.
   const conPedido = usePedidoVigente() !== null;
-  const angosta = useWindowDimensions().width < 400 && conPedido;
+  const anchoDeLaVentana = useWindowDimensions().width;
+  const angosta = anchoDeLaVentana < 400 && conPedido;
   const nombreDelDia = enMayuscula(diaDeLaSemana(fecha));
-  useTituloFijo(`${angosta ? nombreDelDia.slice(0, 3) : nombreDelDia} ${numeroDelDia(fecha)}`, true);
+  const columnas = useColumnas();
+  const compu = columnas > 1;
+  const costados = costadosDeInicio(anchoDeLaVentana);
+  // En la computadora entra la fecha entera.
+  useTituloFijo(compu ? enMayuscula(fechaLarga(fecha)) : `${angosta ? nombreDelDia.slice(0, 3) : nombreDelDia} ${numeroDelDia(fecha)}`, true);
 
   // Al empezar o seguir una sesión, el lugar se olvida: al volver, el centro es la sesión en curso.
   const irALaSesion: Ir = (ruta) => {
@@ -260,7 +270,8 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   const [ancho, setAncho] = useState<number | null>(null);
   const medirLaEscena = (e: LayoutChangeEvent) => setAncho(Math.round(e.nativeEvent.layout.width));
   const tope = ancho === null ? 0 : ancho > 560 ? 520 : Math.round(ancho * 0.72 + 80);
-  const alto = Math.round(Math.max(ALTO_MINIMO_DE_LA_ESCENA, Math.min((vista ?? 640) - FUERA_DEL_ARO, tope)));
+  // En la computadora el aro no comparte el alto con nada: la primera vista es la ventana, y abajo asoma lo que sigue.
+  const alto = Math.round(compu ? Math.max(ALTO_MINIMO_EN_LA_COMPU, (vista ?? 640) - FUERA_DEL_ARO_EN_LA_COMPU) : Math.max(ALTO_MINIMO_DE_LA_ESCENA, Math.min((vista ?? 640) - FUERA_DEL_ARO, tope)));
   const cuadro = ancho === null ? null : cuadroDeInicio(ancho, alto);
   const grande = cuadro ? diametroDelCentro(cuadro) : 0;
 
@@ -360,154 +371,222 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     }
   }
 
-  return (
-    <View style={estilos.pantalla}>
-      <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
-
-      <View>
-        <Semana dias={semana} elegido={fecha} alElegir={verElDia} />
-
-        <View style={estilos.escena} onLayout={medirLaEscena}>
-          {cuadro && ancho !== null ? (
-            <Aro
-              ancho={ancho}
-              alto={alto}
-              platos={platos}
-              centro={centro}
-              horaDeArriba={eligeElDia ? ahora : horaDeArribaDe(paradas, centro)}
-              ahora={esHoy ? ahora : null}
-              marca={marca}
-              alElegir={mirar}
-              alPasar={setPasando}
-              escribirLaHora={enHora}
-              estorbos={conFlechas ? cajasDeLasFlechas(ancho, alto) : undefined}
-            >
-              {enElCentro}
-            </Aro>
-          ) : (
-            <View style={{ height: alto }} />
-          )}
-          {conFlechas ? (
-            <View style={estilos.flechas} pointerEvents="box-none">
-              <BotonRedondo icono="izquierda" etiqueta="Lo anterior del día" alTocar={() => (anterior ? mirar(anterior) : undefined)} deshabilitado={!anterior} />
-              <BotonRedondo icono="derecha" etiqueta="Lo que sigue en el día" alTocar={() => (siguiente ? mirar(siguiente) : undefined)} deshabilitado={!siguiente} />
-            </View>
-          ) : null}
+  // ─── Los bloques ────────────────────────────────────────────────────────────────────────────
+  // Los mismos en el teléfono y en la computadora: lo que cambia es dónde va cada uno.
+  const laSemana = <Semana dias={semana} elegido={fecha} alElegir={verElDia} />;
+  const laEscena = (
+    <View style={compu ? null : estilos.escena} onLayout={medirLaEscena}>
+      {cuadro && ancho !== null ? (
+        <Aro
+          ancho={ancho}
+          alto={alto}
+          platos={platos}
+          centro={centro}
+          horaDeArriba={eligeElDia ? ahora : horaDeArribaDe(paradas, centro)}
+          ahora={esHoy ? ahora : null}
+          marca={marca}
+          alElegir={mirar}
+          alPasar={setPasando}
+          escribirLaHora={enHora}
+          estorbos={conFlechas ? cajasDeLasFlechas(ancho, alto) : undefined}
+        >
+          {enElCentro}
+        </Aro>
+      ) : (
+        <View style={{ height: alto }} />
+      )}
+      {conFlechas ? (
+        <View style={estilos.flechas} pointerEvents="box-none">
+          <BotonRedondo icono="izquierda" etiqueta="Lo anterior del día" alTocar={() => (anterior ? mirar(anterior) : undefined)} deshabilitado={!anterior} />
+          <BotonRedondo icono="derecha" etiqueta="Lo que sigue en el día" alTocar={() => (siguiente ? mirar(siguiente) : undefined)} deshabilitado={!siguiente} />
         </View>
-
-        <View style={estilos.centro}>
-          <LaFrase frase={frase} />
-          {!esHoy ? (
-            <DeOtroDia parada={aLaVista} ir={ir} volver={() => verElDia(hoy)} />
-          ) : aLaVista?.tipo === 'sesion' ? (
-            <SesionEnElCentro sesion={sesion} token={token} sesionPerdida={sesionPerdida} accesoRetirado={retirarEntrenamiento} ir={irALaSesion} />
-          ) : aLaVista?.tipo === 'registro' ? (
-            <ComidaRegistrada registro={aLaVista.registro} ocupado={registro.ocupado} confirmar={() => void registro.confirmarPorciones(aLaVista.registro)} queSigue={mira !== null ? () => mirar(null) : null} ir={ir} />
-          ) : aLaVista?.tipo === 'comida' && aLaVista.registro ? (
-            <ComidaRegistrada registro={aLaVista.registro} ocupado={registro.ocupado} confirmar={() => void registro.confirmarPorciones(aLaVista.registro as RegistroDeComida)} queSigue={() => mirar(null)} ir={ir} />
-          ) : aLaVista?.tipo === 'comida' ? (
-            <ComidaSinRegistrar
-              parada={aLaVista}
-              opcion={opcionDe(aLaVista)}
-              indice={indiceDeLaVista(aLaVista)}
-              paraDespues={esParaDespues(aLaVista, ahora)}
-              cuando={textoDeCuando(cuando, hoy, ahora, diaDeLaSemana)}
-              conCuando={cuando !== null}
-              ocupado={registro.ocupado === 'registrar'}
-              comi={(opcion) => void comi(aLaVista, opcion)}
-              otraOpcion={() => verOtraOpcion(aLaVista)}
-              abrirCuando={() => setHojaDeCuando(true)}
-              algoDistinto={
-                plan
-                  ? () => {
-                      recordarCuando(token, hoy, aLaVista.comida.mealId, { cuando, desde: plan.desde, conLaComida: yaAnotada });
-                      ir({ nombre: 'comida-diferente', comidaId: aLaVista.comida.mealId, comida: aLaVista.comida.label, fecha: hoy, planId: plan.planId, diaTipoId: plan.diaTipoId });
-                    }
-                  : null
-              }
-              verElDetalle={(opcion) => ir({ nombre: 'opcion-de-comida', id: opcion.optionId, comidaId: aLaVista.comida.mealId })}
-            />
-          ) : estado.tipo === 'lista' ? (
-            <DiaCompleto comidas={registrosDeLaFecha.length} conSesion={sesionDelDia?.estado === 'hecha'} ir={ir} />
-          ) : null}
-          {registro.fallo ? (
-            <Texto clase="nota" color="error" accessibilityRole="alert">
-              {registro.fallo.texto}
-            </Texto>
-          ) : null}
-          {anotadoOtroDia ? (
-            <View style={estilos.fila}>
-              <Texto clase="nota" color="tenue" accessibilityLiveRegion="polite" style={estilos.crece}>
-                {`Anotado ${cualDia(anotadoOtroDia.fecha, hoy, diaDeLaSemana).toLocaleLowerCase('es-AR')}, a las ${enHora(anotadoOtroDia.hora)}.`}
-              </Texto>
-              <Boton
-                texto="Ver ese día"
-                alto="chico"
-                alTocar={() => {
-                  verElDia(anotadoOtroDia.fecha);
-                  setAnotadoOtroDia(null);
-                }}
-              />
-            </View>
-          ) : null}
-          {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? <EstadoDeNutricion estado={estado} elegirDia={nutricion.setDiaTipo} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
-        </View>
-
-        {esHoy ? (
-          <LaOtraMitad
-            conLaSesionEnElCentro={aLaVista?.tipo === 'sesion'}
-            elegirElDia={estado.tipo === 'elegir-dia' && aLaVista !== null ? () => mirar(null) : null}
-            sesion={sesion}
-            sigue={paradas.find((p): p is ParadaDeComida => p.tipo === 'comida' && p.estado === 'la-que-sigue') ?? null}
-            opcionDe={opcionDe}
-            verLaComida={mirar}
-            token={token}
-            sesionPerdida={sesionPerdida}
-            accesoRetirado={retirarEntrenamiento}
-            ir={irALaSesion}
+      ) : null}
+    </View>
+  );
+  const loDelCentro = (
+    <View style={estilos.centro}>
+      <LaFrase frase={frase} anchoDeLaCompu={compu ? costados.izquierda : null} />
+      {!esHoy ? (
+        <DeOtroDia parada={aLaVista} ir={ir} volver={() => verElDia(hoy)} />
+      ) : aLaVista?.tipo === 'sesion' ? (
+        <SesionEnElCentro sesion={sesion} token={token} sesionPerdida={sesionPerdida} accesoRetirado={retirarEntrenamiento} ir={irALaSesion} />
+      ) : aLaVista?.tipo === 'registro' ? (
+        <ComidaRegistrada registro={aLaVista.registro} ocupado={registro.ocupado} confirmar={() => void registro.confirmarPorciones(aLaVista.registro)} queSigue={mira !== null ? () => mirar(null) : null} ir={ir} />
+      ) : aLaVista?.tipo === 'comida' && aLaVista.registro ? (
+        <ComidaRegistrada registro={aLaVista.registro} ocupado={registro.ocupado} confirmar={() => void registro.confirmarPorciones(aLaVista.registro as RegistroDeComida)} queSigue={() => mirar(null)} ir={ir} />
+      ) : aLaVista?.tipo === 'comida' ? (
+        <ComidaSinRegistrar
+          parada={aLaVista}
+          opcion={opcionDe(aLaVista)}
+          indice={indiceDeLaVista(aLaVista)}
+          paraDespues={esParaDespues(aLaVista, ahora)}
+          cuando={textoDeCuando(cuando, hoy, ahora, diaDeLaSemana)}
+          conCuando={cuando !== null}
+          ocupado={registro.ocupado === 'registrar'}
+          comi={(opcion) => void comi(aLaVista, opcion)}
+          otraOpcion={() => verOtraOpcion(aLaVista)}
+          abrirCuando={() => setHojaDeCuando(true)}
+          algoDistinto={
+            plan
+              ? () => {
+                  recordarCuando(token, hoy, aLaVista.comida.mealId, { cuando, desde: plan.desde, conLaComida: yaAnotada });
+                  ir({ nombre: 'comida-diferente', comidaId: aLaVista.comida.mealId, comida: aLaVista.comida.label, fecha: hoy, planId: plan.planId, diaTipoId: plan.diaTipoId });
+                }
+              : null
+          }
+          verElDetalle={(opcion) => ir({ nombre: 'opcion-de-comida', id: opcion.optionId, comidaId: aLaVista.comida.mealId })}
+        />
+      ) : estado.tipo === 'lista' ? (
+        <DiaCompleto comidas={registrosDeLaFecha.length} conSesion={sesionDelDia?.estado === 'hecha'} ir={ir} />
+      ) : null}
+      {registro.fallo ? (
+        <Texto clase="nota" color="error" accessibilityRole="alert">
+          {registro.fallo.texto}
+        </Texto>
+      ) : null}
+      {anotadoOtroDia ? (
+        <View style={estilos.fila}>
+          <Texto clase="nota" color="tenue" accessibilityLiveRegion="polite" style={estilos.crece}>
+            {`Anotado ${cualDia(anotadoOtroDia.fecha, hoy, diaDeLaSemana).toLocaleLowerCase('es-AR')}, a las ${enHora(anotadoOtroDia.hora)}.`}
+          </Texto>
+          <Boton
+            texto="Ver ese día"
+            alto="chico"
+            alTocar={() => {
+              verElDia(anotadoOtroDia.fecha);
+              setAnotadoOtroDia(null);
+            }}
           />
-        ) : null}
-
-        <LoQueLlevas esHoy={esHoy} registros={loDelDia.registros} kcal={kcalDelDia} barritas={loDelDia.barritas} noSuman={textosDeLoQueNoSuma(loDelDia.noSuman)} />
-        <SinActualizar visible={nutricion.sinActualizar} reintentar={() => void nutricion.cargar()} />
-      </View>
-
+        </View>
+      ) : null}
+      {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? <EstadoDeNutricion estado={estado} elegirDia={nutricion.setDiaTipo} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
+    </View>
+  );
+  const laOtraMitad = esHoy ? (
+    <LaOtraMitad
+      conLaSesionEnElCentro={aLaVista?.tipo === 'sesion'}
+      elegirElDia={estado.tipo === 'elegir-dia' && aLaVista !== null ? () => mirar(null) : null}
+      sesion={sesion}
+      sigue={paradas.find((p): p is ParadaDeComida => p.tipo === 'comida' && p.estado === 'la-que-sigue') ?? null}
+      opcionDe={opcionDe}
+      verLaComida={mirar}
+      token={token}
+      sesionPerdida={sesionPerdida}
+      accesoRetirado={retirarEntrenamiento}
+      ir={irALaSesion}
+    />
+  ) : null;
+  const loQueLlevas = (
+    <>
+      <LoQueLlevas esHoy={esHoy} registros={loDelDia.registros} kcal={kcalDelDia} barritas={loDelDia.barritas} noSuman={textosDeLoQueNoSuma(loDelDia.noSuman)} />
+      <SinActualizar visible={nutricion.sinActualizar} reintentar={() => void nutricion.cargar()} />
+    </>
+  );
+  const losAvisos = (
+    <>
       <AvisoDelTope />
       <ParaResponder token={token} sesionPerdida={sesionPerdida} ir={ir} />
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
       <CompletaTusDatos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
-
-      {paradas.length > 0 ? (
-        <Seccion
-          titulo={`${esHoy ? 'Hoy' : cualDia(fecha, hoy, diaDeLaSemana)}, hora por hora`}
-          alLado={esHoy && datos && datos.dayTypes.length > 1 && datos.selectedDayTypeId ? <Boton texto="Cambiar el día" alto="chico" alTocar={() => nutricion.setDiaTipo(undefined)} /> : undefined}
-        >
-          {esHoy && datos ? <DiaDelPlan nombre={nombreDelDiaEnInicio(datos.dayTypes, datos.selectedDayTypeId)} /> : null}
-          <HoraPorHora paradas={paradas} opcionDe={opcionDe} esHoy={esHoy} ir={ir} />
-          {esHoy && datos?.plan ? <Boton texto="Ver el plan" icono="plan" alTocar={() => ir({ nombre: 'plan-actual' })} style={estilos.suelto} /> : null}
-        </Seccion>
-      ) : null}
-
+    </>
+  );
+  // En la tercera columna la sesión va debajo de las comidas, con su botón: en la lista sería la misma dos veces.
+  const conLaSesionAparte = columnas === 3 && esHoy && aLaVista?.tipo !== 'sesion';
+  const horaPorHora =
+    paradas.length > 0 ? (
+      <Seccion
+        primera={columnas === 3}
+        titulo={`${esHoy ? 'Hoy' : cualDia(fecha, hoy, diaDeLaSemana)}, hora por hora`}
+        alLado={esHoy && datos && datos.dayTypes.length > 1 && datos.selectedDayTypeId ? <Boton texto="Cambiar el día" alto="chico" alTocar={() => nutricion.setDiaTipo(undefined)} /> : undefined}
+      >
+        {esHoy && datos ? <DiaDelPlan nombre={nombreDelDiaEnInicio(datos.dayTypes, datos.selectedDayTypeId)} /> : null}
+        <HoraPorHora paradas={conLaSesionAparte ? paradas.filter((p) => p.tipo !== 'sesion') : paradas} opcionDe={opcionDe} esHoy={esHoy} ir={ir} />
+        {esHoy && datos?.plan ? <Boton texto="Ver el plan" icono="plan" alTocar={() => ir({ nombre: 'plan-actual' })} style={estilos.suelto} /> : null}
+      </Seccion>
+    ) : null;
+  const comoEstas = (
+    <>
       {/* «Cómo estás hoy» todavía se dibuja como en la versión de siempre: es lo que falta pasar de este Inicio. */}
       <RegistroDiarioDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
       <ChequeoDeFotos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
+    </>
+  );
+  const lasCajas = (
+    <View style={estilos.cajas}>
+      <UltimaMedida token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      <Actividad lectura={actividad} ir={ir} />
+    </View>
+  );
+  const laHojaDeCuando = (
+    <HojaDeCuando
+      visible={hojaDeCuando}
+      hoy={hoy}
+      ahora={ahora}
+      cuando={cuando}
+      habitual={aLaVista?.tipo === 'comida' ? aLaVista.habitual : null}
+      desde={plan?.desde ?? null}
+      conLaComida={yaAnotada}
+      alElegir={(elegido) => setCuandoElegido(elegido && aLaVista ? { clave: aLaVista.clave, cuando: elegido } : null)}
+      alCerrar={() => setHojaDeCuando(false)}
+    />
+  );
 
-      <View style={estilos.cajas}>
-        <UltimaMedida token={token} sesionPerdida={sesionPerdida} ir={ir} />
-        <Actividad lectura={actividad} ir={ir} />
+  // ─── En una computadora: lo que toca, el aro y el día, uno al lado del otro ───────────────────────
+  if (compu) {
+    return (
+      <View style={estilos.pantalla}>
+        <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
+        <View style={[estilos.primeraVista, { minHeight: alto }]}>
+          <View style={[estilos.izquierda, { width: costados.izquierda }]}>
+            {loDelCentro}
+            <View>
+              {columnas === 2 ? laOtraMitad : null}
+              {loQueLlevas}
+            </View>
+          </View>
+          <View style={estilos.medio}>{laEscena}</View>
+          {columnas === 3 ? (
+            <View style={[estilos.derecha, { width: costados.derecha }]}>
+              {laSemana}
+              {horaPorHora}
+              {conLaSesionAparte || estado.tipo === 'elegir-dia' ? laOtraMitad : null}
+            </View>
+          ) : null}
+        </View>
+        <View style={estilos.avisos}>{losAvisos}</View>
+        <View style={estilos.abajo}>
+          {columnas === 2 ? (
+            <View style={estilos.columnaDeAbajo}>
+              {laSemana}
+              {horaPorHora}
+            </View>
+          ) : null}
+          <View style={estilos.columnaDeAbajo}>
+            {comoEstas}
+            {columnas === 2 ? lasCajas : null}
+          </View>
+          {columnas === 3 ? <View style={estilos.columnaDeAbajo}>{lasCajas}</View> : null}
+        </View>
+        {laHojaDeCuando}
       </View>
+    );
+  }
 
-      <HojaDeCuando
-        visible={hojaDeCuando}
-        hoy={hoy}
-        ahora={ahora}
-        cuando={cuando}
-        habitual={aLaVista?.tipo === 'comida' ? aLaVista.habitual : null}
-        desde={plan?.desde ?? null}
-        conLaComida={yaAnotada}
-        alElegir={(elegido) => setCuandoElegido(elegido && aLaVista ? { clave: aLaVista.clave, cuando: elegido } : null)}
-        alCerrar={() => setHojaDeCuando(false)}
-      />
+  return (
+    <View style={estilos.pantalla}>
+      <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      <View>
+        {laSemana}
+        {laEscena}
+        {loDelCentro}
+        {laOtraMitad}
+        {loQueLlevas}
+      </View>
+      {losAvisos}
+      {horaPorHora}
+      {comoEstas}
+      {lasCajas}
+      {laHojaDeCuando}
     </View>
   );
 }
@@ -559,7 +638,19 @@ function Semana({ dias, elegido, alElegir }: { dias: readonly DiaDeLaSemana[]; e
 
 // ─── El centro ──────────────────────────────────────────────────────────────────────────────────
 
-function LaFrase({ frase }: { frase: Frase }) {
+/** La frase de lo que toca. En la computadora va grande y lo que importa, en su propio renglón. */
+function LaFrase({ frase, anchoDeLaCompu }: { frase: Frase; anchoDeLaCompu: number | null }) {
+  if (anchoDeLaCompu !== null) {
+    const grande = entraLaFraseGrande({ antes: frase.antes, realce: frase.realce, ancho: anchoDeLaCompu });
+    return (
+      <Texto clase={grande ? 'fraseGrande' : 'fraseMediana'} accessibilityRole="header" accessibilityLiveRegion="polite">
+        {`${frase.antes}\n`}
+        <Texto clase={grande ? 'realceGrande' : 'realceMediana'} color="enlace">
+          {frase.realce}
+        </Texto>
+      </Texto>
+    );
+  }
   return (
     <Texto clase="frase" maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" accessibilityLiveRegion="polite">
       {`${frase.antes} `}
@@ -1067,4 +1158,12 @@ const estilos = estilosPorTema((C) => ({
   puntoDeLaFila: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.6 },
   puntoHueco: { borderStyle: 'dashed' },
   apretado: { opacity: 0.6 },
+  // En la computadora: lo que toca a la izquierda, el aro en el medio y el día a la derecha.
+  primeraVista: { flexDirection: 'row' },
+  izquierda: { justifyContent: 'space-between', gap: ESPACIO.grande, paddingTop: ESPACIO.chico },
+  medio: { flex: 1, minWidth: 0 },
+  derecha: { gap: ESPACIO.normal },
+  avisos: { maxWidth: COMPU.una, gap: ESPACIO.grande },
+  abajo: { flexDirection: 'row', alignItems: 'flex-start', gap: ESPACIO.enorme },
+  columnaDeAbajo: { flex: 1, minWidth: 0, gap: ESPACIO.grande },
 }));

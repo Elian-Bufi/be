@@ -21,11 +21,13 @@ import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DEL_DESCANSO } from '../../textos-del-descanso';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
+import { COMPU } from '../compu';
 import { AvisoDelTope } from '../inicio/bloques';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { ESPACIO, estilosPorTema, MARGEN } from '../tema';
 import { Aviso } from '../tarjeta';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { useEjerciciosCambiados } from './cambiados';
 import { HojaDeCambiar } from './cambiar';
 import { CierreDeLaSesion } from './cierre';
@@ -65,6 +67,8 @@ function LaSesion(s: SesionParaDibujar) {
   const { width } = useWindowDimensions();
   const alto = useAltoDeLaVista();
   const [ancho, setAncho] = useState(Math.min(width, 480) - 2 * MARGEN);
+  const compu = useEsCompu();
+  const anchoDelPanel = compu ? COMPU.pie : ancho;
   const [hoja, setHoja] = useState<HojaPropia>(null);
   const [vistaElegida, setVista] = useState<'foto' | 'musculos'>('foto');
   const [corrigiendo, setCorrigiendo] = useState<number | null>(null);
@@ -234,10 +238,11 @@ function LaSesion(s: SesionParaDibujar) {
   const minutosEnGrande = s.cardio !== null && momento === 'cardio' && !s.cardio.cronometro && !s.cardio.registrado && minutosDelCardio !== null;
   const linea = s.cardio ? ['Cardio', ...s.cardio.indicado.split(' · ').slice(minutosEnGrande ? 1 : 0)].join(' · ') : mirada && momento !== 'completo' && momento !== 'descanso' ? lineaDeLaSerie(s, mirada) : null;
   const quieto = momento === 'sin-iniciar' || momento === 'pausada';
-  return (
-    <View style={[estilos.pantalla, alto !== null && { minHeight: alto - RELLENO_DE_ARRIBA - RELLENO_DE_ABAJO + SUBE }]} onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))}>
+  // ─── Los bloques: los mismos en el teléfono y en la computadora, en otro lugar ───
+  const queHayQueSaber = (
+    <>
       <FilaDeEjercicios
-        ancho={ancho}
+        ancho={anchoDelPanel}
         token={token}
         sesionPerdida={sesionPerdida}
         deshabilitada={s.pausada}
@@ -278,18 +283,26 @@ function LaSesion(s: SesionParaDibujar) {
         </View>
       ) : null}
 
-      <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} sobre={sobre} />
+    </>
+  );
+  const laEscena = (
+    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} sobre={sobre} />
 
-      <Herramientas
-        herramientas={[
-          { texto: 'Técnica', conNota: nota !== '' && !notaALaVista, alTocar: () => hacer.abrir({ tipo: 'tecnica', prescriptionId: p.prescriptionId }) },
-          { texto: 'Cambiar', deshabilitada: !s.sePuedeSustituir, alTocar: () => hacer.abrir({ tipo: 'sustituir', prescriptionId: p.prescriptionId }) },
-          { texto: 'Rutina', alTocar: () => hacer.abrir({ tipo: 'rutina' }) },
-          // El cardio es una sola cosa: se mide o se escribe en el panel, sin lista de series.
-          ...(s.cardio ? [] : [{ texto: 'Series', alTocar: () => setHoja('series') }]),
-        ]}
-      />
+  );
+  const lasHerramientas = (
+    <Herramientas
+      herramientas={[
+        { texto: 'Técnica', conNota: nota !== '' && !notaALaVista, alTocar: () => hacer.abrir({ tipo: 'tecnica', prescriptionId: p.prescriptionId }) },
+        { texto: 'Cambiar', deshabilitada: !s.sePuedeSustituir, alTocar: () => hacer.abrir({ tipo: 'sustituir', prescriptionId: p.prescriptionId }) },
+        { texto: 'Rutina', alTocar: () => hacer.abrir({ tipo: 'rutina' }) },
+        // El cardio es una sola cosa: se mide o se escribe en el panel, sin lista de series.
+        ...(s.cardio ? [] : [{ texto: 'Series', alTocar: () => setHoja('series') }]),
+      ]}
+    />
 
+  );
+  const laSerie = (
+    <>
       <NombreDelEjercicio nombre={nombre} enLugarDe={ejecutado ? s.sustitucion.planificado.nombre : null} bloque={bloque} musculos={musculos} linea={linea} mediaId={mediaId} vista={vista} alDarVuelta={() => setVista((v) => (v === 'foto' ? 'musculos' : 'foto'))} s={s} />
 
       {quieto ? (
@@ -305,7 +318,7 @@ function LaSesion(s: SesionParaDibujar) {
           s={s}
           fila={mirada}
           antes={antes}
-          ancho={ancho}
+          ancho={anchoDelPanel}
           alEsfuerzo={() => setHoja('esfuerzo')}
           debajo={
             momento === 'corrige' ? (
@@ -337,6 +350,10 @@ function LaSesion(s: SesionParaDibujar) {
         />
       ) : null}
 
+    </>
+  );
+  const lasHojas = (
+    <>
       <HojaDeLasSeries
         visible={hoja === 'series'}
         alCerrar={cerrarHoja}
@@ -363,6 +380,33 @@ function LaSesion(s: SesionParaDibujar) {
         </>
       ) : null}
       {s.cardio ? <HojaDelCardio visible={hoja === 'cardio'} alCerrar={cerrarHoja} hacer={hacer} indicado={s.cardio.indicado} ocupado={s.ocupado} /> : null}
+    </>
+  );
+  const primeraVista = alto !== null && { minHeight: alto - RELLENO_DE_ARRIBA - RELLENO_DE_ABAJO + SUBE };
+
+  // En la computadora, el ejercicio de un lado y, del otro, todo lo que se escribe, con su botón debajo.
+  if (compu) {
+    return (
+      <View style={[estilos.enLaCompu, primeraVista]}>
+        <View style={estilos.panel}>
+          {queHayQueSaber}
+          <View style={estilos.juntoAlBoton}>
+            {laSerie}
+            {lasHerramientas}
+          </View>
+        </View>
+        <View style={estilos.alLado}>{laEscena}</View>
+        {lasHojas}
+      </View>
+    );
+  }
+  return (
+    <View style={[estilos.pantalla, primeraVista]} onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))}>
+      {queHayQueSaber}
+      {laEscena}
+      {lasHerramientas}
+      {laSerie}
+      {lasHojas}
     </View>
   );
 }
@@ -379,6 +423,12 @@ const estilos = estilosPorTema((C) => ({
   pantalla: { marginTop: -SUBE, gap: 10 },
   nota: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: 10, paddingLeft: 14, paddingRight: 10, borderRadius: 16, borderWidth: 1, borderColor: C.senalBorde, backgroundColor: C.senalVelo },
   textoDeLaNota: { flex: 1 },
+  // Al revés en la pantalla que en el orden de lectura: primero va lo que se hace.
+  enLaCompu: { marginTop: -SUBE, flexDirection: 'row-reverse', gap: COMPU.margen },
+  panel: { width: COMPU.pie, gap: ESPACIO.normal },
+  // Con una ventana alta, los números bajan hasta su botón: se escribe y se registra en el mismo lugar.
+  juntoAlBoton: { marginTop: 'auto', gap: ESPACIO.normal },
+  alLado: { flex: 1, minWidth: 0, justifyContent: 'center' },
   dos: { flexDirection: 'row', gap: ESPACIO.chico },
   mitad: { flex: 1 },
   solo: { alignSelf: 'flex-start' },

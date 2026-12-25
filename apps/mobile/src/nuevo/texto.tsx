@@ -25,6 +25,12 @@ export const CLASES = StyleSheet.create({
   frase: clase(LETRA.tituloFino, 34, 40, -0.035),
   /** La palabra de la frase que importa, en cursiva. */
   realce: clase(LETRA.realce, 39, 40, -0.02),
+  /** Las mismas dos, en una computadora: la frase es lo primero que se lee desde lejos. */
+  fraseGrande: clase(LETRA.tituloFino, 62, 66, -0.035),
+  realceGrande: clase(LETRA.realce, 70, 70, -0.02),
+  /** Las mismas, si el nombre es largo. */
+  fraseMediana: clase(LETRA.tituloFino, 42, 46, -0.03),
+  realceMediana: clase(LETRA.realce, 47, 48, -0.02),
   pantalla: clase(LETRA.titulo, 24, 30, -0.02),
   seccion: clase(LETRA.titulo, 17, 24, -0.01),
   cifra: clase(LETRA.titulo, 24, 26, -0.04),

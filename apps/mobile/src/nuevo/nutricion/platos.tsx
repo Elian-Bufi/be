@@ -64,6 +64,7 @@ export function PlatosDeLaComida({
   alElegir,
   alTocarElCentro,
   diametro,
+  ancho,
   porcion,
   textoDeAntes,
   textoDeDespues,
@@ -76,12 +77,16 @@ export function PlatosDeLaComida({
   /** Tocar el plato del centro abre la receta, igual que su botón. */
   readonly alTocarElCentro?: () => void;
   readonly diametro: number;
+  /** El ancho de su lugar. Sin él ocupa la pantalla de borde a borde, como en el teléfono. */
+  readonly ancho?: number;
   /** La porción que se dibuja alrededor, o `null` si no se puede contar así. */
   readonly porcion: number | null;
   readonly textoDeAntes: string;
   readonly textoDeDespues: string;
 }) {
-  const { width } = useWindowDimensions();
+  const ventana = useWindowDimensions().width;
+  const width = ancho ?? ventana;
+  const alBorde = ancho === undefined ? MARGEN : 0;
   const reducido = useMovimientoReducido();
   const total = opciones.length;
   const paso = diametro / 2 + (diametro * AL_COSTADO) / 2 + ENTRE_PLATOS;
@@ -121,7 +126,7 @@ export function PlatosDeLaComida({
 
   const alto = diametro + AIRE_DEL_PLATO * 2;
   return (
-    <View style={[estilos.escena, { height: alto }]} {...pan.panHandlers}>
+    <View style={[estilos.escena, ancho === undefined && estilos.hastaElBorde, { height: alto }]} {...pan.panHandlers}>
       {opciones.map((o, i) => {
         // Solo los que se ven: el del centro y los dos que asoman. Cada foto que se pide queda anotada en la API.
         if (Math.abs(i - indice) > 1) return null;
@@ -149,8 +154,8 @@ export function PlatosDeLaComida({
       })}
       {total > 1 ? (
         <>
-          <BotonRedondo icono="izquierda" etiqueta={textoDeAntes} alTocar={() => alElegir(indice - 1)} deshabilitado={indice === 0} style={[estilos.flecha, { left: MARGEN, top: alto / 2 - TOQUE / 2 }]} />
-          <BotonRedondo icono="derecha" etiqueta={textoDeDespues} alTocar={() => alElegir(indice + 1)} deshabilitado={indice === total - 1} style={[estilos.flecha, { right: MARGEN, top: alto / 2 - TOQUE / 2 }]} />
+          <BotonRedondo icono="izquierda" etiqueta={textoDeAntes} alTocar={() => alElegir(indice - 1)} deshabilitado={indice === 0} style={[estilos.flecha, { left: alBorde, top: alto / 2 - TOQUE / 2 }]} />
+          <BotonRedondo icono="derecha" etiqueta={textoDeDespues} alTocar={() => alElegir(indice + 1)} deshabilitado={indice === total - 1} style={[estilos.flecha, { right: alBorde, top: alto / 2 - TOQUE / 2 }]} />
         </>
       ) : null}
     </View>
@@ -158,8 +163,9 @@ export function PlatosDeLaComida({
 }
 
 const estilos = estilosPorTema(() => ({
+  escena: { overflow: 'hidden' },
   // De borde a borde: el plato que asoma se corta en el borde de la pantalla.
-  escena: { marginHorizontal: -MARGEN, overflow: 'hidden' },
+  hastaElBorde: { marginHorizontal: -MARGEN },
   plato: { position: 'absolute' },
   flecha: { position: 'absolute', zIndex: 3 },
 }));
