@@ -6,7 +6,7 @@
  */
 import type { INestApplication } from '@nestjs/common';
 import { FavoritasDeEntrenamientoResponseSchema, FavoritasDeNutricionResponseSchema, MAXIMO_DE_FAVORITAS } from '@be/domain';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { administradorListo, adm } from './soporte-administracion';
@@ -34,13 +34,21 @@ const poner = (c: Token, ruta: string, state = 'MARKED') => conSesion(app, c.pro
 const deNutricion = async (c: Token) => FavoritasDeNutricionResponseSchema.parse((await conSesion(app, c.pro.token).get(NUT).expect(200)).body).data;
 const deEntrenamiento = async (c: Token) => FavoritasDeEntrenamientoResponseSchema.parse((await conSesion(app, c.pro.token).get(ENT).expect(200)).body).data;
 
-/** Una receta propia, sin contenido: a la marca le alcanza con saber de quién es. */
-const recetaDe = async (profesionalId: string | null): Promise<string> => (await prisma.receta.create({ data: { profesionalId }, select: { id: true } })).id;
-async function recetaDelRecetario(): Promise<string> {
-  const recetaId = await recetaDe(null);
-  await prisma.recetaDelRecetario.create({ data: { recetaId, claveDeSemilla: `fav-${randomUUID()}`, procedencia: { prueba: true } } });
-  return recetaId;
-}
+/** La versión 1 de una receta, con lo mínimo: a la marca le alcanza con saber de quién es, pero ninguna nace sin ella (DL-119). */
+const versionDe = (recetaId: string, autorId: string | null) => ({ recetaId, numero: 1, nombre: 'De la prueba', porciones: 1, pasos: [], ingredientes: [{}], metodoDeCalculo: 'SUM_SOURCE_PER_100G_V1' as const, resultado: {}, autorId, procedencia: {} });
+const recetaDe = (profesionalId: string): Promise<string> =>
+  prisma.$transaction(async (tx) => {
+    const { id } = await tx.receta.create({ data: { profesionalId }, select: { id: true } });
+    await tx.versionDeReceta.create({ data: versionDe(id, profesionalId) });
+    return id;
+  });
+const recetaDelRecetario = (): Promise<string> =>
+  prisma.$transaction(async (tx) => {
+    const { id } = await tx.receta.create({ data: { profesionalId: null }, select: { id: true } });
+    await tx.recetaDelRecetario.create({ data: { recetaId: id, claveDeSemilla: `fav-${randomUUID()}`, procedencia: { prueba: true } } });
+    await tx.versionDeReceta.create({ data: versionDe(id, null) });
+    return id;
+  });
 const plantillaDeComidas = async (c: Circuito, name: string): Promise<{ id: string; version: string }> => {
   const { data } = (await conSesion(app, c.pro.token).post('/api/v1/nutrition/plan-templates', claveDeIdempotencia()).send({ name, structure: estructura(c.arroz, c.pollo) }).expect(201)).body;
   return { id: data.templateId, version: data.version };
@@ -49,15 +57,20 @@ const plantillaDeEntrenamiento = async (c: CircuitoParaPlanificar, name: string)
   const { data } = (await conSesion(app, c.pro.token).post('/api/v1/training/plan-templates', claveDeIdempotencia()).send({ name, structure: estructuraDeEntrenamiento() }).expect(201)).body;
   return { id: data.templateId, version: data.version };
 };
-/** Una Plantilla de BE solo de esta prueba, con el contenido de una de la semilla, para poder retirarla sin tocar las demás. */
-async function plantillaDeBe(): Promise<string> {
-  const clave = `BE-FAV-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const modelo = await prisma.versionDePlantillaDeBe.findFirstOrThrow({ where: { clave: 'BE-TORSO-PIERNA' }, orderBy: { numero: 'desc' } });
-  await prisma.plantillaDeBeGuardada.create({ data: { clave, procedencia: { prueba: true } } });
-  await prisma.versionDePlantillaDeBe.create({
-    data: { clave, numero: 1, nombre: clave, nombreNormalizado: clave.toLowerCase(), contenido: modelo.contenido as Prisma.InputJsonValue, procedencia: { prueba: true } },
-  });
-  return clave;
+/** Una Plantilla de BE solo de esta prueba, dada de alta por Administración (DL-212), para poder retirarla sin tocar las demás. */
+async function plantillaDeBe(token: string): Promise<string> {
+  const sentadilla = { wger: '615', name: 'Sentadilla trasera con barra', sets: 3, repetitions: 8, oneRepMaxShare: 70, restSeconds: 120, warmUpSets: 2 };
+  const progression = { model: 'LINEAR', loadStep: 2.5, repStep: null, repRange: null, waves: null, deload: null };
+  const content = {
+    name: `Favorita de la prueba ${randomUUID().slice(0, 6)}`,
+    description: 'Una plantilla de la prueba.',
+    split: 'FULL_BODY',
+    daysPerWeek: 2,
+    suggestedDays: 'lun · jue',
+    intensity: 'PERCENT_RM',
+    phases: [{ name: 'Base', purpose: 'Probar la estrella.', weeks: 3, progression, sessions: [{ label: 'A', exercises: [sentadilla] }] }],
+  };
+  return (await adm(app, token).post('/admin/training-templates').set('Idempotency-Key', claveDeIdempotencia()).send({ content }).expect(201)).body.data.key;
 }
 
 describe('API-FAV · Nutrición', () => {
@@ -123,7 +136,10 @@ describe('API-FAV · Nutrición', () => {
   it('TEST-FAV-004: hasta 500 recetas favoritas; la siguiente es 422 TOO_MANY_FAVORITES, exacto aunque se marquen a la vez, y quitar una deja lugar', async () => {
     const c = await circuitoListoParaPlanificar(app, etiqueta());
     const ids = Array.from({ length: MAXIMO_DE_FAVORITAS + 3 }, () => randomUUID());
-    await prisma.receta.createMany({ data: ids.map((id) => ({ id, profesionalId: c.pro.id })) });
+    await prisma.$transaction([
+      prisma.receta.createMany({ data: ids.map((id) => ({ id, profesionalId: c.pro.id })) }),
+      prisma.versionDeReceta.createMany({ data: ids.map((id) => versionDe(id, c.pro.id)) }),
+    ]);
     // Queda lugar para dos, y se marcan cinco a la vez.
     await prisma.recetaFavorita.createMany({ data: ids.slice(0, MAXIMO_DE_FAVORITAS - 2).map((recetaId) => ({ profesionalId: c.pro.id, recetaId })) });
     const respuestas = await simultaneos(5, (i) => poner(c, `${NUT}/recipes/${ids[MAXIMO_DE_FAVORITAS - 2 + i]}`));
@@ -179,7 +195,7 @@ describe('API-FAV · Entrenamiento', () => {
     const administradora = await administradorListo(app, prisma, `fav-${randomUUID().slice(0, 6)}`);
     const c = await circuitoListoParaPlanificarEntrenamiento(app, etiqueta());
     const otro = await circuitoListoParaPlanificarEntrenamiento(app, etiqueta());
-    const clave = await plantillaDeBe();
+    const clave = await plantillaDeBe(administradora.token);
     await poner(c, `${ENT}/base-templates/${clave}`).expect(200);
     await adm(app, administradora.token).post(`/admin/training-templates/${clave}/decisions`).set('Idempotency-Key', claveDeIdempotencia()).send({ decision: 'WITHDRAW', reason: 'De la prueba' }).expect(200);
     expect((await deEntrenamiento(c)).baseTemplateKeys).toEqual([clave]);

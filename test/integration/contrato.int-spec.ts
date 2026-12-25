@@ -1138,7 +1138,11 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
 
   // FAV-01..06 (las favoritas del profesional, DL-251): marcar, listar y quitar una receta, una plantilla de cada área y una
   // de BE; inexistente 404, estado inválido 400, la persona 403 y sin sesión 401.
-  const recetaFavorita = (await prisma.receta.create({ data: { profesionalId: nut.pro.id }, select: { id: true } })).id;
+  const recetaFavorita = await prisma.$transaction(async (tx) => {
+    const { id } = await tx.receta.create({ data: { profesionalId: nut.pro.id }, select: { id: true } });
+    await tx.versionDeReceta.create({ data: { recetaId: id, numero: 1, nombre: 'De la prueba', porciones: 1, pasos: [], ingredientes: [{}], metodoDeCalculo: 'SUM_SOURCE_PER_100G_V1', resultado: {}, autorId: nut.pro.id, procedencia: {} } });
+    return id;
+  });
   await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${recetaFavorita}`).send({ state: 'MARKED' }).expect(200);
   await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${randomUUID()}`).send({ state: 'MARKED' }).expect(404);
   await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${recetaFavorita}`).send({ state: 'FAVORITO' }).expect(400);
