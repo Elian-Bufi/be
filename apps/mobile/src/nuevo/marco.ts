@@ -14,6 +14,9 @@ import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
 import { PantallaDeEvolucionNueva, PantallaDeFotosNueva } from './evolucion/pantalla';
 import { FondoNuevo } from './fondo';
+import { PantallaDeFormulariosNueva } from './formularios/bandeja';
+import { PantallaDeMisHabitosNueva } from './formularios/habitos';
+import { PantallaDeMiSolicitudNueva } from './formularios/solicitud';
 import { PantallaDeInicioNueva } from './inicio/pantalla';
 import { useLetrasDeLaVersionNueva } from './letra';
 import { lugarDelContenidoNuevo } from './lugar';
@@ -68,6 +71,9 @@ export const MARCO_NUEVO = {
   PantallaDeVinculos: PantallaDeVinculosNueva,
   PantallaDeInvitacion: PantallaDeInvitacionNueva,
   PantallaDeConsentimiento: PantallaDePermisosDelVinculo,
+  PantallaDeFormularios: PantallaDeFormulariosNueva,
+  PantallaDeMiSolicitud: PantallaDeMiSolicitudNueva,
+  PantallaDeMisHabitos: PantallaDeMisHabitosNueva,
 } as const;
 
 /**

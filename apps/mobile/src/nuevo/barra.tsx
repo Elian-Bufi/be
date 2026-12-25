@@ -10,7 +10,8 @@
  *   número. El lector lo dice en el nombre del destino;
  * - tocar otra vez Nutrición o Entrenamiento vuelve a «Hoy»;
  * - informa su alto (`alMedir`), con el área segura de abajo adentro, y se oculta con el teclado abierto;
- * - **durante una sesión de entrenamiento**, su lugar es del pie de la sesión (`sesion/pie.tsx`): el botón de lo que toca.
+ * - **durante una sesión de entrenamiento**, su lugar es del pie de la sesión (`sesion/pie.tsx`): el botón de lo que toca;
+ * - **en un formulario**, su lugar es del pie de esa pantalla (`pie-de-la-pantalla.tsx`): «Atrás» y «Seguir».
  */
 import { useEffect } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -25,6 +26,7 @@ import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
 import { Icono, type NombreDeIconoNuevo } from './icono';
 import { BARRA } from './lugar';
 import { medidasDelMarco } from './medidas-del-marco';
+import { PieDeLaPantallaEnLaBarra, usePieVigente } from './pie-de-la-pantalla';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
 import { PieEnLaBarra } from './sesion/pie';
 import { estilosPorTema } from './tema';
@@ -52,12 +54,15 @@ export function BarraNueva({
   const tecladoAbierto = useTecladoAbierto();
   const sesion = useMarcoDeLaSesion();
   const pie = oculta ? null : (sesion?.datos.pie ?? null);
+  const pieVigente = usePieVigente();
+  const deLaPantalla = oculta || pie ? null : pieVigente;
   // Oculta no ocupa lugar: el contenido recupera ese espacio.
-  const sinDibujo = oculta || (tecladoAbierto && pie === null);
+  const sinDibujo = oculta || (tecladoAbierto && pie === null && deLaPantalla === null);
   useEffect(() => {
     if (sinDibujo) alMedir(0);
   }, [sinDibujo, alMedir]);
   if (sesion && pie) return <PieEnLaBarra pie={pie} acciones={sesion.acciones} conTeclado={tecladoAbierto} alMedir={alMedir} />;
+  if (deLaPantalla) return <PieDeLaPantallaEnLaBarra publicado={deLaPantalla} conTeclado={tecladoAbierto} alMedir={alMedir} />;
   if (sinDibujo) return null;
   const { filas } = disposicionDeLaBarra({ anchoDePantalla: width, escalaDeLetra: fontScale, zonas: ZONAS.map((z) => z.zona) });
   return (

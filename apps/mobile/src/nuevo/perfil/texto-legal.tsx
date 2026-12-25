@@ -13,7 +13,7 @@ import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 
-export function TextoLegal({ texto, titulo = C.confirmarDar.leerCompleto }: { readonly texto: TextoDeLaPropuesta; /** Lo que dice la fila: con varios textos, el nombre de cada uno. */ readonly titulo?: string }) {
+export function TextoLegal({ texto, titulo = C.confirmarDar.leerCompleto }: { readonly texto: Pick<TextoDeLaPropuesta, 'id' | 'text' | 'textHash' | 'effectiveFrom'>; /** Lo que dice la fila: con varios textos, el nombre de cada uno. */ readonly titulo?: string }) {
   const [abierto, setAbierto] = useState(false);
   const [encabezado = '', ...parrafos] = texto.text.split('\n\n');
   return (

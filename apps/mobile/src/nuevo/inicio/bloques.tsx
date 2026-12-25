@@ -50,13 +50,14 @@ import { Boton } from '../boton';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { usePedidoEnLaCabecera } from '../pedido-en-la-cabecera';
+import { faltaElA3 } from '../perfil/lecturas';
 import { FilasParaResponder, useParaResponder } from '../perfil/para-responder';
 import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { textoDeLaFalla, type AlPerderLaSesion, type Falla } from './sesion';
 
-export const faltaElA3 = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
+export { faltaElA3 };
 
 // ─── Los estados de una lectura ─────────────────────────────────────────────────────────────────
 

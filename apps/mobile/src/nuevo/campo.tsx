@@ -14,18 +14,39 @@ import { CLASES } from './texto';
 import { COLOR, ESPACIO, estilosPorTema, RADIO, TOQUE } from './tema';
 import { Texto } from './texto';
 
-export function Campo({ etiqueta, ayuda, error, multiline, style, ...resto }: { readonly etiqueta: string; readonly ayuda?: string | null; readonly error?: string | null } & TextInputProps) {
+export function Campo({
+  etiqueta,
+  conEtiqueta = true,
+  ayuda,
+  error,
+  marcado = false,
+  multiline,
+  style,
+  accessibilityLabel,
+  accessibilityHint,
+  ...resto
+}: {
+  readonly etiqueta: string;
+  /** Sin ella a la vista: la pregunta que ya está arriba lo nombra, y el lector lo dice igual. */
+  readonly conEtiqueta?: boolean;
+  readonly ayuda?: string | null;
+  readonly error?: string | null;
+  /** Con el borde de error, si el error lo dice otro renglón. */
+  readonly marcado?: boolean;
+} & TextInputProps) {
   const [enFoco, setEnFoco] = useState(false);
   return (
     <View style={estilos.campo}>
-      <Texto clase="notaFuerte" color="tenue">
-        {etiqueta}
-      </Texto>
+      {conEtiqueta ? (
+        <Texto clase="notaFuerte" color="tenue">
+          {etiqueta}
+        </Texto>
+      ) : null}
       <TextInput
         {...resto}
         multiline={multiline}
-        accessibilityLabel={etiqueta}
-        accessibilityHint={ayuda ?? undefined}
+        accessibilityLabel={accessibilityLabel ?? etiqueta}
+        accessibilityHint={accessibilityHint ?? ayuda ?? undefined}
         onFocus={(e) => {
           setEnFoco(true);
           resto.onFocus?.(e);
@@ -37,7 +58,7 @@ export function Campo({ etiqueta, ayuda, error, multiline, style, ...resto }: { 
         placeholderTextColor={COLOR.tenue}
         selectionColor={COLOR.accion}
         underlineColorAndroid="transparent"
-        style={[CLASES.lectura, estilos.entrada, multiline ? estilos.variosRenglones : null, enFoco && estilos.enFoco, error ? estilos.conError : null, style]}
+        style={[CLASES.lectura, estilos.entrada, multiline ? estilos.variosRenglones : null, enFoco && estilos.enFoco, error || marcado ? estilos.conError : null, style]}
       />
       {error ? (
         <Texto clase="nota" color="error" accessibilityRole="alert">

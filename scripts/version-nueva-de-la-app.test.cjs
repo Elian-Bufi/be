@@ -97,6 +97,8 @@ const COMPARTIDO = {
   '../pantallas/esfuerzo-de-la-sesion': ['EsfuerzoDeLaSesion'],
   '../pantallas/inicio-datos-del-perfil': ['marcaDeCompletarTusDatos'],
   // El cuerpo y sus músculos (DL-081) son las mismas capas; las pinta nuevo/sesion/musculos.tsx.
+  // El formulario es la pantalla de siempre, con sus reglas (el borrador, el envío, la corrección): la nueva la dibuja.
+  '../pantallas/formularios': ['PantallaDeMiSolicitud', 'SolicitudLista', 'SolicitudParaDibujar'],
   '../pantallas/miniaturas-de-la-sesion': ['CUERPO', 'MASCARAS', 'PROPORCION_DEL_CUERPO'],
   '../pantallas/nota-para-tu-profe': ['NotaParaTuProfe'],
   '../pantallas/nutricion-hoy': ['useLecturaDeHoyConOpciones'],
@@ -148,14 +150,14 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeConsentimiento', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeInvitacion', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePerfil', 'PantallaDePlanActual', 'PantallaDeQuienVeQue', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'PantallaDeVinculo', 'PantallaDeVinculos', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeConsentimiento', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFormularios', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeInvitacion', 'PantallaDeMiEvolucion', 'PantallaDeMiSolicitud', 'PantallaDeMisHabitos', 'PantallaDeOpcionDeComida', 'PantallaDePerfil', 'PantallaDePlanActual', 'PantallaDeQuienVeQue', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'PantallaDeVinculo', 'PantallaDeVinculos', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento \} = marco;/);
+  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos \} = marco;/);
   // Cada pantalla pasada se dibuja una sola vez, con la pieza del juego elegido.
   assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
-  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo', 'PantallaDePerfil', 'PantallaDeQuienVeQue', 'PantallaDeVinculo', 'PantallaDeVinculos', 'PantallaDeInvitacion']) {
+  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo', 'PantallaDePerfil', 'PantallaDeQuienVeQue', 'PantallaDeVinculo', 'PantallaDeVinculos', 'PantallaDeInvitacion', 'PantallaDeFormularios', 'PantallaDeMiSolicitud', 'PantallaDeMisHabitos']) {
     assert.equal((APP.match(new RegExp(`<${p}\\s`, 'g')) ?? []).length, 1, p);
   }
   // Los permisos tienen dos entradas: los de un vínculo y «Compartir todo con tus profesionales».

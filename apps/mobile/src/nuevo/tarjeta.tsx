@@ -6,7 +6,7 @@
  *   que queda solo para lo que pide otra persona o para una advertencia.
  * - **`Renglon`**: una fila que se toca entera y lleva a otro lado, con su flecha.
  */
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Icono, type NombreDeIconoNuevo } from './icono';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from './tema';
@@ -42,7 +42,7 @@ export function Aviso({ titulo, texto, icono, senal = false, children }: { reado
           {texto}
         </Texto>
       ) : null}
-      {children ? <View style={estilos.botones}>{children}</View> : null}
+      {Children.toArray(children).length > 0 ? <View style={estilos.botones}>{children}</View> : null}
     </View>
   );
 }

@@ -56,6 +56,19 @@ export async function leerTodas<T>(pedir: (cursor: string | undefined) => Promis
   return { ok: true, datos: todo };
 }
 
+/** El permiso de datos de salud (A3) que falta: la API contesta esto en todo lo que lo necesita. */
+export const faltaElA3 = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
+
+/**
+ * Lo leído, o `sinPermiso` si la API no lo da porque falta el permiso de datos de salud: ahí no hay nada para responder, y
+ * eso se sabe. `undefined`: todavía no se sabe, o la lectura falló.
+ */
+export function loLeido<T, S>(r: Resultado<{ readonly data: T }> | null, sinPermiso: S): T | S | undefined {
+  if (r === null) return undefined;
+  if (r.ok) return r.datos.data;
+  return faltaElA3(r) ? sinPermiso : undefined;
+}
+
 export async function leerQuienVe(cliente: ApiDePerfil, token: string): Promise<Resultado<FotoDePerfil>> {
   const [cuenta, propuesta, vinculos, consentimientos, historia, compartido] = await Promise.all([
     cliente.consultarCuenta(token),
