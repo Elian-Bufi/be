@@ -23,6 +23,7 @@ import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
 import { Icono, type NombreDeIconoNuevo } from './icono';
 import { BARRA } from './lugar';
+import { medidasDelMarco } from './medidas-del-marco';
 import { estilosPorTema } from './tema';
 import { Texto } from './texto';
 
@@ -53,7 +54,11 @@ export function BarraNueva({
   if (tecladoAbierto || oculta) return null;
   const { filas } = disposicionDeLaBarra({ anchoDePantalla: width, escalaDeLetra: fontScale, zonas: ZONAS.map((z) => z.zona) });
   return (
-    <View accessibilityRole="tablist" onLayout={(e) => alMedir(Math.ceil(e.nativeEvent.layout.height))} style={[estilos.barra, { paddingBottom: insets.bottom + BARRA.aire }]}>
+    <View accessibilityRole="tablist" onLayout={(e) => {
+        const alto = Math.ceil(e.nativeEvent.layout.height);
+        alMedir(alto);
+        medidasDelMarco.medirLaBarra(alto);
+      }} style={[estilos.barra, { paddingBottom: insets.bottom + BARRA.aire }]}>
       {filas.map((fila) => (
         <View key={fila.join('-')} style={estilos.fila}>
           {ZONAS.filter((z) => fila.includes(z.zona)).map((z) => {

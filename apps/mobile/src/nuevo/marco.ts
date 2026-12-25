@@ -1,7 +1,8 @@
 /**
  * El marco de la versión nueva: las piezas que App.tsx pone alrededor de cada pantalla (el fondo, la cabecera, la barra de
- * abajo y dónde termina el contenido). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el armado de
- * App.tsx es uno solo para las dos versiones y lo que se cambia es el juego de piezas.
+ * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (por ahora, Inicio). Llevan los mismos nombres que
+ * las de siempre y reciben lo mismo, así el armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el
+ * juego de piezas.
  *
  * El marco nuevo no tiene el desvanecido debajo de la cabecera ni el fundido arriba de la barra: la cabecera marca su
  * borde con una línea fina y la barra no flota.
@@ -11,6 +12,7 @@ import { versionALaVista, type Version } from '../version';
 import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
 import { FondoNuevo } from './fondo';
+import { PantallaDeInicioNueva } from './inicio/pantalla';
 import { useLetrasDeLaVersionNueva } from './letra';
 import { lugarDelContenidoNuevo } from './lugar';
 
@@ -24,6 +26,7 @@ export const MARCO_NUEVO = {
   BarraDeZonas: BarraNueva,
   FundidoSobreLaBarra: SinDibujo,
   lugarDelContenido: lugarDelContenidoNuevo,
+  PantallaDeInicio: PantallaDeInicioNueva,
 } as const;
 
 /**

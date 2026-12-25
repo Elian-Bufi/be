@@ -9,27 +9,33 @@ import {
   ALTO_MINIMO_DE_LA_ESCENA,
   arcosEntre,
   asoma,
+  cajaDeLaHora,
   CORTES_DE_ASOMA,
   cuadroDeInicio,
   diametroDelPlato,
   enLaBanda,
-  enUnHueco,
+  enLaLinea,
   escalaSegunAsoma,
   fraccion,
   frenado,
   giroDeLaHora,
   giroMasCorto,
   horaDeArriba,
+  huecoDeLaHora,
+  LARGO_MINIMO_DEL_ARCO,
   largoDeLaRaya,
   lejosDeArriba,
   lugarDeLaHora,
+  lugaresDeLasHoras,
   medioHueco,
   paradaMasCercana,
+  pisaElRedondel,
   punto,
   radioDeLaMarca,
   rayas,
   separacionMinima,
   separar,
+  sePisan,
   tramosDeAsoma,
   trazoDelArco,
   vueltaDelPunto,
@@ -222,12 +228,24 @@ describe('la línea se abre donde va un plato', () => {
   });
 
   test('una raya que cae en un hueco no se dibuja, y una que no, sí', () => {
-    const huecos = [{ vuelta: 8 / 24, radio: 30 }];
-    expect(enUnHueco(8 / 24, huecos, R)).toBe(true);
-    expect(enUnHueco(8 / 24 + medioHueco(30, R) * 0.9, huecos, R)).toBe(true);
-    expect(enUnHueco(9 / 24, huecos, R)).toBe(false);
-    expect(enUnHueco(8 / 24 + 1, huecos, R)).toBe(true);
-    expect(enUnHueco(0.999, [{ vuelta: 0.001, radio: 30 }], R)).toBe(true);
+    const arcos = arcosEntre([{ vuelta: 8 / 24, radio: 30 }], R);
+    expect(enLaLinea(8 / 24, arcos)).toBe(false);
+    expect(enLaLinea(8 / 24 + medioHueco(30, R) * 0.9, arcos)).toBe(false);
+    expect(enLaLinea(9 / 24, arcos)).toBe(true);
+    expect(enLaLinea(8 / 24 + 1, arcos)).toBe(false);
+    expect(enLaLinea(0.999, arcosEntre([{ vuelta: 0.001, radio: 30 }], R))).toBe(false);
+    // Sin huecos hay línea en toda la vuelta; sin línea, en ninguna.
+    expect(enLaLinea(0, arcosEntre([], R))).toBe(true);
+    expect(enLaLinea(0.3, [])).toBe(false);
+  });
+
+  test('entre dos platos casi pegados no queda un pedacito de línea suelto, ni su raya', () => {
+    const m = medioHueco(30, R);
+    const separados = (puntos: number) => arcosEntre([{ vuelta: 0.3, radio: 30 }, { vuelta: 0.3 + 2 * m + puntos / (2 * Math.PI * R), radio: 30 }], R);
+    expect(separados(LARGO_MINIMO_DEL_ARCO - 1)).toHaveLength(1);
+    expect(separados(LARGO_MINIMO_DEL_ARCO + 1)).toHaveLength(2);
+    expect(enLaLinea(0.3 + m + 4 / (2 * Math.PI * R), separados(LARGO_MINIMO_DEL_ARCO - 1))).toBe(false);
+    expect(enLaLinea(0.3 + m + 4 / (2 * Math.PI * R), separados(LARGO_MINIMO_DEL_ARCO + 1))).toBe(true);
   });
 
   test('un arco de más de media vuelta se marca como arco largo', () => {
@@ -298,5 +316,135 @@ describe('la hora al lado de cada plato', () => {
     cerca(derecha.dy, 0, 1e-9);
     expect(derecha.debajo).toBe(false);
     expect(lugarDeLaHora({ vuelta: 0.75, radio, cuadro, ancho: 1280, alto: 640 }).dx).toBeLessThan(0);
+  });
+});
+
+describe('la línea se abre debajo de la hora de un plato', () => {
+  // Un teléfono de 412 de ancho: al costado no hay lugar, y la hora va debajo del plato.
+  const cuadro = cuadroDeInicio(412, 377);
+  const radio = diametroDelPlato(cuadro.R) / 2;
+  const hora = (vuelta: number) => lugarDeLaHora({ vuelta, radio, cuadro, ancho: 412, alto: 377 });
+
+  test('a la derecha del aro, la línea baja derecha y la hora queda encima: se abre ahí, un poco después del plato', () => {
+    const lugar = hora(0.25);
+    expect(lugar.debajo).toBe(true);
+    const hueco = huecoDeLaHora({ vuelta: 0.25, lugar, cuadro });
+    expect(hueco).not.toBeNull();
+    expect(hueco?.vuelta).toBeGreaterThan(0.25);
+    expect(hueco?.vuelta).toBeLessThan(0.32);
+    // Alcanza para el alto de la hora (9 a cada lado, más el margen), no para su ancho.
+    expect(hueco?.radio).toBeGreaterThanOrEqual(13);
+    expect(hueco?.radio).toBeLessThan(20);
+  });
+
+  test('a la izquierda, lo mismo del otro lado: un poco antes del plato', () => {
+    const hueco = huecoDeLaHora({ vuelta: 0.75, lugar: hora(0.75), cuadro });
+    expect(hueco?.vuelta).toBeLessThan(0.75);
+    expect(hueco?.vuelta).toBeGreaterThan(0.68);
+  });
+
+  test('el hueco de la hora corta el arco y esconde la raya que cae ahí', () => {
+    const hueco = huecoDeLaHora({ vuelta: 0.25, lugar: hora(0.25), cuadro });
+    if (!hueco) throw new Error('se esperaba un hueco');
+    expect(enLaLinea(hueco.vuelta, arcosEntre([hueco], cuadro.R))).toBe(false);
+    expect(enLaLinea(0.5, arcosEntre([hueco], cuadro.R))).toBe(true);
+    const arcos = arcosEntre([hueco], cuadro.R);
+    expect(arcos).toHaveLength(1);
+    expect(arcos[0].desde).toBeGreaterThan(hueco.vuelta);
+  });
+
+  test('si la línea no la toca, no pide hueco', () => {
+    expect(huecoDeLaHora({ vuelta: 0.25, lugar: { dx: 60, dy: 0, debajo: false }, cuadro })).toBeNull();
+    // Abajo del todo, debajo del plato es afuera del aro: la línea queda lejos.
+    expect(huecoDeLaHora({ vuelta: 0.5, lugar: { dx: 0, dy: radio + 30, debajo: true }, cuadro })).toBeNull();
+  });
+});
+
+describe('ninguna hora pisa a otra, a un plato ni a las flechas', () => {
+  // Un día de verdad: cuatro comidas y una sesión. Cada una pasa por el centro, en los tamaños de teléfono que usa BE.
+  const dia = [
+    { clave: 'desayuno', hora: 7.73, escala: 1 },
+    { clave: 'almuerzo', hora: 13.25, escala: 1 },
+    { clave: 'merienda', hora: 17.33, escala: 1 },
+    { clave: 'sesion', hora: 18.7, escala: 0.7 },
+    { clave: 'cena', hora: 20.97, escala: 1 },
+  ];
+  const flechas = (ancho: number, alto: number) => [20, ancho - 64].map((x) => ({ x, y: alto - 44, ancho: 44, alto: 44 }));
+
+  const escena = (ancho: number, alto: number, centro: string, letra = 1) => {
+    const cuadro = cuadroDeInicio(ancho, alto);
+    const diametro = diametroDelPlato(cuadro.R);
+    const montados = separar(dia.map((d) => ({ clave: d.clave, vuelta: d.hora / 24 })), centro, separacionMinima(cuadro.R));
+    const giro = -(montados.find((m) => m.clave === centro)?.vuelta ?? 0);
+    const platos = montados
+      .map((m) => ({ clave: m.clave, vuelta: m.vuelta + giro, radio: (diametro * (dia.find((d) => d.clave === m.clave)?.escala ?? 1)) / 2, conHora: true }))
+      .filter((p) => asoma(p.vuelta) >= 0.5);
+    const q = radioDeLaMarca(cuadro.R);
+    const arriba = [
+      { x: cuadro.cx - q, y: cuadro.cy - cuadro.R - q, ancho: 2 * q, alto: 2 * q },
+      { x: cuadro.cx - 23, y: cuadro.cy - cuadro.R - q - 24, ancho: 46, alto: 18 },
+    ];
+    const estorbos = [...arriba, ...flechas(ancho, alto)];
+    const lugares = lugaresDeLasHoras({ platos, cuadro, ancho, alto, estorbos, letra });
+    return { cuadro, platos, estorbos, lugares };
+  };
+
+  const TAMANOS: [number, number][] = [[360, 252], [375, 252], [375, 300], [393, 320], [412, 330], [412, 377], [430, 390]];
+
+  test.each(TAMANOS)('en una escena de %i por %i, con cualquiera en el centro', (ancho, alto) => {
+    for (const { clave: centro } of dia) {
+      for (const letra of [1, 1.3]) {
+        const { cuadro, platos, estorbos, lugares } = escena(ancho, alto, centro, letra);
+        const cajas = [...lugares].map(([clave, lugar]) => {
+          const plato = platos.find((p) => p.clave === clave);
+          if (!plato) throw new Error('una hora sin plato');
+          const p = punto(cuadro.cx, cuadro.cy, cuadro.R, plato.vuelta);
+          return { clave, caja: cajaDeLaHora(p.x, p.y, lugar, letra) };
+        });
+        cajas.forEach(({ clave, caja }, i) => {
+          expect(caja.x).toBeGreaterThanOrEqual(0);
+          expect(caja.x + caja.ancho).toBeLessThanOrEqual(ancho);
+          expect(caja.y + caja.alto).toBeLessThanOrEqual(alto);
+          expect(estorbos.some((o) => sePisan(caja, o))).toBe(false);
+          expect(cajas.some((o, j) => j !== i && sePisan(caja, o.caja))).toBe(false);
+          for (const o of platos) {
+            if (o.clave === clave) continue;
+            const p = punto(cuadro.cx, cuadro.cy, cuadro.R, o.vuelta);
+            expect(pisaElRedondel(caja, p.x, p.y, o.radio)).toBe(false);
+          }
+        });
+        // Buscar lugar no es esconder: con la letra a su tamaño, todas lo encuentran.
+        if (letra === 1) expect(lugares.size).toBe(platos.length);
+      }
+    }
+  });
+
+  test('con lugar de sobra, cada una va donde siempre', () => {
+    const cuadro = cuadroDeInicio(1280, 640);
+    const radio = diametroDelPlato(cuadro.R) / 2;
+    const lugares = lugaresDeLasHoras({ platos: [{ clave: 'a', vuelta: 0.25, radio, conHora: true }], cuadro, ancho: 1280, alto: 640 });
+    expect(lugares.get('a')).toEqual(lugarDeLaHora({ vuelta: 0.25, radio, cuadro, ancho: 1280, alto: 640 }));
+  });
+
+  test('un plato sin hora no la lleva, pero las otras lo esquivan', () => {
+    const cuadro = cuadroDeInicio(412, 330);
+    const radio = diametroDelPlato(cuadro.R) / 2;
+    const platos = [
+      { clave: 'a', vuelta: 0.5, radio, conHora: true },
+      { clave: 'b', vuelta: 0.56, radio, conHora: false },
+    ];
+    const lugares = lugaresDeLasHoras({ platos, cuadro, ancho: 412, alto: 330 });
+    expect(lugares.has('b')).toBe(false);
+    const lugar = lugares.get('a');
+    if (!lugar) throw new Error('se esperaba la hora de «a»');
+    const a = punto(cuadro.cx, cuadro.cy, cuadro.R, 0.5);
+    const b = punto(cuadro.cx, cuadro.cy, cuadro.R, 0.56);
+    expect(pisaElRedondel(cajaDeLaHora(a.x, a.y, lugar), b.x, b.y, radio)).toBe(false);
+  });
+
+  test('si no hay ningún lugar libre, no se escribe', () => {
+    const cuadro = cuadroDeInicio(412, 330);
+    const lugares = lugaresDeLasHoras({ platos: [{ clave: 'a', vuelta: 0.25, radio: 21, conHora: true }], cuadro, ancho: 412, alto: 330, estorbos: [{ x: 0, y: 0, ancho: 412, alto: 330 }] });
+    expect(lugares.size).toBe(0);
   });
 });

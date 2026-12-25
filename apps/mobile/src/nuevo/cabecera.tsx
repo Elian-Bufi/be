@@ -29,6 +29,7 @@ import { PALETAS_NUEVAS } from '../tema';
 import { useTituloDeLaCabecera, type TituloCompartido } from '../titulo-en-la-cabecera';
 import { HojaDeAyuda } from '../ui';
 import { Icono } from './icono';
+import { medidasDelMarco } from './medidas-del-marco';
 import { usePedidoVigente } from './pedido-en-la-cabecera';
 import { estilosPorTema, MARGEN, TOQUE } from './tema';
 import { Texto } from './texto';
@@ -69,7 +70,7 @@ export function CabeceraNueva({
   const insets = useSafeAreaInsets();
   const barraDelSistema = Platform.OS === 'web' ? insets.top : Constants.statusBarHeight;
   return (
-    <View style={{ paddingTop: barraDelSistema + 2 }}>
+    <View onLayout={(e) => medidasDelMarco.medirLaCabecera(e.nativeEvent.layout.height)} style={{ paddingTop: barraDelSistema + 2 }}>
       {/* En el iPhone, la app instalada recibe la hora y la batería siempre en blanco: en Claro, esa franja queda en Azul noche. */}
       {Platform.OS === 'web' && tema === 'claro' && barraDelSistema > 0 ? <View pointerEvents="none" style={[estilos.franja, { height: barraDelSistema, backgroundColor: PALETAS_NUEVAS['azul-noche'].fondo }]} /> : null}
       <View style={estilos.fila}>

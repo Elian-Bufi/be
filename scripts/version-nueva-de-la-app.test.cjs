@@ -4,18 +4,21 @@
  *
  * - **La de siempre no depende de la nueva.** Lo nuevo vive en `apps/mobile/src/nuevo/`, y fuera de esa carpeta solo
  *   App.tsx lo importa, por una sola puerta (`nuevo/marco.ts`). Borrar la carpeta deja a la de siempre como estaba.
- * - **La nueva no se pinta con los colores de la de siempre.** Sus piezas no importan la paleta ni los estilos viejos; lo
- *   poco que todavía toman prestado con el aspecto de siempre está listado acá, pieza por pieza: es lo que falta pasar.
+ * - **La nueva no se pinta con los colores de la de siempre.** Sus piezas no importan la paleta ni los estilos viejos. Todo
+ *   lo que toman de un archivo de pantalla de la de siempre está listado acá, nombre por nombre, en una de dos listas: lo
+ *   que todavía se dibuja con el aspecto de siempre (es lo que falta pasar) y lo que las dos versiones comparten a
+ *   propósito (lecturas, escrituras y textos). Un nombre nuevo no entra sin que alguien decida en cuál va.
  * - **El marco es uno solo.** Las dos versiones entregan las mismas piezas, con los mismos nombres, y App.tsx elige un
- *   juego o el otro: la nueva, solo si es la que está a la vista y hay sesión.
+ *   juego o el otro: la nueva, solo si es la que está a la vista y hay sesión. Las pantallas que ya se pasaron (Inicio)
+ *   son piezas del mismo juego.
  * - **Arranca en la de siempre**, y la persona la cambia en Perfil.
  * - **Las piezas nuevas respetan las trampas ya conocidas de la app** (`para-el-lector`, `preguntas`, `fondo-dibujado`).
  *
  * Uso: node --test scripts/version-nueva-de-la-app.test.cjs
  */
 const assert = require('node:assert/strict');
-const { readFileSync, readdirSync, statSync } = require('node:fs');
-const { join, relative } = require('node:path');
+const { existsSync, readFileSync, readdirSync, statSync } = require('node:fs');
+const { dirname, join, relative } = require('node:path');
 const test = require('node:test');
 
 const APK = join(__dirname, '..', 'apps/mobile');
@@ -48,29 +51,71 @@ test('fuera de src/nuevo, solo App.tsx importa lo nuevo, y por una sola puerta',
   assert.deepEqual(deLoNuevo, [{ de: './src/nuevo/marco', nombres: ['MARCO_NUEVO', 'useVersionALaVista'] }]);
 });
 
-/** Lo que las piezas nuevas todavía toman de la de siempre con su aspecto de siempre. Achicar esta lista es el trabajo. */
+/**
+ * Lo que las piezas nuevas todavía DIBUJAN con el aspecto de siempre. Achicar esta lista es el trabajo: cada nombre es una
+ * pieza que falta pasar.
+ */
 const PRESTADO = {
   '../ui': ['HojaDeAyuda'],
   '../estados': ['LineaDeActualizacion'],
+  // La sesión de Inicio: el aviso de «tenés otra en curso» y la pregunta antes de dejarla incompleta (el cuadro del sistema).
+  '../pantallas/entrenamiento': ['AvisoDeEntrenamientoEnCurso', 'useDejarIncompleto'],
+  // «Cómo estás hoy»: los pasos, el peso y el sueño del día.
+  '../pantallas/inicio-registro-diario': ['RegistroDiarioDeHoy'],
+};
+
+/**
+ * Lo que toman de archivos de pantalla de la de siempre y no dibuja nada: lecturas, escrituras, marcas guardadas, textos y
+ * tipos. Es a propósito: con las mismas lecturas y las mismas claves, cambiar de versión no vuelve a pedir lo ya leído, y
+ * una comida se registra con el mismo comando en las dos.
+ */
+const COMPARTIDO = {
+  '../apariencia': ['useApariencia'],
+  '../barra-de-zonas': ['useTecladoAbierto'],
+  '../cabecera': ['TEXTO_DE_LA_AYUDA'],
+  '../compartir': ['marcaDeLaTarjeta'],
+  '../guia-en-la-pantalla': ['useGuiaVigente'],
+  // La familia de íconos es una sola: la nueva la dibuja con su propio componente (nuevo/icono.tsx).
+  '../icono': ['DibujoDeIcono', 'NombreDeIcono'],
+  '../pantallas/barritas-del-dia': ['textosDeLoQueNoSuma'],
+  '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'useAbrirOcurrencia'],
+  '../pantallas/inicio-datos-del-perfil': ['marcaDeCompletarTusDatos'],
+  '../pantallas/nutricion-hoy': ['useLecturaDeHoyConOpciones'],
+  '../pantallas/registro-rapido': ['aRegistroRapido'],
+  '../registro-de-comidas': ['ahoraEnElServidor', 'rectificarCantidades', 'registrarComida'],
+  '../titulo-en-la-cabecera': ['TituloCompartido', 'useTituloDeLaCabecera', 'useTituloFijo'],
 };
 
 test('las piezas nuevas no se pintan con la paleta ni los estilos de siempre', () => {
-  assert.ok(NUEVAS.length >= 10, `se leyeron ${NUEVAS.length} piezas`);
-  const prestado = {};
+  assert.ok(NUEVAS.length >= 20, `se leyeron ${NUEVAS.length} piezas`);
+  const tomado = {};
   for (const ruta of NUEVAS) {
     for (const { de, nombres } of importaciones(codigo(ruta))) {
-      const modulo = de.replace(/^(\.\.\/)+/, '../');
+      // Solo lo que sale de la carpeta nueva: '../tema' desde nuevo/aro/ es el tema nuevo, y desde nuevo/, el de siempre.
+      if (!de.startsWith('.')) continue;
+      const destino = join(dirname(ruta), de);
+      if (destino.startsWith(NUEVO)) continue;
+      const modulo = `../${relative(SRC, destino).replaceAll('\\', '/')}`;
       if (modulo === '../tema') {
         // De `tema.ts` se toman las paletas nuevas, sus tipos y el tema vigente: nunca `COLOR`, `PALETAS` ni los estilos viejos.
         for (const n of nombres) assert.match(n, /^(PALETAS_NUEVAS|PaletaNueva|Tema|temaVigente|TEMAS)$/, `${corto(ruta)} toma ${n} de tema.ts`);
       }
-      if (modulo === '../ui' || modulo === '../estados' || modulo === '../receta-de-vidrio' || modulo === '../fondo-de-la-app') {
-        (prestado[modulo] ??= new Set()).add(...nombres);
-      }
-      if (modulo === '../icono') for (const n of nombres) assert.match(n, /^(DibujoDeIcono|NombreDeIcono|TamanoDeIcono)$/, `${corto(ruta)} toma ${n} de icono.tsx: el ícono nuevo es nuevo/icono.tsx`);
+      // Las recetas de estilo de la de siempre no se usan: ni el vidrio ni el fondo.
+      assert.doesNotMatch(modulo, /^\.\.\/(receta-de-vidrio|fondo-de-la-app)$/, `${corto(ruta)} toma estilos de ${modulo}`);
+      // Todo lo que viene de un archivo de pantalla (.tsx) de la de siempre queda anotado, nombre por nombre.
+      if (!existsSync(`${destino}.tsx`)) continue;
+      for (const n of nombres) (tomado[modulo] ??= new Set()).add(n);
     }
   }
-  assert.deepEqual(Object.fromEntries(Object.entries(prestado).map(([m, s]) => [m, [...s].sort()])), PRESTADO);
+  const anotado = {};
+  for (const lista of [PRESTADO, COMPARTIDO]) {
+    for (const [modulo, nombres] of Object.entries(lista)) (anotado[modulo] ??= []).push(...nombres);
+  }
+  const enOrden = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)).map(([m, ns]) => [m, [...ns].sort()]));
+  assert.deepEqual(enOrden(tomado), enOrden(anotado), 'lo que las piezas nuevas toman de la de siempre no coincide con las dos listas');
+  for (const [modulo, nombres] of Object.entries(PRESTADO)) {
+    for (const n of nombres) assert.ok(!(COMPARTIDO[modulo] ?? []).includes(n), `${modulo}: ${n} está en las dos listas`);
+  }
 });
 
 test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.tsx elige el juego', () => {
@@ -80,11 +125,13 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeInicio', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, lugarDelContenido \} = marco;/);
+  assert.match(APP, /const \{ Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, lugarDelContenido, PantallaDeInicio \} = marco;/);
+  // La pantalla de Inicio se dibuja una sola vez, con la pieza del juego elegido.
+  assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
   // Las piezas se eligen antes de usarlas, y el armado no pregunta por la versión en ningún otro lado.
   assert.ok(APP.indexOf('} = marco;') < APP.indexOf('const lugar = lugarDelContenido('));
   assert.equal((APP.match(/versionALaVista === /g) ?? []).length, 1, 'App.tsx mira la versión en un solo lugar');
@@ -122,4 +169,24 @@ test('las piezas nuevas respetan las trampas conocidas de la app', () => {
     assert.doesNotMatch(t, /from 'expo-haptics'/, `${donde}: los toques van por src/haptica.ts`);
     assert.doesNotMatch(t, /#[0-9a-fA-F]{6}\b|rgba?\(|hsla?\(/, `${donde}: los colores viven en tema.ts`);
   }
+});
+
+test('la capa que gira del aro no se queda con los toques de lo que tiene alrededor', () => {
+  // Es un cuadrado más grande que el aro: girado, una esquina queda sobre la tira de la semana. Sin `box-none`, tocar
+  // ese día no hacía nada (se vio probando en el navegador; con el dedo pasa igual).
+  const aro = readFileSync(join(NUEVO, 'aro/aro.tsx'), 'utf8');
+  const capas = aro.match(/<Animated\.View[^>]*transform: \[\{ rotate: rotacion \}\][^>]*>/g) ?? [];
+  assert.equal(capas.length, 1, 'se esperaba una sola capa que gira');
+  assert.match(capas[0], /pointerEvents="box-none"/);
+});
+
+test('el arrastre del aro mira dónde apoyó el dedo, no el punto del gesto ya tomado', () => {
+  // `x0` e `y0` de un PanResponder valen cero hasta que el gesto se toma: preguntar por ellos antes hacía que el aro
+  // nunca girara con el dedo.
+  const aro = readFileSync(join(NUEVO, 'aro/aro.tsx'), 'utf8');
+  const pregunta = /onMoveShouldSetPanResponder: \(_e, g\) => \{([\s\S]*?)\n      \},/.exec(aro);
+  assert.ok(pregunta, 'no se encontró onMoveShouldSetPanResponder');
+  const cuerpo = sinComentarios(pregunta[1]);
+  assert.doesNotMatch(cuerpo, /g\.x0|g\.y0/);
+  assert.match(cuerpo, /g\.moveX - g\.dx, g\.moveY - g\.dy/);
 });

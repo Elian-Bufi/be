@@ -7,13 +7,15 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useApariencia } from '../contexto-de-apariencia';
 import { pintarLaPagina } from '../fondo-dibujado';
+import { medidasDelMarco } from './medidas-del-marco';
 import { estilosPorTema, COLOR } from './tema';
 
 export function FondoNuevo() {
   const { tema } = useApariencia();
   const color = COLOR.fondo;
   useEffect(() => pintarLaPagina(color), [color, tema]);
-  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={estilos.fondo} />;
+  // Ocupa la raíz entera: su alto es el de la pantalla, y lo avisa para quien llena la vista justa (`medidas-del-marco.ts`).
+  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => medidasDelMarco.medirLaRaiz(e.nativeEvent.layout.height)} style={estilos.fondo} />;
 }
 
 const estilos = estilosPorTema((C) => ({

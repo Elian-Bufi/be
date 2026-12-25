@@ -156,8 +156,11 @@ export interface Arco {
 
 /**
  * La línea del aro, partida en los arcos que quedan entre los huecos de lo que va montado. Sin huecos, es la vuelta entera.
- * Los huecos que se tocan se unen.
+ * Los huecos que se tocan se unen. Un arco que quedaría más corto que `LARGO_MINIMO_DEL_ARCO` no se devuelve: entre dos
+ * platos casi pegados se vería como una mancha y no como la línea.
  */
+export const LARGO_MINIMO_DEL_ARCO = 16;
+
 export function arcosEntre(huecos: readonly Hueco[], R: number): Arco[] {
   const tramos = huecos
     .map((h) => ({ a: fraccion(h.vuelta) - medioHueco(h.radio, R), b: fraccion(h.vuelta) + medioHueco(h.radio, R) }))
@@ -177,18 +180,16 @@ export function arcosEntre(huecos: readonly Hueco[], R: number): Arco[] {
     unidos[0].b = Math.max(unidos[0].b, ultimo.b - 1);
   }
   if (unidos.length === 1 && unidos[0].b - unidos[0].a >= 1) return [];
-  return unidos.map((t, i) => {
-    const sigue = unidos[(i + 1) % unidos.length];
-    return { desde: t.b, hasta: i + 1 < unidos.length ? sigue.a : sigue.a + 1 };
-  });
+  return unidos
+    .map((t, i) => {
+      const sigue = unidos[(i + 1) % unidos.length];
+      return { desde: t.b, hasta: i + 1 < unidos.length ? sigue.a : sigue.a + 1 };
+    })
+    .filter((arco) => (arco.hasta - arco.desde) * VUELTA * R >= LARGO_MINIMO_DEL_ARCO);
 }
 
-/** Si una vuelta cae adentro de alguno de los huecos. */
-export const enUnHueco = (vuelta: number, huecos: readonly Hueco[], R: number): boolean =>
-  huecos.some((h) => {
-    const d = fraccion(vuelta - h.vuelta);
-    return Math.min(d, 1 - d) < medioHueco(h.radio, R);
-  });
+/** Si en esa vuelta hay línea: las rayas y el punto de ahora solo van sobre ella. */
+export const enLaLinea = (vuelta: number, arcos: readonly Arco[]): boolean => arcos.some((a) => fraccion(vuelta - a.desde) <= a.hasta - a.desde);
 
 /** El trazo de un arco de la línea, para un `Path`: en el sentido del reloj, de `desde` a `hasta`. */
 export function trazoDelArco(cx: number, cy: number, R: number, arco: Arco): string {
@@ -264,4 +265,126 @@ export function lugarDeLaHora({ vuelta, radio, cuadro, ancho, alto }: { vuelta: 
   if (seSale) return { dx: (s < 0 ? -1 : 1) * (radio + 28), dy: 0, debajo: false };
   if (debajo) return { dx: 0, dy: radio + 12, debajo: true };
   return { dx: s * (radio + 33), dy: -k * (radio + 21), debajo: false };
+}
+
+/** Medio ancho y medio alto de una hora escrita («13:09»), en puntos, con la letra a su tamaño. */
+const MEDIA_HORA_DE_ANCHO = 23;
+const MEDIA_HORA_DE_ALTO = 9;
+/** El aire que la línea del aro le deja a una hora. */
+const AIRE_DE_LA_LINEA = 4;
+
+/**
+ * El hueco que la hora de un plato le pide a la línea del aro cuando la línea le pasa por atrás: así la hora se lee sobre
+ * el fondo, sin una caja que la tape. `null` si la línea no la toca. `vuelta` es la del plato en la pantalla (0 arriba),
+ * y la del hueco también. `letra` es cuánto agranda la persona la letra del teléfono.
+ */
+export function huecoDeLaHora({ vuelta, lugar, cuadro, letra = 1 }: { vuelta: number; lugar: LugarDeLaHora; cuadro: Cuadro; letra?: number }): Hueco | null {
+  if (cuadro.R <= 0) return null;
+  const plato = punto(0, 0, cuadro.R, vuelta);
+  const x = plato.x + lugar.dx;
+  const y = plato.y + lugar.dy;
+  const medioAncho = MEDIA_HORA_DE_ANCHO * letra + AIRE_DE_LA_LINEA;
+  const medioAlto = MEDIA_HORA_DE_ALTO * letra + AIRE_DE_LA_LINEA;
+  // Se recorre la línea de a medio punto alrededor de la hora, y se anota qué tramo le cae encima.
+  const donde = Math.atan2(x, -y) / VUELTA;
+  const paso = 0.5 / (VUELTA * cuadro.R);
+  const pasos = Math.min(Math.floor(0.5 / paso), Math.ceil((medioAncho + medioAlto) * 2));
+  let primero: number | null = null;
+  let ultimo = 0;
+  for (let i = -pasos; i <= pasos; i += 1) {
+    const q = punto(0, 0, cuadro.R, donde + i * paso);
+    if (Math.abs(q.x - x) > medioAncho || Math.abs(q.y - y) > medioAlto) continue;
+    primero ??= i;
+    ultimo = i;
+  }
+  if (primero === null) return null;
+  const mitad = ((ultimo - primero) / 2 + 1) * paso;
+  return { vuelta: fraccion(donde + ((primero + ultimo) / 2) * paso), radio: 2 * cuadro.R * Math.sin((mitad * VUELTA) / 2) };
+}
+
+/** Una caja de la escena: una hora escrita, una flecha. */
+export interface Caja {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+}
+
+export const sePisan = (a: Caja, b: Caja, aire = 0): boolean =>
+  a.x < b.x + b.ancho + aire && b.x < a.x + a.ancho + aire && a.y < b.y + b.alto + aire && b.y < a.y + a.alto + aire;
+
+/** Si una caja toca un redondel. */
+export const pisaElRedondel = (c: Caja, x: number, y: number, radio: number): boolean =>
+  Math.hypot(Math.max(c.x - x, 0, x - (c.x + c.ancho)), Math.max(c.y - y, 0, y - (c.y + c.alto))) < radio;
+
+/** La caja que ocupa la hora de un plato que está en `(x, y)`. */
+export const cajaDeLaHora = (x: number, y: number, lugar: LugarDeLaHora, letra = 1): Caja => ({
+  x: x + lugar.dx - MEDIA_HORA_DE_ANCHO * letra,
+  y: y + lugar.dy - MEDIA_HORA_DE_ALTO * letra,
+  ancho: 2 * MEDIA_HORA_DE_ANCHO * letra,
+  alto: 2 * MEDIA_HORA_DE_ALTO * letra,
+});
+
+export interface PlatoEnLaEscena<K extends string = string> {
+  readonly clave: K;
+  /** Dónde está en la pantalla, en vueltas (0 arriba). */
+  readonly vuelta: number;
+  readonly radio: number;
+  readonly conHora: boolean;
+}
+
+/** Cuánto puede asomar una hora por encima de la escena: ahí arriba está la semana. */
+const ASOMA_POR_ARRIBA = 6;
+
+/**
+ * Dónde va la hora de cada plato sin pisar otro plato, otra hora, la marca de arriba ni las flechas. Cada una prueba
+ * primero su lugar de siempre (`lugarDeLaHora`) y después los otros lados del plato. La que no encuentra lugar no se
+ * escribe: esa hora está igual en la lista de abajo y en lo que lee el lector de pantalla.
+ */
+export function lugaresDeLasHoras<K extends string>({
+  platos,
+  cuadro,
+  ancho,
+  alto,
+  estorbos = [],
+  letra = 1,
+}: {
+  platos: readonly PlatoEnLaEscena<K>[];
+  cuadro: Cuadro;
+  ancho: number;
+  alto: number;
+  estorbos?: readonly Caja[];
+  letra?: number;
+}): Map<K, LugarDeLaHora> {
+  const enLaEscena = platos.map((p) => ({ ...p, ...punto(cuadro.cx, cuadro.cy, cuadro.R, p.vuelta) }));
+  const ocupado: Caja[] = [...estorbos];
+  const lugares = new Map<K, LugarDeLaHora>();
+  // Elige primero la de más cerca de arriba, que es la que acompaña a lo que se está mirando.
+  const porCercania = enLaEscena.filter((p) => p.conHora).sort((a, b) => lejosDeArriba(a.vuelta) - lejosDeArriba(b.vuelta));
+  const masAncho = MEDIA_HORA_DE_ANCHO * (letra - 1);
+  const masAlto = MEDIA_HORA_DE_ALTO * (letra - 1);
+  for (const p of porCercania) {
+    const s = Math.sin(p.vuelta * VUELTA);
+    const k = Math.cos(p.vuelta * VUELTA);
+    const afuera = s < 0 ? -1 : 1;
+    const deSiempre = lugarDeLaHora({ vuelta: p.vuelta, radio: p.radio, cuadro, ancho, alto });
+    const candidatos: LugarDeLaHora[] = [
+      { ...deSiempre, dx: deSiempre.dx + Math.sign(Math.round(deSiempre.dx)) * masAncho, dy: deSiempre.dy + Math.sign(Math.round(deSiempre.dy)) * masAlto },
+      { dx: s * (p.radio + 33 + masAncho), dy: -k * (p.radio + 21 + masAlto), debajo: false },
+      { dx: 0, dy: p.radio + 12 + masAlto, debajo: true },
+      { dx: afuera * (p.radio + 28 + masAncho), dy: 0, debajo: false },
+      { dx: -afuera * (p.radio + 28 + masAncho), dy: 0, debajo: false },
+      { dx: 0, dy: -(p.radio + 12 + masAlto), debajo: false },
+    ];
+    const libre = candidatos.find((lugar) => {
+      const caja = cajaDeLaHora(p.x, p.y, lugar, letra);
+      if (caja.x < 2 || caja.x + caja.ancho > ancho - 2 || caja.y < -ASOMA_POR_ARRIBA || caja.y + caja.alto > alto - 1) return false;
+      if (ocupado.some((o) => sePisan(caja, o, 3))) return false;
+      return !enLaEscena.some((o) => o.clave !== p.clave && pisaElRedondel(caja, o.x, o.y, o.radio + 2));
+    });
+    if (!libre) continue;
+    lugares.set(p.clave, libre);
+    ocupado.push(cajaDeLaHora(p.x, p.y, libre, letra));
+  }
+  return lugares;
 }
