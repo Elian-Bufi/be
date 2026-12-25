@@ -55,6 +55,26 @@ describe('las fotos de perfil en la APK', () => {
     expect(pedidos).toHaveLength(1);
   });
 
+  test('con el reloj del teléfono adelantado, la foto se ve y no se vuelve a pedir sin parar', async () => {
+    // La ruta vence a las 12:15 del servidor, y el teléfono dice 15:00: para él ya venció.
+    const { fotos, pedidos, soltar, pasar } = preparar(() => [foto(A, '2026-12-03T12:15:00.000Z')]);
+    pasar(3 * 60 * 60_000);
+    fotos.pedir('t', A);
+    await soltar();
+    expect(fotos.estado('t', A).tipo).toBe('lista');
+    for (let i = 0; i < 20; i++) {
+      fotos.pedir('t', A);
+      await soltar();
+    }
+    expect(pedidos).toHaveLength(1);
+    // Pasado el medio minuto, otra sola vez.
+    pasar(31_000);
+    fotos.pedir('t', A);
+    fotos.pedir('t', A);
+    await soltar();
+    expect(pedidos).toHaveLength(2);
+  });
+
   test('un minuto antes de que venza la ruta, se vuelve a pedir; una lectura que falló, al rato', async () => {
     let falla = true;
     const { fotos, pedidos, soltar, pasar } = preparar(() => (falla ? null : [foto(A, '2026-12-03T12:15:00.000Z')]));

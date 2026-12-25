@@ -17,6 +17,7 @@ import { api, nuevaClaveDeIdempotencia } from './api';
 import { crearFotosDePerfil, cuadradoDelCentro, type EstadoDeLaFoto } from './fotos-de-perfil';
 import { Icono } from './icono';
 import { preguntar } from './preguntas';
+import { relojDelServidor } from './reloj-del-servidor';
 import { COLOR, estilosPorTema } from './tema';
 import { Boton } from './ui';
 
@@ -45,7 +46,7 @@ export const TEXTOS_DE_LA_FOTO = {
 } as const;
 
 /** Las fotos de este proceso: una lectura para los avatares del mismo momento (`fotos-de-perfil.ts`). */
-const fotos = crearFotosDePerfil({ pedir: (token, ids) => api.fotosDePerfil(token, ids), urlDe: (ruta) => api.urlDe(ruta), ahoraMs: () => Date.now() });
+const fotos = crearFotosDePerfil({ pedir: (token, ids) => api.fotosDePerfil(token, ids), urlDe: (ruta) => api.urlDe(ruta), ahoraMs: () => relojDelServidor.ahora() });
 
 /** La foto de perfil de `identidad`, pedida al dibujarse. Sin identidad: sin foto. */
 export function useFotoDePerfil(token: string | null, identidad: string | null | undefined): EstadoDeLaFoto {
