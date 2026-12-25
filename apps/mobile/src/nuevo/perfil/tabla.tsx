@@ -15,7 +15,7 @@ import { Texto } from '../texto';
 import { Avatar } from './avatar';
 import { enFrases } from './llaves';
 import { estadoDeLaMarca, Marca, type EstadoDeLaMarca } from './marca';
-import { caminoPara, deACuatro, filasDeLaTabla, iconoDeLaFila, nombreDeLaFila, nombresDeLasColumnas, type FilaDeDatos, type LoQueVe, type Profesional } from './quien-ve';
+import { caminoPara, deACuatro, filasDeLaTabla, iconoDeLaFila, nombreDeLaFila, nombresDeLasColumnas, type FilaDeDatos, type LoQueVe, type Profesional, unSoloPunto } from './quien-ve';
 
 export function Tabla({
   token,
@@ -40,7 +40,7 @@ export function Tabla({
           <View style={[estilos.fila, estilos.primera]}>
             <View style={estilos.rotulo} />
             {tanda.map(({ p, corto }) => (
-              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.nombre}. Abre todo lo que ve`} onPress={() => verProfesional(p)} style={({ pressed }) => [estilos.celda, pressed && estilos.apretada]}>
+              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={unSoloPunto(`${p.nombre}. Abre todo lo que ve`)} onPress={() => verProfesional(p)} style={({ pressed }) => [estilos.celda, pressed && estilos.apretada]}>
                 <Avatar token={token} identidad={p.id} nombre={p.nombre} diametro={40} />
                 <Texto clase="zona" numberOfLines={1} style={estilos.corto}>
                   {corto}

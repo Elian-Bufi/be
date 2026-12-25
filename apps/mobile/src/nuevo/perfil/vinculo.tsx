@@ -272,7 +272,7 @@ function LoAcordado({ v, area, ir, cerrar }: { readonly v: Detalle; readonly are
 
 const estilos = estilosPorTema((C) => ({
   dos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
-  parejo: { flexGrow: 1, flexBasis: 140 },
+  parejo: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   motivos: { gap: ESPACIO.chico },
   dato: { flexDirection: 'row', alignItems: 'baseline', gap: ESPACIO.normal, paddingVertical: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },
   valor: { flex: 1, textAlign: 'right' },

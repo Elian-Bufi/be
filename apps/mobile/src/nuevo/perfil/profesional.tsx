@@ -9,7 +9,7 @@
  *   en pausa, por ejemplo), y se dice.
  * - **Quien ya no te acompaña no tiene nada para prender:** quedan sus fechas y su historial.
  */
-import { COPY_COMPARTIR as C, COPY_VINCULO as V } from '@be/domain';
+import { COPY_COMPARTIR as C, COPY_VINCULO as V, enumerarNombres } from '@be/domain';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useAyudaDeLaPantalla } from '../../ayuda-en-la-cabecera';
@@ -26,7 +26,7 @@ import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { Avatar } from './avatar';
 import { Llaves } from './llaves';
-import { TEXTOS_DE_QUIEN_VE, areasEnUnaFrase, cuantasVe, hayPermisoDeSalud, iconoDeLaFila, loQueFalta, quienVe, type AreaQueAcompana, type Profesional } from './quien-ve';
+import { TEXTOS_DE_QUIEN_VE, areasEnUnaFrase, cuantasVe, hayPermisoDeSalud, iconoDeLaFila, loQueFalta, quienVe, rutaDeLoQueFalta, type AreaQueAcompana, type Profesional } from './quien-ve';
 import { useUnaCosa } from './una-cosa';
 import { ESTADO_EN_PALABRAS, HojaDelVinculo } from './vinculo';
 import { useQuienVe } from './usar-quien-ve';
@@ -145,8 +145,17 @@ function LoQueResuelve({ p, conSalud, ir, reanudar }: { readonly p: Profesional;
   return (
     <>
       {falta ? (
-        <Aviso senal icono="aviso" titulo={C.sinTrabajar.titulo(p.nombre)} texto={falta.que === 'salud' ? TEXTOS_DE_QUIEN_VE.faltaLaSalud : C.sinTrabajar.faltaElArea(falta.area.nombre)}>
-          <Boton texto={C.sinTrabajar.compartirLoQueFalta} tipo="principal" alTocar={() => ir({ nombre: 'consentimiento', vinculoId: falta.area.vinculo.relationshipId })} />
+        <Aviso
+          senal
+          icono="aviso"
+          titulo={falta.enParte ? `Falta tu permiso para ${enumerarNombres(falta.areas)}` : C.sinTrabajar.titulo(p.nombre)}
+          texto={
+            falta.enParte
+              ? 'Hasta que lo compartas, no puede acompañarte en eso.'
+              : [falta.salud ? TEXTOS_DE_QUIEN_VE.faltaLaSalud : null, falta.areas.length > 0 ? C.sinTrabajar.faltaElArea(enumerarNombres(falta.areas)) : null].filter(Boolean).join(' ')
+          }
+        >
+          <Boton texto={C.sinTrabajar.compartirLoQueFalta} tipo="principal" alTocar={() => ir(rutaDeLoQueFalta(falta))} />
         </Aviso>
       ) : null}
       {p.areas

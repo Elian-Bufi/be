@@ -148,16 +148,18 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePerfil', 'PantallaDePlanActual', 'PantallaDeQuienVeQue', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'PantallaDeVinculo', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeConsentimiento', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeInvitacion', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePerfil', 'PantallaDePlanActual', 'PantallaDeQuienVeQue', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'PantallaDeVinculo', 'PantallaDeVinculos', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo \} = marco;/);
+  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento \} = marco;/);
   // Cada pantalla pasada se dibuja una sola vez, con la pieza del juego elegido.
   assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
-  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo', 'PantallaDePerfil', 'PantallaDeQuienVeQue', 'PantallaDeVinculo']) {
+  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo', 'PantallaDePerfil', 'PantallaDeQuienVeQue', 'PantallaDeVinculo', 'PantallaDeVinculos', 'PantallaDeInvitacion']) {
     assert.equal((APP.match(new RegExp(`<${p}\\s`, 'g')) ?? []).length, 1, p);
   }
+  // Los permisos tienen dos entradas: los de un vínculo y «Compartir todo con tus profesionales».
+  assert.equal((APP.match(/<PantallaDeConsentimiento\s/g) ?? []).length, 2);
   // Las piezas se eligen antes de usarlas, y el armado no pregunta por la versión en ningún otro lado.
   assert.ok(APP.indexOf('} = marco;') < APP.indexOf('const lugar = lugarDelContenido('));
   assert.equal((APP.match(/versionALaVista === /g) ?? []).length, 1, 'App.tsx mira la versión en un solo lugar');

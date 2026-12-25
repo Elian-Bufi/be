@@ -103,6 +103,9 @@ export const TEXTOS_DE_QUIEN_VE = {
 } as const;
 const T = TEXTOS_DE_QUIEN_VE;
 
+/** Un nombre que termina en punto («Prof. Esteban I.») al final de una frase no lleva dos. */
+export const unSoloPunto = (frase: string): string => frase.replace(/\.\.(?=\s|$)/g, '.');
+
 type Pronombre = 'Lo' | 'Los' | 'La' | 'Las';
 const PRONOMBRE: Readonly<Record<Cosa['kind'], Pronombre>> = { HEALTH_DATA: 'Los', AREA_CONSENT: 'Los', SUMMARY: 'Lo', PREVIOUS_HISTORY: 'La', HABITS: 'Los', CHECK_IN_PHOTOS: 'Las', VISUAL_EVIDENCE: 'Las' };
 
@@ -123,7 +126,7 @@ export function iconoDeLaFila(fila: FilaDeDatos): NombreDeIconoNuevo {
 /** Si la persona dio el permiso de datos de salud (A3), del que depende casi todo lo demás. */
 export const hayPermisoDeSalud = (p: Propuesta): boolean => p.items.some((i) => i.kind === 'HEALTH_DATA' && i.given);
 
-function filaDe(cosa: Cosa): FilaDeDatos | null {
+export function filaDe(cosa: Cosa): FilaDeDatos | null {
   switch (cosa.kind) {
     case 'AREA_CONSENT':
       return `AREA:${cosa.scope.code}`;
@@ -166,7 +169,7 @@ function porQueNoSeVe(queCuentan: readonly Vinculo[], conSalud: boolean): PorQue
   return queCuentan.some(sinAutorizar) ? 'area' : 'otro';
 }
 
-function tituloDe(cosa: Cosa): string {
+export function tituloDe(cosa: Cosa): string {
   switch (cosa.kind) {
     case 'AREA_CONSENT':
       return T.datosDe(cosa.scope.label);
@@ -205,7 +208,7 @@ function loQueVe(cosa: Cosa, fila: FilaDeDatos, vivos: readonly Vinculo[], l: Le
   const pronombre = PRONOMBRE[cosa.kind];
   const retiro = retiroDe(cosa, l);
   const motivo = cosa.given ? null : porQueNoSePuedeMarcar(l.propuesta.items, new Set(), cosa.key);
-  const porQueNo = motivo === C.pideElA3 ? T.faltaLaSalud : motivo;
+  const porQueNo = motivo === C.pideElA3 ? T.faltaLaSalud : motivo && unSoloPunto(motivo);
   const areaQueFalta = queCuentan.find(sinAutorizar)?.scope.label ?? '';
   const nivel = cosa.kind === 'SUMMARY' && cosa.given ? (cosa.givenLevel ?? cosa.level) : null;
   return {
@@ -272,13 +275,29 @@ export function areasEnUnaFrase(p: Pick<Profesional, 'areas'>): string {
 /** Cuántas cosas ve hoy, de las que se le pueden compartir. */
 export const cuantasVe = (p: Profesional): { readonly ve: number; readonly de: number } => ({ ve: p.cosas.filter((c) => c.loVe).length, de: p.cosas.length });
 
-/** Lo que falta para que un profesional pueda acompañar: el permiso de datos de salud o el de un área. */
-export function loQueFalta(p: Profesional, conSalud: boolean): { readonly que: 'salud' | 'area'; readonly area: AreaQueAcompana } | null {
-  const sinAutorizar = p.areas.find((a) => a.estado === 'sin-autorizar');
-  if (sinAutorizar) return { que: 'area', area: sinAutorizar };
-  const activo = p.areas.find((a) => a.estado === 'activo');
-  return !conSalud && activo ? { que: 'salud', area: activo } : null;
+export interface LoQueFalta {
+  /** Falta el permiso de datos de salud, del que depende todo. */
+  readonly salud: boolean;
+  /** Las áreas en las que acompaña y que todavía no se le compartieron. */
+  readonly areas: readonly string[];
+  /** Ya puede trabajar en alguna: lo que falta es de las otras. */
+  readonly enParte: boolean;
+  /** Los vínculos que abre «Compartir lo que falta»: todos en una sola pantalla de permisos. */
+  readonly vinculos: readonly [string, ...string[]];
 }
+
+/** Lo que falta para que un profesional pueda acompañar; `null` si no falta nada. Un vínculo en pausa no cuenta acá. */
+export function loQueFalta(p: Profesional, conSalud: boolean): LoQueFalta | null {
+  const sinPermiso = p.areas.filter((a) => a.estado === 'sin-autorizar');
+  const activas = p.areas.filter((a) => a.estado === 'activo');
+  const [primero, ...resto] = (sinPermiso.length > 0 ? sinPermiso : conSalud ? [] : activas.slice(0, 1)).map((a) => a.vinculo.relationshipId);
+  if (!primero) return null;
+  return { salud: !conSalud, areas: sinPermiso.map((a) => a.nombre), enParte: conSalud && activas.length > 0, vinculos: [primero, ...resto] };
+}
+
+/** La ruta de «Compartir lo que falta»: con varios vínculos, una sola pantalla con todos. */
+export const rutaDeLoQueFalta = (f: LoQueFalta): { readonly nombre: 'consentimiento'; readonly vinculoId: string; readonly vinculoIds?: readonly string[] } =>
+  f.vinculos.length > 1 ? { nombre: 'consentimiento', vinculoId: f.vinculos[0], vinculoIds: f.vinculos } : { nombre: 'consentimiento', vinculoId: f.vinculos[0] };
 
 /** Adónde ir para que se vea lo que hoy no se ve, o para poder compartir lo que hoy no se puede. */
 export type Camino = { readonly a: 'salud' } | { readonly a: 'permisos'; readonly vinculoId: string } | { readonly a: 'vinculo' };

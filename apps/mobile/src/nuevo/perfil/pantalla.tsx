@@ -11,7 +11,7 @@
  *   «Mis datos» (Dirección, 2026-12-12: se confundía con cerrar la sesión).
  * - **El código de vínculo no se muestra** (Dirección, 2026-12-12: es largo y no dice nada): se comparte con un botón.
  */
-import { COPY_AYUDA, COPY_DERECHOS, COPY_FORMULARIOS, COPY_INVITACION } from '@be/domain';
+import { COPY_AYUDA, COPY_DERECHOS, COPY_FORMULARIOS, COPY_INVITACION, enumerarNombres } from '@be/domain';
 import { useCallback } from 'react';
 import { Pressable, Share, View } from 'react-native';
 import { api } from '../../api';
@@ -42,7 +42,7 @@ import { Texto } from '../texto';
 import { Avatar } from './avatar';
 import { estadoDeLaMarca, Marca } from './marca';
 import { FilasParaResponder, useParaResponder } from './para-responder';
-import { areasEnUnaFrase, cuantasVe, hayPermisoDeSalud, loQueFalta, quienVe, type Profesional } from './quien-ve';
+import { areasEnUnaFrase, cuantasVe, hayPermisoDeSalud, loQueFalta, quienVe, type Profesional, unSoloPunto } from './quien-ve';
 import { useQuienVe } from './usar-quien-ve';
 
 const AYUDA = {
@@ -166,12 +166,12 @@ function TarjetaDelProfesional({ token, p, conSalud, abrir }: { readonly token: 
   const { ve, de } = cuantasVe(p);
   const falta = loQueFalta(p, conSalud);
   const queVe = `Ve ${ve} de ${de}`;
-  const aviso = falta ? (falta.que === 'salud' ? 'Falta tu permiso de datos de salud' : `Falta compartirle tus datos de ${falta.area.nombre}`) : null;
+  const aviso = falta ? (falta.salud ? 'Falta tu permiso de datos de salud' : `Falta compartirle tus datos de ${enumerarNombres(falta.areas)}`) : null;
   const deQue = `${areasEnUnaFrase(p)} · ${T.desde(dia(p.desde))}`;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[p.nombre, deQue, `${queVe} cosas tuyas`, aviso].filter(Boolean).join('. ')}
+      accessibilityLabel={unSoloPunto([p.nombre, deQue, `${queVe} cosas tuyas`, aviso].filter(Boolean).join('. '))}
       accessibilityHint="Abre lo que ve y el vínculo"
       onPress={abrir}
       style={({ pressed }) => [estilos.tarjeta, pressed && estilos.apretada]}

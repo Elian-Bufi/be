@@ -6,7 +6,7 @@
 import { describe, expect, test } from '@jest/globals';
 import type { ConsentimientoPropio, Vinculo } from '@be/domain';
 import type { Cosa, Propuesta } from '../../compartir-en-el-telefono';
-import { areasEnUnaFrase, caminoPara, cuantasVe, deACuatro, filasDeLaTabla, iniciales, loQueFalta, nombreDePila, nombresDeLasColumnas, quienVe, type LecturasDeQuienVe } from './quien-ve';
+import { areasEnUnaFrase, caminoPara, cuantasVe, deACuatro, filasDeLaTabla, iniciales, loQueFalta, nombreDePila, nombresDeLasColumnas, quienVe, rutaDeLoQueFalta, type LecturasDeQuienVe } from './quien-ve';
 
 const JULIETA = { identityId: 'p-julieta', displayName: 'Lic. Julieta Arce' };
 const ESTEBAN = { identityId: 'p-esteban', displayName: 'Prof. Esteban I.' };
@@ -55,9 +55,18 @@ describe('dos profesionales, y a uno le falta el permiso', () => {
   });
 
   test('lo que falta para que pueda acompañar es el área, no las fotos', () => {
-    expect(loQueFalta(esteban, true)).toMatchObject({ que: 'area', area: { nombre: 'Entrenamiento' } });
+    expect(loQueFalta(esteban, true)).toMatchObject({ salud: false, areas: ['Entrenamiento'], enParte: false });
     expect(loQueFalta(julieta, true)).toBeNull();
-    expect(loQueFalta(julieta, false)).toMatchObject({ que: 'salud' });
+    expect(loQueFalta(julieta, false)).toMatchObject({ salud: true, areas: [] });
+  });
+
+  test('si faltan dos áreas, se dicen las dos y se comparten en una sola pantalla', () => {
+    const [n, e, a] = [vinculo('v-1', JULIETA, 'NUTRICION', { consentState: 'REQUIRED', accessMode: 'BLOCKED' }), vinculo('v-2', JULIETA, 'ENTRENAMIENTO'), vinculo('v-3', JULIETA, 'ANTROPOMETRIA', { consentState: 'REQUIRED', accessMode: 'BLOCKED' })];
+    const [p] = quienVe(lecturas([n, e, a], [salud(), area(n, false), area(e), area(a, false)], [permiso(e)]), dia);
+    const falta = loQueFalta(p!, true)!;
+    expect(falta).toEqual({ salud: false, areas: ['Nutrición', 'Antropometría'], enParte: true, vinculos: ['v-1', 'v-3'] });
+    expect(rutaDeLoQueFalta(falta)).toEqual({ nombre: 'consentimiento', vinculoId: 'v-1', vinculoIds: ['v-1', 'v-3'] });
+    expect(loQueFalta(p!, false)).toMatchObject({ salud: true, enParte: false });
   });
 
   test('las filas de la tabla son las que tienen algo para alguien', () => {

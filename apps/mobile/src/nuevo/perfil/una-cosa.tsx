@@ -22,7 +22,7 @@ import { Boton } from '../boton';
 import { Hoja } from '../hoja';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
-import { caminoPara, hayPermisoDeSalud, type Camino, type LoQueVe, type Profesional } from './quien-ve';
+import { caminoPara, hayPermisoDeSalud, type Camino, type LoQueVe, type Profesional, unSoloPunto } from './quien-ve';
 import { TextoLegal } from './texto-legal';
 
 type Modo = 'ver' | 'dar' | 'retirar';
@@ -44,7 +44,7 @@ const PROPIOS: Readonly<Record<string, Fallo>> = {
 const enMinuscula = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 
 /** Un nombre que termina en inicial («Esteban I.») no deja dos puntos al final. */
-const enUnaLinea = (cosa: Cosa): string => lineaDe(cosa).replace(/\.\.$/, '.');
+const enUnaLinea = (cosa: Cosa): string => unSoloPunto(lineaDe(cosa));
 
 /** Lo que se dice antes de dejar de compartir. El permiso de un área lleva su explicación obligatoria (10-B04). */
 function textosDelRetiro(c: LoQueVe, nombre: string): readonly string[] {
@@ -230,8 +230,8 @@ export function useUnaCosa({
 }
 
 const estilos = estilosPorTema(() => ({
-  // Los dos botones, del mismo ancho: con la letra grande, uno debajo del otro.
+  // Cada botón según su texto; con la letra grande, uno debajo del otro.
   dos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
-  parejo: { flexGrow: 1, flexBasis: 140 },
+  parejo: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   legal: { gap: ESPACIO.chico, marginTop: ESPACIO.minimo },
 }));
