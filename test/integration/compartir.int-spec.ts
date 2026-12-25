@@ -16,6 +16,8 @@
  *   no vuelven marcados; lo nunca decidido, sí; y cada cosa dice en qué nivel la ve hoy.
  * - TEST-CMP-027 (de la revisión): retirar una cosa espera a la lectura en curso (el mismo cerrojo) y lleva la hora de la
  *   base de después, en lo de otras áreas y en los hábitos.
+ * - TEST-CMP-028 (DL-250): si un profesional que veía lo de un área pasa a llevarla, lo que veía de esa área deja de valer,
+ *   y la persona puede seguir compartiendo y dejando de compartir lo demás.
  * - TEST-PVJ-020 y 021 (DL-239, los permisos del vínculo juntos): los hábitos dados antes de cargar ninguno valen para lo
  *   que se cargue después; las fotos de tus comidas se listan a la APK nueva, sin marcar, piden su área y se escriben en el
  *   mismo toque, como las dejaría API-EVI-02.
@@ -89,6 +91,32 @@ async function escenario(etiqueta: string) {
 }
 
 describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => {
+  it('TEST-CMP-028 · quien pasa a llevar un área deja de verla como compartida, y lo demás se sigue dando y retirando', async () => {
+    const ase = await prepararAsesorado(app, 'cmp-028', { a3: true });
+    const ruiz = await prepararProfesional(app, 'cmp-028-ruiz', ['ENTRENAMIENTO', 'NUTRICION']);
+    const paz = await prepararProfesional(app, 'cmp-028-paz', ['NUTRICION']);
+    const gomez = await prepararProfesional(app, 'cmp-028-gomez', ['ANTROPOMETRIA']);
+    await vinculoCompleto(app, ruiz, ase, 'ENTRENAMIENTO');
+    await vinculoCompleto(app, paz, ase, 'NUTRICION');
+    await vinculoCompleto(app, gomez, ase, 'ANTROPOMETRIA');
+    const [aRuiz, aPaz, antropometria] = [`SUMMARY:${ruiz.id}:NUTRICION`, `SUMMARY:${paz.id}:ENTRENAMIENTO`, `SUMMARY:${paz.id}:ANTROPOMETRIA`];
+    await cmp(ase.token).elegir(elegir(await propuestaDe(ase), [aRuiz, aPaz])).expect(200);
+    expect((await recibe(ruiz, ase)).NUTRICION).toBe('SUMMARY_AND_PLAN');
+
+    // La persona acepta a Ruiz también en Nutrición, sin autorizarla todavía: ya no es «de otra área», y no se la lista.
+    await vinculoCompleto(app, ruiz, ase, 'NUTRICION', { b2: false });
+    const d = await propuestaDe(ase);
+    expect(d.items.some((i) => i.key === aRuiz)).toBe(false);
+    expect((await recibe(ruiz, ase)).NUTRICION ?? null).toBeNull();
+
+    // Dar otra cosa y retirar otra cosa: antes, las dos respondían 500.
+    await cmp(ase.token).elegir(elegir(d, [antropometria])).expect(200);
+    expect(await recibe(paz, ase)).toEqual({ ENTRENAMIENTO: 'SUMMARY_AND_PLAN', ANTROPOMETRIA: 'SUMMARY' });
+    const retiro = UnaCosaRetiradaResponseSchema.parse((await cmp(ase.token).retirar(aPaz).expect(200)).body).data;
+    expect(retiro.withdrawn).toBe(true);
+    expect(await recibe(paz, ase)).toEqual({ ENTRENAMIENTO: null, ANTROPOMETRIA: 'SUMMARY' });
+  });
+
   it('TEST-CMP-020 · al aceptar: la propuesta, y un toque que escribe todo lo elegido, con sus textos y su auditoría', async () => {
     const e = await escenario('020');
     const d = await propuestaDe(e.ase, e.vinculoDePaz);

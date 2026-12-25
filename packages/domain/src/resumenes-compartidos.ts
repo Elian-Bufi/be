@@ -100,11 +100,16 @@ export const esAreaConPlan = (area: Alcance): area is AreaConPlan => (AREAS_CON_
 /**
  * Los renglones que siguen valiendo: los de un componente de quien recibe y uno de origen que hoy siguen sin terminar. Un
  * vínculo que terminó se lleva lo suyo, sin escribir nada (el renglón queda en la historia).
+ *
+ * DL-250: tampoco vale el de un área que quien recibe pasó a llevar con la persona. Desde ahí la ve por su Alcance, con la
+ * autorización de esa área, y no como compartida (`areasQueSeLePuedenCompartir`). La base ya lo exige al escribir: sin
+ * este filtro, copiar el renglón viejo a la versión nueva hacía fallar cualquier cambio de la persona, también retirar.
  */
 export function renglonesVigentes(renglones: readonly RenglonDeResumen[] | null, componentes: readonly ComponenteDeLaPersona[]): RenglonDeResumen[] {
   if (renglones === null) return [];
   const ids = new Set(componentes.map((c) => c.alcanceDeVinculoId));
-  return renglones.filter((r) => ids.has(r.alcanceDeVinculoId) && ids.has(r.origenId));
+  const laLleva = (r: RenglonDeResumen) => componentes.some((c) => c.profesionalId === r.profesionalId && c.alcance === r.area);
+  return renglones.filter((r) => ids.has(r.alcanceDeVinculoId) && ids.has(r.origenId) && !laLleva(r));
 }
 
 /**
