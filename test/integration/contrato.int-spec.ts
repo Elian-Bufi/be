@@ -1135,6 +1135,26 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await nutPro.patch(`/api/v1/nutrition/meal-presets/${hanId}`).send({ expectedVersion: hanRenombrado.body.data.version, state: 'REMOVED' }).expect(200);
   await nutPro.patch(`/api/v1/nutrition/favorite-items/${nut.arroz}`).send({ state: 'REMOVED' }).expect(200);
   await request(app.getHttpServer()).get('/api/v1/nutrition/meal-presets').expect(401);
+
+  // FAV-01..06 (las favoritas del profesional, DL-251): marcar, listar y quitar una receta, una plantilla de cada área y una
+  // de BE; inexistente 404, estado inválido 400, la persona 403 y sin sesión 401.
+  const recetaFavorita = (await prisma.receta.create({ data: { profesionalId: nut.pro.id }, select: { id: true } })).id;
+  await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${recetaFavorita}`).send({ state: 'MARKED' }).expect(200);
+  await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${randomUUID()}`).send({ state: 'MARKED' }).expect(404);
+  await nutPro.patch(`/api/v1/nutrition/favorites/recipes/${recetaFavorita}`).send({ state: 'FAVORITO' }).expect(400);
+  await nutPro.patch(`/api/v1/nutrition/favorites/meal-templates/${tpnId}`).send({ state: 'MARKED' }).expect(200);
+  await nutPro.patch(`/api/v1/nutrition/favorites/meal-templates/${randomUUID()}`).send({ state: 'MARKED' }).expect(404);
+  await nutPro.get('/api/v1/nutrition/favorites').expect(200);
+  await nutPro.get('/api/v1/nutrition/favorites?limit=1').expect(400);
+  await conSesion(app, nut.ase.token).get('/api/v1/nutrition/favorites').expect(403);
+  await pro.patch(`/api/v1/training/favorites/templates/${plantilla.body.data.templateId}`).send({ state: 'MARKED' }).expect(200);
+  await pro.patch(`/api/v1/training/favorites/templates/${randomUUID()}`).send({ state: 'MARKED' }).expect(404);
+  await pro.patch('/api/v1/training/favorites/base-templates/BE-TORSO-PIERNA').send({ state: 'MARKED' }).expect(200);
+  await pro.patch('/api/v1/training/favorites/base-templates/BE-NO-EXISTE').send({ state: 'MARKED' }).expect(404);
+  await pro.get('/api/v1/training/favorites').expect(200);
+  await pro.patch('/api/v1/training/favorites/base-templates/BE-TORSO-PIERNA').send({ state: 'REMOVED' }).expect(200);
+  await ase.get('/api/v1/training/favorites').expect(403);
+  await request(app.getHttpServer()).get('/api/v1/training/favorites').expect(401);
   await pro.post('/api/v1/training/exercises').send({ ...ejercicio, muscleZones: [{ zoneId: 'zone_x', role: 'PRIMARY' }] }).expect(422);
   await pro.post('/api/v1/training/exercises').send({ ...ejercicio, extra: 1 }).expect(400);
   await ase.post('/api/v1/training/exercises').send(ejercicio).expect(403);
