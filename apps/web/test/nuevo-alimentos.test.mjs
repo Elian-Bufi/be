@@ -529,12 +529,12 @@ test('dos cambios seguidos no se pisan: cada uno parte de lo que ya dice la dire
   const pieza = sinComentarios(leer('app/nuevo/piezas/usar-en-la-direccion.ts'));
   assert.match(pieza, /cambiarLaDireccion\(como\.href\(cambio\(como\.leer\(loQueDiceLaDireccion\(\)\)\), null\)\)/);
   assert.doesNotMatch(pieza, /como\.href\(filtros/, 'lo que se ve puede estar un paso atrás');
-  for (const ruta of ['alimentos/alimentos.tsx', 'ejercicios/ejercicios.tsx']) {
+  for (const ruta of ['alimentos/alimentos.tsx', 'ejercicios/ejercicios.tsx', 'recetas/recetas.tsx']) {
     const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
     assert.match(codigo, /= useEnLaDireccion\(EN_LA_DIRECCION, parametros\)/, ruta);
     assert.doesNotMatch(codigo, /cambiarLaDireccion|history\./, `${ruta}: nadie la cambia por su cuenta`);
   }
-  for (const ruta of ['alimentos/lista.tsx', 'ejercicios/lista.tsx']) {
+  for (const ruta of ['alimentos/lista.tsx', 'ejercicios/lista.tsx', 'recetas/lista.tsx']) {
     const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
     assert.doesNotMatch(codigo, /alFiltrar\((?!\(f\) => |limpios\)|alternarSinCargar\)|\(\) => SIN_FILTROS\))/, `${ruta}: se dice qué cambia, no cómo queda todo`);
     assert.doesNotMatch(codigo, /alFiltrar\(\(f\) => [^};]*\bfiltros\b/, ruta);

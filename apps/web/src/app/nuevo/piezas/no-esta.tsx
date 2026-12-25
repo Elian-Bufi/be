@@ -7,17 +7,34 @@
 import { Enlace } from '../../../components/enlace';
 import { Ventana } from './ventana';
 
-export function NoEsta({ que, todos, reintentar, alCerrar }: { /** «ese ejercicio». */ que: string; /** La dirección de la lista entera. */ todos: string; /** `null`: se leyó todo, y no está. */ reintentar: (() => void) | null; alCerrar: () => void }) {
+export function NoEsta({
+  que,
+  todos,
+  enFemenino = false,
+  reintentar,
+  alCerrar,
+}: {
+  /** «ese ejercicio». */
+  que: string;
+  /** La dirección de la lista entera. */
+  todos: string;
+  /** Lo que falta es «una receta», y no «un ejercicio». */
+  enFemenino?: boolean;
+  /** `null`: se leyó todo, y no está. */
+  reintentar: (() => void) | null;
+  alCerrar: () => void;
+}) {
+  const [uno, deLos] = enFemenino ? ['una', 'de las'] : ['uno', 'de los'];
   return (
     <Ventana titulo={`${reintentar ? 'No pudimos leer' : 'No encontramos'} ${que}`} ancho="chica" enLaDireccion alCerrar={alCerrar}>
-      <p>{reintentar ? 'Puede ser uno de los que faltan leer.' : 'Puede ser uno que cargó otra cuenta, o que el enlace esté incompleto.'}</p>
+      <p>{reintentar ? `Puede ser ${uno} ${deLos} que faltan leer.` : `Puede ser ${uno} que cargó otra cuenta, o que el enlace esté incompleto.`}</p>
       {reintentar ? (
         <button type="button" className="be-boton be-boton--secundario" onClick={reintentar}>
           Reintentar
         </button>
       ) : (
         <Enlace href={todos} className="be-boton be-boton--secundario">
-          Ver todos
+          Ver {enFemenino ? 'todas' : 'todos'}
         </Enlace>
       )}
     </Ventana>

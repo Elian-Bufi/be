@@ -36,7 +36,7 @@ export const PAGINA_DEL_PEDIDO = '/account/professional';
 // DL-191: también el Recetario de BE, la otra pestaña de las recetas. DL-218: también la página del pedido.
 const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news',
   // La versión nueva del espacio profesional (Dirección, 2026-12-24).
-  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos']);
+  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos', '/nuevo/recetas']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',
@@ -54,9 +54,10 @@ const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/nuevo/plantillas/comidas',
   '/nuevo/ejercicios',
   '/nuevo/alimentos',
+  '/nuevo/recetas',
 ]);
 /** El nombre del parámetro con el identificador, si no es `id`: «Mis recetas» abre una receta con `?receta=` (DL-119). */
-const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla', '/nuevo/ejercicios': 'ejercicio', '/nuevo/alimentos': 'alimento' };
+const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla', '/nuevo/ejercicios': 'ejercicio', '/nuevo/alimentos': 'alimento', '/nuevo/recetas': 'receta' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Una plantilla de BE no tiene un identificador: se abre por su clave (`?be=BE-TORSO-PIERNA`), con la forma del contrato. */
 const CLAVE_DE_BE = /^BE-[A-Z0-9-]{2,60}$/;

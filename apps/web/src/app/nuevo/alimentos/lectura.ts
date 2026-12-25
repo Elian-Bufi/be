@@ -402,7 +402,7 @@ const palabrasDe = (a: Pick<Alimento, 'name'>): string[] => normalizarTexto(a.na
  * Qué tan cerca está el nombre de lo que se escribió: 0, sus primeras palabras son esas; 1, empiezan así; 2, alguna otra empieza así;
  * 3, está en el medio de una. Con «pan», el pan va antes que la panceta.
  */
-function queTanDirecto(a: Pick<Alimento, 'name'>, buscado: LoBuscado): number {
+export function queTanDirecto(a: Pick<Alimento, 'name'>, buscado: LoBuscado): number {
   const suyas = sinConectores(palabrasDe(a));
   const empieza = (palabra: string | undefined, formas: readonly string[]): boolean => palabra !== undefined && formas.some((f) => palabra.startsWith(f));
   if (buscado.every((formas, i) => formas.includes(suyas[i] ?? ''))) return 0;
@@ -540,10 +540,10 @@ export const paraServir = (cantidad: number): number => (cantidad >= 20 ? Math.r
 
 export const RUTA_DE_ALIMENTOS = '/nuevo/alimentos';
 /** «Frutos secos» se escribe «frutos-secos». */
-const enLaDireccion = (nombre: string): string => normalizarTexto(nombre).replace(/[^a-z0-9]+/g, '-');
+export const enLaDireccion = (nombre: string): string => normalizarTexto(nombre).replace(/[^a-z0-9]+/g, '-');
 
 /** «100-200», «100-» desde, «-200» hasta, con punto para los decimales. */
-function leerRango(texto: string | null): Rango | null {
+export function leerRango(texto: string | null): Rango | null {
   const m = /^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/.exec(texto ?? '');
   return m && { desde: m[1] === undefined ? null : Number(m[1]), hasta: m[2] === undefined ? null : Number(m[2]) };
 }

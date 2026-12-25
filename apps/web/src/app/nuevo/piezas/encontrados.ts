@@ -36,15 +36,21 @@ export interface ComoSeDice {
   /** Lo que escucha quien no ve la pantalla: una vez, cuando ya se sabe. */
   readonly seOye: string;
 }
-/** `cuenta`: «3 ejercicios de dorsal ancho con «remo»». `laParte`: cómo se llama lo que se mira, si no se sabe cuántos hay. */
-export function comoSeDice(h: LoQueHay, { cuenta, laParte, enCuantos }: { readonly cuenta: string; readonly laParte: string; readonly enCuantos: (n: number) => string }): ComoSeDice {
+/**
+ * `cuenta`: «3 ejercicios de dorsal ancho con «remo»». `laParte`: cómo se llama lo que se mira, si no se sabe cuántos hay.
+ * `enFemenino`: lo que se cuenta son «las recetas», y no «los ejercicios».
+ */
+export function comoSeDice(
+  h: LoQueHay,
+  { cuenta, laParte, enCuantos, enFemenino = false }: { readonly cuenta: string; readonly laParte: string; readonly enCuantos: (n: number) => string; readonly enFemenino?: boolean },
+): ComoSeDice {
   const titulo = seEspera(h)
     ? `Buscando «${h.buscado}»…`
     : h.sonParecidos
       ? `${h.sinRespuesta ? 'No pudimos buscar' : 'Nada se llama'} «${h.buscado}»`
       : h.leido === 'nada' && h.quedan === 0
         ? laParte
-        : `${cuenta}${h.leido === 'todo' ? '' : ', de los que se leyeron'}`;
+        : `${cuenta}${h.leido === 'todo' ? '' : `, de ${enFemenino ? 'las' : 'los'} que se leyeron`}`;
   const hayParecidos = h.sonParecidos && !h.preguntando && h.quedan > 0;
   return { titulo, hayParecidos, seOye: h.leyendo || h.preguntando ? '' : hayParecidos ? `${titulo}. ${enCuantos(h.quedan)}${queSeParecen(h.quedan)}.` : titulo };
 }
