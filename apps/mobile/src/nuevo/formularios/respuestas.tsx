@@ -93,7 +93,7 @@ function Linea({ l, decia, alTocar }: { readonly l: LineaParaTocar; readonly dec
           </View>
         ) : (
           (l.renglones ?? [{ titulo: dice, detalle: null }]).map((x, i) => (
-            <View key={i}>
+            <View key={i} style={i > 0 && x.detalle !== null && estilos.otroRenglon}>
               <Texto clase="nombre">{x.titulo}</Texto>
               {x.detalle ? (
                 <Texto clase="nota" color="tenue">
@@ -180,6 +180,7 @@ export function HojaDeLaPregunta({
 }
 
 const estilos = estilosPorTema((C) => ({
+  otroRenglon: { marginTop: ESPACIO.chico },
   partes: { gap: ESPACIO.grande },
   parte: { gap: ESPACIO.chico },
   crece: { flex: 1 },

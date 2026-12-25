@@ -18,7 +18,7 @@ import { Boton } from '../boton';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { RespuestaDeLaPregunta } from './pregunta';
-import { diceLosLimites, numerosParaTocar } from './recorrido';
+import { ayudaDeLosAlimentos, diceLosLimites, numerosParaTocar } from './recorrido';
 
 export interface FormularioEnCurso {
   readonly secciones: readonly SeccionDePlantillaV2[];
@@ -39,7 +39,7 @@ export function LaPregunta({ campo, f, alCompletar }: { readonly campo: CampoDeP
   // En un texto, el ejemplo se lee donde se escribe. Y con los números a la vista para tocarlos, «un número entero entre 1
   // y 7» ya se ve.
   const yaSeVe = campo.dataType === 'TEXT' || (campo.dataType === 'NUMBER' && numerosParaTocar(campo.limits) !== null && diceLosLimites(campo.helpText, campo.limits));
-  const ayuda = yaSeVe ? null : campo.helpText;
+  const ayuda = yaSeVe ? null : campo.dataType === 'FOODS' ? ayudaDeLosAlimentos(campo.helpText) : campo.helpText;
   return (
     <View style={estilos.pregunta}>
       {ayuda ? (

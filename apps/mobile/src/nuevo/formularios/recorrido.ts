@@ -206,6 +206,14 @@ export function diceLosLimites(texto: string | null, limites: { readonly minimum
   return numeros.includes(String(limites.minimum)) && numeros.includes(String(limites.maximum));
 }
 
+/**
+ * La ayuda, sin la frase que ubica el buscador. «Abajo podés sumar otros» describe la pantalla de siempre; acá el buscador
+ * está arriba y ya dice «Buscá o escribí uno».
+ */
+export function ayudaDeLosAlimentos(texto: string | null): string | null {
+  return texto?.replace(/\s*Abajo podés sumar otros\.$/, '') || null;
+}
+
 /** El número escrito, con coma o con punto; `null` si está vacío o no se entiende. */
 export function numeroEscrito(texto: string): number | null {
   const limpio = texto.trim().replace(',', '.');

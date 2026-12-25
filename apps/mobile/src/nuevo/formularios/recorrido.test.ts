@@ -6,6 +6,7 @@ import { describe, expect, test } from '@jest/globals';
 import { partesDelFormulario, PLANTILLA_ENTRENAMIENTO_V4, PLANTILLA_HABITOS_V2, PLANTILLA_NUTRICION_INICIO_V3, PLANTILLAS_VIGENTES_DE_INICIO, SOLICITUD_DE_MIS_HABITOS, camposEnOrden, type CampoDePlantillaV2, type RespuestaDeCampoV2Entrada, type SeccionDePlantillaV2, type SolicitudAValidar } from '@be/domain';
 import { BORRADOR_VACIO, borradorDeRespuestas, camposQueSeVen, reducirBorrador, type Borrador } from '../../formulario-v2';
 import {
+  ayudaDeLosAlimentos,
   cambiosEntre,
   claveDelPaso,
   deDondeSale,
@@ -165,6 +166,12 @@ describe('cómo se responde cada tipo', () => {
     expect(diceLosLimites(minutos.helpText, minutos.limits)).toBe(true);
     expect(diceLosLimites('En minutos', minutos.limits)).toBe(false);
     expect(diceLosLimites(null, minutos.limits)).toBe(false);
+  });
+
+  test('la ayuda de los alimentos no manda «abajo»: acá el buscador está arriba', () => {
+    expect(ayudaDeLosAlimentos(campoDe(NUTRICION, 'nut_alimentos_si', 'FOODS').helpText)).toBe('Tocá todos los que quieras.');
+    expect(ayudaDeLosAlimentos(campoDe(NUTRICION, 'nut_alimentos_no', 'FOODS').helpText)).toMatch(/^Para cada uno, contame por qué.*sin responder\.$/);
+    expect(ayudaDeLosAlimentos(null)).toBeNull();
   });
 
   test('más y menos: arrancan en un valor razonable y no pasan los límites', () => {
