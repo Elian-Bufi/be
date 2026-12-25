@@ -1,0 +1,77 @@
+/*
+ * La cámara para leer un código de barras. Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ * Va adentro de «Traer por código de barras», arriba del campo: en un teléfono es lo que se usa primero.
+ */
+.be-escaner {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-escaner__abrir {
+  justify-self: start;
+  margin-bottom: 0.875rem;
+}
+
+.be-escaner + .be-consultar {
+  margin-top: 1rem;
+}
+
+/* Un código es ancho y bajo: la cámara también, así el número y el botón de abajo siguen a la vista en un teléfono. */
+.be-escaner__camara {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  max-height: min(38dvh, 13.25rem);
+  width: 100%;
+  border-radius: var(--be-radio-control);
+  background: var(--escena);
+}
+
+.be-escaner__camara > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.be-escaner__camara[data-lista] > video {
+  opacity: 1;
+}
+
+/* El recuadro: lo de afuera queda debajo de un velo. */
+.be-escaner__camara > i {
+  position: relative;
+  width: 76%;
+  height: 46%;
+  border: 2px solid var(--qr-fondo);
+  border-radius: var(--be-radio-control);
+  box-shadow: 0 0 0 100vmax var(--velo);
+  opacity: 0;
+}
+
+.be-escaner__camara[data-lista] > i {
+  opacity: 1;
+}
+
+.be-escaner__abajo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+}
+
+.be-escaner__abajo > .be-boton {
+  flex: none;
+}
+
+@media (max-width: 30em) {
+  .be-escaner__abrir {
+    justify-self: stretch;
+    width: 100%;
+  }
+}

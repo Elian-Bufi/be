@@ -2573,7 +2573,7 @@ html:has(> body .be) {
 }
 
 .be-falla > p {
-  flex: 1 1 16rem;
+  flex: 1 1 11rem;
   margin: 0;
 }
 
