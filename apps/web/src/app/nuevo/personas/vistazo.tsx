@@ -25,7 +25,7 @@ import { Dato } from '../piezas/parte';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { useAlVolver } from '../piezas/usar-al-volver';
 import { Ventana } from '../piezas/ventana';
-import { AREA, areasDelTablero, diasDe, elDiaDe, enDosRenglones, enPalabras, escalaDe, hrefDeLaFicha, hrefDelArea, queHacer, type AreaDelTablero, type Persona } from './lectura';
+import { AREA, areasDelTablero, diasDe, elDiaDe, enDosRenglones, enPalabras, escalaDe, hrefDeLaFicha, hrefDelArea, queHacer, sinNadaPendiente, type AreaDelTablero, type Persona } from './lectura';
 import { Eje, IconoDelArea, Pulso } from './pulso';
 
 export function Vistazo({
@@ -143,15 +143,13 @@ function Recorrido({ hilos, escala, hoy }: { hilos: Persona['hilos']; escala: Re
 }
 
 function Pendiente({ persona: p, hoy }: { persona: Persona; hoy: string }) {
-  if (p.pendientes === null) return null;
+  const hay = p.pendientes ?? [];
   return (
     <section className="be-parte">
       <h3>Pendiente</h3>
-      {p.pendientes.length === 0 ? (
-        <p className="be-nota">Nada pendiente con lo registrado.</p>
-      ) : (
+      {hay.length > 0 ? (
         <ul className="be-por-hacer">
-          {p.pendientes.map((x) => {
+          {hay.map((x) => {
             const { que, como } = enDosRenglones(x, hoy);
             const { texto, href } = queHacer(p.identityId, x);
             return (
@@ -172,7 +170,8 @@ function Pendiente({ persona: p, hoy }: { persona: Persona; hoy: string }) {
             );
           })}
         </ul>
-      )}
+      ) : null}
+      {sinNadaPendiente(p) ? <p className="be-nota">Nada pendiente con lo registrado.</p> : p.pendienteEntero ? null : <p className="be-nota">{hay.length > 0 ? 'Puede haber más: no se terminó de leer.' : 'No se pudo leer qué hay pendiente.'}</p>}
     </section>
   );
 }

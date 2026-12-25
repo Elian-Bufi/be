@@ -201,6 +201,8 @@ export interface Persona extends PersonaDelDirectorio {
   readonly areas: readonly Area[];
   /** Lo pendiente en ellas, en orden. `null`: no se pudo leer. */
   readonly pendientes: readonly Pendiente[] | null;
+  /** Falso si no se terminó de leer: que acá no haya nada no quiere decir que no haya. */
+  readonly pendienteEntero: boolean;
   readonly hilos: readonly Hilo[];
 }
 
@@ -210,6 +212,8 @@ export interface LoPendiente {
   readonly zona: string;
   readonly cartera: readonly PendienteDeCartera[];
   readonly cola: readonly ItemDeLaCola[];
+  /** Falso si alguna de las dos se cortó a mitad: hay más. */
+  readonly completo: boolean;
 }
 
 const agrupar = <T,>(items: readonly T[], de: (t: T) => string): ReadonlyMap<string, readonly T[]> => {
@@ -231,6 +235,7 @@ export function juntar(directorio: readonly PersonaDelDirectorio[], loPendiente:
       conReferencia: (cuantasSeLlaman.get(p.nombre) ?? 0) > 1 && !p.nombre.endsWith(p.referencia),
       areas: AREAS.filter((a) => p.vinculos.some((v) => v.alcance === AREA[a].alcance && v.conAcceso)),
       pendientes: loPendiente ? pendientesDe(suya, enCola, loPendiente.hoy) : null,
+      pendienteEntero: loPendiente?.completo ?? false,
       hilos: loPendiente ? hilosDe(suya, enCola, loPendiente.zona) : [],
     };
   });
@@ -302,7 +307,9 @@ export const buscar = (personas: readonly Persona[], texto: string): Persona[] =
 
 /** Quiénes ves en esa área, ya con lo de esa área solo. */
 export const enElArea = (personas: readonly Persona[], area: Area | null): Persona[] => (area === null ? [...personas] : personas.filter((p) => p.areas.includes(area)).map((p) => deEsaArea(p, area)));
-const esta = (p: Persona, grupo: Grupo): boolean => p.pendientes !== null && (grupo === 'nada' ? p.pendientes.length === 0 : p.pendientes.some((x) => GRUPO_DE[x.que] === grupo));
+/** Se leyó todo y no hay nada. */
+export const sinNadaPendiente = (p: Pick<Persona, 'pendientes' | 'pendienteEntero'>): boolean => p.pendienteEntero && p.pendientes?.length === 0;
+const esta = (p: Persona, grupo: Grupo): boolean => (grupo === 'nada' ? sinNadaPendiente(p) : (p.pendientes?.some((x) => GRUPO_DE[x.que] === grupo) ?? false));
 /** Las que tienen eso, con eso adelante: es lo que se vino a mirar. */
 export const delGrupo = (personas: readonly Persona[], grupo: Grupo | null): Persona[] =>
   grupo === null

@@ -106,6 +106,7 @@ const LO_PENDIENTE = {
     enCola(ANA, 'NUTRITION', 'REVIEW_DUE', '2026-12-10'),
     enCola(ELSA, 'NUTRITION', 'ACTIVE_PLAN_WITHOUT_REVIEW', '2026-11-20'),
   ],
+  completo: true,
 };
 const DIRECTORIO = armarElDirectorio(VINCULOS, PRO, (a) => a.displayName);
 const TODAS = L.juntar(DIRECTORIO, LO_PENDIENTE);
@@ -141,6 +142,18 @@ test('lo que no se pudo leer no es «nada pendiente»', () => {
   assert.deepEqual([...L.cuantasPorGrupo(sin).values()], L.GRUPOS.map(() => 0));
   assert.deepEqual(L.sinLoPendiente({ area: 'nutricion', grupo: 'vencida', orden: 'atraso' }), { area: 'nutricion', grupo: null, orden: 'nombre' });
   assert.equal(L.sinLoPendiente({ area: null, grupo: null, orden: 'con-vos' }).orden, 'con-vos');
+});
+
+test('lo que se leyó a medias tampoco: lo que se sabe queda, y de quien no tiene nada no se dice que no haya', () => {
+  const aMedias = L.juntar(DIRECTORIO, { ...LO_PENDIENTE, completo: false });
+  assert.deepEqual(ques(laDe(ANA, aMedias)), ['nutricion vencida', 'entrenamiento proxima']);
+  assert.equal(L.sinNadaPendiente(laDe(OTRA_ANA)), true);
+  assert.equal(L.sinNadaPendiente(laDe(OTRA_ANA, aMedias)), false);
+  assert.equal(L.cuantasPorGrupo(L.conAcceso(aMedias)).get('nada'), 0, 'el atajo no se ofrece');
+  assert.equal(L.cuantasPorGrupo(L.conAcceso(aMedias)).get('vencida'), 2);
+  assert.match(codigoDe('vistazo.tsx'), /Puede haber más: no se terminó de leer\./);
+  // Mirando un área, la que tiene algo solo en otra tampoco.
+  assert.equal(L.sinNadaPendiente(laDe(CARLA, L.enElArea(L.conAcceso(L.juntar(DIRECTORIO, { ...LO_PENDIENTE, cartera: [], completo: false })), 'nutricion'))), false);
 });
 
 test('dos que se llaman igual llevan su referencia; quien ya se ve por ella, no la repite', () => {

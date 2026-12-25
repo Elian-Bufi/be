@@ -20,7 +20,7 @@ import { Buscar } from '../piezas/buscar';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
 import { Pastillas } from '../piezas/pastillas';
 import { Segmento } from '../piezas/segmento';
-import { AREA, AREAS, cuantasPorGrupo, deQuePaso, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hrefDeLaFicha, limpios, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
+import { AREA, AREAS, cuantasPorGrupo, deQuePaso, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hrefDeLaFicha, limpios, sinNadaPendiente, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
 import { Eje, IconoDelArea, Pulso } from './pulso';
 
 const ORDEN: readonly OpcionDelDesplegable<Orden>[] = [
@@ -175,7 +175,7 @@ const Fila = memo(function Fila({
       </span>
       <Pulso escala={escala} hilos={p.hilos} />
       <p className="be-persona__que" data-nada={primero ? undefined : ''}>
-        <span>{primero ? enUnaFrase(primero, unaSolaArea) : p.pendientes ? 'Nada pendiente' : 'No se pudo leer'}</span>
+        <span>{primero ? enUnaFrase(primero, unaSolaArea) : sinNadaPendiente(p) ? 'Nada pendiente' : 'No se pudo leer'}</span>
         <small>{deQuePaso(p, orden, unaSolaArea, { hoy, zona })}</small>
       </p>
       <Enlace href={hrefDeLaFicha(p.identityId)} className="be-redondo be-persona__ficha" aria-label={`Abrir la ficha de ${p.nombre} (${SE_ABRE_EN_LA_ANTERIOR.toLowerCase()})`}>
