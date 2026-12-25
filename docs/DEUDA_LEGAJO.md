@@ -12400,3 +12400,58 @@ un cálculo independiente, con los 17 tipos, tres áreas, un alcance revocado y 
 Lo que encontró: el orden de despliegue (por eso los dos pasos); que las pruebas no tenían una revisión adentro del
 período (se sumó en `comprension.int-spec.ts`); que todavía no cubren un seguimiento cerrado ni una sesión corregida; y
 que `docs/api/openapi.json` no declara `counts` (tampoco declaraba `since`).
+
+## DL-250 — Lo compartido de un área termina cuando quien lo recibe pasa a llevarla
+
+**Prioridad:** alta (la persona no podía compartir ni dejar de compartir lo de otras áreas) · DL-163 D-13 · DL-176 · DL-243 ·
+API-RES-01, 02, 04 y 06 · API-CMP-02 y 03 · `packages/domain/src/resumenes-compartidos.ts` · **Estado:** corregido, con sus
+pruebas · **Vuelve:** si se decide que lo dado antes no vuelve a valer cuando ese vínculo termina (ver abajo).
+
+**Qué pasaba.** La persona le compartía al profesional A lo de un área que llevaba B. Después aceptaba a A también en esa
+área. El renglón de «A ve lo de esa área» seguía en la última versión de la autorización, y cada cambio de la persona copia
+los renglones vigentes a la versión nueva. La base no deja escribir uno de un área que quien recibe ya lleva
+(`be_destinatario_de_resumenes_guardar`), así que **compartir o dejar de compartir cualquier otra cosa de otras áreas
+respondía 500**, hasta que ese vínculo terminara. Además, A seguía recibiendo lo de B en esa área sin la autorización
+nueva, y «Quién ve qué» no lo mostraba. Con DL-243 (una invitación por varias áreas) el caso es más probable.
+
+**La regla.** Es la que ya decían `areasQueSeLePuedenCompartir` y la base: quien lleva un área la ve por su Alcance, con la
+autorización de esa área, y no como compartida. `renglonesVigentes` la aplica también a lo dado antes, al leer y al escribir.
+No se escribe nada solo: el renglón queda en la historia.
+
+**Lo que conviene saber.** Si el vínculo de A en esa área termina y la persona no cambió nada en el medio, lo que le había
+compartido antes vuelve a valer: nunca lo retiró, y vuelve a verse en «Quién ve qué», donde se puede retirar.
+
+**Cómo apareció.** Al recorrer la app nueva contra una API local, el 2026-12-25, con una persona a la que un profesional le
+sumó dos áreas. **Pruebas:** TEST-TAG-037 (dominio) y TEST-CMP-028 (API y PostgreSQL), que sin el arreglo fallan.
+
+## DL-251 — Las favoritas del profesional se guardan en su cuenta
+
+**Prioridad:** media (hoy la estrella vive en un navegador y se pierde al cambiar de computadora) · DL-109 · DL-119 · DL-182 ·
+DL-199 · familia propia FAV (API-FAV-01 a 06) · `packages/domain/src/contratos-favoritas.ts` · **Estado:** implementada, con
+sus pruebas · **Vuelve:** si se pide compartir favoritas entre profesionales de una misma institución, o una favorita que se
+ordene a mano.
+
+**La decisión.** Dirección la tomó el 2026-12-24: «Guardar tus favoritas en BE y no en el navegador: sí». La versión nueva
+del espacio profesional ya deja marcar con una estrella las recetas y las plantillas, propias y de BE; esto le da un lugar en
+la cuenta. El 09 no tiene estas operaciones.
+
+**Qué guarda.** Una fila por profesional y cosa marcada, en cuatro tablas (`receta_favorita`,
+`plantilla_nutricional_favorita`, `plantilla_de_entrenamiento_favorita` y `plantilla_de_be_favorita`), con el mismo estado
+que «Mis habituales» (DL-109): quitar no borra la fila, y volver a marcar la reactiva. Cada cambio deja su evento. **Nada de
+esto es de una persona:** se guarda qué receta o plantilla le gusta a un profesional.
+
+**Las reglas.**
+- Por la API viajan solo identificadores, con la última marcada primero. Los nombres y las fotos ya los tiene la pantalla.
+- Marcar y quitar es una sola operación, idempotente, con el mismo cuerpo que «Mis habituales» y sin Idempotency-Key.
+- Se marca lo que el profesional puede leer: una receta suya o del Recetario de BE, una plantilla suya o una Plantilla de BE
+  que se ofrece. Lo ajeno y lo inexistente son el mismo 404, y el intento queda auditado.
+- Lo que después se archiva o se retira **conserva su estrella**: si vuelve, vuelve marcado. Quitar se puede siempre.
+- Hasta 500 de cada clase. La siguiente responde 422 `TOO_MANY_FAVORITES`: la lista nunca se recorta sin decirlo.
+
+**Lo que conviene saber.** Lo que un profesional ya había marcado en su navegador no se trae solo: esa versión todavía no
+está en línea, así que no hay nada real que perder. Al cerrar su cuenta, sus favoritas quedan como sus habituales, sin nadie
+que las lea. La pantalla que hoy las lee del navegador se cambia en la rama de la web nueva; hasta entonces, estas
+operaciones no las usa nadie.
+
+**Pruebas:** TEST-FAV-001 a 008 (API y PostgreSQL: el orden, la repetición, el 404 neutral, lo retirado, el tope con marcas a
+la vez y los permisos) y TEST-FAV-010 a 012 (el contrato y el cliente).

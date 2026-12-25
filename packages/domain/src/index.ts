@@ -97,6 +97,7 @@ export * from './plantillas-de-plan';
 export * from './preparacion-de-plantilla';
 export * from './contratos-habituales';
 export * from './copy-habituales';
+export * from './contratos-favoritas';
 export * from './habituales';
 export * from './cartera';
 export * from './contratos-cartera';
