@@ -151,6 +151,7 @@ import {
   VinculoResponseSchema,
 } from './contratos-vinculo';
 import { CarteraResponseSchema } from './contratos-cartera';
+import { SeguimientosResponseSchema } from './contratos-seguimientos';
 import { ColaDeRevisionesResponseSchema } from './contratos-cola-de-revisiones';
 import { DescarteDeBorradorResponseSchema } from './contratos-descarte-de-borrador';
 import { EstimacionDeLasOpcionesResponseSchema } from './contratos-totales-del-plan';
@@ -1164,6 +1165,19 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: CarteraResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'] },
     fuente: 'docs/propuestas/PF-07_vista-de-cartera.md (propuesta) · REG-06-145/150 · B10-08 §8.4 · 10-B04:1171-1176 · DL-107 · ID propio de BE desde DL-116 (antes API-DSH-04, que en el 09 es la línea temporal)',
+  },
+  {
+    id: 'API-CAR-02',
+    metodo: 'get',
+    ruta: '/me/follow-ups',
+    resumen:
+      'Cómo viene cada persona, de un vistazo: una fila por persona con vínculo vigente y por área que el PDP permite, tenga o no algo pendiente, con el último registro, la fecha de la revisión acordada que sigue en pie y desde cuándo está la versión vigente del plan. En Antropometría, que no abre seguimiento, los dos últimos son siempre null. Las páginas son de personas: limit las cuenta y todas las áreas de una viajan juntas; partialView habla de las personas de esa página. Sin conteos ni juicios.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [LIMIT, CURSOR],
+    exitos: [{ status: 200, schema: SeguimientosResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'] },
+    fuente: 'ID propio de BE (familia CAR) · DEUDA_LEGAJO DL-252 · REG-06-146/150 · B10-08 §8.4 · DL-088 punto 18',
   },
   // ─── WP-TABLERO-ALTA-GAMA · TB-14: la cola de revisiones (09v11 §14; DL-163 D-6) ────────────────
   {
@@ -6365,6 +6379,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-GRAFICOS (DL-174): qué enfoque rige para la persona y sus planes.
   'API-GRF-05',
   'API-CAR-01',
+  'API-CAR-02',
   'API-ANT-03',
   'API-ANT-06',
   'API-ANT-06-PROPIA',

@@ -98,6 +98,7 @@ import {
   type VinculoResponse,
 } from './contratos-vinculo';
 import { CarteraResponseSchema, type CarteraResponse, type FiltroDeCartera } from './contratos-cartera';
+import { SeguimientosResponseSchema, type SeguimientosResponse } from './contratos-seguimientos';
 import { ColaDeRevisionesResponseSchema, type ColaDeRevisionesResponse, type FiltroDeLaCola } from './contratos-cola-de-revisiones';
 import { DescarteDeBorradorResponseSchema } from './contratos-descarte-de-borrador';
 import {
@@ -1269,6 +1270,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-CAR-01 (PF-07, propuesta; DL-116): los pendientes de toda la cartera del profesional. */
     consultarCartera(token: string, filtro: FiltroDeCartera = {}): Promise<Resultado<CarteraResponse>> {
       return llamar('GET', `/me/portfolio${query(filtro as Readonly<Record<string, string | undefined>>)}`, { token, esquema: CarteraResponseSchema });
+    },
+    /**
+     * API-CAR-02 (DL-252): cómo viene cada persona, de un vistazo. `limit` cuenta personas y `partialView` habla de esa página.
+     * Una API anterior a la operación responde 404: la lista de Personas se muestra igual, sin esas columnas.
+     */
+    consultarSeguimientos(token: string, filtro: { readonly limit?: string; readonly cursor?: string } = {}): Promise<Resultado<SeguimientosResponse>> {
+      return llamar('GET', `/me/follow-ups${query(filtro)}`, { token, esquema: SeguimientosResponseSchema });
     },
     /**
      * API-DSH-02 (09 v0.11 §14; DL-163 D-6): la cola de revisiones. Una API anterior a la operación responde 404: el

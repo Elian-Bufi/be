@@ -12423,3 +12423,35 @@ compartido antes vuelve a valer: nunca lo retiró, y vuelve a verse en «Quién 
 
 **Cómo apareció.** Al recorrer la app nueva contra una API local, el 2026-12-25, con una persona a la que un profesional le
 sumó dos áreas. **Pruebas:** TEST-TAG-037 (dominio) y TEST-CMP-028 (API y PostgreSQL), que sin el arreglo fallan.
+
+## DL-252 — Cómo viene cada persona, de un vistazo (API-CAR-02)
+
+**Prioridad:** media (la lista de Personas de la versión nueva no puede decir el último registro ni la próxima revisión de
+quien no tiene nada pendiente) · DL-107 · DL-163 D-6 · DL-088 punto 18 · familia CAR ·
+`packages/domain/src/contratos-seguimientos.ts` · **Estado:** implementada, con sus pruebas · **Vuelve:** si la lista tiene
+que ordenarse o filtrarse por estos datos en el servidor.
+
+**Qué falta hoy.** La cartera (API-CAR-01) y la cola (API-DSH-02) solo traen a quien tiene algo pendiente. De las demás, el
+profesional tendría que abrir una por una (API-DSH-03) para saber cuándo registraron algo o cuándo es la próxima revisión.
+
+**Qué da.** `GET /me/follow-ups`: una fila por persona y área que el PDP permite, con tres hechos y ninguna regla nueva:
+- el **último registro**, con la misma definición de la cartera y sin cota de período;
+- la **próxima revisión**: la acordada que sigue en pie, esté cerca o lejos. Si una revisión aplicada después la resolvió
+  (REG-06-150), no hay;
+- **desde cuándo está el plan:** la activación de la versión vigente, solo con el seguimiento abierto.
+
+Antropometría no abre seguimiento ni tiene plan (06 §8.9): los dos últimos van siempre en `null`.
+
+**Las reglas.** No hay conteos ni palabras que califiquen: sin registros es un `null`, no «inactivo». Un área denegada no
+aparece ni se explica; deja el aviso único de vista parcial (B10-08 §8.4). La página es de personas, y el PDP decide solo por
+las de esa página: por eso no hay un tope de personas, como el de 200 de la cartera. No suma tablas ni escribe nada fuera de
+las decisiones de acceso.
+
+**Lo que conviene saber.** `activePlan.nextReviewAt`, en API-DSH-03, sigue mostrando la fecha acordada aunque una revisión
+aplicada después la haya resuelto. No se cambió acá: la pantalla que muestre las dos cosas toma la de esta lectura.
+
+**De paso.** La lectura de la actividad y la de los seguimientos abiertos salieron de la cartera a dos piezas que comparten
+las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo mismo: lo fija
+`test/integration/cartera-por-conjuntos.int-spec.ts` contra su copia congelada.
+
+**Pruebas:** TEST-CAR-020 a 023 (API y PostgreSQL) y TEST-CAR-024 (el contrato y el cliente).

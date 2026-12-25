@@ -368,6 +368,12 @@ it('TEST-CT (WP-03): se ejercitan éxitos y errores de REL, CON y DSH-03', async
   await conSesion(app, pn.token).get('/api/v1/me/portfolio?periodStart=ayer').expect(400);
   await conSesion(app, pn.token).get('/api/v1/me/portfolio?cursor=%3F%3F').expect(400);
   await request(servidor).get('/api/v1/me/portfolio').expect(401);
+  // CAR-02 (DL-252): cómo viene cada persona, de un vistazo.
+  await conSesion(app, pn.token).get('/api/v1/me/follow-ups').expect(200);
+  await conSesion(app, pn.token).get('/api/v1/me/follow-ups?limit=5').expect(200);
+  await conSesion(app, pn.token).get('/api/v1/me/follow-ups?domain=nutrition').expect(400); // INVALID_REQUEST
+  await conSesion(app, pn.token).get('/api/v1/me/follow-ups?cursor=%3F%3F').expect(400); // INVALID_CURSOR
+  await request(servidor).get('/api/v1/me/follow-ups').expect(401);
 
   // DSH-02 (la cola de revisiones, DL-163 D-6; TB-14): éxito con y sin filtros; query inválida y cursor inválido; sin sesión.
   await conSesion(app, pn.token).get('/api/v1/me/review-queue').expect(200);
