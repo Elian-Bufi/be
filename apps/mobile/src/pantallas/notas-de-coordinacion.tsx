@@ -17,13 +17,13 @@ import { api } from '../api';
 import { EstadoDeCarga, VerMas } from '../estados';
 import { dia, fecha } from '../formato';
 import { useListaPaginada } from '../lista';
-import { useSesionPerdida, type Salida } from '../navegacion';
+import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { Aviso, Parrafo, Superficie, Titulo, estilosPorTema } from '../ui';
 
 /** El A3 revocado: la API responde 403 ACTION_FORBIDDEN y se dice por qué, sin mostrar nada. */
 const sinA3 = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
 
-export function PantallaDeNotasDeCoordinacion({ token, salir }: { token: string; salir: (m: Salida) => void }) {
+export function PantallaDeNotasDeCoordinacion({ token, salir }: { token: string; salir: (m: Salida) => void; /** Lo usa la versión nueva: lleva a Privacidad si falta el permiso. */ ir?: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
   const [bloqueada, setBloqueada] = useState(false);
   const pedir = useCallback(

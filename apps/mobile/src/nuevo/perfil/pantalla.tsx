@@ -18,7 +18,6 @@ import { api } from '../../api';
 import { NOMBRE_DEL_TEMA, useApariencia } from '../../apariencia';
 import { useAyudaDeLaPantalla } from '../../ayuda-en-la-cabecera';
 import { dia } from '../../formato';
-import { FotoDePerfilEditable } from '../../foto-de-perfil';
 import { useLecturaRecordada } from '../../lecturas';
 import { leerLista } from '../../lecturas-de-las-zonas';
 import { useSesionPerdida, type Ir, type Salida } from '../../navegacion';
@@ -33,6 +32,7 @@ import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { NOMBRE_DE_LA_VERSION, VERSIONES } from '../../version';
 import { TEXTOS_DE_LA_VERSION, useVersion } from '../../version-de-la-app';
 import { Boton } from '../boton';
+import { FotoParaCambiar } from '../cuenta/foto';
 import { Interruptor } from '../campo';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
 import { NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
@@ -84,7 +84,7 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.quienSos}>
-        <FotoDePerfilEditable token={token} identidad={identidadId} nombre={quien} tamano={72} />
+        <FotoParaCambiar token={token} identidad={identidadId} nombre={quien} diametro={72} />
         <View style={estilos.textos}>
           {quien === null ? (
             <Verificando />
@@ -133,9 +133,9 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
 
       <Seccion titulo="Tu cuenta" style={estilos.deFilas}>
         <View>
-          <Fila icono="persona" titulo={T.misDatos} detalle={T.misDatosDetalle} abrir={() => ir({ nombre: 'cuenta', seccion: 'datos' })} />
+          <Fila icono="persona" titulo={T.misDatos} detalle="Tu foto, tu nombre, tu teléfono y el sexo para los cálculos" abrir={() => ir({ nombre: 'cuenta', seccion: 'datos' })} />
           <Fila icono="novedades" titulo={T.avisos} detalle={T.avisosDetalle} abrir={() => ir({ nombre: 'cuenta', seccion: 'avisos' })} />
-          <Fila icono="candado" titulo={T.privacidad} abrir={() => ir({ nombre: 'privacidad' })} />
+          <Fila icono="candado" titulo="Privacidad" detalle="Tu permiso de datos de salud y lo que autorizaste" abrir={() => ir({ nombre: 'privacidad' })} />
           <Fila icono="descargar" titulo={COPY_DERECHOS.titulo} detalle={COPY_DERECHOS.descargar.boton} abrir={() => ir({ nombre: 'tus-datos' })} />
           <Fila icono="ayuda" titulo={COPY_AYUDA.titulo} detalle={COPY_AYUDA.soporte.queEs} abrir={() => ir({ nombre: 'ayuda-y-contacto' })} />
           <Fila icono="acceso" titulo={T.sesionYEsteTelefono} detalle={T.sesionYEsteTelefonoDetalle} abrir={() => ir({ nombre: 'cuenta', seccion: 'sesion' })} />

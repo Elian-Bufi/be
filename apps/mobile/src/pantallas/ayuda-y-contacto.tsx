@@ -11,6 +11,7 @@ import { COPY_AYUDA, enlaceDeCorreo, type CanalDeContactoResponse } from '@be/do
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, Share, Text } from 'react-native';
 import { api } from '../api';
+import type { Ir } from '../navegacion';
 import { ultimoProblema } from '../red-de-errores';
 import { horaDelProblema, textoParaCopiar, TEXTOS_DE_LA_RED, type UltimoProblema } from '../ultimo-problema';
 import { Boton, estilosPorTema, Parrafo, Seccion, Titulo } from '../ui';
@@ -109,7 +110,8 @@ function UltimoProblemaDeLaApp() {
   );
 }
 
-export function PantallaDeAyudaYContacto() {
+/** `ir` lo usa la versión nueva, que desde la ayuda lleva a donde se hace cada cosa. */
+export function PantallaDeAyudaYContacto(_props: { ir?: Ir }) {
   return (
     <>
       <Titulo>{A.titulo}</Titulo>

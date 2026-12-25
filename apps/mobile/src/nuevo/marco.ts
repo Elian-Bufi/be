@@ -1,8 +1,8 @@
 /**
  * El marco de la versión nueva: las piezas que App.tsx pone alrededor de cada pantalla (el fondo, la cabecera, la barra de
- * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (Inicio, la sesión de entrenamiento, la sesión ya
- * registrada y Nutrición entera). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el
- * juego de piezas.
+ * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (Inicio, la sesión, Nutrición, Evolución, Perfil,
+ * los formularios y la cuenta). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el armado de App.tsx es
+ * uno solo para las dos versiones y lo que se cambia es el juego de piezas.
  *
  * El marco nuevo no tiene el desvanecido debajo de la cabecera ni el fundido arriba de la barra: la cabecera marca su
  * borde con una línea fina y la barra no flota. Durante una sesión no hay fila fija arriba de la barra: el botón de lo que
@@ -12,6 +12,12 @@ import { createElement, Fragment, useEffect, useState } from 'react';
 import { versionALaVista, type Version } from '../version';
 import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
+import { PantallaDeAyudaYContactoNueva } from './cuenta/ayuda';
+import { PantallaDeNotasDeCoordinacionNueva } from './cuenta/notas';
+import { PantallaDeNovedadesNueva } from './cuenta/novedades';
+import { PantallaDeCuentaNueva } from './cuenta/pantalla';
+import { PantallaDePrivacidadNueva } from './cuenta/privacidad';
+import { PantallaDeTusDatosNueva } from './cuenta/tus-datos';
 import { PantallaDeEvolucionNueva, PantallaDeFotosNueva } from './evolucion/pantalla';
 import { FondoNuevo } from './fondo';
 import { PantallaDeFormulariosNueva } from './formularios/bandeja';
@@ -74,6 +80,12 @@ export const MARCO_NUEVO = {
   PantallaDeFormularios: PantallaDeFormulariosNueva,
   PantallaDeMiSolicitud: PantallaDeMiSolicitudNueva,
   PantallaDeMisHabitos: PantallaDeMisHabitosNueva,
+  PantallaDeCuenta: PantallaDeCuentaNueva,
+  PantallaDePrivacidad: PantallaDePrivacidadNueva,
+  PantallaDeTusDatos: PantallaDeTusDatosNueva,
+  PantallaDeAyudaYContacto: PantallaDeAyudaYContactoNueva,
+  PantallaDeNovedades: PantallaDeNovedadesNueva,
+  PantallaDeNotasDeCoordinacion: PantallaDeNotasDeCoordinacionNueva,
 } as const;
 
 /**
