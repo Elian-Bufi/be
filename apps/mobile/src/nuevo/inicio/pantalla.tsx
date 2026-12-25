@@ -41,7 +41,8 @@ import { horaDe, useAhora } from '../ahora';
 import { Aro, diametroDelCentro, type MarcaDelAro, type PlatoDelAro } from '../aro/aro';
 import { ALTO_MINIMO_DE_LA_ESCENA, cuadroDeInicio, type Caja } from '../aro/geometria';
 import { Boton, BotonRedondo } from '../boton';
-import { COMPU, costadosDeInicio, entraLaFraseGrande } from '../compu';
+import { COMPU, costadosDeInicio } from '../compu';
+import { LaFrase } from '../frase';
 import { Icono } from '../icono';
 import { IconoRedondo, ImagenRedonda } from '../imagen-redonda';
 import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
@@ -639,28 +640,6 @@ function Semana({ dias, elegido, alElegir }: { dias: readonly DiaDeLaSemana[]; e
 // ─── El centro ──────────────────────────────────────────────────────────────────────────────────
 
 /** La frase de lo que toca. En la computadora va grande y lo que importa, en su propio renglón. */
-function LaFrase({ frase, anchoDeLaCompu }: { frase: Frase; anchoDeLaCompu: number | null }) {
-  if (anchoDeLaCompu !== null) {
-    const grande = entraLaFraseGrande({ antes: frase.antes, realce: frase.realce, ancho: anchoDeLaCompu });
-    return (
-      <Texto clase={grande ? 'fraseGrande' : 'fraseMediana'} accessibilityRole="header" accessibilityLiveRegion="polite">
-        {`${frase.antes}\n`}
-        <Texto clase={grande ? 'realceGrande' : 'realceMediana'} color="enlace">
-          {frase.realce}
-        </Texto>
-      </Texto>
-    );
-  }
-  return (
-    <Texto clase="frase" maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" accessibilityLiveRegion="polite">
-      {`${frase.antes} `}
-      <Texto clase="realce" color="enlace" maxFontSizeMultiplier={1.3}>
-        {frase.realce}
-      </Texto>
-    </Texto>
-  );
-}
-
 function ComidaSinRegistrar({
   parada,
   opcion,

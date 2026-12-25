@@ -224,7 +224,7 @@ function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readon
  * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
  * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
  */
-const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion };
+const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento };
 
 /**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
@@ -812,7 +812,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
   // cabecera, la barra y el lugar del contenido son los de `src/nuevo/`. Entrar, crear la cuenta, «Antes de seguir» y la
   // presentación siguen con el marco de siempre hasta tener su pantalla nueva.
   const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
-  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion } = marco;
+  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.
@@ -1007,7 +1007,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
               ) : null}
               {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} /> : null}
               {ruta.nombre === 'fotos-de-chequeo' ? <PantallaDeFotosDeChequeo token={sesion.token} salir={salir} ir={ir} /> : null}
-              {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
+              {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'sesion-de-entrenamiento' ? (
                 <PantallaDeSesion
                   key={ruta.draftId}

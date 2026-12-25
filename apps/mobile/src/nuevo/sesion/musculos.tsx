@@ -5,10 +5,11 @@
  *
  * El set tiene un solo cuerpo, de varón: el de mujer todavía no está dibujado.
  */
-import { enumerarZonas, vistasDeZona, zonasEnTexto, zonasJuntas, type IdDeZonaMuscular, type VistaAnatomica } from '@be/domain';
+import { vistasDeZona, zonasEnTexto, zonasJuntas, type IdDeZonaMuscular, type VistaAnatomica } from '@be/domain';
 import { Image, View } from 'react-native';
 import { CUERPO, MASCARAS, PROPORCION_DEL_CUERPO } from '../../pantallas/miniaturas-de-la-sesion';
 import type { ZonasDelEjercicio } from '../../zonas-de-la-sesion';
+import { enumerarMusculos } from '../enumerar';
 import { COLOR, estilosPorTema } from '../tema';
 
 export interface MusculosDelEjercicio {
@@ -32,8 +33,8 @@ export function musculosDeVarios(fichas: readonly ZonasDelEjercicio[]): Musculos
   return {
     principales,
     acompanan: zonas.filter((z) => z.role === 'SECONDARY').map((z) => z.zoneId),
-    texto: enumerarZonas(nombres.principales),
-    textoDeLosQueAcompanan: nombres.secundarias.length > 0 ? enumerarZonas(nombres.secundarias) : null,
+    texto: enumerarMusculos(nombres.principales),
+    textoDeLosQueAcompanan: nombres.secundarias.length > 0 ? enumerarMusculos(nombres.secundarias) : null,
   };
 }
 

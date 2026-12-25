@@ -229,7 +229,7 @@ function preguntarPorLaMedicionLarga(detalle: string): Promise<'termino-ahora' |
  * DL-137: al empezar una sesión con otra pendiente, qué hace la persona con la pendiente. Dejarla es tan válido como
  * saltearla, así que los dos botones pesan lo mismo.
  */
-function preguntarPorLaPendiente(p: { readonly etiqueta: string; readonly fecha: string }): Promise<'saltear' | 'dejar' | 'cancelar'> {
+export function preguntarPorLaPendiente(p: { readonly etiqueta: string; readonly fecha: string }): Promise<'saltear' | 'dejar' | 'cancelar'> {
   return preguntar<'saltear' | 'dejar' | 'cancelar'>({
     titulo: AG.preguntaPendiente(p.etiqueta, p.fecha),
     detalle: AG.preguntaPendienteDetalle,
@@ -299,7 +299,7 @@ const estilosDelEjemplo = estilosPorTema((COLOR) => ({
   detalle: { fontSize: 14, lineHeight: 20, color: COLOR.tenue, marginBottom: 4 },
 }));
 
-export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (m: Salida) => void; ir: Ir }) {
+export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (m: Salida) => void; ir: Ir; /** Para el dibujo nuevo, con las pestañas en la cabecera: acá están arriba de todo, y no hace falta. */ subir?: () => void }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
   // La pestaña elegida se recuerda mientras dure la sesión.
@@ -516,16 +516,16 @@ interface PendienteParaPreguntar {
 /**
  * DL-137 D-5: saltear es registrar la sesión «no realizada» en su fecha prevista, sin hora (la API pone el final de ese
  * día). Si el borrador de esa fecha ya tiene datos cargados no se toca: se le pide a la persona que lo abra. Devuelve
- * `null` si quedó registrada, o el motivo para mostrar.
+ * `null` si quedó registrada, o el motivo para mostrar. `porQue`: lo que la persona quiso contar; nunca se exige.
  */
-async function saltearSesion(token: string, occurrenceId: string, clave: string, sesionPerdida: AlPerderLaSesion): Promise<string | null | 'sesion'> {
+export async function saltearSesion(token: string, occurrenceId: string, clave: string, sesionPerdida: AlPerderLaSesion, porQue: string | null = null): Promise<string | null | 'sesion'> {
   const b = await api.abrirBorradorDeEjecucion(token, occurrenceId);
   if (sesionPerdida(b)) return 'sesion';
   if (!b.ok) return falloDe(b).mensaje;
   const borrador = b.datos.data;
   if (borrador.state === 'REGISTERED') return null;
   if (borrador.granularity !== null || borrador.exercises.length > 0 || borrador.sessionSummary !== null) return AG.conDatosCargados;
-  const g = await api.guardarBorradorDeEjecucion(token, borrador.draftId, { expectedVersion: borrador.version, changes: { sessionCondition: 'NOT_COMPLETED' } });
+  const g = await api.guardarBorradorDeEjecucion(token, borrador.draftId, { expectedVersion: borrador.version, changes: { sessionCondition: 'NOT_COMPLETED', ...(porQue ? { reason: porQue } : {}) } });
   if (sesionPerdida(g)) return 'sesion';
   if (!g.ok) return falloDe(g).mensaje;
   const c = await api.confirmarEjecucion(token, borrador.draftId, g.datos.data.version, clave);

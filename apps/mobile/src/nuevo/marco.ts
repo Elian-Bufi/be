@@ -19,6 +19,8 @@ import { PantallaDeNovedadesNueva } from './cuenta/novedades';
 import { PantallaDeCuentaNueva } from './cuenta/pantalla';
 import { PantallaDePrivacidadNueva } from './cuenta/privacidad';
 import { PantallaDeTusDatosNueva } from './cuenta/tus-datos';
+import { PantallaDeEntrenamientoNueva, PantallaDeHistorialNueva } from './entrenamiento/pantalla';
+import { PantallaDePlanDeEntrenamientoNueva } from './entrenamiento/plan-anterior';
 import { PantallaDeEvolucionNueva, PantallaDeFotosNueva } from './evolucion/pantalla';
 import { FondoNuevo } from './fondo';
 import { PantallaDeFormulariosNueva } from './formularios/bandeja';
@@ -88,6 +90,9 @@ export const MARCO_NUEVO = {
   PantallaDeAyudaYContacto: PantallaDeAyudaYContactoNueva,
   PantallaDeNovedades: PantallaDeNovedadesNueva,
   PantallaDeNotasDeCoordinacion: PantallaDeNotasDeCoordinacionNueva,
+  PantallaDeEntrenamiento: PantallaDeEntrenamientoNueva,
+  PantallaDeHistorial: PantallaDeHistorialNueva,
+  PantallaDePlanDeEntrenamiento: PantallaDePlanDeEntrenamientoNueva,
 } as const;
 
 /**
