@@ -88,11 +88,16 @@ const deLaVersionNueva = (...carpeta) => {
     .flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []))
     .filter((a) => textosDe(a).length > 0);
 };
-const DE_COMIDAS_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'comidas');
-/** Tus habituales junta las dos áreas: sus textos pasan por las dos listas. */
+/** Lo de cada área: sus plantillas, su pestaña de la ficha y la mesa donde se arma su plan. */
+const DE_COMIDAS_EN_LA_NUEVA = [...deLaVersionNueva('plantillas', 'comidas'), ...deLaVersionNueva('personas', 'ficha', 'nutricion'), ...deLaVersionNueva('mesa', 'comidas')];
+/** Tus habituales y las revisiones juntan las dos áreas: sus textos pasan por las dos listas. */
 const HABITUALES_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'habituales');
-const DE_ENTRENAMIENTO_EN_LA_NUEVA = deLaVersionNueva('plantillas').filter((a) => !DE_COMIDAS_EN_LA_NUEVA.includes(a) && !HABITUALES_EN_LA_NUEVA.includes(a));
-const DE_UN_AREA_EN_LA_NUEVA = [...DE_ENTRENAMIENTO_EN_LA_NUEVA, ...DE_COMIDAS_EN_LA_NUEVA, ...HABITUALES_EN_LA_NUEVA];
+const REVISIONES_EN_LA_NUEVA = deLaVersionNueva('personas', 'ficha', 'revisiones');
+const DE_ENTRENAMIENTO_EN_LA_NUEVA = [...deLaVersionNueva('plantillas').filter((a) => !DE_COMIDAS_EN_LA_NUEVA.includes(a) && !HABITUALES_EN_LA_NUEVA.includes(a)), ...deLaVersionNueva('personas', 'ficha', 'entrenamiento'), ...deLaVersionNueva('mesa', 'entrenamiento')];
+const DE_ANTROPOMETRIA_EN_LA_NUEVA = deLaVersionNueva('personas', 'ficha', 'antropometria');
+const DE_UN_AREA_EN_LA_NUEVA = [...DE_ENTRENAMIENTO_EN_LA_NUEVA, ...DE_COMIDAS_EN_LA_NUEVA, ...DE_ANTROPOMETRIA_EN_LA_NUEVA, ...HABITUALES_EN_LA_NUEVA, ...REVISIONES_EN_LA_NUEVA];
+/** Lo de la cartera, sin el «%»: en un área, un porcentaje va con su base. */
+const deCarteraSinPorcentaje = (texto) => terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%');
 
 /** Las pantallas de cada dominio, con la lista de términos que le corresponde. */
 const DOMINIOS = [
@@ -105,16 +110,28 @@ const DOMINIOS = [
   },
   {
     // «70 % del máximo» es una indicación de entrenamiento: el «%» es el de siempre, con su base.
-    nombre: 'la versión nueva: las plantillas de entrenamiento',
+    nombre: 'la versión nueva: entrenamiento',
     archivos: DE_ENTRENAMIENTO_EN_LA_NUEVA,
-    prohibidos: (texto) => [...new Set([...terminosProhibidosDeEntrenamientoEn(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
+    prohibidos: (texto) => [...new Set([...terminosProhibidosDeEntrenamientoEn(texto), ...deCarteraSinPorcentaje(texto)])],
     minimo: 12,
   },
   {
-    nombre: 'la versión nueva: las plantillas de comidas',
+    nombre: 'la versión nueva: comidas',
     archivos: DE_COMIDAS_EN_LA_NUEVA,
-    prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...terminosProhibidosDeCarteraEn(texto).filter((t) => t !== '%')])],
+    prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...deCarteraSinPorcentaje(texto)])],
     minimo: 8,
+  },
+  {
+    nombre: 'la versión nueva: antropometría',
+    archivos: DE_ANTROPOMETRIA_EN_LA_NUEVA,
+    prohibidos: (texto) => [...new Set([...terminosProhibidosDeAntropometriaEn(texto), ...deCarteraSinPorcentaje(texto)])],
+    minimo: 1,
+  },
+  {
+    nombre: 'la versión nueva: las revisiones',
+    archivos: REVISIONES_EN_LA_NUEVA,
+    prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...terminosProhibidosDeEntrenamientoEn(texto), ...deCarteraSinPorcentaje(texto)])],
+    minimo: 1,
   },
   {
     nombre: 'la versión nueva: tus habituales',
