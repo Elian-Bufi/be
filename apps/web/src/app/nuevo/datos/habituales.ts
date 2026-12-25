@@ -107,6 +107,8 @@ function useEnCurso() {
 /** Lo que devuelve un cambio que no quedó; `null`, si se perdió la sesión (la página ya redirige). */
 export interface NoSePudo {
   readonly noSePudo: string;
+  /** Se mandó y no se sabe si quedó: al cerrar no se puede decir que se pierde. */
+  readonly enDuda?: boolean;
 }
 export interface LoMarcado<V> {
   readonly lectura: EnElEstante<readonly V[], PorQueNo>;

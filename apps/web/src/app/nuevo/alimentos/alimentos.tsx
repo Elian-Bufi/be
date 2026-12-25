@@ -198,6 +198,7 @@ function LosAlimentos({ token, sesionPerdida, parametros }: { token: string; ses
         <Detalle
           alimento={elAbierto}
           todos={todos}
+          entero={leido === 'todo'}
           favorito={cuales ? cuales.has(elAbierto.catalogItemId) : null}
           marcando={marcado.enCurso.has(elAbierto.catalogItemId)}
           error={error}

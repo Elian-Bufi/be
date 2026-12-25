@@ -8,6 +8,7 @@
  *   a la vista se pierde solo con «Cerrar sin guardar»: insistir con Escape, con «atrás» o afuera vale por «Seguir editando», que
  *   devuelve el foco adonde se estaba (`components/tocar-afuera.ts`). Recargar o cerrar la pestaña también pregunta
  *   (`components/salida-segura.tsx`).
+ * - Si se mandó y no se sabe si quedó (`enDuda`), la pregunta dice eso: que se pierde sería falso, porque puede estar guardado.
  * - Un doble clic vale por uno: el segundo toque no cierra la ventana que abrió el primero, ni contesta la pregunta que hizo
  *   aparecer. Con Escape apretado, que se repite solo, tampoco.
  * - El navegador puede cerrarla por su cuenta, sin preguntarle a la página: si no se perdía nada, queda cerrada; si no, vuelve a
@@ -29,6 +30,14 @@ import { useAtras } from './usar-atras';
 
 const LaVentana = createContext<{ readonly pedirCerrar: () => void; readonly enviando: boolean }>({ pedirCerrar: () => {}, enviando: false });
 
+/** La misma pregunta, cuando lo que está en la ventana se mandó y la respuesta nunca llegó. */
+const CON_DUDA = {
+  preguntaAlCerrar: '¿Cerrar sin saber si quedó?',
+  explicacionAlCerrar: 'Se cortó la conexión mientras se guardaba, y puede haber quedado. Al cerrar se vuelve a leer: fijate antes de hacerlo de nuevo.',
+  seguirEditando: 'Volver',
+  cerrarSinGuardar: 'Cerrar igual',
+} as const;
+
 /** «Cancelar», para el pie: sale por el mismo lugar que la cruz. Si hay algo sin guardar, primero pregunta. */
 export function Cancelar() {
   const { pedirCerrar, enviando } = useContext(LaVentana);
@@ -46,6 +55,7 @@ export function Ventana({
   ancho = 'media',
   enviando = false,
   sinGuardar = null,
+  enDuda = false,
   pie = null,
   enfocar,
   queMuestra,
@@ -63,6 +73,8 @@ export function Ventana({
   enviando?: boolean;
   /** Lo escrito que se perdería al cerrar, con su nombre: «la plantilla nueva». `null`: nada. */
   sinGuardar?: string | null;
+  /** Se mandó y no se sabe si quedó. Solo donde al cerrar se vuelve a leer, que es lo que dice la pregunta. */
+  enDuda?: boolean;
   /** Las acciones, abajo a la derecha. */
   pie?: ReactNode;
   /** A dónde va el foco al abrirse, si no es al título. */
@@ -123,6 +135,7 @@ export function Ventana({
     if (enviando) cabeza.current?.focus();
     else pedirCerrar();
   };
+  const dice = enDuda ? CON_DUDA : COPY_CUADRO_ENFOCADO;
 
   return (
     <dialog
@@ -159,13 +172,13 @@ export function Ventana({
         {preguntando ? (
           <div key="pregunta" className="be-ventana__pie be-ventana__pregunta" role="alertdialog" aria-labelledby={`${id}-pregunta`} data-pregunta-al-cerrar>
             <p id={`${id}-pregunta`}>
-              <strong>{COPY_CUADRO_ENFOCADO.preguntaAlCerrar}</strong> {COPY_CUADRO_ENFOCADO.explicacionAlCerrar}
+              <strong>{dice.preguntaAlCerrar}</strong> {dice.explicacionAlCerrar}
             </p>
             <button ref={seguir} type="button" className="be-boton be-boton--secundario" onClick={deUnToque(seguirAca)}>
-              {COPY_CUADRO_ENFOCADO.seguirEditando}
+              {dice.seguirEditando}
             </button>
             <button type="button" className="be-boton be-boton--quieto" onClick={deUnToque(alCerrar)}>
-              {COPY_CUADRO_ENFOCADO.cerrarSinGuardar}
+              {dice.cerrarSinGuardar}
             </button>
           </div>
         ) : pie ? (

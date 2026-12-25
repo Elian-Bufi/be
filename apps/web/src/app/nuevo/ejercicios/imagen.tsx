@@ -55,6 +55,8 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
   const [licencia, setLicencia] = useState({ id: '', label: '', url: '' });
   const [revisada, setRevisada] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Se mandó y no se sabe si quedó: sigue así hasta la próxima respuesta. */
+  const [enDuda, setEnDuda] = useState(false);
   const [arriba, setArriba] = useState(false);
   const { guardando, poner, alIrse } = useSuImagen(token, sesionPerdida);
   const cerrar = () => {
@@ -87,7 +89,10 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
     setError(null);
     const r = await poner(propio, ficha, imagen, { procedencia, autoria: autoria.trim(), alternativo: alternativo.trim(), licencia: declarada, revision: revisada ? 'REVIEWED_BY_PROFESSIONAL' : 'PENDING_PROFESSIONAL_REVIEW' });
     if (!r) return;
-    if ('noSePudo' in r) return setError(r.noSePudo);
+    if ('noSePudo' in r) {
+      setEnDuda(r.enDuda ?? false);
+      return setError(r.noSePudo);
+    }
     alGuardar();
   };
   const alSoltar = (e: DragEvent) => {
@@ -102,6 +107,7 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
       ancho="grande"
       enviando={guardando}
       sinGuardar={imagen || procedencia || tipo || revisada || [autoria, alternativo, terminos, ...Object.values(licencia)].some((x) => x.trim()) ? 'la imagen' : null}
+      enDuda={enDuda}
       alCerrar={cerrar}
       pie={
         <>

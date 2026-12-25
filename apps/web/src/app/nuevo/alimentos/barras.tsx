@@ -5,6 +5,8 @@
  * - Primero se consulta y se mira: lo que contesta es **un candidato**, y nada dice que ya está en BE hasta que se decide.
  * - **Lo que no vino queda vacío y se dice:** nunca va un cero en su lugar. Cada valor muestra al lado el que trajo el proveedor, y si
  *   se lo cambió.
+ * - **Lo que se importa es lo que se está mirando:** al consultar otro código, el de antes se va, también si la consulta falla.
+ * - **Queda para todos los profesionales:** un valor que no puede ser o un nombre que no entra se corrige antes de importarlo.
  * - Si ya lo trajo alguien, se usa ese: hay uno solo por producto, y es de todos (DL-141).
  * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262). Al cerrar con esa duda se vuelve
  *   a leer el catálogo: si quedó, está.
@@ -23,7 +25,7 @@ import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { TOPE_DEL_NOMBRE } from '../plantillas/nombre';
 import { ComoQueda, LoQueTrae } from './lo-que-trae';
-import { cadaCuanto, conSuUnidad, deKilojoules, loQueTrae, unidadDe, valoresEscritos, type Nutriente } from './lectura';
+import { cadaCuanto, conSuUnidad, deKilojoules, elMasGrande, loQueNoEntra, loQueTrae, NUTRIENTE, unidadDe, valoresEscritos, type Nutriente } from './lectura';
 
 const CODIGO = /^(\d{8}|\d{12,14})$/;
 const TOPE_DEL_FUNDAMENTO = 500;
@@ -61,7 +63,10 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
   const [malCodigo, setMalCodigo] = useState<string | null>(null);
   const [candidato, setCandidato] = useState<CandidatoDeAlimento | null>(null);
   const [r, setR] = useState<Revisado | null>(null);
+  /** Lo que no aceptó BE, hasta que se lo cambia. Lo que se ve desde acá está en `problemas`. */
   const [malos, setMalos] = useState<Readonly<Partial<Record<Donde, string>>>>({});
+  /** Lo que falta se marca recién al querer importarlo. */
+  const [seIntento, setSeIntento] = useState(false);
   const [fundamento, setFundamento] = useState('');
   const [falla, setFalla] = useState<NoSeTrajo | null>(null);
   const [rechazado, setRechazado] = useState(false);
@@ -75,25 +80,38 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
   const yaEsta = candidato?.existingCatalogItem ?? null;
   const tocado = vino !== null && r !== null && !cerrado && (rationale !== null || JSON.stringify(r) !== JSON.stringify(comoVino(vino)));
 
+  const soltar = () => {
+    setCandidato(null);
+    setR(null);
+    setMalos({});
+    setSeIntento(false);
+    setFundamento('');
+  };
+  /** Uno que venció o ya se resolvió se va con su aviso: sin él parecería que todavía se puede decidir. */
+  const quitarElAviso = () => {
+    if (cerrado) soltar();
+    setFalla(null);
+  };
   const buscar = async (e: FormEvent) => {
     e.preventDefault();
     if (esperando || pendiente) return;
     const limpio = codigo.replace(/[\s-]+/g, '');
     if (!CODIGO.test(limpio)) {
+      quitarElAviso();
+      setRechazado(false);
       setMalCodigo('Son 8, 12, 13 o 14 números, sin letras.');
       return campo.current?.focus();
     }
     setMalCodigo(null);
     if (tocado) return setFalla({ por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' });
-    setFalla(null);
+    quitarElAviso();
     setRechazado(false);
     const contesto = await consultar(limpio);
     if (!contesto) return;
+    soltar();
     if ('por' in contesto) return setFalla(contesto);
     setCandidato(contesto.candidato);
     setR(comoVino(contesto.candidato.candidate));
-    setMalos({});
-    setFundamento('');
   };
   const resolver = async (d: Decision) => {
     if (!candidato) return;
@@ -108,8 +126,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
     }
     setPendiente(null);
     if (quedo.nuevo) return alTraer(quedo.nuevo);
-    setCandidato(null);
-    setR(null);
+    soltar();
     setCodigo('');
     setRechazado(true);
     campo.current?.focus();
@@ -122,10 +139,11 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
   };
   const corregidos = vino && revisado ? camposCorregidosDeAlimento(vino, revisado) : [];
 
-  /** Lo que falta o no se entiende, en cada campo. */
+  /** Lo que falta, no se entiende o no puede ser, en cada campo. */
   const problemas: Partial<Record<Donde, string>> = {};
   if (r) {
     if (!r.nombre.trim()) problemas.nombre = 'Falta el nombre del alimento.';
+    else if (r.nombre.trim().length > TOPE_DEL_NOMBRE) problemas.nombre = COPY.nombreLargo;
     if (r.base === null) problemas.base = COPY.faltaLaBase;
     for (const { clave, campo: donde } of VALORES) {
       const n = enNumero(r[clave]);
@@ -133,13 +151,18 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       else if (n === null) problemas[donde] = motivoDeNumeroIlegible(r[clave]);
       else if (n < 0) problemas[donde] = 'No puede ser menor que cero.';
     }
+    const escritos = valoresEscritos({ ...r, fibra: '' }, 100);
+    const suman = loQueNoEntra(escritos, r.base);
+    const elDeMas = suman === null ? undefined : VALORES.find((v) => v.nutriente === elMasGrande(escritos));
+    if (elDeMas) problemas[elDeMas.campo] = `Con los otros dos suman ${conSuUnidad(suman, 'grasas')}: no entran en 100 g.`;
+    if (escritos.kcal !== null && escritos.kcal > NUTRIENTE.kcal.tope) problemas.energyKcal = `Nada trae más de ${conSuUnidad(NUTRIENTE.kcal.tope, 'kcal')} cada 100 ${r.base ?? 'g'}. Fijate si son kilojoules.`;
   }
   const faltan = CAMPOS.filter((c) => problemas[c]);
   const incorporar = (e: FormEvent) => {
     e.preventDefault();
     if (quieto || !revisado) return;
     if (faltan.length > 0) {
-      setMalos(problemas);
+      setSeIntento(true);
       return document.getElementById(`${deDecidir}-${faltan[0]}`)?.focus();
     }
     void resolver({ decision: 'IMPORT', reviewedContent: revisado, rationale });
@@ -148,6 +171,8 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
     setR((antes) => (antes ? { ...antes, ...c } : antes));
     setMalos(({ [donde]: _, ...los }) => los);
   };
+  /** Lo que se marca: al querer importarlo, todo lo que falta; un nombre que no entra, desde que llega. */
+  const marca = (donde: Donde): string | null => malos[donde] ?? (seIntento || problemas[donde] === COPY.nombreLargo ? (problemas[donde] ?? null) : null);
   const etiquetaDe = (nombre: string, donde: string): string => (corregidos.includes(donde) ? `${nombre} · ${COPY.corregido.toLowerCase()}` : nombre);
   const kcal = r ? enNumero(r.kcal) : null;
 
@@ -158,6 +183,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       ancho={candidato && !yaEsta ? 'grande' : 'media'}
       enviando={esperando}
       sinGuardar={pendiente || tocado ? 'la revisión de este alimento' : null}
+      enDuda={pendiente !== null}
       enfocar={campo}
       alCerrar={() => {
         alIrse();
@@ -194,7 +220,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
           {esperando && !candidato ? 'Consultando…' : COPY.consultar}
         </button>
       </form>
-      {falla ? <Falla texto={falla.noSePudo} alCerrar={pendiente ? undefined : () => setFalla(null)} /> : null}
+      {falla ? <Falla texto={falla.noSePudo} alCerrar={pendiente ? undefined : quitarElAviso} /> : null}
       {falla?.por === 'CAIDO' || falla?.por === 'NO_EXISTE' ? (
         <button type="button" className="be-boton be-boton--secundario" onClick={alCargarUno}>
           Cargarlo a mano
@@ -237,7 +263,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
                   valor={r.nombre}
                   alCambiar={(v) => poner({ nombre: v }, 'nombre')}
                   maximo={TOPE_DEL_NOMBRE}
-                  error={malos.nombre ?? null}
+                  error={marca('nombre')}
                   deshabilitado={quieto}
                 />
                 <div id={`${deDecidir}-base`} className="be-base" tabIndex={-1}>
@@ -251,9 +277,9 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
                     ]}
                     alElegir={(base) => (quieto || base === '' ? undefined : poner({ base }, 'base'))}
                   />
-                  {malos.base ? (
+                  {marca('base') ? (
                     <p className="be-campo__error" role="alert">
-                      {malos.base}
+                      {marca('base')}
                     </p>
                   ) : vino.composition.referenceAmount === null ? (
                     <p className="be-nota">
@@ -272,7 +298,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
                       valor={r[clave]}
                       alCambiar={(v) => poner({ [clave]: v }, donde)}
                       maximo={7}
-                      error={malos[donde] ?? null}
+                      error={marca(donde)}
                       deshabilitado={quieto}
                     />
                   ))}

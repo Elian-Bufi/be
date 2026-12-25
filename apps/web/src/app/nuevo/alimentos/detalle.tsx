@@ -4,13 +4,14 @@
  * Un alimento abierto, en un cajón al costado: el mapa y la lista quedan detrás, con su punto encendido.
  * - **Cuánto:** lo que trae se ve en la cantidad que se va a servir, escrita o tocada. Uno tuyo suma sus medidas caseras.
  * - **Con qué reemplazarlo:** cuánto de otro parecido da las mismas calorías, y qué cambia. Tocar uno lo abre en esa cantidad;
- *   pasar por él lo enciende en el mapa.
+ *   pasar por él lo enciende en el mapa. Si no hay ninguno parecido, se dice (`reemplazos.ts`).
  * - **Uno tuyo** se corrige y se retira desde acá; si no tiene grupo, se lo elige con un toque y aparecen sus reemplazos. Los de BE se
  *   ajustan en una copia: el original no se toca.
  */
 import { COPY_ALIMENTOS, COPY_MIS_ALIMENTOS, COPY_ORIGEN_EN_EL_CATALOGO, equivalenciaEnPalabras, leerNumero, motivoDeNumeroIlegible, numero, origenEnElCatalogo, type GrupoDeAlimento, type SeccionDeFuentes } from '@be/domain';
 import { useId, useMemo, useState } from 'react';
 import { Enlace } from '../../../components/enlace';
+import { Icono } from '../../../components/icono';
 import { dia, numeroEnCampo } from '../../../lib/formato';
 import { revisionEnPalabras } from '../../pro/advisees/nutrition/valores-del-alimento';
 import { elegirTodo } from '../piezas/campo';
@@ -23,7 +24,8 @@ import { siNoEspera } from '../piezas/si-no-espera';
 import { Ventana } from '../piezas/ventana';
 import { ElegirGrupo } from './grupos';
 import { LoQueTrae } from './lo-que-trae';
-import { atajosDe, cadaCuanto, enNumeros, loQueTrae, MACROS, nombreDelGrupo, NUTRIENTE, paraServir, reemplazosDe, TOPE_DE_LA_CANTIDAD, unidadDe, type Alimento } from './lectura';
+import { atajosDe, cadaCuanto, enNumeros, grupoDe, iconoDelGrupo, loQueTrae, MACROS, nombreDelGrupo, NUTRIENTE, TOPE_DE_LA_CANTIDAD, unidadDe, type Alimento } from './lectura';
+import { paraServir, reemplazosDe, seCambia } from './reemplazos';
 
 /** Lo que se puede hacer con uno: cada cosa abre su ventana encima del cajón. */
 export type QueHacer = 'copia' | 'corregir' | 'retirar';
@@ -38,6 +40,7 @@ const CIEN: Cuanto = { texto: '100', vale: 100 };
 export function Detalle({
   alimento: a,
   todos,
+  entero,
   favorito,
   marcando,
   error,
@@ -54,6 +57,8 @@ export function Detalle({
 }: {
   alimento: Alimento;
   todos: readonly Alimento[];
+  /** Si se leyó todo el catálogo: si no, no se puede decir que no hay con qué reemplazarlo. */
+  entero: boolean;
   /** `null`: no se pudieron leer los favoritos. */
   favorito: boolean | null;
   marcando: boolean;
@@ -87,6 +92,11 @@ export function Detalle({
   return (
     <Ventana
       titulo={a.name}
+      retrato={
+        <span className="be-plato__dibujo be-plato__dibujo--grande" aria-hidden="true">
+          <Icono nombre={iconoDelGrupo(grupoDe(a))} tamano={24} />
+        </span>
+      }
       bajada={nombreDelGrupo(a.grupo)}
       ancho="cajon"
       queMuestra={a.catalogItemId}
@@ -131,6 +141,7 @@ export function Detalle({
         alimento={a}
         cantidad={cuanto.vale}
         todos={todos}
+        entero={entero}
         alElegirSuGrupo={propio && a.available ? alPonerElGrupo : null}
         espera={poniendoElGrupo}
         alMirar={alMirar}
@@ -205,7 +216,7 @@ function ElegirCuanto({ alimento: a, cuanto, alPoner }: { alimento: Alimento; cu
       />
       {problema ? (
         <p id={`${id}-problema`} role="alert">
-          {problema}
+          {problema} Lo de abajo es de {`${numero(cuanto.vale, 1)}\u00a0${unidad}`}.
         </p>
       ) : null}
     </div>
@@ -216,6 +227,7 @@ function Reemplazos({
   alimento: a,
   cantidad,
   todos,
+  entero,
   alElegirSuGrupo,
   espera,
   alMirar,
@@ -224,6 +236,7 @@ function Reemplazos({
   alimento: Alimento;
   cantidad: number;
   todos: readonly Alimento[];
+  entero: boolean;
   /** `null`: no se puede, porque no es tuyo o está retirado. */
   alElegirSuGrupo: ((g: GrupoDeAlimento) => void) | null;
   espera: boolean;
@@ -238,7 +251,15 @@ function Reemplazos({
       </Parte>
     );
   }
-  if (reemplazos.length === 0) return null;
+  // Un condimento o una bebida no se cambian por otra cosa: ahí no hay nada que decir.
+  if (!seCambia(a)) return null;
+  if (reemplazos.length === 0) {
+    return (
+      <Parte titulo="Con qué reemplazarlo">
+        <p className="be-nota">{entero ? 'En el catálogo no hay otro que se le parezca lo suficiente como para cambiarlo.' : 'Entre los que se leyeron no hay otro que se le parezca, y falta leer una parte del catálogo.'}</p>
+      </Parte>
+    );
+  }
   const renglon = (de: Alimento, cuanto: number) => {
     const trae = loQueTrae(de, cuanto);
     return (
@@ -280,7 +301,8 @@ function Reemplazos({
               <tr key={alimento.catalogItemId} onPointerEnter={() => alMirar(alimento.catalogItemId)} onPointerLeave={() => alMirar(null)} onFocus={() => alMirar(alimento.catalogItemId)} onBlur={() => alMirar(null)}>
                 <th scope="row">
                   <button type="button" onClick={() => alAbrir(alimento.catalogItemId, servida)}>
-                    {alimento.name}
+                    <Icono nombre={iconoDelGrupo(grupoDe(alimento))} tamano={18} />
+                    <span>{alimento.name}</span>
                   </button>
                 </th>
                 {renglon(alimento, servida)}

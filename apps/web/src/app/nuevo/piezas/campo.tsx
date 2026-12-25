@@ -13,6 +13,14 @@ import { Icono } from '../../../components/icono';
 const CERCA_DEL_TOPE = 0.8;
 const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías' } as const;
 
+/** Al escribir no se puede pasar del tope; lo que ya venía escrito, sí, y ahí dice cuánto sobra. */
+function cuantoQueda(quedan: number, maximo: number): string {
+  if (quedan === 0) return `Llegaste al tope de ${maximo} letras.`;
+  const cuantas = Math.abs(quedan);
+  if (cuantas === 1) return quedan > 0 ? 'Queda 1 letra.' : 'Sobra 1 letra.';
+  return quedan > 0 ? `Quedan ${cuantas} letras.` : `Sobran ${cuantas} letras.`;
+}
+
 /** Al entrar a una cantidad queda elegida entera: lo que se escribe la reemplaza. Después del clic, que si no pone el cursor. */
 export const elegirTodo = ({ currentTarget: campo }: FocusEvent<HTMLInputElement>): void => {
   const antes = campo.value;
@@ -108,7 +116,7 @@ export function Campo({
       ) : null}
       {seDice ? (
         <p id={`${id}-quedan`} className="be-nota">
-          {quedan === 0 ? `Llegaste al tope de ${maximo} letras.` : quedan === 1 ? 'Queda 1 letra.' : `Quedan ${quedan} letras.`}
+          {cuantoQueda(quedan, maximo)}
         </p>
       ) : null}
     </div>

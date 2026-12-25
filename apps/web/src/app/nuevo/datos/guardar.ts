@@ -4,6 +4,7 @@
 import { useCallback, useState } from 'react';
 import type { Resultado } from '../../../lib/api';
 import { esIncierto } from '../../../lib/intento';
+import type { NoSePudo } from './habituales';
 import { insistirSi } from './una-vez';
 
 export const esDeLaApi = (r: Resultado<unknown>, ...codigos: readonly string[]): boolean => !r.ok && r.tipo === 'API' && codigos.includes(r.codigo);
@@ -30,6 +31,8 @@ export const insistir = <T>(mandar: () => Promise<Resultado<T>>): Promise<Result
 
 /** Para lo que se crea: se puede decir porque el reintento manda lo mismo (`una-vez.ts`). */
 export const SIN_SABER_SI_QUEDO = 'No pudimos confirmar si quedó. Reintentá: si ya estaba, no se crea otro.';
+/** Por qué no se pudo. Si la respuesta nunca llegó, además queda la duda: puede haber quedado. */
+export const conLaDuda = (r: Resultado<unknown>, noSePudo: string): NoSePudo => ({ noSePudo, enDuda: esIncierto(r) });
 
 export type Quedo = { readonly quedo: true };
 export const QUEDO: Quedo = { quedo: true };

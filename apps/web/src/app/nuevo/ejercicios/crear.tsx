@@ -56,6 +56,8 @@ export function CrearUno({
   const [grupoElegido, setGrupoElegido] = useState(desde !== null);
   const [falta, setFalta] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Se mandó y no se sabe si quedó. Cerrar el aviso no lo resuelve: sigue así hasta la próxima respuesta. */
+  const [enDuda, setEnDuda] = useState(false);
   /** Quedó creado, y no todo lo suyo: lo que sigue es mandar lo que falta. */
   const [creado, setCreado] = useState<Creado | null>(null);
   const { creando, crear, alIrse } = useCrearUnEjercicio(token, sesionPerdida);
@@ -72,7 +74,11 @@ export function CrearUno({
     setError(null);
     const r = await crear({ nombre: nombre.trim(), clasificacion: loClasificado(clasificacion), zonas: loElegido(eleccion) });
     if (!r) return;
-    if ('noSePudo' in r) return setError(r.noSePudo);
+    if ('noSePudo' in r) {
+      setEnDuda(r.enDuda ?? false);
+      return setError(r.noSePudo);
+    }
+    setEnDuda(false);
     if (r.faltaron === null) return alCrear(r);
     setCreado(r);
     setError(`«${nombre.trim()}» quedó creado, pero ${r.faltaron}.`);
@@ -89,7 +95,8 @@ export function CrearUno({
       bajada={desde ? `Arranca de «${desde.ejercicio.name}», que queda como está.${desde.zonas ? '' : ' No pudimos leer sus músculos: elegilos acá.'}` : 'Queda en los tuyos y se puede usar en cualquier plan. La imagen se suma después, desde su ficha.'}
       ancho="grande"
       enviando={creando}
-      sinGuardar={cambio && !creado ? 'el ejercicio nuevo' : null}
+      sinGuardar={(cambio || enDuda) && !creado ? 'el ejercicio nuevo' : null}
+      enDuda={enDuda}
       enfocar={campo}
       alCerrar={cerrar}
       pie={

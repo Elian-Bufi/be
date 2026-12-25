@@ -28,9 +28,9 @@ import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { catalogoDeLaSesion, invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-sesion';
-import { cadaCuanto, enUnaFrase, yaEstaAsi, type LoQueSeCarga } from '../alimentos/lectura';
+import { cadaCuanto, enUnaFrase, loQueSeCorrige, yaEstaAsi, type LoQueSeCarga, type LoQueSeCorrige } from '../alimentos/lectura';
 import type { Terminada } from './estante';
-import { esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
@@ -149,8 +149,8 @@ async function volverALeerlo(token: string, catalogItemId: string) {
 }
 
 const hayQueMirar = (r: Resultado<unknown>): boolean => esIncierto(r) || esDeLaApi(r, 'VERSION_CONFLICT', 'INVALID_STATE_TRANSITION');
-/** Las medidas van siempre: una lista vacía las quita. */
-const comoSeCorrige = (lo: LoQueSeCarga) => ({ name: lo.nombre, composition: lo.composicion, ...(lo.grupo ? { group: lo.grupo } : {}), householdMeasures: [...lo.medidas] });
+/** El grupo y las medidas van solo si cambian. Una lista vacía quita las medidas; si no va ninguna, quedan las que tiene en BE. */
+const comoSeCorrige = (lo: LoQueSeCorrige) => ({ name: lo.nombre, composition: lo.composicion, ...(lo.grupo ? { group: lo.grupo } : {}), ...(lo.medidas ? { householdMeasures: [...lo.medidas] } : {}) });
 
 /** Uno que ya está en BE. `seVe`: la lista que se tiene ya lo trae; si no, no hay cómo abrirlo todavía. */
 export interface ElNuevo {
@@ -182,14 +182,14 @@ export function useCargarUno(token: string, sesionPerdida: SesionPerdida) {
         const r = await insistir(() => api.crearElementoDeCatalogo(token, pedido, alta.clave));
         altas.registrar(alta, !esIncierto(r));
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return { noSePudo: esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r) };
+        if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r));
         const { catalogItemId } = r.datos.data;
         // Con la lista al día antes de abrirlo, el nuevo se ve entero, con su versión.
         const { r: lista, ahora } = await volverALeerlo(token, catalogItemId);
         if (sesionPerdida(lista)) return null;
         if (JSON.stringify(mandado) === JSON.stringify(lo)) return { catalogItemId, seVe: ahora !== null, conLoDeAntes: false };
         if (!ahora) return { catalogItemId, seVe: false, conLoDeAntes: true };
-        const correccion = { expectedVersion: ahora.version, ...comoSeCorrige(lo) };
+        const correccion = { expectedVersion: ahora.version, ...comoSeCorrige(loQueSeCorrige(lo, ahora)) };
         const clave = nuevaClaveDeIdempotencia();
         const dejar = tuyos.paraDejar();
         const c = await insistir(() => api.corregirAlimento(token, catalogItemId, correccion, clave));
@@ -217,11 +217,15 @@ const porQueNoQuedo = (antes: AlimentoPropio, ahora: AlimentoPropio): string =>
 export function useCorregirUno(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
   const intento = useClaveDeIntento();
-  /** Devuelve cómo quedó, con su versión; si no se pudo, cómo está ahora: guardar de nuevo parte de ahí. */
+  /**
+   * Devuelve cómo quedó, con su versión; si no se pudo, cómo está ahora: guardar de nuevo parte de ahí. `abierto`: como estaba cuando
+   * se empezó a corregir, para saber si el grupo y las medidas se tocaron.
+   */
   const corregir = useCallback(
-    (propio: AlimentoPropio, lo: LoQueSeCarga) =>
+    (propio: AlimentoPropio, lo: LoQueSeCarga, abierto: AlimentoPropio = propio) =>
       guardar(async (): Promise<{ readonly como: AlimentoPropio } | (NoSePudo & { readonly ahora: AlimentoPropio }) | null> => {
-        const pedido = { expectedVersion: propio.version, ...comoSeCorrige(lo) };
+        const cambio = loQueSeCorrige(lo, abierto);
+        const pedido = { expectedVersion: propio.version, ...comoSeCorrige(cambio) };
         const clave = intento.actual(JSON.stringify([propio.catalogItemId, pedido]));
         const dejar = tuyos.paraDejar();
         const r = await insistir(() => api.corregirAlimento(token, propio.catalogItemId, pedido, clave));
@@ -234,8 +238,8 @@ export function useCorregirUno(token: string, sesionPerdida: SesionPerdida) {
         if (!hayQueMirar(r)) return { noSePudo: mensajeDeFallo(r), ahora: propio };
         const { r: lista, ahora } = await volverALeerlo(token, propio.catalogItemId);
         if (sesionPerdida(lista)) return null;
-        if (!ahora) return { noSePudo: esIncierto(r) ? mensajeDeFallo(r) : 'Mientras lo corregías cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.', ahora: propio };
-        if (!ahora.available || !yaEstaAsi(ahora, lo)) return { noSePudo: porQueNoQuedo(propio, ahora), ahora };
+        if (!ahora) return { ...conLaDuda(r, esIncierto(r) ? mensajeDeFallo(r) : 'Mientras lo corregías cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.'), ahora: propio };
+        if (!ahora.available || !yaEstaAsi(ahora, cambio)) return { noSePudo: porQueNoQuedo(propio, ahora), ahora };
         intento.descartar();
         return { como: ahora };
       }),
@@ -353,7 +357,7 @@ export function useTraerPorCodigo(token: string, sesionPerdida: SesionPerdida) {
         }
         if (esIncierto(r)) return { por: 'INCIERTO', noSePudo: COPY_INTEGRACIONES.resultadoIncierto };
         if (esDeLaApi(r, 'IMPORT_CANDIDATE_NOT_RESOLVABLE')) return { por: 'CERRADO', noSePudo: COPY_INTEGRACIONES.noResoluble };
-        const donde = r.tipo === 'API' && esDeLaApi(r, 'REVIEWED_CONTENT_INVALID', 'VALIDATION_FAILED') ? dondeFalta(r.issues) : {};
+        const donde = r.tipo === 'API' && esDeLaApi(r, 'INVALID_REQUEST', 'REVIEWED_CONTENT_INVALID', 'VALIDATION_FAILED') ? dondeFalta(r.issues) : {};
         if (Object.keys(donde).length > 0) return { por: 'VALORES', noSePudo: COPY_INTEGRACIONES.faltaCompletar, donde };
         return { por: 'OTRO', noSePudo: mensajeDeFallo(r) };
       }),

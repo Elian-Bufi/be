@@ -20,17 +20,20 @@ export function CambiarMusculos({ token, sesionPerdida, ficha: laQueSeVio, alGua
   const tenia = useMemo(() => eleccionDe(ficha.muscleZones), [ficha]);
   const [eleccion, setEleccion] = useState<Eleccion>(tenia);
   const [error, setError] = useState<string | null>(null);
+  /** Se mandó y no se sabe si quedó: sigue así hasta la próxima respuesta. */
+  const [enDuda, setEnDuda] = useState(false);
   const { guardando, cambiar, alIrse } = useCambiarSusMusculos(token, sesionPerdida);
   const cambio = !sonLosMismos(tenia, eleccion);
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
-    if (!cambio) return alCerrar();
+    if (!cambio && !enDuda) return alCerrar();
     setError(null);
     const r = await cambiar(ficha, loElegido(eleccion));
     if (!r) return;
     if ('noSePudo' in r) {
       setFicha(r.ahora);
+      setEnDuda(r.enDuda ?? false);
       return setError(r.noSePudo);
     }
     alGuardar();
@@ -45,7 +48,8 @@ export function CambiarMusculos({ token, sesionPerdida, ficha: laQueSeVio, alGua
       bajada="Es lo que muestra su ficha y lo que cuenta las series por músculo de un plan."
       ancho="grande"
       enviando={guardando}
-      sinGuardar={cambio ? 'los músculos' : null}
+      sinGuardar={cambio || enDuda ? 'los músculos' : null}
+      enDuda={enDuda}
       alCerrar={cerrar}
       pie={
         <>

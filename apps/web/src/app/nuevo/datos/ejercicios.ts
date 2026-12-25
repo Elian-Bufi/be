@@ -36,7 +36,7 @@ import { invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-
 import { eleccionDe, mismaClasificacion, musculosEnFrase, sonLosMismos } from '../ejercicios/lectura';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
 import { sumarAlCatalogo, volverALeerElCatalogo } from './catalogo';
-import { esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { paraDejarLaFicha } from './plantillas';
 import { altasSinRepetir } from './una-vez';
@@ -170,7 +170,7 @@ export function useCrearUnEjercicio(token: string, sesionPerdida: SesionPerdida)
           if (duda && duda.ventana === ventana && duda.lo.nombre !== nombre) {
             const lista = await volverALeerLosTuyos(token);
             if (sesionPerdida(lista)) return null;
-            if (!lista.ok) return { noSePudo: mensajeDeFallo(lista) };
+            if (!lista.ok) return { noSePudo: mensajeDeFallo(lista), enDuda: true };
             altas.olvidar();
             if (cuantosSeLlaman(duda.lo.nombre, lista.datos.data) > duda.lo.habia) return { noSePudo: `«${duda.lo.nombre}» había quedado creado, y está en los tuyos. Si además querés este, guardalo de nuevo.` };
           }
@@ -178,7 +178,7 @@ export function useCrearUnEjercicio(token: string, sesionPerdida: SesionPerdida)
           const r = await insistir(() => api.crearEjercicio(token, alta.lo.nombre, alta.clave, alta.lo.clasificacion ?? undefined));
           altas.registrar(alta, !esIncierto(r));
           if (sesionPerdida(r)) return null;
-          if (!r.ok) return { noSePudo: esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_EJERCICIOS_PROPIOS.soloEntrenamiento : mensajeDeFallo(r) };
+          if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_EJERCICIOS_PROPIOS.soloEntrenamiento : mensajeDeFallo(r));
           creado.current = { exerciseId: r.datos.data.exerciseId, versionId: r.datos.data.versionId, clasificacion: alta.lo.clasificacion };
           invalidarElCatalogo();
         }
@@ -239,7 +239,7 @@ export function useCambiarSusMusculos(token: string, sesionPerdida: SesionPerdid
           if (!hayQueMirar(r)) return { noSePudo: mensajeDeFallo(r), ahora: ficha };
           const { r: leida, ficha: ahora } = await volverALeerSuFicha(token, ficha.exerciseId);
           if (sesionPerdida(leida)) return null;
-          if (!ahora) return { noSePudo: esIncierto(r) ? mensajeDeFallo(r) : 'Mientras los elegías cambiaron en otro lado, y no pudimos leer cuáles tiene. Reintentá.', ahora: ficha };
+          if (!ahora) return { ...conLaDuda(r, esIncierto(r) ? mensajeDeFallo(r) : 'Mientras los elegías cambiaron en otro lado, y no pudimos leer cuáles tiene. Reintentá.'), ahora: ficha };
           if (!sonLosMismos(eleccionDe(ahora.muscleZones), eleccionDe(zonas))) {
             if (ahora.zonesVersion === ficha.zonesVersion) return { noSePudo: 'No quedaron guardados: se cortó la conexión. Reintentá.', ahora };
             const tiene = ahora.muscleZones.length > 0 ? `ahora tiene ${musculosEnFrase(ahora.muscleZones.map((z) => z.zoneId))}` : 'ahora no tiene ninguno';
@@ -274,7 +274,7 @@ export function useClasificarlo(token: string, sesionPerdida: SesionPerdida) {
           const lista = await volverALeerLosTuyos(token);
           if (sesionPerdida(lista)) return null;
           const ahora = lista.ok ? lista.datos.data.find((e) => e.exerciseId === propio.exerciseId) : undefined;
-          if (!ahora) return { noSePudo: esIncierto(r) ? mensajeDeFallo(r) : 'Mientras tanto cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.' };
+          if (!ahora) return conLaDuda(r, esIncierto(r) ? mensajeDeFallo(r) : 'Mientras tanto cambió en otro lado, y no pudimos leer cómo quedó. Reintentá.');
           if (!mismaClasificacion(ahora.classification ?? null, classification)) {
             const noQuedo = (ahora.classificationVersion ?? 0) === (propio.classificationVersion ?? 0);
             return { noSePudo: noQuedo ? 'No quedó guardado: se cortó la conexión. Reintentá.' : `Mientras tanto cambió en otro lado. ${PARTE_DE_LO_DE_AHORA}` };
@@ -333,7 +333,7 @@ export function useSuImagen(token: string, sesionPerdida: SesionPerdida) {
       const lista = await volverALeerLosTuyos(token);
       if (sesionPerdida(lista)) return null;
       const ahora = lista.ok ? lista.datos.data.find((e) => e.exerciseId === propio.exerciseId) : undefined;
-      if (!ahora) return { noSePudo: mensajeDeFallo(r) };
+      if (!ahora) return conLaDuda(r, mensajeDeFallo(r));
       dejarla(ahora);
       if (quedo(ahora)) {
         intento.descartar();
@@ -427,7 +427,7 @@ export function useTraerDeWger(token: string, sesionPerdida: SesionPerdida) {
         }
         if (esIncierto(r)) return { por: 'INCIERTO', noSePudo: COPY_INTEGRACIONES.resultadoIncierto };
         if (esDeLaApi(r, 'IMPORT_CANDIDATE_NOT_RESOLVABLE')) return { por: 'CERRADO', noSePudo: COPY_INTEGRACIONES.noResoluble };
-        const delNombre = r.tipo === 'API' && esDeLaApi(r, 'REVIEWED_CONTENT_INVALID', 'VALIDATION_FAILED') ? r.issues.filter((i) => i.path === 'reviewedContent.name') : [];
+        const delNombre = r.tipo === 'API' && esDeLaApi(r, 'INVALID_REQUEST', 'REVIEWED_CONTENT_INVALID', 'VALIDATION_FAILED') ? r.issues.filter((i) => i.path === 'reviewedContent.name') : [];
         if (delNombre.length > 0) return { por: 'NOMBRE', noSePudo: delNombre.some((i) => i.code === 'TOO_BIG') ? COPY_INTEGRACIONES.nombreLargo : 'Falta el nombre del ejercicio.' };
         return { por: 'OTRO', noSePudo: mensajeDeFallo(r) };
       }),

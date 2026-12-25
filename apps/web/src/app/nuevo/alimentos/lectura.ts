@@ -5,8 +5,7 @@
  *   la fibra no está en el mapa de la fibra, y se dice cuántos son.
  * - **Lo que se marca se combina.** «20 g o más de proteínas» y «hasta 5 g de grasas» a la vez: el mapa muestra dos valores por
  *   vez, y lo que se marcó de los otros sigue puesto.
- * - **Los reemplazos son para cambiar uno por otro:** del mismo grupo, con un reparto parecido de sus calorías, y crudos con
- *   crudos o cocidos con cocidos. Cada uno, con cuánto hace falta para dar las mismas.
+ * - Con qué se puede cambiar cada uno está en `reemplazos.ts`.
  */
 import {
   claveDeNombreParecido,
@@ -152,6 +151,11 @@ export const conSuUnidad = (valor: number | null, n: Nutriente): string => (valo
 /** «g» o «ml»: en qué se mide. */
 export const unidadDe = (c: Pick<Composicion, 'referenceAmount'>): 'g' | 'ml' => (c.referenceAmount === '100ml' ? 'ml' : 'g');
 export const cadaCuanto = (c: Pick<Composicion, 'referenceAmount'>): string => `cada 100${JUNTO}${unidadDe(c)}`;
+/** De cuánto son los números de una lista: con algo que se mide en mililitros, no son todos cada 100 g. */
+export function cadaCuantoLaLista(lista: readonly Pick<Alimento, 'composition'>[]): string {
+  const unidades = new Set(lista.map((a) => unidadDe(a.composition)));
+  return `cada 100${JUNTO}${unidades.size > 1 ? 'g o ml' : unidades.has('ml') ? 'ml' : 'g'}`;
+}
 
 /** «95 kcal, 10 g de proteínas, 4 g de carbohidratos y 3 g de grasas». */
 export const enUnaFrase = (composition: Composicion): string =>
@@ -167,19 +171,28 @@ export const loQueTrae = (a: Pick<Alimento, 'composition'>, cantidad = 100): Val
     }),
   ) as Record<Nutriente, number | null>;
 
+/** Los tres suman algo más que la cantidad por el redondeo de cada uno: hasta acá es eso. */
+const LO_QUE_ENTRA_EN_CIEN = 101;
+/**
+ * Cuánto suman los tres macronutrientes, si no entran en la cantidad: alguno está mal copiado. `null`: entran, falta alguno, o no se
+ * mide en gramos, y unos mililitros no dicen cuánto pesan.
+ */
+export function loQueNoEntra({ proteinas, carbohidratos, grasas }: Valores, unidad: 'g' | 'ml' | null, cantidad = 100): number | null {
+  if (unidad !== 'g' || proteinas === null || carbohidratos === null || grasas === null) return null;
+  const suman = proteinas + carbohidratos + grasas;
+  return suman * 100 > LO_QUE_ENTRA_EN_CIEN * cantidad ? suman : null;
+}
+/** De los tres, del que hay más: si no entran, es el primero para mirar. */
+export const elMasGrande = (v: Valores): Aporte => MACROS.reduce<Aporte>((mayor, m) => ((v[m] ?? 0) > (v[mayor] ?? 0) ? m : mayor), 'proteinas');
+
 /**
  * Lo que queda de una cantidad sin los tres macronutrientes: agua, minerales y lo que no se midió. `null` si no se sabe: falta
- * alguno, o no se mide en gramos: unos mililitros no dicen cuánto pesan.
+ * alguno, no se mide en gramos, o suman más que la cantidad y alguno está mal.
  */
 export function aguaYOtros(v: Valores, cantidad: number, unidad: 'g' | 'ml' | null): number | null {
-  if (unidad !== 'g') return null;
-  let queda = cantidad;
-  for (const m of MACROS) {
-    const gramos = v[m];
-    if (gramos === null) return null;
-    queda -= gramos;
-  }
-  return Math.max(0, queda);
+  const { proteinas, carbohidratos, grasas } = v;
+  if (unidad !== 'g' || proteinas === null || carbohidratos === null || grasas === null || loQueNoEntra(v, unidad, cantidad) !== null) return null;
+  return Math.max(0, cantidad - proteinas - carbohidratos - grasas);
 }
 
 // ─── Cuánto ───────────────────────────────────────────────────────────────────────────────────
@@ -227,13 +240,27 @@ export interface LoQueSeCarga {
   readonly medidas: readonly MedidaCasera[];
 }
 const mismasMedidas = (a: readonly MedidaCasera[], b: readonly MedidaCasera[]): boolean => a.length === b.length && a.every((m) => b.some((x) => x.kind === m.kind && x.amount === m.amount));
+/** Lo que se cambia de uno tuyo. El grupo y las medidas, solo si se los tocó: con `null` quedan como estén en BE. */
+export interface LoQueSeCorrige extends Pick<LoQueSeCarga, 'nombre' | 'composicion' | 'grupo'> {
+  readonly medidas: readonly MedidaCasera[] | null;
+}
+/**
+ * Lo que se tocó desde que se lo abrió. Lo demás no se manda: la versión no cambia si en otra pestaña se cambiaron solo el grupo o las
+ * medidas, así que mandarlas las pisaría con las de antes sin que nadie se entere.
+ */
+export const loQueSeCorrige = (lo: LoQueSeCarga, abierto: Pick<AlimentoPropio, 'foodGroup' | 'householdMeasures'>): LoQueSeCorrige => ({
+  nombre: lo.nombre,
+  composicion: lo.composicion,
+  grupo: lo.grupo === abierto.foodGroup ? null : lo.grupo,
+  medidas: mismasMedidas(abierto.householdMeasures ?? [], lo.medidas) ? null : lo.medidas,
+});
 /** Si en BE ya está como se lo quiere dejar. Sin un grupo elegido, el que tiene queda: no se le puede quitar. */
-export const yaEstaAsi = (p: Pick<AlimentoPropio, 'name' | 'composition' | 'foodGroup' | 'householdMeasures'>, lo: LoQueSeCarga): boolean =>
+export const yaEstaAsi = (p: Pick<AlimentoPropio, 'name' | 'composition' | 'foodGroup' | 'householdMeasures'>, lo: LoQueSeCorrige): boolean =>
   p.name === lo.nombre &&
   p.composition.referenceAmount === lo.composicion.referenceAmount &&
   NUTRIENTES.every((n) => valorDe(p, n) === valorDe({ composition: lo.composicion }, n)) &&
   (lo.grupo === null || p.foodGroup === lo.grupo) &&
-  mismasMedidas(p.householdMeasures ?? [], lo.medidas);
+  (lo.medidas === null || mismasMedidas(p.householdMeasures ?? [], lo.medidas));
 
 /** Los valores como se escriben, con las claves del formulario de siempre (`valores-del-alimento.ts`). */
 export interface ValoresEscritos {
@@ -259,8 +286,6 @@ export interface ParaRevisar {
   readonly que: 'suman' | 'kilojoules' | 'sobran' | 'faltan';
   readonly dice: string;
 }
-/** Los tres suman algo más por el redondeo de cada uno. */
-const LO_QUE_ENTRA_EN_CIEN = 101;
 /**
  * Cuánto se pueden apartar unas calorías de las que se esperan por sus macronutrientes. Los topes salen de los 445 del catálogo:
  * por arriba los pasan solo la cerveza y el vino, por el alcohol, y por abajo ninguno, ni los de mucha fibra.
@@ -273,11 +298,12 @@ const DIFERENCIA_QUE_CUENTA = 25;
  * Lo que conviene mirar otra vez antes de guardar: errores comunes al copiar una etiqueta. No frena nada y no cambia ningún valor:
  * las calorías son las que se escriben, nunca una cuenta de BE.
  */
-export function paraRevisar({ kcal, proteinas, carbohidratos, grasas }: Valores, unidad: 'g' | 'ml' | null): readonly ParaRevisar[] {
+export function paraRevisar(valores: Valores, unidad: 'g' | 'ml' | null): readonly ParaRevisar[] {
+  const { kcal, proteinas, carbohidratos, grasas } = valores;
   if (proteinas === null || carbohidratos === null || grasas === null) return [];
   const avisos: ParaRevisar[] = [];
-  const suman = proteinas + carbohidratos + grasas;
-  if (unidad === 'g' && suman > LO_QUE_ENTRA_EN_CIEN) avisos.push({ que: 'suman', dice: `Las proteínas, los carbohidratos y las grasas suman ${conSuUnidad(suman, 'grasas')}: no entran en 100${JUNTO}g.` });
+  const suman = loQueNoEntra(valores, unidad);
+  if (suman !== null) avisos.push({ que: 'suman', dice: `Las proteínas, los carbohidratos y las grasas suman ${conSuUnidad(suman, 'grasas')}: no entran en 100${JUNTO}g.` });
   if (kcal === null) return avisos;
   const seEsperan = proteinas * KCAL_POR_GRAMO.proteinas + carbohidratos * KCAL_POR_GRAMO.carbohidratos + grasas * KCAL_POR_GRAMO.grasas;
   if (Math.abs(kcal - seEsperan) <= DIFERENCIA_QUE_CUENTA) return avisos;
@@ -390,6 +416,15 @@ export const encontrar = <A extends Pick<Alimento, 'catalogItemId' | 'name' | 'g
 /** Uno sin el dato no entra en ningún rango de ese dato: no se sabe si cumple. */
 const entra = (valor: number | null, r: Rango): boolean => valor !== null && (r.desde === null || valor >= r.desde) && (r.hasta === null || valor <= r.hasta);
 export const conSusValores = <A extends Pick<Alimento, 'composition'>>(lista: readonly A[], rangos: Rangos): A[] => lista.filter((a) => NUTRIENTES.every((n) => !rangos[n] || entra(valorDe(a, n), rangos[n])));
+/** Los que cumplen con todo lo que se sabe de ellos y no tienen el dato de algo que se marcó: quedan afuera, y hay que decirlo. */
+export const sinSaberSiCumplen = <A extends Pick<Alimento, 'composition'>>(lista: readonly A[], rangos: Rangos): A[] =>
+  lista.filter((a) => NUTRIENTES.some((n) => rangos[n] && valorDe(a, n) === null) && NUTRIENTES.every((n) => !rangos[n] || valorDe(a, n) === null || entra(valorDe(a, n), rangos[n])));
+/** Si su punto entra en el mapa. Uno mal copiado pasa del tope de un eje: apretado contra el borde diría que trae menos. */
+export const entraEnElMapa = (a: Pick<Alimento, 'composition'>, ver: Aporte): boolean =>
+  (['kcal', ver] as const).every((n) => {
+    const v = valorDe(a, n);
+    return v !== null && v <= NUTRIENTE[n].tope;
+  });
 export const deSusGrupos = (lista: readonly Alimento[], grupos: readonly GrupoElegible[]): Alimento[] => (grupos.length === 0 ? [...lista] : lista.filter((a) => grupos.includes(grupoDe(a))));
 export function cuantosPorGrupo(lista: readonly Alimento[]): ReadonlyMap<GrupoElegible, number> {
   const cuantos = new Map<GrupoElegible, number>();
@@ -397,7 +432,7 @@ export function cuantosPorGrupo(lista: readonly Alimento[]): ReadonlyMap<GrupoEl
   return cuantos;
 }
 
-const palabrasDe = (a: Pick<Alimento, 'name'>): string[] => normalizarTexto(a.name).split(/[^a-z0-9ñ]+/).filter(Boolean);
+export const palabrasDe = (a: Pick<Alimento, 'name'>): string[] => normalizarTexto(a.name).split(/[^a-z0-9ñ]+/).filter(Boolean);
 /**
  * Qué tan cerca está el nombre de lo que se escribió: 0, sus primeras palabras son esas; 1, empiezan así; 2, alguna otra empieza así;
  * 3, está en el medio de una. Con «pan», el pan va antes que la panceta.
@@ -450,91 +485,6 @@ export function redondo(valor: number, n: Nutriente): number {
   const paso = n === 'kcal' ? (valor < 50 ? 1 : valor < 200 ? 5 : 10) : valor < 5 ? 0.1 : valor < 20 ? 0.5 : 1;
   return Math.round(Math.round(valor / paso) * paso * 10) / 10;
 }
-
-// ─── Para cambiar uno por otro ────────────────────────────────────────────────────────────────
-
-export interface Reemplazo {
-  readonly alimento: Alimento;
-  /** Cuánto de este da las mismas calorías que 100 del otro, cada uno en su unidad. */
-  readonly por100: number;
-}
-const CUANTOS_REEMPLAZOS = 5;
-/** Con menos calorías que estas cada 100, la cuenta de cuánto hace falta no dice nada. */
-const KCAL_MINIMAS = 5;
-/** Más lejos que esto ya no se reemplazan: un tercio de las calorías cambió de macronutriente. */
-const LO_MAS_LEJOS = 0.3;
-/** Más cerca que esto, y con el mismo nombre, son el mismo: «Banana» y «Banana cruda». */
-const CASI_IGUAL = 0.06;
-/** Cuánto pesa que uno sea más concentrado que el otro: cambiar una taza por una cucharada es posible, pero va después. */
-const PESO_DE_LA_CONCENTRACION = 0.12;
-
-/** En estos grupos no se cambia uno por otro: hay de todo («jugo» por «cerveza», «orégano» por «kétchup»). */
-const NO_SE_CAMBIAN: ReadonlySet<GrupoDeAlimento> = new Set(['DRINKS', 'OTHER']);
-/** Lo de condimentar que está entre las verduras: nadie cambia un diente de ajo por una papa. */
-const DE_CONDIMENTAR = /^(aji picante|ajo|albahaca|extracto de tomate|perejil)\b/;
-const esDeCondimentar = (a: Pick<Alimento, 'name'>): boolean => DE_CONDIMENTAR.test(normalizarTexto(a.name));
-/** Lo que se cocina antes de comer. En los demás grupos, «crudo» es como se come. */
-const SE_COCINAN: ReadonlySet<GrupoDeAlimento> = new Set(['MEAT', 'FISH', 'EGGS', 'GRAINS', 'LEGUMES']);
-const YA_COCIDO = /\b(hervid|cocid|asad|tostad|frit)[oa]s?\b/;
-const SIN_COCINAR = /\bcrud[oa]s?\b|\bsec[oa]s?\b|^(harina|masa|almidon|salvado|pan rallado)\b/;
-/** Lo dice el nombre, que es lo único que hay: un pan no se cambia por harina, ni un arroz cocido por uno crudo. */
-export const estaSinCocinar = (a: Pick<Alimento, 'name' | 'grupo'>): boolean => {
-  const nombre = normalizarTexto(a.name);
-  return a.grupo !== null && SE_COCINAN.has(a.grupo) && SIN_COCINAR.test(nombre) && !YA_COCIDO.test(nombre);
-};
-/** Lo dulce de los panificados y de los lácteos, que están en el mismo grupo que el pan y la leche. */
-const DE_POSTRE = /^(alfajor|arroz con leche|bizcochuelo|budin|croissant|dulce|factura|flan|galletitas (de manteca|dulces)|gelatina|granola|helado|leche condensada|medialuna|postre|torta)/;
-const esDePostre = (a: Pick<Alimento, 'name'>): boolean => DE_POSTRE.test(normalizarTexto(a.name));
-
-/** Qué parte de las calorías sale de cada macronutriente. */
-function deDondeSalen(c: Composicion): readonly number[] | null {
-  const kcal = MACROS.map((m) => (c[NUTRIENTE[m].campo] ?? 0) * (NUTRIENTE[m].kcalPorGramo ?? 0));
-  const suma = kcal.reduce((s, x) => s + x, 0);
-  return suma > 0 ? kcal.map((x) => x / suma) : null;
-}
-export function queTanLejos(a: Composicion, b: Composicion): number {
-  const [x, y] = [deDondeSalen(a), deDondeSalen(b)];
-  if (!x || !y) return Infinity;
-  const reparto = Math.hypot(...x.map((v, i) => v - (y[i] ?? 0)));
-  return reparto + PESO_DE_LA_CONCENTRACION * Math.abs(Math.log(a.energyKcal / b.energyKcal));
-}
-
-/** El mismo: se llama igual, o uno dice todo lo que dice el otro y traen casi lo mismo. */
-function esElMismo(a: Alimento, b: Alimento): boolean {
-  if (normalizarTexto(a.name) === normalizarTexto(b.name)) return true;
-  const [x, y] = [palabrasDe(a), palabrasDe(b)];
-  const [corto, largo] = x.length <= y.length ? [x, y] : [y, x];
-  return corto.every((p) => largo.includes(p)) && queTanLejos(a.composition, b.composition) <= CASI_IGUAL;
-}
-
-/**
- * Los que se pueden poner en su lugar, del más parecido al menos. Para que haya de dónde elegir, primero entra uno de cada clase
- * (un pan, unas galletitas, un arroz) y después el resto; con los aceites, al revés: otro aceite va antes que la manteca. Sin su
- * grupo no se sabe con qué compararlo.
- */
-export function reemplazosDe(a: Alimento, todos: readonly Alimento[]): readonly Reemplazo[] {
-  if (a.grupo === null || NO_SE_CAMBIAN.has(a.grupo) || esDeCondimentar(a) || a.composition.energyKcal < KCAL_MINIMAS) return [];
-  const [crudo, dePostre] = [estaSinCocinar(a), esDePostre(a)];
-  const sirven: Alimento[] = [];
-  for (const { b } of todos
-    .filter((b) => b.catalogItemId !== a.catalogItemId && b.available && b.grupo === a.grupo && b.composition.energyKcal >= KCAL_MINIMAS && estaSinCocinar(b) === crudo && esDePostre(b) === dePostre && !esDeCondimentar(b))
-    .map((b) => ({ b, lejos: queTanLejos(a.composition, b.composition) }))
-    .filter((x) => x.lejos <= LO_MAS_LEJOS)
-    .sort((x, y) => x.lejos - y.lejos)) {
-    if (![a, ...sirven].some((otro) => esElMismo(otro, b))) sirven.push(b);
-  }
-  const clases = new Set(palabrasDe(a).slice(0, 1));
-  const [losDeOtra, losDeLaMisma] = [sirven.filter((b) => !clases.has(palabrasDe(b)[0] ?? '')), sirven.filter((b) => clases.has(palabrasDe(b)[0] ?? ''))];
-  const unoDeCada = losDeOtra.filter((b) => {
-    const [clase = ''] = palabrasDe(b);
-    return !clases.has(clase) && Boolean(clases.add(clase));
-  });
-  const elegidos = new Set([...new Set(a.grupo === 'FATS' ? [...losDeLaMisma, ...unoDeCada] : [...unoDeCada, ...sirven])].slice(0, CUANTOS_REEMPLAZOS));
-  return sirven.filter((b) => elegidos.has(b)).map((alimento) => ({ alimento, por100: (100 * a.composition.energyKcal) / alimento.composition.energyKcal }));
-}
-
-/** Una cantidad para servir: de a 5 g desde los 20, que es lo que se puede pesar en una cocina. */
-export const paraServir = (cantidad: number): number => (cantidad >= 20 ? Math.round(cantidad / 5) * 5 : Math.max(1, Math.round(cantidad)));
 
 // ─── La dirección ─────────────────────────────────────────────────────────────────────────────
 

@@ -6,7 +6,8 @@
  * - **Marcar una zona** deja los que están ahí. Lo que se marca de cada cosa queda puesto al cambiar lo que se mira: así se buscan
  *   los que tienen muchas proteínas y pocas grasas.
  * - **El mapa y la lista son lo mismo:** pasar por uno enciende el otro, y los que no entran en lo elegido quedan apenas marcados.
- * - **Los que no tienen el dato de lo que se mira** no están en el mapa, porque no se sabe dónde irían: se dice cuántos son.
+ * - **Los que no tienen el dato de lo que se mira** no están en el mapa, porque no se sabe dónde irían: se dice cuántos son. Si se
+ *   marcó un rango de ese dato quedan también afuera de la lista, y se dice. Uno que pasa del tope de un eje no se dibuja en el borde.
  * - **Lo que se busca y lo que no se pudo leer** se dicen como en todas las listas (`piezas/encontrados.ts`).
  */
 import { numero } from '@be/domain';
@@ -26,6 +27,7 @@ import { Grupos } from './grupos';
 import {
   alternarGrupo,
   APORTES,
+  cadaCuantoLaLista,
   conRango,
   conSusValores,
   conSuUnidad,
@@ -35,6 +37,7 @@ import {
   deSusGrupos,
   enAlimentos,
   encontrar,
+  entraEnElMapa,
   esDe,
   grupoDe,
   hayFiltros,
@@ -47,6 +50,7 @@ import {
   ordenarPor,
   rangoEnPalabras,
   redondo,
+  sinSaberSiCumplen,
   tituloDeLaLista,
   unidadDe,
   valorDe,
@@ -129,12 +133,15 @@ export function ListaDeAlimentos({
     const cumplen = new Set(conSusValores(deSusGrupos(dichos, filtros.grupos), lasDemas).map((a) => a.catalogItemId));
     return todos.flatMap((a): PuntoDelMapa[] => {
       const [x, y, cumple] = [valorDe(a, 'kcal'), valorDe(a, ver), cumplen.has(a.catalogItemId)];
-      if (x === null || y === null || (!a.available && !cumple)) return [];
+      if (x === null || y === null || !entraEnElMapa(a, ver) || (!a.available && !cumple)) return [];
       const dice = `${conSuUnidad(x, 'kcal')} · ${conSuUnidad(y, ver)} de ${NUTRIENTE[ver].nombre.toLowerCase()}${unidadDe(a.composition) === 'ml' ? ', cada 100 ml' : ''}`;
       return [{ clave: a.catalogItemId, nombre: a.name, corto: nombreCorto(a.name), dice, x, y, destacado: marcados.has(a.catalogItemId), cumple }];
     });
   }, [todos, dichos, filtros.grupos, rangos, ver, marcados]);
   const sinElDato = useMemo(() => lista.filter((a) => valorDe(a, ver) === null).length, [lista, ver]);
+  const noEntran = useMemo(() => lista.filter((a) => valorDe(a, ver) !== null && !entraEnElMapa(a, ver)).length, [lista, ver]);
+  /** Lo único que puede faltar es la fibra. */
+  const sinSaber = useMemo(() => sinSaberSiCumplen(deSusGrupos(dichos, filtros.grupos), rangos).length, [dichos, filtros.grupos, rangos]);
 
   const zona: Zona = { x: rangos.kcal ?? null, y: rangos[ver] ?? null };
   const marcar = (z: Zona) => alFiltrar((f) => conRango(conRango(f, 'kcal', z.x), ver, z.y));
@@ -179,7 +186,7 @@ export function ListaDeAlimentos({
               <span className="be-mapa be-espera" />
             ) : (
               <Mapa
-                etiqueta={`Mapa de ${enAlimentos(lista.length - sinElDato).toLowerCase()}: sus calorías a lo ancho y ${nombre.toLowerCase()} a lo alto. La lista dice lo mismo.`}
+                etiqueta={`Mapa de ${enAlimentos(lista.length - sinElDato - noEntran).toLowerCase()}: sus calorías a lo ancho y ${nombre.toLowerCase()} a lo alto. La lista dice lo mismo.`}
                 puntos={puntos}
                 ejeX={ejeX}
                 ejeY={ejeY}
@@ -194,7 +201,8 @@ export function ListaDeAlimentos({
               />
             )}
             <CamposDeLaZona nutrientes={['kcal', ver]} rangos={rangos} alCambiar={(n, r) => alFiltrar((f) => conRango(f, n, r))} />
-            {!leyendo && sinElDato > 0 ? <p className="be-nota">{sinElDato === 1 ? 'Hay uno que no tiene' : `Hay ${numero(sinElDato)} que no tienen`} el dato de {nombre.toLowerCase()}: no se sabe dónde irían en el mapa.</p> : null}
+            {!leyendo && sinElDato > 0 ? <p className="be-nota">{sinElDato === 1 ? 'Hay uno que no tiene' : `Hay ${numero(sinElDato)} que no tienen`} el dato de {nombre.toLowerCase()}: no se sabe dónde {sinElDato === 1 ? 'iría' : 'irían'} en el mapa.</p> : null}
+            {!leyendo && noEntran > 0 ? <p className="be-nota">{noEntran === 1 ? 'Hay uno que no entra en el mapa: pasa' : `Hay ${numero(noEntran)} que no entran en el mapa: pasan`} de {conSuUnidad(NUTRIENTE.kcal.tope, 'kcal')} o de {conSuUnidad(NUTRIENTE[ver].tope, ver)} de {nombre.toLowerCase()}. En la lista {noEntran === 1 ? 'está' : 'están'}.</p> : null}
           </aside>
 
           <section className="be-mapa-y-lista__lista" aria-labelledby="titulo-de-la-lista">
@@ -202,7 +210,7 @@ export function ListaDeAlimentos({
             <div className="be-encontrados__cabeza be-encontrados__cabeza--con-buscador">
               <h2 id="titulo-de-la-lista" tabIndex={-1}>
                 {leyendo ? 'Leyendo los alimentos…' : titulo}
-                {leyendo || sonParecidos || lista.length === 0 ? null : <small> cada 100{' '}g</small>}
+                {leyendo || sonParecidos || lista.length === 0 ? null : <small> {cadaCuantoLaLista(lista)}</small>}
               </h2>
               {hayFiltros(filtros) ? (
                 <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alFiltrar(limpios)}>
@@ -232,6 +240,7 @@ export function ListaDeAlimentos({
                 })}
               </ul>
             ) : null}
+            {!leyendo && sinSaber > 0 ? <p className="be-nota">{sinSaber === 1 ? 'Quedó afuera uno que no tiene el dato de fibra: no se sabe si entra.' : `Quedaron afuera ${numero(sinSaber)} que no tienen el dato de fibra: no se sabe si entran.`}</p> : null}
             {hayParecidos ? <p className="be-nota">Esto es lo que más se le parece:</p> : null}
             {sinRespuesta ? <Falla texto={textoDelPorQue(sinRespuesta, 'los que tienen otro nombre')} reintentar={deBe.releer} /> : null}
             {leyendo || seEspera(hay) ? <PlanillaQueViene /> : null}

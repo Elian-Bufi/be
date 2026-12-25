@@ -3,6 +3,7 @@
 /**
  * Traer un ejercicio de wger, el catálogo abierto del que salió la mayoría de los de BE (UC-I07; B10-05 §18-§20).
  * - Primero se consulta y se mira: lo que contesta wger es **un candidato**, y nada dice que ya está en BE hasta que se decide.
+ * - **Lo que se importa es lo que se está mirando:** al consultar otro número, el de antes se va, también si la consulta falla.
  * - Sus músculos y su material se muestran como dato de wger: no se copian como músculos de BE (REG-06-139).
  * - Si ya lo trajo alguien, se usa ese: hay uno solo por ejercicio de wger, y es de todos (DL-141).
  * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262). Al cerrar con esa duda se vuelve
@@ -41,26 +42,38 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
   const quieto = esperando || pendiente !== null || cerrado;
   const rationale = fundamento.trim() || null;
   const corregido = candidato !== null && !cerrado && (rationale !== null || nombre.trim() !== (candidato.candidate.name ?? '').trim());
+  const noEntra = nombre.trim().length > TOPE_DEL_NOMBRE;
 
+  const soltar = () => {
+    setCandidato(null);
+    setMalNombre(null);
+    setFundamento('');
+  };
+  /** Uno que venció o ya se resolvió se va con su aviso: sin él parecería que todavía se puede decidir. */
+  const quitarElAviso = () => {
+    if (cerrado) soltar();
+    setFalla(null);
+  };
   const buscar = async (e: FormEvent) => {
     e.preventDefault();
     if (esperando || pendiente) return;
     const limpio = numero.trim();
     if (!NUMERO.test(limpio)) {
+      quitarElAviso();
+      setRechazado(false);
       setMalNumero('Escribí el número del ejercicio, sin letras ni espacios.');
       return campo.current?.focus();
     }
     setMalNumero(null);
     if (corregido) return setFalla({ por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' });
-    setFalla(null);
+    quitarElAviso();
     setRechazado(false);
     const r = await consultar(limpio);
     if (!r) return;
+    soltar();
     if ('por' in r) return setFalla(r);
     setCandidato(r.candidato);
     setNombre(r.candidato.candidate.name ?? '');
-    setMalNombre(null);
-    setFundamento('');
   };
   const resolver = async (d: Decision) => {
     if (!candidato) return;
@@ -75,7 +88,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
     }
     setPendiente(null);
     if (r.nuevo) return alTraer(r.nuevo);
-    setCandidato(null);
+    soltar();
     setNumero('');
     setRechazado(true);
     campo.current?.focus();
@@ -84,6 +97,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
     e.preventDefault();
     if (quieto) return;
     if (!nombre.trim()) return setMalNombre('Falta el nombre del ejercicio.');
+    if (noEntra) return setMalNombre(COPY.nombreLargo);
     void resolver({ decision: 'IMPORT', reviewedContent: { name: nombre.trim() }, rationale });
   };
 
@@ -96,6 +110,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
       bajada="Es un catálogo abierto de ejercicios. Entra con su nombre y su licencia: los músculos y la imagen los carga BE después."
       enviando={esperando}
       sinGuardar={pendiente || corregido ? 'la revisión de este ejercicio' : null}
+      enDuda={pendiente !== null}
       enfocar={campo}
       alCerrar={() => {
         alIrse();
@@ -132,7 +147,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
           {esperando && !candidato ? 'Consultando…' : COPY.consultar}
         </button>
       </form>
-      {falla ? <Falla texto={falla.noSePudo} alCerrar={pendiente ? undefined : () => setFalla(null)} /> : null}
+      {falla ? <Falla texto={falla.noSePudo} alCerrar={pendiente ? undefined : quitarElAviso} /> : null}
       {falla?.por === 'CAIDO' ? (
         <button type="button" className="be-boton be-boton--secundario" onClick={alCrearUno}>
           Crearlo a mano
@@ -166,7 +181,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
                   setMalNombre(null);
                 }}
                 maximo={TOPE_DEL_NOMBRE}
-                error={malNombre}
+                error={malNombre ?? (noEntra ? COPY.nombreLargo : null)}
                 deshabilitado={quieto}
               />
               <dl className="be-datos">

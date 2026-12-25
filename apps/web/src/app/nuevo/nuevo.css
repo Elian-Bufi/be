@@ -6198,7 +6198,7 @@ div.be-abierto__origen {
   inset: 0;
 }
 
-.be-lo-que-traen tbody th > button > svg {
+:is(.be-lo-que-traen, .be-cambios) tbody th > button > svg {
   flex: none;
   color: var(--be-nutricion);
 }
@@ -6444,6 +6444,9 @@ div.be-abierto__origen {
 }
 
 .be-cambios tbody th > button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   width: 100%;
   min-height: 2.3125rem;
   padding: 0.25rem 0.5rem 0.25rem 0.625rem;
@@ -7862,6 +7865,13 @@ div.be-abierto__origen {
     min-height: 2.5rem;
   }
 
+  .be-lo-que-traen :is(thead button, tbody th > button),
+  .be-cambios tbody th > button,
+  .be-zona__uno > input,
+  .be-encontrados__cabeza--con-buscador > .be-buscar {
+    min-height: 2.5rem;
+  }
+
   .be :is(.be-favorita, .be-redondo:not(.be-ejercicio__quitar)) {
     width: 2.75rem;
     height: 2.75rem;
@@ -7930,7 +7940,9 @@ div.be-abierto__origen {
   }
 
   /* Debajo de la barra de arriba, que también queda fija. */
-  .be-gente__cabeza > .be-eje {
+  .be-gente__cabeza > .be-eje,
+  .be-lo-que-traen thead,
+  .be-lo-que-traen thead th {
     top: 3.5625rem;
   }
 

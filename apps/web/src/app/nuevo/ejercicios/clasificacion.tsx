@@ -69,16 +69,21 @@ export function Clasificar({ token, sesionPerdida, propio, alGuardar, alCerrar }
   const tenia = propio.classification ?? CLASIFICACION_VACIA;
   const [valor, setValor] = useState<ClasificacionDeEjercicio>(tenia);
   const [error, setError] = useState<string | null>(null);
+  /** Se mandó y no se sabe si quedó: sigue así hasta la próxima respuesta. */
+  const [enDuda, setEnDuda] = useState(false);
   const { guardando, clasificar, alIrse } = useClasificarlo(token, sesionPerdida);
   const cambio = !mismaClasificacion(tenia, valor);
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
-    if (!cambio) return alCerrar();
+    if (!cambio && !enDuda) return alCerrar();
     setError(null);
     const r = await clasificar(propio, valor);
     if (!r) return;
-    if ('noSePudo' in r) return setError(r.noSePudo);
+    if ('noSePudo' in r) {
+      setEnDuda(r.enDuda ?? false);
+      return setError(r.noSePudo);
+    }
     alGuardar();
   };
   const cerrar = () => {
@@ -90,7 +95,8 @@ export function Clasificar({ token, sesionPerdida, propio, alGuardar, alCerrar }
       titulo={`Clasificar «${propio.name}»`}
       bajada="La usan los filtros para encontrarlo. No cambia ningún plan."
       enviando={guardando}
-      sinGuardar={cambio ? 'la clasificación' : null}
+      sinGuardar={cambio || enDuda ? 'la clasificación' : null}
+      enDuda={enDuda}
       alCerrar={cerrar}
       pie={
         <>

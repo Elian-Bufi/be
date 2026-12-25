@@ -1,6 +1,6 @@
 /**
- * Alimentos, en la versión nueva: cómo se juntan, se eligen, se cargan y se reemplazan (`app/nuevo/alimentos/lectura.ts`), las
- * cuentas del mapa (`piezas/cuentas-del-mapa.ts`) y lo que la pantalla no puede perder.
+ * Alimentos, en la versión nueva: cómo se juntan, se eligen y se cargan (`app/nuevo/alimentos/lectura.ts`), con qué se reemplaza
+ * cada uno (`reemplazos.ts`), las cuentas del mapa (`piezas/cuentas-del-mapa.ts`) y lo que la pantalla no puede perder.
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -19,6 +19,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const L = await import('../src/app/nuevo/alimentos/lectura.ts');
+const R = await import('../src/app/nuevo/alimentos/reemplazos.ts');
 const C = await import('../src/app/nuevo/piezas/cuentas-del-mapa.ts');
 const D = await import('@be/domain');
 
@@ -149,6 +150,23 @@ test('lo que queda de una cantidad es agua y otros; si no se sabe cuánto pesa, 
   assert.equal(L.aguaYOtros({ kcal: 900, proteinas: 0, carbohidratos: 0.4, grasas: 100, fibra: null }, 100, 'g'), 0, 'nunca menos que cero');
 });
 
+test('si los tres suman más que la cantidad, alguno está mal: no se dice que no tiene agua', () => {
+  const v = { kcal: 9000, proteinas: 150, carbohidratos: 300, grasas: 200, fibra: null };
+  assert.equal(L.loQueNoEntra(v, 'g'), 650);
+  assert.equal(L.loQueNoEntra(v, 'ml'), null, '100 ml pueden pesar más de 100 g');
+  assert.equal(L.loQueNoEntra({ ...v, grasas: null }, 'g'), null);
+  assert.equal(L.loQueNoEntra({ ...v, proteinas: 0.4, carbohidratos: 0.3, grasas: 100 }, 'g'), null, 'es el redondeo de cada uno');
+  assert.equal(L.aguaYOtros(v, 100, 'g'), null);
+  assert.equal(L.aguaYOtros(L.loQueTrae({ composition: cada100(9000, 150, 300, 200) }, 30), 30, 'g'), null, 'en cualquier cantidad');
+  assert.equal(L.elMasGrande(v), 'carbohidratos');
+});
+
+test('se dice de cuánto son los números de la lista, también si hay de los dos', () => {
+  assert.equal(L.cadaCuantoLaLista([uno('pollo'), uno('arroz')]), `cada 100${U}g`);
+  assert.equal(L.cadaCuantoLaLista([uno('jugo')]), `cada 100${U}ml`);
+  assert.equal(L.cadaCuantoLaLista([uno('jugo'), uno('pollo')]), `cada 100${U}g o ml`);
+});
+
 test('las cantidades para elegir son las que se sirven de cada cosa, y uno tuyo suma sus medidas caseras', () => {
   assert.deepEqual(L.atajosDe(uno('oliva')).map((x) => x.cantidad), [5, 10, 15, 100]);
   assert.deepEqual(L.atajosDe(uno('pollo')).map((x) => x.cantidad), [50, 100, 150, 200]);
@@ -247,6 +265,21 @@ test('un rango deja los que están adentro, y uno sin el dato no entra en ningun
   assert.deepEqual(r({ kcal: { desde: 151, hasta: 151 } }), ['pollo'], 'con los bordes adentro');
 });
 
+test('de los que un rango deja afuera por no tener el dato se sabe cuántos son', () => {
+  const r = (rangos) => ids(L.sinSaberSiCumplen(todos, rangos));
+  assert.deepEqual(r({ fibra: { desde: null, hasta: 2 } }), ['viejo', 'jugo', 'queso', 'vino']);
+  assert.deepEqual(r({ fibra: { desde: null, hasta: 2 }, grasas: { desde: 20, hasta: null } }), ['queso'], 'solo los que están bien en lo demás');
+  assert.deepEqual(r({ grasas: { desde: 20, hasta: null } }), []);
+});
+
+test('uno que pasa del tope de un eje no va al mapa: en el borde diría que trae menos', () => {
+  const raro = { composition: cada100(9000, 150, 300, 200) };
+  for (const ver of L.MACROS) assert.equal(L.entraEnElMapa(raro, ver), false, ver);
+  assert.deepEqual(['proteinas', 'grasas'].map((ver) => L.entraEnElMapa({ composition: cada100(900, 101, 0, 0) }, ver)), [false, true]);
+  assert.equal(L.entraEnElMapa(uno('queso'), 'fibra'), false, 'sin el dato no se sabe dónde va');
+  for (const a of todos) for (const ver of L.MACROS) assert.ok(L.entraEnElMapa(a, ver), a.name);
+});
+
 test('el número de cada grupo es cuántos quedarían', () => {
   const cuantos = L.cuantosPorGrupo(todos);
   for (const g of L.GRUPOS) assert.equal(cuantos.get(g) ?? 0, L.deSusGrupos(todos, [g]).length, g);
@@ -327,12 +360,38 @@ test('se muestran de a tantos, y nunca «Ver 2 más»', () => {
 
 // ─── Con qué reemplazarlo ─────────────────────────────────────────────────────────────────────
 
-const cambios = (id) => L.reemplazosDe(uno(id), todos);
+const cambios = (id) => R.reemplazosDe(uno(id), todos);
+/** Los que hicieron falta para ver cada falla, con sus valores de verdad. */
+const COCINA = L.juntar(
+  [
+    ...CATALOGO,
+    deBe('mandioca-cruda', 'Mandioca cruda', 'VEGETABLES', cada100(160, 1.36, 38.06, 0.28, 1.8)),
+    deBe('batata', 'Batata hervida sin cáscara', 'VEGETABLES', cada100(76, 1.37, 17.72, 0.14, 2.5)),
+    deBe('arvejas', 'Arvejas hervidas', 'VEGETABLES', cada100(84, 5.36, 15.63, 0.22, 5.5)),
+    deBe('lentejas', 'Lentejas hervidas', 'LEGUMES', cada100(116, 9.02, 20.13, 0.38, 7.9)),
+    deBe('lentejas-crudas', 'Lentejas secas, crudas', 'LEGUMES', cada100(352, 24.63, 63.35, 1.06, 10.7)),
+    deBe('habas', 'Habas frescas, crudas', 'LEGUMES', cada100(72, 5.6, 11.7, 0.6, 4.2)),
+    deBe('avena', 'Avena arrollada', 'GRAINS', cada100(379, 13.15, 67.7, 6.52, 10.1)),
+    deBe('quinoa', 'Quinoa cocida', 'GRAINS', cada100(120, 4.4, 21.3, 1.92, 2.8)),
+    deBe('harina', 'Harina de trigo', 'GRAINS', cada100(364, 10.33, 76.31, 0.98, 2.7)),
+    deBe('almidon', 'Almidón de maíz', 'GRAINS', cada100(381, 0.26, 91.27, 0.05, 0.9)),
+    deBe('fideos-raros', 'Fideos secos', 'GRAINS', cada100(158, 5.8, 30.9, 0.9)),
+    deBe('leche', 'Leche entera (3,25 % de grasa)', 'DAIRY', cada100(61, 3.15, 4.8, 3.25, 0)),
+    deBe('chocolatada', 'Leche chocolatada entera', 'DAIRY', cada100(83, 3.17, 10.34, 3.39, 0.8)),
+    deBe('yogur', 'Yogur natural entero', 'DAIRY', cada100(61, 3.47, 4.66, 3.25, 0)),
+    deBe('banana', 'Banana', 'FRUITS', cada100(89, 1.09, 22.84, 0.33, 2.6)),
+    deBe('pera', 'Pera', 'FRUITS', cada100(57, 0.36, 15.23, 0.14, 3.1)),
+    deBe('almibar', 'Duraznos en almíbar', 'FRUITS', cada100(74, 0.45, 19.94, 0.1, 1.3)),
+    deBe('mayonesa', 'Mayonesa', 'FATS', cada100(680, 0.96, 0.57, 74.85, 0)),
+    deBe('mayonesa-liviana', 'Mayonesa liviana', 'FATS', cada100(238, 0.37, 9.23, 22.22, 0)),
+  ],
+  [],
+);
+const enLugarDe = (id) => ids(R.reemplazosDe(COCINA.find((a) => a.catalogItemId === id), COCINA).map((r) => r.alimento));
 
-test('un reemplazo da las mismas calorías, y es del mismo grupo', () => {
-  for (const a of todos) {
-    for (const { alimento, por100 } of L.reemplazosDe(a, todos)) {
-      assert.equal(alimento.grupo, a.grupo, a.name);
+test('un reemplazo da las mismas calorías, y no es el mismo', () => {
+  for (const a of COCINA) {
+    for (const { alimento, por100 } of R.reemplazosDe(a, COCINA)) {
       assert.ok(Math.abs((alimento.composition.energyKcal * por100) / 100 - a.composition.energyKcal) < 1e-9, `${a.name} por ${alimento.name}`);
       assert.notEqual(alimento.catalogItemId, a.catalogItemId);
     }
@@ -343,8 +402,48 @@ test('un reemplazo da las mismas calorías, y es del mismo grupo', () => {
 test('crudo con crudo y cocido con cocido; lo de postre, solo por algo de postre', () => {
   assert.deepEqual(ids(cambios('pollo').map((r) => r.alimento)), ['nalga'], 'ni la pechuga cruda ni la panceta, que es casi toda grasa');
   assert.deepEqual(cambios('pollo-crudo'), []);
-  assert.deepEqual(new Set(ids(cambios('arroz').map((r) => r.alimento))), new Set(['burgol', 'pan']), 'ni el arroz crudo ni el budín');
-  assert.equal(L.estaSinCocinar(uno('ajo')), false, 'una verdura cruda es como se come');
+  assert.deepEqual(new Set(ids(cambios('arroz').map((r) => r.alimento))), new Set(['burgol', 'pan', 'papa']), 'ni el arroz crudo ni el budín; la papa va con los cereales');
+  assert.equal(R.estaSinCocinar(uno('ajo')), false, 'una verdura cruda es como se come');
+});
+
+test('ninguno crudo por uno cocido: tampoco en las verduras que no se comen crudas', () => {
+  for (const a of COCINA) for (const { alimento } of R.reemplazosDe(a, COCINA)) assert.equal(R.estaSinCocinar(alimento), R.estaSinCocinar(a), `${a.name} por ${alimento.name}`);
+  assert.equal(enLugarDe('papa').includes('mandioca-cruda'), false);
+  assert.ok(enLugarDe('papa').includes('batata'));
+});
+
+test('lo dulce, solo por algo dulce o por lo mismo sin endulzar', () => {
+  assert.equal(enLugarDe('leche').includes('chocolatada'), false);
+  assert.ok(enLugarDe('leche').includes('yogur'));
+  assert.ok(enLugarDe('chocolatada').includes('leche'));
+  assert.equal(enLugarDe('banana').includes('almibar'), false);
+  assert.ok(enLugarDe('banana').includes('pera'));
+});
+
+test('hace falta una cantidad parecida: ni 315 g de quinoa por 100 de avena, ni medio kilo de habas por 100 g de lentejas', () => {
+  for (const a of COCINA) for (const { alimento, por100 } of R.reemplazosDe(a, COCINA)) assert.ok(por100 > 33 && por100 < 301, `${a.name} por ${alimento.name}: ${por100}`);
+  assert.equal(enLugarDe('avena').includes('quinoa'), false);
+  assert.equal(enLugarDe('lentejas-crudas').includes('habas'), false);
+  assert.equal(enLugarDe('habas').includes('lentejas-crudas'), false);
+});
+
+test('cada uno por lo que ocupa su lugar: una harina por otra, un queso por otro, las arvejas con las legumbres', () => {
+  assert.deepEqual(enLugarDe('harina'), ['almidon']);
+  assert.equal(enLugarDe('queso').includes('leche'), false);
+  assert.ok(enLugarDe('arvejas').includes('lentejas'));
+});
+
+test('uno que dice que está seco y trae los valores de cocido no se ofrece', () => {
+  for (const a of COCINA) assert.equal(enLugarDe(a.catalogItemId).includes('fideos-raros'), false, a.name);
+});
+
+test('si no hay ninguno tan parecido, vale uno de su misma clase; si tampoco, se dice', () => {
+  assert.deepEqual(enLugarDe('mayonesa-liviana'), ['mayonesa']);
+  assert.equal(R.seCambia(uno('pollo-crudo')), true, 'tiene sentido buscarle, y no hay ninguno');
+  for (const id of ['ajo', 'jugo', 'vino', 'guiso']) assert.equal(R.seCambia(uno(id)), false, id);
+  const cajon = codigoDe('detalle.tsx');
+  assert.match(cajon, /if \(!seCambia\(a\)\) return null;/);
+  assert.match(cajon, /\{entero \? '/, 'con el catálogo a medias no se afirma que no hay');
 });
 
 test('un aceite se cambia por otro aceite antes que por manteca', () => {
@@ -356,17 +455,17 @@ test('un aceite se cambia por otro aceite antes que por manteca', () => {
 test('no se ofrecen reemplazos de lo que no los tiene: condimentos, bebidas, uno sin grupo, uno sin calorías', () => {
   for (const id of ['ajo', 'jugo', 'vino', 'guiso']) assert.deepEqual(cambios(id), [], id);
   assert.ok(!ids(cambios('papa').map((r) => r.alimento)).includes('ajo'), 'nadie cambia una papa por ajo');
-  assert.deepEqual(L.reemplazosDe({ ...uno('papa'), composition: cada100(2, 0.1, 0.3, 0) }, todos), []);
+  assert.deepEqual(R.reemplazosDe({ ...uno('papa'), composition: cada100(2, 0.1, 0.3, 0) }, todos), []);
 });
 
 test('no se ofrece el mismo con otro nombre, ni uno retirado', () => {
   const otra = { ...uno('nalga'), catalogItemId: 'nalga-2', name: 'Nalga vacuna magra' };
   const retirada = { ...uno('nalga'), catalogItemId: 'nalga-3', name: 'Cuadril asado', available: false };
-  assert.deepEqual(ids(L.reemplazosDe(uno('pollo'), [...todos, otra, retirada]).map((r) => r.alimento)), ['nalga']);
+  assert.deepEqual(ids(R.reemplazosDe(uno('pollo'), [...todos, otra, retirada]).map((r) => r.alimento)), ['nalga']);
 });
 
 test('la cantidad de un reemplazo se redondea para poder pesarla', () => {
-  assert.deepEqual([157.3, 21, 12.4, 0.2].map(L.paraServir), [155, 20, 12, 1]);
+  assert.deepEqual([157.3, 21, 12.4, 0.2].map(R.paraServir), [155, 20, 12, 1]);
 });
 
 // ─── La dirección ─────────────────────────────────────────────────────────────────────────────
@@ -495,6 +594,19 @@ test('después de un corte se sabe si ya quedó como se quería', () => {
   assert.equal(L.yaEstaAsi(guardado, lo({ composicion: cada100(98, 6.2, 12.1, 2.4, 3.8, '100ml') })), false);
 });
 
+test('al corregir uno tuyo, el grupo y las medidas viajan solo si se los tocó', () => {
+  const abierto = propio('guiso', 'Guiso', cada100(98, 6.2, 12.1, 2.4), { foodGroup: 'LEGUMES', householdMeasures: [{ kind: 'CUP', amount: 120 }] });
+  const lo = (mas = {}) => ({ nombre: 'Guiso casero', composicion: abierto.composition, grupo: 'LEGUMES', medidas: [{ kind: 'CUP', amount: 120 }], ...mas });
+  const { grupo, medidas } = L.loQueSeCorrige(lo(), abierto);
+  assert.deepEqual([grupo, medidas], [null, null]);
+  assert.deepEqual(L.loQueSeCorrige(lo({ medidas: [] }), abierto).medidas, [], 'quitarlas es tocarlas');
+  assert.equal(L.loQueSeCorrige(lo({ grupo: 'OTHER' }), abierto).grupo, 'OTHER');
+  // En otra pestaña cambiaron las medidas en el medio: corregir el nombre no las pisa.
+  const ahora = { ...abierto, name: 'Guiso casero', householdMeasures: [{ kind: 'CUP', amount: 250 }, { kind: 'PORTION', amount: 60 }] };
+  assert.equal(L.yaEstaAsi(ahora, L.loQueSeCorrige(lo(), abierto)), true);
+  assert.equal(L.yaEstaAsi(ahora, lo()), false);
+});
+
 test('lo que trae uno se dice en una frase', () => {
   assert.equal(L.enUnaFrase(cada100(95, 10, 4.25, 3)), `95${U}kcal, 10${U}g de proteínas, 4,3${U}g de carbohidratos y 3${U}g de grasas`);
 });
@@ -555,12 +667,38 @@ test('de un producto traído por su código, lo que no vino queda vacío y se di
   assert.match(codigo, /deQueFuente\(candidato, /);
   assert.doesNotMatch(codigo, /\?\? 0\b|\|\| 0\b/, 'nunca un cero en su lugar');
   assert.match(codigo, /setPendiente\(quedo\.por === 'INCIERTO' \? d : null\)/, 'si no se sabe si quedó, se reintenta la misma decisión');
+  assert.match(codigo, /length > TOPE_DEL_NOMBRE\) problemas\.nombre = COPY\.nombreLargo;/);
+  assert.match(sinComentarios(leer('app/nuevo/piezas/campo.tsx')), /Sobran /, 'nunca «Quedan -80 letras»');
+});
+
+test('al traer uno, el de antes no queda para importar si la consulta de otro falla, ni uno vencido cuando se cierra su aviso', () => {
+  for (const [ruta, contesta] of [
+    ['alimentos/barras.tsx', 'contesto'],
+    ['ejercicios/wger.tsx', 'r'],
+  ]) {
+    const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
+    assert.match(codigo, new RegExp(`soltar\\(\\);\\s*if \\('por' in ${contesta}\\) return setFalla\\(${contesta}\\);`), ruta);
+    assert.match(codigo, /if \(cerrado\) soltar\(\);\s*setFalla\(null\);/, ruta);
+    assert.match(codigo, /COPY\.nombreLargo/, `${ruta}: un nombre que no entra se dice antes de mandarlo`);
+  }
+  for (const ruta of ['alimentos', 'ejercicios']) assert.match(sinComentarios(leer(`app/nuevo/datos/${ruta}.ts`)), /esDeLaApi\(r, 'INVALID_REQUEST', /, `${ruta}: así contesta BE un nombre que no entra`);
+});
+
+test('si no se sabe si quedó, la pregunta al cerrar no dice que se pierde', () => {
+  assert.match(sinComentarios(leer('app/nuevo/piezas/ventana.tsx')), /const dice = enDuda \? CON_DUDA : COPY_CUADRO_ENFOCADO;/);
+  for (const ruta of ['alimentos/cargar.tsx', 'alimentos/barras.tsx', 'ejercicios/crear.tsx', 'ejercicios/clasificacion.tsx', 'ejercicios/musculos.tsx', 'ejercicios/imagen.tsx', 'ejercicios/wger.tsx']) {
+    const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
+    assert.match(codigo, /\benDuda=\{/, ruta);
+    // La duda no se va al cerrar el aviso: solo la cambia otra respuesta.
+    assert.doesNotMatch(codigo, /setEnDuda\(true\)|alCerrar=\{[^}]*setEnDuda/, ruta);
+  }
 });
 
 test('se corrige la versión que se abrió; una que llegó después se pisa recién cuando se dijo qué tiene', () => {
   const codigo = codigoDe('cargar.tsx');
   assert.match(codigo, /const \[propio, setPropio\] = useState\(ahora\)/);
-  assert.deepEqual(codigo.match(/setPropio\([^)]*\);\s*return r\.noSePudo;/g)?.length, 1);
+  assert.deepEqual(codigo.match(/setPropio\([^)]*\);\s*return r;/g)?.length, 1);
+  assert.match(codigo, /corregir\(propio, lo, abierto\)/, 'solo viaja lo que se tocó desde que se la abrió');
   assert.equal(codigo.match(/setPropio\(/g).length, 1);
   assert.match(sinComentarios(leer('app/nuevo/datos/alimentos.ts')), /expectedVersion: propio\.version/);
 });

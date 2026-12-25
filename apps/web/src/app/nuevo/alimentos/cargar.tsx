@@ -15,6 +15,7 @@ import { enterAlQueFalta } from '../../../components/formulario';
 import { numeroEnCampo } from '../../../lib/formato';
 import { ALIMENTO_EN_BLANCO, alimentoEscrito, valoresDelAlimento, type AlimentoEscrito } from '../../pro/advisees/nutrition/valores-del-alimento';
 import { useCargarUno, useCorregirUno, type Cargado } from '../datos/alimentos';
+import type { NoSePudo } from '../datos/habituales';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
@@ -46,7 +47,7 @@ export function CargarUno({ token, sesionPerdida, desde, todos, alCargar, alAbri
       }}
       guardar={async (lo) => {
         const r = await cargar(lo);
-        if (r && 'noSePudo' in r) return r.noSePudo;
+        if (r && 'noSePudo' in r) return r;
         if (r) alCargar(r);
         return null;
       }}
@@ -58,6 +59,8 @@ export function CorregirUno({ token, sesionPerdida, propio: ahora, todos, alCorr
   const { guardando, corregir, alIrse } = useCorregirUno(token, sesionPerdida);
   // Se corrige la versión que se abrió: si en el medio cambió en otro lado, primero se dice qué hay ahora. Recién ahí se la puede pisar.
   const [propio, setPropio] = useState(ahora);
+  /** Como estaba al abrirla: el grupo y las medidas se mandan solo si se los tocó. */
+  const [abierto] = useState(ahora);
   return (
     <Formulario
       titulo={COPY_MIS_ALIMENTOS.corregirTitulo(propio.name)}
@@ -74,10 +77,10 @@ export function CorregirUno({ token, sesionPerdida, propio: ahora, todos, alCorr
         alCerrar();
       }}
       guardar={async (lo) => {
-        const r = await corregir(propio, lo);
+        const r = await corregir(propio, lo, abierto);
         if (r && 'noSePudo' in r) {
           setPropio(r.ahora);
-          return r.noSePudo;
+          return r;
         }
         if (r) alCorregir(r.como);
         return null;
@@ -128,7 +131,7 @@ function Formulario({
   alAbrir: ((catalogItemId: string) => void) | null;
   alCerrar: () => void;
   /** Lo guarda y dice por qué no se pudo; `null`: quedó. */
-  guardar: (lo: LoQueSeCarga) => Promise<string | null>;
+  guardar: (lo: LoQueSeCarga) => Promise<NoSePudo | null>;
 }) {
   const id = useId();
   const nombre = useRef<HTMLInputElement>(null);
@@ -139,6 +142,8 @@ function Formulario({
   const [soltados, setSoltados] = useState<ReadonlySet<Clave>>(new Set());
   const [seIntento, setSeIntento] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Se mandó y no se sabe si quedó. Cerrar el aviso no lo resuelve: sigue así hasta la próxima respuesta. */
+  const [enDuda, setEnDuda] = useState(false);
 
   const cuanto = leerNumero(de);
   const deCuanto = cuanto !== null && cuanto > 0 && cuanto <= TOPE_DE_LA_CANTIDAD ? cuanto : null;
@@ -168,9 +173,11 @@ function Formulario({
       setSeIntento(true);
       return document.getElementById(`${id}-${faltan[0]}`)?.focus();
     }
-    if (desde && alAbrir === null && !cambio) return alCerrar();
+    if (desde && alAbrir === null && !cambio && !enDuda) return alCerrar();
     setError(null);
-    setError(await guardar({ nombre: leido.nombre, composicion: llevarACien(leido.composicion, deCuanto), grupo: leido.grupo, medidas: leido.medidas }));
+    const r = await guardar({ nombre: leido.nombre, composicion: llevarACien(leido.composicion, deCuanto), grupo: leido.grupo, medidas: leido.medidas });
+    setError(r?.noSePudo ?? null);
+    setEnDuda(r?.enDuda ?? false);
   };
 
   const verificado = alAbrir ? elVerificadoIgual(e.nombre, losDemas) : null;
@@ -182,7 +189,8 @@ function Formulario({
       bajada={bajada}
       ancho="grande"
       enviando={guardando}
-      sinGuardar={cambio ? sinGuardar : null}
+      sinGuardar={cambio || enDuda ? sinGuardar : null}
+      enDuda={enDuda}
       enfocar={nombre}
       alCerrar={alCerrar}
       pie={
