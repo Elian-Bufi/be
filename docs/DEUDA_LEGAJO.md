@@ -12400,3 +12400,26 @@ un cálculo independiente, con los 17 tipos, tres áreas, un alcance revocado y 
 Lo que encontró: el orden de despliegue (por eso los dos pasos); que las pruebas no tenían una revisión adentro del
 período (se sumó en `comprension.int-spec.ts`); que todavía no cubren un seguimiento cerrado ni una sesión corregida; y
 que `docs/api/openapi.json` no declara `counts` (tampoco declaraba `since`).
+
+## DL-250 — Lo compartido de un área termina cuando quien lo recibe pasa a llevarla
+
+**Prioridad:** alta (la persona no podía compartir ni dejar de compartir lo de otras áreas) · DL-163 D-13 · DL-176 · DL-243 ·
+API-RES-01, 02, 04 y 06 · API-CMP-02 y 03 · `packages/domain/src/resumenes-compartidos.ts` · **Estado:** corregido, con sus
+pruebas · **Vuelve:** si se decide que lo dado antes no vuelve a valer cuando ese vínculo termina (ver abajo).
+
+**Qué pasaba.** La persona le compartía al profesional A lo de un área que llevaba B. Después aceptaba a A también en esa
+área. El renglón de «A ve lo de esa área» seguía en la última versión de la autorización, y cada cambio de la persona copia
+los renglones vigentes a la versión nueva. La base no deja escribir uno de un área que quien recibe ya lleva
+(`be_destinatario_de_resumenes_guardar`), así que **compartir o dejar de compartir cualquier otra cosa de otras áreas
+respondía 500**, hasta que ese vínculo terminara. Además, A seguía recibiendo lo de B en esa área sin la autorización
+nueva, y «Quién ve qué» no lo mostraba. Con DL-243 (una invitación por varias áreas) el caso es más probable.
+
+**La regla.** Es la que ya decían `areasQueSeLePuedenCompartir` y la base: quien lleva un área la ve por su Alcance, con la
+autorización de esa área, y no como compartida. `renglonesVigentes` la aplica también a lo dado antes, al leer y al escribir.
+No se escribe nada solo: el renglón queda en la historia.
+
+**Lo que conviene saber.** Si el vínculo de A en esa área termina y la persona no cambió nada en el medio, lo que le había
+compartido antes vuelve a valer: nunca lo retiró, y vuelve a verse en «Quién ve qué», donde se puede retirar.
+
+**Cómo apareció.** Al recorrer la app nueva contra una API local, el 2026-12-25, con una persona a la que un profesional le
+sumó dos áreas. **Pruebas:** TEST-TAG-037 (dominio) y TEST-CMP-028 (API y PostgreSQL), que sin el arreglo fallan.

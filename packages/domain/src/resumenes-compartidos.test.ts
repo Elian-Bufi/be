@@ -132,6 +132,17 @@ test('TEST-TAG-037 · los renglones: por componente de quien recibe y de quien l
   assert.deepEqual(renglonesVigentes(null, EQUIPO), []);
 });
 
+test('TEST-TAG-037 · si quien recibe pasa a llevar esa área, el renglón deja de valer, y lo demás sigue (DL-250)', () => {
+  // El entrenador veía lo de Nutrición y lo de Antropometría; ahora la persona lo acepta también en Nutrición.
+  const deNutricion: RenglonDeResumen = { profesionalId: ENT, alcanceDeVinculoId: AV_ENT, origenId: AV_NUT, area: 'NUTRICION', nivel: 'SUMMARY_AND_PLAN', desde: AYER };
+  const deAntropometria: RenglonDeResumen = { profesionalId: ENT, alcanceDeVinculoId: AV_ENT, origenId: AV_ANT, area: 'ANTROPOMETRIA', nivel: 'SUMMARY', desde: AYER };
+  const propia: ComponenteDeLaPersona = { profesionalId: ENT, alcanceDeVinculoId: 'aaaaaaaa-0000-4000-8000-000000000006', alcance: 'NUTRICION', estado: 'ACEPTADO' };
+  assert.deepEqual(renglonesVigentes([deNutricion, deAntropometria], EQUIPO), [deNutricion, deAntropometria]);
+  assert.deepEqual(renglonesVigentes([deNutricion, deAntropometria], [...EQUIPO, propia]), [deAntropometria]);
+  // En pausa también la lleva: es el mismo criterio que `areasQueSeLePuedenCompartir` y que la base.
+  assert.deepEqual(renglonesVigentes([deNutricion, deAntropometria], [...EQUIPO, { ...propia, estado: 'PAUSADO' }]), [deAntropometria]);
+});
+
 test('TEST-TAG-037 · ampliar (sumar a alguien o subir de nivel) es una aceptación nueva; bajar o sacar a alguien, no', () => {
   const resumen: RenglonDeResumen = { profesionalId: ENT, alcanceDeVinculoId: AV_ENT, origenId: AV_NUT, area: 'NUTRICION', nivel: 'SUMMARY', desde: AYER };
   const plan: RenglonDeResumen = { ...resumen, nivel: 'SUMMARY_AND_PLAN', desde: HOY };
