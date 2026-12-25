@@ -336,7 +336,10 @@ const PARES_DE_LA_VERSION_NUEVA = [
     ['be-proteinas', sobre, NO_TEXTO, 'las proteínas'],
     ['be-carbohidratos', sobre, NO_TEXTO, 'los carbohidratos'],
     ['be-grasas', sobre, NO_TEXTO, 'las grasas'],
+    ['be-entrenamiento', sobre, NO_TEXTO, 'lo de Entrenamiento de una persona'],
+    ['be-antropometria', sobre, NO_TEXTO, 'lo de Antropometría de una persona'],
   ]),
+  ...['fondo', 'superficie'].map((sobre) => ['ahora', sobre, NO_TEXTO, 'la línea de hoy en el recorrido de una persona']),
 ];
 
 test('website · la versión nueva del espacio profesional, en las dos apariencias', () => {
@@ -345,12 +348,13 @@ test('website · la versión nueva del espacio profesional, en las dos aparienci
   verificar(oscuro, PARES_DE_LA_VERSION_NUEVA, 'azul noche');
 });
 
-/** Los colores que conviven en un dibujo de comidas se distinguen entre sí (ΔE 15 o más); al lado de cada uno va siempre su nombre. */
-test('website · los colores de un día de comidas se distinguen donde conviven', () => {
+/** Los colores que conviven en un dibujo se distinguen entre sí (ΔE 15 o más); al lado de cada uno va siempre su nombre. */
+test('website · los colores de un día de comidas y los de las áreas se distinguen donde conviven', () => {
   const CONVIVEN = [
     ['be-proteinas', 'be-carbohidratos', 'be-grasas'], // los tres macronutrientes juntos
     ['be-nutricion-tinta', 'be-proteinas'], // las calorías y las proteínas, en una tapa
     ['be-tinta', 'be-nutricion'], // la primera y la segunda de una comparación
+    ['be-nutricion', 'be-entrenamiento', 'be-antropometria'], // las tres áreas de una persona
   ];
   const fallas = [];
   for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {

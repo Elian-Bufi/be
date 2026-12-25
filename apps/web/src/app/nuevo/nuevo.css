@@ -2726,6 +2726,7 @@ html:has(> body .be) {
 }
 
 .be-ventana__cabeza > div {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -3456,6 +3457,19 @@ html:has(> body .be) {
 
 .be [data-tono='grasas'] {
   --tono: var(--be-grasas);
+}
+
+/* Las áreas. */
+.be [data-tono='nutricion'] {
+  --tono: var(--be-nutricion);
+}
+
+.be [data-tono='entrenamiento'] {
+  --tono: var(--be-entrenamiento);
+}
+
+.be [data-tono='antropometria'] {
+  --tono: var(--be-antropometria);
 }
 
 .be-lienzo {
@@ -7323,6 +7337,521 @@ div.be-abierto__origen {
   }
 }
 
+/* ─── Personas ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-gente__filtros > .be-buscar {
+  max-width: 20rem;
+}
+
+.be-gente__grupos {
+  margin-top: 0.625rem;
+}
+
+/* Las mismas columnas en la cabeza y en cada renglón: el eje de arriba vale para todos los recorridos. */
+.be-gente {
+  --columnas: minmax(0, 13rem) 3.75rem minmax(0, 1fr) 17rem 2.5rem;
+  margin-top: 0.375rem;
+}
+
+.be-gente__cabeza,
+.be-persona {
+  display: grid;
+  grid-template-columns: var(--columnas);
+  align-items: center;
+  column-gap: 1.25rem;
+  margin-inline: -0.625rem;
+  padding-inline: 0.625rem;
+}
+
+/* El eje queda a la vista mientras se baja. */
+.be-gente__cabeza {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  min-height: 2.75rem;
+  background: var(--fondo);
+}
+
+.be-gente__titulo {
+  display: flex;
+  grid-column: 1 / span 2;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.be-gente__titulo > h2:focus {
+  outline: none;
+}
+
+.be-gente__cabeza > .be-eje {
+  grid-column: 3;
+}
+
+/* El orden, arriba de lo que ordena. */
+.be-gente__orden {
+  grid-column: 4 / -1;
+  justify-self: start;
+  margin-inline-start: -0.875rem;
+}
+
+.be-gente__orden > .be-desplegable__boton {
+  min-height: 2.125rem;
+  padding-inline: 0.875rem 0.625rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be .be-gente__todas,
+.be .be-sin-acceso > ul,
+.be .be-por-hacer {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-persona {
+  position: relative;
+  min-height: 3.625rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-persona:hover:not(.be-persona--que-viene) {
+  background: var(--be-velo);
+}
+
+.be-persona[data-abierta] {
+  background: var(--be-alta);
+}
+
+.be-persona__abrir {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Todo el renglón la abre, también donde está el recorrido; «Abrir la ficha» queda encima. */
+.be-persona__abrir::after {
+  position: absolute;
+  z-index: 1;
+  content: '';
+  inset: 0;
+}
+
+.be-persona__abrir:focus-visible {
+  outline: none;
+}
+
+.be-persona__abrir:focus-visible::after {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.be-persona__abrir > strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-persona__abrir small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-persona__areas {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.be-del-area {
+  display: inline-flex;
+  flex: none;
+  color: var(--tono);
+}
+
+.be-del-area[data-apagada] {
+  color: var(--be-linea-fuerte);
+}
+
+/* Adentro de la opción elegida, el fondo es el del texto. */
+.be-segmento__opcion:has(:checked) > .be-del-area {
+  color: inherit;
+}
+
+.be-persona__que {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-persona__que > * {
+  display: block;
+}
+
+.be-persona__que > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-persona__que[data-nada] > span {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-persona__ficha {
+  position: relative;
+  z-index: 1;
+}
+
+.be-persona--que-viene > .be-espera {
+  grid-column: 3;
+  height: 0.75rem;
+}
+
+.be-persona--que-viene > .be-espera:first-child {
+  grid-column: 1 / span 2;
+  height: 2.25rem;
+  border-radius: 999px;
+}
+
+.be-persona--que-viene > .be-espera:last-child {
+  grid-column: 4 / -1;
+  height: 2.25rem;
+}
+
+.be-sin-acceso {
+  margin-top: 2rem;
+}
+
+.be-sin-acceso > h2 {
+  margin-bottom: 0.625rem;
+}
+
+.be-persona--sin-acceso {
+  grid-template-columns: minmax(0, 18.5rem) minmax(0, 1fr);
+}
+
+.be-hoja > .be-gente__parcial {
+  margin-top: 1rem;
+}
+
+/* ─── El recorrido de una persona ──────────────────────────────────────────────────────────────────────────────── */
+.be-eje {
+  display: block;
+  position: relative;
+  align-self: stretch;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-eje > * {
+  position: absolute;
+  bottom: 0.375rem;
+  left: calc(var(--en) * 1%);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.be-eje > b {
+  color: var(--be-tinta);
+  font-weight: 600;
+}
+
+/* Los días de quien se señala. */
+.be-eje[data-de-una] > span {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.be-pulso {
+  display: grid;
+  position: relative;
+  align-content: center;
+  align-self: stretch;
+  min-height: 2.25rem;
+}
+
+/* De arriba abajo y sin cortes: siguen en el renglón de al lado. */
+.be-pulso > :is(.be-pulso__lunes, .be-pulso__hoy) {
+  position: absolute;
+  left: calc(var(--en) * 1%);
+  width: 1px;
+  background: var(--borde);
+  inset-block: 0;
+}
+
+.be-pulso > .be-pulso__hoy {
+  width: 2px;
+  margin-inline-start: -0.5px;
+  background: var(--ahora);
+}
+
+.be-hilo {
+  display: block;
+  position: relative;
+  height: 1.125rem;
+}
+
+.be-hilo__linea,
+.be-hilo__espera {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--de) * 1%);
+  width: calc((var(--a) - var(--de)) * 1%);
+  transform: translateY(-50%);
+}
+
+.be-hilo__linea {
+  height: 1px;
+  background: var(--be-linea-fuerte);
+}
+
+/* Lo que lleva esperando. */
+.be-hilo__espera {
+  height: 5px;
+  background: var(--tono);
+}
+
+.be-hilo__espera[data-como='sin-aplicar'] {
+  height: 2px;
+  background: repeating-linear-gradient(to right, var(--tono) 0 4px, transparent 4px 8px);
+}
+
+.be-hilo__en {
+  display: flex;
+  position: absolute;
+  top: 50%;
+  left: calc(var(--en) * 1%);
+  align-items: center;
+  gap: 0.375rem;
+  transform: translate(-50%, -50%);
+}
+
+.be-hilo__en > small {
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  white-space: nowrap;
+}
+
+/* No entra en el eje: en el borde, con su fecha para adentro. */
+.be-hilo__en[data-afuera='antes'] {
+  transform: translateY(-50%);
+}
+
+.be-hilo__en[data-afuera='despues'] {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+
+.be-marca-del-dia {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+  background: var(--sobre, var(--fondo));
+}
+
+.be-marca-del-dia[data-que='registro'] {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0;
+  background: var(--be-tinta);
+  box-shadow: 0 0 0 2px var(--sobre, var(--fondo));
+}
+
+.be-marca-del-dia[data-que='vencida'] {
+  background: var(--tono);
+}
+
+.be-marca-del-dia[data-que='sin-aplicar'] {
+  background: linear-gradient(to right, var(--tono) 50%, var(--sobre, var(--fondo)) 50%);
+}
+
+.be-leyenda-del-pulso {
+  --tono: var(--tenue);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.be-leyenda-del-pulso > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+/* ─── Una persona abierta ──────────────────────────────────────────────────────────────────────────────────────── */
+.be-recorrido {
+  --sobre: var(--superficie);
+  --nombres: 8.75rem;
+}
+
+.be-recorrido > .be-eje {
+  height: 1.5rem;
+  margin-inline-start: var(--nombres);
+}
+
+.be-recorrido__area {
+  display: grid;
+  grid-template-columns: var(--nombres) minmax(0, 1fr);
+  align-items: center;
+}
+
+.be-recorrido__area > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-por-hacer > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-por-hacer p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.be-por-hacer :is(strong, small) {
+  display: block;
+}
+
+.be-por-hacer strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-por-hacer small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-parte__cabeza > h3:has(> .be-del-area) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-vistazo__que-viene {
+  height: 8rem;
+  margin-top: 1.5rem;
+  border-radius: 1rem;
+}
+
+.be-vistazo__pasar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-end: auto;
+}
+
+.be-vistazo__pasar > .be-redondo[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.be-vistazo__pasar > .be-nota {
+  margin-inline-start: 0.25rem;
+}
+
+/* Sin lugar para todo en un renglón: quién es, qué hay pendiente y, a todo el ancho, su recorrido. */
+@media (max-width: 60em) {
+  .be-gente {
+    --columnas: minmax(0, 1fr) auto auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  /* Al bajar queda fijo solo el eje: lo demás de la cabeza se va con la página. */
+  .be-gente__cabeza {
+    display: contents;
+  }
+
+  .be-gente__titulo {
+    grid-column: 1;
+  }
+
+  .be-gente__orden {
+    grid-row: 1;
+    grid-column: 2;
+    margin-inline-start: 0;
+  }
+
+  .be-gente__cabeza > .be-eje,
+  .be-gente > .be-gente__todas {
+    grid-column: 1 / -1;
+  }
+
+  /* El recorrido empieza donde empieza el nombre. */
+  .be-gente__cabeza > .be-eje {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    height: 1.625rem;
+    margin-inline-start: 3rem;
+  }
+
+  .be-gente__cabeza > .be-eje::before {
+    position: absolute;
+    z-index: -1;
+    background: var(--fondo);
+    content: '';
+    inset: 0 -0.625rem 0 -3.625rem;
+  }
+
+  .be-persona {
+    row-gap: 0.25rem;
+    padding-block: 0.625rem 0.375rem;
+  }
+
+  .be-persona > .be-persona__que {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-inline-start: 3rem;
+  }
+
+  .be-persona > .be-pulso {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin-inline-start: 3rem;
+  }
+
+  .be-persona--sin-acceso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-persona--que-viene > .be-espera:is(:first-child, :nth-child(2), :last-child) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* En un teléfono se toca con el dedo: lo principal llega a 44 px, y lo que va apretado entre otras cosas, a 40. */
 @media (max-width: 47.5em) {
   .be {
@@ -7351,6 +7880,58 @@ div.be-abierto__origen {
     min-height: 2.5rem;
     padding-inline: 0.875rem;
     font-size: 0.875rem;
+  }
+
+  .be-gente__grupos > .be-pastillas__todas {
+    flex-wrap: nowrap;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .be-gente__filtros > .be-buscar {
+    max-width: none;
+  }
+
+  /* El botón, al lado del título; qué es cada marca, abajo. */
+  .be-cabeza:has(> .be-gente__leyenda) > h1 {
+    flex: 1 1 auto;
+  }
+
+  .be-gente__leyenda + .be-cabeza__acciones {
+    flex: 0 1 auto;
+  }
+
+  .be-cabeza > .be-gente__leyenda {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .be-gente__titulo {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    min-height: 2.5rem;
+  }
+
+  .be-gente__orden {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    margin: 0.25rem 0 0.375rem;
+  }
+
+  .be-gente__orden > .be-desplegable__boton {
+    width: 100%;
+  }
+
+  .be-gente__orden > .be-desplegable__boton > span {
+    flex: 1 1 auto;
+  }
+
+  /* Debajo de la barra de arriba, que también queda fija. */
+  .be-gente__cabeza > .be-eje {
+    top: 3.5625rem;
   }
 
   .be-ventana--cajon {

@@ -714,7 +714,7 @@ test('se piden de a pocas, en el orden en que se pidieron', async () => {
   assert.deepEqual(cuales(), ['a', 'b', 'c', 'd']);
 });
 
-test('una falla se puede volver a pedir, y si falla releer algo, queda lo que había', async () => {
+test('una falla se puede volver a pedir, y si falla releer algo, queda lo que había y dice que es de antes', async () => {
   const estante = crearEstante(2);
   const { leer, pedidas } = lectura();
   estante.pedir('a', leer('a'));
@@ -727,7 +727,13 @@ test('una falla se puede volver a pedir, y si falla releer algo, queda lo que ha
   estante.pedir('a', leer('a'), 'de-nuevo');
   pedidas[2].resolver(falla('sin conexión'));
   await respiro();
-  assert.deepEqual(estante.ver('a'), lista(1));
+  assert.deepEqual(estante.ver('a'), { ...lista(1), sinActualizar: 'sin conexión' });
+  estante.retocar('a', () => 2);
+  assert.deepEqual(estante.ver('a'), { ...lista(2), sinActualizar: 'sin conexión' }, 'sumarle algo no la pone al día');
+  estante.pedir('a', leer('a'), 'de-nuevo');
+  pedidas[3].resolver(lista(3));
+  await respiro();
+  assert.deepEqual(estante.ver('a'), lista(3));
 });
 
 test('después de olvidar, una respuesta que llega tarde no vuelve a llenar nada', async () => {

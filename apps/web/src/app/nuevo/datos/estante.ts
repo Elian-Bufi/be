@@ -8,14 +8,18 @@
  * - **De a pocas a la vez:** las demás esperan su turno, en el orden en que se pidieron.
  * - **Lo que pudo cambiar se vuelve a leer,** con lo anterior a la vista mientras llega (`de-nuevo`) o sin mostrarlo
  *   (`de-cero`): lo de una persona nunca se ve viejo, ni un instante.
- * - **Una falla no queda para siempre:** se puede volver a pedir. Si lo que falla es volver a leer, sigue lo que se tenía;
- *   salvo que diga que eso ya no está, o que no es para esta cuenta (`definitiva`).
+ * - **Una falla no queda para siempre:** se puede volver a pedir. Si lo que falla es volver a leer, sigue lo que se tenía, y dice
+ *   que es de antes (`sinActualizar`); salvo que diga que eso ya no está, o que no es para esta cuenta (`definitiva`).
  * - **Lo que se supo por otro lado se suma a lo que hay** (`retocar`), sin volver a leer todo.
  * - **Al olvidar** (se cerró la sesión, entró otra cuenta), una respuesta que llega tarde no vuelve a llenar el estante, y el
  *   resultado de un cambio que había empezado antes tampoco.
  * - Una lectura que devuelve `null` (se perdió la sesión) no deja nada: la página ya redirige.
  */
-export type EnElEstante<V, F> = { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly valor: V } | { readonly tipo: 'falla'; readonly motivo: F };
+export type EnElEstante<V, F> =
+  | { readonly tipo: 'cargando' }
+  /** `sinActualizar`: es de antes, porque al volver a leerlo falló. */
+  | { readonly tipo: 'lista'; readonly valor: V; readonly sinActualizar?: F }
+  | { readonly tipo: 'falla'; readonly motivo: F };
 export type Terminada<V, F> = Exclude<EnElEstante<V, F>, { tipo: 'cargando' }>;
 
 /** Lo que comparten los dos estantes: ver, avisar y olvidar. */
@@ -79,6 +83,7 @@ export function crearEstante<V, F>(aLaVez: number, definitiva: (motivo: F) => bo
     if (r === null) {
       if (antes?.tipo === 'cargando') guardado.delete(pedido.clave);
     } else if (r.tipo === 'lista' || antes?.tipo !== 'lista' || definitiva(r.motivo)) guardado.set(pedido.clave, r);
+    else guardado.set(pedido.clave, { ...antes, sinActualizar: r.motivo });
     avisar();
   };
   const seguir = () => {
@@ -128,7 +133,7 @@ export function crearEstante<V, F>(aLaVez: number, definitiva: (motivo: F) => bo
       if (hay?.tipo !== 'lista') return;
       const valor = como(hay.valor);
       if (valor === hay.valor) return;
-      guardado.set(clave, { tipo: 'lista', valor });
+      guardado.set(clave, { ...hay, valor });
       avisar();
     },
     olvidar: () => {

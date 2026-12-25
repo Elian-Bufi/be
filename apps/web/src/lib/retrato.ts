@@ -67,7 +67,7 @@ const TITULOS: ReadonlySet<string> = new Set([
   'srta',
 ]);
 
-/** Partículas de un apellido o de un nombre compuesto: «María de los Ángeles Pérez» da «MP». */
+/** Partículas de un apellido o de un nombre compuesto: «María de los Ángeles Pérez» da «MP». Una inicial escrita no lo es: «Rosa E.» da «RE». */
 const PARTICULAS: ReadonlySet<string> = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'da', 'das', 'do', 'dos', 'di', 'du', 'van', 'von', 'der', 'den', 'le', 'lo']);
 
 /** La referencia neutral de DL-040 y el reemplazo que la API usa para un profesional sin nombre: no son un nombre. */
@@ -96,7 +96,7 @@ export function inicialesDe(nombre: string | null | undefined): string | null {
   if (!texto || ES_REFERENCIA.test(texto)) return null;
   const propias = palabrasDe(texto).filter((p) => {
     const llana = normalizarTexto(p).replace(/\./g, '');
-    return !TITULOS.has(llana) && !PARTICULAS.has(llana);
+    return !TITULOS.has(llana) && !(PARTICULAS.has(llana) && !/^\p{Lu}$/u.test(p));
   });
   const primera = propias[0];
   if (!primera) return null;

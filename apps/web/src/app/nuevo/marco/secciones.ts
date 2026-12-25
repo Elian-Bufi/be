@@ -14,7 +14,7 @@ export interface Seccion {
 
 export const TU_TRABAJO: readonly Seccion[] = [
   { href: '/pro', texto: 'Tu semana', icono: 'calendario', enLaAnterior: true },
-  { href: '/pro#tus-asesorados', texto: 'Personas', icono: 'asesorados', enLaAnterior: true },
+  { href: '/nuevo/personas', texto: 'Personas', icono: 'asesorados' },
 ];
 
 export const BIBLIOTECA: readonly Seccion[] = [

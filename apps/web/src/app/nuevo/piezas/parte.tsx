@@ -30,12 +30,12 @@ export function Parte({
   );
 }
 
-/** Un dato adentro de un `dl.be-datos`. Uno que falta lo dice. */
-export function Dato({ nombre, valor }: { nombre: string; valor: string | null }) {
+/** Un dato adentro de un `dl.be-datos`. Uno que falta lo dice, con `falta` si hay algo mejor que «Sin indicar». */
+export function Dato({ nombre, valor, falta = 'Sin indicar' }: { nombre: string; valor: string | null; falta?: string }) {
   return (
     <div>
       <dt>{nombre}</dt>
-      <dd data-falta={valor ? undefined : ''}>{valor ?? 'Sin indicar'}</dd>
+      <dd data-falta={valor ? undefined : ''}>{valor ?? falta}</dd>
     </div>
   );
 }

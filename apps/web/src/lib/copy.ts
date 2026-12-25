@@ -36,7 +36,7 @@ export const PAGINA_DEL_PEDIDO = '/account/professional';
 // DL-191: también el Recetario de BE, la otra pestaña de las recetas. DL-218: también la página del pedido.
 const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news',
   // La versión nueva del espacio profesional (Dirección, 2026-12-24).
-  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos', '/nuevo/recetas']);
+  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos', '/nuevo/recetas', '/nuevo/personas']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',
@@ -55,9 +55,10 @@ const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/nuevo/ejercicios',
   '/nuevo/alimentos',
   '/nuevo/recetas',
+  '/nuevo/personas',
 ]);
 /** El nombre del parámetro con el identificador, si no es `id`: «Mis recetas» abre una receta con `?receta=` (DL-119). */
-const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla', '/nuevo/ejercicios': 'ejercicio', '/nuevo/alimentos': 'alimento', '/nuevo/recetas': 'receta' };
+const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla', '/nuevo/ejercicios': 'ejercicio', '/nuevo/alimentos': 'alimento', '/nuevo/recetas': 'receta', '/nuevo/personas': 'persona' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Una plantilla de BE no tiene un identificador: se abre por su clave (`?be=BE-TORSO-PIERNA`), con la forma del contrato. */
 const CLAVE_DE_BE = /^BE-[A-Z0-9-]{2,60}$/;
@@ -124,8 +125,10 @@ export function destinoSeguro(valor: string | null): string {
 export function retornoDeLaPagina(ruta: string, busqueda: string, pedido: string): string {
   const limpia = ruta.length > 1 ? ruta.replace(/\/+$/, '') : ruta;
   const p = new URLSearchParams(busqueda);
-  // «plantilla» es el identificador solo en las rutas que abren una (la versión nueva); en otras quiere decir otra cosa.
-  const partes = ['id', 'receta', ...(PARAMETRO_DEL_ID[limpia] === 'plantilla' ? ['plantilla'] : []), ...(limpia === '/nuevo/ejercicios' ? ['ejercicio'] : []), ...(limpia === '/nuevo/alimentos' ? ['alimento'] : []), ...(limpia === '/nuevo/plantillas' ? ['be'] : []), 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
+  // En la versión nueva cada lista abre lo suyo con su nombre (`plantilla`, `persona`); en las otras rutas esos nombres quieren decir otra cosa.
+  const elSuyo = limpia.startsWith('/nuevo/') ? PARAMETRO_DEL_ID[limpia] : undefined;
+  const nombres = new Set(['id', 'receta', ...(elSuyo ? [elSuyo] : []), ...(limpia === '/nuevo/plantillas' ? ['be'] : []), 'vista', 'p', 'desde', 'hasta']);
+  const partes = [...nombres].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
   const seguro = destinoSeguro(partes.length > 0 ? `${limpia}?${partes.join('&')}` : limpia);
   return seguro !== INICIO_DE_LA_PERSONA || limpia === INICIO_DE_LA_PERSONA ? seguro : pedido;
 }

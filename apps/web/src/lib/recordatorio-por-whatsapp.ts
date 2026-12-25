@@ -48,14 +48,16 @@ export function mensajeDePlanNuevo(area: AreaDelRecordatorio, nombre: string | n
   return `${saludo} ya tenés tu plan nuevo ${cual} en BE. Entrá a verlo cuando puedas: ${enlace}`;
 }
 
+/** Solo el saludo, para seguir escribiendo: al número de la persona o, sin él, a elegir el contacto. Una referencia neutral no se saluda. */
+export function enlaceParaEscribirle(telefono: string | null, nombre: string | null): string {
+  const propio = nombre && !nombre.startsWith(PREFIJO_NEUTRAL) ? nombre.trim() : '';
+  return enlaceDeRecordatorio(telefono, propio ? `Hola, ${propio}:` : 'Hola:');
+}
 /**
  * Crítica del 2026-12-04 · «Escribir por WhatsApp» en la ficha sin el celular de la persona: el saludo escrito y sin
- * número, para que el profesional elija el contacto. Una referencia neutral no se saluda.
+ * número, para que el profesional elija el contacto.
  */
-export function enlaceParaElegirElContacto(nombre: string | null): string {
-  const propio = nombre && !nombre.startsWith(PREFIJO_NEUTRAL) ? nombre.trim() : '';
-  return enlaceDeRecordatorio(null, propio ? `Hola, ${propio}:` : 'Hola:');
-}
+export const enlaceParaElegirElContacto = (nombre: string | null): string => enlaceParaEscribirle(null, nombre);
 
 /** El enlace de WhatsApp con el texto ya escrito: al número de la persona si BE lo tiene, o a elegir el contacto. */
 export function enlaceDeRecordatorio(telefono: string | null, texto: string): string {

@@ -322,6 +322,9 @@
      puntos; el número y el nombre, siempre al lado, van en el color del texto. `-tinta` es para los dibujos de un plato. */
   --be-nutricion: #00796b;
   --be-nutricion-tinta: #004e44;
+  /* Las otras dos áreas, para lo que las muestra juntas: los íconos de cada persona, sus revisiones y sus registros. */
+  --be-entrenamiento: #184c8d;
+  --be-antropometria: #833ec4;
   --be-proteinas: #0e9296;
   --be-carbohidratos: #35690f;
   --be-grasas: #9a8600;
@@ -465,6 +468,8 @@
   --be-escenario-3: #133850;
   --be-nutricion: #2bb3a3;
   --be-nutricion-tinta: #75f0df;
+  --be-entrenamiento: #5593f7;
+  --be-antropometria: #c9a7ff;
   --be-proteinas: #17a5a0;
   --be-carbohidratos: #86cf4a;
   --be-grasas: #f0ee86;

@@ -14,7 +14,7 @@
  *   abrirse.
  * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia. En
  *   una que es para buscar, va al campo (`enfocar`). Si sin cerrarse pasa a mostrar otra cosa (`queMuestra`), vuelve al
- *   comienzo igual que si se abriera.
+ *   comienzo igual que si se abriera; salvo que se haya pasado con un botón de abajo, que se queda con el foco para seguir pasando.
  * - El cajón (`ancho="cajon"`) es para mirar algo de una lista sin perderla de vista: va pegado a la derecha, de arriba abajo.
  *
  * La pregunta y las acciones van en el mismo lugar, cada una con su `key`. Sin eso React reusa los botones: «Seguir editando» se
@@ -41,6 +41,7 @@ export function Cancelar() {
 
 export function Ventana({
   titulo,
+  retrato = null,
   bajada = null,
   ancho = 'media',
   enviando = false,
@@ -53,6 +54,8 @@ export function Ventana({
   children,
 }: {
   titulo: ReactNode;
+  /** A la izquierda del título: el retrato de quien se mira. */
+  retrato?: ReactNode;
   /** Un renglón debajo del título. */
   bajada?: ReactNode;
   ancho?: 'chica' | 'media' | 'grande' | 'cajon';
@@ -75,6 +78,7 @@ export function Ventana({
   const cuadro = useRef<HTMLDialogElement>(null);
   const cabeza = useRef<HTMLHeadingElement>(null);
   const cuerpo = useRef<HTMLDivElement>(null);
+  const abajo = useRef<HTMLDivElement>(null);
   const muestra = useRef(queMuestra);
   const seguir = useRef<HTMLButtonElement>(null);
   const [pregunta, setPregunta] = useState(false);
@@ -98,7 +102,7 @@ export function Ventana({
     if (muestra.current === queMuestra) return;
     muestra.current = queMuestra;
     cuerpo.current?.scrollTo(0, 0);
-    cabeza.current?.focus();
+    if (!abajo.current?.contains(document.activeElement)) cabeza.current?.focus();
   }, [queMuestra]);
 
   const seguirAca = () => seguirEditando.seguir(() => setPregunta(false));
@@ -138,6 +142,7 @@ export function Ventana({
     >
       <LaVentana value={{ pedirCerrar, enviando }}>
         <header className="be-ventana__cabeza">
+          {retrato}
           <div>
             <h2 ref={cabeza} id={`${id}-titulo`} tabIndex={-1}>
               {titulo}
@@ -164,7 +169,7 @@ export function Ventana({
             </button>
           </div>
         ) : pie ? (
-          <div key="acciones" className="be-ventana__pie">
+          <div key="acciones" ref={abajo} className="be-ventana__pie">
             {pie}
           </div>
         ) : null}

@@ -111,6 +111,15 @@ test('la versión nueva: vuelve a la receta abierta, sin la zona ni los ingredie
   for (const valor of ['/nuevo/recetas?receta=inventada', `/nuevo/recetas?alimento=${UUID}`, `/nuevo/alimentos?receta=${UUID}`, `/nuevo/recetas?receta=${UUID}&nueva=1`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
 });
 
+test('la versión nueva: vuelve a la persona abierta, sin lo que se filtraba', () => {
+  assert.equal(destinoSeguro('/nuevo/personas'), '/nuevo/personas');
+  assert.equal(destinoSeguro(`/nuevo/personas?persona=${UUID}`), `/nuevo/personas?persona=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/personas/', `?area=nutricion&que=vencida&persona=${UUID}`, '/nuevo/personas'), `/nuevo/personas?persona=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/personas/', '?area=nutricion&que=vencida', '/nuevo/personas'), '/nuevo/personas');
+  assert.equal(retornoDeLaPagina('/pro/advisees/', `?id=${UUID}&persona=${UUID}`, '/pro'), `/pro/advisees?id=${UUID}`, 'en otra ruta ese nombre no dice nada');
+  for (const valor of ['/nuevo/personas?persona=ana', `/nuevo/personas?receta=${UUID}`, `/nuevo/personas?persona=${UUID}&area=nutricion`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
+});
+
 test('sin un retorno pedido, el profesional entra a su espacio y el resto a su Inicio (DL-025, 2026-10-17; DL-211, 2026-12-02)', () => {
   assert.equal(inicioPropio(['PROFESSIONAL_WORKSPACE']), '/pro');
   assert.equal(inicioPropio(['OTRA', 'PROFESSIONAL_WORKSPACE']), '/pro');

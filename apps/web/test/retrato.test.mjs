@@ -48,6 +48,8 @@ test('TEST-TAG-003 · las partículas y lo que va entre paréntesis no cuentan',
   assert.equal(inicialesDe('María de los Ángeles Pérez'), 'MP');
   assert.equal(inicialesDe('Ana del Valle'), 'AV');
   assert.equal(inicialesDe('Ludwig van Beethoven'), 'LB');
+  assert.equal(inicialesDe('José Ortega y Gasset'), 'JG');
+  assert.equal(inicialesDe('Rosa E.'), 'RE', 'un apellido escrito con su inicial no es la partícula «e»');
   assert.equal(inicialesDe('Lic. Sofía Paz (sintética)'), 'SP');
   assert.equal(inicialesDe('Diego Sosa (sintético)'), 'DS');
 });
