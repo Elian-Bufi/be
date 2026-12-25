@@ -13,6 +13,7 @@
  * - **rutas de vida corta:** cada ruta vence a los 15 minutos; se vuelve a pedir un minuto antes, sin caché.
  */
 import type { ChequeosDeLaPersonaResponse, FotosParaElProfesionalResponse, PoseDeChequeo, Resultado } from '@be/domain';
+import { venceLaRuta } from './vence-la-ruta';
 
 /** Un chequeo, como lo dibuja el comparador: su fecha y la foto de cada pose. */
 export interface ChequeoDelComparador {
@@ -52,16 +53,16 @@ export function fotosQueFaltan(ids: readonly (string | null | undefined)[], carg
 
 /**
  * Lo que dice API-FCH-06 de cada foto pedida. Un 404 (el permiso se retiró, o el vínculo ya no lo deja): todas retiradas.
- * Otra falla: error (se puede reintentar). `urlDe` antepone la base de la API a la ruta firmada.
+ * Otra falla: error (se puede reintentar). `urlDe` antepone la base de la API a la ruta firmada; `ahoraMs`, cuándo llegó.
  */
-export function fotosDeLaRespuesta(pedidas: readonly string[], r: Resultado<FotosParaElProfesionalResponse>, urlDe: (ruta: string) => string): Map<string, FotoDelComparador> {
+export function fotosDeLaRespuesta(pedidas: readonly string[], r: Resultado<FotosParaElProfesionalResponse>, urlDe: (ruta: string) => string, ahoraMs: number): Map<string, FotoDelComparador> {
   const fotos = new Map<string, FotoDelComparador>();
   if (!r.ok) {
     const retiradas = r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND';
     for (const id of pedidas) fotos.set(id, retiradas ? { estado: 'retirada' } : { estado: 'error' });
     return fotos;
   }
-  const venceMs = Date.parse(r.datos.data.expiresAt);
+  const venceMs = venceLaRuta(r.datos.data.expiresAt, ahoraMs);
   for (const f of r.datos.data.photos) {
     fotos.set(f.photoId, f.status === 'AVAILABLE' ? { estado: 'disponible', url: urlDe(f.image), ancho: f.width, alto: f.height, venceMs } : { estado: 'retirada' });
   }
