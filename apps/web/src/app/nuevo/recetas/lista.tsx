@@ -211,7 +211,7 @@ export function ListaDeRecetas({
         </button>
       </div>
 
-      <div className="be-mapa-y-lista">
+      <div className="be-mapa-y-lista be-mapa-y-lista--tarjetas">
         <div className="be-mapa-y-lista__adentro">
           <aside className="be-mapa-y-lista__mapa" aria-label="Por lo que aporta una porción">
             <Segmento
