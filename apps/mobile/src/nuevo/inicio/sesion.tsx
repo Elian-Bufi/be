@@ -33,6 +33,7 @@ import { Boton } from '../boton';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { Renglon } from '../tarjeta';
+import { laQueSeHizoHoy } from './dia';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 
@@ -46,6 +47,8 @@ export interface OtrasSesiones {
   /** Si la que se ve la eligió la persona, y no es la que sigue. */
   readonly conEleccion: boolean;
   readonly elegir: (sessionId: string | null) => void;
+  /** Hoy ya se registró una del plan: es la que se ve, y a la que se vuelve. */
+  readonly yaEntreno: boolean;
   /** La que sigue en el orden del plan. */
   readonly laQueSigue: string | null;
   /** La que se ve ahora en Inicio: en la lista va marcada. */
@@ -148,17 +151,21 @@ export function useSesionDeInicio({
     if (registradas === undefined) return { tipo: 'cargando' };
     const sigue = sesionQueSigue(hoy.occurrences.map((o) => o.plannedSession), registradas);
     const indiceElegido = elegida ? hoy.occurrences.findIndex((o) => o.plannedSession.sessionId === elegida) : -1;
-    const o = hoy.occurrences[indiceElegido >= 0 ? indiceElegido : (sigue?.indice ?? 0)];
+    // Ya se entrenó hoy: el día muestra esa, hecha. La que sigue en el plan es para otro día, y está a un toque.
+    const hecha = laQueSeHizoHoy(hoy.occurrences.map((x) => x.plannedSession), registradas, hoy.date);
+    const deSiempre = hecha ?? sigue?.indice ?? 0;
+    const o = hoy.occurrences[indiceElegido >= 0 ? indiceElegido : deSiempre];
     if (!o || !sigue) return { tipo: 'nada-hoy', texto: 'Tu plan no tiene sesiones para hoy.', notas: [] };
-    const conEleccion = indiceElegido >= 0 && indiceElegido !== sigue.indice;
+    const conEleccion = indiceElegido >= 0 && indiceElegido !== deSiempre;
+    const laDeSiempre = hoy.occurrences[deSiempre]?.plannedSession.sessionId ?? null;
     const laQueSigue = hoy.occurrences[sigue.indice]?.plannedSession.sessionId ?? null;
     return {
       tipo: 'sesiones',
       hoy: hoy.date,
       ocurrencias: [o],
-      encabezado: conEleccion ? TP.elegidaPorVos : encabezadoDeLaQueSigue(sigue.motivo),
+      encabezado: conEleccion ? TP.elegidaPorVos : hecha !== null ? 'Ya entrenaste hoy' : encabezadoDeLaQueSigue(sigue.motivo),
       notas: [],
-      otras: { ocurrencias: hoy.occurrences, registradas, conEleccion, elegir: (sessionId) => elegir(sessionId === laQueSigue ? null : sessionId), laQueSigue, aLaVista: o.plannedSession.sessionId },
+      otras: { ocurrencias: hoy.occurrences, registradas, conEleccion, elegir: (sessionId) => elegir(sessionId === laDeSiempre ? null : sessionId), laQueSigue, yaEntreno: hecha !== null, aLaVista: o.plannedSession.sessionId },
     };
   })();
   return { sesion, accesoRetirado, sinActualizar };
@@ -252,12 +259,15 @@ export function estadoDeLaOcurrencia(o: Ocurrencia, hoy: string): string | null 
   return vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : vista.texto;
 }
 
-/** Lo que se lee debajo del nombre de una sesión de hoy: su estado, si hay, y lo que tiene. */
-export const detalleDeLaOcurrencia = (o: Ocurrencia, hoy: string): string => [estadoDeLaOcurrencia(o, hoy), ejerciciosYSeries(o.plannedSession.prescriptions)].filter(Boolean).join(' · ');
+/**
+ * Lo que se lee debajo del nombre de una sesión de hoy: su estado, si hay, y lo que tiene. Ya registrada, solo el estado:
+ * los ejercicios y las series del plan no son los que se hicieron, y eso se ve en el registro.
+ */
+export const detalleDeLaOcurrencia = (o: Ocurrencia, hoy: string): string => [estadoDeLaOcurrencia(o, hoy), o.execution.state === 'REGISTERED' ? null : ejerciciosYSeries(o.plannedSession.prescriptions)].filter(Boolean).join(' · ');
 
 /** Lo mismo, en corto, para la fila de la otra mitad del día: el estado, si hay, y cuántos ejercicios tiene. */
 export const detalleCortoDeLaOcurrencia = (o: Ocurrencia, hoy: string): string =>
-  [estadoDeLaOcurrencia(o, hoy), cuantosEjercicios(o.plannedSession.prescriptions.length)].filter(Boolean).join(' · ');
+  [estadoDeLaOcurrencia(o, hoy), o.execution.state === 'REGISTERED' ? null : cuantosEjercicios(o.plannedSession.prescriptions.length)].filter(Boolean).join(' · ');
 
 /** Los botones de la sesión en curso: «Continuar» y, si es de otro día, «Dejarlo incompleto». */
 export function AccionesDeLaSesionEnCurso({
@@ -311,7 +321,7 @@ export function HojaDeLasSesiones({ visible, otras, hoy, alCerrar }: { visible: 
         {otras.ocurrencias.map((x) => {
           // Se elige una: cada renglón lleva su redondel, y el de la que se ve ahora va lleno.
           const elegida = x.plannedSession.sessionId === otras.aLaVista;
-          const detalle = estadoEnLaSemana(x.plannedSession.sessionId, otras.registradas, hoy);
+          const detalle = [x.plannedSession.sessionId === otras.laQueSigue ? TP.sigueEnTuPlan : null, estadoEnLaSemana(x.plannedSession.sessionId, otras.registradas, hoy)].filter(Boolean).join(' · ') || null;
           return (
             <Renglon
               key={x.occurrenceId}
@@ -332,13 +342,13 @@ export function HojaDeLasSesiones({ visible, otras, hoy, alCerrar }: { visible: 
   );
 }
 
-/** «Otra sesión» y, si la persona eligió una, «Volver a la que sigue». */
+/** «Otra sesión» y, si la persona eligió una, volver: a la que ya hizo hoy o, si no entrenó, a la que sigue. */
 export function OtraSesion({ otras, hoy }: { otras: OtrasSesiones; hoy: string }) {
   const [hoja, setHoja] = useState(false);
   return (
     <>
       <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(otras.ocurrencias.length)} alto="chico" alTocar={() => setHoja(true)} style={estilos.chico} />
-      {otras.conEleccion ? <Boton texto={TP.volverALaQueSigue} alto="chico" alTocar={() => otras.elegir(null)} style={estilos.chico} /> : null}
+      {otras.conEleccion ? <Boton texto={otras.yaEntreno ? 'Volver a la de hoy' : TP.volverALaQueSigue} alto="chico" alTocar={() => otras.elegir(null)} style={estilos.chico} /> : null}
       <HojaDeLasSesiones visible={hoja} otras={otras} hoy={hoy} alCerrar={() => setHoja(false)} />
     </>
   );

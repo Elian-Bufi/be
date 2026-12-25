@@ -187,6 +187,7 @@ import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
 import { TiemposDeLaEjecucion } from './tiempos-de-la-sesion';
 import { DONDE_SE_GUARDA } from '../donde-se-guarda';
+import type { DibujoDeLaSesion, EnvioDeLaSesion } from '../dibujo-de-la-sesion';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 
@@ -1059,6 +1060,7 @@ export function PantallaDeSesion({
   salir,
   ir,
   subir,
+  dibujo,
 }: {
   token: string;
   draftId: string;
@@ -1070,6 +1072,8 @@ export function PantallaDeSesion({
   salir: (m: Salida) => void;
   ir: Ir;
   subir: () => void;
+  /** La versión nueva de la app dibuja la sesión con sus piezas (`dibujo-de-la-sesion.ts`). Sin esto, como siempre. */
+  dibujo?: DibujoDeLaSesion;
 }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
@@ -1124,6 +1128,8 @@ export function PantallaDeSesion({
   const preferencias = usePreferenciasDelTelefono();
   const [permiso, setPermiso] = useState<PermisoDeAvisos>('dado');
   const [permisoCerrado, setPermisoCerrado] = useState(false);
+  /** Los segundos que la persona le sumó o le sacó al recomendado de un descanso. Hoy solo lo ofrece la versión nueva. */
+  const [corridoDelDescanso, setCorridoDelDescanso] = useState<{ readonly measurementId: string; readonly segundos: number } | null>(null);
   useEffect(() => {
     void permisoDeAvisos().then(setPermiso);
   }, []);
@@ -1800,7 +1806,7 @@ export function PantallaDeSesion({
     // Un acto explícito: sin granularidad ni series, con motivo opcional (REG-06-131). Si ya había algo registrado, se
     // descarta, y se pregunta antes.
     const series = borrador.exercises.reduce((n, e) => n + (e.sets?.length ?? 0), 0) + (local?.series.length ?? 0);
-    if (series > 0 && !(await confirmar(COPY_ENTRENAMIENTO.noPudeRealizarla, `Se descartan ${cantidadDeSeries(series)} de esta sesión.`, 'Descartar y seguir'))) return;
+    if (series > 0 && !(await confirmar(COPY_ENTRENAMIENTO.noPudeRealizarla, `${series === 1 ? 'Se descarta' : 'Se descartan'} ${cantidadDeSeries(series)} de esta sesión.`, 'Descartar y seguir'))) return;
     entrenamientoLocal.descartarSeries(draftId);
     await guardarEnElBorrador({ sessionCondition: 'NOT_COMPLETED', granularity: null, exercises: [], sessionSummary: null, reason: motivoQueViaja('NOT_COMPLETED', motivo) });
   }
@@ -1948,7 +1954,9 @@ export function PantallaDeSesion({
 
   // DL-166 (AV-10, AV-12): al llegar al recomendado, el anuncio y la vibración, una sola vez; con la app abierta.
   const descansoAbierto = abierta?.kind === 'REST' ? abierta : null;
-  const recomendadoDelDescanso = descansoAbierto ? recomendadoDe(descansoAbierto.prescriptionId, descansoAbierto.setIndex) : null;
+  const recomendadoDelPlan = descansoAbierto ? recomendadoDe(descansoAbierto.prescriptionId, descansoAbierto.setIndex) : null;
+  const recomendadoDelDescanso =
+    recomendadoDelPlan !== null && corridoDelDescanso !== null && corridoDelDescanso.measurementId === descansoAbierto?.measurementId ? Math.max(0, recomendadoDelPlan + corridoDelDescanso.segundos) : recomendadoDelPlan;
   const msDelDescanso = descansoAbierto ? (vivo?.medicionAbierta?.ms ?? null) : null;
   const msAnterior = useRef<number | null>(null);
   useEffect(() => {
@@ -2050,6 +2058,7 @@ export function PantallaDeSesion({
 
   // ─── Lo que se ve ───
   // Escritura denegada: se retira el borrador de la pantalla y queda el estado neutral. Volver está en la cabecera.
+  if (dibujo && (retirado || !local?.sesion || !p)) return <dibujo.Espera tipo={retirado ? 'retirada' : carga === 'leyendo' ? 'leyendo' : 'error'} reintentar={() => void leer()} />;
   if (retirado) return <Aviso tipo="info" titulo={COPY_ENTRENAMIENTO.planNoDisponible} />;
   if (!local?.sesion || !p) {
     if (carga === 'leyendo') return <Cargando forma="lista" />;
@@ -2096,6 +2105,20 @@ export function PantallaDeSesion({
     />
   );
 
+  const accionesDelEnvio = {
+    reintentar: () => void entrenamientoLocal.reintentar(draftId),
+    reintentarGuardado: () => void entrenamientoLocal.reintentarGuardado(),
+    reintentarLectura: () => void entrenamientoLocal.reintentarLectura(),
+    actualizar: () => void entrenamientoLocal.actualizarBorrador(draftId),
+    usarLoDelServidor: () =>
+      void confirmar('Usar los tiempos guardados', DONDE_SE_GUARDA.tiemposQueSeDescartan, DONDE_SE_GUARDA.descartarLosTiemposDeAca).then((si) => {
+        if (si) void entrenamientoLocal.usarLosTiemposDelServidor(draftId);
+      }),
+    descartarSerie: (l: SerieLocal) =>
+      void confirmar(DONDE_SE_GUARDA.descartarLaSerieDeAca, `${DONDE_SE_GUARDA.laSerieQueSeDescarta(l.serie.setIndex, nombreDe(l.prescriptionId))} La del servidor queda como está.`, 'Descartar').then((si) => {
+        if (si) entrenamientoLocal.descartarSerie(draftId, l.prescriptionId, l.serie.setIndex);
+      }),
+  };
   const estadoDelEnvioSinBloqueo = (
     <EstadoDelEnvio
       estado={envio}
@@ -2120,12 +2143,25 @@ export function PantallaDeSesion({
   );
   // El inicio de esta sesión se rechazó porque hay otra en curso: se ofrece resolver la otra desde acá.
   const bloqueadaPorOtra = local.problema?.tipo === 'conflicto' && local.problema.de === 'tiempos' && local.problema.motivo === 'ANOTHER_SESSION_IN_PROGRESS';
+  const otraEnCurso = bloqueadaPorOtra ? <OtraSesionQueBloquea draftId={draftId} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => entrenamientoLocal.reintentar(draftId)} /> : null;
   const estadoDelEnvio = (
     <>
       {estadoDelEnvioSinBloqueo}
-      {bloqueadaPorOtra ? <OtraSesionQueBloquea draftId={draftId} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => entrenamientoLocal.reintentar(draftId)} /> : null}
+      {otraEnCurso}
     </>
   );
+  // El estado del envío se dice cuando hay algo registrado o pendiente: antes de registrar nada, no hay qué decir.
+  const hayRegistro = local.series.length > 0 || (borrador?.exercises.some((x) => (x.sets ?? []).length > 0) ?? false);
+  const mostrarEnvio = hayRegistro || envio !== 'sincronizado';
+  const envioParaDibujar: EnvioDeLaSesion = { estado: envio, guardado, problema: local.problema, conflictos, seDice: mostrarEnvio, otraEnCurso, ...accionesDelEnvio };
+  const medicionPorResolver = (titulo: string, m: NonNullable<typeof abierta>) => ({
+    titulo,
+    que: m.kind,
+    ms: vivo?.medicionAbierta?.ms ?? null,
+    descripcion: descripcionDeLaMedicion(m, nombreDe),
+    terminoAhora: () => void hacer({ tipo: 'resolver-medicion', resolucion: 'termino-ahora' }, 'Medición finalizada'),
+    incompleta: () => void hacer({ tipo: 'resolver-medicion', resolucion: 'incompleta' }, 'Medición incompleta'),
+  });
 
   if (finalizando) {
     // AV2-31 a AV2-34: el cierre es corto. Arriba, el resultado y cómo resultó; junto al botón, por qué no se puede
@@ -2157,6 +2193,48 @@ export function PantallaDeSesion({
     const renglones = renglonesDelResultado(resumen, abiertaDesde.tipo === 'desde' ? abiertaDesde : { tipo: 'conteo', sinPausasMs: modo === 'en-vivo' ? (sesionSinPausas?.ms ?? null) : null });
     const elegir = (c: 'COMPLETED' | 'COMPLETED_WITH_DEVIATION') => void guardarEnElBorrador({ sessionCondition: c, reason: motivoQueViaja(c, motivo) });
     const campoDelMotivo = <Campo etiqueta={COPY_ENTRENAMIENTO.motivoOpcional} ayuda={COPY_ENTRENAMIENTO.ayudaDelMotivo} value={motivo} onChangeText={setMotivo} />;
+    const volverALaSesion = () => {
+      setAviso(null);
+      setFinalizando(false);
+    };
+    if (dibujo) {
+      return (
+        <dibujo.Cierre
+          sesion={s}
+          semana={rotuloDeLaSemana(delPlan)}
+          fecha={local.fecha}
+          ocupado={ocupado}
+          aviso={aviso}
+          medicion={modo === 'en-vivo' && abierta ? medicionPorResolver(deOtroProceso ? e.laSesionQuedoAbierta : e.medicionAbierta, abierta) : null}
+          escritas={porEjercicio}
+          resultado={renglones.resultado}
+          abierta={renglones.abierta}
+          condicion={condicion}
+          sugerida={!borrador?.sessionCondition && sugerida !== null}
+          motivo={motivo}
+          pideLaHora={pideLaHora}
+          hora={hora}
+          horaTomada={!pideLaHora && !borrador?.occurredAt && horaTomada ? horaDe(horaTomada, zona) : null}
+          envio={envioParaDibujar}
+          motivoParaNo={motivoParaNo}
+          resumen={resumen}
+          tiempos={tiempos}
+          hacer={{
+            registrarEscritas: registrarPendientes,
+            descartarEscritas: () => void descartarEscritas(),
+            elegir,
+            escribirMotivo: setMotivo,
+            escribirHora: setHora,
+            finalizar: () => void finalizar(),
+            volver: () => {
+              volverALaSesion();
+              subir();
+            },
+            noPude: () => void noPude(),
+          }}
+        />
+      );
+    }
     return (
       <View>
         <Titulo>{C.titulo}</Titulo>
@@ -2201,10 +2279,7 @@ export function PantallaDeSesion({
         <Boton
           texto={C.volverALaSesion}
           tipo="secundario"
-          onPress={() => {
-            setAviso(null);
-            setFinalizando(false);
-          }}
+          onPress={volverALaSesion}
           deshabilitado={ocupado}
         />
         <Desplegable titulo={C.detalle} icono="series">
@@ -2280,15 +2355,132 @@ export function PantallaDeSesion({
   // Una serie de más es legítima: se ofrece cuando las planificadas ya tienen registro y no hay otra vacía esperando.
   const sePuedeAgregar = filas.length > 0 && Math.max(...filas.map((f) => f.setIndex)) < MAXIMO_DE_SERIES && filas.every((f) => f.estado !== 'sin-registrar');
   const hayParaEscribir = filas.some((f) => f.estado === 'sin-registrar');
-  // El estado del envío se dice cuando hay algo registrado o pendiente: antes de registrar nada, no hay qué decir.
-  const hayRegistro = local.series.length > 0 || (borrador?.exercises.some((x) => (x.sets ?? []).length > 0) ?? false);
-  const mostrarEnvio = hayRegistro || envio !== 'sincronizado';
   const elegidaEnTecnica = dialogo?.tipo === 'tecnica' ? (s.prescriptions.find((x) => x.prescriptionId === dialogo.prescriptionId) ?? null) : null;
   // La sustitución del ejercicio activo (DL-151): lo planificado y lo ejecutado según el borrador, y si se ofrece.
   const sustitucion = sustitucionDe(p, borrador, local.series);
   // PG-11 · GR-01: la vez pasada del ejercicio activo, si la hay; no si se sustituyó en esta sesión.
   const vezPasada = lineaDeLaVezPasadaDelEjercicio(historia, { exerciseId: p.exerciseId, fechaDeLaSesion, hoy, sustituido: sustitucion.ejecutado !== null, notacion });
   const aSustituir = dialogo?.tipo === 'sustituir' ? (s.prescriptions.find((x) => x.prescriptionId === dialogo.prescriptionId) ?? null) : null;
+  const agregarUnaSerie = () => {
+    const nueva = Math.max(...filas.map((f) => f.setIndex)) + 1;
+    entrenamientoLocal.fijarFilasDeMas(draftId, p.prescriptionId, (local.filasDeMas[p.prescriptionId] ?? 0) + 1);
+    enfocar(nueva);
+  };
+  const empezarElDescanso = () => {
+    // Con «Lo inicio yo»: el descanso queda ligado a la serie que lo origina, la última hecha.
+    if (serieDelDescanso !== null) hacer({ tipo: 'iniciar-descanso', prescriptionId: p.prescriptionId, setIndex: serieDelDescanso }, anuncioDelDescanso(serieDelDescanso));
+  };
+  const olvidarLaCorreccion = () => {
+    setCorreccion(null);
+    setErrores(null);
+  };
+
+  if (dibujo) {
+    return (
+      <dibujo.Sesion
+        token={token}
+        draftId={draftId}
+        sesionPerdida={sesionPerdida}
+        modo={modo}
+        fecha={local.fecha}
+        hoy={hoy}
+        ocupado={ocupado}
+        sesion={s}
+        semana={rotuloDeLaSemana(delPlan)}
+        prescripcion={p}
+        filas={filas}
+        filaActiva={filaActiva}
+        filasDe={filasDe}
+        escritas={escritasDeLaTabla}
+        correccion={correccionDeLaTabla}
+        unidad={unidad}
+        notacion={notacion}
+        pideElEsfuerzo={pideElEsfuerzo}
+        resumen={resumen}
+        quedaEn={quedaEn}
+        siguiente={conCorrida ? ejercicioSiguiente : quedaEn.some((x) => x.quedaPorRegistrar) ? ejercicioSiguiente : null}
+        historia={historia}
+        sustitucion={sustitucion}
+        sustitucionDe={(x) => sustitucionDe(x, borrador, local.series)}
+        sePuedeSustituir={sePuedeSustituir(borrador)}
+        falloDeSustitucion={falloDeSustitucion}
+        errores={errores}
+        aviso={aviso}
+        enVivo={conCorrida}
+        sinIniciar={modo === 'en-vivo' && estado?.runId === null}
+        pausada={pausada}
+        sesionMs={modo === 'en-vivo' && estado?.runId ? (sesionSinPausas?.ms ?? null) : null}
+        abiertaDesde={abiertaDesde.tipo === 'desde' ? abiertaDesde.texto : null}
+        ejercicioMs={abiertaDesde.tipo === 'conteo' ? (enElEjercicio?.ms ?? null) : null}
+        reloj={relojDeLaTabla}
+        descanso={descansoAbierto && conCorrida ? { prescriptionId: descansoAbierto.prescriptionId, setIndex: descansoAbierto.setIndex, ms: msDelDescanso, recomendado: recomendadoDelDescanso } : null}
+        descansoPorEmpezar={descanso?.tipo === 'disponible' ? { setIndex: descanso.serie, recomendado: descanso.recomendado } : null}
+        ajustes={ajustes}
+        permiso={permiso}
+        avisoDelPermiso={avisoDelPermiso}
+        pantallaEncendida={preferencias.pantallaEncendida}
+        cardio={delCardio ? { indicado: delCardio.indicado, setIndex: delCardio.setIndex, cronometro: cronometroDelCardio, registrado: cardioRegistrado, aviso: avisoDelCardio } : null}
+        rango={preguntaDelRango?.dialogo ?? null}
+        sinPlanPorSerie={local.objetivosGenerales}
+        leyendo={carga === 'leyendo'}
+        seRegistraPorEjercicio={borrador?.granularity === 'EXERCISE_OR_SESSION'}
+        medicion={deOtroProceso ? medicionPorResolver(e.laSesionQuedoAbierta, deOtroProceso) : null}
+        explicacionDeLosTiempos={explicacion === 'a-la-vista'}
+        envio={envioParaDibujar}
+        sePuedeAgregar={sePuedeAgregar && !delCardio}
+        hoja={dialogo}
+        hojaDelDescanso={hojaDelDescanso}
+        hacer={{
+          releer: () => void leer(),
+          iniciar: () => void iniciarEntrenamiento(),
+          pausar,
+          reanudar: () => void hacer({ tipo: 'reanudar' }, 'Sesión reanudada'),
+          terminar: () => {
+            abrirAntesDeFinalizar();
+            subir();
+          },
+          pasarA,
+          enfocar,
+          escribir,
+          tildar: (f) => tildar(f),
+          guardarCorreccion,
+          olvidarCorreccion: olvidarLaCorreccion,
+          cambiarUnidad: (u) => entrenamientoLocal.fijarUnidad(draftId, p.prescriptionId, u),
+          agregarSerie: agregarUnaSerie,
+          relojDeLaSerie: relojDeLaFila,
+          empezarDescanso: empezarElDescanso,
+          terminarDescanso: finalizarDescanso,
+          correrDescanso: (segundos) => {
+            if (!descansoAbierto) return;
+            const previos = corridoDelDescanso?.measurementId === descansoAbierto.measurementId ? corridoDelDescanso.segundos : 0;
+            setCorridoDelDescanso({ measurementId: descansoAbierto.measurementId, segundos: previos + segundos });
+          },
+          cambiarAjustes: (cambios) => void ajustesDelDescanso.cambiar(cambios),
+          cambiarPantallaEncendida: (pantallaEncendida) => void preferenciasDelTelefono.cambiar({ pantallaEncendida }),
+          permitirAvisos: () => void permitirAvisos(),
+          ahoraNoALosAvisos: () => setPermisoCerrado(true),
+          cardio: cambiarElCardio,
+          terminarCardio: terminarElCardio,
+          escribirCardio: registrarElCardioEscrito,
+          deshacerCardio: deshacerElCardio,
+          responderRango: responderElRango,
+          escribirRango: escribirElRango,
+          cancelarRango: cancelarElRango,
+          noPreguntarMas: () => void noPreguntarMasPorElRango(),
+          entendidoElRango: () => setPreguntaDelRango(null),
+          buscarEjercicios: (texto, zona) => api.buscarEjercicios(token, texto, zona ?? null),
+          sustituir: (x, elegido) => void sustituir(x, elegido),
+          registrarPorSerie: () => void cambiarAPorSerie(),
+          entendidosLosTiempos: () => setExplicacion('no'),
+          abrir: (h) => {
+            if (h?.tipo === 'sustituir') setFalloDeSustitucion(null);
+            setDialogo(h);
+          },
+          abrirAjustes: setHojaDelDescanso,
+        }}
+      />
+    );
+  }
 
   return (
     <View>
@@ -2499,7 +2691,7 @@ export function PantallaDeSesion({
 // ─── La ejecución registrada, con su corrección ─────────────────────────────────────────────
 
 /** «60 kg × 8 reps · RIR 2 · esfuerzo 7». Una carga que no se registró se dice así: no es «sin carga» (06:5675). */
-function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null; durationSeconds?: number | null }): string {
+export function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null; durationSeconds?: number | null }): string {
   // DL-223: la serie de un cardio dice cuánto duró, sin «carga no registrada × — reps».
   if (s.load === null && s.completedRepetitions === null && typeof s.durationSeconds === 'number') return `${TEXTOS_DEL_CARDIO.medido} ${textoDeTiempo(s.durationSeconds)}`;
   const reps = s.completedRepetitions === null ? '—' : numero(s.completedRepetitions);

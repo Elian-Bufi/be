@@ -27,6 +27,7 @@ import {
   lejosDeArriba,
   lugarDeLaHora,
   lugaresDeLasHoras,
+  medioAnchoDeLaHora,
   medioHueco,
   paradaMasCercana,
   pisaElRedondel,
@@ -416,6 +417,20 @@ describe('ninguna hora pisa a otra, a un plato ni a las flechas', () => {
         // Buscar lugar no es esconder: con la letra a su tamaño, todas lo encuentran.
         if (letra === 1) expect(lugares.size).toBe(platos.length);
       }
+    }
+  });
+
+  test('«en curso» es más largo que una hora: se corre lo justo para no tocar su plato', () => {
+    const cuadro = cuadroDeInicio(1280, 640);
+    const radio = 26;
+    expect(medioAnchoDeLaHora('13:09')).toBe(23);
+    const medio = medioAnchoDeLaHora('en curso');
+    expect(medio).toBeGreaterThan(33);
+    for (const vuelta of [0.2, 0.25, 0.3, 0.7, 0.75, 0.8]) {
+      const plato = { clave: 'a', vuelta, radio, conHora: true, medio };
+      const lugar = lugaresDeLasHoras({ platos: [plato], cuadro, ancho: 1280, alto: 640 }).get('a')!;
+      const { x, y } = punto(cuadro.cx, cuadro.cy, cuadro.R, vuelta);
+      expect(pisaElRedondel(cajaDeLaHora(x, y, lugar, 1, medio), x, y, radio + 2)).toBe(false);
     }
   });
 

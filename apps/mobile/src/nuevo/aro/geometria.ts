@@ -270,6 +270,8 @@ export function lugarDeLaHora({ vuelta, radio, cuadro, ancho, alto }: { vuelta: 
 /** Medio ancho y medio alto de una hora escrita («13:09»), en puntos, con la letra a su tamaño. */
 const MEDIA_HORA_DE_ANCHO = 23;
 const MEDIA_HORA_DE_ALTO = 9;
+/** Medio ancho de lo que se escribe al lado de un plato: una hora o, si es más largo, «en curso» o «sin hora». */
+export const medioAnchoDeLaHora = (texto: string): number => Math.max(MEDIA_HORA_DE_ANCHO, texto.length * 4.3 + 1.5);
 /** El aire que la línea del aro le deja a una hora. */
 const AIRE_DE_LA_LINEA = 4;
 
@@ -278,12 +280,12 @@ const AIRE_DE_LA_LINEA = 4;
  * el fondo, sin una caja que la tape. `null` si la línea no la toca. `vuelta` es la del plato en la pantalla (0 arriba),
  * y la del hueco también. `letra` es cuánto agranda la persona la letra del teléfono.
  */
-export function huecoDeLaHora({ vuelta, lugar, cuadro, letra = 1 }: { vuelta: number; lugar: LugarDeLaHora; cuadro: Cuadro; letra?: number }): Hueco | null {
+export function huecoDeLaHora({ vuelta, lugar, cuadro, letra = 1, medio = MEDIA_HORA_DE_ANCHO }: { vuelta: number; lugar: LugarDeLaHora; cuadro: Cuadro; letra?: number; medio?: number }): Hueco | null {
   if (cuadro.R <= 0) return null;
   const plato = punto(0, 0, cuadro.R, vuelta);
   const x = plato.x + lugar.dx;
   const y = plato.y + lugar.dy;
-  const medioAncho = MEDIA_HORA_DE_ANCHO * letra + AIRE_DE_LA_LINEA;
+  const medioAncho = medio * letra + AIRE_DE_LA_LINEA;
   const medioAlto = MEDIA_HORA_DE_ALTO * letra + AIRE_DE_LA_LINEA;
   // Se recorre la línea de a medio punto alrededor de la hora, y se anota qué tramo le cae encima.
   const donde = Math.atan2(x, -y) / VUELTA;
@@ -318,10 +320,10 @@ export const pisaElRedondel = (c: Caja, x: number, y: number, radio: number): bo
   Math.hypot(Math.max(c.x - x, 0, x - (c.x + c.ancho)), Math.max(c.y - y, 0, y - (c.y + c.alto))) < radio;
 
 /** La caja que ocupa la hora de un plato que está en `(x, y)`. */
-export const cajaDeLaHora = (x: number, y: number, lugar: LugarDeLaHora, letra = 1): Caja => ({
-  x: x + lugar.dx - MEDIA_HORA_DE_ANCHO * letra,
+export const cajaDeLaHora = (x: number, y: number, lugar: LugarDeLaHora, letra = 1, medio = MEDIA_HORA_DE_ANCHO): Caja => ({
+  x: x + lugar.dx - medio * letra,
   y: y + lugar.dy - MEDIA_HORA_DE_ALTO * letra,
-  ancho: 2 * MEDIA_HORA_DE_ANCHO * letra,
+  ancho: 2 * medio * letra,
   alto: 2 * MEDIA_HORA_DE_ALTO * letra,
 });
 
@@ -331,6 +333,8 @@ export interface PlatoEnLaEscena<K extends string = string> {
   readonly vuelta: number;
   readonly radio: number;
   readonly conHora: boolean;
+  /** Medio ancho de lo escrito, con la letra a su tamaño (`medioAnchoDeLaHora`). Sin decirlo, el de una hora. */
+  readonly medio?: number;
 }
 
 /** Cuánto puede asomar una hora por encima de la escena: ahí arriba está la semana. */
@@ -361,12 +365,13 @@ export function lugaresDeLasHoras<K extends string>({
   const lugares = new Map<K, LugarDeLaHora>();
   // Elige primero la de más cerca de arriba, que es la que acompaña a lo que se está mirando.
   const porCercania = enLaEscena.filter((p) => p.conHora).sort((a, b) => lejosDeArriba(a.vuelta) - lejosDeArriba(b.vuelta));
-  const masAncho = MEDIA_HORA_DE_ANCHO * (letra - 1);
   const masAlto = MEDIA_HORA_DE_ALTO * (letra - 1);
   for (const p of porCercania) {
     const s = Math.sin(p.vuelta * VUELTA);
     const k = Math.cos(p.vuelta * VUELTA);
     const afuera = s < 0 ? -1 : 1;
+    const medio = p.medio ?? MEDIA_HORA_DE_ANCHO;
+    const masAncho = medio * letra - MEDIA_HORA_DE_ANCHO;
     const deSiempre = lugarDeLaHora({ vuelta: p.vuelta, radio: p.radio, cuadro, ancho, alto });
     const candidatos: LugarDeLaHora[] = [
       { ...deSiempre, dx: deSiempre.dx + Math.sign(Math.round(deSiempre.dx)) * masAncho, dy: deSiempre.dy + Math.sign(Math.round(deSiempre.dy)) * masAlto },
@@ -377,14 +382,14 @@ export function lugaresDeLasHoras<K extends string>({
       { dx: 0, dy: -(p.radio + 12 + masAlto), debajo: false },
     ];
     const libre = candidatos.find((lugar) => {
-      const caja = cajaDeLaHora(p.x, p.y, lugar, letra);
+      const caja = cajaDeLaHora(p.x, p.y, lugar, letra, medio);
       if (caja.x < 2 || caja.x + caja.ancho > ancho - 2 || caja.y < -ASOMA_POR_ARRIBA || caja.y + caja.alto > alto - 1) return false;
       if (ocupado.some((o) => sePisan(caja, o, 3))) return false;
       return !enLaEscena.some((o) => o.clave !== p.clave && pisaElRedondel(caja, o.x, o.y, o.radio + 2));
     });
     if (!libre) continue;
     lugares.set(p.clave, libre);
-    ocupado.push(cajaDeLaHora(p.x, p.y, libre, letra));
+    ocupado.push(cajaDeLaHora(p.x, p.y, libre, letra, medio));
   }
   return lugares;
 }

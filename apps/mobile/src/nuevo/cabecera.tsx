@@ -7,6 +7,7 @@
  *   está siempre y es el encabezado; si tiene título grande en el contenido, aparece cuando el grande ya subió;
  * - **a la derecha**, lo que otra persona espera de vos (`pedido-en-la-cabecera.ts`), la ayuda de la pantalla si la tiene,
  *   y la campana de Novedades con un punto mientras haya algo sin leer (el número lo dice su nombre);
+ * - **durante una sesión de entrenamiento**, a la derecha van el tiempo, que se toca para pausar, y «Terminar»;
  * - **debajo**, el aviso de prueba en las builds que lo muestran, y la línea de actualización.
  *
  * No tiene fondo propio: va sobre el fondo liso de la app, y con contenido detrás le aparece una línea fina abajo. Arriba
@@ -26,11 +27,13 @@ import { LineaDeActualizacion } from '../estados';
 import { useGuiaVigente } from '../guia-en-la-pantalla';
 import { textoDeVolverA, type Ruta } from '../navegacion';
 import { PALETAS_NUEVAS } from '../tema';
+import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { useTituloDeLaCabecera, type TituloCompartido } from '../titulo-en-la-cabecera';
 import { HojaDeAyuda } from '../ui';
 import { Icono } from './icono';
 import { medidasDelMarco } from './medidas-del-marco';
 import { usePedidoVigente } from './pedido-en-la-cabecera';
+import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
 import { estilosPorTema, MARGEN, TOQUE } from './tema';
 import { Texto } from './texto';
 
@@ -64,6 +67,8 @@ export function CabeceraNueva({
   const ayuda = useAyudaVigente();
   const guia = useGuiaVigente();
   const pedido = usePedidoVigente();
+  const sesion = useMarcoDeLaSesion();
+  const mando = sesion?.datos.mando ?? null;
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   // En la web `Constants.statusBarHeight` es siempre 0: el lugar lo da el área segura (0 en el navegador; con la app
   // instalada en un iPhone, no).
@@ -84,6 +89,31 @@ export function CabeceraNueva({
           </View>
         ) : null}
         <View style={estilos.lugarDelTitulo}>{titulo ? <TituloDeLaPantalla titulo={titulo} /> : null}</View>
+        {sesion && mando ? (
+          <View style={estilos.derecha}>
+            {mando.tiempo !== null ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${mando.pausada ? TEXTOS_DEL_DESCANSO.reanudarLaSesion : TEXTOS_DEL_DESCANSO.pausarLaSesion}. ${mando.paraLeer}`}
+                onPress={() => sesion.acciones.current.pausa()}
+                style={({ pressed }) => [estilos.mando, mando.pausada && estilos.mandoEnPausa, pressed && estilos.apretado]}
+              >
+                <Icono nombre={mando.pausada ? 'empezar' : 'pausa'} tamano={18} />
+                <Texto clase="botonChico" numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  {mando.tiempo}
+                </Texto>
+              </Pressable>
+            ) : null}
+            {mando.conTerminar ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Terminar la sesión" onPress={() => sesion.acciones.current.terminar()} style={({ pressed }) => [estilos.mando, pressed && estilos.apretado]}>
+                <Texto clase="botonChico" numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  Terminar
+                </Texto>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {mando ? null : (
         <View style={estilos.derecha}>
           {conSesion && pedido ? (
             <Pressable accessibilityRole="button" accessibilityLabel={pedido.etiqueta ?? pedido.texto} onPress={pedido.alTocar} style={({ pressed }) => [estilos.pedido, pressed && estilos.apretado]}>
@@ -104,6 +134,7 @@ export function CabeceraNueva({
             </Pressable>
           ) : null}
         </View>
+        )}
       </View>
       {AVISOS_DE_PRUEBA_VISIBLES ? (
         <Texto clase="nota" color="tenue" style={estilos.ambiente} numberOfLines={2} maxFontSizeMultiplier={1.15}>
@@ -153,6 +184,9 @@ const estilos = estilosPorTema((C) => ({
   redondo: { width: TOQUE, height: TOQUE, borderRadius: TOQUE / 2, alignItems: 'center', justifyContent: 'center' },
   // Lo que pide otra persona: borde ámbar, sin relleno. Se achica antes de empujar al título.
   pedido: { flexShrink: 1, minHeight: TOQUE, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: C.senalBorde, alignItems: 'center', justifyContent: 'center' },
+  // Lo de la sesión: dos botones de 44 que entran al lado del título.
+  mando: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: TOQUE, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton },
+  mandoEnPausa: { borderColor: C.accion },
   // El punto de lo sin leer, arriba a la derecha de la campana, sin número.
   punto: { position: 'absolute', top: 9, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: C.senal },
   ambiente: { fontSize: 12, lineHeight: 16, textAlign: 'center', paddingHorizontal: 16, paddingBottom: 6 },

@@ -36,6 +36,7 @@ import {
   type HoraHabitual,
   type ParadaDeComida,
   type SesionDelDia,
+  laQueSeHizoHoy,
 } from './dia';
 
 /** La hora de un instante en Buenos Aires (UTC−3, sin cambio de horario): lo que en la app hace `formato.ts`. */
@@ -467,5 +468,22 @@ describe('lo que se escribe al lado de cada plato', () => {
   test('una hora que no se conoce no se escribe', () => {
     const paradas = paradasDeHoy({ comidas: PLAN, registros: [], habituales: new Map(), ahora: 10, horaDe, sesion: null });
     expect(paradas.map(horaEscritaDe).every((x) => x === null)).toBe(true);
+  });
+});
+
+describe('un plan sin días fijos, el día que ya se entrenó', () => {
+  const plan = ['inferior-a', 'superior-a', 'inferior-b'].map((sessionId) => ({ sessionId }));
+  const s = (sessionId: string, date: string, hora: string, realizada = true) => ({ sessionId, date, occurredAt: `${date}T${hora}:00.000Z`, realizada });
+  const HOY_ES = '2026-12-25';
+
+  test('se muestra la que se hizo, no la que sigue', () => {
+    expect(laQueSeHizoHoy(plan, [s('superior-a', '2026-12-24', '22:00'), s('inferior-a', HOY_ES, '10:00')], HOY_ES)).toBe(0);
+  });
+  test('con dos en el día, la última', () => {
+    expect(laQueSeHizoHoy(plan, [s('inferior-b', HOY_ES, '21:00'), s('inferior-a', HOY_ES, '10:00')], HOY_ES)).toBe(2);
+  });
+  test('una que no se pudo hacer, una de otro plan o de ayer no cuentan; sin lectura, nada', () => {
+    expect(laQueSeHizoHoy(plan, [s('inferior-a', HOY_ES, '10:00', false), s('otra', HOY_ES, '11:00'), s('superior-a', '2026-12-24', '22:00')], HOY_ES)).toBeNull();
+    expect(laQueSeHizoHoy(plan, null, HOY_ES)).toBeNull();
   });
 });

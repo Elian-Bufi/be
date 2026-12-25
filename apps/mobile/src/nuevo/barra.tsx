@@ -9,7 +9,8 @@
  * - **una sesión de entrenamiento en curso** marca Entrenamiento, y **algo para responder** marca Perfil, con un punto sin
  *   número. El lector lo dice en el nombre del destino;
  * - tocar otra vez Nutrición o Entrenamiento vuelve a «Hoy»;
- * - informa su alto (`alMedir`), con el área segura de abajo adentro, y se oculta con el teclado abierto.
+ * - informa su alto (`alMedir`), con el área segura de abajo adentro, y se oculta con el teclado abierto;
+ * - **durante una sesión de entrenamiento**, su lugar es del pie de la sesión (`sesion/pie.tsx`): el botón de lo que toca.
  */
 import { useEffect } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -24,6 +25,8 @@ import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
 import { Icono, type NombreDeIconoNuevo } from './icono';
 import { BARRA } from './lugar';
 import { medidasDelMarco } from './medidas-del-marco';
+import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
+import { PieEnLaBarra } from './sesion/pie';
 import { estilosPorTema } from './tema';
 import { Texto } from './texto';
 
@@ -47,11 +50,15 @@ export function BarraNueva({
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
   const tecladoAbierto = useTecladoAbierto();
+  const sesion = useMarcoDeLaSesion();
+  const pie = oculta ? null : (sesion?.datos.pie ?? null);
   // Oculta no ocupa lugar: el contenido recupera ese espacio.
+  const sinDibujo = oculta || (tecladoAbierto && pie === null);
   useEffect(() => {
-    if (tecladoAbierto || oculta) alMedir(0);
-  }, [tecladoAbierto, oculta, alMedir]);
-  if (tecladoAbierto || oculta) return null;
+    if (sinDibujo) alMedir(0);
+  }, [sinDibujo, alMedir]);
+  if (sesion && pie) return <PieEnLaBarra pie={pie} acciones={sesion.acciones} conTeclado={tecladoAbierto} alMedir={alMedir} />;
+  if (sinDibujo) return null;
   const { filas } = disposicionDeLaBarra({ anchoDePantalla: width, escalaDeLetra: fontScale, zonas: ZONAS.map((z) => z.zona) });
   return (
     <View accessibilityRole="tablist" onLayout={(e) => {

@@ -32,15 +32,15 @@ type Ficha = FichaVisualDeEjercicio;
 // ─── La silueta ─────────────────────────────────────────────────────────────────────────────────
 
 /** El lienzo del set: 320 × 944, el mismo para el cuerpo y para cada máscara. */
-const PROPORCION_DEL_CUERPO = 320 / 944;
+export const PROPORCION_DEL_CUERPO = 320 / 944;
 
-const CUERPO: Readonly<Record<VistaAnatomica, ImageSourcePropType>> = {
+export const CUERPO: Readonly<Record<VistaAnatomica, ImageSourcePropType>> = {
   ANTERIOR: require('../../assets/zonas/be-body-m-front.webp') as ImageSourcePropType,
   POSTERIOR: require('../../assets/zonas/be-body-m-back.webp') as ImageSourcePropType,
 };
 
 /** Una máscara por zona y vista. La máscara cita la zona, nunca al revés (REG-06-138). */
-const MASCARAS: Readonly<Record<VistaAnatomica, Partial<Record<IdDeZonaMuscular, ImageSourcePropType>>>> = {
+export const MASCARAS: Readonly<Record<VistaAnatomica, Partial<Record<IdDeZonaMuscular, ImageSourcePropType>>>> = {
   ANTERIOR: {
     deltoides: require('../../assets/zonas/be-mask-m-front-deltoides.png') as ImageSourcePropType,
     pectoral: require('../../assets/zonas/be-mask-m-front-pectoral.png') as ImageSourcePropType,

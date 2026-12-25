@@ -19,7 +19,7 @@ import { Animated, Easing, PanResponder, Pressable, useWindowDimensions, View } 
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useMovimientoReducido } from '../../movimiento-reducido';
 import { Icono } from '../icono';
-import { COLOR, estilosPorTema, TIEMPO, TOQUE } from '../tema';
+import { COLOR, estilosPorTema, partido, TIEMPO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import {
   arcosEntre,
@@ -38,6 +38,7 @@ import {
   largoDeLaRaya,
   lejosDeArriba,
   lugaresDeLasHoras,
+  medioAnchoDeLaHora,
   paradaMasCercana,
   punto,
   radioDeLaMarca,
@@ -90,12 +91,6 @@ const ANCHO_DE_UNA_LETRA = 8.4;
 const SIN_ESTORBOS: readonly Caja[] = [];
 
 const COLOR_DEL_AREA = { nutricion: 'nutricion2', entrenamiento: 'entrenamiento2' } as const;
-
-/** Un color con transparencia (`#RRGGBBAA`) partido en color y opacidad, como los pide un degradé de SVG. */
-function partido(color: string): { readonly color: string; readonly opacidad: number } {
-  if (color.length !== 9) return { color, opacidad: 1 };
-  return { color: color.slice(0, 7), opacidad: parseInt(color.slice(7), 16) / 255 };
-}
 
 /** El giro en reposo: la misma posición, llevada a entre -1 y 0. */
 const enReposo = (giro: number): number => fraccion(giro) - 1;
@@ -171,7 +166,7 @@ export function Aro({
   });
   const mitadDeArriba = marca?.texto ? (marca.texto.length * ANCHO_DE_UNA_LETRA * letra) / 2 + 2 : 0;
   const lugares = lugaresDeLasHoras({
-    platos: aLaVista.map((v) => ({ clave: v.plato.clave, vuelta: v.enPantalla, radio: v.radio, conHora: v.plato.horaEscrita !== null })),
+    platos: aLaVista.map((v) => ({ clave: v.plato.clave, vuelta: v.enPantalla, radio: v.radio, conHora: v.plato.horaEscrita !== null, medio: medioAnchoDeLaHora(v.plato.horaEscrita ?? '') })),
     cuadro,
     ancho,
     alto,
@@ -185,7 +180,7 @@ export function Aro({
   const horas = aLaVista.flatMap(({ plato: p, enPantalla }) => {
     const hora = lugares.get(p.clave);
     if (!hora) return [];
-    const hueco = huecoDeLaHora({ vuelta: enPantalla, lugar: hora, cuadro, letra });
+    const hueco = huecoDeLaHora({ vuelta: enPantalla, lugar: hora, cuadro, letra, medio: medioAnchoDeLaHora(p.horaEscrita ?? '') });
     // El hueco se anota en el marco del aro, que es el que gira.
     return [{ plato: p, lugar: punto(cx, cy, R, enPantalla), hora, hueco: hueco ? { vuelta: hueco.vuelta - objetivo, radio: hueco.radio } : null }];
   });

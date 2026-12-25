@@ -273,10 +273,10 @@ function ParaCompletarTusDatos({ token, identidadId, sesionPerdida, ir }: { toke
   );
 }
 
-/** Una sesión que se cerró sola por el tope de tiempo: se avisa una vez. */
-export function AvisoDelTope() {
+/** Una sesión que se cerró sola por el tope de tiempo: se avisa una vez. En la sesión misma, solo el de esa. */
+export function AvisoDelTope({ draftId }: { readonly draftId?: string }) {
   const almacen = useEntrenamientoLocal();
-  const pendientes = almacen.cerradasPorElTopeSinAvisar();
+  const pendientes = almacen.cerradasPorElTopeSinAvisar().filter((s) => draftId === undefined || s.draftId === draftId);
   if (pendientes.length === 0) return null;
   return (
     <Aviso titulo={TEXTOS_DE_LA_SESION.cierrePorTope} icono="reloj">

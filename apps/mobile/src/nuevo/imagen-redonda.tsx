@@ -31,6 +31,7 @@ export function ImagenRedonda({
   rotulo = null,
   icono = 'comida',
   punteado = true,
+  mezclada = false,
 }: {
   token: string;
   mediaId: string | null;
@@ -42,6 +43,8 @@ export function ImagenRedonda({
   icono?: NombreDeIconoNuevo;
   /** Si el círculo vacío lleva su borde punteado. En un plato del aro, el borde lo pone el aro. */
   punteado?: boolean;
+  /** Mezclada con lo que tiene detrás: el fondo blanco de la foto toma la luz del escenario (`sesion/foto.tsx`). */
+  mezclada?: boolean;
 }) {
   const [estado, setEstado] = useState<EstadoDeLaImagen>(mediaId ? { tipo: 'cargando' } : { tipo: 'sin-imagen' });
   const [cargador] = useState(() => crearCargadorDeImagen(acceso, setEstado));
@@ -54,9 +57,9 @@ export function ImagenRedonda({
   const forma = { width: diametro, height: diametro, borderRadius: diametro / 2 };
   const paraElLector = rotulo === null ? ({ accessible: false, importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const) : ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: rotulo } as const);
   if (estado.tipo === 'lista') {
-    return <Image source={{ uri: estado.url }} style={[estilos.imagen, forma]} resizeMode="cover" onError={() => cargador.alFallarLaDescarga()} {...paraElLector} />;
+    return <Image source={{ uri: estado.url }} style={[estilos.imagen, forma, mezclada && estilos.mezclada]} resizeMode="cover" onError={() => cargador.alFallarLaDescarga()} {...paraElLector} />;
   }
-  if (estado.tipo === 'cargando') return <View style={[estilos.imagen, forma]} {...paraElLector} />;
+  if (estado.tipo === 'cargando') return <View style={[estilos.imagen, forma, mezclada && estilos.mezclada]} {...paraElLector} />;
   return (
     <View style={[estilos.vacio, forma]} {...paraElLector}>
       {punteado ? (
@@ -80,6 +83,8 @@ export function IconoRedondo({ icono, diametro, color = 'tenue' }: { icono: Nomb
 
 const estilos = estilosPorTema((C) => ({
   imagen: { backgroundColor: C.superficieAlta },
+  // En un Android que no sabe mezclar, la foto se ve con su fondo blanco: igual que siempre.
+  mezclada: { backgroundColor: 'transparent', mixBlendMode: 'multiply' },
   vacio: { alignItems: 'center', justifyContent: 'center' },
   borde: { position: 'absolute', left: 0, top: 0 },
 }));

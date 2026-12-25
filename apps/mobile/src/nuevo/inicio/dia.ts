@@ -453,3 +453,16 @@ export function instanteDe(fecha: string, hora: number, ahora: Date, desfaseEnMi
   const instante = new Date(comoUtc + desfaseEnMinutos(new Date(comoUtc)) * 60_000);
   return (instante.getTime() > ahora.getTime() ? ahora : instante).toISOString();
 }
+
+/**
+ * Con un plan sin días fijos: el lugar, en el plan, de la sesión que se hizo hoy (la última, si fueron dos), o `null` si
+ * hoy no se entrenó o no se pudo leer.
+ */
+export function laQueSeHizoHoy(plan: readonly { readonly sessionId: string }[], registradas: readonly { readonly sessionId: string; readonly date: string; readonly occurredAt: string; readonly realizada: boolean }[] | null, hoy: string): number | null {
+  let ultima: { readonly lugar: number; readonly cuando: string } | null = null;
+  for (const s of registradas ?? []) {
+    const lugar = plan.findIndex((p) => p.sessionId === s.sessionId);
+    if (lugar >= 0 && s.realizada && s.date === hoy && (!ultima || s.occurredAt > ultima.cuando)) ultima = { lugar, cuando: s.occurredAt };
+  }
+  return ultima?.lugar ?? null;
+}

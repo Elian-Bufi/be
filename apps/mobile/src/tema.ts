@@ -352,6 +352,10 @@ export const NUEVO_AZUL_NOCHE = {
   escenarioLuz: '#5F8FB4',
   escenario: '#27587A',
   escenarioFin: '#133850',
+  // La luz detrás de la foto de un ejercicio, que se mezcla con ella: el fondo blanco de la foto toma este color
+  fotoLuz: '#E4F0F8',
+  fotoMedia: '#A9C8DE',
+  fotoFin: '#4C7FA3',
   // El velo detrás de una hoja que sube desde abajo
   cortina: '#000000A6',
 };
@@ -416,6 +420,9 @@ export const NUEVO_CLARO: PaletaNueva = {
   escenarioLuz: '#F3F7FB',
   escenario: '#CFDCE8',
   escenarioFin: '#B9CAD9',
+  fotoLuz: '#FFFFFF',
+  fotoMedia: '#EAF1F7',
+  fotoFin: '#C6D6E4',
   cortina: '#0A1F4473',
 };
 

@@ -13,10 +13,11 @@
  * Las reglas (el cuerpo con los minutos y su origen, qué pasa con cada respuesta) están en `esfuerzo-de-la-sesion.ts`.
  */
 import type { Resultado } from '@be/domain';
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { api } from '../api';
 import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
+import type { EsfuerzoParaDibujar } from '../dibujo-de-la-sesion';
 import { cuerpoDelEsfuerzo, etiquetaDelPunto, filasDeLaEscala, lineaDeLaDuracion, lineaDeLaElegida, minutosIniciales, POR_FILA, TEXTO_DEL_MOTIVO_DEL_ESFUERZO, TEXTOS_DEL_ESFUERZO as T, trasGuardarElEsfuerzo, type MotivoDelEsfuerzo } from '../esfuerzo-de-la-sesion';
 import { useClaveDeIntento } from '../intento';
 import { Aviso, Boton, Campo, estilosPorTema, Parrafo, Seccion } from '../ui';
@@ -35,12 +36,15 @@ export function EsfuerzoDeLaSesion({
   executionId,
   delCronometro,
   sesionPerdida,
+  Dibujo,
 }: {
   token: string;
   executionId: string;
   /** Los minutos del cronómetro de la sesión, sin pausas; `null` si no hubo cronómetro. */
   delCronometro: number | null;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
+  /** La versión nueva de la app dibuja lo mismo con sus piezas; sin esto, se dibuja como siempre. */
+  Dibujo?: ComponentType<EsfuerzoParaDibujar>;
 }) {
   const [valor, setValor] = useState<number | null>(null);
   const [minutos, setMinutos] = useState(() => minutosIniciales(delCronometro));
@@ -83,6 +87,23 @@ export function EsfuerzoDeLaSesion({
   }
 
   if (estado.tipo === 'salteado') return null;
+  if (Dibujo) {
+    return (
+      <Dibujo
+        valor={valor}
+        elegida={lineaDeLaElegida(valor)}
+        minutos={minutos}
+        duracion={lineaDeLaDuracion(minutos, delCronometro)}
+        conCampo={conCampo || minutosConError}
+        ayudaDeLosMinutos={delCronometro !== null && minutos.trim() === String(delCronometro) ? T.minutosDelCronometro(delCronometro) : T.minutosAyuda}
+        errorDeLosMinutos={minutosConError ? T.minutosInvalidos : null}
+        guardando={estado.tipo === 'guardando'}
+        guardado={estado.tipo === 'guardado' ? { valor: estado.valor } : null}
+        noSeGuardo={estado.tipo === 'no-se-guardo' ? { motivo: TEXTO_DEL_MOTIVO_DEL_ESFUERZO[estado.motivo], reintentable: estado.reintentable } : null}
+        hacer={{ elegir: (v) => cambiar({ valor: v }), escribirMinutos: (v) => cambiar({ minutos: v.replace(/[^\d]/g, '') }), mostrarCampo: () => setConCampo(true), guardar: () => void guardar(), saltear: () => setEstado({ tipo: 'salteado' }) }}
+      />
+    );
+  }
   if (estado.tipo === 'guardado') {
     return (
       <Aviso tipo="exito" titulo={T.guardado}>

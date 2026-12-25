@@ -4,15 +4,21 @@
  * - Se cierra con su botón, tocando afuera o con «atrás» del teléfono. Nunca escribe nada al cerrarse.
  * - No pasa del 80 % del alto: si lo de adentro es más largo, se desplaza adentro de la hoja.
  * - Abajo deja el lugar de la barra del sistema (Android dibuja de borde a borde).
+ * - Con el teclado abierto se corre hacia arriba: se ve lo que se escribe.
  * - Con «reducir movimiento», aparece sin deslizarse.
+ * - Recién abierta no recibe toques: el botón que la abrió suele estar abajo, donde queda el último de la hoja, y un doble
+ *   toque elegía ese sin que la persona llegara a verlo.
  */
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import { BotonRedondo } from './boton';
 import { ESPACIO, estilosPorTema, MARGEN, RADIO } from './tema';
 import { Texto } from './texto';
+
+/** Lo que dura un doble toque, con margen. */
+const SIN_TOQUES_AL_ABRIR = 400;
 
 export function Hoja({
   visible,
@@ -20,6 +26,7 @@ export function Hoja({
   nota,
   alCerrar,
   textoDeCerrar = 'Cerrar',
+  paraLeer,
   children,
 }: {
   readonly visible: boolean;
@@ -29,14 +36,22 @@ export function Hoja({
   readonly alCerrar: () => void;
   /** Lo que dice el lector de pantalla en el botón de cerrar. */
   readonly textoDeCerrar?: string;
+  /** Si la hoja aparece sin que la persona la haya pedido (una pregunta): lo que se anuncia al abrirse. */
+  readonly paraLeer?: string;
   readonly children: ReactNode;
 }) {
   const reducido = useMovimientoReducido();
   const { height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
+  const [recibeToques, setRecibeToques] = useState(false);
+  useEffect(() => {
+    if (!visible) return setRecibeToques(false);
+    const id = setTimeout(() => setRecibeToques(true), SIN_TOQUES_AL_ABRIR);
+    return () => clearTimeout(id);
+  }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={alCerrar} statusBarTranslucent>
-      <View style={estilos.fondo}>
+    <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={alCerrar} onShow={() => (paraLeer ? AccessibilityInfo.announceForAccessibility(paraLeer) : undefined)} accessibilityLabel={paraLeer ?? titulo} statusBarTranslucent>
+      <KeyboardAvoidingView style={estilos.fondo} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
         <Pressable style={estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" />
         <ScrollView style={[estilos.hoja, { maxHeight: Math.round(height * 0.8) }]} contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + 32 }]} accessibilityViewIsModal keyboardShouldPersistTaps="handled">
           <View style={estilos.cabeza}>
@@ -52,7 +67,7 @@ export function Hoja({
           ) : null}
           {children}
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

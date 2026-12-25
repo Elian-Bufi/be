@@ -74,14 +74,22 @@ const COMPARTIDO = {
   '../barra-de-zonas': ['useTecladoAbierto'],
   '../cabecera': ['TEXTO_DE_LA_AYUDA'],
   '../compartir': ['marcaDeLaTarjeta'],
+  '../dialogo-de-repeticiones': ['EstadoDelDialogoDeRepeticiones'],
   '../guia-en-la-pantalla': ['useGuiaVigente'],
   // La familia de íconos es una sola: la nueva la dibuja con su propio componente (nuevo/icono.tsx).
   '../icono': ['DibujoDeIcono', 'NombreDeIcono'],
   '../pantallas/barritas-del-dia': ['textosDeLoQueNoSuma'],
-  '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'useAbrirOcurrencia'],
+  // La sesión es la pantalla de siempre, con sus reglas: la nueva la envuelve y le pasa cómo se dibuja (nuevo/sesion/).
+  '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeSesion', 'textoDeSerie', 'textoDelNivelDelRegistro', 'useAbrirOcurrencia'],
+  '../pantallas/esfuerzo-de-la-sesion': ['EsfuerzoDeLaSesion'],
   '../pantallas/inicio-datos-del-perfil': ['marcaDeCompletarTusDatos'],
+  // El cuerpo y sus músculos (DL-081) son las mismas capas; las pinta nuevo/sesion/musculos.tsx.
+  '../pantallas/miniaturas-de-la-sesion': ['CUERPO', 'MASCARAS', 'PROPORCION_DEL_CUERPO'],
+  '../pantallas/nota-para-tu-profe': ['NotaParaTuProfe'],
   '../pantallas/nutricion-hoy': ['useLecturaDeHoyConOpciones'],
   '../pantallas/registro-rapido': ['aRegistroRapido'],
+  '../pantallas/sesion-enfocada': ['explicacionDelConflicto', 'seriesYEscritas'],
+  '../pantallas/sustituir-ejercicio': ['zonaPrincipalDe'],
   '../registro-de-comidas': ['ahoraEnElServidor', 'rectificarCantidades', 'registrarComida'],
   '../titulo-en-la-cabecera': ['TituloCompartido', 'useTituloDeLaCabecera', 'useTituloFijo'],
 };
@@ -125,13 +133,14 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeInicio', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeInicio', 'PantallaDeSesion', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, lugarDelContenido, PantallaDeInicio \} = marco;/);
-  // La pantalla de Inicio se dibuja una sola vez, con la pieza del juego elegido.
+  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento \} = marco;/);
+  // Cada pantalla pasada se dibuja una sola vez, con la pieza del juego elegido.
   assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
+  assert.equal((APP.match(/<PantallaDeSesion\s/g) ?? []).length, 1);
   // Las piezas se eligen antes de usarlas, y el armado no pregunta por la versión en ningún otro lado.
   assert.ok(APP.indexOf('} = marco;') < APP.indexOf('const lugar = lugarDelContenido('));
   assert.equal((APP.match(/versionALaVista === /g) ?? []).length, 1, 'App.tsx mira la versión en un solo lugar');

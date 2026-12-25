@@ -1,11 +1,13 @@
 /**
  * El marco de la versión nueva: las piezas que App.tsx pone alrededor de cada pantalla (el fondo, la cabecera, la barra de
- * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (por ahora, Inicio). Llevan los mismos nombres que
+ * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (por ahora, Inicio, la sesión de entrenamiento y la sesión ya
+ * registrada). Llevan los mismos nombres que
  * las de siempre y reciben lo mismo, así el armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el
  * juego de piezas.
  *
  * El marco nuevo no tiene el desvanecido debajo de la cabecera ni el fundido arriba de la barra: la cabecera marca su
- * borde con una línea fina y la barra no flota.
+ * borde con una línea fina y la barra no flota. Durante una sesión no hay fila fija arriba de la barra: el botón de lo que
+ * toca está en la barra misma (`sesion/pie.tsx`).
  */
 import { createElement, Fragment, useEffect, useState } from 'react';
 import { versionALaVista, type Version } from '../version';
@@ -15,18 +17,31 @@ import { FondoNuevo } from './fondo';
 import { PantallaDeInicioNueva } from './inicio/pantalla';
 import { useLetrasDeLaVersionNueva } from './letra';
 import { lugarDelContenidoNuevo } from './lugar';
+import { AnfitrionDePreguntasNuevo } from './preguntas';
+import { PantallaDeSesionNueva } from './sesion/pantalla';
+import { SesionRegistradaNueva } from './sesion/registrada';
 
 /** Una pieza que el marco nuevo no tiene: no dibuja nada. */
 const SinDibujo = () => createElement(Fragment);
 
+/** La fila fija de la sesión no va en el marco nuevo: ocupa cero, y así lo dice. */
+function SinFilaFija({ alMedir }: { readonly alMedir: (alto: number) => void }) {
+  useEffect(() => alMedir(0), [alMedir]);
+  return createElement(Fragment);
+}
+
 export const MARCO_NUEVO = {
+  AnfitrionDePreguntas: AnfitrionDePreguntasNuevo,
   Cabecera: CabeceraNueva,
   DesvanecidoDeLaCabecera: SinDibujo,
   FondoDeLaApp: FondoNuevo,
   BarraDeZonas: BarraNueva,
   FundidoSobreLaBarra: SinDibujo,
+  FilaFijaDeLaSesion: SinFilaFija,
   lugarDelContenido: lugarDelContenidoNuevo,
   PantallaDeInicio: PantallaDeInicioNueva,
+  PantallaDeSesion: PantallaDeSesionNueva,
+  PantallaDeEjecucionDeEntrenamiento: SesionRegistradaNueva,
 } as const;
 
 /**

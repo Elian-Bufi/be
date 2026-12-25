@@ -44,3 +44,9 @@ export const TOQUE = 44;
 
 /** Lo que tarda un cambio, en milisegundos: el de un color, el de una pieza y el del aro. */
 export const TIEMPO = { rapido: 160, normal: 240, aro: 600 } as const;
+
+/** Un color con transparencia (`#RRGGBBAA`) partido en color y opacidad, como los pide un degradé de SVG. */
+export function partido(color: string): { readonly color: string; readonly opacidad: number } {
+  if (color.length !== 9) return { color, opacidad: 1 };
+  return { color: color.slice(0, 7), opacidad: parseInt(color.slice(7), 16) / 255 };
+}
