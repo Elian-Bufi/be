@@ -80,13 +80,13 @@ const prohibidosDelProfesionalEnNutricion = (texto) => terminosProhibidosEn(text
 
 /**
  * La versión nueva del espacio profesional (2026-12-24): todo lo de una carpeta de `app/nuevo`, con sus módulos puros. Uno
- * que solo hace cuentas y no escribe ninguna palabra no tiene qué revisar.
+ * que solo hace cuentas, o que solo dibuja, y no escribe ninguna palabra no tiene qué revisar.
  */
 const deLaVersionNueva = (...carpeta) => {
   const dir = join(RAIZ, 'apps/web/src/app/nuevo', ...carpeta);
   return readdirSync(dir)
     .flatMap((n) => (statSync(join(dir, n)).isDirectory() ? deLaVersionNueva(...carpeta, n) : /\.tsx?$/.test(n) ? [join(dir, n)] : []))
-    .filter((a) => a.endsWith('.tsx') || textosDe(a).length > 0);
+    .filter((a) => textosDe(a).length > 0);
 };
 const DE_COMIDAS_EN_LA_NUEVA = deLaVersionNueva('plantillas', 'comidas');
 /** Tus habituales junta las dos áreas: sus textos pasan por las dos listas. */

@@ -1,0 +1,77 @@
+/*
+ * La ficha de una persona: su cabeza y las pestañas. Cada pestaña tiene su hoja, al lado de su página, con sus clases y su prefijo.
+ * Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+.be-ficha {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.125rem;
+}
+
+.be-ficha__quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  min-width: 0;
+}
+
+.be-ficha__quien > h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.be-ficha__donde {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.625rem 1.5rem;
+  border-bottom: 1px solid var(--be-linea);
+}
+
+.be-ficha__donde > .be-segmento {
+  margin-bottom: 0.4375rem;
+}
+
+.be-ficha__pestanas {
+  display: flex;
+  gap: 1.75rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.be-ficha__pestanas > a {
+  flex: none;
+  padding: 0.625rem 0 0.6875rem;
+  border-bottom: 2px solid transparent;
+  color: var(--tenue);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.be-ficha__pestanas > a:hover {
+  color: var(--texto);
+}
+
+.be-ficha__pestanas > [aria-current] {
+  border-bottom-color: currentcolor;
+  color: var(--texto);
+}
+
+.be-ficha__que-viene {
+  height: 20rem;
+  border-radius: var(--be-radio);
+}
+
+@media (max-width: 47.5em) {
+  .be-ficha__donde {
+    display: grid;
+    justify-content: stretch;
+  }
+
+  .be-ficha__pestanas {
+    gap: 1.25rem;
+  }
+}

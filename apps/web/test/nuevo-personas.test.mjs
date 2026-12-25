@@ -25,7 +25,7 @@ const D = await import('../../../packages/domain/dist/index.js');
 
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-const PANTALLA = readdirSync(new URL('../src/app/nuevo/personas/', import.meta.url)).map((a) => ({ archivo: a, codigo: sinComentarios(leer(`app/nuevo/personas/${a}`)) }));
+const PANTALLA = readdirSync(new URL('../src/app/nuevo/personas/', import.meta.url)).filter((a) => /\.tsx?$/.test(a)).map((a) => ({ archivo: a, codigo: sinComentarios(leer(`app/nuevo/personas/${a}`)) }));
 const codigoDe = (archivo) => PANTALLA.find((p) => p.archivo === archivo).codigo;
 
 // ─── Una muestra chica, con la forma que devuelve la API ──────────────────────────────────────

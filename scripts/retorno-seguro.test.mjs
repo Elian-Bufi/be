@@ -120,6 +120,14 @@ test('la versión nueva: vuelve a la persona abierta, sin lo que se filtraba', (
   for (const valor of ['/nuevo/personas?persona=ana', `/nuevo/personas?receta=${UUID}`, `/nuevo/personas?persona=${UUID}&area=nutricion`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
 });
 
+test('la versión nueva: vuelve a la ficha, a la misma pestaña y a la misma vista', () => {
+  const ficha = '/nuevo/personas/ficha';
+  for (const valor of [`${ficha}?id=${UUID}`, `${ficha}/nutricion?id=${UUID}&vista=plan`, `${ficha}/entrenamiento?id=${UUID}&vista=trabajo`, `${ficha}/antropometria?id=${UUID}&vista=fotos`, `${ficha}/revisiones?id=${UUID}&vista=bitacora`, `${ficha}?id=${UUID}&desde=2026-10-01&hasta=2026-12-20`]) assert.equal(destinoSeguro(valor), valor);
+  assert.equal(retornoDeLaPagina(`${ficha}/nutricion/`, `?id=${UUID}&vista=registros&dia=2026-12-20`, ficha), `${ficha}/nutricion?id=${UUID}&vista=registros`);
+  assert.equal(retornoDeLaPagina('/nuevo/mesa/comidas/', `?id=${UUID}&plan=${UUID}`, '/nuevo/personas'), `/nuevo/mesa/comidas?id=${UUID}`, 'la mesa sigue el borrador de esa persona');
+  for (const valor of [ficha, `${ficha}?id=carolina`, `${ficha}?persona=${UUID}`, `${ficha}/nutricion?id=${UUID}&vista=inventada`, `${ficha}/recetas?id=${UUID}`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
+});
+
 test('sin un retorno pedido, el profesional entra a su espacio y el resto a su Inicio (DL-025, 2026-10-17; DL-211, 2026-12-02)', () => {
   assert.equal(inicioPropio(['PROFESSIONAL_WORKSPACE']), '/pro');
   assert.equal(inicioPropio(['OTRA', 'PROFESSIONAL_WORKSPACE']), '/pro');

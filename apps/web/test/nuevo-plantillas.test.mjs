@@ -812,6 +812,12 @@ const FUENTES = readdirSync(RAIZ, { recursive: true, encoding: 'utf8' })
   .filter((a) => /\.tsx?$/.test(a))
   .map((archivo) => ({ archivo, codigo: readFileSync(new URL(archivo, RAIZ), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1') }));
 
+/** Todas las hojas de estilo: la de siempre (`nuevo.css`) y la de cada parte, que va al lado de su página. */
+const HOJAS = readdirSync(RAIZ, { recursive: true, encoding: 'utf8' })
+  .map((a) => a.replaceAll('\\', '/'))
+  .filter((a) => a.endsWith('.css'))
+  .map((archivo) => ({ archivo, css: readFileSync(new URL(archivo, RAIZ), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
+
 test('nada del sistema operativo a la vista: ni sus listas, ni sus carteles, ni sus ventanas', () => {
   for (const { archivo, codigo } of FUENTES) assert.doesNotMatch(codigo, /\stitle=|<select\b|<abbr\b|<datalist\b|\b(?:alert|confirm|prompt)\(/, archivo);
 });
@@ -906,7 +912,7 @@ test('el editor se abre desde la página: si se corta la red, cerrar la ventana 
 });
 
 test('cada clase que se usa tiene su estilo, y ningún estilo quedó sin uso', () => {
-  const css = readFileSync(new URL('nuevo.css', RAIZ), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = HOJAS.map((h) => h.css).join('\n');
   const conEstilo = new Set([...css.matchAll(/\.(be-[a-z0-9_-]+)/g)].map((m) => m[1]));
   // Con qué nombre se guarda algo en el navegador no es una clase.
   const pantallas = FUENTES.filter((f) => f.archivo.endsWith('.tsx')).map((f) => f.codigo.replace(/const CLAVE_\w+ = '[^']*';/g, ''));
@@ -916,4 +922,27 @@ test('cada clase que se usa tiene su estilo, y ningún estilo quedó sin uso', (
   const conVariante = queDice(/(?<![\w/-])(be-[a-z0-9_-]+--)\$\{/g);
   assert.deepEqual([...conEstilo].filter((c) => !usadas.has(c) && !conVariante.some((v) => c.startsWith(v))), [], 'estilos sin uso');
   assert.deepEqual([...usadas].filter((c) => !conEstilo.has(c)), [], 'clases sin estilo');
+});
+
+test('cada parte tiene su hoja de estilo: la importa ella, no escribe colores y no toca las clases de las demás', () => {
+  const bloqueDe = (c) => /^be-[a-z0-9]+/.exec(c)[0];
+  const deLaBase = new Set([...HOJAS.find((h) => h.archivo === 'nuevo.css').css.matchAll(/\.(be-[a-z0-9_-]+)/g)].map((m) => bloqueDe(m[1])));
+  const deQuien = new Map();
+  for (const { archivo, css } of HOJAS) {
+    if (archivo === 'nuevo.css') continue;
+    const [, carpeta, nombre] = /^(.*\/)([^/]+)$/.exec(archivo);
+    assert.ok(FUENTES.some((f) => f.archivo.startsWith(carpeta) && f.codigo.includes(`import './${nombre}';`)), `${archivo}: nadie la importa al lado`);
+    assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i, `${archivo}: los colores van en tokens.css`);
+    // Lo que define una hoja: la primera clase de cada selector. Lo de la base se puede acomodar adentro de lo propio, no cambiar suelto.
+    for (const [, selectores] of css.matchAll(/(?:^|[{};])\s*([^{};@]*\.be-[^{};@]*)\{/g)) {
+      for (const s of selectores.split(',')) {
+        const primera = /\.(be-[a-z0-9_-]+)/.exec(s)?.[1];
+        if (!primera) continue;
+        const bloque = bloqueDe(primera);
+        assert.ok(!deLaBase.has(bloque), `${archivo}: «${s.trim()}» es de nuevo.css`);
+        if (!deQuien.has(bloque)) deQuien.set(bloque, archivo);
+        assert.equal(deQuien.get(bloque), archivo, `«${bloque}» está en dos hojas`);
+      }
+    }
+  }
 });

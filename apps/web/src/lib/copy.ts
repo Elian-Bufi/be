@@ -56,6 +56,13 @@ const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/nuevo/alimentos',
   '/nuevo/recetas',
   '/nuevo/personas',
+  '/nuevo/personas/ficha',
+  '/nuevo/personas/ficha/nutricion',
+  '/nuevo/personas/ficha/entrenamiento',
+  '/nuevo/personas/ficha/antropometria',
+  '/nuevo/personas/ficha/revisiones',
+  '/nuevo/mesa/comidas',
+  '/nuevo/mesa/entrenamiento',
 ]);
 /** El nombre del parámetro con el identificador, si no es `id`: «Mis recetas» abre una receta con `?receta=` (DL-119). */
 const PARAMETRO_DEL_ID: Readonly<Record<string, string>> = { '/pro/recipes': 'receta', '/pro/templates/training': 'preparacion', '/nuevo/plantillas': 'plantilla', '/nuevo/plantillas/comidas': 'plantilla', '/nuevo/ejercicios': 'ejercicio', '/nuevo/alimentos': 'alimento', '/nuevo/recetas': 'receta', '/nuevo/personas': 'persona' };
@@ -75,6 +82,11 @@ const VISTAS_DEL_RETORNO: Readonly<Record<string, ReadonlySet<string>>> = {
   '/pro/advisees/forms': new Set(['solicitudes']),
   // DL-191: una receta del Recetario de BE se abre con `?receta=…&vista=recetario`.
   '/pro/recipes': new Set(['recetario']),
+  // La ficha de la versión nueva (`personas/ficha/rutas.ts`): la primera vista de cada pestaña no va en la dirección.
+  '/nuevo/personas/ficha/nutricion': new Set(['plan', 'registros']),
+  '/nuevo/personas/ficha/entrenamiento': new Set(['trabajo', 'plan', 'registros']),
+  '/nuevo/personas/ficha/antropometria': new Set(['tomas', 'calculos', 'fotos']),
+  '/nuevo/personas/ficha/revisiones': new Set(['bitacora']),
 };
 const DIAS_DE_UN_ATAJO: ReadonlySet<string> = new Set(['7', '30', '90', '365']);
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
