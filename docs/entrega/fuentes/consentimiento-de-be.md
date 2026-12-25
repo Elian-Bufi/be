@@ -22,7 +22,7 @@
 ### Para qué sirve
 
 - **Para las personas que ya usan BE**, sean conocidos, familia o casos reales, mientras dura la etapa de prueba y la tesis.
-- **Cubre un hueco:** hoy la app y la web muestran textos marcados como «de demostración», y los textos para el uso real están escritos pero sin publicar hasta que un abogado los valide (DL-028 y DL-169). Mientras tanto, **este consentimiento es el que vale** para las personas reales, y lo que la persona acepta en la app es la parte técnica: qué comparte, con quién y desde cuándo.
+- **Cubre un hueco:** hoy la app y la web muestran textos marcados como «de demostración», y los textos para el uso real están escritos pero sin publicar hasta que un abogado los valide (DL-028 y DL-169). Mientras tanto, **este texto, como borrador declarado, es el que usamos** con las personas reales, y lo que la persona acepta en la app es la parte técnica: qué comparte, con quién y desde cuándo.
 - **No reemplaza** al consentimiento por área de la app: lo complementa. La persona sigue eligiendo en la app qué ve cada profesional, y lo retira en «Quién ve qué».
 
 ### Las tres versiones
@@ -56,11 +56,11 @@
 
 *Lo que la persona lee y acepta. Escrito para ella, en segunda persona.*
 
-> **La idea clave.** Tres decisiones separadas: **leíste la información**, **aceptás que BE trate tus datos de salud** y, si querés, **aceptás los servicios de EE. UU.** para entrar con Google y recibir avisos. Ninguna casilla viene marcada.
+> **La idea clave.** Cuatro casillas, cada una una decisión distinta: **leíste la información**, **aceptás que BE trate tus datos de salud** y, si querés, **aceptás los servicios de EE. UU.** para entrar con Google y recibir avisos y **que se usen datos tuyos disociados en la tesis**. Ninguna casilla viene marcada.
 
 **Consentimiento informado para usar BE · Versión 2026-12-a · Vigente desde [A COMPLETAR: fecha de publicación]**
 
-Este texto te explica qué datos tuyos guarda BE, para qué, quién los ve, dónde están y cómo podés retirarlos. Leelo con tiempo: al final hay tres casillas, y cada una es una decisión distinta. Si algo no se entiende, preguntá antes de aceptar.
+Este texto te explica qué datos tuyos guarda BE, para qué, quién los ve, dónde están y cómo podés retirarlos. Leelo con tiempo: al final hay cuatro casillas, y cada una es una decisión distinta. Si algo no se entiende, preguntá antes de aceptar.
 
 ## 1.1 Quién es responsable de tus datos
 

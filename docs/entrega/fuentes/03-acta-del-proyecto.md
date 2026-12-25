@@ -99,6 +99,8 @@ Una vez que la persona aceptó el vínculo y autorizó el área, el trabajo entr
 
 Mirar los datos no es revisar. Una revisión registra la evidencia, la interpretación, el resultado, el fundamento y la próxima acción, y su resultado es uno de seis. Con eso, la próxima vez que alguien mire la historia sabe qué se decidió y por qué.
 
+Y la revisión no se queda en el website. El profesional se la presenta a la persona con los gráficos de su propia historia: la presentación para la consulta, el PDF para mandar y las imágenes para WhatsApp. La persona ve el trabajo y la lectura que hay detrás de cada ajuste, y eso eleva el valor que percibe del seguimiento.
+
 ![Figura 7: Los seis resultados de una revisión y lo que cada uno hace con el plan](la-arma-la-herramienta)
 
 ## 1.7 Qué ve cada uno
@@ -279,7 +281,7 @@ flowchart LR
 
 - **MONOLITO MODULAR.** Una operación de salud es completa o no ocurre, sin coordinar transacciones entre servicios. Lo elegimos por el tamaño del equipo, la escala esperada y las operaciones atómicas entre áreas; puede separarse si eso cambia.
 
-- **REGLAS EN LA BASE.** Claves foráneas sin borrado en cascada, índices únicos parciales y disparadores: la historia no se puede romper ni desde fuera de la API.
+- **REGLAS EN LA BASE.** Claves foráneas sin borrado en cascada (con una sola excepción, de configuración: la elección de un conjunto de gráficos), índices únicos parciales y disparadores: la historia no se puede romper ni desde fuera de la API.
 
 - **REACT NATIVE CON EXPO.** Una app nativa para Android con el mismo lenguaje que el resto, y el mismo código como base para iPhone.
 
@@ -308,33 +310,68 @@ flowchart LR
 - **El trabajo entre áreas:** nutrición y entrenamiento se piensan cada vez más juntos, y hoy se coordinan por mensajería.
 - **La protección de los datos de salud:** la Ley 25.326 los trata como datos sensibles y pide consentimiento. Una herramienta que lo resuelve en su diseño le ahorra ese trabajo al profesional.
 
+**Un segundo frente, a futuro: las instituciones.** El profesional al que apuntamos no trabaja aislado: muchas veces lo hace dentro de un gimnasio, un club, un centro de salud o una empresa. Esas instituciones pueden contratar BE directamente, como servicio, con un plan para instituciones adaptado a cada una. Las candidatas:
+
+- gimnasios y cadenas de gimnasios;
+- clubes y centros deportivos, con sus divisiones y planteles;
+- centros de salud y consultorios con varias especialidades;
+- empresas con programas de bienestar para su personal;
+- centros de alto rendimiento y federaciones;
+- universidades e institutos que forman profesionales de nutrición y de educación física.
+
+La propuesta para instituciones tiene tres servicios, con precios de referencia a validar:
+
+1. **El plan Institución.** Es la misma suscripción, con profesionales sin límite: se cobra por persona activa, al precio de lista (ARS 4.000 por mes con un área y 7.000 con las dos) y con un descuento escalonado por cantidad de personas. Hay un mínimo de 50 personas y una sola factura para toda la institución. Cada profesional sigue trabajando con sus propias personas, como hoy: la institución no reparte un grupo común de personas entre sus profesionales, solo paga por todas juntas.
+2. **La implementación a medida.** Es un pago único de unos ARS 400.000 por sede, que damos nosotros: el alta de los profesionales, las plantillas de planes adaptadas a la institución, dos encuentros de capacitación y el acompañamiento del primer mes.
+3. **El acompañamiento completo, con equipo propio.** Es para la institución que no tiene profesionales, como una empresa con un programa de bienestar. Se cotiza según las áreas y la frecuencia de consultas.
+
+**Tabla 5 bis.** El plan Institución, por persona y por mes. Cada tramo tiene su precio: nadie paga menos por sumar personas.
+
+| Personas activas | Un área | Las dos áreas |
+| --- | --- | --- |
+| De 1 a 100 (mínimo 50) | ARS 4.000 | ARS 7.000 |
+| De 101 a 300 | ARS 3.400 (15 % menos) | ARS 5.950 |
+| Más de 300 | ARS 3.000 (25 % menos), o a convenir | ARS 5.250 |
+
+Por ejemplo, un gimnasio con 200 personas en Entrenamiento paga una vez la implementación, unos ARS 400.000, y después ARS 740.000 por mes: 100 personas a 4.000 y 100 a 3.400.
+
+Para ofrecerlo hace falta construir tres cosas:
+
+- una cuenta de institución que agrupe la facturación de sus profesionales (los vínculos siguen siendo de cada profesional con cada persona);
+- una vista de coordinación que nunca muestre datos de salud sin el permiso de la persona (la regla de hoy no cambia);
+- un convenio de tratamiento de datos con cada institución.
+
+Es una línea para después del piloto con profesionales, con una o dos instituciones de prueba, por ejemplo en el segundo semestre de 2027. No forma parte del alcance ni de los números de esta entrega: el punto de equilibrio del análisis de viabilidad (24) está calculado sin ella.
+
 **Cómo se cobra.** Una suscripción mensual por profesional; la persona no paga. El precio de lista está definido: ARS 40.000 por mes en Nutrición o en Entrenamiento y 70.000 las dos juntas, cada 10 personas activas, con Antropometría incluida, como precio final (BE factura como monotributista, así que no suma IVA). Las promociones se validan en el piloto. El detalle está en el análisis de viabilidad (24).
 
 # 9. Comparación con la competencia
 
-*Nueve plataformas relevadas en sus páginas públicas, con la fecha de consulta.*
+*Once productos relevados en sus páginas públicas, con la fecha de consulta: los nueve que un profesional podría elegir en lugar de BE y dos referentes del rubro.*
 
-- **9** plataformas relevadas: Para profesionales de entrenamiento, nutrición y salud.
-- **9 de 9** tienen app o portal: Para la persona.
-- **49–69** dólares por mes: Para 20 personas, en las plataformas internacionales.
+- **11** productos relevados: Entrenamiento, nutrición, salud y dos referentes, Cronometer y Kahunas.
+- **Ninguno** documenta medidas, ingesta y cargas en el mismo eje del tiempo: Ni convierte la revisión en algo que la persona ve.
+- **USD 20 M** por año factura Trainerize: El líder en entrenamiento. El mercado existe y paga.
 
-*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda y páginas de precios (20/10, 12/11 y 13/11/2026). Detalle y fuentes en el archivo 22.*
+*Fuente: Relevamiento propio sobre sitios oficiales, centros de ayuda, tiendas de apps y prensa, con la información actualizada. Detalle y fuentes en el archivo 22.*
 
-> **Lo que distingue a BE.** Lo que suma BE es **la historia de la persona entre áreas**: planes con versiones unidas a lo que pasó, comparativas en el tiempo y la continuidad cuando cambia de profesional, con su permiso como condición.
+> **Lo que distingue a BE.** Los líderes ganan en amplitud: app para iOS, turnos, cobros, integraciones y años de mercado. BE compite en **el seguimiento en el tiempo**, que es justamente de lo que más se quejan sus usuarios, y en tres puntos no encontramos a nadie que lo haga igual: **las áreas en el mismo eje del tiempo**, **la revisión que el profesional le presenta a la persona** (presentación, PDF e imágenes con sus propios gráficos) y **cada versión del plan unida a lo registrado**.
 
-**Tabla 6.** Cinco de los nueve productos relevados, frente a BE.
+**Tabla 6.** Cinco de los once productos relevados, frente a BE.
 
 | Aplicación | Lo que ofrece, según sus páginas | Frente a BE |
 | --- | --- | --- |
-| Nutrium | Gestión de pacientes para nutricionistas, app para el cliente, planes y antropometría | No se encontró evidencia pública de que la persona decida el acceso por área: lo decide el profesional |
-| Healthie | Plataforma para profesionales de la salud, con portal del cliente, trabajo en equipo y planes que se conservan al desactivarse | Se acerca en el historial de planes; el acceso lo administra la cuenta del profesional |
-| Practice Better | Gestión de consultorio, protocolos y portal del cliente; un protocolo publicado no se edita | Se acerca en las versiones; no se encontró evidencia pública de permisos por área en manos de la persona |
-| ABC Trainerize | Entrenamiento y hábitos para entrenadores, con app para el cliente | Su ayuda indica que no admite varios profesionales sobre un mismo cliente |
-| MediFlow (Argentina) | Gestión para profesionales de la salud, con la última versión publicada visible para el paciente | No se encontró evidencia pública de control del acceso por parte del paciente |
+| ABC Trainerize | Entrenamiento y hábitos para entrenadores, con app para el cliente; el líder del rubro | Un gráfico por métrica; sus usuarios piden desde 2016 un informe que junte su progreso. BE lo cruza en un mismo eje |
+| Kahunas | El circuito de revisiones periódicas más completo, con dos profesionales por persona | Su revisión se queda del lado del profesional; en BE la persona la ve, con sus propios gráficos |
+| Cronometer Pro | El registro de nutrición más preciso, con dos variables en un mismo gráfico | Cruza nutrición y cuerpo, sin las cargas de entrenamiento; BE junta las tres áreas |
+| Nutrium | Gestión de pacientes para nutricionistas, app para el cliente, planes y antropometría | Da un PDF de mediciones, no de una revisión; no une cada versión del plan a lo registrado |
+| MediFlow (Argentina) | Gestión para profesionales de la salud, con antropometría ISAK y Kerr, gratis y en pesos | A la par en antropometría; guarda versiones del plan, pero la persona no registra bajo cada una |
 
-*Fuente: Páginas públicas de cada producto, relevadas el 20/10/2026. Detalle y fuentes en el archivo 22.*
+*Fuente: Páginas públicas de cada producto. Detalle y fuentes en el archivo 22.*
 
-BE no es el único producto que integra áreas ni el único que cuida los datos. Que esta combinación no aparezca en los nueve productos es una inferencia a partir de lo publicado, no una prueba de que no exista.
+**Lo que no es un diferencial.** Que la persona autorice a cada profesional por área, y pueda retirar el permiso, es lo que piden la Ley 25.326 y la Ley 26.529. BE lo cumple, pero no lo contamos como ventaja: es la condición para operar.
+
+**Cómo les va.** El rubro tiene inversión y crece: Trainerize es de ABC Fitness y publicó USD 20 millones de ingresos anuales; Practice Better recibió USD 27 millones de inversión, Healthie USD 23 millones y Nutrium EUR 16,8 millones. No les ganamos en amplitud, pero el mercado paga, y pide justo lo que BE hace en profundidad.
 
 # 10. Roles del equipo y responsabilidades
 
@@ -346,10 +383,10 @@ BE no es el único producto que integra áreas ni el único que cuida los datos.
 | --- | --- |
 | Integrante | Elián Gastón Bufi |
 | Responsabilidades | Todas: el análisis y la especificación, el diseño de la experiencia, la arquitectura, el desarrollo de la API, el website y la app, las pruebas, el despliegue y la documentación |
-| Experiencia en la temática | Trabaja como coach: acompaña a personas en nutrición y entrenamiento, de forma presencial y en línea. Conoce de primera mano cómo se arma un plan, cómo se sigue y dónde se pierde la información |
+| Experiencia en la temática | Trabajo como coach: acompaño a personas en nutrición y entrenamiento, de forma presencial y en línea. Conozco de primera mano cómo se arma un plan, cómo se sigue y dónde se pierde la información |
 | Formación técnica | Bases de datos relacionales, diseño orientado a objetos y desarrollo web, de la carrera; además, TypeScript, NestJS, Next.js, React Native y Expo, Prisma y PostgreSQL avanzado, integración continua, despliegue en la nube y publicación de una app de Android |
 
-**De dónde salen los requisitos.** De tres fuentes: la experiencia de acompañar como coach a personas en nutrición y entrenamiento; los métodos y protocolos publicados de cada área, que cada cálculo cita y entre los que el profesional elige, y los perfiles de diseño del mapa de empatía (20) y del buyer persona (21), escritos como hipótesis que confirma el piloto. Antes de especificar no hubo entrevistas formales con profesionales: son el primer paso del piloto (19, plan de acción).
+**De dónde salen los requisitos.** De tres fuentes: mi experiencia acompañando como coach a personas en nutrición y entrenamiento; los métodos y protocolos publicados de cada área, que cada cálculo cita y entre los que el profesional elige, y los perfiles de diseño del mapa de empatía (20) y del buyer persona (21), escritos como hipótesis que confirma el piloto. Antes de especificar no hubo entrevistas formales con profesionales: son el primer paso del piloto (19, plan de acción).
 
 El desarrollo se apoyó en asistentes de inteligencia artificial para programar, probar y documentar, siempre con dirección y revisión propias.
 
@@ -357,7 +394,15 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 *Quién paga, cuánto cuesta sostenerlo y qué lo hace crecer.*
 
-**La propuesta de valor.** Para el profesional, preparar cada consulta con la historia completa de la persona, ordenada, comparable entre áreas y con el porqué de cada cambio. Para la persona, saber qué le toca hoy, registrarlo en pocos toques y llevar su historia con ella.
+**La propuesta de valor.** BE le da al profesional lo que hoy arma a mano con chats y planillas: un entorno digital completo, con un website de trabajo para el profesional y una app para sus personas, y la infraestructura para seguir a cada una en el tiempo, analizar su historia y mostrar el valor de su trabajo.
+
+- **Una base técnica de primer nivel.** La historia completa de cada persona en un mismo eje del tiempo: lo indicado, lo registrado, las tomas y el porqué de cada cambio. El profesional llega a cada consulta preparado, sin rearmar nada.
+- **Una app para sus personas, incluida.** Sus personas reciben una app para ver el plan del día, registrar y seguir su evolución. Ofrecer una app propia pasa a ser parte del servicio del profesional, sin desarrollarla ni pagarla aparte: la persona la usa sin costo.
+- **Poder de análisis.** Gráficos que cruzan Nutrición, Entrenamiento y Antropometría, alineados o superpuestos, para ver patrones que en una planilla no aparecen y decidir con la historia a la vista.
+- **Revisiones que se ven.** Cada revisión se convierte en una presentación para la consulta, un PDF para mandar y las imágenes para WhatsApp, con los gráficos de la propia historia de la persona. La lectura del profesional deja de ser invisible: la persona ve qué miró, qué encontró y por qué ajusta, y percibe el valor de lo que paga.
+- **Para la persona, un acompañamiento que se nota.** Sabe qué le toca hoy, lo registra en pocos toques y ve que eso vuelve a ella convertido en explicaciones. Su historia es suya y la lleva con ella si cambia de profesional.
+
+Todo en un solo sistema. El profesional planifica, recibe lo que la persona registra, analiza su evolución, revisa y comunica cada ajuste sin cambiar de herramienta. La persona tiene en un solo lugar su plan del día, su registro y su historia.
 
 **Los ingresos.** Una suscripción mensual del profesional, por bloques de 10 personas activas: ARS 40.000 en Nutrición o en Entrenamiento y 70.000 las dos juntas, con Antropometría incluida, precio final. La persona no paga: es la que hace crecer la historia que el profesional valora.
 

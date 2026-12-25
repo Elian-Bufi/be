@@ -63,7 +63,7 @@ Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerp
 
 # 2. Lo que aporta BE
 
-*Seis razones por las que un profesional trabaja mejor con BE que con mensajes, planillas y documentos sueltos.*
+*Siete razones por las que un profesional trabaja mejor con BE que con mensajes, planillas y documentos sueltos.*
 
 > **La idea clave.** Para preparar una consulta no hace falta rearmar la historia: **ya está ahí**, ordenada, comparable y con su contexto.
 
@@ -78,6 +78,8 @@ Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerp
 - **05 · No empezar de cero.** Si la persona cambia de profesional, su historia sigue con ella, y el nuevo la ve si ella lo autoriza.
 
 - **06 · Más historia, más contexto.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
+
+- **07 · La revisión, a la vista de la persona.** El profesional la presenta con los gráficos de la propia historia: en la consulta, en PDF y en imágenes. La persona ve el trabajo que hay detrás de cada ajuste.
 
 *Figura 3: Lo que BE le aporta al profesional y a la persona.*
 
@@ -112,7 +114,13 @@ La cuenta y la historia son de la persona. Cuando termina un acompañamiento, es
 
 ![Figura 6: Cuando la persona cambia de profesional, su historia sigue con ella](la-arma-la-herramienta)
 
-## 2.5 Cuatro reglas que lo sostienen
+## 2.5 La revisión, a la vista de la persona
+
+La revisión no termina en un cambio de plan. Desde la revisión registrada, el profesional abre la presentación para la consulta, el PDF para mandar por correo y las imágenes para WhatsApp, armados con los gráficos de la propia historia de la persona y con lo que él leyó en ellos: cada hallazgo con su gráfico y sus señales, y la decisión.
+
+Eso cambia cómo se percibe el trabajo. La persona no recibe un plan nuevo sin explicación: ve qué miró su profesional, qué encontró y por qué ajusta. El profesional muestra el valor de su lectura, y lo que la persona registra vuelve a ella convertido en algo que se ve, así que registrar tiene sentido.
+
+## 2.6 Cuatro reglas que lo sostienen
 
 - **01 · La persona decide.** Cada profesional trabaja en su área y solo con el permiso que ella dio. Si lo retira, el corte vale hacia adelante. RF-020 a RF-023
 

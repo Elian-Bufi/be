@@ -26,7 +26,7 @@ Los permisos son la condición legal para todo eso: un profesional no ve nada de
 
 - **184** tablas en trece módulos
 - **364** relaciones, todas dibujadas
-- **0** borrados en cascada
+- **1** borrado en cascada, solo de configuración
 - **131** migraciones del esquema
 
 *Fuente: El esquema de la base, prisma/schema.prisma, y sus migraciones. Se recuentan con el procedimiento del anexo C.*
@@ -120,8 +120,8 @@ El para qué es leer a la persona en el tiempo. Como cada registro apunta a la v
 ![](la-arma-la-herramienta)
 
 > **Texto de la figura:**
-> - Nada se borra en cascada
-> - Todas las claves foráneas son restrictivas: no se puede borrar una fila de la que dependen otras. Cerrar una cuenta suprime lo que corresponde, con fundamento, y deja constancia en `registro_de_supresion`.
+> - La historia no se borra en cascada
+> - 363 de las 364 claves foráneas son restrictivas: no se puede borrar una fila de la que dependen otras. La única en cascada es de configuración: si se borra un conjunto de gráficos, se va la elección que lo usaba. Cerrar una cuenta suprime lo que corresponde, con fundamento, y deja constancia en `registro_de_supresion`.
 > - 31. Cadenas dentro de una tabla
 > - Relaciones de una tabla consigo misma: versiones que apuntan a su predecesora y correcciones que apuntan a la previa.
 > - 121. Los estados tienen nombre
@@ -5245,7 +5245,7 @@ erDiagram
 | --- | --- | --- |
 | Tablas | 184 | Bloques `model` de `prisma/schema.prisma`. |
 | Columnas | 1.671 | Campos escalares de esos modelos (sin las listas de relaciones). |
-| Claves foráneas | 364 | Atributos `@relation(fields: …)`; todas con `onDelete: Restrict`. |
+| Claves foráneas | 364 | Atributos `@relation(fields: …)`; 363 con `onDelete: Restrict` y una con `onDelete: Cascade` (`eleccion_de_conjunto_de_graficos.conjunto_id`). |
 | Entre módulos | 203 | Claves cuya tabla y cuya referencia están en módulos distintos. |
 | Llegan a Identidad y acceso | 141 | Claves entre módulos cuya referencia es una tabla del módulo 01. |
 | Relaciones uno a uno | 76 | Claves cuya columna es única. |
