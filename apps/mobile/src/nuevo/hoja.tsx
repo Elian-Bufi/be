@@ -3,6 +3,7 @@
  *
  * - Se cierra con su botón, tocando afuera o con «atrás» del teléfono. Nunca escribe nada al cerrarse.
  * - No pasa del 80 % del alto: si lo de adentro es más largo, se desplaza adentro de la hoja.
+ * - Con `pie`, los botones quedan fijos abajo, a la vista desde que se abre (DL-246): un texto largo nunca los deja al fondo.
  * - Abajo deja el lugar de la barra del sistema (Android dibuja de borde a borde).
  * - Con el teclado abierto se corre hacia arriba: se ve lo que se escribe.
  * - Con «reducir movimiento», aparece sin deslizarse.
@@ -27,6 +28,7 @@ export function Hoja({
   alCerrar,
   textoDeCerrar = 'Cerrar',
   paraLeer,
+  pie,
   children,
 }: {
   readonly visible: boolean;
@@ -38,6 +40,8 @@ export function Hoja({
   readonly textoDeCerrar?: string;
   /** Si la hoja aparece sin que la persona la haya pedido (una pregunta): lo que se anuncia al abrirse. */
   readonly paraLeer?: string;
+  /** Los botones de la decisión, fijos al pie. Sin él, los botones van al final de lo que se desplaza. */
+  readonly pie?: ReactNode;
   readonly children: ReactNode;
 }) {
   const reducido = useMovimientoReducido();
@@ -53,20 +57,23 @@ export function Hoja({
     <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={alCerrar} onShow={() => (paraLeer ? AccessibilityInfo.announceForAccessibility(paraLeer) : undefined)} accessibilityLabel={paraLeer ?? titulo} statusBarTranslucent>
       <KeyboardAvoidingView style={estilos.fondo} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
         <Pressable style={estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" aria-hidden tabIndex={-1} />
-        <ScrollView style={[estilos.hoja, { maxHeight: Math.round(height * 0.8) }]} contentContainerStyle={[estilos.contenido, { paddingBottom: bottom + 32 }]} accessibilityViewIsModal keyboardShouldPersistTaps="handled">
-          <View style={estilos.cabeza}>
-            <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
-              {titulo}
-            </Texto>
-            <BotonRedondo icono="cerrar" etiqueta={textoDeCerrar} alTocar={alCerrar} />
-          </View>
-          {nota ? (
-            <Texto clase="nota" color="tenue">
-              {nota}
-            </Texto>
-          ) : null}
-          {children}
-        </ScrollView>
+        <View style={[estilos.hoja, { maxHeight: Math.round(height * 0.8) }]} accessibilityViewIsModal>
+          <ScrollView style={estilos.lista} contentContainerStyle={[estilos.contenido, { paddingBottom: pie ? ESPACIO.normal : bottom + 32 }]} keyboardShouldPersistTaps="handled">
+            <View style={estilos.cabeza}>
+              <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
+                {titulo}
+              </Texto>
+              <BotonRedondo icono="cerrar" etiqueta={textoDeCerrar} alTocar={alCerrar} />
+            </View>
+            {nota ? (
+              <Texto clase="nota" color="tenue">
+                {nota}
+              </Texto>
+            ) : null}
+            {children}
+          </ScrollView>
+          {pie ? <View style={[estilos.pie, { paddingBottom: bottom + ESPACIO.normal }]}>{pie}</View> : null}
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -75,8 +82,10 @@ export function Hoja({
 const estilos = estilosPorTema((C) => ({
   fondo: { flex: 1, justifyContent: 'flex-end', backgroundColor: C.cortina },
   afuera: { flex: 1 },
+  hoja: { overflow: 'hidden', backgroundColor: C.superficie, borderTopLeftRadius: RADIO.tarjeta, borderTopRightRadius: RADIO.tarjeta, borderTopWidth: 1, borderColor: C.linea },
   // `flexGrow: 0`: una lista que se desplaza crece por defecto y la hoja quedaría más alta que lo que lleva adentro.
-  hoja: { flexGrow: 0, backgroundColor: C.superficie, borderTopLeftRadius: RADIO.tarjeta, borderTopRightRadius: RADIO.tarjeta, borderTopWidth: 1, borderColor: C.linea },
+  lista: { flexGrow: 0, flexShrink: 1 },
+  pie: { gap: ESPACIO.chico, paddingHorizontal: MARGEN, paddingTop: ESPACIO.medio, borderTopWidth: 1, borderTopColor: C.suave },
   contenido: { padding: MARGEN, gap: ESPACIO.medio },
   cabeza: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ESPACIO.chico },
   titulo: { flex: 1 },

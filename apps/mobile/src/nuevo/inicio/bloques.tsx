@@ -41,17 +41,16 @@ import { actividadDeInicio, medidaDeInicio, seDibujaParaResponder } from '../../
 import { useLecturaRecordada, type LecturaRecordada } from '../../lecturas';
 import { leerPendientes, medidaDestacada, PENDIENTES_EN_INICIO, type ActividadDeEntrenamiento } from '../../lecturas-de-inicio';
 import { leerMiEvolucion } from '../../lecturas-de-las-zonas';
-import { marcaEnPerfil } from '../../marca-de-perfil';
 import type { Ir } from '../../navegacion';
 import { marcaDeCompletarTusDatos } from '../../pantallas/inicio-datos-del-perfil';
 import { pasosQueFaltan, type PasoQueFalta } from '../../pasos-del-acceso';
-import { paraResponder, type FilaParaResponder } from '../../perfil';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
 import { Boton } from '../boton';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { usePedidoEnLaCabecera } from '../pedido-en-la-cabecera';
+import { FilasParaResponder, useParaResponder } from '../perfil/para-responder';
 import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
@@ -106,47 +105,12 @@ export function SinActualizar({ visible, reintentar }: { visible: boolean; reint
 
 // ─── Para responder ─────────────────────────────────────────────────────────────────────────────
 
-interface FilaLista {
-  readonly clave: string;
-  readonly titulo: string;
-  readonly detalle: string;
-  readonly abrir: (() => void) | null;
-  readonly icono: 'informacion' | 'habitos';
-}
-
-function filaLista(f: FilaParaResponder, ir: Ir, sinA3: boolean): FilaLista {
-  const clave = `${f.tipo}:${f.id}`;
-  if (f.tipo === 'formulario') {
-    const base = `${f.quien} · ${diaDe(f.desde)}${f.paraConfirmar ? ` · ${COPY_FORMULARIOS_V2.apk.paraConfirmar}` : ''}`;
-    // Lo que no se puede responder por ahora se dice: la fila no lleva a una acción que no se puede hacer.
-    return { clave, titulo: f.titulo, detalle: f.respondable ? base : `${base} · ${COPY_FORMULARIOS.yaNoSePuedeResponder}`, abrir: f.respondable && !sinA3 ? () => ir({ nombre: 'mi-solicitud', id: f.id }) : null, icono: 'informacion' };
-  }
-  if (f.tipo === 'pedido-de-habitos') return { clave, titulo: COPY_HABITOS.apk.pedidoDe(f.quien, f.area), detalle: diaDe(f.desde), abrir: () => ir({ nombre: 'mis-habitos' }), icono: 'habitos' };
-  return { clave, titulo: COPY_HABITOS.apk.nuevoPregunta(f.quien), detalle: T.misHabitos, abrir: () => ir({ nombre: 'mis-habitos' }), icono: 'habitos' };
-}
-
-function FilasParaResponder({ filas }: { filas: readonly FilaLista[] }) {
-  return (
-    <View>
-      {filas.map((f) => (
-        <Renglon key={f.clave} titulo={f.titulo} detalle={f.detalle} alTocar={f.abrir ?? undefined} antes={<Icono nombre={f.icono} tamano={20} color="senal" />} />
-      ))}
-    </View>
-  );
-}
-
 export function ParaResponder({ token, sesionPerdida, ir }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
   const pendientes = useLecturaRecordada(token, 'inicio-pendientes', useCallback(() => leerPendientes(api, token), [token]), sesionPerdida);
-  const habitos = useLecturaRecordada(token, 'mis-habitos', useCallback(() => api.misHabitos(token), [token]), sesionPerdida);
-  const pedidos = useLecturaRecordada(token, 'pedidos-de-acceso', useCallback(() => api.pedidosDeAccesoAMisHabitos(token), [token]), sesionPerdida);
-  // Solo con las tres lecturas confirmadas se afirma qué hay (o que no hay nada).
   const p = pendientes.r?.ok ? pendientes.r.datos : null;
-  const filas = p && habitos.r?.ok && pedidos.r?.ok ? paraResponder(p.pendientes, habitos.r.datos.data, pedidos.r.datos.data) : undefined;
-  useEffect(() => {
-    if (filas) marcaEnPerfil.fijar(filas);
-  }, [filas]);
+  const filas = useParaResponder({ token, sesionPerdida, ir, formularios: p ? { lista: p.pendientes, sinA3: p.sinA3 } : null });
   const seDibuja = filas !== undefined && p !== null && seDibujaParaResponder(filas);
-  const listas = seDibuja ? filas.map((f) => filaLista(f, ir, p.sinA3)) : [];
+  const listas = seDibuja ? filas : [];
   const cuenta = seDibuja ? (p.hayMas ? T.masDe(PENDIENTES_EN_INICIO) : numero(filas.length)) : '';
   // En la cabecera: con uno solo, lleva directo a eso; con varios, abre la lista.
   const [hoja, setHoja] = useState(false);
@@ -168,7 +132,7 @@ export function ParaResponder({ token, sesionPerdida, ir }: { token: string; ses
   if (!seDibuja) return null;
   return (
     <Seccion titulo={T.paraResponder} alLado={<Cuenta texto={cuenta} />}>
-      {p.sinA3 ? <SinA3 texto={COPY_FORMULARIOS.necesitaA3} ir={ir} /> : null}
+      {p.sinA3 && p.pendientes.length > 0 ? <SinA3 texto={COPY_FORMULARIOS.necesitaA3} ir={ir} /> : null}
       <FilasParaResponder filas={listas} />
       <SinActualizar visible={pendientes.sinActualizar} reintentar={() => void pendientes.cargar()} />
       <Hoja visible={hoja} titulo={T.paraResponder} alCerrar={() => setHoja(false)}>

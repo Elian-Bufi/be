@@ -65,6 +65,8 @@ const PRESTADO = {
   // Las fotos de chequeo: la captura con su guía de pose, y con quién se comparten (los permisos se pasan todos juntos).
   '../compartir': ['CompartirLasFotosDeChequeo'],
   '../pantallas/fotos-de-chequeo': ['NuevoChequeo'],
+  // La foto de Perfil: la hoja de «Cámara», «Galería» y «Quitar».
+  '../foto-de-perfil': ['FotoDePerfilEditable'],
 };
 
 /**
@@ -73,11 +75,12 @@ const PRESTADO = {
  * una comida se registra con el mismo comando en las dos.
  */
 const COMPARTIDO = {
-  '../apariencia': ['useApariencia'],
+  '../apariencia': ['NOMBRE_DEL_TEMA', 'useApariencia'],
   '../barra-de-zonas': ['useTecladoAbierto'],
   '../cabecera': ['TEXTO_DE_LA_AYUDA'],
   '../compartir': ['marcaDeLaTarjeta'],
   '../dialogo-de-repeticiones': ['EstadoDelDialogoDeRepeticiones'],
+  '../foto-de-perfil': ['useFotoDePerfil'],
   '../guia-en-la-pantalla': ['useGuiaVigente'],
   // La familia de íconos es una sola: la nueva la dibuja con su propio componente (nuevo/icono.tsx).
   '../icono': ['DibujoDeIcono', 'NombreDeIcono'],
@@ -102,6 +105,8 @@ const COMPARTIDO = {
   '../pantallas/sustituir-ejercicio': ['zonaPrincipalDe'],
   '../registro-de-comidas': ['ahoraEnElServidor', 'rectificarCantidades', 'registrarComida'],
   '../titulo-en-la-cabecera': ['TituloCompartido', 'useTituloDeLaCabecera', 'useTituloFijo'],
+  // La versión y los colores se eligen también desde el Perfil nuevo, con la misma preferencia guardada.
+  '../version-de-la-app': ['TEXTOS_DE_LA_VERSION', 'useVersion'],
 };
 
 test('las piezas nuevas no se pintan con la paleta ni los estilos de siempre', () => {
@@ -143,14 +148,14 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
     return m[1].split(',').map((p) => p.trim().split(':')[0].trim()).filter(Boolean).sort();
   };
   const deSiempre = piezas(APP, 'const MARCO_DE_SIEMPRE');
-  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePlanActual', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'lugarDelContenido']);
+  assert.deepEqual(deSiempre, ['AnfitrionDePreguntas', 'BarraDeZonas', 'Cabecera', 'DesvanecidoDeLaCabecera', 'FilaFijaDeLaSesion', 'FondoDeLaApp', 'FundidoSobreLaBarra', 'PantallaDeComidaDiferente', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeFotosDeChequeo', 'PantallaDeHoy', 'PantallaDeInicio', 'PantallaDeMiEvolucion', 'PantallaDeOpcionDeComida', 'PantallaDePerfil', 'PantallaDePlanActual', 'PantallaDeQuienVeQue', 'PantallaDeRegistroNutricional', 'PantallaDeRegistros', 'PantallaDeSesion', 'PantallaDeVinculo', 'lugarDelContenido']);
   assert.deepEqual(piezas(codigo(join(NUEVO, 'marco.ts')), 'export const MARCO_NUEVO'), deSiempre);
   // El juego nuevo, solo con la versión nueva a la vista y la sesión abierta; con cualquier otra cosa, el de siempre.
   assert.match(APP, /const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion \? MARCO_NUEVO : MARCO_DE_SIEMPRE;/);
-  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo \} = marco;/);
+  assert.match(APP, /const \{ AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo \} = marco;/);
   // Cada pantalla pasada se dibuja una sola vez, con la pieza del juego elegido.
   assert.equal((APP.match(/<PantallaDeInicio /g) ?? []).length, 1);
-  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo']) {
+  for (const p of ['PantallaDeSesion', 'PantallaDeHoy', 'PantallaDePlanActual', 'PantallaDeRegistros', 'PantallaDeRegistroNutricional', 'PantallaDeOpcionDeComida', 'PantallaDeComidaDiferente', 'PantallaDeMiEvolucion', 'PantallaDeFotosDeChequeo', 'PantallaDePerfil', 'PantallaDeQuienVeQue', 'PantallaDeVinculo']) {
     assert.equal((APP.match(new RegExp(`<${p}\\s`, 'g')) ?? []).length, 1, p);
   }
   // Las piezas se eligen antes de usarlas, y el armado no pregunta por la versión en ningún otro lado.

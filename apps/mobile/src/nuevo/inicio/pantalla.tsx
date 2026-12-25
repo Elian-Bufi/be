@@ -19,7 +19,7 @@
  */
 import { COPY_ENTRENAMIENTO, COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, numero, type RegistroDeComida } from '@be/domain';
 import { useCallback, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
-import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { api } from '../../api';
 import { useAyudaDeLaPantalla } from '../../ayuda-en-la-cabecera';
 import { barritasDelDia, objetivoDelDia } from '../../barritas-del-dia';
@@ -47,6 +47,7 @@ import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { recordarCuando } from '../nutricion/distinta';
 import { EstadoDeNutricion, estadoDeNutricion, type HoyConOpciones as Hoy } from '../nutricion/estado';
+import { usePedidoVigente } from '../pedido-en-la-cabecera';
 import { Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, MARGEN, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
@@ -156,7 +157,11 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     setOtroDia(dia === hoy ? null : dia);
     mirar(null);
   };
-  useTituloFijo(`${enMayuscula(diaDeLaSemana(fecha))} ${numeroDelDia(fecha)}`, true);
+  // En un teléfono angosto, con algo para responder al lado, el día entero no entra: va abreviado («Vie 25»), nunca cortado.
+  const conPedido = usePedidoVigente() !== null;
+  const angosta = useWindowDimensions().width < 400 && conPedido;
+  const nombreDelDia = enMayuscula(diaDeLaSemana(fecha));
+  useTituloFijo(`${angosta ? nombreDelDia.slice(0, 3) : nombreDelDia} ${numeroDelDia(fecha)}`, true);
 
   // Al empezar o seguir una sesión, el lugar se olvida: al volver, el centro es la sesión en curso.
   const irALaSesion: Ir = (ruta) => {

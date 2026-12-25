@@ -23,6 +23,9 @@ import { PantallaDeNutricionNueva } from './nutricion/pantalla';
 import { PantallaDelPlanNueva } from './nutricion/plan';
 import { PantallaDelRegistroNueva } from './nutricion/registro';
 import { PantallaDeRegistrosNueva } from './nutricion/registros';
+import { PantallaDePerfilNueva } from './perfil/pantalla';
+import { PantallaDeUnProfesional } from './perfil/profesional';
+import { PantallaDeQuienVeQueNueva } from './perfil/quien-ve-que';
 import { AnfitrionDePreguntasNuevo } from './preguntas';
 import { PantallaDeSesionNueva } from './sesion/pantalla';
 import { SesionRegistradaNueva } from './sesion/registrada';
@@ -56,6 +59,9 @@ export const MARCO_NUEVO = {
   PantallaDeComidaDiferente: ComidaDiferenteNueva,
   PantallaDeMiEvolucion: PantallaDeEvolucionNueva,
   PantallaDeFotosDeChequeo: PantallaDeFotosNueva,
+  PantallaDePerfil: PantallaDePerfilNueva,
+  PantallaDeQuienVeQue: PantallaDeQuienVeQueNueva,
+  PantallaDeVinculo: PantallaDeUnProfesional,
 } as const;
 
 /**

@@ -101,6 +101,14 @@ const SIN_TEXTO = [
   // Sobre el velo ámbar se escribe con tinta (arriba); el ámbar ahí es del ícono.
   ['el ícono ámbar sobre su velo', 'senal', ['senalVelo', 'fondo']],
   ['la marca de la comida anotada: el tilde sobre su color', 'fondo', 'nutricion2'],
+  // Quién ve qué: el ojo (o el dibujo de cada dato) sobre el color de su área, y el «más» de lo que se puede compartir.
+  ['la marca de quién lo ve, sobre Entrenamiento', 'fondo', 'entrenamiento2'],
+  ['la marca de quién lo ve, sobre Antropometría', 'fondo', 'antropometria2'],
+  ['la marca de quién lo ve, sobre lo que no es de un área', 'fondo', 'tinta'],
+  ['el «más» de lo que se puede compartir', 'tenue', 'fondo'],
+  ['la marca de quién lo ve, contra la página', 'nutricion2', 'fondo'],
+  ['la marca de quién lo ve, contra la página', 'entrenamiento2', 'fondo'],
+  ['la marca de quién lo ve, contra la página', 'antropometria2', 'fondo'],
 ];
 
 /** Lo que acompaña: no lleva información, pero se tiene que ver. [qué, color, sobre qué, piso]. */

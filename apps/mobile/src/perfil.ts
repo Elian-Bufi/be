@@ -52,7 +52,7 @@ export function paraResponder(
  * formulario llega con AV-19, y hasta entonces un formulario saca la marca solo al responderse). TalkBack lo dice en
  * palabras: el punto no es la única señal.
  */
-export function marcaDePerfil(filas: readonly FilaParaResponder[]): { readonly visible: boolean; readonly paraLeer: string | null } {
+export function marcaDePerfil(filas: { readonly length: number }): { readonly visible: boolean; readonly paraLeer: string | null } {
   return filas.length > 0 ? { visible: true, paraLeer: T.hayAlgoParaResponder } : { visible: false, paraLeer: null };
 }
 
