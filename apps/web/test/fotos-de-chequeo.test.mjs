@@ -26,7 +26,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const { chequeosParaElComparador, fotosDeLaRespuesta, fotosQueFaltan, MARGEN_ANTES_DE_VENCER_MS } = await import('../src/lib/fotos-de-chequeo.ts');
-const { LO_RECIEN_LEIDO_VALE_MS, venceLaRuta } = await import('../src/lib/vence-la-ruta.ts');
+const { LO_QUE_DURA_LA_RUTA_MS, LO_RECIEN_LEIDO_VALE_MS, venceLaRuta } = await import('../src/lib/vence-la-ruta.ts');
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (r) => readFileSync(join(WEB, r), 'utf8');
@@ -73,8 +73,21 @@ test('con la hora de la computadora adelantada, la foto recién leída se ve y n
   }
   // En hora, manda lo que dice la API; el piso es menor que lo que dura la ruta. Una fecha que no se entiende no la deja sin vencer.
   assert.equal(venceLaRuta(expiresAt, AL_LEER), Date.parse(expiresAt));
-  assert.ok(LO_RECIEN_LEIDO_VALE_MS < 15 * 60_000);
+  assert.equal(LO_QUE_DURA_LA_RUTA_MS, 15 * 60_000);
+  assert.ok(LO_RECIEN_LEIDO_VALE_MS < LO_QUE_DURA_LA_RUTA_MS);
   assert.equal(venceLaRuta('no es una fecha', AL_LEER), AL_LEER + LO_RECIEN_LEIDO_VALE_MS);
+});
+
+test('con la hora de la computadora atrasada, la foto no vale más que su ruta: a los quince minutos se vuelve a decidir el acceso', () => {
+  const expiresAt = '2026-12-07T12:15:00.000Z';
+  const ok = { ok: true, datos: { data: { expiresAt, photos: [{ photoId: 'f1', status: 'AVAILABLE', pose: 'FRONT', takenOn: '2026-12-01', width: 600, height: 900, image: '/media/content/a.b', thumbnail: '/media/content/c.d' }] } } };
+  for (const minutos of [1, 30, 180, 60 * 24 * 365]) {
+    const ahora = AL_LEER - minutos * 60_000;
+    const fotos = fotosDeLaRespuesta(['f1'], ok, urlDe, ahora);
+    assert.equal(fotos.get('f1').venceMs, ahora + LO_QUE_DURA_LA_RUTA_MS, `${minutos} minutos`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora + 13 * 60_000), [], `${minutos} minutos: mientras dura, no se vuelve a pedir`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora + 14 * 60_000), ['f1'], `${minutos} minutos: se renueva a los catorce`);
+  }
 });
 
 test('si la lectura de las fotos falla, se reintenta cada medio minuto y no en el momento: pedirFotos no depende de las fotos', () => {
