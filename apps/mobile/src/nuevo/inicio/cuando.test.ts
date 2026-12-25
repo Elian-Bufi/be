@@ -1,9 +1,25 @@
 import { describe, expect, test } from '@jest/globals';
-import { cuandoDe, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, ULTIMA_HORA } from './cuando';
+import { cuandoDe, diasParaElegir, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, ULTIMA_HORA } from './cuando';
 
 const HOY = '2026-12-24';
 /** El nombre del día, como lo da `formato.ts`: en minúscula. */
 const dia = (fecha: string): string => ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][new Date(`${fecha}T00:00:00Z`).getUTCDay()];
+
+describe('los días que se ofrecen', () => {
+  test('hoy y los seis de atrás, del más nuevo al más viejo', () => {
+    expect(diasParaElegir(HOY, null)).toEqual(['2026-12-24', '2026-12-23', '2026-12-22', '2026-12-21', '2026-12-20', '2026-12-19', '2026-12-18']);
+    expect(diasParaElegir(HOY, '2026-11-01')).toHaveLength(7);
+  });
+
+  test('sin ir antes de que empezara el plan', () => {
+    expect(diasParaElegir(HOY, '2026-12-22')).toEqual(['2026-12-24', '2026-12-23', '2026-12-22']);
+    expect(diasParaElegir(HOY, HOY)).toEqual([HOY]);
+  });
+
+  test('hoy está siempre, aunque el reloj del teléfono y el del plan no coincidan', () => {
+    expect(diasParaElegir(HOY, '2026-12-25')).toEqual([HOY]);
+  });
+});
 
 describe('el día, en corto', () => {
   test('hoy y ayer se dicen por su nombre; los demás, con el día y el número', () => {

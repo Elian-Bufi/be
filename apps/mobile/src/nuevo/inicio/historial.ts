@@ -31,10 +31,10 @@ export interface HistorialDeComidas {
 }
 
 /** Lee todas las páginas del período. Una falla en cualquiera se devuelve tal cual: media lista no se presenta como entera. */
-export async function leerHistorialDeComidas(api: ApiDelHistorial, token: string, desde: string, hasta: string): Promise<Resultado<HistorialDeComidas>> {
+export async function leerHistorialDeComidas(api: ApiDelHistorial, token: string, desde: string, hasta: string, paginas = PAGINAS_COMO_MUCHO): Promise<Resultado<HistorialDeComidas>> {
   const registros: RegistroDeComida[] = [];
   let cursor: string | undefined;
-  for (let pagina = 0; pagina < PAGINAS_COMO_MUCHO; pagina++) {
+  for (let pagina = 0; pagina < paginas; pagina++) {
     const r = await api.listarMisRegistrosDeComida(token, { from: desde, to: hasta, limit: POR_PAGINA, ...(cursor ? { cursor } : {}) });
     if (!r.ok) return r;
     registros.push(...r.datos.data);

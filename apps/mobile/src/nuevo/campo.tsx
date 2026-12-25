@@ -3,6 +3,8 @@
  *
  * - **`Campo`**: un renglón para escribir, con su nombre siempre a la vista arriba (no adentro, donde desaparece al
  *   escribir) y el error abajo, dicho con palabras.
+ * - **`CampoConUnidad`**: una cantidad corta, con su unidad adentro. Su nombre es el texto que ya está arriba, y el lector lo
+ *   dice con la unidad.
  * - **`Interruptor`**: un ajuste que está prendido o apagado. Se toca toda la fila, y el lector dice cómo está.
  */
 import { useState } from 'react';
@@ -50,11 +52,33 @@ export function Campo({ etiqueta, ayuda, error, multiline, style, ...resto }: { 
   );
 }
 
-export function Interruptor({ texto, detalle, prendido, alCambiar }: { readonly texto: string; readonly detalle?: string | null; readonly prendido: boolean; readonly alCambiar: (prendido: boolean) => void }) {
+export function CampoConUnidad({ etiqueta, unidad, conError, editable, ...resto }: { readonly etiqueta: string; readonly unidad: string; readonly conError: boolean } & Omit<TextInputProps, 'style'>) {
+  const [enFoco, setEnFoco] = useState(false);
+  return (
+    <View style={[estilos.entrada, estilos.conUnidad, enFoco && estilos.enFoco, conError && estilos.conError]}>
+      <TextInput
+        {...resto}
+        editable={editable}
+        accessibilityLabel={`${etiqueta}, ${unidad}`}
+        onFocus={() => setEnFoco(true)}
+        onBlur={() => setEnFoco(false)}
+        placeholderTextColor={COLOR.tenue}
+        selectionColor={COLOR.accion}
+        underlineColorAndroid="transparent"
+        style={[CLASES.lectura, estilos.numero]}
+      />
+      <Texto clase="nota" color="tenue" accessibilityElementsHidden importantForAccessibility="no">
+        {unidad}
+      </Texto>
+    </View>
+  );
+}
+
+export function Interruptor({ texto, detalle, etiqueta, prendido, alCambiar }: { readonly texto: string; readonly detalle?: string | null; /** Lo que dice el lector, si el texto se repite en la pantalla: «No lo comí: Arroz». */ readonly etiqueta?: string; readonly prendido: boolean; readonly alCambiar: (prendido: boolean) => void }) {
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityLabel={texto}
+      accessibilityLabel={etiqueta ?? texto}
       accessibilityHint={detalle ?? undefined}
       {...estadoParaElLector({ checked: prendido })}
       onPress={() => alCambiar(!prendido)}
@@ -77,8 +101,12 @@ export function Interruptor({ texto, detalle, prendido, alCambiar }: { readonly 
 
 const estilos = estilosPorTema((C) => ({
   campo: { gap: 6 },
-  entrada: { minHeight: 52, paddingHorizontal: ESPACIO.normal, paddingVertical: 12, borderRadius: RADIO.control, borderWidth: 1, borderColor: C.bordeControl, backgroundColor: C.fondo, color: C.tinta },
+  // En la web, el borde de foco es el nuestro: el del navegador, encima, lo tapaba.
+  entrada: { outlineWidth: 0, minHeight: 52, paddingHorizontal: ESPACIO.normal, paddingVertical: 12, borderRadius: RADIO.control, borderWidth: 1, borderColor: C.bordeControl, backgroundColor: C.fondo, color: C.tinta },
   variosRenglones: { minHeight: 96, textAlignVertical: 'top' },
+  // El campo ocupa toda la caja: tocar en cualquier lado escribe, y el borde del navegador no aparece adentro del nuestro.
+  conUnidad: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.minimo, minHeight: 48, paddingVertical: 0, paddingLeft: 0 },
+  numero: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignSelf: 'stretch', paddingLeft: ESPACIO.normal, paddingVertical: 8, color: C.tinta, outlineWidth: 0 },
   enFoco: { borderColor: C.accion },
   conError: { borderColor: C.error },
   ajuste: { minHeight: Math.max(TOQUE, 56), flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico },

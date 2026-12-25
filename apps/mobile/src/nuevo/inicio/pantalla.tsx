@@ -17,7 +17,7 @@
  * Las lecturas y sus claves son las mismas del Inicio de siempre y de Nutrición: cambiar de versión no vuelve a pedir lo
  * que ya está leído.
  */
-import { COPY_ENTRENAMIENTO, COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, numero, type HoyConOpcionesResponse, type Nutrientes, type RegistroDeComida } from '@be/domain';
+import { COPY_ENTRENAMIENTO, COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, numero, type RegistroDeComida } from '@be/domain';
 import { useCallback, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { api } from '../../api';
@@ -26,7 +26,6 @@ import { barritasDelDia, objetivoDelDia } from '../../barritas-del-dia';
 import { indiceDeLaOpcion } from '../../carrusel-de-opciones';
 import { useDiaDeLaApi } from '../../dia-de-la-api';
 import { diaDeLaSemana, fechaCivilDeUnInstante, fechaLarga, hora as horaEscrita, ultimosDiasHasta } from '../../formato';
-import { celdasDeLaFranja } from '../../franja-de-macros';
 import { nombreDelDiaEnInicio } from '../../inicio-de-hoy';
 import { conLasSesiones } from '../../la-que-sigue';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
@@ -38,16 +37,20 @@ import { useLecturaDeHoyConOpciones } from '../../pantallas/nutricion-hoy';
 import { estadoParaElLector } from '../../para-el-lector';
 import { relojDelServidor } from '../../reloj-del-servidor';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
+import { horaDe, useAhora } from '../ahora';
 import { Aro, diametroDelCentro, type MarcaDelAro, type PlatoDelAro } from '../aro/aro';
 import { ALTO_MINIMO_DE_LA_ESCENA, cuadroDeInicio, type Caja } from '../aro/geometria';
 import { Boton, BotonRedondo } from '../boton';
 import { Icono } from '../icono';
 import { IconoRedondo, ImagenRedonda } from '../imagen-redonda';
+import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
+import { recordarCuando } from '../nutricion/distinta';
+import { EstadoDeNutricion, estadoDeNutricion, type HoyConOpciones as Hoy } from '../nutricion/estado';
 import { Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, MARGEN, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { AccesoIncompleto, Actividad, AvisoDelTope, ChequeoDeFotos, CompartirConTusProfesionales, CompletaTusDatos, faltaElA3, NoSePudo, ParaResponder, SinA3, SinActualizar, UltimaMedida, Verificando } from './bloques';
+import { AccesoIncompleto, Actividad, AvisoDelTope, ChequeoDeFotos, CompartirConTusProfesionales, CompletaTusDatos, NoSePudo, ParaResponder, SinActualizar, UltimaMedida } from './bloques';
 import { HojaDeCuando, TEXTOS_DE_LA_COMIDA as TC, useRegistroDesdeInicio } from './comida';
 import { cuandoDe, enMayuscula, lugarAlVolver, textoDeCuando, type Cuando, type CuandoDeUnaComida, type LugarEnInicio } from './cuando';
 import {
@@ -59,9 +62,9 @@ import {
   enHora,
   esParaDespues,
   fraseDeHoy,
+  diasConLaComida,
   fraseDeOtroDia,
   horaDeArribaDe,
-  horaDecimal,
   horaEscritaDe,
   horaHabitualDeEntrenar,
   horasHabituales,
@@ -98,8 +101,6 @@ import {
   type SesionDeInicio,
 } from './sesion';
 
-type Hoy = HoyConOpcionesResponse['data'];
-
 /** La ayuda del (?) de la cabecera: cómo se usa el aro. */
 const AYUDA = {
   titulo: 'Cómo se usa Inicio',
@@ -118,17 +119,10 @@ const AYUDA = {
 const FUERA_DEL_ARO = 448;
 
 const numeroDelDia = (fecha: string): number => Number(fecha.slice(8, 10));
-const kcalDe = (n: Nutrientes | null | undefined): number | null => {
-  const v = n?.energyKcal?.value;
-  return v === null || v === undefined ? null : Number(v);
-};
-const enKcal = (v: number): string => numero(Math.round(v), 0);
 
 /** Lo que ocupan las dos flechas, en las esquinas de abajo de la escena: las horas de los platos no van ahí. */
 const cajasDeLasFlechas = (ancho: number, alto: number): Caja[] => [MARGEN, ancho - MARGEN - TOQUE].map((x) => ({ x, y: alto - TOQUE, ancho: TOQUE, alto: TOQUE }));
 
-const leerAhora = (): number => horaDecimal(horaEscrita(new Date(relojDelServidor.ahora()).toISOString()));
-const horaDe = (iso: string): number => horaDecimal(horaEscrita(iso));
 
 export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (motivo: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
@@ -136,11 +130,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   useAyudaDeLaPantalla(AYUDA);
 
   // ─── El reloj: la hora de ahora, que acomoda el aro y elige las palabras ───────────────────────
-  const [ahora, setAhora] = useState(leerAhora);
-  useEffect(() => {
-    const reloj = setInterval(() => setAhora(leerAhora()), 30_000);
-    return () => clearInterval(reloj);
-  }, []);
+  const ahora = useAhora();
 
   // ─── Qué se mira: el día y, de ese día, qué parada ─────────────────────────────────────────────
   // Al volver de un detalle o de un registro, Inicio queda donde estaba.
@@ -254,10 +244,11 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     volverADibujar();
   };
   const cuando = cuandoDe(cuandoElegido, aLaVista?.clave);
+  const yaAnotada = aLaVista?.tipo === 'comida' && datos ? diasConLaComida(todos, aLaVista.comida, datos.meals) : [];
   const [hojaDeCuando, setHojaDeCuando] = useState(false);
   const [anotadoOtroDia, setAnotadoOtroDia] = useState<Cuando | null>(null);
 
-  const plan = datos?.plan && datos.selectedDayTypeId ? { planId: datos.plan.planId, diaTipoId: datos.selectedDayTypeId } : null;
+  const plan = datos?.plan && datos.selectedDayTypeId ? { planId: datos.plan.planId, diaTipoId: datos.selectedDayTypeId, desde: fechaCivilDeUnInstante(datos.plan.activatedAt) } : null;
 
   // ─── La escena ─────────────────────────────────────────────────────────────────────────────────
   const vista = useAltoDeLaVista();
@@ -421,7 +412,14 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
               comi={(opcion) => void comi(aLaVista, opcion)}
               otraOpcion={() => verOtraOpcion(aLaVista)}
               abrirCuando={() => setHojaDeCuando(true)}
-              algoDistinto={plan ? () => ir({ nombre: 'comida-diferente', comidaId: aLaVista.comida.mealId, comida: aLaVista.comida.label, fecha: hoy, planId: plan.planId, diaTipoId: plan.diaTipoId }) : null}
+              algoDistinto={
+                plan
+                  ? () => {
+                      recordarCuando(token, hoy, aLaVista.comida.mealId, { cuando, desde: plan.desde, conLaComida: yaAnotada });
+                      ir({ nombre: 'comida-diferente', comidaId: aLaVista.comida.mealId, comida: aLaVista.comida.label, fecha: hoy, planId: plan.planId, diaTipoId: plan.diaTipoId });
+                    }
+                  : null
+              }
               verElDetalle={(opcion) => ir({ nombre: 'opcion-de-comida', id: opcion.optionId, comidaId: aLaVista.comida.mealId })}
             />
           ) : estado.tipo === 'lista' ? (
@@ -500,68 +498,11 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
         ahora={ahora}
         cuando={cuando}
         habitual={aLaVista?.tipo === 'comida' ? aLaVista.habitual : null}
+        desde={plan?.desde ?? null}
+        conLaComida={yaAnotada}
         alElegir={(elegido) => setCuandoElegido(elegido && aLaVista ? { clave: aLaVista.clave, cuando: elegido } : null)}
         alCerrar={() => setHojaDeCuando(false)}
       />
-    </View>
-  );
-}
-
-// ─── El estado del plan de Nutrición ────────────────────────────────────────────────────────────
-
-type EstadoDeNutricion =
-  | { readonly tipo: 'cargando' }
-  | { readonly tipo: 'retirado' }
-  | { readonly tipo: 'sin-a3' }
-  | { readonly tipo: 'falla'; readonly falla: Exclude<NonNullable<ReturnType<typeof useLecturaDeHoyConOpciones>['r']>, { ok: true }> }
-  | { readonly tipo: 'sin-plan' }
-  | { readonly tipo: 'no-disponible' }
-  | { readonly tipo: 'elegir-dia'; readonly dias: Hoy['dayTypes'] }
-  | { readonly tipo: 'lista' };
-
-function estadoDeNutricion(r: ReturnType<typeof useLecturaDeHoyConOpciones>['r'], datos: Hoy | null, retirado: boolean): EstadoDeNutricion {
-  if (retirado) return { tipo: 'retirado' };
-  if (!r) return { tipo: 'cargando' };
-  if (faltaElA3(r)) return { tipo: 'sin-a3' };
-  if (!r.ok) return { tipo: 'falla', falla: r };
-  if (!datos || datos.planState === 'NO_ACTIVE_PLAN') return { tipo: 'sin-plan' };
-  if (datos.planState === 'NOT_AVAILABLE') return { tipo: 'no-disponible' };
-  if (datos.selectedDayTypeId === null && datos.dayTypes.length > 0) return { tipo: 'elegir-dia', dias: datos.dayTypes };
-  return { tipo: 'lista' };
-}
-
-function EstadoDeNutricion({ estado, elegirDia, reintentar, ir }: { estado: EstadoDeNutricion; elegirDia: (dia: string | undefined) => void; reintentar: () => void; ir: Ir }) {
-  if (estado.tipo === 'lista') return null;
-  if (estado.tipo === 'cargando') return <Verificando />;
-  if (estado.tipo === 'sin-a3') return <SinA3 texto={COPY_NUTRICION.hoyNecesitaA3} ir={ir} />;
-  if (estado.tipo === 'falla') return <NoSePudo falla={estado.falla} reintentar={reintentar} />;
-  if (estado.tipo === 'sin-plan')
-    return (
-      <Texto clase="nota" color="tenue">
-        {COPY_NUTRICION.sinPlanAsesorado}
-      </Texto>
-    );
-  if (estado.tipo === 'elegir-dia')
-    return (
-      <View style={estilos.columna}>
-        <Texto clase="nota" color="tenue">
-          {COPY_NUTRICION.elegiDiaTipo}
-        </Texto>
-        <View style={estilos.filaQueEnvuelve}>
-          {[...estado.dias]
-            .sort((a, b) => a.order - b.order)
-            .map((d) => (
-              <Boton key={d.dayTypeId} texto={d.label} alto="grande" alTocar={() => elegirDia(d.dayTypeId)} style={estilos.diaDelPlan} />
-            ))}
-        </View>
-      </View>
-    );
-  return (
-    <View style={estilos.columna}>
-      <Texto clase="nota" color="tenue">
-        {COPY_NUTRICION.planNoDisponible}
-      </Texto>
-      <Boton texto="Ver tus vínculos" alTocar={() => ir({ nombre: 'vinculos' })} style={estilos.suelto} />
     </View>
   );
 }
@@ -621,42 +562,6 @@ function LaFrase({ frase }: { frase: Frase }) {
         {frase.realce}
       </Texto>
     </Texto>
-  );
-}
-
-const COLOR_DEL_MACRO = ['macroTexto1', 'macroTexto2', 'macroTexto3'] as const;
-const LETRA_DEL_MACRO = { proteinG: 'P', carbohydrateG: 'C', fatG: 'G' } as const;
-type Macro = keyof typeof LETRA_DEL_MACRO;
-const MACROS: readonly Macro[] = ['proteinG', 'carbohydrateG', 'fatG'];
-
-/** Los tres macros en una línea: el número y su letra, cada uno con su color. El lector los dice por su nombre. */
-function LosMacros({ valores }: { valores: Readonly<Record<Macro, string | null>> }) {
-  return (
-    <View style={estilos.macros} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {MACROS.map((m, i) => (
-        <Texto key={m} clase="dato" color={COLOR_DEL_MACRO[i]}>
-          {`${valores[m] ?? '—'} ${LETRA_DEL_MACRO[m]}`}
-        </Texto>
-      ))}
-    </View>
-  );
-}
-
-/** Las calorías con sus tres macros al lado: donde hay kcal, se ven los macros (Dirección, 2026-12-22). */
-function Aporte({ nutrientes }: { nutrientes: Nutrientes }) {
-  const kcal = kcalDe(nutrientes);
-  const celdas = celdasDeLaFranja(nutrientes);
-  const valorDe = (m: Macro): string | null => celdas.find((c) => c.nutriente === m)?.valor ?? null;
-  return (
-    <View accessible accessibilityLabel={[kcal === null ? 'Calorías: sin dato' : `${enKcal(kcal)} kilocalorías`, ...celdas.filter((c) => c.nutriente !== 'energyKcal').map((c) => c.paraLeer)].join(', ')} style={estilos.aporte}>
-      <Texto clase="cifra" importantForAccessibility="no" accessibilityElementsHidden>
-        {kcal === null ? '—' : enKcal(kcal)}
-        <Texto clase="nota" color="tenue">
-          {' kcal'}
-        </Texto>
-      </Texto>
-      <LosMacros valores={{ proteinG: valorDe('proteinG'), carbohydrateG: valorDe('carbohydrateG'), fatG: valorDe('fatG') }} />
-    </View>
   );
 }
 
@@ -1141,14 +1046,10 @@ const estilos = estilosPorTema((C) => ({
   principal: { flexGrow: 1.4, flexBasis: 0 },
   secundario: { flexGrow: 1, flexBasis: 0 },
   chico: { flexGrow: 1, flexBasis: 0 },
-  // Un día del plan: crece para llenar su fila; si el nombre es largo, toma la fila entera.
-  diaDelPlan: { flexGrow: 1 },
   // Un botón de una fila que envuelve: ocupa lo que pide su texto y crece para llenar la fila.
   aSuAncho: { flexGrow: 1 },
   suelto: { alignSelf: 'flex-start' },
   crece: { flex: 1 },
-  aporte: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: ESPACIO.medio },
-  macros: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: ESPACIO.medio },
   anotado: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mitad: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.minimo, marginTop: ESPACIO.medio, borderTopWidth: 1, borderTopColor: C.suave },
   llevas: { gap: 6, paddingTop: 9, marginTop: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },

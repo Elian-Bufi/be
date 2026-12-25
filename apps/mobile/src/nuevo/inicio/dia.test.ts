@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { RegistroDeComida } from '@be/domain';
 import {
   articuloDe,
+  diasConLaComida,
   centroDeHoy,
   centroDeOtroDia,
   CLAVE_DE_LA_SESION,
@@ -166,6 +167,33 @@ describe('la hora habitual de cada comida', () => {
     ];
     expect(horaHabitualDeEntrenar(sesiones, horaDe)).toBeCloseTo(19.5);
     expect(horaHabitualDeEntrenar(sesiones.slice(0, 2), horaDe)).toBeNull();
+  });
+});
+
+describe('los días que ya tienen la comida', () => {
+  const plan = [{ label: 'Almuerzo' }, { label: 'Cena' }];
+  const cena = { mealId: 'c1', label: 'Cena' };
+
+  test('por la comida del plan o por su nombre, si el nombre es de una sola', () => {
+    const registros = [
+      registro({ fecha: '2026-12-23', hora: '21:00', comida: { mealId: 'c1', label: 'Cena' } }),
+      registro({ fecha: '2026-12-22', hora: '21:10', comida: { mealId: 'descanso', label: 'cena ' } }),
+      registro({ fecha: '2026-12-21', hora: '13:10', comida: { mealId: 'a1', label: 'Almuerzo' } }),
+    ];
+    expect(diasConLaComida(registros, cena, plan)).toEqual(['2026-12-23', '2026-12-22']);
+  });
+
+  test('con dos comidas del mismo nombre, solo la misma comida', () => {
+    const registros = [registro({ fecha: '2026-12-23', hora: '10:00', comida: { mealId: 'k1', label: 'Colación' } })];
+    const dos = [{ label: 'Colación' }, { label: 'Colación' }];
+    expect(diasConLaComida(registros, { mealId: 'k2', label: 'Colación' }, dos)).toEqual([]);
+    expect(diasConLaComida(registros, { mealId: 'k1', label: 'Colación' }, dos)).toEqual(['2026-12-23']);
+  });
+
+  test('lo deshecho no cuenta, y cada día aparece una vez', () => {
+    const r = registro({ fecha: '2026-12-23', hora: '21:00', comida: { mealId: 'c1', label: 'Cena' } });
+    expect(diasConLaComida([{ ...r, annulment: { annulledAt: 'x', reason: null } }], cena, plan)).toEqual([]);
+    expect(diasConLaComida([r, r], cena, plan)).toEqual(['2026-12-23']);
   });
 });
 

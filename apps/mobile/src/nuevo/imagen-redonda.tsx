@@ -12,16 +12,29 @@
  */
 import type { Resultado } from '@be/domain';
 import { useEffect, useState } from 'react';
-import { Image, PixelRatio, View } from 'react-native';
+import { Image, PixelRatio, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { api } from '../api';
 import { crearAccesoAMedios, crearCargadorDeImagen, varianteParaElMarco, type EstadoDeLaImagen } from '../cargador-de-imagen';
 import { relojDelServidor } from '../reloj-del-servidor';
 import { Icono, type NombreDeIconoNuevo } from './icono';
-import { COLOR, estilosPorTema } from './tema';
+import { COLOR, estilosPorTema, RADIO } from './tema';
+import { Texto } from './texto';
 
 /** Un solo acceso por proceso para las imágenes de la versión nueva: lo que ya se pidió no se vuelve a pedir. */
 const acceso = crearAccesoAMedios({ acceder: (token, mediaId, variante) => api.accederAMedio(token, mediaId, variante), urlDe: (ruta) => api.urlDe(ruta), ahoraMs: () => relojDelServidor.ahora() });
+
+/** La carga de una imagen privada, con la medida que le alcanza a su lado más largo. */
+function useImagen(token: string, mediaId: string | null, sesionPerdida: (r: Resultado<unknown>) => boolean, lado: number) {
+  const [estado, setEstado] = useState<EstadoDeLaImagen>(mediaId ? { tipo: 'cargando' } : { tipo: 'sin-imagen' });
+  const [cargador] = useState(() => crearCargadorDeImagen(acceso, setEstado));
+  const variante = varianteParaElMarco(lado, PixelRatio.get());
+  useEffect(() => {
+    cargador.mostrar(token, mediaId, true, sesionPerdida, variante);
+    return () => cargador.soltar();
+  }, [cargador, token, mediaId, sesionPerdida, variante]);
+  return { estado, cargador };
+}
 
 export function ImagenRedonda({
   token,
@@ -46,13 +59,7 @@ export function ImagenRedonda({
   /** Mezclada con lo que tiene detrás: el fondo blanco de la foto toma la luz del escenario (`sesion/foto.tsx`). */
   mezclada?: boolean;
 }) {
-  const [estado, setEstado] = useState<EstadoDeLaImagen>(mediaId ? { tipo: 'cargando' } : { tipo: 'sin-imagen' });
-  const [cargador] = useState(() => crearCargadorDeImagen(acceso, setEstado));
-  const variante = varianteParaElMarco(diametro, PixelRatio.get());
-  useEffect(() => {
-    cargador.mostrar(token, mediaId, true, sesionPerdida, variante);
-    return () => cargador.soltar();
-  }, [cargador, token, mediaId, sesionPerdida, variante]);
+  const { estado, cargador } = useImagen(token, mediaId, sesionPerdida, diametro);
 
   const forma = { width: diametro, height: diametro, borderRadius: diametro / 2 };
   const paraElLector = rotulo === null ? ({ accessible: false, importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const) : ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: rotulo } as const);
@@ -72,6 +79,22 @@ export function ImagenRedonda({
   );
 }
 
+/** Una foto propia, entera y a lo ancho. Si no se pudo mostrar, lo dice en su lugar: el registro sigue estando. */
+export function FotoAncha({ token, mediaId, sesionPerdida, rotulo, alFallar }: { token: string; mediaId: string; sesionPerdida: (r: Resultado<unknown>) => boolean; rotulo: string; /** Qué se dice si no se pudo mostrar. */ alFallar: string }) {
+  const { width } = useWindowDimensions();
+  const { estado, cargador } = useImagen(token, mediaId, sesionPerdida, width);
+  if (estado.tipo === 'lista') return <Image source={{ uri: estado.url }} style={estilos.ancha} resizeMode="cover" onError={() => cargador.alFallarLaDescarga()} accessible accessibilityRole="image" accessibilityLabel={rotulo} />;
+  if (estado.tipo === 'cargando') return <View style={estilos.ancha} />;
+  return (
+    <View style={[estilos.ancha, estilos.anchaVacia]}>
+      <Icono nombre="imagen" tamano={28} color="tenue" />
+      <Texto clase="nota" color="tenue">
+        {alFallar}
+      </Texto>
+    </View>
+  );
+}
+
 /** Un círculo con un ícono, del mismo tamaño que una imagen redonda: para lo que nunca tiene foto (la sesión). */
 export function IconoRedondo({ icono, diametro, color = 'tenue' }: { icono: NombreDeIconoNuevo; diametro: number; color?: 'tenue' | 'tinta' | 'entrenamiento1' | 'nutricion1' }) {
   return (
@@ -82,6 +105,8 @@ export function IconoRedondo({ icono, diametro, color = 'tenue' }: { icono: Nomb
 }
 
 const estilos = estilosPorTema((C) => ({
+  ancha: { alignSelf: 'stretch', aspectRatio: 4 / 3, borderRadius: RADIO.tarjeta, backgroundColor: C.superficie },
+  anchaVacia: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16 },
   imagen: { backgroundColor: C.superficieAlta },
   // En un Android que no sabe mezclar, la foto se ve con su fondo blanco: igual que siempre.
   mezclada: { backgroundColor: 'transparent', mixBlendMode: 'multiply' },

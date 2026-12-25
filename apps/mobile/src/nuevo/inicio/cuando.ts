@@ -3,7 +3,7 @@
  * solas, sin pantalla: la hoja está en `comida.tsx`.
  *
  * Reglas: nunca en el futuro (BE no registra hacia adelante), la hora se mueve de a un cuarto, y se puede elegir hasta
- * seis días atrás, que es lo que muestra la tira de la semana.
+ * seis días atrás, que es lo que muestra la tira de la semana, sin ir antes del día en que empezó el plan.
  */
 import { enHora, sumarDias } from './dia';
 
@@ -34,6 +34,13 @@ export const textoDeCuando = (cuando: Cuando | null, hoy: string, ahora: number,
 
 /** El mismo momento, sin pasarse de ahora si el día es hoy. */
 export const sinPasarDeAhora = (c: Cuando, hoy: string, ahora: number): Cuando => (c.fecha === hoy && c.hora > ahora ? { ...c, hora: ahora } : c);
+
+/**
+ * Los días que se ofrecen, del más nuevo al más viejo: hoy y los de atrás, sin ir antes del día en que empezó el plan
+ * (`desde`). Una comida se anota con el plan vigente (API-ING-02): puesta en un día que regía otro, quedaría en el plan
+ * equivocado, y al lado de la que ya se había anotado con aquel.
+ */
+export const diasParaElegir = (hoy: string, desde: string | null): string[] => Array.from({ length: DIAS_PARA_ELEGIR }, (_, i) => sumarDias(hoy, -i)).filter((d) => d === hoy || desde === null || d >= desde);
 
 /** Unos pasos más o menos de la hora, al cuarto, dentro del día y sin pasar de ahora. */
 export function moverLaHora(c: Cuando, pasos: number, hoy: string, ahora: number): Cuando {

@@ -1,8 +1,7 @@
 /**
  * El marco de la versión nueva: las piezas que App.tsx pone alrededor de cada pantalla (el fondo, la cabecera, la barra de
- * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (por ahora, Inicio, la sesión de entrenamiento y la sesión ya
- * registrada). Llevan los mismos nombres que
- * las de siempre y reciben lo mismo, así el armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el
+ * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (Inicio, la sesión de entrenamiento, la sesión ya
+ * registrada y Nutrición entera). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el
  * juego de piezas.
  *
  * El marco nuevo no tiene el desvanecido debajo de la cabecera ni el fundido arriba de la barra: la cabecera marca su
@@ -17,6 +16,12 @@ import { FondoNuevo } from './fondo';
 import { PantallaDeInicioNueva } from './inicio/pantalla';
 import { useLetrasDeLaVersionNueva } from './letra';
 import { lugarDelContenidoNuevo } from './lugar';
+import { ComidaDiferenteNueva } from './nutricion/distinta';
+import { PantallaDeOpcionNueva } from './nutricion/opcion';
+import { PantallaDeNutricionNueva } from './nutricion/pantalla';
+import { PantallaDelPlanNueva } from './nutricion/plan';
+import { PantallaDelRegistroNueva } from './nutricion/registro';
+import { PantallaDeRegistrosNueva } from './nutricion/registros';
 import { AnfitrionDePreguntasNuevo } from './preguntas';
 import { PantallaDeSesionNueva } from './sesion/pantalla';
 import { SesionRegistradaNueva } from './sesion/registrada';
@@ -42,6 +47,12 @@ export const MARCO_NUEVO = {
   PantallaDeInicio: PantallaDeInicioNueva,
   PantallaDeSesion: PantallaDeSesionNueva,
   PantallaDeEjecucionDeEntrenamiento: SesionRegistradaNueva,
+  PantallaDeHoy: PantallaDeNutricionNueva,
+  PantallaDePlanActual: PantallaDelPlanNueva,
+  PantallaDeRegistros: PantallaDeRegistrosNueva,
+  PantallaDeRegistroNutricional: PantallaDelRegistroNueva,
+  PantallaDeOpcionDeComida: PantallaDeOpcionNueva,
+  PantallaDeComidaDiferente: ComidaDiferenteNueva,
 } as const;
 
 /**

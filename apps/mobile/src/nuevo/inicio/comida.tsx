@@ -7,22 +7,24 @@
  *   informar otra cantidad se abre el detalle de siempre.
  * - **Un mismo intento no se registra dos veces:** el comando lleva su clave por comida y por día, y un reintento manda la
  *   misma. Si la respuesta no llegó, se dice que no se pudo confirmar y se pide revisar antes de reintentar.
- * - **«¿Cuándo fue?»** deja elegir el día (hasta seis días atrás) y la hora. Nunca en el futuro. Sin tocarla, es ahora.
+ * - **«¿Cuándo fue?»** deja elegir el día (hasta seis días atrás, sin ir antes de que empezara el plan) y la hora. Nunca en el futuro. Sin tocarla, es ahora.
  *   Las cuentas de ese momento están en `cuando.ts`.
  */
-import { COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, type RegistrarComidaRequest, type RegistroDeComida, type Resultado } from '@be/domain';
+import { COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, type ConsumoEntrada, type RegistrarComidaRequest, type RegistroDeComida, type Resultado } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { intentoDeLaComida } from '../../comando-de-registro';
-import { diaDeLaSemana } from '../../formato';
+import { diaDeLaSemana, fechaCorta } from '../../formato';
 import { esIncierto, falloDe } from '../../intento';
 import { ahoraEnElServidor, rectificarCantidades, registrarComida } from '../../registro-de-comidas';
 import { Boton, BotonRedondo } from '../boton';
 import { Hoja } from '../hoja';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
-import { diaCorto, DIAS_PARA_ELEGIR, enMayuscula, estaAlTope, moverLaHora, sinPasarDeAhora, type Cuando } from './cuando';
+import { diaCorto, DIAS_PARA_ELEGIR, diasParaElegir, enMayuscula, estaAlTope, moverLaHora, sinPasarDeAhora, type Cuando } from './cuando';
 import { enHora, sumarDias, type ComidaDelPlan, type OpcionDelPlan } from './dia';
+
+const NINGUNO: readonly string[] = [];
 
 export function HojaDeCuando({
   visible,
@@ -30,6 +32,8 @@ export function HojaDeCuando({
   ahora,
   cuando,
   habitual,
+  desde,
+  conLaComida = NINGUNO,
   alElegir,
   alCerrar,
 }: {
@@ -39,6 +43,10 @@ export function HojaDeCuando({
   cuando: Cuando | null;
   /** La hora en que la persona suele hacer esa comida, si se sabe. */
   habitual: number | null;
+  /** El día en que empezó el plan: los de antes no se ofrecen. */
+  desde: string | null;
+  /** Los días que ya tienen esa comida anotada: se ven, con su tilde, y no se eligen. */
+  conLaComida?: readonly string[];
   alElegir: (cuando: Cuando | null) => void;
   alCerrar: () => void;
 }) {
@@ -56,14 +64,32 @@ export function HojaDeCuando({
     setTocado(true);
     setBorrador((b) => sinPasarDeAhora(cambio(b), hoy, ahora));
   };
-  const dias = Array.from({ length: DIAS_PARA_ELEGIR }, (_, i) => sumarDias(hoy, -i));
+  const dias = diasParaElegir(hoy, desde);
+  const hayAnotados = dias.some((d) => conLaComida.includes(d));
   return (
-    <Hoja visible={visible} titulo="¿Cuándo fue?" nota="Sirve para cargar lo de ayer o corregir la hora." alCerrar={alCerrar}>
+    <Hoja visible={visible} titulo="¿Cuándo fue?" nota={dias.length === DIAS_PARA_ELEGIR || !desde ? 'Sirve para cargar lo de ayer o corregir la hora.' : `Se puede anotar desde el ${fechaCorta(desde)}, cuando empezó tu plan.`} alCerrar={alCerrar}>
       <View style={estilos.dias} accessibilityRole="radiogroup" accessibilityLabel="Día">
-        {dias.map((d) => (
-          <Boton key={d} texto={diaCorto(d, hoy, diaDeLaSemana)} etiqueta={d === hoy || d === sumarDias(hoy, -1) ? undefined : `${enMayuscula(diaDeLaSemana(d))} ${Number(d.slice(8, 10))}`} elegido={borrador.fecha === d} alTocar={() => mover((b) => ({ ...b, fecha: d }))} />
-        ))}
+        {dias.map((d) => {
+          const nombre = d === hoy || d === sumarDias(hoy, -1) ? diaCorto(d, hoy, diaDeLaSemana) : `${enMayuscula(diaDeLaSemana(d))} ${Number(d.slice(8, 10))}`;
+          const anotado = conLaComida.includes(d);
+          return (
+            <Boton
+              key={d}
+              texto={diaCorto(d, hoy, diaDeLaSemana)}
+              etiqueta={anotado ? `${nombre}, ya la anotaste` : nombre}
+              icono={anotado ? 'tilde' : undefined}
+              elegido={borrador.fecha === d}
+              deshabilitado={anotado}
+              alTocar={() => mover((b) => ({ ...b, fecha: d }))}
+            />
+          );
+        })}
       </View>
+      {hayAnotados ? (
+        <Texto clase="nota" color="tenue">
+          Los días con tilde ya tienen esta comida.
+        </Texto>
+      ) : null}
       <View style={estilos.hora}>
         <BotonRedondo icono="guion" etiqueta="Un cuarto de hora antes" alTocar={() => mover((b) => moverLaHora(b, -1, hoy, ahora))} deshabilitado={borrador.hora <= 0} />
         <Texto clase="cifraGrande" accessibilityLabel={`A las ${enHora(borrador.hora)}`} accessibilityLiveRegion="polite" style={estilos.cifra}>
@@ -76,6 +102,7 @@ export function HojaDeCuando({
         <Boton
           texto="Ahora"
           icono="reloj"
+          deshabilitado={conLaComida.includes(hoy)}
           alTocar={() => {
             alElegir(null);
             alCerrar();
@@ -106,6 +133,8 @@ export interface FalloDeRegistro {
 export interface PlanParaRegistrar {
   readonly planId: string;
   readonly diaTipoId: string;
+  /** El día en que empezó a regir. */
+  readonly desde: string;
 }
 
 /**
@@ -134,8 +163,18 @@ export function useRegistroDesdeInicio({
     };
   }, []);
 
-  /** «Comí esto»: la opción, en ese día y a esa hora. `fecha` es el día civil de `instante`. */
-  async function registrar(plan: PlanParaRegistrar, comida: ComidaDelPlan, opcion: OpcionDelPlan, cuando: { readonly fecha: string; readonly instante: string } | null, hoy: string): Promise<RegistroDeComida | null> {
+  /**
+   * La opción, en ese día y a esa hora. `fecha` es el día civil de `instante`. Sin `consumo` es el registro rápido de
+   * «Comí esto»: la persona dijo qué opción comió, no cuánto, y lo previsto no pasa a consumido.
+   */
+  async function registrar(
+    plan: PlanParaRegistrar,
+    comida: Pick<ComidaDelPlan, 'mealId'>,
+    opcion: Pick<OpcionDelPlan, 'optionId'>,
+    cuando: { readonly fecha: string; readonly instante: string } | null,
+    hoy: string,
+    consumo: ConsumoEntrada = { status: 'UNCONFIRMED' },
+  ): Promise<RegistroDeComida | null> {
     const cuerpo: RegistrarComidaRequest = {
       kind: 'PLAN_OPTION',
       activePlanId: plan.planId,
@@ -143,8 +182,7 @@ export function useRegistroDesdeInicio({
       mealId: comida.mealId,
       optionId: opcion.optionId,
       occurredAt: cuando?.instante ?? ahoraEnElServidor(),
-      // El registro rápido: la persona dijo qué opción comió, no cuánto. Lo previsto no pasa a consumido.
-      consumption: { status: 'UNCONFIRMED' },
+      consumption: consumo,
       observation: null,
     };
     const fecha = cuando?.fecha ?? hoy;
@@ -177,25 +215,25 @@ export function useRegistroDesdeInicio({
     return null;
   }
 
-  /** «Comí la porción del plan»: lo previsto pasa a consumido porque la persona lo confirmó. */
-  async function confirmarPorciones(registro: Pick<RegistroDeComida, 'recordId' | 'version'>): Promise<boolean> {
+  /** Cuánto comió de lo que ya registró. Sin `consumo`, las porciones del plan: pasan a consumidas porque lo confirmó. */
+  async function confirmarPorciones(registro: Pick<RegistroDeComida, 'recordId' | 'version'>, consumo: ConsumoEntrada = { status: 'PLAN_PORTIONS' }): Promise<RegistroDeComida | null> {
     setOcupado('confirmar');
     setFallo(null);
-    const r = await rectificarCantidades(token, registro, { consumption: { status: 'PLAN_PORTIONS' }, expectedVersion: registro.version });
-    if (!montada.current) return false;
+    const r = await rectificarCantidades(token, registro, { consumption: consumo, expectedVersion: registro.version });
+    if (!montada.current) return null;
     setOcupado(null);
-    if (sesionPerdida(r)) return false;
+    if (sesionPerdida(r)) return null;
     if (r.ok) {
       alCambiar();
-      return true;
+      return r.datos.data;
     }
-    if (accesoRetirado(r)) return false;
+    if (accesoRetirado(r)) return null;
     if (esIncierto(r)) setFallo({ texto: COPY_NUTRICION.noPudimosConfirmar, reintentar: true });
     else {
       setFallo({ texto: falloDe(r).mensaje, reintentar: false });
       alCambiar();
     }
-    return false;
+    return null;
   }
 
   return { ocupado, fallo, registrar, confirmarPorciones, olvidarElFallo: () => setFallo(null) } as const;

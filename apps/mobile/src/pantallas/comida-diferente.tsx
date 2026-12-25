@@ -98,6 +98,30 @@ type ResultadoDeLaSubida =
   | { readonly ok: true; readonly mediaId: string }
   | { readonly ok: false; readonly invalida: boolean; readonly evidenciaVisual?: DetalleDeEvidenciaVisualRequerida };
 
+/**
+ * Lo que necesita quien dibuja la pantalla con otro aspecto: lo escrito, la foto, en qué está el guardado y las acciones.
+ * Las reglas (el permiso, el achique, la subida, el reintento, el borrador, la información de las fotos) quedan acá.
+ */
+export interface ComidaDiferenteParaDibujar {
+  readonly descripcion: string;
+  readonly escribirDescripcion: (t: string) => void;
+  readonly cantidadAproximada: string;
+  readonly escribirCantidad: (t: string) => void;
+  readonly foto: FotoElegida | null;
+  readonly elegir: (origen: 'camara' | 'galeria') => void;
+  readonly quitarFoto: () => void;
+  /** Por qué no se pudo usar una imagen o abrir la cámara, o `null`. */
+  readonly avisoDeFoto: string | null;
+  readonly faltaContenido: boolean;
+  readonly estado: EstadoDelGuardado;
+  /** Eligió «Ahora no» en la información de las fotos: la foto no se manda hasta que la acepte. */
+  readonly sinAceptarFotos: boolean;
+  readonly ocupado: boolean;
+  readonly guardar: (conFoto: boolean) => void;
+  /** Sale sin guardar; si hay algo escrito, pregunta antes. */
+  readonly salirSinGuardar: () => void;
+}
+
 export function PantallaDeComidaDiferente({
   token,
   planId,
@@ -108,6 +132,8 @@ export function PantallaDeComidaDiferente({
   salir,
   ir,
   volver,
+  instante,
+  dibujo,
 }: {
   token: string;
   planId: string;
@@ -121,6 +147,10 @@ export function PantallaDeComidaDiferente({
   ir: Ir;
   /** Vuelve a «Hoy» sin preguntar: después de guardar no queda nada sin guardar. */
   volver: () => void;
+  /** Cuándo la comió, si no es ahora. `fecha` es el día civil de ese instante. */
+  instante?: () => string;
+  /** Quien la dibuja con otro aspecto (la versión nueva). Sin esto, el dibujo de siempre. */
+  dibujo?: (d: ComidaDiferenteParaDibujar) => ReactNode;
 }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
@@ -300,7 +330,7 @@ export function PantallaDeComidaDiferente({
     setEstado({ tipo: 'guardando' });
     const cuerpo = cuerpoDeLaComidaDiferente(
       { activePlanId: planId, dayTypeId: diaTipoId, mealId: comidaId },
-      { descripcion, cantidad: cantidadAproximada, mediaIds, occurredAt: ahoraEnElServidor() },
+      { descripcion, cantidad: cantidadAproximada, mediaIds, occurredAt: instante ? instante() : ahoraEnElServidor() },
     );
     const r: Resultado<unknown> = await registrarComida(token, `${intentoDeLaComida(token, fecha, comidaId)}|diferente`, cuerpo);
     if (!montada.current) return;
@@ -328,6 +358,48 @@ export function PantallaDeComidaDiferente({
       <Aviso tipo="info" titulo={COPY_NUTRICION.planNoDisponible}>
         <Boton texto={COPY_REGISTRO_DE_COMIDAS.irAVinculos} tipo="secundario" onPress={() => ir({ nombre: 'vinculos' })} />
       </Aviso>
+    );
+  }
+  // DL-125: el texto destacado de las fotos, antes de mandar la primera.
+  const informacion = informacionDeFotos ? (
+    <InformacionDeFotos
+      token={token}
+      detalle={informacionDeFotos}
+      sesionPerdida={sesionPerdida}
+      alAceptar={() => {
+        setInformacionDeFotos(null);
+        void guardar(true);
+      }}
+      alCerrar={() => {
+        setInformacionDeFotos(null);
+        setSinAceptarFotos(true);
+      }}
+    />
+  ) : null;
+  if (dibujo) {
+    return (
+      <>
+        {dibujo({
+          descripcion,
+          escribirDescripcion: (t) => {
+            setDescripcion(t);
+            if (t.trim()) setFaltaContenido(false);
+          },
+          cantidadAproximada,
+          escribirCantidad: setCantidadAproximada,
+          foto,
+          elegir: (origen) => void elegir(origen),
+          quitarFoto,
+          avisoDeFoto,
+          faltaContenido,
+          estado,
+          sinAceptarFotos,
+          ocupado,
+          guardar: (conFoto) => void guardar(conFoto),
+          salirSinGuardar: volverAlPlan,
+        })}
+        {informacion}
+      </>
     );
   }
   const origenes = (
@@ -408,21 +480,7 @@ export function PantallaDeComidaDiferente({
       <Boton texto={textoDelBotonDeGuardar(estado, comida)} onPress={() => void guardar(true)} ocupado={estaOcupado(estado)} deshabilitado={eligiendo} />
       {(estado.tipo === 'error-de-la-foto' || (sinAceptarFotos && foto)) && descripcion.trim() ? <Boton texto={COPY_REGISTRO_DE_COMIDAS.guardarSinLaFoto} tipo="secundario" onPress={() => void guardar(false)} /> : null}
       <Boton texto={COPY_REGISTRO_DE_COMIDAS.volverAlPlan} tipo="secundario" onPress={volverAlPlan} deshabilitado={estaOcupado(estado)} />
-      {informacionDeFotos ? (
-        <InformacionDeFotos
-          token={token}
-          detalle={informacionDeFotos}
-          sesionPerdida={sesionPerdida}
-          alAceptar={() => {
-            setInformacionDeFotos(null);
-            void guardar(true);
-          }}
-          alCerrar={() => {
-            setInformacionDeFotos(null);
-            setSinAceptarFotos(true);
-          }}
-        />
-      ) : null}
+      {informacion}
     </View>
   );
 }

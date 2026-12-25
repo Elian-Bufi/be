@@ -84,6 +84,18 @@ export function horasHabituales(registros: readonly RegistroConHora[], horaDe: (
   return habituales;
 }
 
+/**
+ * Los días que ya tienen esa comida anotada: BE guarda una por comida y por día, y volver a anotarla la contaría dos veces.
+ * Se busca por la comida del plan y también por su nombre, porque un día de descanso o el plan de antes tienen su propia
+ * «Cena». Si el plan tiene dos comidas con el mismo nombre (dos colaciones), el nombre no alcanza y vale solo la comida.
+ */
+export function diasConLaComida(registros: readonly Pick<RegistroDeComida, 'localDate' | 'annulment' | 'meal'>[], comida: { readonly mealId: string; readonly label: string }, delPlan: readonly { readonly label: string }[]): string[] {
+  const nombre = sinAdornos(comida.label);
+  const unica = delPlan.filter((c) => sinAdornos(c.label) === nombre).length <= 1;
+  const dias = registros.filter((r) => r.annulment === null && r.meal !== null && (r.meal.mealId === comida.mealId || (unica && sinAdornos(r.meal.label) === nombre))).map((r) => r.localDate);
+  return [...new Set(dias)];
+}
+
 /** La hora en que la persona suele entrenar: la mediana de las sesiones que realizó. `null` si son pocas. */
 export function horaHabitualDeEntrenar(sesiones: readonly { readonly occurredAt: string; readonly realizada: boolean }[], horaDe: (iso: string) => number, minimo = REGISTROS_PARA_UNA_HORA_HABITUAL): number | null {
   const horas = sesiones.filter((s) => s.realizada).map((s) => horaDe(s.occurredAt));
