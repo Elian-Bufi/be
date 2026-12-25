@@ -1,4 +1,6 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type Alcance } from '@prisma/client';
+import type { ProcesoService } from '../proceso/proceso.service';
+import { clavePar } from './hechos-de-actividad';
 
 type Tx = Prisma.TransactionClient;
 type AreaConSeguimiento = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -66,6 +68,38 @@ export async function procesosConAplicacionPosterior(tx: Tx, area: AreaConSeguim
                     WHERE r."proceso_id" = e."proceso_id"
                       AND r."momento_de_registro" > e."momento_de_registro")`;
   return new Set(filas.map((f) => f.procesoId));
+}
+
+/** Un seguimiento abierto con su revisión acordada, y si una revisión aplicada después ya la resolvió (REG-06-150). */
+export interface SeguimientoAbierto {
+  readonly procesoId: string;
+  readonly expectativa: { readonly id: string; readonly fechaObjetivo: Date | null; readonly momentoDeRegistro: Date } | undefined;
+  readonly resuelta: boolean;
+}
+
+/**
+ * El Proceso abierto de cada persona y área (único por el índice parcial `proceso_operativo_uno_abierto`), con su expectativa
+ * vigente (la terminal de la cadena, REG-06-146), por `clavePar`. Tres pasos por conjuntos: los Procesos, sus expectativas y,
+ * por área con expectativas, cuáles resolvió una revisión aplicada después. La leen la cartera (API-CAR-01) y los
+ * seguimientos (API-CAR-02). Sin asesorados, no consulta.
+ */
+export async function seguimientosAbiertosPorConjuntos(tx: Tx, procesos: ProcesoService, profesionalId: string, ids: Readonly<Record<Alcance, readonly string[]>>): Promise<Map<string, SeguimientoAbierto>> {
+  const areas = (['NUTRICION', 'ENTRENAMIENTO'] as const).filter((area) => ids[area].length > 0);
+  if (areas.length === 0) return new Map();
+  const abiertos = await tx.procesoOperativo.findMany({
+    where: { profesionalId, estado: 'ABIERTO', OR: areas.map((alcance) => ({ alcance, asesoradoId: { in: [...ids[alcance]] } })) },
+    select: { id: true, asesoradoId: true, alcance: true },
+  });
+  const expectativas = await procesos.proximasRevisionesVigentes(tx, abiertos.map((p) => p.id));
+  const resueltas = new Set<string>();
+  for (const area of areas) {
+    const delArea = abiertos.flatMap((p) => {
+      const e = p.alcance === area ? expectativas.get(p.id) : undefined;
+      return e ? [e.id] : [];
+    });
+    for (const procesoId of await procesosConAplicacionPosterior(tx, area, delArea)) resueltas.add(procesoId);
+  }
+  return new Map(abiertos.map((p) => [clavePar(p.asesoradoId, p.alcance), { procesoId: p.id, expectativa: expectativas.get(p.id), resuelta: resueltas.has(p.id) }]));
 }
 
 /**
