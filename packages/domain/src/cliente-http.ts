@@ -1475,6 +1475,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     buscarEnCatalogo(token: string, texto: string) {
       return llamar('POST', '/nutrition/catalog-items/search', { token, esquema: BusquedaEnCatalogoResponseSchema, cuerpo: { q: texto, limit: 20 } });
     },
+    /**
+     * Una página del catálogo entero de alimentos, sin nada escrito en el buscador: la misma operación, siguiendo su cursor. Es
+     * para el mapa de alimentos, que los muestra todos y filtra en el navegador. Llega hasta el final quien la llama.
+     */
+    paginaDelCatalogoDeAlimentos(token: string, cursor: string | null) {
+      return llamar('POST', '/nutrition/catalog-items/search', { token, esquema: BusquedaEnCatalogoResponseSchema, cuerpo: { q: '', limit: 50, ...(cursor ? { cursor } : {}) } });
+    },
     /** API-INT-NUT-01. */
     crearElementoDeCatalogo(token: string, cuerpo: CrearElementoDeCatalogoRequest, claveDeIdempotencia: string) {
       return llamar('POST', '/nutrition/catalog-items', { token, claveDeIdempotencia, esquema: ElementoDeCatalogoResponseSchema, cuerpo });

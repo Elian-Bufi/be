@@ -8,6 +8,8 @@
  *   cierra: perder lo escrito por arrastrar el mouse sería peor que tener que tocar «Cerrar».
  * - **Lo que pasa al cerrar lo decide el cuadro**, con la misma salida que Escape: si hay algo sin guardar, pregunta.
  * - Un «clic» del teclado (Enter o Espacio sobre un botón) llega al botón, nunca al `<dialog>`: no cierra nada.
+ * - **El segundo toque de un doble clic no cierra** (`esElSegundoToque`): hay quien hace doble clic en todo, y ese toque cae en
+ *   el fondo del cuadro que el primero acaba de abrir.
  * - **«Seguir editando» devuelve el foco adonde se estaba** (`useSeguirEditando`): la pregunta se va con el botón que lo
  *   tenía, y el foco no queda en el documento.
  */
@@ -27,6 +29,20 @@ export const fueraDeLaCaja = (caja: Caja, x: number, y: number): boolean => x < 
 export const esElFondo = (objetivo: unknown, cuadro: unknown, caja: Caja, x: number, y: number): boolean => objetivo === cuadro && fueraDeLaCaja(caja, x, y);
 
 /**
+ * ¿Es el segundo toque de un doble clic? Va atrás del primero, que ya abrió el cuadro o ya hizo aparecer la pregunta de cerrar:
+ * no es otra decisión. `detail` cuenta los toques seguidos en el mismo lugar, con la velocidad que cada persona tiene elegida en
+ * su equipo; con el teclado es cero.
+ */
+export const esElSegundoToque = (e: { readonly detail: number }): boolean => e.detail > 1;
+
+/** Para un botón que cierra o que contesta: un doble clic vale por uno. */
+export const deUnToque =
+  (hacer: () => void) =>
+  (e: { readonly detail: number }): void => {
+    if (!esElSegundoToque(e)) hacer();
+  };
+
+/**
  * Las propiedades que van en el `<dialog>`: `alTocarAfuera` corre cuando un toque empieza y termina en el fondo. Con
  * `activo` en falso (un envío en curso), no hace nada.
  */
@@ -40,7 +56,7 @@ export function useTocarAfuera(alTocarAfuera: () => void, activo = true) {
     onClick: (e: MouseEvent<HTMLDialogElement>) => {
       const afuera = empezoAfuera.current && enElFondo(e);
       empezoAfuera.current = false;
-      if (afuera && activo) alTocarAfuera();
+      if (afuera && activo && !esElSegundoToque(e)) alTocarAfuera();
     },
   };
 }

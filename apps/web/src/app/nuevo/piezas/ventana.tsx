@@ -7,6 +7,8 @@
  * - Con algo escrito sin guardar (`sinGuardar`), cualquiera de esas salidas primero pregunta, en la misma ventana. «Seguir
  *   editando» devuelve el foco adonde se estaba (`components/tocar-afuera.ts`). Recargar o cerrar la pestaña también pregunta
  *   (`components/salida-segura.tsx`).
+ * - Un doble clic vale por uno: el segundo toque no cierra la ventana que abrió el primero, ni contesta la pregunta que hizo
+ *   aparecer. Con Escape apretado, que se repite solo, tampoco.
  * - El navegador puede cerrarla por su cuenta, sin preguntarle a la página: si no se perdía nada, queda cerrada; si no, vuelve a
  *   abrirse.
  * - Al abrirse, el foco va al título: la ventana se lee desde el comienzo y ninguna acción queda a un Enter de distancia. En
@@ -21,7 +23,7 @@ import { createContext, useContext, useId, useLayoutEffect, useRef, useState, ty
 import { COPY_CUADRO_ENFOCADO } from '../../../components/cuadro-enfocado';
 import { Icono } from '../../../components/icono';
 import { useCambiosParaSalir } from '../../../components/salida-segura';
-import { useSeguirEditando, useTocarAfuera } from '../../../components/tocar-afuera';
+import { deUnToque, useSeguirEditando, useTocarAfuera } from '../../../components/tocar-afuera';
 
 const LaVentana = createContext<{ readonly pedirCerrar: () => void; readonly enviando: boolean }>({ pedirCerrar: () => {}, enviando: false });
 
@@ -29,7 +31,7 @@ const LaVentana = createContext<{ readonly pedirCerrar: () => void; readonly env
 export function Cancelar() {
   const { pedirCerrar, enviando } = useContext(LaVentana);
   return (
-    <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={enviando} onClick={pedirCerrar}>
+    <button type="button" className="be-boton be-boton--secundario" data-pide-cerrar disabled={enviando} onClick={deUnToque(pedirCerrar)}>
       Cancelar
     </button>
   );
@@ -119,6 +121,9 @@ export function Ventana({
         e.preventDefault();
         pedirCerrar();
       }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && e.repeat) e.preventDefault();
+      }}
       onClose={alCerrarse}
       onFocus={seguirEditando.alEnfocar}
       {...afuera}
@@ -131,7 +136,7 @@ export function Ventana({
             </h2>
             {bajada ? <p className="be-nota">{bajada}</p> : null}
           </div>
-          <button type="button" className="be-redondo" onClick={pedirCerrar} disabled={enviando} aria-label="Cerrar" data-pide-cerrar>
+          <button type="button" className="be-redondo" onClick={deUnToque(pedirCerrar)} disabled={enviando} aria-label="Cerrar" data-pide-cerrar>
             <Icono nombre="cerrar" />
           </button>
         </header>
@@ -143,10 +148,10 @@ export function Ventana({
             <p id={`${id}-pregunta`}>
               <strong>{COPY_CUADRO_ENFOCADO.preguntaAlCerrar}</strong> {COPY_CUADRO_ENFOCADO.explicacionAlCerrar}
             </p>
-            <button ref={seguir} type="button" className="be-boton be-boton--secundario" onClick={() => seguirEditando.seguir(() => setPreguntando(false))}>
+            <button ref={seguir} type="button" className="be-boton be-boton--secundario" onClick={deUnToque(() => seguirEditando.seguir(() => setPreguntando(false)))}>
               {COPY_CUADRO_ENFOCADO.seguirEditando}
             </button>
-            <button type="button" className="be-boton be-boton--quieto" onClick={pedirCerrar}>
+            <button type="button" className="be-boton be-boton--quieto" onClick={deUnToque(pedirCerrar)}>
               {COPY_CUADRO_ENFOCADO.cerrarSinGuardar}
             </button>
           </div>

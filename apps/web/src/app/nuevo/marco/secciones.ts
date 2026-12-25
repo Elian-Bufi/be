@@ -21,7 +21,7 @@ export const BIBLIOTECA: readonly Seccion[] = [
   { href: '/nuevo/plantillas', texto: 'Plantillas', icono: 'plantillas' },
   { href: '/pro/recipes', texto: 'Recetas', icono: 'receta', enLaAnterior: true },
   { href: '/nuevo/ejercicios', texto: 'Ejercicios', icono: 'entrenamiento' },
-  { href: '/pro/foods', texto: 'Alimentos', icono: 'alimento', enLaAnterior: true },
+  { href: '/nuevo/alimentos', texto: 'Alimentos', icono: 'alimento' },
 ];
 
 /** Lo que se lee al lado de una sección que todavía se abre en la versión anterior. */

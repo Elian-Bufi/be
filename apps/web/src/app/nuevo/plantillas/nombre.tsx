@@ -14,6 +14,10 @@ export const TOPE_DEL_NOMBRE = 120;
 export const TOPE_DE_LA_DESCRIPCION = 1000;
 export const FALTA_EL_NOMBRE = 'Escribí un nombre: así la encontrás después.';
 
+const MI_COPIA = ' · mi copia';
+/** «Cuerpo completo · mi copia», sin pasarse del tope. */
+export const nombreDeLaCopia = (nombre: string): string => `${nombre.slice(0, TOPE_DEL_NOMBRE - MI_COPIA.length).trimEnd()}${MI_COPIA}`;
+
 export function VentanaDeNombre<P extends { readonly name: string; readonly description?: string | null }>({
   plantilla,
   bajada = 'No crea una versión: lo que tiene adentro no cambia.',

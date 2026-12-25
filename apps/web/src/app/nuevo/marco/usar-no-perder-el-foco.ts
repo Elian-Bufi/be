@@ -24,7 +24,9 @@ const TITULO = '.be-filtros input:checked, :is(h1, h2, h3):not(.visualmente-ocul
 /** Lo que se le da a la página para terminar de cambiar, en milisegundos. */
 const ESPERA = 50;
 
-const esLista = (n: Element): boolean => n.tagName === 'UL' || n.tagName === 'OL';
+const esLista = (n: Element): boolean => n.tagName === 'UL' || n.tagName === 'OL' || n.tagName === 'TBODY';
+/** Los elementos de una lista o, de una tabla, sus filas. */
+const listaDe = (n: Element): Element | null => (n instanceof HTMLTableElement ? (n.tBodies[0] ?? null) : esLista(n) ? n : null);
 const controlDe = (n: Element | undefined): HTMLElement | null => n?.querySelector<HTMLElement>(CONTROL) ?? null;
 /** El título de una parte de la página; si es un enlace, el enlace. */
 function tituloDe(n: Element): HTMLElement | null {
@@ -62,8 +64,9 @@ export function cuidarElFoco(hoja: HTMLElement): () => void {
       if (tenia?.isConnected && document.activeElement === document.body) tenia = null;
     });
   const alTocar = ({ target }: MouseEvent) => {
-    let lista = target instanceof Element ? (target.closest(VER_MAS)?.previousElementSibling ?? null) : null;
-    while (lista && !esLista(lista)) lista = lista.previousElementSibling;
+    let antes = target instanceof Element ? (target.closest(VER_MAS)?.previousElementSibling ?? null) : null;
+    while (antes && !listaDe(antes)) antes = antes.previousElementSibling;
+    const lista = antes ? listaDe(antes) : null;
     if (lista) alVerMas = { lista, estaban: new Set(lista.children) };
   };
 

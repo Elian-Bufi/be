@@ -13,6 +13,7 @@ import { siNoEspera } from './si-no-espera';
 export interface Pastilla<V extends string = string> {
   readonly valor: V;
   readonly texto: string;
+  readonly icono?: ReactNode;
   /** Lo que va después, más suave: cuántos son, o qué papel tiene. */
   readonly dice?: string;
   /** Lo que completa a `dice` para quien no ve la pantalla: «ejercicios». */
@@ -81,6 +82,7 @@ export function Pastillas<V extends string>({
             {...siNoEspera(o.apagada ?? false, () => alTocar(o.valor))}
             {...(alSenalar ? { onPointerEnter: () => alSenalar(o.valor), onPointerLeave: () => alSenalar(null), onFocus: () => alSenalar(o.valor), onBlur: () => alSenalar(null) } : {})}
           >
+            {o.icono}
             {o.texto}
             {o.dice ? (
               <small>

@@ -14,13 +14,7 @@ import { Falla } from '../piezas/falla';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { copiaDeBe } from './copia-de-be';
 import { ejerciciosDe, leerPlantillaDeBe } from './lectura';
-import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from './nombre';
-
-/** «Cuerpo completo · mi copia», sin pasarse del tope. */
-export const nombreDeLaCopia = (nombre: string): string => {
-  const cola = ' · mi copia';
-  return `${nombre.slice(0, TOPE_DEL_NOMBRE - cola.length).trimEnd()}${cola}`;
-};
+import { FALTA_EL_NOMBRE, nombreDeLaCopia, TOPE_DEL_NOMBRE } from './nombre';
 
 export function VentanaDeCopia({ token, sesionPerdida, plantilla, alCerrar }: { token: string; sesionPerdida: SesionPerdida; plantilla: PlantillaDeBeApi; alCerrar: () => void }) {
   const id = useId();

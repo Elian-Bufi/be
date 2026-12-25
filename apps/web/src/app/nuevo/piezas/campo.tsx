@@ -3,14 +3,24 @@
 /**
  * Lo que se escribe o se marca en la versión nueva.
  * - **`Campo`:** el nombre del dato arriba, siempre a la vista; la ayuda y el error, debajo. Cerca del tope dice cuánto queda:
- *   un texto pegado que no entra entero no se corta en silencio.
+ *   un texto pegado que no entra entero no se corta en silencio. Si es una cantidad, lleva su unidad adentro del cuadro.
  * - **`Casilla`:** algo que se prende o se apaga. Es una casilla de verdad, dibujada con los colores de BE.
  */
-import { useId, type ReactNode, type Ref } from 'react';
+import { useId, type FocusEvent, type ReactNode, type Ref } from 'react';
 import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
+const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías' } as const;
+
+/** Al entrar a una cantidad queda elegida entera: lo que se escribe la reemplaza. Después del clic, que si no pone el cursor. */
+export const elegirTodo = ({ currentTarget: campo }: FocusEvent<HTMLInputElement>): void => {
+  const antes = campo.value;
+  requestAnimationFrame(() => {
+    // Si ya se empezó a escribir, elegirlo haría perder la primera cifra.
+    if (document.activeElement === campo && campo.value === antes) campo.select();
+  });
+};
 
 export function Campo({
   etiqueta,
@@ -19,27 +29,40 @@ export function Campo({
   error = null,
   valor,
   alCambiar,
+  alSalir,
   maximo,
   renglones = 1,
+  unidad = null,
+  soloCifras = false,
+  id: pedido,
   referencia,
   deshabilitado = false,
 }: {
-  etiqueta: string;
+  etiqueta: ReactNode;
   opcional?: boolean;
   ayuda?: ReactNode;
   error?: string | null;
   valor: string;
   alCambiar: (v: string) => void;
+  /** Al soltar el campo: para no marcar un número que se está escribiendo. */
+  alSalir?: () => void;
   maximo: number;
   /** Con más de uno, un cuadro que crece con lo escrito. */
   renglones?: number;
+  /** Es una cantidad, y en esto. En un teléfono abre el teclado de números. */
+  unidad?: keyof typeof EN_PALABRAS | null;
+  /** Son solo cifras y no una cantidad: un código. */
+  soloCifras?: boolean;
+  /** Si hace falta encontrarlo desde afuera. */
+  id?: string;
   referencia?: Ref<HTMLInputElement>;
   /** Mientras se guarda: se lee y no se cambia. No se apaga, porque quien guardó con Enter perdería el foco. */
   deshabilitado?: boolean;
 }) {
-  const id = useId();
+  const propio = useId();
+  const id = pedido ?? propio;
   const quedan = maximo - valor.length;
-  const seDice = valor.length >= maximo * CERCA_DEL_TOPE;
+  const seDice = !unidad && !soloCifras && valor.length >= maximo * CERCA_DEL_TOPE;
   const describen = [error ? `${id}-error` : null, ayuda ? `${id}-ayuda` : null, seDice ? `${id}-quedan` : null].filter(Boolean).join(' ');
   const comunes = {
     id,
@@ -49,14 +72,29 @@ export function Campo({
     autoComplete: 'off',
     'aria-describedby': describen || undefined,
     'aria-invalid': error ? true : undefined,
+    onBlur: alSalir,
   } as const;
+  const cuadro =
+    renglones > 1 ? (
+      <textarea {...comunes} rows={renglones} onChange={(e) => alCambiar(e.target.value)} />
+    ) : (
+      <input {...comunes} ref={referencia} type="text" inputMode={unidad ? 'decimal' : soloCifras ? 'numeric' : undefined} onFocus={unidad ? elegirTodo : undefined} onChange={(e) => alCambiar(e.target.value)} />
+    );
   return (
     <div className="be-campo">
       <label htmlFor={id}>
         {etiqueta}
+        {unidad ? <span className="visualmente-oculto">, en {EN_PALABRAS[unidad]}</span> : null}
         {opcional ? <small> (opcional)</small> : null}
       </label>
-      {renglones > 1 ? <textarea {...comunes} rows={renglones} onChange={(e) => alCambiar(e.target.value)} /> : <input {...comunes} ref={referencia} type="text" onChange={(e) => alCambiar(e.target.value)} />}
+      {unidad ? (
+        <span className="be-con-unidad">
+          {cuadro}
+          <i aria-hidden="true">{unidad}</i>
+        </span>
+      ) : (
+        cuadro
+      )}
       {error ? (
         <p id={`${id}-error`} className="be-campo__error" role="alert">
           <Icono nombre="aviso" tamano={15} />

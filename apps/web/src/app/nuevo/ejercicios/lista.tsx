@@ -23,7 +23,7 @@ import {
   ZONAS_MUSCULARES,
   type FichaVisualDeEjercicio,
 } from '@be/domain';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../pro/advisees/nutrition/opcion-en-un-cuadro';
 import { useConOtroNombre } from '../datos/ejercicios';
 import { useLosEjercicios } from '../datos/plantillas';
@@ -36,6 +36,7 @@ import { Falla } from '../piezas/falla';
 import { Pastillas } from '../piezas/pastillas';
 import { Segmento } from '../piezas/segmento';
 import { siNoEspera } from '../piezas/si-no-espera';
+import { useMirado } from '../piezas/usar-mirado';
 import { usePausa } from '../piezas/usar-pausa';
 import { EjerciciosQueVienen, LoDelEjercicio } from '../plantillas/habituales/ejercicios';
 import { porPapel } from '../plantillas/habituales/lectura';
@@ -66,8 +67,6 @@ import {
 /** Los que se ven sin pedir más: cada foto nueva es un acceso que cuenta para el límite de lecturas. */
 const DE_A = 24;
 const DEL_GRUPO = 8;
-/** Cuánto tarda el cuerpo en volver al mapa: pasando de una tarjeta a otra, no parpadea. */
-const PARA_VOLVER = 120;
 const SIN_CARGAR = 'sin-cargar';
 const CUALQUIERA = 'cualquiera';
 const NINGUNA: ReadonlySet<string> = new Set();
@@ -103,7 +102,8 @@ export function ListaDeEjercicios({
   /** Si se pudo leer tu lista: el catálogo trae los tuyos que se pueden usar, y no los retirados. */
   tuyosLeidos: boolean;
   filtros: Filtros;
-  alFiltrar: (f: Filtros) => void;
+  /** Qué cambia de lo elegido. */
+  alFiltrar: (cambio: (f: Filtros) => Filtros) => void;
   favoritos: MarcarFavorito;
   alAbrir: (exerciseId: string) => void;
   /** Qué se dice en una parte que está vacía de por sí: sin favoritos, sin propios. */
@@ -111,7 +111,6 @@ export function ListaDeEjercicios({
 }) {
   const [texto, setTexto] = useState('');
   const [senalada, setSenalada] = useState<string | null>(null);
-  const { mirado, mirar } = useMirado();
   const marcados = favoritos.cuales ?? NINGUNA;
 
   // Si nada se llama así, puede ser que en BE se llame de otra manera: eso lo sabe la API.
@@ -136,6 +135,7 @@ export function ListaDeEjercicios({
   const cuantos = useMemo(() => cuantosPorMusculo(deSuClase, filtros.musculos), [deSuClase, filtros.musculos]);
   const sinCargar = useMemo(() => deSuClase.filter(sinMusculosCargados), [deSuClase]);
   const aparte = useMemo(() => delGrupoSinCargar(sinCargar, filtros.musculos), [sinCargar, filtros.musculos]);
+  const { mirado, mirar } = useMirado(useMemo(() => new Set([...lista, ...aparte.ejercicios].map((e) => e.exerciseId)), [lista, aparte]));
 
   const queSeVe = `${hrefDeEjercicios(filtros)}|${buscado}`;
   const [visto, setVisto] = useState({ que: queSeVe, cuantos: DE_A, delGrupo: DEL_GRUPO });
@@ -152,7 +152,7 @@ export function ListaDeEjercicios({
   const elegidas = useMemo(() => new Set<string>(filtros.musculos), [filtros.musculos]);
   const tocar = (zona: string) => {
     const z = ZONAS_MUSCULARES.find((x) => x.zoneId === zona)?.zoneId;
-    if (z && seToca(z)) alFiltrar(alternarMusculo(filtros, z));
+    if (z && seToca(z)) alFiltrar((f) => alternarMusculo(f, z));
   };
   const cuantosDe = (zona: string) => new Map<string, number>(cuantos).get(zona) ?? 0;
   const seToca = (zona: string) => cuantosDe(zona) > 0 || elegidas.has(zona);
@@ -209,7 +209,7 @@ export function ListaDeEjercicios({
               : []),
           ]}
           elegidas={filtros.sinCargar ? [SIN_CARGAR] : filtros.musculos}
-          alTocar={(v) => (v === SIN_CARGAR ? alFiltrar(alternarSinCargar(filtros)) : tocar(v))}
+          alTocar={(v) => (v === SIN_CARGAR ? alFiltrar(alternarSinCargar) : tocar(v))}
           alSenalar={(v) => setSenalada(v === SIN_CARGAR ? null : v)}
           senalada={senalada}
           className="be-por-musculo__lista"
@@ -218,7 +218,7 @@ export function ListaDeEjercicios({
 
       <section className="be-por-musculo__encontrados" aria-labelledby="titulo-de-la-lista">
         <div className="be-filtros be-filtros--juntos">
-          <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: leyendo || sinLeer(o.valor) ? null : deEsaParte(o.valor) }))} alElegir={(de) => alFiltrar({ ...filtros, de })} />
+          <Segmento etiqueta="De quién" valor={filtros.de} opciones={DE_QUIEN.map((o) => ({ ...o, cuantas: leyendo || sinLeer(o.valor) ? null : deEsaParte(o.valor) }))} alElegir={(de) => alFiltrar((f) => ({ ...f, de }))} />
           <Buscar etiqueta="Buscar un ejercicio" ayuda="Sentadilla, remo, espalda…" texto={texto} alEscribir={setTexto} />
         </div>
         <div className="be-filtros be-filtros--juntos be-filtros--de-clase">
@@ -227,21 +227,21 @@ export function ListaDeEjercicios({
             valor={filtros.equipo ?? CUALQUIERA}
             className={puesto(filtros.equipo)}
             opciones={opciones('Cualquier equipo', 'Equipo', EQUIPAMIENTOS, NOMBRE_DEL_EQUIPAMIENTO, filtros.equipo, (equipo) => ({ ...filtros, equipo }))}
-            alElegir={(v) => alFiltrar({ ...filtros, equipo: elegida(EQUIPAMIENTOS, v) })}
+            alElegir={(v) => alFiltrar((f) => ({ ...f, equipo: elegida(EQUIPAMIENTOS, v) }))}
           />
           <Desplegable
             etiqueta="Movimiento"
             valor={filtros.movimiento ?? CUALQUIERA}
             className={puesto(filtros.movimiento)}
             opciones={opciones('Cualquier movimiento', 'Movimiento', PATRONES_DE_MOVIMIENTO, NOMBRE_DEL_PATRON, filtros.movimiento, (movimiento) => ({ ...filtros, movimiento }))}
-            alElegir={(v) => alFiltrar({ ...filtros, movimiento: elegida(PATRONES_DE_MOVIMIENTO, v) })}
+            alElegir={(v) => alFiltrar((f) => ({ ...f, movimiento: elegida(PATRONES_DE_MOVIMIENTO, v) }))}
           />
           <Desplegable
             etiqueta="Articulaciones que mueve"
             valor={filtros.articulaciones ?? CUALQUIERA}
             className={puesto(filtros.articulaciones)}
             opciones={opciones('Una o varias', 'Articulaciones', ARTICULACIONES, NOMBRE_DE_LAS_ARTICULACIONES, filtros.articulaciones, (articulaciones) => ({ ...filtros, articulaciones }))}
-            alElegir={(v) => alFiltrar({ ...filtros, articulaciones: elegida(ARTICULACIONES, v) })}
+            alElegir={(v) => alFiltrar((f) => ({ ...f, articulaciones: elegida(ARTICULACIONES, v) }))}
           />
         </div>
         <div className="be-encontrados__cabeza">
@@ -249,7 +249,7 @@ export function ListaDeEjercicios({
             {leyendo ? 'Leyendo los ejercicios…' : titulo}
           </h2>
           {hayFiltros(filtros) ? (
-            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alFiltrar({ ...SIN_FILTROS, de: filtros.de })}>
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alFiltrar((f) => ({ ...SIN_FILTROS, de: f.de }))}>
               Limpiar filtros
             </button>
           ) : null}
@@ -286,19 +286,6 @@ export function ListaDeEjercicios({
       </section>
     </div>
   );
-}
-
-/** El ejercicio por el que se pasa. Al salir de uno espera un momento: si se entra en otro, el cuerpo cambia una sola vez. */
-function useMirado() {
-  const [mirado, setMirado] = useState<string | null>(null);
-  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const mirar = useCallback((exerciseId: string | null) => {
-    clearTimeout(espera.current);
-    if (exerciseId) setMirado(exerciseId);
-    else espera.current = setTimeout(() => setMirado(null), PARA_VOLVER);
-  }, []);
-  useEffect(() => () => clearTimeout(espera.current), []);
-  return { mirado, mirar };
 }
 
 const DE_QUIEN_ES = { BE: null, TUYO: 'Tuyo', OTRO: 'De un colega', WGER: 'De wger' } as const;

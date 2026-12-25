@@ -14,7 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
-import { cambiarLaDireccion } from '../../../lib/direccion';
+import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../lib/direccion';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { COPY_CATALOGO_EN_LA_SESION } from '../../pro/advisees/training/catalogo-en-la-sesion';
@@ -77,21 +77,24 @@ function LosEjercicios({ token, sesionPerdida, parametros }: { token: string; se
   useEffect(() => {
     if (!abierto) seAbrioDesdeAca.current = false;
   }, [abierto]);
-  const abrir = useCallback(
-    (exerciseId: string) => {
-      setError(null);
-      if (!abierto) seAbrioDesdeAca.current = true;
-      cambiarLaDireccion(hrefDeEjercicios(filtros, exerciseId), { agregarAlHistorial: !abierto });
-    },
-    [abierto, filtros],
-  );
+  const abrir = useCallback((exerciseId: string) => {
+    setError(null);
+    const ahora = loQueDiceLaDireccion();
+    const habiaUno = ahora.has('ejercicio');
+    if (!habiaUno) seAbrioDesdeAca.current = true;
+    cambiarLaDireccion(hrefDeEjercicios(leerFiltros(ahora), exerciseId), { agregarAlHistorial: !habiaUno });
+  }, []);
   const cerrar = () => {
     setError(null);
     setNovedad(null);
-    if (seAbrioDesdeAca.current) window.history.back();
-    else cambiarLaDireccion(hrefDeEjercicios(filtros));
+    if (seAbrioDesdeAca.current) {
+      // Una sola vez: con un doble clic en la cruz, el segundo se iría de la página.
+      seAbrioDesdeAca.current = false;
+      window.history.back();
+    } else cambiarLaDireccion(hrefDeEjercicios(leerFiltros(loQueDiceLaDireccion())));
   };
-  const filtrar = (f: Filtros) => cambiarLaDireccion(hrefDeEjercicios(f));
+  /** Cada cambio parte de lo último que se pidió, aunque la pantalla todavía no lo muestre: dos seguidos no se pisan. */
+  const filtrar = useCallback((cambio: (f: Filtros) => Filtros) => cambiarLaDireccion(hrefDeEjercicios(cambio(leerFiltros(loQueDiceLaDireccion())))), []);
 
   // Marcar un favorito. La lista cambia recién cuando BE contesta; lo que se saca se puede deshacer.
   const { quitar, agregar } = marcado;

@@ -29,6 +29,7 @@ const L = await import('../src/app/nuevo/plantillas/lectura.ts');
 const C = await import('../src/app/nuevo/plantillas/comparacion.ts');
 const R = await import('../src/app/nuevo/plantillas/rotulos.ts');
 const P = await import('../src/app/nuevo/plantillas/desde-un-plan.ts');
+const { deUnToque } = await import('../src/components/tocar-afuera.ts');
 
 const deCorrido = (texto) => texto.replaceAll(' ', ' ');
 
@@ -846,6 +847,20 @@ test('«Seguir editando» no guarda: la pregunta y las acciones de una ventana n
   const pies = [...codigo.matchAll(/<div ([^>]*)className="be-ventana__pie/g)].map(([, antes]) => /key="(\w+)"/.exec(antes)?.[1]);
   assert.equal(pies.length, 2);
   assert.ok(pies.every(Boolean) && pies[0] !== pies[1], JSON.stringify(pies));
+});
+
+test('un doble clic vale por uno: el segundo toque no cierra la ventana que abrió el primero, ni contesta su pregunta', () => {
+  let veces = 0;
+  const tocar = deUnToque(() => (veces += 1));
+  for (const detail of [1, 2, 3]) tocar({ detail });
+  assert.equal(veces, 1);
+  tocar({ detail: 0 });
+  assert.equal(veces, 2, 'con el teclado también se puede');
+  const { codigo } = FUENTES.find((f) => f.archivo === 'piezas/ventana.tsx');
+  assert.equal([...codigo.matchAll(/onClick=\{deUnToque\(/g)].length, 4, 'la cruz, «Cancelar» y las dos respuestas');
+  assert.doesNotMatch(codigo, /onClick=\{(?!deUnToque\()/);
+  assert.match(codigo, /if \(e\.key === 'Escape' && e\.repeat\) e\.preventDefault\(\);/, 'una tecla apretada no contesta la pregunta');
+  assert.match(readFileSync(new URL('../src/components/tocar-afuera.ts', import.meta.url), 'utf8'), /if \(afuera && activo && !esElSegundoToque\(e\)\) alTocarAfuera\(\);/);
 });
 
 test('mientras se manda algo, el botón que se tocó no se apaga: el foco se queda donde estaba', () => {

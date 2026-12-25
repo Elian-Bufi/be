@@ -23,7 +23,7 @@ import {
 } from '@be/domain';
 import { useCallback, useRef, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
-import { api, type Resultado } from '../../../lib/api';
+import { api } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { subirImagen, type ImagenElegida } from '../../../lib/medios';
 import { invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-sesion';
@@ -31,6 +31,7 @@ import { COPY_CLASIFICACION_DEL_PROPIO } from '../../pro/exercises/clasificacion
 import { COPY_ZONAS_PROPIAS } from '../../pro/exercises/zonas-propias';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
 import { volverALeerElCatalogo } from './catalogo';
+import { esDeLaApi, QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { paraDejarLaFicha } from './plantillas';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
@@ -42,8 +43,6 @@ alSalirDeLaSesion(() => {
   tuyos.olvidar();
   conOtroNombre.olvidar();
 });
-
-const esDeLaApi = (r: Resultado<unknown>, ...codigos: readonly string[]): boolean => !r.ok && r.tipo === 'API' && codigos.includes(r.codigo);
 
 // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -138,22 +137,6 @@ const loQueHay = (): readonly EjercicioPropio[] => {
   return hay?.tipo === 'lista' ? hay.valor : [];
 };
 const conCambios = (exerciseId: string, cambios: Partial<EjercicioPropio>): readonly EjercicioPropio[] => loQueHay().map((x) => (x.exerciseId === exerciseId ? { ...x, ...cambios } : x));
-
-/** Un cambio por vez: mientras se guarda, su botón espera. */
-function useGuardar() {
-  const [guardando, setGuardando] = useState(false);
-  const guardar = useCallback(async <R>(hacer: () => Promise<R>): Promise<R> => {
-    setGuardando(true);
-    try {
-      return await hacer();
-    } finally {
-      setGuardando(false);
-    }
-  }, []);
-  return { guardando, guardar };
-}
-export type Quedo = { readonly quedo: true };
-const QUEDO: Quedo = { quedo: true };
 
 export function useCambiarSusMusculos(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();

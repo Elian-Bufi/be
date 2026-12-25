@@ -20,6 +20,7 @@ import { TOPE_DEL_NOMBRE } from '../plantillas/nombre';
 
 const NUMERO = /^[1-9]\d{0,8}$/;
 const TOPE_DEL_FUNDAMENTO = 500;
+const NO_VINO = COPY.noVinoDelProveedor.replace(/^./, (letra) => letra.toUpperCase());
 
 export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alTraer: (nuevo: ElNuevo) => void; alCrearUno: () => void; alCerrar: () => void }) {
   const [deConsultar, deDecidir] = [useId(), useId()];
@@ -86,7 +87,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
 
   const c = candidato?.candidate;
   const yaEsta = candidato?.existingExercise ?? null;
-  const lista = (xs: readonly string[]) => (xs.length > 0 ? xs.join(', ') : COPY.noVinoDelProveedor);
+  const lista = (xs: readonly string[]) => (xs.length > 0 ? xs.join(', ') : NO_VINO);
   return (
     <Ventana
       titulo="Traer uno de wger"
@@ -166,7 +167,7 @@ export function TraerDeWger({ token, sesionPerdida, alTraer, alCrearUno, alCerra
               <dl className="be-datos">
                 <div>
                   <dt>{COPY.categoriaDelProveedor}</dt>
-                  <dd>{c.category ?? COPY.noVinoDelProveedor}</dd>
+                  <dd>{c.category ?? NO_VINO}</dd>
                 </div>
                 <div>
                   <dt>{COPY.musculosDelProveedor}</dt>

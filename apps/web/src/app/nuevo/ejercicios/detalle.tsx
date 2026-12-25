@@ -21,7 +21,7 @@ import {
   textoDeLicencia,
   type FichaVisualDeEjercicio,
 } from '@be/domain';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { dia, fecha } from '../../../lib/formato';
 import { COPY_CATALOGO_DE_BE } from '../../pro/exercises/catalogo-de-be';
 import { useLosEjercicios } from '../datos/plantillas';
@@ -29,6 +29,8 @@ import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Estrella } from '../piezas/dibujos';
 import { Falla } from '../piezas/falla';
 import { FotoDelEjercicio } from '../piezas/foto';
+import { Novedad } from '../piezas/novedad';
+import { Dato, Parte } from '../piezas/parte';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { SusMusculos } from '../piezas/sus-musculos';
 import { Ventana } from '../piezas/ventana';
@@ -109,16 +111,14 @@ export function Detalle({
       }
     >
       {error ? <Falla texto={error} alCerrar={alCerrarElError} /> : null}
-      <p className="be-un-ejercicio__novedad" role="status">
-        {novedad}
-      </p>
+      <Novedad dice={novedad} />
       {suFicha.estado === 'falla' ? <Falla texto={textoDelPorQue(suFicha.motivo ?? 'OTRO', 'su foto y sus músculos')} reintentar={suFicha.releer} /> : null}
       <figure className="be-un-ejercicio__foto">
         <FotoDelEjercicio {...cuenta} ficha={ficha} variante="large" />
         <DeLaFoto ejercicio={e} ficha={ficha} />
       </figure>
       {propio ? (
-        <div className="be-un-ejercicio__acciones">
+        <div className="be-abierto__acciones">
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={hacer('imagen')}>
             {propio.image ? COPY_EJERCICIOS_PROPIOS.cambiarImagen : COPY_EJERCICIOS_PROPIOS.agregarImagen}
           </button>
@@ -161,7 +161,7 @@ export function Detalle({
           </ul>
         </Parte>
       ) : null}
-      <p className="be-nota be-un-ejercicio__origen">{deDondeSale(e)}</p>
+      <p className="be-nota be-abierto__origen">{deDondeSale(e)}</p>
     </Ventana>
   );
 }
@@ -185,32 +185,5 @@ function DeLaFoto({ ejercicio, ficha }: { ejercicio: Ejercicio; ficha: FichaVisu
     <figcaption className="be-nota">
       {[ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN[imagen.provenance], imagen.authorship, textoDeLicencia(imagen.license), ETIQUETA_DE_REVISION_TECNICA[imagen.technicalReview], fecha(imagen.associatedAt)].join(' · ')}. Sirve para reconocer el ejercicio: no certifica la técnica.
     </figcaption>
-  );
-}
-
-function Parte({ titulo, bajada, accion = null, children }: { titulo: string; bajada?: string; accion?: { readonly texto: string; readonly deQue: string; readonly alTocar: () => void } | null; children: ReactNode }) {
-  return (
-    <section className="be-parte">
-      <div className="be-parte__cabeza">
-        <h3>{titulo}</h3>
-        {accion ? (
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={accion.alTocar}>
-            {accion.texto}
-            <span className="visualmente-oculto"> {accion.deQue}</span>
-          </button>
-        ) : null}
-      </div>
-      {bajada ? <p className="be-nota">{bajada}</p> : null}
-      {children}
-    </section>
-  );
-}
-
-function Dato({ nombre, valor }: { nombre: string; valor: string | null }) {
-  return (
-    <div>
-      <dt>{nombre}</dt>
-      <dd data-falta={valor ? undefined : ''}>{valor ?? 'Sin indicar'}</dd>
-    </div>
   );
 }
