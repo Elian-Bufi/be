@@ -1,0 +1,102 @@
+/**
+ * La barra de abajo de la versión nueva: los cinco destinos de siempre y en el mismo orden (Inicio, Nutrición,
+ * Entrenamiento, Evolución y Perfil), sobre el fondo de la app y con una línea fina arriba. No flota: el contenido termina
+ * arriba de ella. Lo que hace es lo mismo que la de siempre (`../barra-de-zonas.tsx`):
+ * - **el destino elegido** va en el color de lo que se toca y con el trazo del ícono más grueso, y el lector dice cuál es
+ *   (rol `tab`, estado `selected`): el color nunca es la única señal;
+ * - **las cinco etiquetas, siempre**, con la letra de la persona. Si no entran en una fila, pasa a dos (la regla y su
+ *   prueba son las de `../disposicion-de-la-barra.ts`); solo si aun así no entran, la letra baja lo justo;
+ * - **una sesión de entrenamiento en curso** marca Entrenamiento, y **algo para responder** marca Perfil, con un punto sin
+ *   número. El lector lo dice en el nombre del destino;
+ * - tocar otra vez Nutrición o Entrenamiento vuelve a «Hoy»;
+ * - informa su alto (`alMedir`), con el área segura de abajo adentro, y se oculta con el teclado abierto.
+ */
+import { useEffect } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTecladoAbierto } from '../barra-de-zonas';
+import { disposicionDeLaBarra } from '../disposicion-de-la-barra';
+import { ZONAS, type Ruta, type Zona } from '../navegacion';
+import { estadoParaElLector } from '../para-el-lector';
+import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
+import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
+import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
+import { Icono, type NombreDeIconoNuevo } from './icono';
+import { BARRA } from './lugar';
+import { estilosPorTema } from './tema';
+import { Texto } from './texto';
+
+const ICONO_DE_LA_ZONA: Readonly<Record<Zona, NombreDeIconoNuevo>> = { inicio: 'inicio', nutricion: 'nutricion', entrenamiento: 'entrenamiento', evolucion: 'evolucion', perfil: 'persona' };
+
+export function BarraNueva({
+  actual,
+  ir,
+  alMedir,
+  oculta = false,
+  entrenamientoEnCurso = false,
+  marcaEnPerfil = false,
+}: {
+  readonly actual: Zona | null;
+  readonly ir: (r: Ruta) => void;
+  readonly alMedir: (alto: number) => void;
+  readonly oculta?: boolean;
+  readonly entrenamientoEnCurso?: boolean;
+  readonly marcaEnPerfil?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const tecladoAbierto = useTecladoAbierto();
+  // Oculta no ocupa lugar: el contenido recupera ese espacio.
+  useEffect(() => {
+    if (tecladoAbierto || oculta) alMedir(0);
+  }, [tecladoAbierto, oculta, alMedir]);
+  if (tecladoAbierto || oculta) return null;
+  const { filas } = disposicionDeLaBarra({ anchoDePantalla: width, escalaDeLetra: fontScale, zonas: ZONAS.map((z) => z.zona) });
+  return (
+    <View accessibilityRole="tablist" onLayout={(e) => alMedir(Math.ceil(e.nativeEvent.layout.height))} style={[estilos.barra, { paddingBottom: insets.bottom + BARRA.aire }]}>
+      {filas.map((fila) => (
+        <View key={fila.join('-')} style={estilos.fila}>
+          {ZONAS.filter((z) => fila.includes(z.zona)).map((z) => {
+            const elegida = z.zona === actual;
+            const enCurso = entrenamientoEnCurso && z.zona === 'entrenamiento';
+            const conMarca = marcaEnPerfil && z.zona === 'perfil';
+            return (
+              <Pressable
+                key={z.zona}
+                accessibilityRole="tab"
+                {...estadoParaElLector({ selected: elegida })}
+                accessibilityLabel={enCurso ? `${z.texto}, ${TEXTOS_DE_LA_SESION.conSesionEnCurso}` : conMarca ? `${z.texto}, ${TEXTOS_DE_LA_VUELTA.hayAlgoParaResponder}` : z.texto}
+                onPress={() => {
+                  if (elegida && esZonaConHoy(z.zona)) pedirHoy(z.zona);
+                  ir(z.ruta);
+                }}
+                style={({ pressed }) => [estilos.destino, pressed && estilos.apretado]}
+              >
+                <View style={estilos.lugarDelIcono}>
+                  <Icono nombre={ICONO_DE_LA_ZONA[z.zona]} tamano={BARRA.icono} color={elegida ? 'enlace' : 'tenue'} marcado={elegida} />
+                  {enCurso || conMarca ? <View style={estilos.marca} /> : null}
+                </View>
+                {/* Sin tope: crece con la letra. Achicarse es el último recurso, para no cortarse. */}
+                <Texto clase="zona" color={elegida ? 'enlace' : 'tenue'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={estilos.texto}>
+                  {z.texto}
+                </Texto>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const estilos = estilosPorTema((C) => ({
+  barra: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: BARRA.aire, paddingHorizontal: 6, borderTopWidth: BARRA.borde, borderTopColor: C.suave, backgroundColor: C.fondo },
+  fila: { flexDirection: 'row' },
+  // Cada destino mide lo que su texto más una parte igual del resto: con anchos iguales, «Entrenamiento» no entra a 375.
+  destino: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 48, minHeight: BARRA.altoDelDestino, alignItems: 'center', justifyContent: 'center', paddingTop: BARRA.rellenoArriba, paddingBottom: BARRA.rellenoAbajo, paddingHorizontal: 2, gap: BARRA.separacion },
+  apretado: { opacity: 0.7 },
+  lugarDelIcono: { width: 34, height: BARRA.icono, alignItems: 'center', justifyContent: 'center' },
+  // Un punto del color de lo que se toca, arriba a la derecha del ícono, sin número.
+  marca: { position: 'absolute', top: -5, right: 0, width: 8, height: 8, borderRadius: 4, backgroundColor: C.accion },
+  texto: { textAlign: 'center' },
+}));

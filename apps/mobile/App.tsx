@@ -60,6 +60,9 @@ import { api, apiConfigurada, conectarLaRenovacion, consultarCuentaConSenal, ext
 import { crearRenovador, secretoDesdeBytes, type DependenciasDeLaRenovacion, type MotivoDePerdida } from './src/renovacion-de-sesion';
 import { relojDelServidor } from './src/reloj-del-servidor';
 import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './src/apariencia';
+import { MARCO_NUEVO, useVersionALaVista } from './src/nuevo/marco';
+import type { Version } from './src/version';
+import { ProveedorDeVersion, useVersionGuardada } from './src/version-de-la-app';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
 import { destinoDeLaZona, ZONAS } from './src/navegacion';
@@ -212,26 +215,40 @@ const version = Constants.expoConfig?.version ?? 'no declarada';
 const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
 
 /**
+ * Las piezas del marco de la versión de siempre: lo que rodea a cada pantalla. La versión nueva (Dirección, 2026-12-24)
+ * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
+ * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
+ */
+const MARCO_DE_SIEMPRE = { Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, lugarDelContenido };
+
+/**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
  * y sin perder la pantalla ni la sesión. Hasta leer la preferencia guardada muestra solo el fondo, para que la app no
  * aparezca en un tema y cambie al otro.
  * DL-226: si una pantalla falla al dibujarse, la barrera muestra «Algo salió mal» en lugar de cerrar la app.
+ *
+ * También guarda la versión de la app (`src/version.ts`): la de siempre o la nueva. Se elige en Perfil, queda en el
+ * teléfono y cambiarla no toca la sesión, la pantalla ni lo que se esté registrando.
  */
 export default function App() {
   const apariencia = useAparienciaGuardada();
-  if (!apariencia.lista) return <View style={[estilos.raiz, estilos.raizLisa]} />;
+  const eleccion = useVersionGuardada();
+  const aLaVista = useVersionALaVista(eleccion.version, eleccion.lista);
+  if (!apariencia.lista || !aLaVista.lista) return <View style={[estilos.raiz, estilos.raizLisa]} />;
   return (
     <ProveedorDeApariencia value={apariencia}>
-      <SafeAreaProvider>
-        <BarreraDeErrores>
-          <Contenido />
-        </BarreraDeErrores>
-      </SafeAreaProvider>
+      <ProveedorDeVersion value={eleccion}>
+        <SafeAreaProvider>
+          <BarreraDeErrores>
+            <Contenido versionALaVista={aLaVista.version} />
+          </BarreraDeErrores>
+        </SafeAreaProvider>
+      </ProveedorDeVersion>
     </ProveedorDeApariencia>
   );
 }
 
-function Contenido() {
+function Contenido({ versionALaVista }: { versionALaVista: Version }) {
   const { tema } = useApariencia();
   // DL-170: con el «Texto de alto contraste» de Android, el vidrio vuelve a ser opaco y el fondo, liso.
   const altoContraste = useAltoContraste();
@@ -786,6 +803,11 @@ function Contenido() {
   // DL-166 (PV-11): durante la sesión en vivo, la fila de acciones y la barra van fijas, apiladas y opacas; nada flota.
   const filaDeLaSesion = useFilaFija();
   const enLaSesion = conBarra && filaDeLaSesion !== null;
+  // La versión nueva cambia las piezas del marco, no su armado: con ella a la vista y la sesión abierta, el fondo, la
+  // cabecera, la barra y el lugar del contenido son los de `src/nuevo/`. Entrar, crear la cuenta, «Antes de seguir» y la
+  // presentación siguen con el marco de siempre hasta tener su pantalla nueva.
+  const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
+  const { Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, lugarDelContenido } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.

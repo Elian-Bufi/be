@@ -262,3 +262,162 @@ export function estilosPorTema<T extends StyleSheet.NamedStyles<T>>(fabrica: (co
  * tema elegido. Navy con resplandores cian, azul y un violeta suave, la señal en ámbar y el texto blanco.
  */
 export const COLORES_DEL_RECAP = { navy: '#011325', cian: '#27D5F9', azul: '#1E6BF2', violeta: '#8B7CF6', ambar: '#FFC247', blanco: '#FFFFFF', vidrio: 'rgba(255,255,255,0.08)', vidrioBorde: 'rgba(255,255,255,0.18)', textoSuave: 'rgba(255,255,255,0.72)', linea: 'rgba(255,255,255,0.35)' } as const;
+
+// ─── La versión nueva (Dirección, 2026-12-24) ───────────────────────────────────────────────────
+/**
+ * Los colores de la versión nueva de la app (`src/nuevo/`), en los mismos dos temas y con los mismos nombres de tema que
+ * la de siempre: quien usa Claro lo sigue viendo Claro al cambiar de versión. Van aparte y no reemplazan a los de arriba.
+ *
+ * - **El color dice el área:** nutrición, verde agua; entrenamiento, azul; antropometría, violeta. Cada una con cuatro
+ *   pasos del mismo tono, del más claro al más hondo (en Claro, al revés), y los macronutrientes con los suyos.
+ * - **`accion` es de lo que se toca y de lo de hoy;** `senal` (ámbar), de lo que espera otra persona y de los avisos. Lo
+ *   elegido va en `tinta` sobre `fondo` al revés, no en un color.
+ * - **Sobre el velo ámbar de un aviso se escribe con `tinta`:** ahí el ámbar es del ícono y del borde. En Claro, el ámbar
+ *   escrito sobre su propio velo no llega a 4,5:1; sobre la página y sobre una tarjeta, sí.
+ * - **En Claro, un texto chico que se toca va en `enlace`,** no en `accion`, que sobre la página queda en 4,4:1.
+ * - **Los números de los macronutrientes** se escriben con `macroTexto1` a `macroTexto3`: en Claro son un tono más hondo que
+ *   la barra o el punto del mismo dato (`macro1` a `macro3`), que con letra chica no llegan a 4,5:1.
+ * - **`bordeBoton` llega a 3:1** sobre el fondo y sobre una tarjeta: una acción siempre se ve como un botón.
+ *
+ * Los mide `scripts/contraste-nuevo.test.cjs`, con las mismas reglas que los de arriba: un color nuevo entra acá, en los dos
+ * temas y en esa prueba, o no entra.
+ */
+export const NUEVO_AZUL_NOCHE = {
+  // Superficies y texto
+  fondo: '#000F1B',
+  superficie: '#052238',
+  superficieAlta: '#0A2C47',
+  tinta: '#F4F8FC',
+  tenue: '#A3B1C2',
+  // Líneas: `suave` separa bloques; `linea` y `lineaFuerte`, tarjetas y lo elegido; las otras dos delimitan controles.
+  suave: '#0F2F49',
+  linea: '#173D5B',
+  lineaFuerte: '#2F5A7E',
+  bordeBoton: '#3B7099',
+  bordeControl: '#5F83A1',
+  /** El relleno de un botón que no es el principal: deja ver apenas la luz de atrás. */
+  boton: '#0A2C47B8',
+  // Lo que se toca y lo de hoy
+  accion: '#27D5F9',
+  accionActiva: '#8AE9FB',
+  sobreAccion: '#011325',
+  enlace: '#46E2F3',
+  velo: '#27D5F91A',
+  halo: '#27D5F942',
+  // Lo que espera otra persona, y los avisos
+  senal: '#FBBF24',
+  senalBorde: '#FBBF249E',
+  senalVelo: '#FBBF2424',
+  sobreSenal: '#1A1200',
+  // Estados: siempre con texto además del color
+  error: '#FF9B8F',
+  errorFondo: '#3B1A25',
+  exito: '#6EE7B7',
+  exitoFondo: '#0B3A3A',
+  // Las áreas
+  nutricion1: '#75F0DF',
+  nutricion2: '#2BB3A3',
+  nutricion3: '#008477',
+  nutricion4: '#0A6157',
+  movimiento1: '#D3E2FF',
+  movimiento2: '#86B0FF',
+  movimiento3: '#4A7DE6',
+  movimiento4: '#3157AB',
+  macro1: '#17A5A0',
+  macro2: '#86CF4A',
+  macro3: '#F0EE86',
+  macroTexto1: '#17A5A0',
+  macroTexto2: '#86CF4A',
+  macroTexto3: '#F0EE86',
+  entrenamiento1: '#B7D2FF',
+  entrenamiento2: '#5593F7',
+  entrenamiento3: '#356DCE',
+  entrenamiento4: '#1650B0',
+  antropometria1: '#E9DFFD',
+  antropometria2: '#C9A7FF',
+  antropometria3: '#9775C9',
+  antropometria4: '#6B4999',
+  // El aro del día: la línea y las rayas de las horas. Acompañan: la hora de cada cosa va escrita.
+  aro: '#2F5A7E',
+  aroRaya: '#42627C',
+  aroRayaMayor: '#8FA9C0',
+  // La luz detrás de lo que está en el centro, su sombra y el reflejo en el piso
+  luz: '#27D5F933',
+  luzMedia: '#356DCE1F',
+  luzFin: '#356DCE00',
+  sombra: '#00000080',
+  reflejo: '#78C8F04D',
+  reflejoMedio: '#356DCE1F',
+  // El escenario de las fotos y las figuras de los ejercicios: un azul con la luz arriba, igual en toda la app
+  escenarioLuz: '#5F8FB4',
+  escenario: '#27587A',
+  escenarioFin: '#133850',
+  // El velo detrás de una hoja que sube desde abajo
+  cortina: '#000000A6',
+};
+
+export const NUEVO_CLARO: PaletaNueva = {
+  fondo: '#F2F6FC',
+  superficie: '#FFFFFF',
+  superficieAlta: '#E4ECF8',
+  tinta: '#0A1F44',
+  tenue: '#566881',
+  suave: '#D5E0EE',
+  linea: '#DCE6F4',
+  lineaFuerte: '#B3C2D6',
+  bordeBoton: '#788FAB',
+  bordeControl: '#6D819C',
+  boton: '#FFFFFFDB',
+  accion: '#1E6BF2',
+  accionActiva: '#1453C9',
+  sobreAccion: '#FFFFFF',
+  enlace: '#135DDF',
+  velo: '#1E6BF214',
+  halo: '#1E6BF242',
+  senal: '#B45309',
+  senalBorde: '#B45309CC',
+  senalVelo: '#B4530918',
+  sobreSenal: '#FFFFFF',
+  error: '#AD471A',
+  errorFondo: '#FFF4F0',
+  exito: '#0F7640',
+  exitoFondo: '#EEF8F2',
+  nutricion1: '#004E44',
+  nutricion2: '#00796B',
+  nutricion3: '#49A898',
+  nutricion4: '#6FCBBB',
+  movimiento1: '#0B2A5E',
+  movimiento2: '#2C62B8',
+  movimiento3: '#6D9AE6',
+  movimiento4: '#AAC7F5',
+  macro1: '#0E9296',
+  macro2: '#35690F',
+  macro3: '#9A8600',
+  macroTexto1: '#0A777B',
+  macroTexto2: '#35690F',
+  macroTexto3: '#7A6A00',
+  entrenamiento1: '#013168',
+  entrenamiento2: '#184C8D',
+  entrenamiento3: '#4D81C7',
+  entrenamiento4: '#7DB3FD',
+  antropometria1: '#5A1D8F',
+  antropometria2: '#833EC4',
+  antropometria3: '#B06EF7',
+  antropometria4: '#C79CFB',
+  aro: '#9DB2CC',
+  aroRaya: '#9DB2CC',
+  aroRayaMayor: '#4D6788',
+  luz: '#FFFFFFFF',
+  luzMedia: '#CBDBEEBF',
+  luzFin: '#CBDBEE00',
+  sombra: '#14325A42',
+  reflejo: '#FFFFFF00',
+  reflejoMedio: '#FFFFFF00',
+  escenarioLuz: '#F3F7FB',
+  escenario: '#CFDCE8',
+  escenarioFin: '#B9CAD9',
+  cortina: '#0A1F4473',
+};
+
+export type PaletaNueva = { readonly [K in keyof typeof NUEVO_AZUL_NOCHE]: string };
+export const PALETAS_NUEVAS: Readonly<Record<Tema, PaletaNueva>> = { 'azul-noche': NUEVO_AZUL_NOCHE, claro: NUEVO_CLARO };
