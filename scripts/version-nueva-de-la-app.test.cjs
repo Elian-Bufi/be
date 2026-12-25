@@ -88,7 +88,7 @@ const COMPARTIDO = {
   '../pantallas/nota-para-tu-profe': ['NotaParaTuProfe'],
   '../pantallas/nutricion-hoy': ['useLecturaDeHoyConOpciones'],
   '../pantallas/registro-rapido': ['aRegistroRapido'],
-  '../pantallas/sesion-enfocada': ['explicacionDelConflicto', 'seriesYEscritas'],
+  '../pantallas/sesion-enfocada': ['explicacionDelConflicto'],
   '../pantallas/sustituir-ejercicio': ['zonaPrincipalDe'],
   '../registro-de-comidas': ['ahoraEnElServidor', 'rectificarCantidades', 'registrarComida'],
   '../titulo-en-la-cabecera': ['TituloCompartido', 'useTituloDeLaCabecera', 'useTituloFijo'],

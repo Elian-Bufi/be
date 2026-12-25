@@ -9,7 +9,6 @@ import { Pressable, View } from 'react-native';
 import { TEXTOS_DEL_CIERRE } from '../../cierre-de-la-sesion';
 import type { CierreParaDibujar } from '../../dibujo-de-la-sesion';
 import { estadoParaElLector } from '../../para-el-lector';
-import { seriesYEscritas } from '../../pantallas/sesion-enfocada';
 import { fechaCivil } from '../../formato';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
@@ -19,7 +18,7 @@ import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Aviso, Seccion } from '../tarjeta';
 import { Texto } from '../texto';
 import { EstadoDelRegistro, MedicionAbierta } from './envio';
-import type { EstadoDelArco } from './escena';
+import { cuentaDelCierre, type EstadoDelArco } from './escena';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
 
 export function CierreDeLaSesion(c: CierreParaDibujar) {
@@ -116,9 +115,9 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
       <Seccion titulo="Lo que registraste">
         <View>
           {c.resumen.map((r) => {
-            const sin = r.sinRegistrar.length > 0 ? `${e.sinRegistrar}: ${r.sinRegistrar.map((n) => `${COPY_ENTRENAMIENTO.serie.toLowerCase()} ${r.numeros?.get(n) ?? n}`).join(', ')}` : null;
+            const cuenta = cuentaDelCierre(r);
             return (
-              <View key={r.prescriptionId} style={estilos.ejercicio} accessible accessibilityLabel={`${r.ejecutado ?? r.nombre}: ${seriesYEscritas(r)}. ${sin ?? ''}`}>
+              <View key={r.prescriptionId} style={estilos.ejercicio} accessible accessibilityLabel={`${r.ejecutado ?? r.nombre}: ${cuenta}.`}>
                 <Texto clase="nombre">{r.ejecutado ?? r.nombre}</Texto>
                 {r.ejecutado ? (
                   <Texto clase="nota" color="tenue">
@@ -134,7 +133,7 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
                   ))}
                 </View>
                 <Texto clase="nota" color="tenue">
-                  {sin ? `${seriesYEscritas(r)}. ${sin}` : seriesYEscritas(r)}
+                  {cuenta}
                 </Texto>
               </View>
             );

@@ -175,3 +175,19 @@ export function letraDelNumero(texto: string, ancho: number, maximo = 68): numbe
   if (cuerpos === 0 || ancho <= 0) return maximo;
   return Math.max(26, Math.min(maximo, Math.floor(ancho / cuerpos)));
 }
+
+/** «3», «2 y 3», «1, 2 y 4». */
+const enumerar = (n: readonly (number | string)[]): string => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`);
+
+/**
+ * Lo que se registró de un ejercicio, para el cierre: «2 de 4 series registradas. Sin registrar: series 3 y 4». Con nada
+ * registrado alcanza con «Sin registrar»: contar un cero y nombrar todas las series no suma nada. La ausencia no se llama
+ * «no realizada» (DL-106).
+ */
+export function cuentaDelCierre(r: { readonly registradas: number; readonly planificadas: number; readonly sinRegistrar: readonly number[]; readonly escritas: readonly number[]; readonly numeros?: ReadonlyMap<number, number | null> | undefined }): string {
+  const escritas = r.escritas.length === 0 ? '' : ` · ${r.escritas.length} ${r.escritas.length === 1 ? 'escrita' : 'escritas'} sin marcar`;
+  if (r.registradas === 0) return `Sin registrar${escritas}`;
+  const cuenta = `${r.registradas} de ${r.planificadas} ${r.planificadas === 1 ? 'serie registrada' : 'series registradas'}`;
+  if (r.sinRegistrar.length === 0) return `${cuenta}${escritas}`;
+  return `${cuenta}. Sin registrar: ${r.sinRegistrar.length === 1 ? 'serie' : 'series'} ${enumerar(r.sinRegistrar.map((n) => r.numeros?.get(n) ?? n))}${escritas}`;
+}

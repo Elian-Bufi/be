@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
-import { anchoDelNumero, arcosDeLasSeries, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
+import { anchoDelNumero, arcosDeLasSeries, cuentaDelCierre, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
 
 const fila = (setIndex: number, hecha = false, tipo: 'WORKING' | 'WARM_UP' = 'WORKING'): FilaDeLaTabla =>
   ({ setIndex, tipo, planificada: true, objetivo: null, nota: null, numero: setIndex, estado: hecha ? 'guardada' : 'sin-registrar', proteccion: null, registrada: null }) as FilaDeLaTabla;
@@ -104,4 +104,12 @@ describe('la sesión entera', () => {
 
 test('los relojes se leen todos con el mismo largo: «0:07», no «00:07»', () => {
   expect(['00:07', '05:30', '15:00', '1:02:30', '0:57'].map(relojALaVista)).toEqual(['0:07', '5:30', '15:00', '1:02:30', '0:57']);
+});
+
+test('el cierre dice cuánto se registró de cada ejercicio, sin contar ceros', () => {
+  const r = { registradas: 2, planificadas: 4, sinRegistrar: [5, 6], escritas: [], numeros: new Map([[5, 3], [6, 4]]) };
+  expect(cuentaDelCierre(r)).toBe('2 de 4 series registradas. Sin registrar: series 3 y 4');
+  expect(cuentaDelCierre({ ...r, registradas: 3, sinRegistrar: [6] })).toBe('3 de 4 series registradas. Sin registrar: serie 4');
+  expect(cuentaDelCierre({ registradas: 1, planificadas: 1, sinRegistrar: [], escritas: [] })).toBe('1 de 1 serie registrada');
+  expect(cuentaDelCierre({ registradas: 0, planificadas: 3, sinRegistrar: [1, 2, 3], escritas: [2] })).toBe('Sin registrar · 1 escrita sin marcar');
 });
