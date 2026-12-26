@@ -6,6 +6,8 @@
  *   del otro lado es lo que se mandó desde acá y perdió la respuesta, no hay nada que elegir: se sigue.
  * - **Registrar espera a que termine lo que viaja** y frena el guardado: uno que llegara después dejaría el borrador de una revisión ya
  *   hecha. Si se corta y no se sabe si quedó, se repite lo mismo que se mandó, y mientras tanto no se cambia nada.
+ * - **Antes de registrar mira qué hay del otro lado:** BE no controla la versión del borrador al registrar ni impide dos revisiones del
+ *   mismo período. Si otra pestaña guardó o ya la registró, no se manda y se elige.
  */
 import { deLoGuardado, huella, paraGuardar, type BorradorLeido, type CuerpoDelBorrador, type CuerpoDelRegistro, type LoEscrito } from './reglas';
 
@@ -46,7 +48,10 @@ const conElReloj: Reloj = (hacer, ms) => {
   return () => clearTimeout(t);
 };
 
-export type Mandada = { readonly como: 'registrada'; readonly id: string } | { readonly como: 'en-duda' } | { readonly como: 'no'; readonly texto: string } | { readonly como: 'sesion' };
+/** `choque`: no se mandó, hay que elegir antes. */
+export type Mandada = { readonly como: 'registrada'; readonly id: string } | { readonly como: 'en-duda' | 'choque' | 'sesion' } | { readonly como: 'no'; readonly texto: string };
+export const NO_SE_PUDO_MIRAR = 'No se pudo registrar: se cortó la conexión. Lo que escribiste sigue acá.';
+export const NO_SE_PUDO_ARMAR = 'No se pudo armar la revisión para registrarla. Lo que escribiste sigue acá: probá de nuevo.';
 
 export class BorradorDeUnaRevision<M> {
   private foto: FotoDelBorrador<M> = { lectura: { tipo: 'cargando' }, escrito: null, como: 'al-dia', guardadoA: null, retomado: false, otro: null, registrando: 'no' };
@@ -191,12 +196,15 @@ export class BorradorDeUnaRevision<M> {
     const r = await servidor.leer();
     if (this.terminado) return;
     if (!r.ok) return this.poner({ como: 'no-se-pudo' });
-    const otro = r.valor ? deLoGuardado(r.valor) : null;
+    this.compararCon(r.valor);
+  }
+  private compararCon(b: GuardadoEnBE | null): void {
+    const otro = b ? deLoGuardado(b) : null;
     const suya = otro ? this.huellaDe(otro) : null;
     // Es lo que se mandó desde acá y perdió la respuesta.
-    if (r.valor && suya !== null && this.sinRespuesta.includes(suya)) return this.quedo(suya, r.valor);
-    this.version = r.valor?.version ?? 0;
-    this.poner({ como: 'choque', otro: { escrito: otro, guardadoA: r.valor?.savedAt ?? null } });
+    if (b && suya !== null && this.sinRespuesta.includes(suya)) return this.quedo(suya, b);
+    this.version = b?.version ?? 0;
+    this.poner({ como: 'choque', otro: { escrito: otro, guardadoA: b?.savedAt ?? null } });
   }
 
   /** Con un choque: lo de acá va encima de lo otro. Es lo que se ve, y la versión ya es la nueva. */
@@ -249,9 +257,17 @@ export class BorradorDeUnaRevision<M> {
     this.poner({ registrando: 'mandando' });
     this.frenar?.();
     this.frenar = null;
-    while (this.enVuelo) await this.enVuelo;
-    this.mandado ??= { cuerpo: await armar(this.foto.escrito), intento: `${this.hoy()}|${Math.random().toString(36).slice(2)}` };
-    const r = await mandar(this.mandado.cuerpo, this.mandado.intento);
+    if (!this.mandado) {
+      const frena = await this.queFrena();
+      if (frena) return this.noSalio(frena);
+      try {
+        this.mandado = { cuerpo: await armar(this.foto.escrito), intento: `${this.hoy()}|${Math.random().toString(36).slice(2)}` };
+      } catch {
+        return this.noSalio({ como: 'no', texto: NO_SE_PUDO_ARMAR });
+      }
+    }
+    // Un error al mandar no dice si llegó: es lo mismo que perder la respuesta.
+    const r = await mandar(this.mandado.cuerpo, this.mandado.intento).catch((): Mandada => ({ como: 'en-duda' }));
     if (r.como === 'en-duda') {
       this.poner({ registrando: 'en-duda' });
       return r;
@@ -261,10 +277,25 @@ export class BorradorDeUnaRevision<M> {
       this.terminar();
       return r;
     }
+    return this.noSalio(r);
+  };
+  private noSalio(r: Mandada): Mandada {
     this.poner({ registrando: 'no' });
     this.fijarse(TRAS_EL_CAMBIO);
     return r;
-  };
+  }
+  /** Lo que impide mandarla ahora: un choque que ya estaba, uno que apareció mientras se esperaba, u otro que recién se ve al mirar. */
+  private async queFrena(): Promise<Mandada | null> {
+    while (this.enVuelo) await this.enVuelo;
+    if (this.foto.como === 'choque') return { como: 'choque' };
+    if (!this.servidor) return null;
+    const r = await this.servidor.leer();
+    if (this.terminado || (!r.ok && r.porque === 'sesion')) return { como: 'sesion' };
+    if (!r.ok) return { como: 'no', texto: NO_SE_PUDO_MIRAR };
+    if ((r.valor?.version ?? 0) === this.version) return null;
+    this.compararCon(r.valor);
+    return this.ver().como === 'choque' ? { como: 'choque' } : null;
+  }
 
   /** Ya no se guarda nada más: se registró, o se salió de la sesión. */
   terminar(): void {

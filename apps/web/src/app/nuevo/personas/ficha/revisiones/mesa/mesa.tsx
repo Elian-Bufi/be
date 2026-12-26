@@ -9,9 +9,8 @@
  */
 import { ETIQUETA_DE_RESULTADO, type GraficoDelEnfoque } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { mandarLaRevision, olvidarElBorrador, useBorrador } from '../../../../datos/borradores-de-revisiones';
+import { mandarLaRevision, olvidarElBorrador, useBorrador, useElInforme } from '../../../../datos/borradores-de-revisiones';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
-import { useInformePrendido } from '../../../../../pro/advisees/informe/interruptor';
 import { leerLaBandeja, sacarDeLaBandeja, useBandeja, vaciarLaBandeja, claveDelElegido } from '../../../../../pro/advisees/resumen-del-area/bandeja';
 import { idLocalDe } from '../../../../../pro/advisees/informe/armado-reglas';
 import { Falla } from '../../../../piezas/falla';
@@ -52,11 +51,12 @@ const nombreDe = (r: Resultado): string => ETIQUETA_DE_RESULTADO[r];
 
 export function LaMesa(props: DeLaMesa) {
   const { ficha, leido, area, alCerrar } = props;
-  const conInforme = useInformePrendido(ficha.token);
+  const informe = useElInforme(leido.quien);
   const seguimiento = leido.seguimientos.find((s) => s.area === area) ?? null;
-  const falla = leido.fallas.find((f) => f.area === area);
   const { nombre } = AREA[area];
-  if (seguimiento?.estado === 'abierto' && !leido.pidiendo && conInforme !== null) return <Abierta {...props} seguimiento={seguimiento} conInforme={conInforme} />;
+  const sinLeer = leido.fallas.find((f) => f.area === area);
+  const falla = sinLeer ? { texto: textoDelPorQue(sinLeer.motivo, `las revisiones de ${nombre}`), reintentar: sinLeer.reintentar } : informe.lectura.tipo === 'falla' ? { texto: textoDelPorQue(informe.lectura.motivo, 'cómo se guarda esta revisión'), reintentar: informe.releer } : null;
+  if (seguimiento?.estado === 'abierto' && !leido.pidiendo && informe.lectura.tipo === 'lista') return <Abierta {...props} seguimiento={seguimiento} conInforme={informe.lectura.valor} />;
   // Con el seguimiento cerrado o sin empezar no hay qué revisar: se dice, y no se arma una revisión que BE va a rechazar.
   const porQueNo = !leido.areas.includes(area)
     ? `${nombre} es de un área que no ves de esta persona.`
@@ -68,7 +68,7 @@ export function LaMesa(props: DeLaMesa) {
   if (falla || porQueNo) {
     return (
       <Ventana titulo={`Revisar ${nombre}`} retrato={<IconoDelArea area={area} tamano={20} />} ancho="chica" enLaDireccion alCerrar={alCerrar}>
-        {falla ? <Falla texto={textoDelPorQue(falla.motivo, `las revisiones de ${nombre}`)} reintentar={falla.reintentar} /> : <p>{porQueNo}</p>}
+        {falla ? <Falla texto={falla.texto} reintentar={falla.reintentar} /> : <p>{porQueNo}</p>}
       </Ventana>
     );
   }
@@ -193,6 +193,10 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
       (cuerpo, intento) => mandarLaRevision(quien, area, cuerpo, intento),
     );
     if (r.como === 'no') setNoSePudo(r.texto);
+    if (r.como === 'choque') {
+      setLado('escribir');
+      setNoSePudo('Todavía no la registramos: primero elegí con cuál seguís.');
+    }
     if (r.como !== 'registrada') return;
     vaciarLaBandeja(quien.id, bandeja);
     olvidarElBorrador(quien.id, area);
@@ -275,8 +279,12 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
                   cancelar={<Cancelar />}
                   alRegistrar={(yAplicarla) => void registrar(yAplicarla)}
                   alDescartar={() => setDescartando('pregunta')}
-                  alSeguirConLoDeAca={borrador.seguirConLoDeAca}
+                  alSeguirConLoDeAca={() => {
+                    setNoSePudo(null);
+                    borrador.seguirConLoDeAca();
+                  }}
                   alSeguirConLoOtro={() => {
+                    setNoSePudo(null);
                     setActivo(null);
                     borrador.seguirConLoOtro();
                   }}

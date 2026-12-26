@@ -62,7 +62,7 @@ export function PieDeLaMesa<M>({
   const resultado = foto.escrito?.resultado ?? null;
   const yAplicarla = resultado ? (Y_APLICARLA[resultado] ?? null) : null;
   const enDuda = foto.registrando === 'en-duda';
-  if (foto.otro) return <Choque otro={foto.otro} zona={zona} nombreDe={nombreDe} alSeguirConLoDeAca={alSeguirConLoDeAca} alSeguirConLoOtro={alSeguirConLoOtro} />;
+  if (foto.otro) return <Choque otro={foto.otro} noSePudo={noSePudo} zona={zona} nombreDe={nombreDe} alSeguirConLoDeAca={alSeguirConLoDeAca} alSeguirConLoOtro={alSeguirConLoOtro} />;
   return (
     <div className="be-revisar-pie">
       {enDuda || noSePudo ? (
@@ -101,7 +101,7 @@ export function PieDeLaMesa<M>({
 }
 
 /** Otra pestaña, u otra computadora, guardó en el medio. */
-function Choque({ otro, zona, nombreDe, alSeguirConLoDeAca, alSeguirConLoOtro }: { otro: { readonly escrito: LoEscrito | null; readonly guardadoA: string | null }; zona: string; nombreDe: (r: Resultado) => string; alSeguirConLoDeAca: () => void; alSeguirConLoOtro: () => void }) {
+function Choque({ otro, noSePudo, zona, nombreDe, alSeguirConLoDeAca, alSeguirConLoOtro }: { otro: { readonly escrito: LoEscrito | null; readonly guardadoA: string | null }; noSePudo: string | null; zona: string; nombreDe: (r: Resultado) => string; alSeguirConLoDeAca: () => void; alSeguirConLoOtro: () => void }) {
   return (
     <div className="be-revisar-pie" role="alert">
       <p>
@@ -111,10 +111,11 @@ function Choque({ otro, zona, nombreDe, alSeguirConLoDeAca, alSeguirConLoOtro }:
           </>
         ) : (
           <>
-            <strong>Este borrador ya no está.</strong> Se descartó o se registró desde otro lado. Lo que escribiste acá sigue a la vista.
+            <strong>Este borrador ya no está.</strong> Se descartó o se registró desde otro lado: si ya la registraste, no hace falta otra. Lo que escribiste acá sigue a la vista.
           </>
         )}
       </p>
+      {noSePudo ? <p className="be-nota">{noSePudo}</p> : null}
       <div className="be-revisar-pie__botones">
         <button type="button" className="be-boton be-boton--secundario" onClick={alSeguirConLoOtro}>
           {otro.escrito ? 'Usar lo otro' : 'Empezar de nuevo'}

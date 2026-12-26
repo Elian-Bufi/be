@@ -16,7 +16,7 @@ import { EN_EL_INFORME, hayAlgo, type CuerpoDelRegistro, type LoEscrito } from '
 import type { AreaConRevision } from '../personas/ficha/revisiones/lectura';
 import { registrarLaRevision } from './guardar-revisiones';
 import type { DeQuien } from './revisiones';
-import { porQueNo, type PorQueNo } from './usar-estante';
+import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
 
 export type Borrador = BorradorDeUnaRevision<PorQueNo>;
 
@@ -29,6 +29,7 @@ const avisar = (): void => {
   for (const f of oyentes) f();
 };
 const claveDe = (id: string, area: AreaConRevision): string => `${id}|${area}`;
+const informe = estanteDeLaApi<boolean>(1);
 function cerrar(clave: string): void {
   abiertos.get(clave)?.terminar();
   abiertos.delete(clave);
@@ -37,8 +38,22 @@ function cerrar(clave: string): void {
 }
 alSalirDeLaSesion(() => {
   for (const clave of [...abiertos.keys()]) cerrar(clave);
+  informe.olvidar();
   avisar();
 });
+
+/**
+ * Si el informe está prendido (API-INF-01): de eso depende dónde se guarda el borrador y qué se manda. Si no se pudo leer se dice y se
+ * reintenta: darlo por apagado abriría una mesa en blanco arriba de un borrador que sí está.
+ */
+export function useElInforme({ token, sesionPerdida }: Pick<DeQuien, 'token' | 'sesionPerdida'>) {
+  const leer = useCallback(async () => {
+    const r = await api.disponibilidadDelInforme(token);
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data.enabled } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, sesionPerdida]);
+  return useDelEstante<boolean, PorQueNo>(informe, 'prendido', leer, 'si-falta');
+}
 
 function enBE({ token, sesionPerdida, id }: DeQuien, area: AreaConRevision): DelServidor<PorQueNo> {
   const donde = EN_EL_INFORME[area];

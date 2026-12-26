@@ -17,7 +17,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 }`;
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
-const { BorradorDeUnaRevision } = await import('../src/app/nuevo/personas/ficha/revisiones/mesa/borrador.ts');
+const { BorradorDeUnaRevision, NO_SE_PUDO_ARMAR, NO_SE_PUDO_MIRAR } = await import('../src/app/nuevo/personas/ficha/revisiones/mesa/borrador.ts');
 const R = await import('../src/app/nuevo/personas/ficha/revisiones/mesa/reglas.ts');
 
 const HOY = '2026-12-25';
@@ -252,6 +252,93 @@ test('registrar espera al guardado que viaja y no deja salir otro', async () => 
   assert.deepEqual(orden, ['algo']);
   assert.equal(hora.cuantas(), 0);
   assert.equal(be.mandados.length, 1);
+});
+
+/** Un «mandar» que cuenta las veces: si hay un choque, no tiene que salir ninguna. */
+function unEnvio(...respuestas) {
+  const salieron = [];
+  return { salieron, mandar: async (cuerpo) => (salieron.push(cuerpo), respuestas.shift() ?? { como: 'registrada', id: 'r1' }) };
+}
+const armar = async (e) => ({ dice: e.porQue });
+
+test('otra pestaña guardó mientras se esperaba: no se registra, y al elegir se puede', async () => {
+  const { b, be, hora } = await abierto();
+  const otra = await abierto(be);
+  otra.b.cambiar(porQue('de la otra'));
+  b.cambiar(porQue('de acá'));
+  let soltar;
+  be.espera = new Promise((listo) => (soltar = listo));
+  await otra.hora.pasar();
+  // El guardado de acá sale y queda viajando: va a chocar con el de la otra.
+  await hora.pasar();
+  const { salieron, mandar } = unEnvio();
+  const registro = b.registrar(armar, mandar);
+  await hora.asentar();
+  assert.deepEqual([salieron.length, b.ver().registrando], [0, 'mandando']);
+  be.espera = null;
+  soltar();
+  assert.deepEqual(await registro, { como: 'choque' });
+  assert.deepEqual([salieron.length, b.ver().registrando, b.ver().como, b.ver().otro.escrito.porQue], [0, 'no', 'choque', 'de la otra']);
+  // Con el choque a la vista, tocar otra vez tampoco la manda.
+  assert.deepEqual(await b.registrar(armar, mandar), { como: 'choque' });
+  assert.equal(salieron.length, 0);
+  b.seguirConLoDeAca();
+  await hora.asentar();
+  assert.equal((await b.registrar(armar, mandar)).como, 'registrada');
+  assert.deepEqual(salieron, [{ dice: 'de acá' }]);
+});
+
+test('ya registrada en la otra pestaña: acá no se registra otra vez aunque no haya nada sin guardar', async () => {
+  const { b, be, hora } = await abierto();
+  b.cambiar(porQue('algo'));
+  await hora.pasar();
+  // Al registrarla, BE descarta el borrador.
+  await be.servidor.descartar(1);
+  const { salieron, mandar } = unEnvio();
+  assert.deepEqual(await b.registrar(armar, mandar), { como: 'choque' });
+  assert.deepEqual([salieron.length, b.ver().otro], [0, { escrito: null, guardadoA: null }]);
+});
+
+test('si el último guardado perdió la respuesta y había quedado, se registra igual', async () => {
+  const { b, be, hora } = await abierto();
+  b.cambiar(porQue('algo'));
+  be.corta = true;
+  await hora.pasar();
+  assert.equal(b.ver().como, 'no-se-pudo');
+  const { salieron, mandar } = unEnvio();
+  assert.equal((await b.registrar(armar, mandar)).como, 'registrada');
+  assert.deepEqual(salieron, [{ dice: 'algo' }]);
+});
+
+test('si no se pudo mirar qué hay del otro lado, o armarla, no se manda, se dice y se sigue guardando', async () => {
+  const { b, be, hora } = await abierto();
+  b.cambiar(porQue('algo'));
+  const { salieron, mandar } = unEnvio();
+  const { leer } = be.servidor;
+  be.servidor.leer = async () => ({ ok: false, porque: 'corte' });
+  assert.deepEqual(await b.registrar(armar, mandar), { como: 'no', texto: NO_SE_PUDO_MIRAR });
+  be.servidor.leer = leer;
+  const falla = async () => {
+    throw new Error('no se armó');
+  };
+  assert.deepEqual(await b.registrar(falla, mandar), { como: 'no', texto: NO_SE_PUDO_ARMAR });
+  assert.deepEqual([salieron.length, b.ver().registrando, hora.cuantas()], [0, 'no', 1]);
+  b.cambiar(porQue('algo más'));
+  await hora.pasar();
+  assert.equal(be.guardado.decision.rationale, 'algo más');
+});
+
+test('un error al mandar es una duda: no se sabe si llegó, y se repite lo mismo', async () => {
+  const { b } = await abierto();
+  b.cambiar(porQue('algo'));
+  const falla = async () => {
+    throw new Error('se cayó');
+  };
+  assert.deepEqual(await b.registrar(armar, falla), { como: 'en-duda' });
+  assert.equal(b.ver().registrando, 'en-duda');
+  const { salieron, mandar } = unEnvio();
+  assert.equal((await b.registrar(async () => ({ dice: 'otra' }), mandar)).como, 'registrada');
+  assert.deepEqual(salieron, [{ dice: 'algo' }]);
 });
 
 test('si no se sabe si quedó registrada, no se cambia nada y se repite lo mismo con el mismo intento', async () => {
