@@ -96,5 +96,7 @@ export function useLosCalculos(token: string, personaId: string, sesionPerdida: 
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, personaId, sesionPerdida]);
-  return useDelEstante<readonly CorridaDeCalculoApi[], PorQueNo>(calculos, haceFalta ? personaId : null, leer, 'de-cero');
+  const { lectura, releer } = useDelEstante<readonly CorridaDeCalculoApi[], PorQueNo>(calculos, haceFalta ? personaId : null, leer, 'de-cero');
+  const enSilencio = useCallback(() => (haceFalta ? calculos.pedir(personaId, leer, 'de-nuevo') : undefined), [haceFalta, personaId, leer]);
+  return { lectura, releer, enSilencio };
 }

@@ -412,6 +412,9 @@ export type Forma = (typeof FORMAS)[number];
 /** Las maneras de mirar las fotos. */
 export const MANERAS = ['lado', 'cortina', 'fundido', 'tiempo', 'poses'] as const;
 export type Manera = (typeof MANERAS)[number];
+/** En los cálculos: cómo se lee de qué está hecho el peso. */
+export const EN_QUE = ['kilos', 'porcentaje', 'numeros'] as const;
+export type EnQue = (typeof EN_QUE)[number];
 export const MANERA: Readonly<Record<Manera, string>> = { lado: 'Lado a lado', cortina: 'Cortina', fundido: 'Fundido', tiempo: 'En el tiempo', poses: 'Las tres poses' };
 export const FORMA: Readonly<Record<Forma, string>> = { tiempo: 'En el tiempo', numeros: 'En números', cuerpo: 'En el cuerpo' };
 
@@ -432,6 +435,12 @@ export interface Mirando {
   readonly pose: PoseDeChequeo | null;
   readonly antes: string | null;
   readonly despues: string | null;
+  /** En los cálculos: en qué se leen y con qué ecuaciones. `null`: sin elegir. `mirada` es la toma, y `contra`, con cuál se compara. */
+  readonly en: EnQue;
+  readonly grasa: string | null;
+  readonly musculo: string | null;
+  readonly conversion: 'brozek' | null;
+  readonly ecuaciones: 'mujer' | 'hombre' | null;
 }
 const LA_PESTANA = PESTANAS.find((p) => p.clave === 'antropometria')!;
 const una = <V extends string>(de: readonly V[], pedida: string | null): V | null => de.find((v) => v === pedida) ?? null;
@@ -449,17 +458,24 @@ export const leerMirando = (p: { readonly get: (nombre: string) => string | null
   pose: una(POSES_DE_CHEQUEO, p.get('pose')),
   antes: p.get('antes') || null,
   despues: p.get('despues') || null,
+  en: una(EN_QUE, p.get('en')) ?? 'kilos',
+  grasa: p.get('grasa') || null,
+  musculo: p.get('musculo') || null,
+  conversion: una(['brozek'], p.get('conversion')),
+  ecuaciones: una(['mujer', 'hombre'], p.get('ecuaciones')),
 });
-export function hrefDeMirando({ persona, vista, forma, familia, desde, medida, mirada, contra, como, pose, antes, despues }: Mirando, toma: string | null = null): string {
+export function hrefDeMirando({ persona, vista, forma, familia, desde, medida, mirada, contra, como, pose, antes, despues, en, grasa, musculo, conversion, ecuaciones }: Mirando, toma: string | null = null): string {
   const enTomas = vista === 'tomas';
+  const conMirada = (enTomas && forma === 'cuerpo') || vista === 'calculos';
   return hrefDeFicha(persona, 'antropometria', vista, {
     ...(enTomas && forma !== 'tiempo' ? { forma } : {}),
     ...(enTomas && familia ? { familia } : {}),
     ...(desde ? { desde } : {}),
     ...(medida ? { medida } : {}),
-    ...(enTomas && forma === 'cuerpo' && mirada ? { mirada } : {}),
-    ...(enTomas && forma === 'cuerpo' && contra ? { contra } : {}),
+    ...(conMirada && mirada ? { mirada } : {}),
+    ...(conMirada && contra ? { contra } : {}),
     ...(vista === 'fotos' ? { ...(como !== 'lado' ? { como } : {}), ...(pose ? { pose } : {}), ...(antes ? { antes } : {}), ...(despues ? { despues } : {}) } : {}),
+    ...(vista === 'calculos' ? { ...(en !== 'kilos' ? { en } : {}), ...(grasa ? { grasa } : {}), ...(musculo ? { musculo } : {}), ...(conversion ? { conversion } : {}), ...(ecuaciones ? { ecuaciones } : {}) } : {}),
     ...(toma ? { toma } : {}),
   });
 }

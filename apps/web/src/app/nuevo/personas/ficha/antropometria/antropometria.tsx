@@ -3,7 +3,7 @@
 /**
  * Antropometría, adentro de la ficha: cómo viene, las tomas y sus medidas, y las fotos. Lee una vez y elige qué se mira
  * (`?vista=`); una toma abierta (`&toma=`) va en un cajón encima de cualquiera de las vistas.
- * - **Los cálculos** (`?vista=calculos`), la toma nueva y la lámina se hacen todavía en la versión anterior.
+ * - **La toma nueva y la lámina** se hacen todavía en la versión anterior.
  * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran, dos el mismo día.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
@@ -15,8 +15,8 @@ import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import { elDiaCivil } from '../../lectura';
-import { EnLaAnterior } from '../en-la-anterior';
 import { useFicha } from '../usar-ficha';
+import { Calculos } from './calculos';
 import { ComoViene } from './como-viene';
 import { Fotos } from './fotos';
 import { diasConVarias } from './lectura';
@@ -26,9 +26,7 @@ import { Tomas } from './tomas';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
 
 export function Antropometria() {
-  const mira = useMirando();
-  if (mira.filtros.vista === 'calculos') return <EnLaAnterior area="antropometria" />;
-  return <LoQueSeMidio mira={mira} />;
+  return <LoQueSeMidio mira={useMirando()} />;
 }
 
 function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
@@ -68,7 +66,7 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
   return (
     <div className="be-antropo">
       {medido.lectura.tipo === 'lista' && medido.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={medido.enSilencio} /> : null}
-      {leido.tomas.length === 0 ? <SinTomas /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
+      {leido.tomas.length === 0 ? <SinTomas /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
       <LoQueFaltaDecir leido={leido} />
       {abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}
     </div>
