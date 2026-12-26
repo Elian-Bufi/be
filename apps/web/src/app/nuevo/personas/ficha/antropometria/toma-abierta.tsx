@@ -16,7 +16,6 @@ import type { ChequeoDelComparador } from '../../../../../lib/fotos-de-chequeo';
 import { useLaToma } from '../../../datos/antropometria';
 import { useLasFotos } from '../../../datos/fotos-de-chequeo';
 import { textoDelPorQue } from '../../../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Falla } from '../../../piezas/falla';
 import { NoEsta } from '../../../piezas/no-esta';
 import { Novedad } from '../../../piezas/novedad';
@@ -26,7 +25,7 @@ import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { CambiarMedida, type PorCambiar } from './cambiar-medida';
-import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
+import { enLaToma, FAMILIA, FAMILIAS, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
 import { comoSeTomo, lasVecinas, losRenglones, losSinEfecto } from './lectura-de-la-toma';
 import { elParDe } from './lectura-de-las-fotos';
 import { LaClaveDelCambio } from './linea';
@@ -36,7 +35,7 @@ import { UnaFoto } from './una-foto';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: string; mira: QueSeMira }) {
-  const { token, sesionPerdida, id, hoy } = useFicha();
+  const { token, sesionPerdida, hoy } = useFicha();
   const toma = leido.tomas.find((t) => t.id === tomaId) ?? null;
   const { lectura, releer, enSilencio } = useLaToma(token, toma ? tomaId : null, sesionPerdida);
   const [contra, setContra] = useState<Contra>('anterior');
@@ -103,10 +102,9 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
                   <Icono nombre="derecha" tamano={18} />
                 </button>
               ) : null}
-              <Enlace href={hrefDeLaLamina(id, toma.id)} className="be-boton be-boton--secundario">
+              <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(toma.id)}>
                 Armar la lámina
-                <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-              </Enlace>
+              </button>
             </div>
           }
         >

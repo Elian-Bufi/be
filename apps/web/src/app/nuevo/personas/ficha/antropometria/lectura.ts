@@ -479,7 +479,3 @@ export function hrefDeMirando({ persona, vista, forma, familia, desde, medida, m
     ...(toma ? { toma } : {}),
   });
 }
-
-/** Lo que todavía se hace en la versión anterior. */
-const EN_LA_ANTERIOR = (personaId: string, vista: string, toma: string | null = null): string => `/pro/advisees/anthropometry?id=${encodeURIComponent(personaId)}&vista=${vista}${toma ? `&evaluacion=${encodeURIComponent(toma)}` : ''}`;
-export const hrefDeLaLamina = (personaId: string, toma: string | null = null): string => EN_LA_ANTERIOR(personaId, 'lamina', toma);

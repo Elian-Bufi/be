@@ -7,19 +7,17 @@
  * - **Tocar un lugar de la figura** trae esa medida entre las cuatro.
  */
 import { useMemo } from 'react';
-import { Enlace } from '../../../../../components/enlace';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Segmento } from '../../../piezas/segmento';
 import { useMedida } from '../../../piezas/usar-medida';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
-import { cambio, conFechaEscrita, conUnidad, deATomas, DESDE, desdeCuando, desdePorOmision, desdesQueHay, elEje, elValor, enEseTiempo, enLaToma, hrefDeLaLamina, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, type Medida, type Toma } from './lectura';
+import { cambio, conFechaEscrita, conUnidad, deATomas, DESDE, desdeCuando, desdePorOmision, desdesQueHay, elEje, elValor, enEseTiempo, enLaToma, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, type Medida, type Toma } from './lectura';
 import { enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
-  const { id, hoy } = useFicha();
+  const { hoy } = useFicha();
   const { medidas, conFotos, figura, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
   const plazos = desdesQueHay(leido.tomas);
@@ -98,10 +96,9 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
           <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, primera.id, vista.id), hoy)} />
           <div className="be-antropo-viene__pie">
             <p className="be-nota">{LA_FIGURA_ES}</p>
-            <Enlace href={hrefDeLaLamina(id)} className="be-boton be-boton--secundario">
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(vista.id === ultima.id ? null : vista.id)}>
               Armar la lámina
-              <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-            </Enlace>
+            </button>
           </div>
         </section>
       ) : null}

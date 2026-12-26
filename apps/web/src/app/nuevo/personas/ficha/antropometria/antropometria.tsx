@@ -3,7 +3,8 @@
 /**
  * Antropometría, adentro de la ficha: cómo viene, las tomas y sus medidas, y las fotos. Lee una vez y elige qué se mira
  * (`?vista=`); una toma abierta (`&toma=`) va en un cajón encima de cualquiera de las vistas.
- * - **La toma nueva** se carga en una mesa a pantalla entera (`cargar-toma.tsx`). La lámina se arma todavía en la versión anterior.
+ * - **La toma nueva** se carga en una mesa a pantalla entera (`cargar-toma.tsx`), y la lámina se arma en otra (`armar-lamina.tsx`), encima de lo
+ *   que se estaba mirando.
  * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran, dos el mismo día.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
@@ -19,6 +20,7 @@ import { elDiaCivil } from '../../lectura';
 import { RUTA_DE_LA_FICHA } from '../rutas';
 import { useFicha } from '../usar-ficha';
 import { enMedidas } from './al-lado-de-la-mesa';
+import { Lamina, useArmando, type LoQueSeArma } from './armar-lamina';
 import { Calculos } from './calculos';
 import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
@@ -30,10 +32,10 @@ import { Tomas } from './tomas';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
 
 export function Antropometria() {
-  return <LoQueSeMidio mira={useMirando()} />;
+  return <LoQueSeMidio mira={useMirando()} arma={useArmando()} />;
 }
 
-function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
+function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
   const { token, sesionPerdida, id, hoy, zona, avisarSinAcceso, releer: releerLaFicha } = useFicha();
   const [cargando, setCargando] = useState(false);
   const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(`${RUTA_DE_LA_FICHA}/antropometria`);
@@ -67,20 +69,23 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
     avisar({ texto: loQueQuedo(como), accion: { texto: 'Ver la toma', alTocar: () => mira.abrir(como.registrada) } });
   };
 
+  const { abrir: abrirLaMesa } = arma;
+  const armarLaLamina = useCallback((toma: string | null) => abrirLaMesa('circunferencias', (a) => ({ ...a, de: toma })), [abrirLaMesa]);
   const { vista } = mira.filtros;
   // Las fotos no dependen de las tomas: se ven aunque no haya ninguna, o aunque no se hayan podido leer.
   if (vista === 'fotos') {
-    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, releer: releerLoMedido } : null;
+    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido } : null;
     return (
       <div className="be-antropo">
         <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
         {mira.abierto && conMedidas ? <TomaAbierta leido={conMedidas} tomaId={mira.abierto} mira={mira} /> : null}
+        {arma.abierto && conMedidas && conMedidas.tomas.length > 0 ? <Lamina key={id} leido={conMedidas} arma={arma} /> : null}
       </div>
     );
   }
   if (medido.lectura.tipo === 'falla') return <Falla texto={textoDelPorQue(medido.lectura.motivo, 'sus tomas')} reintentar={medido.releer} />;
   if (!ordenado) return <QueViene />;
-  const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir, releer: releerLoMedido };
+  const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido };
   const abierta = mira.abierto;
   return (
     <div className="be-antropo">
@@ -88,6 +93,7 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
       {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
       <LoQueFaltaDecir leido={leido} />
       {abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}
+      {arma.abierto && leido.tomas.length > 0 ? <Lamina key={id} leido={leido} arma={arma} /> : null}
       {cargando ? <CargarToma leido={leido} sexoElegido={mira.filtros.ecuaciones === null ? null : mira.filtros.ecuaciones === 'mujer' ? 'MUJER' : 'HOMBRE'} alQuedar={alQuedar} alCerrar={cerrarLaMesa} /> : null}
       <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
     </div>

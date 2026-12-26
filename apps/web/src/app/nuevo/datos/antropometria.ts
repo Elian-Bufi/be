@@ -10,11 +10,11 @@
  *   la pestaña del navegador se relee en silencio, con lo que había a la vista.
  */
 import { fechaCivil, todasLasPaginas, tramosDeLasTomas, type CorridaDeCalculoApi, type EvaluacionAntropometricaApi, type EvolucionResponse, type ResumenDeEvaluacionApi } from '@be/domain';
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
 import { limitarLectura } from '../../pro/advisees/seguimiento/contexto';
-import type { Terminada } from './estante';
+import type { ComoPedir, EnElEstante, Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export type DatosDeLaEvolucion = EvolucionResponse['data'];
@@ -29,9 +29,14 @@ export interface LoMedido {
   readonly evolucion: readonly DatosDeLaEvolucion[];
 }
 
+interface LosCalculos {
+  readonly corridas: readonly CorridaDeCalculoApi[];
+  readonly completos: boolean;
+}
+
 const medido = estanteDeLaApi<LoMedido>(1);
 const tomas = estanteDeLaApi<EvaluacionAntropometricaApi>(2);
-const calculos = estanteDeLaApi<readonly CorridaDeCalculoApi[]>(1);
+const calculos = estanteDeLaApi<LosCalculos>(1);
 const enPreparacion = estanteDeLaApi<EnPreparacion>(1);
 alSalirDeLaSesion(() => {
   enPreparacion.olvidar();
@@ -80,16 +85,39 @@ export function useEnPreparacion(token: string, personaId: string, sesionPerdida
 /** Después de dejar una para seguirla, o de registrarla: lo que dice el botón cambió. */
 export const releerSiHayUna = (token: string, personaId: string, sesionPerdida: SesionPerdida): void => enPreparacion.pedir(personaId, () => leerSiHayUna(token, personaId, sesionPerdida), 'de-nuevo');
 
+async function leerUnaToma(token: string, tomaId: string, sesionPerdida: SesionPerdida): Promise<Terminada<EvaluacionAntropometricaApi, PorQueNo> | null> {
+  const r = await api.consultarEvaluacionAntropometrica(token, tomaId);
+  if (sesionPerdida(r)) return null;
+  return r.ok ? { tipo: 'lista', valor: r.datos.data } : { tipo: 'falla', motivo: porQueNo(r) };
+}
 /** Una toma entera, con la historia de cada medida. Con `null`, no pide nada. */
 export function useLaToma(token: string, tomaId: string | null, sesionPerdida: SesionPerdida) {
-  const leer = useCallback(async () => {
-    const r = await api.consultarEvaluacionAntropometrica(token, tomaId ?? '');
-    if (sesionPerdida(r)) return null;
-    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
-  }, [token, tomaId, sesionPerdida]);
+  const leer = useCallback(() => leerUnaToma(token, tomaId ?? '', sesionPerdida), [token, tomaId, sesionPerdida]);
   const { lectura, releer } = useDelEstante<EvaluacionAntropometricaApi, PorQueNo>(tomas, tomaId, leer, 'de-cero');
   const enSilencio = useCallback(() => (tomaId ? tomas.pedir(tomaId, leer, 'de-nuevo') : undefined), [tomaId, leer]);
   return { lectura, releer, enSilencio };
+}
+
+/**
+ * Varias tomas enteras, para armar una lámina. Cada una se lee una vez mientras se arma: sumar o sacar otra no vuelve a pedir las que
+ * ya están. `reintentar`, las que fallaron.
+ */
+export function useLasTomas(token: string, ids: readonly string[], sesionPerdida: SesionPerdida) {
+  useSyncExternalStore(tomas.suscribir, tomas.vuelta, () => 0);
+  const pedidas = useRef(new Set<string>());
+  const pedir = useCallback((id: string, como: ComoPedir) => tomas.pedir(id, () => leerUnaToma(token, id, sesionPerdida), como), [token, sesionPerdida]);
+  const cuales = ids.join(' ');
+  // Antes de que se pinte: lo que quedó de otra visita no llega a verse.
+  useLayoutEffect(() => {
+    for (const id of cuales.split(' ').filter(Boolean)) {
+      if (!pedidas.current.has(id)) pedir(id, 'de-cero');
+      pedidas.current.add(id);
+    }
+  }, [cuales, pedir]);
+  const enSilencio = useCallback(() => pedidas.current.forEach((id) => pedir(id, 'de-nuevo')), [pedir]);
+  const reintentar = useCallback(() => pedidas.current.forEach((id) => (tomas.ver(id)?.tipo === 'falla' ? pedir(id, 'si-falta') : undefined)), [pedir]);
+  const lecturaDe = (id: string): EnElEstante<EvaluacionAntropometricaApi, PorQueNo> => (pedidas.current.has(id) ? tomas.ver(id) : undefined) ?? { tipo: 'cargando' };
+  return { lecturaDe, reintentar, enSilencio };
 }
 
 /** Todos los cálculos guardados de una persona, también los que quedaron sin efecto. Se leen recién cuando hacen falta. */
@@ -97,9 +125,12 @@ export function useLosCalculos(token: string, personaId: string, sesionPerdida: 
   const leer = useCallback(async () => {
     const r = await todasLasPaginas((f) => api.listarCalculos(token, personaId, f));
     if (sesionPerdida(r)) return null;
-    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+    return r.ok ? ({ tipo: 'lista', valor: { corridas: r.datos.data, completos: r.datos.completa } } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, personaId, sesionPerdida]);
-  const { lectura, releer } = useDelEstante<readonly CorridaDeCalculoApi[], PorQueNo>(calculos, haceFalta ? personaId : null, leer, 'de-cero');
+  const { lectura: leidos, releer } = useDelEstante<LosCalculos, PorQueNo>(calculos, haceFalta ? personaId : null, leer, 'de-cero');
   const enSilencio = useCallback(() => (haceFalta ? calculos.pedir(personaId, leer, 'de-nuevo') : undefined), [haceFalta, personaId, leer]);
-  return { lectura, releer, enSilencio };
+  const lectura = useMemo((): EnElEstante<readonly CorridaDeCalculoApi[], PorQueNo> => (leidos.tipo === 'lista' ? { ...leidos, valor: leidos.valor.corridas } : leidos), [leidos]);
+  /** Falso si la lista se cortó a mitad: puede faltar alguno. */
+  const completos = leidos.tipo !== 'lista' || leidos.valor.completos;
+  return { lectura, completos, releer, enSilencio };
 }
