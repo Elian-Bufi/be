@@ -36,6 +36,11 @@
 
 .be-contexto > header > .be-contexto__partes {
   grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.be-contexto__partes {
+  margin-bottom: 1rem;
 }
 
 .be-contexto__partes > .be-segmento {
@@ -48,10 +53,6 @@
   padding: 0.25rem 1.5rem 2rem;
   overflow-y: auto;
   scrollbar-width: thin;
-}
-
-.be-ventana__cuerpo > .be-contexto__partes {
-  margin-bottom: 1rem;
 }
 
 .be-contexto__espera {
@@ -360,7 +361,7 @@
 
 /* Con lugar para los dos, lo que se mira le deja el suyo. */
 @media (min-width: 105em) {
-  .be-hoja:has(> .be-contexto) {
+  main:has(> .be-contexto) {
     padding-inline-end: 34rem;
   }
 }
