@@ -126,27 +126,28 @@ export interface MedidaDelCuerpo {
   readonly codigo: string;
   readonly nombre: string;
   readonly valor: ObservacionDeLaToma;
-  /** Desde la primera comparable de lo leído hasta esa toma. */
-  readonly cambio: number | null;
+  /** Desde la primera comparable de esas fechas hasta esa toma. */
+  readonly cambio: Cambio | null;
   /** Dónde está en el maniquí de frente, en tantos por ciento. */
   readonly en: readonly [number, number];
 }
 /** De arriba abajo. De un mismo lugar va la primera que tenga. */
 const DEL_CUERPO: readonly { readonly nombre: string; readonly codigos: readonly string[]; readonly en: readonly [number, number] }[] = [
-  { nombre: 'Brazo', codigos: ['perimetro-brazo-relajado', 'perimetro-brazo-flexionado'], en: [17, 27] },
-  { nombre: 'Cintura', codigos: ['perimetro-cintura', 'perimetro-abdomen'], en: [36, 36.5] },
+  { nombre: 'Brazo', codigos: ['perimetro-brazo-relajado', 'perimetro-brazo-flexionado'], en: [15, 23] },
+  { nombre: 'Cintura', codigos: ['perimetro-cintura', 'perimetro-abdomen'], en: [33, 37] },
   { nombre: 'Cadera', codigos: ['perimetro-cadera'], en: [31, 45] },
   { nombre: 'Muslo', codigos: ['perimetro-muslo', 'perimetro-muslo-gluteo'], en: [30, 57] },
   { nombre: 'Pantorrilla', codigos: ['perimetro-pantorrilla'], en: [32, 76] },
 ];
-/** Las de la última toma hasta ese día. Una que esa toma no midió no se trae de otra. */
-export function medidasDelCuerpo(tomas: readonly Toma[], dia: string): MedidaDelCuerpo[] {
+/** Las de la última toma hasta ese día, aunque sea de antes de esas fechas. Una que esa toma no midió no se trae de otra. */
+export function medidasDelCuerpo(tomas: readonly Toma[], dia: string, desde: string): MedidaDelCuerpo[] {
   const hasta = tomas.filter((t) => t.dia <= dia);
+  const enEsasFechas = hasta.filter((t) => t.dia >= desde);
   const ultima = hasta.at(-1);
   if (!ultima) return [];
   return DEL_CUERPO.flatMap(({ nombre, codigos, en }) => {
     const codigo = codigos.find((c) => ultima.medidas.has(c));
-    return codigo ? [{ codigo, nombre, valor: ultima.medidas.get(codigo)!, cambio: cambioDe(hasta, codigo)?.cambio ?? null, en }] : [];
+    return codigo ? [{ codigo, nombre, valor: ultima.medidas.get(codigo)!, cambio: cambioDe(enEsasFechas, codigo), en }] : [];
   });
 }
 

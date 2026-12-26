@@ -20,8 +20,12 @@ import type { Muestra, Rango } from './mirada';
 import type { LosDatos } from './usar-datos';
 
 /** El alto de cada dibujo, en rem: en una ventana baja entran las tres sin correr la página. */
-const ALTO: Readonly<Record<Area, readonly [baja: number, alta: number]>> = { nutricion: [8, 11], entrenamiento: [9.625, 11], antropometria: [9.75, 12] };
+const ALTO: Readonly<Record<Area, readonly [baja: number, alta: number]>> = { nutricion: [8, 11], entrenamiento: [10.125, 11], antropometria: [9.75, 12] };
 const VENTANA_BAJA = 50;
+/** Con una o dos, el lugar es de ellas: quedan a la altura de lo que tienen al lado. */
+const CON_UNA = 15;
+const CON_DOS = 12.25;
+const altoDeCadaUna = (area: Area, cuantas: number, baja: boolean): number => (cuantas === 1 ? CON_UNA : cuantas === 2 ? CON_DOS : ALTO[area][baja ? 0 : 1]);
 /** La letra del dibujo, en rem. */
 const LETRA = 0.75;
 /** Con menos lugar que esto (rem) lo que viene después de hoy no se dibuja: se dice arriba de cada banda. */
@@ -34,9 +38,9 @@ export function Partitura({ rango, bandas, datos, cursor, proximas, alElegir, ve
   const lienzos = useMemo((): Readonly<Record<Area, Lienzo>> => {
     const letra = LETRA * rem;
     const marcas = marcasDelTiempo(eje, hoy, letra);
-    const de = (a: Area): Lienzo => ({ eje, hoy, letra, marcas, alto: Math.round(ALTO[a][ventana < VENTANA_BAJA * rem ? 0 : 1] * rem) });
+    const de = (a: Area): Lienzo => ({ eje, hoy, letra, marcas, alto: Math.round(altoDeCadaUna(a, bandas.length, ventana < VENTANA_BAJA * rem) * rem) });
     return { nutricion: de('nutricion'), entrenamiento: de('entrenamiento'), antropometria: de('antropometria') };
-  }, [eje, hoy, rem, ventana]);
+  }, [eje, hoy, rem, ventana, bandas.length]);
   const { revisiones, planes } = datos;
   const rieles = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, marcasDe(a, rango, hoy, revisiones, planes[a] ?? [], proximas[a] ?? null)])) as unknown as Readonly<Record<Area, readonly Marca[]>>, [rango, hoy, revisiones, planes, proximas]);
   const conHoy = hoy >= eje.desde && hoy <= eje.fin;

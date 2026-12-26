@@ -75,8 +75,13 @@
   border-radius: 0.5rem;
 }
 
-.be-banda__cabeza .be-desplegable__boton > span:first-child:not(.be-foto) {
+.be-banda__cabeza > .be-desplegable > .be-desplegable__boton > span:first-child:not(.be-foto) {
   padding-inline-start: 0.5rem;
+}
+
+.be-banda__cabeza .be-desplegable--chico > .be-desplegable__boton {
+  gap: 0.25rem;
+  padding-inline: 0.625rem 0.375rem;
 }
 
 /* La nota tiene siempre el lugar de dos renglones: al recorrer los días nada se corre. */
@@ -300,20 +305,22 @@
   font: 400 0.75rem/1 var(--be-eje);
 }
 
-.be-banda__letra {
-  fill: var(--tenue);
-}
-
-.be-banda__letra--fuerte,
+.be-banda__letra,
 .be-banda__numero {
   paint-order: stroke;
   stroke: var(--fondo);
   stroke-width: 4px;
   stroke-linejoin: round;
+  fill: var(--tenue);
+}
+
+.be-banda__letra--fuerte,
+.be-banda__numero {
   fill: var(--texto);
 }
 
 .be-banda__numero {
+  stroke-width: 6px;
   font: 600 0.8125rem/1 var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
 }
 

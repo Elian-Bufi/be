@@ -4,7 +4,7 @@
  */
 .be-general {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.625rem;
   container: general / inline-size;
 }
 
@@ -249,6 +249,546 @@
   }
 
   .be-general__mes > button {
+    min-height: 2.5rem;
+  }
+}
+
+/* ─── El cuerpo, al lado de las bandas ─────────────────────────────────────────────────────── */
+
+.be-general__arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.be-general__cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  container: cuerpo / inline-size;
+}
+
+.be-general__cuerpo > h2 {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.be-general__figura {
+  display: grid;
+  position: relative;
+  gap: 0.75rem;
+  justify-items: center;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.be-general__figura > .be-cuerpo {
+  gap: var(--entre-figuras);
+  height: var(--alto);
+}
+
+/* Las medidas: debajo del cuerpo donde no entran al costado. */
+.be .be-general__medidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.25rem 0.5rem;
+  order: 2;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__medidas button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 0.375rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.1875rem 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.be-general__medidas button:hover {
+  background: var(--be-velo);
+}
+
+.be-general__medidas button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-general__medidas span {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-general__medidas b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__medidas small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__lineas {
+  display: none;
+}
+
+@container cuerpo (min-width: 21.75rem) {
+  .be-general__figura[data-con-medidas] {
+    grid-template-columns: var(--nombres) auto;
+    gap: 0;
+    justify-items: start;
+    width: max-content;
+  }
+
+  .be .be-general__medidas {
+    display: block;
+    position: relative;
+    order: 0;
+    height: var(--alto);
+  }
+
+  .be-general__medidas > li {
+    position: absolute;
+    top: var(--desde);
+    left: -0.375rem;
+    width: var(--una-medida);
+  }
+
+  .be-general__lineas {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: calc(var(--nombres) + var(--alto) * 320 / 944);
+    height: var(--alto);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .be-general__lineas path {
+    fill: none;
+    stroke: var(--be-antropometria);
+    stroke-width: 1;
+    opacity: 0.65;
+  }
+
+  .be-general__lineas circle {
+    fill: var(--be-antropometria);
+    stroke: var(--fondo);
+    stroke-width: 1;
+  }
+
+  .be-general__lineas [data-mirada] path {
+    stroke-width: 2;
+    opacity: 1;
+  }
+}
+
+.be-general__recorrer {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.be-general__recorrer > .be-boton {
+  flex: none;
+  min-width: 7.25rem;
+}
+
+.be-general__recorrer > span {
+  flex: none;
+  min-width: 3.25rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.be-general__barra {
+  position: relative;
+  flex: 1 1 auto;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.be-general__barra::before,
+.be-general__barra::after {
+  position: absolute;
+  top: calc(50% - 0.125rem);
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--be-linea-fuerte);
+  content: '';
+  inset-inline: 0;
+}
+
+.be-general__barra::after {
+  right: auto;
+  width: var(--va);
+  background: var(--ahora);
+}
+
+.be-general__barra > i {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 0.5rem);
+  left: var(--va);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--be-tinta);
+  transform: translateX(-50%);
+}
+
+/* Lo que se está viendo, siempre con el mismo alto: al recorrer, nada de abajo se corre. */
+.be-general__que-es {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.be-general__que-es > .be-nota {
+  min-height: 1.125rem;
+}
+
+/* ─── Lo que va debajo ─────────────────────────────────────────────────────────────────────── */
+
+.be-general__debajo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem 2rem;
+  margin-top: 0.75rem;
+}
+
+.be-general__debajo > div {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.be-general__debajo > div:empty {
+  display: none;
+}
+
+.be-general__caja {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-general__caja > h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-general__caja > h3 + .be-nota {
+  margin-top: -0.375rem;
+}
+
+.be-general__caja--que-viene {
+  min-height: 14rem;
+}
+
+.be-general__caja > .be-falla {
+  margin-top: 0;
+}
+
+.be-general__caja > .be-boton,
+.be-general__pie > .be-boton {
+  justify-self: start;
+}
+
+.be-general__caja > .be-por-hacer > li:first-child {
+  border-top: 0;
+}
+
+.be-general__caja > .be-por-hacer .be-boton {
+  flex: none;
+}
+
+/* Una respuesta larga se lee entera en sus respuestas. */
+.be-general__caja .be-datos dd {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.be-general__espera {
+  height: 8rem;
+}
+
+/* Lo último: el día, de qué es, qué fue. */
+.be .be-general__ultimo,
+.be .be-general__notas,
+.be .be-general__barras,
+.be .be-general__movio {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__ultimo > li > * {
+  display: grid;
+  grid-template-columns: 3.25rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.625rem;
+  min-height: 2.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.be-general__ultimo > li > a:hover {
+  background: var(--be-velo);
+}
+
+.be-general__ultimo > li > a > svg {
+  color: var(--tenue);
+}
+
+.be-general__ultimo time {
+  color: var(--tenue);
+  font: 400 0.75rem/1.25rem var(--be-eje);
+}
+
+.be-general__ultimo span:not(.be-del-area) {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-general__ultimo small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.be-general__cita {
+  margin: 0;
+  font: 400 1.125rem/1.625rem var(--be-serif);
+  overflow-wrap: anywhere;
+}
+
+.be-general__cita::before {
+  content: '«';
+}
+
+.be-general__cita::after {
+  content: '»';
+}
+
+.be-general__notas {
+  gap: 0.75rem;
+}
+
+.be-general__notas p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.be-general__notas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* De qué macro vienen las calorías. */
+.be-general__reparto {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-general__reparto :is(th, td) {
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.be-general__reparto thead th {
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.be-general__reparto thead > tr > :first-child {
+  width: 21%;
+}
+
+.be-general__reparto thead th:nth-child(3) {
+  width: 31%;
+}
+
+.be-general__reparto thead th::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-general__reparto tbody > tr:last-child > * {
+  padding-block: 0.375rem 0.625rem;
+}
+
+.be-general__reparto :is(b, small) {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__reparto b {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-general__reparto small {
+  color: var(--tenue);
+}
+
+/* Series por músculo: la barra, lo hecho; la raya, lo que indica el plan. */
+.be-general__barras button,
+.be-general__movio button {
+  display: grid;
+  align-items: center;
+  gap: 0.625rem;
+  width: calc(100% + 1rem);
+  min-height: 2rem;
+  margin-inline: -0.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-general__barras button {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 2.25rem;
+}
+
+.be-general__movio button {
+  grid-template-columns: minmax(0, 1fr) auto 3rem;
+}
+
+:is(.be-general__barras, .be-general__movio) button:hover {
+  background: var(--be-velo);
+}
+
+:is(.be-general__barras, .be-general__movio) button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+:is(.be-general__barras, .be-general__movio) b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.be-general__barras i {
+  position: relative;
+  height: 0.5rem;
+}
+
+.be-general__barras i::before,
+.be-general__barras i[data-con-plan]::after {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--va);
+  border-radius: 0 4px 4px 0;
+  background: var(--tono);
+  content: '';
+}
+
+.be-general__barras i[data-con-plan]::after {
+  left: var(--plan);
+  width: 2px;
+  border-radius: 0;
+  background: var(--texto);
+  inset-block: -0.1875rem;
+}
+
+.be-general__movio small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* ─── Quien recién empieza ─────────────────────────────────────────────────────────────────── */
+
+.be-general__empieza {
+  max-width: 44rem;
+  margin-top: 0;
+}
+
+.be-general__empieza > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+@container general (min-width: 56rem) {
+  .be-general__arriba[data-con-costado] {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 1.25rem;
+  }
+}
+
+@container general (min-width: 70rem) {
+  .be-general__arriba[data-con-costado] {
+    grid-template-columns: minmax(0, 1fr) 22.25rem;
+    gap: 1.75rem;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-general__barras button,
+  .be-general__movio button {
     min-height: 2.5rem;
   }
 }

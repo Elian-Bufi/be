@@ -32,6 +32,9 @@ export function valoresQueSeVen(medidas: readonly UnaMedida[], rango: Rango, con
 export const DibujoDeNutricion = memo(function DibujoDeNutricion({ lienzo, medidas, alto }: { lienzo: Lienzo; medidas: readonly UnaMedida[]; alto: Alto }) {
   const { eje, letra } = lienzo;
   const varias = medidas.length > 1;
+  // Donde pasa el objetivo, la guía no se rotula: quedaría tachada.
+  const objetivos = medidas.flatMap(({ lo }) => objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => enY(alto, o.valor)));
+  const tachada = (m: number): boolean => objetivos.some((y) => Math.abs(enY(alto, m) - letra * 0.62 - y) < letra * 0.6);
   return (
     <>
       {alto.marcas
@@ -39,9 +42,11 @@ export const DibujoDeNutricion = memo(function DibujoDeNutricion({ lienzo, medid
         .map((m) => (
           <g key={m}>
             <line className="be-banda__guia" x1={0} x2={eje.ancho} y1={enY(alto, m)} y2={enY(alto, m)} />
-            <text className="be-banda__letra" x={1} y={enY(alto, m) - letra * 0.3}>
-              {valorDe(medidas[0]?.medida ?? 'kcal', m)}
-            </text>
+            {tachada(m) ? null : (
+              <text className="be-banda__letra" x={1} y={enY(alto, m) - letra * 0.3}>
+                {valorDe(medidas[0]?.medida ?? 'kcal', m)}
+              </text>
+            )}
           </g>
         ))}
       {medidas.map((m) => (varias ? <VariasSemanas key={m.medida} lienzo={lienzo} alto={alto} una={m} /> : <UnaSola key={m.medida} lienzo={lienzo} alto={alto} una={m} />))}
@@ -97,7 +102,7 @@ function VariasSemanas({ lienzo, alto, una: { medida, lo, semanas } }: { lienzo:
 }
 
 /** El número de la última semana con media y el del objetivo. Los demás se leen pasando. */
-function Rotulos({ lienzo: { eje, letra }, alto, una: { medida, lo, semanas } }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
+function Rotulos({ lienzo: { eje, letra, hoy }, alto, una: { medida, lo, semanas } }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
   const conMedia = semanas.filter((s) => s.valor !== null);
   const ultima = conMedia.at(-1);
   const objetivo = objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).at(-1);
@@ -107,9 +112,22 @@ function Rotulos({ lienzo: { eje, letra }, alto, una: { medida, lo, semanas } }:
   const y = ultima ? enY(alto, ultima.valor!) : null;
   // Cada número va del lado de afuera: el de la media no queda entre su raya y el objetivo.
   const mediaAbajo = y !== null && yObjetivo !== null && y > yObjetivo;
+  // Después de hoy no hay datos: si entra, el objetivo se escribe ahí, en dos renglones.
+  const queda = eje.ancho - enX(eje, hoy);
+  const enDos = eje.fin > hoy && queda > letra * 5.4;
+  const primero = yObjetivo === null ? 0 : abajoDe(yObjetivo) + letra * 1.1 < alto.abajo ? abajoDe(yObjetivo) : arribaDe(yObjetivo) - letra * 1.1;
   return (
     <>
-      {yObjetivo === null ? null : (
+      {yObjetivo === null ? null : enDos ? (
+        <text className="be-banda__letra be-banda__letra--fuerte" textAnchor="end">
+          <tspan x={eje.ancho - 2} y={primero}>
+            objetivo
+          </tspan>
+          <tspan x={eje.ancho - 2} y={primero + letra * 1.1}>
+            {valorDe(medida, objetivo!.valor)}
+          </tspan>
+        </text>
+      ) : (
         <text className="be-banda__letra be-banda__letra--fuerte" x={eje.ancho - 2} y={y === null || mediaAbajo ? arribaDe(yObjetivo) : abajoDe(yObjetivo)} textAnchor="end">
           objetivo {valorDe(medida, objetivo!.valor)}
         </text>

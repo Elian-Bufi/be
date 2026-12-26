@@ -28,9 +28,9 @@ export const MarcoDelDibujo = memo(function MarcoDelDibujo({ lienzo: { eje, hoy,
       {marcas.map((m) => (
         <line key={m.dia} className="be-banda__fecha" x1={bordeDe(eje, m.dia)} x2={bordeDe(eje, m.dia)} y1={0} y2={alto} />
       ))}
+      {x !== null ? <line className="be-banda__hoy" x1={x} x2={x} y1={0} y2={alto} /> : null}
       <Riel eje={eje} alto={alto} letra={letra} hoy={hoy} marcas={delRiel} />
       {children}
-      {x !== null ? <line className="be-banda__hoy" x1={x} x2={x} y1={0} y2={alto} /> : null}
     </svg>
   );
 });
@@ -40,6 +40,8 @@ interface Rotulo {
   readonly x: number;
   readonly texto: string;
   readonly hacia: 'start' | 'end' | 'middle';
+  /** En el renglón de abajo de las marcas. */
+  readonly debajo?: boolean;
 }
 /** Un carácter de la letra del eje, en veces su tamaño. */
 const DE_UN_CARACTER = 0.6;
@@ -65,7 +67,7 @@ function Riel({ eje, alto, letra, hoy, marcas }: { eje: Eje; alto: number; letra
   const puestos: Rotulo[] = [];
   for (const c of candidatos) {
     const [a, b] = ocupa(c, letra);
-    const pisa = puestos.some((p) => ocupa(p, letra)[0] < b + 3 && ocupa(p, letra)[1] > a - 3) || circulos.some((x) => x > a - r - 2 && x < b + r + 2);
+    const pisa = !c.debajo && (puestos.some((p) => !p.debajo && ocupa(p, letra)[0] < b + 3 && ocupa(p, letra)[1] > a - 3) || circulos.some((x) => x > a - r - 2 && x < b + r + 2));
     if (!pisa && b <= eje.ancho + 1) puestos.push(c);
   }
   return (
@@ -83,7 +85,7 @@ function Riel({ eje, alto, letra, hoy, marcas }: { eje: Eje; alto: number; letra
         );
       })}
       {puestos.map((p) => (
-        <text key={p.clave} className="be-banda__letra" x={p.x} y={base} textAnchor={p.hacia}>
+        <text key={p.clave} className="be-banda__letra" x={p.x} y={p.debajo ? base + letra * 1.2 : base} textAnchor={p.hacia}>
           {p.texto}
         </text>
       ))}
@@ -92,12 +94,15 @@ function Riel({ eje, alto, letra, hoy, marcas }: { eje: Eje; alto: number; letra
 }
 
 function rotuloDeLaProxima(eje: Eje, m: Extract<Marca, { que: 'proxima' }>, hoy: string, letra: number, r: number): Rotulo {
-  const dia = elDiaCivil(m.dia, hoy);
+  // Está a la vuelta de la esquina: el año no hace falta y no entra.
+  const dia = elDiaCivil(m.dia, hoy).replace(/\s\d{4}$/, '');
   if (m.dia > eje.fin) return { clave: 'proxima', x: eje.ancho - 1, texto: `${dia} ›`, hacia: 'end' };
   const x = enX(eje, m.dia);
   const texto = m.paso ? `venció ${dia}` : dia;
   const ancho = texto.length * letra * DE_UN_CARACTER;
-  // A la derecha de su marca, donde no hay nada; si no entra, del otro lado.
+  const despuesDeHoy = bordeDe(eje, sumarDias(hoy, 1)) + 4;
+  // Entre hoy y el borde hay poco lugar: va debajo de su marca. Una que venció, a su lado.
+  if (m.dia > hoy && eje.ancho - despuesDeHoy >= ancho) return { clave: 'proxima', x: Math.min(eje.ancho - ancho / 2 - 1, Math.max(despuesDeHoy + ancho / 2, x)), texto, hacia: 'middle', debajo: true };
   return x + r + letra * 0.4 + ancho <= eje.ancho ? { clave: 'proxima', x: x + r + letra * 0.4, texto, hacia: 'start' } : { clave: 'proxima', x: x - r - letra * 0.4, texto, hacia: 'end' };
 }
 

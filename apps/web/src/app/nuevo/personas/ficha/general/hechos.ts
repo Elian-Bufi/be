@@ -133,8 +133,7 @@ export function laFrase({ hoy, comidas, sesiones, toma, pendientes, proxima }: P
   const vencida = pendientes.find((p) => p.que === 'vencida');
   const sinAplicar = pendientes.filter((p) => p.que === 'sin-aplicar');
   if (vencida) que.push({ texto: ` ${deQue(vencida.area)} ` }, fuerte(cuando(vencida)), { texto: '.' });
-  else if (sinAplicar.length > 1) que.push({ texto: ' Las dos revisiones están hechas y ' }, fuerte('falta aplicarlas'), { texto: '.' });
-  else if (sinAplicar.length === 1) que.push({ texto: ` ${deQue(sinAplicar[0].area)} está hecha y ` }, fuerte('falta aplicarla'), { texto: '.' });
+  else if (sinAplicar.length > 0) que.push({ texto: ' Falta aplicar ' }, fuerte(sinAplicar.length > 1 ? 'las dos revisiones' : deQue(sinAplicar[0].area).replace('La', 'la')), { texto: '.' });
   else if (proxima) que.push({ texto: ` La próxima${yaDijoRevision ? '' : ' revisión'}, de ${AREA[proxima.area].nombre}, ` }, fuerte(proxima.dia === hoy ? 'es hoy' : `es el ${diaLargo(proxima.dia, hoy)}`), { texto: '.' });
   // Sin comidas ni sesiones para contar, lo que hay es la toma.
   if (toma && !c && !sesiones) que.push({ texto: `${que.length > 0 ? ' ' : ''}La última toma ` }, fuerte(`es del ${diaLargo(toma, hoy)}`), { texto: '.' });
@@ -234,18 +233,21 @@ const DE_CADA_DOMINIO: Readonly<Record<string, Area>> = { NUTRITION: 'nutricion'
 const detalleDe = (e: EntradaDeLineaDeTiempo, rotulo: string): string | null => e.details.find((d) => d.label === rotulo)?.value ?? null;
 const despuesDelPunto = (titulo: string): string | null => titulo.split(' · ')[1] ?? null;
 
-function queEs(e: EntradaDeLineaDeTiempo): { readonly que: string; readonly detalle: string | null } {
+const enMinuscula = (t: string): string => t.charAt(0).toLocaleLowerCase('es-AR') + t.slice(1);
+function queEs(e: EntradaDeLineaDeTiempo, area: Area): { readonly que: string; readonly detalle: string | null } {
   switch (e.eventType) {
-    case 'TRAINING_SESSION_RECORDED':
-      return { que: despuesDelPunto(e.title) ?? 'Una sesión', detalle: detalleDe(e, 'Condición') };
+    case 'TRAINING_SESSION_RECORDED': {
+      const como = detalleDe(e, 'Condición');
+      return { que: despuesDelPunto(e.title) ?? 'Una sesión', detalle: como ? `Sesión ${enMinuscula(como)}` : null };
+    }
     case 'ANTHROPOMETRIC_EVALUATION_RECORDED':
-      return { que: 'Una toma', detalle: detalleDe(e, 'Protocolo') };
+      return { que: 'Toma de Antropometría', detalle: detalleDe(e, 'Protocolo') };
     case 'NUTRITION_REVIEW_RECORDED':
     case 'TRAINING_REVIEW_RECORDED':
-      return { que: 'Una revisión', detalle: detalleDe(e, 'Resultado') };
+      return { que: `Revisión de ${AREA[area].nombre}`, detalle: detalleDe(e, 'Resultado') };
     case 'NUTRITION_PLAN_ACTIVATED':
     case 'TRAINING_PLAN_ACTIVATED':
-      return { que: 'Empezó un plan', detalle: conMayuscula(despuesDelPunto(e.title) ?? '') || null };
+      return { que: `Empezó un plan de ${AREA[area].nombre}`, detalle: conMayuscula(despuesDelPunto(e.title) ?? '') || null };
     default:
       return { que: e.title, detalle: null };
   }
@@ -266,10 +268,11 @@ function adonde(id: string, area: Area, e: EntradaDeLineaDeTiempo): string | nul
       return null;
   }
 }
-/** Lo más nuevo primero. Las comidas de un día van juntas: son una sola cosa, lo que comió ese día. */
+/** Lo más nuevo primero. Lo que se repite un mismo día va junto: lo que comió, o dos revisiones de un área (se abre la última). */
 export function loUltimo(id: string, entradas: readonly EntradaDeLineaDeTiempo[], cuantas: number): LoQuePaso[] {
   const cosas: LoQuePaso[] = [];
   const comidas = new Map<string, { lugar: number; nombres: string[] }>();
+  const revisiones = new Map<string, { lugar: number; cuantas: number }>();
   for (const e of entradas) {
     if (e.state !== 'EFFECTIVE') continue;
     const area = DE_CADA_DOMINIO[e.domain] ?? 'nutricion';
@@ -281,11 +284,18 @@ export function loUltimo(id: string, entradas: readonly EntradaDeLineaDeTiempo[]
       comidas.set(e.occurredDate, suyas);
       continue;
     }
-    cosas.push({ clave: e.timelineEntryId, area, dia: e.occurredDate, ...queEs(e), href: adonde(id, area, e) });
+    if (TIPOS_DE_REVISION.includes(e.eventType)) {
+      const deEseDia = `${area}-${e.occurredDate}`;
+      const otra = revisiones.get(deEseDia);
+      revisiones.set(deEseDia, { lugar: otra?.lugar ?? cosas.length, cuantas: (otra?.cuantas ?? 0) + 1 });
+      if (otra) continue;
+    }
+    cosas.push({ clave: e.timelineEntryId, area, dia: e.occurredDate, ...queEs(e, area), href: adonde(id, area, e) });
   }
   for (const { lugar, nombres } of comidas.values()) {
     const n = Math.max(1, nombres.length);
     cosas[lugar] = { ...cosas[lugar], que: n === 1 ? 'Una comida' : `${numero(n)} comidas`, detalle: enUnaLista([...new Set(nombres)]) || null };
   }
+  for (const { lugar, cuantas: n } of revisiones.values()) if (n > 1) cosas[lugar] = { ...cosas[lugar], que: `${numero(n)} revisiones de ${AREA[cosas[lugar].area].nombre}`, detalle: cosas[lugar].detalle && `La última, ${enMinuscula(cosas[lugar].detalle)}` };
   return cosas.slice(0, cuantas);
 }

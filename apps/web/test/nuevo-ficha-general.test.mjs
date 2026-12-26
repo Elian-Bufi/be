@@ -236,9 +236,10 @@ describe('General: sus tomas', () => {
     assert.equal(cambioDe(tomas.slice(1), 'peso'), null);
   });
   it('al costado del cuerpo van las de la última toma hasta ese día', () => {
-    assert.deepEqual(medidasDelCuerpo(tomas, '2026-11-01').map((m) => [m.nombre, m.valor.valor, m.cambio]), [['Cintura', 80, null], ['Cadera', 98, null]]);
-    assert.equal(medidasDelCuerpo(tomas, HOY)[0].cambio, -6);
-    assert.deepEqual(medidasDelCuerpo(tomas, '2026-01-01'), []);
+    assert.deepEqual(medidasDelCuerpo(tomas, '2026-11-01', '2026-09-28').map((m) => [m.nombre, m.valor.valor, m.cambio]), [['Cintura', 80, null], ['Cadera', 98, null]]);
+    assert.equal(medidasDelCuerpo(tomas, HOY, '2026-09-28')[0].cambio.cambio, -6);
+    assert.equal(medidasDelCuerpo(tomas, HOY, '2026-12-01')[0].cambio, null, 'con una sola en esas fechas no hay cambio que decir');
+    assert.deepEqual(medidasDelCuerpo(tomas, '2026-01-01', '2026-01-01'), []);
   });
   it('lo que más se movió es en proporción, y lo que quedó igual no va', () => assert.deepEqual(loQueMasSeMovio(tomas, { desde: '2026-09-28', hasta: HOY }, 5).map((m) => m.codigo), ['perimetro-cintura', 'peso']));
   it('en un día vale la última hasta ahí', () => {
@@ -265,7 +266,8 @@ describe('General: los hechos', () => {
   });
   it('la frase cuenta hechos con su base', () => {
     assert.equal(dicha({ comidas: { desde: n, con: 5, de: 10 }, sesiones: { desde: n, hechas: 3 }, pendientes: [pendiente('vencida', 'entrenamiento', 4)] }), 'Desde la revisión del 14 de diciembre registró comidas 5 de 10 días e hizo 3 sesiones. La de Entrenamiento venció hace 4 días.');
-    assert.equal(dicha({ comidas: { desde: n, con: 0, de: 10 }, sesiones: { desde: n, hechas: 0 }, pendientes: [pendiente('sin-aplicar', 'nutricion'), pendiente('sin-aplicar', 'entrenamiento')] }), 'Desde la revisión del 14 de diciembre no hay comidas ni sesiones registradas. Las dos revisiones están hechas y falta aplicarlas.');
+    assert.equal(dicha({ comidas: { desde: n, con: 0, de: 10 }, sesiones: { desde: n, hechas: 0 }, pendientes: [pendiente('sin-aplicar', 'nutricion'), pendiente('sin-aplicar', 'entrenamiento')] }), 'Desde la revisión del 14 de diciembre no hay comidas ni sesiones registradas. Falta aplicar las dos revisiones.');
+    assert.equal(dicha({ comidas: { desde: n, con: 1, de: 10 }, pendientes: [pendiente('sin-aplicar', 'nutricion')] }), 'Desde la revisión del 14 de diciembre registró comidas 1 de 10 días. Falta aplicar la de Nutrición.');
     assert.equal(dicha({ comidas: { desde: n, con: 10, de: 10 }, sesiones: { desde: n, hechas: 0 } }), 'Desde la revisión del 14 de diciembre registró comidas los 10 días y no hay sesiones registradas.');
     assert.equal(dicha({ sesiones: { desde: desdeCuando('entrenamiento', HOY, [], null), hechas: 1 }, proxima: { area: 'entrenamiento', dia: '2027-01-08' } }), 'En las últimas cuatro semanas hizo 1 sesión. La próxima revisión, de Entrenamiento, es el 8 de enero de 2027.');
     assert.equal(dicha({ toma: '2026-12-11' }), 'La última toma es del 11 de diciembre.');
@@ -302,11 +304,20 @@ describe('General: los hechos', () => {
     assert.equal(abierto[0].resolver.href, `/nuevo/personas/ficha/revisiones?id=${UN_ID}&revision=r-nutricion`);
     assert.deepEqual(loAbierto(UN_ID, HOY, [], [{ area: 'nutricion', dia: '2026-12-23' }], (d) => d), []);
   });
+  it('dos revisiones de un área el mismo día van juntas, y se abre la última', () => {
+    const una = (n) => entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: `${n}`, source: { type: 'x', id: `r${n}` }, details: [{ label: 'Resultado', value: 'Ajustar' }] });
+    const cosas = loUltimo(UN_ID, [una(2), entrada('TRAINING_REVIEW_RECORDED', '2026-12-14'), una(1)], 5);
+    assert.deepEqual(cosas.map((c) => [c.que, c.detalle]), [
+      ['2 revisiones de Nutrición', 'La última, ajustar'],
+      ['Revisión de Entrenamiento', null],
+    ]);
+    assert.match(cosas[0].href, /revision=r2$/);
+  });
   it('las comidas de un día son una sola cosa en lo último', () => {
     const cosas = loUltimo(UN_ID, [entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Cena' }), entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Almuerzo' }), entrada('TRAINING_SESSION_RECORDED', '2026-12-11', { title: 'Sesión registrada · Día 3', details: [{ label: 'Condición', value: 'Realizada' }] }), entrada('MEAL_RECORDED', '2026-12-10', { title: 'Comida registrada · Cena' })], 5);
     assert.deepEqual(cosas.map((c) => [c.dia, c.que, c.detalle]), [
       ['2026-12-12', '2 comidas', 'Almuerzo y Cena'],
-      ['2026-12-11', 'Día 3', 'Realizada'],
+      ['2026-12-11', 'Día 3', 'Sesión realizada'],
       ['2026-12-10', 'Una comida', 'Cena'],
     ]);
   });

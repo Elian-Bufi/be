@@ -9,20 +9,24 @@
  */
 import { diasEntreFechas, fechaCivil } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
+import { Icono } from '../../../../../components/icono';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import type { Area } from '../../lectura';
+import { enUnaLista } from '../cabeza/lo-nuevo';
 import { hrefDelDia, hrefDeLaToma } from '../rutas';
 import { useFicha, type FichaAbierta } from '../usar-ficha';
 import './banda.css';
 import './general.css';
 import type { Cursor } from './banda';
+import { CuandoSeVe, EnTresColumnas, LoQueConto, LoQueEstaAbierto, LoQueMasSeMovio, LoUltimo, QueTrabaja, RepartoDeLasCalorias, TusNotas } from './debajo';
+import { ElCuerpo } from './el-cuerpo';
 import { enEsasFechas, realizada } from './entrenamiento';
-import { desdeCuando, etapasDe, laFrase, loDeCadaArea, type Trozo } from './hechos';
+import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
 import { Mando, type DeEseDia } from './mando';
-import { bandasQueSeVen, conOtraMuestra, elPrimerDia, hrefDeLaMirada, leerMirada, rangoDe, type Mirada, type Muestra } from './mirada';
+import { bandasQueSeVen, conOtraMuestra, elPrimerDia, enLaBandaDelArea, hrefDeLaMirada, leerMirada, rangoDe, type Mirada, type Muestra } from './mirada';
 import { resumenDe } from './nutricion';
 import { Partitura } from './partitura';
 import { useLosDatos, type LosDatos } from './usar-datos';
@@ -30,6 +34,42 @@ import { useLosDatos, type LosDatos } from './usar-datos';
 const COMO: EnLaDireccion<Mirada> = { parametro: 'dia', leer: leerMirada, href: (m) => hrefDeLaMirada(m) };
 
 export function General() {
+  const { tablero } = useFicha();
+  return sinNadaTodavia(tablero) ? <RecienEmpieza /> : <ConLoQueHay />;
+}
+
+/** Sin nada registrado no hay bandas que dibujar: qué hay, qué falta y qué se puede hacer. */
+function RecienEmpieza() {
+  const { tablero, zona, hoy, areas, abrir } = useFicha();
+  const que = [areas.includes('nutricion') ? 'lo que come' : null, areas.includes('entrenamiento') ? 'lo que entrena' : null, areas.includes('antropometria') ? 'sus medidas' : null].filter((q) => q !== null);
+  return (
+    <div className="be-general">
+      <Frase trozos={laFraseDeQuienEmpieza(comoEmpieza(tablero, zona), hoy)} />
+      <div className="be-vacio be-general__empieza">
+        <p>Desde el primer registro, acá se ve {enUnaLista(que)}, sobre las mismas fechas.</p>
+        <div>
+          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'whatsapp' })}>
+            Escribirle por WhatsApp
+          </button>
+          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'pedir' })}>
+            <Icono nombre="solicitar" tamano={18} />
+            Pedir información
+          </button>
+        </div>
+      </div>
+      <EnTresColumnas
+        partes={[
+          ['abierto', <LoQueEstaAbierto key="abierto" />],
+          ['conto', <LoQueConto key="conto" />],
+          ['notas', <TusNotas key="notas" />],
+        ]}
+      />
+    </div>
+  );
+}
+
+const alVerse = (parte: ReactNode) => <CuandoSeVe>{parte}</CuandoSeVe>;
+function ConLoQueHay() {
   const ficha = useFicha();
   const { areas, hoy, id, zona, tablero, persona } = ficha;
   const { filtros: mirada, filtrar } = useEnLaDireccion(COMO, useSearchParams());
@@ -44,6 +84,8 @@ export function General() {
 
   const proximas = useMemo(() => proximasDe(ficha), [ficha]);
   const etapas = useMemo(() => etapasDe(hoy, elPrimerDia(hoy), datos.planes, datos.revisiones), [hoy, datos.planes, datos.revisiones]);
+  /** Tocar un músculo o una medida: la banda de su área pasa a mostrarlo. */
+  const llevar = useCallback((otra: Muestra) => filtrar((f) => ({ ...f, bandas: enLaBandaDelArea(bandasQueSeVen(f.bandas, areas), otra) })), [filtrar, areas]);
   const elegir = useCallback((lugar: number, otra: Muestra) => filtrar((f) => ({ ...f, bandas: conOtraMuestra(bandasQueSeVen(f.bandas, areas), lugar, otra) })), [filtrar, areas]);
   /** Las mismas fechas hasta hoy, corridas para atrás hasta que entre ese día. */
   const verDesde = useCallback((dia: string) => filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', desde: dia < elPrimerDia(hoy) ? elPrimerDia(hoy) : dia, hasta: hoy }, dia })), [filtrar, hoy]);
@@ -62,15 +104,35 @@ export function General() {
     const plan = area === 'antropometria' ? null : loDeCadaArea(tablero)[area]?.activePlan;
     return plan ? fechaCivil(plan.activatedAt, zona) : null;
   };
+  const come = areas.includes('nutricion');
+  const entrena = areas.includes('entrenamiento');
+  const mide = areas.includes('antropometria');
+  // Sin entrenamiento ni una toma, el cuerpo no tendría qué decir: en su lugar va de dónde salen las calorías.
+  const conCuerpo = entrena || datos.tomas.length > 0 || (mide && datos.comoMidio.leyendo);
+  const reparto = come ? <RepartoDeLasCalorias rango={rango} datos={datos} /> : null;
   return (
     <div className="be-general">
       <Frase trozos={fraseDe(datos, ficha, empezo)} />
       {persona.pendientes === null ? <Falla texto="No se pudo leer lo que está pendiente con esta persona: puede haber algo que acá no se ve." reintentar={ficha.releer} /> : null}
-      <section className="be-general__linea" aria-label="Cómo viene">
-        <Mando periodo={periodo} rango={rango} etapas={etapas} dia={fijo} deEseDia={deEseDia} alElegir={(p) => filtrar((f) => ({ ...f, periodo: p, dia: null }))} soltar={() => fijar(null)} />
-        <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} alElegir={elegir} verDesde={verDesde} />
-      </section>
-      {datos.sinRevisiones ? <Falla texto={textoDelPorQue(datos.sinRevisiones, 'sus revisiones anteriores')} reintentar={datos.releerRevisiones} /> : null}
+      <div className="be-general__arriba" data-con-costado={conCuerpo || reparto ? '' : undefined}>
+        <section className="be-general__linea" aria-label="Cómo viene">
+          <Mando periodo={periodo} rango={rango} etapas={etapas} dia={fijo} deEseDia={deEseDia} alElegir={(p) => filtrar((f) => ({ ...f, periodo: p, dia: null }))} soltar={() => fijar(null)} />
+          <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} alElegir={elegir} verDesde={verDesde} />
+          {datos.sinRevisiones ? <Falla texto={textoDelPorQue(datos.sinRevisiones, 'sus revisiones anteriores')} reintentar={datos.releerRevisiones} /> : null}
+        </section>
+        {conCuerpo ? <ElCuerpo rango={rango} datos={datos} cursor={cursor} bandas={bandas} llevar={llevar} /> : reparto}
+      </div>
+      <EnTresColumnas
+        partes={[
+          ['abierto', <LoQueEstaAbierto key="abierto" />],
+          ['ultimo', alVerse(<LoUltimo />)],
+          ['conto', alVerse(<LoQueConto />)],
+          conCuerpo && reparto ? ['reparto', alVerse(reparto)] : null,
+          entrena ? ['trabaja', <QueTrabaja key="trabaja" rango={rango} datos={datos} dia={cursor.dia} bandas={bandas} llevar={llevar} />] : null,
+          mide ? ['movio', <LoQueMasSeMovio key="movio" rango={rango} datos={datos} bandas={bandas} llevar={llevar} />] : null,
+          ['notas', alVerse(<TusNotas />)],
+        ]}
+      />
     </div>
   );
 }
@@ -78,11 +140,8 @@ export function General() {
 /** Para cuándo quedó acordada. Una que ya se hizo y falta aplicar no se cuenta como vencida: `lectura.ts` ya lo decidió. */
 function proximasDe({ tablero, persona, hoy }: FichaAbierta): Partial<Record<Area, string>> {
   const lo = loDeCadaArea(tablero);
-  const suya = (area: Area, dia: string | null | undefined): Partial<Record<Area, string>> => {
-    const civil = dia?.slice(0, 10);
-    if (!civil) return {};
-    return civil >= hoy || persona.pendientes?.some((p) => p.area === area && p.que === 'vencida') ? { [area]: civil } : {};
-  };
+  const suya = (area: Area, dia: string | null | undefined): Partial<Record<Area, string>> =>
+    dia && (dia >= hoy || persona.pendientes?.some((p) => p.area === area && p.que === 'vencida')) ? { [area]: dia } : {};
   return { ...suya('nutricion', lo.nutricion?.activePlan?.nextReviewAt), ...suya('entrenamiento', lo.entrenamiento?.activePlan?.nextReviewAt) };
 }
 
