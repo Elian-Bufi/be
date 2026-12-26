@@ -1087,6 +1087,8 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await nutPro.get(`/api/v1/nutrition/plan-templates/${randomUUID()}`).expect(404);
   await conSesion(app, nut.ase.token).get('/api/v1/nutrition/plan-templates').expect(403);
   await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: 'v99', structure: estructura(nut.arroz, nut.pollo) }).expect(409);
+  const conRecetaInexistente = estructuraConRecetas([{ label: 'R', recipeVersionId: randomUUID() }], nut.pollo);
+  await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: conRecetaInexistente }).expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID (DL-258)
   const tpn2 = await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: estructura(nut.arroz, nut.pollo) }).expect(201);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: 'v99', name: 'Otro' }).expect(409);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: tpn2.body.data.version }).expect(400);
