@@ -270,6 +270,12 @@ test('DL-210 · la familia SPR son las siete operaciones del pedido para ser pro
  * para que se integre sin pisar a otra familia en paralelo.
  */
 FAMILIAS_DE_BE.FCH = 'DL-235';
+/**
+ * FAV (DL-251; decidido por Dirección el 2026-12-24): las favoritas del profesional, la estrella de una receta o de una
+ * plantilla, propia o de BE. El 09 no la tiene, y no es HAB ni HAN (los habituales de DL-109, que son lo que está a mano al
+ * armar un plan), aunque guarda su marca con las mismas reglas.
+ */
+FAMILIAS_DE_BE.FAV = 'DL-251';
 
 test('DL-235 · la familia FCH son las siete operaciones de las fotos de chequeo, cada una cita DL-235 y el 09 no la usa', () => {
   const fch = OPERACIONES.filter((o) => o.id.startsWith('API-FCH-'));

@@ -28,6 +28,8 @@ import { errores } from '../http/errores';
  * La historia anterior de un área (DL-175, `historia-anterior/autorizaciones.ts`) hace lo mismo con su autorización: un
  * cerrojo de transacción por persona, al final (después del A3 y del PDP), compartido para leer la historia (API-HIA-04) y
  * exclusivo para darla, retirarla o cerrar la cuenta.
+ * Marcar una favorita (DL-251, `plataforma/favoritas-propias.ts`) toma un cerrojo de transacción por profesional y clase,
+ * después de las filas de su área, para que el tope se cuente bien; ninguna otra transacción lo toma.
  */
 
 /**

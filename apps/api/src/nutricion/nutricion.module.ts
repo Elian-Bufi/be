@@ -9,6 +9,8 @@ import { CatalogoDeBeAdministradoService } from './catalogo-de-be-administrado.s
 import { CatalogoService } from './catalogo.service';
 import { EjecutorNutricional } from './ejecutor';
 import { EvaluacionesService } from './evaluaciones.service';
+import { FavoritasDeNutricionController } from './favoritas.controller';
+import { FavoritasDeNutricionService } from './favoritas.service';
 import { HabitualesNutricionalesController } from './habituales.controller';
 import { HabitualesNutricionalesService } from './habituales.service';
 import { ImportacionNutricionalService } from './importacion.service';
@@ -35,7 +37,7 @@ import { RevisionesService } from './revisiones.service';
  */
 @Module({
   imports: [SesionModule, IntegracionesModule, MediosModule, InformeEnLaRevisionModule],
-  controllers: [NutricionController, HabitualesNutricionalesController, RecetasController, RegistroDeComidasController, AlimentosController, ObjetivoYCalculadorController],
+  controllers: [NutricionController, HabitualesNutricionalesController, FavoritasDeNutricionController, RecetasController, RegistroDeComidasController, AlimentosController, ObjetivoYCalculadorController],
   providers: [
     EjecutorNutricional,
     CatalogoService,
@@ -44,6 +46,8 @@ import { RevisionesService } from './revisiones.service';
     PlantillasNutricionalesService,
     RangosDeNutricionService,
     HabitualesNutricionalesService,
+    // DL-251: la estrella de sus recetas y de sus plantillas (API-FAV-01 a 03).
+    FavoritasDeNutricionService,
     IngestasService,
     RevisionesService,
     ImportacionNutricionalService,
