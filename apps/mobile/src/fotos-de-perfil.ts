@@ -6,6 +6,8 @@
  * - **Lo que no viene es «sin foto».** La API no distingue una persona sin foto de una cuya foto no te corresponde ver.
  * - **Se recuerda en el proceso, nunca en disco**, hasta un minuto antes de que venza su ruta firmada (15 minutos); «sin
  *   foto», cinco minutos; una lectura que falló, medio minuto.
+ * - **Lo recién leído vale medio minuto, diga lo que diga la hora.** Con el reloj adelantado, la ruta parece vencida apenas
+ *   llega: sin ese piso, cada lectura pedía otra enseguida, sin parar.
  * - La imagen se muestra con la ruta firmada de API-MED-04 directo (la APK no tiene la CSP del website).
  */
 import type { FotoDePerfil, FotosDePerfilResponse } from '@be/domain';
@@ -23,6 +25,7 @@ export interface DependenciasDeLasFotos {
 const POR_LECTURA = 100;
 const SIN_FOTO_VALE_MS = 5 * 60_000;
 const SI_FALLA_VALE_MS = 30_000;
+const LO_RECIEN_LEIDO_VALE_MS = 30_000;
 const MARGEN_DE_LA_RUTA_MS = 60_000;
 
 export function crearFotosDePerfil(deps: DependenciasDeLasFotos) {
@@ -52,7 +55,7 @@ export function crearFotosDePerfil(deps: DependenciasDeLasFotos) {
     for (const id of ids) {
       const foto = vinieron.get(id) ?? null;
       const venceMs = foto ? Date.parse(foto.expiresAt) : NaN;
-      const hasta = foto ? (Number.isFinite(venceMs) ? venceMs - MARGEN_DE_LA_RUTA_MS : ahora) : ahora + (r.ok ? SIN_FOTO_VALE_MS : SI_FALLA_VALE_MS);
+      const hasta = foto ? Math.max(Number.isFinite(venceMs) ? venceMs - MARGEN_DE_LA_RUTA_MS : ahora, ahora + LO_RECIEN_LEIDO_VALE_MS) : ahora + (r.ok ? SIN_FOTO_VALE_MS : SI_FALLA_VALE_MS);
       recordadas.set(clave(token, id), { foto, hasta });
       pidiendo.delete(clave(token, id));
     }

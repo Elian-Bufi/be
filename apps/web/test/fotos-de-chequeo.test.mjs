@@ -9,15 +9,29 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// Los archivos de la web se importan entre ellos sin extensión: acá se la agrega.
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
 const { chequeosParaElComparador, fotosDeLaRespuesta, fotosQueFaltan, MARGEN_ANTES_DE_VENCER_MS } = await import('../src/lib/fotos-de-chequeo.ts');
+const { LO_QUE_DURA_LA_RUTA_MS, LO_RECIEN_LEIDO_VALE_MS, venceLaRuta } = await import('../src/lib/vence-la-ruta.ts');
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (r) => readFileSync(join(WEB, r), 'utf8');
 const urlDe = (ruta) => `https://api.example.invalid/api/v1${ruta}`;
+const AL_LEER = Date.parse('2026-12-07T12:00:00.000Z');
 
 test('los chequeos de API-FCH-05 llegan al comparador con su fecha y la foto de cada pose', () => {
   const datos = { sharedSince: '2026-12-01T12:00:00.000Z', checkIns: [{ checkInId: 'c1', takenOn: '2026-11-06', photos: [{ photoId: 'f1', pose: 'FRONT' }, { photoId: 'f2', pose: 'SIDE' }] }] };
@@ -26,13 +40,13 @@ test('los chequeos de API-FCH-05 llegan al comparador con su fecha y la foto de 
 
 test('una foto retirada queda «retirada», sin ruta y sin otra foto en su lugar; un 404 retira todas; otra falla es un error que se reintenta', () => {
   const ok = { ok: true, datos: { data: { expiresAt: '2026-12-07T12:15:00.000Z', photos: [{ photoId: 'f1', status: 'AVAILABLE', pose: 'FRONT', takenOn: '2026-12-01', width: 600, height: 900, image: '/media/content/a.b', thumbnail: '/media/content/c.d' }, { photoId: 'f2', status: 'WITHDRAWN' }] } } };
-  const fotos = fotosDeLaRespuesta(['f1', 'f2', 'f3'], ok, urlDe);
+  const fotos = fotosDeLaRespuesta(['f1', 'f2', 'f3'], ok, urlDe, AL_LEER);
   assert.deepEqual(fotos.get('f1'), { estado: 'disponible', url: 'https://api.example.invalid/api/v1/media/content/a.b', ancho: 600, alto: 900, venceMs: Date.parse('2026-12-07T12:15:00.000Z') });
   assert.deepEqual(fotos.get('f2'), { estado: 'retirada' });
   assert.deepEqual(fotos.get('f3'), { estado: 'retirada' }, 'una que no volvió no se inventa');
-  const sinPermiso = fotosDeLaRespuesta(['f1'], { ok: false, tipo: 'API', codigo: 'RESOURCE_NOT_FOUND' }, urlDe);
+  const sinPermiso = fotosDeLaRespuesta(['f1'], { ok: false, tipo: 'API', codigo: 'RESOURCE_NOT_FOUND' }, urlDe, AL_LEER);
   assert.deepEqual(sinPermiso.get('f1'), { estado: 'retirada' });
-  const sinRed = fotosDeLaRespuesta(['f1'], { ok: false, tipo: 'RED' }, urlDe);
+  const sinRed = fotosDeLaRespuesta(['f1'], { ok: false, tipo: 'RED' }, urlDe, AL_LEER);
   assert.deepEqual(sinRed.get('f1'), { estado: 'error' });
 });
 
@@ -45,6 +59,47 @@ test('se piden solo las fotos que faltan, las que fallaron y las que vencen pron
     ['fallida', { estado: 'error' }],
   ]);
   assert.deepEqual(fotosQueFaltan(['vigente', 'por-vencer', 'retirada', 'fallida', 'nueva', 'nueva', null, undefined], cargadas, ahora), ['por-vencer', 'fallida', 'nueva']);
+});
+
+test('con la hora de la computadora adelantada, la foto recién leída se ve y no se vuelve a pedir enseguida', () => {
+  const expiresAt = '2026-12-07T12:15:00.000Z';
+  const ok = { ok: true, datos: { data: { expiresAt, photos: [{ photoId: 'f1', status: 'AVAILABLE', pose: 'FRONT', takenOn: '2026-12-01', width: 600, height: 900, image: '/media/content/a.b', thumbnail: '/media/content/c.d' }] } } };
+  for (const minutos of [0, 14, 15, 180]) {
+    const ahora = AL_LEER + minutos * 60_000;
+    const fotos = fotosDeLaRespuesta(['f1'], ok, urlDe, ahora);
+    assert.ok(fotos.get('f1').venceMs > ahora, `${minutos} minutos: se puede mostrar`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora), [], `${minutos} minutos: no se vuelve a pedir`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora + 15 * 60_000), ['f1'], `${minutos} minutos: se renueva antes de los quince`);
+  }
+  // En hora, manda lo que dice la API; el piso es menor que lo que dura la ruta. Una fecha que no se entiende no la deja sin vencer.
+  assert.equal(venceLaRuta(expiresAt, AL_LEER), Date.parse(expiresAt));
+  assert.equal(LO_QUE_DURA_LA_RUTA_MS, 15 * 60_000);
+  assert.ok(LO_RECIEN_LEIDO_VALE_MS < LO_QUE_DURA_LA_RUTA_MS);
+  assert.equal(venceLaRuta('no es una fecha', AL_LEER), AL_LEER + LO_RECIEN_LEIDO_VALE_MS);
+});
+
+test('con la hora de la computadora atrasada, la foto no vale más que su ruta: a los quince minutos se vuelve a decidir el acceso', () => {
+  const expiresAt = '2026-12-07T12:15:00.000Z';
+  const ok = { ok: true, datos: { data: { expiresAt, photos: [{ photoId: 'f1', status: 'AVAILABLE', pose: 'FRONT', takenOn: '2026-12-01', width: 600, height: 900, image: '/media/content/a.b', thumbnail: '/media/content/c.d' }] } } };
+  for (const minutos of [1, 30, 180, 60 * 24 * 365]) {
+    const ahora = AL_LEER - minutos * 60_000;
+    const fotos = fotosDeLaRespuesta(['f1'], ok, urlDe, ahora);
+    assert.equal(fotos.get('f1').venceMs, ahora + LO_QUE_DURA_LA_RUTA_MS, `${minutos} minutos`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora + 13 * 60_000), [], `${minutos} minutos: mientras dura, no se vuelve a pedir`);
+    assert.deepEqual(fotosQueFaltan(['f1'], fotos, ahora + 14 * 60_000), ['f1'], `${minutos} minutos: se renueva a los catorce`);
+  }
+});
+
+test('si la lectura de las fotos falla, se reintenta cada medio minuto y no en el momento: pedirFotos no depende de las fotos', () => {
+  const h = leer('src/lib/use-fotos-para-comparar.ts');
+  const pedir = /const pedirFotos = useCallback\(([\s\S]*?)\n  \);/.exec(h)?.[1] ?? '';
+  assert.match(pedir, /\n    \[token, asesoradoId, sesionPerdida, tanda\],$/);
+  assert.match(pedir, /fotosQueFaltan\(ids, fotosDeAhora\.current, Date\.now\(\)\)/);
+  // Otra tanda empieza al volver a leer y al olvidar las vencidas: son los dos momentos en que hay que pedirlas ya.
+  assert.equal((h.match(/setTanda\(\(t\) => t \+ 1\);/g) ?? []).length, 2);
+  const c = leer('src/components/comparador-de-fotos.tsx');
+  assert.equal((c.match(/setInterval\(\(\) => pedirFotos\(/g) ?? []).length, 2);
+  assert.match(leer('src/lib/fotos-de-perfil.tsx'), /const hasta = foto \? venceLaRuta\(foto\.expiresAt, ahora\) - MARGEN_DE_LA_RUTA_MS :/);
 });
 
 test('ComparadorDeFotos: pestañas de pose, «Lado a lado» y «Cortina», y una cortina que es un deslizador manejable con teclado', () => {
