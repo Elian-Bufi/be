@@ -6,11 +6,12 @@
  * - **La clave de cada intento vive en la pestaña,** no en la ventana que lo mandó: si se corta la conexión, cerrarla y volver a tocar
  *   el botón manda lo mismo con la misma clave, y BE no lo hace dos veces.
  */
-import type { RegistrarRevisionRequest, Revision, RevisionDeEntrenamiento } from '@be/domain';
+import type { Revision, RevisionDeEntrenamiento } from '@be/domain';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
 import { esIncierto } from '../../../lib/intento';
 import type { AreaConRevision } from '../personas/ficha/revisiones/lectura';
+import type { CuerpoDelRegistro } from '../personas/ficha/revisiones/mesa/reglas';
 import { insistir } from './guardar';
 
 const claves = new Map<string, string>();
@@ -30,5 +31,5 @@ export const aplicarLaRevision = (token: string, area: AreaConRevision, id: stri
   conSuClave(`aplicar|${id}|${sobreElBorrador}`, (clave) => (area === 'nutricion' ? api.aplicarRevision(token, id, clave, sobreElBorrador) : api.aplicarRevisionDeEntrenamiento(token, id, clave, sobreElBorrador)));
 
 /** `intento`: cuál es. El que quedó sin respuesta se repite tal cual, aunque se haya vuelto a armar la pantalla. */
-export const registrarLaRevision = (token: string, area: AreaConRevision, personaId: string, cuerpo: RegistrarRevisionRequest, intento: string): Promise<Resultado<{ readonly data: Revision | RevisionDeEntrenamiento }>> =>
-  conSuClave(`registrar|${intento}`, (clave): Promise<Resultado<{ readonly data: Revision | RevisionDeEntrenamiento }>> => (area === 'nutricion' ? api.registrarRevision(token, personaId, cuerpo, clave) : api.registrarRevisionDeEntrenamiento(token, personaId, cuerpo as Parameters<typeof api.registrarRevisionDeEntrenamiento>[2], clave)));
+export const registrarLaRevision = (token: string, area: AreaConRevision, personaId: string, cuerpo: CuerpoDelRegistro, intento: string): Promise<Resultado<{ readonly data: Revision | RevisionDeEntrenamiento }>> =>
+  conSuClave(`registrar|${intento}`, (clave): Promise<Resultado<{ readonly data: Revision | RevisionDeEntrenamiento }>> => (area === 'nutricion' ? api.registrarRevision(token, personaId, cuerpo as Parameters<typeof api.registrarRevision>[2], clave) : api.registrarRevisionDeEntrenamiento(token, personaId, cuerpo as Parameters<typeof api.registrarRevisionDeEntrenamiento>[2], clave)));

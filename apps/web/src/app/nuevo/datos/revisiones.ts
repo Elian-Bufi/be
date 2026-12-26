@@ -10,7 +10,7 @@
  *   (`como: 'si-falta'`).
  * - **Lo de una revisión, recién al pedirlo:** la evidencia que se marcó y las dos versiones del plan que se comparan.
  */
-import { todasLasPaginas, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type EvidenciaResuelta, type MetricaNutricional, type PlanConObjetivos, type PuntoAnalitico, type ResultadoDeProyeccion, type VersionDePlan, type VigenciaDePlan } from '@be/domain';
+import { todasLasPaginas, type ContextoDeRevisionDeEntrenamientoResponse, type ContextoDeRevisionResponse, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type EvidenciaResuelta, type MetricaNutricional, type PlanConObjetivos, type PuntoAnalitico, type ResultadoDeProyeccion, type VersionDePlan, type VigenciaDePlan } from '@be/domain';
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
@@ -71,8 +71,9 @@ const sesiones = estanteDeLaApi<readonly UnaSesion[]>(1);
 const pesos = estanteDeLaApi<UnaSerie>(1);
 const evidencias = estanteDeLaApi<readonly EvidenciaResuelta[]>(1);
 const dosPlanes = estanteDeLaApi<DosVersiones>(1);
+const contextos = estanteDeLaApi<ContextoDelPeriodo>(1);
 alSalirDeLaSesion(() => {
-  for (const e of [seguimientos, loQueRigio, comidas, entrenos, cargas, sesiones, pesos, evidencias, dosPlanes]) e.olvidar();
+  for (const e of [seguimientos, loQueRigio, comidas, entrenos, cargas, sesiones, pesos, evidencias, dosPlanes, contextos]) e.olvidar();
 });
 
 type Leida<V> = Promise<Terminada<V, PorQueNo> | null>;
@@ -169,16 +170,16 @@ export function useLoQueEntreno(quien: DeQuien, entre: Entre | null) {
   return useDelEstante<LoQueEntreno, PorQueNo>(entrenos, entre ? claveDe(id, entre) : null, leer, 'de-nuevo');
 }
 
-/** La carga de la primera serie de un ejercicio, sesión por sesión: BE no promedia ni elige máximos entre series. */
-export function useSuCarga(quien: DeQuien, entre: Entre | null, ejercicio: string | null, unidad: 'kg' | 'lb', como: ComoPedir = 'de-nuevo') {
+/** La carga (o las repeticiones, o el RIR) de la primera serie de un ejercicio, sesión por sesión: BE no promedia ni elige máximos entre series. */
+export function useSuCarga(quien: DeQuien, entre: Entre | null, ejercicio: string | null, unidad: 'kg' | 'lb', como: ComoPedir = 'de-nuevo', metrica: 'LOAD' | 'REPETITIONS' | 'RIR' = 'LOAD') {
   const { token, sesionPerdida, id, zona } = quien;
   const [desde, hasta] = [entre?.desde ?? '', entre?.hasta ?? ''];
   const leer = useCallback(async (): Leida<UnaSerie> => {
-    const r = await leerLaProyeccion({ token, sesionPerdida, id, zona }, 'TRAINING_PROGRESSION_BY_EXERCISE', { desde, hasta }, { exerciseId: ejercicio ?? '', metric: 'LOAD', setIndex: '1', unit: unidad });
+    const r = await leerLaProyeccion({ token, sesionPerdida, id, zona }, 'TRAINING_PROGRESSION_BY_EXERCISE', { desde, hasta }, { exerciseId: ejercicio ?? '', metric: metrica, setIndex: '1', ...(metrica === 'LOAD' ? { unit: unidad } : {}) });
     if (r === null || 'ok' in r) return r && falla(r);
     return lista({ puntos: r.partes.flatMap((p) => p.progression?.series.points ?? []), parcial: r.parcial });
-  }, [token, sesionPerdida, id, zona, desde, hasta, ejercicio, unidad]);
-  return useDelEstante<UnaSerie, PorQueNo>(cargas, entre && ejercicio ? claveDe(id, entre, ejercicio, unidad) : null, leer, como);
+  }, [token, sesionPerdida, id, zona, desde, hasta, ejercicio, unidad, metrica]);
+  return useDelEstante<UnaSerie, PorQueNo>(cargas, entre && ejercicio ? claveDe(id, entre, ejercicio, metrica === 'LOAD' ? unidad : metrica) : null, leer, como);
 }
 
 export function useSusSesiones(quien: DeQuien, entre: Entre | null, como: ComoPedir = 'de-nuevo') {
@@ -216,6 +217,25 @@ export function useSuEvidencia({ token, sesionPerdida }: DeQuien, area: AreaConR
     return r.ok ? lista(r.datos.data.items) : falla(r);
   }, [token, sesionPerdida, area, revisionId]);
   return useDelEstante<readonly EvidenciaResuelta[], PorQueNo>(evidencias, revisionId, leer, 'de-cero');
+}
+
+/** Lo registrado en un período, con el plan y el objetivo que regían: lo que se mira para revisarlo. */
+export type ContextoDelPeriodo = { readonly area: 'nutricion'; readonly es: ContextoDeRevisionResponse['data'] } | { readonly area: 'entrenamiento'; readonly es: ContextoDeRevisionDeEntrenamientoResponse['data'] };
+
+export function useElContexto({ token, sesionPerdida, id }: DeQuien, area: AreaConRevision, entre: Entre | null) {
+  const [desde, hasta] = [entre?.desde ?? '', entre?.hasta ?? ''];
+  const leer = useCallback(async (): Leida<ContextoDelPeriodo> => {
+    const periodo = { periodStart: desde, periodEnd: hasta };
+    if (area === 'nutricion') {
+      const r = await api.contextoDeRevision(token, id, periodo);
+      if (sesionPerdida(r)) return null;
+      return r.ok ? lista({ area, es: r.datos.data }) : falla(r);
+    }
+    const r = await api.contextoDeRevisionDeEntrenamiento(token, id, periodo);
+    if (sesionPerdida(r)) return null;
+    return r.ok ? lista({ area, es: r.datos.data }) : falla(r);
+  }, [token, sesionPerdida, id, area, desde, hasta]);
+  return useDelEstante<ContextoDelPeriodo, PorQueNo>(contextos, entre ? claveDe(id, entre, area) : null, leer, 'de-nuevo');
 }
 
 /** Dos versiones del plan, enteras: la de antes y la de después. */
