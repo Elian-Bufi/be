@@ -68,7 +68,6 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { ran
   const [{ abierto, antes }, setAbierto] = useState(() => ({ abierto: elLugarQueSigue(null, [], bandas, datos.zonas), antes: bandas }));
   if (antes !== bandas) setAbierto({ abierto: elLugarQueSigue(abierto, antes, bandas, datos.zonas), antes: bandas });
   const lugar = useMemo(() => (abierto ? lugarDe(abierto, new Set(datos.tomas.flatMap((t) => [...t.medidas.keys()]))) : null), [abierto, datos.tomas]);
-  const deEsas = useMemo(() => esa?.sesiones ?? enEsasFechas(datos.sesiones, rango), [esa, datos.sesiones, rango]);
   const deLaSemana = (
     <p className="be-nota">
       {esa ? (
@@ -123,7 +122,7 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { ran
           dia={cursor.dia}
           series={series}
           semana={esa?.desde ?? null}
-          sesiones={deEsas}
+          sesiones={esa?.sesiones ?? null}
           bandas={bandas}
           llevar={llevar}
           soltar={() => {

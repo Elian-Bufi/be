@@ -221,7 +221,7 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
     ...(partes
       ? [
           { valor: 'kilos', texto: 'Kilos', detalle: 'Grasa, músculo y resto' },
-          { valor: 'porcentaje', texto: 'Porcentaje', enElBoton: 'En %', detalle: 'De cada 100 kilos, cuántos son de cada parte' },
+          { valor: 'porcentaje', texto: 'Porcentaje', enElBoton: 'De 100', detalle: 'De cada 100 kilos, cuántos son de cada parte' },
         ]
       : []),
     ...(pliegues ? [{ valor: 'pliegues', texto: 'Suma de pliegues', enElBoton: 'Pliegues' }] : []),

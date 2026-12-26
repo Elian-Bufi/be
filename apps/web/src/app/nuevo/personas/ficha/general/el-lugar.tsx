@@ -13,7 +13,7 @@ import { useLosEjercicios } from '../../../datos/plantillas';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { useFicha } from '../usar-ficha';
 import { cambioDe, cambioEnPalabras, ultimaHasta, type Toma } from './antropometria';
-import { enSeries } from './entrenamiento';
+import { enEsasFechas, enSeries } from './entrenamiento';
 import { indicadasPorSemana } from './leer';
 import { losQueLoTrabajan, type Lugar } from './lugar';
 import type { Muestra, Rango } from './mirada';
@@ -21,14 +21,16 @@ import type { LosDatos } from './usar-datos';
 
 const CUANTOS_EJERCICIOS = 3;
 
-export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, bandas, llevar, soltar }: { lugar: Lugar; rango: Rango; datos: LosDatos; dia: string | null; /** Las de cada músculo, de la semana del cursor o de una promedio. */ series: ReadonlyMap<string, number>; /** El lunes de la semana del cursor. */ semana: string | null; /** Las de esa semana, o las de todas esas fechas. */ sesiones: LosDatos['sesiones']; bandas: readonly Muestra[]; llevar: (m: Muestra) => void; soltar: () => void }) {
+export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, bandas, llevar, soltar }: { lugar: Lugar; rango: Rango; datos: LosDatos; dia: string | null; /** Las de cada músculo, de la semana del cursor o de una promedio. */ series: ReadonlyMap<string, number>; /** El lunes de la semana del cursor. */ semana: string | null; /** Las de esa semana. */ sesiones: LosDatos['sesiones'] | null; bandas: readonly Muestra[]; llevar: (m: Muestra) => void; soltar: () => void }) {
   const { hoy, areas, token, sesionPerdida } = useFicha();
   const entrena = areas.includes('entrenamiento');
   const hasta = dia ?? rango.hasta;
   const toma = useMemo(() => ultimaHasta(datos.tomas, hasta), [datos.tomas, hasta]);
   const deEsasFechas = useMemo(() => datos.tomas.filter((t) => t.dia >= rango.desde && t.dia <= rango.hasta), [datos.tomas, rango]);
   const indicadas = useMemo(() => indicadasPorSemana(datos.agendas), [datos.agendas]);
-  const ejercicios = useMemo(() => (entrena ? losQueLoTrabajan(sesiones, datos.zonas, lugar.musculos, CUANTOS_EJERCICIOS) : []), [entrena, sesiones, datos.zonas, lugar.musculos]);
+  // Son los de todas esas fechas: al recorrer cambia cuántas series hizo, no cuáles van, y nada se corre.
+  const ejercicios = useMemo(() => (entrena ? losQueLoTrabajan(enEsasFechas(datos.sesiones, rango), datos.zonas, lugar.musculos, CUANTOS_EJERCICIOS) : []), [entrena, datos.sesiones, rango, datos.zonas, lugar.musculos]);
+  const deEsaSemana = useMemo(() => (sesiones ? new Map(losQueLoTrabajan(sesiones, datos.zonas, lugar.musculos, Infinity).map((e) => [e.id, e.series])) : null), [sesiones, datos.zonas, lugar.musculos]);
   const fichas = useLosEjercicios(token, useMemo(() => ejercicios.map((e) => e.id), [ejercicios]), sesionPerdida);
   const puesta = (m: Muestra): boolean => bandas.some((b) => b.que === m.que && ('zona' in m ? 'zona' in b && b.zona === m.zona : 'medida' in m ? 'medida' in b && b.medida === m.medida : 'ejercicio' in m && 'ejercicio' in b && b.ejercicio === m.ejercicio));
   const renglon = (m: Muestra, adentro: ReactNode) => (
@@ -42,7 +44,7 @@ export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, ba
     <section className="be-general__lugar" aria-labelledby={titulo}>
       <header>
         <h3 id={titulo}>{lugar.nombre}</h3>
-        <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={soltar}>
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={soltar}>
           Soltar
         </button>
       </header>
@@ -98,7 +100,7 @@ export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, ba
                 <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={fichas.ficha(e.id)} />
                 <span>
                   {e.nombre}
-                  <small>{enSeries(e.series)} {semana ? 'esa semana' : 'en estas fechas'}</small>
+                  <small>{deEsaSemana ? `${enSeries(deEsaSemana.get(e.id) ?? 0)} esa semana` : `${enSeries(e.series)} en estas fechas`}</small>
                 </span>
                 <Icono nombre="derecha" tamano={15} />
               </>,

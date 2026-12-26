@@ -104,6 +104,13 @@ describe('General: las cuentas de los dibujos', () => {
     const barras = altoDe([4, 8], 0, 100, true);
     assert.equal(enY(barras, 0), 100);
   });
+  it('un cambio mínimo se dibuja chico, y uno grande usa todo el alto', () => {
+    const casiIgual = altoDe([63.6, 63.5, 63.5], 0, 100);
+    const cae = enY(casiIgual, 63.5) - enY(casiIgual, 63.6);
+    assert.ok(cae > 0 && cae < 6, `100 g no pueden ocupar ${cae} de 100`);
+    const grande = altoDe([70, 63.5], 0, 100);
+    assert.ok(enY(grande, 63.5) - enY(grande, 70) > 80);
+  });
   it('los rótulos que se pisan se separan sin salirse', () => {
     const [a, b, c] = sinPisarse([95, 96, 20], 14, 10, 100);
     assert.ok(Math.abs(a - b) >= 14 && b <= 100 && c === 20);

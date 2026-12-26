@@ -471,7 +471,7 @@
 /* Angosto, la barra va en su propio renglón, y todo más junto: al lado de las bandas no tiene que pasarlas de largo. */
 @container cuerpo (max-width: 20rem) {
   .be-general__figura > .be-cuerpo {
-    height: 17rem;
+    height: 15.5rem;
   }
 
   .be-general__medidas button {
@@ -563,6 +563,14 @@
 .be-general__lugar > div {
   flex: 1 1 16rem;
   min-width: 0;
+  container: parte / inline-size;
+}
+
+/* Angosto, primero lo que dice. */
+@container parte (max-width: 18rem) {
+  .be-general__trazo {
+    display: none;
+  }
 }
 
 .be-general__lugar > header {
@@ -687,6 +695,7 @@
   min-width: 0;
   padding-top: 0.875rem;
   border-top: 1px solid var(--borde);
+  container: caja / inline-size;
 }
 
 .be-general__caja > h3 {
@@ -929,6 +938,65 @@
 
 .be-general__reparto small {
   color: var(--tenue);
+}
+
+/* En una caja angosta los tres nombres no entran con su letra. */
+@container caja (max-width: 21rem) {
+  .be-general__reparto thead th {
+    font-size: 0.75rem;
+  }
+
+  .be-general__reparto thead > tr > :first-child {
+    width: 17%;
+  }
+
+  .be-general__reparto thead th:nth-child(3) {
+    width: 33%;
+  }
+
+  .be-general__reparto thead th::before {
+    margin-inline-end: 0.25rem;
+  }
+
+  .be-general__reparto tbody th {
+    padding-inline-end: 0.125rem;
+    font-size: 0.75rem;
+  }
+
+  .be-general__reparto b {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Y en la más angosta, de quién es cada renglón va arriba de sus números. */
+@container caja (max-width: 18.5rem) {
+  .be-general__reparto,
+  .be-general__reparto :is(thead, tbody, tr, td[colspan]) {
+    display: block;
+  }
+
+  .be-general__reparto :is(thead, tbody) > tr:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+  }
+
+  .be-general__reparto thead td {
+    display: none;
+  }
+
+  .be-general__reparto thead > tr > :is(:first-child, th:nth-child(3)) {
+    width: auto;
+  }
+
+  .be-general__reparto tbody > tr:last-child > th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    font-size: 0.8125rem;
+  }
+
+  .be-general__reparto tbody > tr:last-child > td {
+    padding-top: 0;
+  }
 }
 
 /* Series por músculo: la barra, lo hecho; la raya, lo que indica el plan. */

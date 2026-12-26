@@ -50,8 +50,9 @@ function Linea({ lienzo: { eje, letra }, alto, que: { puntos, unidad } }: { lien
   const [primero, ultimo] = [en[0], en.at(-1)];
   const ancho = (t: string): number => t.length * letra * 0.58;
   const dice = (v: number): string => `${numero(v, 2)}${unidad ? ` ${unidad}` : ''}`;
-  // El primer número va del lado por donde la línea no pasa: si sube, debajo.
-  const sube = primero !== undefined && en.some((p) => p.x <= primero.x + ancho(dice(primero.valor)) + letra && p.y < primero.y - 1);
+  // El primer número va arriba de su punto, salvo que la línea suba por ahí: entonces va a la derecha, debajo de la línea.
+  const sube = primero && en[1] ? Math.max(0, (primero.y - en[1].y) / (en[1].x - primero.x)) : 0;
+  const alLado = primero !== undefined && sube * ancho(dice(primero.valor)) > letra * 0.6;
   return (
     <>
       <LineaConHuecos puntos={en} className="be-banda__linea" />
@@ -59,7 +60,7 @@ function Linea({ lienzo: { eje, letra }, alto, que: { puntos, unidad } }: { lien
         <circle key={`${p.dia}-${p.valor}`} className="be-banda__punto" cx={p.x} cy={p.y} r={deLejos(eje) ? letra * 0.14 : letra * 0.24} />
       ))}
       {primero && ultimo && primero !== ultimo && ultimo.x - primero.x > ancho(dice(primero.valor)) * 2 ? (
-        <text className="be-banda__letra be-banda__letra--fuerte" x={Math.max(1, primero.x - letra * 0.4)} y={sube ? primero.y + letra * 1.35 : primero.y - letra * 0.7}>
+        <text className="be-banda__letra be-banda__letra--fuerte" x={alLado ? primero.x + letra * 0.7 : Math.max(1, primero.x - letra * 0.4)} y={alLado ? primero.y + letra * (0.92 - 0.7 * Math.min(sube, 0.9)) : primero.y - letra * 0.7}>
           {dice(primero.valor)}
         </text>
       ) : null}

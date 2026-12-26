@@ -65,7 +65,7 @@ export function marcasDelTiempo(e: Eje, hoy: string, letra: number): MarcaDelTie
   const cada = Math.max(1, Math.ceil(lugar / (((porMes ? 30.4 : 7) * e.dia))));
   const conHoy = hoy >= e.desde && hoy <= e.fin ? enX(e, hoy) : null;
   return adentro
-    .filter((d, i) => i % cada === 0 && (conHoy === null || conHoy - bordeDe(e, d) > lugar * 0.9) && e.ancho - bordeDe(e, d) > letra * 2.5)
+    .filter((d, i) => i % cada === 0 && (conHoy === null || conHoy - bordeDe(e, d) > lugar * 0.9) && e.ancho - bordeDe(e, d) > letra * (porMes ? 2.5 : 4.2))
     .map((d, i, todas) => ({ dia: d, texto: enElEje(d, porMes, i > 0 && d.slice(0, 4) !== todas[i - 1].slice(0, 4)) }));
 }
 const enElEje = (d: string, porMes: boolean, otroAnio = false): string => {
@@ -83,10 +83,14 @@ export interface Alto {
   /** Los valores que llevan su línea y su número. */
   readonly marcas: readonly number[];
 }
+/** Lo menos que abarca la escala, sobre el valor: si no, de 63,6 a 63,5 kg la línea cruzaría la banda entera como si se desplomara. */
+const LO_MENOS_QUE_ABARCA = 0.04;
 /** El lugar de los valores entre dos alturas del dibujo, con marcas redondas. `desdeCero`, para lo que se dibuja con columnas. */
 export function altoDe(valores: readonly number[], arriba: number, abajo: number, desdeCero = false): Alto {
   if (valores.length === 0) return { arriba, abajo, minimo: 0, maximo: 1, marcas: [] };
-  const [min, max] = [desdeCero ? 0 : Math.min(...valores), Math.max(...valores, ...(desdeCero ? [1] : []))];
+  const [bajo, alto] = [desdeCero ? 0 : Math.min(...valores), Math.max(...valores, ...(desdeCero ? [1] : []))];
+  const falta = desdeCero || alto === bajo ? 0 : Math.max(0, (Math.abs(alto + bajo) / 2) * LO_MENOS_QUE_ABARCA - (alto - bajo));
+  const [min, max] = [bajo - falta / 2, alto + falta / 2];
   // Uno solo, o todos iguales: va al medio, con el mismo aire arriba y abajo.
   const aire = max === min ? Math.max(Math.abs(max) * 0.05, 0.5) : (max - min) * 0.1;
   const { valores: marcas } = marcasRedondas(min, max);
