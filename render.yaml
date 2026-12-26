@@ -45,8 +45,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        # allowlist del ambiente test (07 §27): el website y la app en el navegador (be-app, 21/12); no es secreto.
-        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com
+        # allowlist del ambiente test (07 §27): el website, la app en el navegador (be-app, 21/12) y el sitio de prueba de la
+        # web nueva (be-web-nueva, 25/12); no es secreto.
+        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com,https://be-web-nueva.onrender.com
       # WP-03 (DEUDA_LEGAJO DL-036): cuentas profesionales demo que el servicio interno verifica y habilita al arrancar.
       # Solo con APP_ENV test. Van por identidad ya registrada, no por correo: nadie puede anticiparse registrando el
       # correo publicado, y la siembra solo prepara cuentas sintéticas (@example.invalid). No es un secreto.
@@ -249,7 +250,7 @@ services:
   # - Cámara permitida solo para el propio sitio: «Escanear el código de barras» de Alimentos.
   # - Sin «Continuar con Google» (no lleva BE_GOOGLE_WEB_CLIENT_ID), así que su CSP no nombra a Google.
   # - Fuera de los buscadores: es un sitio de prueba.
-  # - Su dirección va en CORS_ALLOWED_ORIGINS de be-api, en un cambio aparte: la pone Render al crear el sitio.
+  # - Su dirección (https://be-web-nueva.onrender.com) está en CORS_ALLOWED_ORIGINS de be-api.
   - type: web
     name: be-web-nueva
     runtime: static
