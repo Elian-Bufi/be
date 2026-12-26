@@ -13,7 +13,6 @@ import { useDiaDeLaApi } from '../../dia-de-la-api';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../../navegacion';
 import { textoDePrescripcion } from '../../pantallas/entrenamiento';
-import { REVISIONES_EN_LA_APP } from '../../revisiones-en-la-app';
 import { ejerciciosYSeries } from '../../series-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA } from '../../textos-de-la-vuelta';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
@@ -111,7 +110,7 @@ export function PantallaDeEntrenamientoNueva({ token, identidadId, salir, ir, su
       {/* DL-230: si una sesión se cerró sola a las 12 horas, se dice acá la próxima vez que se la ve. */}
       <AvisoDelTope />
       {contenido}
-      {REVISIONES_EN_LA_APP && vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} style={estilos.suelto} /> : null}
+      {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} style={estilos.suelto} /> : null}
     </View>
   );
 }

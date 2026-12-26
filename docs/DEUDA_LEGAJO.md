@@ -12506,10 +12506,15 @@ valores: lo que la persona lee en su teléfono coincide con la presentación y c
 todos los gráficos ya venían disponibles. Las notas propias del profesional no entran en la instantánea. `figure` sigue
 yendo solo al profesional: la app ya sabe con qué figura se dibuja.
 
+**Lo que no sale.** Una serie que el catálogo declara solo del profesional (`soloProfesional`: hoy, el 1RM que estima BE, DL-171)
+no va en la respuesta de la persona. Si era la única del gráfico, ese gráfico no viene y la app dice que su profesional se lo
+puede mostrar. El avance de fuerza que el profesional marca para el recap (DL-236) sigue igual: lo elige y lo firma él.
+
 **Compatibilidad.** El campo está en el contrato de la respuesta, opcional, desde el 2026-12-10. Las APK desde la 0.40 lo
 aceptan; la 0.39 y la 0.39.1 lo rechazarían, y DL-196 ya no las sostiene. No hace falta una capacidad nueva.
 
 **Sin instantánea.** Los informes registrados antes de DL-240 no la tienen. La app muestra entonces los días que miró el
 profesional y sus marcas, sin inventar valores.
 
-**Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos).
+**Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
+`instantanea-para-la-persona` en las pruebas de la API (lo que no sale).

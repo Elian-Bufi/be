@@ -1,14 +1,15 @@
 /**
  * El marco de la versión nueva: las piezas que App.tsx pone alrededor de cada pantalla (el fondo, la cabecera, la barra de
- * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (Inicio, la sesión, Nutrición, Evolución, Perfil,
- * los formularios y la cuenta). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el armado de App.tsx es
- * uno solo para las dos versiones y lo que se cambia es el juego de piezas.
+ * abajo y dónde termina el contenido) y las pantallas que ya se pasaron (Inicio, la sesión, Nutrición, Evolución, las
+ * revisiones, Perfil, los formularios y la cuenta). Llevan los mismos nombres que las de siempre y reciben lo mismo, así el
+ * armado de App.tsx es uno solo para las dos versiones y lo que se cambia es el juego de piezas.
  *
  * El marco nuevo no tiene el desvanecido debajo de la cabecera ni el fundido arriba de la barra: la cabecera marca su
  * borde con una línea fina y la barra no flota. Durante una sesión no hay fila fija arriba de la barra: el botón de lo que
  * toca está en la barra misma (`sesion/pie.tsx`).
  */
 import { createElement, Fragment, useEffect, useState } from 'react';
+import { anotarLaVersionALaVista } from '../revisiones-en-la-app';
 import { versionALaVista, type Version } from '../version';
 import { AnchoNuevo } from './ancho';
 import { BarraNueva } from './barra';
@@ -44,6 +45,8 @@ import { PantallaDeUnProfesional } from './perfil/profesional';
 import { PantallaDeQuienVeQueNueva } from './perfil/quien-ve-que';
 import { PantallaDeVinculosNueva } from './perfil/vinculos';
 import { AnfitrionDePreguntasNuevo } from './preguntas';
+import { PantallaDeRevisionesNueva } from './revisiones/lista';
+import { PantallaDeRevisionNueva } from './revisiones/una';
 import { PantallaDeSesionNueva } from './sesion/pantalla';
 import { SesionRegistradaNueva } from './sesion/registrada';
 
@@ -71,6 +74,8 @@ export const MARCO_NUEVO = {
   PantallaDeEjecucionDeEntrenamiento: SesionRegistradaNueva,
   PantallaDeHoy: PantallaDeNutricionNueva,
   PantallaDePlanActual: PantallaDelPlanNueva,
+  PantallaDeRevisiones: PantallaDeRevisionesNueva,
+  PantallaDeRevision: PantallaDeRevisionNueva,
   PantallaDeRegistros: PantallaDeRegistrosNueva,
   PantallaDeRegistroNutricional: PantallaDelRegistroNueva,
   PantallaDeOpcionDeComida: PantallaDeOpcionNueva,
@@ -114,5 +119,7 @@ export function useVersionALaVista(elegida: Version, leida: boolean): { readonly
   useEffect(() => {
     if (lista) setAbrio(true);
   }, [lista]);
+  // Las revisiones se ven en la nueva: la ruta y las novedades lo preguntan ahí.
+  anotarLaVersionALaVista(versionALaVista(elegida, letrasListas));
   return { lista: lista || abrio, version: versionALaVista(elegida, letrasListas) };
 }

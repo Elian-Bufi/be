@@ -1,6 +1,9 @@
 /**
  * Las revisiones en la app de la persona: el único interruptor.
  *
+ * **En la versión nueva se ven siempre** (Dirección, 2026-12-25); en la de siempre, según `REVISIONES_EN_LA_APP`, que queda
+ * apagado. Lo que sigue cuenta cómo es la de siempre.
+ *
  * Con `false`, la persona no ve sus revisiones en la app. La profesional se las comparte por fuera: le manda el informe en
  * PDF por correo, le muestra la presentación del website en una reunión (presencial o virtual) y, si la persona quiere,
  * le pasa las imágenes del recap por WhatsApp. Todo sale de la revisión registrada en el website.
@@ -17,8 +20,19 @@
  * La fecha de la próxima revisión solo se mostraba dentro de la revisión: la persona la recibe en el informe.
  */
 import type { Ruta } from './navegacion';
+import type { Version } from './version';
 
 export const REVISIONES_EN_LA_APP = false;
+
+let laVersion: Version | null = null;
+
+/** Qué versión se está viendo. Lo dice quien elige el marco (`nuevo/marco.ts`), cada vez que se dibuja la app. */
+export function anotarLaVersionALaVista(version: Version): void {
+  laVersion = version;
+}
+
+/** Si la persona ve sus revisiones en la app: con la versión nueva a la vista, sí. */
+export const seVenLasRevisiones = (): boolean => REVISIONES_EN_LA_APP || laVersion === 'nueva';
 
 /** Lo que suma la novedad de una revisión cuando la persona no la ve en la app. */
 export const LA_REVISION_LLEGA_POR_FUERA = 'Te la comparte por fuera de la app: el informe por correo y la presentación en una reunión.';
@@ -28,6 +42,6 @@ export const LA_REVISION_LLEGA_POR_FUERA = 'Te la comparte por fuera de la app: 
  * pantalla vacía ni un error, venga de donde venga (un botón, una novedad o «Atrás»). Vive acá y no en `navegacion.ts`,
  * que las pruebas de `scripts/` importan con Node sin resolver módulos sin extensión.
  */
-export function rutaQueSePuedeMostrar(ruta: Ruta, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): Ruta {
+export function rutaQueSePuedeMostrar(ruta: Ruta, revisionesEnLaApp: boolean = seVenLasRevisiones()): Ruta {
   return !revisionesEnLaApp && (ruta.nombre === 'revisiones' || ruta.nombre === 'revision') ? { nombre: 'inicio' } : ruta;
 }

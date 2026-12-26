@@ -44,6 +44,7 @@ export function Lamina({
   indice,
   elegida,
   alElegir,
+  tope,
 }: {
   readonly sexo: SexoDeLaLamina;
   readonly familia: FamiliaDeLaFigura;
@@ -53,14 +54,16 @@ export function Lamina({
   readonly indice: number;
   readonly elegida: string | null;
   readonly alElegir: (metrica: string) => void;
+  /** Lo más alto que puede ser el cuerpo, si el lugar es menos que el de siempre. */
+  readonly tope?: number;
 }) {
   const { fontScale } = useWindowDimensions();
   const { tema } = useApariencia();
   const [ancho, setAncho] = useState(0);
   const porClave = useMemo(() => new Map(medidas.map((m) => [m.medida.metrica, m])), [medidas]);
   const lamina = useMemo(
-    () => componerLaLamina({ ancho, sexo, familia, medidas: medidas.map((m) => m.medida), escalaDeLetra: fontScale }),
-    [ancho, sexo, familia, medidas, fontScale],
+    () => componerLaLamina({ ancho, sexo, familia, medidas: medidas.map((m) => m.medida), escalaDeLetra: fontScale, tope }),
+    [ancho, sexo, familia, medidas, fontScale, tope],
   );
   const tocarElCuerpo = (x: number, y: number) => {
     if (!lamina) return;

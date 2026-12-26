@@ -162,7 +162,7 @@ function AntesYAhora({ chequeos }: { chequeos: readonly ChequeoPropio[] }) {
   );
 }
 
-const Foto = ({ foto, pose }: { foto: FotoConFecha; pose: PoseDeChequeo }) => (
+export const Foto = ({ foto, pose }: { foto: FotoConFecha; pose: PoseDeChequeo }) => (
   <Image source={{ uri: api.urlDe(foto.image) }} style={estilos.foto} resizeMode="contain" accessible accessibilityLabel={etiquetaDeLaFoto(pose, fechaCivil(foto.fecha))} accessibilityIgnoresInvertColors />
 );
 
@@ -186,7 +186,7 @@ function QueFecha({ rotulo, foto, atras, adelante }: { rotulo: 'Antes' | 'Ahora'
 }
 
 /** Las dos fotos en el mismo lugar: a la izquierda de la línea, la de antes; a la derecha, la de ahora. */
-function Cortina({ ancho, alto, antes, ahora, pose }: { ancho: number; alto: number; antes: FotoConFecha; ahora: FotoConFecha; pose: PoseDeChequeo }) {
+export function Cortina({ ancho, alto, antes, ahora, pose }: { ancho: number; alto: number; antes: FotoConFecha; ahora: FotoConFecha; pose: PoseDeChequeo }) {
   const [x, setX] = useState(ancho / 2);
   const correr = (donde: number) => setX(Math.max(0, Math.min(ancho, donde)));
   const entera = { width: ancho, height: alto };

@@ -128,7 +128,8 @@ export function MedidasDelCuerpo({
   return <Columnas primera={elCuerpo} segunda={losNumeros} parte="50%" tope={600} separacion={ESPACIO.normal} />;
 }
 
-function LaminaDeLaToma({
+/** El cuerpo con las medidas de una toma en su lugar. `solo`: las que se muestran (una revisión muestra las que miró el profesional). */
+export function LaminaDeLaToma({
   datos,
   toma,
   tomas,
@@ -140,6 +141,8 @@ function LaminaDeLaToma({
   sexo,
   elegida,
   alElegir,
+  solo,
+  tope,
 }: {
   datos: DatosDeEvolucion;
   toma: UltimaToma;
@@ -152,14 +155,16 @@ function LaminaDeLaToma({
   sexo: SexoDeLaLamina;
   elegida: string | null;
   alElegir: (metrica: string) => void;
+  solo?: readonly string[];
+  tope?: number;
 }) {
   const medidas = useMemo((): MedidaDeLaLamina[] => {
     const claves = new Set<string>(lugaresDeLaFamilia(familia, toma.medidas));
     return toma.medidas
-      .filter((m) => claves.has(m.metrica))
+      .filter((m) => claves.has(m.metrica) && (!solo || solo.includes(m.metrica)))
       .map((medida) => ({ medida, cambio: cambioDeLaMedida(medida, toma.evaluacionId, contra, primera, contra === 'ANTERIOR' ? (anterior?.fecha ?? null) : null), fila: filaDeLaMedida(datos, medida.metrica, tomas) }));
-  }, [datos, toma, tomas, primera, contra, anterior, familia]);
-  return <Lamina sexo={sexo} familia={familia} medidas={medidas} tomas={tomas} indice={indice} elegida={elegida} alElegir={alElegir} />;
+  }, [datos, toma, tomas, primera, contra, anterior, familia, solo]);
+  return <Lamina sexo={sexo} familia={familia} medidas={medidas} tomas={tomas} indice={indice} elegida={elegida} alElegir={alElegir} tope={tope} />;
 }
 
 /** «Peso · 61,2 → 61,9 kg»: de la primera toma a la que se mira. Sin la primera, solo el valor. */

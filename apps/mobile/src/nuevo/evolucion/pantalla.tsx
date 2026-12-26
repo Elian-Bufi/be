@@ -5,9 +5,9 @@
  * - **Es el año, no los últimos tres meses:** se junta de a tramos (`anio.ts`), sin cambiar nada en el servidor.
  * - Desde Inicio se puede pedir una vista y una medida (DL-117): es un pedido de una sola vez; después manda lo que se elija.
  * - Con el consentimiento de datos de salud retirado no se lee nada (DL-115), y se dice que los datos siguen guardados.
- * - «Revisiones» aparece cuando las revisiones se vean en la app (`REVISIONES_EN_LA_APP`): hoy llegan por fuera.
+ * - «Revisiones» junta las de las dos áreas (`../revisiones/lista.tsx`). En la versión de siempre llegan por fuera de la app.
  */
-import { COPY_ANTROPOMETRIA, COPY_FOTOS_DE_CHEQUEO, COPY_REVISIONES_PROPIAS, CUANDO_EN_LA_APP, evolucionDeEjemplo, nombreDeMetrica, tomasDelPeriodo, type Resultado } from '@be/domain';
+import { COPY_ANTROPOMETRIA, COPY_FOTOS_DE_CHEQUEO, CUANDO_EN_LA_APP, evolucionDeEjemplo, nombreDeMetrica, tomasDelPeriodo, type Resultado } from '@be/domain';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '../../api';
@@ -22,13 +22,13 @@ import { CLAVE_DE_LAS_FOTOS } from '../../fotos-de-chequeo-en-el-telefono';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import { useSesionPerdida, type Ir, type Salida, type VistaDeEvolucion } from '../../navegacion';
 import { conNombresPorFecha } from '../../nombres-de-las-tomas';
-import { REVISIONES_EN_LA_APP } from '../../revisiones-en-la-app';
 import { resumenDe } from '../../serie-de-la-medida';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Ejemplo } from '../ejemplo';
 import { faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
 import { Pestanas } from '../pestanas';
-import { Aviso, Renglon } from '../tarjeta';
+import { AYUDA_DE_LAS_REVISIONES, ListaDeRevisiones } from '../revisiones/lista';
+import { Aviso } from '../tarjeta';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { leerMiAnio, type DatosDeEvolucion } from './anio';
@@ -36,6 +36,7 @@ import type { ContraQue } from './comparar';
 import { FotosDeChequeo, SinLasFotos } from './fotos';
 import { HojaDeLaMedida } from './medida';
 import { MedidasDelCuerpo } from './medidas';
+import { useSexoDelPerfil } from './sexo-del-perfil';
 import { EnElTiempo } from './tiempo';
 
 export type PestanaDeEvolucion = 'TIEMPO' | 'MEDIDAS' | 'FOTOS' | 'REVISIONES';
@@ -88,13 +89,7 @@ const AYUDAS: Readonly<Record<PestanaDeEvolucion, { readonly titulo: string; rea
       { titulo: 'Son tuyas', texto: 'Las ve solo quien vos elijas, y las podés borrar cuando quieras.' },
     ],
   },
-  REVISIONES: {
-    titulo: 'Tus revisiones',
-    pasos: [
-      { titulo: 'Por área', texto: 'Cada profesional registra las suyas: las de Nutrición y las de Entrenamiento van por separado.' },
-      { titulo: 'Qué traen', texto: 'Lo que tu profesional vio, qué decidió y cuándo es la próxima.' },
-    ],
-  },
+  REVISIONES: AYUDA_DE_LAS_REVISIONES,
 };
 
 export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, subir }: { token: string; salir: (m: Salida) => void; ir: Ir; vista?: VistaDeEvolucion; metrica?: string; subir?: () => void }) {
@@ -114,7 +109,7 @@ export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, sub
     { valor: 'TIEMPO', texto: 'En el tiempo' },
     { valor: 'MEDIDAS', texto: 'Medidas' },
     ...(conFotos ? [{ valor: 'FOTOS', texto: 'Fotos' } as const] : []),
-    ...(REVISIONES_EN_LA_APP ? [{ valor: 'REVISIONES', texto: 'Revisiones' } as const] : []),
+    { valor: 'REVISIONES', texto: 'Revisiones' },
   ] as const;
   // Cada pestaña empieza por arriba, como en Entrenamiento y en Nutrición.
   const elegirPestana = (p: PestanaDeEvolucion) => {
@@ -137,12 +132,7 @@ export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, sub
         </>
       ) : null}
       {visible === 'FOTOS' ? <LasFotos token={token} lectura={fotos} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} ir={ir} /> : null}
-      {visible === 'REVISIONES' ? (
-        <View>
-          <Renglon titulo="Nutrición" detalle={COPY_REVISIONES_PROPIAS.entrada} alTocar={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} />
-          <Renglon titulo="Entrenamiento" detalle={COPY_REVISIONES_PROPIAS.entrada} alTocar={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} />
-        </View>
-      ) : null}
+      {visible === 'REVISIONES' ? <ListaDeRevisiones token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}
     </View>
   );
 }
@@ -170,12 +160,6 @@ function LasFotos({ token, lectura: { r, cargar }, sexoDelPerfil, sesionPerdida,
   if (r.ok) return <FotosDeChequeo token={token} datos={r.datos.data} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} recargar={() => cargar()} />;
   if (faltaElA3(r) || noEstan(r)) return <SinLasFotos sinA3={faltaElA3(r)} ir={ir} />;
   return <NoSePudo falla={r} reintentar={() => cargar()} />;
-}
-
-/** DL-208: la figura sigue el sexo del perfil. `undefined` mientras se lee; `null` si no lo dijo o no se pudo leer. */
-function useSexoDelPerfil(token: string, sesionPerdida: (r: Resultado<unknown>) => boolean) {
-  const { r } = useLecturaRecordada(token, 'perfil-propio', useCallback(() => api.consultarPerfilPropio(token), [token]), sesionPerdida);
-  return { sexoDelPerfil: r === null ? undefined : r.ok ? (r.datos.data.sex ?? null) : null };
 }
 
 const ElAnio = memo(function ElAnio({ datos, token, pestana, sexoDelPerfil }: { datos: DatosDeEvolucion; token: string; pestana: 'TIEMPO' | 'MEDIDAS'; sexoDelPerfil: ReturnType<typeof useSexoDelPerfil>['sexoDelPerfil'] }) {

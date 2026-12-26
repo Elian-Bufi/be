@@ -25,6 +25,7 @@ import type { EjecucionesDeEntrenamientoService } from '../entrenamiento/ejecuci
 import { nombreVisibleDe } from '../nutricion/lectura-nutricion';
 import { perfilDelAsesoradoPara } from '../vinculo/lectura';
 import { fechaLocalEn } from '../nutricion/zona';
+import { instantaneaParaLaPersona } from './instantanea-para-la-persona';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import type { FotosDeChequeoParaElInforme, ChequeoParaElInforme, UsoDeLasFotos } from './fotos-de-chequeo';
 import { esUuid, type AccesoDeHoy, type InformeEnLaRevision, type InformeVigente } from './informe-en-la-revision';
@@ -160,9 +161,10 @@ export async function informeParaLasSalidas(
     recap,
     progress: await progresoDelRecap(tx, { revision: r, informe, hoy, lector: d.lector, ejecuciones: servicios.ejecuciones }),
     dataAsOf: hoy,
-    // DL-240 y DL-253: los gráficos que miró el profesional, también para la persona (API-INF-07): son sus propios registros, y
-    // para ella todos están disponibles. Así su app muestra los mismos valores y las mismas letras que la presentación y el PDF.
-    chartData: d.vigente.instantanea ?? null,
+    // DL-240 y DL-253: los gráficos que miró el profesional, también para la persona (API-INF-07): son sus propios registros. Así
+    // su app muestra los mismos valores y las mismas letras que la presentación y el PDF. Las series que son solo del
+    // profesional (el máximo estimado de DL-171) no salen por acá.
+    chartData: d.lector.tipo === 'PERSONA' ? instantaneaParaLaPersona(d.vigente.instantanea ?? null) : (d.vigente.instantanea ?? null),
     // DL-245: con qué figura se dibuja la silueta, solo si el informe tiene una figura que se puede ver (y solo al profesional).
     ...(d.lector.tipo === 'PROFESIONAL' && tomasDeLasFiguras.length > 0 ? { figure: await figuraDeLasTomas(tx, r, tomasDeLasFiguras) } : {}),
   };

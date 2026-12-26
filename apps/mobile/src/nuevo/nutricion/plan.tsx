@@ -20,7 +20,6 @@ import { useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../../navegacion';
 import { estadoParaElLector } from '../../para-el-lector';
 import { autorDelPlan, opcionesDelPlan, type OpcionDelPlan } from '../../plan-de-nutricion';
-import { REVISIONES_EN_LA_APP } from '../../revisiones-en-la-app';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
@@ -61,7 +60,7 @@ export function PantallaDelPlanNueva({ token, identidadId, compras = false, sali
   return (
     <View style={estilos.columna}>
       <PlanDeNutricion token={token} sesionPerdida={sesionPerdida} ir={ir} />
-      {REVISIONES_EN_LA_APP ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} /> : null}
+      <Boton texto={COPY_REVISIONES_PROPIAS.entrada} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} />
     </View>
   );
 }

@@ -122,12 +122,15 @@ export function componerLaLamina({
   familia,
   medidas,
   escalaDeLetra = 1,
+  tope = LAMINA.altoDelCuerpo,
 }: {
   readonly ancho: number;
   readonly sexo: SexoDeLaLamina;
   readonly familia: FamiliaDeLaFigura;
   readonly medidas: readonly { readonly metrica: string }[];
   readonly escalaDeLetra?: number;
+  /** Lo más alto que puede ser el cuerpo, si el lugar es menos que el de siempre. */
+  readonly tope?: number;
 }): LaminaCompuesta | null {
   const figura = FIGURAS_DE_LA_LAMINA[sexo].ENTERO;
   const perimetro = (c: ClaveDeLaLamina) => figura.perimetros[c as keyof typeof figura.perimetros];
@@ -146,7 +149,7 @@ export function componerLaLamina({
   // El cuerpo entra entre las dos columnas: si no hay lugar, se achica entero, nunca se deforma.
   const libre = ancho - 2 * (anchoDeTarjeta + LAMINA.calle);
   const porElAncho = (libre / (figura.cuerpo.ancho / 100) / PROPORCION_DE_LA_IMAGEN) * (figura.cuerpo.alto / 100);
-  const altoDelCuerpo = Math.max(LAMINA.altoMinimoDelCuerpo, Math.min(LAMINA.altoDelCuerpo, porElAncho));
+  const altoDelCuerpo = Math.max(LAMINA.altoMinimoDelCuerpo, Math.min(tope, porElAncho));
   const altoDeLaImagen = altoDelCuerpo / (figura.cuerpo.alto / 100);
   const anchoDeLaImagen = altoDeLaImagen * PROPORCION_DE_LA_IMAGEN;
 
