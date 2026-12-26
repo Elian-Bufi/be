@@ -12630,3 +12630,28 @@ siguen sin recetas y lo dicen.
 
 **Pruebas:** `plantillas-nutricionales.int-spec.ts` (guardar, leer, aplicar, ida y vuelta, receta ajena) y
 `plantillas-de-plan.test.ts`.
+
+## DL-259 — Lo que la persona tiene que evitar se compara con los alimentos del plan
+
+**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** escrita y probada en una rama aparte; pedida
+por Dirección el 2026-12-26 («los agujeros hay que taparlos», «¿agregamos alergias?»)
+
+**Qué pasaba.** «Cómo comés hoy» pregunta por alergias e intolerancias y le promete a la persona que «un alimento con alergia nunca
+entra en tu plan». La respuesta se veía en el contexto, pero BE no la comparaba con nada.
+
+**Qué se hace.** El editor de comidas lee esas respuestas y compara lo declarado con el nombre de cada alimento. Avisa en la fila,
+en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de activar», con un botón que lleva a cada lugar.
+
+- **Diez grupos:** gluten (TACC), leche, lactosa, huevo, maní, frutos secos, soja, pescado, mariscos y sésamo. Lo demás («kiwi») se busca
+  por la palabra que escribió la persona.
+- **Dos grados:** «Tiene», si el nombre lo dice, y «Puede tener», si se suele hacer con eso o depende de la etiqueta.
+- **Avisa, no aprueba ni bloquea.** Ningún texto dice que un alimento sea apto, y siempre se aclara que BE no mira la etiqueta. Decide
+  el profesional.
+- **No calla.** Si lo escrito no es de ningún grupo, si no dijo a qué, si no respondió o si no se pudo leer, lo dice.
+- **Reemplaza a CTX-D02 solo en este punto:** el editor de comidas lee las respuestas al abrirse, aunque el contexto esté cerrado, como
+  ya hacía el de entrenamiento con las zonas a cuidar. La lectura es la misma API-CTX-01, con su permiso y su registro.
+
+**La base y la API no cambian.** **Queda pendiente:** la app de la persona, la web nueva, las comidas habituales y que la alergia se
+elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.

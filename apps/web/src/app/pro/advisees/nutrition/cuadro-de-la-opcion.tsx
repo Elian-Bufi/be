@@ -48,6 +48,7 @@ import { dia as fechaDelDia } from '../../../../lib/formato';
 import { mensajeDeFallo } from '../../../../lib/intento';
 import { TiraDelObjetivo } from '../seguimiento/tira-del-objetivo';
 import { CrearManualmente } from './agregar-item';
+import { MarcaDelAlimento } from './lo-que-evita';
 import { FilaDeItem, type OpcionEnEdicion } from './comida-del-editor';
 import type { AlimentosHabituales } from './habituales';
 import { ImportacionDeOpenFoodFacts } from './importacion';
@@ -564,6 +565,8 @@ function BuscadorDeLaOpcion({
                     </span>
                   ) : null}
                 </span>
+                {/* DL-259: antes de sumarlo, no después. */}
+                <MarcaDelAlimento nombre={r.alimento.name} grupo={('foodGroup' in r.alimento ? r.alimento.foodGroup : null) ?? null} />
                 {r.sugeridoPor ? (
                   <span className="nota buscador-de-la-opcion__sugerido" data-sugerido-por={r.sugeridoPor}>
                     {COPY_ALIMENTOS.equivalenteSugerido(r.sugeridoPor)}
