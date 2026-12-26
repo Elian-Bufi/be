@@ -8,7 +8,8 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ProcesoService } from '../proceso/proceso.service';
 import { nombreDelPar, nombresDeAsesoradosPorPar } from '../vinculo/lectura';
 import { copiaSinTocar } from './borrador-sin-tocar';
-import { asesoradosCerradosConFinalizar, procesosConAplicacionPosterior } from './hechos-de-revision';
+import { actividadPorConjuntos, clavePar, SIN_ACTIVIDAD, type Actividad } from './hechos-de-actividad';
+import { asesoradosCerradosConFinalizar, seguimientosAbiertosPorConjuntos } from './hechos-de-revision';
 
 type Tx = Prisma.TransactionClient;
 
@@ -69,11 +70,6 @@ interface Hecho {
   readonly since: string | null;
   readonly daysOverdue: number | null;
   readonly daysUntil: number | null;
-}
-
-interface Actividad {
-  readonly lastActivityAt: string | null;
-  readonly activityCount: number;
 }
 
 /** Un par autorizado por el PDP en un alcance: lo único que las lecturas de hechos reciben. */
@@ -160,16 +156,6 @@ const TABLAS_DE_PLAN: Readonly<Record<Planificacion, { readonly plan: Prisma.Sql
   ENTRENAMIENTO: { plan: Prisma.raw('"plan_de_entrenamiento"'), version: Prisma.raw('"version_de_plan_de_entrenamiento"') },
 };
 
-const clavePar = (asesoradoId: string, alcance: Alcance): string => `${alcance}|${asesoradoId}`;
-const SIN_ACTIVIDAD: Actividad = { lastActivityAt: null, activityCount: 0 };
-
-/** Un grupo de `groupBy` por asesorado: cuántos registros y el último, en el período. */
-interface GrupoDeActividad {
-  readonly asesoradoId: string;
-  readonly _count: { readonly _all: number };
-  readonly _max: { readonly momentoDeOcurrencia: Date | null };
-}
-
 /**
  * Lee los hechos de todos los pares autorizados con una consulta por tipo de hecho, y devuelve cómo armar los de cada
  * par. Cada consulta recibe, por alcance, exactamente los asesorados que el PDP permitió en ese alcance: lo que no fue
@@ -217,27 +203,9 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
     for (const f of filas) borradores.set(clavePar(f.asesoradoId, alcance), f.momentoDeRegistro);
   }
 
-  // b) El Proceso abierto de cada par y la expectativa de revisión vigente de cada Proceso (terminal de la cadena).
-  const abiertos =
-    planificacion.length === 0
-      ? []
-      : await tx.procesoOperativo.findMany({
-          where: { profesionalId, estado: 'ABIERTO', OR: soloLosPermitidos(planificacion) },
-          select: { id: true, asesoradoId: true, alcance: true },
-        });
-  const procesoDe = new Map(abiertos.map((p) => [clavePar(p.asesoradoId, p.alcance), p.id]));
-  const expectativas = await procesos.proximasRevisionesVigentes(tx, abiertos.map((p) => p.id));
-
-  // b') TB-13 (REG-06-150): la expectativa que resolvió una revisión aplicada después no sigue como pendiente. Una
-  //     sentencia por alcance de planificación con expectativas, con la regla de `aplicacionPosteriorA`.
-  const resueltas = new Set<string>();
-  for (const alcance of planificacion) {
-    const expectativasDelAlcance = abiertos.flatMap((p) => {
-      const e = p.alcance === alcance ? expectativas.get(p.id) : undefined;
-      return e ? [e.id] : [];
-    });
-    for (const procesoId of await procesosConAplicacionPosterior(tx, alcance, expectativasDelAlcance)) resueltas.add(procesoId);
-  }
+  // b) El Proceso abierto de cada par, su expectativa de revisión vigente (terminal de la cadena) y si una revisión aplicada
+  //    después la resolvió (TB-13, REG-06-150: resuelta, no sigue como pendiente).
+  const abiertos = await seguimientosAbiertosPorConjuntos(tx, procesos, profesionalId, ids);
 
   // b'') TB-13 (TA-56): sin seguimiento abierto ni borrador, «Sin plan activo», salvo que el último seguimiento se haya
   //      cerrado con «Finalizar». Se pregunta solo por esos pares, en una sentencia, con la regla de `cerradoConFinalizar`.
@@ -245,7 +213,7 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
   for (const alcance of planificacion) {
     for (const asesoradoId of ids[alcance]) {
       const k = clavePar(asesoradoId, alcance);
-      if (!procesoDe.has(k) && !borradores.has(k)) sinSeguimiento[alcance].push(asesoradoId);
+      if (!abiertos.has(k) && !borradores.has(k)) sinSeguimiento[alcance].push(asesoradoId);
     }
   }
   const cerradosConFinalizar = await asesoradosCerradosConFinalizar(tx, profesionalId, sinSeguimiento);
@@ -281,41 +249,7 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
   }
 
   // e) La actividad del período, por asesorado y alcance. Un asesorado sin registros no tiene grupo: cero y sin último.
-  const lapso = enElPeriodo(periodo);
-  const enElLapso = lapso ? { momentoDeOcurrencia: lapso } : {};
-  const actividad = new Map<string, Actividad>();
-  const anotar = (alcance: Alcance, grupos: readonly GrupoDeActividad[]): void => {
-    for (const g of grupos) actividad.set(clavePar(g.asesoradoId, alcance), { lastActivityAt: g._max.momentoDeOcurrencia?.toISOString() ?? null, activityCount: g._count._all });
-  };
-  if (ids.NUTRICION.length > 0) {
-    // DL-121: una ingesta anulada por su titular no es actividad.
-    const comidas = await tx.ingestaNutricional.groupBy({
-      by: ['asesoradoId'],
-      where: { asesoradoId: { in: ids.NUTRICION }, versionDePlan: { plan: { profesionalId } }, anulacion: { is: null }, ...enElLapso },
-      _count: { _all: true },
-      _max: { momentoDeOcurrencia: true },
-    });
-    anotar('NUTRICION', comidas);
-  }
-  if (ids.ENTRENAMIENTO.length > 0) {
-    const sesiones = await tx.ejecucionDeEntrenamiento.groupBy({
-      by: ['asesoradoId'],
-      where: { asesoradoId: { in: ids.ENTRENAMIENTO }, versionDePlan: { plan: { profesionalId } }, ...enElLapso },
-      _count: { _all: true },
-      _max: { momentoDeOcurrencia: true },
-    });
-    anotar('ENTRENAMIENTO', sesiones);
-  }
-  if (ids.ANTROPOMETRIA.length > 0) {
-    // Solo las REGISTRADAS son un dato (REG-06-214 inciso 4), como en API-DSH-03.
-    const tomas = await tx.evaluacionAntropometrica.groupBy({
-      by: ['asesoradoId'],
-      where: { profesionalId, asesoradoId: { in: ids.ANTROPOMETRIA }, estado: 'REGISTRADA', ...enElLapso },
-      _count: { _all: true },
-      _max: { momentoDeOcurrencia: true },
-    });
-    anotar('ANTROPOMETRIA', tomas);
-  }
+  const actividad = await actividadPorConjuntos(tx, profesionalId, ids, enElPeriodo(periodo));
 
   // Los hechos de un par, en el mismo orden de siempre: revisión, borrador o sin plan, solicitud (antropometría: en
   // preparación, solicitud). El orden importa solo para los empates totales del orden final.
@@ -327,18 +261,18 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
       const preparacion = enPreparacion.get(par.asesoradoId);
       if (preparacion) hechos.push({ kind: 'ANTHRO_DRAFT_PENDING', since: civil(preparacion), daysOverdue: null, daysUntil: null });
     } else {
-      const procesoId = procesoDe.get(k);
-      const expectativa = procesoId ? expectativas.get(procesoId) : undefined;
-      if (procesoId && expectativa) {
+      const seguimiento = abiertos.get(k);
+      const expectativa = seguimiento?.expectativa;
+      if (seguimiento && expectativa) {
         const fechaObjetivo = expectativa.fechaObjetivo ? expectativa.fechaObjetivo.toISOString().slice(0, 10) : null;
-        const c = revisionEnLaCartera(fechaObjetivo, resueltas.has(procesoId), hoy);
+        const c = revisionEnLaCartera(fechaObjetivo, seguimiento.resuelta, hoy);
         if (c.kind === 'REVIEW_OVERDUE') hechos.push({ kind: c.kind, since: fechaObjetivo, daysOverdue: c.dias, daysUntil: null });
         else if (c.kind === 'REVIEW_DUE_SOON') hechos.push({ kind: c.kind, since: fechaObjetivo, daysOverdue: null, daysUntil: c.dias });
         else if (c.kind === 'REVIEW_UNDATED') hechos.push({ kind: c.kind, since: civil(expectativa.momentoDeRegistro), daysOverdue: null, daysUntil: null });
       }
       const borrador = borradores.get(k);
       if (borrador) hechos.push({ kind: 'PLAN_DRAFT_PENDING', since: civil(borrador), daysOverdue: null, daysUntil: null });
-      else if (sinPlanActivoEnLaCartera({ procesoAbierto: procesoId !== undefined, borrador: false, cerradoConFinalizar: !procesoId && cerradosConFinalizar[alcance].has(par.asesoradoId) })) {
+      else if (sinPlanActivoEnLaCartera({ procesoAbierto: seguimiento !== undefined, borrador: false, cerradoConFinalizar: !seguimiento && cerradosConFinalizar[alcance].has(par.asesoradoId) })) {
         hechos.push({ kind: 'NO_ACTIVE_PLAN', since: null, daysOverdue: null, daysUntil: null });
       }
     }
