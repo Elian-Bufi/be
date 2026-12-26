@@ -12487,3 +12487,35 @@ las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo m
 `test/integration/cartera-por-conjuntos.int-spec.ts` contra su copia congelada.
 
 **Pruebas:** TEST-CAR-020 a 023 (API y PostgreSQL) y TEST-CAR-024 (el contrato y el cliente).
+
+## DL-253 — Los gráficos de la revisión, también en la app de la persona (API-INF-07)
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-25: las revisiones vuelven a verse en la app nueva, con los gráficos de
+la persona y lo que el profesional leyó en ellos) · DL-236 · DL-237 · DL-240 · RN-INF-04 ·
+`apps/api/src/informe/lectura-del-informe.ts` · **Estado:** implementada en la API, con sus pruebas. La pantalla que los
+muestra está en la app nueva (`nuevo/app`); la versión de la tesis no cambia ·
+**Vuelve:** si la persona tiene que ver sus gráficos calculados de nuevo con lo de hoy.
+
+**Qué faltaba.** DL-240 guarda con cada informe los gráficos como los miró el profesional, y API-INF-06 se los devuelve a él.
+A la persona no se los mandaba, porque la app iba a dibujar los suyos. No los dibujó nunca: mostraba una cinta con las letras,
+sin un solo valor. Ese hueco es el motivo por el que las revisiones quedaron apagadas.
+
+**Qué se hace.** API-INF-07 devuelve `chartData` con la misma instantánea que API-INF-06. Es la misma versión, con los mismos
+valores: lo que la persona lee en su teléfono coincide con la presentación y con el PDF que le mandaron.
+
+**Por qué se puede.** Son registros de la persona. RN-INF-04 limita lo que ve el profesional según su acceso de hoy; para ella
+todos los gráficos ya venían disponibles. Las notas propias del profesional no entran en la instantánea. `figure` sigue
+yendo solo al profesional: la app ya sabe con qué figura se dibuja.
+
+**Lo que no sale.** Una serie que el catálogo declara solo del profesional (`soloProfesional`: hoy, el 1RM que estima BE, DL-171)
+no va en la respuesta de la persona. Si era la única del gráfico, ese gráfico no viene y la app dice que su profesional se lo
+puede mostrar. El avance de fuerza que el profesional marca para el recap (DL-236) sigue igual: lo elige y lo firma él.
+
+**Compatibilidad.** El campo está en el contrato de la respuesta, opcional, desde el 2026-12-10. Las APK desde la 0.40 lo
+aceptan; la 0.39 y la 0.39.1 lo rechazarían, y DL-196 ya no las sostiene. No hace falta una capacidad nueva.
+
+**Sin instantánea.** Los informes registrados antes de DL-240 no la tienen. La app muestra entonces los días que miró el
+profesional y sus marcas, sin inventar valores.
+
+**Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
+`instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
