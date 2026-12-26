@@ -21,6 +21,8 @@ export interface EstadoDelRenglon {
   readonly veces: number;
   readonly vale: Vale;
   readonly antes: Antes | null;
+  /** Es el mismo protocolo que la vez pasada: se puede decir cuánto cambió. */
+  readonly seResta: boolean;
   /** Tiene otras tomas: si esta medida no está en ninguna, se dice. */
   readonly hayTomas: boolean;
   readonly falta: Vale['falta'];
@@ -104,11 +106,11 @@ function UnRenglon({ renglon: r, estado: e, activa, idDe, deshabilitado, alEscri
         ) : vale.valor === null ? null : (
           <>
             {vale.de === 'una' ? null : (
-              <span>
+              <>
                 <strong>{numero(vale.valor)}</strong> <small>{vale.de === 'promedio' ? 'promedio' : 'la del medio'}</small>
-              </span>
+              </>
             )}
-            {e.antes && r.clave !== 'edad' ? (
+            {e.antes && e.seResta && r.clave !== 'edad' ? (
               <span>
                 <span className="visualmente-oculto">contra la vez pasada: </span>
                 {laDiferencia(vale.valor, e.antes.valor)}

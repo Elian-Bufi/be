@@ -186,7 +186,6 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
       const suyas = [...(m.escritos[clave] ?? [])];
       while (suyas.length <= vez) suyas.push('');
       suyas[vez] = texto;
-      // Una segunda que se vacía deja de contar, salvo que se haya agregado a mano.
       return { ...m, escritos: { ...m.escritos, [clave]: suyas } };
     });
   };
@@ -343,6 +342,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
               ecuaciones={{ sexo, conversion }}
               cuandoFue={`${mesa.dia === hoy ? 'hoy' : elDiaCivil(mesa.dia, hoy)}, ${mesa.hora}`}
               paraTodos={paraTodos}
+              otroProtocolo={!mismoProtocolo}
               alMedir={(n) => {
                 setParaTodos(n);
                 if (n === 1) cambiar((m) => ({ ...m, escritos: sinLosVacios(m.escritos) }));
@@ -373,6 +373,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
                       veces: vecesDe(r.clave),
                       vale,
                       antes: antesDe(r),
+                      seResta: mismoProtocolo,
                       hayTomas: ultima !== null,
                       falta: vale.falta && (seReviso || !escribiendo) ? vale.falta : null,
                       pregunta: seAleja && (preguntado === r.clave || !escribiendo) ? seAleja.valor : null,
@@ -399,7 +400,6 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
                   }}
                 />
               ))}
-              {mismoProtocolo ? null : <p className="be-nota">Se carga con otro protocolo que la toma anterior: lo que se mida se va a ver, y no se va a restar con lo de antes.</p>}
               {leido.hayDeOtros ? <p className="be-nota">{COPY_DESDE_EL_INICIO.parcial.replace('en la tabla', 'en estos números')}</p> : null}
             </div>
           </div>

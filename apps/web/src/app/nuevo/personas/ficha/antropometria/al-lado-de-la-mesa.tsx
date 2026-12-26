@@ -33,6 +33,7 @@ export function AlLado({
   ecuaciones,
   cuandoFue,
   paraTodos,
+  otroProtocolo,
   alMedir,
   alTocar,
   alCambiarLaUnidad,
@@ -50,6 +51,8 @@ export function AlLado({
   ecuaciones: Pick<Ecuaciones, 'sexo' | 'conversion'>;
   cuandoFue: string;
   paraTodos: 1 | 2;
+  /** No es el de la toma anterior. */
+  otroProtocolo: boolean;
   alMedir: (veces: 1 | 2) => void;
   alTocar: (clave: string) => void;
   alCambiarLaUnidad: (clave: string, unidad: string) => void;
@@ -90,6 +93,7 @@ export function AlLado({
           </button>
         </div>
         {paraTodos === 2 ? <p className="be-nota">Primero la vuelta entera y después la segunda, como pide ISAK. Se guarda el promedio.</p> : null}
+        {otroProtocolo ? <p className="be-nota">Se carga con otro protocolo que la toma anterior: lo que se mida se va a ver, y no se va a restar con lo de antes.</p> : null}
       </div>
       <div className="be-tomanueva__donde">
         <Figura sexo={leido.figura} renglones={renglones} hechas={hechas} activa={r?.clave ?? null} alTocar={alTocar} />
