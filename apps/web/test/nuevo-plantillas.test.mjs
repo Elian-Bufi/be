@@ -866,7 +866,7 @@ test('con la pregunta a la vista, insistir no pierde nada: solo cierra «Cerrar 
   const pedirCerrar = /const pedirCerrar = \(\) => \{([\s\S]*?)\n  \};/.exec(ventana)[1];
   assert.match(pedirCerrar, /if \(preguntando\) return seguirAca\(\);\s*if \(sinGuardar !== null\) return setPregunta\(true\);\s*alCerrar\(\);/, 'en ese orden');
   // Las salidas por descuido pasan todas por ahí: Escape, afuera, «atrás» y la cruz, que mientras pregunta se apaga.
-  assert.match(ventana, /onCancel=\{\(e\) => \{\s*e\.preventDefault\(\);\s*pedirCerrar\(\);/);
+  assert.match(ventana, /onCancel=\{\(e\) => \{\s*(?:\/\/.*\s*)?if \(e\.target !== e\.currentTarget\) return;\s*e\.preventDefault\(\);\s*pedirCerrar\(\);/);
   assert.match(ventana, /useTocarAfuera\(pedirCerrar, /);
   assert.match(ventana, /useAtras\(enLaDireccion \? null : pedirCerrar\)/);
   assert.match(ventana, /deUnToque\(pedirCerrar\)\} disabled=\{enviando \|\| preguntando\}/);

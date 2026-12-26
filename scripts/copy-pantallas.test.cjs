@@ -128,9 +128,14 @@ const DOMINIOS = [
     minimo: 1,
   },
   {
+    // Juntan las dos áreas: un «%» vale si dice su base como en alguna («75 % RM», «29 % de las 1.950 kcal»).
     nombre: 'la versión nueva: las revisiones',
     archivos: REVISIONES_EN_LA_NUEVA,
-    prohibidos: (texto) => [...new Set([...prohibidosDelProfesionalEnNutricion(texto), ...terminosProhibidosDeEntrenamientoEn(texto), ...deCarteraSinPorcentaje(texto)])],
+    prohibidos: (texto) => {
+      const [comidas, entrenamiento] = [prohibidosDelProfesionalEnNutricion(texto), terminosProhibidosDeEntrenamientoEn(texto)];
+      const sinBase = comidas.includes('%') && entrenamiento.includes('%');
+      return [...new Set([...comidas, ...entrenamiento, ...deCarteraSinPorcentaje(texto)])].filter((x) => x !== '%' || sinBase);
+    },
     minimo: 1,
   },
   {
