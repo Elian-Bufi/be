@@ -92,7 +92,7 @@ function Encabezado({ id, datos, alCambiar }: { id: string; datos: ChequeoDeLaPe
     if (!r.ok) return setAviso({ tipo: 'error', texto: mensajeDeFallo(r) });
     alCambiar(r.datos.data);
     setEligiendo(false);
-    setAviso({ tipo: 'exito', texto: pedido.status === 'OFF' ? 'Lo apagaste. Lo que respondió queda.' : encendido ? 'Cambiaste el día.' : 'Lo encendiste.' });
+    setAviso({ tipo: 'exito', texto: pedido.status === 'OFF' ? (datos.weeks.some((w) => w.answer) ? 'Lo apagaste. Lo que respondió queda.' : 'Lo apagaste.') : encendido ? 'Cambiaste el día.' : 'Lo encendiste.' });
   }
 
   return (
@@ -110,7 +110,7 @@ function Encabezado({ id, datos, alCambiar }: { id: string; datos: ChequeoDeLaPe
       </div>
       {eligiendo ? null : (
         <div className="chequeo-semanal__acciones">
-          <button type="button" className={encendido ? 'boton boton--secundario' : 'boton'} onClick={() => { setAviso(null); setEligiendo(true); }} data-chequeo-elegir>
+          <button type="button" className="boton boton--secundario" onClick={() => { setAviso(null); setEligiendo(true); }} data-chequeo-elegir>
             {encendido ? 'Cambiar el día' : 'Encender'}
           </button>
           {encendido ? (
@@ -141,7 +141,7 @@ function Encabezado({ id, datos, alCambiar }: { id: string; datos: ChequeoDeLaPe
             </div>
           </fieldset>
           <div className="chequeo-semanal__acciones">
-            <button type="submit" className="boton" disabled={enviando} aria-busy={enviando} data-chequeo-guardar>
+            <button type="submit" className="boton boton--primario" disabled={enviando} aria-busy={enviando} data-chequeo-guardar>
               {encendido ? 'Guardar' : 'Encender'}
             </button>
             <button type="button" className="boton boton--secundario" onClick={() => setEligiendo(false)} disabled={enviando}>
@@ -198,6 +198,7 @@ function LasSemanas({ semanas, abierto }: { semanas: readonly SemanaDelChequeo[]
   const sesiones = hechos?.sesiones ? hechosPorChequeo(fechas, hechos.sesiones, hoy) : null;
   const comidas = hechos?.comidas ? hechosPorChequeo(fechas, hechos.comidas, hoy) : null;
   const coincide = sesiones ? loQueCoincide(semanas.map((s, i) => ({ date: s.date, rest: s.answer?.rest ?? null, energy: s.answer?.energy ?? null, sessions: sesiones[i] ?? null }))) : null;
+  const conSusSesiones = (de: readonly { readonly date: string; readonly sessions: number }[]) => enumerar(de.map((s) => `${enPocas(s.date)} (${enSesiones(s.sessions)})`));
   const sinRespuesta = (i: number) => (abierto && i === semanas.length - 1 ? 'Todavía no respondió' : T.sinResponder);
   const actual = semanas[elegida];
 
@@ -226,7 +227,8 @@ function LasSemanas({ semanas, abierto }: { semanas: readonly SemanaDelChequeo[]
           </div>
         </div>
         {actual ? (
-          <div className="chequeo-semanal__detalle" aria-live="polite">
+          <div className="chequeo-semanal__detalle">
+            <div aria-live="polite">
             <h3>Semana del {enPocas(diasDelChequeo(actual.date).desde)} al {enPocas(actual.date)}</h3>
             {actual.answer ? (
               <dl>
@@ -250,42 +252,50 @@ function LasSemanas({ semanas, abierto }: { semanas: readonly SemanaDelChequeo[]
             ) : (
               <p className="nota">{sinRespuesta(elegida)}.</p>
             )}
+            </div>
+            {coincide ? (
+              <div className="chequeo-semanal__coincide">
+                <h3>Para mirar en la revisión</h3>
+                <p>
+                  {/* Con sus palabras, entre comillas: es lo que tocó la persona, no una calificación de BE. */}
+                  En las semanas del {conSusSesiones(coincide.bajas)} respondió descanso «{T.nivel.rest.LOW}» o energía «{T.nivel.energy.LOW}». Las otras que respondió son las del {conSusSesiones(coincide.otras)}. Que
+                  coincidan no quiere decir que una cosa cause la otra.
+                </p>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
-      {coincide ? (
-        <p className="chequeo-semanal__coincide">
-          <strong>Para mirar en la revisión.</strong> Dijo que descansó mal o que tuvo poca energía en {enumerar(coincide.bajas.map((s) => `la del ${enPocas(s.date)} (${enSesiones(s.sessions)})`))}. En las otras que
-          respondió: {enumerar(coincide.otras.map((s) => `${enPocas(s.date)} (${enSesiones(s.sessions)})`))}. Que coincidan no dice que una cosa cause la otra.
-        </p>
-      ) : null}
-      <table className="visualmente-oculto" aria-labelledby={`${id}-tabla`}>
-        <caption id={`${id}-tabla`}>Lo que respondió cada semana</caption>
-        <thead>
-          <tr>
-            <th scope="col">Semana que termina el</th>
-            {PREGUNTAS_DEL_CHEQUEO.map((p) => (
-              <th key={p} scope="col">{T.pregunta[p]}</th>
-            ))}
-            <th scope="col">Lo que más le costó</th>
-            {sesiones ? <th scope="col">Sesiones</th> : null}
-            {comidas ? <th scope="col">Días con comidas</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {semanas.map((s, i) => (
-            <tr key={s.date}>
-              <th scope="row">{enPocas(s.date)}</th>
+      {/* En una caja: una tabla no respeta el ancho de «visualmente-oculto» y ensancha la página. */}
+      <div className="visualmente-oculto">
+        <table aria-labelledby={`${id}-tabla`}>
+          <caption id={`${id}-tabla`}>Lo que respondió cada semana</caption>
+          <thead>
+            <tr>
+              <th scope="col">Semana que termina el</th>
               {PREGUNTAS_DEL_CHEQUEO.map((p) => (
-                <td key={p}>{s.answer ? T.nivel[p][s.answer[p]] : sinRespuesta(i)}</td>
+                <th key={p} scope="col">{T.pregunta[p]}</th>
               ))}
-              <td>{s.answer ? T.costo[s.answer.hardest] : sinRespuesta(i)}</td>
-              {sesiones ? <td>{sesiones[i] ?? 'Todavía no empezó'}</td> : null}
-              {comidas ? <td>{comidas[i] ?? 'Todavía no empezó'}</td> : null}
+              <th scope="col">Lo que más le costó</th>
+              {sesiones ? <th scope="col">Sesiones</th> : null}
+              {comidas ? <th scope="col">Días con comidas</th> : null}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {semanas.map((s, i) => (
+              <tr key={s.date}>
+                <th scope="row">{enPocas(s.date)}</th>
+                {PREGUNTAS_DEL_CHEQUEO.map((p) => (
+                  <td key={p}>{s.answer ? T.nivel[p][s.answer[p]] : sinRespuesta(i)}</td>
+                ))}
+                <td>{s.answer ? T.costo[s.answer.hardest] : sinRespuesta(i)}</td>
+                {sesiones ? <td>{sesiones[i] ?? 'Todavía no empezó'}</td> : null}
+                {comidas ? <td>{comidas[i] ?? 'Todavía no empezó'}</td> : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

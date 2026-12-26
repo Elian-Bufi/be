@@ -12594,3 +12594,32 @@ primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
 **La base y la API no cambian.** **Queda pendiente:** la web nueva, con la misma lista del dominio.
 
 **Pruebas:** `primer-pedido.test.ts`, `lo-que-la-persona-evita.test.ts` y `apps/web/test/pedir-y-vincular.test.mjs`.
+
+## DL-261 — El chequeo semanal: cuatro toques, una vez por semana
+
+**Prioridad:** media · **Documento:** DL-164 y DL-165 (los formularios de inicio) · DL-209 (el registro diario) · 08 §11 y §14.1 · REG-06-209 ·
+**Estado:** escrito y probado en una rama aparte; decidido por Dirección el 2026-12-26
+
+**Qué pasaba.** Después del primer formulario, BE no le vuelve a preguntar nada a la persona. Entre dos revisiones, el profesional ve qué
+comió y qué entrenó, pero no cómo estuvo.
+
+**Qué se hace.** El profesional enciende el chequeo para una persona y elige el día. Ese día la persona responde hambre, energía, descanso
+y lo que más le costó; si quiere, suma unas palabras.
+
+- **Una vez por semana, aunque lo pidan dos profesionales.** Responde una vez, ve quiénes lo leen antes de enviar y a cada uno le queda lo
+  suyo. Si los días son distintos, lo que respondió vale para el otro hasta tres días antes; nunca hay dos en menos de cuatro días.
+- **Está abierto hasta que llega el próximo.** Mientras tanto se puede corregir: queda una versión nueva y la anterior se conserva.
+- **No responder es no tener dato.** La semana va punteada, nunca en cero. No hay puntaje, promedio, racha ni recordatorio insistente.
+- **BE muestra lo que coincide y no lo explica.** Al lado van las sesiones y los días con comidas de esos mismos siete días. Con dos semanas
+  o más de cada lado, escribe las sesiones de cada una y aclara que coincidir no es causar.
+- **Quién lo ve:** el profesional que hoy la acompaña en Nutrición o en Entrenamiento, con el PDP permitido, y solo lo que se le respondió a
+  él. En pausa o terminado el vínculo, ni le llega ni lo lee. Apagarlo no borra nada.
+- **Es de la persona:** lo que contó va en la descarga de sus datos, con a quién le llegó.
+
+**Base y API.** Dos tablas nuevas (`chequeo_semanal`, que se reescribe y deja su historia en los eventos, y
+`respuesta_de_chequeo_semanal`, de solo agregar) y la familia API-CHS-01 a 04. Todo es aditivo: ninguna app instalada las llama.
+
+**Queda pendiente:** avisarle a la persona el día que le toca (BE no tiene tareas programadas); el peso al lado de las semanas; cambiar una de
+las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mismas cuentas del dominio.
+
+**Pruebas:** `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.
