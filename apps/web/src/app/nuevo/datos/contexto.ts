@@ -27,6 +27,7 @@ import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { restarDias } from '../../pro/advisees/seguimiento/estado';
+import { conCadaMotivoUnaVez } from '../personas/ficha/contexto/respuestas';
 import type { ComoPedir, Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
@@ -81,7 +82,7 @@ function terminada<D, V>(r: Resultado<D>, sesionPerdida: SesionPerdida, sacar: (
 // ─── Lo que respondió ─────────────────────────────────────────────────────────────────────────
 
 export function useLoQueRespondio({ token, id, sesionPerdida }: DeQuien) {
-  const leer = useCallback(async () => terminada(await api.respuestasDelContexto(token, id), sesionPerdida, (d) => d.data.forms), [token, id, sesionPerdida]);
+  const leer = useCallback(async () => terminada(await api.respuestasDelContexto(token, id), sesionPerdida, (d) => d.data.forms.map(conCadaMotivoUnaVez)), [token, id, sesionPerdida]);
   return useDelEstante(respuestas, id, leer);
 }
 

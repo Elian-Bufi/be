@@ -25,7 +25,7 @@ register(
 );
 const G = '../src/app/nuevo/personas/ficha/general';
 const { bandasQueSeVen, claveDe, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe, sinUnLugar } = await import(`${G}/mirada.ts`);
-const { altoDe, diaEn, ejeDe, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
+const { altoDe, diaEn, ejeDe, elMasLibre, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
 const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
 const { cambioDe, cambioEnPalabras, loQueMasSeMovio, medidasDelCuerpo, pesoEnPartes, tomasDe } = await import(`${G}/antropometria.ts`);
@@ -110,6 +110,14 @@ describe('General: las cuentas de los dibujos', () => {
     assert.ok(cae > 0 && cae < 6, `100 g no pueden ocupar ${cae} de 100`);
     const grande = altoDe([70, 63.5], 0, 100);
     assert.ok(enY(grande, 63.5) - enY(grande, 70) > 80);
+  });
+  it('un número va donde tapa menos, y si empatan, en el primer lugar', () => {
+    const caja = (x1, y1) => ({ x1, x2: x1 + 10, y1, y2: y1 + 10 });
+    const [a, b, c] = [caja(0, 0), caja(20, 0), caja(40, 0)];
+    assert.equal(elMasLibre([a, b, c], [{ caja: caja(5, 5), pesa: 1 }]), b);
+    assert.equal(elMasLibre([a, b], [{ caja: caja(5, 5), pesa: 1 }, { caja: caja(22, 2), pesa: 3 }]), a);
+    assert.equal(elMasLibre([a, b], []), a);
+    assert.equal(elMasLibre([], []), null);
   });
   it('los rótulos que se pisan se separan sin salirse', () => {
     const [a, b, c] = sinPisarse([95, 96, 20], 14, 10, 100);

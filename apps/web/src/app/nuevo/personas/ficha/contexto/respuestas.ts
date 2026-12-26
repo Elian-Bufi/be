@@ -49,6 +49,46 @@ export function paraTenerPresente(
   return { enSusPalabras, grupos, fuente: laQueMasSeRepite([...(enSusPalabras ? [enSusPalabras] : []), ...grupos.flatMap((g) => g.datos)]) };
 }
 
+type Respondida = FormularioEnElContexto['sections'][number]['answers'][number];
+/** El motivo de cada alimento, con el nombre que trae el texto. `null`: el texto no es el que se esperaba, y no se toca. */
+function motivosDe({ answer, text }: Respondida): (string | null)[] | null {
+  if (answer.type !== 'FOODS') return null;
+  const nombres = answer.foods.map((a) => a.name.trim());
+  const motivos: (string | null)[] = [];
+  let i = 0;
+  for (const [k, a] of answer.foods.entries()) {
+    const sigue = k + 1 < nombres.length ? `, ${nombres[k + 1]}` : '';
+    if (!text.startsWith(nombres[k]!, i)) return null;
+    i += nombres[k]!.length;
+    if (!a.reason) motivos.push(null);
+    else {
+      const fin = sigue ? text.indexOf(`)${sigue}`, i) : text.length - 1;
+      if (!text.startsWith(' (', i) || fin < i + 2 || text[fin] !== ')') return null;
+      motivos.push(text.slice(i + 2, fin));
+      i = fin + 1;
+    }
+    if (sigue) i += 2;
+  }
+  return i === text.length ? motivos : null;
+}
+/** Después de los dos puntos va en minúscula, salvo que tenga otra mayúscula: puede ser una marca o una sigla. */
+const enElRenglon = (nombre: string): string => (/\p{Lu}/u.test(nombre.slice(1)) ? nombre : nombre.charAt(0).toLocaleLowerCase('es') + nombre.slice(1));
+
+/** «Por elección: carne vacuna, pollo, cerdo; Me cae mal: leche»: cada motivo se dice una vez, y no al lado de cada alimento. */
+export function conCadaMotivoUnaVez(f: FormularioEnElContexto): FormularioEnElContexto {
+  const una = (r: Respondida): Respondida => {
+    const motivos = motivosDe(r);
+    if (r.answer.type !== 'FOODS' || !motivos?.some((m) => m !== null)) return r;
+    const { foods } = r.answer;
+    const deCada = [...new Set(motivos)].sort((a, b) => Number(a !== null) - Number(b !== null)).map((m) => {
+      const suyos = foods.flatMap((a, i) => (motivos[i] === m ? [a.name.trim()] : []));
+      return m === null ? suyos.join(', ') : `${m}: ${suyos.map(enElRenglon).join(', ')}`;
+    });
+    return { ...r, text: deCada.join('; ') };
+  };
+  return { ...f, sections: f.sections.map((s) => ({ ...s, answers: s.answers.map(una) })) };
+}
+
 export const esDeLaFuente = (d: Pick<DatoImportante, 'fuente'>, fuente: FuenteDelDato | null): boolean => fuente !== null && mismaFuente(d.fuente, fuente);
 
 /** «En «Cómo comés hoy», el 13 dic 2025». */

@@ -24,7 +24,7 @@ register(
       }`),
 );
 const FICHA = '../src/app/nuevo/personas/ficha';
-const { areaDeEntrada, diceLaFuente, esDeLaFuente, losQueSeMiran, paraTenerPresente, queCambio } = await import(`${FICHA}/contexto/respuestas.ts`);
+const { areaDeEntrada, conCadaMotivoUnaVez, diceLaFuente, esDeLaFuente, losQueSeMiran, paraTenerPresente, queCambio } = await import(`${FICHA}/contexto/respuestas.ts`);
 const { deUnaNota } = await import(`${FICHA}/nota/nota.ts`);
 
 const dia = (iso) => iso.slice(0, 10);
@@ -67,6 +67,26 @@ describe('Lo que conviene tener presente', () => {
     assert.equal(areaDeEntrada('entrenamiento', ['nutricion', 'entrenamiento']), 'entrenamiento');
     assert.equal(areaDeEntrada(null, ['antropometria', 'entrenamiento']), 'entrenamiento');
     assert.equal(areaDeEntrada('nutricion', []), null);
+  });
+});
+
+describe('Lo que no come: cada motivo se dice una vez', () => {
+  const alimentos = (foods, text) => formulario({}, [{ fieldCode: 'nut_no_come', label: '¿Qué no comés?', category: 'HABITOS_Y_CONTEXTO', dataType: 'FOODS', answer: { type: 'FOODS', foods }, text }]);
+  const como = (foods, text) => conCadaMotivoUnaVez(alimentos(foods, text)).sections[0].answers[0].text;
+  it('junta los de un mismo motivo, con el nombre que ya traía', () => {
+    assert.equal(
+      como([{ name: 'Carne vacuna', reason: 'por_eleccion' }, { name: 'Leche (entera)', reason: 'me_cae_mal' }, { name: 'Pollo', reason: 'por_eleccion' }], 'Carne vacuna (Por elección), Leche (entera) (Me cae mal), Pollo (Por elección)'),
+      'Por elección: carne vacuna, pollo; Me cae mal: leche (entera)',
+    );
+  });
+  it('lo que no dice por qué va primero, y una marca o una sigla no cambian', () => {
+    assert.equal(como([{ name: 'Coca-Cola', reason: 'no' }, { name: 'Maní', reason: null }], 'Coca-Cola (No me gusta), Maní'), 'Maní; No me gusta: Coca-Cola');
+  });
+  it('sin motivos, o con un texto que no se entiende, queda como vino', () => {
+    assert.equal(como([{ name: 'Maní', reason: null }, { name: 'Pollo', reason: null }], 'Maní, Pollo'), 'Maní, Pollo');
+    assert.equal(como([{ name: 'Maní', reason: 'x' }], 'Otra cosa'), 'Otra cosa');
+    const otro = formulario({}, [texto('a', 'Contalo', 'Nada (por ahora)')]);
+    assert.deepEqual(conCadaMotivoUnaVez(otro), otro);
   });
 });
 

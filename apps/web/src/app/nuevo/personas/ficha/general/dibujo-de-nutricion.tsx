@@ -7,7 +7,7 @@
  * - De lejos los días no se distinguen, y va cada semana.
  */
 import { memo } from 'react';
-import { bordeDe, deLejos, enX, enY, sinPisarse, type Alto } from './escala';
+import { bordeDe, deLejos, elMasLibre, enX, enY, sinPisarse, type Alto, type Caja } from './escala';
 import { altoDelRiel, LineaConHuecos, type Lienzo } from './marco-del-dibujo';
 import type { Rango } from './mirada';
 import { estadoDelDia, objetivosEn, valorDe, type LoComido, type Medida, type SemanaComida } from './nutricion';
@@ -63,10 +63,16 @@ function Objetivos({ lienzo: { eje }, alto, lo }: { lienzo: Lienzo; alto: Alto; 
   return objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => <line key={o.desde} className="be-banda__objetivo" x1={bordeDe(eje, o.desde)} x2={bordeDe(eje, o.hasta) + (o.hasta === eje.fin ? eje.dia : 0)} y1={enY(alto, o.valor)} y2={enY(alto, o.valor)} />);
 }
 
+/** Cada día en su lugar. Un subtotal puede quedar muy abajo: se marca en el borde y no corre la altura de los demás. */
+const radioDe = ({ eje, letra }: Lienzo): number => Math.min(letra * 0.21, eje.dia * 0.42);
+function diasEnSuLugar(lienzo: Lienzo, alto: Alto, lo: LoComido) {
+  const { eje } = lienzo;
+  const r = radioDe(lienzo);
+  return deLejos(eje) ? [] : lo.puntos.filter((p) => p.date >= eje.desde && p.date <= eje.hasta && p.value !== null).map((p) => ({ dia: p.date, estado: estadoDelDia(p), x: enX(eje, p.date), y: Math.min(alto.abajo + r, Math.max(alto.arriba - r, enY(alto, p.value!))), r }));
+}
+
 function UnaSola({ lienzo, alto, una: { medida, lo, semanas } }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
-  const { eje, letra } = lienzo;
-  const lejos = deLejos(eje);
-  const r = Math.min(letra * 0.21, eje.dia * 0.42);
+  const { eje } = lienzo;
   const objetivos = objetivosEn(lo, eje);
   return (
     <g data-tono={medida}>
@@ -82,12 +88,9 @@ function UnaSola({ lienzo, alto, una: { medida, lo, semanas } }: { lienzo: Lienz
         );
       })}
       <Objetivos lienzo={lienzo} alto={alto} lo={lo} />
-      {lejos
-        ? null
-        : lo.puntos
-            .filter((p) => p.date >= eje.desde && p.date <= eje.hasta && p.value !== null)
-            // Un subtotal puede quedar muy abajo: se marca en el borde y no corre la altura de los demás.
-            .map((p) => <circle key={p.date} className="be-banda__dia" data-estado={estadoDelDia(p)} cx={enX(eje, p.date)} cy={Math.min(alto.abajo + r, Math.max(alto.arriba - r, enY(alto, p.value!)))} r={r} />)}
+      {diasEnSuLugar(lienzo, alto, lo).map((p) => (
+        <circle key={p.dia} className="be-banda__dia" data-estado={p.estado} cx={p.x} cy={p.y} r={p.r} />
+      ))}
     </g>
   );
 }
@@ -115,6 +118,38 @@ function dondeVaElObjetivo({ eje, letra, hoy }: Lienzo, alto: Alto, { lo }: UnaM
   const desde = encima - letra * 0.8 > altoDelRiel(letra) + letra * 0.85 || abajoDe(y, letra) + letra * 1.1 > alto.abajo ? encima : abajoDe(y, letra);
   return { desde, hasta: desde + letra * 1.1 };
 }
+/** Donde el número de la última media tapa menos: pegado a su raya, afuera, al costado o del otro lado. */
+function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, ultima: SemanaComida, numero: string, abajo: boolean) {
+  const { eje, letra, hoy } = lienzo;
+  const y = enY(alto, ultima.valor!);
+  const [x1, x2] = [bordeDe(eje, ultima.desde), bordeDe(eje, ultima.hasta) + eje.dia];
+  const ancho = numero.length * letra * 0.6;
+  const en = (x: number, yy: number, ancla: 'start' | 'middle' | 'end') => {
+    const inicio = ancla === 'start' ? x : ancla === 'end' ? x - ancho : x - ancho / 2;
+    return { x, y: yy, ancla, x1: inicio, x2: inicio + ancho, y1: yy - letra * 0.85, y2: yy + letra * 0.15 };
+  };
+  const [afuera, adentro] = abajo ? [abajoDe(y, letra), arribaDe(y, letra)] : [arribaDe(y, letra), abajoDe(y, letra)];
+  const medio = Math.min(eje.ancho - ancho / 2 - 1, Math.max(ancho / 2 + 1, (x1 + x2) / 2));
+  const lugares = [
+    en(medio, afuera, 'middle'),
+    en(x2 + letra * 0.75, y + letra * 0.35, 'start'),
+    en(x1, afuera, 'start'),
+    en(x2, afuera, 'end'),
+    en(medio, adentro, 'middle'),
+    en(x1 - letra * 0.4, y + letra * 0.35, 'end'),
+  ].filter((l) => l.x1 >= 0 && l.x2 <= eje.ancho && l.y1 >= altoDelRiel(letra) && l.y2 <= alto.abajo + letra * 0.6);
+  const raya = (a: number, b: number, yy: number, pesa: number): { caja: Caja; pesa: number } => ({ caja: { x1: a, x2: b, y1: yy - 1.5, y2: yy + 1.5 }, pesa });
+  const escrito = dondeVaElObjetivo(lienzo, alto, { medida: 'kcal', lo, semanas });
+  const ocupado = [
+    ...diasEnSuLugar(lienzo, alto, lo).map((p) => ({ caja: { x1: p.x - p.r, x2: p.x + p.r, y1: p.y - p.r, y2: p.y + p.r }, pesa: 1 })),
+    ...semanas.flatMap((s) => (s.valor === null ? [] : [raya(bordeDe(eje, s.desde), bordeDe(eje, s.hasta) + eje.dia, enY(alto, s.valor), 2)])),
+    ...objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => raya(bordeDe(eje, o.desde), bordeDe(eje, o.hasta) + eje.dia, enY(alto, o.valor), 2)),
+    ...(eje.fin > hoy ? [{ caja: { x1: enX(eje, hoy) - 1, x2: enX(eje, hoy) + 1, y1: 0, y2: lienzo.alto }, pesa: 3 }] : []),
+    ...(escrito ? [{ caja: { x1: enX(eje, hoy), x2: eje.ancho, y1: escrito.desde - letra, y2: escrito.hasta }, pesa: 4 }] : []),
+  ];
+  return elMasLibre(lugares, ocupado) ?? en(medio, Math.min(afuera, alto.abajo + letra * 0.4), 'middle');
+}
+
 /** El número de la última semana con media y el del objetivo. Los demás se leen pasando. */
 function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
   const { eje, letra } = lienzo;
@@ -127,6 +162,7 @@ function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMe
   // Cada número va del lado de afuera: el de la media no queda entre su raya y el objetivo.
   const mediaAbajo = y !== null && yObjetivo !== null && y > yObjetivo;
   const enDos = dondeVaElObjetivo(lienzo, alto, una);
+  const deLaMedia = ultima ? dondeVaLaMedia(lienzo, alto, una, ultima, valorDe(medida, ultima.valor!), mediaAbajo) : null;
   return (
     <>
       {yObjetivo === null ? null : enDos ? (
@@ -143,9 +179,9 @@ function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMe
           objetivo {valorDe(medida, objetivo!.valor)}
         </text>
       )}
-      {ultima && y !== null ? (
-        <text className="be-banda__numero" x={Math.min(eje.ancho - letra * 2.2, Math.max(letra * 2.2, (bordeDe(eje, ultima.desde) + bordeDe(eje, ultima.hasta) + eje.dia) / 2))} y={Math.min(mediaAbajo ? abajoDe(y, letra) : arribaDe(y, letra), alto.abajo + letra * 0.4)} textAnchor="middle">
-          {valorDe(medida, ultima.valor!)}
+      {deLaMedia ? (
+        <text className="be-banda__numero" x={deLaMedia.x} y={deLaMedia.y} textAnchor={deLaMedia.ancla}>
+          {valorDe(medida, ultima!.valor!)}
         </text>
       ) : null}
     </>

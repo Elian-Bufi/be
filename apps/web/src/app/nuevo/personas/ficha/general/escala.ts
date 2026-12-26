@@ -98,6 +98,23 @@ export function altoDe(valores: readonly number[], arriba: number, abajo: number
 }
 export const enY = (a: Alto, valor: number): number => a.abajo - ((valor - a.minimo) / (a.maximo - a.minimo)) * (a.abajo - a.arriba);
 
+export interface Caja {
+  readonly x1: number;
+  readonly x2: number;
+  readonly y1: number;
+  readonly y2: number;
+}
+export const seTocan = (a: Caja, b: Caja): boolean => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+/** De los lugares donde puede ir un número, el que tapa menos. Si empatan, el que vino primero. `null`, sin ninguno. */
+export function elMasLibre<T extends Caja>(lugares: readonly T[], ocupado: readonly { readonly caja: Caja; readonly pesa: number }[]): T | null {
+  let mejor: { readonly lugar: T; readonly tapa: number } | null = null;
+  for (const lugar of lugares) {
+    const tapa = ocupado.reduce((t, o) => (seTocan(lugar, o.caja) ? t + o.pesa : t), 0);
+    if (!mejor || tapa < mejor.tapa) mejor = { lugar, tapa };
+  }
+  return mejor?.lugar ?? null;
+}
+
 /** Corre los rótulos lo justo para que no se pisen, sin salirse. Van en el orden en que vienen. */
 export function sinPisarse(alturas: readonly number[], separacion: number, arriba: number, abajo: number): number[] {
   const orden = alturas.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
