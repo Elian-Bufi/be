@@ -6,9 +6,10 @@
  * - **Contra cuál se compara** se elige: la anterior o la primera. Siempre dentro de lo que se tomó igual; si no, lo dice.
  * - Las medidas ya están leídas: se ven al abrir. El detalle —la historia de cada una, con qué se calculó— llega un momento después.
  * - En el teléfono es una sola columna, y la medida elegida va arriba de la lista.
+ * - **Al corregir o anular una medida** se vuelve a leer todo en silencio: la toma, y también lo que las demás vistas dicen de ella.
  */
-import { COPY_DESDE_EL_INICIO, NOMBRE_DE_LA_POSE, type EvaluacionAntropometricaApi } from '@be/domain';
-import { useEffect, useRef, useState } from 'react';
+import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, NOMBRE_DE_LA_POSE, type EvaluacionAntropometricaApi } from '@be/domain';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import type { ChequeoDelComparador } from '../../../../../lib/fotos-de-chequeo';
@@ -18,11 +19,13 @@ import { textoDelPorQue } from '../../../datos/usar-estante';
 import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Falla } from '../../../piezas/falla';
 import { NoEsta } from '../../../piezas/no-esta';
+import { Novedad } from '../../../piezas/novedad';
 import { Dato, Parte } from '../../../piezas/parte';
 import { Segmento } from '../../../piezas/segmento';
 import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
+import { CambiarMedida, type PorCambiar } from './cambiar-medida';
 import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
 import { comoSeTomo, lasVecinas, losRenglones, losSinEfecto } from './lectura-de-la-toma';
 import { elParDe } from './lectura-de-las-fotos';
@@ -35,8 +38,28 @@ import type { LoLeido, QueSeMira } from './usar-lo-leido';
 export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: string; mira: QueSeMira }) {
   const { token, sesionPerdida, id, hoy } = useFicha();
   const toma = leido.tomas.find((t) => t.id === tomaId) ?? null;
-  const { lectura, releer } = useLaToma(token, toma ? tomaId : null, sesionPerdida);
+  const { lectura, releer, enSilencio } = useLaToma(token, toma ? tomaId : null, sesionPerdida);
   const [contra, setContra] = useState<Contra>('anterior');
+  const cajon = useRef<HTMLDivElement>(null);
+  const [porCambiar, setPorCambiar] = useState<PorCambiar | null>(null);
+  /** Lo que acaba de quedar. Se va con la medida: en otra no dice nada. */
+  const [novedad, setNovedad] = useState<{ readonly de: string; readonly dice: string } | null>(null);
+  const deQuien = `${tomaId} ${mira.filtros.medida ?? ''}`;
+  const { releer: releerLasDemas } = leido;
+  const releerTodo = useCallback(() => {
+    enSilencio();
+    releerLasDemas();
+  }, [enSilencio, releerLasDemas]);
+  const que = porCambiar?.que ?? null;
+  const alQuedar = useCallback(() => {
+    setPorCambiar(null);
+    setNovedad({ de: deQuien, dice: que === 'anular' ? COPY_ANTROPOMETRIA.anulacionHecha : COPY_ANTROPOMETRIA.correccionHecha });
+    releerTodo();
+  }, [deQuien, que, releerTodo]);
+  // Al anularla se van sus botones: el foco queda en su renglón, que es el que cambió.
+  useEffect(() => {
+    if (novedad) cajon.current?.querySelector<HTMLElement>('.be-toma-renglon[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [novedad]);
   if (!toma) {
     return <NoEsta que="esa toma" puedeSer="de otra persona o de otro profesional" todos={hrefDeMirando({ ...mira.filtros, vista: 'tomas', medida: null })} enFemenino reintentar={null} alCerrar={mira.cerrar} />;
   }
@@ -52,83 +75,91 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
   const calculados = medidas.filter((m) => m.familia === 'calculos' && enLaToma(m, toma.id).tipo !== 'falta');
   const suya = medidas.find((m) => m.clave === elegida) ?? null;
   const laElegida = elegida !== null && (renglones.some((r) => r.clave === elegida) || suya) ? elegida : null;
+  // La medición se busca en lo último que se leyó: si cambió en otro lado, la ventana de corregir lo sabe.
+  const suMedicion = porCambiar ? (detalle?.measurements.find((m) => m.measurementId === porCambiar.medicion.measurementId) ?? porCambiar.medicion) : null;
   return (
-    <div className="be-toma-cajon">
-      <Ventana
-        titulo={`Toma del ${elDiaCivil(toma.dia, hoy)}`}
-        bajada={antes ? 'Al lado de cada medida, cuánto cambió. Tocala para ver su historia.' : COPY_DESDE_EL_INICIO.primeraToma}
-        ancho="cajon"
-        enLaDireccion
-        queMuestra={toma.id}
-        alCerrar={mira.cerrar}
-        pie={
-          <div className="be-toma__pie">
-            {antes ? (
-              <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(antes.id)}>
-                <Icono nombre="izquierda" tamano={18} />
-                <span className="visualmente-oculto">La toma anterior, del </span>
-                {elDiaCivil(antes.dia, hoy)}
-              </button>
-            ) : null}
-            {despues ? (
-              <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(despues.id)}>
-                <span className="visualmente-oculto">La toma que sigue, del </span>
-                {elDiaCivil(despues.dia, hoy)}
-                <Icono nombre="derecha" tamano={18} />
-              </button>
-            ) : null}
-            <Enlace href={hrefDeLaLamina(id, toma.id)} className="be-boton be-boton--secundario">
-              Armar la lámina
-              <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-            </Enlace>
+    <>
+      <div ref={cajon} className="be-toma-cajon">
+        <Ventana
+          titulo={`Toma del ${elDiaCivil(toma.dia, hoy)}`}
+          bajada={antes ? 'Al lado de cada medida, cuánto cambió. Tocala para ver su historia.' : COPY_DESDE_EL_INICIO.primeraToma}
+          ancho="cajon"
+          enLaDireccion
+          queMuestra={toma.id}
+          alCerrar={mira.cerrar}
+          pie={
+            <div className="be-toma__pie">
+              {antes ? (
+                <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(antes.id)}>
+                  <Icono nombre="izquierda" tamano={18} />
+                  <span className="visualmente-oculto">La toma anterior, del </span>
+                  {elDiaCivil(antes.dia, hoy)}
+                </button>
+              ) : null}
+              {despues ? (
+                <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(despues.id)}>
+                  <span className="visualmente-oculto">La toma que sigue, del </span>
+                  {elDiaCivil(despues.dia, hoy)}
+                  <Icono nombre="derecha" tamano={18} />
+                </button>
+              ) : null}
+              <Enlace href={hrefDeLaLamina(id, toma.id)} className="be-boton be-boton--secundario">
+                Armar la lámina
+                <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
+              </Enlace>
+            </div>
+          }
+        >
+          {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el detalle de esta toma')} reintentar={() => releer()} /> : null}
+          {lectura.tipo === 'lista' && lectura.sinActualizar ? <Falla texto="No se pudo volver a leer la toma: lo que se ve es de antes." reintentar={enSilencio} /> : null}
+          <Novedad dice={novedad?.de === deQuien ? novedad.dice : null} />
+          <div className="be-toma" data-con-medida={laElegida ? '' : undefined}>
+            <div className="be-toma__medidas">
+              {hayQueElegir ? (
+                <Segmento<Contra>
+                  etiqueta="Con cuál se compara"
+                  valor={contra}
+                  opciones={[
+                    { valor: 'anterior', texto: `Con la del ${elDiaCivil(antes.dia, hoy)}` },
+                    { valor: 'primera', texto: `Con la primera, ${elDiaCivil(primera.dia, hoy)}` },
+                  ]}
+                  alElegir={setContra}
+                />
+              ) : null}
+              {FAMILIAS.filter((f) => renglones.some((r) => r.familia === f)).map((f) => (
+                <section key={f} aria-label={FAMILIA[f]}>
+                  <h3>{FAMILIA[f]}</h3>
+                  <ul>
+                    {renglones
+                      .filter((r) => r.familia === f)
+                      .map((r) => (
+                        <li key={r.id}>
+                          <UnRenglon renglon={r} tomas={leido.tomas} toma={toma} contra={antes ? contra : null} elegida={r.clave === laElegida} alTocar={() => abrir(toma.id, r.clave === laElegida ? null : r.clave)} />
+                        </li>
+                      ))}
+                  </ul>
+                </section>
+              ))}
+              {antes ? (
+                <p className="be-nota be-antropo__clave">
+                  La flecha dice para dónde fue: <LaClaveDelCambio />
+                </p>
+              ) : null}
+              <p className="be-nota">{COPY_DESDE_EL_INICIO.sinErrorDeMedicion}</p>
+            </div>
+            <div className="be-toma__lado">
+              {laElegida ? (
+                <LaMedida key={laElegida} clave={laElegida} medida={suya} renglones={renglones.filter((r) => r.clave === laElegida)} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} leido={leido} alAbrir={abrir} alCambiar={setPorCambiar} />
+              ) : (
+                <LaTomaEntera leido={leido} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} calculados={calculados} contra={contra} mira={mira} alAbrir={abrir} />
+              )}
+            </div>
           </div>
-        }
-      >
-        {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el detalle de esta toma')} reintentar={() => releer()} /> : null}
-        <div className="be-toma" data-con-medida={laElegida ? '' : undefined}>
-          <div className="be-toma__medidas">
-            {hayQueElegir ? (
-              <Segmento<Contra>
-                etiqueta="Con cuál se compara"
-                valor={contra}
-                opciones={[
-                  { valor: 'anterior', texto: `Con la del ${elDiaCivil(antes.dia, hoy)}` },
-                  { valor: 'primera', texto: `Con la primera, ${elDiaCivil(primera.dia, hoy)}` },
-                ]}
-                alElegir={setContra}
-              />
-            ) : null}
-            {FAMILIAS.filter((f) => renglones.some((r) => r.familia === f)).map((f) => (
-              <section key={f} aria-label={FAMILIA[f]}>
-                <h3>{FAMILIA[f]}</h3>
-                <ul>
-                  {renglones
-                    .filter((r) => r.familia === f)
-                    .map((r) => (
-                      <li key={r.id}>
-                        <UnRenglon renglon={r} tomas={leido.tomas} toma={toma} contra={antes ? contra : null} elegida={r.clave === laElegida} alTocar={() => abrir(toma.id, r.clave === laElegida ? null : r.clave)} />
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            ))}
-            {antes ? (
-              <p className="be-nota be-antropo__clave">
-                La flecha dice para dónde fue: <LaClaveDelCambio />
-              </p>
-            ) : null}
-            <p className="be-nota">{COPY_DESDE_EL_INICIO.sinErrorDeMedicion}</p>
-          </div>
-          <div className="be-toma__lado">
-            {laElegida ? (
-              <LaMedida key={laElegida} clave={laElegida} medida={suya} renglones={renglones.filter((r) => r.clave === laElegida)} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} leido={leido} alAbrir={abrir} />
-            ) : (
-              <LaTomaEntera leido={leido} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} calculados={calculados} contra={contra} mira={mira} alAbrir={abrir} />
-            )}
-          </div>
-        </div>
-      </Ventana>
-    </div>
+        </Ventana>
+      </div>
+      {/* Al lado del cajón y no adentro: es otra ventana, con sus medidas. Con otra medida a la vista no tiene de qué hablar. */}
+      {porCambiar && suMedicion && porCambiar.medicion.metric === elegida ? <CambiarMedida loQue={{ ...porCambiar, medicion: suMedicion }} releer={releerTodo} alQuedar={alQuedar} alCerrar={() => setPorCambiar(null)} /> : null}
+    </>
   );
 }
 

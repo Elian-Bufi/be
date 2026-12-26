@@ -238,6 +238,9 @@
 }
 
 .be-toma-medida__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
   margin-top: 0.875rem;
 }
 
@@ -269,7 +272,7 @@
   font-size: 0.875rem;
 }
 
-.be-toma-medida__cambiaron s {
+.be-toma-medida__cambiaron :is(s, small) {
   color: var(--tenue);
 }
 
@@ -387,6 +390,32 @@
 
 .be-toma__lado > .be-parte > p {
   margin: 0;
+}
+
+/* ─── Corregir o anular una medida ───────────────────────────────────────────────────────────── */
+
+.be-toma-campo {
+  max-width: 11rem;
+}
+
+.be-toma-campo > p {
+  width: max-content;
+  max-width: min(27rem, calc(100vw - 5rem));
+}
+
+.be-toma-cambiar__antes {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-toma-cambiar__calculos strong {
+  font-weight: 500;
+}
+
+.be-toma-cambiar__motivo {
+  display: grid;
+  gap: 0.5rem;
 }
 
 /* ─── Las fotos de esos días ─────────────────────────────────────────────────────────────────── */

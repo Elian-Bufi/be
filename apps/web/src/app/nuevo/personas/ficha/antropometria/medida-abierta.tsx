@@ -5,21 +5,19 @@
  * calcula, con qué método y con qué datos se hizo.
  * - **Nada se borra.** Una medida corregida muestra el valor que rige y, debajo, el que se tomó; una anulada dice por qué. Los cálculos
  *   que dependían de ella se rehacen o quedan sin efecto, y también se dice.
- * - Corregir y anular se hacen todavía en la versión anterior.
+ * - Corregir y anular se hacen en una ventana encima (`cambiar-medida.tsx`), que abre quien muestra la toma.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, loQueCambio, type EvaluacionAntropometricaApi, type Medicion } from '@be/domain';
 import { useEffect, useRef } from 'react';
-import { Enlace } from '../../../../../components/enlace';
-import { Icono } from '../../../../../components/icono';
 import { useLosCalculos } from '../../../datos/antropometria';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Parte } from '../../../piezas/parte';
 import { useMedida } from '../../../piezas/usar-medida';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { SuBalanza } from './balanza';
 import { SusValores } from './en-numeros';
-import { cambio, comoSeLlama, elAnterior, elEje, elValor, enEseTiempo, enLaToma, entre, hrefParaCorregir, type Medida, type Toma } from './lectura';
+import type { PorCambiar } from './cambiar-medida';
+import { cambio, comoSeLlama, elAnterior, elEje, elValor, enEseTiempo, enLaToma, entre, type Medida, type Toma } from './lectura';
 import { conLaDel, conQueSeCalculo, losQueLaUsan, suHistoria, type Renglon } from './lectura-de-la-toma';
 import { Linea } from './linea';
 import type { LoLeido } from './usar-lo-leido';
@@ -33,6 +31,7 @@ export function LaMedida({
   cargando,
   leido,
   alAbrir,
+  alCambiar,
 }: {
   clave: string;
   /** Su serie. `null` si no se sigue en el tiempo: la edad, o lo que ya no vale en ninguna toma. */
@@ -44,8 +43,9 @@ export function LaMedida({
   cargando: boolean;
   leido: LoLeido;
   alAbrir: (toma: string, medida: string | null) => void;
+  /** Corregir o anular una de sus mediciones. */
+  alCambiar: (loQue: PorCambiar) => void;
 }) {
-  const { id } = useFicha();
   const cabeza = useRef<HTMLDivElement>(null);
   // En una sola columna queda arriba de la lista: que se vea. Con dos columnas ya está a la vista y no se corre nada.
   // Entre llaves: en los navegadores nuevos correr la página devuelve una promesa, y un efecto que la devuelve rompe la pantalla al irse.
@@ -59,6 +59,7 @@ export function LaMedida({
   };
   const mediciones = (detalle?.measurements ?? []).filter((m) => m.metric === clave);
   const calculada = conQueSeCalculo(detalle, clave);
+  const antes = medida ? elAnterior(medida, toma.id) : null;
   return (
     <>
       <div ref={cabeza} className="be-toma-medida__cabeza">
@@ -81,20 +82,15 @@ export function LaMedida({
         </Parte>
       ) : null}
       {mediciones.map((m, i) => (
-        <SuHistoria key={m.measurementId} medicion={m} detalle={detalle!} cual={mediciones.length > 1 ? i + 1 : null} />
+        <SuHistoria
+          key={m.measurementId}
+          medicion={m}
+          detalle={detalle!}
+          cual={mediciones.length > 1 ? i + 1 : null}
+          alCambiar={(que, laUsan) => alCambiar({ que, medicion: m, antes: antes?.valor ?? null, laUsan })}
+        />
       ))}
-      {mediciones.length > 0 ? (
-        // Lo anulado no se vuelve a tocar: queda como está, con su motivo.
-        mediciones.some((m) => m.annulment === null) ? (
-          <div className="be-toma-medida__acciones">
-            <Enlace href={hrefParaCorregir(id, toma.id)} className="be-boton be-boton--secundario">
-              Corregir o anular
-              <Icono nombre="abrir" tamano={15} />
-              <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-            </Enlace>
-          </div>
-        ) : null
-      ) : cargando ? (
+      {mediciones.length === 0 && cargando ? (
         <span className="be-espera be-toma__espera" role="status">
           <span className="visualmente-oculto">Leyendo su historia…</span>
         </span>
@@ -156,10 +152,12 @@ function CuantoDio({ medida: m, toma, leido }: { medida: Medida; toma: Toma; lei
 
 // ─── Su historia ──────────────────────────────────────────────────────────────────────────────
 
-function SuHistoria({ medicion: m, detalle, cual }: { medicion: Medicion; detalle: EvaluacionAntropometricaApi; cual: number | null }) {
+function SuHistoria({ medicion: m, detalle, cual, alCambiar }: { medicion: Medicion; detalle: EvaluacionAntropometricaApi; cual: number | null; alCambiar: (que: 'corregir' | 'anular', laUsan: readonly string[]) => void }) {
   const { identidadId, hoy, zona } = useFicha();
   const laUsan = losQueLaUsan(detalle, m.measurementId);
   const cambiada = m.corrections.length > 0 || m.annulment !== null;
+  const cambiar = (que: 'corregir' | 'anular') => alCambiar(que, [...new Set(laUsan.map((r) => r.nombre))]);
+  const deCual = cual === null ? null : <span className="visualmente-oculto"> el valor {cual}</span>;
   return (
     <>
       {laUsan.length > 0 ? (
@@ -189,7 +187,18 @@ function SuHistoria({ medicion: m, detalle, cual }: { medicion: Medicion; detall
             </li>
           ))}
         </ol>
-        {cambiada ? <LoQueCambio medicion={m} /> : null}
+        {/* Con otra corrección, los cálculos son otros: se vuelven a leer. */}
+        {cambiada ? <LoQueCambio key={`${m.corrections.length}-${m.condition}`} medicion={m} /> : null}
+        {m.annulment === null ? (
+          <div className="be-toma-medida__acciones">
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => cambiar('corregir')}>
+              Corregir{deCual}
+            </button>
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => cambiar('anular')}>
+              Anular{deCual}
+            </button>
+          </div>
+        ) : null}
       </Parte>
     </>
   );
@@ -219,16 +228,23 @@ function LoQueCambio({ medicion: m }: { medicion: Medicion }) {
         {recalculados.map((r) => (
           <li key={r.corridaId}>
             {r.metodo}
-            <span>
-              <s>
-                <span className="visualmente-oculto">antes </span>
-                {r.antes}
-              </s>{' '}
-              <strong>
-                <span className="visualmente-oculto">ahora </span>
-                {r.ahora}
-              </strong>
-            </span>
+            {/* Con sus decimales puede dar igual: tachar un número para escribir el mismo no dice nada. */}
+            {r.antes === r.ahora ? (
+              <span>
+                <strong>{r.ahora}</strong> <small>da lo mismo</small>
+              </span>
+            ) : (
+              <span>
+                <s>
+                  <span className="visualmente-oculto">antes </span>
+                  {r.antes}
+                </s>{' '}
+                <strong>
+                  <span className="visualmente-oculto">ahora </span>
+                  {r.ahora}
+                </strong>
+              </span>
+            )}
           </li>
         ))}
         {sinRecalcular.map((r) => (

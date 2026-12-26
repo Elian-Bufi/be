@@ -3,7 +3,7 @@
 /**
  * Antropometría, adentro de la ficha: cómo viene, las tomas y sus medidas, y las fotos. Lee una vez y elige qué se mira
  * (`?vista=`); una toma abierta (`&toma=`) va en un cajón encima de cualquiera de las vistas.
- * - **Los cálculos** (`?vista=calculos`), la toma nueva, corregir y la lámina se hacen todavía en la versión anterior.
+ * - **Los cálculos** (`?vista=calculos`), la toma nueva y la lámina se hacen todavía en la versión anterior.
  * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran, dos el mismo día.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
@@ -53,7 +53,7 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
   const { vista } = mira.filtros;
   // Las fotos no dependen de las tomas: se ven aunque no haya ninguna, o aunque no se hayan podido leer.
   if (vista === 'fotos') {
-    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir } : null;
+    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, releer: releerLoMedido } : null;
     return (
       <div className="be-antropo">
         <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
@@ -63,7 +63,7 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
   }
   if (medido.lectura.tipo === 'falla') return <Falla texto={textoDelPorQue(medido.lectura.motivo, 'sus tomas')} reintentar={medido.releer} />;
   if (!ordenado) return <QueViene />;
-  const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir };
+  const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir, releer: releerLoMedido };
   const abierta = mira.abierto;
   return (
     <div className="be-antropo">

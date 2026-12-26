@@ -35,6 +35,8 @@ export interface LoLeido {
   readonly conFotos: ReadonlyMap<string, ChequeoDelComparador>;
   readonly figura: SexoDeLaLamina;
   readonly alElegirFigura: (sexo: SexoDeLaLamina) => void;
+  /** Volver a leer las tomas sin taparlas: después de corregir algo. */
+  readonly releer: () => void;
 }
 
 const lasDeCadaToma = (tomas: readonly Toma[], chequeos: readonly ChequeoDelComparador[]): ReadonlyMap<string, ChequeoDelComparador> =>
@@ -65,7 +67,7 @@ export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
   return { figura: elegida ?? figuraDelSexo(declaro) ?? (declaro === null ? deLosMetodos : null) ?? antes ?? FIGURA_POR_OMISION, elegir };
 }
 
-export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, zona: string): Omit<LoLeido, 'figura' | 'alElegirFigura'> | null {
+export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, zona: string): Omit<LoLeido, 'figura' | 'alElegirFigura' | 'releer'> | null {
   const deLasTomas = useMemo(() => {
     if (!medido) return null;
     const tomas = lasTomas(medido.tomas, zona);
