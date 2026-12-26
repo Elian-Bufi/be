@@ -24,6 +24,7 @@ import {
   type VersionDeObjetivoDeEntrenamiento,
   type VersionDelPlanLeida,
 } from '@be/domain';
+import { parteEnPalabras } from '../../../../pro/advisees/nutrition/calculador-del-objetivo';
 import { hrefDeFicha, vistaDe, PESTANAS } from '../rutas';
 import { AREA } from '../../lectura';
 import { elDiaCorto, elDiaLargo, type Tramo } from './tiempo';
@@ -143,7 +144,8 @@ export interface VersionDelObjetivo {
 const porInstante = (a: VersionDelObjetivo, b: VersionDelObjetivo): number => b.instante.localeCompare(a.instante);
 const enKcal = (kcal: number): string => `${numero(kcal)}${JUNTO}kcal por día`;
 type Macro = VersionDeObjetivo['macronutrientDistribution']['protein'];
-const unMacro = (nombre: string, m: Macro) => ({ nombre, dice: m.unit === 'g/day' ? `${numero(m.value, 1)}${JUNTO}g` : `${numero(m.value * 100, 1)}${JUNTO}% de las kcal` });
+/** Un porcentaje va siempre con su base: es una parte de las kcal que se indicaron. */
+const unMacro = (nombre: string, m: Macro, kcal: number) => ({ nombre, dice: m.unit === 'g/day' ? `${numero(m.value, 1)}${JUNTO}g` : parteEnPalabras(m.value * 100, kcal) });
 
 export const deLosObjetivosDeComidas = (objetivos: readonly VersionDeObjetivo[], zona: string): VersionDelObjetivo[] =>
   objetivos
@@ -154,7 +156,7 @@ export const deLosObjetivosDeComidas = (objetivos: readonly VersionDeObjetivo[],
       instante: o.effectiveFrom,
       vigente: o.isEffective,
       dice: enKcal(o.estimatedEnergyRequirement.value),
-      reparto: [unMacro('Proteínas', m.protein), unMacro('Carbohidratos', m.carbohydrate), unMacro('Grasas', m.fat)],
+      reparto: [unMacro('Proteínas', m.protein, o.estimatedEnergyRequirement.value), unMacro('Carbohidratos', m.carbohydrate, o.estimatedEnergyRequirement.value), unMacro('Grasas', m.fat, o.estimatedEnergyRequirement.value)],
       kcal: o.estimatedEnergyRequirement.value,
       porQue: o.rationale.trim(),
     }))

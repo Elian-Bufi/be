@@ -81,8 +81,6 @@ export function bandaDe(eje: Eje, desde: string, hasta: string): { readonly de: 
   const n = (dia: string): number => Math.min(Math.max(diasEntreFechas(eje.desde, dia), 0), eje.dias);
   return { de: (n(desde) / eje.dias) * 100, a: (n(sumarDias(hasta, 1)) / eje.dias) * 100 };
 }
-/** El día que está en ese lugar del eje, de 0 a 1. */
-export const diaEn = (eje: Eje, parte: number): string => sumarDias(eje.desde, Math.min(eje.dias - 1, Math.max(0, Math.floor(parte * eje.dias))));
 
 /**
  * De unos lugares en orden, los mismos, corridos lo justo para que entre uno y otro haya al menos `minimo`. Cada grupo que se

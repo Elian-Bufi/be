@@ -682,7 +682,7 @@
   padding: 0.25rem 0.75rem 0.25rem 0;
   font-weight: 500;
   text-align: start;
-  white-space: nowrap;
+  vertical-align: top;
 }
 
 .be-rev-reparto th,
@@ -881,7 +881,8 @@
   grid-area: 2 / 2;
 }
 
-.be-rev-carril__dibujo :is(.be-rev-dibujo, .be-espera) {
+.be-rev-carril__dibujo .be-rev-dibujo,
+.be-rev-carril__dibujo > .be-espera {
   position: absolute;
   inset: 0;
 }
