@@ -1,6 +1,5 @@
-import type { FichaVisualDeEjercicio, SesionConObjetivos } from '@be/domain';
+import { enumerarZonas, type FichaVisualDeEjercicio, type SesionConObjetivos } from '@be/domain';
 import { describe, expect, test } from '@jest/globals';
-import { enumerarMusculos } from '../enumerar';
 import { lineaDeLaSesion } from './textos';
 
 const p = (exerciseId: string, series: number, calentamiento = 0) => ({ exerciseId, sets: [...Array(calentamiento).fill({ setKind: 'WARM_UP' }), ...Array(series).fill({})] });
@@ -25,7 +24,7 @@ describe('el renglón que resume la sesión', () => {
 });
 
 test('la «y» pasa a «e» delante de «i», en minúscula y en mayúscula, y solo ahí', () => {
-  expect(enumerarMusculos(['Glúteos', 'Isquiotibiales'])).toBe('Glúteos e Isquiotibiales');
-  expect(enumerarMusculos(['Isquiotibiales', 'Glúteos'])).toBe('Isquiotibiales y Glúteos');
-  expect(enumerarMusculos(['Pectoral', 'Deltoides', 'Tríceps'])).toBe('Pectoral, Deltoides y Tríceps');
+  expect(enumerarZonas(['Glúteos', 'Isquiotibiales'])).toBe('Glúteos e Isquiotibiales');
+  expect(enumerarZonas(['Isquiotibiales', 'Glúteos'])).toBe('Isquiotibiales y Glúteos');
+  expect(enumerarZonas(['Pectoral', 'Deltoides', 'Tríceps'])).toBe('Pectoral, Deltoides y Tríceps');
 });

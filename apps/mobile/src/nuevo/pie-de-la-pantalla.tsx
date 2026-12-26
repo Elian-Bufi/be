@@ -29,6 +29,8 @@ export interface BotonDelPie {
 export interface PieDeLaPantalla {
   /** Una línea arriba de los botones. */
   readonly nota?: string | null;
+  /** La nota dice por qué no se pudo: va en rojo y el lector la anuncia. */
+  readonly conError?: boolean;
   /** De izquierda a derecha; el último es el principal. */
   readonly botones: readonly BotonDelPie[];
 }
@@ -94,7 +96,7 @@ export function PieDeLaPantallaEnLaBarra({ publicado, conTeclado, alMedir }: { r
       style={[estilos.pie, compu && estilos.pieEnLaCompu, { paddingBottom: (conTeclado ? 0 : insets.bottom) + (compu ? ESPACIO.normal : 10) }]}
     >
       {pie.nota ? (
-        <Texto clase="nota" color="tenue" style={compu ? estilos.enLaCompu : estilos.nota} accessibilityLiveRegion="polite">
+        <Texto clase="nota" color={pie.conError ? 'error' : 'tenue'} style={compu ? estilos.enLaCompu : estilos.nota} accessibilityLiveRegion="polite" accessibilityRole={pie.conError ? 'alert' : undefined}>
           {pie.nota}
         </Texto>
       ) : null}

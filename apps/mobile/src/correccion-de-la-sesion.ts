@@ -46,7 +46,7 @@ import {
 } from '@be/domain';
 import { cardioDeLaPrescripcion, leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
 import { esfuerzoEnLaFrase, esfuerzoParaEditar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
-import { ANCHO_DE_LA_CASILLA, FILA_VACIA, hayAlgoEscrito, leerFila, MAXIMO_DE_SERIES, origenesDeLaSerie, serieAlTildar, textoDeTiempo, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita, type Unidad } from './series-de-la-sesion';
+import { ANCHO_DE_LA_CASILLA, FILA_VACIA, hayAlgoEscrito, leerFila, MAXIMO_DE_SERIES, origenesDeLaSerie, puedeRegistrar, serieAlTildar, sinNumerosEnElPlan, textoDeTiempo, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita, type Unidad } from './series-de-la-sesion';
 
 export type Condicion = 'COMPLETED' | 'COMPLETED_WITH_DEVIATION' | 'NOT_COMPLETED';
 
@@ -505,13 +505,14 @@ export function origenesAlReescribir(nueva: SerieEjecutadaApi, antes: SerieEjecu
  * se lee como la casilla de la sesión: tildada sin escribir nada, con lo planificado de esa serie; con algo escrito, lo
  * escrito y, en lo que quedó vacío, lo planificado que se veía en gris (lo que se ve es lo que viaja).
  */
-function serieDeLaFila(f: FilaEnCorreccion): { readonly serie: SerieEjecutadaApi | null; readonly errores: ErroresDeFila | null } {
+export function serieDeLaFila(f: FilaEnCorreccion): { readonly serie: SerieEjecutadaApi | null; readonly errores: ErroresDeFila | null } {
   if (f.quitada) return { serie: null, errores: null };
   if (f.origen !== 'registrada') {
     if (!hayAlgoEscrito(f.escrita) && !f.tildada) return { serie: null, errores: null };
     const alTildar = serieAlTildar(f.escrita, f.objetivo, f.setIndex, f.unidad, f.tipo, f.notacion, !f.sinEsfuerzo);
     return alTildar.ok ? { serie: alTildar.serie, errores: null } : { serie: null, errores: alTildar.errores };
   }
+  if (f.antes && registradaPorTiempo(f) && !puedeRegistrar(f.escrita)) return serieDelTiempo(f, f.antes);
   const lectura = leerFila(f.escrita, f.setIndex, f.unidad, f.notacion);
   if (!lectura.ok) {
     // Una registrada vaciada no se borra en silencio: se quita, o se le anota un dato.
@@ -531,6 +532,30 @@ function serieDeLaFila(f: FilaEnCorreccion): { readonly serie: SerieEjecutadaApi
     ...(f.tipo === 'WARM_UP' ? { setKind: 'WARM_UP' as const } : {}),
   };
   return { serie, errores: null };
+}
+
+/** Una registrada con cuánto duró, sin carga ni repeticiones: la plancha (DL-223). */
+export const registradaPorTiempo = (f: Pick<FilaEnCorreccion, 'antes'>): boolean => f.antes !== null && f.antes.load === null && f.antes.completedRepetitions === null && (f.antes.durationSeconds ?? 0) > 0;
+
+/** Si de esta serie se anota cuánto duró: se registró así, o el plan no le pide carga ni repeticiones. */
+export const vaPorTiempoEnLaCorreccion = (f: Pick<FilaEnCorreccion, 'antes' | 'objetivo' | 'origen'>): boolean => registradaPorTiempo(f) || (f.origen === 'planificada' && f.objetivo !== null && sinNumerosEnElPlan(f.objetivo));
+
+/**
+ * La serie por tiempo que se corrige: sin tocarla vuelve tal cual, con lo escrito cambia cuánto duró o su esfuerzo. No tener
+ * carga ni repeticiones no es un dato que falte: antes impedía corregir cualquier otra cosa de la sesión.
+ */
+function serieDelTiempo(f: FilaEnCorreccion, antes: SerieEjecutadaApi): { readonly serie: SerieEjecutadaApi | null; readonly errores: ErroresDeFila | null } {
+  const tiempo = f.escrita.tiempo === undefined ? null : leerLaDuracionDelCardio(f.escrita.tiempo);
+  if (tiempo && !tiempo.ok) return { serie: null, errores: { tiempo: tiempo.error } };
+  // El esfuerzo se lee como en las demás; la carga de esta lectura no se usa.
+  const esfuerzo = leerFila({ ...f.escrita, carga: '0', repeticiones: '' }, f.setIndex, f.unidad, f.notacion);
+  if (!esfuerzo.ok) return { serie: null, errores: esfuerzo.errores };
+  const durationSeconds = tiempo ? tiempo.segundos : antes.durationSeconds;
+  const rir = esfuerzo.serie.rir;
+  if (durationSeconds === antes.durationSeconds && rir === antes.rir) return { serie: antes, errores: null };
+  const fieldOrigins = origenesAlReescribir({ ...antes, rir }, antes);
+  const { fieldOrigins: _anteriores, ...resto } = antes;
+  return { serie: { ...resto, rir, recordedAs: 'TYPED', durationSeconds, ...(fieldOrigins ? { fieldOrigins } : {}) }, errores: null };
 }
 
 /**
@@ -692,8 +717,8 @@ export type EstadoDeLaFila = 'igual' | 'cambiada' | 'quitada' | 'sumada' | 'vaci
 export function estadoDeLaFila(f: FilaEnCorreccion): EstadoDeLaFila {
   if (f.origen !== 'registrada') return !f.quitada && (f.tildada || hayAlgoEscrito(f.escrita)) ? 'sumada' : 'vacia';
   if (f.quitada) return 'quitada';
-  const lectura = leerFila(f.escrita, f.setIndex, f.unidad, f.notacion);
-  return lectura.ok && f.antes && mismosValores(lectura.serie, f.antes) ? 'igual' : 'cambiada';
+  // Lo que no cambió vuelve tal cual: es la misma serie.
+  return f.antes !== null && serieDeLaFila(f).serie === f.antes ? 'igual' : 'cambiada';
 }
 
 /** Si la casilla de la fila va tildada: lo que viaja en la corrección (lo registrado que queda y lo que se suma). */
