@@ -24,12 +24,14 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
     const caja = tabla.current?.parentElement;
     if (caja) caja.scrollLeft = caja.scrollWidth;
   }, []);
+  // Con una sola toma no hay desde cuándo: la columna diría lo mismo en cada fila.
+  const seCompara = tomas.length > 1;
   const hay = { corregidas: medidas.some((m) => m.puntos.some((p) => p.corregido)), deOtraManera: medidas.some((m) => m.deOtraManera.length > 0), reportadas: medidas.some((m) => m.puntos.some((p) => p.reportado)) };
   return (
     <>
       <Corre nombre="La tabla de sus tomas">
-        <table ref={tabla} className="be-antropo-tabla">
-          <caption className="visualmente-oculto">Cada medida en cada toma. En la última columna, cuánto cambió desde la primera.</caption>
+        <table ref={tabla} className="be-antropo-tabla" data-una={seCompara ? undefined : ''}>
+          <caption className="visualmente-oculto">Cada medida en cada toma.{seCompara ? ' En la última columna, cuánto cambió desde la primera.' : ''}</caption>
           <thead>
             <tr>
               <th scope="col">Medida</th>
@@ -44,9 +46,11 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
                   </button>
                 </th>
               ))}
-              <th scope="col" className="be-antropo-tabla__cambio">
-                Desde la primera
-              </th>
+              {seCompara ? (
+                <th scope="col" className="be-antropo-tabla__cambio">
+                  Desde la primera
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -66,16 +70,18 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
                   {tomas.map((t) => (
                     <Celda key={t.id} medida={m} toma={t} />
                   ))}
-                  <td className="be-antropo-tabla__cambio">
-                    {c ? (
-                      <>
-                        <ElCambio medida={m} cambio={c} />
-                        <span className="visualmente-oculto"> que el {elDiaCivil(c.de.dia, hoy)}</span>
-                      </>
-                    ) : (
-                      <small>una sola toma</small>
-                    )}
-                  </td>
+                  {seCompara ? (
+                    <td className="be-antropo-tabla__cambio">
+                      {c ? (
+                        <>
+                          <ElCambio medida={m} cambio={c} />
+                          <span className="visualmente-oculto"> que el {elDiaCivil(c.de.dia, hoy)}</span>
+                        </>
+                      ) : (
+                        <small>una sola toma</small>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}

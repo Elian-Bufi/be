@@ -304,6 +304,8 @@ test('qué dos fotos se comparan: la primera con la última, y lo que pide la di
   assert.deepEqual(F.alCambiarUna(comparo, 'antes', 'd'), { antes: 'c', despues: 'd' }, 'si se cruzan, se dan vuelta');
   assert.deepEqual(F.alCambiarUna(comparo, 'antes', 'c'), { antes: 'b', despues: 'c' }, 'nunca la misma dos veces');
   assert.deepEqual(F.alElegirUna(comparo, 'a'), { antes: 'a', despues: 'c' });
+  const [a, , c, d] = CHEQUEOS;
+  assert.deepEqual([F.elParDe(CHEQUEOS, c), F.elParDe([d, c, a], a)], [{ antes: 'a', despues: 'c' }, { antes: 'a', despues: 'd' }], 'desde una toma: contra el primero, y el primero contra el último');
 });
 
 test('una foto va con la toma más cercana, hasta una semana', () => {
@@ -325,6 +327,11 @@ test('ampliada se corre sin que se le vea el borde, y entera no se mueve', () =>
   assert.deepEqual(F.correr(dos, 90, -90), { cuanto: 2, x: 25, y: -25 });
   assert.equal(F.ampliar(dos, 9).cuanto, F.HASTA_CUANTO);
   assert.deepEqual(F.ampliar(F.correr(dos, 90, 0), 0.1), F.ENTERA, 'al alejar, vuelve al medio');
+  // Lo que se señala queda donde estaba: a 30 a la derecha del medio y 20 arriba, antes y después de acercar.
+  const enPantalla = (a, x, y) => [(x + a.x) * a.cuanto, (y + a.y) * a.cuanto];
+  assert.deepEqual(enPantalla(F.ampliarAhi(F.ENTERA, 2, 30, -20), 30, -20), [30, -20]);
+  const otraVez = F.ampliarAhi(F.ampliarAhi(F.ENTERA, 2, 30, -20), 1.5, 30, -20);
+  enPantalla(otraVez, 30, -20).forEach((n, i) => assert.ok(Math.abs(n - [30, -20][i]) < 1e-9));
 });
 
 // ─── Lo que la pantalla no puede perder ───────────────────────────────────────────────────────

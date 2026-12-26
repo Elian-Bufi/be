@@ -41,7 +41,7 @@ export const paraLaFigura = (pares: readonly Par[], hoy: string): EnLaFigura[] =
 export function FiguraConMedidas({ sexo, medidas, elegida, alElegir }: { sexo: SexoDeLaLamina; medidas: readonly EnLaFigura[]; elegida: string | null; alElegir: (clave: string | null) => void }) {
   const [ref, { ancho, alto, rem }] = useMedida<HTMLDivElement>(true);
   const claves = medidas.map((m) => m.clave).join(' ');
-  const deCostado = Math.min(8.5 * rem, ancho * 0.31);
+  const deCostado = Math.min(8.5 * rem, ancho * 0.32);
   const deAlto = 2.75 * rem;
   const figura = useMemo(() => (ancho > 0 && alto > 0 ? conRotulos(sexo, claves ? claves.split(' ') : [], { ancho, alto, deCostado, deAlto }) : null), [sexo, claves, ancho, alto, deCostado, deAlto]);
   const suya = new Map(medidas.map((m) => [m.clave, m]));

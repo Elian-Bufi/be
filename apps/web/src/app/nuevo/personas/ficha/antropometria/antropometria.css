@@ -25,6 +25,16 @@
   padding-inline: 0.8125rem;
 }
 
+.be-antropo .be-redondo[aria-disabled='true'] {
+  border-color: var(--borde);
+  color: var(--tenue);
+  cursor: default;
+}
+
+.be-antropo .be-redondo[aria-disabled='true']:hover {
+  background: none;
+}
+
 .be-antropo__acciones {
   display: flex;
   flex-wrap: wrap;
@@ -353,6 +363,9 @@
   position: relative;
   min-width: 0;
   min-height: 22rem;
+  /* La imagen trae aire a los costados: en el teléfono ese aire no estira la página. */
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 
 .be-antropo-figura > img {
@@ -635,6 +648,11 @@
   border-collapse: separate;
   border-spacing: 0;
   font-variant-numeric: tabular-nums;
+}
+
+/* Con una sola toma, el valor al lado de su nombre y no en la otra punta. */
+.be-antropo-tabla[data-una] {
+  max-width: 30rem;
 }
 
 .be-antropo-tabla :is(th, td) {
@@ -964,6 +982,10 @@
     grid-template-columns: 8.25rem minmax(0, 1fr);
   }
 
+  .be-antropo-figura__rotulo {
+    padding-inline: 0.25rem;
+  }
+
   .be-antropo-tiempo {
     --renglon: 9.5rem minmax(0, 1fr) 5rem 5.75rem;
   }
@@ -1056,7 +1078,6 @@
   }
 
   .be-antropo-figura__rotulo {
-    padding-inline: 0.25rem;
     font-size: 0.75rem;
   }
 
@@ -1177,7 +1198,10 @@
   --debajo: 5rem;
 }
 
-.be-antropo-fotos__pose {
+.be-antropo-fotos__que {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
   margin-left: auto;
 }
 
@@ -1326,18 +1350,29 @@
   gap: 0.375rem;
 }
 
-.be-antropo-par__una {
-  position: relative;
-  flex: 0 1 calc(var(--alto-de-la-foto) * var(--forma));
+.be-antropo-par__caja {
+  flex: 0 1 calc(var(--alto-de-la-foto) * var(--forma) * var(--cuantas));
   min-width: 0;
 }
 
-.be-antropo-par[data-como='lado'] .be-antropo-par__una:first-child:not(:nth-last-child(2)) .be-antropo-marco {
+.be-antropo-par__fotos {
+  position: relative;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.be-antropo-par__una {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.be-antropo-par__una:has(+ .be-antropo-par__una) .be-antropo-marco {
   border-start-end-radius: 0.25rem;
   border-end-end-radius: 0.25rem;
 }
 
-.be-antropo-par[data-como='lado'] .be-antropo-par__una + .be-antropo-par__una .be-antropo-marco {
+.be-antropo-par__una + .be-antropo-par__una .be-antropo-marco {
   border-start-start-radius: 0.25rem;
   border-end-start-radius: 0.25rem;
 }
@@ -1372,6 +1407,90 @@
   align-content: start;
   gap: 0.25rem;
   margin-left: 0.25rem;
+}
+
+.be-antropo-par__ampliar > [aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--be-alta);
+}
+
+/* Una línea por las dos fotos. El borde del otro tono la deja ver sobre cualquier foto. */
+.be-antropo-regla {
+  position: absolute;
+  z-index: 1;
+  top: var(--en);
+  height: 2.5rem;
+  margin-top: -1.25rem;
+  cursor: ns-resize;
+  inset-inline: 0;
+  touch-action: none;
+}
+
+.be-antropo-regla::before {
+  position: absolute;
+  height: 2px;
+  background: var(--boton-fondo);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--boton-texto) 55%, transparent);
+  content: '';
+  inset: calc(50% - 1px) 0 auto;
+}
+
+.be-antropo-regla > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  translate: -50% -50%;
+}
+
+.be-antropo-regla:focus-visible {
+  outline: none;
+}
+
+.be-antropo-regla:focus-visible > span {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* ─── A pantalla entera ──────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-entera {
+  display: contents;
+}
+
+.be-antropo-entera > .be-ventana {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.be-antropo-entera .be-ventana__cabeza {
+  align-items: center;
+  padding-block: 0.625rem 0.5rem;
+}
+
+.be-antropo-entera .be-antropo-fotos {
+  --alto-de-la-foto: max(18rem, calc(100dvh - 5.25rem - var(--debajo)));
+}
+
+/* A la par del título: así las fotos se quedan con todo el alto. */
+@media (min-width: 60.01em) {
+  .be-antropo-entera .be-antropo__barra {
+    position: fixed;
+    top: 0.625rem;
+    left: 50%;
+    translate: -50%;
+  }
 }
 
 .be-antropo-cortina {
@@ -1495,12 +1614,18 @@
 
 .be-antropo-serie {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
+}
+
+/* Tan ancha como sus fotos: la línea de abajo tiene que caer justo debajo de cada una. */
+.be-antropo-serie__todas {
+  max-width: calc((var(--alto-de-la-foto) - 4rem) * var(--forma) * var(--cuantas) + (var(--cuantas) - 1) * 0.375rem);
 }
 
 .be-antropo-serie__fila {
   display: grid;
-  grid-template-columns: repeat(var(--cuantas), minmax(0, calc((var(--alto-de-la-foto) - 4rem) * var(--forma))));
+  grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
   gap: 0.375rem;
   margin: 0;
   padding: 0;
@@ -1548,9 +1673,26 @@
 }
 
 .be-antropo-serie__linea {
-  display: block;
+  position: relative;
+  height: 1.75rem;
+  margin-top: 0.375rem;
+}
+
+.be-antropo-serie__linea > svg {
+  position: absolute;
   width: 100%;
-  height: 2rem;
+  height: 100%;
+}
+
+.be-antropo-serie__linea > i {
+  position: absolute;
+  top: var(--arriba);
+  left: var(--en);
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--be-antropometria);
+  translate: -50% -50%;
 }
 
 .be-antropo-serie__pie,
@@ -1569,7 +1711,7 @@
 }
 
 .be-antropo-serie__una > .be-antropo-marco {
-  flex: 0 1 calc((var(--alto-de-la-foto) - 3.5rem) * var(--forma));
+  flex: 0 1 calc(var(--alto-de-la-foto) * var(--forma));
 }
 
 .be-antropo-serie__una > div:last-child {
@@ -1603,7 +1745,7 @@
 
 .be-antropo-fotos__lado {
   display: grid;
-  flex: 0 0 18.5rem;
+  flex: 0 0 20rem;
   align-content: start;
   gap: 0.75rem;
 }
@@ -1666,6 +1808,10 @@
   text-underline-offset: 0.25rem;
 }
 
+.be-antropo-fotos__tabla tbody th small {
+  white-space: nowrap;
+}
+
 .be-antropo-fotos__tabla small {
   color: var(--tenue);
   font-size: 0.8125rem;
@@ -1695,6 +1841,12 @@
   gap: 0.375rem;
   margin: 0;
   padding-left: 1rem;
+}
+
+@media (max-width: 84em) {
+  .be-antropo-fotos__lado {
+    flex-basis: 17.5rem;
+  }
 }
 
 @media (max-width: 68em) {
@@ -1738,7 +1890,7 @@
 }
 
 @media (max-width: 47.5em) {
-  .be-antropo-fotos__pose {
+  .be-antropo-fotos__que {
     margin-left: 0;
   }
 
@@ -1746,13 +1898,23 @@
     flex-wrap: wrap;
   }
 
-  .be-antropo-par[data-como='lado'] > .be-antropo-par__una {
-    flex: 1 1 40%;
+  /* Debajo: con las fotos chicas, arriba taparían la cara. */
+  .be-antropo-par__fotos {
+    margin-bottom: 3.125rem;
   }
 
   .be-antropo-par__fechas {
-    flex-wrap: wrap;
-    inset: 0.375rem 0.375rem auto;
+    inset: calc(100% + 0.375rem) 0 auto;
+  }
+
+  .be-antropo-par[data-como='lado'] .be-antropo-par__fechas {
+    justify-content: center;
+  }
+
+  .be-antropo-foto-fecha > button {
+    border-color: var(--be-borde-tocable);
+    background: none;
+    backdrop-filter: none;
   }
 
   .be-antropo-par__ampliar {

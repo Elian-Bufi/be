@@ -16,7 +16,7 @@ import { conVariables } from '../../../piezas/variables';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import type { VerFoto } from './comparar-fotos';
-import { conUnidad, elValor, enCuanto, enLaToma, laEscala, type Medida } from './lectura';
+import { conUnidad, enCuanto, enLaToma, laEscala, type Medida } from './lectura';
 import { laFotoDe, lasQueEntran, suToma, type LoQueSeCompara } from './lectura-de-las-fotos';
 import { UnaFoto } from './una-foto';
 import type { LoLeido } from './usar-lo-leido';
@@ -115,8 +115,8 @@ export function EnElTiempoLasFotos({
           </div>
         </div>
       ) : (
-        <>
-          <ol className="be-antropo-serie__fila" style={conVariables({ '--cuantas': String(visibles.length) })}>
+        <div className="be-antropo-serie__todas" style={conVariables({ '--cuantas': String(visibles.length) })}>
+          <ol className="be-antropo-serie__fila">
             {visibles.map((c, i) => (
               <li key={c.id}>
                 <button type="button" aria-pressed={c.id === antes?.id || c.id === despues?.id} onClick={() => alTocar(c.id)}>
@@ -131,15 +131,15 @@ export function EnElTiempoLasFotos({
             ))}
           </ol>
           {medida ? <Debajo medida={medida} valores={visibles.map((_, i) => valorDe(medida, leido, chequeos[desde + i]!))} /> : null}
-        </>
+        </div>
       )}
       <div className="be-antropo-serie__pie">
-        {hayAntes || hayDespues ? (
+        {!pasando && (hayAntes || hayDespues) ? (
           <span className="be-antropo-serie__tandas">
-            <button type="button" className="be-redondo" aria-label="Las de antes" {...siNoEspera(!hayAntes || pasando !== null, () => setCorridas(chequeos.length - visibles.length - Math.max(0, desde - visibles.length)))}>
+            <button type="button" className="be-redondo" aria-label="Las de antes" {...siNoEspera(!hayAntes, () => setCorridas(chequeos.length - visibles.length - Math.max(0, desde - visibles.length)))}>
               <Icono nombre="izquierda" />
             </button>
-            <button type="button" className="be-redondo" aria-label="Las que siguen" {...siNoEspera(!hayDespues || pasando !== null, () => setCorridas(Math.max(0, corridas - visibles.length)))}>
+            <button type="button" className="be-redondo" aria-label="Las que siguen" {...siNoEspera(!hayDespues, () => setCorridas(Math.max(0, corridas - visibles.length)))}>
               <Icono nombre="derecha" />
             </button>
           </span>
@@ -170,18 +170,21 @@ function valorDe(medida: Medida, leido: LoLeido | null, chequeo: LoQueSeCompara[
   return hay?.tipo === 'valor' ? hay.punto.valor : null;
 }
 
-/** La línea de la medida, con un punto debajo de cada foto. Una foto sin toma cerca corta la línea: ahí no hay un valor. */
+/** La línea de la medida, con su punto debajo de cada foto. Una foto sin toma cerca corta la línea: ahí no hay un valor. */
 function Debajo({ medida, valores }: { medida: Medida; valores: readonly (number | null)[] }) {
   const hay = valores.filter((v) => v !== null);
   if (hay.length < 2) return null;
   const { abajo, arriba } = laEscala(hay);
   const [x, y] = [(i: number) => ((i + 0.5) / valores.length) * 100, (v: number) => 24 - ((v - abajo) / (arriba - abajo || 1)) * 20];
   return (
-    <svg className="be-antropo-serie__linea" viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label={`${medida.nombre}: ${valores.map((v) => (v === null ? 'sin dato' : elValor(medida, v))).join(', ')}`}>
-      {valores.slice(1).map((v, i) => {
-        const antes = valores[i] ?? null;
-        return v === null || antes === null ? null : <line key={i} className="be-antropo-linea__tramo" x1={x(i)} y1={y(antes)} x2={x(i + 1)} y2={y(v)} />;
-      })}
-    </svg>
+    <div className="be-antropo-serie__linea" aria-hidden="true">
+      <svg viewBox="0 0 100 28" preserveAspectRatio="none">
+        {valores.slice(1).map((v, i) => {
+          const antes = valores[i] ?? null;
+          return v === null || antes === null ? null : <line key={i} className="be-antropo-linea__tramo" x1={x(i)} y1={y(antes)} x2={x(i + 1)} y2={y(v)} />;
+        })}
+      </svg>
+      {valores.map((v, i) => (v === null ? null : <i key={i} style={conVariables({ '--en': `${x(i)}%`, '--arriba': `${(y(v) / 28) * 100}%` })} />))}
+    </div>
   );
 }

@@ -47,6 +47,13 @@ export function alCambiarUna({ chequeos, antes, despues }: LoQueSeCompara, cual:
   return lugar(id) < lugar(otra.id) ? { antes: id, despues: otra.id } : { antes: otra.id, despues: id };
 }
 
+/** Al comparar un chequeo sin decir con cuál: contra el primero, que es desde donde se cuenta; y el primero, contra el último. */
+export function elParDe(chequeos: readonly ChequeoDelComparador[], chequeo: ChequeoDelComparador): { readonly antes: string | null; readonly despues: string | null } {
+  const enOrden = [...chequeos].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const [primero, ultimo] = [enOrden[0], enOrden[enOrden.length - 1]];
+  return primero?.id === chequeo.id ? { antes: chequeo.id, despues: ultimo?.id ?? null } : { antes: primero?.id ?? null, despues: chequeo.id };
+}
+
 /** Hasta cuántos días de diferencia una toma y una foto son «de esos días»: rara vez se hacen justo el mismo. */
 export const DE_ESOS_DIAS = 7;
 /** La más cercana a un día, si está cerca. A igual distancia, la primera. */
@@ -80,4 +87,10 @@ export function correr({ cuanto, x, y }: Ampliada, dx: number, dy: number): Ampl
   const adentro = (n: number): number => Math.min(borde, Math.max(-borde, n)) || 0;
   return { cuanto, x: adentro(x + dx), y: adentro(y + dy) };
 }
-export const ampliar = (a: Ampliada, por: number): Ampliada => correr({ ...a, cuanto: Math.min(HASTA_CUANTO, Math.max(1, a.cuanto * por)) }, 0, 0);
+export const ampliar = (a: Ampliada, por: number): Ampliada => ampliarAhi(a, por, 0, 0);
+/** Ampliar sin que se mueva lo que está en `x`, `y` —en centésimas del recuadro, desde el medio—: lo que se señala queda donde estaba. */
+export function ampliarAhi(a: Ampliada, por: number, x: number, y: number): Ampliada {
+  const cuanto = Math.min(HASTA_CUANTO, Math.max(1, a.cuanto * por));
+  const corre = 1 / cuanto - 1 / a.cuanto;
+  return correr({ ...a, cuanto }, x * corre, y * corre);
+}

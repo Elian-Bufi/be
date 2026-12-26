@@ -25,6 +25,7 @@ import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
 import { comoSeTomo, lasVecinas, losRenglones } from './lectura-de-la-toma';
+import { elParDe } from './lectura-de-las-fotos';
 import { LaMedida } from './medida-abierta';
 import { UnCalculo, UnRenglon, type Contra } from './renglon';
 import { UnaFoto } from './una-foto';
@@ -179,7 +180,7 @@ function LaTomaEntera({
           <p className="be-nota">No se pudo leer.</p>
         )}
       </Parte>
-      {chequeo ? <LasFotosDeEsosDias key={chequeo.id} chequeo={chequeo} mismoDia={chequeo.fecha === toma.dia} mira={mira} /> : null}
+      {chequeo ? <LasFotosDeEsosDias key={chequeo.id} chequeo={chequeo} todos={leido.fotos?.chequeos ?? []} mismoDia={chequeo.fecha === toma.dia} mira={mira} /> : null}
     </>
   );
 }
@@ -209,7 +210,7 @@ function useSeVe() {
   return [ref, seVio] as const;
 }
 
-function LasFotosDeEsosDias({ chequeo, mismoDia, mira }: { chequeo: ChequeoDelComparador; mismoDia: boolean; mira: QueSeMira }) {
+function LasFotosDeEsosDias({ chequeo, todos, mismoDia, mira }: { chequeo: ChequeoDelComparador; todos: readonly ChequeoDelComparador[]; mismoDia: boolean; mira: QueSeMira }) {
   const { token, sesionPerdida, id, hoy } = useFicha();
   const [ref, seVio] = useSeVe();
   const { foto, reintentar } = useLasFotos(token, id, seVio ? chequeo.fotos.map((f) => f.fotoId) : [], sesionPerdida);
@@ -220,9 +221,11 @@ function LasFotosDeEsosDias({ chequeo, mismoDia, mira }: { chequeo: ChequeoDelCo
           <UnaFoto key={f.fotoId} foto={foto(f.fotoId)} que={`${NOMBRE_DE_LA_POSE[f.pose]}, ${elDiaCivil(chequeo.fecha, hoy)}`} reintentar={reintentar} />
         ))}
       </div>
-      <Enlace href={hrefDeMirando({ ...mira.filtros, vista: 'fotos', medida: null })} className="be-boton be-boton--secundario be-boton--compacto">
-        Comparar sus fotos
-      </Enlace>
+      {todos.length > 1 ? (
+        <Enlace href={hrefDeMirando({ ...mira.filtros, vista: 'fotos', como: 'lado', medida: null, ...elParDe(todos, chequeo) })} className="be-boton be-boton--secundario be-boton--compacto">
+          Comparar sus fotos
+        </Enlace>
+      ) : null}
     </Parte>
   );
 }

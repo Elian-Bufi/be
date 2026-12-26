@@ -5,6 +5,7 @@
  * tres poses juntas. Al lado, cuánto daban sus medidas en esos días.
  * - **Con su permiso.** Si no hay ninguna para mostrar se dice eso, y no por qué: que no las comparta es asunto suyo.
  * - **Las medidas son las de la toma más cercana,** hasta a una semana de cada foto; con su fecha escrita. Si no hubo una, se dice.
+ * - **A pantalla entera** se ven las dos grandes, para mirarlas con la persona: sin las medidas ni el resto de la ficha.
  */
 import { COPY_FOTOS_DE_CHEQUEO, diasEntreChequeos, fechaCivil, NOMBRE_DE_LA_POSE } from '@be/domain';
 import { useCallback, useState } from 'react';
@@ -15,16 +16,18 @@ import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
 import type { EnElEstante } from '../../../datos/estante';
 import { Falla } from '../../../piezas/falla';
 import { Segmento } from '../../../piezas/segmento';
+import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { DosFotos, LasTresPoses } from './comparar-fotos';
+import { DosFotos, LasTresPoses, useManejo } from './comparar-fotos';
 import { EnElTiempoLasFotos } from './fotos-en-el-tiempo';
-import { deATomas, enLaToma, elValor, lasPrimeras, MANERA, MANERAS, SIN_DATO, sinResta, type Medida, type Toma } from './lectura';
+import { deATomas, enLaToma, elValor, lasPrimeras, MANERA, MANERAS, SIN_DATO, sinResta, type Manera, type Medida, type Toma } from './lectura';
 import { alCambiarUna, alElegirUna, laFotoDe, lasPoses, loQueSeCompara, suToma } from './lectura-de-las-fotos';
 import { ElCambio } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 const DICE = COPY_FOTOS_DE_CHEQUEO.comparar;
+const DE_A_DOS: readonly Manera[] = ['lado', 'cortina', 'fundido'];
 
 export function Fotos({ leido, lectura, releer, mira }: { leido: LoLeido | null; lectura: EnElEstante<LosChequeos, PorQueNo>; releer: () => void; mira: QueSeMira }) {
   if (lectura.tipo === 'cargando') {
@@ -55,6 +58,8 @@ function SusFotos({ datos, leido, mira }: { datos: LosChequeos; leido: LoLeido |
   const comparo = loQueSeCompara(datos.chequeos, filtros);
   const { pose, antes, despues } = comparo;
   const [enLaSerie, setEnLaSerie] = useState<readonly string[]>([]);
+  const [entera, setEntera] = useState(false);
+  const manejo = useManejo();
   const dos = [antes, despues];
   const mirando = como === 'tiempo' ? enLaSerie : (como === 'poses' ? poses : [pose]).flatMap((p) => dos.map((c) => laFotoDe(c, p)));
   const { foto, reintentar } = useLasFotos(token, id, mirando.filter((f): f is string => Boolean(f)), sesionPerdida);
@@ -63,12 +68,35 @@ function SusFotos({ datos, leido, mira }: { datos: LosChequeos; leido: LoLeido |
   const medidas = leido ? lasPrimeras(leido.medidas, null, 5) : [];
   const medida = medidas.find((m) => m.clave === filtros.medida) ?? medidas.find((m) => m.clave === 'perimetro-cintura') ?? medidas[0] ?? null;
   const dia = (f: string): string => elDiaCivil(f, hoy);
+  const maneras = (cuales: readonly Manera[]) => <Segmento etiqueta="Cómo mirarlas" valor={como} opciones={cuales.map((m) => ({ valor: m, texto: MANERA[m] }))} alElegir={(v) => filtrar((f) => ({ ...f, como: v }))} />;
+  const quePose = como !== 'poses' && poses.length > 1 ? <Segmento etiqueta="Qué pose" valor={pose} opciones={poses.map((p) => ({ valor: p, texto: NOMBRE_DE_LA_POSE[p] }))} alElegir={(v) => filtrar((f) => ({ ...f, pose: v }))} /> : null;
+  const deADos = como === 'tiempo' || como === 'poses' ? null : { como, comparo, foto, reintentar, manejo, alCambiar: (cual: 'antes' | 'despues', c: string) => filtrar((f) => ({ ...f, ...alCambiarUna(comparo, cual, c) })) };
   return (
     <div className="be-antropo-fotos" data-como={como}>
       <div className="be-antropo__barra">
-        <Segmento etiqueta="Cómo mirarlas" valor={como} opciones={MANERAS.map((m) => ({ valor: m, texto: MANERA[m] }))} alElegir={(v) => filtrar((f) => ({ ...f, como: v }))} />
-        {como !== 'poses' && poses.length > 1 ? <Segmento etiqueta="Qué pose" valor={pose} opciones={poses.map((p) => ({ valor: p, texto: NOMBRE_DE_LA_POSE[p] }))} alElegir={(v) => filtrar((f) => ({ ...f, pose: v }))} className="be-antropo-fotos__pose" /> : null}
+        {maneras(MANERAS)}
+        <div className="be-antropo-fotos__que">
+          {quePose}
+          {deADos ? (
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => setEntera(true)}>
+              Pantalla entera
+            </button>
+          ) : null}
+        </div>
       </div>
+      {entera && deADos ? (
+        <div className="be-antropo-entera">
+          <Ventana titulo="Sus fotos" ancho="grande" alCerrar={() => setEntera(false)}>
+            <div className="be-antropo-fotos" data-como={como}>
+              <div className="be-antropo__barra">
+                {maneras(DE_A_DOS)}
+                {quePose}
+              </div>
+              <DosFotos {...deADos} entera />
+            </div>
+          </Ventana>
+        </div>
+      ) : null}
       <div className="be-antropo-fotos__mesa">
         {como === 'tiempo' ? (
           <EnElTiempoLasFotos
@@ -96,7 +124,7 @@ function SusFotos({ datos, leido, mira }: { datos: LosChequeos; leido: LoLeido |
                 ))}
               </ol>
             ) : null}
-            {como === 'poses' ? <LasTresPoses comparo={comparo} poses={poses} foto={foto} reintentar={reintentar} /> : <DosFotos key={como} como={como} comparo={comparo} foto={foto} reintentar={reintentar} alCambiar={(cual, c) => filtrar((f) => ({ ...f, ...alCambiarUna(comparo, cual, c) }))} />}
+            {deADos ? <DosFotos {...deADos} /> : <LasTresPoses comparo={comparo} poses={poses} foto={foto} reintentar={reintentar} />}
           </>
         )}
         <aside className="be-antropo-fotos__lado" aria-label="Sus medidas en esos días">
