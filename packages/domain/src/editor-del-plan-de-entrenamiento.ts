@@ -18,6 +18,7 @@ import { cuentaDeSeries } from './tipos-de-serie';
 import { cardioDe, cardioEnPalabras, problemasDelCardio, COPY_CARDIO } from './cardio-de-la-prescripcion';
 import { objetivosEfectivos, type SerieParaResolver } from './objetivos-por-serie';
 import { nombreDelBloqueDeLaSesion } from './bloques-de-la-sesion';
+import { esPorTiempo } from './objetivo-por-tiempo';
 
 /** Lo que el editor necesita saber de la estructura: nombres, sesiones y lo que cada ejercicio pide. */
 interface SerieDelEditor extends SerieParaResolver {
@@ -230,7 +231,7 @@ export function loQueNoDejaGuardarDelEjercicio(p: EjercicioDelEditor, ruta: stri
   p.sets.forEach((s, n) => {
     const deLaSerie = `${ruta}.sets[${n}]`;
     const r = s.repetitions;
-    if (r && ('value' in r ? noSeEntiende(r.value) : noSeEntiende(r.min) || noSeEntiende(r.max))) problemas.push({ code: P.repeticionesIlegibles, path: deLaSerie });
+    if (r && (esPorTiempo(r) ? noSeEntiende(r.seconds) : 'value' in r ? noSeEntiende(r.value) : noSeEntiende(r.min) || noSeEntiende(r.max))) problemas.push({ code: P.repeticionesIlegibles, path: deLaSerie });
     if (noSeEntiende(s.suggestedLoad?.value)) problemas.push({ code: P.cargaIlegible, path: deLaSerie });
     if (noSeEntiende(s.rir)) problemas.push({ code: P.rirIlegible, path: deLaSerie });
     if (noSeEntiende(s.restSeconds)) problemas.push({ code: P.descansoIlegible, path: deLaSerie });

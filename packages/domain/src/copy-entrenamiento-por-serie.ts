@@ -11,6 +11,7 @@ import { textoDelEsfuerzo, type NotacionDelEsfuerzo } from './notacion-del-esfue
 import type { RelacionConElObjetivo } from './relacion-con-el-objetivo';
 import { diferenciaParaMostrar, duracionParaMostrar } from './tiempos-de-entrenamiento';
 import type { z } from 'zod';
+import { esPorTiempo, tiempoDeLaSerie, type LoQueSeHace } from './objetivo-por-tiempo';
 
 type Carga = z.infer<typeof CargaSchema>;
 type Repeticiones = { readonly value: number } | { readonly min: number; readonly max: number };
@@ -184,9 +185,10 @@ export function textoDeLicencia(l: LicenciaDeImagen): string {
   return l.kind === 'NO_EXTERNAL_LICENSE' ? `Sin licencia externa · ${l.usage}` : l.label;
 }
 
-/** «12–16 rep.» o «12 rep.»; `null` si la serie no fija repeticiones. */
-export function textoDeRepeticiones(r: Repeticiones | null): string | null {
+/** «12–16 rep.», «12 rep.» o, por tiempo, «40 s» (DL-263); `null` si la serie no fija ni una cosa ni la otra. */
+export function textoDeRepeticiones(r: LoQueSeHace | null): string | null {
   if (!r) return null;
+  if (esPorTiempo(r)) return tiempoDeLaSerie(r.seconds);
   return 'value' in r ? `${numero(r.value, 0)} rep.` : `${numero(r.min, 0)}–${numero(r.max, 0)} rep.`;
 }
 

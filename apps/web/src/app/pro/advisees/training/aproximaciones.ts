@@ -19,6 +19,8 @@ import {
   type AproximacionesDelEjercicio,
   type EstructuraDePlanDeEntrenamientoEntrada,
   type PasoDeRedondeo,
+  esPorTiempo,
+  tiempoDeLaSerie,
 } from '@be/domain';
 
 type Prescripcion = NonNullable<EstructuraDePlanDeEntrenamientoEntrada['blocks'][number]['sessions']>[number]['prescriptions'][number];
@@ -109,7 +111,8 @@ export function ajusteDeLasAproximaciones(p: Prescripcion, a: AproximacionesDelE
 export function resumenDeLasAproximaciones(p: Prescripcion): string | null {
   const unidad = unidadDeLaPrescripcion(p);
   const partes = p.sets.filter(esDeCalentamiento).map((x) => {
-    const reps = x.repetitions && 'value' in x.repetitions ? String(x.repetitions.value) : x.repetitions ? `${x.repetitions.min}-${x.repetitions.max}` : '—';
+    const r = x.repetitions;
+    const reps = !r ? '—' : esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? String(r.value) : `${r.min}-${r.max}`;
     const carga = x.suggestedLoad && Number.isFinite(x.suggestedLoad.value) ? coma(x.suggestedLoad.value) : '—';
     return `${reps} × ${carga}`;
   });

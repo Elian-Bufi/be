@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Param, Post, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import { SinTipoDeSerieInterceptor } from '../http/sin-tipo-de-serie.interceptor';
+import { SinSeriesPorTiempoInterceptor } from '../http/sin-series-por-tiempo.interceptor';
 import { SinBloquesDeLaSesionInterceptor } from '../http/sin-bloques-de-la-sesion.interceptor';
 import type { Prisma } from '@prisma/client';
 import {
@@ -91,7 +92,7 @@ const DOMINIO: Readonly<Record<Alcance, DominioDeAnalisis>> = { NUTRICION: 'NUTR
  */
 @Controller()
 // DL-178: el tipo de cada serie sale explícito solo para el cliente que declara `training-set-kinds-1`.
-@UseInterceptors(SinTipoDeSerieInterceptor, SinBloquesDeLaSesionInterceptor)
+@UseInterceptors(SinTipoDeSerieInterceptor, SinBloquesDeLaSesionInterceptor, SinSeriesPorTiempoInterceptor)
 export class AnalisisController {
   constructor(
     private readonly prisma: PrismaService,

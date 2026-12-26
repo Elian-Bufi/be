@@ -9,7 +9,7 @@
  * - **Ejercicios habituales**: la lista por nombre, con «Quitar».
  * Un profesional sin Entrenamiento recibe 403: la sección no es para él y no se muestra (mostrar u ocultar no autoriza nada).
  */
-import { COPY_HABITUALES, cuentaDeSeries, type EjercicioDeCatalogo, type SesionHabitual } from '@be/domain';
+import { COPY_HABITUALES, cuentaDeSeries, esPorTiempo, tiempoDeLaSerie, type EjercicioDeCatalogo, type SesionHabitual } from '@be/domain';
 import { useEffect, useMemo, useState } from 'react';
 import { AvisoFlotante } from '../../../components/ayuda';
 import { EncabezadoConAyuda } from '../../../components/explicacion-a-pedido';
@@ -172,7 +172,7 @@ function DetalleDeSesionHabitual({
                 <ul className="lista-compacta">
                   <li>
                     {cuentaDeSeries(p.sets)}
-                    {p.sets.length > 0 ? `: ${p.sets.map((x) => (x.repetitions === null ? '—' : 'value' in x.repetitions ? String(x.repetitions.value) : `${x.repetitions.min}-${x.repetitions.max}`)).join(' · ')} repeticiones` : ''}
+                    {p.sets.length > 0 ? `: ${p.sets.map((x) => (x.repetitions === null ? '—' : esPorTiempo(x.repetitions) ? tiempoDeLaSerie(x.repetitions.seconds) : 'value' in x.repetitions ? String(x.repetitions.value) : `${x.repetitions.min}-${x.repetitions.max}`)).join(' · ')}${p.sets.some((x) => esPorTiempo(x.repetitions)) ? '' : ' repeticiones'}` : ''}
                   </li>
                   {p.intensity ? <li>Intensidad: {p.intensity.criterion} {p.intensity.target.value}</li> : null}
                   {p.suggestedLoad ? (
