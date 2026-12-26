@@ -34,6 +34,8 @@ export const LECTURAS_DE_CASOS = Object.freeze({
   planDeEntrenamiento: { metodo: 'GET', ruta: '/training/plans/{id}' },
   planesDeNutricion: { metodo: 'GET', ruta: '/advisees/{id}/nutrition/plans' },
   planDeNutricion: { metodo: 'GET', ruta: '/nutrition/plans/{id}' },
+  /** Los formularios que respondió. De acá sale solo qué grupos de alimentos tiene que evitar (DL-259). */
+  respuestas: { metodo: 'GET', ruta: '/advisees/{id}/person-context/answers' },
   evolucion: { metodo: 'GET', ruta: '/advisees/{id}/anthropometry/progress' },
 });
 export const ESCRITURAS = Object.freeze({

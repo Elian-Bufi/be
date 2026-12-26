@@ -3,14 +3,15 @@ import { acceptedContent, inputRequired, inputResponse } from '@modelcontextprot
 import * as z from 'zod/v4';
 import { conCuidado, contesta, SOLO_LEE } from './palabras.mjs';
 
-const Codigo = { caso: z.string().regex(/^[A-Z0-9]{4}$/).describe('El código que devolvió elegir_caso') };
+export const codigoDeCaso = z.string().regex(/^[A-Z0-9]{4}$/).describe('El código que devolvió elegir_caso');
+const Codigo = { caso: codigoDeCaso };
 const AL_LEER = {
   resumen:
     'Las cargas y las medidas van como cambio en porcentaje. La carga es la de la serie más pesada de cada sesión. Una cantidad cuenta como distinta desde un 10 % de diferencia. Lo que falta es un dato que no está: no es un cero. Que dos cosas cambien juntas no dice que una cause la otra.',
   'rutina vigente': 'Las aproximaciones y los objetivos distintos por serie no se ven acá. Con un nombre, sirve para guardar_rutina.',
   'comidas vigentes': 'Una receta propia del profesional va como sus ingredientes. Con un nombre, sirve para guardar_plan_de_comidas; a cada opción ponele el nombre del plato.',
 };
-const NO_VAN = 'No van el nombre, las fechas, la edad, el sexo, los kilos ni los textos libres, como lesiones, molestias o notas. Si algo de eso cambia la propuesta, preguntale al profesional en general, sin que nombre a la persona.';
+const NO_VAN = '«para_evitar» dice los grupos de alimentos que no puede comer: respetalos siempre y pasá el código del caso a revisar_plan_de_comidas. No van el nombre, las fechas, la edad, el sexo, los kilos ni los textos libres, como lesiones, molestias o notas. Si algo de eso cambia la propuesta, preguntale al profesional en general, sin que nombre a la persona.';
 
 export function registrarCasos(servidor, casos) {
   servidor.registerTool(

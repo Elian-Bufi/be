@@ -2,8 +2,10 @@
 import * as z from 'zod/v4';
 import { ESTADOS, rangoDelDia } from './comidas.mjs';
 import { ErrorDeBe } from './be.mjs';
+import { avisosDelPlanDeComidas } from './evitar.mjs';
 import { ZONAS } from './nombres.mjs';
 import { conCuidado, contesta, cuentaEnPalabras, decimales, enteros, SOLO_LEE } from './palabras.mjs';
+import { codigoDeCaso } from './personas.mjs';
 import { minutosDe, PROGRESIONES, seriesPorMusculo } from './rutina.mjs';
 
 const GUARDA = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
@@ -199,7 +201,12 @@ function revisionEnPalabras(revision) {
 const TIPOS = { borrador: 'rutina en preparación', rutina: 'plantilla de entrenamiento', comidas: 'plantilla de comidas' };
 const renglon = (tipo, p, detalle) => `- ${p.name || 'Sin nombre'} · ${detalle} · versión ${p.version} [${tipo} ${tipo === 'borrador' ? p.draftId : p.templateId}]`;
 
-export function registrarGuardado(servidor, catalogo, plantillas) {
+export function registrarGuardado(servidor, catalogo, plantillas, casos = null) {
+  const ParaUnCaso = casos ? { caso: codigoDeCaso.optional().describe('Si el plan es para un caso, su código: avisa si algo es de lo que tiene que evitar. No se guarda en el plan') } : {};
+  const avisosPara = async (lista, caso) => {
+    if (caso) return avisosDelPlanDeComidas(lista, await casos.loQueEvita(caso));
+    return casos?.hayAbiertos() ? ['No se miró si alguien tiene que evitar algo de este plan. Si es para un caso, volvé a pedirlo con su código.'] : [];
+  };
   const reemplazaRutina = z
     .strictObject({ tipo: z.enum(['borrador', 'rutina']), id, version })
     .optional()
@@ -275,12 +282,12 @@ export function registrarGuardado(servidor, catalogo, plantillas) {
       title: 'Revisar un plan de comidas',
       description: 'Muestra cómo quedaría un plan de comidas, con lo que aporta cada opción y entre qué valores se mueve cada día según lo que se elija. No guarda nada. Usala antes de proponer un plan, y ajustá las cantidades hasta que cierre.',
       annotations: SOLO_LEE,
-      inputSchema: z.strictObject(Plan),
+      inputSchema: z.strictObject({ ...Plan, ...ParaUnCaso }),
     },
-    conCuidado(async (plan) => {
+    conCuidado(async ({ caso, ...plan }) => {
       conTope(plan);
       const lista = await plantillas.armarComidas(plan);
-      return contesta(...comidasEnPalabras(lista, await catalogo.calcularOpciones(lista)));
+      return contesta(...(await avisosPara(lista, caso)), ...comidasEnPalabras(lista, await catalogo.calcularOpciones(lista)));
     }),
   );
 
@@ -292,11 +299,14 @@ export function registrarGuardado(servidor, catalogo, plantillas) {
       annotations: GUARDA,
       inputSchema: z.strictObject({
         ...Plan,
+        ...ParaUnCaso,
         reemplaza: z.strictObject({ id, version }).optional().describe('Solo para cambiar una que ya existe: lo que mostró ver_mis_plantillas. Queda como una versión nueva'),
       }),
     },
-    conCuidado(async ({ reemplaza, ...plan }) => {
+    conCuidado(async ({ reemplaza, caso, ...plan }) => {
       conTope(plan);
+      // Un código vencido se dice antes de guardar, no después.
+      if (caso) casos.elCaso(caso);
       const { lista, guardado } = await plantillas.guardarComidas(plan, reemplaza);
       // Ya está guardada: si la cuenta no sale, se avisa eso y no que falló.
       const cuentas = await catalogo.calcularOpciones(lista).then(
@@ -306,6 +316,7 @@ export function registrarGuardado(servidor, catalogo, plantillas) {
       return contesta(
         `Quedó guardada en BE: «${guardado.name}», versión ${guardado.versionNumber} [comidas ${guardado.templateId}, versión ${guardado.version}].`,
         reemplaza && guardado.name !== plan.nombre ? 'El nombre y la descripción de una plantilla que ya existe se cambian en BE: esos no se tocaron.' : null,
+        ...(await avisosPara(lista, caso)),
         'Está en «Mis plantillas» de BE. Las cantidades son un punto de partida: se ajustan al llevarla a cada persona.',
         ...cuentas,
       );

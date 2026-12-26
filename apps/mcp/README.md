@@ -30,7 +30,7 @@ Con `BE_MCP_CASOS=muestra` se suman los casos, **solo con las personas inventada
 | Herramienta | Qué hace |
 |---|---|
 | `elegir_caso` | Le pregunta al profesional, en su pantalla, con quién trabajar. Al asistente le llega un código |
-| `ver_caso` | Cómo viene ese caso en seis semanas o, si se pide, su rutina o sus comidas vigentes. Pasa por `src/filtro.mjs` |
+| `ver_caso` | Cómo viene ese caso en seis semanas o, si se pide, su rutina o sus comidas vigentes, y qué grupos de alimentos tiene que evitar. Pasa por `src/filtro.mjs` |
 | `recordar_quien_es` | Le muestra al profesional a quién corresponde un código |
 
 El programa donde se usa tiene que poder mostrar esa ventana (en el protocolo, *elicitation*). Con cualquier cuenta que no termine en `.invalid`, o fuera de un entorno de prueba, no lee nada. El filtro **no** vuelve anónimo el dato: para una persona real falta lo que dice DL-257.

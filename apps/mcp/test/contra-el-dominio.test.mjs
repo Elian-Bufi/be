@@ -4,8 +4,10 @@
  * `npm run build:domain` en la raíz.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { DESTINO, laCopia } from '../herramientas/copia-lo-que-evita.mjs';
 import { CAPACIDADES } from '../src/be.mjs';
 import { comidasGuardadas, paraGuardarComidas, resolverComidas } from '../src/comidas.mjs';
 import { minutosDe, paraGuardar, problemasDe, resolver, seriesPorMusculo } from '../src/rutina.mjs';
@@ -32,6 +34,10 @@ test('la rutina entra por el contrato del borrador y se normaliza sin problemas'
 
 test('el conector avisa que entiende todo lo de Entrenamiento: si BE suma algo nuevo, esta prueba lo pide', () => {
   assert.deepEqual([...CAPACIDADES].sort(), dominio.CAPACIDADES_CONOCIDAS.filter((c) => /^(training|plan-template)-/.test(c)).sort());
+});
+
+test('la copia de lo que la persona evita es la del dominio: si falla, node apps/mcp/herramientas/copia-lo-que-evita.mjs', () => {
+  assert.equal(readFileSync(DESTINO, 'utf8').replaceAll('\r\n', '\n'), laCopia());
 });
 
 test('BE reconoce el cardio y lo lee con sus palabras', () => {

@@ -6,7 +6,9 @@
  */
 import { randomInt } from 'node:crypto';
 import { ErrorDeBe } from './be.mjs';
+import { paraEvitar } from './evitar.mjs';
 import { entrenamientoDe, loQueNoDebeSalir, medidasDe, nutricionDe, planDeComidas, planDeEntrenamiento, SEMANAS } from './filtro.mjs';
+import { loQueEvitaSegunElFormulario } from './lo-que-evita.mjs';
 
 const LETRAS = 'CDFHJKMNPQRTVWXY34679';
 const AREAS = { nutrition: 'Nutrición', training: 'Entrenamiento', anthropometry: 'Antropometría' };
@@ -69,6 +71,17 @@ export function crearCasos(be, catalogo, azar = randomInt) {
     return c;
   };
 
+  /** Lo que tiene que evitar (DL-259). `null`: no respondió. `undefined`: no se pudo leer, y eso también se dice. */
+  async function loQueEvita(codigo) {
+    const { id, areas } = elCaso(codigo);
+    if (!areas.includes('nutrition')) return undefined;
+    try {
+      return loQueEvitaSegunElFormulario((await be.leer('respuestas', { id })).data.forms);
+    } catch {
+      return undefined;
+    }
+  }
+
   /** `que`: «resumen», «rutina vigente» o «comidas vigentes». Un plan entero es largo: va solo cuando se lo pide. */
   async function ver(codigo, que = 'resumen') {
     const { id, areas, hoy, nombre } = elCaso(codigo);
@@ -93,6 +106,7 @@ export function crearCasos(be, catalogo, azar = randomInt) {
       areas.includes('training') ? catalogo.ejerciciosPorId() : new Map(),
       areas.includes('nutrition') ? catalogo.alimentosPorId() : new Map(),
     ]);
+    const evita = que !== 'rutina vigente' && areas.includes('nutrition') ? { para_evitar: paraEvitar(await loQueEvita(codigo)) } : {};
     const recetas = que === 'comidas vigentes' && areas.includes('nutrition') ? await catalogo.recetasPorId() : new Map();
     let sale;
     if (que === 'resumen') {
@@ -106,6 +120,7 @@ export function crearCasos(be, catalogo, azar = randomInt) {
         periodo: `Las últimas ${SEMANAS} semanas: la 1 es la más vieja y la ${SEMANAS}, la de ahora`,
         ...(entreno ? { entrenamiento: entrenamientoDe(entreno, ejercicios) } : {}),
         ...(nutri ? { nutricion: nutricionDe(nutri, alimentos) } : {}),
+        ...evita,
         ...(evolucion ? { medidas: medidasDe(evolucion) } : {}),
       };
     } else {
@@ -114,7 +129,7 @@ export function crearCasos(be, catalogo, azar = randomInt) {
         ? null
         : await (esRutina ? planVigente('planesDeEntrenamiento', 'planDeEntrenamiento') : planVigente('planesDeNutricion', 'planDeNutricion'));
       if (!plan) throw new ErrorDeBe('Este caso no tiene un plan vigente de esa área, o no la comparte con la cuenta del conector.');
-      sale = { caso: codigo, ...(esRutina ? planDeEntrenamiento(plan, ejercicios) : planDeComidas(plan, alimentos, recetas)) };
+      sale = { caso: codigo, ...evita, ...(esRutina ? planDeEntrenamiento(plan, ejercicios) : planDeComidas(plan, alimentos, recetas)) };
     }
     const texto = JSON.stringify(sale);
     const mal = loQueNoDebeSalir(texto, nombres, new Set([...ejercicios.keys(), ...alimentos.keys(), ...recetas.keys()]));
@@ -122,5 +137,5 @@ export function crearCasos(be, catalogo, azar = randomInt) {
     return texto;
   }
 
-  return { personas, codigoPara, elCaso, ver };
+  return { personas, codigoPara, elCaso, ver, loQueEvita, hayAbiertos: () => casos.size > 0 };
 }

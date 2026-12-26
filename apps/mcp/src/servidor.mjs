@@ -282,7 +282,7 @@ export function crearServidor(catalogo, { plantillas = null, casos = null } = {}
     }),
   );
 
-  if (plantillas) registrarGuardado(servidor, catalogo, plantillas);
+  if (plantillas) registrarGuardado(servidor, catalogo, plantillas, casos);
   if (casos) registrarCasos(servidor, casos);
   return servidor;
 }

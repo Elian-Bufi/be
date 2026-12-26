@@ -138,12 +138,20 @@ test('los códigos son al azar, no salen del nombre y no se escriben en ningún 
   assert.throws(() => casos.elCaso('ZZZZ'), /elegir_caso/);
 });
 
-const atender = (rechazar = false) => ({ ruta }) => {
+const respuesta = (fieldCode, answer) => ({ fieldCode, label: '¿Zulema?', order: 1, dataType: 'TEXT', answer, text: 'Zulema' });
+const FORMULARIO = (...answers) => ({ scopes: ['NUTRICION'], forms: [{ scope: 'NUTRICION', templateKey: 'x', answeredAt: '2026-12-01T12:00:00.000Z', sections: [{ answers }] }] });
+const ALERGIA = FORMULARIO(
+  respuesta('nut_alergias', { type: 'BOOLEAN', yes: true }),
+  respuesta('nut_alergias_cuales', { type: 'TEXT', text: 'queso y pechuga, me lo dijo Zulema Quiroga el 2026-12-01' }),
+  respuesta('nut_intolerancias', { type: 'MULTI_CHOICE', options: ['otra'], otherText: 'cosmonauta' }),
+);
+const atender = (rechazar = false, formularios = null) => ({ ruta }) => {
   const json = (data, page) => new Response(JSON.stringify({ data, ...(page ? { page } : {}) }), { status: 200 });
   if (ruta === '/health') return json({ ambiente: 'test' });
   if (ruta === '/me/follow-ups') return json({ today: '2026-12-26', items: ['training', 'nutrition'].map((domain) => ({ advisee: quien, domain })) }, { hasMore: false, nextCursor: null });
   if (ruta.endsWith('/training/review-context')) return rechazar ? new Response('{}', { status: 403 }) : json(CONTEXTO);
   if (ruta.endsWith('/nutrition/review-context')) return json(COMIDAS);
+  if (ruta.endsWith('/person-context/answers')) return formularios ? json(formularios) : new Response('{}', { status: 500 });
   return null;
 };
 test('de punta a punta: el nombre lo ve el profesional en su ventana y el asistente recibe un código', async () => {
@@ -161,6 +169,37 @@ test('de punta a punta: el nombre lo ve el profesional en su ventana y el asiste
     for (const { texto } of [elegido, visto, recordado]) assert.doesNotMatch(texto, /zulema|quiroga|2026/i);
     assert.equal((await usar('ver_caso', { caso: 'ZZZZ' })).mal, true);
   });
+});
+const PROPUESTO = { nombre: 'De prueba', dias: [{ nombre: 'Todos los días', comidas: [{ nombre: 'Almuerzo', opciones: [{ nombre: 'Con queso', alimentos: [{ id: 'queso', cantidad: 50 }, { id: 'pollo', cantidad: 100 }] }, { nombre: 'Arroz', alimentos: [{ id: 'arroz', cantidad: 100 }] }] }] }] };
+test('lo que tiene que evitar: sale el grupo, nunca lo que escribió, y el plan de comidas avisa', async () => {
+  await conConector({ guardar: true, casos: true, responder: atender(false, ALERGIA) }, async ({ usar }) => {
+    assert.doesNotMatch((await usar('revisar_plan_de_comidas', PROPUESTO)).texto, /evitar/, 'sin un caso abierto no se habla de casos');
+    const caso = (await usar('elegir_caso')).texto.match(/caso (\w{4})/)[1];
+    const { texto } = await usar('ver_caso', { caso });
+    const { para_evitar } = JSON.parse(texto.split('\n').at(-1));
+    assert.deepEqual(para_evitar.por_alergia, ['leche']);
+    assert.match(para_evitar.atencion, /mire en BE/);
+    assert.match((await usar('revisar_plan_de_comidas', PROPUESTO)).texto, /No se miró si alguien tiene que evitar/);
+    const revisado = await usar('revisar_plan_de_comidas', { ...PROPUESTO, caso });
+    assert.match(revisado.texto, /^Atención: este caso tiene que evitar algo de este plan/);
+    assert.match(revisado.texto, /- Queso cremoso: tiene leche \(Almuerzo\)/);
+    // «Pechuga» la escribió la persona: se avisa el alimento, sin decir que es por esa palabra.
+    assert.match(revisado.texto, /- Pechuga de pollo, cruda: tiene algo que anotó la persona \(Almuerzo\)/);
+    assert.doesNotMatch(revisado.texto, /- Arroz blanco, cocido: (tiene|puede)/);
+    const guardado = await usar('guardar_plan_de_comidas', { ...PROPUESTO, caso });
+    assert.match(guardado.texto, /Queso cremoso: tiene leche/);
+    for (const t of [texto, revisado.texto, guardado.texto]) assert.doesNotMatch(t, /zulema|quiroga|2026|cosmonauta|me lo dijo/i);
+    assert.equal((await usar('guardar_plan_de_comidas', { ...PROPUESTO, caso: 'ZZZZ' })).mal, true);
+  });
+});
+test('si no respondió o no se pudo leer, se dice: nunca pasa por «no tiene alergias»', async () => {
+  for (const [formularios, dice] of [[null, /No se pudo leer/], [{ scopes: [], forms: [] }, /Todavía no respondió/]]) {
+    await conConector({ guardar: true, casos: true, responder: atender(false, formularios) }, async ({ usar }) => {
+      const caso = (await usar('elegir_caso')).texto.match(/caso (\w{4})/)[1];
+      assert.match((await usar('ver_caso', { caso })).texto, dice);
+      assert.match((await usar('revisar_plan_de_comidas', { ...PROPUESTO, caso })).texto, dice);
+    });
+  }
 });
 test('si la persona dejó de compartir un área, esa parte no está y lo demás sí; si el profesional cancela, no hay caso', async () => {
   await conConector({ casos: true, responder: atender(true) }, async ({ usar, contestar }) => {
