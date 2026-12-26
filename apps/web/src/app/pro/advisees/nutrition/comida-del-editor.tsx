@@ -62,6 +62,7 @@ import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
 import { Pista } from '../../../../components/pista';
 import { TextoAPedido } from '../../../../components/texto-a-pedido';
 import { numeroEnCampo } from '../../../../lib/formato';
+import { MarcaDelAlimento } from './lo-que-evita';
 import { conNumero, conUnidad, iconoDeLaFila, numeroDelCampo, opcionesDeUnidad, useDatosDelAlimento, valorDeLaUnidad } from './alimentos-del-catalogo';
 import { COPY_DE_LOS_EDITORES as E } from '../editar-la-estructura';
 import { COPY_DE_OTRA_COMIDA, MAXIMO_DE_OPCIONES } from './opcion-de-otra-comida';
@@ -759,6 +760,8 @@ export function FilaDeItem({
             <span className="visualmente-oculto">. {COPY_ALIMENTOS.retiradoParaActivar}</span>
           </span>
         ) : null}
+        {/* DL-259: si coincide con lo que la persona tiene que evitar. */}
+        <MarcaDelAlimento nombre={nombre} grupo={datos.grupo} />
         {/* NUP-01: lo que aporta con su cantidad; la pista, al pasar el mouse. */}
         <Pista texto={pista}>
           <span className="item-del-editor__aporte" data-aporte-del-item>

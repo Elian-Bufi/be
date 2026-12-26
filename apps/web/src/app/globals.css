@@ -26410,6 +26410,103 @@ html:has(.estacion:not([data-en-el-asistente])) {
   display: block;
 }
 
+/* DL-259: lo que la persona tiene que evitar. La misma familia ámbar de «Antes de activar», siempre con ícono y texto. */
+.para-evitar {
+  display: flex;
+  gap: 0.75rem;
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 12px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+.para-evitar > .icono,
+.para-evitar > svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.para-evitar__cuerpo {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.para-evitar__cuerpo p,
+.para-evitar__que {
+  margin: 0;
+}
+.para-evitar__que {
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.para-evitar__alcance {
+  font-size: 0.875rem;
+}
+.para-evitar summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.9rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.para-evitar__alimentos {
+  display: grid;
+  gap: 0.6rem;
+  max-height: 22rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.para-evitar__alimentos > li {
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) 5fr;
+  gap: 0.35rem 1rem;
+  align-items: center;
+}
+.para-evitar__lugares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+@media (max-width: 900px) {
+  .para-evitar__alimentos > li {
+    grid-template-columns: 1fr;
+  }
+}
+.marca-para-evitar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  margin-block: 0.2rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 6px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45rem;
+}
+.item-del-editor__nombre .marca-para-evitar {
+  margin-left: 0.5rem;
+}
+.marca-para-evitar[data-para-evitar='PUEDE_TENER'] {
+  border-style: dashed;
+  font-weight: 400;
+}
+.marcas-de-la-receta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
 /* NUA-02: la marca discreta de lo retirado, junto al nombre; la fila se ve igual. */
 .item-del-editor__retirado {
   margin-left: 0.4rem;

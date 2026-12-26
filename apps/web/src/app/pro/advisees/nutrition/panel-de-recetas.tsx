@@ -26,6 +26,7 @@ import { claveDeLaConsulta, cuantosFiltros, filtrosDeLaComida, FILTROS_VACIOS, p
 import { ImagenDeReceta, ImagenGuardada } from '../../recipes/imagen-de-receta';
 import { QueEsElRecetario } from '../../recipes/recetario-de-be';
 import { COPY_FRANJAS, primeroLasQueEntran, recetaFrenteAlRango } from './franjas-por-comida';
+import { MarcaDeLaReceta } from './lo-que-evita';
 import { useNutricion } from './nutricion';
 import { COPY_PANEL_DE_RECETAS as T, dentroDelRangoEnPalabras, loPedidoEnPalabras, porQueNoSeSuma, type AgregadaEnElPanel } from './panel-de-recetas-reglas';
 import { COPY_RECETA_NUEVA } from './receta-en-el-plan';
@@ -382,6 +383,7 @@ function TarjetaDeReceta({
           <strong>{nutrienteParaMostrar(porcion.energyKcal, 'energyKcal') ?? T.sinDato}</strong> kcal · <strong>{nutrienteParaMostrar(porcion.proteinG, 'proteinG') ?? T.sinDato}</strong> g P{' '}
           <span className="nota">· {T.porPorcion}</span>
         </p>
+        <MarcaDeLaReceta ingredientes={r.ingredients.map((x) => x.name)} />
         <p className="nota" data-uso-de-la-receta={r.usedInPlans}>
           {T.uso(r.usedInPlans)}
         </p>

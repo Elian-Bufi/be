@@ -147,7 +147,8 @@ test('DL-228 · el editor: la opción de receta con su tabla editable, su origen
   assert.match(comida, /\{nueva\.adaptada \? \(/, '«Usar la versión N» avisa antes, sin confirm()');
   assert.doesNotMatch(comida, /confirm\(/);
   const editor = leer('nutrition/editor.tsx');
-  assert.match(editor, /return receta \? \{ \.\.\.o, recipeVersionId: receta\.recipeVersionId \} : o;/, 'aEntrada conserva los ítems de la opción de receta');
+  // DL-258: la receta citada ya la conserva el dominio (`plantillas-de-plan.test.ts`), con sus ítems.
+  assert.match(editor, /return estructuraNutricionalComoEntrada\(v\)\.dayTypes;/, 'aEntrada conserva los ítems de la opción de receta');
   assert.match(editor, /x\[i\]!\.meals\[j\]!\.options\[k\] = opcionDeVueltaALaReceta\(op\);/);
   // Los textos: el origen, la marca y la foto de la receta (RP-24), sin palabras que califiquen.
   const C = R.COPY_RECETA_EN_EL_PLAN;
