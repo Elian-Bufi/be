@@ -169,3 +169,23 @@ test('ED-40 · «Pedir las n» y «Ninguna de las n» tocan solo lo que coincide
   // Con una falta en las preguntas, la búsqueda se borra para que el foco llegue a la primera.
   assert.match(PEDIR, /setPartesAbiertas\(new Set\(version\.sections\.map\(\(s\) => s\.sectionCode\)\)\);\n\s+\/\/ La búsqueda podría esconder la pregunta a la que va el foco\.\n\s+setBusqueda\(''\);/);
 });
+
+test('DL-260 · «Cómo comés hoy» en dos partes: qué se marca, cómo se cuenta y qué «para qué» se sugiere', async () => {
+  const D = await import('@be/domain');
+  const F = await import('../src/app/pro/advisees/forms/formulario-de-inicio.ts');
+  const { clave, sections } = D.PLANTILLA_NUTRICION_INICIO_V3;
+  const empezar = F.marcadoPorOmision(sections, D.preguntasDeLaParte(clave, sections, 'EMPEZAR'));
+  assert.ok(empezar.pedidas.includes('nut_alergias') && !empezar.pedidas.includes('nut_agua'));
+  assert.ok(empezar.requeridas.every((c) => empezar.pedidas.includes(c)));
+  // Con las dos partes se pide lo mismo que antes, con las mismas obligatorias.
+  const afinar = F.marcadoPorOmision(sections, D.preguntasDeLaParte(clave, sections, 'AFINAR'));
+  const todo = F.marcadoPorOmision(sections);
+  assert.deepEqual([...empezar.pedidas, ...afinar.pedidas].sort(), [...todo.pedidas].sort());
+  assert.deepEqual([...empezar.requeridas, ...afinar.requeridas].sort(), [...todo.requeridas].sort());
+  assert.match(P.resumenDelPedido(18, 12, 'Nutrición', 5), /^Vas a pedir 18 preguntas, y hasta 5 más según lo que responda \(12 obligatorias\) para Nutrición\./);
+  assert.match(P.loQueLeLlega('Camila', 'Cómo comés hoy', 18, 5, 5), /con 18 preguntas en 5 partes, hasta 5 más según lo que responda y el para qué/);
+  // El «para qué» cambia con la parte, salvo que el profesional haya escrito el suyo.
+  const primero = F.propositoAlElegir('', null, clave);
+  assert.equal(F.propositoAlElegir(primero.proposito, primero.sugerido, clave, 'AFINAR').proposito, D.COPY_PRIMER_PEDIDO.propositoParaAfinar);
+  assert.equal(F.propositoAlElegir('Lo mío', primero.sugerido, clave, 'AFINAR').proposito, 'Lo mío');
+});

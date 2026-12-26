@@ -12571,3 +12571,26 @@ en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de acti
 elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
 
 **Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
+
+## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
+
+**Prioridad:** media · **Documento:** DL-131 (F-05, «vienen todas marcadas»; reemplaza ese punto solo en este formulario) · DL-164 · DL-165 ·
+DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** escrita y probada en una rama aparte; decidida por Dirección el 2026-12-26
+
+**Qué pasaba.** El primer formulario de Nutrición tenía 35 preguntas fijas (36 con la del embarazo) y hasta 14 más según lo que se
+respondiera. Es lo primero que la persona hace en BE.
+
+**Qué se hace.** «Pedir información» ofrece «Para empezar» (18 fijas, hasta 5 más), «Para afinar» (17 fijas, hasta 9 más) y «Todas». La
+primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
+
+- **Todo lo crítico va en «Para empezar»:** alergias, intolerancias, condiciones, medicación, conducta alimentaria, peso reciente y
+  objetivo. El embarazo o la lactancia sigue como estaba: lo suma el profesional.
+- **No se borra ninguna pregunta ni hay una versión nueva** del formulario. Cambia solo cuáles vienen marcadas; el profesional suma o
+  saca las que quiera, como siempre.
+- **Las dos respuestas se leen juntas.** Cada lectura busca la respuesta más nueva de cada pregunta, así que un segundo pedido que no
+  pregunta por alergias no tapa las del primero. Se corrigió ese punto en DL-259.
+- **«Completarlo ahora con la persona» no cambia:** se carga en la charla, con lo crítico primero y el resto plegado.
+
+**La base y la API no cambian.** **Queda pendiente:** la web nueva, con la misma lista del dominio.
+
+**Pruebas:** `primer-pedido.test.ts`, `lo-que-la-persona-evita.test.ts` y `apps/web/test/pedir-y-vincular.test.mjs`.

@@ -211,6 +211,7 @@ export * from './contratos-notas-propias';
 export * from './contratos-contexto-de-la-persona';
 export * from './contexto-de-la-persona';
 export * from './lo-que-la-persona-evita';
+export * from './primer-pedido';
 // WP-EVALUACION-Y-FORMULARIOS (DL-185): los formularios vinculados a la evaluación inicial (familia EVF).
 export * from './contratos-evaluacion-y-formularios';
 export * from './copy-evaluacion-y-formularios';

@@ -9586,6 +9586,21 @@ button.comida-del-dia__fila > .icono:last-child {
   font-weight: 700;
 }
 
+/* DL-260 · cuánto pedirle ahora: el control a lo ancho, y debajo lo que trae la parte elegida. */
+.cuanto-pedir {
+  display: flex;
+  margin: 0.25rem 0 0.9rem;
+}
+
+.cuanto-pedir > .nota {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.cuanto-pedir .segmento {
+  min-height: 44px;
+}
+
 /* Paso 1 · una opción por formulario. La elegida se reconoce por su botón de opción, además del fondo, y es la única
    que muestra su descripción. */
 .formularios-del-pedido {
