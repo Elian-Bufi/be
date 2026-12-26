@@ -15,12 +15,14 @@ import { COPY_ENTRENAMIENTO, ETIQUETA_DE_CRITERIO } from './copy-entrenamiento';
 import { cantidad, numero } from './formato-numeros';
 import { textoDelEsfuerzo, type NotacionDelEsfuerzo } from './notacion-del-esfuerzo';
 import { COPY_TIPOS_DE_SERIE, seriesDeCalentamiento, seriesEfectivas, tieneCalentamiento } from './tipos-de-serie';
+import { esPorTiempo, tiempoDeLaSerie } from './objetivo-por-tiempo';
 
 type Serie = Prescripcion['sets'][number];
 
-/** Las repeticiones planificadas de una serie: «10» o «8-12»; `null` si la serie no las fija. */
+/** Las repeticiones planificadas de una serie: «10» o «8-12», o su tiempo, «40 s» (DL-263); `null` si la serie no las fija. */
 export function repeticionesPlanificadas(s: Pick<Serie, 'repetitions'>): string | null {
   if (!s.repetitions) return null;
+  if (esPorTiempo(s.repetitions)) return tiempoDeLaSerie(s.repetitions.seconds);
   return 'value' in s.repetitions ? numero(s.repetitions.value) : `${numero(s.repetitions.min)}-${numero(s.repetitions.max)}`;
 }
 
@@ -79,6 +81,7 @@ export function lineasDePrescripcion(p: Prescripcion, opciones: { readonly sinCr
  */
 export function referenciaDeSerie(s: Pick<Serie, 'repetitions' | 'note'>): string {
   const r = repeticionesPlanificadas(s);
+  if (esPorTiempo(s.repetitions)) return s.note ? `${r} indicados · ${s.note}` : `${r} indicados`;
   const una = !!s.repetitions && 'value' in s.repetitions && s.repetitions.value === 1;
   const reps = r === null ? COPY_ENTRENAMIENTO.sinRepeticionesFijadas : una ? `${COPY_ENTRENAMIENTO.planificada} ${r} ${COPY_ENTRENAMIENTO.repeticion}` : `${COPY_ENTRENAMIENTO.planificadas} ${r} ${COPY_ENTRENAMIENTO.repeticiones.toLowerCase()}`;
   return s.note ? `${reps} · ${s.note}` : reps;

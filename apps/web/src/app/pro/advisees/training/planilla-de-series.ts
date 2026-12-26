@@ -6,7 +6,7 @@
  * `null` es «Sin indicar en esta serie» y un número es el propio. Escribir en varias deja el valor propio en cada una;
  * «Volver a lo general» quita la clave (TEST-EDP-024: lo que se ve como heredado es lo que la API guarda como heredado).
  */
-import { valoresPropiosDeLaSerie, type EstructuraDePlanDeEntrenamientoEntrada } from '@be/domain';
+import { esPorTiempo, leerTiempoDeLaSerie, SEGUNDOS_MAXIMOS_DE_UNA_SERIE, tiempoDeLaSerie, valoresPropiosDeLaSerie, type EstructuraDePlanDeEntrenamientoEntrada } from '@be/domain';
 
 type Serie = NonNullable<EstructuraDePlanDeEntrenamientoEntrada['blocks'][number]['sessions']>[number]['prescriptions'][number]['sets'][number];
 
@@ -22,13 +22,16 @@ const TOPE_DE_REPETICIONES = 1000;
 
 /**
  * Lo escrito en las repeticiones de una serie, en la celda y en la edición conjunta (ENP-D16): vacío es «sin repeticiones
- * fijadas»; un entero de 1 a 1000, o un rango «8-12» que empieza en 1 o más y no termina antes de empezar. Lo demás
+ * fijadas»; un entero de 1 a 1000, o un rango «8-12» que empieza en 1 o más y no termina antes de empezar; o, para una
+ * serie por tiempo (DL-263), el tiempo con su unidad: «40 s», «1:30» o «2 min». Lo demás
  * —«12-8», «0-10», «abc»— queda como «no se entiende» (NaN), que no deja guardar y dice dónde. Antes, un rango al revés
  * pasaba como bueno, la edición conjunta lo escribía en todas las elegidas y el guardado automático lo rechazaba en el
  * servidor sin nombrar el lugar.
  */
 export function leerRepeticiones(s: string): Serie['repetitions'] {
   if (s.trim() === '') return null;
+  const segundos = leerTiempoDeLaSerie(s);
+  if (segundos !== null) return { seconds: segundos };
   const valido = (n: number) => Number.isInteger(n) && n >= 1 && n <= TOPE_DE_REPETICIONES;
   const rango = s.match(/^\s*(\d+)\s*-\s*(\d+)\s*$/);
   if (rango) {
@@ -37,6 +40,16 @@ export function leerRepeticiones(s: string): Serie['repetitions'] {
   }
   const n = Number(s.trim());
   return { value: valido(n) ? n : Number.NaN };
+}
+
+/** De a cuánto cambia el tiempo de una serie con las flechas. */
+const PASO_DEL_TIEMPO = 5;
+/** Un paso con las flechas sobre un tiempo escrito («40 s» → «45 s»). `null`: no es un tiempo, o ya está en el borde. */
+export function tiempoConUnPaso(escrito: string, sube: boolean, grande = false): string | null {
+  const actual = leerTiempoDeLaSerie(escrito);
+  if (actual === null || Number.isNaN(actual)) return null;
+  const nuevo = entre(pasoEnLaGrilla(actual, PASO_DEL_TIEMPO, (grande ? PASOS_CON_MAYUSCULAS : 1) * (sube ? 1 : -1)), PASO_DEL_TIEMPO, SEGUNDOS_MAXIMOS_DE_UNA_SERIE);
+  return nuevo === actual ? null : tiempoDeLaSerie(nuevo);
 }
 
 /** Escribe el mismo valor propio en las series elegidas; las demás no cambian. */
@@ -225,7 +238,7 @@ export interface CeldaQueNoSeEntiende {
 }
 
 const COMO_SE_ESCRIBE = {
-  repetitions: 'de 1 a 1000, o un rango como 8-12',
+  repetitions: 'de 1 a 1000, un rango como 8-12 o un tiempo como 40 s',
   suggestedLoad: 'un número desde 0',
   rir: 'un número',
   rpe: 'de 6 a 10, de a medio punto, o «6 o menos»',
@@ -254,7 +267,7 @@ export function loQueNoSeEntiendeEnLasSeries(prefijo: string, p: PrescripcionDeL
   p.sets.forEach((s, n) => {
     const de = rotulos[n] ?? `la serie ${n + 1}`;
     const r = s.repetitions;
-    if (r && ('value' in r ? esNaN(r.value) : esNaN(r.min) || esNaN(r.max))) celdas.push({ id: `${prefijo}-serie-${n}`, que: `las repeticiones de ${de}`, como: COMO_SE_ESCRIBE.repetitions });
+    if (r && (esPorTiempo(r) ? esNaN(r.seconds) : 'value' in r ? esNaN(r.value) : esNaN(r.min) || esNaN(r.max))) celdas.push({ id: `${prefijo}-serie-${n}`, que: `las repeticiones de ${de}`, como: COMO_SE_ESCRIBE.repetitions });
     if (esNaN(s.suggestedLoad?.value)) celdas.push({ id: `${prefijo}-serie-${n}-carga`, que: `la carga de ${de}`, como: COMO_SE_ESCRIBE.suggestedLoad });
     if (esNaN(s.rir)) celdas.push({ id: `${prefijo}-serie-${n}-rir`, que: `el ${esfuerzo} de ${de}`, como: esfuerzo === 'RPE' ? COMO_SE_ESCRIBE.rpe : COMO_SE_ESCRIBE.rir });
     if (esNaN(s.restSeconds)) celdas.push({ id: `${prefijo}-serie-${n}-descanso`, que: `el descanso de ${de}`, como: COMO_SE_ESCRIBE.restSeconds });

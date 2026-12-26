@@ -12572,6 +12572,58 @@ elija de una lista en el formulario. Los grupos los tiene que mirar alguien del 
 
 **Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
 
+## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
+
+**Prioridad:** media · **Documento:** DL-131 (F-05, «vienen todas marcadas»; reemplaza ese punto solo en este formulario) · DL-164 · DL-165 ·
+DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** implementada; decidida y aprobada por Dirección el 2026-12-26
+
+**Qué pasaba.** El primer formulario de Nutrición tenía 35 preguntas fijas (36 con la del embarazo) y hasta 14 más según lo que se
+respondiera. Es lo primero que la persona hace en BE.
+
+**Qué se hace.** «Pedir información» ofrece «Para empezar» (18 fijas, hasta 5 más), «Para afinar» (17 fijas, hasta 9 más) y «Todas». La
+primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
+
+- **Todo lo crítico va en «Para empezar»:** alergias, intolerancias, condiciones, medicación, conducta alimentaria, peso reciente y
+  objetivo. El embarazo o la lactancia sigue como estaba: lo suma el profesional.
+- **No se borra ninguna pregunta ni hay una versión nueva** del formulario. Cambia solo cuáles vienen marcadas; el profesional suma o
+  saca las que quiera, como siempre.
+- **Las dos respuestas se leen juntas.** Cada lectura busca la respuesta más nueva de cada pregunta, así que un segundo pedido que no
+  pregunta por alergias no tapa las del primero. Se corrigió ese punto en DL-259.
+- **«Completarlo ahora con la persona» no cambia:** se carga en la charla, con lo crítico primero y el resto plegado.
+
+**La base y la API no cambian.** **Queda pendiente:** la web nueva, con la misma lista del dominio.
+
+**Pruebas:** `primer-pedido.test.ts`, `lo-que-la-persona-evita.test.ts` y `apps/web/test/pedir-y-vincular.test.mjs`.
+
+## DL-261 — El chequeo semanal: cuatro toques, una vez por semana
+
+**Prioridad:** media · **Documento:** DL-164 y DL-165 (los formularios de inicio) · DL-209 (el registro diario) · 08 §11 y §14.1 · REG-06-209 ·
+**Estado:** implementado; decidido y aprobado por Dirección el 2026-12-26
+
+**Qué pasaba.** Después del primer formulario, BE no le vuelve a preguntar nada a la persona. Entre dos revisiones, el profesional ve qué
+comió y qué entrenó, pero no cómo estuvo.
+
+**Qué se hace.** El profesional enciende el chequeo para una persona y elige el día. Ese día la persona responde hambre, energía, descanso
+y lo que más le costó; si quiere, suma unas palabras.
+
+- **Una vez por semana, aunque lo pidan dos profesionales.** Responde una vez, ve quiénes lo leen antes de enviar y a cada uno le queda lo
+  suyo. Si los días son distintos, lo que respondió vale para el otro hasta tres días antes; nunca hay dos en menos de cuatro días.
+- **Está abierto hasta que llega el próximo.** Mientras tanto se puede corregir: queda una versión nueva y la anterior se conserva.
+- **No responder es no tener dato.** La semana va punteada, nunca en cero. No hay puntaje, promedio, racha ni recordatorio insistente.
+- **BE muestra lo que coincide y no lo explica.** Al lado van las sesiones y los días con comidas de esos mismos siete días. Con dos semanas
+  o más de cada lado, escribe las sesiones de cada una y aclara que coincidir no es causar.
+- **Quién lo ve:** el profesional que hoy la acompaña en Nutrición o en Entrenamiento, con el PDP permitido, y solo lo que se le respondió a
+  él. En pausa o terminado el vínculo, ni le llega ni lo lee. Apagarlo no borra nada.
+- **Es de la persona:** lo que contó va en la descarga de sus datos, con a quién le llegó.
+
+**Base y API.** Dos tablas nuevas (`chequeo_semanal`, que se reescribe y deja su historia en los eventos, y
+`respuesta_de_chequeo_semanal`, de solo agregar) y la familia API-CHS-01 a 04. Todo es aditivo: ninguna app instalada las llama.
+
+**Queda pendiente:** avisarle a la persona el día que le toca (BE no tiene tareas programadas); el peso al lado de las semanas; cambiar una de
+las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mismas cuentas del dominio.
+
+**Pruebas:** `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.
+
 ## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
 
 **Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
@@ -12601,6 +12653,37 @@ una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»**
 
 **Pruebas:** `claves-de-conexion.test.ts` y `claves-de-conexion.int-spec.ts`, que recorre todas las operaciones con sesión de BE y
 comprueba que ninguna de afuera de la lista pasa.
+
+## DL-263 — Series por tiempo: una plancha se planifica en segundos
+
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada;
+pedida y aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plancha, una isometría o un farmer se indican en segundos, y el plan solo aceptaba repeticiones. Había que dejar la serie
+vacía y escribir «40 s» en la nota: BE no lo sumaba a los minutos de la sesión y avisaba que faltaban las repeticiones. Lo registrado ya podía ser
+un tiempo (DL-161, DL-223); lo planificado, no.
+
+**Qué se hace.** El objetivo de una serie es una sola cosa: repeticiones, un rango o un tiempo (`{ seconds }`, de 1 segundo a una hora). Va en
+el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
+
+- **Se escribe en el mismo casillero**, con su unidad: «40 s», «1:30» o «2 min». Un número solo siguen siendo repeticiones. En una línea,
+  «3×40 s · 60 s» son tres series de 40 segundos con un minuto de descanso.
+- **Suma a los minutos** de la sesión lo que dura, sin estimar nada.
+- **No se mezcla con repeticiones:** no entra en la comparación de repeticiones, ni en «subí la carga», ni la cambia la progresión semanal.
+  Sigue contando como una serie en las series por músculo.
+- **Tildarla como el plan** registra su duración. Hasta ahora «como el plan» pedía la carga o las repeticiones, porque ningún plan tenía tiempos
+  (DL-161 I-2); desde acá también alcanza con la duración.
+- **La app instalada** valida las repeticiones con una forma cerrada. A quien no declara `training-timed-sets-1`, esa serie le llega sin
+  repeticiones y con el tiempo al principio de la nota, que ya muestra. El plan no se retiene.
+
+- **La app de la versión de la tesis** entiende el tiempo en sus reglas (lo lee y registra la duración), pero todavía no declara la capacidad: lo
+  sigue viendo en la nota. La muestra con su reloj la app nueva, en su rama.
+
+**La base no cambia:** el plan se guarda como contenido de su versión. Los planes de antes quedan igual.
+**Queda pendiente:** las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
+
+**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
+`apps/web/test/series-por-tiempo.test.mjs`.
 
 ## DL-264 — Lo escrito en la mesa de Antropometría, si la sesión vence antes de guardar
 

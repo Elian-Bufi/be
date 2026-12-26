@@ -16,6 +16,7 @@ import {
   semanasDelPeriodo,
   seriesEfectivas,
   seriesElegidasDeLaSesion,
+  soloRepeticiones,
   valorDeEpleyALaVista,
   type EjecucionDeEntrenamiento,
   type EjercicioEncontrado,
@@ -58,7 +59,11 @@ export interface Sesion {
 }
 
 const COMO_FUE: Readonly<Record<EjecucionDeEntrenamiento['original']['sessionCondition'], ComoFue>> = { COMPLETED: 'hecha', COMPLETED_WITH_DEVIATION: 'con-cambios', NOT_COMPLETED: 'no-realizada' };
-const franjaDe = (r: Prescripcion['sets'][number]['repetitions']): Franja | null => (r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max });
+/** `null` también si la serie es por tiempo (DL-263): no indica repeticiones. */
+const franjaDe = (indicado: Prescripcion['sets'][number]['repetitions']): Franja | null => {
+  const r = soloRepeticiones(indicado);
+  return r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max };
+};
 
 /** Qué ejercicio del catálogo es cada versión: lo dicen los planes de esas sesiones y, para uno que se cambió, el catálogo. */
 function ejercicioDeCadaVersion(ejecuciones: readonly EjecucionDeEntrenamiento[], catalogo: readonly EjercicioEncontrado[]): ReadonlyMap<string, string> {

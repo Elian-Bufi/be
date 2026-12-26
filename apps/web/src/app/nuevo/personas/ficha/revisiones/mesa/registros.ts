@@ -13,6 +13,7 @@ import {
   compararEjecucion,
   duracionParaMostrar,
   esElMismoEjercicio,
+  esPorTiempo,
   ETIQUETA_DE_UNIDAD,
   etiquetaDeCondicionRegistrada,
   fechaCivil,
@@ -20,6 +21,7 @@ import {
   numero,
   registroVigente,
   sumarDias,
+  tiempoDeLaSerie,
   type ComparacionDeEjercicio,
   type EjecucionDeEntrenamiento,
   type FilaDeSerie,
@@ -185,10 +187,10 @@ export interface SesionDelDia {
 }
 
 type Repeticiones = NonNullable<ComparacionDeEjercicio['prescripcion']['sets'][number]['repetitions']>;
-const lasRepeticiones = (r: Repeticiones): string => ('value' in r ? numero(r.value) : `${numero(r.min)}-${numero(r.max)}`);
+const lasRepeticiones = (r: Repeticiones): string => (esPorTiempo(r) ? enSuEspacio(tiempoDeLaSerie(r.seconds)) : 'value' in r ? numero(r.value) : `${numero(r.min)}-${numero(r.max)}`);
 const enSuEspacio = (t: string): string => t.replaceAll(' ', JUNTO);
-/** «35 kg × 5», «6-8 rep.», «35 kg». */
-const cargaPorReps = (carga: string | null, reps: string | null): string | null => (carga && reps ? `${enSuEspacio(carga)} × ${reps}` : (carga && enSuEspacio(carga)) || (reps && `${reps}${JUNTO}rep.`));
+/** «35 kg × 5», «6-8 rep.», «35 kg». Un tiempo («40 s», DL-263) ya trae su unidad. */
+const cargaPorReps = (carga: string | null, reps: string | null): string | null => (carga && reps ? `${enSuEspacio(carga)} × ${reps}` : (carga && enSuEspacio(carga)) || (reps && (/\d$/.test(reps) ? `${reps}${JUNTO}rep.` : reps)));
 const enUna = (arriba: string | null, rir: number | null): EnUnaSerie | null => {
   const esfuerzo = rir === null ? null : `RIR${JUNTO}${numero(rir)}`;
   return arriba ? { arriba, abajo: esfuerzo } : esfuerzo ? { arriba: esfuerzo, abajo: null } : null;

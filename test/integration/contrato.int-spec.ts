@@ -3944,6 +3944,36 @@ it('TEST-CT (WP-INFORME-REVISION): la familia INF y la revisión con informe, co
   }
 });
 
+it('TEST-CT (DL-261): las cuatro operaciones CHS, con éxitos y errores declarados', async () => {
+  const ase = await prepararAsesorado(app, 'ct-chs', { a3: true });
+  const nut = await prepararProfesional(app, 'ct-chs', ['NUTRICION']);
+  await vinculoCompleto(app, nut, ase, 'NUTRICION');
+  const [pro, yo] = [conSesion(app, nut.token), conSesion(app, ase.token)];
+  const suyo = `/api/v1/advisees/${ase.id}/weekly-check-in`;
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  const weekday = ((new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  // CHS-01
+  await pro.get(suyo).expect(200);
+  await pro.get(`${suyo}?x=1`).expect(400);
+  await pro.get(`/api/v1/advisees/${randomUUID()}/weekly-check-in`).expect(404);
+  // CHS-02
+  const clave = claveDeIdempotencia();
+  await pro.put(suyo, clave).send({ status: 'ON', weekday }).expect(200);
+  await pro.put(suyo, clave).send({ status: 'OFF' }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await pro.put(suyo).send({ status: 'ON', weekday, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.put(`/api/v1/advisees/${randomUUID()}/weekly-check-in`).send({ status: 'OFF' }).expect(404);
+  // CHS-03
+  await yo.get('/api/v1/me/weekly-check-in').expect(200);
+  await yo.get('/api/v1/me/weekly-check-in?x=1').expect(400);
+  await pro.get('/api/v1/me/weekly-check-in').expect(403); // sin A3
+  // CHS-04
+  const respuesta = { date: hoy, hunger: 'MEDIUM', energy: 'LOW', rest: 'HIGH', hardest: 'NOTHING', message: null };
+  await yo.post('/api/v1/me/weekly-check-in/answers').send(respuesta).expect(201);
+  await yo.post('/api/v1/me/weekly-check-in/answers').send({ ...respuesta, date: '2020-01-05' }).expect(409); // VERSION_CONFLICT
+  await yo.post('/api/v1/me/weekly-check-in/answers').send({ ...respuesta, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.post('/api/v1/me/weekly-check-in/answers').send(respuesta).expect(403);
+});
+
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {
   const noDeclaradas: string[] = [];
   const porOperacion = new Map<string, Set<string>>();

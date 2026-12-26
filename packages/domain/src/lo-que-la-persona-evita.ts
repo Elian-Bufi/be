@@ -144,21 +144,25 @@ export function leerLoQueEvita(texto: string, motivo: MotivoParaEvitar): LoQueEv
   return { motivo, familias, enSusPalabras: texto.trim(), palabras, sinGrupo: familias.length === 0 };
 }
 
-/** Lo que declaró en su formulario de inicio más nuevo que lo pregunta. `null`: todavía no lo respondió. */
+/**
+ * Lo que declaró, con la respuesta más nueva de cada una de las dos preguntas: pueden venir en pedidos distintos (DL-260). El
+ * «¿Cuál?» sale siempre del mismo formulario que su «Sí». `null`: todavía no respondió ninguna.
+ */
 export function loQueEvitaSegunElFormulario(forms: readonly FormularioEnElContexto[]): readonly LoQueEvita[] | null {
   const respuestas = forms
     .filter((f) => f.scope === 'NUTRICION')
     .map((f) => ({ cuando: f.answeredAt, por: new Map(f.sections.flatMap((s) => s.answers).map((a) => [a.fieldCode, a.answer])) }))
-    .filter((f) => f.por.has('nut_alergias') || f.por.has('nut_intolerancias'))
-    .sort((a, b) => b.cuando.localeCompare(a.cuando))[0]?.por;
-  if (!respuestas) return null;
+    .sort((a, b) => b.cuando.localeCompare(a.cuando));
+  const conAlergias = respuestas.find((f) => f.por.has('nut_alergias'))?.por;
+  const conIntolerancias = respuestas.find((f) => f.por.has('nut_intolerancias'))?.por;
+  if (!conAlergias && !conIntolerancias) return null;
   const evita: LoQueEvita[] = [];
-  const alergias = respuestas.get('nut_alergias');
+  const alergias = conAlergias?.get('nut_alergias');
   if (alergias?.type === 'BOOLEAN' && alergias.yes) {
-    const cuales = respuestas.get('nut_alergias_cuales');
+    const cuales = conAlergias?.get('nut_alergias_cuales');
     evita.push(cuales?.type === 'TEXT' && cuales.text.trim() ? leerLoQueEvita(cuales.text, 'ALERGIA') : { motivo: 'ALERGIA', familias: [], enSusPalabras: null, palabras: [], sinGrupo: true });
   }
-  const otras = respuestas.get('nut_intolerancias');
+  const otras = conIntolerancias?.get('nut_intolerancias');
   if (otras?.type === 'MULTI_CHOICE') {
     const deLaLista = otras.options.flatMap((x): FamiliaParaEvitar[] => (x === 'celiaquia' ? ['GLUTEN'] : x === 'lactosa' ? ['LACTOSA'] : []));
     if (deLaLista.length > 0) evita.push({ motivo: 'CONDICION', familias: deLaLista, enSusPalabras: null, palabras: [], sinGrupo: false });
