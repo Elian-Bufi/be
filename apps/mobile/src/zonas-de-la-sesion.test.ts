@@ -23,7 +23,7 @@ describe('las zonas de una sesión', () => {
     expect(z?.principales).toEqual(['gluteos', 'cuadriceps', 'isquios']);
     // Cada vista dibuja las suyas: cuádriceps de frente; glúteos e isquiotibiales de espalda.
     expect(z?.porVista).toEqual({ ANTERIOR: ['cuadriceps'], POSTERIOR: ['gluteos', 'isquios'] });
-    expect(z?.paraLeer).toBe('Zonas que trabaja: Glúteos, Cuádriceps y Isquiotibiales. Secundarias: Erectores espinales (capa profunda).');
+    expect(z?.paraLeer).toBe('Zonas que trabaja: Glúteos, Cuádriceps e Isquiotibiales. Secundarias: Erectores espinales (capa profunda).');
     expect(z?.ejerciciosSinZonas).toBe(0);
   });
 

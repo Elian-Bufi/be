@@ -139,10 +139,14 @@ export function zonasEnTexto(zonas: readonly { zoneId: string; role: RolDeZona }
   };
 }
 
-/** «Pectoral», «Pectoral y Tríceps», «Pectoral, Deltoides y Tríceps». */
+/** Lo que arranca con sonido «i» pide «e»: isquiotibiales, hinojo. No los diptongos, que suenan «ye»: hielo, hierbas. */
+const EMPIEZA_CON_I = /^[^\p{L}\p{N}]*h?[ií](?![aeouáéóú])/iu;
+
+/** «Pectoral», «Pectoral y Tríceps», «Pectoral, Deltoides y Tríceps», «Glúteos e Isquiotibiales». */
 export function enumerarZonas(nombres: readonly string[]): string {
   if (nombres.length <= 1) return nombres.join('');
-  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+  const ultimo = nombres[nombres.length - 1]!;
+  return `${nombres.slice(0, -1).join(', ')} ${EMPIEZA_CON_I.test(ultimo) ? 'e' : 'y'} ${ultimo}`;
 }
 
 /**
