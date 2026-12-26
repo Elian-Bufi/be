@@ -4,7 +4,6 @@
  * «Nueva plantilla» de comidas: hoy nace del plan de alguien, sin lo que podría nombrar a la persona (`desde-un-plan.ts`). Va
  * directo a ese paso: es la única forma que BE tiene de armarla.
  */
-import { enumerarZonas, numero } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useGuardarUnaDeComidas, usePlanDeComidasDeHoy } from '../../datos/comidas';
 import type { UnaPersona } from '../../datos/personas';
@@ -15,7 +14,7 @@ import { LoQueEscribiste } from '../../piezas/lo-que-escribiste';
 import { ElegirPersona } from '../../piezas/personas';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from '../nombre';
-import { estructuraParaLaPlantilla, recetasDelPlan, textosDelPlanDeComidas } from './desde-un-plan';
+import { comoPasanLasRecetas, estructuraParaLaPlantilla, recetasDelPlan, textosDelPlanDeComidas } from './desde-un-plan';
 import { leerPlanDeComidas, renglonDeComidas } from './lectura';
 
 const NINGUNO: ReadonlySet<string> = new Set();
@@ -31,8 +30,8 @@ export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, alCer
   const { lectura, releer } = usePlanDeComidasDeHoy(token, persona?.id ?? null, sesionPerdida);
   const { guardando, error, guardar } = useGuardarUnaDeComidas(token, sesionPerdida);
   const vigente = lectura.tipo === 'lista' ? lectura.valor.vigente : null;
-  const textos = useMemo(() => (vigente ? textosDelPlanDeComidas(vigente.plan) : []), [vigente]);
-  const recetas = useMemo(() => (vigente ? recetasDelPlan(vigente.plan) : []), [vigente]);
+  const textos = useMemo(() => (vigente ? textosDelPlanDeComidas(vigente.plan, conCantidades) : []), [vigente, conCantidades]);
+  const recetas = useMemo(() => (vigente ? comoPasanLasRecetas(recetasDelPlan(vigente.plan), conCantidades) : null), [vigente, conCantidades]);
   const renglon = useMemo(() => (vigente ? renglonDeComidas(leerPlanDeComidas(vigente.plan, vigente.estimacion)) : ''), [vigente]);
 
   const alGuardar = (e: FormEvent) => {
@@ -109,7 +108,13 @@ export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, alCer
                 setFalta(false);
               }}
             />
-            {recetas.length > 0 ? <PasanSueltas recetas={recetas} /> : null}
+            {recetas ? (
+              <p className="be-aparte">
+                <span>
+                  <strong>{recetas.titulo}</strong> {recetas.detalle}
+                </span>
+              </p>
+            ) : null}
             <Casilla marcada={conCantidades} alCambiar={setConCantidades} deshabilitada={guardando} detalle="Las de su plan, para tenerlas a mano y ver cuánto da un día. Sin marcar no se copian: las cantidades son de cada persona.">
               Conservar las cantidades como referencia
             </Casilla>
@@ -119,25 +124,5 @@ export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, alCer
         {error ? <Falla texto={error} /> : null}
       </form>
     </Ventana>
-  );
-}
-
-/** En una plantilla todavía no se guarda una receta (DL-119, DL-132): se dice antes de guardarla, y cuáles son. */
-function PasanSueltas({ recetas }: { recetas: readonly string[] }) {
-  const mas = recetas.length - 3;
-  return (
-    <p className="be-aparte">
-      <span>
-        {recetas.length === 1 ? (
-          <>
-            <strong>«{recetas[0]}» es una receta.</strong> Pasa con sus alimentos, sin la receta ni su foto.
-          </>
-        ) : (
-          <>
-            <strong>Lleva {numero(recetas.length)} recetas.</strong> Pasan con sus alimentos, sin la receta ni su foto: {enumerarZonas([...recetas.slice(0, mas > 0 ? 3 : undefined).map((r) => `«${r}»`), ...(mas > 0 ? [`${numero(mas)} más`] : [])])}.
-          </>
-        )}
-      </span>
-    </p>
   );
 }

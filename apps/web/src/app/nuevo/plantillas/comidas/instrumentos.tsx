@@ -274,7 +274,7 @@ export function LoQueAporta({ opcion, mira, conLetras = false }: { opcion: Pick<
 }
 
 /** Las comidas del día, en columnas, con sus opciones para elegir. Son botones de opción de verdad: se recorren con las flechas. */
-export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; alElegir: (comida: string, opcion: string) => void }) {
+export function OpcionesDelDia({ dia, mira, elegidas, foto, alElegir }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; foto: (o: OpcionLeida) => FotoDelPlato | null; alElegir: (comida: string, opcion: string) => void }) {
   const id = useId();
   return (
     <div className="be-comidas" data-cuantas={dia.comidas.length}>
@@ -290,7 +290,7 @@ export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeid
             {c.opciones.map((o) => (
               <label key={o.clave} className="be-plato">
                 <input type="radio" name={`${id}-${c.clave}`} checked={o.clave === elegida?.clave} onChange={() => alElegir(c.clave, o.clave)} />
-                <DibujoDelPlato opcion={o} />
+                <DibujoDelPlato opcion={o} foto={foto(o)} />
                 <span className="be-plato__nombre">{o.nombre}</span>
                 <LoQueAporta opcion={o} mira={mira} />
               </label>

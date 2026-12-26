@@ -9,19 +9,18 @@
  */
 import type { ResumenDePlantillaNutricional } from '@be/domain';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useFotosDeLasRecetasDelPlan, type RecetaDelPlanActivo } from '../../../pro/advisees/nutrition/fotos-del-plan-activo';
 import { useDetalleDeComidas, useLosAlimentos, useObjetivoDeComidas, usePlanDeComidasDeHoy } from '../../datos/comidas';
 import { usePersonasDelArea } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Desplegable, type OpcionDelDesplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
-import type { FotoDelPlato } from '../../piezas/foto';
 import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
 import { NO_HAY_NADIE } from '../../piezas/personas';
 import { Segmento } from '../../piezas/segmento';
 import { useMirar } from '../../piezas/usar-mirar';
 import { CaraACara } from '../../piezas/vs';
 import { caminoEnLasDos, caraACaraDeComidas, comidasDeLasDos, diferenciaDicha, filasPorComida, type FilaPorComida, type ParDeComidas, type Tramo } from './comparacion';
+import { useFotosDeLosPlatos } from './fotos';
 import { DosTramos, PanelesDeDias, PanelesDeDiferencias, PlatosDeUnLado, type LineaDelPanel, type PanelDeDias } from './instrumentos';
 import {
   alimentosDe,
@@ -41,7 +40,6 @@ import {
   type ComidasLeidas,
   type DiaLeido,
   type Nutriente,
-  type OpcionLeida,
   type QueSeMira,
 } from './lectura';
 
@@ -207,7 +205,11 @@ const nombreDe = (n: Nutriente): string => MACROS.find((m) => m.nutriente === n)
 function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { token: string; sesionPerdida: SesionPerdida; a: LadoListo; b: LadoListo; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {
   const [vista, setVista] = useState<Vista>('juntas');
   const mirar = useMirar();
-  const foto = useFotoDeCadaPlato(token, sesionPerdida, a.dia, b.dia);
+  const foto = useFotosDeLosPlatos(
+    token,
+    sesionPerdida,
+    useMemo(() => [a.dia, b.dia], [a.dia, b.dia]),
+  );
   const pares = useMemo(() => comidasDeLasDos(a.dia, b.dia), [a.dia, b.dia]);
   const nutrientes = nutrientesDe(mira);
   const faltan = [a, b].filter((l) => porQueNoSuma(l.dia) !== null);
@@ -263,19 +265,6 @@ function porQueNoTiene(l: LadoListo): string {
   return falta?.tipo === 'falta' ? `En «${l.nombre}»: ${queFaltaParaSumar(falta.rango.faltan).replace(/^\p{Lu}/u, (m) => m.toLowerCase())}` : `«${l.nombre}» no tiene cantidades.`;
 }
 
-/** Las fotos de las recetas que citan los dos días. */
-function useFotoDeCadaPlato(token: string, sesionPerdida: SesionPerdida, a: DiaLeido, b: DiaLeido): (o: OpcionLeida) => FotoDelPlato | null {
-  const recetas = useMemo(() => {
-    const todas = new Map<string, RecetaDelPlanActivo>();
-    for (const o of [a, b].flatMap((d) => d.comidas.flatMap((c) => c.opciones))) if (o.receta) todas.set(o.receta.recipeId, o.receta);
-    return [...todas.values()];
-  }, [a, b]);
-  const fotoDe = useFotosDeLasRecetasDelPlan(token, sesionPerdida, recetas);
-  return (o) => {
-    const foto = o.receta ? fotoDe(o.receta.recipeId) : null;
-    return foto && { ...foto, token, sesionPerdida };
-  };
-}
 
 /** El día que se mira de una, si tiene varios. */
 function QueDia({ lado }: { lado: LadoListo }) {
