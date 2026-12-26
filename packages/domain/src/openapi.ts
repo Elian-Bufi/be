@@ -2701,7 +2701,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     request: CrearPlantillaNutricionalRequestSchema,
     exitos: [{ status: 201, schema: PlantillaNutricionalResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'TEMPLATE_NAME_TAKEN'], 422: ['VALIDATION_FAILED'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'TEMPLATE_NAME_TAKEN'], 422: ['VALIDATION_FAILED', 'NUTRITION_PLAN_STRUCTURE_INVALID'] },
     fuente: 'docs/propuestas/PLANTILLAS-DEL-PROFESIONAL_ficha.md · DEUDA_LEGAJO DL-108',
   },
   {
@@ -2736,7 +2736,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     request: NuevaVersionDePlantillaNutricionalRequestSchema,
     exitos: [{ status: 201, schema: PlantillaNutricionalResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED', 'TEMPLATE_ARCHIVED'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED', 'NUTRITION_PLAN_STRUCTURE_INVALID', 'TEMPLATE_ARCHIVED'] },
     fuente: 'docs/propuestas/PLANTILLAS-DEL-PROFESIONAL_ficha.md · DEUDA_LEGAJO DL-108',
   },
   {

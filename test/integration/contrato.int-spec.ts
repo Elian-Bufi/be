@@ -1087,6 +1087,8 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await nutPro.get(`/api/v1/nutrition/plan-templates/${randomUUID()}`).expect(404);
   await conSesion(app, nut.ase.token).get('/api/v1/nutrition/plan-templates').expect(403);
   await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: 'v99', structure: estructura(nut.arroz, nut.pollo) }).expect(409);
+  const conRecetaInexistente = estructuraConRecetas([{ label: 'R', recipeVersionId: randomUUID() }], nut.pollo);
+  await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: conRecetaInexistente }).expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID (DL-258)
   const tpn2 = await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: estructura(nut.arroz, nut.pollo) }).expect(201);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: 'v99', name: 'Otro' }).expect(409);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: tpn2.body.data.version }).expect(400);
@@ -1608,7 +1610,9 @@ it('TEST-CT (WP-NUTRICION-RECETAS): las 18 operaciones REC, MED e ING, con éxit
   await patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${borrador.planId}`)
     .send({ expectedVersion: conReceta.body.data.version, changes: estructuraConRecetas([{ label: 'Inexistente', recipeVersionId: ajeno }], c.pollo) })
     .expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID
-  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: conImagen.recipeVersionId }], c.pollo) }).expect(422);
+  // DL-258: una plantilla también guarda la receta; la que no existe se rechaza igual que en un plan.
+  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: conImagen.recipeVersionId }], c.pollo) }).expect(201);
+  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta inexistente', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: ajeno }], c.pollo) }).expect(422);
   await activar(app, c.pro, borrador.planId, conReceta.body.data.version).expect(200);
   // ING-01
   const hoy = (await ase.get('/api/v1/me/nutrition/today/options').expect(200)).body.data;

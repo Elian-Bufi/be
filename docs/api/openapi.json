@@ -80088,7 +80088,7 @@
             }
           },
           "422": {
-            "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "description": "ErrorEnvelope: VALIDATION_FAILED | NUTRITION_PLAN_STRUCTURE_INVALID",
             "content": {
               "application/json": {
                 "schema": {
@@ -82151,7 +82151,7 @@
             }
           },
           "422": {
-            "description": "ErrorEnvelope: VALIDATION_FAILED | TEMPLATE_ARCHIVED",
+            "description": "ErrorEnvelope: VALIDATION_FAILED | NUTRITION_PLAN_STRUCTURE_INVALID | TEMPLATE_ARCHIVED",
             "content": {
               "application/json": {
                 "schema": {
