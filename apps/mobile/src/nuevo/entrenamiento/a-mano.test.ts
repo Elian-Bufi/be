@@ -58,10 +58,10 @@ describe('lo que queda en cada serie', () => {
 
   test('una serie por tiempo siempre se anota, en tiempo', () => {
     expect(queda(alAbrir(), PLANCHA, 1)).toMatchObject({ comoElPlan: false, falta: true });
-    expect(tiempoPedido(PLANCHA)).toBe('00:45');
-    expect(tiempoPedido(REMO)).toBe('');
-    expect(queda(escribir(alAbrir(), 'Plancha', 1, 'tiempo', tiempoPedido(PLANCHA)), PLANCHA, 1)).toEqual({ texto: '00:45', comoElPlan: false, falta: false });
-    expect(queda(escribir(alAbrir(), 'Plancha', 1, 'tiempo', '1:10'), PLANCHA, 1).texto).toBe('01:10');
+    expect(tiempoPedido(PLANCHA, 1)).toBe('00:45');
+    expect(tiempoPedido(REMO, 1)).toBe('');
+    expect(queda(escribir(alAbrir(), 'Plancha', 1, 'tiempo', tiempoPedido(PLANCHA, 1)), PLANCHA, 1)).toEqual({ texto: '45 s', comoElPlan: false, falta: false });
+    expect(queda(escribir(alAbrir(), 'Plancha', 1, 'tiempo', '1:10'), PLANCHA, 1).texto).toBe('1:10 min');
     expect(queda(escribir(alAbrir(), 'Plancha', 1, 'tiempo', 'un rato'), PLANCHA, 1).falta).toBe(true);
   });
 });

@@ -439,8 +439,10 @@ test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto dur�
 
   // En la pantalla, la fila de la plancha pide «Cuánto duró», con el tiempo del plan en gris.
   const pantalla = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/registro-rapido.tsx'), 'utf8');
-  assert.match(pantalla, /const tiempo = esPorTiempo\(p\) \? tiempoDelPlan\(p\) : null;/);
-  assert.match(pantalla, /placeholder=\{tiempo\.segundos === null \? '' : textoDeTiempo\(tiempo\.segundos\)\}/);
+  // DL-263: cada serie muestra el tiempo suyo.
+  assert.match(pantalla, /if \(esPorTiempo\(p\)\) \{/);
+  assert.match(pantalla, /const tiempo = tiempoPedidoEnLaSerie\(p, s\.setIndex\);/);
+  assert.match(pantalla, /placeholder=\{tiempo\?\.segundos \? textoDeTiempo\(tiempo\.segundos\) : ''\}/);
 });
 
 // ─── 6. Una sesión distinta ─────────────────────────────────────────────────────────────────────

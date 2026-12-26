@@ -364,7 +364,7 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
     <Hoja
       visible
       titulo={p.exerciseName}
-      nota={porTiempo ? Y.ayudaPorTiempo(p.sets.length) : losQueSeAnotan([p]).length > 0 ? Y.ayudaSiSeAnota : Y.ayudaDeLasSeries}
+      nota={porTiempo && losQueSeAnotan([p]).length > 0 ? Y.ayudaPorTiempo(p.sets.length) : losQueSeAnotan([p]).length > 0 ? Y.ayudaSiSeAnota : Y.ayudaDeLasSeries}
       alCerrar={hacer.cerrarElCambio}
       pie={
         <View style={estilos.pie}>
@@ -395,7 +395,7 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
               nombre={T.serie(rotulo.numero)}
               ejercicio={p.exerciseName}
               queda={q.falta && !esLaAbierta ? (porTiempo ? T.anotaLaDuracion : TEXTOS_A_MANO.falta) : q.texto}
-              marca={q.comoElPlan || duroLoDelPlan(p, serie) ? T.comoElPlan.toLowerCase() : q.falta && esLaAbierta && !tieneAlgoEscrito(serie.escrita) ? Y.elPlan : null}
+              marca={q.comoElPlan || duroLoDelPlan(p, s.setIndex, serie) ? T.comoElPlan.toLowerCase() : q.falta && esLaAbierta && !tieneAlgoEscrito(serie.escrita) ? Y.elPlan : null}
               error={!esLaAbierta && errores ? (Object.values(errores)[0] ?? null) : null}
               marcada={serie.hecha}
               abierta={esLaAbierta}
@@ -410,7 +410,7 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
                 unidad={unidadDelEjercicio(p)}
                 notacion={notacion}
                 conEsfuerzo={seMuestraElEsfuerzoDeLaSerie(pide, tipoDeSerie(s))}
-                tiempo={porTiempo ? { valor: tiempoEscrito(serie.escrita, null), delPlan: tiempoPedido(p) } : null}
+                tiempo={porTiempo ? { valor: tiempoEscrito(serie.escrita, null), delPlan: tiempoPedido(p, s.setIndex) } : null}
                 errores={errores}
                 alEscribir={(campo, texto) => hacer.cambiar(escribir(r, p.prescriptionId, s.setIndex, campo, texto))}
               />

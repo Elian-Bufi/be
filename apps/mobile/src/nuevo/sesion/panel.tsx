@@ -5,13 +5,13 @@
  *
  * Una regla para todos: **lo que se ve grande es lo que queda registrado.**
  */
-import { cardioDe, COPY_ENTRENAMIENTO, numero, type PrescripcionConObjetivos } from '@be/domain';
+import { cardioDe, COPY_ENTRENAMIENTO, numero, tiempoDeLaSerie, type PrescripcionConObjetivos } from '@be/domain';
 import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { relojDelCardio, TEXTOS_DEL_CARDIO } from '../../cronometro-del-cardio';
 import type { SesionParaDibujar } from '../../dibujo-de-la-sesion';
 import { estadoParaElLector } from '../../para-el-lector';
-import { basesDeLaPrescripcion, textoDeTiempo, type FilaDeLaTabla } from '../../series-de-la-sesion';
+import { basesDeLaPrescripcion, segundosQuePideElPlan, textoDeTiempo, type FilaDeLaTabla } from '../../series-de-la-sesion';
 import { TEXTOS_DE_LA_SUSTITUCION } from '../../sustitucion-de-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DEL_DESCANSO } from '../../textos-del-descanso';
@@ -20,7 +20,7 @@ import { Icono } from '../icono';
 import { LETRA } from '../letra';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { descansoCorto, letraDelNumero, relojALaVista, relojDelDescanso, tamanosDelPanel } from './escena';
+import { descansoCorto, letraDelNumero, relojALaVista, relojDeLaSerie, relojDelDescanso, tamanosDelPanel } from './escena';
 import { llevaDiscos, textoDeLaBarra } from './barra';
 import type { VistaDeLaEscena } from './escenario';
 import { FotoEnElEscenario } from './foto';
@@ -41,6 +41,8 @@ import {
   repeticionesALaVista,
   repeticionesDeReferencia,
   type SerieDeAntes,
+  elTiempoQueViene,
+  vaPorTiempo,
 } from './serie';
 import { useBarra } from './usar-barra';
 
@@ -268,15 +270,31 @@ function ErrorDeLaFila({ texto }: { readonly texto: string | null | undefined })
 
 // ─── La serie por tiempo ────────────────────────────────────────────────────────────────────────
 
-export function PanelDelTiempo({ s, fila, antes, alEscribirlo, alContar }: { readonly s: SesionParaDibujar; readonly fila: FilaDeLaTabla; readonly antes: readonly SerieDeAntes[]; readonly alEscribirlo: () => void; readonly alContar: () => void }) {
+export function PanelDelTiempo({ s, fila, antes, alEscribirlo, alContar, alHacerLoDelPlan }: { readonly s: SesionParaDibujar; readonly fila: FilaDeLaTabla; readonly antes: readonly SerieDeAntes[]; readonly alEscribirlo: () => void; readonly alContar: () => void; readonly alHacerLoDelPlan: () => void }) {
   const escrita = filaEscritaDe(s.escritas, fila.setIndex);
   const enCurso = s.reloj.enCurso?.setIndex === fila.setIndex ? s.reloj.enCurso : null;
   const vez = antes.find((x) => x.tipo === fila.tipo && x.segundos !== null)?.segundos ?? null;
   const errores = erroresDe(s, fila);
-  const texto = enCurso?.texto ?? (escrita.tiempo?.trim() ? escrita.tiempo.trim() : SIN_DATO);
+  const yaEscrito = (escrita.tiempo ?? '').trim();
+  const pedidos = segundosQuePideElPlan(fila.objetivo);
+  const cuenta = enCurso || yaEscrito === '' ? relojDeLaSerie(enCurso ? (enCurso.ms ?? 0) : null, pedidos) : null;
+  if (cuenta && pedidos !== null) {
+    return (
+      <View style={estilos.panel}>
+        <RelojGrande texto={cuenta.texto} apagado={!enCurso} paraLeer={cuenta.paraLeer} debajo={cuenta.debajo} />
+        <ErrorDeLaFila texto={errores?.tiempo ?? errores?.fila ?? errores?.carga ?? null} />
+        <View style={estilos.dosBotones}>
+          {enCurso ? null : <Boton texto={`Hice ${tiempoDeLaSerie(pedidos)}`} etiqueta={`Registrar la serie con ${tiempoDeLaSerie(pedidos)}, sin medirla`} alTocar={alHacerLoDelPlan} alto="chico" style={estilos.mitad} />}
+          <Boton texto={enCurso ? 'Escribir el tiempo' : 'Otro tiempo'} etiqueta="Escribir el tiempo" alTocar={alEscribirlo} alto="chico" style={estilos.mitad} />
+          <Boton texto="Reps y peso" etiqueta="Anotar reps y peso" alTocar={alContar} alto="chico" style={estilos.mitad} />
+        </View>
+      </View>
+    );
+  }
+  const texto = enCurso?.texto ?? (yaEscrito || SIN_DATO);
   return (
     <View style={estilos.panel}>
-      <RelojGrande texto={texto} apagado={!enCurso && !escrita.tiempo?.trim()} paraLeer={enCurso ? `Lleva ${enCurso.minutos}` : texto === SIN_DATO ? 'Todavía no se midió.' : `Tiempo de la serie: ${texto}`} debajo={vez !== null ? `la vez pasada, ${textoDeTiempo(vez)}` : 'Esta serie se hace por tiempo'} />
+      <RelojGrande texto={texto} apagado={!enCurso && yaEscrito === ''} paraLeer={enCurso ? `Lleva ${enCurso.minutos}` : texto === SIN_DATO ? 'Todavía no se midió.' : `Tiempo de la serie: ${texto}`} debajo={vez !== null ? `la vez pasada, ${textoDeTiempo(vez)}` : 'Esta serie se hace por tiempo'} />
       <ErrorDeLaFila texto={errores?.tiempo ?? errores?.fila ?? errores?.carga ?? null} />
       <View style={estilos.dosBotones}>
         <Boton texto="Escribir el tiempo" alTocar={alEscribirlo} alto="chico" style={estilos.mitad} />
@@ -336,7 +354,7 @@ export function PanelDelDescanso({
   const T = TEXTOS_DEL_DESCANSO;
   const recien = d.prescriptionId === s.prescripcion.prescriptionId ? (s.filas.find((f) => f.setIndex === d.setIndex && f.registrada) ?? null) : null;
   const reps = fila && escrita ? repeticionesALaVista({ fila, filas: s.filas, escrita, antes }) : null;
-  const viene = carga && reps ? loQueViene(carga, reps) : null;
+  const viene = (fila ? elTiempoQueViene(fila, carga) : null) ?? (carga && reps ? loQueViene(carga, reps) : null);
   // Las repeticiones ya están en lo que viene; del plan falta decir el esfuerzo.
   const esfuerzoPedido = fila ? (loQuePideElPlan(fila, s.notacion, s.pideElEsfuerzo)?.split(' · ').find((x) => x.startsWith(s.notacion)) ?? null) : null;
   const mover = (hacia: -1 | 1) => {
@@ -373,13 +391,14 @@ export function PanelDelDescanso({
             </Texto>
             {discos ? <Texto clase="nota">{discos}</Texto> : null}
           </View>
-          {fila && !s.cardio ? <MenosYMas que="carga de la serie que sigue" menos={mover(-1)} mas={mover(1)} angosto /> : null}
+          {/* En una serie por tiempo sin carga, un − y un + al lado de «40 s» parecerían cambiar los segundos. */}
+          {fila && !s.cardio && !(vaPorTiempo(fila) && carga?.valor == null) ? <MenosYMas que="carga de la serie que sigue" menos={mover(-1)} mas={mover(1)} angosto /> : null}
         </View>
       ) : null}
       {recien ? (
         <View style={estilos.recien}>
           <Texto clase="nota" color="tenue" style={estilos.textos}>
-            {`Recién: ${loRegistrado(recien, textoDeTiempo)}`}
+            {`Recién: ${loRegistrado(recien, tiempoDeLaSerie)}`}
           </Texto>
           <Boton texto="Corregir" etiqueta={`Corregir ${nombreDeLaSerie(s.filas, recien).toLowerCase()}`} alTocar={() => alCorregir(recien.setIndex)} alto="chico" />
         </View>
@@ -449,11 +468,11 @@ export function PanelCompleto({ s, alCorregir }: { readonly s: SesionParaDibujar
       </Texto>
       <View style={estilos.hechas}>
         {s.filas.map((f) => (
-          <Pressable key={f.setIndex} accessibilityRole="button" accessibilityLabel={`Corregir ${nombreDeLaSerie(s.filas, f).toLowerCase()}: ${loRegistrado(f, textoDeTiempo)}`} onPress={() => alCorregir(f.setIndex)} style={({ pressed }) => [estilos.hecha, pressed && estilos.apretado]}>
+          <Pressable key={f.setIndex} accessibilityRole="button" accessibilityLabel={`Corregir ${nombreDeLaSerie(s.filas, f).toLowerCase()}: ${loRegistrado(f, tiempoDeLaSerie)}`} onPress={() => alCorregir(f.setIndex)} style={({ pressed }) => [estilos.hecha, pressed && estilos.apretado]}>
             <Texto clase="datoChico" color="tenue">
               {f.numero === null ? 'cal.' : String(f.numero)}
             </Texto>
-            <Texto clase="botonChico">{loRegistrado(f, textoDeTiempo)}</Texto>
+            <Texto clase="botonChico">{loRegistrado(f, tiempoDeLaSerie)}</Texto>
           </Pressable>
         ))}
       </View>

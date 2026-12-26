@@ -49,6 +49,8 @@ export const MotivoDeRevocacionDeSesion = {
    * reemplazó. Es una copia: la sesión entera (su familia de secretos y sus tokens) deja de valer.
    */
   RENOVACION_REUTILIZADA: 'RENOVACION_REUTILIZADA',
+  /** DL-262: se quitó la clave de conexión con la que se había abierto. */
+  CLAVE_DE_CONEXION_QUITADA: 'CLAVE_DE_CONEXION_QUITADA',
 } as const;
 export type MotivoDeRevocacionDeSesion = (typeof MotivoDeRevocacionDeSesion)[keyof typeof MotivoDeRevocacionDeSesion];
 

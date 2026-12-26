@@ -14,6 +14,7 @@ import {
   CAPACIDAD_FORMULARIOS_FORMATO_3,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_NOTACION_DEL_ESFUERZO,
+  CAPACIDAD_SERIES_POR_TIEMPO,
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_SEMANA_DE_LA_FASE,
@@ -132,8 +133,11 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // compartirlas con un profesional en «Quién ve qué» (CHECK_IN_PHOTOS, que API-CMP-01 lista solo a quien la declara).
 // DL-229: la sesión renovable (`session-renewal-1`): al entrar, la API manda el primer secreto de renovación, y la sesión se
 // renueva sola mientras se usa la app (`renovacion-de-sesion.ts`).
+// DL-263: las series por tiempo (`training-timed-sets-1`: `repetitions` puede ser `{ seconds }`), que la app muestra con su tiempo
+// y registra con cuánto duraron. Sin declararla, la API manda el tiempo al principio de la nota de la serie.
 const CAPACIDADES = [
   CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_SERIES_POR_TIEMPO,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,

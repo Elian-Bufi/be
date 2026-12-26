@@ -7,7 +7,7 @@
  * - **Técnica**: la foto grande, los músculos, los consejos y lo que dejó escrito el profesional.
  * - **Descanso**: los ajustes. **Esfuerzo**: qué es y todos los valores. **¿Cuántas hiciste?**: cuando el plan da un rango.
  */
-import { cardioDe, cardioEnPalabras, COPY_ENTRENAMIENTO, COPY_ENTRENAMIENTO_POR_SERIE, numero, type NotacionDelEsfuerzo, type PrescripcionConObjetivos, type Resultado } from '@be/domain';
+import { cardioDe, cardioEnPalabras, COPY_ENTRENAMIENTO, COPY_ENTRENAMIENTO_POR_SERIE, numero, tiempoDeLaSerie, type NotacionDelEsfuerzo, type PrescripcionConObjetivos, type Resultado } from '@be/domain';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AVISOS_SEGUN_DONDE } from '../../avisos-segun-donde';
@@ -57,13 +57,13 @@ export function HojaDeLasSeries({ visible, alCerrar, s, mirada, alIrA, alEscribi
         {s.filas.map((f) => {
           const hecha = f.estado !== 'sin-registrar';
           const plan = loQuePideElPlan(f, s.notacion, s.pideElEsfuerzo) ?? 'Sin indicar';
-          const medida = f.registrada?.durationSeconds ? ` · ${textoDeTiempo(f.registrada.durationSeconds)}` : '';
+          const medida = f.registrada?.durationSeconds ? ` · ${tiempoDeLaSerie(f.registrada.durationSeconds)}` : '';
           const estado = textoDeEstadoDeFila(f);
           return (
             <View key={f.setIndex} style={estilos.serie}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${hecha ? 'Corregir' : 'Ir a'} ${nombreDeLaSerie(s.filas, f).toLowerCase()}. ${hecha ? `Registrada: ${loRegistrado(f, textoDeTiempo)}` : plan}`}
+                accessibilityLabel={`${hecha ? 'Corregir' : 'Ir a'} ${nombreDeLaSerie(s.filas, f).toLowerCase()}. ${hecha ? `Registrada: ${loRegistrado(f, tiempoDeLaSerie)}` : plan}`}
                 onPress={() => alIrA(f)}
                 style={({ pressed }) => [estilos.laSerie, pressed && estilos.apretado]}
               >
@@ -71,7 +71,7 @@ export function HojaDeLasSeries({ visible, alCerrar, s, mirada, alIrA, alEscribi
                   {hecha ? <Icono nombre="tilde" tamano={15} color="fondo" /> : <Texto clase="dato">{f.numero === null ? '·' : String(f.numero)}</Texto>}
                 </View>
                 <View style={estilos.textos}>
-                  <Texto clase="nombre">{hecha ? `${loRegistrado(f, textoDeTiempo)}${medida && f.registrada?.completedRepetitions !== null ? medida : ''}` : plan}</Texto>
+                  <Texto clase="nombre">{hecha ? `${loRegistrado(f, tiempoDeLaSerie)}${medida && f.registrada?.completedRepetitions !== null ? medida : ''}` : plan}</Texto>
                   <Texto clase="nota" color="tenue">
                     {[f.tipo === 'WARM_UP' ? 'Calentamiento' : nombreDeLaFila(f), hecha ? estado : mirada?.setIndex === f.setIndex ? 'es la que sigue' : null].filter(Boolean).join(' · ')}
                   </Texto>

@@ -13,10 +13,10 @@
  * Lo que no hay es «—», nunca cero. Es lógica pura (`serie.test.ts`): lo que se guarda lo decide, como siempre,
  * `../../series-de-la-sesion.ts`.
  */
-import { leerNumero, numero, registroVigente, seMuestraElEsfuerzoDeLaSerie, tipoDeSerie, vecesPasadas, type EjecucionDeEntrenamiento, type ObjetivoDeSerie, type PrescripcionConObjetivos, type SerieEjecutadaApi, type TipoDeSerie } from '@be/domain';
+import { leerNumero, numero, registroVigente, seMuestraElEsfuerzoDeLaSerie, tipoDeSerie, vecesPasadas, type EjecucionDeEntrenamiento, type ObjetivoDeSerie, type PrescripcionConObjetivos, type SerieEjecutadaApi, type TipoDeSerie, soloRepeticiones, tiempoDeLaSerie } from '@be/domain';
 import { esfuerzoParaMostrar, OPCIONES_DEL_RPE, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from '../../esfuerzo-en-la-app';
 import type { EjercicioEnLaRutina } from '../../rutina-en-la-sesion';
-import { FILA_VACIA, sinNumerosEnElPlan, valoresDelPlan, type FilaDeLaTabla, type FilaEscrita, type Unidad } from '../../series-de-la-sesion';
+import { FILA_VACIA, segundosQuePideElPlan, sinNumerosEnElPlan, valoresDelPlan, type FilaDeLaTabla, type FilaEscrita, type Unidad } from '../../series-de-la-sesion';
 
 export interface Carga {
   readonly value: number;
@@ -282,7 +282,9 @@ export function opcionesDelEsfuerzo(fila: FilaDeLaTabla, escrita: FilaEscrita, n
 // ─── Cómo se nombra una serie ───────────────────────────────────────────────────────────────────
 
 const repeticionesDelPlan = (objetivo: ObjetivoDeSerie | null): string | null => {
-  const r = objetivo?.repetitions;
+  const segundos = segundosQuePideElPlan(objetivo);
+  if (segundos !== null) return tiempoDeLaSerie(segundos);
+  const r = soloRepeticiones(objetivo?.repetitions);
   if (!r) return null;
   return 'value' in r ? `${numero(r.value, 0)} reps` : `${numero(r.min, 0)} a ${numero(r.max, 0)} reps`;
 };
@@ -314,7 +316,7 @@ export function loRegistrado(fila: FilaDeLaTabla, textoDelTiempo: (s: number) =>
   const carga = s.load ? `${numero(s.load.value)} ${s.load.unit}` : null;
   const reps = s.completedRepetitions;
   if (carga && reps !== null) return `${carga} × ${numero(reps, 0)}`;
-  if (carga) return carga;
+  if (carga) return s.durationSeconds && segundosQuePideElPlan(fila.objetivo) !== null ? `${textoDelTiempo(s.durationSeconds)} · ${carga}` : carga;
   if (reps !== null) return `${numero(reps, 0)} ${reps === 1 ? 'rep' : 'reps'}`;
   return s.durationSeconds ? textoDelTiempo(s.durationSeconds) : 'sin dato';
 }
@@ -328,10 +330,17 @@ export function loQueViene(c: CargaALaVista, r: RepeticionesALaVista): string | 
 }
 
 /**
- * Una serie que se hace por tiempo (una plancha): el plan no trae repeticiones ni carga. Ahí manda el reloj, y si la persona
- * prefiere contar repeticiones, lo cambia.
+ * Una serie que se hace por tiempo (una plancha): el plan pide unos segundos (DL-263), o no trae repeticiones ni carga. Ahí manda
+ * el reloj, y si la persona prefiere contar repeticiones, lo cambia.
  */
-export const vaPorTiempo = (fila: FilaDeLaTabla): boolean => fila.planificada && sinNumerosEnElPlan(fila.objetivo);
+export const vaPorTiempo = (fila: FilaDeLaTabla): boolean => fila.planificada && (segundosQuePideElPlan(fila.objetivo) !== null || sinNumerosEnElPlan(fila.objetivo));
+
+/** Lo que viene en una serie por tiempo: «40 s», o «40 s · 20 kg» si además lleva carga. `null` si el plan no dice cuánto. */
+export function elTiempoQueViene(fila: FilaDeLaTabla, c: Pick<CargaALaVista, 'valor' | 'texto' | 'unidad'> | null): string | null {
+  const segundos = segundosQuePideElPlan(fila.objetivo);
+  if (segundos === null) return null;
+  return c === null || c.valor === null ? tiempoDeLaSerie(segundos) : `${tiempoDeLaSerie(segundos)} · ${c.texto} ${c.unidad}`;
+}
 
 export const filaEscritaDe = (escritas: ReadonlyMap<number, FilaEscrita>, setIndex: number): FilaEscrita => escritas.get(setIndex) ?? FILA_VACIA;
 

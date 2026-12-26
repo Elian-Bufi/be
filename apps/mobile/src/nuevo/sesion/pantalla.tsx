@@ -8,15 +8,15 @@
  * versiones. Un cambio en esas reglas llega solo.
  */
 import { cardioDe, COPY_ENTRENAMIENTO_POR_SERIE } from '@be/domain';
-import { useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useWindowDimensions, Vibration, View } from 'react-native';
 import { partesParaMostrar } from '../../bloques-en-la-sesion';
 import { transcurridoDelCardio, TEXTOS_DEL_CARDIO } from '../../cronometro-del-cardio';
 import type { DibujoDeLaSesion, SesionParaDibujar } from '../../dibujo-de-la-sesion';
 import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../../fichas-de-ejercicios';
 import { useSeleccionRecordada } from '../../lecturas';
 import { PantallaDeSesion } from '../../pantallas/entrenamiento';
-import { AVISO_SIN_PLAN_POR_SERIE, type FilaDeLaTabla } from '../../series-de-la-sesion';
+import { AVISO_SIN_PLAN_POR_SERIE, segundosQuePideElPlan, type FilaDeLaTabla } from '../../series-de-la-sesion';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DEL_DESCANSO } from '../../textos-del-descanso';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
@@ -35,7 +35,7 @@ import { CierreDeLaSesion } from './cierre';
 import { FilaDeEjercicios } from './ejercicios';
 import { EsperaDeLaSesionNueva } from './espera';
 import { EstadoDelRegistro, MedicionAbierta } from './envio';
-import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
+import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDeLaSerie, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
 import { useSeMueve } from '../cuerpo/en-movimiento';
 import { Escenario, type VistaDeLaEscena } from './escenario';
 import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, HojaDeLosTiempos } from './hojas';
@@ -123,6 +123,15 @@ function LaSesion(s: SesionParaDibujar) {
   const cardioCorre = s.cardio?.cronometro?.estado === 'corriendo';
   const ahora = useAhora(cardioCorre);
   const midiendo = s.reloj.enCurso;
+
+  // Al llegar al tiempo que pide el plan, vibra una vez, con el mismo ajuste que el descanso: sosteniendo una plancha no se mira la pantalla.
+  const pedidos = midiendo ? segundosQuePideElPlan(filas.find((f) => f.setIndex === midiendo.setIndex)?.objetivo ?? null) : null;
+  const faltaba = useRef(false);
+  const llego = midiendo !== null && pedidos !== null && (midiendo.ms ?? 0) >= pedidos * 1000;
+  useEffect(() => {
+    if (llego && faltaba.current && s.ajustes.vibrar) Vibration.vibrate(400);
+    faltaba.current = midiendo !== null && pedidos !== null && !llego;
+  }, [llego, midiendo?.setIndex, pedidos]);
 
   // Al pasar a otro ejercicio, la escena vuelve a como arranca y no queda nada a medio corregir.
   useEffect(() => {
@@ -219,6 +228,7 @@ function LaSesion(s: SesionParaDibujar) {
   const minutosDelCardio = cardioDe(p)?.duracionMinutos ?? null;
   const marcas = ((): number | null => {
     if (momento === 'descanso' && reloj) return reloj.prendidas;
+    if (momento === 'tiempo' && midiendo && mirada && midiendo.setIndex === mirada.setIndex) return relojDeLaSerie(midiendo.ms, segundosQuePideElPlan(mirada.objetivo))?.prendidas ?? null;
     if (momento !== 'cardio' || !s.cardio?.cronometro || !minutosDelCardio) return null;
     const falta = 1 - transcurridoDelCardio(s.cardio.cronometro, ahora) / (minutosDelCardio * 60000);
     return Math.max(0, Math.min(MARCAS_DEL_DESCANSO, Math.ceil(falta * MARCAS_DEL_DESCANSO)));
@@ -300,7 +310,7 @@ function LaSesion(s: SesionParaDibujar) {
     </>
   );
   const laEscena = (
-    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} carga={lleva} sobre={sobre} />
+    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} seLlenan={momento === 'tiempo'} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} carga={lleva} sobre={sobre} />
   );
   const lasHerramientas = (
     <Herramientas
@@ -324,7 +334,7 @@ function LaSesion(s: SesionParaDibujar) {
       {momento === 'cardio' ? <PanelDelCardio s={s} ahora={ahora} alEscribirlo={() => setHoja('cardio')} /> : null}
       {momento === 'descanso' ? <PanelDelDescanso s={s} fila={mirada && mirada.estado === 'sin-registrar' ? mirada : null} sigueCon={siguiente} antes={antes} alCorregir={corregir} /> : null}
       {momento === 'completo' ? <PanelCompleto s={s} alCorregir={corregir} /> : null}
-      {momento === 'tiempo' && mirada ? <PanelDelTiempo s={s} fila={mirada} antes={antes} alEscribirlo={() => setHoja('tiempo')} alContar={() => setConNumeros((x) => [...x, p.prescriptionId])} /> : null}
+      {momento === 'tiempo' && mirada ? <PanelDelTiempo s={s} fila={mirada} antes={antes} alEscribirlo={() => setHoja('tiempo')} alContar={() => setConNumeros((x) => [...x, p.prescriptionId])} alHacerLoDelPlan={() => hacer.tildar(mirada)} /> : null}
       {(momento === 'serie' || momento === 'corrige') && mirada ? (
         <PanelDeLaSerie
           key={mirada.setIndex}

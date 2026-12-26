@@ -639,9 +639,9 @@ export function pedidoDeCorreccion(e: EstadoDeCorreccion, base: RegistroDeEjecuc
 // ─── Qué cambia ─────────────────────────────────────────────────────────────────────────────────
 
 /** «58 kg · 8 reps · RIR 2»: una serie en una línea corta. Lo que no se anotó no se nombra. DL-192: «RPE 8» en RPE. */
-export function textoCortoDeSerie(s: Pick<SerieEjecutadaApi, 'load' | 'completedRepetitions' | 'rir'> & Partial<Pick<SerieEjecutadaApi, 'durationSeconds'>>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
+export function textoCortoDeSerie(s: Pick<SerieEjecutadaApi, 'load' | 'completedRepetitions' | 'rir'> & Partial<Pick<SerieEjecutadaApi, 'durationSeconds'>>, notacion: NotacionDelEsfuerzo = 'RIR', comoSeDiceElTiempo: (segundos: number) => string = textoDeTiempo): string {
   // DL-199: la serie de un cardio no tiene carga ni repeticiones: se dice cuánto duró («15:00»).
-  if (!s.load && s.completedRepetitions === null && s.durationSeconds) return textoDeTiempo(s.durationSeconds);
+  if (!s.load && s.completedRepetitions === null && s.durationSeconds) return comoSeDiceElTiempo(s.durationSeconds);
   const partes = [s.load ? cantidad(s.load.value, s.load.unit) : null, s.completedRepetitions === null ? null : `${numero(s.completedRepetitions, 0)} ${COPY_ENTRENAMIENTO.reps.toLowerCase()}`, s.rir === null ? null : esfuerzoEnLaFrase(s.rir, notacion)];
   return partes.filter((p): p is string => p !== null).join(' · ');
 }

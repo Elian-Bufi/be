@@ -109,7 +109,7 @@ export interface SesionParaDibujar {
   readonly abiertaDesde: string | null;
   readonly ejercicioMs: number | null;
   /** El reloj de una serie de este ejercicio. */
-  readonly reloj: { readonly disponible: boolean; readonly enCurso: { readonly setIndex: number; readonly texto: string; readonly minutos: string } | null };
+  readonly reloj: { readonly disponible: boolean; readonly enCurso: { readonly setIndex: number; readonly texto: string; readonly minutos: string; readonly ms: number | null } | null };
   readonly descanso: DescansoALaVista | null;
   /** Con «Lo inicio yo»: el descanso que se puede empezar ahora. */
   readonly descansoPorEmpezar: { readonly setIndex: number; readonly recomendado: number | null } | null;

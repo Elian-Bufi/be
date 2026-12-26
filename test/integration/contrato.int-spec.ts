@@ -1167,6 +1167,18 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await pro.patch('/api/v1/training/favorites/base-templates/BE-TORSO-PIERNA').send({ state: 'REMOVED' }).expect(200);
   await ase.get('/api/v1/training/favorites').expect(403);
   await request(app.getHttpServer()).get('/api/v1/training/favorites').expect(401);
+  // CNX-01..04 (las claves de conexión, DL-262): crear, listar, entrar y quitar; la persona 403, inexistente 404, sin sesión 401.
+  const claveDeConexion = (await nutPro.post('/api/v1/me/connection-keys').send({ name: 'Claude', canSave: false }).expect(201)).body.data;
+  await nutPro.post('/api/v1/me/connection-keys').send({ name: 'Claude' }).expect(400);
+  await conSesion(app, nut.ase.token).post('/api/v1/me/connection-keys').send({ name: 'Claude', canSave: false }).expect(403);
+  await nutPro.get('/api/v1/me/connection-keys').expect(200);
+  await nutPro.get('/api/v1/me/connection-keys?limit=1').expect(400);
+  await request(app.getHttpServer()).get('/api/v1/me/connection-keys').expect(401);
+  await request(app.getHttpServer()).post('/api/v1/auth/connection-sessions').send({ key: claveDeConexion.secret }).expect(201);
+  await request(app.getHttpServer()).post('/api/v1/auth/connection-sessions').send({ key: 'otra' }).expect(401);
+  await request(app.getHttpServer()).post('/api/v1/auth/connection-sessions').send({}).expect(400);
+  await nutPro.delete(`/api/v1/me/connection-keys/${randomUUID()}`).expect(404);
+  await nutPro.delete(`/api/v1/me/connection-keys/${claveDeConexion.key.keyId}`).expect(200);
   await pro.post('/api/v1/training/exercises').send({ ...ejercicio, muscleZones: [{ zoneId: 'zone_x', role: 'PRIMARY' }] }).expect(422);
   await pro.post('/api/v1/training/exercises').send({ ...ejercicio, extra: 1 }).expect(400);
   await ase.post('/api/v1/training/exercises').send(ejercicio).expect(403);

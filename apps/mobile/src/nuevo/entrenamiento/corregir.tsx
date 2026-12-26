@@ -6,7 +6,7 @@
  * siguen viendo, con la corrección al lado. Las reglas y el envío son los de siempre
  * (`pantallas/correccion-de-entrenamiento.tsx` y `correccion-de-la-sesion.ts`).
  */
-import { COPY_ENTRENAMIENTO, rotuloPorIndice, type PrescripcionConObjetivos, type RotuloDeSerie } from '@be/domain';
+import { COPY_ENTRENAMIENTO, rotuloPorIndice, tiempoDeLaSerie, type PrescripcionConObjetivos, type RotuloDeSerie } from '@be/domain';
 import { useState, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import {
@@ -292,9 +292,9 @@ function Fila({ f, rotulo, ej, p, d, alAbrir }: { readonly f: FilaEnCorreccion; 
   const estado = estadoDeLaFila(f);
   const notacion = f.notacion ?? 'RIR';
   const { serie, errores } = serieDeLaFila(f);
-  const antes = f.antes ? textoCortoDeSerie(f.antes, notacion) : null;
+  const antes = f.antes ? textoCortoDeSerie(f.antes, notacion, tiempoDeLaSerie) : null;
   const plan = elPlan(f, p);
-  const queda = estado === 'quitada' ? (antes ?? '') : estado === 'vacia' ? C.sinAnotar : serie ? textoCortoDeSerie(serie, notacion) : C.sinAnotar;
+  const queda = estado === 'quitada' ? (antes ?? '') : estado === 'vacia' ? C.sinAnotar : serie ? textoCortoDeSerie(serie, notacion, tiempoDeLaSerie) : C.sinAnotar;
   const marca =
     estado === 'cambiada' && antes
       ? T.antes(antes).toLowerCase()
@@ -342,7 +342,7 @@ function LaSerie({ ej, f, p, d, alCerrar }: { readonly ej: EjercicioEnCorreccion
   const estado = estadoDeLaFila(f);
   const { serie, errores } = serieDeLaFila(f);
   const plan = elPlan(f, p);
-  const antes = f.antes ? textoCortoDeSerie(f.antes, notacion) : null;
+  const antes = f.antes ? textoCortoDeSerie(f.antes, notacion, tiempoDeLaSerie) : null;
   const deLaPantalla = d.errores.get(claveDeFila(ej.prescriptionId, f.setIndex));
   const porTiempo = vaPorTiempoEnLaCorreccion(f);
   const quitada = estado === 'quitada';
@@ -387,14 +387,14 @@ function LaSerie({ ej, f, p, d, alCerrar }: { readonly ej: EjercicioEnCorreccion
             unidad={f.unidad}
             notacion={notacion}
             conEsfuerzo={!f.sinEsfuerzo && f.tipo !== 'WARM_UP'}
-            tiempo={porTiempo ? { valor: tiempoEscrito(f.escrita, f.antes), delPlan: p && f.origen === 'planificada' ? tiempoPedido(p) : '' } : null}
+            tiempo={porTiempo ? { valor: tiempoEscrito(f.escrita, f.antes), delPlan: p && f.origen === 'planificada' ? tiempoPedido(p, f.setIndex) : '' } : null}
             errores={deLaPantalla ?? (revisar ? (errores ?? undefined) : undefined)}
             alEscribir={(campo, texto) => d.hacer({ tipo: 'escribir', ...donde, campo, texto })}
           />
           {estado === 'cambiada' && serie && antes ? (
             <Texto clase="lectura" accessibilityLiveRegion="polite">
               {`De ${antes} a `}
-              <Texto clase="nombre">{textoCortoDeSerie(serie, notacion)}</Texto>.
+              <Texto clase="nombre">{textoCortoDeSerie(serie, notacion, tiempoDeLaSerie)}</Texto>.
             </Texto>
           ) : null}
         </>

@@ -2377,7 +2377,7 @@ export function PantallaDeSesion({
     disponible: conCorrida && !pausada,
     enCurso:
       abierta?.kind === 'SET' && abierta.prescriptionId === p.prescriptionId
-        ? { setIndex: abierta.setIndex, texto: duracionParaMostrar(vivo?.medicionAbierta?.ms ?? null) ?? '—', minutos: duracionParaLeer(vivo?.medicionAbierta?.ms ?? null) }
+        ? { setIndex: abierta.setIndex, texto: duracionParaMostrar(vivo?.medicionAbierta?.ms ?? null) ?? '—', minutos: duracionParaLeer(vivo?.medicionAbierta?.ms ?? null), ms: vivo?.medicionAbierta?.ms ?? null }
         : null,
   };
   // Una serie de más es legítima: se ofrece cuando las planificadas ya tienen registro y no hay otra vacía esperando.

@@ -74,6 +74,21 @@ export function relojDelDescanso(ms: number | null, recomendado: number | null):
   return { texto: relojCorto(falta), como: 'falta', prendidas: Math.ceil((falta / recomendado) * MARCAS_DEL_DESCANSO), paraLeer: `Faltan ${enPalabras(falta)} de descanso.` };
 }
 
+/**
+ * El reloj de una serie por tiempo (DL-263): lo que pide el plan antes de empezar, lo que falta mientras se sostiene y, al llegar,
+ * cuánto más se aguantó. Las marcas del aro se prenden con lo que se lleva sostenido: al llegar, está entero. Lo que se registra es lo que duró de verdad, no lo que decía la cuenta. Sin un tiempo en el plan, `null`:
+ * ahí se cuenta para arriba, como siempre.
+ */
+export function relojDeLaSerie(ms: number | null, pedidos: number | null): (RelojDelDescanso & { readonly debajo: string }) | null {
+  if (pedidos === null) return null;
+  const cuanto = descansoCorto(pedidos);
+  if (ms === null) return { texto: relojCorto(pedidos), como: 'falta', prendidas: 0, paraLeer: `El plan pide ${enPalabras(pedidos)}.`, debajo: 'lo que pide el plan' };
+  const lleva = Math.max(0, Math.floor(ms / 1000));
+  const falta = pedidos - lleva;
+  if (falta > 0) return { texto: relojCorto(falta), como: 'falta', prendidas: Math.floor((lleva / pedidos) * MARCAS_DEL_DESCANSO), paraLeer: `Faltan ${enPalabras(falta)}.`, debajo: `de ${cuanto}` };
+  return { texto: relojCorto(lleva), como: 'se-paso', prendidas: MARCAS_DEL_DESCANSO, paraLeer: `Llegaste: ya van ${enPalabras(lleva)}.`, debajo: lleva === pedidos ? `llegaste a ${cuanto}` : `${relojCorto(-falta)} más que el plan` };
+}
+
 /** Una serie que dura más que esto, o un descanso que se pasó por más, ya no se cree: se pregunta qué pasó. */
 export const LO_QUE_SE_CREE = 10 * 60_000;
 

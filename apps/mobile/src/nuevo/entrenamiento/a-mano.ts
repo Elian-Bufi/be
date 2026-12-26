@@ -3,7 +3,7 @@
  * registrada. Dice qué queda en cada serie con lo escrito hasta ahora. Las reglas de qué se manda siguen en
  * `registro-rapido.ts` y `correccion-de-la-sesion.ts`: esto no agrega ninguna.
  */
-import { cardioDe, cardioEnPalabras, tipoDeSerie, type PrescripcionConObjetivos } from '@be/domain';
+import { cardioDe, cardioEnPalabras, tiempoDeLaSerie, tipoDeSerie, type PrescripcionConObjetivos } from '@be/domain';
 import { textoCortoDeSerie, textoDeLosErrores, type FilaEnCorreccion } from '../../correccion-de-la-sesion';
 import type { NotacionDelEsfuerzo } from '../../esfuerzo-en-la-app';
 import {
@@ -17,7 +17,7 @@ import {
   seAnotaLaDuracion,
   serieDelPlanDe,
   seRegistraConElPlan,
-  tiempoDelPlan,
+  tiempoPedidoEnLaSerie,
   tieneAlgoEscrito,
   TEXTOS_DEL_REGISTRO_RAPIDO as T,
   type Contexto,
@@ -48,15 +48,15 @@ export interface LoQueQueda {
 export function planDeLaSerie(p: PrescripcionConObjetivos, setIndex: number, notacion: NotacionDelEsfuerzo): string {
   const cardio = cardioDe(p);
   if (cardio) return cardioEnPalabras(cardio);
-  if (esPorTiempo(p)) return tiempoDelPlan(p)?.texto ?? '';
+  if (esPorTiempo(p)) return tiempoPedidoEnLaSerie(p, setIndex)?.texto ?? '';
   const s = p.sets.find((x) => x.setIndex === setIndex);
   return s ? lineaDeLaSerie(s, notacion) : '';
 }
 
-/** El tiempo que pide el plan, escrito como en el campo: «00:45». Vacío si no se sabe en qué unidad está. */
-export function tiempoPedido(p: PrescripcionConObjetivos): string {
+/** El tiempo que pide el plan en una serie, escrito como en el campo: «00:45». Vacío si no se sabe en qué unidad está. */
+export function tiempoPedido(p: PrescripcionConObjetivos, setIndex: number): string {
   const minutos = cardioDe(p)?.duracionMinutos ?? null;
-  const segundos = minutos === null ? (tiempoDelPlan(p)?.segundos ?? null) : Math.round(minutos * 60);
+  const segundos = minutos === null ? (tiempoPedidoEnLaSerie(p, setIndex)?.segundos ?? null) : Math.round(minutos * 60);
   return segundos === null ? '' : textoDeTiempo(segundos);
 }
 
@@ -70,10 +70,10 @@ export function loQueQueda(p: PrescripcionConObjetivos, setIndex: number, serie:
   }
   if (cardioDe(p) || esPorTiempo(p)) {
     const t = leerTiempo(serie.escrita.tiempo ?? '');
-    return t.ok && t.segundos ? { texto: textoDeTiempo(t.segundos), comoElPlan: false, falta: false } : { texto: TEXTOS_A_MANO.revisar, comoElPlan: false, falta: true };
+    return t.ok && t.segundos ? { texto: tiempoDeLaSerie(t.segundos), comoElPlan: false, falta: false } : { texto: TEXTOS_A_MANO.revisar, comoElPlan: false, falta: true };
   }
   const leida = serieAlTildar(serie.escrita, s.target, setIndex, unidadDelEjercicio(p), tipoDeSerie(s), notacion, conEsfuerzo);
-  return leida.ok ? { texto: textoCortoDeSerie(leida.serie, notacion), comoElPlan: false, falta: false } : { texto: textoDeLosErrores(leida.errores, notacion) ?? TEXTOS_A_MANO.revisar, comoElPlan: false, falta: true };
+  return leida.ok ? { texto: textoCortoDeSerie(leida.serie, notacion, tiempoDeLaSerie), comoElPlan: false, falta: false } : { texto: textoDeLosErrores(leida.errores, notacion) ?? TEXTOS_A_MANO.revisar, comoElPlan: false, falta: true };
 }
 
 /** Los segundos escritos en una serie por tiempo, o `null` si está vacía o no se entiende. */
@@ -82,27 +82,40 @@ const segundosDe = (s: SerieRapida | undefined): number | null => {
   return t.ok ? t.segundos : null;
 };
 
-const segundosDelPlan = (p: PrescripcionConObjetivos): number | null => {
-  const t = leerTiempo(tiempoPedido(p));
+const segundosDelPlan = (p: PrescripcionConObjetivos, setIndex: number): number | null => {
+  const t = leerTiempo(tiempoPedido(p, setIndex));
   return t.ok ? t.segundos : null;
 };
 
 /** Si en esta serie por tiempo se anotó justo lo que pedía el plan. */
-export const duroLoDelPlan = (p: PrescripcionConObjetivos, s: SerieRapida | undefined): boolean => seAnotaLaDuracion(p) && segundosDelPlan(p) !== null && segundosDe(s) === segundosDelPlan(p);
+export const duroLoDelPlan = (p: PrescripcionConObjetivos, setIndex: number, s: SerieRapida | undefined): boolean =>
+  seAnotaLaDuracion(p) && segundosDelPlan(p, setIndex) !== null && segundosDe(s) === segundosDelPlan(p, setIndex);
+
+/** Si el plan de esa serie ya dice cuánto dura y con eso se puede registrar, sin anotar nada (DL-263). */
+const alcanzaConElPlan = (p: PrescripcionConObjetivos, setIndex: number): boolean => {
+  const s = p.sets.find((x) => x.setIndex === setIndex);
+  return s !== undefined && serieDelPlanDe(p, s) !== null;
+};
 
 /**
  * Cómo queda un ejercicio en la lista. Son los estados de siempre (`estadoEnElFinal`), con otras palabras en uno por tiempo:
- * ahí siempre hay que anotar (DL-223), así que «1 cambiada» no dice nada. Se dice cuánto duró, y «Como el plan» si duró eso.
+ * ahí «1 cambiada» no dice nada. Se dice cuánto duró, y «Como el plan» si duró eso. Lo que no se tocó dura lo del plan, si el
+ * plan lo dice en la serie (DL-263); en los planes de antes hay que anotarlo (DL-223).
  */
 export function comoQuedaElEjercicio(p: PrescripcionConObjetivos, e: EjercicioRapido | undefined): { readonly estado: EstadoEnElFinal; readonly texto: string } {
   const queda = estadoEnElFinal(p, e);
   const porTiempo = seAnotaLaDuracion(p);
   if (queda.estado === 'falta-anotar') return { ...queda, texto: porTiempo ? T.anotaLaDuracion : TEXTOS_A_MANO.falta };
   if (queda.estado !== 'cambiado' || !porTiempo) return queda;
-  const hechas = p.sets.map((s) => e?.series[s.setIndex]).filter((s) => s?.hecha);
-  const duraron = hechas.map(segundosDe);
+  const hechas = p.sets.flatMap(({ setIndex }) => {
+    const s = e?.series[setIndex];
+    if (!s?.hecha) return [];
+    const duro = !tieneAlgoEscrito(s.escrita) && alcanzaConElPlan(p, setIndex) ? segundosDelPlan(p, setIndex) : segundosDe(s);
+    return [{ duro, comoElPlan: duro !== null && duro === segundosDelPlan(p, setIndex) }];
+  });
+  const duraron = hechas.map((s) => s.duro);
   if (duraron.some((x) => !x)) return { estado: 'falta-anotar', texto: TEXTOS_A_MANO.revisar };
-  if (hechas.length === p.sets.length && hechas.every((s) => duroLoDelPlan(p, s))) return { estado: 'como-el-plan', texto: T.comoElPlan };
+  if (hechas.length === p.sets.length && hechas.every((s) => s.comoElPlan)) return { estado: 'como-el-plan', texto: T.comoElPlan };
   const distintas = [...new Set(duraron)].map((x) => tiempoEnPalabras(x!));
   return { estado: 'cambiado', texto: [hechas.length < p.sets.length ? T.seriesDe(hechas.length, p.sets.length) : null, distintas.join(' / ')].filter(Boolean).join(' · ') };
 }
@@ -118,14 +131,18 @@ export type VolverAlPlan = 'borrar' | 'anotar' | null;
  */
 export function volverAlPlan(p: PrescripcionConObjetivos, e: EjercicioRapido | undefined): VolverAlPlan {
   const series = p.sets.map((s) => e?.series[s.setIndex]);
-  if (seAnotaLaDuracion(p)) return p.sets.length > 1 && segundosDelPlan(p) !== null && series.some((s) => !s?.hecha || !duroLoDelPlan(p, s)) ? 'anotar' : null;
+  if (seAnotaLaDuracion(p) && !seRegistraConElPlan(p)) {
+    const pedidos = p.sets.every((s) => segundosDelPlan(p, s.setIndex) !== null);
+    return p.sets.length > 1 && pedidos && p.sets.some(({ setIndex }) => !e?.series[setIndex]?.hecha || !duroLoDelPlan(p, setIndex, e?.series[setIndex])) ? 'anotar' : null;
+  }
   return seRegistraConElPlan(p) && series.some((s) => s && (!s.hecha || tieneAlgoEscrito(s.escrita))) ? 'borrar' : null;
 }
 
-/** El ejercicio como el plan. En uno por tiempo se anota el tiempo pedido en cada serie: sin eso, faltaría en todas. */
+/** El ejercicio como el plan. En uno por tiempo de los de antes se anota el tiempo pedido en cada serie: sin eso, faltaría en todas. */
 export function dejarloComoElPlan(ctx: Contexto, r: Respuestas, p: PrescripcionConObjetivos): Respuestas {
   const limpio = dejarComoElPlan(ctx, r, p.prescriptionId);
-  return seAnotaLaDuracion(p) && tiempoPedido(p) ? p.sets.reduce((x, s) => escribir(x, p.prescriptionId, s.setIndex, 'tiempo', tiempoPedido(p)), limpio) : limpio;
+  if (!seAnotaLaDuracion(p) || seRegistraConElPlan(p)) return limpio;
+  return p.sets.reduce((x, s) => (tiempoPedido(p, s.setIndex) ? escribir(x, p.prescriptionId, s.setIndex, 'tiempo', tiempoPedido(p, s.setIndex)) : x), limpio);
 }
 
 /** Los ejercicios que el plan no deja registrar sin anotar algo: traen un rango o van por tiempo. */

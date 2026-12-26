@@ -32,6 +32,7 @@ import {
   type PrescripcionParaEstimar,
   type SesionConBloques,
   type TipoDeSerie,
+  esPorTiempo,
 } from '@be/domain';
 import { diaYMes, fechaCorta } from '../../formato';
 import { lunesDe, sesionQueSigue, type SesionRegistrada } from '../../la-que-sigue';
@@ -55,8 +56,9 @@ export interface MinutosDeLaSesion {
 }
 
 type Repeticiones = NonNullable<NonNullable<PrescripcionParaEstimar['sets'][number]['target']>['repetitions']> | null | undefined;
-const repeticiones = (r: Repeticiones): number => {
-  const n = !r ? 0 : 'value' in r ? r.value : (r.min + r.max) / 2;
+/** Lo que dura una serie: su tiempo, si es por tiempo (DL-263), o unos segundos por repetición. */
+const segundosDeLaSerie = (r: Repeticiones): number => {
+  const n = !r ? 0 : esPorTiempo(r) ? r.seconds : ('value' in r ? r.value : (r.min + r.max) / 2) * SEGUNDOS_POR_REPETICION;
   return Number.isFinite(n) ? n : 0;
 };
 const indicado = (n: number | null | undefined): number => (typeof n === 'number' && Number.isFinite(n) ? n : 0);
@@ -67,7 +69,7 @@ function segundosDe(p: PrescripcionParaEstimar): number {
   if (cardio) return indicado(cardio.duracionMinutos) * 60;
   return p.sets.reduce((s, x) => {
     const descanso = x.target ? x.target.restSeconds : x.restSeconds === undefined ? p.restSeconds : x.restSeconds;
-    return s + repeticiones(x.target ? x.target.repetitions : x.repetitions) * SEGUNDOS_POR_REPETICION + indicado(descanso);
+    return s + segundosDeLaSerie(x.target ? x.target.repetitions : x.repetitions) + indicado(descanso);
   }, 0);
 }
 
@@ -403,12 +405,12 @@ export function textoDelPorQue(p: PorQue, hoy: string): string | null {
   }
 }
 
-/** Cuántas sesiones se registraron como hechas desde el lunes; contra cuántas, solo si el plan tiene días. */
+/** Cuántas sesiones se registraron como hechas desde el lunes; contra cuántas, solo si el plan tiene días y no hizo más (si el plan cambió a mitad de semana, «2 de 1» no dice nada). */
 export function textoDeLaSemana(registradas: readonly SesionRegistrada[] | null | undefined, previstas: number | null, hoy: string): string | null {
   if (!registradas) return null;
   const lunes = lunesDe(hoy);
   const hechas = registradas.filter((r) => r.realizada && r.date >= lunes && r.date <= hoy).length;
-  if (previstas !== null && previstas > 0) return `${numero(hechas, 0)} de ${numero(previstas, 0)} de esta semana`;
+  if (previstas !== null && previstas > 0 && hechas <= previstas) return `${numero(hechas, 0)} de ${numero(previstas, 0)} de esta semana`;
   if (hechas === 0) return null;
   return hechas === 1 ? '1 sesión esta semana' : `${numero(hechas, 0)} sesiones esta semana`;
 }

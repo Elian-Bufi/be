@@ -242,7 +242,7 @@ test('TEST-ET1-21 · revisión adversaria: heredar sin objetivo se dice, vaciar 
   assert.deepEqual(R.loQueQuedaSinCompletarEnEntrenamiento(conSuRir, { criterio: 'RIR', sinIntensidad: [] }), []);
   assert.equal(R.loQueQuedaSinCompletarEnEntrenamiento(conSuRir, { criterio: 'PERCENT_RM', sinIntensidad: [] }).length, 1, 'el % RM no tiene RIR por serie');
   // Plegado, el que hereda sin objetivo lo dice (salvo que cada serie efectiva tenga su RIR).
-  assert.match(EJERCICIO, /const avisosDelPlegado = !p\.intensity && criterioEfectivo !== null && !\(criterioEfectivo === 'RIR' && lasSeriesEfectivasTienenSuRir\(p\)\) \? \[E9\.faltaElObjetivoHeredado/);
+  assert.match(EJERCICIO, /const avisosDelPlegado = !p\.intensity && criterioEfectivo !== null && !laIntensidadEstaCubierta\(p, criterioEfectivo\) \? \[E9\.faltaElObjetivoHeredado/);
   // Vaciar el objetivo común con un RIR escrito en alguna serie deja el criterio sin objetivo (no un RIR por serie sin
   // criterio, que el contrato rechaza); sin RIR escrito, se va el criterio con las claves `rir`.
   assert.match(EJERCICIO, /const conRirEscrito = p\.sets\.some\(\(x\) => typeof x\.rir === 'number'\);/);

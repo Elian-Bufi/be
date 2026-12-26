@@ -238,6 +238,7 @@ describe('qué sesión se muestra y por qué', () => {
     const registradas = [hecha(1, '2026-12-20'), hecha(2, '2026-12-21'), hecha(3, '2026-12-23'), hecha(1, '2026-12-24', false)];
     expect(textoDeLaSemana(registradas, null, HOY)).toBe('2 sesiones esta semana');
     expect(textoDeLaSemana(registradas, 3, HOY)).toBe('2 de 3 de esta semana');
+    expect(textoDeLaSemana(registradas, 1, HOY)).toBe('2 sesiones esta semana');
     expect(textoDeLaSemana([], null, HOY)).toBeNull();
     expect(textoDeLaSemana(null, 3, HOY)).toBeNull();
     expect(previstasPorSemana(null)).toBeNull();

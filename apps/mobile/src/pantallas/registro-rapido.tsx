@@ -71,7 +71,7 @@ import {
   textoDelResumen,
   TEXTOS_DEL_REGISTRO_RAPIDO as T,
   tieneAlgoEscrito,
-  tiempoDelPlan,
+  tiempoPedidoEnLaSerie,
   type Contexto,
   type EjercicioRapido,
   type Franja,
@@ -516,8 +516,7 @@ export function PantallaDeRegistroRapido({
     // 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto duró cada serie, como el cardio, y no pide la carga
     // ni las repeticiones. El tiempo del plan se ve en gris, como guía: «como el plan» no alcanza (la API pide carga o
     // repeticiones en una serie del plan, y el tiempo no se infiere).
-    const tiempo = esPorTiempo(p) ? tiempoDelPlan(p) : null;
-    if (tiempo) {
+    if (esPorTiempo(p)) {
       return p.sets.map((s, i) => {
         const rotulo = rotulos[i]!;
         const serie = e.series[s.setIndex];
@@ -525,14 +524,15 @@ export function PantallaDeRegistroRapido({
         const error = errores[claveDeSerie(p.prescriptionId, s.setIndex)];
         const mensaje = error?.tiempo;
         const accesible = `${T.cuantoDuro} ${rotulo.deLa} de ${p.exerciseName}`;
+        const tiempo = tiempoPedidoEnLaSerie(p, s.setIndex);
         return (
-          <Casilla key={s.setIndex} marcada={serie.hecha} onCambio={(v) => cambiar(marcarSerie(r, p.prescriptionId, s.setIndex, v))} titulo={T.serie(rotulo.numero)} texto={tiempo.texto} error={error?.fila}>
+          <Casilla key={s.setIndex} marcada={serie.hecha} onCambio={(v) => cambiar(marcarSerie(r, p.prescriptionId, s.setIndex, v))} titulo={T.serie(rotulo.numero)} texto={tiempo?.texto ?? ''} error={error?.fila}>
             {serie.hecha ? (
               <Campo
                 etiqueta={T.cuantoDuro}
                 ayuda={T.ayudaDeCuantoDuro}
                 value={serie.escrita.tiempo ?? ''}
-                placeholder={tiempo.segundos === null ? '' : textoDeTiempo(tiempo.segundos)}
+                placeholder={tiempo?.segundos ? textoDeTiempo(tiempo.segundos) : ''}
                 error={mensaje}
                 keyboardType="numbers-and-punctuation"
                 maxLength={8}

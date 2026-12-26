@@ -39,11 +39,14 @@ export function Escenario({
   apagado = false,
   carga = null,
   sobre,
+  seLlenan = false,
 }: {
   readonly filas: readonly FilaDeLaTabla[];
   readonly activa: number | null;
-  /** Con un reloj corriendo, cuántas de las 60 marcas siguen prendidas; `null` muestra las series. */
+  /** Con un reloj corriendo, cuántas de las 60 marcas van prendidas; `null` muestra las series. */
   readonly marcas: number | null;
+  /** Las marcas se prenden con lo que se lleva hecho (sostener una plancha), en vez de apagarse con lo que falta (descansar). */
+  readonly seLlenan?: boolean;
   readonly mediaId: string | null;
   readonly nombre: string;
   readonly musculos: MusculosDelEjercicio | null;
@@ -72,6 +75,7 @@ export function Escenario({
           filas={filas}
           activa={activa}
           marcas={marcas}
+          seLlenan={seLlenan}
           apagado={apagado}
           cuerpo={
             vista === 'movimiento'
@@ -117,6 +121,7 @@ function Dibujo({
   filas,
   activa,
   marcas,
+  seLlenan,
   apagado,
   cuerpo,
   children,
@@ -126,6 +131,7 @@ function Dibujo({
   readonly filas: readonly FilaDeLaTabla[];
   readonly activa: number | null;
   readonly marcas: number | null;
+  readonly seLlenan: boolean;
   readonly apagado: boolean;
   /** El cuerpo que se mueve: ocupa toda la escena, con el fondo transparente, y pasa por delante del aro. Recibe lo del centro, para mostrarlo mientras llega. */
   readonly cuerpo: ((R: number, cy: number, centro: ReactNode) => ReactNode) | null;
@@ -192,8 +198,8 @@ function Dibujo({
       ) : (
         <Svg width={ancho} height={alto} style={estilos.capa} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
           {Array.from({ length: MARCAS_DEL_DESCANSO }, (_, i) => {
-            // Se apagan desde arriba hacia la derecha, como un reloj: las que quedan son el tiempo que falta.
-            const prendida = i >= MARCAS_DEL_DESCANSO - marcas;
+            // Desde arriba hacia la derecha, como un reloj: en el descanso se apagan y quedan las del tiempo que falta; en una serie por tiempo se prenden.
+            const prendida = seLlenan ? i < marcas : i >= MARCAS_DEL_DESCANSO - marcas;
             const mayor = i % 5 === 0;
             const a = punto(cx, cy, R - (mayor ? 8 : 5), i / MARCAS_DEL_DESCANSO);
             const b = punto(cx, cy, R + (mayor ? 5 : 3), i / MARCAS_DEL_DESCANSO);
