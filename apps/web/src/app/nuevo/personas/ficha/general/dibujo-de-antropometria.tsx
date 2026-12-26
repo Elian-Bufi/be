@@ -4,18 +4,20 @@
  *   dos tomas no se sabe. Si falta la masa muscular, músculo y resto van juntos y rayados.
  * - **Una medida, o la suma de pliegues:** un punto por toma. La línea une las que se pueden comparar; si cambió el método o el
  *   protocolo, se corta.
+ * - **El peso de su balanza:** un círculo hueco por día, en la misma escala. No se une con nada ni corrige a la toma: son dos instrumentos.
  */
 import { numero } from '@be/domain';
 import { memo } from 'react';
 import type { Composicion, Toma } from './antropometria';
+import type { PuntoDeUnDia } from './entrenamiento';
 import { enX, enY, type Alto, type Eje } from './escala';
 import { altoDelRiel, type Lienzo } from './marco-del-dibujo';
 
 export type QueSeMide =
   | { readonly forma: 'partes'; readonly tomas: readonly Composicion[]; readonly enPorcentaje: boolean }
-  | { readonly forma: 'medida'; readonly codigo: string; readonly tomas: readonly Toma[] };
+  | { readonly forma: 'medida'; readonly codigo: string; readonly tomas: readonly Toma[]; /** Lo que cargó ella, día por día. */ readonly balanza: readonly PuntoDeUnDia[] };
 export const lugarDeLasTomas = (l: Lienzo): readonly [number, number] => [altoDelRiel(l.letra) + l.letra * 0.4, l.alto - l.letra * 0.4];
-export const valoresDeLasTomas = (q: QueSeMide): number[] => (q.forma === 'partes' ? (q.enPorcentaje ? [100] : q.tomas.map((t) => t.peso)) : q.tomas.flatMap((t) => t.medidas.get(q.codigo)?.valor ?? []));
+export const valoresDeLasTomas = (q: QueSeMide): number[] => (q.forma === 'partes' ? (q.enPorcentaje ? [100] : q.tomas.map((t) => t.peso)) : [...q.tomas.flatMap((t) => t.medidas.get(q.codigo)?.valor ?? []), ...q.balanza.map((b) => b.valor)]);
 
 export const PARTES = ['grasa', 'musculo', 'resto'] as const;
 export type ParteDelPeso = (typeof PARTES)[number];
@@ -86,20 +88,34 @@ function Partes({ lienzo: { eje, letra }, alto, que: { tomas, enPorcentaje } }: 
   );
 }
 
-function UnaMedida({ lienzo: { eje, letra }, alto, que: { codigo, tomas } }: { lienzo: Lienzo; alto: Alto; que: Extract<QueSeMide, { forma: 'medida' }> }) {
+function UnaMedida({ lienzo: { eje, letra }, alto, que: { codigo, tomas, balanza } }: { lienzo: Lienzo; alto: Alto; que: Extract<QueSeMide, { forma: 'medida' }> }) {
   const puntos = tomas.flatMap((t) => {
     const o = t.medidas.get(codigo);
     return o ? [{ id: t.id, o, x: enX(eje, t.dia), y: enY(alto, o.valor) }] : [];
   });
   const separados = puntos.every((p, i) => i === 0 || p.x - puntos[i - 1].x > letra * 3.4);
+  const medio = letra * 1.7;
+  /** El número va arriba de su punto, corrido hacia el lado por donde la línea no sube. */
+  const donde = (i: number): { x: number; y: number; ancla: 'start' | 'middle' | 'end' } => {
+    const p = puntos[i]!;
+    const sube = (q: (typeof puntos)[number] | undefined): boolean => q !== undefined && q.o.comparable === p.o.comparable && ((p.y - q.y) / Math.abs(p.x - q.x)) * medio > letra * 0.45;
+    const [deAntes, despues] = [sube(puntos[i - 1]), sube(puntos[i + 1])];
+    if (deAntes && despues && p.y < alto.abajo - letra) return { x: p.x, y: p.y + letra * 1.4, ancla: 'middle' };
+    if (deAntes && !despues && p.x + letra * 0.4 + medio * 2 < eje.ancho) return { x: p.x + letra * 0.4, y: p.y - letra * 0.55, ancla: 'start' };
+    if (despues && !deAntes && p.x - letra * 0.4 - medio * 2 > 0) return { x: p.x - letra * 0.4, y: p.y - letra * 0.55, ancla: 'end' };
+    return { x: Math.min(eje.ancho - medio, Math.max(medio, p.x)), y: p.y - letra * 0.75, ancla: 'middle' };
+  };
   return (
     <>
+      {balanza.map((b) => (
+        <circle key={b.dia} className="be-banda__de-la-balanza" cx={enX(eje, b.dia)} cy={enY(alto, b.valor)} r={Math.max(1.5, Math.min(letra * 0.24, eje.dia * 0.45))} />
+      ))}
       {puntos.slice(1).map((p, i) => (p.o.comparable === puntos[i].o.comparable ? <path key={p.id} className="be-banda__linea" d={`M${puntos[i].x} ${puntos[i].y}L${p.x} ${p.y}`} /> : null))}
       {puntos.map((p, i) => (
         <g key={p.id}>
           <circle className="be-banda__punto" cx={p.x} cy={p.y} r={letra * 0.32} />
           {separados || i === 0 || i === puntos.length - 1 ? (
-            <text className="be-banda__numero" x={Math.min(eje.ancho - letra * 1.7, Math.max(letra * 1.7, p.x))} y={p.y - letra * 0.75} textAnchor="middle">
+            <text className="be-banda__numero" x={donde(i).x} y={donde(i).y} textAnchor={donde(i).ancla}>
               {numero(p.o.valor, 1)}
             </text>
           ) : null}
@@ -109,12 +125,18 @@ function UnaMedida({ lienzo: { eje, letra }, alto, que: { codigo, tomas } }: { l
   );
 }
 
-/** La toma que vale ese día, la última hasta ahí, señalada. */
-export function CursorDeAntropometria({ lienzo: { eje, letra }, que, alto, toma }: { lienzo: Lienzo; que: QueSeMide; alto: Alto; toma: string }) {
+/** La toma que vale ese día, la última hasta ahí, señalada; y lo de su balanza, si ese día lo cargó. */
+export function CursorDeAntropometria({ lienzo: { eje, letra }, que, alto, toma, dia }: { lienzo: Lienzo; que: QueSeMide; alto: Alto; toma: string | null; dia: string }) {
   if (que.forma === 'medida') {
     const t = que.tomas.find((x) => x.id === toma);
     const o = t?.medidas.get(que.codigo);
-    return t && o ? <circle className="be-banda__aca" cx={enX(eje, t.dia)} cy={enY(alto, o.valor)} r={letra * 0.45} /> : null;
+    const suyo = que.balanza.find((b) => b.dia === dia);
+    return (
+      <>
+        {suyo ? <circle className="be-banda__esta" cx={enX(eje, dia)} cy={enY(alto, suyo.valor)} r={letra * 0.42} /> : null}
+        {t && o ? <circle className="be-banda__aca" cx={enX(eje, t.dia)} cy={enY(alto, o.valor)} r={letra * 0.45} /> : null}
+      </>
+    );
   }
   const t = que.tomas.find((x) => x.toma.id === toma);
   if (!t) return null;

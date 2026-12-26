@@ -114,6 +114,7 @@ export function Banda({
   arriba,
   antes = null,
   despues = null,
+  alPie = null,
   dibujo,
   encima,
   como,
@@ -132,6 +133,8 @@ export function Banda({
   antes?: ReactNode;
   /** Después del número: sus partes. */
   despues?: ReactNode;
+  /** Después de la nota: lo mismo, medido con otra cosa. */
+  alPie?: ReactNode;
   dibujo: ReactNode;
   /** Lo que marca el cursor en el dibujo. */
   encima: ReactNode;
@@ -160,6 +163,7 @@ export function Banda({
             ) : null}
             {despues}
             <p className="be-nota">{lectura.nota}</p>
+            {alPie}
           </>
         )}
       </div>

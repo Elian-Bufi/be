@@ -549,6 +549,117 @@
   min-height: 1.125rem;
 }
 
+/* El lugar elegido, a lo ancho: lo que se mide ahí, las series y los ejercicios. */
+.be-general__lugar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.5rem 2rem;
+  padding: 0.625rem 1rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--be-hondo);
+}
+
+.be-general__lugar > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.be-general__lugar > header {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.be-general__lugar h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-general__lugar h4 {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.be .be-general__lugar ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__lugar li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: calc(100% + 1rem);
+  min-height: 2.75rem;
+  margin-inline: -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-general__lugar li > button:hover {
+  background: var(--be-velo);
+}
+
+.be-general__lugar li > button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-general__lugar button > span:not(.be-foto) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-general__lugar small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-general__lugar b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__trazo {
+  flex: none;
+  width: 3rem;
+  height: 1rem;
+  overflow: visible;
+}
+
+.be-general__trazo path {
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 1.5;
+}
+
+.be-general__trazo circle {
+  fill: var(--tono);
+}
+
+.be-general__lugar .be-foto {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+}
+
 /* ─── Lo que va debajo ─────────────────────────────────────────────────────────────────────── */
 
 .be-general__debajo {
@@ -591,6 +702,12 @@
   min-height: 14rem;
 }
 
+.be-general__caja > h4 {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 .be-general__caja > .be-falla {
   margin-top: 0;
 }
@@ -608,12 +725,13 @@
   flex: none;
 }
 
-/* Una respuesta larga se lee entera en sus respuestas. */
-.be-general__caja .be-datos dd {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+/* Lo que no come o lo que le duele se lee entero: una respuesta larga ocupa las dos columnas, y las cortas llenan el lugar que deja. */
+.be-general__caja .be-datos {
+  grid-auto-flow: dense;
+}
+
+.be-general__caja .be-datos > [data-larga] {
+  grid-column: 1 / -1;
 }
 
 .be-general__espera {
@@ -700,6 +818,55 @@
   color: var(--tenue);
   font-size: 0.8125rem;
   line-height: 1.125rem;
+}
+
+.be-general__notas small > .be-boton {
+  margin-inline-start: 0.5rem;
+}
+
+/* Lo que carga cada día: la tira de esas fechas y, debajo, lo que dice. */
+.be .be-general__carga {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__carga svg {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-general__carga rect {
+  fill: var(--tenue);
+}
+
+.be-general__carga rect[data-es-el-dia] {
+  fill: var(--ahora);
+}
+
+.be-general__carga p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-general__carga b {
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-general__carga small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
 }
 
 /* De qué macro vienen las calorías. */

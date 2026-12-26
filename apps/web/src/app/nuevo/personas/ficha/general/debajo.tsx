@@ -13,13 +13,14 @@ import { useALaVista } from '../../../../../lib/medios';
 import { useNombresOcultos } from '../../../../../lib/nombres-ocultos';
 import { useLoQueRespondio, useNotasPropias, useSusHabitos } from '../../../datos/contexto';
 import type { EnElEstante } from '../../../datos/estante';
-import { useLaLinea } from '../../../datos/seguimiento';
+import { tramosDe, useLaLinea, useLoQueEscribio } from '../../../datos/seguimiento';
 import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { conVariables } from '../../../piezas/variables';
 import { AREA, elDiaCivil, elDiaDe, type Area } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { areaDeEntrada, diceLaFuente, paraTenerPresente } from '../contexto/respuestas';
+import { hrefDeFicha, hrefDelDia } from '../rutas';
 import { useFicha } from '../usar-ficha';
 import { cambioEnPalabras, loQueMasSeMovio } from './antropometria';
 import { useLoTrabajado } from './el-cuerpo';
@@ -27,7 +28,9 @@ import { loAbierto, loDeCadaArea, loUltimo } from './hechos';
 import { indicadasPorSemana } from './leer';
 import { MACROS, type Muestra, type Rango } from './mirada';
 import { NOMBRE_DE_LA_MEDIDA, objetivoDe, resumenDe, valorDe } from './nutricion';
-import type { LosDatos } from './usar-datos';
+import { deSuBalanza, elPesoQueVale, loQueEscribio, renglonesDeLoCargado } from './registro';
+import { PesosDeSuBalanza, Tira } from './tira';
+import { useLoCargado, type LosDatos } from './usar-datos';
 
 function Caja({ titulo, bajada = null, pie = null, children }: { titulo: string; bajada?: ReactNode; pie?: ReactNode; children: ReactNode }) {
   return (
@@ -151,6 +154,8 @@ export function LoUltimo() {
 // ─── Lo que contó, y las notas de quien mira ──────────────────────────────────────────────────
 
 const CUANTAS_RESPUESTAS = 6;
+/** Con más letras que esto, en media columna queda en cuatro renglones. */
+const UNA_LARGA = 40;
 export function LoQueConto() {
   const ficha = useFicha();
   const { areas, hoy, zona, abrir } = ficha;
@@ -198,7 +203,7 @@ export function LoQueConto() {
               {fuente ? <p className="be-nota">{diceLaFuente(fuente, dia)}.</p> : null}
               <dl className="be-datos">
                 {datos.map((d) => (
-                  <div key={d.clave}>
+                  <div key={d.clave} data-larga={d.respuesta.length > UNA_LARGA ? '' : undefined}>
                     <dt>{d.pregunta}</dt>
                     <dd>{d.respuesta}</dd>
                   </div>
@@ -208,9 +213,133 @@ export function LoQueConto() {
           );
         }}
       </Llega>
+      <LoQueEscribio />
     </Caja>
   );
 }
+
+const CUANTOS_ESCRITOS = 2;
+/** Sus palabras, en las sesiones y en las notas del día, tal cual: BE no las interpreta. Sin nada escrito en los últimos tres meses, nada. */
+function LoQueEscribio() {
+  const ficha = useFicha();
+  const { id, hoy, areas, vuelta } = ficha;
+  const [todo, setTodo] = useState(false);
+  const loDeAhora = useMemo(() => ({ desde: hoy, hasta: hoy }), [hoy]);
+  const tramos = useMemo(() => (areas.includes('entrenamiento') ? tramosDe(loDeAhora, hoy) : null), [areas, loDeAhora, hoy]);
+  const deLasSesiones = useLoQueEscribio(ficha, tramos, vuelta);
+  const { dias, como } = useLoCargado(loDeAhora);
+  const suyo = useMemo(
+    () =>
+      loQueEscribio(
+        deLasSesiones.tramos.flatMap((t) => t.valor),
+        dias,
+      ),
+    [deLasSesiones.tramos, dias],
+  );
+  const falla = deLasSesiones.falla ?? como.falla;
+  if (!falla && suyo.length === 0) return null;
+  return (
+    <>
+      <h4>Lo último que escribió</h4>
+      {falla ? (
+        <Falla
+          texto={textoDelPorQue(falla.motivo, 'lo que escribió')}
+          reintentar={() => {
+            deLasSesiones.reintentar();
+            como.reintentar();
+          }}
+        />
+      ) : null}
+      <ul className="be-general__notas">
+        {suyo.slice(0, todo ? undefined : CUANTOS_ESCRITOS).map((e) => (
+          <li key={e.clave}>
+            <p>«{e.texto}»</p>
+            <small>
+              {e.donde === 'sesion' ? 'En la sesión' : 'En la nota'} del {elDiaCivil(e.dia, hoy)}
+              {e.donde === 'sesion' ? (
+                <Enlace href={hrefDelDia(id, 'entrenamiento', e.dia)} className="be-boton be-boton--quieto be-boton--compacto">
+                  Verla
+                  <span className="visualmente-oculto">, la del {elDiaCivil(e.dia, hoy)}</span>
+                </Enlace>
+              ) : null}
+            </small>
+          </li>
+        ))}
+      </ul>
+      {suyo.length > CUANTOS_ESCRITOS ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={todo} onClick={() => setTodo(!todo)}>
+          {todo ? 'Ver menos' : `Ver las ${numero(suyo.length)}`}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+// ─── Lo que carga cada día ────────────────────────────────────────────────────────────────────
+
+/**
+ * Lo que anota en su app: el sueño, los pasos y el peso de su balanza, en las mismas fechas que las bandas. Sin compartirlo no hay caja:
+ * eso lo dice su contexto.
+ */
+export function LoQueCarga({ rango, dia, verElPeso }: { rango: Rango; dia: string | null; verElPeso: (() => void) | null }) {
+  const { hoy } = useFicha();
+  const { dias, desde, comparte, como } = useLoCargado(rango);
+  const renglones = useMemo(() => renglonesDeLoCargado(dias, rango, hoy, dia), [dias, rango, hoy, dia]);
+  const balanza = useMemo(() => deSuBalanza(dias, rango), [dias, rango]);
+  if (como.falla) {
+    return (
+      <Caja titulo="Lo que carga cada día">
+        <Falla texto={textoDelPorQue(como.falla.motivo, 'lo que carga cada día')} reintentar={como.reintentar} />
+      </Caja>
+    );
+  }
+  if (!comparte) return null;
+  const nada = renglones.length === 0 && balanza.length === 0;
+  return (
+    <Caja
+      titulo="Lo que carga cada día"
+      bajada={
+        <>
+          Lo anota la persona en su app. Un día sin dato queda en blanco.
+          {desde && desde > rango.desde ? ` Se ve desde el ${elDiaCivil(desde, hoy)}, cuando lo empezó a compartir.` : ''}
+        </>
+      }
+      pie={
+        verElPeso && balanza.length > 0 ? (
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={verElPeso}>
+            Su peso, con las tomas
+          </button>
+        ) : null
+      }
+    >
+      {nada ? (
+        como.leyendo ? <span className="be-espera be-general__espera" role="status" aria-label="Leyendo lo que carga cada día" /> : <p className="be-nota">En estas fechas no cargó nada.</p>
+      ) : (
+        <ul className="be-general__carga">
+          {renglones.map((r) => (
+            <li key={r.dato}>
+              <Tira renglon={r} dia={dia} />
+              <DeUnDato nombre={r.nombre} valor={r.valor} como={r.como} />
+            </li>
+          ))}
+          {balanza.length > 0 ? (
+            <li>
+              <PesosDeSuBalanza balanza={balanza} rango={rango} dia={dia} />
+              <DeUnDato nombre="Peso, en su balanza" {...elPesoQueVale(balanza, hoy, dia)} />
+            </li>
+          ) : null}
+        </ul>
+      )}
+    </Caja>
+  );
+}
+const DeUnDato = ({ nombre, valor, como }: { nombre: string; valor: string; como: string }) => (
+  <p>
+    <span>{nombre}</span>
+    <b>{valor}</b>
+    <small>{como}</small>
+  </p>
+);
 
 const CUANTAS_NOTAS = 3;
 export function TusNotas() {
@@ -362,12 +491,22 @@ export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango
 
 const CUANTAS_MEDIDAS = 6;
 export function LoQueMasSeMovio({ rango, datos, bandas, llevar }: { rango: Rango; datos: LosDatos; bandas: readonly Muestra[]; llevar: (m: Muestra) => void }) {
-  const { hoy } = useFicha();
+  const { id, hoy } = useFicha();
   const filas = useMemo(() => loQueMasSeMovio(datos.tomas, rango, CUANTAS_MEDIDAS), [datos.tomas, rango]);
   const cuantas = datos.tomas.filter((t) => t.dia >= rango.desde && t.dia <= rango.hasta).length;
   const elegida = bandas.flatMap((b) => (b.que === 'medida' ? [b.medida] : []));
   return (
-    <Caja titulo="Lo que más se movió" bajada={filas.length > 0 ? `De la toma del ${elDiaCivil(filas[0]!.desde.fecha, hoy)} a la del ${elDiaCivil(filas[0]!.hasta.fecha, hoy)}, en proporción a lo que medía.` : null}>
+    <Caja
+      titulo="Lo que más se movió"
+      bajada={filas.length > 0 ? `De la toma del ${elDiaCivil(filas[0]!.desde.fecha, hoy)} a la del ${elDiaCivil(filas[0]!.hasta.fecha, hoy)}, en proporción a lo que medía.` : null}
+      pie={
+        datos.tomas.length > 0 ? (
+          <Enlace href={hrefDeFicha(id, 'antropometria', 'tomas')} className="be-boton be-boton--secundario be-boton--compacto">
+            Todas las medidas
+          </Enlace>
+        ) : null
+      }
+    >
       {filas.length === 0 ? (
         <p className="be-nota">{datos.comoMidio.leyendo ? 'Leyendo sus tomas…' : cuantas < 2 ? 'Hacen falta dos tomas en estas fechas para ver qué cambió.' : 'Entre las tomas de estas fechas, nada cambió.'}</p>
       ) : (

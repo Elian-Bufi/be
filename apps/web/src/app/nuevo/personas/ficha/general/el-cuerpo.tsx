@@ -4,7 +4,7 @@
  * El cuerpo, unido a las bandas: el maniquí de BE de frente y de espalda. Los músculos se encienden con las series de la semana en que
  * está el cursor (sin cursor, una semana promedio de esas fechas) y, al costado, cada medida de la toma que valía ese día, con una
  * línea hasta su lugar.
- * - **Tocar un músculo o una medida** lleva la banda de su área a eso: el cuerpo es otra forma de elegir qué se mira.
+ * - **Tocar un músculo o una medida** lleva la banda de su área a eso, y debajo se abre su lugar (`el-lugar.tsx`).
  * - **Recorrer** pasa las fechas de punta a punta; las bandas y el cuerpo van juntos.
  * - Para el teclado y el lector de pantalla, los músculos están debajo, en «Qué trabaja por semana»: hacen lo mismo.
  */
@@ -21,8 +21,10 @@ import { conVariables } from '../../../piezas/variables';
 import { useFicha } from '../usar-ficha';
 import { cambioEnPalabras, medidasDelCuerpo, type MedidaDelCuerpo } from './antropometria';
 import { useRecorrerLosDias, type Cursor } from './banda';
+import { ElLugar } from './el-lugar';
 import { cuantasSeries, enEsasFechas, enSeries, enSesiones, semanaPromedio, semanasDe, seriesPorMusculo } from './entrenamiento';
 import { diaEn, ejeDe, enX, moverElDia } from './escala';
+import { elLugarQueSigue, lugarDe } from './lugar';
 import type { Muestra, Rango } from './mirada';
 import type { LosDatos } from './usar-datos';
 
@@ -47,7 +49,7 @@ export function useLoTrabajado({ sesiones, zonas }: Pick<LosDatos, 'sesiones' | 
   return { series, niveles, esa, semanas: promedio.semanas };
 }
 
-export function ElCuerpo({ rango, datos, cursor, bandas, llevar }: { rango: Rango; datos: LosDatos; cursor: Cursor; bandas: readonly Muestra[]; /** Lleva la banda de esa área a mirar eso. */ llevar: (m: Muestra) => void }) {
+export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { rango: Rango; datos: LosDatos; cursor: Cursor; bandas: readonly Muestra[]; /** Lleva la banda de esa área a mirar eso. */ llevar: (m: Muestra) => void; /** Las bandas dejan de mirar un músculo o una medida. */ soltar: () => void }) {
   const { areas, hoy } = useFicha();
   const entrena = areas.includes('entrenamiento');
   const { series, niveles, esa, semanas } = useLoTrabajado(datos, rango, cursor.dia);
@@ -61,47 +63,77 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar }: { rango: Rang
   const tocar = useCallback((zona: string) => llevar(elegidas.has(zona) ? { area: 'entrenamiento', que: 'todos' } : { area: 'entrenamiento', que: 'musculo', zona }), [llevar, elegidas]);
   const toma = medidas[0]?.valor.fecha ?? null;
   const desdeCuando = medidas.flatMap((m) => (m.cambio ? [m.cambio.desde.fecha] : [])).sort()[0] ?? null;
+
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const [{ abierto, antes }, setAbierto] = useState(() => ({ abierto: elLugarQueSigue(null, [], bandas, datos.zonas), antes: bandas }));
+  if (antes !== bandas) setAbierto({ abierto: elLugarQueSigue(abierto, antes, bandas, datos.zonas), antes: bandas });
+  const lugar = useMemo(() => (abierto ? lugarDe(abierto, new Set(datos.tomas.flatMap((t) => [...t.medidas.keys()]))) : null), [abierto, datos.tomas]);
+  const deEsas = useMemo(() => esa?.sesiones ?? enEsasFechas(datos.sesiones, rango), [esa, datos.sesiones, rango]);
+  const deLaSemana = (
+    <p className="be-nota">
+      {esa ? (
+        <>
+          Semana del {diaDelAnioEnCurso(esa.desde, hoy)}: {esa.sesiones.length === 0 ? 'sin sesiones hechas' : `${enSesiones(esa.sesiones.length)}, ${enSeries(cuantasSeries(esa.sesiones, null).hechas)}`}.
+        </>
+      ) : datos.sinCatalogo ? (
+        'No se pudo leer qué músculos trabaja cada ejercicio.'
+      ) : semanas > 0 ? (
+        'Lo que trabaja en una semana con sesiones, en promedio.'
+      ) : datos.comoEntreno.vacio ? (
+        datos.comoEntreno.leyendo ? 'Leyendo sus sesiones…' : 'No se pudieron leer sus sesiones.'
+      ) : (
+        'Sin sesiones hechas en estas fechas.'
+      )}
+    </p>
+  );
   return (
-    <section className="be-general__cuerpo" aria-labelledby="el-cuerpo">
-      <h2 id="el-cuerpo">El cuerpo</h2>
-      <div className="be-general__figura" data-con-medidas={medidas.length > 0 ? '' : undefined} style={conVariables({ '--alto': `${ALTO}rem`, '--nombres': `${DE_LOS_NOMBRES + PARA_LA_LINEA}rem`, '--una-medida': `${DE_LOS_NOMBRES + 0.25}rem`, '--entre-figuras': `${ENTRE_FIGURAS}rem` })}>
-        {medidas.length > 0 ? <Medidas medidas={medidas} elegidas={medida} llevar={llevar} /> : null}
-        {entrena ? (
-          <CuerpoQueSeToca niveles={niveles} elegidas={elegidas} senalada={senalada} alSenalar={setSenalada} alTocar={tocar} seToca={() => true} dice={(z) => `${nombreDeZona(z)}: ${enSeries(series.get(z) ?? 0)}`} />
-        ) : (
-          <span className="be-cuerpo" aria-hidden="true">
-            <VistaDelCuerpo vista="ANTERIOR" niveles={SIN_NIVELES} />
-          </span>
-        )}
-      </div>
-      <Recorrer rango={rango} cursor={cursor} />
-      <div className="be-general__que-es">
-        {entrena ? (
-          <p className="be-nota">
-            {esa ? (
-              <>
-                Semana del {diaDelAnioEnCurso(esa.desde, hoy)}: {esa.sesiones.length === 0 ? 'sin sesiones hechas' : `${enSesiones(esa.sesiones.length)}, ${enSeries(cuantasSeries(esa.sesiones, null).hechas)}`}.
-              </>
-            ) : datos.sinCatalogo ? (
-              'No se pudo leer qué músculos trabaja cada ejercicio.'
-            ) : semanas > 0 ? (
-              'Lo que trabaja en una semana con sesiones, en promedio.'
-            ) : datos.comoEntreno.vacio ? (
-              datos.comoEntreno.leyendo ? 'Leyendo sus sesiones…' : 'No se pudieron leer sus sesiones.'
-            ) : (
-              'Sin sesiones hechas en estas fechas.'
-            )}
-          </p>
-        ) : null}
-        {entrena && semanas > 0 ? <EscalaDeSeries /> : null}
-        {toma ? (
-          <p className="be-nota">
-            Medidas del {diaDelAnioEnCurso(toma, hoy)}
-            {desdeCuando ? `, con lo que cambiaron desde el ${diaDelAnioEnCurso(desdeCuando, hoy)}` : ''}.
-          </p>
-        ) : null}
-      </div>
-    </section>
+    <>
+      <section className="be-general__cuerpo" aria-labelledby="el-cuerpo">
+        <h2 id="el-cuerpo" ref={titulo} tabIndex={-1}>
+          El cuerpo
+        </h2>
+        <div className="be-general__figura" data-con-medidas={medidas.length > 0 ? '' : undefined} style={conVariables({ '--alto': `${ALTO}rem`, '--nombres': `${DE_LOS_NOMBRES + PARA_LA_LINEA}rem`, '--una-medida': `${DE_LOS_NOMBRES + 0.25}rem`, '--entre-figuras': `${ENTRE_FIGURAS}rem` })}>
+          {medidas.length > 0 ? <Medidas medidas={medidas} elegidas={medida} llevar={llevar} /> : null}
+          {entrena ? (
+            <CuerpoQueSeToca niveles={niveles} elegidas={elegidas} senalada={senalada} alSenalar={setSenalada} alTocar={tocar} seToca={() => true} dice={(z) => `${nombreDeZona(z)}: ${enSeries(series.get(z) ?? 0)}`} />
+          ) : (
+            <span className="be-cuerpo" aria-hidden="true">
+              <VistaDelCuerpo vista="ANTERIOR" niveles={SIN_NIVELES} />
+            </span>
+          )}
+        </div>
+        <Recorrer rango={rango} cursor={cursor} />
+        <div className="be-general__que-es">
+          {entrena ? deLaSemana : null}
+          {entrena && semanas > 0 ? <EscalaDeSeries /> : null}
+          {toma ? (
+            <p className="be-nota">
+              Medidas del {diaDelAnioEnCurso(toma, hoy)}
+              {desdeCuando ? `, con lo que cambiaron desde el ${diaDelAnioEnCurso(desdeCuando, hoy)}` : ''}.
+            </p>
+          ) : null}
+          {datos.tomasDeOtros ? <p className="be-nota">Hay tomas de otro profesional, que acá no se ven.</p> : null}
+        </div>
+      </section>
+      {lugar ? (
+        <ElLugar
+          lugar={lugar}
+          rango={rango}
+          datos={datos}
+          dia={cursor.dia}
+          series={series}
+          semana={esa?.desde ?? null}
+          sesiones={deEsas}
+          bandas={bandas}
+          llevar={llevar}
+          soltar={() => {
+            setAbierto({ abierto: null, antes: bandas });
+            soltar();
+            titulo.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

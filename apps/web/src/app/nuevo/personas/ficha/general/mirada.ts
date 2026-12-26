@@ -128,6 +128,8 @@ export function hrefDeLaMirada({ id, periodo, bandas, dia }: Mirada): string {
 
 /** Cambia lo que muestra una banda, por su lugar. */
 export const conOtraMuestra = (ahora: readonly Muestra[], lugar: number, otra: Muestra): Muestra[] => ahora.map((m, i) => (i === lugar ? otra : m));
+/** Las que miran un músculo o una medida vuelven a mirar todo lo de su área. */
+export const sinUnLugar = (ahora: readonly Muestra[]): Muestra[] => ahora.map((m) => (m.que === 'musculo' ? { area: 'entrenamiento', que: 'todos' } : m.que === 'medida' ? { area: 'antropometria', que: 'kilos' } : m));
 /** Lleva una banda de esa área a otra cosa: la primera que haya. Si no hay ninguna, quedan como estaban. */
 export function enLaBandaDelArea(ahora: readonly Muestra[], otra: Muestra): Muestra[] {
   const lugar = ahora.findIndex((m) => m.area === otra.area);

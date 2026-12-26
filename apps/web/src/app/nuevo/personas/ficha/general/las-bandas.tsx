@@ -1,11 +1,12 @@
 'use client';
 
 /** Las tres bandas, cada una con lo que se elige mirar en ella (`mirada.ts`), su lectura (`leer.ts`) y su dibujo. */
-import { fechaCivil, nombreDeZona, numero, ordenDeZona, ZONAS_MUSCULARES } from '@be/domain';
+import { fechaCivil, nombreDeMetrica, nombreDeZona, numero, ordenDeZona, ZONAS_MUSCULARES } from '@be/domain';
 import { useMemo, type ReactNode } from 'react';
 import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import { useLosEjercicios } from '../../../datos/plantillas';
 import { Desplegable, type OpcionDelDesplegable } from '../../../piezas/desplegable';
+import { Falla } from '../../../piezas/falla';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Segmento } from '../../../piezas/segmento';
 import { useFicha } from '../usar-ficha';
@@ -17,11 +18,12 @@ import { CursorDeNutricion, DibujoDeNutricion, lugarDeLosValores, valoresQueSeVe
 import { ejerciciosDe, enEsasFechas, enSesiones, quePuedeVerse } from './entrenamiento';
 import { altoDe, deLejos } from './escala';
 import { loDeCadaArea, type Marca } from './hechos';
-import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerUnaMedida, renglonDelMacro, type ElTrabajo, type QueDelTrabajo } from './leer';
+import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, renglonDelMacro, type ElTrabajo, type QueDelTrabajo } from './leer';
 import type { Lienzo } from './marco-del-dibujo';
 import { MACROS, rangoDe, type DelEjercicio, type Muestra, type MuestraDe, type Periodo, type Rango } from './mirada';
 import { medidasDe as medidasDeNutricion, NOMBRE_DE_LA_MEDIDA, semanasDe } from './nutricion';
-import type { LosDatos } from './usar-datos';
+import { deSuBalanza } from './registro';
+import { useLoCargado, type LosDatos } from './usar-datos';
 
 interface DeUnaBanda<A extends Muestra['area']> {
   readonly muestra: MuestraDe<A>;
@@ -200,11 +202,15 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
   // Sin con qué separar el peso, el peso; sin peso, la primera que haya.
   const laOtra = codigo ?? (enPartes ? null : (lista.find((m) => m.codigo === 'peso') ?? lista[0])?.codigo ?? null);
   const enPorcentaje = muestra.que === 'porcentaje';
+  // El peso, si comparte lo que carga cada día, va también con el de su balanza.
+  const miraElPeso = !enPartes && (laOtra ?? 'peso') === 'peso';
+  const cargado = useLoCargado(miraElPeso ? rango : null);
+  const balanza = useMemo(() => deSuBalanza(cargado.dias, rango), [cargado.dias, rango]);
   const que = useMemo((): QueSeMide => {
-    if (laOtra !== null || !partes) return { forma: 'medida', codigo: laOtra ?? 'peso', tomas: suyas };
+    if (laOtra !== null || !partes) return { forma: 'medida', codigo: laOtra ?? 'peso', tomas: suyas, balanza: miraElPeso ? balanza : [] };
     const adentro = new Set(suyas.map((t) => t.id));
     return { forma: 'partes', tomas: partes.tomas.filter((t) => adentro.has(t.toma.id)), enPorcentaje };
-  }, [laOtra, partes, suyas, enPorcentaje]);
+  }, [laOtra, partes, suyas, enPorcentaje, balanza, miraElPeso]);
   const alto = useMemo(() => altoDe(valoresDeLasTomas(que), ...lugarDeLasTomas(lienzo), que.forma === 'partes'), [que, lienzo]);
   const peso = que.forma === 'partes' && partes ? leerElPeso(partes, suyas, hoy, cursor.dia) : null;
   const una = que.forma === 'medida' ? leerUnaMedida(suyas, que.codigo, hoy, cursor.dia) : null;
@@ -215,11 +221,11 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
     ...(partes
       ? [
           { valor: 'kilos', texto: 'Kilos', detalle: 'Grasa, músculo y resto' },
-          { valor: 'porcentaje', texto: 'Porcentaje', enElBoton: 'De 100', detalle: 'De cada 100 kilos, cuántos son de cada parte' },
+          { valor: 'porcentaje', texto: 'Porcentaje', enElBoton: 'En %', detalle: 'De cada 100 kilos, cuántos son de cada parte' },
         ]
       : []),
     ...(pliegues ? [{ valor: 'pliegues', texto: 'Suma de pliegues', enElBoton: 'Pliegues' }] : []),
-    ...lista.filter((m) => m.codigo !== pliegues).map((m) => ({ valor: `m.${m.codigo}`, texto: m.nombre, enElBoton: nombreCorto(m.codigo), grupo: m.grupo })),
+    ...lista.filter((m) => m.codigo !== pliegues).map((m) => ({ valor: `m.${m.codigo}`, texto: m.nombre, enElBoton: nombreCorto(m.codigo), grupo: m.grupo, ...(m.codigo === 'peso' ? { detalle: 'El de las tomas y, si lo comparte, el de su balanza' } : {}) })),
   ];
   const hay = valoresDeLasTomas(que).length > 0;
   return (
@@ -241,9 +247,12 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
           />
         ) : null
       }
+      // En el botón no entra el nombre entero.
+      antes={que.forma === 'medida' && nombreDeMetrica(que.codigo) !== nombreCorto(que.codigo) ? <p className="be-banda__de-cual">{nombreDeMetrica(que.codigo)}</p> : null}
       despues={peso?.de ? <Partes de={peso.de} /> : null}
+      alPie={!miraElPeso ? null : balanza.length > 0 ? <p className="be-banda__balanza">{leerSuBalanza(balanza, hoy, cursor.dia)}</p> : cargado.como.falla ? <Falla texto="No se pudo leer el peso de su balanza." reintentar={cargado.como.reintentar} /> : null}
       dibujo={hay ? <DibujoDeAntropometria lienzo={lienzo} que={que} alto={alto} /> : null}
-      encima={cursor.dia && toma ? <CursorDeAntropometria lienzo={lienzo} que={que} alto={alto} toma={toma} /> : null}
+      encima={cursor.dia ? <CursorDeAntropometria lienzo={lienzo} que={que} alto={alto} toma={toma} dia={cursor.dia} /> : null}
       sinNada={hay || comoMidio.leyendo ? null : <SinNada dice={suyas.length > 0 ? 'En estas fechas no se la tomaron.' : 'No hay tomas en estas fechas.'} ultimo={suyas.length === 0 && ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
     />
   );

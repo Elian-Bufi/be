@@ -85,7 +85,8 @@ export function useLoQueRespondio({ token, id, sesionPerdida }: DeQuien) {
   return useDelEstante(respuestas, id, leer);
 }
 
-export function useSusHabitos({ token, id, sesionPerdida }: DeQuien) {
+/** `haceFalta`, falso: todavía no se mira, y no se pide. */
+export function useSusHabitos({ token, id, sesionPerdida }: DeQuien, haceFalta = true) {
   const leer = useCallback(async (): Promise<Terminada<LoDeSusHabitos, PorQueNo> | null> => {
     const sabe = await api.habitosParaElProfesional(token, id);
     if (sesionPerdida(sabe)) return null;
@@ -96,7 +97,7 @@ export function useSusHabitos({ token, id, sesionPerdida }: DeQuien) {
     if (!suyos.ok && suyos.tipo === 'API' && suyos.status === 404) return { tipo: 'lista', valor: { sabe: { ...sabe.datos.data, receives: false, sharedSince: null }, habitos: null } };
     return terminada(suyos, sesionPerdida, (d) => ({ sabe: sabe.datos.data, habitos: d.data }));
   }, [token, id, sesionPerdida]);
-  return useDelEstante(habitos, id, leer);
+  return useDelEstante(habitos, haceFalta ? id : null, leer);
 }
 
 // ─── Lo que se le pidió ───────────────────────────────────────────────────────────────────────

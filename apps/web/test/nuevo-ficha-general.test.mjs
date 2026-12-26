@@ -24,13 +24,15 @@ register(
       }`),
 );
 const G = '../src/app/nuevo/personas/ficha/general';
-const { bandasQueSeVen, claveDe, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe } = await import(`${G}/mirada.ts`);
+const { bandasQueSeVen, claveDe, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe, sinUnLugar } = await import(`${G}/mirada.ts`);
 const { altoDe, diaEn, ejeDe, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
 const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
 const { cambioDe, cambioEnPalabras, loQueMasSeMovio, medidasDelCuerpo, pesoEnPartes, tomasDe } = await import(`${G}/antropometria.ts`);
 const hechos = await import(`${G}/hechos.ts`);
 const leer = await import(`${G}/leer.ts`);
+const { elLugarQueSigue, lugarDe, losQueLoTrabajan } = await import(`${G}/lugar.ts`);
+const { deSuBalanza, elPesoQueVale, juntarLoCargado, loQueEscribio, renglonesDeLoCargado } = await import(`${G}/registro.ts`);
 
 const HOY = '2026-12-25'; // viernes
 const UN_ID = '11111111-1111-4111-8111-111111111111';
@@ -250,6 +252,69 @@ describe('General: sus tomas', () => {
   });
 });
 
+describe('General: un lugar del cuerpo', () => {
+  const zonas = new Map([
+    ['sent', [{ zoneId: 'cuadriceps', role: 'PRIMARY' }, { zoneId: 'gluteos', role: 'SECONDARY' }]],
+    ['plan', [{ zoneId: 'recto-abdominal', role: 'PRIMARY' }]],
+  ]);
+  const de = (...claves) => claves.map(muestraDe);
+  it('un músculo trae lo que se mide ahí, de lo que alguna toma tiene', () => {
+    assert.deepEqual(lugarDe('m.cuadriceps', new Set(['perimetro-muslo', 'peso'])), { nombre: 'Cuádriceps', musculos: ['cuadriceps'], medidas: ['perimetro-muslo'] });
+    assert.deepEqual(lugarDe('m.gluteos', new Set()).medidas, []);
+  });
+  it('una medida trae los músculos de ese lugar; el peso no es de ninguno', () => {
+    const cintura = lugarDe('a.perimetro-cintura', new Set(['perimetro-cintura', 'pliegue-abdominal']));
+    assert.equal(cintura.nombre, 'Cintura');
+    assert.deepEqual(cintura.musculos, ['recto-abdominal', 'oblicuos', 'erectores']);
+    assert.deepEqual(cintura.medidas, ['perimetro-cintura', 'pliegue-abdominal']);
+    assert.equal(lugarDe('a.peso', new Set(['peso'])), null);
+  });
+  it('queda abierto el último que se tocó, y un ejercicio de ese músculo no lo cierra', () => {
+    const [nada, gluteos, conCintura] = [de('n.kcal', 'e.carga', 'a.kilos'), de('n.kcal', 'e.m.gluteos', 'a.kilos'), de('n.kcal', 'e.m.gluteos', 'a.m.perimetro-cintura')];
+    assert.equal(elLugarQueSigue(null, nada, gluteos, zonas), 'm.gluteos');
+    assert.equal(elLugarQueSigue('m.gluteos', gluteos, conCintura, zonas), 'a.perimetro-cintura');
+    assert.equal(elLugarQueSigue('a.perimetro-cintura', conCintura, gluteos, zonas), 'm.gluteos', 'se soltó la medida: vuelve al músculo');
+    assert.equal(elLugarQueSigue('m.gluteos', gluteos, de('n.kcal', 'e.carga.sent', 'a.kilos'), zonas), 'm.gluteos');
+    assert.equal(elLugarQueSigue('m.gluteos', gluteos, de('n.kcal', 'e.carga.plan', 'a.kilos'), zonas), null);
+    assert.equal(elLugarQueSigue(null, nada, de('n.kcal', 'e.carga', 'a.m.peso'), zonas), null);
+  });
+  it('soltarlo devuelve la banda a todo lo de su área, y lo demás no se toca', () => assert.deepEqual(sinUnLugar(de('n.macros', 'e.m.gluteos', 'a.m.perimetro-cintura', 'e.rir')).map(claveDe), ['n.macros', 'e.todos', 'a.kilos', 'e.rir']));
+  it('de los ejercicios va primero el que más lo trabaja; el que acompaña pesa la mitad, pero sus series son las que hizo', () => {
+    const hipThrust = { id: 'hip', nombre: 'Hip thrust', sets: [serie(1, 60, 8), serie(2, 60, 8)] };
+    const con = new Map([...zonas, ['hip', [{ zoneId: 'gluteos', role: 'PRIMARY' }]]]);
+    const sesiones = entrenamiento.sesionesDe([ejecucion('2026-12-07', [sentadilla(50), hipThrust, plancha]), ejecucion('2026-12-09', [sentadilla(50)], 'NOT_COMPLETED', 'Día 2')]);
+    assert.deepEqual(losQueLoTrabajan(sesiones, con, ['gluteos'], 5), [{ id: 'hip', nombre: 'Hip thrust', series: 2 }, { id: 'sent', nombre: 'Sentadilla', series: 2 }]);
+  });
+});
+
+describe('General: lo que carga cada día', () => {
+  const cargo = (date, mas = {}) => ({ date, steps: null, weightKg: null, sleepHours: null, note: null, provenance: 'SELF_REPORTED', recordedAt: `${date}T12:00:00.000Z`, ...mas });
+  const tramo = (days, visibleFrom = '2026-12-01') => ({ sharedSince: `${visibleFrom}T12:00:00.000Z`, visibleFrom, period: {}, days });
+  const { dias, desde } = juntarLoCargado([null, tramo([cargo(HOY, { steps: 900, sleepHours: 7 }), cargo('2026-12-20', { steps: 8000, sleepHours: 6.5, weightKg: 63.4 }), cargo('2026-12-18', { steps: 0, weightKg: 63.8, note: ' Llegué cansada. ' })])]);
+  const rango = { desde: '2026-12-14', hasta: HOY };
+  it('van del más viejo al más nuevo, y se sabe desde cuándo se ven', () => assert.deepEqual([dias.map((d) => d.date), desde], [['2026-12-18', '2026-12-20', HOY], '2026-12-01']));
+  it('la media es de los días con dato; un cero cuenta, un hueco no, y los pasos de hoy tampoco', () => {
+    assert.deepEqual(renglonesDeLoCargado(dias, rango, HOY, null).map((r) => [r.nombre, sinEspacioDuro(r.valor), r.como]), [['Sueño', '6 h 45', 'de media, 2 noches con dato'], ['Pasos', '4.000', 'de media, 2 días con dato']]);
+  });
+  it('en un día dice lo de ese día, y si no cargó lo dice con palabras', () => {
+    assert.deepEqual(renglonesDeLoCargado(dias, rango, HOY, '2026-12-18').map((r) => r.valor), ['Sin dato', '0']);
+    assert.equal(renglonesDeLoCargado(dias, rango, HOY, HOY)[1].como, 'hoy, hasta ahora');
+  });
+  it('lo que no cargó nunca en esas fechas no va', () => assert.deepEqual(renglonesDeLoCargado(dias, { desde: '2026-12-01', hasta: '2026-12-10' }, HOY, null), []));
+  it('el peso de su balanza va aparte: el último, o el de ese día, sin promediar', () => {
+    const balanza = deSuBalanza(dias, rango);
+    assert.deepEqual(balanza, [{ dia: '2026-12-18', valor: 63.8 }, { dia: '2026-12-20', valor: 63.4 }]);
+    assert.equal(sinEspacioDuro(elPesoQueVale(balanza, HOY, null).valor), '63,4 kg');
+    assert.equal(elPesoQueVale(balanza, HOY, '2026-12-19').valor, 'Sin dato');
+    assert.equal(sinEspacioDuro(leer.leerSuBalanza(balanza, HOY, null)), '63,4 kg en su balanza el 20 dic');
+    assert.equal(leer.leerSuBalanza(balanza, HOY, '2026-12-19'), 'Sin dato de su balanza ese día');
+  });
+  it('lo que escribió va junto, lo más nuevo primero y tal cual', () => {
+    const notas = [{ noteId: 'n1', executionId: 'x', text: 'Me costó la última.', recordedAt: '', executionDate: '2026-12-19' }];
+    assert.deepEqual(loQueEscribio(notas, dias).map((e) => [e.dia, e.donde, e.texto]), [['2026-12-19', 'sesion', 'Me costó la última.'], ['2026-12-18', 'dia', ' Llegué cansada. ']]);
+  });
+});
+
 const entrada = (eventType, occurredDate, mas = {}) => ({ timelineEntryId: `${eventType}-${occurredDate}-${mas.title ?? ''}`, domain: eventType.startsWith('ANTHRO') ? 'ANTHROPOMETRY' : /^(TRAINING)/.test(eventType) ? 'TRAINING' : 'NUTRITION', eventType, state: 'EFFECTIVE', source: { type: 'x', id: `s-${occurredDate}` }, occurredDate, occurredAt: `${occurredDate}T12:00:00.000Z`, recordedAt: `${occurredDate}T12:00:00.000Z`, title: '', details: [], ...mas });
 const pendiente = (que, area, dias = null) => ({ que, area, dia: null, dias, revisionId: que === 'sin-aplicar' ? `r-${area}` : null });
 
@@ -310,7 +375,7 @@ describe('General: los hechos', () => {
     const una = (n) => entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: `${n}`, source: { type: 'x', id: `r${n}` }, details: [{ label: 'Resultado', value: 'Ajustar' }] });
     const cosas = loUltimo(UN_ID, [una(2), entrada('TRAINING_REVIEW_RECORDED', '2026-12-14'), una(1)], 5);
     assert.deepEqual(cosas.map((c) => [c.que, c.detalle]), [
-      ['2 revisiones de Nutrición', 'La última, ajustar'],
+      ['2 revisiones de Nutrición', 'La última: ajustar'],
       ['Revisión de Entrenamiento', null],
     ]);
     assert.match(cosas[0].href, /revision=r2$/);

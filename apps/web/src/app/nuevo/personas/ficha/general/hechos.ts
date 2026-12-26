@@ -298,6 +298,6 @@ export function loUltimo(id: string, entradas: readonly EntradaDeLineaDeTiempo[]
     const n = Math.max(1, nombres.length);
     cosas[lugar] = { ...cosas[lugar], que: n === 1 ? 'Una comida' : `${numero(n)} comidas`, detalle: enUnaLista([...new Set(nombres)]) || null };
   }
-  for (const { lugar, cuantas: n } of revisiones.values()) if (n > 1) cosas[lugar] = { ...cosas[lugar], que: `${numero(n)} revisiones de ${AREA[cosas[lugar].area].nombre}`, detalle: cosas[lugar].detalle && `La última, ${enMinuscula(cosas[lugar].detalle)}` };
+  for (const { lugar, cuantas: n } of revisiones.values()) if (n > 1) cosas[lugar] = { ...cosas[lugar], que: `${numero(n)} revisiones de ${AREA[cosas[lugar].area].nombre}`, detalle: cosas[lugar].detalle && `La última: ${enMinuscula(cosas[lugar].detalle)}` };
   return cosas.slice(0, cuantas);
 }

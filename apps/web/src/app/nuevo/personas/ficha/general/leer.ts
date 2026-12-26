@@ -4,12 +4,12 @@
  * - **Una cifra dice con qué se hizo:** la media, de cuántos días; las series, de cuántas sesiones.
  * - **Lo que falta se dice con palabras,** nunca con un cero ni con un guion.
  */
-import { numero, type VigenciaDePlan } from '@be/domain';
+import { cantidad, numero, type VigenciaDePlan } from '@be/domain';
 import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import { faltantesEnPalabras } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { cambioDe, cambioEnPalabras, type Composicion, type PesoEnPartes, type Toma } from './antropometria';
 import type { AlPie, Columna, QueSeDibuja } from './dibujo-de-entrenamiento';
-import { cuantasSeries, enEsasFechas, enSeries, enSesiones, puntosDe, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
+import { cuantasSeries, enEsasFechas, enSeries, enSesiones, puntosDe, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type PuntoDeUnDia, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
 import type { DelEjercicio, Rango } from './mirada';
 import { estadoDelDia, objetivoDe, resumenDe, unidadDe as unidadDeLaMedida, valorDe, type LoComido, type Medida } from './nutricion';
 
@@ -165,6 +165,11 @@ function leerUnDia(q: QueDelTrabajo, sesiones: readonly Sesion[], veces: readonl
 
 // ─── Antropometría ────────────────────────────────────────────────────────────────────────────
 
+/** Lo que cargó ella de su balanza: la última de esas fechas o la de ese día. Aparte de la toma: no se restan ni se promedian. */
+export function leerSuBalanza(balanza: readonly PuntoDeUnDia[], hoy: string, dia: string | null): string {
+  const suya = dia === null ? balanza.at(-1) : balanza.find((b) => b.dia === dia);
+  return suya ? `${cantidad(suya.valor, 'kg', 1)} en su balanza ${dia === null ? `el ${diaDelAnioEnCurso(suya.dia, hoy)}` : 'ese día'}` : 'Sin dato de su balanza ese día';
+}
 /** La toma que vale para ese día: la última hasta ahí. */
 export function leerElPeso(partes: PesoEnPartes, tomasDelRango: readonly Toma[], hoy: string, dia: string | null): { readonly lectura: Lectura; readonly de: Composicion | null } {
   const adentro = new Set(tomasDelRango.map((t) => t.id));

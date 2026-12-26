@@ -3,7 +3,7 @@
 /**
  * Lo que pasó con una persona a lo largo del tiempo: lo que registró de comidas (API-PRJ-01, `NUTRITION_PRESCRIBED_VS_RECORDED`), sus
  * sesiones con cada serie (API-TRN-21), la agenda y las series por músculo del plan (`TRAINING_PRESCRIBED_VS_RECORDED`), sus tomas
- * (API-ANT-06) y la línea de tiempo (API-DSH-04).
+ * (API-ANT-06), lo que carga cada día (API-DIA-03), lo que escribe en sus sesiones (API-TRN-25) y la línea de tiempo (API-DSH-04).
  * - **Se lee por trimestres contados desde hoy para atrás.** Pasar de 4 a 12 semanas no pide nada; mirar un año pide lo que falta, con
  *   lo que ya está a la vista. La API da hasta 92 días de sesiones y de tomas por vez, y cada lectura queda registrada.
  * - **Un trimestre que no se pudo leer no tapa a los demás:** se dice cuál falta y se reintenta ese.
@@ -14,6 +14,8 @@ import {
   type EntradaDeLineaDeTiempo,
   type EvolucionResponse,
   type MetricaNutricional,
+  type NotasDeLasSesionesResponse,
+  type RegistroDiarioDeLaPersonaResponse,
   type ResultadoDeEntrenamientoIndicadoYRegistrado,
   type ResultadoDeProyeccionNutricional,
 } from '@be/domain';
@@ -56,10 +58,13 @@ const nutricion = estanteDeLaApi<ResultadoDeProyeccionNutricional | null>(2);
 const sesiones = estanteDeLaApi<ContextoDeRevisionDeEntrenamientoResponse['data']>(2);
 const agenda = estanteDeLaApi<ResultadoDeEntrenamientoIndicadoYRegistrado | null>(2);
 const tomas = estanteDeLaApi<EvolucionResponse['data']>(2);
+/** `null`: dejó de compartir sus hábitos con quien mira. */
+const cargado = estanteDeLaApi<RegistroDiarioDeLaPersonaResponse['data'] | null>(2);
+const escrito = estanteDeLaApi<NotasDeLasSesionesResponse['data']['notes']>(1);
 const linea = estanteDeLaApi<LaLinea>(2);
 
 export function olvidarElSeguimiento(): void {
-  for (const e of [nutricion, sesiones, agenda, tomas, linea]) e.olvidar();
+  for (const e of [nutricion, sesiones, agenda, tomas, cargado, escrito, linea]) e.olvidar();
 }
 alSalirDeLaSesion(olvidarElSeguimiento);
 
@@ -137,6 +142,25 @@ export function useLaAgenda({ token, id, sesionPerdida }: DeQuien, tramos: reado
 export function useSusTomas({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
   const leer = useCallback(async (t: Tramo) => terminada(await api.evolucionAntropometrica(token, id, { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => d.data), [token, id, sesionPerdida]);
   return usePorTramos(tomas, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Los pasos, el sueño, el peso de su balanza y la nota de cada día. Se pide solo si comparte sus hábitos (`useSusHabitos`). */
+export function useLoQueCarga({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(
+    async (t: Tramo): Promise<Terminada<RegistroDiarioDeLaPersonaResponse['data'] | null, PorQueNo> | null> => {
+      const r = await api.registroDiarioDeLaPersona(token, id, { periodStart: t.desde, periodEnd: t.hasta });
+      // Los dejó de compartir entre una lectura y la otra: no es una falla.
+      return !r.ok && r.tipo === 'API' && r.status === 404 ? { tipo: 'lista', valor: null } : terminada(r, sesionPerdida, (d) => d.data);
+    },
+    [token, id, sesionPerdida],
+  );
+  return usePorTramos(cargado, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Las notas que dejó en sus sesiones. */
+export function useLoQueEscribio({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(async (t: Tramo) => terminada(await api.notasDeLasSesiones(token, id, { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => d.data.notes), [token, id, sesionPerdida]);
+  return usePorTramos(escrito, id, tramos ?? NINGUNO, leer, vuelta);
 }
 
 // ─── La línea de tiempo ───────────────────────────────────────────────────────────────────────

@@ -32,9 +32,12 @@ export function valoresQueSeVen(medidas: readonly UnaMedida[], rango: Rango, con
 export const DibujoDeNutricion = memo(function DibujoDeNutricion({ lienzo, medidas, alto }: { lienzo: Lienzo; medidas: readonly UnaMedida[]; alto: Alto }) {
   const { eje, letra } = lienzo;
   const varias = medidas.length > 1;
-  // Donde pasa el objetivo, la guía no se rotula: quedaría tachada.
+  // El número de la guía va donde no hay puntos: después de hoy, si ese lugar está. Donde pasa el objetivo, o está escrito, no se rotula.
+  const alFinal = eje.fin > eje.hasta;
+  const enQueY = (m: number): number => enY(alto, m) + (alFinal ? letra * 0.34 : -letra * 0.3);
   const objetivos = medidas.flatMap(({ lo }) => objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => enY(alto, o.valor)));
-  const tachada = (m: number): boolean => objetivos.some((y) => Math.abs(enY(alto, m) - letra * 0.62 - y) < letra * 0.6);
+  const escrito = alFinal && !varias ? dondeVaElObjetivo(lienzo, alto, medidas[0]!) : null;
+  const tachada = (m: number): boolean => objetivos.some((y) => Math.abs(enQueY(m) - letra * 0.32 - y) < letra * 0.6) || (escrito !== null && enQueY(m) > escrito.desde - letra && enQueY(m) < escrito.hasta + letra);
   return (
     <>
       {alto.marcas
@@ -43,7 +46,7 @@ export const DibujoDeNutricion = memo(function DibujoDeNutricion({ lienzo, medid
           <g key={m}>
             <line className="be-banda__guia" x1={0} x2={eje.ancho} y1={enY(alto, m)} y2={enY(alto, m)} />
             {tachada(m) ? null : (
-              <text className="be-banda__letra" x={1} y={enY(alto, m) - letra * 0.3}>
+              <text className="be-banda__letra" x={alFinal ? eje.ancho - 2 : 1} y={enQueY(m)} textAnchor={alFinal ? 'end' : 'start'}>
                 {valorDe(medidas[0]?.medida ?? 'kcal', m)}
               </text>
             )}
@@ -101,39 +104,47 @@ function VariasSemanas({ lienzo, alto, una: { medida, lo, semanas } }: { lienzo:
   );
 }
 
+const abajoDe = (y: number, letra: number): number => y + letra * 1.25;
+const arribaDe = (y: number, letra: number): number => y - letra * 0.45;
+/** Después de hoy no hay datos: si entra, el objetivo se escribe ahí, en dos renglones y arriba de su línea, que abajo va la escala. */
+function dondeVaElObjetivo({ eje, letra, hoy }: Lienzo, alto: Alto, { lo }: UnaMedida): { readonly desde: number; readonly hasta: number } | null {
+  const objetivo = objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).at(-1);
+  if (!objetivo || eje.fin <= hoy || eje.ancho - enX(eje, hoy) <= letra * 5) return null;
+  const y = enY(alto, objetivo.valor);
+  const encima = arribaDe(y, letra) - letra * 1.1;
+  const desde = encima - letra * 0.8 > altoDelRiel(letra) + letra * 0.85 || abajoDe(y, letra) + letra * 1.1 > alto.abajo ? encima : abajoDe(y, letra);
+  return { desde, hasta: desde + letra * 1.1 };
+}
 /** El número de la última semana con media y el del objetivo. Los demás se leen pasando. */
-function Rotulos({ lienzo: { eje, letra, hoy }, alto, una: { medida, lo, semanas } }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
+function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMedida }) {
+  const { eje, letra } = lienzo;
+  const { medida, lo, semanas } = una;
   const conMedia = semanas.filter((s) => s.valor !== null);
   const ultima = conMedia.at(-1);
   const objetivo = objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).at(-1);
   const yObjetivo = objetivo ? enY(alto, objetivo.valor) : null;
-  const abajoDe = (y: number): number => y + letra * 1.25;
-  const arribaDe = (y: number): number => y - letra * 0.45;
   const y = ultima ? enY(alto, ultima.valor!) : null;
   // Cada número va del lado de afuera: el de la media no queda entre su raya y el objetivo.
   const mediaAbajo = y !== null && yObjetivo !== null && y > yObjetivo;
-  // Después de hoy no hay datos: si entra, el objetivo se escribe ahí, en dos renglones.
-  const queda = eje.ancho - enX(eje, hoy);
-  const enDos = eje.fin > hoy && queda > letra * 5;
-  const primero = yObjetivo === null ? 0 : abajoDe(yObjetivo) + letra * 1.1 < alto.abajo ? abajoDe(yObjetivo) : arribaDe(yObjetivo) - letra * 1.1;
+  const enDos = dondeVaElObjetivo(lienzo, alto, una);
   return (
     <>
       {yObjetivo === null ? null : enDos ? (
         <text className="be-banda__letra be-banda__letra--fuerte" textAnchor="end">
-          <tspan x={eje.ancho - 2} y={primero}>
+          <tspan x={eje.ancho - 2} y={enDos.desde}>
             objetivo
           </tspan>
-          <tspan x={eje.ancho - 2} y={primero + letra * 1.1}>
+          <tspan x={eje.ancho - 2} y={enDos.hasta}>
             {valorDe(medida, objetivo!.valor)}
           </tspan>
         </text>
       ) : (
-        <text className="be-banda__letra be-banda__letra--fuerte" x={eje.ancho - 2} y={y === null || mediaAbajo ? arribaDe(yObjetivo) : abajoDe(yObjetivo)} textAnchor="end">
+        <text className="be-banda__letra be-banda__letra--fuerte" x={eje.ancho - 2} y={y === null || mediaAbajo ? arribaDe(yObjetivo, letra) : abajoDe(yObjetivo, letra)} textAnchor="end">
           objetivo {valorDe(medida, objetivo!.valor)}
         </text>
       )}
       {ultima && y !== null ? (
-        <text className="be-banda__numero" x={Math.min(eje.ancho - letra * 2.2, Math.max(letra * 2.2, (bordeDe(eje, ultima.desde) + bordeDe(eje, ultima.hasta) + eje.dia) / 2))} y={Math.min(mediaAbajo ? abajoDe(y) : arribaDe(y), alto.abajo + letra * 0.4)} textAnchor="middle">
+        <text className="be-banda__numero" x={Math.min(eje.ancho - letra * 2.2, Math.max(letra * 2.2, (bordeDe(eje, ultima.desde) + bordeDe(eje, ultima.hasta) + eje.dia) / 2))} y={Math.min(mediaAbajo ? abajoDe(y, letra) : arribaDe(y, letra), alto.abajo + letra * 0.4)} textAnchor="middle">
           {valorDe(medida, ultima.valor!)}
         </text>
       ) : null}

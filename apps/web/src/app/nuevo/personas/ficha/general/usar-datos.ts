@@ -7,7 +7,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import { restarDias } from '../../../../pro/advisees/seguimiento/estado';
 import { useElCatalogo } from '../../../datos/catalogo';
-import { tramosDe, useLaAgenda, useLaLinea, useLoQueComio, useSusSesiones, useSusTomas, type PorTramos, type Tramo } from '../../../datos/seguimiento';
+import { useSusHabitos } from '../../../datos/contexto';
+import { tramosDe, useLaAgenda, useLaLinea, useLoQueCarga, useLoQueComio, useSusSesiones, useSusTomas, type PorTramos, type Tramo } from '../../../datos/seguimiento';
 import type { PorQueNo } from '../../../datos/usar-estante';
 import type { Area } from '../../lectura';
 import { useFicha } from '../usar-ficha';
@@ -16,6 +17,7 @@ import { sesionesDe, zonasDelCatalogo, type Sesion, type ZonasDeCadaUno } from '
 import { revisionesDe, TIPOS_DE_REVISION, type Revision } from './hechos';
 import type { Muestra, Rango } from './mirada';
 import { juntarLoComido, medidasDe, planesDe, type LoComido, type Medida } from './nutricion';
+import { juntarLoCargado, type LoCargado } from './registro';
 
 /** Lo que se sabe de cómo llegó una parte. */
 export interface ComoLlego {
@@ -26,7 +28,7 @@ export interface ComoLlego {
   readonly sinActualizar: boolean;
   readonly reintentar: () => void;
 }
-const comoLlego = (...partes: readonly PorTramos<unknown>[]): ComoLlego => ({
+export const comoLlego = (...partes: readonly PorTramos<unknown>[]): ComoLlego => ({
   leyendo: partes.some((p) => p.leyendo),
   vacio: partes.some((p) => p.tramos.length === 0),
   falla: partes.find((p) => p.falla)?.falla ?? null,
@@ -125,5 +127,26 @@ export function useLosDatos(rango: Rango, bandas: readonly Muestra[]): LosDatos 
     zonas,
     sinCatalogo: catalogo.tipo === 'falla' ? catalogo.motivo : null,
     pedirMacros: useCallback(() => setMacrosPedidos(true), []),
+  };
+}
+
+/**
+ * Lo que carga cada día en su app. Aparte de lo demás porque depende de otro permiso (que comparta sus hábitos) y se pide recién cuando
+ * algo lo muestra: con `rango: null`, nada.
+ */
+export function useLoCargado(rango: Rango | null): LoCargado & { /** `null`, todavía no se sabe. */ readonly comparte: boolean | null; readonly como: ComoLlego } {
+  const ficha = useFicha();
+  const { hoy, vuelta } = ficha;
+  const { lectura, releer } = useSusHabitos(ficha, rango !== null);
+  const comparte = lectura.tipo === 'lista' ? lectura.valor.sabe.receives : null;
+  const tramos = useMemo(() => (rango && comparte ? tramosDe(rango, hoy) : null), [rango, comparte, hoy]);
+  const lo = useLoQueCarga(ficha, tramos, vuelta);
+  const cargado = useMemo(() => juntarLoCargado(lo.tramos.map((t) => t.valor)), [lo.tramos]);
+  const como = comoLlego(lo);
+  return {
+    ...cargado,
+    comparte: comparte && lo.tramos.some((t) => t.valor === null) ? false : comparte,
+    // Sin saber si los comparte tampoco se sabe si hay algo: se dice, en vez de callarlo.
+    como: lectura.tipo === 'falla' ? { ...como, falla: { motivo: lectura.motivo, tramos: [] }, reintentar: () => releer() } : como,
   };
 }

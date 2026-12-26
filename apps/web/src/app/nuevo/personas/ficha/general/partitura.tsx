@@ -22,8 +22,7 @@ import type { LosDatos } from './usar-datos';
 /** El alto de cada dibujo, en rem: en una ventana baja entran las tres sin correr la página. */
 const ALTO: Readonly<Record<Area, readonly [baja: number, alta: number]>> = { nutricion: [8, 11], entrenamiento: [10.125, 11], antropometria: [10.75, 12] };
 const VENTANA_BAJA = 50;
-/** Con una o dos, el lugar es de ellas: quedan a la altura de lo que tienen al lado. */
-/** Una sola llega hasta donde llega lo de al lado: el cuerpo es más alto que el reparto de las calorías. */
+/** Con una o dos, el lugar es de ellas. Una sola llega hasta donde llega lo de al lado: el cuerpo es más alto que el reparto. */
 const CON_UNA: Readonly<Record<Area, number>> = { nutricion: 15, entrenamiento: 20, antropometria: 20 };
 const CON_DOS = 12.25;
 /** Los tres macros al costado ocupan más que un número solo. */
@@ -62,7 +61,7 @@ export function Partitura({ rango, bandas, datos, cursor, proximas, alElegir, ve
                   {m.texto}
                 </span>
               ))}
-              {conHoy ? (
+              {conHoy && !tapa(hoy) ? (
                 <b data-al-borde={eje.ancho - enX(eje, hoy) < LETRA * rem * 2 ? '' : undefined} style={conVariables({ '--x': `${enX(eje, hoy)}px` })}>
                   hoy
                 </b>

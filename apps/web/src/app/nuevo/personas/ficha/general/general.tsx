@@ -20,12 +20,12 @@ import { useFicha, type FichaAbierta } from '../usar-ficha';
 import './banda.css';
 import './general.css';
 import type { Cursor } from './banda';
-import { CuandoSeVe, EnTresColumnas, LoQueConto, LoQueEstaAbierto, LoQueMasSeMovio, LoUltimo, QueTrabaja, RepartoDeLasCalorias, TusNotas } from './debajo';
+import { CuandoSeVe, EnTresColumnas, LoQueCarga, LoQueConto, LoQueEstaAbierto, LoQueMasSeMovio, LoUltimo, QueTrabaja, RepartoDeLasCalorias, TusNotas } from './debajo';
 import { ElCuerpo } from './el-cuerpo';
 import { enEsasFechas, realizada } from './entrenamiento';
 import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
 import { Mando, type DeEseDia } from './mando';
-import { bandasQueSeVen, conOtraMuestra, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, leerMirada, rangoDe, type Mirada, type Muestra } from './mirada';
+import { bandasQueSeVen, conOtraMuestra, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, leerMirada, rangoDe, sinUnLugar, type Mirada, type Muestra } from './mirada';
 import { resumenDe } from './nutricion';
 import { Partitura } from './partitura';
 import { useLosDatos, type LosDatos } from './usar-datos';
@@ -80,6 +80,7 @@ function ConLoQueHay() {
   /** Tocar un músculo o una medida: la banda de su área pasa a mostrarlo. */
   const llevar = useCallback((otra: Muestra) => filtrar((f) => ({ ...f, bandas: enLaBandaDelArea(bandasQueSeVen(f.bandas, areas), otra) })), [filtrar, areas]);
   const elegir = useCallback((lugar: number, otra: Muestra) => filtrar((f) => ({ ...f, bandas: conOtraMuestra(bandasQueSeVen(f.bandas, areas), lugar, otra) })), [filtrar, areas]);
+  const soltar = useCallback(() => filtrar((f) => ({ ...f, bandas: sinUnLugar(bandasQueSeVen(f.bandas, areas)) })), [filtrar, areas]);
   /** Las mismas fechas hasta hoy, corridas para atrás hasta que entre ese día. */
   const verDesde = useCallback((dia: string) => filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', desde: dia < elPrimerDia(hoy) ? elPrimerDia(hoy) : dia, hasta: hoy }, dia })), [filtrar, hoy]);
 
@@ -113,7 +114,7 @@ function ConLoQueHay() {
           <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} alElegir={elegir} verDesde={verDesde} />
           {datos.sinRevisiones ? <Falla texto={textoDelPorQue(datos.sinRevisiones, 'sus revisiones anteriores')} reintentar={datos.releerRevisiones} /> : null}
         </section>
-        {conCuerpo ? <ElCuerpo rango={rango} datos={datos} cursor={cursor} bandas={bandas} llevar={llevar} /> : reparto}
+        {conCuerpo ? <ElCuerpo rango={rango} datos={datos} cursor={cursor} bandas={bandas} llevar={llevar} soltar={soltar} /> : reparto}
       </div>
       <EnTresColumnas
         partes={[
@@ -124,6 +125,7 @@ function ConLoQueHay() {
           entrena ? ['trabaja', <QueTrabaja key="trabaja" rango={rango} datos={datos} dia={cursor.dia} bandas={bandas} llevar={llevar} />] : null,
           mide ? ['movio', <LoQueMasSeMovio key="movio" rango={rango} datos={datos} bandas={bandas} llevar={llevar} />] : null,
           ['notas', alVerse(<TusNotas />)],
+          ['carga', alVerse(<LoQueCarga rango={rango} dia={cursor.dia} verElPeso={mide ? () => llevar({ area: 'antropometria', que: 'medida', medida: 'peso' }) : null} />)],
         ]}
       />
     </div>
