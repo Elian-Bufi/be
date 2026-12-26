@@ -1,0 +1,1055 @@
+/*
+ * Los cálculos de Antropometría: la composición de cada toma, qué cambió, la grasa según cada ecuación, la forma y todo lo que sale.
+ * Las partes del peso son tres tonos del violeta del área, siempre en el mismo orden: la grasa, el más claro; el resto, el más apagado.
+ */
+.be-calculos {
+  --grasa: color-mix(in srgb, var(--be-antropometria) 38%, var(--texto));
+  --musculo: var(--be-antropometria);
+  --resto: color-mix(in srgb, var(--be-antropometria) 58%, var(--fondo));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-calculos :is(section, .be-calculos__cabeza) > h2 {
+  margin: 0;
+  font-family: var(--be-titulo);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-calculos__arriba,
+.be-calculos__barra,
+.be-calculos__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.be-calculos__arriba > .be-frase {
+  flex: 1 1 24rem;
+}
+
+.be-calculos__composicion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.be-calculos__clave {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.be-calculos [data-parte='grasa'] {
+  --suyo: var(--grasa);
+}
+
+.be-calculos [data-parte='musculo'] {
+  --suyo: var(--musculo);
+}
+
+.be-calculos [data-parte='resto'] {
+  --suyo: var(--resto);
+}
+
+.be-calculos__clave > li::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 2px;
+  background: var(--suyo);
+  content: '';
+}
+
+.be-calculos__falta {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-calculos__falta > li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.be-calculos__falta svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.be-calculos__dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem 3.5rem;
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--borde);
+}
+
+.be-calculos__dos > div {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+}
+
+.be-calculos__dos section {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.be-calculos__dos section > p {
+  max-width: 38rem;
+  margin: 0;
+}
+
+/* ─── Las columnas ───────────────────────────────────────────────────────────────────────────── */
+
+.be-calculos-columnas__dibujo {
+  position: relative;
+  height: 17rem;
+}
+
+.be-calculos-columnas__dibujo > svg {
+  display: block;
+}
+
+.be-calculos-columnas__linea,
+.be-calculos-columnas__piso {
+  stroke: var(--borde);
+}
+
+.be-calculos-columnas__linea {
+  stroke-opacity: 0.6;
+}
+
+.be-calculos-columnas__eje {
+  fill: var(--tenue);
+  font: 0.75rem var(--be-eje);
+}
+
+.be-calculos-columnas__raya {
+  stroke: var(--resto);
+  stroke-width: 1.25;
+}
+
+.be-calculos-columnas__union {
+  fill: color-mix(in srgb, var(--suyo) 9%, transparent);
+}
+
+.be-calculos-columna__parte {
+  fill: color-mix(in srgb, var(--suyo) 32%, var(--fondo));
+}
+
+.be-calculos-columna__parte[data-sin-saber] {
+  fill-opacity: 1;
+}
+
+.be-calculos-columna__borde {
+  stroke: var(--suyo);
+  stroke-width: 2;
+}
+
+.be-calculos-columna__sola {
+  fill: none;
+  stroke: var(--resto);
+  stroke-dasharray: 3 3;
+}
+
+.be-calculos-columna[data-elegida] .be-calculos-columna__parte:not([data-sin-saber]) {
+  fill: color-mix(in srgb, var(--suyo) 52%, var(--fondo));
+}
+
+.be-calculos-columna__valor,
+.be-calculos-columna__peso {
+  fill: var(--texto);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.be-calculos-columna:not([data-vista], [data-elegida]) .be-calculos-columna__peso {
+  fill: var(--tenue);
+  font-weight: 500;
+}
+
+.be-calculos-columnas__dibujo > div > button {
+  position: absolute;
+  top: 0;
+  bottom: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+}
+
+.be-calculos-columnas__dibujo > div > button:hover {
+  background: var(--be-velo);
+}
+
+.be-calculos-columnas__dibujo > div > button[aria-pressed='true']::after {
+  position: absolute;
+  right: 25%;
+  bottom: -0.25rem;
+  left: 25%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--texto);
+  content: '';
+}
+
+.be-calculos-columnas__dice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin-top: 0.375rem;
+}
+
+.be-calculos-columnas__dice > p {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1.125rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-columnas__dice > p > strong {
+  min-width: 6.5rem;
+  font-weight: 600;
+}
+
+.be-calculos-columnas__dice small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-columnas__dice [data-parte]::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.375rem;
+  border-radius: 2px;
+  background: var(--suyo);
+  content: '';
+}
+
+/* ─── En números ─────────────────────────────────────────────────────────────────────────────── */
+
+.be-calculos-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-tabla :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.be-calculos-tabla :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.be-calculos-tabla thead th {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-calculos-tabla small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-tabla .be-calculos-tabla__cambio {
+  display: block;
+  line-height: 1.125rem;
+}
+
+.be-calculos-tabla tr[data-elegida] > * {
+  background: var(--be-velo);
+}
+
+/* ─── Qué cambió ─────────────────────────────────────────────────────────────────────────────── */
+
+.be-calculos-dos__barras {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+}
+
+.be-calculos-dos__barra {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+}
+
+.be-calculos-dos__barra > i {
+  width: var(--cuanto);
+  border: 1.5px solid var(--suyo);
+  border-radius: 3px;
+}
+
+.be-calculos-dos__barra[data-cual='ahora'] > i {
+  background: var(--suyo);
+}
+
+.be-calculos-dos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-dos :is(th, td) {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: right;
+}
+
+.be-calculos-dos thead :is(th, td) {
+  padding-block: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-dos tbody th {
+  text-align: left;
+}
+
+.be-calculos-dos tbody tr[data-parte] > th::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 2px;
+  background: var(--suyo);
+  content: '';
+}
+
+.be-calculos-dos tr[data-peso] > * {
+  border-bottom: 0;
+}
+
+.be-calculos-dos tr[data-peso] > :is(th, td) {
+  color: var(--tenue);
+}
+
+.be-calculos-dos small {
+  margin-left: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-dos td[data-falta] {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* Del medio para un lado o para el otro: cuánto bajó o cuánto subió. */
+.be-calculos-dos__cambio {
+  position: relative;
+  width: 9.5rem;
+}
+
+.be-calculos-dos__cambio > i {
+  position: absolute;
+  top: calc(50% - 0.1875rem);
+  width: calc(var(--cuanto) * 0.5);
+  height: 0.375rem;
+  border-radius: 2px;
+  background: var(--suyo, var(--tenue));
+}
+
+.be-calculos-dos__cambio > i[data-hacia='mas'] {
+  left: 28%;
+}
+
+.be-calculos-dos__cambio > i[data-hacia='menos'] {
+  right: 72%;
+}
+
+.be-calculos-dos__cambio > strong {
+  font-weight: 600;
+}
+
+/* ─── La grasa, según cada una ───────────────────────────────────────────────────────────────── */
+
+.be-calculos-segun {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-calculos-segun > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem 4rem 5.75rem;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-segun small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-segun__nombre > small {
+  display: block;
+  line-height: 1rem;
+}
+
+.be-calculos-segun > li > :is(strong, strong + small) {
+  font-weight: 600;
+  text-align: right;
+}
+
+.be-calculos-segun > li > strong + small {
+  font-weight: 400;
+}
+
+.be-calculos-segun svg {
+  width: 100%;
+  height: 1.625rem;
+  overflow: visible;
+}
+
+.be-calculos-segun path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--be-antropometria) 55%, var(--fondo));
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-segun > li[data-elegida] path {
+  stroke: var(--be-antropometria);
+  stroke-width: 2.5;
+}
+
+/* ─── La forma ───────────────────────────────────────────────────────────────────────────────── */
+
+.be-calculos-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  align-items: end;
+}
+
+.be-calculos-forma figure {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.be-calculos-forma figcaption {
+  text-align: center;
+}
+
+.be-calculos-forma svg {
+  display: block;
+  width: 100%;
+  max-height: 17rem;
+}
+
+.be-calculos-forma figure:nth-child(2) svg {
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-calculos-forma__carta {
+  fill: color-mix(in srgb, var(--be-antropometria) 7%, transparent);
+  stroke: var(--be-linea-fuerte);
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-forma__ejes {
+  fill: none;
+  stroke: var(--borde);
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-forma__lupa {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-forma__camino {
+  fill: none;
+  stroke: var(--be-antropometria);
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-forma__punto {
+  fill: var(--be-antropometria);
+}
+
+.be-calculos-forma__punto[data-primera] {
+  fill: var(--fondo);
+  stroke: var(--be-antropometria);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-calculos-forma__punto[data-ultima] {
+  fill: var(--texto);
+}
+
+.be-calculos-forma text {
+  fill: var(--texto);
+  letter-spacing: 0;
+}
+
+.be-calculos-forma figure:first-child text {
+  fill: var(--tenue);
+}
+
+.be-calculos-forma > table {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-forma table :is(th, td) {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: right;
+}
+
+.be-calculos-forma table :is(th, td) + :is(th, td) {
+  padding-left: 1.25rem;
+  white-space: nowrap;
+}
+
+.be-calculos-forma tbody th {
+  text-align: left;
+}
+
+.be-calculos-forma thead :is(th, td) {
+  padding-block: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-forma small {
+  margin-left: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-forma td > strong {
+  font-weight: 600;
+}
+
+/* ─── Todo lo que sale ───────────────────────────────────────────────────────────────────────── */
+
+.be-calculos-todo {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.be-calculos-todo__grupos {
+  margin-top: 0.5rem;
+  columns: 2 20rem;
+  column-gap: 3rem;
+}
+
+.be-calculos-todo__grupos > section {
+  margin-bottom: 1.5rem;
+  break-inside: avoid;
+}
+
+.be-calculos-todo__grupos h3 {
+  margin: 0;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--borde);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-calculos-todo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-calculos-todo__grupos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-calculos-todo__que {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  text-align: left;
+}
+
+.be-calculos-todo__que:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+
+.be-calculos-todo__que small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.0625rem;
+}
+
+.be-calculos-todo__que > strong {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-todo__lado {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+}
+
+.be-calculos-todo__lado > small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-calculos-todo__sigue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-todo__sigue > svg {
+  color: var(--be-antropometria);
+}
+
+.be-calculos-todo__no-salen {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.be-calculos-todo__no-salen > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 0.5rem 3rem;
+  width: 100%;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-calculos-todo__no-salen strong {
+  font-weight: 500;
+}
+
+/* ─── Una ecuación, abierta ──────────────────────────────────────────────────────────────────── */
+
+.be-calculos-cajon {
+  display: contents;
+}
+
+.be-calculos-cajon > .be-ventana--cajon {
+  width: min(36rem, 100vw);
+}
+
+/* Cada etapa es casi siempre un renglón: su nombre va chico, y el renglón manda. */
+.be-calculos-cajon .be-parte {
+  gap: 0.25rem;
+  margin-top: 1.125rem;
+}
+
+.be-calculos-cajon .be-parte:first-of-type {
+  margin-top: 0;
+}
+
+.be-calculos-cajon .be-parte > .be-nota {
+  margin: 0;
+}
+
+.be-calculos-cajon .be-parte__cabeza {
+  min-height: 0;
+}
+
+.be-calculos-cajon .be-parte h3 {
+  color: var(--tenue);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.be-calculos-pasos,
+.be-calculos-guardados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-calculos-pasos > li {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-calculos-pasos > li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.be-calculos-pasos > li > button > span:first-child {
+  flex: 1 1 auto;
+}
+
+.be-calculos-pasos > li > button > svg {
+  flex: none;
+  color: var(--tenue);
+}
+
+.be-calculos-pasos small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-calculos-pasos__valor {
+  flex: none;
+  max-width: 60%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.be-calculos-pasos__valor[data-falta] {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-calculos-como {
+  display: grid;
+  gap: 0.375rem;
+  margin-block: 0.25rem 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-alta);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+
+.be-calculos-como :is(p, h4) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.be-calculos-como h4 {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-calculos-como__cuenta {
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-como__cuenta > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-guardados > li {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-calculos-guardados > li > p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-calculos-guardados strong {
+  font-weight: 500;
+}
+
+.be-calculos-guardados[data-sin-efecto] > li > p:first-child {
+  color: var(--tenue);
+}
+
+.be-calculos-guardados__referencia {
+  color: var(--be-antropometria);
+  font-weight: 500;
+}
+
+/* ─── Elegir las ecuaciones ──────────────────────────────────────────────────────────────────── */
+
+.be-calculos-elegir > .be-parte:first-child {
+  margin-top: 0;
+}
+
+.be-calculos-elegir__opciones {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-calculos-elegir__opciones > label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) 8.5rem 3.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.875rem;
+  border-bottom: 1px solid var(--borde);
+  cursor: pointer;
+  font-size: 0.9375rem;
+  line-height: 1.1875rem;
+}
+
+.be-calculos-elegir__opciones input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* La marca de elegida. */
+.be-calculos-elegir__opciones > label > i {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--be-borde-tocable);
+  border-radius: 50%;
+}
+
+.be-calculos-elegir__opciones > label > input:checked + i {
+  border: 0.375rem solid var(--boton-fondo);
+}
+
+.be-calculos-elegir__opciones > label:has(:focus-visible) {
+  border-radius: 0.5rem;
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-calculos-elegir small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-calculos-elegir__opciones > label > span > small {
+  display: block;
+}
+
+.be-calculos-elegir__opciones strong {
+  grid-column: 4;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.be-calculos-elegir__opciones .be-calculos-elegir__falta {
+  grid-column: 3 / -1;
+  line-height: 1.0625rem;
+  text-align: right;
+}
+
+.be-calculos-elegir__eje {
+  position: relative;
+  height: 1px;
+  background: var(--be-linea-fuerte);
+}
+
+.be-calculos-elegir__eje > i {
+  position: absolute;
+  top: -0.3125rem;
+  left: calc(var(--en) - 0.3125rem);
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: var(--be-antropometria);
+  transform: rotate(45deg);
+}
+
+.be-calculos-elegir__marcas {
+  position: relative;
+  width: 8.5rem;
+  height: 1.25rem;
+  margin: 0.375rem 4.5rem 0 auto;
+  color: var(--tenue);
+  font: 0.75rem var(--be-eje);
+}
+
+.be-calculos-elegir__marcas > span {
+  position: absolute;
+  left: var(--en);
+  transform: translateX(-50%);
+}
+
+.be-calculos-elegir__no-dan {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-calculos-elegir__no-dan strong {
+  font-weight: 500;
+}
+
+.be-calculos-elegir__dos {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.be-calculos-elegir__dos > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.be-calculos-elegir__dos > div > span > small {
+  display: block;
+}
+
+@media (max-width: 64em) {
+  .be-calculos__dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 48em) {
+  .be-calculos__arriba > .be-boton {
+    flex: 1 1 auto;
+  }
+
+  .be-calculos-columnas__dice > p {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .be-calculos-columnas__dice > p > strong {
+    flex: 1 1 100%;
+  }
+
+  .be-calculos-todo__que {
+    min-height: 3.5rem;
+  }
+}
+
+@media (max-width: 34em) {
+  .be-calculos-segun > li {
+    grid-template-columns: minmax(0, 1fr) 4rem 5.5rem;
+    padding-block: 0.375rem;
+  }
+
+  .be-calculos-segun svg {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+
+  .be-calculos-dos__cambio {
+    width: 5.25rem;
+  }
+
+  .be-calculos-dos__cambio > i {
+    display: none;
+  }
+
+  .be-calculos-dos small {
+    display: block;
+  }
+
+  .be-calculos-elegir__opciones > label {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 4.5rem 3.5rem;
+  }
+
+  .be-calculos-elegir__marcas {
+    display: none;
+  }
+
+  .be-calculos-forma {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .be-calculos-forma small {
+    display: block;
+    margin-left: 0;
+  }
+}

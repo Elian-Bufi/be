@@ -584,18 +584,18 @@ html:has(> body .be) {
 }
 
 /* No entran todas: el borde por donde siguen se desvanece. */
-.be-segmento[data-sigue] {
+[data-sigue] {
   --antes: 0rem;
   --despues: 0rem;
 
   mask-image: linear-gradient(to right, transparent, black var(--antes), black calc(100% - var(--despues)), transparent);
 }
 
-.be-segmento:is([data-sigue='antes'], [data-sigue='ambos']) {
+:is([data-sigue='antes'], [data-sigue='ambos']) {
   --antes: 2.75rem;
 }
 
-.be-segmento:is([data-sigue='despues'], [data-sigue='ambos']) {
+:is([data-sigue='despues'], [data-sigue='ambos']) {
   --despues: 2.75rem;
 }
 

@@ -21,7 +21,7 @@ import { armarElDirectorio } from '../../../pro/directorio';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Falla } from '../../piezas/falla';
-import { SegmentoDePaginas } from '../../piezas/segmento';
+import { SegmentoDePaginas, useLoQueSigue } from '../../piezas/segmento';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { AREA, AREAS, elDiaDe, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { hrefDeFicha, PESTANAS, pestanaDe, RUTA_DE_LA_FICHA, vistaDe } from './rutas';
@@ -142,6 +142,8 @@ function Cabeza({ ficha }: { ficha: FichaAbierta }) {
   const pestana = pestanaDe(usePathname());
   const vista = vistaDe(pestana, useSearchParams().get('vista'));
   const { persona: p, areas, hoy, zona } = ficha;
+  const pestanas = PESTANAS.filter((x) => x.area === null || areas.includes(x.area));
+  const sigue = useLoQueSigue<HTMLElement>(pestana.clave, pestanas.map((x) => x.clave).join());
   const deQue = areas.length === AREAS.length ? 'Comparte las tres áreas' : areas.length === 0 ? null : `Comparte ${areas.map((a) => AREA[a].nombre).join(' y ')}`;
   return (
     <header className="be-ficha">
@@ -154,8 +156,8 @@ function Cabeza({ ficha }: { ficha: FichaAbierta }) {
         <p className="be-nota">{[p.conReferencia ? p.referencia : null, [deQue, p.conVosDesde ? `desde el ${elDiaDe(p.conVosDesde, hoy, zona)}` : null].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="be-ficha__donde">
-        <nav className="be-ficha__pestanas" aria-label="La ficha">
-          {PESTANAS.filter((x) => x.area === null || areas.includes(x.area)).map((x) => (
+        <nav {...sigue} className="be-ficha__pestanas" aria-label="La ficha">
+          {pestanas.map((x) => (
             <Enlace key={x.clave} href={hrefDeFicha(p.identityId, x.clave)} aria-current={x.clave === pestana.clave ? 'page' : undefined}>
               {x.texto}
             </Enlace>
