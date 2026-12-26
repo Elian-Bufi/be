@@ -1,0 +1,165 @@
+'use client';
+
+/**
+ * Una revisión abierta, en un cajón al costado: qué pasaba en ese tiempo, qué se vio, qué se decidió, qué dejó y qué sigue.
+ * - **Una sin aplicar lo dice primero,** con lo que pasa al aplicarla: hasta ahí el plan no cambió ni quedó acordada la próxima.
+ * - **Se pasa a la anterior y a la que sigue** de su área, en orden de tiempo: a la izquierda, la más vieja.
+ */
+import { NOMBRE_DEL_GRAFICO_DE_LA_REVISION } from '@be/domain';
+import { useMemo } from 'react';
+import { Icono } from '../../../../../components/icono';
+import { fechaEnZona } from '../../../../../lib/formato';
+import { useNombres } from '../../../../../lib/nombres-ocultos';
+import { queHaceElBoton } from '../../../../pro/advisees/aplicar-la-revision';
+import { Parte } from '../../../piezas/parte';
+import { siNoEspera } from '../../../piezas/si-no-espera';
+import { Ventana } from '../../../piezas/ventana';
+import { AREA } from '../../lectura';
+import { IconoDelArea } from '../../pulso';
+import { hrefDelInforme, paraAplicar, paraPreparar, SALIDAS_DEL_INFORME } from './caminos';
+import { Ir } from './comunes';
+import { LosRegistros } from './evidencia';
+import { enParrafos, loQueDejo, loQueVio, nombreDelResultado, type RevisionHecha } from './lectura';
+import { ElObjetivoQueDejo, ElPlanQueDejo } from './lo-que-dejo';
+import { LoQuePasaba, useQueSeMira } from './lo-que-pasaba';
+import { delAl, elDiaCorto, elDiaLargo } from './tiempo';
+import type { LoLeido } from './usar-lo-leido';
+
+export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCerrar }: { leido: LoLeido; revision: RevisionHecha; identidadId: string; alPasar: (id: string) => void; alCerrar: () => void }) {
+  const { hoy, quien } = leido;
+  const mira = useQueSeMira();
+  const { delProfesional } = useNombres();
+  const delArea = useMemo(() => leido.todas.filter((x) => x.area === r.area), [leido.todas, r.area]);
+  const en = delArea.findIndex((x) => x.id === r.id);
+  const [previa, siguiente] = [delArea[en + 1] ?? null, delArea[en - 1] ?? null];
+  const abierto = leido.seguimientos.find((s) => s.area === r.area)?.estado === 'abierto';
+  const vio = loQueVio(r);
+
+  return (
+    <Ventana
+      titulo={nombreDelResultado(r)}
+      retrato={<IconoDelArea area={r.area} tamano={20} />}
+      bajada={`${AREA[r.area].nombre}, ${elDiaLargo(r.dia, hoy)}. Miró ${delAl(r.periodo.desde, r.periodo.hasta, hoy)}.`}
+      ancho="cajon"
+      queMuestra={r.id}
+      enLaDireccion
+      alCerrar={alCerrar}
+      pie={
+        <div className="be-vistazo__pasar" role="group" aria-label={`Pasar a otra revisión de ${AREA[r.area].nombre}`}>
+          <button type="button" className="be-redondo" aria-label="La anterior" {...siNoEspera(previa === null, () => (previa ? alPasar(previa.id) : undefined))}>
+            <Icono nombre="izquierda" />
+          </button>
+          <button type="button" className="be-redondo" aria-label="La que sigue" {...siNoEspera(siguiente === null, () => (siguiente ? alPasar(siguiente.id) : undefined))}>
+            <Icono nombre="derecha" />
+          </button>
+          <span className="be-nota" aria-live="polite">
+            <span className="visualmente-oculto">{nombreDelResultado(r)}, </span>
+            {delArea.length - en} de {delArea.length} de {AREA[r.area].nombre}
+          </span>
+        </div>
+      }
+    >
+      <div className="be-rev-abierta">
+        {r.aplicada ? null : <SinAplicar revision={r} personaId={quien.id} abierto={abierto} siguiente={siguiente} hoy={hoy} />}
+        <LoQuePasaba leido={leido} revision={r} previa={previa} mira={mira} />
+
+        <Parte titulo="Lo que viste">
+          {'hallazgos' in vio ? (
+            <ol className="be-rev-hallazgos">
+              {vio.hallazgos.map((h) => (
+                <li key={h.numero}>
+                  <strong>{h.titulo}</strong>
+                  {h.explicacion ? <p>{h.explicacion}</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <Parrafos de={vio.parrafos} />
+          )}
+        </Parte>
+        <Parte titulo="Lo que decidiste">
+          <p className="be-rev-decidio">{nombreDelResultado(r)}</p>
+          <Parrafos de={enParrafos(r.porQue)} />
+        </Parte>
+        {r.aplicada ? <Dejo leido={leido} revision={r} /> : null}
+        <Parte titulo="Lo que sigue">
+          <Parrafos de={enParrafos(r.sigue)} />
+          {r.proxima ? <p className="be-rev-texto">{r.aplicada ? `La próxima quedó para el ${elDiaLargo(r.proxima, hoy)}.` : `Propone volver a mirar el ${elDiaLargo(r.proxima, hoy)}. Queda acordado al aplicarla.`}</p> : <p className="be-rev-texto be-rev-texto--tenue">Sin una fecha para la próxima.</p>}
+        </Parte>
+        <LosRegistros key={r.id} quien={quien} revision={r} hoy={hoy} />
+        {r.graficos.length > 0 ? (
+          <Parte titulo="Los gráficos que adjuntaste">
+            <ul className="be-por-hacer">
+              {r.graficos.map((g, i) => (
+                <li key={i}>
+                  <p>
+                    <strong>{nombreDelAdjunto(g)}</strong>
+                    <small>{delAl(g.period.start, g.period.end, hoy)}</small>
+                    <small>{g.note}</small>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </Parte>
+        ) : null}
+        {r.informe ? (
+          <Parte titulo="Su informe" bajada={r.informe.version > 1 ? `Versión ${r.informe.version}. Cada uno se abre en otra pestaña.` : 'Cada uno se abre en otra pestaña.'}>
+            <div className="be-rev-salidas">
+              {SALIDAS_DEL_INFORME.map((s) => (
+                <a key={s.cual} className="be-boton be-boton--secundario be-boton--compacto" href={hrefDelInforme(quien.id, r, s.cual)} target="_blank" rel="noopener">
+                  <Icono nombre={s.icono} tamano={15} />
+                  {s.texto}
+                  <span className="visualmente-oculto">: {s.deQue}</span>
+                </a>
+              ))}
+            </div>
+          </Parte>
+        ) : null}
+        <p className="be-nota be-rev-quien">
+          {r.quien.identityId === identidadId ? 'La registraste' : `La registró ${delProfesional(r.quien)}`} el {fechaEnZona(r.instante, quien.zona)}. Los gráficos son con lo que está registrado hoy.
+        </p>
+      </div>
+    </Ventana>
+  );
+}
+
+const Parrafos = ({ de }: { de: readonly string[] }) =>
+  de.map((p, i) => (
+    <p key={i} className="be-rev-texto">
+      {p}
+    </p>
+  ));
+/** Uno armado a mano lleva el título que se le puso. */
+const nombreDelAdjunto = (g: RevisionHecha['graficos'][number]): string => (g.chart !== 'ANALYSIS' ? NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart].titulo : g.graph?.kind === 'CUSTOM' ? g.graph.title : 'Un gráfico de Analizar');
+
+function SinAplicar({ revision: r, personaId, abierto, siguiente, hoy }: { revision: RevisionHecha; personaId: string; abierto: boolean; siguiente: RevisionHecha | null; hoy: string }) {
+  const { boton, linea } = queHaceElBoton(r.resultado);
+  return (
+    <section className="be-rev-falta" aria-label="Falta aplicarla">
+      <p>
+        <strong>Falta aplicarla.</strong> {abierto ? linea : 'El seguimiento está cerrado: ya no se puede.'}
+      </p>
+      {siguiente && abierto ? <p className="be-nota">Después hiciste otra, el {elDiaCorto(siguiente.dia, hoy)}.</p> : null}
+      {abierto ? (
+        <div>
+          <Ir a={paraAplicar(personaId, r)} texto={boton} className="be-boton" />
+          <Ir a={paraPreparar(personaId, r.area)} texto="Hacer otra" className="be-boton be-boton--secundario" />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+function Dejo({ leido, revision: r }: { leido: LoLeido; revision: RevisionHecha }) {
+  const rigio = leido.rigio[r.area];
+  const dejo = loQueDejo(r, rigio);
+  const plan = rigio?.planes.find((p) => p.planId === dejo?.plan?.id) ?? null;
+  const elDia = r.aplicada ? elDiaCorto(r.aplicada.dia, leido.hoy) : '';
+  return (
+    <Parte titulo="Lo que dejó" bajada={`Se aplicó el ${elDia}.`}>
+      {!dejo ? <p className="be-rev-texto">El plan y el objetivo siguieron como estaban.</p> : null}
+      {dejo?.objetivo ? dejo.objetivo.version ? <ElObjetivoQueDejo version={dejo.objetivo.version} antes={dejo.objetivo.antes} hoy={leido.hoy} /> : <p className="be-rev-texto">Un objetivo nuevo.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
+      {dejo?.plan ? plan && rigio ? <ElPlanQueDejo key={plan.planId} quien={leido.quien} area={r.area} plan={plan} planes={rigio.planes} hoy={leido.hoy} /> : <p className="be-rev-texto">Una versión nueva del plan.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
+      {dejo?.cerro ? <p className="be-rev-texto">El seguimiento quedó cerrado. La historia se conserva.</p> : null}
+    </Parte>
+  );
+}

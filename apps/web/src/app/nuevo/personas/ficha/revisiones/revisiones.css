@@ -1,0 +1,798 @@
+/*
+ * Las revisiones de una persona y su bitácora. Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ *
+ * Lo que se dibuja sobre el tiempo lleva su lugar en variables, de 0 a 100: `--en`, dónde está; `--de` y `--a`, de dónde a dónde va;
+ * `--alto`, hasta dónde llega. El color es el de su área o su medida (`--tono`), y el recuadro ámbar es siempre el período mirado.
+ */
+.be-rev {
+  --be-rev-periodo: var(--aviso-borde);
+}
+
+.be-rev__arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1.5rem;
+}
+
+.be-rev__filtros {
+  margin-top: 1rem;
+}
+
+.be-rev__dice {
+  flex: 1 1 14rem;
+  text-align: end;
+}
+
+.be-rev > .be-vacio,
+.be-rev-anio + .be-vacio {
+  margin-top: 1.25rem;
+}
+
+/* ─── El eje: los meses y hoy ─────────────────────────────────────────────────────────────────────────────────── */
+.be-rev-meses {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1.25rem;
+  color: var(--tenue);
+  font: 400 0.6875rem/1.25rem var(--be-eje);
+}
+
+.be-rev-meses > * {
+  position: absolute;
+  left: calc(var(--en) * 1%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.be-rev-meses > b {
+  color: var(--enlace);
+  font-weight: 500;
+}
+
+.be-rev-lineas {
+  position: absolute;
+  inset: 1.375rem 0 0;
+  pointer-events: none;
+}
+
+.be-rev-lineas > i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--en) * 1%);
+  width: 1px;
+  background: var(--borde);
+}
+
+.be-rev-lineas > .be-rev-lineas__hoy {
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--enlace);
+}
+
+/* ─── El año, con una fila por área ───────────────────────────────────────────────────────────────────────────── */
+.be-rev-anio {
+  --nombre: 8rem;
+  position: relative;
+  margin-top: 0.75rem;
+  padding-top: 1.625rem;
+}
+
+.be-rev-anio__medida {
+  position: absolute;
+  inset: 0 0 0 var(--nombre);
+}
+
+.be-rev-fila {
+  display: grid;
+  grid-template-columns: var(--nombre) minmax(0, 1fr);
+  height: 3rem;
+}
+
+.be-rev-fila__nombre {
+  align-self: start;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 2rem;
+}
+
+.be-rev-fila__dibujo {
+  position: relative;
+}
+
+.be-rev-fila__linea,
+.be-rev-fila__periodo {
+  position: absolute;
+  top: 1rem;
+  transform: translateY(-50%);
+}
+
+.be-rev-fila__linea {
+  inset-inline: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--tono) 45%, transparent);
+}
+
+.be-rev-fila__periodo {
+  left: calc(var(--de) * 1% + 1px);
+  width: max(2px, calc((var(--a) - var(--de)) * 1% - 2px));
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 42%, transparent);
+  transition: background-color var(--be-rapido);
+}
+
+.be-rev-fila__periodo[data-mirada] {
+  background: var(--be-rev-periodo);
+}
+
+.be-rev-fila__version {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--de) * 1%);
+  overflow: hidden;
+  width: calc((var(--a) - var(--de)) * 1%);
+  padding-inline-start: 0.375rem;
+  border-inline-start: 1px solid color-mix(in srgb, var(--tono) 60%, transparent);
+  color: var(--tenue);
+  font: 400 0.6875rem/1rem var(--be-eje);
+  white-space: nowrap;
+}
+
+/* Una marca se toca en toda su columna; lo que se ve es el círculo. */
+.be-rev-marca {
+  position: absolute;
+  z-index: 1;
+  top: 1rem;
+  left: var(--x);
+  display: grid;
+  place-items: center;
+  width: var(--de-ancho, 1.375rem);
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.be-rev-marca::before {
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+  background: var(--fondo);
+  content: '';
+  transition: scale var(--be-rapido);
+}
+
+.be-rev-marca[data-cambio]::before {
+  background: var(--tono);
+}
+
+.be-rev-marca[data-como='sin-aplicar']::before {
+  border-style: dashed;
+  border-color: var(--be-tinta);
+}
+
+.be-rev-marca--proxima {
+  width: 1.375rem;
+  cursor: default;
+}
+
+.be-rev-marca--proxima::before {
+  border: 2px dotted var(--tono);
+}
+
+.be-rev-marca:is(:hover, [data-mirada]):not(.be-rev-marca--proxima)::before {
+  scale: 1.25;
+}
+
+.be-rev-marca:focus-visible {
+  outline: none;
+}
+
+.be-rev-marca:focus-visible::before {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* ─── Un dibujo: barras por semana o una línea ────────────────────────────────────────────────────────────────── */
+.be-rev-dibujo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.be-rev-dibujo::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--tono) 45%, transparent);
+  content: '';
+}
+
+.be-rev-dibujo > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.be-rev-dibujo polyline {
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.be-rev-dibujo__periodo {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--de) * 1%);
+  box-sizing: border-box;
+  width: max(4px, calc((var(--a) - var(--de)) * 1%));
+  border: 1.5px solid var(--be-rev-periodo);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--be-rev-periodo) 13%, transparent);
+}
+
+.be-rev-dibujo__periodo--anterior {
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+.be-rev-dibujo__barra {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--de) * 1% + 1.5px);
+  box-sizing: border-box;
+  width: max(2px, calc((var(--a) - var(--de)) * 1% - 3px));
+  height: calc(var(--alto) * 1%);
+  border: 0 solid var(--tono);
+  border-radius: 2px 2px 0 0;
+}
+
+.be-rev-dibujo__barra[data-como='entera'] {
+  border-top-width: 2px;
+  background: color-mix(in srgb, var(--tono) 46%, transparent);
+}
+
+.be-rev-dibujo__barra[data-como='con-faltantes'] {
+  border-width: 2px 1px 0;
+  background: color-mix(in srgb, var(--tono) 14%, transparent);
+}
+
+.be-rev-dibujo__barra[data-como='sin-media'] {
+  height: 0.375rem;
+  border: 1px dashed var(--be-borde-control);
+  border-bottom: 0;
+}
+
+.be-rev-dibujo__barra[data-senalado] {
+  background: color-mix(in srgb, var(--tono) 72%, transparent);
+}
+
+.be-rev-dibujo__objetivo {
+  position: absolute;
+  bottom: calc(var(--alto) * 1%);
+  left: calc(var(--de) * 1%);
+  width: calc((var(--a) - var(--de)) * 1%);
+  border-top: 1px dashed var(--be-tinta);
+  opacity: 0.7;
+}
+
+.be-rev-dibujo__punto {
+  position: absolute;
+  bottom: calc(var(--alto) * 1%);
+  left: calc(var(--en) * 1%);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono);
+  transform: translate(-50%, 50%);
+}
+
+.be-rev-dibujo__punto[data-senalado] {
+  outline: 2px solid var(--be-tinta);
+}
+
+/* ─── La lista ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-rev-lista {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-rev-una {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14rem 11.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem 0.75rem 1rem 0;
+  border-top: 1px solid var(--borde);
+  transition: background-color var(--be-rapido);
+}
+
+.be-rev-una:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-rev-una[data-mirada] {
+  background: linear-gradient(to right, transparent, var(--be-velo) 14rem);
+}
+
+.be-rev-mini {
+  height: 5.25rem;
+  border-radius: 4px;
+}
+
+.be-rev-mini--falta {
+  border: 1px dashed var(--be-linea-fuerte);
+}
+
+.be-rev-una__que {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.be-rev-una__que > .be-nota:has(> .be-del-area) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-rev-una__dice > p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+  text-wrap: pretty;
+}
+
+.be-rev-una__dice > p:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.be-rev-una__dice > .be-rev-una__dejo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+}
+
+.be-rev-una__dejo > svg {
+  flex: none;
+  margin-top: 0.1875rem;
+}
+
+.be-rev-una__dejo strong {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.be-rev-sello {
+  border-style: dashed;
+}
+
+/* Todo el renglón la abre. */
+.be-rev-una__abrir::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: '';
+}
+
+.be-rev-lista__mas {
+  margin-top: 1rem;
+}
+
+.be-rev-anio--que-viene {
+  height: 7.5rem;
+  margin-top: 3.25rem;
+  border-radius: 1rem;
+}
+
+.be-rev-una--que-viene > .be-espera:not(.be-rev-mini) {
+  height: 2.5rem;
+}
+
+.be-rev-ejemplo {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  background: var(--superficie);
+}
+
+.be-rev-ejemplo p {
+  margin: 0;
+}
+
+/* ─── Una revisión abierta ────────────────────────────────────────────────────────────────────────────────────── */
+.be-rev-abierta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-rev-abierta > .be-falla:first-child {
+  margin-top: 0;
+}
+
+.be-rev-falta {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px dashed var(--be-borde-control);
+  border-radius: 1rem;
+}
+
+.be-rev-falta > p:not(.be-nota) {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-rev-falta > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.be-rev-que-se-mira {
+  justify-self: start;
+}
+
+.be-rev-que-se-mira > .be-segmento__opcion {
+  height: 2rem;
+  padding-inline: 0.6875rem;
+  font-size: 0.8125rem;
+}
+
+.be-rev-ejercicio {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.be-rev-ejercicio > .be-foto {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+}
+
+.be-rev-ejercicio > .be-desplegable {
+  min-width: 0;
+}
+
+.be-rev-medida {
+  margin-top: 0.875rem;
+}
+
+.be-rev-medida__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  margin: 0 0 0.375rem;
+}
+
+.be-rev-medida__nombre > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-rev-medida__nombre > strong::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-rev-grafico__area {
+  position: relative;
+  padding-top: 1.5rem;
+  border-radius: 4px;
+  touch-action: pan-y;
+}
+
+.be-rev-grafico__area[data-sin-fechas] {
+  padding-top: 0;
+}
+
+.be-rev-grafico__area[data-sin-fechas] > .be-rev-lineas {
+  inset-block-start: 0;
+}
+
+.be-rev-grafico .be-rev-dibujo {
+  height: 8.5rem;
+}
+
+.be-rev-grafico--chico .be-rev-dibujo {
+  height: 4.25rem;
+}
+
+.be-rev-grafico__dice {
+  min-height: 2.25rem;
+  margin-top: 0.4375rem;
+}
+
+.be-rev-grafico--que-viene {
+  height: 12.5rem;
+  margin-top: 0.875rem;
+  border-radius: 1rem;
+}
+
+.be-rev-grafico--que-viene[data-chico] {
+  height: 7rem;
+}
+
+.be-rev-frente {
+  width: 100%;
+  margin-top: 0.625rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-frente :is(th, td) {
+  width: 31%;
+  padding: 0.4375rem 0 0.4375rem 0.75rem;
+  border-top: 1px solid var(--borde);
+  font-weight: 500;
+  text-align: start;
+  vertical-align: top;
+}
+
+.be-rev-frente :is(th, td):first-child {
+  width: 38%;
+  padding-inline-start: 0;
+}
+
+.be-rev-frente thead :is(th, td) {
+  border-top: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-rev-frente tbody th {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-rev-frente td + td {
+  color: var(--tenue);
+}
+
+.be-rev-frente td[data-falta] {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-rev-frente__marca {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-end: 0.375rem;
+  border: 1.5px solid var(--be-rev-periodo);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--be-rev-periodo) 20%, transparent);
+}
+
+.be-rev-frente__marca--anterior {
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+.be-rev-texto {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.be-rev-texto--tenue {
+  color: var(--tenue);
+}
+
+.be-rev-hallazgos {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding-inline-start: 1.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
+}
+
+.be-rev-hallazgos > li::marker {
+  color: var(--tenue);
+}
+
+.be-rev-hallazgos strong {
+  font-weight: 500;
+}
+
+.be-rev-hallazgos p {
+  margin: 0.125rem 0 0;
+  color: var(--tenue);
+}
+
+.be-rev-decidio {
+  margin: 0;
+  font: 300 1.375rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.015em;
+}
+
+.be-rev-dejo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-rev-dejo > p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.be-rev-dejo :is(strong, small) {
+  display: block;
+}
+
+.be-rev-dejo strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.be-rev-dejo small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.1875rem;
+}
+
+.be-rev-dejo__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-rev-dejo__cambios {
+  flex: 1 1 100%;
+}
+
+.be-rev-dejo__cambios > ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  list-style: none;
+}
+
+.be-rev-registros {
+  margin-top: 0.5rem;
+}
+
+.be-rev-registros > h4 {
+  margin-bottom: 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.be-rev-registros--que-vienen {
+  height: 5rem;
+  border-radius: 1rem;
+}
+
+.be-rev-salidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-rev-quien {
+  margin-top: 1.5rem;
+}
+
+/* ─── En una pantalla más angosta ─────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 66em) {
+  .be-rev-una {
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    gap: 0.375rem 1.25rem;
+  }
+
+  .be-rev-una > .be-rev-mini {
+    grid-row: span 2;
+  }
+
+  .be-rev-una__dice {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-rev-anio {
+    --nombre: 0rem;
+    padding-top: 1.375rem;
+  }
+
+  .be-rev-fila {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    padding-top: 0.375rem;
+  }
+
+  .be-rev-fila__nombre {
+    line-height: 1.25rem;
+  }
+
+  .be-rev-fila__dibujo {
+    height: 3.25rem;
+  }
+
+  .be-rev-marca {
+    top: 1.125rem;
+    height: 2.5rem;
+  }
+
+  .be-rev-fila :is(.be-rev-fila__linea, .be-rev-fila__periodo) {
+    top: 1.125rem;
+  }
+
+  .be-rev__dice {
+    display: none;
+  }
+
+  .be-rev-una {
+    grid-template-columns: minmax(0, 1fr) 8.5rem;
+    gap: 0.625rem 1rem;
+    padding-inline-end: 0;
+  }
+
+  .be-rev-una > .be-rev-mini {
+    grid-column: 2;
+    grid-row: 1;
+    height: 4.5rem;
+  }
+
+  .be-rev-una__que {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .be-rev-una__dice {
+    grid-column: 1 / -1;
+  }
+
+  .be-rev-una__abrir {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .be-rev-que-se-mira > .be-segmento__opcion {
+    height: 2.5rem;
+  }
+}
