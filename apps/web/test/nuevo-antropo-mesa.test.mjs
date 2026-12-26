@@ -222,3 +222,9 @@ test('si la vez pasada se midió poco, se ofrece la más completa de los último
   assert.equal(M.laMasCompleta(tomas.slice(0, 3), ['peso'], '2026-12-26'), null, 'si es la última, lo que falta se sacó a propósito');
   assert.equal(M.laMasCompleta([], [], '2026-12-26'), null);
 });
+
+test('la edad de antes sale de la última toma que la trae, aunque no sea la última', () => {
+  const toma = (dia, ...metricas) => ({ dia, metricas: new Set(metricas) });
+  assert.equal(M.laQueTraeLaEdad([toma('2026-08-21', 'edad'), toma('2026-10-30', 'peso', 'edad'), toma('2026-12-19', 'peso')]).dia, '2026-10-30');
+  assert.equal(M.laQueTraeLaEdad([toma('2026-12-19', 'peso')]), null);
+});

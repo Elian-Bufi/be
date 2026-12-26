@@ -128,6 +128,9 @@ export function conCualesEmpieza(deLaAnterior: readonly string[], calculosDeSiem
   return pedidas.length > 0 ? [...new Set(['peso', 'talla', 'edad', ...pedidas])] : [...delProtocolo];
 }
 
+/** La última toma en la que se anotó la edad: no siempre es la última. */
+export const laQueTraeLaEdad = <T extends { readonly metricas: ReadonlySet<string> }>(tomas: readonly T[]): T | null => tomas.filter((t) => t.metricas.has('edad')).at(-1) ?? null;
+
 /** Hasta cuántos días para atrás se busca una toma más completa, y cuántas medidas de más tiene que traer para ofrecerla. */
 const [HACE_CUANTO, DE_MAS] = [183, 4];
 /**

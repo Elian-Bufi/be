@@ -38,7 +38,7 @@ import {
   esFutura,
   GRUPOS,
   laFirma,
-  laMasCompleta, lasDelCatalogo,
+  laMasCompleta, laQueTraeLaEdad, lasDelCatalogo,
   lasPropias,
   lasQueSeSiguen,
   laUnidad,
@@ -89,6 +89,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const paraEmpezar = useParaLaMesa(token, personaId, sesionPerdida);
   const metodos = useLosMetodos(token, sesionPerdida);
   const suUltima = useLaToma(token, ultima?.id ?? null, sesionPerdida);
+  const suEdad = laQueTraeLaEdad(leido.tomas);
+  const conSuEdad = useLaToma(token, suEdad?.id ?? null, sesionPerdida).lectura;
   const { guardando, seguirDespues, registrar } = useGuardarLaToma(token, personaId, sesionPerdida);
 
   /** Lo que se leyó al entrar. Hasta que llega no hay mesa; después no cambia, aunque se vuelva a leer. */
@@ -173,8 +175,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const momento = elInstante(mesa.dia, mesa.hora, zona);
   const antesDe = (r: Renglon): Antes | null => {
     if (r.clave !== 'edad') return laVezPasada(leido.medidas, r.metrica, laUnidad(mesa, r), momento);
-    const edad = entera && entera.occurredAt < momento ? valoresParaLaCadena(entera.measurements).valores.edad : undefined;
-    return edad !== undefined && ultima ? { valor: edad, dia: ultima.dia } : null;
+    const edad = conSuEdad.tipo === 'lista' && conSuEdad.valor.occurredAt < momento ? valoresParaLaCadena(conSuEdad.valor.measurements).valores.edad : undefined;
+    return edad !== undefined && suEdad ? { valor: edad, dia: suEdad.dia } : null;
   };
   const laEdad = antesDe({ clave: 'edad', metrica: 'edad', grupo: 'basicas', nombre: '', completo: '', unidades: [] });
   const propuesta = edadPropuesta(laEdad ? { edad: laEdad.valor, fecha: laEdad.dia } : null, mesa.dia);

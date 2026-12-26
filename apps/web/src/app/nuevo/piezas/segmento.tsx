@@ -12,7 +12,7 @@ import { Enlace } from '../../../components/enlace';
  * Si no entran todas, el segmento se corre de costado: el borde por donde siguen se desvanece y la elegida queda a la vista.
  * Sin eso, en el teléfono, una quinta sesión no se sabe que está.
  */
-function useLoQueSigue<E extends HTMLElement>(elegida: string, opciones: string) {
+export function useLoQueSigue<E extends HTMLElement>(elegida: string, opciones: string) {
   const ref = useRef<E>(null);
   const [sigue, setSigue] = useState<'antes' | 'despues' | 'ambos'>();
   useLayoutEffect(() => {
