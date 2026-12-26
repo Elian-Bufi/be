@@ -922,7 +922,7 @@ button.be-revisar-letra:focus-visible {
 /* ─── En dos fotos ────────────────────────────────────────────────────────────────────────────────────────────── */
 .be-revisar-fotos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, max-content));
   gap: 0.375rem;
 }
 
