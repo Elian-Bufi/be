@@ -26473,6 +26473,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+/* Son varios juntos: con borde se ve que cada uno es un botón. */
+.para-evitar__lugares > .boton {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--superficie);
+  border-color: var(--borde-control);
+  color: var(--tinta);
+}
 @media (max-width: 900px) {
   .para-evitar__alimentos > li {
     grid-template-columns: 1fr;

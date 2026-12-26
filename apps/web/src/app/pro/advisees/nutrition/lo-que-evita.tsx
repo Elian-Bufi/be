@@ -89,7 +89,7 @@ export function ParaEvitar({ lectura, avisos, alIr, onReintentar }: { lectura: L
                   </span>
                   <span className="para-evitar__lugares">
                     {a.lugares.map((l) => (
-                      <button key={l.path} type="button" className="boton boton--secundario boton--compacto" data-navega aria-label={`${C.irA(a.nombre)}: ${l.donde}`} onClick={() => alIr(l.path)}>
+                      <button key={l.path} type="button" className="boton boton--discreto boton--con-flecha" data-navega aria-label={`${C.irA(a.nombre)}: ${l.donde}`} onClick={() => alIr(l.path)}>
                         {l.donde}
                       </button>
                     ))}
