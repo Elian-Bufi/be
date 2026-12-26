@@ -12626,8 +12626,8 @@ las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mi
 
 ## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
 
-**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
-Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada; pedida y
+aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos» y «Integralo»)
 
 **Qué pasaba.** El conector para asistentes (DL-255) entra con un correo y una contraseña. Quien entra con Google no tiene contraseña, y
 poner la propia en un programa le da la cuenta entera: también a las personas que acompaña.
