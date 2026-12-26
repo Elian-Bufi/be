@@ -206,6 +206,7 @@ import {
   PrescripcionHabitualResponseSchema,
   RepartoHabitualResponseSchema,
 } from './contratos-habituales';
+import { ChequeoDeLaPersonaResponseSchema, ConfigurarChequeoRequestSchema, MiChequeoResponseSchema, ResponderChequeoRequestSchema } from './contratos-chequeo-semanal';
 import {
   FavoritasDeEntrenamientoResponseSchema,
   FavoritasDeNutricionResponseSchema,
@@ -4064,6 +4065,57 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: PedidoDeAccesoRespondidoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'CONSENT_VERSION_STALE'], 422: ['HABITS_RECIPIENT_NOT_AVAILABLE'] },
     fuente: 'DL-165 D-17 (nueva, 2026-11-06) y D-25 · WP-FORMULARIOS-RONDA-2 §8 (FR-14) · 08 §12.2, C-12 · RNF-PRI-002',
+  },
+  // ─── CHS: el chequeo semanal (DL-261; Dirección, 2026-12-26) ───────────────────────────────────────────────────────
+  {
+    id: 'API-CHS-01',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/weekly-check-in',
+    resumen:
+      'El chequeo semanal que este profesional le pide a la persona: si está encendido, qué día, cuándo pregunta por próxima vez y hasta seis semanas, de la más vieja a la más nueva. Una semana sin responder viene con `answer: null`, nunca con un valor. Solo lo que se le respondió a él: lo de otro profesional no se nombra. Sin acompañarla hoy en Nutrición o en Entrenamiento con el PDP permitido, el 404 de lo inexistente.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ChequeoDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · 08 §11, §14.1',
+  },
+  {
+    id: 'API-CHS-02',
+    metodo: 'put',
+    ruta: '/advisees/{adviseeId}/weekly-check-in',
+    resumen:
+      'El profesional enciende el chequeo semanal con un día (1, lunes; 7, domingo), cambia el día o lo apaga. Apagarlo no borra lo respondido. Repetir lo que ya está no deja un hecho nuevo. Mismo permiso que API-CHS-01.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: ConfigurarChequeoRequestSchema,
+    exitos: [{ status: 200, schema: ChequeoDeLaPersonaResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · 08 §11, §14.1',
+  },
+  {
+    id: 'API-CHS-03',
+    metodo: 'get',
+    ruta: '/me/weekly-check-in',
+    resumen:
+      'El chequeo de la persona: el de esta semana, con quiénes lo van a leer, y lo último que contó. Uno solo aunque se lo pidan dos profesionales. `current: null` si hoy no hay nada para responder. Solo cuentan los profesionales que hoy la acompañan. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiChequeoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261',
+  },
+  {
+    id: 'API-CHS-04',
+    metodo: 'post',
+    ruta: '/me/weekly-check-in/answers',
+    resumen:
+      'La persona responde el chequeo de la semana, con la fecha que vio (`current.date`; si hoy es otra o ya no hay ninguno, 409 VERSION_CONFLICT). Le llega a todos los profesionales que mostró API-CHS-03. Enviarlo de nuevo mientras sigue abierto es corregir: queda una versión nueva y la anterior se conserva.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: ResponderChequeoRequestSchema,
+    exitos: [{ status: 201, schema: MiChequeoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · REG-06-209',
   },
   // ─── WP-TABLERO-ALTA-GAMA · RES: lo que la persona comparte de otras áreas (DL-163 D-13, ampliada por Dirección el
   // 2026-11-07; TB-52 a TB-56). Familia propia de BE. Desde la 0.29.0-candidata.1, la APK lee API-RES-01 (PG-12), congelada

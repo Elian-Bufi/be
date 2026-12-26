@@ -1,0 +1,256 @@
+/* DL-261 · «Chequeo semanal» en el Resumen de la persona. El color dice el área en las barras; lo que contó la persona va en
+   tinta, sin color por respuesta: ninguna es buena ni mala. Lo que falta, punteado. */
+.chequeo-semanal {
+  display: grid;
+  gap: 1rem;
+  padding: 0.9rem 1.15rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.chequeo-semanal h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.chequeo-semanal h2 .icono {
+  color: var(--tenue);
+}
+
+.chequeo-semanal__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.chequeo-semanal__encabezado > .aviso {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.chequeo-semanal__que {
+  flex: 1 1 20rem;
+}
+
+.chequeo-semanal__que .nota {
+  margin: 0.2rem 0 0;
+}
+
+.chequeo-semanal__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.chequeo-semanal__dia {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.chequeo-semanal__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1rem 1.75rem;
+}
+
+.chequeo-semanal__renglon,
+.chequeo-semanal__fechas {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 4rem;
+  gap: 0 0.75rem;
+  align-items: center;
+}
+
+.chequeo-semanal__renglon + .chequeo-semanal__renglon {
+  margin-top: 0.9rem;
+}
+
+.chequeo-semanal__rotulo {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.chequeo-semanal__trazo {
+  position: relative;
+  height: 4.25rem;
+}
+
+.chequeo-semanal__trazo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chequeo-semanal__guia {
+  stroke: var(--borde);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chequeo-semanal__linea {
+  stroke: var(--tenue);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.chequeo-semanal__punto {
+  position: absolute;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--tinta);
+  box-shadow: 0 0 0 3px var(--superficie);
+  transform: translate(-50%, -50%);
+}
+
+.chequeo-semanal__punto[data-elegida] {
+  box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--accion);
+}
+
+.chequeo-semanal__punto[data-sin] {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 1.5px dashed var(--tenue);
+  background: var(--superficie);
+}
+
+.chequeo-semanal__eje {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 4.25rem;
+  color: var(--tenue);
+  font-size: 0.8rem;
+  line-height: 1.35rem;
+}
+
+.chequeo-semanal__columnas {
+  display: grid;
+  grid-template-columns: repeat(var(--semanas), minmax(0, 1fr));
+}
+
+.chequeo-semanal__renglon--barras .chequeo-semanal__columnas {
+  align-items: end;
+  min-height: 4rem;
+}
+
+.chequeo-semanal__barra {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.chequeo-semanal__barra b {
+  color: var(--tenue);
+  font-weight: 600;
+}
+
+.chequeo-semanal__barra[data-elegida] b {
+  color: var(--tinta);
+}
+
+.chequeo-semanal__barra i {
+  width: min(1.7rem, 70%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--area-entrenamiento, var(--accion));
+}
+
+.chequeo-semanal__barra[data-area='nutricion'] i {
+  background: var(--area-nutricion, var(--accion));
+}
+
+.chequeo-semanal__fechas {
+  margin-top: 0.5rem;
+}
+
+.chequeo-semanal__fecha {
+  min-height: 44px;
+  margin: 0 0.15rem;
+  padding: 0 0.1rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chequeo-semanal__fecha[aria-pressed='true'] {
+  border-color: var(--accion);
+  box-shadow: inset 0 0 0 1px var(--accion);
+  font-weight: 600;
+}
+
+.chequeo-semanal__detalle {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--borde);
+}
+
+.chequeo-semanal__detalle h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.chequeo-semanal__detalle dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+}
+
+.chequeo-semanal__detalle dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.chequeo-semanal__detalle dt {
+  color: var(--tenue);
+}
+
+.chequeo-semanal__detalle dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.chequeo-semanal__detalle dl > .chequeo-semanal__palabras {
+  display: block;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--borde);
+}
+
+.chequeo-semanal__palabras dd {
+  margin-top: 0.2rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.chequeo-semanal__coincide {
+  max-width: 78ch;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .chequeo-semanal__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chequeo-semanal__detalle {
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--borde);
+    border-left: 0;
+  }
+}

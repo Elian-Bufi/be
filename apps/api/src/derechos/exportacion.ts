@@ -66,6 +66,15 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
     habitos: await filas(tx.$queryRaw`
       SELECT to_jsonb(h) - 'procedencia' AS "fila" FROM "habitos_de_la_persona" h
        WHERE h."asesorado_id" = ${titularId}::uuid ORDER BY h."momento_de_registro"`),
+    // DL-261: lo que contó en el chequeo semanal, con a quién le llegó y todas sus versiones.
+    chequeosSemanales: await filas(tx.$queryRaw`
+      SELECT jsonb_build_object(
+               'respuesta', to_jsonb(r) - 'procedencia',
+               'profesional', jsonb_build_object('identidad', c."profesional_id", 'nombreProfesional', pp."nombre_visible")) AS "fila"
+        FROM "respuesta_de_chequeo_semanal" r
+        JOIN "chequeo_semanal" c ON c."id" = r."chequeo_id"
+        LEFT JOIN "perfil_profesional" pp ON pp."identidad_id" = c."profesional_id"
+       WHERE c."asesorado_id" = ${titularId}::uuid ORDER BY r."fecha", r."version"`),
     // DL-209: el registro diario (pasos, peso y sueño), con todas sus versiones: es de ella.
     registroDiario: await filas(tx.$queryRaw`
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
