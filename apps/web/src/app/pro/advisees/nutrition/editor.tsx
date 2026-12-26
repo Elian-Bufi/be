@@ -154,16 +154,7 @@ const MAXIMO_DE_DIAS_TIPO = 7;
  * mismo criterio que «Antes de activar».
  */
 export function aEntrada(v: VersionDePlan): Estructura {
-  return estructuraNutricionalComoEntrada(v).dayTypes.map((d, i) => ({
-    ...d,
-    meals: d.meals.map((m, j) => ({
-      ...m,
-      options: m.options.map((o, k) => {
-        const receta = v.dayTypes[i]?.meals[j]?.options[k]?.recipe;
-        return receta ? { ...o, recipeVersionId: receta.recipeVersionId } : o;
-      }),
-    })),
-  }));
+  return estructuraNutricionalComoEntrada(v).dayTypes;
 }
 
 /** ED-61: lo que quedó guardado en una versión, en la forma en que se compara con lo que mandó esta pantalla. */
@@ -1139,8 +1130,6 @@ export function EditorDeBorrador({
   // Pedido del 2026-12-10: «El día va de X a Y kcal según lo que elija», junto a la tira del objetivo; solo con dato.
   const rangoDelDiaJuntoAlObjetivo = rangos && rangos.comidas.length > 0 && rangos.dia.energyKcal.tipo === 'rango' ? rangoDelDiaEnPalabras(rangos.dia.energyKcal) : null;
 
-  // Una plantilla no guarda recetas (DL-119): con una opción de receta, «Guardar como plantilla» dice por qué no.
-  const sinPlantilla = estructura.some((d) => tieneRecetas(d.meals)) ? COPY_RECETAS.recetaEnPlantilla : null;
 
   return (
     // DL-180: las filas de los alimentos leen de acá su grupo (el ícono) y si se retiraron (la marca).
@@ -1197,18 +1186,11 @@ export function EditorDeBorrador({
             type="button"
             className="boton boton--quieto"
             data-guardar-como-plantilla
-            aria-disabled={sinPlantilla ? true : undefined}
-            aria-describedby={sinPlantilla ? 'motivo-sin-plantilla' : undefined}
-            onClick={() => (sinPlantilla ? setMensaje({ tipo: 'info', texto: sinPlantilla }) : setGuardarPlantilla(true))}
+            onClick={() => setGuardarPlantilla(true)}
           >
             <Icono nombre="plantillas" tamano={18} />
             {COPY_PLANTILLAS.guardarComoPlantilla}
           </button>
-          {sinPlantilla ? (
-            <span id="motivo-sin-plantilla" className="visualmente-oculto">
-              {sinPlantilla}
-            </span>
-          ) : null}
           {/* ED-07 (DJ-6): «Revisar y activar…», la única entrada a activar, fija y llena (el único botón lleno de la
               barra). Abre «Antes de activar» siempre, también con algo por corregir o sin guardar, y no cambia de nombre
               ni de lugar mientras se escribe. */}

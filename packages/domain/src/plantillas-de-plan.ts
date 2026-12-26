@@ -107,6 +107,8 @@ export function estructuraNutricionalComoEntrada(v: VersionDePlan): EstructuraDe
         options: m.options.map((o) => ({
           optionId: o.optionId,
           label: o.label,
+          // DL-258: la receta de la que nació viaja con la opción, desde un borrador y desde una versión activada.
+          ...(o.recipe ? { recipeVersionId: o.recipe.recipeVersionId } : {}),
           // NUA-08 (DL-180, segundo tramo): la medida casera elegida viaja con su cantidad.
           items: o.items.map((i) => ({ itemId: i.itemId, catalogItemId: i.catalogItemId, quantity: i.quantity, preparationState: i.preparationState, note: i.note, ...(i.householdMeasure ? { householdMeasure: i.householdMeasure } : {}) })),
         })),
