@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { crearBe, direccionDe, ErrorDeBe, LECTURAS } from '../src/be.mjs';
+import { crearBe, direccionDe, ErrorDeBe, ESCRITURAS, LECTURAS } from '../src/be.mjs';
 import { beDeMentira, CLAVE } from './be-de-mentira.mjs';
 
 const api = 'https://api.example.invalid/api/v1';
@@ -10,15 +10,60 @@ const con = (opciones, mas = {}) => {
 };
 const vacia = (status) => new Response('{}', { status });
 
-test('la lista de lo que se puede pedir es cerrada, y es solo catálogo', async () => {
-  assert.deepEqual(
-    Object.values(LECTURAS).map((l) => `${l.metodo} ${l.ruta}`),
-    ['POST /training/exercises/search', 'POST /nutrition/catalog-items/search', 'POST /nutrition/recipe-calculations', 'GET /nutrition/recipe-book', 'GET /training/be-templates'],
-  );
-  assert.ok(Object.isFrozen(LECTURAS));
-  const { be, pedidos } = con();
-  for (const nombre of ['/me/portfolio', 'toString', '__proto__', 'constructor']) await assert.rejects(be.leer(nombre), ErrorDeBe);
+const enRenglones = (lista) => Object.values(lista).map((l) => `${l.metodo} ${l.ruta}`);
+test('lo que se puede pedir son dos listas cerradas: el catálogo y las plantillas propias', async () => {
+  assert.deepEqual(enRenglones(LECTURAS), [
+    'POST /training/exercises/search',
+    'POST /nutrition/catalog-items/search',
+    'POST /nutrition/recipe-calculations',
+    'GET /nutrition/recipe-book',
+    'GET /training/be-templates',
+    'GET /training/plan-templates',
+    'GET /training/plan-templates/{id}',
+    'GET /training/plan-template-drafts',
+    'GET /training/plan-template-drafts/{id}',
+    'GET /nutrition/plan-templates',
+    'GET /nutrition/plan-templates/{id}',
+  ]);
+  // Ni guardar la plantilla definitiva (`publish`), ni archivar, ni nada de una persona.
+  assert.deepEqual(enRenglones(ESCRITURAS), [
+    'POST /training/plan-template-drafts',
+    'PUT /training/plan-templates/{id}/draft',
+    'PATCH /training/plan-template-drafts/{id}',
+    'POST /training/plan-template-drafts/{id}/review',
+    'POST /training/plan-template-drafts/{id}/discard',
+    'POST /nutrition/plan-templates',
+    'POST /nutrition/plan-templates/{id}/versions',
+  ]);
+  assert.ok(Object.isFrozen(LECTURAS) && Object.isFrozen(ESCRITURAS));
+  const { be, pedidos } = con({}, { guardar: true });
+  for (const nombre of ['/me/portfolio', 'toString', '__proto__', 'constructor']) {
+    await assert.rejects(be.leer(nombre), ErrorDeBe);
+    await assert.rejects(be.escribir(nombre), ErrorDeBe);
+  }
+  for (const id of [undefined, '', '../../me', 'x/versions', '00000000-0000-4000-8000-000000000001/../..']) await assert.rejects(be.leer('rutina', { id }), ErrorDeBe);
   assert.equal(pedidos.length, 0);
+});
+
+test('sin abrirle la puerta no guarda nada', async () => {
+  for (const guardar of [undefined, false]) {
+    const { be, pedidos } = con({}, { guardar });
+    assert.equal(be.guarda, false);
+    for (const nombre of Object.keys(ESCRITURAS)) await assert.rejects(be.escribir(nombre, { id: '00000000-0000-4000-8000-000000000001', cuerpo: {} }), ErrorDeBe);
+    assert.equal(pedidos.length, 0);
+  }
+});
+
+test('si la sesión vence justo al guardar, se repite con la misma clave: no se guarda dos veces', async () => {
+  let veces = 0;
+  const { be, pedidos } = con(
+    { responder: ({ ruta }) => (ruta === '/nutrition/plan-templates' ? (++veces === 1 ? vacia(401) : new Response('{"data":{"templateId":"x"}}', { status: 201 })) : null) },
+    { guardar: true },
+  );
+  await be.escribir('crearComidas', { cuerpo: {} });
+  const claves = pedidos.filter((p) => p.ruta === '/nutrition/plan-templates').map((p) => p.clave);
+  assert.equal(claves.length, 2);
+  assert.ok(claves[0] && claves[0] === claves[1]);
 });
 
 test('la dirección: https, o esta máquina', () => {

@@ -1,20 +1,45 @@
 /**
- * La puerta a la API de BE: entra con una cuenta profesional y **solo lee el catálogo**.
+ * La puerta a la API de BE: entra con una cuenta profesional y pide **solo lo que está en dos listas cerradas**.
  *
- * - `LECTURAS` es la lista cerrada de lo que se puede pedir. No hay forma de pasar otra ruta: ni personas, ni planes, ni
- *   registros, ni nada que escriba. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
+ * - `LECTURAS`: el catálogo y las plantillas propias. No hay forma de pasar otra ruta: ni personas, ni planes, ni
+ *   registros. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
+ * - `ESCRITURAS`: las plantillas propias, y solo si se abre la puerta con `guardar: true`. Una rutina queda en
+ *   preparación: guardarla como plantilla, archivar, borrar o llevarla a una persona no están en la lista.
  * - La clave no se escribe en ningún lado: ni en los errores ni en la salida.
  */
+import { randomUUID } from 'node:crypto';
+
 export const LECTURAS = Object.freeze({
   buscarEjercicios: { metodo: 'POST', ruta: '/training/exercises/search' },
   buscarAlimentos: { metodo: 'POST', ruta: '/nutrition/catalog-items/search' },
   calcular: { metodo: 'POST', ruta: '/nutrition/recipe-calculations' },
   recetario: { metodo: 'GET', ruta: '/nutrition/recipe-book' },
   plantillasDeBe: { metodo: 'GET', ruta: '/training/be-templates' },
+  rutinas: { metodo: 'GET', ruta: '/training/plan-templates' },
+  rutina: { metodo: 'GET', ruta: '/training/plan-templates/{id}' },
+  borradores: { metodo: 'GET', ruta: '/training/plan-template-drafts' },
+  borrador: { metodo: 'GET', ruta: '/training/plan-template-drafts/{id}' },
+  comidas: { metodo: 'GET', ruta: '/nutrition/plan-templates' },
+  unasComidas: { metodo: 'GET', ruta: '/nutrition/plan-templates/{id}' },
+});
+export const ESCRITURAS = Object.freeze({
+  crearBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts', conClave: true },
+  abrirBorrador: { metodo: 'PUT', ruta: '/training/plan-templates/{id}/draft' },
+  escribirBorrador: { metodo: 'PATCH', ruta: '/training/plan-template-drafts/{id}' },
+  revisarBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts/{id}/review' },
+  /** Solo para no dejar atrás un borrador vacío, recién creado acá, si BE no aceptó lo que iba adentro. */
+  descartarBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts/{id}/discard', conClave: true },
+  crearComidas: { metodo: 'POST', ruta: '/nutrition/plan-templates', conClave: true },
+  nuevaVersionDeComidas: { metodo: 'POST', ruta: '/nutrition/plan-templates/{id}/versions', conClave: true },
 });
 
 /** Un error que se puede mostrar tal cual a quien pregunta. */
-export class ErrorDeBe extends Error {}
+export class ErrorDeBe extends Error {
+  constructor(mensaje, codigo = null) {
+    super(mensaje);
+    this.codigo = codigo;
+  }
+}
 
 const LOCALES = new Set(['localhost', '127.0.0.1']);
 /** La dirección de la API, sin barra final. Fuera de esta máquina, solo por HTTPS: la clave viaja en el ingreso. */
@@ -32,22 +57,45 @@ export function direccionDe(texto) {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 }
 
+const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+/** La ruta con su id. Un id que no es un id no entra: así ninguna ruta de la lista puede convertirse en otra. */
+function rutaCon({ ruta }, id) {
+  if (!ruta.includes('{id}')) return ruta;
+  if (!ID.test(id ?? '')) throw new ErrorDeBe('Ese id no es de BE. Pedí la lista para ver los que hay.');
+  return ruta.replace('{id}', id);
+}
+
 const ESPERA_MS = 30_000;
 /** Después de un ingreso rechazado no se insiste enseguida: BE cuenta los intentos por cuenta. */
 const PAUSA_TRAS_RECHAZO_MS = 60_000;
 
-export function crearBe({ api, correo, clave, pedir = fetch, ahora = Date.now }) {
+/**
+ * Todo lo de Entrenamiento que BE le saca a quien no avisa que lo entiende: las vueltas, las aproximaciones… Van todas,
+ * porque una lectura recortada parece completa y al volver a guardarla se perdería eso.
+ */
+export const CAPACIDADES = [
+  'training-set-targets-1',
+  'training-set-kinds-1',
+  'training-session-groups-1',
+  'training-effort-notation-1',
+  'training-week-load-1',
+  'training-session-effort-1',
+  'training-set-effort-1',
+];
+
+export function crearBe({ api, correo, clave, guardar = false, pedir = fetch, ahora = Date.now }) {
   const base = direccionDe(api);
   let token = null;
   let entrando = null;
   let rechazo = null;
 
-  async function mandar(metodo, ruta, { consulta, cuerpo, conToken } = {}) {
+  async function mandar(metodo, ruta, { consulta, cuerpo, conToken, deEscritura, claveDeIntento } = {}) {
     const url = new URL(base + ruta);
     for (const [k, v] of Object.entries(consulta ?? {})) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
-    const encabezados = { accept: 'application/json', 'X-BE-Surface': 'WEB' };
+    const encabezados = { accept: 'application/json', 'X-BE-Surface': 'WEB', 'X-BE-Capabilities': CAPACIDADES.join(',') };
     if (cuerpo !== undefined) encabezados['content-type'] = 'application/json';
     if (conToken) encabezados.authorization = `Bearer ${conToken}`;
+    if (claveDeIntento) encabezados['idempotency-key'] = claveDeIntento;
     try {
       return await pedir(url, {
         method: metodo,
@@ -57,7 +105,8 @@ export function crearBe({ api, correo, clave, pedir = fetch, ahora = Date.now })
         signal: AbortSignal.timeout(ESPERA_MS),
       });
     } catch {
-      throw new ErrorDeBe('BE no contestó. Puede estar reiniciándose: probá de nuevo en un minuto.');
+      if (deEscritura) throw new ErrorDeBe('BE no contestó y no sé si llegó a guardarse. Fijate con ver_mis_plantillas antes de guardar otra vez.', 'SIN_RESPUESTA');
+      throw new ErrorDeBe('BE no contestó. Puede estar reiniciándose: probá de nuevo en un minuto.', 'SIN_RESPUESTA');
     }
   }
 
@@ -81,25 +130,40 @@ export function crearBe({ api, correo, clave, pedir = fetch, ahora = Date.now })
   }
   const conSesion = () => token ?? (entrando ??= entrar().finally(() => (entrando = null)));
 
-  /** Una lectura de `LECTURAS`, por su nombre. */
-  async function leer(nombre, { consulta, cuerpo } = {}) {
-    const lectura = Object.hasOwn(LECTURAS, nombre) ? LECTURAS[nombre] : null;
-    if (!lectura) throw new ErrorDeBe('Eso no se puede leer desde acá.');
+  async function pedirCon(operacion, { id, consulta, cuerpo }, extra) {
+    const ruta = rutaCon(operacion, id);
     for (let intento = 0; ; intento++) {
       const usado = await conSesion();
-      const r = await mandar(lectura.metodo, lectura.ruta, { consulta, cuerpo, conToken: usado });
-      if (r.status === 200) return r.json();
+      const r = await mandar(operacion.metodo, ruta, { consulta, cuerpo, conToken: usado, ...extra });
+      if (r.status === 200 || (r.status === 201 && extra?.deEscritura)) return { estado: r.status, ...(await r.json()) };
       if (r.status === 401 && intento === 0) {
         if (token === usado) token = null;
         continue;
       }
       if (r.status === 401) throw new ErrorDeBe('BE cerró la sesión del conector. Probá de nuevo.');
-      if (r.status === 403) throw new ErrorDeBe('La cuenta del conector no tiene habilitada esa área en BE.');
+      if (r.status === 403) throw new ErrorDeBe('La cuenta del conector no tiene habilitada esa área en BE.', 'SIN_AREA');
       if (r.status === 429) throw new ErrorDeBe('Fueron demasiados pedidos seguidos a BE. Esperá un momento.');
-      if (r.status === 400 || r.status === 422) throw new ErrorDeBe('BE no entendió el pedido: algún dato no es válido.');
-      if (r.status === 404 || r.status === 409) throw new ErrorDeBe('Algo de lo pedido cambió o ya no está en BE. Buscalo de nuevo.');
-      throw new ErrorDeBe(`BE no pudo contestar (respondió ${r.status}). Probá de nuevo en un minuto.`);
+      const { code, message } = (await r.json().catch(() => null))?.error ?? {};
+      if (code === 'TEMPLATE_NAME_TAKEN' || code === 'TEMPLATE_ARCHIVED') throw new ErrorDeBe(message, code);
+      if (code === 'VERSION_CONFLICT') throw new ErrorDeBe('Cambió en BE desde que se leyó, así que no se tocó. Miralo de nuevo con ver_mis_plantillas y rehacé el cambio sobre lo que hay ahora.', code);
+      if (r.status === 400 || r.status === 422) throw new ErrorDeBe('BE no entendió el pedido: algún dato no es válido.', code);
+      if (r.status === 404 || r.status === 409) throw new ErrorDeBe('Algo de lo pedido cambió o ya no está en BE. Buscalo de nuevo.', code);
+      throw new ErrorDeBe(`BE no pudo contestar (respondió ${r.status}). Probá de nuevo en un minuto.`, code);
     }
+  }
+
+  /** Una lectura de `LECTURAS`, por su nombre. */
+  async function leer(nombre, pedido = {}) {
+    const lectura = Object.hasOwn(LECTURAS, nombre) ? LECTURAS[nombre] : null;
+    if (!lectura) throw new ErrorDeBe('Eso no se puede leer desde acá.');
+    return pedirCon(lectura, pedido);
+  }
+
+  /** Una escritura de `ESCRITURAS`, por su nombre. Si hay que volver a entrar, va con la misma clave: no guarda dos veces. */
+  async function escribir(nombre, pedido = {}) {
+    const escritura = Object.hasOwn(ESCRITURAS, nombre) ? ESCRITURAS[nombre] : null;
+    if (!guardar || !escritura) throw new ErrorDeBe('Este conector no puede guardar eso en BE.');
+    return pedirCon(escritura, pedido, { deEscritura: true, claveDeIntento: escritura.conClave ? randomUUID() : undefined });
   }
 
   /** Cierra la sesión, si se abrió. Nunca falla: si no se pudo, vence sola. */
@@ -110,5 +174,5 @@ export function crearBe({ api, correo, clave, pedir = fetch, ahora = Date.now })
     await mandar('DELETE', '/auth/sessions/current', { conToken: usado }).catch(() => {});
   }
 
-  return { leer, salir };
+  return { leer, escribir, guarda: guardar, salir };
 }

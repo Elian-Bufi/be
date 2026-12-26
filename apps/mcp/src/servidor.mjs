@@ -15,38 +15,24 @@ import {
   ZONAS,
   codigoDe,
 } from './nombres.mjs';
+import { registrarGuardado } from './guardar.mjs';
+import { conCuidado, contesta, cuentaEnPalabras, decimales, SOLO_LEE } from './palabras.mjs';
 
-export const INSTRUCCIONES = `Este conector lee el catálogo de BE: ejercicios, alimentos, recetas y plantillas de entrenamiento. Solo lee: no guarda nada en BE y no tiene acceso a personas.
-- Para armar una rutina o un plan de comidas, usá únicamente lo que devuelven estas herramientas, con sus nombres tal cual. Si algo no está en BE, decilo.
-- Las calorías y los macronutrientes de un plan salen de calcular_comidas, nunca de memoria ni de una cuenta tuya. Donde muestres calorías, mostrá también proteínas, carbohidratos y grasas.
+const LEE = 'Este conector lee el catálogo de BE: ejercicios, alimentos, recetas y plantillas de entrenamiento. Solo lee: no guarda nada en BE y no tiene acceso a personas.';
+const LEE_Y_GUARDA = `Este conector lee el catálogo de BE (ejercicios, alimentos, recetas y plantillas) y guarda rutinas y planes de comidas en las plantillas del profesional. No tiene acceso a personas y no puede asignarle nada a nadie.
+- Primero mostrá la propuesta con revisar_rutina o revisar_plan_de_comidas y corregí lo que no cierre. Guardá solo cuando el profesional lo pida: guardar no es parte de proponer.
+- Para cambiar algo ya guardado, leelo antes con ver_mis_plantillas: puede haberlo cambiado en BE.`;
+const SIEMPRE = `- Para armar una rutina o un plan de comidas, usá únicamente lo que devuelven estas herramientas, con sus nombres tal cual. Si algo no está en BE, decilo.
+- Las calorías y los macronutrientes de un plan salen de las herramientas, nunca de memoria ni de una cuenta tuya. Donde muestres calorías, mostrá también proteínas, carbohidratos y grasas.
 - Lo que BE no tiene cargado se dice como faltante; no se completa ni se toma como cero.
-- No pidas ni escribas nombres ni datos de salud de una persona. Alcanza con describir el caso: días, lugar, equipamiento, objetivo.
+- No pidas ni escribas nombres ni datos de salud de una persona, tampoco en el nombre, la descripción o las notas. Alcanza con describir el caso: días, lugar, equipamiento, objetivo.
 - Lo que armes es una propuesta: la revisa, la corrige y la decide el profesional.`;
+export const instrucciones = (guarda) => `${guarda ? LEE_Y_GUARDA : LEE}\n${SIEMPRE}`;
 
-const SOLO_LEE = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const nombres = (tabla) => z.enum(Object.values(tabla));
-const decimales = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
-const enteros = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
-const falta = 'sin dato';
-const kcal = (v) => `${enteros.format(v)} kcal`;
-const gramos = (v) => `${decimales.format(v)} g`;
 const limite = (porDefecto) => z.number().int().min(1).max(60).default(porDefecto).describe('Cuántos traer como máximo');
 const texto = z.string().trim().min(1).max(80);
 
-/** «120 kcal · proteínas 20 g · …», con lo incompleto dicho al lado. */
-export function cuentaEnPalabras(c) {
-  const dato = (clave, nombre, unidad) => {
-    if (c[clave] === null) return `${nombre}: ${falta}`;
-    return `${clave === 'kcal' ? '' : `${nombre} `}${unidad(c[clave])}${c.incompletos.includes(clave) ? ' (incompleto)' : ''}`;
-  };
-  return [
-    dato('kcal', 'calorías', kcal),
-    dato('proteinas', 'proteínas', gramos),
-    dato('carbohidratos', 'carbohidratos', gramos),
-    dato('grasas', 'grasas', gramos),
-    dato('fibra', 'fibra', gramos),
-  ].join(' · ');
-}
 const lista = (codigos, tabla) => codigos.map((c) => tabla[c] ?? c).join(' + ');
 
 export function ejercicioEnUnRenglon(e) {
@@ -73,26 +59,16 @@ export function alimentoEnUnRenglon(a) {
 }
 const tiposDe = (r) => (r.tipos.length > 0 ? r.tipos.map((t) => TIPOS_DE_COMIDA[t] ?? t).join(', ') : 'tipo de comida sin indicar');
 
-const contesta = (...renglones) => ({ content: [{ type: 'text', text: renglones.filter((r) => r !== null && r !== undefined && r !== '').join('\n') }] });
 /** «12 ejercicios» o «60 ejercicios; van los primeros 20»: que nunca parezca que eso es todo. */
 const cuantos = (total, mostrados, uno, varios) =>
   total === 0 ? `No hay ${varios} en BE que cumplan todo eso.` : `${total} ${total === 1 ? uno : varios}${mostrados < total ? `; van los primeros ${mostrados}` : ''}.`;
 
-/** Un error que se puede contar se cuenta; cualquier otro queda en la salida de errores, sin detalles hacia afuera. */
-const conCuidado = (hacer) => async (pedido) => {
-  try {
-    return await hacer(pedido);
-  } catch (e) {
-    if (!(e instanceof ErrorDeBe)) console.error('Error del conector:', e?.name, e?.message);
-    return { content: [{ type: 'text', text: e instanceof ErrorDeBe ? e.message : 'El conector no pudo contestar.' }], isError: true };
-  }
-};
-
 const AVISO_DE_ALERGIAS =
   'BE no registra alérgenos ni trazas, y esto se reconoce por el grupo y el nombre: un panificado, un chocolate o una salsa pueden tenerlos igual. Con una alergia o una intolerancia, hay que revisar cada ingrediente y su etiqueta.';
 
-export function crearServidor(catalogo) {
-  const servidor = new McpServer({ name: 'be-catalogo', title: 'Catálogo de BE', version: '0.1.0' }, { instructions: INSTRUCCIONES });
+/** Sin `plantillas`, el conector solo lee: las herramientas que guardan ni siquiera aparecen. */
+export function crearServidor(catalogo, plantillas = null) {
+  const servidor = new McpServer({ name: 'be-catalogo', title: 'Catálogo de BE', version: '0.2.0' }, { instructions: instrucciones(plantillas !== null) });
 
   servidor.registerTool(
     'buscar_ejercicios',
@@ -299,5 +275,6 @@ export function crearServidor(catalogo) {
     }),
   );
 
+  if (plantillas) registrarGuardado(servidor, catalogo, plantillas);
   return servidor;
 }

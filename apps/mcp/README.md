@@ -2,7 +2,9 @@
 
 Deja que un asistente, como Claude, busque en el catálogo de BE con palabras: «ejercicios de espalda sin máquinas», «un almuerzo con 40 g de proteínas y sin lácteos», «cuánto suman estas tres comidas».
 
-**Solo lee, y solo el catálogo.** No tiene forma de pedir personas, planes ni registros, y no guarda nada en BE. La lista de lo que puede pedir está cerrada en `src/be.mjs` y una prueba la fija (DL-255).
+Si se le abre la puerta, también **guarda rutinas y planes de comidas** como plantillas del profesional: «armame una rutina de tres días con mancuernas y guardala».
+
+**No tiene forma de pedir personas, planes ni registros.** Lo que puede leer y lo que puede escribir son dos listas cerradas en `src/be.mjs`, y una prueba las fija (DL-255 y DL-256).
 
 | Herramienta | Qué trae |
 |---|---|
@@ -11,6 +13,17 @@ Deja que un asistente, como Claude, busque en el catálogo de BE con palabras: �
 | `buscar_recetas` · `ver_receta` | El Recetario de BE, por porción |
 | `ver_plantillas_de_entrenamiento` | Las Plantillas de BE, con sus fases y sesiones |
 | `calcular_comidas` | Lo que suman unas comidas, con la cuenta de BE |
+
+Con `BE_MCP_GUARDAR=si` se suman:
+
+| Herramienta | Qué hace |
+|---|---|
+| `revisar_rutina` · `revisar_plan_de_comidas` | Muestran cómo quedaría y qué falta corregir. No guardan |
+| `guardar_rutina` | La deja en preparación: el profesional la termina de guardar en BE |
+| `guardar_plan_de_comidas` | La guarda como plantilla, o como versión nueva de una que ya existe |
+| `ver_mis_plantillas` | La lista, o el contenido de una para cambiarle algo |
+
+Nunca publica una rutina, no asigna planes, no archiva ni borra. Si en BE hay algo que desde acá no se puede volver a escribir (kilos, aproximaciones, series distintas entre sí), no la toca y lo dice.
 
 ## Cómo se arranca
 
@@ -22,14 +35,20 @@ npm ci
 BE_MCP_API=https://…/api/v1 BE_MCP_CORREO=… BE_MCP_CLAVE=… npm start
 ```
 
+Para que también guarde, se suma `BE_MCP_GUARDAR=si`.
+
 La clave va por el entorno y no se escribe en ningún archivo del repositorio. Esta carpeta tiene su propio `package-lock.json` y queda afuera de los `workspaces`: instalarla o cambiarla no toca la API, la web ni la app.
 
 ## Pruebas
 
-`npm test`: los nombres contra los del dominio, los filtros, el ingreso y el proceso entero por entrada y salida estándar, contra una API de mentira.
+Necesitan Node 22 y el dominio compilado (`npm run build:domain` en la raíz).
+
+`npm test`: los nombres, los contratos y las cuentas contra los del dominio; los filtros, el ingreso, el guardado y el proceso entero por entrada y salida estándar, contra una API de mentira.
 
 ## Lo que no hace
 
 - No distingue alérgenos: BE no los registra. «Sin lácteos» mira el grupo y el nombre, y lo avisa en cada respuesta.
 - No ofrece lo sembrado como demostración.
+- No manda kilos: la carga es de cada persona.
+- Una receta entra en el plan como sus ingredientes: hoy una plantilla de BE no guarda la receta ni su foto.
 - No entra con Google ni pide el segundo factor.

@@ -22,6 +22,7 @@ export function ejercicioDe(fila) {
   const c = fila.classification ?? null;
   return {
     id: fila.exerciseId,
+    versionId: fila.versionId,
     nombre: fila.name,
     grupo: c?.muscleGroup ?? null,
     equipo: c?.equipment ?? [],
@@ -68,7 +69,7 @@ export function recetaDe(fila) {
     descripcion: fila.description ?? null,
     porciones: fila.servings,
     tipos: fila.mealTypes ?? [],
-    ingredientes: fila.ingredients.map((i) => ({ id: i.catalogItemId, nombre: i.name, cantidad: i.quantity.value, unidad: i.quantity.unit })),
+    ingredientes: fila.ingredients.map((i) => ({ id: i.catalogItemId, nombre: i.name, cantidad: i.quantity.value, unidad: i.quantity.unit, estado: i.preparationState })),
     pasos: fila.steps ?? [],
     porPorcion: cuentaDe(fila.calculation?.perServing),
   };
@@ -253,6 +254,22 @@ export function crearCatalogo(be, { ahora = Date.now } = {}) {
     return receta;
   }
 
+  /** Lo que suman unos alimentos, con la cuenta de BE. */
+  async function cuentaDeAlimentos(items) {
+    const { data } = await be.leer('calcular', {
+      cuerpo: {
+        servings: 1,
+        ingredients: items.map(({ alimento, cantidad, estado }) => ({
+          catalogItemId: alimento.id,
+          catalogItemVersionId: alimento.versionId,
+          quantity: { value: cantidad, unit: alimento.unidad },
+          preparationState: estado ?? 'AS_PURCHASED',
+        })),
+      },
+    });
+    return cuentaDe((data.calculation ?? data).total);
+  }
+
   /** Cada comida se calcula en BE, con la misma cuenta que usa para una receta; acá solo se suman los resultados. */
   async function calcular(comidas) {
     const [porAlimento, porReceta] = await Promise.all([
@@ -273,24 +290,36 @@ export function crearCatalogo(be, { ahora = Date.now } = {}) {
     const calculadas = [];
     for (const c of resueltas) {
       const cuentas = c.recetas.map((r) => porVeces(r.receta.porPorcion, r.porciones));
-      if (c.alimentos.length > 0) {
-        const { data } = await be.leer('calcular', {
-          cuerpo: {
-            servings: 1,
-            ingredients: c.alimentos.map(({ alimento, cantidad }) => ({
-              catalogItemId: alimento.id,
-              catalogItemVersionId: alimento.versionId,
-              quantity: { value: cantidad, unit: alimento.unidad },
-              preparationState: 'AS_PURCHASED',
-            })),
-          },
-        });
-        cuentas.push(cuentaDe((data.calculation ?? data).total));
-      }
+      if (c.alimentos.length > 0) cuentas.push(await cuentaDeAlimentos(c.alimentos));
       calculadas.push({ ...c, cuenta: sumarCuentas(cuentas) });
     }
     return { comidas: calculadas, total: sumarCuentas(calculadas.map((c) => c.cuenta)) };
   }
 
-  return { buscarEjercicios, buscarAlimentos, buscarRecetas, verReceta, plantillas, calcular };
+  /** La cuenta de cada opción de un plan ya resuelto. Las opciones iguales se calculan una sola vez, de a cuatro. */
+  async function calcularOpciones(plan) {
+    const claveDe = (o) => o.items.map((x) => `${x.alimento.id}:${x.cantidad}`).sort().join('|');
+    const pendientes = new Map(plan.dias.flatMap((d) => d.comidas.flatMap((c) => c.opciones.map((o) => [claveDe(o), o]))));
+    const cuentas = new Map();
+    const cola = [...pendientes];
+    const trabajar = async () => {
+      for (let x = cola.shift(); x; x = cola.shift()) cuentas.set(x[0], await cuentaDeAlimentos(x[1].items));
+    };
+    await Promise.all(Array.from({ length: 4 }, trabajar));
+    return (opcion) => cuentas.get(claveDe(opcion));
+  }
+
+  const porId = async (lista) => new Map((await lista).map((x) => [x.id, x]));
+  return {
+    buscarEjercicios,
+    buscarAlimentos,
+    buscarRecetas,
+    verReceta,
+    plantillas,
+    calcular,
+    calcularOpciones,
+    ejerciciosPorId: () => porId(ejercicios()),
+    alimentosPorId: () => porId(alimentos()),
+    recetasPorId: () => porId(recetas()),
+  };
 }

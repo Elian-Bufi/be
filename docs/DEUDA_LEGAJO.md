@@ -12524,7 +12524,7 @@ profesional y sus marcas, sin inventar valores.
 
 **Prioridad:** media (pedido de Dirección del 2026-12-26) · DL-119 · DL-130 · DL-191 · DL-199 · 08 §23 · `apps/mcp` ·
 **Estado:** etapa 1 escrita y probada en una rama aparte; no está publicada ni la usa ninguna parte de BE ·
-**Vuelve:** con la etapa 2, que guarda borradores y necesita que cada profesional entre con su cuenta.
+**Sigue en:** DL-256, que suma guardar plantillas propias.
 
 **Qué se hace.** Un conector con el protocolo MCP deja que un asistente busque ejercicios, alimentos, recetas y Plantillas de
 BE, y que calcule unas comidas con la cuenta de BE. Usa cinco operaciones que ya existían; no agrega ninguna a la API.
@@ -12540,3 +12540,31 @@ use nombres ni datos de salud. Llevarle los datos de una persona sigue afuera, y
 ni la app. Sus pruebas se corren en su carpeta; la integración continua todavía no las corre.
 
 **Pruebas:** `apps/mcp/test/*.test.mjs`.
+
+## DL-256 — El asistente (MCP) guarda rutinas y comidas como plantillas propias del profesional
+
+**Prioridad:** media (pedido de Dirección del 2026-12-26) · DL-108 · DL-119 · DL-182 · DL-255 · 08 §23 · `apps/mcp` ·
+**Estado:** etapa 2 escrita y probada en una rama aparte, contra una copia local; no está publicada ·
+**Vuelve:** cuando un profesional la use con su propia cuenta: hoy se entra con correo y clave, y una cuenta creada con
+Google no los tiene. Hace falta una clave de conexión que se pueda anular y que solo alcance al catálogo y a las plantillas.
+
+**Qué se hace.** El asistente arma una rutina o un plan de comidas con lo que hay en BE, muestra las series por músculo, los
+minutos y las calorías, y si el profesional lo pide, lo guarda. La rutina queda **en preparación**: la termina de guardar el
+profesional en el editor. Las comidas no tienen preparación en BE, así que entran como plantilla o como versión nueva; las
+versiones anteriores quedan. No agrega operaciones a la API.
+
+**Lo que no puede.** Asignar un plan, publicar una rutina, archivar, borrar ni leer nada de una persona. Las escrituras son
+otra lista cerrada, y sin `BE_MCP_GUARDAR=si` el conector solo lee y esas herramientas no aparecen.
+
+**No pisa lo del profesional.** Se escribe sobre la versión que se leyó. Si en BE hay algo que desde acá no se puede volver a
+escribir (kilos, aproximaciones, series distintas entre sí), no se toca y se dice. El conector declara todas las capacidades
+de Entrenamiento, porque la API recorta lo que un cliente no declara y una lectura recortada parecería completa.
+
+**Los kilos no van.** La carga es de cada persona: se pone al llevarle la plantilla.
+
+**Lo que se vio de BE al hacerlo.** Una plantilla de comidas no guarda la receta ni su foto (entra como ingredientes) y no
+tiene preparación; las series por tiempo no tienen un objetivo propio (van como un dato del profesional) y no suman a los
+minutos de la sesión; hay ejercicios sin músculos cargados, y sus series no se cuentan.
+
+**Pruebas:** `apps/mcp/test/guardar.test.mjs` y `contra-el-dominio.test.mjs`, que valida lo armado con los contratos de la API y
+compara las dos cuentas que se repiten (series por músculo y duración) con las del dominio.
