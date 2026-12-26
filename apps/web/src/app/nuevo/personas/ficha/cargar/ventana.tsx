@@ -62,7 +62,10 @@ export function VentanaDeCargar({ solicitudId, alCerrar }: { solicitudId: string
   const dia = (iso: string) => elDiaDe(iso, hoy, zona);
   const cargado = d?.proposal ?? null;
   const esperaRespuesta = d !== null && d.response === null;
-  const seCarga = esperaRespuesta && d.respondable && d.request.professional.identityId === identidadId && (cargado === null || cambiando);
+  /** Lo que se había cargado y ya no está: lo retiró quien mira, o ella dijo que no era así. */
+  const seDeshizo = d && !cargado ? d.lastProposalOutcome : null;
+  const esMio = d?.request.professional.identityId === identidadId;
+  const seCarga = esperaRespuesta && d.respondable && esMio && (cargado === null || cambiando);
   const iniciales = cargado?.answers ?? deSusHabitos?.respuestas ?? NADA;
   const respuestas = tocadas ?? iniciales;
   const solicitud: SolicitudAValidar | null = d?.request ?? null;
@@ -125,6 +128,7 @@ export function VentanaDeCargar({ solicitudId, alCerrar }: { solicitudId: string
       irA(r.problemas[0]!.fieldCode);
     }
     if (r.cambio) {
+      setDice(null);
       setRetirando(false);
       releer(true);
       solicitudes.releer(true);
@@ -193,7 +197,7 @@ export function VentanaDeCargar({ solicitudId, alCerrar }: { solicitudId: string
               </button>
             )}
           </>
-        ) : esperaRespuesta && cargado ? (
+        ) : esperaRespuesta && cargado && esMio ? (
           retirando ? (
             <>
               <span className="be-ventana__estado">¿Lo retirás? Se borra y deja de verlo en su app.</span>
@@ -231,15 +235,24 @@ export function VentanaDeCargar({ solicitudId, alCerrar }: { solicitudId: string
           <MientrasLlega lectura={preguntas.lectura} que="las preguntas" releer={preguntas.releer}>
             {(v) => (
               <>
-                {falla ? <Falla texto={falla.noSePudo} alCerrar={() => setFalla(null)} /> : null}
+                {/* Si al volver a leer se ve qué pasó, se dice eso y no que falló. */}
+                {falla && !(falla.cambio && (p.response || seDeshizo)) ? <Falla texto={falla.noSePudo} alCerrar={() => setFalla(null)} /> : null}
+                {falla?.cambio && p.response ? (
+                  <p className="be-aparte be-charla__aviso" role="status">
+                    Lo respondió mientras tanto: vale lo que ves acá.{tocadas === null ? '' : ' Lo que cambiaste no se mandó.'}
+                  </p>
+                ) : null}
                 <Novedad dice={dice} />
                 {p.response ? <LoQueRespondio solicitud={p.request} respuesta={p.response} secciones={v.sections} /> : null}
                 {esperaRespuesta && cargado && !cambiando ? <LoCargado cargado={cargado} secciones={v.sections} quien={quien} /> : null}
                 {esperaRespuesta && !cargado && !seCarga ? <p className="be-vacio">Todavía no lo respondió, y ahora no se puede cargar: puede haber cambiado su permiso.</p> : null}
                 {seCarga && preguntaPorLosHabitosAlCargar({ secciones: v.sections, hayPropuesta: cargado !== null, tocado: tocadas !== null || deSusHabitos !== null }) ? <TraerSusHabitos version={v} solicitud={p.request} alTraer={setDeSusHabitos} /> : null}
-                {seCarga && deSusHabitos && !cargado ? <p className="be-aparte">{COPY_HABITOS.web.precargados(dia(deSusHabitos.declaradosEl))}</p> : null}
-                {seCarga && !cargado && p.lastProposalOutcome && tocadas === null ? (
-                  <p className="be-aparte">{p.lastProposalOutcome.outcome === 'REJECTED' ? `El ${dia(p.lastProposalOutcome.resolvedAt)} dijo que lo que habías cargado no era correcto, y se borró. Podés cargarlo de nuevo.` : `Retiraste lo que habías cargado el ${dia(p.lastProposalOutcome.loadedAt)}.`}</p>
+                {seCarga && deSusHabitos && !cargado ? <p className="be-aparte be-charla__aviso">{COPY_HABITOS.web.precargados(dia(deSusHabitos.declaradosEl))}</p> : null}
+                {seCarga && seDeshizo && (tocadas === null || falla?.cambio) ? (
+                  <p className="be-aparte be-charla__aviso">
+                    {seDeshizo.outcome === 'REJECTED' ? `El ${dia(seDeshizo.resolvedAt)} dijo que lo que habías cargado no era correcto, y se borró. ` : `Retiraste lo que habías cargado el ${dia(seDeshizo.loadedAt)}. `}
+                    {tocadas === null ? 'Podés cargarlo de nuevo.' : 'Lo que cambiaste sigue acá, sin mandar.'}
+                  </p>
                 ) : null}
                 {lo && tema && !repasando ? (
                   <Formulario

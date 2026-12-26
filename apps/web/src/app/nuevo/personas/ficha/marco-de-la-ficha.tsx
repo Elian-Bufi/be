@@ -28,12 +28,13 @@ import { Falla } from '../../piezas/falla';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { Cabeza } from './cabeza/cabeza';
+import { porQueNoSeVe } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
 import { useLoNuevo } from './cabeza/usar-lo-nuevo';
 import { Ventanas, type VentanaDeLaFicha } from './cabeza/ventanas';
 import { PanelDelContexto } from './contexto/panel';
 import { useContexto } from './contexto/usar-contexto';
-import { pestanaDe, RUTA_DE_LA_FICHA } from './rutas';
+import { hrefDeFicha, pestanaDe, RUTA_DE_LA_FICHA } from './rutas';
 import { ProveedorDeLaFicha, type FichaAbierta } from './usar-ficha';
 
 /** La zona de BE, hasta que la diga la lectura. */
@@ -140,7 +141,7 @@ function NoSeVe() {
     <>
       <VolverAPersonas />
       <div className="be-vacio">
-        <p>{COPY_VINCULO.recursoNoDisponible}</p>
+        <p>{COPY_VINCULO.personaNoEncontrada}</p>
         <Enlace href={RUTA_DE_PERSONAS} className="be-boton be-boton--secundario">
           Ver las personas que acompañás
         </Enlace>
@@ -161,8 +162,20 @@ function FichaQueViene({ nombre, id }: { nombre: string | null; id: string }) {
   );
 }
 
-/** Un área que no se puede ver, abierta por su dirección. */
-function SoloLoQueSeVe({ ficha, children }: { ficha: FichaAbierta; children: ReactNode }) {
+/** Un área que no se puede ver, abierta por su dirección o que se dejó de ver mirándola. Sin ninguna, no hay nada para mostrar. */
+function SoloLoQueSeVe({ ficha: { id, areas, vinculos }, children }: { ficha: FichaAbierta; children: ReactNode }) {
   const { area } = pestanaDe(usePathname());
-  return area === null || ficha.areas.includes(area) ? children : <p className="be-vacio">{COPY_VINCULO.sinAccesoPorAhora}</p>;
+  if (areas.length > 0 && (area === null || areas.includes(area))) return children;
+  return (
+    <div className="be-vacio">
+      {porQueNoSeVe(vinculos, areas.length > 0 ? area : null).map((t) => (
+        <p key={t}>{t}</p>
+      ))}
+      {areas.length > 0 ? (
+        <Enlace href={hrefDeFicha(id, 'general')} className="be-boton be-boton--secundario">
+          Ir a lo general
+        </Enlace>
+      ) : null}
+    </div>
+  );
 }

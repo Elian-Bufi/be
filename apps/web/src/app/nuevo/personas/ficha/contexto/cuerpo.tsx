@@ -33,7 +33,7 @@ export function Cuerpo() {
             <div className="be-contexto__arriba">
               <p className="be-nota">
                 {access === 'SHARED_SUMMARY' ? COPY_CONTEXTO.cuerpoCompartido(delProfesional(latest.author)) : `La tomó ${delProfesional(latest.author)} · ${latest.protocols.join(', ')}`}
-                {previous ? '' : ` ${COPY_CONTEXTO.unaSolaToma}`}
+                {previous ? '' : `. ${COPY_CONTEXTO.unaSolaToma}`}
               </p>
               {areas.includes('antropometria') ? (
                 <Enlace href={hrefDeFicha(id, 'antropometria')} className="be-boton be-boton--secundario be-boton--compacto">

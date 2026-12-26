@@ -16,6 +16,7 @@ import { Falla } from '../../../piezas/falla';
 import { Segmento } from '../../../piezas/segmento';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { AREA, type Area } from '../../lectura';
+import { nombreDePila } from '../cabeza/mensajes';
 import type { NotaQueSeCorrige } from '../cabeza/que-abrir';
 import { MientrasLlega, Plegable } from '../contexto/piezas';
 import { useFicha } from '../usar-ficha';
@@ -24,7 +25,7 @@ const TODOS = 'todos';
 
 export function VentanaDeNota({ area = null, para = null, corrige = null, alCerrar }: { area?: Area | null; para?: string | null; corrige?: NotaQueSeCorrige | null; alCerrar: () => void }) {
   const ficha = useFicha();
-  const { hoy, avisar, releer, abrir } = ficha;
+  const { nombre, hoy, avisar, releer, abrir } = ficha;
   const { delProfesional } = useNombres();
   const { lectura, releer: volverALeer } = useDestinatarios(ficha);
   const { guardando, mandar } = useMandarNota(ficha);
@@ -72,7 +73,7 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
   return (
     <Ventana
       titulo={corrige ? 'Corregir la nota' : T.tituloDelDialogo}
-      bajada={corrige ? `Corrige la del ${corrige.dia}: queda la primera y, al lado, esta.` : T.laPersonaLaLee}
+      bajada={corrige ? `Corrige la del ${corrige.dia}: queda la primera y, al lado, esta.` : `${nombreDePila(nombre) ?? 'La persona'} también la lee, en su app.`}
       enviando={guardando}
       sinGuardar={escrito || falla?.enDuda ? 'la nota' : null}
       enDuda={falla?.enDuda ?? false}

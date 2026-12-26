@@ -77,7 +77,7 @@ export function LoQueRespondio({ solicitud, respuesta, secciones }: { solicitud:
   return (
     <>
       {lo.transcripcion ? (
-        <p className="be-nota">
+        <p className="be-nota be-charla__aviso">
           {V.web.transcripcion(delProfesional(lo.transcripcion.professional), dia(lo.transcripcion.loadedAt), dia(lo.transcripcion.confirmedAt))}. {V.web.corregidas(lo.transcripcion.correctedFieldCodes.length)}
         </p>
       ) : null}

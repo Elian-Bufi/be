@@ -28,6 +28,7 @@ const FICHA = '../src/app/nuevo/personas/ficha';
 const { botonDelMomento, yaEstaAhi } = await import(`${FICHA}/cabeza/momento.ts`);
 const { adondeVer, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
 const { mensajesParaEscribirle, nombreDePila } = await import(`${FICHA}/cabeza/mensajes.ts`);
+const { comoEsta, porQueNoSeVe } = await import(`${FICHA}/cabeza/permisos.ts`);
 const { esVistaDelContexto } = await import(`${FICHA}/cabeza/que-abrir.ts`);
 const { RECORRIDO_DE_LA_FICHA_NUEVA } = await import(`${FICHA}/cabeza/recorrido.ts`);
 
@@ -54,6 +55,27 @@ describe('El botón del momento', () => {
     assert.equal(yaEstaAhi(href, '/nuevo/personas/ficha/revisiones/', parametros('id=p1&preparar=nutricion&dia=2026-12-01')), true);
     assert.equal(yaEstaAhi(href, '/nuevo/personas/ficha/revisiones', parametros('id=p1')), false);
     assert.equal(yaEstaAhi(href, '/nuevo/personas/ficha', parametros('id=p1&preparar=nutricion')), false);
+  });
+});
+
+describe('Lo que comparte', () => {
+  const vinculo = (code, mas = {}) => ({ scope: { code, label: code === 'NUTRICION' ? 'Nutrición' : 'Entrenamiento' }, relationshipState: 'ACEPTADO', consentState: 'ACTIVE', accessMode: 'CONTEXTUAL', ...mas });
+  it('cada área, en pocas palabras; si no se sabe por qué no se ve, no se supone', () => {
+    assert.equal(comoEsta(vinculo('NUTRICION'), true), 'La comparte con vos');
+    assert.equal(comoEsta(vinculo('NUTRICION'), false), 'Hoy no la ves');
+    assert.equal(comoEsta(vinculo('NUTRICION', { consentState: 'REVOKED' }), false), 'Ya no la comparte');
+    assert.equal(comoEsta(vinculo('NUTRICION', { consentState: 'REQUIRED' }), false), 'Falta su permiso');
+    assert.equal(comoEsta(vinculo('NUTRICION', { relationshipState: 'PAUSADO' }), false), 'En pausa');
+    assert.equal(comoEsta(vinculo('NUTRICION', { relationshipState: 'FINALIZADO' }), false), 'Terminó');
+  });
+  it('mirando un área que se dejó de ver, habla de esa y no de toda la persona', () => {
+    const dos = [vinculo('NUTRICION', { consentState: 'REVOKED' }), vinculo('ENTRENAMIENTO')];
+    assert.deepEqual(porQueNoSeVe(dos, 'nutricion'), ['La persona dejó de compartir con vos sus datos de Nutrición.']);
+    assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'PAUSADO' })], 'nutricion')[0], /^Nutrición está en pausa/);
+    assert.deepEqual(porQueNoSeVe(dos, 'antropometria'), ['Hoy no acompañás a esta persona en Antropometría.']);
+  });
+  it('sin ninguna, dice qué falta', () => {
+    assert.match(porQueNoSeVe([vinculo('NUTRICION', { consentState: 'REQUIRED' })], null).join(' '), /Falta que la persona comparta/);
   });
 });
 

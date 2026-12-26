@@ -154,7 +154,7 @@ function porQueNoSeCargo(r: Resultado<unknown>, answers: readonly RespuestaDeCam
   if (esIncierto(r)) return conLaDuda(r, 'No pudimos confirmar si quedó. Reintentá: si ya estaba, no se carga dos veces.');
   switch (codigoDe(r)) {
     case 'VERSION_CONFLICT':
-      return { noSePudo: 'Lo cargado cambió desde que lo abriste: pudo confirmarlo o decir que no es correcto. Volvelo a leer; lo que escribiste sigue acá.', cambio: true };
+      return { noSePudo: 'Lo cargado cambió mientras lo mirabas, y ya se volvió a leer.', cambio: true };
     case 'FORM_REQUEST_NOT_RESPONDABLE':
       return { noSePudo: 'Este pedido ya no admite cargar: puede haberlo respondido, o haber cambiado su permiso.', cambio: true };
     case 'FORM_RESPONSE_INVALID':

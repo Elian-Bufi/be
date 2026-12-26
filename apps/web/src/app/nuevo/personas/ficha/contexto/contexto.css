@@ -328,6 +328,7 @@
   display: grid;
   gap: 0.625rem;
   justify-items: start;
+  margin-bottom: 0.75rem;
 }
 
 .be-contexto__notas > form > .be-campo {

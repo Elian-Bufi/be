@@ -19,6 +19,7 @@ import { AREA, AREAS, elDiaDe } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { useFicha } from '../usar-ficha';
 import { nombreDePila } from './mensajes';
+import { comoEsta } from './permisos';
 
 const hrefDelVinculo = (v: Vinculo): string => `/account/relationships/detail?id=${encodeURIComponent(v.relationshipId)}`;
 
@@ -33,7 +34,8 @@ export function VentanaDeAcceso({ alCerrar }: { alCerrar: () => void }) {
         const vinculo = suyos[0];
         if (!vinculo) return [];
         const e = estadoDelArea(vinculo, (dominio) => areas.some((a) => DOMINIO_DEL_ALCANCE[AREA[a].alcance] === dominio));
-        return [{ area, vinculo, seVe: e.estado === COPY_VINCULO.accesoContextual, dice: e.estado === COPY_VINCULO.accesoContextual ? 'La comparte con vos' : [e.estado, e.detalle].filter(Boolean).join(' · '), porQue: pistaDelAcceso(e) }];
+        const seVe = e.estado === COPY_VINCULO.accesoContextual;
+        return [{ area, vinculo, seVe, dice: comoEsta(vinculo, seVe), porQue: pistaDelAcceso(e) }];
       }),
     [vinculos, areas],
   );

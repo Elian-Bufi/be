@@ -415,6 +415,11 @@ button > .be-charla__antes {
 
 /* ─── Para leerlas ─── */
 
+/* Lo que se dice antes de las preguntas o de las respuestas. */
+.be .be-charla__aviso {
+  margin-bottom: 1.25rem;
+}
+
 .be-charla__dicho > section {
   margin-top: 1.25rem;
 }

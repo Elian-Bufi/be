@@ -15,7 +15,6 @@ import { AREA, AREAS, elDiaDe, RUTA_DE_PERSONAS } from '../../lectura';
 import type { ElContexto } from '../contexto/usar-contexto';
 import { hrefDeFicha, PESTANAS, pestanaDe, vistaDe } from '../rutas';
 import { useFicha } from '../usar-ficha';
-import { enUnaLista } from './lo-nuevo';
 import { Mas } from './mas';
 import { botonDelMomento, yaEstaAhi } from './momento';
 
@@ -25,7 +24,8 @@ export function Cabeza({ contexto }: { contexto: ElContexto }) {
   const { persona: p, areas, hoy, zona, tablero, abrir } = useFicha();
   const pestana = pestanaDe(ruta);
   const vista = vistaDe(pestana, parametros.get('vista'));
-  const deQue = areas.length === AREAS.length ? 'Comparte las tres áreas' : areas.length === 0 ? null : `Comparte ${enUnaLista(areas.map((a) => AREA[a].nombre))}`;
+  // Cuáles son lo dicen las pestañas, abajo: acá, cuántas. Con el nombre de dos, el renglón se partía.
+  const deQue = areas.length === AREAS.length ? 'Comparte las tres áreas' : areas.length === 2 ? 'Comparte dos áreas' : areas[0] ? `Comparte ${AREA[areas[0]].nombre}` : null;
   const momento = botonDelMomento(tablero.domains, hoy, p.identityId);
   return (
     <header className="be-ficha">
@@ -68,7 +68,7 @@ export function Cabeza({ contexto }: { contexto: ElContexto }) {
             </Enlace>
           ))}
         </nav>
-        {vista ? <SegmentoDePaginas etiqueta={`Qué mirar de ${pestana.texto}`} paginas={pestana.vistas.map((v) => ({ href: hrefDeFicha(p.identityId, pestana.clave, v.clave), texto: v.texto }))} actual={hrefDeFicha(p.identityId, pestana.clave, vista)} /> : null}
+        {vista && (pestana.area === null || areas.includes(pestana.area)) ? <SegmentoDePaginas etiqueta={`Qué mirar de ${pestana.texto}`} paginas={pestana.vistas.map((v) => ({ href: hrefDeFicha(p.identityId, pestana.clave, v.clave), texto: v.texto }))} actual={hrefDeFicha(p.identityId, pestana.clave, vista)} /> : null}
       </div>
     </header>
   );
