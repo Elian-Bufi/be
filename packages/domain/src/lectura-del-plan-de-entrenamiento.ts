@@ -242,8 +242,10 @@ export function renglonDelEjercicio(
   if (calentamiento > 0) partes[0] = `${partes[0]} + ${deCalentamiento(calentamiento)}`;
   if (!todasIguales(cargas)) porSerie.push('carga');
   else if (cargas[0]) partes.push(cargas[0]);
-  if (!p.intensity) partes.push(SIN_CRITERIO);
-  else if (!conRir) partes.push(`${numero(p.intensity.target.value)} ${ETIQUETA_DE_CRITERIO.PERCENT_RM}`);
+  // DL-263: en un ejercicio que va entero por tiempo no falta ningún criterio: su objetivo es el tiempo.
+  if (!p.intensity) {
+    if (!efectivas.every((s) => esPorTiempo(s.target.repetitions))) partes.push(SIN_CRITERIO);
+  } else if (!conRir) partes.push(`${numero(p.intensity.target.value)} ${ETIQUETA_DE_CRITERIO.PERCENT_RM}`);
   else if (!todasIguales(rires)) porSerie.push(COPY_NOTACION_DEL_ESFUERZO.etiqueta[notacion]);
   else if (rires[0]) partes.push(rires[0]);
   const descansoIgual = todasIguales(descansos);

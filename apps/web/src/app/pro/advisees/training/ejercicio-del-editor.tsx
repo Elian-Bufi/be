@@ -1097,7 +1097,9 @@ function SeriesDelEjercicio({
             <th scope="col" title={COPY_SELECCION.ayudaDeLaAproximacion}>
               {COPY_SELECCION.aprox}
             </th>
-            <th scope="col">{COPY_SELECCION.repeticiones}</th>
+            <th scope="col" aria-label={COPY_SELECCION.repeticiones} title={COPY_SELECCION.repeticiones}>
+              {COPY_SELECCION.repeticionesEnLaColumna}
+            </th>
             <th scope="col">
               <span className="series-del-editor__con-chip">
                 {COPY_SERIES.carga}
@@ -1625,6 +1627,8 @@ const COPY_SELECCION = {
   ningunaDeNuevo: 'Ninguna',
   // DL-263: el casillero recibe las dos cosas, y se tiene que ver sin abrir ninguna ayuda.
   repeticiones: 'Reps o tiempo',
+  /** Lo mismo, con el ancho de su columna. */
+  repeticionesEnLaColumna: 'Reps/tiempo',
   escribirEn: (n: number) => (n === 1 ? 'Escribir en 1 serie' : `Escribir en ${n} series`),
   listo: 'Listo',
   repeticionesNoSeEntienden: 'No se entiende: va un número, un rango como 8-12 o un tiempo como 40 s.',

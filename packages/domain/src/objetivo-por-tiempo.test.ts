@@ -80,6 +80,9 @@ test('TEST-STP-008: el renglón del ejercicio y la intensidad que no hace falta 
   assert.match(linea([{ seconds: 40 }, { value: 10 }], true), /^2 series · 40 s \/ 10 rep\. · /);
   assert.match(linea([{ value: 10 }, { value: 8 }], true), /^2 series · repeticiones 10-8 · /);
   assert.match(linea([{ seconds: 40 }, { seconds: 30 }], false), /tiempo por serie/);
+  // Todo por tiempo: no se dice que falta un criterio. Con una serie por repeticiones, sí.
+  assert.doesNotMatch(linea([{ seconds: 40 }, { seconds: 30 }], true), /sin criterio/);
+  assert.match(linea([{ seconds: 40 }, { value: 10 }], true), /sin criterio de intensidad/);
 
   const sets = (...xs: { repetitions: { seconds: number } | { value: number }; rir?: number; setKind?: 'WARM_UP' }[]) => ({ sets: xs });
   assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 40 } }), 'RIR'), true);
