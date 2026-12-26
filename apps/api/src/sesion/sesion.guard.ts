@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import {
   cuentaPermiteOperar,
   estadoDelSegundoFactorDelProfesional,
+  puedeConUnaConexion,
   SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO,
   vencimientoEfectivo,
   type EstadoDelSegundoFactorDelProfesional,
@@ -53,6 +54,8 @@ export class SesionGuard implements CanActivate {
         momentoDeOcurrencia: true,
         versionDeControl: true,
         clase: true,
+        // DL-262: la clave con la que se abrió una sesión de conexión.
+        conexion: { select: { clave: { select: { puedeGuardar: true, momentoDeRevocacion: true } } } },
         // DL-229: el último acceso que dio la cadena de renovación de una sesión de la APK (ninguno, si no es renovable).
         renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true, renovableHasta: true } },
         // UF-11: el segundo factor de esta sesión y lo que lo decide (perfil profesional y autenticador activo).
@@ -71,7 +74,7 @@ export class SesionGuard implements CanActivate {
     if (sesion.estado !== 'ACTIVA') throw errores.sesionRevocada();
     // WP-ADMINISTRACION (DL-155): una sesión administrativa solo sirve en la consola de Administración (su propio guard).
     // Acá es una sesión que no vale: el administrador no opera como persona ni como profesional, ni lee datos de salud.
-    if (sesion.clase !== 'PERSONAL') throw errores.sesionInvalida();
+    if (sesion.clase === 'ADMINISTRATIVA') throw errores.sesionInvalida();
     // DL-229: una sesión renovada vale hasta el último acceso que dio su cadena (o el del token que se volvió a firmar en
     // un reintento); la fila de la sesión no cambia.
     const expiraEn = vencimientoEfectivo(sesion.expiraEn, sesion.renovaciones[0], vencimientoDelToken(reclamos));
@@ -80,6 +83,12 @@ export class SesionGuard implements CanActivate {
     if (versionVigente !== reclamos.tv || sesion.versionDeControl !== reclamos.tv) throw errores.sesionRevocada();
     // INV-06-28 / REG-06-23: SUSPENDIDA y CERRADA no operan, aunque la sesión siga marcada ACTIVA.
     if (!cuentaPermiteOperar(sesion.identidad.estadoOperativoDeCuenta as EstadoOperativoDeCuenta)) throw errores.sesionRevocada();
+    // DL-262: una sesión de conexión llega solo a lo de su lista. Todo lo demás, también lo que se sume después, queda afuera.
+    if (sesion.clase !== 'PERSONAL') {
+      const clave = sesion.conexion?.clave;
+      if (!clave || clave.momentoDeRevocacion) throw errores.sesionRevocada();
+      if (!puedeConUnaConexion(req.method, rutaDeLaApi(req), clave.puedeGuardar)) throw errores.accionNoPermitida();
+    }
 
     // DL-177: hoy el profesional entra solo con su contraseña (o Google); la política la fija el dominio, no el cliente.
     const segundoFactor = estadoDelSegundoFactorDelProfesional({
@@ -103,6 +112,9 @@ export class SesionGuard implements CanActivate {
     return true;
   }
 }
+
+/** El camino que pidió el cliente, tal como llegó, sin el prefijo de la API ni la consulta. */
+const rutaDeLaApi = (req: Request): string => req.originalUrl.split('?', 1)[0]!.replace(/^\/api\/v1(?=\/)/, '');
 
 export function actorDe(req: SolicitudAutenticada): ActorAutenticado {
   if (!req.actor) throw errores.autenticacionRequerida();

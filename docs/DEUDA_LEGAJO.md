@@ -12571,3 +12571,33 @@ en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de acti
 elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
 
 **Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
+
+## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
+
+**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
+Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** El conector para asistentes (DL-255) entra con un correo y una contraseña. Quien entra con Google no tiene contraseña, y
+poner la propia en un programa le da la cuenta entera: también a las personas que acompaña.
+
+**Qué se hace.** En su cuenta, el profesional crea una clave de conexión, le pone nombre y elige si además puede guardar plantillas.
+Familia propia **API-CNX**: listar, crear, quitar y entrar.
+
+- **La clave no abre la API.** Se cambia por una sesión de una hora, de una clase nueva (`CONEXION`), que `SesionGuard` deja pasar solo a una
+  lista cerrada: buscar en el catálogo, leer las Plantillas de BE y las propias y, si se le permitió, guardar las propias. **Nada de una
+  persona.** Lo que no está en la lista responde 403, también lo que se sume a BE después.
+- **Se ve una vez.** La base guarda su huella SHA-256 y sus cuatro últimas letras. Por eso crear no lleva Idempotency-Key: repetir la
+  respuesta obligaría a guardarla.
+- **Para crearla** hace falta ser profesional y haber entrado hace menos de 10 minutos. Dura 90 días, y hay hasta cinco vigentes.
+- **Deja de servir** al quitarla, con las sesiones que abrió. También si se cierran todas las sesiones, si se cambia la contraseña con un
+  código, o si la cuenta se suspende o se cierra. Si no, «cerrar todo» dejaría una puerta abierta.
+- **Una clave que no existe, quitada, vencida o de una cuenta que no opera** responde el mismo 401 que una contraseña equivocada.
+
+**La base suma** dos tablas (`clave_de_conexion`, `sesion_de_conexion`), dos valores de enumeración y reemplaza la función que cuida las sesiones por
+una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»** nombra las claves, sin la huella.
+
+**No cambia el 08 §23:** ningún dato de salud de una persona real pasa por acá. Los casos del conector (DL-257) no andan con una clave.
+**Queda pendiente:** avisar por correo cuando se crea una (el correo está apagado) y la pantalla en la web nueva.
+
+**Pruebas:** `claves-de-conexion.test.ts` y `claves-de-conexion.int-spec.ts`, que recorre todas las operaciones con sesión de BE y
+comprueba que ninguna de afuera de la lista pasa.

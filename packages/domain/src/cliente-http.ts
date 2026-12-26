@@ -281,6 +281,7 @@ import {
   MarcaDeFavoritaResponseSchema,
   MarcaDePlantillaDeBeFavoritaResponseSchema,
 } from './contratos-favoritas';
+import { ClaveDeConexionCreadaResponseSchema, ClavesDeConexionResponseSchema, type CrearClaveDeConexionRequest } from './contratos-conexiones';
 import {
   ListaDeSeriesObservadasResponseSchema,
   SerieObservadaResponseSchema,
@@ -1013,6 +1014,19 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-MET-03: desvincular un método (hoy, solo Google). Pide una entrada reciente. */
     desvincularMetodoDeAcceso(token: string, metodoId: string) {
       return llamar('DELETE', `/me/access-methods/${encodeURIComponent(metodoId)}`, { token, esquema: MetodosDeAccesoResponseSchema });
+    },
+    // ─── DL-262: las claves de conexión propias. API-CNX-04 no está: la usa el asistente, no un cliente de BE ───
+    /** API-CNX-01. */
+    clavesDeConexion(token: string) {
+      return llamar('GET', '/me/connection-keys', { token, esquema: ClavesDeConexionResponseSchema });
+    },
+    /** API-CNX-02: pide una entrada reciente. La clave viene una sola vez, en `secret`. */
+    crearClaveDeConexion(token: string, pedido: CrearClaveDeConexionRequest) {
+      return llamar('POST', '/me/connection-keys', { token, cuerpo: pedido, esquema: ClaveDeConexionCreadaResponseSchema });
+    },
+    /** API-CNX-03. */
+    quitarClaveDeConexion(token: string, claveId: string) {
+      return llamar('DELETE', `/me/connection-keys/${encodeURIComponent(claveId)}`, { token, esquema: ClavesDeConexionResponseSchema });
     },
     /** La dirección completa de una ruta firmada de descarga (API-EXP-02-DESCARGA), para abrirla en el navegador. */
     direccionDeDescarga(ruta: string): string {

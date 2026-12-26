@@ -70,6 +70,10 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
     registroDiario: await filas(tx.$queryRaw`
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
        WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
+    // DL-262: sus claves de conexión, sin la huella: qué creó, cuándo, hasta cuándo valen y si las quitó.
+    clavesDeConexion: await filas(tx.$queryRaw`
+      SELECT to_jsonb(k) - 'huella' AS "fila" FROM "clave_de_conexion" k
+       WHERE k."identidad_id" = ${titularId}::uuid ORDER BY k."momento_de_registro"`),
     // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
     // DL-218: con su certificado, si lo lleva: qué es, cuánto pesa, cuándo se subió y si se suprimió (los datos, como los de
     // sus fotos; el archivo lo ve en su cuenta mientras está guardado).

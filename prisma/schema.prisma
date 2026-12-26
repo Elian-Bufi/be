@@ -78,6 +78,8 @@ enum MotivoDeRevocacionDeSesion {
   RECUPERACION_ASISTIDA
   /// DL-229: un secreto de renovación de la APK ya reemplazado volvió a presentarse con otro siguiente (una copia).
   RENOVACION_REUTILIZADA
+  /// DL-262: se quitó la clave de conexión con la que se había abierto.
+  CLAVE_DE_CONEXION_QUITADA
 }
 
 /// WP-ADMINISTRACION (DL-155): de qué clase es una sesión. Una ADMINISTRATIVA solo sirve en la consola de Administración
@@ -85,6 +87,8 @@ enum MotivoDeRevocacionDeSesion {
 enum ClaseDeSesion {
   PERSONAL
   ADMINISTRATIVA
+  /// DL-262: la que abre una clave de conexión. Llega solo al catálogo y a las plantillas propias.
+  CONEXION
 }
 
 /// 08 §12.2 «canal/superficie», declarado por el cliente (DEUDA_LEGAJO DL-022).
@@ -182,6 +186,8 @@ model Identidad {
   perfilPropio              PerfilPropio?
   metodosDeAcceso           MetodoDeAcceso[]
   sesiones                  Sesion[]
+  /// DL-262: las claves con las que un asistente entra a su catálogo y sus plantillas.
+  clavesDeConexion          ClaveDeConexion[]
   controlDeSesion           ControlDeSesion?
   actos                     ActoRegistrable[]
   eventos                   EventoDeDominio[]
@@ -508,9 +514,46 @@ model Sesion {
   renovaciones  RenovacionDeSesion[]
   /// WP-ADMINISTRACION: el estado del segundo factor de una sesión administrativa.
   segundoFactor SegundoFactorDeSesion?
+  /// DL-262: con qué clave se abrió, si es una sesión de conexión.
+  conexion      SesionDeConexion?
 
   @@index([identidadId, estado])
   @@map("sesion")
+}
+
+/// DL-262 — Una clave de conexión: con ella un asistente entra al catálogo y a las plantillas de quien la creó. Se guarda solo su
+/// huella. No se edita ni se borra: se registra que se quitó (trigger).
+model ClaveDeConexion {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identidadId         String    @map("identidad_id") @db.Uuid
+  nombre              String
+  /// SHA-256 de la clave.
+  huella              String    @unique
+  /// Sus cuatro últimas letras, para reconocerla.
+  terminacion         String
+  puedeGuardar        Boolean   @map("puede_guardar")
+  venceEn             DateTime  @map("vence_en") @db.Timestamptz(3)
+  momentoDeRevocacion DateTime? @map("momento_de_revocacion") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  identidad Identidad          @relation(fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sesiones  SesionDeConexion[]
+
+  @@index([identidadId])
+  @@map("clave_de_conexion")
+}
+
+/// DL-262 — Con qué clave se abrió cada sesión de conexión. Solo se agrega (trigger); la última dice cuándo se usó.
+model SesionDeConexion {
+  sesionId          String   @id @map("sesion_id") @db.Uuid
+  claveId           String   @map("clave_id") @db.Uuid
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  sesion Sesion          @relation(fields: [sesionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  clave  ClaveDeConexion @relation(fields: [claveId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([claveId, momentoDeRegistro])
+  @@map("sesion_de_conexion")
 }
 
 /// DL-147 — La reanudación de una sesión del website después de recargar (el «refresh rotativo» del 07 §43-bis, con cookie
