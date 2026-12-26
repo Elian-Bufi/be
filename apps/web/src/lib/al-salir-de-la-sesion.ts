@@ -19,6 +19,28 @@ export function alSalirDeLaSesion(limpiar: () => void, de: readonly SesionDeLaPe
   return () => limpiezas.delete(limpiar);
 }
 
+const alCerrar = new Set<() => void>();
+
+/**
+ * Anota qué hacer cuando la sesión se cierra a propósito («Cerrar sesión»), y solo entonces. Es para lo que tiene que sobrevivir a
+ * una sesión que vence (lo escrito sin guardar, que se ofrece al volver a entrar) pero no a una que se cerró.
+ */
+export function alCerrarLaSesion(limpiar: () => void): () => void {
+  alCerrar.add(limpiar);
+  return () => alCerrar.delete(limpiar);
+}
+
+/** Se cerró la sesión a propósito, acá o en otra pestaña. Una limpieza que falla no frena a las demás. */
+export function vaciarLoDelCierre(): void {
+  for (const limpiar of [...alCerrar]) {
+    try {
+      limpiar();
+    } catch {
+      // Lo que no se pudo borrar vence solo.
+    }
+  }
+}
+
 /** Terminó la sesión `cual`, o cambió de cuenta: cada módulo anotado para ella olvida lo suyo. Una limpieza que falla no frena a las demás. */
 export function vaciarLoDeLaSesion(cual: SesionDeLaPestana): void {
   for (const [limpiar, de] of [...limpiezas]) {

@@ -9,6 +9,8 @@
  * - **Nada se da por hecho antes de que BE lo confirme,** y si se guardó desde otro lado se elige con cuál se sigue. Si allá además se
  *   registró, lo escrito acá queda en la mesa: se puede seguir como otra toma.
  * - No va en la dirección: con algo escrito, «atrás» pregunta como cualquier otra salida.
+ * - **Si la sesión vence a mitad de la carga, lo escrito no se pierde:** queda copiado en la pestaña (copia-de-la-mesa.ts) y, al volver a
+ *   entrar, la mesa lo ofrece. Se sigue con eso o se descarta: nada se pone ni se guarda solo.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, edadPropuesta, type EvaluacionAntropometricaApi, type MetodoApi } from '@be/domain';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
@@ -22,6 +24,8 @@ import { Falla } from '../../../piezas/falla';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
+import { useSesion } from '../../../../../lib/sesion';
+import { borrarLaCopia, guardarLaCopia, leerLaCopia, tieneAlgo, type CopiaDeLaMesa } from './copia-de-la-mesa';
 import { conSuUnidad, loPregunta, loPreguntoDeLaEdad, seAleja } from './controles';
 import type { Sexo } from './cuentas';
 import { DatosDeLaToma } from './datos-de-la-toma';
@@ -67,6 +71,12 @@ import type { LoLeido } from './usar-lo-leido';
 /** Cómo terminó: quedó en la historia, quedó para seguirla, o se deja lo de acá y se mira la que se registró desde otro lado. */
 export type ComoQuedo = { readonly registrada: string; readonly seguidos: Seguidos | null } | { readonly paraDespues: number } | { readonly deAlla: string };
 type Abierta = 'que-se-mide' | 'datos' | 'todo' | 'registrar' | 'donde';
+
+/** «3 medidas escritas», «solo la nota». */
+const loEscritoEn = ({ mesa }: CopiaDeLaMesa): string => {
+  const n = Object.values(mesa.escritos).filter((v) => v.some((x) => x.trim() !== '')).length;
+  return n === 0 ? 'solo la nota' : n === 1 ? '1 medida escrita' : `${n} medidas escritas`;
+};
 
 const nuevaMesa = (sus: ParaLaMesa, ultima: EvaluacionAntropometricaApi | null, deLaUltima: readonly string[], catalogo: readonly MetodoApi[], sexo: Sexo, zona: string): LoDeLaMesa | null => {
   const deAntes = ultima?.measurements[0]?.protocol.protocolVersionId;
@@ -118,6 +128,9 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const [falta, setFalta] = useState<LaTomaNoSePudo | null>(null);
   const [sexoDeAca, setSexoDeAca] = useState<Sexo | null>(null);
+  const identidadId = useSesion().sesion?.identidadId ?? null;
+  /** Lo que quedó escrito y sin guardar de una vez anterior en esta pestaña. Se ofrece; mientras no se decide, no se toca. */
+  const [copia, setCopia] = useState<CopiaDeLaMesa | null>(() => (identidadId ? leerLaCopia(identidadId, personaId, Date.now()) : null));
 
   const sabido = useMemo(() => sexoElegido ?? figuraDeLosMetodos(leido.evolucion) ?? figuraDelSexo(tablero.adviseeProfile?.sex ?? null), [sexoElegido, leido.evolucion, tablero]);
   const sexo = sexoDeAca ?? sabido ?? leido.figura;
@@ -154,6 +167,21 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   useEffect(() => {
     if (hayMesa) setVa((v) => v ?? { clave: '', vez: 0 });
   }, [hayMesa]);
+  // Lo escrito y sin guardar se copia en la pestaña. Con lo guardado al día, o sin nada escrito, no queda copia.
+  const paraCopiar = mesa && copia === null && laFirma(mesa) !== firma && tieneAlgo(mesa) ? mesa : null;
+  const seCopia = mesa !== null && copia === null;
+  useEffect(() => {
+    if (!identidadId || !seCopia) return;
+    if (paraCopiar) guardarLaCopia(identidadId, personaId, { mesa: paraCopiar, cuando: new Date().toISOString(), base: guardada ? { id: guardada.evaluationId, version: String(guardada.version) } : null });
+    else borrarLaCopia(identidadId, personaId);
+  }, [identidadId, personaId, seCopia, paraCopiar, guardada]);
+  const soltarLaCopia = () => {
+    if (identidadId) borrarLaCopia(identidadId, personaId);
+  };
+  const quedo = (como: ComoQuedo) => {
+    soltarLaCopia();
+    alQuedar(como);
+  };
   const primero = mesa ? (renglones.find((r) => loQueVale(mesa.escritos[r.clave], r.grupo).valor === null) ?? renglones[0]) : undefined;
   const elCampo = (l: Lugar): string => `${raiz}-${l.clave.replace(/[^\w-]/g, '_')}-${l.vez}`;
   useEffect(() => {
@@ -262,7 +290,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   };
   const recibir = (r: Awaited<ReturnType<typeof seguirDespues>>) => {
     if (!r) return;
-    if ('registrada' in r) return alQuedar(r);
+    if ('registrada' in r) return quedo(r);
     if ('alla' in r) {
       setAbierta(null);
       return setAlla(r.alla);
@@ -281,7 +309,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
       if (r.campo === 'momento') setAbierta('datos');
       return;
     }
-    alQuedar({ paraDespues: r.guardada.measurements.length });
+    quedo({ paraDespues: r.guardada.measurements.length });
   };
   const dejarla = async () => {
     if (guardando || seFrena(COPY_ANTROPOMETRIA.sinMedicionesParaGuardar)) return;
@@ -326,7 +354,11 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           enviando={guardando}
           sinGuardar={sinGuardar ? 'la toma' : null}
           enDuda={falta?.enDuda ?? false}
-          alCerrar={() => alCerrar(falta?.enDuda ?? false)}
+          alCerrar={() => {
+            // Se cierra a propósito (si había algo sin guardar, la ventana ya preguntó): la copia no hace falta.
+            if (copia === null) soltarLaCopia();
+            alCerrar(falta?.enDuda ?? false);
+          }}
           pie={
             <>
               <p className="be-nota be-tomanueva__pie">Podés registrar con lo que tengas. Lo que falte se dice; no se inventa.</p>
@@ -341,6 +373,38 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           }
         >
           {falta && abierta === null ? <Falla texto={falta.noSePudo} alCerrar={falta.enDuda ? undefined : () => setFalta(null)} /> : null}
+          {copia ? (
+            <div className="be-aparte" role="alert">
+              <p>
+                Quedó sin guardar lo que estabas cargando {cuando(copia.cuando)}: {loEscritoEn(copia)}.
+                {(copia.base?.id ?? null) !== (guardada?.evaluationId ?? null) || (copia.base?.version ?? null) !== (guardada ? String(guardada.version) : null) ? ' Desde entonces esta toma se guardó desde otro lado: si seguís con lo de antes, al guardar queda eso.' : ''}
+              </p>
+              <button
+                type="button"
+                className="be-boton be-boton--secundario be-boton--compacto"
+                onClick={() => {
+                  // Con un protocolo que ya no se puede usar, se sigue con el de ahora: lo escrito es lo mismo.
+                  setMesa(protocolos.some((p) => p.versionId === copia.mesa.protocolo) ? copia.mesa : { ...copia.mesa, protocolo: mesa.protocolo });
+                  setCopia(null);
+                  setAceptados({});
+                  setSeReviso(false);
+                  setVa({ clave: '', vez: 0 });
+                }}
+              >
+                Seguir con eso
+              </button>
+              <button
+                type="button"
+                className="be-boton be-boton--quieto be-boton--compacto"
+                onClick={() => {
+                  soltarLaCopia();
+                  setCopia(null);
+                }}
+              >
+                Descartarlo
+              </button>
+            </div>
+          ) : null}
           {alla ? (
             <div className="be-aparte" role="alert">
               <p>
@@ -388,7 +452,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
               >
                 Seguir con esta como otra toma
               </button>
-              <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => alQuedar({ deAlla: registradaAlla.evaluationId })}>
+              <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => quedo({ deAlla: registradaAlla.evaluationId })}>
                 Dejar esto y ver la registrada
               </button>
             </div>

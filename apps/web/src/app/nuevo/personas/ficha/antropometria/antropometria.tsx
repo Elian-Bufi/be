@@ -10,6 +10,7 @@
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Icono } from '../../../../../components/icono';
+import { useSesion } from '../../../../../lib/sesion';
 import { releerSiHayUna, useLoMedido } from '../../../datos/antropometria';
 import { useLosChequeos } from '../../../datos/fotos-de-chequeo';
 import { textoDelPorQue } from '../../../datos/usar-estante';
@@ -24,6 +25,7 @@ import { Lamina, useArmando, type LoQueSeArma } from './armar-lamina';
 import { Calculos } from './calculos';
 import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
+import { leerLaCopia } from './copia-de-la-mesa';
 import { Fotos } from './fotos';
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
@@ -38,6 +40,11 @@ export function Antropometria() {
 function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
   const { token, sesionPerdida, id, hoy, zona, avisarSinAcceso, releer: releerLaFicha } = useFicha();
   const [cargando, setCargando] = useState(false);
+  const identidadId = useSesion().sesion?.identidadId ?? null;
+  // Quedó algo escrito y sin guardar en esta pestaña (la sesión venció a mitad de la carga): la mesa se abre sola y lo ofrece.
+  useEffect(() => {
+    if (identidadId && leerLaCopia(identidadId, id, Date.now())) setCargando(true);
+  }, [identidadId, id]);
   const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(`${RUTA_DE_LA_FICHA}/antropometria`);
   const medido = useLoMedido(token, id, hoy, zona, sesionPerdida);
   const chequeos = useLosChequeos(token, id, sesionPerdida);
@@ -86,7 +93,16 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
       </div>
     );
   }
-  if (medido.lectura.tipo === 'falla') return <Falla texto={textoDelPorQue(medido.lectura.motivo, 'sus tomas')} reintentar={medido.releer} />;
+  if (medido.lectura.tipo === 'falla') {
+    // La mesa necesita lo leído: sin eso se cierra. Si había algo escrito, se dice dónde quedó.
+    const quedoEscrito = cargando && identidadId !== null && leerLaCopia(identidadId, id, Date.now()) !== null;
+    return (
+      <>
+        {quedoEscrito ? <Falla texto="La carga de la toma se cerró porque dejaron de poder leerse sus medidas. Lo que habías escrito no se guardó en BE: queda en esta pestaña y, si vuelve el acceso, la mesa lo ofrece." /> : null}
+        <Falla texto={textoDelPorQue(medido.lectura.motivo, 'sus tomas')} reintentar={medido.releer} />
+      </>
+    );
+  }
   if (!ordenado) return <QueViene />;
   const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido };
   const abierta = mira.abierto;

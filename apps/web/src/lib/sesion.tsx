@@ -25,7 +25,7 @@ import type { IniciarSesionResponse } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Cargando } from '../components/estados';
-import { vaciarLoDeLaSesion } from './al-salir-de-la-sesion';
+import { vaciarLoDeLaSesion, vaciarLoDelCierre } from './al-salir-de-la-sesion';
 import { api } from './api';
 
 /** Si la ruta es de la consola de Administración, que no usa esta sesión. */
@@ -130,7 +130,11 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
       const m = evento.data;
       const e = actual.current;
       if (enLaConsola.current) return;
-      if (m?.tipo === 'cerrada') setEstado({ tipo: 'sin-sesion', vencida: false });
+      if (m?.tipo === 'cerrada') {
+        // Lo escrito sin guardar en esta pestaña tampoco queda: la sesión se cerró a propósito.
+        vaciarLoDelCierre();
+        setEstado({ tipo: 'sin-sesion', vencida: false });
+      }
       else if (m?.tipo === 'iniciada' && e.tipo === 'con-sesion' && e.identidadId !== m.identidadId) window.location.reload();
       else if (m?.tipo === 'iniciada' && e.tipo === 'sin-sesion') {
         setEstado({ tipo: 'restaurando' });
@@ -165,6 +169,7 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
   );
   const olvidar = useCallback(() => setEstado({ tipo: 'sin-sesion', vencida: false }), []);
   const cerrada = useCallback(() => {
+    vaciarLoDelCierre();
     setEstado({ tipo: 'sin-sesion', vencida: false });
     avisar({ tipo: 'cerrada' });
   }, [avisar]);
