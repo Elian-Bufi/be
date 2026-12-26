@@ -706,6 +706,325 @@
   color: var(--tenue);
 }
 
+/* ─── La prueba de cada hallazgo: el gráfico como quedó guardado, dos tomas o dos fotos ─────────────────────────────
+   El número del hallazgo queda afuera: la prueba usa todo el ancho. */
+.be-rev-prueba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  margin: 0.625rem 0 0.5rem -1.375rem;
+}
+
+.be-rev-prueba--que-viene {
+  display: block;
+  height: 9rem;
+  margin: 0.625rem 0 0.5rem -1.375rem;
+  border-radius: 0.75rem;
+}
+
+.be-rev-hallazgos .be-rev-prueba > .be-nota {
+  margin: 0;
+}
+
+.be-rev-guardado {
+  --be-rev-guardado-fondo: var(--superficie);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.be-rev-guardado > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+}
+
+.be-rev-guardado > figcaption > strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-rev-guardado > figcaption > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.be-rev-guardado > figcaption li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.be-rev-guardado > figcaption li > svg {
+  flex: none;
+  overflow: visible;
+}
+
+.be-rev-guardado > svg {
+  display: block;
+  overflow: visible;
+  height: auto;
+  font-family: var(--be-eje);
+}
+
+.be-rev-guardado__carril[data-serie='0'] {
+  --tono: var(--metrica-1);
+}
+
+.be-rev-guardado__carril[data-serie='1'] {
+  --tono: var(--metrica-2);
+}
+
+.be-rev-guardado__carril[data-serie='2'] {
+  --tono: var(--metrica-3);
+}
+
+.be-rev-guardado__carril[data-serie='3'] {
+  --tono: var(--metrica-4);
+}
+
+/* La grilla y los ejes, atrás: lo que se lee son los datos. */
+.be-rev-guardado__grilla {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.be-rev-guardado__base {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-rev-guardado__eje {
+  fill: var(--tenue);
+}
+
+.be-rev-guardado__nombre {
+  fill: var(--texto);
+  font-family: var(--letra-texto, Inter), sans-serif;
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--be-rev-guardado-fondo);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.be-rev-guardado__unidad {
+  fill: var(--tenue);
+  font-weight: 400;
+}
+
+/* Lo que se señaló, del color del período que se mira: el recuadro apenas tiñe, lo marcan el borde y la letra. */
+.be-rev-guardado__tramo {
+  fill: color-mix(in srgb, var(--be-rev-periodo) 9%, transparent);
+  stroke: var(--be-rev-periodo);
+  stroke-width: 1.5;
+}
+
+.be-rev-guardado__dia {
+  stroke: var(--be-rev-periodo);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.be-rev-guardado__letra-fondo {
+  fill: var(--be-rev-periodo);
+}
+
+.be-rev-guardado__letra {
+  fill: var(--fondo);
+  font-weight: 600;
+}
+
+/* «Esta revisión», si el gráfico muestra también semanas de antes. */
+.be-rev-guardado__revision {
+  fill: var(--be-velo);
+}
+
+.be-rev-guardado__revision--muestra {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-rev-guardado__desde {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.be-rev-guardado__nota {
+  fill: var(--tenue);
+}
+
+/* Lo indicado, en su tinta: nunca un color que juzgue. */
+.be-rev-guardado__franja {
+  fill: color-mix(in srgb, var(--grafico-indicado) 24%, transparent);
+  stroke: color-mix(in srgb, var(--grafico-indicado) 70%, transparent);
+  stroke-width: 1;
+}
+
+.be-rev-guardado__objetivo {
+  fill: none;
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+
+.be-rev-guardado__indicado {
+  fill: var(--tenue);
+  paint-order: stroke;
+  stroke: var(--be-rev-guardado-fondo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.be-rev-guardado__linea {
+  fill: none;
+  stroke: var(--tono);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Cada punto con un anillo del fondo: se separa de la línea y de la franja. */
+.be-rev-guardado__punto {
+  fill: var(--tono);
+  stroke: var(--be-rev-guardado-fondo);
+  stroke-width: 1.5;
+}
+
+/* Un día sin registro: vacío y debajo de la base. No es un cero. */
+.be-rev-guardado__hueco {
+  fill: var(--be-rev-guardado-fondo);
+  stroke: var(--grafico-hueco);
+  stroke-width: 1.5;
+}
+
+.be-rev-guardado__valor {
+  fill: var(--texto);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--be-rev-guardado-fondo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.be-rev-letra {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 0.375rem;
+  background: var(--be-rev-periodo);
+  color: var(--fondo);
+  font: 600 0.75rem/1 var(--be-eje);
+  font-style: normal;
+}
+
+.be-rev-senales {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.375rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-senales > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.be-rev-tomas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-rev-tomas :is(th, td) {
+  padding: 0.4375rem 0 0.4375rem 0.625rem;
+  border-bottom: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.be-rev-tomas thead th {
+  padding-block: 0 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-rev-tomas tbody th {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-left: 0;
+  text-align: start;
+  white-space: normal;
+}
+
+.be-rev-tomas tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.be-rev-tomas strong {
+  font-weight: 500;
+}
+
+/* Lo de antes, más bajo: lo que se lee primero es cómo está ahora. */
+.be-rev-tomas td:nth-child(2) {
+  color: var(--tenue);
+}
+
+.be-rev-fotos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 0.5rem;
+}
+
+.be-rev-fotos > figure {
+  margin: 0;
+}
+
+.be-rev-fotos > figure > div {
+  overflow: hidden;
+  height: 15rem;
+  border-radius: 0.75rem;
+}
+
+/* Del ancho de la foto: sin franjas a los costados. */
+.be-rev-fotos > figure img {
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  border-radius: 0.75rem;
+}
+
+.be-rev-fotos figcaption {
+  margin-top: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
 .be-rev-dejo {
   display: flex;
   flex-wrap: wrap;
@@ -1191,6 +1510,283 @@
 }
 
 /* ─── En una pantalla más angosta ─────────────────────────────────────────────────────────────────────────────── */
+/* ─── Presentar el tiempo que se mira ─────────────────────────────────────────────────────────────────────────────
+   A pantalla entera y de a una lámina. Lo que se dibuja es lo de la pestaña, más grande: acá solo va el lugar. */
+.be-rev-presentar-ventana.be-ventana {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--fondo);
+}
+
+.be-rev-presentar-ventana.be-ventana > .be-ventana__cabeza {
+  align-items: center;
+  padding: 1rem 1.5rem 0.75rem 2.5rem;
+}
+
+.be-rev-presentar-ventana.be-ventana > .be-ventana__cabeza h2 {
+  font: 400 1.625rem/2rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.be-rev-presentar-ventana.be-ventana > .be-ventana__cuerpo {
+  padding: 0.5rem 2.5rem 1.5rem;
+}
+
+.be-rev-presentar-ventana.be-ventana > .be-ventana__pie {
+  justify-content: center;
+  padding-block: 0.625rem;
+}
+
+.be-rev-presentar-ventana .be-rev-guardado {
+  --be-rev-guardado-fondo: var(--fondo);
+}
+
+.be-rev-lamina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.25rem;
+  max-width: 78rem;
+  min-height: 100%;
+  margin-inline: auto;
+}
+
+/* La primera y la última van al medio: son para decirlas, no para recorrerlas. */
+.be-rev-lamina:is([data-lamina='portada'], [data-lamina='cierre']) {
+  align-content: center;
+  gap: 1.5rem;
+  max-width: 64rem;
+}
+
+.be-rev-lamina > .be-nota {
+  margin: 0;
+}
+
+.be-rev-lamina__sobre {
+  margin: 0;
+  color: var(--tenue);
+  font: 400 0.875rem/1.25rem var(--be-eje);
+}
+
+.be-rev-lamina__frase {
+  margin: 0;
+  font: 300 clamp(1.5rem, 1.1rem + 1.6vw, 2.375rem) / 1.25 var(--be-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.be-rev-lamina__frase > strong {
+  font-weight: 500;
+}
+
+.be-rev-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0 0.875rem;
+}
+
+/* Las tres filas son de todas: el número de una queda a la altura del de la de al lado, aunque su nombre ocupe dos renglones. */
+.be-rev-cifra {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+  row-gap: 0.375rem;
+  min-width: 0;
+  margin-bottom: 0.875rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 1.25rem;
+  background: var(--superficie);
+}
+
+.be-rev-cifra > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-cifra > span::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-rev-cifra > strong {
+  font: 400 clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem) / 1.2 var(--be-titulo);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.be-rev-cifra > strong[data-falta] {
+  color: var(--tenue);
+}
+
+.be-rev-cifra > div {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.be-rev-cifra small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+
+.be-rev-cifra .be-rev-cifra__texto {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--texto);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* El tiempo en una hoja: cada dibujo debajo del año, en el mismo eje. */
+.be-rev-hoja {
+  --nombre: 8rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.be-rev-hoja > .be-rev-anio {
+  margin-top: 0;
+}
+
+.be-rev-hoja > .be-nota {
+  margin: 0;
+}
+
+.be-rev-hoja__fila {
+  display: grid;
+  grid-template-columns: var(--nombre) minmax(0, 1fr);
+  align-items: start;
+}
+
+.be-rev-hoja__nombre {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding-inline-end: 0.75rem;
+}
+
+.be-rev-hoja__nombre > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.be-rev-hoja__nombre > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-rev-hoja .be-rev-grafico .be-rev-dibujo {
+  height: 4.5rem;
+}
+
+.be-rev-lamina[data-lamina='trabajo'] .be-rev-grafico .be-rev-dibujo {
+  height: 8.5rem;
+}
+
+/* Una revisión: lo que se vio, grande, y al lado lo que se decidió. */
+.be-rev-vista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  align-items: start;
+  gap: 2.5rem;
+}
+
+.be-rev-vista__decision {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.25rem 1.375rem 1.375rem;
+  border: 1px solid var(--borde);
+  border-radius: 1.25rem;
+  background: var(--superficie);
+}
+
+.be-rev-vista__decision > :is(p, h3) {
+  margin: 0;
+}
+
+.be-rev-vista__decision > h3 {
+  margin-top: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.125rem;
+}
+
+.be-rev-vista__resultado {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.be-rev-vista__resultado > small {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-rev-vista__resultado > small::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-rev-vista__resultado > strong {
+  font: 400 1.625rem/2rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.be-rev-vista__vio > .be-parte {
+  margin-top: 0;
+}
+
+.be-rev-hallazgos[data-grande] {
+  gap: 1.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+}
+
+.be-rev-hallazgos[data-grande] > li > strong {
+  font-size: 1.1875rem;
+  line-height: 1.625rem;
+}
+
+.be-rev-hallazgos[data-grande] .be-rev-fotos > figure > div {
+  height: 22rem;
+}
+
+.be-rev-hallazgos[data-grande] :is(.be-rev-senales, .be-rev-tomas) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
 @media (max-width: 66em) {
   .be-rev-anio--decisiones {
     --nombre: 12.5rem;
@@ -1237,6 +1833,49 @@
 }
 
 @media (max-width: 47.5em) {
+  .be-rev-presentar-ventana.be-ventana > .be-ventana__cabeza {
+    padding: 0.75rem 0.75rem 0.5rem 1rem;
+  }
+
+  .be-rev-presentar-ventana.be-ventana > .be-ventana__cabeza h2 {
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+  }
+
+  .be-rev-presentar-ventana.be-ventana > .be-ventana__cuerpo {
+    padding: 0.5rem 1rem 1.25rem;
+  }
+
+  .be-rev-hoja {
+    --nombre: 0rem;
+    gap: 1rem;
+  }
+
+  .be-rev-hoja__fila {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+  }
+
+  .be-rev-hoja__nombre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.5rem;
+  }
+
+  .be-rev-vista {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .be-rev-vista__decision {
+    position: static;
+  }
+
+  .be-rev-hallazgos[data-grande] .be-rev-fotos > figure > div {
+    height: 15rem;
+  }
+
   .be-rev-anio {
     --nombre: 0rem;
     padding-top: 1.375rem;

@@ -10,7 +10,7 @@
  *   (`como: 'si-falta'`).
  * - **Lo de una revisión, recién al pedirlo:** la evidencia que se marcó y las dos versiones del plan que se comparan.
  */
-import { todasLasPaginas, type ContextoDeRevisionDeEntrenamientoResponse, type ContextoDeRevisionResponse, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type EvidenciaResuelta, type MetricaNutricional, type PlanConObjetivos, type PuntoAnalitico, type ResultadoDeProyeccion, type VersionDePlan, type VigenciaDePlan } from '@be/domain';
+import { todasLasPaginas, type ContextoDeRevisionDeEntrenamientoResponse, type ContextoDeRevisionResponse, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type EvidenciaResuelta, type InformeParaLasSalidas, type MetricaNutricional, type PlanConObjetivos, type PuntoAnalitico, type ResultadoDeProyeccion, type VersionDePlan, type VigenciaDePlan } from '@be/domain';
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
@@ -73,11 +73,12 @@ const series = estanteDeLaApi<SesionesConSusSeries>(1);
 const sesiones = estanteDeLaApi<readonly UnaSesion[]>(1);
 const pesos = estanteDeLaApi<UnaSerie>(1);
 const evidencias = estanteDeLaApi<readonly EvidenciaResuelta[]>(1);
+const informes = estanteDeLaApi<InformeParaLasSalidas>(2);
 const dosPlanes = estanteDeLaApi<DosVersiones>(1);
 const contextos = estanteDeLaApi<ContextoDelPeriodo>(1);
 const planesDeComidas = estanteDeLaApi<ReadonlyMap<string, VersionDePlan>>(1);
 alSalirDeLaSesion(() => {
-  for (const e of [seguimientos, loQueRigio, comidas, entrenos, series, sesiones, pesos, evidencias, dosPlanes, contextos, planesDeComidas]) e.olvidar();
+  for (const e of [seguimientos, loQueRigio, comidas, entrenos, series, sesiones, pesos, evidencias, informes, dosPlanes, contextos, planesDeComidas]) e.olvidar();
 });
 
 type Leida<V> = Promise<Terminada<V, PorQueNo> | null>;
@@ -225,6 +226,20 @@ export function useSuEvidencia({ token, sesionPerdida }: DeQuien, area: AreaConR
     return r.ok ? lista(r.datos.data.items) : falla(r);
   }, [token, sesionPerdida, area, revisionId]);
   return useDelEstante<readonly EvidenciaResuelta[], PorQueNo>(evidencias, revisionId, leer, 'de-cero');
+}
+
+/**
+ * El informe de una revisión, con los dibujos que guardó al registrarla y resuelto con el permiso de hoy (API-INF-06). De cada foto
+ * dice de qué día es y si hoy se puede ver; la imagen se pide con las demás fotos de la persona. Una corrección es otra versión, y se
+ * lee de nuevo. Con `null`, no se pide.
+ */
+export function useSuInforme({ token, sesionPerdida }: DeQuien, revisionId: string | null, version: number) {
+  const leer = useCallback(async (): Leida<InformeParaLasSalidas> => {
+    const r = await api.informeParaLasSalidas(token, revisionId ?? '');
+    if (sesionPerdida(r)) return null;
+    return r.ok ? lista(r.datos.data) : falla(r);
+  }, [token, sesionPerdida, revisionId]);
+  return useDelEstante<InformeParaLasSalidas, PorQueNo>(informes, revisionId ? `${revisionId}|${version}` : null, leer, 'de-nuevo');
 }
 
 /** Lo registrado en un período, con el plan y el objetivo que regían: lo que se mira para revisarlo. */

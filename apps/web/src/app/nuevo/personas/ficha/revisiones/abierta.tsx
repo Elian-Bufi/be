@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Una revisión abierta, en un cajón al costado: qué se decidió (el título), qué pasaba en ese tiempo, qué se vio, por qué, qué dejó y qué
- * sigue.
+ * Una revisión abierta, en un cajón al costado: qué se decidió (el título), qué pasaba en ese tiempo, qué se vio (con su prueba dibujada,
+ * `hallazgos.tsx`), por qué, qué dejó y qué sigue.
  * - **Una sin aplicar lo dice primero,** con lo que pasa al aplicarla: hasta ahí el plan no cambió ni quedó acordada la próxima.
  * - **Se pasa a la anterior y a la que sigue** de su área, en orden de tiempo: a la izquierda, la más vieja.
  */
@@ -20,7 +20,8 @@ import { AplicarLa, type Recien } from './aplicar';
 import { hrefDelInforme, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
 import { Ir } from './comunes';
 import { LosRegistros } from './evidencia';
-import { enParrafos, loQueDejo, loQueRigeHoy, loQueVio, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
+import { LosHallazgos } from './hallazgos';
+import { enParrafos, loQueDejo, loQueRigeHoy, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
 import { ElObjetivoQueDejo, ElPlanQueDejo } from './lo-que-dejo';
 import { LoQuePasaba, useQueSeMira } from './lo-que-pasaba';
 import { delAl, elDiaCorto, elDiaLargo } from './tiempo';
@@ -53,7 +54,6 @@ export function RevisionAbierta({
   const en = delArea.findIndex((x) => x.id === r.id);
   const [previa, siguiente] = [delArea[en + 1] ?? null, delArea[en - 1] ?? null];
   const abierto = leido.seguimientos.find((s) => s.area === r.area)?.estado === 'abierto';
-  const vio = loQueVio(r);
   /** Si es la que falta aplicar, la fecha que rige mientras tanto. */
   const espera = leido.estados.find((e) => e.revisionId === r.id);
 
@@ -88,23 +88,10 @@ export function RevisionAbierta({
             {recien.dice}
           </p>
         ) : null}
-        {r.aplicada ? null : <SinAplicar key={r.id} leido={leido} revision={r} abierto={abierto} siguiente={siguiente} recien={recien} alPreparar={alPreparar} alAplicar={alAplicar} />}
+        {r.aplicada ? null : <SinAplicar key={`falta|${r.id}`} leido={leido} revision={r} abierto={abierto} siguiente={siguiente} recien={recien} alPreparar={alPreparar} alAplicar={alAplicar} />}
         <LoQuePasaba leido={leido} revision={r} previa={previa} mira={mira} />
 
-        <Parte titulo="Lo que viste">
-          {'hallazgos' in vio ? (
-            <ol className="be-rev-hallazgos">
-              {vio.hallazgos.map((h) => (
-                <li key={h.numero}>
-                  <strong>{h.titulo}</strong>
-                  {h.explicacion ? <p>{h.explicacion}</p> : null}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Parrafos de={vio.parrafos} />
-          )}
-        </Parte>
+        <LosHallazgos key={`vio|${r.id}`} quien={quien} revision={r} hoy={hoy} />
         <Parte titulo="Por qué">
           <Parrafos de={enParrafos(r.porQue)} />
         </Parte>
@@ -113,7 +100,7 @@ export function RevisionAbierta({
           <Parrafos de={enParrafos(r.sigue)} />
           {r.proxima ? <p className="be-rev-texto">{r.aplicada ? `La próxima quedó para el ${elDiaLargo(r.proxima, hoy)}.` : `Propone volver a mirar el ${elDiaLargo(r.proxima, hoy)}. Queda acordado al aplicarla. ${espera ? loQueRigeHoy(espera.rige, r.proxima, hoy) : ''}`.trim()}</p> : <p className="be-rev-texto be-rev-texto--tenue">Sin una fecha para la próxima.</p>}
         </Parte>
-        <LosRegistros key={r.id} quien={quien} revision={r} hoy={hoy} />
+        <LosRegistros key={`registros|${r.id}`} quien={quien} revision={r} hoy={hoy} />
         {r.graficos.length > 0 ? (
           <Parte titulo="Los gráficos que adjuntaste">
             <ul className="be-por-hacer">
