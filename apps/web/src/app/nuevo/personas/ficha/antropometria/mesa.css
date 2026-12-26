@@ -756,7 +756,16 @@
   }
 
   .be-tomanueva__arriba .be-segmento__opcion {
-    height: 2.375rem;
+    height: 2.5rem;
+  }
+
+  /* Con el dedo, una marca de cada una sin errarle a la de al lado. */
+  .be-tomanueva-que__todas > fieldset {
+    gap: 0;
+  }
+
+  .be-tomanueva-que .be-casilla {
+    min-height: 2.5rem;
   }
 
   .be-tomanueva__botones > .be-boton,
