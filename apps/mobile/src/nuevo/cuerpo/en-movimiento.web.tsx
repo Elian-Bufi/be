@@ -35,6 +35,7 @@ interface Montado {
   pausa(si: boolean): void;
   lento(si: boolean): void;
   descansa(si: boolean): void;
+  carga(lleva: object | null): void;
   ajustar(opciones: object): void;
   soltar(): void;
   readonly estado: { readonly hay: boolean; readonly viva: boolean };
@@ -118,13 +119,14 @@ async function cargar(quien: 'mujer' | 'hombre'): Promise<ElEscenario> {
 
 // ─── El cuerpo, montado ─────────────────────────────────────────────────────────────────────────
 
-export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, vista = 'musculo', aire, conReloj = false, lento = false, enPausa = false, descansa = false, seGira = false, children }: CuerpoQueSeMueve) {
+export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, vista = 'musculo', aire, conReloj = false, lento = false, enPausa = false, descansa = false, seGira = false, carga = null, children }: CuerpoQueSeMueve) {
   const { tema } = useApariencia();
   const quien = useCualCuerpo(token, sesionPerdida);
   const lugar = useRef<View>(null);
   const [montado, setMontado] = useState<Montado | null>(null);
   const [aLaVista, setALaVista] = useState(false);
   const prendidos = JSON.stringify(musculosQueSeEncienden(musculos));
+  const lleva = JSON.stringify(carga);
   const medidas = useRef(aire);
   medidas.current = aire;
   const inicial = useRef({ ejercicio, prendidos, vista, tema, conReloj });
@@ -177,6 +179,9 @@ export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, 
     caja?.setAttribute('aria-label', paraLeer);
     caja?.setAttribute('tabindex', seGira ? '0' : '-1');
   }, [montado, ejercicio, prendidos, paraLeer, seGira]);
+  useEffect(() => {
+    montado?.carga(JSON.parse(lleva) as object | null);
+  }, [montado, lleva, ejercicio]);
   useEffect(() => {
     montado?.mirar(vista);
   }, [montado, vista, ejercicio]);

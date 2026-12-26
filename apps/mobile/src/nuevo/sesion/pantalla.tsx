@@ -28,6 +28,7 @@ import { ESPACIO, estilosPorTema, MARGEN } from '../tema';
 import { Aviso } from '../tarjeta';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
+import { loQueCarga } from './barra';
 import { useEjerciciosCambiados } from './cambiados';
 import { HojaDeCambiar } from './cambiar';
 import { CierreDeLaSesion } from './cierre';
@@ -40,8 +41,9 @@ import { Escenario, type VistaDeLaEscena } from './escenario';
 import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, TEXTO_DE_LOS_TIEMPOS } from './hojas';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
 import { musculosDe } from './musculos';
-import { Herramientas, lineaDeLaSerie, NombreDelEjercicio, PanelCompleto, PanelDeLaSerie, PanelDelCardio, PanelDelDescanso, PanelDelTiempo, PanelQuieto, TEXTOS_DE_LO_QUIETO } from './panel';
+import { conQueSeHaceAhora, Herramientas, lineaDeLaSerie, NombreDelEjercicio, PanelCompleto, PanelDeLaSerie, PanelDelCardio, PanelDelDescanso, PanelDelTiempo, PanelQuieto, TEXTOS_DE_LO_QUIETO } from './panel';
 import { cargaALaVista, cargaPorEscribir, filaEscritaDe, seriesDeLaVezPasada, textoDeHecha, vaPorTiempo } from './serie';
+import { useBarra } from './usar-barra';
 
 type HojaPropia = null | 'series' | 'esfuerzo' | 'tiempo' | 'cardio';
 
@@ -114,6 +116,10 @@ function LaSesion(s: SesionParaDibujar) {
   const momento = momentoDeLaSesion({ sinIniciar, pausada: s.pausada, corrige: enCorreccion !== null, esCardio: s.cardio !== null, descansa: s.descanso !== null, filas, porTiempo });
   const sustituto = ejecutado?.versionId ?? null;
   const antes = useMemo(() => seriesDeLaVezPasada(s.historia, p.exerciseId, s.fecha, sustituto), [s.historia, p.exerciseId, s.fecha, sustituto]);
+  // Los kilos de la serie que se mira, en la barra o en las mancuernas del cuerpo.
+  const barra = useBarra();
+  const cargaDeLaSerie = mirada && !porTiempo && !s.cardio ? cargaALaVista({ fila: mirada, filas, escrita: filaEscritaDe(s.escritas, mirada.setIndex), antes, unidad: s.unidad }) : null;
+  const lleva = loQueCarga({ nombre, valor: cargaDeLaSerie?.valor ?? null, unidad: cargaDeLaSerie?.unidad ?? s.unidad, conMancuernas: conQueSeHaceAhora(s) === 'mancuerna', esLaSuma: !ejecutado && p.loadBasis === 'TOTAL_EXTERNAL', barra });
   const cardioCorre = s.cardio?.cronometro?.estado === 'corriendo';
   const ahora = useAhora(cardioCorre);
   const midiendo = s.reloj.enCurso;
@@ -289,8 +295,7 @@ function LaSesion(s: SesionParaDibujar) {
     </>
   );
   const laEscena = (
-    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} sobre={sobre} />
-
+    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} carga={lleva} sobre={sobre} />
   );
   const lasHerramientas = (
     <Herramientas
@@ -372,7 +377,7 @@ function LaSesion(s: SesionParaDibujar) {
         alEscribirElTiempo={() => setHoja('tiempo')}
       />
       <HojaDeLaRutina s={s} fotoDe={fotoDe} alCerrar={() => hacer.abrir(null)} />
-      <HojaDeLaTecnica visible={s.hoja?.tipo === 'tecnica'} nombre={nombre} prescripcion={p} filas={filas} mediaId={mediaId} musculos={musculos} token={token} sesionPerdida={sesionPerdida} alCerrar={() => hacer.abrir(null)} />
+      <HojaDeLaTecnica visible={s.hoja?.tipo === 'tecnica'} nombre={nombre} prescripcion={p} filas={filas} mediaId={mediaId} musculos={musculos} carga={lleva} token={token} sesionPerdida={sesionPerdida} alCerrar={() => hacer.abrir(null)} />
       <HojaDeCambiar s={s} alCerrar={() => hacer.abrir(null)} />
       <HojaDelDescanso s={s} />
       <HojaDelRango estado={s.rango} hacer={hacer} />

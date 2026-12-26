@@ -17,6 +17,7 @@ import { CuerpoEnMovimiento } from '../cuerpo/en-movimiento';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
 import { useEsCompu } from '../usar-compu';
 import { arcosDeLasSeries, giroDeLasSeries, radioDelEscenario, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
+import type { LoQueCarga } from './barra';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 
@@ -36,6 +37,7 @@ export function Escenario({
   token,
   sesionPerdida,
   apagado = false,
+  carga = null,
   sobre,
 }: {
   readonly filas: readonly FilaDeLaTabla[];
@@ -50,6 +52,8 @@ export function Escenario({
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
   /** En pausa: la escena baja la luz. */
   readonly apagado?: boolean;
+  /** Los kilos de la serie, en la barra o en las mancuernas del cuerpo. */
+  readonly carga?: LoQueCarga | null;
   /** Lo que va apoyado abajo, sobre la escena: una acción del momento. */
   readonly sobre?: ReactNode;
 }) {
@@ -80,6 +84,7 @@ export function Escenario({
                     aire={{ costado: 6, arriba: cy - R + 12, abajo: medida.alto - cy - R + 12, radio: R }}
                     enPausa={apagado}
                     descansa={marcas !== null}
+                    carga={carga}
                     seGira
                   >
                     {centro}

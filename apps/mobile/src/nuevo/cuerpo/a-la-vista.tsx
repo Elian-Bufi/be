@@ -6,6 +6,7 @@ import type { Resultado } from '@be/domain';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Fichas } from '../formularios/controles';
+import type { LoQueCarga } from '../sesion/barra';
 import { FotoEnElEscenario } from '../sesion/foto';
 import { DosCuerpos, type MusculosDelEjercicio } from '../sesion/musculos';
 import { ESPACIO, estilosPorTema } from '../tema';
@@ -20,6 +21,7 @@ export function EjercicioALaVista({
   nombre,
   mediaId,
   musculos,
+  carga = null,
   token,
   sesionPerdida,
   children,
@@ -27,6 +29,7 @@ export function EjercicioALaVista({
   readonly nombre: string;
   readonly mediaId: string | null;
   readonly musculos: MusculosDelEjercicio | null;
+  readonly carga?: LoQueCarga | null;
   readonly token: string;
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
   /** Lo que va debajo. Recibe si los músculos ya se ven prendidos en el cuerpo: ahí no hace falta dibujarlos otra vez. */
@@ -58,7 +61,7 @@ export function EjercicioALaVista({
     <>
       <View style={estilos.escena}>
         {enMovimiento ? (
-          <CuerpoEnMovimiento token={token} sesionPerdida={sesionPerdida} ejercicio={nombre} musculos={musculos} vista={vista} aire={AIRE} conReloj lento={lento} enPausa={enPausa} seGira>
+          <CuerpoEnMovimiento token={token} sesionPerdida={sesionPerdida} ejercicio={nombre} musculos={musculos} vista={vista} aire={AIRE} conReloj lento={lento} enPausa={enPausa} seGira carga={carga}>
             <View style={estilos.mientras}>{foto(212)}</View>
           </CuerpoEnMovimiento>
         ) : (

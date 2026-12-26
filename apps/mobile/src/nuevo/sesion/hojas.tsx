@@ -28,14 +28,18 @@ import { textoDeEstadoDeFila } from '../../textos-del-guardado';
 import { Boton } from '../boton';
 import { Campo, Interruptor } from '../campo';
 import { CreditoDelCuerpo, EjercicioALaVista } from '../cuerpo/a-la-vista';
+import { Fichas } from '../formularios/controles';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { BARRAS, llevaDiscos, type LoQueCarga } from './barra';
 import { EstadoDelRegistro } from './envio';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 import { filaEscritaDe, loQuePideElPlan, loRegistrado, nombreDeLaSerie, opcionesDelEsfuerzo, renglonesJuntos } from './serie';
+
+import { elegirLaBarra, useBarra } from './usar-barra';
 
 type AlPerder = (r: Resultado<unknown>) => boolean;
 
@@ -241,6 +245,7 @@ export function HojaDeLaTecnica({
   filas,
   mediaId,
   musculos,
+  carga = null,
   token,
   sesionPerdida,
   alCerrar,
@@ -252,15 +257,18 @@ export function HojaDeLaTecnica({
   readonly filas: readonly FilaDeLaTabla[];
   readonly mediaId: string | null;
   readonly musculos: MusculosDelEjercicio | null;
+  /** Lo que lleva en la serie que se mira. */
+  readonly carga?: LoQueCarga | null;
   readonly token: string;
   readonly sesionPerdida: AlPerder;
   readonly alCerrar: () => void;
 }) {
+  const barra = useBarra();
   const consejos = consejosDeTecnica(nombre);
   const indicaciones = indicacionesDelProfesional(p, filas);
   return (
     <Hoja visible={visible} titulo={nombre} alCerrar={alCerrar} textoDeCerrar="Cerrar la técnica">
-      <EjercicioALaVista nombre={nombre} mediaId={mediaId} musculos={musculos} token={token} sesionPerdida={sesionPerdida}>
+      <EjercicioALaVista nombre={nombre} mediaId={mediaId} musculos={musculos} carga={carga} token={token} sesionPerdida={sesionPerdida}>
         {(yaSeVen) =>
           musculos ? (
             <View style={estilos.musculos}>
@@ -308,6 +316,17 @@ export function HojaDeLaTecnica({
               </Texto>
             </View>
           ))}
+        </View>
+      ) : null}
+      {llevaDiscos(nombre) ? (
+        <View style={estilos.consejos}>
+          <Texto clase="notaFuerte" accessibilityRole="header">
+            Tu barra
+          </Texto>
+          <Fichas nombre="Cuánto pesa tu barra" rol="radio" opciones={BARRAS.map((b) => ({ codigo: String(b), texto: `${b} kg`, etiqueta: `${b} kilos`, elegida: b === barra }))} alTocar={(codigo) => elegirLaBarra(BARRAS.find((b) => String(b) === codigo) ?? barra)} />
+          <Texto clase="nota" color="tenue">
+            Con ese peso contamos, en la sesión, los discos de cada lado.
+          </Texto>
         </View>
       ) : null}
       <CreditoDelCuerpo nombre={nombre} />

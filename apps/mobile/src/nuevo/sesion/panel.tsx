@@ -6,7 +6,7 @@
  * Una regla para todos: **lo que se ve grande es lo que queda registrado.**
  */
 import { cardioDe, COPY_ENTRENAMIENTO, numero, type PrescripcionConObjetivos } from '@be/domain';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { relojDelCardio, TEXTOS_DEL_CARDIO } from '../../cronometro-del-cardio';
 import type { SesionParaDibujar } from '../../dibujo-de-la-sesion';
@@ -20,7 +20,8 @@ import { Icono } from '../icono';
 import { LETRA } from '../letra';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { descansoCorto, relojALaVista, relojDelDescanso, tamanosDelPanel } from './escena';
+import { descansoCorto, letraDelNumero, relojALaVista, relojDelDescanso, tamanosDelPanel } from './escena';
+import { llevaDiscos, textoDeLaBarra } from './barra';
 import type { VistaDeLaEscena } from './escenario';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
@@ -41,6 +42,7 @@ import {
   repeticionesDeReferencia,
   type SerieDeAntes,
 } from './serie';
+import { useBarra } from './usar-barra';
 
 const EN_PALABRAS = { kg: 'kilos', lb: 'libras' } as const;
 /** Entre las dos columnas de números. */
@@ -167,6 +169,7 @@ export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { 
   const repsMovidas = (hacia: -1 | 1) => moverLasRepeticiones(reps, hacia, repeticionesDeReferencia({ fila, filas: s.filas, antes }));
   const tocar = (campo: 'carga' | 'repeticiones', nuevo: string | null) => (nuevo === null ? null : () => s.hacer.escribir(fila.setIndex, campo, nuevo));
   const esfuerzo = filaDelEsfuerzo(fila, escrita, s.notacion, s.pideElEsfuerzo);
+  const discos = useDiscos(s, carga);
   return (
     <View style={estilos.panel}>
       <View style={estilos.columnas}>
@@ -200,6 +203,7 @@ export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { 
           <MenosYMas que="repeticiones" menos={tocar('repeticiones', repsMovidas(-1))} mas={tocar('repeticiones', repsMovidas(1))} />
         </View>
       </View>
+      {discos ? <Texto clase="nota">{discos}</Texto> : null}
       {esfuerzo ? (
         <View style={estilos.esfuerzo}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Qué es el ${esfuerzo.rotulo}`} onPress={alEsfuerzo} style={({ pressed }) => [estilos.opcion, estilos.queEs, pressed && estilos.apretado]}>
@@ -241,8 +245,15 @@ export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { 
   );
 }
 
+/** Qué discos van de cada lado con esa carga, si el ejercicio es con barra. En libras no se cuenta: los discos son otros. */
+function useDiscos(s: SesionParaDibujar, carga: { readonly valor: number | null; readonly unidad: 'kg' | 'lb' } | null): string | null {
+  const barra = useBarra();
+  if (!carga || carga.valor === null || carga.unidad !== 'kg' || !llevaDiscos(s.sustitucion.ejecutado?.nombre ?? s.prescripcion.exerciseName)) return null;
+  return textoDeLaBarra(carga.valor, barra);
+}
+
 /** El paso de la carga es el del ejercicio que se hace: cambiar la barra por mancuernas cambia de a cuánto se sube. */
-function conQueSeHaceAhora(s: SesionParaDibujar) {
+export function conQueSeHaceAhora(s: SesionParaDibujar) {
   const cambiado = s.sustitucion.ejecutado;
   return conQueSeHace(cambiado ? { exerciseName: cambiado.nombre, loadBasis: null } : s.prescripcion);
 }
@@ -277,11 +288,16 @@ export function PanelDelTiempo({ s, fila, antes, alEscribirlo, alContar }: { rea
 
 function RelojGrande({ texto, debajo, paraLeer, apagado = false, alLado }: { readonly texto: string; readonly debajo?: string | null; readonly paraLeer: string; readonly apagado?: boolean; readonly alLado?: ReactNode }) {
   const { reloj } = useTamanos();
+  const [ancho, setAncho] = useState(0);
+  const hora = relojALaVista(texto);
+  // Pasados los diez minutos, la hora no entra al lado de sus botones: se achica, siempre en un renglón. Se cuenta con el
+  // número más ancho en cada lugar, así no cambia de tamaño con los segundos.
+  const letra = letraDelNumero(hora.replace(/\d/g, '0'), ancho, reloj);
   return (
     <View style={estilos.reloj}>
-      <View style={estilos.textos} accessible accessibilityLabel={debajo ? `${paraLeer} ${debajo}` : paraLeer}>
-        <Texto clase="cifraGrande" color={apagado ? 'tenue' : 'tinta'} style={[estilos.hora, { fontSize: reloj, lineHeight: reloj + 4 }]} maxFontSizeMultiplier={1.15}>
-          {relojALaVista(texto)}
+      <View style={estilos.textos} onLayout={(e) => setAncho(Math.floor(e.nativeEvent.layout.width))} accessible accessibilityLabel={debajo ? `${paraLeer} ${debajo}` : paraLeer}>
+        <Texto clase="cifraGrande" color={apagado ? 'tenue' : 'tinta'} numberOfLines={1} style={[estilos.hora, { fontSize: letra, lineHeight: reloj + 4 }]} maxFontSizeMultiplier={1.15}>
+          {hora}
         </Texto>
         {debajo ? (
           <Texto clase="nota" color="tenue">
@@ -312,12 +328,13 @@ export function PanelDelDescanso({
   readonly alCorregir: (setIndex: number) => void;
 }) {
   const d = s.descanso;
+  const escrita = fila ? filaEscritaDe(s.escritas, fila.setIndex) : null;
+  const carga = fila && escrita ? cargaALaVista({ fila, filas: s.filas, escrita, antes, unidad: s.unidad }) : null;
+  const discos = useDiscos(s, carga);
   if (!d) return null;
   const reloj = relojDelDescanso(d.ms, d.recomendado);
   const T = TEXTOS_DEL_DESCANSO;
   const recien = d.prescriptionId === s.prescripcion.prescriptionId ? (s.filas.find((f) => f.setIndex === d.setIndex && f.registrada) ?? null) : null;
-  const escrita = fila ? filaEscritaDe(s.escritas, fila.setIndex) : null;
-  const carga = fila && escrita ? cargaALaVista({ fila, filas: s.filas, escrita, antes, unidad: s.unidad }) : null;
   const reps = fila && escrita ? repeticionesALaVista({ fila, filas: s.filas, escrita, antes }) : null;
   const viene = carga && reps ? loQueViene(carga, reps) : null;
   // Las repeticiones ya están en lo que viene; del plan falta decir el esfuerzo.
@@ -354,6 +371,7 @@ export function PanelDelDescanso({
             <Texto clase="cifra" numberOfLines={2} style={estilos.loQueSigue}>
               {fila ? (viene ?? loQuePideElPlan(fila, s.notacion, s.pideElEsfuerzo) ?? 'Sin indicar') : sigueCon!.exerciseName}
             </Texto>
+            {discos ? <Texto clase="nota">{discos}</Texto> : null}
           </View>
           {fila && !s.cardio ? <MenosYMas que="carga de la serie que sigue" menos={mover(-1)} mas={mover(1)} angosto /> : null}
         </View>

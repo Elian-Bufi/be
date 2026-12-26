@@ -4,6 +4,7 @@
  */
 import type { Resultado } from '@be/domain';
 import type { ReactNode } from 'react';
+import type { LoQueCarga } from '../sesion/barra';
 import type { MusculosDelEjercicio } from '../sesion/musculos';
 import type { AireDelCuerpo, VistaDelCuerpo } from './movimiento';
 
@@ -24,7 +25,8 @@ export interface CuerpoQueSeMueve {
   readonly descansa?: boolean;
   /** Se puede girar con el dedo o con las flechas. Si no, es un dibujo más y no recibe el toque. */
   readonly seGira?: boolean;
-
+  /** Los discos de cada lado o los kilos de cada mancuerna. Sin nada, lo que trae el dibujo. */
+  readonly carga?: LoQueCarga | null;
   /** Lo que se ve mientras llega, y si no llega. */
   readonly children?: ReactNode;
 }
