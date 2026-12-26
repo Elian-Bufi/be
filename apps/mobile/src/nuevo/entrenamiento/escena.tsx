@@ -12,8 +12,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useMovimientoReducido } from '../../movimiento-reducido';
+import { CuerpoEnMovimiento, useSeMueve } from '../cuerpo/en-movimiento';
 import { fraccion, giroMasCorto, largoDeLaRaya, punto, radioDeLaMarca, tramosDeAsoma, trazoDelArco, vueltaDelPunto } from '../aro/geometria';
 import { FotoEnElEscenario } from '../sesion/foto';
+import type { MusculosDelEjercicio } from '../sesion/musculos';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
 import { Texto } from '../texto';
 import { arcoConAire, numerosDelAro, rayasDeLosMinutos, repartoDelAro, textoDeLaMarca, type MinutosDeLaSesion } from './dia';
@@ -39,6 +41,7 @@ export interface EjercicioDelAro {
   readonly prescriptionId: string;
   readonly nombre: string;
   readonly mediaId: string | null;
+  readonly musculos: MusculosDelEjercicio | null;
 }
 
 export function AroDeLaSesion({
@@ -134,6 +137,12 @@ function Dibujo({
   const luz = [partido(COLOR.luz), partido(COLOR.luzMedia), partido(COLOR.luzFin)];
   const foto = Math.round(2 * (R - 20));
   const mirado = ejercicios[elegido];
+  const seMueve = useSeMueve(mirado?.nombre ?? null);
+  const laFoto = (
+    <View style={[estilos.capa, { left: cx - foto / 2, top: cy - foto / 2, width: foto, height: foto }]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <FotoEnElEscenario token={token} mediaId={mirado?.mediaId ?? null} sesionPerdida={sesionPerdida} diametro={foto} />
+    </View>
+  );
 
   const alTocar = (x: number, y: number) => {
     const lejos = Math.hypot(x - cx, y - cy);
@@ -157,9 +166,7 @@ function Dibujo({
         <Circle cx={cx} cy={cy} r={R * 1.15} fill={`url(#luz-del-entrenamiento-${ancho})`} />
       </Svg>
 
-      <View style={[estilos.capa, { left: cx - foto / 2, top: cy - foto / 2, width: foto, height: foto }]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <FotoEnElEscenario token={token} mediaId={mirado?.mediaId ?? null} sesionPerdida={sesionPerdida} diametro={foto} />
-      </View>
+      {mirado && seMueve ? null : laFoto}
 
       <Animated.View
         collapsable={false}
@@ -206,6 +213,13 @@ function Dibujo({
           );
         })}
       </Animated.View>
+
+      {/* El cuerpo que se mueve pasa por delante de los arcos; la marca de arriba y lo que dice, por delante de él. */}
+      {mirado && seMueve ? (
+        <CuerpoEnMovimiento token={token} sesionPerdida={sesionPerdida} ejercicio={mirado.nombre} musculos={mirado.musculos} aire={{ costado: 26, arriba: cy - R + 12, abajo: alto - cy - R + 12, radio: R }}>
+          {laFoto}
+        </CuerpoEnMovimiento>
+      ) : null}
 
       <Svg width={ancho} height={alto} style={estilos.capa} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
         <Circle cx={cx} cy={cy - R} r={q} fill={COLOR.fondo} stroke={COLOR.accion} strokeWidth={2.4} />

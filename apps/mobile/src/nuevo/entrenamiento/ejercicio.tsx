@@ -24,7 +24,7 @@ import { Texto } from '../texto';
 import { laUltimaVez, type RegistroDelEjercicio } from './dia';
 import type { AlPerderLaSesion } from './lecturas';
 
-const fichaDe = (fichas: EstadoDeLasFichas, p: PrescripcionConObjetivos) => (fichas.tipo === 'listas' ? fichas.fichas.get(p.exerciseId) : undefined);
+export const fichaDe = (fichas: EstadoDeLasFichas, p: PrescripcionConObjetivos) => (fichas.tipo === 'listas' ? fichas.fichas.get(p.exerciseId) : undefined);
 
 /** La foto de un ejercicio: la de la sesión y, si no vino, la de su ficha. */
 export const fotoDe = (fichas: EstadoDeLasFichas, p: PrescripcionConObjetivos): string | null => p.image?.mediaId ?? fichaDe(fichas, p)?.image?.mediaId ?? null;

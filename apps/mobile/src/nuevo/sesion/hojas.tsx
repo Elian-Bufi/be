@@ -27,6 +27,7 @@ import { TEXTOS_DEL_PULIDO } from '../../textos-del-pulido';
 import { textoDeEstadoDeFila } from '../../textos-del-guardado';
 import { Boton } from '../boton';
 import { Campo, Interruptor } from '../campo';
+import { CreditoDelCuerpo, EjercicioALaVista } from '../cuerpo/a-la-vista';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema, TOQUE } from '../tema';
@@ -259,26 +260,27 @@ export function HojaDeLaTecnica({
   const indicaciones = indicacionesDelProfesional(p, filas);
   return (
     <Hoja visible={visible} titulo={nombre} alCerrar={alCerrar} textoDeCerrar="Cerrar la técnica">
-      <View style={estilos.fotoGrande}>
-        <FotoEnElEscenario token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} diametro={236} rotulo={mediaId ? nombre : null} />
-      </View>
-      {musculos ? (
-        <View style={estilos.musculos}>
-          <DosCuerpos musculos={musculos} alto={132} separacion={8} />
-          <View style={estilos.textos}>
-            <Texto clase="notaFuerte">Trabaja</Texto>
-            <Texto clase="lectura">{musculos.texto}</Texto>
-            {musculos.textoDeLosQueAcompanan ? (
-              <>
-                <Texto clase="notaFuerte">Acompañan</Texto>
-                <Texto clase="lectura" color="tenue">
-                  {musculos.textoDeLosQueAcompanan}
-                </Texto>
-              </>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+      <EjercicioALaVista nombre={nombre} mediaId={mediaId} musculos={musculos} token={token} sesionPerdida={sesionPerdida}>
+        {(yaSeVen) =>
+          musculos ? (
+            <View style={estilos.musculos}>
+              {yaSeVen ? null : <DosCuerpos musculos={musculos} alto={132} separacion={8} />}
+              <View style={estilos.textos}>
+                <Texto clase="notaFuerte">Trabaja</Texto>
+                <Texto clase="lectura">{musculos.texto}</Texto>
+                {musculos.textoDeLosQueAcompanan ? (
+                  <>
+                    <Texto clase="notaFuerte">Acompañan</Texto>
+                    <Texto clase="lectura" color="tenue">
+                      {musculos.textoDeLosQueAcompanan}
+                    </Texto>
+                  </>
+                ) : null}
+              </View>
+            </View>
+          ) : null
+        }
+      </EjercicioALaVista>
       {indicaciones.length > 0 ? (
         <View style={estilos.indicaciones}>
           <Texto clase="notaFuerte" color="senal" accessibilityRole="header">
@@ -308,6 +310,7 @@ export function HojaDeLaTecnica({
           ))}
         </View>
       ) : null}
+      <CreditoDelCuerpo nombre={nombre} />
     </Hoja>
   );
 }
@@ -526,7 +529,7 @@ const estilos = estilosPorTema((C) => ({
   ejercicioActual: { borderColor: C.accion },
   bloque: { gap: 4, paddingTop: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.linea },
 
-  fotoGrande: { alignItems: 'center' },
+
   musculos: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.normal },
   indicaciones: { gap: 4, padding: ESPACIO.medio, borderRadius: 16, borderWidth: 1, borderColor: C.senalBorde, backgroundColor: C.senalVelo },
   consejos: { gap: ESPACIO.chico },

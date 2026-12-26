@@ -21,6 +21,7 @@ import { LETRA } from '../letra';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { descansoCorto, relojALaVista, relojDelDescanso, tamanosDelPanel } from './escena';
+import type { VistaDeLaEscena } from './escenario';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 import { MenosYMas, NumeroGrande } from './numero';
@@ -92,6 +93,7 @@ export function NombreDelEjercicio({
   linea,
   mediaId,
   vista,
+  seMueve,
   alDarVuelta,
   s,
 }: {
@@ -102,7 +104,9 @@ export function NombreDelEjercicio({
   /** «Serie 3 de 4 · 6 a 8 reps · RIR 2». */
   readonly linea: string | null;
   readonly mediaId: string | null;
-  readonly vista: 'foto' | 'musculos';
+  readonly vista: VistaDeLaEscena;
+  /** Si este ejercicio se puede ver en movimiento: la miniatura va y vuelve entre el cuerpo y la foto. */
+  readonly seMueve: boolean;
   readonly alDarVuelta: () => void;
   readonly s: Pick<SesionParaDibujar, 'token' | 'sesionPerdida'>;
 }) {
@@ -130,7 +134,7 @@ export function NombreDelEjercicio({
         ) : null}
       </View>
       {musculos && mediaId ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={vista === 'foto' ? `Ver los músculos que trabaja: ${musculos.texto}` : 'Ver la foto del ejercicio'} onPress={alDarVuelta} style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretado]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={vista !== 'foto' ? 'Ver la foto del ejercicio' : seMueve ? 'Ver el ejercicio en movimiento, con los músculos que trabaja' : `Ver los músculos que trabaja: ${musculos.texto}`} onPress={alDarVuelta} style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretado]}>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
             {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
           </View>

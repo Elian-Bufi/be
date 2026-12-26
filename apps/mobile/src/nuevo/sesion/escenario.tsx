@@ -13,11 +13,15 @@ import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-nativ
 import { useMovimientoReducido } from '../../movimiento-reducido';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
 import { punto, radioDeLaMarca, trazoDelArco } from '../aro/geometria';
+import { CuerpoEnMovimiento } from '../cuerpo/en-movimiento';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
 import { useEsCompu } from '../usar-compu';
 import { arcosDeLasSeries, giroDeLasSeries, radioDelEscenario, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
+
+/** Lo que se ve en el centro: el cuerpo haciendo el ejercicio, su foto, o los músculos. */
+export type VistaDeLaEscena = 'movimiento' | 'foto' | 'musculos';
 
 const COLOR_DEL_ARCO: Readonly<Record<EstadoDelArco, 'entrenamiento2' | 'accion' | 'aro'>> = { hecha: 'entrenamiento2', actual: 'accion', falta: 'aro' };
 
@@ -41,7 +45,7 @@ export function Escenario({
   readonly mediaId: string | null;
   readonly nombre: string;
   readonly musculos: MusculosDelEjercicio | null;
-  readonly vista: 'foto' | 'musculos';
+  readonly vista: VistaDeLaEscena;
   readonly token: string;
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
   /** En pausa: la escena baja la luz. */
@@ -59,7 +63,31 @@ export function Escenario({
   return (
     <View style={[estilos.escena, compu && estilos.enSuColumna]} onLayout={medir}>
       {medida && medida.alto > 0 ? (
-        <Dibujo {...medida} filas={filas} activa={activa} marcas={marcas} apagado={apagado}>
+        <Dibujo
+          {...medida}
+          filas={filas}
+          activa={activa}
+          marcas={marcas}
+          apagado={apagado}
+          cuerpo={
+            vista === 'movimiento'
+              ? (R, cy, centro) => (
+                  <CuerpoEnMovimiento
+                    token={token}
+                    sesionPerdida={sesionPerdida}
+                    ejercicio={nombre}
+                    musculos={musculos}
+                    aire={{ costado: 6, arriba: cy - R + 12, abajo: medida.alto - cy - R + 12, radio: R }}
+                    enPausa={apagado}
+                    descansa={marcas !== null}
+                    seGira
+                  >
+                    {centro}
+                  </CuerpoEnMovimiento>
+                )
+              : null
+          }
+        >
           {(lado) =>
             vista === 'musculos' && musculos ? (
               <DosCuerpos musculos={musculos} alto={Math.round(lado * 0.86)} separacion={Math.round(lado * 0.05)} />
@@ -85,6 +113,7 @@ function Dibujo({
   activa,
   marcas,
   apagado,
+  cuerpo,
   children,
 }: {
   readonly ancho: number;
@@ -93,6 +122,8 @@ function Dibujo({
   readonly activa: number | null;
   readonly marcas: number | null;
   readonly apagado: boolean;
+  /** El cuerpo que se mueve: ocupa toda la escena, con el fondo transparente, y pasa por delante del aro. Recibe lo del centro, para mostrarlo mientras llega. */
+  readonly cuerpo: ((R: number, cy: number, centro: ReactNode) => ReactNode) | null;
   readonly children: (lado: number) => ReactNode;
 }) {
   const reducido = useMovimientoReducido();
@@ -116,6 +147,7 @@ function Dibujo({
   const luz = [partido(COLOR.luz), partido(COLOR.luzMedia), partido(COLOR.luzFin)];
   const arcos = arcosDeLasSeries(filas, activa, R);
   const foto = Math.round(2 * (R - 17));
+  const centro = <View style={[estilos.capa, estilos.centro, { left: cx - foto / 2, top: cy - foto / 2, width: foto, height: foto }]}>{children(foto)}</View>;
   return (
     // Fuera del flujo: si contara para el alto, el escenario ya no podría achicarse cuando el panel necesita más lugar.
     <View style={[estilos.capa, { width: ancho, height: alto }]}>
@@ -130,7 +162,7 @@ function Dibujo({
         <Circle cx={cx} cy={cy} r={R * 1.2} fill="url(#luz-de-la-sesion)" />
       </Svg>
 
-      <View style={[estilos.capa, estilos.centro, { left: cx - foto / 2, top: cy - foto / 2, width: foto, height: foto }, apagado && estilos.apagado]}>{children(foto)}</View>
+      {cuerpo ? null : <View style={[estilos.capa, { width: ancho, height: alto }, apagado && estilos.apagado]}>{centro}</View>}
 
       {marcas === null ? (
         <Animated.View
@@ -164,6 +196,8 @@ function Dibujo({
           })}
         </Svg>
       )}
+
+      {cuerpo ? <View style={[estilos.capa, { width: ancho, height: alto }, apagado && estilos.apagado]}>{cuerpo(R, cy, centro)}</View> : null}
 
       <Svg width={ancho} height={alto} style={estilos.capa} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
         <Circle cx={cx} cy={cy - R} r={q} fill={COLOR.fondo} stroke={COLOR.accion} strokeWidth={2.4} />

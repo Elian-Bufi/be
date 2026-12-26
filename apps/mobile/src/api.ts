@@ -33,6 +33,8 @@ interface ExtraDeBuild {
   commit?: string | null;
   /** UF-08 (DL-169): `BE_AVISOS_DE_PRUEBA` del build; «no» apaga los avisos de prueba fuera de producción (`ambiente.ts`). */
   avisosDePrueba?: string | null;
+  /** `BE_CUERPO_3D` del build: la carpeta con el cuerpo que hace los ejercicios, o nada (`nuevo/cuerpo/movimiento.ts`). */
+  cuerpo3d?: string | null;
 }
 
 /**
@@ -47,6 +49,7 @@ export const extra: ExtraDeBuild = {
   apiBaseUrl: textoONulo(extraCrudo.apiBaseUrl),
   commit: textoONulo(extraCrudo.commit),
   avisosDePrueba: textoONulo(extraCrudo.avisosDePrueba),
+  cuerpo3d: textoONulo(extraCrudo.cuerpo3d),
 };
 
 /**

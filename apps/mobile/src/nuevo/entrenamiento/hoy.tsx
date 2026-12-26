@@ -34,7 +34,8 @@ import { useEsCompu } from '../usar-compu';
 import { comoSeEstaHaciendo, useEjerciciosCambiados } from '../sesion/cambiados';
 import { AccionesDeLaSesion, EnCursoDeOtroDia, type Pendiente } from './acciones';
 import { deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
-import { fotoDe, ListaDeEjercicios, TecnicaDelEjercicio } from './ejercicio';
+import { musculosDe } from '../sesion/musculos';
+import { fichaDe, fotoDe, ListaDeEjercicios, TecnicaDelEjercicio } from './ejercicio';
 import { AroDeLaSesion } from './escena';
 import { useAgenda, useLoEmpezado, useRegistradas, useRegistrosRecientes, useSesionEntera, type Agenda, type AlPerderLaSesion, type EntrenamientoDeHoy } from './lecturas';
 import { HojaDeOtroLado } from './entreno-en-otro-lado';
@@ -227,7 +228,7 @@ function LaSesion({
   const aro =
     ejercicios.length > 0 ? (
       <AroDeLaSesion
-        ejercicios={ejercicios.map((p) => ({ prescriptionId: p.prescriptionId, nombre: p.exerciseName, mediaId: fotoDe(fichas, p) }))}
+        ejercicios={ejercicios.map((p) => ({ prescriptionId: p.prescriptionId, nombre: p.exerciseName, mediaId: fotoDe(fichas, p), musculos: musculosDe(fichaDe(fichas, p)) }))}
         minutos={minutos}
         elegido={elegido}
         alElegir={setMirado}

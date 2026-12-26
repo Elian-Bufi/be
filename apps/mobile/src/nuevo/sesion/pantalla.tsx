@@ -35,7 +35,8 @@ import { FilaDeEjercicios } from './ejercicios';
 import { EsperaDeLaSesionNueva } from './espera';
 import { EstadoDelRegistro, MedicionAbierta } from './envio';
 import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
-import { Escenario } from './escenario';
+import { useSeMueve } from '../cuerpo/en-movimiento';
+import { Escenario, type VistaDeLaEscena } from './escenario';
 import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, TEXTO_DE_LOS_TIEMPOS } from './hojas';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
 import { musculosDe } from './musculos';
@@ -70,7 +71,7 @@ function LaSesion(s: SesionParaDibujar) {
   const compu = useEsCompu();
   const anchoDelPanel = compu ? COMPU.pie : ancho;
   const [hoja, setHoja] = useState<HojaPropia>(null);
-  const [vistaElegida, setVista] = useState<'foto' | 'musculos'>('foto');
+  const [vistaElegida, setVista] = useState<'foto' | 'la-otra' | null>(null);
   const [corrigiendo, setCorrigiendo] = useState<number | null>(null);
   const [sinReloj, setSinReloj] = useState(false);
   const [conNumeros, setConNumeros] = useState<readonly string[]>([]);
@@ -100,8 +101,9 @@ function LaSesion(s: SesionParaDibujar) {
   const mediaId = fotoDe(p);
   const nombre = ejecutado?.nombre ?? p.exerciseName;
   const musculos = musculosDe(exerciseId ? fichas?.get(exerciseId) : undefined);
-  // Sin foto cargada, el escenario muestra los músculos: dicen más que un ícono.
-  const vista = mediaId === null && musculos ? 'musculos' : vistaElegida;
+  // Arranca con el cuerpo haciendo el ejercicio, si está; si no, con la foto. Sin foto cargada, los músculos: dicen más que un ícono.
+  const seMueve = useSeMueve(nombre);
+  const vista: VistaDeLaEscena = seMueve ? (vistaElegida === 'foto' && mediaId !== null ? 'foto' : 'movimiento') : mediaId === null && musculos ? 'musculos' : vistaElegida === 'la-otra' ? 'musculos' : 'foto';
 
   // ─── En qué momento está ───
   const enfocada = s.filaActiva?.setIndex ?? null;
@@ -116,9 +118,9 @@ function LaSesion(s: SesionParaDibujar) {
   const ahora = useAhora(cardioCorre);
   const midiendo = s.reloj.enCurso;
 
-  // Al pasar a otro ejercicio, la escena vuelve a la foto y no queda nada a medio corregir.
+  // Al pasar a otro ejercicio, la escena vuelve a como arranca y no queda nada a medio corregir.
   useEffect(() => {
-    setVista('foto');
+    setVista(null);
     setCorrigiendo(null);
     setHoja(null);
   }, [p.prescriptionId]);
@@ -304,7 +306,7 @@ function LaSesion(s: SesionParaDibujar) {
   );
   const laSerie = (
     <>
-      <NombreDelEjercicio nombre={nombre} enLugarDe={ejecutado ? s.sustitucion.planificado.nombre : null} bloque={bloque} musculos={musculos} linea={linea} mediaId={mediaId} vista={vista} alDarVuelta={() => setVista((v) => (v === 'foto' ? 'musculos' : 'foto'))} s={s} />
+      <NombreDelEjercicio nombre={nombre} enLugarDe={ejecutado ? s.sustitucion.planificado.nombre : null} bloque={bloque} musculos={musculos} linea={linea} mediaId={mediaId} vista={vista} seMueve={seMueve} alDarVuelta={() => setVista(vista === 'foto' ? 'la-otra' : 'foto')} s={s} />
 
       {quieto ? (
         <PanelQuieto texto={momento === 'pausada' ? TEXTOS_DE_LO_QUIETO.enPausa : TEXTOS_DE_LO_QUIETO.sinIniciar}>{momento === 'sin-iniciar' ? <Boton texto={TEXTOS_DE_LO_QUIETO.sinReloj} alto="chico" style={estilos.solo} alTocar={() => setSinReloj(true)} /> : null}</PanelQuieto>
