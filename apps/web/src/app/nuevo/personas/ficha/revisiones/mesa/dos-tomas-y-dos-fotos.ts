@@ -143,7 +143,9 @@ export function porQueYaNoEsta(v: Pick<Hallazgo, 'evidence'>, { tomas, chequeos 
 /** «30 oct y 14 dic». Vacío si no es de dos tomas ni de dos fotos, o si todavía no se sabe. */
 export function losDosDias(v: Pick<Hallazgo, 'evidence'>, { tomas, chequeos }: LoQueHay, hoy: string): string {
   const [t, f] = [lasTomasDe(v), lasFotosDe(v)];
-  const dias = t && tomas ? [t.comparedTakeId, t.currentTakeId].map((id) => tomas.find((x) => x.id === id)?.dia ?? null) : f && chequeos ? losLados(f, chequeos).map((l) => l.dia) : [];
+  // Una toma trae su hora solo cuando hay otra del mismo día: «30 oct y 30 oct» no dice cuál es cuál.
+  if (t && tomas) return [t.comparedTakeId, t.currentTakeId].map((id) => tomas.find((x) => x.id === id)).filter((x) => x !== undefined).map((x) => `${elDiaCorto(x.dia, hoy)}${x.hora ? `, ${x.hora}` : ''}`).join(' y ');
+  const dias = f && chequeos ? losLados(f, chequeos).map((l) => l.dia) : [];
   return dias
     .filter((d) => d !== null)
     .map((d) => elDiaCorto(d, hoy))

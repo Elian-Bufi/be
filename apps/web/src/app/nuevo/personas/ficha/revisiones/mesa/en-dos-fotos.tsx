@@ -14,7 +14,8 @@ import { useLasFotos } from '../../../../datos/fotos-de-chequeo';
 import '../../antropometria/antropometria.css';
 import { DosFotos, useManejo } from '../../antropometria/comparar-fotos';
 import { alCambiarUna, lasPoses, loQueSeCompara } from '../../antropometria/lectura-de-las-fotos';
-import { UnaFoto } from '../../antropometria/una-foto';
+import { LaFiguraSabida, UnaFoto } from '../../antropometria/una-foto';
+import { useFigura } from '../../antropometria/usar-lo-leido';
 import { elDiaCorto } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
 import { conManera, conOtrasFotos, lasFotosDe, losLados, posesDeADos } from './dos-tomas-y-dos-fotos';
@@ -29,6 +30,7 @@ export function EnDosFotos({ id, visto: v, leido, hay, quieto, alCambiar }: { id
   const { foto, reintentar } = useLasFotos(quien.token, quien.id, lados.flatMap((l) => l.foto ?? []), quien.sesionPerdida);
   const [entera, setEntera] = useState(false);
   const manejo = useManejo();
+  const { sabida } = useFigura(hay.evolucion);
   if (!e || !hay.chequeos) return <span className="be-espera be-revisar__espera-chica" aria-hidden="true" />;
   const pose = NOMBRE_DE_LA_POSE[e.pose];
   const estan = lados.every((l) => l.foto !== null);
@@ -36,12 +38,12 @@ export function EnDosFotos({ id, visto: v, leido, hay, quieto, alCambiar }: { id
   const como = e.mode === 'CURTAIN' ? 'cortina' : 'lado';
   const comparo = loQueSeCompara(chequeos, { como, pose: e.pose, antes: e.checkAId, despues: e.checkBId });
   return (
-    <>
+    <LaFiguraSabida.Provider value={sabida}>
       <div className="be-revisar-fotos">
         {lados.map((l, i) => (
           <figure key={i}>
             <div>
-              <UnaFoto foto={l.foto ? foto(l.foto) : { estado: 'retirada' }} que={l.dia ? `${pose}, ${elDiaCorto(l.dia, hoy)}` : pose} reintentar={reintentar} />
+              <UnaFoto foto={l.foto ? foto(l.foto) : { estado: 'retirada' }} pose={e.pose} que={l.dia ? `${pose}, ${elDiaCorto(l.dia, hoy)}` : pose} reintentar={reintentar} />
             </div>
             <figcaption>{l.dia ? elDiaCorto(l.dia, hoy) : 'Sin fecha'}</figcaption>
           </figure>
@@ -83,6 +85,6 @@ export function EnDosFotos({ id, visto: v, leido, hay, quieto, alCambiar }: { id
           </Ventana>
         </div>
       ) : null}
-    </>
+    </LaFiguraSabida.Provider>
   );
 }

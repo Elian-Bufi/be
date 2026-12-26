@@ -9,7 +9,7 @@
 import { COPY_FOTOS_DE_CHEQUEO, type Hallazgo } from '@be/domain';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChequeoDelComparador } from '../../../../../../lib/fotos-de-chequeo';
-import { useLoMedido } from '../../../../datos/antropometria';
+import { useLoMedido, type LoMedido } from '../../../../datos/antropometria';
 import { useLosChequeos } from '../../../../datos/fotos-de-chequeo';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { lasMedidas, lasTomas, type Medida } from '../../antropometria/lectura';
@@ -23,6 +23,8 @@ const SIN_FOTOS: readonly ChequeoDelComparador[] = [];
 
 export interface TomasYFotos extends LoQueHay {
   readonly medidas: readonly Medida[];
+  /** Lo que se leyó de sus medidas, si se leyó: dice con qué figura se la mira. */
+  readonly evolucion: LoMedido['evolucion'] | null;
   /** Lo que no se pudo leer, con cómo reintentar. */
   readonly sinLeer: Readonly<Record<QueDos, { readonly texto: string; readonly reintentar: () => void } | null>>;
   /** Lo que se tocó y se está leyendo. */
@@ -68,5 +70,5 @@ export function useTomasYFotos({ quien, hoy, verAntropometria }: LoLeido, vistos
     else setNoHay(buscando === 'tomas' ? 'Para comparar hacen falta dos tomas registradas.' : chequeos?.length ? COPY_FOTOS_DE_CHEQUEO.informe.faltanDos : COPY_FOTOS_DE_CHEQUEO.comparar.sinCompartir);
   }, [buscando, falloLoQueSeBusca, tomas, medidas, chequeos, hasta, alSumar]);
 
-  return { tomas, medidas, chequeos, sinLeer, buscando, noHay, comparar };
+  return { tomas, medidas, evolucion: m.tipo === 'lista' ? m.valor.evolucion : null, chequeos, sinLeer, buscando, noHay, comparar };
 }

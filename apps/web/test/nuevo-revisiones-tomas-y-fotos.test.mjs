@@ -139,5 +139,9 @@ test('los dos días, dichos como en toda la ficha', () => {
   const t = T.vistoEnTomas(tomas(VIEJA, MEDIA, NUEVA), MEDIDAS, HOY);
   assert.equal(T.losDosDias(t, { tomas: tomas(VIEJA, MEDIA, NUEVA), chequeos: null }, HOY).replaceAll('\u00a0', ' '), '30 oct y 14 dic');
   assert.equal(T.losDosDias(t, { tomas: null, chequeos: null }, HOY), '');
+  // Dos tomas el mismo día: se dicen con la hora.
+  const [maniana, tarde] = [{ ...tomas(MEDIA)[0], hora: '9:10' }, { ...tomas(MEDIA)[0], id: CORTA, hora: '18:40' }];
+  const delDia = { evidence: { kind: 'FIGURE', currentTakeId: CORTA, comparedTakeId: MEDIA, measures: ['peso'] } };
+  assert.equal(T.losDosDias(delDia, { tomas: [maniana, tarde], chequeos: null }, HOY).replaceAll('\u00a0', ' '), '30 oct, 9:10 y 30 oct, 18:40');
   assert.equal(T.losDosDias(T.vistoEnFotos(CHEQUEOS), { tomas: null, chequeos: CHEQUEOS }, HOY).replaceAll('\u00a0', ' '), '1 sept y 10 dic');
 });
