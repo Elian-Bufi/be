@@ -1,0 +1,506 @@
+/*
+ * Las bandas de General: cada una con su lectura a la izquierda y su dibujo a la derecha, sobre las mismas fechas. Las cuentas de cada
+ * dibujo están en `escala.ts`; acá van los colores y los trazos. Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito.
+ */
+.be-banda {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-banda__cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding-block: 0.375rem 0.5rem;
+}
+
+.be-banda__cabeza > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+}
+
+.be-banda__cabeza h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-banda__cabeza h3::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+/* Lo que se elige, más chico que en el resto: son tres por pantalla. */
+.be-banda__cabeza .be-segmento {
+  --alto-control: 1.75rem;
+}
+
+.be-banda__cabeza .be-segmento__opcion {
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.be-banda__cabeza .be-desplegable--chico {
+  min-width: 0;
+  margin: 0;
+}
+
+.be-banda__cabeza > .be-desplegable > .be-desplegable__boton {
+  width: 100%;
+  min-height: 2.125rem;
+  padding-inline: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.be-banda__cabeza > .be-desplegable > .be-desplegable__boton > span:not(.be-foto) {
+  flex: 1 1 auto;
+}
+
+.be-banda__cabeza .be-desplegable__boton > .be-foto {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.5rem;
+}
+
+.be-banda__cabeza .be-desplegable__boton > span:first-child:not(.be-foto) {
+  padding-inline-start: 0.5rem;
+}
+
+/* La nota tiene siempre el lugar de dos renglones: al recorrer los días nada se corre. */
+.be-banda__cabeza > .be-nota {
+  min-height: 2.25rem;
+}
+
+.be-banda__partes ~ .be-nota {
+  min-height: 1.125rem;
+}
+
+.be-banda__cifra {
+  margin: 0;
+  line-height: 2rem;
+  white-space: nowrap;
+}
+
+.be-banda__cifra > b {
+  font: 300 1.75rem/2rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.be-banda__cifra > span {
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-banda__cifra[data-larga] > b,
+.be-banda__cifra[data-falta] > b {
+  font-size: 1.125rem;
+  white-space: normal;
+}
+
+.be-banda__cifra[data-falta] > b {
+  font-weight: 400;
+}
+
+/* Los macros, o las partes del peso: cada una con su color, su valor y de cuánto. */
+.be .be-banda__partes {
+  display: grid;
+  gap: 0.0625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-banda__partes > li:not(:has(button)),
+.be-banda__partes button {
+  display: grid;
+  grid-template-columns: 0.5rem minmax(0, 1fr) auto 3rem;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.be-banda__partes > li:not(:has(button))::before,
+.be-banda__partes button::before {
+  align-self: center;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-banda__partes > li > span {
+  color: var(--tenue);
+}
+
+.be-banda__partes b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-banda__partes small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.be-banda__partes button {
+  width: calc(100% + 0.75rem);
+  min-height: 1.625rem;
+  margin-inline: -0.375rem;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-banda__partes button:hover {
+  background: var(--be-velo);
+}
+
+.be-banda__partes button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-banda__partes button[data-apagada] {
+  color: var(--tenue);
+}
+
+.be-banda__partes button[data-apagada]::before {
+  opacity: 0.4;
+}
+
+/* El peso en partes: el mismo color en tres pasos, de lo que más se mira a lo que queda. */
+.be-banda [data-parte='grasa'] {
+  --tono: color-mix(in srgb, var(--be-antropometria) 34%, var(--be-tinta));
+}
+
+.be-banda [data-parte='musculo'] {
+  --tono: var(--be-antropometria);
+}
+
+.be-banda [data-parte='resto'] {
+  --tono: color-mix(in srgb, var(--be-antropometria) 42%, var(--be-hueco));
+}
+
+/* ─── El dibujo ────────────────────────────────────────────────────────────────────────────── */
+
+.be-banda__lado {
+  position: relative;
+  min-width: 0;
+}
+
+.be-banda__dibujo {
+  position: relative;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.be-banda__dibujo:focus-visible {
+  outline-offset: -2px;
+}
+
+.be-banda__svg {
+  display: block;
+  overflow: visible;
+}
+
+.be-banda__svg--encima {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.be-banda__espera {
+  width: 100%;
+  border-radius: 0;
+}
+
+.be-banda__lado > .be-falla {
+  margin: 0.75rem 0;
+}
+
+.be-banda__sin-nada {
+  display: flex;
+  position: absolute;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  padding: 1.5rem 1rem 0.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: center;
+  inset: 0;
+  pointer-events: none;
+}
+
+.be-banda__sin-nada > p {
+  margin: 0;
+}
+
+.be-banda__sin-nada > .be-boton {
+  pointer-events: auto;
+}
+
+.be-banda__despues {
+  fill: var(--be-hondo);
+}
+
+.be-banda__fecha {
+  stroke: var(--borde);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.be-banda__hoy {
+  stroke: var(--ahora);
+  stroke-width: 2;
+}
+
+.be-banda__cursor {
+  stroke: var(--texto);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.be-banda__cursor[data-fijo] {
+  stroke-width: 1.5;
+  opacity: 1;
+}
+
+.be-banda__guia {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+/* Los números van por encima de los trazos, con el color del fondo alrededor. */
+.be-banda__letra,
+.be-banda__numero,
+.be-banda__adentro {
+  font: 400 0.75rem/1 var(--be-eje);
+}
+
+.be-banda__letra {
+  fill: var(--tenue);
+}
+
+.be-banda__letra--fuerte,
+.be-banda__numero {
+  paint-order: stroke;
+  stroke: var(--fondo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  fill: var(--texto);
+}
+
+.be-banda__numero {
+  font: 600 0.8125rem/1 var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+/* Las revisiones y los planes. */
+.be-banda__revision > circle {
+  fill: var(--fondo);
+  stroke: var(--texto);
+  stroke-width: 1.5;
+}
+
+.be-banda__revision > line {
+  stroke: var(--texto);
+  stroke-width: 1;
+  opacity: 0.28;
+}
+
+.be-banda__plan {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-banda__proxima {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+
+/* Nutrición. */
+.be-banda__distancia {
+  fill: var(--tono);
+  opacity: 0.16;
+}
+
+.be-banda__media {
+  stroke: var(--tono);
+  stroke-width: 3;
+}
+
+.be-banda__objetivo {
+  stroke: var(--texto);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+
+/* Con los tres macros, cada objetivo es de su línea. */
+.be-banda__svg [data-tono]:is([data-tono='proteinas'], [data-tono='carbohidratos'], [data-tono='grasas']) > .be-banda__objetivo {
+  stroke: var(--tono);
+}
+
+.be-banda__dia {
+  fill: var(--tono);
+}
+
+.be-banda__dia[data-estado='parte'] {
+  fill: var(--fondo);
+  stroke: var(--tono);
+  stroke-width: 1.25;
+}
+
+.be-banda__piso {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1.5;
+  stroke-dasharray: 1.5 3;
+}
+
+.be-banda__piso--con {
+  stroke: var(--tono);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+/* Lo que une puntos: entero entre los que siguen, punteado donde falta uno. */
+.be-banda__linea {
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.be-banda__linea[data-hueco] {
+  stroke-width: 1.25;
+  stroke-dasharray: 2 4;
+  opacity: 0.7;
+}
+
+.be-banda__punto {
+  fill: var(--tono);
+  stroke: var(--fondo);
+  stroke-width: 1;
+}
+
+/* Entrenamiento. */
+.be-banda__indicado {
+  fill: var(--tono);
+  opacity: 0.18;
+}
+
+.be-banda__serie {
+  fill: var(--tono);
+}
+
+.be-banda__serie[data-donde='afuera'] {
+  fill: var(--fondo);
+  stroke: var(--tono);
+  stroke-width: 1.5;
+}
+
+.be-banda__contorno {
+  fill: none;
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-banda__hecho {
+  fill: var(--tono);
+}
+
+.be-banda__sesion {
+  fill: var(--tono);
+}
+
+.be-banda__sesion[data-como='con-cambios'] {
+  fill: var(--fondo);
+  stroke: var(--tono);
+  stroke-width: 2;
+}
+
+.be-banda__sesion[data-como='no-realizada'] {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 1.75;
+}
+
+.be-banda__sesion[data-como='sin-registro'] {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 1;
+  stroke-dasharray: 1.5 1.5;
+}
+
+/* Antropometría. */
+.be-banda__cinta {
+  fill: var(--tono);
+  opacity: 0.14;
+}
+
+.be-banda__parte {
+  fill: color-mix(in srgb, var(--tono) 58%, var(--fondo));
+}
+
+.be-banda__parte[data-sin-separar] {
+  stroke: var(--tono);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.be-banda__adentro {
+  fill: var(--texto);
+}
+
+/* Donde está el cursor. */
+.be-banda__aca {
+  fill: var(--tono);
+  stroke: var(--texto);
+  stroke-width: 2;
+}
+
+.be-banda__esta {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.5;
+}
+
+/* Angosto: la lectura arriba y el dibujo debajo, de lado a lado. */
+@container partitura (max-width: 38rem) {
+  .be-banda {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 0.75rem;
+  }
+
+  .be-banda__cabeza {
+    padding-bottom: 0.625rem;
+  }
+
+  .be-banda__cabeza > .be-desplegable {
+    max-width: 22rem;
+  }
+}

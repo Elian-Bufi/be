@@ -1,0 +1,170 @@
+'use client';
+
+/**
+ * Lo que pasó con una persona a lo largo del tiempo: lo que registró de comidas (API-PRJ-01, `NUTRITION_PRESCRIBED_VS_RECORDED`), sus
+ * sesiones con cada serie (API-TRN-21), la agenda y las series por músculo del plan (`TRAINING_PRESCRIBED_VS_RECORDED`), sus tomas
+ * (API-ANT-06) y la línea de tiempo (API-DSH-04).
+ * - **Se lee por trimestres contados desde hoy para atrás.** Pasar de 4 a 12 semanas no pide nada; mirar un año pide lo que falta, con
+ *   lo que ya está a la vista. La API da hasta 92 días de sesiones y de tomas por vez, y cada lectura queda registrada.
+ * - **Un trimestre que no se pudo leer no tapa a los demás:** se dice cuál falta y se reintenta ese.
+ * - **Se olvida al salir de la ficha** (`olvidarElSeguimiento`) y al cerrar la sesión.
+ */
+import {
+  type ContextoDeRevisionDeEntrenamientoResponse,
+  type EntradaDeLineaDeTiempo,
+  type EvolucionResponse,
+  type MetricaNutricional,
+  type ResultadoDeEntrenamientoIndicadoYRegistrado,
+  type ResultadoDeProyeccionNutricional,
+} from '@be/domain';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
+import { api, type Resultado } from '../../../lib/api';
+import { sumarDias } from '../../../lib/fecha-en-palabras';
+import type { DeQuien } from './contexto';
+import type { EnElEstante, Estante, Terminada } from './estante';
+import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+
+export interface Tramo {
+  readonly desde: string;
+  readonly hasta: string;
+}
+export const DIAS_DEL_TRAMO = 92;
+/** Los trimestres que tocan esas fechas, del más viejo al más nuevo. Siempre los mismos: cambiar las fechas reusa lo leído. */
+export function tramosDe({ desde, hasta }: Tramo, hoy: string): Tramo[] {
+  const tramos: Tramo[] = [];
+  for (let fin = hoy; fin >= desde && tramos.length < 40; fin = sumarDias(fin, -DIAS_DEL_TRAMO)) {
+    const inicio = sumarDias(fin, 1 - DIAS_DEL_TRAMO);
+    if (inicio <= hasta) tramos.unshift({ desde: inicio, hasta: fin });
+  }
+  return tramos;
+}
+
+/** Lo leído de varios trimestres: lo que ya está, lo que falta y lo que no se pudo. */
+export interface PorTramos<V> {
+  readonly tramos: readonly { readonly tramo: Tramo; readonly valor: V }[];
+  /** Todavía viaja alguno. */
+  readonly leyendo: boolean;
+  /** Por qué no se pudieron leer algunos, y cuáles. */
+  readonly falla: { readonly motivo: PorQueNo; readonly tramos: readonly Tramo[] } | null;
+  /** Se volvió a leer y no se pudo: alguno es de antes. */
+  readonly sinActualizar: boolean;
+  readonly reintentar: () => void;
+}
+
+const nutricion = estanteDeLaApi<ResultadoDeProyeccionNutricional | null>(2);
+const sesiones = estanteDeLaApi<ContextoDeRevisionDeEntrenamientoResponse['data']>(2);
+const agenda = estanteDeLaApi<ResultadoDeEntrenamientoIndicadoYRegistrado | null>(2);
+const tomas = estanteDeLaApi<EvolucionResponse['data']>(2);
+const linea = estanteDeLaApi<LaLinea>(2);
+
+export function olvidarElSeguimiento(): void {
+  for (const e of [nutricion, sesiones, agenda, tomas, linea]) e.olvidar();
+}
+alSalirDeLaSesion(olvidarElSeguimiento);
+
+function terminada<D, V>(r: Resultado<D>, sesionPerdida: SesionPerdida, sacar: (datos: D) => V): Terminada<V, PorQueNo> | null {
+  if (sesionPerdida(r)) return null;
+  return r.ok ? { tipo: 'lista', valor: sacar(r.datos) } : { tipo: 'falla', motivo: porQueNo(r) };
+}
+
+/** Sin trimestres (todavía no hace falta), no pide nada. `vuelta`: cuando sube, se vuelve a leer con lo anterior a la vista. */
+function usePorTramos<V>(estante: Estante<V, PorQueNo>, clave: string, tramos: readonly Tramo[], leer: (t: Tramo) => Promise<Terminada<V, PorQueNo> | null>, vuelta: number): PorTramos<V> {
+  const de = useCallback((t: Tramo) => `${clave}|${t.desde}`, [clave]);
+  const ultima = useRef<readonly (EnElEstante<V, PorQueNo> | undefined)[]>([]);
+  const leidos = useSyncExternalStore(
+    estante.suscribir,
+    () => {
+      const ahora = tramos.map((t) => estante.ver(de(t)));
+      if (ahora.length !== ultima.current.length || ahora.some((x, i) => x !== ultima.current[i])) ultima.current = ahora;
+      return ultima.current;
+    },
+    () => ultima.current,
+  );
+  const antes = useRef(vuelta);
+  useEffect(() => {
+    const como = antes.current === vuelta ? 'si-falta' : 'de-nuevo';
+    antes.current = vuelta;
+    // Del más nuevo al más viejo: es lo que se mira primero.
+    for (const t of [...tramos].reverse()) estante.pedir(de(t), () => leer(t), como);
+  }, [estante, tramos, de, leer, vuelta]);
+  return useMemo(() => {
+    const con = tramos.map((tramo, i) => ({ tramo, lectura: leidos[i] }));
+    const fallas = con.flatMap(({ tramo, lectura }) => (lectura?.tipo === 'falla' ? [{ tramo, motivo: lectura.motivo }] : []));
+    return {
+      tramos: con.flatMap(({ tramo, lectura }) => (lectura?.tipo === 'lista' ? [{ tramo, valor: lectura.valor }] : [])),
+      leyendo: con.some(({ lectura }) => !lectura || lectura.tipo === 'cargando'),
+      falla: fallas.length > 0 ? { motivo: fallas[0].motivo, tramos: fallas.map((f) => f.tramo) } : null,
+      sinActualizar: con.some(({ lectura }) => lectura?.tipo === 'lista' && lectura.sinActualizar !== undefined),
+      reintentar: () => {
+        for (const { tramo, lectura } of con) if (lectura?.tipo === 'falla' || (lectura?.tipo === 'lista' && lectura.sinActualizar !== undefined)) estante.pedir(de(tramo), () => leer(tramo), 'de-nuevo');
+      },
+    };
+  }, [estante, tramos, leidos, de, leer]);
+}
+
+const NINGUNO: readonly Tramo[] = [];
+
+/** Lo registrado de cada día en una medida: calorías o un macro. */
+export function useLoQueComio({ token, id, sesionPerdida }: DeQuien, metrica: Exclude<MetricaNutricional, 'RECORDS' | 'FIBER'>, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(
+    async (t: Tramo) =>
+      terminada(await api.proyeccion(token, id, 'NUTRITION_PRESCRIBED_VS_RECORDED', { periodStart: t.desde, periodEnd: t.hasta, metric: metrica, grain: 'DAY' }), sesionPerdida, (d) =>
+        d.data.result?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? d.data.result : null,
+      ),
+    [token, id, sesionPerdida, metrica],
+  );
+  return usePorTramos(nutricion, `${id}|${metrica}`, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Sus sesiones, con cada serie y lo que indicaba el plan que regía ese día. */
+export function useSusSesiones({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(async (t: Tramo) => terminada(await api.contextoDeRevisionDeEntrenamiento(token, id, { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => d.data), [token, id, sesionPerdida]);
+  return usePorTramos(sesiones, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Los días que preveía el plan y las series por semana que indica para cada músculo. */
+export function useLaAgenda({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(
+    async (t: Tramo) =>
+      terminada(await api.proyeccion(token, id, 'TRAINING_PRESCRIBED_VS_RECORDED', { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => (d.data.result?.kind === 'TRAINING_PRESCRIBED_VS_RECORDED' ? d.data.result : null)),
+    [token, id, sesionPerdida],
+  );
+  return usePorTramos(agenda, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Todas las medidas de sus tomas, con el método y el protocolo de cada una. */
+export function useSusTomas({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(async (t: Tramo) => terminada(await api.evolucionAntropometrica(token, id, { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => d.data), [token, id, sesionPerdida]);
+  return usePorTramos(tomas, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+// ─── La línea de tiempo ───────────────────────────────────────────────────────────────────────
+
+export interface LaLinea {
+  readonly entradas: readonly EntradaDeLineaDeTiempo[];
+  /** Cuántas hay de esas en esas fechas: pueden ser más que las leídas. */
+  readonly total: number;
+}
+/** Lo más que da la API de una vez. */
+const DE_LA_LINEA = 50;
+
+/** Lo que pasó en esas fechas, lo más nuevo primero. `tipos: null`, de todo. */
+export function useLaLinea({ token, id, sesionPerdida }: DeQuien, { desde, hasta }: Tramo, tipos: string | null, vuelta: number) {
+  const leer = useCallback(
+    async () =>
+      terminada(await api.lineaDeTiempo(token, id, { periodStart: desde, periodEnd: hasta, ...(tipos ? { type: tipos } : {}), counts: 'matching', limit: String(DE_LA_LINEA) }), sesionPerdida, (d) => ({
+        entradas: d.data.entries,
+        total: d.data.totalMatching,
+      })),
+    [token, id, sesionPerdida, desde, hasta, tipos],
+  );
+  const de = useDelEstante(linea, `${id}|${desde}|${hasta}|${tipos ?? ''}`, leer);
+  const antes = useRef(vuelta);
+  const { releer } = de;
+  useEffect(() => {
+    if (antes.current !== vuelta) releer(true);
+    antes.current = vuelta;
+  }, [vuelta, releer]);
+  return de;
+}

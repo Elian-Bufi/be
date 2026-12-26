@@ -23,6 +23,7 @@ import { ProveedorDeCitas } from '../../../pro/advisees/contexto/citas';
 import { armarElDirectorio } from '../../../pro/directorio';
 import { olvidarElContexto } from '../../datos/contexto';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
+import { olvidarElSeguimiento } from '../../datos/seguimiento';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { SE_ABRE_EN_LA_ANTERIOR } from '../../marco/secciones';
 import { Aviso, useAviso } from '../../piezas/aviso';
@@ -87,7 +88,13 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const abrirElContexto = contexto.abrir;
   const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
   // Lo de una persona no espera en la pestaña cuando se pasa a otra.
-  useEffect(() => olvidarElContexto, []);
+  useEffect(
+    () => () => {
+      olvidarElContexto();
+      olvidarElSeguimiento();
+    },
+    [],
+  );
 
   const ficha = useMemo<FichaAbierta | null>(() => {
     if (!persona || !leido) return null;

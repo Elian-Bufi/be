@@ -1,0 +1,313 @@
+/**
+ * General, en la ficha nueva (`app/nuevo/personas/ficha/general`): qué fechas y qué bandas dice la dirección, las cuentas de los dibujos,
+ * qué se lee de cada banda en esas fechas y en un día, y los hechos de la frase, del riel, de lo abierto y de lo último.
+ */
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const aqui = dirname(fileURLToPath(import.meta.url));
+register(
+  'data:text/javascript,' +
+    encodeURIComponent(`
+      const DOMINIO = ${JSON.stringify(pathToFileURL(resolve(aqui, '../../../packages/domain/dist/index.js')).href)};
+      export async function resolve(s, c, n) {
+        if (s === '@be/domain') return { url: DOMINIO, shortCircuit: true };
+        try {
+          return await n(s, c);
+        } catch (e) {
+          if (s.startsWith('.') && !s.endsWith('.ts')) return n(s + '.ts', c);
+          throw e;
+        }
+      }`),
+);
+const G = '../src/app/nuevo/personas/ficha/general';
+const { bandasQueSeVen, claveDe, elPrimerDia, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe } = await import(`${G}/mirada.ts`);
+const { altoDe, diaEn, ejeDe, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
+const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
+const entrenamiento = await import(`${G}/entrenamiento.ts`);
+const { cambioDe, cambioEnPalabras, loQueMasSeMovio, medidasDelCuerpo, pesoEnPartes, tomasDe } = await import(`${G}/antropometria.ts`);
+const hechos = await import(`${G}/hechos.ts`);
+const leer = await import(`${G}/leer.ts`);
+
+const HOY = '2026-12-25'; // viernes
+const UN_ID = '11111111-1111-4111-8111-111111111111';
+const params = (texto) => new URLSearchParams(texto);
+const sinEspacioDuro = (t) => t.replaceAll('\u00a0', ' ');
+
+describe('General: qué se mira va en la dirección', () => {
+  it('sin nada, son las doce semanas enteras de antes y la que va, con una banda por área', () => {
+    const m = leerMirada(params(`id=${UN_ID}`));
+    assert.deepEqual(rangoDe(m.periodo, HOY), { desde: '2026-09-28', hasta: HOY });
+    assert.equal(m.bandas, null);
+    assert.deepEqual(bandasQueSeVen(m.bandas, ['nutricion', 'antropometria']).map(claveDe), ['n.kcal', 'a.kilos']);
+  });
+  it('lo que se eligió vuelve igual', () => {
+    const m = { id: UN_ID, periodo: { tipo: 'fechas', desde: '2026-07-01', hasta: '2026-09-30' }, bandas: [muestraDe('n.macros'), muestraDe(`e.rir.${UN_ID}`), muestraDe('e.m.cuadriceps'), muestraDe('a.m.perimetro-cintura')], dia: '2026-08-02' };
+    assert.deepEqual(leerMirada(params(hrefDeLaMirada(m).split('?')[1])), m);
+  });
+  it('lo que no se entiende se ignora: la página abre igual', () => {
+    const m = leerMirada(params(`id=${UN_ID}&sem=99&desde=2026-13-40&hasta=x&bandas=n.kcal,zzz,e.m.cola,a.m.<b>,e.carga.a.b&dia=ayer`));
+    assert.deepEqual(m.periodo, { tipo: 'semanas', semanas: 12 });
+    assert.deepEqual(m.bandas.map(claveDe), ['n.kcal']);
+    assert.equal(m.dia, null);
+  });
+  it('unas fechas dadas vuelta, que no llegaron o de hace mucho, se acomodan', () => {
+    assert.deepEqual(leerMirada(params('desde=2026-09-30&hasta=2026-07-01')).periodo, { tipo: 'semanas', semanas: 12 });
+    assert.equal(rangoDe({ tipo: 'fechas', desde: '2026-12-01', hasta: '2027-03-01' }, HOY).hasta, HOY);
+    assert.equal(rangoDe({ tipo: 'fechas', desde: '2001-01-01', hasta: HOY }, HOY).desde, elPrimerDia(HOY));
+    assert.deepEqual(rangoDe({ tipo: 'fechas', desde: '2027-02-01', hasta: '2027-03-01' }, HOY), rangoDe({ tipo: 'semanas', semanas: 12 }, HOY));
+  });
+  it('las bandas de un área que no se ve no van; si no queda ninguna, las de siempre', () => {
+    assert.deepEqual(bandasQueSeVen([muestraDe('n.kcal'), muestraDe('e.todos')], ['entrenamiento']).map(claveDe), ['e.todos']);
+    assert.deepEqual(bandasQueSeVen([muestraDe('n.kcal')], ['entrenamiento']).map(claveDe), ['e.carga']);
+  });
+  it('tocar un músculo lleva a él la primera banda de su área, y las demás quedan', () => {
+    const otras = enLaBandaDelArea(lasDeSiempre(['nutricion', 'entrenamiento', 'antropometria']), muestraDe('e.m.gluteos'));
+    assert.deepEqual(otras.map(claveDe), ['n.kcal', 'e.m.gluteos', 'a.kilos']);
+  });
+});
+
+describe('General: las cuentas de los dibujos', () => {
+  const rango = { desde: '2026-12-01', hasta: HOY };
+  it('el puntero cae en el día que está debajo, sin pasarse de lo que ya pasó', () => {
+    const e = ejeDe(rango, HOY, 580, true);
+    assert.equal(e.fin, '2026-12-29');
+    for (const d of ['2026-12-01', '2026-12-14', HOY]) assert.equal(diaEn(e, enX(e, d)), d);
+    assert.equal(diaEn(e, 579), HOY);
+    assert.equal(diaEn(e, -20), rango.desde);
+  });
+  it('en unas fechas que terminaron no va nada después', () => assert.equal(ejeDe({ desde: '2026-07-01', hasta: '2026-07-31' }, HOY, 500, true).fin, '2026-07-31'));
+  it('con el teclado se empieza por una punta y no se sale', () => {
+    assert.equal(moverElDia(rango, null, -1), HOY);
+    assert.equal(moverElDia(rango, null, 1), rango.desde);
+    assert.equal(moverElDia(rango, HOY, 7), HOY);
+    assert.equal(moverElDia(rango, '2026-12-10', -7), '2026-12-03');
+  });
+  it('las marcas no se pisan entre ellas ni pisan a hoy, y de lejos son los meses', () => {
+    const cerca = ejeDe({ desde: '2026-09-28', hasta: HOY }, HOY, 560, true);
+    const marcas = marcasDelTiempo(cerca, HOY, 12);
+    for (const [i, m] of marcas.entries()) if (i > 0) assert.ok(enX(cerca, m.dia) - enX(cerca, marcas[i - 1].dia) > 55, m.texto);
+    assert.ok(enX(cerca, HOY) - enX(cerca, marcas.at(-1).dia) > 55);
+    const lejos = marcasDelTiempo(ejeDe({ desde: '2025-12-26', hasta: HOY }, HOY, 560, true), HOY, 12);
+    assert.ok(lejos.every((m) => /^[a-z]+( 2026)?$/.test(m.texto)), JSON.stringify(lejos));
+  });
+  it('un valor solo va al medio, y con columnas se arranca en cero', () => {
+    const uno = altoDe([50], 0, 100);
+    assert.equal(enY(uno, 50), 50);
+    const barras = altoDe([4, 8], 0, 100, true);
+    assert.equal(enY(barras, 0), 100);
+  });
+  it('los rótulos que se pisan se separan sin salirse', () => {
+    const [a, b, c] = sinPisarse([95, 96, 20], 14, 10, 100);
+    assert.ok(Math.abs(a - b) >= 14 && b <= 100 && c === 20);
+  });
+});
+
+const punto = (date, value, mas = {}) => ({ date, value, quality: 'COMPLETE', partialBucket: false, missing: [], coverage: null, ...mas });
+const proyeccion = (points, objectiveSteps = [], planVersions = []) => ({ recorded: { points }, prescribed: { objectiveSteps }, planVersions });
+const LA_SEMANA = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
+
+describe('General: lo que comió', () => {
+  const pasos = [
+    { objectiveVersionId: 'o1', from: '2026-06-01', to: '2026-12-16', amount: { value: 2000 } },
+    { objectiveVersionId: 'o2', from: '2026-12-16', to: null, amount: { value: 1800 } },
+  ];
+  const lo = juntarLoComido([proyeccion([], [{ ...pasos[0], from: '2026-06-01' }]), null, proyeccion([...LA_SEMANA.map((d, i) => punto(d, 1900 + i * 10)), punto(HOY, 300, { quality: 'PARTIAL', partialBucket: true })], pasos)]);
+  it('hoy no entra en la media: sigue en curso', () => {
+    const r = resumenDe(lo, { desde: '2026-12-14', hasta: HOY }, HOY);
+    assert.deepEqual(r, { media: 1920, enteros: 5, conRegistro: 5, dias: 11 });
+  });
+  it('con menos de cuatro días no hay media, y se dice', () => {
+    const pocas = juntarLoComido([proyeccion(LA_SEMANA.slice(0, 3).map((d) => punto(d, 1900)))]);
+    assert.equal(semanasDe(pocas, 'kcal', { desde: '2026-12-14', hasta: '2026-12-20' }, HOY)[0].valor, null);
+    const l = leer.leerLoComido(pocas, 'kcal', { desde: '2026-12-14', hasta: '2026-12-20' }, HOY, null);
+    assert.equal(l.cifra, 'Sin media');
+    assert.equal(l.nota, 'hacen falta 4 días completos; registró 3 de 7');
+  });
+  it('el día en que cambió el objetivo rige el nuevo, y los tramos no se pisan', () => {
+    assert.equal(objetivoDe(lo, '2026-12-15'), 2000);
+    assert.equal(objetivoDe(lo, '2026-12-16'), 1800);
+    assert.deepEqual(objetivosEn(lo, { desde: '2026-12-01', hasta: HOY }).map((o) => [o.desde, o.hasta, o.valor]), [
+      ['2026-12-01', '2026-12-16', 2000],
+      ['2026-12-16', HOY, 1800],
+    ]);
+  });
+  it('un subtotal dice qué falta y no entra en la media', () => {
+    const conUno = juntarLoComido([proyeccion([punto('2026-12-14', 900, { quality: 'PARTIAL', missing: [{ reason: 'COMIDA_DEL_PLAN_SIN_REGISTRO', count: 1 }] })])]);
+    assert.equal(leer.leerLoComido(conUno, 'kcal', { desde: '2026-12-14', hasta: HOY }, HOY, '2026-12-14').nota, 'subtotal: 1 comida del plan sin registro');
+    assert.equal(resumenDe(conUno, { desde: '2026-12-14', hasta: HOY }, HOY).enteros, 0);
+  });
+  it('un día sin comidas lo dice con palabras, nunca con un cero', () => {
+    const l = leer.leerLoComido(lo, 'kcal', { desde: '2026-12-01', hasta: HOY }, HOY, '2026-12-20');
+    assert.deepEqual([l.cifra, l.esNumero], ['Sin comidas', false]);
+    assert.equal(leer.leerLoComido(lo, 'kcal', { desde: '2026-12-01', hasta: HOY }, HOY, HOY).nota, 'hoy, hasta ahora; objetivo 1.800');
+  });
+});
+
+const serie = (setIndex, valor, completedRepetitions, rir = null, unit = 'kg') => ({ setIndex, recordedAs: null, fieldOrigins: null, load: valor === null ? null : { value: valor, unit }, completedRepetitions, rir, restSeconds: null });
+const indicada = (setIndex, repetitions) => ({ setIndex, type: 'EFFECTIVE', repetitions, load: null, restSeconds: null });
+const ejecucion = (date, ejercicios, condicion = 'COMPLETED', label = 'Día 1') => ({
+  executionId: `x-${date}-${label}`,
+  date,
+  effectiveView: { kind: 'ORIGINAL' },
+  rectification: null,
+  original: { sessionCondition: condicion, exercises: ejercicios.map((e, i) => ({ prescriptionId: `p${i}`, performedExerciseVersionId: `v-${e.id}`, performedExerciseName: e.nombre, substituted: false, sets: e.sets })) },
+  plannedSession: { label, prescriptions: ejercicios.map((e, i) => ({ prescriptionId: `p${i}`, exerciseId: e.id, exerciseVersionId: `v-${e.id}`, intensity: { criterion: 'RIR', target: { value: 2 } }, sets: e.indicadas ?? [] })) },
+});
+const sentadilla = (carga, reps = 8) => ({ id: 'sent', nombre: 'Sentadilla', sets: [serie(1, carga, reps, 2), serie(2, carga, reps, 1)], indicadas: [indicada(1, { min: 6, max: 10 }), indicada(2, { min: 6, max: 10 }), indicada(3, { min: 6, max: 10 })] });
+const plancha = { id: 'plan', nombre: 'Plancha', sets: [serie(1, null, 12)], indicadas: [indicada(1, { value: 12 })] };
+
+describe('General: lo que entrenó', () => {
+  const { ejerciciosDe, sesionesDe } = entrenamiento;
+  const zonas = new Map([
+    ['sent', [{ zoneId: 'cuadriceps', role: 'PRIMARY' }, { zoneId: 'gluteos', role: 'SECONDARY' }]],
+    ['plan', [{ zoneId: 'recto-abdominal', role: 'PRIMARY' }]],
+  ]);
+  const sesiones = sesionesDe([ejecucion('2026-12-07', [sentadilla(50), plancha]), ejecucion('2026-12-14', [sentadilla(52.5)]), ejecucion('2026-12-16', [], 'NOT_COMPLETED', 'Día 2')]);
+  const rango = { desde: '2026-12-07', hasta: HOY };
+  const sinPlan = () => null;
+  const trabajo = (q) => leer.elTrabajo(sesiones, rango, q, zonas, sinPlan);
+  it('primero, los que llevan carga', () => assert.deepEqual(ejerciciosDe(sesiones).map((e) => [e.nombre, e.sesiones]), [['Sentadilla', 2], ['Plancha', 1]]));
+  it('la carga dice la última, de dónde venía y en cuántas sesiones', () => {
+    const q = { que: 'carga', ejercicio: 'sent' };
+    const l = leer.leerElTrabajo(q, trabajo(q), zonas, null);
+    assert.equal(leer.dicha(l), '52,5 kg, la última vez; empezó en 50 kg; en 2 sesiones');
+    assert.match(leer.leerElTrabajo(q, trabajo(q), zonas, '2026-12-14').nota, /^Día 1; la de más carga, 52,5 kg × 8, RIR 2; 2 series$/);
+  });
+  it('una sesión que no se hizo se dice, y no cuenta como hecha', () => {
+    const q = { que: 'todos' };
+    assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, '2026-12-16')), 'Día 2, no la realizó');
+    assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, null)), '5 series, 7 indicadas; en 2 sesiones');
+    assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, '2026-12-20')), 'Sin sesión, ese día no registró ninguna');
+  });
+  it('en un músculo que acompaña, cada serie vale media', () => {
+    const q = { que: 'musculo', zona: 'gluteos' };
+    assert.equal(leer.leerElTrabajo(q, trabajo(q), zonas, null).cifra, '1');
+    assert.equal(leer.leerElTrabajo(q, trabajo(q), zonas, null).nota, 'promedio de 2 semanas con sesiones');
+  });
+  it('las repeticiones quedan adentro o afuera de lo indicado, sin calificar', () => {
+    const q = { que: 'reps', ejercicio: 'sent' };
+    const t = trabajo(q);
+    assert.deepEqual(t.dibujo.puntos.map((p) => entrenamiento.dondeQuedo(p)), ['adentro', 'adentro', 'adentro', 'adentro']);
+    assert.equal(leer.dicha(leer.leerElTrabajo(q, t, zonas, null)), '8 repeticiones, indicado, 6 a 10; 4 series');
+  });
+  it('de lo previsto que ya pasó, va al pie solo lo que no tiene registro', () => {
+    const previstas = [{ date: '2026-12-14', resolvedBy: { executionId: 'x' } }, { date: '2026-12-18', resolvedBy: null }, { date: HOY, resolvedBy: null }];
+    assert.deepEqual(leer.alPie(sesiones, previstas, rango, HOY).filter((p) => p.como === 'sin-registro'), [{ dia: '2026-12-18', como: 'sin-registro' }]);
+  });
+  it('las series que indica el plan para un músculo son las del plan de esa fecha', () => {
+    const indica = leer.indicadasPorSemana([{ planVersions: [{ planVersionId: 'v1', label: 'v1', from: '2026-06-01', to: '2026-11-01', activatedAt: '' }, { planVersionId: 'v2', label: 'v2', from: '2026-11-01', to: null, activatedAt: '' }], setsByZone: { prescribed: { planVersionId: 'v2', zones: [{ zoneId: 'cuadriceps', sets: 12 }] } } }]);
+    assert.equal(indica('2026-12-01', 'cuadriceps'), 12);
+    assert.equal(indica('2026-12-01', 'gemelos'), 0);
+    assert.equal(indica('2026-07-01', 'cuadriceps'), null);
+  });
+});
+
+const observacion = (metricCode, unidad, valores) => ({
+  metricCode,
+  comparability: { groups: [{ comparabilityGroup: 'g', protocolVersionId: 'p', methodVersionId: 'm', unit: unidad }] },
+  series: valores.map(([dia, value, grupo = 'g'], i) => ({ sourceId: `${metricCode}-${dia}`, sourceEvaluationId: `t-${dia}`, occurredAt: `${dia}T15:00:00.000Z`, recordedAt: `${dia}T15:00:00.000Z`, value, unit: unidad, dataClass: 'MEASURED', comparabilityGroup: grupo, correctionState: 'NONE', orden: i })),
+});
+const respuesta = (metrics) => ({ timeZone: 'America/Argentina/Buenos_Aires', period: { timeZone: 'America/Argentina/Buenos_Aires' }, metrics, partialView: false });
+
+describe('General: sus tomas', () => {
+  const tomas = tomasDe([
+    respuesta([
+      observacion('peso', 'kg', [['2026-10-18', 63.6], ['2026-12-11', 62.4]]),
+      observacion('masa-grasa-durnin-womersley', 'kg', [['2026-10-18', 19], ['2026-12-11', 18.4]]),
+      observacion('masa-muscular-cuatro-componentes', 'kg', [['2026-10-18', 22.8], ['2026-12-11', 22.6]]),
+      observacion('perimetro-cintura', 'cm', [['2026-10-18', 80], ['2026-12-11', 74]]),
+      observacion('perimetro-cadera', 'cm', [['2026-10-18', 98], ['2026-12-11', 98]]),
+    ]),
+  ]);
+  it('el resto es lo que queda del peso', () => {
+    const p = pesoEnPartes(tomas);
+    assert.deepEqual(p.tomas.map((t) => Number(t.resto.toFixed(1))), [21.8, 21.4]);
+    assert.equal(p.musculo, 'masa-muscular-cuatro-componentes');
+  });
+  it('sin con qué separar el peso, no se separa', () => assert.equal(pesoEnPartes(tomasDe([respuesta([observacion('peso', 'kg', [['2026-10-18', 63.6]])])])), null));
+  it('el cambio va de la primera comparable a la última', () => {
+    assert.equal(cambioDe(tomas, 'perimetro-cintura').cambio, -6);
+    assert.equal(cambioEnPalabras(-6), '−6');
+    assert.equal(cambioEnPalabras(0.04), 'igual');
+    assert.equal(cambioDe(tomas.slice(1), 'peso'), null);
+  });
+  it('al costado del cuerpo van las de la última toma hasta ese día', () => {
+    assert.deepEqual(medidasDelCuerpo(tomas, '2026-11-01').map((m) => [m.nombre, m.valor.valor, m.cambio]), [['Cintura', 80, null], ['Cadera', 98, null]]);
+    assert.equal(medidasDelCuerpo(tomas, HOY)[0].cambio, -6);
+    assert.deepEqual(medidasDelCuerpo(tomas, '2026-01-01'), []);
+  });
+  it('lo que más se movió es en proporción, y lo que quedó igual no va', () => assert.deepEqual(loQueMasSeMovio(tomas, { desde: '2026-09-28', hasta: HOY }, 5).map((m) => m.codigo), ['perimetro-cintura', 'peso']));
+  it('en un día vale la última hasta ahí', () => {
+    assert.equal(leer.leerUnaMedida(tomas, 'perimetro-cintura', HOY, '2026-12-01').lectura.cifra, '80');
+    assert.equal(leer.leerUnaMedida(tomas, 'perimetro-cintura', HOY, '2026-10-01').lectura.cifra, 'Sin toma');
+  });
+});
+
+const entrada = (eventType, occurredDate, mas = {}) => ({ timelineEntryId: `${eventType}-${occurredDate}-${mas.title ?? ''}`, domain: eventType.startsWith('ANTHRO') ? 'ANTHROPOMETRY' : /^(TRAINING)/.test(eventType) ? 'TRAINING' : 'NUTRITION', eventType, state: 'EFFECTIVE', source: { type: 'x', id: `s-${occurredDate}` }, occurredDate, occurredAt: `${occurredDate}T12:00:00.000Z`, recordedAt: `${occurredDate}T12:00:00.000Z`, title: '', details: [], ...mas });
+const pendiente = (que, area, dias = null) => ({ que, area, dia: null, dias, revisionId: que === 'sin-aplicar' ? `r-${area}` : null });
+
+describe('General: los hechos', () => {
+  const { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loAbierto, loUltimo, marcasDe, revisionesDe } = hechos;
+  const revisiones = revisionesDe([entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: 'b' }), entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: 'a' }), entrada('TRAINING_REVIEW_RECORDED', '2026-12-14'), entrada('TRAINING_REVIEW_RECORDED', '2026-10-05'), entrada('NUTRITION_REVIEW_RECORDED', '2026-08-01', { state: 'ANNULLED' })]);
+  const dicha = (p) => sinEspacioDuro(laFrase({ hoy: HOY, comidas: null, sesiones: null, toma: null, pendientes: [], proxima: null, ...p }).map((t) => t.texto).join(''));
+  const n = desdeCuando('nutricion', HOY, revisiones, null);
+
+  it('dos revisiones del mismo día se marcan una vez, y una anulada no se marca', () => assert.deepEqual(revisiones.map((r) => [r.area, r.dia]), [['nutricion', '2026-12-14'], ['entrenamiento', '2026-12-14'], ['entrenamiento', '2026-10-05']]));
+  it('cuenta desde el día siguiente a la revisión; si fue ayer o hace mucho, las últimas cuatro semanas', () => {
+    assert.deepEqual(n, { desde: '2026-12-15', como: 'revision', dia: '2026-12-14' });
+    assert.equal(desdeCuando('nutricion', HOY, [{ id: 'x', area: 'nutricion', dia: '2026-12-24' }], null).como, 'semanas');
+    assert.equal(desdeCuando('nutricion', HOY, [{ id: 'x', area: 'nutricion', dia: '2026-01-24' }], null).desde, '2026-11-27');
+    assert.equal(desdeCuando('nutricion', HOY, [], '2026-12-10').como, 'empezo');
+  });
+  it('la frase cuenta hechos con su base', () => {
+    assert.equal(dicha({ comidas: { desde: n, con: 5, de: 10 }, sesiones: { desde: n, hechas: 3 }, pendientes: [pendiente('vencida', 'entrenamiento', 4)] }), 'Desde la revisión del 14 de diciembre registró comidas 5 de 10 días e hizo 3 sesiones. La de Entrenamiento venció hace 4 días.');
+    assert.equal(dicha({ comidas: { desde: n, con: 0, de: 10 }, sesiones: { desde: n, hechas: 0 }, pendientes: [pendiente('sin-aplicar', 'nutricion'), pendiente('sin-aplicar', 'entrenamiento')] }), 'Desde la revisión del 14 de diciembre no hay comidas ni sesiones registradas. Las dos revisiones están hechas y falta aplicarlas.');
+    assert.equal(dicha({ comidas: { desde: n, con: 10, de: 10 }, sesiones: { desde: n, hechas: 0 } }), 'Desde la revisión del 14 de diciembre registró comidas los 10 días y no hay sesiones registradas.');
+    assert.equal(dicha({ sesiones: { desde: desdeCuando('entrenamiento', HOY, [], null), hechas: 1 }, proxima: { area: 'entrenamiento', dia: '2027-01-08' } }), 'En las últimas cuatro semanas hizo 1 sesión. La próxima revisión, de Entrenamiento, es el 8 de enero de 2027.');
+    assert.equal(dicha({ toma: '2026-12-11' }), 'La última toma es del 11 de diciembre.');
+  });
+  it('de quien recién empieza dice qué hay y qué falta', () => {
+    const tablero = { domains: { nutrition: { available: true, summary: { activePlan: { planVersionId: 'v', activatedAt: '2026-12-20T15:00:00.000Z', nextReviewAt: null }, draftPlan: null, registeredIntakes: 0 } }, training: { available: true, summary: { activePlan: null, draftPlan: { draftId: 'd' }, registeredExecutions: 0 } }, anthropometry: { available: false, reason: 'NOT_AVAILABLE_TO_VIEW' } } };
+    assert.equal(hechos.sinNadaTodavia(tablero), true);
+    assert.equal(sinEspacioDuro(laFraseDeQuienEmpieza(comoEmpieza(tablero, 'America/Argentina/Buenos_Aires'), HOY).map((t) => t.texto).join('')), 'Todavía no hay nada registrado. El plan de Nutrición empezó el 20 de diciembre. En Entrenamiento el plan está en borrador.');
+  });
+  it('arriba de la banda van sus revisiones, el plan que ya regía, el que empezó y la próxima', () => {
+    const planes = [{ planVersionId: 'a', label: 'v1', from: '2026-02-01', to: '2026-11-02', activatedAt: '1' }, { planVersionId: 'b', label: 'v2', from: '2026-11-02', to: null, activatedAt: '2' }];
+    assert.deepEqual(marcasDe('entrenamiento', { desde: '2026-10-01', hasta: HOY }, HOY, revisiones, planes, '2026-12-17').map((m) => [m.que, m.dia, m.nombre ?? m.paso ?? null]), [
+      ['plan-de-antes', '2026-10-01', 'v1'],
+      ['revision', '2026-10-05', null],
+      ['plan', '2026-11-02', 'v2'],
+      ['revision', '2026-12-14', null],
+      ['proxima', '2026-12-17', true],
+    ]);
+    assert.deepEqual(etapasDe(HOY, '2025-12-26', { entrenamiento: planes }, revisiones).map((e) => [e.texto, e.rango.desde, e.rango.hasta]), [
+      ['Desde la última revisión de Nutrición', '2026-12-14', HOY],
+      ['Desde la última revisión de Entrenamiento', '2026-12-14', HOY],
+      ['Desde que empezó este plan de Entrenamiento', '2026-11-02', HOY],
+      ['Con el plan v1 de Entrenamiento', '2026-02-01', '2026-11-02'],
+    ]);
+  });
+  it('lo abierto dice qué es, cómo está y adónde lleva; escribirle va una sola vez', () => {
+    const abierto = loAbierto(UN_ID, HOY, [pendiente('sin-aplicar', 'nutricion'), pendiente('formulario', 'nutricion')], [{ area: 'nutricion', dia: '2026-12-12' }, { area: 'entrenamiento', dia: '2026-12-11' }], (d) => d);
+    assert.deepEqual(abierto.map((a) => [a.que, a.como, a.boton]), [
+      ['Revisión de Nutrición', 'Hecha, sin aplicar', 'Aplicar'],
+      ['Formulario de Nutrición', 'Sin responder', 'Ver'],
+      ['Sin comidas registradas', 'Desde el 2026-12-12, hace 13 días', 'Escribirle'],
+      ['Sin sesiones registradas', 'Desde el 2026-12-11, hace 14 días', ''],
+    ]);
+    assert.equal(abierto[0].resolver.href, `/nuevo/personas/ficha/revisiones?id=${UN_ID}&revision=r-nutricion`);
+    assert.deepEqual(loAbierto(UN_ID, HOY, [], [{ area: 'nutricion', dia: '2026-12-23' }], (d) => d), []);
+  });
+  it('las comidas de un día son una sola cosa en lo último', () => {
+    const cosas = loUltimo(UN_ID, [entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Cena' }), entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Almuerzo' }), entrada('TRAINING_SESSION_RECORDED', '2026-12-11', { title: 'Sesión registrada · Día 3', details: [{ label: 'Condición', value: 'Realizada' }] }), entrada('MEAL_RECORDED', '2026-12-10', { title: 'Comida registrada · Cena' })], 5);
+    assert.deepEqual(cosas.map((c) => [c.dia, c.que, c.detalle]), [
+      ['2026-12-12', '2 comidas', 'Almuerzo y Cena'],
+      ['2026-12-11', 'Día 3', 'Realizada'],
+      ['2026-12-10', 'Una comida', 'Cena'],
+    ]);
+  });
+});

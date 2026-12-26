@@ -1,0 +1,254 @@
+/*
+ * General: la frase, el mando de las fechas, las bandas con el cuerpo al lado y lo que va debajo. Las bandas tienen su hoja
+ * (`banda.css`). Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+.be-general {
+  display: grid;
+  gap: 0.75rem;
+  container: general / inline-size;
+}
+
+.be-general__frase {
+  max-width: 76rem;
+  margin: 0;
+  color: var(--tenue);
+  font: 300 1.25rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.be-general__frase > strong {
+  color: var(--texto);
+  font-weight: 400;
+}
+
+.be-general__frase-que-viene {
+  width: min(44rem, 100%);
+  height: 1.75rem;
+}
+
+.be-general__linea {
+  min-width: 0;
+}
+
+/* ─── El mando: qué fechas y, con un día fijo, qué abrir ───────────────────────────────────── */
+
+.be-general__mando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 2.5rem;
+}
+
+.be-general__del-dia,
+.be-general__fechas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-general__fechas {
+  flex-wrap: nowrap;
+  margin-inline-start: auto;
+}
+
+.be-general__del-dia > strong {
+  font-weight: 600;
+}
+
+.be-general__del-dia > .be-redondo {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.be-general__fechas > .be-redondo[data-puesto] {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+/* ─── La partitura: las fechas arriba y las bandas ─────────────────────────────────────────── */
+
+.be-general__partitura {
+  container: partitura / inline-size;
+}
+
+.be-general__eje {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0 1rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-general__eje > p {
+  margin: 0;
+  padding-block: 0.5rem 0.375rem;
+}
+
+.be-general__eje > div {
+  position: relative;
+  min-width: 0;
+  height: 1.875rem;
+}
+
+.be-general__eje > div > * {
+  position: absolute;
+  bottom: 0.375rem;
+  left: var(--x);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.be-general__eje b {
+  color: var(--ahora);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.be-general__eje b[data-al-borde] {
+  transform: translateX(-100%);
+}
+
+.be-general__eje em {
+  bottom: 0.125rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.be-general__eje em[data-al-borde='derecha'] {
+  transform: translateX(-100%);
+}
+
+.be-general__eje em[data-al-borde='izquierda'] {
+  transform: none;
+}
+
+/* ─── Las fechas, con el año a la vista ────────────────────────────────────────────────────── */
+
+.be .be-general__etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__anio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-block: 1rem 0.5rem;
+}
+
+.be-general__anio > .be-redondo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.be-general__meses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.be-general__meses h4 {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-general__meses h4::first-letter {
+  text-transform: uppercase;
+}
+
+.be-general__mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 1px;
+}
+
+.be-general__mes > span {
+  color: var(--tenue);
+  font: 400 0.75rem/1.25rem var(--be-eje);
+  text-align: center;
+}
+
+.be-general__mes > button {
+  min-height: 1.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font: 400 0.8125rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.be-general__mes > button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-general__mes > button[data-adentro] {
+  border-radius: 0;
+  background: var(--be-hueco);
+}
+
+.be-general__mes > button[data-punta] {
+  border-radius: 0.5rem;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-weight: 600;
+}
+
+.be-general__mes > button[aria-current]:not([data-punta]) {
+  color: var(--ahora);
+  font-weight: 600;
+}
+
+.be-general__mes > button:disabled {
+  color: var(--be-linea-fuerte);
+  cursor: default;
+}
+
+.be-general__elegidas {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+@container partitura (max-width: 38rem) {
+  .be-general__eje {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-general__frase {
+    font-size: 1.125rem;
+    line-height: 1.625rem;
+  }
+
+  .be-general__fechas {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .be-general__del-dia {
+    flex: 1 1 100%;
+  }
+
+  .be-general__mes > button {
+    min-height: 2.5rem;
+  }
+}
