@@ -79969,6 +79969,55 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "recipes": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "recipeVersionId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "versionNumber": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "servings": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "OWN",
+                                  "BE_RECIPE_BOOK"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "recipeVersionId",
+                              "versionNumber",
+                              "name",
+                              "servings",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -80039,7 +80088,7 @@
             }
           },
           "422": {
-            "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "description": "ErrorEnvelope: VALIDATION_FAILED | NUTRITION_PLAN_STRUCTURE_INVALID",
             "content": {
               "application/json": {
                 "schema": {
@@ -80681,6 +80730,55 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "recipes": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "recipeVersionId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "versionNumber": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "servings": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "OWN",
+                                  "BE_RECIPE_BOOK"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "recipeVersionId",
+                              "versionNumber",
+                              "name",
+                              "servings",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -81165,6 +81263,55 @@
                             "required": [
                               "name",
                               "available"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "recipes": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "recipeVersionId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "versionNumber": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "servings": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "OWN",
+                                  "BE_RECIPE_BOOK"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "recipeVersionId",
+                              "versionNumber",
+                              "name",
+                              "servings",
+                              "origin"
                             ],
                             "additionalProperties": false
                           }
@@ -81875,6 +82022,55 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "recipes": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "recipeVersionId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "versionNumber": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "servings": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "OWN",
+                                  "BE_RECIPE_BOOK"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "recipeVersionId",
+                              "versionNumber",
+                              "name",
+                              "servings",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -81955,7 +82151,7 @@
             }
           },
           "422": {
-            "description": "ErrorEnvelope: VALIDATION_FAILED | TEMPLATE_ARCHIVED",
+            "description": "ErrorEnvelope: VALIDATION_FAILED | NUTRITION_PLAN_STRUCTURE_INVALID | TEMPLATE_ARCHIVED",
             "content": {
               "application/json": {
                 "schema": {

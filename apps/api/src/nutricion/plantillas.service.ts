@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
+  CAPACIDAD_RECETAS_EN_PLANTILLAS,
   CodigoDeError,
   comidasDeLaEstructura,
   CrearPlantillaNutricionalRequestSchema,
@@ -10,6 +11,7 @@ import {
   NuevaVersionDePlantillaNutricionalRequestSchema,
   problemasDeBorrador,
   sinCantidades,
+  type ContenidoDePlan,
   type EstructuraDePlanEntrada,
   type OrigenDePlantilla,
   type PlantillaNutricional,
@@ -26,7 +28,7 @@ import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { CatalogoService } from './catalogo.service';
 import { EjecutorNutricional } from './ejecutor';
 import { registrarEventoDeNutricion } from './eventos';
-import { opcionesDeRecetaNoAdmitidas } from './opciones-de-receta';
+import { conOpcionesDeReceta, recetaAdaptada, recetasDelBorrador, recetasDelRecetario } from './opciones-de-receta';
 
 type Tx = Prisma.TransactionClient;
 const RECURSO = 'PlantillaDePlanNutricional';
@@ -43,6 +45,10 @@ type PlantillaFila = Prisma.PlantillaDePlanNutricionalGetPayload<{ include: { ve
  * misma forma que API-NUT-07, validada como un borrador (forma y elementos del catálogo disponibles para este
  * profesional) y guardada tal como entró; las **cantidades** se quitan salvo pedido explícito (D-2 en nutrición: la
  * cantidad es de cada persona); nada del asesorado (D-5). Versiones inmutables; nombre único; `expectedVersion`.
+ *
+ * DL-258 (reemplaza a DL-119 en este punto): una opción puede citar una versión de receta propia o del Recetario de BE, con
+ * la misma regla que el plan. Se guarda la cita, sin ítems, salvo que se hayan copiado adaptados; al leerla salen los
+ * alimentos de una porción, y al aplicarla el plan la arma como cualquier opción de receta.
  */
 @Injectable()
 export class PlantillasNutricionalesService {
@@ -87,7 +93,7 @@ export class PlantillasNutricionalesService {
           },
         });
         await this.evento(tx, 'PlantillaDePlanCreada', actor.identidadId, plantilla.id, procedencia, momento);
-        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, plantilla.id) }, sujetoId: null, recurso: { tipo: RECURSO, id: plantilla.id } };
+        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, plantilla.id, ctx) }, sujetoId: null, recurso: { tipo: RECURSO, id: plantilla.id } };
       },
     });
   }
@@ -132,7 +138,7 @@ export class PlantillasNutricionalesService {
         await this.catalogo.exigirProfesionalDeNutricion(tx, actor.identidadId);
         const fila = await this.propia(tx, actor.identidadId, templateId);
         if (!fila) throw this.ejecutor.noRevelable({ operacion: 'API-TPN-03', actorId: actor.identidadId, recurso }, ctx);
-        return { data: await this.conElementos(tx, actor.identidadId, fila) };
+        return { data: await this.conElementos(tx, actor.identidadId, fila, ctx) };
       },
     });
   }
@@ -172,7 +178,7 @@ export class PlantillasNutricionalesService {
           },
         }), errores.conflictoDeVersion);
         await this.evento(tx, 'PlantillaDePlanVersionada', actor.identidadId, fila.id, procedencia, momento);
-        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, fila.id) }, sujetoId: null, recurso };
+        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, fila.id, ctx) }, sujetoId: null, recurso };
       },
     });
   }
@@ -202,7 +208,7 @@ export class PlantillasNutricionalesService {
           momentoDeActualizacion: momento,
         });
         await this.evento(tx, 'PlantillaDePlanEditada', actor.identidadId, fila.id, procedencia, momento);
-        return { estadoHttp: 200, cuerpo: { data: await this.leer(tx, actor.identidadId, fila.id) }, sujetoId: null, recurso };
+        return { estadoHttp: 200, cuerpo: { data: await this.leer(tx, actor.identidadId, fila.id, ctx) }, sujetoId: null, recurso };
       },
     });
   }
@@ -224,35 +230,41 @@ export class PlantillasNutricionalesService {
     return tx.plantillaDePlanNutricional.findFirst({ where: { id: templateId, profesionalId }, include: { versiones: { orderBy: { numero: 'desc' }, take: 1 } } });
   }
 
-  private async leer(tx: Tx, profesionalId: string, templateId: string): Promise<PlantillaNutricional> {
+  private async leer(tx: Tx, profesionalId: string, templateId: string, ctx: ContextoDeSolicitud): Promise<PlantillaNutricional> {
     const fila = await this.propia(tx, profesionalId, templateId);
     if (!fila) throw errores.recursoNoEncontrado();
-    return this.conElementos(tx, profesionalId, fila);
+    return this.conElementos(tx, profesionalId, fila, ctx);
   }
 
-  /** El detalle con el nombre vigente de cada elemento del catálogo y su disponibilidad para este profesional. */
-  private async conElementos(tx: Tx, profesionalId: string, fila: PlantillaFila): Promise<PlantillaNutricional> {
+  /**
+   * El detalle con el nombre vigente de cada elemento del catálogo y su disponibilidad para este profesional. Una opción de
+   * receta sale con los alimentos de su porción (DL-258): quien no sabe de recetas en plantillas muestra igual qué se come.
+   */
+  private async conElementos(tx: Tx, profesionalId: string, fila: PlantillaFila, ctx: ContextoDeSolicitud): Promise<PlantillaNutricional> {
     const base = plantillaApi(fila);
-    const contenido = normalizarEstructura(base.structure, randomUUID);
+    const contenido = await conOpcionesDeReceta(tx, profesionalId, base.structure, normalizarEstructura(base.structure, randomUUID));
     const ids = [...new Set(idsDeCatalogo(contenido))];
     const disponibles = ids.length > 0 ? await this.catalogo.disponibles(tx, profesionalId, ids) : new Map();
     const items: PlantillaNutricional['items'] = {};
     for (const [id, e] of disponibles) items[id] = { name: e.name, available: true };
-    return { ...base, items };
+    const structure = conLosAlimentosDeLasRecetas(base.structure, contenido);
+    if (!ctx.capacidades.has(CAPACIDAD_RECETAS_EN_PLANTILLAS)) return { ...base, structure, items };
+    const citadas = await recetasDelBorrador(tx, contenido);
+    const delRecetario = await recetasDelRecetario(tx, [...citadas.values()].map((r) => r.recipeId));
+    const recipes: NonNullable<PlantillaNutricional['recipes']> = {};
+    for (const [id, r] of citadas) recipes[id] = { ...r, origin: delRecetario.has(r.recipeId) ? 'BE_RECIPE_BOOK' : 'OWN' };
+    return { ...base, structure, items, recipes };
   }
 
   /** Valida como un borrador (forma y elementos disponibles) y devuelve la estructura que se guarda: sin cantidades salvo pedido. */
   private async estructuraVerificada(tx: Tx, profesionalId: string, entrada: EstructuraDePlanEntrada, conCantidades: boolean): Promise<EstructuraDePlanEntrada> {
-    // DL-119: una plantilla no lleva opciones de receta. La receta es del profesional y su porción se arma en el plan de
-    // cada persona; aceptarla descartando la referencia la convertiría en otra opción sin decirlo.
-    const conReceta = opcionesDeRecetaNoAdmitidas(entrada.dayTypes.flatMap((d, i) => d.meals.map((m, j) => ({ options: m.options, ruta: `structure.dayTypes[${i}].meals[${j}]` }))));
-    if (conReceta.length > 0) throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Una plantilla no lleva opciones de receta: agregá la receta en el plan de cada persona.', { issues: conReceta });
     const guardar = conCantidades ? entrada : sinCantidades(entrada);
-    const contenido = normalizarEstructura(guardar, randomUUID);
+    // DL-258: la misma regla que el plan (una receta propia o del Recetario de BE, con una porción que se puede prescribir).
+    const contenido = await conOpcionesDeReceta(tx, profesionalId, guardar, normalizarEstructura(guardar, randomUUID));
     const disponibles = await this.catalogo.disponibles(tx, profesionalId, idsDeCatalogo(contenido));
     const problemas: ValidationIssue[] = problemasDeBorrador(contenido, new Set(disponibles.keys()));
     if (problemas.length > 0) throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Hay elementos de la plantilla que no se pueden guardar.', { issues: problemas });
-    return guardar;
+    return sinRepetirLaPorcion(guardar, contenido);
   }
 
   private async exigirVersionDePlanPropia(tx: Tx, profesionalId: string, planVersionId: string): Promise<void> {
@@ -313,6 +325,32 @@ function plantillaApi(p: PlantillaFila): PlantillaNutricional {
   const v = p.versiones[0];
   return { ...resumenApi(p), structure: (v?.estructura as unknown as EstructuraDePlanEntrada) ?? { dayTypes: [] }, items: {} };
 }
+
+/** Cambia los ítems de las opciones de receta de una estructura; `contenido` es la misma estructura, resuelta: se corresponden por posición. */
+function enLasOpcionesDeReceta(
+  estructura: EstructuraDePlanEntrada,
+  contenido: ContenidoDePlan,
+  itemsDe: (deEntrada: OpcionDeEntrada, resuelta: OpcionResuelta) => OpcionDeEntrada['items'],
+): EstructuraDePlanEntrada {
+  return {
+    dayTypes: estructura.dayTypes.map((d, i) => ({
+      ...d,
+      meals: d.meals.map((m, j) => ({ ...m, options: m.options.map((o, k) => (o.recipeVersionId ? { ...o, items: itemsDe(o, contenido.dayTypes[i]!.meals[j]!.options[k]!) } : o)) })),
+    })),
+  };
+}
+type OpcionDeEntrada = EstructuraDePlanEntrada['dayTypes'][number]['meals'][number]['options'][number];
+type OpcionResuelta = ContenidoDePlan['dayTypes'][number]['meals'][number]['options'][number];
+
+/** Lo que se guarda: una opción que es la porción de su receta queda como la cita sola, sin una copia de sus ítems. */
+const sinRepetirLaPorcion = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
+  enLasOpcionesDeReceta(estructura, contenido, (o, resuelta) => (recetaAdaptada(resuelta) ? o.items : []));
+
+/** Lo que se lee: la cita con los alimentos de una porción. Una opción adaptada ya trae los suyos. */
+const conLosAlimentosDeLasRecetas = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
+  enLasOpcionesDeReceta(estructura, contenido, (o, resuelta) =>
+    o.items.length > 0 ? o.items : resuelta.items.map((it) => ({ catalogItemId: it.catalogItemId, quantity: it.quantity, preparationState: it.preparationState, note: it.note })),
+  );
 
 /** Los `catalogItemId` que un contenido normalizado referencia (la misma regla que el servicio de planes). */
 const idsDeCatalogo = (c: ReturnType<typeof normalizarEstructura>): string[] => c.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => o.items.map((i) => i.catalogItemId))));

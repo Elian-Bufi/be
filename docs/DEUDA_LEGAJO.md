@@ -4114,8 +4114,9 @@ desmarcá las que no necesites».
 ## DL-132 — «Guardar como plantilla» con opciones de receta: dos respuestas distintas para la misma acción
 
 **Prioridad:** baja · **Documento:** DL-119, lo implementado («Las plantillas y las comidas habituales no la aceptan
-(422)») · DL-108 (plantillas del profesional) · **Estado:** ABIERTA; encontrada el 2026-10-12, al
-recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). No se cambió nada: es el comportamiento de `main`
+(422)») · DL-108 (plantillas del profesional) · **Estado:** RESUELTA; encontrada el 2026-10-12, al
+recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). **Resuelta por DL-258** (2026-12-26): las plantillas guardan la receta en los
+dos lugares. Lo que sigue describe lo de antes
 
 **Qué pasa.** «Guardar como plantilla» está en dos lugares de Nutrición y responde distinto cuando el plan tiene una
 opción que nació de una receta:
@@ -12519,3 +12520,54 @@ profesional y sus marcas, sin inventar valores.
 
 **Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
 `instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
+
+## DL-258 — Una plantilla de comidas guarda la receta de cada opción
+
+**Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
+plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; decidida por
+Dirección el 2026-12-24 («La semana de BE») y pedida el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plantilla no guardaba recetas. El editor lo impedía, y desde un plan activo entraban como ingredientes
+sueltos, sin el nombre, los pasos ni la foto.
+
+**Qué se hace.** Una opción de la plantilla puede citar una versión de una receta propia o del Recetario de BE, con la misma
+regla que el plan. En la base queda la cita, sin una copia de los ingredientes. Al leerla, BE devuelve los alimentos de una
+porción. Al aplicarla, el plan arma la opción como cualquier opción de receta, así que la persona ve la receta y su foto.
+
+- **Sin copiar las cantidades:** la receta va con su porción de siempre. Lo que se le había cambiado era para esa persona (DL-228)
+  y no viaja, tampoco un alimento sumado ni una nota.
+- **Copiándolas:** viaja como estaba, adaptada, y sigue citando la receta.
+- **La versión es la citada.** Si después se edita la receta, la plantilla no cambia sola, igual que un plan.
+- **Clientes anteriores:** el nombre de la receta (`recipes`) sale solo para quien declara `plan-template-recipes-1`. A los demás
+  les llegan los mismos alimentos.
+
+**La base no cambia:** la estructura de la plantilla ya se guardaba como contenido. **No alcanza** a las comidas habituales, que
+siguen sin recetas y lo dicen.
+
+**Pruebas:** `plantillas-nutricionales.int-spec.ts` (guardar, leer, aplicar, ida y vuelta, receta ajena) y
+`plantillas-de-plan.test.ts`.
+
+## DL-259 — Lo que la persona tiene que evitar se compara con los alimentos del plan
+
+**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; pedida
+por Dirección el 2026-12-26 («los agujeros hay que taparlos», «¿agregamos alergias?»)
+
+**Qué pasaba.** «Cómo comés hoy» pregunta por alergias e intolerancias y le promete a la persona que «un alimento con alergia nunca
+entra en tu plan». La respuesta se veía en el contexto, pero BE no la comparaba con nada.
+
+**Qué se hace.** El editor de comidas lee esas respuestas y compara lo declarado con el nombre de cada alimento. Avisa en la fila,
+en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de activar», con un botón que lleva a cada lugar.
+
+- **Diez grupos:** gluten (TACC), leche, lactosa, huevo, maní, frutos secos, soja, pescado, mariscos y sésamo. Lo demás («kiwi») se busca
+  por la palabra que escribió la persona.
+- **Dos grados:** «Tiene», si el nombre lo dice, y «Puede tener», si se suele hacer con eso o depende de la etiqueta.
+- **Avisa, no aprueba ni bloquea.** Ningún texto dice que un alimento sea apto, y siempre se aclara que BE no mira la etiqueta. Decide
+  el profesional.
+- **No calla.** Si lo escrito no es de ningún grupo, si no dijo a qué, si no respondió o si no se pudo leer, lo dice.
+- **Reemplaza a CTX-D02 solo en este punto:** el editor de comidas lee las respuestas al abrirse, aunque el contexto esté cerrado, como
+  ya hacía el de entrenamiento con las zonas a cuidar. La lectura es la misma API-CTX-01, con su permiso y su registro.
+
+**La base y la API no cambian.** **Queda pendiente:** la app de la persona, la web nueva, las comidas habituales y que la alergia se
+elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
