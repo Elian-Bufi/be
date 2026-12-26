@@ -8,12 +8,10 @@
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
 import { useCallback, useEffect } from 'react';
-import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { useLoMedido } from '../../../datos/antropometria';
 import { useLosChequeos } from '../../../datos/fotos-de-chequeo';
 import { textoDelPorQue } from '../../../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Falla } from '../../../piezas/falla';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import { elDiaCivil } from '../../lectura';
@@ -21,7 +19,8 @@ import { EnLaAnterior } from '../en-la-anterior';
 import { useFicha } from '../usar-ficha';
 import { ComoViene } from './como-viene';
 import { Fotos } from './fotos';
-import { diasConVarias, hrefDeTomaNueva } from './lectura';
+import { diasConVarias } from './lectura';
+import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
 import { Tomas } from './tomas';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
@@ -77,15 +76,12 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
 }
 
 function SinTomas() {
-  const { id } = useFicha();
+  const empezada = useLaEmpezada();
   return (
     <div className="be-vacio">
       <p>{COPY_ANTROPOMETRIA.sinEvaluaciones}</p>
-      <Enlace href={hrefDeTomaNueva(id)} className="be-boton">
-        Nueva toma
-        <Icono nombre="abrir" tamano={15} />
-        <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-      </Enlace>
+      {empezada.dicha ? <p className="be-nota">{empezada.dicha}</p> : null}
+      <OtraToma empezada={empezada} />
     </div>
   );
 }

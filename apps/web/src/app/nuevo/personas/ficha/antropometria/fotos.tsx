@@ -8,6 +8,7 @@
  */
 import { COPY_FOTOS_DE_CHEQUEO, diasEntreChequeos, fechaCivil, NOMBRE_DE_LA_POSE } from '@be/domain';
 import { useCallback, useState } from 'react';
+import { ExplicacionAPedido } from '../../../../../components/explicacion-a-pedido';
 import { Icono } from '../../../../../components/icono';
 import { useLasFotos, type LosChequeos } from '../../../datos/fotos-de-chequeo';
 import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
@@ -102,12 +103,17 @@ function SusFotos({ datos, leido, mira }: { datos: LosChequeos; leido: LoLeido |
           {comparo.chequeos.length === 1 && como !== 'tiempo' ? <p className="be-nota">{DICE.unSoloChequeo}</p> : null}
           {como !== 'tiempo' && antes && despues ? <p className="be-antropo-fotos__cuanto">{diasEntreChequeos(antes.fecha, despues.fecha) === 1 ? 'Un día' : `${diasEntreChequeos(antes.fecha, despues.fecha)} días`} entre las dos fotos.</p> : null}
           {como !== 'tiempo' && leido ? <EnEsosDias medidas={medidas} tomas={[suToma(leido.tomas, antes), suToma(leido.tomas, despues)]} hayAntes={antes !== null} alAbrir={(toma, clave) => mira.abrir(toma, (f) => ({ ...f, medida: clave }))} /> : null}
-          <p className="be-antropo-fotos__permiso be-nota">
+          <div className="be-antropo-fotos__permiso be-nota">
             <Icono nombre="candado" tamano={18} />
-            <span>
-              {DICE.compartidasDesde(dia(fechaCivil(datos.desde, zona)))} Las puede retirar cuando quiera. {DICE.cuidados[1]}
-            </span>
-          </p>
+            <p>{DICE.compartidasDesde(dia(fechaCivil(datos.desde, zona)))} Las puede retirar cuando quiera.</p>
+            <ExplicacionAPedido nombre={DICE.cuidado} como="div" lugar="esquina" conCartel={false}>
+              <ul>
+                {DICE.cuidados.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </ExplicacionAPedido>
+          </div>
         </aside>
       </div>
     </div>

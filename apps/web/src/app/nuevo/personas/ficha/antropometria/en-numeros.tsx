@@ -142,6 +142,7 @@ export function SusValores({ medida: m, tomas, actual, alAbrir }: { medida: Medi
               <span>{elDiaCivil(t.dia, hoy)}</span>
               <span data-falta={hay.tipo === 'falta' ? '' : undefined}>
                 {hay.tipo === 'falta' ? SIN_DATO[hay.porQue].corto : elValor(m, hay.punto.valor)}
+                {hay.tipo === 'de-otra-manera' && hay.punto.unidad !== m.unidad ? ` ${hay.punto.unidad}` : ''}
                 {hay.tipo === 'valor' && hay.punto.corregido ? <small> corregida</small> : null}
               </span>
               <small>{hay.tipo === 'de-otra-manera' ? 'de otra manera' : hay.tipo === 'valor' ? antes ? <DesdeLaAnterior medida={m} antes={antes.valor} ahora={hay.punto.valor} /> : 'la primera' : ''}</small>

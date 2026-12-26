@@ -69,7 +69,7 @@ export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, 
   const deLasTomas = useMemo(() => {
     if (!medido) return null;
     const tomas = lasTomas(medido.tomas, zona);
-    return { tomas, medidas: lasMedidas(medido.evolucion, tomas), evolucion: medido.evolucion, hayDeOtros: medido.evolucion.some((r) => r.partialView), todo: medido.entera && medido.completas };
+    return { tomas, medidas: lasMedidas(medido.evolucion, tomas), evolucion: medido.evolucion, hayDeOtros: medido.evolucion.some((r) => r.partialView), todo: medido.completas };
   }, [medido, zona]);
   return useMemo(() => {
     if (!deLasTomas) return null;

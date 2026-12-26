@@ -48,7 +48,10 @@ export function LaMedida({
   const { id } = useFicha();
   const cabeza = useRef<HTMLDivElement>(null);
   // En una sola columna queda arriba de la lista: que se vea. Con dos columnas ya está a la vista y no se corre nada.
-  useEffect(() => cabeza.current?.scrollIntoView({ block: 'nearest' }), []);
+  // Entre llaves: en los navegadores nuevos correr la página devuelve una promesa, y un efecto que la devuelve rompe la pantalla al irse.
+  useEffect(() => {
+    void cabeza.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   const volver = () => {
     const cuadro = cabeza.current?.closest('dialog');
     (cuadro?.querySelector<HTMLElement>('.be-toma-renglon[aria-pressed="true"]') ?? cuadro?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
@@ -66,7 +69,7 @@ export function LaMedida({
       </div>
       {medida ? <CuantoDio medida={medida} toma={toma} leido={leido} /> : renglones.map((r) => <p key={r.id} className="be-toma-medida__valor">{r.valor === null ? <small>{COPY_ANTROPOMETRIA.sinValorVigente}</small> : <><strong>{r.valor}</strong> <span className="be-antropo__unidad">{r.unidad}</span></>}</p>)}
       {calculada ? (
-        <Parte titulo="Con qué se calculó" bajada={calculada.metodo}>
+        <Parte titulo="Con qué se calculó" bajada={calculada.metodo ?? undefined}>
           <dl className="be-datos">
             {calculada.datos.map((d) => (
               <div key={d.clave}>
@@ -97,6 +100,11 @@ export function LaMedida({
       {medida && leido.tomas.length > 1 ? (
         <Parte titulo="En cada toma" bajada="Con la diferencia desde la anterior.">
           <SusValores medida={medida} tomas={leido.tomas} actual={toma.id} alAbrir={(t) => alAbrir(t, clave)} />
+          {medida.deOtraManera.length > 0 ? (
+            <p className="be-nota">
+              «De otra manera» es con {[...new Set(medida.deOtraManera.map((p) => p.manera))].join(' o con ')}. Esta toma y las que se comparan con ella, con {medida.manera}.
+            </p>
+          ) : null}
         </Parte>
       ) : null}
     </>
@@ -119,18 +127,16 @@ function CuantoDio({ medida: m, toma, leido }: { medida: Medida; toma: Toma; lei
             <small>{COPY_ANTROPOMETRIA.sinValorVigente}</small>
           ) : (
             <>
-              <strong>{elValor(m, hay.punto.valor)}</strong> <span className="be-antropo__unidad">{hay.tipo === 'valor' ? m.unidad : hay.punto.unidad}</span>
+              <strong>{elValor(m, hay.punto.valor)}</strong> <span className="be-antropo__unidad">{m.unidad}</span>
             </>
           )}
         </p>
         <p className="be-nota">
-          {hay.tipo === 'de-otra-manera'
-            ? 'Se tomó con otro protocolo, otro método u otra unidad que las demás: no se compara.'
-            : deLaAnterior
-              ? `${conLaDel(m, deLaAnterior, hoy)}.`
-              : hay.tipo === 'valor' && toma.id !== leido.tomas[0]!.id
-                ? `${m.deOtraManera.some((p) => p.en < hay.punto.en) ? COPY_DESDE_EL_INICIO.otroGrupo : COPY_DESDE_EL_INICIO.sinPrevia}.`
-                : null}
+          {deLaAnterior
+            ? `${conLaDel(m, deLaAnterior, hoy)}.`
+            : hay.tipo === 'valor' && toma.id !== leido.tomas[0]!.id
+              ? `${m.deOtraManera.some((p) => p.en < hay.punto.en) ? COPY_DESDE_EL_INICIO.otroGrupo : COPY_DESDE_EL_INICIO.sinPrevia}.`
+              : null}
         </p>
         {deLaPrimera && deLaPrimera.de.toma !== antes?.toma ? (
           <p className="be-nota">
@@ -138,7 +144,7 @@ function CuantoDio({ medida: m, toma, leido }: { medida: Medida; toma: Toma; lei
           </p>
         ) : null}
       </div>
-      <div ref={ref} className="be-toma-medida__linea">
+      <div ref={ref}>
         {m.puntos.length + m.deOtraManera.length > 1 ? <Linea medida={m} tomas={leido.tomas} eje={elEje(leido.tomas)} ancho={ancho} alto={6 * rem} mirada={toma.id} conValores="los-dos" /> : null}
       </div>
     </div>
@@ -158,7 +164,7 @@ function SuHistoria({ medicion: m, detalle, cual }: { medicion: Medicion; detall
           <ul className="be-toma-medida__usan">
             {laUsan.map((r) => (
               <li key={r.clave}>
-                {r.nombre} <small>{r.metodo}</small>
+                {r.nombre} {r.metodo ? <small>{r.metodo}</small> : null}
               </li>
             ))}
           </ul>

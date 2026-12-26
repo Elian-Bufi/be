@@ -44,9 +44,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
   return (
     <div className="be-antropo-viene" data-sin-figura={enLaFigura.length === 0 ? '' : undefined}>
       <div className="be-antropo-viene__arriba">
-        <h2 className="be-frase">
-          {laFrase(medidas, desde, hoy).map((p) => (p.fuerte ? <strong key={p.texto}>{p.texto}</strong> : p.texto))}
-        </h2>
+        <p className="be-frase">{laFrase(medidas, desde, hoy).map((p) => (p.fuerte ? <strong key={p.texto}>{p.texto}</strong> : p.texto))}</p>
         {plazos.length > 1 ? <Segmento etiqueta="Desde cuándo" valor={elegido} opciones={plazos.map((d) => ({ valor: d, texto: DESDE[d] }))} alElegir={(d) => filtrar((f) => ({ ...f, desde: d }))} /> : null}
       </div>
       <section className="be-antropo-viene__medidas" aria-label="Las que abren" {...sobreElDibujo}>
@@ -80,7 +78,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
                 </span>
                 {escritas.includes(t) ? (
                   <span aria-hidden="true" data-borde={t === primera && t !== ultima ? 'izquierda' : t === ultima && t !== primera ? 'derecha' : undefined}>
-                    {elDiaCivil(t.dia, hoy).replace(/ \d{4}$/, '')}
+                    {elDiaCivil(t.dia, hoy)}
                   </span>
                 ) : null}
               </button>

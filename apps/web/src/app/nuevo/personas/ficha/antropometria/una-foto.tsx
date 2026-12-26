@@ -28,6 +28,7 @@ export function UnaFoto({ foto, que, estilo, reintentar }: { foto: FotoDelCompar
       <Icono nombre={retirada ? 'candado' : 'aviso'} />
       <span className="visualmente-oculto">{que}: </span>
       <strong>{retirada ? DICE.fotoRetirada : 'No se pudo cargar'}</strong>
+      {retirada ? <small>{DICE.fotoRetiradaDetalle}</small> : null}
       {!retirada && reintentar ? (
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={reintentar}>
           Reintentar

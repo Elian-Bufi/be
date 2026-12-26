@@ -1,6 +1,6 @@
 /**
  * Las fotos de chequeo: qué dos se comparan, qué fotos hacen falta y con qué toma va cada una, sin React
- * (`test/nuevo-antropo-fotos.test.mjs`). Las reglas del par y de la cortina son las del dominio (`fotos-de-chequeo.ts`), las mismas de
+ * (`test/nuevo-antropo-medidas.test.mjs`). Las reglas del par y de la cortina son las del dominio (`fotos-de-chequeo.ts`), las mismas de
  * la versión anterior y de la app.
  */
 import { chequeosConLaPose, comparacionInicial, diasEntreFechas, elegirFecha, POSES_DE_CHEQUEO, type ChequeoParaComparar, type PoseDeChequeo } from '@be/domain';
@@ -24,7 +24,8 @@ export interface LoQueSeCompara {
 /** Lo que pide la dirección, con lo que hay. Un par que no existe, o que no tiene esa pose, es el primero con el último. */
 export function loQueSeCompara(chequeos: readonly ChequeoDelComparador[], pedido: Pick<Mirando, 'como' | 'pose' | 'antes' | 'despues'>): LoQueSeCompara {
   const poses = lasPoses(chequeos);
-  const pose = pedido.pose !== null && poses.includes(pedido.pose) ? pedido.pose : (poses[0] ?? 'FRONT');
+  // Sin elegir, la primera que se puede comparar: una con un solo chequeo no dice nada al lado de otra que tiene varios.
+  const pose = pedido.pose !== null && poses.includes(pedido.pose) ? pedido.pose : (poses.find((p) => chequeosConLaPose(paraComparar(chequeos), p).length > 1) ?? poses[0] ?? 'FRONT');
   const suyos = losQueValen(chequeos, pedido.como, pose);
   const par = comparacionInicial(suyos, pose, { antes: pedido.antes, despues: pedido.despues });
   const cual = (id: string | null): ChequeoDelComparador | null => chequeos.find((c) => c.id === id) ?? null;

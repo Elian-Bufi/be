@@ -23,8 +23,8 @@ import { Segmento } from '../../../piezas/segmento';
 import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, type Medida, type Toma } from './lectura';
-import { comoSeTomo, lasVecinas, losRenglones, SIN_REPETICIONES } from './lectura-de-la-toma';
+import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
+import { comoSeTomo, lasVecinas, losRenglones } from './lectura-de-la-toma';
 import { LaMedida } from './medida-abierta';
 import { UnCalculo, UnRenglon, type Contra } from './renglon';
 import { UnaFoto } from './una-foto';
@@ -40,84 +40,88 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
   }
   const detalle = lectura.tipo === 'lista' ? lectura.valor : null;
   const { antes, despues } = lasVecinas(leido.tomas, toma.id);
-  const renglones = losRenglones(leido.medidas, toma.id, detalle);
+  // Cada una, comparada con las que se tomaron como en esta toma.
+  const medidas = leido.medidas.map((m) => vistaDesde(m, toma.id));
+  const renglones = losRenglones(medidas, toma.id, detalle);
   const primera = leido.tomas[0]!;
   const hayQueElegir = antes !== null && antes.id !== primera.id;
   const elegida = mira.filtros.medida;
   const abrir = (cual: string, medida: string | null = elegida) => mira.abrir(cual, (f) => ({ ...f, medida }));
-  const calculados = leido.medidas.filter((m) => m.familia === 'calculos' && enLaToma(m, toma.id).tipo !== 'falta');
-  const suya = leido.medidas.find((m) => m.clave === elegida) ?? null;
+  const calculados = medidas.filter((m) => m.familia === 'calculos' && enLaToma(m, toma.id).tipo !== 'falta');
+  const suya = medidas.find((m) => m.clave === elegida) ?? null;
   const laElegida = elegida !== null && (renglones.some((r) => r.clave === elegida) || suya) ? elegida : null;
   return (
-    <Ventana
-      titulo={`Toma del ${elDiaCivil(toma.dia, hoy)}`}
-      bajada={antes ? 'Al lado de cada medida, cuánto cambió. Tocala para ver su historia.' : COPY_DESDE_EL_INICIO.primeraToma}
-      ancho="cajon"
-      enLaDireccion
-      queMuestra={toma.id}
-      alCerrar={mira.cerrar}
-      pie={
-        <div className="be-toma__pie">
-          {antes ? (
-            <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(antes.id)}>
-              <Icono nombre="izquierda" tamano={18} />
-              <span className="visualmente-oculto">La toma anterior, del </span>
-              {elDiaCivil(antes.dia, hoy)}
-            </button>
-          ) : null}
-          {despues ? (
-            <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(despues.id)}>
-              <span className="visualmente-oculto">La toma que sigue, del </span>
-              {elDiaCivil(despues.dia, hoy)}
-              <Icono nombre="derecha" tamano={18} />
-            </button>
-          ) : null}
-          <Enlace href={hrefDeLaLamina(id, toma.id)} className="be-boton be-boton--secundario">
-            Armar la lámina
-            <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-          </Enlace>
+    <div className="be-toma-cajon">
+      <Ventana
+        titulo={`Toma del ${elDiaCivil(toma.dia, hoy)}`}
+        bajada={antes ? 'Al lado de cada medida, cuánto cambió. Tocala para ver su historia.' : COPY_DESDE_EL_INICIO.primeraToma}
+        ancho="cajon"
+        enLaDireccion
+        queMuestra={toma.id}
+        alCerrar={mira.cerrar}
+        pie={
+          <div className="be-toma__pie">
+            {antes ? (
+              <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(antes.id)}>
+                <Icono nombre="izquierda" tamano={18} />
+                <span className="visualmente-oculto">La toma anterior, del </span>
+                {elDiaCivil(antes.dia, hoy)}
+              </button>
+            ) : null}
+            {despues ? (
+              <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(despues.id)}>
+                <span className="visualmente-oculto">La toma que sigue, del </span>
+                {elDiaCivil(despues.dia, hoy)}
+                <Icono nombre="derecha" tamano={18} />
+              </button>
+            ) : null}
+            <Enlace href={hrefDeLaLamina(id, toma.id)} className="be-boton be-boton--secundario">
+              Armar la lámina
+              <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
+            </Enlace>
+          </div>
+        }
+      >
+        {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el detalle de esta toma')} reintentar={() => releer()} /> : null}
+        <div className="be-toma" data-con-medida={laElegida ? '' : undefined}>
+          <div className="be-toma__medidas">
+            {hayQueElegir ? (
+              <Segmento<Contra>
+                etiqueta="Con cuál se compara"
+                valor={contra}
+                opciones={[
+                  { valor: 'anterior', texto: `Con la del ${elDiaCivil(antes.dia, hoy)}` },
+                  { valor: 'primera', texto: `Con la primera, ${elDiaCivil(primera.dia, hoy)}` },
+                ]}
+                alElegir={setContra}
+              />
+            ) : null}
+            {FAMILIAS.filter((f) => renglones.some((r) => r.familia === f)).map((f) => (
+              <section key={f} aria-label={FAMILIA[f]}>
+                <h3>{FAMILIA[f]}</h3>
+                <ul>
+                  {renglones
+                    .filter((r) => r.familia === f)
+                    .map((r) => (
+                      <li key={r.id}>
+                        <UnRenglon renglon={r} tomas={leido.tomas} toma={toma} contra={antes ? contra : null} elegida={r.clave === laElegida} alTocar={() => abrir(toma.id, r.clave === laElegida ? null : r.clave)} />
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            ))}
+            <p className="be-nota">{COPY_DESDE_EL_INICIO.sinErrorDeMedicion}</p>
+          </div>
+          <div className="be-toma__lado">
+            {laElegida ? (
+              <LaMedida key={laElegida} clave={laElegida} medida={suya} renglones={renglones.filter((r) => r.clave === laElegida)} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} leido={leido} alAbrir={abrir} />
+            ) : (
+              <LaTomaEntera leido={leido} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} calculados={calculados} contra={contra} mira={mira} alAbrir={abrir} />
+            )}
+          </div>
         </div>
-      }
-    >
-      {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el detalle de esta toma')} reintentar={() => releer()} /> : null}
-      <div className="be-toma" data-con-medida={laElegida ? '' : undefined}>
-        <div className="be-toma__medidas">
-          {hayQueElegir ? (
-            <Segmento<Contra>
-              etiqueta="Con cuál se compara"
-              valor={contra}
-              opciones={[
-                { valor: 'anterior', texto: `Con la del ${elDiaCivil(antes.dia, hoy)}` },
-                { valor: 'primera', texto: `Con la primera, ${elDiaCivil(primera.dia, hoy)}` },
-              ]}
-              alElegir={setContra}
-            />
-          ) : null}
-          {FAMILIAS.filter((f) => renglones.some((r) => r.familia === f)).map((f) => (
-            <section key={f} aria-label={FAMILIA[f]}>
-              <h3>{FAMILIA[f]}</h3>
-              <ul>
-                {renglones
-                  .filter((r) => r.familia === f)
-                  .map((r) => (
-                    <li key={r.id}>
-                      <UnRenglon renglon={r} tomas={leido.tomas} toma={toma} contra={antes ? contra : null} elegida={r.clave === laElegida} alTocar={() => abrir(toma.id, r.clave === laElegida ? null : r.clave)} />
-                    </li>
-                  ))}
-              </ul>
-            </section>
-          ))}
-          <p className="be-nota">{COPY_DESDE_EL_INICIO.sinErrorDeMedicion}</p>
-        </div>
-        <div className="be-toma__lado">
-          {laElegida ? (
-            <LaMedida key={laElegida} clave={laElegida} medida={suya} renglones={renglones.filter((r) => r.clave === laElegida)} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} leido={leido} alAbrir={abrir} />
-          ) : (
-            <LaTomaEntera leido={leido} toma={toma} detalle={detalle} cargando={lectura.tipo === 'cargando'} calculados={calculados} contra={contra} mira={mira} alAbrir={abrir} />
-          )}
-        </div>
-      </div>
-    </Ventana>
+      </Ventana>
+    </div>
   );
 }
 
@@ -168,7 +172,6 @@ function LaTomaEntera({
               ))}
             </dl>
             {detalle.context ? <p className="be-toma__nota">{detalle.context}</p> : null}
-            <p className="be-nota">{SIN_REPETICIONES}</p>
           </>
         ) : cargando ? (
           <Espera que="cómo se tomó" />

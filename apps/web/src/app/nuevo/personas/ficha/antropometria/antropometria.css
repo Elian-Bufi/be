@@ -1,5 +1,5 @@
 /*
- * Antropometría: cómo viene, las tomas y sus medidas. La toma abierta va en `toma.css` y las fotos en `fotos.css`.
+ * Antropometría: cómo viene, las tomas, sus medidas y las fotos. La toma abierta va en `toma.css`.
  * Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá. El violeta es el del área: solo para lo que se midió.
  */
 .be-antropo {
@@ -18,6 +18,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
+}
+
+/* A 1480 entran los dos controles y los dos botones en un renglón. */
+.be-antropo__barra .be-segmento__opcion {
+  padding-inline: 0.8125rem;
 }
 
 .be-antropo__acciones {
@@ -742,7 +747,7 @@
 }
 
 .be-antropo-en-el-cuerpo .be-antropo-figura {
-  height: clamp(24rem, calc(100dvh - 17.5rem), 40rem);
+  height: clamp(22rem, calc(100dvh - 19.5rem), 40rem);
 }
 
 .be-antropo-en-el-cuerpo__que,
@@ -1150,5 +1155,615 @@
 
   .be-antropo-sitios__par {
     display: none;
+  }
+}
+
+/* ═══ Las fotos de chequeo ═══ De a dos, en el tiempo o las tres poses. El recuadro toma la forma de la foto: ninguna queda cortada. */
+.be-antropo-fotos {
+  --alto-de-la-foto: clamp(22rem, calc(100dvh - 13.5rem), 48rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.be-antropo-fotos__pose {
+  margin-left: auto;
+}
+
+.be-antropo-fotos__mesa {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.75rem;
+}
+
+.be-antropo-fotos__mesa > :is(.be-antropo-par, .be-antropo-poses, .be-antropo-serie) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-antropo-fotos[data-como='tiempo'] > .be-antropo-fotos__mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-antropo-fotos__fechas {
+  position: relative;
+  display: grid;
+  flex: none;
+  max-height: var(--alto-de-la-foto);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.be-antropo-fotos__fechas button {
+  position: relative;
+  min-height: 2.5rem;
+  padding: 0 0.875rem 0 1.625rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: none;
+  color: var(--tenue);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.be-antropo-fotos__fechas button::before {
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-top: -0.28125rem;
+  border: 1.5px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  background: var(--fondo);
+  content: '';
+}
+
+.be-antropo-fotos__fechas li {
+  position: relative;
+}
+
+/* Unidas: son la misma serie. */
+.be-antropo-fotos__fechas li:not(:last-child)::before {
+  position: absolute;
+  width: 1px;
+  background: var(--be-linea-fuerte);
+  content: '';
+  inset: 50% auto -50% 0.75rem;
+}
+
+.be-antropo-fotos__fechas button:hover {
+  background: var(--be-velo);
+}
+
+.be-antropo-fotos__fechas button[aria-pressed='true'] {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-antropo-fotos__fechas button[aria-pressed='true']::before {
+  border-color: var(--texto);
+  background: var(--texto);
+}
+
+/* ─── Una foto ───────────────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--be-hueco);
+  object-fit: contain;
+}
+
+.be-antropo-foto[data-falta] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.be-antropo-foto[data-falta] > strong {
+  font-weight: 500;
+}
+
+.be-antropo-foto[data-falta] > small {
+  font-size: 0.75rem;
+}
+
+.be-antropo-marco {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 1rem;
+  background: var(--be-hueco);
+  aspect-ratio: var(--forma);
+}
+
+.be-antropo-marco[data-se-corre] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.be-antropo-marco[data-se-corre]:active {
+  cursor: grabbing;
+}
+
+.be-antropo-marco img {
+  scale: var(--cuanto, 1);
+  translate: calc(var(--x, 0%) * var(--cuanto, 1)) calc(var(--y, 0%) * var(--cuanto, 1));
+  user-select: none;
+}
+
+/* ─── De a dos ───────────────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-par {
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.be-antropo-par__una {
+  position: relative;
+  flex: 0 1 calc(var(--alto-de-la-foto) * var(--forma));
+  min-width: 0;
+}
+
+.be-antropo-par[data-como='lado'] .be-antropo-par__una:first-child:not(:nth-last-child(2)) .be-antropo-marco {
+  border-start-end-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
+}
+
+.be-antropo-par[data-como='lado'] .be-antropo-par__una + .be-antropo-par__una .be-antropo-marco {
+  border-start-start-radius: 0.25rem;
+  border-end-start-radius: 0.25rem;
+}
+
+.be-antropo-par__encima {
+  position: absolute;
+  inset: 0;
+}
+
+.be-antropo-par__fechas {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inset: 0.625rem 0.625rem auto;
+  pointer-events: none;
+}
+
+.be-antropo-par__fechas > * {
+  pointer-events: auto;
+}
+
+.be-antropo-foto-fecha > button {
+  border-color: transparent;
+  background: var(--be-vidrio);
+  backdrop-filter: blur(0.5rem);
+}
+
+.be-antropo-par__ampliar {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+}
+
+.be-antropo-cortina {
+  position: absolute;
+  z-index: 1;
+  left: var(--en);
+  width: 2.75rem;
+  margin-left: -1.375rem;
+  cursor: ew-resize;
+  inset-block: 0;
+  touch-action: none;
+}
+
+.be-antropo-cortina::before {
+  position: absolute;
+  width: 2px;
+  background: var(--boton-fondo);
+  content: '';
+  inset: 0 auto 0 calc(50% - 1px);
+}
+
+.be-antropo-cortina > span {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  translate: -50%;
+}
+
+.be-antropo-cortina:focus-visible {
+  outline: none;
+}
+
+.be-antropo-cortina:focus-visible > span {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-antropo-fundido {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-antropo-fundido > div {
+  position: relative;
+  height: 2.5rem;
+  border-radius: 999px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.be-antropo-fundido > div::before {
+  position: absolute;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--be-hueco);
+  content: '';
+  inset: calc(50% - 0.125rem) 0 auto;
+}
+
+.be-antropo-fundido i {
+  position: absolute;
+  top: 50%;
+  left: var(--en);
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--boton-fondo);
+  translate: -50% -50%;
+}
+
+/* ─── Las tres poses ─────────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-poses {
+  display: grid;
+  grid-template-columns: repeat(var(--cuantas), minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.be-antropo-poses h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.be-antropo-poses section > div {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.be-antropo-poses figure {
+  flex: 0 1 calc((var(--alto-de-la-foto) - 3.5rem) * var(--forma));
+  min-width: 0;
+  margin: 0;
+}
+
+.be-antropo-poses .be-antropo-marco {
+  border-radius: 0.75rem;
+}
+
+.be-antropo-poses figcaption {
+  margin-top: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* ─── En el tiempo ───────────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-serie {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.be-antropo-serie__fila {
+  display: grid;
+  grid-template-columns: repeat(var(--cuantas), minmax(0, calc((var(--alto-de-la-foto) - 4rem) * var(--forma))));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-antropo-serie__fila > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.be-antropo-serie__fila button {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.be-antropo-serie__fila button[aria-pressed='true'] > .be-antropo-marco {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.be-antropo-serie__fila strong {
+  font-weight: 500;
+}
+
+.be-antropo-serie__fila li > span {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-antropo-serie__fila small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-antropo-serie__linea {
+  display: block;
+  width: 100%;
+  height: 2rem;
+}
+
+.be-antropo-serie__pie,
+.be-antropo-serie__tandas,
+.be-antropo-serie__mandos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.be-antropo-serie__una {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.be-antropo-serie__una > .be-antropo-marco {
+  flex: 0 1 calc((var(--alto-de-la-foto) - 3.5rem) * var(--forma));
+}
+
+.be-antropo-serie__una > div:last-child {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  min-width: 14rem;
+}
+
+.be-antropo-serie__una p {
+  margin: 0;
+}
+
+.be-antropo-serie__dia {
+  display: grid;
+}
+
+.be-antropo-serie__dia > strong {
+  font-family: var(--be-titulo);
+  font-size: 1.75rem;
+  font-weight: 300;
+}
+
+.be-antropo-serie__dia > span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+/* ─── Al lado ────────────────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-fotos__lado {
+  display: grid;
+  flex: 0 0 18.5rem;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.be-antropo-fotos__lado > p {
+  margin: 0;
+}
+
+.be-antropo-fotos__cuanto {
+  font-weight: 500;
+}
+
+.be-antropo-fotos__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-antropo-fotos__tabla > caption {
+  padding-bottom: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.be-antropo-fotos__tabla :is(th, td) {
+  height: 2.5rem;
+  padding: 0 0 0 0.625rem;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+.be-antropo-fotos__tabla thead th {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+
+.be-antropo-fotos__tabla tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+
+.be-antropo-fotos__tabla tbody th > button {
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.be-antropo-fotos__tabla tbody th > button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--be-antropometria);
+  text-underline-offset: 0.25rem;
+}
+
+.be-antropo-fotos__tabla small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-antropo-fotos__tabla strong {
+  font-weight: 600;
+}
+
+.be-antropo-fotos__permiso {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.be-antropo-fotos__permiso > svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
+.be-antropo-fotos__permiso > p {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.be-antropo-fotos__permiso ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding-left: 1rem;
+}
+
+@media (max-width: 68em) {
+  .be-antropo-fotos__mesa {
+    gap: 1.25rem;
+  }
+
+  .be-antropo-fotos__lado {
+    flex-basis: 15.5rem;
+  }
+}
+
+/* Las tres poses piden todo el ancho: lo de al lado pasa abajo. */
+.be-antropo-fotos[data-como='poses'] > .be-antropo-fotos__mesa {
+  flex-wrap: wrap;
+}
+
+.be-antropo-fotos[data-como='poses'] .be-antropo-poses {
+  flex: 1 1 40rem;
+}
+
+@media (max-width: 60em) {
+  .be-antropo-fotos {
+    --alto-de-la-foto: 32rem;
+  }
+
+  .be-antropo-fotos__mesa {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-antropo-fotos__fechas {
+    display: flex;
+    max-height: none;
+    overflow: auto hidden;
+  }
+
+  .be-antropo-fotos__fechas li:not(:last-child)::before {
+    display: none;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-antropo-fotos__pose {
+    margin-left: 0;
+  }
+
+  .be-antropo-par {
+    flex-wrap: wrap;
+  }
+
+  .be-antropo-par[data-como='lado'] > .be-antropo-par__una {
+    flex: 1 1 40%;
+  }
+
+  .be-antropo-par__fechas {
+    flex-wrap: wrap;
+    inset: 0.375rem 0.375rem auto;
+  }
+
+  .be-antropo-par__ampliar {
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: center;
+    margin: 0;
+  }
+
+  .be-antropo-poses {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-antropo-serie__una {
+    display: grid;
+    justify-content: stretch;
+    gap: 1rem;
+  }
+
+  .be-antropo-serie__una > div:last-child {
+    justify-items: center;
+    text-align: center;
   }
 }

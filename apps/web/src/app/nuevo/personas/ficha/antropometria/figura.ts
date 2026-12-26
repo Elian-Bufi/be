@@ -1,5 +1,5 @@
 /**
- * Dónde va cada medida en la figura de BE y cómo se acomodan sus rótulos, sin React (`test/nuevo-antropo-figura.test.mjs`).
+ * Dónde va cada medida en la figura de BE y cómo se acomodan sus rótulos, sin React (`test/nuevo-antropo-medidas.test.mjs`).
  *
  * El maniquí y sus sitios son los de la lámina (`figura-de-lamina.ts`, en el dominio): los calibró Dirección a mano y acá no se corrige
  * ninguno. La figura **ubica** cada medida: es la misma para todas las personas y no cambia de forma con sus números.

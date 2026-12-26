@@ -109,6 +109,24 @@ test('los tramos se juntan por lo que son, no por el nombre del grupo', () => {
   assert.equal(L.sinResta(L.deATomas([cintura], T1, T3)[0]), 'de otra manera');
 });
 
+test('mirando una toma vieja, manda cómo se tomó esa: las de antes también se comparan entre ellas', () => {
+  const cambiada = (r) => ({ ...r, metrics: r.metrics.map((m) => ({ ...m, comparability: { groups: m.comparability.groups.map((g) => ({ ...g, protocolVersionId: OTRO_PROTOCOLO, protocolName: 'ISAK, perfil completo' })) } })) });
+  // Las dos primeras, con el perfil completo; desde la tercera, el restringido.
+  const medidas = L.lasMedidas([cambiada(EVOLUCION[0]), EVOLUCION[1], EVOLUCION[2]], TOMAS);
+  const cintura = la('perimetro-cintura', medidas);
+  assert.deepEqual([cintura.puntos.map((p) => p.toma), cintura.manera], [[T3, T4, T5], 'ISAK, perfil restringido · cm']);
+  const desdeLaVieja = L.vistaDesde(cintura, T2);
+  assert.deepEqual([desdeLaVieja.puntos.map((p) => p.toma), desdeLaVieja.manera], [[T1, T2], 'ISAK, perfil completo · cm']);
+  assert.deepEqual([...new Set(desdeLaVieja.deOtraManera.map((p) => p.manera))], ['ISAK, perfil restringido · cm']);
+  assert.equal(L.vistaDesde(cintura, T5), cintura, 'la de siempre, sin rehacerla');
+  assert.equal(L.deATomas([cintura], T1, T2)[0].cambio.delta, -4.3, 'dos viejas, tomadas igual');
+  const deLaVieja = T.losRenglones(medidas.map((m) => L.vistaDesde(m, T2)), T2, null).find((r) => r.clave === 'perimetro-cintura');
+  assert.deepEqual([deLaVieja.desdeLaAnterior.delta, deLaVieja.deOtraManera], [-4.3, false]);
+  // La primera de la manera nueva: hay de antes, y no se restan.
+  const primera = T.losRenglones(medidas.map((m) => L.vistaDesde(m, T3)), T3, null).find((r) => r.clave === 'perimetro-cintura');
+  assert.deepEqual([primera.desdeLaAnterior, primera.deOtraManera], [null, true]);
+});
+
 test('lo que falta se dice, y no es un cero', () => {
   const pliegue = la('pliegue-pantorrilla');
   assert.deepEqual(L.enLaToma(pliegue, T3), { tipo: 'falta', porQue: 'sin-medir' });
@@ -117,9 +135,6 @@ test('lo que falta se dice, y no es un cero', () => {
   // Está en la toma y no tiene valor en la evolución: se anuló.
   const conAnulada = TOMAS.map((t) => (t.id === T3 ? { ...t, metricas: new Set([...t.metricas, 'pliegue-pantorrilla']) } : t));
   assert.equal(L.enLaToma(la('pliegue-pantorrilla', L.lasMedidas(EVOLUCION, conAnulada)), T3).porQue, 'anulada');
-  // Una toma de antes de lo que se leyó: no se anuló, no se llegó.
-  const conVieja = [{ ...TOMAS[0], id: id(76), dia: '2020-01-01', en: '2020-01-01T12:00:00.000Z' }, ...TOMAS];
-  assert.equal(L.enLaToma(la('peso', L.lasMedidas(EVOLUCION, conVieja)), id(76)).porQue, 'sin-leer');
   // Dos tomas el mismo día: la evolución trae un solo valor, y la otra no es que no lo tenga.
   const gemela = { ...TOMAS[4], id: id(77), en: '2026-12-11T18:00:00.000Z' };
   const conDos = [...TOMAS, gemela];
@@ -240,6 +255,8 @@ test('una medida anulada queda a la vista y no se compara; una corregida lo dice
 test('los cálculos de una toma: el que otro reemplazó no se cuenta, y dice con qué se hizo', () => {
   assert.equal(T.losQueLaUsan(DETALLE, CINTURA.measurementId).length, 1);
   assert.deepEqual(T.conQueSeCalculo(DETALLE, 'indice-cintura-talla').datos.map((d) => d.valor), ['74,7 cm']);
+  const conSuNombre = { ...DETALLE, derivedResults: DETALLE.derivedResults.map((r) => ({ ...r, methodName: L.comoSeLlama(r.metric).nombre })) };
+  assert.deepEqual([T.losQueLaUsan(DETALLE, CINTURA.measurementId)[0].metodo, T.losQueLaUsan(conSuNombre, CINTURA.measurementId)[0].metodo], ['Cintura sobre talla', null], 'el nombre no se dice dos veces');
   assert.equal(T.conQueSeCalculo(DETALLE, 'imc'), null);
   assert.deepEqual([T.lasVecinas(TOMAS, T1).antes, T.lasVecinas(TOMAS, T1).despues.id, T.lasVecinas(TOMAS, T5).despues], [null, T2, null]);
 });
@@ -279,6 +296,8 @@ test('qué dos fotos se comparan: la primera con la última, y lo que pide la di
   assert.deepEqual(par({ pose: 'SIDE', antes: 'b', despues: 'c' }), ['SIDE', 'a', 'd'], 'ese chequeo no tiene perfil');
   assert.deepEqual(par({ como: 'poses', antes: 'b', despues: 'c' }), ['FRONT', 'b', 'c'], 'con las tres a la vista, entra igual');
   assert.deepEqual(par({ antes: 'x', despues: 'y' }), ['FRONT', 'a', 'd']);
+  const conUnaDeFrente = [chequeo('a', '2026-01-10', ['SIDE']), chequeo('b', '2026-04-10')];
+  assert.equal(F.loQueSeCompara(conUnaDeFrente, PEDIDO).pose, 'SIDE', 'abre por una que se pueda comparar');
   const sola = F.loQueSeCompara([CHEQUEOS[0]], PEDIDO);
   assert.deepEqual([sola.antes, sola.despues.id], [null, 'a']);
   const comparo = F.loQueSeCompara(CHEQUEOS, { ...PEDIDO, antes: 'b', despues: 'c' });
@@ -319,6 +338,10 @@ test('cada foto que se pide queda registrada: ninguna pantalla las pide de más'
   const fotos = PANTALLA.find((p) => p.archivo === 'fotos.tsx').codigo;
   assert.match(fotos, /como === 'tiempo' \? enLaSerie/, 'en la serie, solo las que están a la vista');
   assert.match(PANTALLA.find((p) => p.archivo === 'toma-abierta.tsx').codigo, /seVio \? chequeo\.fotos/, 'en la toma, recién cuando se ven');
+});
+
+test('ningún efecto devuelve lo que devuelve correr la página: en Chrome es una promesa, y al irse se caía todo', () => {
+  for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /use(?:Layout)?Effect\(\(\) => [^{\n]*scroll/, archivo);
 });
 
 test('la persona elige compartir sus fotos: sin fotos no se dice por qué', () => {

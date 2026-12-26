@@ -4,11 +4,11 @@
  * Sale de la lista de sus tomas (API-ANT-03) y de su evolución (API-ANT-06), que trae los valores en tramos de hasta 92 días.
  * - **Solo se compara lo que se tomó igual:** mismo protocolo, método y unidad. La evolución nombra esos grupos en cada respuesta
  *   (`cmp-1`…), así que entre tramos se juntan por lo que son, nunca por el nombre. Lo que se tomó de otra manera se muestra, y no
- *   se resta ni se une.
+ *   se resta ni se une. Mirando una toma, manda cómo se tomó esa (`vistaDesde`): las viejas también se comparan entre ellas.
  * - **Lo que falta, falta:** si una toma no tiene una medida, se dice y el tramo va punteado. No se completa, y no es un cero.
  * - **Una diferencia es una resta.** Dice para dónde fue y cuánto; nunca si está bien ni por qué.
  */
-import { compararPorCatalogo, diasEntreFechas, FAMILIA_DE_METRICA, fechaCivil, nombreCortoDeMetrica, nombreDeMetodo, nombreDeMetrica, numeroConPrecision, POSES_DE_CHEQUEO, UNIDAD_ADIMENSIONAL, type PoseDeChequeo, type ResumenDeEvaluacionApi, type SexoDeLaLamina } from '@be/domain';
+import { compararPorCatalogo, diasEntreFechas, FAMILIA_DE_METRICA, fechaCivil, nombreCortoDeMetrica, nombreDelGrupo, nombreDeMetodo, nombreDeMetrica, numeroConPrecision, POSES_DE_CHEQUEO, UNIDAD_ADIMENSIONAL, type PoseDeChequeo, type ResumenDeEvaluacionApi, type SexoDeLaLamina } from '@be/domain';
 import { observacionesDeLasTomas, type ObservacionDeLaToma } from '../../../../pro/advisees/graficos/antropometria/tomas';
 import type { DatosDeLaEvolucion } from '../../../datos/antropometria';
 import { elDiaCivil } from '../../lectura';
@@ -54,6 +54,12 @@ export interface Punto {
   readonly reportado: boolean;
 }
 
+/** Uno que no se compara con los demás, y cómo se tomó: «ISAK, perfil completo · cm». */
+export interface DeOtraManera extends Punto {
+  readonly unidad: string;
+  readonly manera: string;
+}
+
 export interface Medida {
   readonly clave: string;
   readonly familia: Familia;
@@ -68,19 +74,23 @@ export interface Medida {
   readonly decimales: number;
   /** Las que se comparan con la última, de la más vieja a la más nueva. Nunca está vacía. */
   readonly puntos: readonly Punto[];
+  /** Con qué protocolo, qué método y en qué unidad se tomaron esas. */
+  readonly manera: string;
   /** Las que se tomaron con otro protocolo, otro método u otra unidad. */
-  readonly deOtraManera: readonly (Punto & { readonly unidad: string })[];
+  readonly deOtraManera: readonly DeOtraManera[];
+  /** Todas, y cómo se llama cada manera: para mirarla desde una toma que se hizo distinto. */
+  readonly todas: readonly ObservacionDeLaToma[];
+  readonly maneras: ReadonlyMap<string, string>;
   /** Las tomas donde se midió y acá no hay un valor, con el porqué. En las demás que faltan, no se midió. */
   readonly sinValor: ReadonlyMap<string, PorQueFalta>;
 }
-/** `anulada`: se midió y después se anuló. `en-la-otra`: ese día hubo dos tomas y vale la otra. `sin-leer`: quedó afuera de lo leído. */
-export type PorQueFalta = 'anulada' | 'en-la-otra' | 'sin-leer';
+/** `anulada`: se midió y después se anuló. `en-la-otra`: ese día hubo dos tomas y vale la otra. */
+export type PorQueFalta = 'anulada' | 'en-la-otra';
 /** Lo que se escribe donde iría el número, y lo que oye quien no lo ve. */
 export const SIN_DATO: Readonly<Record<PorQueFalta | 'sin-medir', { readonly corto: string; readonly dicho: string }>> = {
   'sin-medir': { corto: 'sin dato', dicho: 'no se midió en esa toma' },
   anulada: { corto: 'anulada', dicho: 'se midió y se anuló' },
   'en-la-otra': { corto: 'en la otra toma', dicho: 'ese día hubo dos tomas, y el valor es el de la otra' },
-  'sin-leer': { corto: 'sin leer', dicho: 'no se llegó a leer' },
 };
 
 /** En qué orden van dentro de su familia: las que más se miran primero y, las demás, como en el catálogo. */
@@ -128,10 +138,35 @@ export const unidadALaVista = (unidad: string): string => (unidad === UNIDAD_ADI
 const punto = (o: ObservacionDeLaToma): Punto => ({ toma: o.evaluacionId, dia: o.fecha, en: o.en, valor: o.valor, corregido: o.corregido, reportado: o.clase === 'REPORTED' });
 
 /** Por qué una toma no tiene valor de algo que ahí se midió. */
-function losSinValor(clave: string, conValor: readonly ObservacionDeLaToma[], evolucion: readonly DatosDeLaEvolucion[], tomas: readonly Toma[]): Map<string, PorQueFalta> {
+function losSinValor(clave: string, conValor: readonly ObservacionDeLaToma[], tomas: readonly Toma[]): Map<string, PorQueFalta> {
   const [enLaToma, enElDia] = [new Set(conValor.map((o) => o.evaluacionId)), new Set(conValor.map((o) => o.fecha))];
-  const seLeyo = (dia: string): boolean => evolucion.some((r) => dia >= r.period.start && dia <= r.period.end);
-  return new Map(tomas.filter((t) => t.metricas.has(clave) && !enLaToma.has(t.id)).map((t) => [t.id, !seLeyo(t.dia) ? 'sin-leer' : enElDia.has(t.dia) ? 'en-la-otra' : 'anulada']));
+  return new Map(tomas.filter((t) => t.metricas.has(clave) && !enLaToma.has(t.id)).map((t) => [t.id, enElDia.has(t.dia) ? 'en-la-otra' : 'anulada']));
+}
+
+/** Cómo se llama cada manera de tomar una medida, por lo que es: la misma clave que arma `observacionesDeLasTomas`. */
+function lasManeras(evolucion: readonly DatosDeLaEvolucion[], clave: string): Map<string, string> {
+  const grupos = evolucion
+    .flatMap((r) => r.metrics.filter((m) => m.metricCode === clave).flatMap((m) => m.comparability.groups))
+    .map((g) => ({ ...g, comparabilityGroup: `${g.protocolVersionId}|${g.methodVersionId ?? ''}|${g.unit}` }));
+  return new Map(grupos.map((g) => [g.comparabilityGroup, nombreDelGrupo(g, grupos)]));
+}
+
+/** La medida, comparando las que se tomaron de una manera. Las demás van aparte. */
+function comparando(m: Omit<Medida, 'unidad' | 'decimales' | 'puntos' | 'manera' | 'deOtraManera'>, manera: string): Medida {
+  const iguales = m.todas.filter((o) => o.comparable === manera);
+  return {
+    ...m,
+    unidad: unidadALaVista(iguales[0]!.unidad),
+    decimales: decimalesDe(iguales.map((o) => o.valor)),
+    puntos: iguales.map(punto),
+    manera: m.maneras.get(manera) ?? '',
+    deOtraManera: m.todas.filter((o) => o.comparable !== manera).map((o) => ({ ...punto(o), unidad: unidadALaVista(o.unidad), manera: m.maneras.get(o.comparable) ?? '' })),
+  };
+}
+/** La medida como se ve desde una toma: se compara con las que se tomaron igual que esa, aunque después se haya cambiado de manera. */
+export function vistaDesde(m: Medida, tomaId: string): Medida {
+  const suya = m.puntos.some((p) => p.toma === tomaId) ? undefined : m.todas.find((o) => o.evaluacionId === tomaId);
+  return suya ? comparando(m, suya.comparable) : m;
 }
 
 /** Todas las medidas que hay, y lo que se calculó con ellas. La edad no va: no es algo que se siga en el tiempo. */
@@ -139,20 +174,7 @@ export function lasMedidas(evolucion: readonly DatosDeLaEvolucion[], tomas: read
   const porClave = new Map<string, ObservacionDeLaToma[]>();
   for (const o of observacionesDeLasTomas(evolucion)) if (o.metrica !== 'edad') porClave.set(o.metrica, [...(porClave.get(o.metrica) ?? []), o]);
   return [...porClave]
-    .map(([clave, todas]): Medida => {
-      const ultima = todas[todas.length - 1]!;
-      const iguales = todas.filter((o) => o.comparable === ultima.comparable);
-      return {
-        clave,
-        familia: familiaDe(clave),
-        ...comoSeLlama(clave),
-        unidad: unidadALaVista(ultima.unidad),
-        decimales: decimalesDe(iguales.map((o) => o.valor)),
-        puntos: iguales.map(punto),
-        deOtraManera: todas.filter((o) => o.comparable !== ultima.comparable).map((o) => ({ ...punto(o), unidad: unidadALaVista(o.unidad) })),
-        sinValor: losSinValor(clave, todas, evolucion, tomas),
-      };
-    })
+    .map(([clave, todas]) => comparando({ clave, familia: familiaDe(clave), ...comoSeLlama(clave), todas, maneras: lasManeras(evolucion, clave), sinValor: losSinValor(clave, todas, tomas) }, todas[todas.length - 1]!.comparable))
     .sort((a, b) => FAMILIAS.indexOf(a.familia) - FAMILIAS.indexOf(b.familia) || enOrden(a.clave, b.clave));
 }
 
@@ -344,7 +366,8 @@ export interface Par {
 }
 /** Todas las que se midieron en alguna de las dos. */
 export const deATomas = (medidas: readonly Medida[], contra: string, mirada: string): Par[] =>
-  medidas.flatMap((medida) => {
+  medidas.flatMap((m) => {
+    const medida = vistaDesde(m, mirada);
     const [antes, despues] = [enLaToma(medida, contra), enLaToma(medida, mirada)];
     if (antes.tipo === 'falta' && despues.tipo === 'falta') return [];
     return [{ medida, antes, despues, cambio: contra !== mirada && antes.tipo === 'valor' && despues.tipo === 'valor' ? entre(antes.punto, despues.punto) : null }];
@@ -360,7 +383,7 @@ export function enPalabras(p: Par, hoy: string): string {
 }
 
 /** Qué tiene una medida en una toma. */
-export type EnLaToma = { readonly tipo: 'valor'; readonly punto: Punto } | { readonly tipo: 'de-otra-manera'; readonly punto: Punto & { readonly unidad: string } } | { readonly tipo: 'falta'; readonly porQue: PorQueFalta | 'sin-medir' };
+export type EnLaToma = { readonly tipo: 'valor'; readonly punto: Punto } | { readonly tipo: 'de-otra-manera'; readonly punto: DeOtraManera } | { readonly tipo: 'falta'; readonly porQue: PorQueFalta | 'sin-medir' };
 export function enLaToma(m: Medida, tomaId: string): EnLaToma {
   const suyo = m.puntos.find((p) => p.toma === tomaId);
   if (suyo) return { tipo: 'valor', punto: suyo };

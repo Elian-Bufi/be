@@ -1,6 +1,6 @@
 /**
  * Una toma abierta: sus medidas en renglones, cómo se tomó y qué pasó después con cada una, sin React
- * (`test/nuevo-antropo-toma.test.mjs`).
+ * (`test/nuevo-antropo-medidas.test.mjs`).
  *
  * El detalle (API-ANT-04) tarda un momento más que el resto. Mientras llega, los renglones salen de la evolución que ya está leída, y
  * cuando llega mandan los suyos: trae también lo anulado, la edad y dos mediciones de lo mismo, si las hubo.
@@ -39,15 +39,16 @@ export interface Renglon {
   readonly medida: Medida | null;
   readonly desdeLaAnterior: Cambio | null;
   readonly desdeLaPrimera: Cambio | null;
-  /** Se tomó con otro protocolo, otro método u otra unidad que las demás. */
+  /** Las de antes se tomaron con otro protocolo, otro método u otra unidad: hay, y no se restan. */
   readonly deOtraManera: boolean;
 }
 
-function losCambios(medida: Medida | null, tomaId: string): Pick<Renglon, 'desdeLaAnterior' | 'desdeLaPrimera' | 'deOtraManera'> {
+/** Cuánto cambió hasta esa toma. La medida va vista desde ella (`vistaDesde`): así se compara con las que se tomaron igual. */
+export function losCambios(medida: Medida | null, tomaId: string): Pick<Renglon, 'desdeLaAnterior' | 'desdeLaPrimera' | 'deOtraManera'> {
   const hay = medida ? enLaToma(medida, tomaId) : null;
   if (!medida || hay?.tipo !== 'valor') return { desdeLaAnterior: null, desdeLaPrimera: null, deOtraManera: hay?.tipo === 'de-otra-manera' };
   const antes = elAnterior(medida, tomaId);
-  return { desdeLaAnterior: antes ? entre(antes, hay.punto) : null, desdeLaPrimera: cambio(medida, null, hay.punto.en), deOtraManera: false };
+  return { desdeLaAnterior: antes ? entre(antes, hay.punto) : null, desdeLaPrimera: cambio(medida, null, hay.punto.en), deOtraManera: antes === null && medida.deOtraManera.some((p) => p.en < hay.punto.en) };
 }
 
 export function losRenglones(medidas: readonly Medida[], tomaId: string, detalle: EvaluacionAntropometricaApi | null): Renglon[] {
@@ -112,12 +113,11 @@ export function comoSeTomo(t: EvaluacionAntropometricaApi, hoy: string, zona: st
       nombre: 'Mediciones',
       valor: [`${mediciones}`, cuentas.corregidas ? `${cuentas.corregidas} ${cuentas.corregidas === 1 ? 'corregida' : 'corregidas'}` : null, cuentas.anuladas > 0 ? `${cuentas.anuladas} ${cuentas.anuladas === 1 ? 'anulada' : 'anuladas'}` : null].filter(Boolean).join(', '),
     },
-    ...(repetidas > 0 ? [{ nombre: 'Repeticiones', valor: `${repetidas} ${repetidas === 1 ? 'medida se tomó' : 'medidas se tomaron'} más de una vez` }] : []),
+    // Quien mide dos veces busca acá las dos: el servidor guarda la que se cargó, y eso también es una respuesta.
+    { nombre: 'Repeticiones', valor: repetidas > 0 ? `${repetidas} ${repetidas === 1 ? 'medida se tomó' : 'medidas se tomaron'} más de una vez` : null, falta: 'No se guardan: queda un valor por medida' },
     ...(referencias.length > 0 ? [{ nombre: 'De dónde se trajo', valor: unoDe(referencias) }] : []),
   ];
 }
-/** Lo que el servidor no guarda, dicho una vez: quien mide dos veces busca acá las dos. */
-export const SIN_REPETICIONES = 'BE guarda un valor por medida: si se tomó más de una vez, las repeticiones no quedan.';
 
 // ─── Lo que pasó después con una medida ───────────────────────────────────────────────────────
 
@@ -145,19 +145,21 @@ export function suHistoria(m: Medicion, identidadId: string, hoy: string, zona: 
 const corrigio = (propio: boolean, autor: string | null): string => (propio ? COPY_ANTROPOMETRIA.laCorregisteVos : `La corrigió ${autor ?? 'otra cuenta'}`);
 
 /** Los cálculos de la toma que usaron una medición, y que valen hoy: uno que otro reemplazó no se cuenta. */
-export function losQueLaUsan(t: EvaluacionAntropometricaApi, medicionId: string): { readonly clave: string; readonly nombre: string; readonly metodo: string }[] {
+export function losQueLaUsan(t: EvaluacionAntropometricaApi, medicionId: string): { readonly clave: string; readonly nombre: string; readonly metodo: string | null }[] {
   const reemplazadas = new Set(t.derivedResults.map((r) => r.supersedesRunId));
   return t.derivedResults
     .filter((r) => !reemplazadas.has(r.runId) && r.inputs.some((i) => i.measurementId === medicionId))
-    .map((r) => ({ clave: r.metric, nombre: comoSeLlama(r.metric).nombre, metodo: r.methodName }))
+    .map((r) => ({ clave: r.metric, nombre: comoSeLlama(r.metric).nombre, metodo: otroNombre(r.methodName, r.metric) }))
     .sort((a, b) => compararPorCatalogo(a.clave, b.clave));
 }
+/** El método, si dice algo más que el nombre de lo que calcula: «Índice cintura/talla» es las dos cosas. */
+const otroNombre = (metodo: string, clave: string): string | null => (metodo.toLowerCase() === comoSeLlama(clave).nombre.toLowerCase() ? null : metodo);
 /** Con qué se hizo un cálculo de la toma: cada dato, con el valor que se usó. */
-export function conQueSeCalculo(t: EvaluacionAntropometricaApi | null, clave: string): { readonly metodo: string; readonly datos: readonly { readonly clave: string; readonly nombre: string; readonly valor: string }[] } | null {
+export function conQueSeCalculo(t: EvaluacionAntropometricaApi | null, clave: string): { readonly metodo: string | null; readonly datos: readonly { readonly clave: string; readonly nombre: string; readonly valor: string }[] } | null {
   if (!t) return null;
   const reemplazadas = new Set(t.derivedResults.map((r) => r.supersedesRunId));
   const suyo = [...t.derivedResults].reverse().find((r) => r.metric === clave && !reemplazadas.has(r.runId));
-  return suyo ? { metodo: suyo.methodName, datos: suyo.inputs.map((i) => ({ clave: i.metric, nombre: comoSeLlama(i.metric).nombre, valor: `${numero(i.magnitude.value)} ${unidadALaVista(i.magnitude.unit)}`.trim() })) } : null;
+  return suyo ? { metodo: otroNombre(suyo.methodName, clave), datos: suyo.inputs.map((i) => ({ clave: i.metric, nombre: comoSeLlama(i.metric).nombre, valor: `${numero(i.magnitude.value)} ${unidadALaVista(i.magnitude.unit)}`.trim() })) } : null;
 }
 
 /** La anterior y la que sigue de una toma. */
