@@ -5,6 +5,7 @@
  * - **Cada cambio parte de lo último que se pidió,** aunque la pantalla todavía no lo muestre: dos seguidos no se pisan.
  * - **Abrir uno suma una parada en el historial:** «atrás» lo cierra, como en cualquier página. Pasar de uno a otro sin cerrar el cajón
  *   no suma ninguna. Cerrar uno que se abrió desde acá es volver: el historial queda como estaba.
+ * - **Al abrir se puede cambiar algo más** (`cambio`): cuál de sus partes se mira adentro. Va todo en la misma parada.
  */
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -27,11 +28,11 @@ export function useEnLaDireccion<F>(como: EnLaDireccion<F>, parametros: Readonly
     if (!abierto) seAbrioDesdeAca.current = false;
   }, [abierto]);
   const abrir = useCallback(
-    (id: string) => {
+    (id: string, cambio: (f: F) => F = (f) => f) => {
       const ahora = loQueDiceLaDireccion();
       const habiaUno = ahora.has(como.parametro);
       if (!habiaUno) seAbrioDesdeAca.current = true;
-      cambiarLaDireccion(como.href(como.leer(ahora), id), { agregarAlHistorial: !habiaUno });
+      cambiarLaDireccion(como.href(cambio(como.leer(ahora)), id), { agregarAlHistorial: !habiaUno });
     },
     [como],
   );

@@ -1,0 +1,237 @@
+'use client';
+
+/**
+ * Una medida de la toma abierta: cuánto dio, cuánto cambió, su línea entera, qué se calculó con ella y su historia. Si es algo que se
+ * calcula, con qué método y con qué datos se hizo.
+ * - **Nada se borra.** Una medida corregida muestra el valor que rige y, debajo, el que se tomó; una anulada dice por qué. Los cálculos
+ *   que dependían de ella se rehacen o quedan sin efecto, y también se dice.
+ * - Corregir y anular se hacen todavía en la versión anterior.
+ */
+import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, loQueCambio, type EvaluacionAntropometricaApi, type Medicion } from '@be/domain';
+import { useEffect, useRef } from 'react';
+import { Enlace } from '../../../../../components/enlace';
+import { Icono } from '../../../../../components/icono';
+import { useLosCalculos } from '../../../datos/antropometria';
+import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
+import { Parte } from '../../../piezas/parte';
+import { useMedida } from '../../../piezas/usar-medida';
+import { elDiaCivil } from '../../lectura';
+import { useFicha } from '../usar-ficha';
+import { SuBalanza } from './balanza';
+import { SusValores } from './en-numeros';
+import { cambio, comoSeLlama, elAnterior, elEje, elValor, enEseTiempo, enLaToma, entre, hrefParaCorregir, type Medida, type Toma } from './lectura';
+import { conLaDel, conQueSeCalculo, losQueLaUsan, suHistoria, type Renglon } from './lectura-de-la-toma';
+import { Linea } from './linea';
+import type { LoLeido } from './usar-lo-leido';
+
+export function LaMedida({
+  clave,
+  medida,
+  renglones,
+  toma,
+  detalle,
+  cargando,
+  leido,
+  alAbrir,
+}: {
+  clave: string;
+  /** Su serie. `null` si no se sigue en el tiempo: la edad, o lo que ya no vale en ninguna toma. */
+  medida: Medida | null;
+  /** Sus mediciones en esta toma: más de una si se midió dos veces. Ninguna si es algo calculado. */
+  renglones: readonly Renglon[];
+  toma: Toma;
+  detalle: EvaluacionAntropometricaApi | null;
+  cargando: boolean;
+  leido: LoLeido;
+  alAbrir: (toma: string, medida: string | null) => void;
+}) {
+  const { id } = useFicha();
+  const cabeza = useRef<HTMLDivElement>(null);
+  // En una sola columna queda arriba de la lista: que se vea. Con dos columnas ya está a la vista y no se corre nada.
+  useEffect(() => cabeza.current?.scrollIntoView({ block: 'nearest' }), []);
+  const volver = () => {
+    const cuadro = cabeza.current?.closest('dialog');
+    (cuadro?.querySelector<HTMLElement>('.be-toma-renglon[aria-pressed="true"]') ?? cuadro?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+    alAbrir(toma.id, null);
+  };
+  const mediciones = (detalle?.measurements ?? []).filter((m) => m.metric === clave);
+  const calculada = conQueSeCalculo(detalle, clave);
+  return (
+    <>
+      <div ref={cabeza} className="be-toma-medida__cabeza">
+        <h3>{medida?.completo.replace(/ \(.+\)$/, '') ?? comoSeLlama(clave).completo}</h3>
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={volver}>
+          Ver toda la toma
+        </button>
+      </div>
+      {medida ? <CuantoDio medida={medida} toma={toma} leido={leido} /> : renglones.map((r) => <p key={r.id} className="be-toma-medida__valor">{r.valor === null ? <small>{COPY_ANTROPOMETRIA.sinValorVigente}</small> : <><strong>{r.valor}</strong> <span className="be-antropo__unidad">{r.unidad}</span></>}</p>)}
+      {calculada ? (
+        <Parte titulo="Con qué se calculó" bajada={calculada.metodo}>
+          <dl className="be-datos">
+            {calculada.datos.map((d) => (
+              <div key={d.clave}>
+                <dt>{d.nombre}</dt>
+                <dd>{d.valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </Parte>
+      ) : null}
+      {mediciones.map((m, i) => (
+        <SuHistoria key={m.measurementId} medicion={m} detalle={detalle!} cual={mediciones.length > 1 ? i + 1 : null} />
+      ))}
+      {mediciones.length > 0 ? (
+        <div className="be-toma-medida__acciones">
+          <Enlace href={hrefParaCorregir(id, toma.id)} className="be-boton be-boton--secundario">
+            Corregir o anular
+            <Icono nombre="abrir" tamano={15} />
+            <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
+          </Enlace>
+        </div>
+      ) : cargando ? (
+        <span className="be-espera be-toma__espera" role="status">
+          <span className="visualmente-oculto">Leyendo su historia…</span>
+        </span>
+      ) : null}
+      {clave === 'peso' && medida ? <SuBalanza medida={medida} tomas={leido.tomas} /> : null}
+      {medida && leido.tomas.length > 1 ? (
+        <Parte titulo="En cada toma" bajada="Con la diferencia desde la anterior.">
+          <SusValores medida={medida} tomas={leido.tomas} actual={toma.id} alAbrir={(t) => alAbrir(t, clave)} />
+        </Parte>
+      ) : null}
+    </>
+  );
+}
+
+/** El valor, grande; cuánto cambió desde la anterior y desde la primera; y su línea, con esta toma marcada. */
+function CuantoDio({ medida: m, toma, leido }: { medida: Medida; toma: Toma; leido: LoLeido }) {
+  const { hoy } = useFicha();
+  const [ref, { ancho, rem }] = useMedida<HTMLDivElement>();
+  const hay = enLaToma(m, toma.id);
+  const antes = elAnterior(m, toma.id);
+  const deLaAnterior = hay.tipo === 'valor' && antes ? entre(antes, hay.punto) : null;
+  const deLaPrimera = hay.tipo === 'valor' ? cambio(m, null, hay.punto.en) : null;
+  return (
+    <div className="be-toma-medida__cuanto">
+      <div>
+        <p className="be-toma-medida__valor" data-falta={hay.tipo === 'falta' ? '' : undefined}>
+          {hay.tipo === 'falta' ? (
+            <small>{COPY_ANTROPOMETRIA.sinValorVigente}</small>
+          ) : (
+            <>
+              <strong>{elValor(m, hay.punto.valor)}</strong> <span className="be-antropo__unidad">{hay.tipo === 'valor' ? m.unidad : hay.punto.unidad}</span>
+            </>
+          )}
+        </p>
+        <p className="be-nota">
+          {hay.tipo === 'de-otra-manera'
+            ? 'Se tomó con otro protocolo, otro método u otra unidad que las demás: no se compara.'
+            : deLaAnterior
+              ? `${conLaDel(m, deLaAnterior, hoy)}.`
+              : hay.tipo === 'valor' && toma.id !== leido.tomas[0]!.id
+                ? `${m.deOtraManera.some((p) => p.en < hay.punto.en) ? COPY_DESDE_EL_INICIO.otroGrupo : COPY_DESDE_EL_INICIO.sinPrevia}.`
+                : null}
+        </p>
+        {deLaPrimera && deLaPrimera.de.toma !== antes?.toma ? (
+          <p className="be-nota">
+            {conLaDel(m, deLaPrimera, hoy)}, {enEseTiempo(deLaPrimera.dias)}.
+          </p>
+        ) : null}
+      </div>
+      <div ref={ref} className="be-toma-medida__linea">
+        {m.puntos.length + m.deOtraManera.length > 1 ? <Linea medida={m} tomas={leido.tomas} eje={elEje(leido.tomas)} ancho={ancho} alto={6 * rem} mirada={toma.id} conValores="los-dos" /> : null}
+      </div>
+    </div>
+  );
+}
+
+// ─── Su historia ──────────────────────────────────────────────────────────────────────────────
+
+function SuHistoria({ medicion: m, detalle, cual }: { medicion: Medicion; detalle: EvaluacionAntropometricaApi; cual: number | null }) {
+  const { identidadId, hoy, zona } = useFicha();
+  const laUsan = losQueLaUsan(detalle, m.measurementId);
+  const cambiada = m.corrections.length > 0 || m.annulment !== null;
+  return (
+    <>
+      {laUsan.length > 0 ? (
+        <Parte titulo="Se usó para calcular">
+          <ul className="be-toma-medida__usan">
+            {laUsan.map((r) => (
+              <li key={r.clave}>
+                {r.nombre} <small>{r.metodo}</small>
+              </li>
+            ))}
+          </ul>
+        </Parte>
+      ) : null}
+      <Parte titulo={cual === null ? 'Su historia' : `Su historia: la medición ${cual}`}>
+        <ol className="be-toma-historia">
+          {suHistoria(m, identidadId, hoy, zona).map((s) => (
+            <li key={s.id} data-rige={s.rige ? '' : undefined}>
+              <p>
+                <strong>{s.dia}</strong>
+                {s.valor ? <span>{s.valor}</span> : null}
+                {s.rige && cambiada ? <small>Es el que vale</small> : null}
+              </p>
+              <p className="be-nota">
+                {s.que}
+                {s.motivo ? `${/[.!?]$/.test(s.que) ? '' : ':'} «${s.motivo}»` : ''}
+              </p>
+            </li>
+          ))}
+        </ol>
+        {cambiada ? <LoQueCambio medicion={m} /> : null}
+      </Parte>
+    </>
+  );
+}
+
+/** Los cálculos que se rehicieron o quedaron sin efecto por esta corrección. Se leen recién acá: casi ninguna medida se corrige. */
+function LoQueCambio({ medicion: m }: { medicion: Medicion }) {
+  const { token, sesionPerdida, id } = useFicha();
+  const { lectura, releer } = useLosCalculos(token, id, sesionPerdida, true);
+  if (lectura.tipo === 'cargando') return <p className="be-nota">Leyendo qué cambió en sus cálculos…</p>;
+  if (lectura.tipo === 'falla') {
+    return (
+      <p className="be-nota be-toma-historia__falla">
+        No se pudo leer qué cambió en sus cálculos.
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => releer()}>
+          Reintentar
+        </button>
+      </p>
+    );
+  }
+  const { recalculados, sinRecalcular, sinAtribuir } = loQueCambio(m, lectura.valor);
+  if (recalculados.length + sinRecalcular.length + sinAtribuir === 0) return <p className="be-nota">Ningún cálculo guardado cambió.</p>;
+  return (
+    <div className="be-toma-medida__cambiaron">
+      <h4>Qué cambió en sus cálculos</h4>
+      <ul>
+        {recalculados.map((r) => (
+          <li key={r.corridaId}>
+            {r.metodo}
+            <span>
+              <s>
+                <span className="visualmente-oculto">antes </span>
+                {r.antes}
+              </s>{' '}
+              <strong>
+                <span className="visualmente-oculto">ahora </span>
+                {r.ahora}
+              </strong>
+            </span>
+          </li>
+        ))}
+        {sinRecalcular.map((r) => (
+          <li key={r.corridaId}>
+            {r.metodo}
+            <span>
+              <s>{r.antes}</s> <small>quedó sin efecto</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {sinAtribuir > 0 ? <p className="be-nota">{sinAtribuir === 1 ? 'Otro cálculo se volvió a hacer' : `Otros ${sinAtribuir} cálculos se volvieron a hacer`} y no se sabe si fue por esta medida.</p> : null}
+    </div>
+  );
+}
