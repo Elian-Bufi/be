@@ -287,6 +287,9 @@ describe('08 §29 — historia por adición', () => {
     'retiro_de_nombre_alternativo_de_alimento',
     // DL-147 (2026-10-19): las reanudaciones de las sesiones del website
     'reanudacion_de_sesion',
+    // DL-262 (2026-12-26): las claves de conexión (se quitan con UPDATE; no se borran ni se truncan) y las sesiones que abrieron
+    'clave_de_conexion',
+    'sesion_de_conexion',
     // DL-081 (2026-11-02): el catálogo de zonas y las zonas de cada ejercicio
     'zona_muscular',
     'asignacion_de_zonas_de_ejercicio',

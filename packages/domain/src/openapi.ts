@@ -213,6 +213,12 @@ import {
   MarcaDePlantillaDeBeFavoritaResponseSchema,
 } from './contratos-favoritas';
 import {
+  AbrirSesionDeConexionRequestSchema,
+  ClaveDeConexionCreadaResponseSchema,
+  ClavesDeConexionResponseSchema,
+  CrearClaveDeConexionRequestSchema,
+} from './contratos-conexiones';
+import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
   CrearCandidatoDeAlimentoRequestSchema,
@@ -5901,6 +5907,55 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: MetodosDeAccesoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['STEP_UP_REQUIRED', 'MFA_REQUIRED'], 404: ['RESOURCE_NOT_FOUND'], 409: ['LAST_ACCESS_METHOD'], 422: ['VALIDATION_FAILED'] },
     fuente: '09 v0.12 §12 («DELETE /me/access-methods/{methodId}», P2: «no permitir eliminar el último método de acceso utilizable»; «la remoción puede exigir step-up») · 04 RF-004 · 05 UC-E06 · 06 REG-06-22 · ID propio de BE (familia MET) · DEUDA_LEGAJO DL-172',
+  },
+  // ─── CNX: las claves de conexión (DL-262). Familia propia de BE ─────────────────────────────────
+  {
+    id: 'API-CNX-01',
+    metodo: 'get',
+    ruta: '/me/connection-keys',
+    resumen: 'Mis claves de conexión, la más nueva primero, sin las que quité: cómo se llama cada una, sus cuatro últimas letras, si puede guardar, cuándo vence y cuándo se usó por última vez. La clave no se vuelve a mostrar.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ClavesDeConexionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-02',
+    metodo: 'post',
+    ruta: '/me/connection-keys',
+    resumen:
+      'Crear una clave de conexión, para que un asistente entre al catálogo y a las plantillas propias. Solo un profesional, con una entrada de los últimos 10 minutos. La clave (secret) viaja una única vez, en esta respuesta: por eso no lleva Idempotency-Key. Dura 90 días, y hay hasta 5 vigentes (422 VALIDATION_FAILED con TOO_MANY_CONNECTION_KEYS). canSave dice si además puede guardar plantillas.',
+    autenticacion: 'SESSION_STEP_UP',
+    idempotencia: false,
+    request: CrearClaveDeConexionRequestSchema,
+    exitos: [{ status: 201, schema: ClaveDeConexionCreadaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN', 'STEP_UP_REQUIRED', 'MFA_REQUIRED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-03',
+    metodo: 'delete',
+    ruta: '/me/connection-keys/{keyId}',
+    resumen: 'Quitar una clave de conexión propia: deja de servir enseguida, con las sesiones que abrió. Quitar una ya quitada responde lo mismo; ajena o inexistente, 404. Responde las que quedan.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ClavesDeConexionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-04',
+    metodo: 'post',
+    ruta: '/auth/connection-sessions',
+    resumen:
+      'Entrar con una clave de conexión: devuelve una sesión de una hora que solo llega al catálogo y a las plantillas propias; cualquier otra operación responde 403 ACTION_FORBIDDEN. Una clave inexistente, quitada o vencida, o de una cuenta que no opera, responde el mismo 401 neutral que API-ACC-02.',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    request: AbrirSesionDeConexionRequestSchema,
+    exitos: [{ status: 201, schema: IniciarSesionResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 401: ['INVALID_CREDENTIALS'], 429: ['RATE_LIMITED'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
   },
   // ─── WP-PULIDO-GRANDES (DL-173): PG-15, la nota para tu profe (PG-D10), y PG-16, las notas propias del profesional ──
   // (PG-D11), las dos aprobadas por Dirección el 2026-11-14. Operaciones nuevas (DL-137 D-7): API-TRN-18 no cambia.
