@@ -233,6 +233,11 @@ model Identidad {
   /// ED-13 (WP-EDITORES-PROFESIONAL, DL-167): las prescripciones y los repartos habituales del profesional.
   prescripcionesHabituales                   PrescripcionHabitual[]                    @relation("PrescripcionHabitualDelProfesional")
   repartosHabituales                         RepartoHabitual[]                         @relation("RepartoHabitualDelProfesional")
+  /// DL-251: lo que marcó con la estrella (recetas y plantillas, propias y de BE).
+  recetasFavoritas                           RecetaFavorita[]                          @relation("RecetaFavoritaDelProfesional")
+  plantillasNutricionalesFavoritas           PlantillaNutricionalFavorita[]            @relation("PlantillaNutricionalFavoritaDelProfesional")
+  plantillasDeEntrenamientoFavoritas         PlantillaDeEntrenamientoFavorita[]        @relation("PlantillaDeEntrenamientoFavoritaDelProfesional")
+  plantillasDeBeFavoritas                    PlantillaDeBeFavorita[]                   @relation("PlantillaDeBeFavoritaDelProfesional")
   /// ED-72 (DL-171): las series que observó como profesional, y las que le observaron como persona.
   seriesObservadasComoProfesional            SerieObservada[]                          @relation("SerieObservadaPorElProfesional")
   seriesObservadasComoAsesorado              SerieObservada[]                          @relation("SerieObservadaDelAsesorado")
@@ -1530,6 +1535,11 @@ enum TipoDeEventoDeNutricion {
   /// WP-NUTRICION-ALIMENTOS (DL-180, NUA-01 y NUA-02): un alimento cargado a mano, corregido (una versión nueva) o retirado.
   ElementoDeCatalogoVersionado
   ElementoDeCatalogoRetirado
+  /// DL-251: una receta o una plantilla propia, marcada como favorita o sin la marca.
+  RecetaFavoritaMarcada
+  RecetaFavoritaQuitada
+  PlantillaNutricionalFavoritaMarcada
+  PlantillaNutricionalFavoritaQuitada
 }
 
 /// T-06-31 — Elemento de catálogo: identificador BE estable (REG-06-99). Inmutable; el contenido vive en sus versiones.
@@ -2297,6 +2307,11 @@ enum TipoDeEventoDeEntrenamiento {
   PrescripcionHabitualQuitada
   /// DL-198 (ET2-01): un 1RM de referencia sumado (una calibración, uno declarado o un registro elegido).
   UnoRMDeReferenciaSumado
+  /// DL-251: una plantilla, propia o de BE, marcada como favorita o sin la marca.
+  PlantillaDeEntrenamientoFavoritaMarcada
+  PlantillaDeEntrenamientoFavoritaQuitada
+  PlantillaDeBeFavoritaMarcada
+  PlantillaDeBeFavoritaQuitada
 }
 
 /// D-B (docs/paquetes/WP-07.md): mismos dos nombres de evento que las transiciones de
@@ -3603,6 +3618,8 @@ model PlantillaDePlanDeEntrenamiento {
   versiones   VersionDePlantillaDePlanDeEntrenamiento[]
   /// PLT (DL-182): los cambios en preparación, si los hay (a lo sumo uno).
   preparacion PreparacionDePlantillaDeEntrenamiento?
+  /// DL-251: la marca de favorita de su profesional, si la tuvo.
+  favoritas   PlantillaDeEntrenamientoFavorita[]
 
   @@unique([profesionalId, nombreNormalizado])
   @@index([profesionalId, estado, momentoDeActualizacion])
@@ -3708,6 +3725,8 @@ model PlantillaDeBeGuardada {
 
   administrador Identidad?               @relation("PlantillaDeBeDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   versiones     VersionDePlantillaDeBe[]
+  /// DL-251: los profesionales que la marcaron como favorita.
+  favoritas     PlantillaDeBeFavorita[]
 
   @@map("plantilla_de_be")
 }
@@ -3755,6 +3774,8 @@ model PlantillaDePlanNutricional {
 
   profesional Identidad                             @relation("PlantillaNutricionalDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   versiones   VersionDePlantillaDePlanNutricional[]
+  /// DL-251: la marca de favorita de su profesional, si la tuvo.
+  favoritas   PlantillaNutricionalFavorita[]
 
   @@unique([profesionalId, nombreNormalizado])
   @@index([profesionalId, estado, momentoDeActualizacion])
@@ -3871,6 +3892,79 @@ model ComidaHabitual {
   @@map("comida_habitual")
 }
 
+// ─── Las favoritas del profesional (DL-251, decidido por Dirección el 2026-12-24) ────────────────────────────────────
+// La estrella de una receta y de una plantilla, propias o de BE: lo que antes recordaba el navegador. Una fila por
+// profesional y cosa marcada, que se reactiva y no se duplica, como «Mis habituales» (DL-109), con su mismo estado. Sin nada
+// de una persona. Las filas son mutables; la historia queda en los eventos de dominio.
+
+/// Una receta, propia o del Recetario de BE, con la estrella de este profesional.
+model RecetaFavorita {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String           @map("profesional_id") @db.Uuid
+  recetaId               String           @map("receta_id") @db.Uuid
+  estado                 EstadoDeHabitual @default(ACTIVO)
+  momentoDeRegistro      DateTime         @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime         @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad @relation("RecetaFavoritaDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receta      Receta    @relation(fields: [recetaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([profesionalId, recetaId])
+  @@index([profesionalId, estado, momentoDeActualizacion])
+  @@map("receta_favorita")
+}
+
+/// Una plantilla propia de Nutrición con la estrella.
+model PlantillaNutricionalFavorita {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String           @map("profesional_id") @db.Uuid
+  plantillaId            String           @map("plantilla_id") @db.Uuid
+  estado                 EstadoDeHabitual @default(ACTIVO)
+  momentoDeRegistro      DateTime         @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime         @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad                  @relation("PlantillaNutricionalFavoritaDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plantilla   PlantillaDePlanNutricional @relation(fields: [plantillaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([profesionalId, plantillaId])
+  @@index([profesionalId, estado, momentoDeActualizacion])
+  @@map("plantilla_nutricional_favorita")
+}
+
+/// Una plantilla propia de Entrenamiento con la estrella.
+model PlantillaDeEntrenamientoFavorita {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String           @map("profesional_id") @db.Uuid
+  plantillaId            String           @map("plantilla_id") @db.Uuid
+  estado                 EstadoDeHabitual @default(ACTIVO)
+  momentoDeRegistro      DateTime         @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime         @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad                      @relation("PlantillaDeEntrenamientoFavoritaDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plantilla   PlantillaDePlanDeEntrenamiento @relation(fields: [plantillaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([profesionalId, plantillaId])
+  @@index([profesionalId, estado, momentoDeActualizacion])
+  @@map("plantilla_de_entrenamiento_favorita")
+}
+
+/// Una Plantilla de BE (por su clave) con la estrella de este profesional.
+model PlantillaDeBeFavorita {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String           @map("profesional_id") @db.Uuid
+  clave                  String
+  estado                 EstadoDeHabitual @default(ACTIVO)
+  momentoDeRegistro      DateTime         @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime         @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad             @relation("PlantillaDeBeFavoritaDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plantilla   PlantillaDeBeGuardada @relation(fields: [clave], references: [clave], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([profesionalId, clave])
+  @@index([profesionalId, estado, momentoDeActualizacion])
+  @@map("plantilla_de_be_favorita")
+}
+
 // ─── WP-NUTRICION-RECETAS · recetas, medios privados y registro v2 (DL-119, DL-120, DL-121) ─────────────────────────
 // docs/paquetes/WP-NUTRICION-RECETAS.md §3. Todo es aditivo: nada de lo anterior se reescribe. Las garantías que Prisma
 // no modela (listas blancas, solo agregar, cadenas y la siembra de USDA) están en la migración 20261005120000.
@@ -3938,6 +4032,8 @@ model Receta {
   propuestas   PropuestaAlRecetario[]
   /// DL-238: para qué comidas sirve (fuera de la versión: es una clasificación, no el contenido).
   clasificacion ClasificacionDeReceta?
+  /// DL-251: los profesionales que la marcaron como favorita.
+  favoritas     RecetaFavorita[]
 
   @@index([profesionalId, momentoDeActualizacion])
   @@map("receta")

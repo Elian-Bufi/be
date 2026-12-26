@@ -24,6 +24,7 @@ import { apiAdministrativa } from './api-administrativa';
 import { leerComoDataUrl } from './medios';
 import { useAdministracion } from './sesion-administrativa';
 import { useSesion } from './sesion';
+import { venceLaRuta } from './vence-la-ruta';
 
 /** El tamaño que se pide: la miniatura (256 px) para los avatares; el medio (640 px) para la tarjeta de la cuenta. */
 export type TamanoDeLaFoto = 'thumbnail' | 'medium';
@@ -99,7 +100,7 @@ async function leerLote(fuente: FuenteDeFotos, ids: readonly string[]) {
   if (r.ok) for (const f of r.datos.data) vinieron.set(f.identityId.toLowerCase(), f);
   for (const id of ids) {
     const foto = vinieron.get(id) ?? null;
-    const hasta = foto ? new Date(foto.expiresAt).getTime() - MARGEN_DE_LA_RUTA_MS : ahora + (r.ok ? SIN_FOTO_VALE_MS : SI_FALLA_VALE_MS);
+    const hasta = foto ? venceLaRuta(foto.expiresAt, ahora) - MARGEN_DE_LA_RUTA_MS : ahora + (r.ok ? SIN_FOTO_VALE_MS : SI_FALLA_VALE_MS);
     porIdentidad.set(claveDe(fuente, id), { foto, hasta });
     pidiendo.delete(claveDe(fuente, id));
   }

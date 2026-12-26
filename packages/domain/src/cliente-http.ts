@@ -276,6 +276,12 @@ import {
   type MarcarHabitualRequest,
 } from './contratos-habituales';
 import {
+  FavoritasDeEntrenamientoResponseSchema,
+  FavoritasDeNutricionResponseSchema,
+  MarcaDeFavoritaResponseSchema,
+  MarcaDePlantillaDeBeFavoritaResponseSchema,
+} from './contratos-favoritas';
+import {
   ListaDeSeriesObservadasResponseSchema,
   SerieObservadaResponseSchema,
   SucesionDeSerieObservadaResponseSchema,
@@ -1326,6 +1332,32 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-HAN-05: renombrar o quitar. */
     editarComidaHabitual(token: string, presetId: string, cuerpo: EditarHabitualRequest) {
       return llamar('PATCH', `/nutrition/meal-presets/${encodeURIComponent(presetId)}`, { token, cuerpo, esquema: ComidaHabitualResponseSchema });
+    },
+
+    // ─── DL-251 · las favoritas del profesional: la estrella de sus recetas y de sus plantillas, y de las de BE ──
+    /** API-FAV-01: solo identificadores, con la última marcada primero. */
+    listarFavoritasDeNutricion(token: string) {
+      return llamar('GET', '/nutrition/favorites', { token, esquema: FavoritasDeNutricionResponseSchema });
+    },
+    /** API-FAV-02: marcar o quitar, la misma operación. */
+    marcarRecetaFavorita(token: string, recipeId: string, cuerpo: MarcarHabitualRequest) {
+      return llamar('PATCH', `/nutrition/favorites/recipes/${encodeURIComponent(recipeId)}`, { token, cuerpo, esquema: MarcaDeFavoritaResponseSchema });
+    },
+    /** API-FAV-03: marcar o quitar, la misma operación. */
+    marcarPlantillaNutricionalFavorita(token: string, templateId: string, cuerpo: MarcarHabitualRequest) {
+      return llamar('PATCH', `/nutrition/favorites/meal-templates/${encodeURIComponent(templateId)}`, { token, cuerpo, esquema: MarcaDeFavoritaResponseSchema });
+    },
+    /** API-FAV-04: solo identificadores y claves, con la última marcada primero. */
+    listarFavoritasDeEntrenamiento(token: string) {
+      return llamar('GET', '/training/favorites', { token, esquema: FavoritasDeEntrenamientoResponseSchema });
+    },
+    /** API-FAV-05: marcar o quitar, la misma operación. */
+    marcarPlantillaDeEntrenamientoFavorita(token: string, templateId: string, cuerpo: MarcarHabitualRequest) {
+      return llamar('PATCH', `/training/favorites/templates/${encodeURIComponent(templateId)}`, { token, cuerpo, esquema: MarcaDeFavoritaResponseSchema });
+    },
+    /** API-FAV-06: marcar o quitar una Plantilla de BE, por su clave. */
+    marcarPlantillaDeBeFavorita(token: string, key: string, cuerpo: MarcarHabitualRequest) {
+      return llamar('PATCH', `/training/favorites/base-templates/${encodeURIComponent(key)}`, { token, cuerpo, esquema: MarcaDePlantillaDeBeFavoritaResponseSchema });
     },
 
     // ─── ED-13 (WP-EDITORES-PROFESIONAL; DL-167) · las prescripciones y los repartos habituales ──

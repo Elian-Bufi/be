@@ -94,6 +94,9 @@ const VECINAS: readonly (readonly [string, string])[] = [
   // entrenamiento (API-HAB-07) no, desde DL-203: un preset de fase lleva la fase entera.
   ['PATCH', `/api/v1/training/favorite-exercises/${ID}`],
   ['PATCH', `/api/v1/nutrition/favorite-items/${ID}`],
+  // DL-251: la estrella de una receta o de una plantilla, lo mismo.
+  ['PATCH', `/api/v1/nutrition/favorites/recipes/${ID}`],
+  ['PATCH', '/api/v1/training/favorites/base-templates/BE-TORSO-PIERNA'],
   ['PATCH', `/api/v1/training/prescription-presets/${ID}`],
   ['POST', '/api/v1/nutrition/macro-presets'],
   ['POST', `/api/v1/training/session-presets/${ID}`],

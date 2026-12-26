@@ -7,6 +7,10 @@
  *
  * Cada lectura queda auditada en la API (una fila por foto servida y otra por entrega): el hook pide solo las fotos que se
  * muestran, las baja a la memoria de la pestaña (nunca al disco) y las olvida cuando vence su enlace.
+ *
+ * `pedirFotos` no cambia cuando cambian las fotos: el comparador la llama cada vez que cambia y cada medio minuto. Si
+ * dependiera de ellas, cada falla la volvería a llamar en el momento, sin pausa. Cambia solo al empezar otra tanda: al
+ * volver a leer o al olvidar las vencidas.
  */
 import type { Resultado } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -62,6 +66,9 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
   const [lectura, setLectura] = useState<LecturaDeLasFotos>({ tipo: 'cargando' });
   const [fotos, setFotos] = useState<ReadonlyMap<string, FotoDelComparador>>(new Map());
   const [vuelta, setVuelta] = useState(0);
+  const [tanda, setTanda] = useState(0);
+  const fotosDeAhora = useRef(fotos);
+  fotosDeAhora.current = fotos;
   const enCurso = useRef(new Set<string>());
   const vivo = useRef(true);
   useEffect(
@@ -90,7 +97,7 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
   const pedirFotos = useCallback(
     (ids: readonly (string | null | undefined)[]) => {
       if (!token) return;
-      const faltan = fotosQueFaltan(ids, fotos, Date.now()).filter((id) => !enCurso.current.has(id));
+      const faltan = fotosQueFaltan(ids, fotosDeAhora.current, Date.now()).filter((id) => !enCurso.current.has(id));
       if (faltan.length === 0) return;
       for (const id of faltan) enCurso.current.add(id);
       setFotos((antes) => new Map([...antes, ...faltan.map((id) => [id, { estado: 'cargando' as const }] as const)]));
@@ -98,7 +105,7 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
         .fotosParaComparar(token, asesoradoId, faltan)
         .then(async (r) => {
           if (sesionPerdida?.(r)) return null;
-          const conRutas = fotosDeLaRespuesta(faltan, r, (ruta) => api.urlDe(ruta));
+          const conRutas = fotosDeLaRespuesta(faltan, r, (ruta) => api.urlDe(ruta), Date.now());
           return new Map(await Promise.all([...conRutas].map(async ([id, f]) => [id, await bajarComoDato(token, f)] as const)));
         })
         .then((nuevas) => {
@@ -107,16 +114,17 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
           setFotos((antes) => new Map([...antes, ...nuevas]));
         });
     },
-    [token, asesoradoId, fotos, sesionPerdida],
+    [token, asesoradoId, sesionPerdida, tanda],
   );
 
   // La foto en memoria vence con su enlace: se olvida, y el comparador la vuelve a pedir (con el acceso decidido otra vez).
   useEffect(() => {
     const reloj = setInterval(() => {
-      setFotos((antes) => {
-        const vencidas = [...antes].filter(([, f]) => f.estado === 'disponible' && f.venceMs <= Date.now());
-        return vencidas.length === 0 ? antes : new Map([...antes].filter(([id]) => !vencidas.some(([v]) => v === id)));
-      });
+      const ahora = Date.now();
+      const vencida = (f: FotoDelComparador | undefined) => f?.estado === 'disponible' && f.venceMs <= ahora;
+      if (![...fotosDeAhora.current.values()].some(vencida)) return;
+      setFotos((antes) => new Map([...antes].filter(([, f]) => !vencida(f))));
+      setTanda((t) => t + 1);
     }, REVISAR_VENCIDAS_MS);
     return () => clearInterval(reloj);
   }, []);
@@ -129,6 +137,7 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
   }, [fotos]);
   const volverALeer = useCallback(() => {
     setFotos(new Map());
+    setTanda((t) => t + 1);
     setVuelta((v) => v + 1);
   }, []);
   return { lectura, foto, pedirFotos, volverALeer };

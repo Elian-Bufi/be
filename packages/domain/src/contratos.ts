@@ -270,6 +270,8 @@ export const CodigoDeError = {
    * que solo agrega: API-VAN sigue respondiendo su tope con VALIDATION_FAILED.
    */
   TOO_MANY_SETS: 'TOO_MANY_SETS',
+  /** API-FAV-02, 03, 05 y 06 (DL-251): el profesional ya tiene 500 favoritas de esa clase; para marcar otra, quita alguna. */
+  TOO_MANY_FAVORITES: 'TOO_MANY_FAVORITES',
 } as const;
 export type CodigoDeError = (typeof CodigoDeError)[keyof typeof CodigoDeError];
 
