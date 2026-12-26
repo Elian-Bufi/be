@@ -13,9 +13,10 @@
  * - **La barra** es la cuenta de las series efectivas planificadas con registro, como «N de M series registradas»: no es un
  *   puntaje ni un porcentaje (T13).
  */
-import { COPY_ENTRENAMIENTO_POR_SERIE, numero } from '@be/domain';
+import { COPY_ENTRENAMIENTO_POR_SERIE, numero, soloRepeticiones, tiempoDeLaSerie } from '@be/domain';
 import { esfuerzoParaMostrar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
-import type { FilaDeLaTabla } from './series-de-la-sesion';
+import { tiempoParaLeer } from './esquema-de-la-sesion';
+import { segundosQuePideElPlan, type FilaDeLaTabla } from './series-de-la-sesion';
 
 /** Lo que se ve y lo que lee TalkBack de un plan o de una serie registrada. */
 export interface RenglonDeLaRutina {
@@ -36,11 +37,13 @@ function partes(d: { readonly repeticiones: string | null; readonly repeticiones
 
 /** El plan de una serie: «3 reps · 125 kg · RIR 2»; sin nada indicado, «Sin indicar». */
 export function renglonDelPlan(objetivo: FilaDeLaTabla['objetivo'], notacion: NotacionDelEsfuerzo = 'RIR'): RenglonDeLaRutina {
-  const reps = objetivo?.repetitions ?? null;
+  const reps = soloRepeticiones(objetivo?.repetitions);
+  // DL-263: lo que se hace en la serie puede ser un tiempo: va en el mismo lugar.
+  const segundos = segundosQuePideElPlan(objetivo);
   return partes(
     {
-      repeticiones: reps === null ? null : 'value' in reps ? `${numero(reps.value, 0)} reps` : `${numero(reps.min, 0)}–${numero(reps.max, 0)} reps`,
-      repeticionesParaLeer: reps === null ? null : 'value' in reps ? `${numero(reps.value, 0)} ${reps.value === 1 ? 'repetición' : 'repeticiones'}` : `de ${numero(reps.min, 0)} a ${numero(reps.max, 0)} repeticiones`,
+      repeticiones: segundos !== null ? tiempoDeLaSerie(segundos) : reps === null ? null : 'value' in reps ? `${numero(reps.value, 0)} reps` : `${numero(reps.min, 0)}–${numero(reps.max, 0)} reps`,
+      repeticionesParaLeer: segundos !== null ? tiempoParaLeer(segundos) : reps === null ? null : 'value' in reps ? `${numero(reps.value, 0)} ${reps.value === 1 ? 'repetición' : 'repeticiones'}` : `de ${numero(reps.min, 0)} a ${numero(reps.max, 0)} repeticiones`,
       carga: objetivo?.suggestedLoad ?? null,
       esfuerzo: objetivo?.rir ?? null,
     },
