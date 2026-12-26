@@ -24,7 +24,7 @@ register(
       }`),
 );
 const G = '../src/app/nuevo/personas/ficha/general';
-const { bandasQueSeVen, claveDe, elPrimerDia, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe } = await import(`${G}/mirada.ts`);
+const { bandasQueSeVen, claveDe, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe } = await import(`${G}/mirada.ts`);
 const { altoDe, diaEn, ejeDe, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
 const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
@@ -59,6 +59,8 @@ describe('General: qué se mira va en la dirección', () => {
     assert.equal(rangoDe({ tipo: 'fechas', desde: '2026-12-01', hasta: '2027-03-01' }, HOY).hasta, HOY);
     assert.equal(rangoDe({ tipo: 'fechas', desde: '2001-01-01', hasta: HOY }, HOY).desde, elPrimerDia(HOY));
     assert.deepEqual(rangoDe({ tipo: 'fechas', desde: '2027-02-01', hasta: '2027-03-01' }, HOY), rangoDe({ tipo: 'semanas', semanas: 12 }, HOY));
+    assert.deepEqual(elQueSeVe({ tipo: 'fechas', desde: '2024-02-01', hasta: '2024-03-01' }, HOY), { tipo: 'semanas', semanas: 12 }, 'y el botón que queda puesto es el de lo que se ve');
+    assert.equal(elQueSeVe({ tipo: 'fechas', desde: '2026-02-01', hasta: '2027-03-01' }, HOY).tipo, 'fechas');
   });
   it('las bandas de un área que no se ve no van; si no queda ninguna, las de siempre', () => {
     assert.deepEqual(bandasQueSeVen([muestraDe('n.kcal'), muestraDe('e.todos')], ['entrenamiento']).map(claveDe), ['e.todos']);
@@ -273,9 +275,9 @@ describe('General: los hechos', () => {
     assert.equal(dicha({ toma: '2026-12-11' }), 'La última toma es del 11 de diciembre.');
   });
   it('de quien recién empieza dice qué hay y qué falta', () => {
-    const tablero = { domains: { nutrition: { available: true, summary: { activePlan: { planVersionId: 'v', activatedAt: '2026-12-20T15:00:00.000Z', nextReviewAt: null }, draftPlan: null, registeredIntakes: 0 } }, training: { available: true, summary: { activePlan: null, draftPlan: { draftId: 'd' }, registeredExecutions: 0 } }, anthropometry: { available: false, reason: 'NOT_AVAILABLE_TO_VIEW' } } };
+    const tablero = { domains: { nutrition: { available: true, summary: { activePlan: { planVersionId: 'v', activatedAt: '2026-12-20T15:00:00.000Z', nextReviewAt: null }, draftPlan: null, registeredIntakes: 0, objective: { estimatedEnergyRequirement: { value: 1900, unit: 'kcal/day' } } } }, training: { available: true, summary: { activePlan: null, draftPlan: { draftId: 'd' }, registeredExecutions: 0 } }, anthropometry: { available: false, reason: 'NOT_AVAILABLE_TO_VIEW' } } };
     assert.equal(hechos.sinNadaTodavia(tablero), true);
-    assert.equal(sinEspacioDuro(laFraseDeQuienEmpieza(comoEmpieza(tablero, 'America/Argentina/Buenos_Aires'), HOY).map((t) => t.texto).join('')), 'Todavía no hay nada registrado. El plan de Nutrición empezó el 20 de diciembre. En Entrenamiento el plan está en borrador.');
+    assert.equal(sinEspacioDuro(laFraseDeQuienEmpieza(comoEmpieza(tablero, 'America/Argentina/Buenos_Aires'), HOY).map((t) => t.texto).join('')), 'Todavía no hay nada registrado. El plan de Nutrición empezó el 20 de diciembre, con un objetivo de 1.900 kcal por día. En Entrenamiento el plan está en borrador.');
   });
   it('arriba de la banda van sus revisiones, el plan que ya regía, el que empezó y la próxima', () => {
     const planes = [{ planVersionId: 'a', label: 'v1', from: '2026-02-01', to: '2026-11-02', activatedAt: '1' }, { planVersionId: 'b', label: 'v2', from: '2026-11-02', to: null, activatedAt: '2' }];

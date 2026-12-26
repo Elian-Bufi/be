@@ -19,7 +19,7 @@ import { altoDe, deLejos } from './escala';
 import { loDeCadaArea, type Marca } from './hechos';
 import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerUnaMedida, renglonDelMacro, type ElTrabajo, type QueDelTrabajo } from './leer';
 import type { Lienzo } from './marco-del-dibujo';
-import { MACROS, type DelEjercicio, type Muestra, type MuestraDe, type Rango } from './mirada';
+import { MACROS, rangoDe, type DelEjercicio, type Muestra, type MuestraDe, type Periodo, type Rango } from './mirada';
 import { medidasDe as medidasDeNutricion, NOMBRE_DE_LA_MEDIDA, semanasDe } from './nutricion';
 import type { LosDatos } from './usar-datos';
 
@@ -115,13 +115,18 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
 // ─── Entrenamiento ────────────────────────────────────────────────────────────────────────────
 
 const QUE_DEL_EJERCICIO: Readonly<Record<DelEjercicio, string>> = { carga: 'Carga', rm: '1RM estimado', reps: 'Repeticiones', rir: 'RIR', series: 'Series' };
+/** Al lado del nombre del área hay poco lugar. */
+const EN_EL_BOTON: Readonly<Partial<Record<DelEjercicio, string>>> = { rm: '1RM', reps: 'Reps' };
+const LO_DE_AHORA: Periodo = { tipo: 'semanas', semanas: 12 };
 const PREVISTAS_NINGUNA: readonly never[] = [];
 
 export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { sesiones, comoEntreno, agendas, zonas, sinCatalogo }, cursor, alElegir, verDesde }: DeUnaBanda<'entrenamiento'>) {
   const { hoy, zona: horaria, tablero, token, sesionPerdida } = useFicha();
   const suyos = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rango)), [sesiones, rango]);
   // Uno elegido que en estas fechas no hizo sigue elegido: cambiar las fechas no cambia de ejercicio.
-  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? suyos[0]?.id ?? null) : null;
+  // Sin elegir va el que más hizo últimamente: tampoco cambia con las fechas, si en ellas lo hizo.
+  const elDeSiempre = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rangoDe(LO_DE_AHORA, hoy)))[0]?.id ?? null, [sesiones, hoy]);
+  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? (suyos.some((e) => e.id === elDeSiempre) ? elDeSiempre : (suyos[0]?.id ?? null))) : null;
   const deEse = useMemo(() => (elegido ? suyos.find((e) => e.id === elegido) ?? ejerciciosDe(sesiones).find((e) => e.id === elegido) ?? null : null), [elegido, suyos, sesiones]);
   const indicadas = useMemo(() => indicadasPorSemana(agendas), [agendas]);
   const pedido = muestra.que;
@@ -161,7 +166,7 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
       lectura={leerElTrabajo(q, trabajo, zonas, cursor.dia)}
       arriba={
         'ejercicio' in q ? (
-          <Desplegable etiqueta="Qué se mira de ese ejercicio" valor={q.que} opciones={opciones.map((o) => ({ valor: o, texto: QUE_DEL_EJERCICIO[o] }))} alElegir={(que) => alElegir({ area: 'entrenamiento', que, ejercicio: q.ejercicio })} className="be-desplegable--chico" />
+          <Desplegable etiqueta="Qué se mira de ese ejercicio" valor={q.que} opciones={opciones.map((o) => ({ valor: o, texto: QUE_DEL_EJERCICIO[o], enElBoton: EN_EL_BOTON[o] }))} alElegir={(que) => alElegir({ area: 'entrenamiento', que, ejercicio: q.ejercicio })} className="be-desplegable--chico" />
         ) : null
       }
       antes={
@@ -210,10 +215,10 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
     ...(partes
       ? [
           { valor: 'kilos', texto: 'Kilos', detalle: 'Grasa, músculo y resto' },
-          { valor: 'porcentaje', texto: 'Porcentaje', detalle: 'Cuánto del peso es cada parte' },
+          { valor: 'porcentaje', texto: 'Porcentaje', enElBoton: 'De 100', detalle: 'De cada 100 kilos, cuántos son de cada parte' },
         ]
       : []),
-    ...(pliegues ? [{ valor: 'pliegues', texto: 'Suma de pliegues' }] : []),
+    ...(pliegues ? [{ valor: 'pliegues', texto: 'Suma de pliegues', enElBoton: 'Pliegues' }] : []),
     ...lista.filter((m) => m.codigo !== pliegues).map((m) => ({ valor: `m.${m.codigo}`, texto: m.nombre, enElBoton: nombreCorto(m.codigo), grupo: m.grupo })),
   ];
   const hay = valoresDeLasTomas(que).length > 0;
@@ -247,11 +252,12 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
 function Partes({ de }: { de: NonNullable<ReturnType<typeof leerElPeso>['de']> }): ReactNode {
   return (
     <ul className="be-banda__partes">
+      <li className="be-banda__de-que">por ciento del peso</li>
       {PARTES.filter((p) => p !== 'musculo' || de.musculo !== null).map((p) => (
         <li key={p} data-parte={p}>
           <span>{p === 'resto' && de.musculo === null ? 'Músculo y resto' : NOMBRE_DE_LA_PARTE[p]}</span>
           <b>{numero(de[p] ?? 0, 1)} kg</b>
-          <small>{numero(((de[p] ?? 0) / de.peso) * 100, 1)} %</small>
+          <small>{numero(((de[p] ?? 0) / de.peso) * 100, 1)}</small>
         </li>
       ))}
     </ul>

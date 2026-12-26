@@ -35,7 +35,8 @@ export function leerLoComido(lo: LoComido, medida: Medida, rango: Rango, hoy: st
     if (!p) return sinNumero('Sin comidas', enCurso ? 'hoy, por ahora' : 'ese día no registró ninguna');
     if (p.value === null) return sinNumero('Sin cantidades', enCurso ?? 'registró comidas sin decir cuánto');
     const conQue = enCurso === null && estadoDelDia(p) === 'parte' ? `subtotal: ${faltantesEnPalabras(p) || 'falta algo'}` : null;
-    return conNumero(valorDe(medida, p.value), unidad, [enCurso, conQue, objetivo === null ? null : `objetivo ${valorDe(medida, objetivo)}`].filter(Boolean).join('; '));
+    return conNumero(valorDe(medida, p.value), unidad, [enCurso, conQue, // De un macro, su objetivo ya está en su renglón.
+      objetivo === null || medida !== 'kcal' ? null : `objetivo ${valorDe(medida, objetivo)}`].filter(Boolean).join('; '));
   }
   const { media, enteros, conRegistro, dias } = resumenDe(lo, rango, hoy);
   if (conRegistro === 0) return sinNumero('Sin comidas', 'no hay registradas en estas fechas');

@@ -20,12 +20,15 @@ import type { Muestra, Rango } from './mirada';
 import type { LosDatos } from './usar-datos';
 
 /** El alto de cada dibujo, en rem: en una ventana baja entran las tres sin correr la página. */
-const ALTO: Readonly<Record<Area, readonly [baja: number, alta: number]>> = { nutricion: [8, 11], entrenamiento: [10.125, 11], antropometria: [9.75, 12] };
+const ALTO: Readonly<Record<Area, readonly [baja: number, alta: number]>> = { nutricion: [8, 11], entrenamiento: [10.125, 11], antropometria: [10.75, 12] };
 const VENTANA_BAJA = 50;
 /** Con una o dos, el lugar es de ellas: quedan a la altura de lo que tienen al lado. */
-const CON_UNA = 15;
+/** Una sola llega hasta donde llega lo de al lado: el cuerpo es más alto que el reparto de las calorías. */
+const CON_UNA: Readonly<Record<Area, number>> = { nutricion: 15, entrenamiento: 20, antropometria: 20 };
 const CON_DOS = 12.25;
-const altoDeCadaUna = (area: Area, cuantas: number, baja: boolean): number => (cuantas === 1 ? CON_UNA : cuantas === 2 ? CON_DOS : ALTO[area][baja ? 0 : 1]);
+/** Los tres macros al costado ocupan más que un número solo. */
+const CON_MACROS = 10.25;
+const altoDeCadaUna = (area: Area, cuantas: number, baja: boolean, conMacros: boolean): number => (cuantas === 1 ? CON_UNA[area] : cuantas === 2 ? CON_DOS : Math.max(ALTO[area][baja ? 0 : 1], conMacros && area === 'nutricion' ? CON_MACROS : 0));
 /** La letra del dibujo, en rem. */
 const LETRA = 0.75;
 /** Con menos lugar que esto (rem) lo que viene después de hoy no se dibuja: se dice arriba de cada banda. */
@@ -35,15 +38,18 @@ export function Partitura({ rango, bandas, datos, cursor, proximas, alElegir, ve
   const { hoy } = useFicha();
   const [ref, { ancho, rem, ventana }] = useMedida<HTMLDivElement>();
   const eje = useMemo(() => ejeDe(rango, hoy, Math.max(ancho, 1), ancho >= PARA_LO_QUE_VIENE * rem), [rango, hoy, ancho, rem]);
+  const conMacros = bandas.some((b) => b.area === 'nutricion' && b.que !== 'kcal');
   const lienzos = useMemo((): Readonly<Record<Area, Lienzo>> => {
     const letra = LETRA * rem;
     const marcas = marcasDelTiempo(eje, hoy, letra);
-    const de = (a: Area): Lienzo => ({ eje, hoy, letra, marcas, alto: Math.round(altoDeCadaUna(a, bandas.length, ventana < VENTANA_BAJA * rem) * rem) });
+    const de = (a: Area): Lienzo => ({ eje, hoy, letra, marcas, alto: Math.round(altoDeCadaUna(a, bandas.length, ventana < VENTANA_BAJA * rem, conMacros) * rem) });
     return { nutricion: de('nutricion'), entrenamiento: de('entrenamiento'), antropometria: de('antropometria') };
-  }, [eje, hoy, rem, ventana, bandas.length]);
+  }, [eje, hoy, rem, ventana, bandas.length, conMacros]);
   const { revisiones, planes } = datos;
   const rieles = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, marcasDe(a, rango, hoy, revisiones, planes[a] ?? [], proximas[a] ?? null)])) as unknown as Readonly<Record<Area, readonly Marca[]>>, [rango, hoy, revisiones, planes, proximas]);
   const conHoy = hoy >= eje.desde && hoy <= eje.fin;
+  /** El día del cursor va encima: la fecha que quedaría asomando por detrás no se escribe. */
+  const tapa = (dia: string): boolean => cursor.dia !== null && enX(eje, dia) > enX(eje, cursor.dia) - 6 * rem && enX(eje, dia) < enX(eje, cursor.dia) + 3.5 * rem;
   return (
     <div className="be-general__partitura">
       <div className="be-general__eje">
@@ -51,7 +57,7 @@ export function Partitura({ rango, bandas, datos, cursor, proximas, alElegir, ve
         <div ref={ref} aria-hidden="true">
           {ancho > 0 ? (
             <>
-              {lienzos.nutricion.marcas.map((m) => (
+              {lienzos.nutricion.marcas.filter((m) => !tapa(m.dia)).map((m) => (
                 <span key={m.dia} style={conVariables({ '--x': `${bordeDe(eje, m.dia)}px` })}>
                   {m.texto}
                 </span>

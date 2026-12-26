@@ -12,7 +12,6 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
-import { Icono } from '../../../../../components/icono';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import type { Area } from '../../lectura';
 import { enUnaLista } from '../cabeza/lo-nuevo';
@@ -26,7 +25,7 @@ import { ElCuerpo } from './el-cuerpo';
 import { enEsasFechas, realizada } from './entrenamiento';
 import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
 import { Mando, type DeEseDia } from './mando';
-import { bandasQueSeVen, conOtraMuestra, elPrimerDia, enLaBandaDelArea, hrefDeLaMirada, leerMirada, rangoDe, type Mirada, type Muestra } from './mirada';
+import { bandasQueSeVen, conOtraMuestra, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, leerMirada, rangoDe, type Mirada, type Muestra } from './mirada';
 import { resumenDe } from './nutricion';
 import { Partitura } from './partitura';
 import { useLosDatos, type LosDatos } from './usar-datos';
@@ -46,16 +45,10 @@ function RecienEmpieza() {
     <div className="be-general">
       <Frase trozos={laFraseDeQuienEmpieza(comoEmpieza(tablero, zona), hoy)} />
       <div className="be-vacio be-general__empieza">
-        <p>Desde el primer registro, acá se ve {enUnaLista(que)}, sobre las mismas fechas.</p>
-        <div>
-          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'whatsapp' })}>
-            Escribirle por WhatsApp
-          </button>
-          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'pedir' })}>
-            <Icono nombre="solicitar" tamano={18} />
-            Pedir información
-          </button>
-        </div>
+        <p>Desde el primer registro, acá se ve {enUnaLista(que)}{que.length > 1 ? ', sobre las mismas fechas' : ', día por día'}.</p>
+        <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'whatsapp' })}>
+          Escribirle por WhatsApp
+        </button>
       </div>
       <EnTresColumnas
         partes={[
@@ -73,7 +66,7 @@ function ConLoQueHay() {
   const ficha = useFicha();
   const { areas, hoy, id, zona, tablero, persona } = ficha;
   const { filtros: mirada, filtrar } = useEnLaDireccion(COMO, useSearchParams());
-  const { periodo } = mirada;
+  const periodo = useMemo(() => elQueSeVe(mirada.periodo, hoy), [mirada.periodo, hoy]);
   const rango = useMemo(() => rangoDe(periodo, hoy), [periodo, hoy]);
   const bandas = useMemo(() => bandasQueSeVen(mirada.bandas, areas), [mirada.bandas, areas]);
   const datos = useLosDatos(rango, bandas);

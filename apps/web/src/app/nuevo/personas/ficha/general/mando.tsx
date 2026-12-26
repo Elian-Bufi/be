@@ -26,14 +26,14 @@ export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar 
       {dia ? (
         <div className="be-general__del-dia" role="group" aria-label={`Lo del ${fechaCorta(dia, hoy)}`}>
           <strong>{fechaCorta(dia, hoy)}</strong>
+          <button type="button" className="be-redondo" aria-label="Soltar el día" onClick={soltar}>
+            <Icono nombre="cerrar" tamano={18} />
+          </button>
           {deEseDia.map((d) => (
             <Enlace key={d.href} href={d.href} className="be-boton be-boton--secundario be-boton--compacto">
               {d.texto}
             </Enlace>
           ))}
-          <button type="button" className="be-redondo" aria-label="Soltar el día" onClick={soltar}>
-            <Icono nombre="cerrar" tamano={18} />
-          </button>
         </div>
       ) : null}
       <div className="be-general__fechas">

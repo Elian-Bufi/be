@@ -73,12 +73,14 @@ function Linea({ lienzo: { eje, letra }, alto, que: { puntos, unidad } }: { lien
 function Series({ lienzo: { eje, letra }, alto, puntos }: { lienzo: Lienzo; alto: Alto; puntos: readonly PuntoDeUnaSerie[] }) {
   const dias = [...new Set(puntos.map((p) => p.dia))];
   const medio = Math.min(letra * 0.42, eje.dia * 0.7);
+  // Repeticiones y RIR van de a uno. El número va donde no hay series: después de hoy, si ese lugar está.
+  const alFinal = eje.fin > eje.hasta;
   return (
     <>
-      {alto.marcas.map((m) => (
+      {alto.marcas.filter(Number.isInteger).map((m) => (
         <g key={m}>
-          <line className="be-banda__guia" x1={letra * 1.6} x2={eje.ancho} y1={enY(alto, m)} y2={enY(alto, m)} />
-          <text className="be-banda__letra" x={1} y={enY(alto, m) + letra * 0.34}>
+          <line className="be-banda__guia" x1={0} x2={eje.ancho} y1={enY(alto, m)} y2={enY(alto, m)} />
+          <text className="be-banda__letra" x={alFinal ? eje.ancho - 2 : 1} y={enY(alto, m) + (alFinal ? letra * 0.34 : -letra * 0.3)} textAnchor={alFinal ? 'end' : 'start'}>
             {numero(m, 1)}
           </text>
         </g>

@@ -78,7 +78,7 @@
 
 .be-general__eje {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
+  grid-template-columns: 13.5rem minmax(0, 1fr);
   gap: 0 1rem;
   color: var(--tenue);
   font: 400 0.75rem/1rem var(--be-eje);
@@ -147,7 +147,7 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  margin-block: 1rem 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .be-general__anio > .be-redondo:disabled {
@@ -250,6 +250,58 @@
 
   .be-general__mes > button {
     min-height: 2.5rem;
+  }
+
+  /* El calendario se abre en el mes en que se está: las etapas quedan a mano, en un renglón que se corre. */
+  .be .be-general__etapas {
+    position: sticky;
+    top: -0.25rem;
+    z-index: 1;
+    flex-wrap: nowrap;
+    margin-inline: -1.5rem;
+    padding: 0.25rem 1.5rem 0.625rem;
+    overflow-x: auto;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie);
+    scrollbar-width: none;
+  }
+
+  .be-general__etapas .be-pastilla {
+    white-space: nowrap;
+  }
+
+  .be-general__etapas ~ div [data-mes] {
+    scroll-margin-top: 3.75rem;
+  }
+}
+
+/* Con lugar, las etapas van al costado y no se corren con los meses. */
+@media (min-width: 47.51em) {
+  .be-general__elegir[data-con-etapas] {
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .be .be-general__etapas {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-self: start;
+  }
+
+  .be-general__etapas .be-pastilla {
+    width: 100%;
+    padding: 0.4375rem 0.75rem;
+    border-radius: 0.75rem;
+    text-align: start;
+  }
+
+  .be-general__etapas small {
+    display: block;
+    line-height: 1rem;
   }
 }
 
@@ -416,6 +468,29 @@
   min-width: 7.25rem;
 }
 
+/* Angosto, la barra va en su propio renglón, y todo más junto: al lado de las bandas no tiene que pasarlas de largo. */
+@container cuerpo (max-width: 20rem) {
+  .be-general__figura > .be-cuerpo {
+    height: 17rem;
+  }
+
+  .be-general__medidas button {
+    min-height: 2.25rem;
+    padding-block: 0;
+  }
+
+  .be-general__recorrer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
+  }
+
+  .be-general__recorrer > .be-general__barra {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
 .be-general__recorrer > span {
   flex: none;
   min-width: 3.25rem;
@@ -478,7 +553,7 @@
 
 .be-general__debajo {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem 2rem;
   margin-top: 0.75rem;
 }
@@ -670,13 +745,17 @@
   padding-block: 0.375rem 0.625rem;
 }
 
+.be-general__reparto tbody th {
+  padding-inline-end: 0.5rem;
+}
+
 .be-general__reparto :is(b, small) {
   display: block;
   font-variant-numeric: tabular-nums;
 }
 
 .be-general__reparto b {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25rem;
 }
@@ -766,10 +845,46 @@
   margin-top: 0;
 }
 
-.be-general__empieza > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
+/* En dos columnas, lo de la tercera va debajo, también de a dos. */
+@container general (min-width: 42rem) {
+  .be-general__debajo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .be-general__debajo > div:nth-child(3) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    column-gap: 2rem;
+  }
+}
+
+/* Con el cuerpo debajo de las bandas sobra ancho: lo que dice va a su lado. */
+@container general (min-width: 42rem) and (max-width: 55.99rem) {
+  .be-general__cuerpo {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+
+  .be-general__cuerpo > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .be-general__cuerpo > .be-general__figura {
+    grid-row: span 2;
+    width: 23rem;
+  }
+}
+
+@container general (min-width: 60rem) {
+  .be-general__debajo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .be-general__debajo > div:nth-child(3) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: auto;
+  }
 }
 
 @container general (min-width: 56rem) {
@@ -783,6 +898,13 @@
   .be-general__arriba[data-con-costado] {
     grid-template-columns: minmax(0, 1fr) 22.25rem;
     gap: 1.75rem;
+  }
+}
+
+@container general (max-width: 19rem) {
+  .be-general__fechas .be-segmento__opcion {
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
   }
 }
 

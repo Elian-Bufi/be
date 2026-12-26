@@ -159,13 +159,16 @@ export function LoQueConto() {
   const area = areaDeEntrada(null, areas);
   if (!area) return null;
   const dia = (iso: string) => elDiaDe(iso, hoy, zona);
+  const respondio = lectura.tipo === 'lista' && lectura.valor.length > 0;
   return (
     <Caja
       titulo="Lo que contó"
       pie={
+        !respondio ? null : (
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'contexto', ver: 'respuestas' })}>
           Todas sus respuestas
         </button>
+        )
       }
     >
       <Llega lectura={lectura} que="lo que contó" releer={releer}>
@@ -264,7 +267,7 @@ export function RepartoDeLasCalorias({ rango, datos }: { rango: Rango; datos: Lo
   const como = MACROS.map((m) => comoComio[m]);
   const falla = como.find((c) => c.falla);
   return (
-    <Caja titulo="Cómo se reparten las calorías" bajada={filas.length > 0 ? `Qué parte de las calorías da cada macro, en promedio por día${media.proteinas.media === null ? '' : `, con ${numero(media.proteinas.enteros)} días completos`}.` : null}>
+    <Caja titulo="Cómo se reparten las calorías" bajada={filas.length > 0 ? `De cada 100 kcal, cuántas da cada macro. En promedio por día${media.proteinas.media === null ? '' : `, con ${numero(media.proteinas.enteros)} días completos`}.` : null}>
       {falla?.falla ? (
         <Falla texto={textoDelPorQue(falla.falla.motivo, 'sus macros')} reintentar={falla.reintentar} />
       ) : como.some((c) => c.vacio && c.leyendo) ? (
@@ -298,7 +301,7 @@ export function RepartoDeLasCalorias({ rango, datos }: { rango: Rango; datos: Lo
                 <th scope="row">{f.nombre}</th>
                 {MACROS.map((m) => (
                   <td key={m}>
-                    <b>{numero(f.reparto!.partes[m], 0)} %</b>
+                    <b>{numero(f.reparto!.partes[m], 0)} de 100</b>
                     <small>{valorDe(m, f.gramos[m] ?? 0)} g</small>
                   </td>
                 ))}

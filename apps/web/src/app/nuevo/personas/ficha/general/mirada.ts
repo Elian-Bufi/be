@@ -31,6 +31,8 @@ export function rangoDe(p: Periodo, hoy: string): Rango {
   const desde = p.desde < elPrimerDia(hoy) ? elPrimerDia(hoy) : p.desde;
   return desde <= hasta ? { desde, hasta } : rangoDe(EL_DE_SIEMPRE, hoy);
 }
+/** Unas fechas que todavía no llegaron, o de hace más de lo que se mira, no son las que se ven: se ven las de siempre. */
+export const elQueSeVe = (p: Periodo, hoy: string): Periodo => (p.tipo === 'fechas' && (p.desde > hoy || p.hasta < elPrimerDia(hoy)) ? EL_DE_SIEMPRE : p);
 
 // ─── Las bandas ───────────────────────────────────────────────────────────────────────────────
 
@@ -40,7 +42,7 @@ export type DeNutricion = 'kcal' | 'macros' | Macro;
 /** De un ejercicio: qué se mira de sus series. */
 export const DEL_EJERCICIO = ['carga', 'rm', 'reps', 'rir', 'series'] as const;
 export type DelEjercicio = (typeof DEL_EJERCICIO)[number];
-/** `ejercicio: null`, el que más hizo en esas fechas. */
+/** `ejercicio: null`, el que más hizo últimamente. */
 export type Muestra =
   | { readonly area: 'nutricion'; readonly que: DeNutricion }
   | { readonly area: 'entrenamiento'; readonly que: DelEjercicio; readonly ejercicio: string | null }

@@ -27,10 +27,10 @@ export function VentanaDeFechas({ rango, hoy, primerDia, etapas, alElegir, alCer
     llevarElFoco.current = false;
     meses.current?.querySelector<HTMLButtonElement>(`[data-fecha="${foco}"]`)?.focus();
   }, [foco, anio]);
-  // En el teléfono van uno debajo del otro: se abre en el mes en que se está.
+  // Se abre donde están las fechas que se miran: hasta cuándo y, si no entran las dos puntas, desde cuándo.
   useLayoutEffect(() => {
-    meses.current?.querySelector(`[data-mes="${rango.desde.slice(0, 7)}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [rango.desde]);
+    for (const punta of [rango.hasta, rango.desde]) meses.current?.querySelector(`[data-mes="${punta.slice(0, 7)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [rango]);
 
   const tocar = (f: string) => {
     setFoco(f);
@@ -73,43 +73,47 @@ export function VentanaDeFechas({ rango, hoy, primerDia, etapas, alElegir, alCer
         </>
       }
     >
-      {etapas.length > 0 ? (
-        <ul className="be-general__etapas" aria-label="Con un toque">
-          {etapas.map((e) => (
-            <li key={e.clave}>
-              <button type="button" className="be-pastilla" aria-pressed={e.rango.desde === desde && e.rango.hasta === hasta} onClick={() => alElegir(e.rango)}>
-                {e.texto} <small>{rangoCivil(e.rango.desde, e.rango.hasta)}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="be-general__anio">
-        <button type="button" className="be-redondo" aria-label="Año anterior" disabled={anio <= primero} onClick={() => pasarDeAnio(anio - 1)}>
-          <Icono nombre="izquierda" tamano={18} />
-        </button>
-        <h3 aria-live="polite">{anio}</h3>
-        <button type="button" className="be-redondo" aria-label="Año siguiente" disabled={anio >= ultimo} onClick={() => pasarDeAnio(anio + 1)}>
-          <Icono nombre="derecha" tamano={18} />
-        </button>
-      </div>
-      <p className="visualmente-oculto">{COPY_CAMPO_DE_FECHA.ayudaDelTeclado}</p>
-      <div ref={meses} className="be-general__meses" onKeyDown={conTeclas}>
-        {MESES_LARGOS.map((nombre, m) => (
-          <div key={nombre} role="group" aria-label={`${nombre} de ${anio}`} data-mes={`${anio}-${String(m + 1).padStart(2, '0')}`}>
-            <h4>{nombre}</h4>
-            <div className="be-general__mes">
-              {DIAS_DE_LA_GRILLA.map((d) => (
-                <span key={d} aria-hidden="true">
-                  {d}
-                </span>
-              ))}
-              {semanasDelMes(anio, m)
-                .flat()
-                .map((f, i) => (f === null ? <i key={i} /> : <Dia key={f} f={f} hoy={hoy} puede={f >= primerDia && f <= hoy} desde={desde} hasta={hasta} conFoco={f === foco} alTocar={tocar} />))}
-            </div>
+      <div className="be-general__elegir" data-con-etapas={etapas.length > 0 ? '' : undefined}>
+        {etapas.length > 0 ? (
+          <ul className="be-general__etapas" aria-label="Con un toque">
+            {etapas.map((e) => (
+              <li key={e.clave}>
+                <button type="button" className="be-pastilla" aria-pressed={e.rango.desde === desde && e.rango.hasta === hasta} onClick={() => alElegir(e.rango)}>
+                  {e.texto} <small>{rangoCivil(e.rango.desde, e.rango.hasta)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div>
+          <div className="be-general__anio">
+            <button type="button" className="be-redondo" aria-label="Año anterior" disabled={anio <= primero} onClick={() => pasarDeAnio(anio - 1)}>
+              <Icono nombre="izquierda" tamano={18} />
+            </button>
+            <h3 aria-live="polite">{anio}</h3>
+            <button type="button" className="be-redondo" aria-label="Año siguiente" disabled={anio >= ultimo} onClick={() => pasarDeAnio(anio + 1)}>
+              <Icono nombre="derecha" tamano={18} />
+            </button>
           </div>
-        ))}
+          <p className="visualmente-oculto">{COPY_CAMPO_DE_FECHA.ayudaDelTeclado}</p>
+          <div ref={meses} className="be-general__meses" onKeyDown={conTeclas}>
+            {MESES_LARGOS.map((nombre, m) => (
+              <div key={nombre} role="group" aria-label={`${nombre} de ${anio}`} data-mes={`${anio}-${String(m + 1).padStart(2, '0')}`}>
+                <h4>{nombre}</h4>
+                <div className="be-general__mes">
+                  {DIAS_DE_LA_GRILLA.map((d) => (
+                    <span key={d} aria-hidden="true">
+                      {d}
+                    </span>
+                  ))}
+                  {semanasDelMes(anio, m)
+                    .flat()
+                    .map((f, i) => (f === null ? <i key={i} /> : <Dia key={f} f={f} hoy={hoy} puede={f >= primerDia && f <= hoy} desde={desde} hasta={hasta} conFoco={f === foco} alTocar={tocar} />))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </Ventana>
   );

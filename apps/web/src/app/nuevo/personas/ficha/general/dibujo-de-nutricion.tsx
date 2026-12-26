@@ -114,7 +114,7 @@ function Rotulos({ lienzo: { eje, letra, hoy }, alto, una: { medida, lo, semanas
   const mediaAbajo = y !== null && yObjetivo !== null && y > yObjetivo;
   // Después de hoy no hay datos: si entra, el objetivo se escribe ahí, en dos renglones.
   const queda = eje.ancho - enX(eje, hoy);
-  const enDos = eje.fin > hoy && queda > letra * 5.4;
+  const enDos = eje.fin > hoy && queda > letra * 5;
   const primero = yObjetivo === null ? 0 : abajoDe(yObjetivo) + letra * 1.1 < alto.abajo ? abajoDe(yObjetivo) : arribaDe(yObjetivo) - letra * 1.1;
   return (
     <>

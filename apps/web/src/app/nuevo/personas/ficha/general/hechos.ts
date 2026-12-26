@@ -154,12 +154,14 @@ export interface ComoEmpieza {
   /** El día en que se activó su plan; `null`, no tiene uno activo. */
   readonly plan: string | null;
   readonly borrador: boolean;
+  /** Lo que indica su objetivo, en kcal por día. */
+  readonly energia: number | null;
 }
 export function comoEmpieza(tablero: TableroDeUnaPersona, zona: string): ComoEmpieza[] {
   const lo = loDeCadaArea(tablero);
   return (['nutricion', 'entrenamiento'] as const).flatMap((area) => {
     const suyo = lo[area];
-    return suyo ? [{ area, plan: suyo.activePlan ? fechaCivil(suyo.activePlan.activatedAt, zona) : null, borrador: suyo.draftPlan !== null }] : [];
+    return suyo ? [{ area, plan: suyo.activePlan ? fechaCivil(suyo.activePlan.activatedAt, zona) : null, borrador: suyo.draftPlan !== null, energia: area === 'nutricion' ? (lo.nutricion?.objective?.estimatedEnergyRequirement.value ?? null) : null }] : [];
   });
 }
 export function laFraseDeQuienEmpieza(como: readonly ComoEmpieza[], hoy: string): Trozo[] {
@@ -169,7 +171,7 @@ export function laFraseDeQuienEmpieza(como: readonly ComoEmpieza[], hoy: string)
     { texto: 'Todavía ' },
     fuerte('no hay nada registrado'),
     { texto: '.' },
-    ...con.flatMap((c) => [{ texto: ` El plan de ${AREA[c.area].nombre} empezó el ` }, fuerte(diaLargo(c.plan!, hoy)), { texto: '.' }]),
+    ...con.flatMap((c) => [{ texto: ` El plan de ${AREA[c.area].nombre} empezó el ` }, fuerte(diaLargo(c.plan!, hoy)), ...(c.energia === null ? [] : [{ texto: ', con un objetivo de ' }, fuerte(`${numero(c.energia)}\u00a0kcal por día`)]), { texto: '.' }]),
     ...(sin.length > 0 ? [{ texto: ` En ${enUnaLista(sin.map((c) => AREA[c.area].nombre))} ` }, fuerte(sin.every((c) => c.borrador) ? 'el plan está en borrador' : 'falta activar un plan'), { texto: '.' }] : []),
   ];
 }
