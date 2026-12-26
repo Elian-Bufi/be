@@ -1682,13 +1682,10 @@
 }
 
 .be-rev-hoja__nombre > strong {
-  display: -webkit-box;
-  overflow: hidden;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.25rem;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .be-rev-hoja__nombre > small {
@@ -2040,6 +2037,12 @@
     grid-column: 1 / -1;
     grid-row: 3;
     justify-self: start;
+  }
+
+  /* Las cinco a la vista, en dos renglones: corriendo de costado, la última no se sabía que estaba. */
+  .be-rev-que-se-mira {
+    flex-wrap: wrap;
+    border-radius: 1.5rem;
   }
 
   .be-rev-que-se-mira > .be-segmento__opcion {

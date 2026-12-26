@@ -133,7 +133,7 @@ export function RevisionAbierta({
           </Parte>
         ) : null}
         <p className="be-nota be-rev-quien">
-          {r.quien.identityId === identidadId ? 'La registraste' : `La registró ${delProfesional(r.quien)}`} el {fechaEnZona(r.instante, quien.zona)}. Los gráficos son con lo que está registrado hoy{leido.parcial ? ', sin lo que tiene con otro profesional' : ''}.
+          {r.quien.identityId === identidadId ? 'La registraste' : `La registró ${delProfesional(r.quien)}`} el {fechaEnZona(r.instante, quien.zona)}. Los demás gráficos son con lo que está registrado hoy{leido.parcial ? ', sin lo que tiene con otro profesional' : ''}.
         </p>
       </div>
     </Ventana>

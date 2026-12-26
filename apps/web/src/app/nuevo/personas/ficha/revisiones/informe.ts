@@ -106,6 +106,8 @@ export const EN_LUGAR_DEL_GRAFICO: Readonly<Record<'no-se-ve' | 'sin-guardar', s
 
 /** Hasta que se mide dónde va: el ancho de adentro del cajón. */
 export const ANCHO_SIN_MEDIR = 480;
+/** Desde qué ancho el dibujo de la presentación lleva la letra grande. */
+export const ANCHO_PARA_LA_LETRA_GRANDE = 620;
 const ANCHO_MINIMO = 260;
 
 /**

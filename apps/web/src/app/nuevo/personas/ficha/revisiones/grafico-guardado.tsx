@@ -11,7 +11,7 @@ import type { GraficoDeLaInstantanea } from '@be/domain';
 import { useMemo } from 'react';
 import { conDiasSinRegistro, fechaDelEje, geometriaDeLaInstantanea } from '../../../../pro/advisees/informe/instantanea-reglas';
 import { useMedida } from '../../../piezas/usar-medida';
-import { medidasDelDibujo, type SenalConLetra } from './informe';
+import { ANCHO_PARA_LA_LETRA_GRANDE, medidasDelDibujo, type SenalConLetra } from './informe';
 
 /** Cuántos colores de serie hay (`data-serie`). */
 const COLORES = 4;
@@ -54,7 +54,9 @@ export function GraficoGuardado({
   enGrande?: boolean;
 }) {
   const [caja, { ancho }] = useMedida<HTMLElement>();
-  const m = useMemo(() => medidasDelDibujo(ancho, enGrande), [ancho, enGrande]);
+  // En una pantalla angosta no entra la letra grande: los nombres de las series se irían del dibujo.
+  const grande = enGrande && ancho >= ANCHO_PARA_LA_LETRA_GRANDE;
+  const m = useMemo(() => medidasDelDibujo(ancho, grande), [ancho, grande]);
   const geo = useMemo(() => geometriaDeLaInstantanea(grafico, m, { senales, cuantos, revision, ...(datosAl ? { datosAl } : {}) }), [grafico, m, senales, cuantos, revision, datosAl]);
   const conObjetivo = grafico.series.some((s) => s.indicated?.kind === 'TARGET');
   const conHuecos = conDiasSinRegistro(geo);
@@ -63,7 +65,7 @@ export function GraficoGuardado({
   const enPalabras = `${grafico.title}: ${grafico.series.map((s) => s.label).join(', ')}, del ${fechaDelEje(grafico.period.start)} al ${fechaDelEje(grafico.period.end)}.`;
   const conLeyenda = conObjetivo || geo.rotulosDeLoIndicado.length > 0 || conHuecos || (r !== null && !r.rotulo);
   return (
-    <figure ref={caja} className="be-rev-guardado" data-grande={enGrande ? '' : undefined}>
+    <figure ref={caja} className="be-rev-guardado" data-grande={grande ? '' : undefined}>
       <figcaption>
         <strong>{grafico.title}</strong>
         {conLeyenda ? (
@@ -91,8 +93,8 @@ export function GraficoGuardado({
         ) : null}
         {geo.carriles.map((c, k) => (
           <g key={`escala-${k}`}>
-            {c.escala.map((e) => (
-              <g key={e.texto}>
+            {c.escala.map((e, j) => (
+              <g key={j}>
                 <line x1={geo.izquierda} x2={geo.derecha} y1={e.y} y2={e.y} className="be-rev-guardado__grilla" />
                 <text x={geo.izquierda - 8} y={e.y} className="be-rev-guardado__eje" textAnchor="end" dominantBaseline="central" fontSize={m.letraChica}>
                   {e.texto}
@@ -143,19 +145,19 @@ export function GraficoGuardado({
               : null}
             <line x1={geo.izquierda} x2={geo.derecha} y1={c.abajo} y2={c.abajo} className="be-rev-guardado__base" />
             {c.tramos.map((l, j) => (l.length > 1 ? <polyline key={j} points={l.map((p) => `${p.x},${p.y}`).join(' ')} strokeWidth={m.grosor} className="be-rev-guardado__linea" /> : null))}
-            {c.puntos.map((p) => (
-              <circle key={p.fecha} cx={p.x} cy={p.y} r={m.radio} className="be-rev-guardado__punto" />
+            {c.puntos.map((p, j) => (
+              <circle key={j} cx={p.x} cy={p.y} r={m.radio} className="be-rev-guardado__punto" />
             ))}
-            {c.yDeLaTira !== null ? c.huecos.map((h) => <circle key={h.fecha} cx={h.x} cy={c.yDeLaTira ?? 0} r={m.radio} className="be-rev-guardado__hueco" />) : null}
-            {c.valores.map((v) => (
-              <text key={`${v.x}-${v.y}`} x={v.x} y={v.y} textAnchor={v.ancla} className="be-rev-guardado__valor" fontSize={m.letra}>
+            {c.yDeLaTira !== null ? c.huecos.map((h, j) => <circle key={j} cx={h.x} cy={c.yDeLaTira ?? 0} r={m.radio} className="be-rev-guardado__hueco" />) : null}
+            {c.valores.map((v, j) => (
+              <text key={j} x={v.x} y={v.y} textAnchor={v.ancla} className="be-rev-guardado__valor" fontSize={m.letra}>
                 {v.texto}
               </text>
             ))}
           </g>
         ))}
-        {geo.marcasDelEje.map((d) => (
-          <text key={d.fecha} x={d.x} y={geo.abajo + m.letraChica + 8} className="be-rev-guardado__eje" textAnchor="middle" fontSize={m.letraChica}>
+        {geo.marcasDelEje.map((d, j) => (
+          <text key={j} x={d.x} y={geo.abajo + m.letraChica + 8} className="be-rev-guardado__eje" textAnchor="middle" fontSize={m.letraChica}>
             {d.texto}
             {d.semana ? (
               <tspan x={d.x} dy={m.letraChica * 1.25}>

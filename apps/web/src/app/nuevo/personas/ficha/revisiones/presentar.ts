@@ -27,14 +27,15 @@ export function lasLaminas(todas: readonly RevisionHecha[], tramo: Tramo): Lamin
 
 /** Cuál se muestra: lo que dice la dirección, si existe; si no, la primera. Va de 1 a N. */
 export function laQueSeMuestra(laminas: readonly Lamina[], pedida: string | null): number {
-  const n = Number(pedida);
-  return Number.isInteger(n) && n >= 1 && n <= laminas.length ? n : 1;
+  // Solo dígitos: «1e1» o «0x2» también son números para JavaScript.
+  const n = pedida !== null && /^\d{1,4}$/.test(pedida) ? Number(pedida) : 0;
+  return n >= 1 && n <= laminas.length ? n : 1;
 }
 
 /** El título de cada una y, debajo, de qué habla. */
 export function elTitulo(l: Lamina, hoy: string): { readonly titulo: string; readonly bajada: string } {
   if (l.tipo === 'portada') return { titulo: 'Lo que buscabas', bajada: 'Y de dónde a dónde fue.' };
-  if (l.tipo === 'hoja') return { titulo: 'Este tiempo, en una hoja', bajada: 'Cada revisión en su día, con lo registrado hoy. Tocá una para ver qué se vio y qué se decidió.' };
+  if (l.tipo === 'hoja') return { titulo: 'Este tiempo, en una hoja', bajada: 'Cada revisión en su día, con lo registrado hoy. Elegí una para ver qué se vio y qué se decidió.' };
   if (l.tipo === 'trabajo') return { titulo: 'Tu trabajo, semana por semana', bajada: 'Lo que quedó anotado cada semana.' };
   if (l.tipo === 'cierre') return { titulo: 'Lo que sigue', bajada: 'En qué quedó cada área.' };
   const r = l.revision;
@@ -62,7 +63,10 @@ export function elTrabajo(
     dias: conComidas ? [...conComidas].filter((d) => adentro(s, d)).length : null,
   }));
 }
-/** «38 sesiones en 31 de 52 semanas.» Sin ninguna, se dice que no hay anotadas. */
+/**
+ * «38 sesiones hechas, anotadas en 31 semanas.» No se dice de cuántas: las otras son semanas sin anotar (o de antes de empezar), y
+ * contarlas sería decir que ahí no hubo nada. Sin ninguna, se dice que no hay anotadas.
+ */
 export function elTrabajoEnPalabras(semanas: readonly TrabajoDeLaSemana[], de: 'sesiones' | 'dias'): string {
   const cuenta = semanas.flatMap((s) => (s[de] === null ? [] : [s[de] as number]));
   if (cuenta.length === 0) return '';
@@ -70,7 +74,7 @@ export function elTrabajoEnPalabras(semanas: readonly TrabajoDeLaSemana[], de: '
   const con = cuenta.filter((n) => n > 0).length;
   const [uno, varios] = de === 'sesiones' ? ['sesión hecha', 'sesiones hechas'] : ['día con comidas registradas', 'días con comidas registradas'];
   if (total === 0) return de === 'sesiones' ? 'Sin sesiones anotadas en este tiempo.' : 'Sin comidas registradas en este tiempo.';
-  return `${numero(total)} ${total === 1 ? uno : varios}, en ${numero(con)} de ${numero(cuenta.length)} ${cuenta.length === 1 ? 'semana' : 'semanas'}.`;
+  return `${numero(total)} ${total === 1 ? uno : varios}, ${de === 'sesiones' ? (total === 1 ? 'anotada' : 'anotadas') : 'anotados'} en ${numero(con)} ${con === 1 ? 'semana' : 'semanas'}.`;
 }
 
 // ─── En la dirección ──────────────────────────────────────────────────────────────────────────

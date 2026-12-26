@@ -29,7 +29,7 @@ export function LosHallazgos({ quien, revision: r, hoy, enGrande = false }: { qu
   const informe = useMemo(() => (lectura.tipo === 'lista' ? elInforme(lectura.valor) : null), [lectura]);
   if (!('hallazgos' in vio)) {
     return (
-      <Parte titulo="Lo que viste">
+      <Parte titulo={enGrande ? 'Lo que se vio' : 'Lo que viste'}>
         {vio.parrafos.map((p, i) => (
           <p key={i} className="be-rev-texto">
             {p}
@@ -40,10 +40,10 @@ export function LosHallazgos({ quien, revision: r, hoy, enGrande = false }: { qu
   }
   const guardados = informe && informe.datosAl && conDibujosGuardados(informe) ? `Los gráficos, como quedaron guardados el ${elDiaCorto(informe.datosAl, hoy)}.` : null;
   return (
-    <Parte titulo="Lo que viste" bajada={guardados}>
+    <Parte titulo={enGrande ? 'Lo que se vio' : 'Lo que viste'} bajada={guardados}>
       {lectura.tipo === 'falla' ? (
         lectura.motivo === 'NO_ESTA' || lectura.motivo === 'SIN_AREA' ? (
-          <p className="be-nota">Los gráficos de este informe ahora no se pueden ver: cambió tu acceso.</p>
+          <p className="be-nota">Los gráficos de este informe ahora no se pueden ver.</p>
         ) : (
           <Falla texto={textoDelPorQue(lectura.motivo, 'los gráficos de este informe')} reintentar={releer} />
         )
@@ -115,7 +115,7 @@ export function LaPrueba({ quien, informe, hallazgo: h, hoy, enGrande }: { quien
     );
   }
   if (vio.tipo === 'tomas') return <DosTomas vio={vio} hoy={hoy} />;
-  return <DosFotos quien={quien} vio={vio} hoy={hoy} />;
+  return <DosFotos quien={quien} vio={vio} hoy={hoy} enGrande={enGrande} />;
 }
 
 function DosTomas({ vio, hoy }: { vio: Extract<LoQueSeVio, { tipo: 'tomas' }>; hoy: string }) {
@@ -159,7 +159,7 @@ function DosTomas({ vio, hoy }: { vio: Extract<LoQueSeVio, { tipo: 'tomas' }>; h
   );
 }
 
-function DosFotos({ quien, vio, hoy }: { quien: DeQuien; vio: Extract<LoQueSeVio, { tipo: 'fotos' }>; hoy: string }) {
+function DosFotos({ quien, vio, hoy, enGrande }: { quien: DeQuien; vio: Extract<LoQueSeVio, { tipo: 'fotos' }>; hoy: string; enGrande: boolean }) {
   const [a, b] = vio.lados;
   const hayAlguna = a.como === 'se-ve' || b.como === 'se-ve';
   const { lectura, releer } = useLosChequeos(quien.token, quien.id, quien.sesionPerdida, hayAlguna);
@@ -178,6 +178,8 @@ function DosFotos({ quien, vio, hoy }: { quien: DeQuien; vio: Extract<LoQueSeVio
           const id = l.como === 'se-ve' ? (suyas?.[i]?.foto ?? null) : null;
           // Lo que dice el informe manda: una que retiró o que hoy no se ve no se busca en otro lado.
           const noSeVe = l.como === 'no-se-ve' || (l.como === 'se-ve' && !id && lectura.tipo !== 'cargando');
+          // El motivo se dice solo si se sabe: si lo que falló fue la lectura, no es «tu acceso».
+          const porAcceso = l.como === 'no-se-ve' || (lectura.tipo === 'falla' && !sinLeer);
           return (
             <figure key={i}>
               <div>
@@ -187,8 +189,8 @@ function DosFotos({ quien, vio, hoy }: { quien: DeQuien; vio: Extract<LoQueSeVio
                     <span className="visualmente-oculto">
                       {dia ? `${pose}, ${dia}` : pose}:{' '}
                     </span>
-                    <strong>No se puede ver</strong>
-                    <small>Con tu acceso de hoy.</small>
+                    <strong>{sinLeer && l.como === 'se-ve' ? 'No se pudo cargar' : 'No se puede ver'}</strong>
+                    {porAcceso ? <small>Con tu acceso de hoy.</small> : null}
                   </span>
                 ) : (
                   <UnaFoto foto={l.como === 'retirada' ? { estado: 'retirada' } : id ? foto(id) : { estado: 'cargando' }} pose={vio.pose} que={dia ? `${pose}, ${dia}` : pose} reintentar={reintentar} />
@@ -200,7 +202,7 @@ function DosFotos({ quien, vio, hoy }: { quien: DeQuien; vio: Extract<LoQueSeVio
         })}
       </div>
       <p className="be-nota">
-        {pose}. En la presentación {vio.como === 'cortina' ? 'se comparan con la cortina' : 'van lado a lado'}.
+        {pose}.{enGrande ? null : ` En la presentación de esta revisión ${vio.como === 'cortina' ? 'se comparan con la cortina' : 'van lado a lado'}.`}
       </p>
     </div>
   );

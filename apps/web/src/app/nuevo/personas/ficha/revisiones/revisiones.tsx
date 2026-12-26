@@ -82,7 +82,7 @@ export function Revisiones() {
       ) : abierto && !leido.pidiendo && abierto !== recien?.id ? (
         <NoEsta que="esa revisión" puedeSer="de un área que hoy no ves" todos={hrefDeLoQueSeMira({ ...mirando, area: null })} enFemenino reintentar={leido.fallas[0]?.reintentar ?? null} alCerrar={cerrar} />
       ) : null}
-      {presentar.abierto && !leido.pidiendo && !mirandoLaMesa.preparar && !laAbierta ? <Presentar ficha={ficha} leido={leido} lamina={presentar.abierto} alPasar={(n) => presentar.abrir(String(n))} alCerrar={presentar.cerrar} /> : null}
+      {presentar.abierto && !leido.pidiendo && !mirandoLaMesa.preparar && !abierto ? <Presentar ficha={ficha} leido={leido} lamina={presentar.abierto} alPasar={(n) => presentar.abrir(String(n))} alCerrar={presentar.cerrar} /> : null}
       {mirandoLaMesa.preparar ? <LaMesa key={mirandoLaMesa.preparar} ficha={ficha} leido={leido} area={mirandoLaMesa.preparar} mirando={mirandoLaMesa} alMirar={mirarEnLaMesa} alCerrar={mesa.cerrar} alRegistrar={(r) => void alRegistrar(r)} /> : null}
     </div>
   );

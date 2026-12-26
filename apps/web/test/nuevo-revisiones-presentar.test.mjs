@@ -34,7 +34,7 @@ test('las láminas: de lo general a cada revisión, de la más vieja a la más n
 
 test('cuál se muestra: la que dice la dirección si existe, y si no la primera', () => {
   const laminas = P.lasLaminas(TODAS, TRAMO);
-  assert.deepEqual(['1', '4', '7', '8', '0', '-2', '2.5', 'hola', '', null].map((p) => P.laQueSeMuestra(laminas, p)), [1, 4, 7, 1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(['1', '4', '7', '8', '0', '-2', '2.5', 'hola', '', null, '1e0', '0x2', ' 3', '3 '].map((p) => P.laQueSeMuestra(laminas, p)), [1, 4, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
 });
 
 test('el título de cada lámina dice qué es; el de una revisión, su área, lo que se decidió y cuál es', () => {
@@ -62,14 +62,14 @@ test('el trabajo de cada semana: sesiones hechas y días con comidas; lo que no 
   const comidas = [{ date: '2026-12-07' }, { date: '2026-12-07' }, { date: '2026-12-09' }, { date: '2026-12-21' }, { date: '2026-11-30' }];
   const trabajo = P.elTrabajo(semanas, sesiones, comidas);
   assert.deepEqual(trabajo.map((t) => [t.sesiones, t.dias]), [[2, 2], [0, 0], [1, 1]]);
-  assert.equal(P.elTrabajoEnPalabras(trabajo, 'sesiones'), '3 sesiones hechas, en 2 de 3 semanas.');
-  assert.equal(P.elTrabajoEnPalabras(trabajo, 'dias'), '3 días con comidas registradas, en 2 de 3 semanas.');
+  assert.equal(P.elTrabajoEnPalabras(trabajo, 'sesiones'), '3 sesiones hechas, anotadas en 2 semanas.');
+  assert.equal(P.elTrabajoEnPalabras(trabajo, 'dias'), '3 días con comidas registradas, anotados en 2 semanas.');
 
   const sinLeer = P.elTrabajo(semanas, null, comidas);
   assert.deepEqual(sinLeer.map((t) => t.sesiones), [null, null, null]);
   assert.equal(P.elTrabajoEnPalabras(sinLeer, 'sesiones'), '');
   assert.equal(P.elTrabajoEnPalabras(P.elTrabajo(semanas, [], []), 'sesiones'), 'Sin sesiones anotadas en este tiempo.');
-  assert.equal(P.elTrabajoEnPalabras(P.elTrabajo(semanas.slice(0, 1), sesiones.slice(0, 1), []), 'sesiones'), '1 sesión hecha, en 1 de 1 semana.');
+  assert.equal(P.elTrabajoEnPalabras(P.elTrabajo(semanas.slice(0, 1), sesiones.slice(0, 1), []), 'sesiones'), '1 sesión hecha, anotada en 1 semana.');
 });
 
 test('en la dirección: la lámina se suma a lo que se miraba, y cerrarla lo deja como estaba', () => {
