@@ -160,8 +160,9 @@ export async function informeParaLasSalidas(
     recap,
     progress: await progresoDelRecap(tx, { revision: r, informe, hoy, lector: d.lector, ejecuciones: servicios.ejecuciones }),
     dataAsOf: hoy,
-    // DL-240: la instantánea va solo al profesional (API-INF-06): la app de la persona dibuja los suyos.
-    ...(d.lector.tipo === 'PROFESIONAL' ? { chartData: d.vigente.instantanea ?? null } : {}),
+    // DL-240 y DL-253: los gráficos que miró el profesional, también para la persona (API-INF-07): son sus propios registros, y
+    // para ella todos están disponibles. Así su app muestra los mismos valores y las mismas letras que la presentación y el PDF.
+    chartData: d.vigente.instantanea ?? null,
     // DL-245: con qué figura se dibuja la silueta, solo si el informe tiene una figura que se puede ver (y solo al profesional).
     ...(d.lector.tipo === 'PROFESIONAL' && tomasDeLasFiguras.length > 0 ? { figure: await figuraDeLasTomas(tx, r, tomasDeLasFiguras) } : {}),
   };
