@@ -58,9 +58,24 @@ test('lo que falta no se completa: se dice qué medida es, y las tomas que no ti
   assert.equal(repartos[1].musculo, null);
   assert.equal(repartos[1].resto.kg, Math.round((63.5 - repartos[1].grasa.kg) * 10) / 10, 'sin músculo, el resto es todo lo que no es grasa');
   const falta = C.loQueFaltaEnCada(repartos);
-  assert.deepEqual(falta.map((f) => [f.de, f.tomas]), [['musculo', ['2026-06-27', '2026-07-25']], ['grasa', ['2026-08-25']]]);
+  assert.deepEqual(falta.map((f) => [f.de, f.tomas.map((t) => t.dia)]), [['musculo', ['2026-06-27', '2026-07-25']], ['grasa', ['2026-08-25']]]);
   assert.match(C.enumerar(falta[0].porQue.faltan), /^el pliegue de (la )?pantorrilla/);
   assert.doesNotMatch(C.enumerar(['pliegue-triceps', 'diametro-femur']), /\(/);
+});
+
+test('lo que se anuló no es lo que no se midió, y va aparte', () => {
+  const incompleta = sin(TODO, 'pliegue-pantorrilla');
+  const anulada = { ...toma('b', '2026-07-25', incompleta), anuladas: ['pliegue-pantorrilla'] };
+  const falta = C.loQueFaltaEnCada(C.losRepartos([toma('a', '2026-06-27', incompleta), anulada], ELLA));
+  assert.deepEqual(falta.map((f) => [f.tomas.map((t) => t.dia), f.anuladas]), [[['2026-06-27'], []], [['2026-07-25'], ['pliegue-pantorrilla']]]);
+  assert.match(C.porQueNoEstan(falta[0].porQue.faltan, falta[0].anuladas), /^no se midió el pliegue de (la )?pantorrilla$/);
+  assert.match(C.porQueNoEstan(falta[1].porQue.faltan, falta[1].anuladas), /^se anuló el pliegue de (la )?pantorrilla$/);
+  assert.match(C.porQueNoEstan(['peso', 'talla', 'edad'], ['edad']), /^no se midieron .+ y .+, y se anuló /);
+});
+
+test('con qué se calcula no lo decide una toma que fue solo de peso', () => {
+  const entera = toma('a', '2026-11-14');
+  assert.deepEqual(C.porOmision([entera, toma('b', '2026-12-11', { peso: 64 })], [], 'MUJER'), C.porOmision([entera], [], 'MUJER'));
 });
 
 test('entre dos tomas se resta lo que se tomó igual; con otro protocolo, no', () => {

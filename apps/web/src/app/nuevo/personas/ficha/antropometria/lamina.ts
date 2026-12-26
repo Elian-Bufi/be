@@ -27,7 +27,7 @@ import {
   type ValorDeLaLamina,
 } from '@be/domain';
 import type { SeccionDeLaLamina } from '../../../../pro/advisees/anthropometry/lamina-dibujo';
-import { comoSeLlama, hrefDeMirando, leerMirando, type Mirando, type Toma } from './lectura';
+import { comoSeLlama, familiaDe, hrefDeMirando, leerMirando, type Mirando, type Toma } from './lectura';
 
 const C = COPY_ANTROPOMETRIA;
 
@@ -48,7 +48,7 @@ export interface Armando {
   /** Lo que se mira debajo, y la toma que esté abierta: al cerrar la lámina sigue ahí. */
   readonly mirando: Mirando;
   readonly toma: string | null;
-  /** De qué toma se arma. `null`: de la última. */
+  /** De qué toma se arma. `null`: de la última con perímetros o pliegues. */
   readonly de: string | null;
   /** Varias tomas en una lámina: las últimas, o cuáles. `null`: es de una sola. */
   readonly varias: 'ultimas' | readonly string[] | null;
@@ -81,10 +81,12 @@ export function hrefDeArmando({ mirando, toma, de, varias, encuadre }: Armando, 
 /** Cuántas lleva si no se eligió. */
 const LAS_ULTIMAS = 4;
 
-/** De qué toma se arma. Si la pedida no está entre las suyas, es la última y se dice. */
+const VA_EN_LA_LAMINA = new Set(['perimetros', 'pliegues']);
+/** De qué toma se arma: sin elegir, la última con algo para la figura. Si la pedida no está entre las suyas, es esa y se dice. */
 export function laTomaElegida(tomas: readonly Toma[], de: string | null): { readonly toma: Toma; readonly noEsta: boolean } {
   const suya = tomas.find((t) => t.id === de);
-  return { toma: suya ?? tomas[tomas.length - 1]!, noEsta: de !== null && !suya };
+  const conFigura = tomas.filter((t) => [...t.metricas].some((m) => VA_EN_LA_LAMINA.has(familiaDe(m))));
+  return { toma: suya ?? conFigura[conFigura.length - 1] ?? tomas[tomas.length - 1]!, noEsta: de !== null && !suya };
 }
 /** Las de una lámina con varias, por fecha: la más vieja es T1. */
 export const lasElegidas = (tomas: readonly Toma[], varias: 'ultimas' | readonly string[]): Toma[] =>

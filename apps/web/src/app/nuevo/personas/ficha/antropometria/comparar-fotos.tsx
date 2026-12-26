@@ -17,7 +17,7 @@ import { conVariables } from '../../../piezas/variables';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { ampliar, ampliarAhi, correr, ENTERA, HASTA_CUANTO, laFotoDe, type Ampliada, type LoQueSeCompara } from './lectura-de-las-fotos';
-import { UnaFoto } from './una-foto';
+import { EnLugarDeLaFoto, UnaFoto } from './una-foto';
 
 const DICE = COPY_FOTOS_DE_CHEQUEO.comparar;
 export type VerFoto = (id: string) => FotoDelComparador;
@@ -72,7 +72,7 @@ export function DosFotos({
   const [f1, f2] = [deEse(antes), deEse(despues)];
   const forma = laForma([f2, f1]);
   const mover = conVariables({ '--cuanto': String(ampliada.cuanto), '--x': `${ampliada.x}%`, '--y': `${ampliada.y}%` });
-  const dibujar = (c: ChequeoDelComparador | null, f: FotoDelComparador | null) => (c && f ? <UnaFoto foto={f} que={`${NOMBRE_DE_LA_POSE[pose]}, ${dia(c)}`} estilo={mover} reintentar={reintentar} /> : null);
+  const dibujar = (c: ChequeoDelComparador | null, f: FotoDelComparador | null) => (c && f ? <UnaFoto foto={f} pose={pose} que={`${NOMBRE_DE_LA_POSE[pose]}, ${dia(c)}`} estilo={mover} reintentar={reintentar} /> : null);
   const fecha = (cual: 'antes' | 'despues') => {
     const suyo = cual === 'antes' ? antes : despues;
     return suyo ? (
@@ -333,7 +333,7 @@ export function LasTresPoses({ comparo, poses, foto, reintentar }: { comparo: Lo
               const id = laFotoDe(c, p);
               return (
                 <figure key={c.id}>
-                  <div className="be-antropo-marco">{id ? <UnaFoto foto={foto(id)} que={`${NOMBRE_DE_LA_POSE[p]}, ${elDiaCivil(c.fecha, hoy)}`} reintentar={reintentar} /> : <span className="be-antropo-foto" data-falta="">No sacó esta</span>}</div>
+                  <div className="be-antropo-marco">{id ? <UnaFoto foto={foto(id)} pose={p} que={`${NOMBRE_DE_LA_POSE[p]}, ${elDiaCivil(c.fecha, hoy)}`} reintentar={reintentar} /> : <span className="be-antropo-foto" data-falta=""><EnLugarDeLaFoto pose={p} /><strong>No sacó esta</strong></span>}</div>
                   <figcaption>{elDiaCivil(c.fecha, hoy)}</figcaption>
                 </figure>
               );

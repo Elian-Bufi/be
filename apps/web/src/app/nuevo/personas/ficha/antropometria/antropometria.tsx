@@ -5,9 +5,9 @@
  * (`?vista=`); una toma abierta (`&toma=`) va en un cajón encima de cualquiera de las vistas.
  * - **La toma nueva** se carga en una mesa a pantalla entera (`cargar-toma.tsx`), y la lámina se arma en otra (`armar-lamina.tsx`), encima de lo
  *   que se estaba mirando.
- * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran, dos el mismo día.
+ * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran.
  */
-import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
+import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { releerSiHayUna, useLoMedido } from '../../../datos/antropometria';
@@ -25,10 +25,10 @@ import { Calculos } from './calculos';
 import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
 import { Fotos } from './fotos';
-import { diasConVarias } from './lectura';
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
 import { Tomas } from './tomas';
+import { LaFiguraSabida } from './una-foto';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
 
 export function Antropometria() {
@@ -49,7 +49,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     }, [releerLoMedido, releerLasFotos]),
   );
   const ordenado = useOrdenado(medido.lectura.tipo === 'lista' ? medido.lectura.valor : null, chequeos.lectura.tipo === 'lista' ? chequeos.lectura.valor : null, zona);
-  const { figura, elegir } = useFigura(ordenado?.evolucion ?? null);
+  const { figura, sabida, elegir } = useFigura(ordenado?.evolucion ?? null);
   // Se dejó de poder ver mientras se miraba: el marco vuelve a preguntar qué se comparte.
   const noEsta = medido.lectura.tipo === 'falla' && medido.lectura.motivo === 'NO_ESTA';
   useEffect(() => {
@@ -66,6 +66,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     if ('paraDespues' in como) return avisar({ texto: `La toma quedó para seguirla, con ${enMedidas(como.paraDespues)}. No es parte de su historia hasta que la registres.` });
     releerLoMedido();
     releerLaFicha();
+    if ('deAlla' in como) return mira.abrir(como.deAlla);
     avisar({ texto: loQueQuedo(como), accion: { texto: 'Ver la toma', alTocar: () => mira.abrir(como.registrada) } });
   };
 
@@ -77,8 +78,10 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido } : null;
     return (
       <div className="be-antropo">
-        <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
-        {mira.abierto && conMedidas ? <TomaAbierta leido={conMedidas} tomaId={mira.abierto} mira={mira} /> : null}
+        <LaFiguraSabida.Provider value={sabida}>
+          <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
+          {mira.abierto && conMedidas ? <TomaAbierta leido={conMedidas} tomaId={mira.abierto} mira={mira} /> : null}
+        </LaFiguraSabida.Provider>
         {arma.abierto && conMedidas && conMedidas.tomas.length > 0 ? <Lamina key={id} leido={conMedidas} arma={arma} /> : null}
       </div>
     );
@@ -92,7 +95,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
       {medido.lectura.tipo === 'lista' && medido.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={medido.enSilencio} /> : null}
       {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
       <LoQueFaltaDecir leido={leido} />
-      {abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}
+      <LaFiguraSabida.Provider value={sabida}>{abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}</LaFiguraSabida.Provider>
       {arma.abierto && leido.tomas.length > 0 ? <Lamina key={id} leido={leido} arma={arma} /> : null}
       {cargando ? <CargarToma leido={leido} sexoElegido={mira.filtros.ecuaciones === null ? null : mira.filtros.ecuaciones === 'mujer' ? 'MUJER' : 'HOMBRE'} alQuedar={alQuedar} alCerrar={cerrarLaMesa} /> : null}
       <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
@@ -122,11 +125,9 @@ function SinTomas({ alCargar }: { alCargar: () => void }) {
 /** Lo que cambia cómo se lee lo de arriba. Casi siempre no hay nada que decir. */
 function LoQueFaltaDecir({ leido }: { leido: LoLeido }) {
   const { hoy } = useFicha();
-  const varias = diasConVarias(leido.tomas);
   const notas = [
     leido.hayDeOtros ? COPY_DESDE_EL_INICIO.parcial.replace('en la tabla', 'en estos números') : null,
     leido.todo ? null : `Hay tomas más viejas que no se leyeron: lo que se compara empieza el ${elDiaCivil(leido.medidas[0]?.puntos[0]?.dia ?? leido.tomas[0]?.dia ?? hoy, hoy)}.`,
-    varias.length > 0 ? `Hay más de una toma ${enLosDias(varias.map((d) => elDiaCivil(d, hoy)))}: acá se usa un solo valor por día y por medida. Abrí cada una para ver todo lo suyo.` : null,
   ].filter((n) => n !== null);
   return notas.length === 0 ? null : (
     <ul className="be-antropo__avisos">

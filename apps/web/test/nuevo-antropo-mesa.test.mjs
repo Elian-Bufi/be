@@ -223,8 +223,16 @@ test('si la vez pasada se midió poco, se ofrece la más completa de los último
   assert.equal(M.laMasCompleta([], [], '2026-12-26'), null);
 });
 
-test('la edad de antes sale de la última toma que la trae, aunque no sea la última', () => {
-  const toma = (dia, ...metricas) => ({ dia, metricas: new Set(metricas) });
-  assert.equal(M.laQueTraeLaEdad([toma('2026-08-21', 'edad'), toma('2026-10-30', 'peso', 'edad'), toma('2026-12-19', 'peso')]).dia, '2026-10-30');
-  assert.equal(M.laQueTraeLaEdad([toma('2026-12-19', 'peso')]), null);
+test('la edad de antes es la última que vale, aunque no sea de la última toma', () => {
+  const punto = (n, dia, value) => ({ sourceId: `e${n}`, sourceEvaluationId: `t${n}`, occurredAt: `${dia}T15:00:00.000Z`, recordedAt: `${dia}T15:00:00.000Z`, value, unit: 'años', dataClass: 'MEASURED', comparabilityGroup: 'g', correctionState: 'EFFECTIVE' });
+  const evolucion = (metricCode, ...series) => [{ period: { timeZone: ZONA }, partialView: false, metrics: [{ metricCode, series, comparability: { groups: [{ comparabilityGroup: 'g', protocolVersionId: 'p1', methodVersionId: null, unit: 'años' }] } }] }];
+  const dos = evolucion('edad', punto(1, '2026-08-21', 30), punto(2, '2026-10-30', 31));
+  assert.deepEqual(M.laUltimaEdad(dos, '2026-12-26T12:00:00.000Z'), { valor: 31, dia: '2026-10-30' });
+  assert.deepEqual(M.laUltimaEdad(dos, '2026-09-10T12:00:00.000Z'), { valor: 30, dia: '2026-08-21' }, 'si se carga una de antes, la que había entonces');
+  assert.equal(M.laUltimaEdad(evolucion('peso', punto(3, '2026-12-19', 70)), '2026-12-26T12:00:00.000Z'), null);
+});
+
+test('la unidad que se eligió para lo que todavía no se midió se conserva', () => {
+  const sigue = M.desdeLoGuardado(guardada([['peso', 63.5, 'kg']]), mesa({ unidades: { talla: 'm' } }), () => COMPLETO.metricas, ZONA);
+  assert.deepEqual(sigue.unidades, { talla: 'm', peso: 'kg' });
 });

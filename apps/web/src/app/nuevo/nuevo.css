@@ -8075,3 +8075,34 @@ div.be-abierto__origen {
     transition: none !important;
   }
 }
+
+/* La figura de BE donde no hay una foto. Apagada: no es la persona. */
+.be-figura-de-be {
+  width: auto;
+  max-width: 100%;
+  height: 14rem;
+  opacity: 0.55;
+  object-fit: contain;
+}
+
+/* Donde no hay ninguna, la figura va al lado de lo escrito. El dibujo trae aire a los costados: se recorta. */
+.be-vacio:has(> .be-figura-de-be) {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1.5rem;
+}
+
+.be-vacio > .be-figura-de-be {
+  grid-row: 1 / span 2;
+  width: 5rem;
+  height: 13rem;
+  object-fit: cover;
+}
+
+.be-vacio > .be-figura-de-be + p {
+  align-self: end;
+}
+
+/* Es blanca: sobre lo claro se perdía. */
+[data-tema='claro'] .be-figura-de-be {
+  filter: brightness(0.6);
+}

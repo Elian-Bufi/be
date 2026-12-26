@@ -6,6 +6,7 @@
  *   hablan de lo mismo. Con unas fechas propias, lo de después no está: se ve como se veía ese día.
  * - **Pasar por una fecha** hace que los números y la figura digan lo de esa toma; tocarla la abre.
  * - **Tocar un lugar de la figura** trae esa medida entre las cuatro.
+ * - **La figura es de la última que tiene algo que mostrar ahí:** si después hubo una toma solo de peso, dice de qué día es.
  */
 import { useMemo } from 'react';
 import { useMedida } from '../../../piezas/usar-medida';
@@ -13,7 +14,7 @@ import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { DesdeCuando } from './desde-cuando';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
-import { cambio, conFechaEscrita, conUnidad, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, type Medida, type Toma } from './lectura';
+import { cambio, conAlgoDe, conFechaEscrita, conUnidad, cuandoFue, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, unaPorDia, type Medida, type Toma } from './lectura';
 import { enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
@@ -37,8 +38,10 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
 
   const familia = lasDe(medidas, 'perimetros').length > 0 ? 'perimetros' : 'pliegues';
   const enLaFigura = lasDe(medidas, familia);
-  // Las fechas se escriben de costado: tantas como entran.
-  const escritas = conFechaEscrita(tomas, Math.max(2, Math.min(5, Math.floor(ancho / (6 * rem)))));
+  const conFigura = conAlgoDe(tomas, enLaFigura);
+  const [enElCuerpo, contra] = [suya ?? conFigura[conFigura.length - 1] ?? vista, conFigura[0] ?? primera];
+  // Las fechas se escriben de costado: tantas como entran, y una por día.
+  const escritas = conFechaEscrita(unaPorDia(tomas, (t) => t.dia), Math.max(2, Math.min(5, Math.floor(ancho / (6 * rem)))));
   return (
     <div className="be-antropo-viene" data-sin-figura={enLaFigura.length === 0 ? '' : undefined}>
       <div className="be-antropo-viene__arriba">
@@ -71,11 +74,11 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
             {tomas.map((t) => (
               <button key={t.id} {...boton(t)} className="be-antropo-rombo" data-mirada={t.id === vista.id ? '' : undefined} style={{ left: enPixeles(lugarDelDia(eje, t.dia), ancho) }} aria-haspopup="dialog">
                 <span className="visualmente-oculto">
-                  Toma del {elDiaCivil(t.dia, hoy)}
+                  Toma del {cuandoFue(t, hoy)}
                   {idsConFotos.has(t.id) ? ', con fotos de esos días' : ''}
                 </span>
                 {escritas.includes(t) ? (
-                  <span aria-hidden="true" data-borde={t === primera && t !== ultima ? 'izquierda' : t === ultima && t !== primera ? 'derecha' : undefined}>
+                  <span aria-hidden="true" data-borde={primera.dia === ultima.dia ? undefined : t.dia === primera.dia ? 'izquierda' : t.dia === ultima.dia ? 'derecha' : undefined}>
                     {elDiaCivil(t.dia, hoy)}
                   </span>
                 ) : null}
@@ -88,15 +91,15 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
         <section className="be-antropo-viene__cuerpo" aria-label="Sus medidas en el cuerpo">
           <div className="be-antropo-viene__cual">
             <p>
-              <strong>{elDiaCivil(vista.dia, hoy)}</strong>
-              {vista.id !== primera.id ? <span className="be-nota"> comparada con el {elDiaCivil(primera.dia, hoy)}</span> : null}
+              <strong>{cuandoFue(enElCuerpo, hoy)}</strong>
+              {enElCuerpo.id !== contra.id ? <span className="be-nota"> comparada con el {cuandoFue(contra, hoy)}</span> : null}
             </p>
             <QueFigura sexo={figura} alElegir={alElegirFigura} />
           </div>
-          <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, primera.id, vista.id), hoy)} />
+          <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, contra.id, enElCuerpo.id), hoy)} />
           <div className="be-antropo-viene__pie">
             <p className="be-nota">{LA_FIGURA_ES}</p>
-            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(vista.id === leido.tomas[leido.tomas.length - 1]!.id ? null : vista.id)}>
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(enElCuerpo.id === leido.tomas[leido.tomas.length - 1]!.id ? null : enElCuerpo.id)}>
               Armar la lámina
             </button>
           </div>
@@ -119,11 +122,11 @@ function UnaDeLasPrimeras({ medida: m, toma, desde, hoy, elegida, dibujo, alAbri
           {hay.tipo === 'falta' ? null : <small>{m.unidad}</small>}
         </span>
         <span aria-hidden="true" className="be-nota">
-          {c ? `${laResta(m, c.delta)} ${enEseTiempo(c.dias)}` : hay.tipo === 'de-otra-manera' ? 'de otra manera' : hay.tipo === 'falta' ? `el ${elDiaCivil(toma!.dia, hoy)}` : `del ${elDiaCivil(hay.punto.dia, hoy)}`}
+          {c ? `${laResta(m, c.delta)} ${enEseTiempo(c.dias)}` : hay.tipo === 'de-otra-manera' ? 'de otra manera' : hay.tipo === 'falta' ? `el ${cuandoFue(toma!, hoy)}` : `del ${cuandoFue(hay.punto, hoy)}`}
         </span>
         <span className="visualmente-oculto">
-          {hay.tipo === 'falta' ? SIN_DATO[hay.porQue].dicho : `${conUnidad(m, hay.punto.valor)} el ${elDiaCivil(hay.punto.dia, hoy)}`}
-          {c ? `, ${laRestaDicha(m, c.delta)} que el ${elDiaCivil(c.de.dia, hoy)}` : ''}
+          {hay.tipo === 'falta' ? SIN_DATO[hay.porQue].dicho : `${conUnidad(m, hay.punto.valor)} el ${cuandoFue(hay.punto, hoy)}`}
+          {c ? `, ${laRestaDicha(m, c.delta)} que el ${cuandoFue(c.de, hoy)}` : ''}
         </span>
       </button>
       <div className="be-antropo-viene__dibujo" onClick={alTocarElDibujo}>

@@ -6,6 +6,7 @@
  * guardados (API-CAL-02), que hacen falta para decir qué cambió con una corrección.
  * - **La evolución acepta 92 días por pedido.** Se piden los tramos que tienen tomas, todos y de a diez como mucho: «desde la primera»
  *   es desde la primera.
+ * - **Dos tomas el mismo día cuentan las dos.** La evolución trae una sola: de esos días se leen las tomas enteras.
  * - **Nada de lo que se ve queda de la visita anterior** (`'de-cero'`): una medida pudo corregirse o el permiso retirarse. Al volver a
  *   la pestaña del navegador se relee en silencio, con lo que había a la vista.
  */
@@ -14,6 +15,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } f
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
 import { limitarLectura } from '../../pro/advisees/seguimiento/contexto';
+import { loQueNoTrajo, lasQueCompartenElDia } from '../personas/ficha/antropometria/las-del-dia';
 import type { ComoPedir, EnElEstante, Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
@@ -25,7 +27,7 @@ export interface LoMedido {
   readonly tomas: readonly ResumenDeEvaluacionApi[];
   /** Falso si la lista se cortó a mitad: hay más. */
   readonly completas: boolean;
-  /** Una respuesta por tramo, de la más vieja a la más nueva. */
+  /** Una respuesta por tramo, de la más vieja a la más nueva y, si hubo días con más de una toma, otra con lo que faltaba de esos. */
   readonly evolucion: readonly DatosDeLaEvolucion[];
 }
 
@@ -51,12 +53,17 @@ async function leerLoMedido(token: string, personaId: string, hoy: string, zona:
   if (!lista.ok) return { tipo: 'falla', motivo: porQueNo(lista) };
   const registradas = lista.datos.data.filter((t) => t.state === 'REGISTERED');
   const { tramos } = tramosDeLasTomas(registradas.map((t) => fechaCivil(t.occurredAt, zona)), hoy, Number.POSITIVE_INFINITY);
-  const respuestas = await Promise.all(tramos.map((t) => limitarLectura(() => api.evolucionAntropometrica(token, personaId, { periodStart: t.desde, periodEnd: t.hasta }))));
-  if (respuestas.some((r) => sesionPerdida(r))) return null;
+  const [respuestas, enteras] = await Promise.all([
+    Promise.all(tramos.map((t) => limitarLectura(() => api.evolucionAntropometrica(token, personaId, { periodStart: t.desde, periodEnd: t.hasta })))),
+    Promise.all(lasQueCompartenElDia(registradas, zona).map((t) => limitarLectura(() => api.consultarEvaluacionAntropometrica(token, t.evaluationId)))),
+  ]);
+  if ([...respuestas, ...enteras].some((r) => sesionPerdida(r))) return null;
   // Un tramo que falta no es «sin tomas»: si uno no llegó, no se muestra la mitad como si fuera todo.
-  const fallida = respuestas.find((r) => !r.ok);
+  const fallida = [...respuestas, ...enteras].find((r) => !r.ok);
   if (fallida) return { tipo: 'falla', motivo: porQueNo(fallida) };
-  return { tipo: 'lista', valor: { tomas: registradas, completas: lista.datos.completa, evolucion: respuestas.flatMap((r) => (r.ok ? [r.datos.data] : [])) } };
+  const evolucion = respuestas.flatMap((r) => (r.ok ? [r.datos.data] : []));
+  const deEsosDias = loQueNoTrajo(evolucion, enteras.flatMap((r) => (r.ok ? [r.datos.data] : [])), zona);
+  return { tipo: 'lista', valor: { tomas: registradas, completas: lista.datos.completa, evolucion: deEsosDias ? [...evolucion, deEsosDias] : evolucion } };
 }
 
 /** `enSilencio` lo vuelve a leer sin taparlo: al volver a la pestaña del navegador, o después de corregir algo. Sin `haceFalta` no pide nada. */
@@ -67,15 +74,17 @@ export function useLoMedido(token: string, personaId: string, hoy: string, zona:
   return { lectura, releer, enSilencio };
 }
 
-/** La toma que se empezó y no se registró. Hay una sola a la vez. */
+/** La toma que se empezó y no se registró: la última, si se empezaron varias desde lugares distintos. */
 export interface EnPreparacion {
   /** Cuántas mediciones lleva. `null`: no hay ninguna empezada. */
   readonly mediciones: number | null;
+  /** Cuántas hay, contando esa. */
+  readonly cuantas: number;
 }
 async function leerSiHayUna(token: string, personaId: string, sesionPerdida: SesionPerdida): Promise<Terminada<EnPreparacion, PorQueNo> | null> {
   const r = await api.listarBorradoresAntropometricos(token, personaId);
   if (sesionPerdida(r)) return null;
-  return r.ok ? { tipo: 'lista', valor: { mediciones: r.datos.data[0]?.summary.measurementCount ?? null } } : { tipo: 'falla', motivo: porQueNo(r) };
+  return r.ok ? { tipo: 'lista', valor: { mediciones: r.datos.data[0]?.summary.measurementCount ?? null, cuantas: r.datos.data.length } } : { tipo: 'falla', motivo: porQueNo(r) };
 }
 /** Si hay una toma empezada (API-ANT-08): lo dice el botón de cargar otra, para no abrirla sin avisar. */
 export function useEnPreparacion(token: string, personaId: string, sesionPerdida: SesionPerdida) {

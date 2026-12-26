@@ -14,10 +14,9 @@ import { porcentajeEnPalabras } from '../../../../pro/advisees/seguimiento/compo
 import { Corre } from '../../../piezas/corre';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { useMedida } from '../../../piezas/usar-medida';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { enKilos, entreDos, enumerar, kilos, lasColumnas, type Cuanto, type Reparto } from './cuentas';
-import { conFechaEscrita, elEje, losMeses } from './lectura';
+import { enKilos, entreDos, kilos, lasColumnas, porQueNoEstan, type Cuanto, type Reparto } from './cuentas';
+import { conFechaEscrita, cuandoFue, elEje, losMeses } from './lectura';
 
 export type EnQueSeLee = 'kilos' | 'porcentaje';
 const PARTES = [
@@ -38,10 +37,10 @@ function apiladas(r: Reparto, en: EnQueSeLee): { readonly clave: 'grasa' | 'musc
   });
 }
 
-/** «Sin músculo: falta el pliegue de la pantorrilla». */
+/** «Sin músculo: no se midió el pliegue de la pantorrilla». */
 export function queLeFalta(r: Reparto): string | null {
   const [que, porQue] = r.sinGrasa ? ['Sin repartir', r.sinGrasa] : ['Sin músculo', r.sinMusculo];
-  return porQue ? `${que}: ${porQue.faltan.length > 0 ? `${porQue.faltan.length === 1 ? 'falta' : 'faltan'} ${enumerar(porQue.faltan)}` : minuscula(porQue.motivo ?? 'no se pudo calcular')}` : null;
+  return porQue ? `${que}: ${porQue.faltan.length > 0 ? porQueNoEstan(porQue.faltan, r.toma.anuladas) : minuscula(porQue.motivo ?? 'no se pudo calcular')}` : null;
 }
 const minuscula = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1).replace(/\.$/, '');
 
@@ -132,18 +131,27 @@ export function Columnas({ repartos, en, mirada, alElegir }: { repartos: readonl
             <line className="be-calculos-columnas__piso" x1={0} x2={ancho} y1={y(0)} y2={y(0)} />
             {parejas
               ? escritas.map((r) => {
+                  // La primera y la última, contra el borde de su columna: centradas se saldrían del dibujo.
                   const i = repartos.indexOf(r);
+                  const borde = repartos.length === 1 ? 0 : i === 0 ? -1 : i === repartos.length - 1 ? 1 : 0;
                   return (
-                    <text key={r.toma.id} className="be-calculos-columnas__eje" x={x(i)} y={alto - 4} textAnchor={repartos.length === 1 ? 'middle' : i === 0 ? 'start' : i === repartos.length - 1 ? 'end' : 'middle'}>
-                      {elDiaCivil(r.toma.dia, hoy)}
+                    <text key={r.toma.id} className="be-calculos-columnas__eje" x={x(i) + (borde * columna) / 2} y={alto - 4} textAnchor={borde < 0 ? 'start' : borde > 0 ? 'end' : 'middle'}>
+                      {cuandoFue(r.toma, hoy)}
                     </text>
                   );
                 })
-              : losMeses(eje, Math.floor((ancho - margen) / (3.25 * rem))).map((m) => (
-                  <text key={m.dia} className="be-calculos-columnas__eje" x={margen + columna / 2 + m.en * (ancho - margen - columna)} y={alto - 4} textAnchor="middle">
-                    {m.texto}
-                  </text>
-                ))}
+              : losMeses(eje, Math.floor((ancho - margen) / (3.25 * rem))).map((m) => {
+                  // El mes empieza en su marca, y el nombre va a la derecha: centrado, parecía empezar antes. El que no entra no se escribe.
+                  const en = margen + columna / 2 + m.en * (ancho - margen - columna);
+                  return en + 2.25 * rem > ancho ? null : (
+                    <g key={m.dia}>
+                      <line className="be-calculos-columnas__piso" x1={en} x2={en} y1={y(0)} y2={alto - 4} />
+                      <text className="be-calculos-columnas__eje" x={en + 5} y={alto - 4}>
+                        {m.texto}
+                      </text>
+                    </g>
+                  );
+                })}
           </svg>
         ) : null}
         <div role="group" aria-label="Las tomas: con las flechas se pasa de una a otra" onPointerLeave={() => setSobre(null)}>
@@ -161,7 +169,7 @@ export function Columnas({ repartos, en, mirada, alElegir }: { repartos: readonl
               onClick={() => alElegir(r.toma.id)}
             >
               <span className="visualmente-oculto">
-                Toma del {elDiaCivil(r.toma.dia, hoy)}: {enPalabras(r)}
+                Toma del {cuandoFue(r.toma, hoy)}: {enPalabras(r)}
               </span>
             </button>
           ))}
@@ -174,7 +182,7 @@ export function Columnas({ repartos, en, mirada, alElegir }: { repartos: readonl
           </button>
         ) : null}
         <p>
-          <strong>{elDiaCivil(vista.toma.dia, hoy)}</strong>
+          <strong>{cuandoFue(vista.toma, hoy)}</strong>
           <span>{kilos(vista.peso)}</span>
           {[...PARTES].reverse().map(({ clave, nombre }) =>
             vista[clave] ? (
@@ -202,7 +210,7 @@ function DesdeLaAnterior({ antes, ahora }: { antes: Reparto; ahora: Reparto }) {
   if (!dos) return null;
   return (
     <small>
-      {dos.peso === null ? `con otro protocolo que el ${elDiaCivil(antes.toma.dia, hoy)}` : Math.abs(dos.peso) < 0.05 ? `el mismo peso que el ${elDiaCivil(antes.toma.dia, hoy)}` : `${enKilos(dos.peso)} desde el ${elDiaCivil(antes.toma.dia, hoy)}`}
+      {dos.peso === null ? `con otro protocolo que el ${cuandoFue(antes.toma, hoy)}` : Math.abs(dos.peso) < 0.05 ? `el mismo peso que el ${cuandoFue(antes.toma, hoy)}` : `${enKilos(dos.peso)} desde el ${cuandoFue(antes.toma, hoy)}`}
     </small>
   );
 }
@@ -242,7 +250,7 @@ export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: re
               <tr key={r.toma.id} data-elegida={r.toma.id === mirada ? '' : undefined}>
                 <th scope="row">
                   <button type="button" className="be-antropo-fecha" aria-pressed={r.toma.id === mirada} onClick={() => alElegir(r.toma.id)}>
-                    {elDiaCivil(r.toma.dia, hoy)}
+                    {cuandoFue(r.toma, hoy)}
                   </button>
                 </th>
                 <td>

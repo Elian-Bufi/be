@@ -12,9 +12,9 @@ import { Parte } from '../../../piezas/parte';
 import { Segmento } from '../../../piezas/segmento';
 import { conVariables } from '../../../piezas/variables';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { ejeDeLaGrasa, enumerar, enUnRenglon, kilos, MUSCULOS, nombreCorto, NOMBRE_DE_LA_CONVERSION, NOMBRE_DEL_MUSCULO, pasoDeLaGrasa, pasoDelMusculo, segunCadaUna, type Ecuaciones, type PorQueNoSale, type TomaMedida } from './cuentas';
+import { cuandoFue } from './lectura';
 
 /** «falta el pliegue pectoral», «Faulkner no tiene ecuación para mujeres». */
 export const porQueNoSale = (p: PorQueNoSale): string => (p.faltan.length > 0 ? `${p.faltan.length === 1 ? 'Falta' : 'Faltan'} ${enumerar(p.faltan)}.` : (p.motivo ?? 'No da con esta toma.').replace(/ \(D-\d+.*?\)/, ''));
@@ -49,7 +49,7 @@ export function ElegirEcuaciones({ tomas, toma, ecuaciones, sexoElegido, alUsar,
       }
     >
       <form id={id} className="be-calculos-elegir" onSubmit={usar}>
-        <Parte titulo="Porcentaje de grasa" bajada={`Sobre los ${kilos(toma.valores.peso ?? 0)} de la toma del ${elDiaCivil(toma.dia, hoy)}.`}>
+        <Parte titulo="Porcentaje de grasa" bajada={`Sobre los ${kilos(toma.valores.peso ?? 0)} de la toma del ${cuandoFue(toma, hoy)}.`}>
           <fieldset className="be-calculos-elegir__opciones">
             <legend className="visualmente-oculto">Con qué ecuación se calcula la grasa</legend>
             {conValor.map((d) => (

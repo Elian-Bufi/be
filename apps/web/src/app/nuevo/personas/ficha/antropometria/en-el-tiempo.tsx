@@ -11,9 +11,8 @@ import { Icono } from '../../../../../components/icono';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { useMedida } from '../../../piezas/usar-medida';
 import { conVariables } from '../../../piezas/variables';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { cambio, conUnidad, elEje, elValor, enLaToma, laRestaDicha, losMeses, lugarDelDia, SIN_DATO, type EnLaToma, type Medida, type Toma } from './lectura';
+import { cambio, conUnidad, cuandoFue, elEje, elValor, enLaToma, laRestaDicha, losMeses, lugarDelDia, SIN_DATO, type EnLaToma, type Medida, type Toma } from './lectura';
 import { ElCambio, enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
@@ -37,7 +36,7 @@ export function EnElTiempo({ leido, medidas, mira }: { leido: LoLeido; medidas: 
         <button type="button" className="be-redondo" aria-label="La toma anterior" {...siNoEspera(lugar <= 0, () => pasarA(tomas[lugar - 1]))}>
           <Icono nombre="izquierda" />
         </button>
-        <span aria-live="polite">Toma del {elDiaCivil(vista.dia, hoy)}</span>
+        <span aria-live="polite">Toma del {cuandoFue(vista, hoy)}</span>
         <button type="button" className="be-redondo" aria-label="La toma que sigue" {...siNoEspera(lugar >= tomas.length - 1, () => pasarA(tomas[lugar + 1]))}>
           <Icono nombre="derecha" />
         </button>
@@ -57,15 +56,15 @@ export function EnElTiempo({ leido, medidas, mira }: { leido: LoLeido; medidas: 
             {tomas.map((t) => (
               <button key={t.id} {...boton(t)} className="be-antropo-rombo" data-mirada={t.id === vista.id ? '' : undefined} style={{ left: enPixeles(lugarDelDia(eje, t.dia), ancho) }} aria-haspopup="dialog">
                 <span className="visualmente-oculto">
-                  Toma del {elDiaCivil(t.dia, hoy)}
+                  Toma del {cuandoFue(t, hoy)}
                   {conFotos.has(t.id) ? ', con fotos de esos días' : ''}
                 </span>
               </button>
             ))}
           </div>
         </div>
-        <strong className="be-antropo-tiempo__dia">{elDiaCivil(vista.dia, hoy)}</strong>
-        <span className="be-antropo-tiempo__desde">{tomas.length > 1 ? `desde el ${elDiaCivil(tomas[0]!.dia, hoy)}` : ''}</span>
+        <strong className="be-antropo-tiempo__dia">{cuandoFue(vista, hoy)}</strong>
+        <span className="be-antropo-tiempo__desde">{tomas.length > 1 ? `desde el ${cuandoFue(tomas[0]!, hoy)}` : ''}</span>
       </div>
       <ul className="be-antropo-tiempo__medidas" style={conVariables({ '--mirada': `${enPixeles(lugarDelDia(eje, vista.dia), ancho)}px` })} data-mirando={mirada ? '' : undefined}>
         {medidas.map((m) => (
@@ -91,7 +90,7 @@ export function EnElTiempo({ leido, medidas, mira }: { leido: LoLeido; medidas: 
 /** Mirando una toma, lo de esa toma. Si no, lo último que se midió: si no fue en la última, dice cuándo. */
 function Fila({ medida: m, toma, ultima, dibujo, hoy, alAbrir, alTocarElDibujo }: { medida: Medida; toma: Toma | null; ultima: Toma; dibujo: ReactNode; hoy: string; alAbrir: () => void; alTocarElDibujo: () => void }) {
   const hay: EnLaToma = toma ? enLaToma(m, toma.id) : { tipo: 'valor', punto: m.puntos[m.puntos.length - 1]! };
-  const dia = hay.tipo === 'falta' ? toma!.dia : hay.punto.dia;
+  const de = hay.tipo === 'falta' ? toma! : hay.punto;
   const c = hay.tipo === 'valor' ? cambio(m, null, hay.punto.en) : null;
   const deOtra = hay.tipo === 'de-otra-manera' ? hay.punto : null;
   return (
@@ -100,8 +99,8 @@ function Fila({ medida: m, toma, ultima, dibujo, hoy, alAbrir, alTocarElDibujo }
         <strong>{m.nombre}</strong>
         <small>{[m.metodo, m.unidad].filter(Boolean).join(' · ') || 'índice'}</small>
         <span className="visualmente-oculto">
-          {hay.tipo === 'falta' ? `el ${elDiaCivil(dia, hoy)}, ${SIN_DATO[hay.porQue].dicho}` : `${conUnidad(m, hay.punto.valor)} el ${elDiaCivil(dia, hoy)}`}
-          {c ? `, ${laRestaDicha(m, c.delta)} que el ${elDiaCivil(c.de.dia, hoy)}` : ''}
+          {hay.tipo === 'falta' ? `el ${cuandoFue(de, hoy)}, ${SIN_DATO[hay.porQue].dicho}` : `${conUnidad(m, hay.punto.valor)} el ${cuandoFue(de, hoy)}`}
+          {c ? `, ${laRestaDicha(m, c.delta)} que el ${cuandoFue(c.de, hoy)}` : ''}
         </span>
       </button>
       <div className="be-antropo-fila__dibujo" onClick={alTocarElDibujo}>
@@ -109,7 +108,7 @@ function Fila({ medida: m, toma, ultima, dibujo, hoy, alAbrir, alTocarElDibujo }
       </div>
       <span className="be-antropo-fila__valor" aria-hidden="true" data-falta={hay.tipo === 'falta' ? '' : undefined}>
         {hay.tipo === 'falta' ? SIN_DATO[hay.porQue].corto : elValor(m, hay.punto.valor)}
-        {!toma && dia !== ultima.dia ? <small>del {elDiaCivil(dia, hoy)}</small> : null}
+        {hay.tipo !== 'falta' && !toma && hay.punto.toma !== ultima.id ? <small>del {cuandoFue(de, hoy)}</small> : null}
       </span>
       <span className="be-antropo-fila__cambio" aria-hidden="true">
         {deOtra ? 'de otra manera' : c ? <ElCambio medida={m} cambio={c} /> : hay.tipo === 'valor' && m.puntos.length > 1 ? 'la primera' : ''}

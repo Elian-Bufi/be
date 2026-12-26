@@ -83,7 +83,7 @@ export function EnElTiempoLasFotos({
       {una && pasando ? (
         <div className="be-antropo-serie__una">
           <div className="be-antropo-marco">
-            <UnaFoto foto={foto(laFotoDe(una, pose) ?? '')} que={`${NOMBRE_DE_LA_POSE[pose]}, ${dia(una.fecha)}`} reintentar={reintentar} />
+            <UnaFoto foto={foto(laFotoDe(una, pose) ?? '')} pose={pose} que={`${NOMBRE_DE_LA_POSE[pose]}, ${dia(una.fecha)}`} reintentar={reintentar} />
           </div>
           <div>
             <p className="be-antropo-serie__dia" aria-live="polite">
@@ -121,7 +121,7 @@ export function EnElTiempoLasFotos({
               <li key={c.id}>
                 <button type="button" aria-pressed={c.id === antes?.id || c.id === despues?.id} onClick={() => alTocar(c.id)}>
                   <span className="be-antropo-marco">
-                    <UnaFoto foto={foto(laFotoDe(c, pose) ?? '')} que="" />
+                    <UnaFoto foto={foto(laFotoDe(c, pose) ?? '')} pose={pose} que="" />
                   </span>
                   <strong>{dia(c.fecha)}</strong>
                 </button>
