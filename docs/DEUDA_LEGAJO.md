@@ -12593,7 +12593,7 @@ Familia propia **API-CNX**: listar, crear, quitar y entrar.
   código, o si la cuenta se suspende o se cierra. Si no, «cerrar todo» dejaría una puerta abierta.
 - **Una clave que no existe, quitada, vencida o de una cuenta que no opera** responde el mismo 401 que una contraseña equivocada.
 
-**La base suma** dos tablas (`clave_de_conexion`, `sesion_de_conexion`), dos valores de enumeración y reemplaza la función que cuida las sesiones por
+**La base suma** dos tablas (`clave_de_conexion`, `sesion_de_conexion`), dos valores de enumeración y un tipo, y reemplaza la función que cuida las sesiones por
 una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»** nombra las claves, sin la huella.
 
 **No cambia el 08 §23:** ningún dato de salud de una persona real pasa por acá. Los casos del conector (DL-257) no andan con una clave.

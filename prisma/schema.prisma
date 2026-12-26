@@ -521,6 +521,12 @@ model Sesion {
   @@map("sesion")
 }
 
+/// DL-262 — Hasta dónde llega una clave de conexión: consultar, o además guardar plantillas propias.
+enum AlcanceDeClaveDeConexion {
+  CONSULTA
+  CONSULTA_Y_GUARDA
+}
+
 /// DL-262 — Una clave de conexión: con ella un asistente entra al catálogo y a las plantillas de quien la creó. Se guarda solo su
 /// huella. No se edita ni se borra: se registra que se quitó (trigger).
 model ClaveDeConexion {
@@ -531,7 +537,7 @@ model ClaveDeConexion {
   huella              String    @unique
   /// Sus cuatro últimas letras, para reconocerla.
   terminacion         String
-  puedeGuardar        Boolean   @map("puede_guardar")
+  alcance             AlcanceDeClaveDeConexion
   venceEn             DateTime  @map("vence_en") @db.Timestamptz(3)
   momentoDeRevocacion DateTime? @map("momento_de_revocacion") @db.Timestamptz(3)
   momentoDeRegistro   DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)

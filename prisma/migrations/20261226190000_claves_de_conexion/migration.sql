@@ -1,9 +1,12 @@
 -- DL-262: las claves de conexión. Un asistente entra con una clave, que se cambia por una sesión corta de una clase nueva
--- (CONEXION), limitada al catálogo y a las plantillas propias. Todo es aditivo: dos valores de enumeración, dos tablas y la guarda de
+-- (CONEXION), limitada al catálogo y a las plantillas propias. Todo es aditivo: dos valores de enumeración, un tipo, dos tablas y la guarda de
 -- la sesión, que trata a la clase nueva como a la común. La clave no se guarda: solo su huella SHA-256.
 
 ALTER TYPE "ClaseDeSesion" ADD VALUE 'CONEXION';
 ALTER TYPE "MotivoDeRevocacionDeSesion" ADD VALUE 'CLAVE_DE_CONEXION_QUITADA';
+
+-- CreateEnum
+CREATE TYPE "AlcanceDeClaveDeConexion" AS ENUM ('CONSULTA', 'CONSULTA_Y_GUARDA');
 
 -- CreateTable
 CREATE TABLE "clave_de_conexion" (
@@ -12,7 +15,7 @@ CREATE TABLE "clave_de_conexion" (
     "nombre" TEXT NOT NULL,
     "huella" TEXT NOT NULL,
     "terminacion" TEXT NOT NULL,
-    "puede_guardar" BOOLEAN NOT NULL,
+    "alcance" "AlcanceDeClaveDeConexion" NOT NULL,
     "vence_en" TIMESTAMPTZ(3) NOT NULL,
     "momento_de_revocacion" TIMESTAMPTZ(3),
     "momento_de_registro" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -63,8 +66,8 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
-  IF (NEW."id", NEW."identidad_id", NEW."nombre", NEW."huella", NEW."terminacion", NEW."puede_guardar", NEW."vence_en", NEW."momento_de_registro")
-     IS DISTINCT FROM (OLD."id", OLD."identidad_id", OLD."nombre", OLD."huella", OLD."terminacion", OLD."puede_guardar", OLD."vence_en", OLD."momento_de_registro")
+  IF (NEW."id", NEW."identidad_id", NEW."nombre", NEW."huella", NEW."terminacion", NEW."alcance", NEW."vence_en", NEW."momento_de_registro")
+     IS DISTINCT FROM (OLD."id", OLD."identidad_id", OLD."nombre", OLD."huella", OLD."terminacion", OLD."alcance", OLD."vence_en", OLD."momento_de_registro")
      OR OLD."momento_de_revocacion" IS NOT NULL OR NEW."momento_de_revocacion" IS NULL THEN
     RAISE EXCEPTION 'BE: de una clave de conexión solo se registra que se quitó' USING ERRCODE = 'restrict_violation';
   END IF;

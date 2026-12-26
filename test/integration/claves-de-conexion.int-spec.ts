@@ -157,7 +157,7 @@ describe('API-CNX · lo que la deja sin efecto', () => {
     const [c, suspendido] = [await circuito(), await circuito()];
     const vencida = `be_conexion_${'v'.repeat(39)}${randomUUID().slice(0, 4)}`;
     await prisma.claveDeConexion.create({
-      data: { identidadId: c.pro.id, nombre: 'Vencida', huella: huellaDelSecreto(vencida), terminacion: vencida.slice(-4), puedeGuardar: false, momentoDeRegistro: new Date(Date.now() - 100 * 86_400_000), venceEn: new Date(Date.now() - 1000) },
+      data: { identidadId: c.pro.id, nombre: 'Vencida', huella: huellaDelSecreto(vencida), terminacion: vencida.slice(-4), alcance: 'CONSULTA', momentoDeRegistro: new Date(Date.now() - 100 * 86_400_000), venceEn: new Date(Date.now() - 1000) },
     });
     expect((await lista(c.pro.token))[0]).toMatchObject({ name: 'Vencida', state: 'EXPIRED' });
     const quitada = await crear(c.pro.token);
@@ -189,7 +189,7 @@ describe('API-CNX · lo que la deja sin efecto', () => {
     const [c, otro] = [await circuito(), await circuito()];
     const { key } = await crear(c.pro.token);
     const donde = { where: { id: key.keyId } };
-    await expect(prisma.claveDeConexion.update({ ...donde, data: { puedeGuardar: true } })).rejects.toThrow(/solo se registra que se quitó/);
+    await expect(prisma.claveDeConexion.update({ ...donde, data: { alcance: 'CONSULTA_Y_GUARDA' } })).rejects.toThrow(/solo se registra que se quitó/);
     await expect(prisma.claveDeConexion.update({ ...donde, data: { venceEn: new Date(Date.now() + 1e12) } })).rejects.toThrow(/solo se registra que se quitó/);
     await expect(prisma.claveDeConexion.delete(donde)).rejects.toThrow(/no se elimina/);
     const sesionDe = async (identidadId: string, clase: 'PERSONAL' | 'CONEXION') => (await prisma.sesion.create({ data: { identidadId, clase, momentoDeOcurrencia: new Date(), expiraEn: new Date(Date.now() + 3600_000), versionDeControl: 0 } })).id;

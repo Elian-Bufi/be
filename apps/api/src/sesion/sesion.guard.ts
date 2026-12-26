@@ -55,7 +55,7 @@ export class SesionGuard implements CanActivate {
         versionDeControl: true,
         clase: true,
         // DL-262: la clave con la que se abrió una sesión de conexión.
-        conexion: { select: { clave: { select: { puedeGuardar: true, momentoDeRevocacion: true } } } },
+        conexion: { select: { clave: { select: { alcance: true, momentoDeRevocacion: true } } } },
         // DL-229: el último acceso que dio la cadena de renovación de una sesión de la APK (ninguno, si no es renovable).
         renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true, renovableHasta: true } },
         // UF-11: el segundo factor de esta sesión y lo que lo decide (perfil profesional y autenticador activo).
@@ -87,7 +87,7 @@ export class SesionGuard implements CanActivate {
     if (sesion.clase !== 'PERSONAL') {
       const clave = sesion.conexion?.clave;
       if (!clave || clave.momentoDeRevocacion) throw errores.sesionRevocada();
-      if (!puedeConUnaConexion(req.method, rutaDeLaApi(req), clave.puedeGuardar)) throw errores.accionNoPermitida();
+      if (!puedeConUnaConexion(req.method, rutaDeLaApi(req), clave.alcance === 'CONSULTA_Y_GUARDA')) throw errores.accionNoPermitida();
     }
 
     // DL-177: hoy el profesional entra solo con su contraseña (o Google); la política la fija el dominio, no el cliente.
