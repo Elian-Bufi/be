@@ -4,6 +4,7 @@
  */
 import { hrefDeLaMesa } from '../../../mesa/rutas';
 import { hrefDeLaSalida } from '../../../../pro/advisees/informe/salidas-reglas';
+import type { EtapasDeLaRevision } from '@be/domain';
 import { AREA, queHacer } from '../../lectura';
 import { DOMINIO, type AreaConRevision, type RevisionHecha } from './lectura';
 
@@ -17,6 +18,11 @@ export const paraPreparar = (personaId: string, area: AreaConRevision): Camino =
 export const paraAplicar = (personaId: string, { area, id }: Pick<RevisionHecha, 'area' | 'id'>): Camino => ({ href: queHacer(personaId, { area, que: 'sin-aplicar', dia: null, dias: null, revisionId: id }).href, enLaAnterior: true });
 /** La revisión en la versión anterior: ahí se dibujan los gráficos que se le adjuntaron. */
 export const paraVerSusGraficos = (personaId: string, { area, id }: Pick<RevisionHecha, 'area' | 'id'>): Camino => ({ href: `/pro/advisees/${AREA[area].dominio}?${new URLSearchParams({ id: personaId, vista: 'revisiones', revision: id })}`, enLaAnterior: true });
+/** «¿Qué cambió entre dos etapas?», con la de antes y la de después ya elegidas: la cuenta y su criterio son de Analizar. */
+export const paraCompararLasEtapas = (personaId: string, area: AreaConRevision, { antes, despues }: EtapasDeLaRevision): Camino => ({
+  href: `/pro/advisees?${new URLSearchParams({ id: personaId, vista: 'analizar', pregunta: 'comparar-etapas', area: area === 'nutricion' ? 'NUTRICION' : 'ENTRENAMIENTO', etapaA: antes.planId, etapaB: despues.planId })}`,
+  enLaAnterior: true,
+});
 /** El borrador del plan que dejó una revisión, donde se lo sigue escribiendo. */
 export const paraSeguirElBorrador = (personaId: string, area: AreaConRevision, planId: string): string => hrefDeLaMesa(area === 'nutricion' ? 'comidas' : 'entrenamiento', personaId, planId);
 

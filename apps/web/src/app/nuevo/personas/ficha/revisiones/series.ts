@@ -9,7 +9,7 @@
 import { cantidad, diasEntreFechas, fechasDelRango, numero, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type PuntoAnalitico } from '@be/domain';
 import { saberDelDia } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { mediasDeLasSemanas, MINIMO_DE_DIAS_PARA_LA_MEDIA, type MediaDeLaSemana } from '../../../../pro/advisees/graficos/nutricion/por-semana';
-import { bandaDe, elDiaCorto, lugarDe, type Eje, type Tramo } from './tiempo';
+import { bandaDe, elDiaCorto, elDiaDeLaSemana, lugarDe, type Eje, type Tramo } from './tiempo';
 
 const JUNTO = '\u00a0';
 
@@ -58,6 +58,22 @@ export const laLinea = (puntos: readonly PuntoAnalitico[]): PuntoDeLaLinea[] => 
 /** Una semana, con su media o sin ella. */
 export type SemanaQueSeDibuja = MediaDeLaSemana;
 export const lasSemanas = (puntos: readonly PuntoAnalitico[], m: Metrica, { desde, hasta }: Tramo, hoy: string): MediaDeLaSemana[] => (desde > hasta ? [] : mediasDeLasSemanas(puntos, m, desde, hasta, hoy));
+
+/** Un día con lo que se registró: `entero`, con cantidades en todo; si no, es un subtotal, o es hoy, que sigue en curso. */
+export interface DiaQueSeDibuja {
+  readonly dia: string;
+  readonly valor: number;
+  readonly entero: boolean;
+}
+export const losDias = (puntos: readonly PuntoAnalitico[], { desde, hasta }: Tramo, hoy: string): DiaQueSeDibuja[] =>
+  puntos.flatMap((p) => (p.value !== null && p.dateEnd === null && p.date >= desde && p.date <= hasta ? [{ dia: p.date, valor: p.value, entero: p.date < hoy && saberDelDia(p) !== 'CON_ALGO_QUE_FALTA' }] : []));
+/** «lun 1.830, mié 2.010 y dom al menos 900 kcal»: los días de una semana, uno por uno. Vacío si no hay ninguno. */
+export function losDiasEnPalabras(dias: readonly DiaQueSeDibuja[], { desde, hasta }: Tramo, m: Metrica): string {
+  const suyos = dias.filter((x) => x.dia >= desde && x.dia <= hasta);
+  const cada = suyos.map((x) => `${elDiaDeLaSemana(x.dia)}${x.entero ? '' : ' al menos'}${JUNTO}${numero(x.valor, 0)}`);
+  const ultimo = cada.pop();
+  return ultimo === undefined ? '' : `${cada.length > 0 ? `${cada.join(', ')} y ` : ''}${ultimo}${JUNTO}${m === 'ENERGY' ? 'kcal' : 'g'}`;
+}
 
 /** El objetivo de una métrica: un escalón por versión. Uno que se dio como parte de las kcal no tiene cuánto en gramos. */
 export interface Escalon {
@@ -116,6 +132,9 @@ export const barrasDe = (semanas: readonly MediaDeLaSemana[], eje: Eje, escala: 
     return banda ? [{ ...s, ...banda, alto: s.valor === null ? null : altoDe(escala, s.valor) }] : [];
   });
 
+/** Cada día en su lugar, a su altura. */
+export const puntosDe = (dias: readonly DiaQueSeDibuja[], eje: Eje, escala: Escala) => dias.filter((x) => x.dia >= eje.desde && x.dia <= eje.hasta).map((x) => ({ dia: x.dia, entero: x.entero, en: lugarDe(eje, x.dia), alto: altoDe(escala, x.valor) }));
+
 // ─── Un período y el anterior ─────────────────────────────────────────────────────────────────
 
 /** La media de los días con todo registrado de un período. `null` si son menos de cuatro. */
@@ -129,12 +148,19 @@ export function diasConRegistros(puntos: readonly PuntoAnalitico[], { desde, has
 }
 const enElPeriodo = <P extends { readonly dia: string }>(puntos: readonly P[], { desde, hasta }: Tramo): P[] => puntos.filter((p) => p.dia >= desde && p.dia <= hasta);
 
-/** Un dato de los dos períodos. `null`: no hay con qué decirlo. */
+/** Un dato de los dos períodos. `null`: no hay con qué decirlo, y `falta` dice qué es lo que no hay. */
 export interface FrenteAFrente {
   readonly nombre: string;
   readonly ahora: string | null;
   readonly antes: string | null;
+  readonly falta: string;
 }
+/** Una fila, de cómo se dice en un período. */
+const frenteAFrente =
+  (ahora: Tramo, antes: Tramo | null) =>
+  (nombre: string, dice: (t: Tramo) => string | null, falta = 'Sin dato'): FrenteAFrente => ({ nombre, ahora: dice(ahora), antes: antes ? dice(antes) : null, falta });
+/** Sin cuatro días enteros no hay una media: se dice así, y al pie por qué. */
+export const SIN_MEDIA = 'Sin media';
 /** «de 40 a 42,5 kg»; «42,5 kg» si no cambió o hay una sola. */
 export function deQueAQue(puntos: readonly PuntoDeLaLinea[], unidad: string): string | null {
   const [primero, ultimo] = [puntos[0], puntos.at(-1)];
@@ -149,7 +175,7 @@ export function comidasFrenteAFrente(
   antes: Tramo | null,
   hoy: string,
 ): FrenteAFrente[] {
-  const cada = (nombre: string, dice: (t: Tramo) => string | null): FrenteAFrente => ({ nombre, ahora: dice(ahora), antes: antes ? dice(antes) : null });
+  const cada = frenteAFrente(ahora, antes);
   const media = (puntos: readonly PuntoAnalitico[], m: Metrica) => (t: Tramo) => {
     const { media: valor } = mediaDelPeriodo(puntos, t, hoy);
     return valor === null ? null : enSuUnidad(valor, m);
@@ -159,9 +185,9 @@ export function comidasFrenteAFrente(
       const { con, de } = diasConRegistros(kcal, t);
       return `${numero(con)} de ${numero(de)}`;
     }),
-    cada('Calorías por día, de media', media(kcal, 'ENERGY')),
-    ...macros.map((x) => cada(`${NOMBRE_DE_LA_METRICA[x.metrica]} por día, de media`, media(x.puntos, x.metrica))),
-    ...(peso ? [cada('Peso en sus tomas', (t) => deQueAQue(enElPeriodo(peso, t), 'kg'))] : []),
+    cada('Calorías por día, de media', media(kcal, 'ENERGY'), SIN_MEDIA),
+    ...macros.map((x) => cada(`${NOMBRE_DE_LA_METRICA[x.metrica]} por día, de media`, media(x.puntos, x.metrica), SIN_MEDIA)),
+    ...(peso ? [cada('Peso en sus tomas', (t) => deQueAQue(enElPeriodo(peso, t), 'kg'), 'Sin tomas')] : []),
   ];
 }
 /** Lo que se hizo de entrenamiento en cada uno. Sin un ejercicio elegido, solo las sesiones. */
@@ -170,7 +196,7 @@ export function sesionesFrenteAFrente(
   ahora: Tramo,
   antes: Tramo | null,
 ): FrenteAFrente[] {
-  const cada = (nombre: string, dice: (t: Tramo) => string | null): FrenteAFrente => ({ nombre, ahora: dice(ahora), antes: antes ? dice(antes) : null });
+  const cada = frenteAFrente(ahora, antes);
   const noHechas = (t: Tramo): number => enElPeriodo(sesiones, t).filter((s) => !s.hecha).length;
   return [
     cada('Sesiones hechas', (t) => numero(enElPeriodo(sesiones, t).filter((s) => s.hecha).length)),
@@ -178,7 +204,7 @@ export function sesionesFrenteAFrente(
     ...(carga && ejercicio
       ? [
           cada(`Sesiones con ${ejercicio.nombre.charAt(0).toLowerCase()}${ejercicio.nombre.slice(1)}`, (t) => numero(new Set(enElPeriodo(carga, t).map((p) => p.dia)).size)),
-          cada('Carga de su primera serie', (t) => deQueAQue(enElPeriodo(carga, t), ejercicio.unidad)),
+          cada('Carga de su primera serie', (t) => deQueAQue(enElPeriodo(carga, t), ejercicio.unidad), 'Sin carga anotada'),
         ]
       : []),
   ];
@@ -195,10 +221,10 @@ export function lineaEnPalabras(puntos: readonly PuntoDeLaLinea[], unidad: strin
   if (puntos.every((p) => p.valor === primero.valor)) return `Siempre ${cantidad(primero.valor, unidad)}, en ${en}, del ${elDiaCorto(primero.dia, hoy)} al ${elDiaCorto(ultimo.dia, hoy)}.`;
   return `De ${cantidad(primero.valor, unidad)} el ${elDiaCorto(primero.dia, hoy)} a ${cantidad(ultimo.valor, unidad)} el ${elDiaCorto(ultimo.dia, hoy)}, en ${en}.`;
 }
-/** «7 semanas con media, entre 1.820 kcal y 2.010 kcal por día.» */
+/** De las semanas de un período: «7 de 9 semanas con media, entre 1.820 kcal y 2.010 kcal por día.» */
 export function semanasEnPalabras(semanas: readonly MediaDeLaSemana[], m: Metrica): string {
   const con = semanas.flatMap((s) => (s.valor === null ? [] : [s.valor]));
-  if (con.length === 0) return 'Ninguna semana llega a cuatro días con todo registrado.';
+  if (con.length === 0) return semanas.length === 1 ? 'La semana del período no llega a cuatro días con todo registrado.' : 'Ninguna semana del período llega a cuatro días con todo registrado.';
   const [menor, mayor] = [enSuUnidad(Math.min(...con), m), enSuUnidad(Math.max(...con), m)];
   return `${numero(con.length)} de ${numero(semanas.length)} ${semanas.length === 1 ? 'semana' : 'semanas'} con media, ${menor === mayor ? `en ${menor}` : `entre ${menor} y ${mayor}`} por día.`;
 }

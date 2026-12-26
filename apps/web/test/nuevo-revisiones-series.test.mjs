@@ -104,15 +104,15 @@ test('de qué a qué: con uno solo, o igual, se dice una vez', () => {
   assert.equal(S.deQueAQue([], 'kg'), null);
 });
 
-test('un período al lado del anterior: lo que no hay queda sin dato, no en cero', () => {
+test('un período al lado del anterior: lo que no hay dice qué falta, y no va en cero', () => {
   const ahora = { desde: '2026-11-08', hasta: '2026-12-08' };
   const antes = { desde: '2026-10-06', hasta: '2026-11-06' };
   const filas = S.comidasFrenteAFrente({ kcal: dias('2026-11-10', 10, 1900), macros: [{ metrica: 'PROTEIN', puntos: dias('2026-11-10', 10, 120) }], peso: enLinea(['2026-10-10', 64.2], ['2026-11-01', 63.9]) }, ahora, antes, HOY);
   assert.deepEqual(filas, [
-    { nombre: 'Días con registros', ahora: '10 de 31', antes: '0 de 32' },
-    { nombre: 'Calorías por día, de media', ahora: `1.900${U}kcal`, antes: null },
-    { nombre: 'Proteínas por día, de media', ahora: `120${U}g`, antes: null },
-    { nombre: 'Peso en sus tomas', ahora: null, antes: `de 64,2 a 63,9${U}kg` },
+    { nombre: 'Días con registros', ahora: '10 de 31', antes: '0 de 32', falta: 'Sin dato' },
+    { nombre: 'Calorías por día, de media', ahora: `1.900${U}kcal`, antes: null, falta: S.SIN_MEDIA },
+    { nombre: 'Proteínas por día, de media', ahora: `120${U}g`, antes: null, falta: S.SIN_MEDIA },
+    { nombre: 'Peso en sus tomas', ahora: null, antes: `de 64,2 a 63,9${U}kg`, falta: 'Sin tomas' },
   ]);
   assert.equal(S.comidasFrenteAFrente({ kcal: [], macros: [], peso: null }, ahora, null, HOY).some((f) => f.nombre.startsWith('Peso')), false, 'si no se ve Antropometría, el peso ni se nombra');
 });
@@ -125,10 +125,25 @@ test('las sesiones que se anotaron como no realizadas van aparte, y solo si hay'
     { dia: '2026-10-04', hecha: true },
   ];
   assert.deepEqual(S.sesionesFrenteAFrente({ sesiones, carga: null, ejercicio: null }, periodo, null), [
-    { nombre: 'Sesiones hechas', ahora: '1', antes: null },
-    { nombre: 'Anotadas como no realizadas', ahora: '1', antes: null },
+    { nombre: 'Sesiones hechas', ahora: '1', antes: null, falta: 'Sin dato' },
+    { nombre: 'Anotadas como no realizadas', ahora: '1', antes: null, falta: 'Sin dato' },
   ]);
   assert.equal(S.sesionesFrenteAFrente({ sesiones: sesiones.slice(0, 1), carga: null, ejercicio: null }, periodo, null).length, 1);
+});
+
+test('cada día va con lo suyo: un subtotal, y hoy, no se dicen como enteros', () => {
+  const semana = { desde: '2026-12-21', hasta: '2026-12-27' };
+  const puntos = [punto('2026-12-20', 1500), punto('2026-12-21', 1830), punto('2026-12-22', null, { quality: 'PARTIAL' }), punto('2026-12-23', 900, { quality: 'PARTIAL' }), punto('2026-12-25', 640)];
+  const dias = S.losDias(puntos, semana, HOY);
+  assert.deepEqual(dias, [
+    { dia: '2026-12-21', valor: 1830, entero: true },
+    { dia: '2026-12-23', valor: 900, entero: false },
+    { dia: '2026-12-25', valor: 640, entero: false },
+  ]);
+  assert.equal(S.losDiasEnPalabras(dias, semana, 'ENERGY'), `lun${U}1.830, mié al menos${U}900 y vie al menos${U}640${U}kcal`);
+  assert.equal(S.losDiasEnPalabras(dias.slice(0, 1), semana, 'PROTEIN'), `lun${U}1.830${U}g`);
+  assert.equal(S.losDiasEnPalabras(dias, { desde: '2026-12-14', hasta: '2026-12-20' }, 'ENERGY'), '', 'una semana sin días no dice nada');
+  assert.deepEqual(S.puntosDe(dias, T.ejeDe({ desde: '2026-12-22', hasta: '2026-12-25' }), { piso: 0, techo: 1800 }).map((p) => [p.dia, p.alto]), [['2026-12-23', 50], ['2026-12-25', (640 / 1800) * 100]], 'los de afuera del dibujo no van');
 });
 
 test('un dibujo se dice con palabras', () => {
@@ -138,4 +153,5 @@ test('un dibujo se dice con palabras', () => {
   assert.equal(S.lineaEnPalabras([], 'kg', HOY, en), 'Sin datos en ese tiempo.');
   const semanas = S.lasSemanas(dias('2026-11-02', 11, 1900), 'ENERGY', { desde: '2026-11-02', hasta: '2026-11-22' }, HOY);
   assert.equal(S.semanasEnPalabras(semanas, 'ENERGY'), `2 de 3 semanas con media, en 1.900${U}kcal por día.`);
+  assert.equal(S.semanasEnPalabras(semanas.slice(2), 'ENERGY'), 'La semana del período no llega a cuatro días con todo registrado.');
 });

@@ -2,8 +2,8 @@
 
 /**
  * Lo que pasaba en el período de una revisión, dibujado y con el de la anterior al lado.
- * - **Nutrición:** las calorías, los tres macros juntos o uno solo, por semana y con su objetivo. **Entrenamiento:** la carga del
- *   ejercicio que se elija, con su foto, sesión por sesión.
+ * - **Nutrición:** las calorías, los tres macros juntos o uno solo: la media de cada semana, cada día y su objetivo.
+ *   **Entrenamiento:** la carga del ejercicio que se elija, con su foto, sesión por sesión.
  * - **Se lee con lo registrado hoy:** si algo se corrigió después, acá ya está corregido. Se dice, porque lo que se decidió se decidió con
  *   lo de ese día.
  * - **Lo que ya se leyó para la lista se usa;** los macros se piden recién al elegirlos y solo de esas semanas.
@@ -29,11 +29,15 @@ import {
   laLinea,
   lasSemanas,
   lineaEnPalabras,
+  losDias,
+  losDiasEnPalabras,
   losEscalones,
   MACROS_DE_LA_SERIE,
   NOMBRE_DE_LA_METRICA,
+  puntosDe,
   semanasEnPalabras,
   sesionesFrenteAFrente,
+  SIN_MEDIA,
   TONO_DE_LA_METRICA,
   tramosDeLaLinea,
   type EjercicioQueSeMira,
@@ -113,8 +117,9 @@ function LasComidas({ leido, revision: r, previa, mira, ventana, entre }: ConSuT
       {seVen.map(({ metrica, lectura }, i) => {
         if (lectura.tipo !== 'lista') return lectura.tipo === 'cargando' ? <span key={metrica} className="be-espera be-rev-grafico--que-viene" data-chico={vista === 'MACROS' ? '' : undefined} aria-hidden="true" /> : null;
         const semanas = lasSemanas(lectura.valor.puntos, metrica, ventana, hoy);
+        const dias = losDias(lectura.valor.puntos, ventana, hoy);
         const objetivo = losEscalones(lectura.valor.objetivo);
-        const escala = escalaDeBarras([...semanas.map((s) => s.valor), ...objetivo.filter((o) => o.desde <= ventana.hasta && (o.hasta ?? hoy) >= ventana.desde).map((o) => o.valor)]);
+        const escala = escalaDeBarras([...semanas.map((s) => s.valor), ...dias.map((x) => x.valor), ...objetivo.filter((o) => o.desde <= ventana.hasta && (o.hasta ?? hoy) >= ventana.desde).map((o) => o.valor)]);
         const barras = barrasDe(semanas, eje, escala);
         const deEseDia = objetivo.filter((o) => o.desde <= r.periodo.hasta && (o.hasta === null || o.hasta >= r.periodo.hasta)).at(-1);
         return (
@@ -126,12 +131,13 @@ function LasComidas({ leido, revision: r, previa, mira, ventana, entre }: ConSuT
             <Grafico
               nombre={`${NOMBRE_DE_LA_METRICA[metrica]} por semana, de media por día`}
               dice={semanasEnPalabras(semanas.filter((s) => s.desde <= r.periodo.hasta && s.hasta >= r.periodo.desde), metrica)}
-              lugares={barras.map((b): LoQueSeLee => ({ dia: b.desde, en: (b.de + b.a) / 2, dice: `${nombreDeLaSemana(b)}: ${b.texto}` }))}
+              lugares={barras.map((b): LoQueSeLee => ({ dia: b.desde, en: (b.de + b.a) / 2, dice: `${nombreDeLaSemana(b)}: ${b.texto}.`, detalle: losDiasEnPalabras(dias, b, metrica) }))}
               tono={TONO_DE_LA_METRICA[metrica]}
               hoy={hoy}
               eje={eje}
               escala={escala}
               barras={barras}
+              dias={puntosDe(dias, eje, escala)}
               objetivo={objetivo}
               periodo={r.periodo}
               anterior={previa?.periodo ?? null}
@@ -211,34 +217,38 @@ function ElEntrenamiento({ leido, revision: r, previa, mira, ventana, entre }: C
 /** Los dos períodos, dato por dato. Ninguno se presenta como mejor: se dicen los dos. */
 function FrenteAlAnterior({ filas, revision: r, previa, hoy }: { filas: readonly FrenteAFrente[] | null; revision: RevisionHecha; previa: RevisionHecha | null; hoy: string }) {
   if (!filas) return null;
+  const sinMedia = filas.some((f) => f.falta === SIN_MEDIA && (f.ahora === null || (previa !== null && f.antes === null)));
   return (
-    <table className="be-rev-frente">
-      <caption className="visualmente-oculto">{previa ? 'El período de esta revisión y el de la anterior' : 'El período de esta revisión'}</caption>
-      <thead>
-        <tr>
-          <td />
-          <th scope="col">
-            <i className="be-rev-frente__marca" aria-hidden="true" />
-            {conMayuscula(delAl(r.periodo.desde, r.periodo.hasta, hoy))}
-          </th>
-          {previa ? (
+    <>
+      <table className="be-rev-frente">
+        <caption className="visualmente-oculto">{previa ? 'El período de esta revisión y el de la anterior' : 'El período de esta revisión'}</caption>
+        <thead>
+          <tr>
+            <td />
             <th scope="col">
-              <i className="be-rev-frente__marca be-rev-frente__marca--anterior" aria-hidden="true" />
-              La anterior, {delAl(previa.periodo.desde, previa.periodo.hasta, hoy)}
+              <i className="be-rev-frente__marca" aria-hidden="true" />
+              {conMayuscula(delAl(r.periodo.desde, r.periodo.hasta, hoy))}
             </th>
-          ) : null}
-        </tr>
-      </thead>
-      <tbody>
-        {filas.map((f) => (
-          <tr key={f.nombre}>
-            <th scope="row">{f.nombre}</th>
-            <td data-falta={f.ahora === null ? '' : undefined}>{f.ahora ?? 'Sin dato'}</td>
-            {previa ? <td data-falta={f.antes === null ? '' : undefined}>{f.antes ?? 'Sin dato'}</td> : null}
+            {previa ? (
+              <th scope="col">
+                <i className="be-rev-frente__marca be-rev-frente__marca--anterior" aria-hidden="true" />
+                La anterior, {delAl(previa.periodo.desde, previa.periodo.hasta, hoy)}
+              </th>
+            ) : null}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr key={f.nombre}>
+              <th scope="row">{f.nombre}</th>
+              <td data-falta={f.ahora === null ? '' : undefined}>{f.ahora ?? f.falta}</td>
+              {previa ? <td data-falta={f.antes === null ? '' : undefined}>{f.antes ?? f.falta}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {sinMedia ? <p className="be-nota be-rev-frente__nota">Una media sale de cuatro días con todo registrado o más.</p> : null}
+    </>
   );
 }
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);

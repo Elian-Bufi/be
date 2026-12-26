@@ -16,6 +16,8 @@ export interface LoQueSeLee {
   /** Dónde está, de 0 a 100. */
   readonly en: number;
   readonly dice: string;
+  /** Lo de adentro, uno por uno: los días de una semana. */
+  readonly detalle?: string;
 }
 
 export function Grafico({
@@ -72,6 +74,7 @@ export function Grafico({
       </div>
       <p className="be-nota be-rev-grafico__dice" aria-live="polite">
         {elegido ? elegido.dice : dice}
+        {elegido?.detalle ? <span>{elegido.detalle}</span> : null}
       </p>
       {children}
     </div>

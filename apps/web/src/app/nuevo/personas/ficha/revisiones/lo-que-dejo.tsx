@@ -4,14 +4,16 @@
  * Lo que dejó una revisión al aplicarse, o una decisión de la bitácora: el objetivo, la versión del plan y en qué quedó cada uno. Qué
  * cambió en el plan se lee recién al pedirlo: son dos versiones enteras. Se dice qué cambió, sin juzgarlo.
  */
+import type { EtapasDeLaRevision } from '@be/domain';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
-import { textoDeLosContadores } from '../../../../pro/advisees/comparar-versiones';
+import { textoDeLosContadores, type CambiosFrenteALaVigente } from '../../../../pro/advisees/comparar-versiones';
 import { useDosVersiones, type DeQuien } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { hrefDeFicha } from '../rutas';
-import { paraSeguirElBorrador } from './caminos';
+import { paraCompararLasEtapas, paraSeguirElBorrador } from './caminos';
+import { Ir } from './comunes';
 import type { AreaConRevision, VersionDelObjetivo, VersionDelPlan } from './lectura';
 import { loQueCambio } from './que-cambio';
 import { elDiaCorto } from './tiempo';
@@ -63,7 +65,8 @@ export function ElReparto({ version, antes }: { version: VersionDelObjetivo; ant
   );
 }
 
-export function ElPlanQueDejo({ quien, area, plan, planes, hoy }: { quien: DeQuien; area: AreaConRevision; plan: VersionDelPlan; planes: readonly VersionDelPlan[]; hoy: string }) {
+/** `etapas`: con la de antes y la de después activadas, se pueden comparar. En la bitácora no va: «Cómo siguió» ya está al lado. */
+export function ElPlanQueDejo({ quien, area, plan, planes, hoy, etapas = null }: { quien: DeQuien; area: AreaConRevision; plan: VersionDelPlan; planes: readonly VersionDelPlan[]; hoy: string; etapas?: EtapasDeLaRevision | null }) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
   const antes = planes.find((p) => p.planId === plan.predecessorPlanId) ?? null;
@@ -89,6 +92,7 @@ export function ElPlanQueDejo({ quien, area, plan, planes, hoy }: { quien: DeQui
             Ver el plan<span className="visualmente-oculto">, la versión {plan.numero}</span>
           </Enlace>
         )}
+        {etapas ? <Ir a={paraCompararLasEtapas(quien.id, area, etapas)} texto={`Comparar con la etapa de la versión ${etapas.antes.numero}`} className="be-boton be-boton--secundario be-boton--compacto" /> : null}
       </span>
       <div id={id} hidden={!abierto} className="be-rev-dejo__cambios">
         {abierto && antes ? <QueCambio quien={quien} area={area} antes={antes} despues={plan} /> : null}
@@ -97,17 +101,24 @@ export function ElPlanQueDejo({ quien, area, plan, planes, hoy }: { quien: DeQui
   );
 }
 
+/** «2 modificados · 1 agregado»: lo que está en cero no se nombra. */
+const contados = (c: CambiosFrenteALaVigente): string =>
+  textoDeLosContadores(c)
+    .split(' · ')
+    .filter((x) => !x.startsWith('0 '))
+    .join(' · ');
+
 function QueCambio({ quien, area, antes, despues }: { quien: DeQuien; area: AreaConRevision; antes: VersionDelPlan; despues: VersionDelPlan }): ReactNode {
   const [todos, setTodos] = useState(false);
   const { lectura, releer } = useDosVersiones(quien, area, useMemo(() => ({ antes: antes.planId, despues: despues.planId }), [antes.planId, despues.planId]));
   const cambios = useMemo(() => (lectura.tipo === 'lista' ? loQueCambio(lectura.valor) : null), [lectura]);
   if (lectura.tipo === 'falla') return lectura.motivo === 'NO_ESTA' ? <p className="be-nota">Una de las dos versiones ahora no se puede ver.</p> : <Falla texto={textoDelPorQue(lectura.motivo, 'las dos versiones del plan')} reintentar={releer} />;
   if (!cambios) return <span className="be-espera be-rev-registros--que-vienen" aria-hidden="true" />;
-  if (cambios.lista.length === 0) return <p className="be-nota">El plan es el mismo que en la versión {antes.numero}: cambió solo el objetivo.</p>;
+  if (cambios.lista.length === 0) return <p className="be-nota">Lo indicado es lo mismo que en la versión {antes.numero}.</p>;
   return (
     <>
       <p className="be-nota">
-        Frente a la versión {antes.numero}: {textoDeLosContadores(cambios)}
+        Frente a la versión {antes.numero}: {contados(cambios)}
       </p>
       <ul>
         {(todos ? cambios.lista : cambios.lista.slice(0, DE_ENTRADA)).map((t, i) => (

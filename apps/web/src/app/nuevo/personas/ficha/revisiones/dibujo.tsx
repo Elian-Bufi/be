@@ -2,17 +2,20 @@
  * El dibujo de lo que pasaba en ese tiempo: barras por semana (las calorías, un macro) o una línea (la carga, el peso), con el período
  * que se miró recuadrado. Es el mismo en la lista, en una revisión abierta y en la bitácora: cambia el tamaño, no cómo se lee.
  * - **Una barra llena es una semana entera;** una hueca, con días que faltan. Una semana sin media va punteada: no es un cero.
+ * - **Con lugar, cada día es un punto** arriba de su semana; uno hueco es un subtotal.
  * - **Es solo un dibujo:** quien lo usa dice al lado lo mismo con palabras.
  */
 import type { ReactNode } from 'react';
 import { conVariables } from '../../../piezas/variables';
-import { altoDe, type barrasDe, type Escala, type Escalon, type tramosDeLaLinea } from './series';
+import { altoDe, type barrasDe, type Escala, type Escalon, type puntosDe, type tramosDeLaLinea } from './series';
 import { bandaDe, type Eje, type Tramo } from './tiempo';
 
 export interface LoQueSeDibuja {
   readonly eje: Eje;
   readonly escala: Escala;
   readonly barras?: ReturnType<typeof barrasDe>;
+  /** Cada día, arriba de su semana. */
+  readonly dias?: ReturnType<typeof puntosDe>;
   readonly objetivo?: readonly Escalon[];
   readonly linea?: ReturnType<typeof tramosDeLaLinea>;
 }
@@ -24,6 +27,7 @@ export function Dibujo({
   eje,
   escala,
   barras = [],
+  dias = [],
   objetivo = [],
   linea = [],
   conPuntos = false,
@@ -54,6 +58,9 @@ export function Dibujo({
           data-senalado={senalado === b.desde ? '' : undefined}
           style={conVariables({ '--de': b.de, '--a': b.a, '--alto': b.alto ?? 0 })}
         />
+      ))}
+      {dias.map((x) => (
+        <i key={x.dia} className="be-rev-dibujo__dia" data-entero={x.entero ? '' : undefined} style={conVariables({ '--en': x.en, '--alto': x.alto })} />
       ))}
       {objetivo.map((o) => {
         const banda = bandaDe(eje, o.desde, o.hasta ?? eje.hasta);

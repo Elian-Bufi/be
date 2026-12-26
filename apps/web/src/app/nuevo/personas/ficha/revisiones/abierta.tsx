@@ -161,7 +161,7 @@ function Dejo({ leido, revision: r }: { leido: LoLeido; revision: RevisionHecha 
     <Parte titulo="Lo que dejó" bajada={`Se aplicó el ${elDia}.`}>
       {!dejo ? <p className="be-rev-texto">El plan y el objetivo siguieron como estaban.</p> : null}
       {dejo?.objetivo ? dejo.objetivo.version ? <ElObjetivoQueDejo version={dejo.objetivo.version} antes={dejo.objetivo.antes} hoy={leido.hoy} /> : <p className="be-rev-texto">Un objetivo nuevo.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
-      {dejo?.plan ? plan && rigio ? <ElPlanQueDejo key={plan.planId} quien={leido.quien} area={r.area} plan={plan} planes={rigio.planes} hoy={leido.hoy} /> : <p className="be-rev-texto">Una versión nueva del plan.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
+      {dejo?.plan ? plan && rigio ? <ElPlanQueDejo key={plan.planId} quien={leido.quien} area={r.area} plan={plan} planes={rigio.planes} hoy={leido.hoy} etapas={dejo.plan.etapas} /> : <p className="be-rev-texto">Una versión nueva del plan.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
       {dejo?.cerro ? <p className="be-rev-texto">El seguimiento quedó cerrado. La historia se conserva.</p> : null}
     </Parte>
   );

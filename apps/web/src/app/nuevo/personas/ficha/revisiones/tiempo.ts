@@ -112,6 +112,9 @@ const elMes = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' 
 export const elDiaLargo = (dia: string, hoy: string): string => `${Number(dia.slice(8))}${JUNTO}de${JUNTO}${elMes.format(new Date(`${dia}T12:00:00Z`))}${dia.slice(0, 4) === hoy.slice(0, 4) ? '' : `${JUNTO}de${JUNTO}${dia.slice(0, 4)}`}`;
 /** «14 dic», y con el año si es de otro. */
 export const elDiaCorto = (dia: string, hoy: string): string => diaDelAnioEnCurso(dia, hoy).replaceAll(' ', JUNTO);
+const laSemana = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' });
+/** «lun», «sáb». */
+export const elDiaDeLaSemana = (dia: string): string => laSemana.format(new Date(`${dia}T12:00:00Z`)).replace('.', '');
 /** «del 8 nov al 8 dic»; el año, si es de otro, va en cada uno que lo necesita. */
 export const delAl = (desde: string, hasta: string, hoy: string): string => (desde === hasta ? `el ${elDiaCorto(desde, hoy)}` : `del ${elDiaCorto(desde, hoy)} al ${elDiaCorto(hasta, hoy)}`);
 /** «6 días», «5 semanas», «7 meses»: en lo que mejor lo dice. */
