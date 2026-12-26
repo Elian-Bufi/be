@@ -410,12 +410,15 @@ export const InformeParaLasSalidasSchema = z.strictObject({
   progress: ProgresoLeidoSchema,
   /** La fecha de los datos (RF-INF-16): hoy, en la zona del informe. Lo que se dibuja es lo de hoy del período guardado. */
   dataAsOf: FechaCivilSchema,
-  /** DL-240: la instantánea de los gráficos de esta versión, si se guardó (solo API-INF-06: la app dibuja los suyos). */
+  /**
+   * DL-240: la instantánea de los gráficos de esta versión, si se guardó. Va al profesional (API-INF-05 y 06) y, desde DL-253,
+   * a la persona (API-INF-07): son sus registros, como los miró su profesional. Las APK desde la 0.40 ya la aceptan.
+   */
   chartData: InstantaneaDeLosGraficosSchema.nullable().optional(),
   /**
    * DL-245: con qué figura se dibuja la silueta de las tomas, si el informe tiene una figura: el sexo que la persona declaró
    * para los cálculos (DL-208) o, si no contestó, el de las ecuaciones de esas tomas; `null` con «Prefiero no decirlo» o si
-   * no se sabe (la elige el profesional). Solo API-INF-05 y 06, como la instantánea: la app de la persona no la recibe.
+   * no se sabe (la elige el profesional). Solo API-INF-05 y 06: la app de la persona ya sabe con qué figura se dibuja.
    */
   figure: z.enum(['HOMBRE', 'MUJER']).nullable().optional(),
 });
