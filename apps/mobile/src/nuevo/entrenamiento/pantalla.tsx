@@ -96,7 +96,7 @@ export function PantallaDeEntrenamientoNueva({ token, identidadId, salir, ir, su
       <>
         <SinActualizar visible={sinActualizar} reintentar={() => void cargar()} />
         {vista === 'HOY' ? (
-          <HoyDeEntrenamiento hoy={hoy} datos={datos} recargar={() => void cargar()} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} />
+          <HoyDeEntrenamiento hoy={hoy} datos={datos} identidadId={identidadId} recargar={() => void cargar()} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} />
         ) : (
           <PlanDeEntrenamiento hoy={hoy} datos={datos} identidadId={identidadId} token={token} sesionPerdida={sesionPerdida} ir={ir} />
         )}

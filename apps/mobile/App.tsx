@@ -79,6 +79,7 @@ import { crearRegistroDeCambios, salirConCuidado } from './src/registro-de-cambi
 import { useCuentaDelEntrenamiento, useEntrenamientoEnCursoDelTelefono, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
 import { borraLosBorradores } from './src/borrador-de-formulario';
 import { comprasEnElTelefono } from './src/compras-en-el-telefono';
+import { otroLadoEnElTelefono } from './src/otro-lado-en-el-telefono';
 import { borradoresDeFormularios } from './src/formularios-en-el-telefono';
 import { LoQueSePierdeAlRecargar } from './src/lo-que-se-pierde-al-recargar';
 import { actualizarLoQueSeVe, exigirVerificacion, horaDeLoQueVesAhora, memoria, useHayActualizaciones } from './src/lecturas';
@@ -722,6 +723,8 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
       if (cuenta && borraLosBorradores(motivo)) void borradoresDeFormularios.borrarDeLaCuenta(cuenta);
       // Y su lista de compras, que sale de su plan.
       if (cuenta && borraLosBorradores(motivo)) void comprasEnElTelefono.borrarDeLaCuenta(cuenta);
+      // Y dónde entrena cuando no va a su lugar de siempre.
+      if (cuenta && borraLosBorradores(motivo)) void otroLadoEnElTelefono.borrarDeLaCuenta(cuenta);
       terminar(
         motivo === 'cierre-registrado'
           ? { nombre: 'bienvenida', aviso }

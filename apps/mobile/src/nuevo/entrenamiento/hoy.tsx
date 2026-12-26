@@ -11,7 +11,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
 import { esquemaDeLaMiniatura } from '../../esquema-de-la-sesion';
-import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../../fichas-de-ejercicios';
+import { useFichasDeEjercicios } from '../../fichas-de-ejercicios';
 import type { SesionRegistrada } from '../../la-que-sigue';
 import { useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import type { Ir } from '../../navegacion';
@@ -31,14 +31,17 @@ import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
+import { comoSeEstaHaciendo, useEjerciciosCambiados } from '../sesion/cambiados';
 import { AccionesDeLaSesion, EnCursoDeOtroDia, type Pendiente } from './acciones';
 import { deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
 import { fotoDe, ListaDeEjercicios, TecnicaDelEjercicio } from './ejercicio';
 import { AroDeLaSesion } from './escena';
-import { useAgenda, useRegistradas, useRegistrosRecientes, useSesionEntera, type Agenda, type AlPerderLaSesion, type EntrenamientoDeHoy } from './lecturas';
+import { useAgenda, useLoEmpezado, useRegistradas, useRegistrosRecientes, useSesionEntera, type Agenda, type AlPerderLaSesion, type EntrenamientoDeHoy } from './lecturas';
+import { HojaDeOtroLado } from './entreno-en-otro-lado';
 import { HojaDeNoPuedo } from './no-puedo';
 import { HojaDeOtraSesion } from './otra-sesion';
 import { HojaDeOtroDia } from './otro-dia';
+import { TEXTOS_DE_OTRO_LADO } from './otro-lado';
 import { TusDias } from './pendientes';
 import { lineaDeLaSesion } from './textos';
 
@@ -81,6 +84,7 @@ export function useLaQueSeVe({ dia, datos, token, sesionPerdida }: { readonly di
 export function HoyDeEntrenamiento({
   hoy: dia,
   datos,
+  identidadId,
   recargar,
   token,
   sesionPerdida,
@@ -89,6 +93,7 @@ export function HoyDeEntrenamiento({
 }: {
   readonly hoy: string;
   readonly datos: EntrenamientoDeHoy;
+  readonly identidadId: string;
   readonly recargar: () => void;
   readonly token: string;
   readonly sesionPerdida: AlPerderLaSesion;
@@ -129,6 +134,7 @@ export function HoyDeEntrenamiento({
           bloqueadaPor={deOtroDia}
           elegir={elegir}
           recargar={recargarTodo}
+          identidadId={identidadId}
           token={token}
           sesionPerdida={sesionPerdida}
           accesoRetirado={accesoRetirado}
@@ -153,6 +159,7 @@ function LaSesion({
   bloqueadaPor,
   elegir,
   recargar,
+  identidadId,
   token,
   sesionPerdida,
   accesoRetirado,
@@ -172,6 +179,7 @@ function LaSesion({
   readonly bloqueadaPor: EnCurso | null;
   readonly elegir: (sessionId: string | null) => void;
   readonly recargar: () => void;
+  readonly identidadId: string;
   readonly token: string;
   readonly sesionPerdida: AlPerderLaSesion;
   readonly accesoRetirado: (r: Resultado<unknown>) => boolean;
@@ -179,12 +187,23 @@ function LaSesion({
 }) {
   const compu = useEsCompu();
   const alto = useWindowDimensions().height;
-  const { sesion, entera, fallo, notacion, semana, cargar } = useSesionEntera(token, o, sesionPerdida);
-  const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
+  const { sesion: delPlan, entera, fallo, notacion, semana, cargar } = useSesionEntera(token, o, sesionPerdida);
+  // Empezada con ejercicios cambiados, se muestra lo que se está haciendo.
+  const local = useEntrenamientoLocal();
+  const empezada = local.sesiones().find((s) => s.occurrenceId === o.occurrenceId) ?? null;
+  const loEmpezado = useLoEmpezado(token, o, empezada?.borrador ?? null, sesionPerdida);
+  const cambiados = useEjerciciosCambiados(
+    (loEmpezado?.exercises ?? []).flatMap((e) => (e.substituted ? [{ prescriptionId: e.prescriptionId, versionId: e.performedExerciseVersionId, nombre: e.performedExerciseName }] : [])),
+    (texto) => api.buscarEjercicios(token, texto, null),
+  );
+  const sesion = useMemo(() => ({ ...delPlan, prescriptions: [...comoSeEstaHaciendo(delPlan.prescriptions, cambiados)] }), [delPlan, cambiados]);
+  const fichas = useFichasDeEjercicios(token, sesion.prescriptions.map((p) => p.exerciseId).filter((id) => id !== ''), sesionPerdida);
   const registros = useRegistrosRecientes(token, dia, sesionPerdida);
   const [mirado, setMirado] = useState(() => Math.max(0, o.plannedSession.prescriptions.findIndex((p) => p.prescriptionId === foco)));
   const [tecnica, setTecnica] = useState<PrescripcionConObjetivos | null>(null);
-  const [hoja, setHoja] = useState<'no-puedo' | 'otra' | 'otro-dia' | null>(null);
+  const [hoja, setHoja] = useState<'no-puedo' | 'otra' | 'otro-dia' | 'otro-lado' | null>(null);
+  // La hoja lee el catálogo entero: se arma la primera vez que se pide, y después queda armada.
+  const [conOtroLado, setConOtroLado] = useState(false);
   const [anchoDeLaFrase, setAnchoDeLaFrase] = useState<number>(COMPU.pie);
   const cerrar = () => setHoja(null);
 
@@ -202,6 +221,8 @@ function LaSesion({
   const linea = lineaDeLaSesion(sesion, minutos, fichas);
   const aclaracion = [corriendo ? serie : textoDelPorQue(porQue, dia), textoDeLaSemana(registradas, previstasPorSemana(agenda ? agendaDeLasSemanas(agenda) : null), dia)].filter(Boolean).join(' · ');
   const pendiente = pendienteParaPreguntar(agenda, plan, o);
+  // Solo antes de empezarla: ya empezada, los ejercicios se cambian de a uno adentro de la sesión.
+  const sinEmpezar = o.execution.state !== 'REGISTERED' && o.execution.state !== 'DRAFT_IN_PROGRESS' && !empezada;
 
   const aro =
     ejercicios.length > 0 ? (
@@ -269,6 +290,18 @@ function LaSesion({
         <View style={estilos.chicos}>
           {plan.length > 1 ? <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(plan.length)} alto="chico" alTocar={() => setHoja('otra')} style={estilos.chico} /> : null}
           {porQue.tipo === 'elegida' ? <Boton texto={TP.volverALaQueSigue} alto="chico" alTocar={() => elegir(null)} style={estilos.chico} /> : null}
+          {esLaDeHoy && sinEmpezar && !bloqueadaPor && ejercicios.length > 0 ? (
+            <Boton
+              texto={TEXTOS_DE_OTRO_LADO.boton}
+              etiqueta={`${TEXTOS_DE_OTRO_LADO.titulo}: ${o.plannedSession.label}`}
+              alto="chico"
+              alTocar={() => {
+                setConOtroLado(true);
+                setHoja('otro-lado');
+              }}
+              style={estilos.chico}
+            />
+          ) : null}
           {esLaDeHoy && sinRegistrar ? <Boton texto="Hoy no puedo" etiqueta={`Hoy no puedo con ${o.plannedSession.label}`} alto="chico" alTocar={() => setHoja('no-puedo')} style={estilos.chico} /> : null}
         </View>
       )}
@@ -313,6 +346,23 @@ function LaSesion({
       <TecnicaDelEjercicio prescripcion={tecnica} fichas={fichas} token={token} sesionPerdida={sesionPerdida} alCerrar={() => setTecnica(null)} />
       <HojaDeOtraSesion visible={hoja === 'otra'} plan={plan} aLaVista={o.plannedSession.sessionId} registradas={registradas} hoy={dia} token={token} sesionPerdida={sesionPerdida} elegir={elegir} alCerrar={cerrar} />
       <HojaDeOtroDia visible={hoja === 'otro-dia'} hoy={dia} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} alCerrar={cerrar} />
+      {conOtroLado ? (
+        <HojaDeOtroLado
+          visible={hoja === 'otro-lado'}
+          ocurrencia={o}
+          ejercicios={ejercicios}
+          fichas={fichas}
+          registros={registros}
+          pendiente={pendiente}
+          identidadId={identidadId}
+          token={token}
+          sesionPerdida={sesionPerdida}
+          accesoRetirado={accesoRetirado}
+          ir={ir}
+          alSaltear={recargar}
+          alCerrar={cerrar}
+        />
+      ) : null}
       <HojaDeNoPuedo
         visible={hoja === 'no-puedo'}
         etiqueta={o.plannedSession.label}

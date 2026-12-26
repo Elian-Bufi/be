@@ -753,6 +753,10 @@ export class MediosService {
    * profesional de Entrenamiento verificado y habilitado (el website la muestra en el catálogo, que es de todos) y el
    * asesorado con un plan activado de cualquier profesional que cite ese ejercicio, con el PDP de ese profesional.
    *
+   * DL-254: esa misma imagen curada la ve también el asesorado con un plan activado que no cite el ejercicio, con el PDP
+   * del profesional de ese plan: ya encuentra el ejercicio en el catálogo cuando cambia uno por otro, y tiene que poder
+   * reconocerlo. La de un ejercicio cargado por un profesional sigue pidiendo que el plan lo cite.
+   *
    * Si varios profesionales tienen un plan activado que cita el ejercicio (la persona cambió de profesional y los dos
    * planes lo citan), se prueban del plan activado más reciente al más viejo y vale el primero que el PDP permite, como en
    * la imagen de una receta; si ninguno, decide el más reciente, que registra la denegación y responde el 404.
@@ -765,7 +769,7 @@ export class MediosService {
          WHERE a."medio_id" = ${medioId}::uuid AND e."procedencia" <> 'PROFESSIONAL_MANUAL') AS "existe"`;
     if (curada?.existe && (await esProfesionalDeEntrenamiento(tx, actor.identidadId))) return null;
     // Los profesionales de los planes activados que citan el ejercicio de esta imagen, del más reciente al más viejo.
-    const candidatos = await tx.$queryRaw<{ profesionalId: string }[]>`
+    const queLoCitan = await tx.$queryRaw<{ profesionalId: string }[]>`
       SELECT p."profesional_id"::text AS "profesionalId"
         FROM "asociacion_de_imagen_de_ejercicio" a
         JOIN "ejercicio_de_catalogo" e ON e."id" = a."ejercicio_id"
@@ -776,6 +780,17 @@ export class MediosService {
          AND jsonb_path_exists(i."contenido", '$.ejercicios.* ? (@.exerciseId == $ejercicio)', jsonb_build_object('ejercicio', e."id"::text))
        GROUP BY p."profesional_id"
        ORDER BY max(v."momento_de_activacion") DESC NULLS LAST, p."profesional_id"`;
+    // DL-254: si es la curada por BE, después los de cualquier plan activado de la persona.
+    const losDemas = curada?.existe
+      ? await tx.$queryRaw<{ profesionalId: string }[]>`
+          SELECT p."profesional_id"::text AS "profesionalId"
+            FROM "plan_de_entrenamiento" p
+            JOIN "version_de_plan_de_entrenamiento" v ON v."plan_id" = p."id" AND v."estado" = 'ACTIVADA'
+           WHERE p."asesorado_id" = ${actor.identidadId}::uuid
+           GROUP BY p."profesional_id"
+           ORDER BY max(v."momento_de_activacion") DESC NULLS LAST, p."profesional_id"`
+      : [];
+    const candidatos = [...queLoCitan, ...losDemas.filter((d) => !queLoCitan.some((c) => c.profesionalId === d.profesionalId))];
     const recurso = { tipo: RECURSO_DE_MEDIO, id: medioId };
     if (candidatos.length === 0) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, alcance: 'ENTRENAMIENTO' }, ctx);
     // Como en la imagen de una receta (auditoría del 4/12): el primero que el PDP permite (sin registrar al probar). Si

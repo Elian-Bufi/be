@@ -13,7 +13,7 @@
  * Lo que no hay es «—», nunca cero. Es lógica pura (`serie.test.ts`): lo que se guarda lo decide, como siempre,
  * `../../series-de-la-sesion.ts`.
  */
-import { leerNumero, numero, registroVigente, seMuestraElEsfuerzoDeLaSerie, tipoDeSerie, vecesPasadas, type EjecucionDeEntrenamiento, type ObjetivoDeSerie, type PrescripcionConObjetivos, type TipoDeSerie } from '@be/domain';
+import { leerNumero, numero, registroVigente, seMuestraElEsfuerzoDeLaSerie, tipoDeSerie, vecesPasadas, type EjecucionDeEntrenamiento, type ObjetivoDeSerie, type PrescripcionConObjetivos, type SerieEjecutadaApi, type TipoDeSerie } from '@be/domain';
 import { esfuerzoParaMostrar, OPCIONES_DEL_RPE, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from '../../esfuerzo-en-la-app';
 import type { EjercicioEnLaRutina } from '../../rutina-en-la-sesion';
 import { FILA_VACIA, sinNumerosEnElPlan, valoresDelPlan, type FilaDeLaTabla, type FilaEscrita, type Unidad } from '../../series-de-la-sesion';
@@ -36,16 +36,32 @@ export interface SerieDeAntes {
   readonly segundos: number | null;
 }
 
+/** Las series de la última vez que se hizo ese otro ejercicio, estuviera en el plan o en lugar de otro. */
+function seriesDelSustituto(historia: readonly EjecucionDeEntrenamiento[], versionId: string, fechaDeLaSesion: string): readonly SerieEjecutadaApi[] {
+  let ultima: { readonly fecha: string; readonly series: readonly SerieEjecutadaApi[] } | null = null;
+  for (const x of historia) {
+    if (x.date > fechaDeLaSesion || (ultima && x.date <= ultima.fecha)) continue;
+    const series = registroVigente(x).exercises.find((e) => e.performedExerciseVersionId === versionId)?.sets ?? [];
+    if (series.length > 0) ultima = { fecha: x.date, series };
+  }
+  return ultima?.series ?? [];
+}
+
 /**
- * Las series de la última vez que se hizo este ejercicio, o una lista vacía: sin historia leída, con el ejercicio
- * sustituido hoy, o si aquella vez fue con otro ejercicio o resumida (no se compara con lo que no es lo mismo).
+ * Las series de la última vez que se hizo este ejercicio, o una lista vacía: sin historia leída, o si aquella vez fue con
+ * otro ejercicio o resumida (no se compara con lo que no es lo mismo). Sustituido hoy (`sustituto`: la versión del que se
+ * hace), las de ese otro: nunca las del planificado.
  */
-export function seriesDeLaVezPasada(historia: readonly EjecucionDeEntrenamiento[] | null, exerciseId: string, fechaDeLaSesion: string, sustituido: boolean): readonly SerieDeAntes[] {
-  if (!historia || sustituido) return [];
-  const vez = vecesPasadas(historia, exerciseId, { cuantas: 1, hasta: fechaDeLaSesion })[0];
-  if (!vez || !vez.comparable) return [];
-  const ejecucion = historia.find((x) => x.executionId === vez.executionId);
-  const series = ejecucion ? (registroVigente(ejecucion).exercises.find((e) => e.prescriptionId === vez.prescriptionId)?.sets ?? []) : [];
+export function seriesDeLaVezPasada(historia: readonly EjecucionDeEntrenamiento[] | null, exerciseId: string, fechaDeLaSesion: string, sustituto: string | null): readonly SerieDeAntes[] {
+  if (!historia) return [];
+  let series: readonly SerieEjecutadaApi[] = [];
+  if (sustituto) series = seriesDelSustituto(historia, sustituto, fechaDeLaSesion);
+  else {
+    const vez = vecesPasadas(historia, exerciseId, { cuantas: 1, hasta: fechaDeLaSesion })[0];
+    if (!vez || !vez.comparable) return [];
+    const ejecucion = historia.find((x) => x.executionId === vez.executionId);
+    series = ejecucion ? (registroVigente(ejecucion).exercises.find((e) => e.prescriptionId === vez.prescriptionId)?.sets ?? []) : [];
+  }
   const cuantas: Record<TipoDeSerie, number> = { WORKING: 0, WARM_UP: 0 };
   return [...series]
     .sort((a, b) => a.setIndex - b.setIndex)

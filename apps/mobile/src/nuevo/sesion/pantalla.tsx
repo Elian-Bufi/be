@@ -110,7 +110,8 @@ function LaSesion(s: SesionParaDibujar) {
   const porTiempo = mirada !== null && vaPorTiempo(mirada) && !conNumeros.includes(p.prescriptionId);
   const sinIniciar = s.sinIniciar && !sinReloj;
   const momento = momentoDeLaSesion({ sinIniciar, pausada: s.pausada, corrige: enCorreccion !== null, esCardio: s.cardio !== null, descansa: s.descanso !== null, filas, porTiempo });
-  const antes = useMemo(() => seriesDeLaVezPasada(s.historia, p.exerciseId, s.fecha, ejecutado !== null), [s.historia, p.exerciseId, s.fecha, ejecutado]);
+  const sustituto = ejecutado?.versionId ?? null;
+  const antes = useMemo(() => seriesDeLaVezPasada(s.historia, p.exerciseId, s.fecha, sustituto), [s.historia, p.exerciseId, s.fecha, sustituto]);
   const cardioCorre = s.cardio?.cronometro?.estado === 'corriendo';
   const ahora = useAhora(cardioCorre);
   const midiendo = s.reloj.enCurso;

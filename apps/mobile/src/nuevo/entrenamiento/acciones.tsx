@@ -41,6 +41,43 @@ export function Falla({ texto }: { readonly texto: string | null }) {
   );
 }
 
+/**
+ * Antes de empezar una, qué hacer con la que quedó pendiente de otro día. `antes()` dice si se puede seguir: no, si la persona
+ * canceló o si no se pudo saltear.
+ */
+export function useAntesDeEmpezar({ pendiente, token, sesionPerdida, alSaltear }: { readonly pendiente: Pendiente | null; readonly token: string; readonly sesionPerdida: AlPerderLaSesion; readonly alSaltear: () => void }) {
+  const intentoDeSaltear = useClaveDeIntento();
+  const [salteando, setSalteando] = useState(false);
+  const [problema, setProblema] = useState<string | null>(null);
+  async function antes(): Promise<boolean> {
+    setProblema(null);
+    if (!pendiente) return true;
+    // Las mismas palabras de siempre; dejarla pendiente no cambia nada, así que es la única llena.
+    const decision = await preguntar<'saltear' | 'dejar' | 'cancelar'>({
+      titulo: AG.preguntaPendiente(pendiente.etiqueta, pendiente.fecha),
+      detalle: AG.preguntaPendienteDetalle,
+      cancelar: { texto: 'Cancelar', valor: 'cancelar' },
+      opciones: [
+        { texto: AG.dejarlaPendiente, valor: 'dejar' },
+        { texto: AG.saltearla, valor: 'saltear', tipo: 'secundario' },
+      ],
+    });
+    if (decision !== 'saltear') return decision === 'dejar';
+    setSalteando(true);
+    const motivo = await saltearSesion(token, pendiente.occurrenceId, intentoDeSaltear.actual(), sesionPerdida);
+    setSalteando(false);
+    if (motivo === 'sesion') return false;
+    if (motivo !== COPY.resultadoIncierto) intentoDeSaltear.descartar();
+    if (motivo) {
+      setProblema(motivo);
+      return false;
+    }
+    alSaltear();
+    return true;
+  }
+  return { antes, salteando, problema } as const;
+}
+
 export function AccionesDeLaSesion({
   ocurrencia: o,
   esLaDeHoy,
@@ -65,9 +102,7 @@ export function AccionesDeLaSesion({
   readonly alSaltear: () => void;
 }) {
   const { abriendo, fallo, abrir, otraEnCurso } = useAbrirOcurrencia({ ocurrencia: o, token, sesionPerdida, accesoRetirado, ir });
-  const intentoDeSaltear = useClaveDeIntento();
-  const [salteando, setSalteando] = useState(false);
-  const [problema, setProblema] = useState<string | null>(null);
+  const { antes, salteando, problema } = useAntesDeEmpezar({ pendiente, token, sesionPerdida, alSaltear });
   const local = useEntrenamientoLocal();
   const T = TEXTOS_DE_LA_VUELTA;
   const nombre = o.plannedSession.label;
@@ -86,30 +121,7 @@ export function AccionesDeLaSesion({
   const yaLaHice = !continuar && sePuedeOfrecer(o, false, local.sesiones());
 
   async function empezar() {
-    setProblema(null);
-    if (pendiente && !continuar) {
-      // Las mismas palabras de siempre; dejarla pendiente no cambia nada, así que es la única llena.
-      const decision = await preguntar<'saltear' | 'dejar' | 'cancelar'>({
-        titulo: AG.preguntaPendiente(pendiente.etiqueta, pendiente.fecha),
-        detalle: AG.preguntaPendienteDetalle,
-        cancelar: { texto: 'Cancelar', valor: 'cancelar' },
-        opciones: [
-          { texto: AG.dejarlaPendiente, valor: 'dejar' },
-          { texto: AG.saltearla, valor: 'saltear', tipo: 'secundario' },
-        ],
-      });
-      if (decision === 'cancelar') return;
-      if (decision === 'saltear') {
-        setSalteando(true);
-        const motivo = await saltearSesion(token, pendiente.occurrenceId, intentoDeSaltear.actual(), sesionPerdida);
-        setSalteando(false);
-        if (motivo === 'sesion') return;
-        if (motivo !== COPY.resultadoIncierto) intentoDeSaltear.descartar();
-        if (motivo) return setProblema(motivo);
-        alSaltear();
-      }
-    }
-    await abrir();
+    if (continuar || (await antes())) await abrir();
   }
 
   return (

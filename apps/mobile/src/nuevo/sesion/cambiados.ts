@@ -3,6 +3,7 @@
  * y la foto se pide por el ejercicio: mientras la app sigue abierta se sabe (se eligió acá), pero al reabrirla no. Se
  * busca una vez por su nombre y se acepta solo si la versión es la misma; si no aparece, queda el ícono, como siempre.
  */
+import type { PrescripcionConObjetivos } from '@be/domain';
 import { useEffect, useMemo, useState } from 'react';
 import type { AccionesDeLaSesion } from '../../dibujo-de-la-sesion';
 import { ejercicioDeLaVersion, recordarEjercicioDeLaVersion, type EjercicioNombrado } from '../../sustitucion-de-ejercicio';
@@ -12,6 +13,18 @@ export interface EjercicioCambiado extends EjercicioNombrado {
 }
 
 type Elegido = EjercicioNombrado & { readonly prescriptionId: string };
+
+/**
+ * La sesión del plan como se está haciendo: con el nombre y la foto de los que se cambiaron, para la pantalla de Hoy mientras
+ * la sesión corre. Sin cambiados, la misma lista.
+ */
+export const comoSeEstaHaciendo = (prescripciones: readonly PrescripcionConObjetivos[], cambiados: ReadonlyMap<string, EjercicioCambiado>): readonly PrescripcionConObjetivos[] =>
+  cambiados.size === 0
+    ? prescripciones
+    : prescripciones.map((p) => {
+        const otro = cambiados.get(p.prescriptionId);
+        return otro ? { ...p, exerciseVersionId: otro.versionId, exerciseName: otro.nombre, exerciseId: otro.exerciseId ?? '', image: null } : p;
+      });
 
 export function useEjerciciosCambiados(elegidos: readonly Elegido[], buscar: AccionesDeLaSesion['buscarEjercicios']): ReadonlyMap<string, EjercicioCambiado> {
   const [vuelta, setVuelta] = useState(0);

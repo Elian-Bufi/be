@@ -12518,3 +12518,26 @@ profesional y sus marcas, sin inventar valores.
 
 **Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
 `instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
+
+## DL-254 — La foto de un ejercicio que no está en el plan de la persona (API-MED-03)
+
+**Prioridad:** media (al cambiar un ejercicio, la persona elige entre nombres sin foto; Dirección pidió la foto de cada
+resultado el 2026-12-12) · DL-162 D-2 · RF-037 · `apps/api/src/medios/medios.service.ts` · **Estado:** implementada en
+`nuevo/app`, con su prueba; no está en main, y como amplía DL-162 D-2, ratificada el 2026-11-06, pide el visto de Dirección ·
+**Vuelve:** si el catálogo suma imágenes que no son de BE.
+
+**Qué pasaba.** La persona encuentra en el catálogo los ejercicios de todos, con su nombre y sus músculos, para decir cuál hizo
+en lugar del indicado (RF-037). La foto de ese mismo ejercicio le daba 404 si su plan no lo citaba. En «Cambiar», dentro de la
+sesión, casi todos los resultados quedaban sin foto; en «Hoy entreno en otro lado», todos los que se proponen.
+
+**Qué se hace.** La imagen que curó BE para un ejercicio del catálogo de todos la ve la persona que tiene un plan de
+entrenamiento activado, lo cite o no. Decide el PDP con el profesional de ese plan, como hasta ahora.
+
+**Lo que no cambia.** La foto de un ejercicio cargado por un profesional sigue pidiendo que el plan lo cite. Sin un plan
+activado, o con el vínculo terminado o el consentimiento retirado, es el mismo 404 que lo inexistente. No se suma ninguna
+tabla ni operación.
+
+**Por qué se puede.** Son fotos hechas para BE: no muestran a ninguna persona de BE ni dicen nada de un plan ajeno. Ya las ve
+cualquier profesional de Entrenamiento.
+
+**Pruebas:** `test/integration/catalogo-visual.int-spec.ts` (la curada y la de otro profesional, con el vínculo y sin él).

@@ -59,7 +59,7 @@ import {
   seriesEfectivas,
   seMuestraElEsfuerzoDeLaSerie,
 } from '@be/domain';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AccessibilityInfo, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { ajustesDelDescanso, marcaDeLaExplicacion, useAjustesDelDescanso } from '../ajustes-del-descanso';
 import { tocarPorUnError, tocarTrasLaSerie } from '../haptica';
@@ -142,7 +142,7 @@ import {
   type Unidad,
 } from '../series-de-la-sesion';
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../registro-rapido';
-import { cambiosParaSustituir, ejercicioRealizadoDe, sePuedeSustituir, sustitucionDe, textoDeLaConfirmacion, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado } from '../sustitucion-de-ejercicio';
+import { cambiosParaSustituir, ejercicioRealizadoDe, sePuedeSustituir, sinLaCargaDeLosSustituidos, sinLosSustituidosQueNoSeHicieron, sustitucionDe, textoDeLaConfirmacion, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado } from '../sustitucion-de-ejercicio';
 import { Aviso, Boton, Campo, COLOR, Dato, Desplegable, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Segmentos, Subtitulo, Tarjeta, Titulo, TituloSoloEnLaCabecera } from '../ui';
 import { REVISIONES_EN_LA_APP } from '../revisiones-en-la-app';
 import { ContenidoDelHistorial } from './historial';
@@ -804,12 +804,18 @@ export function useAbrirOcurrencia({
   sesionPerdida,
   accesoRetirado,
   ir,
+  preparar,
 }: {
   ocurrencia: Ocurrencia;
   token: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
   accesoRetirado: (r: Resultado<unknown>) => boolean;
   ir: (r: Ruta) => void;
+  /**
+   * Lo que haya que dejar escrito en el borrador antes de empezar («Hoy entreno en otro lado», en la versión nueva). Devuelve
+   * el borrador como quedó; un texto, si no se pudo (se muestra y no se empieza); o `null` si ya se resolvió la salida.
+   */
+  preparar?: (b: BorradorDeEjecucion) => Promise<BorradorDeEjecucion | string | null>;
 }) {
   const [abriendo, setAbriendo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -859,8 +865,17 @@ export function useAbrirOcurrencia({
       if (r.tipo === 'API' && r.codigo === 'OCCURRENCE_NOT_EXECUTABLE') return setFallo('Esa sesión no se puede registrar para esa fecha.');
       return setFallo(falloDe(r).mensaje);
     }
-    const b = r.datos.data;
+    let b = r.datos.data;
     if (b.state === 'REGISTERED' && b.executionId) return ir({ nombre: 'ejecucion-de-entrenamiento', id: b.executionId });
+    if (preparar) {
+      setAbriendo(true);
+      const preparado = await preparar(b);
+      if (!sigueAhi()) return;
+      setAbriendo(false);
+      if (preparado === null) return;
+      if (typeof preparado === 'string') return setFallo(preparado);
+      b = preparado;
+    }
     if (modo === 'en-vivo') {
       setAbriendo(true);
       await entrenamientoLocal.listo();
@@ -1232,7 +1247,12 @@ export function PantallaDeSesion({
   const notacion = local?.notacion ?? 'RIR';
   // DL-202: si se pregunta el esfuerzo de cada serie efectiva. Lo que no se pregunta no se registra (EP-D03).
   const pideElEsfuerzo = local?.pideElEsfuerzo !== false;
-  const prescripciones = sesionDelPlan?.prescriptions ?? [];
+  const borradorDeLaSesion = local?.borrador ?? null;
+  const prescripciones = useMemo(() => {
+    const delPlan = sesionDelPlan?.prescriptions ?? [];
+    // La versión nueva: en un ejercicio sustituido, la carga del plan no se propone (es de otro ejercicio).
+    return dibujo ? [...sinLaCargaDeLosSustituidos(delPlan, borradorDeLaSesion)] : delPlan;
+  }, [sesionDelPlan, borradorDeLaSesion, dibujo]);
   const nombreDe = (id: string) => prescripciones.find((x) => x.prescriptionId === id)?.exerciseName ?? 'Ejercicio';
   const recomendadoDe = (id: string, setIndex: number) => prescripciones.find((x) => x.prescriptionId === id)?.sets.find((s) => s.setIndex === setIndex)?.target.restSeconds ?? null;
   const conCorrida = modo === 'en-vivo' && estado !== null && estado.runId !== null && estado.cierre === null;
@@ -1241,7 +1261,7 @@ export function PantallaDeSesion({
   usePantallaEncendida(conCorrida && !estado.pausada);
   const activoDeLaCorrida = conCorrida ? estado.ejercicioActivo : null;
   const p = prescripciones.find((x) => x.prescriptionId === (activoDeLaCorrida ?? local?.foco?.prescriptionId)) ?? prescripciones[0] ?? null;
-  const borrador = local?.borrador ?? null;
+  const borrador = borradorDeLaSesion;
   const quitadas = local?.quitadas ?? [];
   const escritasDeLaSesion = local?.escritas ?? {};
   const unidadDe = (x: PrescripcionConObjetivos): Unidad => local?.unidades[x.prescriptionId] ?? unidadDelEjercicio(x);
@@ -1894,6 +1914,14 @@ export function PantallaDeSesion({
       s = entrenamientoLocal.sesion(draftId);
       if (!s) return;
       if (s.series.length > 0 || s.quitadas.length > 0) return setAviso({ tipo: 'error', texto: DONDE_SE_GUARDA.seriesSinEnviar });
+      // La versión nueva: un ejercicio cambiado que no se llegó a hacer sale del registro, como cualquier otro. En la de
+      // siempre se le pide a la persona que lo resuelva (`problemaParaConfirmar`).
+      const sinLosNoHechos = dibujo && s.borrador ? sinLosSustituidosQueNoSeHicieron(s.borrador) : null;
+      if (sinLosNoHechos) {
+        if (!(await guardarEnElBorrador({ exercises: sinLosNoHechos }))) return;
+        s = entrenamientoLocal.sesion(draftId);
+        if (!s) return;
+      }
       const falta = problemaParaConfirmar(s.borrador);
       if (falta) return setAviso({ tipo: 'error', texto: falta });
       if (modo === 'en-vivo' && corridaAbierta(s.corrida)) {
@@ -2064,7 +2092,7 @@ export function PantallaDeSesion({
     if (carga === 'leyendo') return <Cargando forma="lista" />;
     return <ErrorConReintento sinConexion={false} onReintentar={() => void leer()} />;
   }
-  const s = local.sesion;
+  const s = dibujo ? { ...local.sesion, prescriptions: prescripciones } : local.sesion;
   const indice = s.prescriptions.findIndex((x) => x.prescriptionId === p.prescriptionId);
   const siguiente = s.prescriptions[indice + 1] ?? null;
   const pausada = conCorrida && estado.pausada;

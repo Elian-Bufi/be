@@ -2,8 +2,8 @@
  * Lo que leen Hoy, Plan e Historial. Las claves son las de Inicio y las de la pantalla de siempre: lo que una ya pidió, la
  * otra no lo vuelve a pedir.
  */
-import { registroVigente, type HistorialDeEntrenamientoResponse, type HoyDeEntrenamientoResponse, type Ocurrencia, type Resultado, type SesionConObjetivos } from '@be/domain';
-import { useCallback, useMemo } from 'react';
+import { registroVigente, type BorradorDeEjecucion, type HistorialDeEntrenamientoResponse, type HoyDeEntrenamientoResponse, type Ocurrencia, type Resultado, type SesionConObjetivos } from '@be/domain';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { notacionDeLaLectura, type NotacionDelEsfuerzo } from '../../esfuerzo-en-la-app';
 import { rotuloDeLaSemana } from '../../esfuerzo-de-la-sesion';
@@ -40,6 +40,26 @@ export function useSesionEntera(token: string, o: Ocurrencia, sesionPerdida: AlP
   const datos = r?.ok ? r.datos.data : null;
   const sesion = useMemo(() => datos?.session ?? sesionDesdeLaOcurrencia(o.plannedSession), [datos, o.plannedSession]);
   return { sesion, entera: datos !== null, fallo: r !== null && !r.ok, notacion: notacionDeLaLectura(datos), semana: rotuloDeLaSemana(datos), cargar };
+}
+
+/**
+ * Lo registrado hasta ahora de una sesión empezada. Si está en este equipo, eso; si no (se empezó en otro, o el navegador se
+ * reabrió), se lee. Sin poder leerlo queda en nada y la pantalla muestra el plan: no es para decirlo, «Continuar» lo lee igual.
+ */
+export function useLoEmpezado(token: string, o: Ocurrencia, aMano: BorradorDeEjecucion | null, sesionPerdida: AlPerderLaSesion): BorradorDeEjecucion | null {
+  const [leido, setLeido] = useState<BorradorDeEjecucion | null>(null);
+  const pedido = o.execution.state === 'DRAFT_IN_PROGRESS' && aMano === null ? o.execution.draftId : null;
+  useEffect(() => {
+    if (!pedido) return;
+    let vigente = true;
+    void api.consultarBorradorDeEjecucion(token, pedido).then((r) => {
+      if (vigente && !sesionPerdida(r) && r.ok) setLeido(r.datos.data);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [token, pedido, sesionPerdida]);
+  return aMano ?? (leido && leido.draftId === pedido ? leido : null);
 }
 
 /** Lo registrado en las últimas seis semanas, para la última vez de cada ejercicio y su línea. Sin poder leerlo, nada. */

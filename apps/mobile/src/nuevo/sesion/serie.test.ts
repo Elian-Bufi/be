@@ -239,9 +239,17 @@ describe('cómo se nombra', () => {
 });
 
 test('sin historia leída o con el ejercicio sustituido, no hay vez pasada', () => {
-  expect(seriesDeLaVezPasada(null, 'x', '2026-12-25', false)).toEqual([]);
-  expect(seriesDeLaVezPasada([] as EjecucionDeEntrenamiento[], 'x', '2026-12-25', false)).toEqual([]);
-  expect(seriesDeLaVezPasada([{}] as EjecucionDeEntrenamiento[], 'x', '2026-12-25', true)).toEqual([]);
+  expect(seriesDeLaVezPasada(null, 'x', '2026-12-25', null)).toEqual([]);
+  expect(seriesDeLaVezPasada([] as EjecucionDeEntrenamiento[], 'x', '2026-12-25', null)).toEqual([]);
+  expect(seriesDeLaVezPasada([] as EjecucionDeEntrenamiento[], 'x', '2026-12-25', 'v2')).toEqual([]);
+});
+
+test('sustituido hoy, la vez pasada es la del que se hace, no la del planificado', () => {
+  const vez = (date: string, versionId: string, kg: number) =>
+    ({ executionId: date, date, corrections: [], effectiveView: { kind: 'ORIGINAL' }, original: { exercises: [{ prescriptionId: 'p', performedExerciseVersionId: versionId, sets: [hecha(1, kg, 8)] }] } }) as unknown as EjecucionDeEntrenamiento;
+  const historia = [vez('2026-12-20', 'plan', 80), vez('2026-12-10', 'mancuernas', 22), vez('2026-12-03', 'mancuernas', 20)];
+  expect(seriesDeLaVezPasada(historia, 'x', '2026-12-25', 'mancuernas').map((s) => s.carga?.value)).toEqual([22]);
+  expect(seriesDeLaVezPasada(historia, 'x', '2026-12-25', 'otro')).toEqual([]);
 });
 
 describe('las series de un ejercicio en la rutina', () => {
