@@ -37,15 +37,17 @@ El programa donde se usa tiene que poder mostrar esa ventana (en el protocolo, *
 
 ## Cómo se arranca
 
-Necesita Node 20 o más y una cuenta profesional con Nutrición y Entrenamiento habilitados.
+Necesita Node 20 o más y una **clave de conexión** (DL-262): se crea en BE, en Cuenta, «Conectar un asistente». No es la contraseña, dura 90 días, llega solo al catálogo y a las plantillas propias, y se quita cuando uno quiere. Sirve también para quien entra con Google.
 
 ```sh
 cd apps/mcp
 npm ci
-BE_MCP_API=https://…/api/v1 BE_MCP_CORREO=… BE_MCP_CLAVE=… npm start
+BE_MCP_API=https://…/api/v1 BE_MCP_LLAVE=be_conexion_… npm start
 ```
 
-Para que también guarde, se suma `BE_MCP_GUARDAR=si`.
+Para que también guarde, se suma `BE_MCP_GUARDAR=si`, con una clave que pueda guardar.
+
+Contra una API que todavía no tenga DL-262, y para los casos de la muestra, se entra con `BE_MCP_CORREO` y `BE_MCP_CLAVE`. Si están las dos cosas, vale la clave de conexión, y los casos quedan apagados.
 
 La clave va por el entorno y no se escribe en ningún archivo del repositorio. Esta carpeta tiene su propio `package-lock.json` y queda afuera de los `workspaces`: instalarla o cambiarla no toca la API, la web ni la app.
 
@@ -61,4 +63,4 @@ Necesitan Node 22 y el dominio compilado (`npm run build:domain` en la raíz).
 - No ofrece lo sembrado como demostración.
 - No manda kilos: la carga es de cada persona.
 - Con una sola receta, la opción queda en BE como esa receta, con sus pasos y su foto (DL-258). BE guarda una por opción: con más de una, entran como sus ingredientes. **Necesita una API que ya tenga DL-258**; si no, BE rechaza la plantilla.
-- No entra con Google ni pide el segundo factor.
+- Con correo y contraseña no entra con Google ni pide el segundo factor. Con una clave de conexión no hace falta.

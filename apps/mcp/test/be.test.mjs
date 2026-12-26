@@ -45,6 +45,40 @@ test('lo que se puede pedir son dos listas cerradas: el catálogo y las plantill
   assert.equal(pedidos.length, 0);
 });
 
+const LLAVE = `be_conexion_${'k'.repeat(43)}`;
+const conLlave = (opciones, mas = {}) => {
+  const falsa = beDeMentira(opciones);
+  return { ...falsa, be: crearBe({ api, llave: LLAVE, correo: 'pro@example.invalid', clave: CLAVE, pedir: falsa.pedir, ...mas }) };
+};
+
+test('con una clave de conexión entra por su puerta, sin mandar el correo ni la contraseña, y vuelve a entrar cuando vence la hora', async () => {
+  let veces = 0;
+  const { be, pedidos } = conLlave({ responder: ({ ruta }) => (ruta === '/training/be-templates' && ++veces === 2 ? vacia(401) : null) });
+  await be.leer('plantillasDeBe');
+  await be.leer('plantillasDeBe');
+  assert.deepEqual(pedidos.map((p) => p.ruta), ['/auth/connection-sessions', '/training/be-templates', '/training/be-templates', '/auth/connection-sessions', '/training/be-templates']);
+  assert.deepEqual(pedidos[0].cuerpo, { key: LLAVE });
+  assert.ok(!JSON.stringify(pedidos).includes(CLAVE) && !JSON.stringify(pedidos).includes('pro@'));
+});
+
+test('con una clave de conexión los casos quedan apagados, aunque se pidan', async () => {
+  const { be, pedidos } = conLlave({}, { casos: true });
+  assert.equal(be.conCasos, false);
+  await assert.rejects(be.leer('seguimientos'), /no se puede leer/);
+  assert.equal(pedidos.length, 0);
+});
+
+test('una clave que no lo es no se manda; una que no sirve, o que solo consulta, lo dice y nunca la muestra', async () => {
+  for (const mala of ['mi contraseña', `be_conexion_${'k'.repeat(42)}`, ` ${LLAVE}`]) {
+    assert.throws(() => crearBe({ api, llave: mala }), (e) => e instanceof ErrorDeBe && /no es una clave de conexión/.test(e.message) && !e.message.includes(mala));
+  }
+  const quitada = conLlave({ responder: ({ ruta }) => (ruta === '/auth/connection-sessions' ? vacia(401) : null) });
+  for (let i = 0; i < 2; i++) await assert.rejects(quitada.be.leer('plantillasDeBe'), (e) => /ya no sirve/.test(e.message) && /Conectar un asistente/.test(e.message) && !e.message.includes(LLAVE));
+  assert.equal(quitada.pedidos.length, 1, 'no insiste enseguida');
+  const soloConsulta = conLlave({ responder: ({ ruta }) => (ruta === '/nutrition/plan-templates' ? vacia(403) : null) }, { guardar: true });
+  await assert.rejects(soloConsulta.be.escribir('crearComidas', { cuerpo: {} }), (e) => e.codigo === 'SIN_PERMISO' && /También puede guardar plantillas/.test(e.message));
+});
+
 test('sin abrirle la puerta no guarda nada', async () => {
   for (const guardar of [undefined, false]) {
     const { be, pedidos } = con({}, { guardar });
@@ -107,7 +141,7 @@ test('los errores se dicen en castellano y sin la clave, el correo ni el detalle
   }
   const caida = crearBe({ api, correo: 'pro@example.invalid', clave: CLAVE, pedir: async () => { throw new Error(`ECONNREFUSED ${CLAVE}`); } });
   await assert.rejects(caida.leer('plantillasDeBe'), (e) => e instanceof ErrorDeBe && !e.message.includes(CLAVE));
-  await assert.rejects(crearBe({ api }).leer('plantillasDeBe'), /Falta la cuenta/);
+  await assert.rejects(crearBe({ api }).leer('plantillasDeBe'), /Falta con qué entrar/);
 });
 
 test('al salir cierra la sesión que abrió, y si no abrió ninguna no pide nada', async () => {

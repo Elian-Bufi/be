@@ -1,5 +1,6 @@
 /**
- * La puerta a la API de BE: entra con una cuenta profesional y pide **solo lo que está en estas listas cerradas**.
+ * La puerta a la API de BE: entra con una clave de conexión (DL-262) o con una cuenta profesional, y pide **solo lo que está en
+ * estas listas cerradas**. Con una clave, además, es BE quien no deja pasar otra cosa.
  *
  * - `LECTURAS`: el catálogo y las plantillas propias. No hay forma de pasar otra ruta. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
  * - `LECTURAS_DE_CASOS`: lo de una persona. Apagadas, y con un candado que solo abre con la muestra (DL-257).
@@ -102,8 +103,14 @@ export const CAPACIDADES = [
 
 const SOLO_LA_MUESTRA = 'Los casos solo andan con la muestra: personas inventadas, en un entorno de prueba. Con personas reales están apagados hasta que cada una lo permita y la Dirección lo habilite (DL-257).';
 
-export function crearBe({ api, correo, clave, guardar = false, casos = false, pedir = fetch, ahora = Date.now }) {
+const LLAVE = /^be_conexion_[A-Za-z0-9_-]{43}$/;
+const COMO_CREAR_OTRA = 'Creá otra en BE: Cuenta, «Conectar un asistente».';
+
+/** Con `llave` (la clave de conexión) no se mira el correo ni la contraseña, y los casos quedan apagados: no llega a ninguna persona. */
+export function crearBe({ api, llave, correo, clave, guardar = false, casos: pidenCasos = false, pedir = fetch, ahora = Date.now }) {
   const base = direccionDe(api);
+  if (llave && !LLAVE.test(llave)) throw new ErrorDeBe(`Eso no es una clave de conexión de BE (BE_MCP_LLAVE): empieza con «be_conexion_». ${COMO_CREAR_OTRA}`);
+  const casos = pidenCasos && !llave;
   let token = null;
   let entrando = null;
   let rechazo = null;
@@ -130,13 +137,17 @@ export function crearBe({ api, correo, clave, guardar = false, casos = false, pe
   }
 
   async function entrar() {
-    if (!correo || !clave) throw new ErrorDeBe('Falta la cuenta con la que se entra a BE (BE_MCP_CORREO y BE_MCP_CLAVE).');
+    if (!llave && (!correo || !clave)) throw new ErrorDeBe('Falta con qué entrar a BE: una clave de conexión (BE_MCP_LLAVE) o la cuenta (BE_MCP_CORREO y BE_MCP_CLAVE).');
     if (rechazo && ahora() - rechazo.cuando < PAUSA_TRAS_RECHAZO_MS) throw new ErrorDeBe(rechazo.mensaje);
-    const r = await mandar('POST', '/auth/sessions', { cuerpo: { method: 'LOCAL', identifier: correo, credential: clave } });
+    const r = llave
+      ? await mandar('POST', '/auth/connection-sessions', { cuerpo: { key: llave } })
+      : await mandar('POST', '/auth/sessions', { cuerpo: { method: 'LOCAL', identifier: correo, credential: clave } });
     if (r.status !== 201) {
       const mensaje =
         r.status === 401
-          ? 'BE no aceptó la cuenta del conector: revisá el correo y la clave.'
+          ? llave
+            ? `La clave de conexión ya no sirve: se quitó, venció, o se cerraron todas las sesiones. ${COMO_CREAR_OTRA}`
+            : 'BE no aceptó la cuenta del conector: revisá el correo y la clave.'
           : r.status === 429
             ? 'Hubo demasiados ingresos seguidos a BE. Esperá unos minutos.'
             : `No se pudo entrar a BE (respondió ${r.status}).`;
@@ -160,6 +171,9 @@ export function crearBe({ api, correo, clave, guardar = false, casos = false, pe
         continue;
       }
       if (r.status === 401) throw new ErrorDeBe('BE cerró la sesión del conector. Probá de nuevo.');
+      if (r.status === 403 && llave && extra?.deEscritura) {
+        throw new ErrorDeBe('BE no dejó guardar con esta clave de conexión. Hace falta una con «También puede guardar plantillas» y el área habilitada en BE.', 'SIN_PERMISO');
+      }
       if (r.status === 403) throw new ErrorDeBe('La cuenta del conector no tiene habilitada esa área en BE.', 'SIN_AREA');
       if (r.status === 429) throw new ErrorDeBe('Fueron demasiados pedidos seguidos a BE. Esperá un momento.');
       const { code, message } = (await r.json().catch(() => null))?.error ?? {};

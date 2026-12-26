@@ -141,7 +141,7 @@ export function beDeMentira({ porPagina = 2, responder } = {}) {
     pedidos.push(pedido);
     const propia = await responder?.(pedido, pedidos);
     if (propia) return propia;
-    if (method === 'POST' && ruta === '/auth/sessions') return json(201, { data: { session: { accessToken: `t${++sesiones}` } } });
+    if (method === 'POST' && (ruta === '/auth/sessions' || ruta === '/auth/connection-sessions')) return json(201, { data: { session: { accessToken: `t${++sesiones}` } } });
     if (method === 'DELETE' && ruta === '/auth/sessions/current') return json(204, null);
     if (ruta === '/training/exercises/search') return pagina(conNombre(EJERCICIOS, cuerpo.q), cuerpo.cursor);
     if (ruta === '/nutrition/catalog-items/search') return pagina(conNombre(ALIMENTOS, cuerpo.q), cuerpo.cursor);
