@@ -18,7 +18,7 @@ import {
   cardioDe,
   cuandoEs,
   duracionEstimadaDeLaSesion,
-  duracionParaMostrar,
+
   esCardio,
   esDeCalentamiento,
   esZonaMuscular,
@@ -188,7 +188,8 @@ const enMinusculas = (t: string): string => t.trim().toLocaleLowerCase('es-AR');
 
 /**
  * Lo más pesado de la última vez que se registró este ejercicio (la misma versión o el mismo nombre: un plan nuevo puede
- * citar otra versión): «67,5 kg × 8». Sin carga, las repeticiones; sin repeticiones, el tiempo. `null` si no hay nada.
+ * citar otra versión): «hasta 67,5 kg × 8». Sin carga, las repeticiones; sin repeticiones, el tiempo, en palabras: «15:00»
+ * al lado de «la última vez» se lee como una hora. «Hasta» dice que es la mayor de varias series. `null` si no hay nada.
  */
 export function laUltimaVez(ejercicio: { readonly exerciseVersionId: string; readonly exerciseName: string }, registros: readonly RegistroDelEjercicio[]): { readonly fecha: string; readonly texto: string } | null {
   const nombre = enMinusculas(ejercicio.exerciseName);
@@ -199,7 +200,7 @@ export function laUltimaVez(ejercicio: { readonly exerciseVersionId: string; rea
       .filter((e) => e.performedExerciseVersionId === ejercicio.exerciseVersionId || enMinusculas(e.performedExerciseName) === nombre)
       .flatMap((e) => (e.sets ?? []).filter((s) => !esDeCalentamiento(s)));
     const texto = loMasPesado(series);
-    if (texto) mejor = { fecha: r.date, texto };
+    if (texto) mejor = { fecha: r.date, texto: series.length > 1 ? `hasta ${texto}` : texto };
   }
   return mejor;
 }
@@ -215,7 +216,16 @@ function loMasPesado(series: readonly NonNullable<RegistroDelEjercicio['exercise
   const reps = Math.max(0, ...series.map((s) => indicado(s.completedRepetitions)));
   if (reps > 0) return reps === 1 ? '1 repetición' : `${numero(reps, 0)} repeticiones`;
   const segundos = Math.max(0, ...series.map((s) => indicado(s.durationSeconds)));
-  return segundos > 0 ? duracionParaMostrar(segundos * 1000) : null;
+  return segundos > 0 ? tiempoEnPalabras(segundos) : null;
+}
+
+/** «45 s», «15 min», «1 min 10 s», «1 h 5 min»: cuánto duró, para leer en una frase. Los segundos se dicen hasta la hora. */
+export function tiempoEnPalabras(segundos: number): string {
+  const total = Math.round(segundos);
+  const horas = Math.floor(total / 3600);
+  const minutos = Math.floor((total % 3600) / 60);
+  const resto = total % 60;
+  return [horas > 0 ? `${horas} h` : null, minutos > 0 ? `${minutos} min` : null, horas === 0 && (resto > 0 || minutos === 0) ? `${resto} s` : null].filter(Boolean).join(' ');
 }
 
 // ─── Las series de cada músculo ──────────────────────────────────────────────────────────────────

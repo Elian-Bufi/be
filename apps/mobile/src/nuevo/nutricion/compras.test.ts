@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { cambiarLasPersonas, cambiarLasVeces, compraGuardada, compraNueva, cuantasFaltan, cuantoEnTexto, listaDeCompras, loDeSiempre, moverUnDia, quitarMia, repartir, sumarMia, textoDeLaLista, tildar, type Compra, type IngredienteDelPlan, type PlanParaComprar, type RegistroParaComprar } from './compras';
+import { cambiarLasPersonas, cambiarLasVeces, compraGuardada, compraNueva, cuantasFaltan, cuantoEnTexto, listaDeCompras, loDeSiempre, moverUnDia, partirEnDos, quitarMia, repartir, sumarMia, textoDeLaLista, tildar, type Compra, type IngredienteDelPlan, type PlanParaComprar, type RegistroParaComprar } from './compras';
 
 const g = (name: string, value: number | null, preparationState: IngredienteDelPlan['preparationState'] = null, unit: 'g' | 'ml' | 'unit' = 'g'): IngredienteDelPlan => ({ name, quantity: value === null ? null : { value, unit }, preparationState });
 const opcion = (optionId: string, items: readonly IngredienteDelPlan[], order = 1) => ({ optionId, label: `Plato ${optionId}`, order, items });
@@ -96,6 +96,15 @@ describe('lo que no se sabe, se dice', () => {
   test('una opción sin ingredientes se nombra', () => {
     expect(conUna([]).sinIngredientes).toEqual(['Plato a']);
   });
+});
+
+test('en dos columnas, se parte donde quedan más parejas y sin cortar un lugar', () => {
+  const de = (...cuantas: number[]) => cuantas.map((n) => ({ cosas: Array(n).fill(0) }));
+  expect(partirEnDos(de(13, 3, 4, 8))).toBe(2);
+  expect(partirEnDos(de(20, 3, 4))).toBe(1);
+  expect(partirEnDos(de(4, 4, 8))).toBe(2);
+  expect(partirEnDos(de(9))).toBe(1);
+  expect(partirEnDos([])).toBe(0);
 });
 
 describe('lo que hace la persona', () => {

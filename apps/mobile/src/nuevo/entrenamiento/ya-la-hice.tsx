@@ -33,6 +33,7 @@ import {
   marcarSerie,
   seAnotaLaDuracion,
   textoAntesDeRegistrar,
+  tieneAlgoEscrito,
   textoDeHora,
   TEXTOS_DEL_REGISTRO_RAPIDO as T,
   type Franja,
@@ -50,13 +51,32 @@ import { EsperaDeLaSesionNueva } from '../sesion/espera';
 import { Aviso, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
-import { filaParaEditar, hayParaCopiar, igualEnLasQueSiguen, loQueQueda, tiempoEscrito, tiempoPedido, tildarEjercicio } from './a-mano';
+import {
+  comoQuedaElEjercicio,
+  dejarloComoElPlan,
+  duroLoDelPlan,
+  filaParaEditar,
+  hayParaCopiar,
+  igualEnLasQueSiguen,
+  loQueQueda,
+  losQueSeAnotan,
+  TEXTOS_A_MANO,
+  tiempoEscrito,
+  tiempoPedido,
+  tildarEjercicio,
+  volverAlPlan,
+} from './a-mano';
 import { Falla } from './acciones';
 import { fotoDe } from './ejercicio';
 import { DibujoDeLaCasilla, EditorDeSerie, FilaDeSerie } from './serie-escrita';
 
 const Y = {
-  bajada: 'Para una sesión que hiciste sin la app. Lo que no toques queda como el plan.',
+  paraQue: 'Para una sesión que hiciste sin la app.',
+  // Decir «lo que no toques queda como el plan» cuando el plan trae rangos no era cierto: esos hay que anotarlos.
+  sinTocar: 'Lo que no toques queda como el plan.',
+  algunosSeAnotan: 'En los que dicen «Anotar», contá lo que hiciste. Los demás quedan como el plan.',
+  todosSeAnotan: 'Anotá lo que hiciste en cada ejercicio.',
+  faltaAnotar: (n: number, yLaHora: boolean) => `Te falta anotar ${n === 1 ? 'un ejercicio' : `${n} ejercicios`}${yLaHora ? ' y elegir la hora' : ''}.`,
   queHiciste: 'Qué hiciste',
   otraCosa: 'Hice otra cosa en su lugar',
   volverAlPlan: 'Hice la del plan',
@@ -65,6 +85,10 @@ const Y = {
   destildarTodos: 'Destildar todos',
   sinLaHora: 'Elegí a qué hora fue.',
   ayudaDeLasSeries: 'Tocá la serie que fue distinta. Lo que no escribas queda con lo que pide el plan.',
+  ayudaSiSeAnota: 'Anotá lo que hiciste en cada serie.',
+  ayudaPorTiempo: (n: number) => (n === 1 ? 'Anotá cuánto duró.' : 'Anotá cuánto duró cada serie.'),
+  todasComoElPlan: 'Todas como el plan',
+  elPlan: 'el plan',
   igualEnLasQueSiguen: 'Igual en las que siguen',
   listo: 'Listo',
 } as const;
@@ -105,7 +129,10 @@ function Abierto({ d }: { readonly d: RegistroRapidoAbierto }) {
   const faltaLaHora = r.dia !== ctx.hoy && r.hora === null;
   // El texto de siempre habla de pasos que acá no hay.
   const aviso = d.aviso ? (d.aviso.texto === T.faltaUnaSerie ? T.faltaTildar : d.aviso.texto) : null;
-  const nota = aviso ?? (faltaLaHora ? Y.sinLaHora : armado.ok ? textoAntesDeRegistrar(armado.resumen) : null);
+  const faltan = distinto ? 0 : conSeries.filter((p) => comoQuedaElEjercicio(p, r.ejercicios[p.prescriptionId]).estado === 'falta-anotar').length;
+  const nota = aviso ?? (faltan > 0 ? Y.faltaAnotar(faltan, faltaLaHora) : faltaLaHora ? Y.sinLaHora : armado.ok ? textoAntesDeRegistrar(armado.resumen) : null);
+  const seAnotan = losQueSeAnotan(conSeries).length;
+  const bajada = `${Y.paraQue}${distinto ? '' : ` ${seAnotan === 0 ? Y.sinTocar : seAnotan === conSeries.length ? Y.todosSeAnotan : Y.algunosSeAnotan}`}`;
   usePieDeLaPantalla(
     d.yaRegistrada
       ? { nota, botones: [{ texto: T.verElRegistro }] }
@@ -124,7 +151,7 @@ function Abierto({ d }: { readonly d: RegistroRapidoAbierto }) {
       <View style={estilos.cabeza}>
         <Texto clase="pantalla">{d.etiqueta}</Texto>
         <Texto clase="nota" color="tenue">
-          {diaFijo(ctx) ? `${fechaLarga(ctx.fecha)}. ${Y.bajada}` : Y.bajada}
+          {diaFijo(ctx) ? `${fechaLarga(ctx.fecha)}. ${bajada}` : bajada}
         </Texto>
       </View>
       <Columnas
@@ -265,7 +292,7 @@ function AQueHora({ d }: { readonly d: RegistroRapidoAbierto }) {
 function Ejercicio({ p, d, mediaId }: { readonly p: PrescripcionConObjetivos; readonly d: RegistroRapidoAbierto; readonly mediaId: string | null }) {
   const { ctx, respuestas: r, hacer, token, sesionPerdida } = d;
   const e = r.ejercicios[p.prescriptionId];
-  const { estado, texto } = estadoEnElFinal(p, e);
+  const { estado, texto } = comoQuedaElEjercicio(p, e);
   const sinSeries = estado === 'sin-series';
   // Con todas sus series destildadas, no se hizo.
   const hecho = !sinSeries && estado !== 'sin-registrar';
@@ -308,8 +335,8 @@ function Ejercicio({ p, d, mediaId }: { readonly p: PrescripcionConObjetivos; re
       )}
       {hecho ? (
         <Boton
-          texto={falta || seAnotaLaDuracion(p) ? T.anotar : T.cambiar}
-          etiqueta={falta || seAnotaLaDuracion(p) ? T.anotarEjercicio(p.exerciseName) : T.cambiarEjercicio(p.exerciseName)}
+          texto={falta ? T.anotar : T.cambiar}
+          etiqueta={falta ? T.anotarEjercicio(p.exerciseName) : T.cambiarEjercicio(p.exerciseName)}
           tipo={falta ? 'senal' : 'secundario'}
           alto="chico"
           alTocar={() => hacer.abrirCambio(p.prescriptionId)}
@@ -330,15 +357,25 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
   // Se abre en la que falta anotar o, si no falta ninguna, en la primera que cuenta.
   const [abierta, setAbierta] = useState<number | null>(() => (p.sets.find((s) => queda(s.setIndex)?.falta) ?? p.sets.find((s) => tipoDeSerie(s) !== 'WARM_UP') ?? p.sets[0])?.setIndex ?? null);
   const porTiempo = seAnotaLaDuracion(p);
+  const alPlan = volverAlPlan(p, r.ejercicios[p.prescriptionId]);
+  // Al pie, y no debajo de los números: en una ventana baja quedaba tapado y nadie sabía que estaba.
+  const copiar = abierta !== null && hayParaCopiar(r, p, abierta) ? abierta : null;
   return (
     <Hoja
       visible
       titulo={p.exerciseName}
-      nota={Y.ayudaDeLasSeries}
+      nota={porTiempo ? Y.ayudaPorTiempo(p.sets.length) : losQueSeAnotan([p]).length > 0 ? Y.ayudaSiSeAnota : Y.ayudaDeLasSeries}
       alCerrar={hacer.cerrarElCambio}
       pie={
         <View style={estilos.pie}>
-          <Boton texto={T.dejarComoElPlan} alTocar={() => hacer.dejarComoElPlan(p.prescriptionId)} style={estilos.parejo} />
+          {alPlan ? (
+            <Boton
+              texto={alPlan === 'anotar' ? Y.todasComoElPlan : T.dejarComoElPlan}
+              alTocar={() => (alPlan === 'anotar' ? hacer.cambiar(dejarloComoElPlan(ctx, r, p)) : hacer.dejarComoElPlan(p.prescriptionId))}
+              style={estilos.parejo}
+            />
+          ) : null}
+          {copiar !== null ? <Boton texto={Y.igualEnLasQueSiguen} alTocar={() => hacer.cambiar(igualEnLasQueSiguen(r, p, copiar))} style={estilos.parejo} /> : null}
           <Boton texto={Y.listo} tipo="principal" alTocar={() => hacer.listoElCambio(p.prescriptionId)} style={estilos.parejo} />
         </View>
       }
@@ -357,8 +394,8 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
               key={s.setIndex}
               nombre={T.serie(rotulo.numero)}
               ejercicio={p.exerciseName}
-              queda={q.falta && !esLaAbierta ? (porTiempo ? T.anotaLaDuracion : T.faltaAnotar) : q.texto}
-              marca={q.comoElPlan ? T.comoElPlan.toLowerCase() : null}
+              queda={q.falta && !esLaAbierta ? (porTiempo ? T.anotaLaDuracion : TEXTOS_A_MANO.falta) : q.texto}
+              marca={q.comoElPlan || duroLoDelPlan(p, serie) ? T.comoElPlan.toLowerCase() : q.falta && esLaAbierta && !tieneAlgoEscrito(serie.escrita) ? Y.elPlan : null}
               error={!esLaAbierta && errores ? (Object.values(errores)[0] ?? null) : null}
               marcada={serie.hecha}
               abierta={esLaAbierta}
@@ -377,7 +414,7 @@ function LasSeries({ p, d, aviso }: { readonly p: PrescripcionConObjetivos; read
                 errores={errores}
                 alEscribir={(campo, texto) => hacer.cambiar(escribir(r, p.prescriptionId, s.setIndex, campo, texto))}
               />
-              {hayParaCopiar(r, p, s.setIndex) ? <Boton texto={Y.igualEnLasQueSiguen} alto="chico" alTocar={() => hacer.cambiar(igualEnLasQueSiguen(r, p, s.setIndex))} /> : null}
+
             </FilaDeSerie>
           );
         })}

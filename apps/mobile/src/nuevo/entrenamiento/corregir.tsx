@@ -13,10 +13,12 @@ import {
   alTocarLaCasilla,
   claveDeFila,
   CONDICIONES,
+  construirCorreccion,
   estadoDeLaFila,
   estadoDelEjercicio,
   filaComoElPlan,
   filaTildada,
+  motivoDeLaCorreccion,
   MOTIVOS,
   pistaDeLaCasilla,
   sePuedeAgregar,
@@ -81,7 +83,11 @@ function Abierta({ d }: { readonly d: CorreccionAbierta }) {
     d.sesionPerdida,
   );
   const prescripcion = (id: string) => d.prescripciones.find((p) => p.prescriptionId === id) ?? null;
-  usePieDeLaPantalla({ nota: d.fallo ?? (d.cambios.length === 0 ? T.sinCambiosTodavia : T.cambios(d.cambios.length)), conError: d.fallo !== null, botones: [{ texto: T.registrar, icono: 'corregido', ocupado: d.enviando, deshabilitado: d.conflicto }] }, [d.registrar]);
+  // Si lo único que falta es el motivo, se pregunta ahí mismo: en la pantalla queda arriba o al fondo, lejos del botón.
+  const [pideElMotivo, setPideElMotivo] = useState(false);
+  const sinMotivo = motivoDeLaCorreccion(estado) === null;
+  const registrar = () => (sinMotivo && d.cambios.length > 0 && construirCorreccion(estado).ok ? setPideElMotivo(true) : d.registrar());
+  usePieDeLaPantalla({ nota: d.fallo ?? (d.cambios.length === 0 ? T.sinCambiosTodavia : T.cambios(d.cambios.length)), conError: d.fallo !== null, botones: [{ texto: T.registrar, icono: 'corregido', ocupado: d.enviando, deshabilitado: d.conflicto }] }, [registrar]);
 
   const ejercicio = abierta ? (estado.ejercicios.find((e) => e.prescriptionId === abierta.prescriptionId) ?? null) : null;
   const fila = ejercicio?.filas.find((f) => f.setIndex === abierta?.setIndex) ?? null;
@@ -152,17 +158,46 @@ function Abierta({ d }: { readonly d: CorreccionAbierta }) {
               )}
             </Seccion>
             <Seccion titulo={T.porQue}>
-              <Opciones nombre={T.porQue} opciones={MOTIVOS.map((m) => ({ valor: m, texto: T.motivos[m] }))} valor={estado.motivo} alElegir={(motivo) => hacer({ tipo: 'motivo', motivo })} />
-              {estado.motivo === 'otro' ? <Campo etiqueta={T.otroMotivo} value={estado.otroMotivo} maxLength={1000} onChangeText={(texto) => hacer({ tipo: 'otro-motivo', texto })} /> : null}
-              <Texto clase="nota" color="tenue">
-                {T.nota}
-              </Texto>
+              <ElMotivo d={d} />
             </Seccion>
           </>
         }
       />
       {ejercicio && fila ? <LaSerie key={claveDeFila(ejercicio.prescriptionId, fila.setIndex)} ej={ejercicio} f={fila} p={prescripcion(ejercicio.prescriptionId)} d={d} alCerrar={() => setAbierta(null)} /> : null}
+      <Hoja
+        visible={pideElMotivo}
+        titulo={T.porQue}
+        alCerrar={() => setPideElMotivo(false)}
+        pie={
+          <Boton
+            texto={T.registrar}
+            tipo="principal"
+            alto="grande"
+            icono="corregido"
+            deshabilitado={sinMotivo}
+            alTocar={() => {
+              setPideElMotivo(false);
+              d.registrar();
+            }}
+          />
+        }
+      >
+        <ElMotivo d={d} />
+      </Hoja>
     </View>
+  );
+}
+
+function ElMotivo({ d }: { readonly d: CorreccionAbierta }) {
+  const { estado, hacer } = d;
+  return (
+    <>
+      <Opciones nombre={T.porQue} opciones={MOTIVOS.map((m) => ({ valor: m, texto: T.motivos[m] }))} valor={estado.motivo} alElegir={(motivo) => hacer({ tipo: 'motivo', motivo })} />
+      {estado.motivo === 'otro' ? <Campo etiqueta={T.otroMotivo} value={estado.otroMotivo} maxLength={1000} onChangeText={(texto) => hacer({ tipo: 'otro-motivo', texto })} /> : null}
+      <Texto clase="nota" color="tenue">
+        {T.nota}
+      </Texto>
+    </>
   );
 }
 

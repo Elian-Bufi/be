@@ -162,7 +162,7 @@ function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly Sema
               </View>
               <View style={estilos.rotulo}>
                 {rotulo ? (
-                  <View style={[estilos.lugarDelRotulo, i === 0 && estilos.alPrincipio, i === bloques.length - 1 && estilos.alFinal]}>
+                  <View style={[estilos.lugarDelRotulo, i === 0 ? estilos.alPrincipio : i === bloques.length - 1 ? estilos.alFinal : estilos.alMedio]}>
                     <Texto clase="datoChico" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.1}>
                       {rotulo}
                     </Texto>
@@ -240,9 +240,11 @@ const estilos = estilosPorTema((C) => ({
   vacia: { height: 2, borderRadius: 1, backgroundColor: C.lineaFuerte },
   rotulo: { height: 24, justifyContent: 'center' },
   // Más ancho que su columna, y el lugar es de la caja: en el navegador, un texto de un renglón no pasa del ancho de su padre.
-  lugarDelRotulo: { position: 'absolute', width: 64, left: '50%', marginLeft: -32, alignItems: 'center' },
-  alPrincipio: { left: 0, marginLeft: 0, alignItems: 'flex-start' },
-  alFinal: { left: undefined, right: 0, marginLeft: 0, alignItems: 'flex-end' },
+  // Cada lugar dice el suyo entero: en el navegador, `left: undefined` no borra el `left` de otro estilo.
+  lugarDelRotulo: { position: 'absolute', width: 64 },
+  alPrincipio: { left: 0, alignItems: 'flex-start' },
+  alMedio: { left: '50%', marginLeft: -32, alignItems: 'center' },
+  alFinal: { right: 0, alignItems: 'flex-end' },
   leyenda: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.normal },
   deSemanaEnSemana: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.chico },
   queTuvo: { flex: 1, minWidth: 0 },

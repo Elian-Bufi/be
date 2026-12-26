@@ -12,6 +12,7 @@ import { Pressable, Share, View } from 'react-native';
 import { api } from '../../api';
 import { comprasEnElTelefono } from '../../compras-en-el-telefono';
 import { useDiaDeLaApi } from '../../dia-de-la-api';
+import { DONDE_SE_GUARDA } from '../../donde-se-guarda';
 import { useLecturaRecordada } from '../../lecturas';
 import type { Ir } from '../../navegacion';
 import { estadoParaElLector } from '../../para-el-lector';
@@ -29,7 +30,7 @@ import { Seccion } from '../tarjeta';
 import { PlanNoDisponible } from '../plan-no-disponible';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { useEsCompu } from '../usar-compu';
+import { useColumnas, useEsCompu } from '../usar-compu';
 import {
   cambiarLasPersonas,
   cambiarLasVeces,
@@ -42,6 +43,7 @@ import {
   listaDeCompras,
   loDeSiempre,
   moverUnDia,
+  partirEnDos,
   PERSONAS_COMO_MUCHO,
   quitarMia,
   sumarMia,
@@ -52,6 +54,9 @@ import {
   type RegistroParaComprar,
 } from './compras';
 import { SinPlan } from './estado';
+
+/** Las que entran en un renglón del teléfono más angosto. */
+const FOTOS_A_LA_VISTA = 5;
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 type PlanVigente = NonNullable<HoyResponse['data']['activePlan']>;
@@ -73,7 +78,7 @@ const T = {
   siTeQueda: 'Fijate si te queda',
   deAPoco: (cosas: readonly string[]) => `De esto va poco: ${cosas.map((x) => x.toLocaleLowerCase('es')).join(', ')}.`,
   sinIngredientes: (platos: readonly string[]) => `${platos.join(', ')}: tu plan no tiene ${platos.length === 1 ? 'sus' : 'los'} ingredientes, así que no ${platos.length === 1 ? 'está' : 'están'} en la lista.`,
-  aclaracion: 'Las cantidades son aproximadas. Lo que tu plan pesa cocido está pasado a crudo, y la verdura lleva un margen por lo que se pela. La lista queda en este teléfono: tu profesional no la ve.',
+  aclaracion: 'Las cantidades son aproximadas. Lo que tu plan pesa cocido está pasado a crudo, y la verdura lleva un margen por lo que se pela.',
   nadaElegido: 'Con cero veces en todas las comidas, no hay nada para comprar.',
   mandar: (n: number) => (n === 0 ? 'No falta nada' : `Compartir lo que falta (${n})`),
   tuLista: 'Tu lista, para copiar',
@@ -107,6 +112,7 @@ export function ListaDeCompras({ token, identidadId, sesionPerdida, ir }: { read
 
 function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { readonly token: string; readonly identidadId: string; readonly plan: PlanVigente; readonly registros: readonly RegistroParaComprar[]; readonly sesionPerdida: AlPerderLaSesion }) {
   const compu = useEsCompu();
+  const columnas = useColumnas();
   const [compra, setCompra] = useState<Compra | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [paraCopiar, setParaCopiar] = useState<string | null>(null);
@@ -144,6 +150,7 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
   if (!compra || !lista) return <Verificando />;
 
   const platos = platosDe(plan, compra);
+  const conFoto = platos.filter((p) => fotos.has(p.optionId)).slice(0, FOTOS_A_LA_VISTA);
   const sumar = () => {
     poner(sumarMia(compra, otra));
     setOtra('');
@@ -162,14 +169,26 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
         </Texto>
         <Contador n={compra.personas} que={compra.personas === 1 ? 'persona' : 'personas'} minimo={1} maximo={PERSONAS_COMO_MUCHO} alMover={(h) => poner(cambiarLasPersonas(compra, h))} />
       </View>
-      <View style={estilos.platos}>
-        {platos.map((p) => (
-          <View key={p.optionId} style={estilos.plato} accessible accessibilityLabel={`${p.label}, ${p.veces} ${p.veces === 1 ? 'vez' : 'veces'}`}>
-            <ImagenRedonda token={token} mediaId={fotos.get(p.optionId) ?? null} sesionPerdida={sesionPerdida} diametro={52} />
-            <Texto clase="datoChico" color="tenue">{`× ${p.veces}`}</Texto>
-          </View>
-        ))}
-      </View>
+      {platos.length > 0 ? (
+        <View style={estilos.platos} accessible accessibilityLabel={`${T.queVasAComer}: ${platos.map((p) => `${p.label}, ${p.veces} ${p.veces === 1 ? 'vez' : 'veces'}`).join('. ')}`}>
+          {/* Las fotos son para reconocerlos de un vistazo: el que no tiene va solo con su nombre, no con un círculo vacío. */}
+          {conFoto.length > 0 ? (
+            <View style={estilos.fotos}>
+              {conFoto.map((p) => (
+                <ImagenRedonda key={p.optionId} token={token} mediaId={fotos.get(p.optionId) ?? null} sesionPerdida={sesionPerdida} diametro={52} />
+              ))}
+            </View>
+          ) : null}
+          <Texto clase="lectura">
+            {platos.map((p, i) => (
+              <Texto key={p.optionId} clase="lectura">
+                {p.label}
+                <Texto clase="lectura" color="tenue">{`\u00a0×\u00a0${p.veces}${i < platos.length - 1 ? ', ' : ''}`}</Texto>
+              </Texto>
+            ))}
+          </Texto>
+        </View>
+      ) : null}
       <View style={estilos.renglon}>
         <Texto clase="nota" color="tenue" style={estilos.crece}>
           {compra.aMano ? T.comoLoElegiste : costumbre.some((x) => x.annulment === null && x.option && plan.dayTypes.some((t) => t.meals.some((m) => m.options.some((o) => o.optionId === x.option?.optionId)))) ? T.segunLoQueComes : T.parejo}
@@ -179,13 +198,14 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
     </View>
   );
 
+  const partido = columnas === 3 ? partirEnDos(lista.lugares) : lista.lugares.length;
   const lugares = lista.lugares.map((l, i) => {
     const sinComprar = l.cosas.filter((c) => !compra.tengo.includes(c.clave)).length;
     return (
       <Seccion
         key={l.lugar}
         titulo={l.nombre}
-        primera={compu && i === 0}
+        primera={compu && (i === 0 || i === partido)}
         alLado={
           <Texto clase="nota" color="tenue">
             {sinComprar === 0 ? 'listo' : sinComprar === 1 ? 'falta 1' : `faltan ${sinComprar}`}
@@ -239,7 +259,7 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
         </Texto>
       ) : null}
       <Texto clase="nota" color="tenue">
-        {T.aclaracion}
+        {`${T.aclaracion} ${DONDE_SE_GUARDA.laListaDeCompras}`}
       </Texto>
     </>
   );
@@ -260,7 +280,12 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
           )
         }
         segunda={
-          compu ? (
+          columnas === 3 && partido < lugares.length ? (
+            <View style={estilos.gondolas}>
+              <View style={estilos.gondola}>{lugares.slice(0, partido)}</View>
+              <View style={estilos.gondola}>{lugares.slice(partido)}</View>
+            </View>
+          ) : compu ? (
             lugares
           ) : (
             <>
@@ -439,8 +464,10 @@ const estilos = estilosPorTema((C) => ({
   enFila: { flexDirection: 'row', gap: ESPACIO.chico },
   renglon: { minHeight: TOQUE, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio },
   crece: { flex: 1, minWidth: 0 },
-  platos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.medio },
-  plato: { alignItems: 'center', gap: ESPACIO.minimo },
+  platos: { gap: ESPACIO.medio },
+  fotos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
+  gondolas: { flexDirection: 'row', alignItems: 'flex-start', gap: ESPACIO.enorme },
+  gondola: { flex: 1, minWidth: 0, gap: ESPACIO.grande },
   cosa: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico + 2, borderTopWidth: 1, borderTopColor: C.suave },
   apretada: { opacity: 0.6 },
   tachada: { textDecorationLine: 'line-through' },

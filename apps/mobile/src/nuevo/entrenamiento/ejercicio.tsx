@@ -143,7 +143,7 @@ function FilaDelEjercicio({
   const esfuerzo = esfuerzoDelEjercicio(p, notacion);
   // Con una sola semana con dato no hay línea que leer: alcanza con la última.
   const conLinea = carga !== null && carga.valores.filter((v) => v !== null).length > 1;
-  const paraLeer = [p.exerciseName, esquema.paraLeer, esfuerzo, ultima ? `La última vez, el ${diaYMes(ultima.fecha)}, hasta ${ultima.texto}` : null, conLinea ? carga.paraLeer : null, ...notas].filter(Boolean).join('. ');
+  const paraLeer = [p.exerciseName, esquema.paraLeer, esfuerzo, ultima ? `La última vez, el ${diaYMes(ultima.fecha)}, ${ultima.texto}` : null, conLinea ? carga.paraLeer : null, ...notas].filter(Boolean).join('. ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={paraLeer} accessibilityHint="Abre la técnica" onPress={alTocar} style={({ pressed, hovered }: ConPuntero) => [estilos.fila, hovered && estilos.encima, pressed && estilos.apretado]}>
       <ImagenRedonda token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} diametro={56} icono="entrenamiento" />
@@ -152,7 +152,7 @@ function FilaDelEjercicio({
         <Texto clase="nota" color="tenue">
           {[esquema.texto, esfuerzo].filter(Boolean).join(' · ')}
         </Texto>
-        {ultima ? <Texto clase="nota">{`La última vez, hasta ${ultima.texto}`}</Texto> : null}
+        {ultima ? <Texto clase="nota">{`La última vez, ${ultima.texto}`}</Texto> : null}
         {notas.map((n) => (
           <Texto key={n} clase="nota" color="tenue">
             {n}

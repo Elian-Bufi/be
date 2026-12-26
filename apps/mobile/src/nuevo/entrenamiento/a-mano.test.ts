@@ -2,7 +2,21 @@ import { describe, expect, test } from '@jest/globals';
 import type { PrescripcionConObjetivos } from '@be/domain';
 import { armarRegistro, elegir, escribir, marcarSerie, respuestasIniciales, type Contexto, type Respuestas } from '../../registro-rapido';
 import { cargaALaVista, repeticionesALaVista } from '../sesion/serie';
-import { filaDeLaCorreccion, hayParaCopiar, igualEnLasQueSiguen, loQueQueda, planDeLaSerie, TEXTOS_A_MANO, tiempoEscrito, tiempoPedido, tildarEjercicio } from './a-mano';
+import {
+  comoQuedaElEjercicio,
+  dejarloComoElPlan,
+  filaDeLaCorreccion,
+  hayParaCopiar,
+  igualEnLasQueSiguen,
+  loQueQueda,
+  losQueSeAnotan,
+  planDeLaSerie,
+  TEXTOS_A_MANO,
+  tiempoEscrito,
+  tiempoPedido,
+  tildarEjercicio,
+  volverAlPlan,
+} from './a-mano';
 
 const ejercicio = (id: string, targets: object[], mas: object = {}) =>
   ({
@@ -69,6 +83,40 @@ describe('destildar un ejercicio y volver a tildarlo', () => {
   test('si no quedaba ninguna serie hecha, vuelve como el plan', () => {
     const ninguna = [1, 2, 3].reduce((r, n) => marcarSerie(r, 'Remo', n, false), alAbrir());
     expect(registra(tildarEjercicio(ctx, ninguna, 'Remo', true)).map((s) => s.recordedAs)).toEqual(['AS_PLANNED', 'AS_PLANNED', 'AS_PLANNED']);
+  });
+});
+
+describe('cómo queda un ejercicio en la lista', () => {
+  const TRES = ejercicio('Tres', [pide(null, null), pide(null, null), pide(null, null)], { professionalParameters: [{ label: 'Tiempo', value: 45, unit: 's' }] });
+  const conTres = { sesion: { prescriptions: [REMO, RANGO, TRES] }, fecha: '2026-12-25', hoy: '2026-12-25' } as unknown as Contexto;
+  const abre = (): Respuestas => elegir(conTres, respuestasIniciales(conTres), 'todo');
+  const como = (r: Respuestas, p: PrescripcionConObjetivos) => comoQuedaElEjercicio(p, r.ejercicios[p.prescriptionId]);
+  const vuelve = (r: Respuestas, p: PrescripcionConObjetivos) => volverAlPlan(p, r.ejercicios[p.prescriptionId]);
+  const dura = (r: Respuestas, n: number, t: string) => escribir(r, 'Tres', n, 'tiempo', t);
+
+  test('uno por tiempo dice cuánto duró, no cuántas series «cambió»', () => {
+    expect(como(abre(), TRES)).toEqual({ estado: 'falta-anotar', texto: 'Anotá cuánto duró.' });
+    const todas = dejarloComoElPlan(conTres, dura(abre(), 1, '20'), TRES);
+    expect(como(todas, TRES)).toEqual({ estado: 'como-el-plan', texto: 'Como el plan' });
+    expect(como(dura(todas, 3, '1:10'), TRES)).toEqual({ estado: 'cambiado', texto: '45 s / 1 min 10 s' });
+    expect(como(marcarSerie(todas, 'Tres', 3, false), TRES).texto).toBe('2 de 3 series · 45 s');
+    expect(como(dura(todas, 3, 'un rato'), TRES)).toEqual({ estado: 'falta-anotar', texto: TEXTOS_A_MANO.revisar });
+  });
+
+  test('«como el plan» no aparece si no va a cambiar nada', () => {
+    expect(vuelve(abre(), REMO)).toBeNull();
+    expect(vuelve(escribir(abre(), 'Remo', 1, 'carga', '65'), REMO)).toBe('borrar');
+    expect(vuelve(marcarSerie(abre(), 'Remo', 1, false), REMO)).toBe('borrar');
+    // Con un rango no hay un plan que copiar: hay que decir qué se hizo.
+    expect(vuelve(escribir(abre(), 'Curl', 1, 'repeticiones', '10'), RANGO)).toBeNull();
+    expect(vuelve(abre(), TRES)).toBe('anotar');
+    expect(vuelve(dejarloComoElPlan(conTres, abre(), TRES), TRES)).toBeNull();
+    // Con una sola serie, el botón de la serie ya lo hace.
+    expect(vuelve(alAbrir(), PLANCHA)).toBeNull();
+  });
+
+  test('se cuentan los que hay que anotar: los del rango y los que van por tiempo', () => {
+    expect(losQueSeAnotan([REMO, RANGO, TRES]).map((p) => p.prescriptionId)).toEqual(['Curl', 'Tres']);
   });
 });
 

@@ -275,6 +275,24 @@ export function listaDeCompras(plan: PlanParaComprar, c: Compra): ListaDeCompras
   };
 }
 
+/**
+ * Dónde se parte la lista para ir en dos columnas parejas, en el orden de siempre: el primer lugar de la segunda. Un lugar no
+ * se corta al medio, y cada título ocupa como un renglón y medio.
+ */
+export function partirEnDos(lugares: readonly { readonly cosas: readonly unknown[] }[]): number {
+  const altos = lugares.map((l) => l.cosas.length + 1.5);
+  const total = altos.reduce((a, b) => a + b, 0);
+  let mejor = lugares.length;
+  let diferencia = total;
+  let van = 0;
+  altos.slice(0, -1).forEach((alto, i) => {
+    van += alto;
+    const d = Math.abs(total - 2 * van);
+    if (d < diferencia) [mejor, diferencia] = [i + 1, d];
+  });
+  return mejor;
+}
+
 export const cuantoEnTexto = (c: CosaDeLaLista): string => [c.cuanto.numero, c.cuanto.unidad].filter(Boolean).join(' ');
 
 /** Lo que falta comprar, en total. */

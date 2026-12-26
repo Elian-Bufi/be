@@ -65,6 +65,7 @@ const FORMAS: Readonly<Partial<Record<Ruta['nombre'], FormaDeLaPantalla>>> = {
   'historial-de-entrenamiento': 'ancha',
   'registro-rapido': 'ancha',
   'corregir-ejecucion': 'ancha',
+  'ejecucion-de-entrenamiento': 'ancha',
   'sesion-de-entrenamiento': 'escena',
 };
 

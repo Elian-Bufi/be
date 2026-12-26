@@ -21,6 +21,7 @@ import {
   textoDeLaMarca,
   textoDeLaSemana,
   textoDelPorQue,
+  tiempoEnPalabras,
   vueltaDelMinuto,
   type SesionDelPlan,
 } from './dia';
@@ -129,16 +130,22 @@ describe('la última vez', () => {
         { load: { value: 67.5, unit: 'kg' }, completedRepetitions: 8 },
       ]),
     ];
-    expect(laUltimaVez(HIP, registros)).toEqual({ fecha: '2026-12-20', texto: '67,5 kg × 8' });
-    expect(laUltimaVez(HIP, [...registros].reverse())).toEqual({ fecha: '2026-12-20', texto: '67,5 kg × 8' });
+    expect(laUltimaVez(HIP, registros)).toEqual({ fecha: '2026-12-20', texto: 'hasta 67,5 kg × 8' });
+    expect(laUltimaVez(HIP, [...registros].reverse())).toEqual({ fecha: '2026-12-20', texto: 'hasta 67,5 kg × 8' });
   });
 
   test('vale con otra versión del mismo ejercicio; sin carga dice las repeticiones y, si no, el tiempo', () => {
     expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: 12 }], ' hip THRUST ', 'v9')])?.texto).toBe('12 repeticiones');
-    expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: null, durationSeconds: 45 }])])?.texto).toBe('00:45');
+    expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: null, durationSeconds: 45 }])])?.texto).toBe('45 s');
+    // Una caminata: «15:00» se leería como una hora.
+    expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: null, durationSeconds: 900 }])])?.texto).toBe('15 min');
     expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: null }])])).toBeNull();
     expect(laUltimaVez(HIP, [de('2026-12-20', [{ load: null, completedRepetitions: 4 }], 'Otro', 'v3')])).toBeNull();
   });
+});
+
+test('cuánto duró, en palabras', () => {
+  expect([45, 60, 70, 900, 3600, 3905].map(tiempoEnPalabras)).toEqual(['45 s', '1 min', '1 min 10 s', '15 min', '1 h', '1 h 5 min']);
 });
 
 describe('las series de cada músculo', () => {

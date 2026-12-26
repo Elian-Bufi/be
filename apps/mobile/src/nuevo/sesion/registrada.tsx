@@ -24,7 +24,7 @@ import {
   type Resultado,
   type TiemposDeSesion,
 } from '@be/domain';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '../../api';
 import type { EsfuerzoParaDibujar, NotaParaDibujar } from '../../dibujo-de-la-sesion';
@@ -40,10 +40,12 @@ import { estadoParaElLector } from '../../para-el-lector';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
 import { Campo } from '../campo';
+import { Columnas } from '../columnas';
 import { Icono } from '../icono';
 import { Aviso, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { useEjerciciosCambiados } from './cambiados';
 import { EsperaDeLaSesionNueva } from './espera';
 import { FotoEnElEscenario } from './foto';
@@ -78,13 +80,26 @@ export function SesionRegistradaNueva({ token, id, avisoInicial, esfuerzo, salir
   const x = r.datos.data;
   return (
     <View style={estilos.pantalla}>
-      <Cabeza x={x} aviso={avisoInicial ?? null} duracion={t?.ok ? t.datos.data.session.withoutPauses : null} token={token} sesionPerdida={sesionPerdida} />
-      {/* Va antes que la nota: es la pregunta del plan, de un toque; la nota es opcional (DL-198). */}
-      {esfuerzo ? <EsfuerzoDeLaSesion key={x.executionId} token={token} executionId={x.executionId} delCronometro={esfuerzo.minutos} sesionPerdida={sesionPerdida} Dibujo={ElEsfuerzo} /> : null}
-      <NotaParaTuProfe token={token} executionId={x.executionId} zona={x.timeZone} fechaDeLaSesion={x.date} sesionPerdida={sesionPerdida} Dibujo={LaNota} />
-      <LoRegistrado x={x} token={token} sesionPerdida={sesionPerdida} />
-      <LosTiempos t={t} x={x} reintentar={() => void cargarTiempos()} />
-      <Boton texto={COPY_ENTRENAMIENTO.corregirRegistro} icono="corregido" alTocar={() => ir({ nombre: 'corregir-ejecucion', id: x.executionId })} />
+      <Columnas
+        separacion={ESPACIO.grande}
+        primera={
+          <>
+            <Cabeza x={x} aviso={avisoInicial ?? null} duracion={t?.ok ? t.datos.data.session.withoutPauses : null} token={token} sesionPerdida={sesionPerdida} />
+            {/* Va antes que la nota: es la pregunta del plan, de un toque; la nota es opcional (DL-198). */}
+            {esfuerzo ? <EsfuerzoDeLaSesion key={x.executionId} token={token} executionId={x.executionId} delCronometro={esfuerzo.minutos} sesionPerdida={sesionPerdida} Dibujo={ElEsfuerzo} /> : null}
+            <LoQueYaConto.Provider value={loQueYaConto(registroVigente(x))}>
+              <NotaParaTuProfe token={token} executionId={x.executionId} zona={x.timeZone} fechaDeLaSesion={x.date} sesionPerdida={sesionPerdida} Dibujo={LaNota} />
+            </LoQueYaConto.Provider>
+          </>
+        }
+        segunda={
+          <>
+            <LoRegistrado x={x} token={token} sesionPerdida={sesionPerdida} />
+            <LosTiempos t={t} x={x} reintentar={() => void cargarTiempos()} />
+            <Boton texto={COPY_ENTRENAMIENTO.corregirRegistro} icono="corregido" alTocar={() => ir({ nombre: 'corregir-ejecucion', id: x.executionId })} />
+          </>
+        }
+      />
     </View>
   );
 }
@@ -139,7 +154,7 @@ function Cabeza({ x, aviso, duracion, token, sesionPerdida }: { x: EjecucionDeEn
       <Texto clase="nota" color="tenue">
         {[aviso ? `${fechaCivil(x.date)}, ${hora(x.occurredAt, x.timeZone)}` : `A las ${hora(x.occurredAt, x.timeZone)}`, etiquetaDeCondicionRegistrada(registro), textoDelNivelDelRegistro(registro)].filter(Boolean).join(' · ')}
       </Texto>
-      {registro.reason ? <Texto clase="lectura">{`Motivo: ${registro.reason}`}</Texto> : null}
+      {registro.reason && !loQueYaConto(registro) ? <Texto clase="lectura">{`Motivo: ${registro.reason}`}</Texto> : null}
       {cifras.length > 0 ? (
         <View style={estilos.cifras} accessible accessibilityLabel={cifras.map((c) => c.join(' ')).join(', ')}>
           {cifras.map(([valor, que]) => (
@@ -238,15 +253,32 @@ function ElEsfuerzo(e: EsfuerzoParaDibujar) {
 
 // ─── La nota para el profesional ────────────────────────────────────────────────────────────────
 
+/**
+ * Lo que la persona ya contó al registrarla («Ya la hice» tiene su nota): va acá, con lo demás que le contó, y no se le
+ * vuelve a pedir. El motivo de una que no se hizo no es una nota: queda arriba, con lo que pasó.
+ */
+const loQueYaConto = (r: RegistroDeEjecucion): string | null => (r.sessionCondition === 'NOT_COMPLETED' ? null : r.reason?.trim() || null);
+const LoQueYaConto = createContext<string | null>(null);
+
 function LaNota(n: NotaParaDibujar) {
   const T = TEXTOS_DE_LA_NOTA;
+  const contado = useContext(LoQueYaConto);
+  const [quiereSumar, setQuiereSumar] = useState(false);
   return (
     <Seccion titulo={T.pregunta}>
-      {n.enviadas.length > 0 ? (
+      {contado !== null || n.enviadas.length > 0 ? (
         <View style={estilos.enviadas}>
           <Texto clase="notaFuerte" color="tenue">
             {T.leContaste}
           </Texto>
+          {contado !== null ? (
+            <View style={estilos.enviada}>
+              <Texto clase="lectura">{contado}</Texto>
+              <Texto clase="nota" color="tenue">
+                Al registrarla
+              </Texto>
+            </View>
+          ) : null}
           {n.enviadas.map((e) => (
             <View key={e.id} style={estilos.enviada}>
               <Texto clase="lectura">{e.texto}</Texto>
@@ -262,7 +294,7 @@ function LaNota(n: NotaParaDibujar) {
           <Boton texto={T.reintentar} alTocar={n.hacer.leer} />
         </Aviso>
       ) : null}
-      {n.componiendo ? (
+      {n.componiendo && (contado === null || n.enviadas.length > 0 || quiereSumar) ? (
         <>
           <Texto clase="nota" color="tenue">
             {T.opcional}
@@ -279,7 +311,7 @@ function LaNota(n: NotaParaDibujar) {
           )}
         </>
       ) : (
-        <Boton texto={T.otraMas} icono="mas" alTocar={n.hacer.contarOtra} />
+        <Boton texto={T.otraMas} icono="mas" alTocar={() => (n.componiendo ? setQuiereSumar(true) : n.hacer.contarOtra())} />
       )}
     </Seccion>
   );
@@ -297,13 +329,14 @@ function seriesConSuRotulo(x: EjecucionDeEntrenamiento, e: Registrado) {
 const conMayuscula = (t: string): string => t.charAt(0).toLocaleUpperCase('es-AR') + t.slice(1);
 
 function LoRegistrado({ x, token, sesionPerdida }: { x: EjecucionDeEntrenamiento; token: string; sesionPerdida: AlPerderla }) {
+  const compu = useEsCompu();
   const [original, setOriginal] = useState(false);
   const vigente = registroVigente(x);
   const vista = x.effectiveView;
   const correccion = vista.kind === 'CORRECTED' ? (x.corrections.find((c) => c.correctionId === vista.correctionId) ?? null) : null;
   if (vigente.exercises.length === 0 && !vigente.sessionSummary && !correccion) return null;
   return (
-    <Seccion titulo="Lo que registraste">
+    <Seccion titulo="Lo que registraste" primera={compu}>
       {correccion ? (
         <Aviso
           titulo={correccion.authorRole === 'PROFESSIONAL' ? COPY_ENTRENAMIENTO.corregidoPorElProfesional : COPY_ENTRENAMIENTO.corregidoPorVos}

@@ -6,12 +6,33 @@
 import { cardioDe, cardioEnPalabras, tipoDeSerie, type PrescripcionConObjetivos } from '@be/domain';
 import { textoCortoDeSerie, textoDeLosErrores, type FilaEnCorreccion } from '../../correccion-de-la-sesion';
 import type { NotacionDelEsfuerzo } from '../../esfuerzo-en-la-app';
-import { dejarComoElPlan, escribir, esPorTiempo, lineaDeLaSerie, marcarCambio, marcarEjercicio, serieDelPlanDe, tiempoDelPlan, tieneAlgoEscrito, type Contexto, type Respuestas, type SerieRapida } from '../../registro-rapido';
+import {
+  dejarComoElPlan,
+  escribir,
+  esPorTiempo,
+  estadoEnElFinal,
+  lineaDeLaSerie,
+  marcarCambio,
+  marcarEjercicio,
+  seAnotaLaDuracion,
+  serieDelPlanDe,
+  seRegistraConElPlan,
+  tiempoDelPlan,
+  tieneAlgoEscrito,
+  TEXTOS_DEL_REGISTRO_RAPIDO as T,
+  type Contexto,
+  type EjercicioRapido,
+  type EstadoEnElFinal,
+  type Respuestas,
+  type SerieRapida,
+} from '../../registro-rapido';
 import { leerTiempo, serieAlTildar, textoDeTiempo, unidadDelEjercicio, type FilaDeLaTabla, type FilaEscrita } from '../../series-de-la-sesion';
+
+import { tiempoEnPalabras } from './dia';
 
 export const TEXTOS_A_MANO = {
   revisar: 'Revisá lo que escribiste.',
-  falta: 'Falta anotar lo que hiciste.',
+  falta: 'Anotá lo que hiciste.',
   noLaHiciste: 'No la hiciste.',
 } as const;
 
@@ -54,6 +75,61 @@ export function loQueQueda(p: PrescripcionConObjetivos, setIndex: number, serie:
   const leida = serieAlTildar(serie.escrita, s.target, setIndex, unidadDelEjercicio(p), tipoDeSerie(s), notacion, conEsfuerzo);
   return leida.ok ? { texto: textoCortoDeSerie(leida.serie, notacion), comoElPlan: false, falta: false } : { texto: textoDeLosErrores(leida.errores, notacion) ?? TEXTOS_A_MANO.revisar, comoElPlan: false, falta: true };
 }
+
+/** Los segundos escritos en una serie por tiempo, o `null` si está vacía o no se entiende. */
+const segundosDe = (s: SerieRapida | undefined): number | null => {
+  const t = leerTiempo(s?.escrita.tiempo ?? '');
+  return t.ok ? t.segundos : null;
+};
+
+const segundosDelPlan = (p: PrescripcionConObjetivos): number | null => {
+  const t = leerTiempo(tiempoPedido(p));
+  return t.ok ? t.segundos : null;
+};
+
+/** Si en esta serie por tiempo se anotó justo lo que pedía el plan. */
+export const duroLoDelPlan = (p: PrescripcionConObjetivos, s: SerieRapida | undefined): boolean => seAnotaLaDuracion(p) && segundosDelPlan(p) !== null && segundosDe(s) === segundosDelPlan(p);
+
+/**
+ * Cómo queda un ejercicio en la lista. Son los estados de siempre (`estadoEnElFinal`), con otras palabras en uno por tiempo:
+ * ahí siempre hay que anotar (DL-223), así que «1 cambiada» no dice nada. Se dice cuánto duró, y «Como el plan» si duró eso.
+ */
+export function comoQuedaElEjercicio(p: PrescripcionConObjetivos, e: EjercicioRapido | undefined): { readonly estado: EstadoEnElFinal; readonly texto: string } {
+  const queda = estadoEnElFinal(p, e);
+  const porTiempo = seAnotaLaDuracion(p);
+  if (queda.estado === 'falta-anotar') return { ...queda, texto: porTiempo ? T.anotaLaDuracion : TEXTOS_A_MANO.falta };
+  if (queda.estado !== 'cambiado' || !porTiempo) return queda;
+  const hechas = p.sets.map((s) => e?.series[s.setIndex]).filter((s) => s?.hecha);
+  const duraron = hechas.map(segundosDe);
+  if (duraron.some((x) => !x)) return { estado: 'falta-anotar', texto: TEXTOS_A_MANO.revisar };
+  if (hechas.length === p.sets.length && hechas.every((s) => duroLoDelPlan(p, s))) return { estado: 'como-el-plan', texto: T.comoElPlan };
+  const distintas = [...new Set(duraron)].map((x) => tiempoEnPalabras(x!));
+  return { estado: 'cambiado', texto: [hechas.length < p.sets.length ? T.seriesDe(hechas.length, p.sets.length) : null, distintas.join(' / ')].filter(Boolean).join(' · ') };
+}
+
+/** Qué hace «como el plan» en un ejercicio: borrar lo cambiado, anotar el tiempo del plan en todas, o nada. */
+export type VolverAlPlan = 'borrar' | 'anotar' | null;
+
+/**
+ * Cuándo se ofrece dejar un ejercicio como el plan, para que el botón nunca quede sin efecto:
+ * - **`borrar`**: el plan da un número para cada serie y se cambió alguna.
+ * - **`anotar`**: varias series por tiempo que no duraron todas lo del plan. Con una sola, ya está el botón de la serie.
+ * - **`null`**: no se tocó nada, o el plan trae un rango y hay que decir qué se hizo.
+ */
+export function volverAlPlan(p: PrescripcionConObjetivos, e: EjercicioRapido | undefined): VolverAlPlan {
+  const series = p.sets.map((s) => e?.series[s.setIndex]);
+  if (seAnotaLaDuracion(p)) return p.sets.length > 1 && segundosDelPlan(p) !== null && series.some((s) => !s?.hecha || !duroLoDelPlan(p, s)) ? 'anotar' : null;
+  return seRegistraConElPlan(p) && series.some((s) => s && (!s.hecha || tieneAlgoEscrito(s.escrita))) ? 'borrar' : null;
+}
+
+/** El ejercicio como el plan. En uno por tiempo se anota el tiempo pedido en cada serie: sin eso, faltaría en todas. */
+export function dejarloComoElPlan(ctx: Contexto, r: Respuestas, p: PrescripcionConObjetivos): Respuestas {
+  const limpio = dejarComoElPlan(ctx, r, p.prescriptionId);
+  return seAnotaLaDuracion(p) && tiempoPedido(p) ? p.sets.reduce((x, s) => escribir(x, p.prescriptionId, s.setIndex, 'tiempo', tiempoPedido(p)), limpio) : limpio;
+}
+
+/** Los ejercicios que el plan no deja registrar sin anotar algo: traen un rango o van por tiempo. */
+export const losQueSeAnotan = (ps: readonly PrescripcionConObjetivos[]): readonly PrescripcionConObjetivos[] => ps.filter((p) => p.sets.length > 0 && !seRegistraConElPlan(p));
 
 /**
  * Tildar o destildar un ejercicio entero. Volver a tildarlo recupera lo que se le había cambiado, así lo que se ve en sus
