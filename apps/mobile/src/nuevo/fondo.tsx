@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { useApariencia } from '../contexto-de-apariencia';
 import { pintarLaPagina } from '../fondo-dibujado';
+import { LugarDelPrincipio } from './al-principio';
 import { medidasDelMarco } from './medidas-del-marco';
 import { estilosPorTema, COLOR } from './tema';
 
@@ -25,7 +26,12 @@ export function FondoNuevo() {
   // En la web, la barra de desplazamiento es la del navegador: sin esto salía blanca sobre el fondo oscuro.
   useEffect(() => vestirElDesplazamiento(COLOR.lineaFuerte, color), [color, tema]);
   // Ocupa la raíz entera: su alto es el de la pantalla, y lo avisa para quien llena la vista justa (`medidas-del-marco.ts`).
-  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => medidasDelMarco.medirLaRaiz(e.nativeEvent.layout.height)} style={estilos.fondo} />;
+  return (
+    <>
+      <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => medidasDelMarco.medirLaRaiz(e.nativeEvent.layout.height)} style={estilos.fondo} />
+      <LugarDelPrincipio />
+    </>
+  );
 }
 
 const estilos = estilosPorTema((C) => ({

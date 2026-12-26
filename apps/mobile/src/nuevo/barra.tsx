@@ -26,6 +26,7 @@ import { estadoParaElLector } from '../para-el-lector';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
+import { AlPrincipio } from './al-principio';
 import type { ConPuntero } from './boton';
 import { COMPU, esCompu } from './compu';
 import { Icono, type NombreDeIconoNuevo } from './icono';
@@ -78,7 +79,10 @@ export function BarraNueva({
   if (compu) {
     return oculta ? null : (
       <>
-        <AlCostado actual={actual} ir={ir} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={marcaEnPerfil} />
+        {/* Con el teclado, los destinos van antes que la cabecera y el contenido, como se ven. */}
+        <AlPrincipio>
+          <AlCostado actual={actual} ir={ir} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={marcaEnPerfil} />
+        </AlPrincipio>
         {elPie}
       </>
     );

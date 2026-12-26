@@ -6,9 +6,9 @@
  * Se lee con la porción escrita abajo: el dibujo la acompaña, no la reemplaza.
  */
 import type { Resultado } from '@be/domain';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useMovimientoReducido } from '../../movimiento-reducido';
 import { BotonRedondo } from '../boton';
 import type { NombreDeIconoNuevo } from '../icono';
@@ -52,6 +52,26 @@ function AroDeLaPorcion({ diametro, porcion }: { readonly diametro: number; read
           />,
         ];
       })}
+    </Svg>
+  );
+}
+
+/** Lo que tarda en apagarse el plato que asoma, si su lugar no llega al borde de la pantalla. */
+const DESVANECIDO = 72;
+
+/** El costado se apaga en el fondo: el plato que asoma se cortaba en el aire, con un borde recto. */
+function CostadoQueSeApaga({ lado, alto }: { readonly lado: 'left' | 'right'; readonly alto: number }) {
+  const id = `costado-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const [desde, hasta] = lado === 'left' ? ['0', '1'] : ['1', '0'];
+  return (
+    <Svg width={DESVANECIDO} height={alto} style={[estilos.costado, lado === 'left' ? { left: 0 } : { right: 0 }]} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1={desde} y1="0" x2={hasta} y2="0">
+          <Stop offset="0" stopColor={COLOR.fondo} stopOpacity={1} />
+          <Stop offset="1" stopColor={COLOR.fondo} stopOpacity={0} />
+        </LinearGradient>
+      </Defs>
+      <Rect width={DESVANECIDO} height={alto} fill={`url(#${id})`} />
     </Svg>
   );
 }
@@ -152,6 +172,12 @@ export function PlatosDeLaComida({
           </Animated.View>
         );
       })}
+      {total > 1 && ancho !== undefined ? (
+        <>
+          <CostadoQueSeApaga lado="left" alto={alto} />
+          <CostadoQueSeApaga lado="right" alto={alto} />
+        </>
+      ) : null}
       {total > 1 ? (
         <>
           <BotonRedondo icono="izquierda" etiqueta={textoDeAntes} alTocar={() => alElegir(indice - 1)} deshabilitado={indice === 0} style={[estilos.flecha, { left: alBorde, top: alto / 2 - TOQUE / 2 }]} />
@@ -167,5 +193,6 @@ const estilos = estilosPorTema(() => ({
   // De borde a borde: el plato que asoma se corta en el borde de la pantalla.
   hastaElBorde: { marginHorizontal: -MARGEN },
   plato: { position: 'absolute' },
+  costado: { position: 'absolute', top: 0, zIndex: 2 },
   flecha: { position: 'absolute', zIndex: 3 },
 }));

@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { cuandoDe, diasParaElegir, UNA_HORA, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, ULTIMA_HORA } from './cuando';
+import { cuandoDe, diasParaElegir, UNA_HORA, leerLaHora, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, todaviaNoEs, ULTIMA_HORA } from './cuando';
 
 const HOY = '2026-12-24';
 /** El nombre del día, como lo da `formato.ts`: en minúscula. */
@@ -83,6 +83,31 @@ describe('mover la hora', () => {
 
   test('hoy no pasa de ahora', () => {
     expect(moverLaHora({ fecha: HOY, hora: 13 }, 1, HOY, 13.1).hora).toBe(13.1);
+  });
+});
+
+describe('escribir la hora', () => {
+  test('vale como salga', () => {
+    for (const texto of ['13:25', '13.25', '13,25', '1325', '13 25', '13h25', ' 13:25 ', '13:25 h', '13:25 hs']) expect(leerLaHora(texto)).toBeCloseTo(13 + 25 / 60, 6);
+    expect(leerLaHora('825')).toBeCloseTo(8 + 25 / 60, 6);
+    expect(leerLaHora('8')).toBe(8);
+    expect(leerLaHora('08')).toBe(8);
+    expect(leerLaHora('0:05')).toBeCloseTo(5 / 60, 6);
+    expect(leerLaHora('23:59')).toBeCloseTo(23 + 59 / 60, 6);
+  });
+
+  test('lo que no es una hora no se adivina', () => {
+    for (const texto of ['', '24:00', '13:60', '13:2', '99', '13:', 'a las 8', '12345', '-1']) expect(leerLaHora(texto)).toBeNull();
+  });
+
+  test('la hora que marca el reloj ya es; la que sigue, todavía no', () => {
+    // 13:15 y 40 segundos.
+    const ahora = 13 + 15 / 60 + 40 / 3600;
+    expect(todaviaNoEs({ fecha: HOY, hora: 13.25 }, HOY, ahora)).toBe(false);
+    expect(todaviaNoEs({ fecha: HOY, hora: 21 }, HOY, ahora)).toBe(true);
+    expect(todaviaNoEs({ fecha: '2026-12-23', hora: 21 }, HOY, ahora)).toBe(false);
+    // Una hora exacta de punto flotante (13:25) no se pasa sola.
+    expect(todaviaNoEs({ fecha: HOY, hora: 13 + 25 / 60 }, HOY, 13 + 25 / 60)).toBe(false);
   });
 });
 

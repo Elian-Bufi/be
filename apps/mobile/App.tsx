@@ -51,7 +51,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { AVISOS_DE_PRUEBA, type RenovacionDeLaSesion } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
 import { AnfitrionDePreguntas } from './src/anfitrion-de-preguntas';
@@ -63,6 +63,7 @@ import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './s
 import { MARCO_NUEVO, useVersionALaVista } from './src/nuevo/marco';
 import type { Version } from './src/version';
 import { ProveedorDeVersion, useVersionGuardada } from './src/version-de-la-app';
+import { BackHandler } from './src/boton-atras';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
 import { destinoDeLaZona, ZONAS } from './src/navegacion';
@@ -381,8 +382,15 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
       navegaciones.current++;
       setRuta(r);
       desplazamiento.current?.scrollTo({ y: 0, animated: false });
+      // Una pantalla nueva empieza arriba, y la cabecera también. No alcanza con esperar el aviso del desplazamiento: al
+      // pasar a una pantalla que no se actualiza tirando, el área se arma de nuevo y ese aviso no llega (la línea quedaba).
+      alturaActual.current = 0;
+      tituloArriba.current = false;
+      valorDelTitulo.setValue(0);
+      cubiertaAhora.current = false;
+      cubierta.setValue(0);
     },
-    [restauracion],
+    [restauracion, valorDelTitulo, cubierta],
   );
 
   /** Navegar: el destino recuerda de dónde se abrió, o hereda ese origen al reemplazar (src/navegacion.ts). */

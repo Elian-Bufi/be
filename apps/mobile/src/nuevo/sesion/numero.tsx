@@ -125,7 +125,8 @@ const estilos = estilosPorTema((C) => ({
   numero: { gap: 2 },
   renglon: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
   // Sin interlínea: en Android corta los números altos dentro de un campo. El alto lo da la letra.
-  campo: { padding: 0, margin: 0, color: C.tinta, fontFamily: LETRA.tituloFino, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center', borderBottomWidth: 1, borderBottomColor: C.linea },
+  // Y sin el recuadro del navegador: el foco lo dice la línea de abajo.
+  campo: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, margin: 0, color: C.tinta, fontFamily: LETRA.tituloFino, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center', borderBottomWidth: 1, borderBottomColor: C.linea },
   enFoco: { borderBottomColor: C.accion },
   conError: { borderBottomColor: C.error },
   unidad: { paddingBottom: 9 },

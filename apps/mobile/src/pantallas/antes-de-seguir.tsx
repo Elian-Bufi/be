@@ -18,8 +18,9 @@
  */
 import { botonDeAceptar, COPY, COPY_DEL_NOMBRE as N, COPY_TEXTOS_VIGENTES as T, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, normalizarNombreVisible, type TextoAAceptar, type VersionDeTexto } from '@be/domain';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, BackHandler } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { api } from '../api';
+import { BackHandler } from '../boton-atras';
 import { useSesionPerdida, type Salida } from '../navegacion';
 import { dia } from '../formato';
 import { aceptarLosTextos, completarLosTextos, guardarElNombre, revisarElNombre, type AlCompletarLosTextos, type Compuerta, type TextoPendiente } from '../nombre-obligatorio';

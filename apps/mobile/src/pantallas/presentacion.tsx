@@ -14,10 +14,11 @@
  */
 import { COPY_NOVEDADES } from '@be/domain';
 import { useEffect, useMemo, useReducer, useRef } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, PanResponder, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, PanResponder, Text, View } from 'react-native';
 import { api } from '../api';
 import { activar } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
+import { BackHandler } from '../boton-atras';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import {
   activarDesdeLaPresentacion,

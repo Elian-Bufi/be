@@ -12,19 +12,21 @@
  */
 import { COPY_NUTRICION, COPY_REGISTRO_DE_COMIDAS, type ConsumoEntrada, type RegistrarComidaRequest, type RegistroDeComida, type Resultado } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { intentoDeLaComida } from '../../comando-de-registro';
 import { diaDeLaSemana, fechaCorta } from '../../formato';
 import { esIncierto, falloDe } from '../../intento';
 import { ahoraEnElServidor, rectificarCantidades, registrarComida } from '../../registro-de-comidas';
 import { Boton, BotonRedondo } from '../boton';
 import { Hoja } from '../hoja';
-import { ESPACIO, estilosPorTema } from '../tema';
-import { Texto } from '../texto';
-import { diaCorto, DIAS_PARA_ELEGIR, diasParaElegir, enMayuscula, estaAlTope, moverLaHora, sinPasarDeAhora, type Cuando, UNA_HORA } from './cuando';
+import { COLOR, ESPACIO, estilosPorTema } from '../tema';
+import { CLASES, Texto } from '../texto';
+import { diaCorto, DIAS_PARA_ELEGIR, diasParaElegir, enMayuscula, estaAlTope, leerLaHora, moverLaHora, sinPasarDeAhora, todaviaNoEs, type Cuando, UNA_HORA } from './cuando';
 import { enHora, sumarDias, type ComidaDelPlan, type OpcionDelPlan } from './dia';
 
 const NINGUNO: readonly string[] = [];
+/** Hasta dónde crece la hora con la letra de la persona: más, no entra entre los botones. */
+const LETRA_MAXIMA = 1.2;
 
 export function HojaDeCuando({
   visible,
@@ -54,15 +56,29 @@ export function HojaDeCuando({
   const [borrador, setBorrador] = useState<Cuando>(cuando ?? { fecha: hoy, hora: ahora });
   // Si la persona no tocó nada, «Listo» deja lo que había: sin elegir, sigue siendo «ahora» y no una hora fija.
   const [tocado, setTocado] = useState(false);
+  // La hora también se escribe: lo escrito manda mientras esté, y si no es una hora se dice al salir del campo o al tocar «Listo».
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const [avisar, setAvisar] = useState(false);
   useEffect(() => {
     if (!visible) return;
     setBorrador(cuando ?? { fecha: hoy, hora: ahora });
     setTocado(false);
+    setEscrito(null);
+    setAvisar(false);
     // Solo al abrirse: mientras está abierta, manda lo que la persona toca.
   }, [visible]);
+  const leida = escrito === null ? null : leerLaHora(escrito);
+  const falla = escrito === null ? null : leida === null ? 'Escribila así: 13:25.' : todaviaNoEs({ ...borrador, hora: leida }, hoy, ahora) ? `Hoy todavía no son las ${enHora(leida)}.` : null;
+  const vigente: Cuando = leida !== null && falla === null ? { ...borrador, hora: leida } : borrador;
   const mover = (cambio: (b: Cuando) => Cuando) => {
     setTocado(true);
-    setBorrador((b) => sinPasarDeAhora(cambio(b), hoy, ahora));
+    setBorrador(sinPasarDeAhora(cambio(vigente), hoy, ahora));
+    setEscrito(null);
+  };
+  // Otro día no borra lo escrito: las 21:00 que hoy no llegaron, ayer sí.
+  const cambiarElDia = (fecha: string) => {
+    setTocado(true);
+    setBorrador((b) => (escrito === null ? sinPasarDeAhora({ ...b, fecha }, hoy, ahora) : { ...b, fecha }));
   };
   const dias = diasParaElegir(hoy, desde);
   const hayAnotados = dias.some((d) => conLaComida.includes(d));
@@ -80,7 +96,7 @@ export function HojaDeCuando({
               icono={anotado ? 'tilde' : undefined}
               elegido={borrador.fecha === d}
               deshabilitado={anotado}
-              alTocar={() => mover((b) => ({ ...b, fecha: d }))}
+              alTocar={() => cambiarElDia(d)}
             />
           );
         })}
@@ -91,14 +107,42 @@ export function HojaDeCuando({
         </Texto>
       ) : null}
       <View style={estilos.hora}>
-        <Boton texto="− 1 h" etiqueta="Una hora antes" alto="chico" alTocar={() => mover((b) => moverLaHora(b, -UNA_HORA, hoy, ahora))} deshabilitado={borrador.hora <= 0} />
-        <BotonRedondo icono="guion" etiqueta="Un cuarto de hora antes" alTocar={() => mover((b) => moverLaHora(b, -1, hoy, ahora))} deshabilitado={borrador.hora <= 0} />
-        <Texto clase="cifraGrande" accessibilityLabel={`A las ${enHora(borrador.hora)}`} accessibilityLiveRegion="polite" style={estilos.cifra}>
-          {enHora(borrador.hora)}
-        </Texto>
-        <BotonRedondo icono="mas" etiqueta="Un cuarto de hora después" alTocar={() => mover((b) => moverLaHora(b, 1, hoy, ahora))} deshabilitado={estaAlTope(borrador, hoy, ahora)} />
-        <Boton texto="+ 1 h" etiqueta="Una hora después" alto="chico" alTocar={() => mover((b) => moverLaHora(b, UNA_HORA, hoy, ahora))} deshabilitado={estaAlTope(borrador, hoy, ahora)} />
+        <Boton texto="− 1 h" etiqueta="Una hora antes" alto="chico" style={estilos.unaHora} alTocar={() => mover((b) => moverLaHora(b, -UNA_HORA, hoy, ahora))} deshabilitado={vigente.hora <= 0} />
+        <BotonRedondo icono="guion" etiqueta="Un cuarto de hora antes" alTocar={() => mover((b) => moverLaHora(b, -1, hoy, ahora))} deshabilitado={vigente.hora <= 0} />
+        <TextInput
+          value={escrito ?? enHora(borrador.hora)}
+          onChangeText={(t) => {
+            setTocado(true);
+            setAvisar(false);
+            setEscrito(t);
+          }}
+          onBlur={() => {
+            setAvisar(true);
+            if (falla === null) {
+              setBorrador(vigente);
+              setEscrito(null);
+            }
+          }}
+          selectTextOnFocus
+          keyboardType="number-pad"
+          returnKeyType="done"
+          maxLength={8}
+          accessibilityLabel={`Hora, ${enHora(vigente.hora)}`}
+          accessibilityHint="Tocá para escribirla"
+          accessibilityLiveRegion="polite"
+          maxFontSizeMultiplier={LETRA_MAXIMA}
+          underlineColorAndroid="transparent"
+          selectionColor={COLOR.accion}
+          style={[CLASES.cifraGrande, estilos.cifra, avisar && falla ? estilos.cifraConError : null]}
+        />
+        <BotonRedondo icono="mas" etiqueta="Un cuarto de hora después" alTocar={() => mover((b) => moverLaHora(b, 1, hoy, ahora))} deshabilitado={estaAlTope(vigente, hoy, ahora)} />
+        <Boton texto="+ 1 h" etiqueta="Una hora después" alto="chico" style={estilos.unaHora} alTocar={() => mover((b) => moverLaHora(b, UNA_HORA, hoy, ahora))} deshabilitado={estaAlTope(vigente, hoy, ahora)} />
       </View>
+      {avisar && falla ? (
+        <Texto clase="nota" color="error" accessibilityRole="alert" style={estilos.fallaDeLaHora}>
+          {falla}
+        </Texto>
+      ) : null}
       <View style={estilos.dias}>
         {habitual !== null ? <Boton texto={`La de siempre, ${enHora(habitual)}`} alTocar={() => mover((b) => ({ ...b, hora: habitual }))} /> : null}
         <Boton
@@ -116,7 +160,9 @@ export function HojaDeCuando({
         tipo="principal"
         alto="grande"
         alTocar={() => {
-          alElegir(tocado ? sinPasarDeAhora(borrador, hoy, ahora) : cuando);
+          // Con una hora que no se entiende, o que no llegó, no se cierra: se perdería sin decirlo.
+          if (falla !== null) return setAvisar(true);
+          alElegir(tocado ? sinPasarDeAhora(vigente, hoy, ahora) : cuando);
           alCerrar();
         }}
       />
@@ -259,8 +305,13 @@ export const TEXTOS_DE_LA_COMIDA = {
   sinOpciones: COPY_REGISTRO_DE_COMIDAS.sinOpciones,
 } as const;
 
-const estilos = estilosPorTema(() => ({
+const estilos = estilosPorTema((C) => ({
   dias: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
-  hora: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: ESPACIO.grande, paddingVertical: ESPACIO.chico },
-  cifra: { minWidth: 110, textAlign: 'center' },
+  // Se reparte el ancho: con un aire fijo, a 375 los dos botones de una hora se salían de la hoja.
+  hora: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'center', width: '100%', maxWidth: 420, gap: 6, paddingVertical: ESPACIO.chico },
+  unaHora: { paddingHorizontal: 10, minWidth: 48, flexShrink: 1 },
+  // La línea de abajo dice que se puede escribir, como en los números de la sesión. El alto lo da la letra.
+  cifra: { width: 104, padding: 0, margin: 0, color: C.tinta, textAlign: 'center', outlineStyle: 'solid', outlineWidth: 0, borderBottomWidth: 1, borderBottomColor: C.bordeControl },
+  cifraConError: { borderBottomColor: C.error },
+  fallaDeLaHora: { textAlign: 'center' },
 }));

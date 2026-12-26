@@ -266,9 +266,15 @@ export function estadoDeLaOcurrencia(o: Ocurrencia, hoy: string): string | null 
  */
 export const detalleDeLaOcurrencia = (o: Ocurrencia, hoy: string): string => [estadoDeLaOcurrencia(o, hoy), o.execution.state === 'REGISTERED' ? null : ejerciciosYSeries(o.plannedSession.prescriptions)].filter(Boolean).join(' · ');
 
-/** Lo mismo, en corto, para la fila de la otra mitad del día: el estado, si hay, y cuántos ejercicios tiene. */
-export const detalleCortoDeLaOcurrencia = (o: Ocurrencia, hoy: string): string =>
-  [estadoDeLaOcurrencia(o, hoy), o.execution.state === 'REGISTERED' ? null : cuantosEjercicios(o.plannedSession.prescriptions.length)].filter(Boolean).join(' · ');
+/**
+ * Lo mismo, en corto, para la fila de la otra mitad del día: el estado, si hay, y cuántos ejercicios tiene. Ya registrada, solo
+ * cómo resultó: que está registrada lo dicen la tilde y «Ver registro», y entero se cortaba justo en «con desvío».
+ */
+export const detalleCortoDeLaOcurrencia = (o: Ocurrencia, hoy: string): string => {
+  const estado = estadoDeLaOcurrencia(o, hoy);
+  if (o.execution.state === 'REGISTERED') return estado?.replace(`${COPY_ENTRENAMIENTO.registrada} · `, '') ?? '';
+  return [estado, cuantosEjercicios(o.plannedSession.prescriptions.length)].filter(Boolean).join(' · ');
+};
 
 /** Los botones de la sesión en curso: «Continuar» y, si es de otro día, «Dejarlo incompleto». */
 export function AccionesDeLaSesionEnCurso({

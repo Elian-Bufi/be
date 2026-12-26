@@ -50,6 +50,21 @@ export function moverLaHora(c: Cuando, pasos: number, hoy: string, ahora: number
   return sinPasarDeAhora({ ...c, hora: Math.min(ULTIMA_HORA, Math.max(0, corrida)) }, hoy, ahora);
 }
 
+/** Si esa hora todavía no llegó. Se compara al minuto: escribir la hora que marca el reloj no es el futuro. */
+export const todaviaNoEs = (c: Cuando, hoy: string, ahora: number): boolean => c.fecha === hoy && Math.round(c.hora * 60) > Math.floor(ahora * 60 + 0.5);
+
+/**
+ * La hora que alguien escribió, o `null` si no es una hora. Vale como salga: «13:25», «13.25», «1325», «825», «13 h» o «8».
+ */
+export function leerLaHora(texto: string): number | null {
+  const limpio = texto.trim().replace(/\s*(h|hs|horas?)\.?$/i, '');
+  const partes = /^(\d{1,2})$/.exec(limpio) ?? /^(\d{1,2})\s*[:.,h]\s*(\d{2})$/i.exec(limpio) ?? /^(\d{1,2})\s*(\d{2})$/.exec(limpio);
+  if (!partes) return null;
+  const hora = Number(partes[1]);
+  const minutos = Number(partes[2] ?? 0);
+  return hora <= 23 && minutos <= 59 ? hora + minutos / 60 : null;
+}
+
 /** Si un paso más de la hora ya no entra: es hoy y se pasaría de ahora, o es la última del día. */
 export const estaAlTope = (c: Cuando, hoy: string, ahora: number): boolean => c.hora >= ULTIMA_HORA || (c.fecha === hoy && c.hora + PASO_DE_LA_HORA > ahora);
 

@@ -541,7 +541,8 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
       <View style={estilos.pantalla}>
         <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
         <View style={[estilos.primeraVista, { minHeight: alto }]}>
-          <View style={[estilos.izquierda, { width: costados.izquierda }]}>
+          {/* Mide la primera vista, no lo que mida el día de al lado: «Llevás…» queda abajo de todo, pero a la vista. */}
+          <View style={[estilos.izquierda, { width: costados.izquierda, minHeight: alto }]}>
             {loDelCentro}
             <View>
               {columnas === 2 ? laOtraMitad : null}
@@ -552,8 +553,9 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
           {columnas === 3 ? (
             <View style={[estilos.derecha, { width: costados.derecha }]}>
               {laSemana}
-              {horaPorHora}
+              {/* Antes que las comidas: con las cuatro arriba, la sesión y su botón quedaban fuera de la primera vista. */}
               {conLaSesionAparte || estado.tipo === 'elegir-dia' ? laOtraMitad : null}
+              {horaPorHora}
             </View>
           ) : null}
         </View>
@@ -1158,7 +1160,7 @@ const estilos = estilosPorTema((C) => ({
   apretado: { opacity: 0.6 },
   // En la computadora: lo que toca a la izquierda, el aro en el medio y el día a la derecha.
   primeraVista: { flexDirection: 'row' },
-  izquierda: { justifyContent: 'space-between', gap: ESPACIO.grande, paddingTop: ESPACIO.chico },
+  izquierda: { alignSelf: 'flex-start', justifyContent: 'space-between', gap: ESPACIO.grande, paddingTop: ESPACIO.chico },
   medio: { flex: 1, minWidth: 0 },
   derecha: { gap: ESPACIO.normal },
   abajo: { flexDirection: 'row', alignItems: 'flex-start', gap: ESPACIO.enorme },
