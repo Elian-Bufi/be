@@ -264,6 +264,15 @@ export function avances(informe: InformeParaLasSalidas): Avance[] {
   return salida;
 }
 
+/**
+ * De qué serie sale cada número de la fuerza: es la de más carga, no la última que muestra el gráfico. Un máximo estimado se
+ * dice siempre: nadie lo levantó. `null` si no hay un avance de fuerza.
+ */
+export function deDondeSaleLaFuerza(informe: InformeParaLasSalidas): string | null {
+  if (!avances(informe).some((a) => a.tipo === 'fuerza')) return null;
+  return informe.progress.strength?.metric === 'LOAD' ? 'En cada ejercicio, la serie de más carga de la primera y de la última sesión.' : 'En cada ejercicio, el máximo estimado (1RM) de la primera y de la última sesión.';
+}
+
 // ─── Qué cambia y cuándo es la próxima ─────────────────────────────────────────────────────
 
 /** Qué pasa con el plan después de la revisión: si cambia, si ya se aplicó y desde cuándo. */

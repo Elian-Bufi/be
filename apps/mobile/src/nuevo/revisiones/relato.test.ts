@@ -7,6 +7,7 @@ import { describe, expect, test } from '@jest/globals';
 import { claveDelGraficoDelInforme, valoresDeLosPuntos, type InformeParaLasSalidas } from '@be/domain';
 import {
   avances,
+  deDondeSaleLaFuerza,
   claveDeLaParte,
   cuandoEs,
   diasConRegistro,
@@ -176,6 +177,23 @@ describe('lo que avanzó', () => {
     expect(lista.map((a) => a.clave)).toEqual(['cuerpo-antropometria.peso']);
     expect(lista[0]).toMatchObject({ antes: 64.7, ahora: 63.5, cambio: '−1,2 kg', desde: '2026-11-10', hasta: '2026-12-08' });
     expect(partesDeLaRevision(informe({ progress: progreso })).map(claveDeLaParte)).toContain('avance');
+  });
+});
+
+describe('de qué serie sale la fuerza', () => {
+  const serie = (date: string, load: number, estimated1rm: number) => ({ date, load, unit: 'kg', repetitions: 5, estimated1rm });
+  const con = (metric: 'LOAD' | 'ESTIMATED_1RM', achievement = true) =>
+    informe({ progress: { physical: null, consistency: null, strength: { availability: 'AVAILABLE', metric, exercises: [{ exerciseId: 'e1', name: 'Press de banca', first: serie('2026-10-05', 45, 52.5), last: serie('2026-12-25', 46.25, 54), difference: 1.3, direction: 'UP', achievement }] } } } as never);
+  test('con la carga, dice que es la serie de más carga', () => {
+    expect(avances(con('LOAD'))[0]).toMatchObject({ antes: 45, ahora: 46.25, cambio: '+1,25 kg' });
+    expect(deDondeSaleLaFuerza(con('LOAD'))).toContain('la serie de más carga');
+  });
+  test('un máximo estimado nunca pasa por una carga levantada', () => {
+    expect(avances(con('ESTIMATED_1RM'))[0]).toMatchObject({ antes: 52.5, ahora: 54 });
+    expect(deDondeSaleLaFuerza(con('ESTIMATED_1RM'))).toContain('máximo estimado');
+  });
+  test('sin un avance de fuerza no aclara nada', () => {
+    expect(deDondeSaleLaFuerza(con('LOAD', false))).toBeNull();
   });
 });
 

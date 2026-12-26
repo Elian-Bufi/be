@@ -26,6 +26,7 @@ import { Letra } from './grafico';
 import type { AlPerderLaSesion } from './lecturas';
 import {
   avances,
+  deDondeSaleLaFuerza,
   diasConRegistro,
   graficosAdjuntos,
   LO_QUE_DECIDIO,
@@ -274,6 +275,7 @@ const COLOR_DEL_AVANCE = { cuerpo: 'antropometria2', fuerza: 'entrenamiento2', c
 
 function ElAvance({ informe, junto }: LoDeLaRevision & { informe: InformeParaLasSalidas }) {
   const lista = avances(informe);
+  const deDonde = deDondeSaleLaFuerza(informe);
   const conFechas = lista.filter((a) => a.desde && a.hasta);
   const unaSola = conFechas.length === lista.length && new Set(conFechas.map((a) => `${a.desde}|${a.hasta}`)).size === 1 ? conFechas[0]! : null;
   const filas = lista.map((a) => ({ clave: a.clave, nombre: a.nombre, antes: a.antes, ahora: a.ahora, unidad: a.unidad, decimales: a.decimales, cambio: a.cambio, color: COLOR_DEL_AVANCE[a.tipo], desde: a.desde, hasta: a.hasta }));
@@ -285,9 +287,16 @@ function ElAvance({ informe, junto }: LoDeLaRevision & { informe: InformeParaLas
         filas.length <= 3 ? <LosAvances filas={filas} /> : <LosCambios desde={unaSola?.desde ?? null} hasta={unaSola?.hasta ?? null} filas={filas} />
       }
       lee={
-        <Texto clase="lectura" color="tenue">
-          Lo eligió tu profesional: son los cambios que van hacia tu objetivo.
-        </Texto>
+        <View style={estilos.lee}>
+          <Texto clase="lectura" color="tenue">
+            Lo eligió tu profesional: son los cambios que van hacia tu objetivo.
+          </Texto>
+          {deDonde ? (
+            <Texto clase="nota" color="tenue">
+              {deDonde}
+            </Texto>
+          ) : null}
+        </View>
       }
     />
   );
