@@ -135,15 +135,15 @@ export interface VersionDelObjetivo {
   readonly vigente: boolean;
   /** «1.950 kcal por día» o, en Entrenamiento, lo que se busca. */
   readonly dice: string;
-  /** Los tres macros; `null` en Entrenamiento. */
-  readonly macros: string | null;
+  /** Los tres macros, cada uno como se indicó; vacío en Entrenamiento. */
+  readonly reparto: readonly { readonly nombre: string; readonly dice: string }[];
   readonly kcal: number | null;
   readonly porQue: string;
 }
 const porInstante = (a: VersionDelObjetivo, b: VersionDelObjetivo): number => b.instante.localeCompare(a.instante);
 const enKcal = (kcal: number): string => `${numero(kcal)}${JUNTO}kcal por día`;
 type Macro = VersionDeObjetivo['macronutrientDistribution']['protein'];
-const unMacro = (m: Macro, cual: string): string => (m.unit === 'g/day' ? `${numero(m.value, 1)}${JUNTO}g de ${cual}` : `${numero(m.value * 100, 1)}${JUNTO}% de las kcal en ${cual}`);
+const unMacro = (nombre: string, m: Macro) => ({ nombre, dice: m.unit === 'g/day' ? `${numero(m.value, 1)}${JUNTO}g` : `${numero(m.value * 100, 1)}${JUNTO}% de las kcal` });
 
 export const deLosObjetivosDeComidas = (objetivos: readonly VersionDeObjetivo[], zona: string): VersionDelObjetivo[] =>
   objetivos
@@ -154,14 +154,14 @@ export const deLosObjetivosDeComidas = (objetivos: readonly VersionDeObjetivo[],
       instante: o.effectiveFrom,
       vigente: o.isEffective,
       dice: enKcal(o.estimatedEnergyRequirement.value),
-      macros: [unMacro(m.protein, 'proteínas'), unMacro(m.carbohydrate, 'carbohidratos'), unMacro(m.fat, 'grasas')].join(' · '),
+      reparto: [unMacro('Proteínas', m.protein), unMacro('Carbohidratos', m.carbohydrate), unMacro('Grasas', m.fat)],
       kcal: o.estimatedEnergyRequirement.value,
       porQue: o.rationale.trim(),
     }))
     .sort(porInstante);
 export const deLosObjetivosDeEntrenamiento = (objetivos: readonly VersionDeObjetivoDeEntrenamiento[], zona: string): VersionDelObjetivo[] =>
   objetivos
-    .map((o) => ({ id: o.versionId, anteriorId: o.predecessorVersionId, dia: fechaCivil(o.effectiveFrom, zona), instante: o.effectiveFrom, vigente: o.isEffective, dice: o.objective.statement.trim(), macros: null, kcal: null, porQue: o.rationale.trim() }))
+    .map((o) => ({ id: o.versionId, anteriorId: o.predecessorVersionId, dia: fechaCivil(o.effectiveFrom, zona), instante: o.effectiveFrom, vigente: o.isEffective, dice: o.objective.statement.trim(), reparto: [], kcal: null, porQue: o.rationale.trim() }))
     .sort(porInstante);
 
 // ─── Lo que dejó ──────────────────────────────────────────────────────────────────────────────
@@ -280,7 +280,7 @@ export interface Mirando {
   readonly ejercicio: string | null;
   /** Con qué se mira Nutrición en la bitácora; `null`, el peso si está. */
   readonly medida: 'peso' | 'kcal' | null;
-  /** En la bitácora, también las veces que se siguió igual. */
+  /** En la bitácora, también las que no cambiaron nada: se siguió igual, o falta aplicarlas. */
   readonly todas: boolean;
   /** La decisión elegida en la bitácora. */
   readonly decision: string | null;
@@ -301,11 +301,11 @@ export function leerLaDireccion(p: { readonly get: (nombre: string) => string | 
     decision: p.get('decision'),
   };
 }
-/** Cada vista guarda lo suyo; el área, el tramo y el ejercicio valen para las dos. */
+/** Cada vista guarda lo suyo; el tramo y el ejercicio valen para las dos. La bitácora mira siempre las dos áreas. */
 export function hrefDeLoQueSeMira(m: Mirando, revision: string | null = null): string {
   const enLaBitacora = m.vista === 'bitacora';
   return hrefDeFicha(m.persona, 'revisiones', m.vista, {
-    ...(m.area ? { area: m.area } : {}),
+    ...(!enLaBitacora && m.area ? { area: m.area } : {}),
     ...(m.tramo > 0 ? { tramo: String(m.tramo) } : {}),
     ...(m.ejercicio ? { ejercicio: m.ejercicio } : {}),
     ...(enLaBitacora && m.medida ? { medida: m.medida } : {}),

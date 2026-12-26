@@ -1,10 +1,10 @@
 /**
- * A dónde se va desde una revisión: preparar una nueva, aplicar una hecha y su informe. Van todos acá, y en ningún otro lado: mientras
+ * A dónde se va desde una revisión: preparar una nueva, aplicar una hecha, sus gráficos adjuntos y su informe. Van todos acá, y en ningún otro lado: mientras
  * esas pantallas no se pasen a la versión nueva, abren la anterior, y se dice. Al pasarlas alcanza con cambiar su camino acá.
  */
 import { hrefDeLaMesa } from '../../../mesa/rutas';
 import { hrefDeLaSalida } from '../../../../pro/advisees/informe/salidas-reglas';
-import { queHacer } from '../../lectura';
+import { AREA, queHacer } from '../../lectura';
 import { DOMINIO, type AreaConRevision, type RevisionHecha } from './lectura';
 
 export interface Camino {
@@ -15,6 +15,8 @@ export interface Camino {
 
 export const paraPreparar = (personaId: string, area: AreaConRevision): Camino => ({ href: queHacer(personaId, { area, que: 'sin-fecha', dia: null, dias: null, revisionId: null }).href, enLaAnterior: true });
 export const paraAplicar = (personaId: string, { area, id }: Pick<RevisionHecha, 'area' | 'id'>): Camino => ({ href: queHacer(personaId, { area, que: 'sin-aplicar', dia: null, dias: null, revisionId: id }).href, enLaAnterior: true });
+/** La revisión en la versión anterior: ahí se dibujan los gráficos que se le adjuntaron. */
+export const paraVerSusGraficos = (personaId: string, { area, id }: Pick<RevisionHecha, 'area' | 'id'>): Camino => ({ href: `/pro/advisees/${AREA[area].dominio}?${new URLSearchParams({ id: personaId, vista: 'revisiones', revision: id })}`, enLaAnterior: true });
 /** El borrador del plan que dejó una revisión, donde se lo sigue escribiendo. */
 export const paraSeguirElBorrador = (personaId: string, area: AreaConRevision, planId: string): string => hrefDeLaMesa(area === 'nutricion' ? 'comidas' : 'entrenamiento', personaId, planId);
 

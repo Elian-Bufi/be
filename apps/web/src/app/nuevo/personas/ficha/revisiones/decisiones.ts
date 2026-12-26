@@ -6,10 +6,10 @@
  *   no quiere decir que pasaron por eso: no se dice.
  * - **Una sin aplicar todavía no cambió nada:** no se cuenta entre los cambios ni se le mide qué pasó.
  */
-import { cantidad, numero, sumarDias, type PuntoAnalitico } from '@be/domain';
+import { cantidad, diasEntreFechas, numero, sumarDias, type PuntoAnalitico } from '@be/domain';
 import { AREAS_CON_REVISION, nombreDelResultado, type AreaConRevision, type RevisionHecha, type Seguimiento, type VersionDelObjetivo, type VersionDelPlan } from './lectura';
 import { deQueAQue, diasConRegistros, elEscalonDe, enSuUnidad, mediaDelPeriodo, type EjercicioQueSeMira, type Escalon, type PuntoDeLaLinea } from './series';
-import { adentro, cuantoDura, type Tramo } from './tiempo';
+import { adentro, cuantoDura, cuantoTiempo, elDiaCorto, type Tramo } from './tiempo';
 
 const JUNTO = '\u00a0';
 
@@ -99,10 +99,21 @@ export const lasDecisiones = (areas: readonly Decision[][]): Decision[] => areas
 /** El número de cada una que cambió algo, desde la primera. */
 export const numerosDe = (decisiones: readonly Decision[]): ReadonlyMap<string, number> => new Map(decisiones.filter(cambioAlgo).map((d, i) => [d.id, i + 1]));
 
+/** Una marca del dibujo, para quien no lo ve: «Decisión 3, 16 may: De 2.050 a 1.600 kcal por día». */
+export const decisionEnPalabras = (d: Pick<Decision, 'que' | 'dia' | 'titulo'>, numeroDeOrden: number | null, hoy: string): string => `${numeroDeOrden === null ? '' : `Decisión ${numeroDeOrden}, `}${elDiaCorto(d.dia, hoy)}: ${d.titulo}${d.que === 'sin-aplicar' ? ', sin aplicar' : ''}`;
+
+/** Lo que se escribió ese día: el porqué del objetivo nuevo y el de la revisión, sin repetir. */
+export const porQueDe = ({ objetivo, revision }: Pick<Decision, 'objetivo' | 'revision'>): string[] => [...new Set([objetivo?.version.porQue, revision?.porQue].filter((t): t is string => !!t))];
+
 // ─── Cómo siguió ──────────────────────────────────────────────────────────────────────────────
 
 /** Desde que rigió hasta la que siguió, o hasta hoy. */
 export const suTramo = (d: Pick<Decision, 'desde' | 'hasta'>, hoy: string): Tramo | null => (d.desde === null || d.desde > hoy ? null : { desde: d.desde, hasta: d.hasta ?? hoy });
+/** «12 semanas, hasta la que siguió», «4 meses, hasta hoy». */
+export const cuantoDuro = (d: Pick<Decision, 'desde' | 'hasta'>, hoy: string): string | null => {
+  const tramo = suTramo(d, hoy);
+  return tramo && `${cuantoTiempo(diasEntreFechas(tramo.desde, tramo.hasta) + 1)}, hasta ${d.hasta === null ? 'hoy' : 'la que siguió'}`;
+};
 /** De cuánto venía y en cuánto quedó una medida en un tramo: parte de la última de antes o, si no hay, de la primera de adentro. */
 export function deDondeADonde(puntos: readonly PuntoDeLaLinea[], tramo: Tramo): readonly [PuntoDeLaLinea, PuntoDeLaLinea] | null {
   const deAdentro = puntos.filter((p) => adentro(tramo, p.dia));
@@ -133,19 +144,20 @@ export function comoSiguio(d: Decision, { kcal, peso, sesiones, carga }: LoDeEse
   if (d.area === 'entrenamiento') {
     const suyas = sesiones?.filter((s) => adentro(tramo, s.dia)) ?? null;
     const [hechas, no] = [suyas?.filter((s) => s.hecha).length ?? 0, suyas?.filter((s) => !s.hecha).length ?? 0];
-    const conCarga = carga ? carga.puntos.filter((p) => adentro(tramo, p.dia)) : null;
+    const va = carga ? deDondeADonde(carga.puntos, tramo) : null;
     return [
       ...(suyas ? [`Hizo ${numero(hechas)} ${hechas === 1 ? 'sesión' : 'sesiones'}${no > 0 ? ` y anotó ${numero(no)} como no ${no === 1 ? 'realizada' : 'realizadas'}` : ''}.`] : []),
-      ...(carga && conCarga ? [conCarga.length === 0 ? `No hay carga anotada de ${enMinuscula(carga.ejercicio.nombre)}.` : `${carga.ejercicio.nombre}, primera serie: ${deQueAQue(conCarga, carga.ejercicio.unidad)}.`] : []),
+      ...(carga ? [va ? `${carga.ejercicio.nombre}, primera serie: ${deQueAQue(va, carga.ejercicio.unidad)}.` : `No hay carga anotada de ${enMinuscula(carga.ejercicio.nombre)}.`] : []),
     ];
   }
   const dias = kcal ? diasConRegistros(kcal.puntos, tramo) : null;
   const media = kcal ? mediaDelPeriodo(kcal.puntos, tramo, hoy) : null;
-  const objetivo = kcal ? elEscalonDe(kcal.objetivo, tramo.hasta) : null;
+  // El que dejó o, si no tocó el objetivo, el que regía al empezar: el del último día puede ser ya el de la que siguió.
+  const objetivo = d.objetivo?.version.kcal ?? (kcal ? (elEscalonDe(kcal.objetivo, tramo.desde)?.valor ?? null) : null);
   const va = peso ? deDondeADonde(peso, tramo) : null;
   return [
     ...(dias ? [`Registró comidas ${numero(dias.con)} de ${numero(dias.de)} ${dias.de === 1 ? 'día' : 'días'}.`] : []),
-    ...(media && dias && dias.con > 0 ? [media.media === null ? 'No hay cuatro días con todo registrado: sin eso no hay una media.' : `De media, ${enSuUnidad(media.media, 'ENERGY')} por día${objetivo ? `; el objetivo, ${numero(objetivo.valor)}` : ''}.`] : []),
+    ...(media && dias && dias.con > 0 ? [media.media === null ? 'No hay cuatro días con todo registrado: sin eso no hay una media.' : `De media, ${enSuUnidad(media.media, 'ENERGY')} por día${objetivo === null ? '' : `; el objetivo, ${numero(objetivo)}`}.`] : []),
     ...(peso ? [!va ? 'Sin una toma en ese tiempo.' : va[0].valor === va[1].valor ? `El peso siguió en ${cantidad(va[1].valor, 'kg').replace(' ', JUNTO)}.` : `El peso pasó de ${numero(va[0].valor)} a ${cantidad(va[1].valor, 'kg').replace(' ', JUNTO)}.`] : []),
   ];
 }

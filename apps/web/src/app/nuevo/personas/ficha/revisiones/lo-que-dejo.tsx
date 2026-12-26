@@ -24,10 +24,42 @@ export function ElObjetivoQueDejo({ version, antes, hoy }: { version: VersionDel
     <div className="be-rev-dejo">
       <p>
         <strong>{version.dice}</strong>
-        <small>{[version.macros, `${version.vigente ? 'rige' : 'rigió'} desde el ${elDiaCorto(version.dia, hoy)}`].filter(Boolean).join(' · ')}</small>
-        {antes ? <small>Antes, {antes.macros ? `${antes.dice}: ${antes.macros}` : `«${antes.dice}»`}</small> : null}
+        <small>
+          {version.vigente ? 'Rige' : 'Rigió'} desde el {elDiaCorto(version.dia, hoy)}
+        </small>
+        {antes && antes.reparto.length === 0 ? <small>Antes, «{antes.dice}»</small> : null}
       </p>
+      <ElReparto version={version} antes={antes} />
     </div>
+  );
+}
+
+/** Los tres macros del objetivo, con los de antes al lado. Entrenamiento no tiene. */
+export function ElReparto({ version, antes }: { version: VersionDelObjetivo; antes: VersionDelObjetivo | null }) {
+  if (version.reparto.length === 0) return null;
+  const elDeAntes = antes && antes.reparto.length > 0 ? antes : null;
+  return (
+    <table className="be-rev-reparto">
+      <caption className="visualmente-oculto">Los macros del objetivo{elDeAntes ? ', antes y después' : ''}</caption>
+      {elDeAntes ? (
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Antes</th>
+            <th scope="col">Después</th>
+          </tr>
+        </thead>
+      ) : null}
+      <tbody>
+        {version.reparto.map(({ nombre, dice }) => (
+          <tr key={nombre}>
+            <th scope="row">{nombre}</th>
+            {elDeAntes ? <td>{elDeAntes.reparto.find((x) => x.nombre === nombre)?.dice ?? 'Sin dato'}</td> : null}
+            <td>{dice}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

@@ -55,6 +55,8 @@ export interface PuntoDeLaLinea {
 }
 export const laLinea = (puntos: readonly PuntoAnalitico[]): PuntoDeLaLinea[] => puntos.flatMap((p) => (p.value === null ? [] : [{ dia: p.date, valor: p.value, tramo: p.segment }]));
 
+/** Una semana, con su media o sin ella. */
+export type SemanaQueSeDibuja = MediaDeLaSemana;
 export const lasSemanas = (puntos: readonly PuntoAnalitico[], m: Metrica, { desde, hasta }: Tramo, hoy: string): MediaDeLaSemana[] => (desde > hasta ? [] : mediasDeLasSemanas(puntos, m, desde, hasta, hoy));
 
 /** El objetivo de una métrica: un escalón por versión. Uno que se dio como parte de las kcal no tiene cuánto en gramos. */
@@ -64,7 +66,7 @@ export interface Escalon {
   readonly valor: number;
 }
 export const losEscalones = (objetivo: readonly EscalonDelObjetivoApi[]): Escalon[] => objetivo.flatMap((o) => (o.amount ? [{ desde: o.from, hasta: o.to, valor: o.amount.value }] : []));
-/** El objetivo que rigió al terminar un período. */
+/** El objetivo que regía un día. */
 export const elEscalonDe = (escalones: readonly Escalon[], dia: string): Escalon | null => escalones.filter((e) => e.desde <= dia && (e.hasta === null || e.hasta >= dia)).at(-1) ?? null;
 
 /** De qué a qué va lo que se dibuja, con un poco de aire. Las barras salen siempre de cero; una línea, no. */
@@ -99,6 +101,13 @@ export function tramosDeLaLinea(puntos: readonly PuntoDeLaLinea[], eje: Eje, esc
     else tramos.push({ tramo: p.tramo, puntos: [uno] });
   }
   return tramos;
+}
+/** El alto de la línea en un lugar del eje, para apoyar algo en ella. Entre dos puntos, lo que se ve dibujado; `null`, no hay línea. */
+export function altoEn(tramos: ReturnType<typeof tramosDeLaLinea>, en: number): number | null {
+  const puntos = tramos.flatMap((t) => t.puntos);
+  const [antes, despues] = [puntos.filter((p) => p.en <= en).at(-1), puntos.find((p) => p.en > en)];
+  if (!antes || !despues) return (antes ?? despues)?.alto ?? null;
+  return antes.alto + ((en - antes.en) / (despues.en - antes.en)) * (despues.alto - antes.alto);
 }
 /** Las semanas que tocan el eje, cada una con su lugar. */
 export const barrasDe = (semanas: readonly MediaDeLaSemana[], eje: Eje, escala: Escala) =>
@@ -183,6 +192,7 @@ export function lineaEnPalabras(puntos: readonly PuntoDeLaLinea[], unidad: strin
   if (!primero || !ultimo) return 'Sin datos en ese tiempo.';
   const en = `${numero(puntos.length)} ${puntos.length === 1 ? enQue[0] : enQue[1]}`;
   if (primero === ultimo) return `${cantidad(primero.valor, unidad)} el ${elDiaCorto(primero.dia, hoy)}, en ${en}.`;
+  if (puntos.every((p) => p.valor === primero.valor)) return `Siempre ${cantidad(primero.valor, unidad)}, en ${en}, del ${elDiaCorto(primero.dia, hoy)} al ${elDiaCorto(ultimo.dia, hoy)}.`;
   return `De ${cantidad(primero.valor, unidad)} el ${elDiaCorto(primero.dia, hoy)} a ${cantidad(ultimo.valor, unidad)} el ${elDiaCorto(ultimo.dia, hoy)}, en ${en}.`;
 }
 /** «7 semanas con media, entre 1.820 kcal y 2.010 kcal por día.» */

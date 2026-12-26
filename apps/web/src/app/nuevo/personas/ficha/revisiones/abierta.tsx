@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * Una revisión abierta, en un cajón al costado: qué pasaba en ese tiempo, qué se vio, qué se decidió, qué dejó y qué sigue.
+ * Una revisión abierta, en un cajón al costado: qué se decidió (el título), qué pasaba en ese tiempo, qué se vio, por qué, qué dejó y qué
+ * sigue.
  * - **Una sin aplicar lo dice primero,** con lo que pasa al aplicarla: hasta ahí el plan no cambió ni quedó acordada la próxima.
  * - **Se pasa a la anterior y a la que sigue** de su área, en orden de tiempo: a la izquierda, la más vieja.
  */
@@ -16,7 +17,7 @@ import { siNoEspera } from '../../../piezas/si-no-espera';
 import { Ventana } from '../../../piezas/ventana';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
-import { hrefDelInforme, paraAplicar, paraPreparar, SALIDAS_DEL_INFORME } from './caminos';
+import { hrefDelInforme, paraAplicar, paraPreparar, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
 import { Ir } from './comunes';
 import { LosRegistros } from './evidencia';
 import { enParrafos, loQueDejo, loQueVio, nombreDelResultado, type RevisionHecha } from './lectura';
@@ -54,7 +55,7 @@ export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCe
           </button>
           <span className="be-nota" aria-live="polite">
             <span className="visualmente-oculto">{nombreDelResultado(r)}, </span>
-            {delArea.length - en} de {delArea.length} de {AREA[r.area].nombre}
+            {delArea.length - en} de {delArea.length}
           </span>
         </div>
       }
@@ -77,8 +78,7 @@ export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCe
             <Parrafos de={vio.parrafos} />
           )}
         </Parte>
-        <Parte titulo="Lo que decidiste">
-          <p className="be-rev-decidio">{nombreDelResultado(r)}</p>
+        <Parte titulo="Por qué">
           <Parrafos de={enParrafos(r.porQue)} />
         </Parte>
         {r.aplicada ? <Dejo leido={leido} revision={r} /> : null}
@@ -100,6 +100,9 @@ export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCe
                 </li>
               ))}
             </ul>
+            <div className="be-rev-salidas">
+              <Ir a={paraVerSusGraficos(quien.id, r)} texto={r.graficos.length === 1 ? 'Verlo dibujado' : 'Verlos dibujados'} className="be-boton be-boton--secundario be-boton--compacto" />
+            </div>
           </Parte>
         ) : null}
         {r.informe ? (
@@ -116,7 +119,7 @@ export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCe
           </Parte>
         ) : null}
         <p className="be-nota be-rev-quien">
-          {r.quien.identityId === identidadId ? 'La registraste' : `La registró ${delProfesional(r.quien)}`} el {fechaEnZona(r.instante, quien.zona)}. Los gráficos son con lo que está registrado hoy.
+          {r.quien.identityId === identidadId ? 'La registraste' : `La registró ${delProfesional(r.quien)}`} el {fechaEnZona(r.instante, quien.zona)}. Los gráficos son con lo que está registrado hoy{leido.parcial ? ', sin lo que tiene con otro profesional' : ''}.
         </p>
       </div>
     </Ventana>

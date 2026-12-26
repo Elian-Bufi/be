@@ -61,6 +61,16 @@ export function ConQueEjercicio({ leido: { ejercicios, ejercicio }, alFiltrar }:
   return <Desplegable etiqueta="Con qué ejercicio se mira Entrenamiento" icono={<IconoDelArea area="entrenamiento" />} valor={ejercicio.clave} opciones={ejercicios.map((e) => ({ valor: e.clave, texto: e.nombre, detalle: `${e.sesiones} ${e.sesiones === 1 ? 'sesión' : 'sesiones'}` }))} alElegir={(v) => alFiltrar((m) => ({ ...m, ejercicio: v === ejercicios[0]?.clave ? null : v }))} />;
 }
 
+export function ComoSeLeeLaBitacora() {
+  return (
+    <ExplicacionAPedido nombre="Cómo se lee la bitácora" como="div" lugar="esquina" conCartel={false}>
+      <p className="nota">Cada número es una decisión que cambió algo: el objetivo, el plan o el seguimiento. Al lado, cuánto cambió la medida hasta la que siguió.</p>
+      <p className="nota">La que elegís enciende el tiempo que vino después. Que algo haya pasado después no quiere decir que fue por eso.</p>
+      <p className="nota">Con «Todas» se suman, sin número, las veces que se siguió igual y, punteadas, las que falta aplicar.</p>
+    </ExplicacionAPedido>
+  );
+}
+
 export function ComoSeLee() {
   return (
     <ExplicacionAPedido nombre="Cómo se leen los dibujos" como="div" lugar="esquina" conCartel={false}>

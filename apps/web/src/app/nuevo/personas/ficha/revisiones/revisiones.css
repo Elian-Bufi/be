@@ -38,9 +38,10 @@
   font: 400 0.6875rem/1.25rem var(--be-eje);
 }
 
+/* En la punta del eje, el nombre se corre lo justo para no quedar afuera. */
 .be-rev-meses > * {
   position: absolute;
-  left: calc(var(--en) * 1%);
+  left: clamp(1.25rem, calc(var(--en) * 1%), calc(100% - 1.25rem));
   transform: translateX(-50%);
   white-space: nowrap;
 }
@@ -80,7 +81,7 @@
 
 .be-rev-anio__medida {
   position: absolute;
-  inset: 0 0 0 var(--nombre);
+  inset: 0 var(--queda, 0) 0 var(--nombre);
 }
 
 .be-rev-fila {
@@ -218,6 +219,10 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.be-rev-dibujo--tenue {
+  opacity: 0.5;
 }
 
 .be-rev-dibujo polyline {
@@ -635,12 +640,6 @@
   color: var(--tenue);
 }
 
-.be-rev-decidio {
-  margin: 0;
-  font: 300 1.375rem/1.75rem var(--be-titulo);
-  letter-spacing: -0.015em;
-}
-
 .be-rev-dejo {
   display: flex;
   flex-wrap: wrap;
@@ -670,6 +669,32 @@
   color: var(--tenue);
   font-size: 0.8125rem;
   line-height: 1.1875rem;
+}
+
+.be-rev-reparto {
+  flex: 1 1 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-reparto :is(th, td) {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-rev-reparto th,
+.be-rev-reparto td:not(:last-child) {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-rev-reparto thead th {
+  padding-top: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
 }
 
 .be-rev-dejo__acciones {
@@ -716,8 +741,397 @@
   margin-top: 1.5rem;
 }
 
+/* ─── La bitácora: el año, con una medida por área ────────────────────────────────────────────────────────────── */
+.be-rev-anio--decisiones {
+  --nombre: 15rem;
+  --queda: 4.75rem;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+}
+
+.be-rev-carril {
+  --alto-del-dibujo: clamp(4.5rem, calc(22vh - 4.5rem), 10rem);
+  display: grid;
+  grid-template: 1.75rem var(--alto-del-dibujo) / var(--nombre) minmax(0, 1fr) var(--queda);
+}
+
+.be-rev-carril__nombre {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding-inline-end: 1.5rem;
+}
+
+.be-rev-carril__nombre > strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+.be-rev-carril__nombre > .be-desplegable > .be-desplegable__boton {
+  min-height: 2.125rem;
+  padding-inline: 0.75rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+.be-rev-carril__empezo {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-rev-carril__empezo > .be-foto {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+}
+
+.be-rev-carril__marcas {
+  position: relative;
+}
+
+.be-rev-numero {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(var(--x) - var(--de-ancho) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-width: var(--de-ancho);
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.be-rev-numero > b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin-inline-start: calc((var(--de-ancho) - 1.625rem) / 2);
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.be-rev-numero > small {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.be-rev-numero:is([data-como='igual'], [data-como='sin-aplicar']) > b {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-start: calc((var(--de-ancho) - 0.75rem) / 2);
+  border: 2px solid var(--tono);
+  background: var(--fondo);
+}
+
+.be-rev-numero[data-como='sin-aplicar'] > b {
+  border-style: dashed;
+  border-color: var(--be-tinta);
+}
+
+.be-rev-numero:hover > b {
+  border-color: var(--be-tinta);
+}
+
+.be-rev-numero[aria-current] {
+  z-index: 2;
+  color: var(--texto);
+}
+
+.be-rev-numero[aria-current] > b {
+  border-color: var(--be-tinta);
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-rev-numero:focus-visible {
+  outline: none;
+}
+
+.be-rev-numero:focus-visible > b {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-rev-carril__dibujo {
+  position: relative;
+  grid-area: 2 / 2;
+}
+
+.be-rev-carril__dibujo :is(.be-rev-dibujo, .be-espera) {
+  position: absolute;
+  inset: 0;
+}
+
+.be-rev-carril__dibujo .be-rev-dibujo::after {
+  display: none;
+}
+
+/* Lo que vino después de la que se mira: el mismo dibujo, encendido y recortado a ese tiempo. */
+.be-rev-carril__encendido {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-0.5rem calc(100% - var(--a) * 1%) -0.5rem calc(var(--de) * 1%));
+}
+
+.be-rev-carril__encendido polyline {
+  stroke-width: 4px;
+}
+
+.be-rev-carril__despues {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--de) * 1%);
+  width: calc((var(--a) - var(--de)) * 1%);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--tono) 14%, transparent));
+}
+
+/* De la marca a la línea. */
+.be-rev-carril__baja {
+  position: absolute;
+  inset-block: 0 calc(var(--alto) * 1%);
+  left: calc(var(--en) * 1%);
+  border-inline-start: 1px dashed var(--be-linea-fuerte);
+  pointer-events: none;
+}
+
+.be-rev-carril__baja:not([data-sin-linea])::after {
+  position: absolute;
+  bottom: -0.25rem;
+  left: -0.3125rem;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--tono);
+  content: '';
+}
+
+.be-rev-carril__baja:is([data-como='igual'], [data-como='sin-aplicar']):not([data-mirada]) {
+  display: none;
+}
+
+.be-rev-carril__baja[data-mirada] {
+  border-inline-start: 1px solid var(--be-tinta);
+}
+
+.be-rev-carril__queda {
+  position: relative;
+  grid-area: 2 / 3;
+  align-self: end;
+  bottom: calc(var(--alto) * var(--alto-del-dibujo) / 100);
+  padding-inline-start: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+
+/* ─── Una decisión, entera ────────────────────────────────────────────────────────────────────────────────────── */
+.be-rev-decision {
+  margin-top: 1rem;
+}
+
+.be-rev-decision > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-rev-decision > header > div:first-child {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.be-rev-decision__cuando {
+  margin: 0;
+  color: var(--tenue);
+  font: 400 0.75rem/1.125rem var(--be-eje);
+}
+
+.be-rev-decision h2 {
+  margin: 0;
+  outline: none;
+  font: 300 1.5rem/2rem var(--be-titulo);
+  letter-spacing: -0.015em;
+}
+
+.be-rev-decision__pasos {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-rev-decision__pasos > .be-redondo[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.be-rev-decision__partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 0.75rem;
+}
+
+.be-rev-decision__partes > div {
+  min-width: 0;
+}
+
+.be-rev-decision__partes h3 {
+  margin-bottom: 0.25rem;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-rev-decision__partes h3 > small {
+  margin-inline-start: 0.5rem;
+  font-size: inherit;
+}
+
+.be-rev-decision__partes p {
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.be-rev-decision__partes .be-rev-reparto + .be-rev-dejo {
+  margin-top: 0.375rem;
+}
+
+/* Sola debajo de su título, sin la raya que la separa de lo de arriba. */
+.be-rev-decision__partes h3 + .be-rev-dejo {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.be-rev-parcial {
+  margin-top: 1rem;
+}
+
+/* ─── Todas, por fecha ────────────────────────────────────────────────────────────────────────────────────────── */
+.be-rev-libro {
+  margin-top: 2rem;
+}
+
+.be-rev-libro > ol {
+  margin: 0.625rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-rev-libro li {
+  display: grid;
+  grid-template-columns: 1.625rem 5.25rem minmax(0, 1fr) minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-rev-libro li:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-rev-libro li[data-mirada] {
+  background: linear-gradient(to right, var(--be-velo), transparent 28rem);
+}
+
+.be-rev-libro__numero {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.be-rev-libro__numero:is([data-como='igual'], [data-como='sin-aplicar']) {
+  justify-self: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--tono);
+}
+
+.be-rev-libro__numero[data-como='sin-aplicar'] {
+  border-style: dashed;
+  border-color: var(--be-tinta);
+}
+
+.be-rev-libro time {
+  color: var(--tenue);
+  font-size: 0.9375rem;
+}
+
+.be-rev-libro h3 {
+  font: 500 0.9375rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-rev-libro .be-nota {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-rev-libro__siguio {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+  text-wrap: pretty;
+}
+
 /* ─── En una pantalla más angosta ─────────────────────────────────────────────────────────────────────────────── */
 @media (max-width: 66em) {
+  .be-rev-anio--decisiones {
+    --nombre: 12.5rem;
+  }
+
+  .be-rev-libro li {
+    grid-template-columns: 1.625rem 5.25rem minmax(0, 1fr) auto;
+    gap: 0.375rem 1rem;
+  }
+
+  .be-rev-libro li > .be-rev-libro__siguio {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .be-rev-libro li > .be-boton {
+    grid-row: 1 / span 2;
+    grid-column: 4;
+  }
+
   .be-rev-una {
     grid-template-columns: 11rem minmax(0, 1fr) auto;
     gap: 0.375rem 1.25rem;
@@ -737,6 +1151,74 @@
   .be-rev-anio {
     --nombre: 0rem;
     padding-top: 1.375rem;
+  }
+
+  .be-rev-anio--decisiones {
+    --nombre: 0rem;
+    --queda: 0rem;
+    gap: 1.25rem;
+  }
+
+  .be-rev-carril {
+    --alto-del-dibujo: 5.5rem;
+    grid-template: auto 2.5rem var(--alto-del-dibujo) / minmax(0, 1fr);
+    padding-top: 0.5rem;
+  }
+
+  .be-rev-carril > .be-rev-carril__nombre {
+    display: flex;
+    grid-row: 1;
+    align-items: center;
+    padding-inline-end: 5rem;
+  }
+
+  .be-rev-carril__empezo > small {
+    display: none;
+  }
+
+  .be-rev-carril__empezo > .be-foto {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .be-rev-carril__dibujo {
+    grid-area: 3 / 1;
+  }
+
+  .be-rev-numero {
+    height: 2.5rem;
+  }
+
+  .be-rev-carril > .be-rev-carril__queda {
+    bottom: auto;
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: end;
+    transform: none;
+  }
+
+  .be-rev-libro li {
+    grid-template-columns: 1.625rem minmax(0, 1fr) auto;
+  }
+
+  .be-rev-libro li > time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .be-rev-libro li > div {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+
+  .be-rev-libro li > .be-rev-libro__siguio {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+
+  .be-rev-libro li > .be-boton {
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .be-rev-fila {

@@ -17,6 +17,7 @@ import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { useFicha, type FichaAbierta } from '../usar-ficha';
 import { RevisionAbierta } from './abierta';
+import { LaBitacora } from './bitacora';
 import { paraPreparar } from './caminos';
 import { ElAnio, type FilaDelAnio } from './carril';
 import { ComoSeLee, ConQueEjercicio, EnFrase, Fallas, Ir, QueTiempo, type AlFiltrar } from './comunes';
@@ -34,11 +35,12 @@ export function Revisiones() {
   const { filtros: mirando, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_LA_DIRECCION, useSearchParams());
   const leido = useLoLeido(ficha, mirando);
   if (leido.areas.length === 0) return <p className="be-vacio">Las revisiones son de Nutrición y de Entrenamiento: de esta persona no ves ninguna de las dos.</p>;
+  const deAdentro = { leido, mirando, alAbrir: abrir, alFiltrar: filtrar };
   const laAbierta = abierto ? (leido.todas.find((r) => r.id === abierto) ?? null) : null;
   return (
     <div className="be-rev">
       <Fallas leido={leido} />
-      {leido.pidiendo ? <RevisionesQueVienen /> : <LasRevisiones ficha={ficha} leido={leido} mirando={mirando} abierta={laAbierta?.id ?? null} alAbrir={abrir} alFiltrar={filtrar} />}
+      {leido.pidiendo ? <RevisionesQueVienen /> : mirando.vista === 'bitacora' ? <LaBitacora {...deAdentro} /> : <LasRevisiones ficha={ficha} abierta={laAbierta?.id ?? null} {...deAdentro} />}
       {laAbierta ? (
         <RevisionAbierta leido={leido} revision={laAbierta} identidadId={ficha.identidadId} alPasar={abrir} alCerrar={cerrar} />
       ) : abierto && !leido.pidiendo ? (
