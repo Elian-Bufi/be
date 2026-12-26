@@ -13,6 +13,7 @@ import {
   nombreCortoDeMetrica,
   numero,
   serieDisponible,
+  type GraficoDelEnfoque,
   type HallazgoLeido,
   type InformeParaLasSalidas,
   type Revision,
@@ -85,23 +86,25 @@ export const marcasDelInforme = (informe: InformeParaLasSalidas | null, periodo:
 /** Una fecha en medio de una frase: el día y su mes no se parten en dos renglones. */
 const fechaJunta = (f: string): string => fechaCorta(f).replaceAll(' ', '\u00a0');
 
-/** «Julieta Arce miró 31 días, del 9 nov al 9 dic.» */
+/** «Julieta Arce miró 31 días, del 9 nov al 9 dic.» De un solo día, «miró un día, el 14 dic.» */
 export const loQueMiro = (r: Pick<RevisionPropia, 'author' | 'period'>): string => {
   const n = diasDelPeriodo(r.period);
-  return `${r.author.displayName} miró ${n === 1 ? 'un día' : `${n} días`}, del ${fechaJunta(r.period.start)} al ${fechaJunta(r.period.end)}.`;
+  return `${r.author.displayName} miró ${n === 1 ? `un día, el ${fechaJunta(r.period.end)}` : `${n} días, del ${fechaJunta(r.period.start)} al ${fechaJunta(r.period.end)}`}.`;
 };
 
 /**
  * Cuántos días del período tienen algo registrado. En Nutrición, sobre todos los días; en Entrenamiento, sin esa base: no
- * todos los días se entrena.
+ * todos los días se entrena. De un solo día no hay cuenta: se dice qué hay.
  */
-export function diasConRegistro(area: AreaDeLaRevision, periodo: Periodo, dias: ReadonlySet<string>): { readonly cuantos: number; readonly deCuantos: number | null; readonly texto: string } {
+export function diasConRegistro(area: AreaDeLaRevision, periodo: Periodo, dias: ReadonlySet<string>): { readonly cuenta: string | null; readonly texto: string } {
   const cuantos = [...dias].filter((d) => d >= periodo.start && d <= periodo.end).length;
-  if (area === 'NUTRICION') {
-    const deCuantos = diasDelPeriodo(periodo);
-    return { cuantos, deCuantos, texto: 'con comidas registradas' };
+  const n = diasDelPeriodo(periodo);
+  if (n === 1) {
+    if (area === 'NUTRICION') return { cuenta: null, texto: cuantos > 0 ? 'Ese día tiene comidas registradas' : 'Ese día no tiene comidas registradas' };
+    return { cuenta: null, texto: cuantos > 0 ? 'Ese día tiene una sesión registrada' : 'Ese día no tiene una sesión registrada' };
   }
-  return { cuantos, deCuantos: null, texto: cuantos === 1 ? 'día con una sesión registrada' : 'días con una sesión registrada' };
+  if (area === 'NUTRICION') return { cuenta: `${cuantos} de ${n} días`, texto: 'con comidas registradas' };
+  return { cuenta: String(cuantos), texto: cuantos === 1 ? 'día con una sesión registrada' : 'días con una sesión registrada' };
 }
 
 // ─── Lo que vio en cada gráfico ────────────────────────────────────────────────────────────
@@ -117,7 +120,9 @@ export interface VistaDelGrafico {
   readonly corto: string;
   /** De qué es, si las series no lo dicen: «Sentadilla con barra». */
   readonly de: string | null;
-  /** De qué parte de la sesión sale el valor, si el nombre lo aclara. */
+  /** El ejercicio, cuando el título guardado no lo nombra: su nombre se busca en el catálogo. */
+  readonly ejercicioId: string | null;
+  /** De qué serie de la sesión sale el valor: la última o la que fijó el profesional. */
   readonly aclara: string | null;
   readonly serie: SerieGuardada;
   readonly periodo: Periodo;
@@ -142,6 +147,21 @@ function nombresCortos(series: readonly SerieGuardada[]): string[] {
   return cortos.map((c, i) => (cortos.filter((otro) => otro === c).length > 1 && series[i]!.label ? mayuscula(series[i]!.label) : c));
 }
 
+/** Qué ejercicio y qué serie eligió el profesional para lo que se guardó, si los fijó. */
+function loQueFijo(graph: GraficoDelEnfoque, metricId: string): { readonly ejercicioId: string | null; readonly serie: number | null } {
+  const suyas = graph.kind === 'CUSTOM' ? graph.series.filter((s) => s.metricId === metricId) : graph.exercise?.kind === 'FIXED' ? [graph.exercise] : [];
+  // Con la misma medida de dos ejercicios no se sabe de cuál es cada una: no se nombra ninguno.
+  const [unica] = suyas.length === 1 ? suyas : [];
+  return { ejercicioId: unica?.exerciseKey?.startsWith('e:') ? unica.exerciseKey.slice(2) : null, serie: unica?.setIndex ?? null };
+}
+
+/** De qué serie sale cada valor. Un informe de antes dice «en la serie» y no cuál: el número lo tiene el gráfico elegido. */
+function deQueSerie(rotulo: string, fijada: number | null): string | null {
+  if (/\ben la última serie\b/i.test(rotulo)) return 'En la última serie de cada sesión';
+  const numero = /\ben la serie (\d+)\b/i.exec(rotulo)?.[1] ?? fijada;
+  return numero === null ? null : `En la serie ${numero} de cada sesión`;
+}
+
 /** Las series que se guardaron para este hallazgo, en el orden en que las puso el profesional, y cuántos gráficos faltan. */
 export function vistasDelHallazgo(informe: InformeParaLasSalidas, hallazgo: HallazgoLeido): { readonly vistas: readonly VistaDelGrafico[]; readonly sinValores: number } {
   if (hallazgo.evidence.kind !== 'CHARTS') return { vistas: [], sinValores: 0 };
@@ -156,16 +176,21 @@ export function vistasDelHallazgo(informe: InformeParaLasSalidas, hallazgo: Hall
     }
     const cortos = nombresCortos(grafico.series);
     const de = deQueEs(grafico.title, cortos);
-    return grafico.series.map((serie, i) => ({
-      clave: `${clave}|${serie.metricId}|${i}`,
-      grafico: clave,
-      nombre: mayuscula(serie.label || cortos[i]!),
-      corto: cortos[i]!,
-      de,
-      aclara: /\ben la última serie\b/i.test(serie.label) ? 'En la última serie de cada sesión' : null,
-      serie,
-      periodo: grafico.period,
-    }));
+    return grafico.series.map((serie, i) => {
+      const fijo = loQueFijo(graph, serie.metricId);
+      const nombre = mayuscula(serie.label || cortos[i]!);
+      return {
+        clave: `${clave}|${serie.metricId}|${i}`,
+        grafico: clave,
+        nombre: fijo.serie !== null && /\ben la serie$/i.test(nombre) ? `${nombre} ${fijo.serie}` : nombre,
+        corto: cortos[i]!,
+        de,
+        ejercicioId: de === null ? fijo.ejercicioId : null,
+        aclara: deQueSerie(serie.label, fijo.serie),
+        serie,
+        periodo: grafico.period,
+      };
+    });
   });
   return { vistas, sinValores };
 }

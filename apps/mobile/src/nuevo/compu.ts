@@ -73,6 +73,22 @@ export const formaDe = (ruta: Ruta['nombre']): FormaDeLaPantalla => FORMAS[ruta]
 /** El aire que trae el contenido de la app a los cuatro lados (App.tsx): lo de acá se cuenta desde ahí. */
 export const AIRE_DE_LA_APP = 20;
 
+interface Ventana {
+  readonly ancho: number;
+  readonly conCostado: boolean;
+  readonly forma: FormaDeLaPantalla;
+}
+
+/**
+ * Lo que se corre el contenido en una ventana muy ancha, para quedar al medio: contra los destinos dejaba un tercio de la
+ * pantalla vacío de un solo lado. El título, las pestañas y los botones del pie se corren igual, así todo empieza en la misma
+ * línea. Una escena usa el ancho entero y no se corre.
+ */
+export function aireAlCostado({ ancho, conCostado, forma }: Ventana): number {
+  if (!esCompu(ancho) || forma === 'escena') return 0;
+  return Math.max(0, Math.floor((ancho - (conCostado ? COMPU.costado : 0) - 2 * COMPU.margen - COMPU.ancha) / 2));
+}
+
 export interface LugarEnLaCompu {
   readonly marginLeft: number;
   readonly marginRight: number;
@@ -80,10 +96,11 @@ export interface LugarEnLaCompu {
 }
 
 /** Dónde va el contenido de una pantalla. `null` en el teléfono: usa el ancho entero, como siempre. */
-export function lugarEnLaCompu({ ancho, conCostado, forma }: { readonly ancho: number; readonly conCostado: boolean; readonly forma: FormaDeLaPantalla }): LugarEnLaCompu | null {
+export function lugarEnLaCompu(ventana: Ventana): LugarEnLaCompu | null {
+  const { ancho, conCostado, forma } = ventana;
   if (!esCompu(ancho)) return null;
   return {
-    marginLeft: (conCostado ? COMPU.costado : 0) + COMPU.margen - AIRE_DE_LA_APP,
+    marginLeft: (conCostado ? COMPU.costado : 0) + COMPU.margen - AIRE_DE_LA_APP + aireAlCostado(ventana),
     marginRight: COMPU.margen - AIRE_DE_LA_APP,
     ...(forma === 'escena' ? {} : { maxWidth: forma === 'ancha' ? COMPU.ancha : COMPU.una }),
   };

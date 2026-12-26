@@ -15,7 +15,7 @@ import { COMPU } from './compu';
 import { medidasDelMarco } from './medidas-del-marco';
 import { ESPACIO, estilosPorTema, MARGEN } from './tema';
 import { Texto } from './texto';
-import { useEsCompu } from './usar-compu';
+import { useAireAlCostado, useEsCompu } from './usar-compu';
 
 export interface BotonDelPie {
   readonly texto: string;
@@ -85,6 +85,7 @@ export function PieDeLaPantallaEnLaBarra({ publicado, conTeclado, alMedir }: { r
   const insets = useSafeAreaInsets();
   const ultimo = useRef(0);
   const compu = useEsCompu();
+  const aire = useAireAlCostado();
   const { pie, acciones } = publicado;
   return (
     <View
@@ -93,7 +94,7 @@ export function PieDeLaPantallaEnLaBarra({ publicado, conTeclado, alMedir }: { r
         alMedir(alto);
         if (!conTeclado) medidasDelMarco.medirLaBarra(alto);
       }}
-      style={[estilos.pie, compu && estilos.pieEnLaCompu, { paddingBottom: (conTeclado ? 0 : insets.bottom) + (compu ? ESPACIO.normal : 10) }]}
+      style={[estilos.pie, compu && [estilos.pieEnLaCompu, { paddingLeft: COMPU.margen + aire }], { paddingBottom: (conTeclado ? 0 : insets.bottom) + (compu ? ESPACIO.normal : 10) }]}
     >
       {pie.nota ? (
         <Texto clase="nota" color={pie.conError ? 'error' : 'tenue'} style={compu ? estilos.enLaCompu : estilos.nota} accessibilityLiveRegion="polite" accessibilityRole={pie.conError ? 'alert' : undefined}>
@@ -133,6 +134,6 @@ const estilos = estilosPorTema((C) => ({
   otro: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
   nota: { textAlign: 'center' },
   // Al lado de los destinos y alineado con la pregunta: un botón de punta a punta de la ventana no se lee como botón.
-  pieEnLaCompu: { left: COMPU.costado, paddingHorizontal: COMPU.margen },
+  pieEnLaCompu: { left: COMPU.costado, paddingHorizontal: 0, paddingRight: COMPU.margen },
   enLaCompu: { maxWidth: COMPU.pie },
 }));

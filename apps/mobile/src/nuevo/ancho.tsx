@@ -6,16 +6,19 @@
  * escribir sigue como estaba. Cubre también el aire de arriba del contenido, así lo que una pantalla mide de sí misma vale igual que
  * antes de tenerla.
  */
-import type { ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { Ruta } from '../navegacion';
 import { AIRE_DE_LA_APP, formaDe, lugarEnLaCompu } from './compu';
-import { useConCostado } from './usar-compu';
+import { publicarLaForma, useConCostado } from './usar-compu';
 
 export function AnchoNuevo({ ruta, children }: { readonly ruta: Ruta['nombre']; readonly children: ReactNode }) {
   const { width } = useWindowDimensions();
   const conCostado = useConCostado();
-  return <View style={[estilos.caja, lugarEnLaCompu({ ancho: width, conCostado, forma: formaDe(ruta) })]}>{children}</View>;
+  const forma = formaDe(ruta);
+  // Antes de pintar: el título y el contenido cambian de lugar juntos.
+  useLayoutEffect(() => publicarLaForma(forma), [forma]);
+  return <View style={[estilos.caja, lugarEnLaCompu({ ancho: width, conCostado, forma })]}>{children}</View>;
 }
 
 const estilos = StyleSheet.create({

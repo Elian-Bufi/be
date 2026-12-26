@@ -4,7 +4,7 @@
  * Uso: cd apps/mobile && npx jest src/nuevo/revisiones/relato.test.ts --runInBand (después de construir @be/domain).
  */
 import { describe, expect, test } from '@jest/globals';
-import { claveDelGraficoDelInforme, valoresDeLosPuntos, type InformeParaLasSalidas } from '@be/domain';
+import { claveDelGraficoDelInforme, valoresDeLosPuntos, type GraficoDelEnfoque, type InformeParaLasSalidas } from '@be/domain';
 import {
   avances,
   deDondeSaleLaFuerza,
@@ -113,8 +113,15 @@ describe('lo que miró', () => {
   });
   test('en Nutrición la cuenta va sobre los días del período; en Entrenamiento, sin esa base', () => {
     const dias = new Set(['2026-11-08', '2026-11-09', '2026-12-09', '2026-12-10']);
-    expect(diasConRegistro('NUTRICION', P, dias)).toEqual({ cuantos: 2, deCuantos: 31, texto: 'con comidas registradas' });
-    expect(diasConRegistro('ENTRENAMIENTO', P, dias)).toEqual({ cuantos: 2, deCuantos: null, texto: 'días con una sesión registrada' });
+    expect(diasConRegistro('NUTRICION', P, dias)).toEqual({ cuenta: '2 de 31 días', texto: 'con comidas registradas' });
+    expect(diasConRegistro('ENTRENAMIENTO', P, dias)).toEqual({ cuenta: '2', texto: 'días con una sesión registrada' });
+  });
+  test('de un solo día no se dice «del 14 al 14» ni «0 de 1 días»', () => {
+    const uno = { start: '2026-12-14', end: '2026-12-14', timeZone: 'America/Argentina/Buenos_Aires' };
+    expect(loQueMiro(revision({ period: uno }))).toBe('Julieta Arce miró un día, el 14\u00a0dic.');
+    expect(diasConRegistro('NUTRICION', uno, new Set())).toEqual({ cuenta: null, texto: 'Ese día no tiene comidas registradas' });
+    expect(diasConRegistro('NUTRICION', uno, new Set(['2026-12-14']))).toEqual({ cuenta: null, texto: 'Ese día tiene comidas registradas' });
+    expect(diasConRegistro('ENTRENAMIENTO', uno, new Set())).toEqual({ cuenta: null, texto: 'Ese día no tiene una sesión registrada' });
   });
 });
 
@@ -135,6 +142,22 @@ describe('los gráficos del hallazgo', () => {
     };
     expect(conTitulo('Press de banca · Carga, repeticiones y RIR', 'Carga registrada en la última serie', 'entrenamiento.carga', 'kg')).toMatchObject({ corto: 'Carga', de: 'Press de banca', aclara: 'En la última serie de cada sesión' });
     expect(conTitulo('¿Cuántas calorías registró cada día, y qué se sabe de cada día?', 'Calorías registradas', 'nutricion.energia', 'kcal')).toMatchObject({ corto: 'Calorías', de: null, aclara: null });
+  });
+  test('con una serie fijada dice cuál es, y si el título no nombra el ejercicio queda anotado para buscarlo', () => {
+    const EJERCICIO = '8c1f7a52-6a2e-4b7d-9a51-0d6f3e2b7c10';
+    const con = (title: string, label: string, setIndex: number | null, exerciseKey = `e:${EJERCICIO}`) => {
+      const i = informe();
+      const graph = { kind: 'SUGGESTED', chartId: 'entrenamiento.carga-repeticiones-y-rir', exercise: { kind: 'FIXED', exerciseKey, unit: 'kg', setIndex }, bodyMetric: null } as GraficoDelEnfoque;
+      const [grafico] = i.chartData!.charts;
+      const hallazgo = { ...i.findings[0]!, evidence: { ...i.findings[0]!.evidence, charts: [{ graph, availability: 'AVAILABLE' }] } } as typeof i.findings[0];
+      const otro = { ...i, chartData: { ...i.chartData!, charts: [{ ...grafico!, key: claveDelGraficoDelInforme(graph), title, series: [{ ...grafico!.series[0]!, label, metricId: 'entrenamiento.repeticiones', unit: 'rep' }] }] } } as InformeParaLasSalidas;
+      return vistasDelHallazgo(otro, hallazgo!).vistas[0]!;
+    };
+    // Así quedó guardado en los informes de antes del 14/12.
+    expect(con('Carga, repeticiones y RIR', 'Repeticiones registradas en la serie', 1)).toMatchObject({ nombre: 'Repeticiones registradas en la serie 1', de: null, ejercicioId: EJERCICIO, aclara: 'En la serie 1 de cada sesión' });
+    expect(con('Hip thrust · Carga, repeticiones y RIR', 'Repeticiones registradas en la serie 2', 2)).toMatchObject({ nombre: 'Repeticiones registradas en la serie 2', de: 'Hip thrust', ejercicioId: null, aclara: 'En la serie 2 de cada sesión' });
+    // Sin una serie fijada y sin decir que es la última, no se inventa cuál es; lo mismo un ejercicio que no se conoce.
+    expect(con('Carga, repeticiones y RIR', 'Repeticiones registradas en la serie', null, `v:${EJERCICIO}`)).toMatchObject({ nombre: 'Repeticiones registradas en la serie', ejercicioId: null, aclara: null });
   });
   test('lo que no se guardó se cuenta como que falta, no se completa', () => {
     const i = informe();

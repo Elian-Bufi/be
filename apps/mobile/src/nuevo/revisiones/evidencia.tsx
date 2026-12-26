@@ -11,6 +11,7 @@ import { familiaDelSitio } from '../../disposicion-de-la-toma';
 import { sexoDeLasFormulas } from '../../figura-de-la-persona';
 import { fechaCorta } from '../../formato';
 import { diferencia } from '../../informe-en-la-app';
+import { useFichasDeEjercicios } from '../../fichas-de-ejercicios';
 import { useLecturaRecordada } from '../../lecturas';
 import { conNombresPorFecha } from '../../nombres-de-las-tomas';
 import { useSexoDeLaFigura } from '../../pantallas/figura-de-la-toma';
@@ -71,13 +72,21 @@ export function EvidenciaDelHallazgo(p: LoDelHallazgo) {
 
 // ─── Los gráficos ──────────────────────────────────────────────────────────────────────────
 
-function LosGraficos({ informe, hallazgo, area, dias, letra, alElegirLetra }: LoDelHallazgo) {
+function LosGraficos({ token, informe, hallazgo, area, dias, letra, alElegirLetra, sesionPerdida }: LoDelHallazgo) {
   const { vistas, sinValores } = useMemo(() => vistasDelHallazgo(informe, hallazgo), [informe, hallazgo]);
+  // Un título guardado sin el ejercicio se completa con su nombre del catálogo; si no se pudo leer, el gráfico se ve igual.
+  const sinNombrar = useMemo(() => [...new Set(vistas.flatMap((v) => (v.ejercicioId ? [v.ejercicioId] : [])))], [vistas]);
+  const leidas = useFichasDeEjercicios(token, sinNombrar, sesionPerdida, sinNombrar.length > 0);
+  const fichas = leidas.tipo === 'listas' ? leidas.fichas : null;
   const graficos = useMemo(() => {
     const porClave = new Map<string, VistaDelGrafico[]>();
     for (const v of vistas) porClave.set(v.grafico, [...(porClave.get(v.grafico) ?? []), v]);
-    return [...porClave.values()].map((suyas) => ({ clave: suyas[0]!.grafico, nombre: suyas[0]!.de ?? suyas.map((v) => v.corto).join(' y '), de: suyas[0]!.de, vistas: suyas }));
-  }, [vistas]);
+    return [...porClave.values()].map((suyas) => {
+      const [primera] = suyas;
+      const de = primera!.de ?? (primera!.ejercicioId ? (fichas?.get(primera!.ejercicioId)?.name ?? null) : null);
+      return { clave: primera!.grafico, nombre: de ?? suyas.map((v) => v.corto).join(' y '), de, vistas: suyas };
+    });
+  }, [vistas, fichas]);
   // Al pasar a otro gráfico queda la misma medida, si la tiene: de la carga de un ejercicio a la carga del otro.
   const [elegido, setElegido] = useState<{ grafico: string | null; corto: string | null }>({ grafico: null, corto: null });
   const grafico = graficos.find((g) => g.clave === elegido.grafico) ?? graficos[0];
@@ -154,7 +163,7 @@ export function CintaDeLosDias({ area, periodo, dias, marcas, letra }: { readonl
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${tramoEscrito(periodo.start, periodo.end)}.${cuantos === null ? '' : ` ${cuantos} días con registro.`}${marcas.map((m) => ` Marca ${m.letra}, ${tramoEscrito(m.desde, m.hasta).toLocaleLowerCase('es-AR')}.`).join('')}`}
+      accessibilityLabel={`${tramoEscrito(periodo.start, periodo.end)}.${cuantos === null ? '' : ` ${cuantos} ${cuantos === 1 ? 'día' : 'días'} con registro.`}${marcas.map((m) => ` Marca ${m.letra}, ${tramoEscrito(m.desde, m.hasta).toLocaleLowerCase('es-AR')}.`).join('')}`}
       onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))}
       style={{ height: alto + 20 }}
     >

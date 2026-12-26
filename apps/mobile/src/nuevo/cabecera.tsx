@@ -42,7 +42,7 @@ import { usePestanasVigentes } from './pestanas-en-la-cabecera';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
 import { ESPACIO, estilosPorTema, MARGEN, TOQUE } from './tema';
 import { Texto, type ClaseDeTexto } from './texto';
-import { useConCostado, useEsCompu } from './usar-compu';
+import { useAireAlCostado, useConCostado, useEsCompu } from './usar-compu';
 
 const ISOTIPO = require('../../assets/isotipo.png');
 
@@ -83,12 +83,13 @@ export function CabeceraNueva({
   const barraDelSistema = Platform.OS === 'web' ? insets.top : Constants.statusBarHeight;
   const compu = useEsCompu();
   const conCostado = useConCostado();
+  const aire = useAireAlCostado();
   const pestanas = usePestanasVigentes();
   return (
     <View onLayout={(e) => medidasDelMarco.medirLaCabecera(e.nativeEvent.layout.height)} style={[{ paddingTop: barraDelSistema + 2 }, conCostado && estilos.alLadoDeLosDestinos]}>
       {/* En el iPhone, la app instalada recibe la hora y la batería siempre en blanco: en Claro, esa franja queda en Azul noche. */}
       {Platform.OS === 'web' && tema === 'claro' && barraDelSistema > 0 ? <View pointerEvents="none" style={[estilos.franja, { height: barraDelSistema, backgroundColor: PALETAS_NUEVAS['azul-noche'].fondo }]} /> : null}
-      <View style={[estilos.fila, compu && estilos.filaEnLaCompu]}>
+      <View style={[estilos.fila, compu && [estilos.filaEnLaCompu, { paddingLeft: COMPU.margen + aire }]]}>
         {volverA ? (
           <Pressable accessibilityRole="button" accessibilityLabel={textoDeVolverA(volverA)} onPress={volver} hitSlop={4} style={({ pressed }) => [estilos.volver, pressed && estilos.apretado]}>
             <Icono nombre="izquierda" tamano={24} />
@@ -191,7 +192,7 @@ const estilos = estilosPorTema((C) => ({
   fila: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: MARGEN, paddingRight: 12, gap: 8 },
   // En la computadora, el mismo aire que el contenido de abajo.
   alLadoDeLosDestinos: { marginLeft: COMPU.costado },
-  filaEnLaCompu: { minHeight: 64, paddingLeft: COMPU.margen, paddingRight: COMPU.margen },
+  filaEnLaCompu: { minHeight: 64, paddingRight: COMPU.margen },
   tituloConPestanas: { flexGrow: 0, flexBasis: 'auto' },
   lugarDeLasPestanas: { flexGrow: 1, marginLeft: ESPACIO.grande },
   apretado: { opacity: 0.6 },

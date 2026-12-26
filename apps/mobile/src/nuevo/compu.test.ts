@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { AIRE_DE_LA_APP, COMPU, costadosDeInicio, entraLaFraseGrande, entranTresColumnas, esCompu, formaDe, lugarEnLaCompu } from './compu';
+import { aireAlCostado, AIRE_DE_LA_APP, COMPU, costadosDeInicio, entraLaFraseGrande, entranTresColumnas, esCompu, formaDe, lugarEnLaCompu } from './compu';
 import { medidasDelMarco } from './medidas-del-marco';
 import { crearPestanasEnLaCabecera } from './pestanas-en-la-cabecera';
 
@@ -35,6 +35,20 @@ describe('la app en una computadora', () => {
     expect(formaDe('cuenta')).toBe('una');
     expect(lugarEnLaCompu({ ancho: 1920, conCostado: true, forma: formaDe('cuenta') })?.maxWidth).toBe(COMPU.una);
     expect(lugarEnLaCompu({ ancho: 1920, conCostado: true, forma: 'ancha' })?.maxWidth).toBe(COMPU.ancha);
+  });
+
+  test('en una ventana muy ancha el contenido queda al medio, y el título y el pie empiezan en la misma línea', () => {
+    const aire = aireAlCostado({ ancho: 1920, conCostado: true, forma: 'ancha' });
+    const izquierda = COMPU.costado + COMPU.margen + aire;
+    expect(izquierda - COMPU.costado).toBe(1920 - (izquierda + COMPU.ancha));
+    expect(lugarEnLaCompu({ ancho: 1920, conCostado: true, forma: 'ancha' })!.marginLeft + AIRE_DE_LA_APP).toBe(izquierda);
+    // Una sola columna empieza donde empiezan las demás: al pasar de una pantalla a otra, el título no salta.
+    expect(aireAlCostado({ ancho: 1920, conCostado: true, forma: 'una' })).toBe(aire);
+  });
+
+  test('una escena usa el ancho entero, y donde no sobra lugar no se corre nada', () => {
+    expect(aireAlCostado({ ancho: 1920, conCostado: true, forma: 'escena' })).toBe(0);
+    for (const ancho of [412, 1000, 1024, 1366, 1440]) expect(aireAlCostado({ ancho, conCostado: true, forma: 'ancha' })).toBe(0);
   });
 
   test('el aro de Inicio conserva su lugar en la ventana más angosta de tres columnas y en la más chica de dos', () => {

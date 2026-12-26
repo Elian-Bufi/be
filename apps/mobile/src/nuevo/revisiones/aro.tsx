@@ -14,9 +14,9 @@ import { punto, trazoDelArco, VUELTA } from '../aro/geometria';
 import { COLOR, estilosPorTema, partido, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { adentroDelAro, diasDelAro, esperaEnElAro, fechasDelAro, marcaEnElAro, separarEnElAro } from './aro-geometria';
-import { diasDelPeriodo, type MarcaDelProfesional, type Periodo } from './dibujo';
+import type { MarcaDelProfesional, Periodo } from './dibujo';
 import { Letra } from './grafico';
-import { NOMBRE_DEL_AREA, tramoEscrito, type AreaDeLaRevision } from './relato';
+import { diasConRegistro, NOMBRE_DEL_AREA, tramoEscrito, type AreaDeLaRevision } from './relato';
 
 const LETRA_MAXIMA = 1.3;
 /** Dónde va cada cosa, desde la línea hacia afuera y hacia adentro. */
@@ -25,6 +25,10 @@ const FUERA = { marca: 9, letra: 25 } as const;
 const CON_LETRAS = 38;
 const SIN_LETRAS = 12;
 const CON_EL_PERIODO = 36;
+
+/** Lo que ocupa cada aro además de su vuelta, de arriba abajo: para saber de qué tamaño entra en la vista. */
+export const altoAlrededorDelPeriodo = (conMarcas: boolean): number => 2 * (conMarcas ? CON_LETRAS : SIN_LETRAS);
+export const ALTO_ALREDEDOR_DE_LA_ESPERA = CON_EL_PERIODO + SIN_LETRAS;
 
 /** El radio que entra en un ancho, con lo que va alrededor. */
 const radioDelAro = (ancho: number, tope: number): number => Math.round(Math.max(88, Math.min(tope, ancho / 2 - CON_LETRAS)));
@@ -164,9 +168,8 @@ export function AroChico({ lado, area, periodo, dias, children }: { readonly lad
 
 /** Lo que dice el lector de pantalla del aro del período. */
 export function periodoParaLeer(area: AreaDeLaRevision, periodo: Periodo, dias: ReadonlySet<string> | null, marcas: readonly MarcaDelProfesional[]): string {
-  const n = diasDelPeriodo(periodo);
-  const cuantos = dias ? [...dias].filter((d) => d >= periodo.start && d <= periodo.end).length : null;
-  const registro = cuantos === null ? '' : area === 'NUTRICION' ? ` ${cuantos} de ${n} días con comidas registradas.` : ` ${cuantos} ${cuantos === 1 ? 'día' : 'días'} con una sesión registrada.`;
+  const r = dias ? diasConRegistro(area, periodo, dias) : null;
+  const registro = r === null ? '' : ` ${r.cuenta === null ? '' : `${r.cuenta} `}${r.texto}.`;
   const letras = marcas.length > 0 ? ` Tu profesional marcó ${marcas.length === 1 ? 'un lugar' : `${marcas.length} lugares`}: ${marcas.map((m) => `${m.letra}, ${tramoEscrito(m.desde, m.hasta).toLocaleLowerCase('es-AR')}`).join('; ')}.` : '';
   return `Revisión de ${NOMBRE_DEL_AREA[area]}, ${tramoEscrito(periodo.start, periodo.end).toLocaleLowerCase('es-AR')}.${registro}${letras}`;
 }

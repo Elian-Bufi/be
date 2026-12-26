@@ -19,7 +19,7 @@ import { Avatar } from '../perfil/avatar';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
-import { AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
+import { ALTO_ALREDEDOR_DE_LA_ESPERA, altoAlrededorDelPeriodo, AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
 import { LosAvances, LosCambios } from './cambios';
 import { CintaDeLosDias, EvidenciaDelHallazgo, LosCambiosDelCuerpo, marcasEnLosRenglones } from './evidencia';
 import { Letra } from './grafico';
@@ -105,11 +105,16 @@ function DosLados({ titulo = null, mira, lee }: { titulo?: ReactNode; mira: Reac
   );
 }
 
-/** El radio de un aro en la computadora: crece si la ventana tiene lugar, con lo de alrededor adentro de la vista. */
-function useRadio(telefono: number, compu: number, grande: number): number {
+/** En la computadora, lo que hay arriba y abajo de un aro: la tira de partes y el aire. */
+const FUERA_DEL_ARO = 84;
+/** El más chico que deja leer lo que va adentro. */
+const RADIO_MINIMO = 130;
+
+/** El radio de un aro. En la computadora sale del alto que queda, con sus letras adentro de la vista: entra entero o crece. */
+function useRadio(telefono: number, grande: number, alrededor: number): number {
   const esCompu = useEsCompu();
-  const vista = useAltoDeLaVista();
-  return esCompu ? Math.max(compu, Math.min(grande, Math.round(((vista ?? 0) - 160) / 2))) : telefono;
+  const vista = useAltoDeLaVista() ?? 500;
+  return esCompu ? Math.max(RADIO_MINIMO, Math.min(grande, Math.floor((vista - FUERA_DEL_ARO - alrededor) / 2))) : telefono;
 }
 
 /** Un dibujo que necesita saber su ancho. */
@@ -122,8 +127,8 @@ function ConAncho({ children }: { children: (ancho: number) => ReactNode }) {
 
 function LaDecision({ token, area, r, informe, dias, irALaLetra, junto }: LoDeLaRevision) {
   const compu = useEsCompu();
-  const tope = useRadio(124, 190, 270);
   const marcas = marcasDelInforme(informe, r.period);
+  const tope = useRadio(124, 270, altoAlrededorDelPeriodo(marcas.length > 0));
   const registro = dias ? diasConRegistro(area, r.period, dias) : null;
   return (
     <DosLados
@@ -150,8 +155,8 @@ function LaDecision({ token, area, r, informe, dias, irALaLetra, junto }: LoDeLa
           <Texto clase="lectura">{loQueMiro(r)}</Texto>
           {registro ? (
             <Texto clase="lectura" color="tenue">
-              <Texto clase="nombre">{registro.deCuantos === null ? `${registro.cuantos}` : `${registro.cuantos} de ${registro.deCuantos} días`}</Texto>
-              {` ${registro.texto}.`}
+              {registro.cuenta === null ? null : <Texto clase="nombre">{registro.cuenta}</Texto>}
+              {`${registro.cuenta === null ? '' : ' '}${registro.texto}.`}
             </Texto>
           ) : null}
           {marcas.length > 0 ? (
@@ -374,7 +379,7 @@ function LaRuta({ pasos }: { pasos: readonly PasoDeLaRuta[] }) {
 
 function LaProxima({ r, informe, hoy, junto }: LoDeLaRevision) {
   const compu = useEsCompu();
-  const tope = useRadio(112, 170, 240);
+  const tope = useRadio(112, 240, ALTO_ALREDEDOR_DE_LA_ESPERA);
   const [imagenes, setImagenes] = useState(false);
   const proxima = proximaRevision(r, hoy);
   const cierra = r.result === 'FINALIZE';

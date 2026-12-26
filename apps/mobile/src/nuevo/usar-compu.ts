@@ -1,6 +1,7 @@
 /** La ventana, para las piezas que cambian de lugar en una computadora. Las reglas están en `compu.ts`. */
+import { useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { entranTresColumnas, esCompu } from './compu';
+import { aireAlCostado, entranTresColumnas, esCompu, type FormaDeLaPantalla } from './compu';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
 
 export const useEsCompu = (): boolean => esCompu(useWindowDimensions().width);
@@ -19,4 +20,28 @@ export function useConCostado(): boolean {
   const compu = useEsCompu();
   const sesion = useMarcoDeLaSesion();
   return compu && !sesion?.datos.pie;
+}
+
+/** La forma de la pantalla que está a la vista. La dice el contenido (`ancho.tsx`); la usan la cabecera y el pie, que van aparte. */
+let vigente: FormaDeLaPantalla = 'una';
+const oyentes = new Set<() => void>();
+export function publicarLaForma(forma: FormaDeLaPantalla): void {
+  if (forma === vigente) return;
+  vigente = forma;
+  for (const o of [...oyentes]) o();
+}
+const suscribir = (o: () => void) => {
+  oyentes.add(o);
+  return () => {
+    oyentes.delete(o);
+  };
+};
+const leer = (): FormaDeLaPantalla => vigente;
+
+/** Cuánto se corren la cabecera y el pie para empezar en la misma línea que el contenido. */
+export function useAireAlCostado(): number {
+  const { width } = useWindowDimensions();
+  const conCostado = useConCostado();
+  const forma = useSyncExternalStore(suscribir, leer, leer);
+  return aireAlCostado({ ancho: width, conCostado, forma });
 }
