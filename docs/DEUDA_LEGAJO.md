@@ -12676,6 +12676,9 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 - **La app instalada** valida las repeticiones con una forma cerrada. A quien no declara `training-timed-sets-1`, esa serie le llega sin
   repeticiones y con el tiempo al principio de la nota, que ya muestra. El plan no se retiene.
 
+- **La app de la versión de la tesis** entiende el tiempo en sus reglas (lo lee y registra la duración), pero todavía no declara la capacidad: lo
+  sigue viendo en la nota. La muestra con su reloj la app nueva, en su rama.
+
 **La base no cambia:** el plan se guarda como contenido de su versión. Los planes de antes quedan igual.
 **Queda pendiente:** las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
 
