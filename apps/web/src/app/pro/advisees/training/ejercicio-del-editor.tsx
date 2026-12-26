@@ -30,6 +30,7 @@ import {
   cuentaDeSeries,
   celdaDeObjetivoDelEditor,
   ejercicioPlegadoDelEditor,
+  laIntensidadEstaCubierta,
   lasSeriesEfectivasTienenSuRir,
   esLoQueTieneLaCelda,
   leerDescanso,
@@ -462,7 +463,7 @@ export function EjercicioDelEditor({
   const atadura: AtaduraDelPorcentaje | null = conUnoRM ? { vigente: vigenteDeLosDatos(unoRM.datos), leido: unoRM.estado === 'listo', redondeo } : null;
   // Revisión adversaria (DL-197): el que hereda la intensidad del plan sin objetivo todavía se guarda sin criterio (así lo
   // lee la persona): plegado, se dice que falta el objetivo, como en uno con su criterio propio.
-  const avisosDelPlegado = !p.intensity && criterioEfectivo !== null && !(criterioEfectivo === 'RIR' && lasSeriesEfectivasTienenSuRir(p)) ? [E9.faltaElObjetivoHeredado, ...plegado.avisos] : plegado.avisos;
+  const avisosDelPlegado = !p.intensity && criterioEfectivo !== null && !laIntensidadEstaCubierta(p, criterioEfectivo) ? [E9.faltaElObjetivoHeredado, ...plegado.avisos] : plegado.avisos;
   // Tocar el aviso «Falta el objetivo de intensidad» abre el ejercicio y lleva el foco al «Común» de la planilla (RP-19: el
   // campo ya está en su lugar; el foco no mueve nada).
   const pedirElFocoDelComun = useRef(false);
@@ -1068,8 +1069,9 @@ function SeriesDelEjercicio({
   // el RIR propio en todas, el «Común» vacío no es una falta. Se marca el «Común» y las series que no tienen.
   const hayEfectivas = p.sets.some((s) => !esDeCalentamiento(s));
   const comunVacio = !(p.intensity && (p.intensity.criterion as Criterio) === criterio && valido(p.intensity.target.value));
-  const faltaElComun = (conRir || conPorcentaje) && hayEfectivas && comunVacio && !(conRir && lasSeriesEfectivasTienenSuRir(p));
-  const faltaEnLaSerie = (n: number): boolean => faltaElComun && conRir && !esDeCalentamiento(p.sets[n]!) && !valido(p.sets[n]!.rir);
+  // DL-263: a una serie por tiempo no se le pide, salvo que el ejercicio tenga su propio criterio a medio escribir.
+  const faltaElComun = (conRir || conPorcentaje) && hayEfectivas && comunVacio && !(conRir && lasSeriesEfectivasTienenSuRir(p)) && !(!p.intensity && criterio !== null && laIntensidadEstaCubierta(p, criterio));
+  const faltaEnLaSerie = (n: number): boolean => faltaElComun && conRir && !esDeCalentamiento(p.sets[n]!) && !esPorTiempo(p.sets[n]!.repetitions) && !valido(p.sets[n]!.rir);
   const textoDelAviso = avisoDeLaIntensidad ?? textoDeLoQueNoSeEntiende(queNoSeEntiende) ?? (faltaElComun ? COPY_SERIES.faltaElObjetivo(nombreDeLaIntensidadDelCriterio(conRir, esfuerzo)) : null);
   // F14: el colSpan real (con `table-layout: fixed`, 99 desarmaba las columnas) y los anchos por clase, en el colgroup.
   const columnas = 7 + (criterio ? 1 : 0);
@@ -1124,7 +1126,7 @@ function SeriesDelEjercicio({
               <span className="visualmente-oculto"> {PL.generalDetalle}</span>
             </th>
             <td />
-            <td data-etiqueta="Repeticiones">
+            <td data-etiqueta="Reps o tiempo">
               <span className="nota" aria-hidden="true">
                 —
               </span>
@@ -1206,7 +1208,7 @@ function SeriesDelEjercicio({
                     <input type="checkbox" className="casilla-de-be" id={`${id}-serie-${n}-calentamiento`} checked={esDeCalentamiento(s)} onChange={() => marcarCalentamiento(n)} aria-label={`${COPY_SELECCION.aproximacion} (${rotulos[n]!.largo})`} data-marcar-calentamiento={n + 1} />
                   </label>
                 </td>
-                <td data-etiqueta="Repeticiones">
+                <td data-etiqueta="Reps o tiempo">
                   <CeldaDeRepeticiones id={`${id}-serie-${n}`} rotulo={`${rotulos[n]!.largo}: repeticiones (un número o un rango, 8-12) o tiempo (40 s)`} valor={s.repetitions} onCambiar={(r) => cambiarLaSerie(n, (x) => ({ ...x, repetitions: r }))} aviso={aviso} />
                 </td>
                 <td data-etiqueta={`${COPY_SERIES.carga} (${unidad})`}>
@@ -1621,7 +1623,8 @@ const COPY_SELECCION = {
   grupoEfectivas: 'Efectivas',
   todas: 'Elegir todas',
   ningunaDeNuevo: 'Ninguna',
-  repeticiones: 'Repeticiones',
+  // DL-263: el casillero recibe las dos cosas, y se tiene que ver sin abrir ninguna ayuda.
+  repeticiones: 'Reps o tiempo',
   escribirEn: (n: number) => (n === 1 ? 'Escribir en 1 serie' : `Escribir en ${n} series`),
   listo: 'Listo',
   repeticionesNoSeEntienden: 'No se entiende: va un número, un rango como 8-12 o un tiempo como 40 s.',

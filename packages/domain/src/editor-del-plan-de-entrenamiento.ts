@@ -199,6 +199,15 @@ export function lasSeriesEfectivasTienenSuRir(p: Pick<EjercicioDelEditor, 'sets'
 }
 
 /**
+ * DL-263: si a un ejercicio que toma la intensidad del plan no le falta ninguna. A una serie por tiempo no se le pide (lo que
+ * la define es cuánto se sostiene); a las demás, con RIR, les alcanza con el suyo. Sin series efectivas, `false`.
+ */
+export function laIntensidadEstaCubierta(p: Pick<EjercicioDelEditor, 'sets'>, criterio: 'RIR' | 'PERCENT_RM'): boolean {
+  const efectivas = p.sets.filter((x) => x.setKind !== 'WARM_UP');
+  return efectivas.length > 0 && efectivas.every((x) => esPorTiempo(x.repetitions) || (criterio === 'RIR' && tieneSuRir(x)));
+}
+
+/**
  * El contrato guarda un criterio con su objetivo común; si ninguna serie efectiva lo toma (todas traen su RIR), el común es un
  * dato que no usa nadie, pero el contrato lo pide. Al mandar, queda el RIR de la primera serie efectiva: no cambia el objetivo
  * de ninguna serie (cada una usa el suyo). Lo demás viaja tal cual.

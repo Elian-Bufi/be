@@ -201,7 +201,8 @@ export interface OpcionesDelRenglon {
 function repeticionesUnaPorUna(efectivas: readonly { readonly target: { readonly repetitions: LoQueSeHace | null } }[]): string {
   const cifras = efectivas.map((s) => s.target.repetitions);
   if (cifras.every((r) => r && 'value' in r)) return cifras.map((r) => numero((r as { value: number }).value, 0)).join('-');
-  return cifras.map((r) => (!r ? '—' : esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? numero(r.value, 0) : `${numero(r.min, 0)}–${numero(r.max, 0)}`)).join(' / ');
+  const conTiempo = cifras.some((r) => esPorTiempo(r));
+  return cifras.map((r) => (!r ? '—' : esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? numero(r.value, 0) + (conTiempo ? ' rep.' : '') : `${numero(r.min, 0)}–${numero(r.max, 0)}`)).join(' / ');
 }
 
 export function renglonDelEjercicio(
@@ -231,8 +232,10 @@ export function renglonDelEjercicio(
   else {
     partes.push(cantidadDeSeries(cuantas));
     if (!todasIguales(repeticiones)) {
-      if (opciones.delProfesional) partes.push(`repeticiones ${repeticionesUnaPorUna(efectivas)}`);
-      else porSerie.push('repeticiones');
+      // DL-263: con alguna serie por tiempo, cada valor ya dice su unidad («40 s / 30 s»).
+      const conTiempo = efectivas.some((s) => esPorTiempo(s.target.repetitions));
+      if (opciones.delProfesional) partes.push(`${conTiempo ? '' : 'repeticiones '}${repeticionesUnaPorUna(efectivas)}`);
+      else porSerie.push(efectivas.every((s) => esPorTiempo(s.target.repetitions)) ? 'tiempo' : 'repeticiones');
     }
     else partes.push(repeticiones[0] ?? COPY_ENTRENAMIENTO.sinRepeticionesFijadas);
   }

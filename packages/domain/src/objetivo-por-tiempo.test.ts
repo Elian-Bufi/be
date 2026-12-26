@@ -5,10 +5,12 @@ import {
   duracionEstimadaDeLaSesion,
   duracionEstimadaEnPalabras,
   escribirPrescripcion,
+  laIntensidadEstaCubierta,
   leerPrescripcion,
   leerTiempoDeLaSerie,
   referenciaDeSerie,
   relacionDeRepeticiones,
+  renglonDelEjercicio,
   RepeticionesPrescriptasSchema,
   seriesPlanificadas,
   textoDeRepeticiones,
@@ -68,6 +70,24 @@ test('TEST-STP-005: se lee «40 s» donde iban las repeticiones, y no se compara
   assert.deepEqual(seriesPlanificadas({ sets: [s(1, 60), s(2, 45)] }), ['Serie 1: 1 min', 'Serie 2: 45 s']);
   assert.equal(referenciaDeSerie(s(1, 40)), '40 s indicados');
   assert.equal(relacionDeRepeticiones({ seconds: 40 }, 12), 'SIN_OBJETIVO');
+});
+
+test('TEST-STP-008: el renglón del ejercicio y la intensidad que no hace falta en una serie por tiempo', () => {
+  const s = (setIndex: number, repetitions: { seconds: number } | { value: number }) => ({ setIndex, note: null, setKind: 'WORKING' as const, target: { repetitions, rir: null, suggestedLoad: null, restSeconds: 60 } });
+  const linea = (xs: ({ seconds: number } | { value: number })[], delProfesional: boolean) => renglonDelEjercicio({ sets: xs.map((x, i) => s(i + 1, x)), intensity: null } as never, 'RIR', { delProfesional });
+  assert.match(linea([{ seconds: 40 }, { seconds: 40 }], true), /^2 × 40 s · /);
+  assert.match(linea([{ seconds: 40 }, { seconds: 30 }], true), /^2 series · 40 s \/ 30 s · /);
+  assert.match(linea([{ seconds: 40 }, { value: 10 }], true), /^2 series · 40 s \/ 10 rep\. · /);
+  assert.match(linea([{ value: 10 }, { value: 8 }], true), /^2 series · repeticiones 10-8 · /);
+  assert.match(linea([{ seconds: 40 }, { seconds: 30 }], false), /tiempo por serie/);
+
+  const sets = (...xs: { repetitions: { seconds: number } | { value: number }; rir?: number; setKind?: 'WARM_UP' }[]) => ({ sets: xs });
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 40 } }), 'RIR'), true);
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 40 } }), 'PERCENT_RM'), true);
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 40 } }, { repetitions: { value: 8 } }), 'RIR'), false);
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 40 } }, { repetitions: { value: 8 }, rir: 2 }), 'RIR'), true);
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { value: 8 }, rir: 2 }), 'PERCENT_RM'), false);
+  assert.equal(laIntensidadEstaCubierta(sets({ repetitions: { seconds: 20 }, setKind: 'WARM_UP' }), 'RIR'), false);
 });
 
 test('TEST-STP-006: pasar un ejercicio de repeticiones a tiempo avisa que la carga era para otra cosa, y conserva la nota', () => {
