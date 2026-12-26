@@ -34,6 +34,8 @@ export interface LoLeido {
   /** Cada toma con fotos de esos días, y de qué chequeo. */
   readonly conFotos: ReadonlyMap<string, ChequeoDelComparador>;
   readonly figura: SexoDeLaLamina;
+  /** Si algo dice cuál es su figura. Si no, la que se ve es la última que se usó en este navegador, o la de la lámina. */
+  readonly figuraSabida: boolean;
   readonly alElegirFigura: (sexo: SexoDeLaLamina) => void;
   /** Abre la mesa de la lámina. `null`: con la última toma. */
   readonly armarLaLamina: (toma: string | null) => void;
@@ -70,7 +72,7 @@ export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
   return { figura: sabida ?? antes ?? FIGURA_POR_OMISION, sabida, elegir };
 }
 
-export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, zona: string): Omit<LoLeido, 'figura' | 'alElegirFigura' | 'armarLaLamina' | 'releer'> | null {
+export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, zona: string): Omit<LoLeido, 'figura' | 'figuraSabida' | 'alElegirFigura' | 'armarLaLamina' | 'releer'> | null {
   const deLasTomas = useMemo(() => {
     if (!medido) return null;
     const tomas = lasTomas(medido.tomas, zona);

@@ -230,52 +230,55 @@ function Uniones({ de, a, desde, hasta, y }: { de: ReturnType<typeof apiladas>; 
 export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: readonly Reparto[]; mirada: string; alElegir: (toma: string) => void }) {
   const { hoy } = useFicha();
   return (
-    <Corre nombre="La tabla de la composición de cada toma">
-      <table className="be-calculos-tabla">
-        <caption className="visualmente-oculto">De qué está hecho el peso en cada toma, y cuánto cambió cada parte desde la toma anterior.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Toma</th>
-            <th scope="col">Peso</th>
-            <th scope="col">Grasa</th>
-            <th scope="col">Músculo</th>
-            <th scope="col">Resto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...repartos.entries()].reverse().map(([i, r]) => {
-            const antes = i > 0 ? repartos[i - 1]! : null;
-            const resta = (a: number | undefined, b: number | undefined): number | null => (antes && antes.toma.protocolo === r.toma.protocolo && a !== undefined && b !== undefined ? Math.round((b - a) * 10) / 10 : null);
-            return (
-              <tr key={r.toma.id} data-elegida={r.toma.id === mirada ? '' : undefined}>
-                <th scope="row">
-                  <button type="button" className="be-antropo-fecha" aria-pressed={r.toma.id === mirada} onClick={() => alElegir(r.toma.id)}>
-                    {cuandoFue(r.toma, hoy)}
-                  </button>
-                </th>
-                <td>
-                  {kilos(r.peso)}
-                  <Cambio cuanto={resta(antes?.peso, r.peso)} />
-                </td>
-                {(['grasa', 'musculo', 'resto'] as const).map((clave) => {
-                  const suya = clave === 'resto' && !r.musculo ? null : r[clave];
-                  return suya ? (
-                    <td key={clave}>
-                      {kilos(suya.kg)} <small>{porcentajeEnPalabras(suya.parte)}</small>
-                      <Cambio cuanto={clave === 'resto' && !antes?.musculo ? null : resta(antes?.[clave]?.kg, suya.kg)} />
-                    </td>
-                  ) : (
-                    <td key={clave} data-falta="">
-                      <small>sin dato</small>
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </Corre>
+    // Su propia caja: en pantalla angosta las columnas se miden contra ella (calculos.css).
+    <div className="be-calculos-corre">
+      <Corre nombre="La tabla de la composición de cada toma" pista="Hay más columnas: corré la tabla de costado.">
+        <table className="be-calculos-tabla">
+          <caption className="visualmente-oculto">De qué está hecho el peso en cada toma, y cuánto cambió cada parte desde la toma anterior.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Toma</th>
+              <th scope="col">Peso</th>
+              <th scope="col">Grasa</th>
+              <th scope="col">Músculo</th>
+              <th scope="col">Resto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...repartos.entries()].reverse().map(([i, r]) => {
+              const antes = i > 0 ? repartos[i - 1]! : null;
+              const resta = (a: number | undefined, b: number | undefined): number | null => (antes && antes.toma.protocolo === r.toma.protocolo && a !== undefined && b !== undefined ? Math.round((b - a) * 10) / 10 : null);
+              return (
+                <tr key={r.toma.id} data-elegida={r.toma.id === mirada ? '' : undefined}>
+                  <th scope="row">
+                    <button type="button" className="be-antropo-fecha" aria-pressed={r.toma.id === mirada} onClick={() => alElegir(r.toma.id)}>
+                      {cuandoFue(r.toma, hoy)}
+                    </button>
+                  </th>
+                  <td>
+                    {kilos(r.peso)}
+                    <Cambio cuanto={resta(antes?.peso, r.peso)} />
+                  </td>
+                  {(['grasa', 'musculo', 'resto'] as const).map((clave) => {
+                    const suya = clave === 'resto' && !r.musculo ? null : r[clave];
+                    return suya ? (
+                      <td key={clave}>
+                        {kilos(suya.kg)} <small>{porcentajeEnPalabras(suya.parte)}</small>
+                        <Cambio cuanto={clave === 'resto' && !antes?.musculo ? null : resta(antes?.[clave]?.kg, suya.kg)} />
+                      </td>
+                    ) : (
+                      <td key={clave} data-falta="">
+                        <small>sin dato</small>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Corre>
+    </div>
   );
 }
 const Cambio = ({ cuanto }: { cuanto: number | null }) => (cuanto === null ? null : <small className="be-calculos-tabla__cambio">{enKilos(cuanto)}</small>);

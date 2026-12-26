@@ -1013,6 +1013,36 @@
 }
 
 @media (max-width: 34em) {
+  /* La tabla de cada toma no entra: la fecha queda fija y al lado entran dos columnas justas. Así ningún número queda cortado al medio,
+     que se leería como otro; abajo se dice que hay más. */
+  .be-calculos-corre {
+    container-type: inline-size;
+  }
+
+  .be-calculos-tabla :is(th, td) {
+    min-width: 4.875rem;
+    min-width: calc((100cqi - 7.75rem) / 2);
+    padding-inline: 0.5rem;
+  }
+
+  .be-calculos-tabla :is(th, td):first-child {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    width: 7.75rem;
+    min-width: 7.75rem;
+    max-width: 7.75rem;
+    background: var(--fondo);
+  }
+
+  .be-calculos-tabla tr[data-elegida] > :first-child {
+    background: linear-gradient(var(--be-velo), var(--be-velo)), var(--fondo);
+  }
+
+  .be-calculos-tabla td > small:first-of-type {
+    display: block;
+  }
+
   .be-calculos-segun > li {
     grid-template-columns: minmax(0, 1fr) 4rem 5.5rem;
     padding-block: 0.375rem;

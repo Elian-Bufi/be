@@ -82,7 +82,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
   const { vista } = mira.filtros;
   // Las fotos no dependen de las tomas: se ven aunque no haya ninguna, o aunque no se hayan podido leer.
   if (vista === 'fotos') {
-    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido } : null;
+    const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, figuraSabida: sabida !== null, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido } : null;
     return (
       <div className="be-antropo">
         <LaFiguraSabida.Provider value={sabida}>
@@ -104,7 +104,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     );
   }
   if (!ordenado) return <QueViene />;
-  const leido: LoLeido = { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido };
+  const leido: LoLeido = { ...ordenado, figura, figuraSabida: sabida !== null, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido };
   const abierta = mira.abierto;
   return (
     <div className="be-antropo">

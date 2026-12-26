@@ -17,7 +17,7 @@ import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api'
 import { ClavesPorPedido } from '../../../lib/clave-de-intento';
 import { esIncierto, mensajeDeFallo } from '../../../lib/intento';
 import { motivoDelRechazo } from '../../pro/advisees/anthropometry/rechazos-de-antropometria';
-import { esLoMismo, type Contenido } from '../personas/ficha/antropometria/mesa';
+import { esLoMismo, queAparecio, type Contenido } from '../personas/ficha/antropometria/mesa';
 import { seguirEnSuHistoria, type Seguidos } from './calculos';
 import type { Terminada } from './estante';
 import { conLaDuda, esDeLaApi, insistir, useGuardar } from './guardar';
@@ -113,7 +113,9 @@ async function guardarla(token: string, personaId: string, version: EvaluacionAn
     const mandado = enDuda.get(personaId);
     enDuda.delete(personaId);
     // La que aparece es la de acá solo si tiene lo que se mandó a crear. Otra se empezó desde otro lado: no se pisa, elige quien carga.
-    if (hay.empezada && !(mandado && esLoMismo(hay.empezada, mandado))) return esLoMismo(hay.empezada, c) ? { guardada: hay.empezada } : { alla: hay.empezada };
+    const aparecio = queAparecio(hay.empezada, mandado ?? null, c);
+    if (hay.empezada && aparecio === 'ya-guardada') return { guardada: hay.empezada };
+    if (hay.empezada && aparecio === 'de-otro-lado') return { alla: hay.empezada };
     tenia = hay.empezada;
   }
   if (tenia) {

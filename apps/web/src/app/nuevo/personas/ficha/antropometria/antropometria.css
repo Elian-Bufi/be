@@ -384,6 +384,14 @@
   min-height: 27rem;
 }
 
+/* El selector de figura con su aviso, cuando no se sabe cuál es la de la persona. */
+.be-quefigura {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+}
+
 .be-antropo-viene__cual,
 .be-antropo-viene__pie {
   display: flex;

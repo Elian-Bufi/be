@@ -84,7 +84,7 @@ export function DatosDeLaToma({ mesa, leido, diasConToma, error, alUsar, alCerra
           <Campo etiqueta={COPY_ANTROPOMETRIA.contextoDeLaToma} opcional ayuda="Algo que ayude a leerla después: en ayunas, después de entrenar." valor={contexto} alCambiar={setContexto} maximo={LARGO_DEL_CONTEXTO} renglones={2} />
           <div className="be-tomanueva-datos__uno">
             <span aria-hidden="true">Con qué figura se mira</span>
-            <QueFigura sexo={leido.figura} alElegir={leido.alElegirFigura} />
+            <QueFigura sexo={leido.figura} sabida={leido.figuraSabida} alElegir={leido.alElegirFigura} />
           </div>
         </div>
       </form>

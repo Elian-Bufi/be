@@ -20,7 +20,7 @@ import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function EnElCuerpo({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
   const { hoy } = useFicha();
-  const { tomas, medidas, figura, alElegirFigura } = leido;
+  const { tomas, medidas, figura, figuraSabida, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
   const cual = (id: string | null): Toma | undefined => tomas.find((t) => t.id === id);
   // Una toma solo de peso no tiene nada que mostrar acá: se puede elegir, y no es la que abre.
@@ -56,7 +56,7 @@ export function EnElCuerpo({ leido, mira }: { leido: LoLeido; mira: QueSeMira })
               alElegir={(v) => filtrar((f) => ({ ...f, familia: v, medida: null }))}
             />
           ) : null}
-          <QueFigura sexo={figura} alElegir={alElegirFigura} />
+          <QueFigura sexo={figura} sabida={figuraSabida} alElegir={alElegirFigura} />
         </div>
         <FiguraConMedidas
           sexo={figura}

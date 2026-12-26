@@ -179,7 +179,7 @@ export function Lamina({ leido, arma }: { leido: LoLeido; arma: LoQueSeArma }) {
                     />
                   </Opcion>
                   <Opcion nombre="Figura">
-                    <QueFigura sexo={leido.figura} alElegir={leido.alElegirFigura} />
+                    <QueFigura sexo={leido.figura} sabida={leido.figuraSabida} alElegir={leido.alElegirFigura} />
                   </Opcion>
                 </>
               ) : null}

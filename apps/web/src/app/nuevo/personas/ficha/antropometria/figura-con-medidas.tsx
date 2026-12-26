@@ -14,6 +14,10 @@ import { conVariables } from '../../../piezas/variables';
 import { conRotulos, mitades } from './figura';
 import { conUnidad, enPalabras, enSuFamilia, laResta, type Par } from './lectura';
 
+export const FIGURA_SIN_ELEGIR: Readonly<Record<SexoDeLaLamina, string>> = {
+  HOMBRE: 'No sabemos cuál es la suya: se ve la de hombre. Elegila.',
+  MUJER: 'No sabemos cuál es la suya: se ve la de mujer. Elegila.',
+};
 export const LA_FIGURA_ES = 'La figura no cambia con las medidas: dice dónde se midió, no cómo es el cuerpo de nadie.';
 
 export interface EnLaFigura {
@@ -92,8 +96,8 @@ export function FiguraConMedidas({ sexo, medidas, elegida, alElegir }: { sexo: S
 }
 
 /** Con qué figura se mira. Es solo eso: no cambia ningún número ni queda guardada en la persona. */
-export function QueFigura({ sexo, alElegir }: { sexo: SexoDeLaLamina; alElegir: (sexo: SexoDeLaLamina) => void }) {
-  return (
+export function QueFigura({ sexo, sabida, alElegir }: { sexo: SexoDeLaLamina; /** Si algo dice cuál es la de esta persona: lo eligió quien mira, lo dijo ella o sale de sus cálculos. */ sabida: boolean; alElegir: (sexo: SexoDeLaLamina) => void }) {
+  const selector = (
     <Segmento
       etiqueta="Con qué figura se mira"
       valor={sexo}
@@ -103,5 +107,15 @@ export function QueFigura({ sexo, alElegir }: { sexo: SexoDeLaLamina; alElegir: 
       ]}
       alElegir={alElegir}
     />
+  );
+  if (sabida) return selector;
+  // Sin saberlo se muestra una, y se dice: así también sale en la lámina que se manda.
+  return (
+    <span className="be-quefigura">
+      {selector}
+      <small className="be-nota" role="note">
+        {FIGURA_SIN_ELEGIR[sexo]}
+      </small>
+    </span>
   );
 }

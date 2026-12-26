@@ -401,6 +401,21 @@ export function esLoMismo(guardada: Guardada, c: Contenido): boolean {
   );
 }
 
+/**
+ * Tras un corte al crear, se vuelve a preguntar y aparece (o no) una toma empezada: de quién es. La respuesta se había perdido, así que
+ * no se sabe si la de acá llegó.
+ * - `ninguna`: no llegó nada; se crea.
+ * - `la-de-aca`: tiene lo que se mandó a crear; se sigue sobre esa, aunque acá ya se haya escrito algo más.
+ * - `ya-guardada`: no es la que se mandó, pero dice lo mismo que hay acá ahora: está guardada.
+ * - `de-otro-lado`: es otra; no se pisa, elige quien carga.
+ */
+export type QueAparecio = 'ninguna' | 'la-de-aca' | 'ya-guardada' | 'de-otro-lado';
+export function queAparecio(alla: Guardada | null, mandado: Contenido | null, deAca: Contenido): QueAparecio {
+  if (!alla) return 'ninguna';
+  if (mandado && esLoMismo(alla, mandado)) return 'la-de-aca';
+  return esLoMismo(alla, deAca) ? 'ya-guardada' : 'de-otro-lado';
+}
+
 /** Lo que se empezó y no se registró, de vuelta en la mesa. De cada medida viene el valor que se guardó. */
 export function desdeLoGuardado(guardada: Guardada, nueva: LoDeLaMesa, admiteDe: (protocolo: string) => readonly MetricaDelProtocolo[], zona: string): LoDeLaMesa {
   const primera = guardada.measurements[0];

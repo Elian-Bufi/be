@@ -238,9 +238,25 @@ test('la unidad que se eligió para lo que todavía no se midió se conserva', (
 });
 
 test('tras un corte al crear, una toma empezada desde otro lado no se pisa', async () => {
+  const contenido = (medidas, cambio = {}) => ({ occurredAt: '2026-12-25T17:30:00.000Z', specificationVersionId: 'p1', source: { type: 'DIRECT_CAPTURE' }, directMeasurements: medidas.map(([metricCode, value, unit]) => ({ metricCode, value, unit })), professionalNotes: null, ...cambio });
+  const mandado = contenido([['peso', 63.5, 'kg']]);
+  // No apareció ninguna: la que se mandó no llegó, se crea.
+  assert.equal(M.queAparecio(null, mandado, mandado), 'ninguna');
+  // Apareció la que se mandó: es la de acá, y se sigue sobre esa aunque después se haya escrito algo más.
+  assert.equal(M.queAparecio(guardada([['peso', 63.5, 'kg']]), mandado, mandado), 'la-de-aca');
+  assert.equal(M.queAparecio(guardada([['peso', 63.5, 'kg']]), mandado, contenido([['peso', 63.5, 'kg'], ['talla', 166, 'cm']])), 'la-de-aca');
+  // Apareció otra, distinta de lo que se mandó y de lo que hay acá: es de otro lado y no se pisa.
+  assert.equal(M.queAparecio(guardada([['peso', 70, 'kg']]), mandado, mandado), 'de-otro-lado');
+  assert.equal(M.queAparecio(guardada([['peso', 63.5, 'kg']], { context: 'En ayunas' }), mandado, mandado), 'de-otro-lado', 'la nota también cuenta');
+  // Apareció otra que no es la que se mandó, pero dice lo mismo que hay acá ahora: ya está guardada.
+  const ahora = contenido([['peso', 63.5, 'kg'], ['talla', 166, 'cm']]);
+  assert.equal(M.queAparecio(guardada([['peso', 63.5, 'kg'], ['talla', 166, 'cm']]), mandado, ahora), 'ya-guardada');
+  // Sin saber qué se mandó, ninguna se toma por propia.
+  assert.equal(M.queAparecio(guardada([['peso', 63.5, 'kg']]), null, contenido([['peso', 70, 'kg']])), 'de-otro-lado');
+
   const { readFile } = await import('node:fs/promises');
   const codigo = await readFile(new URL('../src/app/nuevo/datos/toma-nueva.ts', import.meta.url), 'utf8');
-  // Se guarda con qué se mandó a crear, y la que aparece se toma como propia solo si tiene eso mismo.
+  // Se guarda con qué se mandó a crear, y es eso lo que decide.
   assert.match(codigo, /enDuda\.set\(personaId, c\)/);
-  assert.match(codigo, /if \(hay\.empezada && !\(mandado && esLoMismo\(hay\.empezada, mandado\)\)\) return esLoMismo\(hay\.empezada, c\) \? \{ guardada: hay\.empezada \} : \{ alla: hay\.empezada \};/);
+  assert.match(codigo, /queAparecio\(hay\.empezada, mandado \?\? null, c\)/);
 });

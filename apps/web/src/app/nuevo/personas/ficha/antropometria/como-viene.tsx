@@ -20,7 +20,7 @@ import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
   const { hoy } = useFicha();
-  const { conFotos, figura, alElegirFigura } = leido;
+  const { conFotos, figura, figuraSabida, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
   const { desde, hasta } = elTiempo(leido.tomas, filtros);
   const tomas = useMemo(() => leido.tomas.filter((t) => enElTiempo({ desde, hasta }, t.dia)), [leido.tomas, desde, hasta]);
@@ -94,7 +94,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
               <strong>{cuandoFue(enElCuerpo, hoy)}</strong>
               {enElCuerpo.id !== contra.id ? <span className="be-nota"> comparada con el {cuandoFue(contra, hoy)}</span> : null}
             </p>
-            <QueFigura sexo={figura} alElegir={alElegirFigura} />
+            <QueFigura sexo={figura} sabida={figuraSabida} alElegir={alElegirFigura} />
           </div>
           <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, contra.id, enElCuerpo.id), hoy)} />
           <div className="be-antropo-viene__pie">

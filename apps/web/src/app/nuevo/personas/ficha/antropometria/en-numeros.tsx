@@ -30,19 +30,30 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
     if (!suya || !caja) return;
     /** Cuánto falta para el final: medir de nuevo no mueve a quien ya se corrió. */
     let faltaba = 0;
+    /** Hasta que alguien la corre, la tabla elige dónde empezar. `puesto` es adónde la dejó, para no tomarlo por un gesto de la persona. */
+    let corrida = false;
+    let puesto = -1;
     const acomodar = () => {
       suya.style.removeProperty('--una-toma');
       const ancho = (th: Element | null | undefined): number => th?.getBoundingClientRect().width ?? 0;
       const delCambio = suya.querySelector('thead .be-antropo-tabla__cambio');
       const pegado = delCambio !== null && getComputedStyle(delCambio).position === 'sticky';
+      let entran = Infinity;
       if (caja.scrollWidth > caja.clientWidth + 1) {
         const libre = caja.clientWidth - ancho(suya.querySelector('thead th')) - (pegado ? ancho(delCambio) : 0);
         const laMasAncha = Math.max(...[...suya.querySelectorAll('thead [data-toma]'), ...(pegado ? [] : [delCambio])].map(ancho));
-        suya.style.setProperty('--una-toma', `${libre / Math.max(1, Math.floor(libre / laMasAncha))}px`);
+        entran = Math.max(1, Math.floor(libre / laMasAncha));
+        suya.style.setProperty('--una-toma', `${libre / entran}px`);
       }
+      // Si entra una sola columna y el cambio no queda fijo al costado, se empieza por el valor de la última toma: el cambio solo, sin su
+      // número, no dice nada.
+      if (!corrida) faltaba = entran === 1 && delCambio !== null && !pegado ? ancho(delCambio) : 0;
       caja.scrollLeft = caja.scrollWidth - caja.clientWidth - faltaba;
+      puesto = caja.scrollLeft;
     };
     const alCorrer = () => {
+      if (Math.abs(caja.scrollLeft - puesto) < 1) return;
+      corrida = true;
       faltaba = caja.scrollWidth - caja.clientWidth - caja.scrollLeft;
     };
     acomodar();
@@ -64,7 +75,7 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
   const hay = { corregidas: medidas.some((m) => m.puntos.some((p) => p.corregido)), deOtraManera: medidas.some((m) => m.deOtraManera.length > 0), reportadas: medidas.some((m) => m.puntos.some((p) => p.reportado)) };
   return (
     <>
-      <Corre nombre="La tabla de sus tomas">
+      <Corre nombre="La tabla de sus tomas" pista="Hay más tomas: corré la tabla de costado.">
         <table ref={tabla} className="be-antropo-tabla" data-una={seCompara ? undefined : ''}>
           <caption className="visualmente-oculto">Cada medida en cada toma.{seCompara ? ' En la última columna, cuánto cambió desde la primera.' : ''}</caption>
           <thead>

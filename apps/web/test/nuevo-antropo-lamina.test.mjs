@@ -135,3 +135,17 @@ test('el dibujo es el de siempre, y ningún enlace lleva ya a armarla en la vers
     assert.doesNotMatch(leer(archivo), /SE_ABRE_EN_LA_ANTERIOR/, archivo);
   }
 });
+
+test('el rótulo de una línea del eje dice dónde está la línea', async () => {
+  const { marcaDelEje } = await import('../src/app/pro/advisees/anthropometry/marca-del-eje.ts');
+  // Cintura sobre talla: el eje va de 0,21 a 0,63 y el punto de 0,42 cae sobre la línea del medio.
+  assert.deepEqual([0.21, 0.42, 0.63].map((v) => marcaDelEje(v, 0.42)), ['0,21', '0,42', '0,63']);
+  // Pliegues desde cero: la línea del medio está en 12,5 y en 7,5, no en 13 ni en 8.
+  assert.deepEqual([0, 12.5, 25].map((v) => marcaDelEje(v, 25)), ['0', '12,5', '25']);
+  assert.equal(marcaDelEje(7.5, 15), '7,5');
+  // Lo que ya es redondo no gana decimales, y lo que casi lo es (menos de un 1 % del alto) tampoco.
+  assert.deepEqual([60, 80, 100].map((v) => marcaDelEje(v, 40)), ['60', '80', '100']);
+  assert.equal(marcaDelEje(75.3, 40), '75');
+  assert.equal(marcaDelEje(75.36, 5), '75,4');
+  assert.equal(marcaDelEje(75.3361, 1.2), '75,34', 'nunca más de dos');
+});
