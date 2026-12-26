@@ -149,7 +149,7 @@ export function LaBitacora({ leido, mirando, alAbrir, alFiltrar }: { leido: LoLe
               etiqueta="Qué decisiones se ven"
               valor={mirando.todas ? 'todas' : 'cambios'}
               opciones={[
-                { valor: 'cambios' as const, texto: 'Las que cambiaron algo', cuantas: cambiaron.length },
+                { valor: 'cambios' as const, texto: 'Con cambios', cuantas: cambiaron.length },
                 { valor: 'todas' as const, texto: 'Todas', cuantas: decisiones.length },
               ]}
               alElegir={(v) => alFiltrar((m) => ({ ...m, todas: v === 'todas' }))}

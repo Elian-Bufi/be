@@ -743,7 +743,7 @@
 
 /* ─── La bitácora: el año, con una medida por área ────────────────────────────────────────────────────────────── */
 .be-rev-anio--decisiones {
-  --nombre: 15rem;
+  --nombre: 18.5rem;
   --queda: 4.75rem;
   display: grid;
   gap: 0.75rem;
@@ -1118,6 +1118,11 @@
     --nombre: 12.5rem;
   }
 
+  /* Con tres columnas, lo que siguió va debajo del porqué, y no solo abajo de todo. */
+  .be-rev-decision__partes > div:first-child {
+    grid-row: span 2;
+  }
+
   .be-rev-libro li {
     grid-template-columns: 1.625rem 5.25rem minmax(0, 1fr) auto;
     gap: 0.375rem 1rem;
@@ -1168,7 +1173,7 @@
 
   .be-rev-carril > .be-rev-carril__nombre {
     display: flex;
-    grid-row: 1;
+    grid-area: 1 / 1;
     align-items: center;
     padding-inline-end: 5rem;
   }
@@ -1180,6 +1185,10 @@
   .be-rev-carril__empezo > .be-foto {
     width: 2.5rem;
     height: 2.5rem;
+  }
+
+  .be-rev-carril > .be-rev-carril__marcas {
+    grid-area: 2 / 1;
   }
 
   .be-rev-carril__dibujo {
@@ -1196,6 +1205,10 @@
     align-self: center;
     justify-self: end;
     transform: none;
+  }
+
+  .be-rev-decision__partes > div:first-child {
+    grid-row: auto;
   }
 
   .be-rev-libro li {
