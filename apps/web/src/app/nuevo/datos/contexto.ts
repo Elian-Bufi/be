@@ -19,6 +19,7 @@ import {
   type HabitosParaElProfesionalResponse,
   type NotaPropia,
   type PlanCompartido,
+  type PropuestaDeRespuesta,
   type ResumenesParaElProfesionalResponse,
   type SolicitudDeFormulario,
 } from '@be/domain';
@@ -26,7 +27,7 @@ import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { restarDias } from '../../pro/advisees/seguimiento/estado';
-import type { Terminada } from './estante';
+import type { ComoPedir, Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 /** Lo que se sabe de sus hábitos y, si los comparte con quien mira, cuáles son. */
@@ -106,10 +107,13 @@ export function useSolicitudes({ token, id, sesionPerdida }: DeQuien) {
 }
 
 /** Un pedido con su respuesta o con lo que se cargó y espera que lo confirme. */
-export function useUnaSolicitud({ token, sesionPerdida }: Pick<DeQuien, 'token' | 'sesionPerdida'>, solicitudId: string | null) {
+export function useUnaSolicitud({ token, sesionPerdida }: Pick<DeQuien, 'token' | 'sesionPerdida'>, solicitudId: string | null, como: ComoPedir = 'de-nuevo') {
   const leer = useCallback(async () => terminada(await api.consultarVistaDeSolicitud(token, solicitudId ?? ''), sesionPerdida, (d) => d.data), [token, solicitudId, sesionPerdida]);
-  return useDelEstante(detalles, solicitudId, leer, 'de-nuevo');
+  return useDelEstante(detalles, solicitudId, leer, como);
 }
+/** Lo que se acaba de cargar, o `null` si se retiró: lo dice la respuesta, no hace falta volver a leerlo. */
+export const dejarLoCargado = (solicitudId: string, cargado: PropuestaDeRespuesta | null, desenlace: DetalleDeSolicitudV2['lastProposalOutcome'] = null): void =>
+  detalles.retocar(solicitudId, (d) => ({ ...d, proposal: cargado, lastProposalOutcome: desenlace }));
 
 // ─── Las notas ────────────────────────────────────────────────────────────────────────────────
 

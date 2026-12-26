@@ -9,7 +9,7 @@
  *   contexto o pasar a otra ficha no lo pierde; al salir de la sesión se borra.
  */
 import { type Alcance, type CrearNotaDeCoordinacionRequest, type DestinatariosPosiblesResponse, type NotaPropia } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia } from '../../../lib/api';
 import { ClavesPorPedido } from '../../../lib/clave-de-intento';
@@ -37,6 +37,11 @@ function altasPorPersona<L>(seLlamanIgual: (a: L, b: L) => boolean) {
 const lasPropias = altasPorPersona<string>((a, b) => a === b);
 const lasDeCoordinacion = altasPorPersona<CrearNotaDeCoordinacionRequest>((a, b) => JSON.stringify(a) === JSON.stringify(b));
 const borradores = new Map<string, string>();
+const losQueMiran = new Set<() => void>();
+const miranElBorrador = (avisar: () => void) => {
+  losQueMiran.add(avisar);
+  return () => void losQueMiran.delete(avisar);
+};
 let archivos = new ClavesPorPedido(nuevaClaveDeIdempotencia);
 const destinatarios = estanteDeLaApi<DestinatariosPosiblesResponse['data']>(1);
 const citables = estanteDeLaApi<readonly LoQueSePuedeCitar[]>(1);
@@ -53,12 +58,17 @@ alSalirDeLaSesion(() => {
 
 /** Lo que se está escribiendo sobre esa persona. Recargar o cerrar la pestaña con algo escrito pregunta. */
 export function useBorradorDeNota(id: string) {
-  const [texto, setTexto] = useState(() => borradores.get(id) ?? '');
+  // Se escribe en el contexto y también mientras se carga un formulario, encima: es el mismo.
+  const texto = useSyncExternalStore(
+    miranElBorrador,
+    () => borradores.get(id) ?? '',
+    () => '',
+  );
   const escribir = useCallback(
     (nuevo: string) => {
       if (nuevo) borradores.set(id, nuevo);
       else borradores.delete(id);
-      setTexto(nuevo);
+      for (const avisar of losQueMiran) avisar();
     },
     [id],
   );

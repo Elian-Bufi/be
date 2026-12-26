@@ -27,6 +27,7 @@ export function Mas() {
           alElegir: () => abrir({ que: 'whatsapp' }),
         },
         { clave: 'nota', texto: 'Nota de coordinación', icono: conIcono('asesorados'), detalle: 'Para quien la acompaña en otra área', noSePuede: sinAreas, alElegir: () => abrir({ que: 'nota' }) },
+        { clave: 'historia', texto: 'Historia anterior a BE', icono: conIcono('linea-de-tiempo'), detalle: 'Lo que hizo con otro profesional', noSePuede: sinAreas, alElegir: () => abrir({ que: 'historia' }) },
         { clave: 'acceso', texto: 'Qué comparte con vos', icono: conIcono('acceso'), alElegir: () => abrir({ que: 'acceso' }) },
         { clave: 'recorrido', texto: 'Ver el recorrido', icono: conIcono('ayuda'), detalle: 'Qué hay en esta pantalla', alElegir: () => abrir({ que: 'recorrido' }) },
       ]}

@@ -1,0 +1,80 @@
+/* Lo que hizo antes con otro profesional: se lee de corrido, con la fecha a la izquierda y lo que fue a la derecha. */
+.be-historia {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.be-historia > * {
+  margin: 0;
+}
+
+.be-historia > .be-segmento {
+  justify-self: start;
+}
+
+.be-historia__como {
+  display: grid;
+  gap: 0.625rem;
+  max-width: 44rem;
+  padding-block: 1rem;
+}
+
+.be-historia__como > p {
+  margin: 0;
+}
+
+.be-historia__tramo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-historia__tramo > p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.be-historia small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-historia__parte h4 {
+  margin: 0.75rem 0 0.25rem;
+  font: 500 1rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be .be-historia__parte ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-historia__parte > ul > li,
+.be-historia__parte > section > ul > li {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-historia__parte p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.be-historia__parte strong {
+  font-weight: 500;
+}
+
+@media (max-width: 40em) {
+  .be-historia__parte > ul > li,
+  .be-historia__parte > section > ul > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

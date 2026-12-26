@@ -34,12 +34,12 @@ export function Plegable({ titulo, nota = null, deEntrada = false, abierto: pedi
 }
 
 /** Una pregunta y su respuesta. Lo sensible queda tapado hasta pedirlo: la pantalla puede estar a la vista de otro. */
-export function Renglon({ pregunta, respuesta, notas = [], sensible = false, citas = [] }: { pregunta: string; respuesta: string; notas?: readonly (string | null)[]; sensible?: boolean; citas?: readonly CitaPosible[] }) {
+export function Renglon({ pregunta, respuesta, notas = [], sensible = false, falta = false, citas = [] }: { pregunta: string; respuesta: string; notas?: readonly (string | null)[]; sensible?: boolean; /** No la respondió. */ falta?: boolean; citas?: readonly CitaPosible[] }) {
   const [aLaVista, setALaVista] = useState(!sensible);
   return (
     <div>
       <dt>{pregunta}</dt>
-      <dd>
+      <dd data-falta={falta ? '' : undefined}>
         {aLaVista ? (
           respuesta
         ) : (

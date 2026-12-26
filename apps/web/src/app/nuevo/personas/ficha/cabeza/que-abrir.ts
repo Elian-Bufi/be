@@ -13,7 +13,7 @@ export type QueAbrir =
   /** Sin decir cuál, la última que se miró. */
   | { readonly que: 'contexto'; readonly ver?: VistaDelContexto }
   | { readonly que: 'pedir'; readonly area?: Area }
-  /** Cargar por la persona lo que contó en la charla, o corregir lo que se cargó. */
+  /** Un pedido por dentro: cargarlo con ella en la charla, lo que se cargó y espera que lo confirme, o lo que respondió. */
   | { readonly que: 'cargar'; readonly solicitudId: string }
   /** Pedirle que comparta sus hábitos. */
   | { readonly que: 'habitos'; readonly area?: Area }

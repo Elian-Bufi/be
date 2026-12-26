@@ -113,7 +113,7 @@ function UnaParte({ ver, elegir }: { ver: VistaDelContexto; elegir: ElContexto['
     case 'equipo':
       return <Equipo key={vuelta} mirando={mirando} />;
     case 'pedidos':
-      return <Pedidos key={vuelta} verLaRespuesta={() => elegir('respuestas')} />;
+      return <Pedidos key={vuelta} />;
     case 'cuerpo':
       return <Cuerpo key={vuelta} />;
   }
