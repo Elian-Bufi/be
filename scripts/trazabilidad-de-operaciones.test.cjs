@@ -290,6 +290,11 @@ test('DL-261 · la familia CHS son las cuatro operaciones del chequeo semanal, y
   for (const o of chs) assert.ok(o.fuente.includes('DL-261'), `${o.id} no cita DL-261`);
   assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-CHS-')), []);
 });
+/**
+ * CNX (DL-262; pedido de Dirección del 2026-12-26): las claves de conexión, para que un asistente entre al catálogo y a las
+ * plantillas de quien las creó. El 09 no la tiene, y no es ACC ni GOO: la sesión que abre es de otra clase y llega solo a una lista.
+ */
+FAMILIAS_DE_BE.CNX = 'DL-262';
 
 test('DL-235 · la familia FCH son las siete operaciones de las fotos de chequeo, cada una cita DL-235 y el 09 no la usa', () => {
   const fch = OPERACIONES.filter((o) => o.id.startsWith('API-FCH-'));

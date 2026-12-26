@@ -12575,7 +12575,7 @@ elija de una lista en el formulario. Los grupos los tiene que mirar alguien del 
 ## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
 
 **Prioridad:** media · **Documento:** DL-131 (F-05, «vienen todas marcadas»; reemplaza ese punto solo en este formulario) · DL-164 · DL-165 ·
-DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** escrita y probada en una rama aparte; decidida por Dirección el 2026-12-26
+DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** implementada; decidida y aprobada por Dirección el 2026-12-26
 
 **Qué pasaba.** El primer formulario de Nutrición tenía 35 preguntas fijas (36 con la del embarazo) y hasta 14 más según lo que se
 respondiera. Es lo primero que la persona hace en BE.
@@ -12598,7 +12598,7 @@ primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
 ## DL-261 — El chequeo semanal: cuatro toques, una vez por semana
 
 **Prioridad:** media · **Documento:** DL-164 y DL-165 (los formularios de inicio) · DL-209 (el registro diario) · 08 §11 y §14.1 · REG-06-209 ·
-**Estado:** escrito y probado en una rama aparte; decidido por Dirección el 2026-12-26
+**Estado:** implementado; decidido y aprobado por Dirección el 2026-12-26
 
 **Qué pasaba.** Después del primer formulario, BE no le vuelve a preguntar nada a la persona. Entre dos revisiones, el profesional ve qué
 comió y qué entrenó, pero no cómo estuvo.
@@ -12623,3 +12623,61 @@ y lo que más le costó; si quiere, suma unas palabras.
 las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mismas cuentas del dominio.
 
 **Pruebas:** `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.
+
+## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
+
+**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
+Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** El conector para asistentes (DL-255) entra con un correo y una contraseña. Quien entra con Google no tiene contraseña, y
+poner la propia en un programa le da la cuenta entera: también a las personas que acompaña.
+
+**Qué se hace.** En su cuenta, el profesional crea una clave de conexión, le pone nombre y elige si además puede guardar plantillas.
+Familia propia **API-CNX**: listar, crear, quitar y entrar.
+
+- **La clave no abre la API.** Se cambia por una sesión de una hora, de una clase nueva (`CONEXION`), que `SesionGuard` deja pasar solo a una
+  lista cerrada: buscar en el catálogo, leer las Plantillas de BE y las propias y, si se le permitió, guardar las propias. **Nada de una
+  persona.** Lo que no está en la lista responde 403, también lo que se sume a BE después.
+- **Se ve una vez.** La base guarda su huella SHA-256 y sus cuatro últimas letras. Por eso crear no lleva Idempotency-Key: repetir la
+  respuesta obligaría a guardarla.
+- **Para crearla** hace falta ser profesional y haber entrado hace menos de 10 minutos. Dura 90 días, y hay hasta cinco vigentes.
+- **Deja de servir** al quitarla, con las sesiones que abrió. También si se cierran todas las sesiones, si se cambia la contraseña con un
+  código, o si la cuenta se suspende o se cierra. Si no, «cerrar todo» dejaría una puerta abierta.
+- **Una clave que no existe, quitada, vencida o de una cuenta que no opera** responde el mismo 401 que una contraseña equivocada.
+
+**La base suma** dos tablas (`clave_de_conexion`, `sesion_de_conexion`), dos valores de enumeración y un tipo, y reemplaza la función que cuida las sesiones por
+una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»** nombra las claves, sin la huella.
+
+**No cambia el 08 §23:** ningún dato de salud de una persona real pasa por acá. Los casos del conector (DL-257) no andan con una clave.
+**Queda pendiente:** avisar por correo cuando se crea una (el correo está apagado) y la pantalla en la web nueva.
+
+**Pruebas:** `claves-de-conexion.test.ts` y `claves-de-conexion.int-spec.ts`, que recorre todas las operaciones con sesión de BE y
+comprueba que ninguna de afuera de la lista pasa.
+
+## DL-263 — Series por tiempo: una plancha se planifica en segundos
+
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada;
+pedida y aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plancha, una isometría o un farmer se indican en segundos, y el plan solo aceptaba repeticiones. Había que dejar la serie
+vacía y escribir «40 s» en la nota: BE no lo sumaba a los minutos de la sesión y avisaba que faltaban las repeticiones. Lo registrado ya podía ser
+un tiempo (DL-161, DL-223); lo planificado, no.
+
+**Qué se hace.** El objetivo de una serie es una sola cosa: repeticiones, un rango o un tiempo (`{ seconds }`, de 1 segundo a una hora). Va en
+el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
+
+- **Se escribe en el mismo casillero**, con su unidad: «40 s», «1:30» o «2 min». Un número solo siguen siendo repeticiones. En una línea,
+  «3×40 s · 60 s» son tres series de 40 segundos con un minuto de descanso.
+- **Suma a los minutos** de la sesión lo que dura, sin estimar nada.
+- **No se mezcla con repeticiones:** no entra en la comparación de repeticiones, ni en «subí la carga», ni la cambia la progresión semanal.
+  Sigue contando como una serie en las series por músculo.
+- **Tildarla como el plan** registra su duración. Hasta ahora «como el plan» pedía la carga o las repeticiones, porque ningún plan tenía tiempos
+  (DL-161 I-2); desde acá también alcanza con la duración.
+- **La app instalada** valida las repeticiones con una forma cerrada. A quien no declara `training-timed-sets-1`, esa serie le llega sin
+  repeticiones y con el tiempo al principio de la nota, que ya muestra. El plan no se retiene.
+
+**La base no cambia:** el plan se guarda como contenido de su versión. Los planes de antes quedan igual.
+**Queda pendiente:** las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
+
+**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
+`apps/web/test/series-por-tiempo.test.mjs`.

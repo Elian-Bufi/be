@@ -7,6 +7,7 @@
  * - solo se compara lo comparable: unidades distintas no se convierten.
  * El oráculo de sus pruebas es `datos/casos_series.json` del paquete de Dirección del 2026-10-06.
  */
+import { soloRepeticiones, type ObjetivoPorTiempo } from './objetivo-por-tiempo';
 
 export type RelacionConElObjetivo = 'DENTRO' | 'DEBAJO' | 'ENCIMA' | 'IGUAL' | 'SIN_DATO' | 'SIN_OBJETIVO' | 'UNIDADES_INCOMPATIBLES' | 'INVALIDO';
 
@@ -18,7 +19,8 @@ export const RIR_MAXIMO = 20;
 export type RepeticionesObjetivo = { readonly value: number } | { readonly min: number; readonly max: number };
 
 /** Lo realizado frente al objetivo de repeticiones. Los rangos son inclusivos; un rango invertido no se compara. */
-export function relacionDeRepeticiones(objetivo: RepeticionesObjetivo | null, realizado: number | null): RelacionConElObjetivo {
+export function relacionDeRepeticiones(loIndicado: RepeticionesObjetivo | ObjetivoPorTiempo | null, realizado: number | null): RelacionConElObjetivo {
+  const objetivo = soloRepeticiones(loIndicado);
   if (objetivo && 'min' in objetivo && objetivo.min > objetivo.max) return 'INVALIDO';
   if (realizado !== null && (!Number.isInteger(realizado) || realizado < 0)) return 'INVALIDO';
   if (!objetivo) return 'SIN_OBJETIVO';

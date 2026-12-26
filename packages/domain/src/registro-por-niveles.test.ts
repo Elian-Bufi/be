@@ -101,8 +101,9 @@ test('una serie «como el plan» sin carga ni repeticiones se rechaza ya al guar
   assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), recordedAs: 'TYPED', durationSeconds: 50 }])), []);
   assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), durationSeconds: 0 }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
   assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), durationSeconds: null }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
-  // «Como el plan» sigue pidiendo la carga o las repeticiones del plan: la duración real no es un valor del plan.
-  assert.deepEqual(problemasDeCoherencia(enBorrador([{ ...soloRir, durationSeconds: 50 }])).valores, [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
+  // DL-263: ahora el plan puede pedir un tiempo, y tildar esa serie registra su duración. En cero, sigue sin decir nada.
+  assert.deepEqual(problemasDeCoherencia(enBorrador([{ ...soloRir, durationSeconds: 40 }])).valores, []);
+  assert.deepEqual(problemasDeCoherencia(enBorrador([{ ...soloRir, durationSeconds: 0 }])).valores, [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
 });
 
 // ─── El nivel de detalle ────────────────────────────────────────────────────────────────────────────────────

@@ -109,7 +109,7 @@ export const ordenTrasDuplicar = (n: number, l: number): number[] => [...Array.f
 export const COPY_ESCRITURA_RAPIDA = {
   rotulo: 'Escritura rápida',
   aplicar: 'Aplicar',
-  ayuda: 'Por ejemplo, 4×8-12 RIR 2 · 60 kg · 90 s. «Aplicar», o Enter, la escribe en las series de abajo.',
+  ayuda: 'Por ejemplo, 4×8-12 RIR 2 · 60 kg · 90 s, o 3×40 s en una plancha. «Aplicar», o Enter, la escribe en las series de abajo.',
   sinTexto: 'Escribí algo para aplicar.',
   sinAplicar: 'Escritura rápida sin aplicar',
   pendiente: (texto: string) => `tiene escritura rápida sin aplicar («${texto.trim()}»): aplicala o borrala`,
