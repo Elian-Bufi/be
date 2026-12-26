@@ -550,8 +550,12 @@
 
 /* El lugar de lo que se lee está siempre: al recorrerlo, lo de abajo no se corre. */
 .be-rev-grafico__dice {
-  min-height: 3.375rem;
+  min-height: 2.25rem;
   margin-top: 0.4375rem;
+}
+
+.be-rev-grafico__dice[data-con-dias] {
+  min-height: 3.375rem;
 }
 
 .be-rev-grafico__dice > span {

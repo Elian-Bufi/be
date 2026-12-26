@@ -23,6 +23,7 @@ export interface LoQueSeLee {
 export function Grafico({
   nombre,
   dice,
+  referencia = '',
   lugares,
   tono,
   hoy,
@@ -38,6 +39,8 @@ export function Grafico({
   nombre: string;
   /** Lo mismo que se ve, en una oración. */
   dice: string;
+  /** Qué es cada cosa del dibujo, mientras no se lo recorre. */
+  referencia?: string;
   lugares: readonly LoQueSeLee[];
   tono: string;
   hoy: string;
@@ -53,6 +56,7 @@ export function Grafico({
   const [ref, { ancho, rem }] = useMedida<HTMLDivElement>();
   const [en, setEn] = useState<number | null>(null);
   const elegido = en === null ? null : (lugares[Math.min(en, lugares.length - 1)] ?? null);
+  const abajo = elegido ? elegido.detalle : referencia;
   const alPasar = (e: PointerEvent<HTMLElement>) => {
     const caja = e.currentTarget.getBoundingClientRect();
     const donde = ((e.clientX - caja.left) / caja.width) * 100;
@@ -72,9 +76,9 @@ export function Grafico({
         <LineasDelEje eje={dibujo.eje} hoy={hoy} />
         <Dibujo {...dibujo} tono={tono} periodo={periodo} anterior={anterior} conPuntos={conPuntos} senalado={elegido?.dia ?? null} />
       </div>
-      <p className="be-nota be-rev-grafico__dice" aria-live="polite">
+      <p className="be-nota be-rev-grafico__dice" data-con-dias={dibujo.dias ? '' : undefined} aria-live="polite">
         {elegido ? elegido.dice : dice}
-        {elegido?.detalle ? <span>{elegido.detalle}</span> : null}
+        {abajo ? <span>{abajo}</span> : null}
       </p>
       {children}
     </div>

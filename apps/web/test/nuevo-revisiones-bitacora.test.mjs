@@ -99,7 +99,7 @@ test('cómo siguió compara con el objetivo que dejó, y no con el de la que vin
 
 test('lo que no se leyó no se dice; lo que se leyó y no hay, sí', () => {
   assert.deepEqual(B.comoSiguio(CAMBIO, NADA_LEIDO, HOY), []);
-  assert.deepEqual(B.comoSiguio(CAMBIO, { ...NADA_LEIDO, kcal: { puntos: [], objetivo: [] }, peso: [] }, HOY), ['Registró comidas 0 de 223 días.', 'Sin una toma en ese tiempo.']);
+  assert.deepEqual(B.comoSiguio(CAMBIO, { ...NADA_LEIDO, kcal: { puntos: [], objetivo: [] }, peso: [] }, HOY), ['No hay comidas registradas en ese tiempo.', 'Sin una toma en ese tiempo.']);
   assert.deepEqual(B.comoSiguio(SIN_APLICAR, NADA_LEIDO, HOY), ['Todavía no cambió nada: falta aplicarla.']);
 });
 

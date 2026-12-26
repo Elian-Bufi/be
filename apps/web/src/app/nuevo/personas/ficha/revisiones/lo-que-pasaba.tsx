@@ -131,6 +131,7 @@ function LasComidas({ leido, revision: r, previa, mira, ventana, entre }: ConSuT
             <Grafico
               nombre={`${NOMBRE_DE_LA_METRICA[metrica]} por semana, de media por día`}
               dice={semanasEnPalabras(semanas.filter((s) => s.desde <= r.periodo.hasta && s.hasta >= r.periodo.desde), metrica)}
+              referencia={i === 0 && dias.length > 0 ? 'Cada punto es un día; hueco, con algo sin registrar.' : ''}
               lugares={barras.map((b): LoQueSeLee => ({ dia: b.desde, en: (b.de + b.a) / 2, dice: `${nombreDeLaSemana(b)}: ${b.texto}.`, detalle: losDiasEnPalabras(dias, b, metrica) }))}
               tono={TONO_DE_LA_METRICA[metrica]}
               hoy={hoy}

@@ -223,7 +223,7 @@ export const porUrgencia = (a: ComoEsta, b: ComoEsta): number => URGE[a.que] - U
 /** Una frase con lo que importa en negrita. */
 export type Trozo = string | { readonly fuerte: string };
 export const sinNegrita = (frase: readonly Trozo[]): string => frase.map((t) => (typeof t === 'string' ? t : t.fuerte)).join('');
-/** «La de Entrenamiento venció el 18 de diciembre. La de Nutrición es el 30 de diciembre.» */
+/** «La de Entrenamiento venció el 18 de diciembre. La próxima de Nutrición es el 30 de diciembre.» */
 export function enFrase(estados: readonly ComoEsta[], hoy: string): Trozo[] {
   const enOrden = [...estados].sort(porUrgencia);
   const [una, otra] = enOrden;
@@ -246,9 +246,9 @@ export function enFrase(estados: readonly ComoEsta[], hoy: string): Trozo[] {
       case 'sin-aplicar':
         return [`${antes}La de ${nombre} del ${largo(e.dia)} está hecha y `, { fuerte: 'falta aplicarla' }, '.'];
       case 'hoy':
-        return [`${antes}La de ${nombre} es `, { fuerte: 'hoy' }, '.'];
+        return [`${antes}La próxima de ${nombre} es `, { fuerte: 'hoy' }, '.'];
       case 'acordada':
-        return [`${antes}La de ${nombre} es el `, i === 0 ? { fuerte: largo(e.dia) } : largo(e.dia), '.'];
+        return [`${antes}La próxima de ${nombre} es el `, i === 0 ? { fuerte: largo(e.dia) } : largo(e.dia), '.'];
       case 'sin-fecha':
         return [`${antes}En ${nombre} no hay una próxima acordada.`];
       case 'sin-empezar':

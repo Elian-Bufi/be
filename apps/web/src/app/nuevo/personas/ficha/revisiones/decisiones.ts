@@ -156,7 +156,7 @@ export function comoSiguio(d: Decision, { kcal, peso, sesiones, carga }: LoDeEse
   const objetivo = d.objetivo?.version.kcal ?? (kcal ? (elEscalonDe(kcal.objetivo, tramo.desde)?.valor ?? null) : null);
   const va = peso ? deDondeADonde(peso, tramo) : null;
   return [
-    ...(dias ? [`Registró comidas ${numero(dias.con)} de ${numero(dias.de)} ${dias.de === 1 ? 'día' : 'días'}.`] : []),
+    ...(dias ? [dias.con === 0 ? 'No hay comidas registradas en ese tiempo.' : `Registró comidas ${numero(dias.con)} de ${numero(dias.de)} ${dias.de === 1 ? 'día' : 'días'}.`] : []),
     ...(media && dias && dias.con > 0 ? [media.media === null ? 'No hay cuatro días con todo registrado: sin eso no hay una media.' : `De media, ${enSuUnidad(media.media, 'ENERGY')} por día${objetivo === null ? '' : `; el objetivo, ${numero(objetivo)}`}.`] : []),
     ...(peso ? [!va ? 'Sin una toma en ese tiempo.' : va[0].valor === va[1].valor ? `El peso siguió en ${cantidad(va[1].valor, 'kg').replace(' ', JUNTO)}.` : `El peso pasó de ${numero(va[0].valor)} a ${cantidad(va[1].valor, 'kg').replace(' ', JUNTO)}.`] : []),
   ];

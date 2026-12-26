@@ -67,7 +67,7 @@ test('una hecha que falta aplicar no va como vencida; cerrada, no hay nada por h
 });
 
 test('la frase empieza por lo que espera y nombra las dos juntas si están igual', () => {
-  assert.equal(dice(esta('nutricion', 'acordada', '2026-12-30'), esta('entrenamiento', 'vencida', '2026-12-18')), `La de Entrenamiento venció el 18${U}de${U}diciembre. La de Nutrición es el 30${U}de${U}diciembre.`);
+  assert.equal(dice(esta('nutricion', 'acordada', '2026-12-30'), esta('entrenamiento', 'vencida', '2026-12-18')), `La de Entrenamiento venció el 18${U}de${U}diciembre. La próxima de Nutrición es el 30${U}de${U}diciembre.`);
   assert.equal(dice(esta('nutricion', 'sin-aplicar', '2026-12-14'), esta('entrenamiento', 'sin-aplicar', '2026-12-14')), `Las dos revisiones del 14${U}de${U}diciembre están hechas y falta aplicarlas.`);
   assert.equal(dice(esta('nutricion', 'sin-aplicar', '2026-12-14')), `La de Nutrición del 14${U}de${U}diciembre está hecha y falta aplicarla.`);
   assert.equal(dice(esta('nutricion', 'sin-empezar')), 'Las de Nutrición empiezan al activar el primer plan.');

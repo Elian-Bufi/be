@@ -50,7 +50,8 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
   }, [seguimientos, tablero, persona.pendientes, hoy, zona]);
 
   const desde = persona.conVosDesde ? fechaCivil(persona.conVosDesde, zona) : null;
-  const tramos = useMemo(() => tramosDe([desde, todas.at(-1)?.dia ?? null].filter((d) => d !== null).sort()[0] ?? null, hoy), [desde, todas, hoy]);
+  const comienzo = useMemo(() => [desde, todas.at(-1)?.dia ?? null].filter((d) => d !== null).sort()[0] ?? null, [desde, todas]);
+  const tramos = useMemo(() => tramosDe(comienzo, hoy), [comienzo, hoy]);
   const tramo: Tramo = elTramo(tramos, mirando.tramo);
   /** Sin un seguimiento empezado no hay nada que poner al lado: no se pide. */
   const seMira = (area: AreaConRevision): boolean => !pidiendo && (seguimientos.find((s) => s.area === area)?.estado ?? null) !== null;
@@ -91,6 +92,8 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
       nutricion.releer(true);
       entrenamiento.releer(true);
     },
+    /** Desde cuándo hay algo; el dibujo puede empezar antes, para que haya lugar. */
+    comienzo,
     tramos,
     tramo,
     rigio,

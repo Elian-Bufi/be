@@ -124,7 +124,7 @@ export function LaBitacora({ leido, mirando, alAbrir, alFiltrar }: { leido: LoLe
         ]
       : []),
   ];
-  const { cuanto, decisiones: cuantas, despues } = laFrase(cambiaron.length, tramo, delPeso, deEseTiempo.carga);
+  const { cuanto, decisiones: cuantas, despues } = laFrase(cambiaron.length, leido.comienzo && leido.comienzo > tramo.desde ? { ...tramo, desde: leido.comienzo } : tramo, delPeso, deEseTiempo.carga);
   const en = elegida ? lasQueSeVen.indexOf(elegida) : -1;
   const [previa, siguiente] = [lasQueSeVen[en - 1] ?? null, lasQueSeVen[en + 1] ?? null];
 

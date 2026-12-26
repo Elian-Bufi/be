@@ -61,12 +61,16 @@ export function UnaDecision({
               Ver esa revisión
             </button>
           ) : null}
-          <button type="button" className="be-redondo" aria-label="La decisión anterior" {...siNoEspera(previa === null, () => (previa ? alPasar(previa) : undefined))}>
-            <Icono nombre="izquierda" />
-          </button>
-          <button type="button" className="be-redondo" aria-label="La decisión que sigue" {...siNoEspera(siguiente === null, () => (siguiente ? alPasar(siguiente) : undefined))}>
-            <Icono nombre="derecha" />
-          </button>
+          {previa || siguiente ? (
+            <>
+              <button type="button" className="be-redondo" aria-label="La decisión anterior" {...siNoEspera(previa === null, () => (previa ? alPasar(previa) : undefined))}>
+                <Icono nombre="izquierda" />
+              </button>
+              <button type="button" className="be-redondo" aria-label="La decisión que sigue" {...siNoEspera(siguiente === null, () => (siguiente ? alPasar(siguiente) : undefined))}>
+                <Icono nombre="derecha" />
+              </button>
+            </>
+          ) : null}
         </div>
       </header>
       <div className="be-rev-decision__partes">
