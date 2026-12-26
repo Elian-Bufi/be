@@ -1160,11 +1160,21 @@
 
 /* ═══ Las fotos de chequeo ═══ De a dos, en el tiempo o las tres poses. El recuadro toma la forma de la foto: ninguna queda cortada. */
 .be-antropo-fotos {
-  --alto-de-la-foto: clamp(22rem, calc(100dvh - 13.5rem), 48rem);
+  /* Lo que va debajo de la foto también entra en la primera vista. */
+  --debajo: 0rem;
+  --alto-de-la-foto: clamp(19rem, calc(100dvh - 13.5rem - var(--debajo)), 48rem);
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
+}
+
+.be-antropo-fotos[data-como='fundido'] {
+  --debajo: 3rem;
+}
+
+.be-antropo-fotos[data-como='tiempo'] {
+  --debajo: 5rem;
 }
 
 .be-antropo-fotos__pose {
