@@ -2,7 +2,8 @@
  * Un lugar del cuerpo, dicho por las dos áreas que lo miran: sus músculos y lo que se mide ahí. Sin React ni red
  * (`test/nuevo-ficha-general.test.mjs`).
  * - **Van juntos porque son del mismo lugar,** no porque uno explique al otro: un perímetro es de todo lo que hay ahí, no del músculo.
- * - Elegir un músculo o una medida en una banda abre su lugar, debajo del cuerpo. Con dos elegidos, vale el último que se tocó.
+ * - Elegir un músculo o una medida en una banda abre su lugar, debajo del cuerpo. Con dos elegidos, vale el último que se tocó; el que
+ *   se cerró no vuelve solo porque otra banda siga mirando otro.
  */
 import { nombreDeZona, PESO_DEL_ROL, type IdDeZonaMuscular } from '@be/domain';
 import { nombreCorto } from './antropometria';
@@ -57,7 +58,8 @@ export function elLugarQueSigue(abierto: string | null, antes: readonly Muestra[
   const nuevo = son.find((c) => !eran.includes(c));
   if (nuevo) return nuevo;
   const sigue = abierto !== null && (son.includes(abierto) || ahora.some((b) => 'ejercicio' in b && b.ejercicio !== null && zonas.get(b.ejercicio)?.some((z) => musculosDe(abierto).includes(z.zoneId))));
-  return sigue ? abierto : (son[0] ?? null);
+  if (sigue) return abierto;
+  return abierto === null && eran.length > 0 ? null : (son[0] ?? null);
 }
 
 export interface TrabajaElMusculo {

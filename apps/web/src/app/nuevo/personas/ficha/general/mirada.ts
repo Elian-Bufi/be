@@ -126,12 +126,52 @@ export function hrefDeLaMirada({ id, periodo, bandas, dia }: Mirada): string {
   return hrefDeFicha(id, 'general', null, mas);
 }
 
+// ─── Cambiar las bandas ───────────────────────────────────────────────────────────────────────
+
 /** Cambia lo que muestra una banda, por su lugar. */
 export const conOtraMuestra = (ahora: readonly Muestra[], lugar: number, otra: Muestra): Muestra[] => ahora.map((m, i) => (i === lugar ? otra : m));
-/** Las que miran un músculo o una medida vuelven a mirar todo lo de su área. */
-export const sinUnLugar = (ahora: readonly Muestra[]): Muestra[] => ahora.map((m) => (m.que === 'musculo' ? { area: 'entrenamiento', que: 'todos' } : m.que === 'medida' ? { area: 'antropometria', que: 'kilos' } : m));
-/** Lleva una banda de esa área a otra cosa: la primera que haya. Si no hay ninguna, quedan como estaban. */
-export function enLaBandaDelArea(ahora: readonly Muestra[], otra: Muestra): Muestra[] {
-  const lugar = ahora.findIndex((m) => m.area === otra.area);
-  return lugar < 0 ? [...ahora] : conOtraMuestra(ahora, lugar, otra);
+/** Dónde queda una que se suma: después de las de su área y, si es la primera, en el orden de las áreas. */
+export function dondeSeSuma(ahora: readonly Muestra[], nueva: Muestra): number {
+  const orden = AREAS.indexOf(nueva.area);
+  return ahora.findLastIndex((m) => AREAS.indexOf(m.area) <= orden) + 1;
+}
+export const conUnaMas = (ahora: readonly Muestra[], nueva: Muestra): Muestra[] => (ahora.length >= BANDAS_COMO_MUCHO ? [...ahora] : ahora.toSpliced(dondeSeSuma(ahora, nueva), 0, nueva));
+/** Saca la de ese lugar. La última que queda no se saca: sin ninguna vuelven las de siempre. */
+export const sinLaDe = (ahora: readonly Muestra[], lugar: number): Muestra[] => (ahora.length > 1 ? ahora.toSpliced(lugar, 1) : [...ahora]);
+/** La sube (−1) o la baja (+1) un lugar. */
+export function movida(ahora: readonly Muestra[], lugar: number, cuanto: -1 | 1): Muestra[] {
+  const [esta, a] = [ahora[lugar], lugar + cuanto];
+  return !esta || a < 0 || a >= ahora.length ? [...ahora] : ahora.toSpliced(lugar, 1).toSpliced(a, 0, esta);
+}
+/** Las que van en la dirección: si son las de siempre, nada. */
+export const paraLaDireccion = (bandas: readonly Muestra[], areas: readonly Area[]): readonly Muestra[] | null => (bandas.map(claveDe).join() === lasDeSiempre(areas).map(claveDe).join() ? null : bandas);
+
+const TODO_LO_DE_SU_AREA: Readonly<Record<'musculo' | 'medida', Muestra>> = { musculo: { area: 'entrenamiento', que: 'todos' }, medida: { area: 'antropometria', que: 'kilos' } };
+/** Las que miran uno de esos músculos o medidas vuelven a mirar todo lo de su área. Si otra ya lo muestra, esa alcanza. */
+export function sinUnLugar(ahora: readonly Muestra[], { musculos, medidas }: { readonly musculos: readonly string[]; readonly medidas: readonly string[] }): Muestra[] {
+  const suya = (m: Muestra): Muestra | null => ((m.que === 'musculo' && musculos.includes(m.zona)) || (m.que === 'medida' && medidas.includes(m.medida)) ? TODO_LO_DE_SU_AREA[m.que] : null);
+  const quedan = new Set(ahora.filter((m) => suya(m) === null).map(claveDe));
+  return ahora.flatMap((m) => {
+    const otra = suya(m);
+    if (otra === null) return [m];
+    if (quedan.has(claveDe(otra))) return [];
+    quedan.add(claveDe(otra));
+    return [otra];
+  });
+}
+/** Mirar otra cosa en la banda de su área. Con `de`, en la que mira eso. */
+export type Llevar = (a: Muestra, de?: Muestra) => void;
+/**
+ * Lleva una banda a otra cosa: la que mira `de`; si no, una que ya mire algo así (otro músculo, otra medida) o la primera de su área. Si
+ * alguna ya lo muestra, no hay nada que cambiar. Sin ninguna de esa área, se suma.
+ */
+export function enLaBandaDelArea(ahora: readonly Muestra[], otra: Muestra, de?: Muestra): Muestra[] {
+  const donde = (cual: (m: Muestra) => boolean): number | null => {
+    const i = ahora.findIndex(cual);
+    return i < 0 ? null : i;
+  };
+  const esa = de ? donde((m) => claveDe(m) === claveDe(de)) : null;
+  if (ahora.some((m) => claveDe(m) === claveDe(otra))) return esa === null ? [...ahora] : sinLaDe(ahora, esa);
+  const lugar = esa ?? donde((m) => m.area === otra.area && m.que === otra.que) ?? donde((m) => m.area === otra.area);
+  return lugar === null ? conUnaMas(ahora, otra) : conOtraMuestra(ahora, lugar, otra);
 }

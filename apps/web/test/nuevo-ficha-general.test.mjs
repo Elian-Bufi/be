@@ -24,7 +24,7 @@ register(
       }`),
 );
 const G = '../src/app/nuevo/personas/ficha/general';
-const { bandasQueSeVen, claveDe, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, muestraDe, rangoDe, sinUnLugar } = await import(`${G}/mirada.ts`);
+const { bandasQueSeVen, claveDe, conUnaMas, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, muestraDe, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar } = await import(`${G}/mirada.ts`);
 const { altoDe, diaEn, ejeDe, elMasLibre, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
 const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
@@ -32,6 +32,7 @@ const { cambioDe, cambioEnPalabras, loQueMasSeMovio, medidasDelCuerpo, pesoEnPar
 const hechos = await import(`${G}/hechos.ts`);
 const leer = await import(`${G}/leer.ts`);
 const { elLugarQueSigue, lugarDe, losQueLoTrabajan } = await import(`${G}/lugar.ts`);
+const { buscarQueSumar, comoSeDibuja, conQueSeEmpieza, loQueSePuedeSumar } = await import(`${G}/que-sumar.ts`);
 const { deSuBalanza, elPesoQueVale, juntarLoCargado, loQueEscribio, renglonesDeLoCargado } = await import(`${G}/registro.ts`);
 
 const HOY = '2026-12-25'; // viernes
@@ -71,6 +72,38 @@ describe('General: qué se mira va en la dirección', () => {
   it('tocar un músculo lleva a él la primera banda de su área, y las demás quedan', () => {
     const otras = enLaBandaDelArea(lasDeSiempre(['nutricion', 'entrenamiento', 'antropometria']), muestraDe('e.m.gluteos'));
     assert.deepEqual(otras.map(claveDe), ['n.kcal', 'e.m.gluteos', 'a.kilos']);
+  });
+  it('con varias de un área, cambia la que ya mira algo así, o la que se dice', () => {
+    const ahora = ['e.rir', 'e.m.gluteos', 'a.m.peso', 'a.m.perimetro-cintura'].map(muestraDe);
+    const lleva = (a, de) => enLaBandaDelArea(ahora, muestraDe(a), de && muestraDe(de)).map(claveDe);
+    assert.deepEqual(lleva('e.m.dorsal'), ['e.rir', 'e.m.dorsal', 'a.m.peso', 'a.m.perimetro-cintura']);
+    assert.deepEqual(lleva('a.m.perimetro-cintura'), ahora.map(claveDe), 'ya se ve: no cambia ninguna');
+    assert.deepEqual(lleva('a.kilos', 'a.m.perimetro-cintura'), ['e.rir', 'e.m.gluteos', 'a.m.peso', 'a.kilos'], 'se deja de mirar esa, no la primera');
+    assert.deepEqual(lleva('e.rir', 'e.m.gluteos'), ['e.rir', 'a.m.peso', 'a.m.perimetro-cintura'], 'si otra ya lo muestra, no quedan dos iguales');
+    assert.deepEqual(lleva('n.kcal'), ['n.kcal', ...ahora.map(claveDe)], 'sin ninguna de esa área, se suma');
+  });
+  it('una que se suma va después de las de su área, y no pasan de seis', () => {
+    const suma = (ahora, nueva) => conUnaMas(ahora.map(muestraDe), muestraDe(nueva)).map(claveDe);
+    assert.deepEqual(suma(['n.kcal', 'e.carga', 'a.kilos'], 'e.rir'), ['n.kcal', 'e.carga', 'e.rir', 'a.kilos']);
+    assert.deepEqual(suma(['e.carga', 'a.kilos'], 'n.macros'), ['n.macros', 'e.carga', 'a.kilos']);
+    assert.deepEqual(suma(['a.kilos', 'n.kcal'], 'e.rir'), ['a.kilos', 'n.kcal', 'e.rir'], 'si las ordenó de otra manera, su orden queda');
+    const seis = ['n.kcal', 'n.macros', 'e.carga', 'e.rir', 'e.reps', 'a.kilos'];
+    assert.deepEqual(suma(seis, 'a.pliegues'), seis);
+  });
+  it('se mueven de a un lugar, y la última que queda no se quita', () => {
+    const tres = ['n.kcal', 'e.carga', 'a.kilos'].map(muestraDe);
+    assert.deepEqual(movida(tres, 2, -1).map(claveDe), ['n.kcal', 'a.kilos', 'e.carga']);
+    assert.deepEqual(movida(tres, 0, 1).map(claveDe), ['e.carga', 'n.kcal', 'a.kilos']);
+    assert.deepEqual(movida(tres, 0, -1).map(claveDe), tres.map(claveDe));
+    assert.deepEqual(movida(tres, 2, 1).map(claveDe), tres.map(claveDe));
+    assert.deepEqual(sinLaDe(tres, 1).map(claveDe), ['n.kcal', 'a.kilos']);
+    assert.deepEqual(sinLaDe([tres[0]], 0).map(claveDe), ['n.kcal']);
+  });
+  it('las de siempre no ensucian la dirección', () => {
+    const areas = ['nutricion', 'entrenamiento', 'antropometria'];
+    assert.equal(paraLaDireccion(lasDeSiempre(areas), areas), null);
+    assert.equal(paraLaDireccion([muestraDe('n.kcal')], areas).length, 1);
+    assert.equal(paraLaDireccion([muestraDe('n.kcal')], ['nutricion']), null);
   });
 });
 
@@ -293,12 +326,64 @@ describe('General: un lugar del cuerpo', () => {
     assert.equal(elLugarQueSigue('m.gluteos', gluteos, de('n.kcal', 'e.carga.plan', 'a.kilos'), zonas), null);
     assert.equal(elLugarQueSigue(null, nada, de('n.kcal', 'e.carga', 'a.m.peso'), zonas), null);
   });
-  it('soltarlo devuelve la banda a todo lo de su área, y lo demás no se toca', () => assert.deepEqual(sinUnLugar(de('n.macros', 'e.m.gluteos', 'a.m.perimetro-cintura', 'e.rir')).map(claveDe), ['n.macros', 'e.todos', 'a.kilos', 'e.rir']));
+  it('soltarlo devuelve la banda a todo lo de su área, y lo demás no se toca', () => {
+    const suelta = (bandas, lugar) => sinUnLugar(de(...bandas), lugar).map(claveDe);
+    const cadera = { musculos: ['gluteos'], medidas: ['perimetro-cadera'] };
+    assert.deepEqual(suelta(['n.macros', 'e.m.gluteos', 'a.m.perimetro-cadera', 'e.rir'], cadera), ['n.macros', 'e.todos', 'a.kilos', 'e.rir']);
+    assert.deepEqual(suelta(['e.m.gluteos', 'e.m.dorsal', 'a.m.perimetro-cintura'], cadera), ['e.todos', 'e.m.dorsal', 'a.m.perimetro-cintura'], 'las de otro lugar quedan');
+    assert.deepEqual(suelta(['e.todos', 'e.m.gluteos', 'a.kilos'], cadera), ['e.todos', 'a.kilos'], 'si otra ya muestra todo, no quedan dos iguales');
+  });
+  it('uno que se cerró no se vuelve a abrir porque otra banda siga mirando otro', () => {
+    assert.equal(elLugarQueSigue(null, de('e.m.gluteos', 'e.m.dorsal'), de('e.todos', 'e.m.dorsal'), zonas), null);
+    assert.equal(elLugarQueSigue(null, de('e.todos', 'e.m.dorsal'), de('e.m.gluteos', 'e.m.dorsal'), zonas), 'm.gluteos', 'uno nuevo sí');
+  });
   it('de los ejercicios va primero el que más lo trabaja; el que acompaña pesa la mitad, pero sus series son las que hizo', () => {
     const hipThrust = { id: 'hip', nombre: 'Hip thrust', sets: [serie(1, 60, 8), serie(2, 60, 8)] };
     const con = new Map([...zonas, ['hip', [{ zoneId: 'gluteos', role: 'PRIMARY' }]]]);
     const sesiones = entrenamiento.sesionesDe([ejecucion('2026-12-07', [sentadilla(50), hipThrust, plancha]), ejecucion('2026-12-09', [sentadilla(50)], 'NOT_COMPLETED', 'Día 2')]);
     assert.deepEqual(losQueLoTrabajan(sesiones, con, ['gluteos'], 5), [{ id: 'hip', nombre: 'Hip thrust', series: 2 }, { id: 'sent', nombre: 'Sentadilla', series: 2 }]);
+  });
+});
+
+describe('General: qué se puede sumar', () => {
+  const rango = { desde: '2026-12-01', hasta: HOY };
+  const zonas = new Map([['sent', [{ zoneId: 'cuadriceps', role: 'PRIMARY' }]]]);
+  const datos = {
+    areas: ['nutricion', 'entrenamiento', 'antropometria'],
+    rango,
+    comido: juntarLoComido([proyeccion(LA_SEMANA.map((d) => punto(d, 1800)))]),
+    sesiones: entrenamiento.sesionesDe([ejecucion('2026-10-05', [plancha]), ejecucion('2026-12-08', [sentadilla(60)]), ejecucion('2026-12-15', [sentadilla(62.5)])]),
+    tomas: tomasDe([respuesta([observacion('perimetro-cintura', 'cm', [['2026-10-12', 78], ['2026-12-10', 76]])])]),
+    zonas,
+    bandas: ['n.kcal', 'e.carga.sent'].map(muestraDe),
+  };
+  const grupos = loQueSePuedeSumar(datos);
+  const renglon = (nombre) => grupos.flatMap((g) => g.hay).find((r) => r.nombre === nombre);
+  it('lo que tiene, con cuánto hay en esas fechas', () => {
+    assert.deepEqual(grupos.map((g) => g.titulo), ['Lo que come', 'Ejercicios', 'Series de un músculo', 'Lo que se mide']);
+    assert.equal(renglon('Calorías').detalle, '5 días registrados');
+    assert.equal(renglon('Sentadilla').detalle, '2 sesiones');
+    assert.equal(renglon('Plancha').detalle, 'ninguna sesión en estas fechas', 'lo que hizo antes también se ofrece');
+    assert.equal(grupos.at(-1).hay[0].detalle, '1 toma');
+  });
+  it('de un ejercicio que ya se mira se ofrece otra cosa; lo que está igual se dice', () => {
+    assert.equal(renglon('Calorías').esta, true);
+    assert.deepEqual([claveDe(renglon('Sentadilla').muestra), renglon('Sentadilla').esta], ['e.reps.sent', false]);
+    assert.equal(claveDe(conQueSeEmpieza(grupos, datos.bandas)), 'e.reps.plan', 'se abre en uno que todavía no se mira');
+  });
+  it('se busca sin tildes, y por el grupo', () => {
+    const nombres = (texto) => buscarQueSumar(grupos, texto).flatMap((g) => g.hay.map((r) => r.nombre));
+    assert.deepEqual(nombres('calorias'), ['Calorías']);
+    assert.ok(nombres('musculo').includes('Glúteos'));
+    assert.deepEqual(nombres('zzz'), []);
+  });
+  it('un área que no se ve, o de la que no hay nada, no se ofrece', () => {
+    assert.deepEqual(loQueSePuedeSumar({ ...datos, areas: ['nutricion'] }).map((g) => g.clave), ['nutricion']);
+    assert.deepEqual(loQueSePuedeSumar({ ...datos, tomas: [], zonas: new Map() }).map((g) => g.clave), ['nutricion', 'ejercicios']);
+  });
+  it('de lejos no se habla de los días, que no se dibujan', () => {
+    assert.match(comoSeDibuja(muestraDe('n.kcal'), false), /Cada punto es un día/);
+    assert.doesNotMatch(comoSeDibuja(muestraDe('n.kcal'), true), /un día/);
   });
 });
 

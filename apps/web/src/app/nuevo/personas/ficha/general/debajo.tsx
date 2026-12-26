@@ -26,7 +26,7 @@ import { cambioEnPalabras, loQueMasSeMovio } from './antropometria';
 import { useLoTrabajado } from './el-cuerpo';
 import { loAbierto, loDeCadaArea, loUltimo } from './hechos';
 import { indicadasPorSemana } from './leer';
-import { MACROS, type Muestra, type Rango } from './mirada';
+import { MACROS, type Llevar, type Muestra, type Rango } from './mirada';
 import { NOMBRE_DE_LA_MEDIDA, objetivoDe, resumenDe, valorDe } from './nutricion';
 import { deSuBalanza, elPesoQueVale, loQueEscribio, renglonesDeLoCargado } from './registro';
 import { PesosDeSuBalanza, Tira } from './tira';
@@ -445,7 +445,7 @@ export function RepartoDeLasCalorias({ rango, datos }: { rango: Rango; datos: Lo
 
 const CUANTOS_MUSCULOS = 7;
 /** Las series de cada músculo en una semana, con las que indica el plan. Es, además, la forma de elegir un músculo sin el dibujo. */
-export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango; datos: LosDatos; dia: string | null; bandas: readonly Muestra[]; llevar: (m: Muestra) => void }) {
+export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango; datos: LosDatos; dia: string | null; bandas: readonly Muestra[]; llevar: Llevar }) {
   const [todos, setTodos] = useState(false);
   const { series, esa, semanas } = useLoTrabajado(datos, rango, dia);
   const indicadas = useMemo(() => indicadasPorSemana(datos.agendas), [datos.agendas]);
@@ -473,7 +473,7 @@ export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango
         <ul className="be-general__barras" data-tono="entrenamiento">
           {filas.slice(0, todos ? undefined : CUANTOS_MUSCULOS).map(({ zona, hechas, plan }) => (
             <li key={zona}>
-              <button type="button" aria-pressed={elegida.includes(zona)} onClick={() => llevar(elegida.includes(zona) ? { area: 'entrenamiento', que: 'todos' } : { area: 'entrenamiento', que: 'musculo', zona })}>
+              <button type="button" aria-pressed={elegida.includes(zona)} onClick={() => (elegida.includes(zona) ? llevar({ area: 'entrenamiento', que: 'todos' }, { area: 'entrenamiento', que: 'musculo', zona }) : llevar({ area: 'entrenamiento', que: 'musculo', zona }))}>
                 <span>{nombreDeZona(zona)}</span>
                 <i aria-hidden="true" style={conVariables({ '--va': `${(hechas / tope) * 100}%`, ...(plan === null ? {} : { '--plan': `${(plan / tope) * 100}%` }) })} data-con-plan={plan === null ? undefined : ''} />
                 <b>{numero(hechas, 1)}</b>
@@ -490,7 +490,7 @@ export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango
 }
 
 const CUANTAS_MEDIDAS = 6;
-export function LoQueMasSeMovio({ rango, datos, bandas, llevar }: { rango: Rango; datos: LosDatos; bandas: readonly Muestra[]; llevar: (m: Muestra) => void }) {
+export function LoQueMasSeMovio({ rango, datos, bandas, llevar }: { rango: Rango; datos: LosDatos; bandas: readonly Muestra[]; llevar: Llevar }) {
   const { id, hoy } = useFicha();
   const filas = useMemo(() => loQueMasSeMovio(datos.tomas, rango, CUANTAS_MEDIDAS), [datos.tomas, rango]);
   const cuantas = datos.tomas.filter((t) => t.dia >= rango.desde && t.dia <= rango.hasta).length;
@@ -513,7 +513,7 @@ export function LoQueMasSeMovio({ rango, datos, bandas, llevar }: { rango: Rango
         <ul className="be-general__movio">
           {filas.map((f) => (
             <li key={f.codigo}>
-              <button type="button" aria-pressed={elegida.includes(f.codigo)} onClick={() => llevar(elegida.includes(f.codigo) ? { area: 'antropometria', que: 'kilos' } : { area: 'antropometria', que: 'medida', medida: f.codigo })}>
+              <button type="button" aria-pressed={elegida.includes(f.codigo)} onClick={() => (elegida.includes(f.codigo) ? llevar({ area: 'antropometria', que: 'kilos' }, { area: 'antropometria', que: 'medida', medida: f.codigo }) : llevar({ area: 'antropometria', que: 'medida', medida: f.codigo }))}>
                 <span>{f.nombre}</span>
                 <small>
                   {numero(f.desde.valor, 1)} a {numero(f.hasta.valor, 1)} {f.hasta.unidad}

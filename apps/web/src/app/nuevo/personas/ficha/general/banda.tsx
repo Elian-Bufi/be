@@ -111,6 +111,7 @@ export function Banda({
   cursor,
   lectura,
   dicho = null,
+  menu = null,
   arriba,
   antes = null,
   despues = null,
@@ -127,6 +128,8 @@ export function Banda({
   lectura: Lectura;
   /** Si son varios números, lo que se oye: van en `despues`, y no hay uno grande. */
   dicho?: string | null;
+  /** Al final del renglón del nombre: moverla, quitarla. */
+  menu?: ReactNode;
   /** Al lado del nombre: qué se mira. */
   arriba: ReactNode;
   /** Antes del número: de cuál. */
@@ -152,6 +155,7 @@ export function Banda({
         <header>
           <h3>{nombre}</h3>
           {arriba}
+          {menu}
         </header>
         {esperando || (como.vacio && como.falla) ? null : (
           <>

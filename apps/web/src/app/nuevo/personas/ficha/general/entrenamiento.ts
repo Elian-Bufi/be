@@ -21,7 +21,7 @@ import {
   type EjercicioEncontrado,
   type Prescripcion,
 } from '@be/domain';
-import type { DelEjercicio, Rango } from './mirada';
+import { rangoDe, type DelEjercicio, type Muestra, type Rango } from './mirada';
 
 export type Unidad = 'kg' | 'lb';
 export interface Franja {
@@ -133,6 +133,14 @@ export function ejerciciosDe(sesiones: readonly Sesion[]): EjercicioDeLaLista[] 
     .sort(([, a], [, b]) => Number(b.conCarga) - Number(a.conCarga) || b.sesiones - a.sesiones || a.puesto - b.puesto || a.nombre.localeCompare(b.nombre, 'es'))
     .map(([id, { nombre, sesiones: n, conCarga }]) => ({ id, nombre, sesiones: n, conCarga }));
 }
+
+/** El que más hizo últimamente, si en esas fechas lo hizo; si no, el que más hizo en ellas. No cambia por correr las fechas. */
+export function elDeSiempre(sesiones: readonly Sesion[], suyos: readonly EjercicioDeLaLista[], hoy: string): string | null {
+  const deAhora = ejerciciosDe(enEsasFechas(sesiones, rangoDe({ tipo: 'semanas', semanas: 12 }, hoy)))[0]?.id;
+  return deAhora && suyos.some((e) => e.id === deAhora) ? deAhora : (suyos[0]?.id ?? null);
+}
+/** La misma banda, con el ejercicio que se ve dicho por su nombre. */
+export const conSuEjercicio = (m: Muestra, elQueSeVe: string | null): Muestra => ('ejercicio' in m && m.ejercicio === null && elQueSeVe ? { ...m, ejercicio: elQueSeVe } : m);
 
 /** Lo que hizo de un ejercicio en una sesión. */
 export interface VezDelEjercicio {

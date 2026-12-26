@@ -24,8 +24,8 @@ import { useRecorrerLosDias, type Cursor } from './banda';
 import { ElLugar } from './el-lugar';
 import { cuantasSeries, enEsasFechas, enSeries, enSesiones, semanaPromedio, semanasDe, seriesPorMusculo } from './entrenamiento';
 import { diaEn, ejeDe, enX, moverElDia } from './escala';
-import { elLugarQueSigue, lugarDe } from './lugar';
-import type { Muestra, Rango } from './mirada';
+import { elLugarQueSigue, lugarDe, type Lugar } from './lugar';
+import type { Llevar, Muestra, Rango } from './mirada';
 import type { LosDatos } from './usar-datos';
 
 /** Todo en rem: el dibujo se mide en décimas, y sus trazos quedan iguales con cualquier tamaño de letra. */
@@ -49,7 +49,7 @@ export function useLoTrabajado({ sesiones, zonas }: Pick<LosDatos, 'sesiones' | 
   return { series, niveles, esa, semanas: promedio.semanas };
 }
 
-export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { rango: Rango; datos: LosDatos; cursor: Cursor; bandas: readonly Muestra[]; /** Lleva la banda de esa área a mirar eso. */ llevar: (m: Muestra) => void; /** Las bandas dejan de mirar un músculo o una medida. */ soltar: () => void }) {
+export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { rango: Rango; datos: LosDatos; cursor: Cursor; bandas: readonly Muestra[]; /** Lleva la banda de esa área a mirar eso. */ llevar: Llevar; /** Las bandas dejan de mirar los músculos y las medidas de ese lugar. */ soltar: (l: Lugar) => void }) {
   const { areas, hoy } = useFicha();
   const entrena = areas.includes('entrenamiento');
   const { series, niveles, esa, semanas } = useLoTrabajado(datos, rango, cursor.dia);
@@ -60,7 +60,7 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { ran
     return suyas.length > 0 ? new Set(suyas) : NINGUNA;
   }, [bandas]);
   const medida = bandas.flatMap((b) => (b.que === 'medida' ? [b.medida] : []));
-  const tocar = useCallback((zona: string) => llevar(elegidas.has(zona) ? { area: 'entrenamiento', que: 'todos' } : { area: 'entrenamiento', que: 'musculo', zona }), [llevar, elegidas]);
+  const tocar = useCallback((zona: string) => (elegidas.has(zona) ? llevar({ area: 'entrenamiento', que: 'todos' }, { area: 'entrenamiento', que: 'musculo', zona }) : llevar({ area: 'entrenamiento', que: 'musculo', zona })), [llevar, elegidas]);
   const toma = medidas[0]?.valor.fecha ?? null;
   const desdeCuando = medidas.flatMap((m) => (m.cambio ? [m.cambio.desde.fecha] : [])).sort()[0] ?? null;
 
@@ -127,7 +127,7 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { ran
           llevar={llevar}
           soltar={() => {
             setAbierto({ abierto: null, antes: bandas });
-            soltar();
+            soltar(lugar);
             titulo.current?.focus();
           }}
         />
@@ -137,7 +137,7 @@ export function ElCuerpo({ rango, datos, cursor, bandas, llevar, soltar }: { ran
 }
 
 /** Las medidas a la izquierda, cada una a la altura de su lugar en el cuerpo, con su línea. */
-function Medidas({ medidas, elegidas, llevar }: { medidas: readonly MedidaDelCuerpo[]; elegidas: readonly string[]; llevar: (m: Muestra) => void }) {
+function Medidas({ medidas, elegidas, llevar }: { medidas: readonly MedidaDelCuerpo[]; elegidas: readonly string[]; llevar: Llevar }) {
   const [mirada, setMirada] = useState<string | null>(null);
   const desde = acomodar(
     medidas.map((m) => (ALTO * m.en[1]) / 100 - DE_UNA_MEDIDA / 2),
@@ -156,7 +156,7 @@ function Medidas({ medidas, elegidas, llevar }: { medidas: readonly MedidaDelCue
                 aria-pressed={elegida}
                 onPointerEnter={() => setMirada(m.codigo)}
                 onPointerLeave={() => setMirada(null)}
-                onClick={() => llevar(elegida ? { area: 'antropometria', que: 'kilos' } : { area: 'antropometria', que: 'medida', medida: m.codigo })}
+                onClick={() => (elegida ? llevar({ area: 'antropometria', que: 'kilos' }, { area: 'antropometria', que: 'medida', medida: m.codigo }) : llevar({ area: 'antropometria', que: 'medida', medida: m.codigo }))}
               >
                 <span>{m.nombre}</span>
                 <b>{cantidad(m.valor.valor, m.valor.unidad, 1)}</b>

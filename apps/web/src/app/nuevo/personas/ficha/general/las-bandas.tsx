@@ -15,12 +15,12 @@ import { Banda, type Cursor } from './banda';
 import { CursorDeAntropometria, DibujoDeAntropometria, lugarDeLasTomas, NOMBRE_DE_LA_PARTE, PARTES, valoresDeLasTomas, type QueSeMide } from './dibujo-de-antropometria';
 import { CursorDeEntrenamiento, DibujoDeEntrenamiento, lugarDelTrabajo, valoresDelTrabajo } from './dibujo-de-entrenamiento';
 import { CursorDeNutricion, DibujoDeNutricion, lugarDeLosValores, valoresQueSeVen } from './dibujo-de-nutricion';
-import { ejerciciosDe, enEsasFechas, enSesiones, quePuedeVerse } from './entrenamiento';
+import { ejerciciosDe, elDeSiempre, enEsasFechas, enSesiones, quePuedeVerse } from './entrenamiento';
 import { altoDe, deLejos } from './escala';
 import { loDeCadaArea, type Marca } from './hechos';
 import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, renglonDelMacro, type ElTrabajo, type QueDelTrabajo } from './leer';
 import type { Lienzo } from './marco-del-dibujo';
-import { MACROS, rangoDe, type DelEjercicio, type Muestra, type MuestraDe, type Periodo, type Rango } from './mirada';
+import { MACROS, type DelEjercicio, type Muestra, type MuestraDe, type Rango } from './mirada';
 import { medidasDe as medidasDeNutricion, NOMBRE_DE_LA_MEDIDA, semanasDe } from './nutricion';
 import { deSuBalanza } from './registro';
 import { useLoCargado, type LosDatos } from './usar-datos';
@@ -35,6 +35,8 @@ interface DeUnaBanda<A extends Muestra['area']> {
   readonly alElegir: (m: Muestra) => void;
   /** Corre las fechas hasta que se vea ese día. */
   readonly verDesde: (dia: string) => void;
+  /** Lo que se puede hacer con la banda: moverla, quitarla. */
+  readonly menu?: ReactNode;
 }
 
 const diaDe = (instante: string | null | undefined, zona: string): string | null => (instante ? fechaCivil(instante, zona) : null);
@@ -58,7 +60,7 @@ function SinNada({ dice, ultimo, verDesde }: { dice: string; ultimo: string | nu
 
 // ─── Nutrición ────────────────────────────────────────────────────────────────────────────────
 
-export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comido, comoComio }, cursor, alElegir, verDesde }: DeUnaBanda<'nutricion'>) {
+export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comido, comoComio }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'nutricion'>) {
   const { hoy, zona, tablero } = useFicha();
   const { que } = muestra;
   const medidas = useMemo(() => medidasDeNutricion(que).map((medida) => ({ medida, lo: comido[medida], semanas: semanasDe(comido[medida], medida, rango, hoy) })), [que, comido, rango, hoy]);
@@ -71,6 +73,7 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
   return (
     <Banda
       area="nutricion"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
@@ -119,16 +122,15 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
 const QUE_DEL_EJERCICIO: Readonly<Record<DelEjercicio, string>> = { carga: 'Carga', rm: '1RM estimado', reps: 'Repeticiones', rir: 'RIR', series: 'Series' };
 /** Al lado del nombre del área hay poco lugar. */
 const EN_EL_BOTON: Readonly<Partial<Record<DelEjercicio, string>>> = { rm: '1RM', reps: 'Reps' };
-const LO_DE_AHORA: Periodo = { tipo: 'semanas', semanas: 12 };
 const PREVISTAS_NINGUNA: readonly never[] = [];
 
-export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { sesiones, comoEntreno, agendas, zonas, sinCatalogo }, cursor, alElegir, verDesde }: DeUnaBanda<'entrenamiento'>) {
+export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { sesiones, comoEntreno, agendas, zonas, sinCatalogo }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'entrenamiento'>) {
   const { hoy, zona: horaria, tablero, token, sesionPerdida } = useFicha();
   const suyos = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rango)), [sesiones, rango]);
   // Uno elegido que en estas fechas no hizo sigue elegido: cambiar las fechas no cambia de ejercicio.
   // Sin elegir va el que más hizo últimamente: tampoco cambia con las fechas, si en ellas lo hizo.
-  const elDeSiempre = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rangoDe(LO_DE_AHORA, hoy)))[0]?.id ?? null, [sesiones, hoy]);
-  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? (suyos.some((e) => e.id === elDeSiempre) ? elDeSiempre : (suyos[0]?.id ?? null))) : null;
+  const deSiempre = useMemo(() => elDeSiempre(sesiones, suyos, hoy), [sesiones, suyos, hoy]);
+  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? deSiempre) : null;
   const deEse = useMemo(() => (elegido ? suyos.find((e) => e.id === elegido) ?? ejerciciosDe(sesiones).find((e) => e.id === elegido) ?? null : null), [elegido, suyos, sesiones]);
   const indicadas = useMemo(() => indicadasPorSemana(agendas), [agendas]);
   const pedido = muestra.que;
@@ -161,6 +163,7 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
   return (
     <Banda
       area="entrenamiento"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
@@ -190,7 +193,7 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
 
 // ─── Antropometría ────────────────────────────────────────────────────────────────────────────
 
-export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { tomas, comoMidio }, cursor, alElegir, verDesde }: DeUnaBanda<'antropometria'>) {
+export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { tomas, comoMidio }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'antropometria'>) {
   const { hoy, zona, tablero } = useFicha();
   const suyas = useMemo(() => enEsasFechas(tomas, rango), [tomas, rango]);
   const partes = useMemo(() => pesoEnPartes(tomas), [tomas]);
@@ -231,6 +234,7 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
   return (
     <Banda
       area="antropometria"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
