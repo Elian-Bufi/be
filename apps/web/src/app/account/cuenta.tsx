@@ -46,6 +46,7 @@ import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
 import { COPY } from '../../lib/copy';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
 import { useRoles } from '../../lib/roles';
+import { vaciarLoDelCierre } from '../../lib/al-salir-de-la-sesion';
 import { useSesion, EsperandoSesion } from '../../lib/sesion';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
@@ -194,7 +195,11 @@ export function Cuenta() {
           <CierreDeCuenta
             nivel={4}
             token={token}
-            alTerminar={() => salir('/?aviso=cierre-registrado')}
+            alTerminar={() => {
+              // La cuenta se cerró: lo escrito sin guardar en esta pestaña no queda.
+              vaciarLoDelCierre();
+              salir('/?aviso=cierre-registrado');
+            }}
             alPerderSesion={sesionPerdida}
             alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')}
           />

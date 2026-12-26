@@ -12487,3 +12487,42 @@ las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo m
 `test/integration/cartera-por-conjuntos.int-spec.ts` contra su copia congelada.
 
 **Pruebas:** TEST-CAR-020 a 023 (API y PostgreSQL) y TEST-CAR-024 (el contrato y el cliente).
+
+## DL-264 — Lo escrito en la mesa de Antropometría, si la sesión vence antes de guardar
+
+**Prioridad:** alta (contradice una regla escrita y toca información de salud) · DL-148 (D-5) · DL-012 ·
+`apps/web/src/lib/al-salir-de-la-sesion.ts` · `apps/web/src/app/nuevo/personas/ficha/antropometria/copia-de-la-mesa.ts` ·
+**Estado:** ABIERTA. Está hecha solo en la web nueva (`nuevo/web`), que no está integrada ni en línea. **No pasa a `main` sin
+la decisión de Dirección.**
+
+**La tensión.** DL-148, D-5, dice: «Nada se guarda en el navegador: un borrador es información de salud», y descarta guardarlo
+en localStorage o IndexedDB porque quedaría «por tiempo indefinido». En la web nueva, una toma se carga en una mesa con hasta
+19 medidas, y la sesión dura 12 horas fijas (DL-012): si vence mientras se mide, lo escrito y todavía sin guardar se perdía
+al volver a entrar. Para que no se pierda, la mesa deja una copia en el navegador. Es el primer lugar de la web que lo hace.
+
+**Qué se guarda, dónde y cuánto.**
+- Las medidas escritas, la nota y el momento de la toma, con el identificador de la persona y el de la cuenta. Sin nombre.
+- En `sessionStorage`: vive solo en esa pestaña. No pasa a otras pestañas ni a otro navegador, y se va al cerrarla.
+- Hasta dos horas desde lo último que se escribió. Solo la lee la misma cuenta, para la misma persona.
+- Se copia mientras hay algo sin guardar. Nunca se guarda sola en BE: al volver, la mesa la ofrece («Seguir con eso» o
+  «Descartarlo») y muestra lo guardado hasta que se decide.
+
+**Cuándo se borra.**
+- Al guardar, al registrar, al descartarla y al cerrar la mesa sin guardar.
+- Al cerrar la sesión a propósito, desde cualquier página y también si se cerró en otra pestaña.
+- Cuando la sesión se termina desde otro lado (revocada o ya no válida) y al cerrar la cuenta.
+- Lo vencido, al cargar cualquier página.
+- **No** se borra cuando la sesión solo venció: es el caso para el que existe.
+
+**Opciones.**
+- **A. Dejarla como está.** Cubre recargar la página y volver a entrar con Google. Durante dos horas como mucho quedan medidas
+  de una persona en esa pestaña; en una computadora compartida las vería quien abra las herramientas del navegador en esa
+  misma pestaña antes de que venza, o quien entre con la misma cuenta.
+- **B. Solo en la memoria de la página.** Cumple DL-148 al pie de la letra: nada queda en el navegador. Cubre volver a entrar
+  con correo y contraseña sin recargar; se pierde al recargar, al cerrar la pestaña y al entrar con Google. El cambio es
+  chico: el lugar donde se guarda ya es una pieza aparte.
+
+**Provisorio en código.** La opción A, solo en la rama de la web nueva. Si Dirección elige B, se cambia antes de integrar.
+
+**Pruebas:** `apps/web/test/nuevo-antropo-copia.test.mjs` (de quién es y cuánto dura, qué se ofrece, cuándo se borra y que
+cerrar la sesión la borra aunque la mesa no se haya cargado en esa página).

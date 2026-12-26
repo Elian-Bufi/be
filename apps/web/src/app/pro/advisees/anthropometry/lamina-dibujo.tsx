@@ -57,6 +57,7 @@ import {
 } from '@be/domain';
 import type { ReactNode, Ref } from 'react';
 import isotipo from '../../../../marca/isotipo-96.png';
+import { marcaDelEje } from './marca-del-eje';
 
 const { ancho: SW, alto: SH } = LIENZO_DE_LA_LAMINA;
 const SEPARADOR = '\u00a0\u00a0·\u00a0\u00a0';
@@ -924,7 +925,6 @@ function GraficoDeSerie({
   const X = (i: number) => x + izquierda + (n === 1 ? anchoUtil / 2 : (anchoUtil * i) / (n - 1));
   const Y = (v: number) => y + arriba + altoUtil * (1 - (v - escala.bajo) / (escala.alto - escala.bajo));
   const rango = escala.alto - escala.bajo;
-  const marcaDelEje = (v: number) => (rango < 8 && Math.abs(v % 1) > 1e-9 ? v.toFixed(1).replace('.', ',') : String(Math.round(v)));
   const g = c.serie.grafico;
   return (
     <g>
@@ -932,7 +932,7 @@ function GraficoDeSerie({
         <g key={i}>
           <line x1={x + izquierda} y1={Y(v)} x2={x + ancho - derecha} y2={Y(v)} stroke={g.pista} strokeWidth={i === 0 ? 2 : 1.3} />
           <Texto x={x + izquierda - 9} y={Y(v) + 5} tamano={grande ? 17 : 13} color={g.rotulo} ancla="end">
-            {marcaDelEje(v)}
+            {marcaDelEje(v, rango)}
           </Texto>
         </g>
       ))}
