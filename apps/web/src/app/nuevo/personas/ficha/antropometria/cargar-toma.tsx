@@ -38,6 +38,8 @@ import {
   esFutura,
   GRUPOS,
   laFirma,
+  lasDelCatalogo,
+  lasPropias,
   lasQueSeSiguen,
   laUnidad,
   laVezPasada,
@@ -74,7 +76,7 @@ const nuevaMesa = (sus: ParaLaMesa, ultima: EvaluacionAntropometricaApi | null, 
     origen: 'DIRECT_CAPTURE',
     contexto: '',
     elegidas: conCualesEmpieza(deLaUltima, deSiempre, loDelProtocolo(protocolo.content), sexo),
-    otras: [],
+    otras: lasPropias(ultima?.measurements ?? [], loQueAdmite(protocolo.content)),
     unidades: Object.fromEntries((ultima?.measurements ?? []).map((m) => [m.metric, m.magnitude.unit])),
     escritos: {},
   };
@@ -113,6 +115,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
 
   const sabido = useMemo(() => sexoElegido ?? figuraDeLosMetodos(leido.evolucion) ?? figuraDelSexo(tablero.adviseeProfile?.sex ?? null), [sexoElegido, leido.evolucion, tablero]);
   const sexo = sexoDeAca ?? sabido ?? leido.figura;
+  const sexoSabido = sexoDeAca !== null || sabido !== null;
   const conversion = useMemo(() => conQueConversion(leido.medidas), [leido.medidas]);
   const catalogo = useMemo(() => (metodos.lectura.tipo === 'lista' ? metodos.lectura.valor : []), [metodos.lectura]);
   const { sus = null, entera = null } = leidoAlEntrar ?? {};
@@ -340,6 +343,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
               propuesta={propuesta}
               siguen={siguen}
               ecuaciones={{ sexo, conversion }}
+              sexoSabido={sexoSabido}
               cuandoFue={`${mesa.dia === hoy ? 'hoy' : elDiaCivil(mesa.dia, hoy)}, ${mesa.hora}`}
               paraTodos={paraTodos}
               otroProtocolo={!mismoProtocolo}
@@ -410,7 +414,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           mesa={mesa}
           admiteDe={admiteDe}
           protocolos={protocolos}
-          deLaAnterior={[...(ultima?.metricas ?? [])]}
+          deLaAnterior={lasDelCatalogo([...(ultima?.metricas ?? [])])}
           otroQueAntes={(version) => entera !== null && entera.measurements[0]?.protocol.protocolVersionId !== version}
           sexo={sexo}
           alUsar={(nuevo) => {
@@ -434,7 +438,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           alCerrar={() => setAbierta(null)}
         />
       ) : null}
-      {abierta === 'todo' ? <TodoLoQueVaSaliendo valores={valores} siguen={siguen} ecuaciones={{ sexo, conversion }} sexoSabido={sabido !== null || sexoDeAca !== null} alCerrar={() => setAbierta(null)} /> : null}
+      {abierta === 'todo' ? <TodoLoQueVaSaliendo valores={valores} siguen={siguen} ecuaciones={{ sexo, conversion }} sexoSabido={sexoSabido} alElegirElSexo={setSexoDeAca} alCerrar={() => setAbierta(null)} /> : null}
       {abierta === 'donde' && cual ? <DondeSeMide leido={leido} renglon={cual} antes={antesDe(cual)} unidad={laUnidad(mesa, cual)} alCerrar={() => setAbierta(null)} /> : null}
       {abierta === 'registrar' ? (
         <RegistrarLaToma
@@ -448,9 +452,10 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           conRepeticiones={Object.values(mesa.escritos).some((v) => v.filter((x) => x.trim() !== '').length > 1)}
           valores={valores}
           ecuaciones={{ sexo, conversion }}
-          sexoSabido={sabido !== null || sexoDeAca !== null}
+          sexoSabido={sexoSabido}
           alElegirElSexo={setSexoDeAca}
           siguen={siguen}
+          venianDeAntes={lasDe(leido.medidas, 'calculos').length > 0}
           catalogo={catalogo}
           catalogoSeLeyo={metodos.lectura.tipo === 'lista'}
           guardando={guardando}

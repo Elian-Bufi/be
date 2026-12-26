@@ -3,7 +3,8 @@
 /**
  * Lo último antes de que una toma quede en la historia de la persona: cuántas medidas son y de cuándo, qué no se midió, lo que se aleja
  * mucho de la vez pasada y qué cálculos se guardan con ella.
- * - **Los cálculos que se venían siguiendo ya vienen marcados:** así la próxima se compara con las de antes sin acordarse de nada.
+ * - **Los cálculos que se venían siguiendo ya vienen marcados:** así la próxima se compara con las de antes sin acordarse de nada. En la
+ *   primera toma vienen los que esa cuenta pide siempre.
  * - **Los guarda BE,** que los hace de nuevo con lo que quedó en la toma: de acá sale cuáles, no los números.
  * - **Después no se edita.** Se corrige o se anula una medida, y queda constancia: por eso se lee antes del botón.
  */
@@ -13,12 +14,12 @@ import { loQueSePuedeSeguir } from '../../../datos/calculos';
 import type { LaTomaNoSePudo } from '../../../datos/toma-nueva';
 import { Casilla } from '../../../piezas/campo';
 import { Falla } from '../../../piezas/falla';
-import { Segmento } from '../../../piezas/segmento';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { enMedidas } from './al-lado-de-la-mesa';
 import { conSuUnidad } from './controles';
 import { enumerar, enUnRenglon, loSuyo, todoLoQueSale, type Ecuaciones, type Sexo } from './cuentas';
 import { seGuarda, type Renglon } from './mesa';
+import { ParaQuien } from './todo-lo-que-va-saliendo';
 
 export function RegistrarLaToma({
   cuando,
@@ -31,6 +32,7 @@ export function RegistrarLaToma({
   sexoSabido,
   alElegirElSexo,
   siguen,
+  venianDeAntes,
   catalogo,
   catalogoSeLeyo,
   guardando,
@@ -49,6 +51,8 @@ export function RegistrarLaToma({
   sexoSabido: boolean;
   alElegirElSexo: (s: Sexo) => void;
   siguen: readonly string[];
+  /** Son los de su historia. Si todavía no tiene, son los que quien mide pide siempre. */
+  venianDeAntes: boolean;
   catalogo: readonly MetodoApi[];
   catalogoSeLeyo: boolean;
   guardando: boolean;
@@ -118,27 +122,24 @@ export function RegistrarLaToma({
         {salen.length > 0 ? (
           <fieldset className="be-tomanueva-registrar">
             <legend>Qué queda en su historia para seguir en el tiempo</legend>
-            <p className="be-nota">{siguen.length > 0 ? 'Vienen marcados los que se venían siguiendo.' : 'Marcá los que quieras seguir.'} La persona los ve en su app. Lo demás se puede calcular igual, cuando quieras.</p>
+            <p className="be-nota">{siguen.length === 0 ? 'Marcá los que quieras seguir.' : venianDeAntes ? 'Vienen marcados los que se venían siguiendo.' : 'Vienen marcados los que pedís siempre.'} La persona los ve en su app. Lo demás se puede calcular igual, cuando quieras.</p>
             <div>
               {salen.map((s) => (
-                <Casilla key={s.clave} marcada={marcada(s.clave)} deshabilitada={guardando} detalle={s.valor} alCambiar={(v) => setTocados((t) => ({ ...t, [s.clave]: v }))}>
+                <Casilla key={s.clave} marcada={marcada(s.clave)} deshabilitada={guardando} detalle={s.resultado.programa.porSexo && !sexoSabido ? 'cambia según sea mujer u hombre' : s.valor} alCambiar={(v) => setTocados((t) => ({ ...t, [s.clave]: v }))}>
                   {enUnRenglon(s)}
                 </Casilla>
               ))}
             </div>
             {!sexoSabido && marcados.some((s) => s.resultado.programa.porSexo) ? (
-              <div className="be-aparte" role="group" aria-label="Para quién son las ecuaciones">
-                <p>{pidio ? <strong>Elegí esto antes de registrar. </strong> : null}Alguna de las marcadas cambia según sea mujer u hombre, y todavía no se eligió para esta persona.</p>
-                <Segmento<Sexo | ''>
-                  etiqueta="Ecuaciones para"
-                  valor=""
-                  opciones={[
-                    { valor: 'MUJER', texto: 'Mujeres' },
-                    { valor: 'HOMBRE', texto: 'Hombres' },
-                  ]}
-                  alElegir={(s) => (s === '' ? undefined : alElegirElSexo(s))}
-                />
-              </div>
+              <ParaQuien
+                dice={
+                  <>
+                    {pidio ? <strong role="alert">Elegí esto antes de registrar. </strong> : null}
+                    Alguna de las marcadas cambia según sea mujer u hombre, y todavía no se eligió para esta persona.
+                  </>
+                }
+                alElegir={alElegirElSexo}
+              />
             ) : null}
           </fieldset>
         ) : catalogoSeLeyo ? null : (

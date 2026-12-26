@@ -112,12 +112,16 @@ export const laUnidad = (mesa: Pick<LoDeLaMesa, 'unidades'>, r: Pick<Renglon, 'c
   return elegida && r.unidades.includes(elegida) ? elegida : deSiempre && r.unidades.includes(deSiempre) ? deSiempre : (r.unidades[0] ?? '');
 };
 
+export const lasDelCatalogo = (metricas: readonly string[]): string[] => metricas.filter((c) => Object.hasOwn(FAMILIA_DE_METRICA, c));
+/** Las que quien mide agregó con su nombre en la toma anterior: también se vuelven a pedir. */
+export const lasPropias = (deLaAnterior: readonly { readonly metric: string; readonly magnitude: { readonly unit: string } }[], admite: readonly MetricaDelProtocolo[]): OtraMedida[] =>
+  deLaAnterior.filter((m) => !admite.some((a) => a.clave === m.metric)).map((m) => ({ nombre: m.metric, unidad: m.magnitude.unit }));
 /**
  * Con cuáles se empieza: las de la toma anterior, para que las dos se puedan comparar. Si es la primera, las que piden los cálculos que
  * se vienen haciendo con las demás personas; y si tampoco hay, las del protocolo.
  */
 export function conCualesEmpieza(deLaAnterior: readonly string[], calculosDeSiempre: readonly string[], delProtocolo: readonly string[], sexo: Sexo): string[] {
-  const conocidas = deLaAnterior.filter((c) => Object.hasOwn(FAMILIA_DE_METRICA, c));
+  const conocidas = lasDelCatalogo(deLaAnterior);
   if (conocidas.length > 0) return conocidas;
   const pedidas = programasDeLasMetricas(calculosDeSiempre).flatMap((p) => medicionesDelPrograma(p, sexo));
   return pedidas.length > 0 ? [...new Set(['peso', 'talla', 'edad', ...pedidas])] : [...delProtocolo];
@@ -275,6 +279,8 @@ export interface Cuenta {
   readonly detalle: string;
   /** `null`: todavía no sale. */
   readonly valor: string | null;
+  /** Cambia según sea mujer u hombre. */
+  readonly porSexo: boolean;
   /** Cuántas de las medidas que pide ya están. */
   readonly tiene: number;
   readonly pide: number;
@@ -288,7 +294,7 @@ export function lasCuentas(siguen: readonly string[], valores: Readonly<Record<s
     const sale = grupos.flatMap((g) => g.salen).find((s) => s.clave === clave);
     const suya = sale ?? noSalen.find((n) => n.clave === clave);
     const pide = medicionesDelPrograma(clave, e.sexo);
-    return suya ? [{ clave, nombre: suya.nombre, detalle: suya.detalle, valor: sale?.valor ?? null, tiene: pide.filter((m) => Object.hasOwn(valores, m)).length, pide: pide.length }] : [];
+    return suya ? [{ clave, nombre: suya.nombre, detalle: suya.detalle, valor: sale?.valor ?? null, porSexo: !!sale?.resultado.programa.porSexo, tiene: pide.filter((m) => Object.hasOwn(valores, m)).length, pide: pide.length }] : [];
   });
 }
 
@@ -379,13 +385,14 @@ export function desdeLoGuardado(guardada: Guardada, nueva: LoDeLaMesa, admiteDe:
     guardada.measurements.map((m) => ({ metrica: m.metric, valor: numeroEnCampo(m.magnitude.value), unidad: m.magnitude.unit })),
     admiteDe(protocolo),
   );
+  const propias = fuera.map((m): OtraMedida => ({ nombre: m.metrica, unidad: m.unidad }));
   return {
     ...nueva,
     ...elMomentoDe(guardada.occurredAt, zona),
     protocolo,
     origen: primera?.origin === 'SELF_REPORTED' ? 'SELF_REPORTED' : 'DIRECT_CAPTURE',
     contexto: guardada.context ?? '',
-    otras: fuera.map((m) => ({ nombre: m.metrica, unidad: m.unidad })),
+    otras: [...propias, ...nueva.otras.filter((o) => !propias.some((p) => claveDeOtra(p) === claveDeOtra(o)))],
     unidades: Object.fromEntries([...enSuCampo].map(([clave, m]) => [clave, m.unidad])),
     escritos: Object.fromEntries([...[...enSuCampo].map(([clave, m]) => [clave, [m.valor]] as const), ...fuera.map((m) => [claveDeOtra({ nombre: m.metrica, unidad: m.unidad }), [m.valor]] as const)]),
   };

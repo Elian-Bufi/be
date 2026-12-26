@@ -73,6 +73,16 @@ test('se empieza con lo de la toma anterior; si es la primera, con lo que piden 
   assert.deepEqual(M.conCualesEmpieza([], [], ['peso', 'talla'], 'HOMBRE'), ['peso', 'talla']);
 });
 
+test('una que se agregó con su nombre se vuelve a pedir la próxima, y no se repite si ya está en lo guardado', () => {
+  const deAntes = [{ metric: 'peso', magnitude: { unit: 'kg' } }, { metric: 'Salto en largo', magnitude: { unit: 'cm' } }];
+  assert.deepEqual(M.lasPropias(deAntes, M.loQueAdmite(COMPLETO)), [{ nombre: 'Salto en largo', unidad: 'cm' }]);
+  assert.deepEqual(M.lasDelCatalogo(['peso', 'Salto en largo']), ['peso']);
+  const nueva = mesa({ otras: [{ nombre: 'Salto en largo', unidad: 'cm' }, { nombre: 'Prensión', unidad: 'kg' }] });
+  const vuelta = M.desdeLoGuardado(guardada([['Salto en largo', 185, 'cm']]), nueva, () => M.loQueAdmite(COMPLETO), ZONA);
+  assert.deepEqual(vuelta.otras, [{ nombre: 'Salto en largo', unidad: 'cm' }, { nombre: 'Prensión', unidad: 'kg' }]);
+  assert.deepEqual(vuelta.escritos, { 'otra:Salto en largo|cm': ['185'] });
+});
+
 test('un conjunto reemplaza lo elegido, y una ecuación suelta suma lo que pide y se lleva solo lo suyo', () => {
   const conjuntos = M.losConjuntos('MUJER');
   assert.deepEqual(conjuntos.map((c) => c.clave), ['basico', 'isak-6-pliegues', 'isak-8-pliegues', 'perfil-isak']);

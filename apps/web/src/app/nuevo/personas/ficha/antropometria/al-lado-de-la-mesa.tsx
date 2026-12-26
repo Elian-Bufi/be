@@ -31,6 +31,7 @@ export function AlLado({
   propuesta,
   siguen,
   ecuaciones,
+  sexoSabido,
   cuandoFue,
   paraTodos,
   otroProtocolo,
@@ -49,6 +50,7 @@ export function AlLado({
   propuesta: EdadPropuesta | null;
   siguen: readonly string[];
   ecuaciones: Pick<Ecuaciones, 'sexo' | 'conversion'>;
+  sexoSabido: boolean;
   cuandoFue: string;
   paraTodos: 1 | 2;
   /** No es el de la toma anterior. */
@@ -63,6 +65,7 @@ export function AlLado({
   const hechas = useMemo(() => new Set(renglones.filter((r) => loQueVale(mesa.escritos[r.clave], r.grupo).valor !== null).map((r) => r.clave)), [renglones, mesa.escritos]);
   const cuentas = useMemo(() => lasCuentas(siguen, valores, renglones.map((r) => r.metrica), ecuaciones), [siguen, valores, renglones, ecuaciones.sexo, ecuaciones.conversion]);
   const r = cual?.renglon ?? null;
+  const donde = r && enPalabras(leido.figura, r);
   return (
     <aside className="be-tomanueva__lado" aria-label="Cómo va la toma">
       <div className="be-tomanueva__arriba">
@@ -101,7 +104,7 @@ export function AlLado({
           {r ? (
             <div className="be-tomanueva__esta">
               <h3>{r.completo.replace(/ \(.+\)$/, '')}</h3>
-              <p>{enPalabras(leido.figura, r)}</p>
+              {donde ? <p>{donde}</p> : null}
               {r.clave === 'edad' && propuesta ? <p>{COPY_ANTROPOMETRIA.edadPropuesta(propuesta.edad, propuesta.anterior.edad, elDiaCivil(propuesta.anterior.fecha, hoy), propuesta.anios)}</p> : cual?.antes ? <p>{laPasada(cual.antes, laUnidad(mesa, r), hoy)}</p> : null}
               {r.unidades.length > 1 ? <Segmento etiqueta={`En qué se mide: ${r.completo}`} valor={laUnidad(mesa, r)} opciones={r.unidades.map((u) => ({ valor: u, texto: unidadALaVista(u) || 'sin unidad' }))} alElegir={(u) => alCambiarLaUnidad(r.clave, u)} /> : null}
               {r.clave !== 'edad' && cual!.veces < VECES && hechas.has(r.clave) ? (
@@ -129,6 +132,8 @@ export function AlLado({
                         {c.tiene} de {c.pide}
                         <span className="visualmente-oculto"> medidas que pide</span>
                       </small>
+                    ) : c.porSexo && !sexoSabido ? (
+                      <small>falta para quién</small>
                     ) : (
                       <strong>{c.valor}</strong>
                     )}
