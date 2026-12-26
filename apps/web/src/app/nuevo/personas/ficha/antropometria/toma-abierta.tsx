@@ -25,7 +25,7 @@ import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { CambiarMedida, type PorCambiar } from './cambiar-medida';
-import { enLaToma, FAMILIA, FAMILIAS, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
+import { cuandoFue, enLaToma, FAMILIA, FAMILIAS, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
 import { comoSeTomo, lasVecinas, losRenglones, losSinEfecto } from './lectura-de-la-toma';
 import { elParDe } from './lectura-de-las-fotos';
 import { LaMedida } from './medida-abierta';
@@ -79,7 +79,7 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
     <>
       <div ref={cajon} className="be-toma-cajon">
         <Ventana
-          titulo={`Toma del ${elDiaCivil(toma.dia, hoy)}`}
+          titulo={`Toma del ${cuandoFue(toma, hoy)}`}
           bajada={antes ? 'Al lado de cada medida, cuánto cambió. Tocala para ver su historia.' : COPY_DESDE_EL_INICIO.primeraToma}
           ancho="cajon"
           enLaDireccion
@@ -91,13 +91,13 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
                 <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(antes.id)}>
                   <Icono nombre="izquierda" tamano={18} />
                   <span className="visualmente-oculto">La toma anterior, del </span>
-                  {elDiaCivil(antes.dia, hoy)}
+                  {cuandoFue(antes, hoy)}
                 </button>
               ) : null}
               {despues ? (
                 <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir(despues.id)}>
                   <span className="visualmente-oculto">La toma que sigue, del </span>
-                  {elDiaCivil(despues.dia, hoy)}
+                  {cuandoFue(despues, hoy)}
                   <Icono nombre="derecha" tamano={18} />
                 </button>
               ) : null}
@@ -117,8 +117,8 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
                   etiqueta="Con cuál se compara"
                   valor={contra}
                   opciones={[
-                    { valor: 'anterior', texto: `Con la del ${elDiaCivil(antes.dia, hoy)}` },
-                    { valor: 'primera', texto: `Con la primera, ${elDiaCivil(primera.dia, hoy)}` },
+                    { valor: 'anterior', texto: `Con la del ${cuandoFue(antes, hoy)}` },
+                    { valor: 'primera', texto: `Con la primera, ${cuandoFue(primera, hoy)}` },
                   ]}
                   alElegir={setContra}
                 />

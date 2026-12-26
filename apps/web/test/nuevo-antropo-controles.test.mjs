@@ -39,6 +39,17 @@ test('se pregunta por lo que se aleja mucho de la vez pasada, y por nada más', 
   assert.equal(suelto(C.conSuUnidad(26, 'adimensional')), '26', 'lo que no lleva unidad va solo');
 });
 
+test('la edad se pregunta si no puede ser, y no porque en el medio cumplió años', () => {
+  const esperada = { edad: 31, deLaToma: '30 oct' };
+  assert.equal(C.loPreguntoDeLaEdad(31, esperada), null);
+  assert.equal(C.loPreguntoDeLaEdad(32, esperada), null, 'pudo cumplir entre las dos');
+  assert.equal(suelto(C.loPreguntoDeLaEdad(13, esperada)), '¿13 años? Por la que se anotó el 30 oct, tendría 31 o 32.');
+  assert.match(C.loPreguntoDeLaEdad(33, esperada), /tendría 31 o 32/);
+  assert.match(C.loPreguntoDeLaEdad(310, esperada), /no sobre ni falte una cifra/);
+  assert.match(C.loPreguntoDeLaEdad(3, null), /no sobre ni falte una cifra/);
+  assert.equal(C.loPreguntoDeLaEdad(45, null), null, 'sin una anterior, una edad posible no se pregunta');
+});
+
 test('para corregir hacen falta otro valor y el motivo', () => {
   assert.deepEqual(C.loQueSeCorrige(79, '78,4', 'Se escribió mal'), { valor: 78.4, faltaElValor: null, faltaElMotivo: null });
   assert.deepEqual(C.loQueSeCorrige(79, '79', 'Se escribió mal'), { valor: null, faltaElValor: 'Es el valor que ya tiene.', faltaElMotivo: null });

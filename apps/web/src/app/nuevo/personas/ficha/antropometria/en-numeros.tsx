@@ -8,9 +8,8 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import { Corre } from '../../../piezas/corre';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { cambio, elEje, elValor, enLaToma, laRestaDicha, SIN_DATO, type Medida, type Toma } from './lectura';
+import { cambio, cuandoFue, elEje, elValor, enLaToma, laRestaDicha, SIN_DATO, type Medida, type Toma } from './lectura';
 import { Chispa, ElCambio } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
@@ -22,11 +21,43 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
   const { tomas } = leido;
   const eje = elEje(tomas);
   const tabla = useRef<HTMLTableElement>(null);
-  // Empieza por lo último: lo primero ya lo resume la columna del cambio.
+  // Empieza por lo último: lo primero ya lo resume la columna del cambio. Y cada toma ocupa un ancho del que entra una cantidad justa: así
+  // no queda ninguna cortada al medio, que se leería como otro número.
+  const cuantas = tomas.length;
   useLayoutEffect(() => {
-    const caja = tabla.current?.parentElement;
-    if (caja) caja.scrollLeft = caja.scrollWidth;
-  }, []);
+    const suya = tabla.current;
+    const caja = suya?.parentElement;
+    if (!suya || !caja) return;
+    /** Cuánto falta para el final: medir de nuevo no mueve a quien ya se corrió. */
+    let faltaba = 0;
+    const acomodar = () => {
+      suya.style.removeProperty('--una-toma');
+      const ancho = (th: Element | null | undefined): number => th?.getBoundingClientRect().width ?? 0;
+      const delCambio = suya.querySelector('thead .be-antropo-tabla__cambio');
+      const pegado = delCambio !== null && getComputedStyle(delCambio).position === 'sticky';
+      if (caja.scrollWidth > caja.clientWidth + 1) {
+        const libre = caja.clientWidth - ancho(suya.querySelector('thead th')) - (pegado ? ancho(delCambio) : 0);
+        const laMasAncha = Math.max(...[...suya.querySelectorAll('thead [data-toma]'), ...(pegado ? [] : [delCambio])].map(ancho));
+        suya.style.setProperty('--una-toma', `${libre / Math.max(1, Math.floor(libre / laMasAncha))}px`);
+      }
+      caja.scrollLeft = caja.scrollWidth - caja.clientWidth - faltaba;
+    };
+    const alCorrer = () => {
+      faltaba = caja.scrollWidth - caja.clientWidth - caja.scrollLeft;
+    };
+    acomodar();
+    const observador = new ResizeObserver(acomodar);
+    observador.observe(caja);
+    caja.addEventListener('scroll', alCorrer, { passive: true });
+    // Con la letra de BE los anchos son otros.
+    let sigue = true;
+    void document.fonts.ready.then(() => (sigue ? acomodar() : undefined));
+    return () => {
+      sigue = false;
+      observador.disconnect();
+      caja.removeEventListener('scroll', alCorrer);
+    };
+  }, [cuantas]);
   // Con una sola toma no hay desde cuándo: la columna diría lo mismo en cada fila.
   const seCompara = tomas.length > 1;
   const conLinea = seCompara && tomas.length <= ENTRA_LA_LINEA;
@@ -45,10 +76,10 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
                 </th>
               ) : null}
               {tomas.map((t) => (
-                <th key={t.id} scope="col">
+                <th key={t.id} scope="col" data-toma="">
                   <button type="button" className="be-antropo-fecha" aria-haspopup="dialog" onClick={() => mira.abrir(t.id, (f) => ({ ...f, medida: null }))}>
                     <span className="visualmente-oculto">Abrir la toma del </span>
-                    {elDiaCivil(t.dia, hoy)}
+                    {cuandoFue(t, hoy)}
                   </button>
                 </th>
               ))}
@@ -83,7 +114,7 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
                       {c ? (
                         <>
                           <ElCambio medida={m} cambio={c} />
-                          <span className="visualmente-oculto"> que el {elDiaCivil(c.de.dia, hoy)}</span>
+                          <span className="visualmente-oculto"> que el {cuandoFue(c.de, hoy)}</span>
                         </>
                       ) : (
                         <small>una sola toma</small>
@@ -153,7 +184,7 @@ export function SusValores({ medida: m, tomas, actual, alAbrir }: { medida: Medi
         return (
           <li key={t.id}>
             <button type="button" aria-current={t.id === actual ? 'true' : undefined} onClick={() => alAbrir(t.id)}>
-              <span>{elDiaCivil(t.dia, hoy)}</span>
+              <span>{cuandoFue(t, hoy)}</span>
               <span data-falta={hay.tipo === 'falta' ? '' : undefined}>
                 {hay.tipo === 'falta' ? SIN_DATO[hay.porQue].corto : elValor(m, hay.punto.valor)}
                 {hay.tipo === 'de-otra-manera' && hay.punto.unidad !== m.unidad ? ` ${hay.punto.unidad}` : ''}

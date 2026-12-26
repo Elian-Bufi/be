@@ -720,6 +720,11 @@
   text-align: left;
 }
 
+/* Lo que ocupa cada toma: en-numeros.tsx mide cuántas entran enteras. */
+.be-antropo-tabla [data-toma] {
+  min-width: var(--una-toma, 0);
+}
+
 .be-antropo-tabla tbody th > button {
   min-height: 2.5rem;
   padding: 0;
@@ -1189,6 +1194,7 @@
 
   .be-antropo-tabla__cambio {
     position: static;
+    min-width: var(--una-toma, 0);
   }
 
   .be-antropo-fecha {

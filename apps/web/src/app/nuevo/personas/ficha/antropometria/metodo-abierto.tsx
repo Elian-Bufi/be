@@ -19,6 +19,7 @@ import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { NOMBRE_DE_LA_CONVERSION, type Ecuaciones, type TomaMedida } from './cuentas';
 import { ComoSeCalcula } from './elegir-ecuaciones';
+import { cuandoFue } from './lectura';
 
 const LARGO_DEL_PORQUE = 1000;
 
@@ -63,7 +64,7 @@ export function MetodoAbierto({
       <div className="be-calculos-cajon">
         <Ventana
           titulo={programa.nombre}
-          bajada={`Con la toma del ${elDiaCivil(toma.dia, hoy)}${con ? `: ${con}` : ''}.`}
+          bajada={`Con la toma del ${cuandoFue(toma, hoy)}${con ? `: ${con}` : ''}.`}
           ancho="cajon"
           queMuestra={clave}
           alCerrar={alCerrar}
@@ -162,6 +163,9 @@ function Guardado({ corrida: c, dia, alDejar }: { corrida: CorridaDeCalculoApi; 
       <p className="be-nota">
         {c.referenceForPurpose ? <span className="be-calculos-guardados__referencia">Tu referencia. </span> : null}
         Se guardó el {dia}, con {c.methodName}, versión {c.methodVersion}. Usó {c.inputProvenance.map((i) => `${minuscula(nombreDeMetrica(i.metric))} ${i.magnitude ? cantidad(i.magnitude.value, i.magnitude.unit) : C.valorNoConsultable.toLowerCase()}${i.condition === 'EFFECTIVE' ? '' : ` (${minuscula(ETIQUETA_DE_CONDICION[i.condition])})`}`).join(', ')}.
+      </p>
+      <p className="be-nota">
+        {C.reglaAplicada}: {c.ruleId}. {C.precisionDeclarada}: {C.decimales(c.precision.decimals)}.
       </p>
       {alDejar ? (
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={alDejar}>

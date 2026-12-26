@@ -10,7 +10,6 @@ import type { KeyboardEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { conVariables } from '../../../piezas/variables';
 import { CampoDeMedida } from './campo-de-medida';
-import { loPregunta } from './controles';
 import { GRUPO, laDiferencia, type Antes, type Grupo, type Lugar, type Renglon, type Vale } from './mesa';
 
 const VUELTA = ['primera vez', 'segunda vez', 'tercera vez'];
@@ -26,8 +25,8 @@ export interface EstadoDelRenglon {
   /** Tiene otras tomas: si esta medida no está en ninguna, se dice. */
   readonly hayTomas: boolean;
   readonly falta: Vale['falta'];
-  /** Se aleja mucho: cuánto dio la vez pasada. */
-  readonly pregunta: number | null;
+  /** Se aleja mucho de lo que se esperaba: lo que se pregunta. */
+  readonly pregunta: string | null;
   /** La edad que se propone. */
   readonly propone: number | null;
 }
@@ -126,7 +125,7 @@ function UnRenglon({ renglon: r, estado: e, activa, idDe, deshabilitado, alEscri
         </p>
       ) : e.pregunta !== null && vale.valor !== null ? (
         <p id={`${id}-pregunta`} className="be-tomanueva__pregunta" role="status">
-          {loPregunta(vale.valor, e.unidad, e.pregunta)}
+          {e.pregunta}
           <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => alAceptar(r)}>
             Está bien
           </button>

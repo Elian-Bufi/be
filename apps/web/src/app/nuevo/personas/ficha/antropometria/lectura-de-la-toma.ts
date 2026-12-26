@@ -20,7 +20,7 @@ import {
 } from '@be/domain';
 import { horaEnZona } from '../../../../../lib/formato';
 import { elDiaCivil } from '../../lectura';
-import { cambio, comoSeLlama, elAnterior, elValor, enLaToma, entre, familiaDe, FAMILIAS, laRestaDicha, unidadALaVista, type Cambio, type Familia, type Medida, type Toma } from './lectura';
+import { cambio, comoSeLlama, cuandoFue, elAnterior, elValor, enLaToma, entre, familiaDe, FAMILIAS, laRestaDicha, unidadALaVista, type Cambio, type Familia, type Medida, type Toma } from './lectura';
 
 export interface Renglon {
   /** Una por medición: si se midió dos veces lo mismo, van las dos. */
@@ -201,5 +201,5 @@ export function lasVecinas(tomas: readonly Toma[], tomaId: string): { readonly a
 
 /** «Igual que la del 14 nov.», «0,4 cm menos que la del 14 nov.» */
 export const conLaDel = (m: Medida, c: Cambio, hoy: string): string => {
-  return `${c.delta === 0 ? 'Igual' : laRestaDicha(m, c.delta)} que la del ${elDiaCivil(c.de.dia, hoy)}`;
+  return `${c.delta === 0 ? 'Igual' : laRestaDicha(m, c.delta)} que la del ${cuandoFue(c.de, hoy)}`;
 };

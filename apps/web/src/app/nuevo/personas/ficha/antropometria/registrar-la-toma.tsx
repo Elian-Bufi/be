@@ -6,6 +6,8 @@
  * - **Los cálculos que se venían siguiendo ya vienen marcados:** así la próxima se compara con las de antes sin acordarse de nada. En la
  *   primera toma vienen los que esa cuenta pide siempre.
  * - **Los guarda BE,** que los hace de nuevo con lo que quedó en la toma: de acá sale cuáles, no los números.
+ * - **Con qué ecuaciones se guardan se lee ahí:** hay unas para mujeres y otras para hombres, y con las que no son el número queda mal en su
+ *   historia. Se cambia en el mismo lugar.
  * - **Después no se edita.** Se corrige o se anula una medida, y queda constancia: por eso se lee antes del botón.
  */
 import { COPY_ANTROPOMETRIA, resultadoDelMetodo, valoresParaLaCadena, type EvaluacionAntropometricaApi, type MetodoApi } from '@be/domain';
@@ -16,7 +18,6 @@ import { Casilla } from '../../../piezas/campo';
 import { Falla } from '../../../piezas/falla';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { enMedidas } from './al-lado-de-la-mesa';
-import { conSuUnidad } from './controles';
 import { enumerar, enUnRenglon, loSuyo, todoLoQueSale, type Ecuaciones, type Sexo } from './cuentas';
 import { seGuarda, type Renglon } from './mesa';
 import { ParaQuien } from './todo-lo-que-va-saliendo';
@@ -44,7 +45,8 @@ export function RegistrarLaToma({
   cuando: string;
   cuantas: number;
   sinMedir: readonly Renglon[];
-  seAlejan: readonly { readonly renglon: Renglon; readonly valor: number; readonly unidad: string; readonly antes: number }[];
+  /** Los que llaman la atención, con lo que se dice de cada uno. */
+  seAlejan: readonly { readonly renglon: Renglon; readonly dice: string }[];
   conRepeticiones: boolean;
   valores: Readonly<Record<string, number>>;
   ecuaciones: Pick<Ecuaciones, 'sexo' | 'conversion'>;
@@ -65,7 +67,8 @@ export function RegistrarLaToma({
   const [tocados, setTocados] = useState<Readonly<Record<string, boolean>>>({});
   const marcada = (clave: string): boolean => tocados[clave] ?? siguen.includes(clave);
   const marcados = salen.filter((s) => marcada(s.clave));
-  const faltaElSexo = !sexoSabido && marcados.some((s) => s.resultado.programa.porSexo);
+  const conSexo = marcados.filter((s) => s.resultado.programa.porSexo).length;
+  const faltaElSexo = !sexoSabido && conSexo > 0;
   const [pidio, setPidio] = useState(false);
   const mandar = () => {
     if (guardando) return;
@@ -107,11 +110,11 @@ export function RegistrarLaToma({
         {falta ? <Falla texto={falta.noSePudo} /> : null}
         {seAlejan.length > 0 ? (
           <div className="be-aparte">
-            <p>Antes de registrar, fijate {seAlejan.length === 1 ? 'en esta, que se aleja' : 'en estas, que se alejan'} mucho de la vez pasada:</p>
+            <p>Antes de registrar, fijate {seAlejan.length === 1 ? 'en esta, que llama' : 'en estas, que llaman'} la atención:</p>
             <ul>
               {seAlejan.map((s) => (
                 <li key={s.renglon.clave}>
-                  <strong>{s.renglon.completo.replace(/ \(.+\)$/, '')}:</strong> {conSuUnidad(s.valor, s.unidad)}; antes, {conSuUnidad(s.antes, s.unidad)}.
+                  <strong>{s.renglon.completo.replace(/ \(.+\)$/, '')}:</strong> {s.dice}.
                 </li>
               ))}
             </ul>
@@ -130,7 +133,17 @@ export function RegistrarLaToma({
                 </Casilla>
               ))}
             </div>
-            {!sexoSabido && marcados.some((s) => s.resultado.programa.porSexo) ? (
+            {sexoSabido && conSexo > 0 ? (
+              <div className="be-aparte">
+                <p>
+                  {conSexo === 1 ? 'Una de las marcadas cambia' : `${conSexo} de las marcadas cambian`} según sea mujer u hombre. Se {conSexo === 1 ? 'guarda' : 'guardan'} con las ecuaciones de <strong>{ecuaciones.sexo === 'MUJER' ? 'mujeres' : 'hombres'}</strong>.
+                </p>
+                <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-disabled={guardando || undefined} onClick={() => (guardando ? undefined : alElegirElSexo(ecuaciones.sexo === 'MUJER' ? 'HOMBRE' : 'MUJER'))}>
+                  {ecuaciones.sexo === 'MUJER' ? 'Usar las de hombres' : 'Usar las de mujeres'}
+                </button>
+              </div>
+            ) : null}
+            {faltaElSexo ? (
               <ParaQuien
                 dice={
                   <>

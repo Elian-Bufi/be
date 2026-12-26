@@ -4,7 +4,7 @@
  * La forma del cuerpo según Heath y Carter, y hacia dónde fue: la somatocarta entera, para ver en qué lugar está, y el pedazo donde se
  * movió, de cerca, para ver el camino. Hueca, la primera; llena, la que se mira. No dice si un lugar es mejor que otro.
  */
-import { elDiaCivil } from '../../lectura';
+import { cuandoFue } from './lectura';
 import { deCerca, enLaCarta, LA_CARTA, losTres, type Forma } from './cuentas';
 
 /** Cada unidad de la carta, agrandada: una letra de menos de un punto sale mal dibujada. */
@@ -65,8 +65,8 @@ export function Somatocarta({ formas, mirada, hoy }: { formas: readonly Forma[];
           ))}
           {camino.length > 1 ? <circle className="be-calculos-forma__punto" data-primera="" cx={de.x} cy={de.y} r={2 * u} /> : null}
           <circle className="be-calculos-forma__punto" data-ultima="" cx={a.x} cy={a.y} r={2.2 * u} />
-          {camino.length > 1 ? rotulo(de, elDiaCivil(primera.dia, hoy), de.y <= a.y) : null}
-          {rotulo(a, elDiaCivil(ultima.dia, hoy), a.y < de.y)}
+          {camino.length > 1 ? rotulo(de, cuandoFue(primera, hoy), de.y <= a.y) : null}
+          {rotulo(a, cuandoFue(ultima, hoy), a.y < de.y)}
         </svg>
         <figcaption className="be-nota">{camino.length > 1 ? 'De cerca, hacia dónde fue' : 'De cerca'}</figcaption>
       </figure>
@@ -75,8 +75,8 @@ export function Somatocarta({ formas, mirada, hoy }: { formas: readonly Forma[];
         <thead>
           <tr>
             <td />
-            {camino.length > 1 ? <th scope="col">{elDiaCivil(primera.dia, hoy)}</th> : null}
-            <th scope="col">{elDiaCivil(ultima.dia, hoy)}</th>
+            {camino.length > 1 ? <th scope="col">{cuandoFue(primera, hoy)}</th> : null}
+            <th scope="col">{cuandoFue(ultima, hoy)}</th>
           </tr>
         </thead>
         <tbody>

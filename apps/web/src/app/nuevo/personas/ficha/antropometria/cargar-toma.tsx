@@ -4,11 +4,13 @@
  * La mesa de una toma nueva, a pantalla entera: las medidas en el orden en que se toman, con lo que dio cada una la vez pasada; al
  * costado, dónde se mide la que sigue y las cuentas que van saliendo.
  * - **Se escribe de corrido.** Con Enter se pasa a la siguiente. Un número que se aleja mucho se pregunta ahí mismo: con otro Enter queda.
- * - **Se puede dejar para después.** Lo que se guarda sin registrar no es parte de la historia, y hay una sola empezada a la vez.
- * - **Nada se da por hecho antes de que BE lo confirme,** y si se guardó desde otro lado se elige con cuál se sigue.
+ * - **Se puede dejar para después.** Lo que se guarda sin registrar no es parte de la historia. Si se empezó otra desde otro lado, se
+ *   dice, y se puede pasar a esa.
+ * - **Nada se da por hecho antes de que BE lo confirme,** y si se guardó desde otro lado se elige con cuál se sigue. Si allá además se
+ *   registró, lo escrito acá queda en la mesa: se puede seguir como otra toma.
  * - No va en la dirección: con algo escrito, «atrás» pregunta como cualquier otra salida.
  */
-import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, edadPropuesta, valoresParaLaCadena, type EvaluacionAntropometricaApi, type MetodoApi } from '@be/domain';
+import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, edadPropuesta, type EvaluacionAntropometricaApi, type MetodoApi } from '@be/domain';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { figuraDelSexo } from '../../../../pro/advisees/anthropometry/figura-del-sexo';
 import { FECHA_DE_TOMA_FUTURA } from '../../../../pro/advisees/anthropometry/rechazos-de-antropometria';
@@ -20,7 +22,7 @@ import { Falla } from '../../../piezas/falla';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import { seAleja } from './controles';
+import { conSuUnidad, loPregunta, loPreguntoDeLaEdad, seAleja } from './controles';
 import type { Sexo } from './cuentas';
 import { DatosDeLaToma } from './datos-de-la-toma';
 import { figuraDeLosMetodos, lasDe } from './lectura';
@@ -38,7 +40,9 @@ import {
   esFutura,
   GRUPOS,
   laFirma,
-  laMasCompleta, laQueTraeLaEdad, lasDelCatalogo,
+  laMasCompleta,
+  laUltimaEdad,
+  lasDelCatalogo,
   lasPropias,
   lasQueSeSiguen,
   laUnidad,
@@ -60,8 +64,8 @@ import { GrupoDeRenglones } from './renglones-de-la-mesa';
 import { TodoLoQueVaSaliendo } from './todo-lo-que-va-saliendo';
 import type { LoLeido } from './usar-lo-leido';
 
-/** Cómo terminó: quedó en la historia, o quedó para seguirla. */
-export type ComoQuedo = { readonly registrada: string; readonly seguidos: Seguidos | null } | { readonly paraDespues: number };
+/** Cómo terminó: quedó en la historia, quedó para seguirla, o se deja lo de acá y se mira la que se registró desde otro lado. */
+export type ComoQuedo = { readonly registrada: string; readonly seguidos: Seguidos | null } | { readonly paraDespues: number } | { readonly deAlla: string };
 type Abierta = 'que-se-mide' | 'datos' | 'todo' | 'registrar' | 'donde';
 
 const nuevaMesa = (sus: ParaLaMesa, ultima: EvaluacionAntropometricaApi | null, deLaUltima: readonly string[], catalogo: readonly MetodoApi[], sexo: Sexo, zona: string): LoDeLaMesa | null => {
@@ -89,9 +93,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const paraEmpezar = useParaLaMesa(token, personaId, sesionPerdida);
   const metodos = useLosMetodos(token, sesionPerdida);
   const suUltima = useLaToma(token, ultima?.id ?? null, sesionPerdida);
-  const suEdad = laQueTraeLaEdad(leido.tomas);
-  const conSuEdad = useLaToma(token, suEdad?.id ?? null, sesionPerdida).lectura;
-  const { guardando, seguirDespues, registrar } = useGuardarLaToma(token, personaId, sesionPerdida);
+  const { guardando, seguirDespues, registrar, traer } = useGuardarLaToma(token, personaId, sesionPerdida);
 
   /** Lo que se leyó al entrar. Hasta que llega no hay mesa; después no cambia, aunque se vuelva a leer. */
   const [leidoAlEntrar, setLeidoAlEntrar] = useState<{ readonly sus: ParaLaMesa; readonly entera: EvaluacionAntropometricaApi | null } | null>(null);
@@ -102,6 +104,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const [guardada, setGuardada] = useState<EvaluacionAntropometricaApi | null>(null);
   const [firma, setFirma] = useState('');
   const [alla, setAlla] = useState<EvaluacionAntropometricaApi | null>(null);
+  /** La misma toma, registrada desde otro lado con otras medidas. */
+  const [registradaAlla, setRegistradaAlla] = useState<EvaluacionAntropometricaApi | null>(null);
   const [paraTodos, setParaTodos] = useState<1 | 2>(1);
   const [activo, setActivo] = useState<Lugar | null>(null);
   /** A dónde tiene que ir el foco cuando ya esté dibujado. */
@@ -173,12 +177,10 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
 
   const cambiar = (como: (m: LoDeLaMesa) => LoDeLaMesa) => setMesa((m) => m && como(m));
   const momento = elInstante(mesa.dia, mesa.hora, zona);
+  const laEdad = laUltimaEdad(leido.evolucion, momento);
   const antesDe = (r: Renglon): Antes | null => {
-    if (r.clave !== 'edad') return laVezPasada(leido.medidas, r.metrica, laUnidad(mesa, r), momento);
-    const edad = conSuEdad.tipo === 'lista' && conSuEdad.valor.occurredAt < momento ? valoresParaLaCadena(conSuEdad.valor.measurements).valores.edad : undefined;
-    return edad !== undefined && suEdad ? { valor: edad, dia: suEdad.dia } : null;
+    return r.clave === 'edad' ? laEdad : laVezPasada(leido.medidas, r.metrica, laUnidad(mesa, r), momento);
   };
-  const laEdad = antesDe({ clave: 'edad', metrica: 'edad', grupo: 'basicas', nombre: '', completo: '', unidades: [] });
   const propuesta = edadPropuesta(laEdad ? { edad: laEdad.valor, fecha: laEdad.dia } : null, mesa.dia);
 
   const vecesDe = (clave: string, enCurso: Lugar | null = enElCampo ? activo : null): number => {
@@ -198,10 +200,17 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
     setActivo(a);
     setVa({ ...a });
   };
-  const loQueSeAleja = (r: Renglon): Antes | null => {
+  /** Lo que se pregunta de un número que llama la atención, y cómo se dice en la lista antes de registrar. */
+  const loQueSeAleja = (r: Renglon): { readonly pregunta: string; readonly dice: string } | null => {
     const { valor } = loQueVale(mesa.escritos[r.clave], r.grupo);
+    if (valor === null || aceptados[r.clave] === valor) return null;
     const antes = antesDe(r);
-    return valor !== null && antes && r.clave !== 'edad' && seAleja(valor, antes.valor) && aceptados[r.clave] !== valor ? antes : null;
+    const conUnidad = conSuUnidad(valor, laUnidad(mesa, r));
+    if (r.clave === 'edad') {
+      const pregunta = loPreguntoDeLaEdad(valor, propuesta && laEdad ? { edad: propuesta.edad, deLaToma: elDiaCivil(laEdad.dia, hoy) } : null);
+      return pregunta ? { pregunta, dice: `${conUnidad}${antes ? `; el ${elDiaCivil(antes.dia, hoy)}, ${conSuUnidad(antes.valor, laUnidad(mesa, r))}` : ''}` } : null;
+    }
+    return antes && seAleja(valor, antes.valor) ? { pregunta: loPregunta(valor, laUnidad(mesa, r), antes.valor), dice: `${conUnidad}; antes, ${conSuUnidad(antes.valor, laUnidad(mesa, r))}` } : null;
   };
   const aceptar = (r: Renglon) => {
     const { valor } = loQueVale(mesa.escritos[r.clave], r.grupo);
@@ -258,6 +267,11 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
       setAbierta(null);
       return setAlla(r.alla);
     }
+    if ('registradaAlla' in r) {
+      setAbierta(null);
+      setAlla(null);
+      return setRegistradaAlla(r.registradaAlla);
+    }
     if ('noSePudo' in r) {
       setFalta(r);
       if (r.guardada) {
@@ -278,7 +292,28 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   };
   const cual = renglones.find((r) => r.clave === activo?.clave) ?? primero;
   const { protocolos } = sus!;
-  const completa = laMasCompleta(leido.tomas, mesa.elegidas, hoy);
+  const completa = laMasCompleta(leido.tomas, mesa.elegidas, mesa.dia);
+  const leFaltan = completa?.medidas.filter((m) => !mesa.elegidas.includes(m)).length ?? 0;
+  // Las empezadas que no son la que está en la mesa. Al dejar de seguir una empezada, ya no se sabe cuáles quedan.
+  const otras = guardada ? [...sus!.otrasEmpezadas, ...(sus!.empezada ? [sus!.empezada] : [])].filter((o) => o.evaluationId !== guardada.evaluationId) : [];
+  const cuando = (iso: string): string => {
+    const { dia, hora } = elMomentoDe(iso, zona);
+    return `${dia === hoy ? 'hoy' : elDiaCivil(dia, hoy)}, ${hora}`;
+  };
+  const seguirLaOtra = async (tomaId: string) => {
+    if (guardando) return;
+    setFalta(null);
+    const r = await traer(tomaId);
+    if (!r) return;
+    if ('noSePudo' in r) return setFalta(r);
+    const suya = desdeLoGuardado(r.guardada, { ...mesa, unidades: {}, otras: [], escritos: {} }, admiteDe, zona);
+    setMesa(suya);
+    setGuardada(r.guardada);
+    setFirma(laFirma(suya));
+    setAceptados({});
+    setSeReviso(false);
+    setVa({ clave: '', vez: 0 });
+  };
   const mismoProtocolo = entera === null || entera.measurements[0]?.protocol.protocolVersionId === mesa.protocolo;
 
   return (
@@ -336,6 +371,43 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
               </button>
             </div>
           ) : null}
+          {registradaAlla ? (
+            <div className="be-aparte" role="alert">
+              <p>
+                Esta toma ya se registró desde otro lado, con {registradaAlla.measurements.length === 1 ? '1 medida' : `${registradaAlla.measurements.length} medidas`}, y no es igual a la de acá. Lo que escribiste no se guardó: sigue en esta pantalla.
+              </p>
+              <button
+                type="button"
+                className="be-boton be-boton--secundario be-boton--compacto"
+                onClick={() => {
+                  // Es otra: se crea una nueva, y hasta entonces no hay nada guardado.
+                  setGuardada(null);
+                  setFirma('');
+                  setRegistradaAlla(null);
+                }}
+              >
+                Seguir con esta como otra toma
+              </button>
+              <button type="button" className="be-boton be-boton--quieto be-boton--compacto" onClick={() => alQuedar({ deAlla: registradaAlla.evaluationId })}>
+                Dejar esto y ver la registrada
+              </button>
+            </div>
+          ) : null}
+          {otras.length > 0 && !alla && !registradaAlla ? (
+            <div className="be-aparte">
+              <p>
+                {otras.length === 1 ? 'Hay otra toma empezada y sin registrar.' : `Hay otras ${otras.length} tomas empezadas y sin registrar.`}
+                {sinGuardar ? ' Para pasar a esa, dejá esta con «Seguir después».' : ''}
+              </p>
+              {sinGuardar
+                ? null
+                : otras.map((o) => (
+                    <button key={o.evaluationId} type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-disabled={guardando || undefined} onClick={() => void seguirLaOtra(o.evaluationId)}>
+                      Seguir la de {cuando(o.occurredAt)}
+                    </button>
+                  ))}
+            </div>
+          ) : null}
           <div className="be-tomanueva__mesa">
             <AlLado
               leido={leido}
@@ -376,7 +448,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
                       setVa({ clave: '', vez: 0 });
                     }}
                   >
-                    Medir lo del {elDiaCivil(completa.toma.dia, hoy)} ({completa.medidas.length})
+                    Medir lo del {elDiaCivil(completa.toma.dia, hoy)} ({leFaltan} más)
                   </button>
                 </div>
               ) : null}
@@ -399,7 +471,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
                       seResta: mismoProtocolo,
                       hayTomas: ultima !== null,
                       falta: vale.falta && (seReviso || !escribiendo) ? vale.falta : null,
-                      pregunta: seAleja && (preguntado === r.clave || !escribiendo) ? seAleja.valor : null,
+                      pregunta: seAleja && (preguntado === r.clave || !escribiendo) ? seAleja.pregunta : null,
                       propone: r.clave === 'edad' && vale.valor === null && !vale.falta && propuesta ? propuesta.edad : null,
                     };
                   }}
@@ -465,8 +537,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
           cuantas={cuantas}
           sinMedir={renglones.filter((r) => loQueVale(mesa.escritos[r.clave], r.grupo).valor === null)}
           seAlejan={renglones.flatMap((r) => {
-            const antes = loQueSeAleja(r);
-            return antes ? [{ renglon: r, valor: loQueVale(mesa.escritos[r.clave], r.grupo).valor!, unidad: laUnidad(mesa, r), antes: antes.valor }] : [];
+            const suyo = loQueSeAleja(r);
+            return suyo ? [{ renglon: r, dice: suyo.dice }] : [];
           })}
           conRepeticiones={Object.values(mesa.escritos).some((v) => v.filter((x) => x.trim() !== '').length > 1)}
           valores={valores}

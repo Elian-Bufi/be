@@ -25,6 +25,18 @@ export const conSuUnidad = (valor: number, unidad: string): string => `${numero(
 /** «¿700 kg? La vez pasada fueron 63,5.» */
 export const loPregunta = (valor: number, unidad: string, antes: number): string => `¿${conSuUnidad(valor, unidad)}? La vez pasada fueron ${numero(antes)}.`;
 
+/** Una persona que se mide tiene una edad entre estas dos: fuera de eso, casi seguro sobra o falta una cifra. */
+const [EDAD_MINIMA, EDAD_MAXIMA] = [5, 110];
+/**
+ * Lo que se pregunta de la edad. De una toma a la otra pasan los años que pasaron y, si en el medio cumplió, uno más: con cualquier otra,
+ * las ecuaciones que la usan dan otra cosa. `null`: no hay nada que preguntar.
+ */
+export function loPreguntoDeLaEdad(edad: number, esperada: { readonly edad: number; readonly deLaToma: string } | null): string | null {
+  if (edad < EDAD_MINIMA || edad > EDAD_MAXIMA) return `¿${numero(edad)} años? Fijate que no sobre ni falte una cifra.`;
+  if (!esperada || (Math.trunc(edad) >= esperada.edad && Math.trunc(edad) <= esperada.edad + 1)) return null;
+  return `¿${numero(edad)} años? Por la que se anotó el ${esperada.deLaToma}, tendría ${esperada.edad} o ${esperada.edad + 1}.`;
+}
+
 /** Lo que falta para corregir una medida. Se corrige con otro valor, en la misma unidad, y se dice por qué. */
 export function loQueSeCorrige(rige: number | null, escrito: string, motivo: string): { readonly valor: number | null; readonly faltaElValor: string | null; readonly faltaElMotivo: string | null } {
   const leido = leerValor(escrito);

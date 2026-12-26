@@ -30,6 +30,8 @@ import {
   type ResultadoDelMetodo,
 } from '@be/domain';
 import { numeroEnCampo } from '../../../../../lib/formato';
+import { observacionesDeLasTomas } from '../../../../pro/advisees/graficos/antropometria/tomas';
+import type { DatosDeLaEvolucion } from '../../../datos/antropometria';
 import { leerValor } from './controles';
 import { loSuyo, todoLoQueSale, type Conversion, type Ecuaciones, type Sexo } from './cuentas';
 import { comoSeLlama, enSuFamilia, type Medida } from './lectura';
@@ -128,18 +130,21 @@ export function conCualesEmpieza(deLaAnterior: readonly string[], calculosDeSiem
   return pedidas.length > 0 ? [...new Set(['peso', 'talla', 'edad', ...pedidas])] : [...delProtocolo];
 }
 
-/** La última toma en la que se anotó la edad: no siempre es la última. */
-export const laQueTraeLaEdad = <T extends { readonly metricas: ReadonlySet<string> }>(tomas: readonly T[]): T | null => tomas.filter((t) => t.metricas.has('edad')).at(-1) ?? null;
+/** La última edad que se anotó antes de ese momento, y que vale: no siempre es la de la última toma, y una anulada no cuenta. */
+export function laUltimaEdad(evolucion: readonly DatosDeLaEvolucion[], hasta: string): Antes | null {
+  const suya = observacionesDeLasTomas(evolucion).filter((o) => o.metrica === 'edad' && o.en < hasta).at(-1);
+  return suya ? { valor: suya.valor, dia: suya.fecha } : null;
+}
 
 /** Hasta cuántos días para atrás se busca una toma más completa, y cuántas medidas de más tiene que traer para ofrecerla. */
 const [HACE_CUANTO, DE_MAS] = [183, 4];
 /**
- * Si la vez pasada se midió poco, la toma más completa de los últimos seis meses: se ofrece, no se cambia sola. Entre dos iguales, la más
+ * Si la vez pasada se midió poco, la toma más completa de los seis meses de antes: se ofrece, no se cambia sola. Entre dos iguales, la más
  * nueva. `null`: no hay ninguna que sume bastante a lo que ya está en la mesa.
  */
-export function laMasCompleta<T extends { readonly dia: string; readonly metricas: Iterable<string> }>(tomas: readonly T[], elegidas: readonly string[], hoy: string): { readonly toma: T; readonly medidas: readonly string[] } | null {
+export function laMasCompleta<T extends { readonly dia: string; readonly metricas: Iterable<string> }>(tomas: readonly T[], elegidas: readonly string[], elDiaDeEsta: string): { readonly toma: T; readonly medidas: readonly string[] } | null {
   const mejor = tomas
-    .filter((t) => diasEntreFechas(t.dia, hoy) <= HACE_CUANTO)
+    .filter((t) => diasEntreFechas(t.dia, elDiaDeEsta) <= HACE_CUANTO)
     .map((toma) => ({ toma, medidas: lasDelCatalogo([...toma.metricas]) }))
     .reduce<{ readonly toma: T; readonly medidas: readonly string[] } | null>((a, b) => (a === null || b.medidas.length >= a.medidas.length ? b : a), null);
   // Si la más completa es la última, lo que falta se sacó a propósito.
@@ -412,7 +417,8 @@ export function desdeLoGuardado(guardada: Guardada, nueva: LoDeLaMesa, admiteDe:
     origen: primera?.origin === 'SELF_REPORTED' ? 'SELF_REPORTED' : 'DIRECT_CAPTURE',
     contexto: guardada.context ?? '',
     otras: [...propias, ...nueva.otras.filter((o) => !propias.some((p) => claveDeOtra(p) === claveDeOtra(o)))],
-    unidades: Object.fromEntries([...enSuCampo].map(([clave, m]) => [clave, m.unidad])),
+    // La unidad de lo que todavía no se midió también se había elegido.
+    unidades: { ...nueva.unidades, ...Object.fromEntries([...enSuCampo].map(([clave, m]) => [clave, m.unidad])) },
     escritos: Object.fromEntries([...[...enSuCampo].map(([clave, m]) => [clave, [m.valor]] as const), ...fuera.map((m) => [claveDeOtra({ nombre: m.metrica, unidad: m.unidad }), [m.valor]] as const)]),
   };
 }

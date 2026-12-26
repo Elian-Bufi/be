@@ -11,6 +11,7 @@
 import { compararPorCatalogo, diasEntreFechas, FAMILIA_DE_METRICA, fechaCivil, nombreCortoDeMetrica, nombreDelGrupo, nombreDeMetodo, nombreDeMetrica, numeroConPrecision, POSES_DE_CHEQUEO, UNIDAD_ADIMENSIONAL, type PoseDeChequeo, type ResumenDeEvaluacionApi, type SexoDeLaLamina } from '@be/domain';
 import { observacionesDeLasTomas, type ObservacionDeLaToma } from '../../../../pro/advisees/graficos/antropometria/tomas';
 import { esFechaCivil } from '../../../../../lib/fecha-en-palabras';
+import { horaEnZona } from '../../../../../lib/formato';
 import type { DatosDeLaEvolucion } from '../../../datos/antropometria';
 import { elDiaCivil } from '../../lectura';
 import { hrefDeFicha, PESTANAS, vistaDe } from '../rutas';
@@ -23,6 +24,8 @@ export interface Toma {
   readonly dia: string;
   /** El instante, para ordenar dos del mismo día. */
   readonly en: string;
+  /** «13:06», solo si ese día hubo otra: con una sola alcanza el día. */
+  readonly hora?: string | null;
   readonly autor: string;
   /** Lo que se midió, según la lista: también lo que después se anuló. */
   readonly metricas: ReadonlySet<string>;
@@ -30,13 +33,18 @@ export interface Toma {
 
 /** De la más vieja a la más nueva. */
 export function lasTomas(lista: readonly ResumenDeEvaluacionApi[], zona: string): Toma[] {
+  const dias = lista.map((t) => fechaCivil(t.occurredAt, zona));
   return lista
-    .map((t) => ({ id: t.evaluationId, dia: fechaCivil(t.occurredAt, zona), en: t.occurredAt, autor: t.author.displayName, metricas: new Set(t.summary.metrics) }))
+    .map((t, i) => ({ id: t.evaluationId, dia: dias[i]!, en: t.occurredAt, hora: dias.some((d, j) => j !== i && d === dias[i]) ? horaEnZona(t.occurredAt, zona) : null, autor: t.author.displayName, metricas: new Set(t.summary.metrics) }))
     .sort((a, b) => a.en.localeCompare(b.en) || a.id.localeCompare(b.id));
 }
+/** «26 dic» o, si ese día hubo dos, «26 dic, 13:06». */
+export const cuandoFue = ({ dia, hora }: Pick<Toma, 'dia' | 'hora'>, hoy: string): string => `${elDiaCivil(dia, hoy)}${hora ? `, ${hora}` : ''}`;
+/** La última de cada día: donde va una fecha escrita, dos del mismo día la pondrían dos veces. */
+export const unaPorDia = <T>(tomas: readonly T[], dia: (t: T) => string): T[] => tomas.filter((t, i) => i === tomas.length - 1 || dia(tomas[i + 1]!) !== dia(t));
 
-/** Los días con más de una toma: la evolución trae un solo valor por día y por medida. */
-export const diasConVarias = (tomas: readonly Pick<Toma, 'dia'>[]): string[] => [...new Set(tomas.filter((t, i) => tomas.some((o, j) => j !== i && o.dia === t.dia)).map((t) => t.dia))];
+/** Las que tienen algo de eso: una toma que fue solo de peso no dice nada en la figura. */
+export const conAlgoDe = (tomas: readonly Toma[], medidas: readonly Medida[]): Toma[] => tomas.filter((t) => medidas.some((m) => enLaToma(m, t.id).tipo !== 'falta'));
 
 // ─── Las medidas ──────────────────────────────────────────────────────────────────────────────
 
@@ -48,6 +56,8 @@ export const FAMILIA: Readonly<Record<Familia, string>> = { basicas: 'Lo básico
 export interface Punto {
   readonly toma: string;
   readonly dia: string;
+  /** Solo si ese día hubo otra toma. */
+  readonly hora: string | null;
   readonly en: string;
   readonly valor: number;
   readonly corregido: boolean;
@@ -80,18 +90,18 @@ export interface Medida {
   /** Las que se tomaron con otro protocolo, otro método u otra unidad. */
   readonly deOtraManera: readonly DeOtraManera[];
   /** Todas, y cómo se llama cada manera: para mirarla desde una toma que se hizo distinto. */
-  readonly todas: readonly ObservacionDeLaToma[];
+  readonly todas: readonly Observacion[];
   readonly maneras: ReadonlyMap<string, string>;
   /** Las tomas donde se midió y acá no hay un valor, con el porqué. En las demás que faltan, no se midió. */
   readonly sinValor: ReadonlyMap<string, PorQueFalta>;
 }
-/** `anulada`: se midió y después se anuló. `en-la-otra`: ese día hubo dos tomas y vale la otra. */
-export type PorQueFalta = 'anulada' | 'en-la-otra';
+type Observacion = ObservacionDeLaToma & { readonly hora: string | null };
+/** `anulada`: se midió y después se anuló. */
+export type PorQueFalta = 'anulada';
 /** Lo que se escribe donde iría el número, y lo que oye quien no lo ve. */
 export const SIN_DATO: Readonly<Record<PorQueFalta | 'sin-medir', { readonly corto: string; readonly dicho: string }>> = {
   'sin-medir': { corto: 'sin dato', dicho: 'no se midió en esa toma' },
   anulada: { corto: 'anulada', dicho: 'se midió y se anuló' },
-  'en-la-otra': { corto: 'en la otra toma', dicho: 'ese día hubo dos tomas, y el valor es el de la otra' },
 };
 
 /** En qué orden van dentro de su familia: las que más se miran primero y, las demás, como en el catálogo. */
@@ -136,12 +146,12 @@ const decimalesDe = (valores: readonly number[]): number => Math.min(3, Math.max
 /** Los símbolos del catálogo se muestran tal cual; un índice no lleva unidad. */
 export const unidadALaVista = (unidad: string): string => (unidad === UNIDAD_ADIMENSIONAL ? '' : unidad);
 
-const punto = (o: ObservacionDeLaToma): Punto => ({ toma: o.evaluacionId, dia: o.fecha, en: o.en, valor: o.valor, corregido: o.corregido, reportado: o.clase === 'REPORTED' });
+const punto = (o: Observacion): Punto => ({ toma: o.evaluacionId, dia: o.fecha, hora: o.hora, en: o.en, valor: o.valor, corregido: o.corregido, reportado: o.clase === 'REPORTED' });
 
 /** Por qué una toma no tiene valor de algo que ahí se midió. */
 function losSinValor(clave: string, conValor: readonly ObservacionDeLaToma[], tomas: readonly Toma[]): Map<string, PorQueFalta> {
-  const [enLaToma, enElDia] = [new Set(conValor.map((o) => o.evaluacionId)), new Set(conValor.map((o) => o.fecha))];
-  return new Map(tomas.filter((t) => t.metricas.has(clave) && !enLaToma.has(t.id)).map((t) => [t.id, enElDia.has(t.dia) ? 'en-la-otra' : 'anulada']));
+  const conSuValor = new Set(conValor.map((o) => o.evaluacionId));
+  return new Map(tomas.filter((t) => t.metricas.has(clave) && !conSuValor.has(t.id)).map((t) => [t.id, 'anulada']));
 }
 
 /** Cómo se llama cada manera de tomar una medida, por lo que es: la misma clave que arma `observacionesDeLasTomas`. */
@@ -172,8 +182,8 @@ export function vistaDesde(m: Medida, tomaId: string): Medida {
 
 /** Todas las medidas que hay, y lo que se calculó con ellas. La edad no va: no es algo que se siga en el tiempo. */
 export function lasMedidas(evolucion: readonly DatosDeLaEvolucion[], tomas: readonly Toma[]): Medida[] {
-  const porClave = new Map<string, ObservacionDeLaToma[]>();
-  for (const o of observacionesDeLasTomas(evolucion)) if (o.metrica !== 'edad') porClave.set(o.metrica, [...(porClave.get(o.metrica) ?? []), o]);
+  const [porClave, horas] = [new Map<string, Observacion[]>(), new Map(tomas.map((t) => [t.id, t.hora ?? null]))];
+  for (const o of observacionesDeLasTomas(evolucion)) if (o.metrica !== 'edad') porClave.set(o.metrica, [...(porClave.get(o.metrica) ?? []), { ...o, hora: horas.get(o.evaluacionId) ?? null }]);
   return [...porClave]
     .map(([clave, todas]) => comparando({ clave, familia: familiaDe(clave), ...comoSeLlama(clave), todas, maneras: lasManeras(evolucion, clave), sinValor: losSinValor(clave, todas, tomas) }, todas[todas.length - 1]!.comparable))
     .sort((a, b) => FAMILIAS.indexOf(a.familia) - FAMILIAS.indexOf(b.familia) || enOrden(a.clave, b.clave));
@@ -340,7 +350,7 @@ export function lugarDelDia({ desde, hasta }: Eje, dia: string): number {
 }
 
 const MES = new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' });
-/** Los comienzos de mes que caen adentro. El de enero dice el año. Si no entran, de a dos, de a tres… */
+/** Los comienzos de mes que caen adentro: el nombre va desde su marca. El de enero dice el año. Si no entran, de a dos, de a tres… */
 export function losMeses({ desde, hasta }: Eje, cuantosEntran = 14): { readonly dia: string; readonly texto: string; readonly en: number }[] {
   if (!desde || diasEntreFechas(desde, hasta) < 20) return [];
   const meses: { dia: string; texto: string; en: number }[] = [];
@@ -404,7 +414,7 @@ export const sinResta = (p: Par): string => (p.cambio || p.antes.tipo === 'falta
 export function enPalabras(p: Par, hoy: string): string {
   if (p.despues.tipo === 'falta') return SIN_DATO[p.despues.porQue].dicho;
   const ahora = conUnidad(p.medida, p.despues.punto.valor);
-  return p.cambio ? `${ahora}; ${laRestaDicha(p.medida, p.cambio.delta)} que el ${elDiaCivil(p.cambio.de.dia, hoy)}` : ahora;
+  return p.cambio ? `${ahora}; ${laRestaDicha(p.medida, p.cambio.delta)} que el ${cuandoFue(p.cambio.de, hoy)}` : ahora;
 }
 
 /** Qué tiene una medida en una toma. */

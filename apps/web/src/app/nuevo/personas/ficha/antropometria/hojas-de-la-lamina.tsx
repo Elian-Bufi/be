@@ -194,7 +194,8 @@ export function useLasHojas({ tomas, armando: { encuadre, varias }, figura, tema
     }
     if (hoja === 'conclusiones') {
       if (!conCalculos) return faltanCalculos!;
-      const todas = seriesDeEvolucion(listas, conCalculos.corridas, conCalculos.metodos);
+      // El método va escrito abajo del nombre: entre paréntesis lo diría dos veces, y el nombre no entra.
+  const todas = seriesDeEvolucion(listas, conCalculos.corridas, conCalculos.metodos).map((s) => (s.metodo ? { ...s, nombre: s.nombre.replace(/ \(.+\)$/, '') } : s));
       const series = lasSeries(todas, seriesElegidas);
       const partes = lasPartesDeSeries(todas);
       const resto = { partes, hasta: todas.length > SERIES_EN_EVOLUCION.maximo ? SERIES_EN_EVOLUCION.maximo : null, notas: [...incompletos, ...avisos] };

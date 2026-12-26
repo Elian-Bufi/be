@@ -5,7 +5,8 @@
  * todo lo demás que sale de lo que se midió.
  * - **Se calcula acá, de todas las tomas y con las mismas ecuaciones,** y se elige con cuáles. Lo que se quiere seguir en el tiempo se
  *   guarda en la historia de la persona con «Seguir»: ahí lo calcula BE, y la persona lo ve en su app.
- * - **Una toma a la vez.** Tocar una columna la elige, y lo de abajo habla de esa. Sin elegir, la última.
+ * - **Una toma a la vez.** Tocar una columna la elige, y lo de abajo habla de esa. Sin elegir, la última que se puede repartir: si después
+ *   hubo una solo de peso, está en las columnas y no es la que abre.
  * - **Para mujeres o para hombres** no lo dice la toma: sale de los cálculos que ya se guardaron o del perfil. Si no hay de dónde, se
  *   pregunta, y hasta que se conteste no se guarda nada que dependa de eso.
  */
@@ -21,13 +22,12 @@ import { Falla } from '../../../piezas/falla';
 import { Novedad } from '../../../piezas/novedad';
 import { Segmento } from '../../../piezas/segmento';
 import { conVariables } from '../../../piezas/variables';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { Columnas, ColumnasEnNumeros } from './columnas';
-import { DE_GRASA, ejeDeLaGrasa, enKilos, entreDos, enumerar, enUnRenglon, kilos, lasFormas, lasTomasMedidas, loQueFaltaEnCada, losRepartos, loSuyo, MUSCULOS, NOMBRE_DEL_MUSCULO, porOmision, quienDaLaGrasa, segunCadaUna, todoLoQueSale, type DosTomas, type Ecuaciones, type LoQueFalta, type Reparto, type Sale, type SegunUna, type Sexo, type TomaMedida } from './cuentas';
+import { DE_GRASA, ejeDeLaGrasa, enKilos, entreDos, enUnRenglon, kilos, lasFormas, lasTomasMedidas, loQueFaltaEnCada, losRepartos, loSuyo, MUSCULOS, NOMBRE_DEL_MUSCULO, porOmision, porQueNoEstan, quienDaLaGrasa, segunCadaUna, todoLoQueSale, type DosTomas, type Ecuaciones, type LoQueFalta, type Reparto, type Sale, type SegunUna, type Sexo, type TomaMedida } from './cuentas';
 import { DesdeCuando } from './desde-cuando';
 import { ElegirEcuaciones, porQueNoSale } from './elegir-ecuaciones';
-import { elEje, elTiempo, enElTiempo, figuraDeLosMetodos, lasDe, lugarDelDia, type Mirando } from './lectura';
+import { cuandoFue, elEje, elTiempo, enElTiempo, figuraDeLosMetodos, lasDe, lugarDelDia, type Mirando } from './lectura';
 import { MetodoAbierto } from './metodo-abierto';
 import { Somatocarta } from './somatocarta';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
@@ -57,8 +57,9 @@ export function Calculos({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
 
   const { desde, hasta } = elTiempo(leido.tomas, filtros);
   const repartos = useMemo(() => todos.filter((r) => enElTiempo({ desde, hasta }, r.toma.dia)), [todos, desde, hasta]);
-  const vista = repartos.find((r) => r.toma.id === filtros.mirada) ?? repartos[repartos.length - 1];
-  const alElegir = (toma: string) => filtrar((f) => ({ ...f, mirada: toma === repartos[repartos.length - 1]?.toma.id ? null : toma }));
+  const laQueAbre = [...repartos].reverse().find((r) => r.grasa !== null) ?? repartos[repartos.length - 1];
+  const vista = repartos.find((r) => r.toma.id === filtros.mirada) ?? laQueAbre;
+  const alElegir = (toma: string) => filtrar((f) => ({ ...f, mirada: toma === laQueAbre?.toma.id ? null : toma }));
   const elegirElSexo = (s: Sexo) => filtrar((f) => ({ ...f, ecuaciones: s === 'MUJER' ? 'mujer' : 'hombre' }));
 
   if (!vista) {
@@ -139,7 +140,7 @@ export function Calculos({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
 
 function LaFrase({ vista, esLaUltima, ecuaciones, hoy }: { vista: Reparto; esLaUltima: boolean; ecuaciones: Ecuaciones; hoy: string }) {
   const { grasa, musculo, peso, toma } = vista;
-  const de = esLaUltima ? 'de la última toma' : `del ${elDiaCivil(toma.dia, hoy)}`;
+  const de = esLaUltima ? 'de la última toma' : `del ${cuandoFue(toma, hoy)}`;
   if (!grasa) return <p className="be-frase">Los {kilos(peso)} {de} no se pueden repartir con {quienDaLaGrasa(ecuaciones)}. {vista.sinGrasa ? porQueNoSale(vista.sinGrasa) : ''}</p>;
   return (
     <p className="be-frase">
@@ -156,15 +157,16 @@ const sinUnidad = (kg: number): string => numeroConPrecision(kg, 1);
 function LoQueFaltaEnLasTomas({ falta, cuantas }: { falta: readonly LoQueFalta[]; cuantas: number }) {
   const { hoy } = useFicha();
   if (falta.length === 0) return null;
-  const cuales = (f: LoQueFalta): string => (f.tomas.length === cuantas ? (cuantas === 1 ? 'En la toma' : 'En todas las tomas') : f.tomas.length > 4 ? `En ${f.tomas.length} tomas` : `En ${f.tomas.length === 1 ? 'la toma' : 'las tomas'} del ${f.tomas.map((d) => elDiaCivil(d, hoy)).join(', ').replace(/, ([^,]+)$/, ' y $1')}`);
+  const seguidas = (dichas: readonly string[]): string => [dichas.slice(0, -1).join(', '), dichas[dichas.length - 1]!].filter(Boolean).join(' y ');
+  const cuales = (f: LoQueFalta): string => (f.tomas.length === cuantas ? (cuantas === 1 ? 'En la toma' : 'En todas las tomas') : f.tomas.length > 4 ? `En ${f.tomas.length} tomas` : `En ${f.tomas.length === 1 ? 'la toma' : 'las tomas'} del ${seguidas(f.tomas.map((t) => cuandoFue(t, hoy)))}`);
   return (
     <ul className="be-calculos__falta">
       {falta.map((f) => (
-        <li key={`${f.de}${f.tomas[0]}`} className="be-nota">
+        <li key={`${f.de}${f.tomas[0]!.dia}${f.tomas[0]!.hora ?? ''}`} className="be-nota">
           <Icono nombre="info" tamano={15} />
           <span>
             {cuales(f)} no se sabe cuánto es {f.de === 'grasa' ? 'grasa' : 'músculo'}
-            {f.porQue.faltan.length > 0 ? `: no se midió ${enumerar(f.porQue.faltan)}.` : `. ${porQueNoSale(f.porQue)}`}
+            {f.porQue.faltan.length > 0 ? `: ${porQueNoEstan(f.porQue.faltan, f.anuladas)}.` : `. ${porQueNoSale(f.porQue)}`}
           </span>
         </li>
       ))}
@@ -206,7 +208,7 @@ function QueCambio({ repartos, vista, mira }: { repartos: readonly Reparto[]; vi
         ) : null}
       </div>
       <p className="be-nota">Es una estimación: sale de una ecuación, no de una balanza.{dos && dos.peso === null ? ' Las dos se tomaron con otro protocolo: se muestran, y no se restan.' : ''}</p>
-      {dos ? <LasDos dos={dos} antes={antes} ahora={vista} /> : <p>A una de las dos le falta la grasa: no hay qué comparar. {[antes, vista].map((r) => (r.sinGrasa ? `El ${elDiaCivil(r.toma.dia, hoy)}: ${porQueNoSale(r.sinGrasa)}` : '')).join(' ')}</p>}
+      {dos ? <LasDos dos={dos} antes={antes} ahora={vista} /> : <p>A una de las dos le falta la grasa: no hay qué comparar. {[antes, vista].map((r) => (r.sinGrasa ? `El ${cuandoFue(r.toma, hoy)}: ${porQueNoSale(r.sinGrasa)}` : '')).join(' ')}</p>}
     </section>
   );
 }
@@ -241,8 +243,8 @@ function LasDos({ dos, antes, ahora }: { dos: DosTomas; antes: Reparto; ahora: R
         <thead>
           <tr>
             <td />
-            <th scope="col">{elDiaCivil(antes.toma.dia, hoy)}</th>
-            <th scope="col">{elDiaCivil(ahora.toma.dia, hoy)}</th>
+            <th scope="col">{cuandoFue(antes.toma, hoy)}</th>
+            <th scope="col">{cuandoFue(ahora.toma, hoy)}</th>
             <th scope="col">Cambio</th>
           </tr>
         </thead>
@@ -304,10 +306,10 @@ function LoQueCambio({ de: d, hoy }: { de: SegunUna; hoy: string }) {
   return (
     <>
       <strong>
-        <span className="visualmente-oculto">el {elDiaCivil(d.ultima.dia, hoy)}, </span>
+        <span className="visualmente-oculto">el {cuandoFue(d.ultima, hoy)}, </span>
         {porcentajeEnPalabras(d.ultima.valor)}
       </strong>
-      <small>{d.primera === d.ultima ? 'una sola toma' : <>{puntos}<span className="visualmente-oculto"> desde el {elDiaCivil(d.primera.dia, hoy)}</span></>}</small>
+      <small>{d.primera === d.ultima ? 'una sola toma' : <>{puntos}<span className="visualmente-oculto"> desde el {cuandoFue(d.primera, hoy)}</span></>}</small>
     </>
   );
 }
@@ -318,13 +320,13 @@ function LaForma({ tomas, vista, sexo }: { tomas: readonly TomaMedida[]; vista: 
   const { hoy } = useFicha();
   const formas = useMemo(() => lasFormas(tomas, sexo), [tomas, sexo]);
   const falta = useMemo(() => todoLoQueSale(vista.toma, { sexo, conversion: 'SIRI' }).noSalen.find((n) => n.clave === 'somatotipo') ?? null, [vista.toma, sexo]);
-  const hastaAca = formas.filter((f) => f.dia <= vista.toma.dia);
+  const hastaAca = formas.filter((f) => tomas.findIndex((t) => t.id === f.toma) <= tomas.findIndex((t) => t.id === vista.toma.id));
   const suya = formas.find((f) => f.toma === vista.toma.id) ?? hastaAca[hastaAca.length - 1] ?? null;
   return (
     <section>
       <h2>{hastaAca.length > 1 ? 'La forma, y hacia dónde fue' : 'La forma'}</h2>
       <p className="be-nota">El somatotipo de Heath y Carter: tres números que describen la forma del cuerpo, no cuánto pesa. Ninguna es mejor que otra.</p>
-      {falta ? <p className="be-nota">En la toma del {elDiaCivil(vista.toma.dia, hoy)} no se puede calcular. {porQueNoSale(falta.porQue)}{suya ? ` Se ve hasta la del ${elDiaCivil(suya.dia, hoy)}.` : ''}</p> : null}
+      {falta ? <p className="be-nota">En la toma del {cuandoFue(vista.toma, hoy)} no se puede calcular. {porQueNoSale(falta.porQue)}{suya ? ` Se ve hasta la del ${cuandoFue(suya, hoy)}.` : ''}</p> : null}
       {suya ? <Somatocarta formas={formas} mirada={suya.toma} hoy={hoy} /> : null}
     </section>
   );
@@ -383,7 +385,7 @@ function TodoLoQueSale({ leido, toma, esLaUltima, ecuaciones, sexoElegido }: { l
   const suEstado = cual ? estadoDe(cual.resultado) : null;
   return (
     <section className="be-calculos-todo">
-      <h2>Todo lo que sale de la {esLaUltima ? 'última toma' : `toma del ${elDiaCivil(toma.dia, hoy)}`}</h2>
+      <h2>Todo lo que sale de la {esLaUltima ? 'última toma' : `toma del ${cuandoFue(toma, hoy)}`}</h2>
       <p className="be-nota">Cada número con su ecuación: tocalo para ver cómo se calcula. Los que sigas quedan en su historia, y la persona los ve en su app. «Solo acá»: BE lo calcula y no lo guarda.</p>
       <Novedad dice={abierto ? null : (quedo?.dice ?? null)} />
       {error && !abierto ? <Falla texto={error.dice} alCerrar={() => setError(null)} /> : null}

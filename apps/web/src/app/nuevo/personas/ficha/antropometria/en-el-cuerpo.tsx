@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Las medidas en su lugar del cuerpo, comparando dos tomas: por defecto, la última con la primera.
+ * Las medidas en su lugar del cuerpo, comparando dos tomas: por defecto, la última que tiene alguna con la primera.
  * - **Tocar un lugar** muestra todo lo que se midió ahí —su perímetro, sus pliegues, su diámetro—, cada cosa en el tiempo.
  * - **Sin nada tocado,** al lado está la comparación entera, sitio por sitio. Los diámetros no tienen lugar en la figura: van ahí.
  * - Un sitio que en una de las dos tomas no se midió, o se tomó de otra manera, se lee y no se resta.
@@ -11,11 +11,10 @@ import { Desplegable } from '../../../piezas/desplegable';
 import { Segmento } from '../../../piezas/segmento';
 import { useMedida } from '../../../piezas/usar-medida';
 import { Icono } from '../../../../../components/icono';
-import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { zonaDe, type FamiliaEnLaFigura } from './figura';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
-import { deATomas, elEje, elValor, enEseTiempo, enPalabras, enSuFamilia, FAMILIA, laEscala, lasDe, SIN_DATO, sinResta, type EnLaToma, type Par, type Toma } from './lectura';
+import { conAlgoDe, cuandoFue, deATomas, elEje, elValor, enEseTiempo, enPalabras, enSuFamilia, FAMILIA, laEscala, lasDe, SIN_DATO, sinResta, type EnLaToma, type Par, type Toma } from './lectura';
 import { ElCambio, Linea } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
@@ -24,10 +23,12 @@ export function EnElCuerpo({ leido, mira }: { leido: LoLeido; mira: QueSeMira })
   const { tomas, medidas, figura, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
   const cual = (id: string | null): Toma | undefined => tomas.find((t) => t.id === id);
-  const mirada = cual(filtros.mirada) ?? tomas[tomas.length - 1]!;
+  // Una toma solo de peso no tiene nada que mostrar acá: se puede elegir, y no es la que abre.
+  const conAlgo = conAlgoDe(tomas, medidas.filter((m) => m.familia === 'perimetros' || m.familia === 'pliegues' || m.familia === 'diametros'));
+  const mirada = cual(filtros.mirada) ?? conAlgo[conAlgo.length - 1] ?? tomas[tomas.length - 1]!;
   const lasDeAntes = tomas.filter((t) => t.en < mirada.en);
   const pedida = cual(filtros.contra);
-  const contra = pedida && lasDeAntes.includes(pedida) ? pedida : (lasDeAntes[0] ?? null);
+  const contra = pedida && lasDeAntes.includes(pedida) ? pedida : (lasDeAntes.find((t) => conAlgo.includes(t)) ?? lasDeAntes[0] ?? null);
 
   const hayPliegues = lasDe(medidas, 'pliegues').length > 0;
   const hayPerimetros = lasDe(medidas, 'perimetros').length > 0;
@@ -38,7 +39,7 @@ export function EnElCuerpo({ leido, mira }: { leido: LoLeido; mira: QueSeMira })
   const pares = deATomas(medidas, contra?.id ?? '', mirada.id);
   const deLaZona = zona ? pares.filter((p) => zona.medidas.includes(p.medida.clave)) : [];
   const elegir = (medida: string | null) => filtrar((f) => ({ ...f, medida, familia }));
-  const opcion = (t: Toma) => ({ valor: t.id, texto: elDiaCivil(t.dia, hoy) });
+  const opcion = (t: Toma) => ({ valor: t.id, texto: cuandoFue(t, hoy) });
 
   return (
     <div className="be-antropo-en-el-cuerpo">
@@ -122,7 +123,7 @@ function DeLaZona({ par, tomas, mirada, hoy, alAbrir }: { par: Par; tomas: reado
         {par.despues.tipo === 'falta' ? null : <span className="be-antropo__unidad">{m.unidad}</span>}
         {c ? (
           <span className="be-nota">
-            <ElCambio medida={m} cambio={c} /> {c.delta === 0 ? `que el ${elDiaCivil(c.de.dia, hoy)}` : enEseTiempo(c.dias)}
+            <ElCambio medida={m} cambio={c} /> {c.delta === 0 ? `que el ${cuandoFue(c.de, hoy)}` : enEseTiempo(c.dias)}
           </span>
         ) : (
           <span className="be-nota">{sinResta(par)}</span>

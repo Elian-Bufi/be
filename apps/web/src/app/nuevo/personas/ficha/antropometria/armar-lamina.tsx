@@ -161,7 +161,7 @@ export function Lamina({ leido, arma }: { leido: LoLeido; arma: LoQueSeArma }) {
                 <Desplegable
                   etiqueta="De qué toma"
                   valor={toma.id}
-                  opciones={[...leido.tomas].reverse().map((t) => ({ valor: t.id, texto: elDiaEscrito(t), detalle: t.metricas.size === 1 ? '1 medida' : `${t.metricas.size} medidas` }))}
+                  opciones={[...leido.tomas].reverse().map((t) => ({ valor: t.id, texto: `${elDiaEscrito(t)}${t.hora ? `, ${t.hora}` : ''}`, detalle: t.metricas.size === 1 ? '1 medida' : `${t.metricas.size} medidas` }))}
                   alElegir={(de) => cambiar({ de })}
                 />
               )}
@@ -236,6 +236,7 @@ function CualesTomas({ tomas, elegidas, alCambiar }: { tomas: readonly Toma[]; e
           return (
             <Casilla key={t.id} marcada={i >= 0} deshabilitada={i < 0 && llenas} alCambiar={() => alCambiar(conOSinEsa(elegidas, t.id))}>
               {elDiaEscrito(t)}
+              {t.hora ? `, ${t.hora}` : ''}
               {i >= 0 ? <b> T{i + 1}</b> : null}
             </Casilla>
           );

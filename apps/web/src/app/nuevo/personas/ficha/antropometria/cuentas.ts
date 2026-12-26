@@ -37,8 +37,12 @@ export const NOMBRE_DE_LA_CONVERSION: Readonly<Record<Conversion, string>> = { S
 export interface TomaMedida {
   readonly id: string;
   readonly dia: string;
+  /** Solo si ese día hubo otra toma. */
+  readonly hora?: string | null;
   readonly en: string;
   readonly valores: Readonly<Record<string, number>>;
+  /** Lo que se midió y después se anuló: falta, y no es que no se haya medido. */
+  readonly anuladas?: readonly string[];
   /** Con qué protocolo se tomó: dos con distinto no se restan. */
   readonly protocolo: string;
 }
@@ -52,7 +56,9 @@ export function lasTomasMedidas(evolucion: readonly DatosDeLaEvolucion[], tomas:
   }
   return tomas.flatMap((t) => {
     const suyas = deCada.get(t.id);
-    return suyas ? [{ id: t.id, dia: t.dia, en: t.en, valores: valoresParaLaCadena(suyas).valores, protocolo: suyas[0]!.protocolo }] : [];
+    if (!suyas) return [];
+    const valen = new Set(suyas.map((s) => s.metric));
+    return [{ id: t.id, dia: t.dia, hora: t.hora ?? null, en: t.en, valores: valoresParaLaCadena(suyas).valores, anuladas: [...t.metricas].filter((m) => !valen.has(m)), protocolo: suyas[0]!.protocolo }];
   });
 }
 
@@ -122,10 +128,12 @@ export const pasoDeLaGrasa = (t: TomaMedida, clave: string, e: Pick<Ecuaciones, 
 
 /**
  * Con cuáles se empieza, sin elegir. Primero, las que ya se siguen (`guardadas`, las métricas de su historia): así lo de hoy se
- * compara con lo de siempre. Si no hay, la de grasa que más usa de lo que se midió en la última toma, y el músculo que esa toma dé.
+ * compara con lo de siempre. Si no hay, la de grasa que más usa de lo que se midió en la última toma que da alguna, y el músculo que esa dé.
  */
 export function porOmision(tomas: readonly TomaMedida[], guardadas: readonly string[], sexo: Sexo): Pick<Ecuaciones, 'grasa' | 'musculo'> {
-  const ultima = tomas[tomas.length - 1]?.valores ?? {};
+  // Una toma solo de peso no dice con qué se calcula: vale la última que da algo de grasa.
+  const conGrasa = [...tomas].reverse().find((t) => metodosConResultado(t.valores, sexo).some((c) => DE_GRASA.includes(c)));
+  const ultima = (conGrasa ?? tomas[tomas.length - 1])?.valores ?? {};
   const [seguidas, dan] = [programasDeLasMetricas(guardadas), metodosConResultado(ultima, sexo)];
   const sirve = (c: string): boolean => dan.includes(c) && pasoDe(resultadoDelMetodo(c, ultima, sexo), 'grasa')?.valor != null;
   const usa = (c: string): number => medicionesDelPrograma(c, sexo).filter((m) => Object.hasOwn(ultima, m)).length;
@@ -199,20 +207,28 @@ export function enumerar(medidas: readonly string[]): string {
   const dichas = medidas.map((m) => medicionConArticulo(m).replace(/ \(.+\)$/, ''));
   return dichas.length <= 1 ? (dichas[0] ?? '') : `${dichas.slice(0, -1).join(', ')} y ${dichas[dichas.length - 1]}`;
 }
+/** «no se midió el peso», «no se midieron el pliegue tricipital y el bicipital», «se anuló el pliegue de pantorrilla»: por qué no hay con qué. */
+export function porQueNoEstan(faltan: readonly string[], anuladas: readonly string[] = []): string {
+  const [seAnulo, noSeMidio] = [faltan.filter((m) => anuladas.includes(m)), faltan.filter((m) => !anuladas.includes(m))];
+  return [noSeMidio.length > 0 ? `no se ${noSeMidio.length === 1 ? 'midió' : 'midieron'} ${enumerar(noSeMidio)}` : null, seAnulo.length > 0 ? `se ${seAnulo.length === 1 ? 'anuló' : 'anularon'} ${enumerar(seAnulo)}` : null].filter(Boolean).join(', y ');
+}
 /** Lo que le falta a algunas tomas, junto: las que no tienen lo mismo van en un solo renglón. */
 export interface LoQueFalta {
-  readonly tomas: readonly string[];
+  readonly tomas: readonly Pick<TomaMedida, 'dia' | 'hora'>[];
   readonly de: 'grasa' | 'musculo';
   readonly porQue: PorQueNoSale;
+  /** De lo que falta, lo que se midió y se anuló. */
+  readonly anuladas: readonly string[];
 }
 export function loQueFaltaEnCada(repartos: readonly Reparto[]): LoQueFalta[] {
-  const juntos = new Map<string, { tomas: string[]; de: 'grasa' | 'musculo'; porQue: PorQueNoSale }>();
+  const juntos = new Map<string, LoQueFalta & { tomas: Pick<TomaMedida, 'dia' | 'hora'>[] }>();
   for (const r of repartos) {
     const [de, porQue] = r.sinGrasa ? (['grasa', r.sinGrasa] as const) : (['musculo', r.sinMusculo] as const);
     if (!porQue) continue;
-    const clave = `${de}|${porQue.faltan.join()}|${porQue.motivo ?? ''}`;
-    const suyo = juntos.get(clave) ?? { tomas: [], de, porQue };
-    suyo.tomas.push(r.toma.dia);
+    const anuladas = porQue.faltan.filter((m) => r.toma.anuladas?.includes(m));
+    const clave = `${de}|${porQue.faltan.join()}|${anuladas.join()}|${porQue.motivo ?? ''}`;
+    const suyo = juntos.get(clave) ?? { tomas: [], de, porQue, anuladas };
+    suyo.tomas.push(r.toma);
     juntos.set(clave, suyo);
   }
   return [...juntos.values()];
@@ -255,6 +271,7 @@ export const kilos = (kg: number): string => `${numeroConPrecision(kg, 1)}\u00a0
 export interface PuntoDeGrasa {
   readonly toma: string;
   readonly dia: string;
+  readonly hora: string | null;
   readonly valor: number;
 }
 export interface SegunUna extends NombreCorto {
@@ -270,7 +287,7 @@ export function segunCadaUna(tomas: readonly TomaMedida[], e: Pick<Ecuaciones, '
   const cada = DE_GRASA.map((clave) => {
     const puntos = tomas.flatMap((t) => {
       const valor = pasoDeLaGrasa(t, clave, e)?.valor;
-      return valor == null ? [] : [{ toma: t.id, dia: t.dia, valor, protocolo: t.protocolo }];
+      return valor == null ? [] : [{ toma: t.id, dia: t.dia, hora: t.hora ?? null, valor, protocolo: t.protocolo }];
     });
     return { clave, ...nombreCorto(clave), puntos };
   });
@@ -296,6 +313,7 @@ export function ejeDeLaGrasa(valores: readonly number[], paso = 4): { readonly a
 export interface Forma {
   readonly toma: string;
   readonly dia: string;
+  readonly hora: string | null;
   readonly endo: number;
   readonly meso: number;
   readonly ecto: number;
@@ -306,7 +324,7 @@ export function lasFormas(tomas: readonly TomaMedida[], sexo: Sexo): Forma[] {
   return tomas.flatMap((t) => {
     const r = resultadoDelMetodo('somatotipo', t.valores, sexo);
     const [endo, meso, ecto, x, y] = ['endomorfia', 'mesomorfia', 'ectomorfia', 'coordenada-x', 'coordenada-y'].map((c) => pasoDe(r, c)?.valor ?? null);
-    return endo == null || meso == null || ecto == null || x == null || y == null ? [] : [{ toma: t.id, dia: t.dia, endo, meso, ecto, x, y }];
+    return endo == null || meso == null || ecto == null || x == null || y == null ? [] : [{ toma: t.id, dia: t.dia, hora: t.hora ?? null, endo, meso, ecto, x, y }];
   });
 }
 /** «4,6 – 3,9 – 1,9»: siempre en ese orden. */

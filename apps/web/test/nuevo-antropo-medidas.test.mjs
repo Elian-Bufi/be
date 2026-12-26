@@ -135,12 +135,23 @@ test('lo que falta se dice, y no es un cero', () => {
   // Está en la toma y no tiene valor en la evolución: se anuló.
   const conAnulada = TOMAS.map((t) => (t.id === T3 ? { ...t, metricas: new Set([...t.metricas, 'pliegue-pantorrilla']) } : t));
   assert.equal(L.enLaToma(la('pliegue-pantorrilla', L.lasMedidas(EVOLUCION, conAnulada)), T3).porQue, 'anulada');
-  // Dos tomas el mismo día: la evolución trae un solo valor, y la otra no es que no lo tenga.
   const gemela = { ...TOMAS[4], id: id(77), en: '2026-12-11T18:00:00.000Z' };
-  const conDos = [...TOMAS, gemela];
-  assert.deepEqual(L.diasConVarias(conDos), ['2026-12-11']);
-  assert.equal(L.enLaToma(la('peso', L.lasMedidas(EVOLUCION, conDos)), gemela.id).porQue, 'en-la-otra');
   assert.equal(L.faltaEnElMedio([...TOMAS, { ...gemela, dia: DIAS[3], en: '2026-11-14T18:00:00.000Z' }], la('peso').puntos[3], la('peso').puntos[4]), false, 'otra del mismo día no corta la línea');
+});
+
+test('si hubo dos el mismo día, cada una dice su hora; con una sola alcanza el día', () => {
+  const [ultima] = LISTA;
+  const conDos = L.lasTomas([{ ...ultima, evaluationId: id(77), occurredAt: '2026-12-11T18:05:00.000Z' }, ...LISTA], ZONA);
+  assert.deepEqual(conDos.map((t) => t.hora), [null, null, null, null, '09:00', '15:05']);
+  assert.equal(suelto(L.cuandoFue(conDos[5], HOY)), `${suelto(L.cuandoFue(TOMAS[4], HOY))}, 15:05`);
+  assert.deepEqual(L.unaPorDia(conDos, (t) => t.dia).map((t) => t.id), [T1, T2, T3, T4, id(77)], 'la fecha se escribe una vez, en la última');
+});
+
+test('una toma solo de peso no es la que abre la figura', () => {
+  const soloPeso = { ...TOMAS[4], id: id(78), en: '2026-12-20T12:00:00.000Z', dia: '2026-12-20', metricas: new Set(['peso']) };
+  const conAlgo = L.conAlgoDe([...TOMAS, soloPeso], MEDIDAS.filter((m) => m.familia === 'perimetros'));
+  assert.equal(conAlgo[conAlgo.length - 1].id, T5);
+  assert.deepEqual(L.conAlgoDe([soloPeso], MEDIDAS), []);
 });
 
 test('una diferencia es una resta: con su signo, sus decimales y sin restos', () => {
