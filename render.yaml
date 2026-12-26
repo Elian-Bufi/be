@@ -240,3 +240,50 @@ services:
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+  # Sitio de prueba de la web nueva del profesional (pedido de Elián del 2026-12-25): la rama `nuevo/web`, sin integrarla a
+  # main, contra la API y la base de este mismo ambiente test (las cuentas de la muestra). No reemplaza a be-web.
+  # - Se arma solo cuando en `nuevo/web` cambia apps/web/sitio-de-prueba.txt, no con cada cambio: los sitios estáticos no
+  #   cuestan, pero cada armado gasta de los minutos incluidos del espacio de trabajo. Ese archivo se cambia al cerrar una
+  #   versión para mirar. `commit` y no `checksPass`: esa rama no tiene CI.
+  # - Cámara permitida solo para el propio sitio: «Escanear el código de barras» de Alimentos.
+  # - Sin «Continuar con Google» (no lleva BE_GOOGLE_WEB_CLIENT_ID), así que su CSP no nombra a Google.
+  # - Fuera de los buscadores: es un sitio de prueba.
+  # - Su dirección va en CORS_ALLOWED_ORIGINS de be-api, en un cambio aparte: la pone Render al crear el sitio.
+  - type: web
+    name: be-web-nueva
+    runtime: static
+    branch: nuevo/web
+    buildCommand: npm ci -w @be/web -w @be/domain --include-workspace-root && npm run build -w @be/domain && npm run build -w @be/web
+    staticPublishPath: ./apps/web/out
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - apps/web/sitio-de-prueba.txt
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BE_API_BASE_URL
+        value: https://be-api-hndp.onrender.com
+    headers:
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://be-api-hndp.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
