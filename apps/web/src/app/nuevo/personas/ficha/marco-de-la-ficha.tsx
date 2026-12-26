@@ -5,11 +5,12 @@
  * pestaña a otra: lo que se lee acá se lee una vez (`usar-ficha.ts`).
  * - **Una pestaña por área que se puede ver,** más General y Revisiones. La de un área sin acceso no está; si se llega por la
  *   dirección, se dice.
- * - **No se sabe por qué algo no se puede ver:** lo que no existe, lo ajeno y lo que la persona dejó de compartir se dicen igual.
+ * - **Lo que no existe y lo ajeno se dicen igual.** De quien sí se acompaña, si hoy no se ve nada, se dice lo que BE sabe: qué permiso
+ *   falta, si está en pausa o si terminó (`cabeza/permisos.ts`).
  * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio; si hay algo nuevo se dice, y se ve al tocar «Ver».
  * - **El contexto y las ventanas de la cabeza viven acá,** así que siguen abiertos al cambiar de pestaña (`cabeza/`, `contexto/`).
  */
-import { COPY_VINCULO, fechaCivil } from '@be/domain';
+import { COPY_VINCULO, fechaCivil, type Vinculo } from '@be/domain';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
@@ -23,12 +24,13 @@ import { armarElDirectorio } from '../../../pro/directorio';
 import { olvidarElContexto } from '../../datos/contexto';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { SE_ABRE_EN_LA_ANTERIOR } from '../../marco/secciones';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { Cabeza } from './cabeza/cabeza';
-import { porQueNoSeVe } from './cabeza/permisos';
+import { hrefDelVinculo, porQueNoSeVe } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
 import { useLoNuevo } from './cabeza/usar-lo-nuevo';
 import { Ventanas, type VentanaDeLaFicha } from './cabeza/ventanas';
@@ -98,7 +100,7 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
     // Sin un vínculo no es suya; con la lectura cortada a mitad, puede ser de las que faltan.
     const noEsta = !id || (falla ? falla.motivo === 'NO_ESTA' : leidos !== null && leidos.completos && !persona);
-    if (noEsta) return <NoSeVe />;
+    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} /> : <NoSeVe />;
     if (falla) {
       return (
         <>
@@ -144,6 +146,33 @@ function NoSeVe() {
         <p>{COPY_VINCULO.personaNoEncontrada}</p>
         <Enlace href={RUTA_DE_PERSONAS} className="be-boton be-boton--secundario">
           Ver las personas que acompañás
+        </Enlace>
+      </div>
+    </>
+  );
+}
+
+/** Se la acompaña, y hoy no se puede ver nada suyo. */
+function NoComparte({ nombre, id, vinculos }: { nombre: string; id: string; vinculos: readonly Vinculo[] }) {
+  return (
+    <>
+      <div className="be-ficha">
+        <div className="be-ficha__quien">
+          <Enlace href={RUTA_DE_PERSONAS} className="be-redondo" aria-label="Volver a Personas">
+            <Icono nombre="volver" />
+          </Enlace>
+          <Retrato nombre={nombre} identidad={id} tamano="grande" />
+          <h1>{nombre}</h1>
+        </div>
+      </div>
+      <div className="be-vacio">
+        {porQueNoSeVe(vinculos, null).map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+        <Enlace href={hrefDelVinculo(vinculos.find((v) => v.relationshipState !== 'FINALIZADO') ?? vinculos[0]!)} className="be-boton be-boton--secundario">
+          Ver el vínculo
+          <Icono nombre="abrir" tamano={15} />
+          <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
         </Enlace>
       </div>
     </>

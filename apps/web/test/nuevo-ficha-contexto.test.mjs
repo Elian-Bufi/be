@@ -97,5 +97,8 @@ describe('Los pedidos y las notas', () => {
   it('una nota del equipo dice su finalidad, su texto y su área', () => {
     const e = { title: 'Nota de coordinación · Pedido de coordinación', domain: 'TRAINING', details: [{ label: 'Nota', value: 'Hola' }, { label: 'Desde', value: 'Entrenamiento' }] };
     assert.deepEqual(deUnaNota(e), { finalidad: 'Pedido de coordinación', texto: 'Hola', desde: 'Entrenamiento', para: null, area: 'entrenamiento' });
+    const para = (value) => deUnaNota({ ...e, details: [{ label: 'Para', value }] }).para;
+    assert.equal(para('Todos los profesionales que la acompañan: Lic. Paz y Prof. Acosta'), 'Lic. Paz y Prof. Acosta');
+    assert.equal(para('Lic. Paz'), 'Lic. Paz');
   });
 });

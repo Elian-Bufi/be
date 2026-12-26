@@ -294,8 +294,29 @@
     order: -1;
   }
 
+  /* Cómo está, debajo del área; lo que se puede tocar, al costado. */
   .be-ficha__acceso > li {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .be-ficha__acceso .be-ficha__estado {
+    grid-row: 2;
+    grid-column: 2;
+    max-width: none;
+  }
+
+  .be-ficha__acceso .be-redondo {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+
+  .be-ficha__acceso .be-boton {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.25rem;
   }
 
   .be-ficha__donde {

@@ -6,8 +6,8 @@ export interface UnaNota {
   /** «Pedido de coordinación». */
   readonly finalidad: string;
   readonly texto: string;
-  /** Desde qué área se escribió y para quién, como lo dice la API. */
   readonly desde: string | null;
+  /** Quiénes la reciben, por su nombre. */
   readonly para: string | null;
   readonly area: Area;
 }
@@ -21,7 +21,8 @@ export function deUnaNota(e: Entrada): UnaNota {
     finalidad: corte < 0 ? e.title : e.title.slice(corte + 3),
     texto: detalle(e, 'Nota') ?? '',
     desde: detalle(e, 'Desde'),
-    para: detalle(e, 'Para'),
+    // «Todos los profesionales que la acompañan: Lic. Paz y Prof. Acosta»: alcanza con quiénes.
+    para: detalle(e, 'Para')?.replace(/^Todos los profesionales que la acompañan: /, '') ?? null,
     area: AREAS.find((a) => AREA[a].dominio === e.domain.toLowerCase()) ?? 'nutricion',
   };
 }

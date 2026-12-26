@@ -10,7 +10,7 @@ export const RECORRIDO_DE_LA_FICHA_NUEVA: DefinicionDelRecorrido = {
   nombre: 'Recorrido de la ficha de la persona',
   pasos: [
     { id: 'persona', anclas: ['ficha-persona'], titulo: 'De quién es', texto: 'Quién es, qué áreas comparte con vos y desde cuándo. Lo decide en su app, y lo puede cambiar cuando quiera.' },
-    { id: 'pestanas', anclas: ['ficha-pestanas'], titulo: 'Las pestañas', texto: 'General junta las tres áreas en las mismas fechas. Después, cada área con lo suyo y, al final, las revisiones.' },
+    { id: 'pestanas', anclas: ['ficha-pestanas'], titulo: 'Las pestañas', texto: 'General junta todas sus áreas en las mismas fechas. Después, cada área con lo suyo y, al final, las revisiones.' },
     { id: 'contexto', anclas: ['ficha-contexto'], titulo: 'Contexto', texto: 'Lo que respondió, tus notas, las del equipo y lo que le pediste. Queda abierto mientras mirás otra pestaña. También con Alt + C.' },
     { id: 'pedir', anclas: ['ficha-pedir'], titulo: 'Pedir información', texto: 'Le mandás un formulario para que lo responda en su app, o lo cargan juntos en la charla y después lo confirma.' },
     { id: 'momento', anclas: ['ficha-momento'], titulo: 'Lo que toca ahora', texto: 'Una sola cosa: aplicar o preparar una revisión, seguir el borrador o empezar el plan. Con todo al día, no está.' },

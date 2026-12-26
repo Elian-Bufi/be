@@ -3,7 +3,10 @@
  * vínculo: si no se sabe la causa, no se supone.
  */
 import { COPY_VINCULO, sinAccesoPorAhoraPorque, type Vinculo } from '@be/domain';
-import { AREA, type Area } from '../../lectura';
+import { AREA, AREAS, type Area } from '../../lectura';
+
+/** Pausar un vínculo, reanudarlo o terminarlo se hace en la cuenta: pide un motivo. */
+export const hrefDelVinculo = (v: Pick<Vinculo, 'relationshipId'>): string => `/account/relationships/detail?id=${encodeURIComponent(v.relationshipId)}`;
 
 /** En dos o tres palabras, para el renglón del área. */
 export function comoEsta(v: Pick<Vinculo, 'relationshipState' | 'consentState'>, seVe: boolean): string {
@@ -19,7 +22,10 @@ const queFalta = (vinculos: readonly Vinculo[]): readonly string[] => sinAccesoP
 
 /** Lo que se dice en lugar de un área que no se puede ver (`area`), o de toda la ficha si no se ve ninguna. */
 export function porQueNoSeVe(vinculos: readonly Vinculo[], area: Area | null): readonly string[] {
-  if (area === null) return queFalta(vinculos);
+  if (area === null) {
+    if (vinculos.some((v) => v.relationshipState === 'ACEPTADO')) return queFalta(AREAS.flatMap((a) => vinculos.filter((v) => v.scope.code === AREA[a].alcance)));
+    return [vinculos.some((v) => v.relationshipState === 'PAUSADO') ? 'El seguimiento está en pausa: hasta que lo reanudes no se ve ni se escribe nada.' : 'El seguimiento terminó. Lo guardado no se borra.'];
+  }
   const suyos = vinculos.filter((v) => v.scope.code === AREA[area].alcance);
   if (suyos.some((v) => v.relationshipState === 'ACEPTADO')) return queFalta(suyos);
   const { nombre } = AREA[area];

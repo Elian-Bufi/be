@@ -5,7 +5,7 @@
  * - Una que se dejó de compartir sigue acá, con lo que se sabe: nunca quién lo decidió ni por qué, si BE no lo dice.
  * - Pausar un vínculo o terminarlo se hace en la cuenta, como siempre: pide un motivo.
  */
-import { COPY_VINCULO, type Vinculo } from '@be/domain';
+import { COPY_VINCULO } from '@be/domain';
 import { useMemo } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
@@ -19,9 +19,7 @@ import { AREA, AREAS, elDiaDe } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { useFicha } from '../usar-ficha';
 import { nombreDePila } from './mensajes';
-import { comoEsta } from './permisos';
-
-const hrefDelVinculo = (v: Vinculo): string => `/account/relationships/detail?id=${encodeURIComponent(v.relationshipId)}`;
+import { comoEsta, hrefDelVinculo } from './permisos';
 
 export function VentanaDeAcceso({ alCerrar }: { alCerrar: () => void }) {
   const { nombre, vinculos, areas, hoy, zona } = useFicha();

@@ -74,8 +74,12 @@ describe('Lo que comparte', () => {
     assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'PAUSADO' })], 'nutricion')[0], /^Nutrición está en pausa/);
     assert.deepEqual(porQueNoSeVe(dos, 'antropometria'), ['Hoy no acompañás a esta persona en Antropometría.']);
   });
-  it('sin ninguna, dice qué falta', () => {
+  it('sin ninguna, dice qué falta, con las áreas en el orden de siempre', () => {
+    const todas = [vinculo('ENTRENAMIENTO', { consentState: 'REVOKED' }), vinculo('NUTRICION', { consentState: 'REVOKED' })];
+    assert.deepEqual(porQueNoSeVe(todas, null), ['La persona dejó de compartir con vos sus datos de Nutrición y Entrenamiento.']);
     assert.match(porQueNoSeVe([vinculo('NUTRICION', { consentState: 'REQUIRED' })], null).join(' '), /Falta que la persona comparta/);
+    assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'PAUSADO' })], null)[0], /en pausa/);
+    assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'FINALIZADO' })], null)[0], /terminó/);
   });
 });
 
