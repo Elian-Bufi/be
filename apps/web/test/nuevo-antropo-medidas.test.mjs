@@ -258,7 +258,25 @@ test('los cálculos de una toma: el que otro reemplazó no se cuenta, y dice con
   const conSuNombre = { ...DETALLE, derivedResults: DETALLE.derivedResults.map((r) => ({ ...r, methodName: L.comoSeLlama(r.metric).nombre })) };
   assert.deepEqual([T.losQueLaUsan(DETALLE, CINTURA.measurementId)[0].metodo, T.losQueLaUsan(conSuNombre, CINTURA.measurementId)[0].metodo], ['Cintura sobre talla', null], 'el nombre no se dice dos veces');
   assert.equal(T.conQueSeCalculo(DETALLE, 'imc'), null);
+  const conMetodo = (metric, methodName) => T.conQueSeCalculo({ ...DETALLE, derivedResults: [{ ...DETALLE.derivedResults[1], metric, methodName, supersedesRunId: null }] }, metric).metodo;
+  assert.deepEqual(
+    [conMetodo('masa-grasa-durnin-womersley', 'Masa grasa (Durnin y Womersley), hombres'), conMetodo('suma-6-pliegues-isak', 'Suma de 6 pliegues (ISAK)'), conMetodo('grasa-durnin-womersley', 'Durnin y Womersley, hombres · Siri'), conMetodo('imc', 'Índice de masa corporal (IMC)')],
+    ['Durnin y Womersley, hombres', 'ISAK', 'Durnin y Womersley, hombres · Siri', null],
+    'el método, sin repetir qué calcula',
+  );
   assert.deepEqual([T.lasVecinas(TOMAS, T1).antes, T.lasVecinas(TOMAS, T1).despues.id, T.lasVecinas(TOMAS, T5).despues], [null, T2, null]);
+});
+
+test('un cálculo hecho con una medida que se anuló o se corrigió no vale, y se dice cuál', () => {
+  const con = (cintura) => ({ ...DETALLE, measurements: DETALLE.measurements.map((m) => (m === CINTURA ? { ...CINTURA, ...cintura } : m)) });
+  const nombre = L.comoSeLlama('indice-cintura-talla').nombre;
+  assert.deepEqual(T.losSinEfecto(DETALLE), [], 'ninguno: el que se reemplazó no cuenta');
+  for (const d of [con({ condition: 'ANNULLED' }), con({ effectiveMagnitude: { value: 74.1, unit: 'cm' } })]) {
+    assert.deepEqual([T.losSinEfecto(d), T.losQueLaUsan(d, CINTURA.measurementId), T.conQueSeCalculo(d, 'indice-cintura-talla')], [[nombre], [], null]);
+  }
+  const rehecho = con({ effectiveMagnitude: { value: 74.1, unit: 'cm' } });
+  const nuevo = { ...DETALLE.derivedResults[1], runId: id(503), supersedesRunId: id(502), inputs: [{ ...DETALLE.derivedResults[1].inputs[0], magnitude: { value: 74.1, unit: 'cm' } }] };
+  assert.deepEqual(T.losSinEfecto({ ...rehecho, derivedResults: [...DETALLE.derivedResults, nuevo] }), [], 'se corrigió y se volvió a hacer');
 });
 
 // ─── La figura ────────────────────────────────────────────────────────────────────────────────

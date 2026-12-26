@@ -24,7 +24,7 @@ import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { enLaToma, FAMILIA, FAMILIAS, hrefDeLaLamina, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
-import { comoSeTomo, lasVecinas, losRenglones } from './lectura-de-la-toma';
+import { comoSeTomo, lasVecinas, losRenglones, losSinEfecto } from './lectura-de-la-toma';
 import { elParDe } from './lectura-de-las-fotos';
 import { LaClaveDelCambio } from './linea';
 import { LaMedida } from './medida-abierta';
@@ -155,11 +155,12 @@ function LaTomaEntera({
 }) {
   const { hoy, zona } = useFicha();
   const chequeo = leido.conFotos.get(toma.id) ?? null;
+  const sinEfecto = detalle ? losSinEfecto(detalle) : [];
   return (
     <>
       <Parte titulo="Lo que se calcula con la toma">
         {calculados.length === 0 ? (
-          <p className="be-nota">Con esta toma no se guardó ningún cálculo.</p>
+          <p className="be-nota">{sinEfecto.length > 0 ? 'Ninguno de sus cálculos vale hoy.' : 'Con esta toma no se guardó ningún cálculo.'}</p>
         ) : (
           <ul className="be-toma-calculos">
             {calculados.map((m) => (
@@ -169,6 +170,11 @@ function LaTomaEntera({
             ))}
           </ul>
         )}
+        {sinEfecto.length > 0 ? (
+          <p className="be-nota be-toma__sin-efecto">
+            Sin efecto, porque se anuló o se corrigió una medida que usaban: {sinEfecto.map((n, i) => (i === 0 ? n : enMinuscula(n))).join(', ')}.
+          </p>
+        ) : null}
       </Parte>
       <Parte titulo="Cómo se tomó">
         {detalle ? (
@@ -190,6 +196,8 @@ function LaTomaEntera({
     </>
   );
 }
+
+const enMinuscula = (n: string): string => n.charAt(0).toLowerCase() + n.slice(1);
 
 function Espera({ que }: { que: string }) {
   return (

@@ -144,21 +144,52 @@ export function suHistoria(m: Medicion, identidadId: string, hoy: string, zona: 
 }
 const corrigio = (propio: boolean, autor: string | null): string => (propio ? COPY_ANTROPOMETRIA.laCorregisteVos : `La corrigió ${autor ?? 'otra cuenta'}`);
 
-/** Los cálculos de la toma que usaron una medición, y que valen hoy: uno que otro reemplazó no se cuenta. */
-export function losQueLaUsan(t: EvaluacionAntropometricaApi, medicionId: string): { readonly clave: string; readonly nombre: string; readonly metodo: string | null }[] {
+type Corrida = EvaluacionAntropometricaApi['derivedResults'][number];
+
+/**
+ * Los cálculos de la toma, sin los que otro reemplazó, separados: los que valen, y los que quedaron sin efecto porque una medida que
+ * usaban se anuló o se corrigió y no se volvieron a hacer. La API los da todos juntos.
+ */
+function lasCorridas(t: EvaluacionAntropometricaApi): { readonly valen: readonly Corrida[]; readonly sinEfecto: readonly Corrida[] } {
   const reemplazadas = new Set(t.derivedResults.map((r) => r.supersedesRunId));
-  return t.derivedResults
-    .filter((r) => !reemplazadas.has(r.runId) && r.inputs.some((i) => i.measurementId === medicionId))
+  const suyas = t.derivedResults.filter((r) => !reemplazadas.has(r.runId));
+  const yaNoEsEse = (i: Corrida['inputs'][number]): boolean => {
+    const m = t.measurements.find((x) => x.measurementId === i.measurementId);
+    if (!m) return false;
+    const rige = m.effectiveMagnitude;
+    return m.condition === 'ANNULLED' || rige === null || (rige.unit === i.magnitude.unit && rige.value !== i.magnitude.value);
+  };
+  const sinEfecto = suyas.filter((r) => r.inputs.some(yaNoEsEse));
+  return { valen: suyas.filter((r) => !sinEfecto.includes(r)), sinEfecto };
+}
+
+/** Lo que se había calculado con la toma y dejó de valer: su nombre, una vez. */
+export function losSinEfecto(t: EvaluacionAntropometricaApi): string[] {
+  const { valen, sinEfecto } = lasCorridas(t);
+  const claves = [...new Set(sinEfecto.map((r) => r.metric))].filter((c) => !valen.some((r) => r.metric === c));
+  return claves.sort(compararPorCatalogo).map((c) => comoSeLlama(c).nombre);
+}
+
+/** Los cálculos de la toma que usaron una medición, y que valen hoy. */
+export function losQueLaUsan(t: EvaluacionAntropometricaApi, medicionId: string): { readonly clave: string; readonly nombre: string; readonly metodo: string | null }[] {
+  return lasCorridas(t)
+    .valen.filter((r) => r.inputs.some((i) => i.measurementId === medicionId))
     .map((r) => ({ clave: r.metric, nombre: comoSeLlama(r.metric).nombre, metodo: otroNombre(r.methodName, r.metric) }))
     .sort((a, b) => compararPorCatalogo(a.clave, b.clave));
 }
-/** El método, si dice algo más que el nombre de lo que calcula: «Índice cintura/talla» es las dos cosas. */
-const otroNombre = (metodo: string, clave: string): string | null => (metodo.toLowerCase() === comoSeLlama(clave).nombre.toLowerCase() ? null : metodo);
+/** El método, sin el nombre de lo que calcula: «Masa grasa (Durnin y Womersley), hombres» es «Durnin y Womersley, hombres». `null`: no dice más. */
+function otroNombre(metodo: string, clave: string): string | null {
+  const { nombre, metodo: suyo } = comoSeLlama(clave);
+  if (!metodo.toLowerCase().startsWith(nombre.toLowerCase())) return metodo;
+  const resto = metodo.slice(nombre.length);
+  const con = /^ \((.+)\)(.*)$/.exec(resto);
+  // Entre paréntesis puede ir la sigla, «(IMC)»: eso es el nombre otra vez.
+  return (con ? suyo && `${con[1]}${con[2]}` : resto.replace(/^[\s,·]+/, '')) || null;
+}
 /** Con qué se hizo un cálculo de la toma: cada dato, con el valor que se usó. */
 export function conQueSeCalculo(t: EvaluacionAntropometricaApi | null, clave: string): { readonly metodo: string | null; readonly datos: readonly { readonly clave: string; readonly nombre: string; readonly valor: string }[] } | null {
   if (!t) return null;
-  const reemplazadas = new Set(t.derivedResults.map((r) => r.supersedesRunId));
-  const suyo = [...t.derivedResults].reverse().find((r) => r.metric === clave && !reemplazadas.has(r.runId));
+  const suyo = [...lasCorridas(t).valen].reverse().find((r) => r.metric === clave);
   return suyo ? { metodo: otroNombre(suyo.methodName, clave), datos: suyo.inputs.map((i) => ({ clave: i.metric, nombre: comoSeLlama(i.metric).nombre, valor: `${numero(i.magnitude.value)} ${unidadALaVista(i.magnitude.unit)}`.trim() })) } : null;
 }
 

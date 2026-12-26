@@ -84,13 +84,16 @@ export function LaMedida({
         <SuHistoria key={m.measurementId} medicion={m} detalle={detalle!} cual={mediciones.length > 1 ? i + 1 : null} />
       ))}
       {mediciones.length > 0 ? (
-        <div className="be-toma-medida__acciones">
-          <Enlace href={hrefParaCorregir(id, toma.id)} className="be-boton be-boton--secundario">
-            Corregir o anular
-            <Icono nombre="abrir" tamano={15} />
-            <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-          </Enlace>
-        </div>
+        // Lo anulado no se vuelve a tocar: queda como está, con su motivo.
+        mediciones.some((m) => m.annulment === null) ? (
+          <div className="be-toma-medida__acciones">
+            <Enlace href={hrefParaCorregir(id, toma.id)} className="be-boton be-boton--secundario">
+              Corregir o anular
+              <Icono nombre="abrir" tamano={15} />
+              <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
+            </Enlace>
+          </div>
+        ) : null
       ) : cargando ? (
         <span className="be-espera be-toma__espera" role="status">
           <span className="visualmente-oculto">Leyendo su historia…</span>

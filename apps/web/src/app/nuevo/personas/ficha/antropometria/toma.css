@@ -19,7 +19,7 @@
   .be-toma-cajon .be-ventana__cuerpo {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: clip;
     padding-block: 0;
   }
 
@@ -30,7 +30,9 @@
     align-items: stretch;
   }
 
+  /* `relative`: sin eso, los textos para el lector de pantalla se cuentan afuera de la columna y el cajón entero se corre. */
   .be-toma > div {
+    position: relative;
     overflow-y: auto;
     padding-block: 0.25rem 1.25rem;
     scrollbar-width: thin;
@@ -67,6 +69,10 @@
 
 .be-toma__lado > .be-parte {
   margin-top: 1.375rem;
+}
+
+.be-toma__sin-efecto {
+  margin: 0.625rem 0 0;
 }
 
 .be-toma__nota {
@@ -238,12 +244,13 @@
 .be-toma-medida__cambiaron {
   display: grid;
   gap: 0.375rem;
+  margin-top: 1rem;
 }
 
 .be-toma-medida__cambiaron > h4 {
   margin: 0;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .be-toma-medida__cambiaron > ul {
