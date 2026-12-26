@@ -12519,3 +12519,24 @@ profesional y sus marcas, sin inventar valores.
 
 **Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
 `instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
+
+## DL-255 — El catálogo de BE para un asistente (MCP), solo lectura
+
+**Prioridad:** media (pedido de Dirección del 2026-12-26) · DL-119 · DL-130 · DL-191 · DL-199 · 08 §23 · `apps/mcp` ·
+**Estado:** etapa 1 escrita y probada en una rama aparte; no está publicada ni la usa ninguna parte de BE ·
+**Vuelve:** con la etapa 2, que guarda borradores y necesita que cada profesional entre con su cuenta.
+
+**Qué se hace.** Un conector con el protocolo MCP deja que un asistente busque ejercicios, alimentos, recetas y Plantillas de
+BE, y que calcule unas comidas con la cuenta de BE. Usa cinco operaciones que ya existían; no agrega ninguna a la API.
+
+**Por qué no choca con 08 §23.** Al asistente le llega el catálogo, que no es de nadie. El conector no puede pedir personas,
+planes ni registros: la lista de lo que lee es cerrada y una prueba la fija. Sus instrucciones le piden al asistente que no
+use nombres ni datos de salud. Llevarle los datos de una persona sigue afuera, y necesita otra decisión.
+
+**Lo que no se promete.** BE no registra alérgenos. «Sin lácteos» saca el grupo y lo que el nombre delata (la manteca está en
+«Aceites y grasas»), y cada respuesta avisa que no alcanza para una alergia. Lo sembrado como demostración no se ofrece.
+
+**Aparte del resto.** Tiene su propio `package-lock.json`, fuera de los `workspaces`: no cambia lo que instalan la API, la web
+ni la app. Sus pruebas se corren en su carpeta; la integración continua todavía no las corre.
+
+**Pruebas:** `apps/mcp/test/*.test.mjs`.

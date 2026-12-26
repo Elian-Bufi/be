@@ -1,0 +1,22 @@
+{
+  "name": "@be/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "El catálogo de BE para un asistente (MCP): ejercicios, alimentos, recetas y plantillas, solo lectura y sin datos de personas",
+  "type": "module",
+  "main": "src/index.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/nombres.test.mjs test/catalogo.test.mjs test/be.test.mjs test/servidor.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
+}
