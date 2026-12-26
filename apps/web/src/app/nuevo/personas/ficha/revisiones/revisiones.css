@@ -444,6 +444,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.be-rev > .be-falla {
+  margin-bottom: 1rem;
+}
+
 .be-rev-abierta > .be-falla:first-child {
   margin-top: 0;
 }

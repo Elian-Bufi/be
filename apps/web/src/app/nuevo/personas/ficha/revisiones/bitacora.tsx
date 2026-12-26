@@ -43,7 +43,7 @@ export function LaBitacora({ leido, mirando, alAbrir, alFiltrar }: { leido: LoLe
 
   const decisiones = useMemo(() => lasDecisiones(empezados.map((s) => lasDeUnArea(s, rigio[s.area]))).filter((d) => adentro(tramo, d.dia)), [empezados, rigio, tramo]);
   /** Sin todas las versiones no se sabe cuántas fueron ni cuál es la primera: no se cuentan ni se numeran. */
-  const enteras = empezados.every((s) => rigio[s.area]?.completo);
+  const enteras = leido.fallas.length === 0 && empezados.every((s) => rigio[s.area]?.completo);
   const numeros = useMemo(() => (enteras ? numerosDe(decisiones) : new Map<string, number>()), [enteras, decisiones]);
   const cambiaron = useMemo(() => decisiones.filter(cambioAlgo), [decisiones]);
   // Si ninguna cambió nada, se ven las que hay: una bitácora vacía con revisiones adentro no se entiende.

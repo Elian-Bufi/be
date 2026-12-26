@@ -73,6 +73,8 @@ function LasRevisiones({ ficha, leido, mirando, abierta, alAbrir, alFiltrar }: {
     [seguimientos, estados, tramo, leido.rigio, enElAnio],
   );
   const abiertas = seguimientos.filter((s) => s.estado === 'abierto').map((s) => s.area);
+  /** Un área que no se pudo leer no va en cero: no lleva número, y la suma tampoco. */
+  const sinLeer = (a: AreaConRevision | null): boolean => leido.fallas.some((f) => a === null || f.area === a);
 
   return (
     <>
@@ -105,7 +107,7 @@ function LasRevisiones({ ficha, leido, mirando, abierta, alAbrir, alFiltrar }: {
               <Segmento
                 etiqueta="De qué área"
                 valor={area ?? 'todas'}
-                opciones={[{ valor: 'todas' as const, texto: 'Todas', cuantas: deEseTiempo.length }, ...leido.areas.map((a) => ({ valor: a, texto: AREA[a].nombre, cuantas: deEseTiempo.filter((r) => r.area === a).length, icono: <IconoDelArea area={a} /> }))]}
+                opciones={[{ valor: 'todas' as const, texto: 'Todas', cuantas: sinLeer(null) ? null : deEseTiempo.length }, ...leido.areas.map((a) => ({ valor: a, texto: AREA[a].nombre, cuantas: sinLeer(a) ? null : deEseTiempo.filter((r) => r.area === a).length, icono: <IconoDelArea area={a} /> }))]}
                 alElegir={(v: AreaConRevision | 'todas') => alFiltrar((m) => ({ ...m, area: v === 'todas' ? null : v }))}
               />
             ) : (
@@ -121,7 +123,7 @@ function LasRevisiones({ ficha, leido, mirando, abierta, alAbrir, alFiltrar }: {
           <p className="visualmente-oculto" role="status">
             {enRevisiones(lista.length)}
           </p>
-          {lista.length > 0 ? <ListaDeRevisiones key={`${area}|${tramo.desde}`} leido={leido} lista={lista} mirada={mirado} abierta={abierta} alMirar={mirar} alAbrir={alAbrir} /> : <p className="be-vacio">Ninguna en este tiempo.</p>}
+          {lista.length > 0 ? <ListaDeRevisiones key={`${area}|${tramo.desde}`} leido={leido} lista={lista} mirada={mirado} abierta={abierta} alMirar={mirar} alAbrir={alAbrir} /> : area && sinLeer(area) ? null : <p className="be-vacio">Ninguna en este tiempo.</p>}
         </>
       ) : leido.fallas.length === 0 && abiertas.length > 0 ? (
         <SinNinguna areas={abiertas} hoy={hoy} />
