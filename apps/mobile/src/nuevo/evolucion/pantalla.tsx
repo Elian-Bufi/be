@@ -117,12 +117,17 @@ export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, sub
     subir?.();
   };
   const visible: PestanaDeEvolucion = pestanas.some((p) => p.valor === pestana) ? pestana : 'TIEMPO';
-  useTituloFijo(COPY_ANTROPOMETRIA.miEvolucion, true);
+  const [sacando, setSacando] = useState(false);
+  const alSacar = (si: boolean) => {
+    setSacando(si);
+    subir?.();
+  };
+  useTituloFijo(sacando ? null : COPY_ANTROPOMETRIA.miEvolucion, true);
   useAyudaDeLaPantalla(AYUDAS[visible]);
   const { r } = anio;
   return (
     <View style={estilos.pantalla}>
-      <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={pestanas} valor={visible} alElegir={elegirPestana} />
+      {sacando ? null : <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={pestanas} valor={visible} alElegir={elegirPestana} />}
       {visible === 'TIEMPO' || visible === 'MEDIDAS' ? (
         <>
           <SinActualizar visible={anio.sinActualizar} reintentar={() => anio.cargar()} />
@@ -131,22 +136,27 @@ export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, sub
           {r?.ok ? <ElAnio datos={r.datos} token={token} pestana={visible} sexoDelPerfil={sexoDelPerfil} /> : null}
         </>
       ) : null}
-      {visible === 'FOTOS' ? <LasFotos token={token} lectura={fotos} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} ir={ir} /> : null}
+      {visible === 'FOTOS' ? <LasFotos token={token} lectura={fotos} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} ir={ir} sacando={sacando} alSacar={alSacar} /> : null}
       {visible === 'REVISIONES' ? <ListaDeRevisiones token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}
     </View>
   );
 }
 
 /** Las fotos de chequeo en su propia pantalla: adonde llevan Inicio y Perfil. Es lo mismo que la pestaña. */
-export function PantallaDeFotosNueva({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+export function PantallaDeFotosNueva({ token, salir, ir, subir }: { token: string; salir: (m: Salida) => void; ir: Ir; subir?: () => void }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { sexoDelPerfil } = useSexoDelPerfil(token, sesionPerdida);
   const fotos = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, useCallback(() => api.misFotosDeChequeo(token), [token]), sesionPerdida);
-  useTituloFijo(COPY_FOTOS_DE_CHEQUEO.titulo, false);
+  const [sacando, setSacando] = useState(false);
+  const alSacar = (si: boolean) => {
+    setSacando(si);
+    subir?.();
+  };
+  useTituloFijo(sacando ? null : COPY_FOTOS_DE_CHEQUEO.titulo, true);
   useAyudaDeLaPantalla(AYUDAS.FOTOS);
   return (
     <View style={estilos.pantalla}>
-      <LasFotos token={token} lectura={fotos} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} ir={ir} />
+      <LasFotos token={token} lectura={fotos} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} ir={ir} sacando={sacando} alSacar={alSacar} />
     </View>
   );
 }
@@ -155,9 +165,9 @@ type LecturaDeLasFotos = ReturnType<typeof useLecturaRecordada<Awaited<ReturnTyp
 
 const noEstan = (r: Resultado<unknown> | null): boolean => r !== null && !r.ok && r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND';
 
-function LasFotos({ token, lectura: { r, cargar }, sexoDelPerfil, sesionPerdida, ir }: { token: string; lectura: LecturaDeLasFotos; sexoDelPerfil: ReturnType<typeof useSexoDelPerfil>['sexoDelPerfil']; sesionPerdida: (r: Resultado<unknown>) => boolean; ir: Ir }) {
+function LasFotos({ token, lectura: { r, cargar }, sexoDelPerfil, sesionPerdida, ir, sacando, alSacar }: { sacando: boolean; alSacar: (sacando: boolean) => void; token: string; lectura: LecturaDeLasFotos; sexoDelPerfil: ReturnType<typeof useSexoDelPerfil>['sexoDelPerfil']; sesionPerdida: (r: Resultado<unknown>) => boolean; ir: Ir }) {
   if (r === null) return <Verificando />;
-  if (r.ok) return <FotosDeChequeo token={token} datos={r.datos.data} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} recargar={() => cargar()} />;
+  if (r.ok) return <FotosDeChequeo token={token} datos={r.datos.data} sexoDelPerfil={sexoDelPerfil} sesionPerdida={sesionPerdida} recargar={() => cargar()} ir={ir} sacando={sacando} alSacar={alSacar} />;
   if (faltaElA3(r) || noEstan(r)) return <SinLasFotos sinA3={faltaElA3(r)} ir={ir} />;
   return <NoSePudo falla={r} reintentar={() => cargar()} />;
 }

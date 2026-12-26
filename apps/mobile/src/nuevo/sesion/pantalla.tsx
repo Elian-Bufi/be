@@ -38,14 +38,14 @@ import { EstadoDelRegistro, MedicionAbierta } from './envio';
 import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
 import { useSeMueve } from '../cuerpo/en-movimiento';
 import { Escenario, type VistaDeLaEscena } from './escenario';
-import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, TEXTO_DE_LOS_TIEMPOS } from './hojas';
+import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, HojaDeLosTiempos } from './hojas';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
 import { musculosDe } from './musculos';
 import { conQueSeHaceAhora, Herramientas, lineaDeLaSerie, NombreDelEjercicio, PanelCompleto, PanelDeLaSerie, PanelDelCardio, PanelDelDescanso, PanelDelTiempo, PanelQuieto, TEXTOS_DE_LO_QUIETO } from './panel';
 import { cargaALaVista, cargaPorEscribir, filaEscritaDe, seriesDeLaVezPasada, textoDeHecha, vaPorTiempo } from './serie';
 import { useBarra } from './usar-barra';
 
-type HojaPropia = null | 'series' | 'esfuerzo' | 'tiempo' | 'cardio';
+type HojaPropia = null | 'series' | 'esfuerzo' | 'tiempo' | 'cardio' | 'que-se-mide';
 
 /** El relleno que `App.tsx` le pone arriba al contenido, y lo que esta pantalla sube sobre él. */
 const RELLENO_DE_ARRIBA = 20;
@@ -279,9 +279,14 @@ function LaSesion(s: SesionParaDibujar) {
         </Aviso>
       ) : null}
       {s.explicacionDeLosTiempos ? (
-        <Aviso titulo="El tiempo de tu sesión" texto={TEXTO_DE_LOS_TIEMPOS} icono="reloj">
-          <Boton texto={COPY_ENTRENAMIENTO_POR_SERIE.entendido} alTocar={hacer.entendidosLosTiempos} />
-        </Aviso>
+        // Se muestra una sola vez y en dos renglones: el ejercicio sigue siendo lo grande. El detalle está a un toque.
+        <View style={estilos.tiempos}>
+          <Texto clase="nota">{COPY_ENTRENAMIENTO_POR_SERIE.explicacionDeTiempos}.</Texto>
+          <View style={estilos.dos}>
+            <Boton texto="Qué se mide" etiqueta="Qué se mide y quién lo ve" alto="chico" style={estilos.mitad} alTocar={() => setHoja('que-se-mide')} />
+            <Boton texto={COPY_ENTRENAMIENTO_POR_SERIE.entendido} alto="chico" style={estilos.mitad} alTocar={hacer.entendidosLosTiempos} />
+          </View>
+        </View>
       ) : null}
       {notaALaVista ? (
         <View style={estilos.nota}>
@@ -381,6 +386,7 @@ function LaSesion(s: SesionParaDibujar) {
       <HojaDeCambiar s={s} alCerrar={() => hacer.abrir(null)} />
       <HojaDelDescanso s={s} />
       <HojaDelRango estado={s.rango} hacer={hacer} />
+      <HojaDeLosTiempos visible={hoja === 'que-se-mide'} alCerrar={cerrarHoja} />
       {mirada ? (
         <>
           <HojaDelEsfuerzo visible={hoja === 'esfuerzo'} alCerrar={cerrarHoja} fila={mirada} s={s} notacion={s.notacion} />
@@ -431,6 +437,7 @@ const estilos = estilosPorTema((C) => ({
   pantalla: { marginTop: -SUBE, gap: 10 },
   nota: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: 10, paddingLeft: 14, paddingRight: 10, borderRadius: 16, borderWidth: 1, borderColor: C.senalBorde, backgroundColor: C.senalVelo },
   textoDeLaNota: { flex: 1 },
+  tiempos: { gap: ESPACIO.chico, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: C.linea, backgroundColor: C.superficie },
   // Al revés en la pantalla que en el orden de lectura: primero va lo que se hace.
   enLaCompu: { marginTop: -SUBE, flexDirection: 'row-reverse', gap: COMPU.margen },
   panel: { width: COMPU.pie, gap: ESPACIO.normal },

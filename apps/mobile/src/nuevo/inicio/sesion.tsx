@@ -22,7 +22,7 @@ import { fechaCivil } from '../../formato';
 import { encabezadoDeLaQueSigue, estadoEnLaSemana, sesionQueSigue, usaLaQueSigue, type SesionRegistrada } from '../../la-que-sigue';
 import { useLecturaRecordada, useSeleccionRecordada, type LecturaRecordada } from '../../lecturas';
 import { useAccesoRetirado, type Ir } from '../../navegacion';
-import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
+import { useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
 import { aRegistroRapido } from '../../pantallas/registro-rapido';
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../../registro-rapido';
 import { ejerciciosYSeries } from '../../series-de-la-sesion';
@@ -30,6 +30,7 @@ import { lineaDeLaSerie, marchaDeLaSesionEnCurso, sesionEnCursoParaMostrar, sesi
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
 import { TEXTOS_DEL_PULIDO as TP } from '../../textos-del-pulido';
 import { Boton } from '../boton';
+import { OtraEnCurso } from '../entrenamiento/otra-en-curso';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { Renglon } from '../tarjeta';
@@ -240,7 +241,7 @@ export function AccionesDeLaOcurrencia({
         </Texto>
       ) : null}
       {/* La red de seguridad: si la lectura estaba vieja y había otra en curso, se ofrece continuarla o dejarla incompleta. */}
-      {otraEnCurso ? <AvisoDeEntrenamientoEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} motivo={MOTIVO_ANTES_DE_INICIAR} /> : null}
+      {otraEnCurso ? <OtraEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} /> : null}
       {aLoAncho ? (
         <View style={estilos.fila}>
           {principal}

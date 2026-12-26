@@ -22,7 +22,7 @@ import { COPY, COPY_FOTOS_DE_CHEQUEO, LIMITES_DE_FOTOS_DE_CHEQUEO, NOMBRE_DE_LA_
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { AccessibilityInfo, Image, Modal, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { fotoParaSubir, type Achicador } from '../achicar-la-foto';
@@ -85,7 +85,7 @@ const achicarEnElTelefono: Achicador = async (uri, medidas, calidad) => {
 /** «4/12/2026», de una fecha civil. */
 const diaDe = (fecha: string): string => dia(`${fecha}T12:00:00Z`);
 
-export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir; /** Lo usa la versión nueva. */ subir?: () => void }) {
   const sesionPerdida = useSesionPerdida(salir);
   const pedir = useCallback(() => api.misFotosDeChequeo(token), [token]);
   const { r, cargar } = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, pedir, sesionPerdida);
@@ -240,7 +240,7 @@ function TarjetaDeChequeo({ token, chequeo, sesionPerdida, alBorrar, alFallar }:
 }
 
 /** Las figuras de Antropometría que sirven de guía (`guiaDeLaPose` dice cuál va en cada pose). */
-const IMAGEN_DE_LA_GUIA: Readonly<Record<FiguraDeLaGuia, ImageSourcePropType>> = {
+export const IMAGEN_DE_LA_GUIA: Readonly<Record<FiguraDeLaGuia, ImageSourcePropType>> = {
   MUJER_FRENTE: require('../../assets/figura/mujer-entero.png') as ImageSourcePropType,
   HOMBRE_FRENTE: require('../../assets/figura/hombre-entero.png') as ImageSourcePropType,
   HOMBRE_ESPALDA: require('../../assets/zonas/be-body-m-back.webp') as ImageSourcePropType,
@@ -276,7 +276,7 @@ function GuiaDePose({ pose, guia, modo, alto }: { pose: PoseDeChequeo; guia: Gui
 }
 
 /** Lo que lee TalkBack del visor: la guía (cuál) si se ve, y si hay foto, la pregunta de revisar. */
-function etiquetaDelVisor(pose: PoseDeChequeo, guia: GuiaDeLaPose, modo: ModoDeLaGuia, revisando: boolean): string {
+export function etiquetaDelVisor(pose: PoseDeChequeo, guia: GuiaDeLaPose, modo: ModoDeLaGuia, revisando: boolean): string {
   const nombre = NOMBRE_DE_LA_POSE[pose];
   const deLaGuia = modo === 'OCULTA' ? null : C.guiaConFiguraParaLeer(nombre, guia.tipo === 'FIGURA' ? (guia.sexo === 'MUJER' ? 'mujer' : 'hombre') : null);
   if (!revisando) return deLaGuia ?? C.guiaParaLeer(nombre);
@@ -290,12 +290,36 @@ type Fase =
   | { readonly tipo: 'fecha' }
   | { readonly tipo: 'guardando' };
 
+/** Lo que la captura le entrega a quien la dibuja: la versión nueva de la app pasa su `dibujo`; sin él, se ve como siempre. */
+export interface ChequeoParaDibujar {
+  readonly fase: Fase['tipo'];
+  readonly pose: PoseDeChequeo;
+  /** La foto que se está revisando. */
+  readonly foto: FotoDeLaCaptura | null;
+  readonly guia: GuiaDeLaPose;
+  readonly modo: ModoDeLaGuia;
+  readonly perfilCargando: boolean;
+  readonly conSilueta: boolean;
+  readonly fotos: FotosDeLaCaptura;
+  readonly fecha: string;
+  readonly hoy: string;
+  readonly aviso: string | null;
+  readonly elegir: (origen: 'camara' | 'galeria') => void;
+  readonly usarla: () => void;
+  readonly otraVez: () => void;
+  readonly saltear: () => void;
+  readonly alternarLaSilueta: () => void;
+  readonly ponerLaFecha: (fecha: string) => void;
+  readonly guardar: () => void;
+  readonly cancelar: () => void;
+}
+
 /**
  * «Nuevo chequeo»: pose por pose (frente, perfil y espalda), y al final la fecha y «Guardar el chequeo». Cada foto se
  * achica al elegirla y se sube al guardar; si algo falla, lo ya subido no se vuelve a subir (`mediaId`) y el chequeo se
  * reintenta con la misma clave.
  */
-export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, alTerminar }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; perfilCargando: boolean; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void }) {
+export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, alTerminar, dibujo }: { token: string; hoy: string; sexo: 'MUJER' | 'HOMBRE' | null; perfilCargando: boolean; sesionPerdida: (r: Resultado<unknown>) => boolean; alTerminar: (guardado: boolean) => void; dibujo?: (c: ChequeoParaDibujar) => ReactElement }) {
   const [pose, setPose] = useState<PoseDeChequeo>(POSES_DE_CHEQUEO[0]);
   const [fase, setFase] = useState<Fase>({ tipo: 'guia' });
   // La silueta se puede ocultar (y volver a mostrar) con un botón; vale para todo el chequeo en curso.
@@ -391,6 +415,34 @@ export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, 
     }
     AccessibilityInfo.announceForAccessibility(C.guardado);
     alTerminar(true);
+  }
+
+  if (dibujo) {
+    return dibujo({
+      fase: fase.tipo,
+      pose,
+      foto: fase.tipo === 'revisar' ? fase.foto : null,
+      guia: guiaDeLaPose(pose, sexo),
+      modo: modoDeLaGuia(fase.tipo === 'revisar' ? { origen: fase.origen } : null, conSilueta),
+      perfilCargando,
+      conSilueta,
+      fotos,
+      fecha,
+      hoy,
+      aviso,
+      elegir: (origen) => void elegir(origen),
+      usarla: () => {
+        if (fase.tipo !== 'revisar') return;
+        setFotos((antes) => ({ ...antes, [pose]: fase.foto }));
+        siguiente();
+      },
+      otraVez: () => setFase({ tipo: 'guia' }),
+      saltear: siguiente,
+      alternarLaSilueta: () => setConSilueta((v) => !v),
+      ponerLaFecha: setFecha,
+      guardar: () => void guardar(),
+      cancelar: () => alTerminar(false),
+    });
   }
 
   const encabezado = (

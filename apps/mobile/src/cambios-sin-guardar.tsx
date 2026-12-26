@@ -50,11 +50,14 @@ export function useSePierdeAlRecargar(hay: boolean): void {
   useEffect(() => (hay ? avisarAlCerrarLaPestana(() => true) : undefined), [hay]);
 }
 
+/** Lo que se pierde en la captura de un chequeo: son fotos, no algo escrito, y la pregunta lo dice así. */
+export const LAS_FOTOS_DEL_CHEQUEO = 'las fotos de este chequeo';
+
 /** Pregunta antes de salir con algo escrito sin guardar. `confirmar` corre solo si la persona lo elige. */
 export function preguntarAntesDeSalir(que: string, confirmar: () => void): void {
   void preguntar<boolean>({
     titulo: '¿Salir sin guardar?',
-    detalle: `Todavía no guardaste ${que}. Si salís ahora, se pierde lo que escribiste.`,
+    detalle: que === LAS_FOTOS_DEL_CHEQUEO ? `Todavía no guardaste ${que}. Si salís ahora, se pierden.` : `Todavía no guardaste ${que}. Si salís ahora, se pierde lo que escribiste.`,
     cancelar: { texto: 'Seguir acá', valor: false },
     opciones: [{ texto: 'Salir sin guardar', valor: true, tipo: 'peligro' }],
   }).then((salir) => {

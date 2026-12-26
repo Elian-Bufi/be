@@ -12,7 +12,7 @@ import { corridaAbierta } from '../../corrida-de-entrenamiento';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
 import { useClaveDeIntento } from '../../intento';
 import type { Ir } from '../../navegacion';
-import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, saltearSesion, useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
+import { saltearSesion, useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
 import { aRegistroRapido } from '../../pantallas/registro-rapido';
 import { preguntar } from '../../preguntas';
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../../registro-rapido';
@@ -24,6 +24,7 @@ import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { noSePudo } from './dia';
 import type { AlPerderLaSesion } from './lecturas';
+import { OtraEnCurso } from './otra-en-curso';
 
 /** Una sesión pendiente de otro día, para preguntar por ella antes de empezar otra. */
 export interface Pendiente {
@@ -128,7 +129,7 @@ export function AccionesDeLaSesion({
     <View style={estilos.columna}>
       <Falla texto={fallo ?? problema} />
       {/* La red de seguridad: si la lectura estaba vieja y había otra en curso, se ofrece continuarla o dejarla incompleta. */}
-      {otraEnCurso ? <AvisoDeEntrenamientoEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} motivo={MOTIVO_ANTES_DE_INICIAR} /> : null}
+      {otraEnCurso ? <OtraEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} /> : null}
       {bloqueadaPor ? (
         <Texto clase="nota" color="tenue">
           {T.hayUnEntrenamientoEnCurso(bloqueadaPor.etiqueta)}

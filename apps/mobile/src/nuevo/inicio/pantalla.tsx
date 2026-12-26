@@ -32,7 +32,6 @@ import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../../lectu
 import { DIAS_DE_ACTIVIDAD, leerActividadDeEntrenamiento } from '../../lecturas-de-inicio';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../../navegacion';
 import { textosDeLoQueNoSuma } from '../../pantallas/barritas-del-dia';
-import { RegistroDiarioDeHoy } from '../../pantallas/inicio-registro-diario';
 import { useLecturaDeHoyConOpciones } from '../../pantallas/nutricion-hoy';
 import { estadoParaElLector } from '../../para-el-lector';
 import { relojDelServidor } from '../../reloj-del-servidor';
@@ -104,6 +103,7 @@ import {
   type AlPerderLaSesion,
   type SesionDeInicio,
 } from './sesion';
+import { TuDia } from './tu-dia';
 
 /** La ayuda del (?) de la cabecera: cómo se usa el aro. */
 const AYUDA = {
@@ -511,8 +511,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     ) : null;
   const comoEstas = (
     <>
-      {/* «Cómo estás hoy» todavía se dibuja como en la versión de siempre: es lo que falta pasar de este Inicio. */}
-      <RegistroDiarioDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      <TuDia token={token} sesionPerdida={sesionPerdida} ir={ir} />
       <ChequeoDeFotos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
     </>
   );
@@ -1161,7 +1160,8 @@ const estilos = estilosPorTema((C) => ({
   izquierda: { justifyContent: 'space-between', gap: ESPACIO.grande, paddingTop: ESPACIO.chico },
   medio: { flex: 1, minWidth: 0 },
   derecha: { gap: ESPACIO.normal },
-  avisos: { maxWidth: COMPU.una, gap: ESPACIO.grande },
+  // Del ancho de las columnas de abajo: los bordes quedan en la misma línea.
+  avisos: { width: '50%', paddingRight: ESPACIO.enorme / 2, gap: ESPACIO.grande },
   abajo: { flexDirection: 'row', alignItems: 'flex-start', gap: ESPACIO.enorme },
   columnaDeAbajo: { flex: 1, minWidth: 0, gap: ESPACIO.grande },
 }));

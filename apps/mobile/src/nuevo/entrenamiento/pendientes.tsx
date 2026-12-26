@@ -8,7 +8,7 @@ import { AccessibilityInfo, View } from 'react-native';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
 import { useClaveDeIntento } from '../../intento';
 import type { Ir } from '../../navegacion';
-import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, saltearSesion, useAbrirOcurrencia } from '../../pantallas/entrenamiento';
+import { saltearSesion, useAbrirOcurrencia } from '../../pantallas/entrenamiento';
 import { aRegistroRapido } from '../../pantallas/registro-rapido';
 import { preguntar } from '../../preguntas';
 import { TEXTOS_DEL_REGISTRO_RAPIDO } from '../../registro-rapido';
@@ -19,6 +19,7 @@ import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { Falla } from './acciones';
 import type { Agenda, AlPerderLaSesion } from './lecturas';
+import { OtraEnCurso } from './otra-en-curso';
 
 interface Comun {
   readonly token: string;
@@ -108,7 +109,7 @@ function UnaPendiente({
         <Texto clase="nombre">{AG.pendiente(etiqueta, prevista)}</Texto>
       </View>
       <Falla texto={fallo ?? problema} />
-      {otraEnCurso ? <AvisoDeEntrenamientoEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} motivo={MOTIVO_ANTES_DE_INICIAR} /> : null}
+      {otraEnCurso ? <OtraEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} /> : null}
       <View style={estilos.botones}>
         {seHaceHoy ? <Boton texto={AG.hacerlaHoy} etiqueta={`${AG.hacerlaHoy}: ${etiqueta}`} icono="empezar" alTocar={() => void abrir()} ocupado={abriendo} deshabilitado={salteando} /> : null}
         {laHiceEseDia ? (

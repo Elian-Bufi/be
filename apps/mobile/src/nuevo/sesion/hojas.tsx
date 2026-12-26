@@ -529,7 +529,19 @@ export function HojaDelCardio({ visible, alCerrar, hacer, indicado, ocupado }: {
   );
 }
 
-export const TEXTO_DE_LOS_TIEMPOS = `${COPY_ENTRENAMIENTO_POR_SERIE.explicacionDeTiempos}. ${COPY_ENTRENAMIENTO_POR_SERIE.noSonMinutosDeEsfuerzo}`;
+/** Lo mismo que explica la versión de siempre, con los nombres de los botones de esta. */
+export function HojaDeLosTiempos({ visible, alCerrar }: { readonly visible: boolean; readonly alCerrar: () => void }) {
+  return (
+    <Hoja visible={visible} titulo="Qué se mide y quién lo ve" alCerrar={alCerrar}>
+      <Texto clase="lectura">Se guardan los momentos en que empezás, pausás, seguís y terminás la sesión, y los del descanso y el reloj de cada serie. Abrir la técnica, la rutina, el plan o el historial no se guarda.</Texto>
+      <Texto clase="lectura">Los ven vos y el profesional de tu plan. No usamos ubicación, micrófono, cámara ni sensores.</Texto>
+      <Texto clase="nota" color="tenue">
+        {COPY_ENTRENAMIENTO_POR_SERIE.noSonMinutosDeEsfuerzo}
+      </Texto>
+    </Hoja>
+  );
+}
+
 export const TEXTO_SIN_PLAN = COPY_ENTRENAMIENTO.planNoDisponible;
 
 const estilos = estilosPorTema((C) => ({

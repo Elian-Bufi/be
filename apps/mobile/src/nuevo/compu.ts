@@ -51,6 +51,7 @@ export type FormaDeLaPantalla = 'escena' | 'ancha' | 'una';
 /** Las pantallas con lugar propio en la computadora. La que no está acá va en una sola columna. */
 const FORMAS: Readonly<Partial<Record<Ruta['nombre'], FormaDeLaPantalla>>> = {
   inicio: 'escena',
+  'mi-registro-diario': 'ancha',
   hoy: 'ancha',
   'plan-actual': 'ancha',
   'registros-nutricionales': 'ancha',

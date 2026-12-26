@@ -4,13 +4,13 @@
  * - **Se comparan de dos formas:** al lado, o una sobre la otra con una cortina que se corre con el dedo.
  * - **No se retoca nada:** ni la luz, ni el tamaño, ni la forma. BE no saca ninguna cuenta de una foto.
  * - **Son de la persona.** Se comparten de a un profesional y se borran de a una o el chequeo entero, con confirmación.
- * - Sacar un chequeo usa la captura de siempre (`../../pantallas/fotos-de-chequeo.tsx`), con su guía de pose.
+ * - Sacar un chequeo es la captura de siempre (`../../pantallas/fotos-de-chequeo.tsx`), dibujada por `nuevo-chequeo.tsx`.
  */
 import { COPY_FOTOS_DE_CHEQUEO as C, NOMBRE_DE_LA_POSE, type ChequeoPropio, type MisFotosDeChequeoResponse, type PoseDeChequeo, type SexoParaLosCalculos } from '@be/domain';
 import { useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
-import { CompartirLasFotosDeChequeo } from '../../compartir';
+
 import { useAccionConfirmada } from '../../dialogo';
 import { fechaCivil, fechaCorta } from '../../formato';
 import { etiquetaDeLaFoto, quienesLasVen, sexoDeLaGuia } from '../../fotos-de-chequeo-en-el-telefono';
@@ -26,6 +26,8 @@ import { Aviso, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { dosFotos, fotosDeLaPose, posesConFotos, type FotoConFecha } from './comparar-fotos';
+import { dibujarElChequeo } from './nuevo-chequeo';
+import { QuienVeLasFotos } from './quien-ve-las-fotos';
 
 /** Una foto del teléfono parada: tres de ancho por cuatro de alto. */
 const PROPORCION = 4 / 3;
@@ -36,6 +38,9 @@ export function FotosDeChequeo({
   sexoDelPerfil,
   sesionPerdida,
   recargar,
+  ir,
+  sacando,
+  alSacar,
 }: {
   readonly token: string;
   readonly datos: MisFotosDeChequeoResponse['data'];
@@ -43,8 +48,11 @@ export function FotosDeChequeo({
   readonly sexoDelPerfil: SexoParaLosCalculos | null | undefined;
   readonly sesionPerdida: AlPerderLaSesion;
   readonly recargar: () => void;
+  readonly ir: Ir;
+  /** Con un chequeo a medio sacar, la pantalla es solo eso: sin pestañas y con su título. Lo lleva quien la contiene. */
+  readonly sacando: boolean;
+  readonly alSacar: (sacando: boolean) => void;
 }) {
-  const [sacando, setSacando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   if (sacando) {
     return (
@@ -54,8 +62,9 @@ export function FotosDeChequeo({
         sexo={sexoDeLaGuia(sexoDelPerfil)}
         perfilCargando={sexoDelPerfil === undefined}
         sesionPerdida={sesionPerdida}
+        dibujo={dibujarElChequeo}
         alTerminar={(guardado) => {
-          setSacando(false);
+          alSacar(false);
           if (!guardado) return;
           setAviso(C.guardado);
           recargar();
@@ -77,12 +86,12 @@ export function FotosDeChequeo({
   );
   const elResto = (
     <>
-      <Boton texto={C.nuevoChequeo} icono="camara" tipo="principal" alto="grande" alTocar={() => setSacando(true)} />
+      <Boton texto={C.nuevoChequeo} icono="camara" tipo="principal" alto="grande" alTocar={() => alSacar(true)} />
       <Seccion titulo="Quién las ve">
         <Texto clase="nota" color="tenue">
           {C.privadas}
         </Texto>
-        <CompartirLasFotosDeChequeo token={token} sesionPerdida={sesionPerdida} alCambiar={recargar} sinPropuesta={quienesLasVen(datos.sharedWith)} />
+        <QuienVeLasFotos token={token} sesionPerdida={sesionPerdida} alCambiar={recargar} mientras={quienesLasVen(datos.sharedWith)} ir={ir} />
       </Seccion>
       {datos.checkIns.length > 0 ? (
         <Seccion titulo="Tus chequeos">

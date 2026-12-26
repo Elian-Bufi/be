@@ -143,12 +143,13 @@ export function Interruptor({
 
 const estilos = estilosPorTema((C) => ({
   campo: { gap: 6 },
-  // En la web, el borde de foco es el nuestro: el del navegador, encima, lo tapaba.
-  entrada: { outlineWidth: 0, minHeight: 52, paddingHorizontal: ESPACIO.normal, paddingVertical: 12, borderRadius: RADIO.control, borderWidth: 1, borderColor: C.bordeControl, backgroundColor: C.fondo, color: C.tinta },
+  // En la web, el borde de foco es el nuestro: el del navegador, encima, lo tapaba. Con ancho cero no alcanza: el suyo es
+  // «auto», que lo ignora; dicho «solid», cero es ninguno.
+  entrada: { outlineStyle: 'solid', outlineWidth: 0, minHeight: 52, paddingHorizontal: ESPACIO.normal, paddingVertical: 12, borderRadius: RADIO.control, borderWidth: 1, borderColor: C.bordeControl, backgroundColor: C.fondo, color: C.tinta },
   variosRenglones: { minHeight: 96, textAlignVertical: 'top' },
   // El campo ocupa toda la caja: tocar en cualquier lado escribe, y el borde del navegador no aparece adentro del nuestro.
   conUnidad: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.minimo, minHeight: 48, paddingVertical: 0, paddingLeft: 0 },
-  numero: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignSelf: 'stretch', paddingLeft: ESPACIO.normal, paddingVertical: 8, color: C.tinta, outlineWidth: 0 },
+  numero: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignSelf: 'stretch', paddingLeft: ESPACIO.normal, paddingVertical: 8, color: C.tinta, outlineStyle: 'solid', outlineWidth: 0 },
   enFoco: { borderColor: C.accion },
   conError: { borderColor: C.error },
   ajuste: { minHeight: Math.max(TOQUE, 56), flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico },

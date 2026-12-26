@@ -30,6 +30,7 @@ import { PantallaDeFormulariosNueva } from './formularios/bandeja';
 import { PantallaDeMisHabitosNueva } from './formularios/habitos';
 import { PantallaDeMiSolicitudNueva } from './formularios/solicitud';
 import { PantallaDeInicioNueva } from './inicio/pantalla';
+import { PantallaDeUltimosDiasNueva } from './inicio/ultimos-dias';
 import { useLetrasDeLaVersionNueva } from './letra';
 import { lugarDelContenidoNuevo } from './lugar';
 import { ComidaDiferenteNueva } from './nutricion/distinta';
@@ -102,6 +103,7 @@ export const MARCO_NUEVO = {
   PantallaDePlanDeEntrenamiento: PantallaDePlanDeEntrenamientoNueva,
   PantallaDeCorreccion: CorreccionNueva,
   PantallaDeRegistroRapido: YaLaHiceNueva,
+  PantallaDeMiRegistroDiario: PantallaDeUltimosDiasNueva,
 } as const;
 
 /**

@@ -14,7 +14,7 @@ import { falloDe } from '../../intento';
 import { useLecturaRecordada } from '../../lecturas';
 import type { Ir } from '../../navegacion';
 import { otroLadoEnElTelefono } from '../../otro-lado-en-el-telefono';
-import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, useAbrirOcurrencia } from '../../pantallas/entrenamiento';
+import { useAbrirOcurrencia } from '../../pantallas/entrenamiento';
 import { recordarEjercicioDeLaVersion, sePuedeSustituir, TEXTOS_DE_LA_SUSTITUCION } from '../../sustitucion-de-ejercicio';
 import { Boton } from '../boton';
 import { Fichas } from '../formularios/controles';
@@ -26,6 +26,7 @@ import { Falla, useAntesDeEmpezar, type Pendiente } from './acciones';
 import { laUltimaVez, type RegistroDelEjercicio } from './dia';
 import { fotoDe } from './ejercicio';
 import type { AlPerderLaSesion } from './lecturas';
+import { OtraEnCurso } from './otra-en-curso';
 import {
   apoyoSinBanco,
   cambiosDelBorrador,
@@ -162,7 +163,7 @@ export function HojaDeOtroLado({
       }
     >
       <View style={estilos.adentro}>
-        {otraEnCurso ? <AvisoDeEntrenamientoEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={irYCerrar} alTerminar={() => void abrir()} motivo={MOTIVO_ANTES_DE_INICIAR} /> : null}
+        {otraEnCurso ? <OtraEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={irYCerrar} alTerminar={() => void abrir()} /> : null}
         <Fichas nombre={T.donde} rol="radio" opciones={LUGARES.map((l) => ({ codigo: l.codigo, texto: l.texto, elegida: l.codigo === donde.lugar }))} alTocar={(l) => cambiarDonde(elegirElLugar(donde, l as Lugar))} />
         {cosas ? (
           <View style={estilos.grupo}>

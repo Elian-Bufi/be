@@ -32,7 +32,7 @@ import { textoDeVolverA, type Ruta } from '../navegacion';
 import { PALETAS_NUEVAS } from '../tema';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { useTituloDeLaCabecera, type TituloCompartido } from '../titulo-en-la-cabecera';
-import { HojaDeAyuda } from '../ui';
+import { HojaDeAyuda } from './ayuda';
 import { COMPU } from './compu';
 import { Icono } from './icono';
 import { medidasDelMarco } from './medidas-del-marco';
