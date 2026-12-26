@@ -86,8 +86,14 @@ const Plan = {
                         )
                         .max(40)
                         .optional(),
-                      recetas: z.array(z.strictObject({ id: id.describe('El id que devolvió buscar_recetas'), porciones: z.number().positive().max(20) })).max(5).optional(),
+                      recetas: z
+                        .array(z.strictObject({ id: id.describe('El id que devolvió buscar_recetas'), nombre: z.string().max(200).optional().describe('No hace falta: la receta es la del id'), porciones: z.number().positive().max(20) }))
+                        .max(5)
+                        .optional()
+                        .describe('Con una sola, la opción queda en BE como esa receta, con sus pasos y su foto. Con más de una entran como ingredientes. Los alimentos se suman'),
+                      adapta_receta: id.optional().describe('La opción es esta receta con otras cantidades: los alimentos van completos y reemplazan a los suyos'),
                     })
+                    .refine((o) => !o.adapta_receta || (o.alimentos?.length > 0 && !o.recetas?.length), { message: '«adapta_receta» va con todos los alimentos de la opción y sin «recetas».' })
                     .refine((o) => (o.alimentos?.length ?? 0) + (o.recetas?.length ?? 0) > 0, { message: 'Cada opción lleva al menos un alimento o una receta.' }),
                 )
                 .min(1)
@@ -158,7 +164,7 @@ const extremos = (r, unidad) => {
   return `${a === b ? a : `${a} a ${b}`} ${unidad}${r.incompleto ? ' (incompleto)' : ''}`;
 };
 export function comidasEnPalabras(lista, cuentaDe) {
-  const sinReceta = lista.dias.some((d) => d.comidas.some((c) => c.opciones.some((o) => o.deRecetas.length > 0)));
+  const sinReceta = lista.dias.some((d) => d.comidas.some((c) => c.opciones.some((o) => o.sinCitar.length > 0)));
   return [
     lista.nombre,
     ...lista.dias.flatMap((d) => {
@@ -168,13 +174,13 @@ export function comidasEnPalabras(lista, cuentaDe) {
         ...d.comidas.flatMap((c) => [
           `  ${c.nombre}`,
           ...c.opciones.flatMap((o) => [
-            `  - ${o.nombre}: ${cuentaEnPalabras(cuentaDe(o))}`,
+            `  - ${o.nombre}: ${cuentaEnPalabras(cuentaDe(o))}${o.receta ? ` · receta «${o.receta.nombre}»${o.receta.tal_cual ? '' : ', adaptada'}` : ''}`,
             `    ${o.items.map((x) => `${x.alimento.nombre} ${decimales.format(x.cantidad)} ${x.alimento.unidad}`).join(' · ')}`,
           ]),
         ]),
       ];
     }),
-    sinReceta ? 'Las recetas entran como sus ingredientes, en gramos: hoy una plantilla de BE no guarda la receta ni su foto.' : null,
+    sinReceta ? 'BE guarda una receta por opción: donde hay más de una, entran como sus ingredientes, sin la receta ni su foto.' : null,
   ];
 }
 

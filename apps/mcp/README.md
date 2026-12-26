@@ -60,5 +60,5 @@ Necesitan Node 22 y el dominio compilado (`npm run build:domain` en la raíz).
 - No distingue alérgenos: BE no los registra. «Sin lácteos» mira el grupo y el nombre, y lo avisa en cada respuesta.
 - No ofrece lo sembrado como demostración.
 - No manda kilos: la carga es de cada persona.
-- Una receta entra en el plan como sus ingredientes: hoy una plantilla de BE no guarda la receta ni su foto.
+- Con una sola receta, la opción queda en BE como esa receta, con sus pasos y su foto (DL-258). BE guarda una por opción: con más de una, entran como sus ingredientes. **Necesita una API que ya tenga DL-258**; si no, BE rechaza la plantilla.
 - No entra con Google ni pide el segundo factor.

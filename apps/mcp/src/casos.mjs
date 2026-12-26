@@ -93,6 +93,7 @@ export function crearCasos(be, catalogo, azar = randomInt) {
       areas.includes('training') ? catalogo.ejerciciosPorId() : new Map(),
       areas.includes('nutrition') ? catalogo.alimentosPorId() : new Map(),
     ]);
+    const recetas = que === 'comidas vigentes' && areas.includes('nutrition') ? await catalogo.recetasPorId() : new Map();
     let sale;
     if (que === 'resumen') {
       const [entreno, nutri, evolucion] = await Promise.all([
@@ -113,10 +114,10 @@ export function crearCasos(be, catalogo, azar = randomInt) {
         ? null
         : await (esRutina ? planVigente('planesDeEntrenamiento', 'planDeEntrenamiento') : planVigente('planesDeNutricion', 'planDeNutricion'));
       if (!plan) throw new ErrorDeBe('Este caso no tiene un plan vigente de esa área, o no la comparte con la cuenta del conector.');
-      sale = { caso: codigo, ...(esRutina ? planDeEntrenamiento(plan, ejercicios) : planDeComidas(plan, alimentos)) };
+      sale = { caso: codigo, ...(esRutina ? planDeEntrenamiento(plan, ejercicios) : planDeComidas(plan, alimentos, recetas)) };
     }
     const texto = JSON.stringify(sale);
-    const mal = loQueNoDebeSalir(texto, nombres, new Set([...ejercicios.keys(), ...alimentos.keys()]));
+    const mal = loQueNoDebeSalir(texto, nombres, new Set([...ejercicios.keys(), ...alimentos.keys(), ...recetas.keys()]));
     if (mal.length > 0) throw new ErrorDeBe(`El filtro frenó este caso: quedaba ${mal.join(' y ')} en lo que iba a salir. No salió nada. Hay que verlo directamente en BE.`);
     return texto;
   }

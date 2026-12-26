@@ -4114,8 +4114,9 @@ desmarcá las que no necesites».
 ## DL-132 — «Guardar como plantilla» con opciones de receta: dos respuestas distintas para la misma acción
 
 **Prioridad:** baja · **Documento:** DL-119, lo implementado («Las plantillas y las comidas habituales no la aceptan
-(422)») · DL-108 (plantillas del profesional) · **Estado:** ABIERTA; encontrada el 2026-10-12, al
-recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). No se cambió nada: es el comportamiento de `main`
+(422)») · DL-108 (plantillas del profesional) · **Estado:** RESUELTA; encontrada el 2026-10-12, al
+recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). **Resuelta por DL-258** (2026-12-26): las plantillas guardan la receta en los
+dos lugares. Lo que sigue describe lo de antes
 
 **Qué pasa.** «Guardar como plantilla» está en dos lugares de Nutrición y responde distinto cuando el plan tiene una
 opción que nació de una receta:
@@ -12562,7 +12563,7 @@ de Entrenamiento, porque la API recorta lo que un cliente no declara y una lectu
 
 **Los kilos no van.** La carga es de cada persona: se pone al llevarle la plantilla.
 
-**Lo que se vio de BE al hacerlo.** Una plantilla de comidas no guarda la receta ni su foto (entra como ingredientes) y no
+**Lo que se vio de BE al hacerlo.** Una plantilla de comidas no guardaba la receta ni su foto (resuelto en DL-258) y no
 tiene preparación; las series por tiempo no tienen un objetivo propio (van como un dato del profesional) y no suman a los
 minutos de la sesión; hay ejercicios sin músculos cargados, y sus series no se cuentan.
 
@@ -12603,3 +12604,29 @@ decisión registrada de la Dirección. En el código: ese permiso en BE, comprob
 de qué se le mostró al asistente.
 
 **Pruebas:** `apps/mcp/test/filtro.test.mjs`, con la identidad de una persona inventada escondida en todos los campos.
+
+## DL-258 — Una plantilla de comidas guarda la receta de cada opción
+
+**Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
+plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** escrita y probada en una rama aparte; decidida por
+Dirección el 2026-12-24 («La semana de BE») y pedida el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plantilla no guardaba recetas. El editor lo impedía, y desde un plan activo entraban como ingredientes
+sueltos, sin el nombre, los pasos ni la foto.
+
+**Qué se hace.** Una opción de la plantilla puede citar una versión de una receta propia o del Recetario de BE, con la misma
+regla que el plan. En la base queda la cita, sin una copia de los ingredientes. Al leerla, BE devuelve los alimentos de una
+porción. Al aplicarla, el plan arma la opción como cualquier opción de receta, así que la persona ve la receta y su foto.
+
+- **Sin copiar las cantidades:** la receta va con su porción de siempre. Lo que se le había cambiado era para esa persona (DL-228)
+  y no viaja, tampoco un alimento sumado ni una nota.
+- **Copiándolas:** viaja como estaba, adaptada, y sigue citando la receta.
+- **La versión es la citada.** Si después se edita la receta, la plantilla no cambia sola, igual que un plan.
+- **Clientes anteriores:** el nombre de la receta (`recipes`) sale solo para quien declara `plan-template-recipes-1`. A los demás
+  les llegan los mismos alimentos.
+
+**La base no cambia:** la estructura de la plantilla ya se guardaba como contenido. **No alcanza** a las comidas habituales, que
+siguen sin recetas y lo dicen.
+
+**Pruebas:** `plantillas-nutricionales.int-spec.ts` (guardar, leer, aplicar, ida y vuelta, receta ajena) y
+`plantillas-de-plan.test.ts`.

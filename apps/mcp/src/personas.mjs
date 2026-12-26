@@ -8,7 +8,7 @@ const AL_LEER = {
   resumen:
     'Las cargas y las medidas van como cambio en porcentaje. La carga es la de la serie más pesada de cada sesión. Una cantidad cuenta como distinta desde un 10 % de diferencia. Lo que falta es un dato que no está: no es un cero. Que dos cosas cambien juntas no dice que una cause la otra.',
   'rutina vigente': 'Las aproximaciones y los objetivos distintos por serie no se ven acá. Con un nombre, sirve para guardar_rutina.',
-  'comidas vigentes': 'Las recetas van como sus ingredientes. Con un nombre, sirve para guardar_plan_de_comidas; a cada opción ponele el nombre del plato.',
+  'comidas vigentes': 'Una receta propia del profesional va como sus ingredientes. Con un nombre, sirve para guardar_plan_de_comidas; a cada opción ponele el nombre del plato.',
 };
 const NO_VAN = 'No van el nombre, las fechas, la edad, el sexo, los kilos ni los textos libres, como lesiones, molestias o notas. Si algo de eso cambia la propuesta, preguntale al profesional en general, sin que nombre a la persona.';
 

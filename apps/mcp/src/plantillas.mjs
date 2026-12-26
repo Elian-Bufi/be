@@ -50,7 +50,8 @@ export function crearPlantillas(be, catalogo) {
   }
   async function comidasDeBe(id) {
     const { data } = await be.leer('unasComidas', { id });
-    const { plan, completa } = comidasGuardadas(data, await catalogo.alimentosPorId());
+    const [alimentos, recetas] = await Promise.all([catalogo.alimentosPorId(), catalogo.recetasPorId()]);
+    const { plan, completa } = comidasGuardadas(data, alimentos, recetas);
     return { data, completa, plan };
   }
   async function ver(tipo, id) {
@@ -111,7 +112,7 @@ export function crearPlantillas(be, catalogo) {
   }
 
   async function armarComidas(plan) {
-    const conRecetas = plan.dias.some((d) => d.comidas.some((c) => c.opciones.some((o) => o.recetas?.length)));
+    const conRecetas = plan.dias.some((d) => d.comidas.some((c) => c.opciones.some((o) => o.recetas?.length || o.adapta_receta)));
     const [alimentos, recetas] = await Promise.all([catalogo.alimentosPorId(), conRecetas ? catalogo.recetasPorId() : new Map()]);
     return resolverComidas(plan, alimentos, recetas);
   }

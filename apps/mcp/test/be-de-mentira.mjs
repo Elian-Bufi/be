@@ -42,6 +42,7 @@ export const ALIMENTOS = [
 const dato = (value, missing = []) => ({ value: value === null ? null : String(value), missing });
 const receta = (id, name, tipos, ingredientes, [k, p, c, g, f], falta = []) => ({
   recipeId: id,
+  recipeVersionId: `rv-${id}`,
   name,
   description: null,
   servings: 2,
@@ -73,7 +74,16 @@ function plantillasDeMentira() {
   const cosas = new Map();
   let ultimo = 0;
   const nuevoId = () => `00000000-0000-4000-8000-${String(++ultimo).padStart(12, '0')}`;
-  const salida = (c) => ({ ...c, tipo: undefined, exercises: Object.fromEntries(EJERCICIOS.map((e) => [e.versionId, { exerciseId: e.exerciseId, exerciseName: e.name, available: true }])) });
+  /** DL-258: BE guarda la cita sola y devuelve la opción con los alimentos de una porción. */
+  const conPorciones = (s) => {
+    const r = structuredClone(s);
+    for (const o of (r.dayTypes ?? []).flatMap((d) => d.meals.flatMap((m) => m.options))) {
+      const receta = RECETAS.find((x) => x.recipeVersionId === o.recipeVersionId);
+      if (receta && o.items.length === 0) o.items = receta.ingredients.map((i) => ({ catalogItemId: i.catalogItemId, quantity: { value: i.quantity.value / receta.servings, unit: 'g' }, preparationState: i.preparationState, note: null }));
+    }
+    return r;
+  };
+  const salida = (c) => ({ ...c, structure: conPorciones(c.structure), tipo: undefined, exercises: Object.fromEntries(EJERCICIOS.map((e) => [e.versionId, { exerciseId: e.exerciseId, exerciseName: e.name, available: true }])) });
   const sube = (v) => `v${Number(v.slice(1)) + 1}`;
   const error = (json, status, code) => json(status, { error: { code, message: 'Ya tenés una plantilla con ese nombre.' } });
   const atender = ({ method, ruta, cuerpo }, json) => {

@@ -318,7 +318,7 @@ export function ComidaDelEditor({
                 // ED-33: una opción más, desde otra comida del plan o desde una comida habitual.
                 { clave: 'copiar-desde-otra', texto: COPY_DE_OTRA_COMIDA.copiar, alElegir: alCopiarDesdeOtra, noSePuede: noSePuedeCopiar },
                 { clave: 'usar-habitual', texto: COPY_DE_OTRA_COMIDA.usarHabitual, alElegir: alUsarHabitual, noSePuede: noSePuedeUsarHabitual },
-                { clave: 'habitual', texto: COPY_HABITUALES.guardarComoHabitual, alElegir: alGuardarComoHabitual, noSePuede: conRecetas ? COPY_RECETAS.recetaEnPlantilla : null },
+                { clave: 'habitual', texto: COPY_HABITUALES.guardarComoHabitual, alElegir: alGuardarComoHabitual, noSePuede: conRecetas ? COPY_RECETAS.recetaEnHabitual : null },
                 { clave: 'quitar', texto: 'Quitar comida', alElegir: alQuitar },
               ]}
             />

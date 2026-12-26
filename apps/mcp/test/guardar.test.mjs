@@ -168,7 +168,7 @@ test('de punta a punta: revisar no guarda, guardar deja la rutina y las comidas,
     const comidas = await usar('revisar_plan_de_comidas', plan);
     // 200 g de pollo y 100 g de arroz: 240 + 130. El bowl, media receta de 100 g y 100 g: 60 + 65.
     assert.match(comidas.texto, /125 a 370 kcal/);
-    assert.match(comidas.texto, /no guarda la receta/);
+    assert.match(comidas.texto, /- Bowl: .* · receta «Bowl de pollo y arroz»/);
     assert.ok(!pedidos.some((p) => /plan-template/.test(p.ruta)));
 
     assert.match((await usar('guardar_rutina', CORTA)).texto, /^Quedó en preparación en BE: «Espalda en casa» \[borrador [0-9a-f-]+, versión v2\]/);
@@ -181,6 +181,7 @@ test('de punta a punta: revisar no guarda, guardar deja la rutina y las comidas,
     const una = await usar('ver_mis_plantillas', { una: { tipo: 'comidas', id } });
     const contenido = JSON.parse(una.texto.split('\n').at(-1));
     contenido.dias[0].comidas[0].opciones[0].alimentos[1].cantidad = 150;
+    assert.deepEqual(contenido.dias[0].comidas[0].opciones[1], { nombre: 'Bowl', recetas: [{ id: 'bowl', nombre: 'Bowl de pollo y arroz', porciones: 1 }] });
     assert.match((await usar('guardar_plan_de_comidas', { ...contenido, reemplaza: { id, version } })).texto, /versión 2/);
     assert.equal((await usar('guardar_plan_de_comidas', { ...contenido, reemplaza: { id, version } })).mal, true);
   });

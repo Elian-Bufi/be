@@ -66,6 +66,7 @@ export function cuentaDe(calculo) {
 export function recetaDe(fila) {
   return {
     id: fila.recipeId,
+    versionId: fila.recipeVersionId,
     nombre: fila.name,
     descripcion: fila.description ?? null,
     porciones: fila.servings,

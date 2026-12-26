@@ -197,8 +197,9 @@ export function nutricionDe(contexto, alimentos) {
 }
 
 /** El plan vigente en el formato de `guardar_plan_de_comidas`, sin sus textos. */
-export function planDeComidas(plan, alimentos) {
-  const { plan: leido } = comidasGuardadas({ name: '', description: null, structure: { dayTypes: plan.dayTypes }, items: {} }, alimentos);
+export function planDeComidas(plan, alimentos, recetas) {
+  // Una receta del Recetario de BE es pública, y va como tal; una propia no sale, porque su nombre es un texto libre.
+  const { plan: leido } = comidasGuardadas({ name: '', description: null, structure: { dayTypes: plan.dayTypes }, items: {} }, alimentos, recetas);
   return {
     dias: leido.dias.map((d, n) => ({
       nombre: rotulo(d.nombre, `Tipo de día ${n + 1}`),
@@ -206,10 +207,16 @@ export function planDeComidas(plan, alimentos) {
         nombre: rotulo(c.nombre, `Comida ${k + 1}`),
         opciones: c.opciones.map((o, j) => ({
           nombre: `Opción ${j + 1}`,
-          alimentos: o.alimentos.map(({ id, cantidad, estado }) => {
-            const a = alimentos.get(id);
-            return { ...(a ? { id } : {}), nombre: a && a.nivel !== 'YOURS' ? a.nombre : 'Un alimento propio', ...(cantidad ? { cantidad } : {}), ...(estado ? { estado } : {}) };
-          }),
+          ...(o.recetas ? { recetas: o.recetas } : {}),
+          ...(o.adapta_receta ? { adapta_receta: o.adapta_receta } : {}),
+          ...(o.alimentos
+            ? {
+                alimentos: o.alimentos.map(({ id, cantidad, estado }) => {
+                  const a = alimentos.get(id);
+                  return { ...(a ? { id } : {}), nombre: a && a.nivel !== 'YOURS' ? a.nombre : 'Un alimento propio', ...(cantidad ? { cantidad } : {}), ...(estado ? { estado } : {}) };
+                }),
+              }
+            : {}),
         })),
       })),
     })),

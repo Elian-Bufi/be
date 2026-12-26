@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { CAPACIDADES } from '../src/be.mjs';
-import { paraGuardarComidas, resolverComidas } from '../src/comidas.mjs';
+import { comidasGuardadas, paraGuardarComidas, resolverComidas } from '../src/comidas.mjs';
 import { minutosDe, paraGuardar, problemasDe, resolver, seriesPorMusculo } from '../src/rutina.mjs';
 import { ficha, RUTINA } from './rutina-de-prueba.mjs';
 
@@ -31,7 +31,7 @@ test('la rutina entra por el contrato del borrador y se normaliza sin problemas'
 });
 
 test('el conector avisa que entiende todo lo de Entrenamiento: si BE suma algo nuevo, esta prueba lo pide', () => {
-  assert.deepEqual([...CAPACIDADES].sort(), dominio.CAPACIDADES_CONOCIDAS.filter((c) => c.startsWith('training-')).sort());
+  assert.deepEqual([...CAPACIDADES].sort(), dominio.CAPACIDADES_CONOCIDAS.filter((c) => /^(training|plan-template)-/.test(c)).sort());
 });
 
 test('BE reconoce el cardio y lo lee con sus palabras', () => {
@@ -57,13 +57,30 @@ test('las series por músculo y los minutos dan lo mismo que en el editor', () =
 test('el plan de comidas entra por su contrato y no deja nada sin completar', () => {
   const alimento = (id, nombre, unidad = 'g') => [id, { id, nombre, unidad, versionId: `v-${id}` }];
   const alimentos = new Map([alimento('pollo', 'Pechuga de pollo, cruda'), alimento('arroz', 'Arroz blanco, cocido'), alimento('leche', 'Leche', 'ml')]);
-  const recetas = new Map([['bowl', { id: 'bowl', nombre: 'Bowl', porciones: 2, ingredientes: [{ id: 'pollo', nombre: 'Pechuga', cantidad: 300, estado: 'RAW' }, { id: 'arroz', nombre: 'Arroz', cantidad: 200, estado: 'COOKED' }] }]]);
+  const recetas = new Map([['bowl', { id: 'bowl', versionId: 'rv-bowl', nombre: 'Bowl', porciones: 2, ingredientes: [{ id: 'pollo', nombre: 'Pechuga', cantidad: 300, estado: 'RAW' }, { id: 'arroz', nombre: 'Arroz', cantidad: 200, estado: 'COOKED' }] }]]);
   const plan = { nombre: 'Plan', dias: [{ nombre: 'Todos los días', comidas: [{ nombre: 'Almuerzo', opciones: [{ nombre: 'Bowl con extra de pollo', recetas: [{ id: 'bowl', porciones: 1 }], alimentos: [{ id: 'pollo', cantidad: 50 }] }, { nombre: 'Leche', alimentos: [{ id: 'leche', cantidad: 200 }] }] }] }] };
   const structure = paraGuardarComidas(resolverComidas(plan, alimentos, recetas));
   assert.deepEqual(structure.dayTypes[0].meals[0].options[0].items, [
     { catalogItemId: 'pollo', quantity: { value: 200, unit: 'g' }, preparationState: 'RAW' },
     { catalogItemId: 'arroz', quantity: { value: 100, unit: 'g' }, preparationState: 'COOKED' },
   ]);
+  // DL-258: con una sola receta, la opción la cita, y al leerla vuelve a decirse igual.
+  assert.equal(structure.dayTypes[0].meals[0].options[0].recipeVersionId, 'rv-bowl');
+  const conOpcion = (o) => ({ ...plan, dias: [{ nombre: 'Todos los días', comidas: [{ nombre: 'Almuerzo', opciones: [{ nombre: 'Bowl', ...o }] }] }] });
+  const guardar = (o) => paraGuardarComidas(resolverComidas(conOpcion(o), alimentos, recetas));
+  assert.deepEqual(guardar({ recetas: [{ id: 'bowl', porciones: 1 }] }).dayTypes[0].meals[0].options, [{ label: 'Bowl', recipeVersionId: 'rv-bowl', items: [] }]);
+  assert.equal('recipeVersionId' in guardar({ recetas: [{ id: 'bowl', porciones: 1 }, { id: 'bowl', porciones: 1 }] }).dayTypes[0].meals[0].options[0], false);
+  const leer = (s) => comidasGuardadas({ name: 'Plan', description: null, structure: s, items: {} }, alimentos, recetas);
+  const adaptada = guardar({ recetas: [{ id: 'bowl', porciones: 2 }] });
+  const leida = leer(adaptada);
+  assert.equal(leida.plan.dias[0].comidas[0].opciones[0].adapta_receta, 'bowl');
+  assert.deepEqual(paraGuardarComidas(resolverComidas(leida.plan, alimentos, recetas)), adaptada);
+  // BE la devuelve con los alimentos de la porción: se reconoce como la receta sin cambios.
+  const comoVuelve = structuredClone(guardar({ recetas: [{ id: 'bowl', porciones: 1 }] }));
+  comoVuelve.dayTypes[0].meals[0].options[0].items = [{ catalogItemId: 'pollo', quantity: { value: 150, unit: 'g' }, preparationState: 'RAW', note: null }, { catalogItemId: 'arroz', quantity: { value: 100, unit: 'g' }, preparationState: 'COOKED', note: null }];
+  assert.deepEqual(leer(comoVuelve).plan.dias[0].comidas[0].opciones[0], { nombre: 'Bowl', recetas: [{ id: 'bowl', nombre: 'Bowl', porciones: 1 }] });
+  comoVuelve.dayTypes[0].meals[0].options[0].recipeVersionId = 'rv-otra';
+  assert.equal(leer(comoVuelve).completa, false);
   const r = dominio.CrearPlantillaNutricionalRequestSchema.safeParse({ name: plan.nombre, description: null, structure, copyQuantities: true });
   assert.deepEqual(r.error?.issues, undefined);
   assert.deepEqual(dominio.problemasParaActivar(dominio.normalizarEstructura(r.data.structure, nuevoId), new Set(alimentos.keys())), []);

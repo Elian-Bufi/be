@@ -67,7 +67,7 @@ const PLAN = {
 const PLAN_DE_COMIDAS = { dayTypes: [{ label: 'Día de entrenamiento', meals: [{ label: 'Almuerzo', options: [{ label: 'El arroz de Zulema', items: [{ catalogItemId: GUISO, quantity: { value: 200, unit: 'g' }, preparationState: 'COOKED', note: 'Sin sal, por la presión' }] }] }] }] };
 const toma = (codigo, v, group = 'g1') => ({ metricCode: codigo, series: v.map(([occurredAt, value]) => ({ occurredAt, value, unit: 'kg', comparabilityGroup: group, correctionState: 'EFFECTIVE' })) });
 
-const TODO = [entrenamientoDe(CONTEXTO, ejercicios), nutricionDe(COMIDAS, alimentos), planDeEntrenamiento(PLAN, ejercicios), planDeComidas(PLAN_DE_COMIDAS, alimentos)];
+const TODO = [entrenamientoDe(CONTEXTO, ejercicios), nutricionDe(COMIDAS, alimentos), planDeEntrenamiento(PLAN, ejercicios), planDeComidas(PLAN_DE_COMIDAS, alimentos, new Map())];
 const catalogo = new Set([...ejercicios.keys(), ...alimentos.keys()]);
 
 test('nada de lo que identifica a la persona llega al otro lado, esté donde esté', () => {

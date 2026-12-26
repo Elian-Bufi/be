@@ -5,7 +5,7 @@
  * API vea la IP real (08 §12.2). Fuera del build de Render (next dev, CI, build local) puede quedar vacía: en `next dev`
  * /api/* se reescribe a la API local.
  */
-import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
+import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_RECETAS_EN_PLANTILLAS, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
 
 export type { Resultado } from '@be/domain';
 
@@ -26,7 +26,7 @@ export const LECTURAS_DE_LA_CUENTA: ReadonlySet<string> = new Set(['/me', '/me/p
 export const api = crearClienteBe({
   baseUrl: `${process.env.BE_API_BASE_URL ?? ''}/api/v1`,
   superficie: 'WEB',
-  capacidades: [CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, CAPACIDAD_BLOQUES_DE_LA_SESION],
+  capacidades: [CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_RECETAS_EN_PLANTILLAS],
   // La carga rápida (2026-12-09): las lecturas iguales que se piden a la vez salen una sola vez, y las de la cuenta que
   // salieron bien se reusan 3 s (las compuertas que se montan una detrás de otra al cargar). Guardar borra lo recordado.
   lecturasCompartidas: { recordarMs: SEGUNDOS_QUE_SE_RECUERDA_UNA_LECTURA * 1000, recordar: (ruta) => LECTURAS_DE_LA_CUENTA.has(ruta) },

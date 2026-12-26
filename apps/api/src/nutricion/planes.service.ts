@@ -199,7 +199,8 @@ export class PlanesService {
       if (p.basadaEn || p.estructura) throw errores.validacionFallida([{ code: 'PLAN_SOURCE_CONFLICT', path: 'fromTemplateVersionId' }]);
       // La plantilla se normaliza como cualquier estructura y se verifica con el catálogo disponible: el plan es de la persona.
       const plantilla = await this.plantillas.versionParaAplicar(tx, p.profesionalId, p.desdePlantilla);
-      contenido = normalizarEstructura(plantilla.estructura, randomUUID);
+      // DL-258: una opción que cita una receta se arma acá, con una porción de esa versión, como en un plan.
+      contenido = await conOpcionesDeReceta(tx, p.profesionalId, plantilla.estructura, normalizarEstructura(plantilla.estructura, randomUUID));
       const disponibles = await this.catalogo.disponibles(tx, p.profesionalId, idsDeCatalogo(contenido));
       const problemas = problemasDeBorrador(contenido, new Set(disponibles.keys()));
       if (problemas.length > 0) throw errorDeBorrador(problemas);

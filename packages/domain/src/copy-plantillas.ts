@@ -72,7 +72,7 @@ export const COPY_PLANTILLAS = {
   // Nutrición
   queCopiaNutricion: 'La plantilla copia la estructura (días tipo, comidas, opciones y alimentos), no a la persona: no lleva objetivo, cantidades ni próxima revisión.',
   cantidades: 'Conservar las cantidades como referencia de la plantilla',
-  cantidadesAyuda: 'Apagado, las cantidades no se copian: son de cada persona. Encendido, quedan en la plantilla como referencia y las revisás al aplicarla.',
+  cantidadesAyuda: 'Apagado, las cantidades no se copian: son de cada persona. Encendido, quedan en la plantilla como referencia y las revisás al aplicarla. Una receta queda siempre: apagado, con su porción de siempre; encendido, como la adaptaste.',
   comidas: (n: number): string => `${n} ${n === 1 ? 'comida' : 'comidas'}`,
   conCantidades: 'Con cantidades de referencia',
   sinCantidades: 'Sin cantidades',

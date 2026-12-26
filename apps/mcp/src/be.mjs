@@ -95,6 +95,7 @@ export const CAPACIDADES = [
   'training-week-load-1',
   'training-session-effort-1',
   'training-set-effort-1',
+  'plan-template-recipes-1',
 ];
 
 const SOLO_LA_MUESTRA = 'Los casos solo andan con la muestra: personas inventadas, en un entorno de prueba. Con personas reales están apagados hasta que cada una lo permita y la Dirección lo habilite (DL-257).';
