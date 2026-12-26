@@ -141,3 +141,11 @@ test('los nombres salen de «Ocultar nombres»', () => {
   for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /displayName/, archivo);
   assert.match(codigoDe('abierta.tsx'), /delProfesional\(r\.quien\)/);
 });
+
+test('lo que se dice al aplicarla: qué cambió ahora y qué no, sin nombrar nada por dentro', () => {
+  const nada = { processStateAfter: 'ABIERTO', createdPlanId: null, createdObjectiveVersionId: null };
+  assert.equal(L.loQueHizo(nada), 'Aplicada. El plan sigue como estaba.');
+  assert.match(L.loQueHizo({ ...nada, createdPlanId: 'p' }), /quedó en borrador: hasta que lo actives, sigue el que estaba/);
+  assert.match(L.loQueHizo({ ...nada, createdObjectiveVersionId: 'o' }), /objetivo nuevo; el plan sigue como estaba/);
+  assert.match(L.loQueHizo({ ...nada, processStateAfter: 'CERRADO' }), /quedó cerrado/);
+});

@@ -325,3 +325,10 @@ export function hrefDeLoQueSeMira(m: Mirando, revision: string | null = null): s
     ...(revision ? { revision } : {}),
   });
 }
+
+/** Lo que pasó al aplicar una revisión, en palabras: qué cambió ahora mismo y qué no. */
+export function loQueHizo(a: { readonly processStateAfter: 'ABIERTO' | 'CERRADO'; readonly createdPlanId: string | null; readonly createdObjectiveVersionId: string | null }): string {
+  if (a.processStateAfter === 'CERRADO') return 'Aplicada. El seguimiento quedó cerrado; la historia se conserva.';
+  if (a.createdPlanId) return 'Aplicada. El plan nuevo quedó en borrador: hasta que lo actives, sigue el que estaba.';
+  return a.createdObjectiveVersionId ? 'Aplicada. Quedó guardado el objetivo nuevo; el plan sigue como estaba.' : 'Aplicada. El plan sigue como estaba.';
+}

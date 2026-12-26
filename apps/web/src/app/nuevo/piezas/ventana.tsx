@@ -146,6 +146,8 @@ export function Ventana({
       className={`be-ventana be-ventana--${ancho}${className ? ` ${className}` : ''}`}
       aria-labelledby={`${id}-titulo`}
       onCancel={(e) => {
+        // React lo hace subir: el de otra ventana abierta desde esta, o el de elegir un archivo, no es para cerrar esta.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         pedirCerrar();
       }}

@@ -5,7 +5,7 @@
  * informe y en la presentación.
  * - **Una abierta y las demás en un renglón:** se escribe una por vez, y se ve cuántas van.
  * - **Sacar una se puede deshacer** por diez segundos: vuelve a su lugar, con lo escrito.
- * - **La que venía con dos tomas o con dos fotos se conserva** y se le puede cambiar lo escrito.
+ * - **También se ve en dos tomas o en dos fotos,** además de en un gráfico: se eligen acá mismo.
  */
 import { diasEntreFechas, LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO, LARGO_DEL_NOMBRE_DE_LA_SENAL, LARGO_DEL_TITULO_DEL_HALLAZGO, MAXIMO_DE_GRAFICOS_ALINEADOS, MAXIMO_DE_SENALES_POR_HALLAZGO, sumarDias, type GraficoDelEnfoque, type Senal } from '@be/domain';
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { Icono } from '../../../../../../components/icono';
 import { cruzaAreas, idLocalDe, PISTA_DE_AREAS_CRUZADAS, SEGUNDOS_PARA_DESHACER } from '../../../../../pro/advisees/informe/armado-reglas';
 import { Campo } from '../../../../piezas/campo';
 import { Desplegable } from '../../../../piezas/desplegable';
+import { Falla } from '../../../../piezas/falla';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { conVariables } from '../../../../piezas/variables';
 import { Dibujo } from '../dibujo';
@@ -22,8 +23,12 @@ import { bandaDe, delAl, ejeDe } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
 import { areaDeUnGrafico, bandasDelGrafico, enQueMedidas, esDelEjercicio, graficoDeLaBanda, lasBandas, NOMBRE_DE_LA_BANDA, nombreDeLaMedida, QUE_COMIDAS, TONO_DE_LA_BANDA, type Banda, type BandasDeUnGrafico, type ComoSeLlama } from './bandas';
 import { dibujoDe } from './dibujos';
+import { losDosDias, porQueYaNoEsta } from './dos-tomas-y-dos-fotos';
+import { EnDosFotos } from './en-dos-fotos';
+import { EnDosTomas } from './en-dos-tomas';
 import { cambiarVisto, claveDelGrafico, conGraficos, conSenales, deCuando, HASTA_CUANTOS, laSenal, lasLetrasDe, losDiasDe, losGraficosDe, LUGAR, lugarDelVisto, moverVisto, reponerVisto, sacarVisto, type LoEscrito, type LoQueFalta, type Visto } from './reglas';
 import { useLaBanda } from './usar-la-banda';
+import type { TomasYFotos } from './usar-tomas-y-fotos';
 
 export function LoQueViste({
   leido,
@@ -35,6 +40,8 @@ export function LoQueViste({
   alActivar,
   alCambiar,
   alSumar,
+  hay,
+  conInforme,
 }: {
   leido: LoLeido;
   escrito: LoEscrito;
@@ -49,6 +56,9 @@ export function LoQueViste({
   alCambiar: (cambio: (e: LoEscrito) => LoEscrito) => void;
   /** Una sin marcar nada, con lo que se está mirando. */
   alSumar: () => void;
+  hay: TomasYFotos;
+  /** Sin el informe no hay dónde guardar dos tomas ni dos fotos: no se ofrecen. */
+  conInforme: boolean;
 }) {
   const [sacada, setSacada] = useState<{ readonly visto: Visto; readonly donde: number } | null>(null);
   useEffect(() => {
@@ -92,6 +102,7 @@ export function LoQueViste({
                   ejercicio={ejercicio}
                   falta={falta}
                   quieto={quieto}
+                  hay={hay}
                   alCambiar={(cambio) => alCambiar((e) => cambiarVisto(e, id, cambio))}
                   alMover={vistos.length > 1 ? (paso) => alCambiar((e) => moverVisto(e, id, paso)) : null}
                   esLaPrimera={i === 0}
@@ -109,7 +120,7 @@ export function LoQueViste({
                   <Letras de={letras} numero={i + 1} />
                   <span>
                     <strong>{v.title.trim() || 'Falta qué viste'}</strong>
-                    <small>{[enQue(v, comoSeLlamaEn(leido)), deCuando(v, leido.hoy)].filter(Boolean).join(', ')}</small>
+                    <small>{[enQue(v, comoSeLlamaEn(leido)), deCuando(v, leido.hoy) || losDosDias(v, hay, leido.hoy)].filter(Boolean).join(', ')}</small>
                   </span>
                   <Icono nombre="abajo" tamano={18} />
                 </button>
@@ -118,7 +129,7 @@ export function LoQueViste({
           })}
         </ol>
       ) : (
-        <p className="be-nota">Arrastrá sobre un tramo de los gráficos y contá lo que viste ahí, o empezá sin marcar nada.</p>
+        <p className="be-nota">Arrastrá sobre un tramo de los gráficos y contá lo que viste ahí, o empezá con una de estas.</p>
       )}
       {sacada ? (
         <p className="be-revisar__deshacer" role="status">
@@ -139,11 +150,31 @@ export function LoQueViste({
       {lleno ? (
         <p className="be-nota">Entran hasta {HASTA_CUANTOS}: para sumar otra, sacá una.</p>
       ) : (
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-revisar__sumar" {...siNoEspera(quieto, alSumar)}>
-          <Icono nombre="mas" tamano={18} />
-          {vistos.length === 0 ? 'Empezar sin marcar' : 'Sumar otra'}
-        </button>
+        <div className="be-revisar__sumar" role="group" aria-label="Sumar algo que viste">
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(quieto, alSumar)}>
+            <Icono nombre="mas" tamano={18} />
+            En un gráfico
+          </button>
+          {conInforme && leido.verAntropometria ? (
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(quieto || hay.buscando !== null, () => hay.comparar('tomas'))}>
+              <Icono nombre="mas" tamano={18} />
+              {hay.buscando === 'tomas' ? 'Buscando…' : 'En dos tomas'}
+            </button>
+          ) : null}
+          {conInforme ? (
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(quieto || hay.buscando !== null, () => hay.comparar('fotos'))}>
+              <Icono nombre="mas" tamano={18} />
+              {hay.buscando === 'fotos' ? 'Buscando…' : 'En dos fotos'}
+            </button>
+          ) : null}
+        </div>
       )}
+      {hay.noHay ? (
+        <p className="be-nota" role="status">
+          {hay.noHay}
+        </p>
+      ) : null}
+      {[hay.sinLeer.tomas, hay.sinLeer.fotos].map((s) => (s ? <Falla key={s.texto} texto={s.texto} reintentar={s.reintentar} /> : null))}
     </section>
   );
 }
@@ -172,6 +203,7 @@ function Abierto({
   ejercicio,
   falta,
   quieto,
+  hay,
   alCambiar,
   alMover,
   esLaPrimera,
@@ -185,6 +217,7 @@ function Abierto({
   ejercicio: EjercicioQueSeMira | null;
   falta: readonly LoQueFalta[];
   quieto: boolean;
+  hay: TomasYFotos;
   alCambiar: (cambio: (v: Visto) => Visto) => void;
   alMover: ((paso: -1 | 1) => void) | null;
   esLaPrimera: boolean;
@@ -195,14 +228,15 @@ function Abierto({
   const ajuste = useId();
   const [ajustando, setAjustando] = useState(false);
   const graficos = losGraficosDe(v);
-  const queFalta = (cual: 'titulo' | 'explicacion'): string | null => falta.find((f) => f.lugar === lugarDelVisto(id, cual))?.texto ?? null;
+  const yaNoEsta = porQueYaNoEsta(v, hay);
+  const queFalta = (cual: 'titulo' | 'explicacion' | 'evidencia'): string | null => falta.find((f) => f.lugar === lugarDelVisto(id, cual))?.texto ?? null;
   return (
     <article className="be-revisar-visto" aria-label={v.title.trim() || 'Lo que viste'}>
       <header>
         <Letras de={letras} numero={escrito.vistos.indexOf(v) + 1} />
         <p>
           <strong>{enQue(v, comoSeLlamaEn(leido))}</strong>
-          <small>{deCuando(v, leido.hoy)}</small>
+          <small>{deCuando(v, leido.hoy) || losDosDias(v, hay, leido.hoy)}</small>
         </p>
         {alMover ? (
           <>
@@ -221,6 +255,14 @@ function Abierto({
       {graficos.map((g) => (
         <EnChico key={claveDelGrafico(g)} leido={leido} visto={v} grafico={g} letras={letras} conNombre={graficos.length > 1} />
       ))}
+      {yaNoEsta ? (
+        <p className="be-campo__error" role={queFalta('evidencia') ? 'alert' : undefined}>
+          <Icono nombre="aviso" tamano={15} />
+          {yaNoEsta}
+        </p>
+      ) : null}
+      {v.evidence?.kind === 'FIGURE' && !hay.sinLeer.tomas ? leido.verAntropometria ? <EnDosTomas id={id} visto={v} letras={letras} hay={hay} hoy={leido.hoy} quieto={quieto} alCambiar={alCambiar} /> : <p className="be-nota">Las tomas son de un área que hoy no ves.</p> : null}
+      {v.evidence?.kind === 'PHOTOS' && !hay.sinLeer.fotos ? <EnDosFotos id={id} visto={v} leido={leido} hay={hay} quieto={quieto} alCambiar={alCambiar} /> : null}
       {cruzaAreas(graficos.map(areaDeUnGrafico)) ? <p className="be-nota">{PISTA_DE_AREAS_CRUZADAS}</p> : null}
       <Campo id={lugarDelVisto(id, 'titulo')} etiqueta="Qué viste" valor={v.title} maximo={LARGO_DEL_TITULO_DEL_HALLAZGO} deshabilitado={quieto} error={queFalta('titulo')} alCambiar={(title) => alCambiar((x) => ({ ...x, title }))} />
       <Campo

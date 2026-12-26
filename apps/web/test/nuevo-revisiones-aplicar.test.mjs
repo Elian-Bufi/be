@@ -9,7 +9,7 @@ const codigo = (r) => readFileSync(join(RAIZ, r), 'utf8').replace(/\/\*[\s\S]*?\
 const APLICAR = codigo('app/nuevo/personas/ficha/revisiones/aplicar.tsx');
 
 test('qué hace el botón y por qué no se pudo lo dice el mismo módulo de siempre', () => {
-  for (const f of ['queHaceElBoton', 'porQueNoSeAplica', 'textoDeLaAplicacion']) assert.match(APLICAR, new RegExp(`${f}\\(`), f);
+  for (const f of ['queHaceElBoton', 'porQueNoSeAplica', 'loQueHizo']) assert.match(APLICAR, new RegExp(`${f}\\(`), f);
   for (const salida of ['abrirElBorrador', 'usarElBorrador', 'irAlPlan', 'actualizar']) assert.ok(APLICAR.includes(`COPY_APLICAR.${salida}`), salida);
 });
 

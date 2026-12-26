@@ -59,10 +59,10 @@ async function leerLoMedido(token: string, personaId: string, hoy: string, zona:
   return { tipo: 'lista', valor: { tomas: registradas, completas: lista.datos.completa, evolucion: respuestas.flatMap((r) => (r.ok ? [r.datos.data] : [])) } };
 }
 
-/** `enSilencio` lo vuelve a leer sin taparlo: al volver a la pestaña del navegador, o después de corregir algo. */
-export function useLoMedido(token: string, personaId: string, hoy: string, zona: string, sesionPerdida: SesionPerdida) {
+/** `enSilencio` lo vuelve a leer sin taparlo: al volver a la pestaña del navegador, o después de corregir algo. Sin `haceFalta` no pide nada. */
+export function useLoMedido(token: string, personaId: string, hoy: string, zona: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(() => leerLoMedido(token, personaId, hoy, zona, sesionPerdida), [token, personaId, hoy, zona, sesionPerdida]);
-  const { lectura, releer } = useDelEstante<LoMedido, PorQueNo>(medido, personaId, leer, 'de-cero');
+  const { lectura, releer } = useDelEstante<LoMedido, PorQueNo>(medido, haceFalta ? personaId : null, leer, 'de-cero');
   const enSilencio = useCallback(() => medido.pedir(personaId, leer, 'de-nuevo'), [personaId, leer]);
   return { lectura, releer, enSilencio };
 }

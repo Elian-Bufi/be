@@ -236,18 +236,20 @@ export interface LoQueFalta {
   readonly texto: string;
 }
 export const LUGAR = { vistos: 'mesa-lo-que-viste', resultado: 'mesa-que-decidis', porQue: 'mesa-por-que', sigue: 'mesa-que-cambia', cuando: 'mesa-cuando', registros: 'mesa-registros' } as const;
-export const lugarDelVisto = (id: string, cual: 'titulo' | 'explicacion'): string => `mesa-${id}-${cual}`;
+export const lugarDelVisto = (id: string, cual: 'titulo' | 'explicacion' | 'evidencia'): string => `mesa-${id}-${cual}`;
 
 /**
  * En el orden de la pantalla. `conInforme` en falso, la API pide al menos un registro marcado; `delObjetivo`, lo que le falta al objetivo
- * nuevo (`objetivo.ts`), que cuenta solo si se decidió cambiarlo.
+ * nuevo (`objetivo.ts`), que cuenta solo si se decidió cambiarlo. `porQueYaNoEsta`, si una toma o una foto elegida hoy no está.
  */
-export function loQueFalta(e: LoEscrito, { conInforme, delObjetivo, hoy }: { readonly conInforme: boolean; readonly delObjetivo: readonly LoQueFalta[]; readonly hoy: string }): LoQueFalta[] {
+export function loQueFalta(e: LoEscrito, { conInforme, delObjetivo, hoy, porQueYaNoEsta }: { readonly conInforme: boolean; readonly delObjetivo: readonly LoQueFalta[]; readonly hoy: string; readonly porQueYaNoEsta?: (v: Visto) => string | null }): LoQueFalta[] {
   const falta: LoQueFalta[] = [];
   const una = (n: number): string => (e.vistos.length === 1 ? 'lo que viste' : `la ${n}`);
   if (e.vistos.length === 0) falta.push({ lugar: LUGAR.vistos, texto: 'Contá al menos una cosa que viste.' });
   e.vistos.forEach((v, i) => {
     const id = idLocalDe(v);
+    const noEsta = porQueYaNoEsta?.(v) ?? null;
+    if (noEsta) falta.push({ lugar: lugarDelVisto(id, 'evidencia'), texto: noEsta });
     if (v.title.trim() === '') falta.push({ lugar: lugarDelVisto(id, 'titulo'), texto: e.vistos.length === 1 ? 'Falta qué viste.' : `Falta qué viste en ${una(i + 1)}.` });
     if (v.explanation.trim() === '') falta.push({ lugar: lugarDelVisto(id, 'explicacion'), texto: `Falta contar ${una(i + 1)}.` });
     if (v.evidence === null) falta.push({ lugar: lugarDelVisto(id, 'titulo'), texto: e.vistos.length === 1 ? 'Lo que viste no tiene dónde mirar: sacalo y volvé a marcarlo.' : `La ${i + 1} no tiene dónde mirar: sacala y volvé a marcarla.` });

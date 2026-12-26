@@ -13,7 +13,7 @@ import { useAntesDeSalir } from '../../../../../components/salida-segura';
 import { Enlace } from '../../../../../components/enlace';
 import { fechaEnZona } from '../../../../../lib/formato';
 import { mensajeDeFallo } from '../../../../../lib/intento';
-import { COPY_APLICAR, porQueNoSeAplica, queHaceElBoton, textoDeLaAplicacion, type AreaQueSeRevisa, type NoSeAplica } from '../../../../pro/advisees/aplicar-la-revision';
+import { COPY_APLICAR, porQueNoSeAplica, queHaceElBoton, type AreaQueSeRevisa, type NoSeAplica } from '../../../../pro/advisees/aplicar-la-revision';
 import { useGuardar } from '../../../datos/guardar';
 import { aplicarLaRevision } from '../../../datos/guardar-revisiones';
 import type { DeQuien } from '../../../datos/revisiones';
@@ -21,7 +21,7 @@ import { useSigueAca } from '../../../datos/usar-estante';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { AREA } from '../../lectura';
 import { paraSeguirElBorrador } from './caminos';
-import type { AreaConRevision, Resultado } from './lectura';
+import { loQueHizo, type AreaConRevision, type Resultado } from './lectura';
 
 export const enLosContratos = (area: AreaConRevision): AreaQueSeRevisa => AREA[area].dominio as AreaQueSeRevisa;
 
@@ -59,7 +59,7 @@ export function useAplicar(quien: DeQuien, alAplicar: (id: string, texto: string
     const borrador = hecha.createdPlanId;
     setYendo(true);
     if (borrador && sigueAca()) antesDeSalir(() => router.push(paraSeguirElBorrador(quien.id, area, borrador)));
-    alAplicar(id, textoDeLaAplicacion(enLosContratos(area), hecha));
+    alAplicar(id, loQueHizo(hecha));
     return null;
   };
   return { aplicar, aplicando: guardando || yendo, porQueNo };

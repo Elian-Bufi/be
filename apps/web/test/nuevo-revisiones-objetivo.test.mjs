@@ -53,7 +53,7 @@ test('se apoya en la última evaluación, salvo que se elija otra', () => {
 test('la suma de los gramos dice cuánto más o menos, y las partes son de las calorías escritas', () => {
   const c = O.laCuenta(DE_COMIDAS);
   assert.equal(c.texto, 'Los gramos suman 1.950 kcal, las que pusiste.');
-  assert.equal(c.partesEnTexto.replaceAll('\u00a0', ' '), 'Proteínas 25 %, Carbohidratos 47 %, Grasas 29 % de las 1.950 kcal.');
+  assert.equal(c.partesEnTexto.replaceAll('\u00a0', ' '), 'Proteínas 25, Carbohidratos 47 y Grasas 29 % de las 1.950 kcal.');
   assert.match(O.laCuenta({ ...DE_COMIDAS, kcal: '2000' }).texto, /1\.950 kcal: 50 menos que las que pusiste/);
   assert.match(O.laCuenta({ ...DE_COMIDAS, kcal: '1900' }).texto, /50 más que/);
   assert.equal(O.laCuenta({ ...DE_COMIDAS, grasas: '' }), null);

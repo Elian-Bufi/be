@@ -36,9 +36,11 @@ import { LosRegistros } from './los-registros';
 import { elObjetivoNuevo, loQueLeFaltaAlObjetivo } from './objetivo';
 import { ObjetivoNuevo } from './objetivo-nuevo';
 import { PieDeLaMesa } from './pie-de-la-mesa';
-import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, LUGAR, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito } from './reglas';
+import { porQueYaNoEsta } from './dos-tomas-y-dos-fotos';
+import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, LUGAR, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito, type Visto } from './reglas';
 import { referenciasMarcadas } from './registros';
 import { useLosRegistros } from './usar-los-registros';
+import { useTomasYFotos } from './usar-tomas-y-fotos';
 import './mesa.css';
 
 export interface Registrada {
@@ -55,6 +57,7 @@ interface DeLaMesa {
   readonly alCerrar: () => void;
   readonly alRegistrar: (r: Registrada) => void;
 }
+const SIN_VISTOS: readonly Visto[] = [];
 const nombreDe = (r: Resultado): string => ETIQUETA_DE_RESULTADO[r];
 
 export function LaMesa(props: DeLaMesa) {
@@ -140,19 +143,22 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     setEntraron((n) => n + entran.length);
   }, [listo, quieto, elegidos, borrador, quien.id, bandeja]);
 
-  const contar = useCallback(
-    (grafico: GraficoDelEnfoque, dias: Tramo | null) => {
+  const sumar = useCallback(
+    (armar: (e: LoEscrito) => Visto) => {
       const ahora = borrador.ver().escrito;
       if (!ahora) return;
       setLado('escribir');
       if (ahora.vistos.length >= HASTA_CUANTOS) return setNoSePudo(`Entran hasta ${HASTA_CUANTOS} cosas que viste: para sumar otra, sacá una.`);
-      const nuevo = vistoEn([grafico], ahora.periodo, dias);
+      const nuevo = armar(ahora);
       borrador.cambiar((e) => sumarVisto(e, nuevo));
       setActivo(idLocalDe(nuevo));
       setIrA(lugarDelVisto(idLocalDe(nuevo), 'titulo'));
     },
     [borrador],
   );
+  const contar = useCallback((grafico: GraficoDelEnfoque, dias: Tramo | null) => sumar((e) => vistoEn([grafico], e.periodo, dias)), [sumar]);
+  const sumarDeADos = useCallback((v: Visto) => (borrador.ver().registrando === 'no' ? sumar(() => v) : undefined), [borrador, sumar]);
+  const hay = useTomasYFotos(leido, escrito?.vistos ?? SIN_VISTOS, escrito?.periodo.hasta ?? hoy, sumarDeADos);
   const activar = useCallback((id: string | null) => {
     setActivo(id);
     if (!id) return;
@@ -179,7 +185,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
   const marcado = useMemo(() => loMarcado(escrito?.vistos ?? []), [escrito?.vistos]);
   const evaluaciones = useSusEvaluaciones(quien, area, escrito?.resultado === 'CHANGE_OBJECTIVE');
   const susEvaluaciones = evaluaciones.lectura.tipo === 'lista' ? evaluaciones.lectura.valor : null;
-  const queLeFalta = useCallback((e: LoEscrito) => loQueFalta(e, { conInforme, delObjetivo: loQueLeFaltaAlObjetivo(e.objetivo, area, susEvaluaciones), hoy }), [conInforme, area, susEvaluaciones, hoy]);
+  const queLeFalta = useCallback((e: LoEscrito) => loQueFalta(e, { conInforme, delObjetivo: loQueLeFaltaAlObjetivo(e.objetivo, area, susEvaluaciones), hoy, porQueYaNoEsta: (v) => porQueYaNoEsta(v, { tomas: hay.tomas, chequeos: hay.chequeos }) }), [conInforme, area, susEvaluaciones, hoy, hay.tomas, hay.chequeos]);
   const falta = useMemo(() => (escrito && pidioRegistrar ? queLeFalta(escrito) : []), [escrito, pidioRegistrar, queLeFalta]);
 
   const titulo = `Revisión de ${AREA[area].nombre} de ${ficha.nombre}`;
@@ -299,7 +305,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
             {busca ? <blockquote className="be-revisar__busca">«{busca}»</blockquote> : null}
             {entraron > 0 ? <p className="be-nota">{entraron === 1 ? 'Sumamos lo que habías marcado para la revisión.' : `Sumamos ${entraron} cosas que habías marcado para la revisión.`}</p> : null}
             {elegidos.length > 0 ? <p className="be-nota">{elegidos.length === 1 ? 'Una de las que marcaste es una pieza del Resumen' : `${elegidos.length} de las que marcaste son piezas del Resumen`} y no entra en la revisión.</p> : null}
-            <LoQueViste leido={leido} escrito={escrito} ejercicio={ejercicio} falta={falta} quieto={quieto} activo={activo} alActivar={activar} alCambiar={borrador.cambiar} alSumar={sinMarcar} />
+            <LoQueViste leido={leido} escrito={escrito} ejercicio={ejercicio} falta={falta} quieto={quieto} activo={activo} alActivar={activar} alCambiar={borrador.cambiar} alSumar={sinMarcar} hay={hay} conInforme={conInforme} />
             <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} rige={leido.estados.find((x) => x.area === area)?.rige ?? null} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar}>
               <ObjetivoNuevo
                 quien={quien}

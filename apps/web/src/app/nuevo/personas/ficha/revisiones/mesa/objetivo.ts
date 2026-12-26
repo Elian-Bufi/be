@@ -87,7 +87,7 @@ export function laCuenta(o: ObjetivoEscrito): LaCuenta | null {
   return {
     texto: pedidas === null ? `${suman}.` : de === 0 ? `${suman}, las que pusiste.` : `${suman}: ${numero(Math.abs(de), 0)} ${de > 0 ? 'más' : 'menos'} que las que pusiste.`,
     partes,
-    partesEnTexto: pedidas === null ? null : `${partes.map((p) => `${p.nombre} ${numero(p.parte * 100, 0)} %`).join(', ')} de las ${numero(pedidas, 0)} kcal.`,
+    partesEnTexto: pedidas === null ? null : `${partes.map((p) => `${p.nombre} ${numero(p.parte * 100, 0)}`).join(', ').replace(/, (?=[^,]*$)/, ' y ')} % de las ${numero(pedidas, 0)} kcal.`,
   };
 }
 

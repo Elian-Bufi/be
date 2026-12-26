@@ -460,6 +460,10 @@
   font-weight: 500;
 }
 
+.be-rev-abierta > .be-rev-hecho {
+  margin-bottom: 1.25rem;
+}
+
 .be-rev-hecho > svg {
   flex: none;
   color: var(--enlace);
