@@ -3,6 +3,7 @@
  * esas pantallas no se pasen a la versión nueva, abren la anterior, y se dice. Al pasarlas alcanza con cambiar su camino acá.
  */
 import { hrefDeLaMesa } from '../../../mesa/rutas';
+import { DESDE_LA_VERSION_NUEVA } from '../../../../pro/advisees/informe/aviso-de-la-salida-reglas';
 import { hrefDeLaSalida } from '../../../../pro/advisees/informe/salidas-reglas';
 import type { EtapasDeLaRevision } from '@be/domain';
 import { AREA } from '../../lectura';
@@ -30,4 +31,6 @@ export const SALIDAS_DEL_INFORME = [
   { cual: 'pdf', texto: 'PDF', icono: 'descargar', deQue: 'el informe para guardar o mandar' },
   { cual: 'recap', texto: 'Resumen en imágenes', icono: 'abrir', deQue: 'las láminas para mandar' },
 ] as const;
-export const hrefDelInforme = (personaId: string, { id, area }: Pick<RevisionHecha, 'id' | 'area'>, cual: (typeof SALIDAS_DEL_INFORME)[number]['cual']): string => hrefDeLaSalida(cual, personaId, id, DOMINIO[area] === 'NUTRITION' ? 'nutrition' : 'training');
+/** Con `de=nuevo`: al salir, o si no se puede abrir, se vuelve a esta revisión acá y no a la versión anterior. */
+export const hrefDelInforme = (personaId: string, { id, area }: Pick<RevisionHecha, 'id' | 'area'>, cual: (typeof SALIDAS_DEL_INFORME)[number]['cual']): string =>
+  `${hrefDeLaSalida(cual, personaId, id, DOMINIO[area] === 'NUTRITION' ? 'nutrition' : 'training')}&de=${DESDE_LA_VERSION_NUEVA}`;

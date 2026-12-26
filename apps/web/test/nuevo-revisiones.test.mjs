@@ -102,7 +102,7 @@ test('lo que se mira va en la dirección y vuelve igual; lo que no se reconoce s
   assert.doesNotMatch(L.hrefDeLoQueSeMira({ ...revisiones, vista: 'bitacora' }), /area=/, 'la bitácora mira siempre las dos áreas');
 });
 
-test('desde una revisión se llega a ver sus gráficos y su informe', () => {
+test('desde una revisión se llega a ver sus gráficos y su informe', async () => {
   const url = (href) => new URL(href, 'https://be.invalid');
   const graficos = C.paraVerSusGraficos(ANA, LA[403]);
   assert.equal(url(graficos.href).searchParams.get('revision'), id(403));
@@ -111,6 +111,16 @@ test('desde una revisión se llega a ver sus gráficos y su informe', () => {
   const salidas = C.SALIDAS_DEL_INFORME.map((s) => C.hrefDelInforme(ANA, LA[403], s.cual));
   assert.equal(new Set(salidas).size, 3);
   for (const s of salidas) assert.ok(s.includes(id(403)));
+  // Se abren en la pantalla de siempre, y de ahí se vuelve a esta revisión acá, no a la versión anterior.
+  const A = await import('../src/app/pro/advisees/informe/aviso-de-la-salida-reglas.ts');
+  const R = await import('../src/app/nuevo/personas/ficha/rutas.ts');
+  for (const s of salidas) assert.equal(A.vieneDeLaVersionNueva(url(s).searchParams.get('de')), true);
+  const vuelta = A.vueltaDeLaSalida(ANA, 'nutrition', { reviewId: id(403) });
+  assert.equal(vuelta.texto, 'Volver a la revisión');
+  assert.deepEqual([url(vuelta.href).pathname, url(vuelta.href).search], [url(R.hrefDeLaRevision(ANA, id(403))).pathname, url(R.hrefDeLaRevision(ANA, id(403))).search], 'la misma dirección que arma la ficha');
+  assert.equal(A.vieneDeLaVersionNueva(null), false);
+  assert.equal(A.vieneDeLaVersionNueva('otra-cosa'), false);
+  assert.equal(A.vueltaDeLaSalida(ANA, 'nutrition').href, `/pro/advisees/nutrition?id=${ANA}&vista=revisiones`, 'sin eso, como siempre');
 });
 
 // ─── Lo que la pantalla no puede perder ───────────────────────────────────────────────────────
