@@ -4114,8 +4114,9 @@ desmarcá las que no necesites».
 ## DL-132 — «Guardar como plantilla» con opciones de receta: dos respuestas distintas para la misma acción
 
 **Prioridad:** baja · **Documento:** DL-119, lo implementado («Las plantillas y las comidas habituales no la aceptan
-(422)») · DL-108 (plantillas del profesional) · **Estado:** ABIERTA; encontrada el 2026-10-12, al
-recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). No se cambió nada: es el comportamiento de `main`
+(422)») · DL-108 (plantillas del profesional) · **Estado:** RESUELTA; encontrada el 2026-10-12, al
+recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). **Resuelta por DL-258** (2026-12-26): las plantillas guardan la receta en los
+dos lugares. Lo que sigue describe lo de antes
 
 **Qué pasa.** «Guardar como plantilla» está en dos lugares de Nutrición y responde distinto cuando el plan tiene una
 opción que nació de una receta:
@@ -12487,6 +12488,119 @@ las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo m
 `test/integration/cartera-por-conjuntos.int-spec.ts` contra su copia congelada.
 
 **Pruebas:** TEST-CAR-020 a 023 (API y PostgreSQL) y TEST-CAR-024 (el contrato y el cliente).
+
+## DL-253 — Los gráficos de la revisión, también en la app de la persona (API-INF-07)
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-25: las revisiones vuelven a verse en la app nueva, con los gráficos de
+la persona y lo que el profesional leyó en ellos) · DL-236 · DL-237 · DL-240 · RN-INF-04 ·
+`apps/api/src/informe/lectura-del-informe.ts` · **Estado:** implementada en la API, con sus pruebas. La pantalla que los
+muestra está en la app nueva (`nuevo/app`); la versión de la tesis no cambia ·
+**Vuelve:** si la persona tiene que ver sus gráficos calculados de nuevo con lo de hoy.
+
+**Qué faltaba.** DL-240 guarda con cada informe los gráficos como los miró el profesional, y API-INF-06 se los devuelve a él.
+A la persona no se los mandaba, porque la app iba a dibujar los suyos. No los dibujó nunca: mostraba una cinta con las letras,
+sin un solo valor. Ese hueco es el motivo por el que las revisiones quedaron apagadas.
+
+**Qué se hace.** API-INF-07 devuelve `chartData` con la misma instantánea que API-INF-06. Es la misma versión, con los mismos
+valores: lo que la persona lee en su teléfono coincide con la presentación y con el PDF que le mandaron.
+
+**Por qué se puede.** Son registros de la persona. RN-INF-04 limita lo que ve el profesional según su acceso de hoy; para ella
+todos los gráficos ya venían disponibles. Las notas propias del profesional no entran en la instantánea. `figure` sigue
+yendo solo al profesional: la app ya sabe con qué figura se dibuja.
+
+**Lo que no sale.** Una serie que el catálogo declara solo del profesional (`soloProfesional`: hoy, el 1RM que estima BE, DL-171)
+no va en la respuesta de la persona. Si era la única del gráfico, ese gráfico no viene y la app dice que su profesional se lo
+puede mostrar. El avance de fuerza que el profesional marca para el recap (DL-236) sigue igual: lo elige y lo firma él.
+
+**Compatibilidad.** El campo está en el contrato de la respuesta, opcional, desde el 2026-12-10. Las APK desde la 0.40 lo
+aceptan; la 0.39 y la 0.39.1 lo rechazarían, y DL-196 ya no las sostiene. No hace falta una capacidad nueva.
+
+**Sin instantánea.** Los informes registrados antes de DL-240 no la tienen. La app muestra entonces los días que miró el
+profesional y sus marcas, sin inventar valores.
+
+**Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
+`instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
+
+## DL-258 — Una plantilla de comidas guarda la receta de cada opción
+
+**Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
+plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; decidida por
+Dirección el 2026-12-24 («La semana de BE») y pedida el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plantilla no guardaba recetas. El editor lo impedía, y desde un plan activo entraban como ingredientes
+sueltos, sin el nombre, los pasos ni la foto.
+
+**Qué se hace.** Una opción de la plantilla puede citar una versión de una receta propia o del Recetario de BE, con la misma
+regla que el plan. En la base queda la cita, sin una copia de los ingredientes. Al leerla, BE devuelve los alimentos de una
+porción. Al aplicarla, el plan arma la opción como cualquier opción de receta, así que la persona ve la receta y su foto.
+
+- **Sin copiar las cantidades:** la receta va con su porción de siempre. Lo que se le había cambiado era para esa persona (DL-228)
+  y no viaja, tampoco un alimento sumado ni una nota.
+- **Copiándolas:** viaja como estaba, adaptada, y sigue citando la receta.
+- **La versión es la citada.** Si después se edita la receta, la plantilla no cambia sola, igual que un plan.
+- **Clientes anteriores:** el nombre de la receta (`recipes`) sale solo para quien declara `plan-template-recipes-1`. A los demás
+  les llegan los mismos alimentos.
+
+**La base no cambia:** la estructura de la plantilla ya se guardaba como contenido. **No alcanza** a las comidas habituales, que
+siguen sin recetas y lo dicen.
+
+**Pruebas:** `plantillas-nutricionales.int-spec.ts` (guardar, leer, aplicar, ida y vuelta, receta ajena) y
+`plantillas-de-plan.test.ts`.
+
+## DL-259 — Lo que la persona tiene que evitar se compara con los alimentos del plan
+
+**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; pedida
+por Dirección el 2026-12-26 («los agujeros hay que taparlos», «¿agregamos alergias?»)
+
+**Qué pasaba.** «Cómo comés hoy» pregunta por alergias e intolerancias y le promete a la persona que «un alimento con alergia nunca
+entra en tu plan». La respuesta se veía en el contexto, pero BE no la comparaba con nada.
+
+**Qué se hace.** El editor de comidas lee esas respuestas y compara lo declarado con el nombre de cada alimento. Avisa en la fila,
+en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de activar», con un botón que lleva a cada lugar.
+
+- **Diez grupos:** gluten (TACC), leche, lactosa, huevo, maní, frutos secos, soja, pescado, mariscos y sésamo. Lo demás («kiwi») se busca
+  por la palabra que escribió la persona.
+- **Dos grados:** «Tiene», si el nombre lo dice, y «Puede tener», si se suele hacer con eso o depende de la etiqueta.
+- **Avisa, no aprueba ni bloquea.** Ningún texto dice que un alimento sea apto, y siempre se aclara que BE no mira la etiqueta. Decide
+  el profesional.
+- **No calla.** Si lo escrito no es de ningún grupo, si no dijo a qué, si no respondió o si no se pudo leer, lo dice.
+- **Reemplaza a CTX-D02 solo en este punto:** el editor de comidas lee las respuestas al abrirse, aunque el contexto esté cerrado, como
+  ya hacía el de entrenamiento con las zonas a cuidar. La lectura es la misma API-CTX-01, con su permiso y su registro.
+
+**La base y la API no cambian.** **Queda pendiente:** la app de la persona, la web nueva, las comidas habituales y que la alergia se
+elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
+
+## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
+
+**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
+Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** El conector para asistentes (DL-255) entra con un correo y una contraseña. Quien entra con Google no tiene contraseña, y
+poner la propia en un programa le da la cuenta entera: también a las personas que acompaña.
+
+**Qué se hace.** En su cuenta, el profesional crea una clave de conexión, le pone nombre y elige si además puede guardar plantillas.
+Familia propia **API-CNX**: listar, crear, quitar y entrar.
+
+- **La clave no abre la API.** Se cambia por una sesión de una hora, de una clase nueva (`CONEXION`), que `SesionGuard` deja pasar solo a una
+  lista cerrada: buscar en el catálogo, leer las Plantillas de BE y las propias y, si se le permitió, guardar las propias. **Nada de una
+  persona.** Lo que no está en la lista responde 403, también lo que se sume a BE después.
+- **Se ve una vez.** La base guarda su huella SHA-256 y sus cuatro últimas letras. Por eso crear no lleva Idempotency-Key: repetir la
+  respuesta obligaría a guardarla.
+- **Para crearla** hace falta ser profesional y haber entrado hace menos de 10 minutos. Dura 90 días, y hay hasta cinco vigentes.
+- **Deja de servir** al quitarla, con las sesiones que abrió. También si se cierran todas las sesiones, si se cambia la contraseña con un
+  código, o si la cuenta se suspende o se cierra. Si no, «cerrar todo» dejaría una puerta abierta.
+- **Una clave que no existe, quitada, vencida o de una cuenta que no opera** responde el mismo 401 que una contraseña equivocada.
+
+**La base suma** dos tablas (`clave_de_conexion`, `sesion_de_conexion`), dos valores de enumeración y un tipo, y reemplaza la función que cuida las sesiones por
+una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»** nombra las claves, sin la huella.
+
+**No cambia el 08 §23:** ningún dato de salud de una persona real pasa por acá. Los casos del conector (DL-257) no andan con una clave.
+**Queda pendiente:** avisar por correo cuando se crea una (el correo está apagado) y la pantalla en la web nueva.
+
+**Pruebas:** `claves-de-conexion.test.ts` y `claves-de-conexion.int-spec.ts`, que recorre todas las operaciones con sesión de BE y
+comprueba que ninguna de afuera de la lista pasa.
 
 ## DL-264 — Lo escrito en la mesa de Antropometría, si la sesión vence antes de guardar
 

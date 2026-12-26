@@ -98,6 +98,9 @@ export * from './preparacion-de-plantilla';
 export * from './contratos-habituales';
 export * from './copy-habituales';
 export * from './contratos-favoritas';
+export * from './claves-de-conexion';
+export * from './contratos-conexiones';
+export * from './copy-conexiones';
 export * from './habituales';
 export * from './cartera';
 export * from './contratos-cartera';
@@ -210,6 +213,7 @@ export * from './contratos-notas-propias';
 // WP-CONTEXTO-DE-LA-PERSONA (DL-179): la familia CTX, la cita en Nutrición y la lógica del panel.
 export * from './contratos-contexto-de-la-persona';
 export * from './contexto-de-la-persona';
+export * from './lo-que-la-persona-evita';
 // WP-EVALUACION-Y-FORMULARIOS (DL-185): los formularios vinculados a la evaluación inicial (familia EVF).
 export * from './contratos-evaluacion-y-formularios';
 export * from './copy-evaluacion-y-formularios';

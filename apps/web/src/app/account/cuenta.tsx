@@ -51,6 +51,7 @@ import { useSesion, EsperandoSesion } from '../../lib/sesion';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
 import { ComoEntras } from './como-entras';
+import { ConectarUnAsistente } from './conectar-un-asistente';
 import { ComoProfesional } from './ser-profesional';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
 
@@ -223,6 +224,8 @@ export function Cuenta() {
 
       <Bloque id="como-profesional" titulo={C.comoProfesional}>
         <ComoProfesional token={token} lectura={roles} alReintentar={() => void releer()} />
+        {/* DL-262: solo para quien ya es profesional; la API lo decide igual. */}
+        {roles.tipo === 'listo' && roles.roles.esProfesional ? <ConectarUnAsistente token={token} alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')} /> : null}
       </Bloque>
 
       <section className="seccion cuenta-bloque" aria-labelledby="titulo-ayuda">

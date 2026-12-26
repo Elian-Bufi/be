@@ -152,6 +152,13 @@ export const CAPACIDAD_RENOVACION_DE_SESION = 'session-renewal-1';
  */
 export const CAPACIDAD_INFORME_DE_REVISION = 'review-report-1';
 
+/**
+ * DL-258 · el cliente sabe mostrar de qué receta nació una opción de una plantilla de comidas: a quien la declara, API-TPN-01 y
+ * 03 a 05 le suman `recipes`. A quien no (valida la plantilla con un esquema estricto que no conoce el campo), le llegan los
+ * mismos alimentos de la porción, sin el nombre de la receta. La declara el website, que se despliega con la API.
+ */
+export const CAPACIDAD_RECETAS_EN_PLANTILLAS = 'plan-template-recipes-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -169,6 +176,7 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_INFORME_DE_REVISION,
   CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
+  CAPACIDAD_RECETAS_EN_PLANTILLAS,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

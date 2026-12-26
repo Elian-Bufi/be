@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   DURACION_DE_SESION_ADMINISTRATIVA_MS,
+  DURACION_DE_SESION_DE_CONEXION_MS,
   DURACION_DE_SESION_MS,
   IniciarSesionRequestSchema,
   cuentaPermiteOperar,
@@ -119,6 +120,7 @@ export class SesionService {
    *   ni como profesional.
    * - Una sesión ADMINISTRATIVA (API-ADM-01) se abre solo con el rol vigente (si no, `SIN_ROL_ADMINISTRATIVO`), dura 8 h
    *   (08 §26.2) y nace con su segundo factor pendiente, en la misma transacción.
+   * - Una sesión de CONEXION (API-CNX-04, DL-262) dura una hora; quien llama anota con qué clave se abrió.
    */
   async abrirEn(
     tx: Prisma.TransactionClient,
@@ -132,10 +134,10 @@ export class SesionService {
              EXISTS (SELECT 1 FROM "rol_administrativo" r WHERE r."identidad_id" = i."id" AND r."estado" = 'VIGENTE') AS "administrativa"
         FROM "identidad" i WHERE i."id" = ${identidadId}::uuid FOR SHARE OF i`;
     if (!cuenta || !cuentaPermiteOperar(cuenta.estado)) return { estado: cuenta?.estado ?? 'INEXISTENTE' };
-    if (clase === 'PERSONAL' && cuenta.administrativa) return { estado: 'ADMINISTRATIVA' };
+    if (clase !== 'ADMINISTRATIVA' && cuenta.administrativa) return { estado: 'ADMINISTRATIVA' };
     if (clase === 'ADMINISTRATIVA' && !cuenta.administrativa) return { estado: 'SIN_ROL_ADMINISTRATIVO' };
-    const duracion = clase === 'ADMINISTRATIVA' ? DURACION_DE_SESION_ADMINISTRATIVA_MS : DURACION_DE_SESION_MS;
-    const expiraEn = new Date(ctx.momentoDeRecepcion.getTime() + duracion);
+    const duracion = { PERSONAL: DURACION_DE_SESION_MS, ADMINISTRATIVA: DURACION_DE_SESION_ADMINISTRATIVA_MS, CONEXION: DURACION_DE_SESION_DE_CONEXION_MS };
+    const expiraEn = new Date(ctx.momentoDeRecepcion.getTime() + duracion[clase]);
     const control = await tx.controlDeSesion.findUniqueOrThrow({ where: { identidadId } });
     const sesion = await tx.sesion.create({
       data: {
@@ -261,5 +263,9 @@ export async function revocarSesiones(
   await tx.$executeRaw`
     UPDATE "suscripcion_push" SET "momento_de_baja" = GREATEST(${momento}::timestamptz, "momento_de_alta"), "motivo_de_baja" = 'RETIRADA'
      WHERE "identidad_id" = ${identidadId}::uuid AND "momento_de_baja" IS NULL`;
+  // DL-262: tampoco sigue sirviendo ninguna clave de conexión. Si no, cerrar todo dejaría una puerta abierta.
+  await tx.$executeRaw`
+    UPDATE "clave_de_conexion" SET "momento_de_revocacion" = GREATEST(${momento}::timestamptz, "momento_de_registro")
+     WHERE "identidad_id" = ${identidadId}::uuid AND "momento_de_revocacion" IS NULL`;
   return revocadas;
 }
