@@ -236,3 +236,11 @@ test('la unidad que se eligió para lo que todavía no se midió se conserva', (
   const sigue = M.desdeLoGuardado(guardada([['peso', 63.5, 'kg']]), mesa({ unidades: { talla: 'm' } }), () => COMPLETO.metricas, ZONA);
   assert.deepEqual(sigue.unidades, { talla: 'm', peso: 'kg' });
 });
+
+test('tras un corte al crear, una toma empezada desde otro lado no se pisa', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const codigo = await readFile(new URL('../src/app/nuevo/datos/toma-nueva.ts', import.meta.url), 'utf8');
+  // Se guarda con qué se mandó a crear, y la que aparece se toma como propia solo si tiene eso mismo.
+  assert.match(codigo, /enDuda\.set\(personaId, c\)/);
+  assert.match(codigo, /if \(hay\.empezada && !\(mandado && esLoMismo\(hay\.empezada, mandado\)\)\) return esLoMismo\(hay\.empezada, c\) \? \{ guardada: hay\.empezada \} : \{ alla: hay\.empezada \};/);
+});

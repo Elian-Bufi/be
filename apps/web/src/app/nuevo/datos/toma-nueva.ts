@@ -37,12 +37,12 @@ export interface ParaLaMesa {
 
 const paraLaMesa = estanteDeLaApi<ParaLaMesa>(1);
 let claves = new ClavesPorPedido(nuevaClaveDeIdempotencia);
-/** Las personas con una toma que quizás se creó, y no se sabe. */
-let enDuda = new Set<string>();
+/** Las personas con una toma que quizás se creó, y no se sabe; y con qué se mandó a crear, para reconocerla después. */
+let enDuda = new Map<string, Contenido>();
 alSalirDeLaSesion(() => {
   paraLaMesa.olvidar();
   claves = new ClavesPorPedido(nuevaClaveDeIdempotencia);
-  enDuda = new Set();
+  enDuda = new Map();
 });
 
 /** La que está empezada, entera. `null`: no hay ninguna. */
@@ -107,7 +107,10 @@ async function guardarla(token: string, personaId: string, version: EvaluacionAn
   if (!tenia && enDuda.has(personaId)) {
     const hay = await leerLaEmpezada(token, personaId);
     if ('fallo' in hay) return { corte: hay.fallo };
+    const mandado = enDuda.get(personaId);
     enDuda.delete(personaId);
+    // La que aparece es la de acá solo si tiene lo que se mandó a crear. Otra se empezó desde otro lado: no se pisa, elige quien carga.
+    if (hay.empezada && !(mandado && esLoMismo(hay.empezada, mandado))) return esLoMismo(hay.empezada, c) ? { guardada: hay.empezada } : { alla: hay.empezada };
     tenia = hay.empezada;
   }
   if (tenia) {
@@ -126,7 +129,7 @@ async function guardarla(token: string, personaId: string, version: EvaluacionAn
   const r = await insistir(() => api.crearBorradorAntropometrico(token, personaId, c, clave));
   claves.registrar(pedido, { ok: r.ok, incierto: esIncierto(r) });
   if (r.ok) return { guardada: r.datos.data };
-  if (esIncierto(r)) enDuda.add(personaId);
+  if (esIncierto(r)) enDuda.set(personaId, c);
   return { corte: r };
 }
 
