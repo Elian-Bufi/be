@@ -12,7 +12,7 @@ import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { mensajeDeFallo, esIncierto } from '../../../lib/intento';
 import { BorradorDeUnaRevision, type DelServidor, type GuardadoEnBE, type Mandada, type NoSeGuardo } from '../personas/ficha/revisiones/mesa/borrador';
-import { EN_EL_INFORME, hayAlgo, type CuerpoDelRegistro, type LoEscrito } from '../personas/ficha/revisiones/mesa/reglas';
+import { EN_EL_INFORME, hayAlgo, quedaSoloAca, type CuerpoDelRegistro, type LoEscrito } from '../personas/ficha/revisiones/mesa/reglas';
 import type { AreaConRevision } from '../personas/ficha/revisiones/lectura';
 import { registrarLaRevision } from './guardar-revisiones';
 import type { DeQuien } from './revisiones';
@@ -128,7 +128,10 @@ export function useBorradoresSinGuardar(id: string): void {
     guardar: async () => (await Promise.all(enBase.map((b) => b.guardarYa()))).every(Boolean),
   });
   // Lo que queda en la pestaña sigue ahí al cambiar de página: solo se pierde al recargarla.
-  const soloAca = pendientes.length > enBase.length;
+  const soloAca = pendientes.length > enBase.length || suyos.some((b) => {
+    const { escrito } = b.ver();
+    return escrito !== null && quedaSoloAca(escrito);
+  });
   useEffect(() => {
     if (!soloAca) return;
     const alSalir = (e: BeforeUnloadEvent) => e.preventDefault();

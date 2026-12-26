@@ -115,13 +115,15 @@ test('el borrador entra en el contrato, a medio escribir y completo, y vuelve ig
 });
 
 test('qué falta, en el orden de la pantalla', () => {
-  const con = { conInforme: true, objetivo: null, hoy: HOY };
+  const con = { conInforme: true, delObjetivo: [{ lugar: 'mesa-objetivo-kcal', texto: 'Faltan las calorías.' }], hoy: HOY };
   assert.deepEqual(R.loQueFalta(R.enBlanco(PERIODO), con).map((f) => f.lugar), [R.LUGAR.vistos, R.LUGAR.resultado, R.LUGAR.porQue, R.LUGAR.sigue]);
   assert.deepEqual(R.loQueFalta(completa(), con), []);
   assert.deepEqual(R.loQueFalta({ ...completa(), cuando: { tipo: 'NADA' } }, con).map((f) => f.lugar), [R.LUGAR.cuando]);
   // Al cerrar el seguimiento no hay próxima.
   assert.deepEqual(R.loQueFalta({ ...completa(), resultado: 'FINALIZE', cuando: { tipo: 'NADA' } }, con), []);
   assert.deepEqual(R.loQueFalta(completa(), { ...con, conInforme: false }).map((f) => f.lugar), [R.LUGAR.registros]);
+  // Lo del objetivo cuenta solo si se decidió cambiarlo.
+  assert.deepEqual(R.loQueFalta({ ...completa(), resultado: 'CHANGE_OBJECTIVE' }, con).map((f) => f.lugar), ['mesa-objetivo-kcal']);
   const sinContar = R.cambiarVisto(completa(), idLocalDe(completa().vistos[0]), (v) => v);
   assert.equal(R.loQueFalta(sinContar, con).length, 0);
   const e = completa();
@@ -130,7 +132,7 @@ test('qué falta, en el orden de la pantalla', () => {
 });
 
 test('ningún texto de lo que falta usa palabras que no van en pantalla', () => {
-  const todo = R.loQueFalta({ ...conDos(), vistos: conDos().vistos.map((v) => ({ ...v, title: '', explanation: '', evidence: null })) }, { conInforme: false, objetivo: 'Falta el objetivo.', hoy: HOY });
+  const todo = R.loQueFalta({ ...conDos(), vistos: conDos().vistos.map((v) => ({ ...v, title: '', explanation: '', evidence: null })) }, { conInforme: false, delObjetivo: [], hoy: HOY });
   for (const { texto } of todo) assert.doesNotMatch(texto, /hallazgo|evidencia|señal|fundamento/i);
 });
 

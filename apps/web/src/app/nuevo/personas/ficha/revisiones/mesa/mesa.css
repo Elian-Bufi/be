@@ -948,6 +948,81 @@ button.be-revisar-letra:focus-visible {
   outline-offset: 2px;
 }
 
+.be-revisar-objetivo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+}
+
+.be-revisar-objetivo h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+  outline: none;
+}
+
+.be-revisar-objetivo__numeros,
+.be-revisar-objetivo__mas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.be-revisar-objetivo__mas > * {
+  margin: 0;
+}
+
+.be-revisar-objetivo__mas:has(> :only-child) {
+  grid-template-columns: minmax(0, 12rem);
+}
+
+.be-revisar-objetivo__cual {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-revisar-objetivo__cual::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-revisar-objetivo__repartos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-revisar-objetivo__cuenta {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-revisar-objetivo__cuenta > p {
+  margin: 0;
+}
+
+/* Las calorías que se pusieron son el largo entero: si los gramos suman menos, queda un hueco al final. */
+.be-revisar-objetivo__barra {
+  display: flex;
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--be-hueco);
+}
+
+.be-revisar-objetivo__barra > i {
+  flex: 0 1 calc(var(--parte) * 100%);
+  background: var(--tono);
+}
+
 .be-revisar-cuando {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

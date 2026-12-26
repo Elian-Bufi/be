@@ -4,7 +4,8 @@
  * - **Cada cosa que se ve es un hallazgo** de los que ya guarda BE (`informe-de-revision.ts`): qué se vio, contado para la persona, con
  *   su gráfico y el tramo que se marcó. Así el informe y la presentación salen de lo mismo.
  * - **Nada viene marcado ni decidido.** BE propone el período, y se dice de dónde sale.
- * - **Lo que no entra en el borrador de BE** (los registros marcados, un objetivo nuevo, «sin fecha») queda en la pestaña.
+ * - **Lo que no entra en el borrador de BE** (los registros marcados y el objetivo nuevo) queda en la pestaña, y «sin fecha» se vuelve a
+ *   elegir.
  */
 import {
   claveDelGraficoAdjunto,
@@ -37,6 +38,7 @@ import type { ElegidoDeLaBandeja } from '../../../../../pro/advisees/resumen-del
 import { fechaQueResulta, loQueFalta as loQueFaltaDeLaFecha, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../../../lib/cuando-la-revisas';
 import type { AreaConRevision, Resultado, RevisionHecha } from '../lectura';
 import { delAl, elDiaLargo, type Tramo } from '../tiempo';
+import { SIN_OBJETIVO_NUEVO, type ObjetivoEscrito } from './objetivo';
 
 /** Cómo se llama cada área en el informe y en «Para la revisión». */
 export const EN_EL_INFORME: Readonly<Record<AreaConRevision, 'nutrition' | 'training'>> = { nutricion: 'nutrition', entrenamiento: 'training' };
@@ -61,8 +63,15 @@ export interface LoEscrito {
   readonly cuando: EleccionDeLaProxima;
   /** Los registros que se marcaron como mirados, por su identificador. No entran en el borrador de BE. */
   readonly marcados: ReadonlySet<string>;
+  /** Lo que se escribe al cambiar el objetivo. Tampoco entra en el borrador de BE. */
+  readonly objetivo: ObjetivoEscrito;
 }
-export const enBlanco = (periodo: Tramo): LoEscrito => ({ periodo, vistos: [], recap: RECAP_POR_DEFECTO, resultado: null, porQue: '', sigue: '', cuando: NADA_ELEGIDO, marcados: new Set() });
+/** Lo que BE no guarda en el borrador: queda en la pestaña, y sigue ahí aunque el borrador se vuelva a leer. */
+export type DeEstaPestana = Pick<LoEscrito, 'marcados' | 'objetivo'>;
+export const deEstaPestana = (e: DeEstaPestana | null): DeEstaPestana => ({ marcados: e?.marcados ?? new Set(), objetivo: e?.objetivo ?? SIN_OBJETIVO_NUEVO });
+/** Si al recargar la página se perdería algo que se escribió o se marcó, aunque el borrador esté guardado. */
+export const quedaSoloAca = (e: LoEscrito): boolean => e.marcados.size > 0 || (e.resultado === 'CHANGE_OBJECTIVE' && Object.values(e.objetivo).some((v) => v !== null && v !== ''));
+export const enBlanco = (periodo: Tramo): LoEscrito => ({ periodo, vistos: [], recap: RECAP_POR_DEFECTO, resultado: null, porQue: '', sigue: '', cuando: NADA_ELEGIDO, ...deEstaPestana(null) });
 
 // ─── El período ───────────────────────────────────────────────────────────────────────────────
 
@@ -194,8 +203,7 @@ export const paraGuardar = (e: LoEscrito, hoy: string): CuerpoDelBorrador => ({
   report: enInforme(e),
   decision: { result: e.resultado, rationale: e.porQue, nextAction: { description: e.sigue, nextReviewAt: laFecha(e, hoy) } },
 });
-/** `antes`: lo de esta pestaña que BE no guarda. */
-export function deLoGuardado(b: BorradorLeido, antes: Pick<LoEscrito, 'marcados'> | null = null): LoEscrito {
+export function deLoGuardado(b: BorradorLeido, antes: DeEstaPestana | null = null): LoEscrito {
   const fecha = b.decision?.nextAction.nextReviewAt ?? null;
   return {
     periodo: { desde: b.period.start, hasta: b.period.end },
@@ -205,7 +213,7 @@ export function deLoGuardado(b: BorradorLeido, antes: Pick<LoEscrito, 'marcados'
     porQue: b.decision?.rationale ?? '',
     sigue: b.decision?.nextAction.description ?? '',
     cuando: fecha ? { tipo: 'FECHA', fecha } : NADA_ELEGIDO,
-    marcados: antes?.marcados ?? new Set(),
+    ...deEstaPestana(antes),
   };
 }
 /** Lo mismo escrito de la misma manera, venga de la pantalla o de BE, que devuelve cada dato en otro orden. */
@@ -227,14 +235,14 @@ export interface LoQueFalta {
   readonly lugar: string;
   readonly texto: string;
 }
-export const LUGAR = { vistos: 'mesa-lo-que-viste', resultado: 'mesa-que-decidis', objetivo: 'mesa-objetivo', porQue: 'mesa-por-que', sigue: 'mesa-que-cambia', cuando: 'mesa-cuando', registros: 'mesa-registros' } as const;
+export const LUGAR = { vistos: 'mesa-lo-que-viste', resultado: 'mesa-que-decidis', porQue: 'mesa-por-que', sigue: 'mesa-que-cambia', cuando: 'mesa-cuando', registros: 'mesa-registros' } as const;
 export const lugarDelVisto = (id: string, cual: 'titulo' | 'explicacion'): string => `mesa-${id}-${cual}`;
 
 /**
- * En el orden de la pantalla. `conInforme` en falso, la API pide al menos un registro marcado; `objetivo`, lo que le falta al objetivo
- * nuevo si se decidió cambiarlo.
+ * En el orden de la pantalla. `conInforme` en falso, la API pide al menos un registro marcado; `delObjetivo`, lo que le falta al objetivo
+ * nuevo (`objetivo.ts`), que cuenta solo si se decidió cambiarlo.
  */
-export function loQueFalta(e: LoEscrito, { conInforme, objetivo, hoy }: { readonly conInforme: boolean; readonly objetivo: string | null; readonly hoy: string }): LoQueFalta[] {
+export function loQueFalta(e: LoEscrito, { conInforme, delObjetivo, hoy }: { readonly conInforme: boolean; readonly delObjetivo: readonly LoQueFalta[]; readonly hoy: string }): LoQueFalta[] {
   const falta: LoQueFalta[] = [];
   const una = (n: number): string => (e.vistos.length === 1 ? 'lo que viste' : `la ${n}`);
   if (e.vistos.length === 0) falta.push({ lugar: LUGAR.vistos, texto: 'Contá al menos una cosa que viste.' });
@@ -246,7 +254,7 @@ export function loQueFalta(e: LoEscrito, { conInforme, objetivo, hoy }: { readon
   });
   if (!conInforme && e.marcados.size === 0) falta.push({ lugar: LUGAR.registros, texto: 'Marcá al menos un registro de los que miraste.' });
   if (e.resultado === null) falta.push({ lugar: LUGAR.resultado, texto: 'Elegí qué decidís.' });
-  if (objetivo) falta.push({ lugar: LUGAR.objetivo, texto: objetivo });
+  if (e.resultado === 'CHANGE_OBJECTIVE') falta.push(...delObjetivo);
   if (e.porQue.trim() === '') falta.push({ lugar: LUGAR.porQue, texto: 'Falta por qué lo decidís.' });
   if (e.sigue.trim() === '') falta.push({ lugar: LUGAR.sigue, texto: e.resultado === 'FINALIZE' ? 'Falta con qué se cierra.' : 'Falta qué sigue ahora.' });
   if (e.resultado !== null && sePregunta(e.resultado)) {

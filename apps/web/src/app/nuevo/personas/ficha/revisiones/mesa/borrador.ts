@@ -9,7 +9,7 @@
  * - **Antes de registrar mira qué hay del otro lado:** BE no controla la versión del borrador al registrar ni impide dos revisiones del
  *   mismo período. Si otra pestaña guardó o ya la registró, no se manda y se elige.
  */
-import { deLoGuardado, huella, paraGuardar, type BorradorLeido, type CuerpoDelBorrador, type CuerpoDelRegistro, type LoEscrito } from './reglas';
+import { deEstaPestana, deLoGuardado, huella, paraGuardar, type BorradorLeido, type CuerpoDelBorrador, type CuerpoDelRegistro, type LoEscrito } from './reglas';
 
 export interface GuardadoEnBE extends BorradorLeido {
   readonly version: number;
@@ -114,7 +114,7 @@ export class BorradorDeUnaRevision<M> {
     this.tomar(r.valor);
   }
 
-  /** Lo de BE pasa a ser lo que se ve. Los registros marcados son de esta pestaña y quedan. */
+  /** Lo de BE pasa a ser lo que se ve. Los registros marcados y el objetivo nuevo son de esta pestaña y quedan. */
   private tomar(b: GuardadoEnBE | null): void {
     const escrito = b ? deLoGuardado(b, this.foto.escrito) : (this.inicial as () => LoEscrito)();
     this.version = b?.version ?? 0;
@@ -219,7 +219,7 @@ export class BorradorDeUnaRevision<M> {
   readonly seguirConLoOtro = (): void => {
     const { otro, escrito } = this.foto;
     if (!otro) return;
-    const nuevo = otro.escrito ? { ...otro.escrito, marcados: escrito?.marcados ?? new Set<string>() } : (this.inicial as () => LoEscrito)();
+    const nuevo = otro.escrito ? { ...otro.escrito, ...deEstaPestana(escrito) } : (this.inicial as () => LoEscrito)();
     this.enBE = this.huellaDe(nuevo);
     this.sinRespuesta = [];
     this.poner({ escrito: nuevo, como: 'al-dia', otro: null, guardadoA: otro.guardadoA, retomado: otro.escrito !== null });

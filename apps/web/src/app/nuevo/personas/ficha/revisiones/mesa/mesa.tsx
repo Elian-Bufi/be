@@ -10,6 +10,7 @@
 import { ETIQUETA_DE_RESULTADO, type GraficoDelEnfoque } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mandarLaRevision, olvidarElBorrador, useBorrador, useElInforme } from '../../../../datos/borradores-de-revisiones';
+import { useSusEvaluaciones } from '../../../../datos/objetivos-de-revisiones';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { leerLaBandeja, sacarDeLaBandeja, useBandeja, vaciarLaBandeja, claveDelElegido } from '../../../../../pro/advisees/resumen-del-area/bandeja';
 import { marcasDelPeriodoNuevo } from '../../../../../pro/advisees/evidencia';
@@ -32,6 +33,8 @@ import { LoQueDecidis } from './lo-que-decidis';
 import { LoQueSeMira } from './lo-que-se-mira';
 import { LoQueViste } from './lo-que-viste';
 import { LosRegistros } from './los-registros';
+import { elObjetivoNuevo, loQueLeFaltaAlObjetivo } from './objetivo';
+import { ObjetivoNuevo } from './objetivo-nuevo';
 import { PieDeLaMesa } from './pie-de-la-mesa';
 import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, LUGAR, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito } from './reglas';
 import { referenciasMarcadas } from './registros';
@@ -117,7 +120,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     if (!irA) return;
     const lugar = document.getElementById(irA);
     lugar?.focus();
-    lugar?.closest('.be-campo, .be-revisar-visto, .be-revisar-resultados, .be-revisar-cuando, .be-revisar-abajo')?.scrollIntoView({ block: irA === LUGAR.registros ? 'start' : 'nearest' });
+    lugar?.closest('.be-campo, .be-revisar-visto, .be-revisar-resultados, .be-revisar-cuando, .be-revisar-objetivo, .be-revisar-abajo')?.scrollIntoView({ block: irA === LUGAR.registros ? 'start' : 'nearest' });
     setIrA(null);
   }, [irA]);
 
@@ -174,7 +177,10 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     setIrA(LUGAR.registros);
   };
   const marcado = useMemo(() => loMarcado(escrito?.vistos ?? []), [escrito?.vistos]);
-  const falta = useMemo(() => (escrito && pidioRegistrar ? loQueFalta(escrito, { conInforme, objetivo: null, hoy }) : []), [escrito, pidioRegistrar, conInforme, hoy]);
+  const evaluaciones = useSusEvaluaciones(quien, area, escrito?.resultado === 'CHANGE_OBJECTIVE');
+  const susEvaluaciones = evaluaciones.lectura.tipo === 'lista' ? evaluaciones.lectura.valor : null;
+  const queLeFalta = useCallback((e: LoEscrito) => loQueFalta(e, { conInforme, delObjetivo: loQueLeFaltaAlObjetivo(e.objetivo, area, susEvaluaciones), hoy }), [conInforme, area, susEvaluaciones, hoy]);
+  const falta = useMemo(() => (escrito && pidioRegistrar ? queLeFalta(escrito) : []), [escrito, pidioRegistrar, queLeFalta]);
 
   const titulo = `Revisión de ${AREA[area].nombre} de ${ficha.nombre}`;
   const retrato = <IconoDelArea area={area} tamano={20} />;
@@ -198,7 +204,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     if (registrando === 'no') {
       laQuisoAplicar.current = yAplicarla;
       setPidioRegistrar(true);
-      const primero = loQueFalta(escrito, { conInforme, objetivo: null, hoy })[0];
+      const primero = queLeFalta(escrito)[0];
       if (primero) {
         setLado(primero.lugar === LUGAR.registros ? 'mirar' : 'escribir');
         const suyo = escrito.vistos.find((v) => primero.lugar.startsWith(`mesa-${idLocalDe(v)}-`));
@@ -211,7 +217,8 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
       async (e) => {
         // Se baja recién acá: trae el registro entero de los gráficos.
         const instantanea = conInforme ? await import('../../../../../pro/advisees/informe/instantanea').then((m) => m.armarLaInstantanea({ token: quien.token, asesoradoId: quien.id, sesionPerdida: quien.sesionPerdida }, paraGuardar(e, hoy).report, hoy)).catch(() => null) : null;
-        return cuerpoDelRegistro({ ...e, resultado: e.resultado as Resultado }, { area, zona: quien.zona, hoy, conInforme, registros: referenciasMarcadas(candidatas ?? [], e.marcados), objetivo: null, instantanea });
+        const objetivo = e.resultado === 'CHANGE_OBJECTIVE' ? elObjetivoNuevo(e.objetivo, { area, evaluaciones: susEvaluaciones ?? [], porQue: e.porQue, hoy, zona: quien.zona, ahora: new Date().toISOString() }) : null;
+        return cuerpoDelRegistro({ ...e, resultado: e.resultado as Resultado }, { area, zona: quien.zona, hoy, conInforme, registros: referenciasMarcadas(candidatas ?? [], e.marcados), objetivo, instantanea });
       },
       (cuerpo, intento) => mandarLaRevision(quien, area, cuerpo, intento),
     );
@@ -293,7 +300,19 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
             {entraron > 0 ? <p className="be-nota">{entraron === 1 ? 'Sumamos lo que habías marcado para la revisión.' : `Sumamos ${entraron} cosas que habías marcado para la revisión.`}</p> : null}
             {elegidos.length > 0 ? <p className="be-nota">{elegidos.length === 1 ? 'Una de las que marcaste es una pieza del Resumen' : `${elegidos.length} de las que marcaste son piezas del Resumen`} y no entra en la revisión.</p> : null}
             <LoQueViste leido={leido} escrito={escrito} ejercicio={ejercicio} falta={falta} quieto={quieto} activo={activo} alActivar={activar} alCambiar={borrador.cambiar} alSumar={sinMarcar} />
-            <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} rige={leido.estados.find((x) => x.area === area)?.rige ?? null} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar} objetivoNuevo={null} />
+            <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} rige={leido.estados.find((x) => x.area === area)?.rige ?? null} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar}>
+              <ObjetivoNuevo
+                quien={quien}
+                area={area}
+                objetivo={escrito.objetivo}
+                contexto={registros.lectura.tipo === 'lista' ? registros.lectura.valor : null}
+                evaluaciones={evaluaciones}
+                hoy={hoy}
+                falta={falta}
+                quieto={quieto}
+                alCambiar={(cambio) => borrador.cambiar((e) => ({ ...e, objetivo: cambio(e.objetivo) }))}
+              />
+            </LoQueDecidis>
             <div className="be-revisar__pie">
               {descartando === 'pregunta' || descartando === 'va' ? (
                 <div className="be-revisar-pie" role="alertdialog" aria-label="Descartar el borrador">

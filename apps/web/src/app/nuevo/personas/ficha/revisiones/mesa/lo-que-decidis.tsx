@@ -30,7 +30,7 @@ export function LoQueDecidis({
   falta,
   quieto,
   alCambiar,
-  objetivoNuevo,
+  children,
 }: {
   escrito: LoEscrito;
   /** Las de esa área, para decir cada cuánto se acordó antes. */
@@ -42,12 +42,13 @@ export function LoQueDecidis({
   quieto: boolean;
   alCambiar: (cambio: (e: LoEscrito) => LoEscrito) => void;
   /** Lo que se pide al cambiar el objetivo. */
-  objetivoNuevo: ReactNode;
+  children: ReactNode;
 }) {
   const id = useId();
   const queFalta = (lugar: string): string | null => falta.find((f) => f.lugar === lugar)?.texto ?? null;
   const elegir = (resultado: Resultado) => alCambiar((x) => ({ ...x, resultado, cuando: eleccionAlCambiarElResultado(x.cuando, resultado) }));
   const cierra = e.resultado === 'FINALIZE';
+  const conObjetivo = e.resultado === 'CHANGE_OBJECTIVE';
   return (
     <section className="be-revisar__parte" aria-labelledby={`${id}-titulo`}>
       <div className="be-revisar__titulo">
@@ -66,8 +67,8 @@ export function LoQueDecidis({
         {e.resultado ? queHaceElBoton(e.resultado).linea : 'Hasta que la apliques, el plan no cambia.'}
       </p>
       <Error texto={queFalta(LUGAR.resultado)} />
-      {e.resultado === 'CHANGE_OBJECTIVE' ? objetivoNuevo : null}
-      <Campo id={LUGAR.porQue} etiqueta="Por qué" renglones={2} valor={e.porQue} maximo={MAXIMO.porQue} deshabilitado={quieto} error={queFalta(LUGAR.porQue)} alCambiar={(porQue) => alCambiar((x) => ({ ...x, porQue }))} />
+      {conObjetivo ? children : null}
+      <Campo id={LUGAR.porQue} etiqueta="Por qué" renglones={2} valor={e.porQue} maximo={MAXIMO.porQue} deshabilitado={quieto} error={queFalta(LUGAR.porQue)} ayuda={conObjetivo ? 'Queda con la revisión y con el objetivo nuevo.' : null} alCambiar={(porQue) => alCambiar((x) => ({ ...x, porQue }))} />
       <Campo id={LUGAR.sigue} etiqueta={cierra ? 'Con qué se cierra' : 'Qué sigue ahora'} renglones={2} valor={e.sigue} maximo={MAXIMO.sigue} deshabilitado={quieto} error={queFalta(LUGAR.sigue)} alCambiar={(sigue) => alCambiar((x) => ({ ...x, sigue }))} />
       {e.resultado === null || sePregunta(e.resultado) ? <LaProxima cuando={e.cuando} conSinFecha={e.resultado === null || admiteSinFecha(e.resultado)} anteriores={anteriores} rige={rige} hoy={hoy} falta={queFalta(LUGAR.cuando)} quieto={quieto} alElegir={(cuando) => alCambiar((x) => ({ ...x, cuando }))} /> : null}
     </section>
