@@ -66,6 +66,18 @@ const DE_OTRO_LADO: Readonly<Record<string, string>> = {
   'cruce.energia-y-peso': 'Calorías y peso',
 };
 export const nombreDelGrafico = (g: GraficoDelEnfoque): string => (g.kind === 'CUSTOM' ? g.title : (DE_OTRO_LADO[g.chartId] ?? 'Un gráfico'));
+/** El nombre corto: la medida sola, si no es de un ejercicio. */
+export function nombreDeLaMedida(g: GraficoDelEnfoque): string {
+  const suya = bandaDelGrafico(g);
+  return suya && !esDelEjercicio(suya.banda) ? NOMBRE_DE_LA_BANDA[suya.banda] : nombreDelGrafico(g);
+}
+/** Varias medidas en una frase: «Calorías y Peso», «Carga y Repeticiones · Sentadilla». El ejercicio que se repite va una sola vez. */
+export function enQueMedidas(graficos: readonly GraficoDelEnfoque[]): string {
+  const nombres = graficos.map(nombreDeLaMedida);
+  const ejercicio = (n: string): string | null => (n.includes(' · ') ? n.slice(n.indexOf(' · ')) : null);
+  const cortos = nombres.map((n, i) => (ejercicio(n) !== null && nombres.slice(i + 1).some((otro) => ejercicio(otro) === ejercicio(n)) ? n.slice(0, n.indexOf(' · ')) : n));
+  return cortos.length > 1 ? `${cortos.slice(0, -1).join(', ')} y ${cortos.at(-1)}` : (cortos[0] ?? '');
+}
 /** De qué área es un gráfico, para saber si se están juntando dos. */
 export function areaDeUnGrafico(g: GraficoDelEnfoque): string | null {
   const de = g.kind === 'SUGGESTED' ? (graficoSugerido(g.chartId)?.area ?? null) : (g.series[0]?.metricId.split('.')[0]?.toUpperCase() ?? null);

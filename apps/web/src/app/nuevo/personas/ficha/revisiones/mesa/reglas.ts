@@ -73,8 +73,13 @@ export function periodoDeEntrada(revisiones: readonly Pick<RevisionHecha, 'insta
   const minimo = sumarDias(hoy, 1 - DIAS_DE_UNA_REVISION);
   return { desde: comienzo === null || comienzo > hoy ? sumarDias(hoy, -27) : comienzo < minimo ? minimo : comienzo, hasta: hoy };
 }
-/** «del 14 de diciembre a hoy», «del 9 de noviembre al 14 de diciembre». */
-export const elPeriodoEnPalabras = ({ desde, hasta }: Tramo, hoy: string): string => (hasta !== hoy ? (desde === hasta ? `el ${elDiaLargo(desde, hoy)}` : `del ${elDiaLargo(desde, hoy)} al ${elDiaLargo(hasta, hoy)}`) : desde === hoy ? 'de hoy' : `del ${elDiaLargo(desde, hoy)} a hoy`);
+/** «del 14 de diciembre a hoy», «del 9 al 14 de diciembre». */
+export function elPeriodoEnPalabras({ desde, hasta }: Tramo, hoy: string): string {
+  if (hasta === hoy) return desde === hoy ? 'de hoy' : `del ${elDiaLargo(desde, hoy)} a hoy`;
+  if (desde === hasta) return `del ${elDiaLargo(desde, hoy)}`;
+  // Del mismo mes, el mes se dice una sola vez.
+  return `del ${desde.slice(0, 7) === hasta.slice(0, 7) ? Number(desde.slice(8)) : elDiaLargo(desde, hoy)} al ${elDiaLargo(hasta, hoy)}`;
+}
 /** Por qué un período no sirve; `null`, sirve. */
 export function porQueNoEsUnPeriodo({ desde, hasta }: Tramo, hoy: string): string | null {
   if (!desde || !hasta) return 'Elegí las dos fechas.';

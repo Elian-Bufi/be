@@ -104,6 +104,8 @@ export class BorradorDeUnaRevision<M> {
       if (r.porque !== 'sesion' && !antes) this.poner({ lectura: { tipo: 'falla', motivo: r.porque === 'no' ? r.motivo : null } });
       return;
     }
+    // Es lo que ya se ve: rehacerlo sacaría el foco de donde se está escribiendo.
+    if (antes && (r.valor?.version ?? 0) === this.version) return;
     this.tomar(r.valor);
   }
 

@@ -5,63 +5,84 @@
  * decidió y lo que dejó. La otra vista, la bitácora, mira lo mismo por lo que se decidió (`bitacora.tsx`).
  * - **Lo que se mira va en la dirección** (`?area=nutricion&revision=…`): se puede volver, recargar y mandar el enlace.
  * - **Una hecha se aplica en su cajón** (`aplicar.tsx`), y lo que se ve se vuelve a leer sin taparlo.
- * - **Preparar una y presentarla** son otras pantallas: sus caminos están en `caminos.ts`.
+ * - **Preparar una** es una mesa a pantalla entera (`mesa/`), y también va en la dirección. Al registrarla se abre la que quedó.
+ * - **Presentarla** es otra pantalla: sus caminos están en `caminos.ts`.
  */
 import { sumarDias } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
-import { useMemo } from 'react';
-import { Aviso, useAviso } from '../../../piezas/aviso';
+import { useMemo, useState } from 'react';
+import { useBorradoresSinGuardar } from '../../../datos/borradores-de-revisiones';
 import { NoEsta } from '../../../piezas/no-esta';
 import { Segmento } from '../../../piezas/segmento';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { useMirado } from '../../../piezas/usar-mirado';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
-import { hrefDeFicha } from '../rutas';
-import { useFicha, type FichaAbierta } from '../usar-ficha';
+import { useFicha } from '../usar-ficha';
 import { RevisionAbierta } from './abierta';
+import { useAplicar, type Recien } from './aplicar';
 import { LaBitacora } from './bitacora';
-import { paraPreparar } from './caminos';
 import { ElAnio, type FilaDelAnio } from './carril';
-import { ComoSeLee, ConQueEjercicio, EnFrase, Fallas, Ir, QueTiempo, type AlFiltrar } from './comunes';
-import { enFrase, enRevisiones, hrefDeLoQueSeMira, leerLaDireccion, marcaEnPalabras, porUrgencia, type AreaConRevision, type Mirando } from './lectura';
+import { ComoSeLee, ConQueEjercicio, EnFrase, Fallas, QueTiempo, type AlFiltrar } from './comunes';
+import { AREAS_CON_REVISION, enFrase, enRevisiones, hrefDeLoQueSeMira, leerLaDireccion, marcaEnPalabras, porUrgencia, type AreaConRevision, type Mirando } from './lectura';
 import { ListaDeRevisiones, RevisionesQueVienen, SinNinguna } from './lista';
+import { hrefDeLaMesaDeRevision, leerLaMesa, type MirandoLaMesa } from './mesa/direccion';
+import { LaMesa, type Registrada } from './mesa/mesa';
 import { adentro, ejeDe } from './tiempo';
 import { useLoLeido, type LoLeido } from './usar-lo-leido';
 
-const RUTA = hrefDeFicha('', 'revisiones').split('?')[0]!;
 const EN_LA_DIRECCION: EnLaDireccion<Mirando> = { parametro: 'revision', leer: leerLaDireccion, href: hrefDeLoQueSeMira };
+/** Abrir la mesa y cerrarla. */
+const LA_MESA: EnLaDireccion<MirandoLaMesa> = { parametro: 'preparar', leer: leerLaMesa, href: (m, area) => hrefDeLaMesaDeRevision({ ...m, preparar: AREAS_CON_REVISION.find((a) => a === area) ?? null }) };
+/** Con la mesa abierta, lo que se mira adentro: sigue abierta. */
+const EN_LA_MESA: EnLaDireccion<MirandoLaMesa> = { ...LA_MESA, href: (m) => hrefDeLaMesaDeRevision(m) };
 /** Lo que se deja a la derecha de la próxima acordada, o de hoy: que su marca no quede contra el borde. */
 const AIRE = 9;
 
 export function Revisiones() {
   const ficha = useFicha();
-  const { filtros: mirando, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_LA_DIRECCION, useSearchParams());
+  const parametros = useSearchParams();
+  const { filtros: mirando, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_LA_DIRECCION, parametros);
+  const mesa = useEnLaDireccion(LA_MESA, parametros);
+  const { filtros: mirandoLaMesa, filtrar: mirarEnLaMesa } = useEnLaDireccion(EN_LA_MESA, parametros);
   const leido = useLoLeido(ficha, mirando);
-  const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA);
-  const alAplicar = (texto: string) => {
-    avisar({ texto });
+  useBorradoresSinGuardar(ficha.id);
+  /** La que se acaba de registrar o de aplicar, con lo que pasó. Recién registrada, todavía no está entre las leídas. */
+  const [recien, setRecien] = useState<Recien | null>(null);
+  const alAplicar = (id: string, dice: string) => {
+    setRecien({ id, dice, porQueNo: null });
+    leido.releerEnSilencio();
+    ficha.releer();
+  };
+  const { aplicar } = useAplicar(leido.quien, alAplicar);
+  const alRegistrar = async ({ id, area, yAplicarla }: Registrada) => {
+    setRecien({ id, dice: yAplicarla ? null : 'Quedó registrada.', porQueNo: null });
+    mirarEnLaMesa((m) => ({ ...m, preparar: null, revision: id }));
+    const no = yAplicarla ? await aplicar(area, id) : null;
+    if (no) setRecien({ id, dice: 'Quedó registrada.', porQueNo: no });
+    // Aplicada, ya se está volviendo a leer.
+    if (yAplicarla && !no) return;
     leido.releerEnSilencio();
     ficha.releer();
   };
   if (leido.areas.length === 0) return <p className="be-vacio">Las revisiones son de Nutrición y de Entrenamiento: de esta persona no ves ninguna de las dos.</p>;
-  const deAdentro = { leido, mirando, alAbrir: abrir, alFiltrar: filtrar };
+  const deAdentro = { leido, mirando, alAbrir: abrir, alPreparar: mesa.abrir, alFiltrar: filtrar };
   const laAbierta = abierto ? (leido.todas.find((r) => r.id === abierto) ?? null) : null;
   return (
     <div className="be-rev">
       <Fallas leido={leido} />
-      {leido.pidiendo ? <RevisionesQueVienen /> : mirando.vista === 'bitacora' ? <LaBitacora {...deAdentro} /> : <LasRevisiones ficha={ficha} abierta={laAbierta?.id ?? null} {...deAdentro} />}
+      {leido.pidiendo ? <RevisionesQueVienen /> : mirando.vista === 'bitacora' ? <LaBitacora {...deAdentro} /> : <LasRevisiones abierta={laAbierta?.id ?? null} {...deAdentro} />}
       {laAbierta ? (
-        <RevisionAbierta leido={leido} revision={laAbierta} identidadId={ficha.identidadId} alPasar={abrir} alAplicar={alAplicar} alCerrar={cerrar} />
-      ) : abierto && !leido.pidiendo ? (
+        <RevisionAbierta leido={leido} revision={laAbierta} identidadId={ficha.identidadId} recien={recien?.id === laAbierta.id ? recien : null} alPasar={abrir} alPreparar={mesa.abrir} alAplicar={alAplicar} alCerrar={cerrar} />
+      ) : abierto && !leido.pidiendo && abierto !== recien?.id ? (
         <NoEsta que="esa revisión" puedeSer="de un área que hoy no ves" todos={hrefDeLoQueSeMira({ ...mirando, area: null })} enFemenino reintentar={leido.fallas[0]?.reintentar ?? null} alCerrar={cerrar} />
       ) : null}
-      <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
+      {mirandoLaMesa.preparar ? <LaMesa key={mirandoLaMesa.preparar} ficha={ficha} leido={leido} area={mirandoLaMesa.preparar} mirando={mirandoLaMesa} alMirar={mirarEnLaMesa} alCerrar={mesa.cerrar} alRegistrar={(r) => void alRegistrar(r)} /> : null}
     </div>
   );
 }
 
-function LasRevisiones({ ficha, leido, mirando, abierta, alAbrir, alFiltrar }: { ficha: FichaAbierta; leido: LoLeido; mirando: Mirando; abierta: string | null; alAbrir: (id: string) => void; alFiltrar: AlFiltrar }) {
+function LasRevisiones({ leido, mirando, abierta, alAbrir, alPreparar, alFiltrar }: { leido: LoLeido; mirando: Mirando; abierta: string | null; alAbrir: (id: string) => void; alPreparar: (area: AreaConRevision) => void; alFiltrar: AlFiltrar }) {
   const { hoy, tramo, todas, seguimientos, estados } = leido;
   const area = mirando.area && leido.areas.includes(mirando.area) ? mirando.area : null;
   const deEseTiempo = useMemo(() => todas.filter((r) => adentro(tramo, r.dia)), [todas, tramo]);
@@ -105,7 +126,9 @@ function LasRevisiones({ ficha, leido, mirando, abierta, alAbrir, alFiltrar }: {
                   Aplicar la de {nombre}
                 </button>
               ) : (
-                <Ir key={e.area} a={paraPreparar(ficha.id, e.area)} texto={`Revisar ${nombre}`} className={clase} />
+                <button key={e.area} type="button" className={clase} aria-haspopup="dialog" onClick={() => alPreparar(e.area)}>
+                  Revisar {nombre}
+                </button>
               );
             })}
         </div>

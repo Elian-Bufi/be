@@ -28,8 +28,15 @@ export const enLosContratos = (area: AreaConRevision): AreaQueSeRevisa => AREA[a
 /** Por qué no se aplicó: una causa que se conoce, con su salida, o un corte. */
 export type PorQueNoSeAplico = NoSeAplica | { readonly fallo: string };
 
-/** `alAplicar` recibe lo que pasó, ya dicho. Si dejó un borrador del plan, además se abre. */
-export function useAplicar(quien: DeQuien, area: AreaConRevision, alAplicar: (texto: string) => void) {
+/** La que se acaba de registrar o de aplicar. Mientras no hay nada que decir (`dice` en nulo), se está aplicando. */
+export interface Recien {
+  readonly id: string;
+  readonly dice: string | null;
+  readonly porQueNo: PorQueNoSeAplico | null;
+}
+
+/** `alAplicar` recibe cuál y lo que pasó, ya dicho. Si dejó un borrador del plan, además se abre. */
+export function useAplicar(quien: DeQuien, alAplicar: (id: string, texto: string) => void) {
   const { guardando, guardar } = useGuardar();
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
@@ -38,8 +45,9 @@ export function useAplicar(quien: DeQuien, area: AreaConRevision, alAplicar: (te
   const [yendo, setYendo] = useState(false);
   const [porQueNo, setPorQueNo] = useState<PorQueNoSeAplico | null>(null);
   /** `null` si se aplicó. */
-  const aplicar = async (id: string, sobreElBorrador = false): Promise<PorQueNoSeAplico | null> => {
+  const aplicar = async (area: AreaConRevision, id: string, sobreElBorrador = false): Promise<PorQueNoSeAplico | null> => {
     setPorQueNo(null);
+    setYendo(false);
     const r = await guardar(() => aplicarLaRevision(quien.token, area, id, sobreElBorrador));
     if (quien.sesionPerdida(r)) return null;
     if (!r.ok) {
@@ -51,25 +59,31 @@ export function useAplicar(quien: DeQuien, area: AreaConRevision, alAplicar: (te
     const borrador = hecha.createdPlanId;
     setYendo(true);
     if (borrador && sigueAca()) antesDeSalir(() => router.push(paraSeguirElBorrador(quien.id, area, borrador)));
-    alAplicar(textoDeLaAplicacion(enLosContratos(area), hecha));
+    alAplicar(id, textoDeLaAplicacion(enLosContratos(area), hecha));
     return null;
   };
   return { aplicar, aplicando: guardando || yendo, porQueNo };
 }
 
-/** `children`, lo otro que se puede hacer con ella, al lado del botón. */
-export function AplicarLa({ quien, area, revisionId, resultado, alAplicar, alActualizar, children }: { quien: DeQuien; area: AreaConRevision; revisionId: string; resultado: Resultado; alAplicar: (texto: string) => void; alActualizar: () => void; children?: ReactNode }) {
-  const { aplicar, aplicando, porQueNo } = useAplicar(quien, area, alAplicar);
+/** `noSePudo`, por qué no se aplicó al registrarla. `children`, lo otro que se puede hacer con ella, al lado del botón. */
+export function AplicarLa({ quien, area, revisionId, resultado, noSePudo, alAplicar, alActualizar, children }: { quien: DeQuien; area: AreaConRevision; revisionId: string; resultado: Resultado; noSePudo: PorQueNoSeAplico | null; alAplicar: (id: string, texto: string) => void; alActualizar: () => void; children?: ReactNode }) {
+  const { aplicar, aplicando, porQueNo: deAca } = useAplicar(quien, alAplicar);
+  const [toco, setToco] = useState(false);
+  const porQueNo = toco ? deAca : noSePudo;
   const [preguntando, setPreguntando] = useState(false);
   const { boton, linea } = queHaceElBoton(resultado);
-  const alTocar = () => (resultado === 'FINALIZE' && !preguntando ? setPreguntando(true) : void aplicar(revisionId));
+  const alTocar = (sobreElBorrador = false) => {
+    if (resultado === 'FINALIZE' && !preguntando) return setPreguntando(true);
+    setToco(true);
+    void aplicar(area, revisionId, sobreElBorrador);
+  };
   return (
     <>
       <p>
         <strong>Falta aplicarla.</strong> {preguntando ? `Se cierra el seguimiento de ${AREA[area].nombre} y el plan deja de regir. La historia queda; si más adelante activás un plan, empieza otro.` : linea}
       </p>
       <div className="be-rev-falta__botones">
-        <button type="button" className="be-boton" {...siNoEspera(aplicando, alTocar)}>
+        <button type="button" className="be-boton" {...siNoEspera(aplicando, () => alTocar())}>
           {aplicando ? COPY_APLICAR.aplicando : preguntando ? 'Sí, cerrarlo' : boton}
         </button>
         {preguntando ? (
@@ -80,7 +94,7 @@ export function AplicarLa({ quien, area, revisionId, resultado, alAplicar, alAct
           children
         )}
       </div>
-      {porQueNo ? <NoSePudo quien={quien} area={area} porQueNo={porQueNo} aplicando={aplicando} alUsarElBorrador={() => void aplicar(revisionId, true)} alActualizar={alActualizar} /> : null}
+      {porQueNo ? <NoSePudo quien={quien} area={area} porQueNo={porQueNo} aplicando={aplicando} alUsarElBorrador={() => alTocar(true)} alActualizar={alActualizar} /> : null}
     </>
   );
 }

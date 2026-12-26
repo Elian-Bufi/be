@@ -1,0 +1,350 @@
+'use client';
+
+/**
+ * Lo que se vio, de a una cosa: su dibujo con el tramo marcado, qué pasó y cómo se lo cuenta a la persona. Es lo que después lee en el
+ * informe y en la presentación.
+ * - **Una abierta y las demás en un renglón:** se escribe una por vez, y se ve cuántas van.
+ * - **Sacar una se puede deshacer** por diez segundos: vuelve a su lugar, con lo escrito.
+ * - **La que venía con dos tomas o con dos fotos se conserva** y se le puede cambiar lo escrito.
+ */
+import { diasEntreFechas, LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO, LARGO_DEL_NOMBRE_DE_LA_SENAL, LARGO_DEL_TITULO_DEL_HALLAZGO, MAXIMO_DE_GRAFICOS_ALINEADOS, MAXIMO_DE_SENALES_POR_HALLAZGO, sumarDias, type GraficoDelEnfoque, type Senal } from '@be/domain';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
+import { Icono } from '../../../../../../components/icono';
+import { cruzaAreas, idLocalDe, PISTA_DE_AREAS_CRUZADAS, SEGUNDOS_PARA_DESHACER } from '../../../../../pro/advisees/informe/armado-reglas';
+import { Campo } from '../../../../piezas/campo';
+import { Desplegable } from '../../../../piezas/desplegable';
+import { siNoEspera } from '../../../../piezas/si-no-espera';
+import { conVariables } from '../../../../piezas/variables';
+import { Dibujo } from '../dibujo';
+import type { EjercicioQueSeMira } from '../series';
+import { bandaDe, delAl, ejeDe } from '../tiempo';
+import type { LoLeido } from '../usar-lo-leido';
+import { areaDeUnGrafico, bandaDelGrafico, enQueMedidas, esDelEjercicio, graficoDeLaBanda, lasBandas, NOMBRE_DE_LA_BANDA, nombreDeLaMedida, QUE_COMIDAS, TONO_DE_LA_BANDA, type Banda } from './bandas';
+import { dibujoDe } from './dibujos';
+import { cambiarVisto, claveDelGrafico, conGraficos, conSenales, deCuando, HASTA_CUANTOS, laSenal, lasLetrasDe, losDiasDe, losGraficosDe, LUGAR, lugarDelVisto, moverVisto, reponerVisto, sacarVisto, type LoEscrito, type LoQueFalta, type Visto } from './reglas';
+import { useLaBanda } from './usar-la-banda';
+
+export function LoQueViste({
+  leido,
+  escrito,
+  ejercicio,
+  falta,
+  quieto,
+  activo,
+  alActivar,
+  alCambiar,
+  alSumar,
+}: {
+  leido: LoLeido;
+  escrito: LoEscrito;
+  /** El que se está mirando: con él se suma otra medida. */
+  ejercicio: EjercicioQueSeMira | null;
+  /** Lo que falta, después de querer registrarla. */
+  falta: readonly LoQueFalta[];
+  /** Se está registrando: se lee y no se cambia. */
+  quieto: boolean;
+  activo: string | null;
+  alActivar: (id: string | null) => void;
+  alCambiar: (cambio: (e: LoEscrito) => LoEscrito) => void;
+  /** Una sin marcar nada, con lo que se está mirando. */
+  alSumar: () => void;
+}) {
+  const [sacada, setSacada] = useState<{ readonly visto: Visto; readonly donde: number } | null>(null);
+  useEffect(() => {
+    if (!sacada) return;
+    const t = setTimeout(() => setSacada(null), SEGUNDOS_PARA_DESHACER * 1000);
+    return () => clearTimeout(t);
+  }, [sacada]);
+  const { vistos } = escrito;
+  const lleno = vistos.length >= HASTA_CUANTOS;
+  const sinNada = falta.find((f) => f.lugar === LUGAR.vistos);
+  return (
+    <section className="be-revisar__parte" aria-labelledby={LUGAR.vistos}>
+      <div className="be-revisar__titulo">
+        <h3 id={LUGAR.vistos} tabIndex={-1}>
+          Lo que viste
+        </h3>
+        {vistos.length > 0 ? (
+          <span className="be-nota">
+            {vistos.length} de {HASTA_CUANTOS}
+          </span>
+        ) : null}
+      </div>
+      {sinNada ? (
+        <p className="be-campo__error" role="alert">
+          <Icono nombre="aviso" tamano={15} />
+          {sinNada.texto}
+        </p>
+      ) : null}
+      {vistos.length > 0 ? (
+        <ol className="be-revisar-vistos">
+          {vistos.map((v, i) => {
+            const id = idLocalDe(v);
+            const letras = lasLetrasDe(vistos, i);
+            return id === activo ? (
+              <li key={id}>
+                <Abierto
+                  leido={leido}
+                  escrito={escrito}
+                  visto={v}
+                  letras={letras}
+                  ejercicio={ejercicio}
+                  falta={falta}
+                  quieto={quieto}
+                  alCambiar={(cambio) => alCambiar((e) => cambiarVisto(e, id, cambio))}
+                  alMover={vistos.length > 1 ? (paso) => alCambiar((e) => moverVisto(e, id, paso)) : null}
+                  esLaPrimera={i === 0}
+                  esLaUltima={i === vistos.length - 1}
+                  alSacar={() => {
+                    setSacada({ visto: v, donde: i });
+                    alCambiar((e) => sacarVisto(e, id));
+                    alActivar(null);
+                  }}
+                />
+              </li>
+            ) : (
+              <li key={id}>
+                <button type="button" className="be-revisar-visto be-revisar-visto--cerrado" data-falta={falta.some((f) => f.lugar.startsWith(`mesa-${id}`)) ? '' : undefined} onClick={() => alActivar(id)}>
+                  <Letras de={letras} numero={i + 1} />
+                  <span>
+                    <strong>{v.title.trim() || 'Falta qué viste'}</strong>
+                    <small>{[enQue(v), deCuando(v, leido.hoy)].filter(Boolean).join(', ')}</small>
+                  </span>
+                  <Icono nombre="abajo" tamano={18} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="be-nota">Arrastrá sobre un tramo de los gráficos y contá lo que viste ahí, o empezá sin marcar nada.</p>
+      )}
+      {sacada ? (
+        <p className="be-revisar__deshacer" role="status">
+          Sacaste {sacada.visto.title.trim() ? `«${sacada.visto.title.trim()}»` : 'una'}.
+          <button
+            type="button"
+            className="be-boton be-boton--secundario be-boton--compacto"
+            {...siNoEspera(quieto || lleno, () => {
+              alCambiar((e) => reponerVisto(e, sacada.visto, sacada.donde));
+              alActivar(idLocalDe(sacada.visto));
+              setSacada(null);
+            })}
+          >
+            Deshacer
+          </button>
+        </p>
+      ) : null}
+      {lleno ? (
+        <p className="be-nota">Entran hasta {HASTA_CUANTOS}: para sumar otra, sacá una.</p>
+      ) : (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-revisar__sumar" {...siNoEspera(quieto, alSumar)}>
+          <Icono nombre="mas" tamano={18} />
+          {vistos.length === 0 ? 'Empezar sin marcar' : 'Sumar otra'}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** En qué se vio: «Calorías y Peso», «Dos tomas», «Dos fotos». */
+const enQue = (v: Visto): string => {
+  if (v.evidence?.kind === 'FIGURE') return 'Dos tomas';
+  if (v.evidence?.kind === 'PHOTOS') return 'Dos fotos';
+  return enQueMedidas(losGraficosDe(v)) || 'Sin dónde mirar';
+};
+const Letras = ({ de, numero }: { de: readonly string[]; numero: number }) => (
+  <span className="be-revisar-letras" aria-hidden="true">
+    {de.length > 0 ? de.map((l) => <i key={l} className="be-revisar-letra">{l}</i>) : <i className="be-revisar-letra be-revisar-letra--sin-tramo">{numero}</i>}
+  </span>
+);
+
+function Abierto({
+  leido,
+  escrito,
+  visto: v,
+  letras,
+  ejercicio,
+  falta,
+  quieto,
+  alCambiar,
+  alMover,
+  esLaPrimera,
+  esLaUltima,
+  alSacar,
+}: {
+  leido: LoLeido;
+  escrito: LoEscrito;
+  visto: Visto;
+  letras: readonly string[];
+  ejercicio: EjercicioQueSeMira | null;
+  falta: readonly LoQueFalta[];
+  quieto: boolean;
+  alCambiar: (cambio: (v: Visto) => Visto) => void;
+  alMover: ((paso: -1 | 1) => void) | null;
+  esLaPrimera: boolean;
+  esLaUltima: boolean;
+  alSacar: () => void;
+}) {
+  const id = idLocalDe(v);
+  const ajuste = useId();
+  const [ajustando, setAjustando] = useState(false);
+  const graficos = losGraficosDe(v);
+  const queFalta = (cual: 'titulo' | 'explicacion'): string | null => falta.find((f) => f.lugar === lugarDelVisto(id, cual))?.texto ?? null;
+  return (
+    <article className="be-revisar-visto" aria-label={v.title.trim() || 'Lo que viste'}>
+      <header>
+        <Letras de={letras} numero={escrito.vistos.indexOf(v) + 1} />
+        <p>
+          <strong>{enQue(v)}</strong>
+          <small>{deCuando(v, leido.hoy)}</small>
+        </p>
+        {alMover ? (
+          <>
+            <button type="button" className="be-redondo" aria-label="Subirla" {...siNoEspera(quieto || esLaPrimera, () => alMover(-1))}>
+              <Icono nombre="arriba" tamano={18} />
+            </button>
+            <button type="button" className="be-redondo" aria-label="Bajarla" {...siNoEspera(quieto || esLaUltima, () => alMover(1))}>
+              <Icono nombre="abajo" tamano={18} />
+            </button>
+          </>
+        ) : null}
+        <button type="button" className="be-redondo" aria-label="Sacarla" {...siNoEspera(quieto, alSacar)}>
+          <Icono nombre="cerrar" tamano={18} />
+        </button>
+      </header>
+      {graficos.map((g) => (
+        <Mini key={claveDelGrafico(g)} leido={leido} visto={v} grafico={g} letras={letras} conNombre={graficos.length > 1} />
+      ))}
+      {cruzaAreas(graficos.map(areaDeUnGrafico)) ? <p className="be-nota">{PISTA_DE_AREAS_CRUZADAS}</p> : null}
+      <Campo id={lugarDelVisto(id, 'titulo')} etiqueta="Qué viste" valor={v.title} maximo={LARGO_DEL_TITULO_DEL_HALLAZGO} deshabilitado={quieto} error={queFalta('titulo')} alCambiar={(title) => alCambiar((x) => ({ ...x, title }))} />
+      <Campo
+        id={lugarDelVisto(id, 'explicacion')}
+        etiqueta="Cómo se lo contás"
+        ayuda={v.explanation ? null : 'Lo lee en el informe y en la presentación.'}
+        renglones={3}
+        valor={v.explanation}
+        maximo={LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO}
+        deshabilitado={quieto}
+        error={queFalta('explicacion')}
+        alCambiar={(explanation) => alCambiar((x) => ({ ...x, explanation }))}
+      />
+      {v.evidence?.kind === 'CHARTS' ? (
+        <>
+          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" aria-expanded={ajustando} aria-controls={ajuste} onClick={() => setAjustando(!ajustando)}>
+            {ajustando ? 'Listo' : 'Cambiar los días o las medidas'}
+          </button>
+          <div id={ajuste} className="be-revisar-ajuste" hidden={!ajustando}>
+            {ajustando ? <Ajuste leido={leido} escrito={escrito} visto={v} letras={letras} ejercicio={ejercicio} quieto={quieto} alCambiar={alCambiar} /> : null}
+          </div>
+        </>
+      ) : null}
+    </article>
+  );
+}
+
+/** El dibujo chico de una medida, con lo marcado. De una que la mesa no dibuja, su nombre: en el informe va entera. */
+function Mini({ leido, visto: v, grafico, letras, conNombre }: { leido: LoLeido; visto: Visto; grafico: GraficoDelEnfoque; letras: readonly string[]; conNombre: boolean }) {
+  const suya = bandaDelGrafico(grafico);
+  const ejercicio = useMemo(() => {
+    if (!suya?.ejercicio) return null;
+    const unidad = grafico.kind === 'CUSTOM' && grafico.series[0]?.unit === 'lb' ? 'lb' : 'kg';
+    return leido.ejercicios.find((e) => e.clave === suya.ejercicio) ?? ({ clave: suya.ejercicio, unidad } as const);
+  }, [suya?.ejercicio, leido.ejercicios, grafico]);
+  const lectura = useLaBanda(leido, suya?.banda ?? null, ejercicio);
+  const nombre = nombreDeLaMedida(grafico);
+  if (v.evidence?.kind !== 'CHARTS') return null;
+  if (!suya || lectura.tipo === 'no-se-ve' || lectura.tipo === 'falla') return <p className="be-nota">{lectura.tipo === 'falla' ? `No se pudo leer ${nombre}.` : suya ? `${nombre} es de un área que hoy no ves.` : `${nombre}: se dibuja en el informe.`}</p>;
+  const { start: desde, end: hasta } = v.evidence.period;
+  const eje = ejeDe({ desde: sumarDias(desde, -Math.max(2, Math.ceil((14 - diasEntreFechas(desde, hasta)) / 2))), hasta });
+  return (
+    <div className="be-revisar-visto__mini" data-tono={TONO_DE_LA_BANDA[suya.banda]}>
+      {conNombre ? <small className="be-nota">{nombre}</small> : null}
+      {lectura.tipo === 'espera' ? (
+        <span className="be-espera" aria-hidden="true" />
+      ) : (
+        <Dibujo {...dibujoDe(lectura.datos, eje, leido.hoy)} tono={TONO_DE_LA_BANDA[suya.banda]} conPuntos={lectura.datos.tipo === 'linea'}>
+          {v.signals.map((s, i) => {
+            const dias = losDiasDe(s);
+            const lugar = dias && bandaDe(eje, dias.desde, dias.hasta);
+            return lugar ? (
+              <b key={i} className="be-revisar-banda__marcado" data-activo="" style={conVariables({ '--de': lugar.de, '--a': lugar.a })}>
+                <i className="be-revisar-letra">{letras[i]}</i>
+              </b>
+            ) : null;
+          })}
+        </Dibujo>
+      )}
+    </div>
+  );
+}
+
+/** Los tramos, con su nombre y sus días, y las medidas que se muestran juntas. */
+function Ajuste({ leido, escrito, visto: v, letras, ejercicio, quieto, alCambiar }: { leido: LoLeido; escrito: LoEscrito; visto: Visto; letras: readonly string[]; ejercicio: EjercicioQueSeMira | null; quieto: boolean; alCambiar: (cambio: (v: Visto) => Visto) => void }) {
+  const id = useId();
+  const { hoy } = leido;
+  const graficos = losGraficosDe(v);
+  const conLasSenales = (senales: readonly Senal[]) => alCambiar((x) => conSenales(x, escrito.periodo, senales));
+  const cambiarla = (i: number, s: Senal) => conLasSenales(v.signals.map((x, n) => (n === i ? s : x)));
+  const deLasBandas = new Set(graficos.flatMap((g) => bandaDelGrafico(g)?.banda ?? []));
+  const otras = [...lasBandas('nutricion', 'kcal', { conPeso: leido.verAntropometria, conEjercicio: false }), ...QUE_COMIDAS.slice(2).map((c) => lasBandas('nutricion', c.valor, { conPeso: false, conEjercicio: false })[0] as Banda), ...lasBandas('entrenamiento', 'kcal', { conPeso: false, conEjercicio: ejercicio !== null })].filter(
+    (b) => !deLasBandas.has(b) && (esDelEjercicio(b) ? leido.areas.includes('entrenamiento') : b === 'peso' || leido.areas.includes('nutricion')),
+  );
+  return (
+    <>
+      {v.signals.map((s, i) => {
+        const dias = losDiasDe(s);
+        return (
+          <fieldset key={i} className="be-revisar-ajuste__tramo">
+            <legend className="visualmente-oculto">El tramo {letras[i]}</legend>
+            <Campo etiqueta={`Nombre del tramo ${letras[i]}`} opcional valor={s.label ?? ''} maximo={LARGO_DEL_NOMBRE_DE_LA_SENAL} deshabilitado={quieto} alCambiar={(t) => cambiarla(i, { ...s, label: t === '' ? null : t })} />
+            {dias ? (
+              <div className="be-revisar-ajuste__dias">
+                <CampoDeFecha id={`${id}-${i}-desde`} etiqueta="Desde" value={dias.desde} hoy={hoy} max={hoy} onChange={(desde) => (desde ? cambiarla(i, laSenal({ desde, hasta: desde > dias.hasta ? desde : dias.hasta }, s.label)) : undefined)} />
+                <CampoDeFecha id={`${id}-${i}-hasta`} etiqueta="Hasta" value={dias.hasta} hoy={hoy} max={hoy} onChange={(hasta) => (hasta ? cambiarla(i, laSenal({ desde: hasta < dias.desde ? hasta : dias.desde, hasta }, s.label)) : undefined)} />
+              </div>
+            ) : null}
+            <button type="button" className="be-boton be-boton--quieto be-boton--compacto" {...siNoEspera(quieto, () => conLasSenales(v.signals.filter((_s, n) => n !== i)))}>
+              Sacar el tramo {letras[i]}
+            </button>
+          </fieldset>
+        );
+      })}
+      {v.signals.length < MAXIMO_DE_SENALES_POR_HALLAZGO ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(quieto, () => conLasSenales([...v.signals, laSenal({ desde: escrito.periodo.desde > sumarDias(escrito.periodo.hasta, -6) ? escrito.periodo.desde : sumarDias(escrito.periodo.hasta, -6), hasta: escrito.periodo.hasta })]))}>
+          {v.signals.length === 0 ? 'Marcar un tramo' : 'Marcar otro tramo'}
+        </button>
+      ) : null}
+      {graficos.length > 1 ? (
+        <ul className="be-revisar-ajuste__medidas">
+          {graficos.map((g) => {
+            const nombre = nombreDeLaMedida(g);
+            return (
+              <li key={claveDelGrafico(g)}>
+                {nombre}
+                <button type="button" className="be-redondo" aria-label={`Sacar ${nombre}`} {...siNoEspera(quieto, () => alCambiar((x) => conGraficos(x, graficos.filter((otro) => otro !== g))))}>
+                  <Icono nombre="cerrar" tamano={15} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && otras.length > 0 ? (
+        <Desplegable
+          etiqueta="Sumar otra medida al lado"
+          valor={null}
+          sinElegir="Sumar otra medida al lado"
+          deshabilitado={quieto}
+          opciones={otras.map((b) => ({ valor: b, texto: NOMBRE_DE_LA_BANDA[b], ...(esDelEjercicio(b) && ejercicio ? { detalle: ejercicio.nombre } : {}) }))}
+          alElegir={(b) => {
+            const g = graficoDeLaBanda(b, ejercicio);
+            if (g) alCambiar((x) => conGraficos(x, [...graficos, g]));
+          }}
+        />
+      ) : null}
+      <p className="be-nota">El gráfico muestra {v.evidence?.kind === 'CHARTS' ? delAl(v.evidence.period.start, v.evidence.period.end, hoy) : ''}.</p>
+    </>
+  );
+}

@@ -161,6 +161,12 @@ test('cada banda tiene su gráfico y del gráfico se vuelve a la banda', () => {
   assert.equal(B.graficoDeLaBanda('carga', null), null);
   assert.equal(B.graficoDeLaBanda('carga', { ...SENTADILLA, nombre: 'x'.repeat(90) }).title.length, D.LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO);
   assert.equal(B.bandaDelGrafico({ kind: 'SUGGESTED', chartId: 'entrenamiento.fuerza-estimada', exercise: null, bodyMetric: null }), null);
+  // El ejercicio que se repite, una sola vez.
+  const REPETICIONES = B.graficoDeLaBanda('repeticiones', SENTADILLA);
+  assert.equal(B.enQueMedidas([CARGA]), `Carga · ${SENTADILLA.nombre}`);
+  assert.equal(B.enQueMedidas([CARGA, REPETICIONES]), `Carga y Repeticiones · ${SENTADILLA.nombre}`);
+  assert.equal(B.enQueMedidas([KCAL, CARGA, REPETICIONES]), `Calorías, Carga y Repeticiones · ${SENTADILLA.nombre}`);
+  assert.equal(B.enQueMedidas([]), '');
 });
 
 test('todo gráfico sugerido que BE conoce tiene su nombre', () => {

@@ -53,6 +53,7 @@ export function Ventana({
   retrato = null,
   bajada = null,
   ancho = 'media',
+  className,
   enviando = false,
   sinGuardar = null,
   enDuda = false,
@@ -69,6 +70,8 @@ export function Ventana({
   /** Un renglón debajo del título. */
   bajada?: ReactNode;
   ancho?: 'chica' | 'media' | 'grande' | 'cajon';
+  /** Para la que se dibuja de otra manera (la mesa de una revisión, a pantalla entera). */
+  className?: string;
   /** Con un envío en curso no se cierra. */
   enviando?: boolean;
   /** Lo escrito que se perdería al cerrar, con su nombre: «la plantilla nueva». `null`: nada. */
@@ -140,7 +143,7 @@ export function Ventana({
   return (
     <dialog
       ref={cuadro}
-      className={`be-ventana be-ventana--${ancho}`}
+      className={`be-ventana be-ventana--${ancho}${className ? ` ${className}` : ''}`}
       aria-labelledby={`${id}-titulo`}
       onCancel={(e) => {
         e.preventDefault();

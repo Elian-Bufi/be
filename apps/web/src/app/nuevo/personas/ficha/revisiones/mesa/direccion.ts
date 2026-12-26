@@ -28,7 +28,8 @@ export const leerLaMesa = (p: { readonly get: (nombre: string) => string | null 
   revision: null,
 });
 export function hrefDeLaMesaDeRevision({ pagina, preparar, ve, comidas, cuanto, revision }: MirandoLaMesa): string {
-  const href = hrefDeLoQueSeMira(pagina, preparar ? null : revision);
+  // La mesa mira siempre lo último, aunque en la página se estuviera mirando otro año.
+  const href = hrefDeLoQueSeMira(preparar ? { ...pagina, tramo: 0 } : pagina, preparar ? null : revision);
   if (!preparar) return href;
   const q = new URLSearchParams({ preparar, ...(ve && ve !== preparar ? { ve } : {}), ...(comidas !== 'kcal' ? { comidas } : {}), ...(cuanto ? { cuanto } : {}) });
   return `${href}&${q}`;

@@ -1,0 +1,840 @@
+/*
+ * La mesa donde se prepara una revisión. Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ *
+ * Las dos mitades se corren por separado y cada una llega hasta abajo. Sobre el tiempo, los lugares van en variables de 0 a 100, como en
+ * `revisiones.css`; en ámbar va siempre lo que se marcó, y lo que se revisa va iluminado.
+ */
+.be-revisar-ventana.be-ventana {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--fondo);
+  --be-rev-periodo: var(--aviso-borde);
+}
+
+.be-revisar-ventana.be-ventana > .be-ventana__cabeza {
+  align-items: center;
+  padding: 0.75rem 1.25rem 0.75rem 1.75rem;
+}
+
+.be-revisar-ventana.be-ventana > .be-ventana__cabeza > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 1.25rem;
+}
+
+.be-revisar-ventana.be-ventana > .be-ventana__cabeza .be-nota > button {
+  margin-inline-start: 0.5rem;
+}
+
+.be-revisar-ventana.be-ventana > .be-ventana__cuerpo {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
+}
+
+.be-revisar {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+}
+
+/* Solo hace falta donde no entran las dos mitades. */
+.be-revisar > .be-revisar__lados {
+  display: none;
+}
+
+.be-revisar__mira,
+.be-revisar__escribe {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.be-revisar__mira {
+  padding: 0.25rem 1.75rem 2rem;
+}
+
+.be-revisar__escribe {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem 1.5rem 0;
+  border-inline-start: 1px solid var(--borde);
+  border-top: 1px solid var(--borde);
+  border-start-start-radius: 1.5rem;
+  background: var(--superficie);
+}
+
+.be-revisar__espera {
+  height: 24rem;
+  border-radius: 1rem;
+}
+
+/* ─── Lo que se mira ──────────────────────────────────────────────────────────────────────────────────────────── */
+.be-revisar__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+}
+
+.be-revisar__cuanto {
+  margin-inline-start: auto;
+}
+
+.be-revisar__cuanto > .be-segmento__opcion {
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.be-revisar__ejercicio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-revisar__ejercicio > .be-foto {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+}
+
+.be-revisar__ejercicio > .be-desplegable {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Su lugar está siempre: lo que dice cambia al pasar por los dibujos, y nada se corre. */
+.be-revisar__lee {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+}
+
+.be-revisar__lee > p {
+  min-width: 0;
+}
+
+.be-revisar__lee[data-elegido] > p {
+  color: var(--texto);
+}
+
+/* ─── Las bandas ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-revisar-banda {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  border-top: 1px solid var(--borde);
+}
+
+.be-revisar-banda:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-revisar-banda__nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.625rem 0.875rem 0.625rem 0;
+}
+
+.be-revisar-banda__nombre > strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-revisar-banda__nombre > strong::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-revisar-banda__numero {
+  font: 400 1.625rem/1.875rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-revisar-banda__numero > small {
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-revisar-banda__nombre > .be-nota {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-revisar-banda__dibujo {
+  position: relative;
+  min-width: 0;
+  min-height: 6.25rem;
+}
+
+.be-revisar-banda__dibujo--se-marca {
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.be-revisar-banda__dibujo--se-marca:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -1px;
+}
+
+.be-revisar-banda__dibujo > .be-rev-lineas {
+  inset-block-start: 0;
+}
+
+/* Lo que mide algo comparte la misma altura: el trazo, lo indicado y los puntos. */
+.be-revisar-banda__medidas {
+  position: absolute;
+  inset: 1.125rem 0 0.5rem;
+}
+
+.be-revisar-banda__trazo {
+  height: 100%;
+  overflow: visible;
+}
+
+.be-revisar-banda__indicado {
+  position: absolute;
+  bottom: calc(var(--alto) * 1%);
+  left: calc(var(--de) * 1%);
+  box-sizing: border-box;
+  width: calc((var(--a) - var(--de)) * 1%);
+  height: calc((var(--hasta) - var(--alto)) * 1%);
+  border-block: 1px dashed color-mix(in srgb, var(--tono) 70%, transparent);
+  background: color-mix(in srgb, var(--tono) 14%, transparent);
+}
+
+/* Un valor escrito sobre el dibujo: con el fondo atrás, para leerlo encima de lo que sea. */
+.be-revisar-banda__valor {
+  position: absolute;
+  bottom: calc(var(--alto) * 1% + 0.375rem);
+  left: clamp(1.25rem, calc(var(--en) * 1%), calc(100% - 1.25rem));
+  padding-inline: 0.125rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--fondo) 72%, transparent);
+  color: var(--texto);
+  font: 500 0.75rem/0.9375rem var(--be-eje);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.be-revisar-banda__valor[data-lado='despues'] {
+  bottom: calc(var(--alto) * 1% + 0.0625rem);
+  left: 0.25rem;
+  color: var(--tenue);
+  font-weight: 400;
+  transform: none;
+}
+
+/* Lo que se revisa, de arriba abajo en todas. */
+.be-revisar-banda__nuevo {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--de) * 1%);
+  width: calc((var(--a) - var(--de)) * 1%);
+  background: var(--be-velo);
+}
+
+.be-revisar-banda__marcado,
+.be-revisar-banda__senalado {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--de) * 1%);
+  box-sizing: border-box;
+  width: max(0.375rem, calc((var(--a) - var(--de)) * 1%));
+  border-inline: 1.5px solid var(--be-rev-periodo);
+  background: color-mix(in srgb, var(--be-rev-periodo) 12%, transparent);
+  pointer-events: none;
+}
+
+.be-revisar-banda__marcado[data-activo] {
+  background: color-mix(in srgb, var(--be-rev-periodo) 24%, transparent);
+}
+
+.be-revisar-banda__marcado[data-ajeno],
+.be-revisar-banda__senalado[data-ajeno] {
+  border-inline-style: dashed;
+  background: none;
+  opacity: 0.7;
+}
+
+.be-revisar-banda__senalado[data-como='pasando'] {
+  border-inline: 0;
+  background: var(--be-hueco);
+  opacity: 0.6;
+}
+
+/* La letra con que el informe nombra lo que se marcó. */
+.be-revisar-letra {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--be-rev-periodo);
+  color: var(--fondo);
+  font: 600 0.75rem/1 var(--be-eje);
+}
+
+.be-revisar-letra--sin-tramo {
+  border: 1px solid var(--be-borde-control);
+  background: none;
+  color: var(--tenue);
+}
+
+.be-revisar-banda__marcado > .be-revisar-letra {
+  position: absolute;
+  z-index: 1;
+  top: 0.125rem;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+button.be-revisar-letra {
+  cursor: pointer;
+}
+
+/* Se toca más grande de lo que se ve. */
+button.be-revisar-letra::after {
+  position: absolute;
+  inset: -0.625rem;
+  content: '';
+}
+
+button.be-revisar-letra:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-revisar-banda__espera {
+  position: absolute;
+  inset: 0.75rem 0 0.5rem;
+  border-radius: 0.5rem;
+}
+
+.be-revisar-banda__reintentar {
+  margin-top: 1.75rem;
+}
+
+/* Las fechas quedan arriba al correr las bandas. */
+.be-revisar-banda--fechas {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  border-top: 0;
+  background: var(--fondo);
+}
+
+.be-revisar-banda--fechas > .be-revisar-banda__nombre {
+  justify-content: flex-end;
+  padding-block: 0 0.25rem;
+}
+
+.be-revisar-banda--fechas > .be-revisar-banda__dibujo {
+  min-height: 2.75rem;
+}
+
+.be-revisar-banda__hecha,
+.be-revisar-banda__version {
+  position: absolute;
+  bottom: 0.375rem;
+  left: calc(var(--en) * 1%);
+}
+
+.be-revisar-banda__hecha {
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+  background: var(--fondo);
+  transform: translateX(-50%);
+}
+
+.be-revisar-banda__version {
+  padding-inline-start: 0.625rem;
+  color: var(--tenue);
+  font: 400 0.6875rem/0.75rem var(--be-eje);
+  white-space: nowrap;
+}
+
+.be-revisar-banda__version::before {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 0.1875rem;
+  height: 0.75rem;
+  border-radius: 1px;
+  background: var(--tono);
+  content: '';
+}
+
+/* ─── Lo que se escribe ───────────────────────────────────────────────────────────────────────────────────────── */
+.be-revisar__busca {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  margin: 0;
+  color: var(--tenue);
+  font: italic 400 1.0625rem/1.375rem var(--be-serif);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.be-revisar__parte {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-revisar__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.be-revisar__titulo > h3:focus {
+  outline: none;
+}
+
+.be-revisar__sumar {
+  justify-self: start;
+}
+
+.be-revisar__deshacer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.be-revisar-vistos {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-revisar-visto {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 1rem;
+  background: var(--fondo);
+}
+
+.be-revisar-visto > header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-revisar-visto > header > p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.be-revisar-visto > header > .be-redondo {
+  width: 2rem;
+  height: 2rem;
+}
+
+.be-revisar-visto > header > .be-redondo[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.be-revisar-visto strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.be-revisar-visto small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-revisar-visto > button {
+  justify-self: start;
+}
+
+.be-revisar-visto--cerrado {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-revisar-visto--cerrado:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-revisar-visto--cerrado > svg {
+  color: var(--tenue);
+}
+
+.be-revisar-visto--cerrado[data-falta] {
+  border-color: var(--error);
+}
+
+.be-revisar-letras {
+  display: inline-flex;
+  flex: none;
+  gap: 0.1875rem;
+  font-style: normal;
+}
+
+.be-revisar-letras > i {
+  font-style: normal;
+}
+
+.be-revisar-visto__mini > .be-rev-dibujo,
+.be-revisar-visto__mini > .be-espera {
+  display: block;
+  height: 4rem;
+}
+
+.be-revisar-visto__mini > small {
+  margin-bottom: 0.25rem;
+}
+
+.be-revisar-visto__mini .be-revisar-letra {
+  font-style: normal;
+}
+
+.be-revisar-ajuste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.be-revisar-ajuste[hidden] {
+  display: none;
+}
+
+.be-revisar-ajuste__tramo {
+  display: grid;
+  gap: 0.625rem;
+  justify-self: stretch;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-revisar-ajuste__tramo > .be-campo {
+  justify-self: stretch;
+}
+
+.be-revisar-ajuste__dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 1rem;
+}
+
+.be-revisar-ajuste__dias > * {
+  flex: 0 1 auto;
+}
+
+.be-revisar-ajuste__medidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-revisar-ajuste__medidas > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.1875rem 0.1875rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.be-revisar-ajuste__medidas .be-redondo {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* ─── Lo que se decide ────────────────────────────────────────────────────────────────────────────────────────── */
+.be-revisar-resultados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-revisar-resultado {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: background-color var(--be-rapido), border-color var(--be-rapido);
+}
+
+.be-revisar-resultado > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.be-revisar-resultado:hover {
+  border-color: var(--boton-fondo);
+}
+
+.be-revisar-resultado:has(:checked) {
+  border-color: var(--be-tinta);
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-revisar-resultado:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-revisar-cuando {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+/* Como el nombre de un campo. */
+.be-revisar-cuando__que {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-revisar-cuando .be-segmento__opcion {
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.be-revisar-cuando .be-segmento__opcion:is(:nth-of-type(2), :nth-of-type(3)) {
+  flex-grow: 0.6;
+}
+
+.be-revisar-periodo {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  min-height: 22rem;
+  align-content: start;
+}
+
+.be-revisar-periodo > p {
+  margin: 0;
+}
+
+/* ─── El pie, siempre a la vista ──────────────────────────────────────────────────────────────────────────────── */
+.be-revisar__pie {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin: auto -1.5rem 0;
+  padding: 0.75rem 1.5rem 1rem;
+  border-top: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.be-revisar-pie {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-revisar-pie > p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-revisar-pie__falta {
+  color: var(--error);
+}
+
+.be-revisar-pie__estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.125rem;
+}
+
+.be-revisar-pie__estado[data-vacio] {
+  min-height: 0;
+  margin-bottom: -0.625rem;
+}
+
+.be-revisar-pie__estado > [data-falla] {
+  color: var(--error);
+}
+
+.be-revisar-pie__botones {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.be-revisar-pie__botones > .be-boton {
+  flex: 0 1 auto;
+  padding-inline: 0.875rem;
+}
+
+.be-revisar-pie__botones > .be-boton:last-child {
+  flex: 1 1 auto;
+}
+
+/* ─── Donde no entran las dos mitades ─────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 60em) {
+  .be-revisar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .be-revisar > .be-revisar__lados {
+    display: flex;
+    margin: 0 1rem 0.75rem;
+  }
+
+  .be-revisar[data-lado='mirar'] > .be-revisar__escribe,
+  .be-revisar[data-lado='escribir'] > .be-revisar__mira {
+    display: none;
+  }
+
+  .be-revisar__mira {
+    padding-inline: 1rem;
+  }
+
+  .be-revisar__escribe {
+    padding-inline: 1rem;
+    border-inline-start: 0;
+    border-start-start-radius: 0;
+  }
+
+  .be-revisar__pie {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-revisar-ventana.be-ventana > .be-ventana__cabeza {
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .be-revisar-ventana.be-ventana > .be-ventana__cabeza h2 {
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+  }
+
+  .be-revisar-ventana.be-ventana > .be-ventana__cabeza .be-nota > button {
+    display: flex;
+    margin: 0.5rem 0 0;
+  }
+
+  .be-revisar__cuanto {
+    margin-inline-start: 0;
+  }
+
+  /* El nombre y el número van arriba: el dibujo usa todo el ancho. */
+  .be-revisar-banda {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-revisar-banda__nombre {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 0.625rem 0 0.25rem;
+  }
+
+  .be-revisar-banda__nombre > .be-nota {
+    grid-column: 1 / -1;
+  }
+
+  .be-revisar-banda__numero {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .be-revisar-banda--fechas > .be-revisar-banda__nombre {
+    display: none;
+  }
+
+  .be-revisar-visto > header > .be-redondo {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .be-revisar-pie__botones {
+    flex-wrap: wrap;
+  }
+
+  .be-revisar-pie__botones > .be-boton {
+    flex: 1 1 auto;
+  }
+}

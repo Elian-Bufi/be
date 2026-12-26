@@ -1,0 +1,303 @@
+'use client';
+
+/**
+ * Preparar una revisión (`?preparar=nutricion`): una mesa a pantalla entera, con lo que se mira a la izquierda y lo que se escribe a la
+ * derecha, a la vista las dos a la vez. Cada una se corre por su lado: escribir el porqué no hace perder el gráfico.
+ * - **Se guarda sola** y se cierra sin preguntar: el borrador sigue vivo (`borrador.ts`) y se retoma donde quedó.
+ * - **En una pantalla angosta no entran las dos:** se pasa de una a otra, y marcar un tramo lleva a escribir.
+ * - **Lo que falta para registrarla no apaga el botón:** al tocarlo se marca y se va al primero.
+ */
+import { ETIQUETA_DE_RESULTADO, type GraficoDelEnfoque } from '@be/domain';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mandarLaRevision, olvidarElBorrador, useBorrador } from '../../../../datos/borradores-de-revisiones';
+import { textoDelPorQue } from '../../../../datos/usar-estante';
+import { useInformePrendido } from '../../../../../pro/advisees/informe/interruptor';
+import { leerLaBandeja, sacarDeLaBandeja, useBandeja, vaciarLaBandeja, claveDelElegido } from '../../../../../pro/advisees/resumen-del-area/bandeja';
+import { idLocalDe } from '../../../../../pro/advisees/informe/armado-reglas';
+import { Falla } from '../../../../piezas/falla';
+import { Segmento } from '../../../../piezas/segmento';
+import { siNoEspera } from '../../../../piezas/si-no-espera';
+import { Cancelar, Ventana } from '../../../../piezas/ventana';
+import { AREA } from '../../../lectura';
+import { IconoDelArea } from '../../../pulso';
+import type { FichaAbierta } from '../../usar-ficha';
+import type { AreaConRevision, Resultado, Seguimiento } from '../lectura';
+import type { Tramo } from '../tiempo';
+import type { LoLeido } from '../usar-lo-leido';
+import { graficoDeLaBanda, lasBandas, type QueAreas } from './bandas';
+import type { MirandoLaMesa } from './direccion';
+import { ElPeriodo } from './el-periodo';
+import { LoQueDecidis } from './lo-que-decidis';
+import { LoQueSeMira } from './lo-que-se-mira';
+import { LoQueViste } from './lo-que-viste';
+import { PieDeLaMesa } from './pie-de-la-mesa';
+import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito } from './reglas';
+import './mesa.css';
+
+export interface Registrada {
+  readonly id: string;
+  readonly area: AreaConRevision;
+  readonly yAplicarla: boolean;
+}
+interface DeLaMesa {
+  readonly ficha: FichaAbierta;
+  readonly leido: LoLeido;
+  readonly area: AreaConRevision;
+  readonly mirando: MirandoLaMesa;
+  readonly alMirar: (cambio: (m: MirandoLaMesa) => MirandoLaMesa) => void;
+  readonly alCerrar: () => void;
+  readonly alRegistrar: (r: Registrada) => void;
+}
+const nombreDe = (r: Resultado): string => ETIQUETA_DE_RESULTADO[r];
+
+export function LaMesa(props: DeLaMesa) {
+  const { ficha, leido, area, alCerrar } = props;
+  const conInforme = useInformePrendido(ficha.token);
+  const seguimiento = leido.seguimientos.find((s) => s.area === area) ?? null;
+  const falla = leido.fallas.find((f) => f.area === area);
+  const { nombre } = AREA[area];
+  if (seguimiento?.estado === 'abierto' && !leido.pidiendo && conInforme !== null) return <Abierta {...props} seguimiento={seguimiento} conInforme={conInforme} />;
+  // Con el seguimiento cerrado o sin empezar no hay qué revisar: se dice, y no se arma una revisión que BE va a rechazar.
+  const porQueNo = !leido.areas.includes(area)
+    ? `${nombre} es de un área que no ves de esta persona.`
+    : seguimiento?.estado === 'cerrado'
+      ? `El seguimiento de ${nombre} está cerrado: no lleva más revisiones. Si activás un plan, empieza otro.`
+      : seguimiento && seguimiento.estado === null
+        ? `El seguimiento de ${nombre} todavía no empezó: empieza al activar el primer plan.`
+        : null;
+  if (falla || porQueNo) {
+    return (
+      <Ventana titulo={`Revisar ${nombre}`} retrato={<IconoDelArea area={area} tamano={20} />} ancho="chica" enLaDireccion alCerrar={alCerrar}>
+        {falla ? <Falla texto={textoDelPorQue(falla.motivo, `las revisiones de ${nombre}`)} reintentar={falla.reintentar} /> : <p>{porQueNo}</p>}
+      </Ventana>
+    );
+  }
+  return (
+    <Ventana titulo={`Revisión de ${nombre} de ${ficha.nombre}`} retrato={<IconoDelArea area={area} tamano={20} />} bajada="Leyendo lo registrado…" className="be-revisar-ventana" enLaDireccion alCerrar={alCerrar}>
+      <LaMesaQueViene />
+    </Ventana>
+  );
+}
+
+const LaMesaQueViene = () => (
+  <div className="be-revisar" aria-hidden="true">
+    <div className="be-revisar__mira">
+      <span className="be-espera be-revisar__espera" />
+    </div>
+    <div className="be-revisar__escribe">
+      <span className="be-espera be-revisar__espera" />
+    </div>
+  </div>
+);
+
+function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, seguimiento, conInforme }: DeLaMesa & { seguimiento: Seguimiento; conInforme: boolean }) {
+  const { quien, hoy, comienzo, ejercicio } = leido;
+  const inicial = useCallback((): LoEscrito => enBlanco(periodoDeEntrada(seguimiento.revisiones, comienzo, hoy)), [seguimiento.revisiones, comienzo, hoy]);
+  const { borrador, foto, abrir } = useBorrador(quien, area, conInforme, hoy, inicial);
+  useEffect(abrir, [abrir]);
+  const { escrito, registrando } = foto;
+  const quieto = registrando !== 'no';
+
+  const [activo, setActivo] = useState<string | null>(null);
+  const [lado, setLado] = useState<'mirar' | 'escribir'>('mirar');
+  const [pidioRegistrar, setPidioRegistrar] = useState(false);
+  const [noSePudo, setNoSePudo] = useState<string | null>(null);
+  const [cambiandoElPeriodo, setCambiandoElPeriodo] = useState(false);
+  const [descartando, setDescartando] = useState<'no' | 'pregunta' | 'va' | 'no-se-pudo'>('no');
+  /** Lo que se tocó la primera vez: al volver a intentar después de un corte, vale lo mismo. */
+  const laQuisoAplicar = useRef(false);
+  /** A dónde va el foco cuando esté dibujado. */
+  const [irA, setIrA] = useState<string | null>(null);
+  useEffect(() => {
+    if (!irA) return;
+    const lugar = document.getElementById(irA);
+    lugar?.focus();
+    lugar?.closest('.be-campo, .be-revisar-visto, .be-revisar-resultados, .be-revisar-cuando')?.scrollIntoView({ block: 'nearest' });
+    setIrA(null);
+  }, [irA]);
+
+  // ─── Lo que se marcó «Para la revisión» en la ficha entra solo ───────────────────────────────
+  const bandeja = EN_LA_BANDEJA[area];
+  const { elegidos } = useBandeja(quien.id, bandeja);
+  const [entraron, setEntraron] = useState(0);
+  const listo = foto.lectura.tipo === 'lista' && escrito !== null;
+  useEffect(() => {
+    const ahora = borrador.ver().escrito;
+    if (!listo || !ahora || quieto || elegidos.length === 0) return;
+    // Se vuelve a mirar qué hay: si el efecto corre dos veces, la segunda no encuentra nada.
+    const { escrito: con, entraron: entran } = deLoMarcadoEnLaFicha(leerLaBandeja(quien.id, bandeja).elegidos, ahora);
+    if (entran.length === 0) return;
+    borrador.cambiar(() => con);
+    for (const x of entran) sacarDeLaBandeja(quien.id, bandeja, claveDelElegido(x));
+    setEntraron((n) => n + entran.length);
+  }, [listo, quieto, elegidos, borrador, quien.id, bandeja]);
+
+  const contar = useCallback(
+    (grafico: GraficoDelEnfoque, dias: Tramo | null) => {
+      const ahora = borrador.ver().escrito;
+      if (!ahora) return;
+      setLado('escribir');
+      if (ahora.vistos.length >= HASTA_CUANTOS) return setNoSePudo(`Entran hasta ${HASTA_CUANTOS} cosas que viste: para sumar otra, sacá una.`);
+      const nuevo = vistoEn([grafico], ahora.periodo, dias);
+      borrador.cambiar((e) => sumarVisto(e, nuevo));
+      setActivo(idLocalDe(nuevo));
+      setIrA(lugarDelVisto(idLocalDe(nuevo), 'titulo'));
+    },
+    [borrador],
+  );
+  const activar = useCallback((id: string | null) => {
+    setActivo(id);
+    if (!id) return;
+    setLado('escribir');
+    setIrA(lugarDelVisto(id, 'titulo'));
+  }, []);
+  const marcado = useMemo(() => loMarcado(escrito?.vistos ?? []), [escrito?.vistos]);
+  const falta = useMemo(() => (escrito && pidioRegistrar ? loQueFalta(escrito, { conInforme, objetivo: null, hoy }) : []), [escrito, pidioRegistrar, conInforme, hoy]);
+
+  const titulo = `Revisión de ${AREA[area].nombre} de ${ficha.nombre}`;
+  const retrato = <IconoDelArea area={area} tamano={20} />;
+  if (foto.lectura.tipo === 'falla') {
+    return (
+      <Ventana titulo={titulo} retrato={retrato} ancho="chica" enLaDireccion alCerrar={alCerrar}>
+        <Falla texto={foto.lectura.motivo ? textoDelPorQue(foto.lectura.motivo, 'el borrador de esta revisión') : 'Se cortó la conexión y no pudimos ver si ya tenías algo escrito.'} reintentar={abrir} />
+      </Ventana>
+    );
+  }
+  if (!escrito) {
+    return (
+      <Ventana titulo={titulo} retrato={retrato} bajada="Leyendo lo registrado…" className="be-revisar-ventana" enLaDireccion alCerrar={alCerrar}>
+        <LaMesaQueViene />
+      </Ventana>
+    );
+  }
+
+  const registrar = async (yAplicarla: boolean) => {
+    setNoSePudo(null);
+    if (registrando === 'no') {
+      laQuisoAplicar.current = yAplicarla;
+      setPidioRegistrar(true);
+      const primero = loQueFalta(escrito, { conInforme, objetivo: null, hoy })[0];
+      if (primero) {
+        setLado('escribir');
+        const suyo = escrito.vistos.find((v) => primero.lugar.startsWith(`mesa-${idLocalDe(v)}-`));
+        if (suyo) setActivo(idLocalDe(suyo));
+        return setIrA(primero.lugar);
+      }
+    }
+    const r = await borrador.registrar(
+      async (e) => {
+        // Se baja recién acá: trae el registro entero de los gráficos.
+        const instantanea = conInforme ? await import('../../../../../pro/advisees/informe/instantanea').then((m) => m.armarLaInstantanea({ token: quien.token, asesoradoId: quien.id, sesionPerdida: quien.sesionPerdida }, paraGuardar(e, hoy).report, hoy)).catch(() => null) : null;
+        return cuerpoDelRegistro({ ...e, resultado: e.resultado as Resultado }, { area, zona: quien.zona, hoy, conInforme, registros: [], objetivo: null, instantanea });
+      },
+      (cuerpo, intento) => mandarLaRevision(quien, area, cuerpo, intento),
+    );
+    if (r.como === 'no') setNoSePudo(r.texto);
+    if (r.como !== 'registrada') return;
+    vaciarLaBandeja(quien.id, bandeja);
+    olvidarElBorrador(quien.id, area);
+    alRegistrar({ id: r.id, area, yAplicarla: laQuisoAplicar.current });
+  };
+  const descartar = async () => {
+    setDescartando('va');
+    const listoYa = await borrador.descartar();
+    setDescartando(listoYa || borrador.ver().otro ? 'no' : 'no-se-pudo');
+    if (!listoYa) return;
+    setActivo(null);
+    setPidioRegistrar(false);
+    setEntraron(0);
+  };
+  const sinMarcar = () => {
+    const ve: QueAreas = leido.areas.length > 1 ? (mirando.ve ?? area) : area;
+    const [primera] = lasBandas(ve, mirando.comidas, { conPeso: leido.verAntropometria, conEjercicio: ejercicio !== null });
+    const grafico = primera && graficoDeLaBanda(primera, ejercicio);
+    if (grafico) contar(grafico, null);
+    else setNoSePudo('No hay ningún gráfico con qué mostrarlo.');
+  };
+  const busca = seguimiento.objetivo;
+  const mandando = registrando === 'mandando';
+  const noLlega = escrito.periodo.hasta < hoy;
+  return (
+    <>
+      <Ventana
+        titulo={titulo}
+        retrato={retrato}
+        bajada={
+          <>
+            Lo nuevo es {elPeriodoEnPalabras(escrito.periodo, hoy)}. Lo anterior queda para comparar.{' '}
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" {...siNoEspera(quieto, () => setCambiandoElPeriodo(true))}>
+              {noLlega ? 'Llevarlo hasta hoy' : 'Cambiar el período'}
+            </button>
+          </>
+        }
+        className="be-revisar-ventana"
+        enLaDireccion
+        enviando={mandando}
+        sinGuardar={registrando === 'en-duda' ? 'la revisión' : null}
+        enDuda
+        alCerrar={alCerrar}
+      >
+        <div className="be-revisar" data-lado={lado}>
+          <Segmento etiqueta="Qué se ve" valor={lado} opciones={[{ valor: 'mirar' as const, texto: 'Mirar' }, { valor: 'escribir' as const, texto: 'Escribir', cuantas: escrito.vistos.length || null }]} alElegir={setLado} className="be-segmento--entero be-revisar__lados" />
+          <section className="be-revisar__mira" aria-label="Lo que se mira">
+            <LoQueSeMira leido={leido} area={area} periodo={escrito.periodo} mirando={mirando} alMirar={alMirar} marcado={marcado} activo={activo} alContar={contar} alActivar={activar} />
+          </section>
+          <section className="be-revisar__escribe" aria-label="Lo que escribís">
+            {busca ? <blockquote className="be-revisar__busca">«{busca}»</blockquote> : null}
+            {entraron > 0 ? <p className="be-nota">{entraron === 1 ? 'Sumamos lo que habías marcado para la revisión.' : `Sumamos ${entraron} cosas que habías marcado para la revisión.`}</p> : null}
+            {elegidos.length > 0 ? <p className="be-nota">{elegidos.length === 1 ? 'Una de las que marcaste es una pieza del Resumen' : `${elegidos.length} de las que marcaste son piezas del Resumen`} y no entra en la revisión.</p> : null}
+            <LoQueViste leido={leido} escrito={escrito} ejercicio={ejercicio} falta={falta} quieto={quieto} activo={activo} alActivar={activar} alCambiar={borrador.cambiar} alSumar={sinMarcar} />
+            <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar} objetivoNuevo={null} />
+            <div className="be-revisar__pie">
+              {descartando === 'pregunta' || descartando === 'va' ? (
+                <div className="be-revisar-pie" role="alertdialog" aria-label="Descartar el borrador">
+                  <p>
+                    <strong>¿Descartar lo que escribiste?</strong> Se borra el borrador entero. No se puede deshacer.
+                  </p>
+                  <div className="be-revisar-pie__botones">
+                    <button type="button" className="be-boton be-boton--quieto" {...siNoEspera(descartando === 'va', () => void descartar())}>
+                      {descartando === 'va' ? 'Descartando…' : 'Descartarlo'}
+                    </button>
+                    <button type="button" className="be-boton be-boton--secundario" {...siNoEspera(descartando === 'va', () => setDescartando('no'))}>
+                      Seguir escribiendo
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <PieDeLaMesa
+                  foto={foto}
+                  zona={quien.zona}
+                  vacio={!hayAlgo(escrito) && foto.guardadoA === null}
+                  mandando={mandando}
+                  noSePudo={descartando === 'no-se-pudo' ? 'No se pudo descartar el borrador. Probá de nuevo.' : noSePudo}
+                  cuantoFalta={falta.length}
+                  nombreDe={nombreDe}
+                  cancelar={<Cancelar />}
+                  alRegistrar={(yAplicarla) => void registrar(yAplicarla)}
+                  alDescartar={() => setDescartando('pregunta')}
+                  alSeguirConLoDeAca={borrador.seguirConLoDeAca}
+                  alSeguirConLoOtro={() => {
+                    setActivo(null);
+                    borrador.seguirConLoOtro();
+                  }}
+                />
+              )}
+            </div>
+          </section>
+        </div>
+      </Ventana>
+      {cambiandoElPeriodo ? (
+        <ElPeriodo
+          periodo={noLlega ? { desde: escrito.periodo.desde, hasta: hoy } : escrito.periodo}
+          deEntrada={inicial().periodo}
+          hoy={hoy}
+          alCambiar={(periodo) => {
+            borrador.cambiar((e) => conPeriodo(e, periodo));
+            setCambiandoElPeriodo(false);
+          }}
+          alCerrar={() => setCambiandoElPeriodo(false)}
+        />
+      ) : null}
+    </>
+  );
+}

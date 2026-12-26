@@ -1,11 +1,11 @@
 /**
- * A dónde se va desde una revisión: preparar una nueva, sus gráficos adjuntos y su informe. Van todos acá, y en ningún otro lado: mientras
+ * A dónde se va desde una revisión: el borrador que dejó, sus gráficos adjuntos y su informe. Van todos acá, y en ningún otro lado: mientras
  * esas pantallas no se pasen a la versión nueva, abren la anterior, y se dice. Al pasarlas alcanza con cambiar su camino acá.
  */
 import { hrefDeLaMesa } from '../../../mesa/rutas';
 import { hrefDeLaSalida } from '../../../../pro/advisees/informe/salidas-reglas';
 import type { EtapasDeLaRevision } from '@be/domain';
-import { AREA, queHacer } from '../../lectura';
+import { AREA } from '../../lectura';
 import { DOMINIO, type AreaConRevision, type RevisionHecha } from './lectura';
 
 export interface Camino {
@@ -14,7 +14,6 @@ export interface Camino {
   readonly enLaAnterior: boolean;
 }
 
-export const paraPreparar = (personaId: string, area: AreaConRevision): Camino => ({ href: queHacer(personaId, { area, que: 'sin-fecha', dia: null, dias: null, revisionId: null }).href, enLaAnterior: true });
 /** La revisión en la versión anterior: ahí se dibujan los gráficos que se le adjuntaron. */
 export const paraVerSusGraficos = (personaId: string, { area, id }: Pick<RevisionHecha, 'area' | 'id'>): Camino => ({ href: `/pro/advisees/${AREA[area].dominio}?${new URLSearchParams({ id: personaId, vista: 'revisiones', revision: id })}`, enLaAnterior: true });
 /** «¿Qué cambió entre dos etapas?», con la de antes y la de después ya elegidas: la cuenta y su criterio son de Analizar. */

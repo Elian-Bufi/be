@@ -14,13 +14,13 @@ test('qué hace el botón y por qué no se pudo lo dice el mismo módulo de siem
 });
 
 test('cerrar el seguimiento pregunta una vez más, y se puede decir que no', () => {
-  assert.match(APLICAR, /resultado === 'FINALIZE' && !preguntando \? setPreguntando\(true\)/);
+  assert.match(APLICAR, /if \(resultado === 'FINALIZE' && !preguntando\) return setPreguntando\(true\);/);
   assert.match(APLICAR, /Ahora no/);
 });
 
 test('un segundo toque no aplica dos veces: el botón espera hasta que se vuelve a leer', () => {
   assert.match(APLICAR, /setYendo\(true\);/);
-  assert.match(APLICAR, /siNoEspera\(aplicando, alTocar\)/);
+  assert.match(APLICAR, /siNoEspera\(aplicando, \(\) => alTocar\(\)\)/);
 });
 
 test('un corte repite el mismo pedido con la misma clave, aunque se cierre la ventana', () => {
