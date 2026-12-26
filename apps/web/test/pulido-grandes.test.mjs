@@ -369,6 +369,11 @@ test('TEST-PG-015 · con «Ocultar nombres», el texto de las notas no se ve has
     assert.match(codigo, /\{T\.ocultas\}/, ruta);
     assert.match(codigo, /\{T\.mostrar\}/, ruta);
   }
+  // Y en la versión nueva: ni las que rigen ni las archivadas.
+  const nueva = leer('src/app/nuevo/personas/ficha/contexto/tus-notas.tsx');
+  assert.match(nueva, /useNombresOcultos\(\)/);
+  assert.match(nueva, /\(ocultos && !aLaVista \? \[\] : activas\)\.map/);
+  assert.match(nueva, /archivadas\.length > 0 && \(!ocultos \|\| aLaVista\)/);
 });
 
 test('TEST-PG-014 · Registros lee las notas aparte, con el período de las sesiones, y la fila dice «Con nota» sin color de alarma', () => {

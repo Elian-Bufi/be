@@ -121,7 +121,9 @@
 }
 
 .be-pedir__para-que > div > span {
+  font-size: 0.9375rem;
   font-weight: 500;
+  line-height: 1.25rem;
 }
 
 /* Las preguntas, por partes. */

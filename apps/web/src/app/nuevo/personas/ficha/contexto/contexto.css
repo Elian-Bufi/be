@@ -395,7 +395,8 @@
     flex-wrap: wrap;
   }
 
-  .be-contexto__arriba > .be-nota {
+  .be-contexto__arriba > .be-nota,
+  .be-contexto__lista > li > div > small {
     flex: 1 1 100%;
   }
 }

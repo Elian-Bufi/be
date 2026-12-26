@@ -2,10 +2,12 @@
 
 /**
  * Las notas propias sobre la persona: se escriben arriba y quedan abajo, con su día. Archivar una la saca de la lista sin borrarla; no
- * hay forma de traerla de vuelta, así que «Archivadas» la muestra entera.
+ * hay forma de traerla de vuelta, así que «Archivadas» la muestra entera. Con «Ocultar nombres» el texto espera a que se lo pida: lo que se
+ * anota de alguien dice quién es (PG-T73).
  */
 import { COPY_NOTAS_PROPIAS, MAXIMO_DE_CARACTERES_DE_LA_NOTA_PROPIA, notasActivas, notasArchivadas, rotuloDelAncla, type NotaPropia } from '@be/domain';
 import { useState } from 'react';
+import { useNombresOcultos } from '../../../../../lib/nombres-ocultos';
 import { useNotasPropias } from '../../../datos/contexto';
 import { useNotas } from '../../../datos/notas';
 import { Campo } from '../../../piezas/campo';
@@ -28,6 +30,8 @@ export function TusNotas({ borrador, escribir }: { borrador: string; escribir: (
   const [dice, setDice] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
   const [falta, setFalta] = useState(false);
+  const ocultos = useNombresOcultos();
+  const [aLaVista, setALaVista] = useState(false);
 
   const guardarla = async () => {
     const texto = borrador.trim();
@@ -80,9 +84,17 @@ export function TusNotas({ borrador, escribir }: { borrador: string; escribir: (
           const archivadas = notasArchivadas(notas);
           return (
             <>
+              {ocultos && notas.length > 0 ? (
+                <div className="be-contexto__arriba">
+                  <p className="be-nota">{aLaVista ? null : N.ocultas}</p>
+                  <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => setALaVista(!aLaVista)}>
+                    {aLaVista ? N.volverAOcultar : N.mostrar}
+                  </button>
+                </div>
+              ) : null}
               {activas.length === 0 ? <p className="be-nota">{N.vacio}</p> : null}
               <ul className="be-contexto__lista">
-                {activas.map((n, i) => (
+                {(ocultos && !aLaVista ? [] : activas).map((n, i) => (
                   <li key={n.noteId}>
                     <p>{n.text}</p>
                     <div>
@@ -95,7 +107,7 @@ export function TusNotas({ borrador, escribir }: { borrador: string; escribir: (
                   </li>
                 ))}
               </ul>
-              {archivadas.length > 0 ? (
+              {archivadas.length > 0 && (!ocultos || aLaVista) ? (
                 <Plegable titulo="Archivadas" nota={String(archivadas.length)}>
                   <ul className="be-contexto__lista">
                     {archivadas.map((n) => (

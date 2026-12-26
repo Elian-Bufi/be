@@ -119,7 +119,7 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
       <Cabeza contexto={contexto} />
       {tablero.lectura.tipo === 'lista' && tablero.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={releer} /> : null}
       <SoloLoQueSeVe ficha={ficha}>{children}</SoloLoQueSeVe>
-      <PanelDelContexto contexto={contexto} />
+      <PanelDelContexto contexto={contexto} conVentana={ventana !== null} />
       <Ventanas abierta={ventana} alCerrar={() => setVentana(null)} />
       <Aviso aviso={aviso ?? nuevo.aviso} alCerrar={aviso ? cerrarElAviso : nuevo.enterado} />
     </ProveedorDeLaFicha>

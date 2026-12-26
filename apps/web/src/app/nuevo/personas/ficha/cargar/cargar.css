@@ -5,7 +5,7 @@
 dialog:has(.be-charla) {
   width: calc(100vw - 2rem);
   max-width: 92rem;
-  height: calc(100dvh - 2rem);
+  height: min(calc(100dvh - 2rem), 58rem);
   max-height: none;
 }
 
@@ -22,7 +22,13 @@ dialog:has(.be-charla) {
   display: grid;
   position: sticky;
   top: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.be-charla > nav > .be-segmento {
+  justify-self: start;
 }
 
 .be-charla__faltan {
@@ -39,8 +45,10 @@ dialog:has(.be-charla) {
   font-variant-numeric: tabular-nums;
 }
 
+/* Lo que solo oye el lector de pantalla queda adentro: si no, en el teléfono estira la ventana de costado. */
 .be .be-charla > nav > ul {
   display: grid;
+  position: relative;
   gap: 0.125rem;
   margin: 0;
   padding: 0;
@@ -182,9 +190,11 @@ button > .be-charla__antes {
 
 /* Se toca mientras se habla: los botones son más grandes que en el resto de la web. */
 .be-charla__pregunta button[data-valor] {
+  flex: 0 1 auto;
   min-width: 4rem;
   min-height: 2.5rem;
   padding-inline: 1rem;
+  border-radius: 1.25rem;
   font-size: 0.9375rem;
 }
 
@@ -300,7 +310,8 @@ button > .be-charla__antes {
 
 .be-charla__horas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0.75rem;
 }
 
@@ -381,6 +392,10 @@ button > .be-charla__antes {
 
 .be-charla > aside > .be-campo {
   width: 100%;
+}
+
+.be-charla > aside textarea {
+  min-height: 6rem;
 }
 
 .be .be-charla > aside > ul {
@@ -470,8 +485,8 @@ button > .be-charla__antes {
 
 @media (max-width: 80em) {
   .be-charla {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    gap: 2rem;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    gap: 1.5rem;
   }
 
   .be-charla > aside {
@@ -543,6 +558,7 @@ button > .be-charla__antes {
   }
 
   .be-charla__tabla > li,
+  .be-charla__horas,
   .be-charla__lista > section {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.375rem;

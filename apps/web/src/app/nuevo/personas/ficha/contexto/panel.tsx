@@ -38,14 +38,18 @@ function useEnElTelefono(): boolean {
   return si;
 }
 
-export function PanelDelContexto({ contexto }: { contexto: ElContexto }) {
+/** `conVentana`: hay otra ventana de la ficha encima. */
+export function PanelDelContexto({ contexto, conVentana }: { contexto: ElContexto; conVentana: boolean }) {
   const { ver, abrir, cerrar, pedido } = contexto;
   if (!ver) return null;
-  return <Abierto ver={ver} pedido={pedido} elegir={abrir} cerrar={cerrar} />;
+  return <Abierto ver={ver} pedido={pedido} conVentana={conVentana} elegir={abrir} cerrar={cerrar} />;
 }
 
-function Abierto({ ver, pedido, elegir, cerrar }: { ver: VistaDelContexto; pedido: number; elegir: ElContexto['abrir']; cerrar: () => void }) {
-  const enElTelefono = useEnElTelefono();
+function Abierto({ ver, pedido, conVentana, elegir, cerrar }: { ver: VistaDelContexto; pedido: number; conVentana: boolean; elegir: ElContexto['abrir']; cerrar: () => void }) {
+  const cabeComoTelefono = useEnElTelefono();
+  const [enElTelefono, setEnElTelefono] = useState(cabeComoTelefono);
+  // Al girar una tableta el costado pasa a ser una ventana, y taparía la que está abierta: espera a que se cierre.
+  if (!conVentana && enElTelefono !== cabeComoTelefono) setEnElTelefono(cabeComoTelefono);
   const titulo = useRef<HTMLHeadingElement>(null);
   const antes = useRef<Element | null>(null);
   const costado = useRef<HTMLElement>(null);
