@@ -11,8 +11,11 @@ import { Corre } from '../../../piezas/corre';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { cambio, elEje, elValor, enLaToma, laRestaDicha, SIN_DATO, type Medida, type Toma } from './lectura';
-import { Chispa, ElCambio } from './linea';
+import { Chispa, ElCambio, LaClaveDelCambio } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
+
+/** Hasta cuántas tomas va también la línea chica: con más, la tabla se corre y quedaría tapada por el nombre. */
+const ENTRA_LA_LINEA = 8;
 
 export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: readonly Medida[]; mira: QueSeMira }) {
   const { hoy } = useFicha();
@@ -26,6 +29,7 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
   }, []);
   // Con una sola toma no hay desde cuándo: la columna diría lo mismo en cada fila.
   const seCompara = tomas.length > 1;
+  const conLinea = seCompara && tomas.length <= ENTRA_LA_LINEA;
   const hay = { corregidas: medidas.some((m) => m.puntos.some((p) => p.corregido)), deOtraManera: medidas.some((m) => m.deOtraManera.length > 0), reportadas: medidas.some((m) => m.puntos.some((p) => p.reportado)) };
   return (
     <>
@@ -35,9 +39,11 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
           <thead>
             <tr>
               <th scope="col">Medida</th>
-              <th scope="col" className="be-antropo-tabla__chispa">
-                <span className="visualmente-oculto">En el tiempo</span>
-              </th>
+              {conLinea ? (
+                <th scope="col" className="be-antropo-tabla__chispa">
+                  <span className="visualmente-oculto">En el tiempo</span>
+                </th>
+              ) : null}
               {tomas.map((t) => (
                 <th key={t.id} scope="col">
                   <button type="button" className="be-antropo-fecha" aria-haspopup="dialog" onClick={() => mira.abrir(t.id, (f) => ({ ...f, medida: null }))}>
@@ -64,9 +70,11 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
                       {m.metodo ? <small className="be-antropo-tabla__metodo">{m.metodo}</small> : null}
                     </button>
                   </th>
-                  <td className="be-antropo-tabla__chispa">
-                    <Chispa medida={m} tomas={tomas} eje={eje} />
-                  </td>
+                  {conLinea ? (
+                    <td className="be-antropo-tabla__chispa">
+                      <Chispa medida={m} tomas={tomas} eje={eje} />
+                    </td>
+                  ) : null}
                   {tomas.map((t) => (
                     <Celda key={t.id} medida={m} toma={t} />
                   ))}
@@ -90,6 +98,12 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
       </Corre>
       <p className="be-nota be-antropo__clave">
         Tocá una fecha para abrir esa toma.
+        {seCompara ? (
+          <>
+            {' '}
+            Desde la primera: <LaClaveDelCambio />
+          </>
+        ) : null}
         {hay.corregidas ? (
           <>
             {' '}

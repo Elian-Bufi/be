@@ -170,7 +170,7 @@ function SuHistoria({ medicion: m, detalle, cual }: { medicion: Medicion; detall
           </ul>
         </Parte>
       ) : null}
-      <Parte titulo={cual === null ? 'Su historia' : `Su historia: la medición ${cual}`}>
+      <Parte titulo={cual === null ? 'Su historia' : `Su historia: el valor ${cual}`}>
         <ol className="be-toma-historia">
           {suHistoria(m, identidadId, hoy, zona).map((s) => (
             <li key={s.id} data-rige={s.rige ? '' : undefined}>

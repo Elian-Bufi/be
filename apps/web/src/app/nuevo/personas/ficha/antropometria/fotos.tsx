@@ -176,20 +176,20 @@ function EnEsosDias({ medidas, tomas: [a, b], hayAntes, alAbrir }: { medidas: re
           {pares.map((p) => {
             const { medida: m, cambio: c } = p;
             return (
-            <tr key={m.clave}>
-              <th scope="row">
-                <button type="button" aria-haspopup="dialog" onClick={() => alAbrir((b ?? a)!.id, m.clave)}>
-                  {m.nombre} <small>{m.unidad}</small>
-                </button>
-              </th>
-              {lasDos || (a && !b) ? <td>{dato(m, a)}</td> : null}
-              {b ? (
-                <td>
-                  <strong>{dato(m, b)}</strong>
-                </td>
-              ) : null}
-              {lasDos ? <td>{c ? <ElCambio medida={m} cambio={c} /> : <small>{sinResta(p)}</small>}</td> : null}
-            </tr>
+              <tr key={m.clave}>
+                <th scope="row">
+                  <button type="button" aria-haspopup="dialog" onClick={() => alAbrir((b ?? a)!.id, m.clave)}>
+                    {m.nombre} <small>{m.unidad}</small>
+                  </button>
+                </th>
+                {lasDos || (a && !b) ? <td>{dato(m, a)}</td> : null}
+                {b ? (
+                  <td>
+                    <strong>{dato(m, b)}</strong>
+                  </td>
+                ) : null}
+                {lasDos ? <td>{c ? <ElCambio medida={m} cambio={c} /> : <small>{sinResta(p)}</small>}</td> : null}
+              </tr>
             );
           })}
         </tbody>

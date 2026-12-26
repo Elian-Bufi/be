@@ -657,7 +657,7 @@
 
 .be-antropo-tabla :is(th, td) {
   height: 2.75rem;
-  padding: 0 0.75rem;
+  padding: 0 0.625rem;
   border-bottom: 1px solid var(--borde);
   font-size: 0.9375rem;
   font-weight: 500;
@@ -1892,6 +1892,11 @@
 @media (max-width: 47.5em) {
   .be-antropo-fotos__que {
     margin-left: 0;
+  }
+
+  /* En el teléfono las fotos ya van de lado a lado: a pantalla entera no se verían más grandes. */
+  .be-antropo-fotos__que > .be-boton {
+    display: none;
   }
 
   .be-antropo-par {

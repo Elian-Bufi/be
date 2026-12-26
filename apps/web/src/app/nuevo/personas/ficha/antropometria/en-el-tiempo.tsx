@@ -8,14 +8,13 @@
  */
 import { useMemo, type ReactNode } from 'react';
 import { Icono } from '../../../../../components/icono';
-import { FlechaLlena } from '../../../piezas/dibujos';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { useMedida } from '../../../piezas/usar-medida';
 import { conVariables } from '../../../piezas/variables';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { cambio, conUnidad, elEje, elValor, enLaToma, laRestaDicha, losMeses, lugarDelDia, SIN_DATO, type EnLaToma, type Medida, type Toma } from './lectura';
-import { ElCambio, enPixeles, Linea, useMirarUnaToma } from './linea';
+import { ElCambio, enPixeles, LaClaveDelCambio, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function EnElTiempo({ leido, medidas, mira }: { leido: LoLeido; medidas: readonly Medida[]; mira: QueSeMira }) {
@@ -83,15 +82,7 @@ export function EnElTiempo({ leido, medidas, mira }: { leido: LoLeido; medidas: 
         ))}
       </ul>
       <p className="be-nota be-antropo__clave">
-        La flecha dice para dónde fue desde la primera toma:{' '}
-        <span className="be-antropo-cambio" data-cuanto="bastante" data-hacia="abajo">
-          <FlechaLlena />
-        </span>{' '}
-        la décima parte o más,{' '}
-        <span className="be-antropo-cambio" data-cuanto="poco" data-hacia="abajo">
-          <FlechaLlena />
-        </span>{' '}
-        menos. Cada medida va en su escala, y punteado va lo que en una toma no se midió.{idsConFotos.size > 0 && medidas.some((m) => m.clave === 'peso') ? ' El peso va en un recuadro cuando hay fotos de esos días.' : ''}
+        La flecha dice para dónde fue desde la primera toma: <LaClaveDelCambio /> Cada medida va en su escala, y punteado va lo que en una toma no se midió.{idsConFotos.size > 0 && medidas.some((m) => m.clave === 'peso') ? ' El peso va en un recuadro cuando hay fotos de esos días.' : ''}
       </p>
     </section>
   );

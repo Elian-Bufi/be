@@ -19,7 +19,7 @@ import { bajarFotoConLaSesion } from '../../../lib/use-fotos-para-comparar';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export interface LosChequeos {
-  /** Como los da la API, del más nuevo al más viejo. */
+  /** Como los da la API: el orden lo pone quien los muestra. */
   readonly chequeos: readonly ChequeoDelComparador[];
   /** El instante desde el que te las comparte. */
   readonly desde: string;

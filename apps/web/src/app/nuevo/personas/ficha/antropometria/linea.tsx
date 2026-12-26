@@ -102,6 +102,22 @@ export function ElCambio({ medida: m, cambio: c }: { medida: Medida; cambio: Cam
   );
 }
 
+/** Qué dicen los colores de las flechas: dónde haya flechas, escrito al pie. */
+export function LaClaveDelCambio() {
+  return (
+    <>
+      <span className="be-antropo-cambio" data-cuanto="bastante" data-hacia="abajo">
+        <FlechaLlena />
+      </span>{' '}
+      la décima parte o más,{' '}
+      <span className="be-antropo-cambio" data-cuanto="poco" data-hacia="abajo">
+        <FlechaLlena />
+      </span>{' '}
+      menos.
+    </>
+  );
+}
+
 // ─── Pasar por una fecha ──────────────────────────────────────────────────────────────────────
 
 /**
