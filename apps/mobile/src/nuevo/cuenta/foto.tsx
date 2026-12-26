@@ -14,6 +14,7 @@ import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 import { Avatar } from '../perfil/avatar';
 
 export function FotoParaCambiar({ token, identidad, nombre, diametro, conBoton = false }: { readonly token: string; readonly identidad: string; readonly nombre: string | null; readonly diametro: number; /** Con un botón al lado, además de la foto. */ readonly conBoton?: boolean }) {
@@ -63,6 +64,7 @@ export function FotoParaCambiar({ token, identidad, nombre, diametro, conBoton =
 }
 
 function Adentro({ p, token, identidad, nombre, quitando, setQuitando }: { readonly p: FotoParaDibujar; readonly token: string; readonly identidad: string; readonly nombre: string; readonly quitando: boolean; readonly setQuitando: (si: boolean) => void }) {
+  const compu = useEsCompu();
   const ocupado = p.haciendo !== 'quieto';
   return (
     <View style={estilos.adentro}>
@@ -86,8 +88,9 @@ function Adentro({ p, token, identidad, nombre, quitando, setQuitando }: { reado
         </>
       ) : (
         <>
-          <Boton texto="Sacar una foto" icono="camara" alto="grande" ocupado={p.haciendo === 'guardando'} deshabilitado={ocupado} alTocar={() => p.elegir('camara')} />
-          <Boton texto="Elegir de tus fotos" icono="imagen" alto="grande" deshabilitado={ocupado} alTocar={() => p.elegir('galeria')} />
+          {/* En una computadora los dos abren la misma ventana para elegir un archivo: va uno solo. */}
+          {compu ? null : <Boton texto="Sacar una foto" icono="camara" alto="grande" ocupado={p.haciendo === 'guardando'} deshabilitado={ocupado} alTocar={() => p.elegir('camara')} />}
+          <Boton texto={compu ? 'Elegir una foto' : 'Elegir de tus fotos'} icono="imagen" alto="grande" ocupado={compu && p.haciendo === 'guardando'} deshabilitado={ocupado} alTocar={() => p.elegir('galeria')} />
           {p.conFoto ? <Boton texto="Quitarla" tipo="peligro" alto="grande" deshabilitado={ocupado} alTocar={() => setQuitando(true)} /> : null}
         </>
       )}

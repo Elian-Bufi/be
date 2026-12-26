@@ -204,7 +204,8 @@ export function HoyNuevo({
   const elTipoDeDia =
     datos.dayTypes.length > 1 && !regiaOtro ? (
       <View style={estilos.fila}>
-        <Texto clase="nota" color="tenue" style={estilos.crece}>
+        {/* En la computadora, el botón va pegado a lo que cambia: contra el otro borde quedaba lejos. */}
+        <Texto clase="nota" color="tenue" style={columnas > 1 ? undefined : estilos.crece}>
           {datos.dayTypes.find((d) => d.dayTypeId === plan.diaTipoId)?.label ?? ''}
         </Texto>
         <Boton texto="Cambiar" etiqueta={COPY_REGISTRO_DE_COMIDAS.cambiarElDia} alto="chico" alTocar={() => setEligiendoElTipo(true)} />

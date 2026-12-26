@@ -39,8 +39,9 @@ export function BarrasDelDia({ d, cuando, conPrevia }: { readonly d: BarritasDel
               ) : null}
             </View>
             <Texto clase="datoChico" style={estilos.cifras} maxFontSizeMultiplier={1.4}>
-              {cifra(b.registrado)}
-              {conPrevia && b.vistaPrevia !== null ? <Texto clase="datoChico" color="enlace">{` +${cifra(b.vistaPrevia)}`}</Texto> : null}
+              {/* Sin nada anotado, el guion pegado a «+555» se leía como un menos: queda solo lo que sumaría. */}
+              {b.registrado === null && conPrevia && b.vistaPrevia !== null ? null : cifra(b.registrado)}
+              {conPrevia && b.vistaPrevia !== null ? <Texto clase="datoChico" color="enlace">{`${b.registrado === null ? '' : ' '}+${cifra(b.vistaPrevia)}`}</Texto> : null}
               <Texto clase="datoChico" color="tenue">
                 {b.objetivo !== null ? ` de ${cifra(b.objetivo)}` : b.nutriente === 'energyKcal' ? ' kcal' : ' g'}
               </Texto>

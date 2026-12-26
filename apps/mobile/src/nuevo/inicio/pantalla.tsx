@@ -557,7 +557,6 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
             </View>
           ) : null}
         </View>
-        <View style={estilos.avisos}>{losAvisos}</View>
         <View style={estilos.abajo}>
           {columnas === 2 ? (
             <View style={estilos.columnaDeAbajo}>
@@ -565,11 +564,13 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
               {horaPorHora}
             </View>
           ) : null}
+          {/* Los avisos van arriba de la otra columna: solos, en un renglón propio, dejaban media pantalla vacía. */}
+          {columnas === 3 ? <View style={estilos.columnaDeAbajo}>{comoEstas}</View> : null}
           <View style={estilos.columnaDeAbajo}>
-            {comoEstas}
-            {columnas === 2 ? lasCajas : null}
+            {losAvisos}
+            {columnas === 2 ? comoEstas : null}
+            {lasCajas}
           </View>
-          {columnas === 3 ? <View style={estilos.columnaDeAbajo}>{lasCajas}</View> : null}
         </View>
         {laHojaDeCuando}
       </View>
@@ -1160,8 +1161,6 @@ const estilos = estilosPorTema((C) => ({
   izquierda: { justifyContent: 'space-between', gap: ESPACIO.grande, paddingTop: ESPACIO.chico },
   medio: { flex: 1, minWidth: 0 },
   derecha: { gap: ESPACIO.normal },
-  // Del ancho de las columnas de abajo: los bordes quedan en la misma línea.
-  avisos: { width: '50%', paddingRight: ESPACIO.enorme / 2, gap: ESPACIO.grande },
   abajo: { flexDirection: 'row', alignItems: 'flex-start', gap: ESPACIO.enorme },
   columnaDeAbajo: { flex: 1, minWidth: 0, gap: ESPACIO.grande },
 }));

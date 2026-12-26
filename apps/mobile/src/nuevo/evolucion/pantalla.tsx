@@ -17,7 +17,7 @@ import type { FamiliaDeLaFigura } from '../../composicion-de-la-figura';
 import { familiaDelSitio } from '../../disposicion-de-la-toma';
 import { vacioDeLosDatosDeLaEvolucion } from '../../ejemplos-en-el-telefono';
 import { sexoDeLasFormulas } from '../../figura-de-la-persona';
-import { fechaCivil } from '../../formato';
+import { fechaCivil, fechaCorta } from '../../formato';
 import { CLAVE_DE_LAS_FOTOS } from '../../fotos-de-chequeo-en-el-telefono';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import { useSesionPerdida, type Ir, type Salida, type VistaDeEvolucion } from '../../navegacion';
@@ -207,12 +207,19 @@ const ElAnio = memo(function ElAnio({ datos, token, pestana, sexoDelPerfil }: { 
         />
       )}
       <Texto clase="nota" color="tenue">
-        {`${COPY_ANTROPOMETRIA.periodo}: ${fechaCivil(datos.period.start)} — ${fechaCivil(datos.period.end)}`}
+        {elPeriodo(datos.period)}
       </Texto>
       {abierta ? <HojaDeLaMedida key={abierta} datos={datos} metrica={abierta} nombre={nombreDeMetrica(abierta)} tomas={tomas} evaluacionId={evaluacionId} alCerrar={() => setAbierta(null)} /> : null}
     </>
   );
 });
+
+/** «Del 25 dic 2025 al 25 dic 2026»: si cruza un año, los dos lo dicen. */
+const elPeriodo = ({ start, end }: { readonly start: string; readonly end: string }): string => {
+  const cruza = start.slice(0, 4) !== end.slice(0, 4);
+  const decir = (f: string): string => (cruza ? `${fechaCorta(f)} ${f.slice(0, 4)}` : fechaCivil(f));
+  return `Del ${decir(start)} al ${decir(end)}`;
+};
 
 /** Todavía no hay ninguna toma: quién las carga y, debajo, cómo se va a ver (DL-211). */
 function SinMediciones({ datos }: { datos: DatosDeEvolucion }) {
@@ -223,7 +230,9 @@ function SinMediciones({ datos }: { datos: DatosDeEvolucion }) {
   return (
     <View style={estilos.pantalla}>
       <Aviso titulo={COPY_ANTROPOMETRIA.sinMediciones} texto="Las mediciones las registra el profesional con el que tenés un vínculo activo en Antropometría." icono="antropometria">
-        <Texto clase="nota" color="tenue">{`${COPY_ANTROPOMETRIA.periodo}: ${fechaCivil(datos.period.start)} — ${fechaCivil(datos.period.end)}`}</Texto>
+        <Texto clase="nota" color="tenue">
+          {elPeriodo(datos.period)}
+        </Texto>
       </Aviso>
       <Ejemplo cuando={CUANDO_EN_LA_APP.mediciones}>
         <EnElTiempo datos={ejemplo} tomas={tomas} indice={tomas.length - 1} alElegirLaToma={nada} medida={null} alElegirLaMedida={nada} abrir={nada} />

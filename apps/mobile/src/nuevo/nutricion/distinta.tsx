@@ -26,6 +26,7 @@ import { instanteDe } from '../inicio/dia';
 import { Aviso } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
+import { useEsCompu } from '../usar-compu';
 
 const claveDelCuando = (fecha: string, comidaId: string): string => `nutricion:cuando:${fecha}:${comidaId}`;
 
@@ -122,12 +123,16 @@ export function ComidaDiferenteNueva({
 
 function Dibujo({ d, comida, textoDelCuando, elegirCuando }: { readonly d: ComidaDiferenteParaDibujar; readonly comida: string; readonly textoDelCuando: string; readonly elegirCuando: () => void }) {
   const [reemplazando, setReemplazando] = useState(false);
+  const compu = useEsCompu();
   const guardando = estaOcupado(d.estado);
   const elegir = (origen: 'camara' | 'galeria') => {
     setReemplazando(false);
     d.elegir(origen);
   };
-  const origenes = (
+  // En una computadora los dos abren la misma ventana para elegir un archivo: va uno solo.
+  const origenes = compu ? (
+    <Boton texto="Elegir una foto" icono="imagen" alTocar={() => elegir('galeria')} deshabilitado={d.ocupado} />
+  ) : (
     <View style={estilos.fila}>
       <Boton texto={COPY_REGISTRO_DE_COMIDAS.camara} icono="camara" alTocar={() => elegir('camara')} deshabilitado={d.ocupado} style={estilos.crece} />
       <Boton texto={COPY_REGISTRO_DE_COMIDAS.galeria} icono="imagen" alTocar={() => elegir('galeria')} deshabilitado={d.ocupado} style={estilos.crece} />
