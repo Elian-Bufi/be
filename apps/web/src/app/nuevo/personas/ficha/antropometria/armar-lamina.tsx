@@ -98,8 +98,11 @@ export function Lamina({ leido, arma }: { leido: LoLeido; arma: LoQueSeArma }) {
   const estaImagen = JSON.stringify([archivo, tema, leido.figura, suya.descripcion, [...suya.puestas]]);
   const esta = descarga?.de === estaImagen ? descarga.esta : null;
   const preparando = descarga?.esta === 'preparando';
+  // La hoja lleva una figura y nada dice cuál es la de esta persona: antes de bajarla, se elige. En el teléfono el selector queda más
+  // abajo que el botón, y una lámina con la figura equivocada ya se le mandó a alguien.
+  const faltaLaFigura = !leido.figuraSabida && hoja !== 'conclusiones' ? 'Antes de descargarla, elegí con qué figura va: está en «Figura».' : null;
   const descargar = async () => {
-    if (!svg.current) return;
+    if (!svg.current || faltaLaFigura) return;
     setDescarga({ de: estaImagen, esta: 'preparando' });
     const quedo = await descargarLamina(svg.current, archivo).then(
       () => 'hecha' as const,
@@ -119,14 +122,14 @@ export function Lamina({ leido, arma }: { leido: LoLeido; arma: LoQueSeArma }) {
         pie={
           <>
             <p className="be-ventana__estado be-armarlamina__estado" role="status" data-error={esta === 'error' ? '' : undefined}>
-              {esta === 'hecha' ? `Se descargó: ${archivo}` : esta === 'error' ? C.imagenNoSePudo : (suya.falta ?? '')}
+              {esta === 'hecha' ? `Se descargó: ${archivo}` : esta === 'error' ? C.imagenNoSePudo : (suya.falta ?? faltaLaFigura ?? '')}
             </p>
             {suya.estado === 'lista' ? (
               <button type="button" className="be-boton be-boton--secundario" onClick={() => setEnTamanoReal((x) => !x)}>
                 {enTamanoReal ? C.laminaVerEntera : C.laminaAmpliar}
               </button>
             ) : null}
-            <button type="button" className="be-boton" {...siNoEspera(preparando || suya.estado !== 'lista' || suya.falta !== null, () => void descargar())}>
+            <button type="button" className="be-boton" {...siNoEspera(preparando || suya.estado !== 'lista' || suya.falta !== null || faltaLaFigura !== null, () => void descargar())}>
               {preparando ? C.preparandoImagen : 'Descargar la imagen'}
             </button>
           </>

@@ -25,7 +25,7 @@ import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { useSesion } from '../../../../../lib/sesion';
-import { borrarLaCopia, guardarLaCopia, leerLaCopia, tieneAlgo, type CopiaDeLaMesa } from './copia-de-la-mesa';
+import { borrarLaCopia, guardarLaCopia, leerLaCopia, loDistinto, tieneAlgo, type CopiaDeLaMesa } from './copia-de-la-mesa';
 import { conSuUnidad, loPregunta, loPreguntoDeLaEdad, seAleja } from './controles';
 import type { Sexo } from './cuentas';
 import { DatosDeLaToma } from './datos-de-la-toma';
@@ -72,10 +72,13 @@ import type { LoLeido } from './usar-lo-leido';
 export type ComoQuedo = { readonly registrada: string; readonly seguidos: Seguidos | null } | { readonly paraDespues: number } | { readonly deAlla: string };
 type Abierta = 'que-se-mide' | 'datos' | 'todo' | 'registrar' | 'donde';
 
-/** «3 medidas escritas», «solo la nota». */
-const loEscritoEn = ({ mesa }: CopiaDeLaMesa): string => {
-  const n = Object.values(mesa.escritos).filter((v) => v.some((x) => x.trim() !== '')).length;
-  return n === 0 ? 'solo la nota' : n === 1 ? '1 medida escrita' : `${n} medidas escritas`;
+/** «2 medidas distintas de lo guardado (Peso y Cintura)», «1 medida escrita (Peso)», «la nota o el momento de la toma». */
+const loQueQuedo = (medidas: readonly string[], nombreDe: (clave: string) => string, hayGuardada: boolean): string => {
+  const n = medidas.length;
+  if (n === 0) return 'la nota o el momento de la toma';
+  const nombres = medidas.slice(0, n > 3 ? 2 : 3).map(nombreDe);
+  const cuales = n > 3 ? `${nombres.join(', ')} y ${n - 2} más` : nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]!}`;
+  return `${n === 1 ? `1 medida ${hayGuardada ? 'distinta de lo guardado' : 'escrita'}` : `${n} medidas ${hayGuardada ? 'distintas de lo guardado' : 'escritas'}`} (${cuales})`;
 };
 
 const nuevaMesa = (sus: ParaLaMesa, ultima: EvaluacionAntropometricaApi | null, deLaUltima: readonly string[], catalogo: readonly MetodoApi[], sexo: Sexo, zona: string): LoDeLaMesa | null => {
@@ -178,6 +181,17 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   const soltarLaCopia = () => {
     if (identidadId) borrarLaCopia(identidadId, personaId);
   };
+  // Mientras no se decide qué hacer con lo que quedó, la mesa muestra lo guardado y no se escribe: así lo nuevo no queda sin copia ni lo
+  // pisa «Seguir con eso».
+  const sinDecidir = copia !== null;
+  const distinto = useMemo(() => (copia && mesa ? loDistinto(copia.mesa, mesa) : null), [copia, mesa]);
+  // Una copia igual a lo guardado no ofrece nada: el guardado llegó y lo que se cortó fue la respuesta.
+  const copiaDeMas = distinto !== null && distinto.medidas.length === 0 && !distinto.algoMas;
+  useEffect(() => {
+    if (!copiaDeMas) return;
+    if (identidadId) borrarLaCopia(identidadId, personaId);
+    setCopia(null);
+  }, [copiaDeMas, identidadId, personaId]);
   const quedo = (como: ComoQuedo) => {
     soltarLaCopia();
     alQuedar(como);
@@ -203,7 +217,9 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
     );
   }
 
-  const cambiar = (como: (m: LoDeLaMesa) => LoDeLaMesa) => setMesa((m) => m && como(m));
+  const cambiar = (como: (m: LoDeLaMesa) => LoDeLaMesa) => {
+    if (!sinDecidir) setMesa((m) => m && como(m));
+  };
   const momento = elInstante(mesa.dia, mesa.hora, zona);
   const laEdad = laUltimaEdad(leido.evolucion, momento);
   const antesDe = (r: Renglon): Antes | null => {
@@ -312,11 +328,11 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
     quedo({ paraDespues: r.guardada.measurements.length });
   };
   const dejarla = async () => {
-    if (guardando || seFrena(COPY_ANTROPOMETRIA.sinMedicionesParaGuardar)) return;
+    if (guardando || sinDecidir || seFrena(COPY_ANTROPOMETRIA.sinMedicionesParaGuardar)) return;
     recibir(await seguirDespues(guardada, contenido));
   };
   const alRegistrar = () => {
-    if (!guardando && !seFrena(COPY_ANTROPOMETRIA.sinContenidoRegistrable)) setAbierta('registrar');
+    if (!guardando && !sinDecidir && !seFrena(COPY_ANTROPOMETRIA.sinContenidoRegistrable)) setAbierta('registrar');
   };
   const cual = renglones.find((r) => r.clave === activo?.clave) ?? primero;
   const { protocolos } = sus!;
@@ -329,7 +345,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
     return `${dia === hoy ? 'hoy' : elDiaCivil(dia, hoy)}, ${hora}`;
   };
   const seguirLaOtra = async (tomaId: string) => {
-    if (guardando) return;
+    if (guardando || sinDecidir) return;
     setFalta(null);
     const r = await traer(tomaId);
     if (!r) return;
@@ -343,6 +359,8 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
     setVa({ clave: '', vez: 0 });
   };
   const mismoProtocolo = entera === null || entera.measurements[0]?.protocol.protocolVersionId === mesa.protocolo;
+  /** Los renglones de lo que quedó copiado, para decir sus medidas por el nombre. */
+  const deLaCopia = copia ? losRenglones(copia.mesa, admiteDe(protocolos.some((p) => p.versionId === copia.mesa.protocolo) ? copia.mesa.protocolo : mesa.protocolo)) : [];
 
   return (
     <>
@@ -363,21 +381,25 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
             <>
               <p className="be-nota be-tomanueva__pie">Podés registrar con lo que tengas. Lo que falte se dice; no se inventa.</p>
               <Cancelar />
-              <button type="button" className="be-boton be-boton--quieto" aria-disabled={guardando || undefined} onClick={() => void dejarla()}>
+              <button type="button" className="be-boton be-boton--quieto" aria-disabled={guardando || sinDecidir || undefined} onClick={() => void dejarla()}>
                 {guardando && abierta === null ? 'Guardando…' : 'Seguir después'}
               </button>
-              <button id={`${raiz}-registrar`} type="button" className="be-boton" aria-haspopup="dialog" aria-disabled={guardando || undefined} onClick={alRegistrar}>
+              <button id={`${raiz}-registrar`} type="button" className="be-boton" aria-haspopup="dialog" aria-disabled={guardando || sinDecidir || undefined} onClick={alRegistrar}>
                 {COPY_ANTROPOMETRIA.registrarEvaluacion}
               </button>
             </>
           }
         >
           {falta && abierta === null ? <Falla texto={falta.noSePudo} alCerrar={falta.enDuda ? undefined : () => setFalta(null)} /> : null}
-          {copia ? (
+          {copia && distinto && !copiaDeMas ? (
             <div className="be-aparte" role="alert">
               <p>
-                Quedó sin guardar lo que estabas cargando {cuando(copia.cuando)}: {loEscritoEn(copia)}.
-                {(copia.base?.id ?? null) !== (guardada?.evaluationId ?? null) || (copia.base?.version ?? null) !== (guardada ? String(guardada.version) : null) ? ' Desde entonces esta toma se guardó desde otro lado: si seguís con lo de antes, al guardar queda eso.' : ''}
+                Quedó sin guardar lo que estabas cargando {cuando(copia.cuando)}: {loQueQuedo(distinto.medidas, (clave) => deLaCopia.find((r) => r.clave === clave)?.nombre ?? clave, guardada !== null)}. Elegí qué hacer con eso para seguir cargando: mientras tanto se ve {guardada ? 'lo guardado' : 'la mesa vacía'}.
+                {(copia.base?.id ?? null) !== (guardada?.evaluationId ?? null)
+                  ? ` La toma sobre la que escribías ya no es la que está empezada: si seguís con lo de antes, se guarda ${guardada ? 'sobre la que hay ahora' : 'como una toma nueva'}.`
+                  : (copia.base?.version ?? null) !== (guardada ? String(guardada.version) : null)
+                    ? ' Desde entonces esta toma se guardó desde otro lado: si seguís con lo de antes, al guardar queda eso.'
+                    : ''}
               </p>
               <button
                 type="button"
@@ -541,7 +563,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
                   }}
                   activa={cual?.clave ?? null}
                   idDe={elCampo}
-                  deshabilitado={guardando}
+                  deshabilitado={guardando || sinDecidir}
                   alEscribir={escribir}
                   alEntrar={(l) => {
                     setActivo(l);

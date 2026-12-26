@@ -30,6 +30,7 @@ import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
+import { hayCopia, QUEDO_EN_LA_PESTANA } from './antropometria/copia-de-la-mesa';
 import { Cabeza } from './cabeza/cabeza';
 import { hrefDelVinculo, porQueNoSeVe } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
@@ -199,14 +200,17 @@ function FichaQueViene({ nombre, id }: { nombre: string | null; id: string }) {
 }
 
 /** Un área que no se puede ver, abierta por su dirección o que se dejó de ver mirándola. Sin ninguna, no hay nada para mostrar. */
-function SoloLoQueSeVe({ ficha: { id, areas, vinculos }, children }: { ficha: FichaAbierta; children: ReactNode }) {
+function SoloLoQueSeVe({ ficha: { id, identidadId, areas, vinculos }, children }: { ficha: FichaAbierta; children: ReactNode }) {
   const { area } = pestanaDe(usePathname());
   if (areas.length > 0 && (area === null || areas.includes(area))) return children;
+  // Si se estaba cargando una toma, la mesa se fue con la sección: se dice dónde quedó lo escrito.
+  const quedoUnaToma = area === 'antropometria' && hayCopia(identidadId, id, Date.now());
   return (
     <div className="be-vacio">
       {porQueNoSeVe(vinculos, areas.length > 0 ? area : null).map((t) => (
         <p key={t}>{t}</p>
       ))}
+      {quedoUnaToma ? <p role="status">{QUEDO_EN_LA_PESTANA}</p> : null}
       {areas.length > 0 ? (
         <Enlace href={hrefDeFicha(id, 'general')} className="be-boton be-boton--secundario">
           Ir a lo general

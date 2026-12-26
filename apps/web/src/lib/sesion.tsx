@@ -3,7 +3,7 @@
 /**
  * Sesión del website (DL-147, que sustituye en el website la opción A de DL-012). El Bearer vive en memoria de la
  * pestaña, como antes; lo nuevo es que una recarga o una pestaña nueva lo recuperan con la cookie de reanudación, que es
- * HttpOnly y de la API: el JavaScript del website no la ve, y no se guarda nada en localStorage ni en sessionStorage.
+ * HttpOnly y de la API: el JavaScript del website no la ve, y de la sesión no se guarda nada en localStorage ni en sessionStorage.
  * La verdad de la sesión está en la API, que la verifica en cada request: restaurar nunca restaura un permiso que ya no
  * está. Nunca se guarda un «rol autorizado» en el cliente (10-B01:881-901).
  *
@@ -16,6 +16,9 @@
  *   se entre de nuevo.
  * - **Al terminar o al cambiar de cuenta,** la pestaña olvida lo que recordaba de esa sesión en memoria (la bandeja «Para
  *   la revisión», las fotos de perfil): `al-salir-de-la-sesion.ts`.
+ * - **Lo escrito sin guardar** que una pantalla copia en la pestaña (la mesa de una toma) sobrevive a una sesión que vence, para
+ *   ofrecerlo al volver a entrar, y se borra si la sesión termina a propósito: al cerrarla, acá o en otra pestaña, o cuando la API dice
+ *   que la terminaron desde otro lado. Lo vencido se borra al cargar cualquier página.
  * - **En la consola de Administración** (`/admin`, WP-ADMINISTRACION) esta sesión no se reanuda ni escucha a las otras
  *   pestañas: la consola tiene su propia sesión (`sesion-administrativa.tsx`). Así una pestaña de Administración no carga
  *   la sesión de un profesional ni se recarga cuando alguien entra con otra cuenta en otra pestaña. Al salir de `/admin`,
@@ -25,7 +28,7 @@ import type { IniciarSesionResponse } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Cargando } from '../components/estados';
-import { vaciarLoDeLaSesion, vaciarLoDelCierre } from './al-salir-de-la-sesion';
+import { borrarLoSinGuardar, siLaTerminaron, vaciarLoDeLaSesion, vaciarLoDelCierre } from './al-salir-de-la-sesion';
 import { api } from './api';
 
 /** Si la ruta es de la consola de Administración, que no usa esta sesión. */
@@ -106,10 +109,15 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
         continue;
       }
       const vencida = r.tipo === 'API' && r.codigo === 'SESSION_EXPIRED';
+      // Terminada desde otro lado no es vencida: lo escrito sin guardar en esta pestaña no queda.
+      if (r.tipo === 'API') siLaTerminaron(r.codigo);
       setEstado((e) => (e.tipo === 'restaurando' ? { tipo: 'sin-sesion', vencida, sinConexion: pasajera } : e));
       return;
     }
   }, []);
+
+  // Lo escrito sin guardar que ya venció no espera a que alguien lo lea: se borra cada vez que se carga una página.
+  useEffect(() => borrarLoSinGuardar(Date.now()), []);
 
   // Al cargar fuera de la consola, o al salir de ella, se reanuda; dentro de la consola, no.
   useEffect(() => {
@@ -129,12 +137,10 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
     c.onmessage = (evento: MessageEvent<Mensaje>) => {
       const m = evento.data;
       const e = actual.current;
+      // Lo escrito sin guardar en esta pestaña tampoco queda: la sesión se cerró a propósito. Vale también si ahora está en la consola.
+      if (m?.tipo === 'cerrada') vaciarLoDelCierre();
       if (enLaConsola.current) return;
-      if (m?.tipo === 'cerrada') {
-        // Lo escrito sin guardar en esta pestaña tampoco queda: la sesión se cerró a propósito.
-        vaciarLoDelCierre();
-        setEstado({ tipo: 'sin-sesion', vencida: false });
-      }
+      if (m?.tipo === 'cerrada') setEstado({ tipo: 'sin-sesion', vencida: false });
       else if (m?.tipo === 'iniciada' && e.tipo === 'con-sesion' && e.identidadId !== m.identidadId) window.location.reload();
       else if (m?.tipo === 'iniciada' && e.tipo === 'sin-sesion') {
         setEstado({ tipo: 'restaurando' });

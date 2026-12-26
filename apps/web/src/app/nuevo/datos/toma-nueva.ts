@@ -92,10 +92,12 @@ const SIN_SABER_COMO_QUEDO = 'Esta toma se guardó desde otro lado y no pudimos 
 
 /** La API contesta lo mismo si la persona dejó de compartir sus medidas que si no existe: desde la mesa, lo que pasó es que ya no se puede guardar. */
 export const SIN_ACCESO_AL_GUARDAR = 'No se guardó: ya no se pueden ver ni cargar las medidas de esta persona (dejó de compartirlas o terminó el vínculo). Lo que escribiste sigue en esta pantalla.';
-const noSePudo = (r: Resultado<unknown>): LaTomaNoSePudo => {
+/** Lo mismo, cuando lo escrito ya quedó guardado como toma empezada y lo que no salió fue registrarla. */
+export const SIN_ACCESO_AL_REGISTRAR = 'No se registró: ya no se pueden ver ni cargar las medidas de esta persona (dejó de compartirlas o terminó el vínculo). Lo que escribiste quedó guardado como toma empezada, sin registrar.';
+const noSePudo = (r: Resultado<unknown>, yaGuardada = false): LaTomaNoSePudo => {
   const motivo = motivoDelRechazo(r);
   const sinAcceso = !r.ok && r.tipo === 'API' && r.status === 404;
-  return { ...conLaDuda(r, motivo?.texto ?? (sinAcceso ? SIN_ACCESO_AL_GUARDAR : mensajeDeFallo(r))), campo: motivo?.campo ?? null };
+  return { ...conLaDuda(r, motivo?.texto ?? (sinAcceso ? (yaGuardada ? SIN_ACCESO_AL_REGISTRAR : SIN_ACCESO_AL_GUARDAR) : mensajeDeFallo(r))), campo: motivo?.campo ?? null };
 };
 
 /** Una que ya no se puede guardar porque está registrada: si quedó con esto mismo, alcanza; si no, se devuelve con qué quedó. */
@@ -173,7 +175,7 @@ export function useGuardarLaToma(token: string, personaId: string, sesionPerdida
           if (!r.ok) {
             // La respuesta pudo perderse con la toma ya registrada: se pregunta antes de decir que no.
             const esta = esIncierto(r) || esDeLaApi(r, YA_ESTA_REGISTRADA) ? await api.consultarEvaluacionAntropometrica(token, id) : null;
-            if (!(esta?.ok && esta.datos.data.state === 'REGISTERED')) return { ...noSePudo(r), guardada: quedo.guardada };
+            if (!(esta?.ok && esta.datos.data.state === 'REGISTERED')) return { ...noSePudo(r, true), guardada: quedo.guardada };
             if (!esLoMismo(esta.datos.data, c)) return { registradaAlla: esta.datos.data };
           }
         }

@@ -230,7 +230,7 @@ function Uniones({ de, a, desde, hasta, y }: { de: ReturnType<typeof apiladas>; 
 export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: readonly Reparto[]; mirada: string; alElegir: (toma: string) => void }) {
   const { hoy } = useFicha();
   return (
-    // Su propia caja: en pantalla angosta las columnas se miden contra ella (calculos.css).
+    // Su propia caja: en pantalla angosta, según su ancho la tabla se achica o cada toma pasa a ser una ficha (calculos.css).
     <div className="be-calculos-corre">
       <Corre nombre="La tabla de la composición de cada toma" pista="Hay más columnas: corré la tabla de costado.">
         <table className="be-calculos-tabla">
@@ -256,6 +256,7 @@ export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: re
                     </button>
                   </th>
                   <td>
+                    <EnLaFicha nombre="Peso" />
                     {kilos(r.peso)}
                     <Cambio cuanto={resta(antes?.peso, r.peso)} />
                   </td>
@@ -263,11 +264,13 @@ export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: re
                     const suya = clave === 'resto' && !r.musculo ? null : r[clave];
                     return suya ? (
                       <td key={clave}>
-                        {kilos(suya.kg)} <small>{porcentajeEnPalabras(suya.parte)}</small>
+                        <EnLaFicha nombre={NOMBRE_DE_LA_PARTE[clave]} />
+                        {kilos(suya.kg)} <small className="be-calculos-tabla__parte">{porcentajeEnPalabras(suya.parte)}</small>
                         <Cambio cuanto={clave === 'resto' && !antes?.musculo ? null : resta(antes?.[clave]?.kg, suya.kg)} />
                       </td>
                     ) : (
                       <td key={clave} data-falta="">
+                        <EnLaFicha nombre={NOMBRE_DE_LA_PARTE[clave]} />
                         <small>sin dato</small>
                       </td>
                     );
@@ -281,4 +284,11 @@ export function ColumnasEnNumeros({ repartos, mirada, alElegir }: { repartos: re
     </div>
   );
 }
+const NOMBRE_DE_LA_PARTE = { grasa: 'Grasa', musculo: 'Músculo', resto: 'Resto' } as const;
+/** El nombre de la columna dentro de la celda: se ve solo cuando, en angosto, cada toma es una ficha y el encabezado ya no está arriba. */
+const EnLaFicha = ({ nombre }: { nombre: string }) => (
+  <small className="be-calculos-tabla__de" aria-hidden="true">
+    {nombre}
+  </small>
+);
 const Cambio = ({ cuanto }: { cuanto: number | null }) => (cuanto === null ? null : <small className="be-calculos-tabla__cambio">{enKilos(cuanto)}</small>);

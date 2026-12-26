@@ -100,7 +100,8 @@ export function QueFigura({ sexo, sabida, alElegir }: { sexo: SexoDeLaLamina; /*
   const selector = (
     <Segmento
       etiqueta="Con qué figura se mira"
-      valor={sexo}
+      // Sin saberla, ninguna está marcada: tocar la que ya se ve también la elige.
+      valor={sabida ? sexo : null}
       opciones={[
         { valor: 'MUJER', texto: 'Mujer' },
         { valor: 'HOMBRE', texto: 'Hombre' },

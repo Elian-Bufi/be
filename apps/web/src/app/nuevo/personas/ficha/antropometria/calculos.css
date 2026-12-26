@@ -289,6 +289,11 @@
   line-height: 1.125rem;
 }
 
+/* El nombre de la columna, dentro de la celda: solo cuando la tabla se parte en fichas (más abajo). */
+.be-calculos-tabla .be-calculos-tabla__de {
+  display: none;
+}
+
 .be-calculos-tabla tr[data-elegida] > * {
   background: var(--be-velo);
 }
@@ -1013,34 +1018,72 @@
 }
 
 @media (max-width: 34em) {
-  /* La tabla de cada toma no entra: la fecha queda fija y al lado entran dos columnas justas. Así ningún número queda cortado al medio,
-     que se leería como otro; abajo se dice que hay más. */
+  /* La tabla de cada toma, en angosto. Mientras entren las cinco columnas, se achican: el porcentaje baja a su renglón. Cuando ya no
+     entran, cada toma pasa a ser una ficha: la fecha arriba y sus cuatro números en dos renglones, cada uno con su nombre. Así no hay
+     nada que correr de costado, y ningún número queda cortado al medio, que se leería como otro. */
   .be-calculos-corre {
     container-type: inline-size;
   }
 
   .be-calculos-tabla :is(th, td) {
-    min-width: 4.875rem;
-    min-width: calc((100cqi - 7.75rem) / 2);
-    padding-inline: 0.5rem;
+    padding-inline: 0.375rem;
   }
 
-  .be-calculos-tabla :is(th, td):first-child {
-    position: sticky;
-    z-index: 1;
-    left: 0;
-    width: 7.75rem;
-    min-width: 7.75rem;
-    max-width: 7.75rem;
-    background: var(--fondo);
-  }
-
-  .be-calculos-tabla tr[data-elegida] > :first-child {
-    background: linear-gradient(var(--be-velo), var(--be-velo)), var(--fondo);
-  }
-
-  .be-calculos-tabla td > small:first-of-type {
+  .be-calculos-tabla .be-calculos-tabla__parte {
     display: block;
+  }
+
+  @container (max-width: 29.99rem) {
+    .be-calculos-tabla,
+    .be-calculos-tabla tbody {
+      display: block;
+    }
+
+    .be-calculos-tabla thead {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .be-calculos-tabla tbody > tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem 0.75rem;
+      padding: 0.75rem 0.5rem;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .be-calculos-tabla tbody :is(th, td) {
+      padding: 0;
+      border-bottom: 0;
+      background: none;
+      text-align: left;
+    }
+
+    .be-calculos-tabla tbody th {
+      grid-column: 1 / -1;
+    }
+
+    .be-calculos-tabla tbody > tr[data-elegida] {
+      border-radius: 0.5rem;
+      background: var(--be-velo);
+    }
+
+    /* El velo va una vez, en la ficha entera: no otra vez en cada celda. */
+    .be-calculos-tabla tbody > tr[data-elegida] > * {
+      background: none;
+    }
+
+    .be-calculos-tabla .be-calculos-tabla__de {
+      display: block;
+    }
+
+    .be-calculos-tabla .be-calculos-tabla__parte {
+      display: inline;
+    }
   }
 
   .be-calculos-segun > li {

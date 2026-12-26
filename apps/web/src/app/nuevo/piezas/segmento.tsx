@@ -61,13 +61,14 @@ export function Segmento<V extends string>({
 }: {
   /** Qué se elige: lo lee el lector de pantalla. */
   etiqueta: string;
-  valor: V;
+  /** `null`: todavía no se eligió ninguna, y tocar cualquiera la elige. */
+  valor: V | null;
   opciones: readonly OpcionDelSegmento<V>[];
   alElegir: (v: V) => void;
   className?: string;
 }) {
   const id = useId();
-  const sigue = useLoQueSigue<HTMLFieldSetElement>(valor, opciones.map((o) => `${o.texto} ${o.cuantas ?? ''}`).join('|'));
+  const sigue = useLoQueSigue<HTMLFieldSetElement>(valor ?? '', opciones.map((o) => `${o.texto} ${o.cuantas ?? ''}`).join('|'));
   return (
     <fieldset {...sigue} className={`be-segmento ${className}`}>
       <legend className="visualmente-oculto">{etiqueta}</legend>

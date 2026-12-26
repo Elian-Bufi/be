@@ -2,15 +2,18 @@
  * Lo que se escribió en la mesa de una toma y todavía no se guardó, copiado en la pestaña.
  * - **Para qué.** Si la sesión vence a mitad de la carga, la página se va a Iniciar sesión y la mesa se desarma: sin esta copia se
  *   perdía todo lo escrito. Al volver a entrar, la mesa la ofrece: se sigue con eso o se descarta. Nada se guarda solo.
- * - **Dónde.** En `sessionStorage`: es de esta pestaña y se va al cerrarla. No viaja a BE ni a otra pestaña.
+ * - **Dónde.** En `sessionStorage`: es de esta pestaña y se va al cerrarla. No viaja a BE. Si la pestaña se duplica, el navegador
+ *   le pasa una copia a la nueva: es la misma persona, en el mismo navegador.
  * - **De quién.** La clave lleva quién la escribió y de qué persona es. Otra cuenta no la ve, y al leer se borran las de otras cuentas.
- * - **Hasta cuándo.** Doce horas. Se borra al guardar, al registrar, al descartarla y al cerrar la sesión a propósito.
+ * - **Hasta cuándo.** Dos horas desde lo último que se escribió: la vencida se borra al leerla y cada vez que se carga una página de BE. Se borra también al guardar, al
+ *   registrar, al descartarla y cuando la sesión termina a propósito (se cierra, acá o en otra pestaña, o se la termina desde otro
+ *   dispositivo). De eso se ocupa `lib/al-salir-de-la-sesion.ts`, que no necesita que este módulo esté cargado.
  */
-import { alCerrarLaSesion } from '../../../../../lib/al-salir-de-la-sesion';
+import { DURA_LO_SIN_GUARDAR_MS, LO_SIN_GUARDAR } from '../../../../../lib/al-salir-de-la-sesion';
 import type { LoDeLaMesa } from './mesa';
 
-const PREFIJO = 'be-mesa-antropo:';
-export const DURA_MS = 12 * 60 * 60 * 1000;
+const PREFIJO = `${LO_SIN_GUARDAR}mesa-antropo:`;
+export const DURA_MS = DURA_LO_SIN_GUARDAR_MS;
 
 export interface CopiaDeLaMesa {
   readonly mesa: LoDeLaMesa;
@@ -77,6 +80,21 @@ export function laCopiaLeida(texto: string | null, ahora: number): CopiaDeLaMesa
   }
 }
 
+const loEscrito = (veces: readonly string[] | undefined): string =>
+  (veces ?? [])
+    .map((x) => x.trim())
+    .filter((x) => x !== '')
+    .join('|');
+
+/**
+ * Lo que la copia tiene y la mesa de ahora no (la mesa de ahora es lo que hay guardado en BE, o una vacía): las medidas escritas con
+ * otro valor, y si cambió algo más (la nota, el día o la hora). Sin nada distinto, la copia no tiene nada que ofrecer.
+ */
+export function loDistinto(copia: LoDeLaMesa, mesa: LoDeLaMesa): { readonly medidas: readonly string[]; readonly algoMas: boolean } {
+  const medidas = Object.keys(copia.escritos).filter((k) => loEscrito(copia.escritos[k]) !== '' && loEscrito(copia.escritos[k]) !== loEscrito(mesa.escritos[k]));
+  return { medidas, algoMas: copia.contexto.trim() !== mesa.contexto.trim() || copia.dia !== mesa.dia || copia.hora !== mesa.hora };
+}
+
 /** Si en la mesa hay algo que valga la pena conservar. */
 export const tieneAlgo = (mesa: LoDeLaMesa): boolean => mesa.contexto.trim() !== '' || Object.values(mesa.escritos).some((v) => v.some((x) => x.trim() !== ''));
 
@@ -123,7 +141,20 @@ export function borrarLaCopia(identidadId: string, personaId: string, cajon: Caj
   }
 }
 
-/** Al cerrar la sesión a propósito no queda nada escrito en la pestaña. */
+/** Lo que se dice cuando hay algo copiado y las medidas de la persona dejaron de poder verse: la mesa no se puede abrir. */
+export const QUEDO_EN_LA_PESTANA = 'Lo que habías escrito en la toma no se guardó en BE: queda en esta pestaña y, si vuelve a compartir sus medidas, la mesa lo ofrece.';
+
+/** Si hay una copia que se pueda ofrecer, sin tocar nada: para decirlo donde la mesa no se puede abrir. */
+export function hayCopia(identidadId: string, personaId: string, ahora: number, cajon: Cajon | null = elDeLaPestana()): boolean {
+  try {
+    const copia = laCopiaLeida(cajon?.getItem(claveDeLaCopia(identidadId, personaId)) ?? null, ahora);
+    return copia !== null && tieneAlgo(copia.mesa);
+  } catch {
+    return false;
+  }
+}
+
+/** Todas las copias de la mesa, de cualquier cuenta. */
 export function borrarTodasLasCopias(cajon: Cajon | null = elDeLaPestana()): void {
   if (!cajon) return;
   try {
@@ -132,5 +163,3 @@ export function borrarTodasLasCopias(cajon: Cajon | null = elDeLaPestana()): voi
     // Vencen solas.
   }
 }
-
-alCerrarLaSesion(() => borrarTodasLasCopias());

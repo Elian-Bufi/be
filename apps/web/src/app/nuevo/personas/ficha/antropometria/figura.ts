@@ -58,6 +58,8 @@ const ladoDe = (s: SitioDibujado): Rotulado['lado'] => (s.anillo ? (s.lateral < 
 
 /** Cuánto aire queda arriba de la cabeza y abajo de los pies, sobre el alto. */
 const AIRE = 0.015;
+/** Lo que queda libre, en píxeles, entre el cuerpo y la columna de rótulos de cada lado. */
+const LUZ_CON_LOS_ROTULOS = 4;
 
 /**
  * La figura entera en una caja de `ancho` × `alto` píxeles, con el rótulo de cada una de `claves` que tenga sitio. `deCostado` es lo
@@ -66,7 +68,12 @@ const AIRE = 0.015;
 export function conRotulos(sexo: SexoDeLaLamina, claves: readonly string[], caja: { readonly ancho: number; readonly alto: number; readonly deCostado: number; readonly deAlto: number }): FiguraConRotulos {
   const figura = FIGURAS_DE_LA_LAMINA[sexo].ENTERO;
   const aire = caja.alto * AIRE;
-  const imagen = ubicarFiguraEnLaLamina(figura, { arriba: aire, altoDelCuerpo: caja.alto - 2 * aire, centroX: caja.ancho / 2, conPiso: false });
+  // En una caja angosta el cuerpo a todo el alto llegaría a las columnas de los rótulos, y un número blanco sobre la mano blanca pierde
+  // su primera cifra. Ahí la figura se achica hasta entrar entre las dos columnas, y queda centrada en el alto.
+  const anchoPorAlto = (figura.anchoPx * figura.cuerpo.ancho) / (figura.altoPx * figura.cuerpo.alto);
+  const entre = Math.max(0, caja.ancho - 2 * caja.deCostado - 2 * LUZ_CON_LOS_ROTULOS);
+  const altoDelCuerpo = Math.min(caja.alto - 2 * aire, entre / anchoPorAlto);
+  const imagen = ubicarFiguraEnLaLamina(figura, { arriba: (caja.alto - altoDelCuerpo) / 2, altoDelCuerpo, centroX: caja.ancho / 2, conPiso: false });
   const sitios = claves.flatMap((clave) => {
     const s = sitioDibujado(figura, imagen, clave as Parameters<typeof sitioDibujado>[2]);
     return s ? [s] : [];

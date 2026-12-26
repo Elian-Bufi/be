@@ -12,6 +12,7 @@ import { figuraDelSexo } from '../../../../pro/advisees/anthropometry/figura-del
 import { FIGURA_POR_OMISION, figuraElegidaAntes, recordarLaFigura } from '../../../../pro/advisees/anthropometry/figura-elegida';
 import type { DatosDeLaEvolucion, LoMedido } from '../../../datos/antropometria';
 import type { LosChequeos } from '../../../datos/fotos-de-chequeo';
+import { alSalirDeLaSesion } from '../../../../../lib/al-salir-de-la-sesion';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { useFicha } from '../usar-ficha';
 import { laMasCercana } from './lectura-de-las-fotos';
@@ -51,23 +52,33 @@ const lasDeCadaToma = (tomas: readonly Toma[], chequeos: readonly ChequeoDelComp
     }),
   );
 
+/** La figura que se eligió para cada persona mientras dure la sesión en esta pestaña: al salir de Antropometría y volver no se pregunta otra vez. No se guarda en ningún lado. */
+const elegidas = new Map<string, SexoDeLaLamina>();
+alSalirDeLaSesion(() => elegidas.clear());
+
 /**
  * La figura con que se mira. Manda la que se elige acá; después, la que la persona dijo en su perfil; si no contestó, la de las
  * ecuaciones con que se hicieron sus cálculos; y al final, la última que se usó en este navegador. «Prefiero no decirlo» se respeta:
  * ahí no se deduce nada. `sabida` es la misma sin la última salida: `null` si nada dice cuál es la suya.
  */
 export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
-  const { tablero } = useFicha();
-  const [elegida, setElegida] = useState<SexoDeLaLamina | null>(null);
+  const { tablero, id } = useFicha();
+  // La elegida se lee de lo anotado para esta persona en cada dibujo: si la ficha pasa a otra sin desarmarse, no arrastra la anterior.
+  const [, repintar] = useState(0);
+  const elegida = elegidas.get(id) ?? null;
   const [antes, setAntes] = useState<SexoDeLaLamina | null>(null);
   // Lo guardado en el navegador no se sabe hasta que la página ya está dibujada.
   useEffect(() => setAntes(figuraElegidaAntes()), []);
   const declaro = tablero.adviseeProfile?.sex ?? null;
   const deLosMetodos = useMemo(() => (evolucion ? figuraDeLosMetodos(evolucion) : null), [evolucion]);
-  const elegir = useCallback((sexo: SexoDeLaLamina) => {
-    setElegida(sexo);
-    recordarLaFigura(sexo);
-  }, []);
+  const elegir = useCallback(
+    (sexo: SexoDeLaLamina) => {
+      elegidas.set(id, sexo);
+      recordarLaFigura(sexo);
+      repintar((n) => n + 1);
+    },
+    [id],
+  );
   const sabida = elegida ?? figuraDelSexo(declaro) ?? (declaro === null ? deLosMetodos : null);
   return { figura: sabida ?? antes ?? FIGURA_POR_OMISION, sabida, elegir };
 }

@@ -337,6 +337,30 @@ test('cada medida de un lugar del cuerpo está en una sola zona, y sus rótulos 
   }
 });
 
+test('en una caja angosta la figura se achica: el cuerpo no entra en las columnas de los rótulos', () => {
+  for (const sexo of ['HOMBRE', 'MUJER']) {
+    const figura = D.FIGURAS_DE_LA_LAMINA[sexo].ENTERO;
+    const cuerpoDe = (caja) => {
+      const { imagen } = G.conRotulos(sexo, ['perimetro-cintura', 'perimetro-cadera', 'perimetro-brazo-relajado'], caja);
+      const centro = imagen.x + (imagen.ancho * figura.cuerpo.centroX) / 100;
+      const medio = (imagen.ancho * figura.cuerpo.ancho) / 200;
+      const arriba = imagen.y + (imagen.alto * figura.cuerpo.arriba) / 100;
+      return { desde: centro - medio, hasta: centro + medio, arriba, abajo: arriba + (imagen.alto * figura.cuerpo.alto) / 100 };
+    };
+    // El teléfono: 350 de ancho con columnas de 112, y 280 con columnas de 89,6.
+    for (const caja of [{ ancho: 350, alto: 532, deCostado: 112, deAlto: 44 }, { ancho: 280, alto: 352, deCostado: 89.6, deAlto: 44 }]) {
+      const c = cuerpoDe(caja);
+      assert.ok(c.desde >= caja.deCostado && c.hasta <= caja.ancho - caja.deCostado, `${sexo} a ${caja.ancho}: el cuerpo va de ${c.desde.toFixed(1)} a ${c.hasta.toFixed(1)}`);
+      assert.ok(c.arriba >= 0 && c.abajo <= caja.alto, `${sexo} a ${caja.ancho}: entra en el alto`);
+      assert.ok(Math.abs(c.arriba - (caja.alto - c.abajo)) < 0.5, 'queda centrada en el alto');
+    }
+    // En el escritorio sobra lugar: sigue ocupando todo el alto.
+    const ancha = { ancho: 470, alto: 480, deCostado: 136, deAlto: 44 };
+    const c = cuerpoDe(ancha);
+    assert.ok(Math.abs(c.abajo - c.arriba - ancha.alto * 0.97) < 0.5, `${sexo}: a lo ancho no se achica`);
+  }
+});
+
 // ─── Las fotos ────────────────────────────────────────────────────────────────────────────────
 
 const chequeo = (cual, fecha, poses = ['FRONT', 'SIDE', 'BACK']) => ({ id: cual, fecha, fotos: poses.map((pose) => ({ pose, fotoId: `${cual}-${pose}` })) });

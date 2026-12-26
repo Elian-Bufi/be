@@ -1,6 +1,6 @@
 /**
  * Antropometría, en la versión nueva: la copia de lo escrito en la mesa (`ficha/antropometria/copia-de-la-mesa.ts`). Si la sesión vence a
- * mitad de la carga, lo escrito queda en la pestaña y se ofrece al volver a entrar; es de quien lo escribió, dura doce horas y se borra
+ * mitad de la carga, lo escrito queda en la pestaña y se ofrece al volver a entrar; es de quien lo escribió, dura dos horas y se borra
  * al cerrar la sesión a propósito.
  */
 import assert from 'node:assert/strict';
@@ -56,11 +56,11 @@ test('es de quien la escribió y de esa persona', () => {
   assert.deepEqual(c.claves(), [], 'y al entrar otra cuenta, lo de la anterior se borra de la pestaña');
 });
 
-test('dura doce horas; una vieja o con fecha de mañana no se ofrece y se borra', () => {
+test('dura dos horas; una vieja o con fecha de mañana no se ofrece y se borra', () => {
   const c = cajon();
   C.guardarLaCopia('ana', 'tomas', copia(), c);
-  assert.notEqual(C.leerLaCopia('ana', 'tomas', Date.parse('2026-12-27T05:39:00.000Z'), c), null, 'a las 11 h 59 min');
-  assert.equal(C.leerLaCopia('ana', 'tomas', Date.parse('2026-12-27T05:41:00.000Z'), c), null, 'a las 12 h 1 min');
+  assert.notEqual(C.leerLaCopia('ana', 'tomas', Date.parse('2026-12-26T19:39:00.000Z'), c), null, 'a la hora y 59 min');
+  assert.equal(C.leerLaCopia('ana', 'tomas', Date.parse('2026-12-26T19:41:00.000Z'), c), null, 'a las 2 h 1 min');
   assert.deepEqual(c.claves(), []);
   C.guardarLaCopia('ana', 'tomas', copia({ cuando: '2026-12-27T17:40:00.000Z' }), c);
   assert.equal(C.leerLaCopia('ana', 'tomas', AHORA, c), null, 'del futuro: no se cree');
@@ -101,6 +101,59 @@ test('al cerrar la sesión a propósito se borran todas, y solo las de la mesa',
   c.setItem('be-apariencia', 'oscuro');
   C.borrarTodasLasCopias(c);
   assert.deepEqual(c.claves(), ['be-apariencia']);
+});
+
+test('cerrar la sesión borra las copias aunque la mesa no esté cargada: alcanza con el prefijo', () => {
+  const c = cajon();
+  C.guardarLaCopia('ana', 'tomas', copia(), c);
+  c.setItem('be-apariencia', 'oscuro');
+  assert.ok(C.claveDeLaCopia('ana', 'tomas').startsWith(S.LO_SIN_GUARDAR), 'la copia de la mesa lleva el prefijo de lo sin guardar');
+  S.borrarLoSinGuardar(null, c);
+  assert.deepEqual(c.claves(), ['be-apariencia']);
+  assert.doesNotThrow(() => S.borrarLoSinGuardar(null, null));
+});
+
+test('al cargar una página se borra solo lo vencido o lo que no se entiende', () => {
+  const c = cajon();
+  C.guardarLaCopia('ana', 'tomas', copia(), c);
+  C.guardarLaCopia('ana', 'silvia', copia({ cuando: '2026-12-26T15:00:00.000Z' }), c);
+  c.setItem(`${S.LO_SIN_GUARDAR}otra-cosa`, 'no es json');
+  S.borrarLoSinGuardar(AHORA, c);
+  assert.deepEqual(c.claves(), [C.claveDeLaCopia('ana', 'tomas')], 'la de hace 20 minutos queda; la de hace 3 horas y la rota, no');
+});
+
+test('una sesión terminada desde otro lado borra lo escrito; una vencida o una primera visita, no', () => {
+  let veces = 0;
+  const quitar = S.alCerrarLaSesion(() => veces++);
+  S.siLaTerminaron('SESSION_EXPIRED');
+  S.siLaTerminaron('AUTHENTICATION_REQUIRED');
+  S.siLaTerminaron('RATE_LIMITED');
+  assert.equal(veces, 0);
+  S.siLaTerminaron('SESSION_REVOKED');
+  S.siLaTerminaron('SESSION_INVALID');
+  assert.equal(veces, 2);
+  quitar();
+});
+
+test('se sabe si hay una copia sin tocar nada', () => {
+  const c = cajon();
+  assert.equal(C.hayCopia('ana', 'tomas', AHORA, c), false);
+  C.guardarLaCopia('ana', 'tomas', copia(), c);
+  C.guardarLaCopia('beto', 'tomas', copia(), c);
+  assert.equal(C.hayCopia('ana', 'tomas', AHORA, c), true);
+  assert.equal(C.hayCopia('ana', 'silvia', AHORA, c), false);
+  assert.equal(C.hayCopia('ana', 'tomas', Date.parse('2026-12-26T19:41:00.000Z'), c), false, 'vencida');
+  assert.equal(c.claves().length, 2, 'preguntar no borra las de otra cuenta');
+  assert.equal(C.hayCopia('ana', 'tomas', AHORA, null), false);
+});
+
+test('de la copia se ofrece solo lo que no está así en lo guardado', () => {
+  const guardado = { ...MESA, escritos: { peso: ['70,1'], talla: ['161,5'] } };
+  assert.deepEqual(C.loDistinto(MESA, guardado), { medidas: [], algoMas: false }, 'un lugar vacío de más no cuenta: es lo mismo');
+  assert.deepEqual(C.loDistinto({ ...MESA, escritos: { ...MESA.escritos, peso: ['71,4'], 'perimetro-cintura': ['80'] } }, guardado), { medidas: ['peso', 'perimetro-cintura'], algoMas: false });
+  assert.deepEqual(C.loDistinto({ ...MESA, contexto: 'en ayunas' }, guardado), { medidas: [], algoMas: true }, 'la nota sola');
+  assert.deepEqual(C.loDistinto({ ...MESA, hora: '15:00' }, guardado), { medidas: [], algoMas: true });
+  assert.deepEqual(C.loDistinto(MESA, { ...MESA, escritos: {} }).medidas, ['peso', 'talla'], 'sin nada guardado, todo lo escrito es nuevo');
 });
 
 test('una sesión que vence no borra la copia; cerrarla a propósito, sí', () => {

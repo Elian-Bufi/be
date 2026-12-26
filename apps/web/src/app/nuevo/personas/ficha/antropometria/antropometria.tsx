@@ -25,7 +25,7 @@ import { Lamina, useArmando, type LoQueSeArma } from './armar-lamina';
 import { Calculos } from './calculos';
 import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
-import { leerLaCopia } from './copia-de-la-mesa';
+import { hayCopia, leerLaCopia, QUEDO_EN_LA_PESTANA } from './copia-de-la-mesa';
 import { Fotos } from './fotos';
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
@@ -94,11 +94,12 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     );
   }
   if (medido.lectura.tipo === 'falla') {
-    // La mesa necesita lo leído: sin eso se cierra. Si había algo escrito, se dice dónde quedó.
-    const quedoEscrito = cargando && identidadId !== null && leerLaCopia(identidadId, id, Date.now()) !== null;
+    // La mesa necesita lo leído: sin eso no se abre. Si se dejó de poder ver y había algo escrito, se dice dónde quedó (cuando deja de
+    // compartirse el área entera lo dice el marco, que saca toda la sección). De una caída cualquiera no se dice: al reintentar, la mesa lo ofrece.
+    const quedoEscrito = medido.lectura.motivo === 'NO_ESTA' && identidadId !== null && hayCopia(identidadId, id, Date.now());
     return (
       <>
-        {quedoEscrito ? <Falla texto="La carga de la toma se cerró porque dejaron de poder leerse sus medidas. Lo que habías escrito no se guardó en BE: queda en esta pestaña y, si vuelve el acceso, la mesa lo ofrece." /> : null}
+        {quedoEscrito ? <Falla texto={QUEDO_EN_LA_PESTANA} /> : null}
         <Falla texto={textoDelPorQue(medido.lectura.motivo, 'sus tomas')} reintentar={medido.releer} />
       </>
     );
