@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
-import { EnLaAnterior } from '../en-la-anterior';
+import { Suspense } from 'react';
+import { Entrenamiento } from './entrenamiento';
+import './entrenamiento.css';
 
 export const metadata: Metadata = { title: 'Entrenamiento · BE' };
 
 export default function PaginaDeEntrenamiento() {
-  return <EnLaAnterior area="entrenamiento" />;
+  return (
+    <Suspense>
+      <Entrenamiento />
+    </Suspense>
+  );
 }

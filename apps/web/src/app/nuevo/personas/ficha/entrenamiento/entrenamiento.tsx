@@ -1,0 +1,66 @@
+'use client';
+
+/**
+ * Entrenamiento de una persona: cómo viene, y sus registros. Arriba de lo que se mire se abren, de a uno, un día (`?dia=`) o un ejercicio
+ * (`?ejercicio=`): por la dirección, también desde las otras vistas de la pestaña y desde General.
+ */
+import { usePathname, useSearchParams } from 'next/navigation';
+import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
+import { Falla } from '../../../piezas/falla';
+import { useAlVolver } from '../../../piezas/usar-al-volver';
+import { useEnLaDireccion } from '../../../piezas/usar-en-la-direccion';
+import { EnLaAnterior } from '../en-la-anterior';
+import { pestanaDe, vistaDe } from '../rutas';
+import { useFicha } from '../usar-ficha';
+import { ComoViene } from './como-viene';
+import { EL_DIA, EL_EJERCICIO } from './direccion';
+import { useLoHecho } from './usar-lo-hecho';
+
+export function Entrenamiento() {
+  const parametros = useSearchParams();
+  const vista = vistaDe(pestanaDe(usePathname()), parametros.get('vista'));
+  const unDia = useEnLaDireccion(EL_DIA, parametros);
+  const unEjercicio = useEnLaDireccion(EL_EJERCICIO, parametros);
+  const { filtros } = unDia;
+  const deLoHecho = vista === 'como-viene' || vista === 'registros';
+  const { lectura, releer } = useLoHecho(filtros.desde, deLoHecho || unDia.abierto !== null || unEjercicio.abierto !== null);
+  useAlVolver(() => releer(true));
+
+  if (!deLoHecho) return <EnLaAnterior area="entrenamiento" />;
+  if (lectura.tipo === 'falla') return <NoSeLeyo motivo={lectura.motivo} reintentar={releer} />;
+  if (lectura.tipo !== 'lista') return <LoQueViene />;
+  const lo = lectura.valor;
+  return (
+    <>
+      {lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={() => releer(true)} /> : null}
+      <ComoViene lo={lo} dia={filtros.cuerpo} alMirarUnDia={(cuerpo) => unDia.filtrar((f) => ({ ...f, cuerpo }))} alAbrirElDia={unDia.abrir} alAbrirElEjercicio={unEjercicio.abrir} />
+    </>
+  );
+}
+
+function NoSeLeyo({ motivo, reintentar }: { motivo: PorQueNo; reintentar: () => void }) {
+  const { avisarSinAcceso } = useFicha();
+  return (
+    <Falla
+      texto={textoDelPorQue(motivo, 'sus sesiones')}
+      reintentar={() => {
+        if (motivo === 'NO_ESTA') avisarSinAcceso();
+        reintentar();
+      }}
+    />
+  );
+}
+
+/** Mientras llega: el lugar de la frase, de los controles y del cuerpo, para que nada salte. */
+function LoQueViene() {
+  return (
+    <div className="be-entreno-que-viene" aria-busy="true">
+      <p className="visualmente-oculto" role="status">
+        Leyendo sus sesiones…
+      </p>
+      <i className="be-espera" />
+      <i className="be-espera" />
+      <i className="be-espera" />
+    </div>
+  );
+}
