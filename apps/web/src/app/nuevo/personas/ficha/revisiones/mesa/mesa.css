@@ -396,6 +396,283 @@ button.be-revisar-letra:focus-visible {
   content: '';
 }
 
+/* ─── En números y día por día, debajo de las bandas ──────────────────────────────────────────────────────────── */
+.be-revisar-abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 2rem;
+  container-type: inline-size;
+}
+
+.be-revisar-abajo > .be-rev-frente {
+  margin-top: -0.25rem;
+}
+
+/* En la mesa el ámbar es lo que se marcó: el período va iluminado, como en las bandas. */
+.be-revisar-abajo .be-rev-frente__marca:not(.be-rev-frente__marca--anterior) {
+  border-color: var(--be-tinta);
+  background: var(--be-hueco);
+}
+
+.be-revisar-abajo__espera {
+  height: 12rem;
+  border-radius: 0.75rem;
+}
+
+.be-revisar-registros {
+  display: grid;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+  align-items: start;
+}
+
+.be-revisar-registros__cuales {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
+}
+
+.be-revisar-almanaque {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.be-revisar-almanaque[hidden] {
+  display: none;
+}
+
+.be-revisar-almanaque > small {
+  color: var(--tenue);
+  font: 400 0.6875rem/1rem var(--be-eje);
+  text-align: center;
+}
+
+.be-revisar-dia {
+  position: relative;
+  height: 2.5rem;
+  padding: 0 0 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.625rem;
+  background: var(--be-velo);
+  color: var(--texto);
+  font: 500 0.875rem/1 var(--be-eje);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--be-rapido), border-color var(--be-rapido);
+}
+
+.be-revisar-dia[data-vacio] {
+  background: none;
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-revisar-dia:hover {
+  border-color: var(--be-linea-fuerte);
+}
+
+.be-revisar-dia[data-marcado='parte'] {
+  background: color-mix(in srgb, var(--tono) 14%, transparent);
+}
+
+.be-revisar-dia[data-marcado='todo'] {
+  background: color-mix(in srgb, var(--tono) 30%, transparent);
+}
+
+.be-revisar-dia[aria-pressed='true'] {
+  border-color: var(--be-tinta);
+}
+
+.be-revisar-dia:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.be-revisar-dia > :is(i, svg) {
+  position: absolute;
+  bottom: 0.3125rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.be-revisar-dia > svg {
+  bottom: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.be-revisar-dia > i {
+  box-sizing: border-box;
+  width: 0.375rem;
+  height: 0.375rem;
+  border: 1.5px solid var(--tono);
+  border-radius: 50%;
+  background: var(--tono);
+}
+
+.be-revisar-dia > i[data-hueco] {
+  background: none;
+}
+
+.be-revisar-undia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.be-revisar-undia h4 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-revisar-undia ul {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-revisar-undia__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.be-revisar-undia__numeros dt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-revisar-undia__numeros dt::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-revisar-undia__numeros dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+}
+
+.be-revisar-undia__numeros small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1rem;
+}
+
+.be-revisar-undia .be-revisar-undia__comidas {
+  gap: 0.625rem;
+}
+
+.be-revisar-sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-revisar-sesion > ul > li {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-revisar-sesion .be-foto {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+}
+
+.be-revisar-ejercicio {
+  min-width: 0;
+}
+
+.be-revisar-ejercicio > strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-revisar-ejercicio small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1rem;
+}
+
+/* En un teléfono, cinco series no entran: se corren de costado. */
+.be-revisar-ejercicio__series {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.be-revisar-ejercicio table {
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+}
+
+.be-revisar-ejercicio :is(th, td) {
+  min-width: 3.5rem;
+  padding: 0.1875rem 1rem 0.1875rem 0;
+  color: var(--tenue);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.be-revisar-ejercicio tbody > tr + tr > * {
+  border-top: 1px solid var(--borde);
+}
+
+.be-revisar-ejercicio [data-hecho] :is(td, dd):not([data-falta]) {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.be-revisar-ejercicio > dl {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-revisar-ejercicio > dl > div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+}
+
+.be-revisar-ejercicio > dl :is(dt, dd) {
+  margin: 0;
+  color: var(--tenue);
+}
+
+@container (max-width: 42rem) {
+  .be-revisar-registros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ─── Lo que se escribe ───────────────────────────────────────────────────────────────────────────────────────── */
 .be-revisar__busca {
   display: -webkit-box;
@@ -703,6 +980,12 @@ button.be-revisar-letra:focus-visible {
 
 .be-revisar-periodo > p {
   margin: 0;
+}
+
+.be-revisar-periodo__comunes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* ─── El pie, siempre a la vista ──────────────────────────────────────────────────────────────────────────────── */

@@ -75,8 +75,9 @@ const pesos = estanteDeLaApi<UnaSerie>(1);
 const evidencias = estanteDeLaApi<readonly EvidenciaResuelta[]>(1);
 const dosPlanes = estanteDeLaApi<DosVersiones>(1);
 const contextos = estanteDeLaApi<ContextoDelPeriodo>(1);
+const planesDeComidas = estanteDeLaApi<ReadonlyMap<string, VersionDePlan>>(1);
 alSalirDeLaSesion(() => {
-  for (const e of [seguimientos, loQueRigio, comidas, entrenos, series, sesiones, pesos, evidencias, dosPlanes, contextos]) e.olvidar();
+  for (const e of [seguimientos, loQueRigio, comidas, entrenos, series, sesiones, pesos, evidencias, dosPlanes, contextos, planesDeComidas]) e.olvidar();
 });
 
 type Leida<V> = Promise<Terminada<V, PorQueNo> | null>;
@@ -243,6 +244,19 @@ export function useElContexto({ token, sesionPerdida, id }: DeQuien, area: AreaC
     return r.ok ? lista({ area, es: r.datos.data }) : falla(r);
   }, [token, sesionPerdida, id, area, desde, hasta]);
   return useDelEstante<ContextoDelPeriodo, PorQueNo>(contextos, entre ? claveDe(id, entre, area) : null, leer, 'de-nuevo');
+}
+
+/** Las versiones del plan de comidas que siguió en un tiempo, enteras: una comida registrada dice cuál fue, y no cómo se llama. */
+export function useLosPlanesDeComidas({ token, sesionPerdida }: DeQuien, ids: readonly string[]) {
+  const juntos = [...ids].sort().join('|');
+  const leer = useCallback(async (): Leida<ReadonlyMap<string, VersionDePlan>> => {
+    const cada = await Promise.all(juntos.split('|').map((id) => api.consultarPlan(token, id)));
+    if (cada.some((r) => sesionPerdida(r))) return null;
+    const mala = cada.find((r) => !r.ok);
+    return mala ? falla(mala) : lista(new Map(cada.flatMap((r) => (r.ok ? [[r.datos.data.planId, r.datos.data] as const] : []))));
+  }, [token, sesionPerdida, juntos]);
+  // Una versión activada no cambia: la que ya se leyó alcanza.
+  return useDelEstante<ReadonlyMap<string, VersionDePlan>, PorQueNo>(planesDeComidas, juntos || null, leer);
 }
 
 /** Dos versiones del plan, enteras: la de antes y la de después. */

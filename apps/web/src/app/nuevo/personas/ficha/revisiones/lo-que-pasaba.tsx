@@ -18,6 +18,7 @@ import { Desplegable } from '../../../piezas/desplegable';
 import { Falla } from '../../../piezas/falla';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Segmento } from '../../../piezas/segmento';
+import { FrenteAlAnterior } from './frente-al-anterior';
 import { Grafico, type LoQueSeLee } from './grafico';
 import type { RevisionHecha } from './lectura';
 import {
@@ -37,11 +38,9 @@ import {
   puntosDe,
   semanasEnPalabras,
   sesionesFrenteAFrente,
-  SIN_MEDIA,
   TONO_DE_LA_METRICA,
   tramosDeLaLinea,
   type EjercicioQueSeMira,
-  type FrenteAFrente,
   type Metrica,
 } from './series';
 import { adentro, delAl, ejeDe, elDiaCorto, type Tramo } from './tiempo';
@@ -149,7 +148,7 @@ function LasComidas({ leido, revision: r, previa, mira, ventana, entre }: ConSuT
           </div>
         );
       })}
-      <FrenteAlAnterior filas={frente} revision={r} previa={previa} hoy={hoy} />
+      <FrenteAlAnterior filas={frente} ahora={r.periodo} antes={previa?.periodo ?? null} hoy={hoy} />
     </>
   );
 }
@@ -211,46 +210,7 @@ function ElEntrenamiento({ leido, revision: r, previa, mira, ventana, entre }: C
       ) : elegido && !falla ? (
         <span className="be-espera be-rev-grafico--que-viene" aria-hidden="true" />
       ) : null}
-      <FrenteAlAnterior filas={frente} revision={r} previa={previa} hoy={hoy} />
+      <FrenteAlAnterior filas={frente} ahora={r.periodo} antes={previa?.periodo ?? null} hoy={hoy} />
     </>
   );
 }
-
-/** Los dos períodos, dato por dato. Ninguno se presenta como mejor: se dicen los dos. */
-function FrenteAlAnterior({ filas, revision: r, previa, hoy }: { filas: readonly FrenteAFrente[] | null; revision: RevisionHecha; previa: RevisionHecha | null; hoy: string }) {
-  if (!filas) return null;
-  const sinMedia = filas.some((f) => f.falta === SIN_MEDIA && (f.ahora === null || (previa !== null && f.antes === null)));
-  return (
-    <>
-      <table className="be-rev-frente">
-        <caption className="visualmente-oculto">{previa ? 'El período de esta revisión y el de la anterior' : 'El período de esta revisión'}</caption>
-        <thead>
-          <tr>
-            <td />
-            <th scope="col">
-              <i className="be-rev-frente__marca" aria-hidden="true" />
-              {conMayuscula(delAl(r.periodo.desde, r.periodo.hasta, hoy))}
-            </th>
-            {previa ? (
-              <th scope="col">
-                <i className="be-rev-frente__marca be-rev-frente__marca--anterior" aria-hidden="true" />
-                La anterior, {delAl(previa.periodo.desde, previa.periodo.hasta, hoy)}
-              </th>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {filas.map((f) => (
-            <tr key={f.nombre}>
-              <th scope="row">{f.nombre}</th>
-              <td data-falta={f.ahora === null ? '' : undefined}>{f.ahora ?? f.falta}</td>
-              {previa ? <td data-falta={f.antes === null ? '' : undefined}>{f.antes ?? f.falta}</td> : null}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {sinMedia ? <p className="be-nota be-rev-frente__nota">Una media sale de cuatro días con todo registrado o más.</p> : null}
-    </>
-  );
-}
-const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);

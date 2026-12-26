@@ -154,6 +154,8 @@ export interface FrenteAFrente {
   readonly ahora: string | null;
   readonly antes: string | null;
   readonly falta: string;
+  /** Lo que tenía indicado al terminar el período, si se pidió. */
+  readonly objetivo?: string;
 }
 /** Una fila, de cómo se dice en un período. */
 const frenteAFrente =
@@ -170,7 +172,17 @@ export function deQueAQue(puntos: readonly PuntoDeLaLinea[], unidad: string): st
 
 /** Lo que se registró de comidas en cada uno. `macros`, solo los que se leyeron. `peso`: `null` si no se ve Antropometría. */
 export function comidasFrenteAFrente(
-  { kcal, macros, peso }: { readonly kcal: readonly PuntoAnalitico[]; readonly macros: readonly { readonly metrica: Metrica; readonly puntos: readonly PuntoAnalitico[] }[]; readonly peso: readonly PuntoDeLaLinea[] | null },
+  {
+    kcal,
+    macros,
+    peso,
+    objetivos = {},
+  }: {
+    readonly kcal: readonly PuntoAnalitico[];
+    readonly macros: readonly { readonly metrica: Metrica; readonly puntos: readonly PuntoAnalitico[] }[];
+    readonly peso: readonly PuntoDeLaLinea[] | null;
+    readonly objetivos?: Partial<Readonly<Record<Metrica, readonly Escalon[]>>>;
+  },
   ahora: Tramo,
   antes: Tramo | null,
   hoy: string,
@@ -180,13 +192,17 @@ export function comidasFrenteAFrente(
     const { media: valor } = mediaDelPeriodo(puntos, t, hoy);
     return valor === null ? null : enSuUnidad(valor, m);
   };
+  const conObjetivo = (fila: FrenteAFrente, m: Metrica): FrenteAFrente => {
+    const rige = elEscalonDe(objetivos[m] ?? [], ahora.hasta);
+    return rige ? { ...fila, objetivo: enSuUnidad(rige.valor, m) } : fila;
+  };
   return [
     cada('Días con registros', (t) => {
       const { con, de } = diasConRegistros(kcal, t);
       return `${numero(con)} de ${numero(de)}`;
     }),
-    cada('Calorías por día, de media', media(kcal, 'ENERGY'), SIN_MEDIA),
-    ...macros.map((x) => cada(`${NOMBRE_DE_LA_METRICA[x.metrica]} por día, de media`, media(x.puntos, x.metrica), SIN_MEDIA)),
+    conObjetivo(cada('Calorías por día, de media', media(kcal, 'ENERGY'), SIN_MEDIA), 'ENERGY'),
+    ...macros.map((x) => conObjetivo(cada(`${NOMBRE_DE_LA_METRICA[x.metrica]} por día, de media`, media(x.puntos, x.metrica), SIN_MEDIA), x.metrica)),
     ...(peso ? [cada('Peso en sus tomas', (t) => deQueAQue(enElPeriodo(peso, t), 'kg'), 'Sin tomas')] : []),
   ];
 }

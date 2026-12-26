@@ -15,6 +15,8 @@ export interface MirandoLaMesa {
   readonly comidas: QueComidas;
   /** `null`: lo que haga falta para ver el período entero. */
   readonly cuanto: Cuanto | null;
+  /** El día que se abre abajo; `null`, el último con registros. */
+  readonly dia: string | null;
   /** La revisión que se abre al cerrarla: la que se acaba de registrar. */
   readonly revision: string | null;
 }
@@ -25,12 +27,13 @@ export const leerLaMesa = (p: { readonly get: (nombre: string) => string | null 
   ve: uno(queAreas, p.get('ve')),
   comidas: uno(QUE_COMIDAS.map((c) => c.valor), p.get('comidas')) ?? 'kcal',
   cuanto: uno(CUANTO, p.get('cuanto')),
+  dia: /^\d{4}-\d{2}-\d{2}$/.test(p.get('dia') ?? '') ? p.get('dia') : null,
   revision: null,
 });
-export function hrefDeLaMesaDeRevision({ pagina, preparar, ve, comidas, cuanto, revision }: MirandoLaMesa): string {
+export function hrefDeLaMesaDeRevision({ pagina, preparar, ve, comidas, cuanto, dia, revision }: MirandoLaMesa): string {
   // La mesa mira siempre lo último, aunque en la página se estuviera mirando otro año.
   const href = hrefDeLoQueSeMira(preparar ? { ...pagina, tramo: 0 } : pagina, preparar ? null : revision);
   if (!preparar) return href;
-  const q = new URLSearchParams({ preparar, ...(ve && ve !== preparar ? { ve } : {}), ...(comidas !== 'kcal' ? { comidas } : {}), ...(cuanto ? { cuanto } : {}) });
+  const q = new URLSearchParams({ preparar, ...(ve && ve !== preparar ? { ve } : {}), ...(comidas !== 'kcal' ? { comidas } : {}), ...(cuanto ? { cuanto } : {}), ...(dia ? { dia } : {}) });
   return `${href}&${q}`;
 }

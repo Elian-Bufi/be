@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mandarLaRevision, olvidarElBorrador, useBorrador, useElInforme } from '../../../../datos/borradores-de-revisiones';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { leerLaBandeja, sacarDeLaBandeja, useBandeja, vaciarLaBandeja, claveDelElegido } from '../../../../../pro/advisees/resumen-del-area/bandeja';
+import { marcasDelPeriodoNuevo } from '../../../../../pro/advisees/evidencia';
 import { idLocalDe } from '../../../../../pro/advisees/informe/armado-reglas';
 import { Falla } from '../../../../piezas/falla';
 import { Segmento } from '../../../../piezas/segmento';
@@ -26,11 +27,15 @@ import type { LoLeido } from '../usar-lo-leido';
 import { graficoDeLaBanda, lasBandas, type QueAreas } from './bandas';
 import type { MirandoLaMesa } from './direccion';
 import { ElPeriodo } from './el-periodo';
+import { EnNumeros } from './en-numeros';
 import { LoQueDecidis } from './lo-que-decidis';
 import { LoQueSeMira } from './lo-que-se-mira';
 import { LoQueViste } from './lo-que-viste';
+import { LosRegistros } from './los-registros';
 import { PieDeLaMesa } from './pie-de-la-mesa';
-import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito } from './reglas';
+import { cuerpoDelRegistro, deLoMarcadoEnLaFicha, elPeriodoEnPalabras, EN_LA_BANDEJA, enBlanco, hayAlgo, HASTA_CUANTOS, loMarcado, loQueFalta, LUGAR, lugarDelVisto, paraGuardar, periodoDeEntrada, sumarVisto, vistoEn, conPeriodo, type LoEscrito } from './reglas';
+import { referenciasMarcadas } from './registros';
+import { useLosRegistros } from './usar-los-registros';
 import './mesa.css';
 
 export interface Registrada {
@@ -112,7 +117,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     if (!irA) return;
     const lugar = document.getElementById(irA);
     lugar?.focus();
-    lugar?.closest('.be-campo, .be-revisar-visto, .be-revisar-resultados, .be-revisar-cuando')?.scrollIntoView({ block: 'nearest' });
+    lugar?.closest('.be-campo, .be-revisar-visto, .be-revisar-resultados, .be-revisar-cuando, .be-revisar-abajo')?.scrollIntoView({ block: irA === LUGAR.registros ? 'start' : 'nearest' });
     setIrA(null);
   }, [irA]);
 
@@ -151,6 +156,23 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
     setLado('escribir');
     setIrA(lugarDelVisto(id, 'titulo'));
   }, []);
+  // ─── Los registros del período, y los que se marcaron ────────────────────────────────────────
+  const registros = useLosRegistros(quien, area, escrito?.periodo ?? null, hoy);
+  const { candidatas } = registros;
+  const [seQuitaron, setSeQuitaron] = useState(0);
+  useEffect(() => {
+    const ahora = borrador.ver().escrito;
+    if (!candidatas || !ahora || quieto) return;
+    // Con otro período, una marca de un registro que quedó afuera se saca y se dice; las demás siguen.
+    const { quedan, quitadas } = marcasDelPeriodoNuevo(ahora.marcados, candidatas);
+    if (quitadas === 0) return;
+    borrador.cambiar((e) => ({ ...e, marcados: quedan }));
+    setSeQuitaron(quitadas);
+  }, [candidatas, quieto, borrador]);
+  const verElDia = (dia: string) => {
+    alMirar((m) => ({ ...m, dia }));
+    setIrA(LUGAR.registros);
+  };
   const marcado = useMemo(() => loMarcado(escrito?.vistos ?? []), [escrito?.vistos]);
   const falta = useMemo(() => (escrito && pidioRegistrar ? loQueFalta(escrito, { conInforme, objetivo: null, hoy }) : []), [escrito, pidioRegistrar, conInforme, hoy]);
 
@@ -178,17 +200,18 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
       setPidioRegistrar(true);
       const primero = loQueFalta(escrito, { conInforme, objetivo: null, hoy })[0];
       if (primero) {
-        setLado('escribir');
+        setLado(primero.lugar === LUGAR.registros ? 'mirar' : 'escribir');
         const suyo = escrito.vistos.find((v) => primero.lugar.startsWith(`mesa-${idLocalDe(v)}-`));
         if (suyo) setActivo(idLocalDe(suyo));
         return setIrA(primero.lugar);
       }
+      if (escrito.marcados.size > 0 && !candidatas) return setNoSePudo('Todavía no pudimos leer los registros que marcaste: fijate en «Día por día».');
     }
     const r = await borrador.registrar(
       async (e) => {
         // Se baja recién acá: trae el registro entero de los gráficos.
         const instantanea = conInforme ? await import('../../../../../pro/advisees/informe/instantanea').then((m) => m.armarLaInstantanea({ token: quien.token, asesoradoId: quien.id, sesionPerdida: quien.sesionPerdida }, paraGuardar(e, hoy).report, hoy)).catch(() => null) : null;
-        return cuerpoDelRegistro({ ...e, resultado: e.resultado as Resultado }, { area, zona: quien.zona, hoy, conInforme, registros: [], objetivo: null, instantanea });
+        return cuerpoDelRegistro({ ...e, resultado: e.resultado as Resultado }, { area, zona: quien.zona, hoy, conInforme, registros: referenciasMarcadas(candidatas ?? [], e.marcados), objetivo: null, instantanea });
       },
       (cuerpo, intento) => mandarLaRevision(quien, area, cuerpo, intento),
     );
@@ -244,7 +267,26 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
         <div className="be-revisar" data-lado={lado}>
           <Segmento etiqueta="Qué se ve" valor={lado} opciones={[{ valor: 'mirar' as const, texto: 'Mirar' }, { valor: 'escribir' as const, texto: 'Escribir', cuantas: escrito.vistos.length || null }]} alElegir={setLado} className="be-segmento--entero be-revisar__lados" />
           <section className="be-revisar__mira" aria-label="Lo que se mira">
-            <LoQueSeMira leido={leido} area={area} periodo={escrito.periodo} mirando={mirando} alMirar={alMirar} marcado={marcado} activo={activo} alContar={contar} alActivar={activar} />
+            <LoQueSeMira leido={leido} area={area} periodo={escrito.periodo} mirando={mirando} alMirar={alMirar} marcado={marcado} activo={activo} alContar={contar} alActivar={activar} alVerElDia={verElDia}>
+              <EnNumeros leido={leido} area={area} periodo={escrito.periodo} anteriores={seguimiento.revisiones} />
+              <LosRegistros
+                leido={leido}
+                area={area}
+                periodo={escrito.periodo}
+                registros={registros}
+                conInforme={conInforme}
+                marcados={escrito.marcados}
+                seQuitaron={seQuitaron}
+                dia={mirando.dia}
+                quieto={quieto}
+                falta={falta}
+                alElegir={(dia) => alMirar((m) => ({ ...m, dia }))}
+                alMarcar={(marcados) => {
+                  setSeQuitaron(0);
+                  borrador.cambiar((e) => ({ ...e, marcados }));
+                }}
+              />
+            </LoQueSeMira>
           </section>
           <section className="be-revisar__escribe" aria-label="Lo que escribís">
             {busca ? <blockquote className="be-revisar__busca">«{busca}»</blockquote> : null}
@@ -298,8 +340,10 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
         <ElPeriodo
           periodo={noLlega ? { desde: escrito.periodo.desde, hasta: hoy } : escrito.periodo}
           deEntrada={inicial().periodo}
+          conLaAnterior={seguimiento.revisiones.length > 0}
           hoy={hoy}
           alCambiar={(periodo) => {
+            setSeQuitaron(0);
             borrador.cambiar((e) => conPeriodo(e, periodo));
             setCambiandoElPeriodo(false);
           }}

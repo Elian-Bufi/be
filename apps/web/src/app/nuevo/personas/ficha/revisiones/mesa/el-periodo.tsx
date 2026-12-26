@@ -1,14 +1,14 @@
 'use client';
 
 /** Qué días se revisan. Cambiarlo no toca lo escrito: los gráficos de lo que se vio se acomodan solos. */
-import { diasEntreFechas } from '@be/domain';
+import { diasEntreFechas, sumarDias } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { cuantoTiempo, delAl, type Tramo } from '../tiempo';
 import { porQueNoEsUnPeriodo } from './reglas';
 
-export function ElPeriodo({ periodo, deEntrada, hoy, alCambiar, alCerrar }: { periodo: Tramo; /** El que propone BE. */ deEntrada: Tramo; hoy: string; alCambiar: (p: Tramo) => void; alCerrar: () => void }) {
+export function ElPeriodo({ periodo, deEntrada, conLaAnterior, hoy, alCambiar, alCerrar }: { periodo: Tramo; /** El que propone BE. */ deEntrada: Tramo; /** Sale de la revisión anterior; si no hay, de cuando empezó. */ conLaAnterior: boolean; hoy: string; alCambiar: (p: Tramo) => void; alCerrar: () => void }) {
   const id = useId();
   const [elegido, setElegido] = useState(periodo);
   const [tocado, setTocado] = useState(false);
@@ -18,7 +18,11 @@ export function ElPeriodo({ periodo, deEntrada, hoy, alCambiar, alCerrar }: { pe
     setTocado(true);
     if (!no) alCambiar(elegido);
   };
-  const esElDeEntrada = elegido.desde === deEntrada.desde && elegido.hasta === deEntrada.hasta;
+  const comunes = [
+    { texto: conLaAnterior ? 'Desde la anterior' : 'Desde el comienzo', ...deEntrada },
+    { texto: 'Las últimas 2 semanas', desde: sumarDias(hoy, -13), hasta: hoy },
+    { texto: 'Las últimas 4 semanas', desde: sumarDias(hoy, -27), hasta: hoy },
+  ];
   return (
     <Ventana
       titulo="Qué días se revisan"
@@ -42,11 +46,13 @@ export function ElPeriodo({ periodo, deEntrada, hoy, alCambiar, alCerrar }: { pe
         <p className={no ? 'be-campo__error' : 'be-nota'} role={no && tocado ? 'alert' : undefined}>
           {no ?? `Son ${cuantoTiempo(diasEntreFechas(elegido.desde, elegido.hasta) + 1)}.`}
         </p>
-        {esElDeEntrada ? null : (
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => setElegido(deEntrada)}>
-            Volver a {delAl(deEntrada.desde, deEntrada.hasta, hoy)}
-          </button>
-        )}
+        <div className="be-revisar-periodo__comunes" role="group" aria-label="Los más comunes">
+          {comunes.map(({ texto, desde, hasta }) => (
+            <button key={texto} type="button" className="be-pastilla" aria-pressed={elegido.desde === desde && elegido.hasta === hasta} onClick={() => setElegido({ desde, hasta })}>
+              {texto} <small>{delAl(desde, hasta, hoy)}</small>
+            </button>
+          ))}
+        </div>
       </form>
     </Ventana>
   );

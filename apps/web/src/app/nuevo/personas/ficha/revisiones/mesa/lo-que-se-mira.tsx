@@ -13,9 +13,9 @@ import { Segmento } from '../../../../piezas/segmento';
 import { AREA } from '../../../lectura';
 import { IconoDelArea } from '../../../pulso';
 import type { AreaConRevision } from '../lectura';
-import type { Tramo } from '../tiempo';
+import { adentro, type Tramo } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { CUANTO, cuantoDeEntrada, graficoDeLaBanda, lasBandas, QUE_COMIDAS, type Banda, type QueAreas } from './bandas';
+import { CUANTO, cuantoDeEntrada, esDeComidas, esDelEjercicio, graficoDeLaBanda, lasBandas, QUE_COMIDAS, type Banda, type QueAreas } from './bandas';
 import type { MirandoLaMesa } from './direccion';
 import { ejeDeLaMesa, loQueSeVe } from './dibujos';
 import { LasBandas, type Senalado } from './las-bandas';
@@ -33,6 +33,7 @@ export function LoQueSeMira({
   activo,
   alContar,
   alActivar,
+  alVerElDia,
   children,
 }: {
   leido: LoLeido;
@@ -46,6 +47,8 @@ export function LoQueSeMira({
   /** Suma algo que se vio. */
   alContar: (grafico: GraficoDelEnfoque, dias: Tramo) => void;
   alActivar: (visto: string) => void;
+  /** Abre abajo un día del período, con sus registros. */
+  alVerElDia: (dia: string) => void;
   /** Lo que va debajo de las bandas. */
   children?: ReactNode;
 }) {
@@ -65,6 +68,7 @@ export function LoQueSeMira({
     },
     [ejercicio, alContar],
   );
+  const elDia = senalado?.como === 'elegido' && (area === 'nutricion' ? esDeComidas : esDelEjercicio)(senalado.banda) && senalado.dias.desde === senalado.dias.hasta && adentro(periodo, senalado.dias.desde) ? senalado.dias.desde : null;
   return (
     <>
       <div className="be-revisar__controles">
@@ -103,6 +107,11 @@ export function LoQueSeMira({
             }}
           >
             Contar lo que viste
+          </button>
+        ) : null}
+        {elDia ? (
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alVerElDia(elDia)}>
+            Ver ese día
           </button>
         ) : null}
         <Segmento etiqueta="Cuánto tiempo se ve" valor={cuanto} opciones={CUANTO.map((c) => ({ valor: c, texto: SEMANAS[c] }))} alElegir={(c) => alMirar((m) => ({ ...m, cuanto: c }))} className="be-revisar__cuanto" />

@@ -107,6 +107,7 @@ export function separados(lugares: readonly number[], minimo: number, de: number
 // ─── Cómo se dice ─────────────────────────────────────────────────────────────────────────────
 
 const JUNTO = '\u00a0';
+export const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const elMes = new Intl.DateTimeFormat('es-AR', { month: 'long', timeZone: 'UTC' });
 /** «14 de diciembre», y con el año si es de otro. */
 export const elDiaLargo = (dia: string, hoy: string): string => `${Number(dia.slice(8))}${JUNTO}de${JUNTO}${elMes.format(new Date(`${dia}T12:00:00Z`))}${dia.slice(0, 4) === hoy.slice(0, 4) ? '' : `${JUNTO}de${JUNTO}${dia.slice(0, 4)}`}`;
@@ -134,6 +135,5 @@ export function nombreDelTramo(tramos: readonly Tramo[], n: number): string {
 export const cuantoDura = ({ desde, hasta }: Tramo): string => {
   const dias = diasEntreFechas(desde, hasta) + 1;
   if (dias >= 350 && dias <= TODO_JUNTO + 1) return 'Un año';
-  const dice = cuantoTiempo(dias);
-  return dice.charAt(0).toUpperCase() + dice.slice(1);
+  return conMayuscula(cuantoTiempo(dias));
 };
