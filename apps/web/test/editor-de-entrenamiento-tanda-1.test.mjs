@@ -266,3 +266,12 @@ test('TEST-ET1-22 · revisión adversaria: los cuadros no pierden ni borran lo e
   // F4: el rayado de lo que pasa del fin del plan va debajo del nombre y de las semanas.
   assert.match(CSS, /\.tarjeta-de-fase\[data-fuera\] \.tarjeta-de-fase__nombre,\n\.tarjeta-de-fase\[data-fuera\] \.tarjeta-de-fase__semanas \{\n\s*position: relative;\n\s*z-index: 1;/);
 });
+
+test('DL-263 · lo que se busca en la tabla de series por el nombre de su columna existe con ese nombre', () => {
+  // Una columna que cambia de nombre deja sin estilo a su celda y sin rumbo al recorrido, y nada más lo avisa.
+  const columnas = new Set([...EJERCICIO.matchAll(/data-etiqueta="([^"]+)"/g)].map((m) => m[1]));
+  const RECORRIDOS = readFileSync(new URL('../../../test/navegador/recorridos.mjs', import.meta.url), 'utf8');
+  const buscadas = [...CSS.matchAll(/\.series-del-editor td\[data-etiqueta="([^"]+)"\]/g), ...RECORRIDOS.matchAll(/tr\[data-serie="\d+"\] td\[data-etiqueta="([^"]+)"\]/g)].map((m) => m[1]);
+  assert.ok(buscadas.length >= 2);
+  for (const nombre of buscadas) assert.ok(columnas.has(nombre), `«${nombre}» no es una columna de la tabla`);
+});
