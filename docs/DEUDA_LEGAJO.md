@@ -12604,8 +12604,8 @@ comprueba que ninguna de afuera de la lista pasa.
 
 ## DL-263 — Series por tiempo: una plancha se planifica en segundos
 
-**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada en una rama aparte, sin
-integrar; pedida por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada;
+pedida y aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
 
 **Qué pasaba.** Una plancha, una isometría o un farmer se indican en segundos, y el plan solo aceptaba repeticiones. Había que dejar la serie
 vacía y escribir «40 s» en la nota: BE no lo sumaba a los minutos de la sesión y avisaba que faltaban las repeticiones. Lo registrado ya podía ser
