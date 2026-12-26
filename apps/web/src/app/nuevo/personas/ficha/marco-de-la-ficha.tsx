@@ -6,25 +6,34 @@
  * - **Una pestaña por área que se puede ver,** más General y Revisiones. La de un área sin acceso no está; si se llega por la
  *   dirección, se dice.
  * - **No se sabe por qué algo no se puede ver:** lo que no existe, lo ajeno y lo que la persona dejó de compartir se dicen igual.
- * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio.
+ * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio; si hay algo nuevo se dice, y se ve al tocar «Ver».
+ * - **El contexto y las ventanas de la cabeza viven acá,** así que siguen abiertos al cambiar de pestaña (`cabeza/`, `contexto/`).
  */
 import { COPY_VINCULO, fechaCivil } from '@be/domain';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { Retrato } from '../../../../components/retrato';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { EsperandoSesion, useSesion } from '../../../../lib/sesion';
 import { useSesionRequerida } from '../../../../lib/sesion-requerida';
+import { ProveedorDeCitas } from '../../../pro/advisees/contexto/citas';
 import { armarElDirectorio } from '../../../pro/directorio';
+import { olvidarElContexto } from '../../datos/contexto';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
-import { SegmentoDePaginas } from '../../piezas/segmento';
 import { useAlVolver } from '../../piezas/usar-al-volver';
-import { AREA, AREAS, elDiaDe, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
-import { hrefDeFicha, PESTANAS, pestanaDe, RUTA_DE_LA_FICHA, vistaDe } from './rutas';
+import { AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
+import { Cabeza } from './cabeza/cabeza';
+import type { QueAbrir } from './cabeza/que-abrir';
+import { useLoNuevo } from './cabeza/usar-lo-nuevo';
+import { Ventanas, type VentanaDeLaFicha } from './cabeza/ventanas';
+import { PanelDelContexto } from './contexto/panel';
+import { useContexto } from './contexto/usar-contexto';
+import { pestanaDe, RUTA_DE_LA_FICHA } from './rutas';
 import { ProveedorDeLaFicha, type FichaAbierta } from './usar-ficha';
 
 /** La zona de BE, hasta que la diga la lectura. */
@@ -36,9 +45,11 @@ export function MarcoDeLaFicha({ children }: { children: ReactNode }) {
   const id = useSearchParams().get('id') ?? '';
   if (!token || !sesion) return <EsperandoSesion />;
   return (
-    <LaFicha key={id} id={id} token={token} identidadId={sesion.identidadId} sesionPerdida={sesionPerdida}>
-      {children}
-    </LaFicha>
+    <ProveedorDeCitas>
+      <LaFicha key={id} id={id} token={token} identidadId={sesion.identidadId} sesionPerdida={sesionPerdida}>
+        {children}
+      </LaFicha>
+    </ProveedorDeCitas>
   );
 }
 
@@ -66,12 +77,21 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const suyos = useMemo(() => leidos?.vinculos.filter((v) => v.professional.identityId === identidadId && v.advisee.identityId === id) ?? [], [leidos, identidadId, id]);
   const persona = useMemo(() => juntar(armarElDirectorio(suyos, identidadId, delAsesorado), loPendiente)[0] ?? null, [suyos, identidadId, delAsesorado, loPendiente]);
 
+  const contexto = useContexto(id);
+  const [ventana, setVentana] = useState<VentanaDeLaFicha | null>(null);
+  const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA_DE_LA_FICHA);
+  const { vuelta, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
+  const abrirElContexto = contexto.abrir;
+  const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
+  // Lo de una persona no espera en la pestaña cuando se pasa a otra.
+  useEffect(() => olvidarElContexto, []);
+
   const ficha = useMemo<FichaAbierta | null>(() => {
     if (!persona || !leido) return null;
     const { nutrition, training, anthropometry } = leido.domains;
     const seVe: Readonly<Record<Area, boolean>> = { nutricion: nutrition.available, entrenamiento: training.available, antropometria: anthropometry.available };
-    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer };
-  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer]);
+    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta };
+  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta]);
 
   if (!ficha) {
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
@@ -96,9 +116,12 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   }
   return (
     <ProveedorDeLaFicha value={ficha}>
-      <Cabeza ficha={ficha} />
+      <Cabeza contexto={contexto} />
       {tablero.lectura.tipo === 'lista' && tablero.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={releer} /> : null}
       <SoloLoQueSeVe ficha={ficha}>{children}</SoloLoQueSeVe>
+      <PanelDelContexto contexto={contexto} />
+      <Ventanas abierta={ventana} alCerrar={() => setVentana(null)} />
+      <Aviso aviso={aviso ?? nuevo.aviso} alCerrar={aviso ? cerrarElAviso : nuevo.enterado} />
     </ProveedorDeLaFicha>
   );
 }
@@ -135,35 +158,6 @@ function FichaQueViene({ nombre, id }: { nombre: string | null; id: string }) {
       </div>
       <span className="be-espera be-ficha__que-viene" aria-hidden="true" />
     </div>
-  );
-}
-
-function Cabeza({ ficha }: { ficha: FichaAbierta }) {
-  const pestana = pestanaDe(usePathname());
-  const vista = vistaDe(pestana, useSearchParams().get('vista'));
-  const { persona: p, areas, hoy, zona } = ficha;
-  const deQue = areas.length === AREAS.length ? 'Comparte las tres áreas' : areas.length === 0 ? null : `Comparte ${areas.map((a) => AREA[a].nombre).join(' y ')}`;
-  return (
-    <header className="be-ficha">
-      <div className="be-ficha__quien">
-        <Enlace href={RUTA_DE_PERSONAS} className="be-redondo" aria-label="Volver a Personas">
-          <Icono nombre="volver" />
-        </Enlace>
-        <Retrato nombre={p.nombre} identidad={p.identityId} tamano="grande" />
-        <h1>{p.nombre}</h1>
-        <p className="be-nota">{[p.conReferencia ? p.referencia : null, [deQue, p.conVosDesde ? `desde el ${elDiaDe(p.conVosDesde, hoy, zona)}` : null].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
-      </div>
-      <div className="be-ficha__donde">
-        <nav className="be-ficha__pestanas" aria-label="La ficha">
-          {PESTANAS.filter((x) => x.area === null || areas.includes(x.area)).map((x) => (
-            <Enlace key={x.clave} href={hrefDeFicha(p.identityId, x.clave)} aria-current={x.clave === pestana.clave ? 'page' : undefined}>
-              {x.texto}
-            </Enlace>
-          ))}
-        </nav>
-        {vista ? <SegmentoDePaginas etiqueta={`Qué mirar de ${pestana.texto}`} paginas={pestana.vistas.map((v) => ({ href: hrefDeFicha(p.identityId, pestana.clave, v.clave), texto: v.texto }))} actual={hrefDeFicha(p.identityId, pestana.clave, vista)} /> : null}
-      </div>
-    </header>
   );
 }
 

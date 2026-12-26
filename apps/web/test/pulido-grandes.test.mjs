@@ -358,8 +358,8 @@ test('TEST-PG-015 · los dos editores leen las notas una sola vez y las muestran
     .filter((r) => readFileSync(r, 'utf8').includes('api.notasPropias('))
     .map(nombre)
     .sort();
-  // DL-179: y la pestaña «Notas» del panel del contexto, una vez al abrirla.
-  assert.deepEqual(conLectura, ['src/app/pro/advisees/contexto/panel.tsx', 'src/app/pro/advisees/graficos/lecturas.ts', 'src/app/pro/advisees/notas-propias.tsx', 'src/app/pro/advisees/seguimiento/tus-notas.tsx']);
+  // DL-179: y la pestaña «Notas» del panel del contexto, una vez al abrirla. En la versión nueva, un solo lugar para toda la ficha.
+  assert.deepEqual(conLectura, ['src/app/nuevo/datos/contexto.ts', 'src/app/pro/advisees/contexto/panel.tsx', 'src/app/pro/advisees/graficos/lecturas.ts', 'src/app/pro/advisees/notas-propias.tsx', 'src/app/pro/advisees/seguimiento/tus-notas.tsx']);
 });
 
 test('TEST-PG-015 · con «Ocultar nombres», el texto de las notas no se ve hasta pedirlo (PG-T73)', () => {

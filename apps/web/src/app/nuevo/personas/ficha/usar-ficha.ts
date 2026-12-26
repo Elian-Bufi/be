@@ -8,7 +8,9 @@ import type { Vinculo } from '@be/domain';
 import { createContext, useContext } from 'react';
 import type { TableroDeUnaPersona } from '../../datos/personas';
 import type { SesionPerdida } from '../../datos/usar-estante';
+import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import type { Area, Persona } from '../lectura';
+import type { QueAbrir } from './cabeza/que-abrir';
 
 export interface FichaAbierta {
   readonly token: string;
@@ -34,6 +36,18 @@ export interface FichaAbierta {
   readonly releer: () => void;
   /** Una lectura o un guardado respondió que no está (`NO_ESTA`): pudo cambiar el permiso. Vuelve a preguntar qué se puede ver. */
   readonly avisarSinAcceso: () => void;
+  /**
+   * Abre lo que es de toda la ficha, desde cualquier pestaña y sin salir de ella: el contexto en una de sus partes, pedir información,
+   * una nota de coordinación, la historia anterior, qué comparte (`cabeza/que-abrir.ts`).
+   */
+  readonly abrir: (que: QueAbrir) => void;
+  /** Dice, abajo de la pantalla, el resultado de lo que se acaba de hacer. Es uno para toda la ficha: así no se tapan dos. */
+  readonly avisar: (aviso: AvisoDeLaPagina) => void;
+  /**
+   * Sube cuando quien mira toca «Ver» en «Hay datos nuevos». Una pestaña que lee algo de la persona lo vuelve a leer cuando cambia: va
+   * en las dependencias de su lectura, o en la `key` de lo que lee.
+   */
+  readonly vuelta: number;
 }
 
 const Contexto = createContext<FichaAbierta | null>(null);
