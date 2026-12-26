@@ -11,13 +11,13 @@ import { useMemo } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { fechaEnZona } from '../../../../../lib/formato';
 import { useNombres } from '../../../../../lib/nombres-ocultos';
-import { queHaceElBoton } from '../../../../pro/advisees/aplicar-la-revision';
 import { Parte } from '../../../piezas/parte';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { Ventana } from '../../../piezas/ventana';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
-import { hrefDelInforme, paraAplicar, paraPreparar, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
+import { AplicarLa } from './aplicar';
+import { hrefDelInforme, paraPreparar, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
 import { Ir } from './comunes';
 import { LosRegistros } from './evidencia';
 import { enParrafos, loQueDejo, loQueVio, nombreDelResultado, type RevisionHecha } from './lectura';
@@ -26,7 +26,7 @@ import { LoQuePasaba, useQueSeMira } from './lo-que-pasaba';
 import { delAl, elDiaCorto, elDiaLargo } from './tiempo';
 import type { LoLeido } from './usar-lo-leido';
 
-export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCerrar }: { leido: LoLeido; revision: RevisionHecha; identidadId: string; alPasar: (id: string) => void; alCerrar: () => void }) {
+export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alAplicar, alCerrar }: { leido: LoLeido; revision: RevisionHecha; identidadId: string; alPasar: (id: string) => void; alAplicar: (texto: string) => void; alCerrar: () => void }) {
   const { hoy, quien } = leido;
   const mira = useQueSeMira();
   const { delProfesional } = useNombres();
@@ -61,7 +61,7 @@ export function RevisionAbierta({ leido, revision: r, identidadId, alPasar, alCe
       }
     >
       <div className="be-rev-abierta">
-        {r.aplicada ? null : <SinAplicar revision={r} personaId={quien.id} abierto={abierto} siguiente={siguiente} hoy={hoy} />}
+        {r.aplicada ? null : <SinAplicar key={r.id} leido={leido} revision={r} abierto={abierto} siguiente={siguiente} alAplicar={alAplicar} />}
         <LoQuePasaba leido={leido} revision={r} previa={previa} mira={mira} />
 
         <Parte titulo="Lo que viste">
@@ -135,20 +135,19 @@ const Parrafos = ({ de }: { de: readonly string[] }) =>
 /** Uno armado a mano lleva el título que se le puso. */
 const nombreDelAdjunto = (g: RevisionHecha['graficos'][number]): string => (g.chart !== 'ANALYSIS' ? NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart].titulo : g.graph?.kind === 'CUSTOM' ? g.graph.title : 'Un gráfico de Analizar');
 
-function SinAplicar({ revision: r, personaId, abierto, siguiente, hoy }: { revision: RevisionHecha; personaId: string; abierto: boolean; siguiente: RevisionHecha | null; hoy: string }) {
-  const { boton, linea } = queHaceElBoton(r.resultado);
+function SinAplicar({ leido: { quien, hoy, releerEnSilencio }, revision: r, abierto, siguiente, alAplicar }: { leido: LoLeido; revision: RevisionHecha; abierto: boolean; siguiente: RevisionHecha | null; alAplicar: (texto: string) => void }) {
   return (
     <section className="be-rev-falta" aria-label="Falta aplicarla">
-      <p>
-        <strong>Falta aplicarla.</strong> {abierto ? linea : 'El seguimiento está cerrado: ya no se puede.'}
-      </p>
-      {siguiente && abierto ? <p className="be-nota">Después hiciste otra, el {elDiaCorto(siguiente.dia, hoy)}.</p> : null}
       {abierto ? (
-        <div>
-          <Ir a={paraAplicar(personaId, r)} texto={boton} className="be-boton" />
-          <Ir a={paraPreparar(personaId, r.area)} texto="Hacer otra" className="be-boton be-boton--secundario" />
-        </div>
-      ) : null}
+        <AplicarLa quien={quien} area={r.area} revisionId={r.id} resultado={r.resultado} alAplicar={alAplicar} alActualizar={releerEnSilencio}>
+          <Ir a={paraPreparar(quien.id, r.area)} texto="Hacer otra" className="be-boton be-boton--secundario" />
+        </AplicarLa>
+      ) : (
+        <p>
+          <strong>Falta aplicarla.</strong> El seguimiento está cerrado: ya no se puede.
+        </p>
+      )}
+      {siguiente && abierto ? <p className="be-nota">Después hiciste otra, el {elDiaCorto(siguiente.dia, hoy)}.</p> : null}
     </section>
   );
 }

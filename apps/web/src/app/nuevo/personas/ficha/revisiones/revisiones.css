@@ -467,10 +467,25 @@
   line-height: 1.375rem;
 }
 
-.be-rev-falta > div {
+.be-rev-falta__botones {
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
+}
+
+.be-rev-no-se-pudo {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--error-fondo);
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+}
+
+.be-rev-no-se-pudo > p {
+  margin: 0;
 }
 
 .be-rev-que-se-mira {

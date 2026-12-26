@@ -89,14 +89,13 @@ test('lo que se mira va en la dirección y vuelve igual; lo que no se reconoce s
   assert.doesNotMatch(L.hrefDeLoQueSeMira({ ...revisiones, vista: 'bitacora' }), /area=/, 'la bitácora mira siempre las dos áreas');
 });
 
-test('desde una revisión se llega a prepararla, aplicarla, ver sus gráficos y su informe', () => {
+test('desde una revisión se llega a preparar otra, ver sus gráficos y su informe', () => {
   const url = (href) => new URL(href, 'https://be.invalid');
   const preparar = url(C.paraPreparar(ANA, 'nutricion').href);
   assert.deepEqual([preparar.pathname, preparar.searchParams.get('id'), preparar.searchParams.get('preparar')], ['/pro/advisees/nutrition', ANA, '1']);
-  for (const camino of [C.paraAplicar(ANA, LA[403]), C.paraVerSusGraficos(ANA, LA[403])]) {
-    assert.equal(url(camino.href).searchParams.get('revision'), id(403));
-    assert.equal(camino.enLaAnterior, true, 'mientras se abra en la anterior, el botón lo dice');
-  }
+  const graficos = C.paraVerSusGraficos(ANA, LA[403]);
+  assert.equal(url(graficos.href).searchParams.get('revision'), id(403));
+  assert.equal(graficos.enLaAnterior, true, 'mientras se abra en la anterior, el botón lo dice');
   assert.equal(url(C.paraVerSusGraficos(ANA, { area: 'entrenamiento', id: id(501) }).href).pathname, '/pro/advisees/training');
   const salidas = C.SALIDAS_DEL_INFORME.map((s) => C.hrefDelInforme(ANA, LA[403], s.cual));
   assert.equal(new Set(salidas).size, 3);

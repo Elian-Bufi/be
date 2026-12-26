@@ -92,6 +92,13 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
       nutricion.releer(true);
       entrenamiento.releer(true);
     },
+    /** Después de un cambio propio: lo que ya se ve queda mientras llega lo nuevo, con el plan y el objetivo que haya dejado. */
+    releerEnSilencio: () => {
+      deNutricion();
+      deEntrenamiento();
+      rigioNutricion.releer(true);
+      rigioEntrenamiento.releer(true);
+    },
     /** Desde cuándo hay algo; el dibujo puede empezar antes, para que haya lugar. */
     comienzo,
     tramos,

@@ -4,17 +4,20 @@
  * Las revisiones de una persona: cómo está la próxima de cada área, el año con cada una en su día y la lista, con lo que miró, lo que
  * decidió y lo que dejó. La otra vista, la bitácora, mira lo mismo por lo que se decidió (`bitacora.tsx`).
  * - **Lo que se mira va en la dirección** (`?area=nutricion&revision=…`): se puede volver, recargar y mandar el enlace.
- * - **Preparar una, aplicarla y presentarla** son otras pantallas: sus caminos están en `caminos.ts`.
+ * - **Una hecha se aplica en su cajón** (`aplicar.tsx`), y lo que se ve se vuelve a leer sin taparlo.
+ * - **Preparar una y presentarla** son otras pantallas: sus caminos están en `caminos.ts`.
  */
 import { sumarDias } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
+import { Aviso, useAviso } from '../../../piezas/aviso';
 import { NoEsta } from '../../../piezas/no-esta';
 import { Segmento } from '../../../piezas/segmento';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { useMirado } from '../../../piezas/usar-mirado';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
+import { hrefDeFicha } from '../rutas';
 import { useFicha, type FichaAbierta } from '../usar-ficha';
 import { RevisionAbierta } from './abierta';
 import { LaBitacora } from './bitacora';
@@ -26,6 +29,7 @@ import { ListaDeRevisiones, RevisionesQueVienen, SinNinguna } from './lista';
 import { adentro, ejeDe } from './tiempo';
 import { useLoLeido, type LoLeido } from './usar-lo-leido';
 
+const RUTA = hrefDeFicha('', 'revisiones').split('?')[0]!;
 const EN_LA_DIRECCION: EnLaDireccion<Mirando> = { parametro: 'revision', leer: leerLaDireccion, href: hrefDeLoQueSeMira };
 /** Lo que se deja a la derecha de la próxima acordada, o de hoy: que su marca no quede contra el borde. */
 const AIRE = 9;
@@ -34,6 +38,12 @@ export function Revisiones() {
   const ficha = useFicha();
   const { filtros: mirando, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_LA_DIRECCION, useSearchParams());
   const leido = useLoLeido(ficha, mirando);
+  const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA);
+  const alAplicar = (texto: string) => {
+    avisar({ texto });
+    leido.releerEnSilencio();
+    ficha.releer();
+  };
   if (leido.areas.length === 0) return <p className="be-vacio">Las revisiones son de Nutrición y de Entrenamiento: de esta persona no ves ninguna de las dos.</p>;
   const deAdentro = { leido, mirando, alAbrir: abrir, alFiltrar: filtrar };
   const laAbierta = abierto ? (leido.todas.find((r) => r.id === abierto) ?? null) : null;
@@ -42,10 +52,11 @@ export function Revisiones() {
       <Fallas leido={leido} />
       {leido.pidiendo ? <RevisionesQueVienen /> : mirando.vista === 'bitacora' ? <LaBitacora {...deAdentro} /> : <LasRevisiones ficha={ficha} abierta={laAbierta?.id ?? null} {...deAdentro} />}
       {laAbierta ? (
-        <RevisionAbierta leido={leido} revision={laAbierta} identidadId={ficha.identidadId} alPasar={abrir} alCerrar={cerrar} />
+        <RevisionAbierta leido={leido} revision={laAbierta} identidadId={ficha.identidadId} alPasar={abrir} alAplicar={alAplicar} alCerrar={cerrar} />
       ) : abierto && !leido.pidiendo ? (
         <NoEsta que="esa revisión" puedeSer="de un área que hoy no ves" todos={hrefDeLoQueSeMira({ ...mirando, area: null })} enFemenino reintentar={leido.fallas[0]?.reintentar ?? null} alCerrar={cerrar} />
       ) : null}
+      <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
     </div>
   );
 }
