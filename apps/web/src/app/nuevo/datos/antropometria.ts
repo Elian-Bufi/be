@@ -67,15 +67,18 @@ export interface EnPreparacion {
   /** Cuántas mediciones lleva. `null`: no hay ninguna empezada. */
   readonly mediciones: number | null;
 }
+async function leerSiHayUna(token: string, personaId: string, sesionPerdida: SesionPerdida): Promise<Terminada<EnPreparacion, PorQueNo> | null> {
+  const r = await api.listarBorradoresAntropometricos(token, personaId);
+  if (sesionPerdida(r)) return null;
+  return r.ok ? { tipo: 'lista', valor: { mediciones: r.datos.data[0]?.summary.measurementCount ?? null } } : { tipo: 'falla', motivo: porQueNo(r) };
+}
 /** Si hay una toma empezada (API-ANT-08): lo dice el botón de cargar otra, para no abrirla sin avisar. */
 export function useEnPreparacion(token: string, personaId: string, sesionPerdida: SesionPerdida) {
-  const leer = useCallback(async () => {
-    const r = await api.listarBorradoresAntropometricos(token, personaId);
-    if (sesionPerdida(r)) return null;
-    return r.ok ? ({ tipo: 'lista', valor: { mediciones: r.datos.data[0]?.summary.measurementCount ?? null } } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
-  }, [token, personaId, sesionPerdida]);
+  const leer = useCallback(() => leerSiHayUna(token, personaId, sesionPerdida), [token, personaId, sesionPerdida]);
   return useDelEstante<EnPreparacion, PorQueNo>(enPreparacion, personaId, leer, 'de-cero');
 }
+/** Después de dejar una para seguirla, o de registrarla: lo que dice el botón cambió. */
+export const releerSiHayUna = (token: string, personaId: string, sesionPerdida: SesionPerdida): void => enPreparacion.pedir(personaId, () => leerSiHayUna(token, personaId, sesionPerdida), 'de-nuevo');
 
 /** Una toma entera, con la historia de cada medida. Con `null`, no pide nada. */
 export function useLaToma(token: string, tomaId: string | null, sesionPerdida: SesionPerdida) {

@@ -3,20 +3,24 @@
 /**
  * Antropometría, adentro de la ficha: cómo viene, las tomas y sus medidas, y las fotos. Lee una vez y elige qué se mira
  * (`?vista=`); una toma abierta (`&toma=`) va en un cajón encima de cualquiera de las vistas.
- * - **La toma nueva y la lámina** se hacen todavía en la versión anterior.
+ * - **La toma nueva** se carga en una mesa a pantalla entera (`cargar-toma.tsx`). La lámina se arma todavía en la versión anterior.
  * - **Lo que no se leyó entero se dice:** tomas de otro profesional, tomas más viejas que las que entran, dos el mismo día.
  */
 import { COPY_ANTROPOMETRIA, COPY_DESDE_EL_INICIO, enLosDias } from '@be/domain';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Icono } from '../../../../../components/icono';
-import { useLoMedido } from '../../../datos/antropometria';
+import { releerSiHayUna, useLoMedido } from '../../../datos/antropometria';
 import { useLosChequeos } from '../../../datos/fotos-de-chequeo';
 import { textoDelPorQue } from '../../../datos/usar-estante';
+import { Aviso, useAviso } from '../../../piezas/aviso';
 import { Falla } from '../../../piezas/falla';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import { elDiaCivil } from '../../lectura';
+import { RUTA_DE_LA_FICHA } from '../rutas';
 import { useFicha } from '../usar-ficha';
+import { enMedidas } from './al-lado-de-la-mesa';
 import { Calculos } from './calculos';
+import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
 import { Fotos } from './fotos';
 import { diasConVarias } from './lectura';
@@ -30,7 +34,9 @@ export function Antropometria() {
 }
 
 function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
-  const { token, sesionPerdida, id, hoy, zona, avisarSinAcceso } = useFicha();
+  const { token, sesionPerdida, id, hoy, zona, avisarSinAcceso, releer: releerLaFicha } = useFicha();
+  const [cargando, setCargando] = useState(false);
+  const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(`${RUTA_DE_LA_FICHA}/antropometria`);
   const medido = useLoMedido(token, id, hoy, zona, sesionPerdida);
   const chequeos = useLosChequeos(token, id, sesionPerdida);
   const [releerLoMedido, releerLasFotos] = [medido.enSilencio, chequeos.enSilencio];
@@ -47,6 +53,19 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
   useEffect(() => {
     if (noEsta) avisarSinAcceso();
   }, [noEsta, avisarSinAcceso]);
+
+  const cerrarLaMesa = (conDudas: boolean) => {
+    setCargando(false);
+    releerSiHayUna(token, id, sesionPerdida);
+    if (conDudas) releerLoMedido();
+  };
+  const alQuedar = (como: ComoQuedo) => {
+    cerrarLaMesa(false);
+    if ('paraDespues' in como) return avisar({ texto: `La toma quedó para seguirla, con ${enMedidas(como.paraDespues)}. No es parte de su historia hasta que la registres.` });
+    releerLoMedido();
+    releerLaFicha();
+    avisar({ texto: loQueQuedo(como), accion: { texto: 'Ver la toma', alTocar: () => mira.abrir(como.registrada) } });
+  };
 
   const { vista } = mira.filtros;
   // Las fotos no dependen de las tomas: se ven aunque no haya ninguna, o aunque no se hayan podido leer.
@@ -66,20 +85,30 @@ function LoQueSeMidio({ mira }: { mira: QueSeMira }) {
   return (
     <div className="be-antropo">
       {medido.lectura.tipo === 'lista' && medido.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={medido.enSilencio} /> : null}
-      {leido.tomas.length === 0 ? <SinTomas /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
+      {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
       <LoQueFaltaDecir leido={leido} />
       {abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}
+      {cargando ? <CargarToma leido={leido} sexoElegido={mira.filtros.ecuaciones === null ? null : mira.filtros.ecuaciones === 'mujer' ? 'MUJER' : 'HOMBRE'} alQuedar={alQuedar} alCerrar={cerrarLaMesa} /> : null}
+      <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
     </div>
   );
 }
 
-function SinTomas() {
+/** Lo que pasó al registrar: con cuántos cálculos y, si alguno no quedó, dónde se vuelve a probar. */
+function loQueQuedo({ seguidos }: Extract<ComoQuedo, { registrada: string }>): string {
+  if (!seguidos) return 'La toma quedó registrada. Sus cálculos se guardan desde Cálculos.';
+  const { quedaron, fallidos } = seguidos;
+  const suyos = quedaron === 0 ? '' : quedaron === 1 ? ' Con ella quedó 1 cálculo.' : ` Con ella quedaron ${quedaron} cálculos.`;
+  return `${COPY_ANTROPOMETRIA.registroHecho}${suyos}${fallidos.length > 0 ? ` No pudimos confirmar ${fallidos.length === 1 ? 'uno' : fallidos.length}: miralo en Cálculos.` : ''}`;
+}
+
+function SinTomas({ alCargar }: { alCargar: () => void }) {
   const empezada = useLaEmpezada();
   return (
     <div className="be-vacio">
       <p>{COPY_ANTROPOMETRIA.sinEvaluaciones}</p>
       {empezada.dicha ? <p className="be-nota">{empezada.dicha}</p> : null}
-      <OtraToma empezada={empezada} />
+      <OtraToma empezada={empezada} alCargar={alCargar} />
     </div>
   );
 }

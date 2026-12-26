@@ -15,7 +15,7 @@ import { FAMILIA, FAMILIAS, FORMA, FORMAS, hrefDeLaLamina, lasDe, type Familia }
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
-export function Tomas({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
+export function Tomas({ leido, mira, alCargar }: { leido: LoLeido; mira: QueSeMira; alCargar: () => void }) {
   const { id } = useFicha();
   const { forma } = mira.filtros;
   const empezada = useLaEmpezada();
@@ -40,7 +40,7 @@ export function Tomas({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
             Armar la lámina
             <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
           </Enlace>
-          <OtraToma empezada={empezada} />
+          <OtraToma empezada={empezada} alCargar={alCargar} />
         </div>
       </div>
       {empezada.dicha ? <p className="be-nota">{empezada.dicha}</p> : null}

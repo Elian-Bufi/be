@@ -27,6 +27,7 @@ export function CampoDeMedida({
   ayuda = null,
   id: pedido,
   describe,
+  marcado = false,
   referencia,
   deshabilitado = false,
 }: {
@@ -44,6 +45,8 @@ export function CampoDeMedida({
   id?: string;
   /** El `id` de algo que está al lado y también lo explica: cuánto dio la vez pasada. */
   describe?: string;
+  /** Algo no está bien y se dice al lado, no debajo del campo. */
+  marcado?: boolean;
   referencia?: Ref<HTMLInputElement>;
   deshabilitado?: boolean;
 }) {
@@ -66,7 +69,7 @@ export function CampoDeMedida({
           maxLength={TOPE}
           value={valor}
           readOnly={deshabilitado}
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || marcado ? true : undefined}
           aria-describedby={[error ? `${id}-error` : null, ayuda ? `${id}-ayuda` : null, describe].filter(Boolean).join(' ') || undefined}
           onFocus={(e) => {
             elegirTodo(e);
