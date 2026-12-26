@@ -176,7 +176,9 @@ function Marco({
   }, [alCorrer, conLaRueda]);
   const conDosClics = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, [role="slider"]')) return;
-    alCorrer((a) => (a.cuanto > 1 ? ENTERA : ampliarAhi(a, 2.25, ...delMedio(e.currentTarget, e))));
+    // Se mide acá: cuando React corre lo de adentro, el evento ya no sabe sobre qué fue.
+    const [x, y] = delMedio(e.currentTarget, e);
+    alCorrer((a) => (a.cuanto > 1 ? ENTERA : ampliarAhi(a, 2.25, x, y)));
   };
   const enCentesimas = (e: PointerEvent<HTMLDivElement>): number => {
     const r = e.currentTarget.getBoundingClientRect();
