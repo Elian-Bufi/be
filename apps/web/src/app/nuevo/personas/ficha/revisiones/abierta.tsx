@@ -20,7 +20,7 @@ import { AplicarLa, type Recien } from './aplicar';
 import { hrefDelInforme, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
 import { Ir } from './comunes';
 import { LosRegistros } from './evidencia';
-import { enParrafos, loQueDejo, loQueVio, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
+import { enParrafos, loQueDejo, loQueRigeHoy, loQueVio, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
 import { ElObjetivoQueDejo, ElPlanQueDejo } from './lo-que-dejo';
 import { LoQuePasaba, useQueSeMira } from './lo-que-pasaba';
 import { delAl, elDiaCorto, elDiaLargo } from './tiempo';
@@ -54,6 +54,8 @@ export function RevisionAbierta({
   const [previa, siguiente] = [delArea[en + 1] ?? null, delArea[en - 1] ?? null];
   const abierto = leido.seguimientos.find((s) => s.area === r.area)?.estado === 'abierto';
   const vio = loQueVio(r);
+  /** Si es la que falta aplicar, la fecha que rige mientras tanto. */
+  const espera = leido.estados.find((e) => e.revisionId === r.id);
 
   return (
     <Ventana
@@ -109,7 +111,7 @@ export function RevisionAbierta({
         {r.aplicada ? <Dejo leido={leido} revision={r} /> : null}
         <Parte titulo="Lo que sigue">
           <Parrafos de={enParrafos(r.sigue)} />
-          {r.proxima ? <p className="be-rev-texto">{r.aplicada ? `La próxima quedó para el ${elDiaLargo(r.proxima, hoy)}.` : `Propone volver a mirar el ${elDiaLargo(r.proxima, hoy)}. Queda acordado al aplicarla.`}</p> : <p className="be-rev-texto be-rev-texto--tenue">Sin una fecha para la próxima.</p>}
+          {r.proxima ? <p className="be-rev-texto">{r.aplicada ? `La próxima quedó para el ${elDiaLargo(r.proxima, hoy)}.` : `Propone volver a mirar el ${elDiaLargo(r.proxima, hoy)}. Queda acordado al aplicarla. ${espera ? loQueRigeHoy(espera.rige, r.proxima, hoy) : ''}`.trim()}</p> : <p className="be-rev-texto be-rev-texto--tenue">Sin una fecha para la próxima.</p>}
         </Parte>
         <LosRegistros key={r.id} quien={quien} revision={r} hoy={hoy} />
         {r.graficos.length > 0 ? (

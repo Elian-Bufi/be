@@ -206,16 +206,24 @@ export interface ComoEsta {
   readonly dia: string | null;
   /** La que falta aplicar. */
   readonly revisionId: string | null;
+  /** Para cuándo está acordada hoy la próxima. Lo que propone una revisión recién vale al aplicarla: hasta ahí rige la de antes. */
+  readonly rige: string | null;
 }
 /** `acordada`: la fecha de la próxima, si todavía vale. */
 export function comoEsta({ area, estado, revisiones }: Seguimiento, acordada: string | null, hoy: string): ComoEsta {
-  const nada = { area, dia: null, revisionId: null };
+  const nada = { area, dia: null, revisionId: null, rige: estado === 'abierto' ? acordada : null };
   if (estado !== 'abierto') return { ...nada, que: estado === null ? 'sin-empezar' : 'cerrado' };
   const ultima = revisiones[0];
-  if (ultima && !ultima.aplicada) return { area, que: 'sin-aplicar', dia: ultima.dia, revisionId: ultima.id };
+  if (ultima && !ultima.aplicada) return { ...nada, que: 'sin-aplicar', dia: ultima.dia, revisionId: ultima.id };
   if (!acordada) return { ...nada, que: 'sin-fecha' };
   return { ...nada, que: acordada < hoy ? 'vencida' : acordada === hoy ? 'hoy' : 'acordada', dia: acordada };
 }
+/** El tablero trae la última fecha que se acordó. Si la última que se aplicó no acordó ninguna, esa es de antes y ya no vale. */
+export const laQueRige = ({ revisiones }: Pick<Seguimiento, 'revisiones'>, delTablero: string | null): string | null => (revisiones.find((r) => r.aplicada)?.proxima === null ? null : delTablero);
+/** «Hoy rige la del 17 dic.» o que no hay ninguna; vacío si es la misma. */
+export const loQueRigeHoy = (rige: string | null, propone: string | null, hoy: string): string => (rige === propone ? '' : rige ? `Hoy rige la del ${elDiaCorto(rige, hoy)}.` : 'Hoy no hay ninguna acordada.');
+/** Lo que una sin aplicar propone para la próxima, y lo que rige mientras tanto: son dos fechas y se dicen juntas. */
+export const proximaSinAplicar = (r: Pick<RevisionHecha, 'proxima'>, rige: string | null, hoy: string): string => (r.proxima ? `Próxima: ${elDiaCorto(r.proxima, hoy)}, cuando la apliques. ${loQueRigeHoy(rige, r.proxima, hoy)}`.trim() : '');
 const URGE: Readonly<Record<ComoEsta['que'], number>> = { vencida: 0, 'sin-aplicar': 1, hoy: 2, acordada: 3, 'sin-fecha': 4, 'sin-empezar': 5, cerrado: 6 };
 /** Primero lo que espera. */
 export const porUrgencia = (a: ComoEsta, b: ComoEsta): number => URGE[a.que] - URGE[b.que] || (a.dia ?? '').localeCompare(b.dia ?? '');
@@ -261,6 +269,7 @@ export function enFrase(estados: readonly ComoEsta[], hoy: string): Trozo[] {
 
 // ─── Cómo se dice ─────────────────────────────────────────────────────────────────────────────
 
+export const ICONO_DEL_RESULTADO = { MAINTAIN: 'repetir', ADJUST: 'filtros', REPLACE: 'plan', CHANGE_OBJECTIVE: 'objetivo', RESCHEDULE_REVIEW: 'calendario', FINALIZE: 'tilde' } as const satisfies Readonly<Record<Resultado, string>>;
 export const nombreDelResultado = (r: Pick<RevisionHecha, 'resultado'>): string => ETIQUETA_DE_RESULTADO[r.resultado];
 /** Una marca del dibujo, para quien no lo ve: «Nutrición, 9 dic: Mantener. Miró del 8 nov al 8 dic». */
 export const marcaEnPalabras = (r: RevisionHecha, hoy: string): string =>

@@ -18,8 +18,8 @@ import { marcaEnPalabras } from '../lectura';
 import { altoDe, type EjercicioQueSeMira } from '../series';
 import { bandaDe, elDiaCorto, lugarDe, type Eje, type Tramo } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { bandaDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, type Banda } from './bandas';
-import { conLaTecla, diaEn, dibujoDe, elDiaTocado, enNumeros, entreDos, loQueHayEn, losDiasConAlgo, valoresEscritos, type Franja } from './dibujos';
+import { bandasDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, type Banda } from './bandas';
+import { conLaTecla, diaEn, dibujoDe, elDiaTocado, enNumeros, entreDos, loQueHayEn, losDiasConAlgo, valoresEscritos } from './dibujos';
 import type { Marcado } from './reglas';
 import { useLaBanda } from './usar-la-banda';
 
@@ -42,7 +42,6 @@ interface DeLasBandas {
   readonly eje: Eje;
   /** Lo que se revisa. */
   readonly periodo: Tramo;
-  readonly indicado: Readonly<Partial<Record<Banda, readonly Franja[]>>>;
   readonly marcado: readonly Marcado[];
   /** Lo que se está escribiendo, a la derecha. */
   readonly activo: string | null;
@@ -107,9 +106,9 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
   );
 }
 
-function UnaBanda({ banda, leido, ejercicio, eje, periodo, indicado, marcado, activo, senalado, alSenalar, alMarcar, alActivar }: DeLasBandas & { banda: Banda }) {
+function UnaBanda({ banda, leido, ejercicio, eje, periodo, marcado, activo, senalado, alSenalar, alMarcar, alActivar }: DeLasBandas & { banda: Banda }) {
   const { hoy } = leido;
-  const lectura = useLaBanda(leido, banda, ejercicio, indicado[banda]);
+  const lectura = useLaBanda(leido, banda, ejercicio);
   const empezo = useRef<{ readonly x: number; readonly dia: string } | null>(null);
   /** Desde dónde se extiende con Mayúsculas. */
   const ancla = useRef<string | null>(null);
@@ -238,7 +237,7 @@ function UnaBanda({ banda, leido, ejercicio, eje, periodo, indicado, marcado, ac
           if (!lugar || (!suyo && m.visto !== activo)) return null;
           return (
             <span key={`${m.visto}|${m.letra}`} className="be-revisar-banda__marcado" data-activo={m.visto === activo ? '' : undefined} data-ajeno={suyo ? undefined : ''} style={conVariables({ '--de': lugar.de, '--a': lugar.a })}>
-              {suyo ? (
+              {suyo && m.graficos.some((g) => bandasDelGrafico(g)?.bandas[0] === banda) ? (
                 <button type="button" className="be-revisar-letra" aria-label={`${m.letra}: lo que viste, ${elDiaCorto(m.dias.desde, hoy)}${m.dias.hasta === m.dias.desde ? '' : ` al ${elDiaCorto(m.dias.hasta, hoy)}`}`} onClick={() => alActivar(m.visto)}>
                   {m.letra}
                 </button>
@@ -252,6 +251,6 @@ function UnaBanda({ banda, leido, ejercicio, eje, periodo, indicado, marcado, ac
   );
 }
 function esDeEsta(g: Marcado['graficos'][number], banda: Banda, ejercicio: string | null): boolean {
-  const suya = bandaDelGrafico(g);
-  return suya?.banda === banda && (suya.ejercicio === null || suya.ejercicio === ejercicio);
+  const suyas = bandasDelGrafico(g);
+  return suyas !== null && suyas.bandas.includes(banda) && (suyas.ejercicio === null || suyas.ejercicio.clave === ejercicio);
 }

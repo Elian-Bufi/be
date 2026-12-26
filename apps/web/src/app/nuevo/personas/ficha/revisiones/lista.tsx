@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Las revisiones hechas, de la más nueva a la más vieja: qué se decidió, qué se vio, qué dejó y, al lado, lo que pasaba en ese tiempo con
- * el período que miró recuadrado.
+ * Las revisiones hechas, de la más nueva a la más vieja: qué se vio (el título: es lo que distingue a una de otra), qué se decidió y qué
+ * dejó y, al lado, lo que pasaba en ese tiempo con el período que miró recuadrado.
  * - **La escala es la misma en todas las de un área:** una semana alta lo es también frente a la de otro renglón.
  * - **Primero las últimas:** las demás, con un botón. Todo el renglón la abre.
  */
@@ -12,7 +12,7 @@ import { Icono } from '../../../../../components/icono';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { Dibujo } from './dibujo';
-import { dejoEnCorto, enCorto, loQueDejo, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
+import { dejoEnCorto, enCorto, ICONO_DEL_RESULTADO, loQueDejo, nombreDelResultado, proximaSinAplicar, type AreaConRevision, type RevisionHecha } from './lectura';
 import { barrasDe, escalaDeBarras, escalaDeLinea, lasSemanas, tramosDeLaLinea, type Escala } from './series';
 import { delAl, ejeDe, elDiaCorto } from './tiempo';
 import type { LoLeido } from './usar-lo-leido';
@@ -34,17 +34,16 @@ export function ListaDeRevisiones({ leido, lista, mirada, abierta, alMirar, alAb
         {lista.slice(0, cuantas).map((r) => (
           <li key={r.id} className="be-rev-una" data-mirada={mirada === r.id || abierta === r.id ? '' : undefined} onPointerEnter={() => alMirar(r.id)} onPointerLeave={() => alMirar(null)}>
             <Mini revision={r} leido={leido} semanas={semanas} escala={r.area === 'nutricion' ? deLasSemanas : deLaCarga} />
+            <div className="be-rev-una__dice">
+              <h3>{enCorto(r)}</h3>
+              <LoQueDecidio revision={r} leido={leido} />
+            </div>
             <div className="be-rev-una__que">
-              <h3>{nombreDelResultado(r)}</h3>
               <p className="be-nota">
                 <IconoDelArea area={r.area} tamano={15} />
                 {AREA[r.area].nombre} · {elDiaCorto(r.dia, hoy)}
               </p>
               <p className="be-nota">Miró {delAl(r.periodo.desde, r.periodo.hasta, hoy)}</p>
-            </div>
-            <div className="be-rev-una__dice">
-              <p>{enCorto(r)}</p>
-              <LoQueDejoEnCorto revision={r} leido={leido} />
             </div>
             <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-rev-una__abrir" aria-haspopup="dialog" onClick={() => alAbrir(r.id)} onFocus={() => alMirar(r.id)} onBlur={() => alMirar(null)}>
               Abrir
@@ -65,23 +64,22 @@ export function ListaDeRevisiones({ leido, lista, mirada, abierta, alMirar, alAb
   );
 }
 
-function LoQueDejoEnCorto({ revision: r, leido }: { revision: RevisionHecha; leido: LoLeido }) {
-  if (!r.aplicada) {
-    return (
-      <p className="be-rev-una__dejo">
-        <span className="be-sello be-rev-sello">Sin aplicar</span>
-      </p>
-    );
-  }
+function LoQueDecidio({ revision: r, leido }: { revision: RevisionHecha; leido: LoLeido }) {
   const dejo = loQueDejo(r, leido.rigio[r.area]);
-  return dejo ? (
-    <p className="be-rev-una__dejo">
-      <Icono nombre="derecha" tamano={15} />
-      <span>
-        Dejó <strong>{dejoEnCorto(dejo)}</strong>
-      </span>
-    </p>
-  ) : null;
+  // Solo la última puede aplicarse: de una más vieja la fecha que propuso ya no dice nada.
+  const espera = leido.estados.find((e) => e.revisionId === r.id);
+  const proxima = espera ? proximaSinAplicar(r, espera.rige, leido.hoy) : '';
+  return (
+    <>
+      <p className="be-rev-una__decidio">
+        <Icono nombre={ICONO_DEL_RESULTADO[r.resultado]} tamano={15} />
+        <strong>{nombreDelResultado(r)}</strong>
+        {r.aplicada ? null : <span className="be-sello be-rev-sello">Sin aplicar</span>}
+        {dejo ? <span>Dejó {dejoEnCorto(dejo)}</span> : null}
+      </p>
+      {proxima ? <p className="be-nota">{proxima}</p> : null}
+    </>
+  );
 }
 
 /** Lo que pasaba alrededor de una revisión. Mientras se lee, espera; lo que no se pudo leer se dice arriba, una sola vez. */

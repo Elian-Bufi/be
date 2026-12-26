@@ -1,24 +1,17 @@
 /**
  * Lo que dice cada banda de la mesa: qué se dibuja, el número del período que se revisa, qué hay en un tramo y dónde cae lo que se marca
  * con el mouse o con las flechas. Sin React ni red (`test/nuevo-revisiones-dibujos.test.mjs`).
- * - **Lo indicado sale de lo que la persona tenía escrito ese día,** no del plan de hoy: cada sesión guarda su indicación.
  * - **Una banda sin datos en el período no dice cero:** dice que no hay.
  */
-import { cantidad, compararEjecucion, diasEntreFechas, fechasDelRango, identidadDeVersiones, numero, sumarDias, valorPlanificado, type EjecucionDeEntrenamiento, type PuntoAnalitico } from '@be/domain';
+import { cantidad, diasEntreFechas, fechasDelRango, numero, sumarDias, type PuntoAnalitico } from '@be/domain';
 import type { LoQueSeDibuja } from '../dibujo';
 import { altoDe, barrasDe, deQueAQue, diasConRegistros, elEscalonDe, enSuUnidad, escalaDeBarras, escalaDeLinea, lasSemanas, losDias, losDiasEnPalabras, mediaDelPeriodo, puntosDe, tramosDeLaLinea, type Escala, type Escalon, type Metrica, type PuntoDeLaLinea } from '../series';
 import { adentro, delAl, ejeDe, elDiaCorto, elDiaDeLaSemana, lugarDe, type Eje, type Tramo } from '../tiempo';
-import type { BandaDelEjercicio, Cuanto } from './bandas';
+import type { Franja } from '../ultima-serie';
+import type { Cuanto } from './bandas';
 
 const JUNTO = '\u00a0';
 
-/** Un rato con la misma indicación: de cuánto a cuánto. */
-export interface Franja {
-  readonly desde: string;
-  readonly hasta: string;
-  readonly min: number;
-  readonly max: number;
-}
 export type DatosDeLaBanda =
   | { readonly tipo: 'comidas'; readonly metrica: Metrica; readonly puntos: readonly PuntoAnalitico[]; readonly objetivo: readonly Escalon[] }
   /** `cada`: qué es cada punto, en singular y en plural. */
@@ -26,23 +19,6 @@ export type DatosDeLaBanda =
 
 // ─── Lo indicado ──────────────────────────────────────────────────────────────────────────────
 
-/** Lo que se le indicó para la primera serie de un ejercicio, sesión por sesión, junto mientras no cambia. */
-export function franjasDeLoIndicado(ejecuciones: readonly EjecucionDeEntrenamiento[], exerciseId: string, que: BandaDelEjercicio, unidad: 'kg' | 'lb'): Franja[] {
-  const versiones = identidadDeVersiones(ejecuciones);
-  const medida = que === 'carga' ? ({ variable: 'carga', unidad } as const) : ({ variable: que } as const);
-  const franjas: Franja[] = [];
-  const enOrden = [...ejecuciones].sort((a, b) => a.date.localeCompare(b.date));
-  for (const c of enOrden.flatMap((x) => compararEjecucion(x, versiones)).filter((c) => c.prescripto.exerciseId === exerciseId)) {
-    const primera = c.filas.find((f) => f.numero === 1);
-    const v = primera ? valorPlanificado(c, primera, medida) : null;
-    const [min, max] = v?.tipo === 'valor' ? [v.valor, v.valor] : v?.tipo === 'rango' ? [v.min, v.max] : [null, null];
-    const ultima = franjas.at(-1);
-    if (min === null || max === null) continue;
-    if (ultima && ultima.min === min && ultima.max === max) franjas[franjas.length - 1] = { ...ultima, hasta: c.fecha };
-    else franjas.push({ desde: c.fecha, hasta: c.fecha, min, max });
-  }
-  return franjas;
-}
 const deCuanto = ({ min, max }: Franja): string => (min === max ? numero(min) : `${numero(min)} a ${numero(max)}`);
 /** «indicado 6 a 8»: lo último que se indicó en el período. */
 export function indicadoEnPalabras(franjas: readonly Franja[], unidad: string): string {
@@ -118,7 +94,10 @@ export function enNumeros(datos: DatosDeLaBanda, periodo: Tramo, hoy: string): E
   }
   const suyos = datos.puntos.filter((p) => adentro(periodo, p.dia));
   const ultimo = suyos.at(-1);
-  const indicado = indicadoEnPalabras(datos.indicado, datos.unidad === 'rep.' ? '' : datos.unidad);
+  const indicado = indicadoEnPalabras(
+    datos.indicado.filter((f) => f.desde <= periodo.hasta && f.hasta >= periodo.desde),
+    datos.unidad === 'rep.' ? '' : datos.unidad,
+  );
   if (!ultimo) return { numero: null, unidad: '', nota: `Sin ${datos.cada[1]} en el período.` };
   const cuantas = `${numero(suyos.length)} ${suyos.length === 1 ? datos.cada[0] : datos.cada[1]}`;
   const fue = suyos.length > 1 && suyos.some((p) => p.valor !== ultimo.valor) ? `, ${deQueAQue(suyos, '')?.trim()}` : suyos.length > 1 ? ', siempre igual' : '';

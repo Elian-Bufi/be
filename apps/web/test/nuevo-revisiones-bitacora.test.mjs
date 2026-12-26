@@ -107,7 +107,7 @@ test('en Entrenamiento, las sesiones y la carga; la que se dice abajo es la mism
   const [, comienzo] = TODAS;
   const puntos = enLinea(['2026-01-05', 37.5], ['2026-02-10', 42.5], ['2026-06-20', 45]);
   const sesiones = [{ dia: '2026-02-01', hecha: true }, { dia: '2026-02-03', hecha: false }];
-  assert.deepEqual(B.comoSiguio(comienzo, { ...NADA_LEIDO, sesiones, carga: { puntos, ejercicio: SENTADILLA } }, HOY), ['Hizo 1 sesión y anotó 1 como no realizada.', `Sentadilla trasera, primera serie: de 37,5 a 45${U}kg.`]);
+  assert.deepEqual(B.comoSiguio(comienzo, { ...NADA_LEIDO, sesiones, carga: { puntos, ejercicio: SENTADILLA } }, HOY), ['Hizo 1 sesión y anotó 1 como no realizada.', `Sentadilla trasera, última serie: de 37,5 a 45${U}kg.`]);
   assert.equal(B.cuantoCambio(puntos, B.suTramo(comienzo, HOY), 'kg'), `+7,5${U}kg`);
   assert.equal(B.comoSiguio(comienzo, { ...NADA_LEIDO, carga: { puntos: [], ejercicio: SENTADILLA } }, HOY)[0], 'No hay carga anotada de sentadilla trasera.');
 });

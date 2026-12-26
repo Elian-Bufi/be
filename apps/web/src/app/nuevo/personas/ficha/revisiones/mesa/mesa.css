@@ -542,6 +542,22 @@ button.be-revisar-letra:focus-visible {
   margin-bottom: 0.25rem;
 }
 
+/* Las tres del ejercicio son un solo gráfico: van juntas y más bajas, con el nombre al costado. */
+.be-revisar-visto__mini[data-junto] {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  align-items: center;
+}
+
+.be-revisar-visto__mini[data-junto] + .be-revisar-visto__mini[data-junto] {
+  margin-top: -0.375rem;
+}
+
+.be-revisar-visto__mini[data-junto] > .be-rev-dibujo,
+.be-revisar-visto__mini[data-junto] > .be-espera {
+  height: 2.75rem;
+}
+
 .be-revisar-visto__mini .be-revisar-letra {
   font-style: normal;
 }

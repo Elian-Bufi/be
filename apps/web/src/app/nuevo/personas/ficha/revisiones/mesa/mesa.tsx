@@ -251,7 +251,7 @@ function Abierta({ ficha, leido, area, mirando, alMirar, alCerrar, alRegistrar, 
             {entraron > 0 ? <p className="be-nota">{entraron === 1 ? 'Sumamos lo que habías marcado para la revisión.' : `Sumamos ${entraron} cosas que habías marcado para la revisión.`}</p> : null}
             {elegidos.length > 0 ? <p className="be-nota">{elegidos.length === 1 ? 'Una de las que marcaste es una pieza del Resumen' : `${elegidos.length} de las que marcaste son piezas del Resumen`} y no entra en la revisión.</p> : null}
             <LoQueViste leido={leido} escrito={escrito} ejercicio={ejercicio} falta={falta} quieto={quieto} activo={activo} alActivar={activar} alCambiar={borrador.cambiar} alSumar={sinMarcar} />
-            <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar} objetivoNuevo={null} />
+            <LoQueDecidis escrito={escrito} anteriores={seguimiento.revisiones} rige={leido.estados.find((x) => x.area === area)?.rige ?? null} hoy={hoy} falta={falta} quieto={quieto} alCambiar={borrador.cambiar} objetivoNuevo={null} />
             <div className="be-revisar__pie">
               {descartando === 'pregunta' || descartando === 'va' ? (
                 <div className="be-revisar-pie" role="alertdialog" aria-label="Descartar el borrador">

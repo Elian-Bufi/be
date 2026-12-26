@@ -147,7 +147,7 @@ export function comoSiguio(d: Decision, { kcal, peso, sesiones, carga }: LoDeEse
     const va = carga ? deDondeADonde(carga.puntos, tramo) : null;
     return [
       ...(suyas ? [`Hizo ${numero(hechas)} ${hechas === 1 ? 'sesión' : 'sesiones'}${no > 0 ? ` y anotó ${numero(no)} como no ${no === 1 ? 'realizada' : 'realizadas'}` : ''}.`] : []),
-      ...(carga ? [va ? `${carga.ejercicio.nombre}, primera serie: ${deQueAQue(va, carga.ejercicio.unidad)}.` : `No hay carga anotada de ${enMinuscula(carga.ejercicio.nombre)}.`] : []),
+      ...(carga ? [va ? `${carga.ejercicio.nombre}, última serie: ${deQueAQue(va, carga.ejercicio.unidad)}.` : `No hay carga anotada de ${enMinuscula(carga.ejercicio.nombre)}.`] : []),
     ];
   }
   const dias = kcal ? diasConRegistros(kcal.puntos, tramo) : null;

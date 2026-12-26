@@ -12,7 +12,7 @@ import { cantidad, numero, sumarDias } from '@be/domain';
 import { useMemo, useState } from 'react';
 import { nombreDelTramo as nombreDeLaSemana } from '../../../../pro/advisees/graficos/nutricion/por-semana';
 import { useLosEjercicios } from '../../../datos/plantillas';
-import { useLoQueComio, useSuCarga, useSuPeso, useSusSesiones } from '../../../datos/revisiones';
+import { useLoQueComio, useSuPeso, useSusSesiones } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Desplegable } from '../../../piezas/desplegable';
 import { Falla } from '../../../piezas/falla';
@@ -45,6 +45,7 @@ import {
   type Metrica,
 } from './series';
 import { adentro, delAl, ejeDe, elDiaCorto, type Tramo } from './tiempo';
+import { useLaUltimaSerie } from './usar-la-ultima-serie';
 import type { LoLeido } from './usar-lo-leido';
 
 /** Lo que se ve alrededor del período, en días. */
@@ -157,12 +158,12 @@ const pideAlguno = (vista: Vista, i: number): boolean => vista === 'MACROS' || v
 function ElEntrenamiento({ leido, revision: r, previa, mira, ventana, entre }: ConSuTiempo) {
   const { quien, hoy, ejercicios } = leido;
   const elegido: EjercicioQueSeMira | null = ejercicios.find((e) => e.clave === mira.ejercicio) ?? leido.ejercicio;
-  const carga = useSuCarga(quien, elegido ? entre : null, elegido?.clave ?? null, elegido?.unidad ?? 'kg', 'si-falta');
+  const series = useLaUltimaSerie(quien, entre, elegido, 'si-falta');
   const sesiones = useSusSesiones(quien, entre, 'si-falta');
   const fotos = useLosEjercicios(quien.token, useMemo(() => (elegido?.exerciseId ? [elegido.exerciseId] : []), [elegido?.exerciseId]), quien.sesionPerdida);
-  const puntos = useMemo(() => (carga.lectura.tipo === 'lista' ? laLinea(carga.lectura.valor.puntos) : null), [carga.lectura]);
+  const puntos = series.serie?.carga.puntos ?? null;
   const frente = useMemo(() => (sesiones.lectura.tipo === 'lista' ? sesionesFrenteAFrente({ sesiones: sesiones.lectura.valor, carga: puntos, ejercicio: elegido }, r.periodo, previa?.periodo ?? null) : null), [sesiones.lectura, puntos, elegido, r.periodo, previa]);
-  const falla = [carga, sesiones].find((x) => x.lectura.tipo === 'falla');
+  const falla = [series, sesiones].find((x) => x.lectura.tipo === 'falla');
   const eje = ejeDe(ventana);
   const deEseTiempo = (puntos ?? []).filter((p) => adentro(ventana, p.dia));
   const escala = escalaDeLinea(deEseTiempo.map((p) => p.valor));
@@ -185,11 +186,11 @@ function ElEntrenamiento({ leido, revision: r, previa, mira, ventana, entre }: C
       {elegido && puntos ? (
         <div className="be-rev-medida" data-tono="entrenamiento">
           <p className="be-rev-medida__nombre">
-            <strong>Carga de la primera serie</strong>
+            <strong>Carga de la última serie</strong>
             <span className="be-nota">Sesión por sesión</span>
           </p>
           <Grafico
-            nombre={`Carga de la primera serie de ${elegido.nombre}`}
+            nombre={`Carga de la última serie de ${elegido.nombre}`}
             dice={lineaEnPalabras(
               puntos.filter((p) => adentro(r.periodo, p.dia)),
               elegido.unidad,

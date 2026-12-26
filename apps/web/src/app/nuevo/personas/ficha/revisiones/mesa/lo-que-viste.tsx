@@ -20,7 +20,7 @@ import { Dibujo } from '../dibujo';
 import type { EjercicioQueSeMira } from '../series';
 import { bandaDe, delAl, ejeDe } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { areaDeUnGrafico, bandaDelGrafico, enQueMedidas, esDelEjercicio, graficoDeLaBanda, lasBandas, NOMBRE_DE_LA_BANDA, nombreDeLaMedida, QUE_COMIDAS, TONO_DE_LA_BANDA, type Banda } from './bandas';
+import { areaDeUnGrafico, bandasDelGrafico, enQueMedidas, esDelEjercicio, graficoDeLaBanda, lasBandas, NOMBRE_DE_LA_BANDA, nombreDeLaMedida, QUE_COMIDAS, TONO_DE_LA_BANDA, type Banda, type BandasDeUnGrafico, type ComoSeLlama } from './bandas';
 import { dibujoDe } from './dibujos';
 import { cambiarVisto, claveDelGrafico, conGraficos, conSenales, deCuando, HASTA_CUANTOS, laSenal, lasLetrasDe, losDiasDe, losGraficosDe, LUGAR, lugarDelVisto, moverVisto, reponerVisto, sacarVisto, type LoEscrito, type LoQueFalta, type Visto } from './reglas';
 import { useLaBanda } from './usar-la-banda';
@@ -109,7 +109,7 @@ export function LoQueViste({
                   <Letras de={letras} numero={i + 1} />
                   <span>
                     <strong>{v.title.trim() || 'Falta qué viste'}</strong>
-                    <small>{[enQue(v), deCuando(v, leido.hoy)].filter(Boolean).join(', ')}</small>
+                    <small>{[enQue(v, comoSeLlamaEn(leido)), deCuando(v, leido.hoy)].filter(Boolean).join(', ')}</small>
                   </span>
                   <Icono nombre="abajo" tamano={18} />
                 </button>
@@ -149,11 +149,15 @@ export function LoQueViste({
 }
 
 /** En qué se vio: «Calorías y Peso», «Dos tomas», «Dos fotos». */
-const enQue = (v: Visto): string => {
+const enQue = (v: Visto, comoSeLlama: ComoSeLlama): string => {
   if (v.evidence?.kind === 'FIGURE') return 'Dos tomas';
   if (v.evidence?.kind === 'PHOTOS') return 'Dos fotos';
-  return enQueMedidas(losGraficosDe(v)) || 'Sin dónde mirar';
+  return enQueMedidas(losGraficosDe(v), comoSeLlama) || 'Sin dónde mirar';
 };
+const comoSeLlamaEn =
+  ({ ejercicios }: Pick<LoLeido, 'ejercicios'>): ComoSeLlama =>
+  (clave) =>
+    ejercicios.find((e) => e.clave === clave)?.nombre ?? null;
 const Letras = ({ de, numero }: { de: readonly string[]; numero: number }) => (
   <span className="be-revisar-letras" aria-hidden="true">
     {de.length > 0 ? de.map((l) => <i key={l} className="be-revisar-letra">{l}</i>) : <i className="be-revisar-letra be-revisar-letra--sin-tramo">{numero}</i>}
@@ -197,7 +201,7 @@ function Abierto({
       <header>
         <Letras de={letras} numero={escrito.vistos.indexOf(v) + 1} />
         <p>
-          <strong>{enQue(v)}</strong>
+          <strong>{enQue(v, comoSeLlamaEn(leido))}</strong>
           <small>{deCuando(v, leido.hoy)}</small>
         </p>
         {alMover ? (
@@ -215,7 +219,7 @@ function Abierto({
         </button>
       </header>
       {graficos.map((g) => (
-        <Mini key={claveDelGrafico(g)} leido={leido} visto={v} grafico={g} letras={letras} conNombre={graficos.length > 1} />
+        <EnChico key={claveDelGrafico(g)} leido={leido} visto={v} grafico={g} letras={letras} conNombre={graficos.length > 1} />
       ))}
       {cruzaAreas(graficos.map(areaDeUnGrafico)) ? <p className="be-nota">{PISTA_DE_AREAS_CRUZADAS}</p> : null}
       <Campo id={lugarDelVisto(id, 'titulo')} etiqueta="Qué viste" valor={v.title} maximo={LARGO_DEL_TITULO_DEL_HALLAZGO} deshabilitado={quieto} error={queFalta('titulo')} alCambiar={(title) => alCambiar((x) => ({ ...x, title }))} />
@@ -244,33 +248,40 @@ function Abierto({
   );
 }
 
-/** El dibujo chico de una medida, con lo marcado. De una que la mesa no dibuja, su nombre: en el informe va entera. */
-function Mini({ leido, visto: v, grafico, letras, conNombre }: { leido: LoLeido; visto: Visto; grafico: GraficoDelEnfoque; letras: readonly string[]; conNombre: boolean }) {
-  const suya = bandaDelGrafico(grafico);
-  const ejercicio = useMemo(() => {
-    if (!suya?.ejercicio) return null;
-    const unidad = grafico.kind === 'CUSTOM' && grafico.series[0]?.unit === 'lb' ? 'lb' : 'kg';
-    return leido.ejercicios.find((e) => e.clave === suya.ejercicio) ?? ({ clave: suya.ejercicio, unidad } as const);
-  }, [suya?.ejercicio, leido.ejercicios, grafico]);
-  const lectura = useLaBanda(leido, suya?.banda ?? null, ejercicio);
-  const nombre = nombreDeLaMedida(grafico);
+/** El dibujo chico de un gráfico, con lo marcado: el del ejercicio son tres. De uno que la mesa no dibuja, su nombre: en el informe va entero. */
+function EnChico({ grafico, conNombre, ...props }: { leido: LoLeido; visto: Visto; grafico: GraficoDelEnfoque; letras: readonly string[]; conNombre: boolean }) {
+  const suyas = useMemo(() => bandasDelGrafico(grafico), [grafico]);
+  const nombre = nombreDeLaMedida(grafico, comoSeLlamaEn(props.leido));
+  if (!suyas) return <p className="be-nota">{nombre}: se dibuja en el informe.</p>;
+  return (
+    <>
+      {conNombre && suyas.bandas.length > 1 ? <small className="be-nota">{nombre}</small> : null}
+      {suyas.bandas.map((b, i) => (
+        <Mini key={b} {...props} banda={b} ejercicio={suyas.ejercicio} nombre={nombre} conNombre={conNombre || suyas.bandas.length > 1} esLaPrimera={i === 0} />
+      ))}
+    </>
+  );
+}
+function Mini({ leido, visto: v, banda, ejercicio, letras, nombre, conNombre, esLaPrimera }: { leido: LoLeido; visto: Visto; banda: Banda; ejercicio: BandasDeUnGrafico['ejercicio']; letras: readonly string[]; nombre: string; conNombre: boolean; esLaPrimera: boolean }) {
+  const lectura = useLaBanda(leido, banda, ejercicio);
   if (v.evidence?.kind !== 'CHARTS') return null;
-  if (!suya || lectura.tipo === 'no-se-ve' || lectura.tipo === 'falla') return <p className="be-nota">{lectura.tipo === 'falla' ? `No se pudo leer ${nombre}.` : suya ? `${nombre} es de un área que hoy no ves.` : `${nombre}: se dibuja en el informe.`}</p>;
+  // Las tres del ejercicio salen de la misma lectura: lo que no se pudo se dice una vez.
+  if (lectura.tipo === 'no-se-ve' || lectura.tipo === 'falla') return esLaPrimera ? <p className="be-nota">{lectura.tipo === 'falla' ? `No se pudo leer ${nombre}.` : `${nombre} es de un área que hoy no ves.`}</p> : null;
   const { start: desde, end: hasta } = v.evidence.period;
   const eje = ejeDe({ desde: sumarDias(desde, -Math.max(2, Math.ceil((14 - diasEntreFechas(desde, hasta)) / 2))), hasta });
   return (
-    <div className="be-revisar-visto__mini" data-tono={TONO_DE_LA_BANDA[suya.banda]}>
-      {conNombre ? <small className="be-nota">{nombre}</small> : null}
+    <div className="be-revisar-visto__mini" data-tono={TONO_DE_LA_BANDA[banda]} data-junto={ejercicio ? '' : undefined}>
+      {conNombre ? <small className="be-nota">{NOMBRE_DE_LA_BANDA[banda]}</small> : null}
       {lectura.tipo === 'espera' ? (
         <span className="be-espera" aria-hidden="true" />
       ) : (
-        <Dibujo {...dibujoDe(lectura.datos, eje, leido.hoy)} tono={TONO_DE_LA_BANDA[suya.banda]} conPuntos={lectura.datos.tipo === 'linea'}>
+        <Dibujo {...dibujoDe(lectura.datos, eje, leido.hoy)} tono={TONO_DE_LA_BANDA[banda]} conPuntos={lectura.datos.tipo === 'linea'}>
           {v.signals.map((s, i) => {
             const dias = losDiasDe(s);
             const lugar = dias && bandaDe(eje, dias.desde, dias.hasta);
             return lugar ? (
               <b key={i} className="be-revisar-banda__marcado" data-activo="" style={conVariables({ '--de': lugar.de, '--a': lugar.a })}>
-                <i className="be-revisar-letra">{letras[i]}</i>
+                {esLaPrimera ? <i className="be-revisar-letra">{letras[i]}</i> : null}
               </b>
             ) : null;
           })}
@@ -287,10 +298,16 @@ function Ajuste({ leido, escrito, visto: v, letras, ejercicio, quieto, alCambiar
   const graficos = losGraficosDe(v);
   const conLasSenales = (senales: readonly Senal[]) => alCambiar((x) => conSenales(x, escrito.periodo, senales));
   const cambiarla = (i: number, s: Senal) => conLasSenales(v.signals.map((x, n) => (n === i ? s : x)));
-  const deLasBandas = new Set(graficos.flatMap((g) => bandaDelGrafico(g)?.banda ?? []));
-  const otras = [...lasBandas('nutricion', 'kcal', { conPeso: leido.verAntropometria, conEjercicio: false }), ...QUE_COMIDAS.slice(2).map((c) => lasBandas('nutricion', c.valor, { conPeso: false, conEjercicio: false })[0] as Banda), ...lasBandas('entrenamiento', 'kcal', { conPeso: false, conEjercicio: ejercicio !== null })].filter(
-    (b) => !deLasBandas.has(b) && (esDelEjercicio(b) ? leido.areas.includes('entrenamiento') : b === 'peso' || leido.areas.includes('nutricion')),
-  );
+  const [comoSeLlama, yaEstan] = [comoSeLlamaEn(leido), new Set(graficos.map(claveDelGrafico))];
+  // Las tres del ejercicio son un solo gráfico: se ofrece una vez.
+  const otras = [
+    ...(leido.areas.includes('nutricion') ? QUE_COMIDAS.filter((c) => c.valor !== 'macros').flatMap((c) => lasBandas('nutricion', c.valor, { conPeso: false, conEjercicio: false })) : []),
+    ...(leido.verAntropometria ? (['peso'] as const) : []),
+    ...(leido.areas.includes('entrenamiento') ? (['carga'] as const) : []),
+  ].flatMap((banda) => {
+    const grafico = graficoDeLaBanda(banda, ejercicio);
+    return grafico && !yaEstan.has(claveDelGrafico(grafico)) ? [{ banda, grafico }] : [];
+  });
   return (
     <>
       {v.signals.map((s, i) => {
@@ -319,7 +336,7 @@ function Ajuste({ leido, escrito, visto: v, letras, ejercicio, quieto, alCambiar
       {graficos.length > 1 ? (
         <ul className="be-revisar-ajuste__medidas">
           {graficos.map((g) => {
-            const nombre = nombreDeLaMedida(g);
+            const nombre = nombreDeLaMedida(g, comoSeLlama);
             return (
               <li key={claveDelGrafico(g)}>
                 {nombre}
@@ -337,10 +354,10 @@ function Ajuste({ leido, escrito, visto: v, letras, ejercicio, quieto, alCambiar
           valor={null}
           sinElegir="Sumar otra medida al lado"
           deshabilitado={quieto}
-          opciones={otras.map((b) => ({ valor: b, texto: NOMBRE_DE_LA_BANDA[b], ...(esDelEjercicio(b) && ejercicio ? { detalle: ejercicio.nombre } : {}) }))}
+          opciones={otras.map(({ banda, grafico }) => ({ valor: banda, texto: nombreDeLaMedida(grafico, comoSeLlama), ...(esDelEjercicio(banda) ? { detalle: 'Carga, repeticiones y RIR' } : {}) }))}
           alElegir={(b) => {
-            const g = graficoDeLaBanda(b, ejercicio);
-            if (g) alCambiar((x) => conGraficos(x, [...graficos, g]));
+            const elegida = otras.find((x) => x.banda === b);
+            if (elegida) alCambiar((x) => conGraficos(x, [...graficos, elegida.grafico]));
           }}
         />
       ) : null}

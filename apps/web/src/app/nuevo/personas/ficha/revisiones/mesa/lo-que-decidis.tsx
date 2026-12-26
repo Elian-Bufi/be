@@ -14,7 +14,7 @@ import { admiteSinFecha, cicloAcordadoAntes, claveDeLaEleccion, COPY_CUANDO, ele
 import { diaConSuSemana } from '../../../../../../lib/formato';
 import { queHaceElBoton } from '../../../../../pro/advisees/aplicar-la-revision';
 import { Campo } from '../../../../piezas/campo';
-import type { Resultado, RevisionHecha } from '../lectura';
+import { loQueRigeHoy, type Resultado, type RevisionHecha } from '../lectura';
 import { LUGAR, type LoEscrito, type LoQueFalta } from './reglas';
 
 /** Los seis, de a dos por renglón. */
@@ -25,6 +25,7 @@ const MAXIMO = { porQue: 4000, sigue: 2000 } as const;
 export function LoQueDecidis({
   escrito: e,
   anteriores,
+  rige,
   hoy,
   falta,
   quieto,
@@ -34,6 +35,8 @@ export function LoQueDecidis({
   escrito: LoEscrito;
   /** Las de esa área, para decir cada cuánto se acordó antes. */
   anteriores: readonly RevisionHecha[];
+  /** Para cuándo está acordada hoy la próxima: sigue así hasta que esta se aplique. */
+  rige: string | null;
   hoy: string;
   falta: readonly LoQueFalta[];
   quieto: boolean;
@@ -66,12 +69,12 @@ export function LoQueDecidis({
       {e.resultado === 'CHANGE_OBJECTIVE' ? objetivoNuevo : null}
       <Campo id={LUGAR.porQue} etiqueta="Por qué" renglones={2} valor={e.porQue} maximo={MAXIMO.porQue} deshabilitado={quieto} error={queFalta(LUGAR.porQue)} alCambiar={(porQue) => alCambiar((x) => ({ ...x, porQue }))} />
       <Campo id={LUGAR.sigue} etiqueta={cierra ? 'Con qué se cierra' : 'Qué sigue ahora'} renglones={2} valor={e.sigue} maximo={MAXIMO.sigue} deshabilitado={quieto} error={queFalta(LUGAR.sigue)} alCambiar={(sigue) => alCambiar((x) => ({ ...x, sigue }))} />
-      {e.resultado === null || sePregunta(e.resultado) ? <LaProxima cuando={e.cuando} conSinFecha={e.resultado === null || admiteSinFecha(e.resultado)} anteriores={anteriores} hoy={hoy} falta={queFalta(LUGAR.cuando)} quieto={quieto} alElegir={(cuando) => alCambiar((x) => ({ ...x, cuando }))} /> : null}
+      {e.resultado === null || sePregunta(e.resultado) ? <LaProxima cuando={e.cuando} conSinFecha={e.resultado === null || admiteSinFecha(e.resultado)} anteriores={anteriores} rige={rige} hoy={hoy} falta={queFalta(LUGAR.cuando)} quieto={quieto} alElegir={(cuando) => alCambiar((x) => ({ ...x, cuando }))} /> : null}
     </section>
   );
 }
 
-function LaProxima({ cuando, conSinFecha, anteriores, hoy, falta, quieto, alElegir }: { cuando: EleccionDeLaProxima; conSinFecha: boolean; anteriores: readonly RevisionHecha[]; hoy: string; falta: string | null; quieto: boolean; alElegir: (e: EleccionDeLaProxima) => void }) {
+function LaProxima({ cuando, conSinFecha, anteriores, rige, hoy, falta, quieto, alElegir }: { cuando: EleccionDeLaProxima; conSinFecha: boolean; anteriores: readonly RevisionHecha[]; rige: string | null; hoy: string; falta: string | null; quieto: boolean; alElegir: (e: EleccionDeLaProxima) => void }) {
   const id = useId();
   const fecha = fechaQueResulta(cuando, hoy);
   const antes = cicloAcordadoAntes(anteriores.map((r) => ({ dia: r.dia, acordada: r.proxima })));
@@ -98,7 +101,7 @@ function LaProxima({ cuando, conSinFecha, anteriores, hoy, falta, quieto, alEleg
       </fieldset>
       {cuando.tipo === 'FECHA' ? <CampoDeFecha id={`${id}-fecha`} etiqueta={COPY_CUANDO.laFecha} value={cuando.fecha} hoy={hoy} min={sumarDias(hoy, 1)} onChange={(f) => alElegir({ tipo: 'FECHA', fecha: f })} /> : null}
       <p className="be-nota" aria-live="polite">
-        {fecha ? `El ${diaConSuSemana(fecha)}, al aplicarla.` : cuando.tipo === 'SIN_FECHA' ? COPY_CUANDO.efectoSinFecha('REVISION', false) : (antes ? COPY_CUANDO.cicloAntes(antes) : 'Todavía no elegiste cuándo.')}
+        {fecha ? `El ${diaConSuSemana(fecha)}, cuando la apliques. ${loQueRigeHoy(rige, fecha, hoy)}` : cuando.tipo === 'SIN_FECHA' ? COPY_CUANDO.efectoSinFecha('REVISION', false) : (antes ? COPY_CUANDO.cicloAntes(antes) : 'Todavía no elegiste cuándo.')}
       </p>
       <Error texto={falta} />
     </div>

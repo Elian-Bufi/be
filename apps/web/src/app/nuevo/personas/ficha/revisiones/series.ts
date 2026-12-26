@@ -3,7 +3,7 @@
  * y para poner un período al lado del anterior. Sin React ni red (`test/nuevo-revisiones-series.test.mjs`).
  * - **Una media sale solo de los días con todo registrado,** y de cuatro o más: es la misma regla que en Nutrición
  *   (`por-semana.ts`). Con menos no hay media, y se dice; nunca un cero.
- * - **La carga es la de la primera serie de cada sesión:** es la que se compara entre sesiones sin elegir máximos ni promediar.
+ * - **La carga es la de la última serie de cada sesión,** como en Analizar y en el informe (`ultima-serie.ts`).
  * - **Un período al lado del otro son dos hechos.** Ninguno se presenta como la causa del otro.
  */
 import { cantidad, diasEntreFechas, fechasDelRango, numero, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type PuntoAnalitico } from '@be/domain';
@@ -204,7 +204,7 @@ export function sesionesFrenteAFrente(
     ...(carga && ejercicio
       ? [
           cada(`Sesiones con ${ejercicio.nombre.charAt(0).toLowerCase()}${ejercicio.nombre.slice(1)}`, (t) => numero(new Set(enElPeriodo(carga, t).map((p) => p.dia)).size)),
-          cada('Carga de su primera serie', (t) => deQueAQue(enElPeriodo(carga, t), ejercicio.unidad), 'Sin carga anotada'),
+          cada('Carga de su última serie', (t) => deQueAQue(enElPeriodo(carga, t), ejercicio.unidad), 'Sin carga anotada'),
         ]
       : []),
   ];

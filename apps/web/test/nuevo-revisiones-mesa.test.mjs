@@ -156,17 +156,27 @@ test('cada banda tiene su gráfico y del gráfico se vuelve a la banda', () => {
   for (const b of ['ENERGY', 'PROTEIN', 'CARBOHYDRATE', 'FAT', 'peso', 'carga', 'repeticiones', 'rir']) {
     const g = B.graficoDeLaBanda(b, SENTADILLA);
     D.GraficoDelEnfoqueSchema.parse(g);
-    assert.deepEqual(B.bandaDelGrafico(g), { banda: b, ejercicio: B.esDelEjercicio(b) ? SENTADILLA.clave : null });
+    assert.deepEqual(B.bandasDelGrafico(g), B.esDelEjercicio(b) ? { bandas: ['carga', 'repeticiones', 'rir'], ejercicio: { clave: SENTADILLA.clave, unidad: 'kg' } } : { bandas: [b], ejercicio: null });
   }
   assert.equal(B.graficoDeLaBanda('carga', null), null);
-  assert.equal(B.graficoDeLaBanda('carga', { ...SENTADILLA, nombre: 'x'.repeat(90) }).title.length, D.LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO);
-  assert.equal(B.bandaDelGrafico({ kind: 'SUGGESTED', chartId: 'entrenamiento.fuerza-estimada', exercise: null, bodyMetric: null }), null);
-  // El ejercicio que se repite, una sola vez.
-  const REPETICIONES = B.graficoDeLaBanda('repeticiones', SENTADILLA);
-  assert.equal(B.enQueMedidas([CARGA]), `Carga · ${SENTADILLA.nombre}`);
-  assert.equal(B.enQueMedidas([CARGA, REPETICIONES]), `Carga y Repeticiones · ${SENTADILLA.nombre}`);
-  assert.equal(B.enQueMedidas([KCAL, CARGA, REPETICIONES]), `Calorías, Carga y Repeticiones · ${SENTADILLA.nombre}`);
-  assert.equal(B.enQueMedidas([]), '');
+  assert.equal(B.bandasDelGrafico({ kind: 'SUGGESTED', chartId: 'entrenamiento.fuerza-estimada', exercise: null, bodyMetric: null }), null);
+});
+
+test('las tres del ejercicio son un solo gráfico, sin serie fija: el que dibuja el informe', () => {
+  assert.deepEqual(CARGA, { kind: 'SUGGESTED', chartId: 'entrenamiento.carga-repeticiones-y-rir', exercise: { kind: 'FIXED', exerciseKey: SENTADILLA.clave, unit: 'kg', setIndex: null }, bodyMetric: null });
+  assert.deepEqual(B.graficoDeLaBanda('rir', SENTADILLA), CARGA);
+  // Uno guardado con una serie fija no es el de la mesa: se dice su nombre y no se dibuja otra cosa.
+  assert.equal(B.bandasDelGrafico({ ...CARGA, exercise: { ...CARGA.exercise, setIndex: 1 } }), null);
+  assert.equal(B.bandasDelGrafico({ kind: 'CUSTOM', title: 'Carga', series: [{ metricId: 'entrenamiento.carga', exerciseKey: SENTADILLA.clave, setIndex: 1, unit: 'kg' }], mode: 'PANELS' }), null);
+});
+
+test('en qué se vio: la medida, o el ejercicio por su nombre', () => {
+  const comoSeLlama = (clave) => (clave === SENTADILLA.clave ? SENTADILLA.nombre : null);
+  assert.equal(B.enQueMedidas([CARGA], comoSeLlama), SENTADILLA.nombre);
+  assert.equal(B.enQueMedidas([KCAL, B.graficoDeLaBanda('peso', null), CARGA], comoSeLlama), `Calorías, Peso y ${SENTADILLA.nombre}`);
+  assert.equal(B.enQueMedidas([], comoSeLlama), '');
+  // De un ejercicio sin sesiones en lo que se leyó no se sabe el nombre.
+  assert.equal(B.enQueMedidas([CARGA], () => null), 'Carga, repeticiones y RIR');
 });
 
 test('todo gráfico sugerido que BE conoce tiene su nombre', () => {

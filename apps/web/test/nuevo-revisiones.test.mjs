@@ -59,11 +59,24 @@ test('un macro que se indicó como parte de las kcal dice de cuántas, y no se p
 });
 
 test('una hecha que falta aplicar no va como vencida; cerrada, no hay nada por hacer', () => {
-  assert.deepEqual(L.comoEsta(COMIDAS, '2026-12-01', HOY), { area: 'nutricion', que: 'sin-aplicar', dia: '2026-12-14', revisionId: id(403) });
+  assert.deepEqual(L.comoEsta(COMIDAS, '2026-12-01', HOY), { area: 'nutricion', que: 'sin-aplicar', dia: '2026-12-14', revisionId: id(403), rige: '2026-12-01' });
   const como = (acordada) => L.comoEsta(ENTRENAMIENTO, acordada, HOY).que;
   assert.deepEqual([como('2026-12-24'), como(HOY), como('2026-12-26'), como(null)], ['vencida', 'hoy', 'acordada', 'sin-fecha']);
   assert.equal(L.comoEsta(conRevisiones('nutricion', [], 'CERRADO'), '2026-12-01', HOY).que, 'cerrado');
   assert.equal(L.comoEsta(conRevisiones('nutricion', [], null), null, HOY).que, 'sin-empezar');
+});
+
+test('lo que propone una sin aplicar y lo que rige mientras tanto se dicen juntos', () => {
+  const propone = { proxima: '2026-12-28' };
+  assert.equal(L.proximaSinAplicar(propone, '2026-12-17', HOY), `Próxima: 28${U}dic, cuando la apliques. Hoy rige la del 17${U}dic.`);
+  assert.equal(L.proximaSinAplicar(propone, null, HOY), `Próxima: 28${U}dic, cuando la apliques. Hoy no hay ninguna acordada.`);
+  assert.equal(L.proximaSinAplicar(propone, '2026-12-28', HOY), `Próxima: 28${U}dic, cuando la apliques.`);
+  assert.equal(L.proximaSinAplicar({ proxima: null }, '2026-12-17', HOY), '');
+  // La última que se aplicó no acordó ninguna: la que trae el tablero es de antes.
+  const aplicada = (proxima) => ({ aplicada: { dia: '2026-12-01' }, proxima });
+  assert.equal(L.laQueRige({ revisiones: [{ aplicada: null, proxima: '2026-12-28' }, aplicada(null)] }, '2026-12-17'), null);
+  assert.equal(L.laQueRige({ revisiones: [{ aplicada: null, proxima: '2026-12-28' }, aplicada('2026-12-17')] }, '2026-12-17'), '2026-12-17');
+  assert.equal(L.laQueRige({ revisiones: [{ aplicada: null, proxima: '2026-12-28' }] }, '2026-12-17'), '2026-12-17');
 });
 
 test('la frase empieza por lo que espera y nombra las dos juntas si están igual', () => {

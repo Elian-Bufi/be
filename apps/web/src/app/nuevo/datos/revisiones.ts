@@ -5,8 +5,8 @@
  * - **El seguimiento de cada área** (API-NUT-17 y API-TRN-21): sus revisiones, enteras y de todos los tiempos, y si está abierto.
  *   Consume el cupo de lecturas protegidas y manda sobre lo demás: se lee cada vez que se entra, sin mostrar lo anterior.
  * - **Las versiones del plan y del objetivo** (API-NUT-08 y 05, API-TRN-08 y 05): lo que dejó cada revisión.
- * - **Lo que pasaba en ese tiempo** (API-PRJ-01): las calorías y los macros de cada día, la carga de un ejercicio, sus sesiones y el
- *   peso. Se lee una sola vez para todo lo que se mira, y no una vez por revisión: lo que se abre adentro usa lo que ya está
+ * - **Lo que pasaba en ese tiempo** (API-PRJ-01, y API-TRN-21 para las series): las calorías y los macros de cada día, qué anotó en cada
+ *   sesión y el peso. Se lee una sola vez para todo lo que se mira, y no una vez por revisión: lo que se abre adentro usa lo que ya está
  *   (`como: 'si-falta'`).
  * - **Lo de una revisión, recién al pedirlo:** la evidencia que se marcó y las dos versiones del plan que se comparan.
  */
@@ -14,8 +14,10 @@ import { todasLasPaginas, type ContextoDeRevisionDeEntrenamientoResponse, type C
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
+import { leerElComparador } from '../../pro/advisees/graficos/entrenamiento/lecturas-del-ejercicio';
 import { deLosObjetivosDeComidas, deLosObjetivosDeEntrenamiento, deLasVersiones, elSeguimiento, type AreaConRevision, type Seguimiento, type VersionDelObjetivo, type VersionDelPlan } from '../personas/ficha/revisiones/lectura';
 import { enPartes } from '../personas/ficha/revisiones/tiempo';
+import type { SesionesConSusSeries } from '../personas/ficha/revisiones/ultima-serie';
 import type { ComoPedir, Terminada } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
@@ -55,6 +57,7 @@ export interface LoQueEntreno {
   /** Los ejercicios con sesiones registradas en ese tiempo. */
   readonly ejercicios: readonly EjercicioDelPeriodo[];
   readonly planes: readonly VigenciaDePlan[];
+  readonly parcial: boolean;
 }
 export interface UnaSesion {
   readonly dia: string;
@@ -66,14 +69,14 @@ const seguimientos = estanteDeLaApi<Seguimiento>(2);
 const loQueRigio = estanteDeLaApi<LoQueRigio>(2);
 const comidas = estanteDeLaApi<LoQueComio>(2);
 const entrenos = estanteDeLaApi<LoQueEntreno>(1);
-const cargas = estanteDeLaApi<UnaSerie>(2);
+const series = estanteDeLaApi<SesionesConSusSeries>(1);
 const sesiones = estanteDeLaApi<readonly UnaSesion[]>(1);
 const pesos = estanteDeLaApi<UnaSerie>(1);
 const evidencias = estanteDeLaApi<readonly EvidenciaResuelta[]>(1);
 const dosPlanes = estanteDeLaApi<DosVersiones>(1);
 const contextos = estanteDeLaApi<ContextoDelPeriodo>(1);
 alSalirDeLaSesion(() => {
-  for (const e of [seguimientos, loQueRigio, comidas, entrenos, cargas, sesiones, pesos, evidencias, dosPlanes, contextos]) e.olvidar();
+  for (const e of [seguimientos, loQueRigio, comidas, entrenos, series, sesiones, pesos, evidencias, dosPlanes, contextos]) e.olvidar();
 });
 
 type Leida<V> = Promise<Terminada<V, PorQueNo> | null>;
@@ -165,21 +168,25 @@ export function useLoQueEntreno(quien: DeQuien, entre: Entre | null) {
       const hay = ejercicios.get(e.exerciseKey);
       ejercicios.set(e.exerciseKey, hay ? { ...e, sessions: hay.sessions + e.sessions, loadUnits: [...new Set([...hay.loadUnits, ...e.loadUnits])] } : e);
     }
-    return lista({ ejercicios: [...ejercicios.values()], planes: sinRepetir(r.partes.flatMap((p) => p.planVersions), (v) => v.planVersionId) });
+    return lista({ ejercicios: [...ejercicios.values()], planes: sinRepetir(r.partes.flatMap((p) => p.planVersions), (v) => v.planVersionId), parcial: r.parcial });
   }, [token, sesionPerdida, id, zona, desde, hasta]);
   return useDelEstante<LoQueEntreno, PorQueNo>(entrenos, entre ? claveDe(id, entre) : null, leer, 'de-nuevo');
 }
 
-/** La carga (o las repeticiones, o el RIR) de la primera serie de un ejercicio, sesión por sesión: BE no promedia ni elige máximos entre series. */
-export function useSuCarga(quien: DeQuien, entre: Entre | null, ejercicio: string | null, unidad: 'kg' | 'lb', como: ComoPedir = 'de-nuevo', metrica: 'LOAD' | 'REPETITIONS' | 'RIR' = 'LOAD') {
-  const { token, sesionPerdida, id, zona } = quien;
+/**
+ * Las sesiones de ese tiempo con todas sus series, y lo que cada versión del plan indicaba serie por serie (API-TRN-21 y API-SER-01). Son
+ * las de todos los ejercicios: elegir otro no pide nada. Qué se muestra de cada sesión lo dice `ultima-serie.ts`.
+ */
+export function useSusSeries(quien: DeQuien, entre: Entre | null, como: ComoPedir) {
+  const { token, sesionPerdida, id } = quien;
   const [desde, hasta] = [entre?.desde ?? '', entre?.hasta ?? ''];
-  const leer = useCallback(async (): Leida<UnaSerie> => {
-    const r = await leerLaProyeccion({ token, sesionPerdida, id, zona }, 'TRAINING_PROGRESSION_BY_EXERCISE', { desde, hasta }, { exerciseId: ejercicio ?? '', metric: metrica, setIndex: '1', ...(metrica === 'LOAD' ? { unit: unidad } : {}) });
-    if (r === null || 'ok' in r) return r && falla(r);
-    return lista({ puntos: r.partes.flatMap((p) => p.progression?.series.points ?? []), parcial: r.parcial });
-  }, [token, sesionPerdida, id, zona, desde, hasta, ejercicio, unidad, metrica]);
-  return useDelEstante<UnaSerie, PorQueNo>(cargas, entre && ejercicio ? claveDe(id, entre, ejercicio, metrica === 'LOAD' ? unidad : metrica) : null, leer, como);
+  const leer = useCallback(async (): Leida<SesionesConSusSeries> => {
+    const r = await leerElComparador({ token, sesionPerdida, asesoradoId: id, periodo: { desde, hasta, hoy: hasta, desdeElVinculo: null } });
+    if (r.tipo === 'cargando') return null;
+    if (r.tipo !== 'lista') return { tipo: 'falla', motivo: r.tipo === 'error' ? r.motivo : 'NO_ESTA' };
+    return lista({ ejecuciones: r.ejecuciones, objetivosPorVersion: r.objetivosPorVersion });
+  }, [token, sesionPerdida, id, desde, hasta]);
+  return useDelEstante<SesionesConSusSeries, PorQueNo>(series, entre ? claveDe(id, entre) : null, leer, como);
 }
 
 export function useSusSesiones(quien: DeQuien, entre: Entre | null, como: ComoPedir = 'de-nuevo') {

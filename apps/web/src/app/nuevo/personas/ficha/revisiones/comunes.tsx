@@ -76,7 +76,7 @@ export function ComoSeLee() {
     <ExplicacionAPedido nombre="Cómo se leen los dibujos" como="div" lugar="esquina" conCartel={false}>
       <p className="nota">El recuadro es el período que miró cada revisión.</p>
       <p className="nota">En Nutrición, cada barra es una semana: la media de los días con todo registrado, y la línea punteada, el objetivo. Una barra hueca tiene días que faltan; sin cuatro días no hay media.</p>
-      <p className="nota">En Entrenamiento, la línea es la carga de la primera serie del ejercicio elegido, sesión por sesión.</p>
+      <p className="nota">En Entrenamiento, la línea es la carga de la última serie del ejercicio elegido, sesión por sesión.</p>
       <p className="nota">Una marca llena cambió algo: el objetivo, el plan o el seguimiento. Una punteada está hecha y falta aplicarla.</p>
     </ExplicacionAPedido>
   );

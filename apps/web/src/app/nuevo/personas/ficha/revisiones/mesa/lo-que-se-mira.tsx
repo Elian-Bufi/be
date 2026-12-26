@@ -7,7 +7,6 @@
 import { diasEntreFechas, type GraficoDelEnfoque } from '@be/domain';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useLosEjercicios } from '../../../../datos/plantillas';
-import { useElContexto } from '../../../../datos/revisiones';
 import { Desplegable } from '../../../../piezas/desplegable';
 import { FotoDelEjercicio } from '../../../../piezas/foto';
 import { Segmento } from '../../../../piezas/segmento';
@@ -16,9 +15,9 @@ import { IconoDelArea } from '../../../pulso';
 import type { AreaConRevision } from '../lectura';
 import type { Tramo } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { BANDAS_DEL_EJERCICIO, CUANTO, cuantoDeEntrada, graficoDeLaBanda, lasBandas, QUE_COMIDAS, type Banda, type QueAreas } from './bandas';
+import { CUANTO, cuantoDeEntrada, graficoDeLaBanda, lasBandas, QUE_COMIDAS, type Banda, type QueAreas } from './bandas';
 import type { MirandoLaMesa } from './direccion';
-import { ejeDeLaMesa, franjasDeLoIndicado, loQueSeVe, type Franja } from './dibujos';
+import { ejeDeLaMesa, loQueSeVe } from './dibujos';
 import { LasBandas, type Senalado } from './las-bandas';
 import type { Marcado } from './reglas';
 
@@ -57,13 +56,6 @@ export function LoQueSeMira({
   const cuanto = mirando.cuanto ?? cuantoDeEntrada(diasEntreFechas(periodo.desde, hoy) + 1);
   const eje = useMemo(() => ejeDeLaMesa(loQueSeVe(cuanto, hoy, todo), hoy), [cuanto, hoy, todo]);
   const fotos = useLosEjercicios(quien.token, useMemo(() => (conEjercicios && ejercicio?.exerciseId ? [ejercicio.exerciseId] : []), [conEjercicios, ejercicio?.exerciseId]), quien.sesionPerdida);
-  // Lo que tenía indicado sale de sus sesiones del período, que se leen igual para revisarlo.
-  const contexto = useElContexto(quien, 'entrenamiento', area === 'entrenamiento' ? periodo : null);
-  const indicado = useMemo<Partial<Record<Banda, readonly Franja[]>>>(() => {
-    if (contexto.lectura.tipo !== 'lista' || contexto.lectura.valor.area !== 'entrenamiento' || !ejercicio?.exerciseId) return {};
-    const { registeredExecutions } = contexto.lectura.valor.es;
-    return Object.fromEntries(BANDAS_DEL_EJERCICIO.map((b) => [b, franjasDeLoIndicado(registeredExecutions, ejercicio.exerciseId as string, b, ejercicio.unidad)]));
-  }, [contexto.lectura, ejercicio]);
   const bandas = lasBandas(ve, mirando.comidas, { conPeso: leido.verAntropometria, conEjercicio: ejercicio !== null });
   const [senalado, setSenalado] = useState<Senalado | null>(null);
   const alMarcar = useCallback(
@@ -116,7 +108,7 @@ export function LoQueSeMira({
         <Segmento etiqueta="Cuánto tiempo se ve" valor={cuanto} opciones={CUANTO.map((c) => ({ valor: c, texto: SEMANAS[c] }))} alElegir={(c) => alMirar((m) => ({ ...m, cuanto: c }))} className="be-revisar__cuanto" />
       </div>
       {bandas.length > 0 ? (
-        <LasBandas leido={leido} bandas={bandas} ejercicio={ejercicio} eje={eje} periodo={periodo} indicado={indicado} marcado={marcado} activo={activo} senalado={senalado} alSenalar={setSenalado} alMarcar={alMarcar} alActivar={alActivar} />
+        <LasBandas leido={leido} bandas={bandas} ejercicio={ejercicio} eje={eje} periodo={periodo} marcado={marcado} activo={activo} senalado={senalado} alSenalar={setSenalado} alMarcar={alMarcar} alActivar={alActivar} />
       ) : (
         <p className="be-vacio">{leido.ejerciciosLeidos ? 'Ningún ejercicio tiene carga anotada en este tiempo.' : 'Leyendo sus sesiones…'}</p>
       )}

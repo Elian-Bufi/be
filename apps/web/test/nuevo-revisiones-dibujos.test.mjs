@@ -35,6 +35,9 @@ test('el número del período: la media de las comidas con su objetivo, y la úl
   assert.equal(Di.enNumeros(comidas([]), PERIODO, HOY).nota, 'Sin comidas registradas en el período.');
   const carga = Di.enNumeros(linea([['2026-12-01', 45], ['2026-12-15', 47.5], ['2026-12-20', 50]], { indicado: [{ desde: '2026-12-15', hasta: '2026-12-20', min: 47.5, max: 50 }] }), PERIODO, HOY);
   assert.deepEqual([carga.numero, plano(carga.nota)], ['50', '2 sesiones, de 47,5 a 50; indicado 47,5 a 50 kg.']);
+  // Lo indicado de otro período no es de este.
+  const antes = Di.enNumeros(linea([['2026-12-01', 45], ['2026-12-20', 50]], { indicado: [{ desde: '2026-11-01', hasta: '2026-12-01', min: 45, max: 45 }] }), PERIODO, HOY);
+  assert.equal(antes.nota, '1 sesión.');
   assert.equal(Di.enNumeros(linea([['2026-12-15', 50], ['2026-12-20', 50]]), PERIODO, HOY).nota, '2 sesiones, siempre igual.');
   assert.deepEqual(Di.enNumeros(linea([['2026-12-01', 45]]), PERIODO, HOY), { numero: null, unidad: '', nota: 'Sin sesiones en el período.' });
 });
@@ -81,26 +84,4 @@ test('las flechas van de un día con datos al que sigue, y no se salen', () => {
   assert.equal(Di.conLaTecla(dias, '2026-12-08', 'ArrowRight'), '2026-12-12');
   assert.equal(Di.conLaTecla(dias, '2026-12-08', 'ArrowLeft'), '2026-12-05');
   assert.deepEqual([Di.conLaTecla(dias, null, 'Home'), Di.conLaTecla(dias, null, 'End'), Di.conLaTecla(dias, null, 'a'), Di.conLaTecla([], null, 'Home')], ['2026-12-05', '2026-12-20', null, null]);
-});
-
-test('lo indicado sale de cada sesión, y se corta donde cambió', () => {
-  const sesion = (n, date, min, max, rir) => ({
-    executionId: `x${n}`,
-    planId: 'p',
-    date,
-    occurredAt: `${date}T20:00:00.000Z`,
-    recordedAt: `${date}T21:00:00.000Z`,
-    plannedSession: { label: 'Día 1', prescriptions: [{ prescriptionId: 'a', order: 1, exerciseId: 'E1', exerciseVersionId: 'V1', exerciseName: 'Sentadilla', sets: [{ setIndex: 1, repetitions: { min, max }, note: null }], intensity: { criterion: 'RIR', target: { value: rir } }, suggestedLoad: null, note: null }] },
-    original: { granularity: 'SET', sessionCondition: 'COMPLETED', reason: null, exercises: [], sessionSummary: null },
-    corrections: [],
-    effectiveView: { kind: 'ORIGINAL' },
-  });
-  const ejecuciones = [sesion(3, '2026-12-20', 5, 6, 2), sesion(1, '2026-12-05', 6, 8, 2), sesion(2, '2026-12-12', 6, 8, 2)];
-  assert.deepEqual(Di.franjasDeLoIndicado(ejecuciones, 'E1', 'repeticiones', 'kg'), [
-    { desde: '2026-12-05', hasta: '2026-12-12', min: 6, max: 8 },
-    { desde: '2026-12-20', hasta: '2026-12-20', min: 5, max: 6 },
-  ]);
-  assert.deepEqual(Di.franjasDeLoIndicado(ejecuciones, 'E1', 'rir', 'kg'), [{ desde: '2026-12-05', hasta: '2026-12-20', min: 2, max: 2 }]);
-  assert.deepEqual(Di.franjasDeLoIndicado(ejecuciones, 'E1', 'carga', 'kg'), []);
-  assert.deepEqual(Di.franjasDeLoIndicado(ejecuciones, 'E2', 'rir', 'kg'), []);
 });

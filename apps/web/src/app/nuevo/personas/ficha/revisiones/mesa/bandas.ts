@@ -2,9 +2,10 @@
  * Las bandas de la mesa: qué se puede mirar al preparar una revisión, con qué gráfico queda guardado lo que se marca en cada una y qué
  * gráfico es el de algo que ya estaba guardado. Sin React ni red (`test/nuevo-revisiones-mesa.test.mjs`).
  * - **Cada banda es un gráfico de los que BE ya sabe dibujar:** lo que se marca acá se ve igual en el informe y en la presentación.
- * - **Las tres del ejercicio son de su primera serie,** la que se compara entre sesiones sin promediar ni elegir máximos.
+ * - **Las tres del ejercicio son de su última serie y van juntas en un solo gráfico,** el mismo que usa el informe: marcar en una es marcar
+ *   en las tres.
  */
-import { graficoSugerido, LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO, type GraficoDelEnfoque } from '@be/domain';
+import { graficoSugerido, type GraficoDelEnfoque } from '@be/domain';
 import { MACROS_DE_LA_SERIE, NOMBRE_DE_LA_METRICA, TONO_DE_LA_METRICA, type EjercicioQueSeMira, type Metrica } from '../series';
 
 export type Banda = Metrica | 'peso' | 'carga' | 'repeticiones' | 'rir';
@@ -19,39 +20,44 @@ export const TONO_DE_LA_BANDA: Readonly<Record<Banda, string>> = { ...TONO_DE_LA
 
 // ─── Con qué gráfico queda ────────────────────────────────────────────────────────────────────
 
-const SERIE: Readonly<Record<Exclude<Banda, 'ENERGY'>, string>> = {
+const SERIE: Readonly<Record<Exclude<Banda, 'ENERGY' | BandaDelEjercicio>, string>> = {
   PROTEIN: 'nutricion.proteinas',
   CARBOHYDRATE: 'nutricion.carbohidratos',
   FAT: 'nutricion.grasas',
   peso: 'antropometria.peso',
-  carga: 'entrenamiento.carga',
-  repeticiones: 'entrenamiento.repeticiones',
-  rir: 'entrenamiento.rir',
 };
 const ENERGIA = 'nutricion.energia-por-dia';
-const recortado = (titulo: string): string => (titulo.length <= LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO ? titulo : `${titulo.slice(0, LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO - 1).trimEnd()}…`);
+const DEL_EJERCICIO = 'entrenamiento.carga-repeticiones-y-rir';
 
 /** El gráfico de una banda; `null`, si es del ejercicio y no hay ninguno. */
-export function graficoDeLaBanda(b: Banda, ejercicio: Pick<EjercicioQueSeMira, 'clave' | 'nombre' | 'unidad'> | null): GraficoDelEnfoque | null {
+export function graficoDeLaBanda(b: Banda, ejercicio: Pick<EjercicioQueSeMira, 'clave' | 'unidad'> | null): GraficoDelEnfoque | null {
   if (b === 'ENERGY') return { kind: 'SUGGESTED', chartId: ENERGIA, exercise: null, bodyMetric: null };
   if (!esDelEjercicio(b)) return { kind: 'CUSTOM', title: b === 'peso' ? 'Peso' : `${NOMBRE_DE_LA_BANDA[b]} por día`, series: [{ metricId: SERIE[b], exerciseKey: null, setIndex: null, unit: b === 'peso' ? 'kg' : null }], mode: 'PANELS' };
-  if (!ejercicio) return null;
-  return { kind: 'CUSTOM', title: recortado(`${NOMBRE_DE_LA_BANDA[b]} · ${ejercicio.nombre}`), series: [{ metricId: SERIE[b], exerciseKey: ejercicio.clave, setIndex: 1, unit: b === 'carga' ? ejercicio.unidad : null }], mode: 'PANELS' };
+  // Sin número de serie es la última de cada sesión.
+  return ejercicio && { kind: 'SUGGESTED', chartId: DEL_EJERCICIO, exercise: { kind: 'FIXED', exerciseKey: ejercicio.clave, unit: ejercicio.unidad, setIndex: null }, bodyMetric: null };
 }
 
-/** La banda con que se dibuja un gráfico guardado; `null`, si es de otros y se dice solo su nombre. */
-export function bandaDelGrafico(g: GraficoDelEnfoque): { readonly banda: Banda; readonly ejercicio: string | null } | null {
-  if (g.kind === 'SUGGESTED') return g.chartId === ENERGIA ? { banda: 'ENERGY', ejercicio: null } : null;
+export interface BandasDeUnGrafico {
+  readonly bandas: readonly Banda[];
+  readonly ejercicio: Pick<EjercicioQueSeMira, 'clave' | 'unidad'> | null;
+}
+/** Las bandas con que se dibuja un gráfico guardado; `null`, si es de otros y se dice solo su nombre. */
+export function bandasDelGrafico(g: GraficoDelEnfoque): BandasDeUnGrafico | null {
+  if (g.kind === 'SUGGESTED') {
+    if (g.chartId === ENERGIA) return { bandas: ['ENERGY'], ejercicio: null };
+    const e = g.chartId === DEL_EJERCICIO ? g.exercise : null;
+    return e?.kind === 'FIXED' && e.setIndex === null ? { bandas: BANDAS_DEL_EJERCICIO, ejercicio: { clave: e.exerciseKey, unidad: e.unit ?? 'kg' } } : null;
+  }
   const [una, otra] = g.series;
-  if (!una || otra || (una.setIndex ?? 1) !== 1) return null;
+  if (!una || otra) return null;
   const banda = una.metricId === 'nutricion.energia' ? 'ENERGY' : ((Object.keys(SERIE) as (keyof typeof SERIE)[]).find((b) => SERIE[b] === una.metricId) ?? null);
-  return banda ? { banda, ejercicio: una.exerciseKey } : null;
+  return banda && { bandas: [banda], ejercicio: null };
 }
 
 const DE_OTRO_LADO: Readonly<Record<string, string>> = {
   'entrenamiento.la-vez-pasada': 'La sesión y la anterior',
   'entrenamiento.fuerza-estimada': '1RM estimado',
-  'entrenamiento.carga-repeticiones-y-rir': 'Carga, repeticiones y RIR',
+  [DEL_EJERCICIO]: 'Carga, repeticiones y RIR',
   'entrenamiento.rir-indicado-y-registrado': 'RIR indicado y registrado',
   'entrenamiento.perfil-carga-repeticiones': 'Carga por repeticiones',
   [ENERGIA]: 'Calorías por día',
@@ -66,17 +72,17 @@ const DE_OTRO_LADO: Readonly<Record<string, string>> = {
   'cruce.energia-y-peso': 'Calorías y peso',
 };
 export const nombreDelGrafico = (g: GraficoDelEnfoque): string => (g.kind === 'CUSTOM' ? g.title : (DE_OTRO_LADO[g.chartId] ?? 'Un gráfico'));
-/** El nombre corto: la medida sola, si no es de un ejercicio. */
-export function nombreDeLaMedida(g: GraficoDelEnfoque): string {
-  const suya = bandaDelGrafico(g);
-  return suya && !esDelEjercicio(suya.banda) ? NOMBRE_DE_LA_BANDA[suya.banda] : nombreDelGrafico(g);
+/** Cómo se llama un ejercicio por su clave; `null`, si no tiene sesiones en lo que se leyó. */
+export type ComoSeLlama = (clave: string) => string | null;
+/** El nombre corto: la medida sola o, si es de un ejercicio, el ejercicio. */
+export function nombreDeLaMedida(g: GraficoDelEnfoque, comoSeLlama: ComoSeLlama): string {
+  const suyas = bandasDelGrafico(g);
+  return (suyas && (suyas.ejercicio ? comoSeLlama(suyas.ejercicio.clave) : NOMBRE_DE_LA_BANDA[suyas.bandas[0] as Banda])) ?? nombreDelGrafico(g);
 }
-/** Varias medidas en una frase: «Calorías y Peso», «Carga y Repeticiones · Sentadilla». El ejercicio que se repite va una sola vez. */
-export function enQueMedidas(graficos: readonly GraficoDelEnfoque[]): string {
-  const nombres = graficos.map(nombreDeLaMedida);
-  const ejercicio = (n: string): string | null => (n.includes(' · ') ? n.slice(n.indexOf(' · ')) : null);
-  const cortos = nombres.map((n, i) => (ejercicio(n) !== null && nombres.slice(i + 1).some((otro) => ejercicio(otro) === ejercicio(n)) ? n.slice(0, n.indexOf(' · ')) : n));
-  return cortos.length > 1 ? `${cortos.slice(0, -1).join(', ')} y ${cortos.at(-1)}` : (cortos[0] ?? '');
+/** Varias medidas en una frase: «Calorías y Peso», «Peso y Sentadilla». */
+export function enQueMedidas(graficos: readonly GraficoDelEnfoque[], comoSeLlama: ComoSeLlama): string {
+  const nombres = graficos.map((g) => nombreDeLaMedida(g, comoSeLlama));
+  return nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : (nombres[0] ?? '');
 }
 /** De qué área es un gráfico, para saber si se están juntando dos. */
 export function areaDeUnGrafico(g: GraficoDelEnfoque): string | null {

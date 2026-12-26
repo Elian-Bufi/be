@@ -9,13 +9,14 @@
  */
 import { fechaCivil } from '@be/domain';
 import { useCallback, useMemo } from 'react';
-import { useElSeguimiento, useLoQueComio, useLoQueEntreno, useLoQueRigio, useSuCarga, type DeQuien, type LoQueRigio } from '../../../datos/revisiones';
+import { useElSeguimiento, useLoQueComio, useLoQueEntreno, useLoQueRigio, type DeQuien, type LoQueRigio } from '../../../datos/revisiones';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import type { FichaAbierta } from '../usar-ficha';
 import { areasDelTablero } from '../../lectura';
-import { AREAS_CON_REVISION, comoEsta, juntas, type AreaConRevision, type ComoEsta, type Mirando, type RevisionHecha, type Seguimiento } from './lectura';
-import { laLinea, losEscalones, losQueSeMiran, type EjercicioQueSeMira, type PuntoDeLaLinea } from './series';
+import { AREAS_CON_REVISION, comoEsta, juntas, laQueRige, type AreaConRevision, type ComoEsta, type Mirando, type RevisionHecha, type Seguimiento } from './lectura';
+import { losEscalones, losQueSeMiran, type EjercicioQueSeMira } from './series';
 import { elTramo, tramosDe, type Tramo } from './tiempo';
+import { useLaUltimaSerie } from './usar-la-ultima-serie';
 
 export type LoLeido = ReturnType<typeof useLoLeido>;
 
@@ -43,9 +44,13 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
   const todas = useMemo<readonly RevisionHecha[]>(() => juntas(seguimientos), [seguimientos]);
   const estados = useMemo<readonly ComoEsta[]>(() => {
     const hilos = areasDelTablero(tablero, persona.pendientes, hoy, zona).map((a) => a.hilo);
+    const { nutrition, training } = tablero.domains;
     return seguimientos.map((s) => {
       const revision = hilos.find((h) => h.area === s.area)?.revision ?? null;
-      return comoEsta(s, revision && revision.como !== 'sin-aplicar' ? revision.dia : null, hoy);
+      // Con una sin aplicar el hilo dice esa, y no la fecha que sigue rigiendo.
+      const dominio = s.area === 'nutricion' ? nutrition : training;
+      const acordada = revision?.como === 'sin-aplicar' ? laQueRige(s, (dominio.available && dominio.summary?.activePlan?.nextReviewAt) || null) : (revision?.dia ?? null);
+      return comoEsta(s, acordada, hoy);
     });
   }, [seguimientos, tablero, persona.pendientes, hoy, zona]);
 
@@ -61,10 +66,9 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
   const objetivo = seguimientos.find((s) => s.area === 'entrenamiento')?.objetivo ?? null;
   const ejercicios = useMemo<readonly EjercicioQueSeMira[]>(() => (entreno.lectura.tipo === 'lista' ? losQueSeMiran(entreno.lectura.valor.ejercicios, objetivo) : []), [entreno.lectura, objetivo]);
   const ejercicio = ejercicios.find((x) => x.clave === mirando.ejercicio) ?? ejercicios[0] ?? null;
-  const carga = useSuCarga(quien, ejercicio ? tramo : null, ejercicio?.clave ?? null, ejercicio?.unidad ?? 'kg');
+  const series = useLaUltimaSerie(quien, tramo, ejercicio, 'de-nuevo');
 
   const deLasComidas = useMemo(() => (kcal.lectura.tipo === 'lista' ? { puntos: kcal.lectura.valor.puntos, objetivo: losEscalones(kcal.lectura.valor.objetivo) } : null), [kcal.lectura]);
-  const deLaCarga = useMemo(() => (carga.lectura.tipo === 'lista' ? laLinea(carga.lectura.valor.puntos) : null), [carga.lectura]);
   const rigio = useMemo<Readonly<Record<AreaConRevision, LoQueRigio | null>>>(
     () => ({ nutricion: rigioNutricion.lectura.tipo === 'lista' ? rigioNutricion.lectura.valor : null, entrenamiento: rigioEntrenamiento.lectura.tipo === 'lista' ? rigioEntrenamiento.lectura.valor : null }),
     [rigioNutricion.lectura, rigioEntrenamiento.lectura],
@@ -113,9 +117,10 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
     ejercicio,
     /** Falso mientras no se sabe qué ejercicios hizo. */
     ejerciciosLeidos: entreno.lectura.tipo === 'lista',
-    carga: deLaCarga as readonly PuntoDeLaLinea[] | null,
-    cargaSinLeer: entreno.lectura.tipo === 'falla' ? { motivo: entreno.lectura.motivo, reintentar: () => entreno.releer() } : carga.lectura.tipo === 'falla' ? { motivo: carga.lectura.motivo, reintentar: () => carga.releer() } : null,
+    /** La carga de su última serie, sesión por sesión. */
+    carga: series.serie?.carga.puntos ?? null,
+    cargaSinLeer: entreno.lectura.tipo === 'falla' ? { motivo: entreno.lectura.motivo, reintentar: () => entreno.releer() } : series.lectura.tipo === 'falla' ? { motivo: series.lectura.motivo, reintentar: () => series.releer() } : null,
     /** Hay registros de otro profesional que no se ven ni se suman. */
-    parcial: (kcal.lectura.tipo === 'lista' && kcal.lectura.valor.parcial) || (carga.lectura.tipo === 'lista' && carga.lectura.valor.parcial) || false,
+    parcial: (kcal.lectura.tipo === 'lista' && kcal.lectura.valor.parcial) || (entreno.lectura.tipo === 'lista' && entreno.lectura.valor.parcial) || false,
   };
 }
