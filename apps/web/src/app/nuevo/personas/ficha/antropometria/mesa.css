@@ -74,6 +74,16 @@
   column-gap: 2.75rem;
 }
 
+/* Va arriba de las dos columnas. */
+.be-tomanueva__completa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  column-span: all;
+}
+
 .be-tomanueva__medidas > .be-nota {
   break-inside: avoid;
 }

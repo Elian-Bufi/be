@@ -209,3 +209,16 @@ test('hay algo sin guardar cuando cambia lo que se guarda, no cuando se elige qu
   assert.notEqual(M.laFirma(m), M.laFirma(mesa({ escritos: { peso: ['63,6'] } })));
   assert.notEqual(M.laFirma(m), M.laFirma(mesa({ escritos: { peso: ['63,5'] }, hora: '15:00' })));
 });
+
+test('si la vez pasada se midió poco, se ofrece la más completa de los últimos seis meses', () => {
+  const entera = ['peso', 'talla', 'edad', 'perimetro-cintura', 'perimetro-cadera', 'pliegue-triceps'];
+  const toma = (dia, metricas) => ({ dia, metricas: new Set(metricas) });
+  const tomas = [toma('2026-01-10', [...entera, 'perimetro-muslo']), toma('2026-09-10', entera), toma('2026-11-14', [...entera, 'Salto en largo']), toma('2026-12-11', ['peso', 'talla'])];
+  const hay = M.laMasCompleta(tomas, ['peso', 'talla'], '2026-12-26');
+  assert.equal(hay.toma.dia, '2026-11-14', 'entre dos iguales, la más nueva; la de enero ya es vieja');
+  assert.deepEqual(hay.medidas, entera, 'solo las del catálogo');
+  assert.equal(M.laMasCompleta(tomas, entera, '2026-12-26'), null, 'ya están todas');
+  assert.equal(M.laMasCompleta(tomas, entera.slice(0, 3), '2026-12-26'), null, 'tres de más no alcanzan');
+  assert.equal(M.laMasCompleta(tomas.slice(0, 3), ['peso'], '2026-12-26'), null, 'si es la última, lo que falta se sacó a propósito');
+  assert.equal(M.laMasCompleta([], [], '2026-12-26'), null);
+});

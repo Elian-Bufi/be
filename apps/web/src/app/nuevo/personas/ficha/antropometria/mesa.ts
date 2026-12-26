@@ -8,6 +8,7 @@
  * - **Cuándo se tomó** va en el horario de BE, no en el del navegador.
  */
 import {
+  diasEntreFechas,
   FAMILIA_DE_METRICA,
   fechaCivil,
   medicionesDelPaquete,
@@ -125,6 +126,21 @@ export function conCualesEmpieza(deLaAnterior: readonly string[], calculosDeSiem
   if (conocidas.length > 0) return conocidas;
   const pedidas = programasDeLasMetricas(calculosDeSiempre).flatMap((p) => medicionesDelPrograma(p, sexo));
   return pedidas.length > 0 ? [...new Set(['peso', 'talla', 'edad', ...pedidas])] : [...delProtocolo];
+}
+
+/** Hasta cuántos días para atrás se busca una toma más completa, y cuántas medidas de más tiene que traer para ofrecerla. */
+const [HACE_CUANTO, DE_MAS] = [183, 4];
+/**
+ * Si la vez pasada se midió poco, la toma más completa de los últimos seis meses: se ofrece, no se cambia sola. Entre dos iguales, la más
+ * nueva. `null`: no hay ninguna que sume bastante a lo que ya está en la mesa.
+ */
+export function laMasCompleta<T extends { readonly dia: string; readonly metricas: Iterable<string> }>(tomas: readonly T[], elegidas: readonly string[], hoy: string): { readonly toma: T; readonly medidas: readonly string[] } | null {
+  const mejor = tomas
+    .filter((t) => diasEntreFechas(t.dia, hoy) <= HACE_CUANTO)
+    .map((toma) => ({ toma, medidas: lasDelCatalogo([...toma.metricas]) }))
+    .reduce<{ readonly toma: T; readonly medidas: readonly string[] } | null>((a, b) => (a === null || b.medidas.length >= a.medidas.length ? b : a), null);
+  // Si la más completa es la última, lo que falta se sacó a propósito.
+  return mejor && mejor.toma !== tomas[tomas.length - 1] && mejor.medidas.filter((m) => !elegidas.includes(m)).length >= DE_MAS ? mejor : null;
 }
 
 /** Lo que se mide siempre: sin esto no sale casi ningún cálculo. */

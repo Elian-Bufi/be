@@ -38,7 +38,7 @@ import {
   esFutura,
   GRUPOS,
   laFirma,
-  lasDelCatalogo,
+  laMasCompleta, lasDelCatalogo,
   lasPropias,
   lasQueSeSiguen,
   laUnidad,
@@ -276,6 +276,7 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
   };
   const cual = renglones.find((r) => r.clave === activo?.clave) ?? primero;
   const { protocolos } = sus!;
+  const completa = laMasCompleta(leido.tomas, mesa.elegidas, hoy);
   const mismoProtocolo = entera === null || entera.measurements[0]?.protocol.protocolVersionId === mesa.protocolo;
 
   return (
@@ -361,6 +362,22 @@ export function CargarToma({ leido, sexoElegido, alQuedar, alCerrar }: { leido: 
               alAbrir={setAbierta}
             />
             <div className="be-tomanueva__medidas">
+              {completa ? (
+                <div className="be-tomanueva__completa">
+                  <p className="be-nota">En la última se midió menos que en otras.</p>
+                  <button
+                    type="button"
+                    className="be-boton be-boton--secundario be-boton--compacto"
+                    onClick={() => {
+                      cambiar((m) => ({ ...m, elegidas: [...new Set([...m.elegidas, ...completa.medidas])] }));
+                      // El botón se va: el foco sigue en lo primero que falta.
+                      setVa({ clave: '', vez: 0 });
+                    }}
+                  >
+                    Medir lo del {elDiaCivil(completa.toma.dia, hoy)} ({completa.medidas.length})
+                  </button>
+                </div>
+              ) : null}
               {GRUPOS.map((g) => (
                 <GrupoDeRenglones
                   key={g}
