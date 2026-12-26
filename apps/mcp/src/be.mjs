@@ -1,8 +1,8 @@
 /**
- * La puerta a la API de BE: entra con una cuenta profesional y pide **solo lo que está en dos listas cerradas**.
+ * La puerta a la API de BE: entra con una cuenta profesional y pide **solo lo que está en estas listas cerradas**.
  *
- * - `LECTURAS`: el catálogo y las plantillas propias. No hay forma de pasar otra ruta: ni personas, ni planes, ni
- *   registros. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
+ * - `LECTURAS`: el catálogo y las plantillas propias. No hay forma de pasar otra ruta. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
+ * - `LECTURAS_DE_CASOS`: lo de una persona. Apagadas, y con un candado que solo abre con la muestra (DL-257).
  * - `ESCRITURAS`: las plantillas propias, y solo si se abre la puerta con `guardar: true`. Una rutina queda en
  *   preparación: guardarla como plantilla, archivar, borrar o llevarla a una persona no están en la lista.
  * - La clave no se escribe en ningún lado: ni en los errores ni en la salida.
@@ -21,6 +21,20 @@ export const LECTURAS = Object.freeze({
   borrador: { metodo: 'GET', ruta: '/training/plan-template-drafts/{id}' },
   comidas: { metodo: 'GET', ruta: '/nutrition/plan-templates' },
   unasComidas: { metodo: 'GET', ruta: '/nutrition/plan-templates/{id}' },
+});
+/**
+ * Lo de una persona, solo para armar su caso (DL-257). Va aparte: hace falta abrir la puerta con `casos: true` **y** que la
+ * cuenta sea de la muestra. Nada de lo que devuelven sale sin pasar por `filtro.mjs`.
+ */
+export const LECTURAS_DE_CASOS = Object.freeze({
+  seguimientos: { metodo: 'GET', ruta: '/me/follow-ups' },
+  contextoDeEntrenamiento: { metodo: 'GET', ruta: '/advisees/{id}/training/review-context' },
+  contextoDeNutricion: { metodo: 'GET', ruta: '/advisees/{id}/nutrition/review-context' },
+  planesDeEntrenamiento: { metodo: 'GET', ruta: '/advisees/{id}/training/plans' },
+  planDeEntrenamiento: { metodo: 'GET', ruta: '/training/plans/{id}' },
+  planesDeNutricion: { metodo: 'GET', ruta: '/advisees/{id}/nutrition/plans' },
+  planDeNutricion: { metodo: 'GET', ruta: '/nutrition/plans/{id}' },
+  evolucion: { metodo: 'GET', ruta: '/advisees/{id}/anthropometry/progress' },
 });
 export const ESCRITURAS = Object.freeze({
   crearBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts', conClave: true },
@@ -83,7 +97,9 @@ export const CAPACIDADES = [
   'training-set-effort-1',
 ];
 
-export function crearBe({ api, correo, clave, guardar = false, pedir = fetch, ahora = Date.now }) {
+const SOLO_LA_MUESTRA = 'Los casos solo andan con la muestra: personas inventadas, en un entorno de prueba. Con personas reales están apagados hasta que cada una lo permita y la Dirección lo habilite (DL-257).';
+
+export function crearBe({ api, correo, clave, guardar = false, casos = false, pedir = fetch, ahora = Date.now }) {
   const base = direccionDe(api);
   let token = null;
   let entrando = null;
@@ -152,11 +168,28 @@ export function crearBe({ api, correo, clave, guardar = false, pedir = fetch, ah
     }
   }
 
-  /** Una lectura de `LECTURAS`, por su nombre. */
+  /**
+   * El candado de los casos. Dos cosas a la vez, porque en el entorno de prueba también hay cuentas de verdad: que el
+   * entorno sea de prueba y que la cuenta termine en `.invalid`, un dominio reservado que no puede tener ninguna persona.
+   */
+  let esLaMuestra = null;
+  async function exigirMuestra() {
+    if (!/@[a-z0-9.-]+\.invalid$/i.test(correo ?? '')) throw new ErrorDeBe(SOLO_LA_MUESTRA);
+    if (esLaMuestra === null) {
+      const r = await pedir(new URL('/health', base), { redirect: 'error', signal: AbortSignal.timeout(ESPERA_MS) }).catch(() => null);
+      const ambiente = r?.status === 200 ? (await r.json().catch(() => null))?.data?.ambiente : undefined;
+      if (ambiente === undefined) throw new ErrorDeBe('No pude comprobar en qué entorno está BE, así que no leí nada. Probá de nuevo en un minuto.');
+      esLaMuestra = ambiente === 'test' || ambiente === 'development';
+    }
+    if (!esLaMuestra) throw new ErrorDeBe(SOLO_LA_MUESTRA);
+  }
+
+  /** Una lectura por su nombre: de `LECTURAS` o, con la puerta abierta y el candado puesto, de `LECTURAS_DE_CASOS`. */
   async function leer(nombre, pedido = {}) {
-    const lectura = Object.hasOwn(LECTURAS, nombre) ? LECTURAS[nombre] : null;
-    if (!lectura) throw new ErrorDeBe('Eso no se puede leer desde acá.');
-    return pedirCon(lectura, pedido);
+    if (Object.hasOwn(LECTURAS, nombre)) return pedirCon(LECTURAS[nombre], pedido);
+    if (!casos || !Object.hasOwn(LECTURAS_DE_CASOS, nombre)) throw new ErrorDeBe('Eso no se puede leer desde acá.');
+    await exigirMuestra();
+    return pedirCon(LECTURAS_DE_CASOS[nombre], pedido);
   }
 
   /** Una escritura de `ESCRITURAS`, por su nombre. Si hay que volver a entrar, va con la misma clave: no guarda dos veces. */
@@ -174,5 +207,5 @@ export function crearBe({ api, correo, clave, guardar = false, pedir = fetch, ah
     await mandar('DELETE', '/auth/sessions/current', { conToken: usado }).catch(() => {});
   }
 
-  return { leer, escribir, guarda: guardar, salir };
+  return { leer, escribir, guarda: guardar, conCasos: casos, salir };
 }

@@ -24,6 +24,7 @@ export function ejercicioDe(fila) {
     id: fila.exerciseId,
     versionId: fila.versionId,
     nombre: fila.name,
+    propio: fila.loadedByProfessional === true,
     grupo: c?.muscleGroup ?? null,
     equipo: c?.equipment ?? [],
     patron: c?.movementPattern ?? null,

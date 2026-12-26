@@ -4,7 +4,7 @@ Deja que un asistente, como Claude, busque en el catálogo de BE con palabras: �
 
 Si se le abre la puerta, también **guarda rutinas y planes de comidas** como plantillas del profesional: «armame una rutina de tres días con mancuernas y guardala».
 
-**No tiene forma de pedir personas, planes ni registros.** Lo que puede leer y lo que puede escribir son dos listas cerradas en `src/be.mjs`, y una prueba las fija (DL-255 y DL-256).
+Lo que puede leer y lo que puede escribir son listas cerradas en `src/be.mjs`, y una prueba las fija (DL-255 y DL-256). Lo de una persona va en otra lista, apagada, que solo anda con la muestra (DL-257).
 
 | Herramienta | Qué trae |
 |---|---|
@@ -24,6 +24,16 @@ Con `BE_MCP_GUARDAR=si` se suman:
 | `ver_mis_plantillas` | La lista, o el contenido de una para cambiarle algo |
 
 Nunca publica una rutina, no asigna planes, no archiva ni borra. Si en BE hay algo que desde acá no se puede volver a escribir (kilos, aproximaciones, series distintas entre sí), no la toca y lo dice.
+
+Con `BE_MCP_CASOS=muestra` se suman los casos, **solo con las personas inventadas de la muestra**:
+
+| Herramienta | Qué hace |
+|---|---|
+| `elegir_caso` | Le pregunta al profesional, en su pantalla, con quién trabajar. Al asistente le llega un código |
+| `ver_caso` | Cómo viene ese caso en seis semanas o, si se pide, su rutina o sus comidas vigentes. Pasa por `src/filtro.mjs` |
+| `recordar_quien_es` | Le muestra al profesional a quién corresponde un código |
+
+El programa donde se usa tiene que poder mostrar esa ventana (en el protocolo, *elicitation*). Con cualquier cuenta que no termine en `.invalid`, o fuera de un entorno de prueba, no lee nada. El filtro **no** vuelve anónimo el dato: para una persona real falta lo que dice DL-257.
 
 ## Cómo se arranca
 

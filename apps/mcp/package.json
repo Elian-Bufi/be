@@ -1,8 +1,8 @@
 {
   "name": "@be/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "El catálogo de BE para un asistente (MCP), y el guardado de rutinas y comidas como plantillas del profesional. Sin datos de personas",
+  "description": "El catálogo de BE para un asistente (MCP), y el guardado de rutinas y comidas como plantillas del profesional. Los casos, solo con la muestra",
   "type": "module",
   "main": "src/index.mjs",
   "engines": {
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test test/nombres.test.mjs test/catalogo.test.mjs test/be.test.mjs test/contra-el-dominio.test.mjs test/servidor.test.mjs test/guardar.test.mjs"
+    "test": "node --test test/nombres.test.mjs test/catalogo.test.mjs test/be.test.mjs test/contra-el-dominio.test.mjs test/servidor.test.mjs test/guardar.test.mjs test/filtro.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",

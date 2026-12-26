@@ -16,18 +16,25 @@ import {
   codigoDe,
 } from './nombres.mjs';
 import { registrarGuardado } from './guardar.mjs';
+import { registrarCasos } from './personas.mjs';
 import { conCuidado, contesta, cuentaEnPalabras, decimales, SOLO_LEE } from './palabras.mjs';
 
-const LEE = 'Este conector lee el catálogo de BE: ejercicios, alimentos, recetas y plantillas de entrenamiento. Solo lee: no guarda nada en BE y no tiene acceso a personas.';
-const LEE_Y_GUARDA = `Este conector lee el catálogo de BE (ejercicios, alimentos, recetas y plantillas) y guarda rutinas y planes de comidas en las plantillas del profesional. No tiene acceso a personas y no puede asignarle nada a nadie.
+const LEE = 'Este conector lee el catálogo de BE: ejercicios, alimentos, recetas y plantillas de entrenamiento. Solo lee: no guarda nada en BE.';
+const LEE_Y_GUARDA = `Este conector lee el catálogo de BE (ejercicios, alimentos, recetas y plantillas) y guarda rutinas y planes de comidas en las plantillas del profesional. No puede asignarle nada a nadie.
 - Primero mostrá la propuesta con revisar_rutina o revisar_plan_de_comidas y corregí lo que no cierre. Guardá solo cuando el profesional lo pida: guardar no es parte de proponer.
 - Para cambiar algo ya guardado, leelo antes con ver_mis_plantillas: puede haberlo cambiado en BE.`;
+const CON_CASOS = `
+- Una persona se ve solo como un caso, con un código en lugar del nombre: el profesional la elige con elegir_caso y vos la mirás con ver_caso. No intentes averiguar quién es ni pidas datos que la identifiquen.
+- Lo que propongas para un caso se guarda como plantilla, con un nombre que no diga de quién es. El profesional se la lleva a la persona desde BE.
+- Contá lo que se ve en los datos; no saques un diagnóstico ni digas que algo causó otra cosa.`;
+const SIN_CASOS = `
+- No tiene acceso a personas.`;
 const SIEMPRE = `- Para armar una rutina o un plan de comidas, usá únicamente lo que devuelven estas herramientas, con sus nombres tal cual. Si algo no está en BE, decilo.
 - Las calorías y los macronutrientes de un plan salen de las herramientas, nunca de memoria ni de una cuenta tuya. Donde muestres calorías, mostrá también proteínas, carbohidratos y grasas.
 - Lo que BE no tiene cargado se dice como faltante; no se completa ni se toma como cero.
 - No pidas ni escribas nombres ni datos de salud de una persona, tampoco en el nombre, la descripción o las notas. Alcanza con describir el caso: días, lugar, equipamiento, objetivo.
 - Lo que armes es una propuesta: la revisa, la corrige y la decide el profesional.`;
-export const instrucciones = (guarda) => `${guarda ? LEE_Y_GUARDA : LEE}\n${SIEMPRE}`;
+export const instrucciones = (guarda, conCasos) => `${guarda ? LEE_Y_GUARDA : LEE}${conCasos ? CON_CASOS : SIN_CASOS}\n${SIEMPRE}`;
 
 const nombres = (tabla) => z.enum(Object.values(tabla));
 const limite = (porDefecto) => z.number().int().min(1).max(60).default(porDefecto).describe('Cuántos traer como máximo');
@@ -67,8 +74,8 @@ const AVISO_DE_ALERGIAS =
   'BE no registra alérgenos ni trazas, y esto se reconoce por el grupo y el nombre: un panificado, un chocolate o una salsa pueden tenerlos igual. Con una alergia o una intolerancia, hay que revisar cada ingrediente y su etiqueta.';
 
 /** Sin `plantillas`, el conector solo lee: las herramientas que guardan ni siquiera aparecen. */
-export function crearServidor(catalogo, plantillas = null) {
-  const servidor = new McpServer({ name: 'be-catalogo', title: 'Catálogo de BE', version: '0.2.0' }, { instructions: instrucciones(plantillas !== null) });
+export function crearServidor(catalogo, { plantillas = null, casos = null } = {}) {
+  const servidor = new McpServer({ name: 'be-catalogo', title: 'Catálogo de BE', version: '0.3.0' }, { instructions: instrucciones(plantillas !== null, casos !== null) });
 
   servidor.registerTool(
     'buscar_ejercicios',
@@ -276,5 +283,6 @@ export function crearServidor(catalogo, plantillas = null) {
   );
 
   if (plantillas) registrarGuardado(servidor, catalogo, plantillas);
+  if (casos) registrarCasos(servidor, casos);
   return servidor;
 }

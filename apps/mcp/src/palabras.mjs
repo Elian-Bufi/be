@@ -24,9 +24,9 @@ export function cuentaEnPalabras(c) {
 export const contesta = (...renglones) => ({ content: [{ type: 'text', text: renglones.filter((r) => r !== null && r !== undefined && r !== '').join('\n') }] });
 
 /** Un error que se puede contar se cuenta; cualquier otro queda en la salida de errores, sin detalles hacia afuera. */
-export const conCuidado = (hacer) => async (pedido) => {
+export const conCuidado = (hacer) => async (pedido, ctx) => {
   try {
-    return await hacer(pedido);
+    return await hacer(pedido, ctx);
   } catch (e) {
     if (!(e instanceof ErrorDeBe)) console.error('Error del conector:', e?.name, e?.message);
     return { content: [{ type: 'text', text: e instanceof ErrorDeBe ? e.message : 'El conector no pudo contestar.' }], isError: true };

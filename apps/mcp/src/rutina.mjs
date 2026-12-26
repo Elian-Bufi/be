@@ -173,20 +173,23 @@ const sinRepetirEn = (structure) => ({
 function ejercicioLeido(guardado, grupos, fichaDe) {
   const p = sinRepetir(guardado);
   const de = (rotulo) => p.professionalParameters?.find((q) => q.label === rotulo)?.value;
-  const r = p.sets[0]?.repetitions;
+  // Las aproximaciones no son series de trabajo: contarlas acá diría una serie de más.
+  const series = p.sets.filter((s) => s.setKind !== 'WARM_UP');
+  const r = series[0]?.repetitions;
+  const enTodas = (k) => (series.length > 0 && series.every((s) => s[k] === series[0][k]) ? series[0][k] : undefined);
   const minutos = de(DURACION);
   const cardio = typeof minutos === 'number';
   return limpio({
     id: fichaDe(p.exerciseVersionId)?.id,
     nombre: fichaDe(p.exerciseVersionId)?.nombre,
-    series: cardio ? undefined : p.sets.length,
+    series: cardio ? undefined : series.length,
     repeticiones: r ? ('value' in r ? { desde: r.value, hasta: r.value } : { desde: r.min, hasta: r.max }) : undefined,
     segundos: de(TIEMPO),
     minutos: cardio ? minutos : undefined,
     intensidad: cardio ? de(INTENSIDAD) : undefined,
-    rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : undefined,
+    rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : p.intensity ? undefined : enTodas('rir'),
     porcentaje_rm: p.intensity?.criterion === 'PERCENT_RM' ? p.intensity.target.value : undefined,
-    descanso_segundos: p.restSeconds,
+    descanso_segundos: p.restSeconds ?? enTodas('restSeconds'),
     por_lado: p.repetitionBasis === 'PER_SIDE' || undefined,
     vueltas: p.exerciseGroupId ? grupos.get(p.exerciseGroupId) : undefined,
     nota: p.note,

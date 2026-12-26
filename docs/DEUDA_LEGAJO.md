@@ -12568,3 +12568,38 @@ minutos de la sesión; hay ejercicios sin músculos cargados, y sus series no se
 
 **Pruebas:** `apps/mcp/test/guardar.test.mjs` y `contra-el-dominio.test.mjs`, que valida lo armado con los contratos de la API y
 compara las dos cuentas que se repiten (series por músculo y duración) con las del dominio.
+
+## DL-257 — El asistente (MCP) ve casos de la muestra, filtrados y con un código
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-26) · DL-255 · DL-256 · 08 §22, §23, §34 y §35 · `apps/mcp` ·
+**Estado:** etapa 3 escrita y probada en una rama aparte, **solo con personas inventadas**; no está publicada ·
+**Vuelve:** antes de usarla con una persona real, con el expediente de 08 §23 completo.
+
+**Qué se hace.** El profesional elige a una de sus personas en una ventana de su programa; al asistente le llega un código de
+cuatro letras. Con ese código ve cómo vienen el entrenamiento, la alimentación y las medidas en seis semanas, y el plan
+vigente. Lo que proponga se guarda como plantilla (DL-256): el profesional la lleva a la persona desde BE.
+
+**El filtro.** Lo que sale se arma de cero con una lista de campos permitidos. No van nombres, fechas, edad, sexo, kilos,
+medidas ni textos libres (lesiones, notas, motivos, rótulos fuera de una lista de palabras conocidas, ejercicios y alimentos
+propios). Las cargas y las medidas van como cambio en porcentaje, los días como semana 1 a 6 y el objetivo, redondeado. Después
+una red revisa el texto final y, si encuentra un nombre, una fecha, un correo o un identificador que no es del catálogo, no
+sale nada.
+
+**Un código al azar, no un hash.** El hash de un nombre se adivina probando nombres. Lo que une el código con la persona vive
+en la memoria del proceso, en la máquina del profesional, y se pierde al cerrarlo.
+
+**Esto no es anonimizar.** El profesional puede volver a unir el código con la persona: según 08 §22 sigue siendo un dato
+personal, y según 08 §23 ningún proveedor externo de IA recibe datos de salud identificables de personas reales. El filtro baja
+el riesgo; no reemplaza el permiso.
+
+**El candado.** Hacen falta tres cosas a la vez: `BE_MCP_CASOS=muestra`, un entorno que diga ser de prueba o de desarrollo, y
+una cuenta con un correo `.invalid`, que no puede ser de nadie. En el entorno de prueba también hay cuentas de verdad: por eso
+no alcanza con el entorno. No hay opción para saltearlo.
+
+**Qué falta para una persona real** (08 §23): el caso de uso y su finalidad; qué campos y por qué; evaluar al proveedor (dónde
+procesa, cuánto guarda, si entrena con eso) y su contrato; la transferencia internacional; un permiso propio de la persona,
+aparte de los que ya existen y que se pueda retirar, con el texto revisado por un abogado; la evaluación de riesgos; y la
+decisión registrada de la Dirección. En el código: ese permiso en BE, comprobado por el servidor en cada lectura, y el registro
+de qué se le mostró al asistente.
+
+**Pruebas:** `apps/mcp/test/filtro.test.mjs`, con la identidad de una persona inventada escondida en todos los campos.
