@@ -140,6 +140,21 @@ export function porQueYaNoEsta(v: Pick<Hallazgo, 'evidence'>, { tomas, chequeos 
   if (f && chequeos && losLados(f, chequeos).some((l) => l.foto === null)) return 'Una de las fotos ya no está: elegí otras, o sacá esto que viste.';
   return null;
 }
+/**
+ * Lo que se eligió y es de después de donde llega la revisión: se dice, y no se saca. Pasa cuando sin esa no había dos para comparar,
+ * o cuando se la eligió a mano. Nada, si no se sabe.
+ */
+export function porQueEsPosterior(v: Pick<Hallazgo, 'evidence'>, { tomas, chequeos }: LoQueHay, hasta: string, hoy: string): string | null {
+  const [t, f] = [lasTomasDe(v), lasFotosDe(v)];
+  const decir = (dias: readonly (string | null)[], una: string, dos: string): string | null => {
+    const despues = dias.filter((d) => d !== null && d > hasta);
+    if (despues.length === 0) return null;
+    return despues.length === dias.length && dias.length > 1 ? `${dos} de después del período que revisás.` : `${una} del ${elDiaCorto(despues[0] ?? '', hoy)} es de después del período que revisás.`;
+  };
+  if (t && tomas) return decir([t.comparedTakeId, t.currentTakeId].map((id) => tomas.find((x) => x.id === id)?.dia ?? null), 'La toma', 'Las dos tomas son');
+  if (f && chequeos) return decir(losLados(f, chequeos).map((l) => (l.foto === null ? null : l.dia)), 'La foto', 'Las dos fotos son');
+  return null;
+}
 /** «30 oct y 14 dic». Vacío si no es de dos tomas ni de dos fotos, o si todavía no se sabe. */
 export function losDosDias(v: Pick<Hallazgo, 'evidence'>, { tomas, chequeos }: LoQueHay, hoy: string): string {
   const [t, f] = [lasTomasDe(v), lasFotosDe(v)];

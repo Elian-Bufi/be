@@ -135,6 +135,31 @@ test('una foto retirada o una toma que ya no está se dicen, no se cambian solas
   assert.deepEqual([falta(CHEQUEOS), falta(quedan)], [0, 1]);
 });
 
+test('lo que es de después del período se dice, y no se saca', () => {
+  const sinEspacios = (t) => t?.replaceAll('\u00a0', ' ') ?? null;
+  const todas = tomas(VIEJA, MEDIA, NUEVA, CORTA);
+  const hay = { tomas: todas, chequeos: CHEQUEOS };
+  const t = T.vistoEnTomas(todas, MEDIDAS, '2026-12-15');
+  assert.equal(T.porQueEsPosterior(t, hay, '2026-12-15', HOY), null, 'las dos entran');
+  assert.equal(T.porQueEsPosterior(t, hay, '2026-12-14', HOY), null, 'el último día del período es del período');
+  // Se eligió a mano una de después.
+  const aMano = T.conOtraToma(t, 'despues', CORTA, todas, MEDIDAS);
+  assert.equal(aMano.evidence.currentTakeId, CORTA, 'sigue elegida');
+  assert.equal(sinEspacios(T.porQueEsPosterior(aMano, hay, '2026-12-15', HOY)), 'La toma del 20 dic es de después del período que revisás.');
+  // Sin las de después no había dos: se comparan igual, y se dice.
+  const solas = T.vistoEnTomas(tomas(VIEJA, NUEVA), MEDIDAS, '2026-09-01');
+  assert.equal(sinEspacios(T.porQueEsPosterior(solas, { tomas: tomas(VIEJA, NUEVA), chequeos: null }, '2026-09-01', HOY)), 'La toma del 14 dic es de después del período que revisás.');
+  assert.equal(sinEspacios(T.porQueEsPosterior(solas, { tomas: tomas(VIEJA, NUEVA), chequeos: null }, '2026-08-01', HOY)), 'Las dos tomas son de después del período que revisás.');
+  assert.equal(T.porQueEsPosterior(solas, { tomas: null, chequeos: null }, '2026-08-01', HOY), null, 'sin haberlas leído no se sabe');
+  assert.equal(T.porQueEsPosterior({ evidence: { ...solas.evidence, currentTakeId: id(9) } }, { tomas: tomas(VIEJA, NUEVA), chequeos: null }, '2026-09-01', HOY), null, 'la que ya no está se dice de otra manera');
+  // Dos fotos.
+  const f = T.vistoEnFotos(CHEQUEOS);
+  assert.equal(T.porQueEsPosterior(f, hay, HOY, HOY), null);
+  assert.equal(sinEspacios(T.porQueEsPosterior(f, hay, '2026-12-01', HOY)), 'La foto del 10 dic es de después del período que revisás.');
+  assert.equal(sinEspacios(T.porQueEsPosterior(f, hay, '2026-08-01', HOY)), 'Las dos fotos son de después del período que revisás.');
+  assert.equal(T.porQueEsPosterior(f, { tomas: null, chequeos: null }, '2026-08-01', HOY), null);
+});
+
 test('los dos días, dichos como en toda la ficha', () => {
   const t = T.vistoEnTomas(tomas(VIEJA, MEDIA, NUEVA), MEDIDAS, HOY);
   assert.equal(T.losDosDias(t, { tomas: tomas(VIEJA, MEDIA, NUEVA), chequeos: null }, HOY).replaceAll('\u00a0', ' '), '30 oct y 14 dic');

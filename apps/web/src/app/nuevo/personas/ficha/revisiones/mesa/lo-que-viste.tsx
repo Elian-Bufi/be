@@ -23,7 +23,7 @@ import { bandaDe, delAl, ejeDe } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
 import { areaDeUnGrafico, bandasDelGrafico, enQueMedidas, esDelEjercicio, graficoDeLaBanda, lasBandas, NOMBRE_DE_LA_BANDA, nombreDeLaMedida, QUE_COMIDAS, TONO_DE_LA_BANDA, type Banda, type BandasDeUnGrafico, type ComoSeLlama } from './bandas';
 import { dibujoDe } from './dibujos';
-import { losDosDias, porQueYaNoEsta } from './dos-tomas-y-dos-fotos';
+import { losDosDias, porQueEsPosterior, porQueYaNoEsta } from './dos-tomas-y-dos-fotos';
 import { EnDosFotos } from './en-dos-fotos';
 import { EnDosTomas } from './en-dos-tomas';
 import { cambiarVisto, claveDelGrafico, conGraficos, conSenales, deCuando, HASTA_CUANTOS, laSenal, lasLetrasDe, losDiasDe, losGraficosDe, LUGAR, lugarDelVisto, moverVisto, reponerVisto, sacarVisto, type LoEscrito, type LoQueFalta, type Visto } from './reglas';
@@ -229,6 +229,7 @@ function Abierto({
   const [ajustando, setAjustando] = useState(false);
   const graficos = losGraficosDe(v);
   const yaNoEsta = porQueYaNoEsta(v, hay);
+  const esPosterior = yaNoEsta ? null : porQueEsPosterior(v, hay, escrito.periodo.hasta, leido.hoy);
   const queFalta = (cual: 'titulo' | 'explicacion' | 'evidencia'): string | null => falta.find((f) => f.lugar === lugarDelVisto(id, cual))?.texto ?? null;
   return (
     <article className="be-revisar-visto" aria-label={v.title.trim() || 'Lo que viste'}>
@@ -259,6 +260,11 @@ function Abierto({
         <p className="be-campo__error" role={queFalta('evidencia') ? 'alert' : undefined}>
           <Icono nombre="aviso" tamano={15} />
           {yaNoEsta}
+        </p>
+      ) : null}
+      {esPosterior ? (
+        <p className="be-nota" role="note">
+          {esPosterior}
         </p>
       ) : null}
       {v.evidence?.kind === 'FIGURE' && !hay.sinLeer.tomas ? leido.verAntropometria ? <EnDosTomas id={id} visto={v} letras={letras} hay={hay} hoy={leido.hoy} quieto={quieto} alCambiar={alCambiar} /> : <p className="be-nota">Las tomas son de un área que hoy no ves.</p> : null}
