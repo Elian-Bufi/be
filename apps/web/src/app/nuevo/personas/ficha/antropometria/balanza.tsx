@@ -72,9 +72,7 @@ function LasDos({ dias, toma, eje }: { dias: Extract<LecturaDelRegistroDiario, {
           <div key={cual} aria-hidden="true">
             <span>{cual === 'toma' ? 'En las tomas' : 'En su balanza'}</span>
             <svg className="be-antropo-linea" width={ancho} height={alto}>
-              {peso[cual].map((p) => (
-                <circle key={p.fecha} className={cual === 'toma' ? 'be-antropo-linea__punto' : 'be-antropo-linea__otra'} cx={x(p)} cy={y(p)} r={cual === 'toma' ? 3 : 2.5} />
-              ))}
+              {peso[cual].map((p) => (cual === 'toma' ? <path key={p.fecha} className="be-antropo-linea__punto" d={`M${x(p)} ${y(p) - 4}l4 4-4 4-4-4Z`} /> : <circle key={p.fecha} className="be-antropo-linea__otra" cx={x(p)} cy={y(p)} r={2.5} />))}
             </svg>
           </div>
         ))}
