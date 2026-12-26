@@ -26,6 +26,7 @@ import { leerHistorialDeComidas } from '../inicio/historial';
 import { faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
 import { usePieDeLaPantalla } from '../pie-de-la-pantalla';
 import { Seccion } from '../tarjeta';
+import { PlanNoDisponible } from '../plan-no-disponible';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
@@ -90,9 +91,7 @@ export function ListaDeCompras({ token, identidadId, sesionPerdida, ir }: { read
   const datos = r.datos.data;
   if (!datos.activePlan)
     return datos.planState === 'NOT_AVAILABLE' ? (
-      <Texto clase="nota" color="tenue">
-        {COPY_NUTRICION.planNoDisponible}
-      </Texto>
+      <PlanNoDisponible token={token} sesionPerdida={sesionPerdida} texto={COPY_NUTRICION.planNoDisponible} sinSalud={COPY_NUTRICION.hoyNecesitaA3} ir={ir} />
     ) : (
       <SinPlan ir={ir} />
     );

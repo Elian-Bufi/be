@@ -21,7 +21,7 @@ import { Boton, BotonRedondo } from '../boton';
 import { Hoja } from '../hoja';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
-import { diaCorto, DIAS_PARA_ELEGIR, diasParaElegir, enMayuscula, estaAlTope, moverLaHora, sinPasarDeAhora, type Cuando } from './cuando';
+import { diaCorto, DIAS_PARA_ELEGIR, diasParaElegir, enMayuscula, estaAlTope, moverLaHora, sinPasarDeAhora, type Cuando, UNA_HORA } from './cuando';
 import { enHora, sumarDias, type ComidaDelPlan, type OpcionDelPlan } from './dia';
 
 const NINGUNO: readonly string[] = [];
@@ -91,11 +91,13 @@ export function HojaDeCuando({
         </Texto>
       ) : null}
       <View style={estilos.hora}>
+        <Boton texto="− 1 h" etiqueta="Una hora antes" alto="chico" alTocar={() => mover((b) => moverLaHora(b, -UNA_HORA, hoy, ahora))} deshabilitado={borrador.hora <= 0} />
         <BotonRedondo icono="guion" etiqueta="Un cuarto de hora antes" alTocar={() => mover((b) => moverLaHora(b, -1, hoy, ahora))} deshabilitado={borrador.hora <= 0} />
         <Texto clase="cifraGrande" accessibilityLabel={`A las ${enHora(borrador.hora)}`} accessibilityLiveRegion="polite" style={estilos.cifra}>
           {enHora(borrador.hora)}
         </Texto>
         <BotonRedondo icono="mas" etiqueta="Un cuarto de hora después" alTocar={() => mover((b) => moverLaHora(b, 1, hoy, ahora))} deshabilitado={estaAlTope(borrador, hoy, ahora)} />
+        <Boton texto="+ 1 h" etiqueta="Una hora después" alto="chico" alTocar={() => mover((b) => moverLaHora(b, UNA_HORA, hoy, ahora))} deshabilitado={estaAlTope(borrador, hoy, ahora)} />
       </View>
       <View style={estilos.dias}>
         {habitual !== null ? <Boton texto={`La de siempre, ${enHora(habitual)}`} alTocar={() => mover((b) => ({ ...b, hora: habitual }))} /> : null}

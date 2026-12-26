@@ -81,7 +81,7 @@ export function Renglon({
           </Texto>
         ) : null}
       </View>
-      {despues}
+      {despues ? <View style={estilos.despues}>{despues}</View> : null}
       {alTocar && conFlecha ? <Icono nombre="derecha" tamano={18} color="tenue" /> : null}
     </>
   );
@@ -102,7 +102,9 @@ const estilos = estilosPorTema((C) => ({
   avisoConSenal: { borderColor: C.senalBorde, backgroundColor: C.senalVelo },
   botones: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico, marginTop: ESPACIO.minimo },
   renglon: { minHeight: Math.max(TOQUE, 64), flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },
-  textoDelRenglon: { flex: 1, gap: 2 },
+  textoDelRenglon: { flex: 1, minWidth: 0, gap: 2 },
+  // Nunca le saca el lugar al nombre: lo largo baja de renglón adentro de su parte.
+  despues: { flexShrink: 1, maxWidth: '42%' },
   apretado: { opacity: 0.6 },
   encima: { backgroundColor: C.velo },
 }));

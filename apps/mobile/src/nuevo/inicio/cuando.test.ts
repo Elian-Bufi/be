@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { cuandoDe, diasParaElegir, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, ULTIMA_HORA } from './cuando';
+import { cuandoDe, diasParaElegir, UNA_HORA, lugarAlVolver, MINUTOS_QUE_VALE_EL_LUGAR, diaCorto, estaAlTope, moverLaHora, sinPasarDeAhora, textoDeCuando, ULTIMA_HORA } from './cuando';
 
 const HOY = '2026-12-24';
 /** El nombre del día, como lo da `formato.ts`: en minúscula. */
@@ -71,6 +71,7 @@ describe('mover la hora', () => {
   test('de a un cuarto, y cae en el cuarto aunque arranque en una hora suelta', () => {
     expect(moverLaHora({ fecha: '2026-12-23', hora: 13 }, 1, HOY, 9).hora).toBe(13.25);
     expect(moverLaHora({ fecha: '2026-12-23', hora: 13 }, -1, HOY, 9).hora).toBe(12.75);
+    expect(moverLaHora({ fecha: '2026-12-23', hora: 13.25 }, -UNA_HORA, HOY, 9).hora).toBe(12.25);
     // 13:09 (la hora de ahora, sin redondear) + un cuarto cae en el cuarto más cercano.
     expect(moverLaHora({ fecha: '2026-12-23', hora: 13.15 }, 1, HOY, 9).hora).toBe(13.5);
   });

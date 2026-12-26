@@ -41,6 +41,7 @@ import { horaDe, useAhora } from '../ahora';
 import { Aro, diametroDelCentro, type MarcaDelAro, type PlatoDelAro } from '../aro/aro';
 import { ALTO_MINIMO_DE_LA_ESCENA, cuadroDeInicio, type Caja } from '../aro/geometria';
 import { Boton, BotonRedondo } from '../boton';
+import { ENTRENAR_PIDE_LA_SALUD, PlanNoDisponible } from '../plan-no-disponible';
 import { COMPU, costadosDeInicio } from '../compu';
 import { LaFrase } from '../frase';
 import { Icono } from '../icono';
@@ -376,7 +377,9 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   // Los mismos en el teléfono y en la computadora: lo que cambia es dónde va cada uno.
   const laSemana = <Semana dias={semana} elegido={fecha} alElegir={verElDia} />;
   const laEscena = (
-    <View style={compu ? null : estilos.escena} onLayout={medirLaEscena}>
+    // Con su clave: al cruzar de ancho es otra, y en el navegador se vuelve a medir (react-native-web no observa una caja
+    // que se reusa y antes no medía).
+    <View key="escena" style={compu ? null : estilos.escena} onLayout={medirLaEscena}>
       {cuadro && ancho !== null ? (
         <Aro
           ancho={ancho}
@@ -466,6 +469,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   const laOtraMitad = esHoy ? (
     <LaOtraMitad
       conLaSesionEnElCentro={aLaVista?.tipo === 'sesion'}
+      yaPideLaSalud={estado.tipo === 'sin-a3'}
       elegirElDia={estado.tipo === 'elegir-dia' && aLaVista !== null ? () => mirar(null) : null}
       sesion={sesion}
       sigue={paradas.find((p): p is ParadaDeComida => p.tipo === 'comida' && p.estado === 'la-que-sigue') ?? null}
@@ -849,6 +853,7 @@ function SesionEnElCentro({ sesion, token, sesionPerdida, accesoRetirado, ir }: 
 
 function LaOtraMitad({
   conLaSesionEnElCentro,
+  yaPideLaSalud,
   elegirElDia,
   sesion,
   sigue,
@@ -860,6 +865,8 @@ function LaOtraMitad({
   ir,
 }: {
   conLaSesionEnElCentro: boolean;
+  /** Las comidas ya dicen que falta el consentimiento de datos de salud. */
+  yaPideLaSalud: boolean;
   /** Si falta elegir el día del plan y arriba hay otra cosa: vuelve a la pregunta. */
   elegirElDia: (() => void) | null;
   sesion: SesionDeInicio;
@@ -954,6 +961,18 @@ function LaOtraMitad({
         ))}
       </View>
     );
+  if (sesion.tipo === 'no-disponible') {
+    // Sin el consentimiento de salud, arriba ya lo dice el plan de comidas: una vez alcanza.
+    if (yaPideLaSalud) return null;
+    return (
+      <View style={estilos.mitad}>
+        <MarcaDeLaSesion />
+        <View style={estilos.crece}>
+          <PlanNoDisponible token={token} sesionPerdida={sesionPerdida} texto={COPY_ENTRENAMIENTO.planNoDisponible} sinSalud={ENTRENAR_PIDE_LA_SALUD} ir={ir} />
+        </View>
+      </View>
+    );
+  }
   const texto = sesion.tipo === 'sin-plan' ? COPY_ENTRENAMIENTO.sinPlanAsesorado : sesion.tipo === 'nada-hoy' ? sesion.texto : COPY_ENTRENAMIENTO.planNoDisponible;
   return (
     <View style={estilos.mitad}>
@@ -970,7 +989,7 @@ function LaOtraMitad({
             ))
           : null}
       </View>
-      {sesion.tipo === 'no-disponible' || sesion.tipo === 'retirado' ? <Boton texto="Ver tus vínculos" alTocar={() => ir({ nombre: 'vinculos' })} /> : null}
+      {sesion.tipo === 'retirado' ? <Boton texto="Ver tus vínculos" alTocar={() => ir({ nombre: 'vinculos' })} /> : null}
     </View>
   );
 }

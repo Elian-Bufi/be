@@ -5,15 +5,16 @@
  * Si quedó otra pendiente de un día anterior, antes de empezar esta se pregunta qué hacer con ella (Dirección, 16/10): BE no
  * la saltea sola, y dejarla pendiente vale lo mismo.
  */
-import { COPY, COPY_ENTRENAMIENTO_POR_SERIE, type Ocurrencia, type Resultado } from '@be/domain';
+import { COPY, COPY_AGENDA_DE_ENTRENAMIENTO as AG, COPY_ENTRENAMIENTO_POR_SERIE, type Ocurrencia, type Resultado } from '@be/domain';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { corridaAbierta } from '../../corrida-de-entrenamiento';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
 import { useClaveDeIntento } from '../../intento';
 import type { Ir } from '../../navegacion';
-import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, preguntarPorLaPendiente, saltearSesion, useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
+import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, saltearSesion, useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenamiento';
 import { aRegistroRapido } from '../../pantallas/registro-rapido';
+import { preguntar } from '../../preguntas';
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../../registro-rapido';
 import type { EnCurso } from '../../sesion-en-curso';
 import { TEXTOS_DE_LA_VUELTA } from '../../textos-de-la-vuelta';
@@ -87,7 +88,16 @@ export function AccionesDeLaSesion({
   async function empezar() {
     setProblema(null);
     if (pendiente && !continuar) {
-      const decision = await preguntarPorLaPendiente(pendiente);
+      // Las mismas palabras de siempre; dejarla pendiente no cambia nada, así que es la única llena.
+      const decision = await preguntar<'saltear' | 'dejar' | 'cancelar'>({
+        titulo: AG.preguntaPendiente(pendiente.etiqueta, pendiente.fecha),
+        detalle: AG.preguntaPendienteDetalle,
+        cancelar: { texto: 'Cancelar', valor: 'cancelar' },
+        opciones: [
+          { texto: AG.dejarlaPendiente, valor: 'dejar' },
+          { texto: AG.saltearla, valor: 'saltear', tipo: 'secundario' },
+        ],
+      });
       if (decision === 'cancelar') return;
       if (decision === 'saltear') {
         setSalteando(true);

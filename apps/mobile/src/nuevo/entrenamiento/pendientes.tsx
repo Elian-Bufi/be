@@ -34,7 +34,9 @@ export function TusDias({ agenda, plan, hoy, primera, ...comun }: Comun & { read
   const laDe = (sessionId: string) => plan.find((o) => o.plannedSession.sessionId === sessionId);
   const pendientes = agenda.pending.flatMap((p) => {
     const deHoy = laDe(p.sessionId);
-    return deHoy ? [{ ...p, deHoy }] : [];
+    // La que se está haciendo ahora ya está arriba, «En curso»: no se ofrece saltearla ni contarla como pendiente.
+    const corre = comun.enCurso !== null && (comun.enCurso.occurrenceId === p.occurrenceId || comun.enCurso.occurrenceId === deHoy?.occurrenceId);
+    return deHoy && !corre ? [{ ...p, deHoy }] : [];
   });
   if (pendientes.length === 0 && agenda.upcoming.length === 0) return null;
   return (

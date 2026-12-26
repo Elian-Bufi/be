@@ -19,6 +19,7 @@ import {
   cuandoEs,
   duracionEstimadaDeLaSesion,
   duracionParaMostrar,
+  esCardio,
   esDeCalentamiento,
   esZonaMuscular,
   nombreDeZona,
@@ -228,17 +229,22 @@ export interface SeriesDelMusculo {
   readonly acompana: number;
 }
 
+type PrescripcionConSeries = Omit<Parameters<typeof esCardio>[0], 'sets'> & { readonly sets: readonly (Parameters<typeof esCardio>[0]['sets'][number] & { readonly setKind?: string | null })[] };
+
+/** Las series de trabajo de un ejercicio: sin las de calentamiento, y ninguna en uno de cardio, que se hace por tiempo. */
+export const seriesDeTrabajo = (p: PrescripcionConSeries): number => (esCardio(p) ? 0 : seriesEfectivasDe(p));
+
 /**
  * Cuántas series de la sesión le tocan a cada músculo, las del ejercicio principal y las de cuando acompaña, por separado:
  * no se suman con un peso. Sin calentamiento. Un músculo repetido en un mismo ejercicio cuenta una vez, con su papel mayor.
  */
 export function seriesPorMusculo(
-  prescripciones: readonly { readonly exerciseId: string; readonly sets: readonly { readonly setKind?: string | null }[] }[],
+  prescripciones: readonly (PrescripcionConSeries & { readonly exerciseId: string })[],
   fichas: ReadonlyMap<string, ZonasDelEjercicio>,
 ): SeriesDelMusculo[] {
   const cuenta = new Map<IdDeZonaMuscular, { principal: number; acompana: number }>();
   for (const p of prescripciones) {
-    const series = seriesEfectivasDe(p);
+    const series = seriesDeTrabajo(p);
     if (series === 0) continue;
     const papeles = new Map<IdDeZonaMuscular, 'PRIMARY' | 'SECONDARY'>();
     for (const z of fichas.get(p.exerciseId)?.muscleZones ?? []) {
@@ -290,6 +296,12 @@ export interface SesionALaVista {
   readonly porQue: PorQue;
 }
 
+/** La que seguía la última vez que se pudo saber. */
+export interface LaQueSeguia {
+  readonly sessionId: string;
+  readonly porQue: PorQue;
+}
+
 export interface AgendaDelDia {
   readonly today: readonly { readonly sessionId: string }[];
   readonly upcoming: readonly { readonly sessionId: string; readonly plannedDate: string }[];
@@ -310,6 +322,7 @@ export function sesionALaVista({
   elegida,
   agenda,
   registradas,
+  laQueSeguia = null,
   hoy,
 }: {
   readonly plan: readonly SesionDelPlan[];
@@ -319,6 +332,8 @@ export function sesionALaVista({
   readonly agenda: AgendaDelDia | null;
   /** `undefined`, todavía no se leyó; `null`, no se pudo leer. */
   readonly registradas: readonly SesionRegistrada[] | null | undefined;
+  /** La última que se supo que seguía, hoy y con esta cuenta: para cuando no se puede leer lo registrado. */
+  readonly laQueSeguia?: LaQueSeguia | null;
   readonly hoy: string;
 }): SesionALaVista | null {
   if (plan.length === 0) return null;
@@ -340,6 +355,11 @@ export function sesionALaVista({
     registradas,
   );
   if (!sigue) return null;
+  // Sin poder leer lo registrado (sin red), vale la que ya se sabía que seguía: no se propone otra por no saber.
+  if (sigue.motivo === 'sin-historial' && laQueSeguia) {
+    const i = donde(laQueSeguia.sessionId);
+    if (i >= 0) return { indice: i, porQue: laQueSeguia.porQue };
+  }
   if (sigue.motivo !== 'sigue') return { indice: sigue.indice, porQue: { tipo: sigue.motivo } };
   const anterior = plan[(sigue.indice - 1 + plan.length) % plan.length]!.plannedSession;
   const fechas = (registradas ?? []).filter((r) => r.realizada && r.sessionId === anterior.sessionId && r.date <= hoy).map((r) => r.date);
@@ -366,6 +386,8 @@ export function textoDelPorQue(p: PorQue, hoy: string): string | null {
       return p.despuesDe ? `Sigue a ${p.despuesDe}${p.fecha ? `, ${deCuando(p.fecha, hoy)}` : ''}` : null;
     case 'primera':
       return 'Es la primera de tu plan';
+    case 'sin-historial':
+      return 'No pudimos leer lo que registraste: puede que hoy te toque otra';
     default:
       return null;
   }
@@ -397,6 +419,8 @@ export function fraseDeLaSesion({ sesion, porQue, enPausa, hizoOtra }: { readonl
   if (fueHecha(sesion)) return { antes: 'Hoy hiciste', realce };
   if (noSePudo(sesion)) return { antes: 'Hoy no pudiste con', realce };
   if (porQue.tipo === 'proxima' || (hizoOtra && porQue.tipo !== 'elegida' && porQue.tipo !== 'toca-hoy')) return { antes: 'La próxima,', realce };
+  // Sin saber qué se registró no se dice que es la de hoy.
+  if (porQue.tipo === 'sin-historial') return { antes: 'De tu plan,', realce };
   return { antes: 'Hoy,', realce };
 }
 
@@ -436,12 +460,16 @@ export function semanasEnBloques({
     const esActual = lunes === actual;
     let sinRegistro: number | null = null;
     if (agenda && domingo >= agenda.desde) {
-      // Lo que todavía puede pasar esta semana no se cuenta como sin registro.
-      const previstas = agenda.porDia.reduce((s, n, i) => {
-        const dia = sumarDias(lunes, i);
-        return dia >= agenda.desde && dia < hoy ? s + n : s;
-      }, 0);
-      sinRegistro = Math.max(0, previstas - suyas.length);
+      // Lo que todavía puede pasar esta semana no se cuenta como sin registro. Lo registrado hoy cubre primero lo de hoy; lo
+      // que sobra, una que había quedado pendiente.
+      const previstasDe = (cuando: (dia: string) => boolean): number =>
+        agenda.porDia.reduce((s, n, i) => {
+          const dia = sumarDias(lunes, i);
+          return dia >= agenda.desde && cuando(dia) ? s + n : s;
+        }, 0);
+      const deHoy = suyas.filter((s) => s.date >= hoy).length;
+      const demasHoy = Math.max(0, deHoy - previstasDe((dia) => dia === hoy));
+      sinRegistro = Math.max(0, previstasDe((dia) => dia < hoy) - (suyas.length - deHoy) - demasHoy);
     }
     const partes = [
       hechas > 0 ? `${numero(hechas, 0)} ${hechas === 1 ? 'hecha' : 'hechas'}` : null,

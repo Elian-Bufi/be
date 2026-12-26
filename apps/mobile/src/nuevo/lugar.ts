@@ -24,6 +24,13 @@ export const BARRA = {
   rellenoAbajo: 5,
 } as const;
 
+/**
+ * Si abajo no queda nada que ocupe lugar. Con el pie de la sesión a la vista es «no», aunque lo mida él: en la computadora los
+ * destinos van al costado y, si acá se dijera que sí, al irse el pie nadie devolvería su alto y quedaría una franja vacía.
+ */
+export const quedaLibreAbajo = (b: { readonly sinDibujo: boolean; readonly compu: boolean; readonly conPieDeLaSesion: boolean; readonly conPieDeLaPantalla: boolean }): boolean =>
+  !b.conPieDeLaSesion && (b.sinDibujo || (b.compu && !b.conPieDeLaPantalla));
+
 /** El aire al final del contenido, arriba de la barra. */
 export const AIRE_SOBRE_LA_BARRA = 24;
 

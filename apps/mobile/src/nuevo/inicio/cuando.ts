@@ -16,6 +16,8 @@ export interface Cuando {
 export const DIAS_PARA_ELEGIR = 7;
 /** De a cuánto se mueve la hora, en horas: un cuarto. */
 export const PASO_DE_LA_HORA = 0.25;
+/** Los pasos de una hora entera: para una comida de hace rato, el cuarto queda chico. */
+export const UNA_HORA = 1 / PASO_DE_LA_HORA;
 /** La última hora que se puede elegir en un día: 23:45. */
 export const ULTIMA_HORA = 24 - PASO_DE_LA_HORA;
 

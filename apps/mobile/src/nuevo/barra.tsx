@@ -29,7 +29,7 @@ import { esZonaConHoy, pedirHoy } from '../volver-a-hoy';
 import type { ConPuntero } from './boton';
 import { COMPU, esCompu } from './compu';
 import { Icono, type NombreDeIconoNuevo } from './icono';
-import { BARRA } from './lugar';
+import { BARRA, quedaLibreAbajo } from './lugar';
 import { medidasDelMarco } from './medidas-del-marco';
 import { PieDeLaPantallaEnLaBarra, usePieVigente } from './pie-de-la-pantalla';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
@@ -67,7 +67,8 @@ export function BarraNueva({
   // Oculta no ocupa lugar: el contenido recupera ese espacio. En la computadora, tampoco: los destinos van al costado y el
   // pie de la sesión, en su columna.
   const sinDibujo = oculta || (tecladoAbierto && pie === null && deLaPantalla === null);
-  const nadaAbajo = sinDibujo || (compu && deLaPantalla === null);
+  // Con el pie de la sesión no se dice «nada»: así, cuando se va, esto cambia y se devuelve su lugar.
+  const nadaAbajo = quedaLibreAbajo({ sinDibujo, compu, conPieDeLaSesion: pie !== null, conPieDeLaPantalla: deLaPantalla !== null });
   useEffect(() => {
     if (nadaAbajo) alMedir(0);
     if (compu && deLaPantalla === null) medidasDelMarco.sinLaBarra();

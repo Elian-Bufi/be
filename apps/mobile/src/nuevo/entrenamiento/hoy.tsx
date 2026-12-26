@@ -6,7 +6,7 @@
  * Abajo, lo que quedó pendiente, las indicaciones del profesional y los ejercicios con la última vez de cada uno.
  */
 import { COPY_ENTRENAMIENTO, COPY_ENTRENAMIENTO_POR_SERIE, type Ocurrencia, type PrescripcionConObjetivos, type Resultado } from '@be/domain';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { api } from '../../api';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
@@ -32,7 +32,7 @@ import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { AccionesDeLaSesion, EnCursoDeOtroDia, type Pendiente } from './acciones';
-import { deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type SesionALaVista } from './dia';
+import { deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
 import { fotoDe, ListaDeEjercicios, TecnicaDelEjercicio } from './ejercicio';
 import { AroDeLaSesion } from './escena';
 import { useAgenda, useRegistradas, useRegistrosRecientes, useSesionEntera, type Agenda, type AlPerderLaSesion, type EntrenamientoDeHoy } from './lecturas';
@@ -68,7 +68,13 @@ export function useLaQueSeVe({ dia, datos, token, sesionPerdida }: { readonly di
   // La misma elección de Inicio: vale por hoy y mientras dure la sesión.
   const [elegida, elegir] = useSeleccionRecordada<string | null>(token, `inicio-otra-sesion:${dia}`, null);
   const plan = useMemo(() => sesionesDelPlan(datos), [datos]);
-  const vista = sesionALaVista({ plan, enCurso: enCurso.ahora?.occurrenceId ?? null, elegida, agenda, registradas, hoy: datos.date });
+  const [laQueSeguia, recordarLaQueSigue] = useSeleccionRecordada<LaQueSeguia | null>(token, `entrenamiento-la-que-sigue:${dia}`, null);
+  const vista = sesionALaVista({ plan, enCurso: enCurso.ahora?.occurrenceId ?? null, elegida, agenda, registradas, laQueSeguia, hoy: datos.date });
+  const aRecordar = vista && registradas && (vista.porQue.tipo === 'sigue' || vista.porQue.tipo === 'primera') ? vista : null;
+  const laQueSigue = aRecordar ? plan[aRecordar.indice]!.plannedSession.sessionId : null;
+  useEffect(() => {
+    if (aRecordar && laQueSigue && laQueSigue !== laQueSeguia?.sessionId) recordarLaQueSigue({ sessionId: laQueSigue, porQue: aRecordar.porQue });
+  }, [aRecordar, laQueSigue, laQueSeguia, recordarLaQueSigue]);
   return { plan, vista: llego ? vista : null, enCurso, agenda, registradas, elegir, cargarAgenda } as const;
 }
 

@@ -1,7 +1,7 @@
 /** Lo que se lee de una sesión en un renglón: «≈ 42 min · 11 series · glúteos y deltoides». */
-import { enumerarZonas, numero, seriesEfectivasDe, type SesionConObjetivos } from '@be/domain';
+import { enumerarZonas, numero, type SesionConObjetivos } from '@be/domain';
 import type { EstadoDeLasFichas } from '../../fichas-de-ejercicios';
-import { seriesPorMusculo, type MinutosDeLaSesion } from './dia';
+import { seriesDeTrabajo, seriesPorMusculo, type MinutosDeLaSesion } from './dia';
 
 /** Los dos músculos con más series: los demás están en el Plan. */
 const MUSCULOS_EN_LA_LINEA = 2;
@@ -15,7 +15,7 @@ export function musculosPrincipales(sesion: Pick<SesionConObjetivos, 'prescripti
   return nombres.length > 0 ? enumerarZonas(nombres) : null;
 }
 
-export const seriesDeLaSesion = (sesion: Pick<SesionConObjetivos, 'prescriptions'>): number => sesion.prescriptions.reduce((n, p) => n + seriesEfectivasDe(p), 0);
+export const seriesDeLaSesion = (sesion: Pick<SesionConObjetivos, 'prescriptions'>): number => sesion.prescriptions.reduce((n, p) => n + seriesDeTrabajo(p), 0);
 
 export function lineaDeLaSesion(sesion: Pick<SesionConObjetivos, 'prescriptions'>, minutos: MinutosDeLaSesion | null, fichas: EstadoDeLasFichas): string {
   const series = seriesDeLaSesion(sesion);

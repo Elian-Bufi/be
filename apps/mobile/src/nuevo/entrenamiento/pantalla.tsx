@@ -22,6 +22,7 @@ import { Boton } from '../boton';
 import { Ejemplo } from '../ejemplo';
 import { AvisoDelTope, faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
 import { Pestanas } from '../pestanas';
+import { ENTRENAR_PIDE_LA_SALUD, PlanNoDisponible } from '../plan-no-disponible';
 import { Aviso } from '../tarjeta';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
@@ -81,15 +82,16 @@ export function PantallaDeEntrenamientoNueva({ token, identidadId, salir, ir, su
   useTituloFijo(COPY_ENTRENAMIENTO.pestana, true);
   useAyudaDeLaPantalla(AYUDAS[vista]);
 
+  const elPlanNoSeVe = <PlanNoDisponible token={token} sesionPerdida={sesionPerdida} texto={COPY_ENTRENAMIENTO.planNoDisponible} sinSalud={ENTRENAR_PIDE_LA_SALUD} ir={ir} />;
   const contenido = (() => {
     if (vista === 'HISTORIAL') return <HistorialDeEntrenamiento hoy={hoy} identidadId={identidadId} token={token} sesionPerdida={sesionPerdida} ir={ir} dondeSeVe={{ en: 'pestana', elegir: elegirVista }} />;
     // Una escritura respondió que eso ya no es de la persona: se retira lo que se mostraba.
-    if (retirado) return <NoDisponible ir={ir} />;
+    if (retirado) return elPlanNoSeVe;
     if (!r) return <Verificando />;
-    if (faltaElA3(r)) return <SinA3 texto="Para ver tu entrenamiento necesitás tener activo el consentimiento de datos de salud." ir={ir} />;
+    if (faltaElA3(r)) return <SinA3 texto={ENTRENAR_PIDE_LA_SALUD} ir={ir} />;
     if (!r.ok) return <NoSePudo falla={r} reintentar={() => void cargar()} />;
     const datos = r.datos.data;
-    if (datos.planState === 'NOT_AVAILABLE') return <NoDisponible ir={ir} />;
+    if (datos.planState === 'NOT_AVAILABLE') return elPlanNoSeVe;
     if (datos.planState === 'NO_ACTIVE_PLAN') return <SinPlan hoy={datos.date} token={token} sesionPerdida={sesionPerdida} ir={ir} recargar={() => void cargar()} />;
     return (
       <>
@@ -113,15 +115,6 @@ export function PantallaDeEntrenamientoNueva({ token, identidadId, salir, ir, su
     </View>
   );
 }
-
-const NoDisponible = ({ ir }: { readonly ir: Ir }) => (
-  <View style={estilos.columna}>
-    <Texto clase="nota" color="tenue">
-      {COPY_ENTRENAMIENTO.planNoDisponible}
-    </Texto>
-    <Boton texto="Ver tus vínculos" alTocar={() => ir({ nombre: 'vinculos' })} style={estilos.suelto} />
-  </View>
-);
 
 /**
  * Sin plan: qué va a aparecer y cuál es el paso que sigue. El ejemplo (DL-211) se dibuja solo si se confirmó que no hay

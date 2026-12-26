@@ -16,6 +16,11 @@ describe('el renglón que resume la sesión', () => {
     expect(lineaDeLaSesion(sesion(p('hip', 1)), minutos, FICHAS)).toBe('≈ 42 min · 1 serie · glúteos');
   });
 
+  test('lo de cardio va por tiempo: no suma una serie', () => {
+    const caminata = { ...p('caminata', 1), professionalParameters: [{ label: 'Duración', value: 20, unit: 'min' }] };
+    expect(lineaDeLaSesion(sesion(p('hip', 4), caminata), null, FICHAS)).toBe('4 series · glúteos');
+  });
+
   test('lo que no se sabe no se dice: ni minutos sin los descansos, ni músculos sin su ficha, ni el que solo acompaña', () => {
     expect(lineaDeLaSesion(sesion(p('hip', 4)), null, { tipo: 'cargando' })).toBe('4 series');
     expect(lineaDeLaSesion(sesion(p('soga', 2)), null, FICHAS)).toBe('2 series');

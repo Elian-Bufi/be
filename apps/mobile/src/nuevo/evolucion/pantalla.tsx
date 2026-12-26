@@ -97,7 +97,7 @@ const AYUDAS: Readonly<Record<PestanaDeEvolucion, { readonly titulo: string; rea
   },
 };
 
-export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica }: { token: string; salir: (m: Salida) => void; ir: Ir; vista?: VistaDeEvolucion; metrica?: string }) {
+export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica, subir }: { token: string; salir: (m: Salida) => void; ir: Ir; vista?: VistaDeEvolucion; metrica?: string; subir?: () => void }) {
   // El pedido se fija como elección antes del primer dibujo; después manda lo que elija la persona.
   useState(() => {
     for (const [clave, valor] of eleccionesDelPedido({ vista, metrica })) memoria.recordarSeleccion<string | null>(token, clave, valor);
@@ -116,13 +116,18 @@ export function PantallaDeEvolucionNueva({ token, salir, ir, vista, metrica }: {
     ...(conFotos ? [{ valor: 'FOTOS', texto: 'Fotos' } as const] : []),
     ...(REVISIONES_EN_LA_APP ? [{ valor: 'REVISIONES', texto: 'Revisiones' } as const] : []),
   ] as const;
+  // Cada pestaña empieza por arriba, como en Entrenamiento y en Nutrición.
+  const elegirPestana = (p: PestanaDeEvolucion) => {
+    setPestana(p);
+    subir?.();
+  };
   const visible: PestanaDeEvolucion = pestanas.some((p) => p.valor === pestana) ? pestana : 'TIEMPO';
   useTituloFijo(COPY_ANTROPOMETRIA.miEvolucion, true);
   useAyudaDeLaPantalla(AYUDAS[visible]);
   const { r } = anio;
   return (
     <View style={estilos.pantalla}>
-      <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={pestanas} valor={visible} alElegir={setPestana} />
+      <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={pestanas} valor={visible} alElegir={elegirPestana} />
       {visible === 'TIEMPO' || visible === 'MEDIDAS' ? (
         <>
           <SinActualizar visible={anio.sinActualizar} reintentar={() => anio.cargar()} />

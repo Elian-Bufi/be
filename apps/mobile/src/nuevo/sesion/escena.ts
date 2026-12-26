@@ -6,7 +6,7 @@
  * la derecha; las hechas van quedando a la izquierda; las que faltan, punteadas.
  */
 import type { FilaDeLaTabla, ResumenDelEjercicio } from '../../series-de-la-sesion';
-import { VUELTA, type Arco } from '../aro/geometria';
+import { radioDeLaMarca, VUELTA, type Arco } from '../aro/geometria';
 import { esCompu } from '../compu';
 
 export type EstadoDelArco = 'hecha' | 'actual' | 'falta';
@@ -210,4 +210,13 @@ export function cuentaDelCierre(r: { readonly registradas: number; readonly plan
   const cuenta = `${r.registradas} de ${r.planificadas} ${r.planificadas === 1 ? 'serie registrada' : 'series registradas'}`;
   if (r.sinRegistrar.length === 0) return `${cuenta}${escritas}`;
   return `${cuenta}. Sin registrar: ${r.sinRegistrar.length === 1 ? 'serie' : 'series'} ${enumerar(r.sinRegistrar.map((n) => r.numeros?.get(n) ?? n))}${escritas}`;
+}
+
+/**
+ * El radio del aro de la sesión para el lugar que hay. Arriba tiene que entrar la marca, que crece con el aro: con un aire fijo,
+ * en una ventana grande salía cortada.
+ */
+export function radioDelEscenario(ancho: number, alto: number): number {
+  const con = (aire: number): number => Math.max(40, Math.min(ancho * 0.47, (alto - 2 * aire - 4) / 2));
+  return con(Math.max(10, Math.ceil(radioDeLaMarca(con(10)))));
 }

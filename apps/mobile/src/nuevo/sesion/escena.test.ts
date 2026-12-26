@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
-import { anchoDelNumero, arcosDeLasSeries, cuentaDelCierre, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tamanosDelPanel, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
+import { radioDeLaMarca } from '../aro/geometria';
+import { anchoDelNumero, arcosDeLasSeries, cuentaDelCierre, descansoCorto, estadoDelEjercicio, filaQueSeMira, giroDeLasSeries, letraDelNumero, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDelDescanso, sigueCorriendo, tamanosDelPanel, tiempoDeLaSesion, tramosDeLaSesion, radioDelEscenario } from './escena';
 
 const fila = (setIndex: number, hecha = false, tipo: 'WORKING' | 'WARM_UP' = 'WORKING'): FilaDeLaTabla =>
   ({ setIndex, tipo, planificada: true, objetivo: null, nota: null, numero: setIndex, estado: hecha ? 'guardada' : 'sin-registrar', proteccion: null, registrada: null }) as FilaDeLaTabla;
@@ -119,4 +120,15 @@ test('el panel: en el teléfono, lo de siempre; en la computadora crece, y una v
   expect(tamanosDelPanel({ ancho: 375, alto: 700 })).toEqual({ nombre: 'seccion', numero: 52, reloj: 64, sinLosMusculos: true });
   expect(tamanosDelPanel({ ancho: 1480, alto: 665 })).toEqual({ nombre: 'pantalla', numero: 76, reloj: 88, sinLosMusculos: false });
   expect(tamanosDelPanel({ ancho: 1920, alto: 1080 })).toMatchObject({ nombre: 'frase', numero: 88 });
+});
+
+test('el aro deja lugar para su marca de arriba, en cualquier ventana', () => {
+  for (const [ancho, alto] of [[375, 260], [412, 330], [760, 520], [900, 700], [1300, 940]] as const) {
+    const R = radioDelEscenario(ancho, alto);
+    // El centro va 3 más abajo del medio (`escenario.tsx`).
+    expect(alto / 2 + 3 - R - radioDeLaMarca(R)).toBeGreaterThanOrEqual(0);
+    expect(alto / 2 - 3 - R).toBeGreaterThanOrEqual(0);
+  }
+  // Con el aro chico, el lugar es el de siempre.
+  expect(radioDelEscenario(375, 260)).toBe(118);
 });

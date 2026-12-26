@@ -15,7 +15,7 @@ import type { FilaDeLaTabla } from '../../series-de-la-sesion';
 import { punto, radioDeLaMarca, trazoDelArco } from '../aro/geometria';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
 import { useEsCompu } from '../usar-compu';
-import { arcosDeLasSeries, giroDeLasSeries, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
+import { arcosDeLasSeries, giroDeLasSeries, radioDelEscenario, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 
@@ -96,13 +96,13 @@ function Dibujo({
   readonly children: (lado: number) => ReactNode;
 }) {
   const reducido = useMovimientoReducido();
-  const q0 = 10;
-  const R = Math.max(40, Math.min(ancho * 0.47, (alto - 2 * q0 - 4) / 2));
+  const R = radioDelEscenario(ancho, alto);
   const cx = ancho / 2;
   // Si sobra alto, el aro queda en el medio; arriba hace falta un poco más, por la marca.
   const cy = alto / 2 + 3;
   const q = radioDeLaMarca(R);
-  const margen = 12;
+  // La marca de arriba sale del aro: el dibujo tiene que tener ese lugar.
+  const margen = Math.max(12, Math.ceil(q) + 2);
   const lado = Math.ceil(2 * (R + margen));
   const medio = lado / 2;
 

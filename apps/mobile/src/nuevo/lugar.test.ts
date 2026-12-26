@@ -3,7 +3,7 @@
  */
 import { describe, expect, test } from '@jest/globals';
 import { AIRE_AL_FINAL, lugarDelContenido } from '../disposicion-de-la-barra';
-import { AIRE_SOBRE_LA_BARRA, altoEstimadoDeLaBarraNueva, BARRA, lugarDelContenidoNuevo } from './lugar';
+import { AIRE_SOBRE_LA_BARRA, altoEstimadoDeLaBarraNueva, BARRA, lugarDelContenidoNuevo, quedaLibreAbajo } from './lugar';
 
 const lugar = (extra: Partial<Parameters<typeof lugarDelContenidoNuevo>[0]> = {}) =>
   lugarDelContenidoNuevo({ conBarra: true, fija: false, altoDeLaBarra: 89, altoDeLaFila: 0, insetAbajo: 24, filas: 1, escalaDeLetra: 1, ...extra });
@@ -26,6 +26,16 @@ describe('el lugar del contenido con el marco nuevo', () => {
     // Con la letra normal, un destino mide su mínimo: el ícono, la etiqueta y sus rellenos entran en él.
     expect(BARRA.rellenoArriba + BARRA.icono + BARRA.separacion + BARRA.interlinea + BARRA.rellenoAbajo).toBeLessThanOrEqual(BARRA.altoDelDestino);
     expect(BARRA.altoDelDestino).toBeGreaterThanOrEqual(48);
+  });
+
+  test('en la computadora, al irse el pie de la sesión se devuelve su lugar: el valor cambia y la barra lo vuelve a avisar', () => {
+    const compu = { sinDibujo: false, compu: true, conPieDeLaSesion: false, conPieDeLaPantalla: false };
+    expect(quedaLibreAbajo({ ...compu, conPieDeLaSesion: true })).toBe(false);
+    expect(quedaLibreAbajo(compu)).toBe(true);
+    expect(quedaLibreAbajo({ ...compu, conPieDeLaPantalla: true })).toBe(false);
+    // En el teléfono la barra ocupa siempre, salvo que no se dibuje.
+    expect(quedaLibreAbajo({ ...compu, compu: false })).toBe(false);
+    expect(quedaLibreAbajo({ ...compu, compu: false, sinDibujo: true })).toBe(true);
   });
 
   test('oculta con el teclado abierto, o sin barra, el área llega abajo y deja el área segura y su aire', () => {

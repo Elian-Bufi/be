@@ -1008,7 +1008,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
                   volver={volver}
                 />
               ) : null}
-              {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} /> : null}
+              {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} subir={subir} /> : null}
               {ruta.nombre === 'fotos-de-chequeo' ? <PantallaDeFotosDeChequeo token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'sesion-de-entrenamiento' ? (

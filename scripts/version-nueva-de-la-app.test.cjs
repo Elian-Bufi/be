@@ -94,7 +94,7 @@ const COMPARTIDO = {
   // La comida diferente es la de siempre, con sus reglas (la foto, la subida, el borrador): la nueva la dibuja.
   '../pantallas/comida-diferente': ['ComidaDiferenteParaDibujar', 'PantallaDeComidaDiferente'],
   // La sesión es la pantalla de siempre, con sus reglas: la nueva la envuelve y le pasa cómo se dibuja (nuevo/sesion/).
-  '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeSesion', 'preguntarPorLaPendiente', 'saltearSesion', 'textoDePrescripcion', 'textoDeSerie', 'textoDelNivelDelRegistro', 'useAbrirOcurrencia'],
+  '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeSesion', 'saltearSesion', 'textoDePrescripcion', 'textoDeSerie', 'textoDelNivelDelRegistro', 'useAbrirOcurrencia'],
   '../pantallas/esfuerzo-de-la-sesion': ['EsfuerzoDeLaSesion'],
   '../pantallas/inicio-datos-del-perfil': ['marcaDeCompletarTusDatos'],
   // El cuerpo y sus músculos (DL-081) son las mismas capas; las pinta nuevo/sesion/musculos.tsx.

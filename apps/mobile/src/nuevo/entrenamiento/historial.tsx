@@ -122,14 +122,7 @@ function UnaSesion({ e, ir }: { readonly e: Ejecucion; readonly ir: Ir }) {
     <Renglon
       titulo={f.titulo}
       etiqueta={f.paraLeer}
-      detalle={[fechaLarga(e.date), condicion, f.detalle].filter(Boolean).join(' · ')}
-      despues={
-        series.length > 0 ? (
-          <Texto clase="dato" color="tenue">
-            {cuentaDeSeries(series)}
-          </Texto>
-        ) : undefined
-      }
+      detalle={[fechaLarga(e.date), condicion, series.length > 0 ? cuentaDeSeries(series) : null, f.detalle].filter(Boolean).join(' · ')}
       alTocar={() => ir({ nombre: 'ejecucion-de-entrenamiento', id: e.executionId })}
     />
   );
@@ -169,9 +162,11 @@ function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly Sema
               </View>
               <View style={estilos.rotulo}>
                 {rotulo ? (
-                  <Texto clase="datoChico" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.1} style={[estilos.textoDelRotulo, i === 0 && estilos.alPrincipio, i === bloques.length - 1 && estilos.alFinal]}>
-                    {rotulo}
-                  </Texto>
+                  <View style={[estilos.lugarDelRotulo, i === 0 && estilos.alPrincipio, i === bloques.length - 1 && estilos.alFinal]}>
+                    <Texto clase="datoChico" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.1}>
+                      {rotulo}
+                    </Texto>
+                  </View>
                 ) : null}
               </View>
             </Pressable>
@@ -244,9 +239,10 @@ const estilos = estilosPorTema((C) => ({
   sinRegistro: { borderWidth: 1, borderColor: C.lineaFuerte },
   vacia: { height: 2, borderRadius: 1, backgroundColor: C.lineaFuerte },
   rotulo: { height: 24, justifyContent: 'center' },
-  textoDelRotulo: { position: 'absolute', width: 64, left: '50%', marginLeft: -32, textAlign: 'center' },
-  alPrincipio: { left: 0, marginLeft: 0, textAlign: 'left' },
-  alFinal: { left: undefined, right: 0, marginLeft: 0, textAlign: 'right' },
+  // Más ancho que su columna, y el lugar es de la caja: en el navegador, un texto de un renglón no pasa del ancho de su padre.
+  lugarDelRotulo: { position: 'absolute', width: 64, left: '50%', marginLeft: -32, alignItems: 'center' },
+  alPrincipio: { left: 0, marginLeft: 0, alignItems: 'flex-start' },
+  alFinal: { left: undefined, right: 0, marginLeft: 0, alignItems: 'flex-end' },
   leyenda: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.normal },
   deSemanaEnSemana: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.chico },
   queTuvo: { flex: 1, minWidth: 0 },

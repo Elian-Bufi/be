@@ -15,6 +15,7 @@ import {
   repartoDelAro,
   rotuloDeLaSemana,
   semanasEnBloques,
+  seriesDeTrabajo,
   seriesPorMusculo,
   sesionALaVista,
   textoDeLaMarca,
@@ -153,6 +154,10 @@ describe('las series de cada músculo', () => {
       ['gluteos', 4, 3],
       ['isquios', 3, 4],
     ]);
+    // Una caminata se hace por tiempo: no suma una serie.
+    const caminata = { exerciseId: 'hip', sets: [{}], professionalParameters: [{ label: 'Duración', value: 20, unit: 'min' }] };
+    expect(seriesDeTrabajo(caminata)).toBe(0);
+    expect(seriesPorMusculo([p('hip', 4, 2), p('rumano', 3), caminata], fichas)[0]!.principal).toBe(4);
     expect(musculoParaLeer(r[0]!)).toBe('Glúteos: 4 series, y 3 más en las que acompaña');
     expect(musculoParaLeer({ zoneId: 'isquios', nombre: 'Isquiotibiales', principal: 0, acompana: 1 })).toBe('Isquiotibiales: acompaña en 1 serie');
   });
@@ -184,9 +189,18 @@ describe('qué sesión se muestra y por qué', () => {
     expect(sesionALaVista({ ...base, registradas: undefined })).toBeNull();
     const v = sesionALaVista({ ...base, registradas: null })!;
     expect(v.porQue.tipo).toBe('sin-historial');
-    expect(textoDelPorQue(v.porQue, HOY)).toBeNull();
+    expect(textoDelPorQue(v.porQue, HOY)).toBe('No pudimos leer lo que registraste: puede que hoy te toque otra');
+    expect(fraseDeLaSesion({ sesion: PLAN[v.indice]!, porQue: v.porQue, enPausa: false, hizoOtra: false }).antes).toBe('De tu plan,');
     expect(sesionALaVista({ ...base, plan: [] })).toBeNull();
     expect(sesionALaVista({ ...base, plan: [sesion(1)], registradas: undefined })).toEqual({ indice: 0, porQue: { tipo: 'la-unica' } });
+  });
+
+  test('sin red, vale la que ya se sabía que seguía: no propone otra sin decirlo', () => {
+    const laQueSeguia = { sessionId: 's3', porQue: { tipo: 'sigue', despuesDe: 'Día 2', fecha: '2026-12-23' } } as const;
+    expect(sesionALaVista({ ...base, registradas: null, laQueSeguia })).toEqual({ indice: 2, porQue: laQueSeguia.porQue });
+    // Con lo registrado a mano manda eso; y si esa sesión ya no está en el plan, no cuenta.
+    expect(sesionALaVista({ ...base, registradas: [hecha(3, HOY)], laQueSeguia })!.indice).toBe(0);
+    expect(sesionALaVista({ ...base, registradas: null, laQueSeguia: { ...laQueSeguia, sessionId: 'x' } })!.porQue.tipo).toBe('sin-historial');
   });
 
   test('con días, la de hoy; ya registrada, la próxima con su día', () => {
@@ -246,6 +260,17 @@ describe('las semanas del historial', () => {
     expect(w[10]!.sinRegistro).toBe(2);
     expect(w[11]!.sinRegistro).toBe(1);
     expect(w[9]!.sinRegistro).toBeNull();
+  });
+
+  test('lo registrado hoy no tapa lo que quedó sin registro otro día de la semana', () => {
+    const agenda = { desde: '2026-12-14', porDia: [1, 0, 1, 0, 1, 0, 0] };
+    const deEsta = (sesiones: readonly ReturnType<typeof s>[], a = agenda) => semanasEnBloques({ hoy: HOY, sesiones, agenda: a })[11]!.sinRegistro;
+    // Lunes y miércoles pasaron. Hizo la del lunes y la de hoy, viernes: falta la del miércoles.
+    expect(deEsta([s('2026-12-21'), s(HOY)])).toBe(1);
+    // Dos hoy: una es la de hoy y la otra, la que había quedado.
+    expect(deEsta([s('2026-12-21'), s(HOY), s(HOY)])).toBe(0);
+    // Hoy no tocaba ninguna: la que hizo hoy es una pendiente.
+    expect(deEsta([s('2026-12-21'), s(HOY)], { ...agenda, porDia: [1, 0, 1, 0, 0, 0, 0] })).toBe(0);
   });
 
   test('se filtra la lista por la semana elegida', () => {
