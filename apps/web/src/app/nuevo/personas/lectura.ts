@@ -58,7 +58,7 @@ const QUE_ES: Readonly<Record<TipoDePendiente, Que>> = {
 const ES_LA_ACORDADA: ReadonlySet<Que> = new Set(['vencida', 'proxima', 'sin-fecha']);
 /** En qué orden van: primero lo que ya esperó, por lo que esperó; después lo que viene, por lo que falta; y al final lo que no tiene día. */
 const PUESTO: Readonly<Record<Que, number>> = { vencida: 0, 'sin-aplicar': 0, proxima: 1, 'sin-fecha': 2, borrador: 3, 'sin-plan': 4, 'sin-acordar': 5, formulario: 6, toma: 7 };
-const comparar = (a: Pendiente, b: Pendiente): number => PUESTO[a.que] - PUESTO[b.que] || (b.dias ?? -9999) - (a.dias ?? -9999) || AREAS.indexOf(a.area) - AREAS.indexOf(b.area);
+export const comparar = (a: Pendiente, b: Pendiente): number => PUESTO[a.que] - PUESTO[b.que] || (b.dias ?? -9999) - (a.dias ?? -9999) || AREAS.indexOf(a.area) - AREAS.indexOf(b.area);
 
 /** Los atajos de arriba de la lista: qué tiene cada persona, en grupos. */
 export const GRUPOS = ['vencida', 'proxima', 'sin-aplicar', 'a-medias', 'sin-responder', 'sin-plan', 'sin-fecha', 'nada'] as const;
@@ -169,7 +169,7 @@ export function hilosDeLaLista(hilos: readonly Hilo[], area: Area | null): reado
 }
 
 const DIA = 86_400_000;
-const masDias = (dia: string, n: number): string => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA).toISOString().slice(0, 10);
+export const masDias = (dia: string, n: number): string => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA).toISOString().slice(0, 10);
 const lunesDe = (dia: string): string => masDias(dia, -((new Date(`${dia}T00:00:00Z`).getUTCDay() + 6) % 7));
 /** Hasta dónde llega el eje para cada lado, como mucho. Lo que queda afuera se marca en el borde. */
 const PARA_ATRAS = 35;

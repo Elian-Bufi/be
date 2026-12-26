@@ -13,8 +13,6 @@ import { COPY_CARTERA, COPY_VINCULO, fechaCivil } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Enlace } from '../../../components/enlace';
-import { Icono } from '../../../components/icono';
 import { useNombres } from '../../../lib/nombres-ocultos';
 import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
@@ -22,7 +20,7 @@ import { armarElDirectorio } from '../../pro/directorio';
 import { useLoPendienteDeTodas, useLosVinculos } from '../datos/personas';
 import { useLosSeguimientos } from '../datos/seguimientos';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
+import { InvitarAAlguien } from '../marco/invitar';
 import { Falla } from '../piezas/falla';
 import { NoEsta } from '../piezas/no-esta';
 import { useAlVolver } from '../piezas/usar-al-volver';
@@ -34,8 +32,6 @@ import { Vistazo } from './vistazo';
 import './personas.css';
 
 const EN_LA_DIRECCION: EnLaDireccion<Filtros> = { parametro: 'persona', leer: leerFiltros, href: hrefDePersonas };
-/** Dónde se invita a alguien y se pide un vínculo, mientras esas ventanas no se pasen a la versión nueva. */
-const PARA_INVITAR = '/pro';
 /** La zona de BE, hasta que la diga la lectura. */
 const ZONA = 'America/Argentina/Buenos_Aires';
 
@@ -84,14 +80,7 @@ function LasPersonas({ token, identidadId, sesionPerdida, parametros }: { token:
   const enLaLista = lista.findIndex((p) => p.identityId === abierto);
   const lugar = enLaLista < 0 ? null : { antes: lista[enLaLista - 1]?.identityId ?? null, despues: lista[enLaLista + 1]?.identityId ?? null, dice: `${enLaLista + 1} de ${lista.length}` };
 
-  const invitar = (
-    <Enlace href={PARA_INVITAR} className="be-boton">
-      <Icono nombre="mas" tamano={18} />
-      Invitar a alguien
-      <Icono nombre="abrir" tamano={15} />
-      <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-    </Enlace>
-  );
+  const invitar = <InvitarAAlguien />;
   if (vinculos.lectura.tipo === 'falla') {
     return (
       <>
