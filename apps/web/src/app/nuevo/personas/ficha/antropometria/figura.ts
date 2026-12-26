@@ -2,7 +2,7 @@
  * Dónde va cada medida en la figura de BE y cómo se acomodan sus rótulos, sin React (`test/nuevo-antropo-medidas.test.mjs`).
  *
  * El maniquí y sus sitios son los de la lámina (`figura-de-lamina.ts`, en el dominio): los calibró Dirección a mano y acá no se corrige
- * ninguno. La figura **ubica** cada medida: es la misma para todas las personas y no cambia de forma con sus números.
+ * ninguno. La figura **ubica** cada medida: hay una de hombre y una de mujer, se elige cuál ver y ninguna cambia de forma con los números de la persona.
  * - Los rótulos van a los costados, a la altura de su sitio, y se corren lo justo para no pisarse. La línea sale del borde del anillo
  *   (o del punto) y llega a su rótulo.
  * - El brazo, el muslo y la pantorrilla se midieron de un solo lado: están a la izquierda de quien mira, y sus rótulos también. Los

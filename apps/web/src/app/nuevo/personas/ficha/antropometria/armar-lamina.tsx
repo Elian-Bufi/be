@@ -295,7 +295,7 @@ function Notas({ hoja, varias }: { hoja: HojaArmada; varias: boolean }) {
           )}
         </p>
       ))}
-      <p className="be-nota">{varias ? C.laminaExplicacionDeResta : C.explicacionDeFigura.replace(' Elegí la que prefieras ver: no cambia ningún dato.', ' Es la misma para todas las personas.')}</p>
+      <p className="be-nota">{varias ? C.laminaExplicacionDeResta : C.explicacionDeFigura}</p>
     </div>
   );
 }

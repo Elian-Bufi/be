@@ -204,7 +204,7 @@ export function DondeSeMide({ leido, renglon: r, antes, unidad, alCerrar }: { le
       <div className="be-tomanueva__donde-grande">
         <Figura sexo={leido.figura} renglones={[r]} hechas={nada} activa={r.clave} />
         {antes ? <p className="be-nota">{laPasada(antes, unidad, hoy)}</p> : null}
-        <p className="be-nota">La figura es la misma para todas las personas: dice dónde se mide.</p>
+        <p className="be-nota">La figura no cambia con las medidas: dice dónde se mide.</p>
       </div>
     </Ventana>
   );

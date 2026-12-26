@@ -14,7 +14,7 @@ import { conVariables } from '../../../piezas/variables';
 import { conRotulos, mitades } from './figura';
 import { conUnidad, enPalabras, enSuFamilia, laResta, type Par } from './lectura';
 
-export const LA_FIGURA_ES = 'La figura es la misma para todas las personas: dice dónde se midió, no cómo es el cuerpo de nadie.';
+export const LA_FIGURA_ES = 'La figura no cambia con las medidas: dice dónde se midió, no cómo es el cuerpo de nadie.';
 
 export interface EnLaFigura {
   readonly clave: string;
