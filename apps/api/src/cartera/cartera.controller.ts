@@ -1,15 +1,16 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { DominioDeCarteraSchema, DominioDeLaColaSchema, esFechaCivil, MotivoDeLaColaSchema, TipoDePendienteSchema, type CarteraResponse, type ColaDeRevisionesResponse } from '@be/domain';
+import { DominioDeCarteraSchema, DominioDeLaColaSchema, esFechaCivil, MotivoDeLaColaSchema, TipoDePendienteSchema, type CarteraResponse, type ColaDeRevisionesResponse, type SeguimientosResponse } from '@be/domain';
 import { PdpService } from '../autorizacion/pdp.service';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { errores } from '../http/errores';
-import { LIMITE_MAXIMO, LIMITE_POR_DEFECTO } from '../http/paginacion';
+import { leerConsultaDeLista, LIMITE_MAXIMO, LIMITE_POR_DEFECTO } from '../http/paginacion';
 import { LimitadorService } from '../plataforma/limitador.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProcesoService } from '../proceso/proceso.service';
 import { actorDe, SesionGuard, type SolicitudAutenticada } from '../sesion/sesion.guard';
 import { leerCartera, type ConsultaDeCartera } from './lectura-cartera';
 import { leerColaDeRevisiones, type ConsultaDeLaCola } from './lectura-cola-de-revisiones';
+import { leerSeguimientos } from './lectura-seguimientos';
 
 /**
  * API-CAR-01 — Cartera del profesional (PF-07, propuesta del 2026-09-30; antes API-DSH-04, DL-116).
@@ -48,6 +49,20 @@ export class CarteraController {
     const actor = actorDe(req);
     this.limitador.consumir('consultaProtegida', null, actor.identidadId);
     return leerColaDeRevisiones(this.prisma, this.pdp, this.procesos, actor.identidadId, contextoDe(req), consulta);
+  }
+
+  /**
+   * API-CAR-02 — Cómo viene cada persona, de un vistazo (DL-252): una fila por persona y área, tenga o no algo pendiente. Como
+   * la cartera: `SesionGuard` autentica, el PDP decide por persona dentro de la lectura y comparte el límite de las lecturas
+   * protegidas. La página es de personas.
+   */
+  @Get('me/follow-ups')
+  @UseGuards(SesionGuard)
+  async consultarSeguimientos(@Query() query: Record<string, unknown>, @Req() req: SolicitudAutenticada & SolicitudConContexto): Promise<SeguimientosResponse> {
+    const consulta = leerConsultaDeLista<never>(query, {} as Readonly<Record<never, readonly string[]>>);
+    const actor = actorDe(req);
+    this.limitador.consumir('consultaProtegida', null, actor.identidadId);
+    return leerSeguimientos(this.prisma, this.pdp, this.procesos, actor.identidadId, contextoDe(req), consulta);
   }
 }
 

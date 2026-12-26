@@ -151,6 +151,7 @@ import {
   VinculoResponseSchema,
 } from './contratos-vinculo';
 import { CarteraResponseSchema } from './contratos-cartera';
+import { SeguimientosResponseSchema } from './contratos-seguimientos';
 import { ColaDeRevisionesResponseSchema } from './contratos-cola-de-revisiones';
 import { DescarteDeBorradorResponseSchema } from './contratos-descarte-de-borrador';
 import { EstimacionDeLasOpcionesResponseSchema } from './contratos-totales-del-plan';
@@ -205,6 +206,12 @@ import {
   PrescripcionHabitualResponseSchema,
   RepartoHabitualResponseSchema,
 } from './contratos-habituales';
+import {
+  FavoritasDeEntrenamientoResponseSchema,
+  FavoritasDeNutricionResponseSchema,
+  MarcaDeFavoritaResponseSchema,
+  MarcaDePlantillaDeBeFavoritaResponseSchema,
+} from './contratos-favoritas';
 import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
@@ -1164,6 +1171,19 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: CarteraResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'] },
     fuente: 'docs/propuestas/PF-07_vista-de-cartera.md (propuesta) · REG-06-145/150 · B10-08 §8.4 · 10-B04:1171-1176 · DL-107 · ID propio de BE desde DL-116 (antes API-DSH-04, que en el 09 es la línea temporal)',
+  },
+  {
+    id: 'API-CAR-02',
+    metodo: 'get',
+    ruta: '/me/follow-ups',
+    resumen:
+      'Cómo viene cada persona, de un vistazo: una fila por persona con vínculo vigente y por área que el PDP permite, tenga o no algo pendiente, con el último registro, la fecha de la revisión acordada que sigue en pie y desde cuándo está la versión vigente del plan. En Antropometría, que no abre seguimiento, los dos últimos son siempre null. Las páginas son de personas: limit las cuenta y todas las áreas de una viajan juntas; partialView habla de las personas de esa página. Sin conteos ni juicios.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [LIMIT, CURSOR],
+    exitos: [{ status: 200, schema: SeguimientosResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'] },
+    fuente: 'ID propio de BE (familia CAR) · DEUDA_LEGAJO DL-252 · REG-06-146/150 · B10-08 §8.4 · DL-088 punto 18',
   },
   // ─── WP-TABLERO-ALTA-GAMA · TB-14: la cola de revisiones (09v11 §14; DL-163 D-6) ────────────────
   {
@@ -3151,6 +3171,83 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 201, schema: UnoRMGuardadoResponseSchema }],
     errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
     fuente: 'ID propio de BE (familia RMX) · DEUDA_LEGAJO DL-198 · WP-EDITOR-ENTRENAMIENTO-TANDA-2 ET2-01 a ET2-04',
+  },
+  // ─── FAV: las favoritas del profesional (DL-251). Familia propia de BE ──────────────────────────────────────────────
+  {
+    id: 'API-FAV-01',
+    metodo: 'get',
+    ruta: '/nutrition/favorites',
+    resumen:
+      'Mis favoritas de Nutrición: los identificadores de las recetas (propias y del Recetario de BE) y de las plantillas que marqué con la estrella, con la última marcada primero; hasta 500 de cada clase, sin paginar. Una archivada o dada de baja conserva su marca. Solo un profesional de Nutrición verificado y habilitado.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: FavoritasDeNutricionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
+  },
+  {
+    id: 'API-FAV-02',
+    metodo: 'patch',
+    ruta: '/nutrition/favorites/recipes/{recipeId}',
+    resumen:
+      'Marcar o quitar una receta favorita, propia o del Recetario de BE: la misma operación, idempotente por naturaleza. Ajena o inexistente: 404, sin distinguir. Quitar se puede siempre, y quitar una no marcada responde 200 igual. Hasta 500 de esta clase: la siguiente responde 422 TOO_MANY_FAVORITES.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarHabitualRequestSchema,
+    exitos: [{ status: 200, schema: MarcaDeFavoritaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['TOO_MANY_FAVORITES'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
+  },
+  {
+    id: 'API-FAV-03',
+    metodo: 'patch',
+    ruta: '/nutrition/favorites/meal-templates/{templateId}',
+    resumen:
+      'Marcar o quitar una plantilla propia de Nutrición como favorita: la misma operación, idempotente por naturaleza. Ajena o inexistente: 404, sin distinguir. Quitar se puede siempre, y quitar una no marcada responde 200 igual. Hasta 500 de esta clase: la siguiente responde 422 TOO_MANY_FAVORITES.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarHabitualRequestSchema,
+    exitos: [{ status: 200, schema: MarcaDeFavoritaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['TOO_MANY_FAVORITES'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
+  },
+  {
+    id: 'API-FAV-04',
+    metodo: 'get',
+    ruta: '/training/favorites',
+    resumen:
+      'Mis favoritas de Entrenamiento: los identificadores de las plantillas propias y las claves de las Plantillas de BE que marqué con la estrella, con la última marcada primero; hasta 500 de cada clase, sin paginar. Una archivada o retirada conserva su marca. Solo un profesional de Entrenamiento verificado y habilitado.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: FavoritasDeEntrenamientoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
+  },
+  {
+    id: 'API-FAV-05',
+    metodo: 'patch',
+    ruta: '/training/favorites/templates/{templateId}',
+    resumen:
+      'Marcar o quitar una plantilla propia de Entrenamiento como favorita: la misma operación, idempotente por naturaleza. Ajena o inexistente: 404, sin distinguir. Quitar se puede siempre, y quitar una no marcada responde 200 igual. Hasta 500 de esta clase: la siguiente responde 422 TOO_MANY_FAVORITES.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarHabitualRequestSchema,
+    exitos: [{ status: 200, schema: MarcaDeFavoritaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['TOO_MANY_FAVORITES'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
+  },
+  {
+    id: 'API-FAV-06',
+    metodo: 'patch',
+    ruta: '/training/favorites/base-templates/{key}',
+    resumen:
+      'Marcar o quitar una Plantilla de BE como favorita, por su clave: la misma operación, idempotente por naturaleza. Se marca una que se ofrece; una retirada o inexistente responde 404, sin distinguir. Quitar se puede siempre, y quitar una no marcada responde 200 igual. Hasta 500 de esta clase: la siguiente responde 422 TOO_MANY_FAVORITES.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarHabitualRequestSchema,
+    exitos: [{ status: 200, schema: MarcaDePlantillaDeBeFavoritaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['TOO_MANY_FAVORITES'] },
+    fuente: 'ID propio de BE (familia FAV) · DEUDA_LEGAJO DL-251 · decisión de Dirección del 2026-12-24',
   },
   // ─── WP-EDITOR-ENTRENAMIENTO-TANDA-3 · TPB: las Plantillas de BE (DL-199). Familia propia de BE ─────────────────────
   {
@@ -6365,6 +6462,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-GRAFICOS (DL-174): qué enfoque rige para la persona y sus planes.
   'API-GRF-05',
   'API-CAR-01',
+  'API-CAR-02',
   'API-ANT-03',
   'API-ANT-06',
   'API-ANT-06-PROPIA',
@@ -6471,7 +6569,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

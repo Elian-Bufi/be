@@ -12423,3 +12423,67 @@ compartido antes vuelve a valer: nunca lo retiró, y vuelve a verse en «Quién 
 
 **Cómo apareció.** Al recorrer la app nueva contra una API local, el 2026-12-25, con una persona a la que un profesional le
 sumó dos áreas. **Pruebas:** TEST-TAG-037 (dominio) y TEST-CMP-028 (API y PostgreSQL), que sin el arreglo fallan.
+
+## DL-251 — Las favoritas del profesional se guardan en su cuenta
+
+**Prioridad:** media (hoy la estrella vive en un navegador y se pierde al cambiar de computadora) · DL-109 · DL-119 · DL-182 ·
+DL-199 · familia propia FAV (API-FAV-01 a 06) · `packages/domain/src/contratos-favoritas.ts` · **Estado:** implementada, con
+sus pruebas · **Vuelve:** si se pide compartir favoritas entre profesionales de una misma institución, o una favorita que se
+ordene a mano.
+
+**La decisión.** Dirección la tomó el 2026-12-24: «Guardar tus favoritas en BE y no en el navegador: sí». La versión nueva
+del espacio profesional ya deja marcar con una estrella las recetas y las plantillas, propias y de BE; esto le da un lugar en
+la cuenta. El 09 no tiene estas operaciones.
+
+**Qué guarda.** Una fila por profesional y cosa marcada, en cuatro tablas (`receta_favorita`,
+`plantilla_nutricional_favorita`, `plantilla_de_entrenamiento_favorita` y `plantilla_de_be_favorita`), con el mismo estado
+que «Mis habituales» (DL-109): quitar no borra la fila, y volver a marcar la reactiva. Cada cambio deja su evento. **Nada de
+esto es de una persona:** se guarda qué receta o plantilla le gusta a un profesional.
+
+**Las reglas.**
+- Por la API viajan solo identificadores, con la última marcada primero. Los nombres y las fotos ya los tiene la pantalla.
+- Marcar y quitar es una sola operación, idempotente, con el mismo cuerpo que «Mis habituales» y sin Idempotency-Key.
+- Se marca lo que el profesional puede leer: una receta suya o del Recetario de BE, una plantilla suya o una Plantilla de BE
+  que se ofrece. Lo ajeno y lo inexistente son el mismo 404, y el intento queda auditado.
+- Lo que después se archiva o se retira **conserva su estrella**: si vuelve, vuelve marcado. Quitar se puede siempre.
+- Hasta 500 de cada clase. La siguiente responde 422 `TOO_MANY_FAVORITES`: la lista nunca se recorta sin decirlo.
+
+**Lo que conviene saber.** Lo que un profesional ya había marcado en su navegador no se trae solo: esa versión todavía no
+está en línea, así que no hay nada real que perder. Al cerrar su cuenta, sus favoritas quedan como sus habituales, sin nadie
+que las lea. La pantalla que hoy las lee del navegador se cambia en la rama de la web nueva; hasta entonces, estas
+operaciones no las usa nadie.
+
+**Pruebas:** TEST-FAV-001 a 008 (API y PostgreSQL: el orden, la repetición, el 404 neutral, lo retirado, el tope con marcas a
+la vez y los permisos) y TEST-FAV-010 a 012 (el contrato y el cliente).
+
+## DL-252 — Cómo viene cada persona, de un vistazo (API-CAR-02)
+
+**Prioridad:** media (la lista de Personas de la versión nueva no puede decir el último registro ni la próxima revisión de
+quien no tiene nada pendiente) · DL-107 · DL-163 D-6 · DL-088 punto 18 · familia CAR ·
+`packages/domain/src/contratos-seguimientos.ts` · **Estado:** implementada, con sus pruebas · **Vuelve:** si la lista tiene
+que ordenarse o filtrarse por estos datos en el servidor.
+
+**Qué falta hoy.** La cartera (API-CAR-01) y la cola (API-DSH-02) solo traen a quien tiene algo pendiente. De las demás, el
+profesional tendría que abrir una por una (API-DSH-03) para saber cuándo registraron algo o cuándo es la próxima revisión.
+
+**Qué da.** `GET /me/follow-ups`: una fila por persona y área que el PDP permite, con tres hechos y ninguna regla nueva:
+- el **último registro**, con la misma definición de la cartera y sin cota de período;
+- la **próxima revisión**: la acordada que sigue en pie, esté cerca o lejos. Si una revisión aplicada después la resolvió
+  (REG-06-150), no hay;
+- **desde cuándo está el plan:** la activación de la versión vigente, solo con el seguimiento abierto.
+
+Antropometría no abre seguimiento ni tiene plan (06 §8.9): los dos últimos van siempre en `null`.
+
+**Las reglas.** No hay conteos ni palabras que califiquen: sin registros es un `null`, no «inactivo». Un área denegada no
+aparece ni se explica; deja el aviso único de vista parcial (B10-08 §8.4). La página es de personas, y el PDP decide solo por
+las de esa página: por eso no hay un tope de personas, como el de 200 de la cartera. No suma tablas ni escribe nada fuera de
+las decisiones de acceso.
+
+**Lo que conviene saber.** `activePlan.nextReviewAt`, en API-DSH-03, sigue mostrando la fecha acordada aunque una revisión
+aplicada después la haya resuelto. No se cambió acá: la pantalla que muestre las dos cosas toma la de esta lectura.
+
+**De paso.** La lectura de la actividad y la de los seguimientos abiertos salieron de la cartera a dos piezas que comparten
+las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo mismo: lo fija
+`test/integration/cartera-por-conjuntos.int-spec.ts` contra su copia congelada.
+
+**Pruebas:** TEST-CAR-020 a 023 (API y PostgreSQL) y TEST-CAR-024 (el contrato y el cliente).

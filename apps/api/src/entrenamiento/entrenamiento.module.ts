@@ -13,6 +13,8 @@ import { EntrenamientoController } from './entrenamiento.controller';
 import { EvaluacionesDeEntrenamientoService } from './evaluaciones.service';
 import { FuerzaController } from './fuerza.controller';
 import { SeriesObservadasService } from './series-observadas.service';
+import { FavoritasDeEntrenamientoController } from './favoritas.controller';
+import { FavoritasDeEntrenamientoService } from './favoritas.service';
 import { HabitualesDeEntrenamientoController } from './habituales.controller';
 import { HabitualesDeEntrenamientoService } from './habituales.service';
 import { ImagenesDeEjercicioService } from './imagenes.service';
@@ -38,7 +40,7 @@ import { UnoRMService } from './uno-rm.service';
  */
 @Module({
   imports: [SesionModule, IntegracionesModule, MediosModule, InformeEnLaRevisionModule],
-  controllers: [EntrenamientoController, HabitualesDeEntrenamientoController, EntrenamientoPorSerieController, FuerzaController, NotasDeLaSesionController, EditorDeEntrenamientoTanda2Controller, PlantillasDeBeController],
+  controllers: [EntrenamientoController, HabitualesDeEntrenamientoController, FavoritasDeEntrenamientoController, EntrenamientoPorSerieController, FuerzaController, NotasDeLaSesionController, EditorDeEntrenamientoTanda2Controller, PlantillasDeBeController],
   providers: [
     EjecutorDeEntrenamiento,
     CatalogoDeEjerciciosService,
@@ -48,6 +50,8 @@ import { UnoRMService } from './uno-rm.service';
     // PLT (DL-182): la preparación de una plantilla, sin persona (API-TPL-06 a 14).
     PreparacionesDePlantillaService,
     HabitualesDeEntrenamientoService,
+    // DL-251: la estrella de sus plantillas y de las de BE (API-FAV-04 a 06).
+    FavoritasDeEntrenamientoService,
     EjecucionesDeEntrenamientoService,
     RevisionesDeEntrenamientoService,
     ImportacionDeEjerciciosService,
