@@ -341,20 +341,17 @@ test('TB-48 · «Validar plan» pasa a «Revisar el plan», y lo sin completar n
   }
 });
 
-test('TB-48 · «Guardar como plantilla» va con su texto, a la vista, y si no se puede dice por qué', () => {
+test('TB-48 · «Guardar como plantilla» va con su texto, a la vista, también con recetas en el plan', () => {
   // ED-12 (WP-EDITORES-PROFESIONAL): en la estación de Entrenamiento, el plan se guarda «como preset» desde el «⋯» de la
   // barra, con su tipo a elegir y el mismo motivo si no se puede; Nutrición conserva el botón hasta su estación (etapa 3).
   const estacion = leer('training/editor.tsx');
   assert.match(estacion, /\{ clave: 'plantilla', texto: `\$\{CE\.guardarComoPreset\}: \$\{CE\.elPlanComoPlantilla\}`, alElegir: \(\) => setGuardarPlantilla\(true\), noSePuede: antesHayQueCorregir \}/);
-  for (const [archivo, motivo] of [['nutrition/editor.tsx', 'sinPlantilla']]) {
-    const editor = leer(archivo);
-    assert.doesNotMatch(editor, /Más acciones de esta versión/, `${archivo}: ya no es un menú «⋯» sin texto`);
-    const boton = editor.slice(editor.indexOf('data-guardar-como-plantilla'), editor.indexOf('{COPY_PLANTILLAS.guardarComoPlantilla}') + 40);
-    assert.ok(boton.length > 40 && boton.includes('{COPY_PLANTILLAS.guardarComoPlantilla}'), `${archivo}: el botón lleva el texto`);
-    assert.ok(boton.includes(`aria-disabled={${motivo} ? true : undefined}`), `${archivo}: apagado sin perder el foco`);
-    assert.ok(boton.includes(`aria-describedby={${motivo} ? 'motivo-sin-plantilla' : undefined}`), `${archivo}: el motivo, para el lector`);
-    assert.ok(boton.includes(`onClick={() => (${motivo} ? setMensaje({ tipo: 'info', texto: ${motivo} }) : setGuardarPlantilla(true))}`), `${archivo}: al tocarlo apagado, el motivo`);
-  }
+  const editor = leer('nutrition/editor.tsx');
+  assert.doesNotMatch(editor, /Más acciones de esta versión/, 'ya no es un menú «⋯» sin texto');
+  const boton = editor.slice(editor.indexOf('data-guardar-como-plantilla'), editor.indexOf('{COPY_PLANTILLAS.guardarComoPlantilla}') + 40);
+  assert.ok(boton.length > 40 && boton.includes('{COPY_PLANTILLAS.guardarComoPlantilla}'), 'el botón lleva el texto');
+  // DL-258: una plantilla guarda las recetas, así que no hay motivo para apagarlo.
+  assert.ok(boton.includes('onClick={() => setGuardarPlantilla(true)}') && !boton.includes('aria-disabled'));
   assert.equal(d.COPY_PLANTILLAS.guardarComoPlantilla, 'Guardar como plantilla');
 });
 

@@ -321,6 +321,9 @@ model Identidad {
   habitosDeLaPersona       HabitosDeLaPersona[]    @relation("HabitosDeLaPersona")
   autorizacionesDeHabitos  AutorizacionDeHabitos[] @relation("AutorizacionDeHabitosDeLaPersona")
   destinatarioDeHabitos    DestinatarioDeHabitos[] @relation("DestinatarioDeHabitosDelProfesional")
+  // DL-261: el chequeo semanal, de quien lo enciende y de quien lo responde.
+  chequeosSemanalesPedidos ChequeoSemanal[] @relation("ChequeoSemanalDelProfesional")
+  chequeosSemanales        ChequeoSemanal[] @relation("ChequeoSemanalDeLaPersona")
   // DL-165, ronda 2.1 (D-17 nueva): los pedidos de acceso a los hábitos, de quien pide y de quien responde.
   pedidosDeAccesoHechos    PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoDelProfesional")
   pedidosDeAccesoRecibidos PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoALaPersona")
@@ -2346,6 +2349,12 @@ enum TipoDeEventoDeFormulario {
   PedidoDeAccesoAPlanReemplazado
   PedidoDeAccesoAPlanAceptado
   PedidoDeAccesoAPlanNoPorAhora
+  /// DL-261: el profesional enciende, cambia de día o apaga el chequeo semanal, y la persona lo responde o lo corrige.
+  ChequeoSemanalEncendido
+  ChequeoSemanalCambiado
+  ChequeoSemanalApagado
+  RespuestaDeChequeoRegistrada
+  RespuestaDeChequeoCorregida
 }
 
 /// DL-164 D-3: PENDIENTE mientras espera que la persona la confirme; después, cómo terminó. Sin retorno.
@@ -5951,4 +5960,72 @@ model ClasificacionDeReceta {
   autor  Identidad? @relation("ClasificacionDeRecetaDelAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("clasificacion_de_receta")
+}
+
+/// DL-261 · el chequeo semanal: encendido o apagado.
+enum EstadoDeChequeoSemanal {
+  ENCENDIDO
+  APAGADO
+}
+
+/// DL-261 · hambre, energía y descanso de la semana. No es un puntaje: ubica, no califica.
+enum NivelDelChequeoSemanal {
+  BAJO
+  MEDIO
+  ALTO
+}
+
+/// DL-261 · lo que más le costó en la semana.
+enum LoQueMasCostoEnLaSemana {
+  NADA
+  HORARIOS
+  COCINAR
+  FIN_DE_SEMANA
+  CANTIDADES
+  ENTRENAR
+}
+
+/// DL-261 — El chequeo semanal que un profesional enciende para una persona, con su día. Una fila por par, que se reescribe
+/// (como las favoritas, DL-251): la historia queda en `evento_de_formulario`. Las fechas las cuenta el dominio.
+model ChequeoSemanal {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String                 @map("profesional_id") @db.Uuid
+  asesoradoId            String                 @map("asesorado_id") @db.Uuid
+  estado                 EstadoDeChequeoSemanal
+  /// 1 es lunes y 7, domingo.
+  dia                    Int
+  /// Desde qué fecha pregunta con ese día: al encenderlo o al cambiarlo.
+  desde                  DateTime               @db.Date
+  momentoDeRegistro      DateTime               @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime               @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad                    @relation("ChequeoSemanalDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  asesorado   Identidad                    @relation("ChequeoSemanalDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  respuestas  RespuestaDeChequeoSemanal[]
+
+  @@unique([profesionalId, asesoradoId])
+  @@index([asesoradoId, estado])
+  @@map("chequeo_semanal")
+}
+
+/// DL-261 — Lo que la persona contó de su semana, para un profesional. De solo agregar: corregir es una versión nueva de la
+/// misma fecha. Un envío que le llega a dos profesionales deja una fila para cada uno, con el mismo `envioId`.
+model RespuestaDeChequeoSemanal {
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chequeoId         String                  @map("chequeo_id") @db.Uuid
+  envioId           String                  @map("envio_id") @db.Uuid
+  fecha             DateTime                @db.Date
+  version           Int
+  hambre            NivelDelChequeoSemanal
+  energia           NivelDelChequeoSemanal
+  descanso          NivelDelChequeoSemanal
+  loQueMasCosto     LoQueMasCostoEnLaSemana @map("lo_que_mas_costo")
+  mensaje           String?
+  procedencia       Json
+  momentoDeRegistro DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  chequeo ChequeoSemanal @relation(fields: [chequeoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([chequeoId, fecha, version])
+  @@map("respuesta_de_chequeo_semanal")
 }

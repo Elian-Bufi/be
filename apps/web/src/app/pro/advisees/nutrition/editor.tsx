@@ -67,6 +67,7 @@ import {
   type VersionDePlan,
   type EstimacionDeLasOpcionesResponse,
   RECORRIDO_DEL_EDITOR_DE_NUTRICION,
+  loQueEvitaSegunElFormulario,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -125,6 +126,8 @@ import { TiraDelObjetivo } from '../seguimiento/tira-del-objetivo';
 import { CuadroDeLaOpcion } from './cuadro-de-la-opcion';
 import { gramosDelObjetivo, macrosEnProporcion, origenBreve } from './planificacion';
 import { ContextoDeLosAlimentos, datosDelAlimento, type DatosDelAlimento } from './alimentos-del-catalogo';
+import { avisosDelPlan, type LecturaDeLoQueEvita } from './avisos-del-plan';
+import { ContextoDeLoQueEvita, ParaEvitar } from './lo-que-evita';
 import { COPY_RANGOS_INDICADOS } from './rangos-indicados';
 import { CuadroDelRangoIndicado, rangoIndicadoDe, RangosIndicados, sePuedeIndicar, useRangosIndicados, type DiaParaLosRangos } from './rangos-indicados-del-plan';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
@@ -154,16 +157,7 @@ const MAXIMO_DE_DIAS_TIPO = 7;
  * mismo criterio que «Antes de activar».
  */
 export function aEntrada(v: VersionDePlan): Estructura {
-  return estructuraNutricionalComoEntrada(v).dayTypes.map((d, i) => ({
-    ...d,
-    meals: d.meals.map((m, j) => ({
-      ...m,
-      options: m.options.map((o, k) => {
-        const receta = v.dayTypes[i]?.meals[j]?.options[k]?.recipe;
-        return receta ? { ...o, recipeVersionId: receta.recipeVersionId } : o;
-      }),
-    })),
-  }));
+  return estructuraNutricionalComoEntrada(v).dayTypes;
 }
 
 /** ED-61: lo que quedó guardado en una versión, en la forma en que se compara con lo que mandó esta pantalla. */
@@ -304,6 +298,19 @@ export function EditorDeBorrador({
   const [nombres, setNombres] = useState<Record<string, string>>({});
   // DL-119: la receta de cada opción de receta, por la versión que cita.
   const [recetas, setRecetas] = useState<Record<string, RecetaDelEditor>>({});
+  // DL-259: lo que la persona declaró que tiene que evitar (API-CTX-01), una vez al abrir el editor. Si no se lee, se dice:
+  // el silencio se confundiría con «no hay nada».
+  const [evita, setEvita] = useState<LecturaDeLoQueEvita>({ estado: 'leyendo' });
+  const [vueltaDeLoQueEvita, setVueltaDeLoQueEvita] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    void api.respuestasDelContexto(token, asesoradoId).then((r) => {
+      if (vivo) setEvita(r.ok ? { estado: 'lista', evita: loQueEvitaSegunElFormulario(r.datos.data.forms) } : { estado: 'falla' });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [token, asesoradoId, vueltaDeLoQueEvita]);
   const [eligiendoReceta, setEligiendoReceta] = useState<{ readonly i: number; readonly j: number } | null>(null);
   const [escritoSinGuardar, setSucio] = useState(false);
   // EDC-12 y SAN-05 (DL-193): «Usarla ahora» pide pasar al objetivo vigente; hasta que el borrador lo cite, hay algo por
@@ -1121,6 +1128,9 @@ export function EditorDeBorrador({
     ...loQueNoDejaGuardarElPlan(estructura).map((p) => conSuLugar(p, PROBLEMA[p.code] ?? 'revisá este elemento')),
     ...(revision?.estado === 'lista' ? revision.problemas.map((p) => conSuLugar(p, PROBLEMA[p.code] ?? 'revisá este elemento')) : []),
   ];
+  // DL-259: los alimentos del plan que coinciden con lo que tiene que evitar.
+  const loQueEvita = evita.estado === 'lista' ? (evita.evita ?? []) : [];
+  const paraEvitar = avisosDelPlan(estructura, (id) => nombres[id], (id) => alimentos.get(id)?.grupo ?? null, loQueEvita);
   // TB-48: lo que queda sin completar no impide nada; se dice aparte, cada cosa con su lugar.
   const sinCompletarAlActivar = confirmar ? loQueQuedaSinCompletarEnNutricion(estructura).map((p) => conSuLugar(p, TEXTO_DE_LO_INCOMPLETO[p.code] ?? 'revisá este elemento')) : [];
   // Lo que va a ver la persona: cada día tipo, con sus comidas.
@@ -1139,12 +1149,11 @@ export function EditorDeBorrador({
   // Pedido del 2026-12-10: «El día va de X a Y kcal según lo que elija», junto a la tira del objetivo; solo con dato.
   const rangoDelDiaJuntoAlObjetivo = rangos && rangos.comidas.length > 0 && rangos.dia.energyKcal.tipo === 'rango' ? rangoDelDiaEnPalabras(rangos.dia.energyKcal) : null;
 
-  // Una plantilla no guarda recetas (DL-119): con una opción de receta, «Guardar como plantilla» dice por qué no.
-  const sinPlantilla = estructura.some((d) => tieneRecetas(d.meals)) ? COPY_RECETAS.recetaEnPlantilla : null;
 
   return (
     // DL-180: las filas de los alimentos leen de acá su grupo (el ícono) y si se retiraron (la marca).
     <ContextoDeLosAlimentos.Provider value={alimentos}>
+    <ContextoDeLoQueEvita.Provider value={loQueEvita}>
     <section className="seccion editor-del-plan" aria-labelledby="titulo-borrador">
       {/* DL-180, segundo tramo: la sesión venció mientras se cargaba la imagen de una receta recién creada en el plan. */}
       <AvisoDeLaImagenSinCargar alReintentar={(id) => antesDeSalir(() => router.push(`/pro/recipes?receta=${encodeURIComponent(id)}`))} />
@@ -1197,18 +1206,11 @@ export function EditorDeBorrador({
             type="button"
             className="boton boton--quieto"
             data-guardar-como-plantilla
-            aria-disabled={sinPlantilla ? true : undefined}
-            aria-describedby={sinPlantilla ? 'motivo-sin-plantilla' : undefined}
-            onClick={() => (sinPlantilla ? setMensaje({ tipo: 'info', texto: sinPlantilla }) : setGuardarPlantilla(true))}
+            onClick={() => setGuardarPlantilla(true)}
           >
             <Icono nombre="plantillas" tamano={18} />
             {COPY_PLANTILLAS.guardarComoPlantilla}
           </button>
-          {sinPlantilla ? (
-            <span id="motivo-sin-plantilla" className="visualmente-oculto">
-              {sinPlantilla}
-            </span>
-          ) : null}
           {/* ED-07 (DJ-6): «Revisar y activar…», la única entrada a activar, fija y llena (el único botón lleno de la
               barra). Abre «Antes de activar» siempre, también con algo por corregir o sin guardar, y no cambia de nombre
               ni de lugar mientras se escribe. */}
@@ -1309,6 +1311,16 @@ export function EditorDeBorrador({
           ) : null}
         </Aviso>
       ) : null}
+
+      <ParaEvitar
+        lectura={evita}
+        avisos={paraEvitar}
+        alIr={(path) => irAlProblema({ path, code: 'PARA_EVITAR' })}
+        onReintentar={() => {
+          setEvita({ estado: 'leyendo' });
+          setVueltaDeLoQueEvita((n) => n + 1);
+        }}
+      />
 
       <div className="editor-de-nutricion__zonas">
       <div className="editor-de-nutricion__principal">
@@ -1861,6 +1873,7 @@ export function EditorDeBorrador({
         conflicto={conflicto}
         cambios={confirmar && (vigente?.plan || !version.predecessorPlanId) ? compararNutricion(vigente?.plan ? aEntrada(vigente.plan) : [], estructura) : null}
         loQueVe={loQueVeLaPersona}
+        paraEvitar={confirmar ? <ParaEvitar lectura={evita} avisos={paraEvitar} alIr={(path) => irDesdeElCuadro({ path, code: 'PARA_EVITAR' })()} /> : null}
         eligioCuando={fechaQueResulta(cuando, hoyEn()) !== undefined}
         activando={activando}
         error={falloDeActivacion}
@@ -1900,6 +1913,7 @@ export function EditorDeBorrador({
         onDescartar={() => void descartarLaVersion()}
       />
     </section>
+    </ContextoDeLoQueEvita.Provider>
     </ContextoDeLosAlimentos.Provider>
   );
 }

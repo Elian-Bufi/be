@@ -4114,8 +4114,9 @@ desmarcá las que no necesites».
 ## DL-132 — «Guardar como plantilla» con opciones de receta: dos respuestas distintas para la misma acción
 
 **Prioridad:** baja · **Documento:** DL-119, lo implementado («Las plantillas y las comidas habituales no la aceptan
-(422)») · DL-108 (plantillas del profesional) · **Estado:** ABIERTA; encontrada el 2026-10-12, al
-recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). No se cambió nada: es el comportamiento de `main`
+(422)») · DL-108 (plantillas del profesional) · **Estado:** RESUELTA; encontrada el 2026-10-12, al
+recomponer «Plan» (WP-ESCRITORIO-AREAS, parte 5). **Resuelta por DL-258** (2026-12-26): las plantillas guardan la receta en los
+dos lugares. Lo que sigue describe lo de antes
 
 **Qué pasa.** «Guardar como plantilla» está en dos lugares de Nutrición y responde distinto cuando el plan tiene una
 opción que nació de una receta:
@@ -12492,7 +12493,8 @@ las dos operaciones, para que no haya dos definiciones. La cartera devuelve lo m
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-25: las revisiones vuelven a verse en la app nueva, con los gráficos de
 la persona y lo que el profesional leyó en ellos) · DL-236 · DL-237 · DL-240 · RN-INF-04 ·
-`apps/api/src/informe/lectura-del-informe.ts` · **Estado:** implementada en `nuevo/app`, con su prueba; no está en main ·
+`apps/api/src/informe/lectura-del-informe.ts` · **Estado:** implementada en la API, con sus pruebas. La pantalla que los
+muestra está en la app nueva (`nuevo/app`); la versión de la tesis no cambia ·
 **Vuelve:** si la persona tiene que ver sus gráficos calculados de nuevo con lo de hoy.
 
 **Qué faltaba.** DL-240 guarda con cada informe los gráficos como los miró el profesional, y API-INF-06 se los devuelve a él.
@@ -12541,3 +12543,109 @@ tabla ni operación.
 cualquier profesional de Entrenamiento.
 
 **Pruebas:** `test/integration/catalogo-visual.int-spec.ts` (la curada y la de otro profesional, con el vínculo y sin él).
+
+## DL-258 — Una plantilla de comidas guarda la receta de cada opción
+
+**Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
+plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; decidida por
+Dirección el 2026-12-24 («La semana de BE») y pedida el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plantilla no guardaba recetas. El editor lo impedía, y desde un plan activo entraban como ingredientes
+sueltos, sin el nombre, los pasos ni la foto.
+
+**Qué se hace.** Una opción de la plantilla puede citar una versión de una receta propia o del Recetario de BE, con la misma
+regla que el plan. En la base queda la cita, sin una copia de los ingredientes. Al leerla, BE devuelve los alimentos de una
+porción. Al aplicarla, el plan arma la opción como cualquier opción de receta, así que la persona ve la receta y su foto.
+
+- **Sin copiar las cantidades:** la receta va con su porción de siempre. Lo que se le había cambiado era para esa persona (DL-228)
+  y no viaja, tampoco un alimento sumado ni una nota.
+- **Copiándolas:** viaja como estaba, adaptada, y sigue citando la receta.
+- **La versión es la citada.** Si después se edita la receta, la plantilla no cambia sola, igual que un plan.
+- **Clientes anteriores:** el nombre de la receta (`recipes`) sale solo para quien declara `plan-template-recipes-1`. A los demás
+  les llegan los mismos alimentos.
+
+**La base no cambia:** la estructura de la plantilla ya se guardaba como contenido. **No alcanza** a las comidas habituales, que
+siguen sin recetas y lo dicen.
+
+**Pruebas:** `plantillas-nutricionales.int-spec.ts` (guardar, leer, aplicar, ida y vuelta, receta ajena) y
+`plantillas-de-plan.test.ts`.
+
+## DL-259 — Lo que la persona tiene que evitar se compara con los alimentos del plan
+
+**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; pedida
+por Dirección el 2026-12-26 («los agujeros hay que taparlos», «¿agregamos alergias?»)
+
+**Qué pasaba.** «Cómo comés hoy» pregunta por alergias e intolerancias y le promete a la persona que «un alimento con alergia nunca
+entra en tu plan». La respuesta se veía en el contexto, pero BE no la comparaba con nada.
+
+**Qué se hace.** El editor de comidas lee esas respuestas y compara lo declarado con el nombre de cada alimento. Avisa en la fila,
+en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de activar», con un botón que lleva a cada lugar.
+
+- **Diez grupos:** gluten (TACC), leche, lactosa, huevo, maní, frutos secos, soja, pescado, mariscos y sésamo. Lo demás («kiwi») se busca
+  por la palabra que escribió la persona.
+- **Dos grados:** «Tiene», si el nombre lo dice, y «Puede tener», si se suele hacer con eso o depende de la etiqueta.
+- **Avisa, no aprueba ni bloquea.** Ningún texto dice que un alimento sea apto, y siempre se aclara que BE no mira la etiqueta. Decide
+  el profesional.
+- **No calla.** Si lo escrito no es de ningún grupo, si no dijo a qué, si no respondió o si no se pudo leer, lo dice.
+- **Reemplaza a CTX-D02 solo en este punto:** el editor de comidas lee las respuestas al abrirse, aunque el contexto esté cerrado, como
+  ya hacía el de entrenamiento con las zonas a cuidar. La lectura es la misma API-CTX-01, con su permiso y su registro.
+
+**La base y la API no cambian.** **Queda pendiente:** la app de la persona, la web nueva, las comidas habituales y que la alergia se
+elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
+
+## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
+
+**Prioridad:** media · **Documento:** DL-131 (F-05, «vienen todas marcadas»; reemplaza ese punto solo en este formulario) · DL-164 · DL-165 ·
+DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** escrita y probada en una rama aparte; decidida por Dirección el 2026-12-26
+
+**Qué pasaba.** El primer formulario de Nutrición tenía 35 preguntas fijas (36 con la del embarazo) y hasta 14 más según lo que se
+respondiera. Es lo primero que la persona hace en BE.
+
+**Qué se hace.** «Pedir información» ofrece «Para empezar» (18 fijas, hasta 5 más), «Para afinar» (17 fijas, hasta 9 más) y «Todas». La
+primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
+
+- **Todo lo crítico va en «Para empezar»:** alergias, intolerancias, condiciones, medicación, conducta alimentaria, peso reciente y
+  objetivo. El embarazo o la lactancia sigue como estaba: lo suma el profesional.
+- **No se borra ninguna pregunta ni hay una versión nueva** del formulario. Cambia solo cuáles vienen marcadas; el profesional suma o
+  saca las que quiera, como siempre.
+- **Las dos respuestas se leen juntas.** Cada lectura busca la respuesta más nueva de cada pregunta, así que un segundo pedido que no
+  pregunta por alergias no tapa las del primero. Se corrigió ese punto en DL-259.
+- **«Completarlo ahora con la persona» no cambia:** se carga en la charla, con lo crítico primero y el resto plegado.
+
+**La base y la API no cambian.** **Queda pendiente:** la web nueva, con la misma lista del dominio.
+
+**Pruebas:** `primer-pedido.test.ts`, `lo-que-la-persona-evita.test.ts` y `apps/web/test/pedir-y-vincular.test.mjs`.
+
+## DL-261 — El chequeo semanal: cuatro toques, una vez por semana
+
+**Prioridad:** media · **Documento:** DL-164 y DL-165 (los formularios de inicio) · DL-209 (el registro diario) · 08 §11 y §14.1 · REG-06-209 ·
+**Estado:** escrito y probado en una rama aparte; decidido por Dirección el 2026-12-26
+
+**Qué pasaba.** Después del primer formulario, BE no le vuelve a preguntar nada a la persona. Entre dos revisiones, el profesional ve qué
+comió y qué entrenó, pero no cómo estuvo.
+
+**Qué se hace.** El profesional enciende el chequeo para una persona y elige el día. Ese día la persona responde hambre, energía, descanso
+y lo que más le costó; si quiere, suma unas palabras.
+
+- **Una vez por semana, aunque lo pidan dos profesionales.** Responde una vez, ve quiénes lo leen antes de enviar y a cada uno le queda lo
+  suyo. Si los días son distintos, lo que respondió vale para el otro hasta tres días antes; nunca hay dos en menos de cuatro días.
+- **Está abierto hasta que llega el próximo.** Mientras tanto se puede corregir: queda una versión nueva y la anterior se conserva.
+- **No responder es no tener dato.** La semana va punteada, nunca en cero. No hay puntaje, promedio, racha ni recordatorio insistente.
+- **BE muestra lo que coincide y no lo explica.** Al lado van las sesiones y los días con comidas de esos mismos siete días. Con dos semanas
+  o más de cada lado, escribe las sesiones de cada una y aclara que coincidir no es causar.
+- **Quién lo ve:** el profesional que hoy la acompaña en Nutrición o en Entrenamiento, con el PDP permitido, y solo lo que se le respondió a
+  él. En pausa o terminado el vínculo, ni le llega ni lo lee. Apagarlo no borra nada.
+- **Es de la persona:** lo que contó va en la descarga de sus datos, con a quién le llegó.
+
+**Base y API.** Dos tablas nuevas (`chequeo_semanal`, que se reescribe y deja su historia en los eventos, y
+`respuesta_de_chequeo_semanal`, de solo agregar) y la familia API-CHS-01 a 04. Todo es aditivo: ninguna app instalada las llama.
+
+**Queda pendiente:** avisarle a la persona el día que le toca (BE no tiene tareas programadas); el peso al lado de las semanas; cambiar una de
+las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mismas cuentas del dominio.
+
+**En la app nueva** (`nuevo/app`): «¿Cómo fue tu semana?» en Inicio (`nuevo/inicio/chequeo-semanal.tsx`), que aparece solo si hay algo para
+responder o para corregir. La versión de la tesis no cambia.
+
+**Pruebas:** `chequeo.test.ts` (la app), `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.

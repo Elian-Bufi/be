@@ -275,6 +275,7 @@ import {
   type GuardarSesionHabitualRequest,
   type MarcarHabitualRequest,
 } from './contratos-habituales';
+import { ChequeoDeLaPersonaResponseSchema, MiChequeoResponseSchema, type ConfigurarChequeoRequest, type ResponderChequeoRequest } from './contratos-chequeo-semanal';
 import {
   FavoritasDeEntrenamientoResponseSchema,
   FavoritasDeNutricionResponseSchema,
@@ -2458,6 +2459,23 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-HBT-09: la persona responde un pedido: «Sí, que los vea» o «No, por ahora». */
     responderPedidoDeAcceso(token: string, pedidoId: string, cuerpo: ResponderPedidoDeAccesoRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/me/habits/access-requests/${encodeURIComponent(pedidoId)}/answer`, { token, claveDeIdempotencia, esquema: PedidoDeAccesoRespondidoResponseSchema, cuerpo });
+    },
+    // ─── CHS · el chequeo semanal (DL-261) ─────────────────────────────────────────────────────
+    /** API-CHS-01. El profesional: si lo tiene encendido y sus últimas semanas. */
+    chequeoSemanalDeLaPersona(token: string, asesoradoId: string) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/weekly-check-in`, { token, esquema: ChequeoDeLaPersonaResponseSchema });
+    },
+    /** API-CHS-02. El profesional: encenderlo, cambiar el día o apagarlo. */
+    configurarChequeoSemanal(token: string, asesoradoId: string, cuerpo: ConfigurarChequeoRequest, claveDeIdempotencia: string) {
+      return llamar('PUT', `/advisees/${encodeURIComponent(asesoradoId)}/weekly-check-in`, { token, claveDeIdempotencia, esquema: ChequeoDeLaPersonaResponseSchema, cuerpo });
+    },
+    /** API-CHS-03. La persona: el de esta semana y lo último que contó. */
+    miChequeoSemanal(token: string) {
+      return llamar('GET', '/me/weekly-check-in', { token, esquema: MiChequeoResponseSchema });
+    },
+    /** API-CHS-04. La persona: responderlo, o corregirlo mientras sigue abierto. */
+    responderChequeoSemanal(token: string, cuerpo: ResponderChequeoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/weekly-check-in/answers', { token, claveDeIdempotencia, esquema: MiChequeoResponseSchema, cuerpo });
     },
     // ─── DIA · el registro diario de la persona: pasos, peso y horas de sueño (DL-209) ─────────────
     // Familia propia de BE. 01 y 02 son de la persona (la APK); 03, del website. Ninguna APK instalada las llama.

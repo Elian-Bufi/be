@@ -1087,6 +1087,8 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await nutPro.get(`/api/v1/nutrition/plan-templates/${randomUUID()}`).expect(404);
   await conSesion(app, nut.ase.token).get('/api/v1/nutrition/plan-templates').expect(403);
   await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: 'v99', structure: estructura(nut.arroz, nut.pollo) }).expect(409);
+  const conRecetaInexistente = estructuraConRecetas([{ label: 'R', recipeVersionId: randomUUID() }], nut.pollo);
+  await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: conRecetaInexistente }).expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID (DL-258)
   const tpn2 = await nutPro.post(`/api/v1/nutrition/plan-templates/${tpnId}/versions`).send({ expectedVersion: tpn.body.data.version, structure: estructura(nut.arroz, nut.pollo) }).expect(201);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: 'v99', name: 'Otro' }).expect(409);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: tpn2.body.data.version }).expect(400);
@@ -1608,7 +1610,9 @@ it('TEST-CT (WP-NUTRICION-RECETAS): las 18 operaciones REC, MED e ING, con éxit
   await patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${borrador.planId}`)
     .send({ expectedVersion: conReceta.body.data.version, changes: estructuraConRecetas([{ label: 'Inexistente', recipeVersionId: ajeno }], c.pollo) })
     .expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID
-  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: conImagen.recipeVersionId }], c.pollo) }).expect(422);
+  // DL-258: una plantilla también guarda la receta; la que no existe se rechaza igual que en un plan.
+  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: conImagen.recipeVersionId }], c.pollo) }).expect(201);
+  await pro.post('/api/v1/nutrition/plan-templates').send({ name: 'Plantilla con receta inexistente', structure: estructuraConRecetas([{ label: 'R', recipeVersionId: ajeno }], c.pollo) }).expect(422);
   await activar(app, c.pro, borrador.planId, conReceta.body.data.version).expect(200);
   // ING-01
   const hoy = (await ase.get('/api/v1/me/nutrition/today/options').expect(200)).body.data;
@@ -3926,6 +3930,36 @@ it('TEST-CT (WP-INFORME-REVISION): la familia INF y la revisión con informe, co
   } finally {
     await prendida.close();
   }
+});
+
+it('TEST-CT (DL-261): las cuatro operaciones CHS, con éxitos y errores declarados', async () => {
+  const ase = await prepararAsesorado(app, 'ct-chs', { a3: true });
+  const nut = await prepararProfesional(app, 'ct-chs', ['NUTRICION']);
+  await vinculoCompleto(app, nut, ase, 'NUTRICION');
+  const [pro, yo] = [conSesion(app, nut.token), conSesion(app, ase.token)];
+  const suyo = `/api/v1/advisees/${ase.id}/weekly-check-in`;
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  const weekday = ((new Date(`${hoy}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  // CHS-01
+  await pro.get(suyo).expect(200);
+  await pro.get(`${suyo}?x=1`).expect(400);
+  await pro.get(`/api/v1/advisees/${randomUUID()}/weekly-check-in`).expect(404);
+  // CHS-02
+  const clave = claveDeIdempotencia();
+  await pro.put(suyo, clave).send({ status: 'ON', weekday }).expect(200);
+  await pro.put(suyo, clave).send({ status: 'OFF' }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await pro.put(suyo).send({ status: 'ON', weekday, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.put(`/api/v1/advisees/${randomUUID()}/weekly-check-in`).send({ status: 'OFF' }).expect(404);
+  // CHS-03
+  await yo.get('/api/v1/me/weekly-check-in').expect(200);
+  await yo.get('/api/v1/me/weekly-check-in?x=1').expect(400);
+  await pro.get('/api/v1/me/weekly-check-in').expect(403); // sin A3
+  // CHS-04
+  const respuesta = { date: hoy, hunger: 'MEDIUM', energy: 'LOW', rest: 'HIGH', hardest: 'NOTHING', message: null };
+  await yo.post('/api/v1/me/weekly-check-in/answers').send(respuesta).expect(201);
+  await yo.post('/api/v1/me/weekly-check-in/answers').send({ ...respuesta, date: '2020-01-05' }).expect(409); // VERSION_CONFLICT
+  await yo.post('/api/v1/me/weekly-check-in/answers').send({ ...respuesta, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.post('/api/v1/me/weekly-check-in/answers').send(respuesta).expect(403);
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {

@@ -276,6 +276,20 @@ FAMILIAS_DE_BE.FCH = 'DL-235';
  * armar un plan), aunque guarda su marca con las mismas reglas.
  */
 FAMILIAS_DE_BE.FAV = 'DL-251';
+/** CHS (DL-261; pedido por Dirección el 2026-12-26): el chequeo semanal de la persona. El 09 no la tiene. */
+FAMILIAS_DE_BE.CHS = 'DL-261';
+
+test('DL-261 · la familia CHS son las cuatro operaciones del chequeo semanal, y cada una cita DL-261', () => {
+  const chs = OPERACIONES.filter((o) => o.id.startsWith('API-CHS-'));
+  assert.deepEqual(chs.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-CHS-01', 'get', '/advisees/{adviseeId}/weekly-check-in'],
+    ['API-CHS-02', 'put', '/advisees/{adviseeId}/weekly-check-in'],
+    ['API-CHS-03', 'get', '/me/weekly-check-in'],
+    ['API-CHS-04', 'post', '/me/weekly-check-in/answers'],
+  ]);
+  for (const o of chs) assert.ok(o.fuente.includes('DL-261'), `${o.id} no cita DL-261`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-CHS-')), []);
+});
 
 test('DL-235 · la familia FCH son las siete operaciones de las fotos de chequeo, cada una cita DL-235 y el 09 no la usa', () => {
   const fch = OPERACIONES.filter((o) => o.id.startsWith('API-FCH-'));

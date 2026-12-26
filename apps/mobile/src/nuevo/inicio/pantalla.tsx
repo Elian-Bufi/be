@@ -55,6 +55,7 @@ import { COLOR, ESPACIO, estilosPorTema, MARGEN, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useColumnas } from '../usar-compu';
 import { AccesoIncompleto, Actividad, AvisoDelTope, ChequeoDeFotos, CompartirConTusProfesionales, CompletaTusDatos, NoSePudo, ParaResponder, SinActualizar, UltimaMedida } from './bloques';
+import { ChequeoSemanal } from './chequeo-semanal';
 import { HojaDeCuando, TEXTOS_DE_LA_COMIDA as TC, useRegistroDesdeInicio } from './comida';
 import { cuandoDe, enMayuscula, lugarAlVolver, textoDeCuando, type Cuando, type CuandoDeUnaComida, type LugarEnInicio } from './cuando';
 import {
@@ -491,6 +492,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     <>
       <AvisoDelTope />
       <ParaResponder token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      <ChequeoSemanal token={token} hoy={hoy} sesionPerdida={sesionPerdida} />
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
       <CompletaTusDatos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
     </>
