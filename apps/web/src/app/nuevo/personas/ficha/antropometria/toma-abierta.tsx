@@ -28,7 +28,6 @@ import { CambiarMedida, type PorCambiar } from './cambiar-medida';
 import { enLaToma, FAMILIA, FAMILIAS, hrefDeMirando, vistaDesde, type Medida, type Toma } from './lectura';
 import { comoSeTomo, lasVecinas, losRenglones, losSinEfecto } from './lectura-de-la-toma';
 import { elParDe } from './lectura-de-las-fotos';
-import { LaClaveDelCambio } from './linea';
 import { LaMedida } from './medida-abierta';
 import { UnCalculo, UnRenglon, type Contra } from './renglon';
 import { UnaFoto } from './una-foto';
@@ -138,11 +137,6 @@ export function TomaAbierta({ leido, tomaId, mira }: { leido: LoLeido; tomaId: s
                   </ul>
                 </section>
               ))}
-              {antes ? (
-                <p className="be-nota be-antropo__clave">
-                  La flecha dice para dónde fue: <LaClaveDelCambio />
-                </p>
-              ) : null}
               <p className="be-nota">{COPY_DESDE_EL_INICIO.sinErrorDeMedicion}</p>
             </div>
             <div className="be-toma__lado">

@@ -158,7 +158,7 @@
   text-align: right;
 }
 
-.be-toma-renglon__cambio .be-antropo-cambio:not([data-cuanto='igual']) {
+.be-toma-renglon__cambio .be-antropo-cambio:not([data-hacia='ningun-lado']) {
   color: var(--texto);
 }
 

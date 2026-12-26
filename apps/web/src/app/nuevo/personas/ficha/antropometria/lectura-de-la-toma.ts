@@ -201,5 +201,5 @@ export function lasVecinas(tomas: readonly Toma[], tomaId: string): { readonly a
 
 /** «Igual que la del 14 nov.», «0,4 cm menos que la del 14 nov.» */
 export const conLaDel = (m: Medida, c: Cambio, hoy: string): string => {
-  return `${c.cuanto === 'igual' ? 'Igual' : laRestaDicha(m, c.delta)} que la del ${elDiaCivil(c.de.dia, hoy)}`;
+  return `${c.delta === 0 ? 'Igual' : laRestaDicha(m, c.delta)} que la del ${elDiaCivil(c.de.dia, hoy)}`;
 };

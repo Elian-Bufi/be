@@ -122,7 +122,7 @@ function DeLaZona({ par, tomas, mirada, hoy, alAbrir }: { par: Par; tomas: reado
         {par.despues.tipo === 'falta' ? null : <span className="be-antropo__unidad">{m.unidad}</span>}
         {c ? (
           <span className="be-nota">
-            <ElCambio medida={m} cambio={c} /> {c.cuanto === 'igual' ? `que el ${elDiaCivil(c.de.dia, hoy)}` : enEseTiempo(c.dias)}
+            <ElCambio medida={m} cambio={c} /> {c.delta === 0 ? `que el ${elDiaCivil(c.de.dia, hoy)}` : enEseTiempo(c.dias)}
           </span>
         ) : (
           <span className="be-nota">{sinResta(par)}</span>

@@ -145,18 +145,14 @@
 
 .be-antropo-cambio > svg {
   flex: none;
-  color: var(--exito);
-}
-
-.be-antropo-cambio[data-cuanto='poco'] > svg {
-  color: var(--be-poco);
+  color: var(--tenue);
 }
 
 .be-antropo-cambio[data-hacia='abajo'] > svg {
   transform: rotate(180deg);
 }
 
-.be-antropo-cambio[data-cuanto='igual'] {
+.be-antropo-cambio[data-hacia='ningun-lado'] {
   color: var(--tenue);
 }
 
@@ -223,6 +219,49 @@
 .be-antropo-viene__arriba > .be-frase {
   flex: 1 1 24rem;
   margin: 0;
+}
+
+/* ─── De cuándo a cuándo ─────────────────────────────────────────────────────────────────────── */
+
+.be-antropo-cuando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Con unas fechas propias, el botón las dice y es lo elegido: igual que la opción marcada de al lado. */
+.be-antropo-cuando > .be-boton[data-elegido],
+.be-antropo-cuando > .be-boton[data-elegido]:hover {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-antropo-fechas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2.5rem;
+}
+
+.be-antropo-fechas h3 {
+  margin: 0 0 0.75rem;
+  font: 500 1.125rem/1.5rem var(--be-titulo);
+}
+
+.be-antropo-fechas__cuantas {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 44em) {
+  .be-antropo-fechas {
+    grid-template-columns: minmax(0, 20rem);
+    justify-content: center;
+  }
 }
 
 .be-antropo-viene__medidas > ul {
@@ -632,7 +671,7 @@
   font-size: 0.875rem;
 }
 
-.be-antropo-fila__cambio > .be-antropo-cambio:not([data-cuanto='igual']) {
+.be-antropo-fila__cambio > .be-antropo-cambio:not([data-hacia='ningun-lado']) {
   color: var(--texto);
 }
 

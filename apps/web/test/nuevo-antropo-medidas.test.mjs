@@ -145,16 +145,19 @@ test('lo que falta se dice, y no es un cero', () => {
 
 test('una diferencia es una resta: con su signo, sus decimales y sin restos', () => {
   const peso = L.cambio(la('peso'));
-  assert.deepEqual([peso.delta, peso.cuanto, peso.dias], [-8, 'bastante', 362]);
+  assert.deepEqual([peso.delta, peso.dias], [-8, 362]);
   assert.equal(L.laResta(la('peso'), peso.delta), '−8,0');
   assert.equal(L.laRestaDicha(la('peso'), peso.delta), `8,0${U}kg menos`);
   assert.equal(L.cambio(la('perimetro-cintura')).delta, -9.6, 'sin 9,599999');
-  assert.equal(L.cambio(la('perimetro-muslo')).cuanto, 'poco', 'menos de la décima parte');
-  assert.equal(L.cambio(la('peso'), '2026-11-01').cuanto, 'igual');
+  assert.equal(L.cambio(la('peso'), '2026-11-01').delta, 0);
   assert.equal(L.laResta(la('peso'), 0), 'igual');
   assert.equal(L.laRestaDicha({ decimales: 1, unidad: '%' }, -6.1), `6,1${U}puntos menos`, 'lo que ya es un porcentaje se resta en puntos');
   assert.equal(L.cambio(la('peso'), '2026-12-01'), null, 'con una sola no hay resta');
   assert.equal(L.elValor(la('perimetro-muslo'), 58), '58,0', 'con los decimales de su serie');
+  // La flecha no dice si está bien: un solo tono, el de lo que acompaña.
+  const css = readFileSync(new URL('antropometria.css', CARPETA), 'utf8');
+  const suyas = [...css.matchAll(/\.be-antropo-cambio[^{]*> svg \{([^}]*)\}/g)].map((m) => m[1]);
+  assert.deepEqual(suyas.flatMap((s) => [...s.matchAll(/color: ([^;]+);/g)].map((m) => m[1])), ['var(--tenue)']);
 });
 
 test('la frase dice lo que pasó, en el mismo tiempo, y no por qué', () => {
@@ -172,6 +175,24 @@ test('los plazos se cuentan desde la última toma, y solo aparecen si dicen algo
   const conVieja = [{ dia: '2025-08-01' }, ...TOMAS];
   assert.equal(L.desdePorOmision(conVieja), '1a');
   assert.deepEqual(L.desdesQueHay([TOMAS[4]]), ['todo']);
+});
+
+test('unas fechas propias: valen si hay una toma adentro, y se ve lo que se veía entonces', () => {
+  const rango = { desde: '2026-01-15', hasta: '2026-07-01' };
+  assert.deepEqual(L.elTiempo(TOMAS, { desde: '3m', rango }), { plazo: null, ...rango }, 'mandan sobre el plazo');
+  assert.equal(L.elTiempo(TOMAS, { desde: '3m', rango: { desde: '2020-01-01', hasta: '2020-02-01' } }).plazo, '3m', 'sin ninguna adentro, no');
+  assert.deepEqual(L.elTiempo(TOMAS, { desde: null, rango: null }), { plazo: 'todo', desde: null, hasta: null });
+  assert.deepEqual(TOMAS.filter((t) => L.enElTiempo(rango, t.dia)).map((t) => t.id), [T2, T3]);
+  const deEntonces = L.hastaElDia(MEDIDAS, rango.hasta);
+  assert.deepEqual(la('peso', deEntonces).puntos.map((p) => p.valor), [71.5, 69, 65], 'lo de después no está');
+  assert.equal(la('pliegue-pantorrilla', deEntonces).puntos.length, 2);
+  assert.equal(L.hastaElDia(MEDIDAS, null), MEDIDAS);
+  assert.equal(L.hastaElDia(MEDIDAS, '2020-01-01').length, 0);
+  const dicha = (r) => suelto(L.laFrase(L.hastaElDia(MEDIDAS, r.hasta), r.desde, HOY, r.hasta).map((p) => p.texto).join(''));
+  assert.equal(dicha(rango), 'Del 10 feb al 26 jun, el peso pasó de 69,0 a 65,0 kg y la cintura, de 80,0 a 77,1 cm.', 'las fechas son las de las tomas');
+  assert.equal(dicha({ desde: '2026-06-01', hasta: '2026-07-01' }), 'El 26 jun, el peso dio 65,0 kg. En esas fechas no hay otra con que compararlo.');
+  assert.equal(suelto(L.lasQueCaen(2, rango, HOY)), 'Del 15 ene al 1 jul hay 2 tomas.');
+  assert.equal(suelto(L.lasQueCaen(0, { desde: '2020-01-05', hasta: '2020-01-05' }, HOY)), 'El 5 ene 2020 no hay ninguna toma.');
 });
 
 test('las que abren: cuatro, y la elegida en el cuerpo entra', () => {
@@ -198,6 +219,10 @@ test('la dirección guarda lo que se mira, y lo inventado no rompe nada', () => 
   assert.equal(new URL(ida, 'http://be').searchParams.get('toma'), T5);
   const inventada = leida('vista=cualquiera&forma=x&familia=y&desde=z&como=w&pose=q');
   assert.deepEqual([inventada.vista, inventada.forma, inventada.familia, inventada.desde, inventada.como, inventada.pose], ['como-viene', 'tiempo', null, null, 'lado', null]);
+  const conFechas = leida(`id=${PERSONA}&desde=2026-10-18&hasta=2026-04-04`);
+  assert.deepEqual([conFechas.desde, conFechas.rango], [null, { desde: '2026-04-04', hasta: '2026-10-18' }], 'al revés se dan vuelta');
+  assert.deepEqual(L.leerMirando(new URL(L.hrefDeMirando(conFechas), 'http://be').searchParams), conFechas);
+  for (const q of ['desde=2026-02-30&hasta=2026-04-04', 'desde=2026-04-04', 'desde=3m&hasta=2026-04-04', 'hasta=x']) assert.equal(leida(q).rango, null, q);
   const enFotos = leida(`id=${PERSONA}&vista=fotos&como=cortina&pose=SIDE&antes=a&despues=b`);
   assert.deepEqual(L.leerMirando(new URL(L.hrefDeMirando(enFotos), 'http://be').searchParams), enFotos);
 });
@@ -232,7 +257,7 @@ test('los renglones de una toma: antes de que llegue el detalle ya están, y des
   const despues = T.losRenglones(MEDIDAS, T5, DETALLE);
   assert.deepEqual(despues.map((r) => r.clave), ['peso', 'perimetro-cintura', 'pliegue-pantorrilla'], 'por familia');
   const cintura = despues[1];
-  assert.equal(cintura.desdeLaAnterior.cuanto, 'igual');
+  assert.equal(cintura.desdeLaAnterior.delta, 0);
   assert.equal(cintura.desdeLaPrimera.delta, -9.6);
   assert.equal(suelto(T.conLaDel(la('perimetro-cintura'), cintura.desdeLaPrimera, HOY)), '9,6 cm menos que la del 14 dic 2025');
   // La misma medida dos veces: van las dos.

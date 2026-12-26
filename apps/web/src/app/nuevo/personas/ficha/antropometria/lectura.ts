@@ -10,6 +10,7 @@
  */
 import { compararPorCatalogo, diasEntreFechas, FAMILIA_DE_METRICA, fechaCivil, nombreCortoDeMetrica, nombreDelGrupo, nombreDeMetodo, nombreDeMetrica, numeroConPrecision, POSES_DE_CHEQUEO, UNIDAD_ADIMENSIONAL, type PoseDeChequeo, type ResumenDeEvaluacionApi, type SexoDeLaLamina } from '@be/domain';
 import { observacionesDeLasTomas, type ObservacionDeLaToma } from '../../../../pro/advisees/graficos/antropometria/tomas';
+import { esFechaCivil } from '../../../../../lib/fecha-en-palabras';
 import type { DatosDeLaEvolucion } from '../../../datos/antropometria';
 import { elDiaCivil } from '../../lectura';
 import { hrefDeFicha, PESTANAS, vistaDe } from '../rutas';
@@ -195,16 +196,9 @@ export interface Cambio {
   readonly a: Punto;
   readonly delta: number;
   readonly dias: number;
-  /** Para dónde fue y si es la décima parte o más de lo que había. */
-  readonly cuanto: 'igual' | 'poco' | 'bastante';
 }
-/** Cuánto es «bastante»: la décima parte del primer valor. */
-const BASTANTE = 0.1;
 
-export function entre(de: Punto, a: Punto): Cambio {
-  const delta = Number((a.valor - de.valor).toPrecision(12)) || 0;
-  return { de, a, delta, dias: diasEntreFechas(de.dia, a.dia), cuanto: delta === 0 ? 'igual' : Math.abs(delta) >= Math.abs(de.valor) * BASTANTE ? 'bastante' : 'poco' };
-}
+export const entre = (de: Punto, a: Punto): Cambio => ({ de, a, delta: Number((a.valor - de.valor).toPrecision(12)) || 0, dias: diasEntreFechas(de.dia, a.dia) });
 /** Desde la primera, desde un día o, con `hasta`, solo hasta ese. `null`: hay una sola, no hay qué restar. */
 export function cambio({ puntos }: Pick<Medida, 'puntos'>, desde: string | null = null, hasta: string | null = null): Cambio | null {
   const suyos = puntos.filter((p) => (desde === null || p.dia >= desde) && (hasta === null || p.en <= hasta));
@@ -255,6 +249,37 @@ export function desdesQueHay(tomas: readonly Pick<Toma, 'dia'>[]): Desde[] {
 /** Sin elegir: el último año o, si hay menos, todo. */
 export const desdePorOmision = (tomas: readonly Pick<Toma, 'dia'>[]): Desde => (desdesQueHay(tomas).includes('1a') ? '1a' : 'todo');
 
+/** Unas fechas propias: de un día a otro, con los dos adentro. */
+export interface Rango {
+  readonly desde: string;
+  readonly hasta: string;
+}
+export const alDerecho = ({ desde, hasta }: Rango): Rango => (desde > hasta ? { desde: hasta, hasta: desde } : { desde, hasta });
+/** De cuándo a cuándo se mira. `plazo`: cuál de los de siempre; `null` si son unas fechas propias. */
+export interface Tiempo {
+  readonly plazo: Desde | null;
+  readonly desde: string | null;
+  readonly hasta: string | null;
+}
+export const enElTiempo = ({ desde, hasta }: Pick<Tiempo, 'desde' | 'hasta'>, dia: string): boolean => (desde === null || dia >= desde) && (hasta === null || dia <= hasta);
+/** Unas fechas propias sin ninguna toma adentro no se usan: va lo de siempre. */
+export function elTiempo(tomas: readonly Pick<Toma, 'dia'>[], { desde, rango }: Pick<Mirando, 'desde' | 'rango'>): Tiempo {
+  if (rango && tomas.some((t) => enElTiempo(rango, t.dia))) return { plazo: null, ...rango };
+  const plazo = desde !== null && desdesQueHay(tomas).includes(desde) ? desde : desdePorOmision(tomas);
+  return { plazo, desde: desdeCuando(tomas, plazo), hasta: null };
+}
+/** «Del 4 abr al 18 oct». */
+export const elRangoDicho = ({ desde, hasta }: Rango, hoy: string): string => (desde === hasta ? `El ${elDiaCivil(desde, hoy)}` : `Del ${elDiaCivil(desde, hoy)} al ${elDiaCivil(hasta, hoy)}`);
+export const lasQueCaen = (cuantas: number, rango: Rango, hoy: string): string => `${elRangoDicho(rango, hoy)} ${cuantas === 0 ? 'no hay ninguna toma' : cuantas === 1 ? 'hay 1 toma' : `hay ${cuantas} tomas`}.`;
+/** Las medidas como se veían ese día: lo de después no está, y se comparan como se tomaban entonces. */
+export const hastaElDia = (medidas: readonly Medida[], hasta: string | null): readonly Medida[] =>
+  hasta === null
+    ? medidas
+    : medidas.flatMap((m) => {
+        const todas = m.todas.filter((o) => o.fecha <= hasta);
+        return todas.length === 0 ? [] : [todas.length === m.todas.length ? m : comparando({ ...m, todas }, todas[todas.length - 1]!.comparable)];
+      });
+
 /** Las cuatro que abren «Cómo viene»; de las que no tomó, la que sigue. */
 const LAS_QUE_ABREN = ['peso', 'perimetro-cintura', 'perimetro-cadera', 'perimetro-muslo', 'perimetro-brazo-relajado', 'perimetro-brazo-flexionado', 'perimetro-pecho', 'perimetro-abdomen', 'perimetro-pantorrilla'];
 /** Con una elegida en el cuerpo que no está entre ellas, entra en el lugar de la última. */
@@ -272,8 +297,8 @@ export interface Pedazo {
   readonly fuerte?: boolean;
 }
 const EN_LA_FRASE: Readonly<Record<string, string>> = { peso: 'el peso', 'perimetro-cintura': 'la cintura', 'perimetro-cadera': 'la cadera', 'perimetro-muslo': 'el muslo' };
-/** «En un año, el peso pasó de 71,5 a 63,5 kg y la cintura, de 84,3 a 74,7 cm.» */
-export function laFrase(medidas: readonly Medida[], desde: string | null, hoy: string): Pedazo[] {
+/** «En un año, el peso pasó de 71,5 a 63,5 kg y la cintura, de 84,3 a 74,7 cm.» Con unas fechas propias (`hasta`), dice cuáles. */
+export function laFrase(medidas: readonly Medida[], desde: string | null, hoy: string, hasta: string | null = null): Pedazo[] {
   const suyas = Object.keys(EN_LA_FRASE).flatMap((clave) => medidas.filter((m) => m.clave === clave));
   const conCambio = suyas.flatMap((m) => {
     const c = cambio(m, desde);
@@ -283,19 +308,19 @@ export function laFrase(medidas: readonly Medida[], desde: string | null, hoy: s
     const una = suyas[0] ?? medidas[0];
     if (!una) return [];
     const p = una.puntos[una.puntos.length - 1]!;
-    return [{ texto: `El ${elDiaCivil(p.dia, hoy)}, ${EN_LA_FRASE[una.clave] ?? una.nombre.toLowerCase()} dio ` }, { texto: conUnidad(una, p.valor), fuerte: true }, { texto: '. Con otra toma se ve cuánto cambió.' }];
+    return [{ texto: `El ${elDiaCivil(p.dia, hoy)}, ${EN_LA_FRASE[una.clave] ?? una.nombre.toLowerCase()} dio ` }, { texto: conUnidad(una, p.valor), fuerte: true }, { texto: hasta === null ? '. Con otra toma se ve cuánto cambió.' : '. En esas fechas no hay otra con que compararlo.' }];
   }
   const { m: uno, c: suyo } = conCambio[0]!;
   // Las dos hablan del mismo tiempo: si la otra empezó otro día, no entra en la misma frase.
   const otro = conCambio.slice(1).find((x) => x.c.de.dia === suyo.de.dia && x.c.a.dia === suyo.a.dia);
   const paso = (m: Medida, c: Cambio, sigue: boolean): Pedazo[] =>
-    c.cuanto === 'igual'
+    c.delta === 0
       ? [{ texto: `${EN_LA_FRASE[m.clave]} quedó en ` }, { texto: conUnidad(m, c.a.valor), fuerte: true }]
       : [{ texto: `${EN_LA_FRASE[m.clave]}${sigue ? ',' : ' pasó'} de ${elValor(m, c.de.valor)} a ` }, { texto: conUnidad(m, c.a.valor), fuerte: true }];
   return [
-    { texto: suyo.dias === 0 ? 'En el mismo día, ' : `En ${enCuanto(suyo.dias)}, ` },
+    { texto: suyo.dias === 0 ? 'En el mismo día, ' : `${hasta === null ? `En ${enCuanto(suyo.dias)}` : elRangoDicho({ desde: suyo.de.dia, hasta: suyo.a.dia }, hoy)}, ` },
     ...paso(uno, suyo, false),
-    ...(otro ? [{ texto: ' y ' }, ...paso(otro.m, otro.c, suyo.cuanto !== 'igual' && otro.c.cuanto !== 'igual')] : []),
+    ...(otro ? [{ texto: ' y ' }, ...paso(otro.m, otro.c, suyo.delta !== 0 && otro.c.delta !== 0)] : []),
     { texto: '.' },
   ];
 }
@@ -426,6 +451,8 @@ export interface Mirando {
   readonly familia: Familia | null;
   /** `null`: sin elegir. */
   readonly desde: Desde | null;
+  /** Unas fechas propias, en vez de un plazo. Van en `desde` y `hasta`. */
+  readonly rango: Rango | null;
   readonly medida: string | null;
   /** Dos tomas que se comparan en el cuerpo: la que se mira y contra cuál. `null`: la última, y la primera. */
   readonly mirada: string | null;
@@ -444,6 +471,7 @@ export interface Mirando {
 }
 const LA_PESTANA = PESTANAS.find((p) => p.clave === 'antropometria')!;
 const una = <V extends string>(de: readonly V[], pedida: string | null): V | null => de.find((v) => v === pedida) ?? null;
+const leerRango = (desde: string | null, hasta: string | null): Rango | null => (esFechaCivil(desde) && esFechaCivil(hasta) ? alDerecho({ desde, hasta }) : null);
 
 export const leerMirando = (p: { readonly get: (nombre: string) => string | null }): Mirando => ({
   persona: p.get('id') ?? '',
@@ -451,6 +479,7 @@ export const leerMirando = (p: { readonly get: (nombre: string) => string | null
   forma: una(FORMAS, p.get('forma')) ?? 'tiempo',
   familia: una(FAMILIAS, p.get('familia')),
   desde: una(DESDES, p.get('desde')),
+  rango: leerRango(p.get('desde'), p.get('hasta')),
   medida: p.get('medida') || null,
   mirada: p.get('mirada') || null,
   contra: p.get('contra') || null,
@@ -464,13 +493,13 @@ export const leerMirando = (p: { readonly get: (nombre: string) => string | null
   conversion: una(['brozek'], p.get('conversion')),
   ecuaciones: una(['mujer', 'hombre'], p.get('ecuaciones')),
 });
-export function hrefDeMirando({ persona, vista, forma, familia, desde, medida, mirada, contra, como, pose, antes, despues, en, grasa, musculo, conversion, ecuaciones }: Mirando, toma: string | null = null): string {
+export function hrefDeMirando({ persona, vista, forma, familia, desde, rango, medida, mirada, contra, como, pose, antes, despues, en, grasa, musculo, conversion, ecuaciones }: Mirando, toma: string | null = null): string {
   const enTomas = vista === 'tomas';
   const conMirada = (enTomas && forma === 'cuerpo') || vista === 'calculos';
   return hrefDeFicha(persona, 'antropometria', vista, {
     ...(enTomas && forma !== 'tiempo' ? { forma } : {}),
     ...(enTomas && familia ? { familia } : {}),
-    ...(desde ? { desde } : {}),
+    ...(rango ?? (desde ? { desde } : {})),
     ...(medida ? { medida } : {}),
     ...(conMirada && mirada ? { mirada } : {}),
     ...(conMirada && contra ? { contra } : {}),

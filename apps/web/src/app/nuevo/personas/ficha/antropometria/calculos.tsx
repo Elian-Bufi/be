@@ -25,8 +25,9 @@ import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { Columnas, ColumnasEnNumeros } from './columnas';
 import { DE_GRASA, ejeDeLaGrasa, enKilos, entreDos, enumerar, enUnRenglon, kilos, lasFormas, lasTomasMedidas, loQueFaltaEnCada, losRepartos, loSuyo, MUSCULOS, NOMBRE_DEL_MUSCULO, porOmision, quienDaLaGrasa, segunCadaUna, todoLoQueSale, type DosTomas, type Ecuaciones, type LoQueFalta, type Reparto, type Sale, type SegunUna, type Sexo, type TomaMedida } from './cuentas';
+import { DesdeCuando } from './desde-cuando';
 import { ElegirEcuaciones, porQueNoSale } from './elegir-ecuaciones';
-import { DESDE, desdeCuando, desdePorOmision, desdesQueHay, elEje, figuraDeLosMetodos, lasDe, lugarDelDia, type Mirando } from './lectura';
+import { elEje, elTiempo, enElTiempo, figuraDeLosMetodos, lasDe, lugarDelDia, type Mirando } from './lectura';
 import { MetodoAbierto } from './metodo-abierto';
 import { Somatocarta } from './somatocarta';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
@@ -54,15 +55,20 @@ export function Calculos({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
   const e = useMemo(() => lasEcuaciones(medidas, guardadas, filtros, sabido ?? leido.figura), [medidas, guardadas, filtros, sabido, leido.figura]);
   const todos = useMemo(() => losRepartos(medidas, e), [medidas, e]);
 
-  const plazos = desdesQueHay(leido.tomas);
-  const elegido = filtros.desde !== null && plazos.includes(filtros.desde) ? filtros.desde : desdePorOmision(leido.tomas);
-  const desde = desdeCuando(leido.tomas, elegido);
-  const repartos = useMemo(() => todos.filter((r) => desde === null || r.toma.dia >= desde), [todos, desde]);
+  const { desde, hasta } = elTiempo(leido.tomas, filtros);
+  const repartos = useMemo(() => todos.filter((r) => enElTiempo({ desde, hasta }, r.toma.dia)), [todos, desde, hasta]);
   const vista = repartos.find((r) => r.toma.id === filtros.mirada) ?? repartos[repartos.length - 1];
   const alElegir = (toma: string) => filtrar((f) => ({ ...f, mirada: toma === repartos[repartos.length - 1]?.toma.id ? null : toma }));
   const elegirElSexo = (s: Sexo) => filtrar((f) => ({ ...f, ecuaciones: s === 'MUJER' ? 'mujer' : 'hombre' }));
 
-  if (!vista) return <p className="be-vacio">En {leido.tomas.length === 1 ? 'la toma que hay' : 'las tomas que hay'} no se midió el peso: sin él no se puede decir de qué está hecho.</p>;
+  if (!vista) {
+    return (
+      <div className="be-vacio">
+        <p>En {todos.length > 0 ? 'las tomas de esas fechas' : leido.tomas.length === 1 ? 'la toma que hay' : 'las tomas que hay'} no se midió el peso: sin él no se puede decir de qué está hecho.</p>
+        {todos.length > 0 ? <DesdeCuando tomas={leido.tomas} mira={mira} /> : null}
+      </div>
+    );
+  }
   const esLaUltima = vista === repartos[repartos.length - 1] && vista.toma.id === medidas[medidas.length - 1]?.id;
   return (
     <div className="be-calculos">
@@ -89,7 +95,7 @@ export function Calculos({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
             <li data-parte="musculo">músculo</li>
             <li data-parte="resto">resto: huesos, órganos, agua</li>
           </ul>
-          {plazos.length > 1 ? <Segmento etiqueta="Desde cuándo" valor={elegido} opciones={plazos.map((d) => ({ valor: d, texto: DESDE[d] }))} alElegir={(d) => filtrar((f) => ({ ...f, desde: d }))} /> : null}
+          <DesdeCuando tomas={leido.tomas} mira={mira} />
           <Segmento
             etiqueta="Cómo se lee"
             valor={filtros.en}
@@ -109,7 +115,7 @@ export function Calculos({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
           <QueCambio repartos={repartos} vista={vista} mira={mira} />
           <SegunCadaUna tomas={medidas.filter((t) => repartos.some((r) => r.toma.id === t.id))} ecuaciones={e} />
         </div>
-        <LaForma tomas={medidas.filter((t) => desde === null || t.dia >= desde)} vista={vista} sexo={e.sexo} />
+        <LaForma tomas={medidas.filter((t) => enElTiempo({ desde, hasta }, t.dia))} vista={vista} sexo={e.sexo} />
       </div>
       <TodoLoQueSale key={vista.toma.id} leido={leido} toma={vista.toma} esLaUltima={esLaUltima} ecuaciones={e} sexoElegido={sexoElegido} />
       {eligiendo ? (

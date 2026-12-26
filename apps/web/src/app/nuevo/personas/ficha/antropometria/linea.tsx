@@ -90,31 +90,15 @@ export function Chispa({ medida: m, tomas, eje, mirada = null }: { medida: Medid
   );
 }
 
-/** Cuánto cambió, con para dónde: verde si fue la décima parte o más, amarilla si fue menos. Nunca dice si está bien. */
+/** Cuánto cambió: la flecha dice para dónde, en un solo tono, y el número, cuánto. Un color diría que está bien o que está mal. */
 export function ElCambio({ medida: m, cambio: c }: { medida: Medida; cambio: Cambio | null }) {
-  if (!c) return <span className="be-antropo-cambio" data-cuanto="sin-otra" />;
+  if (!c) return <span className="be-antropo-cambio" />;
   return (
-    <span className="be-antropo-cambio" data-cuanto={c.cuanto} data-hacia={c.delta < 0 ? 'abajo' : 'arriba'}>
-      {c.cuanto === 'igual' ? null : <FlechaLlena />}
+    <span className="be-antropo-cambio" data-hacia={c.delta === 0 ? 'ningun-lado' : c.delta < 0 ? 'abajo' : 'arriba'}>
+      {c.delta === 0 ? null : <FlechaLlena />}
       <span aria-hidden="true">{laResta(m, c.delta)}</span>
       <span className="visualmente-oculto">{laRestaDicha(m, c.delta)}</span>
     </span>
-  );
-}
-
-/** Qué dicen los colores de las flechas: dónde haya flechas, escrito al pie. */
-export function LaClaveDelCambio() {
-  return (
-    <>
-      <span className="be-antropo-cambio" data-cuanto="bastante" data-hacia="abajo">
-        <FlechaLlena />
-      </span>{' '}
-      la décima parte o más,{' '}
-      <span className="be-antropo-cambio" data-cuanto="poco" data-hacia="abajo">
-        <FlechaLlena />
-      </span>{' '}
-      menos.
-    </>
   );
 }
 

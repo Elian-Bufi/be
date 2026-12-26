@@ -11,7 +11,7 @@ import { Corre } from '../../../piezas/corre';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { cambio, elEje, elValor, enLaToma, laRestaDicha, SIN_DATO, type Medida, type Toma } from './lectura';
-import { Chispa, ElCambio, LaClaveDelCambio } from './linea';
+import { Chispa, ElCambio } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 /** Hasta cuántas tomas va también la línea chica: con más, la tabla se corre y quedaría tapada por el nombre. */
@@ -98,12 +98,6 @@ export function EnNumeros({ leido, medidas, mira }: { leido: LoLeido; medidas: r
       </Corre>
       <p className="be-nota be-antropo__clave">
         Tocá una fecha para abrir esa toma.
-        {seCompara ? (
-          <>
-            {' '}
-            Desde la primera: <LaClaveDelCambio />
-          </>
-        ) : null}
         {hay.corregidas ? (
           <>
             {' '}

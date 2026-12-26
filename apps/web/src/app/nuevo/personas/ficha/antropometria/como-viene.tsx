@@ -2,28 +2,28 @@
 
 /**
  * Cómo viene: lo que cambió, dicho en una frase; las cuatro medidas que abren, en el tiempo; y la figura con sus perímetros.
- * - **Un solo tiempo para todo.** Se elige desde cuándo —el último año, si lo hay— y la frase, las líneas y la figura hablan de lo mismo.
+ * - **Un solo tiempo para todo.** Se elige desde cuándo —el último año, si lo hay— o entre qué fechas, y la frase, las líneas y la figura
+ *   hablan de lo mismo. Con unas fechas propias, lo de después no está: se ve como se veía ese día.
  * - **Pasar por una fecha** hace que los números y la figura digan lo de esa toma; tocarla la abre.
  * - **Tocar un lugar de la figura** trae esa medida entre las cuatro.
  */
 import { useMemo } from 'react';
-import { Segmento } from '../../../piezas/segmento';
 import { useMedida } from '../../../piezas/usar-medida';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
+import { DesdeCuando } from './desde-cuando';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
-import { cambio, conFechaEscrita, conUnidad, deATomas, DESDE, desdeCuando, desdePorOmision, desdesQueHay, elEje, elValor, enEseTiempo, enLaToma, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, type Medida, type Toma } from './lectura';
+import { cambio, conFechaEscrita, conUnidad, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, type Medida, type Toma } from './lectura';
 import { enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
   const { hoy } = useFicha();
-  const { medidas, conFotos, figura, alElegirFigura } = leido;
+  const { conFotos, figura, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
-  const plazos = desdesQueHay(leido.tomas);
-  const elegido = filtros.desde !== null && plazos.includes(filtros.desde) ? filtros.desde : desdePorOmision(leido.tomas);
-  const desde = desdeCuando(leido.tomas, elegido);
-  const tomas = useMemo(() => leido.tomas.filter((t) => desde === null || t.dia >= desde), [leido.tomas, desde]);
+  const { desde, hasta } = elTiempo(leido.tomas, filtros);
+  const tomas = useMemo(() => leido.tomas.filter((t) => enElTiempo({ desde, hasta }, t.dia)), [leido.tomas, desde, hasta]);
+  const medidas = useMemo(() => hastaElDia(leido.medidas, hasta), [leido.medidas, hasta]);
   const eje = useMemo(() => elEje(tomas), [tomas]);
   const [caja, { ancho, rem }] = useMedida<HTMLDivElement>();
   const abrir = (toma: string, medida: string | null = null) => mira.abrir(toma, (f) => ({ ...f, medida }));
@@ -42,8 +42,8 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
   return (
     <div className="be-antropo-viene" data-sin-figura={enLaFigura.length === 0 ? '' : undefined}>
       <div className="be-antropo-viene__arriba">
-        <p className="be-frase">{laFrase(medidas, desde, hoy).map((p) => (p.fuerte ? <strong key={p.texto}>{p.texto}</strong> : p.texto))}</p>
-        {plazos.length > 1 ? <Segmento etiqueta="Desde cuándo" valor={elegido} opciones={plazos.map((d) => ({ valor: d, texto: DESDE[d] }))} alElegir={(d) => filtrar((f) => ({ ...f, desde: d }))} /> : null}
+        <p className="be-frase">{laFrase(medidas, desde, hoy, hasta).map((p) => (p.fuerte ? <strong key={p.texto}>{p.texto}</strong> : p.texto))}</p>
+        <DesdeCuando tomas={leido.tomas} mira={mira} />
       </div>
       <section className="be-antropo-viene__medidas" aria-label="Las que abren" {...sobreElDibujo}>
         <ul>
@@ -96,7 +96,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
           <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, primera.id, vista.id), hoy)} />
           <div className="be-antropo-viene__pie">
             <p className="be-nota">{LA_FIGURA_ES}</p>
-            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(vista.id === ultima.id ? null : vista.id)}>
+            <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(vista.id === leido.tomas[leido.tomas.length - 1]!.id ? null : vista.id)}>
               Armar la lámina
             </button>
           </div>
