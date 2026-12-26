@@ -12524,7 +12524,7 @@ profesional y sus marcas, sin inventar valores.
 ## DL-258 — Una plantilla de comidas guarda la receta de cada opción
 
 **Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
-plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** escrita y probada en una rama aparte; decidida por
+plantillas) · DL-108 · DL-132 (la resuelve) · DL-228 · DL-191 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; decidida por
 Dirección el 2026-12-24 («La semana de BE») y pedida el 2026-12-26 («los agujeros hay que taparlos»)
 
 **Qué pasaba.** Una plantilla no guardaba recetas. El editor lo impedía, y desde un plan activo entraban como ingredientes
@@ -12549,7 +12549,7 @@ siguen sin recetas y lo dicen.
 
 ## DL-259 — Lo que la persona tiene que evitar se compara con los alimentos del plan
 
-**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** escrita y probada en una rama aparte; pedida
+**Prioridad:** alta (seguridad) · **Documento:** DL-179 (CTX-D02) · DL-162 · DL-180 · 08 §22 · **Estado:** implementada, con el OK de Dirección del 2026-12-26 para main; pedida
 por Dirección el 2026-12-26 («los agujeros hay que taparlos», «¿agregamos alergias?»)
 
 **Qué pasaba.** «Cómo comés hoy» pregunta por alergias e intolerancias y le promete a la persona que «un alimento con alergia nunca
