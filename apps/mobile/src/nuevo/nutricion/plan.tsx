@@ -34,6 +34,7 @@ import { COLOR, ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { SinPlan } from './estado';
+import { ListaDeCompras } from './lista-de-compras';
 import { LaReceta } from './receta';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -44,11 +45,18 @@ const DEL_OBJETIVO = { proteinG: 'protein', carbohydrateG: 'carbohydrate', fatG:
 /** Las kcal de un gramo, para repartir la barra. Es la cuenta general (4, 4 y 9); no se muestra como un dato. */
 const KCAL_POR_GRAMO = { proteinG: 4, carbohydrateG: 4, fatG: 9 } as const satisfies Record<Macro, number>;
 
-/** La pantalla suelta («plan-actual»), a la que se llega desde otras zonas: el mismo contenido y la entrada a las revisiones. */
-export function PantallaDelPlanNueva({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+const LISTA_DE_COMPRAS = 'Tu lista de compras';
+
+/**
+ * La pantalla suelta («plan-actual»), a la que se llega desde otras zonas: el mismo contenido y la entrada a las revisiones.
+ * Con `compras`, la lista de compras que sale de ese plan.
+ */
+export function PantallaDelPlanNueva({ token, identidadId, compras = false, salir, ir }: { token: string; identidadId?: string; compras?: boolean; salir: (m: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
-  useTituloFijo(COPY_NUTRICION.planActual, true);
+  const lasCompras = compras && identidadId !== undefined;
+  useTituloFijo(lasCompras ? LISTA_DE_COMPRAS : COPY_NUTRICION.planActual, true);
   useAyudaDeLaPantalla(null);
+  if (lasCompras) return <ListaDeCompras token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />;
   return (
     <View style={estilos.columna}>
       <PlanDeNutricion token={token} sesionPerdida={sesionPerdida} ir={ir} />
@@ -77,12 +85,12 @@ export function PlanDeNutricion({ token, sesionPerdida, ir }: { readonly token: 
   return (
     <>
       <SinActualizar visible={sinActualizar} reintentar={() => void cargar()} />
-      <ElPlan token={token} plan={datos.activePlan} zona={datos.timeZone} diaDeHoy={datos.selectedDayTypeId} hoy={hoy} sesionPerdida={sesionPerdida} />
+      <ElPlan token={token} plan={datos.activePlan} zona={datos.timeZone} diaDeHoy={datos.selectedDayTypeId} hoy={hoy} sesionPerdida={sesionPerdida} ir={ir} />
     </>
   );
 }
 
-function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida }: { readonly token: string; readonly plan: PlanVigente; readonly zona: string; readonly diaDeHoy: string | null; readonly hoy: string; readonly sesionPerdida: AlPerderLaSesion }) {
+function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida, ir }: { readonly token: string; readonly plan: PlanVigente; readonly zona: string; readonly diaDeHoy: string | null; readonly hoy: string; readonly sesionPerdida: AlPerderLaSesion; readonly ir: Ir }) {
   const tipos = [...plan.dayTypes].sort((a, b) => a.order - b.order);
   const [elegido, setElegido] = useSeleccionRecordada<string | null>(token, 'nutricion:plan:dia', null);
   const visto = tipos.find((d) => d.dayTypeId === elegido) ?? tipos.find((d) => d.dayTypeId === diaDeHoy) ?? tipos[0] ?? null;
@@ -100,6 +108,7 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida }: { readonly 
         {COPY_REGISTRO_DE_COMIDAS.renglonDelPlan({ autor: autorDelPlan(vinculos.r?.ok ? vinculos.r.datos.data : null), desde: diaEscrito(plan.activatedAt, zona), comidas: visto?.meals.length ?? null, dias: tipos.length })}
       </Texto>
       <LoIndicado objetivo={plan.objective} />
+      <Boton texto={LISTA_DE_COMPRAS} etiqueta="Tu lista de compras, con lo que piden estas comidas" icono="lista" alTocar={() => ir({ nombre: 'plan-actual', compras: true })} />
       {tipos.length > 1 && visto ? (
         <View style={estilos.tipos} accessibilityRole="radiogroup" accessibilityLabel={COPY_REGISTRO_DE_COMIDAS.tiposDeDia}>
           {tipos.map((d) => (

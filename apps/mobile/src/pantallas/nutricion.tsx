@@ -156,7 +156,7 @@ function useHoy(token: string, salir: (m: Salida) => void) {
   return { r, cargar, sinActualizar, setDiaTipo, sesionPerdida };
 }
 
-export function PantallaDePlanActual({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+export function PantallaDePlanActual({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir; /** De la lista de compras, que es de la versión nueva. */ identidadId?: string; compras?: boolean }) {
   return (
     <View>
       <Titulo>{COPY_NUTRICION.planActual}</Titulo>
