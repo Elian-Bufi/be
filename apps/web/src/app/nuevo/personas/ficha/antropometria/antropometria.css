@@ -1362,6 +1362,17 @@
   font-size: 0.75rem;
 }
 
+/* Con la figura, el dibujo se queda con el lugar que sobra y lo escrito va debajo. */
+.be-antropo-foto[data-falta]:has(> .be-figura-de-be) {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+
+.be-antropo-foto[data-falta] > .be-figura-de-be {
+  height: 100%;
+  min-height: 0;
+}
+
 .be-antropo-marco {
   position: relative;
   display: block;

@@ -24,6 +24,7 @@ import { EnElTiempoLasFotos } from './fotos-en-el-tiempo';
 import { deATomas, enLaToma, elValor, lasPrimeras, MANERA, MANERAS, SIN_DATO, sinResta, type Manera, type Medida, type Toma } from './lectura';
 import { alCambiarUna, alElegirUna, laFotoDe, lasPoses, loQueSeCompara, suToma } from './lectura-de-las-fotos';
 import { ElCambio } from './linea';
+import { EnLugarDeLaFoto } from './una-foto';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
 const DICE = COPY_FOTOS_DE_CHEQUEO.comparar;
@@ -42,6 +43,7 @@ export function Fotos({ leido, lectura, releer, mira }: { leido: LoLeido | null;
   if (lectura.tipo === 'falla' || lectura.valor.chequeos.length === 0) {
     return (
       <div className="be-vacio">
+        <EnLugarDeLaFoto pose="FRONT" />
         <p>{DICE.sinCompartir}</p>
         <p className="be-nota">Las saca en su app, y las comparte si quiere: se pide aparte de sus medidas.</p>
       </div>

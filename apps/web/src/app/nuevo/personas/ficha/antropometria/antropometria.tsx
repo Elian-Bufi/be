@@ -28,6 +28,7 @@ import { Fotos } from './fotos';
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
 import { Tomas } from './tomas';
+import { LaFiguraSabida } from './una-foto';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
 
 export function Antropometria() {
@@ -48,7 +49,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     }, [releerLoMedido, releerLasFotos]),
   );
   const ordenado = useOrdenado(medido.lectura.tipo === 'lista' ? medido.lectura.valor : null, chequeos.lectura.tipo === 'lista' ? chequeos.lectura.valor : null, zona);
-  const { figura, elegir } = useFigura(ordenado?.evolucion ?? null);
+  const { figura, sabida, elegir } = useFigura(ordenado?.evolucion ?? null);
   // Se dejó de poder ver mientras se miraba: el marco vuelve a preguntar qué se comparte.
   const noEsta = medido.lectura.tipo === 'falla' && medido.lectura.motivo === 'NO_ESTA';
   useEffect(() => {
@@ -77,8 +78,10 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
     const conMedidas: LoLeido | null = ordenado ? { ...ordenado, figura, alElegirFigura: elegir, armarLaLamina, releer: releerLoMedido } : null;
     return (
       <div className="be-antropo">
-        <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
-        {mira.abierto && conMedidas ? <TomaAbierta leido={conMedidas} tomaId={mira.abierto} mira={mira} /> : null}
+        <LaFiguraSabida.Provider value={sabida}>
+          <Fotos key={id} leido={conMedidas} lectura={chequeos.lectura} releer={chequeos.releer} mira={mira} />
+          {mira.abierto && conMedidas ? <TomaAbierta leido={conMedidas} tomaId={mira.abierto} mira={mira} /> : null}
+        </LaFiguraSabida.Provider>
         {arma.abierto && conMedidas && conMedidas.tomas.length > 0 ? <Lamina key={id} leido={conMedidas} arma={arma} /> : null}
       </div>
     );
@@ -92,7 +95,7 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
       {medido.lectura.tipo === 'lista' && medido.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={medido.enSilencio} /> : null}
       {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
       <LoQueFaltaDecir leido={leido} />
-      {abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}
+      <LaFiguraSabida.Provider value={sabida}>{abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}</LaFiguraSabida.Provider>
       {arma.abierto && leido.tomas.length > 0 ? <Lamina key={id} leido={leido} arma={arma} /> : null}
       {cargando ? <CargarToma leido={leido} sexoElegido={mira.filtros.ecuaciones === null ? null : mira.filtros.ecuaciones === 'mujer' ? 'MUJER' : 'HOMBRE'} alQuedar={alQuedar} alCerrar={cerrarLaMesa} /> : null}
       <Aviso aviso={aviso} alCerrar={cerrarElAviso} />

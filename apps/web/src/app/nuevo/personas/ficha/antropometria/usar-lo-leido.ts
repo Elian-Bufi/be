@@ -52,7 +52,7 @@ const lasDeCadaToma = (tomas: readonly Toma[], chequeos: readonly ChequeoDelComp
 /**
  * La figura con que se mira. Manda la que se elige acá; después, la que la persona dijo en su perfil; si no contestó, la de las
  * ecuaciones con que se hicieron sus cálculos; y al final, la última que se usó en este navegador. «Prefiero no decirlo» se respeta:
- * ahí no se deduce nada.
+ * ahí no se deduce nada. `sabida` es la misma sin la última salida: `null` si nada dice cuál es la suya.
  */
 export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
   const { tablero } = useFicha();
@@ -66,7 +66,8 @@ export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
     setElegida(sexo);
     recordarLaFigura(sexo);
   }, []);
-  return { figura: elegida ?? figuraDelSexo(declaro) ?? (declaro === null ? deLosMetodos : null) ?? antes ?? FIGURA_POR_OMISION, elegir };
+  const sabida = elegida ?? figuraDelSexo(declaro) ?? (declaro === null ? deLosMetodos : null);
+  return { figura: sabida ?? antes ?? FIGURA_POR_OMISION, sabida, elegir };
 }
 
 export function useOrdenado(medido: LoMedido | null, fotos: LosChequeos | null, zona: string): Omit<LoLeido, 'figura' | 'alElegirFigura' | 'armarLaLamina' | 'releer'> | null {

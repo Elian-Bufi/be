@@ -255,7 +255,7 @@ function LasFotosDeEsosDias({ chequeo, todos, mismoDia, mira }: { chequeo: Chequ
     <Parte titulo={mismoDia ? 'Las fotos de ese día' : `Las fotos del ${elDiaCivil(chequeo.fecha, hoy)}`}>
       <div ref={ref} className="be-toma-fotos">
         {chequeo.fotos.map((f) => (
-          <UnaFoto key={f.fotoId} foto={foto(f.fotoId)} que={`${NOMBRE_DE_LA_POSE[f.pose]}, ${elDiaCivil(chequeo.fecha, hoy)}`} reintentar={reintentar} />
+          <UnaFoto key={f.fotoId} foto={foto(f.fotoId)} pose={f.pose} que={`${NOMBRE_DE_LA_POSE[f.pose]}, ${elDiaCivil(chequeo.fecha, hoy)}`} reintentar={reintentar} />
         ))}
       </div>
       {todos.length > 1 ? (
