@@ -39,7 +39,7 @@ import { LaFranja, useLoSuyo, VentanaDeLoQueContesto } from './lo-que-contesto';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
-import { dondeQuedo } from './plato';
+import { dondeQuedo, esElMismoPlato } from './plato';
 import { VentanaDeSumarOpcion } from './sumar';
 import { useAcciones } from './usar-acciones';
 import { useBorrador } from './usar-borrador';
@@ -335,10 +335,13 @@ export function MesaAbierta({
           delCatalogo={alimentos.delCatalogo}
           alGuardar={(cambio, nombres) => {
             const l = dondeQuedo(b.ver(), ventana.lugar, ventana.opcion);
-            if (!l) return false;
+            const ahora = l && laOpcion(b.ver(), l);
+            if (!l || !ahora) return 'ya-no-esta';
+            // Lo trajo otra pestaña con esta ventana abierta: guardar encima borraría ese cambio sin decirlo.
+            if (!esElMismoPlato({ ...ahora, items: b.susAlimentos(ahora) ?? ahora.items }, ventana.opcion)) return 'cambio';
             b.citar({ nombres });
             acciones.cambiarElPlato(l, cambio);
-            return true;
+            return 'listo';
           }}
           alCerrar={() => setVentana(null)}
         />

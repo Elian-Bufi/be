@@ -53,6 +53,29 @@ test('lo que no se entiende, el cero y lo desmedido no se guardan; vacía es sin
   for (const x of ['', ' ', '80', '12,5']) assert.equal(con(x), null, x);
 });
 
+test('sin cantidad, la unidad es la del catálogo aunque llegue después de abrir la ventana', () => {
+  const [f] = P.filasDe([{ catalogItemId: LECHE, quantity: null, preparationState: null, note: null }], enGramos);
+  assert.equal(P.conSuUnidad(f, null).unidad, 'g');
+  assert.deepEqual(P.itemDe({ ...P.conSuUnidad(f, 'ml'), cuanto: '200' }).quantity, { value: 200, unit: 'ml' });
+  // Con cantidad, la suya no se cambia.
+  assert.equal(P.conSuUnidad(P.filasDe([guardado], enGramos)[0], 'ml').unidad, 'g');
+});
+
+test('un plato que cambió en otra pestaña no es el que se abrió; los identificadores no cuentan', () => {
+  const { itemId: _id, ...sinId } = guardado;
+  const abierto = { label: 'Arroz', items: [sinId] };
+  assert.equal(P.esElMismoPlato(abierto, { optionId: id(8), label: 'Arroz', items: [guardado] }), true);
+  assert.equal(P.esElMismoPlato(abierto, { label: 'Arroz', items: [{ ...sinId, quantity: { value: 100, unit: 'g' } }] }), false);
+});
+
+test('al activar, si la próxima revisión cambió en otra pestaña, se ve la que se va a activar', () => {
+  const hoy = '2026-12-27';
+  const elegida = { tipo: 'EN_SEMANAS', semanas: 1 };
+  assert.equal(B.laFechaQueRige(elegida, '2027-01-03', hoy), elegida);
+  assert.deepEqual(B.laFechaQueRige(elegida, '2027-02-01', hoy), { tipo: 'FECHA', fecha: '2027-02-01', yaEstaba: true });
+  assert.deepEqual(B.laFechaQueRige(elegida, null, hoy), { tipo: 'NADA' });
+});
+
 test('un alimento nuevo entra sin cantidad y sin decir si va crudo: no lo inventa BE', () => {
   const filas = P.sumarFila(P.filasDe([guardado], enGramos), LECHE, 'ml');
   assert.deepEqual(P.itemDe(filas[1]), { catalogItemId: LECHE, quantity: null, preparationState: null, note: null });

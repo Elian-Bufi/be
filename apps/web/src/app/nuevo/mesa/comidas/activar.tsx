@@ -32,7 +32,7 @@ import { Falla } from '../../piezas/falla';
 import { siNoEspera } from '../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { enComidas, enOpciones } from '../../plantillas/comidas/lectura';
-import { aEntrada, decirElProblema, type ProblemaDicho } from './borrador';
+import { aEntrada, decirElProblema, laFechaQueRige, type ProblemaDicho } from './borrador';
 import { hrefDeSuPlan } from './direccion';
 import { nombreDelDia } from './estructura';
 import type { BorradorAbierto } from './usar-borrador';
@@ -72,7 +72,8 @@ export function VentanaDeActivar({
   const { planId, version } = b.version;
   const { sucio, guardando, fallo, problemas, choque, seFue, guardar } = b;
   const [revision, setRevision] = useState<Revision | null>(null);
-  const [cuando, setCuando] = useState<EleccionDeLaProxima>(() => eleccionAlActivar(b.proxima));
+  const [elegida, setCuando] = useState<EleccionDeLaProxima>(() => eleccionAlActivar(b.proxima));
+  const cuando = laFechaQueRige(elegida, b.proxima, hoy);
   const [activando, setActivando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { lectura: laDeHoy } = useUnaVersion(token, vigente?.planId ?? null, sesionPerdida);
