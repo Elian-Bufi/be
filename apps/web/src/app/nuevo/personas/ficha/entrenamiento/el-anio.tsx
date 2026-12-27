@@ -31,7 +31,7 @@ export function ElAnio({ lo, veces, estimaciones }: { lo: LoHecho; veces: readon
   const seVe = useMemo((): LoQueSeVe | null => {
     if (que === null || medida === null) return null;
     if (que === 'fuerza') return laFuerzaDelAnio(estimaciones, lo.notacion, hoy);
-    return que === 'carga' || que === 'tiempo' ? laCargaDelAnio(veces, medida, lo.notacion, hoy) : porSerieEnElAnio(veces, que, lo.notacion, hoy);
+    return que === 'carga' || que === 'tiempo' ? laCargaDelAnio(veces, que === 'tiempo' ? 's' : medida, lo.notacion, hoy) : porSerieEnElAnio(veces, que, lo.notacion, hoy);
   }, [que, medida, veces, estimaciones, lo.notacion, hoy]);
   /** El mismo tiempo para todo lo que se elija mirar: desde la primera vez. */
   const desde = useMemo(() => [...veces.map((v) => v.sesion.fecha), ...estimaciones.map((p) => p.date), sumarDias(hoy, -LO_MENOS_QUE_SE_MIRA)].sort()[0]!, [veces, estimaciones, hoy]);

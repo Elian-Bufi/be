@@ -7,7 +7,7 @@
  *   ni bajan nada: se dicen.
  * - **Un número no es un juicio.** Que la carga suba o baje se dice igual, sin color ni adjetivo.
  */
-import { compararEjecucion, diasEntreFechas, distribucionPorMusculo, identidadDeVersiones, numero, registroVigente, sumarDias, type ComparacionDeEjercicio, type EjecucionDeEntrenamiento, type SerieEjecutadaApi } from '@be/domain';
+import { cardioDe, compararEjecucion, diasEntreFechas, distribucionPorMusculo, identidadDeVersiones, numero, registroVigente, sumarDias, type ComparacionDeEjercicio, type EjecucionDeEntrenamiento, type SerieEjecutadaApi } from '@be/domain';
 import { diaDelAnioEnCurso, nombreDelDiaDeLaSemana } from '../../../../../lib/formato';
 import type { Nivel } from '../../../piezas/cuerpo';
 import { nivelDeLaSemana, type EjercicioLeido, type ZonasDeLosEjercicios } from '../../../plantillas/lectura';
@@ -32,6 +32,10 @@ export interface EjercicioHecho {
   readonly nombre: string;
   /** El que estaba indicado, si hizo otro. */
   readonly enLugarDe: string | null;
+  /** El ejercicio indicado (`exerciseId`): el mismo que hizo, salvo que lo haya cambiado. */
+  readonly indicado: string;
+  /** Cuántas series tenía indicadas, sin las aproximaciones. Un cardio no lleva. */
+  readonly indicadas: number;
   readonly series: readonly SerieHecha[];
   /** «15 minutos de caminata»: lo que escribió, si lo anotó en una frase. */
   readonly enUnaFrase: string | null;
@@ -44,6 +48,8 @@ export interface SesionHecha {
   readonly ocurrio: string;
   readonly nombre: string;
   readonly planId: string;
+  /** Cuál es, entre las del plan. */
+  readonly sessionId: string;
   readonly hecha: boolean;
   /** Avisó que no la hizo. Si no es ninguna de las dos, su registro tiene correcciones que se contradicen: no se sabe. */
   readonly noPudo: boolean;
@@ -62,7 +68,7 @@ const unaSerie = (numeroDeSerie: number, s: SerieEjecutadaApi): SerieHecha => ({
 export const claveDelHecho = (c: Pick<ComparacionDeEjercicio, 'realizado' | 'prescripto'>): string =>
   !c.realizado ? `e:${c.prescripto.exerciseId}` : c.realizado.exerciseId ? `e:${c.realizado.exerciseId}` : `v:${c.realizado.exerciseVersionId}`;
 
-function unEjercicio(c: ComparacionDeEjercicio): EjercicioHecho {
+function unEjercicio(c: ComparacionDeEjercicio, sinSeries: ReadonlySet<string>): EjercicioHecho {
   const otro = c.realizado !== null && (c.identidad === 'otro-ejercicio' || c.identidad === 'desconocida');
   return {
     prescriptionId: c.prescriptionId,
@@ -70,6 +76,8 @@ function unEjercicio(c: ComparacionDeEjercicio): EjercicioHecho {
     exerciseId: c.realizado ? c.realizado.exerciseId : c.prescripto.exerciseId,
     nombre: c.realizado?.nombre ?? c.prescripto.nombre,
     enLugarDe: otro ? c.prescripto.nombre : null,
+    indicado: c.prescripto.exerciseId,
+    indicadas: sinSeries.has(c.prescriptionId) ? 0 : c.filas.filter((f) => f.planificada.tipo === 'planificada').length,
     series: c.filas.flatMap((f) => (f.registrada.tipo === 'registrada' ? [unaSerie(f.numero, f.registrada.serie)] : [])),
     enUnaFrase: c.resumen?.trim() || null,
     registrado: c.realizado !== null,
@@ -84,16 +92,18 @@ export function loQueHizo(ejecuciones: readonly EjecucionDeEntrenamiento[]): Ses
       const comparaciones = compararEjecucion(x, versiones);
       const rige = x.effectiveView.kind === 'NOT_RESOLVABLE' ? null : registroVigente(x);
       const noPudo = rige?.sessionCondition === 'NOT_COMPLETED';
+      const cardios = new Set(x.plannedSession.prescriptions.flatMap((p) => (cardioDe(p) ? [p.prescriptionId] : [])));
       return {
         id: x.executionId,
         fecha: x.date,
         ocurrio: x.occurredAt,
         nombre: x.plannedSession.label,
         planId: x.planId,
+        sessionId: x.plannedSession.sessionId,
         hecha: rige !== null && !noPudo,
         noPudo,
         motivo: rige?.reason?.trim() || null,
-        ejercicios: comparaciones.map(unEjercicio),
+        ejercicios: comparaciones.map((c) => unEjercicio(c, cardios)),
       };
     })
     .sort((a, b) => b.ocurrio.localeCompare(a.ocurrio) || b.id.localeCompare(a.id));

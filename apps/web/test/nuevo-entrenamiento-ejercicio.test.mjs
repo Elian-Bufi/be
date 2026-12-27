@@ -96,9 +96,21 @@ test('a igual carga: solo las que usó en más de una sesión, sin mezclar kilos
   ]);
   const cargas = E.conCadaCarga(v, 'RIR');
   assert.deepEqual(cargas.map((c) => [c.carga, c.sesiones]), [[`60${U}kg`, 3], [`65${U}kg`, 2]]);
-  assert.deepEqual(cargas[0].primera, { fecha: '2026-10-05', repeticiones: '10, 9', esfuerzo: 'RIR 2, 1' });
-  assert.deepEqual(cargas[0].ultima, { fecha: '2026-12-07', repeticiones: '13', esfuerzo: 'RIR 2' });
+  assert.deepEqual(cargas[0].primera, { fecha: '2026-10-05', cadaSerie: '10, 9', esfuerzo: 'RIR 2, 1' });
+  assert.deepEqual(cargas[0].ultima, { fecha: '2026-12-07', cadaSerie: '13', esfuerzo: 'RIR 2' });
   assert.equal(cargas[1].primera.esfuerzo, null);
+});
+
+test('por tiempo y con carga: a igual carga gana la más larga, el tiempo se puede mirar en el año y se dice en cada serie', () => {
+  const tiempo = (load, durationSeconds, rir = null) => serie(load, null, rir, { durationSeconds });
+  const v = veces([sesion('2026-11-02', [[PLANCHA, [tiempo(kg(20), 30), tiempo(kg(20), null)]]]), sesion('2026-12-07', [[PLANCHA, [tiempo(kg(20), 60), tiempo(kg(20), 45)]]])], PLANCHA);
+  assert.equal(E.conQueSeMide(v), 'kg');
+  assert.equal(E.laMejor(v, 'kg').serie.segundos, 60);
+  assert.deepEqual(E.loQueSePuedeMirar(v, 'kg', false), ['carga', 'tiempo']);
+  assert.deepEqual(E.laCargaDelAnio(v, 's', 'RIR', HOY).dibujo, { forma: 'linea', unidad: null, puntos: [{ dia: '2026-11-02', valor: 30 }, { dia: '2026-12-07', valor: 60 }] });
+  const [una] = E.conCadaCarga(v, 'RIR');
+  assert.equal(una.primera.cadaSerie, '30 s, sin anotar'.replace('30 s', E.comoSerie({ carga: null, repeticiones: null, segundos: 30 })));
+  assert.doesNotMatch(una.ultima.cadaSerie, /sin anotar/);
 });
 
 test('la fuerza se dice como estimación, con la serie de la que sale', () => {

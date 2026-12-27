@@ -1,7 +1,7 @@
 /**
  * Un ejercicio abierto, sin React ni red (`test/nuevo-entrenamiento-ejercicio.test.mjs`): cada vez que lo hizo, su serie más pesada, cómo
  * terminó la última vez, lo que se puede mirar en el año y qué pasó cuando repitió una carga.
- * - **La serie más pesada** es la de más carga y, a igual carga, la de más repeticiones (DL-236).
+ * - **La serie más pesada** es la de más carga y, a igual carga, la de más repeticiones (DL-236) o, si se hace por tiempo, la más larga.
  * - **Cómo terminó** es la última serie efectiva de la última sesión, al lado de lo que se le pedía a esa misma serie.
  * - **Se compara solo lo que se puede:** si hizo este en lugar de otro, lo indicado era del otro; si lo indicado no se pudo leer, no hay
  *   nada que comparar. Kilos y libras no se mezclan.
@@ -96,14 +96,14 @@ export interface UnaSerieConSuDia {
   readonly serie: SerieDeLaVez;
   readonly fecha: string;
 }
-/** La de más carga; a igual carga, la de más repeticiones; si también empatan, la más nueva. Sin carga, la más larga o la de más repeticiones. */
+/** La de más carga; a igual carga, la de más repeticiones o la más larga; si también empatan, la más nueva. Sin carga, la más larga o la de más repeticiones. */
 export function laMejor(veces: readonly Vez[], medida: Medida): UnaSerieConSuDia | null {
   let mejor: UnaSerieConSuDia | null = null;
   for (const v of veces)
     for (const serie of seriesDeLaVez(v)) {
       const cuanto = cuantoEs(serie, medida);
       if (cuanto === null) continue;
-      const deMas: number = mejor === null ? 1 : cuanto - cuantoEs(mejor.serie, medida)! || (serie.repeticiones ?? 0) - (mejor.serie.repeticiones ?? 0);
+      const deMas: number = mejor === null ? 1 : cuanto - cuantoEs(mejor.serie, medida)! || (serie.repeticiones ?? 0) - (mejor.serie.repeticiones ?? 0) || (serie.segundos ?? 0) - (mejor.serie.segundos ?? 0);
       if (deMas > 0) mejor = { serie, fecha: v.sesion.fecha };
     }
   return mejor;
@@ -146,7 +146,9 @@ export interface LoQueSeVe {
 export function loQueSePuedeMirar(veces: readonly Vez[], medida: Medida | null, conFuerza: boolean): QueSeMira[] {
   const series = veces.flatMap(seriesDeLaVez);
   return [
-    ...(medida === 'kg' || medida === 'lb' ? (['carga'] as const) : medida === 's' ? (['tiempo'] as const) : []),
+    ...(medida === 'kg' || medida === 'lb' ? (['carga'] as const) : []),
+    // Con carga también: sostener el mismo disco el doble de tiempo es un cambio.
+    ...(medida !== null && series.some((s) => s.segundos !== null) ? (['tiempo'] as const) : []),
     ...(series.some((s) => s.repeticiones !== null) ? (['repeticiones'] as const) : []),
     ...(series.some((s) => s.rir !== null) ? (['esfuerzo'] as const) : []),
     ...(conFuerza ? (['fuerza'] as const) : []),
@@ -227,8 +229,8 @@ export function laFuerzaDelAnio(estimaciones: readonly PuntoDeFuerza[], notacion
 
 export interface LoQueHizoConElla {
   readonly fecha: string;
-  /** «10, 9, 8» */
-  readonly repeticiones: string;
+  /** «10, 9, 8»; por tiempo, «40 s, 35 s» */
+  readonly cadaSerie: string;
   /** «RIR 2, 1, 1»; `null`, no lo anotó. */
   readonly esfuerzo: string | null;
 }
@@ -262,7 +264,7 @@ export function conCadaCarga(veces: readonly Vez[], notacion: NotacionDelEsfuerz
     }
   const que = ({ fecha, series }: { readonly fecha: string; readonly series: readonly SerieHecha[] }): LoQueHizoConElla => ({
     fecha,
-    repeticiones: series.map((s) => (s.repeticiones === null ? SIN_ANOTAR : numero(s.repeticiones))).join(', '),
+    cadaSerie: series.map((s) => (s.repeticiones !== null ? numero(s.repeticiones) : s.segundos !== null ? tiempoDeLaSerie(s.segundos) : SIN_ANOTAR)).join(', '),
     esfuerzo: losEsfuerzos(series, notacion),
   });
   return [...cargas]

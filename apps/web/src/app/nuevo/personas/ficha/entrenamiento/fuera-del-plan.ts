@@ -5,7 +5,7 @@
  */
 import { duracionDeLaActividad, nombreDeLaActividad, numero, sumarDias, textoDelEsfuerzoDeLaSesion, type Actividad } from '@be/domain';
 import type { LosFiltros } from './direccion';
-import { SEMANAS_DEL_CUERPO } from './lectura';
+import { cuantasSesiones, SEMANAS_DEL_CUERPO } from './lectura';
 import type { SesionEnLaLista } from './las-sesiones';
 
 /** «6 de 10, difícil»; `null`, no lo dijo. */
@@ -36,3 +36,9 @@ export function enUnaLista(sesiones: readonly SesionEnLaLista[], actividades: re
 /** Cuántas anotó en las mismas semanas de las que habla la frase. */
 export const lasDeEstasSemanas = (actividades: readonly Actividad[], hoy: string): number => actividades.filter((a) => a.date > sumarDias(hoy, -7 * SEMANAS_DEL_CUERPO) && a.date <= hoy).length;
 export const cuantasActividades = (n: number): string => (n === 1 ? '1 actividad' : `${numero(n)} actividades`);
+/** «3 sesiones y 1 actividad»; de lo que no hay, no se habla. */
+export function loQueQueda(renglones: readonly Renglon[]): string {
+  const actividades = renglones.filter((r) => r.tipo === 'actividad').length;
+  const sesiones = renglones.length - actividades;
+  return [sesiones > 0 ? cuantasSesiones(sesiones) : null, actividades > 0 ? cuantasActividades(actividades) : null].filter(Boolean).join(' y ');
+}

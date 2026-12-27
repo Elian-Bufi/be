@@ -19,7 +19,7 @@ import { FotoDelEjercicio } from '../../../piezas/foto';
 import { useFicha } from '../usar-ficha';
 import { SIN_FILTROS, type LosFiltros } from './direccion';
 import { ElegirFiltros } from './filtros';
-import { cuantasActividades, enPalabras, enUnaLista, lasDeEstasSemanas, type Renglon } from './fuera-del-plan';
+import { cuantasActividades, enPalabras, entranLasActividades, enUnaLista, lasDeEstasSemanas, loQueQueda, type Renglon } from './fuera-del-plan';
 import { conSuDia, cuantasSesiones, enLetras, SEMANAS_DEL_CUERPO } from './lectura';
 import { cuantasDeCuantas, cuantasVeces, deCuantasNoSeSabe, enLaLista, lasQuePasan, lasUltimasSemanas, loQueDice, losPuestos, nombresCortos, type LasNotas, type SesionEnLaLista } from './las-sesiones';
 import type { LoHecho } from './usar-lo-hecho';
@@ -83,7 +83,7 @@ export function Registros({ lo, filtros, alFiltrar, alAbrirElDia }: { lo: LoHech
             </button>
           ) : null}
           <p className="be-nota" role="status">
-            {leyendo ? 'Leyendo…' : pasan.length === 0 ? '' : cuantasSesiones(pasan.length)}
+            {leyendo ? 'Leyendo…' : loQueQueda(renglones)}
           </p>
         </div>
       ) : null}
@@ -103,7 +103,12 @@ export function Registros({ lo, filtros, alFiltrar, alAbrirElDia }: { lo: LoHech
         <ElegirFiltros
           lo={lo}
           puestos={filtros}
-          contar={(f) => (f.desde && f.desde < lo.desde) || (f.que === 'diferencias' && indicado.lectura.tipo !== 'lista') || (f.que === 'nota' && notas === null) ? null : lasQuePasan(todas, f, notas).length}
+          queQueda={(f) => {
+            if ((f.desde && f.desde < lo.desde) || (f.que === 'diferencias' && indicado.lectura.tipo !== 'lista') || (f.que === 'nota' && notas === null)) return null;
+            const queda = loQueQueda(enUnaLista(lasQuePasan(todas, f, notas), actividades, f));
+            // Sin sesiones, puede haber algo de fuera del plan que todavía no se leyó.
+            return queda === '' && entranLasActividades(f) && fuera.lectura.tipo !== 'lista' ? null : queda;
+          }}
           alAplicar={(f) => {
             setEligiendo(false);
             alFiltrar(f);

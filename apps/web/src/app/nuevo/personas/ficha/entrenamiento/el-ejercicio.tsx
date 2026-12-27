@@ -151,7 +151,7 @@ function AIgualCarga({ lo, veces }: { lo: LoHecho; veces: readonly Vez[] }) {
   const cargas = useMemo(() => conCadaCarga(veces, lo.notacion), [veces, lo.notacion]);
   if (cargas.length === 0) return null;
   return (
-    <Parte titulo="A igual carga" bajada="Las repeticiones de cada serie, la primera vez que la usó y la última.">
+    <Parte titulo="A igual carga" bajada="Lo que hizo en cada serie, la primera vez que la usó y la última.">
       <ul className="be-entreno-cargas">
         {cargas.slice(0, todas ? undefined : CARGAS).map((c) => (
           <UnaCarga key={c.clave} de={c} hoy={hoy} />
@@ -172,9 +172,9 @@ const UnaCarga = ({ de: { carga, sesiones, primera, ultima }, hoy }: { de: ConUn
     <LoQueHizo de={ultima} hoy={hoy} />
   </li>
 );
-const LoQueHizo = ({ de: { fecha, repeticiones, esfuerzo }, hoy }: { de: LoQueHizoConElla; hoy: string }) => (
+const LoQueHizo = ({ de: { fecha, cadaSerie, esfuerzo }, hoy }: { de: LoQueHizoConElla; hoy: string }) => (
   <span>
-    <b>{repeticiones}</b>
+    <b>{cadaSerie}</b>
     <small>{[esfuerzo, `el ${diaDelAnioEnCurso(fecha, hoy)}`].filter(Boolean).join(', ')}</small>
   </span>
 );

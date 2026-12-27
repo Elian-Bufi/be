@@ -7,6 +7,7 @@
  *   esfuerzo se dice en RIR o en RPE. Alcanzan para el cuerpo, las cargas y el almanaque.
  * - **Lo indicado de cada serie** (API-SER-01), una lectura por versión que rigió alguna sesión. Una versión activada no cambia: se lee
  *   una vez. Si una no se pudo leer, sus sesiones se ven igual y se dice qué falta: no poder leer no es no tener diferencias.
+ * - **Lo previsto** (API-PRJ-01): cada fecha de la agenda con la sesión que la resuelve, y las versiones que rigieron.
  * - **Lo que la acompaña:** lo que escribió al terminar (API-TRN-25-LISTA) y cuánto le costó (API-ESF-02).
  * - **Lo que hizo fuera del plan** (API-ACT-05): aparte de las sesiones, y desde que empezó el vínculo.
  * - **Los tiempos** de una sesión (API-TIE-03) y **la fuerza estimada** de un ejercicio (API-PRJ-01), al abrirlos.
@@ -22,6 +23,7 @@ import {
   type EsfuerzoDeLaSesion,
   type NotaDeLaSesion,
   type PlanConObjetivos,
+  type ResultadoDeEntrenamientoIndicadoYRegistrado,
   type ResumenDeVersionDePlanDeEntrenamiento,
   type TiemposDeSesion,
 } from '@be/domain';
@@ -41,6 +43,8 @@ export interface LasSesiones {
 }
 /** Cada versión del plan con lo indicado serie por serie; `null`, esa no se pudo leer. */
 export type LoIndicado = ReadonlyMap<string, PlanConObjetivos | null>;
+/** Las fechas de su agenda, con la sesión que resolvió cada una, y las versiones de su plan que rigieron en ese tiempo. */
+export type LoPrevisto = Pick<ResultadoDeEntrenamientoIndicadoYRegistrado, 'plannedDates' | 'planVersions'>;
 export interface LoQueAcompana {
   /** Lo que escribió, por sesión; `null`, no se pudo leer. */
   readonly notas: ReadonlyMap<string, readonly NotaDeLaSesion[]> | null;
@@ -49,13 +53,16 @@ export interface LoQueAcompana {
 }
 
 const sesiones = estanteDeLaApi<LasSesiones>(1);
-const indicado = estanteDeLaApi<LoIndicado>(1);
+// Registros mira las versiones de un año, y «Trabajo y esfuerzo» las de doce semanas.
+const indicado = estanteDeLaApi<LoIndicado>(2);
+const previsto = estanteDeLaApi<LoPrevisto>(1);
 const acompana = estanteDeLaApi<LoQueAcompana>(1);
 const tiempos = estanteDeLaApi<TiemposDeSesion>(8);
 const actividades = estanteDeLaApi<readonly Actividad[]>(1);
 alSalirDeLaSesion(() => {
   sesiones.olvidar();
   indicado.olvidar();
+  previsto.olvidar();
   acompana.olvidar();
   tiempos.olvidar();
   actividades.olvidar();
@@ -97,6 +104,18 @@ export function useLoIndicado({ token, id, sesionPerdida }: DeQuien, planes: rea
   return useDelEstante<LoIndicado, PorQueNo>(indicado, clave === null ? null : `${id}|${clave}`, leer);
 }
 const planDe = (r: Resultado<{ readonly data: PlanConObjetivos }>): PlanConObjetivos | null => (r.ok ? r.datos.data : null);
+
+const NADA_PREVISTO: LoPrevisto = { plannedDates: [], planVersions: [] };
+export function useLoPrevisto({ token, id, sesionPerdida }: DeQuien, desde: string, hasta: string) {
+  const leer = useCallback(async () => {
+    const r = await api.proyeccion(token, id, 'TRAINING_PRESCRIBED_VS_RECORDED', { periodStart: desde, periodEnd: hasta });
+    if (sesionPerdida(r)) return null;
+    if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
+    const { result } = r.datos.data;
+    return { tipo: 'lista', valor: result?.kind === 'TRAINING_PRESCRIBED_VS_RECORDED' ? result : NADA_PREVISTO } as const;
+  }, [token, id, sesionPerdida, desde, hasta]);
+  return useDelEstante<LoPrevisto, PorQueNo>(previsto, `${id}|${desde}|${hasta}`, leer, 'de-nuevo');
+}
 
 /** Lo que escribió y cuánto le costó, en el mismo tramo que las sesiones. Cada una por su lado: que falle una no tapa la otra. */
 export function useLoQueAcompana({ token, id, sesionPerdida }: DeQuien, desde: string, hasta: string, haceFalta: boolean) {

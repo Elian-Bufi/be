@@ -2,7 +2,7 @@
 
 /**
  * Qué sesiones se ven, en un cajón: entre qué fechas, con qué ejercicio, qué tienen y con qué versión del plan. Se elige y recién se
- * aplica con el botón de abajo, que dice cuántas quedan: cambiar la fecha puede pedir otra lectura.
+ * aplica con el botón de abajo, que dice lo que queda, también lo de fuera del plan: cambiar la fecha puede pedir otra lectura.
  */
 import { numero, sumarDias } from '@be/domain';
 import { useId, useMemo, useState } from 'react';
@@ -23,13 +23,13 @@ const CUANTO = [
   { valor: '181', texto: '26 semanas' },
 ] as const;
 
-export function ElegirFiltros({ lo, puestos, contar, alAplicar, alCerrar }: { lo: LoHecho; puestos: LosFiltros; /** Cuántas quedan; `null`, no se sabe hasta leer más. */ contar: (f: LosFiltros) => number | null; alAplicar: (f: LosFiltros) => void; alCerrar: () => void }) {
+export function ElegirFiltros({ lo, puestos, queQueda, alAplicar, alCerrar }: { lo: LoHecho; puestos: LosFiltros; /** Lo que queda, en palabras; vacío, nada; `null`, no se sabe hasta leer más. */ queQueda: (f: LosFiltros) => string | null; alAplicar: (f: LosFiltros) => void; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const id = useId();
   const [f, setF] = useState<LosFiltros>({ desde: puestos.desde, hasta: puestos.hasta, version: puestos.version, con: puestos.con, que: puestos.que });
   const pone = (algo: Partial<LosFiltros>) => setF((a) => ({ ...a, ...algo }));
   const alReves = fechasAlReves(f);
-  const quedan = alReves ? 0 : contar(f);
+  const quedan = alReves ? '' : queQueda(f);
   const ejercicios = useMemo(() => [...lo.ejercicios].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [lo]);
   const iguales = useMemo(() => new Set(ejercicios.map((e) => e.nombre).filter((n, i, l) => l.indexOf(n) !== i)), [ejercicios]);
   const enCuantas = useMemo(() => new Map(lo.cambios.map((c) => [c.clave, c.sesiones])), [lo]);
@@ -52,8 +52,8 @@ export function ElegirFiltros({ lo, puestos, contar, alAplicar, alCerrar }: { lo
               Quitar los filtros
             </button>
           ) : null}
-          <button type="button" className="be-boton" disabled={quedan === 0} onClick={() => alAplicar(f)}>
-            {quedan === null ? 'Ver las sesiones' : quedan === 0 ? 'Ninguna sesión' : `Ver ${cuantasSesiones(quedan)}`}
+          <button type="button" className="be-boton" disabled={quedan === ''} onClick={() => alAplicar(f)}>
+            {quedan === null ? 'Ver lo que haya' : quedan === '' ? 'Ninguna sesión' : `Ver ${quedan}`}
           </button>
         </>
       }
