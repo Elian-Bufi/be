@@ -128,7 +128,10 @@ test('de un pedido que no salió no se dice si ese código es de alguien', () =>
   assert.deepEqual(api(404, 'RESOURCE_NOT_AVAILABLE'), api(422, 'VALIDATION_FAILED'));
   assert.deepEqual(api(404, 'RESOURCE_NOT_AVAILABLE'), api(403, 'ACTION_FORBIDDEN'));
   assert.doesNotMatch(api(404, 'RESOURCE_NOT_AVAILABLE').dice, /no existe|nadie|identificador/i);
-  assert.equal(api(409, 'RESOURCE_CONFLICT').quedo, true);
+  // El mismo código sale si dos cambios se cruzan: solo quedó si se miró y el vínculo está.
+  assert.equal(api(409, 'RESOURCE_CONFLICT').quedo, false);
+  assert.doesNotMatch(api(409, 'RESOURCE_CONFLICT').dice, /vínculo/);
+  assert.equal(I.comoQuedo({ ok: false, tipo: 'API', status: 409, codigo: 'RESOURCE_CONFLICT', mensaje: '' }, true).quedo, true);
   assert.deepEqual([api(503, 'SERVICE_UNAVAILABLE').quedo, api(503, 'SERVICE_UNAVAILABLE').enDuda], [false, false]);
   assert.equal(I.comoQuedo({ ok: false, tipo: 'SIN_CONEXION' }).enDuda, true);
   assert.match(I.comoQuedo({ ok: true, datos: { data: { relationshipRequestId: id(4), deduplicated: true } } }).dice, /Ya se lo habías pedido/);

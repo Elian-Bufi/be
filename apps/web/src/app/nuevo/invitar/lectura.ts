@@ -114,9 +114,10 @@ export interface ComoQuedo {
   readonly enDuda: boolean;
   readonly dice: string;
 }
-export function comoQuedo(r: Resultado<object>): ComoQuedo {
+/** `yaLoTienen`: se miró, y hay un vínculo en esa área. */
+export function comoQuedo(r: Resultado<object>, yaLoTienen = false): ComoQuedo {
   if (r.ok) return { quedo: true, enDuda: false, dice: 'deduplicated' in ((r.datos as { readonly data?: object }).data ?? {}) ? 'Ya se lo habías pedido: sigue esperando su respuesta.' : 'Pedido enviado.' };
   if (r.tipo !== 'API' || r.codigo === 'RESPUESTA_NO_RECONOCIDA') return { quedo: false, enDuda: true, dice: 'No pudimos confirmar si salió. Reintentá: si ya estaba, no se manda otro.' };
-  if (r.codigo === 'RESOURCE_CONFLICT') return { quedo: true, enDuda: false, dice: 'Ya tienen un vínculo vigente en esta área.' };
+  if (r.codigo === 'RESOURCE_CONFLICT') return yaLoTienen ? { quedo: true, enDuda: false, dice: 'Ya tienen un vínculo en esta área: no hizo falta pedirlo.' } : { quedo: false, enDuda: false, dice: 'El pedido no salió. Probá de nuevo.' };
   return { quedo: false, enDuda: false, dice: r.status >= 400 && r.status < 500 ? COPY_VINCULO.solicitudNoDisponible.replace('el identificador y el alcance', 'el código y las áreas') : 'No se pudo enviar el pedido. Probá de nuevo en un rato.' };
 }

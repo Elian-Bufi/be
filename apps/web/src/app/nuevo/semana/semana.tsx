@@ -168,7 +168,7 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
           {leyendo ? (
             <LoQueViene />
           ) : sinNadie ? (
-            <RecienEmpieza token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hoy={hoy} zona={zona} resumen="Tres personas de ejemplo: una revisión vencida, dos por venir, una toma en preparación y, abajo, lo que hay para hacer primero.">
+            <RecienEmpieza avisaLaPagina token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hoy={hoy} zona={zona} resumen="Tres personas de ejemplo: una revisión vencida, dos por venir, una toma en preparación y, abajo, lo que hay para hacer primero.">
               {(deEjemplo) => <LaSemanaDeEjemplo personas={deEjemplo} hoy={hoy} />}
             </RecienEmpieza>
           ) : conVos.length === 0 ? (

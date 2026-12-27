@@ -175,7 +175,7 @@ function Una({ novedad: n, marcando, alMarcar, alAbrir }: { novedad: Novedad; ma
             aria-haspopup="dialog"
             onClick={() => {
               alAbrir();
-              abrir({ que: lleva.abre });
+              abrir({ que: 'esperan', enLoAnterior: true });
             }}
           >
             Ver

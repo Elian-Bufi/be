@@ -23,7 +23,7 @@ import './invitar.css';
 export function VentanaDeInvitar({ token, identidadId, sesionPerdida, como, alCerrar }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; como: UnaInvitacion | null; alCerrar: () => void }) {
   const { cambiarPor } = useAbrir();
   const { lectura, releer } = useAreasParaInvitar(token, sesionPerdida);
-  const { creando, crear } = useCrearUnaInvitacion(token, identidadId, sesionPerdida);
+  const { creando, crear, releer: releerLoMandado } = useCrearUnaInvitacion(token, identidadId, sesionPerdida);
   /** `null`: todavía no se tocó ninguna. Vienen todas, o las de la que se repite. */
   const [tocadas, setTocadas] = useState<readonly Alcance[] | null>(null);
   const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
@@ -88,7 +88,10 @@ export function VentanaDeInvitar({ token, identidadId, sesionPerdida, como, alCe
       enviando={creando}
       sinGuardar={falla?.enDuda ? 'la invitación' : null}
       enDuda={falla?.enDuda ?? false}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        if (falla?.enDuda) void releerLoMandado();
+        alCerrar();
+      }}
       pie={
         <>
           <p className="be-nota be-ventana__estado">Vence en siete días. La podés anular antes.</p>

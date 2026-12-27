@@ -56,7 +56,8 @@ test('cada una lleva adonde se la entiende', () => {
   assert.deepEqual(a('COORDINATION_NOTE_RECEIVED', ficha), { href: `/nuevo/personas/ficha?id=${ANA}&contexto=equipo` });
   assert.deepEqual(a('FORM_PROPOSAL_REJECTED', ficha), { href: `/nuevo/personas/ficha?id=${ANA}&contexto=pedidos` });
   assert.deepEqual(a('RELATIONSHIP_REQUEST_ACCEPTED', ficha), { href: `/nuevo/personas/ficha?id=${ANA}` });
-  assert.deepEqual(a('RELATIONSHIP_REQUEST_REJECTED', { view: 'PRO_HOME', referenceId: null }), { abre: 'esperan' });
+  assert.deepEqual(a('RELATIONSHIP_REQUEST_REJECTED', { view: 'PRO_HOME', referenceId: null }), { abre: 'lo-anterior' });
+  assert.deepEqual(a('RELATIONSHIP_REQUEST_RECEIVED', { view: 'PRO_HOME', referenceId: null }), { href: '/account/relationships' });
   assert.deepEqual(a('PLAN_ACCESS_REQUESTED', { view: 'RELATIONSHIPS', referenceId: null }), { href: '/account/relationships' });
   assert.equal(a('ADMINISTRATIVE_DECISION', { view: 'NEWS', referenceId: null }), null);
   assert.equal(a('PLAN_ACTIVATED', { view: 'TRAINING', referenceId: null }), null);

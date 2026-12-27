@@ -50,7 +50,8 @@ export const sinPuntoDeMas = (texto: string): string => texto.replace(/([^.])\.\
 
 export const cuandoFue = (n: Novedad): string => n.occurredAt ?? n.recordedAt;
 
-export type Lleva = { readonly href: string } | { readonly abre: 'esperan' } | null;
+/** `abre`: el cajón de lo que se mandó, en lo que ya se contestó. */
+export type Lleva = { readonly href: string } | { readonly abre: 'lo-anterior' } | null;
 /** Donde se la entiende o se la resuelve. `null`: se lee entera acá. */
 export function adondeLleva(n: Novedad): Lleva {
   const { view, referenceId } = n.open;
@@ -60,8 +61,10 @@ export function adondeLleva(n: Novedad): Lleva {
     const contexto = n.kind === 'COORDINATION_NOTE_RECEIVED' ? 'equipo' : n.kind.startsWith('FORM_') ? 'pedidos' : null;
     return { href: hrefDeFicha(referenceId, 'general', null, contexto ? { contexto } : {}) };
   }
-  if (view === 'PRO_HOME') return n.kind === 'RELATIONSHIP_REQUEST_REJECTED' ? { abre: 'esperan' } : { href: RUTA_DE_LA_SEMANA };
-  if (view === 'RELATIONSHIPS') return { href: '/account/relationships' };
+  if (view === 'PRO_HOME' && n.kind === 'RELATIONSHIP_REQUEST_REJECTED') return { abre: 'lo-anterior' };
+  // Un pedido que te mandaron se contesta en Vínculos.
+  if (view === 'RELATIONSHIPS' || n.kind === 'RELATIONSHIP_REQUEST_RECEIVED') return { href: '/account/relationships' };
+  if (view === 'PRO_HOME') return { href: RUTA_DE_LA_SEMANA };
   return null;
 }
 /** De esta cuenta como persona acompañada: su plan, su revisión o un recordatorio. En la web no tienen pantalla. */

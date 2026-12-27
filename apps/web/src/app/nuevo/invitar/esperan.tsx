@@ -38,12 +38,12 @@ export function SusAreas({ areas }: { areas: readonly string[] }) {
   );
 }
 
-export function CajonDeLosQueEsperan({ token, identidadId, sesionPerdida, alCerrar }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; alCerrar: () => void }) {
+export function CajonDeLosQueEsperan({ token, identidadId, sesionPerdida, enLoAnterior = false, alCerrar }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; enLoAnterior?: boolean; alCerrar: () => void }) {
   const { abrir } = useAbrir();
   const { delAsesorado } = useNombres();
   const { lectura, releer } = useLoQueMandaste(token, identidadId, sesionPerdida);
   const { anulando, anular } = useAnular(token, identidadId, sesionPerdida);
-  const [cuales, setCuales] = useState<'esperan' | 'anterior'>('esperan');
+  const [cuales, setCuales] = useState<'esperan' | 'anterior'>(enLoAnterior ? 'anterior' : 'esperan');
   const [novedad, setNovedad] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
   const lista = useRef<HTMLDivElement>(null);
@@ -172,6 +172,10 @@ function UnaQueEspera({ invitacion: i, anulando, alAnular, alMandarOtra }: { inv
   const anular = async (una: InvitacionEnLaLista | null) => {
     if (!anulando && (await alAnular(una))) setPorAnular(null);
   };
+  const dejarla = () => {
+    setPorAnular(null);
+    requestAnimationFrame(() => boton.current?.focus());
+  };
   const partes = susPartes(i);
   const de = deQueEs(i);
   const sueltas = partes.filter((p) => sePuedeAnularSoloEstaArea(i.partes, p.invitationId));
@@ -188,17 +192,24 @@ function UnaQueEspera({ invitacion: i, anulando, alAnular, alMandarOtra }: { inv
         <small>Vence {elDiaYLaHora(i.vence)}</small>
       </p>
       {porAnular ? (
-        <div className="be-invitar-pregunta" role="group" aria-label={`Anular la invitación de ${de}`}>
+        <div
+          className="be-invitar-pregunta"
+          role="group"
+          aria-label={`Anular la invitación de ${de}`}
+          // Escape contesta la pregunta, no cierra el cajón.
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            if (!anulando && !e.repeat) dejarla();
+          }}
+        >
           <p>{pregunta(porAnular.una)}</p>
           <button
             ref={noAnular}
             type="button"
             className="be-boton be-boton--secundario be-boton--compacto"
             disabled={anulando}
-            onClick={() => {
-              setPorAnular(null);
-              requestAnimationFrame(() => boton.current?.focus());
-            }}
+            onClick={dejarla}
           >
             {COPY_INVITACION.noAnular}
           </button>

@@ -15,7 +15,8 @@ export type Abierta =
   /** `como`: una ya mandada, para hacer otra igual. Si todavía estaba en pie, la reemplaza. */
   | { readonly que: 'invitar'; readonly como?: UnaInvitacion }
   | { readonly que: 'pedir' }
-  | { readonly que: 'esperan' };
+  /** `enLoAnterior`: en lo que ya se contestó. */
+  | { readonly que: 'esperan'; readonly enLoAnterior?: boolean };
 
 interface Abrir {
   /** Con otra abierta, va arriba. */

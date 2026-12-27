@@ -80,7 +80,7 @@ export function ChequeoSemanal({ datos }: { datos: LosDatos | null }) {
           chequeo={chequeo}
           alCerrar={(enDuda) => {
             setAjustando(false);
-            if (enDuda) releer();
+            if (enDuda) releer(true);
           }}
         />
       ) : null}
@@ -136,7 +136,12 @@ function LasSemanas({ semanas, espera }: { semanas: readonly UnaSemana[]; espera
                 <th scope="row">{nombre}</th>
                 {semanas.map((s) => (
                   <td key={s.date} data-elegida={s === actual ? '' : undefined}>
-                    {cuantos(s) ?? <span className="visualmente-oculto">Sin leer</span>}
+                    {cuantos(s) ?? (
+                      <>
+                        <span aria-hidden="true">…</span>
+                        <span className="visualmente-oculto">Sin leer</span>
+                      </>
+                    )}
                   </td>
                 ))}
               </tr>
@@ -195,7 +200,7 @@ function VentanaDelChequeo({ chequeo, alCerrar }: { chequeo: ChequeoDeLaPersona;
     if (sesionPerdida(r)) return;
     if (!r.ok) return setFalla({ texto: mensajeDeFallo(r), enDuda: esIncierto(r) });
     dejarElChequeo(id, r.datos.data);
-    avisar({ texto: pedido.status === 'OFF' ? 'Apagaste el chequeo semanal. Lo que respondió queda.' : encendido ? 'Cambiaste el día del chequeo semanal.' : 'Encendiste el chequeo semanal.' });
+    avisar({ texto: pedido.status === 'OFF' ? `Apagaste el chequeo semanal.${chequeo.weeks.some((s) => s.answer) ? ' Lo que respondió queda.' : ''}` : encendido ? 'Cambiaste el día del chequeo semanal.' : 'Encendiste el chequeo semanal.' });
     alCerrar(false);
   };
   const igual = encendido && dia === chequeo.weekday;
@@ -205,6 +210,8 @@ function VentanaDelChequeo({ chequeo, alCerrar }: { chequeo: ChequeoDeLaPersona;
       bajada="Su app se lo pregunta una vez por semana. Si no contesta, no insiste."
       ancho="chica"
       enviando={guardando}
+      sinGuardar={falla?.enDuda ? 'el chequeo semanal' : null}
+      enDuda={falla?.enDuda ?? false}
       alCerrar={() => alCerrar(falla?.enDuda === true)}
       pie={
         <>
@@ -221,7 +228,7 @@ function VentanaDelChequeo({ chequeo, alCerrar }: { chequeo: ChequeoDeLaPersona;
       }
     >
       <p>Qué día se lo pregunta</p>
-      <Segmento className="be-general__que-dia" etiqueta="Qué día se lo pregunta" valor={String(dia)} opciones={DIAS_DEL_CHEQUEO.map((d) => ({ valor: String(d), texto: DIA_CORTO[d] }))} alElegir={(v) => setDia(DIAS_DEL_CHEQUEO.find((d) => String(d) === v) ?? DIA_SUGERIDO)} />
+      <Segmento className="be-general__que-dia" etiqueta="Qué día se lo pregunta" valor={String(dia)} opciones={DIAS_DEL_CHEQUEO.map((d) => ({ valor: String(d), texto: DIA_CORTO[d], dicho: T.dia[d] }))} alElegir={(v) => setDia(DIAS_DEL_CHEQUEO.find((d) => String(d) === v) ?? DIA_SUGERIDO)} />
       <p className="be-nota">Pregunta por el hambre, la energía, el descanso y lo que más le costó; si quiere, suma unas palabras. Si otro profesional también lo tiene encendido, contesta una sola vez y les llega a los dos.</p>
       {falla ? <Falla texto={falla.texto} /> : null}
     </Ventana>

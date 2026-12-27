@@ -50,14 +50,18 @@ export function useLasNovedades(token: string, sesionPerdida: SesionPerdida) {
   const marcar = useCallback(
     (cuales: Cuales): Promise<boolean> =>
       guardar(async () => {
+        const dejar = novedades.paraDejar();
         const r = await insistir(() => ('ids' in cuales ? api.marcarNovedadesVistas(token, cuales.ids) : api.marcarTodasLasNovedadesVistas(token, cuales.hasta)));
         if (sesionPerdida(r) || !r.ok) return false;
         const { unreadCount } = r.datos.data;
-        novedades.retocar(TODAS, (hay) => marcadas(hay, cuales, new Date().toISOString(), unreadCount));
+        // Una lectura que venía de antes la trae sin ver: no la pisa, y se vuelve a leer.
+        const hay = novedades.ver(TODAS);
+        if (hay?.tipo === 'lista') dejar(TODAS, marcadas(hay.valor, cuales, new Date().toISOString(), unreadCount));
+        releer(true);
         window.dispatchEvent(new CustomEvent(EVENTO_NOVEDADES_SIN_LEER, { detail: unreadCount }));
         return true;
       }),
-    [token, sesionPerdida, guardar],
+    [token, sesionPerdida, guardar, releer],
   );
   return { lectura, releer, mas, verMas, marcar, marcando: guardando };
 }

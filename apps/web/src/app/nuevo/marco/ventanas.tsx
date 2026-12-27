@@ -27,7 +27,7 @@ export function VentanasDelMarco() {
       case 'pedir':
         return <VentanaDePedir key={n} {...comunes} />;
       case 'esperan':
-        return <CajonDeLosQueEsperan key={n} {...comunes} />;
+        return <CajonDeLosQueEsperan key={n} {...comunes} enLoAnterior={cual.enLoAnterior ?? false} />;
     }
   });
 }

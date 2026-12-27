@@ -24,19 +24,20 @@ export function VentanaDePedir({ token, identidadId, sesionPerdida, alCerrar }: 
   const id = useId();
   const campo = useRef<HTMLInputElement>(null);
   const { lectura, releer } = useAreasParaInvitar(token, sesionPerdida);
-  const { pidiendo, pedir } = usePedirUnVinculo(token, identidadId, sesionPerdida);
+  const { pidiendo, pedir, releer: releerLoMandado } = usePedirUnVinculo(token, identidadId, sesionPerdida);
   const [codigo, setCodigo] = useState('');
   const [tocadas, setTocadas] = useState<readonly Alcance[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [falta, setFalta] = useState<string | null>(null);
   const [quedaron, setQuedaron] = useState(NINGUNA);
+  const [listo, setListo] = useState(false);
 
   const areas = lectura.tipo === 'lista' ? lectura.valor : [];
   const marcadas = tocadas ?? areas.map((a) => a.scope.code as Alcance).filter((a) => a !== 'ANTROPOMETRIA' || areas.length === 1);
   const respuestas = [...quedaron.values()];
-  const listo = respuestas.length > 0 && respuestas.every((q) => q.quedo) && marcadas.every((a) => quedaron.has(a));
   const enDuda = respuestas.some((q) => q.enDuda);
-  const noSalio = respuestas.find((q) => !q.quedo)?.dice ?? null;
+  // De una que se desmarcó ya no hace falta decir que no salió.
+  const noSalio = marcadas.map((a) => quedaron.get(a)).find((q) => q && !q.quedo)?.dice ?? null;
 
   const mandar = async () => {
     if (pidiendo || lectura.tipo !== 'lista') return;
@@ -45,15 +46,18 @@ export function VentanaDePedir({ token, identidadId, sesionPerdida, alCerrar }: 
     setFalta(marcadas.length === 0 ? 'Marcá al menos un área.' : null);
     if (malo) campo.current?.focus();
     if (malo || marcadas.length === 0) return;
-    const r = await pedir(
-      elCodigo(codigo),
-      marcadas.filter((a) => !quedaron.get(a)?.quedo),
-    );
-    if (r) setQuedaron((antes) => new Map([...antes, ...r]));
+    const faltan = marcadas.filter((a) => !quedaron.get(a)?.quedo);
+    // Se desmarcó la que no salía: lo demás ya está.
+    if (faltan.length === 0) return setListo(true);
+    const r = await pedir(elCodigo(codigo), faltan);
+    if (!r) return;
+    setQuedaron((antes) => new Map([...antes, ...r]));
+    setListo(faltan.every((a) => r.get(a)?.quedo));
   };
   const otroPedido = () => {
     setCodigo('');
     setQuedaron(NINGUNA);
+    setListo(false);
   };
 
   if (listo) {
@@ -75,7 +79,7 @@ export function VentanaDePedir({ token, identidadId, sesionPerdida, alCerrar }: 
       >
         <ul className="be-por-hacer">
           {areas
-            .filter((a) => quedaron.has(a.scope.code as Alcance))
+            .filter((a) => quedaron.get(a.scope.code as Alcance)?.quedo)
             .map((a) => (
               <li key={a.scope.code}>
                 <Icono nombre="tilde" tamano={20} />
@@ -100,7 +104,10 @@ export function VentanaDePedir({ token, identidadId, sesionPerdida, alCerrar }: 
       enviando={pidiendo}
       sinGuardar={codigo.trim() ? 'el pedido de vínculo' : null}
       enDuda={enDuda}
-      alCerrar={alCerrar}
+      alCerrar={() => {
+        if (enDuda) void releerLoMandado();
+        alCerrar();
+      }}
       pie={
         <>
           <Cancelar />

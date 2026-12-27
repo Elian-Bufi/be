@@ -11,7 +11,7 @@
 import { COPY_INVITACION, todasLasPaginas, type Alcance, type AreasParaInvitarResponse, type GrupoDeInvitacionesCreadoResponse, type InvitacionEnLaLista, type SolicitudDeVinculo } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
-import { api, nuevaClaveDeIdempotencia } from '../../../lib/api';
+import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { leerInvitaciones, leerMasInvitaciones, type Siguiente } from '../../pro/invitaciones-por-grupo';
 import { comoQuedo, type ComoQuedo, type UnaInvitacion } from '../invitar/lectura';
@@ -45,6 +45,8 @@ const anularLa = (token: string, i: Pick<UnaInvitacion, 'groupId' | 'partes'>) =
   // La clave es de esa invitación: anularla dos veces es el mismo pedido.
   return insistir<unknown>(() => (groupId ? api.anularGrupoDeInvitaciones(token, groupId, `web-anular-grupo-${groupId}`) : api.anularInvitacion(token, suelta, `web-anular-${suelta}`)));
 };
+/** Lo dice BE con su código. Otro rechazo (dos cambios a la vez, por ejemplo) no la anuló: el enlace sigue sirviendo. */
+const yaNoEstaba = (r: Resultado<unknown>): boolean => esDeLaApi(r, 'INVITATION_USED', 'INVITATION_EXPIRED', 'INVITATION_REVOKED');
 /** Ya no estaba en pie: la usaron, venció o la anularon desde otro lado. */
 const yaNoEstabaEnPie = 'Ya no se podía anular: la usaron, venció o ya estaba anulada.';
 
@@ -66,7 +68,10 @@ export function useCrearUnaInvitacion(token: string, identidadId: string, sesion
         intento.registrar(r);
         if (sesionPerdida(r)) return null;
         if (!r.ok) {
-          if (esIncierto(r)) return { noSePudo: SIN_SABER_SI_QUEDO, enDuda: true, deLasAreas: false };
+          if (esIncierto(r)) {
+            await releer();
+            return { noSePudo: SIN_SABER_SI_QUEDO, enDuda: true, deLasAreas: false };
+          }
           if (esDeLaApi(r, 'SCOPE_NOT_AVAILABLE')) return { noSePudo: COPY_INVITACION.areasActualizadas, enDuda: false, deLasAreas: true };
           if (esDeLaApi(r, 'VALIDATION_FAILED')) return { noSePudo: COPY_INVITACION.antropometriaAcompaniada, enDuda: false, deLasAreas: true };
           return { noSePudo: mensajeDeFallo(r), enDuda: false, deLasAreas: false };
@@ -75,11 +80,11 @@ export function useCrearUnaInvitacion(token: string, identidadId: string, sesion
         if (anulada && sesionPerdida(anulada)) return null;
         await releer();
         // Si la API dice que ya no estaba en pie, es lo que se quería.
-        return { creada: r.datos.data, sobra: Boolean(anulada && !anulada.ok && (anulada.tipo !== 'API' || anulada.status >= 500 || esIncierto(anulada))) };
+        return { creada: r.datos.data, sobra: Boolean(anulada && !anulada.ok && !yaNoEstaba(anulada)) };
       }),
     [token, sesionPerdida, guardar, intento, releer],
   );
-  return { creando, crear };
+  return { creando, crear, releer };
 }
 
 // ─── Anular ───────────────────────────────────────────────────────────────────────────────────
@@ -96,7 +101,7 @@ export function useAnular(token: string, identidadId: string, sesionPerdida: Ses
         await releer();
         if (r.ok) return { quedo: true };
         if (esIncierto(r)) return { noSePudo: 'No pudimos confirmar si quedó anulada. Volvimos a leer la lista: si sigue acá, probá otra vez.' };
-        return { noSePudo: r.tipo === 'API' && r.status < 500 ? yaNoEstabaEnPie : mensajeDeFallo(r) };
+        return { noSePudo: yaNoEstaba(r) ? yaNoEstabaEnPie : esDeLaApi(r, 'RESOURCE_CONFLICT') ? 'No se pudo anular: hubo otro cambio al mismo tiempo. Probá de nuevo.' : `No se pudo anular. ${mensajeDeFallo(r)}` };
       }),
     [token, sesionPerdida, guardar, releer],
   );
@@ -104,6 +109,12 @@ export function useAnular(token: string, identidadId: string, sesionPerdida: Ses
 }
 
 // ─── Pedir un vínculo ─────────────────────────────────────────────────────────────────────────
+
+/** Si ya tienen un vínculo en esa área. BE rechaza con el mismo código cuando dos cambios se cruzan: hay que mirarlo, no suponerlo. */
+async function yaLoTienen(token: string, asesoradoId: string, alcance: Alcance): Promise<boolean> {
+  const r = await todasLasPaginas((f) => api.consultarVinculos(token, f));
+  return r.ok && r.datos.data.some((v) => v.advisee.identityId.toLowerCase() === asesoradoId.toLowerCase() && v.scope.code === alcance && v.relationshipState !== 'FINALIZADO');
+}
 
 export function usePedirUnVinculo(token: string, identidadId: string, sesionPerdida: SesionPerdida) {
   const { guardando: pidiendo, guardar } = useGuardar();
@@ -121,14 +132,14 @@ export function usePedirUnVinculo(token: string, identidadId: string, sesionPerd
           const r = await insistir(() => api.solicitarVinculo(token, { asesoradoId, alcance }, clave));
           if (sesionPerdida(r)) return null;
           if (!esIncierto(r)) claves.current.delete(cual);
-          quedaron.set(alcance, comoQuedo(r));
+          quedaron.set(alcance, comoQuedo(r, esDeLaApi(r, 'RESOURCE_CONFLICT') && (await yaLoTienen(token, asesoradoId, alcance))));
         }
         if ([...quedaron.values()].some((q) => q.quedo || q.enDuda)) await releer();
         return quedaron;
       }),
     [token, sesionPerdida, guardar, releer],
   );
-  return { pidiendo, pedir };
+  return { pidiendo, pedir, releer };
 }
 
 // ─── Lo anterior ──────────────────────────────────────────────────────────────────────────────

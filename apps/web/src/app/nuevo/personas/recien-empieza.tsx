@@ -10,9 +10,10 @@ import { useMemo, type ReactNode } from 'react';
 import { VistaDeEjemplo } from '../../../components/ejemplo';
 import { useNombres } from '../../../lib/nombres-ocultos';
 import { useLoQueMandaste } from '../datos/semana';
-import type { SesionPerdida } from '../datos/usar-estante';
+import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { useAbrir } from '../marco/abrir';
 import { InvitarAAlguien, PedirUnVinculo } from '../marco/invitar';
+import { Falla } from '../piezas/falla';
 import { loQueEspera } from '../semana/lectura';
 import { personasDeEjemplo } from './de-ejemplo';
 import type { Persona } from './lectura';
@@ -31,6 +32,7 @@ export function RecienEmpieza({
   hoy,
   zona,
   resumen,
+  avisaLaPagina = false,
   children,
 }: {
   token: string;
@@ -40,11 +42,13 @@ export function RecienEmpieza({
   zona: string;
   /** Lo que muestra el ejemplo, en palabras: el lector de pantalla no lo recorre. */
   resumen: string;
+  /** La página ya dice si no se pudo leer lo que se mandó. */
+  avisaLaPagina?: boolean;
   children: (personas: readonly Persona[]) => ReactNode;
 }) {
   const { abrir } = useAbrir();
   const { delAsesorado } = useNombres();
-  const { lectura } = useLoQueMandaste(token, identidadId, sesionPerdida);
+  const { lectura, releer } = useLoQueMandaste(token, identidadId, sesionPerdida);
   const mandaste = lectura.tipo === 'lista' ? lectura.valor : null;
   const esperan = useMemo(() => loQueEspera([], mandaste, null, { hoy, zona }, delAsesorado), [mandaste, hoy, zona, delAsesorado]);
   const personas = useMemo(() => personasDeEjemplo(hoy, zona), [hoy, zona]);
@@ -53,6 +57,11 @@ export function RecienEmpieza({
     <>
       <section className="be-recien" aria-labelledby="recien-empieza">
         <h2 id="recien-empieza">{yaMando ? 'Falta que te respondan' : 'Todavía no acompañás a nadie'}</h2>
+        {avisaLaPagina ? null : lectura.tipo === 'falla' ? (
+          <Falla texto={textoDelPorQue(lectura.motivo, 'las invitaciones y los vínculos que pediste')} reintentar={releer} />
+        ) : lectura.tipo === 'lista' && (lectura.sinActualizar !== undefined || !lectura.valor.completo) ? (
+          <Falla texto="Puede que hayas mandado algo más: no se pudo leer todo." reintentar={() => releer(true)} />
+        ) : null}
         {yaMando ? (
           <ul>
             {esperan.map((e) => (
