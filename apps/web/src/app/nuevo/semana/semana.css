@@ -509,6 +509,63 @@
   height: 13rem;
 }
 
+/* ─── De a una ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Siempre del mismo alto: al pasar de una a otra, los botones no se mueven de lugar. */
+.be .be-semana-una {
+  height: min(42rem, 100dvh - 2rem);
+}
+
+.be-semana-una__cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.be-semana-una__cuerpo > * {
+  margin: 0;
+}
+
+.be-semana-una__que {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.be .be-semana-una__nuevo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.be-semana-una__nuevo > li > strong {
+  font: 400 1.375rem/1.75rem var(--be-titulo);
+}
+
+.be-semana-una__nuevo > li[data-sin-cifra] {
+  flex: 1 1 100%;
+  color: var(--tenue);
+}
+
+.be-semana-una__decidido {
+  margin-bottom: 0.875rem;
+}
+
+.be-semana-una__decidido dd {
+  font-weight: 400;
+}
+
+.be-semana-una .be-rev-falta {
+  margin-bottom: 0;
+}
+
+.be-semana-una .be-rev-hecho:focus {
+  outline: none;
+}
+
 @media (max-width: 60em) {
   .be-semana-abajo,
   .be-semana-viene {
@@ -655,5 +712,35 @@
   .be-semana-hacer > li > ul {
     grid-column: 1 / -1;
     padding-inline-start: 3rem;
+  }
+}
+
+/* La marca del último día asoma medio punto pasado el final del hilo. */
+.be-semana-una .be-recorrido {
+  padding-inline-end: 0.5rem;
+}
+
+/* En un teléfono pasar va abajo de todo: así queda en el mismo lugar aunque arriba cambien los botones. */
+@media (max-width: 47.5em) {
+  .be-semana-una .be-vistazo__pasar {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .be-semana-una .be-rev-falta {
+    padding-inline: 0.75rem;
+  }
+
+  .be-semana-una .be-rev-falta__botones > * {
+    flex: 1 1 auto;
+    max-width: 100%;
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Sin lugar para el retrato y un nombre largo: el título entero dice más, y quién es va abajo. */
+@media (max-width: 22.5em) {
+  .be-semana-una .be-ventana__cabeza > :first-child:not(div) {
+    display: none;
   }
 }

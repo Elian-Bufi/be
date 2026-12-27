@@ -11,7 +11,6 @@ import { useCallback, useMemo } from 'react';
 import { useElSeguimiento, useLoQueComio, useLoQueEntreno, useLoQueRigio, type DeQuien, type LoQueRigio } from '../../../datos/revisiones';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import type { FichaAbierta } from '../usar-ficha';
-import { areasDelTablero } from '../../lectura';
 import { AREAS_CON_REVISION, comienzoDe, comoEsta, juntas, laQueRige, type AreaConRevision, type ComoEsta, type Mirando, type RevisionHecha, type Seguimiento } from './lectura';
 import { losEscalones, losQueSeMiran, type EjercicioQueSeMira } from './series';
 import { elTramo, tramosDe, type Tramo } from './tiempo';
@@ -42,16 +41,14 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
   const seguimientos = useMemo<readonly Seguimiento[]>(() => [...(conNutricion && n.tipo === 'lista' ? [n.valor] : []), ...(conEntrenamiento && e.tipo === 'lista' ? [e.valor] : [])], [conNutricion, conEntrenamiento, n, e]);
   const todas = useMemo<readonly RevisionHecha[]>(() => juntas(seguimientos), [seguimientos]);
   const estados = useMemo<readonly ComoEsta[]>(() => {
-    const hilos = areasDelTablero(tablero, persona.pendientes, hoy, zona).map((a) => a.hilo);
     const { nutrition, training } = tablero.domains;
     return seguimientos.map((s) => {
-      const revision = hilos.find((h) => h.area === s.area)?.revision ?? null;
-      // Con una sin aplicar el hilo dice esa, y no la fecha que sigue rigiendo.
+      // La misma fecha que dicen Personas y Tu semana. Sin los seguimientos, la del tablero, si no es de una que ya se resolvió.
+      const proxima = persona.hilos.find((h) => h.area === s.area)?.proxima;
       const dominio = s.area === 'nutricion' ? nutrition : training;
-      const acordada = revision?.como === 'sin-aplicar' ? laQueRige(s, (dominio.available && dominio.summary?.activePlan?.nextReviewAt) || null) : (revision?.dia ?? null);
-      return comoEsta(s, acordada, hoy);
+      return comoEsta(s, proxima !== undefined ? proxima : laQueRige(s, (dominio.available && dominio.summary?.activePlan?.nextReviewAt) || null), hoy);
     });
-  }, [seguimientos, tablero, persona.pendientes, hoy, zona]);
+  }, [seguimientos, tablero, persona.hilos, hoy]);
 
   const comienzo = useMemo(() => comienzoDe(persona.conVosDesde, zona, todas), [persona.conVosDesde, zona, todas]);
   const tramos = useMemo(() => tramosDe(comienzo, hoy), [comienzo, hoy]);

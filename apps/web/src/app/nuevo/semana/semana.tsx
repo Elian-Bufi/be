@@ -6,6 +6,7 @@
  *   pendiente o por persona es una costumbre de cada uno: se recuerda en este navegador, la misma en las dos versiones.
  * - **Se lee lo mismo que en Personas,** con las mismas reglas, y además lo que mandaste (`datos/semana.ts`). Lo que falla o se corta se
  *   dice en su lugar, y lo demás queda.
+ * - **De a una** (`de-a-una.tsx`) pasa lo que hay para empezar en el orden elegido, y también va en la dirección (`?de-a-una=…`).
  * - **«Nada pendiente» se dice solo si se terminó de leer.**
  * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio.
  */
@@ -17,6 +18,7 @@ import { anotarNombrePropio, nombrePropioEn } from '../../../lib/nombre-propio';
 import { useNombres } from '../../../lib/nombres-ocultos';
 import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
+import { leerLugar } from '../../pro/cajon';
 import { armarElDirectorio } from '../../pro/directorio';
 import { saludo } from '../../pro/mesa';
 import { useLoPendienteDeTodas, useLosVinculos } from '../datos/personas';
@@ -34,13 +36,16 @@ import { useAlVolver } from '../piezas/usar-al-volver';
 import { useEnLaDireccion, type EnLaDireccion } from '../piezas/usar-en-la-direccion';
 import { usePreferencia } from '../piezas/usar-preferencia';
 import { EsperanUnaRespuesta, QuedoAMedioHacer } from './al-costado';
+import { DeAUna } from './de-a-una';
 import { aMedioHacer, areasDeLaLinea, hrefDeLaSemana, laFrase, leerFiltros, loQueEspera, marcasDe, paraEmpezar, porPersona, RUTA_DE_LA_SEMANA as RUTA, type Filtros } from './lectura';
 import { Linea } from './linea';
 import { ComoLista } from './lista';
 import { ParaEmpezar, type Modo } from './para-empezar';
+import { porDondeIba } from './pasar';
 import './semana.css';
 
 const EN_LA_DIRECCION: EnLaDireccion<Filtros> = { parametro: 'persona', leer: leerFiltros, href: (f, persona) => hrefDeLaSemana(f, persona ? { parametro: 'persona', valor: persona } : null) };
+const DE_A_UNA: EnLaDireccion<Filtros> = { parametro: 'de-a-una', leer: leerFiltros, href: (f, cual) => hrefDeLaSemana(f, cual ? { parametro: 'de-a-una', valor: cual } : null) };
 /** La misma que usa la versión anterior: quien ya eligió no tiene que elegir otra vez. */
 const CLAVE_DEL_MODO = 'be-mesa-modo';
 const MODOS: readonly [Modo, ...Modo[]] = ['pendiente', 'persona'];
@@ -57,6 +62,7 @@ export function TuSemana() {
 
 function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; parametros: ReadonlyURLSearchParams }) {
   const { filtros, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_LA_DIRECCION, parametros);
+  const deAUna = useEnLaDireccion(DE_A_UNA, parametros);
   const [modo, elegirElModo] = usePreferencia(CLAVE_DEL_MODO, MODOS);
   const { delAsesorado, ocultos } = useNombres();
   const vinculos = useLosVinculos(token, sesionPerdida);
@@ -91,6 +97,11 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
   const suyas = useMemo(() => enElArea(conVos, area), [conVos, area]);
   const marcas = useMemo(() => (area ? todasLasMarcas.filter((m) => m.area === area) : todasLasMarcas), [todasLasMarcas, area]);
   const cosas = useMemo(() => paraEmpezar(suyas), [suyas]);
+  /** En el orden en que se las ve. */
+  const fila = useMemo(() => (modo === 'persona' ? porPersona(cosas).flatMap((p) => p.cosas) : cosas), [modo, cosas]);
+  const claves = useMemo(() => fila.map((c) => c.clave), [fila]);
+  // Al cerrarla o al volver de una ficha, por dónde se iba.
+  const iba = useMemo(() => (deAUna.abierto ? null : porDondeIba(leerLugar(Date.now()), claves)), [claves, deAUna.abierto]);
   const aMedias = useMemo(() => aMedioHacer(suyas), [suyas]);
   const esperan = useMemo(() => loQueEspera(suyas, mandaste, area, { hoy, zona }, delAsesorado), [suyas, mandaste, area, hoy, zona, delAsesorado]);
 
@@ -171,7 +182,11 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
                   alElegirElModo={elegirElModo}
                   hoy={hoy}
                   alAbrir={abrir}
-                  alIrDeAUna={null}
+                  alIrDeAUna={() => {
+                    const cual = iba ?? claves[0];
+                    if (cual) deAUna.abrir(cual);
+                  }}
+                  porLaMitad={iba !== null}
                   siNoHay={completo ? 'Nada pendiente con lo registrado.' : loPendiente ? 'Nada en lo que se leyó: falta una parte.' : 'No se pudo leer qué hay pendiente.'}
                 />
                 <div className="be-semana-costados">
@@ -189,6 +204,21 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
         <Vistazo token={token} sesionPerdida={sesionPerdida} persona={laAbierta} lugar={lugar} alPasar={abrir} hoy={hoy} zona={zona} alCerrar={cerrar} />
       ) : abierto && !leyendo && vinculos.lectura.tipo !== 'falla' ? (
         <NoEsta que="a esa persona" puedeSer="que ya no tengan un vínculo" todos={RUTA} enFemenino reintentar={leidos?.completos ? null : () => vinculos.releer(true)} alCerrar={cerrar} />
+      ) : null}
+      {deAUna.abierto && !abierto && !leyendo && loPendiente ? (
+        <DeAUna
+          token={token}
+          sesionPerdida={sesionPerdida}
+          cosas={fila}
+          personas={personas}
+          pedida={deAUna.abierto}
+          siguenEnPie={completo ? new Set(claves) : null}
+          hoy={hoy}
+          zona={zona}
+          alPasar={deAUna.abrir}
+          alAplicar={actualizar}
+          alCerrar={deAUna.cerrar}
+        />
       ) : null}
     </>
   );

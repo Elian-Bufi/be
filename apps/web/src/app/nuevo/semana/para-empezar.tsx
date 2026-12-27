@@ -5,12 +5,12 @@
  * - **Por pendiente o por persona.** Por persona, todo lo de cada una va junto. Se recuerda en este navegador.
  * - **Se ven los primeros** y el resto está a un toque. El orden no cambia.
  * - **Tocar a la persona la abre,** sin salir de acá.
+ * - **De a una** (`de-a-una.tsx`) los pasa en ese mismo orden. Si se salió por la mitad, se sigue por donde se iba.
  */
 import { useState } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { AREA, queHacer, type Persona } from '../personas/lectura';
 import { IconoDelArea } from '../personas/pulso';
 import { Segmento } from '../piezas/segmento';
@@ -27,6 +27,7 @@ export function ParaEmpezar({
   hoy,
   alAbrir,
   alIrDeAUna,
+  porLaMitad,
   siNoHay,
 }: {
   cosas: readonly ParaHacer[];
@@ -34,7 +35,9 @@ export function ParaEmpezar({
   alElegirElModo: (modo: Modo) => void;
   hoy: string;
   alAbrir: (personaId: string) => void;
-  alIrDeAUna: (() => void) | null;
+  alIrDeAUna: () => void;
+  /** Se habían empezado a pasar de a una. */
+  porLaMitad: boolean;
   /** Lo que se dice sin nada para hacer: depende de si se terminó de leer. */
   siNoHay: string;
 }) {
@@ -59,10 +62,10 @@ export function ParaEmpezar({
             alElegir={alElegirElModo}
           />
         ) : null}
-        {cosas.length > 1 && alIrDeAUna ? (
+        {cosas.length > 1 ? (
           <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={alIrDeAUna}>
             <Icono nombre="pendientes" tamano={18} />
-            Ir de a una
+            {porLaMitad ? 'Seguir de a una' : 'Ir de a una'}
           </button>
         ) : null}
       </div>
@@ -140,9 +143,8 @@ function LoQueEs({ cosa: c, hoy, conElArea = false }: { cosa: ParaHacer; hoy: st
       </p>
       <Enlace href={href} className="be-boton be-boton--secundario be-boton--compacto">
         {texto}
-        <Icono nombre="abrir" tamano={15} />
         <span className="visualmente-oculto">
-          : {c.persona.nombre}, {AREA[c.cosa.area].nombre}. {SE_ABRE_EN_LA_ANTERIOR}
+          : {c.persona.nombre}, {AREA[c.cosa.area].nombre}
         </span>
       </Enlace>
     </>

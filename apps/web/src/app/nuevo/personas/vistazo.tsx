@@ -5,7 +5,7 @@
  * - **Lo pendiente, el último registro y la próxima revisión son los que dice la lista.** Lo demás se lee al abrirla, de a una
  *   (`useElTablero`): desde cuándo rige su plan, el objetivo, la última revisión y las tomas.
  * - **Se pasa a la anterior y a la que sigue** en el orden de la lista, con los botones de abajo: el foco se queda en ellos.
- * - **La ficha y cada área** todavía son las de la versión anterior: se abren desde acá, y se dice.
+ * - **La ficha, y en ella cada área,** se abren desde acá.
  * - **El teléfono** solo sirve para armar el enlace de WhatsApp. Sin él, se abre con el saludo escrito y se elige el contacto. Con
  *   «Ocultar nombres» no está: el número y el saludo dicen quién es.
  */
@@ -19,13 +19,13 @@ import { enlaceParaEscribirle } from '../../../lib/recordatorio-por-whatsapp';
 import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 import { useElTablero } from '../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { Falla } from '../piezas/falla';
 import { Dato } from '../piezas/parte';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { useAlVolver } from '../piezas/usar-al-volver';
 import { Ventana } from '../piezas/ventana';
-import { AREA, areasDelTablero, diasDe, elDiaDe, enDosRenglones, enPalabras, escalaDe, hrefDeLaFicha, hrefDelArea, queHacer, sinNadaPendiente, type AreaDelTablero, type Persona } from './lectura';
+import { AREA, areasDelTablero, diasDe, elDiaDe, enDosRenglones, enPalabras, escalaDe, queHacer, sinNadaPendiente, type AreaDelTablero, type Persona } from './lectura';
+import { hrefDeFicha } from './ficha/rutas';
 import { Eje, IconoDelArea, Pulso } from './pulso';
 
 export function Vistazo({
@@ -90,10 +90,8 @@ export function Vistazo({
               <span className="visualmente-oculto">: {COPY_DATOS_DEL_PERFIL.ficha.escribirPorWhatsApp.toLowerCase()} (se abre en otra pestaña{telefono ? '' : '; elegís el contacto'})</span>
             </a>
           ) : null}
-          <Enlace href={hrefDeLaFicha(p.identityId)} className="be-boton">
+          <Enlace href={hrefDeFicha(p.identityId)} className="be-boton">
             Abrir la ficha
-            <Icono nombre="abrir" tamano={15} />
-            <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
           </Enlace>
         </>
       }
@@ -124,7 +122,7 @@ export function Vistazo({
 }
 
 /** Un hilo por renglón, con el nombre de su área. */
-function Recorrido({ hilos, escala, hoy }: { hilos: Persona['hilos']; escala: ReturnType<typeof escalaDe>; hoy: string }) {
+export function Recorrido({ hilos, escala, hoy }: { hilos: Persona['hilos']; escala: ReturnType<typeof escalaDe>; hoy: string }) {
   return (
     <div className="be-recorrido">
       <Eje escala={escala} />
@@ -161,10 +159,7 @@ function Pendiente({ persona: p, hoy }: { persona: Persona; hoy: string }) {
                 </p>
                 <Enlace href={href} className="be-boton be-boton--secundario be-boton--compacto">
                   {texto}
-                  <Icono nombre="abrir" tamano={15} />
-                  <span className="visualmente-oculto">
-                    : {que}. {SE_ABRE_EN_LA_ANTERIOR}
-                  </span>
+                  <span className="visualmente-oculto">: {que}</span>
                 </Enlace>
               </li>
             );
@@ -184,13 +179,9 @@ function UnArea({ personaId, area: { area, datos } }: { personaId: string; area:
           <IconoDelArea area={area} tamano={20} />
           {AREA[area].nombre}
         </h3>
-        <Enlace href={hrefDelArea(personaId, area)} className="be-boton be-boton--secundario be-boton--compacto">
+        <Enlace href={hrefDeFicha(personaId, area)} className="be-boton be-boton--secundario be-boton--compacto">
           Abrir
-          <Icono nombre="abrir" tamano={15} />
-          <span className="visualmente-oculto">
-            {' '}
-            {AREA[area].nombre}. {SE_ABRE_EN_LA_ANTERIOR}
-          </span>
+          <span className="visualmente-oculto"> {AREA[area].nombre}</span>
         </Enlace>
       </div>
       <dl className="be-datos">

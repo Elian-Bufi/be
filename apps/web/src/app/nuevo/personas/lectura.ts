@@ -14,6 +14,8 @@
 import { diasEntreFechas, fechaCivil, numero, type Alcance, type DashboardResponse, type ItemDeLaCola, type NombreDeIcono, type PendienteDeCartera, type SeguimientoDeUnaPersona, type TipoDePendiente } from '@be/domain';
 import { diaDelAnioEnCurso, nombreDelDiaDeLaSemana } from '../../../lib/formato';
 import { buscarEnElDirectorio, enOrdenAlfabetico, type PersonaDelDirectorio } from '../../pro/directorio';
+import { EN_LA_DIRECCION as CONTEXTO } from './ficha/cabeza/que-abrir';
+import { hrefDeFicha, hrefDeLaRevision, hrefDePrepararRevision } from './ficha/rutas';
 
 export const RUTA_DE_PERSONAS = '/nuevo/personas';
 
@@ -114,31 +116,26 @@ const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(
 /** «Nutrición, venció hace 11 días». Mirando una sola área, su nombre no se repite en cada renglón. */
 export const enUnaFrase = (p: Pendiente, unaSolaArea = false): string => (unaSolaArea ? conMayuscula(cuando(p)) : `${AREA[p.area].nombre}, ${cuando(p)}`);
 
-/** Dónde se resuelve, en la versión anterior mientras la ficha no se pase a la nueva: el botón dice qué se hace. */
+/** Dónde se resuelve, en su ficha: el botón dice qué se hace. */
 export function queHacer(personaId: string, p: Pendiente): { readonly texto: string; readonly href: string } {
-  const id = encodeURIComponent(personaId);
-  const en = (resto: string): string => `/pro/advisees/${AREA[p.area].dominio}?id=${id}&${resto}`;
   switch (p.que) {
     case 'vencida':
     case 'proxima':
     case 'sin-fecha':
     case 'sin-acordar':
-      return { texto: 'Revisar', href: en('vista=revisiones&preparar=1') };
+      return { texto: 'Revisar', href: hrefDePrepararRevision(personaId, p.area === 'entrenamiento' ? 'entrenamiento' : 'nutricion') };
     case 'sin-aplicar':
-      return { texto: 'Aplicar', href: en(`vista=revisiones${p.revisionId ? `&revision=${encodeURIComponent(p.revisionId)}` : ''}`) };
+      return { texto: 'Aplicar', href: p.revisionId ? hrefDeLaRevision(personaId, p.revisionId) : hrefDeFicha(personaId, 'revisiones') };
     case 'borrador':
-      return { texto: 'Seguir', href: en('vista=plan') };
+      return { texto: 'Seguir', href: hrefDeFicha(personaId, p.area, 'plan') };
     case 'sin-plan':
-      return { texto: 'Empezarlo', href: en('vista=plan') };
+      return { texto: 'Empezarlo', href: hrefDeFicha(personaId, p.area, 'plan') };
     case 'formulario':
-      return { texto: 'Ver', href: `/pro/advisees/forms?id=${id}&vista=solicitudes` };
+      return { texto: 'Ver', href: hrefDeFicha(personaId, 'general', null, { [CONTEXTO]: 'pedidos' }) };
     case 'toma':
-      return { texto: 'Seguir', href: en('vista=preparacion') };
+      return { texto: 'Seguir', href: hrefDeFicha(personaId, 'antropometria', 'tomas') };
   }
 }
-/** La ficha de la persona, por ahora en la versión anterior. */
-export const hrefDeLaFicha = (personaId: string): string => `/pro/advisees?id=${encodeURIComponent(personaId)}`;
-export const hrefDelArea = (personaId: string, area: Area): string => `/pro/advisees/${AREA[area].dominio}?id=${encodeURIComponent(personaId)}&vista=${area === 'antropometria' ? 'evaluaciones' : 'resumen'}`;
 
 // ─── El recorrido de cada área: del último registro a la próxima revisión ─────────────────────
 

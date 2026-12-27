@@ -12,10 +12,8 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Enlace } from '../../../components/enlace';
-import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
 import { diaYMesCivil } from '../../../lib/formato';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { AREA, elDiaCivil, enDosRenglones, queHacer, type Area, type Que } from '../personas/lectura';
 import { IconoDelArea } from '../personas/pulso';
 import { conVariables } from '../piezas/variables';
@@ -196,9 +194,8 @@ function Juntas({ columna: { area, marcas, punta }, hoy, alCerrar }: { columna: 
                 </p>
                 <Enlace href={href} className="be-boton be-boton--secundario be-boton--compacto">
                   {texto}
-                  <Icono nombre="abrir" tamano={15} />
                   <span className="visualmente-oculto">
-                    : {m.persona.nombre}, {que}. {SE_ABRE_EN_LA_ANTERIOR}
+                    : {m.persona.nombre}, {que}
                   </span>
                 </Enlace>
               </li>

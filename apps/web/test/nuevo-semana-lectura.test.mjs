@@ -241,7 +241,7 @@ test('lo que espera: los formularios y los pedidos por lo que hace que esperan, 
     ['formulario', 'Diego S.', `formulario de Entrenamiento, pedido el 11${U}dic`],
     ['invitaciones', 'Dos invitaciones', `la primera vence el 28${U}dic`],
   ]);
-  assert.match(esperan[1].href, /\/pro\/advisees\/forms\?id=/);
+  assert.match(esperan[1].href, /^\/nuevo\/personas\/ficha\?id=.+&contexto=pedidos$/);
   assert.deepEqual(S.loQueEspera(P.enElArea(LAS, 'nutricion'), { ...mandaste, invitaciones: mandaste.invitaciones.slice(1) }, 'nutricion', CUANDO, nombreDe).map((e) => e.quien), ['Alguien N.', 'Una invitación'], 'con un área elegida, solo lo de esa');
   assert.deepEqual(S.loQueEspera(LAS, { completo: true, solicitudes: [], invitaciones: [invitacion('NUTRICION', '2026-12-28T12:00:00.000Z', null, 'USED')] }, null, CUANDO, nombreDe).map((e) => e.que), ['formulario'], 'una usada ya no espera');
 });
@@ -305,10 +305,8 @@ test('se lee lo mismo que en Personas, se vuelve a leer al volver a la pestaña,
   for (const fuente of ['vinculos', 'pendiente', 'seguimientos', 'mandado']) assert.match(pantalla, new RegExp(`${fuente}\\.lectura\\.tipo === 'falla'[^]{0,200}reintentar=\\{${fuente}\\.releer\\}`), fuente);
 });
 
-test('lo que todavía se abre en la versión anterior lo dice, en cada botón', () => {
-  for (const archivo of ['linea.tsx', 'para-empezar.tsx', 'al-costado.tsx']) {
-    const codigo = codigoDe(archivo);
-    const enlaces = codigo.match(/<Enlace /g).length;
-    assert.equal(codigo.match(/\{SE_ABRE_EN_LA_ANTERIOR\}/g).length, enlaces, archivo);
-  }
+test('se queda en la versión nueva: solo los pedidos y las invitaciones abren la anterior, y lo dicen', () => {
+  for (const { archivo, codigo } of PANTALLA) assert.equal(codigo.includes('SE_ABRE_EN_LA_ANTERIOR'), archivo === 'al-costado.tsx', archivo);
+  assert.match(codigoDe('al-costado.tsx'), /enLaAnterior=\{e\.href === null\}/);
+  for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /['`]\/pro\//, archivo);
 });

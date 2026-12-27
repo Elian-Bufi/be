@@ -16,12 +16,12 @@ import { memo, useId, useState } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { Buscar } from '../piezas/buscar';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
 import { Pastillas } from '../piezas/pastillas';
 import { Segmento } from '../piezas/segmento';
-import { AREA, AREAS, cuantasPorGrupo, deQuePaso, deSuRegistro, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hilosDeLaLista, hrefDeLaFicha, limpios, sinNadaPendiente, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
+import { AREA, AREAS, cuantasPorGrupo, deQuePaso, deSuRegistro, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hilosDeLaLista, limpios, sinNadaPendiente, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
+import { hrefDeFicha } from './ficha/rutas';
 import { Eje, IconoDelArea, Pulso } from './pulso';
 
 const ORDEN: readonly OpcionDelDesplegable<Orden>[] = [
@@ -185,8 +185,8 @@ const Fila = memo(function Fila({
         <span>{primero ? enUnaFrase(primero, unaSolaArea) : sinNadaPendiente(p) ? 'Nada pendiente' : 'No se pudo leer'}</span>
         <small>{deQuePaso(p, orden, unaSolaArea, { hoy, zona })}</small>
       </p>
-      <Enlace href={hrefDeLaFicha(p.identityId)} className="be-redondo be-persona__ficha" aria-label={`Abrir la ficha de ${p.nombre} (${SE_ABRE_EN_LA_ANTERIOR.toLowerCase()})`}>
-        <Icono nombre="abrir" tamano={18} />
+      <Enlace href={hrefDeFicha(p.identityId)} className="be-redondo be-persona__ficha" aria-label={`Abrir la ficha de ${p.nombre}`}>
+        <Icono nombre="derecha" tamano={18} />
       </Enlace>
       <span id={id} className="visualmente-oculto">
         {[`Ves ${p.areas.map((a) => AREA[a].nombre).join(', ')}.`, ...p.hilos.map((h) => enPalabras(h, hoy))].join(' ')}

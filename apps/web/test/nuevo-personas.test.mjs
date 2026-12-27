@@ -201,13 +201,13 @@ test('cada cosa pendiente se dice en una frase, sin calificar a la persona', () 
   assert.deepEqual(L.enDosRenglones(laDe(DIEGO).pendientes[0], HOY), { que: 'Formulario de Entrenamiento', como: `enviado el 11${U}dic, sin responder` });
 });
 
-test('cada cosa pendiente lleva a donde se resuelve', () => {
+test('cada cosa pendiente lleva a donde se resuelve, en la ficha nueva', () => {
   const [ana] = laDe(ANA).pendientes;
-  assert.deepEqual(L.queHacer(ANA, ana), { texto: 'Revisar', href: `/pro/advisees/nutrition?id=${ANA}&vista=revisiones&preparar=1` });
-  assert.deepEqual(L.queHacer(CARLA, laDe(CARLA).pendientes[0]), { texto: 'Aplicar', href: `/pro/advisees/training?id=${CARLA}&vista=revisiones&revision=${REVISION}` });
-  assert.deepEqual(L.queHacer(DIEGO, laDe(DIEGO).pendientes[0]), { texto: 'Ver', href: `/pro/advisees/forms?id=${DIEGO}&vista=solicitudes` });
-  assert.equal(L.queHacer(OTRA_ANA, { que: 'toma', area: 'antropometria', dia: null, dias: null, revisionId: null }).href, `/pro/advisees/anthropometry?id=${OTRA_ANA}&vista=preparacion`);
-  assert.equal(L.hrefDelArea(ANA, 'antropometria'), `/pro/advisees/anthropometry?id=${ANA}&vista=evaluaciones`);
+  assert.deepEqual(L.queHacer(ANA, ana), { texto: 'Revisar', href: `/nuevo/personas/ficha/revisiones?id=${ANA}&preparar=nutricion` });
+  assert.deepEqual(L.queHacer(CARLA, laDe(CARLA).pendientes[0]), { texto: 'Aplicar', href: `/nuevo/personas/ficha/revisiones?id=${CARLA}&revision=${REVISION}` });
+  assert.deepEqual(L.queHacer(DIEGO, laDe(DIEGO).pendientes[0]), { texto: 'Ver', href: `/nuevo/personas/ficha?id=${DIEGO}&contexto=pedidos` });
+  assert.equal(L.queHacer(OTRA_ANA, { que: 'toma', area: 'antropometria', dia: null, dias: null, revisionId: null }).href, `/nuevo/personas/ficha/antropometria?id=${OTRA_ANA}&vista=tomas`);
+  for (const area of ['nutricion', 'entrenamiento']) assert.equal(L.queHacer(ANA, { que: 'borrador', area, dia: null, dias: null, revisionId: null }).href, `/nuevo/personas/ficha/${area}?id=${ANA}&vista=plan`);
 });
 
 // ─── El eje y los hilos ───────────────────────────────────────────────────────────────────────

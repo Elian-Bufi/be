@@ -33,7 +33,7 @@ export function EsperanUnaRespuesta({ esperan }: { esperan: readonly LoQueEspera
             <strong>{e.quien}</strong>
             <small>{e.como}</small>
           </p>
-          <Boton href={e.href ?? (e.que === 'solicitud' ? LOS_PEDIDOS : PARA_INVITAR)} texto="Ver" deQue={`${e.quien}, ${e.como}`} />
+          <Boton href={e.href ?? (e.que === 'solicitud' ? LOS_PEDIDOS : PARA_INVITAR)} texto="Ver" deQue={`${e.quien}, ${e.como}`} enLaAnterior={e.href === null} />
         </li>
       ))}
     </Parte>
@@ -82,13 +82,15 @@ function Parte({ titulo, children }: { titulo: string; children: readonly ReactN
   );
 }
 
-function Boton({ href, texto, deQue }: { href: string; texto: string; deQue: string }) {
+/** Los pedidos de vínculo y las invitaciones todavía son los de la versión anterior: se dice. */
+function Boton({ href, texto, deQue, enLaAnterior = false }: { href: string; texto: string; deQue: string; enLaAnterior?: boolean }) {
   return (
     <Enlace href={href} className="be-boton be-boton--secundario be-boton--compacto">
       {texto}
-      <Icono nombre="abrir" tamano={15} />
+      {enLaAnterior ? <Icono nombre="abrir" tamano={15} /> : null}
       <span className="visualmente-oculto">
-        : {deQue}. {SE_ABRE_EN_LA_ANTERIOR}
+        : {deQue}
+        {enLaAnterior ? `. ${SE_ABRE_EN_LA_ANTERIOR}` : ''}
       </span>
     </Enlace>
   );
