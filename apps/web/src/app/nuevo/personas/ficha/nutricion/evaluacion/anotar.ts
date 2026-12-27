@@ -112,6 +112,14 @@ export function laEvaluacionNueva(a: LoQueSeAnota, datos: readonly DatoParaElCal
 
 const esLaMisma = (a: Pick<Citada, 'formResponseId' | 'fieldCode'>, b: Pick<Citada, 'formResponseId' | 'fieldCode'>): boolean => a.formResponseId === b.formResponseId && a.fieldCode === b.fieldCode;
 export const estaCitada = (citadas: readonly Citada[], c: Citada): boolean => citadas.some((x) => esLaMisma(x, c));
+/** Una respuesta de después de la evaluación no la sostiene: la cita no va. Queda elegida, y vuelve si la fecha la alcanza. */
+export function lasCitasDeEseDia(citadas: readonly Citada[], respondidos: readonly { readonly form: { readonly formResponseId: string; readonly answeredAt: string } }[], dia: string, zona: string): readonly Citada[] {
+  const cuando = new Map(respondidos.map((r) => [r.form.formResponseId, r.form.answeredAt]));
+  return citadas.filter((c) => {
+    const instante = cuando.get(c.formResponseId);
+    return instante !== undefined && yaEstaba(instante, dia, zona);
+  });
+}
 export const citarOSacar = (citadas: readonly Citada[], c: Citada): readonly Citada[] => (estaCitada(citadas, c) ? citadas.filter((x) => !esLaMisma(x, c)) : [...citadas, c]);
 
 // ─── Lo que se sabía ese día ──────────────────────────────────────────────────────────────────

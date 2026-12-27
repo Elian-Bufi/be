@@ -5,9 +5,10 @@
  * anotaciones. Una evaluación no se edita: la siguiente es otra.
  * - **Lo que contó queda vinculado** con la evaluación, en la versión que se vio. Además se puede citar una respuesta puntual.
  * - **Lo automático dice de dónde sale**, y si se cambia queda como cargado por vos con lo que decía antes.
- * - **Con una fecha anterior, vale lo que se sabía ese día:** la toma y las respuestas de después no la completan ni quedan vinculadas.
+ * - **Con una fecha anterior, vale lo que se sabía ese día:** la toma y las respuestas de después no la completan, no quedan vinculadas ni se citan.
+ * - **La conducta alimentaria no se cita y queda tapada hasta pedirla** (CTX-D09), como en el resto de la ficha.
  */
-import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, correccionesDeLaPersona, loQueNecesitaElCalculo, MAXIMO_DE_CITAS_POR_EVALUACION, MAXIMO_DE_FORMULARIOS_VINCULADOS, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
+import { candidatosDeLasRespuestas, COPY_CONTEXTO, COPY_EVALUACION_INICIAL as EI, correccionesDeLaPersona, loQueNecesitaElCalculo, MAXIMO_DE_CITAS_POR_EVALUACION, MAXIMO_DE_FORMULARIOS_VINCULADOS, seCita, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
 import { useMemo, useRef, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
@@ -25,9 +26,10 @@ import { Segmento } from '../../../../piezas/segmento';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { elMomentoDe } from '../../antropometria/mesa';
+import { Renglon } from '../../contexto/piezas';
 import type { FichaAbierta } from '../../usar-ficha';
 import type { DeQuienEsElObjetivo } from '../objetivo/objetivo';
-import { citarOSacar, estaCitada, FUENTES, laEvaluacionNueva, lasQueYaEstaban, laTomaHasta, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, unDatoVacio, yaEstaba, type Citada, type LoQueSeAnota, type OtroDato } from './anotar';
+import { citarOSacar, estaCitada, FUENTES, laEvaluacionNueva, lasCitasDeEseDia, lasQueYaEstaban, laTomaHasta, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, unDatoVacio, yaEstaba, type Citada, type LoQueSeAnota, type OtroDato } from './anotar';
 import './evaluacion.css';
 
 /** Cuántas respuestas se ven sin pedir el resto. */
@@ -57,6 +59,8 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
   // Mientras se lee no se registra: saldría sin lo que la pantalla muestra un momento después.
   const leyendo = conto.estado === 'leyendo' || medido.lectura.tipo === 'cargando';
   const datos = useMemo(() => loQueNecesitaElCalculo({ toma, candidatos: loQueConto ? candidatosDeLasRespuestas(lasQueYaEstaban(fuentesDeLoQueConto(loQueConto), dia, zona)) : [], cambiados: a.cambiados }), [toma, loQueConto, a.cambiados, dia, zona]);
+  const citadas = lasCitasDeEseDia(a.citadas, loQueConto?.respondidos ?? [], dia, zona);
+  const quedanAfuera = loQueConto ? a.citadas.length - citadas.length : 0;
   const falta = loQueLeFalta(a, datos, { zona, ahora: Date.now() });
   const queFalta = (lugar: string): string | null => (revisado ? (falta.find((x) => x.lugar === lugar)?.texto ?? null) : null);
   const cambiar = (dato: DatoDeLaEvaluacionInicial, valor: string | undefined) =>
@@ -78,9 +82,9 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     }
     // El vínculo va con lo que se vio: si algo cambió mientras tanto, es otro pedido.
     const vinculos = (loQueConto?.respondidos ?? []).filter((r) => yaEstaba(r.form.answeredAt, dia, zona)).slice(0, MAXIMO_DE_FORMULARIOS_VINCULADOS).map((r) => ({ formResponseId: r.form.formResponseId, expectedVersion: r.form.version }));
-    const que = JSON.stringify([a, datos]);
+    const que = JSON.stringify([{ ...a, citadas }, datos]);
     if (mandado.current?.que !== que) mandado.current = { que, ahora: new Date().toISOString() };
-    const cuerpo = laEvaluacionNueva(a, datos, { zona, ahora: mandado.current.ahora, enPalabras: diaConAnio });
+    const cuerpo = laEvaluacionNueva({ ...a, citadas }, datos, { zona, ahora: mandado.current.ahora, enPalabras: diaConAnio });
     if (!cuerpo) return setError({ texto: 'Falta al menos un dato: completá alguno de los del cálculo o sumá otro.', duda: false });
     setEnviando(true);
     setError(null);
@@ -178,7 +182,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
               onChange={(dia) => pone({ cuando: dia === hoy ? null : { dia, hora: a.cuando?.hora ?? elMomentoDe(new Date().toISOString(), zona).hora } })}
             />
             {a.cuando ? <Campo id={LUGAR_DE_LA_EVALUACION.hora} etiqueta="Hora" valor={a.cuando.hora} maximo={8} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.hora)} alCambiar={(hora) => pone({ cuando: { dia: a.cuando!.dia, hora } })} /> : null}
-            {a.cuando ? <p className="be-nota" role="status">{toma || loQueConto ? 'Arriba quedó lo que se sabía hasta ese día.' : null}</p> : null}
+            {a.cuando ? <p className="be-nota" role="status">{toma || loQueConto ? 'Arriba quedó lo que se sabía hasta ese día.' : null}{quedanAfuera > 0 ? ` ${quedanAfuera === 1 ? 'Una respuesta que citaste es de después: no va' : `${quedanAfuera} respuestas que citaste son de después: no van`} con esta evaluación.` : null}</p> : null}
           </div>
           {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
         </div>
@@ -186,7 +190,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
           <h3 id="evaluacion-conto">{EI.loQueConto(nombre)}</h3>
           {conto.estado === 'leyendo' ? <span className="be-espera be-evaluar__espera" role="status" aria-label={EI.leyendo} /> : null}
           {conto.estado === 'error' ? <Falla texto={EI.noSePudoLeer} reintentar={releer} /> : null}
-          {loQueConto ? <LoQueConto conto={loQueConto} esDeDespues={(instante) => !yaEstaba(instante, dia, zona)} nombre={nombre} citadas={a.citadas} quieto={enviando} alCitar={(c) => setA((x) => ({ ...x, citadas: citarOSacar(x.citadas, c) }))} abrir={abrir} releer={releer} /> : null}
+          {loQueConto ? <LoQueConto conto={loQueConto} esDeDespues={(instante) => !yaEstaba(instante, dia, zona)} nombre={nombre} citadas={citadas} quieto={enviando} alCitar={(c) => setA((x) => ({ ...x, citadas: citarOSacar(x.citadas, c) }))} abrir={abrir} releer={releer} /> : null}
         </section>
       </div>
     </Ventana>
@@ -244,16 +248,16 @@ function LoQueConto({ conto, esDeDespues, nombre, citadas, quieto, alCitar, abri
         <article key={r.form.formResponseId} className="be-evaluar__formulario">
           <h4>{r.form.templateName}</h4>
           <p className="be-nota">{r.form.transcribedConfirmedAt ? EI.confirmadoEl(nombre, diaCorto(r.form.transcribedConfirmedAt)) : EI.respondido(diaCorto(r.form.answeredAt))}</p>
-          {esDeDespues(r.form.answeredAt) ? <p className="be-nota">Es de después de esta evaluación: no la completa ni queda vinculado.</p> : null}
+          {esDeDespues(r.form.answeredAt) ? <p className="be-nota">Es de después de esta evaluación: no la completa, no queda vinculado ni se cita.</p> : null}
           {correccionesDeLaPersona({ corregidos: r.corregidos, respuestas: renglonesDelRespondido(r.form) }).map((c) => (
             <p key={c.fieldCode} className="be-evaluar__corrigio">
-              {correccionEnPalabras(c, nombre)}
+              {correccionEnPalabras(seCita(c.fieldCode) ? c : { ...c, pregunta: null, antes: null, ahora: null }, nombre)}
             </p>
           ))}
           <Respuestas
             clave={r.form.templateKey}
             todas={renglonesDelRespondido(r.form)}
-            citar={(x) => {
+            citar={esDeDespues(r.form.answeredAt) ? undefined : (x) => {
               const c = { formResponseId: r.form.formResponseId, fieldCode: x.fieldCode, expectedVersion: r.form.version };
               const ya = estaCitada(citadas, c);
               return { ya, no: quieto || (!ya && citadas.length >= MAXIMO_DE_CITAS_POR_EVALUACION), alTocar: () => alCitar(c) };
@@ -290,13 +294,14 @@ function LoQueConto({ conto, esDeDespues, nombre, citadas, quieto, alCitar, abri
 }
 
 /** Primero lo que condiciona el plan; el resto, al pedirlo. */
-function Respuestas({ clave, todas, citar }: { clave: string; todas: readonly RenglonEnPalabras[]; citar?: (x: RenglonEnPalabras) => { readonly ya: boolean; readonly no: boolean; readonly alTocar: () => void } }) {
+function Respuestas({ clave, todas, citar }: { clave: string; todas: readonly RenglonEnPalabras[]; citar?: ((x: RenglonEnPalabras) => { readonly ya: boolean; readonly no: boolean; readonly alTocar: () => void }) | undefined }) {
   const [enteras, setEnteras] = useState(false);
   const van = enteras ? todas : resumenDelFormulario(clave, todas, DE_ENTRADA);
   return (
     <>
       <dl className="be-evaluar__respuestas">
         {van.map((x) => {
+          if (!seCita(x.fieldCode)) return <Renglon key={x.fieldCode} pregunta={COPY_CONTEXTO.conductaAlimentaria} respuesta={x.text} sensible />;
           const c = citar?.(x);
           return (
             <div key={x.fieldCode}>

@@ -18,9 +18,10 @@ register(`data:text/javascript,${encodeURIComponent(HOOKS)}`);
 const E = await import('../src/app/nuevo/personas/ficha/nutricion/estimar/estimar.ts');
 
 const arroz = { catalogItemId: '11111111-1111-4111-8111-111111111111', name: 'Arroz cocido', composition: { referenceAmount: '100g', energyKcal: 130, proteinG: 2.7, carbohydrateG: 28, fatG: 0.3 } };
-const con = (van, clave, gramos) => van.map((x) => (x.clave === clave ? { ...x, gramos } : x));
+const leche = { catalogItemId: '22222222-2222-4222-8222-222222222222', name: 'Leche', composition: { referenceAmount: '100ml', energyKcal: 60, proteinG: 3, carbohydrateG: 5, fatG: 3 } };
+const con = (van, clave, cuanto) => van.map((x) => (x.clave === clave ? { ...x, cuanto } : x));
 
-test('sin gramos o fuera del catálogo no suma cero: queda afuera y se cuenta', () => {
+test('sin cantidad o fuera del catálogo no suma cero: queda afuera y se cuenta', () => {
   let van = E.sumarUno([], arroz, '');
   assert.deepEqual([E.loQueSuma(van).total, E.loQueSuma(van).afuera], [null, 1]);
   van = E.sumarUno(con(van, 1, '200'), null, ' salsa de la abuela ');
@@ -30,21 +31,34 @@ test('sin gramos o fuera del catálogo no suma cero: queda afuera y se cuenta', 
   assert.equal(afuera, 1);
 });
 
+test('lo que se mide cada 100 ml va en mililitros, y no borra lo que suma el plato', () => {
+  const van = con(con(E.sumarUno(E.sumarUno([], arroz, ''), leche, ''), 1, '200'), 2, '200');
+  assert.deepEqual(van.map(E.enQueSeMide), ['g', 'ml']);
+  assert.equal(E.enQueSeMide({ alimento: null }), 'g');
+  const { total, afuera } = E.loQueSuma(van);
+  assert.deepEqual([Number(total.energyKcal.exacto), afuera], [380, 0]);
+  const cuerpo = E.laEstimacion(van);
+  assert.equal(CorregirIngestaRequestSchema.safeParse(cuerpo).success, true);
+  assert.deepEqual(cuerpo.structuredEstimate.items.map((x) => x.quantity), [{ value: 200, unit: 'g' }, { value: 200, unit: 'ml' }]);
+  assert.match(E.laCuentaEscrita(cuerpo.estimationStatement), /^380 kcal/);
+});
+
 test('una cantidad que no se entiende frena; vacía, no', () => {
-  assert.equal(E.losGramos(''), null);
-  assert.equal(E.losGramos('82,5'), 82.5);
-  for (const mal of ['0', '-3', 'un plato', '90000']) assert.equal(E.losGramos(mal), 'ilegible', mal);
+  assert.equal(E.laCantidad(''), null);
+  assert.equal(E.laCantidad('82,5'), 82.5);
+  for (const mal of ['0', '-3', 'un plato', '90000']) assert.equal(E.laCantidad(mal), 'ilegible', mal);
   const van = con(E.sumarUno(E.sumarUno([], arroz, ''), arroz, ''), 2, 'mucho');
   assert.equal(E.elPrimeroMal(van).clave, 2);
 });
 
 test('cada cantidad que no sirve dice por qué', () => {
-  assert.equal(E.queTienenLosGramos(''), null);
-  assert.equal(E.queTienenLosGramos('5000'), null);
-  assert.equal(E.queTienenLosGramos('6000').replaceAll('\u00a0', ' '), 'Hasta 5.000 g por alimento.');
-  assert.equal(E.queTienenLosGramos('0'), 'Tiene que ser más de cero.');
-  assert.match(E.queTienenLosGramos('1.500'), /sin punto de miles/);
-  assert.notEqual(E.queTienenLosGramos('un plato'), E.queTienenLosGramos('0'));
+  assert.equal(E.queTieneLaCantidad('', 'g'), null);
+  assert.equal(E.queTieneLaCantidad('5000', 'g'), null);
+  assert.equal(E.queTieneLaCantidad('6000', 'g').replaceAll('\u00a0', ' '), 'Hasta 5.000 g por alimento.');
+  assert.equal(E.queTieneLaCantidad('6000', 'ml').replaceAll('\u00a0', ' '), 'Hasta 5.000 ml por alimento.');
+  assert.equal(E.queTieneLaCantidad('0', 'g'), 'Tiene que ser más de cero.');
+  assert.match(E.queTieneLaCantidad('1.500', 'g'), /sin punto de miles/);
+  assert.notEqual(E.queTieneLaCantidad('un plato', 'g'), E.queTieneLaCantidad('0', 'g'));
 });
 
 test('lo que se manda es lo que acepta BE, con la cuenta escrita', () => {
