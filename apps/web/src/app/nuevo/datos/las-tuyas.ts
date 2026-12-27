@@ -32,7 +32,8 @@ import { useSigueAca } from './usar-estante';
 /** De a cuántas las da la API, y cuántas tandas se leen de una vez: cien plantillas antes de tener que pedir más. */
 const LEER = { limite: 20, paginas: 5 } as const;
 
-export function useLasTuyas(token: string, sesionPerdida: SesionPerdida) {
+/** Con `haceFalta` en falso (todavía no se van a ver), no pide nada. */
+export function useLasTuyas(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const [sinArea, setSinArea] = useState(false);
   const pedir = useMemo(
     () => (filtro: { cursor?: string }) =>
@@ -43,7 +44,7 @@ export function useLasTuyas(token: string, sesionPerdida: SesionPerdida) {
       }),
     [token],
   );
-  const lista = useListaCompleta(pedir, sesionPerdida, LEER);
+  const lista = useListaCompleta(haceFalta ? pedir : null, sesionPerdida, LEER);
   return { ...lista, sinArea };
 }
 

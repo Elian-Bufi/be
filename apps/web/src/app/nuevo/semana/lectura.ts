@@ -312,6 +312,10 @@ export function loQueEspera(personas: readonly Persona[], mandaste: LoQueMandast
 
 // ─── La frase de arriba ───────────────────────────────────────────────────────────────────────
 
+/** Una línea vacía. Que no hay nada se afirma solo si se terminó de leer: con una lectura cortada o fallida, falta una parte. */
+export const nadaEnLaLinea = (seLeyoTodo: boolean): string => (seLeyoTodo ? 'Nada en estos días, ni una próxima revisión acordada.' : 'Nada en lo que se leyó: falta una parte.');
+export const nadaEnElArea = (seLeyoTodo: boolean): string => (seLeyoTodo ? 'Nada en estos días.' : 'Nada en lo que se leyó.');
+
 /** Lo que se dice al lado del saludo. `fuerte` es lo que hay que ver primero. */
 export interface Frase {
   readonly antes: string;
@@ -319,13 +323,13 @@ export interface Frase {
   readonly despues: string;
 }
 const revisiones = (n: number): string => (n === 1 ? 'revisión' : 'revisiones');
-export function laFrase(cosas: readonly ParaHacer[], marcas: readonly Marca[], area: Area | null, { hoy, completo }: { readonly hoy: string; readonly completo: boolean }): Frase {
+export function laFrase(cosas: readonly ParaHacer[], marcas: readonly Marca[], area: Area | null, { hoy, completo, lasProximas }: { readonly hoy: string; readonly completo: boolean; /** Si se terminaron de leer las próximas revisiones: si no, puede haber una antes. */ readonly lasProximas: boolean }): Frase {
   const cuales = (...que: readonly Que[]): readonly ParaHacer[] => cosas.filter((c) => que.includes(c.cosa.que));
   const [porHacer, porAplicar, vencidas] = [cuales('vencida', 'proxima', 'sin-fecha').length, cuales('sin-aplicar').length, cuales('vencida')];
   const [de, tenes] = [area ? ` de ${AREA[area].nombre}` : '', completo ? 'Tenés' : 'Tenés al menos'];
   const sigue = marcas.find((m) => m.dia >= hoy && m.cosas.some((x) => x.que === 'proxima'));
   if (porHacer + porAplicar === 0) {
-    const laQueViene = sigue ? ` La próxima es el ${elDiaCivil(sigue.dia, hoy)}.` : '';
+    const laQueViene = sigue && lasProximas ? ` La próxima es el ${elDiaCivil(sigue.dia, hoy)}.` : '';
     if (!completo) return { antes: 'No se terminó de leer lo pendiente.', fuerte: null, despues: '' };
     return { antes: cosas.length === 0 ? `Nada pendiente${de} con lo registrado.${laQueViene}` : `No hay revisiones${de} por hacer esta semana.${laQueViene}`, fuerte: null, despues: '' };
   }

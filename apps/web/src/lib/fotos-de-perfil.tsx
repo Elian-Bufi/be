@@ -16,7 +16,7 @@
  * - **Al terminar la sesión** (la común o la de Administración) o al entrar otra cuenta, `olvidarTodasLasFotos` vacía todo
  *   lo recordado (`al-salir-de-la-sesion.ts`); lo que estaba en camino de la sesión anterior ya no se anota.
  */
-import type { FotoDePerfil, FotosDePerfilResponse } from '@be/domain';
+import { esDeEjemplo, type FotoDePerfil, type FotosDePerfilResponse } from '@be/domain';
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { alSalirDeLaSesion } from './al-salir-de-la-sesion';
 import { api } from './api';
@@ -73,6 +73,8 @@ function vigente(fuente: FuenteDeFotos, id: string) {
 
 /** Junta el pedido de `id` con los demás de este momento y, al rato, hace una sola lectura. */
 function pedirFoto(fuente: FuenteDeFotos, id: string) {
+  // Una persona de ejemplo no existe: pedirla haría rechazar el pedido entero, con las demás adentro.
+  if (esDeEjemplo(id)) return;
   const clave = claveDe(fuente, id);
   if (vigente(fuente, id) || pidiendo.has(clave)) return;
   let p = pendientes.get(fuente.clave);

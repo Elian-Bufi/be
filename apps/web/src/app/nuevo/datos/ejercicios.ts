@@ -56,13 +56,13 @@ alSalirDeLaSesion(() => {
 // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Los que cargaste a mano, también los retirados, con su imagen y su clasificación. */
-export function useTusEjercicios(token: string, sesionPerdida: SesionPerdida) {
+export function useTusEjercicios(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(async () => {
     const r = await api.ejerciciosPropios(token);
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, sesionPerdida]);
-  return useDelEstante<readonly EjercicioPropio[], PorQueNo>(tuyos, TODOS, leer, 'de-nuevo');
+  return useDelEstante<readonly EjercicioPropio[], PorQueNo>(tuyos, haceFalta ? TODOS : null, leer, 'de-nuevo');
 }
 
 /**

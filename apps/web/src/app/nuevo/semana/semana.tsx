@@ -10,12 +10,13 @@
  * - **«Nada pendiente» se dice solo si se terminó de leer.**
  * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio.
  */
-import { COPY_CARTERA, COPY_VINCULO, fechaCivil } from '@be/domain';
+import { COPY_CARTERA, fechaCivil } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { anotarNombrePropio, nombrePropioEn } from '../../../lib/nombre-propio';
 import { useNombres } from '../../../lib/nombres-ocultos';
+import { Enlace } from '../../../components/enlace';
 import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { leerLugar } from '../../pro/cajon';
@@ -26,8 +27,9 @@ import { useLosSeguimientos } from '../datos/seguimientos';
 import { useLoQueMandaste } from '../datos/semana';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { InvitarAAlguien, PedirUnVinculo } from '../marco/invitar';
-import { AREA, AREAS, conAcceso, enElArea, juntar, type Area } from '../personas/lectura';
+import { AREA, AREAS, conAcceso, enElArea, juntar, RUTA_DE_PERSONAS, type Area, type Persona } from '../personas/lectura';
 import { IconoDelArea } from '../personas/pulso';
+import { RecienEmpieza } from '../personas/recien-empieza';
 import { Vistazo } from '../personas/vistazo';
 import { Falla } from '../piezas/falla';
 import { NoEsta } from '../piezas/no-esta';
@@ -37,7 +39,7 @@ import { useEnLaDireccion, type EnLaDireccion } from '../piezas/usar-en-la-direc
 import { usePreferencia } from '../piezas/usar-preferencia';
 import { EsperanUnaRespuesta, QuedoAMedioHacer } from './al-costado';
 import { DeAUna } from './de-a-una';
-import { aMedioHacer, areasDeLaLinea, hrefDeLaSemana, laFrase, leerFiltros, loQueEspera, marcasDe, paraEmpezar, porPersona, RUTA_DE_LA_SEMANA as RUTA, type Filtros } from './lectura';
+import { aMedioHacer, areasDeLaLinea, hrefDeLaSemana, laFrase, nadaEnLaLinea, leerFiltros, loQueEspera, marcasDe, paraEmpezar, porPersona, RUTA_DE_LA_SEMANA as RUTA, type Filtros } from './lectura';
 import { Linea } from './linea';
 import { ComoLista } from './lista';
 import { ParaEmpezar, type Modo } from './para-empezar';
@@ -111,8 +113,10 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
   const n = enOrden.indexOf(abierto ?? '');
   const lugar = n < 0 ? null : { antes: enOrden[n - 1] ?? null, despues: enOrden[n + 1] ?? null, dice: `${n + 1} de ${enOrden.length}` };
 
+  const sinNadie = !leyendo && Boolean(leidos?.completos) && personas.length === 0;
   const completo = Boolean(leidos?.completos && loPendiente?.completo);
-  const frase = leyendo || !loPendiente || conVos.length === 0 ? null : laFrase(cosas, marcas, area, { hoy, completo });
+  const seLeyoTodo = completo && Boolean(seguidas?.completos);
+  const frase = leyendo || !loPendiente || conVos.length === 0 ? null : laFrase(cosas, marcas, area, { hoy, completo, lasProximas: Boolean(seguidas?.completos) });
   return (
     <>
       <header className="be-cabeza">
@@ -149,10 +153,12 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
                 alElegir={(v: Area | 'todas') => filtrar((f) => ({ ...f, area: v === 'todas' ? null : v }))}
               />
             ) : null}
-            <div className="be-cabeza__acciones">
-              <PedirUnVinculo />
-              <InvitarAAlguien />
-            </div>
+            {sinNadie ? null : (
+              <div className="be-cabeza__acciones">
+                <PedirUnVinculo />
+                <InvitarAAlguien />
+              </div>
+            )}
           </div>
           {esDeAntes ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={actualizar} /> : null}
           {pendiente.lectura.tipo === 'falla' && leidos ? <Falla texto={textoDelPorQue(pendiente.lectura.motivo, 'lo que hay pendiente')} reintentar={pendiente.releer} /> : null}
@@ -161,19 +167,30 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
           {!leyendo && ((leidos && !leidos.completos) || (loPendiente && !loPendiente.completo) || (seguidas && !seguidas.completos) || (mandaste && !mandaste.completo)) ? <Falla texto="Hay más de lo que se ve: la lectura se cortó." reintentar={actualizar} /> : null}
           {leyendo ? (
             <LoQueViene />
+          ) : sinNadie ? (
+            <RecienEmpieza avisaLaPagina token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hoy={hoy} zona={zona} resumen="Tres personas de ejemplo: una revisión vencida, dos por venir, una toma en preparación y, abajo, lo que hay para hacer primero.">
+              {(deEjemplo) => <LaSemanaDeEjemplo personas={deEjemplo} hoy={hoy} />}
+            </RecienEmpieza>
           ) : conVos.length === 0 ? (
-            <div className="be-vacio">
-              <p>{COPY_VINCULO.sinAsesorados}</p>
-              <InvitarAAlguien />
-            </div>
+            <>
+              <div className="be-vacio">
+                <p>{leidos?.completos ? 'Hoy no ves lo de nadie: pausaron, terminaron o todavía no dieron el permiso.' : 'No ves lo de nadie en lo que se leyó: falta una parte.'}</p>
+                <Enlace href={RUTA_DE_PERSONAS} className="be-boton be-boton--secundario">
+                  Ver cómo está cada vínculo
+                </Enlace>
+              </div>
+              <div className="be-semana-costados">
+                <EsperanUnaRespuesta esperan={esperan} />
+              </div>
+            </>
           ) : (
             <>
               {marcas.length === 0 ? (
-                <p className="be-vacio">{seguidas ? 'Nada en estos días, ni una próxima revisión acordada.' : 'Nada en estos días.'}</p>
+                <p className="be-vacio">{nadaEnLaLinea(seLeyoTodo)}</p>
               ) : filtros.ver === 'lista' ? (
                 <ComoLista marcas={marcas} hoy={hoy} alAbrir={abrir} />
               ) : (
-                <Linea marcas={marcas} areas={area ? [area] : paraElegir} hoy={hoy} alAbrir={abrir} />
+                <Linea marcas={marcas} areas={area ? [area] : paraElegir} hoy={hoy} seLeyoTodo={seLeyoTodo} alAbrir={abrir} />
               )}
               <div className="be-semana-abajo" data-solo={esperan.length + aMedias.length === 0 ? '' : undefined}>
                 <ParaEmpezar
@@ -220,6 +237,20 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
           alCerrar={deAUna.cerrar}
         />
       ) : null}
+    </>
+  );
+}
+
+/** La misma línea y la misma lista, con las personas de ejemplo: no se toca, así que nada de esto hace algo. */
+function LaSemanaDeEjemplo({ personas, hoy }: { personas: readonly Persona[]; hoy: string }) {
+  const marcas = marcasDe(personas, hoy);
+  const nada = () => {};
+  return (
+    <>
+      <Linea marcas={marcas} areas={areasDeLaLinea(AREAS, marcas)} hoy={hoy} seLeyoTodo alAbrir={nada} />
+      <div className="be-semana-abajo" data-solo="">
+        <ParaEmpezar cosas={paraEmpezar(personas)} modo="pendiente" alElegirElModo={nada} hoy={hoy} alAbrir={nada} alIrDeAUna={nada} porLaMitad={false} siNoHay="" />
+      </div>
     </>
   );
 }

@@ -18,7 +18,7 @@ import { AREA, elDiaCivil, enDosRenglones, queHacer, type Area, type Que } from 
 import { IconoDelArea } from '../personas/pulso';
 import { conVariables } from '../piezas/variables';
 import { Ventana } from '../piezas/ventana';
-import { columnasDe, ejeDe, elDiaYSuNombre, enCorto, fechasDelEje, lasPuntas, loQueDice, lugarDe, type Columna, type EjeDeLosDias, type Marca } from './lectura';
+import { columnasDe, ejeDe, elDiaYSuNombre, enCorto, fechasDelEje, lasPuntas, loQueDice, lugarDe, nadaEnElArea, type Columna, type EjeDeLosDias, type Marca } from './lectura';
 
 /** Cuántas caras entran una arriba de la otra. */
 const ENTRAN = 2;
@@ -40,7 +40,7 @@ interface Cartel {
   readonly y: number;
 }
 
-export function Linea({ marcas, areas, hoy, alAbrir }: { marcas: readonly Marca[]; areas: readonly Area[]; hoy: string; alAbrir: (personaId: string) => void }) {
+export function Linea({ marcas, areas, hoy, seLeyoTodo, alAbrir }: { marcas: readonly Marca[]; areas: readonly Area[]; hoy: string; seLeyoTodo: boolean; alAbrir: (personaId: string) => void }) {
   const eje = useMemo(() => ejeDe(marcas, hoy), [marcas, hoy]);
   const carriles = useMemo(() => areas.map((area) => ({ area, columnas: columnasDe(marcas, area, eje) })), [areas, marcas, eje]);
   const [cartel, setCartel] = useState<Cartel | null>(null);
@@ -72,7 +72,7 @@ export function Linea({ marcas, areas, hoy, alAbrir }: { marcas: readonly Marca[
                 <IconoDelArea area={area} />
                 {AREA[area].nombre}
               </h2>
-              {columnas.length === 0 ? <p className="be-semana-carril__nada be-nota">Nada en estos días.</p> : null}
+              {columnas.length === 0 ? <p className="be-semana-carril__nada be-nota">{nadaEnElArea(seLeyoTodo)}</p> : null}
               <ul aria-labelledby={`carril-${area}`}>
                 {columnas.map((c) => (
                   <UnDia key={c.clave} columna={c} hoy={hoy} alAbrir={alAbrir} alSenalar={senalar} alVerTodas={() => setJuntas(c)} />

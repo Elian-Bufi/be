@@ -43,6 +43,8 @@ export function useLoQueSigue<E extends HTMLElement>(elegida: string, opciones: 
 }
 
 export interface OpcionDelSegmento<V extends string> {
+  /** El nombre entero, si a la vista va abreviado. */
+  readonly dicho?: string;
   readonly valor: V;
   readonly texto: string;
   /** Cuántas hay de esa: se lee al lado, más tenue. */
@@ -74,7 +76,7 @@ export function Segmento<V extends string>({
       <legend className="visualmente-oculto">{etiqueta}</legend>
       {opciones.map((o) => (
         <label key={o.valor} className="be-segmento__opcion">
-          <input type="radio" name={id} value={o.valor} checked={o.valor === valor} onChange={() => alElegir(o.valor)} />
+          <input type="radio" name={id} value={o.valor} checked={o.valor === valor} aria-label={o.dicho} onChange={() => alElegir(o.valor)} />
           {o.icono}
           {o.texto}
           {typeof o.cuantas === 'number' ? (
