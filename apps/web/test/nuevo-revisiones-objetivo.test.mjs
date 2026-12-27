@@ -61,10 +61,18 @@ test('la suma de los gramos dice cuánto más o menos, y las partes son de las c
 });
 
 test('el de hoy se escribe en gramos, aunque un macro esté como parte de las calorías', () => {
-  assert.deepEqual(O.elDeHoy(vigente({ protein: g(120), carbohydrate: g(228), fat: g(62.5) })), { kcal: '1950', proteinas: '120', carbohidratos: '228', grasas: '62,5' });
+  assert.deepEqual(O.elDeHoy(vigente({ protein: g(120), carbohydrate: g(228), fat: g(62.5) })), { kcal: '1950', proteinas: '120', carbohidratos: '228', grasas: '62,5', porComida: '' });
   assert.equal(O.elDeHoy(vigente({ protein: g(25, 'energy_share'), carbohydrate: g(0.5, 'energy_share'), fat: g(62) })).proteinas, '121,9');
   assert.equal(O.elDeHoy({ area: 'nutricion', es: { objective: null } }), null);
   assert.deepEqual(O.elDeHoy({ area: 'entrenamiento', es: { objective: { objective: { statement: 'Más fuerza.' } } } }), { enunciado: 'Más fuerza.' });
+});
+
+test('cómo se reparte entre las comidas pasa del de hoy al nuevo, y vacío no va', () => {
+  const deHoy = vigente({ protein: g(120), carbohydrate: g(228), fat: g(62) });
+  deHoy.es.objective.mealDistribution = 'Parejas en las cuatro comidas.';
+  assert.equal(O.elDeHoy(deHoy).porComida, 'Parejas en las cuatro comidas.');
+  assert.equal(O.elObjetivoNuevo({ ...DE_COMIDAS, porComida: ' Parejas. ' }, PARA).mealDistribution, 'Parejas.');
+  assert.equal(O.elObjetivoNuevo({ ...DE_COMIDAS, porComida: '  ' }, PARA).mealDistribution, null);
 });
 
 test('un reparto habitual escribe los gramos y no toca las calorías', () => {

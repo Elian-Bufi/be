@@ -121,6 +121,18 @@ export function ObjetivoNuevo({
         ) : null}
       </div>
       {todas.length === 1 && seApoya ? <p className="be-nota">Se apoya en la evaluación del {elDiaLargo(seApoya.dia, hoy)}.</p> : null}
+      {area === 'nutricion' ? (
+        <Campo
+          etiqueta="Cómo se reparte entre las comidas"
+          opcional
+          renglones={2}
+          valor={o.porComida}
+          maximo={MAXIMO_DEL_OBJETIVO.porComida}
+          deshabilitado={quieto}
+          ayuda={deHoy?.porComida && o.porComida !== deHoy.porComida ? `El de hoy dice: «${deHoy.porComida}»${o.porComida.trim() === '' ? '. Vacío, el nuevo no lo lleva.' : ''}` : null}
+          alCambiar={(porComida) => pone({ porComida })}
+        />
+      ) : null}
       {area === 'nutricion' ? <Campo etiqueta="Método o referencia" opcional valor={o.metodo} maximo={MAXIMO_DEL_OBJETIVO.metodo} deshabilitado={quieto} alCambiar={(metodo) => pone({ metodo })} /> : null}
       <p className="be-nota">Se emite al aplicar la revisión. Hasta registrarla queda en esta pestaña: el borrador no lo guarda.</p>
       {queFalta(LUGAR_DEL_OBJETIVO.titulo) ? (

@@ -26,7 +26,7 @@ register(
 const G = '../src/app/nuevo/personas/ficha/general';
 const { bandasQueSeVen, claveDe, conUnaMas, elPrimerDia, conLaQueEstaba, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, muestraDe, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar } = await import(`${G}/mirada.ts`);
 const { altoDe, diaEn, ejeDe, elMasLibre, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
-const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
+const { juntarLoComido, mediaDeCadaDia, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
 const { cambioDe, cambioEnPalabras, loQueMasSeMovio, medidasDelCuerpo, pesoEnPartes, tomasDe } = await import(`${G}/antropometria.ts`);
 const hechos = await import(`${G}/hechos.ts`);
@@ -175,6 +175,19 @@ describe('General: lo que comió', () => {
   it('hoy no entra en la media: sigue en curso', () => {
     const r = resumenDe(lo, { desde: '2026-12-14', hasta: HOY }, HOY);
     assert.deepEqual(r, { media: 1920, enteros: 5, conRegistro: 5, dias: 11 });
+  });
+  it('antes del primer plan no se esperaba nada: esos días no se cuentan, salvo que haya anotado algo', () => {
+    const plan = { planVersionId: 'p1', from: '2026-12-15', to: null, activatedAt: '2026-12-15T12:00:00.000Z' };
+    const nuevo = juntarLoComido([proyeccion([punto('2026-12-10', 1800), punto('2026-12-16', 1900)], [], [plan])]);
+    assert.deepEqual([resumenDe(nuevo, { desde: '2026-06-01', hasta: HOY }, HOY)].map((x) => [x.conRegistro, x.dias]), [[2, 11]]);
+    assert.equal(resumenDe(nuevo, { desde: '2026-12-01', hasta: '2026-12-09' }, HOY).dias, 0);
+  });
+  it('la media de cada día de la semana: sin subtotales, sin hoy, y con cuántos días', () => {
+    const varios = juntarLoComido([proyeccion([punto('2026-12-14', 1800), punto('2026-12-21', 2000), punto('2026-12-15', 900, { quality: 'PARTIAL', missing: [{ reason: 'COMIDA_DEL_PLAN_SIN_REGISTRO', count: 1 }] }), punto(HOY, 1500)])]);
+    const [lunes, martes, ...otros] = mediaDeCadaDia(varios, { desde: '2026-12-01', hasta: HOY }, HOY);
+    assert.deepEqual(lunes, { media: 1900, dias: 2 });
+    assert.deepEqual(martes, { media: null, dias: 0 });
+    assert.ok(otros.every((d) => d.dias === 0));
   });
   it('con menos de cuatro días no hay media, y se dice', () => {
     const pocas = juntarLoComido([proyeccion(LA_SEMANA.slice(0, 3).map((d) => punto(d, 1900)))]);

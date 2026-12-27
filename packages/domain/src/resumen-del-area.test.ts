@@ -48,6 +48,7 @@ test('RA-01 · la media por día de la semana: solo días con cantidades y antes
 test('RA-02 · a qué hora come: columnas de 10 minutos, apiladas, con la mediana y los días con sesión', () => {
   assert.equal(minutosEnLaZona('2026-11-30T10:45:00.000Z', ZONA), 7 * 60 + 45);
   assert.equal(horaEnTexto(21 * 60 + 5), '21:05');
+  assert.equal(horaEnTexto(20 * 60 + 59.5), '21:00', 'una mediana entre dos minutos no da «20:60»');
   const h = horasPorComida(
     [
       { comida: 'Cena', fecha: '2026-11-30', minutos: 21 * 60 + 40 },

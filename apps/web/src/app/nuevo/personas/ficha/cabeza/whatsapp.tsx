@@ -21,7 +21,7 @@ import { mensajesParaEscribirle, nombreDePila } from './mensajes';
 /** Más largo, WhatsApp lo corta al abrirlo. */
 const TOPE = 1000;
 
-export function VentanaDeWhatsApp({ alCerrar }: { alCerrar: () => void }) {
+export function VentanaDeWhatsApp({ con = null, alCerrar }: { /** Con qué mensaje empieza, si se puede ofrecer. */ con?: string | null; alCerrar: () => void }) {
   const { nombre, persona, tablero, hoy, zona, releer } = useFicha();
   useEffect(() => releer(), [releer]);
   const { nutrition, training } = tablero.domains;
@@ -34,11 +34,15 @@ export function VentanaDeWhatsApp({ alCerrar }: { alCerrar: () => void }) {
         ...(nutrition.available ? { nutricion: diaDe(nutrition.summary?.lastIntakeAt) } : {}),
         ...(training.available ? { entrenamiento: diaDe(training.summary?.lastExecutionAt) } : {}),
       },
+      planes: {
+        ...(nutrition.available ? { nutricion: diaDe(nutrition.summary?.activePlan?.activatedAt) } : {}),
+        ...(training.available ? { entrenamiento: diaDe(training.summary?.activePlan?.activatedAt) } : {}),
+      },
       hoy,
       sitio: window.location.origin,
     }),
   );
-  const [texto, setTexto] = useState(mensajes[0]?.mensaje ?? '');
+  const [texto, setTexto] = useState(() => (mensajes.find((m) => m.clave === (con ?? 'saludo')) ?? mensajes[0])?.mensaje ?? '');
   const telefono = telefonoALaVista(tablero.adviseeProfile?.phone, useNombresOcultos());
   const elegido = mensajes.find((m) => m.mensaje === texto)?.clave;
   return (

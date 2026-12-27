@@ -4,9 +4,9 @@
  * Una sesión habitual es una sesión suelta, y una comida habitual, un día con una sola comida. Acá pasan a la misma forma que
  * las plantillas: de ahí salen sus cuentas, sus dibujos y su detalle, sin otra cuenta aparte.
  */
-import { nombreDeZona, numero, zonasJuntas, type ComidaHabitual, type Composicion, type SesionHabitual } from '@be/domain';
+import { nombreDeZona, numero, zonasJuntas, type ComidaHabitual, type Composicion, type RepartoHabitual, type SesionHabitual } from '@be/domain';
 import { loBuscado, loDice } from '../../piezas/como-se-busca';
-import { alimentosDe, leerPlantillaDeComidas, type AlimentosDelCatalogo, type DiaLeido, type Exactos } from '../comidas/lectura';
+import { alimentosDe, leerPlantillaDeComidas, repartoDelDia, type AlimentosDelCatalogo, type DiaLeido, type Exactos } from '../comidas/lectura';
 import { cuantasSeries, enEjercicios, leerSesion, type SesionLeida, type ZonaDelEjercicio } from '../lectura';
 
 // ─── Un ejercicio ─────────────────────────────────────────────────────────────────────────────
@@ -72,6 +72,15 @@ export function alimentosDeLasComidas(comidas: readonly Pick<ComidaHabitual, 'st
 
 /** Lo mismo que `sesionEntera`, para una comida. */
 export const comidaEntera = (c: Pick<ComidaHabitual, 'structure' | 'items'>): boolean => c.structure.options.every((o) => o.items.every((it) => c.items[it.catalogItemId]?.available === true));
+
+// ─── Un reparto ───────────────────────────────────────────────────────────────────────────────
+
+/** Sus gramos y las calorías que suman, con 4, 4 y 9 por gramo. */
+export function leerReparto({ distribution: d }: Pick<RepartoHabitual, 'distribution'>): { readonly total: Exactos; readonly partes: ReturnType<typeof repartoDelDia> } {
+  const [p, c, g] = [d.protein.value, d.carbohydrate.value, d.fat.value];
+  const total: Exactos = { energyKcal: String(p * 4 + c * 4 + g * 9), proteinG: String(p), carbohydrateG: String(c), fatG: String(g) };
+  return { total, partes: repartoDelDia(total) };
+}
 
 // ─── Un alimento ──────────────────────────────────────────────────────────────────────────────
 
