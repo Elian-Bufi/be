@@ -26,7 +26,7 @@ export function revisionesDe(entradas: readonly EntradaDeLineaDeTiempo[]): Revis
   const vistas = new Set<string>();
   return entradas.flatMap((e) => {
     const area = REVISION[e.eventType];
-    if (!area || e.state !== 'EFFECTIVE' || vistas.has(`${area}|${e.occurredDate}`)) return [];
+    if (!area || e.state === 'ANNULLED' || vistas.has(`${area}|${e.occurredDate}`)) return [];
     vistas.add(`${area}|${e.occurredDate}`);
     return [{ id: e.source.id, area, dia: e.occurredDate }];
   });
@@ -280,7 +280,8 @@ export function loUltimo(id: string, entradas: readonly EntradaDeLineaDeTiempo[]
   const comidas = new Map<string, { lugar: number; nombres: string[] }>();
   const revisiones = new Map<string, { lugar: number; cuantas: number }>();
   for (const e of entradas) {
-    if (e.state !== 'EFFECTIVE') continue;
+    // Lo corregido o completado después sigue contando: solo no va lo anulado.
+    if (e.state === 'ANNULLED') continue;
     const area = DE_CADA_DOMINIO[e.domain] ?? 'nutricion';
     if (e.eventType === 'MEAL_RECORDED') {
       const suyas = comidas.get(e.occurredDate) ?? { lugar: cosas.length, nombres: [] };

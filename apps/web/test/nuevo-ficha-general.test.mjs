@@ -741,6 +741,9 @@ describe('General: los hechos', () => {
   });
   it('dos revisiones de un área el mismo día van juntas, y se abre la última', () => {
     const una = (n) => entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: `${n}`, source: { type: 'x', id: `r${n}` }, details: [{ label: 'Resultado', value: 'Ajustar' }] });
+    // Completar las cantidades o corregir una sesión no la saca de lo último; anularla, sí.
+    const dichas = (state) => loUltimo(UN_ID, [entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Cena', state })], 5).length;
+    assert.deepEqual(['RECTIFIED', 'CORRECTED', 'ANNULLED'].map(dichas), [1, 1, 0]);
     const cosas = loUltimo(UN_ID, [una(2), entrada('TRAINING_REVIEW_RECORDED', '2026-12-14'), una(1)], 5);
     assert.deepEqual(cosas.map((c) => [c.que, c.detalle]), [
       ['2 revisiones de Nutrición', 'La última: ajustar'],
