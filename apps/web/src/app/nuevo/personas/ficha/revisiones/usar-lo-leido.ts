@@ -7,13 +7,12 @@
  * - **El tiempo que se mira sale de ellas** y de desde cuándo la acompañás: hasta tenerlas no se pide ninguna serie, así no se piden dos
  *   veces.
  */
-import { fechaCivil } from '@be/domain';
 import { useCallback, useMemo } from 'react';
 import { useElSeguimiento, useLoQueComio, useLoQueEntreno, useLoQueRigio, type DeQuien, type LoQueRigio } from '../../../datos/revisiones';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
 import type { FichaAbierta } from '../usar-ficha';
 import { areasDelTablero } from '../../lectura';
-import { AREAS_CON_REVISION, comoEsta, juntas, laQueRige, type AreaConRevision, type ComoEsta, type Mirando, type RevisionHecha, type Seguimiento } from './lectura';
+import { AREAS_CON_REVISION, comienzoDe, comoEsta, juntas, laQueRige, type AreaConRevision, type ComoEsta, type Mirando, type RevisionHecha, type Seguimiento } from './lectura';
 import { losEscalones, losQueSeMiran, type EjercicioQueSeMira } from './series';
 import { elTramo, tramosDe, type Tramo } from './tiempo';
 import { useLaUltimaSerie } from './usar-la-ultima-serie';
@@ -54,8 +53,7 @@ export function useLoLeido(ficha: FichaAbierta, mirando: Mirando) {
     });
   }, [seguimientos, tablero, persona.pendientes, hoy, zona]);
 
-  const desde = persona.conVosDesde ? fechaCivil(persona.conVosDesde, zona) : null;
-  const comienzo = useMemo(() => [desde, todas.at(-1)?.dia ?? null].filter((d) => d !== null).sort()[0] ?? null, [desde, todas]);
+  const comienzo = useMemo(() => comienzoDe(persona.conVosDesde, zona, todas), [persona.conVosDesde, zona, todas]);
   const tramos = useMemo(() => tramosDe(comienzo, hoy), [comienzo, hoy]);
   const tramo: Tramo = elTramo(tramos, mirando.tramo);
   /** Sin un seguimiento empezado no hay nada que poner al lado: no se pide. */

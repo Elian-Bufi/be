@@ -55,12 +55,21 @@ export function useElInforme({ token, sesionPerdida }: Pick<DeQuien, 'token' | '
   return useDelEstante<boolean, PorQueNo>(informe, 'prendido', leer, 'si-falta');
 }
 
+function porQueNoLoAcepta(r: Resultado<unknown>, motivo: PorQueNo): string {
+  if (motivo === 'NO_ESTA' || motivo === 'SIN_AREA') return 'Puede haber cambiado tu permiso para ver esta área.';
+  if (!r.ok && r.tipo === 'API' && r.codigo === 'REPORT_SIGNAL_OUTSIDE_PERIOD') return 'Algo de lo que marcaste queda afuera de las fechas de su gráfico: sacalo y marcalo de nuevo.';
+  return 'BE no lo acepta como está: cambiá o sacá lo último que sumaste.';
+}
+
 function enBE({ token, sesionPerdida, id }: DeQuien, area: AreaConRevision): DelServidor<PorQueNo> {
   const donde = EN_EL_INFORME[area];
   const no = (r: Resultado<unknown>): NoSeGuardo<PorQueNo> => {
     if (sesionPerdida(r)) return { ok: false, porque: 'sesion' };
     if (esIncierto(r)) return { ok: false, porque: 'corte' };
-    return !r.ok && r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' ? { ok: false, porque: 'choque' } : { ok: false, porque: 'no', motivo: porQueNo(r) };
+    if (!r.ok && r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') return { ok: false, porque: 'choque' };
+    const motivo = porQueNo(r);
+    // Con muchas consultas seguidas o con BE caído, probar de nuevo sirve. Con lo demás, no.
+    return { ok: false, porque: 'no', motivo, ...(motivo === 'LIMITE' || motivo === 'SERVICIO' ? {} : { rechazo: porQueNoLoAcepta(r, motivo) }) };
   };
   return {
     leer: async () => {

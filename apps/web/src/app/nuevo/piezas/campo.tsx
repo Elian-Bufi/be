@@ -6,7 +6,7 @@
  *   un texto pegado que no entra entero no se corta en silencio. Si es una cantidad, lleva su unidad adentro del cuadro.
  * - **`Casilla`:** algo que se prende o se apaga. Es una casilla de verdad, dibujada con los colores de BE.
  */
-import { useId, type FocusEvent, type ReactNode, type Ref } from 'react';
+import { useId, type FocusEvent, type ReactNode, type Ref, type RefObject } from 'react';
 import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
@@ -63,7 +63,8 @@ export function Campo({
   soloCifras?: boolean;
   /** Si hace falta encontrarlo desde afuera. */
   id?: string;
-  referencia?: Ref<HTMLInputElement>;
+  /** Con varios renglones es el cuadro: tienen en común lo que se le pide, que es el foco. */
+  referencia?: Ref<HTMLInputElement> | RefObject<HTMLTextAreaElement | null>;
   /** Mientras se guarda: se lee y no se cambia. No se apaga, porque quien guardó con Enter perdería el foco. */
   deshabilitado?: boolean;
 }) {
@@ -84,9 +85,9 @@ export function Campo({
   } as const;
   const cuadro =
     renglones > 1 ? (
-      <textarea {...comunes} rows={renglones} onChange={(e) => alCambiar(e.target.value)} />
+      <textarea {...comunes} ref={referencia as Ref<HTMLTextAreaElement>} rows={renglones} onChange={(e) => alCambiar(e.target.value)} />
     ) : (
-      <input {...comunes} ref={referencia} type="text" inputMode={unidad ? 'decimal' : soloCifras ? 'numeric' : undefined} onFocus={unidad ? elegirTodo : undefined} onChange={(e) => alCambiar(e.target.value)} />
+      <input {...comunes} ref={referencia as Ref<HTMLInputElement>} type="text" inputMode={unidad ? 'decimal' : soloCifras ? 'numeric' : undefined} onFocus={unidad ? elegirTodo : undefined} onChange={(e) => alCambiar(e.target.value)} />
     );
   return (
     <div className="be-campo">

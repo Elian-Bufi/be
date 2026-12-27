@@ -66,6 +66,14 @@ test('lo marcado queda como señal, con el gráfico que lo muestra entero', () =
   // Con un tope, y con lo marcado adentro.
   const viejo = R.losDiasDelGrafico(PERIODO, [{ desde: '2025-06-01', hasta: '2025-06-10' }]);
   assert.equal(D.diasEntreFechas(viejo.start, viejo.end) + 1, D.DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO);
+  // Dos muy separados: el último entra siempre.
+  const [lejos, cerca] = [{ desde: '2025-01-01', hasta: '2025-01-05' }, { desde: '2026-12-01', hasta: '2026-12-05' }];
+  const separados = R.losDiasDelGrafico(PERIODO, [lejos, cerca]);
+  assert.ok(separados.start <= cerca.desde && separados.end >= cerca.hasta && separados.end <= HOY);
+  assert.ok(D.diasEntreFechas(separados.start, separados.end) + 1 <= D.DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO);
+  // Uno que solo no entra: se dice antes de sumarlo.
+  const justo = { desde: D.sumarDias(HOY, 1 - D.DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO), hasta: HOY };
+  assert.deepEqual([R.noEntraEnUnGrafico(justo), R.noEntraEnUnGrafico({ ...justo, desde: D.sumarDias(justo.desde, -1) })], [false, true]);
 });
 
 test('con otro período, cada gráfico se acomoda y las señales quedan', () => {

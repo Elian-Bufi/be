@@ -79,7 +79,7 @@ export function GraficoGuardado({
           </ul>
         ) : null}
       </figcaption>
-      <svg viewBox={`0 0 ${m.ancho} ${geo.alto}`} width="100%" role="img" aria-label={enPalabras}>
+      <svg viewBox={`0 0 ${m.ancho} ${geo.alto}`} role="img" aria-label={enPalabras}>
         {r ? (
           <g>
             <rect x={r.x} y={geo.arriba} width={geo.derecha - r.x} height={alto} className="be-rev-guardado__revision" />

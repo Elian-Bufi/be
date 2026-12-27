@@ -164,6 +164,24 @@ test('si no se pudo, lo dice y vuelve a intentar: a los 5 segundos y después ca
   assert.equal(b.ver().como, 'al-dia');
 });
 
+test('lo que BE no acepta se dice y no se manda otra vez; al cambiarlo, sí', async () => {
+  const { b, be, hora } = await abierto();
+  const guardar = be.servidor.guardar;
+  let mandados = 0;
+  be.servidor.guardar = async () => {
+    mandados += 1;
+    return { ok: false, porque: 'no', motivo: 'OTRO', rechazo: 'Sacá lo último.' };
+  };
+  b.cambiar(porQue('algo'));
+  await hora.pasar();
+  assert.deepEqual([b.ver().como, b.ver().rechazo, hora.cuantas(), mandados], ['no-se-pudo', 'Sacá lo último.', 0, 1]);
+  be.servidor.guardar = guardar;
+  b.cambiar(porQue('otra cosa'));
+  assert.equal(hora.cuantas(), 1);
+  await hora.pasar();
+  assert.deepEqual([b.ver().como, b.ver().rechazo], ['al-dia', null]);
+});
+
 test('se guardó y se perdió la respuesta: el reintento choca con lo propio y se sigue sin preguntar', async () => {
   const { b, be, hora } = await abierto();
   b.cambiar(porQue('algo'));

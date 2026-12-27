@@ -4,7 +4,7 @@
  */
 .be-banda {
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
+  grid-template-columns: 15rem minmax(0, 1fr);
   gap: 0 1rem;
   border-top: 1px solid var(--borde);
 }
@@ -84,6 +84,27 @@
 .be-banda__cabeza .be-desplegable--chico > .be-desplegable__boton {
   gap: 0.25rem;
   padding-inline: 0.625rem 0.375rem;
+}
+
+/* Lo que se hace con la banda entera: tres puntos, sin aro, al final del renglón. */
+.be .be-banda__cabeza .menu-de-acciones {
+  flex: none;
+  margin-inline: auto -0.375rem;
+}
+
+.be .be-banda__cabeza .menu-de-acciones__boton {
+  justify-content: center;
+  width: 1.75rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding: 0;
+  border-color: transparent;
+  color: var(--tenue);
+}
+
+.be .be-banda__cabeza .menu-de-acciones__boton:hover,
+.be .be-banda__cabeza .menu-de-acciones[data-abierto] .menu-de-acciones__boton {
+  color: var(--texto);
 }
 
 /* La nota tiene siempre el lugar de dos renglones: al recorrer los días nada se corre. */
@@ -232,15 +253,15 @@
 }
 
 /* El peso en partes: el mismo color en tres pasos, de lo que más se mira a lo que queda. */
-.be-banda [data-parte='grasa'] {
+:is(.be-banda, .be-banda__svg) [data-parte='grasa'] {
   --tono: color-mix(in srgb, var(--be-antropometria) 34%, var(--be-tinta));
 }
 
-.be-banda [data-parte='musculo'] {
+:is(.be-banda, .be-banda__svg) [data-parte='musculo'] {
   --tono: var(--be-antropometria);
 }
 
-.be-banda [data-parte='resto'] {
+:is(.be-banda, .be-banda__svg) [data-parte='resto'] {
   --tono: color-mix(in srgb, var(--be-antropometria) 42%, var(--be-hueco));
 }
 
@@ -255,6 +276,8 @@
   position: relative;
   touch-action: pan-y;
   cursor: crosshair;
+  /* Al marcar un tramo no se eligen las letras del dibujo: arrastrarlas cortaría la marca. */
+  user-select: none;
 }
 
 .be-banda__dibujo:focus-visible {
@@ -318,6 +341,23 @@
 .be-banda__hoy {
   stroke: var(--ahora);
   stroke-width: 2;
+}
+
+/* El tramo que se marcó: un velo sobre el dibujo y sus dos bordes. */
+.be-banda__tramo rect {
+  fill: var(--texto);
+  opacity: 0.09;
+}
+
+/* Las que no se marcaron también dicen lo suyo de esos días, y no van a la revisión. */
+.be-banda__tramo[data-afuera] {
+  opacity: 0.45;
+}
+
+.be-banda__tramo line {
+  stroke: var(--texto);
+  stroke-width: 1;
+  opacity: 0.7;
 }
 
 .be-banda__cursor {
@@ -549,6 +589,11 @@
 
   .be-banda__cabeza .be-segmento {
     --alto-control: 2.5rem;
+  }
+
+  .be .be-banda__cabeza .menu-de-acciones__boton {
+    width: 2.5rem;
+    min-height: 2.5rem;
   }
 }
 

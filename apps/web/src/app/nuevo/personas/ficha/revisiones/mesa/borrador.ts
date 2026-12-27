@@ -16,7 +16,7 @@ export interface GuardadoEnBE extends BorradorLeido {
   readonly savedAt: string;
 }
 /** `choque`: hay otra versión. `corte`: no se sabe si llegó. `sesion`: se cerró, la página ya redirige. */
-export type NoSeGuardo<M> = { readonly ok: false; readonly porque: 'choque' | 'corte' | 'sesion' } | { readonly ok: false; readonly porque: 'no'; readonly motivo: M };
+export type NoSeGuardo<M> = { readonly ok: false; readonly porque: 'choque' | 'corte' | 'sesion' } | { readonly ok: false; readonly porque: 'no'; readonly motivo: M; /** Por qué BE no lo acepta: mandar lo mismo daría lo mismo. */ readonly rechazo?: string };
 export type Respuesta<T, M> = { readonly ok: true; readonly valor: T } | NoSeGuardo<M>;
 export interface DelServidor<M> {
   readonly leer: () => Promise<Respuesta<GuardadoEnBE | null, M>>;
@@ -30,6 +30,8 @@ export interface FotoDelBorrador<M> {
   readonly lectura: { readonly tipo: 'cargando' | 'lista' } | { readonly tipo: 'falla'; readonly motivo: M | null };
   readonly escrito: LoEscrito | null;
   readonly como: ComoVa;
+  /** Con «no-se-pudo»: BE no acepta lo que se mandó, y no se vuelve a intentar hasta que cambie. `null`, se vuelve a intentar solo. */
+  readonly rechazo: string | null;
   /** Cuándo se guardó lo último; `null`, todavía nada. */
   readonly guardadoA: string | null;
   /** Se abrió con algo que ya estaba escrito. */
@@ -54,7 +56,7 @@ export const NO_SE_PUDO_MIRAR = 'No se pudo registrar: se cortó la conexión. L
 export const NO_SE_PUDO_ARMAR = 'No se pudo armar la revisión para registrarla. Lo que escribiste sigue acá: probá de nuevo.';
 
 export class BorradorDeUnaRevision<M> {
-  private foto: FotoDelBorrador<M> = { lectura: { tipo: 'cargando' }, escrito: null, como: 'al-dia', guardadoA: null, retomado: false, otro: null, registrando: 'no' };
+  private foto: FotoDelBorrador<M> = { lectura: { tipo: 'cargando' }, escrito: null, como: 'al-dia', rechazo: null, guardadoA: null, retomado: false, otro: null, registrando: 'no' };
   private readonly oyentes = new Set<() => void>();
   private version = 0;
   /** Lo último que se sabe que BE tiene (o lo que propuso la pantalla, si no hay nada guardado). */
@@ -163,6 +165,8 @@ export class BorradorDeUnaRevision<M> {
     await viaje;
     this.enVuelo = null;
     const quedo = this.foto.escrito !== null && this.huellaDe(this.foto.escrito) === this.enBE;
+    // Lo mismo que BE no aceptó no se manda otra vez: espera a que se cambie algo.
+    if (this.foto.rechazo !== null && this.foto.escrito === escrito) return false;
     this.fijarse(this.foto.como === 'no-se-pudo' ? (REINTENTOS[Math.min(this.intentos++, 1)] as number) : TRAS_EL_CAMBIO);
     return quedo;
   };
@@ -171,7 +175,7 @@ export class BorradorDeUnaRevision<M> {
     const servidor = this.servidor as DelServidor<M>;
     const cuerpo = paraGuardar(escrito, this.hoy());
     const que = huella(cuerpo);
-    this.poner({ como: 'guardando' });
+    this.poner({ como: 'guardando', rechazo: null });
     const r = await servidor.guardar(cuerpo, this.version);
     if (this.terminado) return;
     if (r.ok) {
@@ -183,7 +187,7 @@ export class BorradorDeUnaRevision<M> {
       return;
     }
     if (r.porque === 'corte') this.sinRespuesta.push(que);
-    this.poner({ como: 'no-se-pudo' });
+    this.poner({ como: 'no-se-pudo', rechazo: r.porque === 'no' ? (r.rechazo ?? null) : null });
   }
   private quedo(que: string, b: GuardadoEnBE | null): void {
     this.enBE = que;

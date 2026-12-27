@@ -11,7 +11,6 @@ import {
   cardioDe,
   cardioEnPalabras,
   compararEjecucion,
-  duracionParaMostrar,
   esElMismoEjercicio,
   esPorTiempo,
   ETIQUETA_DE_UNIDAD,
@@ -204,8 +203,8 @@ function loIndicadoA(c: ComparacionDeEjercicio, { planificada: p }: FilaDeSerie)
 function loHechoEn({ registrada: r }: FilaDeSerie): EnUnaSerie | null {
   if (r.tipo !== 'registrada') return null;
   const s = r.serie;
-  const tiempo = s.durationSeconds ? duracionParaMostrar(s.durationSeconds * 1000) : null;
-  return enUna(cargaPorReps(s.load && cantidad(s.load.value, s.load.unit), s.completedRepetitions === null ? null : numero(s.completedRepetitions)) ?? tiempo, s.rir) ?? { arriba: 'Sin números', abajo: null };
+  const cuanto = s.completedRepetitions !== null ? numero(s.completedRepetitions) : s.durationSeconds ? enSuEspacio(tiempoDeLaSerie(s.durationSeconds)) : null;
+  return enUna(cargaPorReps(s.load && cantidad(s.load.value, s.load.unit), cuanto), s.rir) ?? { arriba: 'Sin números', abajo: null };
 }
 function unEjercicio(c: ComparacionDeEjercicio): EjercicioDelDia {
   const series = c.filas.map((f): SerieDelDia => ({ numero: f.numero, indicado: loIndicadoA(c, f), hecho: loHechoEn(f) }));

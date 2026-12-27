@@ -134,6 +134,8 @@ test('una serie por tiempo se dice con su duración, sola o con carga (DL-263)',
   assert.deepEqual(e.series.map((s) => s.indicado), [{ arriba: '40 s', abajo: null }, { arriba: '1:30 min', abajo: null }]);
   const conCarga = unEjercicio({ ...plancha, suggestedLoad: { value: 20, unit: 'kg' } }, hecho('1', 'Plancha', [serie(1, 20, null, null)]));
   assert.equal(conCarga.series[0].indicado.arriba, '20 kg × 40 s');
+  const hechaConCarga = unEjercicio(plancha, hecho('1', 'Plancha', [serie(1, 20, null, 2, { durationSeconds: 40 }), serie(2, null, null, null, { durationSeconds: 90 })]));
+  assert.deepEqual(hechaConCarga.series.map((s) => s.hecho), [{ arriba: '20 kg × 40 s', abajo: 'RIR 2' }, { arriba: '1:30 min', abajo: null }]);
 });
 
 test('lo que se anotó sin las series va entero: una caminata, un resumen o nada', () => {

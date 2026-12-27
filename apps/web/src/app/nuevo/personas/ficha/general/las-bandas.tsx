@@ -10,17 +10,17 @@ import { Falla } from '../../../piezas/falla';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Segmento } from '../../../piezas/segmento';
 import { useFicha } from '../usar-ficha';
-import { medidasDe, nombreCorto, pesoEnPartes, sumaDePliegues } from './antropometria';
+import { medidasDe, nombreCorto, pesoEnPartes, queMedida, sumaDePliegues } from './antropometria';
 import { Banda, type Cursor } from './banda';
 import { CursorDeAntropometria, DibujoDeAntropometria, lugarDeLasTomas, NOMBRE_DE_LA_PARTE, PARTES, valoresDeLasTomas, type QueSeMide } from './dibujo-de-antropometria';
 import { CursorDeEntrenamiento, DibujoDeEntrenamiento, lugarDelTrabajo, valoresDelTrabajo } from './dibujo-de-entrenamiento';
 import { CursorDeNutricion, DibujoDeNutricion, lugarDeLosValores, valoresQueSeVen } from './dibujo-de-nutricion';
-import { ejerciciosDe, enEsasFechas, enSesiones, quePuedeVerse } from './entrenamiento';
+import { ejerciciosDe, elDeSiempre, enEsasFechas, enSesiones } from './entrenamiento';
 import { altoDe, deLejos } from './escala';
 import { loDeCadaArea, type Marca } from './hechos';
-import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, renglonDelMacro, type ElTrabajo, type QueDelTrabajo } from './leer';
+import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, queDelTrabajo, renglonDelMacro, sinLeerEn } from './leer';
 import type { Lienzo } from './marco-del-dibujo';
-import { MACROS, rangoDe, type DelEjercicio, type Muestra, type MuestraDe, type Periodo, type Rango } from './mirada';
+import { MACROS, type DelEjercicio, type Muestra, type MuestraDe, type Rango } from './mirada';
 import { medidasDe as medidasDeNutricion, NOMBRE_DE_LA_MEDIDA, semanasDe } from './nutricion';
 import { deSuBalanza } from './registro';
 import { useLoCargado, type LosDatos } from './usar-datos';
@@ -35,6 +35,8 @@ interface DeUnaBanda<A extends Muestra['area']> {
   readonly alElegir: (m: Muestra) => void;
   /** Corre las fechas hasta que se vea ese día. */
   readonly verDesde: (dia: string) => void;
+  /** Lo que se puede hacer con la banda: moverla, quitarla. */
+  readonly menu?: ReactNode;
 }
 
 const diaDe = (instante: string | null | undefined, zona: string): string | null => (instante ? fechaCivil(instante, zona) : null);
@@ -58,9 +60,10 @@ function SinNada({ dice, ultimo, verDesde }: { dice: string; ultimo: string | nu
 
 // ─── Nutrición ────────────────────────────────────────────────────────────────────────────────
 
-export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comido, comoComio }, cursor, alElegir, verDesde }: DeUnaBanda<'nutricion'>) {
+export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comido, comoComio }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'nutricion'>) {
   const { hoy, zona, tablero } = useFicha();
   const { que } = muestra;
+  const medido = cursor.tramo ?? rango;
   const medidas = useMemo(() => medidasDeNutricion(que).map((medida) => ({ medida, lo: comido[medida], semanas: semanasDe(comido[medida], medida, rango, hoy) })), [que, comido, rango, hoy]);
   const alto = useMemo(() => altoDe(valoresQueSeVen(medidas, rango, medidas.length === 1 && !deLejos(lienzo.eje)), ...lugarDeLosValores(lienzo)), [medidas, rango, lienzo]);
   const [primera] = medidas;
@@ -71,11 +74,12 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
   return (
     <Banda
       area="nutricion"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
       como={como}
-      lectura={leerLoComido(primera!.lo, primera!.medida, rango, hoy, cursor.dia)}
+      lectura={leerLoComido(primera!.lo, primera!.medida, medido, hoy, cursor.lee)}
       arriba={
         <Segmento
           etiqueta="Qué se mira de lo que comió"
@@ -87,19 +91,19 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
           alElegir={(v) => alElegir({ area: 'nutricion', que: v === 'kcal' ? 'kcal' : 'macros' })}
         />
       }
-      dicho={deMacros ? medidas.map((m) => `${NOMBRE_DE_LA_MEDIDA[m.medida]}, ${renglonDelMacro(m.lo, m.medida, rango, hoy, cursor.dia).valor}`).join('; ') : null}
+      dicho={deMacros ? medidas.map((m) => `${NOMBRE_DE_LA_MEDIDA[m.medida]}, ${renglonDelMacro(m.lo, m.medida, medido, hoy, cursor.lee).valor}`).join('; ') : null}
       despues={
         deMacros ? (
           <ul className="be-banda__partes" aria-label="Los tres macros o uno solo">
             {MACROS.map((m) => {
-              const r = renglonDelMacro(comido[m], m, rango, hoy, cursor.dia);
+              const r = renglonDelMacro(comido[m], m, medido, hoy, cursor.lee);
               const sola = que === m;
               return (
                 <li key={m} data-tono={m}>
                   <button type="button" aria-pressed={sola} data-apagada={que !== 'macros' && !sola ? '' : undefined} onClick={() => alElegir({ area: 'nutricion', que: sola ? 'macros' : m })}>
                     <span>{NOMBRE_DE_LA_MEDIDA[m]}</span>
                     <b>{que === 'macros' || sola ? r.valor : ''}</b>
-                    <small>{r.objetivo ? `/ ${r.objetivo}` : ''}</small>
+                    <small>{r.objetivo && (que === 'macros' || sola) ? `/ ${r.objetivo}` : ''}</small>
                   </button>
                 </li>
               );
@@ -109,7 +113,7 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
       }
       dibujo={hay || medidas.some((m) => m.lo.objetivos.length > 0) ? <DibujoDeNutricion lienzo={lienzo} medidas={medidas} alto={alto} /> : null}
       encima={cursor.dia ? <CursorDeNutricion lienzo={lienzo} medidas={medidas} alto={alto} dia={cursor.dia} /> : null}
-      sinNada={hay || como.leyendo ? null : <SinNada dice="No hay comidas registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
+      sinNada={hay || sinLeerEn(como.sinLeer, rango) ? null : <SinNada dice="No hay comidas registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
     />
   );
 }
@@ -119,29 +123,22 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
 const QUE_DEL_EJERCICIO: Readonly<Record<DelEjercicio, string>> = { carga: 'Carga', rm: '1RM estimado', reps: 'Repeticiones', rir: 'RIR', series: 'Series' };
 /** Al lado del nombre del área hay poco lugar. */
 const EN_EL_BOTON: Readonly<Partial<Record<DelEjercicio, string>>> = { rm: '1RM', reps: 'Reps' };
-const LO_DE_AHORA: Periodo = { tipo: 'semanas', semanas: 12 };
 const PREVISTAS_NINGUNA: readonly never[] = [];
 
-export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { sesiones, comoEntreno, agendas, zonas, sinCatalogo }, cursor, alElegir, verDesde }: DeUnaBanda<'entrenamiento'>) {
+export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { sesiones, comoEntreno, agendas, zonas, sinCatalogo }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'entrenamiento'>) {
   const { hoy, zona: horaria, tablero, token, sesionPerdida } = useFicha();
   const suyos = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rango)), [sesiones, rango]);
   // Uno elegido que en estas fechas no hizo sigue elegido: cambiar las fechas no cambia de ejercicio.
   // Sin elegir va el que más hizo últimamente: tampoco cambia con las fechas, si en ellas lo hizo.
-  const elDeSiempre = useMemo(() => ejerciciosDe(enEsasFechas(sesiones, rangoDe(LO_DE_AHORA, hoy)))[0]?.id ?? null, [sesiones, hoy]);
-  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? (suyos.some((e) => e.id === elDeSiempre) ? elDeSiempre : (suyos[0]?.id ?? null))) : null;
+  const deSiempre = useMemo(() => elDeSiempre(sesiones, suyos, hoy), [sesiones, suyos, hoy]);
+  const elegido = 'ejercicio' in muestra ? (muestra.ejercicio ?? deSiempre) : null;
   const deEse = useMemo(() => (elegido ? suyos.find((e) => e.id === elegido) ?? ejerciciosDe(sesiones).find((e) => e.id === elegido) ?? null : null), [elegido, suyos, sesiones]);
   const indicadas = useMemo(() => indicadasPorSemana(agendas), [agendas]);
-  const pedido = muestra.que;
   const zona = muestra.que === 'musculo' ? muestra.zona : null;
-  const { q, trabajo, opciones } = useMemo((): { readonly q: QueDelTrabajo; readonly trabajo: ElTrabajo; readonly opciones: readonly DelEjercicio[] } => {
-    const armar = (que: QueDelTrabajo) => elTrabajo(sesiones, rango, que, zonas, indicadas);
-    if (zona !== null) return { q: { que: 'musculo', zona }, trabajo: armar({ que: 'musculo', zona }), opciones: [] };
-    if (pedido === 'todos' || pedido === 'musculo' || !elegido) return { q: { que: 'todos' }, trabajo: armar({ que: 'todos' }), opciones: [] };
-    const { veces } = armar({ que: 'series', ejercicio: elegido });
-    const seVen = quePuedeVerse(veces);
-    const que = seVen.includes(pedido) || veces.length === 0 ? pedido : seVen[0]!;
-    return { q: { que, ejercicio: elegido }, trabajo: armar({ que, ejercicio: elegido }), opciones: veces.length === 0 ? [pedido] : seVen };
-  }, [sesiones, rango, zonas, indicadas, zona, pedido, elegido]);
+  const { q, opciones } = useMemo(() => queDelTrabajo(muestra, deSiempre, sesiones, rango), [muestra, deSiempre, sesiones, rango]);
+  const trabajo = useMemo(() => elTrabajo(sesiones, rango, q, zonas, indicadas), [sesiones, rango, q, zonas, indicadas]);
+  const { tramo } = cursor;
+  const medido = useMemo(() => (tramo ? elTrabajo(sesiones, tramo, q, zonas, indicadas) : trabajo), [tramo, sesiones, q, zonas, indicadas, trabajo]);
   const pie = useMemo(() => alPie(sesiones, agendas.length > 0 ? agendas.flatMap((a) => a.plannedDates) : PREVISTAS_NINGUNA, rango, hoy), [sesiones, agendas, rango, hoy]);
   const alto = useMemo(() => altoDe(valoresDelTrabajo(trabajo.dibujo), ...lugarDelTrabajo(lienzo), trabajo.dibujo.forma === 'columnas'), [trabajo, lienzo]);
   const fichas = useLosEjercicios(token, useMemo(() => (elegido && zona === null ? [elegido] : []), [elegido, zona]), sesionPerdida);
@@ -161,11 +158,12 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
   return (
     <Banda
       area="entrenamiento"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
       como={comoEntreno}
-      lectura={leerElTrabajo(q, trabajo, zonas, cursor.dia)}
+      lectura={leerElTrabajo(q, medido, zonas, cursor.lee)}
       arriba={
         'ejercicio' in q ? (
           <Desplegable etiqueta="Qué se mira de ese ejercicio" valor={q.que} opciones={opciones.map((o) => ({ valor: o, texto: QUE_DEL_EJERCICIO[o], enElBoton: EN_EL_BOTON[o] }))} alElegir={(que) => alElegir({ area: 'entrenamiento', que, ejercicio: q.ejercicio })} className="be-desplegable--chico" />
@@ -183,27 +181,23 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
       }
       dibujo={hay ? <DibujoDeEntrenamiento lienzo={lienzo} que={trabajo.dibujo} alto={alto} pie={pie} /> : null}
       encima={cursor.dia && hay ? <CursorDeEntrenamiento lienzo={lienzo} que={trabajo.dibujo} alto={alto} dia={cursor.dia} pie={pie} /> : null}
-      sinNada={hay || comoEntreno.leyendo ? null : <SinNada dice="No hay sesiones registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
+      sinNada={hay || sinLeerEn(comoEntreno.sinLeer, rango) ? null : <SinNada dice="No hay sesiones registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
     />
   );
 }
 
 // ─── Antropometría ────────────────────────────────────────────────────────────────────────────
 
-export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { tomas, comoMidio }, cursor, alElegir, verDesde }: DeUnaBanda<'antropometria'>) {
+export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { tomas, comoMidio }, cursor, alElegir, verDesde, menu }: DeUnaBanda<'antropometria'>) {
   const { hoy, zona, tablero } = useFicha();
   const suyas = useMemo(() => enEsasFechas(tomas, rango), [tomas, rango]);
   const partes = useMemo(() => pesoEnPartes(tomas), [tomas]);
   const pliegues = useMemo(() => sumaDePliegues(tomas), [tomas]);
   const lista = useMemo(() => medidasDe(tomas), [tomas]);
-  const pedida = muestra.que === 'medida' ? muestra.medida : muestra.que === 'pliegues' ? pliegues : null;
-  const codigo = pedida && lista.some((m) => m.codigo === pedida) ? pedida : null;
-  const enPartes = codigo === null && partes !== null;
-  // Sin con qué separar el peso, el peso; sin peso, la primera que haya.
-  const laOtra = codigo ?? (enPartes ? null : (lista.find((m) => m.codigo === 'peso') ?? lista[0])?.codigo ?? null);
+  const laOtra = useMemo(() => queMedida(muestra, tomas, partes, pliegues), [muestra, tomas, partes, pliegues]);
   const enPorcentaje = muestra.que === 'porcentaje';
   // El peso, si comparte lo que carga cada día, va también con el de su balanza.
-  const miraElPeso = !enPartes && (laOtra ?? 'peso') === 'peso';
+  const miraElPeso = laOtra === 'peso';
   const cargado = useLoCargado(miraElPeso ? rango : null);
   const balanza = useMemo(() => deSuBalanza(cargado.dias, rango), [cargado.dias, rango]);
   const que = useMemo((): QueSeMide => {
@@ -212,8 +206,10 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
     return { forma: 'partes', tomas: partes.tomas.filter((t) => adentro.has(t.toma.id)), enPorcentaje };
   }, [laOtra, partes, suyas, enPorcentaje, balanza, miraElPeso]);
   const alto = useMemo(() => altoDe(valoresDeLasTomas(que), ...lugarDeLasTomas(lienzo), que.forma === 'partes'), [que, lienzo]);
-  const peso = que.forma === 'partes' && partes ? leerElPeso(partes, suyas, hoy, cursor.dia) : null;
-  const una = que.forma === 'medida' ? leerUnaMedida(suyas, que.codigo, hoy, cursor.dia) : null;
+  const deEsosDias = cursor.tramo ? enEsasFechas(suyas, cursor.tramo) : suyas;
+  const suBalanza = cursor.tramo ? balanza.filter((p) => p.dia >= cursor.tramo!.desde && p.dia <= cursor.tramo!.hasta) : balanza;
+  const peso = que.forma === 'partes' && partes ? leerElPeso(partes, deEsosDias, hoy, cursor.lee) : null;
+  const una = que.forma === 'medida' ? leerUnaMedida(deEsosDias, que.codigo, hoy, cursor.lee) : null;
   const toma = peso?.de?.toma.id ?? una?.de?.id ?? null;
   const ultima = diaDe(loDeCadaArea(tablero).antropometria?.lastEvaluation?.occurredAt, zona);
   const valor = que.forma === 'partes' ? (enPorcentaje ? 'porcentaje' : 'kilos') : que.codigo === pliegues ? 'pliegues' : `m.${que.codigo}`;
@@ -231,6 +227,7 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
   return (
     <Banda
       area="antropometria"
+      menu={menu}
       lienzo={lienzo}
       marcas={marcas}
       cursor={cursor}
@@ -250,7 +247,7 @@ export function BandaDeAntropometria({ muestra, rango, lienzo, marcas, datos: { 
       // En el botón no entra el nombre entero.
       antes={que.forma === 'medida' && nombreDeMetrica(que.codigo) !== nombreCorto(que.codigo) ? <p className="be-banda__de-cual">{nombreDeMetrica(que.codigo)}</p> : null}
       despues={peso?.de ? <Partes de={peso.de} /> : null}
-      alPie={!miraElPeso ? null : balanza.length > 0 ? <p className="be-banda__balanza">{leerSuBalanza(balanza, hoy, cursor.dia)}</p> : cargado.como.falla ? <Falla texto="No se pudo leer el peso de su balanza." reintentar={cargado.como.reintentar} /> : null}
+      alPie={!miraElPeso ? null : suBalanza.length > 0 ? <p className="be-banda__balanza">{leerSuBalanza(suBalanza, hoy, cursor.lee)}</p> : cargado.como.falla ? <Falla texto="No se pudo leer el peso de su balanza." reintentar={cargado.como.reintentar} /> : null}
       dibujo={hay ? <DibujoDeAntropometria lienzo={lienzo} que={que} alto={alto} /> : null}
       encima={cursor.dia ? <CursorDeAntropometria lienzo={lienzo} que={que} alto={alto} toma={toma} dia={cursor.dia} /> : null}
       sinNada={hay || comoMidio.leyendo ? null : <SinNada dice={suyas.length > 0 ? 'En estas fechas no se la tomaron.' : 'No hay tomas en estas fechas.'} ultimo={suyas.length === 0 && ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}

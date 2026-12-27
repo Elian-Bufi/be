@@ -105,12 +105,20 @@ export const laSenal = ({ desde, hasta }: Tramo, nombre: string | null = null): 
 /** Los días de una señal; `null` si no es de días (una toma, una sesión). */
 export const losDiasDe = (s: Senal): Tramo | null => (s.kind === 'RANGE' ? { desde: s.start, hasta: s.end } : s.at.kind === 'DAY' ? { desde: s.at.date, hasta: s.at.date } : null);
 
+/** Si un tramo es más largo que lo que muestra un gráfico de la revisión: BE no lo acepta. */
+export const noEntraEnUnGrafico = ({ desde, hasta }: Tramo): boolean => diasEntreFechas(desde, hasta) + 1 > DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO;
+
 /** Los días que muestra el gráfico: los de la revisión, estirados hasta donde llegue lo marcado. */
 export function losDiasDelGrafico(revision: Tramo, marcados: readonly Tramo[]): { start: string; end: string } {
   const desde = [revision.desde, ...marcados.map((t) => t.desde)].sort()[0] as string;
   const hasta = [revision.hasta, ...marcados.map((t) => t.hasta)].sort().at(-1) as string;
-  // Un gráfico tiene un tope de días: si no entra todo, manda lo que se marcó.
-  return { start: desde, end: diasEntreFechas(desde, hasta) + 1 > DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO ? sumarDias(desde, DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO - 1) : hasta };
+  const entran = DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO - 1;
+  if (diasEntreFechas(desde, hasta) <= entran) return { start: desde, end: hasta };
+  // Un gráfico tiene un tope de días: si no entra todo, manda lo que se marcó, hasta su último día.
+  const ultimo = marcados.map((t) => t.hasta).sort().at(-1) ?? hasta;
+  const inicio = [desde, sumarDias(ultimo, -entran)].sort()[1] as string;
+  const fin = sumarDias(inicio, entran);
+  return { start: inicio, end: fin < hasta ? fin : hasta };
 }
 const unVisto = (titulo: string, explicacion: string, graficos: readonly GraficoDelEnfoque[], periodo: { start: string; end: string }, senales: readonly Senal[]): Visto =>
   conIdLocal<Hallazgo>({ title: titulo, explanation: explicacion, evidence: { kind: 'CHARTS', charts: graficos.slice(0, MAXIMO_DE_GRAFICOS_ALINEADOS), period: periodo }, signals: [...senales] });

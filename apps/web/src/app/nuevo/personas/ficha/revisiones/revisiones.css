@@ -773,6 +773,7 @@
 }
 
 .be-rev-guardado > svg {
+  width: 100%;
   display: block;
   overflow: visible;
   height: auto;

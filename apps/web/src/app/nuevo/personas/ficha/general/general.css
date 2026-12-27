@@ -50,6 +50,211 @@
   min-width: 0;
 }
 
+.be-general__vista {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.be-general__vista .be-desplegable {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Lo que trae cada una se lee entero. */
+.be-general__vista .be-desplegable__lista {
+  width: min(26rem, calc(100vw - 2.5rem));
+}
+
+/* Van juntos: si no entran al lado de las fechas, bajan los dos. */
+.be-general__que-hacer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.be-general__tramo {
+  display: grid;
+  margin: 0;
+  line-height: 1.125rem;
+}
+
+/* Cómo se lee: qué es cada marca, y los números en una tabla que se corre sola. */
+/* Más ancho que los otros: la tabla lleva una columna por cosa. */
+.be-leer-cajon > .be-ventana--cajon {
+  width: min(44rem, 100vw);
+}
+
+.be-leer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.be-leer h3 {
+  margin: 0;
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.be-leer > [data-tono] > h3::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-leer p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be .be-leer ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be .be-leer section > ul:last-child {
+  margin-bottom: 0;
+}
+
+.be-leer li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-leer li > svg {
+  margin-top: 0.0625rem;
+}
+
+.be-leer__numeros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-leer__numeros > :first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.be-leer__tabla {
+  overflow-x: auto;
+  border-block: 1px solid var(--borde);
+}
+
+.be-leer__tabla > table {
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.be-leer__tabla :is(th, td) {
+  padding: 0.5rem 0 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: end;
+  vertical-align: top;
+}
+
+.be-leer__tabla td {
+  white-space: nowrap;
+}
+
+.be-leer__tabla :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  padding-inline: 0 0.5rem;
+  background: var(--superficie);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-leer__tabla thead th {
+  max-width: 9rem;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: bottom;
+}
+
+.be-leer__tabla thead th[data-tono] {
+  box-shadow: inset 0 -2px 0 var(--tono);
+}
+
+.be-leer__tabla tbody tr + tr > * {
+  border-top: 1px solid var(--borde);
+}
+
+.be-leer__tabla small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-leer__tabla td[data-falta] {
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-leer__tabla td[data-falta='juntas'] {
+  text-align: center;
+}
+
+/* Cómo se marca un tramo: lo dice según con qué se señala. */
+.be-general__como-se-marca > :last-child {
+  display: none;
+}
+
+@media (hover: none) {
+  .be-general__como-se-marca > :first-child {
+    display: none;
+  }
+
+  .be-general__como-se-marca > :last-child {
+    display: inline;
+  }
+}
+
+.be .be-general__llevar {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-general__llevar > legend {
+  padding: 0 0 0.375rem;
+  font-weight: 600;
+}
+
+.be-general__llevar-espera {
+  display: block;
+  height: 10rem;
+}
+
+/* El alto de las bandas mientras se sabe cuáles van: lo de abajo no salta. */
+.be-general__bandas-que-vienen {
+  display: block;
+  height: 30rem;
+}
+
 .be-general__fechas {
   flex-wrap: nowrap;
   margin-inline-start: auto;
@@ -78,7 +283,7 @@
 
 .be-general__eje {
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
+  grid-template-columns: 15rem minmax(0, 1fr);
   gap: 0 1rem;
   color: var(--tenue);
   font: 400 0.75rem/1rem var(--be-eje);
@@ -219,6 +424,158 @@
 .be-general__mes > button:disabled {
   color: var(--be-linea-fuerte);
   cursor: default;
+}
+
+/* ─── Sumar una banda ──────────────────────────────────────────────────────────────────────── */
+
+.be-general__sumar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-general__sumar > .be-nota {
+  margin: 0;
+}
+
+/* Las dos mitades tienen su alto: la lista se corre sola y la banda queda a la vista. */
+.be-sumar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35.5rem;
+  gap: 1.5rem;
+  height: min(31rem, calc(100dvh - 13.5rem));
+}
+
+.be-sumar__que {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.be-sumar__lista {
+  position: relative;
+  margin-inline: -0.25rem;
+  padding: 0 0.25rem 0.5rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-sumar__lista h3 {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding-block: 0.5rem;
+  background: var(--superficie);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-sumar__lista h3::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-sumar__renglon {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  scroll-margin-block: 2.5rem 0.5rem;
+}
+
+.be-sumar__renglon:hover {
+  background: var(--be-velo);
+}
+
+.be-sumar__renglon:has(:checked) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-sumar__renglon:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.be-sumar__renglon > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.be-sumar__renglon > span:not(.be-foto) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-sumar__renglon :is(strong, small) {
+  display: block;
+}
+
+.be-sumar__renglon strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-sumar__renglon small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-sumar__renglon > .be-foto {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+}
+
+.be-sumar__vista {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-sumar__vista > .be-nota {
+  margin: 0.25rem 0 0;
+}
+
+.be-sumar__ya {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* En una pantalla angosta, la lista arriba y la banda debajo. */
+@media (max-width: 62em) {
+  .be-sumar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(12rem, 2fr) minmax(0, 3fr);
+    gap: 0.75rem;
+    height: calc(100dvh - 13.5rem);
+  }
+
+  .be-sumar__vista {
+    border-top: 1px solid var(--borde);
+  }
 }
 
 .be-general__elegidas {
@@ -1126,6 +1483,17 @@
   .be-general__arriba[data-con-costado] {
     grid-template-columns: minmax(0, 1fr) 15rem;
     gap: 1.25rem;
+  }
+}
+
+/* Con muchas bandas, el cuerpo las acompaña: lo que se toca en él cambia una que puede estar abajo. */
+@container general (min-width: 56rem) {
+  @media (min-height: 40rem) {
+    .be-general__arriba[data-con-costado] > .be-general__cuerpo {
+      position: sticky;
+      top: 0.75rem;
+      align-self: start;
+    }
   }
 }
 

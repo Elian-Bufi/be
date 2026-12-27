@@ -7,6 +7,9 @@
  * - **Lo indicado y lo registrado van uno al lado del otro,** sin restarlos y sin calificar.
  */
 import {
+  esPorTiempo,
+  DURACION_SIN_INDICAR,
+  esCardio,
   esZonaMuscular,
   numero,
   numerosEfectivos,
@@ -17,12 +20,13 @@ import {
   seriesEfectivas,
   seriesElegidasDeLaSesion,
   soloRepeticiones,
+  tiempoDeLaSerie,
   valorDeEpleyALaVista,
   type EjecucionDeEntrenamiento,
   type EjercicioEncontrado,
   type Prescripcion,
 } from '@be/domain';
-import type { DelEjercicio, Rango } from './mirada';
+import { rangoDe, type DelEjercicio, type Muestra, type Rango } from './mirada';
 
 export type Unidad = 'kg' | 'lb';
 export interface Franja {
@@ -36,13 +40,34 @@ export interface Serie {
   readonly unidad: Unidad | null;
   readonly reps: number | null;
   readonly rir: number | null;
+  /** Lo que duró, en segundos: una serie que se hace por tiempo. */
+  readonly segundos: number | null;
   readonly repsIndicadas: Franja | null;
+}
+/** Lo que decía el plan de un ejercicio. */
+export interface Indicado {
+  readonly series: number;
+  /** Las repeticiones, si eran las mismas en todas. */
+  readonly reps: Franja | null;
+  /** Lo que dura cada serie, en segundos, si se indica así y es igual en todas (DL-263). */
+  readonly segundos: number | null;
+  readonly rir: number | null;
+  /** «Tiempo: 35 s», «Descanso: 90 s». */
+  readonly parametros: readonly string[];
+  /** Se indica por lo que dura: no se dicen series. */
+  readonly esCardio: boolean;
 }
 export interface EjercicioHecho {
   /** El del catálogo; si no se sabe cuál es, el de esa versión. */
   readonly id: string;
   readonly nombre: string;
+  /** Si lo cambió, el que decía el plan. */
+  readonly enLugarDe: string | null;
   readonly series: readonly Serie[];
+  /** Lo que contó con sus palabras, en lugar de las series. */
+  readonly contado: string | null;
+  /** `null`, no estaba en el plan de ese día. */
+  readonly delPlan: Indicado | null;
   /** Cuántas indicaba el plan. */
   readonly indicadas: number;
   readonly rirIndicado: number | null;
@@ -55,6 +80,8 @@ export interface Sesion {
   readonly dia: string;
   readonly nombre: string;
   readonly como: ComoFue;
+  /** Lo que contó de la sesión entera, si no la anotó por ejercicio. */
+  readonly contado: string | null;
   readonly ejercicios: readonly EjercicioHecho[];
 }
 
@@ -64,6 +91,22 @@ const franjaDe = (indicado: Prescripcion['sets'][number]['repetitions']): Franja
   const r = soloRepeticiones(indicado);
   return r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max };
 };
+
+function loDelPlan(p: Prescripcion): Indicado {
+  const valen = seriesEfectivas(p.sets);
+  const franjas = valen.map((s) => franjaDe(s.repetitions));
+  const [una] = franjas;
+  const tiempos = valen.map((s) => (esPorTiempo(s.repetitions) ? s.repetitions.seconds : null));
+  return {
+    series: valen.length,
+    reps: una && franjas.every((f) => f?.min === una.min && f.max === una.max) ? una : null,
+    segundos: tiempos.every((t) => t === tiempos[0]) ? (tiempos[0] ?? null) : null,
+    rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : null,
+    parametros: p.professionalParameters.filter((q) => q.value !== DURACION_SIN_INDICAR).map((q) => `${q.label}: ${typeof q.value === 'number' ? numero(q.value, 2) : q.value}${q.unit ? ` ${q.unit}` : ''}`),
+    esCardio: esCardio(p),
+  };
+}
+const texto = (de: { readonly description: string } | null | undefined): string | null => de?.description.trim() || null;
 
 /** Qué ejercicio del catálogo es cada versión: lo dicen los planes de esas sesiones y, para uno que se cambió, el catálogo. */
 function ejercicioDeCadaVersion(ejecuciones: readonly EjecucionDeEntrenamiento[], catalogo: readonly EjercicioEncontrado[]): ReadonlyMap<string, string> {
@@ -84,6 +127,7 @@ export function sesionesDe(ejecuciones: readonly EjecucionDeEntrenamiento[], cat
         dia: x.date,
         nombre: x.plannedSession.label,
         como: COMO_FUE[r.sessionCondition],
+        contado: texto(r.sessionSummary),
         ejercicios: r.exercises.map((e): EjercicioHecho => {
           const p = x.plannedSession.prescriptions.find((q) => q.prescriptionId === e.prescriptionId);
           const id = porVersion.get(e.performedExerciseVersionId) ?? e.performedExerciseVersionId;
@@ -96,12 +140,16 @@ export function sesionesDe(ejecuciones: readonly EjecucionDeEntrenamiento[], cat
           return {
             id,
             nombre: e.performedExerciseName,
+            enLugarDe: e.substituted ? e.prescribedExerciseName : null,
+            contado: texto(e.executionSummary),
+            delPlan: p ? loDelPlan(p) : null,
             series: cuentan.map((s) => ({
               numero: numeros.get(s.setIndex) ?? s.setIndex,
               carga: s.load?.value ?? null,
               unidad: s.load?.unit ?? null,
               reps: s.completedRepetitions,
               rir: s.rir,
+              segundos: s.durationSeconds ?? null,
               repsIndicadas: franjaDe(p?.sets.find((q) => q.setIndex === s.setIndex)?.repetitions ?? null),
             })),
             indicadas: seriesEfectivas(p?.sets ?? []).length,
@@ -116,6 +164,9 @@ export function sesionesDe(ejecuciones: readonly EjecucionDeEntrenamiento[], cat
 
 export const enEsasFechas = <T extends { readonly dia: string }>(que: readonly T[], { desde, hasta }: Rango): T[] => que.filter((x) => x.dia >= desde && x.dia <= hasta);
 export const realizada = (s: Sesion): boolean => s.como !== 'no-realizada';
+/** Si contó con palabras lo que hizo, entero o de algún ejercicio. */
+export const laConto = (s: Sesion): boolean => s.contado !== null || s.ejercicios.some((e) => e.contado !== null);
+export const losNombres = (sesiones: readonly Sesion[]): string => sesiones.map((s) => s.nombre).join(' y ');
 
 // ─── De un ejercicio ──────────────────────────────────────────────────────────────────────────
 
@@ -138,6 +189,14 @@ export function ejerciciosDe(sesiones: readonly Sesion[]): EjercicioDeLaLista[] 
     .sort(([, a], [, b]) => Number(b.conCarga) - Number(a.conCarga) || b.sesiones - a.sesiones || a.puesto - b.puesto || a.nombre.localeCompare(b.nombre, 'es'))
     .map(([id, { nombre, sesiones: n, conCarga }]) => ({ id, nombre, sesiones: n, conCarga }));
 }
+
+/** El que más hizo últimamente, si en esas fechas lo hizo; si no, el que más hizo en ellas. No cambia por correr las fechas. */
+export function elDeSiempre(sesiones: readonly Sesion[], suyos: readonly EjercicioDeLaLista[], hoy: string): string | null {
+  const deAhora = ejerciciosDe(enEsasFechas(sesiones, rangoDe({ tipo: 'semanas', semanas: 12 }, hoy)))[0]?.id;
+  return deAhora && suyos.some((e) => e.id === deAhora) ? deAhora : (suyos[0]?.id ?? null);
+}
+/** La misma banda, con el ejercicio que se ve dicho por su nombre. */
+export const conSuEjercicio = (m: Muestra, elQueSeVe: string | null): Muestra => ('ejercicio' in m && m.ejercicio === null && elQueSeVe ? { ...m, ejercicio: elQueSeVe } : m);
 
 /** Lo que hizo de un ejercicio en una sesión. */
 export interface VezDelEjercicio {
@@ -189,6 +248,7 @@ const conDecimales = (n: number): string => numero(n, 2);
 export function serieEnPalabras(s: Serie, conElRir = true): string {
   const rir = conElRir && s.rir !== null ? `, RIR ${conDecimales(s.rir)}` : '';
   if (s.carga !== null && s.carga > 0) return `${conDecimales(s.carga)} ${s.unidad}${s.reps === null ? '' : ` × ${s.reps}`}${rir}`;
+  if (s.reps === null && s.segundos !== null) return `${tiempoDeLaSerie(s.segundos)}${rir}`;
   return s.reps === null ? 'sin repeticiones anotadas' : `${s.reps === 1 ? '1 repetición' : `${s.reps} repeticiones`}${rir}`;
 }
 
@@ -233,7 +293,8 @@ export function semanaPromedio(semanas: readonly SemanaDeSesiones[], zonas: Zona
 /** Las series que hizo en unas sesiones y las que indicaban esas mismas; de un ejercicio o de todos. */
 export function cuantasSeries(sesiones: readonly Sesion[], ejercicio: string | null): { readonly hechas: number; readonly indicadas: number } {
   const suyos = sesiones.flatMap((s) => s.ejercicios.filter((e) => ejercicio === null || e.id === ejercicio));
-  return { hechas: suyos.reduce((t, e) => t + e.series.length, 0), indicadas: suyos.reduce((t, e) => t + e.indicadas, 0) };
+  // De uno que contó con palabras no se sabe cuántas hizo: las que indicaba el plan no van al lado de un cero.
+  return { hechas: suyos.reduce((t, e) => t + e.series.length, 0), indicadas: suyos.reduce((t, e) => t + (e.series.length === 0 && e.contado ? 0 : e.indicadas), 0) };
 }
 
 export const enSesiones = (n: number): string => (n === 1 ? '1 sesión' : `${numero(n)} sesiones`);

@@ -16,12 +16,12 @@ import { cambioDe, cambioEnPalabras, ultimaHasta, type Toma } from './antropomet
 import { enEsasFechas, enSeries } from './entrenamiento';
 import { indicadasPorSemana } from './leer';
 import { losQueLoTrabajan, type Lugar } from './lugar';
-import type { Muestra, Rango } from './mirada';
+import type { Llevar, Muestra, Rango } from './mirada';
 import type { LosDatos } from './usar-datos';
 
 const CUANTOS_EJERCICIOS = 3;
 
-export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, bandas, llevar, soltar }: { lugar: Lugar; rango: Rango; datos: LosDatos; dia: string | null; /** Las de cada músculo, de la semana del cursor o de una promedio. */ series: ReadonlyMap<string, number>; /** El lunes de la semana del cursor. */ semana: string | null; /** Las de esa semana. */ sesiones: LosDatos['sesiones'] | null; bandas: readonly Muestra[]; llevar: (m: Muestra) => void; soltar: () => void }) {
+export function ElLugar({ lugar, rango, datos, dia, series, semana, sesiones, bandas, llevar, soltar }: { lugar: Lugar; rango: Rango; datos: LosDatos; dia: string | null; /** Las de cada músculo, de la semana del cursor o de una promedio. */ series: ReadonlyMap<string, number>; /** El lunes de la semana del cursor. */ semana: string | null; /** Las de esa semana. */ sesiones: LosDatos['sesiones'] | null; bandas: readonly Muestra[]; llevar: Llevar; soltar: () => void }) {
   const { hoy, areas, token, sesionPerdida } = useFicha();
   const entrena = areas.includes('entrenamiento');
   const hasta = dia ?? rango.hasta;

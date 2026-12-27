@@ -146,7 +146,7 @@ export function DibujoDelPlato({ opcion, foto = null, grande = false }: { opcion
       ))}
     </span>
   );
-  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : undefined} siFalta={dibujos} /> : dibujos;
+  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : 'be-plato__foto'} siFalta={dibujos} /> : dibujos;
 }
 
 // ─── El día que se arma ───────────────────────────────────────────────────────────────────────

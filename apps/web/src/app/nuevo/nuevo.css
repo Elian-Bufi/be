@@ -3415,6 +3415,12 @@ html:has(> body .be) {
   line-height: 1.375rem;
 }
 
+/* Con una lista o un menú abierto, el aviso espera: en el teléfono les tapaba lo último. */
+.be:has(:is(.be-desplegable, .menu-de-acciones)[data-abierto]) .aviso-flotante {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .be .aviso-flotante__texto {
   display: flex;
   flex-wrap: wrap;
@@ -3928,6 +3934,12 @@ html:has(> body .be) {
   border-radius: 0.625rem;
   background: color-mix(in srgb, var(--be-nutricion) 16%, transparent);
   color: var(--be-nutricion-tinta);
+}
+
+/* La foto, del mismo tamaño que el dibujo: en una lista van mezclados. */
+.be-foto.be-plato__foto {
+  width: 2.375rem;
+  height: 2.375rem;
 }
 
 .be-plato__dibujo--grande,

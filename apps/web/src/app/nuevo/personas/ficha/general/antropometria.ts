@@ -8,7 +8,7 @@
  */
 import { cantidad, FAMILIA_DE_METRICA, nombreCortoDeMetrica, nombreDeMetrica, numero, type EvolucionResponse } from '@be/domain';
 import { observacionesDeLasTomas, type ObservacionDeLaToma } from '../../../../pro/advisees/graficos/antropometria/tomas';
-import type { Rango } from './mirada';
+import type { MuestraDe, Rango } from './mirada';
 
 export interface Toma {
   readonly id: string;
@@ -118,6 +118,16 @@ export function sumaDePliegues(tomas: readonly Toma[]): string | null {
   const n = (c: string): number => tomas.filter((t) => t.medidas.has(c)).length;
   const cual = ['suma-6-pliegues-isak', 'suma-8-pliegues-isak', 'suma-7-pliegues-jackson-pollock'].sort((a, b) => n(b) - n(a))[0];
   return n(cual) > 0 ? cual : null;
+}
+
+export const NOMBRE_DE_LA_PARTE_DEL_PESO = { grasa: 'Grasa', musculo: 'Músculo' } as const;
+/** El código de la medida que muestra una banda; `null`, el peso en partes. Una que no tiene se cambia por lo que haya. */
+export function queMedida(m: MuestraDe<'antropometria'>, tomas: readonly Toma[], partes: PesoEnPartes | null, pliegues: string | null): string | null {
+  const lista = medidasDe(tomas);
+  const pedida = m.que === 'medida' ? m.medida : m.que === 'pliegues' ? pliegues : null;
+  if (pedida && lista.some((x) => x.codigo === pedida)) return pedida;
+  // Sin con qué separar el peso, el peso; sin peso, la primera que haya.
+  return partes ? null : ((lista.find((x) => x.codigo === 'peso') ?? lista[0])?.codigo ?? 'peso');
 }
 
 // ─── Al costado del cuerpo ────────────────────────────────────────────────────────────────────

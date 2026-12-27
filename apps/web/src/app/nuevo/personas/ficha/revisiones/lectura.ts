@@ -98,6 +98,9 @@ export function elSeguimiento(area: AreaConRevision, d: ContextoDeRevisionRespon
 /** Las de las dos áreas juntas, de la más nueva a la más vieja. */
 export const juntas = (seguimientos: readonly Seguimiento[]): RevisionHecha[] => seguimientos.flatMap((s) => s.revisiones).sort((a, b) => b.instante.localeCompare(a.instante) || b.id.localeCompare(a.id));
 
+/** Desde cuándo hay algo para revisar: desde que la acompañás o, si es de antes, desde su primera revisión. */
+export const comienzoDe = (conVosDesde: string | null, zona: string, todas: readonly RevisionHecha[]): string | null => [conVosDesde ? fechaCivil(conVosDesde, zona) : null, todas.at(-1)?.dia ?? null].filter((d) => d !== null).sort()[0] ?? null;
+
 /** Con informe, lo que se vio son hallazgos numerados; sin él, un texto, en sus párrafos. */
 export function loQueVio(r: Pick<RevisionHecha, 'vio' | 'informe'>): { readonly hallazgos: readonly HallazgoDeLaInterpretacion[] } | { readonly parrafos: readonly string[] } {
   const hallazgos = r.informe ? hallazgosDeLaInterpretacion(r.vio, r.informe.hallazgos) : null;
