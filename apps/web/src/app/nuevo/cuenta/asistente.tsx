@@ -20,6 +20,13 @@ import { Cancelar, Listo, Ventana } from '../piezas/ventana';
 import { Copiar } from './copiar';
 import { VolverAEntrar } from './volver-a-entrar';
 
+const SIN_COPIARLA = {
+  preguntaAlCerrar: '¿Cerrar sin copiar la clave?',
+  explicacionAlCerrar: 'No se vuelve a mostrar. Si la perdés, la quitás y creás otra.',
+  seguirEditando: 'Volver',
+  cerrarSinGuardar: 'Cerrar igual',
+} as const;
+
 export function ConectarUnAsistente({ token, sesionPerdida, alVolverAEntrar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alVolverAEntrar: () => void; alCerrar: () => void }) {
   const id = useId();
   const { lectura, releer } = useTusClaves(token, sesionPerdida);
@@ -86,6 +93,7 @@ export function ConectarUnAsistente({ token, sesionPerdida, alVolverAEntrar, alC
       ancho="chica"
       enviando={guardando}
       sinGuardar={secreto && !copiada ? 'la clave, que no se vuelve a mostrar' : creando && !secreto && nombre.trim() ? 'la clave nueva' : null}
+      alPerderlo={secreto ? SIN_COPIARLA : undefined}
       queMuestra={secreto ? 'secreto' : hayQueEntrar ? 'entrar' : creando ? 'crear' : 'claves'}
       alCerrar={alCerrar}
       pie={

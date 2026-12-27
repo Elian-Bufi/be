@@ -32,6 +32,14 @@ test('a la contraseña que se escribe se le dice cuánto le falta', () => {
   assert.match(L.cuantoFalta('k'.repeat(500)).dice, /demasiado larga/);
 });
 
+test('sin la respuesta del cambio de contraseña, solo «esa no es» dice que no cambió', async () => {
+  const { comoQuedoElCambio: q } = await import('../src/app/nuevo/datos/cambio-de-clave.ts');
+  assert.equal(q('no-se-sabe', 'entro'), 'cambio-y-entro');
+  assert.equal(q('no-se-sabe', 'no-es-la-clave'), 'no-cambio');
+  assert.equal(q('no-se-sabe', 'no-se-pudo-probar'), 'no-se-sabe', 'un límite de intentos o un corte no dicen nada');
+  for (const entrada of ['no-es-la-clave', 'no-se-pudo-probar']) assert.equal(q('llego', entrada), 'cambio');
+});
+
 test('los pedidos y los avisos: primero lo que espera', () => {
   const pedido = (state, deadline = '2027-01-10') => ({ state, deadline });
   assert.match(L.comoVanLosPedidos([pedido('RECEIVED', '2027-01-20'), pedido('RECEIVED')]), /^2 esperan respuesta; el primero, .*10/);

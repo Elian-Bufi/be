@@ -4,7 +4,7 @@
  * Cambiar la contraseña sin irse de la página: se pide un código, se escribe con la contraseña nueva y se sigue adentro.
  * - **Mientras BE no mande correos,** el código lo da Administración: se dice antes de empezar, con la dirección a la que escribir, y
  *   quien ya lo tiene pasa directo a escribirlo.
- * - Cambiarla cierra las sesiones de todos lados. En esta se vuelve a entrar sola; si eso falla, se dice y se entra a mano.
+ * - Cambiarla cierra las sesiones de todos lados y apaga las claves de conexión: se dice antes y, si había alguna, después. En esta se vuelve a entrar sola; si eso falla, se dice y se entra a mano.
  */
 import { COPY_AYUDA, COPY_RECUPERACION as R, normalizarCodigoDeRecuperacion, type IniciarSesionResponse } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
@@ -30,7 +30,7 @@ export function CambiarLaClave({
   sesionPerdida: SesionPerdida;
   correo: string;
   /** `null`: quedó cambiada, pero hay que entrar a mano. */
-  alCambiarla: (sesion: IniciarSesionResponse | null) => void;
+  alCambiarla: (sesion: IniciarSesionResponse | null, habiaClaves: boolean) => void;
   alCerrar: () => void;
 }) {
   const id = useId();
@@ -67,8 +67,8 @@ export function CambiarLaClave({
     const limpio = normalizarCodigoDeRecuperacion(codigo);
     if (!limpio) return marcar('codigo', codigo.trim() ? R.codigoMalEscrito : R.codigoFalta);
     if (!largo.alcanza) return marcar('nueva', largo.dice);
-    const r = await guardar(() => cambiarLaClave(correo, pedido, limpio, nueva));
-    if ('cambio' in r) return alCambiarla(r.sesion);
+    const r = await guardar(() => cambiarLaClave(correo, pedido, limpio, nueva, falla?.enDuda ?? false));
+    if ('cambio' in r) return alCambiarla(r.sesion, r.claves);
     if ('campo' in r) return marcar(r.de, r.campo);
     setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
   };
@@ -76,7 +76,7 @@ export function CambiarLaClave({
   return (
     <Ventana
       titulo="Cambiar tu contraseña"
-      bajada={pedido ? null : 'Se confirma que sos vos con un código, y se cierran las sesiones de los demás equipos.'}
+      bajada={pedido ? null : 'Se confirma que sos vos con un código, se cierran las sesiones de los demás equipos y dejan de servir las claves de los asistentes que hayas conectado.'}
       ancho="chica"
       enviando={guardando}
       sinGuardar={codigo.trim() || nueva ? 'tu contraseña nueva' : null}

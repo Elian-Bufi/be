@@ -121,10 +121,10 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
                   {foto.tipo === 'lista' ? 'Cambiar' : 'Poner una foto'}
                 </Boton>
               </Renglon>
-              {profesional ? <Renglon dato={profesional} nota="Así te ven las personas que acompañás. Lo cambia Administración." /> : null}
+              {teVen.otro !== null ? <Renglon dato={profesional} nota="Así te ven las personas que acompañás. Lo cambia Administración." /> : null}
               <SegunLoLeido lectura={perfil.lectura} que="tu nombre" releer={perfil.releer}>
                 {(p) => (
-                  <Renglon dato={p.displayName ?? 'Sin nombre'} nota={teVen.otro === null && profesional ? 'Es también el que ven quienes te acompañan a vos.' : 'Así te ven quienes te acompañan a vos.'}>
+                  <Renglon dato={p.displayName ?? 'Sin nombre'} nota={teVen.otro === null && profesional ? 'Así te ven las personas que acompañás y quienes te acompañan a vos.' : 'Así te ven quienes te acompañan a vos.'}>
                     <Boton alTocar={abre({ que: 'nombre' })} deQue="tu nombre">
                       Cambiar
                     </Boton>
@@ -284,11 +284,11 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
         <CambiarLaClave
           {...comunes}
           correo={conClave.email}
-          alCambiarla={(nueva) => {
+          alCambiarla={(nueva, habiaClaves) => {
             // La anterior ya no vale: sin la nueva, se entra a mano.
             if (!nueva) return salir(`/login?volver=${RUTA}`);
             entrarDeNuevo(nueva);
-            quedo('Cambiaste tu contraseña. Se cerró la sesión en tus otros equipos.');
+            quedo(`Cambiaste tu contraseña. Se cerró la sesión en tus otros equipos${habiaClaves ? ', y tus asistentes necesitan una clave nueva' : ''}.`);
           }}
         />
       ) : null}

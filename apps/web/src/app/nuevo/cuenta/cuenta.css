@@ -299,6 +299,10 @@
   margin: 0 0 0.875rem;
 }
 
+.be-cuenta2__texto p {
+  white-space: pre-line;
+}
+
 .be-cuenta2__texto h3 {
   margin: 1.25rem 0 0.375rem;
   font-size: 1.0625rem;

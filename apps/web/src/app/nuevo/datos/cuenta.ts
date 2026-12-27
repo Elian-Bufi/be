@@ -39,6 +39,7 @@ import { olvidarFotoDePerfil } from '../../../lib/fotos-de-perfil';
 import { esIncierto } from '../../../lib/intento';
 import { subirImagen, type ImagenElegida } from '../../../lib/medios';
 import { alGuardarElNombre, yaSeGuardo } from '../../../lib/nombre-y-apellido';
+import { comoQuedoElCambio } from './cambio-de-clave';
 import type { Estante, Terminada } from './estante';
 import { conLaDuda, esDeLaApi, insistir, QUEDO, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
@@ -161,11 +162,24 @@ export async function pedirElCodigo(correo: string): Promise<CodigoPedido | NoSe
   return conLaDuda(r, esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : esIncierto(r) ? 'No pudimos conectarnos con BE. Probá de nuevo.' : COPY.noDisponible);
 }
 
-/** `cambio` sin `sesion`: la contraseña ya es la nueva, pero no se pudo volver a entrar. */
-export type CambioDeClave = { readonly cambio: true; readonly sesion: IniciarSesionResponse | null } | { readonly campo: string; readonly de: 'codigo' | 'nueva' } | NoSePudo;
+/** `cambio` sin `sesion`: la contraseña ya es la nueva, pero no se pudo volver a entrar. `claves`: había algún asistente conectado, y ya no. */
+export type CambioDeClave = { readonly cambio: true; readonly sesion: IniciarSesionResponse | null; readonly claves: boolean } | { readonly campo: string; readonly de: 'codigo' | 'nueva' } | NoSePudo;
 
-/** Cambiarla cierra todas las sesiones, esta también: enseguida se entra con la nueva y la página sigue donde estaba. */
-export async function cambiarLaClave(correo: string, pedido: CodigoPedido, codigo: string, nueva: string): Promise<CambioDeClave> {
+/**
+ * Cambiarla cierra todas las sesiones, esta también, y apaga las claves de conexión: enseguida se entra con la nueva y la página sigue
+ * donde estaba. `enDuda`: el intento anterior quedó sin saberse. Primero se prueba entrar: si había cambiado, su código ya no sirve.
+ */
+export async function cambiarLaClave(correo: string, pedido: CodigoPedido, codigo: string, nueva: string, enDuda: boolean): Promise<CambioDeClave> {
+  const dejar = claves.paraDejar();
+  const cambio = (sesion: IniciarSesionResponse | null): CambioDeClave => {
+    const habia = claves.ver(LO_TUYO);
+    dejar(LO_TUYO, []);
+    return { cambio: true, sesion, claves: habia?.tipo === 'lista' && habia.valor.some((c) => c.state === 'ACTIVE') };
+  };
+  if (enDuda) {
+    const antes = await api.iniciarSesion(correo, nueva);
+    if (antes.ok) return cambio(antes.datos);
+  }
   // Sin insistir: un código sirve una sola vez, y repetirlo diría que no vale cuando ya se había usado.
   const r = await api.completarRecuperacion(pedido.recoveryId, codigo, nueva);
   if (!r.ok && !esIncierto(r)) {
@@ -174,10 +188,15 @@ export async function cambiarLaClave(correo: string, pedido: CodigoPedido, codig
     return { noSePudo: esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible };
   }
   const entrada = await insistir(() => api.iniciarSesion(correo, nueva));
-  if (entrada.ok) return { cambio: true, sesion: entrada.datos };
-  // No se supo si cambió, y con la nueva no se entra: no cambió. Si ni siquiera se pudo probar, se dice.
-  if (!r.ok) return { noSePudo: esIncierto(entrada) ? 'Se cortó la conexión y no sabemos si quedó. Probá de nuevo en un momento.' : 'No se pudo cambiar: se cortó la conexión. Probá de nuevo.', enDuda: esIncierto(entrada) };
-  return { cambio: true, sesion: null };
+  if (entrada.ok) return cambio(entrada.datos);
+  switch (comoQuedoElCambio(r.ok ? 'llego' : 'no-se-sabe', esDeLaApi(entrada, 'INVALID_CREDENTIALS') ? 'no-es-la-clave' : 'no-se-pudo-probar')) {
+    case 'no-cambio':
+      return { noSePudo: 'Se cortó la conexión y no se cambió. Probá de nuevo.', enDuda: true };
+    case 'no-se-sabe':
+      return { noSePudo: 'Se cortó la conexión y no sabemos si quedó. Probá de nuevo en un momento.', enDuda: true };
+    default:
+      return cambio(null);
+  }
 }
 
 const M = COPY_METODOS_DE_ACCESO;

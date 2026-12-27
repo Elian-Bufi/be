@@ -38,6 +38,14 @@ const CON_DUDA = {
   cerrarSinGuardar: 'Cerrar igual',
 } as const;
 
+/** Lo que dice la pregunta al cerrar, cuando lo que se pierde no es algo escrito. */
+export interface AlPerderlo {
+  readonly preguntaAlCerrar: string;
+  readonly explicacionAlCerrar: string;
+  readonly seguirEditando: string;
+  readonly cerrarSinGuardar: string;
+}
+
 /** «Cancelar», para el pie: sale por el mismo lugar que la cruz. Si hay algo sin guardar, primero pregunta. */
 export function Cancelar() {
   const { pedirCerrar, enviando } = useContext(LaVentana);
@@ -67,6 +75,7 @@ export function Ventana({
   enviando = false,
   sinGuardar = null,
   enDuda = false,
+  alPerderlo,
   pie = null,
   enfocar,
   queMuestra,
@@ -88,6 +97,8 @@ export function Ventana({
   sinGuardar?: string | null;
   /** Se mandó y no se sabe si quedó. Solo donde al cerrar se vuelve a leer, que es lo que dice la pregunta. */
   enDuda?: boolean;
+  /** La pregunta con sus propias palabras: una clave que no se vuelve a mostrar no es algo que se escribió. */
+  alPerderlo?: AlPerderlo;
   /** Las acciones, abajo a la derecha. */
   pie?: ReactNode;
   /** A dónde va el foco al abrirse, si no es al título. */
@@ -148,7 +159,7 @@ export function Ventana({
     if (enviando) cabeza.current?.focus();
     else pedirCerrar();
   };
-  const dice = enDuda ? CON_DUDA : COPY_CUADRO_ENFOCADO;
+  const dice = enDuda ? CON_DUDA : (alPerderlo ?? COPY_CUADRO_ENFOCADO);
 
   return (
     <dialog
