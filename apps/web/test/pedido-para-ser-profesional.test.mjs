@@ -105,7 +105,11 @@ test('TEST-CTA-WEB-01 · DL-218: entrada, cambio de entorno, Cuenta en tres bloq
   assert.match(SER, /role="status" aria-live="polite"/);
   // 5. El registro: la pregunta arriba de todo (también de Google); acompañar como profesional sigue al pedido.
   assert.ok(REGISTRO.indexOf('<ParaQueVenis') < REGISTRO.indexOf('<AccesoConGoogle alEntrar'));
-  assert.match(REGISTRO, /paraQue === 'PROFESIONAL' \? `\/login\?volver=\$\{PAGINA_DEL_PEDIDO\}` : '\/login'/);
+  assert.match(REGISTRO, /paraQue === 'PROFESIONAL' \? `\$\{rutas\.entrar\}\?volver=\$\{PAGINA_DEL_PEDIDO\}` : rutas\.entrar/);
+  // Sin la entrada de la versión nueva alrededor, las rutas son las públicas de siempre.
+  const RUTAS = readFileSync(new URL('../src/lib/rutas-de-la-entrada.tsx', import.meta.url), 'utf8');
+  assert.match(RUTAS, /const LAS_PUBLICAS: RutasDeLaEntrada = \{ entrar: '\/login', crear: '\/register', recuperar: '\/recover', alEntrar: null, versionNueva: false \};/);
+  assert.match(RUTAS, /createContext\(LAS_PUBLICAS\)/);
   assert.match(REGISTRO, /useState<ParaQueVenisABe>\('SEGUIMIENTO'\)/);
   // 6. El formulario: etiquetas arriba y ayudas debajo, áreas como casillas grandes con ícono, botones al pie.
   const campo = FORM.slice(FORM.indexOf('function CampoDelPedido'), FORM.indexOf('export function FormularioDelPedido'));

@@ -1,0 +1,504 @@
+/*
+ * La entrada de la versión nueva. Los formularios son los mismos de las páginas públicas, con sus clases de siempre: acá, y solo
+ * bajo `.be-entrar`, toman la cara nueva. Ningún color se escribe en este archivo.
+ */
+.be-entrar {
+  --aro: min(100dvh - 1.5rem, 54vw, 60rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--aro);
+  gap: 0 clamp(1rem, 3vw, 4rem);
+  align-items: center;
+  min-height: 100dvh;
+  padding-right: clamp(0.75rem, 4vw, 6rem);
+  background: radial-gradient(58% 90% at 72% 50%, var(--superficie), transparent 72%), var(--be-hondo);
+}
+
+.be-entrar__lado {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  width: min(100%, 34rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: 0.75rem 0 0.5rem clamp(1.25rem, 3vw, 3rem);
+}
+
+.be-entrar__lado > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be .be-entrar__lado > footer a {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be .be-entrar__lado > footer a:hover {
+  color: var(--texto);
+}
+
+.be-entrar__cuerpo {
+  display: grid;
+  gap: 1rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.be-entrar .be-entrar__cuerpo > h1 {
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.be-entrar .be-entrar__cuerpo > h1:has(em) {
+  font-size: clamp(2.125rem, 2.9vw, 3.25rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.be-entrar__cuerpo > h1 em {
+  color: var(--enlace);
+  font-family: var(--be-serif);
+  font-size: 1.1em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* ─── El año alrededor de la esfera ─── */
+.be-entrar__aro {
+  position: sticky;
+  /* Siempre al medio de la ventana, también cuando el formulario es más largo. */
+  top: calc((100dvh - var(--aro)) / 2);
+  align-self: start;
+  width: var(--aro);
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+}
+
+.be-entrar__aro svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.be-entrar__aro text {
+  fill: var(--tenue);
+  font: 400 19px var(--be-eje);
+  text-anchor: middle;
+}
+
+.be-entrar__aro .be-entrar__hoy {
+  fill: var(--enlace);
+  font-weight: 500;
+}
+
+.be-entrar__riel {
+  fill: none;
+  stroke: var(--be-borde-tocable);
+  stroke-width: 1.4;
+}
+
+.be-entrar__marcas > * {
+  transition: opacity var(--be-rapido);
+}
+
+.be-entrar__marcas line {
+  stroke: var(--be-nutricion);
+  stroke-width: 2.5;
+}
+
+.be-entrar__marcas [data-que='comida-parcial'] {
+  opacity: 0.42;
+}
+
+.be-entrar__marcas circle {
+  fill: var(--be-entrenamiento);
+}
+
+.be-entrar__marcas [data-que='sesion-sin-hacer'] {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 1.4;
+  stroke-dasharray: 2.4 2.4;
+}
+
+.be-entrar__marcas path {
+  fill: var(--be-antropometria);
+}
+
+.be-entrar__aro[data-mira] .be-entrar__marcas > * {
+  opacity: 0.34;
+}
+
+.be-entrar__aro[data-mira] .be-entrar__marcas > [data-luz] {
+  opacity: 1;
+}
+
+.be-entrar__aguja {
+  transform-origin: 500px 500px;
+  transition: transform 110ms linear;
+}
+
+.be-entrar__aguja line {
+  stroke: var(--enlace);
+  stroke-width: 2.6;
+}
+
+.be-entrar__aguja circle {
+  fill: var(--enlace);
+}
+
+.be-entrar__dia {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 0.1875rem;
+  justify-items: center;
+  min-width: 10.5rem;
+  padding: 0.75rem 1.125rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--be-vidrio);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.be-entrar__dia strong {
+  font-weight: 500;
+}
+
+.be-entrar__dia span {
+  color: var(--tenue);
+}
+
+.be-entrar__dia [data-area='nutricion'] {
+  color: var(--be-nutricion);
+}
+
+.be-entrar__dia [data-area='entrenamiento'] {
+  color: var(--be-entrenamiento);
+}
+
+.be-entrar__dia [data-area='antropometria'] {
+  color: var(--be-antropometria);
+}
+
+.be-entrar__aro figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0.375rem;
+  max-width: 10rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: right;
+  text-wrap: balance;
+}
+
+/* La primera vez, el año se dibuja de atrás para adelante y la aguja termina en hoy. */
+.be-entrar__aro[data-arranca] .be-entrar__marcas > * {
+  animation: be-entrar-nace 420ms calc(var(--k) * 1500ms) both;
+}
+
+.be-entrar__aro[data-arranca] .be-entrar__aguja {
+  animation: be-entrar-gira 1700ms cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+
+@keyframes be-entrar-nace {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes be-entrar-gira {
+  from {
+    transform: rotate(-346deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .be-entrar__aro[data-arranca] .be-entrar__marcas > *,
+  .be-entrar__aro[data-arranca] .be-entrar__aguja {
+    animation: none;
+  }
+
+  .be-entrar__aguja {
+    transition: none;
+  }
+}
+
+/* ─── Los formularios de siempre, con la cara nueva ─── */
+.be-entrar .campo > label,
+.be-entrar .actos legend,
+.be-entrar .para-que-venis legend {
+  font-weight: 500;
+}
+
+.be-entrar .campo input {
+  min-height: 2.875rem;
+  border-radius: var(--be-radio-control);
+}
+
+.be-entrar .formulario {
+  gap: 0.875rem;
+}
+
+.be-entrar .boton {
+  min-height: 3rem;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+/* «Ver», adentro del campo de la contraseña. */
+.be-entrar .campo__con-boton {
+  position: relative;
+}
+
+.be-entrar .campo__con-boton input {
+  width: 100%;
+  padding-right: 5.5rem;
+}
+
+.be-entrar .campo__con-boton button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  min-width: 4.5rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-left: 1px solid var(--borde);
+  border-radius: 0 calc(var(--be-radio-control) - 1px) calc(var(--be-radio-control) - 1px) 0;
+  background: transparent;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.be-entrar .campo__con-boton button:hover {
+  background: var(--be-velo);
+}
+
+.be-entrar .aviso {
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-entrar .aviso--error {
+  border-color: var(--error);
+}
+
+.be-entrar .campo__error {
+  font-weight: 500;
+}
+
+.be-entrar .actos {
+  gap: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-entrar .actos legend {
+  padding: 0;
+}
+
+.be-entrar .acto {
+  padding: 0.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+  background: none;
+}
+
+.be-entrar .acto strong {
+  font-weight: 500;
+}
+
+.be-entrar .formulario > p:not(.nota, .bajada) {
+  margin: 0;
+}
+
+/* Las casillas y los redondeles son de BE, no los del sistema operativo. */
+.be-entrar input:is([type='checkbox'], [type='radio']) {
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--be-borde-control);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-entrar input[type='radio'] {
+  border-radius: 50%;
+}
+
+.be-entrar input:is([type='checkbox'], [type='radio']):is(:hover, :checked) {
+  border-color: var(--boton-fondo);
+}
+
+.be-entrar input:is([type='checkbox'], [type='radio']):checked {
+  background: var(--boton-fondo);
+}
+
+.be-entrar input[type='checkbox']:checked::before {
+  width: 0.375rem;
+  height: 0.6875rem;
+  margin-top: -0.125rem;
+  border: solid var(--boton-texto);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+
+.be-entrar input[type='radio']:checked::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--boton-texto);
+  content: '';
+}
+
+@media (forced-colors: active) {
+  .be-entrar input:is([type='checkbox'], [type='radio']) {
+    appearance: auto;
+  }
+}
+
+.be-entrar .casilla-grande__nombre {
+  font-weight: 500;
+}
+
+.be-entrar__lado > header {
+  margin-left: -0.5rem;
+}
+
+/* Lo que lleva a otra pantalla es un botón, no un texto. */
+.be-entrar .formulario > p:has(> a + a) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.be-entrar .formulario > p > a:not(.boton) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  color: var(--texto);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.be-entrar .formulario > p > a:not(.boton):hover {
+  background: var(--be-velo);
+}
+
+@media (max-width: 73.75em) {
+  .be-entrar {
+    --aro: min(100dvh - 1.5rem, 48vw);
+    gap: 0 1.25rem;
+    padding-right: 1rem;
+  }
+
+  .be-entrar__aro figcaption {
+    bottom: -0.75rem;
+  }
+
+  .be-entrar__aro text {
+    font-size: 24px;
+  }
+}
+
+/* En el teléfono, el aro va arriba, chico; al crear la cuenta o recuperar la clave no está. */
+@media (max-width: 56.25em) {
+  .be-entrar {
+    --aro: 13.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: start;
+    padding-right: 0;
+  }
+
+  .be-entrar__lado {
+    width: 100%;
+    min-height: 0;
+    padding: 0.75rem 1.25rem;
+  }
+
+  .be-entrar:has([data-solo-ancho]) .be-entrar__lado {
+    min-height: 100dvh;
+  }
+
+  .be-entrar:has([data-solo-ancho]) .be-entrar__cuerpo {
+    align-content: start;
+  }
+
+  .be-entrar:not(:has([data-solo-ancho])) .be-entrar__lado > header {
+    display: none;
+  }
+
+  .be-entrar__aro {
+    position: relative;
+    top: 0;
+    order: -1;
+    justify-self: center;
+    margin: 2.25rem 0 1.75rem;
+  }
+
+  .be-entrar__aro figcaption {
+    top: calc(100% + 0.25rem);
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: max-content;
+    max-width: none;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+
+  .be-entrar__aro[data-solo-ancho],
+  .be-entrar__aro text:not(.be-entrar__hoy) {
+    display: none;
+  }
+
+  .be-entrar__aro .be-entrar__hoy {
+    font-size: 56px;
+  }
+
+  .be-entrar .formulario > p:has(> a + a) > a:not(.boton) {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+  .be-entrar__dia {
+    min-width: 0;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+}

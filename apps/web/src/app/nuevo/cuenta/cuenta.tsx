@@ -21,6 +21,7 @@ import { dia } from '../../../lib/formato';
 import { CLIENT_ID_WEB_DE_GOOGLE } from '../../../lib/google';
 import { anotarNombrePropio, nombrePropioEn, olvidarNombrePropio, useNombrePropio } from '../../../lib/nombre-propio';
 import { useRoles } from '../../../lib/roles';
+import { entradaDesde } from '../../../lib/rutas-de-la-entrada';
 import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { elCierreQuedoEnDuda, prepararTusDatos, useCanalDeContacto, useComoEntras, useTuPerfil, useTusAvisos, useTusClaves, useTusPedidos, useTuTratamiento } from '../datos/cuenta';
@@ -105,7 +106,7 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
     [avisar],
   );
   const abre = (cual: Abierta) => () => setAbierta(cual);
-  const volverAEntrar = () => salir(`/login?volver=${RUTA}&aviso=reautenticar`);
+  const volverAEntrar = () => salir(`${entradaDesde(RUTA)}?volver=${RUTA}&aviso=reautenticar`);
 
   const tuyo = perfil.lectura.tipo === 'lista' ? perfil.lectura.valor : null;
   const profesional = propio ?? enLosVinculos;
@@ -311,7 +312,7 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
           correo={conClave.email}
           alCambiarla={(nueva, habiaClaves, esLaDeAntes) => {
             // La anterior ya no vale: sin la nueva, se entra a mano.
-            if (!nueva) return salir(`/login?volver=${RUTA}`);
+            if (!nueva) return salir(`${entradaDesde(RUTA)}?volver=${RUTA}`);
             entrarDeNuevo(nueva);
             quedo(`${esLaDeAntes ? 'El primer intento había quedado: tu contraseña es la que escribiste esa vez, no la última.' : 'Cambiaste tu contraseña.'} Se cerró la sesión en tus otros equipos${habiaClaves ? ', y tus asistentes necesitan una clave nueva' : ''}.`);
           }}
@@ -325,7 +326,7 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
           alCerrarlas={() => {
             cerrada();
             olvidarNombrePropio();
-            window.location.assign('/login?aviso=sesiones-cerradas');
+            window.location.assign(`${entradaDesde(RUTA)}?aviso=sesiones-cerradas`);
           }}
         />
       ) : null}
