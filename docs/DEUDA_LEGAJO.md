@@ -12684,3 +12684,27 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 
 **Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
 `apps/web/test/series-por-tiempo.test.mjs`.
+
+## DL-265 — «Hice otra actividad»: lo que la persona hace fuera del plan
+
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 08 §11, §14.1, §29 · DL-198 · DL-209 · **Estado:** implementada en su rama; es
+parte de la app nueva que Dirección aprobó como propuesta el 2026-12-24. Espera su OK para integrarse
+
+**Qué pasaba.** Si la persona salía a correr, nadaba o jugaba un partido, no tenía dónde anotarlo. Quien la entrena veía una semana floja, o
+cargada sin motivo, y no se enteraba.
+
+**Qué se hace.** La persona anota qué hizo, qué día, cuántos minutos y, si quiere, cuánto le costó (de 0 a 10, la escala de DL-198) y una nota.
+Familia propia **API-ACT**: leer lo suyo, anotar, corregir, quitar, y la lectura del profesional.
+
+- **No es una sesión del plan.** No suma a las sesiones, a las series por músculo ni a la carga, y no mueve la agenda. Se muestra aparte.
+- **BE no interpreta:** no estima calorías ni dice que una cosa causa la otra. Sin contestar el esfuerzo queda «sin dato», nunca en cero.
+- **La ve quien la acompaña en Entrenamiento**, con el PDP de siempre y desde el día en que empezó ese vínculo. A otra área u otro
+  profesional, el 404 de lo inexistente. La persona ve quiénes son antes de guardar.
+- **Nada se pisa:** corregirla o quitarla es una versión nueva. Lo que quitó deja de verse, y sigue en la descarga de sus datos.
+- Se anota hasta 30 días atrás, como el registro diario.
+
+**La base suma** una tabla (`otra_actividad`, de solo agregar) y dos tipos. Nada de lo que ya existe cambia.
+**De paso:** el contrato de API-CHS-01 y 03 (DL-261) no decía que descuentan del límite de consultas; ahora lo dice. La API ya lo hacía.
+**Queda pendiente:** mostrarlas en la ficha de la web nueva y en la línea de tiempo.
+
+**Pruebas:** `otra-actividad.test.ts` y `otra-actividad.int-spec.ts`.
