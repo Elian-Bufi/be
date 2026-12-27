@@ -47,6 +47,7 @@ import {
   type SesionConObjetivos,
   type SesionDeOcurrencia,
   cuentaDeSeries,
+  esCardio,
   numerosEfectivos,
   seMuestraElEsfuerzoDeLaSerie,
   serieConDatos,
@@ -227,12 +228,19 @@ export function basesDeLaPrescripcion(p: Pick<PrescripcionConObjetivos, 'loadBas
   };
 }
 
-/** «3 ejercicios · 9 series». Con calentamiento (DL-178): «3 ejercicios · 9 series efectivas + 2 de calentamiento». */
+/** Una caminata viaja con una serie que nadie ve como serie: cuenta como ejercicio y no como serie. */
+const vaPorCardio = (p: { readonly sets: readonly unknown[] }): boolean => esCardio(p as Parameters<typeof esCardio>[0]);
+
+/**
+ * «3 ejercicios · 9 series». Con calentamiento (DL-178): «3 ejercicios · 9 series efectivas + 2 de calentamiento». El cardio
+ * no suma series; si todo es cardio, van solo los ejercicios.
+ */
 export function ejerciciosYSeries(prescripciones: readonly { readonly sets: readonly unknown[] }[]): string {
-  const ejercicios = prescripciones.length;
+  const ejercicios = `${numero(prescripciones.length, 0)} ${prescripciones.length === 1 ? 'ejercicio' : 'ejercicios'}`;
+  const deFuerza = prescripciones.filter((p) => !vaPorCardio(p));
+  if (prescripciones.length > 0 && deFuerza.length === 0) return ejercicios;
   // Las series llegan de API-TRN-14 o de API-SER-02: las dos traen `setKind` a esta APK, que declara la capacidad.
-  const series = prescripciones.flatMap((p) => p.sets as readonly { readonly setKind?: TipoDeSerie | null }[]);
-  return `${numero(ejercicios, 0)} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'} · ${cuentaDeSeries(series)}`;
+  return `${ejercicios} · ${cuentaDeSeries(deFuerza.flatMap((p) => p.sets as readonly { readonly setKind?: TipoDeSerie | null }[]))}`;
 }
 
 export { TEXTOS_DEL_CALENTAMIENTO };
@@ -816,6 +824,8 @@ export interface ResumenDelEjercicio {
   readonly escritas: readonly number[];
   /** DL-178: el número efectivo de cada serie, por `setIndex` (`null`: calentamiento), para nombrarlas como la tabla. */
   readonly numeros?: ReadonlyMap<number, number | null>;
+  /** Va por tiempo (ET3-D13): cuenta para saber si se hizo todo el plan, y no como una serie. */
+  readonly cardio?: boolean;
 }
 
 /**
@@ -843,6 +853,7 @@ export function resumenDelRegistro(
       sinRegistrar: filas.filter((f) => f.tipo === 'WORKING' && f.planificada && f.estado === 'sin-registrar').map((f) => f.setIndex),
       escritas: filas.filter((f) => f.estado === 'sin-registrar' && hayAlgoEscrito(delEjercicio.get(f.setIndex) ?? FILA_VACIA)).map((f) => f.setIndex),
       numeros: new Map(filas.map((f) => [f.setIndex, f.numero] as const)),
+      ...(vaPorCardio(p) ? { cardio: true } : {}),
     };
   });
 }

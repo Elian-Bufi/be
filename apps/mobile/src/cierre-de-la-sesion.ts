@@ -29,6 +29,8 @@ export const TEXTOS_DEL_CIERRE = {
   volverALaSesion: 'Volver a la sesión',
   detalle: 'Ver el detalle',
   seriesRegistradas: (registradas: number, planificadas: number) => `${numero(registradas, 0)} de ${numero(planificadas, 0)} series del plan registradas`,
+  cardio: (registrados: number, planificados: number) =>
+    planificados === 1 ? (registrados === 1 ? 'Cardio registrado' : 'Cardio sin registrar') : `${numero(registrados, 0)} de ${numero(planificados, 0)} de cardio registrados`,
   faltaLaCondicion: 'Para finalizar, elegí cómo resultó la sesión.',
   faltaResolverLaMedicion: 'Para finalizar, resolvé la medición abierta.',
   faltaLoEscrito: 'Para finalizar, registrá o descartá lo escrito sin registrar.',
@@ -67,11 +69,18 @@ export function condicionQueCorresponde(resumen: readonly Pick<ResumenDelEjercic
   return todo ? 'COMPLETED' : null;
 }
 
-/** «12 de 16 series del plan registradas»: lo mismo que cuentan los tramos de la franja. */
-export function lineaDelResultado(resumen: readonly Pick<ResumenDelEjercicio, 'planificadas' | 'sinRegistrar'>[]): string {
-  const planificadas = resumen.reduce((n, r) => n + r.planificadas, 0);
-  const registradas = resumen.reduce((n, r) => n + r.planificadas - r.sinRegistrar.length, 0);
-  return TEXTOS_DEL_CIERRE.seriesRegistradas(registradas, planificadas);
+/**
+ * «12 de 16 series del plan registradas»: lo mismo que cuentan los tramos de la franja. El cardio no es una serie: va
+ * aparte, «… · Cardio sin registrar», para que lo que falta se vea.
+ */
+export function lineaDelResultado(resumen: readonly Pick<ResumenDelEjercicio, 'planificadas' | 'sinRegistrar' | 'cardio'>[]): string {
+  const cuenta = (suyos: typeof resumen) => [suyos.reduce((n, r) => n + r.planificadas - r.sinRegistrar.length, 0), suyos.reduce((n, r) => n + r.planificadas, 0)] as const;
+  const cardio = resumen.filter((r) => r.cardio);
+  const deFuerza = resumen.filter((r) => !r.cardio);
+  return [
+    deFuerza.length > 0 || cardio.length === 0 ? TEXTOS_DEL_CIERRE.seriesRegistradas(...cuenta(deFuerza)) : null,
+    cardio.length > 0 ? TEXTOS_DEL_CIERRE.cardio(...cuenta(cardio)) : null,
+  ].filter((t) => t !== null).join(' · ');
 }
 
 /**
@@ -79,7 +88,7 @@ export function lineaDelResultado(resumen: readonly Pick<ResumenDelEjercicio, 'p
  * sesión abierta otro día no cuenta «Sin pausas: 89:08:26»: el resultado va solo y, debajo, desde cuándo está abierta.
  */
 export function renglonesDelResultado(
-  resumen: readonly Pick<ResumenDelEjercicio, 'planificadas' | 'sinRegistrar'>[],
+  resumen: readonly Pick<ResumenDelEjercicio, 'planificadas' | 'sinRegistrar' | 'cardio'>[],
   tiempo: { readonly tipo: 'conteo'; readonly sinPausasMs: number | null } | { readonly tipo: 'desde'; readonly texto: string },
 ): { readonly resultado: string; readonly abierta: string | null } {
   const linea = lineaDelResultado(resumen);

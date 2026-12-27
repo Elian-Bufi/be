@@ -32,9 +32,9 @@ export function tramosDelRecorrido(resumen: readonly ResumenDelEjercicio[], acti
   });
 }
 
-/** Las series planificadas de toda la sesión y cuántas tienen registro: lo que dice el lector de pantalla de los tramos. */
+/** Las series planificadas de toda la sesión y cuántas tienen registro, sin el cardio: lo que dice el lector de pantalla de los tramos. */
 export function cuentaDelRecorrido(resumen: readonly ResumenDelEjercicio[]): { readonly registradas: number; readonly planificadas: number } {
-  return resumen.reduce((c, r) => ({ registradas: c.registradas + (r.planificadas - r.sinRegistrar.length), planificadas: c.planificadas + r.planificadas }), { registradas: 0, planificadas: 0 });
+  return resumen.filter((r) => !r.cardio).reduce((c, r) => ({ registradas: c.registradas + (r.planificadas - r.sinRegistrar.length), planificadas: c.planificadas + r.planificadas }), { registradas: 0, planificadas: 0 });
 }
 
 /** «Ejercicio 2 de 5 · Serie 3 de 4», o «… · Serie 4 · sin planificar» en una serie de más. */
