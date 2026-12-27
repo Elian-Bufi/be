@@ -15,6 +15,7 @@ import { useFicha } from '../usar-ficha';
 import { ComoViene } from './como-viene';
 import { EL_DIA, EL_EJERCICIO, unDia as unDiaQueExiste } from './direccion';
 import { ElDiaAbierto } from './el-dia';
+import { ElEjercicioAbierto } from './el-ejercicio';
 import { Registros } from './registros';
 import { useLoHecho } from './usar-lo-hecho';
 
@@ -31,7 +32,7 @@ export function Entrenamiento() {
   const { lectura, releer } = useLoHecho(desde, deLoHecho || dia !== null || unEjercicio.abierto !== null);
   useAlVolver(() => releer(true));
 
-  if (!deLoHecho && dia === null) return <EnLaAnterior area="entrenamiento" />;
+  if (!deLoHecho && dia === null && unEjercicio.abierto === null) return <EnLaAnterior area="entrenamiento" />;
   if (lectura.tipo === 'falla') return <NoSeLeyo motivo={lectura.motivo} reintentar={releer} />;
   if (lectura.tipo !== 'lista') return <LoQueViene />;
   const lo = lectura.valor;
@@ -42,6 +43,7 @@ export function Entrenamiento() {
       {vista === 'registros' ? <Registros lo={lo} filtros={filtros} alFiltrar={(nuevos) => unDia.filtrar((f) => ({ ...f, desde: nuevos.desde, hasta: nuevos.hasta, version: nuevos.version, con: nuevos.con, que: nuevos.que }))} alAbrirElDia={unDia.abrir} /> : null}
       {deLoHecho ? null : <EnLaAnterior area="entrenamiento" />}
       {dia ? <ElDiaAbierto lo={lo} dia={dia} alIr={unDia.abrir} alAbrirElEjercicio={unEjercicio.abrir} alCerrar={unDia.cerrar} /> : null}
+      {unEjercicio.abierto ? <ElEjercicioAbierto lo={lo} clave={unEjercicio.abierto} alAbrirElDia={unDia.abrir} alCerrar={unEjercicio.cerrar} /> : null}
     </>
   );
 }

@@ -27,7 +27,7 @@ const SERIE: Readonly<Record<Exclude<Banda, 'ENERGY' | BandaDelEjercicio>, strin
   peso: 'antropometria.peso',
 };
 const ENERGIA = 'nutricion.energia-por-dia';
-const DEL_EJERCICIO = 'entrenamiento.carga-repeticiones-y-rir';
+export const DEL_EJERCICIO = 'entrenamiento.carga-repeticiones-y-rir';
 
 /** El gráfico de una banda; `null`, si es del ejercicio y no hay ninguno. */
 export function graficoDeLaBanda(b: Banda, ejercicio: Pick<EjercicioQueSeMira, 'clave' | 'unidad'> | null): GraficoDelEnfoque | null {

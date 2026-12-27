@@ -22,8 +22,9 @@ import { laSerie, tituloDelDia, vecinosDe } from '../general/dia';
 import { hrefDeFicha } from '../rutas';
 import { useFicha } from '../usar-ficha';
 import { cuantoDuro, ejerciciosDelDia, enQueSeAparto, lasAclaraciones, type EjercicioDelDia } from './dia';
-import { losCambios, type Cambio, type SerieHecha, type SesionHecha } from './lectura';
+import { losCambios, type Cambio, type SesionHecha } from './lectura';
 import { cuantasDeCuantas, enLaLista, type SesionEnLaLista } from './las-sesiones';
+import { LasSeries, tieneSeries } from './series';
 import type { LoHecho } from './usar-lo-hecho';
 
 const NADA: ReadonlyMap<string, null> = new Map();
@@ -160,9 +161,9 @@ function cuandoFue(instante: string, x: EjecucionDeEntrenamiento, hoy: string): 
   return `${suDia === x.date ? '' : ` el ${diaDelAnioEnCurso(suDia, hoy)}`}, a las ${horaEnZona(instante, x.timeZone)}`;
 }
 
-function UnEjercicio({ de: { hecho: e, comparado, aproximaciones, indicado, nota }, sesion, notacion, fichas, cambio, alAbrir }: { de: EjercicioDelDia; sesion: SesionHecha; notacion: LoHecho['notacion']; fichas: LosEjercicios; cambio: Cambio | null; alAbrir: (clave: string) => void }) {
+function UnEjercicio({ de: del, sesion, notacion, fichas, cambio, alAbrir }: { de: EjercicioDelDia; sesion: SesionHecha; notacion: LoHecho['notacion']; fichas: LosEjercicios; cambio: Cambio | null; alAbrir: (clave: string) => void }) {
   const { token, sesionPerdida, hoy } = useFicha();
-  const distintas = new Set(comparado?.series.filter((s) => s.conDiferencia).map((s) => s.numero));
+  const { hecho: e, comparado, indicado, nota } = del;
   return (
     <li data-hecha={sesion.hecha ? '' : undefined}>
       <button type="button" aria-haspopup="dialog" onClick={() => alAbrir(e.clave)}>
@@ -180,18 +181,8 @@ function UnEjercicio({ de: { hecho: e, comparado, aproximaciones, indicado, nota
       </button>
       <div>
         {e.enUnaFrase ? <p>«{e.enUnaFrase}»</p> : null}
-        {e.series.length + aproximaciones.length > 0 ? (
-          <ol>
-            {aproximaciones.map((s) => (
-              <li key={`a${s.setIndex}`} data-aproximacion="">
-                {laSerie({ carga: s.load?.value ?? null, unidad: s.load?.unit ?? null, reps: s.completedRepetitions, segundos: s.durationSeconds ?? null })}
-                <small>calentamiento</small>
-              </li>
-            ))}
-            {e.series.map((s) => (
-              <UnaSerie key={s.numero} serie={s} notacion={notacion} distinta={distintas.has(s.numero)} />
-            ))}
-          </ol>
+        {tieneSeries(del) ? (
+          <LasSeries de={del} notacion={notacion} />
         ) : sesion.hecha && !e.enUnaFrase ? (
           <p className="be-nota">No registró nada de este ejercicio.</p>
         ) : null}
@@ -203,17 +194,6 @@ function UnEjercicio({ de: { hecho: e, comparado, aproximaciones, indicado, nota
           </p>
         ))}
       </div>
-    </li>
-  );
-}
-
-function UnaSerie({ serie: s, notacion, distinta }: { serie: SerieHecha; notacion: LoHecho['notacion']; distinta: boolean }) {
-  const esfuerzo = textoDelEsfuerzo(s.rir, notacion);
-  return (
-    <li data-distinta={distinta ? '' : undefined}>
-      <span className="visualmente-oculto">Serie {numero(s.numero)}: </span>
-      {laSerie({ carga: s.carga?.value ?? null, unidad: s.carga?.unit ?? null, reps: s.repeticiones, segundos: s.segundos })}
-      {esfuerzo ? <small>{esfuerzo}</small> : null}
     </li>
   );
 }

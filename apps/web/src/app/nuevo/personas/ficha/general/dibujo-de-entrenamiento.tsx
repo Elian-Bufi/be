@@ -50,17 +50,33 @@ function Linea({ lienzo: { eje, letra }, alto, que: { puntos, unidad } }: { lien
   const [primero, ultimo] = [en[0], en.at(-1)];
   const ancho = (t: string): number => t.length * letra * 0.58;
   const dice = (v: number): string => `${numero(v, 2)}${unidad ? ` ${unidad}` : ''}`;
-  // El primer número va arriba de su punto, salvo que la línea suba por ahí: entonces va a la derecha, debajo de la línea.
+  /** Si la línea pasa por donde iría un texto. */
+  const pasa = (x: number, y: number, largo: number): boolean =>
+    en.slice(1).some((b, i) => {
+      const a = en[i]!;
+      const [desde, hasta] = [Math.max(a.x, x), Math.min(b.x, x + largo)];
+      if (desde > hasta) return false;
+      const enEse = (donde: number): number => (b.x === a.x ? b.y : a.y + ((b.y - a.y) * (donde - a.x)) / (b.x - a.x));
+      const [uno, otro] = [enEse(desde), enEse(hasta)];
+      return Math.max(uno, otro) > y - letra * 0.9 && Math.min(uno, otro) < y + letra * 0.25;
+    });
+  // El primer número va arriba de su punto o, si la línea sube por ahí, al lado o abajo. Si se pisa en los tres, no va.
   const sube = primero && en[1] ? Math.max(0, (primero.y - en[1].y) / (en[1].x - primero.x)) : 0;
-  const alLado = primero !== undefined && sube * ancho(dice(primero.valor)) > letra * 0.6;
+  const lugarDelPrimero = primero
+    ? [
+        { x: Math.max(1, primero.x - letra * 0.4), y: primero.y - letra * 0.7 },
+        { x: primero.x + letra * 0.7, y: primero.y + letra * (0.92 - 0.7 * Math.min(sube, 0.9)) },
+        { x: Math.max(1, primero.x - letra * 0.4), y: primero.y + letra * 1.35 },
+      ].find((l) => !pasa(l.x, l.y, ancho(dice(primero.valor))))
+    : undefined;
   return (
     <>
       <LineaConHuecos puntos={en} className="be-banda__linea" />
       {en.map((p) => (
         <circle key={`${p.dia}-${p.valor}`} className="be-banda__punto" cx={p.x} cy={p.y} r={deLejos(eje) ? letra * 0.14 : letra * 0.24} />
       ))}
-      {primero && ultimo && primero !== ultimo && ultimo.x - primero.x > ancho(dice(primero.valor)) * 2 ? (
-        <text className="be-banda__letra be-banda__letra--fuerte" x={alLado ? primero.x + letra * 0.7 : Math.max(1, primero.x - letra * 0.4)} y={alLado ? primero.y + letra * (0.92 - 0.7 * Math.min(sube, 0.9)) : primero.y - letra * 0.7}>
+      {primero && ultimo && lugarDelPrimero && primero !== ultimo && ultimo.x - primero.x > ancho(dice(primero.valor)) * 2 ? (
+        <text className="be-banda__letra be-banda__letra--fuerte" x={lugarDelPrimero.x} y={lugarDelPrimero.y}>
           {dice(primero.valor)}
         </text>
       ) : null}
@@ -75,7 +91,9 @@ function Linea({ lienzo: { eje, letra }, alto, que: { puntos, unidad } }: { lien
 
 function Series({ lienzo: { eje, letra }, alto, puntos }: { lienzo: Lienzo; alto: Alto; puntos: readonly PuntoDeUnaSerie[] }) {
   const dias = [...new Set(puntos.map((p) => p.dia))];
-  const medio = Math.min(letra * 0.42, eje.dia * 0.7);
+  // Lo que entra entre una sesión y la siguiente: quien lo hace una vez por semana tiene lugar para círculos más grandes.
+  const entreDos = dias.slice(1).map((d, i) => Math.abs(enX(eje, d) - enX(eje, dias[i]!))).sort((a, b) => a - b);
+  const medio = Math.min(letra * 0.42, Math.max(eje.dia * 0.7, (entreDos[Math.floor(entreDos.length / 2)] ?? letra) * 0.42));
   // Repeticiones y RIR van de a uno. El número va donde no hay series: después de hoy, si ese lugar está.
   const alFinal = eje.fin > eje.hasta;
   return (

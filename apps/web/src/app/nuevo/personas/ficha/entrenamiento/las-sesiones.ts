@@ -17,7 +17,7 @@ export interface SesionEnLaLista {
   readonly fila: FilaDeSesion;
 }
 
-const objetivosDe = (plan: PlanConObjetivos): ObjetivosDeLaVersion =>
+export const objetivosDe = (plan: PlanConObjetivos): ObjetivosDeLaVersion =>
   new Map(plan.blocks.flatMap((b) => [...b.sessions, ...b.microcycles.flatMap((m) => m.sessions)]).flatMap((s) => s.prescriptions.map((p) => [p.prescriptionId, p.sets] as const)));
 
 /** De la más nueva a la más vieja. `indicado`: lo de cada versión; vacío, todavía no se leyó. */
