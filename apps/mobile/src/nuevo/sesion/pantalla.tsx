@@ -14,10 +14,8 @@ import { partesParaMostrar } from '../../bloques-en-la-sesion';
 import { transcurridoDelCardio, TEXTOS_DEL_CARDIO } from '../../cronometro-del-cardio';
 import type { DibujoDeLaSesion, SesionParaDibujar } from '../../dibujo-de-la-sesion';
 import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../../fichas-de-ejercicios';
-import { useSeleccionRecordada } from '../../lecturas';
 import { PantallaDeSesion } from '../../pantallas/entrenamiento';
-import { AVISO_SIN_PLAN_POR_SERIE, segundosQuePideElPlan, type FilaDeLaTabla } from '../../series-de-la-sesion';
-import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
+import { AVISO_SIN_PLAN_POR_SERIE, segundosQuePideElPlan, textoDeTiempo, type FilaDeLaTabla } from '../../series-de-la-sesion';
 import { TEXTOS_DEL_DESCANSO } from '../../textos-del-descanso';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton } from '../boton';
@@ -38,14 +36,14 @@ import { EstadoDelRegistro, MedicionAbierta } from './envio';
 import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDeLaSerie, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
 import { useSeMueve } from '../cuerpo/en-movimiento';
 import { Escenario, type VistaDeLaEscena } from './escenario';
-import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, HojaDeLosTiempos } from './hojas';
+import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, HojaDeLosTiempos, HojaDeLaVezPasada, HojaDeMas } from './hojas';
 import { usePonerEnElMarco } from './marco-de-la-sesion';
 import { musculosDe } from './musculos';
-import { conQueSeHaceAhora, Herramientas, lineaDeLaSerie, NombreDelEjercicio, PanelCompleto, PanelDeLaSerie, PanelDelCardio, PanelDelDescanso, PanelDelTiempo, PanelQuieto, TEXTOS_DE_LO_QUIETO } from './panel';
+import { conQueSeHaceAhora, Herramientas, LoQueTePide, NombreDelEjercicio, NotaDelProfesional, PanelCompleto, PanelDeLaSerie, PanelDelCardio, PanelDelDescanso, PanelDelTiempo, PanelQuieto, TEXTOS_DE_LO_QUIETO } from './panel';
 import { cargaALaVista, cargaPorEscribir, filaEscritaDe, seriesDeLaVezPasada, textoDeHecha, vaPorTiempo } from './serie';
 import { useBarra } from './usar-barra';
 
-type HojaPropia = null | 'series' | 'esfuerzo' | 'tiempo' | 'cardio' | 'que-se-mide';
+type HojaPropia = null | 'series' | 'esfuerzo' | 'tiempo' | 'cardio' | 'que-se-mide' | 'vez-pasada' | 'mas';
 
 /** El relleno que `App.tsx` le pone arriba al contenido, y lo que esta pantalla sube sobre él. */
 const RELLENO_DE_ARRIBA = 20;
@@ -78,8 +76,6 @@ function LaSesion(s: SesionParaDibujar) {
   const [sinReloj, setSinReloj] = useState(false);
   const [conNumeros, setConNumeros] = useState<readonly string[]>([]);
   const [porTildar, setPorTildar] = useState<{ readonly setIndex: number; readonly carga: string } | null>(null);
-  const claveDeLaNota = `sesion:nota:${s.draftId}:${p.prescriptionId}`;
-  const [notaLeida, setNotaLeida] = useSeleccionRecordada<string | null>(token, claveDeLaNota, null);
   useTituloFijo(s.sesion.label, true);
 
   // ─── Las fotos y los músculos ───
@@ -243,7 +239,7 @@ function LaSesion(s: SesionParaDibujar) {
   // ─── Lo que dejó escrito el profesional ───
   const notas = [p.note, ...(mirada?.nota ? [mirada.nota] : [])].filter((x): x is string => x !== null && x.trim() !== '');
   const nota = notas.join(' ');
-  const notaALaVista = nota !== '' && notaLeida !== nota;
+  const verLaTecnica = () => hacer.abrir({ tipo: 'tecnica', prescriptionId: p.prescriptionId });
 
   const bloque = useMemo(() => {
     for (const parte of partesParaMostrar({ prescriptions: [...s.sesion.prescriptions], exerciseGroups: s.sesion.exerciseGroups ?? [] })) {
@@ -253,10 +249,23 @@ function LaSesion(s: SesionParaDibujar) {
   }, [s.sesion, p.prescriptionId]);
 
   const cerrarHoja = () => setHoja(null);
+  const quieto = momento === 'sin-iniciar' || momento === 'pausada';
+  // El tiempo que va del ejercicio, a la vista: el de la sesión está en la cabecera, y el del descanso, en su reloj.
+  const tiempoDelEjercicio =
+    s.ejercicioMs !== null && momento !== 'sin-iniciar' ? (
+      <View accessible accessibilityLabel={`Este ejercicio: ${tiempoDeLaSesion(s.ejercicioMs)}`}>
+        <Texto clase="cifra" style={estilos.cuentaSola}>
+          {relojALaVista(textoDeTiempo(Math.floor(s.ejercicioMs / 1000)))}
+        </Texto>
+        <Texto clase="nota" color="tenue" style={compu ? undefined : estilos.enDosRenglones}>
+          este ejercicio
+        </Texto>
+      </View>
+    ) : null;
   // Antes de empezar, los minutos del plan van en grande en el panel: acá, solo el resto (la distancia, la intensidad).
   const minutosEnGrande = s.cardio !== null && momento === 'cardio' && !s.cardio.cronometro && !s.cardio.registrado && minutosDelCardio !== null;
-  const linea = s.cardio ? ['Cardio', ...s.cardio.indicado.split(' · ').slice(minutosEnGrande ? 1 : 0)].join(' · ') : mirada && momento !== 'completo' && momento !== 'descanso' ? lineaDeLaSerie(s, mirada) : null;
-  const quieto = momento === 'sin-iniciar' || momento === 'pausada';
+  const linea = s.cardio ? ['Cardio', ...s.cardio.indicado.split(' · ').slice(minutosEnGrande ? 1 : 0)].join(' · ') : null;
+  const conPedido = mirada !== null && (momento === 'serie' || momento === 'corrige' || momento === 'tiempo' || (quieto && !s.cardio));
   // ─── Los bloques: los mismos en el teléfono y en la computadora, en otro lugar ───
   const queHayQueSaber = (
     <>
@@ -288,48 +297,41 @@ function LaSesion(s: SesionParaDibujar) {
           <Boton texto="Registrar por serie" alTocar={hacer.registrarPorSerie} ocupado={s.ocupado} />
         </Aviso>
       ) : null}
-      {s.explicacionDeLosTiempos ? (
-        // Se muestra una sola vez y en dos renglones: el ejercicio sigue siendo lo grande. El detalle está a un toque.
-        <View style={estilos.tiempos}>
-          <Texto clase="nota">{COPY_ENTRENAMIENTO_POR_SERIE.explicacionDeTiempos}.</Texto>
-          <View style={estilos.dos}>
-            <Boton texto="Qué se mide" etiqueta="Qué se mide y quién lo ve" alto="chico" style={estilos.mitad} alTocar={() => setHoja('que-se-mide')} />
-            <Boton texto={COPY_ENTRENAMIENTO_POR_SERIE.entendido} alto="chico" style={estilos.mitad} alTocar={hacer.entendidosLosTiempos} />
-          </View>
-        </View>
-      ) : null}
-      {notaALaVista ? (
-        <View style={estilos.nota}>
-          <Texto clase="lectura" style={estilos.textoDeLaNota}>
-            {nota}
-          </Texto>
-          <Boton texto={TEXTOS_DE_LA_SESION.entendido} alto="chico" alTocar={() => setNotaLeida(nota)} />
-        </View>
-      ) : null}
-
     </>
   );
   const laEscena = (
-    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} seLlenan={momento === 'tiempo'} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} carga={lleva} sobre={sobre} />
+    <Escenario filas={filas} activa={enCorreccion ? enCorreccion.setIndex : (mirada?.setIndex ?? null)} marcas={marcas} seLlenan={momento === 'tiempo'} mediaId={mediaId} nombre={nombre} musculos={musculos} vista={vista} token={token} sesionPerdida={sesionPerdida} apagado={s.pausada} carga={lleva} sobre={sobre} enLaEsquina={tiempoDelEjercicio} />
   );
   const lasHerramientas = (
     <Herramientas
       herramientas={[
-        { texto: 'Técnica', conNota: nota !== '' && !notaALaVista, alTocar: () => hacer.abrir({ tipo: 'tecnica', prescriptionId: p.prescriptionId }) },
-        { texto: 'Cambiar', deshabilitada: !s.sePuedeSustituir, alTocar: () => hacer.abrir({ tipo: 'sustituir', prescriptionId: p.prescriptionId }) },
-        { texto: 'Rutina', alTocar: () => hacer.abrir({ tipo: 'rutina' }) },
+        { texto: 'Técnica', alTocar: verLaTecnica },
         // El cardio es una sola cosa: se mide o se escribe en el panel, sin lista de series.
-        ...(s.cardio ? [] : [{ texto: 'Series', alTocar: () => setHoja('series') }]),
+        ...(s.cardio ? [] : [{ texto: 'La vez pasada', alTocar: () => setHoja('vez-pasada') }, { texto: 'Series', alTocar: () => setHoja('series') }]),
+        { texto: 'Más', alTocar: () => setHoja('mas') },
       ]}
     />
-
   );
   const laSerie = (
     <>
-      <NombreDelEjercicio nombre={nombre} enLugarDe={ejecutado ? s.sustitucion.planificado.nombre : null} bloque={bloque} musculos={musculos} linea={linea} mediaId={mediaId} vista={vista} seMueve={seMueve} alDarVuelta={() => setVista(vista === 'foto' ? 'la-otra' : 'foto')} s={s} />
+      <NombreDelEjercicio nombre={nombre} enLugarDe={ejecutado ? s.sustitucion.planificado.nombre : null} bloque={bloque} musculos={musculos} linea={linea} mediaId={mediaId} vista={vista} seMueve={seMueve} soloElNombre={momento === 'descanso' && !compu} alDarVuelta={() => setVista(vista === 'foto' ? 'la-otra' : 'foto')} s={s} />
+      {conPedido ? (
+        <LoQueTePide s={s} fila={mirada!}>
+          {nota ? <NotaDelProfesional nota={nota} alAbrirla={verLaTecnica} /> : null}
+        </LoQueTePide>
+      ) : nota && momento !== 'completo' ? (
+        <NotaDelProfesional nota={nota} alAbrirla={verLaTecnica} />
+      ) : null}
 
       {quieto ? (
-        <PanelQuieto texto={momento === 'pausada' ? TEXTOS_DE_LO_QUIETO.enPausa : TEXTOS_DE_LO_QUIETO.sinIniciar}>{momento === 'sin-iniciar' ? <Boton texto={TEXTOS_DE_LO_QUIETO.sinReloj} alto="chico" style={estilos.solo} alTocar={() => setSinReloj(true)} /> : null}</PanelQuieto>
+        <PanelQuieto texto={momento === 'pausada' ? TEXTOS_DE_LO_QUIETO.enPausa : TEXTOS_DE_LO_QUIETO.sinIniciar}>
+          {momento === 'sin-iniciar' ? (
+            <View style={estilos.dos}>
+              <Boton texto="Qué se guarda" etiqueta="Qué se mide y quién lo ve" alto="chico" alTocar={() => setHoja('que-se-mide')} />
+              <Boton texto={TEXTOS_DE_LO_QUIETO.sinReloj} alto="chico" style={estilos.mitad} alTocar={() => setSinReloj(true)} />
+            </View>
+          ) : null}
+        </PanelQuieto>
       ) : null}
       {momento === 'cardio' ? <PanelDelCardio s={s} ahora={ahora} alEscribirlo={() => setHoja('cardio')} /> : null}
       {momento === 'descanso' ? <PanelDelDescanso s={s} fila={mirada && mirada.estado === 'sin-registrar' ? mirada : null} sigueCon={siguiente} antes={antes} alCorregir={corregir} /> : null}
@@ -397,6 +399,8 @@ function LaSesion(s: SesionParaDibujar) {
       <HojaDelDescanso s={s} />
       <HojaDelRango estado={s.rango} hacer={hacer} />
       <HojaDeLosTiempos visible={hoja === 'que-se-mide'} alCerrar={cerrarHoja} />
+      <HojaDeLaVezPasada visible={hoja === 'vez-pasada'} alCerrar={cerrarHoja} s={s} nombre={nombre} antes={antes} />
+      <HojaDeMas visible={hoja === 'mas'} alCerrar={cerrarHoja} s={s} alVerQueSeMide={() => setHoja('que-se-mide')} />
       {mirada ? (
         <>
           <HojaDelEsfuerzo visible={hoja === 'esfuerzo'} alCerrar={cerrarHoja} fila={mirada} s={s} notacion={s.notacion} />
@@ -416,10 +420,12 @@ function LaSesion(s: SesionParaDibujar) {
           {queHayQueSaber}
           <View style={estilos.juntoAlBoton}>
             {laSerie}
-            {lasHerramientas}
           </View>
         </View>
-        <View style={estilos.alLado}>{laEscena}</View>
+        <View style={[estilos.alLado, alto !== null && { height: alto - RELLENO_DE_ARRIBA - RELLENO_DE_ABAJO + SUBE }]}>
+          {laEscena}
+          <View style={estilos.bajoLaEscena}>{lasHerramientas}</View>
+        </View>
         {lasHojas}
       </View>
     );
@@ -443,18 +449,20 @@ export function PantallaDeSesionNueva(props: Omit<ComponentProps<typeof Pantalla
   return <PantallaDeSesion {...props} dibujo={DIBUJO} />;
 }
 
-const estilos = estilosPorTema((C) => ({
+const estilos = estilosPorTema(() => ({
   pantalla: { marginTop: -SUBE, gap: 10 },
-  nota: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: 10, paddingLeft: 14, paddingRight: 10, borderRadius: 16, borderWidth: 1, borderColor: C.senalBorde, backgroundColor: C.senalVelo },
-  textoDeLaNota: { flex: 1 },
-  tiempos: { gap: ESPACIO.chico, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: C.linea, backgroundColor: C.superficie },
   // Al revés en la pantalla que en el orden de lectura: primero va lo que se hace.
   enLaCompu: { marginTop: -SUBE, flexDirection: 'row-reverse', gap: COMPU.margen },
   panel: { width: COMPU.pie, gap: ESPACIO.normal },
   // Con una ventana alta, los números bajan hasta su botón: se escribe y se registra en el mismo lugar.
   juntoAlBoton: { marginTop: 'auto', gap: ESPACIO.normal },
-  alLado: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  // De alto, lo que se ve: si el panel es más largo, la escena no crece con él ni se corta abajo.
+  alLado: { flex: 1, minWidth: 0, justifyContent: 'center', alignSelf: 'flex-start', gap: ESPACIO.normal },
+  bajoLaEscena: { width: COMPU.pie, maxWidth: '100%', alignSelf: 'center' },
+  // Al lado del aro hay poco lugar: en un renglón lo pisaba.
+  enDosRenglones: { maxWidth: 62 },
   dos: { flexDirection: 'row', gap: ESPACIO.chico },
+  cuentaSola: { fontVariant: ['tabular-nums'] },
   mitad: { flex: 1 },
   solo: { alignSelf: 'flex-start' },
 }));

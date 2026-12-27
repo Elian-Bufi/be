@@ -34,7 +34,7 @@ import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { comoSeEstaHaciendo, useEjerciciosCambiados } from '../sesion/cambiados';
 import { AccionesDeLaSesion, EnCursoDeOtroDia, type Pendiente } from './acciones';
-import { deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
+import { cargaQuePideElPlan, deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
 import { musculosDe } from '../sesion/musculos';
 import { fichaDe, fotoDe, ListaDeEjercicios, TecnicaDelEjercicio } from './ejercicio';
 import { AroDeLaSesion } from './escena';
@@ -403,10 +403,11 @@ function LaSesion({
 /** El ejercicio que se mira en el aro, con lo que pide: abre su técnica. */
 function ElEjercicio({ p, alTocar }: { readonly p: PrescripcionConObjetivos; readonly alTocar: () => void }) {
   const esquema = esquemaDeLaMiniatura(p);
+  const pedida = cargaQuePideElPlan(p);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${p.exerciseName}, ${esquema.paraLeer}`}
+      accessibilityLabel={[p.exerciseName, pedida, esquema.paraLeer].filter(Boolean).join(', ')}
       accessibilityHint="Abre la técnica"
       onPress={alTocar}
       style={({ pressed, hovered }: ConPuntero) => [estilos.ejercicio, hovered && estilos.encima, pressed && estilos.apretado]}
@@ -415,7 +416,7 @@ function ElEjercicio({ p, alTocar }: { readonly p: PrescripcionConObjetivos; rea
         {p.exerciseName}
       </Texto>
       <Texto clase="dato" color="tenue">
-        {esquema.texto}
+        {[pedida, esquema.texto].filter(Boolean).join(' · ')}
       </Texto>
       <Icono nombre="derecha" tamano={18} color="tenue" />
     </Pressable>

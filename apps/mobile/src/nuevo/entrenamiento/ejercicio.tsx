@@ -21,7 +21,7 @@ import { HojaDeLaTecnica } from '../sesion/hojas';
 import { musculosDe } from '../sesion/musculos';
 import { COLOR, ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
-import { laUltimaVez, type RegistroDelEjercicio } from './dia';
+import { cargaQuePideElPlan, laUltimaVez, type RegistroDelEjercicio } from './dia';
 import type { AlPerderLaSesion } from './lecturas';
 
 export const fichaDe = (fichas: EstadoDeLasFichas, p: PrescripcionConObjetivos) => (fichas.tipo === 'listas' ? fichas.fichas.get(p.exerciseId) : undefined);
@@ -141,18 +141,17 @@ function FilaDelEjercicio({
 }) {
   const esquema = esquemaDeLaMiniatura(p);
   const esfuerzo = esfuerzoDelEjercicio(p, notacion);
+  const pedida = cargaQuePideElPlan(p);
   // Con una sola semana con dato no hay línea que leer: alcanza con la última.
   const conLinea = carga !== null && carga.valores.filter((v) => v !== null).length > 1;
-  const paraLeer = [p.exerciseName, esquema.paraLeer, esfuerzo, ultima ? `La última vez, el ${diaYMes(ultima.fecha)}, ${ultima.texto}` : null, conLinea ? carga.paraLeer : null, ...notas].filter(Boolean).join('. ');
+  const paraLeer = [p.exerciseName, pedida, esquema.paraLeer, esfuerzo, ultima ? `La última vez, el ${diaYMes(ultima.fecha)}, ${ultima.texto}` : null, conLinea ? carga.paraLeer : null, ...notas].filter(Boolean).join('. ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={paraLeer} accessibilityHint="Abre la técnica" onPress={alTocar} style={({ pressed, hovered }: ConPuntero) => [estilos.fila, hovered && estilos.encima, pressed && estilos.apretado]}>
       <ImagenRedonda token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} diametro={56} icono="entrenamiento" />
       <View style={estilos.textos}>
         <Texto clase="nombre">{p.exerciseName}</Texto>
-        <Texto clase="nota" color="tenue">
-          {[esquema.texto, esfuerzo].filter(Boolean).join(' · ')}
-        </Texto>
-        {ultima ? <Texto clase="nota">{`La última vez, ${ultima.texto}`}</Texto> : null}
+        <Texto clase="nota">{[pedida, esquema.texto, esfuerzo].filter(Boolean).join(' · ')}</Texto>
+        {ultima ? <Texto clase="nota" color="tenue">{`La última vez, ${ultima.texto}`}</Texto> : null}
         {notas.map((n) => (
           <Texto key={n} clase="nota" color="tenue">
             {n}

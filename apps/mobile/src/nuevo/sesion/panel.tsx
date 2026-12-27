@@ -25,15 +25,16 @@ import { llevaDiscos, textoDeLaBarra } from './barra';
 import type { VistaDeLaEscena } from './escenario';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
-import { MenosYMas, NumeroGrande } from './numero';
+import { MenosYMas, NumeroConPasos } from './numero';
 import {
   SIN_DATO,
   cargaALaVista,
   conQueSeHace,
+  conSuBase,
   filaDelEsfuerzo,
   filaEscritaDe,
-  loQuePideElPlan,
-  loQueViene,
+  loQueTePide,
+  loQueTePideParaLeer,
   loRegistrado,
   moverLaCarga,
   moverLasRepeticiones,
@@ -41,7 +42,6 @@ import {
   repeticionesALaVista,
   repeticionesDeReferencia,
   type SerieDeAntes,
-  elTiempoQueViene,
   vaPorTiempo,
 } from './serie';
 import { useBarra } from './usar-barra';
@@ -60,9 +60,6 @@ function useTamanos() {
 export interface Herramienta {
   readonly texto: string;
   readonly alTocar: () => void;
-  /** Con una nota del profesional adentro: el borde ámbar, y dicho para el lector. */
-  readonly conNota?: boolean;
-  readonly deshabilitada?: boolean;
 }
 
 export function Herramientas({ herramientas }: { readonly herramientas: readonly Herramienta[] }) {
@@ -72,11 +69,9 @@ export function Herramientas({ herramientas }: { readonly herramientas: readonly
         <Pressable
           key={h.texto}
           accessibilityRole="button"
-          accessibilityLabel={h.conNota ? `${h.texto}, con una nota de tu profesional` : h.texto}
-          {...estadoParaElLector({ disabled: h.deshabilitada === true }, 'button')}
-          disabled={h.deshabilitada}
+          accessibilityLabel={h.texto}
           onPress={h.alTocar}
-          style={({ pressed }) => [estilos.herramienta, h.conNota && estilos.conNota, h.deshabilitada && estilos.quieto, pressed && estilos.apretado]}
+          style={({ pressed }) => [estilos.herramienta, pressed && estilos.apretado]}
         >
           <Texto clase="botonChico" numberOfLines={1} maxFontSizeMultiplier={1.15}>
             {h.texto}
@@ -98,6 +93,7 @@ export function NombreDelEjercicio({
   mediaId,
   vista,
   seMueve,
+  soloElNombre = false,
   alDarVuelta,
   s,
 }: {
@@ -105,18 +101,20 @@ export function NombreDelEjercicio({
   readonly enLugarDe: string | null;
   readonly bloque: string | null;
   readonly musculos: MusculosDelEjercicio | null;
-  /** «Serie 3 de 4 · 6 a 8 reps · RIR 2». */
+  /** Lo del cardio: «Cardio · 5 km». La serie dice lo suyo en su tarjeta. */
   readonly linea: string | null;
   readonly mediaId: string | null;
   readonly vista: VistaDeLaEscena;
   /** Si este ejercicio se puede ver en movimiento: la miniatura va y vuelve entre el cuerpo y la foto. */
   readonly seMueve: boolean;
+  /** En el descanso el reloj ocupa ese lugar: sin la miniatura, la escena no cambia tanto de tamaño entre una serie y la otra. */
+  readonly soloElNombre?: boolean;
   readonly alDarVuelta: () => void;
   readonly s: Pick<SesionParaDibujar, 'token' | 'sesionPerdida'>;
 }) {
   const { nombre: letraDelNombre, sinLosMusculos } = useTamanos();
   return (
-    <View style={estilos.ejercicio}>
+    <View style={[estilos.ejercicio, soloElNombre && estilos.soloElNombre]}>
       <View style={estilos.textos}>
         <Texto clase={letraDelNombre} accessibilityRole="header" numberOfLines={2}>
           {nombre}
@@ -137,7 +135,7 @@ export function NombreDelEjercicio({
           </Texto>
         ) : null}
       </View>
-      {musculos && mediaId ? (
+      {musculos && mediaId && !soloElNombre ? (
         <Pressable accessibilityRole="button" accessibilityLabel={vista !== 'foto' ? 'Ver la foto del ejercicio' : seMueve ? 'Ver el ejercicio en movimiento, con los músculos que trabaja' : `Ver los músculos que trabaja: ${musculos.texto}`} onPress={alDarVuelta} style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretado]}>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
             {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
@@ -148,9 +146,69 @@ export function NombreDelEjercicio({
   );
 }
 
-/** «Serie 3 de 4 · 6 a 8 reps · RIR 2». */
-export function lineaDeLaSerie(s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo'>, fila: FilaDeLaTabla): string {
-  return [nombreDeLaSerie(s.filas, fila), loQuePideElPlan(fila, s.notacion, s.pideElEsfuerzo)].filter((x): x is string => x !== null).join(' · ');
+// ─── Lo que pide el entrenador ──────────────────────────────────────────────────────────────────
+
+/** La nota del profesional, en ámbar. Entera está en «Técnica», y se abre al tocarla. */
+export function NotaDelProfesional({ nota, alAbrirla }: { readonly nota: string; readonly alAbrirla: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Nota de tu entrenador: ${nota}`} onPress={alAbrirla} style={({ pressed }) => [estilos.nota, pressed && estilos.apretado]}>
+      <Texto clase="nota" color="senal" numberOfLines={2} style={estilos.textos}>
+        {nota}
+      </Texto>
+      <Icono nombre="derecha" tamano={18} color="senal" />
+    </Pressable>
+  );
+}
+
+/**
+ * Lo primero que se lee en cada serie: cuánto peso, cuántas repeticiones, con qué RIR y cuánto descanso, como los dejó el
+ * entrenador. Lo que no indicó se dice; no se completa con lo que se hizo la vez pasada. En el descanso muestra lo mismo de
+ * la serie que sigue.
+ */
+export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo'>; readonly fila: FilaDeLaTabla; readonly sigue?: boolean; readonly children?: ReactNode }) {
+  const datos = loQueTePide(fila, s.notacion, s.pideElEsfuerzo);
+  const nombre = nombreDeLaSerie(s.filas, fila);
+  const cual = sigue ? `Sigue, ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}` : nombre;
+  return (
+    <View style={estilos.pide}>
+      <View accessible accessibilityLabel={datos.length > 0 ? `${cual}. Tu entrenador te pide: ${loQueTePideParaLeer(datos)}` : cual} style={estilos.pideAdentro}>
+        <View style={estilos.pideArriba}>
+          <Texto clase="notaFuerte" numberOfLines={1}>
+            {cual}
+          </Texto>
+          {datos.length > 0 ? (
+            <Texto clase="nota" color="tenue" numberOfLines={1} style={estilos.pideQuien}>
+              Tu entrenador te pide
+            </Texto>
+          ) : null}
+        </View>
+        {datos.length > 0 ? (
+          <View style={estilos.pideDatos}>
+            {datos.map((d) => (
+              <View key={d.que} style={estilos.pideDato}>
+                <View style={estilos.pideValor}>
+                  {d.valor === null ? (
+                    <Texto clase="notaFuerte" color="tenue" maxFontSizeMultiplier={1.15}>
+                      Sin indicar
+                    </Texto>
+                  ) : (
+                    <Texto clase="cifra" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>
+                      {d.valor}
+                      {d.unidad ? <Texto clase="nota">{` ${d.unidad}`}</Texto> : null}
+                    </Texto>
+                  )}
+                </View>
+                <Texto clase="nota" color="tenue" numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  {d.rotulo}
+                </Texto>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
 }
 
 // ─── La serie, con sus números ──────────────────────────────────────────────────────────────────
@@ -160,7 +218,8 @@ const erroresDe = (s: SesionParaDibujar, fila: FilaDeLaTabla) => (s.errores?.set
 export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { readonly s: SesionParaDibujar; readonly fila: FilaDeLaTabla; readonly antes: readonly SerieDeAntes[]; readonly ancho: number; readonly alEsfuerzo: () => void; readonly debajo?: ReactNode }) {
   const escrita = filaEscritaDe(s.escritas, fila.setIndex);
   const carga = cargaALaVista({ fila, filas: s.filas, escrita, antes, unidad: s.unidad });
-  const reps = repeticionesALaVista({ fila, filas: s.filas, escrita, antes });
+  const reps = repeticionesALaVista({ fila, escrita });
+  const deAntes = carga.deAntes;
   const conQue = conQueSeHaceAhora(s);
   const errores = erroresDe(s, fila);
   const bases = basesDeLaPrescripcion(s.prescripcion);
@@ -176,35 +235,40 @@ export function PanelDeLaSerie({ s, fila, antes, ancho, alEsfuerzo, debajo }: { 
     <View style={estilos.panel}>
       <View style={estilos.columnas}>
         <View style={estilos.columna}>
-          <NumeroGrande
+          <NumeroConPasos
+            que="carga"
             texto={carga.texto}
             escrito={carga.deDonde === 'nada' ? '' : carga.texto}
-            unidad={carga.unidad}
-            etiqueta={`Carga, ${cual}, en ${EN_PALABRAS[carga.unidad]}`}
-            nota={[carga.nota, bases.carga?.toLowerCase() ?? null].filter(Boolean).join(' · ') || null}
+            sinElegir={carga.valor === null}
+            rotulo={conSuBase(carga.unidad, bases.carga)}
+            etiqueta={`Carga, ${cual}, en ${EN_PALABRAS[carga.unidad]}${bases.carga ? `, ${bases.carga}` : ''}`}
             error={errores?.carga ?? null}
             ancho={mitad}
             maximo={maximo}
             alEscribir={(t) => s.hacer.escribir(fila.setIndex, 'carga', t)}
+            menos={tocar('carga', cargaMovida(-1))}
+            mas={tocar('carga', cargaMovida(1))}
           />
-          <MenosYMas que="carga" menos={tocar('carga', cargaMovida(-1))} mas={tocar('carga', cargaMovida(1))} />
         </View>
         <View style={estilos.columna}>
-          <NumeroGrande
+          <NumeroConPasos
+            que="repeticiones"
             texto={reps.texto}
             escrito={reps.valor === null ? '' : reps.texto}
-            unidad="reps"
-            etiqueta={`Repeticiones, ${cual}`}
-            nota={[reps.nota, bases.repeticiones?.toLowerCase() ?? null].filter(Boolean).join(' · ') || null}
+            sinElegir={reps.valor === null}
+            rotulo={conSuBase('reps', bases.repeticiones)}
+            etiqueta={`Repeticiones, ${cual}${bases.repeticiones ? `, ${bases.repeticiones}` : ''}`}
             error={errores?.repeticiones ?? null}
             ancho={mitad}
             maximo={maximo}
             teclado="number-pad"
             alEscribir={(t) => s.hacer.escribir(fila.setIndex, 'repeticiones', t)}
+            menos={tocar('repeticiones', repsMovidas(-1))}
+            mas={tocar('repeticiones', repsMovidas(1))}
           />
-          <MenosYMas que="repeticiones" menos={tocar('repeticiones', repsMovidas(-1))} mas={tocar('repeticiones', repsMovidas(1))} />
         </View>
       </View>
+      {deAntes !== null ? <Boton texto={`Usar ${numero(deAntes)} ${carga.unidad}, como la vez pasada`} alto="chico" style={estilos.solo} alTocar={() => s.hacer.escribir(fila.setIndex, 'carga', numero(deAntes))} /> : null}
       {discos ? <Texto clase="nota">{discos}</Texto> : null}
       {esfuerzo ? (
         <View style={estilos.esfuerzo}>
@@ -353,10 +417,6 @@ export function PanelDelDescanso({
   const reloj = relojDelDescanso(d.ms, d.recomendado);
   const T = TEXTOS_DEL_DESCANSO;
   const recien = d.prescriptionId === s.prescripcion.prescriptionId ? (s.filas.find((f) => f.setIndex === d.setIndex && f.registrada) ?? null) : null;
-  const reps = fila && escrita ? repeticionesALaVista({ fila, filas: s.filas, escrita, antes }) : null;
-  const viene = (fila ? elTiempoQueViene(fila, carga) : null) ?? (carga && reps ? loQueViene(carga, reps) : null);
-  // Las repeticiones ya están en lo que viene; del plan falta decir el esfuerzo.
-  const esfuerzoPedido = fila ? (loQuePideElPlan(fila, s.notacion, s.pideElEsfuerzo)?.split(' · ').find((x) => x.startsWith(s.notacion)) ?? null) : null;
   const mover = (hacia: -1 | 1) => {
     if (!fila || !carga) return null;
     const nuevo = moverLaCarga(carga, hacia, s.unidad, conQueSeHaceAhora(s));
@@ -380,19 +440,29 @@ export function PanelDelDescanso({
           </View>
         }
       />
-      {fila || sigueCon ? (
+      {fila && !s.cardio ? (
+        <LoQueTePide s={s} fila={fila} sigue>
+          {/* En una serie por tiempo sin carga, un − y un + al lado de «40 s» parecerían cambiar los segundos. */}
+          {carga && !(vaPorTiempo(fila) && carga.valor === null) ? (
+            <View style={estilos.enTarjeta}>
+              <View style={estilos.textos}>
+                <Texto clase="nombre">{carga.valor === null ? 'Tu carga, sin elegir' : `Tu carga, ${carga.texto} ${carga.unidad}`}</Texto>
+                {discos ? <Texto clase="nota">{discos}</Texto> : null}
+              </View>
+              <MenosYMas que="carga de la serie que sigue" menos={mover(-1)} mas={mover(1)} />
+            </View>
+          ) : null}
+        </LoQueTePide>
+      ) : sigueCon ? (
         <View style={estilos.sigue}>
           <View style={estilos.textos}>
             <Texto clase="nota" color="tenue">
-              {fila ? `Sigue, ${nombreDeLaSerie(s.filas, fila).toLowerCase()}${esfuerzoPedido ? ` · ${esfuerzoPedido}` : ''}` : 'Sigue'}
+              Sigue
             </Texto>
             <Texto clase="cifra" numberOfLines={2} style={estilos.loQueSigue}>
-              {fila ? (viene ?? loQuePideElPlan(fila, s.notacion, s.pideElEsfuerzo) ?? 'Sin indicar') : sigueCon!.exerciseName}
+              {sigueCon.exerciseName}
             </Texto>
-            {discos ? <Texto clase="nota">{discos}</Texto> : null}
           </View>
-          {/* En una serie por tiempo sin carga, un − y un + al lado de «40 s» parecerían cambiar los segundos. */}
-          {fila && !s.cardio && !(vaPorTiempo(fila) && carga?.valor == null) ? <MenosYMas que="carga de la serie que sigue" menos={mover(-1)} mas={mover(1)} angosto /> : null}
         </View>
       ) : null}
       {recien ? (
@@ -494,7 +564,7 @@ export function PanelQuieto({ texto, children }: { readonly texto: string; reado
 
 /** Los textos de lo que está quieto, en un solo lugar. */
 export const TEXTOS_DE_LO_QUIETO = {
-  sinIniciar: 'Al empezar corre el tiempo de la sesión. Lo podés pausar cuando quieras.',
+  sinIniciar: 'Al empezar corre el tiempo de la sesión. Lo podés pausar cuando quieras, y lo ven vos y tu entrenador.',
   sinReloj: 'Registrar sin medir el tiempo',
   enPausa: TEXTOS_DEL_DESCANSO.enPausaNoSeMideElTiempo,
   porEjercicio: 'Esta sesión se empezó a registrar por ejercicio o sesión.',
@@ -502,20 +572,30 @@ export const TEXTOS_DE_LO_QUIETO = {
 } as const;
 
 const estilos = estilosPorTema((C) => ({
-  herramientas: { flexDirection: 'row', gap: 8 },
-  herramienta: { flex: 1, minHeight: TOQUE, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
-  conNota: { borderColor: C.senalBorde },
-  quieto: { opacity: 0.45 },
+  // En el teléfono más angosto, la que no entra baja: ninguna se corta.
+  herramientas: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // Cada una, del ancho de su palabra: «La vez pasada» no se corta porque «Más» sea corta.
+  herramienta: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: TOQUE, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
   apretado: { transform: [{ scale: 0.96 }], opacity: 0.9 },
 
   ejercicio: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, minHeight: 66 },
+  soloElNombre: { minHeight: 0 },
   textos: { flex: 1, gap: 1 },
   miniatura: { width: 60, height: 60, borderRadius: 16, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.superficie, alignItems: 'center', justifyContent: 'center' },
 
-  // El mismo alto en todos los momentos (el del descanso, el más alto): si no, el escenario cambiaría de tamaño en cada serie.
-  panel: { gap: 10, minHeight: 218 },
+  panel: { gap: 10 },
   columnas: { flexDirection: 'row', gap: ENTRE_COLUMNAS },
-  columna: { flex: 1, gap: 8, justifyContent: 'space-between' },
+  columna: { flex: 1, minWidth: 0 },
+
+  pide: { gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: C.accion, backgroundColor: C.superficie },
+  pideAdentro: { gap: 7 },
+  pideArriba: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: ESPACIO.chico },
+  pideQuien: { flexShrink: 1 },
+  pideDatos: { flexDirection: 'row', gap: 8 },
+  // Cada dato toma lo que necesita: «2» deja lugar a «1:15 min».
+  pideDato: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  pideValor: { minHeight: 28, justifyContent: 'flex-end' },
+  nota: { minHeight: TOQUE, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.chico, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: C.senalBorde, backgroundColor: C.senalVelo },
 
   esfuerzo: { flexDirection: 'row', gap: 7 },
   opcion: { flex: 1, minHeight: TOQUE, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, alignItems: 'center', justifyContent: 'center' },
@@ -530,6 +610,7 @@ const estilos = estilosPorTema((C) => ({
   sigue: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.linea },
   // Con la interlínea de la cifra, la cola de la «g» queda cortada.
   loQueSigue: { lineHeight: 31 },
+  enTarjeta: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio },
   recien: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio },
   permiso: { gap: ESPACIO.chico, padding: ESPACIO.medio, borderRadius: RADIO.control, backgroundColor: C.superficie },
   dosBotones: { flexDirection: 'row', gap: ESPACIO.chico },

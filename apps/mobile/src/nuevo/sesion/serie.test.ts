@@ -7,7 +7,9 @@ import {
   conQueSeHace,
   filaDelEsfuerzo,
   loQuePideElPlan,
-  loQueViene,
+  loQueTePide,
+  loQueTePideParaLeer,
+  conSuBase,
   loRegistrado,
   moverLaCarga,
   moverLasRepeticiones,
@@ -23,12 +25,12 @@ import {
   type SerieDeAntes,
 } from './serie';
 
-const objetivo = (o: { kg?: number; lb?: number; reps?: number | [number, number]; rir?: number } = {}): ObjetivoDeSerie =>
+const objetivo = (o: { kg?: number; lb?: number; reps?: number | [number, number]; rir?: number; descanso?: number } = {}): ObjetivoDeSerie =>
   ({
     repetitions: o.reps === undefined ? null : Array.isArray(o.reps) ? { min: o.reps[0], max: o.reps[1] } : { value: o.reps },
     rir: o.rir ?? null,
     suggestedLoad: o.kg !== undefined ? { value: o.kg, unit: 'kg' } : o.lb !== undefined ? { value: o.lb, unit: 'lb' } : null,
-    restSeconds: null,
+    restSeconds: o.descanso ?? null,
   }) as ObjetivoDeSerie;
 
 const hecha = (setIndex: number, kg: number | null, reps: number | null, extra: Partial<SerieEjecutadaApi> = {}): SerieEjecutadaApi =>
@@ -52,16 +54,16 @@ const antes = (series: readonly (readonly [number | null, number | null])[], tip
 const carga = (filas: FilaDeLaTabla[], i: number, deAntes: SerieDeAntes[] = [], escrita: FilaEscrita = FILA_VACIA, unidad: 'kg' | 'lb' = 'kg') => cargaALaVista({ fila: filas[i]!, filas, escrita, antes: deAntes, unidad });
 
 describe('la carga que se ve es la que queda registrada', () => {
-  test('la del plan, con la vez pasada al lado; no hay nada que escribir: la completa la regla de siempre', () => {
+  test('la del plan; no hay nada que escribir: la completa la regla de siempre', () => {
     const c = carga([fila(1, objetivo({ kg: 70, reps: 8 }))], 0, antes([[67.5, 8]]));
-    expect(c).toMatchObject({ texto: '70', valor: 70, unidad: 'kg', deDonde: 'plan', nota: 'la vez pasada, 67,5' });
+    expect(c).toMatchObject({ texto: '70', valor: 70, unidad: 'kg', deDonde: 'plan', deAntes: null });
     expect(cargaPorEscribir(c)).toBeNull();
   });
 
-  test('si el plan decía 70 y se hizo con 65, la próxima ofrece 65 y dice lo que está en el plan', () => {
+  test('si el plan decía 70 y se hizo con 65, la próxima ofrece 65', () => {
     const filas = [fila(1, objetivo({ kg: 70, reps: 8 }), hecha(1, 65, 8)), fila(2, objetivo({ kg: 70, reps: 8 }))];
     const c = carga(filas, 1, antes([[67.5, 8], [67.5, 8]]));
-    expect(c).toMatchObject({ texto: '65', deDonde: 'sesion', nota: 'en el plan, 70' });
+    expect(c).toMatchObject({ texto: '65', deDonde: 'sesion', deAntes: null });
     expect(cargaPorEscribir(c)).toBe('65');
     // Escrita, queda dicha por la persona y no por el plan.
     const s = serieAlTildar({ ...FILA_VACIA, carga: cargaPorEscribir(c)! }, filas[1]!.objetivo, 2, 'kg');
@@ -73,62 +75,60 @@ describe('la carga que se ve es la que queda registrada', () => {
     expect(carga(filas, 1)).toMatchObject({ texto: '70', deDonde: 'plan' });
   });
 
-  test('en una pirámide no se arrastra: cada serie tiene lo suyo, por el plan o por la vez pasada', () => {
+  test('en una pirámide del plan no se arrastra: cada serie tiene lo suyo', () => {
     const conPlan = [fila(1, objetivo({ kg: 60, reps: 8 }), hecha(1, 55, 8)), fila(2, objetivo({ kg: 70, reps: 6 }))];
     expect(carga(conPlan, 1)).toMatchObject({ texto: '70', deDonde: 'plan' });
-    const sinPlan = [fila(1, objetivo({ reps: 8 }), hecha(1, 62.5, 8)), fila(2, objetivo({ reps: 6 }))];
-    expect(carga(sinPlan, 1, antes([[60, 8], [70, 6]]))).toMatchObject({ texto: '70', deDonde: 'vez-pasada', nota: 'como la vez pasada' });
   });
 
-  test('sin carga en el plan, la de la vez pasada en esa misma serie; y si hoy la cambió, la de hoy', () => {
+  test('sin carga en el plan no se pone sola la de la vez pasada: se ofrece aparte, y registrar no la guarda', () => {
     const filas = [fila(1, objetivo({ reps: 8 })), fila(2, objetivo({ reps: 8 }))];
     const deAntes = antes([[67.5, 8], [67.5, 7]]);
     const primera = carga(filas, 0, deAntes);
-    expect(primera).toMatchObject({ texto: '67,5', deDonde: 'vez-pasada' });
-    expect(cargaPorEscribir(primera)).toBe('67,5');
+    expect(primera).toMatchObject({ texto: '—', valor: null, deDonde: 'nada', deAntes: 67.5 });
+    expect(cargaPorEscribir(primera)).toBeNull();
+    const s = serieAlTildar(FILA_VACIA, filas[0]!.objetivo, 1, 'kg');
+    expect(s.ok && s.serie).toMatchObject({ load: null, completedRepetitions: 8 });
+    // El primer + la trae; el − no hace nada.
+    expect([moverLaCarga(primera, 1, 'kg', 'barra'), moverLaCarga(primera, -1, 'kg', 'barra')]).toEqual(['67,5', null]);
+    // Con una carga elegida hoy, la que sigue es esa.
     const conHoy = [fila(1, objetivo({ reps: 8 }), hecha(1, 70, 8)), fila(2, objetivo({ reps: 8 }))];
-    expect(carga(conHoy, 1, deAntes)).toMatchObject({ texto: '70', deDonde: 'sesion', nota: 'la vez pasada, 67,5' });
+    expect(carga(conHoy, 1, deAntes)).toMatchObject({ texto: '70', deDonde: 'sesion', deAntes: null });
   });
 
   test('sin plan ni vez pasada: la primera no tiene número, y las siguientes siguen con la de recién', () => {
     const filas = [fila(1, objetivo({ reps: 8 })), fila(2, objetivo({ reps: 8 }))];
     const primera = carga(filas, 0);
-    expect(primera).toMatchObject({ texto: '—', valor: null, deDonde: 'nada' });
+    expect(primera).toMatchObject({ texto: '—', valor: null, deDonde: 'nada', deAntes: null });
     expect(cargaPorEscribir(primera)).toBeNull();
     const despues = [fila(1, objetivo({ reps: 8 }), hecha(1, 40, 8)), fila(2, objetivo({ reps: 8 }))];
-    expect(carga(despues, 1)).toMatchObject({ texto: '40', deDonde: 'sesion', nota: 'igual que la anterior' });
+    expect(carga(despues, 1)).toMatchObject({ texto: '40', deDonde: 'sesion' });
   });
 
   test('el calentamiento no le presta su carga a las efectivas, ni la vez pasada se cruza de tipo', () => {
     const filas = [fila(1, objetivo({ reps: 10 }), hecha(1, 20, 10, { setKind: 'WARM_UP' }), 'WARM_UP'), fila(2, objetivo({ reps: 8 }))];
     expect(carga(filas, 1)).toMatchObject({ texto: '—', deDonde: 'nada' });
-    expect(carga(filas, 1, [...antes([[20, 10]], 'WARM_UP'), ...antes([[60, 8]])])).toMatchObject({ texto: '60', deDonde: 'vez-pasada' });
+    expect(carga(filas, 1, [...antes([[20, 10]], 'WARM_UP'), ...antes([[60, 8]])])).toMatchObject({ texto: '—', deAntes: 60 });
   });
 
-  test('lo escrito manda, y dice contra qué se lee', () => {
+  test('lo escrito manda', () => {
     const f = [fila(1, objetivo({ kg: 70, reps: 8 }))];
-    expect(carga(f, 0, [], { ...FILA_VACIA, carga: '72,5' })).toMatchObject({ texto: '72,5', valor: 72.5, deDonde: 'escrito', nota: 'en el plan, 70' });
-    expect(carga(f, 0, [], { ...FILA_VACIA, carga: '70' })).toMatchObject({ nota: 'como el plan' });
+    expect(carga(f, 0, [], { ...FILA_VACIA, carga: '72,5' })).toMatchObject({ texto: '72,5', valor: 72.5, deDonde: 'escrito' });
     // Algo ilegible queda a la vista: el error lo dice la fila al registrar, no se borra.
     expect(carga(f, 0, [], { ...FILA_VACIA, carga: '7a' })).toMatchObject({ texto: '7a', valor: null });
   });
 
-  test('con otra unidad no se mezcla: la vez pasada en kg no llena una columna en lb', () => {
-    expect(carga([fila(1, objetivo({ reps: 8 }))], 0, antes([[60, 8]]), FILA_VACIA, 'lb')).toMatchObject({ texto: '—', deDonde: 'nada', nota: 'la vez pasada, 60 kg' });
+  test('con otra unidad no se mezcla: la vez pasada en kg no se ofrece en una columna en lb', () => {
+    expect(carga([fila(1, objetivo({ reps: 8 }))], 0, antes([[60, 8]]), FILA_VACIA, 'lb')).toMatchObject({ texto: '—', deDonde: 'nada', deAntes: null });
     expect(carga([fila(1, objetivo({ kg: 70, reps: 8 }))], 0, [], FILA_VACIA, 'lb')).toMatchObject({ texto: '70', unidad: 'kg', deDonde: 'plan' });
   });
 });
 
 describe('las repeticiones', () => {
-  const reps = (o: ObjetivoDeSerie | null, escrita: FilaEscrita = FILA_VACIA, deAntes: SerieDeAntes[] = []) => {
-    const f = fila(1, o);
-    return repeticionesALaVista({ fila: f, filas: [f], escrita, antes: deAntes });
-  };
+  const reps = (o: ObjetivoDeSerie | null, escrita: FilaEscrita = FILA_VACIA) => repeticionesALaVista({ fila: fila(1, o), escrita });
 
   test('un rango se ve como rango y nunca es un número', () => {
-    expect(reps(objetivo({ reps: [6, 8] }))).toEqual({ texto: '6 a 8', valor: null, rango: { min: 6, max: 8 }, nota: 'como el plan' });
-    expect(reps(objetivo({ reps: [6, 8] }), FILA_VACIA, antes([[60, 7]])).nota).toBe('la vez pasada, 7');
-    expect(reps(objetivo({ reps: [6, 8] }), { ...FILA_VACIA, repeticiones: '7' })).toEqual({ texto: '7', valor: 7, rango: null, nota: 'en el plan, 6 a 8' });
+    expect(reps(objetivo({ reps: [6, 8] }))).toEqual({ texto: '6 a 8', valor: null, rango: { min: 6, max: 8 } });
+    expect(reps(objetivo({ reps: [6, 8] }), { ...FILA_VACIA, repeticiones: '7' })).toEqual({ texto: '7', valor: 7, rango: null });
   });
 
   test('una cantidad del plan se ve; sin plan, no se inventa', () => {
@@ -146,7 +146,7 @@ describe('las repeticiones', () => {
 
   test('sin nada indicado, el primer toque trae lo último que se hizo', () => {
     const filas = [fila(1, objetivo(), hecha(1, 20, 12)), fila(2, objetivo())];
-    const r = repeticionesALaVista({ fila: filas[1]!, filas, escrita: FILA_VACIA, antes: [] });
+    const r = repeticionesALaVista({ fila: filas[1]!, escrita: FILA_VACIA });
     const desde = repeticionesDeReferencia({ fila: filas[1]!, filas, antes: antes([[20, 10], [20, 9]]) });
     expect(desde).toBe(12);
     expect(moverLasRepeticiones(r, 1, desde)).toBe('12');
@@ -156,7 +156,7 @@ describe('las repeticiones', () => {
 });
 
 describe('de a cuánto se mueve la carga', () => {
-  const c = (valor: number | null, unidad: 'kg' | 'lb' = 'kg') => ({ texto: valor === null ? '—' : String(valor), valor, unidad, deDonde: 'plan' as const, nota: null });
+  const c = (valor: number | null, unidad: 'kg' | 'lb' = 'kg') => ({ texto: valor === null ? '—' : String(valor), valor, unidad, deDonde: 'plan' as const, deAntes: null });
 
   test('según con qué se hace', () => {
     expect(conQueSeHace({ exerciseName: 'Press con mancuernas', loadBasis: null })).toBe('mancuerna');
@@ -219,7 +219,7 @@ describe('cómo se nombra', () => {
     expect(filas.map((f) => nombreDeLaSerie(filas, f))).toEqual(['Calentamiento 1 de 2', 'Calentamiento 2 de 2', 'Serie 1 de 2', 'Serie 2 de 2', 'Serie 3, sin planificar']);
     expect(filas.map((f) => textoDeHecha(filas, f))).toEqual(['Calentamiento hecho', 'Calentamiento hecho', 'Serie 1 hecha', 'Serie 2 hecha', 'Serie 3 hecha']);
   });
-  test('lo que pide el plan, lo registrado y lo que viene', () => {
+  test('lo que pide el plan, y lo registrado', () => {
     expect(loQuePideElPlan(filas[3]!, 'RIR', true)).toBe('4 a 6 reps · RIR 2');
     expect(loQuePideElPlan(filas[3]!, 'RPE', true)).toBe('4 a 6 reps · RPE 8');
     expect(loQuePideElPlan(filas[3]!, 'RIR', false)).toBe('4 a 6 reps');
@@ -228,8 +228,20 @@ describe('cómo se nombra', () => {
     expect(loRegistrado(filas[2]!, reloj)).toBe('67,5 kg × 6');
     expect(loRegistrado(fila(1, null, hecha(1, null, 1)), reloj)).toBe('1 rep');
     expect(loRegistrado(fila(1, null, hecha(1, null, null, { durationSeconds: 45 })), reloj)).toBe('45 s');
-    const c = carga(filas, 3);
-    expect(loQueViene(c, repeticionesALaVista({ fila: filas[3]!, filas, escrita: FILA_VACIA, antes: [] }))).toBe('67,5 kg × 4 a 6');
+  });
+  test('lo que pide el entrenador va dato por dato, y lo que no indicó se dice', () => {
+    const ver = (f: FilaDeLaTabla, conEsfuerzo = true) => loQueTePide(f, 'RIR', conEsfuerzo).map((d) => [d.rotulo, d.valor, d.unidad]);
+    expect(ver(fila(1, objetivo({ kg: 60, reps: [8, 10], rir: 2, descanso: 90 })))).toEqual([['Carga', '60', 'kg'], ['Reps', '8 a 10', null], ['RIR', '2', null], ['Descanso', '1:30', 'min']]);
+    expect(ver(fila(1, objetivo({ reps: [8, 10], rir: 2 })))).toEqual([['Carga', null, null], ['Reps', '8 a 10', null], ['RIR', '2', null]]);
+    expect(loQueTePideParaLeer(loQueTePide(fila(1, objetivo({ reps: 8 })), 'RIR', true))).toBe('Carga, sin indicar. Reps, 8. RIR, sin indicar');
+    // Donde no se anota el esfuerzo, no se nombra; una serie que sumó la persona no tiene pedido.
+    expect(ver(fila(1, objetivo({ kg: 20, reps: 12 }), null, 'WARM_UP'))).toEqual([['Carga', '20', 'kg'], ['Reps', '12', null]]);
+    expect(ver(fila(1, objetivo({ kg: 20, reps: 12 })), false)).toEqual([['Carga', '20', 'kg'], ['Reps', '12', null]]);
+    expect(ver(fila(4, null))).toEqual([]);
+    expect(loQuePideElPlan(fila(1, objetivo({ kg: 60, reps: [8, 10], rir: 2 })), 'RIR', true)).toBe('60 kg · 8 a 10 reps · RIR 2');
+  });
+  test('la unidad con su base, en pocas palabras', () => {
+    expect([conSuBase('kg', 'por mancuerna o implemento'), conSuBase('reps', 'por lado; no se duplican'), conSuBase('kg', null)]).toEqual(['kg por mancuerna', 'reps por lado', 'kg']);
   });
   test('una serie por tiempo es la planificada sin repeticiones ni carga', () => {
     expect(vaPorTiempo(fila(1, objetivo()))).toBe(true);

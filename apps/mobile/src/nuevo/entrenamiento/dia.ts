@@ -167,6 +167,17 @@ export function arcoConAire(a: Arco, R: number, conMarca: boolean): Arco {
   return { desde: a.desde + antes, hasta: a.hasta - Math.min(vueltas(7), largo * 0.35) };
 }
 
+// ─── La carga que pide el plan ──────────────────────────────────────────────────────────────────
+
+/** La carga de las series que cuentan: «60 kg», o de la menor a la mayor si cambia: «60 a 62,5 kg». `null`, si no la indicó o si mezcla unidades. */
+export function cargaQuePideElPlan(p: { readonly sets: readonly { readonly setKind?: string; readonly target: { readonly suggestedLoad: { readonly value: number; readonly unit: string } | null } }[] }): string | null {
+  const cargas = p.sets.filter((s) => s.setKind !== 'WARM_UP').flatMap((s) => s.target.suggestedLoad ?? []);
+  const unidad = cargas[0]?.unit;
+  if (unidad === undefined || cargas.some((c) => c.unit !== unidad)) return null;
+  const [menor, mayor] = [Math.min(...cargas.map((c) => c.value)), Math.max(...cargas.map((c) => c.value))];
+  return `${menor === mayor ? numero(menor) : `${numero(menor)} a ${numero(mayor)}`} ${unidad}`;
+}
+
 // ─── La última vez ───────────────────────────────────────────────────────────────────────────────
 
 /** Lo mínimo de una sesión registrada para decir qué se hizo la última vez con un ejercicio. */

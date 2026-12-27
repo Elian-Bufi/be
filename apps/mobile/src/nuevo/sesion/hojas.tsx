@@ -2,6 +2,7 @@
  * Las hojas de la sesión: lo que se abre desde sus cuatro herramientas y las preguntas cortas. La lógica es la de siempre;
  * acá está solo el dibujo.
  *
+ * - **La vez pasada**: lo registrado la última vez, serie por serie. **Más**: cambiar el ejercicio, la rutina, el descanso y los tiempos.
  * - **Series**: todas las del ejercicio, para ir a una, corregirla o deshacerla, y lo que no se usa en cada serie.
  * - **Rutina**: la sesión entera, con el avance de cada ejercicio y sus bloques.
  * - **Técnica**: la foto grande, los músculos, los consejos y lo que dejó escrito el profesional.
@@ -13,6 +14,7 @@ import { Pressable, View } from 'react-native';
 import { AVISOS_SEGUN_DONDE } from '../../avisos-segun-donde';
 import { partesParaMostrar } from '../../bloques-en-la-sesion';
 import { consejosDeTecnica } from '../../consejos-de-tecnica';
+import { lineaDeLaVezPasadaDelEjercicio } from '../../la-vez-pasada-en-la-sesion';
 import type { AccionesDeLaSesion, SesionParaDibujar } from '../../dibujo-de-la-sesion';
 import type { EstadoDelDialogoDeRepeticiones } from '../../dialogo-de-repeticiones';
 import { textosDelEsfuerzo } from '../../esfuerzo-en-la-app';
@@ -37,7 +39,7 @@ import { BARRAS, llevaDiscos, type LoQueCarga } from './barra';
 import { EstadoDelRegistro } from './envio';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
-import { filaEscritaDe, loQuePideElPlan, loRegistrado, nombreDeLaSerie, opcionesDelEsfuerzo, renglonesJuntos } from './serie';
+import { filaEscritaDe, loQuePideElPlan, loRegistrado, nombreDeLaSerie, opcionesDelEsfuerzo, renglonesJuntos, type SerieDeAntes } from './serie';
 
 import { elegirLaBarra, useBarra } from './usar-barra';
 
@@ -143,7 +145,7 @@ export function HojaDeLasSeries({ visible, alCerrar, s, mirada, alIrA, alEscribi
 
 /** Cómo se registra en esta versión: lo mismo que hace la de siempre, dicho con lo que se ve acá. */
 const AYUDA: readonly string[] = [
-  'Los números grandes son los que quedan registrados. Cambialos con − y +, o tocá el número para escribirlo.',
+  'Arriba está lo que te pide tu entrenador. Los números de abajo son los que quedan registrados: cambialos con − y +, o tocá el número para escribirlo.',
   'Si el plan da un rango, como «6 a 8», al terminar la serie te preguntamos cuántas hiciste.',
   'Tu profesional ve si la serie salió como el plan o si la cambiaste.',
   'Medir el tiempo de una serie es opcional.',
@@ -223,6 +225,53 @@ export function HojaDeLaRutina({ s, fotoDe, alCerrar }: { readonly s: SesionPara
         ),
       )}
       <Boton texto={T.finalizar} alTocar={s.hacer.terminar} />
+    </Hoja>
+  );
+}
+
+// ─── La vez pasada ──────────────────────────────────────────────────────────────────────────────
+
+/** Lo de la última vez va aparte y solo se abre a pedido: lo que guía es el plan (Elián, 2026-12-27). */
+export function HojaDeLaVezPasada({ visible, alCerrar, s, nombre, antes }: { readonly visible: boolean; readonly alCerrar: () => void; readonly s: SesionParaDibujar; readonly nombre: string; readonly antes: readonly SerieDeAntes[] }) {
+  const vez = lineaDeLaVezPasadaDelEjercicio(s.historia, { exerciseId: s.prescripcion.exerciseId, fechaDeLaSesion: s.fecha, hoy: s.hoy, sustituido: s.sustitucion.ejecutado !== null, notacion: s.notacion });
+  const renglones = vez?.renglones ?? antes.map((x) => `${x.tipo === 'WARM_UP' ? 'Calentamiento' : 'Serie'} ${numero(x.orden, 0)} · ${loDeAntes(x)}`);
+  return (
+    <Hoja visible={visible} titulo="La vez pasada" nota={vez ? `${nombre}, ${vez.encabezado.split(' · ')[1] ?? ''}` : nombre} alCerrar={alCerrar} textoDeCerrar="Cerrar la vez pasada">
+      {renglones.length > 0 ? (
+        <View>
+          {renglones.map((r) => (
+            <View key={r} style={estilos.renglonDeAntes}>
+              <Texto clase="lectura">{r}</Texto>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Texto clase="lectura" color="tenue">
+          {s.historia === null ? 'Todavía no pudimos leer tu historial.' : 'No lo registraste en los últimos 90 días.'}
+        </Texto>
+      )}
+    </Hoja>
+  );
+}
+
+const loDeAntes = (x: SerieDeAntes): string => {
+  const partes = [x.carga ? `${numero(x.carga.value)} ${x.carga.unit}` : null, x.repeticiones === null ? null : `${numero(x.repeticiones, 0)} reps`, x.segundos === null ? null : tiempoDeLaSerie(x.segundos)].filter((p): p is string => p !== null);
+  return partes.length > 0 ? partes.join(' × ') : 'sin dato';
+};
+
+// ─── Lo que se usa de vez en cuando ─────────────────────────────────────────────────────────────
+
+export function HojaDeMas({ visible, alCerrar, s, alVerQueSeMide }: { readonly visible: boolean; readonly alCerrar: () => void; readonly s: SesionParaDibujar; readonly alVerQueSeMide: () => void }) {
+  const despues = (hace: () => void) => () => {
+    alCerrar();
+    hace();
+  };
+  return (
+    <Hoja visible={visible} titulo="Más" alCerrar={alCerrar}>
+      <Boton texto="Cambiar el ejercicio" deshabilitado={!s.sePuedeSustituir} alTocar={despues(() => s.hacer.abrir({ tipo: 'sustituir', prescriptionId: s.prescripcion.prescriptionId }))} />
+      <Boton texto="Ver la rutina entera" alTocar={despues(() => s.hacer.abrir({ tipo: 'rutina' }))} />
+      {s.enVivo ? <Boton texto={TEXTOS_DEL_DESCANSO.ajustesDelDescanso} alTocar={despues(() => s.hacer.abrirAjustes(true))} /> : null}
+      {s.enVivo ? <Boton texto="Qué tiempos se guardan" alTocar={alVerQueSeMide} /> : null}
     </Hoja>
   );
 }
@@ -553,6 +602,7 @@ const estilos = estilosPorTema((C) => ({
   renglonDeSerie: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.minimo },
   textoDeSerie: { flexShrink: 1 },
   textos: { flex: 1, gap: 2 },
+  renglonDeAntes: { minHeight: TOQUE, justifyContent: 'center', borderTopWidth: 1, borderTopColor: C.linea, paddingVertical: 9 },
   apretado: { opacity: 0.7 },
   ayuda: { gap: ESPACIO.chico },
 

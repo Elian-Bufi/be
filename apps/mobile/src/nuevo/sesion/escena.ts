@@ -166,28 +166,21 @@ export function tramosDeLaSesion(ejercicios: readonly { readonly prescriptionId:
 }
 
 /**
- * Un teléfono bajo (de menos de 740 de alto). Ahí el esfuerzo, que se anota en cada serie, va antes que lo que ya se ve en
- * otro lado: el nombre del músculo (está encendido en la figura de al lado) y el tamaño de los números.
- */
-export const esBajo = (alto: number): boolean => alto < 740;
-
-/**
- * De qué tamaño va lo del panel según la ventana. En un teléfono bajo los números se achican y los músculos se dicen solo en
- * la figura, para que el esfuerzo se vea sin desplazar. En la computadora el panel está al lado de la escena, no debajo: ese
- * lugar no se disputa, y todo crece.
+ * De qué tamaño va lo del panel según la ventana. En el teléfono los músculos se dicen solo en la figura, para que lo que pide
+ * el entrenador y lo que se anota entren juntos. En la computadora el panel está al lado de la escena, no debajo: ese
+ * lugar no se disputa, y todo crece. En una ventana baja se achica para que entre hasta el esfuerzo.
  */
 export function tamanosDelPanel({ ancho, alto }: { readonly ancho: number; readonly alto: number }): {
   readonly nombre: 'seccion' | 'pantalla' | 'frase';
-  readonly numero: number | undefined;
+  readonly numero: number;
   readonly reloj: number;
   readonly sinLosMusculos: boolean;
 } {
   if (esCompu(ancho)) {
     const alta = alto >= 800;
-    return { nombre: alta ? 'frase' : 'pantalla', numero: alta ? 88 : 76, reloj: 88, sinLosMusculos: false };
+    return alta ? { nombre: 'frase', numero: 64, reloj: 88, sinLosMusculos: false } : { nombre: 'seccion', numero: 40, reloj: 64, sinLosMusculos: true };
   }
-  const bajo = esBajo(alto);
-  return { nombre: 'seccion', numero: bajo ? 52 : undefined, reloj: 64, sinLosMusculos: bajo };
+  return { nombre: 'seccion', numero: 38, reloj: 64, sinLosMusculos: true };
 }
 
 /** Cuánto se juntan los números grandes, respecto del tamaño de la letra. */
@@ -205,10 +198,10 @@ const cuerposDe = (texto: string): number => [...texto].reduce((suma, c) => suma
 export const anchoDelNumero = (texto: string, letra: number): number => cuerposDe(texto) * letra;
 
 /** El tamaño de un número grande según lo que ocupa: «6 a 8» y «127,5» entran en su mitad de pantalla sin cortarse. */
-export function letraDelNumero(texto: string, ancho: number, maximo = 68): number {
+export function letraDelNumero(texto: string, ancho: number, maximo = 68, minimo = 26): number {
   const cuerpos = cuerposDe(texto);
   if (cuerpos === 0 || ancho <= 0) return maximo;
-  return Math.max(26, Math.min(maximo, Math.floor(ancho / cuerpos)));
+  return Math.max(minimo, Math.min(maximo, Math.floor(ancho / cuerpos)));
 }
 
 /** «3», «2 y 3», «1, 2 y 4». */

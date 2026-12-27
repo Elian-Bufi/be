@@ -115,11 +115,11 @@ test('el cierre dice cuánto se registró de cada ejercicio, sin contar ceros', 
   expect(cuentaDelCierre({ registradas: 0, planificadas: 3, sinRegistrar: [1, 2, 3], escritas: [2] })).toBe('Sin registrar · 1 escrita sin marcar');
 });
 
-test('el panel: en el teléfono, lo de siempre; en la computadora crece, y una ventana baja no la vuelve un teléfono bajo', () => {
-  expect(tamanosDelPanel({ ancho: 412, alto: 915 })).toEqual({ nombre: 'seccion', numero: undefined, reloj: 64, sinLosMusculos: false });
-  expect(tamanosDelPanel({ ancho: 375, alto: 700 })).toEqual({ nombre: 'seccion', numero: 52, reloj: 64, sinLosMusculos: true });
-  expect(tamanosDelPanel({ ancho: 1480, alto: 665 })).toEqual({ nombre: 'pantalla', numero: 76, reloj: 88, sinLosMusculos: false });
-  expect(tamanosDelPanel({ ancho: 1920, alto: 1080 })).toMatchObject({ nombre: 'frase', numero: 88 });
+test('el panel: en el teléfono, compacto; en la computadora crece, también en una ventana baja', () => {
+  expect(tamanosDelPanel({ ancho: 412, alto: 915 })).toEqual({ nombre: 'seccion', numero: 38, reloj: 64, sinLosMusculos: true });
+  expect(tamanosDelPanel({ ancho: 375, alto: 700 })).toEqual({ nombre: 'seccion', numero: 38, reloj: 64, sinLosMusculos: true });
+  expect(tamanosDelPanel({ ancho: 1480, alto: 665 })).toEqual({ nombre: 'seccion', numero: 40, reloj: 64, sinLosMusculos: true });
+  expect(tamanosDelPanel({ ancho: 1920, alto: 1080 })).toMatchObject({ nombre: 'frase', numero: 64 });
 });
 
 test('el aro deja lugar para su marca de arriba, en cualquier ventana', () => {

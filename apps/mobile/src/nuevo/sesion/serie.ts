@@ -3,8 +3,8 @@
  * lo que queda registrado**. De dónde sale cada número:
  *
  * - **La carga:** lo escrito; si no, lo que la persona viene usando hoy en este ejercicio, cuando lo cambió y a las dos series
- *   les tocaba lo mismo (el plan decía 70 y se hizo con 65: la próxima ofrece 65); si no, la del plan; y si el plan no la
- *   dice, la de la vez pasada en esa misma serie. Lo que no sale del plan se escribe en la fila al registrar, porque la
+ *   les tocaba lo mismo (el plan decía 70 y se hizo con 65: la próxima ofrece 65); si no, la del plan. Si el plan no la dice,
+ *   no hay número: la de la vez pasada se ofrece aparte. Lo que no sale del plan se escribe en la fila al registrar, porque la
  *   persona lo vio y lo aceptó: queda como dicho por ella, nunca como del plan.
  * - **Las repeticiones:** lo escrito o las del plan. Un rango se muestra como rango («6 a 8») y **nunca se convierte solo en un
  *   número** (DL-231): el primer + da el mayor, el primer − el menor, y registrar sin tocar pregunta cuántas fueron.
@@ -84,7 +84,7 @@ const laMismaDeAntes = (antes: readonly SerieDeAntes[], filas: readonly FilaDeLa
 // ─── La carga ───────────────────────────────────────────────────────────────────────────────────
 
 /** De dónde sale el número que se ve. `sesion`: lo que viene usando hoy. */
-export type DeDonde = 'escrito' | 'plan' | 'sesion' | 'vez-pasada' | 'nada';
+export type DeDonde = 'escrito' | 'plan' | 'sesion' | 'nada';
 
 export interface CargaALaVista {
   /** Lo que se ve: «67,5», o «—». */
@@ -92,8 +92,8 @@ export interface CargaALaVista {
   readonly valor: number | null;
   readonly unidad: Unidad;
   readonly deDonde: DeDonde;
-  /** La línea chica de abajo: contra qué se lee ese número. `null`, nada que decir. */
-  readonly nota: string | null;
+  /** Sin carga en el plan ni elegida hoy: la de la vez pasada en esa misma serie, para ofrecerla. Nunca se pone sola. */
+  readonly deAntes: number | null;
 }
 
 export const SIN_DATO = '—';
@@ -102,47 +102,35 @@ export const SIN_DATO = '—';
 const LIBRAS_POR_KILO = 2.2046226218;
 const enLaUnidad = (c: Carga, unidad: Unidad): number => (c.unit === unidad ? c.value : unidad === 'lb' ? c.value * LIBRAS_POR_KILO : c.value / LIBRAS_POR_KILO);
 
-const conSuUnidad = (c: Carga, unidad: Unidad): string => (c.unit === unidad ? numero(c.value) : `${numero(c.value)} ${c.unit}`);
-
 export function cargaALaVista({ fila, filas, escrita, antes, unidad }: { readonly fila: FilaDeLaTabla; readonly filas: readonly FilaDeLaTabla[]; readonly escrita: FilaEscrita; readonly antes: readonly SerieDeAntes[]; readonly unidad: Unidad }): CargaALaVista {
   const delPlan = (f: FilaDeLaTabla): Carga | null => valoresDelPlan(f.objetivo).carga ?? null;
-  const deAntes = (f: FilaDeLaTabla): Carga | null => laMismaDeAntes(antes, filas, f)?.carga ?? null;
   const plan = delPlan(fila);
-  const vezPasada = deAntes(fila);
-  const enElPlan = plan ? `en el plan, ${conSuUnidad(plan, unidad)}` : null;
-  const laVezPasada = vezPasada ? `la vez pasada, ${conSuUnidad(vezPasada, unidad)}` : null;
+  const vezPasada = laMismaDeAntes(antes, filas, fila)?.carga ?? null;
 
   const texto = escrita.carga.trim();
   if (texto !== '') {
-    const valor = leerNumero(texto);
-    const comoElPlan = plan !== null && valor !== null && mismaCarga(plan, { value: valor, unit: unidad });
-    return { texto, valor, unidad, deDonde: 'escrito', nota: comoElPlan ? (laVezPasada ?? 'como el plan') : (enElPlan ?? laVezPasada) };
+    return { texto, valor: leerNumero(texto), unidad, deDonde: 'escrito', deAntes: null };
   }
 
   // Lo que viene usando hoy: la última serie registrada antes que esta, del mismo tipo, si cambió lo que se le ofrecía y a
   // esta le tocaba lo mismo. En una pirámide (60, 70, 80) cada serie tiene lo suyo: no se arrastra nada.
-  const base = plan ?? (vezPasada?.unit === unidad ? vezPasada : null);
   const previas = filas.filter((f) => f.tipo === fila.tipo && f.setIndex < fila.setIndex && f.registrada !== null);
   const previa = previas[previas.length - 1];
   const usada = previa?.registrada?.load ?? null;
   if (previa && usada && usada.unit === unidad) {
-    const antesDeLaPrevia = deAntes(previa);
-    const baseDeLaPrevia = delPlan(previa) ?? (antesDeLaPrevia?.unit === unidad ? antesDeLaPrevia : null);
-    const laCambio = !mismaCarga(baseDeLaPrevia, usada);
-    if (laCambio && (base === null || mismaCarga(base, baseDeLaPrevia))) {
-      return { texto: numero(usada.value), valor: usada.value, unidad, deDonde: 'sesion', nota: enElPlan ?? (vezPasada && !mismaCarga(vezPasada, usada) ? laVezPasada : 'igual que la anterior') };
-    }
+    const planDeLaPrevia = delPlan(previa);
+    if (!mismaCarga(planDeLaPrevia, usada) && (plan === null || mismaCarga(plan, planDeLaPrevia))) return { texto: numero(usada.value), valor: usada.value, unidad, deDonde: 'sesion', deAntes: null };
   }
-  if (plan) return { texto: numero(plan.value), valor: plan.value, unidad: plan.unit, deDonde: 'plan', nota: laVezPasada ?? 'como el plan' };
-  if (vezPasada && vezPasada.unit === unidad) return { texto: numero(vezPasada.value), valor: vezPasada.value, unidad, deDonde: 'vez-pasada', nota: 'como la vez pasada' };
-  return { texto: SIN_DATO, valor: null, unidad, deDonde: 'nada', nota: laVezPasada ?? 'sin carga indicada' };
+  if (plan) return { texto: numero(plan.value), valor: plan.value, unidad: plan.unit, deDonde: 'plan', deAntes: null };
+  // El plan no la dice: no se pone sola la de la vez pasada, porque parecería indicada. Se ofrece aparte, para usarla con un toque.
+  return { texto: SIN_DATO, valor: null, unidad, deDonde: 'nada', deAntes: vezPasada && vezPasada.unit === unidad ? vezPasada.value : null };
 }
 
 /**
  * Lo que hay que escribir en la fila antes de registrarla, o `null`: solo si la carga que se ve no está escrita ni es la del
  * plan. Las repeticiones y el RIR que faltan los completa la regla de siempre.
  */
-export const cargaPorEscribir = (c: CargaALaVista): string | null => ((c.deDonde === 'sesion' || c.deDonde === 'vez-pasada') && c.valor !== null ? numero(c.valor) : null);
+export const cargaPorEscribir = (c: CargaALaVista): string | null => (c.deDonde === 'sesion' && c.valor !== null ? numero(c.valor) : null);
 
 // ─── Las repeticiones ───────────────────────────────────────────────────────────────────────────
 
@@ -151,7 +139,6 @@ export interface RepeticionesALaVista {
   readonly texto: string;
   readonly valor: number | null;
   readonly rango: { readonly min: number; readonly max: number } | null;
-  readonly nota: string | null;
 }
 
 const rangoDe = (objetivo: ObjetivoDeSerie | null): { readonly min: number; readonly max: number } | null => {
@@ -159,21 +146,20 @@ const rangoDe = (objetivo: ObjetivoDeSerie | null): { readonly min: number; read
   return r && 'min' in r ? { min: r.min, max: r.max } : null;
 };
 
-export function repeticionesALaVista({ fila, filas, escrita, antes }: { readonly fila: FilaDeLaTabla; readonly filas: readonly FilaDeLaTabla[]; readonly escrita: FilaEscrita; readonly antes: readonly SerieDeAntes[] }): RepeticionesALaVista {
+export function repeticionesALaVista({ fila, escrita }: { readonly fila: FilaDeLaTabla; readonly escrita: FilaEscrita }): RepeticionesALaVista {
   const plan = valoresDelPlan(fila.objetivo).repeticiones;
   const rango = rangoDe(fila.objetivo);
-  const vezPasada = laMismaDeAntes(antes, filas, fila)?.repeticiones ?? null;
-  const laVezPasada = vezPasada === null ? null : `la vez pasada, ${numero(vezPasada, 0)}`;
   const texto = escrita.repeticiones.trim();
   if (texto !== '') {
-    const valor = leerNumero(texto);
-    const nota = rango ? `en el plan, ${numero(rango.min, 0)} a ${numero(rango.max, 0)}` : plan !== null ? (valor === plan ? (laVezPasada ?? 'como el plan') : `en el plan, ${numero(plan, 0)}`) : laVezPasada;
-    return { texto, valor, rango: null, nota };
+    return { texto, valor: leerNumero(texto), rango: null };
   }
-  if (rango) return { texto: `${numero(rango.min, 0)} a ${numero(rango.max, 0)}`, valor: null, rango, nota: laVezPasada ?? 'como el plan' };
-  if (plan !== null) return { texto: numero(plan, 0), valor: plan, rango: null, nota: laVezPasada ?? 'como el plan' };
-  return { texto: SIN_DATO, valor: null, rango: null, nota: laVezPasada ?? 'sin repeticiones indicadas' };
+  if (rango) return { texto: `${numero(rango.min, 0)} a ${numero(rango.max, 0)}`, valor: null, rango };
+  if (plan !== null) return { texto: numero(plan, 0), valor: plan, rango: null };
+  return { texto: SIN_DATO, valor: null, rango: null };
 }
+
+/** «kg por mancuerna», «reps por lado»: la unidad con su base, en pocas palabras. */
+export const conSuBase = (unidad: string, base: string | null): string => [unidad, base?.split(/;| o /)[0]?.toLowerCase() ?? null].filter(Boolean).join(' ');
 
 // ─── Los pasos de − y + ─────────────────────────────────────────────────────────────────────────
 
@@ -205,6 +191,8 @@ const LA_BARRA: Readonly<Record<Unidad, number>> = { kg: 20, lb: 45 };
 export function moverLaCarga(c: CargaALaVista, hacia: -1 | 1, unidad: Unidad, conQue: ConQue): string | null {
   if (c.valor === null) {
     if (hacia < 0 || (c.texto !== SIN_DATO && c.texto !== '')) return null;
+    // Igual que las repeticiones: sin nada indicado, el primer toque trae lo último que se hizo.
+    if (c.deAntes !== null) return numero(c.deAntes);
     return numero(conQue === 'barra' ? LA_BARRA[unidad] : pasoDeLaCarga(0, unidad, conQue));
   }
   const convertida = c.unidad !== unidad;
@@ -297,12 +285,56 @@ export function nombreDeLaSerie(filas: readonly FilaDeLaTabla[], fila: FilaDeLaT
   return fila.planificada ? `Serie ${numero(orden, 0)} de ${numero(delPlan, 0)}` : `Serie ${numero(orden, 0)}, sin planificar`;
 }
 
-/** Lo que pide el plan para esa serie: «4 a 6 reps · RIR 2», o `null` si no dice nada. */
+/** Lo que pide el plan para esa serie, en un renglón: «60 kg · 4 a 6 reps · RIR 2», o `null` si no dice nada. */
 export function loQuePideElPlan(fila: FilaDeLaTabla, notacion: NotacionDelEsfuerzo, conEsfuerzo: boolean): string | null {
   const esfuerzo = conEsfuerzo && fila.tipo !== 'WARM_UP' ? esfuerzoParaMostrar(fila.objetivo?.rir ?? null, notacion) : null;
-  const partes = [repeticionesDelPlan(fila.objetivo), esfuerzo === null ? null : `${rotuloDelEsfuerzo(notacion)} ${esfuerzo}`].filter((x): x is string => x !== null);
+  const plan = valoresDelPlan(fila.objetivo).carga;
+  const carga = plan ? `${numero(plan.value)} ${plan.unit}` : null;
+  const cuanto = repeticionesDelPlan(fila.objetivo);
+  const partes = [...(segundosQuePideElPlan(fila.objetivo) === null ? [carga, cuanto] : [cuanto, carga]), esfuerzo === null ? null : `${rotuloDelEsfuerzo(notacion)} ${esfuerzo}`].filter((x): x is string => x !== null);
   return partes.length === 0 ? null : partes.join(' · ');
 }
+
+/** Un dato de lo que pide el entrenador. `valor` en `null`: no lo indicó, y se dice. */
+export interface DatoDelPlan {
+  readonly que: 'carga' | 'repeticiones' | 'tiempo' | 'esfuerzo' | 'descanso';
+  readonly rotulo: string;
+  readonly valor: string | null;
+  readonly unidad: string | null;
+}
+
+/** «1:15 min» → el número, grande, y su unidad, chica. */
+const enDos = (segundos: number | null): Pick<DatoDelPlan, 'valor' | 'unidad'> => {
+  const [valor = null, unidad = null] = segundos === null ? [] : tiempoDeLaSerie(segundos).split(' ');
+  return { valor, unidad };
+};
+
+/**
+ * Lo que pide el entrenador para esa serie, dato por dato, que es lo primero que se lee: la carga, cuántas repeticiones (o
+ * cuánto tiempo), el esfuerzo y el descanso. Lo que falta se dice «sin indicar» y nunca se completa con la vez pasada. El
+ * descanso va solo si está indicado; el esfuerzo, solo donde se anota. Una serie que sumó la persona no tiene pedido.
+ */
+export function loQueTePide(fila: FilaDeLaTabla, notacion: NotacionDelEsfuerzo, conEsfuerzo: boolean): readonly DatoDelPlan[] {
+  if (!fila.planificada) return [];
+  const { carga } = valoresDelPlan(fila.objetivo);
+  const segundos = segundosQuePideElPlan(fila.objetivo);
+  const reps = soloRepeticiones(fila.objetivo?.repetitions);
+  const descanso = fila.objetivo?.restSeconds ?? null;
+  const porTiempo = vaPorTiempo(fila);
+  const esfuerzo = esfuerzoParaMostrar(fila.objetivo?.rir ?? null, notacion);
+  const laCarga: DatoDelPlan = { que: 'carga', rotulo: 'Carga', valor: carga ? numero(carga.value) : null, unidad: carga?.unit ?? null };
+  return [
+    ...(porTiempo && !carga ? [] : [laCarga]),
+    porTiempo
+      ? { que: 'tiempo', rotulo: 'Tiempo', ...enDos(segundos) }
+      : { que: 'repeticiones', rotulo: 'Reps', valor: !reps ? null : 'value' in reps ? numero(reps.value, 0) : `${numero(reps.min, 0)} a ${numero(reps.max, 0)}`, unidad: null },
+    ...(conEsfuerzo && fila.tipo !== 'WARM_UP' && !(porTiempo && esfuerzo === null) ? [{ que: 'esfuerzo', rotulo: rotuloDelEsfuerzo(notacion), valor: esfuerzo, unidad: null } as const] : []),
+    ...(descanso !== null && descanso > 0 ? [{ que: 'descanso', rotulo: 'Descanso', ...enDos(descanso) } as const] : []),
+  ];
+}
+
+/** Lo mismo, de corrido, para el lector de pantalla: «Carga, sin indicar. Reps, 8 a 10. RIR, 2.» */
+export const loQueTePideParaLeer = (datos: readonly DatoDelPlan[]): string => datos.map((d) => `${d.rotulo}, ${d.valor === null ? 'sin indicar' : [d.valor, d.unidad].filter(Boolean).join(' ')}`).join('. ');
 
 /** «Serie 3 hecha», «Calentamiento hecho»: lo que dice el botón principal. */
 export function textoDeHecha(filas: readonly FilaDeLaTabla[], fila: FilaDeLaTabla): string {
@@ -321,26 +353,11 @@ export function loRegistrado(fila: FilaDeLaTabla, textoDelTiempo: (s: number) =>
   return s.durationSeconds ? textoDelTiempo(s.durationSeconds) : 'sin dato';
 }
 
-/** Lo que viene en una serie sin registrar, corto: «67,5 kg × 6 a 8». `null` si no hay nada para decir. */
-export function loQueViene(c: CargaALaVista, r: RepeticionesALaVista): string | null {
-  const carga = c.valor === null ? null : `${c.texto} ${c.unidad}`;
-  const reps = r.texto === SIN_DATO ? null : r.texto;
-  if (carga && reps) return `${carga} × ${reps}`;
-  return carga ?? (reps ? `${reps} reps` : null);
-}
-
 /**
  * Una serie que se hace por tiempo (una plancha): el plan pide unos segundos (DL-263), o no trae repeticiones ni carga. Ahí manda
  * el reloj, y si la persona prefiere contar repeticiones, lo cambia.
  */
 export const vaPorTiempo = (fila: FilaDeLaTabla): boolean => fila.planificada && (segundosQuePideElPlan(fila.objetivo) !== null || sinNumerosEnElPlan(fila.objetivo));
-
-/** Lo que viene en una serie por tiempo: «40 s», o «40 s · 20 kg» si además lleva carga. `null` si el plan no dice cuánto. */
-export function elTiempoQueViene(fila: FilaDeLaTabla, c: Pick<CargaALaVista, 'valor' | 'texto' | 'unidad'> | null): string | null {
-  const segundos = segundosQuePideElPlan(fila.objetivo);
-  if (segundos === null) return null;
-  return c === null || c.valor === null ? tiempoDeLaSerie(segundos) : `${tiempoDeLaSerie(segundos)} · ${c.texto} ${c.unidad}`;
-}
 
 export const filaEscritaDe = (escritas: ReadonlyMap<number, FilaEscrita>, setIndex: number): FilaEscrita => escritas.get(setIndex) ?? FILA_VACIA;
 
