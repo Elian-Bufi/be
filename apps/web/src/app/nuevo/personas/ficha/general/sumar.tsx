@@ -11,7 +11,7 @@ import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import type { Area } from '../../lectura';
 import { useFicha } from '../usar-ficha';
-import type { Cursor } from './banda';
+import { SIN_TRAMO, type Cursor } from './banda';
 import { ejerciciosDe, enEsasFechas, conSuEjercicio, elDeSiempre } from './entrenamiento';
 import { claveDe, type Muestra, type Rango } from './mirada';
 import { Partitura } from './partitura';
@@ -71,7 +71,7 @@ export function VentanaDeSumar({
 
   const [pasando, setPasando] = useState<string | null>(null);
   const [fijo, setFijo] = useState<string | null>(null);
-  const cursor = useMemo((): Cursor => ({ dia: pasando ?? fijo, fijo, pasar: setPasando, fijar: setFijo }), [pasando, fijo]);
+  const cursor = useMemo((): Cursor => ({ dia: pasando ?? fijo, lee: pasando ?? fijo, fijo, pasar: setPasando, fijar: setFijo, ...SIN_TRAMO }), [pasando, fijo]);
   const laBanda = useMemo(() => (muestra ? [muestra] : []), [muestra]);
   const yaEsta = muestra !== null && puestas.some((b) => claveDe(b) === claveDe(muestra));
   const muchos = Date.parse(rango.hasta) - Date.parse(rango.desde) > MUCHOS_DIAS * 86_400_000;

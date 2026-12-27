@@ -11,6 +11,8 @@ import { diasEntreFechas, fechaCivil } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { textoDelPorQue } from '../../../datos/usar-estante';
+import { useVistas } from '../../../datos/vistas';
+import { useBorradoresSinGuardar } from '../../../datos/borradores-de-revisiones';
 import { Falla } from '../../../piezas/falla';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { AREA, type Area } from '../../lectura';
@@ -19,18 +21,24 @@ import { hrefDelDia, hrefDeLaToma } from '../rutas';
 import { useFicha, type FichaAbierta } from '../usar-ficha';
 import './banda.css';
 import './general.css';
-import type { Cursor } from './banda';
+import { SIN_TRAMO, type Cursor } from './banda';
 import { CuandoSeVe, EnTresColumnas, LoQueCarga, LoQueConto, LoQueEstaAbierto, LoQueMasSeMovio, LoUltimo, QueTrabaja, RepartoDeLasCalorias, TusNotas } from './debajo';
+import { ComoSeLee } from './como-se-lee';
 import { ElCuerpo } from './el-cuerpo';
-import { enEsasFechas, realizada } from './entrenamiento';
+import { sumaDePliegues } from './antropometria';
+import { ElTramo, VentanaDeLlevar } from './el-tramo';
+import { ejerciciosDe, elDeSiempre, enEsasFechas, realizada } from './entrenamiento';
 import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
+import { LaVista } from './la-vista';
 import { Mando, type DeEseDia } from './mando';
 import type { Lugar } from './lugar';
-import { bandasQueSeVen, conOtraMuestra, conUnaMas, dondeSeSuma, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, leerMirada, movida, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar, type Llevar, type Mirada, type Muestra } from './mirada';
+import { bandasQueSeVen, conOtraMuestra, conUnaMas, dondeSeSuma, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar, type Llevar, type Mirada, type Muestra, type Rango } from './mirada';
 import { resumenDe } from './nutricion';
 import { Partitura, type CambiarLasBandas } from './partitura';
 import { VentanaDeSumar } from './sumar';
+import { adentroDe, enQueUnidad, entreDos, loQueSePuedeLlevar } from './tramo';
 import { useLosDatos, type LosDatos } from './usar-datos';
+import { bandasDe } from './vistas';
 
 const COMO: EnLaDireccion<Mirada> = { parametro: 'dia', leer: leerMirada, href: (m) => hrefDeLaMirada(m) };
 
@@ -66,22 +74,80 @@ function RecienEmpieza() {
 const alVerse = (parte: ReactNode) => <CuandoSeVe>{parte}</CuandoSeVe>;
 function ConLoQueHay() {
   const ficha = useFicha();
-  const { areas, hoy, id, zona, tablero, persona, avisar } = ficha;
+  const { areas, hoy, id, zona, tablero, persona, avisar, token, sesionPerdida } = ficha;
   const { filtros: mirada, filtrar } = useEnLaDireccion(COMO, useSearchParams());
   const periodo = useMemo(() => elQueSeVe(mirada.periodo, hoy), [mirada.periodo, hoy]);
   const rango = useMemo(() => rangoDe(periodo, hoy), [periodo, hoy]);
-  const bandas = useMemo(() => bandasQueSeVen(mirada.bandas, areas), [mirada.bandas, areas]);
+  const vistas = useVistas(useMemo(() => ({ token, id, sesionPerdida }), [token, id, sesionPerdida]));
+  /** Sus ejercicios, del que más hace al que menos: una vista puede pedir «el segundo». */
+  const [suyos, setSuyos] = useState<readonly string[]>([]);
+  const { deEntrada, sinSaberCuales } = useMemo(() => {
+    const { eleccion, guardadas } = vistas;
+    const laSuya = eleccion && guardadas.tipo === 'lista' ? guardadas.valor.find((v) => v.setId === eleccion.set.setId) : undefined;
+    const suyas = laSuya ? bandasDe(laSuya.content, suyos).bandas.filter((m) => areas.includes(m.area)) : [];
+    return { deEntrada: suyas.length > 0 ? suyas : lasDeSiempre(areas), sinSaberCuales: eleccion === undefined || (eleccion !== null && guardadas.tipo === 'cargando') };
+  }, [vistas, suyos, areas]);
+  const bandas = useMemo(() => bandasQueSeVen(mirada.bandas, areas, deEntrada), [mirada.bandas, areas, deEntrada]);
   /** `undefined`, la ventana de sumar está cerrada; `null`, abierta y sin elegir todavía. */
   const [sumando, setSumando] = useState<Muestra | null | undefined>(undefined);
   const datos = useLosDatos(rango, useMemo(() => (sumando ? [...bandas, sumando] : bandas), [bandas, sumando]));
+  useEffect(() => {
+    const ids = ejerciciosDe(datos.sesiones).map((e) => e.id);
+    setSuyos((antes) => (antes.join() === ids.join() ? antes : ids));
+  }, [datos.sesiones]);
   const [pasando, setPasando] = useState<string | null>(null);
   const fijo = mirada.dia && mirada.dia >= rango.desde && mirada.dia <= rango.hasta ? mirada.dia : null;
-  const fijar = useCallback((dia: string | null) => filtrar((f) => ({ ...f, dia })), [filtrar]);
-  const cursor = useMemo((): Cursor => ({ dia: pasando ?? fijo, fijo, pasar: setPasando, fijar }), [pasando, fijo, fijar]);
+  const [marcado, setMarcado] = useState<{ readonly dias: Rango; readonly listo: boolean; readonly lugar: number } | null>(null);
+  /** Un día elegido, mientras falta el otro. */
+  const [desdeEse, setDesdeEse] = useState<string | null>(null);
+  const [llevando, setLlevando] = useState(false);
+  const [leyendo, setLeyendo] = useState(false);
+  useBorradoresSinGuardar(id);
+  const soltarElTramo = useCallback(() => {
+    setMarcado(null);
+    setDesdeEse(null);
+  }, []);
+  const fijar = useCallback(
+    (dia: string | null) => {
+      soltarElTramo();
+      filtrar((f) => (f.dia === dia ? f : { ...f, dia }));
+    },
+    [filtrar, soltarElTramo],
+  );
+  const marcar = useCallback(
+    (dias: Rango | null, listo: boolean, lugar = 0) => {
+      setPasando(null);
+      if (listo) setDesdeEse(null);
+      setMarcado(dias && { dias, listo, lugar });
+      if (dias && listo && fijo) filtrar((f) => ({ ...f, dia: null }));
+    },
+    [filtrar, fijo],
+  );
+  // Con otras fechas, un tramo que ya no se ve entero no se dice.
+  const elMarcado = marcado && adentroDe(marcado.dias, rango) ? marcado : null;
+  const esperaElOtro = desdeEse !== null && desdeEse >= rango.desde && desdeEse <= rango.hasta ? desdeEse : null;
+  const cursor = useMemo((): Cursor => {
+    const dia = pasando ?? fijo;
+    if (esperaElOtro) return { dia, lee: null, fijo, pasar: setPasando, fijar, tramo: entreDos(esperaElOtro, pasando ?? esperaElOtro), desde: esperaElOtro, marcar };
+    if (elMarcado) return { dia: pasando, lee: elMarcado.listo ? pasando : null, fijo, pasar: setPasando, fijar, tramo: elMarcado.dias, desde: null, marcar };
+    return { ...SIN_TRAMO, dia, lee: dia, fijo, pasar: setPasando, fijar, marcar };
+  }, [pasando, fijo, fijar, esperaElOtro, elMarcado, marcar]);
+  const paraLlevar = useMemo(() => {
+    if (!llevando || !elMarcado) return null;
+    const { sesiones, tomas } = datos;
+    const suyosHoy = ejerciciosDe(sesiones);
+    const enEstas = ejerciciosDe(enEsasFechas(sesiones, rango));
+    const nombres = new Map(suyosHoy.map((e) => [e.id, e.nombre]));
+    return loQueSePuedeLlevar(bandas, elMarcado.lugar, { elDeSiempre: elDeSiempre(sesiones, enEstas, hoy), unidadDe: (e) => enQueUnidad(sesiones, e), comoSeLlama: (e) => nombres.get(e) ?? null, pliegues: sumaDePliegues(tomas) });
+  }, [llevando, elMarcado, datos, bandas, rango, hoy]);
+  const verSoloEso = (dias: Rango): void => {
+    soltarElTramo();
+    filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', ...dias }, dia: null }));
+  };
 
   const proximas = useMemo(() => proximasDe(ficha), [ficha]);
   const etapas = useMemo(() => etapasDe(hoy, elPrimerDia(hoy), datos.planes, datos.revisiones), [hoy, datos.planes, datos.revisiones]);
-  const conLasBandas = useCallback((cambio: (ahora: readonly Muestra[]) => readonly Muestra[]) => filtrar((f) => ({ ...f, bandas: paraLaDireccion(cambio(bandasQueSeVen(f.bandas, areas)), areas) })), [filtrar, areas]);
+  const conLasBandas = useCallback((cambio: (ahora: readonly Muestra[]) => readonly Muestra[]) => filtrar((f) => ({ ...f, bandas: paraLaDireccion(cambio(bandasQueSeVen(f.bandas, areas, deEntrada)), areas, deEntrada) })), [filtrar, areas, deEntrada]);
   /** Tocar un músculo o una medida: la banda de su área pasa a mostrarlo. */
   const llevar = useCallback<Llevar>((otra, de) => conLasBandas((ahora) => enLaBandaDelArea(ahora, otra, de)), [conLasBandas]);
   const elegir = useCallback((lugar: number, otra: Muestra) => conLasBandas((ahora) => conOtraMuestra(ahora, lugar, otra)), [conLasBandas]);
@@ -108,6 +174,7 @@ function ConLoQueHay() {
         avisar({ texto: `Se quitó una banda de ${AREA[bandas[lugar]!.area].nombre}.`, accion: { texto: 'Deshacer', alTocar: () => conLasBandas(() => bandas) } });
       },
       sumar: () => setSumando(null),
+      leer: () => setLeyendo(true),
     }),
     [conLasBandas, avisar, bandas],
   );
@@ -140,8 +207,13 @@ function ConLoQueHay() {
       {persona.pendientes === null ? <Falla texto="No se pudo leer lo que está pendiente con esta persona: puede haber algo que acá no se ve." reintentar={ficha.releer} /> : null}
       <div className="be-general__arriba" data-con-costado={conCuerpo || reparto ? '' : undefined}>
         <section ref={linea} className="be-general__linea" aria-label="Cómo viene">
-          <Mando periodo={periodo} rango={rango} etapas={etapas} dia={fijo} deEseDia={deEseDia} alElegir={(p) => filtrar((f) => ({ ...f, periodo: p, dia: null }))} soltar={() => fijar(null)} />
-          <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} alElegir={elegir} verDesde={verDesde} cambiar={cambiar} />
+          <Mando periodo={periodo} rango={rango} etapas={etapas} dia={fijo} deEseDia={deEseDia} alElegir={(p) => filtrar((f) => ({ ...f, periodo: p, dia: null }))} soltar={() => fijar(null)} hastaOtroDia={() => {
+              setDesdeEse(fijo);
+              linea.current?.querySelector<HTMLElement>('.be-banda__dibujo')?.focus({ preventScroll: true });
+            }}
+            tramo={cursor.tramo ? <ElTramo dias={cursor.tramo} como={esperaElOtro ? 'eligiendo' : elMarcado?.listo ? 'marcado' : 'arrastrando'} soltar={() => fijar(null)} llevar={come || entrena ? () => setLlevando(true) : null} verSoloEso={() => verSoloEso(cursor.tramo as Rango)} /> : null}
+            vista={sinSaberCuales ? null : <LaVista bandas={bandas} datos={datos} vistas={vistas} poner={(otras) => conLasBandas(() => otras)} dejarEscritas={() => filtrar((f) => ({ ...f, bandas }))} />} />
+          {sinSaberCuales && mirada.bandas === null ? <span className="be-espera be-general__bandas-que-vienen" role="status" aria-label="Leyendo qué se mira de esta persona" /> : <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} alElegir={elegir} verDesde={verDesde} cambiar={cambiar} />}
           {datos.sinRevisiones ? <Falla texto={textoDelPorQue(datos.sinRevisiones, 'sus revisiones anteriores')} reintentar={datos.releerRevisiones} /> : null}
         </section>
         {conCuerpo ? <ElCuerpo rango={rango} datos={datos} cursor={cursor} bandas={bandas} llevar={llevar} soltar={soltar} /> : reparto}
@@ -158,6 +230,18 @@ function ConLoQueHay() {
           ['carga', alVerse(<LoQueCarga rango={rango} dia={cursor.dia} verElPeso={mide ? () => llevar({ area: 'antropometria', que: 'medida', medida: 'peso' }) : null} />)],
         ]}
       />
+      {elMarcado && paraLlevar ? (
+        <VentanaDeLlevar
+          dias={elMarcado.dias}
+          {...paraLlevar}
+          alCerrar={() => setLlevando(false)}
+          alLlevar={() => {
+            setLlevando(false);
+            soltarElTramo();
+          }}
+        />
+      ) : null}
+      {leyendo ? <ComoSeLee bandas={bandas} rango={elMarcado?.dias ?? rango} datos={datos} alCerrar={() => setLeyendo(false)} /> : null}
       {sumando === undefined ? null : (
         <VentanaDeSumar
           rango={rango}

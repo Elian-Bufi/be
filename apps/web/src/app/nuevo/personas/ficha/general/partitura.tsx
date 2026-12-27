@@ -35,6 +35,8 @@ export interface CambiarLasBandas {
   readonly mover: (lugar: number, cuanto: -1 | 1) => void;
   readonly quitar: (lugar: number) => void;
   readonly sumar: () => void;
+  /** Qué es cada marca, y los números. */
+  readonly leer: () => void;
 }
 /** La letra del dibujo, en rem. */
 const LETRA = 0.75;
@@ -75,6 +77,7 @@ export function Partitura({
     const de = (a: Area): Lienzo => ({ eje, hoy, letra, marcas, alto: Math.round((alto ?? altoDeCadaUna(a, bandas.length, ventana < VENTANA_BAJA * rem, conMacros)) * rem) });
     return { nutricion: de('nutricion'), entrenamiento: de('entrenamiento'), antropometria: de('antropometria') };
   }, [eje, hoy, rem, ventana, bandas.length, conMacros, alto]);
+  const { marcar } = cursor;
   const { revisiones, planes } = datos;
   const rieles = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, marcasDe(a, rango, hoy, revisiones, planes[a] ?? [], proximas[a] ?? null)])) as unknown as Readonly<Record<Area, readonly Marca[]>>, [rango, hoy, revisiones, planes, proximas]);
   const conHoy = hoy >= eje.desde && hoy <= eje.fin;
@@ -108,7 +111,7 @@ export function Partitura({
       </div>
       {ancho > 0
         ? bandas.map((m, i) => {
-            const comun = { rango, lienzo: lienzos[m.area], marcas: rieles[m.area], datos, cursor, verDesde, alElegir: (otra: Muestra) => alElegir(i, otra), menu: cambiar ? <DeUnaBanda muestra={m} lugar={i} cuantas={bandas.length} cambiar={cambiar} /> : null };
+            const comun = { rango, lienzo: lienzos[m.area], marcas: rieles[m.area], datos, cursor: marcar ? { ...cursor, marcar: (t: Rango | null, listo: boolean) => marcar(t, listo, i) } : cursor, verDesde, alElegir: (otra: Muestra) => alElegir(i, otra), menu: cambiar ? <DeUnaBanda muestra={m} lugar={i} cuantas={bandas.length} cambiar={cambiar} /> : null };
             // Con dos iguales, su lugar las distingue.
             const clave = `${m.area}-${bandas.slice(0, i).filter((b) => b.area === m.area).length}`;
             if (m.area === 'nutricion') return <BandaDeNutricion key={clave} muestra={m} {...comun} />;
@@ -125,6 +128,13 @@ export function Partitura({
           ) : (
             <p className="be-nota">Son seis bandas, lo más que se mira junto. Para sumar otra, quitá una.</p>
           )}
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={cambiar.leer}>
+            Cómo se lee
+          </button>
+          <p className="be-nota be-general__como-se-marca">
+            <span>Arrastrá sobre una banda para medir esos días y llevarlos a la revisión.</span>
+            <span>Tocá un día y después «Hasta otro día» para medir un tramo y llevarlo a la revisión.</span>
+          </p>
         </div>
       ) : null}
     </div>

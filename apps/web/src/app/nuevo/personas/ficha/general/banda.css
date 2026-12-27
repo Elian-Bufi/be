@@ -253,15 +253,15 @@
 }
 
 /* El peso en partes: el mismo color en tres pasos, de lo que más se mira a lo que queda. */
-.be-banda [data-parte='grasa'] {
+:is(.be-banda, .be-banda__svg) [data-parte='grasa'] {
   --tono: color-mix(in srgb, var(--be-antropometria) 34%, var(--be-tinta));
 }
 
-.be-banda [data-parte='musculo'] {
+:is(.be-banda, .be-banda__svg) [data-parte='musculo'] {
   --tono: var(--be-antropometria);
 }
 
-.be-banda [data-parte='resto'] {
+:is(.be-banda, .be-banda__svg) [data-parte='resto'] {
   --tono: color-mix(in srgb, var(--be-antropometria) 42%, var(--be-hueco));
 }
 
@@ -276,6 +276,8 @@
   position: relative;
   touch-action: pan-y;
   cursor: crosshair;
+  /* Al marcar un tramo no se eligen las letras del dibujo: arrastrarlas cortaría la marca. */
+  user-select: none;
 }
 
 .be-banda__dibujo:focus-visible {
@@ -339,6 +341,18 @@
 .be-banda__hoy {
   stroke: var(--ahora);
   stroke-width: 2;
+}
+
+/* El tramo que se marcó: un velo sobre el dibujo y sus dos bordes. */
+.be-banda__tramo rect {
+  fill: var(--texto);
+  opacity: 0.09;
+}
+
+.be-banda__tramo line {
+  stroke: var(--texto);
+  stroke-width: 1;
+  opacity: 0.7;
 }
 
 .be-banda__cursor {

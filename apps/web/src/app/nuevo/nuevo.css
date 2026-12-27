@@ -3415,6 +3415,12 @@ html:has(> body .be) {
   line-height: 1.375rem;
 }
 
+/* Con una lista o un menú abierto, el aviso espera: en el teléfono les tapaba lo último. */
+.be:has(:is(.be-desplegable, .menu-de-acciones)[data-abierto]) .aviso-flotante {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .be .aviso-flotante__texto {
   display: flex;
   flex-wrap: wrap;

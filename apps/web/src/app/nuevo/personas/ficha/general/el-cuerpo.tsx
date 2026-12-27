@@ -20,7 +20,7 @@ import { EscalaDeSeries } from '../../../piezas/matriz';
 import { conVariables } from '../../../piezas/variables';
 import { useFicha } from '../usar-ficha';
 import { cambioEnPalabras, medidasDelCuerpo, type MedidaDelCuerpo } from './antropometria';
-import { useRecorrerLosDias, type Cursor } from './banda';
+import { SIN_TRAMO, useRecorrerLosDias, type Cursor } from './banda';
 import { ElLugar } from './el-lugar';
 import { cuantasSeries, enEsasFechas, enSeries, enSesiones, semanaPromedio, semanasDe, seriesPorMusculo } from './entrenamiento';
 import { diaEn, ejeDe, enX, moverElDia } from './escala';
@@ -206,7 +206,7 @@ function Recorrer({ rango, cursor }: { rango: Rango; cursor: Cursor }) {
     }, cada);
     return () => clearInterval(reloj);
   }, [corriendo, paso, eje.dias, rango, pasar]);
-  const recorrer = useRecorrerLosDias(cursor, rango, (x, ancho) => diaEn({ ...eje, dia: ancho / eje.dias }, x));
+  const recorrer = useRecorrerLosDias({ ...cursor, ...SIN_TRAMO }, rango, (x, ancho) => diaEn({ ...eje, dia: ancho / eje.dias }, x));
   const alTocar = () => {
     if (corriendo) {
       setCorriendo(false);

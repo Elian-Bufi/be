@@ -9,8 +9,8 @@ import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import { faltantesEnPalabras } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { cambioDe, cambioEnPalabras, type Composicion, type PesoEnPartes, type Toma } from './antropometria';
 import type { AlPie, Columna, QueSeDibuja } from './dibujo-de-entrenamiento';
-import { cuantasSeries, enEsasFechas, enSeries, enSesiones, puntosDe, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type PuntoDeUnDia, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
-import type { DelEjercicio, Rango } from './mirada';
+import { cuantasSeries, enEsasFechas, enSeries, enSesiones, puntosDe, quePuedeVerse, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type PuntoDeUnDia, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
+import type { DelEjercicio, MuestraDe, Rango } from './mirada';
 import { estadoDelDia, objetivoDe, resumenDe, unidadDe as unidadDeLaMedida, valorDe, type LoComido, type Medida } from './nutricion';
 
 export interface Lectura {
@@ -70,6 +70,15 @@ export function indicadasPorSemana(agendas: readonly UnPlanConSeries[]): Indicad
 }
 
 export type QueDelTrabajo = { readonly que: DelEjercicio; readonly ejercicio: string } | { readonly que: 'todos' } | { readonly que: 'musculo'; readonly zona: string };
+/** Lo que muestra una banda de Entrenamiento. Sin elegir ejercicio, el de siempre; si de ese no anotó lo pedido, lo primero que anotó. */
+export function queDelTrabajo(m: MuestraDe<'entrenamiento'>, elDeSiempre: string | null, sesiones: readonly Sesion[], rango: Rango): { readonly q: QueDelTrabajo; /** Lo que se puede mirar de ese ejercicio. */ readonly opciones: readonly DelEjercicio[] } {
+  if (m.que === 'musculo') return { q: { que: 'musculo', zona: m.zona }, opciones: [] };
+  const ejercicio = m.que === 'todos' ? null : (m.ejercicio ?? elDeSiempre);
+  if (m.que === 'todos' || !ejercicio) return { q: { que: 'todos' }, opciones: [] };
+  const veces = vecesDe(enEsasFechas(sesiones, rango), ejercicio);
+  const seVen = veces.length === 0 ? [m.que] : quePuedeVerse(veces);
+  return { q: { que: seVen.includes(m.que) ? m.que : seVen[0]!, ejercicio }, opciones: seVen };
+}
 export interface ElTrabajo {
   /** Las de esas fechas. */
   readonly sesiones: readonly Sesion[];

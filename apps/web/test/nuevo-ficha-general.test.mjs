@@ -387,6 +387,175 @@ describe('General: qué se puede sumar', () => {
   });
 });
 
+const { ContenidoDelEnfoqueSchema } = await import('@be/domain');
+const { bandasDe, contenidoDe, nombreDeLaBanda, sonLasMismas, vistasDeBe } = await import(`${G}/vistas.ts`);
+describe('General: las vistas guardadas', () => {
+  const E1 = '11111111-2222-4333-8444-555555555555';
+  const E2 = '21111111-2222-4333-8444-555555555555';
+  const E3 = '31111111-2222-4333-8444-555555555555';
+  const llamado = (id) => ({ [E1]: 'Hip thrust con barra', [E2]: 'Sentadilla' })[id] ?? null;
+  const todas = ['n.kcal', 'n.macros', 'n.proteinas', 'n.grasas', 'n.carbohidratos', 'e.carga', 'e.rm', 'e.reps', 'e.rir', 'e.series', ...['carga', 'rm', 'reps', 'rir', 'series'].map((q) => `e.${q}.${E1}`), 'e.todos', 'e.m.gluteos', 'a.kilos', 'a.porcentaje', 'a.pliegues', 'a.m.perimetro-cintura', 'a.m.peso'];
+  it('cada banda, guardada y vuelta a abrir, es la misma; y el contrato la acepta', () => {
+    for (const clave of todas) {
+      const contenido = contenidoDe([muestraDe(clave)], llamado);
+      assert.ok(ContenidoDelEnfoqueSchema.safeParse(contenido).success, clave);
+      assert.deepEqual(bandasDe(contenido, []), { bandas: [muestraDe(clave)], sinBanda: 0 }, clave);
+    }
+  });
+  it('seis juntas quedan en su orden, sin repetir', () => {
+    const seis = ['a.m.peso', 'n.kcal', 'e.todos', 'e.m.gluteos', 'a.kilos', 'n.proteinas'].map(muestraDe);
+    assert.deepEqual(bandasDe(contenidoDe([...seis, seis[0]], llamado), []).bandas, seis);
+  });
+  it('lo que guarda la versión anterior se abre: el segundo que más hace, un cruce, y lo que acá no tiene banda se cuenta', () => {
+    const g = (chartId, exercise = null, bodyMetric = null) => ({ kind: 'SUGGESTED', chartId, exercise, bodyMetric });
+    const contenido = { schemaVersion: 1, charts: [g('entrenamiento.fuerza-estimada', { kind: 'MOST_RECORDED', rank: 2 }), g('cruce.energia-y-peso'), g('nutricion.macros-por-kilo'), g('antropometria.desde-el-inicio', null, 'antropometria.perimetro-cintura')] };
+    assert.ok(ContenidoDelEnfoqueSchema.safeParse(contenido).success);
+    const { bandas, sinBanda } = bandasDe(contenido, [E1, E2, E3]);
+    assert.deepEqual(bandas.map(claveDe), [`e.rm.${E2}`, 'n.kcal', 'a.m.peso', 'a.m.perimetro-cintura']);
+    assert.equal(sinBanda, 1);
+    assert.equal(bandasDe(contenido, [E1]).sinBanda, 2, 'sin un segundo ejercicio, ese tampoco');
+  });
+  it('un gráfico con varias series da una banda por serie, y nunca más de seis', () => {
+    const serie = (metricId, exerciseKey = null) => ({ metricId, exerciseKey, setIndex: null, unit: null });
+    const grafico = { kind: 'CUSTOM', title: 'x', mode: 'OVERLAY', series: [serie('nutricion.energia'), serie('nutricion.fibra'), serie('entrenamiento.carga', `e:${E1}`), serie('registro-diario.pasos')] };
+    assert.deepEqual(bandasDe({ schemaVersion: 1, charts: [grafico] }, []).bandas.map(claveDe), ['n.kcal', `e.carga.${E1}`]);
+    const muchos = ['proteinas', 'carbohidratos', 'grasas', 'energia'].map((m) => serie(`nutricion.${m}`));
+    const medidas = ['peso', 'talla', 'perimetro-cintura', 'perimetro-cadera'].map((m) => serie(`antropometria.${m}`));
+    assert.equal(bandasDe({ schemaVersion: 1, charts: [{ ...grafico, series: muchos }, { ...grafico, series: medidas }] }, []).bandas.length, 6);
+  });
+  it('cómo se llama cada una', () => {
+    assert.equal(nombreDeLaBanda(muestraDe(`e.rm.${E1}`), llamado), 'Hip thrust con barra: 1RM estimado');
+    assert.equal(nombreDeLaBanda(muestraDe('e.carga'), llamado), 'El ejercicio que más hace: carga');
+    assert.equal(nombreDeLaBanda(muestraDe(`e.reps.${E3}`), llamado), 'Un ejercicio: repeticiones');
+    assert.equal(nombreDeLaBanda(muestraDe('e.m.gluteos'), llamado), 'Series de glúteos');
+    assert.equal(nombreDeLaBanda(muestraDe('n.grasas'), llamado), 'Grasas');
+  });
+  it('las de BE salen de lo que se ve y de lo que hay', () => {
+    const suyos = [E1, E2, E3].map((id) => ({ id, conCarga: id !== E3 }));
+    const de = (cambio) => vistasDeBe({ areas: ['nutricion', 'entrenamiento', 'antropometria'], suyos, medidas: ['peso', 'perimetro-cintura'], ...cambio });
+    assert.deepEqual(de({}).map((v) => v.clave), ['principales', 'peso-y-cintura', 'proteinas-y-carga']);
+    assert.deepEqual(de({})[0].bandas.map(claveDe), [`e.carga.${E1}`, `e.carga.${E2}`], 'sin carga no hay carga que mirar');
+    assert.deepEqual(de({ areas: ['nutricion'] }), [], 'con una sola banda no es una vista');
+    assert.deepEqual(de({ medidas: [], suyos: [] }), []);
+    assert.ok(sonLasMismas(de({})[1].bandas, ['n.kcal', 'a.m.peso', 'a.m.perimetro-cintura'].map(muestraDe)));
+  });
+  it('con una vista propia al abrir: sin nada en la dirección va esa, y la de siempre se escribe', () => {
+    const areas = ['nutricion', 'entrenamiento'];
+    const deEntrada = ['n.proteinas', 'e.todos'].map(muestraDe);
+    assert.deepEqual(bandasQueSeVen(null, areas, deEntrada), deEntrada);
+    assert.equal(paraLaDireccion(deEntrada, areas, deEntrada), null);
+    assert.deepEqual(paraLaDireccion(lasDeSiempre(areas), areas, deEntrada).map(claveDe), ['n.kcal', 'e.carga']);
+  });
+});
+
+const { adentroDe, enQueUnidad, entreDos, graficoParaLaRevision, loQueSePuedeLlevar, paraEsaRevision } = await import(`${G}/tramo.ts`);
+const { problemasDelInforme, serieDisponible } = await import('@be/domain');
+describe('General: un tramo para la revisión', () => {
+  const E1 = '11111111-2222-4333-8444-555555555555';
+  const E2 = '21111111-2222-4333-8444-555555555555';
+  const de = { elDeSiempre: E1, unidadDe: () => 'kg', comoSeLlama: (id) => ({ [E1]: 'Hip thrust', [E2]: 'Sentadilla' })[id] ?? null, pliegues: 'suma-6-pliegues' };
+  const llevar = (claves, lugar = 0) => loQueSePuedeLlevar(claves.map(muestraDe), lugar, de);
+  it('se marca de cualquiera de las dos puntas, y uno que se sale de las fechas no cuenta', () => {
+    assert.deepEqual(entreDos('2026-12-09', '2026-12-02'), { desde: '2026-12-02', hasta: '2026-12-09' });
+    const fechas = { desde: '2026-12-01', hasta: '2026-12-25' };
+    assert.ok(adentroDe({ desde: '2026-12-01', hasta: '2026-12-25' }, fechas));
+    assert.ok(!adentroDe({ desde: '2026-11-30', hasta: '2026-12-05' }, fechas));
+  });
+  it('cada gráfico que se lleva lo acepta BE en la revisión de su área', () => {
+    const claves = ['n.kcal', 'n.macros', 'n.proteinas', 'n.grasas', 'n.carbohidratos', 'e.carga', 'e.rm', 'e.reps', 'e.rir', 'e.series', `e.rm.${E2}`, 'a.kilos', 'a.porcentaje', 'a.pliegues', 'a.m.perimetro-cintura', 'a.m.peso'];
+    for (const clave of claves) {
+      const suyo = graficoParaLaRevision(muestraDe(clave), de);
+      assert.ok(suyo, clave);
+      const area = clave.startsWith('e') ? 'TRAINING' : 'NUTRITION';
+      const informe = { findings: [{ title: 'Algo', explanation: 'x', evidence: { kind: 'CHARTS', charts: [suyo.grafico], period: { start: '2026-12-02', end: '2026-12-09' } }, signals: [{ kind: 'RANGE', start: '2026-12-02', end: '2026-12-09', label: null }] }], recap: null };
+      const problemas = problemasDelInforme(informe, 'BORRADOR', { area, serieConocida: (id) => serieDisponible(id) !== null }).filter((p) => !p.path.includes('recap'));
+      assert.deepEqual(problemas, [], clave);
+    }
+  });
+  it('lo que la revisión no dibuja se dice, y no se lleva otra cosa en su lugar', () => {
+    const { van, noVan } = llevar(['e.todos', 'e.m.gluteos', 'n.kcal'], 0);
+    assert.deepEqual(van.map((x) => x.nombre), ['Calorías']);
+    assert.deepEqual(noVan, ['Series por semana', 'Series de glúteos']);
+    assert.ok(!van[0].esEse, 'el de la banda donde se marcó no se puede llevar');
+  });
+  it('dos bandas del mismo gráfico van una sola vez, y sigue siendo el de la que se marcó', () => {
+    const { van } = llevar(['e.carga', `e.rir.${E1}`, 'a.kilos', 'a.m.peso'], 1);
+    assert.deepEqual(van.map((x) => [x.nombre, x.esEse]), [['Hip thrust: carga, repeticiones y RIR', true], ['Peso', false]]);
+  });
+  it('a la revisión de un área no va el gráfico de la otra; lo de las tomas va en las dos', () => {
+    const { van } = llevar(['n.proteinas', `e.rm.${E2}`, 'a.m.perimetro-cintura']);
+    assert.deepEqual(paraEsaRevision(van, 'nutricion').map((x) => x.nombre), ['Proteínas', 'Cintura']);
+    assert.deepEqual(paraEsaRevision(van, 'entrenamiento').map((x) => x.nombre), ['Sentadilla: 1RM estimado', 'Cintura']);
+  });
+  it('la unidad de la carga es la última en que la anotó', () => {
+    const con = (...unidades) => ({ ejercicios: [{ id: E1, series: unidades.map((unidad) => ({ unidad })) }] });
+    assert.equal(enQueUnidad([con('kg'), con('lb', null)], E1), 'lb');
+    assert.equal(enQueUnidad([con(null)], E1), 'kg');
+  });
+});
+
+const { columnasDe, cuantoHay, juntarLoQueFalta, porDia, porSemana } = await import(`${G}/numeros.ts`);
+describe('General: los números de «Cómo se lee»', () => {
+  const HOY_ES = '2026-12-26';
+  const DOS = { desde: '2026-12-07', hasta: HOY_ES };
+  const E1 = '11111111-2222-4333-8444-555555555555';
+  const punto = (date, value) => ({ date, value, state: value === null ? 'PARTIAL' : 'COMPLETE', coverage: null, issues: [] });
+  const lo = (puntos) => ({ puntos, porDia: new Map(puntos.map((p) => [p.date, p])), objetivos: [], planes: [] });
+  const nada = lo([]);
+  const serie = (carga, unidad) => ({ carga, unidad, reps: 8, rir: 2, indicado: null });
+  const sesion = (dia, como, ...series) => ({ id: dia, dia, nombre: 'Día 1', como, ejercicios: series.length ? [{ id: E1, nombre: 'Hip thrust', indicadas: series.length, series }] : [] });
+  const obs = (valor, unidad = 'kg') => ({ valor, unidad, comparable: 'a', fecha: '2026-12-11' });
+  const datos = (mas) => ({ comido: { kcal: nada, proteinas: nada, carbohidratos: nada, grasas: nada }, sesiones: [], zonas: new Map(), indicadas: () => null, tomas: [], ...mas });
+  const sinNada = datos({});
+
+  it('una semana sin nada lo dice con palabras, y ninguna celda es un cero ni un guion', () => {
+    const columnas = columnasDe(['n.macros', 'e.todos', 'a.m.peso'].map(muestraDe), sinNada, DOS, HOY_ES);
+    const filas = porSemana(columnas, sinNada, DOS, HOY_ES);
+    assert.equal(filas.length, 3);
+    for (const c of filas.flatMap((f) => f.celdas)) assert.ok(c.falta && !/^[0\-–—]/.test(c.dice), JSON.stringify(c));
+    assert.deepEqual(porDia(columnas, sinNada, DOS, HOY_ES), []);
+  });
+  it('las semanas van de la más nueva a la más vieja, y solo la de hoy sigue en curso', () => {
+    const filas = porSemana(columnasDe([muestraDe('e.todos')], sinNada, DOS, HOY_ES), sinNada, DOS, HOY_ES);
+    assert.deepEqual(filas.map((f) => [f.desde, f.hasta, f.enCurso]), [['2026-12-21', '2026-12-26', true], ['2026-12-14', '2026-12-20', false], ['2026-12-07', '2026-12-13', false]]);
+  });
+  it('una semana dice lo mismo que la banda con esas fechas', () => {
+    const d = datos({ sesiones: [sesion('2026-12-08', 'hecha', serie(60, 'kg'), serie(65, 'kg')), sesion('2026-12-10', 'no-realizada')] });
+    const columnas = columnasDe([muestraDe('e.carga')], d, DOS, HOY_ES);
+    assert.deepEqual(columnas.map((c) => c.nombre), ['Sesiones', 'Hip thrust: carga']);
+    const vieja = porSemana(columnas, d, DOS, HOY_ES).at(-1);
+    const [sesiones, carga] = vieja.celdas;
+    assert.deepEqual([sesiones.dice, sesiones.nota, carga.dice], ['1', 'y 1 sin realizar', '65']);
+    assert.equal(cuantoHay('entrenamiento', d, DOS, HOY_ES), 'Registró 2 sesiones, 1 sin realizar.');
+  });
+  it('de una toma, la semana en que se la tomaron y ninguna más', () => {
+    const d = datos({ tomas: [{ id: 't', dia: '2026-12-11', en: '2026-12-11T12:00:00Z', medidas: new Map([['peso', obs(63.5)]]) }] });
+    const columnas = columnasDe([muestraDe('a.kilos')], d, DOS, HOY_ES);
+    assert.deepEqual(columnas.map((c) => [c.nombre, c.unidad]), [['Peso', 'kg']], 'sin con qué separarlo, el peso');
+    assert.deepEqual(porSemana(columnas, d, DOS, HOY_ES).map((f) => f.celdas[0].dice), ['Sin toma', 'Sin toma', '63,5']);
+    assert.deepEqual(porDia(columnas, d, DOS, HOY_ES).map((f) => f.desde), ['2026-12-11']);
+    assert.match(cuantoHay('antropometria', d, DOS, HOY_ES), /falta otra/);
+  });
+  it('un día con sesión y sin ese ejercicio no pone el nombre de la sesión en la carga', () => {
+    const d = datos({ sesiones: [sesion('2026-12-08', 'hecha', serie(60, 'kg')), sesion('2026-12-10', 'hecha')] });
+    const filas = porDia(columnasDe([muestraDe('e.carga')], d, DOS, HOY_ES), d, DOS, HOY_ES);
+    assert.deepEqual(filas.map((f) => f.celdas.map((c) => c.dice)), [['Día 1', 'Sin registros'], ['Día 1', '60']]);
+  });
+  it('lo que falta en varias columnas seguidas de un área se dice una vez', () => {
+    const columnas = columnasDe(['n.macros', 'e.todos', 'a.m.peso'].map(muestraDe), sinNada, DOS, HOY_ES);
+    const [fila] = porSemana(columnas, sinNada, DOS, HOY_ES);
+    const juntas = juntarLoQueFalta(columnas, fila.celdas);
+    assert.deepEqual(juntas.map((j) => j.cuantas), [3, 2, 1]);
+    assert.equal(juntas.reduce((n, j) => n + j.cuantas, 0), columnas.length);
+    const con = { dice: '1', falta: false, nota: null };
+    assert.deepEqual(juntarLoQueFalta(columnas, [con, con, fila.celdas[2], ...fila.celdas.slice(3)]).map((j) => j.cuantas), [1, 1, 1, 2, 1], 'dos números iguales no se juntan');
+  });
+  it('dos bandas de lo mismo son una columna, y las de un área van juntas', () => {
+    const columnas = columnasDe(['n.kcal', 'e.todos', 'n.macros', 'n.proteinas'].map(muestraDe), sinNada, DOS, HOY_ES);
+    assert.deepEqual(columnas.map((c) => c.nombre), ['Calorías', 'Proteínas', 'Carbohidratos', 'Grasas', 'Sesiones', 'Series']);
+  });
+});
+
 describe('General: lo que carga cada día', () => {
   const cargo = (date, mas = {}) => ({ date, steps: null, weightKg: null, sleepHours: null, note: null, provenance: 'SELF_REPORTED', recordedAt: `${date}T12:00:00.000Z`, ...mas });
   const tramo = (days, visibleFrom = '2026-12-01') => ({ sharedSince: `${visibleFrom}T12:00:00.000Z`, visibleFrom, period: {}, days });

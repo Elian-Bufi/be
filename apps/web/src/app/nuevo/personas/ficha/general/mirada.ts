@@ -83,10 +83,10 @@ export function muestraDe(clave: string): Muestra | null {
   return (que === 'kilos' || que === 'porcentaje' || que === 'pliegues') && !cual ? { area: 'antropometria', que } : null;
 }
 
-/** Las que se ven: las elegidas de las áreas que se pueden ver, o las de siempre. */
-export function bandasQueSeVen(elegidas: readonly Muestra[] | null, areas: readonly Area[]): Muestra[] {
+/** Las que se ven: las elegidas de las áreas que se pueden ver, o con las que se abre esa persona (`deEntrada`). */
+export function bandasQueSeVen(elegidas: readonly Muestra[] | null, areas: readonly Area[], deEntrada: readonly Muestra[] = lasDeSiempre(areas)): readonly Muestra[] {
   const suyas = elegidas?.filter((m) => areas.includes(m.area)) ?? [];
-  return suyas.length > 0 ? suyas : lasDeSiempre(areas);
+  return suyas.length > 0 ? suyas : deEntrada;
 }
 
 // ─── La dirección ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@ export function bandasQueSeVen(elegidas: readonly Muestra[] | null, areas: reado
 export interface Mirada {
   readonly id: string;
   readonly periodo: Periodo;
-  /** `null`: las de siempre. */
+  /** `null`: con las que se abre esa persona. */
   readonly bandas: readonly Muestra[] | null;
   /** El día en que se dejó el cursor. */
   readonly dia: string | null;
@@ -143,8 +143,8 @@ export function movida(ahora: readonly Muestra[], lugar: number, cuanto: -1 | 1)
   const [esta, a] = [ahora[lugar], lugar + cuanto];
   return !esta || a < 0 || a >= ahora.length ? [...ahora] : ahora.toSpliced(lugar, 1).toSpliced(a, 0, esta);
 }
-/** Las que van en la dirección: si son las de siempre, nada. */
-export const paraLaDireccion = (bandas: readonly Muestra[], areas: readonly Area[]): readonly Muestra[] | null => (bandas.map(claveDe).join() === lasDeSiempre(areas).map(claveDe).join() ? null : bandas);
+/** Las que van en la dirección: si son con las que se abre, nada. */
+export const paraLaDireccion = (bandas: readonly Muestra[], areas: readonly Area[], deEntrada: readonly Muestra[] = lasDeSiempre(areas)): readonly Muestra[] | null => (bandas.map(claveDe).join() === deEntrada.map(claveDe).join() ? null : bandas);
 
 const TODO_LO_DE_SU_AREA: Readonly<Record<'musculo' | 'medida', Muestra>> = { musculo: { area: 'entrenamiento', que: 'todos' }, medida: { area: 'antropometria', que: 'kilos' } };
 /** Las que miran uno de esos músculos o medidas vuelven a mirar todo lo de su área. Si otra ya lo muestra, esa alcanza. */

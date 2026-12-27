@@ -1,7 +1,7 @@
 'use client';
 
 /** Arriba de las bandas: qué fechas se miran y, con un día fijo, lo que se puede abrir de ese día. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
@@ -17,13 +17,16 @@ export interface DeEseDia {
   readonly href: string;
 }
 
-export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar }: { periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; dia: string | null; deEseDia: readonly DeEseDia[]; alElegir: (p: Periodo) => void; soltar: () => void }) {
+export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar, vista, tramo, hastaOtroDia }: { /** Con un día fijo o un tramo, en su lugar va lo de esos días. */ vista: ReactNode; tramo: ReactNode; hastaOtroDia: () => void; periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; dia: string | null; deEseDia: readonly DeEseDia[]; alElegir: (p: Periodo) => void; soltar: () => void }) {
   const { hoy } = useFicha();
   const [eligiendo, setEligiendo] = useState(false);
   const valor = periodo.tipo === 'semanas' ? `${periodo.semanas}` : periodo.tipo;
   return (
     <div className="be-general__mando">
-      {dia ? (
+      {/* Sigue estando: con una ventana abierta, o con lo que se había elegido, al soltar el día queda igual. */}
+      <div hidden={Boolean(tramo || dia)}>{vista}</div>
+      {tramo ??
+        (dia ? (
         <div className="be-general__del-dia" role="group" aria-label={`Lo del ${fechaCorta(dia, hoy)}`}>
           <strong>{fechaCorta(dia, hoy)}</strong>
           <button type="button" className="be-redondo" aria-label="Soltar el día" onClick={soltar}>
@@ -34,8 +37,11 @@ export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar 
               {d.texto}
             </Enlace>
           ))}
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={hastaOtroDia}>
+            Hasta otro día
+          </button>
         </div>
-      ) : null}
+        ) : null)}
       <div className="be-general__fechas">
         <Segmento
           etiqueta="Cuánto tiempo se mira"
