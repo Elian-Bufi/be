@@ -37,7 +37,7 @@ export async function conConector({ guardar, casos, ...opciones }, probar) {
     return { mal: r.isError === true, texto: r.content.map((c) => c.text).join('\n') };
   };
   try {
-    await probar({ cliente, usar, preguntas, contestar: (f) => (respuesta = f), pedidos: falsa.pedidos });
+    await probar({ cliente, usar, preguntas, contestar: (f) => (respuesta = f), pedidos: falsa.pedidos, cosas: falsa.cosas });
   } finally {
     await cliente.close();
     api.closeAllConnections();

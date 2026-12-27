@@ -63,6 +63,19 @@ export function resolverComidas(plan, alimentos, recetas) {
   };
 }
 
+/** Lo que le falta a un plan para no estar a medias, dicho por su nombre. */
+export function loQueFalta(plan) {
+  const varios = plan.dias.length > 1;
+  return plan.dias.flatMap((d) => {
+    if (d.comidas.length === 0) return [`«${d.nombre}» no tiene comidas`];
+    return d.comidas.flatMap((c) => {
+      const comida = `«${c.nombre}»${varios ? ` de «${d.nombre}»` : ''}`;
+      if (c.opciones.length === 0) return [`${comida} no tiene opciones`];
+      return c.opciones.filter((o) => !o.alimentos?.length && !o.recetas?.length).map((o) => `«${o.nombre}», en ${comida}, no tiene alimentos`);
+    });
+  });
+}
+
 export const paraGuardarComidas = (plan) => ({
   dayTypes: plan.dias.map((d) => ({
     label: d.nombre,
@@ -133,14 +146,17 @@ export function rangoDelDia(cuentasPorComida) {
     let min = 0;
     let max = 0;
     let incompleto = false;
+    let hay = false;
     for (const cuentas of cuentasPorComida) {
       const valores = cuentas.map((c) => c[clave]).filter((v) => v !== null);
-      if (valores.length < cuentas.length || cuentas.some((c) => c.incompletos.includes(clave))) incompleto = true;
+      if (cuentas.length === 0 || valores.length < cuentas.length || cuentas.some((c) => c.incompletos.includes(clave))) incompleto = true;
       if (valores.length === 0) continue;
+      hay = true;
       min += Math.min(...valores);
       max += Math.max(...valores);
     }
-    rango[clave] = { min, max, incompleto };
+    // Sin ningún dato no es cero: no se sabe.
+    rango[clave] = hay ? { min, max, incompleto } : { min: null, max: null, incompleto: true };
   }
   return rango;
 }

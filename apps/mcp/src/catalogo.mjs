@@ -63,6 +63,8 @@ export function cuentaDe(calculo) {
   return cuenta;
 }
 
+const SIN_CUENTA = Object.freeze(cuentaDe(null));
+
 export function recetaDe(fila) {
   return {
     id: fila.recipeId,
@@ -305,7 +307,8 @@ export function crearCatalogo(be, { ahora = Date.now } = {}) {
     const cuentas = new Map();
     const cola = [...pendientes];
     const trabajar = async () => {
-      for (let x = cola.shift(); x; x = cola.shift()) cuentas.set(x[0], await cuentaDeAlimentos(x[1].items));
+      // Una opción a medias, todavía sin alimentos, no tiene cuenta: ni se pide ni vale cero.
+      for (let x = cola.shift(); x; x = cola.shift()) cuentas.set(x[0], x[1].items.length > 0 ? await cuentaDeAlimentos(x[1].items) : SIN_CUENTA);
     };
     await Promise.all(Array.from({ length: 4 }, trabajar));
     return (opcion) => cuentas.get(claveDe(opcion));

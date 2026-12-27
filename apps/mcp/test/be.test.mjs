@@ -24,6 +24,8 @@ test('lo que se puede pedir son dos listas cerradas: el catálogo y las plantill
     'GET /training/plan-template-drafts/{id}',
     'GET /nutrition/plan-templates',
     'GET /nutrition/plan-templates/{id}',
+    'GET /nutrition/plan-template-drafts',
+    'GET /nutrition/plan-template-drafts/{id}',
   ]);
   // Ni guardar la plantilla definitiva (`publish`), ni archivar, ni nada de una persona.
   assert.deepEqual(enRenglones(ESCRITURAS), [
@@ -34,6 +36,11 @@ test('lo que se puede pedir son dos listas cerradas: el catálogo y las plantill
     'POST /training/plan-template-drafts/{id}/discard',
     'POST /nutrition/plan-templates',
     'POST /nutrition/plan-templates/{id}/versions',
+    'POST /nutrition/plan-template-drafts',
+    'PUT /nutrition/plan-templates/{id}/draft',
+    'PATCH /nutrition/plan-template-drafts/{id}',
+    'POST /nutrition/plan-template-drafts/{id}/review',
+    'POST /nutrition/plan-template-drafts/{id}/discard',
   ]);
   assert.ok(Object.isFrozen(LECTURAS) && Object.isFrozen(ESCRITURAS));
   const { be, pedidos } = con({}, { guardar: true });

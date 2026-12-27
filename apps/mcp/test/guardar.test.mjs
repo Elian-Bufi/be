@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crearBe, ErrorDeBe } from '../src/be.mjs';
 import { crearCatalogo } from '../src/catalogo.mjs';
-import { estadoDe, rangoDelDia } from '../src/comidas.mjs';
+import { estadoDe, loQueFalta, rangoDelDia } from '../src/comidas.mjs';
 import { crearPlantillas } from '../src/plantillas.mjs';
 import { ejerciciosDe, loGuardado, paraGuardar, problemasDe, resolver, seConservaEntera } from '../src/rutina.mjs';
 import { conConector } from './con-conector.mjs';
@@ -167,6 +167,97 @@ test('comidas: el estado sale del nombre, y el día va de lo menos a lo más que
   assert.deepEqual(r.kcal, { min: 800, max: 900, incompleto: true });
   assert.deepEqual(r.proteinas, { min: 20, max: 20, incompleto: false });
   assert.equal(r.grasas.incompleto, true);
+});
+
+test('a medias: lo que falta se dice por su nombre y no vale cero', () => {
+  const dias = [
+    { nombre: 'Entreno', comidas: [{ nombre: 'Desayuno', opciones: [] }, { nombre: 'Cena', opciones: [{ nombre: 'Wok' }, { nombre: 'Bowl', recetas: [{ id: 'bowl', porciones: 1 }] }] }] },
+    { nombre: 'Descanso', comidas: [] },
+  ];
+  assert.deepEqual(loQueFalta({ dias }), ['«Desayuno» de «Entreno» no tiene opciones', '«Wok», en «Cena» de «Entreno», no tiene alimentos', '«Descanso» no tiene comidas']);
+  assert.deepEqual(rangoDelDia([]).kcal, { min: null, max: null, incompleto: true });
+  assert.equal(rangoDelDia([[{ kcal: 300, proteinas: 1, carbohidratos: 1, grasas: 1, incompletos: [] }], []]).kcal.incompleto, true);
+});
+
+const POLLO = [{ id: 'pollo', cantidad: 200 }];
+const aMedias = (opciones = []) => ({ nombre: 'Volumen', dias: [{ nombre: 'Todos los días', comidas: [{ nombre: 'Almuerzo', opciones: [{ nombre: 'Pollo', alimentos: POLLO }] }, { nombre: 'Cena', opciones }] }] });
+const deTipo = (cosas, tipo) => [...cosas.values()].filter((c) => c.tipo === tipo);
+
+test('un plan de comidas a medias: se deja, se sigue y, cuando está, pasa a ser plantilla y no queda repetido', async () => {
+  await conConector({ guardar: true }, async ({ usar, cosas }) => {
+    const revisado = await usar('revisar_plan_de_comidas', aMedias());
+    assert.match(revisado.texto, /^Está a medias\. Le falta:\n- «Cena» no tiene opciones/);
+    assert.match(revisado.texto, /240 kcal \(incompleto\)/);
+    const entero = await usar('guardar_plan_de_comidas', aMedias());
+    assert.equal(entero.mal, true);
+    assert.match(entero.texto, /«Cena» no tiene opciones[\s\S]*a_medias/);
+    assert.equal(cosas.size, 0);
+
+    const dejado = await usar('guardar_plan_de_comidas', { ...aMedias([{ nombre: 'Wok' }]), a_medias: true });
+    assert.match(dejado.texto, /^Quedó a medias en BE: «Volumen»[\s\S]*- «Wok», en «Cena», no tiene alimentos/);
+    const [, id, version] = dejado.texto.match(/\[comidas_a_medias (\S+), versión (v\d+)\]/);
+    assert.match((await usar('ver_mis_plantillas')).texto, /Planes de comidas a medias:\n- Volumen · /);
+    const visto = await usar('ver_mis_plantillas', { una: { tipo: 'comidas_a_medias', id } });
+    assert.match(visto.texto, /Le falta:\n- «Wok»/);
+    const contenido = JSON.parse(visto.texto.split('\n').at(-1));
+    contenido.dias[0].comidas[1].opciones[0].alimentos = POLLO;
+
+    const reemplaza = { tipo: 'comidas_a_medias', id, version };
+    const seguido = await usar('guardar_plan_de_comidas', { ...contenido, a_medias: true, reemplaza });
+    assert.match(seguido.texto, /No le falta nada/);
+    // Con la versión que ya pasó no se toca nada.
+    assert.equal((await usar('guardar_plan_de_comidas', { ...contenido, reemplaza })).mal, true);
+    assert.equal(deTipo(cosas, 'comidas').length, 0);
+    const [, , actual] = seguido.texto.match(/\[comidas_a_medias (\S+), versión (v\d+)\]/);
+    assert.match((await usar('guardar_plan_de_comidas', { ...contenido, reemplaza: { ...reemplaza, version: actual } })).texto, /^Quedó guardada en BE: «Volumen», versión 1/);
+    assert.deepEqual([deTipo(cosas, 'comidas').length, deTipo(cosas, 'comidas_a_medias').length], [1, 0]);
+  });
+});
+
+test('a medias sobre una plantilla: la plantilla no cambia hasta terminar, y si cambió mientras tanto no se pisa', async () => {
+  const { plantillas, cosas } = con({});
+  const plan = aMedias([{ nombre: 'Pollo', alimentos: POLLO }]);
+  const { guardado } = await plantillas.guardarComidas(plan);
+  const plantilla = { tipo: 'comidas', id: guardado.templateId, version: guardado.version };
+  const { guardado: borrador, deUnaExistente } = await plantillas.dejarComidasAMedias(aMedias(), plantilla);
+  assert.equal(deUnaExistente, true);
+  assert.equal(cosas.get(plantilla.id).versionNumber, 1);
+  await assert.rejects(plantillas.dejarComidasAMedias(plan, plantilla), /ya tiene cambios a medias/);
+
+  const deAMedias = { tipo: 'comidas_a_medias', id: borrador.draftId, version: borrador.version };
+  cosas.get(plantilla.id).versionNumber = 2;
+  await assert.rejects(plantillas.guardarComidas(plan, deAMedias), /cambió en BE después de empezar/);
+  assert.ok(cosas.has(borrador.draftId));
+  cosas.get(plantilla.id).versionNumber = 1;
+  assert.equal((await plantillas.guardarComidas(plan, deAMedias)).guardado.versionNumber, 2);
+  assert.ok(!cosas.has(borrador.draftId));
+
+  // Algo sin cantidad, cargado en BE, no tiene lugar acá: no se pisa.
+  const { guardado: otro } = await plantillas.dejarComidasAMedias({ ...plan, nombre: 'Otro' });
+  cosas.get(otro.draftId).structure.dayTypes[0].meals[0].options[0].items[0].quantity = null;
+  await assert.rejects(plantillas.dejarComidasAMedias(plan, { tipo: 'comidas_a_medias', id: otro.draftId, version: otro.version }), /no se pueden conservar/);
+});
+
+test('a medias: si BE no lo acepta no queda uno vacío, y si la plantilla ya se guardó no se pierde porque falle el cierre', async () => {
+  const falla = (metodo, que) => ({ responder: ({ method, ruta }) => (method === metodo && que.test(ruta) ? new Response('{}', { status: 422 }) : null) });
+  const rechazado = con(falla('PATCH', /plan-template-drafts/));
+  await assert.rejects(rechazado.plantillas.dejarComidasAMedias(aMedias()), ErrorDeBe);
+  assert.equal(rechazado.cosas.size, 0);
+
+  const sinCierre = con(falla('POST', /discard$/));
+  const { guardado } = await sinCierre.plantillas.dejarComidasAMedias(aMedias());
+  const r = await sinCierre.plantillas.guardarComidas(aMedias([{ nombre: 'Pollo', alimentos: POLLO }]), { tipo: 'comidas_a_medias', id: guardado.draftId, version: guardado.version });
+  assert.equal(r.quedoElDeAMedias, true);
+  assert.equal(deTipo(sinCierre.cosas, 'comidas').length, 1);
+});
+
+test('con una BE que todavía no guarda comidas a medias, la lista anda igual y al dejarlo se dice', async () => {
+  const { plantillas } = con({ responder: ({ ruta }) => (/^\/nutrition\/.*(plan-template-drafts|\/draft$)/.test(ruta) ? new Response('{"error":{"code":"RESOURCE_NOT_FOUND"}}', { status: 404 }) : null) });
+  const { comidas, comidasAMedias } = await plantillas.listar();
+  assert.deepEqual([comidas, comidasAMedias], [[], undefined]);
+  await assert.rejects(plantillas.dejarComidasAMedias(aMedias()), /todavía no guarda planes de comidas a medias/);
+  const { guardado } = await plantillas.guardarComidas(aMedias([{ nombre: 'Pollo', alimentos: POLLO }]));
+  await assert.rejects(plantillas.dejarComidasAMedias(aMedias(), { tipo: 'comidas', id: guardado.templateId, version: guardado.version }), /todavía no guarda/);
 });
 
 test('de punta a punta: revisar no guarda, guardar deja la rutina y las comidas, y se ven en la lista', async () => {

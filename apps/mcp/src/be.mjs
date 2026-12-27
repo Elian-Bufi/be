@@ -5,7 +5,7 @@
  * - `LECTURAS`: el catálogo y las plantillas propias. No hay forma de pasar otra ruta. Tres viajan como POST porque así son las búsquedas y la cuenta en BE; ninguna guarda.
  * - `LECTURAS_DE_CASOS`: lo de una persona. Apagadas, y con un candado que solo abre con la muestra (DL-257).
  * - `ESCRITURAS`: las plantillas propias, y solo si se abre la puerta con `guardar: true`. Una rutina queda en
- *   preparación: guardarla como plantilla, archivar, borrar o llevarla a una persona no están en la lista.
+ *   preparación: guardarla como plantilla, archivar, borrar una plantilla o llevarla a una persona no están en la lista.
  * - La clave no se escribe en ningún lado: ni en los errores ni en la salida.
  */
 import { randomUUID } from 'node:crypto';
@@ -22,6 +22,8 @@ export const LECTURAS = Object.freeze({
   borrador: { metodo: 'GET', ruta: '/training/plan-template-drafts/{id}' },
   comidas: { metodo: 'GET', ruta: '/nutrition/plan-templates' },
   unasComidas: { metodo: 'GET', ruta: '/nutrition/plan-templates/{id}' },
+  comidasAMedias: { metodo: 'GET', ruta: '/nutrition/plan-template-drafts' },
+  unasComidasAMedias: { metodo: 'GET', ruta: '/nutrition/plan-template-drafts/{id}' },
 });
 /**
  * Lo de una persona, solo para armar su caso (DL-257). Va aparte: hace falta abrir la puerta con `casos: true` **y** que la
@@ -48,13 +50,21 @@ export const ESCRITURAS = Object.freeze({
   descartarBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts/{id}/discard', conClave: true },
   crearComidas: { metodo: 'POST', ruta: '/nutrition/plan-templates', conClave: true },
   nuevaVersionDeComidas: { metodo: 'POST', ruta: '/nutrition/plan-templates/{id}/versions', conClave: true },
+  crearComidasAMedias: { metodo: 'POST', ruta: '/nutrition/plan-template-drafts', conClave: true },
+  abrirComidasAMedias: { metodo: 'PUT', ruta: '/nutrition/plan-templates/{id}/draft' },
+  escribirComidasAMedias: { metodo: 'PATCH', ruta: '/nutrition/plan-template-drafts/{id}' },
+  revisarComidasAMedias: { metodo: 'POST', ruta: '/nutrition/plan-template-drafts/{id}/review' },
+  /** Como en una rutina, o cuando ese mismo plan ya quedó guardado entero como plantilla. */
+  descartarComidasAMedias: { metodo: 'POST', ruta: '/nutrition/plan-template-drafts/{id}/discard', conClave: true },
 });
 
 /** Un error que se puede mostrar tal cual a quien pregunta. */
 export class ErrorDeBe extends Error {
-  constructor(mensaje, codigo = null) {
+  constructor(mensaje, codigo = null, estado = null) {
     super(mensaje);
     this.codigo = codigo;
+    /** Lo que respondió BE; `null` si el error es de acá. */
+    this.estado = estado;
   }
 }
 
@@ -181,7 +191,7 @@ export function crearBe({ api, llave, correo, clave, guardar = false, casos: pid
       if (code === 'TEMPLATE_NAME_TAKEN' || code === 'TEMPLATE_ARCHIVED') throw new ErrorDeBe(message, code);
       if (code === 'VERSION_CONFLICT') throw new ErrorDeBe('Cambió en BE desde que se leyó, así que no se tocó. Miralo de nuevo con ver_mis_plantillas y rehacé el cambio sobre lo que hay ahora.', code);
       if (r.status === 400 || r.status === 422) throw new ErrorDeBe('BE no entendió el pedido: algún dato no es válido.', code);
-      if (r.status === 404 || r.status === 409) throw new ErrorDeBe('Algo de lo pedido cambió o ya no está en BE. Buscalo de nuevo.', code);
+      if (r.status === 404 || r.status === 409) throw new ErrorDeBe('Algo de lo pedido cambió o ya no está en BE. Buscalo de nuevo.', code, r.status);
       throw new ErrorDeBe(`BE no pudo contestar (respondió ${r.status}). Probá de nuevo en un minuto.`, code);
     }
   }

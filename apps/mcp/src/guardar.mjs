@@ -1,6 +1,6 @@
 /** Las herramientas de la etapa 2: revisar y guardar una rutina o un plan de comidas como plantilla del profesional. */
 import * as z from 'zod/v4';
-import { ESTADOS, rangoDelDia } from './comidas.mjs';
+import { ESTADOS, loQueFalta, rangoDelDia } from './comidas.mjs';
 import { ErrorDeBe } from './be.mjs';
 import { avisosDelPlanDeComidas } from './evitar.mjs';
 import { ZONAS } from './nombres.mjs';
@@ -95,14 +95,12 @@ const Plan = {
                         .describe('Con una sola, la opción queda en BE como esa receta, con sus pasos y su foto. Con más de una entran como ingredientes. Los alimentos se suman'),
                       adapta_receta: id.optional().describe('La opción es esta receta con otras cantidades: los alimentos van completos y reemplazan a los suyos'),
                     })
-                    .refine((o) => !o.adapta_receta || (o.alimentos?.length > 0 && !o.recetas?.length), { message: '«adapta_receta» va con todos los alimentos de la opción y sin «recetas».' })
-                    .refine((o) => (o.alimentos?.length ?? 0) + (o.recetas?.length ?? 0) > 0, { message: 'Cada opción lleva al menos un alimento o una receta.' }),
+                    .refine((o) => !o.adapta_receta || (o.alimentos?.length > 0 && !o.recetas?.length), { message: '«adapta_receta» va con todos los alimentos de la opción y sin «recetas».' }),
                 )
-                .min(1)
-                .max(6),
+                .max(6)
+                .describe('Cada opción, con al menos un alimento o una receta. Vacía solo si el plan queda a medias'),
             }),
           )
-          .min(1)
           .max(10),
       }),
     )
@@ -160,6 +158,7 @@ export function rutinaEnPalabras(lista) {
 }
 
 const extremos = (r, unidad) => {
+  if (r.min === null) return 'sin dato';
   const [a, b] = [enteros.format(r.min), enteros.format(r.max)];
   return `${a === b ? a : `${a} a ${b}`} ${unidad}${r.incompleto ? ' (incompleto)' : ''}`;
 };
@@ -173,10 +172,11 @@ export function comidasEnPalabras(lista, cuentaDe) {
         `${d.nombre} · según la opción que se elija: ${extremos(r.kcal, 'kcal')} · proteínas ${extremos(r.proteinas, 'g')} · carbohidratos ${extremos(r.carbohidratos, 'g')} · grasas ${extremos(r.grasas, 'g')}`,
         ...d.comidas.flatMap((c) => [
           `  ${c.nombre}`,
-          ...c.opciones.flatMap((o) => [
+          ...(c.opciones.length === 0 ? ['  - Sin opciones todavía'] : []),
+          ...c.opciones.flatMap((o) => (o.items.length === 0 ? [`  - ${o.nombre}: sin alimentos todavía`] : [
             `  - ${o.nombre}: ${cuentaEnPalabras(cuentaDe(o))}${o.receta ? ` · receta «${o.receta.nombre}»${o.receta.tal_cual ? '' : ', adaptada'}` : ''}`,
             `    ${o.items.map((x) => `${x.alimento.nombre} ${decimales.format(x.cantidad)} ${x.alimento.unidad}`).join(' · ')}`,
-          ]),
+          ])),
         ]),
       ];
     }),
@@ -188,6 +188,8 @@ const DE_LA_REVISION = {
   TEMPLATE_NAME_TAKEN: 'ya tenés una plantilla con ese nombre: cambiáselo antes de guardarla',
   TEMPLATE_UNCHANGED: 'quedó igual que la versión anterior, así que no hay nada nuevo para guardar',
   EXERCISE_NOT_AVAILABLE: 'hay un ejercicio que ya no está disponible en BE',
+  CATALOG_REFERENCE_INVALID: 'hay un alimento que ya no está disponible en BE',
+  TEMPLATE_MEAL_REQUIRED: 'le falta al menos una comida',
 };
 function revisionEnPalabras(revision) {
   if (!revision) return 'BE no contestó la revisión: se ve al abrirla.';
@@ -196,8 +198,14 @@ function revisionEnPalabras(revision) {
   return `BE la revisó. Falta resolver: ${codigos.map((c) => DE_LA_REVISION[c] ?? 'algo que se ve al abrirla en BE').join('; ')}.`;
 }
 
-const TIPOS = { borrador: 'rutina en preparación', rutina: 'plantilla de entrenamiento', comidas: 'plantilla de comidas' };
-const renglon = (tipo, p, detalle) => `- ${p.name || 'Sin nombre'} · ${detalle} · versión ${p.version} [${tipo} ${tipo === 'borrador' ? p.draftId : p.templateId}]`;
+const TIPOS = { borrador: 'rutina en preparación', rutina: 'plantilla de entrenamiento', comidas: 'plantilla de comidas', comidas_a_medias: 'plan de comidas a medias' };
+const EN_PREPARACION = new Set(['borrador', 'comidas_a_medias']);
+const renglon = (tipo, p, detalle) => `- ${p.name || 'Sin nombre'} · ${detalle} · versión ${p.version} [${tipo} ${EN_PREPARACION.has(tipo) ? p.draftId : p.templateId}]`;
+const LO_QUE_NO_SE_VE = {
+  comidas: 'alimentos sin cantidad, medidas caseras o una receta propia',
+  rutinas: 'kilos, aproximaciones o series distintas entre sí',
+};
+const faltantes = (plan) => loQueFalta(plan).map((x) => `- ${x}`);
 
 export function registrarGuardado(servidor, catalogo, plantillas, casos = null) {
   const ParaUnCaso = casos ? { caso: codigoDeCaso.optional().describe('Si el plan es para un caso, su código: avisa si algo es de lo que tiene que evitar. No se guarda en el plan') } : {};
@@ -214,7 +222,7 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
     'ver_mis_plantillas',
     {
       title: 'Ver mis plantillas',
-      description: 'Las plantillas que guardó el profesional en BE y las rutinas que tiene en preparación. Sin datos, la lista; con el tipo y el id de una, todo su contenido, listo para cambiarle algo y volver a guardarla.',
+      description: 'Las plantillas que guardó el profesional en BE, y las rutinas y los planes de comidas que tiene en preparación. Sin datos, la lista; con el tipo y el id de una, todo su contenido, listo para cambiarle algo y volver a guardarla.',
       annotations: SOLO_LEE,
       inputSchema: z.strictObject({ una: z.strictObject({ tipo: z.enum(Object.keys(TIPOS)), id }).optional() }),
     },
@@ -223,17 +231,21 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
         const { version: v, completa, contenido } = await plantillas.ver(una.tipo, una.id);
         return contesta(
           `${contenido.nombre || 'Sin nombre'} · ${TIPOS[una.tipo]} · versión ${v}`,
-          completa ? null : 'Atención: en BE tiene cosas que acá no se ven, como kilos, aproximaciones o series distintas entre sí.',
+          completa ? null : `Atención: en BE tiene cosas que acá no se ven, como ${LO_QUE_NO_SE_VE[una.tipo.startsWith('comidas') ? 'comidas' : 'rutinas']}.`,
+          ...(una.tipo === 'comidas_a_medias' && loQueFalta(contenido).length > 0 ? ['Le falta:', ...faltantes(contenido)] : []),
           JSON.stringify(contenido),
         );
       }
-      const { rutinas, borradores, comidas } = await plantillas.listar();
+      const { rutinas, borradores, comidas, comidasAMedias } = await plantillas.listar();
       const grupo = (titulo, filas, hacer) => (filas === null ? [`${titulo}: la cuenta no tiene esa área.`] : filas.length === 0 ? [`${titulo}: ninguna.`] : [`${titulo}:`, ...filas.map(hacer)]);
       const sesiones = (p) => `${p.sessionCount} ${p.sessionCount === 1 ? 'sesión' : 'sesiones'}`;
+      const cuantasComidas = (p) => `${p.mealCount} ${p.mealCount === 1 ? 'comida' : 'comidas'}`;
+      const deOtra = (p) => (p.templateId ? ', cambios de una plantilla que ya existe' : '');
       return contesta(
-        ...grupo('Rutinas en preparación', borradores, (p) => renglon('borrador', p, `${sesiones(p)}${p.templateId ? ', cambios de una plantilla que ya existe' : ''}`)),
+        ...grupo('Rutinas en preparación', borradores, (p) => renglon('borrador', p, `${sesiones(p)}${deOtra(p)}`)),
         ...grupo('Plantillas de entrenamiento', rutinas, (p) => renglon('rutina', p, sesiones(p))),
-        ...grupo('Plantillas de comidas', comidas, (p) => renglon('comidas', p, `${p.mealCount} ${p.mealCount === 1 ? 'comida' : 'comidas'}`)),
+        ...(comidasAMedias ? grupo('Planes de comidas a medias', comidasAMedias, (p) => renglon('comidas_a_medias', p, `${cuantasComidas(p)}${deOtra(p)}`)) : []),
+        ...grupo('Plantillas de comidas', comidas, (p) => renglon('comidas', p, cuantasComidas(p))),
       );
     }),
   );
@@ -285,7 +297,8 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
     conCuidado(async ({ caso, ...plan }) => {
       conTope(plan);
       const lista = await plantillas.armarComidas(plan);
-      return contesta(...(await avisosPara(lista, caso)), ...comidasEnPalabras(lista, await catalogo.calcularOpciones(lista)));
+      const falta = faltantes(plan);
+      return contesta(...(await avisosPara(lista, caso)), ...(falta.length > 0 ? ['Está a medias. Le falta:', ...falta] : []), ...comidasEnPalabras(lista, await catalogo.calcularOpciones(lista)));
     }),
   );
 
@@ -293,26 +306,47 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
     'guardar_plan_de_comidas',
     {
       title: 'Guardar un plan de comidas en BE',
-      description: 'Guarda un plan de comidas como plantilla del profesional, con sus cantidades. No lo asigna a nadie. Usala solo cuando te pida guardarlo, después de mostrarle cómo queda.',
+      description:
+        'Guarda un plan de comidas como plantilla del profesional, con sus cantidades. Con a_medias queda en preparación, para seguirlo otro día, aunque le falten opciones o alimentos. No lo asigna a nadie. Usala solo cuando te pida guardarlo, después de mostrarle cómo queda.',
       annotations: GUARDA,
       inputSchema: z.strictObject({
         ...Plan,
         ...ParaUnCaso,
-        reemplaza: z.strictObject({ id, version }).optional().describe('Solo para cambiar una que ya existe: lo que mostró ver_mis_plantillas. Queda como una versión nueva'),
+        a_medias: z.boolean().optional().describe('Dejarlo en preparación para seguirlo después. Sin esto, se guarda como plantilla y no le puede faltar nada'),
+        reemplaza: z
+          .strictObject({ tipo: z.enum(['comidas', 'comidas_a_medias']).default('comidas'), id, version })
+          .optional()
+          .describe('Solo para cambiar uno que ya existe: lo que mostró ver_mis_plantillas. Una plantilla queda como una versión nueva. Uno a medias se sigue con a_medias; sin eso, se termina y pasa a ser plantilla'),
       }),
     },
-    conCuidado(async ({ reemplaza, caso, ...plan }) => {
+    conCuidado(async ({ reemplaza, caso, a_medias: aMedias, ...plan }) => {
       conTope(plan);
+      const falta = faltantes(plan);
+      if (!aMedias && falta.length > 0) throw new ErrorDeBe(`A este plan le falta:\n${falta.join('\n')}\nCompletalo, o guardalo con a_medias si el profesional quiere seguirlo después.`);
       // Un código vencido se dice antes de guardar, no después.
       if (caso) casos.elCaso(caso);
-      const { lista, guardado } = await plantillas.guardarComidas(plan, reemplaza);
+      const { lista, guardado, revision, deUnaExistente, quedoElDeAMedias } = await (aMedias ? plantillas.dejarComidasAMedias(plan, reemplaza) : plantillas.guardarComidas(plan, reemplaza));
       // Ya está guardada: si la cuenta no sale, se avisa eso y no que falló.
       const cuentas = await catalogo.calcularOpciones(lista).then(
         (cuentaDe) => comidasEnPalabras(lista, cuentaDe),
         () => ['BE no contestó la cuenta de las calorías: pedila con revisar_plan_de_comidas.'],
       );
+      if (aMedias) {
+        return contesta(
+          `Quedó a medias en BE: «${guardado.name || plan.nombre}» [comidas_a_medias ${guardado.draftId}, versión ${guardado.version}].`,
+          deUnaExistente ? 'Son cambios sobre una plantilla que ya existe: esa sigue como estaba.' : null,
+          deUnaExistente && guardado.name !== plan.nombre ? 'El nombre y la descripción de una plantilla que ya existe se cambian en BE: esos no se tocaron.' : null,
+          ...(falta.length > 0 ? ['Le falta:', ...falta] : []),
+          // Lo que falta completar ya está dicho por su nombre: de BE va solo lo que impide guardarla.
+          revision?.issues.length > 0 ? revisionEnPalabras({ ...revision, toComplete: [] }) : falta.length === 0 ? 'No le falta nada: ya se puede guardar como plantilla.' : null,
+          ...(await avisosPara(lista, caso)),
+          'Para seguirlo, pedilo con ver_mis_plantillas y volvé a guardarlo. Cuando el profesional diga que está listo, se guarda sin a_medias y pasa a ser plantilla.',
+          ...cuentas,
+        );
+      }
       return contesta(
         `Quedó guardada en BE: «${guardado.name}», versión ${guardado.versionNumber} [comidas ${guardado.templateId}, versión ${guardado.version}].`,
+        quedoElDeAMedias ? 'El plan a medias del que salió no se pudo cerrar y sigue en la lista: es el mismo, no hace falta seguirlo.' : null,
         reemplaza && guardado.name !== plan.nombre ? 'El nombre y la descripción de una plantilla que ya existe se cambian en BE: esos no se tocaron.' : null,
         ...(await avisosPara(lista, caso)),
         'Está en «Mis plantillas» de BE. Las cantidades son un punto de partida: se ajustan al llevarla a cada persona.',

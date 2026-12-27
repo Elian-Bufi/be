@@ -20,10 +20,10 @@ Con `BE_MCP_GUARDAR=si` se suman:
 |---|---|
 | `revisar_rutina` · `revisar_plan_de_comidas` | Muestran cómo quedaría y qué falta corregir. No guardan |
 | `guardar_rutina` | La deja en preparación: el profesional la termina de guardar en BE |
-| `guardar_plan_de_comidas` | La guarda como plantilla, o como versión nueva de una que ya existe |
+| `guardar_plan_de_comidas` | La guarda como plantilla, o como versión nueva de una que ya existe. Con `a_medias` la deja en preparación, aunque le falten opciones o alimentos (DL-266) |
 | `ver_mis_plantillas` | La lista, o el contenido de una para cambiarle algo |
 
-Nunca publica una rutina, no asigna planes, no archiva ni borra. Si en BE hay algo que desde acá no se puede volver a escribir (kilos, aproximaciones, series distintas entre sí), no la toca y lo dice.
+Nunca publica una rutina, no asigna planes, no archiva ni borra plantillas. Un plan de comidas a medias se cierra solo cuando ese mismo plan ya quedó guardado entero como plantilla. Si en BE hay algo que desde acá no se puede volver a escribir (kilos, aproximaciones, series distintas entre sí), no la toca y lo dice.
 
 Con `BE_MCP_CASOS=muestra` se suman los casos, **solo con las personas inventadas de la muestra**:
 
@@ -48,6 +48,8 @@ BE_MCP_API=https://…/api/v1 BE_MCP_LLAVE=be_conexion_… npm start
 Para que también guarde, se suma `BE_MCP_GUARDAR=si`, con una clave que pueda guardar.
 
 Contra una API que todavía no tenga DL-262, y para los casos de la muestra, se entra con `BE_MCP_CORREO` y `BE_MCP_CLAVE`. Si están las dos cosas, vale la clave de conexión, y los casos quedan apagados.
+
+Contra una API que todavía no tenga DL-266 todo anda igual, menos dejar comidas a medias: lo dice y no guarda nada.
 
 La clave va por el entorno y no se escribe en ningún archivo del repositorio. Esta carpeta tiene su propio `package-lock.json` y queda afuera de los `workspaces`: instalarla o cambiarla no toca la API, la web ni la app.
 
