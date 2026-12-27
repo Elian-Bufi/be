@@ -29,13 +29,13 @@ const enDias = ({ desde, hasta }: Rango): string => {
 };
 
 /** En el lugar de la vista, mientras hay un tramo. */
-export function ElTramo({ dias, como, soltar, llevar, verSoloEso }: { dias: Rango; como: 'marcado' | 'arrastrando' | 'eligiendo'; soltar: () => void; llevar: (() => void) | null; verSoloEso: () => void }) {
+export function ElTramo({ dias, bandas, como, soltar, llevar, verSoloEso }: { dias: Rango; /** En cuántas bandas se marcó. */ bandas: number; como: 'marcado' | 'arrastrando' | 'eligiendo'; soltar: () => void; llevar: (() => void) | null; verSoloEso: () => void }) {
   const { hoy } = useFicha();
   return (
     <div className="be-general__del-dia" role="group" aria-label="El tramo que se mira">
       <p className="be-general__tramo">
         <strong>{como === 'eligiendo' && dias.desde === dias.hasta ? `Desde el ${elDiaCorto(dias.desde, hoy)}` : rangoCivil(dias.desde, dias.hasta)}</strong>
-        <span className="be-nota">{como === 'eligiendo' ? 'Elegí el otro día en una banda' : enDias(dias)}</span>
+        <span className="be-nota">{como === 'eligiendo' ? 'Elegí el otro día en una banda' : `${enDias(dias)}${bandas > 1 ? `, ${bandas} bandas` : ''}`}</span>
       </p>
       <button type="button" className="be-redondo" aria-label="Soltar el tramo" onClick={soltar}>
         <Icono nombre="cerrar" tamano={18} />
@@ -98,7 +98,7 @@ function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, ab
   const router = useRouter();
   const formulario = useId();
   const [area, setArea] = useState<AreaConRevision>(() => {
-    const ese = van.find((x) => x.esEse)?.area;
+    const ese = van.find((x) => x.esEse && x.area !== null)?.area;
     return abiertos.find((s) => s.area === ese)?.area ?? abiertos[0]!.area;
   });
   const seguimiento = abiertos.find((s) => s.area === area)!;
@@ -114,9 +114,11 @@ function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, ab
   const [mandando, setMandando] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
   const hay = paraEsaRevision(van, area);
-  /** Los que se eligieron a mano; sin tocar nada, el de la banda donde se marcó. */
+  /** Los que se eligieron a mano; sin tocar nada, los de las bandas donde se marcó. */
   const [elegidos, setElegidos] = useState<ReadonlySet<string> | null>(null);
-  const con = hay.filter((x) => (elegidos ? elegidos.has(x.clave) : x.esEse || hay.length === 1));
+  const con = hay.filter((x) => (elegidos ? elegidos.has(x.clave) : x.esEse || hay.length === 1)).slice(0, MAXIMO_DE_GRAFICOS_ALINEADOS);
+  /** Los que se marcaron y van en la otra revisión. */
+  const deLaOtra = van.filter((x) => x.esEse && x.area !== null && x.area !== area);
   const entran = con.length < MAXIMO_DE_GRAFICOS_ALINEADOS;
   const nombre = AREA[area].nombre;
 
@@ -186,6 +188,7 @@ function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, ab
         ) : (
           <p>Ninguna de las bandas que se ven va en una revisión de {nombre}.</p>
         )}
+        {deLaOtra.length > 0 ? <p className="be-nota">{enUnaLista(deLaOtra.map((x) => x.nombre))} {deLaOtra.length === 1 ? 'va' : 'van'} en la revisión de {AREA[deLaOtra[0]!.area!].nombre}.</p> : null}
         {noVan.length > 0 ? <p className="be-nota">Sin gráfico en la revisión, por ahora: {enUnaLista(noVan)}.</p> : null}
         {foto.lectura.tipo === 'falla' ? (
           <Falla texto={foto.lectura.motivo ? textoDelPorQue(foto.lectura.motivo, 'el borrador de esa revisión') : 'Se cortó la conexión y no pudimos ver si esa revisión ya estaba empezada.'} reintentar={abrir} />

@@ -1,6 +1,7 @@
 /**
  * Un tramo de las fechas que se miran: se marca sobre una banda, las demás dicen lo suyo de esos mismos días, y se lleva a la revisión con
  * el gráfico y una frase. Sin React ni red (`test/nuevo-ficha-general.test.mjs`).
+ * - **Puede ir de una banda a otra:** van las dos y las que haya en el medio, juntas y sobre los mismos días.
  * - **Va con un gráfico de los que BE ya dibuja en una revisión** (`mesa/bandas.ts`): lo que se marca acá se ve igual en la mesa, en el
  *   informe y en la presentación. De lo que todavía no tiene uno, se dice.
  */
@@ -65,21 +66,22 @@ export interface ParaLlevar {
   readonly grafico: GraficoDelEnfoque;
   /** El área cuya revisión lo lleva; `null`, cualquiera de las dos. */
   readonly area: AreaConRevision | null;
-  /** Es el de la banda donde se marcó. */
+  /** Es el de una de las bandas que se marcaron. */
   readonly esEse: boolean;
 }
 /** Lo que se puede llevar de las bandas que se ven, sin repetir, y los nombres de lo que no. */
-export function loQueSePuedeLlevar(bandas: readonly Muestra[], lugar: number, de: DeQuienEs): { readonly van: readonly ParaLlevar[]; readonly noVan: readonly string[] } {
+export function loQueSePuedeLlevar(bandas: readonly Muestra[], [primera, ultima]: readonly [number, number], de: DeQuienEs): { readonly van: readonly ParaLlevar[]; readonly noVan: readonly string[] } {
   const van: ParaLlevar[] = [];
   const noVan: string[] = [];
   bandas.forEach((m, i) => {
+    const esEse = i >= primera && i <= ultima;
     const suyo = graficoParaLaRevision(m, de);
     if (!suyo) return noVan.push(nombreDeLaBanda(m, de.comoSeLlama));
     const clave = claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: suyo.grafico });
     const ya = van.findIndex((x) => x.clave === clave);
-    if (ya >= 0) return i === lugar && van.splice(ya, 1, { ...van[ya]!, esEse: true });
+    if (ya >= 0) return esEse && van.splice(ya, 1, { ...van[ya]!, esEse: true });
     const suArea = areaDelGraficoDeAnalizar(suyo.grafico);
-    van.push({ clave, ...suyo, area: suArea === EN_LA_BANDEJA.nutricion ? 'nutricion' : suArea === EN_LA_BANDEJA.entrenamiento ? 'entrenamiento' : null, esEse: i === lugar });
+    van.push({ clave, ...suyo, area: suArea === EN_LA_BANDEJA.nutricion ? 'nutricion' : suArea === EN_LA_BANDEJA.entrenamiento ? 'entrenamiento' : null, esEse });
   });
   return { van, noVan };
 }

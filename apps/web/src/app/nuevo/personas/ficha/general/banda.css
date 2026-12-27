@@ -349,6 +349,11 @@
   opacity: 0.09;
 }
 
+/* Las que no se marcaron también dicen lo suyo de esos días, y no van a la revisión. */
+.be-banda__tramo[data-afuera] {
+  opacity: 0.45;
+}
+
 .be-banda__tramo line {
   stroke: var(--texto);
   stroke-width: 1;

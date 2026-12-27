@@ -2,7 +2,6 @@
 
 /** Arriba de las bandas: qué fechas se miran y, con un día fijo, lo que se puede abrir de ese día. */
 import { useState, type ReactNode } from 'react';
-import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
 import { Segmento } from '../../../piezas/segmento';
@@ -11,13 +10,7 @@ import { VentanaDeFechas } from './fechas';
 import type { Etapa } from './hechos';
 import { elPrimerDia, SEMANAS, type Periodo, type Rango } from './mirada';
 
-/** Lo que hay para abrir de un día: sus comidas, su sesión, la toma. */
-export interface DeEseDia {
-  readonly texto: string;
-  readonly href: string;
-}
-
-export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar, vista, tramo, hastaOtroDia }: { /** Con un día fijo o un tramo, en su lugar va lo de esos días. */ vista: ReactNode; tramo: ReactNode; hastaOtroDia: () => void; periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; dia: string | null; deEseDia: readonly DeEseDia[]; alElegir: (p: Periodo) => void; soltar: () => void }) {
+export function Mando({ periodo, rango, etapas, dia, alElegir, soltar, vista, tramo, verElDia, hastaOtroDia }: { /** Con un día fijo o un tramo, en su lugar va lo de esos días. */ vista: ReactNode; tramo: ReactNode; verElDia: () => void; hastaOtroDia: () => void; periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; dia: string | null; alElegir: (p: Periodo) => void; soltar: () => void }) {
   const { hoy } = useFicha();
   const [eligiendo, setEligiendo] = useState(false);
   const valor = periodo.tipo === 'semanas' ? `${periodo.semanas}` : periodo.tipo;
@@ -32,11 +25,9 @@ export function Mando({ periodo, rango, etapas, dia, deEseDia, alElegir, soltar,
           <button type="button" className="be-redondo" aria-label="Soltar el día" onClick={soltar}>
             <Icono nombre="cerrar" tamano={18} />
           </button>
-          {deEseDia.map((d) => (
-            <Enlace key={d.href} href={d.href} className="be-boton be-boton--secundario be-boton--compacto">
-              {d.texto}
-            </Enlace>
-          ))}
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={verElDia}>
+            Ver el día
+          </button>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={hastaOtroDia}>
             Hasta otro día
           </button>

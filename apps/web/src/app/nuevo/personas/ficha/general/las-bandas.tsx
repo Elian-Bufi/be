@@ -103,7 +103,7 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
                   <button type="button" aria-pressed={sola} data-apagada={que !== 'macros' && !sola ? '' : undefined} onClick={() => alElegir({ area: 'nutricion', que: sola ? 'macros' : m })}>
                     <span>{NOMBRE_DE_LA_MEDIDA[m]}</span>
                     <b>{que === 'macros' || sola ? r.valor : ''}</b>
-                    <small>{r.objetivo ? `/ ${r.objetivo}` : ''}</small>
+                    <small>{r.objetivo && (que === 'macros' || sola) ? `/ ${r.objetivo}` : ''}</small>
                   </button>
                 </li>
               );

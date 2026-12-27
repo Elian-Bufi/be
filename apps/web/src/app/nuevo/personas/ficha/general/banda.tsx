@@ -5,7 +5,8 @@
  * - **Se recorre día por día:** con el mouse, con el dedo de costado (hacia abajo se sigue bajando la página) o con las flechas. El
  *   día es uno para todas: el cuerpo y las otras bandas dicen lo suyo de ese mismo día.
  * - **Tocar un día lo deja fijo;** Escape, o tocarlo de nuevo, lo suelta.
- * - **Arrastrar con el mouse marca un tramo:** todas dicen lo suyo de esos días. Con el dedo o el teclado se marca desde un día fijo,
+ * - **Arrastrar con el mouse marca un tramo:** todas dicen lo suyo de esos días. Si se suelta en otra banda, van las dos y las que haya
+ *   en el medio. Con el dedo o el teclado se marca desde un día fijo,
  *   eligiendo el otro.
  */
 import { useRef, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
@@ -34,14 +35,23 @@ export interface Cursor {
   readonly tramo: Rango | null;
   /** Se eligió un día y falta el otro. */
   readonly desde: string | null;
-  /** `listo`, se soltó. Sin esto acá no se marca. */
-  readonly marcar: ((t: Rango | null, listo: boolean, lugar?: number) => void) | null;
+  /** De los que tienen un tramo, si esta banda es de las que se marcaron. */
+  readonly afuera?: boolean;
+  /** `listo`, se soltó. `lugar`, en qué banda se empezó; `hasta`, en cuál se está. Sin esto acá no se marca. */
+  readonly marcar: ((t: Rango | null, listo: boolean, lugar?: number, hasta?: number) => void) | null;
 }
 /** Para lo que se recorre y no se marca. */
 export const SIN_TRAMO = { tramo: null, desde: null, marcar: null } as const;
 /** Desde cuántos píxeles un clic ya es arrastrar. */
 const YA_ARRASTRA = 5;
 const SEMANA = 7;
+/** En cuál de las bandas está el puntero: arriba de todas, la primera; abajo, la última. */
+function enCualBanda(e: PointerEvent<HTMLElement>): number | undefined {
+  const bandas = [...(e.currentTarget.closest('.be-general__partitura')?.querySelectorAll('.be-banda') ?? [])];
+  if (bandas.length === 0) return undefined;
+  const i = bandas.findIndex((b) => e.clientY < b.getBoundingClientRect().bottom);
+  return i < 0 ? bandas.length - 1 : i;
+}
 /** Cuánto mueve cada tecla. `null`, no es de acá. */
 function cuantoMueve(e: KeyboardEvent): number | null {
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
@@ -87,7 +97,7 @@ export function useRecorrerLosDias(cursor: Cursor, rango: { readonly desde: stri
         const { current: bajo } = conElMouse;
         if (!marcar || !bajo || (!bajo.arrastra && Math.abs(e.clientX - bajo.x) <= YA_ARRASTRA)) return cursor.pasar(en(e));
         bajo.arrastra = true;
-        return marcar(entreDos(bajo.dia, en(e)), false);
+        return marcar(entreDos(bajo.dia, en(e)), false, undefined, enCualBanda(e));
       }
       if (conElDedo.current === null) return;
       conElDedo.current = en(e);
@@ -104,7 +114,7 @@ export function useRecorrerLosDias(cursor: Cursor, rango: { readonly desde: stri
       const tocado = en(e);
       const { current: bajo } = conElMouse;
       conElMouse.current = null;
-      if (marcar && bajo?.arrastra) return marcar(entreDos(bajo.dia, tocado), true);
+      if (marcar && bajo?.arrastra) return marcar(entreDos(bajo.dia, tocado), true, undefined, enCualBanda(e));
       if (terminarEn(tocado)) {
         conElDedo.current = null;
         return;
@@ -147,8 +157,8 @@ export function useRecorrerLosDias(cursor: Cursor, rango: { readonly desde: stri
 }
 
 /** El tramo, con sus dos bordes: el fondo solo no se distingue con todos los temas. */
-const ElMarcado = ({ de, a, alto }: { de: number; a: number; alto: number }) => (
-  <g className="be-banda__tramo">
+const ElMarcado = ({ de, a, alto, afuera }: { de: number; a: number; alto: number; afuera: boolean }) => (
+  <g className="be-banda__tramo" data-afuera={afuera ? '' : undefined}>
     <rect x={de} y={0} width={a - de} height={alto} />
     <line x1={de} x2={de} y1={0} y2={alto} />
     <line x1={a} x2={a} y1={0} y2={alto} />
@@ -235,7 +245,7 @@ export function Banda({
               </MarcoDelDibujo>
               {cursor.dia || cursor.tramo ? (
                 <svg className="be-banda__svg be-banda__svg--encima" viewBox={`0 0 ${eje.ancho} ${alto}`} width={eje.ancho} height={alto} aria-hidden="true" focusable="false">
-                  {cursor.tramo ? <ElMarcado de={bordeDe(eje, cursor.tramo.desde)} a={bordeDe(eje, cursor.tramo.hasta) + eje.dia} alto={alto} /> : null}
+                  {cursor.tramo ? <ElMarcado de={bordeDe(eje, cursor.tramo.desde)} a={bordeDe(eje, cursor.tramo.hasta) + eje.dia} alto={alto} afuera={cursor.afuera ?? false} /> : null}
                   {cursor.dia ? <line className="be-banda__cursor" data-fijo={cursor.fijo === cursor.dia ? '' : undefined} x1={enX(eje, cursor.dia)} x2={enX(eje, cursor.dia)} y1={0} y2={alto} /> : null}
                   {encima}
                 </svg>

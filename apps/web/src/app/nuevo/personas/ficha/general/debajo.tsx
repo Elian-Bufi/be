@@ -106,12 +106,19 @@ export function LoQueEstaAbierto() {
 // ─── Lo último ────────────────────────────────────────────────────────────────────────────────
 
 const CUANTAS_COSAS = 7;
-export function LoUltimo() {
+export function LoUltimo({ verTodo }: { verTodo: () => void }) {
   const ficha = useFicha();
   const { id, hoy, vuelta, areas } = ficha;
   const { lectura, releer } = useLaLinea(ficha, { desde: sumarMeses(hoy, -11), hasta: hoy }, null, vuelta);
   return (
-    <Caja titulo="Lo último">
+    <Caja
+      titulo="Lo último"
+      pie={
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={verTodo}>
+          La línea de tiempo
+        </button>
+      }
+    >
       <Llega lectura={lectura} que="lo último que pasó" releer={releer}>
         {({ entradas }) => {
           const cosas = loUltimo(id, entradas, CUANTAS_COSAS).filter((c) => areas.includes(c.area));

@@ -454,7 +454,7 @@ describe('General: un tramo para la revisión', () => {
   const E1 = '11111111-2222-4333-8444-555555555555';
   const E2 = '21111111-2222-4333-8444-555555555555';
   const de = { elDeSiempre: E1, unidadDe: () => 'kg', comoSeLlama: (id) => ({ [E1]: 'Hip thrust', [E2]: 'Sentadilla' })[id] ?? null, pliegues: 'suma-6-pliegues' };
-  const llevar = (claves, lugar = 0) => loQueSePuedeLlevar(claves.map(muestraDe), lugar, de);
+  const llevar = (claves, lugar = 0, hasta = lugar) => loQueSePuedeLlevar(claves.map(muestraDe), [lugar, hasta], de);
   it('se marca de cualquiera de las dos puntas, y uno que se sale de las fechas no cuenta', () => {
     assert.deepEqual(entreDos('2026-12-09', '2026-12-02'), { desde: '2026-12-02', hasta: '2026-12-09' });
     const fechas = { desde: '2026-12-01', hasta: '2026-12-25' };
@@ -481,6 +481,11 @@ describe('General: un tramo para la revisión', () => {
   it('dos bandas del mismo gráfico van una sola vez, y sigue siendo el de la que se marcó', () => {
     const { van } = llevar(['e.carga', `e.rir.${E1}`, 'a.kilos', 'a.m.peso'], 1);
     assert.deepEqual(van.map((x) => [x.nombre, x.esEse]), [['Hip thrust: carga, repeticiones y RIR', true], ['Peso', false]]);
+  });
+  it('de una banda a otra van las dos y la del medio', () => {
+    const { van } = llevar(['n.kcal', 'e.carga', 'a.m.peso', 'a.m.perimetro-cintura'], 0, 2);
+    assert.deepEqual(van.map((x) => x.esEse), [true, true, true, false]);
+    assert.deepEqual(paraEsaRevision(van, 'nutricion').filter((x) => x.esEse).map((x) => x.nombre), ['Calorías', 'Peso']);
   });
   it('a la revisión de un área no va el gráfico de la otra; lo de las tomas va en las dos', () => {
     const { van } = llevar(['n.proteinas', `e.rm.${E2}`, 'a.m.perimetro-cintura']);
