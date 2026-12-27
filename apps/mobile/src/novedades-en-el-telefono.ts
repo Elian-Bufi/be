@@ -11,7 +11,7 @@
  */
 import { COPY_NOVEDADES, esNovedadImportante, type Novedad } from '@be/domain';
 import type { Ruta } from './navegacion';
-import { LA_REVISION_LLEGA_POR_FUERA, REVISIONES_EN_LA_APP } from './revisiones-en-la-app';
+import { LA_REVISION_LLEGA_POR_FUERA, seVenLasRevisiones } from './revisiones-en-la-app';
 
 const esDeUnaRevision = (n: Pick<Novedad, 'open'>): boolean => n.open.view === 'NUTRITION_REVIEW' || n.open.view === 'TRAINING_REVIEW';
 
@@ -19,7 +19,7 @@ const esDeUnaRevision = (n: Pick<Novedad, 'open'>): boolean => n.open.view === '
  * La pantalla de la APK que resuelve una novedad, o `null` si se queda en Novedades. Sin las revisiones en la app
  * (`revisiones-en-la-app.ts`), la de una revisión se queda acá: no hay pantalla a la que llevar.
  */
-export function rutaDeNovedad(n: Pick<Novedad, 'open'>, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): Ruta | null {
+export function rutaDeNovedad(n: Pick<Novedad, 'open'>, revisionesEnLaApp: boolean = seVenLasRevisiones()): Ruta | null {
   if (!revisionesEnLaApp && esDeUnaRevision(n)) return null;
   switch (n.open.view) {
     case 'NUTRITION':
@@ -74,12 +74,12 @@ export function marcarVistasEnLaLista<N extends Pick<Novedad, 'newsId' | 'record
  * El texto de una novedad. El de BE dice qué pasó; la de una revisión, sin las revisiones en la app, suma cómo le llega
  * a la persona (la profesional se la comparte por fuera).
  */
-export function cuerpoDeNovedad(n: Pick<Novedad, 'open' | 'body'>, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): string {
+export function cuerpoDeNovedad(n: Pick<Novedad, 'open' | 'body'>, revisionesEnLaApp: boolean = seVenLasRevisiones()): string {
   return !revisionesEnLaApp && esDeUnaRevision(n) ? `${n.body} ${LA_REVISION_LLEGA_POR_FUERA}` : n.body;
 }
 
 /** Lo que lee TalkBack de una novedad: si está sin leer, si es importante, el título, el texto y la fecha. */
-export function etiquetaDeNovedad(n: Pick<Novedad, 'kind' | 'readAt' | 'title' | 'body' | 'open'>, fecha: string, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): string {
+export function etiquetaDeNovedad(n: Pick<Novedad, 'kind' | 'readAt' | 'title' | 'body' | 'open'>, fecha: string, revisionesEnLaApp: boolean = seVenLasRevisiones()): string {
   const importante = insigniaDeImportancia(n);
   return `${n.readAt ? '' : `${COPY_NOVEDADES.noLeida}. `}${importante ? `${importante}. ` : ''}${n.title}. ${cuerpoDeNovedad(n, revisionesEnLaApp)} ${fecha}`;
 }

@@ -42,6 +42,7 @@ export interface DondeSeGuarda {
   // Un formulario, los ajustes del descanso y los colores
   readonly formularioSinGuardar: string;
   readonly estosAjustes: string;
+  readonly laListaDeCompras: string;
   readonly loQueElijas: string;
 }
 
@@ -75,5 +76,6 @@ export const DONDE_SE_GUARDA: DondeSeGuarda = {
   sesionSinGuardar: 'No se pudo guardar la sesión en este teléfono: si cerrás la app, vas a tener que volver a iniciar sesión.',
   formularioSinGuardar: 'No se pudo guardar en este teléfono. Si cerrás la app, se pierde lo que escribiste.',
   estosAjustes: 'Estos ajustes quedan en este teléfono.',
+  laListaDeCompras: 'La lista queda en este teléfono: tu profesional no la ve.',
   loQueElijas: 'Lo que elijas se guarda en este teléfono.',
 };

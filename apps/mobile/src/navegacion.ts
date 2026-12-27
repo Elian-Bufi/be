@@ -71,7 +71,8 @@ export type Ruta =
   | { readonly nombre: 'tus-datos'; readonly desde?: Ruta }
   // UF-07 (DL-169): «Ayuda y contacto», el canal de ayuda leído de la API.
   | { readonly nombre: 'ayuda-y-contacto'; readonly desde?: Ruta }
-  | { readonly nombre: 'plan-actual'; readonly desde?: Ruta }
+  // `compras`: «Tu lista de compras», que sale de este plan. Es de la versión nueva; la de siempre muestra el plan.
+  | { readonly nombre: 'plan-actual'; readonly compras?: boolean; readonly desde?: Ruta }
   | { readonly nombre: 'registros-nutricionales'; readonly desde?: Ruta }
   | { readonly nombre: 'registro-nutricional'; readonly id: string; readonly desde?: Ruta }
   // WP-NUTRICION-RECETAS: el detalle de una opción de una comida (`id` es la opción). Con `registroId`, completa o

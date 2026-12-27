@@ -45,6 +45,7 @@ import {
   type Accion,
   type CampoDePlantillaV2,
   type DetalleDeSolicitudV2,
+  type EstadoDeFormulario,
   type Intencion,
   type ParteDelFormulario,
   type RespuestaDeCampoV2Entrada,
@@ -52,7 +53,7 @@ import {
   type SolicitudPropiaV2,
   type VersionDePlantillaV2,
 } from '@be/domain';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, View } from 'react-native';
 import { api } from '../api';
 import { baseDelBorrador, hayQueGuardar, restauracionDe, type LecturaDelBorrador } from '../borrador-de-formulario';
@@ -83,6 +84,7 @@ import {
   tieneAlgo,
   valorDe,
   type Borrador,
+  type EventoDeBorrador,
   type RespuestasArmadas,
 } from '../formulario-v2';
 import { precargaDelFormulario, seOfrecePrecargaDeHabitos } from '../habitos-en-el-telefono';
@@ -187,6 +189,64 @@ interface Datos {
   readonly plantilla: VersionDePlantillaV2;
 }
 
+/**
+ * Lo que necesita quien dibuja una solicitud con otro aspecto (la versión nueva): lo leído, lo escrito, qué se puede hacer y
+ * las acciones. Las reglas (la restauración del borrador, la precarga, el envío y su clave, los rechazos, el descarte)
+ * quedan en `PantallaDeMiSolicitud`.
+ */
+export interface SolicitudLista {
+  readonly tipo: 'lista';
+  readonly datos: Datos;
+  readonly partes: readonly ParteDelFormulario[];
+  /** Las preguntas que se ven con lo respondido. */
+  readonly visibles: ReadonlySet<string>;
+  readonly borrador: Borrador;
+  readonly editar: (ev: EventoDeBorrador) => void;
+  /** Lo que se mandaría hoy. */
+  readonly respuestas: readonly RespuestaDeCampoV2Entrada[];
+  /** Las obligatorias sin responder. */
+  readonly faltan: readonly string[];
+  readonly errores: Readonly<Record<string, string>>;
+  readonly ponerErrores: (errores: Record<string, string>) => void;
+  readonly limpiarError: (fieldCode: string) => void;
+  readonly esCorreccion: boolean;
+  /** Hay algo cargado por el profesional, y todavía no se tocó: se lee antes que nada. */
+  readonly enRevision: boolean;
+  readonly corrigiendo: boolean;
+  /** Lo cargado se puede confirmar o corregir; en pausa, solo leer y descartar. */
+  readonly sePuedeConfirmar: boolean;
+  readonly corregirLoCargado: () => void;
+  readonly volverALoCargado: () => void;
+  readonly motivo: string;
+  readonly escribirMotivo: (motivo: string) => void;
+  readonly estado: EstadoDeFormulario;
+  /** Por qué no se puede responder o corregir, si no se puede. */
+  readonly sinAccion: string | null;
+  readonly sePuedeEnviar: boolean;
+  readonly enviando: boolean;
+  /** Cuántas veces se intentó enviar: el aviso de un problema se anuncia cada vez. */
+  readonly envios: number;
+  readonly enviar: (origen: 'borrador' | 'tal-cual') => void;
+  /** Volver a leer sin perder lo escrito. */
+  readonly recuperar: () => void;
+  readonly textoDeRecuperar: string;
+  /** Hay algo que la persona escribió y no envió. */
+  readonly hayAlgoPropio: boolean;
+  /** Lo escrito volvió del teléfono. */
+  readonly recuperado: boolean;
+  /** Lo escrito no quedó guardado en el teléfono. */
+  readonly sinProteger: boolean;
+  /** De cuándo es lo de «Tus hábitos» que vino precargado. */
+  readonly habitosDesde: string | null;
+  /** «No es correcto»: borra lo que cargó el profesional. */
+  readonly descarte: { readonly visible: boolean; readonly enviando: boolean; readonly fallo: ReturnType<typeof useAccionConfirmada>['fallo']; readonly abrir: () => void; readonly volver: () => void; readonly actualizar: () => void; readonly confirmar: () => void } | null;
+}
+export type SolicitudParaDibujar =
+  | { readonly tipo: 'cargando' }
+  | { readonly tipo: 'error'; readonly sinConexion: boolean; readonly reintentar: () => void }
+  | { readonly tipo: 'sin-a3' }
+  | SolicitudLista;
+
 /** Las respuestas en palabras, por sección, con las etiquetas de la plantilla: lo guardado y lo cargado se leen igual. */
 function RespuestasEnPalabras({ datos, respuestas, comoSecciones }: { datos: Datos; respuestas: readonly RespuestaDeCampoV2Entrada[]; comoSecciones: boolean }) {
   const partes = seccionesEnPalabras(datos.plantilla.sections, datos.detalle.request, respuestas);
@@ -233,6 +293,7 @@ export function PantallaDeMiSolicitud({
   volver,
   ir,
   subir,
+  dibujo,
 }: {
   token: string;
   identidadId: string;
@@ -241,6 +302,8 @@ export function PantallaDeMiSolicitud({
   volver: () => void;
   ir: (r: Ruta) => void;
   subir: () => void;
+  /** Quien la dibuja con otro aspecto (la versión nueva). Sin esto, el dibujo de siempre. */
+  dibujo?: (s: SolicitudParaDibujar) => ReactNode;
 }) {
   const sesionPerdida = useSesionPerdida(salir);
   const [estado, despachar] = useReducer(reducirFormulario, estadoInicialDeFormulario);
@@ -447,6 +510,7 @@ export function PantallaDeMiSolicitud({
   });
 
   if (estado.carga.tipo === 'sin-a3') {
+    if (dibujo) return <>{dibujo({ tipo: 'sin-a3' })}</>;
     return (
       <View>
         <Titulo>{TEXTOS_DE_LA_VUELTA.formulariosYPedidos}</Titulo>
@@ -460,9 +524,10 @@ export function PantallaDeMiSolicitud({
   if (estado.carga.tipo === 'error') {
     // El reintento conserva la intención: si era recuperar lo guardado, sigue siéndolo y termina con el mismo aviso.
     const intencion = estado.carga.intencion;
+    if (dibujo) return <>{dibujo({ tipo: 'error', sinConexion: estado.carga.sinConexion, reintentar: () => void cargar(intencion) })}</>;
     return <ErrorConReintento sinConexion={estado.carga.sinConexion} onReintentar={() => void cargar(intencion)} />;
   }
-  if (estado.carga.tipo === 'cargando' || !datos) return <Cargando forma="lista" />;
+  if (estado.carga.tipo === 'cargando' || !datos) return dibujo ? <>{dibujo({ tipo: 'cargando' })}</> : <Cargando forma="lista" />;
 
   const { request, response, proposal } = datos.detalle;
   const secciones = datos.plantilla.sections;
@@ -609,6 +674,57 @@ export function PantallaDeMiSolicitud({
       {acciones(problema.acciones)}
     </Aviso>
   ) : null;
+
+  if (dibujo) {
+    return (
+      <>
+        {dibujo({
+          tipo: 'lista',
+          datos,
+          partes,
+          visibles,
+          borrador,
+          editar,
+          respuestas: armadasHoy.respuestas,
+          faltan: obligatoriosSinResponder(secciones, request, armadasHoy.respuestas),
+          errores,
+          ponerErrores: setErrores,
+          limpiarError,
+          esCorreccion,
+          enRevision,
+          corrigiendo,
+          sePuedeConfirmar: desdePropuesta,
+          corregirLoCargado,
+          volverALoCargado,
+          motivo,
+          escribirMotivo: (m) => despachar({ tipo: 'editar-motivo', motivo: m }),
+          estado,
+          sinAccion,
+          sePuedeEnviar: sePuedeEnviar(estado),
+          enviando,
+          envios,
+          enviar: (origen) => void enviar(origen),
+          recuperar: () => void cargar('recuperar'),
+          textoDeRecuperar: esCorreccion || puede.modo !== 'sin-accion' ? COPY_FORMULARIOS.cargarLoGuardado : COPY_FORMULARIOS.actualizarEstado,
+          hayAlgoPropio,
+          recuperado,
+          sinProteger,
+          habitosDesde,
+          descarte: proposal
+            ? {
+                visible: rechazo.visible,
+                enviando: rechazo.enviando,
+                fallo: rechazo.fallo,
+                abrir: rechazo.abrir,
+                volver: rechazo.volver,
+                actualizar: rechazo.actualizar,
+                confirmar: () => void rechazo.ejecutar((claveDeIntento) => api.rechazarPropuestaDeRespuesta(token, id, { expectedVersion: proposal.version }, claveDeIntento)),
+              }
+            : null,
+        })}
+      </>
+    );
+  }
 
   const dialogoDeRechazo = proposal ? (
     <DialogoDeConfirmacion

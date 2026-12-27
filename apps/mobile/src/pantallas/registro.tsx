@@ -25,7 +25,7 @@ import { AVISOS_DE_PRUEBA_VISIBLES } from '../ambiente';
 import { api, nuevaClaveDeIdempotencia } from '../api';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { mensajeDelNombreEnLaRespuesta, revisarElNombre } from '../nombre-obligatorio';
-import { Aviso, Boton, Campo, Parrafo, Titulo } from '../ui';
+import { usePiezasDelAcceso } from '../piezas-del-acceso';
 import { AccesoConGoogle, type AlIniciar } from './acceso-con-google';
 
 type Errores = Partial<Record<'nombre' | 'correo' | 'contrasena' | ActoDelAlta, string>>;
@@ -36,6 +36,7 @@ type Estado = 'editando' | 'enviando' | 'creada' | 'no-disponible' | 'incierto' 
  * cuenta» queda al final de un formulario largo y, sin esto, el resultado aparecería fuera de la vista.
  */
 export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { irALogin: () => void; mostrarAviso: () => void; alIniciar: AlIniciar }) {
+  const { Aviso, Boton, Campo, Parrafo, Titulo } = usePiezasDelAcceso();
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');

@@ -114,6 +114,8 @@ export function PantallaDeMiEvolucion({
   /** Desde Inicio se puede abrir una vista y una medida (DL-117): es un pedido de una sola vez. */
   vista?: VistaDeEvolucion;
   metrica?: string;
+  /** La usa la versión nueva, que vuelve arriba al cambiar de pestaña. Acá cada vista queda donde estaba. */
+  subir?: () => void;
 }) {
   // El pedido se fija como elección antes del primer dibujo; después manda lo que elija la persona.
   useState(() => {

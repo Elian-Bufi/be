@@ -7,7 +7,7 @@
 import { COPY, COPY_RECUPERACION } from '@be/domain';
 import { useState } from 'react';
 import { api } from '../api';
-import { Aviso, Boton, Campo, Titulo } from '../ui';
+import { usePiezasDelAcceso } from '../piezas-del-acceso';
 import { AccesoConGoogle, type AlIniciar } from './acceso-con-google';
 
 export function PantallaDeLogin({
@@ -27,6 +27,7 @@ export function PantallaDeLogin({
   /** Lleva la pantalla al principio, donde aparecen los pasos y los avisos de Google. */
   subir: () => void;
 }) {
+  const { Aviso, Boton, Campo, Titulo } = usePiezasDelAcceso();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [enviando, setEnviando] = useState(false);

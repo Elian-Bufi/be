@@ -18,14 +18,14 @@
  */
 import { botonDeAceptar, COPY, COPY_DEL_NOMBRE as N, COPY_TEXTOS_VIGENTES as T, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, normalizarNombreVisible, type TextoAAceptar, type VersionDeTexto } from '@be/domain';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, BackHandler } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { api } from '../api';
+import { BackHandler } from '../boton-atras';
 import { useSesionPerdida, type Salida } from '../navegacion';
 import { dia } from '../formato';
 import { aceptarLosTextos, completarLosTextos, guardarElNombre, revisarElNombre, type AlCompletarLosTextos, type Compuerta, type TextoPendiente } from '../nombre-obligatorio';
-import { Aviso, Boton, Campo, Parrafo, Seccion, Titulo } from '../ui';
-import { CierreDeCuenta, retirarAvisos } from './cuenta';
-import { PantallaDeRecuperacion } from './recuperacion';
+import { usePiezasDelAcceso } from '../piezas-del-acceso';
+import { retirarAvisos } from './cuenta';
 
 const NADA = () => undefined;
 
@@ -43,6 +43,7 @@ export function PantallaAntesDeSeguir({
   /** El nombre quedó guardado o los textos, aceptados: la raíz vuelve a preguntar qué falta (API-ACC-07) y, con nada, entra. */
   alGuardar: () => Promise<void>;
 }) {
+  const { Aviso, Espera, Seccion, Titulo } = usePiezasDelAcceso();
   // No se saltea: Atrás hace lo de una raíz (deja la app) y no llega al de App.tsx, que llevaría a la pantalla de abajo.
   useEffect(() => {
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -52,7 +53,7 @@ export function PantallaAntesDeSeguir({
     return () => suscripcion.remove();
   }, []);
 
-  if (compuerta.tipo === 'preguntando') return <PantallaDeRecuperacion fase={{ tipo: 'comprobando' }} reintentar={NADA} iniciarDeNuevo={NADA} />;
+  if (compuerta.tipo === 'preguntando') return <Espera fase={{ tipo: 'comprobando' }} reintentar={NADA} iniciarDeNuevo={NADA} />;
   return (
     <>
       <Titulo>{N.antesDeSeguir}</Titulo>
@@ -71,6 +72,7 @@ export function PantallaAntesDeSeguir({
 
 /** «¿Cómo te llamás?»: el nombre que falta, con la propuesta de la API si la hay. */
 function PasoDelNombre({ propuesta, token, salir, alGuardar }: { propuesta: string | null; token: string; salir: (motivo: Salida) => void; alGuardar: () => Promise<void> }) {
+  const { Aviso, Boton, Campo, Parrafo, Seccion } = usePiezasDelAcceso();
   const [texto, setTexto] = useState(propuesta ?? '');
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -143,6 +145,7 @@ function PasoDelNombre({ propuesta, token, salir, alGuardar }: { propuesta: stri
  * actualizar, y sin red se puede reintentar.
  */
 function PasoDeLosTextos({ pendientes, token, salir, alAceptar }: { pendientes: readonly TextoPendiente[]; token: string; salir: (motivo: Salida) => void; alAceptar: () => Promise<void> }) {
+  const { Aviso, Boton, Parrafo } = usePiezasDelAcceso();
   const [completos, setCompletos] = useState<AlCompletarLosTextos | null>(null);
   const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
@@ -185,6 +188,7 @@ function TextosParaAceptar({
   salir: (motivo: Salida) => void;
   alAceptar: () => Promise<void>;
 }) {
+  const { Aviso, Boton, Parrafo, Seccion } = usePiezasDelAcceso();
   const [aviso, setAviso] = useState<{ readonly mensaje: string; readonly actualizar: boolean } | null>(null);
   const [aceptando, setAceptando] = useState(false);
 
@@ -234,6 +238,7 @@ function TextosParaAceptar({
 
 /** El cierre de la cuenta de Cuenta, para quien no quiere aceptar la versión nueva (UF-05). */
 function CierreDeCuentaDelPaso({ token, identidadId, salir }: { token: string; identidadId: string; salir: (motivo: Salida) => void }) {
+  const { CierreDeCuenta } = usePiezasDelAcceso();
   const sesionPerdida = useSesionPerdida(salir);
   return <CierreDeCuenta token={token} identidadId={identidadId} salir={salir} sesionPerdida={sesionPerdida} />;
 }
@@ -243,6 +248,7 @@ function CierreDeCuentaDelPaso({ token, identidadId, salir }: { token: string; i
  * los avisos de la cuenta (DL-133); sin respuesta de la API, se dice y se puede volver a intentar.
  */
 function CerrarSesion({ token, identidadId, salir }: { token: string; identidadId: string; salir: (motivo: Salida) => void }) {
+  const { Aviso, Boton } = usePiezasDelAcceso();
   const sesionPerdida = useSesionPerdida(salir);
   const [saliendo, setSaliendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);

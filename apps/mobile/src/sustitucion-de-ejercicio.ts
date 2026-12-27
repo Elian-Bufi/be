@@ -123,6 +123,17 @@ export function ejercicioRealizadoDe(borrador: Pick<BorradorDeEjecucion, 'exerci
 }
 
 /**
+ * La carga que indicó el profesional es para el ejercicio que indicó: 80 kg de peso muerto con barra no dicen nada de cuánto
+ * usar con mancuernas. En un ejercicio sustituido, la carga del plan no se propone ni se registra «como el plan»; las series,
+ * las repeticiones, el esfuerzo y los descansos sí quedan. Sin sustituidos, devuelve la misma lista.
+ */
+export function sinLaCargaDeLosSustituidos(prescripciones: readonly PrescripcionConObjetivos[], borrador: Pick<BorradorDeEjecucion, 'exercises'> | null): readonly PrescripcionConObjetivos[] {
+  const sustituidas = new Set(borrador?.exercises.filter((e) => e.substituted).map((e) => e.prescriptionId) ?? []);
+  if (sustituidas.size === 0) return prescripciones;
+  return prescripciones.map((p) => (sustituidas.has(p.prescriptionId) ? { ...p, suggestedLoad: null, sets: p.sets.map((s) => ({ ...s, target: { ...s.target, suggestedLoad: null } })) } : p));
+}
+
+/**
  * Si se ofrece «Sustituir ejercicio». Hace falta el borrador leído (la versión con la que se guarda), y que la sesión se
  * registre por serie: registrada por ejercicio o sesión, la pantalla ya ofrece pasar a registrar por serie.
  */
@@ -160,6 +171,17 @@ export function cambiosParaSustituir(
   else if (versionId === planificado && 'sets' in previo && previo.sets.length === 0) nuevos = exercises.filter((_, i) => i !== indice);
   else nuevos = exercises.map((e, i) => (i === indice ? { ...e, performedExerciseVersionId: versionId } : e));
   return borrador.granularity === 'SET' ? { exercises: nuevos } : { granularity: 'SET', exercises: nuevos };
+}
+
+/**
+ * Al terminar: un ejercicio sustituido que quedó sin ninguna serie no se hizo. Sale del registro, como cualquier otro que no
+ * se llegó a hacer; si no, la API pide una serie y la sesión no se puede cerrar. `null` si no hay ninguno.
+ */
+export function sinLosSustituidosQueNoSeHicieron(borrador: Pick<BorradorDeEjecucion, 'exercises'>): EjercicioRegistradoEntrada[] | null {
+  const vacios = new Set(borrador.exercises.filter((e) => e.substituted && e.sets !== null && e.sets.length === 0).map((e) => e.prescriptionId));
+  // Si no se hizo ninguno, no se saca nada: la sesión no tiene qué registrar, y eso lo dice el cierre de siempre.
+  if (vacios.size === 0 || vacios.size === borrador.exercises.length) return null;
+  return ejerciciosParaGuardar(borrador, []).exercises.filter((e) => !vacios.has(e.prescriptionId));
 }
 
 /**

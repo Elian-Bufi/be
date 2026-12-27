@@ -23,7 +23,7 @@ import { incorporarAdministrador } from '../../apps/api/src/administracion/incor
 import { curarImagen, curarZonas, ErrorDeCuraduria, type PedidoDeImagen } from '../../apps/api/src/entrenamiento/curaduria';
 import { AlmacenDeMediosEnPostgres } from '../../apps/api/src/medios/almacen-de-medios';
 import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, registrarOk } from './soporte-api';
-import { activarPlanDeEntrenamiento, cuerpoDeEvaluacionDeEntrenamiento, cuerpoDeObjetivoDeEntrenamiento, PROCEDENCIA_SQL } from './soporte-entrenamiento';
+import { activarPlanDeEntrenamiento, circuitoConPlanDeEntrenamientoActivo, cuerpoDeEvaluacionDeEntrenamiento, cuerpoDeObjetivoDeEntrenamiento, PROCEDENCIA_SQL } from './soporte-entrenamiento';
 import { activar, asociarImagen, borradorDeLaDemo, bytesDe, cuerpoDeImagen, IMAGENES_DEL_PAQUETE, ocurrenciaDeHoy, subirImagenDeEjercicio } from './soporte-por-serie';
 import { finalizar, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto } from './soporte-vinculo';
 
@@ -219,7 +219,7 @@ describe('DL-162 · la imagen y las zonas del catálogo de todos, curadas por BE
     expect(sesion.session.prescriptions.find((p) => p.prescriptionId === 'rx-pullover')!.image?.mediaId).toBe(mediaId);
     await conSesion(app, plan.ase.token).get(`/api/v1/media/${mediaId}/access`).expect(200);
     // Cualquier profesional de Entrenamiento la ve (el catálogo es de todos); uno solo de Nutrición o una persona sin un
-    // plan que cite el ejercicio, no: el mismo 404 que lo inexistente.
+    // plan de entrenamiento (DL-254), no: el mismo 404 que lo inexistente.
     const otro = await prepararProfesional(app, etiqueta('img-otro'), ['ENTRENAMIENTO']);
     await conSesion(app, otro.token).get(`/api/v1/media/${mediaId}/access`).expect(200);
     const nutri = await prepararProfesional(app, etiqueta('img-nutri'), ['NUTRICION']);
@@ -287,6 +287,23 @@ describe('DL-162 · la imagen y las zonas del catálogo de todos, curadas por BE
     // Con el vínculo de B también terminado, ninguno alcanza: el mismo 404 que lo inexistente.
     await finalizar(app, ase.token, vinculoB.vinculoId, await versionDeVinculo(app, ase.token, vinculoB.vinculoId)).expect(200);
     await acceso().expect(404);
+  });
+
+  it('DL-254 · la imagen curada la ve la persona con un plan activado aunque el plan no cite el ejercicio; sin acceso vigente, no', async () => {
+    const curada = await curarImagen(prisma, new AlmacenDeMediosEnPostgres(), pedidoDeImagen(PULLOVER), { ...OPERADOR, escribir: true, curador: await curadora(etiqueta('fuera-del-plan')) });
+    const plan = await circuitoConPlanDeEntrenamientoActivo(app, etiqueta('fuera-del-plan'));
+    const acceso = (mediaId: string) => conSesion(app, plan.ase.token).get(`/api/v1/media/${mediaId}/access`);
+    await acceso(curada.mediaId!).expect(200);
+    // La de un ejercicio que cargó otro profesional sigue sin existir para ella.
+    const ajeno = await borradorDeLaDemo(app, etiqueta('fuera-del-plan-ajeno'));
+    const imagen = IMAGENES_DEL_PAQUETE[0]!;
+    const ejercicio = ajeno.ejercicios.get(imagen.fixtureKey)!;
+    const subida = await subirImagenDeEjercicio(app, ajeno.pro, imagen);
+    await asociarImagen(app, ajeno.pro, ejercicio.exerciseId, cuerpoDeImagen(imagen, ejercicio.versionId, subida.mediaId, 0)).expect(200);
+    await acceso(subida.mediaId).expect(404);
+    // Terminado el vínculo, tampoco la curada: el mismo 404 que lo inexistente.
+    await finalizar(app, plan.ase.token, plan.vinculoId, await versionDeVinculo(app, plan.ase.token, plan.vinculoId)).expect(200);
+    await acceso(curada.mediaId!).expect(404);
   });
 
   it('la ficha visual de un ejercicio propio trae su imagen con la procedencia, y la de otro profesional no existe para el de al lado', async () => {

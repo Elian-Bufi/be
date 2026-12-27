@@ -9,10 +9,11 @@
  * Las reglas (el texto con las frases, el tope, qué pasa con cada respuesta) están en `nota-para-tu-profe.ts`, con su prueba.
  */
 import type { NotaDeLaSesion, Resultado } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { api } from '../api';
 import { useSePierdeAlRecargar } from '../cambios-sin-guardar';
+import type { NotaParaDibujar } from '../dibujo-de-la-sesion';
 import { fecha, hora, hoyEnZona } from '../formato';
 import { useClaveDeIntento } from '../intento';
 import { alternarFrase, caracteresQueQuedan, FRASES_PARA_TU_PROFE, sePuedeMandar, TEXTO_DEL_MOTIVO, TEXTOS_DE_LA_NOTA as T, textoDeLaNota, trasMandar, type MotivoDeNoEnvio } from '../nota-para-tu-profe';
@@ -34,6 +35,7 @@ export function NotaParaTuProfe({
   zona,
   fechaDeLaSesion,
   sesionPerdida,
+  Dibujo,
 }: {
   token: string;
   executionId: string;
@@ -41,6 +43,8 @@ export function NotaParaTuProfe({
   zona: string;
   fechaDeLaSesion: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
+  /** La versión nueva de la app dibuja lo mismo con sus piezas; sin esto, se dibuja como siempre. */
+  Dibujo?: ComponentType<NotaParaDibujar>;
 }) {
   const [enviadas, setEnviadas] = useState<readonly NotaDeLaSesion[]>([]);
   const [lecturaFallo, setLecturaFallo] = useState(false);
@@ -95,6 +99,22 @@ export function NotaParaTuProfe({
 
   const componiendo = enviadas.length === 0 || otraMas;
   const quedan = caracteresQueQuedan(texto);
+  if (Dibujo) {
+    return (
+      <Dibujo
+        enviadas={enviadas.map((n) => ({ id: n.noteId, texto: n.text, cuando: cuandoDeLaNota(n.recordedAt, zona, fechaDeLaSesion) }))}
+        lecturaFallo={lecturaFallo}
+        componiendo={componiendo}
+        frases={frases}
+        escrito={escrito}
+        quedan={quedan}
+        sePuedeMandar={sePuedeMandar(texto)}
+        mandando={envio.tipo === 'mandando'}
+        noSeMando={envio.tipo === 'no-se-mando' ? { motivo: TEXTO_DEL_MOTIVO[envio.motivo], reintentable: envio.reintentable } : null}
+        hacer={{ leer: () => void leer(), alternar: (f) => cambiar({ frases: alternarFrase(frases, f) }), escribir: (v) => cambiar({ escrito: v }), mandar: () => void mandar(), contarOtra: () => setOtraMas(true) }}
+      />
+    );
+  }
   return (
     <Seccion titulo={T.pregunta} icono="texto">
       {enviadas.length > 0 ? (

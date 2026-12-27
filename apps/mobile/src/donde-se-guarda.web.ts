@@ -41,5 +41,6 @@ export const DONDE_SE_GUARDA: DondeSeGuarda = {
   sesionSinGuardar: 'No se pudo guardar la sesión en este navegador: si recargás la página, puede que tengas que volver a iniciar sesión.',
   formularioSinGuardar: 'No se pudo guardar en esta pestaña. Si la recargás o la cerrás, se pierde lo que escribiste.',
   estosAjustes: 'Estos ajustes quedan en este navegador.',
+  laListaDeCompras: 'La lista queda en esta pestaña y se borra si la recargás o la cerrás. Tu profesional no la ve.',
   loQueElijas: 'Lo que elijas se guarda en este navegador.',
 };

@@ -7,9 +7,7 @@
  */
 import { COPY, MENSAJE_DE_CAMPO, VERSION_VIGENTE, type VersionDeTexto } from '@be/domain';
 import { useState } from 'react';
-import { Text } from 'react-native';
-import { TextoVersionado } from './texto-versionado';
-import { Boton, Casilla, Parrafo, estilos as ui } from './ui';
+import { usePiezasDelAcceso } from './piezas-del-acceso';
 
 export type ActoDelAlta = 'a1' | 'a2' | 'mayoria';
 export type ActosMarcados = Readonly<Record<ActoDelAlta, boolean>>;
@@ -35,22 +33,21 @@ export function ActosDelAlta({
   errores: ErroresDeLosActos;
   alCambiar: (acto: ActoDelAlta, valor: boolean) => void;
 }) {
+  const { Boton, Casilla, NotaTenue, Parrafo, TextoVersionado, TituloDelGrupo } = usePiezasDelAcceso();
   // El texto completo de A1 o A2, en un modal sobre el formulario para no perder lo cargado.
   const [texto, setTexto] = useState<VersionDeTexto | null>(null);
   return (
     <>
-      <Text style={[ui.etiqueta, { marginTop: 12 }]} accessibilityRole="header">
-        Antes de crear la cuenta
-      </Text>
+      <TituloDelGrupo>Antes de crear la cuenta</TituloDelGrupo>
       <Parrafo tenue>Son tres confirmaciones distintas, cada una con su propio texto y su propia versión.</Parrafo>
 
       <Casilla marcada={marcados.a1} onCambio={(v) => alCambiar('a1', v)} titulo={COPY.a1Titulo} texto={COPY.a1Texto} error={errores.a1}>
         <Boton texto="Leer los términos de uso" tipo="enlace" onPress={() => setTexto(VERSION_VIGENTE.TERMINOS)} />
-        <Text style={ui.tenue}>versión {VERSION_VIGENTE.TERMINOS.id}</Text>
+        <NotaTenue>versión {VERSION_VIGENTE.TERMINOS.id}</NotaTenue>
       </Casilla>
       <Casilla marcada={marcados.a2} onCambio={(v) => alCambiar('a2', v)} titulo={COPY.a2Titulo} texto={COPY.a2Texto} error={errores.a2}>
         <Boton texto="Leer la información de privacidad" tipo="enlace" onPress={() => setTexto(VERSION_VIGENTE.PRIVACIDAD_INFO)} />
-        <Text style={ui.tenue}>versión {VERSION_VIGENTE.PRIVACIDAD_INFO.id}</Text>
+        <NotaTenue>versión {VERSION_VIGENTE.PRIVACIDAD_INFO.id}</NotaTenue>
       </Casilla>
       <Casilla
         marcada={marcados.mayoria}
@@ -59,7 +56,7 @@ export function ActosDelAlta({
         texto={VERSION_VIGENTE.MAYORIA_DE_EDAD.texto}
         error={errores.mayoria}
       >
-        <Text style={ui.tenue}>versión {VERSION_VIGENTE.MAYORIA_DE_EDAD.id}</Text>
+        <NotaTenue>versión {VERSION_VIGENTE.MAYORIA_DE_EDAD.id}</NotaTenue>
       </Casilla>
 
       <Parrafo tenue>Crear la cuenta no autoriza el tratamiento de datos de salud. Esa autorización es un paso aparte, que podés dar o no más adelante.</Parrafo>

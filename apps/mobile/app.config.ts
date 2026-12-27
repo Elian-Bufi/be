@@ -157,6 +157,9 @@ const config: ExpoConfig = {
     avisosDePrueba: process.env.BE_AVISOS_DE_PRUEBA ?? null,
     apiBaseUrl: process.env.API_BASE_URL ?? null,
     googleWebClientId: CLIENT_ID_WEB_DE_GOOGLE,
+    // La carpeta del mismo sitio con el cuerpo que hace los ejercicios («/cuerpo-3d/»). Esos archivos no están en el
+    // repositorio; sin la variable, la app muestra la foto de siempre (src/nuevo/cuerpo/movimiento.ts).
+    cuerpo3d: process.env.BE_CUERPO_3D ?? null,
     commit: process.env.EAS_BUILD_GIT_COMMIT_HASH ?? process.env.RENDER_GIT_COMMIT ?? null,
     construidoEn: new Date().toISOString(),
     // Identificador público del proyecto en EAS (no es un secreto).

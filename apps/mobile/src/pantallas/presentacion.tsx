@@ -13,11 +13,12 @@
  * - Al terminar (saltar, «Ahora no» o entrar), lo visto se guarda en el teléfono y la raíz muestra la app.
  */
 import { COPY_NOVEDADES } from '@be/domain';
-import { useEffect, useMemo, useReducer, useRef } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, PanResponder, Text, View } from 'react-native';
+import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, PanResponder, Text, View } from 'react-native';
 import { api } from '../api';
 import { activar } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
+import { BackHandler } from '../boton-atras';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import {
   activarDesdeLaPresentacion,
@@ -29,6 +30,7 @@ import {
   TARJETA_DE_LOS_AVISOS,
   TARJETAS_DE_LA_PRESENTACION as TARJETAS,
   TEXTOS_DE_LA_PRESENTACION as T,
+  type TarjetaDeLaPresentacion,
 } from '../presentacion';
 import { registroDeLaPresentacion } from '../presentacion-en-el-telefono';
 import { Aviso, Boton, estilosPorTema, Parrafo, Superficie } from '../ui';
@@ -37,7 +39,26 @@ import { AVISOS_SEGUN_DONDE } from '../avisos-segun-donde';
 /** Lo que tarda en entrar una tarjeta, sin «reducir movimiento». */
 const FUNDIDO_DE_LA_TARJETA_MS = 180;
 
-export function PantallaDePresentacion({ token, identidadId }: { token: string; identidadId: string }) {
+/** Lo que hace falta para dibujarla con otro aspecto, sin repetir sus reglas (la versión nueva de la app). */
+export interface PresentacionParaDibujar {
+  readonly indice: number;
+  readonly cuantas: number;
+  readonly tarjeta: TarjetaDeLaPresentacion;
+  readonly enLosAvisos: boolean;
+  readonly pidiendo: boolean;
+  /** Qué pasó al activar los avisos, ya dicho con palabras; `null` si todavía no se respondió. */
+  readonly respuesta: string | null;
+  /** Envuelve la tarjeta con su entrada; con «reducir movimiento», aparece sin fundido. */
+  readonly conEntrada: (tarjeta: ReactNode) => ReactNode;
+  readonly saltar: () => void;
+  readonly siguiente: () => void;
+  readonly anterior: () => void;
+  readonly entrar: () => void;
+  readonly ahoraNo: () => void;
+  readonly activarAvisos: () => void;
+}
+
+export function PantallaDePresentacion({ token, identidadId, dibujar }: { token: string; identidadId: string; dibujar?: (p: PresentacionParaDibujar) => ReactNode }) {
   const [paso, despachar] = useReducer(presentacionTras, PRESENTACION_AL_EMPEZAR);
   const movimientoReducido = useMovimientoReducido();
   const entrada = useRef(new Animated.Value(1)).current;
@@ -105,6 +126,27 @@ export function PantallaDePresentacion({ token, identidadId }: { token: string; 
   const enLosAvisos = paso.indice === TARJETA_DE_LOS_AVISOS;
   const pidiendo = paso.avisos.tipo === 'pidiendo';
   const cual = T.tarjeta(paso.indice + 1, CUANTAS_TARJETAS);
+  if (dibujar) {
+    return (
+      <View {...gesto.panHandlers}>
+        {dibujar({
+          indice: paso.indice,
+          cuantas: CUANTAS_TARJETAS,
+          tarjeta,
+          enLosAvisos,
+          pidiendo,
+          respuesta: paso.avisos.tipo === 'respondidos' ? respuestaDeLosAvisos(paso.avisos.estado, { activos: COPY_NOVEDADES.avisosActivos, sinPermiso: COPY_NOVEDADES.avisosSinPermiso, noDisponibles: COPY_NOVEDADES.avisosNoDisponibles }) : null,
+          conEntrada: (t) => <Animated.View style={{ opacity: entrada }}>{t}</Animated.View>,
+          saltar: () => despachar({ tipo: 'saltar' }),
+          siguiente: () => despachar({ tipo: 'siguiente' }),
+          anterior: () => despachar({ tipo: 'anterior' }),
+          entrar: () => despachar({ tipo: 'entrar' }),
+          ahoraNo: () => despachar({ tipo: 'ahora-no' }),
+          activarAvisos: () => void pedirLosAvisos(),
+        })}
+      </View>
+    );
+  }
   return (
     <View {...gesto.panHandlers}>
       <View style={estilos.arriba}>

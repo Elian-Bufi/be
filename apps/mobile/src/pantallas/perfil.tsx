@@ -20,6 +20,7 @@ import { Fragment, useCallback, useEffect, type ReactNode } from 'react';
 import { Platform, Pressable, Share, Text, View } from 'react-native';
 import { api } from '../api';
 import { SelectorDeApariencia } from '../apariencia';
+import { SelectorDeVersion, TEXTOS_DE_LA_VERSION } from '../version-de-la-app';
 import { IconoDeZona } from '../barra-de-zonas';
 import { dia } from '../formato';
 import { AvatarDePerfil, FotoDePerfilEditable } from '../foto-de-perfil';
@@ -183,6 +184,8 @@ export function PantallaDePerfil({ token, identidadId, salir, ir }: { token: str
             <FilaDeAjuste ajuste={a} ir={ir} ultima={i === AJUSTES_DE_PERFIL.length - 1} />
             {/* PG-08 (WP-PULIDO-GRANDES): el interruptor de la háptica, al lado de la apariencia: se cambia ahí mismo. */}
             {a === 'apariencia' ? <FilaDeLaHaptica /> : null}
+            {/* Dirección, 2026-12-24: la versión de la app (la de siempre o la nueva), al lado de la apariencia: se cambia ahí mismo. */}
+            {a === 'apariencia' ? <FilaDeLaVersion /> : null}
             {/* DL-231: volver a preguntar «¿Cuántas hiciste?» (o dejar de hacerlo), por cuenta en este teléfono. */}
             {a === 'apariencia' ? <FilaDelRango cuenta={identidadId} /> : null}
           </Fragment>
@@ -229,6 +232,19 @@ function FilaDeAjuste({ ajuste, ir, ultima }: { ajuste: Ajuste; ir: Ir; ultima: 
     case 'cerrar-mi-cuenta':
       return <Fila icono={icono} titulo={T.cerrarMiCuenta} onPress={() => ir({ nombre: 'cuenta', seccion: 'cierre' })} peligro ultima={ultima} />;
   }
+}
+
+/** La versión de la app: la de siempre o la nueva. Como la apariencia, se elige ahí mismo y queda en este teléfono. */
+function FilaDeLaVersion() {
+  return (
+    <View style={[estilos.fila, estilos.filaDeApariencia]}>
+      <View style={estilos.filaConIcono}>
+        <Icono nombre="duplicar" tamano={20} tono="acento" />
+        <Text style={estilos.tituloDeFila}>{TEXTOS_DE_LA_VERSION.titulo}</Text>
+      </View>
+      <SelectorDeVersion />
+    </View>
+  );
 }
 
 /**

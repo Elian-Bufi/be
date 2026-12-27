@@ -110,7 +110,7 @@ function TarjetaDeLaRevision({ r, onPress }: { r: RevisionPropia; onPress: () =>
   );
 }
 
-export function PantallaDeRevision({ token, area, id, salir }: { token: string; area: AreaDeRevision; id: string; salir: (m: Salida) => void }) {
+export function PantallaDeRevision({ token, area, id, salir }: { token: string; area: AreaDeRevision; id: string; salir: (m: Salida) => void; /** Los usa la versión nueva. */ ir?: Ir; subir?: () => void }) {
   const sesionPerdida = useSesionPerdida(salir);
   const [estado, setEstado] = useState<{ tipo: 'cargando' } | { tipo: 'listo'; r: RevisionPropia } | { tipo: 'error'; sinConexion: boolean } | { tipo: 'sin-a3' } | { tipo: 'no-disponible' }>({
     tipo: 'cargando',

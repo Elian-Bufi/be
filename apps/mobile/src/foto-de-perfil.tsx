@@ -169,6 +169,16 @@ export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { tok
   );
 }
 
+/** Lo que hace falta para dibujar «Tu foto» de otra manera: la versión nueva la pinta con sus piezas (`nuevo/cuenta/foto.tsx`). */
+export interface FotoParaDibujar {
+  readonly conFoto: boolean;
+  readonly haciendo: Estado['tipo'];
+  readonly aviso: { readonly tono: 'bien' | 'mal'; readonly texto: string } | null;
+  readonly elegir: (origen: 'camara' | 'galeria') => void;
+  /** Quita la foto sin preguntar: quien dibuja pregunta antes. */
+  readonly quitar: () => void;
+}
+
 /** «Tu foto», en la hoja de la foto de Perfil: el avatar grande, «Cámara», «Galería» y, con foto, «Quitar». */
 export function TuFotoDePerfil({
   token,
@@ -176,12 +186,14 @@ export function TuFotoDePerfil({
   nombre,
   alTerminar,
   alCambiarOcupado,
+  dibujo,
 }: {
   token: string;
   identidad: string | undefined;
   nombre: string | null;
   alTerminar?: () => void;
   alCambiarOcupado?: (ocupado: boolean) => void;
+  dibujo?: (p: FotoParaDibujar) => ReactNode;
 }) {
   const foto = useFotoDePerfil(token, identidad);
   const [estado, setEstado] = useState<Estado>({ tipo: 'quieto' });
@@ -250,6 +262,7 @@ export function TuFotoDePerfil({
     alTerminar?.();
   }
 
+  if (dibujo) return <>{dibujo({ conFoto: foto.tipo === 'lista', haciendo: estado.tipo, aviso, elegir: (origen) => void elegir(origen), quitar: () => void quitar() })}</>;
   return (
     <View style={estilos.tarjeta}>
       <View style={estilos.fila}>

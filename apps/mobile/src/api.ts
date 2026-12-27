@@ -14,6 +14,7 @@ import {
   CAPACIDAD_FORMULARIOS_FORMATO_3,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_NOTACION_DEL_ESFUERZO,
+  CAPACIDAD_SERIES_POR_TIEMPO,
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_SEMANA_DE_LA_FASE,
@@ -33,6 +34,8 @@ interface ExtraDeBuild {
   commit?: string | null;
   /** UF-08 (DL-169): `BE_AVISOS_DE_PRUEBA` del build; «no» apaga los avisos de prueba fuera de producción (`ambiente.ts`). */
   avisosDePrueba?: string | null;
+  /** `BE_CUERPO_3D` del build: la carpeta con el cuerpo que hace los ejercicios, o nada (`nuevo/cuerpo/movimiento.ts`). */
+  cuerpo3d?: string | null;
 }
 
 /**
@@ -47,6 +50,7 @@ export const extra: ExtraDeBuild = {
   apiBaseUrl: textoONulo(extraCrudo.apiBaseUrl),
   commit: textoONulo(extraCrudo.commit),
   avisosDePrueba: textoONulo(extraCrudo.avisosDePrueba),
+  cuerpo3d: textoONulo(extraCrudo.cuerpo3d),
 };
 
 /**
@@ -80,9 +84,10 @@ export const apiConfigurada =
  */
 /**
  * Las lecturas que van por POST porque llevan una lista en el cuerpo: no escriben nada, y no olvidan lo recordado.
- * API-EJE-05, la ficha visual de los ejercicios del plan (rediseño de Entrenamiento, `fichas-de-ejercicios.ts`).
+ * API-EJE-05, la ficha visual de los ejercicios del plan (rediseño de Entrenamiento, `fichas-de-ejercicios.ts`), y la
+ * búsqueda en el catálogo, que lleva el texto en el cuerpo (DL-130): «Hoy entreno en otro lado» lo lee entero.
  */
-const LECTURAS_POR_POST = ['/training/exercises/visual-sheets'] as const;
+const LECTURAS_POR_POST = ['/training/exercises/visual-sheets', '/training/exercises/search'] as const;
 const rutaDe = (entrada: unknown): string => (typeof entrada === 'string' ? entrada : entrada !== null && typeof entrada === 'object' && 'url' in entrada ? String(entrada.url) : String(entrada)).split('?')[0] ?? '';
 const esLecturaPorPost = (entrada: unknown): boolean => LECTURAS_POR_POST.some((r) => rutaDe(entrada).endsWith(r));
 
@@ -128,8 +133,11 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // compartirlas con un profesional en «Quién ve qué» (CHECK_IN_PHOTOS, que API-CMP-01 lista solo a quien la declara).
 // DL-229: la sesión renovable (`session-renewal-1`): al entrar, la API manda el primer secreto de renovación, y la sesión se
 // renueva sola mientras se usa la app (`renovacion-de-sesion.ts`).
+// DL-263: las series por tiempo (`training-timed-sets-1`: `repetitions` puede ser `{ seconds }`), que la app muestra con su tiempo
+// y registra con cuánto duraron. Sin declararla, la API manda el tiempo al principio de la nota de la serie.
 const CAPACIDADES = [
   CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_SERIES_POR_TIEMPO,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,

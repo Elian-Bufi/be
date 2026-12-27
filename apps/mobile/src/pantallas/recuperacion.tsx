@@ -30,7 +30,7 @@ import { DONDE_SE_GUARDA } from '../donde-se-guarda';
 
 const ISOTIPO = require('../../assets/isotipo.png');
 
-export type FaseDeLaRecuperacion = { readonly tipo: 'comprobando' } | { readonly tipo: 'tardando' } | { readonly tipo: 'sin-verificar'; readonly causa: CausaDeLaFalla };
+export type FaseDeLaRecuperacion = { readonly tipo: 'comprobando' } | { readonly tipo: 'tardando' } | { readonly tipo: 'sin-verificar'; readonly causa: CausaDeLaFalla; /** App web: no se sabe si había una sesión abierta, así que no se afirma que sigue. */ readonly sinSaber?: boolean };
 
 export const TEXTOS_DE_LA_RECUPERACION = {
   preparando: 'BE está preparando tu espacio',
@@ -92,7 +92,7 @@ export function PantallaDeRecuperacion({ fase, reintentar, iniciarDeNuevo }: { f
         {t.noPudimos}
       </Text>
       <Text style={estilos.subtitulo}>{TEXTO_DE_LA_CAUSA[fase.causa]}</Text>
-      <Text style={estilos.nota}>{t.sigueGuardada}</Text>
+      <Text style={estilos.nota}>{fase.sinSaber ? t.podesReintentar : t.sigueGuardada}</Text>
       <View style={estilos.acciones}>
         <Boton texto={t.reintentar} onPress={reintentar} />
         <Text style={estilos.nota}>{t.siContinua}</Text>

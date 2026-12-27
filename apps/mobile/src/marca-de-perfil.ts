@@ -6,11 +6,11 @@
  * La regla de cuándo hay marca es `marcaDePerfil`, de `perfil.ts`: la misma cuenta en Inicio y en Perfil.
  */
 import { useSyncExternalStore } from 'react';
-import { marcaDePerfil, type FilaParaResponder } from './perfil';
+import { marcaDePerfil } from './perfil';
 
 export interface AlmacenDeLaMarca {
-  /** Las filas de «Para responder» recién confirmadas por una lectura. */
-  fijar(filas: readonly FilaParaResponder[]): void;
+  /** Las filas de «Para responder» recién confirmadas por una lectura. Solo cuenta si hay alguna. */
+  fijar(filas: { readonly length: number }): void;
   /** Al cerrar la sesión: sin lectura, sin marca. */
   olvidar(): void;
   visible(): boolean;

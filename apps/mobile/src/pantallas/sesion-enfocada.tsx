@@ -389,7 +389,7 @@ function fraseDeLaFila(f: FilaDeLaTabla, unidad: Unidad, activa: boolean, escrit
 /** El reloj de las filas: el de la serie que corre, si hay una, y si se puede medir (en vivo, con la corrida y sin pausa). */
 export interface RelojDeLaTabla {
   readonly disponible: boolean;
-  readonly enCurso: { readonly setIndex: number; readonly texto: string; readonly minutos: string } | null;
+  readonly enCurso: { readonly setIndex: number; readonly texto: string; readonly minutos: string; readonly ms: number | null } | null;
 }
 
 export interface AccionesDeLaTabla {

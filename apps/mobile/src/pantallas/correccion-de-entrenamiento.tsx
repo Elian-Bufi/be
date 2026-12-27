@@ -29,7 +29,7 @@ import {
   type RotuloDeSerie,
   conComaDecimal,
 } from '@be/domain';
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 import { Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
 import { api } from '../api';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
@@ -61,6 +61,7 @@ import {
   type FilaEnCorreccion,
   type MotivoDeCorreccion,
 } from '../correccion-de-la-sesion';
+import type { CorreccionParaDibujar } from '../dibujo-de-la-correccion';
 import { notacionDeLaLectura, rotuloDelEsfuerzo, textosDelEsfuerzo } from '../esfuerzo-en-la-app';
 import { Cargando, ErrorConReintento } from '../estados';
 import { SelectorDeRpe } from '../selector-de-rpe';
@@ -83,7 +84,10 @@ const LADO_DE_LA_IMAGEN = 56;
 /** Lo que la tarjeta del ejercicio le quita al ancho de la pantalla: el relleno de la app y el de la tarjeta. */
 const MARGEN_DE_LA_TARJETA = 2 * 20 + 2 * 13;
 
-export function PantallaDeCorreccion({ token, id, salir, ir }: { token: string; id: string; salir: (m: Salida) => void; ir: Ir }) {
+/** Quien la dibuja con otro aspecto (la versión nueva). Sin esto, el dibujo de siempre. */
+type Dibujo = (d: CorreccionParaDibujar) => ReactNode;
+
+export function PantallaDeCorreccion({ token, id, salir, ir, dibujo }: { token: string; id: string; salir: (m: Salida) => void; ir: Ir; dibujo?: Dibujo }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
   const [lectura, setLectura] = useState<Lectura>(null);
@@ -108,6 +112,11 @@ export function PantallaDeCorreccion({ token, id, salir, ir }: { token: string; 
   }, [cargar]);
 
   // Corregir es una escritura: denegada con el 404 no revelador, el registro se retira de la pantalla.
+  if (dibujo) {
+    if (retirado) return dibujo({ tipo: 'retirada' });
+    if (!lectura) return dibujo({ tipo: 'cargando' });
+    if (lectura.tipo === 'error') return dibujo({ tipo: 'error', sinConexion: lectura.sinConexion, reintentar: () => void cargar() });
+  }
   if (retirado) return <Aviso tipo="info" titulo={COPY_ENTRENAMIENTO.planNoDisponible} />;
   if (!lectura) return <Cargando forma="plan" />;
   if (lectura.tipo === 'error') return <ErrorConReintento sinConexion={lectura.sinConexion} onReintentar={cargar} />;
@@ -124,6 +133,7 @@ export function PantallaDeCorreccion({ token, id, salir, ir }: { token: string; 
       accesoRetirado={accesoRetirado}
       onReleer={cargar}
       onRegistrada={() => ir({ nombre: 'ejecucion-de-entrenamiento', id, aviso: T.registrada }, 'reemplazar')}
+      dibujo={dibujo}
     />
   );
 }
@@ -139,6 +149,7 @@ function FormularioDeLaCorreccion({
   accesoRetirado,
   onReleer,
   onRegistrada,
+  dibujo,
 }: {
   token: string;
   x: EjecucionDeEntrenamiento;
@@ -151,6 +162,7 @@ function FormularioDeLaCorreccion({
   accesoRetirado: AlPerderLaSesion;
   onReleer: () => void;
   onRegistrada: () => void;
+  dibujo?: Dibujo;
 }) {
   const base = useMemo(() => registroVigente(x), [x]);
   const [inicial] = useState(() => estadoInicial(x, sesion, notacion, pideElEsfuerzo));
@@ -207,6 +219,27 @@ function FormularioDeLaCorreccion({
       return setFallo(sinCambios ? T.sinCambios : r.tipo === 'API' && r.issues.length > 0 ? T.datoNoAceptado : falloDe(r).mensaje);
     }
     onRegistrada();
+  }
+
+  if (dibujo) {
+    return dibujo({
+      tipo: 'abierta',
+      token,
+      sesionPerdida,
+      x,
+      prescripciones: sesion.prescriptions,
+      conPlan,
+      estado,
+      cambios,
+      errores,
+      fallo,
+      enviando,
+      conflicto,
+      hacer: despachar,
+      noSePudoTildar,
+      registrar: () => void registrar(),
+      releer: onReleer,
+    });
   }
 
   const opcionesDeMotivo = MOTIVOS.map((m) => ({ valor: m, texto: T.motivos[m] }));

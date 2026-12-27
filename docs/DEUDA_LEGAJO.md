@@ -12521,6 +12521,29 @@ profesional y sus marcas, sin inventar valores.
 **Pruebas:** `test/integration/informe-de-revision.int-spec.ts` (la instantánea de los gráficos) e
 `instantanea-para-la-persona` en las pruebas de la API (lo que no sale).
 
+## DL-254 — La foto de un ejercicio que no está en el plan de la persona (API-MED-03)
+
+**Prioridad:** media (al cambiar un ejercicio, la persona elige entre nombres sin foto; Dirección pidió la foto de cada
+resultado el 2026-12-12) · DL-162 D-2 · RF-037 · `apps/api/src/medios/medios.service.ts` · **Estado:** implementada en
+`nuevo/app`, con su prueba; no está en main, y como amplía DL-162 D-2, ratificada el 2026-11-06, pide el visto de Dirección ·
+**Vuelve:** si el catálogo suma imágenes que no son de BE.
+
+**Qué pasaba.** La persona encuentra en el catálogo los ejercicios de todos, con su nombre y sus músculos, para decir cuál hizo
+en lugar del indicado (RF-037). La foto de ese mismo ejercicio le daba 404 si su plan no lo citaba. En «Cambiar», dentro de la
+sesión, casi todos los resultados quedaban sin foto; en «Hoy entreno en otro lado», todos los que se proponen.
+
+**Qué se hace.** La imagen que curó BE para un ejercicio del catálogo de todos la ve la persona que tiene un plan de
+entrenamiento activado, lo cite o no. Decide el PDP con el profesional de ese plan, como hasta ahora.
+
+**Lo que no cambia.** La foto de un ejercicio cargado por un profesional sigue pidiendo que el plan lo cite. Sin un plan
+activado, o con el vínculo terminado o el consentimiento retirado, es el mismo 404 que lo inexistente. No se suma ninguna
+tabla ni operación.
+
+**Por qué se puede.** Son fotos hechas para BE: no muestran a ninguna persona de BE ni dicen nada de un plan ajeno. Ya las ve
+cualquier profesional de Entrenamiento.
+
+**Pruebas:** `test/integration/catalogo-visual.int-spec.ts` (la curada y la de otro profesional, con el vínculo y sin él).
+
 ## DL-258 — Una plantilla de comidas guarda la receta de cada opción
 
 **Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
@@ -12622,7 +12645,10 @@ y lo que más le costó; si quiere, suma unas palabras.
 **Queda pendiente:** avisarle a la persona el día que le toca (BE no tiene tareas programadas); el peso al lado de las semanas; cambiar una de
 las cuatro preguntas para una persona; y la pantalla en la web nueva, con las mismas cuentas del dominio.
 
-**Pruebas:** `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.
+**En la app nueva** (`nuevo/app`): «¿Cómo fue tu semana?» en Inicio (`nuevo/inicio/chequeo-semanal.tsx`), que aparece solo si hay algo para
+responder o para corregir. La versión de la tesis no cambia.
+
+**Pruebas:** `chequeo.test.ts` (la app), `chequeo-semanal.test.ts`, `chequeo-semanal.int-spec.ts`, TEST-CT (DL-261) y `scripts/trazabilidad-de-operaciones.test.cjs`.
 
 ## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
 
@@ -12676,14 +12702,18 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 - **La app instalada** valida las repeticiones con una forma cerrada. A quien no declara `training-timed-sets-1`, esa serie le llega sin
   repeticiones y con el tiempo al principio de la nota, que ya muestra. El plan no se retiene.
 
-- **La app de la versión de la tesis** entiende el tiempo en sus reglas (lo lee y registra la duración), pero todavía no declara la capacidad: lo
-  sigue viendo en la nota. La muestra con su reloj la app nueva, en su rama.
+**En la app** (las dos versiones declaran `training-timed-sets-1`; el reloj que cuenta para abajo, solo la nueva):
+- La serie dice su tiempo en la rutina, en la miniatura y en «Ya la hice», y dejarla como el plan registra esa duración. En los planes de antes,
+  con el tiempo escrito en un parámetro, sigue haciendo falta anotarla (DL-223).
+- En la sesión, el reloj cuenta para abajo desde lo que pide el plan y el aro se va llenando. Al llegar avisa con una vibración, si la persona la
+  tiene puesta, y sigue: **se registra lo que duró de verdad**, sea menos o más que lo pedido. Quien no mide toca «Hice 40 s».
+- Si la persona anota repeticiones en una serie por tiempo, no se le suma un tiempo que no dijo.
 
 **La base no cambia:** el plan se guarda como contenido de su versión. Los planes de antes quedan igual.
-**Queda pendiente:** las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
+**Queda pendiente:** corregir desde «Ya la hice» el tiempo de una serie que además lleva carga, las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
 
-**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
-`apps/web/test/series-por-tiempo.test.mjs`.
+**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts`,
+`apps/web/test/series-por-tiempo.test.mjs` y, en la app, `por-tiempo.test.ts` y `registro-rapido.test.mjs`.
 
 ## DL-264 — Lo escrito en la mesa de Antropometría, si la sesión vence antes de guardar
 

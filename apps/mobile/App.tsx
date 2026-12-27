@@ -50,8 +50,8 @@ import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { AVISOS_DE_PRUEBA, type RenovacionDeLaSesion } from '@be/domain';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, AppState, Image, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
 import { AnfitrionDePreguntas } from './src/anfitrion-de-preguntas';
@@ -60,6 +60,10 @@ import { api, apiConfigurada, conectarLaRenovacion, consultarCuentaConSenal, ext
 import { crearRenovador, secretoDesdeBytes, type DependenciasDeLaRenovacion, type MotivoDePerdida } from './src/renovacion-de-sesion';
 import { relojDelServidor } from './src/reloj-del-servidor';
 import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './src/apariencia';
+import { MARCO_NUEVO, useVersionALaVista } from './src/nuevo/marco';
+import type { Version } from './src/version';
+import { ProveedorDeVersion, useVersionGuardada } from './src/version-de-la-app';
+import { BackHandler } from './src/boton-atras';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
 import { destinoDeLaZona, ZONAS } from './src/navegacion';
@@ -75,6 +79,8 @@ import { ProveedorDeCambios, preguntarAntesDeSalir } from './src/cambios-sin-gua
 import { crearRegistroDeCambios, salirConCuidado } from './src/registro-de-cambios';
 import { useCuentaDelEntrenamiento, useEntrenamientoEnCursoDelTelefono, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
 import { borraLosBorradores } from './src/borrador-de-formulario';
+import { comprasEnElTelefono } from './src/compras-en-el-telefono';
+import { otroLadoEnElTelefono } from './src/otro-lado-en-el-telefono';
 import { borradoresDeFormularios } from './src/formularios-en-el-telefono';
 import { LoQueSePierdeAlRecargar } from './src/lo-que-se-pierde-al-recargar';
 import { actualizarLoQueSeVe, exigirVerificacion, horaDeLoQueVesAhora, memoria, useHayActualizaciones } from './src/lecturas';
@@ -93,6 +99,7 @@ import {
   type Compuerta,
   type MomentoDeLaPregunta,
 } from './src/nombre-obligatorio';
+import { momentoDeLaApp, type MomentoDeLaApp } from './src/momento-de-la-app';
 import { paraResponder } from './src/perfil';
 import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, sinBarraInferior, traePedido, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
 import type { AlIniciar } from './src/pantallas/acceso-con-google';
@@ -138,7 +145,7 @@ import { cabeceraCubierta, FUNDIDO_DE_LA_CABECERA } from './src/receta-de-vidrio
 import { ProveedorDeVidrio } from './src/vidrio';
 import { crearRegistroDelTitulo, duracionDelTitulo, tituloEnLaCabecera } from './src/titulo-de-la-cabecera';
 import { ContextoDelTitulo } from './src/titulo-en-la-cabecera';
-import { AVISO_DE_SESION_NO_VALIDA, crearGuardaDeSesion, crearVigiaDeDemora, recuperarSesion, type CausaDeLaFalla, type CredencialGuardada, type Recuperacion, type TemporizadorDeDemora } from './src/sesion-persistente';
+import { AVISO_DE_SESION_NO_VALIDA, causaDeLaFalla, crearGuardaDeSesion, crearVigiaDeDemora, recuperarSesion, type CausaDeLaFalla, type CredencialGuardada, type Recuperacion, type TemporizadorDeDemora } from './src/sesion-persistente';
 import { BARRA_DEL_SISTEMA, COLOR } from './src/tema';
 import { Icono, type NombreDeIcono } from './src/icono';
 import { Aviso, Boton, Parrafo, estilosPorTema } from './src/ui';
@@ -165,7 +172,7 @@ const AVISOS: Record<Salida, string> = {
 const guarda = crearGuardaDeSesion(almacenSeguro);
 
 /** Mientras no se sabe si la credencial guardada sirve, no se muestra nada de la cuenta. */
-type EstadoDeRecuperacion = { readonly tipo: 'verificando' } | { readonly tipo: 'sin-verificar'; readonly credencial: CredencialGuardada; readonly causa: CausaDeLaFalla };
+type EstadoDeRecuperacion = { readonly tipo: 'verificando' } | { readonly tipo: 'sin-verificar'; /** `null` en la app web: la sesión la guarda una cookie que la app no ve. */ readonly credencial: CredencialGuardada | null; readonly causa: CausaDeLaFalla };
 
 /** El temporizador del umbral de demora de la recuperación (5 s): el de la plataforma. */
 const TEMPORIZADOR_DE_DEMORA: TemporizadorDeDemora = {
@@ -211,27 +218,81 @@ const renovacionGuardada = (r: RenovacionDeLaSesion) => ({ secreto: r.secret, re
 const version = Constants.expoConfig?.version ?? 'no declarada';
 const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
 
+/** El ancho del contenido. La de siempre usa el de la ventana; la nueva lo acomoda en una computadora (`src/nuevo/ancho.tsx`). */
+function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readonly momento: MomentoDeLaApp; readonly children: ReactNode }) {
+  return <>{children}</>;
+}
+
+/** La bienvenida de siempre. `identidad` la dibuja la nueva; esta escribe la suya, igual. */
+function PantallaDeBienvenida({ aviso, crearCuenta, iniciarSesion }: { readonly aviso?: string; readonly crearCuenta: () => void; readonly iniciarSesion: () => void; readonly identidad: string }) {
+  return (
+    <View>
+      <Image source={ISOTIPO} style={estilos.isotipoGrande} accessible={false} />
+      <Text style={estilos.lema}>BE · Better Everyday</Text>
+      {/* PG-13: lo que BE es para la persona, en sus palabras (antes, «Plataforma integrada de inteligencia en salud»). */}
+      <Text style={estilos.tituloBienvenida} accessibilityRole="header">
+        {TEXTOS_DE_LA_PRESENTACION.bienvenida}
+      </Text>
+      {/* Las tres áreas, con los íconos de la barra: lo que hay adentro, antes de entrar. */}
+      <View style={estilos.areasDeBienvenida} accessible accessibilityLabel={AREAS_DE_LA_BIENVENIDA.map((a) => a.texto).join(', ')}>
+        {AREAS_DE_LA_BIENVENIDA.map((a) => (
+          <View key={a.icono} style={estilos.areaDeBienvenida}>
+            <Icono nombre={a.icono} tamano={24} tono="acento" />
+            <Text style={estilos.textoDeArea}>{a.texto}</Text>
+          </View>
+        ))}
+      </View>
+      {aviso ? <Aviso tipo="info" titulo={aviso} /> : null}
+      <Boton texto="Crear cuenta" onPress={crearCuenta} />
+      <Boton texto="Iniciar sesión" tipo="secundario" onPress={iniciarSesion} />
+      {/* UF-08: el aviso de prueba, solo en las builds que lo muestran; la identidad del build sigue siempre. */}
+      {AVISOS_DE_PRUEBA_VISIBLES ? (
+        <Parrafo tenue icono="info">
+          {AVISOS_DE_PRUEBA.general}
+        </Parrafo>
+      ) : null}
+      <Text style={estilos.identidad}>
+        app {version} · {extra.appEnv ?? 'ambiente no declarado'} · commit {commit}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Las piezas del marco de la versión de siempre: lo que rodea a cada pantalla. La versión nueva (Dirección, 2026-12-24)
+ * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
+ * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
+ */
+const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion };
+
 /**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
  * y sin perder la pantalla ni la sesión. Hasta leer la preferencia guardada muestra solo el fondo, para que la app no
  * aparezca en un tema y cambie al otro.
  * DL-226: si una pantalla falla al dibujarse, la barrera muestra «Algo salió mal» en lugar de cerrar la app.
+ *
+ * También guarda la versión de la app (`src/version.ts`): la de siempre o la nueva. Se elige en Perfil, queda en el
+ * teléfono y cambiarla no toca la sesión, la pantalla ni lo que se esté registrando.
  */
 export default function App() {
   const apariencia = useAparienciaGuardada();
-  if (!apariencia.lista) return <View style={[estilos.raiz, estilos.raizLisa]} />;
+  const eleccion = useVersionGuardada();
+  const aLaVista = useVersionALaVista(eleccion.version, eleccion.lista);
+  if (!apariencia.lista || !aLaVista.lista) return <View style={[estilos.raiz, estilos.raizLisa]} />;
   return (
     <ProveedorDeApariencia value={apariencia}>
-      <SafeAreaProvider>
-        <BarreraDeErrores>
-          <Contenido />
-        </BarreraDeErrores>
-      </SafeAreaProvider>
+      <ProveedorDeVersion value={eleccion}>
+        <SafeAreaProvider>
+          <BarreraDeErrores>
+            <Contenido versionALaVista={aLaVista.version} />
+          </BarreraDeErrores>
+        </SafeAreaProvider>
+      </ProveedorDeVersion>
     </ProveedorDeApariencia>
   );
 }
 
-function Contenido() {
+function Contenido({ versionALaVista }: { versionALaVista: Version }) {
   const { tema } = useApariencia();
   // DL-170: con el «Texto de alto contraste» de Android, el vidrio vuelve a ser opaco y el fondo, liso.
   const altoContraste = useAltoContraste();
@@ -357,8 +418,15 @@ function Contenido() {
       navegaciones.current++;
       setRuta(r);
       desplazamiento.current?.scrollTo({ y: 0, animated: false });
+      // Una pantalla nueva empieza arriba, y la cabecera también. No alcanza con esperar el aviso del desplazamiento: al
+      // pasar a una pantalla que no se actualiza tirando, el área se arma de nuevo y ese aviso no llega (la línea quedaba).
+      alturaActual.current = 0;
+      tituloArriba.current = false;
+      valorDelTitulo.setValue(0);
+      cubiertaAhora.current = false;
+      cubierta.setValue(0);
     },
-    [restauracion],
+    [restauracion, valorDelTitulo, cubierta],
   );
 
   /** Navegar: el destino recuerda de dónde se abrió, o hereda ese origen al reemplazar (src/navegacion.ts). */
@@ -529,6 +597,7 @@ function Contenido() {
    * JavaScript nunca ve: si la API la acepta, se entra como recién iniciada; si no, sigue el camino de siempre (Bienvenida).
    */
   const entrarRef = useRef<AlIniciar | null>(null);
+  const [reintentos, setReintentos] = useState(0);
   useEffect(() => {
     if (alMontar.estado !== 'ninguna') return;
     if (Platform.OS !== 'web') {
@@ -536,8 +605,17 @@ function Contenido() {
       return;
     }
     let vigente = true;
+    vigiaDeDemora.reiniciar();
     void api.reanudarSesion().then((r) => {
       if (!vigente) return;
+      vigiaDeDemora.parar();
+      setTardando(false);
+      // Sin respuesta, o con el servicio caído, no se sabe si la sesión sigue: se dice eso y se puede reintentar. Mandar a
+      // Iniciar sesión haría creer que se cerró.
+      if (!r.ok) {
+        const causa = causaDeLaFalla(r);
+        if (causa !== 'otra') return setRecuperacion({ tipo: 'sin-verificar', credencial: null, causa });
+      }
       if (!r.ok || !entrarRef.current) return void recuperar();
       setRecuperacion(null);
       entrarRef.current(r.datos.data.session.accessToken, r.datos.data.session.expiresAt, r.datos.data.actor.identityId, r.fechaDelServidor ?? null, null);
@@ -545,7 +623,7 @@ function Contenido() {
     return () => {
       vigente = false;
     };
-  }, [alMontar, recuperar]);
+  }, [alMontar, recuperar, vigiaDeDemora, reintentos]);
 
   /** DL-133: cuántas novedades hay sin leer, para la campana. Una lectura liviana: una novedad y el conteo. */
   const actualizarSinLeer = useCallback(async () => {
@@ -697,6 +775,10 @@ function Contenido() {
       // cuenta. Una sesión vencida no: la persona no eligió salir, y al volver a entrar lo recupera.
       const cuenta = sesionActual.current?.identidadId;
       if (cuenta && borraLosBorradores(motivo)) void borradoresDeFormularios.borrarDeLaCuenta(cuenta);
+      // Y su lista de compras, que sale de su plan.
+      if (cuenta && borraLosBorradores(motivo)) void comprasEnElTelefono.borrarDeLaCuenta(cuenta);
+      // Y dónde entrena cuando no va a su lugar de siempre.
+      if (cuenta && borraLosBorradores(motivo)) void otroLadoEnElTelefono.borrarDeLaCuenta(cuenta);
       terminar(
         motivo === 'cierre-registrado'
           ? { nombre: 'bienvenida', aviso }
@@ -786,13 +868,22 @@ function Contenido() {
   // DL-166 (PV-11): durante la sesión en vivo, la fila de acciones y la barra van fijas, apiladas y opacas; nada flota.
   const filaDeLaSesion = useFilaFija();
   const enLaSesion = conBarra && filaDeLaSesion !== null;
+  // La versión nueva cambia las piezas del marco, no su armado: con ella a la vista, el fondo, la cabecera, la barra y el
+  // lugar del contenido son los de `src/nuevo/`, también antes de entrar.
+  const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
+  const momento = momentoDeLaApp({
+    conSesion,
+    recuperando: recuperacion !== null,
+    preguntando: (enAntesDeSeguir && compuerta.tipo === 'preguntando') || (enLaPresentacion && presentacion !== 'pendiente'),
+  });
+  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.
   const ventana = useWindowDimensions();
   const filasDeLaBarra = disposicionDeLaBarra({ anchoDePantalla: ventana.width, escalaDeLetra: ventana.fontScale, zonas: ZONAS.map((z) => z.zona) }).filas.length;
   const lugar = lugarDelContenido({ conBarra, fija: enLaSesion, altoDeLaBarra, altoDeLaFila, insetAbajo: insets.bottom, filas: filasDeLaBarra, escalaDeLetra: ventana.fontScale });
-  const faseDeLaRecuperacion: FaseDeLaRecuperacion | null = !recuperacion ? null : recuperacion.tipo === 'sin-verificar' ? { tipo: 'sin-verificar', causa: recuperacion.causa } : tardando ? { tipo: 'tardando' } : { tipo: 'comprobando' };
+  const faseDeLaRecuperacion: FaseDeLaRecuperacion | null = !recuperacion ? null : recuperacion.tipo === 'sin-verificar' ? { tipo: 'sin-verificar', causa: recuperacion.causa, sinSaber: recuperacion.credencial === null } : tardando ? { tipo: 'tardando' } : { tipo: 'comprobando' };
 
   /**
    * La sesión nueva, de Iniciar sesión o de Google (DL-138: entrar, vincular o crear la cuenta desde Iniciar sesión o desde
@@ -861,46 +952,23 @@ function Contenido() {
         <LoQueSePierdeAlRecargar />
         <ContextoDelTitulo.Provider value={tituloCompartido}>
         <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
+        <AnchoDeLaPantalla ruta={ruta.nombre} momento={momento}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}
 
           {recuperacion && faseDeLaRecuperacion ? (
             <PantallaDeRecuperacion
               fase={faseDeLaRecuperacion}
-              reintentar={() => void recuperar(recuperacion.tipo === 'sin-verificar' ? recuperacion.credencial : undefined)}
+              reintentar={() => {
+                if (recuperacion.tipo !== 'sin-verificar' || recuperacion.credencial) return void recuperar(recuperacion.tipo === 'sin-verificar' ? (recuperacion.credencial ?? undefined) : undefined);
+                setRecuperacion({ tipo: 'verificando' });
+                setReintentos((n) => n + 1);
+              }}
               iniciarDeNuevo={iniciarDeNuevo}
             />
           ) : null}
 
           {!recuperacion && ruta.nombre === 'bienvenida' ? (
-            <View>
-              <Image source={ISOTIPO} style={estilos.isotipoGrande} accessible={false} />
-              <Text style={estilos.lema}>BE · Better Everyday</Text>
-              {/* PG-13: lo que BE es para la persona, en sus palabras (antes, «Plataforma integrada de inteligencia en salud»). */}
-              <Text style={estilos.tituloBienvenida} accessibilityRole="header">
-                {TEXTOS_DE_LA_PRESENTACION.bienvenida}
-              </Text>
-              {/* Las tres áreas, con los íconos de la barra: lo que hay adentro, antes de entrar. */}
-              <View style={estilos.areasDeBienvenida} accessible accessibilityLabel={AREAS_DE_LA_BIENVENIDA.map((a) => a.texto).join(', ')}>
-                {AREAS_DE_LA_BIENVENIDA.map((a) => (
-                  <View key={a.icono} style={estilos.areaDeBienvenida}>
-                    <Icono nombre={a.icono} tamano={24} tono="acento" />
-                    <Text style={estilos.textoDeArea}>{a.texto}</Text>
-                  </View>
-                ))}
-              </View>
-              {ruta.aviso ? <Aviso tipo="info" titulo={ruta.aviso} /> : null}
-              <Boton texto="Crear cuenta" onPress={() => ir({ nombre: 'registro' })} />
-              <Boton texto="Iniciar sesión" tipo="secundario" onPress={() => ir({ nombre: 'login' })} />
-              {/* UF-08: el aviso de prueba, solo en las builds que lo muestran; la identidad del build sigue siempre. */}
-              {AVISOS_DE_PRUEBA_VISIBLES ? (
-                <Parrafo tenue icono="info">
-                  {AVISOS_DE_PRUEBA.general}
-                </Parrafo>
-              ) : null}
-              <Text style={estilos.identidad}>
-                app {version} · {extra.appEnv ?? 'ambiente no declarado'} · commit {commit}
-              </Text>
-            </View>
+            <PantallaDeBienvenida aviso={ruta.aviso} crearCuenta={() => ir({ nombre: 'registro' })} iniciarSesion={() => ir({ nombre: 'login' })} identidad={`app ${version} · ${extra.appEnv ?? 'ambiente no declarado'} · commit ${commit}`} />
           ) : null}
 
           {ruta.nombre === 'registro' ? <PantallaDeRegistro irALogin={() => ir({ nombre: 'login' })} mostrarAviso={subir} alIniciar={entrar} /> : null}
@@ -927,13 +995,13 @@ function Contenido() {
               {ruta.nombre === 'perfil' ? <PantallaDePerfil token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'quien-ve-que' ? <PantallaDeQuienVeQue token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'tus-datos' ? <PantallaDeTusDatos token={sesion.token} salir={salir} ir={ir} /> : null}
-              {ruta.nombre === 'ayuda-y-contacto' ? <PantallaDeAyudaYContacto /> : null}
+              {ruta.nombre === 'ayuda-y-contacto' ? <PantallaDeAyudaYContacto ir={ir} /> : null}
               {ruta.nombre === 'cuenta' ? (
                 <PantallaDeCuenta key={ruta.seccion ?? 'datos'} token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} seccion={ruta.seccion} sesionRecordada={recordada} sesionRenovable={sesion.renovable === true} />
               ) : null}
               {ruta.nombre === 'novedades' ? <PantallaDeNovedades token={sesion.token} salir={salir} ir={ir} alCambiarSinLeer={setSinLeer} /> : null}
               {ruta.nombre === 'vinculos' ? <PantallaDeVinculos token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} subir={subir} /> : null}
-              {ruta.nombre === 'notas-de-coordinacion' ? <PantallaDeNotasDeCoordinacion token={sesion.token} salir={salir} /> : null}
+              {ruta.nombre === 'notas-de-coordinacion' ? <PantallaDeNotasDeCoordinacion token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'invitacion' ? (
                 <PantallaDeInvitacion key={ruta.secreto ? JSON.stringify(ruta.secreto) : 'codigo'} token={sesion.token} secreto={ruta.secreto} salir={salir} ir={ir} />
               ) : null}
@@ -946,9 +1014,9 @@ function Contenido() {
               {/* WP-COMPARTIR (DL-176): la misma pantalla, para todo lo que se puede compartir entre tus profesionales. */}
               {ruta.nombre === 'compartir-todo' ? <PantallaDeConsentimiento key="todo" token={sesion.token} vinculoId={null} salir={salir} ir={ir} volver={volver} subir={subir} /> : null}
               {ruta.nombre === 'hoy' ? <PantallaDeHoy token={sesion.token} salir={salir} ir={ir} subir={subir} accion={ruta.accion} comida={ruta.comida} llevarA={llevarA} /> : null}
-              {ruta.nombre === 'plan-actual' ? <PantallaDePlanActual token={sesion.token} salir={salir} ir={ir} /> : null}
+              {ruta.nombre === 'plan-actual' ? <PantallaDePlanActual token={sesion.token} identidadId={sesion.identidadId} compras={ruta.compras} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'revisiones' ? <PantallaDeRevisiones key={ruta.area} token={sesion.token} area={ruta.area} salir={salir} ir={ir} /> : null}
-              {ruta.nombre === 'revision' ? <PantallaDeRevision key={ruta.id} token={sesion.token} area={ruta.area} id={ruta.id} salir={salir} /> : null}
+              {ruta.nombre === 'revision' ? <PantallaDeRevision key={ruta.id} token={sesion.token} area={ruta.area} id={ruta.id} salir={salir} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'registros-nutricionales' ? <PantallaDeRegistros token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'registro-nutricional' ? <PantallaDeRegistroNutricional key={ruta.id} token={sesion.token} id={ruta.id} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'opcion-de-comida' ? (
@@ -977,9 +1045,9 @@ function Contenido() {
                   volver={volver}
                 />
               ) : null}
-              {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} /> : null}
-              {ruta.nombre === 'fotos-de-chequeo' ? <PantallaDeFotosDeChequeo token={sesion.token} salir={salir} ir={ir} /> : null}
-              {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
+              {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} subir={subir} /> : null}
+              {ruta.nombre === 'fotos-de-chequeo' ? <PantallaDeFotosDeChequeo token={sesion.token} salir={salir} ir={ir} subir={subir} /> : null}
+              {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'sesion-de-entrenamiento' ? (
                 <PantallaDeSesion
                   key={ruta.draftId}
@@ -1026,6 +1094,7 @@ function Contenido() {
               <Boton texto="Iniciar sesión" onPress={() => ir({ nombre: 'login' })} />
             </Aviso>
           ) : null}
+        </AnchoDeLaPantalla>
         </ContextoDeLaRutaVigente.Provider>
         </ContextoDelTitulo.Provider>
         </ProveedorDeCambios>

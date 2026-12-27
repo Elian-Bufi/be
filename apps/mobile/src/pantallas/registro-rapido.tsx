@@ -24,6 +24,7 @@ import { api } from '../api';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { useDiaDeLaApi } from '../dia-de-la-api';
+import type { RegistroRapidoParaDibujar } from '../dibujo-del-registro-rapido';
 import { entrenamientoLocal } from '../entrenamiento-en-curso';
 import { Cargando, ErrorConReintento } from '../estados';
 import { sePreguntaElEsfuerzo } from '../esfuerzo-de-la-sesion';
@@ -150,7 +151,8 @@ export function PantallaDeRegistroRapido({
   salir,
   ir,
   volver,
-  subir,
+  subir: subirLaPantalla,
+  dibujo,
 }: {
   token: string;
   occurrenceId: string;
@@ -162,6 +164,8 @@ export function PantallaDeRegistroRapido({
   ir: Ir;
   volver: () => boolean;
   subir: () => void;
+  /** Quien la dibuja con otro aspecto (la versión nueva), en una sola pantalla. Sin esto, el recorrido de siempre. */
+  dibujo?: (d: RegistroRapidoParaDibujar) => ReactNode;
 }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
@@ -186,6 +190,10 @@ export function PantallaDeRegistroRapido({
   const intento = useClaveDeIntento();
   const nuestro = useRef<LoQueMandamos | null>(null);
   const enCurso = useRef(false);
+  // En una sola pantalla no hay pasos: arranca con todo tildado, y nada la lleva arriba.
+  const enUnaPantalla = dibujo !== undefined;
+  const alEmpezar = useRef<Respuestas | null>(null);
+  const subir = useCallback(() => (enUnaPantalla ? undefined : subirLaPantalla()), [enUnaPantalla, subirLaPantalla]);
 
   // API-SER-02: el plan de cada serie, que es lo que se registra con «lo planificado».
   useEffect(() => {
@@ -208,11 +216,17 @@ export function PantallaDeRegistroRapido({
     [lectura, fecha, hoy],
   );
   useEffect(() => {
-    if (ctx && r === null) setR(respuestasIniciales(ctx));
-  }, [ctx, r]);
+    if (!ctx || r !== null) return;
+    const iniciales = respuestasIniciales(ctx);
+    // Un plan sin ninguna serie no tiene qué tildar: se cuenta en la nota.
+    alEmpezar.current = enUnaPantalla ? elegir(ctx, iniciales, ctx.sesion.prescriptions.some((p) => p.sets.length > 0) ? 'todo' : 'distinto') : iniciales;
+    setR(alEmpezar.current);
+  }, [ctx, r, enUnaPantalla]);
 
   // Salir con algo elegido y sin registrar pregunta antes (DL-117: sin pérdidas silenciosas).
-  useCambiosSinGuardar(r?.eleccion && !listo ? `el registro de «${etiqueta}»` : null);
+  // En una sola pantalla ya llega elegida: pregunta si la persona cambió algo de lo que encontró.
+  const hayAlgo = enUnaPantalla ? JSON.stringify(r) !== JSON.stringify(alEmpezar.current) : Boolean(r?.eleccion);
+  useCambiosSinGuardar(hayAlgo && !listo ? `el registro de «${etiqueta}»` : null);
 
   const irAPaso = useCallback(
     (destino: Paso, con: Respuestas) => {
@@ -226,6 +240,11 @@ export function PantallaDeRegistroRapido({
     [ctx, subir],
   );
 
+  if (dibujo) {
+    if (retirado) return dibujo({ tipo: 'retirado' });
+    if (lectura && !lectura.ok) return dibujo({ tipo: 'error', sinConexion: lectura.tipo === 'RED', reintentar: () => setVuelta((v) => v + 1) });
+    if (!lectura || !ctx || !r) return dibujo({ tipo: 'cargando' });
+  }
   if (retirado) return <Aviso tipo="info" titulo={COPY_ENTRENAMIENTO.planNoDisponible} />;
   if (!lectura) return <Cargando forma="lista" />;
   if (!lectura.ok) return <ErrorConReintento mensaje={T.sinPlanDeLaSerie} sinConexion={lectura.tipo === 'RED'} onReintentar={() => setVuelta((v) => v + 1)} />;
@@ -262,7 +281,7 @@ export function PantallaDeRegistroRapido({
       setErrores(armado.errores ?? {});
       // Con «todo», lo que falta en un ejercicio se resuelve en su cambio, que se abre con el aviso a la vista.
       if (armado.ejercicio) abrirCambio(armado.ejercicio);
-      else if (armado.paso !== paso) irAPaso(armado.paso, r);
+      else if (!enUnaPantalla && armado.paso !== paso) irAPaso(armado.paso, r);
       setAviso({ tipo: 'error', texto: armado.motivo });
       return;
     }
@@ -378,6 +397,46 @@ export function PantallaDeRegistroRapido({
     setPaso('listo');
     subir();
     AccessibilityInfo.announceForAccessibility(`${COPY_ENTRENAMIENTO.sesionRegistrada}. ${textoDelResumen(resumen)}`);
+  }
+
+  if (dibujo) {
+    return dibujo({
+      tipo: 'abierto',
+      token,
+      sesionPerdida,
+      ir,
+      etiqueta,
+      ctx,
+      respuestas: r,
+      errores,
+      aviso,
+      ocupado,
+      cambiando,
+      listo,
+      preguntaElEsfuerzo: sePreguntaElEsfuerzo(lectura.datos.data),
+      yaRegistrada: registrada !== null,
+      conDatos,
+      hacer: {
+        cambiar,
+        registrar: () => void registrar(),
+        abrirCambio,
+        listoElCambio: (id) => {
+          const p = ctx.sesion.prescriptions.find((x) => x.prescriptionId === id);
+          if (p) volverAlFinal(p);
+        },
+        cerrarElCambio: () => {
+          setErrores({});
+          setAviso(null);
+          setCambiando(null);
+        },
+        dejarComoElPlan: (id) => {
+          cambiar(dejarComoElPlan(ctx, r, id));
+          setErrores({});
+        },
+        verElRegistro: () => (registrada ? ir({ nombre: 'ejecucion-de-entrenamiento', id: registrada }, 'reemplazar') : undefined),
+        irAEntrenamiento: () => ir({ nombre: 'entrenamiento' }),
+      },
+    });
   }
 
   const diaElegido = r.dia;
