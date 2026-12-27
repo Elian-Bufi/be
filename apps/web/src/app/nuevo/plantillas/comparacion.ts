@@ -155,7 +155,7 @@ export function seriesPorRepeticiones(a: SemanaLeida, b: SemanaLeida): ParDeSeri
 
 /** Qué movimiento es cada ejercicio, según su clasificación en el catálogo. */
 export type MovimientoDeCadaUno = ReadonlyMap<string, PatronDeMovimiento | null>;
-const MOVIMIENTOS: readonly { readonly clave: string; readonly nombre: string; readonly patrones: readonly (PatronDeMovimiento | null)[] }[] = [
+export const MOVIMIENTOS: readonly { readonly clave: string; readonly nombre: string; readonly patrones: readonly (PatronDeMovimiento | null)[] }[] = [
   { clave: 'empuje', nombre: 'Empuje', patrones: ['PUSH'] },
   { clave: 'traccion', nombre: 'Tracción', patrones: ['PULL'] },
   { clave: 'rodilla', nombre: 'Rodilla', patrones: ['SQUAT', 'LUNGE'] },

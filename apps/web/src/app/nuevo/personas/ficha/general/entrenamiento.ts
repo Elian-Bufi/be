@@ -92,7 +92,7 @@ const franjaDe = (indicado: Prescripcion['sets'][number]['repetitions']): Franja
   return r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max };
 };
 
-function loDelPlan(p: Prescripcion): Indicado {
+export function loDelPlan(p: Prescripcion): Indicado {
   const valen = seriesEfectivas(p.sets);
   const franjas = valen.map((s) => franjaDe(s.repetitions));
   const [una] = franjas;

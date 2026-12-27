@@ -6,44 +6,25 @@
  */
 import type { VersionDelHistorial } from '@be/domain';
 import { useMemo, useState } from 'react';
-import { diaSinElAnioEnCurso } from '../../../../../../lib/formato';
 import { COPY_COMPARAR_CON_LA_ANTERIOR as C } from '../../../../../pro/advisees/comparar-con-la-anterior';
 import { porDiaDe, useLosObjetivosDeComidas, useVersionDelPlan, type ObjetivoDeComidas } from '../../../../datos/comidas';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
-import { Desplegable } from '../../../../piezas/desplegable';
 import { Falla } from '../../../../piezas/falla';
-import { Ventana } from '../../../../piezas/ventana';
 import { DosLecturas } from '../../../../plantillas/comidas/lado-a-lado';
 import { conSuUnidad, leerPlanDeComidas, type QueSeMira } from '../../../../plantillas/comidas/lectura';
 import { contados, loQueCambio } from '../../revisiones/que-cambio';
 import { useFicha } from '../../usar-ficha';
-
-const JUNTO = '\u00a0';
-/** Hasta cuántos cambios se listan sin plegar. */
-const A_LA_VISTA = 6;
+import { Cambios, VentanaDeDosVersiones, type UnaParaComparar } from '../../versiones/piezas';
 
 export function VentanaDeComparar({ historial, objetivo, alCerrar }: { historial: readonly VersionDelHistorial[]; /** El que rige hoy. */ objetivo: ObjetivoDeComidas | null; alCerrar: () => void }) {
-  const [vieja, setVieja] = useState(historial[1]!.planId);
-  const [nueva, setNueva] = useState(historial[0]!.planId);
-  const opciones = (menos: string) => historial.filter((v) => v.planId !== menos).map((v) => ({ valor: v.planId, texto: `Versión${JUNTO}${v.numero}`, detalle: `desde el ${diaSinElAnioEnCurso(v.activadaEl)}${v.vigente ? ', la que rige' : ''}` }));
-  const numeroDe = (planId: string) => historial.find((v) => v.planId === planId)!.numero;
   return (
-    <Ventana titulo="Comparar versiones" ancho="grande" alCerrar={alCerrar}>
-      <div className="be-plan__cuales">
-        <Desplegable etiqueta="La primera" valor={vieja} opciones={opciones(nueva)} alElegir={setVieja} />
-        <Desplegable etiqueta="La segunda" valor={nueva} opciones={opciones(vieja)} alElegir={setNueva} />
-      </div>
-      <LasDosVersiones key={`${vieja}-${nueva}`} vieja={{ planId: vieja, numero: numeroDe(vieja) }} nueva={{ planId: nueva, numero: numeroDe(nueva) }} objetivo={objetivo} />
-    </Ventana>
+    <VentanaDeDosVersiones historial={historial} alCerrar={alCerrar}>
+      {(vieja, nueva) => <LasDosVersiones key={`${vieja.planId}-${nueva.planId}`} vieja={vieja} nueva={nueva} objetivo={objetivo} />}
+    </VentanaDeDosVersiones>
   );
 }
 
-interface Una {
-  readonly planId: string;
-  readonly numero: number;
-}
-
-function LasDosVersiones({ vieja, nueva, objetivo }: { vieja: Una; nueva: Una; objetivo: ObjetivoDeComidas | null }) {
+function LasDosVersiones({ vieja, nueva, objetivo }: { vieja: UnaParaComparar; nueva: UnaParaComparar; objetivo: ObjetivoDeComidas | null }) {
   const { token, sesionPerdida, id } = useFicha();
   const a = useVersionDelPlan(token, vieja.planId, sesionPerdida);
   const b = useVersionDelPlan(token, nueva.planId, sesionPerdida);
@@ -71,25 +52,6 @@ function LasDosVersiones({ vieja, nueva, objetivo }: { vieja: Una; nueva: Una; o
         {lista.length > 0 ? <Cambios lista={lista} /> : null}
       </section>
       <DosLecturas token={token} sesionPerdida={sesionPerdida} a={{ nombre: `Versión ${vieja.numero}`, leida: lecturas.a }} b={{ nombre: `Versión ${nueva.numero}`, leida: lecturas.b }} mira={mira} alMirar={setMira} objetivo={delMismo} />
-    </>
-  );
-}
-
-function Cambios({ lista }: { lista: readonly string[] }) {
-  const [todos, setTodos] = useState(false);
-  const quedan = lista.length - A_LA_VISTA;
-  return (
-    <>
-      <ul>
-        {(todos ? lista : lista.slice(0, A_LA_VISTA)).map((t, i) => (
-          <li key={i}>{t}</li>
-        ))}
-      </ul>
-      {quedan > 0 ? (
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={todos} onClick={() => setTodos(!todos)}>
-          {todos ? 'Ver menos' : quedan === 1 ? 'Ver el que falta' : `Ver los otros ${quedan}`}
-        </button>
-      ) : null}
     </>
   );
 }

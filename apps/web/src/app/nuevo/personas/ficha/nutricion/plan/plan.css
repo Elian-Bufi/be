@@ -1,4 +1,4 @@
-/* El plan de comidas que rige. Las medidas de cada comida son las mismas en todas las columnas: se comparan de un vistazo. */
+/* El plan que rige, y lo que el de entrenamiento muestra igual (`versiones/`). Las medidas de cada comida son las mismas en todas las columnas: se comparan de un vistazo. */
 
 .be-plan__cabeza {
   display: flex;
@@ -69,8 +69,8 @@
 }
 
 .be-plan__pasos > li[data-como='toca'] > i {
-  border-color: var(--be-nutricion);
-  box-shadow: inset 0 0 0 1px var(--be-nutricion);
+  border-color: var(--tono);
+  box-shadow: inset 0 0 0 1px var(--tono);
 }
 
 .be-plan__pasos > li[data-como='despues'] {

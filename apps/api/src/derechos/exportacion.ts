@@ -75,6 +75,10 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
         JOIN "chequeo_semanal" c ON c."id" = r."chequeo_id"
         LEFT JOIN "perfil_profesional" pp ON pp."identidad_id" = c."profesional_id"
        WHERE c."asesorado_id" = ${titularId}::uuid ORDER BY r."fecha", r."version"`),
+    // DL-265: lo que anotó que hizo fuera del plan, con todas sus versiones, también lo que quitó.
+    otrasActividades: await filas(tx.$queryRaw`
+      SELECT to_jsonb(o) - 'procedencia' AS "fila" FROM "otra_actividad" o
+       WHERE o."asesorado_id" = ${titularId}::uuid ORDER BY o."fecha", o."actividad_id", o."version"`),
     // DL-209: el registro diario (pasos, peso y sueño), con todas sus versiones: es de ella.
     registroDiario: await filas(tx.$queryRaw`
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d

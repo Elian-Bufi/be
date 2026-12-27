@@ -17,6 +17,7 @@ import {
   type PlanConObjetivos,
 } from '@be/domain';
 import type { TextoDelPlan } from '../piezas/lo-que-escribiste';
+import { leerPlan, renglonDeLaTapa } from './lectura';
 import { sinLosQueNoVan } from './textos-de-un-plan';
 
 export const estructuraDelPlan = (plan: PlanConObjetivos): EstructuraDePlanDeEntrenamientoEntrada => ({ blocks: estructuraConObjetivosComoEntrada(plan) });
@@ -48,20 +49,31 @@ function conElEjercicio(rotulo: string, lugar: string, plan: PlanConObjetivos): 
   return rotulo.replace(/^Parámetro (?=«)/, '').replace(/(?: del ejercicio| de la prescripción|, prescripción) \d+ de (?=«)/, () => ` de ${ejercicio}, en `);
 }
 
+/** Con varias fases, además dice de cuál: dos «Día 1» con la misma plancha se leerían igual. */
+function conSuFase(rotulo: string, lugar: string, plan: PlanConObjetivos): string {
+  const fase = /^blocks\[(\d+)\]\.sessions/.exec(lugar)?.[1];
+  if (plan.blocks.length < 2 || fase === undefined || /\bfase\b/i.test(rotulo)) return rotulo;
+  return `${rotulo}, de la fase «${plan.blocks[Number(fase)]?.label?.trim() || Number(fase) + 1}»`;
+}
+
 /** Los textos que podrían nombrar a la persona: primero los nombres y los parámetros, después las notas. */
 export function textosDelPlan(plan: PlanConObjetivos): TextoDelPlan[] {
   const e = estructuraDelPlan(plan);
   return [
     ...loQueViajaALaPlantilla(e).map((x) => ({
       lugar: x.lugar,
-      rotulo: conElEjercicio(x.rotulo, x.lugar, plan),
+      rotulo: conSuFase(conElEjercicio(x.rotulo, x.lugar, plan), x.lugar, plan),
       texto: x.texto,
       queda: x.generico,
       medida: x.tipo === 'PARAMETRO' && esUnaMedida(loQueHayEn(e, x.lugar) as Parameters<typeof esUnaMedida>[0]),
     })),
-    ...notasDeLaEstructura(e).map((n) => ({ lugar: n.lugar, rotulo: conElEjercicio(n.rotulo, n.lugar, plan), texto: n.texto, queda: null, medida: false })),
+    ...notasDeLaEstructura(e).map((n) => ({ lugar: n.lugar, rotulo: conSuFase(conElEjercicio(n.rotulo, n.lugar, plan), n.lugar, plan), texto: n.texto, queda: null, medida: false })),
   ];
 }
+
+/** Qué pasa siempre, y cuánto es. Con varias fases, una semana sola no cuenta el plan: se dice cuántas son. */
+export const loQuePasaSiempre = (plan: PlanConObjetivos): string =>
+  plan.blocks.length > 1 ? `Pasan sus ${plan.blocks.length} fases, con sus ejercicios, las series, los descansos y la intensidad.` : `Pasan sus ejercicios, las series, los descansos y la intensidad: ${renglonDeLaTapa(leerPlan(plan))}.`;
 
 const LOS_TEXTOS = { nombres: loQueViajaALaPlantilla, notas: notasDeLaEstructura } as const;
 /** La estructura con lo que se eligió llevar, y sin el resto de los textos. */

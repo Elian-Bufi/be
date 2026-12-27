@@ -92,7 +92,7 @@ test('una respuesta de después no se cita: queda elegida y vuelve con la fecha'
 
 test('la conducta alimentaria no se ofrece para citar y queda tapada: BE no acepta esa cita', async () => {
   const { readFile } = await import('node:fs/promises');
-  const pantalla = await readFile(new URL('../src/app/nuevo/personas/ficha/nutricion/evaluacion/evaluacion.tsx', import.meta.url), 'utf8');
+  const pantalla = await readFile(new URL('../src/app/nuevo/personas/ficha/nutricion/evaluacion/lo-que-conto.tsx', import.meta.url), 'utf8');
   assert.equal(seCita('nut_tca'), false);
   const tapa = pantalla.indexOf('if (!seCita(x.fieldCode)) return <Renglon');
   assert.ok(tapa > 0 && tapa < pantalla.indexOf('citar?.(x)'));

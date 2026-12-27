@@ -1,0 +1,911 @@
+/*
+ * «Trabajo y esfuerzo» de una persona. Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá. Cada movimiento tiene
+ * su tono en toda la página: en las columnas, en la lista y en los puntos del esfuerzo.
+ */
+.be-trabajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-auto-flow: dense;
+  gap: 1.25rem 2.5rem;
+  min-width: 0;
+}
+
+.be-trabajo > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.be-trabajo > .be-nota {
+  margin: 0;
+}
+
+.be-trabajo [data-movimiento] {
+  --mov: var(--be-linea-fuerte);
+}
+
+.be-trabajo [data-movimiento='rodilla'] {
+  --mov: var(--be-calor-4);
+}
+
+.be-trabajo [data-movimiento='cadera'] {
+  --mov: var(--be-calor-3);
+}
+
+.be-trabajo [data-movimiento='empuje'] {
+  --mov: var(--be-calor-2);
+}
+
+.be-trabajo [data-movimiento='traccion'] {
+  --mov: var(--be-calor-1);
+}
+
+.be-trabajo [data-movimiento='core'] {
+  --mov: var(--tenue);
+}
+
+.be-trabajo__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+}
+
+.be-trabajo__cabeza > h2 {
+  flex: 1 1 auto;
+}
+
+.be-trabajo__cabeza > .be-segmento {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.be-trabajo h2 {
+  margin: 0;
+  font: 500 1.25rem/1.75rem var(--be-titulo);
+}
+
+.be-trabajo h3 {
+  margin: 0;
+  font: 500 1.0625rem/1.5rem var(--be-titulo);
+}
+
+.be-trabajo section {
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-trabajo section > .be-nota {
+  margin: 0.25rem 0 0;
+}
+
+.be-trabajo__espera {
+  display: block;
+  height: 24rem;
+}
+
+.be .be-trabajo :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ─── Los datos de arriba ───────────────────────────────────────────────────────────────────── */
+
+.be-trabajo > .be-trabajo__arriba {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.be-trabajo__arriba > h2 {
+  color: var(--tenue);
+  font: 500 0.9375rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-trabajo__datos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0.5rem 0 0;
+}
+
+.be-trabajo__datos dt {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-trabajo__datos dd {
+  margin: 0;
+  font: 400 1.625rem/2rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-trabajo__datos dd[data-falta] {
+  color: var(--tenue);
+  font-size: 1.125rem;
+}
+
+.be-trabajo__datos small {
+  color: var(--tenue);
+  font: 400 0.8125rem/1.25rem var(--be-eje);
+}
+
+.be-trabajo__datos dd.be-nota {
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-trabajo__va {
+  display: inline-block;
+  margin-inline-end: 0.25rem;
+  vertical-align: -0.1875rem;
+}
+
+.be-trabajo__va[data-va='mas'] {
+  transform: rotate(180deg);
+}
+
+/* ─── Las columnas ──────────────────────────────────────────────────────────────────────────── */
+
+.be-trabajo__cuanto {
+  display: grid;
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr);
+  gap: 1.25rem 2.5rem;
+}
+
+.be-trabajo__dibujo > .be-nota {
+  margin: 0.25rem 0 0;
+}
+
+.be-trabajo__dibujo,
+.be-trabajo__lista {
+  min-width: 0;
+}
+
+.be-trabajo__columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.be .be-trabajo__columnas {
+  margin-top: 0.75rem;
+}
+
+.be-trabajo__columnas button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.be-trabajo__columnas button:hover {
+  background: var(--be-velo);
+}
+
+.be-trabajo__columnas button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.be-trabajo__columnas button[data-otra] .be-trabajo__pila {
+  opacity: 0.35;
+}
+
+.be-trabajo__columna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: clamp(13rem, 40vh, 18rem);
+  padding-top: 1.5rem;
+}
+
+.be-trabajo__columna > b {
+  font: 600 0.8125rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-trabajo__pila {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1px;
+  width: 66%;
+  max-width: 3.75rem;
+  height: calc((100% - 1.25rem) * var(--alto));
+  overflow: hidden;
+  border-radius: 0.25rem 0.25rem 0 0;
+}
+
+.be-trabajo__pila > i {
+  flex: var(--parte) 1 0;
+  min-height: 1px;
+  background: var(--mov);
+}
+
+/* Al pasar por un ejercicio, lo suyo queda lleno y el resto se aclara. */
+.be-trabajo__columnas[data-pasando] .be-trabajo__pila > i {
+  background: linear-gradient(to top, var(--mov) calc(var(--suyo) * 100%), color-mix(in srgb, var(--mov) 26%, transparent) 0);
+}
+
+.be-trabajo__plan {
+  position: absolute;
+  bottom: calc((100% - 2.75rem) * var(--alto));
+  left: 8%;
+  width: 84%;
+  border-top: 2px dashed var(--be-tinta);
+}
+
+.be-trabajo__columnas time {
+  display: flex;
+  justify-content: center;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--be-linea-fuerte);
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  white-space: nowrap;
+}
+
+.be-trabajo__columnas button[aria-pressed='true'] time {
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-trabajo__clave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.be .be-trabajo .be-trabajo__clave {
+  margin: 0.625rem 0 0;
+}
+
+.be-trabajo__clave :is(li, span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-trabajo__clave i,
+.be-trabajo__clave > span::before {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.1875rem;
+  background: var(--mov, var(--be-calor-2));
+  content: '';
+}
+
+.be-trabajo__clave > span[data-que='pide']::before {
+  background: var(--tenue);
+}
+
+.be-trabajo__clave > span[data-que='frase']::before {
+  background: repeating-linear-gradient(45deg, var(--be-calor-2) 0 1.5px, transparent 1.5px 4px);
+}
+
+.be-trabajo__clave > span[data-que='sin']::before {
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+/* ─── La lista de ejercicios ────────────────────────────────────────────────────────────────── */
+
+.be-trabajo__lista > header {
+  position: relative;
+  padding-inline-end: 2.75rem;
+}
+
+.be-trabajo__lista > header > .be-nota {
+  margin: 0;
+}
+
+.be-trabajo__lista > header > .be-redondo {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.be .be-trabajo .be-trabajo__ejercicios {
+  margin-top: 0.5rem;
+}
+
+.be-trabajo__ejercicios button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: inherit;
+  font: 400 0.875rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-trabajo__ejercicios button:hover {
+  background: var(--be-velo);
+}
+
+.be-trabajo__ejercicios button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.be-trabajo__ejercicios .be-foto {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+}
+
+.be-trabajo__ejercicios b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-trabajo__ejercicios small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-trabajo__ejercicios span > small {
+  display: block;
+}
+
+.be-trabajo__ejercicios span > i {
+  display: block;
+  width: calc(var(--parte) * 100%);
+  height: 0.1875rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: var(--mov);
+}
+
+.be-trabajo__lista > .be-boton {
+  margin-top: 0.5rem;
+}
+
+/* ─── Los músculos ──────────────────────────────────────────────────────────────────────────── */
+
+.be-trabajo__frase {
+  max-width: 62rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+}
+
+.be-trabajo__tres {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) 17rem;
+  align-items: start;
+  gap: 1rem 1.75rem;
+  margin: 0.875rem 0;
+}
+
+.be-trabajo__cuerpo {
+  display: grid;
+  justify-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.be-trabajo__cuerpo > .be-segmento {
+  max-width: 100%;
+}
+
+.be-trabajo__cuerpo > .be-cuerpo {
+  gap: 0.5rem;
+  height: 20rem;
+}
+
+.be-trabajo__filas {
+  --renglon: 8.25rem minmax(0, 2fr) minmax(0, 1fr) 5.25rem;
+
+  min-width: 0;
+}
+
+.be-trabajo__fechas,
+.be-trabajo__filas li > button {
+  display: grid;
+  grid-template-columns: var(--renglon);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.be-trabajo__fechas {
+  padding-inline: 0.5rem;
+}
+
+.be-trabajo__fechas > span {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: repeat(var(--semanas), minmax(0, 1fr));
+  gap: 2px;
+  color: var(--tenue);
+  font: 400 0.6875rem/1.25rem var(--be-eje);
+  white-space: nowrap;
+}
+
+.be-trabajo__filas li > button {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.125rem 0.5rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: inherit;
+  font: 400 0.875rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-trabajo__filas li > button:is(:hover, [data-senalado]) {
+  background: var(--be-velo);
+}
+
+.be-trabajo__filas li > button[aria-pressed='true'] {
+  background: var(--be-hueco);
+}
+
+.be-trabajo__filas li > button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.be-trabajo__filas strong {
+  font-weight: 400;
+}
+
+.be-trabajo__filas button[aria-pressed='true'] strong {
+  font-weight: 600;
+}
+
+/* Cada semana, un vaso: lleno hasta donde llegó de lo planificado. */
+.be-trabajo__vasos {
+  display: grid;
+  grid-template-columns: repeat(var(--semanas), minmax(0, 1fr));
+  gap: 2px;
+}
+
+.be-trabajo__vasos > i {
+  position: relative;
+  height: 1.375rem;
+  overflow: hidden;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 0.1875rem;
+}
+
+.be-trabajo__vasos > i::before,
+.be-trabajo__vasos > i::after {
+  position: absolute;
+  inset: auto 0 0;
+  content: '';
+}
+
+.be-trabajo__vasos > i::before {
+  height: calc(var(--frase) * 100%);
+  background: repeating-linear-gradient(45deg, var(--be-calor-2) 0 1.5px, transparent 1.5px 4px);
+}
+
+.be-trabajo__vasos > i::after {
+  height: calc(var(--lleno) * 100%);
+  background: var(--be-calor-2);
+}
+
+.be-trabajo__vasos > i[data-sin-registro] {
+  border-style: dashed;
+  border-color: var(--be-borde-control);
+}
+
+.be-trabajo__vasos > i[data-nada] {
+  border-color: transparent;
+}
+
+.be-trabajo__vasos > i[data-otra] {
+  opacity: 0.35;
+}
+
+.be-trabajo__barras {
+  display: grid;
+  gap: 2px;
+}
+
+.be-trabajo__barras > i {
+  width: calc(var(--parte) * 100%);
+  height: 0.3125rem;
+  border-radius: 0 999px 999px 0;
+  background: var(--tenue);
+}
+
+.be-trabajo__barras > i + i {
+  height: 0.5rem;
+  background: var(--be-calor-2);
+}
+
+.be-trabajo__numeros {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-trabajo__numeros > b {
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* ─── El músculo elegido ────────────────────────────────────────────────────────────────────── */
+
+.be-trabajo__elegido {
+  min-width: 0;
+}
+
+.be-trabajo__cifra {
+  margin: 0;
+  font: 400 1.625rem/2rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-trabajo__cifra > small {
+  margin-inline-start: 0.5rem;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-trabajo__desglose {
+  display: flex;
+  gap: 2px;
+  height: 0.625rem;
+  margin: 0.375rem 0 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.be-trabajo__desglose > i {
+  flex: 0 1 0;
+  background: var(--que);
+}
+
+.be-trabajo [data-que='hizo'] {
+  --que: var(--be-calor-2);
+}
+
+.be-trabajo [data-que='sin-detalle'],
+.be-trabajo [data-que='sin-saber'] {
+  --que: repeating-linear-gradient(45deg, var(--be-calor-2) 0 1.5px, transparent 1.5px 4px);
+}
+
+.be-trabajo [data-que='de-menos'] {
+  --que: var(--be-calor-1);
+}
+
+.be-trabajo [data-que='no-pudo'] {
+  --que: var(--tenue);
+}
+
+.be-trabajo [data-que='sin-registro'] {
+  --que: var(--be-linea-fuerte);
+}
+
+.be-trabajo__porque > li {
+  position: relative;
+  padding-inline-start: 1.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+}
+
+.be-trabajo__porque > li::before {
+  position: absolute;
+  top: 0.375rem;
+  left: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.1875rem;
+  background: var(--que);
+  content: '';
+}
+
+.be-trabajo__porque b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* ─── El esfuerzo ───────────────────────────────────────────────────────────────────────────── */
+
+.be-trabajo > .be-trabajo__esfuerzo {
+  grid-column: 1;
+}
+
+.be-trabajo > .be-trabajo__equilibrio {
+  grid-column: 2;
+}
+
+.be-trabajo:not(:has(> .be-trabajo__equilibrio)) > .be-trabajo__esfuerzo {
+  grid-column: 1 / -1;
+}
+
+.be-trabajo__esfuerzo > table {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-trabajo__esfuerzo :is(th, td) {
+  padding: 0;
+  font-weight: 400;
+}
+
+.be-trabajo__esfuerzo :is(thead td, tbody th) {
+  width: 6.75rem;
+}
+
+.be-trabajo__esfuerzo thead th {
+  height: 1.5rem;
+  color: var(--tenue);
+  font: 400 0.6875rem/1rem var(--be-eje);
+  white-space: nowrap;
+}
+
+.be-trabajo__esfuerzo thead th:nth-child(odd):not(:last-child) time {
+  visibility: hidden;
+}
+
+.be-trabajo__esfuerzo thead th:last-child,
+.be-trabajo__esfuerzo tbody td:last-child {
+  width: 2.5rem;
+  font-size: 0.875rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-trabajo__esfuerzo tbody tr {
+  height: 2.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-trabajo__esfuerzo tbody th {
+  padding-inline-start: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-trabajo__esfuerzo tr[data-indicada] {
+  background: var(--be-velo);
+}
+
+.be-trabajo__esfuerzo tr[data-indicada] > th {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-trabajo__esfuerzo td > span[aria-hidden] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0.25rem 1px;
+}
+
+.be-trabajo__esfuerzo td i {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--mov);
+}
+
+.be-trabajo__esfuerzo td[data-otra] i {
+  opacity: 0.25;
+}
+
+/* ─── Los pares ─────────────────────────────────────────────────────────────────────────────── */
+
+.be .be-trabajo__equilibrio > ul {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.875rem;
+}
+
+.be-trabajo__equilibrio li {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.be-trabajo__equilibrio li > p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-trabajo__equilibrio li > p[data-lado='a'] > span:first-child {
+  order: 2;
+  text-align: end;
+}
+
+.be-trabajo__equilibrio li > p[data-lado='a'] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.be-trabajo__equilibrio li > p > * {
+  padding-inline: 0.375rem;
+}
+
+.be-trabajo__equilibrio b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-trabajo__equilibrio i {
+  position: relative;
+  grid-column: 1 / -1;
+  order: 3;
+  height: 0.875rem;
+  background: repeating-linear-gradient(45deg, var(--be-calor-2) 0 1.5px, transparent 1.5px 4px) no-repeat left / calc(var(--frase) * 100%) 100% var(--be-hueco);
+}
+
+.be-trabajo__equilibrio i::before,
+.be-trabajo__equilibrio i::after {
+  position: absolute;
+  inset-block: 0;
+  content: '';
+}
+
+.be-trabajo__equilibrio i::before {
+  width: calc(var(--hizo) * 100%);
+  background: var(--be-calor-2);
+}
+
+.be-trabajo__equilibrio i::after {
+  inset-block: -0.1875rem;
+  width: 2px;
+  background: var(--be-tinta);
+}
+
+.be-trabajo__equilibrio [data-lado='a'] i {
+  background-position: right;
+  border-radius: 999px 0 0 999px;
+}
+
+.be-trabajo__equilibrio [data-lado='a'] i::before {
+  right: 0;
+  border-radius: 999px 0 0 999px;
+}
+
+.be-trabajo__equilibrio [data-lado='a'] i::after {
+  right: calc(var(--pide) * 100% - 1px);
+}
+
+.be-trabajo__equilibrio [data-lado='b'] i {
+  border-radius: 0 999px 999px 0;
+}
+
+.be-trabajo__equilibrio [data-lado='b'] i::before {
+  left: 0;
+  border-radius: 0 999px 999px 0;
+}
+
+.be-trabajo__equilibrio [data-lado='b'] i::after {
+  left: calc(var(--pide) * 100% - 1px);
+}
+
+/* ─── En pantallas más chicas ───────────────────────────────────────────────────────────────── */
+
+@media (max-width: 75em) {
+  .be-trabajo__tres {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .be-trabajo__elegido {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 60em) {
+  .be-trabajo,
+  .be-trabajo__cuanto,
+  .be-trabajo__tres {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-trabajo > :is(.be-trabajo__esfuerzo, .be-trabajo__equilibrio) {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-trabajo__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* No entran los doce números ni las doce fechas: quedan el mayor, el último y el elegido, y una fecha de cada tres. */
+  .be-trabajo__columnas button:not([data-dice]) .be-trabajo__columna > b {
+    visibility: hidden;
+  }
+
+  .be-trabajo__columna > b {
+    font-size: 0.75rem;
+  }
+
+  .be-trabajo__pila {
+    width: 76%;
+  }
+
+  .be-trabajo__columnas time {
+    font-size: 0.6875rem;
+  }
+
+  .be-trabajo__columnas li:not(:nth-child(3n + 1)) button:not([aria-pressed='true']) time {
+    color: transparent;
+  }
+
+  .be-trabajo__filas li > button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .be-trabajo__vasos {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .be-trabajo__barras {
+    display: none;
+  }
+
+  .be-trabajo__fechas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-trabajo__fechas > span {
+    grid-column: 1;
+  }
+
+  .be-trabajo__esfuerzo :is(thead td, tbody th) {
+    width: 3.75rem;
+    white-space: normal;
+  }
+
+  .be-trabajo__esfuerzo tbody th {
+    padding-inline-start: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .be-trabajo__esfuerzo thead th:last-child,
+  .be-trabajo__esfuerzo tbody td:last-child {
+    width: 1.75rem;
+  }
+
+  .be-trabajo__esfuerzo thead th:not(:nth-child(3n + 2)) time {
+    visibility: hidden;
+  }
+}

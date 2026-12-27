@@ -22,7 +22,7 @@ import { LoQueEscribiste } from '../piezas/lo-que-escribiste';
 import { ElegirPersona } from '../piezas/personas';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
-import { estructuraDelPlan, sinLosTextos, textosDelPlan } from './desde-un-plan';
+import { estructuraDelPlan, loQuePasaSiempre, sinLosTextos, textosDelPlan } from './desde-un-plan';
 import { ejerciciosDe, enSesiones, leerPlan, leerPlantilla, leerPlantillaDeBe, renglonDeLaTapa, semanaDeLaTapa, type PlantillaLeida } from './lectura';
 import { FALTA_EL_NOMBRE, TOPE_DEL_NOMBRE } from './nombre';
 import { nivelesDelCuerpo } from './tapa';
@@ -255,7 +255,7 @@ function VentanaDesdeUnPlan({
               referencia={campo}
               deshabilitado={guardando}
               error={falta && !nombre.trim() ? FALTA_EL_NOMBRE : null}
-              ayuda={renglonDelPlan(vigente)}
+              ayuda={loQuePasaSiempre(vigente)}
               alCambiar={(v) => {
                 alCambiar({ nombre: v });
                 setFalta(false);
@@ -273,4 +273,3 @@ function VentanaDesdeUnPlan({
   );
 }
 
-const renglonDelPlan = (p: PlanConObjetivos): string => `Pasan sus ejercicios, las series, los descansos y la intensidad: ${renglonDeLaTapa(leerPlan(p))}.`;

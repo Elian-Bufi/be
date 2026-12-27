@@ -85,12 +85,14 @@ describe('lo que da un día, frente a su objetivo', () => {
 describe('lo que la pantalla no puede hacer', () => {
   const pantalla = leer('nuevo/personas/ficha/nutricion/plan/el-plan.tsx');
   const nueva = leer('nuevo/personas/ficha/nutricion/plan/una-version-nueva.tsx');
+  const laQueSePrepara = leer('nuevo/personas/ficha/versiones/la-que-se-prepara.tsx');
   it('no cambia ni activa la que rige: solo empieza otra', () => {
-    assert.doesNotMatch(pantalla + nueva, /activarPlan|actualizarBorradorDePlan/);
+    assert.doesNotMatch(pantalla + nueva + laQueSePrepara, /activarPlan|actualizarBorradorDePlan/);
   });
   it('un segundo intento lleva la misma clave, y se descarta la versión que se vio', () => {
     assert.match(nueva, /crearBorradorDePlan\(token, id, cuerpo, intento\.actual\(JSON\.stringify\(cuerpo\)\)\)/);
-    assert.match(nueva, /descartarBorradorDePlanNutricional\(token, enPreparacion\.planId, enPreparacion\.version, intento\.actual\(/);
+    assert.match(laQueSePrepara, /nutricion: \{[^}]*api\.descartarBorradorDePlanNutricional\(\.\.\.que\)/);
+    assert.match(laQueSePrepara, /\.descartar\(token, enPreparacion\.planId, enPreparacion\.version, intento\.actual\(/);
   });
 });
 

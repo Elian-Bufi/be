@@ -42,6 +42,11 @@
   gap: 1rem 0.75rem;
 }
 
+/* Si un rótulo ocupa dos renglones, los campos quedan a la misma altura. */
+.be-evaluar__datos {
+  align-items: end;
+}
+
 /* El botón de la fecha no baja de 11rem: en un teléfono, la hora va abajo. */
 .be-evaluar__cuando {
   grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));

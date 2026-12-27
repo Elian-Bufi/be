@@ -8,7 +8,7 @@
  * - **Lo de una persona se lee cada vez que se abre esa parte, y lo anterior no se muestra:** en otra pestaña pudo cambiar su plan,
  *   descartarse un borrador o retirarse un acceso. Consumen el cupo de lecturas protegidas: por eso se leen recién ahí, de a una.
  */
-import { todasLasPaginas, type DashboardResponse, type ItemDeLaCola, type PendienteDeCartera, type PlanConObjetivos, type Vinculo } from '@be/domain';
+import { todasLasPaginas, type DashboardResponse, type ItemDeLaCola, type PendienteDeCartera, type PlanConObjetivos, type ResumenDeVersionDePlanDeEntrenamiento, type Vinculo } from '@be/domain';
 import { useCallback, useMemo } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
@@ -23,6 +23,8 @@ export interface PlanDeHoy {
   readonly vigente: PlanConObjetivos | null;
   /** El borrador que ya está abierto: hay uno a la vez, y mientras esté no se puede empezar otro. */
   readonly enPreparacion: string | null;
+  /** Todas, también las que ya no rigen y el borrador: sin sus sesiones. */
+  readonly versiones: readonly ResumenDeVersionDePlanDeEntrenamiento[];
 }
 
 /** Los vínculos de la cuenta, de todos los estados. */
@@ -62,6 +64,9 @@ alSalirDeLaSesion(() => {
 export interface ObjetivoDeHoy {
   readonly versionId: string;
   readonly enunciado: string;
+  /** Desde cuándo rige. */
+  readonly desde: string;
+  readonly porQue: string;
 }
 
 export interface UnaPersona {
@@ -141,32 +146,36 @@ export function usePersonasDelArea(area: AreaDeTrabajo, token: string, identidad
   }, [area, lectura, releer, identidadId, nombres]);
 }
 
-export function usePlanDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+/** `como`: en su ficha, lo de la vez anterior sigue a la vista hasta que llega lo nuevo. */
+export function usePlanDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida, como: 'de-cero' | 'de-nuevo' = 'de-cero') {
   const leer = useCallback(async () => {
     const lista = await todasLasPaginas((f) => api.listarPlanesDeEntrenamiento(token, personaId ?? '', f));
     if (sesionPerdida(lista)) return null;
     if (!lista.ok) return { tipo: 'falla', motivo: porQueNo(lista) } as const;
-    const vigente = lista.datos.data.find((p) => p.isEffective) ?? null;
-    const enPreparacion = lista.datos.data.find((p) => p.state === 'DRAFT')?.planId ?? null;
-    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion } } as const;
+    const versiones = lista.datos.data;
+    const vigente = versiones.find((p) => p.isEffective) ?? null;
+    const enPreparacion = versiones.find((p) => p.state === 'DRAFT')?.planId ?? null;
+    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion, versiones } } as const;
     const plan = await api.planConObjetivos(token, vigente.planId);
     if (sesionPerdida(plan)) return null;
-    return plan.ok ? ({ tipo: 'lista', valor: { vigente: plan.datos.data, enPreparacion } } as const) : ({ tipo: 'falla', motivo: porQueNo(plan) } as const);
+    return plan.ok ? ({ tipo: 'lista', valor: { vigente: plan.datos.data, enPreparacion, versiones } } as const) : ({ tipo: 'falla', motivo: porQueNo(plan) } as const);
   }, [token, personaId, sesionPerdida]);
-  return useDelEstante<PlanDeHoy, PorQueNo>(planes, personaId, leer, 'de-cero');
+  return useDelEstante<PlanDeHoy, PorQueNo>(planes, personaId, leer, como);
 }
 
 /** El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan. */
-export function useObjetivoDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+export function useObjetivoDeHoy(token: string, personaId: string | null, sesionPerdida: SesionPerdida, como: 'de-cero' | 'de-nuevo' = 'de-cero') {
   const leer = useCallback(async () => {
     const r = await api.objetivoDeEntrenamientoEfectivo(token, personaId ?? '');
     if (sesionPerdida(r)) return null;
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
     const { objective } = r.datos.data;
-    return { tipo: 'lista', valor: objective ? { versionId: objective.versionId, enunciado: objective.objective.statement } : null } as const;
+    return { tipo: 'lista', valor: objective ? { versionId: objective.versionId, enunciado: objective.objective.statement, desde: objective.effectiveFrom, porQue: objective.rationale } : null } as const;
   }, [token, personaId, sesionPerdida]);
-  return useDelEstante<ObjetivoDeHoy | null, PorQueNo>(objetivos, personaId, leer, 'de-cero');
+  return useDelEstante<ObjetivoDeHoy | null, PorQueNo>(objetivos, personaId, leer, como);
 }
 
 /** Después de empezar un plan con alguien, lo leído de esa persona ya no vale. */
 export const olvidarLosPlanes = (): void => planes.olvidar();
+/** Después de guardar uno nuevo. */
+export const olvidarLosObjetivos = (): void => objetivos.olvidar();
