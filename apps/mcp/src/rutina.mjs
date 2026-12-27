@@ -13,7 +13,8 @@ const DEL_DETALLE = { Lineal: ['aumento_de_carga', 'aumento_de_repeticiones'], '
 const SEGUNDOS_POR_REPETICION = 5;
 const DURACION = 'Duración';
 const INTENSIDAD = 'Intensidad';
-const TIEMPO = 'Tiempo';
+/** Antes de DL-263 este conector anotaba el tiempo de una serie como un dato suelto del ejercicio, con este rótulo. Se sigue leyendo. */
+const TIEMPO_DE_ANTES = 'Tiempo';
 
 const lugar = (fase, sesion, ejercicio) => `${ejercicio.nombre}, en «${sesion.nombre}»${fase ? ` de «${fase.nombre}»` : ''}`;
 export const ejerciciosDe = (rutina) => rutina.fases.flatMap((f) => f.sesiones.flatMap((s) => s.ejercicios));
@@ -77,11 +78,9 @@ function prescripcionDe(e, prescriptionId) {
   const cardio = e.minutos !== undefined;
   const parametros = cardio
     ? [{ label: DURACION, value: e.minutos, unit: 'min' }, ...(e.intensidad ? [{ label: INTENSIDAD, value: e.intensidad, unit: null }] : [])]
-    : e.segundos !== undefined
-      ? [{ label: TIEMPO, value: e.segundos, unit: 's' }]
-      : [];
+    : [];
   const r = e.repeticiones;
-  const repetitions = r === undefined ? null : r.desde === r.hasta ? { value: r.desde } : { min: r.desde, max: r.hasta };
+  const repetitions = e.segundos !== undefined ? { seconds: e.segundos } : r === undefined ? null : r.desde === r.hasta ? { value: r.desde } : { min: r.desde, max: r.hasta };
   const criterio = e.rir !== undefined ? ['RIR', e.rir] : e.porcentaje_rm !== undefined ? ['PERCENT_RM', e.porcentaje_rm] : null;
   return {
     prescriptionId,
@@ -128,8 +127,8 @@ export function paraGuardar(rutina, nuevoId = randomUUID) {
   const todas = blocks.flatMap((b) => b.sessions.flatMap((s) => s.prescriptions));
   const conRm = todas.filter((p) => p.intensity?.criterion === 'PERCENT_RM').length;
   const conRir = todas.filter((p) => p.intensity?.criterion === 'RIR').length;
-  // Sin esto, un ejercicio sin criterio heredaría el del plan y se leería como un dato que falta.
-  const sinCriterio = todas.filter((p) => p.intensity === null).map((p) => p.prescriptionId);
+  // Sin esto, un ejercicio sin criterio heredaría el del plan y se leería como un dato que falta. A lo que va por tiempo BE no se lo pide.
+  const sinCriterio = todas.filter((p) => p.intensity === null && !p.sets.every((s) => s.repetitions?.seconds)).map((p) => p.prescriptionId);
   const intensidad = conRm + conRir === 0 ? 'NONE' : conRm > conRir ? 'PERCENT_RM' : 'RIR';
   const semanas = rutina.fases.map((f) => f.semanas ?? null);
   const progresiones = rutina.fases.flatMap((f, n) => reglaDe(f, blocks[n].blockId));
@@ -150,11 +149,19 @@ export function paraGuardar(rutina, nuevoId = randomUUID) {
 const DEL_MODELO = Object.fromEntries(Object.entries(MODELOS).map(([k, v]) => [v, k]));
 const limpio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
 
+/** El tiempo anotado como se hacía antes de DL-263, en su lugar de ahora: en cada serie. */
+function conElTiempoEnSuLugar(p) {
+  const anotado = p.professionalParameters?.find((q) => q.label === TIEMPO_DE_ANTES && q.unit === 's' && Number.isInteger(q.value) && q.value > 0);
+  if (!anotado || p.sets.some((s) => s.repetitions)) return p;
+  return { ...p, sets: p.sets.map((s) => ({ ...s, repetitions: { seconds: anotado.value } })), professionalParameters: p.professionalParameters.filter((q) => q !== anotado) };
+}
+
 /**
  * El editor de BE repite en cada serie el RIR y el descanso del ejercicio. Si son iguales en todas, dicen lo mismo una sola
  * vez en el ejercicio; si alguna es distinta, quedan como están.
  */
-function sinRepetir(p) {
+function sinRepetir(guardado) {
+  const p = conElTiempoEnSuLugar(guardado);
   const enTodas = (k) => (p.sets.length > 0 && p.sets.every((s) => (s[k] ?? null) === (p.sets[0][k] ?? null)) ? (p.sets[0][k] ?? null) : null);
   const [rir, descanso] = [enTodas('rir'), enTodas('restSeconds')];
   const sobraRir = rir !== null && p.intensity?.criterion === 'RIR' && p.intensity.target.value === rir;
@@ -183,8 +190,8 @@ function ejercicioLeido(guardado, grupos, fichaDe) {
     id: fichaDe(p.exerciseVersionId)?.id,
     nombre: fichaDe(p.exerciseVersionId)?.nombre,
     series: cardio ? undefined : series.length,
-    repeticiones: r ? ('value' in r ? { desde: r.value, hasta: r.value } : { desde: r.min, hasta: r.max }) : undefined,
-    segundos: de(TIEMPO),
+    repeticiones: !r || 'seconds' in r ? undefined : 'value' in r ? { desde: r.value, hasta: r.value } : { desde: r.min, hasta: r.max },
+    segundos: r?.seconds,
     minutos: cardio ? minutos : undefined,
     intensidad: cardio ? de(INTENSIDAD) : undefined,
     rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : p.intensity ? undefined : enTodas('rir'),
@@ -286,20 +293,18 @@ export function seriesPorMusculo(sesiones) {
 }
 
 const enMinutos = (segundos) => (segundos <= 0 ? 0 : Math.max(1, Math.round(segundos / 60)));
-/** Los minutos de una sesión con la cuenta de BE: descansos, 5 segundos por repetición y cardio. Lo que va por tiempo no suma. */
+/** Los minutos de una sesión con la cuenta de BE: descansos, 5 segundos por repetición, lo que dura cada serie por tiempo y cardio. */
 export function minutosDe(sesion) {
   let descansos = 0;
   let series = 0;
   let cardio = 0;
-  let sinContar = 0;
   for (const e of sesion.ejercicios) {
     if (e.minutos !== undefined) {
       cardio += e.minutos * 60;
       continue;
     }
     descansos += e.series * (e.descanso_segundos ?? 0);
-    if (e.repeticiones) series += e.series * ((e.repeticiones.desde + e.repeticiones.hasta) / 2) * SEGUNDOS_POR_REPETICION;
-    else sinContar += e.series;
+    series += e.series * (e.segundos ?? ((e.repeticiones.desde + e.repeticiones.hasta) / 2) * SEGUNDOS_POR_REPETICION);
   }
-  return { total: enMinutos(descansos) + enMinutos(series) + enMinutos(cardio), sinContar };
+  return enMinutos(descansos) + enMinutos(series) + enMinutos(cardio);
 }

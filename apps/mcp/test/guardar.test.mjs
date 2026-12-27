@@ -64,6 +64,22 @@ test('el RIR y el descanso repetidos en cada serie, como los guarda el editor, n
   assert.equal(seConservaEntera(g, ficha, fichaDe), false);
 });
 
+test('el tiempo va en cada serie; el que este conector anotaba antes como un dato suelto se lee igual y al guardar pasa a su lugar (DL-263)', () => {
+  const plancha = (g) => g.structure.blocks[0].sessions[0].prescriptions.at(-1);
+  const nueva = guardada();
+  assert.deepEqual(plancha(nueva).sets, Array.from({ length: 3 }, () => ({ repetitions: { seconds: 30 } })));
+  assert.deepEqual(plancha(nueva).professionalParameters, []);
+  assert.equal(nueva.planning.withoutIntensity.includes(plancha(nueva).prescriptionId), false);
+
+  const deAntes = guardada();
+  Object.assign(plancha(deAntes), { sets: Array.from({ length: 3 }, () => ({ repetitions: null })), professionalParameters: [{ label: 'Tiempo', value: 30, unit: 's' }] });
+  assert.deepEqual(sinNombres(loGuardado(deAntes, fichaDe)), RUTINA);
+  assert.equal(seConservaEntera(deAntes, ficha, fichaDe), true);
+
+  plancha(nueva).sets[2].repetitions = { seconds: 20 };
+  assert.equal(seConservaEntera(nueva, ficha, fichaDe), false, 'tiempos distintos entre series');
+});
+
 test('lo que no cierra se dice con su lugar', () => {
   const casos = [
     [{ segundos: 30 }, /uno solo/],

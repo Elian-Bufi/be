@@ -15,7 +15,7 @@ const ESCRITO = 'Escribió algo que BE no reconoce como un grupo de alimentos. P
 export function paraEvitar(evita) {
   if (evita === undefined) return { atencion: SIN_LEER };
   if (evita === null) return { atencion: SIN_RESPONDER };
-  if (evita.length === 0) return { respondio: 'que no tiene alergias ni nada que evitar por una condición' };
+  if (evita.length === 0) return { respondio: 'En lo que contestó no figura nada que evitar. No quiere decir que haya contestado todo.' };
   const [alergia, condicion] = [grupos(evita, 'ALERGIA'), grupos(evita, 'CONDICION')];
   return {
     ...(alergia.length > 0 ? { por_alergia: alergia } : {}),

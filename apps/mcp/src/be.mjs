@@ -93,6 +93,7 @@ const PAUSA_TRAS_RECHAZO_MS = 60_000;
 export const CAPACIDADES = [
   'training-set-targets-1',
   'training-set-kinds-1',
+  'training-timed-sets-1',
   'training-session-groups-1',
   'training-effort-notation-1',
   'training-week-load-1',

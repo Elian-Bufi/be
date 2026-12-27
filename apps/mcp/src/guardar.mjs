@@ -113,7 +113,7 @@ const OPCIONES_MAXIMAS = 60;
 
 const version = z.string().regex(/^v\d{1,9}$/).describe('La versión que mostró ver_mis_plantillas');
 
-const enTiempo = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`);
+const enTiempo = (s) => (s < 60 ? `${s} s` : s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`);
 const deA = (r) => (r.desde === r.hasta ? `${r.desde}` : `${r.desde}–${r.hasta}`);
 function ejercicioEnPalabras(e) {
   const cuanto = e.minutos !== undefined ? `${decimales.format(e.minutos)} min` : e.segundos !== undefined ? `${e.series} × ${enTiempo(e.segundos)}` : `${e.series} × ${deA(e.repeticiones)}`;
@@ -147,17 +147,15 @@ export function rutinaEnPalabras(lista) {
     ...lista.fases.flatMap((f) => {
       const { series, sinMusculos } = seriesPorMusculo(f.sesiones);
       const porMusculo = [...series].sort((a, b) => b[1] - a[1]).map(([zona, n]) => `${ZONAS[zona] ?? zona} ${decimales.format(n)}`);
-      const sinContar = f.sesiones.reduce((n, s) => n + minutosDe(s).sinContar, 0);
       return [
         `Fase «${f.nombre}»${f.semanas ? `, ${f.semanas} ${f.semanas === 1 ? 'semana' : 'semanas'}` : ', sin duración indicada'}`,
         progresionEnPalabras(f),
-        ...f.sesiones.flatMap((s) => [`  ${s.nombre} · unos ${minutosDe(s).total} min`, ...s.ejercicios.map(ejercicioEnPalabras)]),
+        ...f.sesiones.flatMap((s) => [`  ${s.nombre} · unos ${minutosDe(s)} min`, ...s.ejercicios.map(ejercicioEnPalabras)]),
         porMusculo.length > 0 ? `  Series por semana de cada músculo, con cada sesión una vez (principal 1, secundario ½): ${porMusculo.join(' · ')}.` : null,
         sinMusculos.length > 0 ? `  BE no tiene cargados los músculos de ${sinMusculos.join(', ')}: no están en esa cuenta.` : null,
-        sinContar > 0 ? `  Las series por tiempo (${sinContar}) no suman a los minutos: BE solo cuenta su descanso.` : null,
       ];
     }),
-    'Los minutos son una estimación de BE: descansos, 5 segundos por repetición y cardio. No incluyen la entrada en calor.',
+    'Los minutos son una estimación de BE: descansos, 5 segundos por repetición, lo que dura cada serie por tiempo y cardio. No incluyen la entrada en calor.',
   ];
 }
 

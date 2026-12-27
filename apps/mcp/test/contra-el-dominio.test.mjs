@@ -46,6 +46,13 @@ test('BE reconoce el cardio y lo lee con sus palabras', () => {
   assert.equal(dominio.cardioEnPalabras(dominio.cardioDe(cardio)), '25 min · zona 2');
 });
 
+test('BE reconoce una serie por tiempo y no le pide intensidad (DL-263)', () => {
+  const plancha = paraGuardar(lista).structure.blocks[0].sessions[0].prescriptions.at(-1);
+  assert.equal(plancha.sets.length, 3);
+  assert.equal(plancha.sets.every((s) => dominio.esPorTiempo(s.repetitions)), true);
+  assert.equal(dominio.laIntensidadEstaCubierta(plancha, 'RIR'), true);
+});
+
 test('las series por músculo y los minutos dan lo mismo que en el editor', () => {
   for (const [n, fase] of lista.fases.entries()) {
     const guardadas = paraGuardar(lista).structure.blocks[n].sessions;
@@ -55,7 +62,7 @@ test('las series por músculo y los minutos dan lo mismo que en el editor', () =
     assert.deepEqual(Object.fromEntries(seriesPorMusculo(fase.sesiones).series), Object.fromEntries(delDominio.zonas.map((z) => [z.zoneId, z.series])));
     fase.sesiones.forEach((s, k) => {
       const d = dominio.duracionEstimadaDeLaSesion(guardadas[k]);
-      assert.deepEqual(minutosDe(s), { total: d.totalMinutos, sinContar: d.seriesSinRepeticiones });
+      assert.deepEqual([minutosDe(s), 0], [d.totalMinutos, d.seriesSinRepeticiones]);
     });
   }
 });
