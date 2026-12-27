@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { siLaTerminaron } from './al-salir-de-la-sesion';
 import type { Resultado } from './api';
 import { retornoDeLaPagina } from './copy';
+import { entradaDesde } from './rutas-de-la-entrada';
 import { useSesion } from './sesion';
 
 /** Olvidar la sesión y volver a Iniciar sesión, con el retorno de la página y el motivo. */
@@ -43,12 +44,12 @@ export function useSesionPerdida(volver: string) {
       if (!r.ok && r.tipo === 'API' && CODIGOS_DE_SESION_NO_VALIDA.has(r.codigo)) {
         // Vencida, lo escrito sin guardar se ofrece al volver a entrar; terminada desde otro lado, no queda.
         siLaTerminaron(r.codigo);
-        salir(`/login?volver=${volverA()}&aviso=${r.codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida'}`);
+        salir(`${entradaDesde(volver)}?volver=${volverA()}&aviso=${r.codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida'}`);
         return true;
       }
       return false;
     },
-    [salir, volverA],
+    [salir, volver, volverA],
   );
 
   return { salir, sesionPerdida, saliendo, volverA };
@@ -63,8 +64,8 @@ export function useSesionRequerida(volver: string) {
   useEffect(() => {
     if (restaurando || token || saliendo.current) return;
     // Una sesión que no se pudo recuperar por la conexión no es una sesión vencida: la entrada dice cuál de las dos fue.
-    router.replace(`/login?volver=${volverA()}${vencida ? '&aviso=sesion-vencida' : sinConexion ? '&aviso=sin-conexion' : ''}`);
-  }, [token, restaurando, vencida, sinConexion, router, volverA, saliendo]);
+    router.replace(`${entradaDesde(volver)}?volver=${volverA()}${vencida ? '&aviso=sesion-vencida' : sinConexion ? '&aviso=sin-conexion' : ''}`);
+  }, [token, restaurando, vencida, sinConexion, router, volver, volverA, saliendo]);
 
   return { token, salir, sesionPerdida, restaurando };
 }

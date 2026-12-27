@@ -14,9 +14,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
+import { CampoDeContrasena } from '../../components/campo-de-contrasena';
 import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { api } from '../../lib/api';
-import { buscarInicioPropio } from '../../lib/inicio';
+import { buscarDestinoAlEntrar } from '../../lib/inicio';
+import { useRutasDeLaEntrada } from '../../lib/rutas-de-la-entrada';
 import { useSesion } from '../../lib/sesion';
 
 const R = COPY_RECUPERACION;
@@ -24,6 +26,7 @@ type Paso = { readonly tipo: 'pedir' } | { readonly tipo: 'completar'; readonly 
 
 export function FormularioDeRecuperacion() {
   const router = useRouter();
+  const rutas = useRutasDeLaEntrada();
   const { guardar } = useSesion();
   const [paso, setPaso] = useState<Paso>({ tipo: 'pedir' });
   const [correo, setCorreo] = useState('');
@@ -94,7 +97,7 @@ export function FormularioDeRecuperacion() {
     setEnviando(false);
     if (!sesion.ok) return;
     guardar(sesion.datos);
-    void buscarInicioPropio(sesion.datos.data.session.accessToken).then((destino) => router.push(destino));
+    void buscarDestinoAlEntrar(sesion.datos.data.session.accessToken, rutas.alEntrar).then((destino) => router.push(destino));
   }
 
   const lista = Object.entries(errores).map(([id, texto]) => ({ id, texto }));
@@ -111,7 +114,7 @@ export function FormularioDeRecuperacion() {
           </p>
         ) : (
           <p>
-            <Link href="/login">{R.irAEntrar}</Link>
+            <Link href={rutas.entrar}>{R.irAEntrar}</Link>
           </p>
         )}
       </div>
@@ -144,7 +147,7 @@ export function FormularioDeRecuperacion() {
         </button>
         <p className="nota">{R.conGoogle}</p>
         <p>
-          <Link href="/login">{R.volver}</Link>
+          <Link href={rutas.entrar}>{R.volver}</Link>
         </p>
       </form>
     );
@@ -189,11 +192,10 @@ export function FormularioDeRecuperacion() {
         onChange={(ev) => setCodigo(ev.target.value)}
         error={errores['rec-codigo']}
       />
-      <Campo
+      <CampoDeContrasena
         id="rec-contrasena"
         etiqueta={R.contrasenaNueva}
         ayuda={R.contrasenaAyuda}
-        type="password"
         autoComplete="new-password"
         minLength={LARGO_MINIMO_DE_CREDENCIAL}
         required
@@ -201,10 +203,9 @@ export function FormularioDeRecuperacion() {
         onChange={(ev) => setContrasena(ev.target.value)}
         error={errores['rec-contrasena']}
       />
-      <Campo
+      <CampoDeContrasena
         id="rec-repetida"
         etiqueta={R.repetir}
-        type="password"
         autoComplete="new-password"
         required
         value={repetida}
@@ -220,7 +221,7 @@ export function FormularioDeRecuperacion() {
         </button>
       </p>
       <p>
-        <Link href="/login">{R.volver}</Link>
+        <Link href={rutas.entrar}>{R.volver}</Link>
       </p>
     </form>
   );
