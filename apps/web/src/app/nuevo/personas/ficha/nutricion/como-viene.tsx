@@ -28,6 +28,8 @@ import { useLosDatos, type LosDatos } from '../general/usar-datos';
 import { enUnaLista } from '../cabeza/lo-nuevo';
 import { useFicha } from '../usar-ficha';
 import { Frase } from './frase';
+import { SuEvaluacion } from './evaluacion/su-evaluacion';
+import { SuObjetivo } from './objetivo/su-objetivo';
 import { aQueHora, entreQueHoras, fraseDeComoViene, loQueElige, vecesQueEligio, type LoElegido } from './registros';
 import { CERCA, cuantosCerca, elMasCercano, entreCuanto, frenteAlObjetivo, loQueMasElige, sonLasMismas, type PorDia } from './un-dia';
 import { useLoRegistrado, type ElPlan, type QueSeMiraAca } from './usar-lo-de-nutricion';
@@ -112,6 +114,8 @@ export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: El
           ['horas', <CuandoSeVe key="horas"><AQueHoraCome rango={rango} registrado={registrado} /></CuandoSeVe>],
           elDia ? ['proteina', <CuandoSeVe key="proteina"><LaProteina rango={rango} dia={elDia} suNombre={diasDelPlan.length > 1 ? elDia.nombre : null} /></CuandoSeVe>] : null,
           ['semana', <PorDiaDeLaSemana key="semana" rango={rango} datos={datos} />],
+          plan.suObjetivo === undefined ? null : ['objetivo', <SuObjetivo key="objetivo" plan={plan} />],
+          ['evaluacion', <CuandoSeVe key="evaluacion"><SuEvaluacion /></CuandoSeVe>],
         ]}
       />
     </>

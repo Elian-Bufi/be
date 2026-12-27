@@ -40,6 +40,8 @@ import { elPrimerDia } from '../general/mirada';
 import { Rasgo } from '../general/un-hecho';
 import { useLosDatos } from '../general/usar-datos';
 import { useFicha } from '../usar-ficha';
+import { laCuentaEscrita } from './estimar/estimar';
+import { VentanaDeEstimar } from './estimar/ventana';
 import { comoQuedo, queFue, type Contexto } from './registros';
 import { useLoRegistrado, type ElPlan } from './usar-lo-de-nutricion';
 
@@ -49,7 +51,7 @@ type Ingesta = Contexto['registeredIntakes'][number];
 export function ElDiaAbierto({ dia, plan, alIr, alCerrar }: { dia: string; plan: ElPlan; alIr: (dia: string) => void; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const rango = useMemo(() => ({ desde: dia, hasta: dia }), [dia]);
-  const { dias, contextos, como, comoFue, conLoQueFue } = useLoRegistrado(rango);
+  const { dias, contextos, como, comoFue, conLoQueFue, releer } = useLoRegistrado(rango);
   const datos = useLosDatos(rango, LO_QUE_COMIO, SOLO_NUTRICION);
   const elDia = dias[0] ?? null;
   const resumen = elDia ? resumenDeUnDia(elDia, conLoQueFue) : null;
@@ -86,7 +88,7 @@ export function ElDiaAbierto({ dia, plan, alIr, alCerrar }: { dia: string; plan:
               {elDia.filas.length === 0 ? <p className="be-nota">Este día no hay comidas anotadas. No quiere decir que no haya comido: no lo anotó.</p> : null}
               <ol className="be-comido">
                 {elDia.filas.map((f) => (
-                  <UnaComida key={f.clave} fila={f} plan={plan} ingestas={ingestas} />
+                  <UnaComida key={f.clave} fila={f} plan={plan} ingestas={ingestas} releer={releer} />
                 ))}
               </ol>
             </section>
@@ -101,7 +103,7 @@ const detalle = (r: RegistroDeUnaFila, rotulo: string): string | null => r.entra
 /** Ya se dice de otra manera en el mismo renglón: que fue otra cosa, y en cuánto cambió cada ingrediente. */
 const YA_SE_DICE = (conDiferencias: boolean): ReadonlySet<string> => new Set(['COMIDA_DIFERENTE', ...(conDiferencias ? ['DISTINTO_DE_LO_INDICADO'] : [])]);
 
-function UnaComida({ fila, plan, ingestas }: { fila: FilaDeRegistro; plan: ElPlan; ingestas: ReadonlyMap<string, Ingesta> }) {
+function UnaComida({ fila, plan, ingestas, releer }: { fila: FilaDeRegistro; plan: ElPlan; ingestas: ReadonlyMap<string, Ingesta>; releer: () => void }) {
   const { hoy } = useFicha();
   const como = comoQuedo(fila, hoy);
   const que = queFue(fila);
@@ -113,16 +115,18 @@ function UnaComida({ fila, plan, ingestas }: { fila: FilaDeRegistro; plan: ElPla
         <h3>{fila.comida ?? 'Aparte del plan'}</h3>
         {fila.registros.length === 0 ? <p className="be-nota">{como === 'por-ahora' ? 'Todavía sin anotar.' : 'Sin anotar.'}</p> : null}
         {fila.registros.map((r) => (
-          <UnRegistro key={r.id} registro={r} ingesta={ingestas.get(r.id) ?? null} diferencias={r.clase === 'OPCION_DEL_PLAN' ? fila.diferencias.map(diferenciaEnUnRenglon) : []} />
+          <UnRegistro key={r.id} registro={r} releer={releer} ingesta={ingestas.get(r.id) ?? null} diferencias={r.clase === 'OPCION_DEL_PLAN' ? fila.diferencias.map(diferenciaEnUnRenglon) : []} />
         ))}
       </div>
     </li>
   );
 }
 
-function UnRegistro({ registro: r, ingesta, diferencias }: { registro: RegistroDeUnaFila; ingesta: Ingesta | null; diferencias: readonly string[] }) {
+function UnRegistro({ registro: r, ingesta, diferencias, releer }: { registro: RegistroDeUnaFila; ingesta: Ingesta | null; diferencias: readonly string[]; releer: () => void }) {
   const { zona } = useFicha();
   const [abierto, setAbierto] = useState(false);
+  const [estimando, setEstimando] = useState(false);
+  const [guardada, setGuardada] = useState(false);
   const adentro = useId();
   const cuando = r.entrada?.occurredAt ?? ingesta?.occurredAt ?? null;
   const otra = r.clase === 'COMIDA_DIFERENTE';
@@ -141,12 +145,36 @@ function UnRegistro({ registro: r, ingesta, diferencias }: { registro: RegistroD
       {rasgos.map((x) => (
         <Rasgo key={x} rasgo={x} />
       ))}
-      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={abierto} aria-controls={adentro} onClick={() => setAbierto(!abierto)}>
-        {abierto ? 'Cerrar el registro' : 'Ver el registro'}
-        <Icono nombre={abierto ? 'arriba' : 'abajo'} tamano={18} />
-      </button>
+      {otra && ingesta ? <LaEstimacion ingesta={ingesta} /> : null}
+      <div className="be-comido__acciones">
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={abierto} aria-controls={adentro} onClick={() => setAbierto(!abierto)}>
+          {abierto ? 'Cerrar el registro' : 'Ver el registro'}
+          <Icono nombre={abierto ? 'arriba' : 'abajo'} tamano={18} />
+        </button>
+        {otra && ingesta ? (
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => setEstimando(true)}>
+            {ingesta.corrections.length > 0 ? 'Estimarla de nuevo' : 'Estimarla'}
+          </button>
+        ) : null}
+        <span className="be-nota" role="status">
+          {guardada ? 'Tu estimación quedó guardada.' : ''}
+        </span>
+      </div>
+      {estimando ? (
+        <VentanaDeEstimar
+          registroId={r.id}
+          escribio={r.descripcion}
+          cuanto={detalle(r, 'Cantidad aproximada')}
+          releer={releer}
+          alCerrar={() => setEstimando(false)}
+          alGuardar={() => {
+            setEstimando(false);
+            setGuardada(true);
+          }}
+        />
+      ) : null}
       <div id={adentro} hidden={!abierto}>
-        {abierto ? <TalComoLoHizo id={r.id} ingesta={otra ? ingesta : null} /> : null}
+        {abierto ? <TalComoLoHizo id={r.id} /> : null}
       </div>
     </div>
   );
@@ -154,7 +182,7 @@ function UnRegistro({ registro: r, ingesta, diferencias }: { registro: RegistroD
 
 // ─── El registro, tal como lo hizo ────────────────────────────────────────────────────────────
 
-function TalComoLoHizo({ id, ingesta }: { id: string; ingesta: Ingesta | null }) {
+function TalComoLoHizo({ id }: { id: string }) {
   const { lectura, releer } = useUnaComida(useFicha(), id);
   if (lectura.tipo === 'cargando') return <span className="be-espera be-comido__espera" role="status" aria-label="Leyendo el registro" />;
   if (lectura.tipo === 'falla') return lectura.motivo === 'NO_ESTA' ? <p className="be-nota">Este registro ahora no se puede ver.</p> : <Falla texto={textoDelPorQue(lectura.motivo, 'el registro')} reintentar={() => releer(true)} />;
@@ -170,7 +198,6 @@ function TalComoLoHizo({ id, ingesta }: { id: string; ingesta: Ingesta | null })
       ) : null}
       <LoQueAporto registro={r} />
       {r.observation ? <blockquote>«{r.observation}»</blockquote> : null}
-      {ingesta ? <LaEstimacion ingesta={ingesta} /> : null}
       {r.evidence.length > 0 ? (
         <>
           <div className="be-comido__fotos">
@@ -255,11 +282,14 @@ function LaEstimacion({ ingesta }: { ingesta: Ingesta }) {
   const vale = ingesta.effectiveView;
   const una = vale.kind === 'CORRECTED' ? ingesta.corrections.find((c) => c.correctionId === vale.correctionId) : null;
   if (!una) return null;
+  const cuenta = laCuentaEscrita(una.estimationStatement);
   return (
-    <p>
+    <p className="be-comido__estimacion">
       Estimación: {una.structuredEstimate.items.map((i) => `${i.description}${i.quantity ? `, ${cantidad(i.quantity.value, ETIQUETA_DE_UNIDAD[i.quantity.unit])}` : ''}`).join('; ')}
+      {cuenta ? <b>{cuenta}</b> : null}
       <small>
         {delProfesional(una.author)}, {fecha(una.recordedAt)}
+        {ingesta.corrections.length > 1 ? `. Es la última de ${ingesta.corrections.length}` : ''}
       </small>
     </p>
   );

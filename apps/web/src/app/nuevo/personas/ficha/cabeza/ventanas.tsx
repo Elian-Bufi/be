@@ -17,7 +17,7 @@ export type VentanaDeLaFicha = Exclude<QueAbrir, { que: 'contexto' }>;
 export function Ventanas({ abierta, alCerrar }: { abierta: VentanaDeLaFicha | null; alCerrar: () => void }) {
   switch (abierta?.que) {
     case 'whatsapp':
-      return <VentanaDeWhatsApp alCerrar={alCerrar} />;
+      return <VentanaDeWhatsApp con={abierta.con ?? null} alCerrar={alCerrar} />;
     case 'acceso':
       return <VentanaDeAcceso alCerrar={alCerrar} />;
     case 'habitos':

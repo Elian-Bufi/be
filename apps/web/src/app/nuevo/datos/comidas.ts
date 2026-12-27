@@ -205,6 +205,12 @@ export function useVersionDelPlan(token: string, planId: string | null, sesionPe
   return useDelEstante<PlanConLoQueAporta, PorQueNo>(versionesDelPlan, planId, leer);
 }
 
+/** Después de guardar uno nuevo. */
+export function olvidarSusObjetivos(): void {
+  objetivos.olvidar();
+  todosLosObjetivos.olvidar();
+}
+
 /** Todos sus objetivos, el que rige y los anteriores: una versión del plan puede haber salido de uno que ya no rige. */
 export function useLosObjetivosDeComidas(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
   const leer = useCallback(async () => {

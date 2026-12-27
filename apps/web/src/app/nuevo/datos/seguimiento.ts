@@ -58,6 +58,8 @@ export interface PorTramos<V> {
   /** Se volvió a leer y no se pudo: alguno es de antes. */
   readonly sinActualizar: boolean;
   readonly reintentar: () => void;
+  /** Se acaba de guardar algo de esas fechas: se vuelven a leer, con lo anterior a la vista. */
+  readonly releer: () => void;
 }
 
 const nutricion = estanteDeLaApi<ResultadoDeProyeccionNutricional | null>(2);
@@ -114,6 +116,9 @@ function usePorTramos<V>(estante: Estante<V, PorQueNo>, clave: string, tramos: r
       sinActualizar: con.some(({ lectura }) => lectura?.tipo === 'lista' && lectura.sinActualizar !== undefined),
       reintentar: () => {
         for (const { tramo, lectura } of con) if (lectura?.tipo === 'falla' || (lectura?.tipo === 'lista' && lectura.sinActualizar !== undefined)) estante.pedir(de(tramo), () => leer(tramo), 'de-nuevo');
+      },
+      releer: () => {
+        for (const tramo of tramos) estante.pedir(de(tramo), () => leer(tramo), 'de-nuevo');
       },
     };
   }, [estante, tramos, leidos, de, leer]);

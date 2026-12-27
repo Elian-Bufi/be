@@ -35,6 +35,86 @@
   margin-bottom: 1rem;
 }
 
+/* El primer plan: tres pasos, y el que toca. */
+.be-plan__pasos {
+  display: grid;
+  gap: 0;
+  max-width: 44rem;
+  margin: 1rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.be-plan__pasos > li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0 0.875rem;
+  padding-block-end: 1.25rem;
+}
+
+.be-plan__pasos > li > i {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 50%;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-plan__pasos > li[data-como='toca'] > i {
+  border-color: var(--be-nutricion);
+  box-shadow: inset 0 0 0 1px var(--be-nutricion);
+}
+
+.be-plan__pasos > li[data-como='despues'] {
+  color: var(--tenue);
+}
+
+.be-plan__pasos h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 2rem;
+}
+
+.be-plan__pasos p {
+  margin: 0;
+  color: var(--tenue);
+}
+
+.be-plan__come {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-plan__come > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding-block: 0.875rem;
+  border-block-end: 1px solid var(--borde);
+}
+
+.be-plan__come p {
+  margin: 0;
+}
+
+.be-plan__come p > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-plan__leyendo {
+  display: block;
+  height: 8rem;
+  border-radius: var(--be-radio);
+}
+
 /* La que se está preparando: va primero, porque es lo que quedó a medias. */
 .be-plan__prepara {
   display: flex;
@@ -90,6 +170,10 @@
   margin-top: 0.4375rem;
   border-radius: 999px;
   background: var(--be-hueco);
+}
+
+.be-plan__da + .be-nota {
+  margin-top: 0.75rem;
 }
 
 /* De lo que menos a lo que más puede dar. Si siempre da lo mismo, igual se ve. */

@@ -93,3 +93,21 @@ describe('lo que la pantalla no puede hacer', () => {
     assert.match(nueva, /descartarBorradorDePlanNutricional\(token, enPreparacion\.planId, enPreparacion\.version, intento\.actual\(/);
   });
 });
+
+describe('lo que come hoy, para decidirlo en la charla', async () => {
+  const { decidir, paraLlevar } = await import('../src/app/nuevo/personas/ficha/nutricion/plan/para-charlar.ts');
+  const comidas = [
+    { numero: 1, momento: 'Almuerzo', que: 'Milanesa con puré', detalle: '', texto: 'Almuerzo · Milanesa con puré' },
+    { numero: 2, momento: 'Cena', que: 'Empanadas', detalle: '', texto: 'Cena · Empanadas' },
+  ];
+  it('nada viene elegido, y tocar la elegida la deja sin decidir', () => {
+    const uno = decidir(new Map(), 1, 'porcion');
+    assert.deepEqual([...uno], [[1, 'porcion']]);
+    assert.deepEqual([...decidir(uno, 1, 'cambiar')], [[1, 'cambiar']]);
+    assert.deepEqual([...decidir(uno, 1, 'porcion')], []);
+    assert.deepEqual([...uno], [[1, 'porcion']], 'no cambia lo que había');
+  });
+  it('se copia una por renglón, y la que falta decidir va sin nada', () => {
+    assert.equal(paraLlevar(comidas, new Map([[1, 'porcion']])), 'Almuerzo · Milanesa con puré: ajustar la porción\nCena · Empanadas');
+  });
+});

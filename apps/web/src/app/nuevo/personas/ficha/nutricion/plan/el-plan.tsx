@@ -4,7 +4,7 @@
  * El plan de comidas que rige, como lo ve la persona: cada comida con sus opciones, su foto y lo que aporta, y lo que da un día frente
  * al objetivo. No se edita acá: para corregirlo se arma una versión nueva, y la que rige no cambia hasta que se active la otra.
  */
-import { COPY_RECETAS, type VersionDePlan } from '@be/domain';
+import { fechaCivil, COPY_RECETAS, type VersionDePlan } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Enlace } from '../../../../../../components/enlace';
@@ -29,11 +29,15 @@ import { Alimento } from '../../../../plantillas/comidas/abierta';
 import { BarraDeMacros, ConLetras, DibujoDelPlato } from '../../../../plantillas/comidas/instrumentos';
 import { conSuUnidad, diaDeLaTapa, porQueNoSuma, queFaltaParaSumar, rangoCortito, repartoDelDia, type ComidaLeida, type DiaLeido, type OpcionLeida } from '../../../../plantillas/comidas/lectura';
 import { VentanaDeUnaDeComidas } from '../../../../plantillas/comidas/nueva';
-import { hrefDeSuResumenDeNutricion, hrefDeUnaDeComidas } from '../../../../plantillas/rutas';
+import { hrefDeUnaDeComidas } from '../../../../plantillas/rutas';
+import { esUnPlanNuevo } from '../../cabeza/mensajes';
 import { useFicha } from '../../usar-ficha';
+import { useFijarElObjetivo } from '../objetivo/fijarlo';
 import type { ElPlan } from '../usar-lo-de-nutricion';
 import { VentanaDeComparar } from './comparar';
 import { useUnaVersionNueva, VentanaDeDescartar, VentanaDesdeUnaPlantilla } from './una-version-nueva';
+import { VentanaDeLoQueCome } from './lo-que-come';
+import { ElPrimerPlan } from './primer-plan';
 import { comoEstan, elDiaFrenteAlObjetivo, enIngredientes, exactosDe, type ComoEstan } from './versiones';
 import './plan.css';
 
@@ -93,16 +97,17 @@ function LaQueSePrepara({ estan, nombre, alCambiar }: { estan: ComoEstan; nombre
 // ─── La que rige ──────────────────────────────────────────────────────────────────────────────
 
 function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPlan; estan: ComoEstan }) {
-  const { token, id, sesionPerdida, nombre, identidadId, avisar } = useFicha();
+  const { token, id, sesionPerdida, nombre, identidadId, avisar, abrir, hoy, zona } = useFicha();
   const objetivoId = plan.suObjetivo === undefined ? undefined : (plan.suObjetivo?.versionId ?? null);
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
   const version = rige.plan;
   const vigente = estan.vigente!;
   const [cual, setCual] = useState<string | null>(null);
-  const [ventana, setVentana] = useState<'comparar' | 'guardar' | 'plantilla' | null>(null);
+  const [ventana, setVentana] = useState<'comparar' | 'guardar' | 'plantilla' | 'come' | null>(null);
   const cerrar = () => setVentana(null);
   const nueva = useUnaVersionNueva(objetivoId, plan.releer);
+  const fijar = useFijarElObjetivo(plan);
   // El objetivo del que salió esta versión; puede no ser el que rige hoy.
   const esElDeHoy = objetivoId === version.objectiveVersionId;
   const todos = useLosObjetivosDeComidas(token, objetivoId === undefined || esElDeHoy ? null : id, sesionPerdida);
@@ -134,9 +139,12 @@ function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPl
             rotulo="lo que se puede hacer con el plan"
             texto="Más"
             acciones={[
+              ...(esUnPlanNuevo(fechaCivil(vigente.activadaEl, zona), hoy) ? [{ clave: 'avisar', texto: 'Avisarle por WhatsApp', icono: icono('texto'), detalle: 'Con el mensaje ya escrito', alElegir: () => abrir({ que: 'whatsapp', con: 'plan-nutricion' }) }] : []),
               { clave: 'guardar', texto: 'Guardar como plantilla', icono: icono('plantillas'), detalle: 'Para usarla con otras personas', alElegir: () => setVentana('guardar') },
               { clave: 'plantilla', texto: 'Versión nueva desde una plantilla', icono: icono('duplicar'), noSePuede: porQueNoCrea, alElegir: () => setVentana('plantilla') },
               { clave: 'blanco', texto: 'Versión nueva en blanco', icono: icono('plan'), detalle: 'Sin copiar la que rige', noSePuede: porQueNoCrea, alElegir: () => void nueva.crear('en-blanco') },
+              { clave: 'come', texto: 'Lo que come hoy', icono: icono('reportado'), detalle: 'Lo que contó, para decidirlo juntos', alElegir: () => setVentana('come') },
+              { clave: 'objetivo', texto: sinObjetivoHoy ? 'Definir su objetivo' : 'Cambiar su objetivo', icono: icono('objetivo'), noSePuede: objetivoId === undefined ? 'Falta leer su objetivo' : null, alElegir: fijar.abrir },
             ]}
           />
           {puedeCrear ? (
@@ -147,7 +155,8 @@ function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPl
         </div>
       </header>
       {nueva.error && ventana !== 'plantilla' ? <Falla texto={nueva.error} alCerrar={nueva.olvidarElError} /> : null}
-      {sinObjetivoHoy ? <SinObjetivo /> : null}
+      {fijar.ventana}
+      {sinObjetivoHoy ? <SinObjetivo plan={plan} /> : null}
       {dias.length > 1 && dia ? <Segmento etiqueta="Qué día del plan" valor={dia.clave} opciones={dias.map((d) => ({ valor: d.clave, texto: d.nombre }))} alElegir={setCual} /> : null}
       {dia && dia.comidas.length > 0 ? (
         <>
@@ -167,6 +176,7 @@ function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPl
       </details>
       {ventana === 'comparar' ? <VentanaDeComparar historial={estan.historial} objetivo={plan.suObjetivo ?? null} alCerrar={cerrar} /> : null}
       {ventana === 'plantilla' ? <VentanaDesdeUnaPlantilla nueva={nueva} alCerrar={cerrar} /> : null}
+      {ventana === 'come' ? <VentanaDeLoQueCome alCerrar={cerrar} /> : null}
       {ventana === 'guardar' ? (
         <VentanaDeUnaDeComidas
           token={token}
@@ -313,16 +323,17 @@ function UnaOpcion({ opcion: o, receta, foto, abierta, alternar }: { opcion: Opc
 
 // ─── Sin un plan ──────────────────────────────────────────────────────────────────────────────
 
-function SinObjetivo() {
-  const { id } = useFicha();
+function SinObjetivo({ plan }: { plan: ElPlan }) {
+  const fijar = useFijarElObjetivo(plan);
   return (
     <div className="be-aparte">
       <p>
         <strong>No tiene un objetivo vigente.</strong> Una versión nueva del plan parte de su objetivo.
       </p>
-      <Enlace href={hrefDeSuResumenDeNutricion(id)} className="be-boton be-boton--secundario be-boton--compacto">
+      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={fijar.abrir}>
         Definir su objetivo
-      </Enlace>
+      </button>
+      {fijar.ventana}
     </div>
   );
 }
@@ -332,13 +343,15 @@ function SinPlan({ plan, estan }: { plan: ElPlan; estan: ComoEstan }) {
   const [ventana, setVentana] = useState<'comparar' | 'plantilla' | null>(null);
   const nueva = useUnaVersionNueva(plan.suObjetivo?.versionId, plan.releer);
   const [ultima] = estan.historial;
+  const elPrimero = !ultima && !estan.enPreparacion && !plan.sinObjetivo;
   return (
     <section aria-labelledby="plan-titulo">
       <h2 id="plan-titulo">{ultima ? 'Hoy no tiene un plan activo' : 'Todavía no tiene un plan de comidas'}</h2>
       {ultima ? <p className="be-nota">{`El último fue la versión ${ultima.numero}, activada el ${diaSinElAnioEnCurso(ultima.activadaEl)}.`}</p> : null}
       {nueva.error && !ventana ? <Falla texto={nueva.error} alCerrar={nueva.olvidarElError} /> : null}
-      {plan.suObjetivo === null ? <SinObjetivo /> : null}
-      {plan.suObjetivo && !estan.enPreparacion ? (
+      {elPrimero ? <ElPrimerPlan plan={plan} creando={nueva.creando} alArmar={() => void nueva.crear('en-blanco')} alUsarPlantilla={() => setVentana('plantilla')} /> : null}
+      {plan.suObjetivo === null && !elPrimero ? <SinObjetivo plan={plan} /> : null}
+      {plan.suObjetivo && !estan.enPreparacion && !elPrimero ? (
         <div className="be-plan__empezar">
           <p>Su objetivo ya está. Armalo desde cero o partí de una plantilla: {nombre} no ve nada hasta que lo actives.</p>
           <button type="button" className="be-boton" {...siNoEspera(nueva.creando, () => void nueva.crear('en-blanco'))}>

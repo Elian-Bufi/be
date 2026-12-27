@@ -539,9 +539,12 @@
   display: none;
 }
 
-.be-comido__registro b {
+.be-comido__registro > p b {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.be-comido__registro > p:first-child b {
   white-space: nowrap;
 }
 
@@ -560,6 +563,25 @@
 .be-comido__espera {
   display: block;
   height: 6rem;
+}
+
+.be-comido__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-comido__registro > .be-comido__estimacion {
+  display: block;
+}
+
+.be-comido__estimacion > :is(b, small) {
+  display: block;
+}
+
+.be-comido__estimacion > small {
+  color: var(--tenue);
 }
 
 .be-comido__original {

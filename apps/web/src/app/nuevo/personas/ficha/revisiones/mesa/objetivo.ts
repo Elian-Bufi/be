@@ -4,7 +4,7 @@
  * - **BE no propone ninguno:** se escribe, o se parte del de hoy a propósito. La suma de los gramos es una ayuda y no frena.
  * - **El porqué es el de la revisión:** es la misma decisión, y se escribe una sola vez.
  */
-import { inicioDelDia, leerNumero, motivoDeNumeroIlegible, numero, type MacroDelRango, type RepartoHabitual } from '@be/domain';
+import { inicioDelDia, leerNumero, motivoDeNumeroIlegible, numero, type MacroDelRango, type RepartoHabitual, type VersionDeObjetivo } from '@be/domain';
 import type { ContextoDelPeriodo } from '../../../../datos/revisiones';
 import { proporcionDeclarada } from '../../../../../pro/advisees/nutrition/macros-del-objetivo';
 import { KCAL_POR_GRAMO, kcalDeLosGramos } from '../../../../../pro/advisees/nutrition/planificacion';
@@ -57,13 +57,16 @@ type Vigente = (ContextoDelPeriodo & { area: 'nutricion' })['es']['objective'];
 export function elDeHoy(contexto: ContextoDelPeriodo): Partial<Record<NumeroDelObjetivo | 'enunciado', string>> | null {
   if (contexto.area === 'entrenamiento') return contexto.es.objective && { enunciado: contexto.es.objective.objective.statement };
   const o: Vigente = contexto.es.objective;
-  if (!o) return null;
+  return o && enNumeros(o);
+}
+/** Sus calorías y sus gramos, como se escriben en los campos. */
+export function enNumeros(o: Pick<VersionDeObjetivo, 'estimatedEnergyRequirement' | 'macronutrientDistribution'>): Record<NumeroDelObjetivo, string> {
   const kcal = o.estimatedEnergyRequirement.value;
   const gramos = (m: MacroDelRango): number => {
     const d = o.macronutrientDistribution[m];
     return d.unit === 'g/day' ? d.value : (kcal * proporcionDeclarada(d.value)) / KCAL_POR_GRAMO[m];
   };
-  return { kcal: enCampo(kcal), ...Object.fromEntries(MACROS.map((c) => [c, enCampo(gramos(DEL_MACRO[c]))])) };
+  return { kcal: enCampo(kcal), proteinas: enCampo(gramos('protein')), carbohidratos: enCampo(gramos('carbohydrate')), grasas: enCampo(gramos('fat')) };
 }
 /** Los gramos de uno de sus repartos habituales. Las calorías no cambian: el reparto no las dice. */
 export const conElReparto = (o: ObjetivoEscrito, r: Pick<RepartoHabitual, 'distribution'>): ObjetivoEscrito => ({ ...o, ...Object.fromEntries(MACROS.map((c) => [c, enCampo(r.distribution[DEL_MACRO[c]].value)])) });

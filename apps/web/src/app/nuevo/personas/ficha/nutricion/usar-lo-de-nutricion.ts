@@ -89,6 +89,8 @@ export interface LoRegistrado {
   readonly conLoQueFue: boolean;
   /** Cómo llegó qué fue cada comida. */
   readonly comoFue: ComoLlego;
+  /** Se estimó una comida de esas fechas. */
+  readonly releer: () => void;
 }
 
 /** Lo que registró en esas fechas. Se lee por trimestres, y cambiar las fechas reusa lo leído. */
@@ -117,5 +119,6 @@ export function useLoRegistrado({ desde, hasta }: Rango): LoRegistrado {
     como: comoLlego(contraste),
     conLoQueFue: comidas.tramos.length === tramos.length && comidas.tramos.every((t) => t.valor.completas),
     comoFue: comoLlego(comidas),
+    releer: contraste.releer,
   };
 }
