@@ -3,7 +3,7 @@
  *
  * Son dos pasos. Primero se arma un resumen **de cero**, solo con los campos de esta lista: lo que BE sume mañana no sale
  * hasta que alguien lo agregue acá. No van nombres, fechas, edad, sexo, kilos ni textos libres; los días se cuentan en
- * semanas y las cargas y las medidas, en cuánto cambiaron. Después una red mira el texto final: si quedó un nombre, una
+ * semanas y las cargas y las medidas, en cuánto cambiaron. Lo que comió va en promedios redondeados (`revision.mjs`). Después una red mira el texto final: si quedó un nombre, una
  * fecha, un correo o un identificador que no es del catálogo, no sale nada.
  *
  * Esto **no** vuelve anónimo el dato: el profesional puede volver a unirlo con su persona, y por eso sigue siendo personal
@@ -41,10 +41,31 @@ const INTENSIDAD_CONOCIDA = /^(zona [1-5]|esfuerzo \d{1,2} de 10)$/i;
 // ─── Entrenamiento ───────────────────────────────────────────────────────────
 
 const registroVigente = (e) => (e.effectiveView.kind === 'CORRECTED' ? (e.corrections.find((c) => c.correctionId === e.effectiveView.correctionId)?.correction ?? e.original) : e.original);
+/** La última serie de cada vez, que es la que dibuja el gráfico de BE. La carga va frente a la de la primera vez, en porcentaje. */
+function ultimasSeriesDe(veces) {
+  const primera = veces.find((v) => v.ultima.load?.value > 0)?.ultima.load;
+  return veces.map(({ semana, ultima: s }) => ({
+    semana,
+    carga: primera && s.load?.value > 0 && s.load.unit === primera.unit ? cambio(primera.value, s.load.value) : null,
+    repeticiones: s.completedRepetitions ?? null,
+    segundos: s.durationSeconds ?? null,
+    rir: s.rir ?? null,
+  }));
+}
+/** Lo que pedía el plan para esa última serie, si hizo el ejercicio indicado. */
+function loIndicadoEn(ejecucion, versionId) {
+  const pedido = ejecucion.plannedSession?.prescriptions?.find((p) => p.exerciseVersionId === versionId);
+  const serie = pedido?.sets?.filter((s) => s.setKind !== 'WARM_UP').at(-1);
+  if (!serie) return null;
+  // El objetivo de cada serie, si el plan lo tiene (DL-122); si no, la intensidad del ejercicio.
+  const delEjercicio = pedido.intensity?.criterion === 'RIR' ? pedido.intensity.target.value : null;
+  return { repeticiones: serie.target?.repetitions ?? serie.repetitions ?? null, rir: serie.target ? serie.target.rir ?? null : delEjercicio };
+}
 const semanaDe = (fecha, inicio) => Math.floor((Date.parse(fecha) - Date.parse(inicio)) / DIA_MS / 7) + 1;
 const nombrePublico = (ficha, siNo) => (ficha && !ficha.propio ? ficha.nombre : siNo);
 
-export function entrenamientoDe(contexto, porId) {
+/** Con `vezPorVez` (la revisión, DL-267) suma la última serie de cada vez y lo que pedía el plan. */
+export function entrenamientoDe(contexto, porId, { vezPorVez = false } = {}) {
   // Lo que se hizo puede citar una versión anterior del ejercicio: su id sale de la sesión indicada.
   const porVersion = new Map([...porId.values()].map((f) => [f.versionId, f]));
   for (const e of contexto.registeredExecutions) for (const p of e.plannedSession?.prescriptions ?? []) if (porId.has(p.exerciseId)) porVersion.set(p.exerciseVersionId, porId.get(p.exerciseId));
@@ -78,7 +99,7 @@ export function entrenamientoDe(contexto, porId) {
       const mayor = conCarga.reduce((a, s) => (!a || s.load.value > a.load.value ? s : a), null);
       const rir = series.map((s) => s.rir).filter((v) => typeof v === 'number');
       const lista = ejercicios.get(hecho.id) ?? [];
-      lista.push({ fecha: e.date, semana, series: series.length, carga: mayor?.load ?? null, repeticiones: mayor?.completedRepetitions ?? null, rir: promedio(rir) });
+      lista.push({ fecha: e.date, semana, series: series.length, carga: mayor?.load ?? null, repeticiones: mayor?.completedRepetitions ?? null, rir: promedio(rir), ultima: series.at(-1), indicado: x.substituted ? null : loIndicadoEn(e, x.prescribedExerciseVersionId) });
       ejercicios.set(hecho.id, lista);
     }
   }
@@ -96,6 +117,7 @@ export function entrenamientoDe(contexto, porId) {
         : {}),
       ...(rir.length > 0 ? { rir_de_las_ultimas_veces: promedio(rir) } : {}),
       series_la_ultima_vez: veces.at(-1).series,
+      ...(vezPorVez ? { ultimas_series: ultimasSeriesDe(veces), indicado: veces.findLast((v) => v.indicado)?.indicado ?? null } : {}),
     };
   });
   return {
@@ -191,6 +213,8 @@ export function nutricionDe(contexto, alimentos) {
             carbohidratos: macro(o.macronutrientDistribution?.carbohydrate),
             grasas: macro(o.macronutrientDistribution?.fat),
           },
+          // Si empezó a mitad del período, lo de antes se comió con otro objetivo: compararlo sin decirlo engaña.
+          ...(o.effectiveFrom?.slice(0, 10) > contexto.period?.start ? { objetivo_desde_la_semana: semanaDe(o.effectiveFrom.slice(0, 10), contexto.period.start) } : {}),
         }
       : {}),
   };

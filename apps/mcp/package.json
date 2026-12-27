@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test test/nombres.test.mjs test/catalogo.test.mjs test/be.test.mjs test/contra-el-dominio.test.mjs test/servidor.test.mjs test/guardar.test.mjs test/filtro.test.mjs"
+    "test": "node --test test/nombres.test.mjs test/catalogo.test.mjs test/be.test.mjs test/contra-el-dominio.test.mjs test/servidor.test.mjs test/guardar.test.mjs test/filtro.test.mjs test/revision.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",

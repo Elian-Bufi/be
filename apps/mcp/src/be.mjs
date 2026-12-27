@@ -6,6 +6,7 @@
  * - `LECTURAS_DE_CASOS`: lo de una persona. Apagadas, y con un candado que solo abre con la muestra (DL-257).
  * - `ESCRITURAS`: las plantillas propias, y solo si se abre la puerta con `guardar: true`. Una rutina queda en
  *   preparación: guardarla como plantilla, archivar, borrar una plantilla o llevarla a una persona no están en la lista.
+ * - `ESCRITURAS_DE_CASOS`: el borrador de una revisión (DL-267), con las dos puertas abiertas y el mismo candado.
  * - La clave no se escribe en ningún lado: ni en los errores ni en la salida.
  */
 import { randomUUID } from 'node:crypto';
@@ -40,6 +41,20 @@ export const LECTURAS_DE_CASOS = Object.freeze({
   /** Los formularios que respondió. De acá sale solo qué grupos de alimentos tiene que evitar (DL-259). */
   respuestas: { metodo: 'GET', ruta: '/advisees/{id}/person-context/answers' },
   evolucion: { metodo: 'GET', ruta: '/advisees/{id}/anthropometry/progress' },
+  /** Para la revisión en borrador (DL-267). Del borrador que hubiera se usa solo la versión, nunca lo escrito. */
+  previsto: { metodo: 'GET', ruta: '/advisees/{id}/projections/TRAINING_PRESCRIBED_VS_RECORDED' },
+  comidoPorDia: { metodo: 'GET', ruta: '/advisees/{id}/projections/NUTRITION_PRESCRIBED_VS_RECORDED' },
+  hayRevisiones: { metodo: 'GET', ruta: '/review-reports/availability' },
+  borradorDeEntrenamiento: { metodo: 'GET', ruta: '/advisees/{id}/review-report-drafts/training' },
+  borradorDeNutricion: { metodo: 'GET', ruta: '/advisees/{id}/review-report-drafts/nutrition' },
+});
+/**
+ * Lo único que se puede escribir de una persona (DL-267): el borrador de su revisión, que ve solo el profesional. Pide las dos
+ * puertas abiertas y el candado de la muestra. Registrarla, aplicarla o descartarla no están: son del profesional.
+ */
+export const ESCRITURAS_DE_CASOS = Object.freeze({
+  dejarRevisionDeEntrenamiento: { metodo: 'PUT', ruta: '/advisees/{id}/review-report-drafts/training' },
+  dejarRevisionDeNutricion: { metodo: 'PUT', ruta: '/advisees/{id}/review-report-drafts/nutrition' },
 });
 export const ESCRITURAS = Object.freeze({
   crearBorrador: { metodo: 'POST', ruta: '/training/plan-template-drafts', conClave: true },
@@ -220,6 +235,13 @@ export function crearBe({ api, llave, correo, clave, guardar = false, casos: pid
     return pedirCon(LECTURAS_DE_CASOS[nombre], pedido);
   }
 
+  /** El borrador de una revisión. BE lo rechaza si cambió desde la versión que se vio: no pisa nada. */
+  async function escribirDeCaso(nombre, pedido) {
+    if (!guardar || !casos || !Object.hasOwn(ESCRITURAS_DE_CASOS, nombre)) throw new ErrorDeBe('Este conector no puede guardar eso en BE.');
+    await exigirMuestra();
+    return pedirCon(ESCRITURAS_DE_CASOS[nombre], pedido, { deEscritura: true });
+  }
+
   /** Una escritura de `ESCRITURAS`, por su nombre. Si hay que volver a entrar, va con la misma clave: no guarda dos veces. */
   async function escribir(nombre, pedido = {}) {
     const escritura = Object.hasOwn(ESCRITURAS, nombre) ? ESCRITURAS[nombre] : null;
@@ -235,5 +257,5 @@ export function crearBe({ api, llave, correo, clave, guardar = false, casos: pid
     await mandar('DELETE', '/auth/sessions/current', { conToken: usado }).catch(() => {});
   }
 
-  return { leer, escribir, guarda: guardar, conCasos: casos, salir };
+  return { leer, escribir, escribirDeCaso, guarda: guardar, conCasos: casos, salir };
 }

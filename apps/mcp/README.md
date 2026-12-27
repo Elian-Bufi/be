@@ -31,6 +31,8 @@ Con `BE_MCP_CASOS=muestra` se suman los casos, **solo con las personas inventada
 |---|---|
 | `elegir_caso` | Le pregunta al profesional, en su pantalla, con quién trabajar. Al asistente le llega un código |
 | `ver_caso` | Cómo viene ese caso en seis semanas o, si se pide, su rutina o sus comidas vigentes, y qué grupos de alimentos tiene que evitar. Pasa por `src/filtro.mjs` |
+| `preparar_revision` | Los datos numerados de un área, cada uno con el gráfico de BE que lo muestra. Pide también `BE_MCP_GUARDAR=si` |
+| `dejar_revision_en_borrador` | Deja el borrador de la revisión, con confirmación del profesional. Cada hallazgo cita sus datos; un número que no está ahí no pasa. No registra, no decide y no pisa un borrador del profesional |
 | `recordar_quien_es` | Le muestra al profesional a quién corresponde un código |
 
 El programa donde se usa tiene que poder mostrar esa ventana (en el protocolo, *elicitation*). Con cualquier cuenta que no termine en `.invalid`, o fuera de un entorno de prueba, no lee nada. El filtro **no** vuelve anónimo el dato: para una persona real falta lo que dice DL-257.

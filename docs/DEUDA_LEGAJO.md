@@ -12774,3 +12774,45 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 
 **Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
 `apps/web/test/series-por-tiempo.test.mjs`.
+
+## DL-267 — El asistente (MCP) deja una revisión en borrador, con cada afirmación atada a su dato
+
+**Prioridad:** media · **Documento:** 08 §22, §23, §34, §35 · 09v10 (API-INF) · DL-236 · DL-246 · DL-257 · **Estado:** implementada en una rama
+aparte, **solo con las personas inventadas de la muestra**. Es la dirección que marcó Dirección el 2026-12-26: el asistente escribe la revisión y
+una persona la verifica
+
+**Qué pasaba.** Leer seis semanas de registros y escribir la revisión es lo que más tiempo lleva. El informe de revisión (DL-236) ya tiene un
+borrador que solo ve el profesional, con hallazgos y gráficos. Faltaba quién lo empezara.
+
+**Qué se hace.** El conector suma dos herramientas:
+
+- **`preparar_revision`** le da al asistente los datos del área ya contados y numerados («E5», «N2», «M1»), cada uno con el gráfico de BE que lo
+  muestra. De cada ejercicio cuenta la última serie de cada vez, que es la que dibuja ese gráfico, y lo que pedía el plan.
+- **`dejar_revision_en_borrador`** recibe hasta seis hallazgos, cada uno con los códigos de los datos en que se apoya, y los guarda como el
+  borrador de siempre (API-INF-03). La API no cambia.
+
+**Lo que el programa rechaza:**
+
+- Un número que no está en los datos que cita ese hallazgo, aunque esté en otro. «1 vez» no se respalda con «semana 1»: va con su unidad.
+- Una causa, un diagnóstico, una cuenta propia («la mitad», «el doble») o una palabra que juzgue cuánto cumplió.
+- Un hallazgo sin gráfico: BE pide uno para registrar.
+
+**Lo que cuida:**
+
+- **El profesional confirma** en una ventana con el nombre de la persona. Al asistente le llega solo el código del caso.
+- **La decisión queda vacía.** El conector no registra, no aplica y no descarta una revisión.
+- **No pisa un borrador ajeno.** Solo reemplaza el que él mismo dejó en esa conexión, si nadie lo tocó después.
+- **La carga sale como cambio** frente a la primera vez, nunca en kilos, y vez por vez: una sola sesión distinta no parece una tendencia. Menos de
+  un 1 % es «casi no cambió».
+- **Lo que falta se dice:** días con comidas sin cantidad, un plan sin días fijados, un objetivo que empezó a mitad del período.
+
+**Lo que un programa no puede comprobar:** que la frase diga bien lo que el dato muestra, ni que sea lo importante. Eso lo hace el profesional, con
+el gráfico al lado.
+
+**No cambia el 08 §23.** Con una persona real queda apagado hasta tener la evaluación del proveedor, el contrato, la transferencia
+internacional, el consentimiento de cada persona revisado por alguien de derecho, y la decisión registrada de Dirección.
+
+**Queda pendiente:** que el borrador guarde que lo empezó un asistente y la pantalla lo diga; las señales sobre el gráfico («dónde mirar»); y que
+el período de los hallazgos (seis semanas) coincida con el que propone la pantalla, que arranca en la última revisión.
+
+**Pruebas:** `apps/mcp/test/revision.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.

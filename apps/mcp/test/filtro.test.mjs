@@ -87,6 +87,11 @@ test('lo que sí llega está bien contado', () => {
   assert.equal(nutri.otras_comidas_fuera_del_plan, 1);
   assert.deepEqual(nutri.cantidades_distintas_a_las_indicadas, [{ alimento: 'Arroz blanco, cocido', de_mas: 0, de_menos: 3 }]);
   assert.deepEqual(nutri.objetivo_por_dia, { kcal: 2300, proteinas: 120, carbohidratos: null, grasas: 70 });
+  assert.ok(!('objetivo_desde_la_semana' in nutri));
+  const hasta = { ...COMIDAS, period: { start: '2026-11-16', end: '2026-12-27' } };
+  const desde = (effectiveFrom) => nutricionDe({ ...hasta, objective: { ...COMIDAS.objective, effectiveFrom } }, alimentos).objetivo_desde_la_semana;
+  assert.equal(desde('2026-12-21T13:00:00.000Z'), 6, 'la semana, no la fecha');
+  assert.equal(desde('2026-08-20T13:00:00.000Z'), undefined);
   assert.equal(rutina.fases[0].nombre, 'Fase 1');
   assert.deepEqual(rutina.fases[0].sesiones[0], { nombre: 'Superior A', ejercicios: [{ id: PROPIO, nombre: 'Un ejercicio propio', series: 1, repeticiones: { desde: 8, hasta: 8 } }] });
   assert.equal(comidas.dias[0].comidas[0].opciones[0].alimentos[0].nombre, 'Un alimento propio');
@@ -156,7 +161,7 @@ const atender = (rechazar = false, formularios = null) => ({ ruta }) => {
 };
 test('de punta a punta: el nombre lo ve el profesional en su ventana y el asistente recibe un código', async () => {
   await conConector({ guardar: true, casos: true, responder: atender() }, async ({ cliente, usar, preguntas }) => {
-    assert.equal((await cliente.listTools()).tools.length, 14);
+    assert.equal((await cliente.listTools()).tools.length, 16);
     const elegido = await usar('elegir_caso');
     assert.match(preguntas[0].message, /solo un código/);
     assert.deepEqual(preguntas[0].requestedSchema.properties.persona.enum, ['Zulema Quiroga · Entrenamiento, Nutrición']);
@@ -210,4 +215,14 @@ test('si la persona dejó de compartir un área, esa parte no está y lo demás 
     contestar(() => ({ action: 'decline' }));
     assert.match((await usar('elegir_caso')).texto, /no eligió/);
   });
+});
+test('para la revisión, la última serie de cada vez y lo que pedía el plan: la carga, solo como cambio', () => {
+  const con = structuredClone(CONTEXTO);
+  con.registeredExecutions[1].plannedSession.prescriptions[0].sets = [{ setKind: 'WARM_UP', target: { rir: 5 } }, { target: { repetitions: { min: 6, max: 8 }, rir: 2 } }];
+  const [sentadilla] = entrenamientoDe(con, ejercicios, { vezPorVez: true }).ejercicios;
+  assert.deepEqual(sentadilla.ultimas_series.map((s) => [s.semana, s.carga, s.repeticiones, s.rir]), [[1, 0, 8, 2], [6, 8.3, 8, 2]]);
+  assert.deepEqual(sentadilla.indicado, { repeticiones: { min: 6, max: 8 }, rir: 2 });
+  Object.assign(con.registeredExecutions[1].plannedSession.prescriptions[0], { sets: [{ repetitions: { value: 5 } }], intensity: { criterion: 'RIR', target: { value: 3, reference: null } } });
+  assert.deepEqual(entrenamientoDe(con, ejercicios, { vezPorVez: true }).ejercicios[0].indicado, { repeticiones: { value: 5 }, rir: 3 }, 'como llega sin objetivos por serie');
+  assert.ok(!('ultimas_series' in entrenamientoDe(con, ejercicios).ejercicios[0]));
 });
