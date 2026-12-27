@@ -3800,7 +3800,8 @@ html:has(> body .be) {
 .be-dia__quien {
   margin-inline-start: 0.375rem;
   color: var(--tenue);
-  font: 400 0.8125rem/1rem var(--fuente, inherit);
+  font-size: 0.8125rem;
+  font-weight: 400;
   letter-spacing: 0;
 }
 

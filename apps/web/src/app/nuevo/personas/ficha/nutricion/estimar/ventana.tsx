@@ -55,6 +55,8 @@ export function VentanaDeEstimar({ registroId, escribio, cuanto, releer, alGuard
     setVan(siguen);
     setTexto('');
     setHallados(null);
+    /* Ya hay uno: el aviso de que faltaba se va. El de un envío en duda queda. */
+    setError((e) => (e?.duda ? e : null));
     const { clave } = siguen[siguen.length - 1]!;
     requestAnimationFrame(() => document.getElementById(`estimar-${clave}`)?.focus());
   };
