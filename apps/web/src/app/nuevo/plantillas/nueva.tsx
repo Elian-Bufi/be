@@ -124,13 +124,13 @@ interface PropsDeUnaMini {
   readonly alElegir: () => void;
 }
 
-function MiniPropia({ plantilla, ...resto }: PropsDeUnaMini & { plantilla: ResumenDePlantillaDeEntrenamiento }) {
+export function MiniPropia({ plantilla, ...resto }: PropsDeUnaMini & { plantilla: ResumenDePlantillaDeEntrenamiento }) {
   const { lectura } = useDetalleDeLaPlantilla(resto.token, plantilla, resto.sesionPerdida);
   const leida = useMemo(() => (lectura.tipo === 'lista' ? leerPlantilla(lectura.valor) : null), [lectura]);
   return <Mini {...resto} nombre={plantilla.name} leida={leida} renglon={leida ? renglonDeLaTapa(leida) : enSesiones(plantilla.sessionCount)} />;
 }
 
-function MiniDeBe({ plantilla, ...resto }: PropsDeUnaMini & { plantilla: PlantillaDeBeApi }) {
+export function MiniDeBe({ plantilla, ...resto }: PropsDeUnaMini & { plantilla: PlantillaDeBeApi }) {
   const leida = useMemo(() => leerPlantillaDeBe(plantilla), [plantilla]);
   return <Mini {...resto} nombre={plantilla.name} leida={leida} renglon={renglonDeLaTapa(leida)} />;
 }

@@ -42,6 +42,7 @@ export function MenuDeAcciones({
   icono = 'menu',
   conFlecha = false,
   alineado = 'derecha',
+  conCartel = true,
 }: {
   /** El identificador del botón, si hay que poder llevarle el foco desde afuera (al ir a un problema, al cerrar un nombre). */
   id?: string;
@@ -55,6 +56,8 @@ export function MenuDeAcciones({
   /** Una flecha al final, para un botón con texto que despliega opciones («Agregar opción»). */
   conFlecha?: boolean;
   alineado?: 'derecha' | 'izquierda';
+  /** El nombre también al pasar el puntero, en el cartel del navegador. La versión nueva no usa nada que dibuje el sistema. */
+  conCartel?: boolean;
 }) {
   const id = useId();
   const raiz = useRef<HTMLDivElement>(null);
@@ -129,7 +132,7 @@ export function MenuDeAcciones({
         if (abierto && !(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setAbierto(false);
       }}
     >
-      <button ref={boton} id={idDelBoton} type="button" className="boton boton--quieto menu-de-acciones__boton" aria-expanded={abierto} aria-controls={`${id}-panel`} aria-label={texto ? undefined : rotulo} title={texto ? undefined : rotulo} onClick={() => setAbierto((a) => !a)}>
+      <button ref={boton} id={idDelBoton} type="button" className="boton boton--quieto menu-de-acciones__boton" aria-expanded={abierto} aria-controls={`${id}-panel`} aria-label={texto ? undefined : rotulo} title={texto || !conCartel ? undefined : rotulo} onClick={() => setAbierto((a) => !a)}>
         <Icono nombre={icono} tamano={18} />
         {texto ? <span>{texto}</span> : null}
         {texto ? <span className="visualmente-oculto">: {rotulo}</span> : null}
