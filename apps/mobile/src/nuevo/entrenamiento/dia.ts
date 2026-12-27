@@ -447,6 +447,8 @@ export interface SemanaEnBloques {
   readonly noSePudo: number;
   /** Las que el plan preveía y no tienen registro; `null` si el plan no tiene días o si todavía no regía. */
   readonly sinRegistro: number | null;
+  /** DL-265: lo que hizo fuera del plan. No es una sesión: no cubre ninguna de las previstas. */
+  readonly otras: number;
   readonly actual: boolean;
   readonly paraLeer: string;
 }
@@ -456,11 +458,13 @@ export function semanasEnBloques({
   hoy,
   sesiones,
   agenda,
+  otras = [],
   cantidad = SEMANAS_DEL_HISTORIAL_NUEVO,
 }: {
   readonly hoy: string;
   readonly sesiones: readonly { readonly date: string; readonly hecha: boolean }[];
   readonly agenda: AgendaDeLasSemanas | null;
+  readonly otras?: readonly { readonly date: string }[];
   readonly cantidad?: number;
 }): SemanaEnBloques[] {
   const actual = lunesDe(hoy);
@@ -483,12 +487,14 @@ export function semanasEnBloques({
       const demasHoy = Math.max(0, deHoy - previstasDe((dia) => dia === hoy));
       sinRegistro = Math.max(0, previstasDe((dia) => dia < hoy) - (suyas.length - deHoy) - demasHoy);
     }
+    const deOtras = otras.filter((a) => a.date >= lunes && a.date <= domingo).length;
     const partes = [
       hechas > 0 ? `${numero(hechas, 0)} ${hechas === 1 ? 'hecha' : 'hechas'}` : null,
       noPudo > 0 ? `${numero(noPudo, 0)} que no ${noPudo === 1 ? 'pudo' : 'pudieron'} ser` : null,
       sinRegistro ? `${numero(sinRegistro, 0)} sin registro` : null,
+      deOtras > 0 ? `${numero(deOtras, 0)} ${deOtras === 1 ? 'otra actividad' : 'otras actividades'}` : null,
     ].filter((t): t is string => t !== null);
-    return { lunes, hechas, noSePudo: noPudo, sinRegistro, actual: esActual, paraLeer: `${esActual ? 'Esta semana' : `Semana del ${diaYMes(lunes)}`}: ${partes.length > 0 ? partes.join(', ') : 'sin registro'}` };
+    return { lunes, hechas, noSePudo: noPudo, sinRegistro, otras: deOtras, actual: esActual, paraLeer: `${esActual ? 'Esta semana' : `Semana del ${diaYMes(lunes)}`}: ${partes.length > 0 ? partes.join(', ') : 'sin registro'}` };
   });
 }
 

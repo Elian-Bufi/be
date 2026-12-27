@@ -5,7 +5,7 @@
  *
  * Una semana sin nada es «sin registro»: no dice que no se entrenó.
  */
-import { COPY_ENTRENAMIENTO, CUANDO_EN_LA_APP, cuentaDeSeries, etiquetaDeCondicionRegistrada, registroVigente } from '@be/domain';
+import { COPY_ENTRENAMIENTO, CUANDO_EN_LA_APP, cuentaDeSeries, etiquetaDeCondicionRegistrada, registroVigente, type MiActividad } from '@be/domain';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { filasDelHistorialDeEjemplo } from '../../ejemplos-en-el-telefono';
@@ -25,24 +25,36 @@ import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { deLaSemana, rotuloDeLaSemana, semanasEnBloques, SEMANAS_DEL_HISTORIAL_NUEVO, type SemanaEnBloques } from './dia';
-import { useAgenda, useHistorial, usePlanes, type AlPerderLaSesion, type Ejecucion } from './lecturas';
+import { useAgenda, useHistorial, useMisActividades, usePlanes, type AlPerderLaSesion, type Ejecucion } from './lecturas';
+import { RenglonDeActividad, useOtraActividad } from './hice-otra-actividad';
 
 const DE_A_CUANTAS = 12;
+
+type DelHistorial = { readonly date: string } & ({ readonly sesion: Ejecucion; readonly otra: null } | { readonly sesion: null; readonly otra: MiActividad });
 
 export function HistorialDeEntrenamiento({ hoy, identidadId, token, sesionPerdida, ir, dondeSeVe }: { readonly hoy: string; readonly identidadId: string; readonly token: string; readonly sesionPerdida: AlPerderLaSesion; readonly ir: Ir; /** Adónde lleva «Ir a Entrenamiento» si no hay nada: a la otra pestaña, o a la zona. */ readonly dondeSeVe: DondeSeVe }) {
   const compu = useEsCompu();
   const { r, cargar, sinActualizar } = useHistorial(token, hoy, sesionPerdida);
   const { agenda } = useAgenda(token, hoy, sesionPerdida);
+  const { actividades, quienes, llego: llegaronLasOtras, cargar: cargarOtras } = useMisActividades(token, hoy, sesionPerdida);
+  const otra = useOtraActividad({ token, hoy, quienes, recargar: cargarOtras, sesionPerdida });
   const [semana, setSemana] = useState<string | null>(null);
   const [cuantas, setCuantas] = useState(DE_A_CUANTAS);
   const sesiones = useMemo(() => (r?.ok ? [...r.datos.data.executions].sort((a, b) => (a.date === b.date ? (a.occurredAt < b.occurredAt ? 1 : -1) : a.date < b.date ? 1 : -1)) : []), [r]);
-  const bloques = useMemo(() => semanasEnBloques({ hoy, sesiones: sesiones.map((e) => ({ date: e.date, hecha: filaDeSesion(e).hecha })), agenda: agenda ? agendaDeLasSemanas(agenda) : null }), [hoy, sesiones, agenda]);
+  const bloques = useMemo(() => semanasEnBloques({ hoy, sesiones: sesiones.map((e) => ({ date: e.date, hecha: filaDeSesion(e).hecha })), agenda: agenda ? agendaDeLasSemanas(agenda) : null, otras: actividades ?? [] }), [hoy, sesiones, agenda, actividades]);
+  // Las sesiones y lo de afuera del plan, en una sola lista: de lo más nuevo a lo más viejo y, en el mismo día, la sesión primero.
+  const enOrden = useMemo<readonly DelHistorial[]>(
+    () => [...sesiones.map((e) => ({ date: e.date, sesion: e, otra: null })), ...(actividades ?? []).map((a) => ({ date: a.date, sesion: null, otra: a }))].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+    [sesiones, actividades],
+  );
 
   if (!r) return <Verificando />;
   if (faltaElA3(r)) return <SinA3 texto={COPY_ENTRENAMIENTO.historialNecesitaA3} ir={ir} />;
   if (!r.ok) return <NoSePudo falla={r} reintentar={() => void cargar()} />;
   const planes = <TusPlanes identidadId={identidadId} token={token} sesionPerdida={sesionPerdida} ir={ir} primera={compu} />;
-  if (sesiones.length === 0) {
+  // Con alguna otra actividad hay algo para mostrar: no se dice «vacío» antes de saberlo.
+  if (sesiones.length === 0 && !llegaronLasOtras) return <Verificando />;
+  if (sesiones.length === 0 && !actividades?.length && !otra.aviso) {
     const t = TEXTOS_DE_LA_VUELTA.vacios.sinSesionesEnElPeriodo;
     return (
       <View style={estilos.pantalla}>
@@ -62,7 +74,7 @@ export function HistorialDeEntrenamiento({ hoy, identidadId, token, sesionPerdid
     );
   }
 
-  const suyas = deLaSemana(sesiones, semana);
+  const suyas = deLaSemana(enOrden, semana);
   const alaVista = semana ? suyas : suyas.slice(0, cuantas);
   return (
     <View style={estilos.pantalla}>
@@ -79,9 +91,8 @@ export function HistorialDeEntrenamiento({ hoy, identidadId, token, sesionPerdid
           <>
             <Seccion titulo={semana ? `Semana del ${diaYMes(semana)}` : 'Las últimas'} primera={compu} alLado={semana ? <Boton texto="Ver todas" alto="chico" alTocar={() => setSemana(null)} /> : null}>
               {semana ? <DeSemanaEnSemana bloques={bloques} elegida={semana} elegir={setSemana} /> : null}
-              {alaVista.map((e) => (
-                <UnaSesion key={e.executionId} e={e} ir={ir} />
-              ))}
+              {otra.aviso}
+              {alaVista.map((x) => (x.sesion ? <UnaSesion key={x.sesion.executionId} e={x.sesion} ir={ir} /> : <RenglonDeActividad key={x.otra.activityId} a={x.otra} conFecha abrir={otra.abrir} />))}
               {!semana && suyas.length > cuantas ? <Boton texto="Ver más" alTocar={() => setCuantas((n) => n + DE_A_CUANTAS)} style={estilos.suelto} /> : null}
               {!semana && suyas.length <= cuantas ? (
                 <Texto clase="nota" color="tenue">
@@ -93,6 +104,7 @@ export function HistorialDeEntrenamiento({ hoy, identidadId, token, sesionPerdid
           </>
         }
       />
+      {otra.hoja}
     </View>
   );
 }
@@ -131,7 +143,8 @@ function UnaSesion({ e, ir }: { readonly e: Ejecucion; readonly ir: Ir }) {
 /** Un bloque por sesión, apilados por semana. Una semana se toca para ver las suyas. */
 function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly SemanaEnBloques[]; readonly elegida: string | null; readonly elegir: (lunes: string) => void }) {
   const compu = useEsCompu();
-  const maximo = Math.max(3, ...bloques.map((b) => b.hechas + b.noSePudo + (b.sinRegistro ?? 0)));
+  const maximo = Math.max(3, ...bloques.map((b) => b.hechas + b.noSePudo + b.otras + (b.sinRegistro ?? 0)));
+  const hayOtras = bloques.some((b) => b.otras > 0);
   const hayNoPudo = bloques.some((b) => b.noSePudo > 0);
   const haySinRegistro = bloques.some((b) => (b.sinRegistro ?? 0) > 0);
   return (
@@ -149,6 +162,9 @@ function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly Sema
               style={({ pressed, hovered }: ConPuntero) => [estilos.semana, b.lunes === elegida && estilos.semanaElegida, hovered && estilos.encima, pressed && estilos.apretada]}
             >
               <View style={[estilos.pila, { height: maximo * (ALTO_DEL_BLOQUE + 3) }]}>
+                {Array.from({ length: b.otras }, (_, k) => (
+                  <View key={`o${k}`} style={[estilos.bloque, estilos.otra]} />
+                ))}
                 {Array.from({ length: b.sinRegistro ?? 0 }, (_, k) => (
                   <View key={`s${k}`} style={[estilos.bloque, estilos.sinRegistro]} />
                 ))}
@@ -158,7 +174,7 @@ function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly Sema
                 {Array.from({ length: b.hechas }, (_, k) => (
                   <View key={`h${k}`} style={[estilos.bloque, estilos.hecha, b.actual && estilos.deAhora]} />
                 ))}
-                {b.hechas + b.noSePudo + (b.sinRegistro ?? 0) === 0 ? <View style={estilos.vacia} /> : null}
+                {b.hechas + b.noSePudo + b.otras + (b.sinRegistro ?? 0) === 0 ? <View style={estilos.vacia} /> : null}
               </View>
               <View style={estilos.rotulo}>
                 {rotulo ? (
@@ -173,11 +189,12 @@ function Semanas({ bloques, elegida, elegir }: { readonly bloques: readonly Sema
           );
         })}
       </View>
-      {hayNoPudo || haySinRegistro ? (
+      {hayNoPudo || haySinRegistro || hayOtras ? (
         <View style={estilos.leyenda} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <Muestra estilo={estilos.hecha} texto="hecha" />
           {hayNoPudo ? <Muestra estilo={estilos.noSePudo} texto="no pudiste" /> : null}
           {haySinRegistro ? <Muestra estilo={estilos.sinRegistro} texto="sin registro" /> : null}
+          {hayOtras ? <Muestra estilo={estilos.otra} texto="otra actividad" /> : null}
         </View>
       ) : null}
       <Texto clase="nota" color="tenue">
@@ -237,6 +254,7 @@ const estilos = estilosPorTema((C) => ({
   deAhora: { backgroundColor: C.entrenamiento1 },
   noSePudo: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.entrenamiento2 },
   sinRegistro: { borderWidth: 1, borderColor: C.lineaFuerte },
+  otra: { borderWidth: 2, borderColor: C.entrenamiento2 },
   vacia: { height: 2, borderRadius: 1, backgroundColor: C.lineaFuerte },
   rotulo: { height: 24, justifyContent: 'center' },
   // Más ancho que su columna, y el lugar es de la caja: en el navegador, un texto de un renglón no pasa del ancho de su padre.

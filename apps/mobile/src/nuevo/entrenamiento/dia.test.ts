@@ -247,6 +247,13 @@ describe('qué sesión se muestra y por qué', () => {
 });
 
 describe('las semanas del historial', () => {
+  test('DL-265: otra actividad se cuenta aparte, y no cubre una sesión prevista', () => {
+    const agenda = { desde: '2026-12-21', porDia: [1, 0, 0, 0, 0, 0, 0] };
+    const w = semanasEnBloques({ hoy: '2026-12-27', sesiones: [], agenda, otras: [{ date: '2026-12-21' }, { date: '2026-12-27' }, { date: '2026-12-20' }] });
+    expect(w[11]).toMatchObject({ hechas: 0, sinRegistro: 1, otras: 2, paraLeer: 'Esta semana: 1 sin registro, 2 otras actividades' });
+    expect(w[10]).toMatchObject({ otras: 1, paraLeer: expect.stringMatching(/: 1 otra actividad$/) });
+  });
+
   const HOY = '2026-12-25';
   const s = (date: string, hecha = true) => ({ date, hecha });
 

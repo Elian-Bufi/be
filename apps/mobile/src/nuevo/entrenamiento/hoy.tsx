@@ -41,6 +41,7 @@ import { AroDeLaSesion } from './escena';
 import { useAgenda, useLoEmpezado, useRegistradas, useRegistrosRecientes, useSesionEntera, type Agenda, type AlPerderLaSesion, type EntrenamientoDeHoy } from './lecturas';
 import { HojaDeOtroLado } from './entreno-en-otro-lado';
 import { HojaDeNoPuedo } from './no-puedo';
+import { OtraCosaHoy } from './hice-otra-actividad';
 import { HojaDeOtraSesion } from './otra-sesion';
 import { HojaDeOtroDia } from './otro-dia';
 import { TEXTOS_DE_OTRO_LADO } from './otro-lado';
@@ -341,6 +342,7 @@ function LaSesion({
                 <Texto clase="lectura">{sesion.instructions}</Texto>
               </Seccion>
             ) : null}
+            <OtraCosaHoy hoy={dia} token={token} sesionPerdida={sesionPerdida} primera={compu} />
             <Seccion titulo="¿Fue otro día?" primera={compu}>
               <Texto clase="nota" color="tenue">
                 Si hiciste una sesión y no la registraste, todavía podés.

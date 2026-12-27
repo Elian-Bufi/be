@@ -307,6 +307,8 @@ describe('08 §29 — historia por adición', () => {
     'habitos_de_la_persona',
     'autorizacion_de_habitos',
     'destinatario_de_habitos',
+    // DL-265 (2026-12-27): lo que la persona hizo fuera del plan (de solo agregar)
+    'otra_actividad',
     // DL-261 (2026-12-26): el chequeo semanal (se reescribe con UPDATE) y lo que la persona responde (de solo agregar)
     'chequeo_semanal',
     'respuesta_de_chequeo_semanal',

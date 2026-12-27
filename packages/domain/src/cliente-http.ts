@@ -276,6 +276,7 @@ import {
   type MarcarHabitualRequest,
 } from './contratos-habituales';
 import { ChequeoDeLaPersonaResponseSchema, MiChequeoResponseSchema, type ConfigurarChequeoRequest, type ResponderChequeoRequest } from './contratos-chequeo-semanal';
+import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, MiActividadResponseSchema, MisActividadesResponseSchema, type AnotarActividadRequest, type CorregirActividadRequest, type QuitarActividadRequest } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
   FavoritasDeNutricionResponseSchema,
@@ -2499,6 +2500,27 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-CHS-04. La persona: responderlo, o corregirlo mientras sigue abierto. */
     responderChequeoSemanal(token: string, cuerpo: ResponderChequeoRequest, claveDeIdempotencia: string) {
       return llamar('POST', '/me/weekly-check-in/answers', { token, claveDeIdempotencia, esquema: MiChequeoResponseSchema, cuerpo });
+    },
+    // ─── ACT · «Hice otra actividad» (DL-265) ──────────────────────────────────────────────────
+    /** API-ACT-01. La persona: lo que anotó en sus últimas doce semanas y quiénes lo ven. */
+    misOtrasActividades(token: string) {
+      return llamar('GET', '/me/other-activities', { token, esquema: MisActividadesResponseSchema });
+    },
+    /** API-ACT-02. La persona: anotar una. */
+    anotarOtraActividad(token: string, cuerpo: AnotarActividadRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/other-activities', { token, claveDeIdempotencia, esquema: MiActividadResponseSchema, cuerpo });
+    },
+    /** API-ACT-03. La persona: corregirla, o volver a ponerla si la quitó. */
+    corregirOtraActividad(token: string, actividadId: string, cuerpo: CorregirActividadRequest, claveDeIdempotencia: string) {
+      return llamar('PUT', `/me/other-activities/${encodeURIComponent(actividadId)}`, { token, claveDeIdempotencia, esquema: MiActividadResponseSchema, cuerpo });
+    },
+    /** API-ACT-04. La persona: quitarla. */
+    quitarOtraActividad(token: string, actividadId: string, cuerpo: QuitarActividadRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/me/other-activities/${encodeURIComponent(actividadId)}/removal`, { token, claveDeIdempotencia, esquema: ActividadQuitadaResponseSchema, cuerpo });
+    },
+    /** API-ACT-05. Quien la acompaña en Entrenamiento: las de un período de hasta 366 días. */
+    otrasActividadesDeLaPersona(token: string, asesoradoId: string, periodo: { readonly periodStart: string; readonly periodEnd: string }) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/other-activities?periodStart=${encodeURIComponent(periodo.periodStart)}&periodEnd=${encodeURIComponent(periodo.periodEnd)}`, { token, esquema: ActividadesDeLaPersonaResponseSchema });
     },
     // ─── DIA · el registro diario de la persona: pasos, peso y horas de sueño (DL-209) ─────────────
     // Familia propia de BE. 01 y 02 son de la persona (la APK); 03, del website. Ninguna APK instalada las llama.

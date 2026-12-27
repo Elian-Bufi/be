@@ -3944,6 +3944,44 @@ it('TEST-CT (WP-INFORME-REVISION): la familia INF y la revisión con informe, co
   }
 });
 
+it('TEST-CT (DL-265): las cinco operaciones ACT, con éxitos y errores declarados', async () => {
+  const ase = await prepararAsesorado(app, 'ct-act', { a3: true });
+  const ent = await prepararProfesional(app, 'ct-act', ['ENTRENAMIENTO']);
+  await vinculoCompleto(app, ent, ase, 'ENTRENAMIENTO');
+  const [pro, yo] = [conSesion(app, ent.token), conSesion(app, ase.token)];
+  const mias = '/api/v1/me/other-activities';
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  const una = { date: hoy, kind: 'RUN', name: null, minutes: 45, effort: 6, note: null };
+  // ACT-02
+  const clave = claveDeIdempotencia();
+  const { activityId, version } = (await yo.post(mias, clave).send(una).expect(201)).body.data;
+  await yo.post(mias, clave).send({ ...una, minutes: 50 }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await yo.post(mias).send({ ...una, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post(mias).send({ ...una, date: '2020-01-05' }).expect(400); // DATE_OUT_OF_RANGE
+  await pro.post(mias).send(una).expect(403); // sin A3
+  // ACT-01
+  await yo.get(mias).expect(200);
+  await yo.get(`${mias}?x=1`).expect(400);
+  await pro.get(mias).expect(403);
+  // ACT-03
+  await yo.put(`${mias}/${activityId}`).send({ ...una, minutes: 50, expectedVersion: version }).expect(200);
+  await yo.put(`${mias}/${activityId}`).send({ ...una, minutes: 55, expectedVersion: version }).expect(409); // VERSION_CONFLICT
+  await yo.put(`${mias}/${randomUUID()}`).send({ ...una, expectedVersion: 'v1' }).expect(404);
+  await yo.put(`${mias}/${activityId}`).send({ ...una, minutes: 0, expectedVersion: 'v2' }).expect(400);
+  await pro.put(`${mias}/${activityId}`).send({ ...una, expectedVersion: 'v2' }).expect(403);
+  // ACT-05
+  const suyas = `/api/v1/advisees/${ase.id}/other-activities`;
+  await pro.get(`${suyas}?periodStart=${hoy}&periodEnd=${hoy}`).expect(200);
+  await pro.get(suyas).expect(400); // PERIOD_REQUIRED
+  await pro.get(`/api/v1/advisees/${randomUUID()}/other-activities?periodStart=${hoy}&periodEnd=${hoy}`).expect(404);
+  // ACT-04
+  await yo.post(`${mias}/${activityId}/removal`).send({ expectedVersion: version }).expect(409); // VERSION_CONFLICT
+  await yo.post(`${mias}/${activityId}/removal`).send({ expectedVersion: 'v2', extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post(`${mias}/${randomUUID()}/removal`).send({ expectedVersion: 'v1' }).expect(404);
+  await yo.post(`${mias}/${activityId}/removal`).send({ expectedVersion: 'v2' }).expect(200);
+  await pro.post(`${mias}/${activityId}/removal`).send({ expectedVersion: 'v3' }).expect(403);
+});
+
 it('TEST-CT (DL-261): las cuatro operaciones CHS, con éxitos y errores declarados', async () => {
   const ase = await prepararAsesorado(app, 'ct-chs', { a3: true });
   const nut = await prepararProfesional(app, 'ct-chs', ['NUTRICION']);

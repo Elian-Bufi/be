@@ -207,6 +207,7 @@ import {
   RepartoHabitualResponseSchema,
 } from './contratos-habituales';
 import { ChequeoDeLaPersonaResponseSchema, ConfigurarChequeoRequestSchema, MiChequeoResponseSchema, ResponderChequeoRequestSchema } from './contratos-chequeo-semanal';
+import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, AnotarActividadRequestSchema, CorregirActividadRequestSchema, MiActividadResponseSchema, MisActividadesResponseSchema, QuitarActividadRequestSchema } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
   FavoritasDeNutricionResponseSchema,
@@ -4072,6 +4073,74 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'CONSENT_VERSION_STALE'], 422: ['HABITS_RECIPIENT_NOT_AVAILABLE'] },
     fuente: 'DL-165 D-17 (nueva, 2026-11-06) y D-25 · WP-FORMULARIOS-RONDA-2 §8 (FR-14) · 08 §12.2, C-12 · RNF-PRI-002',
   },
+  // ─── ACT: «Hice otra actividad» (DL-265) ───────────────────────────────────────────────────────────────────────────
+  {
+    id: 'API-ACT-01',
+    metodo: 'get',
+    ruta: '/me/other-activities',
+    resumen:
+      'Lo que la persona anotó que hizo fuera del plan en sus últimas doce semanas, de lo más nuevo a lo más viejo: qué, qué día, cuántos minutos, cuánto le costó de 0 a 10 (null si no lo dijo) y su nota, con la versión de cada una; el «hoy» de la API; y quiénes hoy la acompañan en Entrenamiento y lo ven. No son sesiones del plan. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MisActividadesResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08:406',
+  },
+  {
+    id: 'API-ACT-02',
+    metodo: 'post',
+    ruta: '/me/other-activities',
+    resumen:
+      'La persona anota algo que hizo fuera del plan. El nombre va solo en `OTHER`, y ahí es obligatorio; de 1 a 600 minutos; el esfuerzo y la nota son optativos. La fecha, de hoy hasta 30 días antes (si no, 400 con el issue DATE_OUT_OF_RANGE). No toca el plan, la agenda, las series ni la carga.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: AnotarActividadRequestSchema,
+    exitos: [{ status: 201, schema: MiActividadResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-03',
+    metodo: 'put',
+    ruta: '/me/other-activities/{activityId}',
+    resumen:
+      'La persona corrige una suya, con la versión que vio (`expectedVersion`; si entró otra, 409 VERSION_CONFLICT). Queda una versión nueva y la anterior se conserva; guardar lo mismo no agrega nada. Sobre una que quitó, la vuelve a poner. Lo ajeno y lo inexistente, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CorregirActividadRequestSchema,
+    exitos: [{ status: 200, schema: MiActividadResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-04',
+    metodo: 'post',
+    ruta: '/me/other-activities/{activityId}/removal',
+    resumen:
+      'La persona quita una suya, con la versión que vio. Deja de verla ella y quien la acompaña; lo anotado se conserva en la base y en la descarga de sus datos. Devuelve la versión con la que quedó, para poder deshacer con API-ACT-03.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: QuitarActividadRequestSchema,
+    exitos: [{ status: 200, schema: ActividadQuitadaResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-05',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/other-activities',
+    resumen:
+      'Lo que la persona anotó fuera del plan, para quien la acompaña en Entrenamiento con el PDP permitido, de lo más viejo a lo más nuevo y desde el día en que empezó ese vínculo (`visibleFrom`). El período es obligatorio y llega hasta 366 días. Lo que la persona quitó no viene. Otra área u otro profesional, el 404 de lo inexistente.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [
+      { nombre: 'periodStart', descripcion: 'Fecha local YYYY-MM-DD.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+      { nombre: 'periodEnd', descripcion: 'Fecha local YYYY-MM-DD, hasta 366 días después de periodStart.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+    ],
+    exitos: [{ status: 200, schema: ActividadesDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §11, §14.1',
+  },
   // ─── CHS: el chequeo semanal (DL-261; Dirección, 2026-12-26) ───────────────────────────────────────────────────────
   {
     id: 'API-CHS-01',
@@ -6664,6 +6733,11 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // DL-209: el registro diario de la persona.
   'API-DIA-01',
   'API-DIA-03',
+  // DL-265: lo que hizo fuera del plan. DL-261: el chequeo semanal, que ya descontaba del límite sin decirlo acá.
+  'API-ACT-01',
+  'API-ACT-05',
+  'API-CHS-01',
+  'API-CHS-03',
   // DL-210: los pedidos para ser profesional, en Administración (como API-ADM-10).
   'API-SPR-03',
   // DL-235: las fotos de chequeo, de la persona y del profesional.
