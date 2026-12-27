@@ -41,7 +41,7 @@ export function ElTramo({ dias, como, soltar, llevar, verSoloEso }: { dias: Rang
         <Icono nombre="cerrar" tamano={18} />
       </button>
       {como === 'marcado' ? (
-        <>
+        <div className="be-general__que-hacer">
           {llevar ? (
             <button type="button" className="be-boton be-boton--compacto" aria-haspopup="dialog" onClick={llevar}>
               A la revisión
@@ -50,7 +50,7 @@ export function ElTramo({ dias, como, soltar, llevar, verSoloEso }: { dias: Rang
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-label="Acercar: ver solo esos días" onClick={verSoloEso}>
             Acercar
           </button>
-        </>
+        </div>
       ) : null}
     </div>
   );

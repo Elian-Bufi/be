@@ -67,6 +67,12 @@
   width: min(26rem, calc(100vw - 2.5rem));
 }
 
+/* Van juntos: si no entran al lado de las fechas, bajan los dos. */
+.be-general__que-hacer {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .be-general__tramo {
   display: grid;
   margin: 0;
