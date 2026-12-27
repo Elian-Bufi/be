@@ -4,15 +4,13 @@
  */
 import { COPY_REVISIONES_PROPIAS, type InformeParaLasSalidas } from '@be/domain';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { dia, fechaCorta, fechaCivilDeUnInstante } from '../../formato';
 import { pantallasDelRecap } from '../../informe-en-la-app';
 import type { Ir } from '../../navegacion';
-import { RecapDelInforme } from '../../recap-del-informe';
 import { cambiaElPlan } from '../../revision-en-tarjeta';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
-import { Hoja } from '../hoja';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { Avatar } from '../perfil/avatar';
@@ -21,6 +19,7 @@ import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { ALTO_ALREDEDOR_DE_LA_ESPERA, altoAlrededorDelPeriodo, AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
 import { LosAvances, LosCambios } from './cambios';
+import { ImagenesParaCompartir } from './compartir/imagenes';
 import { CintaDeLosDias, EvidenciaDelHallazgo, LosCambiosDelCuerpo, marcasEnLosRenglones } from './evidencia';
 import { Letra } from './grafico';
 import type { AlPerderLaSesion } from './lecturas';
@@ -377,14 +376,13 @@ function LaRuta({ pasos }: { pasos: readonly PasoDeLaRuta[] }) {
 
 // ─── La próxima ────────────────────────────────────────────────────────────────────────────
 
-function LaProxima({ r, informe, hoy, junto }: LoDeLaRevision) {
+function LaProxima({ token, r, informe, hoy, junto, sesionPerdida }: LoDeLaRevision) {
   const compu = useEsCompu();
   const tope = useRadio(112, 240, ALTO_ALREDEDOR_DE_LA_ESPERA);
   const [imagenes, setImagenes] = useState(false);
   const proxima = proximaRevision(r, hoy);
   const cierra = r.result === 'FINALIZE';
-  // Las imágenes se arman y se comparten con el menú del teléfono: en el navegador no hay con qué.
-  const conImagenes = Platform.OS !== 'web' && informe !== null && pantallasDelRecap(informe).length > 0;
+  const conImagenes = informe !== null && pantallasDelRecap(informe).length > 0;
   const desde = fechaCivilDeUnInstante(r.recordedAt);
   const que = r.nextAction.description.trim();
   return (
@@ -431,11 +429,7 @@ function LaProxima({ r, informe, hoy, junto }: LoDeLaRevision) {
             </Texto>
           ) : null}
           {conImagenes ? <Boton texto="Imágenes para compartir" icono="camara" alTocar={() => setImagenes(true)} style={estilos.aLaIzquierda} /> : null}
-          {imagenes && informe ? (
-            <Hoja visible titulo="Imágenes para compartir" alCerrar={() => setImagenes(false)}>
-              <RecapDelInforme informe={informe} alCerrar={() => setImagenes(false)} />
-            </Hoja>
-          ) : null}
+          {imagenes && informe ? <ImagenesParaCompartir token={token} informe={informe} sesionPerdida={sesionPerdida} alCerrar={() => setImagenes(false)} /> : null}
         </View>
       }
     />

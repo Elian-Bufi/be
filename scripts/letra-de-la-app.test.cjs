@@ -64,7 +64,8 @@ test('cada letra tiene su licencia al lado, y es la SIL Open Font License 1.1', 
 test('un solo archivo del código lee las letras, y ninguna se baja de la red', () => {
   for (const ruta of FUENTES) {
     const t = codigo(ruta);
-    if (corto(ruta) !== 'src/nuevo/letra.ts') {
+    // La prueba de los anchos abre los archivos para medirlos: no viaja en la app.
+    if (corto(ruta) !== 'src/nuevo/letra.ts' && corto(ruta) !== 'src/nuevo/revisiones/compartir/anchos-de-letra.test.ts') {
       assert.doesNotMatch(t, /assets\/letra|from 'expo-font'/, `${corto(ruta)}: las letras se leen solo en src/nuevo/letra.ts`);
     }
     assert.doesNotMatch(t, /fonts\.googleapis|fonts\.gstatic|https?:\/\/[^'"`\s]*\.(ttf|otf|woff2?)/i, `${corto(ruta)}: una letra no se baja de la red`);

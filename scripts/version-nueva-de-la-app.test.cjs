@@ -57,8 +57,7 @@ test('fuera de src/nuevo, solo App.tsx importa lo nuevo, y por una sola puerta',
  */
 const PRESTADO = {
   '../estados': ['LineaDeActualizacion'],
-  // Las imágenes de una revisión para compartir: son una foto de la pantalla, con su propio aspecto.
-  '../recap-del-informe': ['RecapDelInforme'],
+
 };
 
 /**
