@@ -203,6 +203,8 @@ test('TEST-PG-009 · «Completar» escribe solo las series del grupo y solo las 
   assert.deepEqual(G.completarLasVacias(sets, [1], { min: 8, max: 12 }).escritas, []);
   assert.deepEqual(G.leerLasRepeticiones(' 10 '), { value: 10 });
   assert.deepEqual(G.leerLasRepeticiones('8-12'), { min: 8, max: 12 });
+  assert.deepEqual(G.leerLasRepeticiones('40 s'), { seconds: 40 });
+  assert.equal(G.leerLasRepeticiones('61 min'), null);
   for (const malo of ['', '0', '12-8', '8-8', 'diez', '8,5', '-3']) assert.equal(G.leerLasRepeticiones(malo), null, malo);
 });
 

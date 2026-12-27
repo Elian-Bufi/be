@@ -68,6 +68,13 @@ test('el formulario: la respuesta más nueva; sin responder no es lo mismo que n
     formulario({ nut_alergias: si, nut_alergias_cuales: mani, nut_intolerancias: { type: 'MULTI_CHOICE', options: ['celiaquia', 'otra'], otherText: 'picantes' } }),
   ])!;
   assert.deepEqual(evita.map((e) => [e.motivo, e.familias, e.sinGrupo]), [['ALERGIA', ['MANI'], false], ['CONDICION', ['GLUTEN'], false], ['CONDICION', [], true]]);
+  // DL-260: en dos pedidos, la más nueva de cada pregunta; un formulario nuevo que no las trae no borra nada.
+  const enDos = loQueEvitaSegunElFormulario([
+    formulario({ nut_estilo: mani }, '2026-12-20T00:00:00.000Z'),
+    formulario({ nut_intolerancias: { type: 'MULTI_CHOICE', options: ['celiaquia'] } as ValorDeRespuestaV2 }, '2026-12-10T00:00:00.000Z'),
+    formulario({ nut_alergias: si, nut_alergias_cuales: mani, nut_intolerancias: ninguna }, '2026-12-01T00:00:00.000Z'),
+  ])!;
+  assert.deepEqual(enDos.map((e) => [e.motivo, e.familias]), [['ALERGIA', ['MANI']], ['CONDICION', ['GLUTEN']]]);
   // Dijo que sí y no dijo a qué: no se pierde.
   assert.deepEqual(loQueEvitaSegunElFormulario([formulario({ nut_alergias: si })])!.map((e) => [e.sinGrupo, e.enSusPalabras]), [[true, null]]);
 });

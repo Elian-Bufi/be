@@ -57,6 +57,7 @@ import { conRetorno, hoyEn, parametrosDePregunta, restarDias, valorDeRetorno } f
 import { enumerar } from './etapas-en-pantalla';
 import { ICONO_DE_FALLA } from './iconos-de-metrica';
 import { RegistroDiarioEnLaFicha } from '../graficos/registro-diario/registro-diario-en-la-ficha';
+import { ChequeoSemanalEnLaFicha } from './chequeo-semanal-en-pantalla';
 import { LoQueContoAlEmpezar } from './lo-que-conto-en-pantalla';
 import { NotasRecientesDelEquipo } from './notas-del-equipo';
 import { TarjetasDeArea } from './resumen-area';
@@ -159,6 +160,8 @@ export function ResumenDelSeguimiento() {
   // Propuesta de datos diarios del 2026-12-02: el registro diario, en una banda debajo de las áreas, sobre el mismo tiempo
   // que el plan y las tomas (API-DIA-03). Sin los hábitos compartidos, una línea que lo dice.
   const registroDiario = <RegistroDiarioEnLaFicha disponibles={disponibles} />;
+  // DL-261: lo que la persona cuenta cada semana, después de lo que registra cada día.
+  const chequeoSemanal = <ChequeoSemanalEnLaFicha />;
   return (
     <>
       {loQueFalto}
@@ -180,6 +183,7 @@ export function ResumenDelSeguimiento() {
             {preguntas}
           </div>
           {registroDiario}
+          {chequeoSemanal}
         </div>
       ) : null}
       {areas === 2 ? (
@@ -192,6 +196,7 @@ export function ResumenDelSeguimiento() {
           </div>
           {actividad}
           {registroDiario}
+          {chequeoSemanal}
           {indicadores}
           {notas}
           {tusNotas}
@@ -208,6 +213,7 @@ export function ResumenDelSeguimiento() {
           </div>
           {actividad}
           {registroDiario}
+          {chequeoSemanal}
           {indicadores}
           {notas}
           {tusNotas}
