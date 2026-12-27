@@ -3,7 +3,6 @@
 /**
  * La barra lateral de la versión nueva: adónde se puede ir, siempre a la vista y sin ocupar el alto de la pantalla, que en
  * una computadora es lo que falta. Reemplaza a la barra de arriba, sus migas y su menú.
- * - Una sección que todavía no se pasó lleva a la de la versión anterior, con una flecha chica que lo dice.
  * - Achicada, quedan los dibujos: el nombre aparece al pasar el mouse o al llegar con el teclado, y el lector de pantalla lo
  *   lee siempre (el texto no se saca: se corre).
  * - «Buscar» está arriba de todo, y también con Ctrl K.
@@ -17,7 +16,7 @@ import { Icono } from '../../../components/icono';
 import isotipo from '../../../marca/isotipo-96.png';
 import { BarraLateral } from '../piezas/dibujos';
 import { useAbrir } from './abrir';
-import { BIBLIOTECA, esLaActual, SE_ABRE_EN_LA_ANTERIOR, TU_TRABAJO, type Seccion } from './secciones';
+import { BIBLIOTECA, esLaActual, RUTA_DE_NOVEDADES, TU_TRABAJO, type Seccion } from './secciones';
 import { TuCuenta } from './tu-cuenta';
 
 export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean; chica: boolean; alAlternar: () => void }) {
@@ -90,17 +89,9 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
 function Fila({ seccion, ruta }: { seccion: Seccion; ruta: string }) {
   return (
     <li>
-      <Enlace href={seccion.href} className="be-lado__fila" aria-current={!seccion.enLaAnterior && esLaActual(ruta, seccion.href) ? 'page' : undefined}>
+      <Enlace href={seccion.href} className="be-lado__fila" aria-current={esLaActual(ruta, seccion.href) ? 'page' : undefined}>
         <Icono nombre={seccion.icono} />
-        <span className="be-lado__nombre">
-          {seccion.texto}
-          {seccion.enLaAnterior ? <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span> : null}
-        </span>
-        {seccion.enLaAnterior ? (
-          <span className="be-lado__afuera">
-            <Icono nombre="abrir" tamano={15} />
-          </span>
-        ) : null}
+        <span className="be-lado__nombre">{seccion.texto}</span>
       </Enlace>
     </li>
   );
@@ -110,13 +101,11 @@ function Novedades({ ruta }: { ruta: string }) {
   const sinLeer = useNovedadesSinLeer();
   const hay = sinLeer !== null && sinLeer > 0;
   return (
-    <Enlace href="/pro/news" className="be-lado__fila" aria-current={esLaActual(ruta, '/pro/news') ? 'page' : undefined}>
+    <Enlace href={RUTA_DE_NOVEDADES} className="be-lado__fila" aria-current={esLaActual(ruta, RUTA_DE_NOVEDADES) ? 'page' : undefined}>
       <Icono nombre="novedades" />
       <span className="be-lado__nombre">
         Novedades
-        <span className="visualmente-oculto">
-          {hay ? `, ${sinLeer} sin leer` : ''}. {SE_ABRE_EN_LA_ANTERIOR}
-        </span>
+        {hay ? <span className="visualmente-oculto">, {sinLeer} sin ver</span> : null}
       </span>
       {hay ? (
         <span className="be-lado__cuantas" aria-hidden="true">

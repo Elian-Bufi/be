@@ -8,7 +8,7 @@
 import { normalizarTexto, type NombreDeIcono } from '@be/domain';
 import { buscarEnElDirectorio, type PersonaDelDirectorio } from '../../pro/directorio';
 import type { Abierta } from '../marco/abrir';
-import { BIBLIOTECA, SE_ABRE_EN_LA_ANTERIOR, TU_TRABAJO } from '../marco/secciones';
+import { BIBLIOTECA, RUTA_DE_NOVEDADES, TU_TRABAJO } from '../marco/secciones';
 import { hrefDeFicha, PESTANAS, type PestanaDeLaFicha } from '../personas/ficha/rutas';
 import { AREA, hrefDePersonas, SIN_FILTROS } from '../personas/lectura';
 import { loBuscado, loDice, type LoEncontrado } from '../piezas/como-se-busca';
@@ -68,10 +68,10 @@ const HACER: readonly Fijo[] = [
 ];
 
 const IR: readonly Fijo[] = [
-  ...[...TU_TRABAJO, ...BIBLIOTECA].map((s): Fijo => ({ clave: `ir-${s.href}`, texto: s.texto, detalle: s.enLaAnterior ? SE_ABRE_EN_LA_ANTERIOR : null, seVe: icono(s.icono), va: { href: s.href }, tambien: '' })),
+  ...[...TU_TRABAJO, ...BIBLIOTECA].map((s): Fijo => ({ clave: `ir-${s.href}`, texto: s.texto, detalle: null, seVe: icono(s.icono), va: { href: s.href }, tambien: '' })),
   { clave: 'ir-comidas', texto: 'Plantillas de comidas', detalle: null, seVe: icono('nutricion'), va: { href: RUTA_DE_COMIDAS }, tambien: 'nutricion' },
   { clave: 'ir-habituales', texto: 'Habituales', detalle: null, seVe: icono('habitual'), va: { href: RUTA_DE_HABITUALES }, tambien: 'favoritos plantillas' },
-  { clave: 'ir-novedades', texto: 'Novedades', detalle: SE_ABRE_EN_LA_ANTERIOR, seVe: icono('novedades'), va: { href: '/pro/news' }, tambien: 'avisos notificaciones' },
+  { clave: 'ir-novedades', texto: 'Novedades', detalle: null, seVe: icono('novedades'), va: { href: RUTA_DE_NOVEDADES }, tambien: 'avisos notificaciones' },
   { clave: 'ir-cuenta', texto: 'Datos de la cuenta', detalle: null, seVe: icono('persona'), va: { href: '/account' }, tambien: 'perfil privacidad seguridad' },
 ];
 

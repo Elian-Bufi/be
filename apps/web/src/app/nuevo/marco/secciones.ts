@@ -1,15 +1,10 @@
-/**
- * Las secciones de la barra lateral de la versión nueva. Una que todavía no se pasó abre la de la versión anterior y lo dice
- * (`enLaAnterior`): nada queda sin camino mientras se pasa pantalla por pantalla, y nadie cree que la nueva terminó ahí.
- */
+/** Las secciones de la barra lateral de la versión nueva. */
 import type { NombreDeIcono } from '@be/domain';
 
 export interface Seccion {
   readonly href: string;
   readonly texto: string;
   readonly icono: NombreDeIcono;
-  /** Se abre en la versión anterior. */
-  readonly enLaAnterior?: boolean;
 }
 
 export const TU_TRABAJO: readonly Seccion[] = [
@@ -24,7 +19,9 @@ export const BIBLIOTECA: readonly Seccion[] = [
   { href: '/nuevo/alimentos', texto: 'Alimentos', icono: 'alimento' },
 ];
 
-/** Lo que se lee al lado de una sección que todavía se abre en la versión anterior. */
+export const RUTA_DE_NOVEDADES = '/nuevo/novedades';
+
+/** Lo que se lee al lado de lo que todavía se abre en la versión anterior. */
 export const SE_ABRE_EN_LA_ANTERIOR = 'Se abre en la versión anterior';
 
 /** Si la página que se mira es esa sección o algo de adentro. */

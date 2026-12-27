@@ -203,16 +203,6 @@ html:has(> body .be) {
   min-width: 0;
 }
 
-/* Lo que todavía se abre en la versión anterior: una flecha chica, que se aviva al pasar. */
-.be-lado__afuera {
-  display: inline-flex;
-  opacity: 0.55;
-}
-
-.be-lado__fila:hover .be-lado__afuera {
-  opacity: 1;
-}
-
 .be-lado__titulo {
   margin: 0.75rem 0 0.25rem !important;
   padding: 0.75rem 0.625rem 0;
@@ -361,7 +351,6 @@ html:has(> body .be) {
     opacity: 0;
   }
 
-  .be-lado__afuera,
   .be-lado__fila--buscar > kbd {
     display: none;
   }
