@@ -44,14 +44,17 @@ export function Registros({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
   const cuantas = useMemo(() => ({ ...contarLasVistas(dias, conLoQueFue), SIN_REGISTRO: lasDe(dias, 'SIN_REGISTRO', hoy).length }), [dias, conLoQueFue, hoy]);
   const cuentas = useMemo(() => cuentasDe(dias, hoy), [dias, hoy]);
   const esperando = como.vacio && como.leyendo;
+  // Con una parte sin leer no se cuenta ni se dice que no haya: lo que se ve es lo que se pudo leer.
+  const faltaLeer = como.sinLeer.length > 0;
+  const deLaLinea = DE_LA_LINEA.includes(ver);
   const sinPlan = diasSinComidasDelPlan(dias);
   const vista = VISTAS.find((v) => v.valor === ver)!;
   const lista = useMemo(() => lasDe(dias, ver === 'TODAS' ? 'COMIDA_DIFERENTE' : ver, hoy), [dias, ver, hoy]);
   return (
     <>
-      <Frase trozos={esperando ? null : como.vacio ? [] : fraseDeLosRegistros(cuentas)} />
+      <Frase trozos={faltaLeer && como.leyendo ? null : como.vacio || faltaLeer ? [] : fraseDeLosRegistros(cuentas)} />
       <div className="be-nutri__cabeza">
-        <Segmento etiqueta="Qué comidas se ven" valor={ver} opciones={VISTAS.map((v) => ({ valor: v.valor, texto: v.texto, cuantas: v.valor === 'TODAS' || esperando ? null : cuantas[v.valor] }))} alElegir={(v) => filtrar((f) => ({ ...f, ver: v }))} />
+        <Segmento etiqueta="Qué comidas se ven" valor={ver} opciones={VISTAS.map((v) => ({ valor: v.valor, texto: v.texto, cuantas: v.valor === 'TODAS' || faltaLeer ? null : cuantas[v.valor] }))} alElegir={(v) => filtrar((f) => ({ ...f, ver: v }))} />
         <LasFechas periodo={periodo} rango={rango} etapas={SIN_ETAPAS} alElegir={(p) => filtrar((f) => ({ ...f, periodo: p }))} />
       </div>
       {como.falla ? <Falla texto={como.vacio ? textoDelPorQue(como.falla.motivo, 'lo que registró') : 'Falta una parte de estas fechas: no se pudo leer.'} reintentar={como.reintentar} /> : null}
@@ -66,14 +69,22 @@ export function Registros({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
       ) : null}
       {esperando ? <span className="be-espera be-nutri__espera" role="status" aria-label="Leyendo lo que registró" /> : null}
       {calendario.dias.length > 0 ? <ElCalendario key={`${rango.desde}-${rango.hasta}`} calendario={calendario} ver={ver} conLoQueFue={conLoQueFue} hoy={hoy} abrir={abrir} /> : null}
-      {sinPlan.sinPlan + sinPlan.sinDiaTipo > 0 ? <p className="be-nota">{losQueNoSeCuentan(sinPlan)}</p> : null}
+      {!faltaLeer && sinPlan.sinPlan + sinPlan.sinDiaTipo > 0 ? <p className="be-nota">{losQueNoSeCuentan(sinPlan)}</p> : null}
       {como.vacio ? null : (
         <div className="be-nutri__dos">
           <QueDiasAnota lo={lo} hoy={hoy} />
           <section className="be-general__caja">
             <h3>{vista.titulo}</h3>
-            {DE_LA_LINEA.includes(ver) && comoFue.falla ? <Falla texto={textoDelPorQue(comoFue.falla.motivo, 'las cantidades que informó')} reintentar={comoFue.reintentar} /> : null}
-            {DE_LA_LINEA.includes(ver) && comoFue.leyendo ? <span className="be-espera be-general__espera" role="status" aria-label="Leyendo las cantidades" /> : lista.length === 0 ? <p className="be-nota">{vista.nada}</p> : <LaLista key={ver} filas={lista} plan={plan} abrir={abrir} />}
+            {deLaLinea && comoFue.falla ? <Falla texto={textoDelPorQue(comoFue.falla.motivo, 'las cantidades que informó')} reintentar={comoFue.reintentar} /> : null}
+            {(deLaLinea && comoFue.leyendo) || (lista.length === 0 && como.leyendo) ? (
+              <span className="be-espera be-general__espera" role="status" aria-label={deLaLinea ? 'Leyendo las cantidades' : 'Leyendo el resto de estas fechas'} />
+            ) : lista.length > 0 ? (
+              <LaLista key={ver} filas={lista} plan={plan} abrir={abrir} />
+            ) : faltaLeer || (deLaLinea && comoFue.sinLeer.length > 0) ? (
+              deLaLinea && comoFue.falla ? null : <p className="be-nota">En lo que se pudo leer no hay ninguna.</p>
+            ) : (
+              <p className="be-nota">{vista.nada}</p>
+            )}
           </section>
         </div>
       )}
@@ -173,16 +184,16 @@ const DIAS = [
   ['dom', 'Domingo'],
 ] as const;
 
-function QueDiasAnota({ lo: { dias }, hoy }: { lo: LoRegistrado; hoy: string }) {
+function QueDiasAnota({ lo: { dias, como }, hoy }: { lo: LoRegistrado; hoy: string }) {
   const filas = useMemo(() => porDiaDeLaSemana(dias, hoy), [dias, hoy]);
   return (
     <section className="be-general__caja">
       <h3>Qué días anota</h3>
       {filas.length === 0 ? (
-        <p className="be-nota">En estas fechas no hay comidas del plan para contar.</p>
+        <p className="be-nota">{como.sinLeer.length > 0 ? 'En lo que se pudo leer' : 'En estas fechas'} no hay comidas del plan para contar.</p>
       ) : (
         <>
-          <p className="be-nota">Cuántas veces anotó cada comida, de las que le tocaban ese día. Lo más claro fue otra cosa.</p>
+          <p className="be-nota">Cuántas veces anotó cada comida, de las que le tocaban ese día{como.sinLeer.length > 0 ? ' y se pudieron leer' : ''}. Lo más claro fue otra cosa.</p>
           <table className="be-anota">
             <thead>
               <tr>

@@ -14,7 +14,7 @@ import { Falla } from '../../../piezas/falla';
 import { Segmento } from '../../../piezas/segmento';
 import { conVariables } from '../../../piezas/variables';
 import { DibujoDelDia, DibujoDelPlato, OpcionesDelDia } from '../../../plantillas/comidas/instrumentos';
-import { conSuUnidad, diaDeLaTapa, diaEnPalabras, enEnteros, loElegido, nutrientesDe, porQueNoSuma, queFaltaParaSumar, QUE_SE_MIRA, rangoCortito, UNIDAD_DEL_NUTRIENTE, type ComidaLeida, type ComidasLeidas, type DiaLeido, type Elegidas } from '../../../plantillas/comidas/lectura';
+import { conSuUnidad, diaEnPalabras, enEnteros, loElegido, nutrientesDe, porQueNoSuma, queFaltaParaSumar, QUE_SE_MIRA, rangoCortito, UNIDAD_DEL_NUTRIENTE, type ComidaLeida, type DiaLeido, type Elegidas, type QueSeMira } from '../../../plantillas/comidas/lectura';
 import { SIN_TRAMO, type Cursor } from '../general/banda';
 import { Caja, CuandoSeVe, EnTresColumnas, RepartoDeLasCalorias } from '../general/debajo';
 import { etapasDe, loDeCadaArea } from '../general/hechos';
@@ -23,10 +23,11 @@ import { elPrimerDia, elQueSeVe, rangoDe, type Muestra } from '../general/mirada
 import { resumenDe } from '../general/nutricion';
 import { Partitura } from '../general/partitura';
 import { useLosDatos } from '../general/usar-datos';
+import { enUnaLista } from '../cabeza/lo-nuevo';
 import { useFicha } from '../usar-ficha';
 import { Frase } from './frase';
 import { aQueHora, entreQueHoras, fraseDeComoViene, loQueElige, vecesQueEligio, type LoElegido } from './registros';
-import { CERCA, cuantosCerca, elMasCercano, frenteAlObjetivo, loQueMasElige, sonLasMismas } from './un-dia';
+import { CERCA, cuantosCerca, elMasCercano, entreCuanto, frenteAlObjetivo, loQueMasElige, sonLasMismas, type PorDia } from './un-dia';
 import { useLoRegistrado, type ElPlan, type QueSeMiraAca } from './usar-lo-de-nutricion';
 
 /** Las horas se juntan de a tantos minutos. */
@@ -55,14 +56,20 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
   const verDesde = useCallback((dia: string) => filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', desde: dia < elPrimerDia(hoy) ? elPrimerDia(hoy) : dia, hasta: hoy } })), [filtrar, hoy]);
   const elegidas = useMemo(() => loQueElige(registrado.dias), [registrado.dias]);
   const horas = useMemo(() => aQueHora(registrado.dias, registrado.contextos, zona, PASO), [registrado.dias, registrado.contextos, zona]);
-  const elDia = plan.leido ? diaDeLaTapa(plan.leido) : null;
-  const kcal = elDia?.rango.energyKcal;
-  const deHoy = kcal?.tipo === 'rango' && elDia!.combinaciones > 0 ? { menos: enEnteros(kcal.min)!, mas: conSuUnidad(kcal.max, 'energyKcal') } : null;
+  const diasDelPlan = useMemo(() => plan.leido?.dias.filter((d) => d.comidas.length > 0) ?? [], [plan.leido]);
+  /** Con más de un día en el plan, el que se eligió: lo siguen el dibujo y la proteína. */
+  const [cual, setCual] = useState<string | null>(null);
+  const elDia = diasDelPlan.find((d) => d.clave === cual) ?? diasDelPlan[0] ?? null;
+  const kcal = useMemo(() => entreCuanto(diasDelPlan, 'energyKcal'), [diasDelPlan]);
+  const deHoy = kcal && { menos: enEnteros(kcal.min)!, mas: conSuUnidad(kcal.max, 'energyKcal') };
   const comoComio = datos.comoComio.kcal;
-  const sinSaber = plan.tipo === 'cargando' || (comoComio.vacio && comoComio.leyendo);
+  // Con una parte sin leer no se dice cuántos días registró: podría no ser cierto.
+  const faltaLeer = comoComio.sinLeer.length > 0;
+  const sinSaber = plan.tipo === 'cargando' || (faltaLeer && comoComio.leyendo);
+  const seSabeQueEligio = registrado.conLoQueFue && registrado.como.sinLeer.length === 0;
   return (
     <>
-      <Frase trozos={sinSaber ? null : fraseDeComoViene(comoComio.vacio ? { media: null, enteros: 0, conRegistro: 0, dias: 0 } : resumenDe(datos.comido.kcal, rango, hoy), deHoy)} />
+      <Frase trozos={sinSaber ? null : fraseDeComoViene(comoComio.vacio || faltaLeer ? { media: null, enteros: 0, conRegistro: 0, dias: 0 } : resumenDe(datos.comido.kcal, rango, hoy), deHoy)} />
       {plan.tipo === 'falla' ? <Falla texto={textoDelPorQue(plan.motivo!, 'su plan de comidas')} reintentar={plan.releer} /> : null}
       {plan.tipo === 'cargando' ? <span className="be-espera be-nutri__espera" role="status" aria-label="Leyendo su plan de comidas" /> : null}
       {plan.tipo === 'lista' && !plan.leido ? (
@@ -70,7 +77,8 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
           <p>Todavía no tiene un plan de comidas activo. Cuando lo tenga, acá se ve todo lo que puede dar un día.</p>
         </div>
       ) : null}
-      {plan.leido && elDia ? <LoQuePuedeDar leido={plan.leido} plan={plan} mira={mira} elegidas={registrado.conLoQueFue ? elegidas : null} /> : null}
+      {plan.leido && !elDia ? <p className="be-nota">Su plan todavía no tiene comidas.</p> : null}
+      {elDia ? <LoQuePuedeDar dia={elDia} dias={diasDelPlan} alElegirDia={setCual} plan={plan} mira={mira} elegidas={seSabeQueEligio ? elegidas : null} /> : null}
       <section className="be-nutri__registro" aria-labelledby="nutri-registro">
         <header className="be-nutri__cabeza">
           <h2 id="nutri-registro">Lo que registró</h2>
@@ -91,10 +99,10 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
       </section>
       <EnTresColumnas
         partes={[
+          ['reparto', <CuandoSeVe key="reparto"><RepartoDeLasCalorias rango={rango} datos={datos} /></CuandoSeVe>],
           ['elige', <LoQueMasElige key="elige" elegidas={elegidas} registrado={registrado} plan={plan} />],
           ['horas', <AQueHoraCome key="horas" horas={horas} registrado={registrado} />],
-          ['reparto', <CuandoSeVe key="reparto"><RepartoDeLasCalorias rango={rango} datos={datos} /></CuandoSeVe>],
-          elDia ? ['proteina', <LaProteina key="proteina" dia={elDia} />] : null,
+          elDia ? ['proteina', <LaProteina key="proteina" dia={elDia} suNombre={diasDelPlan.length > 1 ? elDia.nombre : null} />] : null,
         ]}
       />
     </>
@@ -103,28 +111,27 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
 
 // ─── Lo que puede dar un día ──────────────────────────────────────────────────────────────────
 
-function LoQuePuedeDar({ leido, plan, mira, elegidas: suyas }: { leido: ComidasLeidas; plan: ElPlan; mira: QueSeMiraAca; /** `null`: no se sabe qué eligió. */ elegidas: readonly LoElegido[] | null }) {
-  const dias = leido.dias.filter((d) => d.comidas.length > 0);
-  const [cual, setCual] = useState<string | null>(null);
-  const dia = dias.find((d) => d.clave === cual) ?? dias[0];
+function LoQuePuedeDar({ dia, dias, alElegirDia, plan, mira, elegidas: suyas }: { dia: DiaLeido; dias: readonly DiaLeido[]; alElegirDia: (clave: string) => void; plan: ElPlan; mira: QueSeMiraAca; /** `null`: no se sabe qué eligió. */ elegidas: readonly LoElegido[] | null }) {
   const [tocadas, setTocadas] = useState<Readonly<Record<string, Elegidas>>>({});
-  if (!dia) return <p className="be-nota">Su plan todavía no tiene comidas.</p>;
   const elegidas = tocadas[dia.clave] ?? {};
   const armar = (otras: Elegidas) => setTocadas((t) => ({ ...t, [dia.clave]: otras }));
   const { mira: que } = mira.filtros;
   const falta = porQueNoSuma(dia, nutrientesDe(que)[0]);
   const { total } = loElegido(dia, elegidas);
   const { objetivo } = plan;
-  const cercano = objetivo && !falta ? elMasCercano(dia, que, objetivo) : null;
-  const deSiempre = suyas && suyas.length > 0 ? loQueMasElige(dia, vecesQueEligio(suyas)) : null;
+  // Se recorren todos los días posibles, que pueden ser muchos: solo cuando cambia el día, lo que se mira o el objetivo.
+  const cercano = useMemo(() => (objetivo ? elMasCercano(dia, que, objetivo) : null), [dia, que, objetivo]);
+  const cuantos = useMemo(() => loQueQuedaCerca(dia, objetivo, que), [dia, objetivo, que]);
+  const deSiempre = useMemo(() => (suyas ? loQueMasElige(dia, vecesQueEligio(suyas)) : null), [dia, suyas]);
+  const estaLoDeSiempre = deSiempre !== null && sonLasMismas(dia, elegidas, deSiempre.elegidas);
   return (
     <section className="be-nutri__puede" aria-labelledby="nutri-puede">
       <header className="be-nutri__cabeza">
         <h2 id="nutri-puede">Lo que puede dar un día</h2>
-        {dias.length > 1 ? <Segmento etiqueta="Qué día del plan" valor={dia.clave} opciones={dias.map((d) => ({ valor: d.clave, texto: d.nombre }))} alElegir={setCual} /> : null}
+        {dias.length > 1 ? <Segmento etiqueta="Qué día del plan" valor={dia.clave} opciones={dias.map((d) => ({ valor: d.clave, texto: d.nombre }))} alElegir={alElegirDia} /> : null}
         <Segmento etiqueta="Qué se mira del día" valor={que} opciones={QUE_SE_MIRA} alElegir={(q) => mira.filtrar((f) => ({ ...f, mira: q }))} className="be-nutri__a-la-derecha" />
       </header>
-      <p className="be-nota">{loQueQuedaCerca(dia, plan, mira)}</p>
+      <p className="be-nota">{cuantos}</p>
       {falta ? (
         <p className="be-aparte">{falta.tipo === 'falta' ? queFaltaParaSumar(falta.rango.faltan) : 'Sus opciones no tienen cantidades: no hay qué sumar.'}</p>
       ) : (
@@ -158,22 +165,23 @@ function LoQuePuedeDar({ leido, plan, mira, elegidas: suyas }: { leido: ComidasL
               </button>
             ) : null}
             {deSiempre ? (
-              <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={sonLasMismas(dia, elegidas, deSiempre)} onClick={() => armar(deSiempre)}>
+              <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={estaLoDeSiempre} onClick={() => armar(deSiempre.elegidas)}>
                 Con lo que más elige
               </button>
             ) : null}
           </div>
         ) : null}
       </div>
+      {estaLoDeSiempre && deSiempre.sinRegistrar.length > 0 ? <p className="be-nota">{`En ${enUnaLista(deSiempre.sinRegistrar)} va la primera opción: en estas fechas no registró ninguna.`}</p> : null}
       <OpcionesDelDia dia={dia} mira={que} elegidas={elegidas} alElegir={(comida, opcion) => armar({ ...elegidas, [comida]: opcion })} fotoDe={plan.fotoDe} />
     </section>
   );
 }
 
 /** «23 de los 81 días posibles quedan a menos de 100 kcal de su objetivo. Tocá las opciones para armar uno.» */
-function loQueQuedaCerca(dia: DiaLeido, { objetivo }: ElPlan, { filtros }: QueSeMiraAca): string {
+function loQueQuedaCerca(dia: DiaLeido, objetivo: PorDia | null, mira: QueSeMira): string {
   const tocar = 'Tocá las opciones para armar uno.';
-  const [n, otro] = nutrientesDe(filtros.mira);
+  const [n, otro] = nutrientesDe(mira);
   const va = n && !otro ? (objetivo?.[n] ?? null) : null;
   const cerca = n && va !== null ? cuantosCerca(dia, n, va) : null;
   if (cerca === null || !n) return `Cada línea es un día posible: una opción de cada comida. ${tocar}`;
@@ -191,7 +199,7 @@ function LoQueMasElige({ elegidas, registrado, plan }: { elegidas: readonly LoEl
   const mas = Math.max(1, seVen[0]?.veces ?? 1);
   const falla = como.falla ? como : comoFue.falla ? comoFue : null;
   return (
-    <Caja titulo="Lo que más elige" bajada={seVen.length > 0 ? 'Cuántas veces registró cada opción del plan en estas fechas.' : null}>
+    <Caja titulo="Lo que más elige" bajada={seVen.length === 0 ? null : falla ? 'Cuántas veces registró cada opción del plan, de lo que se pudo leer.' : 'Cuántas veces registró cada opción del plan en estas fechas.'}>
       {falla?.falla ? <Falla texto={textoDelPorQue(falla.falla.motivo, 'qué eligió en cada comida')} reintentar={falla.reintentar} /> : null}
       {seVen.length > 0 ? (
         <ol className="be-nutri__elige">
@@ -230,13 +238,14 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
   const marcas = Array.from({ length: Math.floor((a - de) / 180) + 1 }, (_, i) => de + i * 180);
   return (
     <Caja titulo="A qué hora come" bajada={horas.length > 0 ? 'La hora del medio de cada comida. Cada punto es una vez: donde se apilan, come más seguido a esa hora.' : null}>
+      {registrado.como.falla ? <Falla texto={horas.length > 0 ? 'Falta una parte de estas fechas: no se pudo leer.' : textoDelPorQue(registrado.como.falla.motivo, 'a qué hora come')} reintentar={registrado.como.reintentar} /> : null}
       {horas.length > 0 ? (
         <div className="be-nutri__horas">
           <ul>
             {horas.map((h) => (
               <li key={h.comida}>
                 <span>{h.comida}</span>
-                <b>{horaEnTexto(h.mediana)}</b>
+                <b>{horaEnTexto(h.mediana).padStart(5, '0')}</b>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   {/* Un punto redondo aunque el dibujo se estire: un trazo sin largo con la punta redonda. */}
                   <path d={h.puntos.map((p) => `M${en(p.columna + PASO / 2).toFixed(2)},${(92 - p.pila * alto).toFixed(1)}h0`).join('')} />
@@ -253,9 +262,7 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
             ))}
           </p>
         </div>
-      ) : registrado.como.falla ? (
-        <Falla texto={textoDelPorQue(registrado.como.falla.motivo, 'a qué hora come')} reintentar={registrado.como.reintentar} />
-      ) : registrado.como.leyendo ? (
+      ) : registrado.como.falla ? null : registrado.como.leyendo ? (
         <span className="be-espera be-general__espera" role="status" aria-label="Leyendo a qué hora come" />
       ) : (
         <p className="be-nota">En estas fechas no registró comidas del plan.</p>
@@ -265,7 +272,7 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
 }
 
 /** De cuánto a cuánto da cada comida del plan de hoy, según la opción. */
-function LaProteina({ dia }: { dia: DiaLeido }) {
+function LaProteina({ dia, suNombre }: { dia: DiaLeido; /** Con un solo día en el plan no hace falta nombrarlo. */ suNombre: string | null }) {
   const filas = dia.comidas.flatMap((c): { readonly c: ComidaLeida; readonly min: number | null; readonly max: number | null }[] => {
     const valores = c.opciones.map((o) => o.total.proteinG.exacto);
     if (valores.length === 0 || valores.some((v) => v === null)) return [{ c, min: null, max: null }];
@@ -275,7 +282,7 @@ function LaProteina({ dia }: { dia: DiaLeido }) {
   const tope = Math.max(1, ...filas.map((f) => f.max ?? 0));
   const total = rangoCortito(dia.rango.proteinG);
   return (
-    <Caja titulo="La proteína, comida por comida" bajada={`Lo que da cada una en el plan de hoy, según la opción que elija.${total ? ` En el día, ${total}\u00a0g.` : ''}`}>
+    <Caja titulo="La proteína, comida por comida" bajada={`Lo que da cada una en ${suNombre ? `«${suNombre}»` : 'el plan de hoy'}, según la opción que elija.${total ? ` En el día, ${total}\u00a0g.` : ''}`}>
       <ul className="be-nutri__proteina">
         {filas.map(({ c, min, max }) => (
           <li key={c.clave}>

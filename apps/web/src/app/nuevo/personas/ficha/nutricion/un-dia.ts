@@ -114,14 +114,31 @@ export function elMasCercano(dia: DiaLeido, mira: QueSeMira, objetivo: PorDia): 
   return comoElegidas(comidas, mejores[0]!.opciones);
 }
 
-/** En cada comida, la opción que más veces registró; si no registró ninguna de esas, la primera. */
-export function loQueMasElige(dia: DiaLeido, veces: (comida: string, opcion: string) => number): Elegidas {
-  return Object.fromEntries(
-    conOpciones(dia).map((c) => {
-      const mejor = c.opciones.reduce((a, b) => (veces(c.nombre, b.nombre) > veces(c.nombre, a.nombre) ? b : a));
-      return [c.clave, mejor.clave];
-    }),
-  );
+/** Entre cuánto y cuánto puede dar un día del plan, con todos sus días. `null` si de alguno no se puede saber. */
+export function entreCuanto(dias: readonly DiaLeido[], n: Nutriente): { readonly min: string; readonly max: string } | null {
+  let todo: { readonly min: string; readonly max: string } | null = null;
+  for (const { combinaciones, rango } of dias) {
+    const suyo = rango[n];
+    if (combinaciones === 0 || suyo.tipo !== 'rango') return null;
+    todo = { min: todo && Number(todo.min) <= Number(suyo.min) ? todo.min : suyo.min, max: todo && Number(todo.max) >= Number(suyo.max) ? todo.max : suyo.max };
+  }
+  return todo;
+}
+
+/**
+ * En cada comida, la opción que más veces registró. Donde no registró ninguna queda la primera, y se dice en cuáles. `null` si no registró
+ * ninguna de las de este día: no hay nada que diga qué elige.
+ */
+export function loQueMasElige(dia: DiaLeido, veces: (comida: string, opcion: string) => number): { readonly elegidas: Elegidas; readonly sinRegistrar: readonly string[] } | null {
+  const comidas = conOpciones(dia).map((c) => {
+    const mejor = c.opciones.reduce((a, b) => (veces(c.nombre, b.nombre) > veces(c.nombre, a.nombre) ? b : a));
+    return { c, mejor, registro: veces(c.nombre, mejor.nombre) > 0 };
+  });
+  if (!comidas.some((x) => x.registro)) return null;
+  return {
+    elegidas: Object.fromEntries(comidas.map(({ c, mejor }) => [c.clave, mejor.clave])),
+    sinRegistrar: comidas.filter(({ c, registro }) => !registro && c.opciones.length > 1).map(({ c }) => c.nombre),
+  };
 }
 export const sonLasMismas = (dia: DiaLeido, a: Elegidas, b: Elegidas): boolean => dia.comidas.every((c) => (a[c.clave] ?? c.opciones[0]?.clave) === (b[c.clave] ?? c.opciones[0]?.clave));
 

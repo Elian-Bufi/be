@@ -81,9 +81,25 @@ describe('un día de su plan contra su objetivo', () => {
     const suyo = Object.fromEntries(DIA.comidas.map((c) => [c.clave, c.opciones.find((x) => x.clave === elegidas[c.clave])]));
     for (const c of DIA.comidas) for (const x of c.opciones) assert.ok(lejos({ ...suyo, [c.clave]: x }) >= lejos(suyo) - 1e-9);
   });
-  it('lo que más elige: la que más registró; sin registros, la primera', () => {
+  it('lo que más elige: la que más registró; donde no registró ninguna, la primera, y dice en cuáles', () => {
     const veces = (c, o) => (c === 'Comida a' && o === 'Opción a2' ? 3 : 0);
-    assert.deepEqual(u.loQueMasElige(DIA, veces), { d: 'd1', a: 'a2', n: 'n1' });
+    assert.deepEqual(u.loQueMasElige(DIA, veces), { elegidas: { d: 'd1', a: 'a2', n: 'n1' }, sinRegistrar: ['Comida d', 'Comida n'] });
+    const conUnaSola = { comidas: [DIA.comidas[1], comida('m', [opcion('m1', 100)])] };
+    assert.deepEqual(u.loQueMasElige(conUnaSola, veces).sinRegistrar, [], 'con una sola opción no hay otra que pudiera elegir');
+  });
+  it('sin ningún registro de las opciones de ese día no hay lo que más elige', () => {
+    assert.equal(u.loQueMasElige(DIA, () => 0), null);
+    assert.equal(u.loQueMasElige({ comidas: [] }, () => 3), null);
+  });
+  it('entre cuánto y cuánto da el plan: con todos sus días, no con el primero', () => {
+    const con = (min, max, combinaciones = 4) => ({ comidas: [], combinaciones, rango: { energyKcal: { tipo: 'rango', min, max } } });
+    assert.deepEqual(u.entreCuanto([con('1397.2', '2374')], 'energyKcal'), { min: '1397.2', max: '2374' });
+    assert.deepEqual(u.entreCuanto([con('1397.2', '2374'), con('980', '2100'), con('1500', '2600.5')], 'energyKcal'), { min: '980', max: '2600.5' });
+    assert.equal(u.entreCuanto([con('1397.2', '2374'), { comidas: [], combinaciones: 2, rango: { energyKcal: { tipo: 'falta', faltan: 1 } } }], 'energyKcal'), null);
+    assert.equal(u.entreCuanto([con('1', '2', 0)], 'energyKcal'), null);
+    assert.equal(u.entreCuanto([], 'energyKcal'), null);
+  });
+  it('dos días con las mismas opciones son el mismo; sin elegir vale la primera', () => {
     assert.equal(u.sonLasMismas(DIA, {}, { d: 'd1' }), true);
     assert.equal(u.sonLasMismas(DIA, {}, { d: 'd2' }), false);
   });
