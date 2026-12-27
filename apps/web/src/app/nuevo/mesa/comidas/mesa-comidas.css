@@ -1295,7 +1295,7 @@
   gap: 0.5rem;
 }
 
-.be-mesacom-cuando label {
+.be-mesacom-cuando > div:first-of-type > label {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1308,13 +1308,13 @@
   cursor: pointer;
 }
 
-.be-mesacom-cuando label:has(:checked) {
+.be-mesacom-cuando > div:first-of-type > label:has(:checked) {
   border-color: var(--be-tinta);
   background: var(--be-velo);
   font-weight: 500;
 }
 
-.be-mesacom-cuando label:has(:focus-visible) {
+.be-mesacom-cuando > div:first-of-type > label:has(:focus-visible) {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
 }
