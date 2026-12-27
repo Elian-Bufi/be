@@ -18,9 +18,9 @@ import { useAutoguardado } from '../../../../lib/autoguardado';
 import { horaDelDia } from '../../../../lib/formato';
 import type { CuerpoDelGuardado } from '../../../pro/advisees/es-lo-que-mande';
 import type { SesionPerdida } from '../../datos/usar-estante';
-import { aEntrada, conLoCitadoPor, loQueNoDejaGuardarla, NADA_CITADO, type LoCitado, type Problema } from './borrador';
+import { aEntrada, conLoCitadoPor, loQueNoDejaGuardarla, NADA_CITADO, porcionGuardada, type LoCitado, type Problema } from './borrador';
 import { elegir, seguirLasElegidas, type Elegidas } from './elegidas';
-import type { Estructura, LugarDeLaOpcion } from './estructura';
+import type { Estructura, LugarDeLaOpcion, Opcion } from './estructura';
 import { conSusIdentificadores, guardarElBorrador, llevaNuevos } from './guardado';
 import { alGuardarse, anotar, deshacer, empezarLaHistoria, rehacer, type Historia } from './historia';
 
@@ -30,6 +30,8 @@ interface Estado {
   readonly historia: Historia;
   /** La estructura que ya está en BE: si es la de la pantalla, no hay nada que guardar. */
   readonly guardada: Estructura;
+  /** Cuándo se vuelve a revisar, como está en la pantalla. */
+  readonly proxima: string | null;
   readonly elegidas: Elegidas;
   readonly citado: LoCitado;
   readonly guardando: boolean;
@@ -43,8 +45,11 @@ interface Estado {
 
 const alAbrir = (v: VersionDePlan): Estado => {
   const estructura = aEntrada(v);
-  return { version: v, historia: empezarLaHistoria(estructura), guardada: estructura, elegidas: {}, citado: conLoCitadoPor(NADA_CITADO, v), guardando: false, guardadoA: null, fallo: null, choque: null, seFue: null };
+  return { version: v, historia: empezarLaHistoria(estructura), guardada: estructura, proxima: v.nextReviewAt, elegidas: {}, citado: conLoCitadoPor(NADA_CITADO, v), guardando: false, guardadoA: null, fallo: null, choque: null, seFue: null };
 };
+
+/** Si algo de la pantalla todavía no está en BE. */
+const estaSucio = (e: Estado): boolean => e.historia.ahora !== e.guardada || e.proxima !== e.version.nextReviewAt;
 
 export type BorradorAbierto = ReturnType<typeof useBorrador>;
 
@@ -106,10 +111,10 @@ export function useBorrador({
   const informar = useRef<ReturnType<typeof useAutoguardado>['informar']>(() => {});
 
   const mandar = useCallback(async (): Promise<boolean> => {
-    const { version, historia } = ahora.current;
+    const { version, historia, proxima } = ahora.current;
     const mandada = historia.ahora;
     cambiar({ guardando: true });
-    const fin = await guardarElBorrador({ base: version, estructura: mandada, proximaRevision: version.nextReviewAt, objetivoVigente: objetivo.current }, sinRespuesta.current, {
+    const fin = await guardarElBorrador({ base: version, estructura: mandada, proximaRevision: proxima, objetivoVigente: objetivo.current }, sinRespuesta.current, {
       guardar: (pedido) => api.guardarBorrador(token, version.planId, pedido),
       releer: () => api.consultarPlan(token, version.planId),
       sesionPerdida,
@@ -148,19 +153,20 @@ export function useBorrador({
     // Con uno en viaje, primero su respuesta: trae la versión y los identificadores con los que se manda lo que sigue.
     if (enViaje.current) await enViaje.current;
     const e = ahora.current;
-    if (e.historia.ahora === e.guardada) return true;
+    if (!estaSucio(e)) return true;
     if (e.choque || e.seFue || loQueNoDejaGuardarla(e.historia.ahora).length > 0) return false;
     enViaje.current ??= mandar().finally(() => {
       enViaje.current = null;
     });
     await enViaje.current;
-    return ahora.current.historia.ahora === ahora.current.guardada;
+    return !estaSucio(ahora.current);
   }, [mandar]);
 
   const problemas = useMemo(() => loQueNoDejaGuardarla(estado.historia.ahora), [estado.historia.ahora]);
-  const sucio = estado.historia.ahora !== estado.guardada;
+  const sucio = estaSucio(estado);
+  const cambios = useMemo(() => [estado.historia.ahora, estado.proxima], [estado.historia.ahora, estado.proxima]);
   const trabado = estado.choque !== null || estado.seFue !== null;
-  const automatico = useAutoguardado({ habilitado: sucio && problemas.length === 0 && !estado.guardando && !trabado && !enPausa, cambios: estado.historia.ahora, guardar: () => void guardar() });
+  const automatico = useAutoguardado({ habilitado: sucio && problemas.length === 0 && !estado.guardando && !trabado && !enPausa, cambios, guardar: () => void guardar() });
   useEffect(() => {
     informar.current = automatico.informar;
   });
@@ -173,7 +179,7 @@ export function useBorrador({
       const a = ahora.current;
       const estructura = aEntrada(alla);
       sinRespuesta.current = [];
-      cambiar({ version: alla, guardada: estructura, choque: null, fallo: null, citado: conLoCitadoPor(a.citado, alla) });
+      cambiar({ version: alla, guardada: estructura, proxima: alla.nextReviewAt, choque: null, fallo: null, citado: conLoCitadoPor(a.citado, alla) });
       // Lo de acá queda un paso atrás: elegir lo de allá no lo pierde.
       poner(anotar(a.historia, estructura, que));
     },
@@ -217,7 +223,7 @@ export function useBorrador({
       return 'cambio';
     }
     if (alla.version === version.version) return 'igual';
-    if (e.historia.ahora !== e.guardada) {
+    if (estaSucio(e)) {
       // Con algo mandado sin respuesta puede ser eso mismo: que lo diga el guardado, que sabe compararlo.
       if (sinRespuesta.current.length === 0) cambiar({ choque: { alla } });
       return 'igual';
@@ -239,6 +245,17 @@ export function useBorrador({
     seDeshace: estado.historia.atras.at(-1)?.que ?? null,
     seRehace: estado.historia.adelante[0]?.que ?? null,
     alElegir,
+    proxima: estado.proxima,
+    fijarProxima: useCallback((proxima: string | null) => cambiar({ proxima }), [cambiar]),
+    /** Los nombres de lo que se acaba de sumar: hasta guardar, BE no los trajo con el plan. */
+    citar: useCallback((c: Partial<LoCitado>) => cambiar({ citado: { nombres: { ...ahora.current.citado.nombres, ...c.nombres }, recetas: { ...ahora.current.citado.recetas, ...c.recetas } } }), [cambiar]),
+    /** Los alimentos de una opción para editarlos; los de una receta sin tocar, los que armó BE. `null`: todavía no los armó. */
+    susAlimentos: useCallback((o: Opcion): Opcion['items'] | null => {
+      if (!o.recipeVersionId || o.items.length > 0) return o.items;
+      const v = ahora.current.version;
+      if (!porcionGuardada(v, o.optionId, o.recipeVersionId)) return null;
+      return aEntrada(v).flatMap((d) => d.meals.flatMap((m) => m.options)).find((x) => x.optionId === o.optionId)?.items ?? null;
+    }, []),
     guardar,
     sucio,
     guardando: estado.guardando,

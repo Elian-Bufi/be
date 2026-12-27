@@ -11,7 +11,8 @@ import { Abanico } from './abanico';
 import { laElegida, type Elegidas } from './elegidas';
 import { deCuantoACuanto, elDiaDicho, elTotal, enSuRegla, fibraDelDia, loQueDa, type DiaDeLaMesa, type EnLaRegla, type LoQueDa } from './lectura';
 
-export type ObjetivoPorDia = Readonly<Record<Nutriente, number>>;
+/** `null`: de ese no se escribió un objetivo. */
+export type ObjetivoPorDia = Readonly<Record<Nutriente, number | null>>;
 
 const NOMBRE = { energyKcal: 'Calorías', ...Object.fromEntries(MACROS.map((m) => [m.nutriente, m.nombre])) } as Readonly<Record<Nutriente, string>>;
 const COMO_SE_MIRA = { energyKcal: 'kcal', ...Object.fromEntries(MACROS.map((m) => [m.nutriente, m.clave])) } as Readonly<Record<Nutriente, QueSeMira>>;

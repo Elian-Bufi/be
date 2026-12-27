@@ -70,6 +70,7 @@ export function Opcion({
   const { total } = opcion;
   const kcal = enEnteros(total.energyKcal.exacto);
   const vacia = total.energyKcal.faltan.some((f) => f.motivo === 'SIN_ALIMENTOS');
+  const sinArmar = total.energyKcal.faltan.some((f) => f.motivo === 'RECETA_SIN_GUARDAR');
   const leyendo = total.energyKcal.faltan.some((f) => f.motivo === 'LEYENDO');
   return (
     <li className="be-mesacom-opcion" data-opcion={`${i}-${j}-${k}`} data-elegida={elegida ? '' : undefined} data-se-lleva={seLleva ? '' : undefined} data-suelta={suelta}>
@@ -79,6 +80,8 @@ export function Opcion({
           <strong>{opcion.nombre}</strong>
           {vacia ? (
             <small>Todavía sin alimentos</small>
+          ) : sinArmar ? (
+            <small>Al guardar se arma su porción</small>
           ) : leyendo ? (
             <i className="be-espera" aria-hidden="true" />
           ) : (

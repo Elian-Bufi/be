@@ -140,6 +140,10 @@ export function duplicarLaOpcion(e: Estructura, { i, j, k }: LugarDeLaOpcion): H
 
 export const quitarLaOpcion = (e: Estructura, { i, j, k }: LugarDeLaOpcion): Estructura => conLasOpciones(e, { i, j }, (opciones) => sinLa(opciones, k));
 
+/** Una receta entra sin sus alimentos: BE arma la porción al guardar. */
+export const sumarUnaReceta = (e: Estructura, lugar: LugarDeLaComida, receta: { readonly recipeVersionId: string; readonly name: string }): Hecho<LugarDeLaOpcion> =>
+  entrar(e, lugar, Number.POSITIVE_INFINITY, { label: receta.name, items: [], recipeVersionId: receta.recipeVersionId });
+
 /** Pone una opción en una comida, en el lugar `k` o al final. */
 function entrar(e: Estructura, { i, j }: LugarDeLaComida, k: number, nueva: Opcion): Hecho<LugarDeLaOpcion> {
   const comida = laComida(e, { i, j });

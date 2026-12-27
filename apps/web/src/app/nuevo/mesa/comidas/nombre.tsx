@@ -40,14 +40,14 @@ export function VentanaDelNombre({ que, alCerrar }: { que: QueNombre; alCerrar: 
       pie={
         <>
           <Cancelar />
-          <button type="submit" form="be-mesacom-nombre" className="be-boton">
+          <button type="submit" form="mesa-del-nombre" className="be-boton">
             {que.boton}
           </button>
         </>
       }
     >
       <form
-        id="be-mesacom-nombre"
+        id="mesa-del-nombre"
         className="be-mesacom-nombre"
         noValidate
         onSubmit={(e) => {

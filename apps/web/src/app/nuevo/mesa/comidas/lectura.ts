@@ -70,7 +70,7 @@ export function leerElDia(d: Dia, i: number, citado: LoCitado, composiciones: Co
         alimentos: [],
         grupos: gruposDe((items ?? []).map((it) => ({ clave: it.catalogItemId, nombre: it.nombre, cantidad: it.quantity, grupo: grupo(it.catalogItemId) })), composiciones),
         total: totalDeLaOpcion(items, composiciones, receta?.name ?? null),
-        receta: receta ? { recipeId: receta.recipeId, origin: receta.origin } : null,
+        receta: receta ? { recipeId: receta.recipeId, origin: receta.origin, nombre: receta.name } : null,
         adaptada: o.recipeVersionId !== undefined && estaAdaptada(o, v),
         peso: pesoDe(items),
         lleva: new Set((items ?? []).map((it) => grupo(it.catalogItemId))),
@@ -196,9 +196,12 @@ const LUGAR_DEL_OBJETIVO = 0.7;
  * Cada nutriente en su regla. Con objetivo, la marca queda en el mismo lugar en las cuatro: se ve de un vistazo cuál llega, cuál no y
  * por cuánto. Sin objetivo, cada una va de cero a lo más que da.
  */
-export function enSuRegla(da: readonly LoQueDa[], objetivo: Readonly<Record<Nutriente, number>> | null): readonly EnLaRegla[] {
+export function enSuRegla(da: readonly LoQueDa[], objetivo: Readonly<Record<Nutriente, number | null>> | null): readonly EnLaRegla[] {
   if (!objetivo) return da.map((x) => ({ desde: elTotal(x.menos) / Math.max(1, elTotal(x.mas) * 1.1), hasta: elTotal(x.mas) / Math.max(1, elTotal(x.mas) * 1.1), objetivo: null }));
-  const veces = da.map((x) => (objetivo[x.nutriente] > 0 ? { desde: elTotal(x.menos) / objetivo[x.nutriente], hasta: elTotal(x.mas) / objetivo[x.nutriente] } : null));
+  const veces = da.map((x) => {
+    const meta = objetivo[x.nutriente] ?? 0;
+    return meta > 0 ? { desde: elTotal(x.menos) / meta, hasta: elTotal(x.mas) / meta } : null;
+  });
   const escala = Math.max(1 / LUGAR_DEL_OBJETIVO, ...veces.map((v) => (v?.hasta ?? 0) * 1.03));
   return veces.map((v) => (v ? { desde: v.desde / escala, hasta: v.hasta / escala, objetivo: 1 / escala } : { desde: 0, hasta: 0, objetivo: null }));
 }

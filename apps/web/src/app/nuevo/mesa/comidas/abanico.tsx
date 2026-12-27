@@ -30,11 +30,12 @@ function gruposQueSeSaben(da: LoQueDa): readonly (readonly [number, number])[] {
   return grupos;
 }
 
-export function Abanico({ da, objetivo, comidas }: { /** Un nutriente, o los tres macros. */ da: readonly LoQueDa[]; objetivo: Readonly<Record<Nutriente, number>> | null; comidas: readonly { readonly clave: string; readonly nombre: string }[] }) {
+export function Abanico({ da, objetivo, comidas }: { /** Un nutriente, o los tres macros. */ da: readonly LoQueDa[]; objetivo: Readonly<Record<Nutriente, number | null>> | null; comidas: readonly { readonly clave: string; readonly nombre: string }[] }) {
   const [ref, { alto, rem }] = useMedida<HTMLDivElement>(true);
   const [mirada, setMirada] = useState<number | null>(null);
   const cuantas = comidas.length;
   const una = da.length === 1 ? da[0]! : null;
+  const meta = una ? (objetivo?.[una.nutriente] ?? null) : null;
   const tope = Math.max(1, ...da.map((x) => Math.max(elTotal(x.mas), objetivo?.[x.nutriente] ?? 0))) * 1.05;
   const x = (i: number): number => redondo((i / cuantas) * 100);
   const y = (v: number): number => redondo(100 - (v / tope) * 100);
@@ -74,7 +75,10 @@ export function Abanico({ da, objetivo, comidas }: { /** Un nutriente, o los tre
           {comidas.map((c, j) => (
             <path key={c.clave} className="be-mesacom-abanico__vertical" data-mirada={j === mirada ? '' : undefined} d={`M${x(j + 1)},0V100`} />
           ))}
-          {objetivo ? da.map((d) => <path key={d.nutriente} className="be-mesacom-abanico__objetivo" data-tono={una ? undefined : tono(d.nutriente)} d={`M0,${y(objetivo[d.nutriente])}H100`} />) : null}
+          {da.map((d) => {
+            const suya = objetivo?.[d.nutriente] ?? null;
+            return suya === null ? null : <path key={d.nutriente} className="be-mesacom-abanico__objetivo" data-tono={una ? undefined : tono(d.nutriente)} d={`M0,${y(suya)}H100`} />;
+          })}
           {da.map((d) => (
             <g key={d.nutriente} className="be-mesacom-abanico__linea" data-tono={una ? undefined : tono(d.nutriente)}>
               {gruposQueSeSaben(d).map(([desde, hasta]) => (
@@ -84,9 +88,9 @@ export function Abanico({ da, objetivo, comidas }: { /** Un nutriente, o los tre
             </g>
           ))}
         </svg>
-        {una && objetivo ? (
-          <span className="be-mesacom-abanico__marca" data-abajo={y(objetivo[una.nutriente]) < 18 ? '' : undefined} style={{ top: `${y(objetivo[una.nutriente])}%` }}>
-            objetivo {entero(objetivo[una.nutriente])}
+        {meta !== null ? (
+          <span className="be-mesacom-abanico__marca" data-abajo={y(meta) < 18 ? '' : undefined} style={{ top: `${y(meta)}%` }}>
+            objetivo {entero(meta)}
           </span>
         ) : null}
         {da.flatMap((d) => (d.algo ? d.tramos.map((t, j) => (t === null ? null : <i key={`${d.nutriente}-${j}`} className="be-mesacom-abanico__punto" data-tono={una ? undefined : tono(d.nutriente)} data-mirada={j === mirada ? '' : undefined} style={{ left: `${x(j + 1)}%`, top: `${y(d.linea[j + 1]!)}%` }} />)) : []))}

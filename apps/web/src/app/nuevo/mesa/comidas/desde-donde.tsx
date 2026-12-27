@@ -74,7 +74,7 @@ export function DesdeDonde({ activadas, objetivoLeido, crear, alAbrir, ...de }: 
   const vigente = activadas.find((v) => v.vigente) ?? null;
   const anteriores = activadas.filter((v) => !v.vigente);
   const comun: EnComun = { token, sesionPerdida, afuera: suyo.afuera, creando, empezar };
-  const lasTuyas = tuyas.estado.elementos.filter((p) => p.state === 'ACTIVE');
+  const lasTuyas = tuyas.estado.tipo === 'listo' ? tuyas.estado.items.filter((p) => p.state === 'ACTIVE') : [];
   return (
     <MarcoDeLaMesa titulo={`Plan de comidas de ${nombre}`} bajada="Elegí desde dónde empezás. Se crea un borrador: no lo ve hasta que lo actives." volver={hrefDeSuPlan(personaId)} ocupado={creando !== null}>
       <LaFranja suyo={suyo} />
@@ -120,16 +120,16 @@ export function DesdeDonde({ activadas, objetivoLeido, crear, alAbrir, ...de }: 
                   <DesdeUnaPlantilla key={p.templateId} plantilla={p} {...comun} />
                 ))}
               </ul>
-            ) : tuyas.estado.cargando ? (
+            ) : tuyas.estado.tipo === 'cargando' ? (
               <ul aria-hidden="true">
                 {[0, 1, 2].map((n) => (
                   <li key={n} className="be-mesacom-origen be-espera" />
                 ))}
               </ul>
-            ) : tuyas.estado.error ? null : (
+            ) : tuyas.estado.tipo === 'error' ? null : (
               <p className="be-nota">Todavía no guardaste ninguna de comidas.</p>
             )}
-            {tuyas.estado.error ? <Falla texto="No pudimos leer todas tus plantillas." reintentar={tuyas.reintentar} /> : null}
+            {tuyas.estado.tipo === 'error' ? <Falla texto="No pudimos leer todas tus plantillas." reintentar={() => void tuyas.recargar()} /> : null}
           </section>
         )}
         {anteriores.length > 0 ? (

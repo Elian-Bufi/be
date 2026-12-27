@@ -7,8 +7,9 @@
  * - **Se ubica en la ventana,** no en su columna: ninguna lo corta y, si abajo no entra, sale hacia arriba.
  * - **Lo que ahora no se puede dice por qué,** ahí mismo.
  */
+import type { NombreDeIcono } from '@be/domain';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Icono, type NombreDeIcono } from '../../../../components/icono';
+import { Icono } from '../../../../components/icono';
 
 export interface AccionDeLaMesa {
   readonly texto: string;

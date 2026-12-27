@@ -126,7 +126,17 @@ export function useAcciones({ borrador, dia, irAlDia, avisar, cerrarAviso }: { b
         conDeshacer(`Quitaste ${nombre}${cuantas > 0 ? `, con ${enOpciones(cuantas)}` : ''}.`);
       },
       // Las opciones
-      sumarUnaOpcion: (l: LugarDeLaComida, nombre: string): void => probar(E.sumarUnaOpcion(ver(), l, nombre), `sumaste «${nombre}»`, (n) => quedo(`«${nombre}»`, n)),
+      sumarUnaOpcion: (l: LugarDeLaComida, nombre: string, alQuedar: (l: LugarDeLaOpcion) => void): void =>
+        probar(E.sumarUnaOpcion(ver(), l, nombre), `sumaste «${nombre}»`, (n) => {
+          quedo(`«${nombre}»`, n);
+          alQuedar(n);
+        }),
+      sumarUnaReceta: (l: LugarDeLaComida, receta: { readonly recipeVersionId: string; readonly name: string }): void => probar(E.sumarUnaReceta(ver(), l, receta), `sumaste «${receta.name}»`, (n) => quedo(`«${receta.name}»`, n)),
+      /** Lo de adentro del plato, y su nombre: un solo paso para deshacer. */
+      cambiarElPlato: (l: LugarDeLaOpcion, cambio: Pick<E.Opcion, 'label' | 'items'>): void => {
+        hacer(`cambiaste ${opcion(l)}`, (e) => E.conLaOpcion(e, l, (o) => ({ ...o, ...cambio })));
+        quedo(`«${cambio.label}»`, l);
+      },
       nombrarLaOpcion: (l: LugarDeLaOpcion, nombre: string): void => {
         hacer(`le cambiaste el nombre a ${opcion(l)}`, (e) => E.nombrarLaOpcion(e, l, nombre));
       },

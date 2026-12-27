@@ -29,8 +29,8 @@ export interface LoDeLasComidas {
     readonly nombrarComida: (l: LugarDeLaComida) => void;
     readonly sumarComida: () => void;
     readonly sumarOpcion: (l: LugarDeLaComida) => void;
-    /** Lo de adentro de una opción todavía se trabaja en la versión anterior. */
-    readonly susAlimentos: () => void;
+    /** Lo de adentro de una opción. */
+    readonly susAlimentos: (l: LugarDeLaOpcion) => void;
   };
 }
 
@@ -130,7 +130,7 @@ function Comida({
               alApretar={(e) => alApretar({ i, j, k }, e)}
               acciones={acciones}
               abrir={abrir}
-              susAlimentos={abrir.susAlimentos}
+              susAlimentos={() => abrir.susAlimentos({ i, j, k })}
             />
           ))}
         </ul>

@@ -214,7 +214,7 @@ test('un rechazo dice qué y dónde, por los nombres de lo que se ve', async () 
   assert.equal(r.desenlace.tipo, 'fallo');
   assert.deepEqual(r.sinRespuesta, [], 'un rechazo sí es una respuesta');
   const [p] = r.desenlace.problemas;
-  assert.deepEqual(B.decirElProblema(p, e, B.conLoCitadoPor(B.NADA_CITADO, s.plan).nombres), { clave: 'changes.dayTypes[0].meals[0].options[0].items[1]|CATALOG_REFERENCE_INVALID', donde: 'Todos los días, Almuerzo, Arroz con pollo, Arroz', que: 'ya no está disponible en el catálogo', dia: 0 });
+  assert.deepEqual(B.decirElProblema(p, e, B.conLoCitadoPor(B.NADA_CITADO, s.plan).nombres), { clave: 'changes.dayTypes[0].meals[0].options[0].items[1]|CATALOG_REFERENCE_INVALID', donde: 'Todos los días, Almuerzo, Arroz con pollo, Arroz', que: 'ya no está disponible en el catálogo', dia: 0, opcion: { i: 0, j: 0, k: 0 } });
 });
 
 // ─── Lo que da el día ─────────────────────────────────────────────────────────────────────────

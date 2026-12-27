@@ -4,7 +4,7 @@
  * La mesa con un borrador abierto: los días, el objetivo, lo que no puede comer, lo que da el día y las comidas. Junta las partes; cada
  * una vive en lo suyo. El día y el nutriente que se miran están en la dirección.
  */
-import { posicionPedida, type VersionDePlan } from '@be/domain';
+import { posicionPedida, type RecetaDeLaLista, type VersionDePlan } from '@be/domain';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
@@ -23,13 +23,15 @@ import { Segmento } from '../../piezas/segmento';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { enEnteros, MACROS, queSeMira, type QueSeMira } from '../../plantillas/comidas/lectura';
 import { hrefDeSuPlanDeComidas, hrefDeSuResumenDeNutricion } from '../../plantillas/rutas';
+import { VentanaDeActivar } from './activar';
+import { VentanaDeLosAlimentos } from './alimentos';
 import { LasComidas } from './comidas';
 import type { ComoSalioCrear, PuntoDePartida } from './crear';
 import { VentanaDeDescartar } from './descartar';
 import { hrefDeLoQueSeMira, hrefDeSuPlan } from './direccion';
 import { ElDia, type ObjetivoPorDia } from './el-dia';
 import { ComoEstaGuardado, QueNoDejaGuardar } from './estado';
-import { LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaOpcion } from './estructura';
+import { LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type LugarDeLaOpcion, type Opcion } from './estructura';
 import { alimentosDelBorrador, composicionesDe, leerElDia, type OpcionDeLaMesa } from './lectura';
 import { VentanaDeLlevar } from './llevar';
 import { loQueLleva } from './lo-que-no-come';
@@ -37,10 +39,12 @@ import { LaFranja, useLoSuyo, VentanaDeLoQueContesto } from './lo-que-contesto';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
+import { dondeQuedo } from './plato';
+import { VentanaDeSumarOpcion } from './sumar';
 import { useAcciones } from './usar-acciones';
 import { useBorrador } from './usar-borrador';
 
-type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { readonly tipo: 'llevar'; readonly desde: LugarDeLaOpcion } | { readonly tipo: 'descartar'; readonly paraEmpezar: boolean };
+type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { readonly tipo: 'llevar'; readonly desde: LugarDeLaOpcion } | { readonly tipo: 'descartar'; readonly paraEmpezar: boolean } | { readonly tipo: 'sumar'; readonly en: LugarDeLaComida } | { readonly tipo: 'alimentos'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion } | { readonly tipo: 'activar' };
 
 export interface LoDeLaPersona {
   readonly token: string;
@@ -103,7 +107,8 @@ export function MesaAbierta({
     const d = b.estructura[i];
     return d ? leerElDia(d, i, b.citado, composicionesDe(ids, alimentos.delCatalogo), alimentos.delCatalogo, b.version) : null;
   }, [b.estructura, i, b.citado, ids, alimentos.delCatalogo, b.version]);
-  const [tuyas, recetario] = [useTusRecetas(token, sesionPerdida).lectura, useElRecetario(token, sesionPerdida).lectura];
+  const [lasTuyas, lasDeBe] = [useTusRecetas(token, sesionPerdida), useElRecetario(token, sesionPerdida)];
+  const [tuyas, recetario] = [lasTuyas.lectura, lasDeBe.lectura];
   const fotos = useMemo(() => {
     const recetas = [tuyas, recetario].flatMap((l) => (l.tipo === 'lista' ? l.valor.recetas : []));
     return new Map(recetas.flatMap((r): (readonly [string, FotoDelPlato])[] => {
@@ -149,6 +154,29 @@ export function MesaAbierta({
     avisar({ texto: r.tipo === 'ya-hay' ? 'Ya hay otro borrador abierto. Miralo con «Ver cómo está ahora»: lo tuyo sigue acá.' : r.tipo === 'faltan' ? 'Un alimento de acá ya no está en el catálogo. Quitalo y probá de nuevo.' : r.texto });
   };
 
+  // ─── Lo de adentro de una opción ─────────────────────────────────────────────────────────
+  const abrirElPlato = async (lugar: LugarDeLaOpcion) => {
+    const o = laOpcion(b.ver(), lugar);
+    if (!o) return;
+    let items = b.susAlimentos(o);
+    // Una receta recién sumada: BE arma su porción al guardar.
+    if (!items) {
+      await b.guardar();
+      const ahora = laOpcion(b.ver(), lugar);
+      items = ahora ? b.susAlimentos(ahora) : null;
+    }
+    const abierta = laOpcion(b.ver(), lugar);
+    if (!abierta || !items) return avisar({ texto: 'Todavía no se pudo armar la porción de esa receta. Probá de nuevo en un momento.' });
+    setVentana({ tipo: 'alimentos', lugar, opcion: { ...abierta, items } });
+  };
+  const sumarReceta = (l: LugarDeLaComida, r: RecetaDeLaLista) => {
+    const { recipeId, recipeVersionId, versionNumber, name, servings, origin } = r;
+    b.citar({ recetas: { [recipeVersionId]: { recipeId, recipeVersionId, versionNumber, name, servings, origin } } });
+    acciones.sumarUnaReceta(l, r);
+    // Sin esperar al guardado solo: con su porción armada se ven sus números.
+    void b.guardar();
+  };
+
   const nombreDeEste = nombreDelDia(b.estructura[i] ?? { label: '' }, i);
   const sinLugar = noEntraOtroDia(b.estructura);
   const llevada = ventana?.tipo === 'llevar' ? laOpcion(b.estructura, ventana.desde) : null;
@@ -163,9 +191,9 @@ export function MesaAbierta({
           <Enlace href={hrefDeSuPlan(personaId)} className="be-boton be-boton--secundario">
             Seguir después
           </Enlace>
-          <Enlace href={hrefDeSuPlanDeComidas(personaId)} className="be-boton">
+          <button type="button" className="be-boton" onClick={() => setVentana({ tipo: 'activar' })}>
             Revisar y activar
-          </Enlace>
+          </button>
         </>
       }
     >
@@ -202,11 +230,11 @@ export function MesaAbierta({
           {objetivo ? (
             <>
               <span>
-                Objetivo <strong>{enEnteros(String(objetivo.porDia.energyKcal))} kcal</strong>
+                Objetivo <strong>{objetivo.porDia.energyKcal === null ? '—' : enEnteros(String(objetivo.porDia.energyKcal))} kcal</strong>
               </span>
               {MACROS.map((m) => (
                 <span key={m.clave} className="be-mesacom-objetivo__macro" data-tono={m.clave}>
-                  {enEnteros(String(objetivo.porDia[m.nutriente]))} <span aria-hidden="true">{m.letra}</span>
+                  {objetivo.porDia[m.nutriente] === null ? '—' : enEnteros(String(objetivo.porDia[m.nutriente]))} <span aria-hidden="true">{m.letra}</span>
                   <span className="visualmente-oculto">gramos de {m.nombre.toLowerCase()}</span>
                 </span>
               ))}
@@ -262,8 +290,8 @@ export function MesaAbierta({
               llevar: (desde) => setVentana({ tipo: 'llevar', desde }),
               nombrarComida: (l) => nombrar({ titulo: 'El nombre de la comida', valor: laComida(b.estructura, l)?.label ?? '', maximo: LARGOS.comida, boton: 'Guardar', alGuardar: (n) => acciones.nombrarLaComida(l, n) }),
               sumarComida: () => nombrar({ titulo: 'Una comida más', bajada: 'Queda al final del día.', valor: '', maximo: LARGOS.comida, boton: 'Sumarla', sugerencias: nombresParaSumar(b.estructura[i]), alGuardar: (n) => acciones.sumarUnaComida(i, n) }),
-              sumarOpcion: (l) => nombrar({ titulo: `Otra opción para ${nombreDeLaComida(laComida(b.estructura, l) ?? { label: '' }, l.j).toLowerCase()}`, bajada: 'Queda con su nombre, para cargarle los alimentos.', valor: '', maximo: LARGOS.opcion, boton: 'Sumarla', alGuardar: (n) => acciones.sumarUnaOpcion(l, n) }),
-              susAlimentos: enLaAnterior,
+              sumarOpcion: (en) => setVentana({ tipo: 'sumar', en }),
+              susAlimentos: (l) => void abrirElPlato(l),
             }}
           />
         </>
@@ -275,6 +303,62 @@ export function MesaAbierta({
       {ventana?.tipo === 'nombre' ? <VentanaDelNombre que={ventana.que} alCerrar={() => setVentana(null)} /> : null}
       {ventana?.tipo === 'llevar' && llevada ? (
         <VentanaDeLlevar estructura={b.estructura} desde={ventana.desde} nombre={nombreDeLaOpcion(llevada, ventana.desde.k)} alLlevar={(l, como) => acciones.llevarLaOpcion(ventana.desde, { ...l, k: Number.MAX_SAFE_INTEGER }, como === 'copiar')} alCerrar={() => setVentana(null)} />
+      ) : null}
+      {ventana?.tipo === 'sumar' ? (
+        <VentanaDeSumarOpcion
+          comida={nombreDeLaComida(laComida(b.estructura, ventana.en) ?? { label: '' }, ventana.en.j)}
+          yaEstan={new Set((laComida(b.estructura, ventana.en)?.options ?? []).flatMap((o) => (o.recipeVersionId ? [o.recipeVersionId] : [])))}
+          recetas={{
+            deBe: recetario.tipo === 'lista' ? recetario.valor.recetas : [],
+            tuyas: tuyas.tipo === 'lista' ? tuyas.valor.recetas : [],
+            leyendo: recetario.tipo === 'cargando' || tuyas.tipo === 'cargando',
+            falta: recetario.tipo === 'falla' ? recetario.motivo : tuyas.tipo === 'falla' ? tuyas.motivo : null,
+            releer: () => {
+              if (recetario.tipo === 'falla') lasDeBe.releer();
+              if (tuyas.tipo === 'falla') lasTuyas.releer();
+            },
+          }}
+          fotoDe={(id) => fotos.get(id) ?? null}
+          alSumarReceta={(r) => sumarReceta(ventana.en, r)}
+          alArmar={(n) => acciones.sumarUnaOpcion(ventana.en, n.trim(), (l) => void abrirElPlato(l))}
+          alCerrar={() => setVentana(null)}
+        />
+      ) : null}
+      {ventana?.tipo === 'alimentos' ? (
+        <VentanaDeLosAlimentos
+          token={token}
+          sesionPerdida={sesionPerdida}
+          comida={nombreDeLaComida(laComida(b.estructura, ventana.lugar) ?? { label: '' }, ventana.lugar.j)}
+          opcion={ventana.opcion}
+          deReceta={!!ventana.opcion.recipeVersionId}
+          nombres={b.citado.nombres}
+          delCatalogo={alimentos.delCatalogo}
+          alGuardar={(cambio, nombres) => {
+            const l = dondeQuedo(b.ver(), ventana.lugar, ventana.opcion);
+            if (!l) return false;
+            b.citar({ nombres });
+            acciones.cambiarElPlato(l, cambio);
+            return true;
+          }}
+          alCerrar={() => setVentana(null)}
+        />
+      ) : null}
+      {ventana?.tipo === 'activar' ? (
+        <VentanaDeActivar
+          token={token}
+          sesionPerdida={sesionPerdida}
+          personaId={personaId}
+          nombre={nombre}
+          numero={numero}
+          vigente={vigente}
+          borrador={b}
+          ir={(p) => {
+            setVentana(null);
+            if (p.dia !== null) irAlDia(p.dia);
+            if (p.opcion) void abrirElPlato(p.opcion);
+          }}
+          alCerrar={() => setVentana(null)}
+        />
       ) : null}
       {ventana?.tipo === 'descartar' ? <VentanaDeDescartar token={token} sesionPerdida={sesionPerdida} borrador={b} numero={numero} vigente={vigente} persona={nombre} paraEmpezar={ventana.paraEmpezar} alDescartar={alDescartar} alCerrar={() => setVentana(null)} /> : null}
     </MarcoDeLaMesa>

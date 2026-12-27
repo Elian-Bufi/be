@@ -45,8 +45,10 @@ const ESTILO: Readonly<Record<string, { readonly dicho: string; readonly afuera:
   vegetariano: { dicho: 'Sigue un estilo vegetariano.', afuera: ['MEAT', 'FISH'] },
   vegano: { dicho: 'Sigue un estilo vegano.', afuera: ['MEAT', 'FISH', 'EGGS', 'DAIRY'] },
 };
+/** El motivo que eligió en el formulario, por su código. */
+const MOTIVO: Readonly<Record<string, string>> = { me_cae_mal: 'intolera' };
 const POR_QUE_NO = [
-  { razon: 'me_cae_mal', dicho: 'Le cae mal:', fuerte: true },
+  { razon: 'intolera', dicho: 'Dice que no tolera:', fuerte: true },
   { razon: 'por_eleccion', dicho: 'No come', fuerte: true },
   { razon: null, dicho: 'No quiere en su plan:', fuerte: true },
   { razon: 'no_me_gusta', dicho: 'No le gusta:', fuerte: true },
@@ -67,7 +69,8 @@ export function loQueNoCome(formularios: readonly FormularioEnElContexto[]): LoQ
   if (intolerancias && !sinIntolerancias) primero.push(`Tiene que evitar: ${enMinuscula(elComienzo(intolerancias.text))}`);
   if (no?.answer.type === 'FOODS') {
     for (const { razon, dicho } of POR_QUE_NO) {
-      const suyos = no.answer.foods.filter((f) => (razon === null ? !POR_QUE_NO.some((p) => p.razon !== null && p.razon === f.reason) : f.reason === razon)).map((f) => f.name);
+      const motivo = (r: string | null | undefined) => MOTIVO[r ?? ''] ?? r;
+      const suyos = no.answer.foods.filter((f) => (razon === null ? !POR_QUE_NO.some((p) => p.razon !== null && p.razon === motivo(f.reason)) : motivo(f.reason) === razon)).map((f) => f.name);
       if (suyos.length > 0) primero.push(`${dicho} ${algunos(suyos, 5, razon === 'por_eleccion' ? 'ni' : 'y')}`);
     }
   }

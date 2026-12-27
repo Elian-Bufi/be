@@ -14,8 +14,9 @@ import {
 } from '@be/domain';
 import type { CuerpoDelGuardado } from '../../../pro/advisees/es-lo-que-mande';
 import { adaptadaEnPantalla } from '../../../pro/advisees/nutrition/receta-en-el-plan';
+import { TEXTO_DE_LO_INCOMPLETO } from '../../../pro/advisees/revisar-el-plan';
 import { AVISO_DE_LOS_TOPES, esUnTope, TEXTO_DE_LOS_TOPES, topesPasadosDeNutricion } from '../../../pro/advisees/topes-del-plan';
-import { nombreDeLaOpcion, type Estructura, type Opcion } from './estructura';
+import { nombreDeLaOpcion, type Estructura, type LugarDeLaOpcion, type Opcion } from './estructura';
 
 type OpcionGuardada = VersionDePlan['dayTypes'][number]['meals'][number]['options'][number];
 
@@ -87,6 +88,11 @@ const PROBLEMA: Readonly<Record<string, string>> = {
   PREPARATION_STATE_REQUIRED: 'falta decir si va crudo o cocido',
   EXCHANGE_MODE_NOT_AVAILABLE: 'los intercambios todavía no se pueden usar',
   DUPLICATE_NODE_ID: 'está repetido',
+  DAY_TYPE_REQUIRED: 'le falta al menos un día',
+  MEAL_REQUIRED: 'le falta al menos una comida',
+  MEAL_OPTION_REQUIRED: 'le falta al menos una opción',
+  OPTION_ITEM_REQUIRED: 'todavía no tiene alimentos',
+  ...TEXTO_DE_LO_INCOMPLETO,
   ...TEXTO_DE_LOS_TOPES,
 };
 
@@ -104,6 +110,8 @@ export interface ProblemaDicho {
   readonly que: string;
   /** Qué día hay que abrir para verlo. */
   readonly dia: number | null;
+  /** La opción donde se corrige; `null` si no es de una. */
+  readonly opcion: LugarDeLaOpcion | null;
 }
 /** Un problema con su lugar, dicho por los nombres de lo que se ve. */
 export function decirElProblema(p: Problema, e: Estructura, nombres: LoCitado['nombres']): ProblemaDicho {
@@ -120,5 +128,6 @@ export function decirElProblema(p: Problema, e: Estructura, nombres: LoCitado['n
     ].join(', '),
     que: PROBLEMA[p.code] ?? 'no se pudo guardar así',
     dia,
+    opcion: o ? { i: dia!, j: comida!, k: opcion! } : null,
   };
 }

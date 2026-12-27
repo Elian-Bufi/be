@@ -214,7 +214,7 @@ const evita = (text, ...options) => respuesta('nut_intolerancias', { type: 'MULT
 
 test('lo que no come va adelante y con su porqué; lo demás, después', () => {
   const r = loQueNoCome(formulario(alergias(false), evita('Ninguna', 'ninguna'), estilo('vegetariano'), comidas('nut_alimentos_no', ['Carne vacuna', 'por_eleccion'], ['Pollo', 'por_eleccion'], ['Cerdo', 'por_eleccion'], ['Pepino', 'me_cae_mal'], ['Hígado', 'no_me_gusta']), comidas('nut_alimentos_si', ['Lentejas'], ['Huevo'])));
-  assert.equal(r.loPrimero, 'Le cae mal: pepino. No come carne vacuna, pollo ni cerdo. No le gusta: hígado.');
+  assert.equal(r.loPrimero, 'Dice que no tolera: pepino. No come carne vacuna, pollo ni cerdo. No le gusta: hígado.');
   assert.equal(r.despues, 'Sin alergias ni intolerancias. Sigue un estilo vegetariano. Le gustan: lentejas y huevo.');
   assert.deepEqual(r.afuera, ['MEAT', 'FISH']);
 });

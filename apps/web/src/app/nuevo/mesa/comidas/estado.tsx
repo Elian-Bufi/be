@@ -4,9 +4,9 @@
  * Cómo está el guardado, dicho, y qué hacer si no se pudo. El renglón del pie está siempre; lo de arriba aparece solo si hay que
  * decidir algo, y nunca saca de la vista lo que se escribió.
  */
-import { COPY_GUARDADO, estadoDeGuardado } from '@be/domain';
+import { COPY_GUARDADO, estadoDeGuardado, type NombreDeIcono } from '@be/domain';
 import { useState } from 'react';
-import { Icono, type NombreDeIcono } from '../../../../components/icono';
+import { Icono } from '../../../../components/icono';
 import { compararNutricion } from '../../../pro/advisees/comparar-versiones';
 import { aEntrada, avisoDeLosProblemas, decirElProblema } from './borrador';
 import type { BorradorAbierto } from './usar-borrador';
