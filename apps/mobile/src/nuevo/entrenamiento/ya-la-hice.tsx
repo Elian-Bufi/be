@@ -30,6 +30,7 @@ import {
   horaQueSigue,
   horasDisponibles,
   lineaDelPlan,
+  ESPACIO_SIN_CORTE,
   marcarSerie,
   seAnotaLaDuracion,
   textoAntesDeRegistrar,
@@ -297,7 +298,8 @@ function Ejercicio({ p, d, mediaId }: { readonly p: PrescripcionConObjetivos; re
   // Con todas sus series destildadas, no se hizo.
   const hecho = !sinSeries && estado !== 'sin-registrar';
   const falta = estado === 'falta-anotar';
-  const plan = lineaDelPlan(p, ctx.notacion);
+  // Al lado del botón, «4 × 4–6 + 2 de calentamiento» no entra en un renglón: puede cortar antes del «+», nunca una palabra.
+  const plan = lineaDelPlan(p, ctx.notacion).replaceAll(`${ESPACIO_SIN_CORTE}+`, ' +');
   const tieneError = Object.keys(d.errores).some((k) => k.startsWith(`${p.prescriptionId}:`));
   const adentro = (
     <>
