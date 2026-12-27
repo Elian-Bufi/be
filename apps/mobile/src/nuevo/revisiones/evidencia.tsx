@@ -104,7 +104,7 @@ function LosGraficos({ token, informe, hallazgo, area, dias, letra, alElegirLetr
       <View style={estilos.bloque}>
         <CintaDeLosDias area={area} periodo={periodo} dias={dias} marcas={marcasDelPeriodo(hallazgo.signals, periodo)} letra={letra} />
         <Texto clase="nota" color="tenue">
-          {`Este gráfico no se puede ver acá${dias ? ': se ven los días con registro y lo que marcó tu profesional' : ''}. Te lo puede mostrar en la presentación.`}
+          {`Este gráfico no tiene valores para mostrarte acá${dias ? ': se ven los días con registro y lo que marcó tu profesional' : ''}. Si tenés dudas, preguntale.`}
         </Texto>
       </View>
     );
@@ -139,7 +139,7 @@ function LosGraficos({ token, informe, hallazgo, area, dias, letra, alElegirLetr
       <GraficoDeLaRevision key={vista.clave} vista={vista} marcas={marcas} revision={revision} datosAl={informe.chartData?.dataAsOf ?? informe.period.end} letra={letra} alElegirLetra={alElegirLetra} alto={alto} />
       {sinValores > 0 ? (
         <Texto clase="nota" color="tenue">
-          {sinValores === 1 ? 'Tu profesional miró un gráfico más, que no se puede ver acá.' : `Tu profesional miró ${sinValores} gráficos más, que no se pueden ver acá.`}
+          {sinValores === 1 ? 'Tu profesional miró un gráfico más, que no tiene valores para mostrarte acá.' : `Tu profesional miró ${sinValores} gráficos más, que no tienen valores para mostrarte acá.`}
         </Texto>
       ) : null}
     </View>

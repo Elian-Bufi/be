@@ -63,6 +63,7 @@ import { ImagenDeMedio, type RespaldoDeImagen } from '../imagen-de-medio';
 import type { TramoDelRecorrido } from '../franja-de-la-sesion';
 import { esfuerzoEnLaFrase, esfuerzoParaMostrar, rotuloDelEsfuerzo, textosDelEsfuerzo, type NotacionDelEsfuerzo } from '../esfuerzo-en-la-app';
 import { SelectorDeRpe } from '../selector-de-rpe';
+import { TEXTOS_DEL_CIERRE } from '../cierre-de-la-sesion';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
 import { avisoDelGuardado as avisoDelGuardadoDe, lineaDelEnvio, TEXTOS_DEL_GUARDADO, textoDeEstadoDeFila } from '../textos-del-guardado';
 import {
@@ -1441,8 +1442,8 @@ export function TiemposMarcados({ tiempos }: { tiempos: TiemposDelResumen }) {
 }
 
 /** «1 de 3 series registradas · 2 escritas sin registrar» (PA-01). */
-export function seriesYEscritas(r: Pick<ResumenDelEjercicio, 'registradas' | 'planificadas' | 'escritas'>): string {
-  const registradas = COPY_ENTRENAMIENTO_POR_SERIE.seriesRegistradas(r.registradas, r.planificadas);
+export function seriesYEscritas(r: Pick<ResumenDelEjercicio, 'registradas' | 'planificadas' | 'escritas' | 'cardio'>): string {
+  const registradas = r.cardio ? TEXTOS_DEL_CIERRE.cardio(r.registradas > 0 ? 1 : 0, 1) : COPY_ENTRENAMIENTO_POR_SERIE.seriesRegistradas(r.registradas, r.planificadas);
   return r.escritas.length > 0 ? `${registradas} · ${TEXTOS_DE_LA_SESION.escritasEnElResumen(r.escritas.length)}` : registradas;
 }
 
@@ -1459,12 +1460,12 @@ export function SeriesDelResumen({ resumen }: { resumen: readonly ResumenDelEjer
           key={r.prescriptionId}
           style={estilos.itemDeRutina}
           accessible
-          accessibilityLabel={`${r.nombre}${r.ejecutado ? `. ${COPY_ENTRENAMIENTO.ejecutado}: ${r.ejecutado}, ${COPY_ENTRENAMIENTO.sustituido.toLowerCase()}` : ''}: ${seriesYEscritas(r)}${r.sinRegistrar.length ? `. ${e.sinRegistrar}: ${r.sinRegistrar.map((n) => `${COPY_ENTRENAMIENTO.serie.toLowerCase()} ${r.numeros?.get(n) ?? n}`).join(', ')}` : ''}`}
+          accessibilityLabel={`${r.nombre}${r.ejecutado ? `. ${COPY_ENTRENAMIENTO.ejecutado}: ${r.ejecutado}, ${COPY_ENTRENAMIENTO.sustituido.toLowerCase()}` : ''}: ${seriesYEscritas(r)}${!r.cardio && r.sinRegistrar.length ? `. ${e.sinRegistrar}: ${r.sinRegistrar.map((n) => `${COPY_ENTRENAMIENTO.serie.toLowerCase()} ${r.numeros?.get(n) ?? n}`).join(', ')}` : ''}`}
         >
           <Text style={estilos.tituloDeBloque}>{r.nombre}</Text>
           {r.ejecutado ? <LineaDeLaSustitucion ejecutado={r.ejecutado} /> : null}
           <Text style={estilos.textoDeBloque}>{seriesYEscritas(r)}</Text>
-          {r.sinRegistrar.length > 0 ? <Text style={estilos.detalle}>{`${e.sinRegistrar}: ${r.sinRegistrar.map((n) => `${COPY_ENTRENAMIENTO.serie.toLowerCase()} ${r.numeros?.get(n) ?? n}`).join(', ')}`}</Text> : null}
+          {!r.cardio && r.sinRegistrar.length > 0 ? <Text style={estilos.detalle}>{`${e.sinRegistrar}: ${r.sinRegistrar.map((n) => `${COPY_ENTRENAMIENTO.serie.toLowerCase()} ${r.numeros?.get(n) ?? n}`).join(', ')}`}</Text> : null}
         </View>
       ))}
     </View>
