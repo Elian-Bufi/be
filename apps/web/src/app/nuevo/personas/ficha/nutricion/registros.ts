@@ -206,8 +206,8 @@ export const vecesQueEligio = (elegidas: readonly LoElegido[]): ((comida: string
   return (comida, opcion) => por.get(`${comida}|${opcion}`) ?? 0;
 };
 
-/** A qué hora anotó que comió cada comida. Una comida anotada aparte no es de ninguna. */
-export function aQueHora(dias: readonly DiaDeRegistros[], contextos: readonly Contexto[], zona: string, paso: number): HorasDeUnaComida[] {
+/** A qué hora anotó que comió cada comida. Una comida anotada aparte no es de ninguna. `entreno`: los días con una sesión; `null`, no se sabe. */
+export function aQueHora(dias: readonly DiaDeRegistros[], contextos: readonly Contexto[], zona: string, paso: number, entreno: ReadonlySet<string> | null = null): HorasDeUnaComida[] {
   const cuando = new Map(contextos.flatMap((c) => c.registeredIntakes.map((i) => [i.executionId, i.occurredAt] as const)));
   const registros = dias.flatMap((d) =>
     d.filas.flatMap((fila) => {
@@ -215,7 +215,7 @@ export function aQueHora(dias: readonly DiaDeRegistros[], contextos: readonly Co
       return fila.comida !== null && instante ? [{ comida: fila.comida, fecha: d.fecha, minutos: minutosEnLaZona(instante, zona) }] : [];
     }),
   );
-  return horasPorComida(registros, null, paso);
+  return horasPorComida(registros, entreno, paso);
 }
 
 /** Entre qué horas se dibuja: enteras, con lugar para todas y nunca menos que de 7 a 22. */

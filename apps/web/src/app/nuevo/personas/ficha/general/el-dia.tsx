@@ -4,7 +4,7 @@
  * Un día entero, al costado: lo que comió contra su objetivo, cada sesión con sus series al lado de lo indicado, lo demás que pasó y lo
  * que cargó en su app. «El anterior» y «El siguiente» son los días con algo anotado: los vacíos se saltean.
  */
-import { cantidad, numero, TIPOS_DE_EVENTO } from '@be/domain';
+import { cantidad, numero, opcionDeUnaComida, TIPOS_DE_EVENTO } from '@be/domain';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
@@ -16,10 +16,14 @@ import { Falla } from '../../../piezas/falla';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { conVariables } from '../../../piezas/variables';
 import { Ventana } from '../../../piezas/ventana';
+import { DibujoDelPlato } from '../../../plantillas/comidas/instrumentos';
 import { AREA, type Area } from '../../lectura';
+import { enUnaLista } from '../cabeza/lo-nuevo';
+import { comoQuedo } from '../nutricion/registros';
+import { useElPlan, useLoRegistrado } from '../nutricion/usar-lo-de-nutricion';
 import { hrefDelDia } from '../rutas';
 import { useFicha } from '../usar-ficha';
-import { comidasDelDia, laSerie, loDemasDelDia, loIndicado, motivoDe, noQuiereDecir, sesionesSueltas, tituloDelDia, vecinosDe } from './dia';
+import { comidasDelDia, laSerie, loDemasDelDia, loIndicado, motivoDe, noQuiereDecir, sesionesSueltas, tituloDelDia, vecinosDe, type ComidaDelDia } from './dia';
 import { tomasDe } from './antropometria';
 import type { EjercicioHecho, Sesion } from './entrenamiento';
 import { MACROS, type Muestra } from './mirada';
@@ -85,21 +89,7 @@ export function ElDia({ dia, alIr, alCerrar, alSalir }: { dia: string; alIr: (di
           {come && comidas.length > 0 ? (
             <Parte area="nutricion" href={hrefDelDia(ficha.id, 'nutricion', dia)}>
               <LoQueSumo dia={dia} datos={datos} />
-              <ul>
-                {comidas.map((c) => (
-                  <li key={c.entrada.timelineEntryId} data-anulada={c.entrada.state === 'ANNULLED' ? '' : undefined}>
-                    <Icono nombre="nutricion" tamano={18} />
-                    <span>
-                      {c.nombre}
-                      {c.que ? <small>{c.que}</small> : null}
-                      {c.rasgos.map((r) => (
-                        <Rasgo key={r} rasgo={r} />
-                      ))}
-                    </span>
-                    <b>{c.kcal ?? <small>sin calcular</small>}</b>
-                  </li>
-                ))}
-              </ul>
+              <SusComidas dia={dia} comidas={comidas} />
             </Parte>
           ) : null}
           {entrena && datos.comoEntreno.falla ? <Falla texto={textoDelPorQue(datos.comoEntreno.falla.motivo, 'sus sesiones')} reintentar={datos.comoEntreno.reintentar} /> : null}
@@ -140,6 +130,38 @@ function Parte({ area, href, children }: { area: Area; href: string; children: R
       </header>
       {children}
     </section>
+  );
+}
+
+/** Cada comida con su plato, y las del plan de ese día que quedaron sin anotar. */
+function SusComidas({ dia, comidas }: { dia: string; comidas: readonly ComidaDelDia[] }) {
+  const { hoy } = useFicha();
+  const plan = useElPlan();
+  const { dias } = useLoRegistrado(useMemo(() => ({ desde: dia, hasta: dia }), [dia]));
+  const sinAnotar = (dias[0]?.filas ?? []).filter((f) => f.comida !== null && ['sin-anotar', 'por-ahora'].includes(comoQuedo(f, hoy))).map((f) => f.comida!);
+  return (
+    <>
+      <ul>
+        {comidas.map((c) => {
+          const elegida = opcionDeUnaComida(c.entrada);
+          const opcion = elegida ? plan.laQueSeLlama(c.nombre, elegida) : null;
+          return (
+            <li key={c.entrada.timelineEntryId} data-anulada={c.entrada.state === 'ANNULLED' ? '' : undefined}>
+              <DibujoDelPlato opcion={opcion ?? { grupos: [] }} foto={opcion ? plan.fotoDe(opcion) : null} grande />
+              <span>
+                {c.nombre}
+                {c.que ? <small>{c.que}</small> : null}
+                {c.rasgos.map((r) => (
+                  <Rasgo key={r} rasgo={r} />
+                ))}
+              </span>
+              <b>{c.kcal ?? <small>sin calcular</small>}</b>
+            </li>
+          );
+        })}
+      </ul>
+      {sinAnotar.length > 0 ? <p className="be-nota">{`${dia === hoy ? 'Todavía sin anotar' : 'Sin anotar'}: ${enUnaLista(sinAnotar)}.`}</p> : null}
+    </>
   );
 }
 

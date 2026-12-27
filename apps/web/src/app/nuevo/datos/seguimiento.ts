@@ -71,9 +71,10 @@ const linea = estanteDeLaApi<LaLinea>(2);
 const contraste = estanteDeLaApi<ContextoDeRevisionResponse['data']>(2);
 const comidas = estanteDeLaApi<SusComidas>(2);
 const registros = estanteDeLaApi<RegistroDeComida>(2);
+const porComida = estanteDeLaApi<LoDeCadaComida>(2);
 
 export function olvidarElSeguimiento(): void {
-  for (const e of [nutricion, sesiones, agenda, tomas, cargado, escrito, linea, contraste, comidas, registros]) e.olvidar();
+  for (const e of [nutricion, sesiones, agenda, tomas, cargado, escrito, linea, contraste, comidas, registros, porComida]) e.olvidar();
 }
 alSalirDeLaSesion(olvidarElSeguimiento);
 
@@ -130,6 +131,19 @@ export function useLoQueComio({ token, id, sesionPerdida }: DeQuien, metrica: Ex
     [token, id, sesionPerdida, metrica],
   );
   return usePorTramos(nutricion, `${id}|${metrica}`, tramos ?? NINGUNO, leer, vuelta);
+}
+
+export type LoDeCadaComida = NonNullable<ResultadoDeProyeccionNutricional['recordedByMeal']>['meals'];
+/** De un macro, cuánto registró en promedio en cada comida. La cuenta es de esas fechas enteras: no se arma juntando trimestres. */
+export function useLoDeCadaComida({ token, id, sesionPerdida }: DeQuien, metrica: 'PROTEIN', { desde, hasta }: Tramo) {
+  const leer = useCallback(
+    async () =>
+      terminada(await api.proyeccion(token, id, 'NUTRITION_PRESCRIBED_VS_RECORDED', { periodStart: desde, periodEnd: hasta, metric: metrica, grain: 'MEAL' }), sesionPerdida, (d): LoDeCadaComida =>
+        d.data.result?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? (d.data.result.recordedByMeal?.meals ?? []) : [],
+      ),
+    [token, id, sesionPerdida, metrica, desde, hasta],
+  );
+  return useDelEstante<LoDeCadaComida, PorQueNo>(porComida, `${id}|${metrica}|${desde}|${hasta}`, leer);
 }
 
 /** Las comidas del plan de cada día, con cuáles registró y cuáles fueron otra cosa. */

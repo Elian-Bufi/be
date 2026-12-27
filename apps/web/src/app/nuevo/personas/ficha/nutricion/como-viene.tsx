@@ -5,10 +5,11 @@
  * y, abajo, de dónde salen esas calorías, qué elige y a qué hora come.
  * - **Los días posibles son del plan de hoy.** Lo registrado es de las fechas que se eligen, con el objetivo que regía cada día.
  */
-import { horaEnTexto, numero, type HorasDeUnaComida } from '@be/domain';
+import { horaEnTexto, numero } from '@be/domain';
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Icono } from '../../../../../components/icono';
-import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
+import { DIAS_LARGOS, fechaCorta } from '../../../../../lib/fecha-en-palabras';
+import { tramosDe, useLoDeCadaComida, useSusSesiones } from '../../../datos/seguimiento';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { Segmento } from '../../../piezas/segmento';
@@ -19,10 +20,11 @@ import { SIN_TRAMO, type Cursor } from '../general/banda';
 import { Caja, CuandoSeVe, EnTresColumnas, RepartoDeLasCalorias } from '../general/debajo';
 import { etapasDe, loDeCadaArea } from '../general/hechos';
 import { LasFechas } from '../general/mando';
-import { elPrimerDia, elQueSeVe, rangoDe, type Muestra } from '../general/mirada';
-import { resumenDe } from '../general/nutricion';
+import { realizada, sesionesDe } from '../general/entrenamiento';
+import { elPrimerDia, elQueSeVe, rangoDe, type Muestra, type Rango } from '../general/mirada';
+import { mediaDeCadaDia, resumenDe } from '../general/nutricion';
 import { Partitura } from '../general/partitura';
-import { useLosDatos } from '../general/usar-datos';
+import { useLosDatos, type LosDatos } from '../general/usar-datos';
 import { enUnaLista } from '../cabeza/lo-nuevo';
 import { useFicha } from '../usar-ficha';
 import { Frase } from './frase';
@@ -32,6 +34,8 @@ import { useLoRegistrado, type ElPlan, type QueSeMiraAca } from './usar-lo-de-nu
 
 /** Las horas se juntan de a tantos minutos. */
 const PASO = 15;
+/** Con menos veces, la hora del medio es la de un par de días. */
+const POCAS = 4;
 const CON_EL_PESO = ['nutricion', 'antropometria'] as const;
 const EL_PESO: Muestra = { area: 'antropometria', que: 'medida', medida: 'peso' };
 
@@ -41,7 +45,7 @@ type Armado = readonly [LoArmado, Dispatch<SetStateAction<LoArmado>>];
 const FALTA_LEER = ' Se está leyendo el resto.';
 
 export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: ElPlan; armado: Armado }) {
-  const { hoy, areas, tablero, zona } = useFicha();
+  const { hoy, areas, tablero } = useFicha();
   const { filtros, filtrar, abrir } = mira;
   const periodo = useMemo(() => elQueSeVe(filtros.periodo, hoy), [filtros.periodo, hoy]);
   const rango = useMemo(() => rangoDe(periodo, hoy), [periodo, hoy]);
@@ -60,7 +64,6 @@ export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: El
   const proximas = useMemo(() => (proxima && proxima >= hoy ? { nutricion: proxima } : {}), [proxima, hoy]);
   const verDesde = useCallback((dia: string) => filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', desde: dia < elPrimerDia(hoy) ? elPrimerDia(hoy) : dia, hasta: hoy } })), [filtrar, hoy]);
   const elegidas = useMemo(() => loQueElige(registrado.dias), [registrado.dias]);
-  const horas = useMemo(() => aQueHora(registrado.dias, registrado.contextos, zona, PASO), [registrado.dias, registrado.contextos, zona]);
   const diasDelPlan = useMemo(() => plan.leido?.dias.filter((d) => d.comidas.length > 0) ?? [], [plan.leido]);
   /** Con más de un día en el plan, el que se eligió: lo siguen el dibujo y la proteína. */
   const [cual, setCual] = useState<string | null>(null);
@@ -106,8 +109,9 @@ export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: El
         partes={[
           ['reparto', <CuandoSeVe key="reparto"><RepartoDeLasCalorias rango={rango} datos={datos} /></CuandoSeVe>],
           ['elige', <LoQueMasElige key="elige" elegidas={elegidas} registrado={registrado} plan={plan} />],
-          ['horas', <AQueHoraCome key="horas" horas={horas} registrado={registrado} />],
-          elDia ? ['proteina', <LaProteina key="proteina" dia={elDia} suNombre={diasDelPlan.length > 1 ? elDia.nombre : null} />] : null,
+          ['horas', <CuandoSeVe key="horas"><AQueHoraCome rango={rango} registrado={registrado} /></CuandoSeVe>],
+          elDia ? ['proteina', <CuandoSeVe key="proteina"><LaProteina rango={rango} dia={elDia} suNombre={diasDelPlan.length > 1 ? elDia.nombre : null} /></CuandoSeVe>] : null,
+          ['semana', <PorDiaDeLaSemana key="semana" rango={rango} datos={datos} />],
         ]}
       />
     </>
@@ -235,7 +239,13 @@ function LoQueMasElige({ elegidas, registrado, plan }: { elegidas: readonly LoEl
   );
 }
 
-function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[]; registrado: ReturnType<typeof useLoRegistrado> }) {
+function AQueHoraCome({ rango: { desde, hasta }, registrado }: { rango: Rango; registrado: ReturnType<typeof useLoRegistrado> }) {
+  const ficha = useFicha();
+  const { zona, hoy, areas, vuelta } = ficha;
+  // Con sus sesiones a la vista, a qué hora come los días que entrena. Con una parte sin leer no se dice: faltarían días.
+  const { tramos, faltan } = useSusSesiones(ficha, useMemo(() => (areas.includes('entrenamiento') ? tramosDe({ desde, hasta }, hoy) : null), [areas, desde, hasta, hoy]), vuelta);
+  const entreno = useMemo(() => (tramos.length === 0 || faltan.length > 0 ? null : new Set(sesionesDe(tramos.flatMap((t) => t.valor.registeredExecutions)).filter(realizada).map((s) => s.dia))), [tramos, faltan]);
+  const horas = useMemo(() => aQueHora(registrado.dias, registrado.contextos, zona, PASO, entreno), [registrado.dias, registrado.contextos, zona, entreno]);
   const { de, a } = entreQueHoras(horas);
   const en = (minutos: number): number => ((minutos - de) / (a - de)) * 100;
   /** Cuánto sube cada punto de una pila: la más alta de todas entra justa. */
@@ -251,6 +261,7 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
               <li key={h.comida}>
                 <span>{h.comida}</span>
                 <b>{horaEnTexto(h.mediana).padStart(5, '0')}</b>
+                {h.conSesion?.mediana != null && h.conSesion.registros >= POCAS && h.conSesion.registros < h.registros ? <small>{`${horaEnTexto(h.conSesion.mediana).padStart(5, '0')} los días que entrena`}</small> : null}
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                   {/* Un punto redondo aunque el dibujo se estire: un trazo sin largo con la punta redonda. */}
                   <path d={h.puntos.map((p) => `M${en(p.columna + PASO / 2).toFixed(2)},${(92 - p.pila * alto).toFixed(1)}h0`).join('')} />
@@ -276,26 +287,73 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
   );
 }
 
-/** De cuánto a cuánto da cada comida del plan de hoy, según la opción. */
-function LaProteina({ dia, suNombre }: { dia: DiaLeido; /** Con un solo día en el plan no hace falta nombrarlo. */ suNombre: string | null }) {
+/** ¿Los fines de semana come distinto? El dato, con cuántos días lo sostienen; no se explica. */
+function PorDiaDeLaSemana({ rango, datos: { comido, comoComio } }: { rango: Rango; datos: LosDatos }) {
+  const { hoy } = useFicha();
+  const dias = useMemo(() => mediaDeCadaDia(comido.kcal, rango, hoy), [comido.kcal, rango, hoy]);
+  const tope = Math.max(1, ...dias.map((d) => d.media ?? 0));
+  const hay = dias.some((d) => d.media !== null);
+  const { kcal: como } = comoComio;
+  return (
+    <Caja titulo="Las calorías, por día de la semana" bajada={hay ? `La media de los días con todas las cantidades.${como.leyendo ? FALTA_LEER : ''}` : null}>
+      {como.falla ? <Falla texto={hay ? 'Falta una parte de estas fechas: no se pudo leer.' : textoDelPorQue(como.falla.motivo, 'sus calorías')} reintentar={como.reintentar} /> : null}
+      {hay ? (
+        <ul className="be-nutri__filas">
+          {dias.map((d, i) => (
+            <li key={DIAS_LARGOS[i]}>
+              <span>
+                {DIAS_LARGOS[i][0].toUpperCase() + DIAS_LARGOS[i].slice(1)}
+                <small>{d.dias === 0 ? 'ningún día' : d.dias === 1 ? '1 día' : `${numero(d.dias)} días`}</small>
+              </span>
+              <i aria-hidden="true">{d.media === null ? null : <b style={conVariables({ '--de': 0, '--ancho': d.media / tope })} />}</i>
+              <span>{d.media === null ? 'Sin dato' : `${numero(Math.round(d.media))}\u00a0kcal`}</span>
+            </li>
+          ))}
+        </ul>
+      ) : como.falla ? null : como.leyendo ? (
+        <span className="be-espera be-general__espera" role="status" aria-label="Leyendo sus calorías" />
+      ) : (
+        <p className="be-nota">En estas fechas no hay días con todas las cantidades.</p>
+      )}
+    </Caja>
+  );
+}
+
+const llano = (t: string): string => t.trim().toLocaleLowerCase('es');
+/** De cuánto a cuánto da cada comida del plan de hoy, según la opción, y cuánto registró en promedio en esas fechas. */
+function LaProteina({ rango, dia, suNombre }: { rango: Rango; dia: DiaLeido; /** Con un solo día en el plan no hace falta nombrarlo. */ suNombre: string | null }) {
   const filas = dia.comidas.flatMap((c): { readonly c: ComidaLeida; readonly min: number | null; readonly max: number | null }[] => {
     const valores = c.opciones.map((o) => o.total.proteinG.exacto);
     if (valores.length === 0 || valores.some((v) => v === null)) return [{ c, min: null, max: null }];
     const n = valores.map(Number);
     return [{ c, min: Math.min(...n), max: Math.max(...n) }];
   });
-  const tope = Math.max(1, ...filas.map((f) => f.max ?? 0));
+  const { lectura, releer } = useLoDeCadaComida(useFicha(), 'PROTEIN', rango);
+  const suyas = lectura.tipo === 'lista' ? lectura.valor : [];
+  const deEsa = (nombre: string) => suyas.find((x) => llano(x.meal) === llano(nombre))?.recorded ?? null;
+  const hayRegistro = filas.some((f) => deEsa(f.c.nombre)?.value != null);
+  const tope = Math.max(1, ...filas.flatMap((f) => [f.max ?? 0, deEsa(f.c.nombre)?.value ?? 0]));
   const total = rangoCortito(dia.rango.proteinG);
   return (
-    <Caja titulo="La proteína, comida por comida" bajada={`Lo que da cada una en ${suNombre ? `«${suNombre}»` : 'el plan de hoy'}, según la opción que elija.${total ? ` En el día, ${total}\u00a0g.` : ''}`}>
-      <ul className="be-nutri__proteina">
-        {filas.map(({ c, min, max }) => (
+    <Caja titulo="La proteína, comida por comida" bajada={`Lo que da cada una en ${suNombre ? `«${suNombre}»` : 'el plan de hoy'}, según la opción que elija.${total ? ` En el día, ${total}\u00a0g.` : ''}${hayRegistro ? ' La marca es lo que registró en promedio.' : ''}`}>
+      {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'lo que registró en cada comida')} reintentar={() => releer(true)} /> : null}
+      <ul className="be-nutri__filas">
+        {filas.map(({ c, min, max }) => {
+          const registro = deEsa(c.nombre);
+          return (
           <li key={c.clave}>
-            <span>{c.nombre}</span>
-            <i aria-hidden="true">{min === null || max === null ? null : <b style={conVariables({ '--de': min / tope, '--ancho': (max - min) / tope })} />}</i>
+            <span>
+              {c.nombre}
+              {registro?.value != null ? <small>{`registró ${numero(Math.round(registro.value))}\u00a0g en ${registro.days === 1 ? '1 día' : `${numero(registro.days)} días`}`}</small> : null}
+            </span>
+            <i aria-hidden="true">
+              {min === null || max === null ? null : <b style={conVariables({ '--de': min / tope, '--ancho': (max - min) / tope })} />}
+              {registro?.value != null ? <small style={conVariables({ '--x': `${(registro.value / tope) * 100}%` })} /> : null}
+            </i>
             <span>{min === null || max === null ? 'Sin dato' : Math.round(min) === Math.round(max) ? `${numero(Math.round(min))} g` : `${numero(Math.round(min))} a ${numero(Math.round(max))} g`}</span>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </Caja>
   );

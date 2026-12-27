@@ -8,7 +8,7 @@ import type { EstimacionDeLasOpcionesResponse } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 import { useFotosDeLasRecetasDelPlan, type RecetaDelPlanActivo } from '../../../../pro/advisees/nutrition/fotos-del-plan-activo';
-import { useObjetivoDeComidas, usePlanDeComidasDeHoy } from '../../../datos/comidas';
+import { useObjetivoDeComidas, usePlanDeComidasDeHoy, type ObjetivoDeComidas, type PlanConLoQueAporta, type ResumenDeVersionDelPlan } from '../../../datos/comidas';
 import { useLosPlanesDeComidas } from '../../../datos/revisiones';
 import { tramosDe, useElContraste, useSusComidas } from '../../../datos/seguimiento';
 import type { PorQueNo } from '../../../datos/usar-estante';
@@ -31,8 +31,13 @@ export interface ElPlan {
   readonly motivo: PorQueNo | null;
   /** `null`: no tiene un plan activo, o todavía no llegó. */
   readonly leido: ComidasLeidas | null;
+  /** Lo mismo, como lo da la API. */
+  readonly vigente: PlanConLoQueAporta | null;
+  readonly versiones: readonly ResumenDeVersionDelPlan[];
   /** `null`: no tiene, todavía no llegó, o no se pudo leer (`sinObjetivo`). */
   readonly objetivo: PorDia | null;
+  /** El objetivo entero. `null`: no tiene. `undefined`: no se sabe todavía. */
+  readonly suObjetivo: ObjetivoDeComidas | null | undefined;
   readonly sinObjetivo: PorQueNo | null;
   readonly fotoDe: (o: Pick<OpcionLeida, 'receta'>) => FotoDelPlato | null;
   /** La opción del plan de hoy que se llama así, en esa comida: de ahí salen su foto y su dibujo. */
@@ -40,6 +45,8 @@ export interface ElPlan {
   readonly releer: () => void;
   readonly releerElObjetivo: () => void;
 }
+
+const SIN_VERSIONES: readonly ResumenDeVersionDelPlan[] = [];
 
 export function useElPlan(): ElPlan {
   const { token, id, sesionPerdida } = useFicha();
@@ -59,6 +66,9 @@ export function useElPlan(): ElPlan {
     tipo: lectura.tipo,
     motivo: lectura.tipo === 'falla' ? lectura.motivo : null,
     leido,
+    vigente,
+    versiones: lectura.tipo === 'lista' ? lectura.valor.versiones : SIN_VERSIONES,
+    suObjetivo: loDelObjetivo.tipo === 'lista' ? loDelObjetivo.valor : undefined,
     objetivo: loDelObjetivo.tipo === 'lista' ? (loDelObjetivo.valor?.porDia ?? null) : null,
     sinObjetivo: loDelObjetivo.tipo === 'falla' ? loDelObjetivo.motivo : null,
     fotoDe: (o) => {

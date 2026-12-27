@@ -7,10 +7,10 @@
 import { useEffect, useState } from 'react';
 import { esFechaCivil } from '../../../../../lib/fecha-en-palabras';
 import { elPrimerDia } from '../general/mirada';
-import { EnLaAnterior } from '../en-la-anterior';
 import { useFicha } from '../usar-ficha';
 import { ComoViene, type LoArmado } from './como-viene';
 import { ElDiaAbierto } from './el-dia-abierto';
+import { ElPlanDeComidas } from './plan/el-plan';
 import { Registros } from './registros-vista';
 import { useElPlan, useMirando } from './usar-lo-de-nutricion';
 
@@ -29,7 +29,7 @@ export function Nutricion() {
   const dia = pedido && esFechaCivil(pedido) && pedido <= hoy && pedido >= elPrimerDia(hoy) ? pedido : null;
   return (
     <div className="be-general be-nutri">
-      {vista === 'plan' ? <EnLaAnterior area="nutricion" /> : vista === 'registros' ? <Registros mira={mira} plan={plan} /> : <ComoViene mira={mira} plan={plan} armado={armado} />}
+      {vista === 'plan' ? <ElPlanDeComidas plan={plan} /> : vista === 'registros' ? <Registros mira={mira} plan={plan} /> : <ComoViene mira={mira} plan={plan} armado={armado} />}
       {dia ? <ElDiaAbierto dia={dia} plan={plan} alIr={(otro) => mira.abrir(otro)} alCerrar={mira.cerrar} /> : null}
     </div>
   );

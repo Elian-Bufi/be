@@ -104,7 +104,7 @@
 
 /* ─── Lo de abajo ─── */
 
-.be .be-nutri :is(.be-nutri__elige, .be-nutri__lista, .be-nutri__proteina, .be-nutri__horas > ul) {
+.be .be-nutri :is(.be-nutri__elige, .be-nutri__lista, .be-nutri__filas, .be-nutri__horas > ul) {
   display: grid;
   gap: 0.625rem;
   margin: 0;
@@ -204,29 +204,29 @@
   transform: translateX(-50%);
 }
 
-.be-nutri__proteina > li {
+.be-nutri__filas > li {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) 5rem;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 4.75rem;
   align-items: center;
   gap: 0 0.75rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
 
-.be-nutri__proteina > li > span:last-child {
+.be-nutri__filas > li > span:last-child {
   font-variant-numeric: tabular-nums;
   text-align: end;
   white-space: nowrap;
 }
 
-.be-nutri__proteina i {
+.be-nutri__filas i {
   position: relative;
   height: 0.5rem;
   border-radius: 999px;
   background: var(--be-hueco);
 }
 
-.be-nutri__proteina i > b {
+.be-nutri__filas i > b {
   position: absolute;
   left: calc(var(--de) * 100%);
   width: max(0.5rem, calc(var(--ancho) * 100%));
@@ -234,6 +234,36 @@
   border-radius: 999px;
   background: var(--be-nutricion);
   transform: translateX(min(0px, calc((1 - var(--de)) * 100% - 0.5rem)));
+}
+
+.be-nutri__filas > li > span > small,
+.be-nutri__horas li > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-nutri__horas li > small {
+  grid-column: 1 / span 2;
+  grid-row: 2;
+}
+
+.be-nutri__horas li > svg {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+.be-nutri__filas i > small {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: var(--x);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--texto);
+  box-shadow: 0 0 0 2px var(--fondo);
 }
 
 /* ─── El calendario ─── */

@@ -200,6 +200,29 @@ function LasDos({ a, b, ...resto }: { token: string; sesionPerdida: SesionPerdid
   return <DosDias {...resto} a={a} b={b} />;
 }
 
+/** Dos planes o plantillas ya leídos, con un día de cada uno. */
+export function DosLecturas({ a, b, ...resto }: { token: string; sesionPerdida: SesionPerdida; a: LoLeido; b: LoLeido; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {
+  const [diaA, setDiaA] = useState<string | null>(null);
+  const [diaB, setDiaB] = useState<string | null>(null);
+  const [ladoA, ladoB] = [elLado(a, diaA, setDiaA), elLado(b, diaB, setDiaB)];
+  return (
+    <>
+      <div className="be-plan__cuales">
+        {[ladoA, ladoB].map((l, i) => (l.tipo === 'lista' ? <QueDia key={i} lado={l} /> : null))}
+      </div>
+      <LasDos {...resto} a={ladoA} b={ladoB} />
+    </>
+  );
+}
+interface LoLeido {
+  readonly nombre: string;
+  readonly leida: ComidasLeidas;
+}
+function elLado({ nombre, leida }: LoLeido, elegido: string | null, elegirDia: (clave: string) => void): UnLado {
+  const dia = leida.dias.find((d) => d.clave === elegido) ?? diaDeLaTapa(leida);
+  return dia && dia.comidas.length > 0 ? { tipo: 'lista', nombre, leida, dia, elegirDia } : { tipo: 'sin-nada', nombre, texto: `${nombre}: todavía no tiene comidas.` };
+}
+
 const nombreDe = (n: Nutriente): string => MACROS.find((m) => m.nutriente === n)?.nombre ?? 'Calorías';
 
 function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { token: string; sesionPerdida: SesionPerdida; a: LadoListo; b: LadoListo; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {

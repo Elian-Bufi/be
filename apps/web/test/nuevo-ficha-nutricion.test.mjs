@@ -222,6 +222,8 @@ describe('las cuentas de lo que registró', () => {
     const horas = r.aQueHora(DIAS, [contexto], 'America/Argentina/Buenos_Aires', 10);
     assert.deepEqual(horas.map((h) => h.comida), ['Desayuno']);
     assert.deepEqual(horas[0].puntos.map((p) => p.minutos).sort((a, b) => a - b), [510, 540]);
+    assert.equal(horas[0].conSesion, null, 'sin saber qué días entrenó no se dice nada');
+    assert.deepEqual(r.aQueHora(DIAS, [contexto], 'America/Argentina/Buenos_Aires', 10, new Set(['2026-12-25']))[0].conSesion, { registros: 1, mediana: 540 });
     assert.deepEqual(r.entreQueHoras(horas), { de: 420, a: 1320 });
     assert.deepEqual(r.entreQueHoras([{ comida: 'x', puntos: [{ minutos: 30 }, { minutos: 1430 }] }]), { de: 0, a: 1440 });
   });

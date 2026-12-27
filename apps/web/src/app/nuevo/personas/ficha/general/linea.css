@@ -289,11 +289,6 @@
   line-height: 1.375rem;
 }
 
-.be-el-dia section > ul > li > svg {
-  margin-top: 0.125rem;
-  color: var(--tono);
-}
-
 .be-el-dia section > ul > li > b {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

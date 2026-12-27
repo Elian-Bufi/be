@@ -5,7 +5,7 @@
  * - **Un día sin registros no es un cero.** Un subtotal tampoco entra en la media: se dice que falta.
  * - **Hoy no cuenta** en ninguna media: sigue en curso.
  */
-import { diasEntreFechas, fechasDelRango, numero, type PuntoAnalitico, type ResultadoDeProyeccionNutricional, type VigenciaDePlan } from '@be/domain';
+import { diaDeLaSemanaCivil, diasEntreFechas, fechasDelRango, numero, type PuntoAnalitico, type ResultadoDeProyeccionNutricional, type VigenciaDePlan } from '@be/domain';
 import { saberDelDia } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { mediasDeLasSemanas, MINIMO_DE_DIAS_PARA_LA_MEDIA } from '../../../../pro/advisees/graficos/nutricion/por-semana';
 import { MACROS, type DeNutricion, type Macro, type Rango } from './mirada';
@@ -95,6 +95,15 @@ export function resumenDe(lo: LoComido, { desde, hasta }: Rango, hoy: string): R
     conRegistro: suyos.length,
     dias: pasaron === 0 || lo.planes.length === 0 ? pasaron : fechasDelRango(desde, hasta).filter((dia) => dia < hoy && (conPlan(dia) || lo.porDia.has(dia))).length,
   };
+}
+
+/** La media de cada día de la semana, de lunes a domingo, con los días que la sostienen. Como en la otra: sin subtotales y sin hoy. */
+export function mediaDeCadaDia(lo: LoComido, { desde, hasta }: Rango, hoy: string): { readonly media: number | null; readonly dias: number }[] {
+  const enteros = lo.puntos.filter((p) => p.date >= desde && p.date <= hasta && p.date < hoy && estadoDelDia(p) === 'entero');
+  return Array.from({ length: 7 }, (_, i) => {
+    const suyos = enteros.filter((p) => diaDeLaSemanaCivil(p.date) === i);
+    return { media: suyos.length === 0 ? null : suyos.reduce((t, p) => t + (p.value ?? 0), 0) / suyos.length, dias: suyos.length };
+  });
 }
 
 export const valorDe = (medida: Medida, v: number): string => (medida === 'kcal' ? numero(Math.round(v)) : numero(v, v < 100 ? 1 : 0));

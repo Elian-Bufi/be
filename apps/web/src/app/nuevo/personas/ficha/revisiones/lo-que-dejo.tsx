@@ -7,7 +7,6 @@
 import type { EtapasDeLaRevision } from '@be/domain';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
-import { textoDeLosContadores, type CambiosFrenteALaVigente } from '../../../../pro/advisees/comparar-versiones';
 import { useDosVersiones, type DeQuien } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
@@ -15,7 +14,7 @@ import { hrefDeFicha } from '../rutas';
 import { paraCompararLasEtapas, paraSeguirElBorrador } from './caminos';
 import { Ir } from './comunes';
 import type { AreaConRevision, VersionDelObjetivo, VersionDelPlan } from './lectura';
-import { loQueCambio } from './que-cambio';
+import { contados, loQueCambio } from './que-cambio';
 import { elDiaCorto } from './tiempo';
 
 /** De entrada, los primeros: un plan rehecho tiene decenas de renglones. */
@@ -102,12 +101,6 @@ export function ElPlanQueDejo({ quien, area, plan, planes, hoy, etapas = null }:
 }
 
 /** «2 modificados · 1 agregado»: lo que está en cero no se nombra. */
-const contados = (c: CambiosFrenteALaVigente): string =>
-  textoDeLosContadores(c)
-    .split(' · ')
-    .filter((x) => !x.startsWith('0 '))
-    .join(' · ');
-
 function QueCambio({ quien, area, antes, despues }: { quien: DeQuien; area: AreaConRevision; antes: VersionDelPlan; despues: VersionDelPlan }): ReactNode {
   const [todos, setTodos] = useState(false);
   const { lectura, releer } = useDosVersiones(quien, area, useMemo(() => ({ antes: antes.planId, despues: despues.planId }), [antes.planId, despues.planId]));
