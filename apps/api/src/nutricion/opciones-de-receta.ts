@@ -135,7 +135,7 @@ export async function conOpcionesDeReceta(tx: Tx, profesionalId: string, entrada
   return resuelto;
 }
 
-/** Rechaza las opciones de receta donde no se admiten (plantillas TPN y comidas habituales HAN): no se descartan en silencio. */
+/** Rechaza las opciones de receta donde no se admiten (comidas habituales HAN): no se descartan en silencio. */
 export function opcionesDeRecetaNoAdmitidas(opciones: readonly { readonly options: readonly { readonly recipeVersionId?: string }[]; readonly ruta: string }[]): ValidationIssue[] {
   return opciones.flatMap((m) => m.options.flatMap((o, k) => (o.recipeVersionId !== undefined ? [{ code: 'RECIPE_OPTION_NOT_ALLOWED', path: `${m.ruta}.options[${k}].recipeVersionId` }] : [])));
 }

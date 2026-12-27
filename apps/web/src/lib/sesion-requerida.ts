@@ -15,6 +15,7 @@
 import { CODIGOS_DE_SESION_NO_VALIDA } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
+import { siLaTerminaron } from './al-salir-de-la-sesion';
 import type { Resultado } from './api';
 import { retornoDeLaPagina } from './copy';
 import { useSesion } from './sesion';
@@ -40,6 +41,8 @@ export function useSesionPerdida(volver: string) {
   const sesionPerdida = useCallback(
     (r: Resultado<unknown>) => {
       if (!r.ok && r.tipo === 'API' && CODIGOS_DE_SESION_NO_VALIDA.has(r.codigo)) {
+        // Vencida, lo escrito sin guardar se ofrece al volver a entrar; terminada desde otro lado, no queda.
+        siLaTerminaron(r.codigo);
         salir(`/login?volver=${volverA()}&aviso=${r.codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida'}`);
         return true;
       }

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Headers, Param, Post, Put, Query, Req, Res, UseGuards, UseInterceptors } from '@nestjs/common';
 import { SinTipoDeSerieInterceptor } from '../http/sin-tipo-de-serie.interceptor';
+import { SinSeriesPorTiempoInterceptor } from '../http/sin-series-por-tiempo.interceptor';
 import { SinBloquesDeLaSesionInterceptor } from '../http/sin-bloques-de-la-sesion.interceptor';
 import { HEADER_IDEMPOTENCY_KEY, type HistoriaAnteriorResponse, type MiHistoriaAnteriorResponse } from '@be/domain';
 import type { Response } from 'express';
@@ -26,7 +27,7 @@ const DEL_TRAMO = new Set(['periodStart', 'periodEnd']);
 @Controller()
 @UseGuards(SesionGuard)
 // DL-178: el tipo de cada serie sale explícito solo para el cliente que declara `training-set-kinds-1`.
-@UseInterceptors(SinTipoDeSerieInterceptor, SinBloquesDeLaSesionInterceptor)
+@UseInterceptors(SinTipoDeSerieInterceptor, SinBloquesDeLaSesionInterceptor, SinSeriesPorTiempoInterceptor)
 export class HistoriaAnteriorController {
   constructor(
     private readonly historia: HistoriaAnteriorService,

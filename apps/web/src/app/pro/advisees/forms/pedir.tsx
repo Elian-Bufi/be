@@ -51,12 +51,40 @@
  * Pedir no amplía tu acceso.», la línea de lo que le llega a la persona y, si el mismo formulario tiene un pedido sin
  * responder, el aviso (se puede enviar igual). La cuenta y los textos, en `partes-del-pedido.ts`.
  *
+ * **DL-260 (Dirección, 2026-12-26):** «Cómo comés hoy» ya no viene entero. «Cuánto pedirle ahora» ofrece «Para empezar» (18
+ * preguntas), «Para afinar» (17) y «Todas»; la primera vez viene «Para empezar» y, si ya se le pidió, «Para afinar». Cambia
+ * solo qué viene marcado (`primer-pedido.ts` del dominio): después se suma o se saca cualquier pregunta, como siempre.
+ *
  * WP-FORMULARIOS-RONDA-2, ronda 2.1 (DL-165 D-15 nueva; D-22): los hábitos son un formulario aparte, «Tus hábitos». Al
  * elegir uno de área que no los trae, el cajón ofrece **«Sumar «Tus hábitos»»**, marcado o no según lo que este profesional
  * ya ve de la persona (API-HBT-07; `sumar-habitos.ts`). Con la casilla marcada se envían las dos solicitudes en un paso:
  * primero la de área y después la de hábitos, cada una con su clave. Si una falla, se dice cuál.
  */
-import { ALCANCES, COPY, COPY_FORMULARIOS as F, COPY_FORMULARIOS_V2 as V, COPY_HABITOS, COPY_SOLICITUDES as C, COPY_VINCULO, descripcionDeLaPlantilla, ETIQUETA_DE_ALCANCE, todasLasPaginas, type Alcance, type Plantilla, type SolicitudDeFormulario, type VersionDePlantillaV2 } from '@be/domain';
+import {
+  ALCANCES,
+  COPY,
+  COPY_FORMULARIOS as F,
+  COPY_FORMULARIOS_V2 as V,
+  COPY_HABITOS,
+  COPY_PRIMER_PEDIDO as PP,
+  COPY_SOLICITUDES as C,
+  COPY_VINCULO,
+  cuentaDelPedido,
+  descripcionDeLaPlantilla,
+  ETIQUETA_DE_ALCANCE,
+  parteMarcada,
+  PARTES_DEL_PEDIDO,
+  parteSugerida,
+  pedidoQueYaEmpezo,
+  preguntasDeLaParte,
+  sePideEnDosPartes,
+  todasLasPaginas,
+  type Alcance,
+  type ParteDelPedido,
+  type Plantilla,
+  type SolicitudDeFormulario,
+  type VersionDePlantillaV2,
+} from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -183,13 +211,17 @@ export function PedidoDeInformacion({
   // ED-40: lo ya pedido a la persona, cada vez que se abre el cajón, para avisar si el mismo formulario sigue sin
   // respuesta. Si no se puede leer, no se avisa nada: la lista de «Solicitudes» sigue a la vista por detrás.
   const [enviadas, setEnviadas] = useState<readonly SolicitudDeFormulario[] | null>(null);
+  /** La misma lectura, para esperarla al elegir un formulario (DL-260). Va antes del efecto que lo precarga. */
+  const leyendoLasEnviadas = useRef<Promise<readonly SolicitudDeFormulario[] | null>>(Promise.resolve(null));
   useEffect(() => {
     if (!abierto) return;
     let vigente = true;
-    void (async () => {
+    leyendoLasEnviadas.current = (async () => {
       const r = await todasLasPaginas((f) => api.listarSolicitudesDeFormulario(token, asesoradoId, f));
-      if (!vigente || sesionPerdida(r)) return;
-      setEnviadas(r.ok ? r.datos.data : null);
+      if (!vigente || sesionPerdida(r)) return null;
+      const datos = r.ok ? r.datos.data : null;
+      setEnviadas(datos);
+      return datos;
     })();
     return () => {
       vigente = false;
@@ -199,6 +231,15 @@ export function PedidoDeInformacion({
   const [partesAbiertas, setPartesAbiertas] = useState<ReadonlySet<string>>(() => new Set());
   // ED-40: el buscador de preguntas. Mientras busca, se ven solo las que coinciden, con sus partes abiertas.
   const [busqueda, setBusqueda] = useState('');
+
+  /** FR-02 · pone el «para qué» que sugiere el formulario (y su parte, DL-260), salvo que el profesional haya escrito uno. */
+  const sugerirElParaQue = useCallback((clave: string, parte?: ParteDelPedido) => {
+    const paraQue = propositoAlElegir(propositoActual.current, sugerencia.current, clave, parte);
+    sugerencia.current = paraQue.sugerido;
+    propositoActual.current = paraQue.proposito;
+    setProposito(paraQue.proposito);
+    if (paraQue.proposito.trim()) setFaltas((f) => ({ ...f, proposito: undefined }));
+  }, []);
 
   /** Elige un formulario y lee su versión. Si se elige otro antes de que llegue, la respuesta vieja no pisa a la nueva. */
   const lecturaEnCurso = useRef(0);
@@ -213,25 +254,27 @@ export function PedidoDeInformacion({
       // Otro formulario: la casilla de «Tus hábitos» vuelve a lo que sugiere el dominio.
       setSumarElegido(null);
       // FR-02 · el «para qué» que sugiere el formulario, si el profesional no escribió uno: no es algo que él escribió.
-      const paraQue = propositoAlElegir(propositoActual.current, sugerencia.current, p.key);
-      sugerencia.current = paraQue.sugerido;
-      setProposito(paraQue.proposito);
-      setFaltas((f) => ({ ...f, formulario: undefined, preguntas: undefined, area: undefined, proposito: paraQue.proposito.trim() ? undefined : f.proposito }));
+      sugerirElParaQue(p.key);
+      setFaltas((f) => ({ ...f, formulario: undefined, preguntas: undefined, area: undefined }));
       // API-FRI-01 sirve cualquier versión en formato V2; FRM-02 responde 404 para las que usan tipos nuevos (DL-164 D-5).
-      const v = await api.consultarDefinicionDePlantilla(token, p.templateId, p.latestVersionId);
+      // DL-260: lo ya pedido decide qué parte viene elegida. Si no se pudo leer, es como la primera vez.
+      const [v, previas] = await Promise.all([api.consultarDefinicionDePlantilla(token, p.templateId, p.latestVersionId), leyendoLasEnviadas.current]);
       if (esta !== lecturaEnCurso.current || sesionPerdida(v)) return;
       if (!v.ok) return setLectura({ tipo: 'fallo' });
+      const parte = parteSugerida(p.key, v.datos.data.sections, (previas ?? []).filter((s) => s.templateId === p.templateId));
+      sugerirElParaQue(p.key, parte);
       setLectura({ tipo: 'lista', version: v.datos.data });
       // F-05: vienen todas marcadas y, requeridas, las que la plantilla sugiere. El profesional cambia lo que necesita.
       // Igual desde «Más» que llegando desde un área: desde Nutrición (FR-02) y, desde DL-165 D-29, desde Entrenamiento,
       // que antes precargaba solo las seis de DL-100. Lo que precarga el área es el formulario, el «para qué» y el área.
-      const marcado = marcadoPorOmision(v.datos.data.sections);
+      // DL-260: «Cómo comés hoy» viene en dos partes; los demás formularios, enteros.
+      const marcado = marcadoPorOmision(v.datos.data.sections, preguntasDeLaParte(p.key, v.datos.data.sections, parte));
       setPartesAbiertas(new Set());
       setPedidas(marcado.pedidas);
       setRequeridas(marcado.requeridas);
       if (precarga && precargaDelOrigen) setArea(precargaDelOrigen.area);
     },
-    [token, sesionPerdida, intento, precargaDelOrigen],
+    [token, sesionPerdida, intento, precargaDelOrigen, sugerirElParaQue],
   );
 
   // Al llegar desde un área, abrir una sola vez su formulario con la precarga.
@@ -377,8 +420,17 @@ export function PedidoDeInformacion({
   const primeraPregunta = preguntas[0]?.fieldCode ?? null;
   // ED-40: lo que hay que saber antes de enviar, fijo junto al botón; y el pedido pendiente del mismo formulario.
   const obligatoriasElegidas = elegidas.filter((c) => requeridas.includes(c)).length;
-  const resumen = version ? resumenDelPedido(elegidas.length, obligatoriasElegidas, areaDelPedido ? ETIQUETA_DE_ALCANCE[areaDelPedido] : null) : null;
-  const leLlega = version ? loQueLeLlega(persona, version.name, elegidas.length, version.sections.filter((s) => s.fields.some((c) => pedidas.includes(c.fieldCode))).length) : null;
+  // DL-260: lo que ve siempre y lo que aparece según lo que responda se cuentan aparte, para no decir más de lo que es.
+  const cuenta = version ? cuentaDelPedido(version.sections, pedidas) : null;
+  const resumen = cuenta ? resumenDelPedido(cuenta.fijas, obligatoriasElegidas, areaDelPedido ? ETIQUETA_DE_ALCANCE[areaDelPedido] : null, cuenta.segunResponda) : null;
+  const leLlega =
+    version && cuenta
+      ? loQueLeLlega(persona, version.name, cuenta.fijas, version.sections.filter((s) => s.fields.some((c) => pedidas.includes(c.fieldCode))).length, cuenta.segunResponda)
+      : null;
+  // DL-260: las dos partes de «Cómo comés hoy», cuál está marcada y si «Para empezar» ya se le pidió.
+  const enDosPartes = version !== null && elegido !== null && sePideEnDosPartes(elegido.key);
+  const marcada = enDosPartes ? parteMarcada(elegido.key, version.sections, pedidas) : null;
+  const yaEmpezo = enDosPartes && enviadas ? pedidoQueYaEmpezo(elegido.key, version.sections, enviadas.filter((s) => s.templateId === elegido.templateId)) : null;
   const pendiente = elegido && enviadas ? pedidoPendiente(enviadas, elegido.templateId) : null;
   const variasPartes = (version?.sections.length ?? 0) > 1;
   const coinciden = version ? preguntasQueCoinciden(version.sections, busqueda) : null;
@@ -521,11 +573,13 @@ export function PedidoDeInformacion({
             {version ? (
               <p className="nota">
                 <span data-elegidas aria-live="polite">
-                  {C.elegidas(elegidas.length, preguntas.length)} {/* DL-165 D-7: las obligatorias, contadas a la vista. */}
+                  {/* DL-260: en dos partes, la cuenta está en cada parte y en el resumen junto al botón. */}
+                  {enDosPartes ? null : `${C.elegidas(elegidas.length, preguntas.length)} `}
+                  {/* DL-165 D-7: las obligatorias, contadas a la vista. */}
                   <strong data-obligatorias>{C.obligatoriasElegidas(elegidas.filter((c) => requeridas.includes(c)).length)}</strong>
                 </span>
                 {/* Vengan de un área o de «Más», vienen todas (DL-165 D-29: también desde Entrenamiento). */}
-                {` ${C.vienenTodasElegidas}`}
+                {enDosPartes ? null : ` ${C.vienenTodasElegidas}`}
               </p>
             ) : null}
           </div>
@@ -539,6 +593,42 @@ export function PedidoDeInformacion({
           {lectura?.tipo === 'fallo' && elegido ? <ErrorConReintento mensaje={C.preguntasNoCargaron} onReintentar={() => void elegir(elegido, conPrecarga)} /> : null}
           {version ? (
             <>
+              {/* DL-260: cuánto pedirle ahora. Cambiar de parte cambia qué viene marcado; después se suma o se saca igual. */}
+              {enDosPartes ? (
+                <fieldset className="segmentos cuanto-pedir" aria-describedby={`${id}-cuanto-pedir`} data-parte-marcada={marcada ?? 'a-mano'}>
+                  <legend>{PP.titulo}</legend>
+                  <div className="segmentos__fila">
+                    {PARTES_DEL_PEDIDO.map((parte) => {
+                      const deLaParte = preguntasDeLaParte(elegido.key, version.sections, parte);
+                      return (
+                        <label key={parte} className="segmento">
+                          <input
+                            type="radio"
+                            name={`${id}-cuanto-pedir`}
+                            value={parte}
+                            checked={marcada === parte}
+                            disabled={enviando}
+                            onChange={() => {
+                              const marcado = marcadoPorOmision(version.sections, deLaParte);
+                              editar(() => {
+                                setPedidas(marcado.pedidas);
+                                setRequeridas(marcado.requeridas);
+                              }, 'preguntas');
+                              sugerirElParaQue(elegido.key, parte);
+                            }}
+                          />
+                          {PP.nombre[parte]}
+                          <span className="segmento__cuenta">{cuentaDelPedido(version.sections, deLaParte).fijas}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="nota" id={`${id}-cuanto-pedir`} aria-live="polite">
+                    {marcada ? PP.queTrae[marcada] : PP.aMano}
+                    {yaEmpezo ? ` ${PP.yaEmpezo(diaSinElAnioEnCurso(yaEmpezo.createdAt))}` : ''}
+                  </p>
+                </fieldset>
+              ) : null}
               {/* DL-164 D-5: la APK instalada no ve una versión con tipos nuevos; mientras la persona no actualice, se carga con ella. */}
               {version.usesNewTypes ? (
                 <p className="pedido__aviso" data-app-nueva>

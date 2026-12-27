@@ -53,6 +53,13 @@ export const CAPACIDAD_TEXTOS_VIGENTES = 'pending-steps-texts-1';
 export const CAPACIDAD_TIPOS_DE_SERIE = 'training-set-kinds-1';
 
 /**
+ * DL-263 · el cliente sabe leer una serie por tiempo: `repetitions: { seconds }`. A quien no la declara (la APK 0.44, que valida
+ * las repeticiones con una unión estricta y rechazaría el plan entero), `SinSeriesPorTiempoInterceptor` le manda esa serie sin
+ * repeticiones fijadas y con el tiempo en su nota, que esa app ya muestra. Nada se retiene. La declaran el website y la app nueva.
+ */
+export const CAPACIDAD_SERIES_POR_TIEMPO = 'training-timed-sets-1';
+
+/**
  * DL-181 (WP-ENTRENAMIENTO-PLANIFICACION, ENP-D06) · el cliente sabe mostrar los bloques de la sesión: lee `exerciseGroups`
  * de cada sesión y `exerciseGroupId` de cada ejercicio y agrupa los ejercicios bajo su bloque. Solo a quien la declara le
  * salen las dos claves; a quien no, `SinBloquesDeLaSesionInterceptor` se las saca en el borde (su esquema estricto las
@@ -152,11 +159,19 @@ export const CAPACIDAD_RENOVACION_DE_SESION = 'session-renewal-1';
  */
 export const CAPACIDAD_INFORME_DE_REVISION = 'review-report-1';
 
+/**
+ * DL-258 · el cliente sabe mostrar de qué receta nació una opción de una plantilla de comidas: a quien la declara, API-TPN-01 y
+ * 03 a 05 le suman `recipes`. A quien no (valida la plantilla con un esquema estricto que no conoce el campo), le llegan los
+ * mismos alimentos de la porción, sin el nombre de la receta. La declara el website, que se despliega con la API.
+ */
+export const CAPACIDAD_RECETAS_EN_PLANTILLAS = 'plan-template-recipes-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
   CAPACIDAD_TEXTOS_VIGENTES,
   CAPACIDAD_TIPOS_DE_SERIE,
+  CAPACIDAD_SERIES_POR_TIEMPO,
   CAPACIDAD_BLOQUES_DE_LA_SESION,
   CAPACIDAD_NOTACION_DEL_ESFUERZO,
   CAPACIDAD_SEMANA_DE_LA_FASE,
@@ -169,6 +184,7 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_INFORME_DE_REVISION,
   CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
+  CAPACIDAD_RECETAS_EN_PLANTILLAS,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

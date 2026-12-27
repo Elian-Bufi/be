@@ -1,0 +1,68 @@
+/* Estimar una comida que escribió con sus palabras. */
+.be-estimar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-estimar > blockquote {
+  margin: 0;
+  padding: 0.875rem;
+  border-radius: var(--be-radio);
+  background: var(--be-hueco);
+}
+
+.be-estimar small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-estimar__van {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-estimar__van > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--borde);
+}
+
+.be-estimar__van > li > span {
+  grid-column: 1 / -1;
+}
+
+.be-estimar__van .be-campo {
+  max-width: 10rem;
+  margin: 0;
+}
+
+.be-estimar__suma {
+  margin: 0;
+}
+
+.be-estimar__suma > b {
+  font-weight: 500;
+}
+
+.be-estimar__a-mano {
+  justify-self: start;
+}
+
+@media (min-width: 40rem) {
+  .be-estimar__van > li {
+    grid-template-columns: minmax(0, 1fr) 8rem auto;
+  }
+
+  .be-estimar__van > li > span {
+    grid-column: auto;
+    align-self: center;
+  }
+}

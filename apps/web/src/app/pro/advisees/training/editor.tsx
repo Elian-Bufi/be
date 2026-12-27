@@ -398,7 +398,7 @@ const PROBLEMA: Readonly<Record<string, string>> = {
   // Lo que el editor ve solo, antes de guardar.
   [N.faltaElNombre]: 'falta el nombre',
   [N.faltaElObjetivo]: 'falta el objetivo de intensidad, o no se entiende lo escrito',
-  [N.repeticionesIlegibles]: 'las repeticiones no se entienden: van un número o un rango, como 8-12',
+  [N.repeticionesIlegibles]: 'las repeticiones no se entienden: va un número, un rango como 8-12 o un tiempo como 40 s',
   [N.cargaIlegible]: 'la carga sugerida no se entiende',
   [N.rirIlegible]: 'el RIR no se entiende',
   [N.descansoIlegible]: 'el descanso no se entiende: va como 02:30, o en segundos',

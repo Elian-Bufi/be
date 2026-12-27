@@ -507,6 +507,40 @@ test('las series se reparten por repeticiones una sola vez, con el punto medio d
   assert.ok(filas.every((f) => f.b === 0));
 });
 
+// ─── Series por tiempo (DL-263) ────────────────────────────────────────────────────────────────
+
+const por = (seconds, mas = {}) => ({ repetitions: { seconds }, ...mas });
+
+test('una serie por tiempo dice cuánto dura, y no que le faltan las repeticiones', () => {
+  assert.deepEqual(dicho(ej('plancha', veces(3, por(40)))), ['3 × 40 s', null]);
+  assert.deepEqual(dicho(ej('plancha', veces(3, por(40)), { repetitionBasis: 'PER_SIDE' })), ['3 × 40 s por lado', null]);
+  assert.deepEqual(dicho(ej('plancha', [por(60), por(40), por(40)])), ['3 series', '1 min/40 s/40 s']);
+  assert.deepEqual(dicho(ej('plancha', [por(40), de(8, 12)])), ['2 series', 'cada serie, distinta']);
+  const [e] = leerUna([ej('plancha', [por(40)])]).ejercicios;
+  assert.deepEqual([e.series[0].repeticiones, e.series[0].tiempo, L.segundosDeLaSerie(e.series[0])], [null, 40, 40]);
+});
+
+test('en la planilla la columna se llama como lo que lleva, y en la sesión el tiempo suma lo que dura', () => {
+  const plancha = ej('plancha', [por(90), por(150)], { restSeconds: 60 });
+  const titulo = (s) => { const [c] = L.columnasDe(s); return [c.clave, c.titulo, c.corto]; };
+  const sola = leerUna([plancha]);
+  assert.deepEqual(titulo(sola), ['repeticiones', 'Tiempo', null]);
+  assert.deepEqual(titulo(leerUna([plancha, BANCA])), ['repeticiones', 'Reps o tiempo', 'Cuánto']);
+  assert.deepEqual(titulo(leerUna([BANCA])), ['repeticiones', 'Repeticiones', 'Reps']);
+  assert.deepEqual(L.filasDeSeries(sola.ejercicios[0]).map((f) => deCorrido(f.repeticiones)), ['1:30 min', '2:30 min']);
+  // Las aproximaciones van juntas: los minutos y los segundos de un tiempo no se separan.
+  const antes = leerUna([ej('plancha', [por(90, { setKind: 'WARM_UP' }), por(150, { setKind: 'WARM_UP' })])]);
+  assert.equal(deCorrido(L.filasDeSeries(antes.ejercicios[0])[0].repeticiones), '1:30 min y 2:30 min');
+  assert.equal(sola.duracion.seriesSinRepeticiones, 0);
+  assert.equal(L.enSuTiempo(sola).segundos, 90 + 60 + 150 + 60);
+});
+
+test('al comparar, las series por tiempo se cuentan aparte de las que no dicen nada', () => {
+  const semana = plantilla(fase('Base', [sesion('A', [ej('plancha', [por(40), por(40), { repetitions: null }]), ej('banca', [de(5)])])])).semanas[0];
+  const nada = plantilla(fase('Base', [])).semanas[0];
+  assert.deepEqual(C.seriesPorRepeticiones(semana, nada).map((f) => [f.nombre, f.a]), [['Hasta 5', 1], ['Por tiempo', 2], ['Sin repeticiones', 1]]);
+});
+
 test('las series por movimiento salen del catálogo; lo que no está clasificado va en «Otros»', () => {
   const semana = plantilla(fase('Base', [sesion('A', [BANCA, ej('sentadilla', veces(4, de(8))), ej('perro', veces(2, de(8)))])])).semanas[0];
   const filas = C.seriesPorMovimiento(semana, semana, new Map([['banca', 'PUSH'], ['sentadilla', 'SQUAT']]));
@@ -866,7 +900,7 @@ test('con la pregunta a la vista, insistir no pierde nada: solo cierra «Cerrar 
   const pedirCerrar = /const pedirCerrar = \(\) => \{([\s\S]*?)\n  \};/.exec(ventana)[1];
   assert.match(pedirCerrar, /if \(preguntando\) return seguirAca\(\);\s*if \(sinGuardar !== null\) return setPregunta\(true\);\s*alCerrar\(\);/, 'en ese orden');
   // Las salidas por descuido pasan todas por ahí: Escape, afuera, «atrás» y la cruz, que mientras pregunta se apaga.
-  assert.match(ventana, /onCancel=\{\(e\) => \{\s*e\.preventDefault\(\);\s*pedirCerrar\(\);/);
+  assert.match(ventana, /onCancel=\{\(e\) => \{\s*(?:\/\/.*\s*)?if \(e\.target !== e\.currentTarget\) return;\s*e\.preventDefault\(\);\s*pedirCerrar\(\);/);
   assert.match(ventana, /useTocarAfuera\(pedirCerrar, /);
   assert.match(ventana, /useAtras\(enLaDireccion \? null : pedirCerrar\)/);
   assert.match(ventana, /deUnToque\(pedirCerrar\)\} disabled=\{enviando \|\| preguntando\}/);

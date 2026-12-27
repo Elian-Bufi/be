@@ -363,9 +363,10 @@ describe('DL-240 · la instantánea de los gráficos', () => {
     const r = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(201)).body.data;
     const leida = InformeParaLasSalidasResponseSchema.parse((await pro.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data;
     expect(leida.chartData).toEqual({ dataAsOf: PERIODO.end, charts: [grafico(clave)] });
-    // La persona no la recibe: su app dibuja los suyos.
-    const deLaPersona = (await conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body.data;
-    expect('chartData' in deLaPersona).toBe(false);
+    // DL-253: la persona recibe la misma, para ver en su app los gráficos que miró su profesional. La figura, no.
+    const deLaPersona = InformeParaLasSalidasResponseSchema.parse((await conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body).data;
+    expect(deLaPersona.chartData).toEqual(leida.chartData);
+    expect('figure' in deLaPersona).toBe(false);
     // Corregir sin instantánea conserva la de la versión anterior para los mismos gráficos.
     const v2 = InformeParaLasSalidasResponseSchema.parse(
       (await pro.post(`/api/v1/reviews/${r.reviewId}/report/versions`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 1, reason: 'Corrijo el título.', report: { findings: [{ ...alineados(), title: 'Otro título' }] } }).expect(201)).body,

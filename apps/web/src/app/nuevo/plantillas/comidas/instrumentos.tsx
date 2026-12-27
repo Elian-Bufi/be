@@ -146,7 +146,7 @@ export function DibujoDelPlato({ opcion, foto = null, grande = false }: { opcion
       ))}
     </span>
   );
-  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : undefined} siFalta={dibujos} /> : dibujos;
+  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : 'be-plato__foto'} siFalta={dibujos} /> : dibujos;
 }
 
 // ─── El día que se arma ───────────────────────────────────────────────────────────────────────
@@ -156,9 +156,9 @@ const ALTO_DEL_ROTULO = 2.75;
 
 /**
  * Los días posibles de una plantilla y, encima, el que se está armando. De un solo nutriente se marca además el promedio;
- * con los tres juntos, cada uno va en su color y con su rótulo.
+ * con los tres juntos, cada uno va en su color y con su rótulo. Con el `objetivo` de una persona, la marca es esa y no el promedio.
  */
-export function DibujoDelDia({ dia, mira, elegidas }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas }) {
+export function DibujoDelDia({ dia, mira, elegidas, objetivo = null }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; objetivo?: Readonly<Record<Nutriente, number | null>> | null }) {
   const [ref, { rem, ventana }] = useMedida<HTMLDivElement>();
   const elegido = useMemo(() => loElegido(dia, elegidas), [dia, elegidas]);
   const lineas = useMemo(() => {
@@ -172,9 +172,11 @@ export function DibujoDelDia({ dia, mira, elegidas }: { dia: DiaLeido; mira: Que
   if (lineas.length === 0) return null;
   // Lo que ocupa: entero en una pantalla de notebook, con las comidas abajo; ni mínimo ni gigante en las demás.
   const alto = Math.round(Math.min(17 * rem, Math.max(11 * rem, ventana * 0.34)));
-  const tope = Math.max(1, ...lineas.map((l) => ultimo(l.camino.mas))) * 1.04;
   const comidas = dia.comidas.length;
   const una = lineas.length === 1 ? lineas[0] : null;
+  const suObjetivo = una ? (objetivo?.[una.n] ?? null) : null;
+  const marca = una ? (suObjetivo === null ? { en: ultimo(una.camino.promedio), dice: `el promedio, ${enEnteros(dia.promedio[una.n])}` } : { en: suObjetivo, dice: `objetivo ${enEnteros(String(suObjetivo))}` }) : null;
+  const tope = Math.max(1, marca?.en ?? 0, ...lineas.map((l) => ultimo(l.camino.mas))) * 1.04;
   const altoDelRotulo = ALTO_DEL_ROTULO * rem;
   const caminos = lineas.map((l) => elegido.camino[l.n] ?? l.camino.promedio);
   const rotulos = acomodar(
@@ -189,7 +191,7 @@ export function DibujoDelDia({ dia, mira, elegidas }: { dia: DiaLeido; mira: Que
           {dia.comidas.map((c, i) => (
             <path key={c.clave} className="be-lienzo__comida" d={`M${aLoAncho(i + 1, comidas)},${aLoAlto(Math.max(...caminos.map((x) => x[i + 1])), tope)}V100`} />
           ))}
-          {una ? <path className="be-lienzo__marca" d={`M0,${aLoAlto(ultimo(una.camino.promedio), tope)}H100`} /> : null}
+          {marca ? <path className="be-lienzo__marca" d={`M0,${aLoAlto(marca.en, tope)}H100`} /> : null}
           {lineas.map((l) => (
             <Haz key={l.n} dias={l.dias} tope={tope} tono={TONO[l.n]} />
           ))}
@@ -198,9 +200,9 @@ export function DibujoDelDia({ dia, mira, elegidas }: { dia: DiaLeido; mira: Que
           ))}
         </Lienzo>
         {lineas.flatMap((l, i) => caminos[i].slice(1).map((v, j) => <Punto key={`${l.n}-${j}`} x={aLoAncho(j + 1, comidas)} y={aLoAlto(v, tope)} tono={una ? 'a' : TONO[l.n]} />))}
-        {una ? (
-          <span className="be-dia__marca" style={{ top: `${aLoAlto(ultimo(una.camino.promedio), tope)}%` }}>
-            el promedio, {enEnteros(dia.promedio[una.n])}
+        {marca ? (
+          <span className="be-dia__marca" style={{ top: `${aLoAlto(marca.en, tope)}%` }}>
+            {marca.dice}
           </span>
         ) : null}
         {lineas.map((l, i) => (
@@ -274,7 +276,7 @@ export function LoQueAporta({ opcion, mira, conLetras = false }: { opcion: Pick<
 }
 
 /** Las comidas del día, en columnas, con sus opciones para elegir. Son botones de opción de verdad: se recorren con las flechas. */
-export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; alElegir: (comida: string, opcion: string) => void }) {
+export function OpcionesDelDia({ dia, mira, elegidas, foto, grandes = false, alElegir }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; foto: (o: OpcionLeida) => FotoDelPlato | null; grandes?: boolean; alElegir: (comida: string, opcion: string) => void }) {
   const id = useId();
   return (
     <div className="be-comidas" data-cuantas={dia.comidas.length}>
@@ -290,7 +292,7 @@ export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeid
             {c.opciones.map((o) => (
               <label key={o.clave} className="be-plato">
                 <input type="radio" name={`${id}-${c.clave}`} checked={o.clave === elegida?.clave} onChange={() => alElegir(c.clave, o.clave)} />
-                <DibujoDelPlato opcion={o} />
+                <DibujoDelPlato opcion={o} foto={foto(o)} grande={grandes} />
                 <span className="be-plato__nombre">{o.nombre}</span>
                 <LoQueAporta opcion={o} mira={mira} />
               </label>
@@ -307,6 +309,8 @@ export function OpcionesDelDia({ dia, mira, elegidas, alElegir }: { dia: DiaLeid
 export interface LineaDelPanel {
   readonly clave: string;
   readonly tono: Tono;
+  /** De cuál es, en corto: «v. 4». */
+  readonly quien?: string;
   /** «prot.», si en el mismo panel hay más de un nutriente. */
   readonly que?: string;
   readonly camino: CaminoDelDia;
@@ -386,7 +390,10 @@ function Panel({ comidas, panel, tope, alto, rem, mirar, conTeclado }: { comidas
         {titulo === null
           ? lineas.map((l, i) => (
               <span key={l.clave} className="be-dia__final" data-tono={l.tono} aria-hidden="true" style={{ top: rotulos[i] }}>
-                <strong>{l.total}</strong>
+                <strong>
+                  {l.total}
+                  {l.quien ? <span className="be-dia__quien">{l.quien}</span> : null}
+                </strong>
                 <small>
                   {l.rango}
                   <span className="be-dia__unidad">{l.unidad}</span>

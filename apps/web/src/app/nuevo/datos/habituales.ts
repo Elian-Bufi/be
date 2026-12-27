@@ -3,21 +3,22 @@
 /**
  * Tus habituales: lo que tenés a mano para armar un plan. Todo sale de operaciones que ya existían (DL-109).
  * - **Ejercicios y alimentos** (API-HAB-01 y 02, API-HAN-01 y 02): una marca, que se pone y se saca.
+ * - **Los repartos de macros** (API-HAN-06 a 08): se guardan con un nombre al fijar un objetivo.
  * - **Sesiones y comidas** (API-HAB-03 a 05, API-HAN-03 a 05): se guardan con un nombre desde el editor de un plan. Una que se
  *   quitó vuelve si se la guarda otra vez con el mismo nombre: así funciona «Deshacer».
  *
  * Nada se adelanta: la lista cambia recién cuando la API contesta que quedó.
  */
-import { COPY_HABITUALES, todasLasPaginas, type ComidaHabitual, type EditarHabitualRequest, type EjercicioDeCatalogo, type ElementoDeCatalogo, type EstadoDeMarca, type SesionHabitual } from '@be/domain';
+import { COPY_HABITUALES, todasLasPaginas, type ComidaHabitual, type EditarHabitualRequest, type EjercicioDeCatalogo, type ElementoDeCatalogo, type EstadoDeMarca, type RepartoHabitual, type SesionHabitual } from '@be/domain';
 import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
-import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
+import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import type { EnElEstante, Estante } from './estante';
 import { conUno, sinUno } from './listas';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
-// ─── Las cuatro listas ────────────────────────────────────────────────────────────────────────
+// ─── Las cinco listas ─────────────────────────────────────────────────────────────────────────
 
 /** Una lista entera: cabe en un solo lugar del estante. */
 const TODOS = 'todos';
@@ -69,8 +70,15 @@ export const COMIDAS: ListaDeGuardados<ComidaHabitual> = {
   editar: (token, presetId, cuerpo) => api.editarComidaHabitual(token, presetId, cuerpo),
   guardarDeNuevo: (token, c, intento) => api.guardarComidaHabitual(token, { name: c.name, structure: c.structure, copyQuantities: c.copiedQuantities }, intento),
 };
+export const REPARTOS: ListaDeGuardados<RepartoHabitual> = {
+  estante: estanteDeLaApi(1),
+  leer: (token) => api.listarRepartosHabituales(token),
+  claveDe: (r) => r.presetId,
+  editar: (token, presetId, cuerpo) => api.editarRepartoHabitual(token, presetId, cuerpo),
+  guardarDeNuevo: (token, r, intento) => api.guardarRepartoHabitual(token, { name: r.name, distribution: r.distribution }, intento),
+};
 alSalirDeLaSesion(() => {
-  for (const { estante } of [EJERCICIOS, ALIMENTOS, SESIONES, COMIDAS]) estante.olvidar();
+  for (const { estante } of [EJERCICIOS, ALIMENTOS, SESIONES, COMIDAS, REPARTOS]) estante.olvidar();
 });
 
 const loQueHay = <V>({ estante }: Lista<V>): readonly V[] => {
@@ -79,14 +87,17 @@ const loQueHay = <V>({ estante }: Lista<V>): readonly V[] => {
 };
 
 /** Al entrar se vuelve a leer: también se marcan y se guardan desde los editores. */
-function useLaLista<V>(cual: Lista<V>, token: string, sesionPerdida: SesionPerdida) {
+function useLaLista<V>(cual: Lista<V>, token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(async () => {
     const r = await cual.leer(token);
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [cual, token, sesionPerdida]);
-  return useDelEstante<readonly V[], PorQueNo>(cual.estante, TODOS, leer, 'de-nuevo');
+  return useDelEstante<readonly V[], PorQueNo>(cual.estante, haceFalta ? TODOS : null, leer, 'de-nuevo');
 }
+
+/** Tus repartos, donde se escribe un objetivo. */
+export const useLosRepartos = (token: string, sesionPerdida: SesionPerdida, haceFalta = true) => useLaLista(REPARTOS, token, sesionPerdida, haceFalta);
 
 /** Lo que se está guardando ahora: ese botón espera, y los demás siguen andando. */
 function useEnCurso() {
@@ -226,4 +237,33 @@ export function useLoGuardado<V extends Guardado>(cual: ListaDeGuardados<V>, tok
     [cual, token, mientras, noQuedo, intento],
   );
   return { lectura, releer, enCurso, renombrar, quitar, recuperar };
+}
+
+/** Guardar uno nuevo, o reemplazar el que tiene ese nombre. */
+export function useGuardarUnReparto(token: string, sesionPerdida: SesionPerdida) {
+  const intento = useClaveDeIntento();
+  const [enviando, setEnviando] = useState(false);
+  const guardar = async (name: string, distribution: RepartoHabitual['distribution'], pisa: RepartoHabitual | null): Promise<{ readonly quedo: RepartoHabitual } | NoSePudo | null> => {
+    const cuerpo = { name, distribution, ...(pisa ? { replaces: pisa.presetId, expectedVersion: pisa.version } : {}) };
+    const dejar = REPARTOS.estante.paraDejar();
+    setEnviando(true);
+    const r = await api.guardarRepartoHabitual(token, cuerpo, intento.actual(JSON.stringify(cuerpo)));
+    intento.registrar(r);
+    if (sesionPerdida(r)) return null;
+    if (!r.ok) {
+      // Si lo guardó o lo cambió en otra pestaña, la lista de acá está vieja: con la nueva se puede decir a cuál reemplaza.
+      if (esDeLaApi(r, CAMBIO) || esDeLaApi(r, NO_ESTA) || esDeLaApi(r, new Set(['PRESET_NAME_TAKEN']))) {
+        const como = await REPARTOS.leer(token);
+        if (sesionPerdida(como)) return null;
+        if (como.ok) dejar(TODOS, como.datos.data);
+      }
+      setEnviando(false);
+      return { noSePudo: porQueNoSeGuardo(r), enDuda: esIncierto(r) };
+    }
+    const quedo = r.datos.data;
+    dejar(TODOS, conUno(sinUno(loQueHay(REPARTOS), quedo.presetId, REPARTOS.claveDe), quedo, 0, REPARTOS.claveDe));
+    setEnviando(false);
+    return { quedo };
+  };
+  return { enviando, guardar };
 }

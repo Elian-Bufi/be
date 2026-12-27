@@ -34,6 +34,7 @@ export function AntesDeActivar({
   primera,
   impiden,
   sinCompletar,
+  paraEvitar = null,
   revisando,
   sinRevisar,
   onVolverARevisar,
@@ -66,6 +67,8 @@ export function AntesDeActivar({
   primera: boolean;
   impiden: readonly CosaParaRevisar[];
   sinCompletar: readonly CosaParaRevisar[];
+  /** DL-259 (Nutrición): lo que la persona tiene que evitar y los alimentos del plan que coinciden. No impide activar. */
+  paraEvitar?: ReactNode;
   revisando: boolean;
   /** La revisión de la API no se pudo hacer: se ofrece volver a revisar. */
   sinRevisar: boolean;
@@ -139,6 +142,7 @@ export function AntesDeActivar({
           </p>
         </div>
       ) : null}
+      {paraEvitar}
       <div className="antes-de-activar" data-antes-de-activar>
         <div className="antes-de-activar__columna">
           {sinDias ? (
