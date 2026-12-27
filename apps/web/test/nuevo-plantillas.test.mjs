@@ -924,7 +924,7 @@ test('un doble clic vale por uno: el segundo toque no cierra la ventana que abri
   tocar({ detail: 0 });
   assert.equal(veces, 2, 'con el teclado también se puede');
   const { codigo } = FUENTES.find((f) => f.archivo === 'piezas/ventana.tsx');
-  assert.equal([...codigo.matchAll(/onClick=\{deUnToque\(/g)].length, 4, 'la cruz, «Cancelar» y las dos respuestas');
+  assert.equal([...codigo.matchAll(/onClick=\{deUnToque\(/g)].length, 5, 'la cruz, «Cancelar», «Listo» y las dos respuestas');
   assert.doesNotMatch(codigo, /onClick=\{(?!deUnToque\()/);
   assert.match(codigo, /if \(e\.key === 'Escape' && e\.repeat\) e\.preventDefault\(\);/, 'una tecla apretada no contesta la pregunta');
   assert.match(readFileSync(new URL('../src/components/tocar-afuera.ts', import.meta.url), 'utf8'), /if \(afuera && activo && !esElSegundoToque\(e\)\) alTocarAfuera\(\);/);

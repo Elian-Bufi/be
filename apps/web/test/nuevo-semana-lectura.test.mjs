@@ -255,8 +255,8 @@ test('de los pedidos, solo los que mandaste vos', () => {
 
 // ─── La frase ─────────────────────────────────────────────────────────────────────────────────
 
-const frase = (personas, { area = null, completo = true, marcas = S.marcasDe(personas, HOY) } = {}) => {
-  const f = S.laFrase(S.paraEmpezar(personas), marcas, area, { hoy: HOY, completo });
+const frase = (personas, { area = null, completo = true, lasProximas = true, marcas = S.marcasDe(personas, HOY) } = {}) => {
+  const f = S.laFrase(S.paraEmpezar(personas), marcas, area, { hoy: HOY, completo, lasProximas });
   return `${f.antes}${f.fuerte ? `[${f.fuerte}]` : ''}${f.despues}`;
 };
 const con = (cartera, cola = [], seguimientos = SEGUIMIENTOS) => todas({ ...LO_PENDIENTE, cartera, cola }, seguimientos);
@@ -305,8 +305,24 @@ test('se lee lo mismo que en Personas, se vuelve a leer al volver a la pestaña,
   for (const fuente of ['vinculos', 'pendiente', 'seguimientos', 'mandado']) assert.match(pantalla, new RegExp(`${fuente}\\.lectura\\.tipo === 'falla'[^]{0,200}reintentar=\\{${fuente}\\.releer\\}`), fuente);
 });
 
-test('se queda en la versión nueva: solo los pedidos y las invitaciones abren la anterior, y lo dicen', () => {
-  for (const { archivo, codigo } of PANTALLA) assert.equal(codigo.includes('SE_ABRE_EN_LA_ANTERIOR'), archivo === 'al-costado.tsx', archivo);
-  assert.match(codigoDe('al-costado.tsx'), /enLaAnterior=\{e\.href === null\}/);
+test('se queda en la versión nueva: los pedidos y las invitaciones se ven en su cajón', () => {
+  for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /SE_ABRE_EN_LA_ANTERIOR|enLaAnterior/, archivo);
+  assert.match(codigoDe('al-costado.tsx'), /e\.href !== null \?[^]{0,400}abrir\(\{ que: 'esperan' \}\)/);
   for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /['`]\/pro\//, archivo);
+});
+
+test('que no hay nada se afirma solo si se terminó de leer', () => {
+  assert.equal(S.nadaEnLaLinea(true), 'Nada en estos días, ni una próxima revisión acordada.');
+  assert.match(S.nadaEnLaLinea(false), /falta una parte/);
+  assert.equal(S.nadaEnElArea(true), 'Nada en estos días.');
+  assert.doesNotMatch(S.nadaEnElArea(false), /en estos días/);
+  // Cortada (`completos: false`) o fallida (`seguidas` en null), las dos dan falso.
+  assert.match(codigoDe('semana.tsx'), /const seLeyoTodo = completo && Boolean\(seguidas\?\.completos\);/);
+});
+
+test('cuál es la próxima se dice solo si se terminaron de leer las próximas', () => {
+  const marcas = MARCAS.filter((m) => m.dia >= HOY && m.cosas.some((c) => c.que === 'proxima'));
+  assert.ok(marcas.length > 0);
+  assert.match(S.laFrase([], marcas, null, { hoy: HOY, completo: true, lasProximas: true }).antes, /La próxima es/);
+  assert.doesNotMatch(S.laFrase([], marcas, null, { hoy: HOY, completo: true, lasProximas: false }).antes, /La próxima es/);
 });

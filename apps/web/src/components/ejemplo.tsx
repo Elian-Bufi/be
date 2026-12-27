@@ -68,6 +68,7 @@ export function VistaDeEjemplo({
   resumen,
   children,
   clase,
+  claseDelBoton = 'boton boton--discreto boton--compacto',
 }: {
   /** Lo que completa «Así se va a ver cuando…» (`CUANDO_DEL_EJEMPLO`). */
   cuando: string;
@@ -76,13 +77,15 @@ export function VistaDeEjemplo({
   children: ReactNode;
   /** Una clase más, para acomodarlo a su tarjeta. */
   clase?: string;
+  /** Cómo se ven «Ocultar» y «Mostrar» donde los botones son otros. */
+  claseDelBoton?: string;
 }) {
   const id = useId();
   const ocultos = useEjemplosOcultos();
   if (ocultos) {
     return (
       <p className="vista-de-ejemplo-oculta nota" data-ejemplo="oculto">
-        <button type="button" className="boton boton--discreto boton--compacto" onClick={() => elegirEjemplosOcultos(false)}>
+        <button type="button" className={claseDelBoton} onClick={() => elegirEjemplosOcultos(false)}>
           <Icono nombre="ver" tamano={18} />
           {COPY_EJEMPLOS.mostrar}
         </button>
@@ -94,7 +97,7 @@ export function VistaDeEjemplo({
       <div className="vista-de-ejemplo__cabecera">
         <span className="vista-de-ejemplo__marca">{COPY_EJEMPLOS.marca}</span>
         <p className="vista-de-ejemplo__linea">{COPY_EJEMPLOS.asiSeVa(cuando)}</p>
-        <button type="button" className="boton boton--discreto boton--compacto vista-de-ejemplo__ocultar" onClick={() => elegirEjemplosOcultos(true)}>
+        <button type="button" className={`${claseDelBoton} vista-de-ejemplo__ocultar`} onClick={() => elegirEjemplosOcultos(true)}>
           <Icono nombre="oculto" tamano={18} />
           {COPY_EJEMPLOS.ocultar}
         </button>

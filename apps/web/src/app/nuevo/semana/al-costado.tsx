@@ -2,14 +2,14 @@
 
 /**
  * Al costado de lo que te toca: lo que espera a otra persona (los formularios sin responder, los vínculos que pediste y las invitaciones
- * que mandaste) y lo que quedó a medio hacer (los planes en borrador y las tomas en preparación, para seguir). Una parte sin nada no está.
+ * que mandaste, que se ven en su cajón) y lo que quedó a medio hacer (los planes en borrador y las tomas en preparación, para seguir). Una
+ * parte sin nada no está.
  */
 import { useState, type ReactNode } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { LOS_PEDIDOS, PARA_INVITAR } from '../marco/invitar';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
+import { useAbrir } from '../marco/abrir';
 import { AREA, queHacer } from '../personas/lectura';
 import { IconoDelArea } from '../personas/pulso';
 import { deMedioHacer, type LoQueEspera, type ParaHacer } from './lectura';
@@ -18,6 +18,7 @@ import { deMedioHacer, type LoQueEspera, type ParaHacer } from './lectura';
 const DE_ENTRADA = 4;
 
 export function EsperanUnaRespuesta({ esperan }: { esperan: readonly LoQueEspera[] }) {
+  const { abrir } = useAbrir();
   return (
     <Parte titulo="Esperan una respuesta">
       {esperan.map((e) => (
@@ -33,7 +34,16 @@ export function EsperanUnaRespuesta({ esperan }: { esperan: readonly LoQueEspera
             <strong>{e.quien}</strong>
             <small>{e.como}</small>
           </p>
-          <Boton href={e.href ?? (e.que === 'solicitud' ? LOS_PEDIDOS : PARA_INVITAR)} texto="Ver" deQue={`${e.quien}, ${e.como}`} enLaAnterior={e.href === null} />
+          {e.href !== null ? (
+            <Boton href={e.href} texto="Ver" deQue={`${e.quien}, ${e.como}`} />
+          ) : (
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => abrir({ que: 'esperan' })}>
+              Ver
+              <span className="visualmente-oculto">
+                : {e.quien}, {e.como}
+              </span>
+            </button>
+          )}
         </li>
       ))}
     </Parte>
@@ -82,16 +92,11 @@ function Parte({ titulo, children }: { titulo: string; children: readonly ReactN
   );
 }
 
-/** Los pedidos de vínculo y las invitaciones todavía son los de la versión anterior: se dice. */
-function Boton({ href, texto, deQue, enLaAnterior = false }: { href: string; texto: string; deQue: string; enLaAnterior?: boolean }) {
+function Boton({ href, texto, deQue }: { href: string; texto: string; deQue: string }) {
   return (
     <Enlace href={href} className="be-boton be-boton--secundario be-boton--compacto">
       {texto}
-      {enLaAnterior ? <Icono nombre="abrir" tamano={15} /> : null}
-      <span className="visualmente-oculto">
-        : {deQue}
-        {enLaAnterior ? `. ${SE_ABRE_EN_LA_ANTERIOR}` : ''}
-      </span>
+      <span className="visualmente-oculto">: {deQue}</span>
     </Enlace>
   );
 }

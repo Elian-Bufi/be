@@ -44,13 +44,13 @@ alSalirDeLaSesion(() => {
 
 const TODAS = 'todas';
 /** Las Plantillas de BE que se pueden usar hoy. */
-export function useLasDeBe(token: string, sesionPerdida: SesionPerdida) {
+export function useLasDeBe(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(async () => {
     const r = await api.plantillasDeBe(token);
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, sesionPerdida]);
-  return useDelEstante<readonly PlantillaDeBeApi[], PorQueNo>(lasDeBe, TODAS, leer);
+  return useDelEstante<readonly PlantillaDeBeApi[], PorQueNo>(lasDeBe, haceFalta ? TODAS : null, leer);
 }
 
 /** El detalle de una plantilla, tal como está en esa versión: si cambia algo (el nombre, sus ejercicios), es otra lectura. */

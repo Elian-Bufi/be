@@ -1,0 +1,94 @@
+/* Quien recién empieza, en Tu semana y en Personas: qué hacer primero, qué pasa después y, abajo, cómo se va a ver. */
+.be-recien {
+  margin-top: 1rem;
+}
+
+.be-recien > h2 {
+  margin: 0;
+  font: 300 1.375rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.01em;
+}
+
+.be-recien :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-recien li > strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-recien li > span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* Lo que mandó, cada cosa en su renglón. */
+.be-recien > ul {
+  margin-top: 0.5rem;
+}
+
+.be-recien > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  padding-block: 0.25rem;
+}
+
+/* Los tres pasos, uno al lado del otro. El de ahora se nota. */
+.be-recien > ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 1.5rem;
+  max-width: 66rem;
+  margin-top: 1rem;
+  counter-reset: paso;
+}
+
+.be-recien > ol > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.125rem 0.75rem;
+  counter-increment: paso;
+}
+
+.be-recien > ol > li::before {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 50%;
+  color: var(--tenue);
+  font: 400 0.875rem/1 var(--be-eje);
+  content: counter(paso);
+}
+
+.be-recien > ol > li[data-aca]::before {
+  border-color: var(--be-tinta);
+  color: var(--be-tinta);
+  font-weight: 600;
+}
+
+.be-recien__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.25rem;
+}
+
+/* Con el mismo fondo que la página: lo de adentro se dibuja contando con él. */
+.be .be-recien-ejemplo {
+  margin-top: 1.75rem;
+  padding: 1rem;
+  background: var(--fondo);
+}
+
+.be-recien-ejemplo > :last-child {
+  overflow-x: clip;
+}

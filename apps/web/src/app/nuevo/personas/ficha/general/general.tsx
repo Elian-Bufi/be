@@ -22,6 +22,7 @@ import './banda.css';
 import './general.css';
 import { SIN_TRAMO, type Cursor } from './banda';
 import { CuandoSeVe, EnTresColumnas, LoQueCarga, LoQueConto, LoQueEstaAbierto, LoQueMasSeMovio, LoUltimo, QueTrabaja, RepartoDeLasCalorias, TusNotas } from './debajo';
+import { ChequeoSemanal } from './chequeo';
 import { ComoSeLee } from './como-se-lee';
 import { ElCuerpo } from './el-cuerpo';
 import { ElDia } from './el-dia';
@@ -67,6 +68,7 @@ function RecienEmpieza() {
           ['abierto', <LoQueEstaAbierto key="abierto" />],
           ['conto', <LoQueConto key="conto" />],
           ['notas', <TusNotas key="notas" />],
+          ['semanas', <ChequeoSemanal key="semanas" datos={null} />],
         ]}
       />
     </div>
@@ -221,6 +223,7 @@ function ConLoQueHay() {
           ['abierto', <LoQueEstaAbierto key="abierto" />],
           ['ultimo', alVerse(<LoUltimo verTodo={() => setViendoTodo(true)} />)],
           ['conto', alVerse(<LoQueConto />)],
+          ['semanas', alVerse(<ChequeoSemanal datos={datos} />)],
           conCuerpo && reparto ? ['reparto', alVerse(reparto)] : null,
           entrena ? ['trabaja', <QueTrabaja key="trabaja" rango={rango} datos={datos} dia={cursor.dia} bandas={bandas} llevar={llevar} />] : null,
           mide ? ['movio', <LoQueMasSeMovio key="movio" rango={rango} datos={datos} bandas={bandas} llevar={llevar} />] : null,

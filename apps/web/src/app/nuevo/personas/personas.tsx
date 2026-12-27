@@ -7,9 +7,9 @@
  * - **Se lee de tres lados** (`datos/personas.ts`, `datos/seguimientos.ts`): quiénes son, qué está pendiente, y de cada una su último
  *   registro y su próxima revisión. Si falla algo de lo segundo o lo tercero, la lista queda con lo demás y se dice.
  * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio. Si no se puede, queda lo de antes y se dice: acá los días cuentan.
- * - **Invitar, y pedir un vínculo,** todavía se hacen en la versión anterior: se abre desde acá, y se dice.
+ * - **Sin nadie todavía,** se dice por dónde empezar y cómo se va a ver (`recien-empieza.tsx`).
  */
-import { COPY_CARTERA, COPY_VINCULO, fechaCivil } from '@be/domain';
+import { COPY_CARTERA, fechaCivil } from '@be/domain';
 import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -25,9 +25,10 @@ import { Falla } from '../piezas/falla';
 import { NoEsta } from '../piezas/no-esta';
 import { useAlVolver } from '../piezas/usar-al-volver';
 import { useEnLaDireccion, type EnLaDireccion } from '../piezas/usar-en-la-direccion';
-import { buscar, conAcceso, delGrupo, diasDe, enElArea, enPersonas, escalaDe, hilosDeLaLista, hrefDePersonas, juntar, leerFiltros, limpios, ordenar, RUTA_DE_PERSONAS as RUTA, sinAcceso, sinLoPendiente, tituloDeLaLista, type Filtros } from './lectura';
+import { buscar, conAcceso, delGrupo, diasDe, enElArea, enPersonas, escalaDe, hilosDeLaLista, hrefDePersonas, juntar, leerFiltros, limpios, ordenar, RUTA_DE_PERSONAS as RUTA, sinAcceso, SIN_FILTROS, sinLoPendiente, tituloDeLaLista, type Filtros, type Persona } from './lectura';
 import { Controles, ListaDePersonas, ordenesQueHay, PersonasQueVienen, SinAcceso, SinNadie } from './lista';
 import { Leyenda } from './pulso';
+import { RecienEmpieza } from './recien-empieza';
 import { Vistazo } from './vistazo';
 import './personas.css';
 
@@ -91,7 +92,7 @@ function LasPersonas({ token, identidadId, sesionPerdida, parametros }: { token:
   }
   return (
     <>
-      <Cabeza conLeyenda={leyendo || conVos.length > 0}>{invitar}</Cabeza>
+      <Cabeza conLeyenda={leyendo || conVos.length > 0}>{!leyendo && personas.length === 0 && leidos?.completos ? null : invitar}</Cabeza>
       {esDeAntes ? <Falla texto="No se pudo actualizar la lista: es la de la última vez que se leyó." reintentar={actualizar} /> : null}
       {pendiente.lectura.tipo === 'falla' && leidos ? <Falla texto={textoDelPorQue(pendiente.lectura.motivo, 'lo pendiente de cada una')} reintentar={pendiente.releer} /> : null}
       {seguimientos.lectura.tipo === 'falla' && leidos ? <Falla texto={textoDelPorQue(seguimientos.lectura.motivo, 'el último registro y la próxima revisión de cada una')} reintentar={seguimientos.releer} /> : null}
@@ -107,12 +108,11 @@ function LasPersonas({ token, identidadId, sesionPerdida, parametros }: { token:
             {tituloDeLaLista(lista.length, filtros, buscado)}
           </p>
           {lista.length > 0 ? <ListaDePersonas lista={lista} titulo={enPersonas(lista.length)} escala={escala} filtros={filtros} ordenes={ordenesQueHay(loPendiente !== null)} hoy={hoy} zona={zona} abierta={laAbierta?.identityId ?? null} alFiltrar={filtrar} alAbrir={abrir} /> : null}
-          {personas.length === 0 ? (
-            <div className="be-vacio">
-              <p>{COPY_VINCULO.sinAsesorados}</p>
-              {invitar}
-            </div>
-          ) : lista.length + aparte.length === 0 ? (
+          {personas.length === 0 && leidos?.completos ? (
+            <RecienEmpieza token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} hoy={hoy} zona={zona} resumen="Tres personas de ejemplo, cada una con sus áreas, su último registro, su próxima revisión y lo que tiene pendiente.">
+              {(deEjemplo) => <LasDeEjemplo personas={deEjemplo} hoy={hoy} zona={zona} />}
+            </RecienEmpieza>
+          ) : personas.length > 0 && lista.length + aparte.length === 0 ? (
             <SinNadie buscado={buscado} sinFiltros={buscadas.length} faltanLeer={!leidos?.completos} alLimpiar={() => filtrar(limpios)} />
           ) : null}
           {aparte.length > 0 ? <SinAcceso personas={aparte} alAbrir={abrir} /> : null}
@@ -127,6 +127,13 @@ function LasPersonas({ token, identidadId, sesionPerdida, parametros }: { token:
       ) : null}
     </>
   );
+}
+
+/** La misma lista, con las personas de ejemplo: no se toca, así que nada de esto hace algo. */
+function LasDeEjemplo({ personas, hoy, zona }: { personas: readonly Persona[]; hoy: string; zona: string }) {
+  const lista = ordenar(personas, SIN_FILTROS.orden, hoy);
+  const nada = () => {};
+  return <ListaDePersonas lista={lista} titulo={enPersonas(lista.length)} escala={escalaDe(diasDe(lista.flatMap((p) => hilosDeLaLista(p.hilos, null))), hoy)} filtros={SIN_FILTROS} ordenes={ordenesQueHay(true)} hoy={hoy} zona={zona} abierta={null} alFiltrar={nada} alAbrir={nada} />;
 }
 
 /** Con alguien en la lista, qué es cada marca de su recorrido. */
