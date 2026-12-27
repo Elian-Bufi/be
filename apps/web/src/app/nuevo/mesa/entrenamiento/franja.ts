@@ -31,7 +31,8 @@ export function kilosDelEjercicio(p: PrescripcionE): number | null {
     if (s.setKind === 'WARM_UP') continue;
     const carga = s.suggestedLoad === undefined ? p.suggestedLoad : s.suggestedLoad;
     const r = s.repetitions;
-    const veces = !r ? null : 'value' in r ? r.value : (r.min + r.max) / 2;
+    // Una serie por tiempo no tiene repeticiones que multiplicar.
+    const veces = !r || 'seconds' in r ? null : 'value' in r ? r.value : (r.min + r.max) / 2;
     if (!carga || !valido(carga.value) || !valido(veces)) continue;
     suma = (suma ?? 0) + carga.value * (carga.unit === 'lb' ? KILOS_POR_LIBRA : 1) * veces;
   }

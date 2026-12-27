@@ -225,6 +225,14 @@ export const sePuedeMoverEl = (s: SesionE, n: number, hacia: -1 | 1): boolean =>
 export const duplicarEjercicio = (e: Estado, l: Lugar, n: number, nuevoId: NuevoId): Estado =>
   conBloques(e, (b) => void duplicarEn(listaDe(b, l)[l.sesion]!.prescriptions, n, { ...copiaDelEjercicio(listaDe(b, l)[l.sesion]!.prescriptions[n]!), prescriptionId: nuevoId() }));
 
+/** Lo de un ejercicio, cambiado. */
+export const conElEjercicio = (e: Estado, l: Lugar, n: number, f: (p: PrescripcionE) => PrescripcionE): Estado =>
+  conBloques(e, (b) => {
+    const lista = listaDe(b, l)[l.sesion]?.prescriptions;
+    if (lista?.[n]) lista[n] = f(lista[n]);
+  });
+export const sumarEjercicios = (e: Estado, l: Lugar, nuevos: readonly PrescripcionE[]): Estado => conBloques(e, (b) => void listaDe(b, l)[l.sesion]!.prescriptions.push(...structuredClone(nuevos)));
+export const TOPE_DE_EJERCICIOS: number = TOPES.ejercicios;
 export const quitarEjercicio = (e: Estado, l: Lugar, n: number): Estado => conBloques(e, (b) => void listaDe(b, l)[l.sesion]!.prescriptions.splice(n, 1));
 
 /** Una copia, al final de otra sesión. */

@@ -10,6 +10,7 @@ import {
   ubicacionDelProblemaDeEntrenamiento,
 } from '@be/domain';
 import { TEXTO_DE_LOS_TOPES } from '../../../pro/advisees/topes-del-plan';
+import { INCOMPLETO } from '../../../pro/advisees/revisar-el-plan';
 import type { Bloques } from './borrador';
 import type { Lugar } from './historia';
 
@@ -47,12 +48,22 @@ const TEXTOS: Readonly<Record<string, string>> = {
   ...TEXTO_DE_LOS_TOPES,
 };
 
+const QUEDA: Readonly<Record<string, string>> = {
+  [INCOMPLETO.sinSeries]: 'no tiene series',
+  [INCOMPLETO.sinRepeticiones]: 'hay series sin repeticiones',
+  [INCOMPLETO.seriesYVueltas]: 'sus series no son las vueltas del bloque',
+  [INCOMPLETO.sinIntensidad]: 'no dice el esfuerzo',
+  [INCOMPLETO.sinDuracion]: 'no dice la duración',
+};
+
 export interface ProblemaDicho {
   readonly clave: string;
   /** «Base → Pierna → Ejercicio 2: el descanso va como 02:30, o en segundos». */
   readonly texto: string;
   /** A dónde ir a corregirlo. `null`: es del plan entero. */
   readonly lugar: Lugar | null;
+  /** Cuál de la sesión, si es de un ejercicio. */
+  readonly ejercicio: number | null;
 }
 
 export const queDicen = (problemas: readonly { readonly code: string; readonly path: string }[], bloques: Bloques): readonly ProblemaDicho[] =>
@@ -61,7 +72,20 @@ export const queDicen = (problemas: readonly { readonly code: string; readonly p
     const donde = ubicacionDelProblemaDeEntrenamiento(p.path, bloques);
     return {
       clave: `${p.code}|${p.path}|${n}`,
-      texto: `${donde}: ${TEXTOS[p.code] ?? 'hay un dato que BE no puede guardar'}.`,
+      texto: `${donde}: ${TEXTOS[p.code] ?? QUEDA[p.code] ?? 'hay un dato que BE no puede guardar'}.`,
       lugar: l.bloque === null ? null : { fase: l.bloque, micro: l.microciclo, sesion: l.sesion ?? 0 },
+      ejercicio: l.ejercicio,
     };
   });
+
+/** Lo que queda sin completar, que no impide activar: una vez por ejercicio, no una por serie. */
+export function queQueda(lista: readonly { readonly code: string; readonly path: string }[], bloques: Bloques): readonly ProblemaDicho[] {
+  const vistos = new Set<string>();
+  return queDicen(
+    lista.map((p) => ({ code: p.code, path: p.path.replace(/\.sets\[.*$/, '') })).filter((p) => {
+      const clave = `${p.code}|${p.path}`;
+      return vistos.has(clave) ? false : (vistos.add(clave), true);
+    }),
+    bloques,
+  );
+}

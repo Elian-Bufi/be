@@ -59,7 +59,17 @@ export function Ejercicios() {
     <section className="be-mesaent__lista" aria-label={`Los ejercicios de «${nombreDeSesion(sesion, lugar.sesion)}»`}>
       <Indicaciones key={sesion.sessionId ?? `${lugar.fase}|${lugar.micro}|${lugar.sesion}`} />
       {ejercicios.estado === 'falla' && ejercicios.motivo ? <Falla texto={textoDelPorQue(ejercicios.motivo, 'las fotos')} reintentar={ejercicios.releer} /> : null}
-      {sesion.prescriptions.length === 0 ? <Vacia /> : <Filas sesion={sesion} />}
+      {sesion.prescriptions.length === 0 ? (
+        <Vacia />
+      ) : (
+        <>
+          <Filas sesion={sesion} />
+          <button type="button" className="be-boton be-boton--secundario be-mesaent__agregar" disabled={!cabeOtroEjercicio(sesion)} onClick={() => abrir({ que: 'agregar' })}>
+            <Icono nombre="mas" tamano={18} />
+            Agregar ejercicios
+          </button>
+        </>
+      )}
     </section>
   );
 }
@@ -91,14 +101,14 @@ function Indicaciones() {
   const quedan = TOPE_DE_LAS_INDICACIONES - texto.length;
   return (
     <div className="be-mesaent__indicacion-abierta">
-      <label htmlFor="be-mesaent-indicacion">Al empezar</label>
+      <label htmlFor="mesa-indicacion">Al empezar</label>
       <textarea
         ref={campo}
-        id="be-mesaent-indicacion"
+        id="mesa-indicacion"
         value={texto}
         maxLength={TOPE_DE_LAS_INDICACIONES}
         rows={2}
-        aria-describedby="be-mesaent-indicacion-ayuda"
+        aria-describedby="mesa-indicacion-ayuda"
         onChange={(e) => cambiar((x) => conLaSesion(x, lugar, { instructions: e.target.value || null }), { junta: `indicaciones|${sesion?.sessionId}` })}
         onBlur={() => setAbierta(false)}
         onKeyDown={(e) => {
@@ -108,7 +118,7 @@ function Indicaciones() {
           setAbierta(false);
         }}
       />
-      <p id="be-mesaent-indicacion-ayuda" className="be-nota">
+      <p id="mesa-indicacion-ayuda" className="be-nota">
         Lo lee en la app antes del primer ejercicio.{quedan <= 200 ? ` Quedan ${quedan} letras.` : ''}
       </p>
     </div>
@@ -165,15 +175,16 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(citados[p.exerciseVersionId]?.exerciseId ?? null)} />
-      <div className="be-mesaent__que-es">
+      <button type="button" className="be-mesaent__que-es" onClick={() => abrir({ que: 'ejercicio', ejercicio: n })}>
         <strong>{nombre}</strong>
         <small>{resumen}</small>
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
-      </div>
+      </button>
       <MenuDeAcciones
         conCartel={false}
         rotulo={`Más de «${nombre}»`}
         acciones={[
+          { clave: 'editar', texto: 'Series, kilos y descanso…', icono: <Icono nombre="series" tamano={18} />, alElegir: () => abrir({ que: 'ejercicio', ejercicio: n }) },
           { clave: 'duplicar', texto: 'Duplicar', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: cabeOtroEjercicio(sesion!) ? null : 'La sesión ya tiene 40 ejercicios, el máximo.', alElegir: () => cambiar((e) => duplicarEjercicio(e, lugar, n, nuevoId)) },
           { clave: 'llevar', texto: 'Llevar a otra sesión…', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: hayOtra ? null : 'El plan no tiene otra sesión.', alElegir: () => abrir({ que: 'llevar', ejercicio: n }) },
           { clave: 'subir', texto: E.subir, icono: <Icono nombre="arriba" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, -1) ? null : E.yaEsElPrimero, alElegir: () => void alMover(n, n - 1) },
@@ -200,6 +211,10 @@ function Vacia() {
     <div className="be-mesaent__vacia">
       <p>Esta sesión está vacía.</p>
       <div className="be-mesaent__elegir">
+        <button type="button" className="be-boton" onClick={() => abrir({ que: 'agregar' })}>
+          <Icono nombre="mas" tamano={18} />
+          Agregar ejercicios
+        </button>
         {otras.slice(0, CUANTAS_PARA_COPIAR).map(({ nombre, suya }) => (
           <button key={suya.sessionId ?? nombre} type="button" className="be-boton be-boton--secundario" onClick={() => cambiar((e) => llenarCon(e, lugar, suya, nuevoId), { que: `Copiaste lo de «${nombre}».` })}>
             <Icono nombre="duplicar" tamano={18} />

@@ -52,8 +52,8 @@ export function Empezar({
     if (r.cambio) alCambiar();
   };
   return (
-    <section className="be-mesaent__empezar" aria-labelledby="be-mesaent-empezar">
-      <h2 id="be-mesaent-empezar">Desde dónde empezar</h2>
+    <section className="be-mesaent__empezar" aria-labelledby="mesa-empezar">
+      <h2 id="mesa-empezar">Desde dónde empezar</h2>
       <p className="be-nota">
         {vigente ? `Hoy ve la versión ${vigente.numero}, y la sigue viendo hasta que actives la nueva. ` : 'Todavía no tiene un plan. '}
         Su objetivo: {objetivo.enunciado}

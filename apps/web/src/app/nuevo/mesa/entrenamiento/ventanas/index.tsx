@@ -4,10 +4,13 @@
 import { Ventana as Cuadro } from '../../../piezas/ventana';
 import { Almanaque } from '../almanaque';
 import { useMesa, type Ventana } from '../contexto';
+import { VentanaDeActivar } from './activar';
+import { VentanaDeAgregar } from './agregar';
 import { VentanaDeConfigurar } from './configurar';
 import { VentanaDeDescartar } from './descartar';
 import { VentanaDesdeOtroPunto } from './desde';
 import { VentanaDeLosDias } from './dias';
+import { VentanaDelEjercicio } from './ejercicio';
 import { VentanaDeFase } from './fase';
 import { VentanaDeFecha } from './fecha';
 import { VentanaDeHabituales, VentanaDeGuardarHabitual } from './habituales';
@@ -19,7 +22,14 @@ export interface PropsDeUnaVentana {
 }
 
 export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }: PropsDeUnaVentana & { ventana: Ventana; salida: string; alCambiarDeBorrador: (planId: string | null, aviso: string | null) => void }) {
+  const { persona } = useMesa();
   switch (v.que) {
+    case 'agregar':
+      return <VentanaDeAgregar alCerrar={alCerrar} />;
+    case 'ejercicio':
+      return <VentanaDelEjercicio ejercicio={v.ejercicio} alCerrar={alCerrar} />;
+    case 'activar':
+      return persona ? <VentanaDeActivar persona={persona} salida={salida} alCerrar={alCerrar} /> : null;
     case 'configurar':
       return <VentanaDeConfigurar alCerrar={alCerrar} />;
     case 'fase':

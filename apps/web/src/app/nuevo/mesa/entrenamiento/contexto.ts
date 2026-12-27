@@ -25,11 +25,11 @@ export interface DeQuien {
 }
 
 export type Ventana =
-  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'guardar-habitual' }
+  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'guardar-habitual' | 'agregar' | 'activar' }
   | { readonly que: 'fase'; readonly fase: number }
   /** Una fecha de una sesión, para pasarla a otro día. */
   | { readonly que: 'fecha'; readonly sesion: string; readonly fecha: string }
-  | { readonly que: 'llevar'; readonly ejercicio: number };
+  | { readonly que: 'llevar' | 'ejercicio'; readonly ejercicio: number };
 
 export interface LaMesaAbierta {
   readonly token: string;

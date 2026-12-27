@@ -9,7 +9,6 @@ import { DIAS_DE_LA_SEMANA, todasLasPaginas, type DiaDeLaSemana, type Respuestas
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
-import type { ObjetivoDeHoy } from './personas';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export type VersionDelPlan = Extract<Awaited<ReturnType<typeof api.listarPlanesDeEntrenamiento>>, { ok: true }>['datos']['data'][number];
@@ -20,7 +19,7 @@ export interface ParaLaMesa {
   /** Falso si la lista se cortó a mitad: el número de la próxima podría ser otro. */
   readonly completas: boolean;
   /** `null`: todavía no tiene un objetivo, y sin él no nace un plan. */
-  readonly objetivo: ObjetivoDeHoy | null;
+  readonly objetivo: { readonly versionId: string; readonly enunciado: string } | null;
 }
 
 const mesas = estanteDeLaApi<ParaLaMesa>(1);

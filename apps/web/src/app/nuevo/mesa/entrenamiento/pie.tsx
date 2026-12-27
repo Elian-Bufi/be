@@ -7,19 +7,23 @@
 import { COPY_GUARDADO, estadoDeGuardado, textoDelDetalleDelFallo } from '@be/domain';
 import { useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
-import { Icono } from '../../../../components/icono';
 import { siNoEspera } from '../../piezas/si-no-espera';
 import { useMesa } from './contexto';
-import { queDicen } from './problemas';
+import { queDicen, type ProblemaDicho } from './problemas';
 
 export function Pie({ salida }: { salida: string }) {
-  const { borrador, persona, mirar } = useMesa();
+  const { borrador, persona, mirar, abrir } = useMesa();
   const { sucio, guardando, fallo, guardadoA, impide, choque, yaNoEsta, estado, guardarYa } = borrador;
   const [verQueFalta, setVerQueFalta] = useState(false);
   const dicho = estadoDeGuardado({ guardando, sucio, puedeGuardar: impide.length === 0, fallo: fallo !== null, motivoDelFallo: fallo?.motivo ?? null, conflicto: choque !== null, guardadoA });
   const nada = !sucio && !guardando && !guardadoA && !fallo && !choque;
   const falta = queDicen(impide, estado.bloques);
   const hayQueCompletar = falta.length > 0 && !yaNoEsta;
+  const irA = (p: ProblemaDicho) => {
+    if (!p.lugar) return;
+    mirar(p.lugar);
+    if (p.ejercicio !== null) abrir({ que: 'ejercicio', ejercicio: p.ejercicio });
+  };
   return (
     <footer className="be-mesaent__pie">
       {hayQueCompletar && verQueFalta ? (
@@ -27,7 +31,7 @@ export function Pie({ salida }: { salida: string }) {
           {falta.map((p) => (
             <li key={p.clave}>
               {p.lugar ? (
-                <button type="button" onClick={() => mirar(p.lugar!)}>
+                <button type="button" onClick={() => irA(p)}>
                   {p.texto}
                 </button>
               ) : (
@@ -57,12 +61,9 @@ export function Pie({ salida }: { salida: string }) {
         Seguir después
       </Enlace>
       {persona ? (
-        // Revisar y activar todavía está en la versión anterior, con este mismo borrador.
-        <Enlace href={`/pro/advisees/training?id=${encodeURIComponent(persona.id)}&vista=plan`} className="be-boton">
+        <button type="button" className="be-boton" {...siNoEspera(yaNoEsta, () => abrir({ que: 'activar' }))}>
           Revisar y activar
-          <Icono nombre="abrir" tamano={15} />
-          <span className="visualmente-oculto">. Se abre en la versión anterior</span>
-        </Enlace>
+        </button>
       ) : null}
     </footer>
   );
