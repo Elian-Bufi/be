@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import test from 'node:test';
-import { CrearEvaluacionRequestSchema, loQueNecesitaElCalculo } from '@be/domain';
+import { CrearEvaluacionRequestSchema, loQueNecesitaElCalculo, seCita } from '@be/domain';
 
 const HOOKS = `
 import { existsSync } from 'node:fs';
@@ -79,6 +79,24 @@ test('una evaluación con fecha pasada usa solo lo que se sabía ese día', () =
   // Las 23 del 10 en Buenos Aires ya son el 11 en UTC: sigue siendo ese día.
   const f = (fecha) => ({ origen: { fecha } });
   assert.deepEqual(E.lasQueYaEstaban([f('2026-03-11T02:00:00.000Z'), f('2026-03-11T12:00:00.000Z')], '2026-03-10', ZONA).length, 1);
+});
+
+test('una respuesta de después no se cita: queda elegida y vuelve con la fecha', () => {
+  const r = (formResponseId, answeredAt) => ({ form: { formResponseId, answeredAt } });
+  const c = (formResponseId) => ({ formResponseId, fieldCode: 'nut_alergias', expectedVersion: 'v1' });
+  const respondidos = [r('marzo', '2026-03-11T02:00:00.000Z'), r('diciembre', '2026-12-02T12:00:00.000Z')];
+  const citadas = [c('marzo'), c('diciembre'), c('ya-no-esta')];
+  assert.deepEqual(E.lasCitasDeEseDia(citadas, respondidos, '2026-03-10', ZONA), [c('marzo')]);
+  assert.deepEqual(E.lasCitasDeEseDia(citadas, respondidos, '2026-12-26', ZONA), [c('marzo'), c('diciembre')]);
+});
+
+test('la conducta alimentaria no se ofrece para citar y queda tapada: BE no acepta esa cita', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const pantalla = await readFile(new URL('../src/app/nuevo/personas/ficha/nutricion/evaluacion/evaluacion.tsx', import.meta.url), 'utf8');
+  assert.equal(seCita('nut_tca'), false);
+  const tapa = pantalla.indexOf('if (!seCita(x.fieldCode)) return <Renglon');
+  assert.ok(tapa > 0 && tapa < pantalla.indexOf('citar?.(x)'));
+  assert.match(pantalla, /seCita\(c\.fieldCode\) \? c : \{ \.\.\.c, pregunta: null, antes: null, ahora: null \}/);
 });
 
 test('cada dato dice cómo se sabe, con el método si se calculó', () => {
