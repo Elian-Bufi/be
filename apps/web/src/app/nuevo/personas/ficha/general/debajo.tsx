@@ -32,7 +32,7 @@ import { deSuBalanza, elPesoQueVale, loQueEscribio, renglonesDeLoCargado } from 
 import { PesosDeSuBalanza, Tira } from './tira';
 import { useLoCargado, type LosDatos } from './usar-datos';
 
-function Caja({ titulo, bajada = null, pie = null, children }: { titulo: string; bajada?: ReactNode; pie?: ReactNode; children: ReactNode }) {
+export function Caja({ titulo, bajada = null, pie = null, children }: { titulo: string; bajada?: ReactNode; pie?: ReactNode; children: ReactNode }) {
   return (
     <section className="be-general__caja">
       <h3>{titulo}</h3>

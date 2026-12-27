@@ -12,8 +12,6 @@ import { elPrimerDia, SEMANAS, type Periodo, type Rango } from './mirada';
 
 export function Mando({ periodo, rango, etapas, dia, alElegir, soltar, vista, tramo, verElDia, hastaOtroDia }: { /** Con un día fijo o un tramo, en su lugar va lo de esos días. */ vista: ReactNode; tramo: ReactNode; verElDia: () => void; hastaOtroDia: () => void; periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; dia: string | null; alElegir: (p: Periodo) => void; soltar: () => void }) {
   const { hoy } = useFicha();
-  const [eligiendo, setEligiendo] = useState(false);
-  const valor = periodo.tipo === 'semanas' ? `${periodo.semanas}` : periodo.tipo;
   return (
     <div className="be-general__mando">
       {/* Sigue estando: con una ventana abierta, o con lo que se había elegido, al soltar el día queda igual. */}
@@ -33,6 +31,18 @@ export function Mando({ periodo, rango, etapas, dia, alElegir, soltar, vista, tr
           </button>
         </div>
         ) : null)}
+      <LasFechas periodo={periodo} rango={rango} etapas={etapas} alElegir={alElegir} />
+    </div>
+  );
+}
+
+/** Qué fechas se miran: cuatro, ocho o doce semanas, un año, o las que se elijan en el calendario. */
+export function LasFechas({ periodo, rango, etapas, alElegir }: { periodo: Periodo; rango: Rango; etapas: readonly Etapa[]; alElegir: (p: Periodo) => void }) {
+  const { hoy } = useFicha();
+  const [eligiendo, setEligiendo] = useState(false);
+  const valor = periodo.tipo === 'semanas' ? `${periodo.semanas}` : periodo.tipo;
+  return (
+    <>
       <div className="be-general__fechas">
         <Segmento
           etiqueta="Cuánto tiempo se mira"
@@ -57,6 +67,6 @@ export function Mando({ periodo, rango, etapas, dia, alElegir, soltar, vista, tr
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }

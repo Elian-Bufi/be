@@ -109,9 +109,12 @@ function VariasSemanas({ lienzo, alto, una: { medida, lo, semanas } }: { lienzo:
 
 const abajoDe = (y: number, letra: number): number => y + letra * 1.25;
 const arribaDe = (y: number, letra: number): number => y - letra * 0.45;
+/** El objetivo que regía al final de lo que se ve. Uno que terminó antes no se escribe: parecería el de ahora. */
+const elDelFinal = (lo: LoComido, { desde, fin }: Lienzo['eje']) => objetivosEn(lo, { desde, hasta: fin }).filter((o) => o.hasta === fin).at(-1);
+
 /** Después de hoy no hay datos: si entra, el objetivo se escribe ahí, en dos renglones y arriba de su línea, que abajo va la escala. */
 function dondeVaElObjetivo({ eje, letra, hoy }: Lienzo, alto: Alto, { lo }: UnaMedida): { readonly desde: number; readonly hasta: number } | null {
-  const objetivo = objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).at(-1);
+  const objetivo = elDelFinal(lo, eje);
   if (!objetivo || eje.fin <= hoy || eje.ancho - enX(eje, hoy) <= letra * 5) return null;
   const y = enY(alto, objetivo.valor);
   const encima = arribaDe(y, letra) - letra * 1.1;
@@ -156,7 +159,7 @@ function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMe
   const { medida, lo, semanas } = una;
   const conMedia = semanas.filter((s) => s.valor !== null);
   const ultima = conMedia.at(-1);
-  const objetivo = objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).at(-1);
+  const objetivo = elDelFinal(lo, eje);
   const yObjetivo = objetivo ? enY(alto, objetivo.valor) : null;
   const y = ultima ? enY(alto, ultima.valor!) : null;
   // Cada número va del lado de afuera: el de la media no queda entre su raya y el objetivo.

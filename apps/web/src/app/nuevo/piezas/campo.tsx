@@ -11,7 +11,7 @@ import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
-const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías' } as const;
+const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', cm: 'centímetros', años: 'años', 'g/kg': 'gramos por kilo' } as const;
 
 /** Al escribir no se puede pasar del tope; lo que ya venía escrito, sí, y ahí dice cuánto sobra. */
 function cuantoQueda(quedan: number, maximo: number): string {

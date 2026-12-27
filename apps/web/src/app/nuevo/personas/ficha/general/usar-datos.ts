@@ -67,7 +67,8 @@ export interface LosDatos {
 const UN_ANIO = 364;
 const juntas = (a: readonly Tramo[], b: readonly Tramo[]): Tramo[] => [...new Map([...a, ...b].map((t) => [t.desde, t])).values()].sort((x, y) => x.desde.localeCompare(y.desde));
 
-export function useLosDatos(rango: Rango, bandas: readonly Muestra[]): LosDatos {
+/** Con `solo`, se lee nada más que lo de esas áreas: es lo que hace una pestaña. */
+export function useLosDatos(rango: Rango, bandas: readonly Muestra[], solo: readonly Area[] | null = null): LosDatos {
   const ficha = useFicha();
   const { areas, hoy, token, sesionPerdida, vuelta } = ficha;
   const { desde, hasta } = rango;
@@ -75,9 +76,10 @@ export function useLosDatos(rango: Rango, bandas: readonly Muestra[]): LosDatos 
   // La frase habla de estos días: el último trimestre va siempre, aunque se miren otras fechas.
   const tramos = useMemo(() => juntas(tramosDe({ desde, hasta }, hoy), tramosDe({ desde: hoy, hasta: hoy }, hoy)), [desde, hasta, hoy]);
   const delAnio = useMemo(() => juntas(tramos, tramosDe({ desde: restarDias(hoy, UN_ANIO), hasta: hoy }, hoy)), [tramos, hoy]);
-  const come = areas.includes('nutricion');
-  const entrena = areas.includes('entrenamiento');
-  const mide = areas.includes('antropometria');
+  const seLee = (a: Area): boolean => areas.includes(a) && (solo === null || solo.includes(a));
+  const come = seLee('nutricion');
+  const entrena = seLee('entrenamiento');
+  const mide = seLee('antropometria');
   const pedidas = new Set(bandas.flatMap((b) => (b.area === 'nutricion' ? medidasDe(b.que) : [])));
   const deMacro = (m: Medida) => (come && (macrosPedidos || pedidas.has(m)) ? tramos : null);
 

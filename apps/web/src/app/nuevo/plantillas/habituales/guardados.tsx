@@ -37,6 +37,8 @@ export interface Cuales<V> {
   /** Una abierta: un renglón que la resume y lo que lleva adentro. */
   readonly abierta: (v: V) => { readonly resumen: ReactNode; readonly adentro: ReactNode };
   readonly ancho: 'media' | 'grande';
+  /** Qué no cambia al ponerle otro nombre. */
+  readonly alRenombrar?: string;
 }
 
 type Abierta = { readonly que: 'ver' | 'nombre' | 'quitar'; readonly presetId: string };
@@ -98,7 +100,7 @@ export function Guardados<V extends Guardado>({ cuales, guardado, avisar }: { cu
       {una && ventana.que === 'nombre' ? (
         <VentanaDeNombre<Guardado>
           plantilla={una}
-          bajada="Lo que tiene adentro no cambia, ni los planes donde ya la sumaste."
+          bajada={cuales.alRenombrar ?? 'Lo que tiene adentro no cambia, ni los planes donde ya la sumaste.'}
           cambiando={enCurso.has(una.presetId)}
           cambiar={(_, { name }) => renombrar(una, name ?? una.name)}
           alGuardar={(texto) => avisar({ texto })}

@@ -6,7 +6,7 @@
  * `training/plan.tsx`), que traen el editor entero: van acá, iguales.
  */
 import { ejercicioPlegadoDelEditor, estructuraConObjetivosComoEntrada, estructuraNutricionalComoEntrada, notacionDe, type PlanConObjetivos, type VersionDePlan } from '@be/domain';
-import { compararEntrenamiento, compararNutricion, type CambiosFrenteALaVigente } from '../../../../pro/advisees/comparar-versiones';
+import { compararEntrenamiento, compararNutricion, textoDeLosContadores, type CambiosFrenteALaVigente } from '../../../../pro/advisees/comparar-versiones';
 import type { DosVersiones } from '../../../datos/revisiones';
 
 /** Una opción que nació de una receta lleva cuál: dos con lo mismo adentro y otra receta no son la misma. */
@@ -65,6 +65,13 @@ export function conLosMismosIds<T>(antes: T, deAntes: readonly Parte[], deDespue
   // También adentro de los días de entrenamiento, que nombran sesiones por su identificador.
   return va.size === 0 ? antes : (JSON.parse(JSON.stringify(antes), (_clave, valor: unknown) => (typeof valor === 'string' ? (va.get(valor) ?? valor) : valor)) as T);
 }
+
+/** «2 modificados · 1 agregado»: lo que no hubo no se dice. */
+export const contados = (c: CambiosFrenteALaVigente): string =>
+  textoDeLosContadores(c)
+    .split(' · ')
+    .filter((x) => !x.startsWith('0 '))
+    .join(' · ');
 
 export function loQueCambio(dos: DosVersiones): CambiosFrenteALaVigente {
   if (dos.area === 'nutricion') return compararNutricion(deComidas(conLosMismosIds(dos.antes, partesDeComidas(dos.antes), partesDeComidas(dos.despues))), deComidas(dos.despues));
