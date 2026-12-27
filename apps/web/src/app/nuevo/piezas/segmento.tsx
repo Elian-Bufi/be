@@ -51,6 +51,8 @@ export interface OpcionDelSegmento<V extends string> {
   readonly cuantas?: number | null;
   /** Hay más de las que se leyeron: «100+». */
   readonly alMenos?: boolean;
+  /** Un dato corto al lado, más tenue: los días de una sesión. */
+  readonly detalle?: string | null;
   readonly icono?: ReactNode;
 }
 
@@ -70,7 +72,7 @@ export function Segmento<V extends string>({
   className?: string;
 }) {
   const id = useId();
-  const sigue = useLoQueSigue<HTMLFieldSetElement>(valor ?? '', opciones.map((o) => `${o.texto} ${o.cuantas ?? ''}`).join('|'));
+  const sigue = useLoQueSigue<HTMLFieldSetElement>(valor ?? '', opciones.map((o) => `${o.texto} ${o.cuantas ?? ''} ${o.detalle ?? ''}`).join('|'));
   return (
     <fieldset {...sigue} className={`be-segmento ${className}`}>
       <legend className="visualmente-oculto">{etiqueta}</legend>
@@ -90,6 +92,7 @@ export function Segmento<V extends string>({
               ) : null}
             </small>
           ) : null}
+          {o.detalle ? <small>{o.detalle}</small> : null}
         </label>
       ))}
     </fieldset>

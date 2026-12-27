@@ -139,6 +139,7 @@ const NAVEGAN_SIN_LA_GUARDIA = {
   'app/pro/advisees/forms/pedir.tsx': 'después de enviar el pedido: lo escrito ya se guardó, y el editor todavía no dibujó que no le queda nada',
   'components/antes-de-seguir.tsx': 'cierra la sesión y sale de la compuerta de UF-05: mientras pide los textos, la página de /pro no está montada y no hay nada sin guardar',
   'components/solo-con-espacio-profesional.tsx': 'DL-218: la compuerta de /pro lleva a su Inicio a una cuenta sin el espacio profesional; la página de /pro no se montó y no hay nada sin guardar',
+  'app/nuevo/mesa/entrenamiento/ventanas/descartar.tsx': 'después de descartar el borrador, que ya se confirmó: no queda nada que guardar, y la guardia preguntaría por lo descartado',
   'app/nuevo/al-comienzo.tsx': '/nuevo no tiene pantalla propia: lleva a la primera que ya está, sin nada montado antes',
 };
 
