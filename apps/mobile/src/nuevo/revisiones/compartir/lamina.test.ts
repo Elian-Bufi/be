@@ -92,6 +92,25 @@ describe('las imágenes para compartir', () => {
     }
   });
 
+  test.each([
+    ['STORY_9_16', 'Calorías y proteínas'],
+    ['CAROUSEL_4_5', 'Calorías y proteínas'],
+    ['CAROUSEL_4_5', 'corto'],
+    ['CAROUSEL_4_5', 'tres renglones grandes'],
+  ])('%s, %s: los días sin registro no se pisan con las fechas', (formato, cual) => {
+    // Hasta 14 días, el eje lleva dos renglones: la fecha y el día de la semana.
+    const semana = { start: '2026-11-25', end: '2026-12-08' };
+    const b = informe();
+    const cambios = cual === 'corto' ? { findings: [{ ...b.findings[0]!, evidence: { kind: 'CHARTS', period: semana, charts: [{ graph: GRAFICO, availability: 'AVAILABLE' }] } }, b.findings[1]!] } : cual === 'tres renglones grandes' ? { recap: { ...b.recap, items: [{ finding: 1, phrase: 'Las cenas de esa semana quedaron cortas' }] } } : {};
+    const l = conFormato(formato, cambios).laminas[1]!;
+    const huecos = l.piezas.filter((p) => p.t === 'circulo' && p.borde !== undefined && p.relleno === undefined);
+    const fechas = textos(l).filter((t) => /^\d{1,2}( [a-z]{3,4})?$/.test(t.texto) && t.letra === 'dato' && t.desde === 'middle');
+    expect(huecos.length).toBeGreaterThan(0);
+    expect(fechas.length).toBeGreaterThan(1);
+    const masAbajo = Math.max(...huecos.map((p) => (p.t === 'circulo' ? p.y + p.r : 0)));
+    expect(Math.min(...fechas.map((t) => caja(t).y0))).toBeGreaterThan(masAbajo);
+  });
+
   test('la nota que el profesional le puso a una marca no se publica, ni la letra de un hallazgo que no eligió', () => {
     const todo = laminasDeLaRevision(informe(), C).laminas.flatMap((l) => [l.paraLeer, ...textos(l).map((t) => t.texto)]);
     expect(todo.join(' ')).not.toMatch(/exámenes/);

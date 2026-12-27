@@ -255,15 +255,21 @@ function aroDeLaCuenta(cuenta: number, base: number, C: PaletaNueva, color: stri
 const ESCALA = 2.9;
 const AIRE_DEL_GRAFICO = 52;
 
+const TAMANOS_CON_GRAFICO = [84, 74, 66, 58, 52] as const;
+
 /** El que muestra la imagen: uno solo, el que lleva lo indicado o el primero, igual que en la web del profesional. */
 export function vistaDeLaLamina(vistas: readonly VistaDelGrafico[]): VistaDelGrafico | null {
   const delPrimero = vistas.filter((v) => v.grafico === vistas[0]!.grafico);
   return delPrimero.find((v) => v.serie.indicated) ?? delPrimero[0] ?? null;
 }
 
+const cabezaDelGrafico = (vista: VistaDelGrafico): number => (vista.de ? 134 : 76);
+/** Con menos, las fechas se pisan con los días sin registro: es lo que ocupan la letra de la marca, un dibujo bajo, la tira y dos renglones. */
+const altoMinimoDelGrafico = (vista: VistaDelGrafico): number => Math.round(cabezaDelGrafico(vista) + 80 + 132 * ESCALA);
+
 function grafico(vista: VistaDelGrafico, informe: InformeParaLasSalidas, marcas: readonly MarcaDelProfesional[], alto: number, C: PaletaNueva, color: string): Bloque {
   const relleno = 40;
-  const cabeza = vista.de ? 150 : 96;
+  const cabeza = cabezaDelGrafico(vista);
   const g = componerElGrafico({
     serie: vista.serie,
     periodo: vista.periodo,
@@ -341,13 +347,15 @@ function bloquesDe(p: PantallaDelRecap, { informe, C, historia, lugar, color, ma
     const guardada = vistaDeLaLamina(vistasDelHallazgo(informe, h).vistas);
     const vista = guardada?.ejercicioId ? { ...guardada, de: nombreDelEjercicio(guardada.ejercicioId) } : guardada;
     const suyas = marcasDelPeriodo(h.signals, vista ? vista.periodo : periodoDelHallazgo(h, informe));
-    const titulo = texto(p.frase, { letra: 'tituloFino', tamanos: vista ? [84, 74, 66, 58, 52] : [104, 92, 80, 70], color: C.tinta, renglon: 1.16, maximo: vista ? (historia ? 4 : 3) : 6 });
-    const bloques: Bloque[] = [texto('Lo que vimos', { letra: 'realce', tamanos: [64], color: C.enlace, renglon: 1.2, maximo: 1 }), titulo];
+    const entrada = texto('Lo que vimos', { letra: 'realce', tamanos: [64], color: C.enlace, renglon: 1.2, maximo: 1 });
+    const conLaFrase = (tamanos: readonly number[]): Bloque[] => [entrada, texto(p.frase, { letra: 'tituloFino', tamanos, color: C.tinta, renglon: 1.16, maximo: vista ? (historia ? 4 : 3) : 6 })];
+    let bloques = conLaFrase(vista ? TAMANOS_CON_GRAFICO : [104, 92, 80, 70]);
     if (vista) {
       const abajo = conHuecos(vista, informe) ? [nota('Los redondeles vacíos son días sin registro.', C, 26, 1)] : [];
-      // El gráfico toma lo que dejan los textos, sin volverse una torre.
-      const libre = lugar - altoDe([...bloques, ...abajo]) - AIRE_DEL_GRAFICO - 28;
-      bloques.push(grafico(vista, informe, suyas, Math.round(Math.min(720, libre)), C, color), ...abajo);
+      // El gráfico toma lo que dejan los textos, sin volverse una torre. Si no le alcanza, se achica la frase.
+      const libre = (): number => lugar - altoDe([...bloques, ...abajo]) - AIRE_DEL_GRAFICO - 28;
+      for (let i = 1; i < TAMANOS_CON_GRAFICO.length && libre() < altoMinimoDelGrafico(vista); i++) bloques = conLaFrase(TAMANOS_CON_GRAFICO.slice(i));
+      bloques.push(grafico(vista, informe, suyas, Math.round(Math.min(720, libre())), C, color), ...abajo);
     } else if (p.cambioPrincipal && p.medidas.length === 0) {
       bloques.push({ ...texto(p.cambioPrincipal.cambio, { letra: 'titulo', tamanos: [190, 160, 130], color: C.antropometria2, renglon: 1.1, maximo: 1 }), aire: 60 }, nota(`${p.cambioPrincipal.medida} · ${p.cambioPrincipal.base}`, C, 6));
     }
