@@ -13,6 +13,7 @@ import { ImportacionNutricionalService } from './importacion.service';
 import { IngestasService } from './ingestas.service';
 import { PlanesService } from './planes.service';
 import { PlantillasNutricionalesService } from './plantillas.service';
+import { PreparacionesDePlantillaDeComidasService } from './preparaciones-de-plantilla.service';
 import { RangosDeNutricionService } from './rangos.service';
 import { RevisionesService } from './revisiones.service';
 
@@ -35,6 +36,7 @@ export class NutricionController {
     private readonly limitador: LimitadorService,
     private readonly importacion: ImportacionNutricionalService,
     private readonly plantillas: PlantillasNutricionalesService,
+    private readonly preparaciones: PreparacionesDePlantillaDeComidasService,
     private readonly rangos: RangosDeNutricionService,
   ) {}
 
@@ -211,6 +213,62 @@ export class NutricionController {
   async editarPlantilla(@Param('templateId') templateId: string, @Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
     sinParametrosDeQuery(query);
     return responder(res, await this.plantillas.editar(actorDe(req), templateId, cuerpo, contextoDe(req)));
+  }
+
+  // ─── DL-266: la preparación de una plantilla de comidas, sin persona ─────────────────────────────
+  /** API-TPN-06. */
+  @Post('nutrition/plan-template-drafts')
+  async crearPreparacion(@Body() cuerpo: unknown, @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.crear(actorDe(req), cuerpo, clave, contextoDe(req)));
+  }
+
+  /** API-TPN-07. `PUT`: una preparación por plantilla; 201 si la abrió, 200 si ya estaba. */
+  @Put('nutrition/plan-templates/:templateId/draft')
+  async abrirPreparacion(@Param('templateId') templateId: string, @Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.abrir(actorDe(req), templateId, cuerpo, contextoDe(req)));
+  }
+
+  /** API-TPN-08. */
+  @Get('nutrition/plan-template-drafts')
+  listarPreparaciones(@Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<unknown> {
+    return this.preparaciones.listar(actorDe(req), query, contextoDe(req));
+  }
+
+  /** API-TPN-09. */
+  @Get('nutrition/plan-template-drafts/:draftId')
+  consultarPreparacion(@Param('draftId') draftId: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return this.preparaciones.consultar(actorDe(req), draftId, contextoDe(req));
+  }
+
+  /** API-TPN-10. Sin Idempotency-Key: concurrencia por expectedVersion, como API-NUT-10. */
+  @Patch('nutrition/plan-template-drafts/:draftId')
+  async guardarPreparacion(@Param('draftId') draftId: string, @Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.guardar(actorDe(req), draftId, cuerpo, contextoDe(req)));
+  }
+
+  /** API-TPN-11. */
+  @Post('nutrition/plan-template-drafts/:draftId/review')
+  async revisarPreparacion(@Param('draftId') draftId: string, @Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.revisar(actorDe(req), draftId, cuerpo, contextoDe(req)));
+  }
+
+  /** API-TPN-12. */
+  @Post('nutrition/plan-template-drafts/:draftId/publish')
+  async publicarPreparacion(@Param('draftId') draftId: string, @Body() cuerpo: unknown, @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.publicar(actorDe(req), draftId, cuerpo, clave, contextoDe(req)));
+  }
+
+  /** API-TPN-13. */
+  @Post('nutrition/plan-template-drafts/:draftId/discard')
+  async descartarPreparacion(@Param('draftId') draftId: string, @Body() cuerpo: unknown, @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.preparaciones.descartar(actorDe(req), draftId, cuerpo, clave, contextoDe(req)));
   }
 
   // ─── Importación controlada de Open Food Facts (UC-I07; WP-08) ──────────────────────────────

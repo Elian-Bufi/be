@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { esEscrituraDePlanOReceta, LIMITE_DE_PLANES_Y_RECETAS, RUTAS_DE_PLANES_Y_RECETAS } from './limite-de-cuerpo';
 
 /**
- * DL-168 · el límite del cuerpo por ruta (arreglo del 2026-11-11). Las diecinueve escrituras que llevan un plan entero (un
+ * DL-168 · el límite del cuerpo por ruta (arreglo del 2026-11-11). Las veinte escrituras que llevan un plan entero (un
  * borrador o una plantilla) o una receta aceptan hasta 700 KB; el resto de la API, 16 KB, como siempre. Estas pruebas no
  * usan base de datos: la app se
  * arma con `crearApp`, como en producción, y un pedido sin sesión que pasa el parser llega al guard (401). Lo que guarda
@@ -28,7 +28,7 @@ function cuerpoDe(bytes: number): string {
 }
 
 /**
- * Las diecinueve, fijas y como las declaran los controladores: el archivo, el decorador y, de ahí, el método y una ruta de
+ * Las veinte, fijas y como las declaran los controladores: el archivo, el decorador y, de ahí, el método y una ruta de
  * ejemplo. Las pruebas de abajo recorren esta lista y no la de `limite-de-cuerpo.ts`, que es lo que se prueba: si una ruta
  * se cae de aquella, su pedido grande deja de entrar y la prueba lo dice.
  */
@@ -43,6 +43,8 @@ const ESPERADAS: Readonly<Record<string, readonly [archivo: string, decorador: s
   'API-TPL-04': ['entrenamiento/entrenamiento.controller.ts', "@Post('training/plan-templates/:templateId/versions')"],
   // PLT (DL-182): el autoguardado de la preparación de una plantilla manda la estructura entera.
   'API-TPL-10': ['entrenamiento/entrenamiento.controller.ts', "@Patch('training/plan-template-drafts/:draftId')"],
+  // DL-266: lo mismo, en una plantilla de comidas.
+  'API-TPN-10': ['nutricion/nutricion.controller.ts', "@Patch('nutrition/plan-template-drafts/:draftId')"],
   'API-REC-01': ['nutricion/recetas.controller.ts', "@Post('nutrition/recipes')"],
   'API-REC-04': ['nutricion/recetas.controller.ts', "@Patch('nutrition/recipes/:recipeId')"],
   // ED-64 (WP-EDITORES-PROFESIONAL, DL-167): los habituales grandes se guardan (TEST-EDP-051).
@@ -58,7 +60,7 @@ const ESPERADAS: Readonly<Record<string, readonly [archivo: string, decorador: s
   'API-INF-05': ['informe/informe.controller.ts', "@Post('reviews/:reviewId/report/versions')"],
 };
 
-/** El método y una ruta de ejemplo de una de las diecinueve, con un identificador en cada parámetro. */
+/** El método y una ruta de ejemplo de una de las veinte, con un identificador en cada parámetro. */
 function pedidoDe(operacion: string): { readonly metodo: string; readonly ruta: string } {
   const [, metodo, ruta] = /^@(\w+)\('([^']+)'\)$/.exec((ESPERADAS[operacion] as readonly [string, string])[1]) as RegExpExecArray;
   return { metodo: metodo!.toUpperCase(), ruta: `/api/v1/${ruta!.replace(/:\w+/g, ID)}` };
@@ -102,7 +104,7 @@ const VECINAS: readonly (readonly [string, string])[] = [
   ['POST', `/api/v1/training/session-presets/${ID}`],
 ];
 
-describe('DL-168 · las diecinueve escrituras con el límite de planes y recetas (diez de DL-168, cuatro de ED-64, una de PLT, DL-182, una de DL-203 y tres de DL-240)', () => {
+describe('DL-168 · las veinte escrituras con el límite de planes y recetas (diez de DL-168, cuatro de ED-64, una de PLT, DL-182, una de DL-203, tres de DL-240 y una de DL-266)', () => {
   it('son las de los controladores, con su método y su ruta', () => {
     expect(RUTAS_DE_PLANES_Y_RECETAS.map((r) => r.operacion).sort()).toEqual(Object.keys(ESPERADAS).sort());
     for (const [operacion, [archivo, decorador]] of Object.entries(ESPERADAS)) {

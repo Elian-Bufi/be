@@ -95,6 +95,8 @@ export * from './copy-plantillas';
 export * from './plantillas-de-plan';
 // PLT (DL-182): la preparación de una plantilla de entrenamiento, sin persona.
 export * from './preparacion-de-plantilla';
+// DL-266: lo mismo para una plantilla de comidas.
+export * from './preparacion-de-plantilla-de-comidas';
 export * from './contratos-habituales';
 export * from './copy-habituales';
 export * from './contratos-favoritas';

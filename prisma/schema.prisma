@@ -232,6 +232,7 @@ model Identidad {
   preparacionesDePlantillaDeEntrenamiento    PreparacionDePlantillaDeEntrenamiento[]   @relation("PreparacionDePlantillaDelProfesional")
   plantillasDePlanNutricional                PlantillaDePlanNutricional[]              @relation("PlantillaNutricionalDelProfesional")
   versionesDePlantillaNutricionalAutor       VersionDePlantillaDePlanNutricional[]     @relation("VersionDePlantillaNutricionalPorAutor")
+  preparacionesDePlantillaNutricional        PreparacionDePlantillaNutricional[]       @relation("PreparacionDePlantillaNutricionalDelProfesional")
   ejerciciosHabituales                       EjercicioHabitual[]                       @relation("EjercicioHabitualDelProfesional")
   sesionesHabituales                         SesionHabitual[]                          @relation("SesionHabitualDelProfesional")
   alimentosHabituales                        AlimentoHabitual[]                        @relation("AlimentoHabitualDelProfesional")
@@ -3836,6 +3837,8 @@ model PlantillaDePlanNutricional {
   versiones   VersionDePlantillaDePlanNutricional[]
   /// DL-251: la marca de favorita de su profesional, si la tuvo.
   favoritas   PlantillaNutricionalFavorita[]
+  /// DL-266: lo que se está cambiando de ella, si hay algo: una por plantilla.
+  preparacion PreparacionDePlantillaNutricional?
 
   @@unique([profesionalId, nombreNormalizado])
   @@index([profesionalId, estado, momentoDeActualizacion])
@@ -3856,9 +3859,37 @@ model VersionDePlantillaDePlanNutricional {
 
   plantilla PlantillaDePlanNutricional @relation(fields: [plantillaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   autor     Identidad                  @relation("VersionDePlantillaNutricionalPorAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// DL-266: las preparaciones que partieron de esta versión.
+  preparaciones PreparacionDePlantillaNutricional[] @relation("PreparacionDesdeLaVersionNutricional")
 
   @@unique([plantillaId, numero])
   @@map("version_de_plantilla_de_plan_nutricional")
+}
+
+/// DL-266: la preparación de una plantilla de comidas, sin persona: el trabajo en curso, privado, que se guarda solo. No toca
+/// ninguna versión; guardarla crea la plantilla o la versión siguiente y borra la fila. El mismo molde que
+/// `PreparacionDePlantillaDeEntrenamiento` (DL-182): el nombre y la descripción solo en una plantilla nueva; la estructura,
+/// con sus identificadores y con las cantidades escritas (`cantidades` decide si van a la versión).
+model PreparacionDePlantillaNutricional {
+  id                     String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String                @map("profesional_id") @db.Uuid
+  plantillaId            String?               @unique @map("plantilla_id") @db.Uuid
+  versionBaseId          String?               @map("version_base_id") @db.Uuid
+  nombre                 String?
+  descripcion            String?
+  estructura             Json
+  cantidades             CantidadesDePlantilla @default(NO_COPIADAS)
+  version                Int                   @default(1)
+  procedencia            Json
+  momentoDeRegistro      DateTime              @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime              @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad                            @relation("PreparacionDePlantillaNutricionalDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plantilla   PlantillaDePlanNutricional?          @relation(fields: [plantillaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versionBase VersionDePlantillaDePlanNutricional? @relation("PreparacionDesdeLaVersionNutricional", fields: [versionBaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([profesionalId, momentoDeActualizacion])
+  @@map("preparacion_de_plantilla_nutricional")
 }
 
 // ─── Mis habituales (DL-109, decidido el 2026-09-30): elementos y bloques propios del profesional ─────────────────────

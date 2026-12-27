@@ -20,6 +20,7 @@ import { ObjetivoYCalculadorController } from './objetivo-y-calculador.controlle
 import { ObjetivoYCalculadorService } from './objetivo-y-calculador.service';
 import { PlanesService } from './planes.service';
 import { PlantillasNutricionalesService } from './plantillas.service';
+import { PreparacionesDePlantillaDeComidasService } from './preparaciones-de-plantilla.service';
 import { RangosDeNutricionService } from './rangos.service';
 import { RecetasController } from './recetas.controller';
 import { RecetasService } from './recetas.service';
@@ -44,6 +45,8 @@ import { RevisionesService } from './revisiones.service';
     EvaluacionesService,
     PlanesService,
     PlantillasNutricionalesService,
+    // DL-266: preparar una plantilla de comidas sin persona (API-TPN-06 a 13).
+    PreparacionesDePlantillaDeComidasService,
     RangosDeNutricionService,
     HabitualesNutricionalesService,
     // DL-251: la estrella de sus recetas y de sus plantillas (API-FAV-01 a 03).

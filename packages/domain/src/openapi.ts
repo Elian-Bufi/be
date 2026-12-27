@@ -176,6 +176,9 @@ import {
   ListaDePlantillasNutricionalesResponseSchema,
   NuevaVersionDePlantillaNutricionalRequestSchema,
   PlantillaNutricionalResponseSchema,
+  GuardarPreparacionDePlantillaDeComidasRequestSchema,
+  ListaDePreparacionesDePlantillaDeComidasResponseSchema,
+  PreparacionDePlantillaDeComidasResponseSchema,
   AbrirPreparacionDePlantillaRequestSchema,
   CrearPreparacionDePlantillaRequestSchema,
   DescarteDePreparacionResponseSchema,
@@ -2758,6 +2761,125 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: PlantillaNutricionalResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'TEMPLATE_NAME_TAKEN'] },
     fuente: 'docs/propuestas/PLANTILLAS-DEL-PROFESIONAL_ficha.md · DEUDA_LEGAJO DL-108',
+  },
+  // ─── DL-266 · la preparación de una plantilla de comidas: crearla y editarla sin una persona ─────────────────────
+  {
+    id: 'API-TPN-06',
+    metodo: 'post',
+    ruta: '/nutrition/plan-template-drafts',
+    resumen:
+      'Empezar una plantilla de comidas nueva, sin persona: una preparación en blanco (un día, sin comidas) o, con fromTemplateVersionId, la copia de una versión propia (que puede estar archivada). La preparación es privada y no tiene plantilla hasta guardarse (API-TPN-12). Solo un profesional de Nutrición verificado y habilitado.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CrearPreparacionDePlantillaRequestSchema,
+    exitos: [{ status: 201, schema: PreparacionDePlantillaDeComidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-07',
+    metodo: 'put',
+    ruta: '/nutrition/plan-templates/{templateId}/draft',
+    resumen:
+      'Editar una plantilla propia de comidas: abre su preparación desde la versión vigente (201) o devuelve la que ya tiene (200): una por plantilla. Una archivada no se edita: 422 TEMPLATE_ARCHIVED. Ajena o inexistente: 404, sin distinguir.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: AbrirPreparacionDePlantillaRequestSchema,
+    requestOpcional: true,
+    exitos: [
+      { status: 201, schema: PreparacionDePlantillaDeComidasResponseSchema },
+      { status: 200, schema: PreparacionDePlantillaDeComidasResponseSchema },
+    ],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['TEMPLATE_ARCHIVED'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-08',
+    metodo: 'get',
+    ruta: '/nutrition/plan-template-drafts',
+    resumen: 'Mis plantillas de comidas en preparación (solo las propias): las nuevas, todavía sin plantilla, y los cambios de una existente, con la versión de la que partieron. Sin la estructura.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [LIMIT, CURSOR],
+    exitos: [{ status: 200, schema: ListaDePreparacionesDePlantillaDeComidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-09',
+    metodo: 'get',
+    ruta: '/nutrition/plan-template-drafts/{draftId}',
+    resumen: 'Una preparación propia de comidas, con su estructura, el nombre y la disponibilidad de cada alimento y las recetas que cita. Ajena, inexistente, ya guardada o descartada: 404, sin distinguir.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: PreparacionDePlantillaDeComidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-10',
+    metodo: 'patch',
+    ruta: '/nutrition/plan-template-drafts/{draftId}',
+    resumen:
+      'El autoguardado de una preparación de comidas: reemplaza la estructura entera, con expectedVersion (409 si cambió en otra pestaña), y la valida como el borrador de un plan (forma, alimentos y recetas que este profesional puede citar; uno que ya estaba y dejó de estar disponible se conserva y lo dice la revisión). El nombre y la descripción, solo en una plantilla nueva.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarPreparacionDePlantillaDeComidasRequestSchema,
+    exitos: [{ status: 200, schema: PreparacionDePlantillaDeComidasResponseSchema }],
+    errores: {
+      ...SESION,
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      403: ['ACTION_FORBIDDEN'],
+      404: ['RESOURCE_NOT_FOUND'],
+      409: ['VERSION_CONFLICT'],
+      422: ['VALIDATION_FAILED', 'NUTRITION_PLAN_STRUCTURE_INVALID'],
+    },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-11',
+    metodo: 'post',
+    ruta: '/nutrition/plan-template-drafts/{draftId}/review',
+    resumen:
+      'Revisar una preparación de comidas antes de guardarla. 200 aunque valid sea falso. issues impide guardar (el nombre de una plantilla nueva, el nombre tomado, ninguna comida, un alimento que ya no está disponible, una plantilla archivada o sin cambios); toComplete queda para completar al adaptarla a una persona y no impide nada.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: VersionDeLaPreparacionRequestSchema,
+    exitos: [{ status: 200, schema: RevisionDePreparacionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-12',
+    metodo: 'post',
+    ruta: '/nutrition/plan-template-drafts/{draftId}/publish',
+    resumen:
+      'Guardar la preparación de comidas: en una plantilla nueva, crea la plantilla con su versión 1; en una existente, crea la versión siguiente. Las versiones anteriores y los planes ya creados no cambian. Exige la versión de la preparación y que la plantilla siga en la versión de la que partió (409). Sin cantidades salvo copyQuantities.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: VersionDeLaPreparacionRequestSchema,
+    exitos: [{ status: 201, schema: PlantillaNutricionalResponseSchema }],
+    errores: {
+      ...SESION,
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      403: ['ACTION_FORBIDDEN'],
+      404: ['RESOURCE_NOT_FOUND'],
+      409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'TEMPLATE_NAME_TAKEN'],
+      422: ['OPERATION_NOT_READY', 'TEMPLATE_ARCHIVED'],
+    },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
+  },
+  {
+    id: 'API-TPN-13',
+    metodo: 'post',
+    ruta: '/nutrition/plan-template-drafts/{draftId}/discard',
+    resumen: 'Descartar una preparación de comidas: lo preparado se pierde y las versiones de la plantilla quedan como estaban. Exige la versión de la preparación.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: VersionDeLaPreparacionRequestSchema,
+    exitos: [{ status: 200, schema: DescarteDePreparacionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'DEUDA_LEGAJO DL-266 · DL-182 · DL-108',
   },
   {
     id: 'API-TPL-04',
@@ -6750,7 +6872,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-TPN-07', 'API-TPN-10', 'API-TPN-11', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

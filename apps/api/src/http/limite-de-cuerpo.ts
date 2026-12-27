@@ -41,12 +41,12 @@ export interface RutaConLimiteMayor {
 }
 
 /**
- * Las diecinueve escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
+ * Las veinte escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
  * ED-64 (WP-EDITORES-PROFESIONAL, DL-167), los habituales: una sesión de 8 ejercicios × 6 series con notas pasa los 16 KB. Las
  * demás de esas familias (validar, activar, descartar, cambiar el nombre o el estado de una plantilla, el cálculo de una
  * receta, su imagen) siguen con 16 KB: sus cuerpos son chicos. Desde DL-203, también API-HAB-07: un preset de fase lleva sus
  * sesiones enteras (hasta 30, con 40 ejercicios cada una). Desde DL-240, las tres escrituras de una revisión con su informe:
- * llevan la instantánea de los gráficos.
+ * llevan la instantánea de los gráficos. Desde DL-266, también API-TPN-10, como API-TPL-10.
  */
 export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-NUT-07', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/nutrition\/plans\/?$/i },
@@ -55,6 +55,7 @@ export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-TRN-10', metodo: 'PATCH', patron: /^\/api\/v1\/training\/plans\/[^/]+\/?$/i },
   { operacion: 'API-TPN-01', metodo: 'POST', patron: /^\/api\/v1\/nutrition\/plan-templates\/?$/i },
   { operacion: 'API-TPN-04', metodo: 'POST', patron: /^\/api\/v1\/nutrition\/plan-templates\/[^/]+\/versions\/?$/i },
+  { operacion: 'API-TPN-10', metodo: 'PATCH', patron: /^\/api\/v1\/nutrition\/plan-template-drafts\/[^/]+\/?$/i },
   { operacion: 'API-TPL-01', metodo: 'POST', patron: /^\/api\/v1\/training\/plan-templates\/?$/i },
   { operacion: 'API-TPL-04', metodo: 'POST', patron: /^\/api\/v1\/training\/plan-templates\/[^/]+\/versions\/?$/i },
   { operacion: 'API-TPL-10', metodo: 'PATCH', patron: /^\/api\/v1\/training\/plan-template-drafts\/[^/]+\/?$/i },
@@ -73,7 +74,7 @@ export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-INF-05', metodo: 'POST', patron: /^\/api\/v1\/reviews\/[^/]+\/report\/versions\/?$/i },
 ];
 
-/** Si el pedido es una de esas diecinueve escrituras, por su método y su ruta (sin la consulta). */
+/** Si el pedido es una de esas veinte escrituras, por su método y su ruta (sin la consulta). */
 export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | 'url'>): boolean {
   const ruta = (req.url ?? '').split('?')[0] ?? '';
   return RUTAS_DE_PLANES_Y_RECETAS.some((r) => r.metodo === req.method && r.patron.test(ruta));
@@ -81,7 +82,7 @@ export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | '
 
 /**
  * El `type` del parser de planes y recetas (bootstrap.ts): un cuerpo JSON, como el que lee el parser general, en una de
- * las diecinueve rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
+ * las veinte rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
  */
 export function esJsonDePlanOReceta(req: IncomingMessage): boolean {
   const tipo = String(req.headers['content-type'] ?? '')
