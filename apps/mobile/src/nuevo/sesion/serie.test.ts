@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
-import type { EjecucionDeEntrenamiento, ObjetivoDeSerie, SerieEjecutadaApi } from '@be/domain';
+import type { EjecucionDeEntrenamiento, ObjetivoDeSerie, PrescripcionConObjetivos, SerieEjecutadaApi } from '@be/domain';
 import { FILA_VACIA, serieAlTildar, type FilaDeLaTabla, type FilaEscrita } from '../../series-de-la-sesion';
+import { comoSeEstaHaciendo, laSerieQueCorre } from './cambiados';
 import {
   cargaALaVista,
   cargaPorEscribir,
@@ -239,6 +240,28 @@ describe('cómo se nombra', () => {
     expect(ver(fila(1, objetivo({ kg: 20, reps: 12 })), false)).toEqual([['Carga', '20', 'kg'], ['Reps', '12', null]]);
     expect(ver(fila(4, null))).toEqual([]);
     expect(loQuePideElPlan(fila(1, objetivo({ kg: 60, reps: [8, 10], rir: 2 })), 'RIR', true)).toBe('60 kg · 8 a 10 reps · RIR 2');
+  });
+  test('«Sin indicar» solo si es cierto: ni con el ejercicio cambiado ni con el plan sin leer', () => {
+    const rotulos = (o: ObjetivoDeSerie, porQue: 'cambiado' | 'sin-leer') => loQueTePide(fila(1, o), 'RIR', true, porQue).map((d) => [d.rotulo, d.valor]);
+    expect(rotulos(objetivo({ reps: 8, rir: 2 }), 'cambiado')).toEqual([['Reps', '8'], ['RIR', '2']]);
+    expect(rotulos(objetivo({ reps: 8 }), 'cambiado')).toEqual([['Reps', '8'], ['RIR', null]]);
+    expect(rotulos(objetivo({ reps: 8 }), 'sin-leer')).toEqual([['Reps', '8']]);
+  });
+  test('en Hoy, la carga del plan no pasa al ejercicio que se eligió en su lugar', () => {
+    const p = { prescriptionId: 'p1', exerciseName: 'Remo', suggestedLoad: { value: 60, unit: 'kg' }, sets: [{ target: objetivo({ kg: 60, reps: 8 }) }] } as unknown as PrescripcionConObjetivos;
+    const [otro] = comoSeEstaHaciendo([p], new Map([['p1', { versionId: 'v2', nombre: 'Jalón', exerciseId: 'e2' }]]));
+    expect(otro).toMatchObject({ exerciseName: 'Jalón', suggestedLoad: null, sets: [{ target: { suggestedLoad: null, repetitions: { value: 8 } } }] });
+    expect(comoSeEstaHaciendo([p], new Map())[0]).toBe(p);
+    const local = { foco: { prescriptionId: 'p1', setIndex: 1 }, sesion: { prescriptions: [{ ...p, sets: [{ setIndex: 1 }] }] }, borrador: { exercises: [{ prescriptionId: 'p1', substituted: true, performedExerciseName: 'Jalón' }] } };
+    expect(laSerieQueCorre(local as never)).toBe('Jalón · serie 1');
+    expect(laSerieQueCorre({ ...local, borrador: null } as never)).toBe('Remo · serie 1');
+  });
+  test('en libras y en RPE se lee igual: el pedido con su unidad, y la vez pasada solo si está en libras', () => {
+    expect(loQueTePide(fila(1, objetivo({ lb: 135, reps: 8, rir: 2 })), 'RPE', true).map((d) => [d.rotulo, d.valor, d.unidad])).toEqual([['Carga', '135', 'lb'], ['Reps', '8', null], ['RPE', '8', null]]);
+    const enLibras: SerieDeAntes[] = antes([[60, 8]]).map((x) => ({ ...x, carga: { value: 135, unit: 'lb' as const } }));
+    const c = carga([fila(1, objetivo({ reps: 8 }))], 0, enLibras, FILA_VACIA, 'lb');
+    expect(c).toMatchObject({ texto: '—', valor: null, unidad: 'lb', deAntes: 135 });
+    expect([cargaPorEscribir(c), moverLaCarga(c, 1, 'lb', 'barra')]).toEqual([null, '135']);
   });
   test('la unidad con su base, en pocas palabras', () => {
     expect([conSuBase('kg', 'por mancuerna o implemento'), conSuBase('reps', 'por lado; no se duplican'), conSuBase('kg', null)]).toEqual(['kg por mancuerna', 'reps por lado', 'kg']);

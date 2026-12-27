@@ -313,8 +313,11 @@ const enDos = (segundos: number | null): Pick<DatoDelPlan, 'valor' | 'unidad'> =
  * Lo que pide el entrenador para esa serie, dato por dato, que es lo primero que se lee: la carga, cuántas repeticiones (o
  * cuánto tiempo), el esfuerzo y el descanso. Lo que falta se dice «sin indicar» y nunca se completa con la vez pasada. El
  * descanso va solo si está indicado; el esfuerzo, solo donde se anota. Una serie que sumó la persona no tiene pedido.
+ *
+ * «Sin indicar» solo se dice si es cierto. Con el ejercicio cambiado, la carga del plan es de otro ejercicio; y si el plan de
+ * cada serie no se pudo leer, no se sabe qué indicó: en esos dos casos (`noSeSabe`) el dato no se nombra.
  */
-export function loQueTePide(fila: FilaDeLaTabla, notacion: NotacionDelEsfuerzo, conEsfuerzo: boolean): readonly DatoDelPlan[] {
+export function loQueTePide(fila: FilaDeLaTabla, notacion: NotacionDelEsfuerzo, conEsfuerzo: boolean, noSeSabe: 'cambiado' | 'sin-leer' | null = null): readonly DatoDelPlan[] {
   if (!fila.planificada) return [];
   const { carga } = valoresDelPlan(fila.objetivo);
   const segundos = segundosQuePideElPlan(fila.objetivo);
@@ -324,11 +327,11 @@ export function loQueTePide(fila: FilaDeLaTabla, notacion: NotacionDelEsfuerzo, 
   const esfuerzo = esfuerzoParaMostrar(fila.objetivo?.rir ?? null, notacion);
   const laCarga: DatoDelPlan = { que: 'carga', rotulo: 'Carga', valor: carga ? numero(carga.value) : null, unidad: carga?.unit ?? null };
   return [
-    ...(porTiempo && !carga ? [] : [laCarga]),
+    ...(!carga && (porTiempo || noSeSabe !== null) ? [] : [laCarga]),
     porTiempo
       ? { que: 'tiempo', rotulo: 'Tiempo', ...enDos(segundos) }
       : { que: 'repeticiones', rotulo: 'Reps', valor: !reps ? null : 'value' in reps ? numero(reps.value, 0) : `${numero(reps.min, 0)} a ${numero(reps.max, 0)}`, unidad: null },
-    ...(conEsfuerzo && fila.tipo !== 'WARM_UP' && !(porTiempo && esfuerzo === null) ? [{ que: 'esfuerzo', rotulo: rotuloDelEsfuerzo(notacion), valor: esfuerzo, unidad: null } as const] : []),
+    ...(conEsfuerzo && fila.tipo !== 'WARM_UP' && !(esfuerzo === null && (porTiempo || noSeSabe === 'sin-leer')) ? [{ que: 'esfuerzo', rotulo: rotuloDelEsfuerzo(notacion), valor: esfuerzo, unidad: null } as const] : []),
     ...(descanso !== null && descanso > 0 ? [{ que: 'descanso', rotulo: 'Descanso', ...enDos(descanso) } as const] : []),
   ];
 }

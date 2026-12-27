@@ -26,7 +26,8 @@ import { useAbrirOcurrencia, useDejarIncompleto } from '../../pantallas/entrenam
 import { aRegistroRapido } from '../../pantallas/registro-rapido';
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../../registro-rapido';
 import { ejerciciosYSeries } from '../../series-de-la-sesion';
-import { lineaDeLaSerie, marchaDeLaSesionEnCurso, sesionEnCursoParaMostrar, sesionRealizada, vistaDeLaSesion, type EnCurso, type MarchaDeLaCorrida } from '../../sesion-en-curso';
+import { laSerieQueCorre } from '../sesion/cambiados';
+import { marchaDeLaSesionEnCurso, sesionEnCursoParaMostrar, sesionRealizada, vistaDeLaSesion, type EnCurso, type MarchaDeLaCorrida } from '../../sesion-en-curso';
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
 import { TEXTOS_DEL_PULIDO as TP } from '../../textos-del-pulido';
 import { Boton } from '../boton';
@@ -135,7 +136,7 @@ export function useSesionDeInicio({
       const deHoy = hoy.occurrences.find((o) => o.occurrenceId === ahora.occurrenceId) ?? null;
       const prescripciones = deHoy?.plannedSession.prescriptions ?? delTelefono?.sesion?.prescriptions ?? null;
       const conSuFecha = (texto: string | null): string | null => [texto, deHoy === null ? fechaCivil(ahora.fecha) : null].filter((p): p is string => p !== null).join(' · ') || null;
-      return { tipo: 'en-curso', enCurso: ahora, marcha: marchaDeLaSesionEnCurso(remota, delTelefono), detalle: conSuFecha(prescripciones ? ejerciciosYSeries(prescripciones) : null), enCorto: conSuFecha(prescripciones ? cuantosEjercicios(prescripciones.length) : null), serie: lineaDeLaSerie(delTelefono), deOtroDia: deHoy === null, sesiones: hoy.occurrences.length, alTerminar };
+      return { tipo: 'en-curso', enCurso: ahora, marcha: marchaDeLaSesionEnCurso(remota, delTelefono), detalle: conSuFecha(prescripciones ? ejerciciosYSeries(prescripciones) : null), enCorto: conSuFecha(prescripciones ? cuantosEjercicios(prescripciones.length) : null), serie: laSerieQueCorre(delTelefono), deOtroDia: deHoy === null, sesiones: hoy.occurrences.length, alTerminar };
     }
     if (hoy.planState === 'NO_ACTIVE_PLAN') return { tipo: 'sin-plan' };
     if (hoy.planState === 'NOT_AVAILABLE') return { tipo: 'no-disponible' };

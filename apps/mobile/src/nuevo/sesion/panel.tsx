@@ -165,8 +165,9 @@ export function NotaDelProfesional({ nota, alAbrirla }: { readonly nota: string;
  * entrenador. Lo que no indicó se dice; no se completa con lo que se hizo la vez pasada. En el descanso muestra lo mismo de
  * la serie que sigue.
  */
-export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo'>; readonly fila: FilaDeLaTabla; readonly sigue?: boolean; readonly children?: ReactNode }) {
-  const datos = loQueTePide(fila, s.notacion, s.pideElEsfuerzo);
+export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo' | 'sustitucion' | 'sinPlanPorSerie'>; readonly fila: FilaDeLaTabla; readonly sigue?: boolean; readonly children?: ReactNode }) {
+  const cambiado = s.sustitucion.ejecutado !== null;
+  const datos = loQueTePide(fila, s.notacion, s.pideElEsfuerzo, s.sinPlanPorSerie ? 'sin-leer' : cambiado ? 'cambiado' : null);
   const nombre = nombreDeLaSerie(s.filas, fila);
   const cual = sigue ? `Sigue, ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}` : nombre;
   return (
@@ -206,6 +207,11 @@ export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: 
           </View>
         ) : null}
       </View>
+      {cambiado && !sigue && fila.planificada && !vaPorTiempo(fila) ? (
+        <Texto clase="nota" color="tenue">
+          Cambiaste el ejercicio: la carga la elegís vos.
+        </Texto>
+      ) : null}
       {children}
     </View>
   );

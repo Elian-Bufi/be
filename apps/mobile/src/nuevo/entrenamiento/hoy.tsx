@@ -17,7 +17,7 @@ import { useLecturaRecordada, useSeleccionRecordada } from '../../lecturas';
 import type { Ir } from '../../navegacion';
 import { estadoParaElLector } from '../../para-el-lector';
 import { agendaDeLasSemanas } from '../../semanas-de-entrenamiento';
-import { lineaDeLaSerie, marchaDeLaSesionEnCurso, sesionEnCursoParaMostrar, type EnCurso, type MarchaDeLaCorrida } from '../../sesion-en-curso';
+import { marchaDeLaSesionEnCurso, sesionEnCursoParaMostrar, type EnCurso, type MarchaDeLaCorrida } from '../../sesion-en-curso';
 import { AVISO_SIN_PLAN_POR_SERIE } from '../../series-de-la-sesion';
 import { TEXTOS_DEL_PULIDO as TP } from '../../textos-del-pulido';
 import { Boton, type ConPuntero } from '../boton';
@@ -32,7 +32,7 @@ import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
-import { comoSeEstaHaciendo, useEjerciciosCambiados } from '../sesion/cambiados';
+import { comoSeEstaHaciendo, laSerieQueCorre, useEjerciciosCambiados } from '../sesion/cambiados';
 import { AccionesDeLaSesion, EnCursoDeOtroDia, type Pendiente } from './acciones';
 import { cargaQuePideElPlan, deCuando, fraseDeLaSesion, fueHecha, minutosDeLaSesion, noSePudo, previstasPorSemana, sesionALaVista, textoDeLaSemana, textoDelPorQue, type LaQueSeguia, type SesionALaVista } from './dia';
 import { musculosDe } from '../sesion/musculos';
@@ -63,7 +63,7 @@ export function useEnCurso(token: string, sesionPerdida: AlPerderLaSesion) {
   const remota = r?.ok ? r.datos.data.inProgress : null;
   const ahora = sesionEnCursoParaMostrar(remota, local.sesiones());
   const delTelefono = ahora ? (local.sesiones().find((s) => s.draftId === ahora.draftId) ?? null) : null;
-  return { ahora, marcha: marchaDeLaSesionEnCurso(remota, delTelefono), serie: lineaDeLaSerie(delTelefono), foco: delTelefono?.foco?.prescriptionId ?? null, confirmado: r?.ok === true && ahora === null, cargar } as const;
+  return { ahora, marcha: marchaDeLaSesionEnCurso(remota, delTelefono), serie: laSerieQueCorre(delTelefono), foco: delTelefono?.foco?.prescriptionId ?? null, confirmado: r?.ok === true && ahora === null, cargar } as const;
 }
 
 /** La sesión que toca, con lo que hace falta para decidirlo: Hoy y Plan abren en la misma. */
