@@ -107,20 +107,25 @@ function periodoDe(sem: string | null, desde: string | null, hasta: string | nul
   return semanas ? { tipo: 'semanas', semanas } : EL_DE_SIEMPRE;
 }
 
+/** Las fechas, como van en la dirección de cualquier pestaña que las lleve. */
+export const leerPeriodo = (p: { readonly get: (nombre: string) => string | null }): Periodo => periodoDe(p.get('sem'), p.get('desde'), p.get('hasta'));
+export function enLaDireccionDelPeriodo(periodo: Periodo): Record<string, string> {
+  if (periodo.tipo === 'anio') return { sem: 'anio' };
+  if (periodo.tipo === 'fechas') return { desde: periodo.desde, hasta: periodo.hasta };
+  return periodo.semanas === 12 ? {} : { sem: String(periodo.semanas) };
+}
+
 export function leerMirada(p: { readonly get: (nombre: string) => string | null }): Mirada {
   const bandas = (p.get('bandas') ?? '')
     .split(',')
     .slice(0, BANDAS_COMO_MUCHO)
     .flatMap((c) => muestraDe(c) ?? []);
   const dia = p.get('dia');
-  return { id: p.get('id') ?? '', periodo: periodoDe(p.get('sem'), p.get('desde'), p.get('hasta')), bandas: bandas.length > 0 ? bandas : null, dia: esFechaCivil(dia) ? dia : null };
+  return { id: p.get('id') ?? '', periodo: leerPeriodo(p), bandas: bandas.length > 0 ? bandas : null, dia: esFechaCivil(dia) ? dia : null };
 }
 
 export function hrefDeLaMirada({ id, periodo, bandas, dia }: Mirada): string {
-  const mas: Record<string, string> = {};
-  if (periodo.tipo === 'anio') mas.sem = 'anio';
-  if (periodo.tipo === 'semanas' && periodo.semanas !== 12) mas.sem = String(periodo.semanas);
-  if (periodo.tipo === 'fechas') Object.assign(mas, { desde: periodo.desde, hasta: periodo.hasta });
+  const mas = enLaDireccionDelPeriodo(periodo);
   if (bandas) mas.bandas = bandas.map(claveDe).join(',');
   if (dia) mas.dia = dia;
   return hrefDeFicha(id, 'general', null, mas);

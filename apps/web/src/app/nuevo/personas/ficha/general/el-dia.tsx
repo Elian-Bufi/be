@@ -29,7 +29,7 @@ import './linea.css';
 import { Rasgo, UnHecho } from './un-hecho';
 import { useLoCargado, useLosDatos, type LosDatos } from './usar-datos';
 
-const LO_QUE_COMIO: readonly Muestra[] = [
+export const LO_QUE_COMIO: readonly Muestra[] = [
   { area: 'nutricion', que: 'kcal' },
   { area: 'nutricion', que: 'macros' },
 ];
@@ -142,7 +142,7 @@ function Parte({ area, href, children }: { area: Area; href: string; children: R
 }
 
 /** Las calorías y los tres macros de ese día, contra el objetivo que regía. */
-function LoQueSumo({ dia, datos: { comido, comoComio } }: { dia: string; datos: LosDatos }) {
+export function LoQueSumo({ dia, datos: { comido, comoComio } }: { dia: string; datos: LosDatos }) {
   const falla = [comoComio.kcal, ...MACROS.map((m) => comoComio[m])].find((c) => c.falla);
   if (falla?.falla) return <Falla texto={textoDelPorQue(falla.falla.motivo, 'las cantidades de ese día')} reintentar={falla.reintentar} />;
   const punto = comido.kcal.porDia.get(dia);

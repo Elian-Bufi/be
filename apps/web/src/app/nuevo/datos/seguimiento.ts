@@ -3,18 +3,22 @@
 /**
  * Lo que pasó con una persona a lo largo del tiempo: lo que registró de comidas (API-PRJ-01, `NUTRITION_PRESCRIBED_VS_RECORDED`), sus
  * sesiones con cada serie (API-TRN-21), la agenda y las series por músculo del plan (`TRAINING_PRESCRIBED_VS_RECORDED`), sus tomas
- * (API-ANT-06), lo que carga cada día (API-DIA-03), lo que escribe en sus sesiones (API-TRN-25) y la línea de tiempo (API-DSH-04).
+ * (API-ANT-06), lo que carga cada día (API-DIA-03), lo que escribe en sus sesiones (API-TRN-25), la línea de tiempo (API-DSH-04) y sus
+ * comidas al lado de las del plan (API-NUT-17).
  * - **Se lee por trimestres contados desde hoy para atrás.** Pasar de 4 a 12 semanas no pide nada; mirar un año pide lo que falta, con
  *   lo que ya está a la vista. La API da hasta 92 días de sesiones y de tomas por vez, y cada lectura queda registrada.
  * - **Un trimestre que no se pudo leer no tapa a los demás:** se dice cuál falta y se reintenta ese.
  * - **Se olvida al salir de la ficha** (`olvidarElSeguimiento`) y al cerrar la sesión.
  */
 import {
+  todasLasPaginas,
   type ContextoDeRevisionDeEntrenamientoResponse,
+  type ContextoDeRevisionResponse,
   type EntradaDeLineaDeTiempo,
   type EvolucionResponse,
   type MetricaNutricional,
   type NotasDeLasSesionesResponse,
+  type RegistroDeComida,
   type RegistroDiarioDeLaPersonaResponse,
   type ResultadoDeEntrenamientoIndicadoYRegistrado,
   type ResultadoDeProyeccionNutricional,
@@ -62,9 +66,12 @@ const tomas = estanteDeLaApi<EvolucionResponse['data']>(2);
 const cargado = estanteDeLaApi<RegistroDiarioDeLaPersonaResponse['data'] | null>(2);
 const escrito = estanteDeLaApi<NotasDeLasSesionesResponse['data']['notes']>(1);
 const linea = estanteDeLaApi<LaLinea>(2);
+const contraste = estanteDeLaApi<ContextoDeRevisionResponse['data']>(2);
+const comidas = estanteDeLaApi<SusComidas>(2);
+const registros = estanteDeLaApi<RegistroDeComida>(2);
 
 export function olvidarElSeguimiento(): void {
-  for (const e of [nutricion, sesiones, agenda, tomas, cargado, escrito, linea]) e.olvidar();
+  for (const e of [nutricion, sesiones, agenda, tomas, cargado, escrito, linea, contraste, comidas, registros]) e.olvidar();
 }
 alSalirDeLaSesion(olvidarElSeguimiento);
 
@@ -120,6 +127,43 @@ export function useLoQueComio({ token, id, sesionPerdida }: DeQuien, metrica: Ex
     [token, id, sesionPerdida, metrica],
   );
   return usePorTramos(nutricion, `${id}|${metrica}`, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Las comidas del plan de cada día, con cuáles registró y cuáles fueron otra cosa. */
+export function useElContraste({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(async (t: Tramo) => terminada(await api.contextoDeRevision(token, id, { periodStart: t.desde, periodEnd: t.hasta }), sesionPerdida, (d) => d.data), [token, id, sesionPerdida]);
+  return usePorTramos(contraste, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+export interface SusComidas {
+  readonly entradas: readonly EntradaDeLineaDeTiempo[];
+  /** Falso si se cortó antes de la última: de algunas no se sabe qué fue. */
+  readonly completas: boolean;
+}
+/** Más que seis comidas por día en un trimestre. */
+const PAGINAS_DE_COMIDAS = 12;
+/** Cada comida que registró, con la opción que eligió y cómo dijo las cantidades. */
+export function useSusComidas({ token, id, sesionPerdida }: DeQuien, tramos: readonly Tramo[] | null, vuelta: number) {
+  const leer = useCallback(
+    async (t: Tramo): Promise<Terminada<SusComidas, PorQueNo> | null> => {
+      const r = await todasLasPaginas(
+        async (f) => {
+          const pagina = await api.lineaDeTiempo(token, id, { periodStart: t.desde, periodEnd: t.hasta, domain: 'NUTRITION', type: 'MEAL_RECORDED', counts: 'matching', ...f });
+          return pagina.ok ? { ok: true as const, datos: { data: pagina.datos.data.entries, page: pagina.datos.page } } : pagina;
+        },
+        { limite: DE_LA_LINEA, maximoDePaginas: PAGINAS_DE_COMIDAS },
+      );
+      return terminada(r, sesionPerdida, (d) => ({ entradas: d.data, completas: d.completa }));
+    },
+    [token, id, sesionPerdida],
+  );
+  return usePorTramos(comidas, id, tramos ?? NINGUNO, leer, vuelta);
+}
+
+/** Una comida tal como la registró (API-ING-03): sus cantidades al lado de las indicadas, lo que escribió y sus fotos. Queda registrado que se leyó. */
+export function useUnaComida({ token, sesionPerdida }: DeQuien, registroId: string | null) {
+  const leer = useCallback(async () => terminada(await api.consultarRegistroDeComida(token, registroId ?? ''), sesionPerdida, (d) => d.data), [token, registroId, sesionPerdida]);
+  return useDelEstante<RegistroDeComida, PorQueNo>(registros, registroId, leer);
 }
 
 /** Sus sesiones, con cada serie y lo que indicaba el plan que regía ese día. */
