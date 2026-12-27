@@ -7,7 +7,6 @@
 import { fechaCivil, COPY_RECETAS, type VersionDePlan } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { Enlace } from '../../../../../../components/enlace';
 import { HojaDelPlanImpresa } from '../../../../../../components/hoja-del-plan';
 import { Icono } from '../../../../../../components/icono';
 import { MenuDeAcciones } from '../../../../../../components/menu-de-acciones';
@@ -18,7 +17,6 @@ import { useDescargarElPlan } from '../../../../../pro/advisees/descargar-el-pla
 import { COPY_RECETA_EN_EL_PLAN } from '../../../../../pro/advisees/nutrition/receta-en-el-plan';
 import { porDiaDe, useLosObjetivosDeComidas, type PlanConLoQueAporta } from '../../../../datos/comidas';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
-import { hrefDeLaMesa } from '../../../../mesa/rutas';
 import { Falla } from '../../../../piezas/falla';
 import type { FotoDelPlato } from '../../../../piezas/foto';
 import { Segmento } from '../../../../piezas/segmento';
@@ -32,10 +30,11 @@ import { VentanaDeUnaDeComidas } from '../../../../plantillas/comidas/nueva';
 import { hrefDeUnaDeComidas } from '../../../../plantillas/rutas';
 import { esUnPlanNuevo } from '../../cabeza/mensajes';
 import { useFicha } from '../../usar-ficha';
+import { LaQueSePrepara } from '../../versiones/la-que-se-prepara';
 import { useFijarElObjetivo } from '../objetivo/fijarlo';
 import type { ElPlan } from '../usar-lo-de-nutricion';
 import { VentanaDeComparar } from './comparar';
-import { useUnaVersionNueva, VentanaDeDescartar, VentanaDesdeUnaPlantilla } from './una-version-nueva';
+import { useUnaVersionNueva, VentanaDesdeUnaPlantilla } from './una-version-nueva';
 import { VentanaDeLoQueCome } from './lo-que-come';
 import { ElPrimerPlan } from './primer-plan';
 import { comoEstan, elDiaFrenteAlObjetivo, enIngredientes, exactosDe, type ComoEstan } from './versiones';
@@ -45,52 +44,15 @@ const icono = (nombre: Parameters<typeof Icono>[0]['nombre']) => <Icono nombre={
 const FALTA_EL_OBJETIVO = 'Primero hace falta su objetivo';
 
 export function ElPlanDeComidas({ plan }: { plan: ElPlan }) {
-  const { nombre } = useFicha();
   const estan = useMemo(() => comoEstan(plan.versiones), [plan.versiones]);
   if (plan.tipo === 'falla') return <Falla texto={textoDelPorQue(plan.motivo!, 'su plan de comidas')} reintentar={plan.releer} />;
   if (plan.tipo === 'cargando') return <span className="be-espera be-nutri__espera" role="status" aria-label="Leyendo su plan de comidas" />;
   return (
     <>
-      {estan.enPreparacion ? <LaQueSePrepara estan={estan} nombre={nombre} alCambiar={plan.releer} /> : null}
+      {estan.enPreparacion ? <LaQueSePrepara area="nutricion" estan={estan} alCambiar={plan.releer} /> : null}
       {plan.sinObjetivo ? <Falla texto={textoDelPorQue(plan.sinObjetivo, 'su objetivo')} reintentar={plan.releerElObjetivo} /> : null}
       {plan.vigente && plan.leido && estan.vigente ? <ElQueRige rige={plan.vigente} plan={plan} estan={estan} /> : <SinPlan plan={plan} estan={estan} />}
     </>
-  );
-}
-
-// ─── La versión en preparación ────────────────────────────────────────────────────────────────
-
-function LaQueSePrepara({ estan, nombre, alCambiar }: { estan: ComoEstan; nombre: string; alCambiar: () => void }) {
-  const { id, avisar } = useFicha();
-  const [descartando, setDescartando] = useState(false);
-  const suya = estan.enPreparacion!;
-  const cerrar = () => {
-    setDescartando(false);
-    alCambiar();
-  };
-  return (
-    <div className="be-plan__prepara">
-      <p>
-        <strong>Versión {suya.numero}, en preparación.</strong> {nombre} no la ve hasta que la actives.
-      </p>
-      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => setDescartando(true)}>
-        Descartarla
-      </button>
-      <Enlace href={hrefDeLaMesa('comidas', id, suya.planId)} className="be-boton be-boton--compacto">
-        Seguir armándola
-      </Enlace>
-      {descartando ? (
-        <VentanaDeDescartar
-          enPreparacion={suya}
-          vigente={estan.vigente}
-          alCerrar={cerrar}
-          alDescartar={(texto) => {
-            avisar({ texto });
-            cerrar();
-          }}
-        />
-      ) : null}
-    </div>
   );
 }
 

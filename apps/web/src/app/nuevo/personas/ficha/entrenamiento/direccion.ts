@@ -24,6 +24,9 @@ export interface LoQueSeMira extends LosFiltros {
   readonly vista: string | null;
   /** El cuerpo muestra ese día, y no el año. */
   readonly cuerpo: string | null;
+  /** Del plan, la fase y qué sesión de su semana: no se pierden al abrir un ejercicio. */
+  readonly fase: string | null;
+  readonly sesion: string | null;
 }
 export const SIN_FILTROS: LosFiltros = { desde: null, hasta: null, version: null, con: null, que: null };
 export const cuantosFiltros = (f: LosFiltros): number => [f.desde || f.hasta, f.version, f.con, f.que].filter(Boolean).length;
@@ -43,6 +46,8 @@ export function leerLaDireccion(p: Parametros): LoQueSeMira {
     id: p.get('id') ?? '',
     vista: conValor(p.get('vista')),
     cuerpo: unDia(p.get('cuerpo')),
+    fase: conValor(p.get('fase')),
+    sesion: conValor(p.get('sesion')),
     desde: unDia(p.get('desde')),
     hasta: unDia(p.get('hasta')),
     version: conValor(p.get('version')),

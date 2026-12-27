@@ -216,7 +216,7 @@ function ComoSeEquilibra({ pares }: { pares: ReturnType<typeof comoSeEquilibra> 
     <section className="be-trabajo__equilibrio" aria-labelledby="trabajo-equilibrio">
       <h2 id="trabajo-equilibrio">Cómo se equilibra</h2>
       <p className="be-nota">
-        Las series hechas por semana de cada lado. La línea oscura es lo planificado{hayFrases ? '; las diagonales, lo que anotó sin detalle por serie' : ''}.
+        Las series hechas por semana de cada lado. La raya es lo planificado{hayFrases ? '; las diagonales, lo que anotó sin detalle por serie' : ''}.
       </p>
       <ul>
         {pares.map((p) => (

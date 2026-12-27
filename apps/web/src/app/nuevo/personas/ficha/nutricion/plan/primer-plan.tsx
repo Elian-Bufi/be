@@ -5,14 +5,14 @@
  * toca es el único con el botón lleno. Los pasos hechos dicen cuándo, y se pueden rehacer desde Cómo viene.
  */
 import { fechaCivil } from '@be/domain';
-import { useState, type ReactNode } from 'react';
-import { Icono } from '../../../../../../components/icono';
+import { useState } from 'react';
 import { diaDelAnioEnCurso } from '../../../../../../lib/formato';
 import { useEvaluacionesDeNutricion } from '../../../../datos/objetivo-de-comidas';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { Falla } from '../../../../piezas/falla';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { useFicha } from '../../usar-ficha';
+import { UnPaso } from '../../versiones/piezas';
 import { laUltima, SIN_VINCULAR } from '../evaluacion/anotar';
 import { VentanaDeLaEvaluacion } from '../evaluacion/evaluacion';
 import { VentanaDeSusEvaluaciones } from '../evaluacion/su-evaluacion';
@@ -38,7 +38,7 @@ export function ElPrimerPlan({ plan, creando, alArmar, alUsarPlantilla }: { plan
   const toca = !evaluacion ? 1 : !objetivo ? 2 : 3;
   return (
     <>
-      <ol className="be-plan__pasos">
+      <ol className="be-plan__pasos" data-tono="nutricion">
         <UnPaso numero={1} toca={toca} titulo="La evaluación" dice={evaluacion ? `Del ${diaDelAnioEnCurso(fechaCivil(evaluacion.occurredAt, zona), hoy)}` : 'De dónde parte: sus medidas, cómo vive y lo que contó.'}>
           <button type="button" className="be-boton" aria-haspopup="dialog" onClick={() => setVentana('evaluar')}>
             Registrar la evaluación
@@ -75,22 +75,5 @@ export function ElPrimerPlan({ plan, creando, alArmar, alUsarPlantilla }: { plan
         />
       ) : null}
     </>
-  );
-}
-
-function UnPaso({ numero, toca, titulo, dice, children }: { numero: number; toca: number; titulo: string; dice: string; children: ReactNode }) {
-  const como = numero < toca ? 'hecho' : numero === toca ? 'toca' : 'despues';
-  return (
-    <li data-como={como} aria-current={como === 'toca' ? 'step' : undefined}>
-      <i aria-hidden="true">{como === 'hecho' ? <Icono nombre="tilde" tamano={15} /> : numero}</i>
-      <div>
-        <h3>
-          {titulo}
-          {como === 'hecho' ? <span className="visualmente-oculto">, hecho</span> : null}
-        </h3>
-        <p>{dice}</p>
-        {como === 'toca' ? <div className="be-plan__empezar">{children}</div> : null}
-      </div>
-    </li>
   );
 }

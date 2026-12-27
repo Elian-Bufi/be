@@ -1,39 +1,13 @@
 /**
- * Las versiones del plan de comidas de una persona y lo que un día suyo da frente al objetivo. Sin React ni red
- * (`test/nuevo-ficha-plan.test.mjs`).
- * - **Una versión activada no se cambia:** para corregir algo se arma otra. En preparación hay una sola a la vez.
- * - El número es el orden en que se activaron, el mismo que ve la persona; el `version` de la API es otra cosa.
+ * Lo que un día del plan de comidas da frente al objetivo. Sin React ni red (`test/nuevo-ficha-plan.test.mjs`). Cómo están sus
+ * versiones es igual en las dos áreas (`ficha/versiones/estado.ts`).
  */
-import { historialDeVersiones, type VersionDelHistorial } from '@be/domain';
-import { numeroDelBorrador } from '../../../../../pro/advisees/descartar-el-borrador';
-import type { ResumenDeVersionDelPlan } from '../../../../datos/comidas';
 import { enEnteros, UNIDAD_DEL_NUTRIENTE, type DiaLeido, type Nutriente, type OpcionLeida } from '../../../../plantillas/comidas/lectura';
 import { frenteAlObjetivo, entreCuanto, type PorDia } from '../un-dia';
 
-const JUNTO = '\u00a0';
+export { comoEstan, type ComoEstan, type EnPreparacion } from '../../versiones/estado';
 
-export interface EnPreparacion {
-  readonly planId: string;
-  /** El número que va a tener al activarse. */
-  readonly numero: number;
-  /** La marca con que se descarta: si cambió en otra pestaña, la API lo rechaza. */
-  readonly version: string;
-}
-export interface ComoEstan {
-  /** Las activadas, de la más nueva a la más vieja. */
-  readonly historial: readonly VersionDelHistorial[];
-  readonly vigente: VersionDelHistorial | null;
-  readonly enPreparacion: EnPreparacion | null;
-}
-export function comoEstan(versiones: readonly ResumenDeVersionDelPlan[]): ComoEstan {
-  const historial = historialDeVersiones(versiones);
-  const borrador = versiones.find((v) => v.state === 'DRAFT') ?? null;
-  return {
-    historial,
-    vigente: historial.find((v) => v.vigente) ?? null,
-    enPreparacion: borrador && { planId: borrador.planId, numero: numeroDelBorrador(historial), version: borrador.version },
-  };
-}
+const JUNTO = '\u00a0';
 
 /** Lo que puede dar un día de un nutriente, con lo que indica el objetivo, y dónde cae cada cosa en una barra que empieza en cero. */
 export interface FrenteAlPlan {

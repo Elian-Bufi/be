@@ -29,7 +29,10 @@ function useElDia(): (instante: string) => string {
   return (instante) => diaDelAnioEnCurso(fechaCivil(instante, zona), hoy);
 }
 
-export function Vinculados({ evaluationId }: { evaluationId: string }) {
+/** El área de la evaluación, como la nombra la API. */
+export type AreaDeLosVinculos = 'nutrition' | 'training';
+
+export function Vinculados({ evaluationId, area }: { evaluationId: string; area: AreaDeLosVinculos }) {
   const { token, sesionPerdida } = useFicha();
   const { ref, aLaVista } = useALaVista<HTMLElement>(true);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -40,10 +43,10 @@ export function Vinculados({ evaluationId }: { evaluationId: string }) {
   const [dice, setDice] = useState<{ readonly texto: string; readonly mal: boolean } | null>(null);
 
   const leer = useCallback(async () => {
-    const r = await api.formulariosVinculados(token, 'nutrition', evaluationId);
+    const r = await api.formulariosVinculados(token, area, evaluationId);
     if (sesionPerdida(r)) return;
     setLectura(r.ok ? { tipo: 'lista', valor: r.datos.data.links } : { tipo: 'falla', motivo: porQueNo(r) });
-  }, [token, evaluationId, sesionPerdida]);
+  }, [token, area, evaluationId, sesionPerdida]);
   useEffect(() => {
     if (aLaVista) void leer();
   }, [aLaVista, leer]);
@@ -72,7 +75,7 @@ export function Vinculados({ evaluationId }: { evaluationId: string }) {
     return false;
   };
   const vincular = (que: readonly { readonly formResponseId: string; readonly expectedVersion: string }[]) =>
-    escribir(JSON.stringify(que), que.length === 1 ? C.vinculado : C.vinculadosVarios(que.length), (clave) => api.vincularFormularios(token, 'nutrition', evaluationId, { links: [...que] }, clave));
+    escribir(JSON.stringify(que), que.length === 1 ? C.vinculado : C.vinculadosVarios(que.length), (clave) => api.vincularFormularios(token, area, evaluationId, { links: [...que] }, clave));
 
   return (
     <section ref={ref} className="be-vinculados" aria-labelledby={`vinculados-${evaluationId}`}>
@@ -89,19 +92,19 @@ export function Vinculados({ evaluationId }: { evaluationId: string }) {
       {links.length > 0 ? (
         <ul>
           {links.map((v) => (
-            <Uno
+            <Uno area={area}
               key={v.linkId}
               v={v}
               evaluationId={evaluationId}
               ocupado={ocupado}
-              alSoltar={() => void escribir(`quitar-${v.linkId}`, C.desvinculado, (clave) => api.desvincularFormulario(token, 'nutrition', evaluationId, v.linkId, clave))}
+              alSoltar={() => void escribir(`quitar-${v.linkId}`, C.desvinculado, (clave) => api.desvincularFormulario(token, area, evaluationId, v.linkId, clave))}
               alVincularLaMasNueva={(version) => void vincular([{ formResponseId: v.formResponseId, expectedVersion: version }])}
             />
           ))}
         </ul>
       ) : null}
       {sumando ? (
-        <Sumar
+        <Sumar area={area}
           links={links}
           ocupado={ocupado}
           vincular={vincular}
@@ -119,14 +122,14 @@ export function Vinculados({ evaluationId }: { evaluationId: string }) {
   );
 }
 
-function Uno({ v, evaluationId, ocupado, alSoltar, alVincularLaMasNueva }: { v: FormularioVinculado; evaluationId: string; ocupado: boolean; alSoltar: () => void; alVincularLaMasNueva: (version: string) => void }) {
+function Uno({ v, evaluationId, area, ocupado, alSoltar, alVincularLaMasNueva }: { v: FormularioVinculado; evaluationId: string; area: AreaDeLosVinculos; ocupado: boolean; alSoltar: () => void; alVincularLaMasNueva: (version: string) => void }) {
   const { token, sesionPerdida } = useFicha();
   const elDia = useElDia();
   const [abierto, setAbierto] = useState(false);
   const [form, setForm] = useState<Lectura<FormularioEnElContexto> | null>(null);
   const leer = async () => {
     setForm(CARGANDO);
-    const r = await api.formularioVinculado(token, 'nutrition', evaluationId, v.linkId);
+    const r = await api.formularioVinculado(token, area, evaluationId, v.linkId);
     if (sesionPerdida(r)) return;
     setForm(r.ok ? { tipo: 'lista', valor: r.datos.data.form } : { tipo: 'falla', motivo: porQueNo(r) });
   };
@@ -184,7 +187,7 @@ function LoQueRespondio({ form }: { form: FormularioEnElContexto }) {
   );
 }
 
-function Sumar({ links, ocupado, vincular, alCerrar }: { links: Links; ocupado: boolean; vincular: (que: readonly { readonly formResponseId: string; readonly expectedVersion: string }[]) => Promise<boolean>; alCerrar: () => void }) {
+function Sumar({ links, area, ocupado, vincular, alCerrar }: { links: Links; area: AreaDeLosVinculos; ocupado: boolean; vincular: (que: readonly { readonly formResponseId: string; readonly expectedVersion: string }[]) => Promise<boolean>; alCerrar: () => void }) {
   const ficha = useFicha();
   const elDia = useElDia();
   const { lectura, releer } = useLoQueRespondio(ficha);
@@ -197,7 +200,7 @@ function Sumar({ links, ocupado, vincular, alCerrar }: { links: Links; ocupado: 
     cual.current?.focus();
   }, [releer]);
   const sinPermiso = lectura.tipo === 'falla' && lectura.motivo === 'NO_ESTA';
-  const hay = lectura.tipo === 'lista' ? formulariosParaVincular(lectura.valor, 'nutrition', links) : [];
+  const hay = lectura.tipo === 'lista' ? formulariosParaVincular(lectura.valor, area, links) : [];
   const van = vinculosAEnviar(hay, elegidos);
   const mandar = async () => {
     if (await vincular(van)) return alCerrar();

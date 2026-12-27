@@ -11,7 +11,8 @@ import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
-const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', 'g/kg': 'gramos por kilo' } as const;
+const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', días: 'días', min: 'minutos', 'g/kg': 'gramos por kilo' } as const;
+export type UnidadDelCampo = keyof typeof EN_PALABRAS;
 
 /** Al escribir no se puede pasar del tope; lo que ya venía escrito, sí, y ahí dice cuánto sobra. */
 function cuantoQueda(quedan: number, maximo: number): string {
@@ -58,7 +59,7 @@ export function Campo({
   /** Con más de uno, un cuadro que crece con lo escrito. */
   renglones?: number;
   /** Es una cantidad, y en esto. En un teléfono abre el teclado de números. */
-  unidad?: keyof typeof EN_PALABRAS | null;
+  unidad?: UnidadDelCampo | null;
   /** Son solo cifras y no una cantidad: un código. */
   soloCifras?: boolean;
   /** Si hace falta encontrarlo desde afuera. */

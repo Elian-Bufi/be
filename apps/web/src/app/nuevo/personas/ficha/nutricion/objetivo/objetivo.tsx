@@ -164,7 +164,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
   return (
     <Ventana
       titulo={vigente ? 'Un objetivo nuevo' : 'Su objetivo'}
-      bajada={vigente ? `${nombre} lo ve en su app apenas lo guardes. El plan activo sigue igual hasta que armes una versión nueva.` : `De acá sale el plan de ${nombre}.`}
+      bajada={vigente ? `${nombre} lo ve en su app apenas lo guardes. El plan activo sigue igual hasta que armes una versión nueva.` : 'De acá sale su plan.'}
       ancho="grande"
       enviando={enviando}
       enDuda={error?.duda ?? false}

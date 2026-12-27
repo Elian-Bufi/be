@@ -13,7 +13,6 @@ import {
   type CrearEvaluacionRequest,
   type DatoDeLaEvaluacionInicial,
   type DatoParaElCalculo,
-  type EvaluacionNutricional,
   type FuenteDeRespuestas,
 } from '@be/domain';
 import { elInstante, esFutura, leerHora } from '../../antropometria/mesa';
@@ -133,5 +132,5 @@ export const lasQueYaEstaban = (fuentes: readonly FuenteDeRespuestas[], dia: str
 export const comoSeSabe = (e: { readonly source: string; readonly methodStatement?: string | null }): string => [FUENTES.find((f) => f.valor === e.source)?.texto, e.methodStatement?.trim()].filter(Boolean).join(': ');
 /** «63,5 kg», «Moderado». */
 export const elValor = (e: { readonly value: string | number; readonly unit?: string | null }): string => `${typeof e.value === 'number' ? numero(e.value, 2) : e.value}${e.unit ? ` ${e.unit}` : ''}`;
-export const laUltima = (todas: readonly EvaluacionNutricional[]): EvaluacionNutricional | null => deLaUltimaAtras(todas)[0] ?? null;
-export const deLaUltimaAtras = (todas: readonly EvaluacionNutricional[]): readonly EvaluacionNutricional[] => [...todas].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+export const laUltima = <T extends { readonly occurredAt: string }>(todas: readonly T[]): T | null => deLaUltimaAtras(todas)[0] ?? null;
+export const deLaUltimaAtras = <T extends { readonly occurredAt: string }>(todas: readonly T[]): readonly T[] => [...todas].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));

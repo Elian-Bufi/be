@@ -1,26 +1,22 @@
 'use client';
 
 /**
- * Empezar una versión nueva del plan de comidas —copiando la activa, en blanco o desde una plantilla— y descartar la que está en
- * preparación. La activa no cambia hasta que se active la nueva. Lo creado se abre en la mesa.
+ * Empezar una versión nueva del plan de comidas —copiando la activa, en blanco o desde una plantilla—. La activa no cambia hasta que se active la nueva. Lo creado se abre en la mesa.
  */
-import { COPY_DESCARTAR_LA_VERSION as D, COPY_PLANTILLAS, type CrearPlanRequest } from '@be/domain';
+import { COPY_PLANTILLAS, type CrearPlanRequest } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAntesDeSalir } from '../../../../../../components/salida-segura';
 import { api } from '../../../../../../lib/api';
-import { diaSinElAnioEnCurso } from '../../../../../../lib/formato';
-import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
-import { cuadroDelDescarte, resultadoDelDescarte, textoDelDescarteQueNoSeHizo } from '../../../../../pro/advisees/descartar-el-borrador';
+import { mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
 import { olvidarLosPlanesDeComidas, useLasTuyasDeComidas } from '../../../../datos/comidas';
 import { porQueNo, textoDelPorQue, useSigueAca } from '../../../../datos/usar-estante';
 import { hrefDeLaMesa } from '../../../../mesa/rutas';
 import { Falla } from '../../../../piezas/falla';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { SU_PLAN_CAMBIO } from '../../../../piezas/usarla';
-import { Cancelar, Ventana } from '../../../../piezas/ventana';
+import { Ventana } from '../../../../piezas/ventana';
 import { useFicha } from '../../usar-ficha';
-import type { ComoEstan, EnPreparacion } from './versiones';
 
 /** De dónde sale la nueva. */
 export type DeDonde = { readonly basedOnPlanId: string } | { readonly fromTemplateVersionId: string } | 'en-blanco';
@@ -104,55 +100,6 @@ export function VentanaDesdeUnaPlantilla({ nueva, alCerrar }: { nueva: UnaVersio
           {lista.actualizando ? 'Leyendo…' : 'Ver más'}
         </button>
       ) : null}
-    </Ventana>
-  );
-}
-
-/** Descartar no se deshace: se pregunta, diciendo qué se borra y qué no cambia. */
-export function VentanaDeDescartar({ enPreparacion, vigente, alDescartar, alCerrar }: { enPreparacion: EnPreparacion; vigente: ComoEstan['vigente']; alDescartar: (texto: string) => void; alCerrar: () => void }) {
-  const { token, sesionPerdida, nombre } = useFicha();
-  const intento = useClaveDeIntento();
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
-  const cuadro = cuadroDelDescarte({ numero: enPreparacion.numero, vigente: vigente && { numero: vigente.numero, desde: diaSinElAnioEnCurso(vigente.activadaEl) }, sinGuardar: false, persona: nombre });
-  const descartar = async () => {
-    setEnviando(true);
-    setError(null);
-    const r = await api.descartarBorradorDePlanNutricional(token, enPreparacion.planId, enPreparacion.version, intento.actual(enPreparacion.planId));
-    intento.registrar(r);
-    if (sesionPerdida(r)) return;
-    setEnviando(false);
-    const texto = textoDelDescarteQueNoSeHizo(resultadoDelDescarte(r));
-    if (texto) return setError({ texto, duda: esIncierto(r) });
-    olvidarLosPlanesDeComidas();
-    alDescartar(D.descartada(vigente?.numero ?? null));
-  };
-  return (
-    <Ventana
-      titulo={cuadro.titulo}
-      ancho="chica"
-      enviando={enviando}
-      alCerrar={() => {
-        // Con la duda, o si cambió en otra pestaña, lo leído ya no vale.
-        if (error) olvidarLosPlanesDeComidas();
-        alCerrar();
-      }}
-      pie={
-        <>
-          <Cancelar />
-          <button type="button" className="be-boton" {...siNoEspera(enviando, () => void descartar())}>
-            {enviando ? D.descartando : error?.duda ? 'Volver a intentar' : cuadro.confirmar}
-          </button>
-        </>
-      }
-    >
-      {cuadro.parrafos.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      <p>
-        <strong>{D.noSeDeshace}</strong> {D.paraConservar}
-      </p>
-      {error ? <Falla texto={error.texto} /> : null}
     </Ventana>
   );
 }

@@ -8,32 +8,30 @@
  * - **Con una fecha anterior, vale lo que se sabía ese día:** la toma y las respuestas de después no la completan, no quedan vinculadas ni se citan.
  * - **La conducta alimentaria no se cita y queda tapada hasta pedirla** (CTX-D09), como en el resto de la ficha.
  */
-import { candidatosDeLasRespuestas, COPY_CONTEXTO, COPY_EVALUACION_INICIAL as EI, correccionesDeLaPersona, loQueNecesitaElCalculo, MAXIMO_DE_CITAS_POR_EVALUACION, MAXIMO_DE_FORMULARIOS_VINCULADOS, seCita, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
+import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, loQueNecesitaElCalculo, MAXIMO_DE_FORMULARIOS_VINCULADOS, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
 import { useMemo, useRef, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
-import { correccionEnPalabras, fuentesDeLoQueConto, origenEnPalabras, renglonesDelRespondido, renglonesDeRespuestas, resumenDelFormulario, type RenglonEnPalabras } from '../../../../../pro/advisees/evaluacion/datos-de-la-evaluacion';
-import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona, type LoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
+import { fuentesDeLoQueConto, origenEnPalabras } from '../../../../../pro/advisees/evaluacion/datos-de-la-evaluacion';
+import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
 import { olvidarSusEvaluaciones, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import { porQueNo } from '../../../../datos/usar-estante';
 import { Campo } from '../../../../piezas/campo';
-import { Desplegable } from '../../../../piezas/desplegable';
 import { Falla } from '../../../../piezas/falla';
 import { Segmento } from '../../../../piezas/segmento';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { elMomentoDe } from '../../antropometria/mesa';
-import { Renglon } from '../../contexto/piezas';
 import type { FichaAbierta } from '../../usar-ficha';
 import type { DeQuienEsElObjetivo } from '../objetivo/objetivo';
-import { citarOSacar, estaCitada, FUENTES, laEvaluacionNueva, lasCitasDeEseDia, lasQueYaEstaban, laTomaHasta, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, unDatoVacio, yaEstaba, type Citada, type LoQueSeAnota, type OtroDato } from './anotar';
+import { citarOSacar, laEvaluacionNueva, lasCitasDeEseDia, lasQueYaEstaban, laTomaHasta, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, yaEstaba, type LoQueSeAnota } from './anotar';
+import { LoQueConto } from './lo-que-conto';
+import { LosOtros } from './los-otros';
 import './evaluacion.css';
 
-/** Cuántas respuestas se ven sin pedir el resto. */
-const DE_ENTRADA = 8;
 const AYUDA_DE_LA_ACTIVIDAD = 'Trabajo, traslados y ejercicio de una semana.';
 
 export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: DeQuienEsElObjetivo & { readonly abrir?: FichaAbierta['abrir'] }; alGuardar: (quedo: { readonly sinVincular: boolean }) => void; alCerrar: () => void }) {
@@ -70,7 +68,6 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
       else cambiados[dato] = valor;
       return { ...x, cambiados };
     });
-  const otro = (clave: number, parte: Partial<OtroDato>) => setA((x) => ({ ...x, otros: x.otros.map((o) => (o.clave === clave ? { ...o, ...parte } : o)) }));
 
   const guardar = async () => {
     if (enviando) return;
@@ -149,28 +146,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
             </div>
           </section>
           <Campo etiqueta="Tus anotaciones" opcional renglones={4} valor={a.notas} maximo={4000} deshabilitado={enviando} ayuda={EI.ayudaDeLasAnotaciones(nombre)} alCambiar={(notas) => pone({ notas })} />
-          {a.otros.length > 0 ? (
-            <ul className="be-evaluar__otros" aria-label="Otros datos">
-              {a.otros.map((o) => (
-                <li key={o.clave}>
-                  <Campo id={LUGAR_DE_LA_EVALUACION.otro(o.clave, 'concepto')} etiqueta="Qué es" valor={o.concepto} maximo={120} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.otro(o.clave, 'concepto'))} alCambiar={(concepto) => otro(o.clave, { concepto })} />
-                  <Campo id={LUGAR_DE_LA_EVALUACION.otro(o.clave, 'valor')} etiqueta="Valor" valor={o.valor} maximo={500} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.otro(o.clave, 'valor'))} alCambiar={(valor) => otro(o.clave, { valor })} />
-                  <Campo etiqueta="Unidad" opcional valor={o.unidad} maximo={30} deshabilitado={enviando} alCambiar={(unidad) => otro(o.clave, { unidad })} />
-                  <div className="be-campo">
-                    <span aria-hidden="true">Cómo se sabe</span>
-                    <Desplegable etiqueta="Cómo se sabe" valor={o.fuente} opciones={FUENTES} deshabilitado={enviando} alElegir={(fuente) => otro(o.clave, { fuente })} />
-                  </div>
-                  {o.fuente === 'CALCULATED' ? <Campo id={LUGAR_DE_LA_EVALUACION.otro(o.clave, 'metodo')} etiqueta="Con qué método" valor={o.metodo} maximo={500} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.otro(o.clave, 'metodo'))} alCambiar={(metodo) => otro(o.clave, { metodo })} /> : null}
-                  <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(enviando, () => pone({ otros: a.otros.filter((x) => x.clave !== o.clave) }))}>
-                    Quitar<span className="visualmente-oculto"> {o.concepto || 'este dato'}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-evaluar__sumar" {...siNoEspera(enviando, () => pone({ otros: [...a.otros, unDatoVacio(a.otros)] }))}>
-            Sumar otro dato
-          </button>
+          <LosOtros otros={a.otros} quieto={enviando} queFalta={queFalta} alCambiar={(cambio) => setA((x) => ({ ...x, otros: cambio(x.otros) }))} />
           <Campo etiqueta="En qué contexto" opcional valor={a.contexto} maximo={1000} renglones={2} deshabilitado={enviando} ayuda="Primera consulta, control, por teléfono." alCambiar={(contexto) => pone({ contexto })} />
           <div className="be-evaluar__cuando">
             <CampoDeFecha
@@ -228,102 +204,5 @@ function UnDato({ d, valor, cambiado, nombre, error, quieto, alCambiar }: { d: D
         </button>
       ) : null}
     </div>
-  );
-}
-
-function LoQueConto({ conto, esDeDespues, nombre, citadas, quieto, alCitar, abrir, releer }: { conto: LoQueSabeDeLaPersona; esDeDespues: (instante: string) => boolean; nombre: string; citadas: readonly Citada[]; quieto: boolean; alCitar: (c: Citada) => void; abrir: FichaAbierta['abrir'] | undefined; releer: () => void }) {
-  /** Se fue a cargar o a pedir algo: al volver puede haber más que leer. */
-  const [fue, setFue] = useState(false);
-  const ir = (que: Parameters<FichaAbierta['abrir']>[0]) => {
-    setFue(true);
-    abrir?.(que);
-  };
-  const { respondidos, pendientes, compartidos } = conto;
-  const nada = respondidos.length === 0 && pendientes.length === 0 && !compartidos;
-  return (
-    <>
-      {nada ? <p className="be-nota">{EI.sinFormularios(nombre)}</p> : null}
-      {respondidos.some((r) => !esDeDespues(r.form.answeredAt)) ? <p className="be-nota">Quedan vinculados a esta evaluación. Si una respuesta pesa en lo que decidís, citala.</p> : null}
-      {respondidos.map((r) => (
-        <article key={r.form.formResponseId} className="be-evaluar__formulario">
-          <h4>{r.form.templateName}</h4>
-          <p className="be-nota">{r.form.transcribedConfirmedAt ? EI.confirmadoEl(nombre, diaCorto(r.form.transcribedConfirmedAt)) : EI.respondido(diaCorto(r.form.answeredAt))}</p>
-          {esDeDespues(r.form.answeredAt) ? <p className="be-nota">Es de después de esta evaluación: no la completa, no queda vinculado ni se cita.</p> : null}
-          {correccionesDeLaPersona({ corregidos: r.corregidos, respuestas: renglonesDelRespondido(r.form) }).map((c) => (
-            <p key={c.fieldCode} className="be-evaluar__corrigio">
-              {correccionEnPalabras(seCita(c.fieldCode) ? c : { ...c, pregunta: null, antes: null, ahora: null }, nombre)}
-            </p>
-          ))}
-          <Respuestas
-            clave={r.form.templateKey}
-            todas={renglonesDelRespondido(r.form)}
-            citar={esDeDespues(r.form.answeredAt) ? undefined : (x) => {
-              const c = { formResponseId: r.form.formResponseId, fieldCode: x.fieldCode, expectedVersion: r.form.version };
-              const ya = estaCitada(citadas, c);
-              return { ya, no: quieto || (!ya && citadas.length >= MAXIMO_DE_CITAS_POR_EVALUACION), alTocar: () => alCitar(c) };
-            }}
-          />
-        </article>
-      ))}
-      {pendientes.map((p) => (
-        <article key={p.solicitud.formRequestId} className="be-evaluar__formulario">
-          <h4>{p.solicitud.templateName}</h4>
-          <p className="be-nota">{p.propuesta ? EI.cargadoSinConfirmar(diaCorto(p.propuesta.loadedAt), nombre) : EI.seLoPediste(diaCorto(p.solicitud.createdAt))}</p>
-          {p.propuesta && p.version ? <Respuestas clave={p.version.key} todas={renglonesDeRespuestas(p.version.sections, p.propuesta.answers)} /> : null}
-          {abrir ? (
-            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => ir({ que: 'cargar', solicitudId: p.solicitud.formRequestId })}>
-              {p.propuesta ? EI.seguirCargando : EI.completarAhora(nombre)}
-            </button>
-          ) : null}
-        </article>
-      ))}
-      <div className="be-evaluar__pie">
-        {abrir ? (
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => ir({ que: 'pedir', area: 'nutricion' })}>
-            Pedir información
-          </button>
-        ) : null}
-        {fue ? (
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={releer}>
-            {EI.volverALeer}
-          </button>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-/** Primero lo que condiciona el plan; el resto, al pedirlo. */
-function Respuestas({ clave, todas, citar }: { clave: string; todas: readonly RenglonEnPalabras[]; citar?: ((x: RenglonEnPalabras) => { readonly ya: boolean; readonly no: boolean; readonly alTocar: () => void }) | undefined }) {
-  const [enteras, setEnteras] = useState(false);
-  const van = enteras ? todas : resumenDelFormulario(clave, todas, DE_ENTRADA);
-  return (
-    <>
-      <dl className="be-evaluar__respuestas">
-        {van.map((x) => {
-          if (!seCita(x.fieldCode)) return <Renglon key={x.fieldCode} pregunta={COPY_CONTEXTO.conductaAlimentaria} respuesta={x.text} sensible />;
-          const c = citar?.(x);
-          return (
-            <div key={x.fieldCode}>
-              <dt>{x.label}</dt>
-              <dd>{x.text}</dd>
-              {c ? (
-                <dd className="be-evaluar__citar">
-                  <button type="button" className="be-pastilla" aria-pressed={c.ya} disabled={c.no} onClick={c.alTocar}>
-                    {c.ya ? 'Citada' : 'Citar'}
-                    <span className="visualmente-oculto">: {x.label}</span>
-                  </button>
-                </dd>
-              ) : null}
-            </div>
-          );
-        })}
-      </dl>
-      {todas.length > van.length || enteras ? (
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={enteras} onClick={() => setEnteras(!enteras)}>
-          {enteras ? 'Ver menos' : `Ver las ${todas.length} respuestas`}
-        </button>
-      ) : null}
-    </>
   );
 }

@@ -430,6 +430,15 @@ test('una medida no nombra a nadie; un rótulo o un texto libre, puede', () => {
   assert.ok(!es('Rodilla de Ana', 90, '°') && !es('Intensidad', 'como el martes con Ana') && !es('Tiempo', 30, 's, como pidió Ana') && !es('Tiempo', 'lo que aguante'));
 });
 
+test('desde un plan de varias fases, cada texto dice de cuál es y no se cuenta una semana como si fuera todo', () => {
+  const dos = { ...PLAN, blocks: [{ ...PLAN.blocks[0], label: 'Base' }, { ...PLAN.blocks[0], blockId: 'otra', label: 'Fuerza' }] };
+  const rotulos = P.textosDelPlan(dos).map((t) => t.rotulo);
+  assert.equal(new Set(rotulos).size, rotulos.length, 'ninguno repetido');
+  assert.ok(rotulos.some((r) => r.endsWith(', de la fase «Fuerza»')));
+  assert.equal(P.textosDelPlan(PLAN).some((t) => t.rotulo.includes(', de la fase')), PLAN.blocks.length > 1, 'con una sola no hace falta');
+  assert.match(P.loQuePasaSiempre(dos), /^Pasan sus 2 fases, /);
+});
+
 test('al pasar a una plantilla, lo que escribiste se ve de a uno y solo las medidas vienen marcadas', () => {
   const textos = P.textosDelPlan(PLAN);
   const marcados = textos.filter((t) => t.medida).map((t) => t.texto);
