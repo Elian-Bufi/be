@@ -37,7 +37,7 @@ const token = (n: number): string => `v${n}`;
 const nombreTomado = (): ErrorDeApi => new ErrorDeApi(409, CodigoDeError.TEMPLATE_NAME_TAKEN, 'Ya tenés una plantilla con ese nombre.');
 const UUID = /^[0-9a-f-]{36}$/i;
 
-type PlantillaFila = Prisma.PlantillaDePlanNutricionalGetPayload<{ include: { versiones: true } }>;
+export type PlantillaFila = Prisma.PlantillaDePlanNutricionalGetPayload<{ include: { versiones: true } }>;
 
 /**
  * PF-09 · DL-108 — Plantillas de plan de comidas del profesional (API-TPN-01 a 05), el mismo molde que las de
@@ -74,26 +74,13 @@ export class PlantillasNutricionalesService {
         const estructura = await this.estructuraVerificada(tx, actor.identidadId, pedido.structure, pedido.copyQuantities === true);
         if (pedido.origin) await this.exigirVersionDePlanPropia(tx, actor.identidadId, pedido.origin.planVersionId);
         await this.exigirNombreLibre(tx, actor.identidadId, pedido.name, null);
-        const momento = await momentoDeLaBase(tx);
-        const plantilla = await sinDuplicar(
-          tx.plantillaDePlanNutricional.create({
-            data: { profesionalId: actor.identidadId, nombre: pedido.name, nombreNormalizado: nombreNormalizadoDePlantilla(pedido.name), descripcion: pedido.description ?? null, momentoDeActualizacion: momento },
-          }),
-          nombreTomado,
+        const id = await this.crearConSuPrimeraVersion(
+          tx,
+          actor.identidadId,
+          { nombre: pedido.name, descripcion: pedido.description ?? null, estructura, conCantidades: pedido.copyQuantities === true, origen: pedido.origin ?? null },
+          procedencia,
         );
-        await tx.versionDePlantillaDePlanNutricional.create({
-          data: {
-            plantillaId: plantilla.id,
-            numero: 1,
-            estructura: estructura as unknown as Prisma.InputJsonValue,
-            cantidades: pedido.copyQuantities === true ? 'COPIADAS' : 'NO_COPIADAS',
-            ...(pedido.origin ? { origen: pedido.origin as unknown as Prisma.InputJsonValue } : {}),
-            autorId: actor.identidadId,
-            procedencia: procedencia as unknown as Prisma.InputJsonValue,
-          },
-        });
-        await this.evento(tx, 'PlantillaDePlanCreada', actor.identidadId, plantilla.id, procedencia, momento);
-        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, plantilla.id, ctx) }, sujetoId: null, recurso: { tipo: RECURSO, id: plantilla.id } };
+        return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, id, ctx) }, sujetoId: null, recurso: { tipo: RECURSO, id } };
       },
     });
   }
@@ -164,20 +151,7 @@ export class PlantillasNutricionalesService {
         if (fila.estado === 'ARCHIVADA') throw archivada();
         const estructura = await this.estructuraVerificada(tx, actor.identidadId, pedido.structure, pedido.copyQuantities === true);
         if (pedido.origin) await this.exigirVersionDePlanPropia(tx, actor.identidadId, pedido.origin.planVersionId);
-        const momento = await momentoDeLaBase(tx);
-        await this.avanzarVersion(tx, fila, { momentoDeActualizacion: momento });
-        await sinDuplicar(tx.versionDePlantillaDePlanNutricional.create({
-          data: {
-            plantillaId: fila.id,
-            numero: (fila.versiones[0]?.numero ?? 0) + 1,
-            estructura: estructura as unknown as Prisma.InputJsonValue,
-            cantidades: pedido.copyQuantities === true ? 'COPIADAS' : 'NO_COPIADAS',
-            ...(pedido.origin ? { origen: pedido.origin as unknown as Prisma.InputJsonValue } : {}),
-            autorId: actor.identidadId,
-            procedencia: procedencia as unknown as Prisma.InputJsonValue,
-          },
-        }), errores.conflictoDeVersion);
-        await this.evento(tx, 'PlantillaDePlanVersionada', actor.identidadId, fila.id, procedencia, momento);
+        await this.agregarVersion(tx, actor.identidadId, fila, { estructura, conCantidades: pedido.copyQuantities === true, origen: pedido.origin ?? null }, procedencia);
         return { estadoHttp: 201, cuerpo: { data: await this.leer(tx, actor.identidadId, fila.id, ctx) }, sujetoId: null, recurso };
       },
     });
@@ -223,14 +197,37 @@ export class PlantillasNutricionalesService {
     return { plantillaId: v.plantilla.id, versionId: v.id, estructura: v.estructura as unknown as EstructuraDePlanEntrada };
   }
 
-  // ─── Apoyo ───────────────────────────────────────────────────────────────
+  // ─── Lo que comparte con la preparación de una plantilla (DL-266) ────────────────────────────
 
-  private propia(tx: Tx, profesionalId: string, templateId: string): Promise<PlantillaFila | null> {
+  /** Crea la plantilla con su versión 1, con la estructura ya verificada: API-TPN-01 y API-TPN-12. Devuelve su identificador. */
+  async crearConSuPrimeraVersion(tx: Tx, profesionalId: string, p: LoQueSeGuarda & { readonly nombre: string; readonly descripcion: string | null }, procedencia: unknown): Promise<string> {
+    const momento = await momentoDeLaBase(tx);
+    const plantilla = await sinDuplicar(
+      tx.plantillaDePlanNutricional.create({
+        data: { profesionalId, nombre: p.nombre, nombreNormalizado: nombreNormalizadoDePlantilla(p.nombre), descripcion: p.descripcion, momentoDeActualizacion: momento },
+      }),
+      nombreTomado,
+    );
+    await tx.versionDePlantillaDePlanNutricional.create({ data: datosDeLaVersion(plantilla.id, 1, profesionalId, p, procedencia) });
+    await this.evento(tx, 'PlantillaDePlanCreada', profesionalId, plantilla.id, procedencia, momento);
+    return plantilla.id;
+  }
+
+  /** Agrega la versión siguiente, con la estructura ya verificada: API-TPN-04 y API-TPN-12. */
+  async agregarVersion(tx: Tx, profesionalId: string, fila: PlantillaFila, p: LoQueSeGuarda, procedencia: unknown): Promise<void> {
+    const momento = await momentoDeLaBase(tx);
+    await this.avanzarVersion(tx, fila, { momentoDeActualizacion: momento });
+    const numero = (fila.versiones[0]?.numero ?? 0) + 1;
+    await sinDuplicar(tx.versionDePlantillaDePlanNutricional.create({ data: datosDeLaVersion(fila.id, numero, profesionalId, p, procedencia) }), errores.conflictoDeVersion);
+    await this.evento(tx, 'PlantillaDePlanVersionada', profesionalId, fila.id, procedencia, momento);
+  }
+
+  propia(tx: Tx, profesionalId: string, templateId: string): Promise<PlantillaFila | null> {
     if (!UUID.test(templateId)) return Promise.resolve(null);
     return tx.plantillaDePlanNutricional.findFirst({ where: { id: templateId, profesionalId }, include: { versiones: { orderBy: { numero: 'desc' }, take: 1 } } });
   }
 
-  private async leer(tx: Tx, profesionalId: string, templateId: string, ctx: ContextoDeSolicitud): Promise<PlantillaNutricional> {
+  async leer(tx: Tx, profesionalId: string, templateId: string, ctx: ContextoDeSolicitud): Promise<PlantillaNutricional> {
     const fila = await this.propia(tx, profesionalId, templateId);
     if (!fila) throw errores.recursoNoEncontrado();
     return this.conElementos(tx, profesionalId, fila, ctx);
@@ -242,25 +239,21 @@ export class PlantillasNutricionalesService {
    */
   private async conElementos(tx: Tx, profesionalId: string, fila: PlantillaFila, ctx: ContextoDeSolicitud): Promise<PlantillaNutricional> {
     const base = plantillaApi(fila);
-    const contenido = await conOpcionesDeReceta(tx, profesionalId, base.structure, normalizarEstructura(base.structure, randomUUID));
+    const contenido = await contenidoDeLasComidas(tx, profesionalId, base.structure);
     const ids = [...new Set(idsDeCatalogo(contenido))];
     const disponibles = ids.length > 0 ? await this.catalogo.disponibles(tx, profesionalId, ids) : new Map();
     const items: PlantillaNutricional['items'] = {};
     for (const [id, e] of disponibles) items[id] = { name: e.name, available: true };
     const structure = conLosAlimentosDeLasRecetas(base.structure, contenido);
     if (!ctx.capacidades.has(CAPACIDAD_RECETAS_EN_PLANTILLAS)) return { ...base, structure, items };
-    const citadas = await recetasDelBorrador(tx, contenido);
-    const delRecetario = await recetasDelRecetario(tx, [...citadas.values()].map((r) => r.recipeId));
-    const recipes: NonNullable<PlantillaNutricional['recipes']> = {};
-    for (const [id, r] of citadas) recipes[id] = { ...r, origin: delRecetario.has(r.recipeId) ? 'BE_RECIPE_BOOK' : 'OWN' };
-    return { ...base, structure, items, recipes };
+    return { ...base, structure, items, recipes: await recetasCitadas(tx, contenido) };
   }
 
   /** Valida como un borrador (forma y elementos disponibles) y devuelve la estructura que se guarda: sin cantidades salvo pedido. */
   private async estructuraVerificada(tx: Tx, profesionalId: string, entrada: EstructuraDePlanEntrada, conCantidades: boolean): Promise<EstructuraDePlanEntrada> {
     const guardar = conCantidades ? entrada : sinCantidades(entrada);
     // DL-258: la misma regla que el plan (una receta propia o del Recetario de BE, con una porción que se puede prescribir).
-    const contenido = await conOpcionesDeReceta(tx, profesionalId, guardar, normalizarEstructura(guardar, randomUUID));
+    const contenido = await contenidoDeLasComidas(tx, profesionalId, guardar);
     const disponibles = await this.catalogo.disponibles(tx, profesionalId, idsDeCatalogo(contenido));
     const problemas: ValidationIssue[] = problemasDeBorrador(contenido, new Set(disponibles.keys()));
     if (problemas.length > 0) throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Hay elementos de la plantilla que no se pueden guardar.', { issues: problemas });
@@ -273,7 +266,7 @@ export class PlantillasNutricionalesService {
     if (!v || v.estado === 'DESCARTADA' || v.plan.profesionalId !== profesionalId) throw errores.validacionFallida([{ code: 'TEMPLATE_ORIGIN_NOT_OWN', path: 'origin.planVersionId' }]);
   }
 
-  private async exigirNombreLibre(tx: Tx, profesionalId: string, nombre: string, salvoId: string | null): Promise<void> {
+  async exigirNombreLibre(tx: Tx, profesionalId: string, nombre: string, salvoId: string | null): Promise<void> {
     const existente = await tx.plantillaDePlanNutricional.findUnique({ where: { profesionalId_nombreNormalizado: { profesionalId, nombreNormalizado: nombreNormalizadoDePlantilla(nombre) } }, select: { id: true } });
     if (existente && existente.id !== salvoId) throw nombreTomado();
   }
@@ -297,6 +290,36 @@ export class PlantillasNutricionalesService {
       momento,
     });
   }
+}
+
+/** Lo que lleva una versión, con la estructura ya verificada. */
+export interface LoQueSeGuarda {
+  readonly estructura: EstructuraDePlanEntrada;
+  readonly conCantidades: boolean;
+  readonly origen: OrigenDePlantilla | null;
+}
+
+const datosDeLaVersion = (plantillaId: string, numero: number, autorId: string, p: LoQueSeGuarda, procedencia: unknown) => ({
+  plantillaId,
+  numero,
+  estructura: p.estructura as unknown as Prisma.InputJsonValue,
+  cantidades: p.conCantidades ? ('COPIADAS' as const) : ('NO_COPIADAS' as const),
+  ...(p.origen ? { origen: p.origen as unknown as Prisma.InputJsonValue } : {}),
+  autorId,
+  procedencia: procedencia as Prisma.InputJsonValue,
+});
+
+/** La estructura normalizada, con las opciones de receta resueltas en los alimentos de una porción. */
+export const contenidoDeLasComidas = (tx: Tx, profesionalId: string, estructura: EstructuraDePlanEntrada): Promise<ContenidoDePlan> =>
+  conOpcionesDeReceta(tx, profesionalId, estructura, normalizarEstructura(estructura, randomUUID));
+
+/** Por versión citada, la receta y de dónde es. */
+export async function recetasCitadas(tx: Tx, contenido: ContenidoDePlan): Promise<NonNullable<PlantillaNutricional['recipes']>> {
+  const citadas = await recetasDelBorrador(tx, contenido);
+  const delRecetario = await recetasDelRecetario(tx, [...citadas.values()].map((r) => r.recipeId));
+  const recipes: NonNullable<PlantillaNutricional['recipes']> = {};
+  for (const [id, r] of citadas) recipes[id] = { ...r, origin: delRecetario.has(r.recipeId) ? 'BE_RECIPE_BOOK' : 'OWN' };
+  return recipes;
 }
 
 const archivada = (): ErrorDeApi => new ErrorDeApi(422, CodigoDeError.TEMPLATE_ARCHIVED, 'Esa plantilla está archivada: reactivala para usarla.');
@@ -343,14 +366,14 @@ type OpcionDeEntrada = EstructuraDePlanEntrada['dayTypes'][number]['meals'][numb
 type OpcionResuelta = ContenidoDePlan['dayTypes'][number]['meals'][number]['options'][number];
 
 /** Lo que se guarda: una opción que es la porción de su receta queda como la cita sola, sin una copia de sus ítems. */
-const sinRepetirLaPorcion = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
+export const sinRepetirLaPorcion = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
   enLasOpcionesDeReceta(estructura, contenido, (o, resuelta) => (recetaAdaptada(resuelta) ? o.items : []));
 
 /** Lo que se lee: la cita con los alimentos de una porción. Una opción adaptada ya trae los suyos. */
-const conLosAlimentosDeLasRecetas = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
+export const conLosAlimentosDeLasRecetas = (estructura: EstructuraDePlanEntrada, contenido: ContenidoDePlan): EstructuraDePlanEntrada =>
   enLasOpcionesDeReceta(estructura, contenido, (o, resuelta) =>
     o.items.length > 0 ? o.items : resuelta.items.map((it) => ({ catalogItemId: it.catalogItemId, quantity: it.quantity, preparationState: it.preparationState, note: it.note })),
   );
 
 /** Los `catalogItemId` que un contenido normalizado referencia (la misma regla que el servicio de planes). */
-const idsDeCatalogo = (c: ReturnType<typeof normalizarEstructura>): string[] => c.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => o.items.map((i) => i.catalogItemId))));
+export const idsDeCatalogo = (c: ContenidoDePlan): string[] => c.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => o.items.map((i) => i.catalogItemId))));

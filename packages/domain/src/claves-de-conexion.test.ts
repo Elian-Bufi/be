@@ -24,6 +24,8 @@ test('TEST-CNX-001 · la lista es esta y ninguna otra: sumar una operación es u
       'lee GET /training/plan-template-drafts/{id}',
       'lee GET /nutrition/plan-templates',
       'lee GET /nutrition/plan-templates/{id}',
+      'lee GET /nutrition/plan-template-drafts',
+      'lee GET /nutrition/plan-template-drafts/{id}',
       'guarda POST /training/plan-template-drafts',
       'guarda PUT /training/plan-templates/{id}/draft',
       'guarda PATCH /training/plan-template-drafts/{id}',
@@ -31,6 +33,11 @@ test('TEST-CNX-001 · la lista es esta y ninguna otra: sumar una operación es u
       'guarda POST /training/plan-template-drafts/{id}/discard',
       'guarda POST /nutrition/plan-templates',
       'guarda POST /nutrition/plan-templates/{id}/versions',
+      'guarda POST /nutrition/plan-template-drafts',
+      'guarda PUT /nutrition/plan-templates/{id}/draft',
+      'guarda PATCH /nutrition/plan-template-drafts/{id}',
+      'guarda POST /nutrition/plan-template-drafts/{id}/review',
+      'guarda POST /nutrition/plan-template-drafts/{id}/discard',
     ],
   );
 });

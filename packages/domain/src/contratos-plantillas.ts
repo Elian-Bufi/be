@@ -305,6 +305,44 @@ export type PlantillaNutricional = z.infer<typeof PlantillaNutricionalSchema>;
 export const PlantillaNutricionalResponseSchema = z.strictObject({ data: PlantillaNutricionalSchema });
 export const ListaDePlantillasNutricionalesResponseSchema = z.strictObject({ data: z.array(ResumenDePlantillaNutricionalSchema), page: PaginaSchema });
 
+// ─── DL-266 · la preparación de una plantilla de comidas: el mismo molde que la de entrenamiento (DL-182) ─────────────
+//
+// Empezarla (API-TPN-06), abrir la de una existente (07), revisarla (11), guardarla (12) y descartarla (13) usan los mismos
+// pedidos y las mismas respuestas que API-TPL-06, 07, 11, 12 y 13; lo propio de Nutrición es la estructura y las cantidades.
+
+/**
+ * API-TPN-10: el autoguardado. La estructura viaja entera, como en API-NUT-10. El nombre y la descripción son de la
+ * preparación solo en una plantilla nueva: los de una existente se cambian con API-TPN-05.
+ */
+export const GuardarPreparacionDePlantillaDeComidasRequestSchema = z.strictObject({
+  expectedVersion: TokenDeVersionSchema,
+  structure: EstructuraDePlanEntradaSchema,
+  /** Puede quedar vacío mientras se prepara: el nombre se exige al guardar la plantilla. */
+  name: z.string().trim().max(120).optional(),
+  description: TextoOpcional(1000).optional(),
+  /** D-2: con `true`, las cantidades quedan en la versión como referencia. */
+  copyQuantities: z.boolean().optional(),
+});
+export type GuardarPreparacionDePlantillaDeComidasRequest = z.infer<typeof GuardarPreparacionDePlantillaDeComidasRequestSchema>;
+
+export const ResumenDePreparacionDePlantillaDeComidasSchema = ResumenDePreparacionDePlantillaSchema.omit({ copySuggestedLoads: true, sessionCount: true }).extend({
+  copyQuantities: z.boolean(),
+  mealCount: z.number().int().nonnegative(),
+});
+export type ResumenDePreparacionDePlantillaDeComidas = z.infer<typeof ResumenDePreparacionDePlantillaDeComidasSchema>;
+
+export const PreparacionDePlantillaDeComidasSchema = ResumenDePreparacionDePlantillaDeComidasSchema.extend({
+  /** Con los identificadores que le puso el servidor y con las cantidades escritas, vayan o no a la versión. Una opción de receta sale con los alimentos de una porción (DL-258). */
+  structure: EstructuraDePlanEntradaSchema,
+  /** Por `catalogItemId`. Uno retirado figura con `available: false`; uno que este profesional ya no ve, no figura. */
+  items: z.record(IdOpaco, ElementoDePlantillaSchema),
+  /** Por `recipeVersionId`. */
+  recipes: z.record(IdOpaco, RecetaDePlantillaSchema),
+});
+export type PreparacionDePlantillaDeComidas = z.infer<typeof PreparacionDePlantillaDeComidasSchema>;
+export const PreparacionDePlantillaDeComidasResponseSchema = z.strictObject({ data: PreparacionDePlantillaDeComidasSchema });
+export const ListaDePreparacionesDePlantillaDeComidasResponseSchema = z.strictObject({ data: z.array(ResumenDePreparacionDePlantillaDeComidasSchema), page: PaginaSchema });
+
 /** Cuenta comidas de una estructura de comidas: días tipo → comidas. */
 export const comidasDeLaEstructura = (structure: z.infer<typeof EstructuraDePlanEntradaSchema>): number => structure.dayTypes.reduce((n, d) => n + d.meals.length, 0);
 

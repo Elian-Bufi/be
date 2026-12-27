@@ -247,6 +247,9 @@ import {
   PlantillaNutricionalResponseSchema,
   type CrearPlantillaNutricionalRequest,
   type NuevaVersionDePlantillaNutricionalRequest,
+  ListaDePreparacionesDePlantillaDeComidasResponseSchema,
+  PreparacionDePlantillaDeComidasResponseSchema,
+  type GuardarPreparacionDePlantillaDeComidasRequest,
   DescarteDePreparacionResponseSchema,
   ListaDePreparacionesDePlantillaResponseSchema,
   PreparacionDePlantillaResponseSchema,
@@ -1287,6 +1290,39 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     },
     editarPlantillaNutricional(token: string, templateId: string, cuerpo: EditarPlantillaRequest) {
       return llamar('PATCH', `/nutrition/plan-templates/${encodeURIComponent(templateId)}`, { token, cuerpo, esquema: PlantillaNutricionalResponseSchema });
+    },
+    // ─── DL-266 · la preparación de una plantilla de comidas, sin persona ────────────────────────
+    /** API-TPN-06: una plantilla nueva, en blanco o como copia de una versión propia. */
+    crearPreparacionDePlantillaDeComidas(token: string, cuerpo: CrearPreparacionDePlantillaRequest, clave: string) {
+      return llamar('POST', '/nutrition/plan-template-drafts', { token, cuerpo, claveDeIdempotencia: clave, esquema: PreparacionDePlantillaDeComidasResponseSchema });
+    },
+    /** API-TPN-07: editar una plantilla: abre su preparación (201) o devuelve la que ya tiene (200). */
+    abrirPreparacionDePlantillaDeComidas(token: string, templateId: string) {
+      return llamar('PUT', `/nutrition/plan-templates/${encodeURIComponent(templateId)}/draft`, { token, cuerpo: {}, esquema: PreparacionDePlantillaDeComidasResponseSchema });
+    },
+    /** API-TPN-08: las plantillas de comidas en preparación del profesional. */
+    listarPreparacionesDePlantillaDeComidas(token: string, filtro: { cursor?: string } = {}) {
+      return llamar('GET', `/nutrition/plan-template-drafts${query(filtro)}`, { token, esquema: ListaDePreparacionesDePlantillaDeComidasResponseSchema });
+    },
+    /** API-TPN-09. */
+    consultarPreparacionDePlantillaDeComidas(token: string, draftId: string) {
+      return llamar('GET', `/nutrition/plan-template-drafts/${encodeURIComponent(draftId)}`, { token, esquema: PreparacionDePlantillaDeComidasResponseSchema });
+    },
+    /** API-TPN-10: el autoguardado de la preparación (sin Idempotency-Key: concurrencia por expectedVersion). */
+    guardarPreparacionDePlantillaDeComidas(token: string, draftId: string, cuerpo: GuardarPreparacionDePlantillaDeComidasRequest) {
+      return llamar('PATCH', `/nutrition/plan-template-drafts/${encodeURIComponent(draftId)}`, { token, cuerpo, esquema: PreparacionDePlantillaDeComidasResponseSchema });
+    },
+    /** API-TPN-11: la revisión antes de guardar la plantilla. */
+    revisarPreparacionDePlantillaDeComidas(token: string, draftId: string, versionMostrada: string) {
+      return llamar('POST', `/nutrition/plan-template-drafts/${encodeURIComponent(draftId)}/review`, { token, cuerpo: { expectedVersion: versionMostrada }, esquema: RevisionDePreparacionResponseSchema });
+    },
+    /** API-TPN-12: «Guardar plantilla» o «Guardar nueva versión». */
+    publicarPreparacionDePlantillaDeComidas(token: string, draftId: string, versionMostrada: string, claveDeIdempotencia: string) {
+      return llamar('POST', `/nutrition/plan-template-drafts/${encodeURIComponent(draftId)}/publish`, { token, cuerpo: { expectedVersion: versionMostrada }, claveDeIdempotencia, esquema: PlantillaNutricionalResponseSchema });
+    },
+    /** API-TPN-13: descartar la preparación; las versiones quedan como estaban. */
+    descartarPreparacionDePlantillaDeComidas(token: string, draftId: string, versionMostrada: string, claveDeIdempotencia: string) {
+      return llamar('POST', `/nutrition/plan-template-drafts/${encodeURIComponent(draftId)}/discard`, { token, cuerpo: { expectedVersion: versionMostrada }, claveDeIdempotencia, esquema: DescarteDePreparacionResponseSchema });
     },
     /** API-CAR-01 (PF-07, propuesta; DL-116): los pendientes de toda la cartera del profesional. */
     consultarCartera(token: string, filtro: FiltroDeCartera = {}): Promise<Resultado<CarteraResponse>> {

@@ -30,6 +30,7 @@
  * - RF-068 y RF-004: las familias INC y MET, las incidencias y los métodos de acceso de la cuenta propia (DL-172).
  * - WP-PULIDO-GRANDES (DL-173): API-TRN-25 y sus variantes LISTA y PROPIA (PG-15) y la familia NPP (PG-16).
  * - WP-PLANTILLAS-DE-ENTRENAMIENTO (DL-182): API-TPL-06 a 14, la preparación de una plantilla sin persona.
+ * - DL-266: API-TPN-06 a 13, lo mismo para una plantilla de comidas.
  * - WP-EVALUACION-Y-FORMULARIOS (DL-185): API-EVF-01 a 04, los formularios vinculados a la evaluación inicial.
  * - WP-OBJETIVO-Y-CALCULADOR (DL-186): la familia OBC, el objetivo con una toma de referencia y el calculador de macros.
  * - WP-RECETARIO-E-IMAGENES (DL-191): la familia RCT, el Recetario de BE, y MED-03 con la variante.
@@ -1094,6 +1095,37 @@ it('TEST-CT (WP-06, tramo 1): se ejercitan éxitos y errores de la evaluación, 
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: tpn2.body.data.version }).expect(400);
   await nutPro.patch(`/api/v1/nutrition/plan-templates/${tpnId}`).send({ expectedVersion: tpn2.body.data.version, state: 'ARCHIVED' }).expect(200);
   await request(app.getHttpServer()).get('/api/v1/nutrition/plan-templates').expect(401);
+
+  // TPN-06..13 (la preparación de una plantilla de comidas, sin persona; DL-266).
+  const enCurso = '/api/v1/nutrition/plan-template-drafts';
+  type EnCurso = { draftId: string; version: string };
+  const comidas = estructura(nut.arroz, nut.pollo);
+  const nueva = (await nutPro.post(enCurso).send({}).expect(201)).body.data as EnCurso;
+  await nutPro.post(enCurso).send({ fromTemplateVersionId: randomUUID() }).expect(404);
+  await nutPro.post(enCurso).send({ adviseeId: randomUUID() }).expect(400);
+  await conSesion(app, nut.ase.token).post(enCurso).send({}).expect(403);
+  await nutPro.get(enCurso).expect(200);
+  await nutPro.get(`${enCurso}?cursor=basura`).expect(400);
+  await nutPro.get(`${enCurso}/${nueva.draftId}`).expect(200);
+  await nutPro.get(`${enCurso}/${randomUUID()}`).expect(404);
+  await nutPro.patch(`${enCurso}/${nueva.draftId}`).send({ expectedVersion: 'v99', structure: comidas }).expect(409);
+  await nutPro.patch(`${enCurso}/${nueva.draftId}`).send({ expectedVersion: nueva.version, structure: estructura(randomUUID(), nut.pollo) }).expect(422); // VALIDATION_FAILED
+  await nutPro.patch(`${enCurso}/${nueva.draftId}`).send({ expectedVersion: nueva.version, structure: conRecetaInexistente }).expect(422); // NUTRITION_PLAN_STRUCTURE_INVALID
+  await nutPro.patch(`${enCurso}/${nueva.draftId}`).send({ expectedVersion: nueva.version, structure: comidas, extra: 1 }).expect(400);
+  await nutPro.post(`${enCurso}/${nueva.draftId}/publish`).send({ expectedVersion: nueva.version }).expect(422); // OPERATION_NOT_READY
+  const conNombre = (await nutPro.patch(`${enCurso}/${nueva.draftId}`).send({ expectedVersion: nueva.version, structure: comidas, name: 'Comidas preparadas' }).expect(200)).body.data as EnCurso;
+  await nutPro.post(`${enCurso}/${nueva.draftId}/review`).send({ expectedVersion: conNombre.version }).expect(200);
+  await nutPro.post(`${enCurso}/${nueva.draftId}/review`).send({ expectedVersion: 'v99' }).expect(409);
+  const deComidas = (await nutPro.post(`${enCurso}/${nueva.draftId}/publish`).send({ expectedVersion: conNombre.version }).expect(201)).body.data as { templateId: string; versionId: string };
+  const copia = (await nutPro.post(enCurso).send({ fromTemplateVersionId: deComidas.versionId }).expect(201)).body.data as EnCurso;
+  const tomada = (await nutPro.patch(`${enCurso}/${copia.draftId}`).send({ expectedVersion: copia.version, structure: comidas, name: 'comidas PREPARADAS' }).expect(200)).body.data as EnCurso;
+  await nutPro.post(`${enCurso}/${copia.draftId}/publish`).send({ expectedVersion: tomada.version }).expect(409); // TEMPLATE_NAME_TAKEN
+  await nutPro.post(`${enCurso}/${copia.draftId}/discard`).send({ expectedVersion: 'v99' }).expect(409);
+  await nutPro.post(`${enCurso}/${copia.draftId}/discard`).send({ expectedVersion: tomada.version }).expect(200);
+  await nutPro.put(`/api/v1/nutrition/plan-templates/${deComidas.templateId}/draft`).send({}).expect(201);
+  await nutPro.put(`/api/v1/nutrition/plan-templates/${deComidas.templateId}/draft`).send({}).expect(200);
+  await nutPro.put(`/api/v1/nutrition/plan-templates/${tpnId}/draft`).send({}).expect(422); // TEMPLATE_ARCHIVED
+  await nutPro.put(`/api/v1/nutrition/plan-templates/${randomUUID()}/draft`).send({}).expect(404);
 
   // HAB-01..05 («Mis habituales» de entrenamiento, DL-109): marcar, listar y quitar un ejercicio habitual (inexistente
   // 422, estado inválido 400, asesorado 403); sesión habitual guardada, nombre repetido 409, `replaces` inexistente 404,

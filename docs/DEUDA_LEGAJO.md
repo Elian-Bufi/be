@@ -12684,3 +12684,30 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 
 **Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
 `apps/web/test/series-por-tiempo.test.mjs`.
+
+## DL-266 — Las plantillas de comidas también se preparan de a poco
+
+**Prioridad:** media · **Documento:** 06 §10 · 09 (API-NUT) · DL-108 · DL-182 · DL-258 · DL-262 · **Estado:** implementada en una rama, sin integrar;
+dentro del encargo de Dirección del 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plantilla de entrenamiento se puede empezar, dejar y seguir otro día (DL-182). Una de comidas, no: había que mandarla entera y
+con nombre, y quedaba guardada como una versión terminada. En la práctica solo nacía copiando el plan de una persona.
+
+**Qué se hace.** El mismo molde que entrenamiento, con ocho operaciones aditivas, **API-TPN-06 a 13**: empezar (en blanco o como copia), abrir la de una
+existente, listar, leer, autoguardar, revisar, guardar y descartar.
+
+- **Mientras se prepara no es una plantilla:** no aparece entre las propias, no se aplica a nadie y no toca ninguna versión.
+- **Impide guardarla** solo lo que no depende de una persona: que no tenga nombre o ninguna comida, un nombre tomado, un alimento que ya no está, que esté
+  archivada o que no cambie nada. Una comida sin opciones o una opción sin alimentos **quedan para completar** en el plan de cada persona.
+- **Las cantidades escritas se conservan** en la preparación. El interruptor decide si van a la versión (DL-108 D-2).
+- **Un alimento que se retiró** después de ponerlo se conserva, y lo dice la revisión. Uno ya retirado no se puede sumar (DL-180).
+- **Una opción de receta** se guarda como la cita de su versión, sin repetir sus alimentos (DL-258).
+- **Una clave de conexión** (DL-262) puede leerlas, empezarlas, cambiarlas, revisarlas y descartarlas. **Guardarla como plantilla no:** eso lo hace el
+  profesional en BE.
+
+**La base suma** una tabla, `preparacion_de_plantilla_nutricional`. Es trabajo del profesional, sin datos de ninguna persona: como la de entrenamiento, no
+entra en lo que se descarga con «Tus datos».
+**Queda pendiente:** la pantalla. Hoy ninguna web tiene un editor de plantillas de comidas; va en la web nueva. Y contar cuántos planes salieron de cada
+versión, que entrenamiento sí tiene (API-TPL-14).
+
+**Pruebas:** `preparacion-de-plantilla-de-comidas.test.ts` y `preparacion-de-plantilla-de-comidas.int-spec.ts`.

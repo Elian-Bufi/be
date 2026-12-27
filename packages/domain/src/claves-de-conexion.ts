@@ -37,7 +37,9 @@ export const LO_QUE_PUEDE_UNA_CONEXION: readonly LoPermitido[] = [
   { metodo: 'GET', ruta: '/training/plan-template-drafts/{id}', guarda: false },
   { metodo: 'GET', ruta: '/nutrition/plan-templates', guarda: false },
   { metodo: 'GET', ruta: '/nutrition/plan-templates/{id}', guarda: false },
-  // Guardarlas. Una rutina queda en preparación: publicarla y archivarla no están.
+  { metodo: 'GET', ruta: '/nutrition/plan-template-drafts', guarda: false },
+  { metodo: 'GET', ruta: '/nutrition/plan-template-drafts/{id}', guarda: false },
+  // Guardarlas. Lo que queda en preparación lo publica la persona en BE: publicar y archivar no están.
   { metodo: 'POST', ruta: '/training/plan-template-drafts', guarda: true },
   { metodo: 'PUT', ruta: '/training/plan-templates/{id}/draft', guarda: true },
   { metodo: 'PATCH', ruta: '/training/plan-template-drafts/{id}', guarda: true },
@@ -45,6 +47,11 @@ export const LO_QUE_PUEDE_UNA_CONEXION: readonly LoPermitido[] = [
   { metodo: 'POST', ruta: '/training/plan-template-drafts/{id}/discard', guarda: true },
   { metodo: 'POST', ruta: '/nutrition/plan-templates', guarda: true },
   { metodo: 'POST', ruta: '/nutrition/plan-templates/{id}/versions', guarda: true },
+  { metodo: 'POST', ruta: '/nutrition/plan-template-drafts', guarda: true },
+  { metodo: 'PUT', ruta: '/nutrition/plan-templates/{id}/draft', guarda: true },
+  { metodo: 'PATCH', ruta: '/nutrition/plan-template-drafts/{id}', guarda: true },
+  { metodo: 'POST', ruta: '/nutrition/plan-template-drafts/{id}/review', guarda: true },
+  { metodo: 'POST', ruta: '/nutrition/plan-template-drafts/{id}/discard', guarda: true },
 ];
 
 const UN_ID = '[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
