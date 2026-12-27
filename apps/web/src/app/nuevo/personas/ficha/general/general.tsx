@@ -294,7 +294,7 @@ function fraseDe(datos: LosDatos, ficha: FichaAbierta, empezo: (area: Area) => s
     .sort(([, a], [, b]) => a.localeCompare(b));
   return laFrase({
     hoy,
-    comidas: come && !sinComidas && !comoComio.kcal.vacio ? { desde: deComidas, con: lo.conRegistro, de: lo.dias } : null,
+    comidas: come && !sinComidas && !comoComio.kcal.vacio ? { desde: deComidas, con: lo.conRegistro, de: lo.dias, hoy: datos.comido.kcal.porDia.has(hoy) } : null,
     sesiones: entrena && !sinSesiones && !comoEntreno.vacio && diasEntreFechas(deSesiones.desde, hoy) > 0 ? { desde: deSesiones, hechas: enEsasFechas(datos.sesiones, { desde: deSesiones.desde, hasta: hoy }).filter(realizada).length } : null,
     toma: datos.tomas.at(-1)?.dia ?? null,
     pendientes: persona.pendientes ?? [],

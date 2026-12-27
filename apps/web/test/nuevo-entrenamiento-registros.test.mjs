@@ -29,12 +29,17 @@ const delDia = (x, indicado) => {
 };
 
 test('cuántas series registró de las indicadas: una adicional no suma, y una frase no tiene series que contar', () => {
-  const cuantas = (...e) => S.cuantasDeCuantas(lista([sesion('2026-12-02', e)])[0].fila);
+  const cuantas = (...e) => S.cuantasDeCuantas(lista([sesion('2026-12-02', e)])[0]);
   const s = serie(kg(50), 8);
   assert.equal(cuantas([SENTADILLA, [s, s, s]], [REMO, [s, s]]), '5 de 6 series');
   assert.equal(cuantas([SENTADILLA, [s, s, s, s]]), '3 de 3 series');
   assert.equal(cuantas([SENTADILLA, [s, s, s]], [CAMINATA, '15 minutos']), '3 de 3 series');
-  assert.equal(S.cuantasDeCuantas(lista([sesion('2026-12-02', [[SENTADILLA, null]], { noPudo: 'Un viaje.' })])[0].fila), null);
+  assert.equal(S.cuantasDeCuantas(lista([sesion('2026-12-02', [[SENTADILLA, null]], { noPudo: 'Un viaje.' })])[0]), null);
+  // Un cardio que no registró: el plan lo guarda como una serie, y no lo es.
+  const conCardio = sesion('2026-12-02', [[SENTADILLA, [s, s, s]], [CAMINATA, null]]);
+  conCardio.plannedSession.prescriptions[1] = { ...conCardio.plannedSession.prescriptions[1], sets: [{ setIndex: 1, repetitions: null, note: null }], professionalParameters: [{ label: 'Duración', value: 15, unit: 'min' }] };
+  assert.ok(D.cardioDe(conCardio.plannedSession.prescriptions[1]));
+  assert.equal(S.cuantasDeCuantas(lista([conCardio])[0]), '3 de 3 series');
 });
 
 test('lo que hizo en cada ejercicio, en su lugar de la fila; si no la hizo, no dice que falte', () => {
