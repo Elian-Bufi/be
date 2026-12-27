@@ -21,6 +21,9 @@ export interface Fila {
   readonly vino: string;
 }
 
+/** Sin cantidad todavía, la unidad es la del catálogo, que puede llegar después de abrir la ventana: hasta entonces no se sabe. */
+export const conSuUnidad = (f: Fila, delCatalogo: Unidad | null): Fila => (f.item.quantity || delCatalogo === null || delCatalogo === f.unidad ? f : { ...f, unidad: delCatalogo });
+
 /** Más que esto en un plato es un cero de más. */
 const TOPE = 10_000;
 
@@ -64,6 +67,13 @@ export function loQueAporta(f: Fila, composiciones: Composiciones): TotalDeLaOpc
 export function loQueSuman(filas: readonly Fila[], composiciones: Composiciones): { readonly total: TotalDeLaOpcion | null; readonly afuera: number } {
   const con = filas.filter((f) => loQueAporta(f, composiciones) !== null);
   return { total: con.length > 0 ? totalDeLaOpcion(con.map(paraElTotal), composiciones) : null, afuera: filas.length - con.length };
+}
+
+/** Si dos lecturas de una opción dicen lo mismo, sin contar los identificadores, que el guardado pone en el medio. */
+export function esElMismoPlato(a: Opcion, b: Opcion): boolean {
+  const loQueDice = (o: Opcion) =>
+    JSON.stringify([o.label, o.recipeVersionId ?? null, o.items.map((x) => [x.catalogItemId, x.quantity?.value ?? null, x.quantity?.unit ?? null, x.preparationState ?? null, x.note ?? null, x.householdMeasure ?? null])]);
+  return loQueDice(a) === loQueDice(b);
 }
 
 /**
