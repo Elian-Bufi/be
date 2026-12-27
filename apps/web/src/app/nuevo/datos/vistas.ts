@@ -52,6 +52,8 @@ export interface LasVistas {
   readonly guardadas: EnElEstante<readonly Enfoque[], PorQueNo>;
   /** Con cuál se abre esta persona: `undefined`, todavía no se sabe; `null`, con la de siempre. */
   readonly eleccion: EleccionDeEnfoque | null | undefined;
+  /** Por qué no se sabe qué vistas hay, o con cuál se abre. */
+  readonly falla: PorQueNo | null;
   readonly releer: () => void;
   readonly guardando: boolean;
   readonly crear: (name: string, content: ContenidoDelEnfoque) => Promise<{ readonly quedo: Enfoque } | NoSePudo | null>;
@@ -79,6 +81,7 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
   const { lectura: laSuya, releer: releerLaSuya } = useDelEstante<EleccionDeEnfoque | null, PorQueNo>(elecciones, id, leerLaSuya, 'de-nuevo');
   // Sin saber con cuál se abre, se abre con la de siempre: no se deja a nadie esperando por esto.
   const eleccion = laSuya.tipo === 'cargando' ? undefined : laSuya.tipo === 'lista' ? laSuya.valor : null;
+  const falla = guardadas.tipo === 'falla' ? guardadas.motivo : laSuya.tipo === 'falla' ? laSuya.motivo : null;
   const releer = useCallback(() => {
     releerTodas(true);
     releerLaSuya(true);
@@ -93,6 +96,13 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
     },
     [sesionPerdida, releer],
   );
+  /** Con cuál se abre, para cambiarla: si no se había podido leer se lee ahora. Mandar el cambio sin saberlo chocaría siempre. */
+  const laDeAhora = useCallback(async (): Promise<{ readonly es: EleccionDeEnfoque | null } | { readonly no: NoSePudo | null }> => {
+    const hay = elecciones.ver(id);
+    if (hay?.tipo === 'lista') return { es: hay.valor };
+    const r = await api.leerEleccionesDeEnfoque(token, id);
+    return r.ok ? { es: r.datos.data.find((e) => e.scope === 'PERSON') ?? null } : { no: noQuedo(r, mensajeDeFallo(r)) };
+  }, [token, id, noQuedo]);
   const crear = useCallback<LasVistas['crear']>(
     (name, content) =>
       guardar(async () => {
@@ -139,22 +149,23 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
   const abrirCon = useCallback<LasVistas['abrirCon']>(
     (setId) =>
       guardar(async () => {
-        const hay = elecciones.ver(id);
-        const actual = hay?.tipo === 'lista' ? hay.valor : null;
+        const ahora = await laDeAhora();
+        if ('no' in ahora) return ahora.no;
         const dejar = elecciones.paraDejar();
-        const r = await api.elegirEnfoque(token, id, { scope: 'PERSON', setId, expectedVersion: actual?.version ?? null });
+        const r = await api.elegirEnfoque(token, id, { scope: 'PERSON', setId, expectedVersion: ahora.es?.version ?? null });
         if (!r.ok) return noQuedo(r);
         dejar(id, r.datos.data);
         releerTodas(true);
         return QUEDO;
       }),
-    [token, id, guardar, noQuedo, releerTodas],
+    [token, id, guardar, noQuedo, laDeAhora, releerTodas],
   );
   const abrirConLaDeSiempre = useCallback<LasVistas['abrirConLaDeSiempre']>(
     () =>
       guardar(async () => {
-        const hay = elecciones.ver(id);
-        const actual = hay?.tipo === 'lista' ? hay.valor : null;
+        const ahora = await laDeAhora();
+        if ('no' in ahora) return ahora.no;
+        const actual = ahora.es;
         if (!actual) return QUEDO;
         const dejar = elecciones.paraDejar();
         const clave = bajas.actual(actual.choiceId);
@@ -165,7 +176,7 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
         releerTodas(true);
         return QUEDO;
       }),
-    [token, id, guardar, noQuedo, releerTodas],
+    [token, id, guardar, noQuedo, laDeAhora, releerTodas],
   );
-  return useMemo(() => ({ guardadas, eleccion, releer, guardando, crear, reemplazar, borrar, abrirCon, abrirConLaDeSiempre }), [guardadas, eleccion, releer, guardando, crear, reemplazar, borrar, abrirCon, abrirConLaDeSiempre]);
+  return useMemo(() => ({ guardadas, eleccion, falla, releer, guardando, crear, reemplazar, borrar, abrirCon, abrirConLaDeSiempre }), [guardadas, eleccion, falla, releer, guardando, crear, reemplazar, borrar, abrirCon, abrirConLaDeSiempre]);
 }

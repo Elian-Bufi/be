@@ -11,7 +11,7 @@ import { fechaCorta, sumarDias } from '../../../../../lib/fecha-en-palabras';
 import { renglonDelHecho, textoDelHueco } from '../../../../pro/advisees/seguimiento/hecho-en-un-renglon';
 import { useLaLineaEntera } from '../../../datos/linea-entera';
 import { useLoQueEntreno } from '../../../datos/revisiones';
-import { textoDelPorQue } from '../../../datos/usar-estante';
+import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
 import { Buscar } from '../../../piezas/buscar';
 import { Casilla } from '../../../piezas/campo';
 import { Desplegable } from '../../../piezas/desplegable';
@@ -56,7 +56,7 @@ export function LaLinea({ alCerrar }: { alCerrar: () => void }) {
   const conRevision = areas.filter((a) => cortes[a]);
   const aMano = cuantosAMano(filtros);
   const entrena = areas.includes('entrenamiento');
-  const { lectura: loQueHizo } = useLoQueEntreno(ficha, useMemo(() => (entrena && (eligiendo || filtros.ejercicio !== null) ? { desde: sumarDias(hoy, -DOS_ANIOS), hasta: hoy } : null), [entrena, eligiendo, filtros.ejercicio, hoy]));
+  const { lectura: loQueHizo, releer: releerLoQueHizo } = useLoQueEntreno(ficha, useMemo(() => (entrena && (eligiendo || filtros.ejercicio !== null) ? { desde: sumarDias(hoy, -DOS_ANIOS), hasta: hoy } : null), [entrena, eligiendo, filtros.ejercicio, hoy]));
   const ejercicios = loQueHizo.tipo === 'lista' ? loQueHizo.valor.ejercicios : [];
   const elegidas = lasElegidas(filtros, (clave) => ejercicios.find((e) => e.exerciseKey === clave)?.name ?? null);
   const elegir = useId();
@@ -106,7 +106,7 @@ export function LaLinea({ alCerrar }: { alCerrar: () => void }) {
                 ) : null}
               </div>
               <div id={elegir} hidden={!eligiendo}>
-                {eligiendo ? <ElegirAMano filtros={filtros} cambiar={setFiltros} ejercicios={ejercicios} /> : null}
+                {eligiendo ? <ElegirAMano filtros={filtros} cambiar={setFiltros} ejercicios={ejercicios} sinEjercicios={loQueHizo.tipo === 'falla' ? { motivo: loQueHizo.motivo, reintentar: () => releerLoQueHizo() } : null} /> : null}
               </div>
             </div>
             <p className="be-nota" role="status">
@@ -139,7 +139,7 @@ export function LaLinea({ alCerrar }: { alCerrar: () => void }) {
                   Ver lo anterior
                 </button>
               ) : (
-                <p className="be-nota">{linea.entradas.length === 0 ? porQueNoHay(pide, buscado, filtros.vista) : 'Es todo lo que hay de los últimos cinco años.'}</p>
+                <p className="be-nota">{linea.entradas.length === 0 ? porQueNoHay(pide, buscado, filtros.vista, areas) : 'Es todo lo que hay de los últimos cinco años.'}</p>
               )
             ) : null}
           </div>
@@ -150,12 +150,20 @@ export function LaLinea({ alCerrar }: { alCerrar: () => void }) {
   );
 }
 
-function ElegirAMano({ filtros: f, cambiar, ejercicios }: { filtros: FiltrosDeLaHistoria; cambiar: (f: FiltrosDeLaHistoria) => void; ejercicios: readonly { readonly exerciseKey: string; readonly name: string; readonly sessions: number }[] }) {
+interface ParaElegir {
+  readonly filtros: FiltrosDeLaHistoria;
+  readonly cambiar: (f: FiltrosDeLaHistoria) => void;
+  readonly ejercicios: readonly { readonly exerciseKey: string; readonly name: string; readonly sessions: number }[];
+  /** No se pudo leer cuáles hizo. */
+  readonly sinEjercicios: { readonly motivo: PorQueNo; readonly reintentar: () => void } | null;
+}
+function ElegirAMano({ filtros: f, cambiar, ejercicios, sinEjercicios }: ParaElegir) {
   const { areas } = useFicha();
   const tipos = tiposQueSeEligen(areas);
   return (
     <div className="be-tiempo__a-mano">
       <Desplegable etiqueta="Qué clase de hecho" valor={f.tipo ?? 'TODOS'} opciones={[{ valor: 'TODOS' as const, texto: 'De cualquier clase' }, ...tipos]} alElegir={(v) => cambiar(conFiltro(f, { tipo: v === 'TODOS' ? null : v }))} />
+      {sinEjercicios ? <Falla texto={textoDelPorQue(sinEjercicios.motivo, 'los ejercicios que hizo')} reintentar={sinEjercicios.reintentar} /> : null}
       {ejercicios.length > 0 ? (
         <Desplegable
           etiqueta="Con qué ejercicio"

@@ -1,11 +1,10 @@
 'use client';
 
 /** Un tramo marcado sobre las bandas: cuánto dura, qué se hace con él y la ventana para llevarlo al borrador de una revisión. */
-import { diasEntreFechas, LARGO_DEL_TITULO_DEL_HALLAZGO, MAXIMO_DE_GRAFICOS_ALINEADOS } from '@be/domain';
+import { DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO, diasEntreFechas, LARGO_DEL_TITULO_DEL_HALLAZGO, MAXIMO_DE_GRAFICOS_ALINEADOS } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
-import { rangoCivil } from '../../../../../lib/formato';
 import { useBorrador, useElInforme } from '../../../datos/borradores-de-revisiones';
 import { useElSeguimiento, type DeQuien } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
@@ -16,10 +15,11 @@ import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { AREA } from '../../lectura';
 import { enUnaLista } from '../cabeza/lo-nuevo';
 import { AREAS_CON_REVISION, comienzoDe, juntas, type AreaConRevision, type Seguimiento } from '../revisiones/lectura';
-import { elPeriodoEnPalabras, enBlanco, HASTA_CUANTOS, periodoDeEntrada, sumarVisto, vistoEn } from '../revisiones/mesa/reglas';
+import { elPeriodoEnPalabras, enBlanco, HASTA_CUANTOS, noEntraEnUnGrafico, periodoDeEntrada, sumarVisto, vistoEn } from '../revisiones/mesa/reglas';
 import { elDiaCorto } from '../revisiones/tiempo';
 import { hrefDePrepararRevision } from '../rutas';
 import { useFicha } from '../usar-ficha';
+import { lasFechas } from './dia';
 import type { Rango } from './mirada';
 import { paraEsaRevision, type ParaLlevar } from './tramo';
 
@@ -34,7 +34,7 @@ export function ElTramo({ dias, bandas, como, soltar, llevar, verSoloEso }: { di
   return (
     <div className="be-general__del-dia" role="group" aria-label="El tramo que se mira">
       <p className="be-general__tramo">
-        <strong>{como === 'eligiendo' && dias.desde === dias.hasta ? `Desde el ${elDiaCorto(dias.desde, hoy)}` : rangoCivil(dias.desde, dias.hasta)}</strong>
+        <strong>{como === 'eligiendo' && dias.desde === dias.hasta ? `Desde el ${elDiaCorto(dias.desde, hoy)}` : lasFechas(dias)}</strong>
         <span className="be-nota">{como === 'eligiendo' ? 'Elegí el otro día en una banda' : `${enDias(dias)}${bandas > 1 ? `, ${bandas} bandas` : ''}`}</span>
       </p>
       <button type="button" className="be-redondo" aria-label="Soltar el tramo" onClick={soltar}>
@@ -72,12 +72,19 @@ export function VentanaDeLlevar(props: ParaLaVentana) {
   const nutricion = useElSeguimiento(quien, 'nutricion', areas.includes('nutricion'));
   const entrenamiento = useElSeguimiento(quien, 'entrenamiento', areas.includes('entrenamiento'));
   const suyas = AREAS_CON_REVISION.filter((a) => areas.includes(a)).map((area) => ({ area, de: area === 'nutricion' ? nutricion : entrenamiento }));
-  const bajada = `${rangoCivil(props.dias.desde, props.dias.hasta)}, ${enDias(props.dias)}`;
+  const bajada = `${lasFechas(props.dias)}, ${enDias(props.dias)}`;
   const seguimientos = suyas.flatMap(({ de }) => (de.lectura.tipo === 'lista' ? [de.lectura.valor] : []));
   const falla = suyas.flatMap(({ area, de }) => (de.lectura.tipo === 'falla' ? [{ texto: textoDelPorQue(de.lectura.motivo, `las revisiones de ${AREA[area].nombre}`), reintentar: () => de.releer() }] : []))[0];
   const delInforme = informe.lectura.tipo === 'falla' ? { texto: textoDelPorQue(informe.lectura.motivo, 'cómo se guarda la revisión'), reintentar: () => informe.releer() } : null;
   const abiertos = seguimientos.filter((s) => s.estado === 'abierto');
   const leyendo = suyas.some(({ de }) => de.lectura.tipo === 'cargando') || informe.lectura.tipo === 'cargando';
+  if (noEntraEnUnGrafico(props.dias)) {
+    return (
+      <Ventana titulo={TITULO} bajada={bajada} ancho="chica" alCerrar={props.alCerrar}>
+        <p>Un gráfico de la revisión muestra hasta {DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO} días. Marcá un tramo más corto, donde se vea lo que querés contar.</p>
+      </Ventana>
+    );
+  }
   if (!leyendo && informe.lectura.tipo === 'lista' && abiertos.length > 0) return <Escribir {...props} quien={quien} hoy={hoy} bajada={bajada} abiertos={abiertos} todos={seguimientos} conInforme={informe.lectura.valor} />;
   const sinLeer = delInforme ?? falla;
   return (
@@ -87,7 +94,7 @@ export function VentanaDeLlevar(props: ParaLaVentana) {
       ) : sinLeer ? (
         <Falla texto={sinLeer.texto} reintentar={sinLeer.reintentar} />
       ) : (
-        <p>No tiene un seguimiento abierto, y una revisión es de un seguimiento. Empieza al activar un plan de Nutrición o de Entrenamiento.</p>
+        <p>No tiene un seguimiento abierto, y una revisión es de un seguimiento. Empieza al activar un plan de {suyas.map(({ area }) => AREA[area].nombre).join(' o de ')}.</p>
       )}
     </Ventana>
   );
@@ -138,14 +145,14 @@ function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, ab
     borrador.cambiar((b) => sumarVisto(b, { ...vistoEn(con.map((x) => x.grafico), b.periodo, dias), title: titulo }));
     setMandando(true);
     const quedo = await borrador.guardarYa();
-    const { como } = borrador.ver();
+    const { como, rechazo } = borrador.ver();
     const texto = !conInforme
       ? `Quedó en la revisión de ${nombre}. Se guarda al registrarla: si recargás la página antes, se pierde.`
       : quedo
         ? `Quedó en el borrador de la revisión de ${nombre}.`
         : como === 'choque'
           ? `Se sumó a la revisión de ${nombre}, pero ese borrador cambió en otra pestaña: abrila para elegir con cuál seguir.`
-          : `Se sumó a la revisión de ${nombre}, pero todavía no se pudo guardar. Se vuelve a intentar solo.`;
+          : `Se sumó a la revisión de ${nombre}, pero no se pudo guardar. ${rechazo ?? 'Se vuelve a intentar solo.'}`;
     avisar({ texto, accion: { texto: 'Abrir la revisión', alTocar: () => router.push(hrefDePrepararRevision(id, area)) } });
     alLlevar();
   };

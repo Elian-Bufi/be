@@ -31,9 +31,10 @@ import { ElTramo, VentanaDeLlevar } from './el-tramo';
 import { ejerciciosDe, elDeSiempre, enEsasFechas, realizada } from './entrenamiento';
 import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
 import { LaVista } from './la-vista';
+import { sinLeerEn } from './leer';
 import { Mando } from './mando';
 import type { Lugar } from './lugar';
-import { bandasQueSeVen, conOtraMuestra, conUnaMas, dondeSeSuma, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar, type Llevar, type Mirada, type Muestra, type Rango } from './mirada';
+import { bandasQueSeVen, conLaQueEstaba, conOtraMuestra, conUnaMas, dondeSeSuma, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar, type Llevar, type Mirada, type Muestra, type Rango } from './mirada';
 import { resumenDe } from './nutricion';
 import { Partitura, type CambiarLasBandas } from './partitura';
 import { VentanaDeSumar } from './sumar';
@@ -173,9 +174,10 @@ function ConLoQueHay() {
         conLasBandas((ahora) => movida(ahora, lugar, cuanto));
       },
       quitar: (lugar) => {
+        const esa = bandas[lugar]!;
         irALaBanda.current = Math.min(lugar, bandas.length - 2);
         conLasBandas((ahora) => sinLaDe(ahora, lugar));
-        avisar({ texto: `Se quitó una banda de ${AREA[bandas[lugar]!.area].nombre}.`, accion: { texto: 'Deshacer', alTocar: () => conLasBandas(() => bandas) } });
+        avisar({ texto: `Se quitó una banda de ${AREA[esa.area].nombre}.`, accion: { texto: 'Deshacer', alTocar: () => conLasBandas((ahora) => conLaQueEstaba(ahora, esa, lugar)) } });
       },
       sumar: () => setSumando(null),
       leer: () => setLeyendo(true),
@@ -209,6 +211,7 @@ function ConLoQueHay() {
             tramo={cursor.tramo ? <ElTramo dias={cursor.tramo} bandas={esperaElOtro || !elMarcado ? 1 : elMarcado.lugares[1] - elMarcado.lugares[0] + 1} como={esperaElOtro ? 'eligiendo' : elMarcado?.listo ? 'marcado' : 'arrastrando'} soltar={() => fijar(null)} llevar={come || entrena ? () => setLlevando(true) : null} verSoloEso={() => verSoloEso(cursor.tramo as Rango)} /> : null}
             vista={sinSaberCuales ? null : <LaVista bandas={bandas} datos={datos} vistas={vistas} poner={(otras) => conLasBandas(() => otras)} dejarEscritas={() => filtrar((f) => ({ ...f, bandas }))} />} />
           {sinSaberCuales && mirada.bandas === null ? <span className="be-espera be-general__bandas-que-vienen" role="status" aria-label="Leyendo qué se mira de esta persona" /> : <Partitura rango={rango} bandas={bandas} datos={datos} cursor={cursor} proximas={proximas} marcadas={esperaElOtro ? null : (elMarcado?.lugares ?? null)} alElegir={elegir} verDesde={verDesde} cambiar={cambiar} />}
+          {vistas.falla ? <Falla texto={textoDelPorQue(vistas.falla, 'tus vistas guardadas')} reintentar={vistas.releer} /> : null}
           {datos.sinRevisiones ? <Falla texto={textoDelPorQue(datos.sinRevisiones, 'sus revisiones anteriores')} reintentar={datos.releerRevisiones} /> : null}
         </section>
         {conCuerpo ? <ElCuerpo rango={rango} datos={datos} cursor={cursor} bandas={bandas} llevar={llevar} soltar={soltar} /> : reparto}
@@ -277,6 +280,10 @@ function fraseDe(datos: LosDatos, ficha: FichaAbierta, empezo: (area: Area) => s
   if (!revisionesListas || (come && falta(comoComio.kcal)) || (entrena && falta(comoEntreno)) || (!come && !entrena && falta(comoMidio))) return null;
   const deComidas = desdeCuando('nutricion', hoy, revisiones, empezo('nutricion'));
   const deSesiones = desdeCuando('entrenamiento', hoy, revisiones, empezo('entrenamiento'));
+  // Si de esos días falta leer algo no se cuenta: «no hay» o «5 de 20» podría no ser cierto.
+  const sinComidas = come && sinLeerEn(comoComio.kcal.sinLeer, { desde: deComidas.desde, hasta: hoy });
+  const sinSesiones = entrena && sinLeerEn(comoEntreno.sinLeer, { desde: deSesiones.desde, hasta: hoy });
+  if ((sinComidas && comoComio.kcal.leyendo) || (sinSesiones && comoEntreno.leyendo)) return null;
   const lo = resumenDe(datos.comido.kcal, { desde: deComidas.desde, hasta: hoy }, hoy);
   const proximas = proximasDe(ficha);
   const [proxima] = Object.entries(proximas)
@@ -284,8 +291,8 @@ function fraseDe(datos: LosDatos, ficha: FichaAbierta, empezo: (area: Area) => s
     .sort(([, a], [, b]) => a.localeCompare(b));
   return laFrase({
     hoy,
-    comidas: come && !comoComio.kcal.vacio ? { desde: deComidas, con: lo.conRegistro, de: lo.dias } : null,
-    sesiones: entrena && !comoEntreno.vacio && diasEntreFechas(deSesiones.desde, hoy) > 0 ? { desde: deSesiones, hechas: enEsasFechas(datos.sesiones, { desde: deSesiones.desde, hasta: hoy }).filter(realizada).length } : null,
+    comidas: come && !sinComidas && !comoComio.kcal.vacio ? { desde: deComidas, con: lo.conRegistro, de: lo.dias } : null,
+    sesiones: entrena && !sinSesiones && !comoEntreno.vacio && diasEntreFechas(deSesiones.desde, hoy) > 0 ? { desde: deSesiones, hechas: enEsasFechas(datos.sesiones, { desde: deSesiones.desde, hasta: hoy }).filter(realizada).length } : null,
     toma: datos.tomas.at(-1)?.dia ?? null,
     pendientes: persona.pendientes ?? [],
     proxima: proxima ? { area: proxima[0] as Area, dia: proxima[1] } : null,
@@ -294,5 +301,6 @@ function fraseDe(datos: LosDatos, ficha: FichaAbierta, empezo: (area: Area) => s
 
 function Frase({ trozos }: { trozos: readonly Trozo[] | null }) {
   if (trozos === null) return <span className="be-espera be-general__frase-que-viene" role="status" aria-label="Leyendo cómo viene" />;
+  if (trozos.length === 0) return null;
   return <p className="be-general__frase">{trozos.map((t, i) => (t.fuerte ? <strong key={i}>{t.texto}</strong> : <span key={i}>{t.texto}</span>))}</p>;
 }

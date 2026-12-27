@@ -7,8 +7,8 @@
 import { fechasDelRango, numero, semanasDelPeriodo } from '@be/domain';
 import type { Area } from '../../lectura';
 import { NOMBRE_DE_LA_PARTE_DEL_PESO, pesoEnPartes, queMedida, sumaDePliegues, type Composicion, type Toma } from './antropometria';
-import { ejerciciosDe, elDeSiempre, enEsasFechas, enSesiones, realizada, type Sesion, type ZonasDeCadaUno } from './entrenamiento';
-import { elTrabajo, leerElPeso, leerElTrabajo, leerLoComido, leerUnaMedida, queDelTrabajo, type IndicadasPorSemana, type Lectura } from './leer';
+import { ejerciciosDe, elDeSiempre, enEsasFechas, enSesiones, losNombres, realizada, type Sesion, type ZonasDeCadaUno } from './entrenamiento';
+import { elTrabajo, leerElPeso, leerElTrabajo, leerLoComido, leerUnaMedida, queDelTrabajo, sinLeerEn, type IndicadasPorSemana, type Lectura } from './leer';
 import type { Muestra, Rango } from './mirada';
 import { estadoDelDia, medidasDe, NOMBRE_DE_LA_MEDIDA, resumenDe, unidadDe, type LoComido, type Medida } from './nutricion';
 import { nombreDeLaBanda } from './vistas';
@@ -19,6 +19,13 @@ export interface LoQueSeLee {
   readonly zonas: ZonasDeCadaUno;
   readonly indicadas: IndicadasPorSemana;
   readonly tomas: readonly Toma[];
+  /** De qué fechas falta leer cada cosa. */
+  readonly sinLeer: LoSinLeer;
+}
+export interface LoSinLeer {
+  readonly comido: Readonly<Record<Medida, readonly Rango[]>>;
+  readonly sesiones: readonly Rango[];
+  readonly tomas: readonly Rango[];
 }
 export interface Celda {
   readonly dice: string;
@@ -37,6 +44,15 @@ export interface Columna {
 }
 const conCifra = (dice: string, nota: string | null = null): Celda => ({ dice, falta: false, nota });
 const queFalta = (dice: string): Celda => ({ dice, falta: true, nota: null });
+export const SIN_LEER = 'Sin leer';
+/** De las fechas que faltan leer no se dice que no haya nada, ni una cuenta a la que le falta una parte. */
+function siSeLeyo(c: Columna, faltan: readonly Rango[]): Columna {
+  if (faltan.length === 0) return c;
+  return { ...c, deLaSemana: (r) => (sinLeerEn(faltan, r) ? queFalta(SIN_LEER) : c.deLaSemana(r)), delDia: (dia) => (sinLeerEn(faltan, { desde: dia, hasta: dia }) ? queFalta(SIN_LEER) : c.delDia(dia)) };
+}
+/** Si de lo que muestran esas bandas falta leer algo de esas fechas. */
+export const faltaLeer = (area: Area, bandas: readonly Muestra[], { sinLeer }: Pick<LoQueSeLee, 'sinLeer'>, rango: Rango): boolean =>
+  (area === 'nutricion' ? ['kcal' as const, ...bandas.flatMap((m) => (m.area === 'nutricion' ? medidasDe(m.que) : []))].map((m) => sinLeer.comido[m]) : [area === 'entrenamiento' ? sinLeer.sesiones : sinLeer.tomas]).some((faltan) => sinLeerEn(faltan, rango));
 /** La unidad va arriba; si esa vez fue otra, con el número. */
 const deLaLectura = (l: Lectura, unidad: string, nota: string | null = null): Celda => (l.esNumero ? conCifra((l.unidad === 'kg' || l.unidad === 'lb') && l.unidad !== unidad ? `${l.cifra} ${l.unidad}` : l.cifra, nota) : queFalta(l.cifra));
 
@@ -47,7 +63,7 @@ function deLoQueComio(lo: LoComido, medida: Medida, hoy: string): Columna {
     area: 'nutricion',
     nombre: NOMBRE_DE_LA_MEDIDA[medida],
     unidad,
-    deLaSemana: (r) => deLaLectura(leerLoComido(lo, medida, r, hoy, null), unidad),
+    deLaSemana: (r) => deLaLectura(leerLoComido(lo, medida, r, hoy, null), unidad, r.desde === hoy ? 'hasta ahora' : null),
     delDia: (dia) => {
       const p = lo.porDia.get(dia);
       return deLaLectura(leerLoComido(lo, medida, { desde: dia, hasta: dia }, hoy, dia), unidad, dia === hoy ? 'hasta ahora' : p && estadoDelDia(p) === 'parte' ? 'subtotal' : null);
@@ -66,7 +82,9 @@ const deLasSesiones = (sesiones: readonly Sesion[]): Columna => ({
   },
   delDia: (dia) => {
     const suyas = sesiones.filter((s) => s.dia === dia);
-    return suyas.length === 0 ? queFalta('Sin sesión') : conCifra(suyas.map((s) => s.nombre).join(' y '), suyas.every(realizada) ? null : 'no la realizó');
+    const sinHacer = suyas.filter((s) => !realizada(s));
+    const cual = sinHacer.length < suyas.length ? `${losNombres(sinHacer)}, sin realizar` : suyas.length === 1 ? 'no la realizó' : 'no las realizó';
+    return suyas.length === 0 ? queFalta('Sin sesión') : conCifra(losNombres(suyas), sinHacer.length === 0 ? null : cual);
   },
 });
 
@@ -98,7 +116,7 @@ export function columnasDe(bandas: readonly Muestra[], d: LoQueSeLee, rango: Ran
   const nombres = new Map(ejerciciosDe(d.sesiones).map((e) => [e.id, e.nombre]));
   const partes = pesoEnPartes(d.tomas);
   const todas = bandas.flatMap((m): Columna[] => {
-    if (m.area === 'nutricion') return medidasDe(m.que).map((medida) => deLoQueComio(d.comido[medida], medida, hoy));
+    if (m.area === 'nutricion') return medidasDe(m.que).map((medida) => siSeLeyo(deLoQueComio(d.comido[medida], medida, hoy), d.sinLeer.comido[medida]));
     if (m.area === 'antropometria') {
       const codigo = queMedida(m, d.tomas, partes, sumaDePliegues(d.tomas));
       if (codigo === null) return delPesoEnPartes(d.tomas, partes!, m.que === 'porcentaje', hoy);
@@ -128,7 +146,9 @@ export function columnasDe(bandas: readonly Muestra[], d: LoQueSeLee, rango: Ran
   const unaVez = [...new Map(todas.map((c) => [c.clave, c])).values()];
   return ORDEN.flatMap((area) => {
     const suyas = unaVez.filter((c) => c.area === area);
-    return area === 'entrenamiento' && suyas.length > 0 ? [deLasSesiones(d.sesiones), ...suyas] : suyas;
+    if (area === 'nutricion') return suyas;
+    const conSesiones = area === 'entrenamiento' && suyas.length > 0 ? [deLasSesiones(d.sesiones), ...suyas] : suyas;
+    return conSesiones.map((c) => siSeLeyo(c, area === 'entrenamiento' ? d.sinLeer.sesiones : d.sinLeer.tomas));
   });
 }
 
@@ -148,7 +168,7 @@ export function porSemana(columnas: readonly Columna[], d: LoQueSeLee, { desde, 
     .map((s): Fila => {
       const r = { desde: s.lunes < desde ? desde : s.lunes, hasta: s.domingo > hasta ? hasta : s.domingo };
       const lo = come ? resumenDe(d.comido.kcal, r, hoy) : null;
-      return { ...r, enCurso: s.domingo >= hoy && r.desde <= hoy, registro: lo && lo.dias > 0 ? `${numero(lo.conRegistro)} de ${numero(lo.dias)}` : null, celdas: columnas.map((c) => c.deLaSemana(r)) };
+      return { ...r, enCurso: s.domingo >= hoy && r.desde <= hoy, registro: come && sinLeerEn(d.sinLeer.comido.kcal, r) ? SIN_LEER : lo && lo.dias > 0 ? `${numero(lo.conRegistro)} de ${numero(lo.dias)}` : null, celdas: columnas.map((c) => c.deLaSemana(r)) };
     })
     .reverse();
 }
@@ -177,6 +197,7 @@ export function juntarLoQueFalta(columnas: readonly Columna[], celdas: readonly 
 export function cuantoHay(area: Area, d: LoQueSeLee, rango: Rango, hoy: string): string {
   if (area === 'nutricion') {
     const { conRegistro, enteros, dias } = resumenDe(d.comido.kcal, rango, hoy);
+    if (conRegistro === 0 && rango.desde <= hoy && hoy <= rango.hasta && d.comido.kcal.porDia.has(hoy)) return 'Registró comidas hoy, y el día sigue en curso.';
     return conRegistro === 0 ? 'No registró comidas en estas fechas.' : `Registró comidas ${numero(conRegistro)} de ${numero(dias)} días; ${enteros === 1 ? 'uno tiene' : `${numero(enteros)} tienen`} todas las cantidades.`;
   }
   if (area === 'entrenamiento') {

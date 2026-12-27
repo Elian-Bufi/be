@@ -49,6 +49,8 @@ export function tramosDe({ desde, hasta }: Tramo, hoy: string): Tramo[] {
 /** Lo leído de varios trimestres: lo que ya está, lo que falta y lo que no se pudo. */
 export interface PorTramos<V> {
   readonly tramos: readonly { readonly tramo: Tramo; readonly valor: V }[];
+  /** Los que todavía no están: viajan o no se pudieron leer. De esos días no se sabe nada, y tampoco se puede decir que no haya. */
+  readonly faltan: readonly Tramo[];
   /** Todavía viaja alguno. */
   readonly leyendo: boolean;
   /** Por qué no se pudieron leer algunos, y cuáles. */
@@ -105,6 +107,7 @@ function usePorTramos<V>(estante: Estante<V, PorQueNo>, clave: string, tramos: r
     const fallas = con.flatMap(({ tramo, lectura }) => (lectura?.tipo === 'falla' ? [{ tramo, motivo: lectura.motivo }] : []));
     return {
       tramos: con.flatMap(({ tramo, lectura }) => (lectura?.tipo === 'lista' ? [{ tramo, valor: lectura.valor }] : [])),
+      faltan: con.flatMap(({ tramo, lectura }) => (lectura?.tipo === 'lista' ? [] : [tramo])),
       leyendo: con.some(({ lectura }) => !lectura || lectura.tipo === 'cargando'),
       falla: fallas.length > 0 ? { motivo: fallas[0].motivo, tramos: fallas.map((f) => f.tramo) } : null,
       sinActualizar: con.some(({ lectura }) => lectura?.tipo === 'lista' && lectura.sinActualizar !== undefined),
@@ -217,8 +220,9 @@ export interface LaLinea {
 /** Lo más que da la API de una vez. */
 const DE_LA_LINEA = 50;
 
-/** Lo que pasó en esas fechas, lo más nuevo primero. `tipos: null`, de todo. */
-export function useLaLinea({ token, id, sesionPerdida }: DeQuien, { desde, hasta }: Tramo, tipos: string | null, vuelta: number) {
+/** Lo que pasó en esas fechas, lo más nuevo primero. `tipos: null`, de todo. Sin fechas, no pide nada. */
+export function useLaLinea({ token, id, sesionPerdida }: DeQuien, fechas: Tramo | null, tipos: string | null, vuelta: number) {
+  const [desde, hasta] = [fechas?.desde ?? '', fechas?.hasta ?? ''];
   const leer = useCallback(
     async () =>
       terminada(await api.lineaDeTiempo(token, id, { periodStart: desde, periodEnd: hasta, ...(tipos ? { type: tipos } : {}), counts: 'matching', limit: String(DE_LA_LINEA) }), sesionPerdida, (d) => ({
@@ -227,7 +231,7 @@ export function useLaLinea({ token, id, sesionPerdida }: DeQuien, { desde, hasta
       })),
     [token, id, sesionPerdida, desde, hasta, tipos],
   );
-  const de = useDelEstante(linea, `${id}|${desde}|${hasta}|${tipos ?? ''}`, leer);
+  const de = useDelEstante(linea, fechas ? `${id}|${desde}|${hasta}|${tipos ?? ''}` : null, leer);
   const antes = useRef(vuelta);
   const { releer } = de;
   useEffect(() => {

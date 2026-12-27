@@ -24,7 +24,7 @@ register(
       }`),
 );
 const G = '../src/app/nuevo/personas/ficha/general';
-const { bandasQueSeVen, claveDe, conUnaMas, elPrimerDia, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, muestraDe, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar } = await import(`${G}/mirada.ts`);
+const { bandasQueSeVen, claveDe, conUnaMas, elPrimerDia, conLaQueEstaba, elQueSeVe, enLaBandaDelArea, hrefDeLaMirada, lasDeSiempre, leerMirada, movida, muestraDe, paraLaDireccion, rangoDe, sinLaDe, sinUnLugar } = await import(`${G}/mirada.ts`);
 const { altoDe, diaEn, ejeDe, elMasLibre, enX, enY, marcasDelTiempo, moverElDia, sinPisarse } = await import(`${G}/escala.ts`);
 const { juntarLoComido, objetivoDe, objetivosEn, resumenDe, semanasDe } = await import(`${G}/nutricion.ts`);
 const entrenamiento = await import(`${G}/entrenamiento.ts`);
@@ -98,6 +98,10 @@ describe('General: qué se mira va en la dirección', () => {
     assert.deepEqual(movida(tres, 2, 1).map(claveDe), tres.map(claveDe));
     assert.deepEqual(sinLaDe(tres, 1).map(claveDe), ['n.kcal', 'a.kilos']);
     assert.deepEqual(sinLaDe([tres[0]], 0).map(claveDe), ['n.kcal']);
+    // Deshacer repone esa, y lo que se cambió después queda.
+    const despues = [...sinLaDe(tres, 1), muestraDe('n.macros')];
+    assert.deepEqual(conLaQueEstaba(despues, tres[1], 1).map(claveDe), ['n.kcal', claveDe(tres[1]), 'a.kilos', 'n.macros']);
+    assert.deepEqual(conLaQueEstaba(tres, tres[1], 1), tres, 'si ya volvió, no va dos veces');
   });
   it('las de siempre no ensucian la dirección', () => {
     const areas = ['nutricion', 'entrenamiento', 'antropometria'];
@@ -192,6 +196,20 @@ describe('General: lo que comió', () => {
     assert.equal(leer.leerLoComido(conUno, 'kcal', { desde: '2026-12-14', hasta: HOY }, HOY, '2026-12-14').nota, 'subtotal: 1 comida del plan sin registro');
     assert.equal(resumenDe(conUno, { desde: '2026-12-14', hasta: HOY }, HOY).enteros, 0);
   });
+  it('si lo único registrado es de hoy, no dice que no hay', () => {
+    const deHoy = juntarLoComido([proyeccion([punto(HOY, 300, { quality: 'PARTIAL', partialBucket: true })])]);
+    assert.equal(leer.leerLoComido(deHoy, 'kcal', { desde: '2026-12-14', hasta: HOY }, HOY, null).cifra, 'Solo hoy');
+    assert.equal(leer.leerLoComido(deHoy, 'kcal', { desde: '2026-11-14', hasta: '2026-12-10' }, HOY, null).cifra, 'Sin comidas');
+  });
+  it('de lo que no se pudo leer no dice que no haya; un número leído se dice, pero no de cuántos días es', () => {
+    const nada = leer.leerLoComido(lo, 'kcal', { desde: '2026-12-01', hasta: HOY }, HOY, '2026-12-20');
+    assert.deepEqual([leer.siSeLeyo(nada, true, false).cifra, leer.siSeLeyo(nada, true, true).cifra, leer.siSeLeyo(nada, false, false).cifra], ['Sin leer', 'Leyendo…', 'Sin comidas']);
+    const media = leer.leerLoComido(lo, 'kcal', { desde: '2026-12-14', hasta: HOY }, HOY, null);
+    assert.deepEqual(leer.siSeLeyo(media, true, false), { ...media, nota: 'solo de lo que se pudo leer' });
+    assert.equal(leer.siSeLeyo(media, false, false), media);
+    const faltan = [{ desde: '2026-10-01', hasta: '2026-12-10' }];
+    assert.deepEqual([leer.sinLeerEn(faltan, { desde: '2026-12-10', hasta: HOY }), leer.sinLeerEn(faltan, { desde: '2026-12-11', hasta: HOY })], [true, false]);
+  });
   it('un día sin comidas lo dice con palabras, nunca con un cero', () => {
     const l = leer.leerLoComido(lo, 'kcal', { desde: '2026-12-01', hasta: HOY }, HOY, '2026-12-20');
     assert.deepEqual([l.cifra, l.esNumero], ['Sin comidas', false]);
@@ -207,7 +225,7 @@ const ejecucion = (date, ejercicios, condicion = 'COMPLETED', label = 'Día 1') 
   effectiveView: { kind: 'ORIGINAL' },
   rectification: null,
   original: { sessionCondition: condicion, exercises: ejercicios.map((e, i) => ({ prescriptionId: `p${i}`, performedExerciseVersionId: `v-${e.id}`, performedExerciseName: e.nombre, substituted: false, sets: e.sets })) },
-  plannedSession: { label, prescriptions: ejercicios.map((e, i) => ({ prescriptionId: `p${i}`, exerciseId: e.id, exerciseVersionId: `v-${e.id}`, intensity: { criterion: 'RIR', target: { value: 2 } }, sets: e.indicadas ?? [] })) },
+  plannedSession: { label, prescriptions: ejercicios.map((e, i) => ({ prescriptionId: `p${i}`, exerciseId: e.id, exerciseVersionId: `v-${e.id}`, intensity: { criterion: 'RIR', target: { value: 2 } }, professionalParameters: e.parametros ?? [], sets: e.indicadas ?? [] })) },
 });
 const sentadilla = (carga, reps = 8) => ({ id: 'sent', nombre: 'Sentadilla', sets: [serie(1, carga, reps, 2), serie(2, carga, reps, 1)], indicadas: [indicada(1, { min: 6, max: 10 }), indicada(2, { min: 6, max: 10 }), indicada(3, { min: 6, max: 10 })] });
 const plancha = { id: 'plan', nombre: 'Plancha', sets: [serie(1, null, 12)], indicadas: [indicada(1, { value: 12 })] };
@@ -234,6 +252,35 @@ describe('General: lo que entrenó', () => {
     assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, '2026-12-16')), 'Día 2, no la realizó');
     assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, null)), '5 series, 7 indicadas; en 2 sesiones');
     assert.equal(leer.dicha(leer.leerElTrabajo(q, trabajo(q), zonas, '2026-12-20')), 'Sin sesión, ese día no registró ninguna');
+  });
+  it('con dos sesiones en un día, se dice cuál no hizo', () => {
+    const dos = sesionesDe([ejecucion('2026-12-16', [sentadilla(50)]), ejecucion('2026-12-16', [], 'NOT_COMPLETED', 'Día 2')]);
+    const q = { que: 'todos' };
+    const l = leer.leerElTrabajo(q, leer.elTrabajo(dos, rango, q, zonas, sinPlan), zonas, '2026-12-16');
+    assert.match(leer.dicha(l), /Día 1 \(Día 2, sin realizar\)/);
+    const ninguna = sesionesDe([ejecucion('2026-12-16', [], 'NOT_COMPLETED'), ejecucion('2026-12-16', [], 'NOT_COMPLETED', 'Día 2')]);
+    assert.equal(leer.dicha(leer.leerElTrabajo(q, leer.elTrabajo(ninguna, rango, q, zonas, sinPlan), zonas, '2026-12-16')), 'Día 1 y Día 2, no las realizó');
+  });
+  it('lo que contó con palabras, lo que cambió y lo que hizo por tiempo llegan', () => {
+    const e = ejecucion('2026-12-16', [
+      { id: 'cam', nombre: 'Caminata', sets: [], parametros: [{ label: 'Duración', value: 15, unit: 'min' }] },
+      { id: 'remo', nombre: 'Remo con mancuerna', sets: [serie(1, 20, 10)], indicadas: [indicada(1, { min: 8, max: 10 }), indicada(2, { min: 8, max: 10 })] },
+      { id: 'pla', nombre: 'Plancha', sets: [{ ...serie(1, null, null), durationSeconds: 35 }], indicadas: [indicada(1, null)] },
+    ]);
+    e.original.exercises[0].executionSummary = { description: ' 15 min ' };
+    Object.assign(e.original.exercises[1], { substituted: true, prescribedExerciseName: 'Remo con barra' });
+    const [s] = sesionesDe([e]);
+    assert.deepEqual(s.ejercicios.map((x) => [x.contado, x.enLugarDe]), [['15 min', null], [null, 'Remo con barra'], [null, null]]);
+    assert.deepEqual([s.ejercicios[1].delPlan.series, s.ejercicios[1].delPlan.reps], [2, { min: 8, max: 10 }]);
+    assert.equal(s.ejercicios[2].series[0].segundos, 35);
+    assert.equal(entrenamiento.laConto(s), true);
+  });
+  it('de un ejercicio que contó con palabras no se cuentan series indicadas sin hacer', () => {
+    const e = ejecucion('2026-12-16', [{ ...sentadilla(50), sets: [] }]);
+    const cuenta = (x) => leer.dicha(leer.leerElTrabajo({ que: 'todos' }, leer.elTrabajo(sesionesDe([x]), rango, { que: 'todos' }, zonas, sinPlan), zonas, '2026-12-16'));
+    assert.match(cuenta(e), /sin series anotadas/);
+    e.original.exercises[0].executionSummary = { description: '3 × 8' };
+    assert.match(cuenta(e), /la contó con palabras, sin series/);
   });
   it('en un músculo que acompaña, cada serie vale media', () => {
     const q = { que: 'musculo', zona: 'gluteos' };
@@ -399,7 +446,7 @@ describe('General: las vistas guardadas', () => {
     for (const clave of todas) {
       const contenido = contenidoDe([muestraDe(clave)], llamado);
       assert.ok(ContenidoDelEnfoqueSchema.safeParse(contenido).success, clave);
-      assert.deepEqual(bandasDe(contenido, []), { bandas: [muestraDe(clave)], sinBanda: 0 }, clave);
+      assert.deepEqual(bandasDe(contenido, []), { bandas: [muestraDe(clave)], sePierden: 0 }, clave);
     }
   });
   it('seis juntas quedan en su orden, sin repetir', () => {
@@ -410,18 +457,22 @@ describe('General: las vistas guardadas', () => {
     const g = (chartId, exercise = null, bodyMetric = null) => ({ kind: 'SUGGESTED', chartId, exercise, bodyMetric });
     const contenido = { schemaVersion: 1, charts: [g('entrenamiento.fuerza-estimada', { kind: 'MOST_RECORDED', rank: 2 }), g('cruce.energia-y-peso'), g('nutricion.macros-por-kilo'), g('antropometria.desde-el-inicio', null, 'antropometria.perimetro-cintura')] };
     assert.ok(ContenidoDelEnfoqueSchema.safeParse(contenido).success);
-    const { bandas, sinBanda } = bandasDe(contenido, [E1, E2, E3]);
+    const { bandas, sePierden } = bandasDe(contenido, [E1, E2, E3]);
     assert.deepEqual(bandas.map(claveDe), [`e.rm.${E2}`, 'n.kcal', 'a.m.peso', 'a.m.perimetro-cintura']);
-    assert.equal(sinBanda, 1);
-    assert.equal(bandasDe(contenido, [E1]).sinBanda, 2, 'sin un segundo ejercicio, ese tampoco');
+    // Guardar encima perdería tres: «el segundo que más hace» quedaría en uno fijo, el cruce en dos bandas, y el que no tiene banda.
+    assert.equal(sePierden, 3);
   });
   it('un gráfico con varias series da una banda por serie, y nunca más de seis', () => {
     const serie = (metricId, exerciseKey = null) => ({ metricId, exerciseKey, setIndex: null, unit: null });
     const grafico = { kind: 'CUSTOM', title: 'x', mode: 'OVERLAY', series: [serie('nutricion.energia'), serie('nutricion.fibra'), serie('entrenamiento.carga', `e:${E1}`), serie('registro-diario.pasos')] };
     assert.deepEqual(bandasDe({ schemaVersion: 1, charts: [grafico] }, []).bandas.map(claveDe), ['n.kcal', `e.carga.${E1}`]);
+    const conUna = (mas) => bandasDe({ schemaVersion: 1, charts: [{ ...grafico, series: [{ ...serie('entrenamiento.carga', `e:${E1}`), ...mas }] }] }, []).sePierden;
+    assert.deepEqual([conUna({}), conUna({ setIndex: 2 }), conUna({ unit: 'lb' })], [0, 1, 1], 'la segunda serie, o en libras, acá no se ve');
     const muchos = ['proteinas', 'carbohidratos', 'grasas', 'energia'].map((m) => serie(`nutricion.${m}`));
     const medidas = ['peso', 'talla', 'perimetro-cintura', 'perimetro-cadera'].map((m) => serie(`antropometria.${m}`));
     assert.equal(bandasDe({ schemaVersion: 1, charts: [{ ...grafico, series: muchos }, { ...grafico, series: medidas }] }, []).bandas.length, 6);
+    const sueltas = [...muchos, ...medidas].map((s) => ({ ...grafico, series: [s] }));
+    assert.equal(bandasDe({ schemaVersion: 1, charts: sueltas }, []).sePierden, 2, 'las que no entran también se perderían');
   });
   it('cómo se llama cada una', () => {
     assert.equal(nombreDeLaBanda(muestraDe(`e.rm.${E1}`), llamado), 'Hip thrust con barra: 1RM estimado');
@@ -499,7 +550,7 @@ describe('General: un tramo para la revisión', () => {
   });
 });
 
-const { columnasDe, cuantoHay, juntarLoQueFalta, porDia, porSemana } = await import(`${G}/numeros.ts`);
+const { columnasDe, cuantoHay, faltaLeer, juntarLoQueFalta, porDia, porSemana } = await import(`${G}/numeros.ts`);
 describe('General: los números de «Cómo se lee»', () => {
   const HOY_ES = '2026-12-26';
   const DOS = { desde: '2026-12-07', hasta: HOY_ES };
@@ -507,10 +558,11 @@ describe('General: los números de «Cómo se lee»', () => {
   const punto = (date, value) => ({ date, value, state: value === null ? 'PARTIAL' : 'COMPLETE', coverage: null, issues: [] });
   const lo = (puntos) => ({ puntos, porDia: new Map(puntos.map((p) => [p.date, p])), objetivos: [], planes: [] });
   const nada = lo([]);
-  const serie = (carga, unidad) => ({ carga, unidad, reps: 8, rir: 2, indicado: null });
-  const sesion = (dia, como, ...series) => ({ id: dia, dia, nombre: 'Día 1', como, ejercicios: series.length ? [{ id: E1, nombre: 'Hip thrust', indicadas: series.length, series }] : [] });
+  const serie = (carga, unidad) => ({ carga, unidad, reps: 8, rir: 2, segundos: null, repsIndicadas: null });
+  const sesion = (dia, como, ...series) => ({ id: dia, dia, nombre: 'Día 1', como, contado: null, ejercicios: series.length ? [{ id: E1, nombre: 'Hip thrust', enLugarDe: null, contado: null, delPlan: null, indicadas: series.length, series }] : [] });
+  const TODO_LEIDO = { comido: { kcal: [], proteinas: [], carbohidratos: [], grasas: [] }, sesiones: [], tomas: [] };
   const obs = (valor, unidad = 'kg') => ({ valor, unidad, comparable: 'a', fecha: '2026-12-11' });
-  const datos = (mas) => ({ comido: { kcal: nada, proteinas: nada, carbohidratos: nada, grasas: nada }, sesiones: [], zonas: new Map(), indicadas: () => null, tomas: [], ...mas });
+  const datos = (mas) => ({ comido: { kcal: nada, proteinas: nada, carbohidratos: nada, grasas: nada }, sesiones: [], zonas: new Map(), indicadas: () => null, tomas: [], sinLeer: TODO_LEIDO, ...mas });
   const sinNada = datos({});
 
   it('una semana sin nada lo dice con palabras, y ninguna celda es un cero ni un guion', () => {
@@ -519,6 +571,26 @@ describe('General: los números de «Cómo se lee»', () => {
     assert.equal(filas.length, 3);
     for (const c of filas.flatMap((f) => f.celdas)) assert.ok(c.falta && !/^[0\-–—]/.test(c.dice), JSON.stringify(c));
     assert.deepEqual(porDia(columnas, sinNada, DOS, HOY_ES), []);
+  });
+  it('una semana que no se pudo leer dice «Sin leer», y ninguna que no haya nada ni un «0 de 7»', () => {
+    const faltan = [{ desde: '2026-10-01', hasta: '2026-12-15' }];
+    const d = datos({ sinLeer: { comido: { kcal: faltan, proteinas: [], carbohidratos: [], grasas: [] }, sesiones: faltan, tomas: [] } });
+    const bandas = ['n.macros', 'e.todos', 'a.m.peso'].map(muestraDe);
+    const columnas = columnasDe(bandas, d, DOS, HOY_ES);
+    const [esta, pasada, vieja] = porSemana(columnas, d, DOS, HOY_ES);
+    assert.deepEqual([esta.registro, pasada.registro, vieja.registro], ['0 de 5', 'Sin leer', 'Sin leer']);
+    const dice = (fila) => Object.fromEntries(columnas.map((c, i) => [c.nombre, fila.celdas[i].dice]));
+    assert.equal(dice(vieja).Sesiones, 'Sin leer');
+    assert.equal(dice(vieja).Series, 'Sin leer');
+    assert.notEqual(dice(esta).Series, 'Sin leer');
+    assert.equal(dice(vieja).Peso, 'Sin toma', 'las tomas sí se leyeron');
+    assert.deepEqual(bandas.map((m) => faltaLeer(m.area, bandas, d, DOS)), [true, true, false]);
+    assert.equal(faltaLeer('nutricion', bandas, d, { desde: '2026-12-16', hasta: HOY_ES }), false);
+  });
+  it('con dos sesiones en un día, la celda dice cuál no hizo', () => {
+    const d = datos({ sesiones: [sesion('2026-12-08', 'hecha', serie(60, 'kg')), { ...sesion('2026-12-08', 'no-realizada'), id: 'b', nombre: 'Día 2' }] });
+    const [fila] = porDia(columnasDe([muestraDe('e.carga')], d, DOS, HOY_ES), d, DOS, HOY_ES);
+    assert.deepEqual([fila.celdas[0].dice, fila.celdas[0].nota], ['Día 1 y Día 2', 'Día 2, sin realizar']);
   });
   it('las semanas van de la más nueva a la más vieja, y solo la de hoy sigue en curso', () => {
     const filas = porSemana(columnasDe([muestraDe('e.todos')], sinNada, DOS, HOY_ES), sinNada, DOS, HOY_ES);

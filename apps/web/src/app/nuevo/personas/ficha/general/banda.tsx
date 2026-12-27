@@ -18,7 +18,7 @@ import { Falla } from '../../../piezas/falla';
 import { AREA, type Area } from '../../lectura';
 import { bordeDe, diaEn, enX, moverElDia } from './escala';
 import type { Marca } from './hechos';
-import { dicha, type Lectura } from './leer';
+import { dicha, sinLeerEn, siSeLeyo, type Lectura } from './leer';
 import { MarcoDelDibujo, type Lienzo } from './marco-del-dibujo';
 import type { Rango } from './mirada';
 import { entreDos } from './tramo';
@@ -170,7 +170,7 @@ export function Banda({
   lienzo,
   marcas,
   cursor,
-  lectura,
+  lectura: loQueDice,
   dicho = null,
   menu = null,
   arriba,
@@ -210,6 +210,7 @@ export function Banda({
   const { nombre } = AREA[area];
   const recorrer = useRecorrerLosDias(cursor, eje, (x) => diaEn(eje, x));
   const esperando = como.vacio && como.leyendo;
+  const lectura = siSeLeyo(loQueDice, sinLeerEn(como.sinLeer, cursor.lee ? { desde: cursor.lee, hasta: cursor.lee } : (cursor.tramo ?? { desde: eje.desde, hasta: eje.hasta })), como.leyendo && !como.falla);
   return (
     <section className="be-banda" data-tono={area} aria-label={nombre}>
       <div className="be-banda__cabeza">

@@ -22,6 +22,7 @@ import { MESES_LARGOS, sumarDias } from '../../../../../lib/fecha-en-palabras';
 import { numeroDeVersionDe } from '../../../../pro/advisees/seguimiento/hecho-en-un-renglon';
 import { AREA, AREAS, type Area } from '../../lectura';
 import { hrefDeFicha, hrefDelDia, hrefDeLaRevision, hrefDeLaToma } from '../rutas';
+import { noQuiereDecir } from './dia';
 import type { Rango } from './mirada';
 
 export type VistaDeLaHistoria = 'todo' | 'hitos' | 'nuevo' | 'distinto' | 'sin-confirmar';
@@ -193,12 +194,12 @@ export function lasElegidas(f: FiltrosDeLaHistoria, nombreDelEjercicio: (clave: 
 }
 
 /** Por qué no hay nada, según lo que se pidió. Nunca «no comió» ni «no entrenó». */
-export function porQueNoHay(p: LoQueSePide, buscado: string, vista: VistaDeLaHistoria | null): string {
+export function porQueNoHay(p: LoQueSePide, buscado: string, vista: VistaDeLaHistoria | null, areas: readonly Area[]): string {
   if (buscado) return `No encontramos nada con «${buscado}».`;
   if (vista === 'nuevo') return 'No hay nada nuevo desde esa revisión.';
-  if (vista === 'hitos') return 'Todavía no hay planes, objetivos, revisiones ni tomas.';
+  if (vista === 'hitos') return `Todavía no hay ${areas.includes('antropometria') ? 'planes, objetivos, revisiones ni tomas' : 'planes, objetivos ni revisiones'}.`;
   if (Object.keys(p).length > 0) return 'No hay nada con lo que elegiste.';
-  return 'Todavía no hay nada registrado. No quiere decir que no haya comido o entrenado: no lo anotó.';
+  return `Todavía no hay nada registrado.${noQuiereDecir(areas)}`;
 }
 
 // ─── A dónde lleva un hecho ───────────────────────────────────────────────────────────────────

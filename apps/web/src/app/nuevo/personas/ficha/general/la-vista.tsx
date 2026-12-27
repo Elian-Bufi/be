@@ -58,9 +58,9 @@ export function LaVista({
   const tuyas = useMemo(() => {
     const ids = suyos.map((e) => e.id);
     return (guardadas.tipo === 'lista' ? guardadas.valor : []).map((vista) => {
-      const { bandas: todas, sinBanda } = bandasDe(vista.content, ids);
+      const { bandas: todas, sePierden } = bandasDe(vista.content, ids);
       const seVen = todas.filter((m) => areas.includes(m.area));
-      return { clave: `tuya.${vista.setId}`, nombre: vista.name, vista, bandas: seVen, noSeVe: sinBanda > 0 || seVen.length < todas.length };
+      return { clave: `tuya.${vista.setId}`, nombre: vista.name, vista, bandas: seVen, noSeVe: sePierden > 0 || seVen.length < todas.length };
     });
   }, [guardadas, suyos, areas]);
 
