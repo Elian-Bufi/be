@@ -24,6 +24,7 @@ import {
   type ProgresionDeLaFase,
   type SemanaDeLaProgresion,
   type SesionParaDistribuir,
+  soloRepeticiones,
 } from '@be/domain';
 
 type Bloque = EstructuraDePlanDeEntrenamientoEntrada['blocks'][number];
@@ -59,14 +60,14 @@ export function ejerciciosDeLaFase(b: Bloque, nombreDe: (p: Prescripcion) => str
 
 /** Las repeticiones de las efectivas: la cifra, o el piso de un rango, de la primera que diga. */
 export function repeticionesDeTrabajo(p: Prescripcion): number | null {
-  const r = p.sets.find((s) => !esDeCalentamiento(s) && s.repetitions)?.repetitions ?? null;
+  const r = soloRepeticiones(p.sets.find((s) => !esDeCalentamiento(s) && soloRepeticiones(s.repetitions))?.repetitions);
   if (!r) return null;
   return 'value' in r ? r.value : r.min;
 }
 
 /** El rango de repeticiones de las efectivas, si lo tienen (para la doble progresión). */
 export function rangoDeTrabajo(p: Prescripcion): { readonly min: number; readonly max: number } | null {
-  const r = p.sets.find((s) => !esDeCalentamiento(s) && s.repetitions)?.repetitions ?? null;
+  const r = soloRepeticiones(p.sets.find((s) => !esDeCalentamiento(s) && soloRepeticiones(s.repetitions))?.repetitions);
   return r && 'min' in r && r.max > r.min ? { min: r.min, max: r.max } : null;
 }
 

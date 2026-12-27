@@ -206,12 +206,20 @@ import {
   PrescripcionHabitualResponseSchema,
   RepartoHabitualResponseSchema,
 } from './contratos-habituales';
+import { ChequeoDeLaPersonaResponseSchema, ConfigurarChequeoRequestSchema, MiChequeoResponseSchema, ResponderChequeoRequestSchema } from './contratos-chequeo-semanal';
+import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, AnotarActividadRequestSchema, CorregirActividadRequestSchema, MiActividadResponseSchema, MisActividadesResponseSchema, QuitarActividadRequestSchema } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
   FavoritasDeNutricionResponseSchema,
   MarcaDeFavoritaResponseSchema,
   MarcaDePlantillaDeBeFavoritaResponseSchema,
 } from './contratos-favoritas';
+import {
+  AbrirSesionDeConexionRequestSchema,
+  ClaveDeConexionCreadaResponseSchema,
+  ClavesDeConexionResponseSchema,
+  CrearClaveDeConexionRequestSchema,
+} from './contratos-conexiones';
 import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
@@ -2701,7 +2709,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     request: CrearPlantillaNutricionalRequestSchema,
     exitos: [{ status: 201, schema: PlantillaNutricionalResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'TEMPLATE_NAME_TAKEN'], 422: ['VALIDATION_FAILED'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'TEMPLATE_NAME_TAKEN'], 422: ['VALIDATION_FAILED', 'NUTRITION_PLAN_STRUCTURE_INVALID'] },
     fuente: 'docs/propuestas/PLANTILLAS-DEL-PROFESIONAL_ficha.md · DEUDA_LEGAJO DL-108',
   },
   {
@@ -2736,7 +2744,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     request: NuevaVersionDePlantillaNutricionalRequestSchema,
     exitos: [{ status: 201, schema: PlantillaNutricionalResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED', 'TEMPLATE_ARCHIVED'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED', 'NUTRITION_PLAN_STRUCTURE_INVALID', 'TEMPLATE_ARCHIVED'] },
     fuente: 'docs/propuestas/PLANTILLAS-DEL-PROFESIONAL_ficha.md · DEUDA_LEGAJO DL-108',
   },
   {
@@ -4064,6 +4072,125 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: PedidoDeAccesoRespondidoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'CONSENT_VERSION_STALE'], 422: ['HABITS_RECIPIENT_NOT_AVAILABLE'] },
     fuente: 'DL-165 D-17 (nueva, 2026-11-06) y D-25 · WP-FORMULARIOS-RONDA-2 §8 (FR-14) · 08 §12.2, C-12 · RNF-PRI-002',
+  },
+  // ─── ACT: «Hice otra actividad» (DL-265) ───────────────────────────────────────────────────────────────────────────
+  {
+    id: 'API-ACT-01',
+    metodo: 'get',
+    ruta: '/me/other-activities',
+    resumen:
+      'Lo que la persona anotó que hizo fuera del plan en sus últimas doce semanas, de lo más nuevo a lo más viejo: qué, qué día, cuántos minutos, cuánto le costó de 0 a 10 (null si no lo dijo) y su nota, con la versión de cada una; el «hoy» de la API; y quiénes hoy la acompañan en Entrenamiento y lo ven. No son sesiones del plan. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MisActividadesResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08:406',
+  },
+  {
+    id: 'API-ACT-02',
+    metodo: 'post',
+    ruta: '/me/other-activities',
+    resumen:
+      'La persona anota algo que hizo fuera del plan. El nombre va solo en `OTHER`, y ahí es obligatorio; de 1 a 600 minutos; el esfuerzo y la nota son optativos. La fecha, de hoy hasta 30 días antes (si no, 400 con el issue DATE_OUT_OF_RANGE). No toca el plan, la agenda, las series ni la carga.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: AnotarActividadRequestSchema,
+    exitos: [{ status: 201, schema: MiActividadResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-03',
+    metodo: 'put',
+    ruta: '/me/other-activities/{activityId}',
+    resumen:
+      'La persona corrige una suya, con la versión que vio (`expectedVersion`; si entró otra, 409 VERSION_CONFLICT). Queda una versión nueva y la anterior se conserva; guardar lo mismo no agrega nada. Sobre una que quitó, la vuelve a poner. Lo ajeno y lo inexistente, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CorregirActividadRequestSchema,
+    exitos: [{ status: 200, schema: MiActividadResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-04',
+    metodo: 'post',
+    ruta: '/me/other-activities/{activityId}/removal',
+    resumen:
+      'La persona quita una suya, con la versión que vio. Deja de verla ella y quien la acompaña; lo anotado se conserva en la base y en la descarga de sus datos. Devuelve la versión con la que quedó, para poder deshacer con API-ACT-03.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: QuitarActividadRequestSchema,
+    exitos: [{ status: 200, schema: ActividadQuitadaResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §29 (solo agregar) · 08:406',
+  },
+  {
+    id: 'API-ACT-05',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/other-activities',
+    resumen:
+      'Lo que la persona anotó fuera del plan, para quien la acompaña en Entrenamiento con el PDP permitido, de lo más viejo a lo más nuevo y desde el día en que empezó ese vínculo (`visibleFrom`). El período es obligatorio y llega hasta 366 días. Lo que la persona quitó no viene. Otra área u otro profesional, el 404 de lo inexistente.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [
+      { nombre: 'periodStart', descripcion: 'Fecha local YYYY-MM-DD.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+      { nombre: 'periodEnd', descripcion: 'Fecha local YYYY-MM-DD, hasta 366 días después de periodStart.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+    ],
+    exitos: [{ status: 200, schema: ActividadesDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia ACT) · DEUDA_LEGAJO DL-265 · 08 §11, §14.1',
+  },
+  // ─── CHS: el chequeo semanal (DL-261; Dirección, 2026-12-26) ───────────────────────────────────────────────────────
+  {
+    id: 'API-CHS-01',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/weekly-check-in',
+    resumen:
+      'El chequeo semanal que este profesional le pide a la persona: si está encendido, qué día, cuándo pregunta por próxima vez y hasta seis semanas, de la más vieja a la más nueva. Una semana sin responder viene con `answer: null`, nunca con un valor. Solo lo que se le respondió a él: lo de otro profesional no se nombra. Sin acompañarla hoy en Nutrición o en Entrenamiento con el PDP permitido, el 404 de lo inexistente.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ChequeoDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · 08 §11, §14.1',
+  },
+  {
+    id: 'API-CHS-02',
+    metodo: 'put',
+    ruta: '/advisees/{adviseeId}/weekly-check-in',
+    resumen:
+      'El profesional enciende el chequeo semanal con un día (1, lunes; 7, domingo), cambia el día o lo apaga. Apagarlo no borra lo respondido. Repetir lo que ya está no deja un hecho nuevo. Mismo permiso que API-CHS-01.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: ConfigurarChequeoRequestSchema,
+    exitos: [{ status: 200, schema: ChequeoDeLaPersonaResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · 08 §11, §14.1',
+  },
+  {
+    id: 'API-CHS-03',
+    metodo: 'get',
+    ruta: '/me/weekly-check-in',
+    resumen:
+      'El chequeo de la persona: el de esta semana, con quiénes lo van a leer, y lo último que contó. Uno solo aunque se lo pidan dos profesionales. `current: null` si hoy no hay nada para responder. Solo cuentan los profesionales que hoy la acompañan. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiChequeoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261',
+  },
+  {
+    id: 'API-CHS-04',
+    metodo: 'post',
+    ruta: '/me/weekly-check-in/answers',
+    resumen:
+      'La persona responde el chequeo de la semana, con la fecha que vio (`current.date`; si hoy es otra o ya no hay ninguno, 409 VERSION_CONFLICT). Le llega a todos los profesionales que mostró API-CHS-03. Enviarlo de nuevo mientras sigue abierto es corregir: queda una versión nueva y la anterior se conserva.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: ResponderChequeoRequestSchema,
+    exitos: [{ status: 201, schema: MiChequeoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'ID propio de BE (familia CHS) · DEUDA_LEGAJO DL-261 · REG-06-209',
   },
   // ─── WP-TABLERO-ALTA-GAMA · RES: lo que la persona comparte de otras áreas (DL-163 D-13, ampliada por Dirección el
   // 2026-11-07; TB-52 a TB-56). Familia propia de BE. Desde la 0.29.0-candidata.1, la APK lee API-RES-01 (PG-12), congelada
@@ -5902,6 +6029,55 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['STEP_UP_REQUIRED', 'MFA_REQUIRED'], 404: ['RESOURCE_NOT_FOUND'], 409: ['LAST_ACCESS_METHOD'], 422: ['VALIDATION_FAILED'] },
     fuente: '09 v0.12 §12 («DELETE /me/access-methods/{methodId}», P2: «no permitir eliminar el último método de acceso utilizable»; «la remoción puede exigir step-up») · 04 RF-004 · 05 UC-E06 · 06 REG-06-22 · ID propio de BE (familia MET) · DEUDA_LEGAJO DL-172',
   },
+  // ─── CNX: las claves de conexión (DL-262). Familia propia de BE ─────────────────────────────────
+  {
+    id: 'API-CNX-01',
+    metodo: 'get',
+    ruta: '/me/connection-keys',
+    resumen: 'Mis claves de conexión, la más nueva primero, sin las que quité: cómo se llama cada una, sus cuatro últimas letras, si puede guardar, cuándo vence y cuándo se usó por última vez. La clave no se vuelve a mostrar.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ClavesDeConexionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-02',
+    metodo: 'post',
+    ruta: '/me/connection-keys',
+    resumen:
+      'Crear una clave de conexión, para que un asistente entre al catálogo y a las plantillas propias. Solo un profesional, con una entrada de los últimos 10 minutos. La clave (secret) viaja una única vez, en esta respuesta: por eso no lleva Idempotency-Key. Dura 90 días, y hay hasta 5 vigentes (422 VALIDATION_FAILED con TOO_MANY_CONNECTION_KEYS). canSave dice si además puede guardar plantillas.',
+    autenticacion: 'SESSION_STEP_UP',
+    idempotencia: false,
+    request: CrearClaveDeConexionRequestSchema,
+    exitos: [{ status: 201, schema: ClaveDeConexionCreadaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN', 'STEP_UP_REQUIRED', 'MFA_REQUIRED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-03',
+    metodo: 'delete',
+    ruta: '/me/connection-keys/{keyId}',
+    resumen: 'Quitar una clave de conexión propia: deja de servir enseguida, con las sesiones que abrió. Quitar una ya quitada responde lo mismo; ajena o inexistente, 404. Responde las que quedan.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ClavesDeConexionResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
+  {
+    id: 'API-CNX-04',
+    metodo: 'post',
+    ruta: '/auth/connection-sessions',
+    resumen:
+      'Entrar con una clave de conexión: devuelve una sesión de una hora que solo llega al catálogo y a las plantillas propias; cualquier otra operación responde 403 ACTION_FORBIDDEN. Una clave inexistente, quitada o vencida, o de una cuenta que no opera, responde el mismo 401 neutral que API-ACC-02.',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    request: AbrirSesionDeConexionRequestSchema,
+    exitos: [{ status: 201, schema: IniciarSesionResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 401: ['INVALID_CREDENTIALS'], 429: ['RATE_LIMITED'] },
+    fuente: 'ID propio de BE (familia CNX) · DEUDA_LEGAJO DL-262 · pedido de Dirección del 2026-12-26',
+  },
   // ─── WP-PULIDO-GRANDES (DL-173): PG-15, la nota para tu profe (PG-D10), y PG-16, las notas propias del profesional ──
   // (PG-D11), las dos aprobadas por Dirección el 2026-11-14. Operaciones nuevas (DL-137 D-7): API-TRN-18 no cambia.
   {
@@ -6557,6 +6733,11 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // DL-209: el registro diario de la persona.
   'API-DIA-01',
   'API-DIA-03',
+  // DL-265: lo que hizo fuera del plan. DL-261: el chequeo semanal, que ya descontaba del límite sin decirlo acá.
+  'API-ACT-01',
+  'API-ACT-05',
+  'API-CHS-01',
+  'API-CHS-03',
   // DL-210: los pedidos para ser profesional, en Administración (como API-ADM-10).
   'API-SPR-03',
   // DL-235: las fotos de chequeo, de la persona y del profesional.

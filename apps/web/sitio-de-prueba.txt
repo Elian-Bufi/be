@@ -1,0 +1,5 @@
+El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
+minutos incluidos en Render. Se cambia al cerrar una versión para mirar, dos veces por día como mucho. La última va arriba.
+
+2026-12-25 22:10 · La Biblioteca (Plantillas, Recetas, Ejercicios y Alimentos, con el escaneo del código de barras) y Personas. La
+ficha de cada persona todavía abre la versión anterior.

@@ -38,6 +38,14 @@ const CON_DUDA = {
   cerrarSinGuardar: 'Cerrar igual',
 } as const;
 
+/** Lo que dice la pregunta al cerrar, cuando lo que se pierde no es algo escrito. */
+export interface AlPerderlo {
+  readonly preguntaAlCerrar: string;
+  readonly explicacionAlCerrar: string;
+  readonly seguirEditando: string;
+  readonly cerrarSinGuardar: string;
+}
+
 /** «Cancelar», para el pie: sale por el mismo lugar que la cruz. Si hay algo sin guardar, primero pregunta. */
 export function Cancelar() {
   const { pedirCerrar, enviando } = useContext(LaVentana);
@@ -48,14 +56,26 @@ export function Cancelar() {
   );
 }
 
+/** «Listo», para el pie de la que ya terminó lo suyo: sale por el mismo lugar que la cruz. */
+export function Listo() {
+  const { pedirCerrar, enviando } = useContext(LaVentana);
+  return (
+    <button type="button" className="be-boton" data-pide-cerrar disabled={enviando} onClick={deUnToque(pedirCerrar)}>
+      Listo
+    </button>
+  );
+}
+
 export function Ventana({
   titulo,
   retrato = null,
   bajada = null,
   ancho = 'media',
+  className,
   enviando = false,
   sinGuardar = null,
   enDuda = false,
+  alPerderlo,
   pie = null,
   enfocar,
   queMuestra,
@@ -69,12 +89,16 @@ export function Ventana({
   /** Un renglón debajo del título. */
   bajada?: ReactNode;
   ancho?: 'chica' | 'media' | 'grande' | 'cajon';
+  /** Para la que se dibuja de otra manera (la mesa de una revisión, a pantalla entera). */
+  className?: string;
   /** Con un envío en curso no se cierra. */
   enviando?: boolean;
   /** Lo escrito que se perdería al cerrar, con su nombre: «la plantilla nueva». `null`: nada. */
   sinGuardar?: string | null;
   /** Se mandó y no se sabe si quedó. Solo donde al cerrar se vuelve a leer, que es lo que dice la pregunta. */
   enDuda?: boolean;
+  /** La pregunta con sus propias palabras: una clave que no se vuelve a mostrar no es algo que se escribió. */
+  alPerderlo?: AlPerderlo;
   /** Las acciones, abajo a la derecha. */
   pie?: ReactNode;
   /** A dónde va el foco al abrirse, si no es al título. */
@@ -135,14 +159,16 @@ export function Ventana({
     if (enviando) cabeza.current?.focus();
     else pedirCerrar();
   };
-  const dice = enDuda ? CON_DUDA : COPY_CUADRO_ENFOCADO;
+  const dice = enDuda ? CON_DUDA : (alPerderlo ?? COPY_CUADRO_ENFOCADO);
 
   return (
     <dialog
       ref={cuadro}
-      className={`be-ventana be-ventana--${ancho}`}
+      className={`be-ventana be-ventana--${ancho}${className ? ` ${className}` : ''}`}
       aria-labelledby={`${id}-titulo`}
       onCancel={(e) => {
+        // React lo hace subir: el de otra ventana abierta desde esta, o el de elegir un archivo, no es para cerrar esta.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         pedirCerrar();
       }}

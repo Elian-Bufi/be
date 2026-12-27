@@ -108,8 +108,28 @@ const LO_PENDIENTE = {
   ],
   completo: true,
 };
+const seguida = (i, domain, lastActivityAt, nextReviewDate = null) =>
+  D.SeguimientoDeUnaPersonaSchema.parse({ advisee: quien(i), relationshipId: id(900), domain, lastActivityAt, nextReviewDate, activeVersionSince: domain === 'anthropometry' ? null : '2026-11-02T12:00:00.000Z' });
+const SEGUIMIENTOS = {
+  hoy: HOY,
+  zona: ZONA,
+  filas: [
+    seguida(ANA, 'nutrition', '2026-12-13T19:38:00.000Z', '2026-12-10'),
+    seguida(ANA, 'training', '2026-12-12T01:30:00.000Z', '2026-12-25'),
+    seguida(BRUNO, 'nutrition', null, '2026-12-24'),
+    seguida(CARLA, 'nutrition', '2026-12-20T15:00:00.000Z', '2026-12-29'),
+    seguida(CARLA, 'training', '2026-12-08T15:00:00.000Z', '2026-12-17'),
+    seguida(DIEGO, 'training', '2026-12-01T15:00:00.000Z', '2027-01-12'),
+    seguida(ELSA, 'nutrition', '2026-12-22T15:00:00.000Z'),
+    seguida(OTRA_ANA, 'anthropometry', '2026-10-05T15:00:00.000Z'),
+  ],
+  completos: true,
+  parcial: false,
+};
 const DIRECTORIO = armarElDirectorio(VINCULOS, PRO, (a) => a.displayName);
-const TODAS = L.juntar(DIRECTORIO, LO_PENDIENTE);
+const TODAS = L.juntar(DIRECTORIO, LO_PENDIENTE, SEGUIMIENTOS);
+/** Sin los seguimientos: lo que ya decía la cartera. */
+const SIN_SEGUIMIENTOS = L.juntar(DIRECTORIO, LO_PENDIENTE, null);
 const laDe = (i, en = TODAS) => en.find((p) => p.identityId === i);
 const ids = (lista) => lista.map((p) => p.identityId);
 const ques = (p) => p.pendientes.map((x) => `${x.area} ${x.que}`);
@@ -132,20 +152,23 @@ test('una revisión hecha que falta aplicar no va también como vencida', () => 
 
 test('el plan que no tiene ninguna revisión acordada lo dice la cola', () => {
   assert.deepEqual(ques(laDe(ELSA)), ['nutricion sin-acordar']);
-  assert.deepEqual(laDe(ELSA).hilos, [], 'de su último registro no se sabe: la cartera no la trae');
+  assert.deepEqual(laDe(ELSA).hilos, [{ area: 'nutricion', ultimo: '2026-12-22', proxima: null, revision: null }]);
+  assert.deepEqual(laDe(ELSA, SIN_SEGUIMIENTOS).hilos, [], 'sin los seguimientos no se sabe: la cartera no la trae');
 });
 
 test('lo que no se pudo leer no es «nada pendiente»', () => {
-  const sin = L.juntar(DIRECTORIO, null);
+  const sin = L.juntar(DIRECTORIO, null, null);
   assert.equal(laDe(ANA, sin).pendientes, null);
   assert.deepEqual(laDe(ANA, sin).hilos, []);
   assert.deepEqual([...L.cuantasPorGrupo(sin).values()], L.GRUPOS.map(() => 0));
   assert.deepEqual(L.sinLoPendiente({ area: 'nutricion', grupo: 'vencida', orden: 'atraso' }), { area: 'nutricion', grupo: null, orden: 'nombre' });
   assert.equal(L.sinLoPendiente({ area: null, grupo: null, orden: 'con-vos' }).orden, 'con-vos');
+  // Lo que dicen los seguimientos no se va con eso.
+  assert.deepEqual(laDe(ANA, L.juntar(DIRECTORIO, null, SEGUIMIENTOS)).hilos[0], { area: 'nutricion', ultimo: '2026-12-13', proxima: '2026-12-10', revision: { dia: '2026-12-10', como: 'vencida' } });
 });
 
 test('lo que se leyó a medias tampoco: lo que se sabe queda, y de quien no tiene nada no se dice que no haya', () => {
-  const aMedias = L.juntar(DIRECTORIO, { ...LO_PENDIENTE, completo: false });
+  const aMedias = L.juntar(DIRECTORIO, { ...LO_PENDIENTE, completo: false }, SEGUIMIENTOS);
   assert.deepEqual(ques(laDe(ANA, aMedias)), ['nutricion vencida', 'entrenamiento proxima']);
   assert.equal(L.sinNadaPendiente(laDe(OTRA_ANA)), true);
   assert.equal(L.sinNadaPendiente(laDe(OTRA_ANA, aMedias)), false);
@@ -153,7 +176,7 @@ test('lo que se leyó a medias tampoco: lo que se sabe queda, y de quien no tien
   assert.equal(L.cuantasPorGrupo(L.conAcceso(aMedias)).get('vencida'), 2);
   assert.match(codigoDe('vistazo.tsx'), /Puede haber más: no se terminó de leer\./);
   // Mirando un área, la que tiene algo solo en otra tampoco.
-  assert.equal(L.sinNadaPendiente(laDe(CARLA, L.enElArea(L.conAcceso(L.juntar(DIRECTORIO, { ...LO_PENDIENTE, cartera: [], completo: false })), 'nutricion'))), false);
+  assert.equal(L.sinNadaPendiente(laDe(CARLA, L.enElArea(L.conAcceso(L.juntar(DIRECTORIO, { ...LO_PENDIENTE, cartera: [], completo: false }, SEGUIMIENTOS)), 'nutricion'))), false);
 });
 
 test('dos que se llaman igual llevan su referencia; quien ya se ve por ella, no la repite', () => {
@@ -178,13 +201,13 @@ test('cada cosa pendiente se dice en una frase, sin calificar a la persona', () 
   assert.deepEqual(L.enDosRenglones(laDe(DIEGO).pendientes[0], HOY), { que: 'Formulario de Entrenamiento', como: `enviado el 11${U}dic, sin responder` });
 });
 
-test('cada cosa pendiente lleva a donde se resuelve', () => {
+test('cada cosa pendiente lleva a donde se resuelve, en la ficha nueva', () => {
   const [ana] = laDe(ANA).pendientes;
-  assert.deepEqual(L.queHacer(ANA, ana), { texto: 'Revisar', href: `/pro/advisees/nutrition?id=${ANA}&vista=revisiones&preparar=1` });
-  assert.deepEqual(L.queHacer(CARLA, laDe(CARLA).pendientes[0]), { texto: 'Aplicar', href: `/pro/advisees/training?id=${CARLA}&vista=revisiones&revision=${REVISION}` });
-  assert.deepEqual(L.queHacer(DIEGO, laDe(DIEGO).pendientes[0]), { texto: 'Ver', href: `/pro/advisees/forms?id=${DIEGO}&vista=solicitudes` });
-  assert.equal(L.queHacer(OTRA_ANA, { que: 'toma', area: 'antropometria', dia: null, dias: null, revisionId: null }).href, `/pro/advisees/anthropometry?id=${OTRA_ANA}&vista=preparacion`);
-  assert.equal(L.hrefDelArea(ANA, 'antropometria'), `/pro/advisees/anthropometry?id=${ANA}&vista=evaluaciones`);
+  assert.deepEqual(L.queHacer(ANA, ana), { texto: 'Revisar', href: `/nuevo/personas/ficha/revisiones?id=${ANA}&preparar=nutricion` });
+  assert.deepEqual(L.queHacer(CARLA, laDe(CARLA).pendientes[0]), { texto: 'Aplicar', href: `/nuevo/personas/ficha/revisiones?id=${CARLA}&revision=${REVISION}` });
+  assert.deepEqual(L.queHacer(DIEGO, laDe(DIEGO).pendientes[0]), { texto: 'Ver', href: `/nuevo/personas/ficha?id=${DIEGO}&contexto=pedidos` });
+  assert.equal(L.queHacer(OTRA_ANA, { que: 'toma', area: 'antropometria', dia: null, dias: null, revisionId: null }).href, `/nuevo/personas/ficha/antropometria?id=${OTRA_ANA}&vista=tomas`);
+  for (const area of ['nutricion', 'entrenamiento']) assert.equal(L.queHacer(ANA, { que: 'borrador', area, dia: null, dias: null, revisionId: null }).href, `/nuevo/personas/ficha/${area}?id=${ANA}&vista=plan`);
 });
 
 // ─── El eje y los hilos ───────────────────────────────────────────────────────────────────────
@@ -229,21 +252,54 @@ test('las fechas del eje no se pisan entre ellas ni con la de hoy', () => {
 
 test('de quien se señala, primero los días de sus revisiones', () => {
   assert.deepEqual(L.diasDe(laDe(ANA).hilos), ['2026-12-10', '2026-12-25', '2026-12-13', '2026-12-11']);
+  assert.deepEqual(L.diasDe(laDe(CARLA).hilos), ['2026-12-29', '2026-12-14', '2026-12-17', '2026-12-20', '2026-12-08'], 'y con una sin aplicar, también la que sigue');
   const e = L.escalaDe(L.diasDe(TODAS.flatMap((p) => p.hilos)), HOY);
   assert.equal(L.conSuFecha(L.diasDe(laDe(ANA).hilos), e, 500, 46)[0].dia, '2026-12-10');
 });
 
 test('el último registro es del día en que pasó, en la zona de BE, y si no se sabe no se dice', () => {
   const [nutricion, entrenamiento] = laDe(ANA).hilos;
-  assert.deepEqual(nutricion, { area: 'nutricion', ultimo: '2026-12-13', revision: { dia: '2026-12-10', como: 'vencida' } });
+  assert.deepEqual(nutricion, { area: 'nutricion', ultimo: '2026-12-13', proxima: '2026-12-10', revision: { dia: '2026-12-10', como: 'vencida' } });
   assert.equal(entrenamiento.ultimo, '2026-12-11', 'las 22:30 del 11 allá son la 1:30 del 12 en UTC');
   assert.equal(laDe(BRUNO).hilos[0].ultimo, null, 'todavía no registró nada');
   assert.equal(L.ultimoRegistro(laDe(ANA)), '2026-12-13');
   assert.equal(L.ultimoRegistro(laDe(BRUNO)), null);
-  assert.equal(L.ultimoRegistro(laDe(ELSA)), undefined);
+  assert.equal(L.ultimoRegistro(laDe(ELSA, SIN_SEGUIMIENTOS)), undefined);
+  assert.equal(L.deSuRegistro(laDe(ANA), HOY), `último registro, 13${U}dic`);
+  assert.equal(L.deSuRegistro(laDe(BRUNO), HOY), 'sin registros todavía');
+  assert.equal(L.deSuRegistro(laDe(ELSA, SIN_SEGUIMIENTOS), HOY), null);
   assert.equal(L.enPalabras(nutricion, HOY), `Nutrición: último registro el 13${U}dic; la revisión venció el 10${U}dic.`);
   assert.equal(L.enPalabras(laDe(BRUNO).hilos[0], HOY), `Nutrición: todavía sin registros; la revisión venció el 24${U}dic.`);
-  assert.equal(L.enPalabras({ area: 'nutricion', ultimo: undefined, revision: null }, HOY), 'Nutrición.');
+  assert.equal(L.enPalabras({ area: 'nutricion', ultimo: undefined, proxima: undefined, revision: null }, HOY), 'Nutrición.');
+});
+
+test('la próxima revisión es la de los seguimientos, esté cerca, lejos o ya haya pasado', () => {
+  const [diego] = laDe(DIEGO).hilos;
+  assert.deepEqual([diego.proxima, diego.revision.como], ['2027-01-12', 'acordada'], 'para la que falta más de una semana la cartera no dice nada');
+  assert.deepEqual(L.laQueViene(laDe(DIEGO), HOY), { dia: '2027-01-12', areas: ['entrenamiento'], soloEsa: true });
+  assert.equal(L.laQueViene(laDe(BRUNO), HOY), null, 'la que venció no viene');
+  assert.equal(L.laQueViene(laDe(ANA), HOY, 'entrenamiento'), null);
+  // La que se resolvió no está en pie: manda la lectura, aunque la cartera la siga teniendo.
+  const resuelta = { ...SEGUIMIENTOS, filas: SEGUIMIENTOS.filas.map((f) => ({ ...f, nextReviewDate: null })) };
+  assert.equal(laDe(BRUNO, L.juntar(DIRECTORIO, LO_PENDIENTE, resuelta)).hilos[0].revision, null);
+  assert.equal(laDe(BRUNO, SIN_SEGUIMIENTOS).hilos[0].revision.dia, '2026-12-24', 'sin ellos, queda la de la cartera');
+});
+
+test('con una revisión sin aplicar se marca también la que sigue, si todavía no pasó', () => {
+  const [nutricion, entrenamiento] = laDe(CARLA).hilos;
+  assert.equal(L.laQueSigue(entrenamiento, HOY), null, 'la del 17 ya pasó: se resuelve al aplicar');
+  assert.equal(L.laQueSigue(nutricion, HOY), null, 'acá la próxima es la marca');
+  const conDosMarcas = { ...entrenamiento, proxima: '2027-01-05' };
+  assert.equal(L.laQueSigue(conDosMarcas, HOY), '2027-01-05');
+  assert.equal(L.enPalabras(conDosMarcas, HOY), `Entrenamiento: último registro el 8${U}dic; hay una revisión sin aplicar, del 14${U}dic; la próxima revisión es el 5${U}ene${U}2027.`);
+});
+
+test('en la lista, Antropometría se dibuja si se la mira o si no hay otra cosa', () => {
+  const hilos = [{ area: 'nutricion' }, { area: 'antropometria' }];
+  const areas = (h, a) => L.hilosDeLaLista(h, a).map((x) => x.area);
+  assert.deepEqual(areas(hilos, null), ['nutricion']);
+  assert.deepEqual(areas(hilos, 'antropometria'), ['nutricion', 'antropometria']);
+  assert.deepEqual(areas(laDe(OTRA_ANA).hilos, null), ['antropometria']);
 });
 
 // ─── Lo que se elige ──────────────────────────────────────────────────────────────────────────
@@ -279,22 +335,29 @@ test('con un atajo elegido, lo que se vino a mirar va adelante en cada renglón'
 });
 
 test('los cuatro órdenes', () => {
-  const de = (orden) => ids(L.ordenar(L.conAcceso(TODAS), orden));
+  const de = (orden, en = TODAS) => ids(L.ordenar(L.conAcceso(en), orden, HOY));
   assert.deepEqual(de('atraso'), [ANA, CARLA, BRUNO, ELSA, DIEGO, OTRA_ANA], 'por lo que esperó; después lo que viene, y al final quien no tiene nada');
+  const sinNada = L.juntar(DIRECTORIO, { ...LO_PENDIENTE, cartera: [], cola: [] }, SEGUIMIENTOS);
+  assert.deepEqual(de('atraso', sinNada), [ANA, CARLA, DIEGO, OTRA_ANA, BRUNO, ELSA], 'sin nada pendiente, por cuándo toca revisarla');
   assert.deepEqual(de('nombre'), [ANA, OTRA_ANA, BRUNO, CARLA, DIEGO, ELSA]);
-  assert.deepEqual(de('registro'), [BRUNO, DIEGO, ANA, CARLA, OTRA_ANA, ELSA], 'primero quien no registró nada; de quien no se sabe, al final');
+  assert.deepEqual(de('registro'), [BRUNO, OTRA_ANA, DIEGO, ANA, CARLA, ELSA], 'primero quien no registró nada');
+  assert.deepEqual(de('registro', SIN_SEGUIMIENTOS), [BRUNO, DIEGO, ANA, CARLA, OTRA_ANA, ELSA], 'de quien no se sabe, al final');
   assert.equal(de('con-vos')[0], ANA);
 });
 
-test('el segundo renglón dice lo que ordena la lista y, si no, qué más hay', () => {
+test('el segundo renglón dice qué más hay o qué viene; con las que llevan más tiempo, desde cuándo', () => {
   const de = (i, orden = 'atraso', unaSola = false) => L.deQuePaso(laDe(i), orden, unaSola, { hoy: HOY, zona: ZONA });
   assert.equal(de(ANA), 'Entrenamiento, es hoy');
   assert.equal(de(CARLA), 'Nutrición, en 4 días y 1 más');
   assert.equal(de(BRUNO), `con vos desde may${U}2026`);
   assert.equal(de(ANA, 'con-vos'), `con vos desde nov${U}2025`);
-  assert.equal(de(ANA, 'registro'), `último registro, 13${U}dic`);
-  assert.equal(de(BRUNO, 'registro'), 'sin registros todavía');
-  assert.equal(de(ELSA, 'registro'), 'el último registro se ve al abrirla');
+  assert.equal(de(OTRA_ANA), `con vos desde may${U}2026`);
+  // Sin otra cosa pendiente, cuándo toca la próxima revisión.
+  assert.equal(de(DIEGO), `próxima revisión, 12${U}ene${U}2027`);
+  const [conOtra] = L.conAcceso(TODAS).filter((p) => p.identityId === CARLA).map((p) => ({ ...p, pendientes: p.pendientes.slice(0, 1) }));
+  assert.equal(L.deQuePaso(conOtra, 'atraso', false, { hoy: HOY, zona: ZONA }), `próxima revisión de Nutrición, 29${U}dic`);
+  const [yaDicha] = L.conAcceso(TODAS).filter((p) => p.identityId === ANA).map((p) => ({ ...p, pendientes: p.pendientes.slice(1) }));
+  assert.equal(L.deQuePaso(yaDicha, 'atraso', false, { hoy: HOY, zona: ZONA }), `con vos desde nov${U}2025`, 'la que ya dice el primer renglón no se repite');
 });
 
 test('la cuenta dice a quiénes se está mirando', () => {
@@ -336,34 +399,39 @@ const tablero = (summary, mas = {}) =>
 const dato = (area, nombre) => area.datos.find((d) => d.nombre === nombre);
 
 test('el vistazo dice cómo viene cada área que se ve, y lo que falta lo dice', () => {
-  const [nut, ant, ...mas] = L.areasDelTablero(tablero(nutricion()), [], HOY, ZONA);
+  const hilos = [{ area: 'nutricion', ultimo: '2026-12-21', proxima: '2027-01-20', revision: { dia: '2027-01-20', como: 'acordada' } }];
+  const [nut, ant, ...mas] = L.areasDelTablero(tablero(nutricion()), hilos, HOY, ZONA);
   assert.deepEqual(mas, [], 'de la que no se ve no se dice nada');
-  assert.deepEqual(nut.hilo, { area: 'nutricion', ultimo: '2026-12-20', revision: { dia: '2027-01-20', como: 'acordada' } });
+  assert.deepEqual(nut.hilo, hilos[0], 'el mismo recorrido que en la lista');
+  assert.equal(dato(nut, 'Último registro').valor, `21${U}dic`);
   assert.equal(dato(nut, 'Objetivo').valor, `2.150${U}kcal por día`);
   assert.equal(dato(nut, 'Próxima revisión').valor, `20${U}ene${U}2027, en 26 días`);
   assert.equal(dato(nut, 'Última revisión').valor, `14${U}dic`);
   assert.deepEqual([dato(ant, 'Última toma').valor, dato(ant, 'Última toma').falta], [null, 'Todavía ninguna']);
   const [vacia] = L.areasDelTablero(tablero(null), [], HOY, ZONA);
-  assert.deepEqual(vacia.hilo, { area: 'nutricion', ultimo: null, revision: null });
+  assert.deepEqual(vacia.hilo, { area: 'nutricion', ultimo: null, proxima: null, revision: null });
   assert.deepEqual(vacia.datos.map((d) => d.valor), [null, null, null, null, null]);
   assert.ok(vacia.datos.every((d) => d.falta));
 });
 
-test('la fecha acordada que ya se resolvió no es una próxima revisión: manda la cola', () => {
-  const vieja = nutricion({ activePlan: { planVersionId: id(701), activatedAt: '2026-11-02T12:00:00.000Z', nextReviewAt: '2026-12-15' } });
-  const sinAcordar = [{ que: 'sin-acordar', area: 'nutricion', dia: '2026-12-14', dias: 11, revisionId: null }];
-  const [resuelta] = L.areasDelTablero(tablero(vieja), sinAcordar, HOY, ZONA);
-  assert.equal(resuelta.hilo.revision, null);
-  assert.deepEqual([dato(resuelta, 'Próxima revisión').valor, dato(resuelta, 'Próxima revisión').falta], [null, 'Sin acordar']);
-  const [enPie] = L.areasDelTablero(tablero(vieja), [], HOY, ZONA);
-  assert.deepEqual(enPie.hilo.revision, { dia: '2026-12-15', como: 'vencida' });
-  assert.equal(L.areasDelTablero(tablero(vieja), null, HOY, ZONA)[0].hilo.revision.dia, '2026-12-15', 'sin la cola, lo que dice el tablero');
+test('la fecha acordada del tablero no alcanza para decir cuál es la próxima revisión: mandan los seguimientos', () => {
+  const vieja = tablero(nutricion({ activePlan: { planVersionId: id(701), activatedAt: '2026-11-02T12:00:00.000Z', nextReviewAt: '2026-12-15' } }));
+  const con = (proxima) => L.areasDelTablero(vieja, [{ area: 'nutricion', ultimo: '2026-12-20', proxima, revision: null }], HOY, ZONA)[0];
+  const laProxima = (a) => [dato(a, 'Próxima revisión').valor, dato(a, 'Próxima revisión').falta];
+  assert.deepEqual([con(null).hilo.revision, laProxima(con(null))], [null, [null, 'Sin acordar']], 'se resolvió y no se acordó otra');
+  assert.deepEqual(con('2026-12-15').hilo.revision, { dia: '2026-12-15', como: 'vencida' }, 'sigue en pie');
+  const [sinSaber] = L.areasDelTablero(vieja, [], HOY, ZONA);
+  assert.deepEqual([sinSaber.hilo.revision, laProxima(sinSaber)], [null, [null, 'No se pudo leer']], 'sin los seguimientos no se inventa');
+  assert.equal(sinSaber.hilo.ultimo, '2026-12-20', 'el último registro sí lo sabe el tablero');
+  assert.deepEqual(laProxima(L.areasDelTablero(tablero(nutricion({ activePlan: null })), [], HOY, ZONA)[0]), [null, 'Sin acordar'], 'sin plan no hay ninguna');
 });
 
 test('una revisión sin aplicar lo dice, salvo con el seguimiento cerrado', () => {
   const sin = { lastReview: { ...nutricion().lastReview, application: null } };
-  const [nut] = L.areasDelTablero(tablero(nutricion(sin)), [], HOY, ZONA);
+  const hilos = [{ area: 'nutricion', ultimo: '2026-12-20', proxima: '2027-01-20', revision: null }];
+  const [nut] = L.areasDelTablero(tablero(nutricion(sin)), hilos, HOY, ZONA);
   assert.deepEqual(nut.hilo.revision, { dia: '2026-12-14', como: 'sin-aplicar' });
+  assert.equal(L.laQueSigue(nut.hilo, HOY), '2027-01-20');
   assert.equal(dato(nut, 'Última revisión').valor, `14${U}dic, sin aplicar`);
   assert.equal(dato(nut, 'Próxima revisión').valor, `20${U}ene${U}2027, en 26 días`, 'la que sigue acordada también está');
   const [cerrado] = L.areasDelTablero(tablero(nutricion({ ...sin, activePlan: null })), [], HOY, ZONA);
@@ -379,10 +447,17 @@ test('lo pendiente se lee entero de los dos lados, y si falla no se lleva a las 
   assert.match(datos, /cola\.tipo === 'API' && cola\.status === 404/, 'una API anterior no tiene la cola');
   for (const estante of ['vinculos', 'pendiente', 'tableros', 'planes']) assert.match(datos, new RegExp(`\\b${estante}\\.olvidar\\(\\)`), `al salir de la sesión: ${estante}`);
   assert.match(datos, /useDelEstante<TableroDeUnaPersona, PorQueNo>\(tableros, personaId, leer, 'de-cero'\)/, 'lo de una persona nunca se ve viejo');
+  const seguimientos = sinComentarios(leer('app/nuevo/datos/seguimientos.ts'));
+  assert.match(seguimientos, /todasLasPaginas\(async \(filtro\)/);
+  assert.match(seguimientos, /parcial \|\|= con\.partialView;/, 'cada página habla de las suyas: se suman todas');
+  assert.match(seguimientos, /r\.tipo === 'API' && r\.status === 404 \? \{ tipo: 'lista', valor: null \}/, 'una API anterior no la tiene');
+  assert.match(seguimientos, /alSalirDeLaSesion\(\(\) => seguimientos\.olvidar\(\)\)/);
   const pantalla = codigoDe('personas.tsx');
   assert.match(pantalla, /pendiente\.lectura\.tipo === 'falla' && leidos \? <Falla/);
+  assert.match(pantalla, /seguimientos\.lectura\.tipo === 'falla' && leidos \? <Falla/);
+  assert.match(pantalla, /seguidas && !seguidas\.completos \? <Falla/);
   assert.match(pantalla, /reintentar=\{leidos\?\.completos \? null : /, 'si falta leer no se dice que no está');
-  assert.match(pantalla, /loPendiente\?\.parcial \?/);
+  assert.match(pantalla, /loPendiente\?\.parcial \|\| seguidas\?\.parcial \?/);
   assert.match(pantalla, /useAlVolver\(actualizar\)/, 'al volver a la pestaña se lee de nuevo');
   assert.match(pantalla, /esDeAntes \? <Falla/, 'y si no se pudo, dice que lo que se ve es de antes');
   assert.match(codigoDe('vistazo.tsx'), /lectura\.sinActualizar \? <Falla/);
@@ -393,8 +468,8 @@ test('el tablero se lee de a una persona: la lista no lo pide', () => {
   assert.match(codigoDe('vistazo.tsx'), /useElTablero\(token, conAcceso \? p\.identityId : null, sesionPerdida\)/, 'de quien hoy no se ve, no se pide');
 });
 
-test('sin lo pendiente se ordena por nombre o por el tiempo, y no hay atajos que cuenten cero', () => {
-  assert.match(codigoDe('lista.tsx'), /SIN_LO_PENDIENTE = ORDEN\.filter\(\(o\) => o\.valor === 'nombre' \|\| o\.valor === 'con-vos'\)/);
+test('sin lo pendiente no se ordena por atraso, y no hay atajos que cuenten cero', () => {
+  assert.match(codigoDe('lista.tsx'), /SIN_LO_PENDIENTE = ORDEN\.filter\(\(o\) => o\.valor !== 'atraso'\)/);
   assert.match(codigoDe('personas.tsx'), /ordenes=\{ordenesQueHay\(loPendiente !== null\)\}/);
   assert.match(codigoDe('personas.tsx'), /conAtajos=\{loPendiente !== null\}/);
 });

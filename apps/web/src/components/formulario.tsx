@@ -25,10 +25,13 @@ interface PropsDeCampo extends InputHTMLAttributes<HTMLInputElement> {
   readonly etiqueta: string;
   readonly ayuda?: string;
   readonly error?: string | null;
+  /** Un botón adentro del campo, a la derecha («Ver» la contraseña). */
+  readonly boton?: ReactNode;
 }
 
-export const Campo = forwardRef<HTMLInputElement, PropsDeCampo>(function Campo({ id, etiqueta, ayuda, error, ...resto }, ref) {
+export const Campo = forwardRef<HTMLInputElement, PropsDeCampo>(function Campo({ id, etiqueta, ayuda, error, boton, ...resto }, ref) {
   const descripcion = [ayuda ? `${id}-ayuda` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined;
+  const entrada = <input ref={ref} id={id} aria-invalid={error ? true : undefined} aria-describedby={descripcion} {...resto} />;
   // RP-19 (DL-188): un campo que recibe `error` (aunque sea `null`) puede avisar. Dentro de `.avisos-con-lugar`, su renglón
   // del aviso queda reservado: el aviso que aparece o se va no corre lo que está debajo.
   return (
@@ -39,7 +42,14 @@ export const Campo = forwardRef<HTMLInputElement, PropsDeCampo>(function Campo({
           {ayuda}
         </p>
       ) : null}
-      <input ref={ref} id={id} aria-invalid={error ? true : undefined} aria-describedby={descripcion} {...resto} />
+      {boton ? (
+        <div className="campo__con-boton">
+          {entrada}
+          {boton}
+        </div>
+      ) : (
+        entrada
+      )}
       {error ? (
         <p id={`${id}-error`} className="campo__error">
           <span aria-hidden="true">⚠ </span>

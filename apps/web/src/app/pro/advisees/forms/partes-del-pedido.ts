@@ -10,6 +10,8 @@
  * - **El pedido pendiente se dice, no se impide** (TEST-EDP-058): se puede enviar igual.
  */
 
+import { COPY_PRIMER_PEDIDO } from '@be/domain';
+
 /** Lo mínimo de una pregunta que usa la cuenta. */
 export interface PreguntaDeLaParte {
   readonly fieldCode: string;
@@ -65,16 +67,16 @@ export function filasALaVista<T extends { readonly requestedByDefault?: boolean 
 }
 
 /** El resumen fijo junto a «Enviar solicitud»: «Vas a pedir 49 preguntas (19 obligatorias) para Nutrición. Pedir no amplía tu acceso.» */
-export function resumenDelPedido(preguntas: number, obligatorias: number, area: string | null): string {
-  const cuantas = preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`;
+export function resumenDelPedido(preguntas: number, obligatorias: number, area: string | null, segunResponda = 0): string {
+  const cuantas = COPY_PRIMER_PEDIDO.cuenta(preguntas, segunResponda);
   const cuantasObligatorias = obligatorias === 0 ? 'ninguna obligatoria' : obligatorias === 1 ? '1 obligatoria' : `${obligatorias} obligatorias`;
   return `Vas a pedir ${cuantas} (${cuantasObligatorias})${area ? ` para ${area}` : ''}. Pedir no amplía tu acceso.`;
 }
 
 /** La línea de lo que le llega a la persona. */
-export function loQueLeLlega(persona: string | null, formulario: string, preguntas: number, partes: number): string {
-  const cuantas = preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`;
-  return `Lo que le llega a ${persona ?? 'la persona'}: «${formulario}», con ${cuantas}${partes > 1 ? ` en ${partes} partes` : ''} y el para qué que escribas. Lo ve al abrir «Información» en su teléfono.`;
+export function loQueLeLlega(persona: string | null, formulario: string, preguntas: number, partes: number, segunResponda = 0): string {
+  const cuantas = `${COPY_PRIMER_PEDIDO.cuenta(preguntas, 0)}${partes > 1 ? ` en ${partes} partes` : ''}${segunResponda > 0 ? `, hasta ${segunResponda} más según lo que responda` : ''}`;
+  return `Lo que le llega a ${persona ?? 'la persona'}: «${formulario}», con ${cuantas} y el para qué que escribas. Lo ve al abrir «Información» en su teléfono.`;
 }
 
 /** Lo mínimo de una solicitud ya enviada que usa el aviso. */

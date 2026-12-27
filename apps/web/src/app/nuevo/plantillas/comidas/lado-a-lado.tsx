@@ -9,19 +9,18 @@
  */
 import type { ResumenDePlantillaNutricional } from '@be/domain';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useFotosDeLasRecetasDelPlan, type RecetaDelPlanActivo } from '../../../pro/advisees/nutrition/fotos-del-plan-activo';
 import { useDetalleDeComidas, useLosAlimentos, useObjetivoDeComidas, usePlanDeComidasDeHoy } from '../../datos/comidas';
 import { usePersonasDelArea } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Desplegable, type OpcionDelDesplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
-import type { FotoDelPlato } from '../../piezas/foto';
 import { sinAbrirConElPunto } from '../../piezas/nombre-largo';
 import { NO_HAY_NADIE } from '../../piezas/personas';
 import { Segmento } from '../../piezas/segmento';
 import { useMirar } from '../../piezas/usar-mirar';
 import { CaraACara } from '../../piezas/vs';
 import { caminoEnLasDos, caraACaraDeComidas, comidasDeLasDos, diferenciaDicha, filasPorComida, type FilaPorComida, type ParDeComidas, type Tramo } from './comparacion';
+import { useFotosDeLosPlatos } from './fotos';
 import { DosTramos, PanelesDeDias, PanelesDeDiferencias, PlatosDeUnLado, type LineaDelPanel, type PanelDeDias } from './instrumentos';
 import {
   alimentosDe,
@@ -41,7 +40,6 @@ import {
   type ComidasLeidas,
   type DiaLeido,
   type Nutriente,
-  type OpcionLeida,
   type QueSeMira,
 } from './lectura';
 
@@ -202,12 +200,44 @@ function LasDos({ a, b, ...resto }: { token: string; sesionPerdida: SesionPerdid
   return <DosDias {...resto} a={a} b={b} />;
 }
 
+/** Dos planes o plantillas ya leídos, con un día de cada uno. */
+export function DosLecturas({ a, b, ...resto }: { token: string; sesionPerdida: SesionPerdida; a: LoLeido; b: LoLeido; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {
+  const [diaA, setDiaA] = useState<string | null>(null);
+  const [diaB, setDiaB] = useState<string | null>(null);
+  const [ladoA, ladoB] = [elLado(a, diaA, setDiaA), elLado(b, diaB, setDiaB)];
+  return (
+    <>
+      <div className="be-plan__cuales">
+        {[ladoA, ladoB].map((l, i) => (l.tipo === 'lista' ? <QueDia key={i} lado={l} /> : null))}
+      </div>
+      <LasDos {...resto} a={ladoA} b={ladoB} />
+    </>
+  );
+}
+interface LoLeido {
+  readonly nombre: string;
+  readonly leida: ComidasLeidas;
+}
+function elLado({ nombre, leida }: LoLeido, elegido: string | null, elegirDia: (clave: string) => void): UnLado {
+  const dia = leida.dias.find((d) => d.clave === elegido) ?? diaDeLaTapa(leida);
+  return dia && dia.comidas.length > 0 ? { tipo: 'lista', nombre, leida, dia, elegirDia } : { tipo: 'sin-nada', nombre, texto: `${nombre}: todavía no tiene comidas.` };
+}
+
+/** «v. 4», al lado del número: el nombre entero no entra, y está arriba con su color. Lo que no es una versión se distingue por ese color. */
+function enCorto(nombre: string): string | undefined {
+  const n = /^Versión (\d+)$/.exec(nombre)?.[1];
+  return n && `v.\u00a0${n}`;
+}
 const nombreDe = (n: Nutriente): string => MACROS.find((m) => m.nutriente === n)?.nombre ?? 'Calorías';
 
 function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { token: string; sesionPerdida: SesionPerdida; a: LadoListo; b: LadoListo; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {
   const [vista, setVista] = useState<Vista>('juntas');
   const mirar = useMirar();
-  const foto = useFotoDeCadaPlato(token, sesionPerdida, a.dia, b.dia);
+  const foto = useFotosDeLosPlatos(
+    token,
+    sesionPerdida,
+    useMemo(() => [a.dia, b.dia], [a.dia, b.dia]),
+  );
   const pares = useMemo(() => comidasDeLasDos(a.dia, b.dia), [a.dia, b.dia]);
   const nutrientes = nutrientesDe(mira);
   const faltan = [a, b].filter((l) => porQueNoSuma(l.dia) !== null);
@@ -263,19 +293,6 @@ function porQueNoTiene(l: LadoListo): string {
   return falta?.tipo === 'falta' ? `En «${l.nombre}»: ${queFaltaParaSumar(falta.rango.faltan).replace(/^\p{Lu}/u, (m) => m.toLowerCase())}` : `«${l.nombre}» no tiene cantidades.`;
 }
 
-/** Las fotos de las recetas que citan los dos días. */
-function useFotoDeCadaPlato(token: string, sesionPerdida: SesionPerdida, a: DiaLeido, b: DiaLeido): (o: OpcionLeida) => FotoDelPlato | null {
-  const recetas = useMemo(() => {
-    const todas = new Map<string, RecetaDelPlanActivo>();
-    for (const o of [a, b].flatMap((d) => d.comidas.flatMap((c) => c.opciones))) if (o.receta) todas.set(o.receta.recipeId, o.receta);
-    return [...todas.values()];
-  }, [a, b]);
-  const fotoDe = useFotosDeLasRecetasDelPlan(token, sesionPerdida, recetas);
-  return (o) => {
-    const foto = o.receta ? fotoDe(o.receta.recipeId) : null;
-    return foto && { ...foto, token, sesionPerdida };
-  };
-}
 
 /** El día que se mira de una, si tiene varios. */
 function QueDia({ lado }: { lado: LadoListo }) {
@@ -302,7 +319,7 @@ function Dibujo({ a, b, pares, nutrientes, vista, mirar, objetivo }: { a: LadoLi
   }
   const linea = (l: LadoListo, lado: 'a' | 'b', n: Nutriente, tono: LineaDelPanel['tono'], que?: string): LineaDelPanel[] => {
     const camino = caminoEnLasDos(pares, lado, n);
-    return camino ? [{ clave: `${lado}-${n}`, tono, que, camino, total: que ? conSuUnidad(l.dia.promedio[n], n) : (enEnteros(l.dia.promedio[n]) ?? '—'), rango: rangoCortito(l.dia.rango[n]) ?? '—', unidad: UNIDAD_DEL_NUTRIENTE[n] }] : [];
+    return camino ? [{ clave: `${lado}-${n}`, tono, que, quien: vista === 'juntas' ? enCorto(l.nombre) : undefined, camino, total: que ? conSuUnidad(l.dia.promedio[n], n) : (enEnteros(l.dia.promedio[n]) ?? '—'), rango: rangoCortito(l.dia.rango[n]) ?? '—', unidad: UNIDAD_DEL_NUTRIENTE[n] }] : [];
   };
   const suObjetivo = (n: Nutriente): PanelDeDias['objetivo'] => {
     const valor = objetivo?.porDia[n] ?? null;

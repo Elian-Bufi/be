@@ -49,19 +49,34 @@ const cuandoYCuanto = (deCuantas: number) => (series: number, dias: readonly num
 /** «remo sentado», de «Remo sentado en polea baja»: alcanza cuando el nombre entero está al lado. */
 const enCorto = (nombre: string): string => nombre.split(/ con | en |, /)[0].toLowerCase();
 
-export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { semana: SemanaLeida; /** Qué sesión se mira; `null`, la semana entera. */ indice: number | null; ejercicios: LosEjercicios; token: string; sesionPerdida: SesionPerdida }) {
+/**
+ * Para mostrar otra cosa sobre el mismo dibujo (lo que una persona hizo, en su ficha): qué rótulos lleva, qué se enciende, qué dice cada
+ * ejercicio y qué se abre al tocarlo. Lo que `dice` va en un `be-lo-que-se-hace`, que es lo que se mide.
+ */
+export interface DeOtraManera {
+  readonly rotulos: readonly Rotulo[];
+  readonly niveles: NivelesPorZona;
+  readonly dice: (e: EjercicioLeido) => ReactNode;
+  readonly alAbrir: (e: EjercicioLeido) => void;
+  readonly pie: ReactNode;
+  readonly escala: ReactNode;
+}
+
+export function Lamina({ semana, indice, ejercicios, token, sesionPerdida, deOtraManera = null }: { semana: SemanaLeida; /** Qué sesión se mira; `null`, la semana entera. */ indice: number | null; ejercicios: LosEjercicios; token: string; sesionPerdida: SesionPerdida; deOtraManera?: DeOtraManera | null }) {
   const [ref, { ancho, rem, ventana }] = useMedida<HTMLDivElement>();
   const { mirado, tocar } = useMirar();
   const [medidas, setMedidas] = useState<ReadonlyMap<string, MedidaDelRotulo>>(new Map());
   const alMedir = useCallback((clave: string, m: MedidaDelRotulo) => setMedidas((antes) => (JSON.stringify(antes.get(clave)) === JSON.stringify(m) ? antes : new Map(antes).set(clave, m))), []);
   const { zonas } = ejercicios;
   const sesion = indice === null ? null : (semana.sesiones[indice] ?? null);
-  const rotulos = useMemo(() => (sesion ? rotulosDeLaSesion(sesion, zonas) : rotulosDeLaSemana(semana, zonas, cuandoYCuanto(semana.sesiones.length))), [semana, sesion, zonas]);
+  const otros = deOtraManera?.rotulos;
+  const rotulos = useMemo(() => otros ?? (sesion ? rotulosDeLaSesion(sesion, zonas) : rotulosDeLaSemana(semana, zonas, cuandoYCuanto(semana.sesiones.length))), [otros, semana, sesion, zonas]);
   const lazos = useMemo(() => lazosDe(rotulos), [rotulos]);
 
   const elRotulo = rotulos.find((r) => `m:${r.clave}` === mirado) ?? null;
   const elEjercicio = sesion?.ejercicios.find((e) => `e:${e.clave}` === mirado) ?? null;
-  const deTodos = useMemo(() => (sesion ? nivelesPorPapel(sesion.ejercicios, zonas) : nivelesDelCuerpo(semana, zonas)), [semana, sesion, zonas]);
+  const otrosNiveles = deOtraManera?.niveles;
+  const deTodos = useMemo(() => otrosNiveles ?? (sesion ? nivelesPorPapel(sesion.ejercicios, zonas) : nivelesDelCuerpo(semana, zonas)), [otrosNiveles, semana, sesion, zonas]);
   const niveles = elEjercicio ? nivelesPorPapel([elEjercicio], zonas) : elRotulo ? new Map([[elRotulo.zona, deTodos.get(elRotulo.zona) ?? 1]]) : deTodos;
   const seEnciende = (r: Rotulo) => (elEjercicio ? r.ejercicios.includes(elEjercicio) || r.tambien.includes(elEjercicio) : r === elRotulo);
 
@@ -131,11 +146,11 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
                   {r.dice ? <span>{r.dice}</span> : null}
                 </button>
                 {r.ejercicios.map((e, k) => (
-                  <button key={e.clave} className="be-rotulo__ejercicio" style={cenido(medidas.get(r.clave)?.ejercicios[k]?.[0])} data-encendido={elEjercicio && seEnciende(r) && e !== elEjercicio ? 'no' : undefined} {...tocar(`e:${e.clave}`)}>
+                  <button key={e.clave} className="be-rotulo__ejercicio" style={cenido(medidas.get(r.clave)?.ejercicios[k]?.[0])} data-encendido={elEjercicio && seEnciende(r) && e !== elEjercicio ? 'no' : undefined} {...tocar(`e:${e.clave}`)} {...(deOtraManera ? { 'aria-pressed': undefined, 'aria-haspopup': 'dialog' as const, onClick: () => deOtraManera.alAbrir(e) } : {})}>
                     <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(e.exerciseId)} />
                     <span>
                       <strong>{e.nombre}</strong>
-                      <LoQueSeHace ejercicio={e} />
+                      {deOtraManera ? deOtraManera.dice(e) : <LoQueSeHace ejercicio={e} />}
                       <span className="visualmente-oculto">
                         . <QueMusculos {...musculosDe(e, zonas)} />
                       </span>
@@ -149,8 +164,8 @@ export function Lamina({ semana, indice, ejercicios, token, sesionPerdida }: { s
         ))}
       </div>
       <div className="be-lamina__abajo">
-        <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : ejercicios.estado === 'lista' ? <DeTodo semana={semana} indice={indice} zonas={zonas} /> : ejercicios.estado === 'cargando' ? 'Leyendo sus músculos…' : null}</p>
-        {sesion ? <EscalaDePapeles /> : <EscalaDeSeries />}
+        <p className="be-lamina__pie">{elEjercicio ? <DeUnEjercicio ejercicio={elEjercicio} zonas={zonas} /> : elRotulo ? <DeUnMusculo rotulo={elRotulo} semana={semana} indice={indice} zonas={zonas} /> : ejercicios.estado === 'lista' ? (deOtraManera?.pie ?? <DeTodo semana={semana} indice={indice} zonas={zonas} />) : ejercicios.estado === 'cargando' ? 'Leyendo sus músculos…' : null}</p>
+        {deOtraManera?.escala ?? (sesion ? <EscalaDePapeles /> : <EscalaDeSeries />)}
       </div>
     </div>
   );

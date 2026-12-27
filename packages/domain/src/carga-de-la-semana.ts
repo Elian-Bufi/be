@@ -18,10 +18,12 @@
 import type { AproximacionesDelEjercicio, PlanificacionDelPlan, ProgresionDeLaFase } from './contratos-entrenamiento';
 import { fechasDeLasFases, implementoDelEjercicio, pasoPorOmision, redondearAlPaso, aproximacionesAjustadas, type FaseEnElCalendario, type FaseParaPlanificar } from './planificacion-del-plan';
 import { progresionDeLaFase, reglasPropias, semanaDeLaFecha, semanasDelEjercicio, seAplicaA, type BaseDelEjercicio, type SemanaDeLaProgresion } from './progresiones';
+import { soloRepeticiones, type LoQueSeHace } from './objetivo-por-tiempo';
 
 type Unidad = 'kg' | 'lb';
 type Carga = { readonly value: number; readonly unit: Unidad };
-type Repeticiones = { readonly value: number } | { readonly min: number; readonly max: number };
+/** DL-263: o un tiempo. */
+type Repeticiones = LoQueSeHace;
 
 /** Lo mínimo de una serie planificada: la guardada, la de entrada del editor y la de salida tienen esto. */
 export interface SerieDeLaSemana {
@@ -51,7 +53,7 @@ export function cargaDeTrabajoDe(p: PrescripcionDeLaSemana): Carga | null {
 export function baseDeLaPrescripcion(p: PrescripcionDeLaSemana, nombre: string, aproximaciones: AproximacionesDelEjercicio | null): BaseDelEjercicio {
   const carga = cargaDeTrabajoDe(p);
   const unidad: Unidad = carga?.unit ?? p.sets.find((s) => s.suggestedLoad)?.suggestedLoad?.unit ?? 'kg';
-  const r = p.sets.find((s) => !esAproximacion(s) && s.repetitions)?.repetitions ?? null;
+  const r = soloRepeticiones(p.sets.find((s) => !esAproximacion(s) && soloRepeticiones(s.repetitions))?.repetitions);
   return {
     carga: carga?.value ?? null,
     unidad,
@@ -155,7 +157,8 @@ export function prescripcionDeLaSemana<S extends SerieDeLaSemana, P extends Pres
     if (vistas > efectivas - sacar) continue;
     let nueva: S = x;
     if (x.suggestedLoad) nueva = conCarga(nueva, llevar(x.suggestedLoad) ?? null);
-    if (!mismasReps && fila.repeticiones !== null && x.repetitions) nueva = { ...nueva, repetitions: { value: fila.repeticiones } };
+    // DL-263: una serie por tiempo conserva el suyo: la progresión mueve repeticiones, no segundos.
+    if (!mismasReps && fila.repeticiones !== null && soloRepeticiones(x.repetitions)) nueva = { ...nueva, repetitions: { value: fila.repeticiones } };
     series.push(nueva);
   }
 

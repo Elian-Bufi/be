@@ -133,7 +133,7 @@ export function seriesPorGrupo(a: SemanaLeida, b: SemanaLeida, zonas: ZonasDeLos
   return matrizDeLaSemana(a, zonas).map((f, i) => ({ clave: f.clave, nombre: f.nombre, a: f.total, b: deB[i].total, mediasA: enLaSemana(f.mediasPorDia), mediasB: enLaSemana(deB[i].mediasPorDia) }));
 }
 
-/** Según cuántas repeticiones llevan. Con un rango vale su punto medio, para abajo: de 8 a 12 son 10; de 10 a 15, 12. */
+/** Según cuántas repeticiones llevan. Con un rango vale su punto medio, para abajo: de 8 a 12 son 10; de 10 a 15, 12. Las que van por tiempo se cuentan aparte. */
 export const POR_REPETICIONES = [
   { clave: 'hasta-5', nombre: 'Hasta 5', hasta: 5 },
   { clave: 'de-6-a-8', nombre: 'De 6 a 8', hasta: 8 },
@@ -141,21 +141,21 @@ export const POR_REPETICIONES = [
   { clave: 'desde-13', nombre: '13 o más', hasta: Infinity },
 ] as const;
 export function seriesPorRepeticiones(a: SemanaLeida, b: SemanaLeida): ParDeSeries[] {
+  const efectivas = (s: SemanaLeida) => s.sesiones.flatMap((x) => x.ejercicios.flatMap(efectivasDe));
+  const porTiempo = (s: SemanaLeida): number => efectivas(s).filter((x) => x.tiempo !== null).length;
   const contar = (s: SemanaLeida, cual: (reps: number | null) => boolean): number =>
-    s.sesiones
-      .flatMap((x) => x.ejercicios.flatMap(efectivasDe))
-      .filter((x) => cual(x.repeticiones ? Math.floor((x.repeticiones.min + x.repeticiones.max) / 2) : null)).length;
+    efectivas(s).filter((x) => x.tiempo === null && cual(x.repeticiones ? Math.floor((x.repeticiones.min + x.repeticiones.max) / 2) : null)).length;
   const filas = POR_REPETICIONES.map((r, i) => {
     const desde = i === 0 ? -Infinity : POR_REPETICIONES[i - 1].hasta;
     const entra = (n: number | null) => n !== null && n > desde && n <= r.hasta;
     return { clave: r.clave, nombre: r.nombre, a: contar(a, entra), b: contar(b, entra) };
   });
-  return conAlgo([...filas, { clave: 'sin-indicar', nombre: 'Sin repeticiones', a: contar(a, (n) => n === null), b: contar(b, (n) => n === null) }]);
+  return conAlgo([...filas, { clave: 'por-tiempo', nombre: 'Por tiempo', a: porTiempo(a), b: porTiempo(b) }, { clave: 'sin-indicar', nombre: 'Sin repeticiones', a: contar(a, (n) => n === null), b: contar(b, (n) => n === null) }]);
 }
 
 /** Qué movimiento es cada ejercicio, según su clasificación en el catálogo. */
 export type MovimientoDeCadaUno = ReadonlyMap<string, PatronDeMovimiento | null>;
-const MOVIMIENTOS: readonly { readonly clave: string; readonly nombre: string; readonly patrones: readonly (PatronDeMovimiento | null)[] }[] = [
+export const MOVIMIENTOS: readonly { readonly clave: string; readonly nombre: string; readonly patrones: readonly (PatronDeMovimiento | null)[] }[] = [
   { clave: 'empuje', nombre: 'Empuje', patrones: ['PUSH'] },
   { clave: 'traccion', nombre: 'Tracción', patrones: ['PULL'] },
   { clave: 'rodilla', nombre: 'Rodilla', patrones: ['SQUAT', 'LUNGE'] },

@@ -51,15 +51,15 @@ async function leerTodas(pedir: UnaPagina, sesionPerdida: SesionPerdida): Promis
 }
 
 /** Las del Recetario de BE: las ven todos los profesionales de Nutrición y no se editan. */
-export function useElRecetario(token: string, sesionPerdida: SesionPerdida) {
+export function useElRecetario(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(() => leerTodas((f) => api.recetarioDeBe(token, f), sesionPerdida), [token, sesionPerdida]);
-  return useDelEstante<LasRecetas, PorQueNo>(recetario, TODAS, leer, 'de-nuevo');
+  return useDelEstante<LasRecetas, PorQueNo>(recetario, haceFalta ? TODAS : null, leer, 'de-nuevo');
 }
 
 /** Las que creaste o copiaste. */
-export function useTusRecetas(token: string, sesionPerdida: SesionPerdida) {
+export function useTusRecetas(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(() => leerTodas((f) => api.listarRecetas(token, f), sesionPerdida), [token, sesionPerdida]);
-  return useDelEstante<LasRecetas, PorQueNo>(tuyas, TODAS, leer, 'de-nuevo');
+  return useDelEstante<LasRecetas, PorQueNo>(tuyas, haceFalta ? TODAS : null, leer, 'de-nuevo');
 }
 
 /** Una tuya con la historia de sus versiones. Con `recipeId` en `null` (no hay una tuya abierta), no pide nada. */

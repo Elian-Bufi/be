@@ -21,6 +21,7 @@ import { botonDeAceptar, clasificarFalla, COPY, COPY_DEL_NOMBRE, COPY_TEXTOS_VIG
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Resultado } from '../lib/api';
+import { vaciarLoDelCierre } from '../lib/al-salir-de-la-sesion';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { alGuardarElNombre, errorDelNombre, pasoQueSigue, yaSeGuardo, type PasoQueSigue } from '../lib/nombre-y-apellido';
 import { crearPase, usePase } from '../lib/pase-de-la-compuerta';
@@ -396,7 +397,11 @@ function PasoDeLosTextos({
         <ProblemaAlCerrar salida={salida} />
       </form>
       <p>{COPY_TEXTOS_VIGENTES.cerrarCuenta}</p>
-      <CierreDeCuenta token={token} alTerminar={() => salirA('/?aviso=cierre-registrado')} alPerderSesion={alPerderLaSesion} alReautenticar={() => salirA('/login?volver=/account&aviso=reautenticar')} />
+      <CierreDeCuenta token={token} alTerminar={() => {
+          // La cuenta se cerró: lo escrito sin guardar en esta pestaña no queda.
+          vaciarLoDelCierre();
+          salirA('/?aviso=cierre-registrado');
+        }} alPerderSesion={alPerderLaSesion} alReautenticar={() => salirA('/login?volver=/account&aviso=reautenticar')} />
     </>
   );
 }

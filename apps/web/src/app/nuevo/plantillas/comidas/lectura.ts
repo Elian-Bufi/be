@@ -58,7 +58,13 @@ export interface OpcionLeida {
   readonly grupos: readonly (GrupoDeAlimento | null)[];
   readonly total: TotalDeLaOpcion;
   /** La receta de la que nació, si nació de una: de ahí sale su foto. */
-  readonly receta: { readonly recipeId: string; readonly origin: 'OWN' | 'BE_RECIPE_BOOK' } | null;
+  readonly receta: RecetaLeida | null;
+}
+/** La receta que cita una opción, con el nombre que tenía en la versión citada. */
+export interface RecetaLeida {
+  readonly recipeId: string;
+  readonly origin: 'OWN' | 'BE_RECIPE_BOOK';
+  readonly nombre: string;
 }
 
 export interface ComidaLeida {
@@ -154,8 +160,12 @@ function leerDia(clave: string, nombre: string, comidas: readonly ComidaLeida[])
 /** La suma, o `null` si falta alguno (o si no hay nada que sumar). */
 const sumaDe = (valores: readonly (string | null)[]): string | null => (valores.length === 0 || valores.some((v) => v === null) ? null : sumaExacta(valores as string[]));
 
-/** Una plantilla tuya. La composición de cada alimento es la que hoy tiene en el catálogo: la plantilla guarda qué va, no qué trae. */
-export function leerPlantillaDeComidas(p: Pick<PlantillaNutricional, 'name' | 'description' | 'structure' | 'items'>, delCatalogo: AlimentosDelCatalogo): ComidasLeidas {
+/**
+ * Una plantilla tuya. La composición de cada alimento es la que hoy tiene en el catálogo: la plantilla guarda qué va, no qué
+ * trae. Una opción que cita una receta llega con los alimentos de su porción (DL-258); si la receta no vino, se lee igual, sin
+ * nombrarla.
+ */
+export function leerPlantillaDeComidas(p: Pick<PlantillaNutricional, 'name' | 'description' | 'structure' | 'items' | 'recipes'>, delCatalogo: AlimentosDelCatalogo): ComidasLeidas {
   const composiciones: Composiciones = new Map(
     alimentosDe(p).map((id) => {
       const a = delCatalogo(id);
@@ -166,10 +176,11 @@ export function leerPlantillaDeComidas(p: Pick<PlantillaNutricional, 'name' | 'd
     const comidas = d.meals.map((m, j) => {
       const opciones = m.options.map((o, k): OpcionLeida => {
         const clave = `d${i}-c${j}-o${k}`;
+        const receta = recetaLeida(o.recipeVersionId ? p.recipes?.[o.recipeVersionId] : null);
         const ingredientes = o.items.map((it): Ingrediente => ({ clave: it.catalogItemId, nombre: p.items[it.catalogItemId]?.name ?? 'Alimento que ya no está', cantidad: it.quantity, grupo: delCatalogo(it.catalogItemId)?.foodGroup ?? null }));
         return {
           clave,
-          nombre: nombreDeLaOpcion(o.label, k),
+          nombre: nombreDeLaOpcion(o.label, k, receta),
           alimentos: o.items.map((it, l) => ({
             clave: `${clave}-${l}`,
             nombre: ingredientes[l].nombre,
@@ -180,7 +191,7 @@ export function leerPlantillaDeComidas(p: Pick<PlantillaNutricional, 'name' | 'd
           })),
           grupos: gruposDe(ingredientes, composiciones),
           total: totalDe(ingredientes, composiciones),
-          receta: null,
+          receta,
         };
       });
       return leerComida(`d${i}-c${j}`, nombreDeLaComida(m, j), m.prescriptionMode === 'EXCHANGE_PORTIONS', opciones);
@@ -201,14 +212,15 @@ export function leerPlanDeComidas(plan: Pick<VersionDePlan, 'dayTypes'>, estimac
     const comidas = d.meals.map((m, j) => {
       const opciones = m.options.map((o, k): OpcionLeida => {
         const clave = `d${i}-c${j}-o${k}`;
+        const receta = recetaLeida(o.recipe);
         const ingredientes = o.items.map((it): Ingrediente => ({ clave: it.itemId, nombre: it.name, cantidad: it.quantity, grupo: estimados.get(it.itemId)?.foodGroup ?? null }));
         return {
           clave,
-          nombre: nombreDeLaOpcion(o.label, k),
+          nombre: nombreDeLaOpcion(o.label, k, receta),
           alimentos: o.items.map((it, l) => ({ clave: `${clave}-${l}`, nombre: it.name, ...loIndicado(it), nota: it.note?.trim() || null, grupo: ingredientes[l].grupo, aviso: estimados.get(it.itemId)?.retired ? 'retirado' : null })),
           grupos: gruposDe(ingredientes, composiciones),
           total: totalDe(ingredientes, composiciones),
-          receta: o.recipe ? { recipeId: o.recipe.recipeId, origin: o.recipe.origin } : null,
+          receta,
         };
       });
       return leerComida(`d${i}-c${j}`, nombreDeLaComida(m, j), m.prescriptionMode === 'EXCHANGE_PORTIONS', opciones);
@@ -218,8 +230,13 @@ export function leerPlanDeComidas(plan: Pick<VersionDePlan, 'dayTypes'>, estimac
   return { nombre: '', descripcion: null, dias };
 }
 
-/** «Opción 2» cuando no le pusiste nombre. */
-const nombreDeLaOpcion = (label: string, k: number): string => label.trim() || `Opción ${k + 1}`;
+const recetaLeida = (r: { readonly recipeId: string; readonly origin: RecetaLeida['origin']; readonly name: string } | null | undefined): RecetaLeida | null => (r ? { recipeId: r.recipeId, origin: r.origin, nombre: r.name } : null);
+
+/** Sin un nombre tuyo («Opción 2» lo pone BE), el de su receta: dice qué se come. */
+function nombreDeLaOpcion(label: string, k: number, receta: RecetaLeida | null): string {
+  const tuyo = label.trim();
+  return receta && (!tuyo || /^opción \d+$/i.test(tuyo)) ? receta.nombre : tuyo || `Opción ${k + 1}`;
+}
 
 type Indicado = Parameters<typeof indicadoDelItem>[0] & { readonly householdMeasure?: Parameters<typeof medidaElegidaEnPalabras>[0] | null | undefined };
 /** La medida casera, si se escribió con una: es como lo va a servir. Los gramos van al lado, entre paréntesis. */
@@ -234,6 +251,11 @@ function loIndicado(it: Indicado): Pick<AlimentoLeido, 'cantidad' | 'preparacion
 /** Los alimentos de una plantilla, cada uno una vez: con ellos se pide su composición. */
 export const alimentosDe = (p: Pick<PlantillaNutricional, 'structure'>): string[] => [...new Set(p.structure.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => o.items.map((it) => it.catalogItemId)))))];
 
+/** Las recetas que citan esos días, cada una una vez: con ellas se piden sus fotos. */
+export const recetasDeLosDias = (dias: readonly DiaLeido[]): RecetaLeida[] => [
+  ...new Map(dias.flatMap((d) => d.comidas.flatMap((c) => c.opciones.flatMap((o) => (o.receta ? [[o.receta.recipeId, o.receta] as const] : []))))).values(),
+];
+
 /** El día con el que se presenta: el primero que tiene comidas. */
 export const diaDeLaTapa = (c: ComidasLeidas): DiaLeido | null => c.dias.find((d) => d.comidas.length > 0) ?? c.dias[0] ?? null;
 
@@ -241,7 +263,8 @@ export const diaDeLaTapa = (c: ComidasLeidas): DiaLeido | null => c.dias.find((d
 
 /**
  * Por qué un día no tiene total. Sin ninguna cantidad es lo esperable de una plantilla guardada así (cada persona tiene las
- * suyas) y no es una falla; con alguna, se nombra qué falta.
+ * suyas) y no es una falla; con alguna, se nombra qué falta. Una receta va siempre con su porción: que sume no dice que las
+ * demás opciones deberían.
  */
 export type PorQueNoSuma = { readonly tipo: 'leyendo' } | { readonly tipo: 'sin-cantidades' } | { readonly tipo: 'falta'; readonly rango: Extract<Rango, { tipo: 'sin-dato' }> };
 export function porQueNoSuma(dia: DiaLeido, n: Nutriente = 'energyKcal'): PorQueNoSuma | null {
@@ -249,7 +272,7 @@ export function porQueNoSuma(dia: DiaLeido, n: Nutriente = 'energyKcal'): PorQue
   if (rango.tipo === 'rango') return null;
   if (rango.faltan.some((f) => f.motivo === 'LEYENDO')) return { tipo: 'leyendo' };
   const alimentos = dia.comidas.flatMap((c) => c.opciones.flatMap((o) => o.total[n].faltan.map((f) => f.motivo)));
-  const conAlgunTotal = dia.comidas.some((c) => c.opciones.some((o) => o.total[n].exacto !== null));
+  const conAlgunTotal = dia.comidas.some((c) => c.opciones.some((o) => o.receta === null && o.total[n].exacto !== null));
   if (!conAlgunTotal && alimentos.length > 0 && alimentos.every((m) => m === 'SIN_CANTIDAD')) return { tipo: 'sin-cantidades' };
   return { tipo: 'falta', rango };
 }

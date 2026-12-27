@@ -1,0 +1,1167 @@
+/*
+ * Entrenamiento de una persona: lo que hizo, sobre el cuerpo y sobre el almanaque, sus registros, un día y un ejercicio. Las mismas
+ * reglas que `nuevo.css`: todo en rem y ningún color escrito acá. Los rótulos del cuerpo son los de la lámina de las plantillas.
+ */
+.be-entreno-frase {
+  margin-bottom: 0.75rem;
+}
+
+/* ─── Qué muestra el cuerpo ─────────────────────────────────────────────────────────────────── */
+
+.be-entreno-que {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  min-height: 3.25rem;
+}
+
+.be-entreno-recorrido {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.be-entreno-recorrido > .be-boton {
+  min-width: 7.5rem;
+}
+
+.be-entreno-recorrido > time {
+  flex: none;
+  min-width: 5.75rem;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.25rem var(--be-eje);
+  text-align: end;
+}
+
+/* La línea del año: lo recorrido, lleno; debajo, una marca por sesión, a la altura del centro del botón que se arrastra. */
+.be-entreno-recorrido__linea {
+  --boton: 1.25rem;
+
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 6rem;
+  height: 2.5rem;
+}
+
+.be-entreno-recorrido__linea > svg {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--boton) / 2);
+  width: calc(100% - var(--boton));
+  height: 0.5rem;
+}
+
+.be-entreno-recorrido__linea path {
+  stroke: var(--be-calor-2);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-entreno-recorrido__linea > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.be-entreno-recorrido__linea > input::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--boton-fondo) calc(var(--va) * 100%), var(--be-linea-fuerte) calc(var(--va) * 100%));
+}
+
+.be-entreno-recorrido__linea > input::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--boton-fondo) calc(var(--va) * 100%), var(--be-linea-fuerte) calc(var(--va) * 100%));
+}
+
+.be-entreno-recorrido__linea > input::-webkit-slider-thumb {
+  width: var(--boton);
+  height: var(--boton);
+  margin-top: -0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--be-tinta);
+  appearance: none;
+}
+
+.be-entreno-recorrido__linea > input::-moz-range-thumb {
+  width: var(--boton);
+  height: var(--boton);
+  border: 0;
+  border-radius: 999px;
+  background: var(--be-tinta);
+}
+
+.be-entreno-recorrido__linea > input:focus-visible {
+  border-radius: 999px;
+  outline: 3px solid var(--foco);
+  outline-offset: 0;
+}
+
+.be-entreno-dias {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.125rem;
+  overflow-x: auto;
+  border: 0;
+  mask-image: linear-gradient(to right, black calc(100% - 3rem), transparent);
+  scrollbar-width: none;
+}
+
+.be-entreno-dias > label {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  justify-items: center;
+  min-width: 4.5rem;
+  height: 3rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: var(--be-radio-control);
+  cursor: pointer;
+  transition: background-color var(--be-rapido), border-color var(--be-rapido);
+}
+
+.be-entreno-dias > label:last-of-type {
+  margin-inline-end: 3rem;
+}
+
+.be-entreno-dias > label:hover {
+  border-color: var(--be-linea-fuerte);
+  background: var(--be-velo);
+}
+
+.be-entreno-dias > label:has(:checked) {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-entreno-dias > label:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: -1px;
+}
+
+.be-entreno-dias input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.be-entreno-dias b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.be-entreno-dias small {
+  max-width: 8rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── La carga de cada ejercicio ────────────────────────────────────────────────────────────── */
+
+.be-entreno-cuanto {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Con poco lugar cede la línea, y no el número. */
+.be-entreno-cuanto > span {
+  white-space: nowrap;
+}
+
+.be-entreno-cuanto > .be-entreno-escalones {
+  flex: 0 1 4.5rem;
+  min-width: 1.5rem;
+}
+
+/* Todos los del año a la vez, en la ventana de una compu chica: el músculo con sus series en un renglón, y las fotos más juntas. */
+.be-entreno-del-anio .be-rotulo__musculo {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.be-entreno-del-anio .be-rotulo__ejercicio {
+  margin-top: 0.625rem;
+}
+
+.be-entreno-del-anio .be-foto {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.be-entreno-escalones {
+  flex: none;
+  width: 4.5rem;
+  height: 0.875rem;
+  overflow: visible;
+}
+
+.be-entreno-escalones > path {
+  fill: none;
+  stroke: var(--be-entrenamiento);
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.be-entreno-escalones > .be-entreno-escalones__todo {
+  stroke: var(--be-linea-fuerte);
+}
+
+.be-entreno-escalones > circle {
+  fill: var(--texto);
+}
+
+/* ─── Las partes de abajo ───────────────────────────────────────────────────────────────────── */
+
+.be-entreno-parte {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-entreno-parte > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.be-entreno-parte h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+/* ─── El almanaque ──────────────────────────────────────────────────────────────────────────── */
+
+.be-entreno-almanaque__mover {
+  display: inline-flex;
+  align-self: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.be-entreno-almanaque {
+  min-height: calc(1.25rem + var(--casilla) * 7);
+}
+
+.be-entreno-almanaque__grilla {
+  display: grid;
+  grid-template-columns: 1.75rem repeat(var(--semanas), var(--casilla));
+  grid-template-rows: 1.25rem repeat(7, var(--casilla));
+}
+
+.be-entreno-almanaque__grilla > :is(i, button) {
+  grid-area: var(--fila) / var(--columna);
+  margin: 0.09375rem;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 0.25rem;
+  background: none;
+  font: 600 0.75rem/1 var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-entreno-almanaque__grilla > button {
+  position: relative;
+  color: var(--fondo);
+  cursor: pointer;
+}
+
+.be-entreno-almanaque__grilla > [data-que='hecha'],
+.be-entreno-almanaque__leyenda > i {
+  border-color: transparent;
+  background: var(--be-entrenamiento);
+}
+
+.be-entreno-almanaque__grilla > [data-que='no-pudo'],
+.be-entreno-almanaque__grilla > [data-que='no-se-sabe'],
+.be-entreno-almanaque__leyenda > i[data-que='no-pudo'] {
+  border: 1.5px dashed var(--be-entrenamiento);
+  background: none;
+  color: var(--texto);
+}
+
+.be-entreno-almanaque__grilla > [data-hoy] {
+  outline: 1.5px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.be-entreno-almanaque__grilla > button[data-mirado] {
+  z-index: 1;
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.be-entreno-almanaque__grilla > button:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.be-entreno-almanaque__dia,
+.be-entreno-almanaque__mes {
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-entreno-almanaque__dia {
+  grid-area: var(--fila) / 1;
+  align-self: center;
+}
+
+.be-entreno-almanaque__mes {
+  grid-area: 1 / var(--columna);
+  white-space: nowrap;
+}
+
+.be-entreno-almanaque__pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  min-height: 1.375rem;
+  margin: 0.75rem 0 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-entreno-almanaque__pie b {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.be-entreno-almanaque__leyenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.be-entreno-almanaque__leyenda > i {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0.25rem;
+}
+
+.be-entreno-almanaque__leyenda > i[data-que='no-pudo'] {
+  margin-inline-start: 0.625rem;
+}
+
+/* ─── Cada ejercicio ────────────────────────────────────────────────────────────────────────── */
+
+.be-entreno-ejercicios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));
+  gap: 0 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-ejercicios > li {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-entreno-ejercicios button {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto 4.5rem;
+  align-items: center;
+  gap: 0 0.875rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-entreno-ejercicios button:hover {
+  background: var(--be-velo);
+}
+
+.be-entreno-ejercicios .be-foto {
+  grid-row: 1 / span 2;
+}
+
+.be-entreno-ejercicios strong {
+  align-self: end;
+  font-weight: 600;
+}
+
+.be-entreno-ejercicios small {
+  grid-area: 2 / 2;
+  align-self: start;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-ejercicios :is(.be-lo-que-se-hace, .be-entreno-escalones) {
+  grid-row: 1 / span 2;
+}
+
+/* Lo que escribió, en el lugar del número y de su línea. */
+.be-entreno-ejercicios .be-entreno-ejercicios__frase {
+  grid-column: 3 / -1;
+  max-width: 14rem;
+  text-align: end;
+  text-wrap: balance;
+}
+
+/* ─── Mientras llega ────────────────────────────────────────────────────────────────────────── */
+
+.be-entreno-que-viene {
+  display: grid;
+  gap: 1rem;
+}
+
+.be-entreno-que-viene > .be-espera {
+  width: min(44rem, 80%);
+  height: 1.75rem;
+}
+
+.be-entreno-que-viene > .be-espera:nth-of-type(2) {
+  width: 100%;
+  height: 2.5rem;
+}
+
+.be-entreno-que-viene > .be-espera:nth-of-type(3) {
+  width: 100%;
+  height: 24rem;
+  border-radius: var(--be-radio);
+}
+
+@media (max-width: 60em) {
+  .be-entreno-que {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-entreno-recorrido {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .be-entreno-recorrido__linea {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .be-entreno-recorrido > time {
+    margin-inline-start: auto;
+  }
+
+  .be-entreno-ejercicios button {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    column-gap: 0.625rem;
+    padding-inline: 0;
+  }
+
+  .be-entreno-ejercicios :is(.be-lo-que-se-hace, .be-entreno-escalones) {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .be-entreno-ejercicios .be-lo-que-se-hace {
+    grid-row: 1;
+  }
+
+  .be-entreno-ejercicios .be-entreno-escalones {
+    grid-row: 2;
+    width: 3.5rem;
+  }
+
+  .be-entreno-ejercicios .be-entreno-ejercicios__frase {
+    grid-area: 3 / 2 / auto / -1;
+    justify-self: start;
+    max-width: none;
+    text-align: start;
+  }
+}
+
+/* ─── Los registros ─────────────────────────────────────────────────────────────────────────── */
+
+.be-entreno-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.be-entreno-puestos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.be-entreno-puestos > .be-nota {
+  margin: 0 0 0 0.5rem;
+}
+
+.be-entreno-puestos > .be-pastilla > svg {
+  margin-inline: 0.375rem -0.1875rem;
+  color: var(--tenue);
+}
+
+.be .be-entreno-sesiones {
+  display: grid;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-sesiones > li {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-entreno-sesiones button {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem 1.25rem;
+  width: 100%;
+  padding: 0.875rem 0.5rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-entreno-sesiones button:hover {
+  background: var(--be-velo);
+}
+
+.be-entreno-sesiones small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-sesiones__dia {
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.be-entreno-sesiones__dia > strong {
+  font-weight: 600;
+}
+
+/* Lo que escribió se lee entero en el día: acá, dos renglones. */
+.be-entreno-sesiones .be-entreno-sesiones__nota {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--texto);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.be-entreno-sesiones__que {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.be-entreno-sesiones__que > span {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.be-entreno-sesiones .be-foto {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.be-entreno-sesiones b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.be-entreno-sesiones__que small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Lo que le tocaba y no hizo. */
+.be-entreno-sesiones > li:not([data-hecha]) .be-foto,
+.be-entreno-sesiones [data-falta] > .be-foto,
+.be-entreno-dia__ejercicios > li:not([data-hecha]) .be-foto {
+  outline: 1px dashed var(--be-linea-fuerte);
+  outline-offset: -1px;
+  background: none;
+}
+
+.be-entreno-sesiones > li:not([data-hecha]) .be-foto > img,
+.be-entreno-sesiones [data-falta] > .be-foto > img,
+.be-entreno-dia__ejercicios > li:not([data-hecha]) .be-foto > img {
+  opacity: 0.45;
+}
+
+.be-entreno-sesiones > li:not([data-hecha]) b,
+.be-entreno-sesiones [data-falta] b {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-entreno-sesiones__mas {
+  margin-top: 1rem;
+}
+
+.be-entreno-sesiones__espera {
+  display: block;
+  height: 20rem;
+  margin-top: 1rem;
+  border-radius: var(--be-radio);
+}
+
+.be-entreno-filtros {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.be-entreno-filtros > section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.be-entreno-filtros h3 {
+  margin: 0;
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.be-entreno-filtros .be-nota {
+  margin: 0;
+}
+
+.be-entreno-filtros__fechas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+/* ─── Un día abierto ────────────────────────────────────────────────────────────────────────── */
+
+.be-entreno-dia,
+.be-entreno-dia__sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-entreno-dia__sesion + .be-entreno-dia__sesion {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-entreno-dia__sesion > header > h3 {
+  margin: 0;
+  font: 500 1.125rem/1.5rem var(--be-titulo);
+}
+
+.be-entreno-dia :is(p, blockquote, dl) {
+  margin: 0;
+}
+
+.be-entreno-dia blockquote {
+  overflow-wrap: anywhere;
+}
+
+.be-entreno-dia blockquote > small,
+.be-entreno-dia__correcciones small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.be .be-entreno-dia__ejercicios {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-dia__ejercicios > li {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-entreno-dia__ejercicios > li > button {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-entreno-dia__ejercicios > li > button:hover {
+  background: var(--be-velo);
+}
+
+.be-entreno-dia__ejercicios .be-foto {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.be-entreno-dia__ejercicios > li > button strong {
+  font-weight: 600;
+}
+
+.be-entreno-dia__ejercicios > li > button small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-dia__ejercicios > li > div {
+  display: grid;
+  gap: 0.25rem;
+  padding-inline-start: 4.125rem;
+}
+
+.be .be-entreno-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-series > li {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--be-velo);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+}
+
+.be-entreno-series > [data-aproximacion] {
+  border-color: var(--borde);
+  background: none;
+}
+
+/* Quedó fuera de lo indicado: lo dice el renglón de abajo; acá, cuál. */
+.be-entreno-series > [data-distinta] {
+  border-color: var(--be-linea-fuerte);
+}
+
+.be-entreno-series small {
+  margin-inline-start: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-entreno-dia__cuerpo {
+  justify-self: start;
+}
+
+.be-entreno-dia__mas > div {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.be-entreno-dia__mas > [hidden] {
+  display: none;
+}
+
+.be .be-entreno-dia__correcciones {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 47.5em) {
+  .be-entreno-sesiones button {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  .be-entreno-sesiones__que {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.625rem 0.75rem;
+  }
+
+  .be-entreno-sesiones__que > span {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+
+  .be-entreno-sesiones .be-entreno-fuera__icono,
+  .be-entreno-sesiones .be-foto {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .be-entreno-dia__ejercicios > li > div {
+    padding-inline-start: 0;
+  }
+}
+
+/* ─── Lo que hizo fuera del plan ────────────────────────────────────────────────────────────── */
+
+.be-entreno-fuera__icono {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+  color: var(--tenue);
+}
+
+.be .be-entreno-fuera {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-fuera > li {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.be-entreno-fuera strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-entreno-fuera small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-fuera p {
+  margin-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+/* ─── Un ejercicio abierto ──────────────────────────────────────────────────────────────────── */
+
+.be-entreno-ejercicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.be-entreno-ejercicio .be-parte {
+  margin-top: 0.5rem;
+}
+
+.be-entreno-ejercicio :is(p, blockquote, dl, dd),
+.be-fuerza :is(p, h4) {
+  margin: 0;
+}
+
+.be-entreno-ejercicio__arriba {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.be-entreno-ejercicio__arriba > .be-foto {
+  width: 9rem;
+  height: 8rem;
+  border-radius: 1rem;
+}
+
+.be-entreno-ejercicio__arriba > .be-foto > img {
+  object-fit: contain;
+}
+
+.be-entreno-ejercicio__arriba > .be-foto[data-recortada] > img {
+  padding: 0.5rem;
+}
+
+.be-entreno-ejercicio__arriba > dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+.be-entreno-ejercicio__arriba :is(dt, dd, small) {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-ejercicio__arriba small {
+  display: block;
+}
+
+.be-entreno-ejercicio__arriba dt + dd {
+  margin: 0.125rem 0;
+  color: var(--texto);
+  font: 500 1.375rem/1.75rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+/* En el pie, arriba de los botones: el aviso de la página queda tapado por el cajón. */
+.be .be-entreno-ejercicio__dice {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: end;
+}
+
+.be-entreno-ejercicio .be-abierto__novedad:empty,
+.be-entreno-ejercicio__dice:empty {
+  position: absolute;
+}
+
+.be-entreno-anio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-entreno-anio__dibujo {
+  height: 12rem;
+}
+
+/* Dos renglones siempre: al recorrerlo, lo de abajo no salta. */
+.be-entreno-anio__dice {
+  min-height: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be .be-entreno-cargas,
+.be .be-entreno-veces,
+.be .be-fuerza__observadas,
+.be .be-fuerza__fuera {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-cargas > li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-entreno-cargas > li > svg {
+  color: var(--tenue);
+}
+
+.be-entreno-cargas :is(strong, b) {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25rem;
+}
+
+.be-entreno-cargas b {
+  font-weight: 500;
+}
+
+.be-entreno-cargas small,
+.be-fuerza small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-veces > li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.375rem 0.875rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-entreno-veces > li > div {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.be-entreno-veces .be-entreno-series {
+  margin-top: 0;
+}
+
+/* ─── La fuerza estimada ────────────────────────────────────────────────────────────────────── */
+
+.be-fuerza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-fuerza h4 {
+  margin-bottom: 0.25rem;
+  font: 600 0.9375rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-fuerza__valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.be-fuerza__valor > strong {
+  font: 500 1.75rem/2.25rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+.be-fuerza__valor > span {
+  flex: 1 1 14rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-fuerza__valor small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-fuerza__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-fuerza__observadas > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be .be-fuerza__fuera {
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-fuerza__espera {
+  display: block;
+  height: 5rem;
+  border-radius: 0.75rem;
+}
+
+.be-fuerza__vivo {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--be-velo);
+}
+
+.be-fuerza__vivo > p {
+  margin: 0;
+}
+
+@media (max-width: 47.5em) {
+  .be-entreno-ejercicio__arriba {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.875rem;
+  }
+
+  .be-entreno-ejercicio__arriba > .be-foto {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  /* Marcado se ve igual por su fondo: con la tilde, los dos botones no entran en un renglón. */
+  .be-entreno-ejercicio__dice + .be-boton > svg {
+    display: none;
+  }
+
+  .be-entreno-cargas > li {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .be-entreno-cargas > li > span:first-child {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .be-entreno-veces > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-entreno-veces > li > .be-boton {
+    justify-self: start;
+  }
+}

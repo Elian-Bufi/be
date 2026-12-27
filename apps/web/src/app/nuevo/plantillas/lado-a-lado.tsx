@@ -155,6 +155,25 @@ const SIN_PERSONAS: readonly { readonly id: string; readonly nombre: string }[] 
 
 // ─── Las dos ──────────────────────────────────────────────────────────────────────────────────
 
+interface UnaLectura {
+  readonly nombre: string;
+  readonly leida: PlantillaLeida;
+  /** Con qué fase se empieza. */
+  readonly primera: SemanaLeida | null;
+}
+/** Dos que ya están leídas: dos versiones del plan de alguien. De cada una se elige la fase. */
+export function DosLecturas({ token, sesionPerdida, a, b }: { token: string; sesionPerdida: SesionPerdida; a: UnaLectura; b: UnaLectura }) {
+  const [faseA, setFaseA] = useState<string | null>(null);
+  const [faseB, setFaseB] = useState<string | null>(null);
+  const ladoA = useMemo(() => elLado(a, faseA, setFaseA), [a, faseA]);
+  const ladoB = useMemo(() => elLado(b, faseB, setFaseB), [b, faseB]);
+  return <LasDos token={token} sesionPerdida={sesionPerdida} a={ladoA} b={ladoB} haceFalta />;
+}
+function elLado({ nombre, leida, primera }: UnaLectura, fase: string | null, elegirSemana: (clave: string) => void): UnLado {
+  const semana = leida.semanas.find((s) => s.clave === fase) ?? primera;
+  return !semana || semana.sesiones.length === 0 ? { tipo: 'sin-nada', nombre, texto: `${nombre}: no tiene sesiones.` } : { tipo: 'lista', nombre, leida, semana, elegirSemana };
+}
+
 function LasDos({ token, sesionPerdida, a, b, haceFalta }: { token: string; sesionPerdida: SesionPerdida; a: UnLado; b: UnLado; haceFalta: boolean }) {
   const ids = useMemo(() => ejerciciosDe([a, b].flatMap((l) => (l.tipo === 'lista' ? [l.leida] : []))), [a, b]);
   const ejercicios = useLosEjercicios(token, ids, sesionPerdida);
