@@ -700,6 +700,8 @@ describe('General: los hechos', () => {
   it('la frase cuenta hechos con su base', () => {
     assert.equal(dicha({ comidas: { desde: n, con: 5, de: 10 }, sesiones: { desde: n, hechas: 3 }, pendientes: [pendiente('vencida', 'entrenamiento', 4)] }), 'Desde la revisión del 14 de diciembre registró comidas 5 de 10 días e hizo 3 sesiones. La de Entrenamiento venció hace 4 días.');
     assert.equal(dicha({ comidas: { desde: n, con: 0, de: 10 }, sesiones: { desde: n, hechas: 0 }, pendientes: [pendiente('sin-aplicar', 'nutricion'), pendiente('sin-aplicar', 'entrenamiento')] }), 'Desde la revisión del 14 de diciembre no hay comidas ni sesiones registradas. Falta aplicar las dos revisiones.');
+    assert.equal(dicha({ comidas: { desde: n, con: 0, de: 10, hoy: true }, sesiones: { desde: n, hechas: 1 } }), 'Desde la revisión del 14 de diciembre registró comidas solo hoy e hizo 1 sesión.');
+    assert.equal(dicha({ comidas: { desde: n, con: 5, de: 10, hoy: true }, sesiones: { desde: n, hechas: 0 } }), 'Desde la revisión del 14 de diciembre registró comidas 5 de 10 días y hoy, y no hay sesiones registradas.');
     assert.equal(dicha({ comidas: { desde: n, con: 1, de: 10 }, pendientes: [pendiente('sin-aplicar', 'nutricion')] }), 'Desde la revisión del 14 de diciembre registró comidas 1 de 10 días. Falta aplicar la de Nutrición.');
     assert.equal(dicha({ comidas: { desde: n, con: 10, de: 10 }, sesiones: { desde: n, hechas: 0 } }), 'Desde la revisión del 14 de diciembre registró comidas los 10 días y no hay sesiones registradas.');
     assert.equal(dicha({ sesiones: { desde: desdeCuando('entrenamiento', HOY, [], null), hechas: 1 }, proxima: { area: 'entrenamiento', dia: '2027-01-08' } }), 'En las últimas cuatro semanas hizo 1 sesión. La próxima revisión, de Entrenamiento, es el 8 de enero de 2027.');
@@ -739,6 +741,9 @@ describe('General: los hechos', () => {
   });
   it('dos revisiones de un área el mismo día van juntas, y se abre la última', () => {
     const una = (n) => entrada('NUTRITION_REVIEW_RECORDED', '2026-12-14', { title: `${n}`, source: { type: 'x', id: `r${n}` }, details: [{ label: 'Resultado', value: 'Ajustar' }] });
+    // Completar las cantidades o corregir una sesión no la saca de lo último; anularla, sí.
+    const dichas = (state) => loUltimo(UN_ID, [entrada('MEAL_RECORDED', '2026-12-12', { title: 'Comida registrada · Cena', state })], 5).length;
+    assert.deepEqual(['RECTIFIED', 'CORRECTED', 'ANNULLED'].map(dichas), [1, 1, 0]);
     const cosas = loUltimo(UN_ID, [una(2), entrada('TRAINING_REVIEW_RECORDED', '2026-12-14'), una(1)], 5);
     assert.deepEqual(cosas.map((c) => [c.que, c.detalle]), [
       ['2 revisiones de Nutrición', 'La última: ajustar'],

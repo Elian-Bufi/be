@@ -26,7 +26,7 @@ export function revisionesDe(entradas: readonly EntradaDeLineaDeTiempo[]): Revis
   const vistas = new Set<string>();
   return entradas.flatMap((e) => {
     const area = REVISION[e.eventType];
-    if (!area || e.state !== 'EFFECTIVE' || vistas.has(`${area}|${e.occurredDate}`)) return [];
+    if (!area || e.state === 'ANNULLED' || vistas.has(`${area}|${e.occurredDate}`)) return [];
     vistas.add(`${area}|${e.occurredDate}`);
     return [{ id: e.source.id, area, dia: e.occurredDate }];
   });
@@ -96,7 +96,7 @@ type Cuando = ReturnType<typeof desdeCuando>;
 export interface ParaLaFrase {
   readonly hoy: string;
   /** Los días con comidas registradas, de los que pasaron desde ese día. */
-  readonly comidas: { readonly desde: Cuando; readonly con: number; readonly de: number } | null;
+  readonly comidas: { readonly desde: Cuando; readonly con: number; readonly de: number; /** Hoy ya anotó alguna: el día no terminó y no entra en la cuenta, pero se dice. */ readonly hoy?: boolean } | null;
   readonly sesiones: { readonly desde: Cuando; readonly hechas: number } | null;
   /** Su última toma. */
   readonly toma: string | null;
@@ -107,7 +107,12 @@ export interface ParaLaFrase {
 const enDias = (n: number): string => (n === 1 ? '1 día' : `${numero(n)} días`);
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const elPrincipio = (c: Cuando, hoy: string): string => (c.como === 'semanas' ? 'En las últimas cuatro semanas' : c.como === 'empezo' ? `Desde que empezó su plan, el ${diaLargo(c.dia, hoy)},` : `Desde la revisión del ${diaLargo(c.dia, hoy)}`);
-const lasComidas = (c: NonNullable<ParaLaFrase['comidas']>): Trozo[] => (c.con === 0 ? [fuerte('no hay comidas registradas')] : [{ texto: 'registró comidas ' }, fuerte(c.con === c.de ? (c.de === 1 ? 'ese día' : `los ${enDias(c.de)}`) : `${numero(c.con)} de ${enDias(c.de)}`)]);
+const lasComidas = (c: NonNullable<ParaLaFrase['comidas']>): Trozo[] => 
+  c.con === 0
+    ? c.hoy
+      ? [{ texto: 'registró comidas ' }, fuerte('solo hoy')]
+      : [fuerte('no hay comidas registradas')]
+    : [{ texto: 'registró comidas ' }, fuerte(`${c.con === c.de ? (c.de === 1 ? 'ese día' : `los ${enDias(c.de)}`) : `${numero(c.con)} de ${enDias(c.de)}`}${c.hoy ? ' y hoy' : ''}`)];
 const lasSesiones = (s: NonNullable<ParaLaFrase['sesiones']>): Trozo[] => (s.hechas === 0 ? [fuerte('no hay sesiones registradas')] : [{ texto: 'hizo ' }, fuerte(s.hechas === 1 ? '1 sesión' : `${numero(s.hechas)} sesiones`)]);
 
 /** Lo que registró desde la última revisión y qué pasa con la próxima. En trozos: lo que importa va más fuerte. */
@@ -117,9 +122,9 @@ export function laFrase({ hoy, comidas, sesiones, toma, pendientes, proxima }: P
   const juntas = c && sesiones && c.desde.desde === sesiones.desde.desde;
   if (juntas) {
     que.push({ texto: `${elPrincipio(c.desde, hoy)} ` });
-    if (c.con === 0 && sesiones.hechas === 0) que.push(fuerte('no hay comidas ni sesiones registradas'));
-    else if (c.con === 0) que.push(...lasSesiones(sesiones), { texto: ' y ' }, ...lasComidas(c));
-    else que.push(...lasComidas(c), { texto: sesiones.hechas === 0 ? ' y ' : ' e ' }, ...lasSesiones(sesiones));
+    if (c.con === 0 && !c.hoy && sesiones.hechas === 0) que.push(fuerte('no hay comidas ni sesiones registradas'));
+    else if (c.con === 0 && !c.hoy) que.push(...lasSesiones(sesiones), { texto: ' y ' }, ...lasComidas(c));
+    else que.push(...lasComidas(c), { texto: `${c.con > 0 && c.hoy ? ',' : ''}${sesiones.hechas === 0 ? ' y ' : ' e '}` }, ...lasSesiones(sesiones));
     que.push({ texto: '.' });
   } else {
     if (c) que.push({ texto: `${elPrincipio(c.desde, hoy)} ` }, ...lasComidas(c), { texto: '.' });
@@ -275,7 +280,8 @@ export function loUltimo(id: string, entradas: readonly EntradaDeLineaDeTiempo[]
   const comidas = new Map<string, { lugar: number; nombres: string[] }>();
   const revisiones = new Map<string, { lugar: number; cuantas: number }>();
   for (const e of entradas) {
-    if (e.state !== 'EFFECTIVE') continue;
+    // Lo corregido o completado después sigue contando: solo no va lo anulado.
+    if (e.state === 'ANNULLED') continue;
     const area = DE_CADA_DOMINIO[e.domain] ?? 'nutricion';
     if (e.eventType === 'MEAL_RECORDED') {
       const suyas = comidas.get(e.occurredDate) ?? { lugar: cosas.length, nombres: [] };

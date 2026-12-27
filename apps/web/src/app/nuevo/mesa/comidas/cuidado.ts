@@ -2,11 +2,11 @@
  * Qué lleva un plato de lo que la persona contestó que no puede o no quiere comer, sin React (`test/nuevo-mesa-comidas-cuidado.test.mjs`).
  * - **Las alergias y las intolerancias, con la regla de BE** (`lo-que-la-persona-evita.ts`, DL-259), la misma del editor anterior: mira
  *   el nombre de cada alimento y no la etiqueta. Que no haya aviso no es una aprobación.
- * - **Lo que no come, por su nombre:** «pollo» marca «Pechuga de pollo». Lo que tiene otro nombre no lo encuentra: la franja de arriba
- *   lo dice siempre entero.
+ * - **Lo que no come, con la regla de cada opción del formulario** (`lo-que-no-come.ts`): «Pescado» marca la merluza. Lo escrito a mano,
+ *   por su nombre; la franja de arriba lo dice siempre entero.
  * - Es un hecho. Qué hacer con él lo decide el profesional: nada de esto impide activar.
  */
-import { avisosDelAlimento, COPY_LO_QUE_EVITA, enumerarZonas, loQueEvitaSegunElFormulario, normalizarTexto, type AvisoDelAlimento, type FormularioEnElContexto, type GrupoDeAlimento, type LoQueEvita } from '@be/domain';
+import { avisosDelAlimento, COPY_LO_QUE_EVITA, enumerarZonas, esDeLoQueNoCome, loQueEvitaSegunElFormulario, palabrasDelAlimento, type AvisoDelAlimento, type FormularioEnElContexto, type GrupoDeAlimento, type LoQueEvita } from '@be/domain';
 import type { LoCitado, ProblemaDicho } from './borrador';
 import { nombreDeLaOpcion, nombreDelDia, type Estructura, type Opcion } from './estructura';
 import { nombreDeLaComida } from '../../../pro/advisees/nutrition/rangos';
@@ -38,8 +38,6 @@ export interface Cuidado {
   readonly serio: boolean;
 }
 
-const SUELTAS = new Set(['con', 'sin', 'del', 'los', 'las', 'una', 'por']);
-const palabrasDe = (t: string): string[] => (normalizarTexto(t).match(/[a-zñ]{3,}/g) ?? []).filter((p) => !SUELTAS.has(p)).map((p) => (p.length > 4 && /[^aeiou]es$/.test(p) ? p.slice(0, -2) : p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p));
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const enMinuscula = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -61,12 +59,9 @@ export function queCuidar(alimentos: readonly DeQueEs[], c: LoQueSeCuida): Cuida
   const porEstilo = loQueLleva(alimentos.map((a) => a.group), c.afuera);
   if (porEstilo) dichos.push(conMayuscula(porEstilo));
   // Lo que ya se dijo por su estilo o por su alergia no se repite por su nombre.
-  const sinDecir = alimentos.filter((a) => a.group === null || !c.afuera.includes(a.group)).map((a) => new Set(palabrasDe(a.name)));
-  const yaDicho = new Set(avisos.flatMap((a) => palabrasDe(a.que)));
-  const noCome = c.noCome.filter((n) => {
-    const suyas = palabrasDe(n);
-    return suyas.length > 0 && !suyas.every((p) => yaDicho.has(p)) && sinDecir.some((tiene) => suyas.every((p) => tiene.has(p)));
-  });
+  const sinDecir = alimentos.filter((a) => a.group === null || !c.afuera.includes(a.group));
+  const yaDicho = new Set(avisos.flatMap((a) => palabrasDelAlimento(a.que)));
+  const noCome = c.noCome.filter((n) => !palabrasDelAlimento(n).every((p) => yaDicho.has(p)) && sinDecir.some((a) => esDeLoQueNoCome(n, a)));
   if (noCome.length > 0) dichos.push(`No come ${enumerarZonas(noCome.map(enMinuscula))}`);
   return dichos.length > 0 ? { texto: dichos.join('. '), serio: avisos.some((a) => a.grado === 'TIENE') } : null;
 }
