@@ -29,6 +29,7 @@ import { EnCursoDeOtroDia } from './acciones';
 import { deCuando } from './dia';
 import { HistorialDeEntrenamiento } from './historial';
 import { HoyDeEntrenamiento, useEnCurso } from './hoy';
+import { OtraCosaHoy } from './hice-otra-actividad';
 import type { AlPerderLaSesion } from './lecturas';
 import { PlanDeEntrenamiento } from './plan';
 
@@ -48,6 +49,7 @@ const AYUDAS = {
       { titulo: 'O contala después', texto: 'Con «Ya la hice» la registrás sin cronómetro, en un rato.' },
       { titulo: 'Si hoy no podés', texto: 'Avisalo con «Hoy no puedo». Contar por qué es opcional.' },
       { titulo: 'Si fue otro día', texto: 'Abajo está «Registrar otro día», para los últimos treinta.' },
+      { titulo: 'Si hiciste otra cosa', texto: 'Con «Hice otra actividad» anotás una caminata, un partido o lo que haya sido. Va aparte de tus sesiones.' },
     ],
   },
   PLAN: {
@@ -61,7 +63,7 @@ const AYUDAS = {
   HISTORIAL: {
     titulo: 'Cómo leer tu historial',
     pasos: [
-      { titulo: 'Las semanas', texto: 'Cada bloque es una sesión. Tocá una semana para ver las suyas.' },
+      { titulo: 'Las semanas', texto: 'Cada bloque es una sesión; los que están vacíos por dentro son otras actividades. Tocá una semana para ver las suyas.' },
       { titulo: 'Las sesiones', texto: 'Tocá una para ver lo que registraste o corregirlo.' },
     ],
   },
@@ -136,6 +138,7 @@ function SinPlan({ hoy, token, sesionPerdida, ir, recargar }: { readonly hoy: st
         </Texto>
         <Boton texto={t.accion} alTocar={() => ir({ nombre: 'vinculos' })} style={estilos.suelto} />
       </Aviso>
+      <OtraCosaHoy hoy={hoy} token={token} sesionPerdida={sesionPerdida} />
       {enCurso.confirmado ? (
         <Ejemplo cuando={CUANDO_EN_LA_APP.entrenamiento}>
           <Texto clase="seccion">{sesion.label}</Texto>

@@ -96,6 +96,13 @@ export function useHistorial(token: string, hoy: string, sesionPerdida: AlPerder
   return useLecturaRecordada(token, `entrenamiento-historial:${periodo.periodStart}:${periodo.periodEnd}`, useCallback(() => api.misEjecucionesDeEntrenamiento(token, periodo), [token, periodo]), sesionPerdida);
 }
 
+/** DL-265: lo que hizo fuera del plan en las mismas doce semanas, y quiénes lo ven. `null` si no llegó o no se pudo leer. */
+export function useMisActividades(token: string, hoy: string, sesionPerdida: AlPerderLaSesion) {
+  const { r, cargar } = useLecturaRecordada(token, `entrenamiento-otras:${hoy}`, useCallback(() => api.misOtrasActividades(token), [token]), sesionPerdida);
+  const datos = r?.ok ? r.datos.data : null;
+  return { actividades: datos?.activities ?? null, quienes: datos?.professionals.map((p) => p.displayName) ?? [], llego: r !== null, cargar } as const;
+}
+
 /** Los planes que tuvo la persona, el vigente y los de antes. */
 export const usePlanes = (token: string, identidadId: string, sesionPerdida: AlPerderLaSesion) =>
   useLecturaRecordada(token, `entrenamiento-planes:${identidadId}`, useCallback(() => api.listarPlanesDeEntrenamiento(token, identidadId), [token, identidadId]), sesionPerdida);
