@@ -8,13 +8,16 @@
  * - **Lo indicado de cada serie** (API-SER-01), una lectura por versión que rigió alguna sesión. Una versión activada no cambia: se lee
  *   una vez. Si una no se pudo leer, sus sesiones se ven igual y se dice qué falta: no poder leer no es no tener diferencias.
  * - **Lo que la acompaña:** lo que escribió al terminar (API-TRN-25-LISTA) y cuánto le costó (API-ESF-02).
+ * - **Lo que hizo fuera del plan** (API-ACT-05): aparte de las sesiones, y desde que empezó el vínculo.
  * - **Los tiempos** de una sesión (API-TIE-03) y **la fuerza estimada** de un ejercicio (API-PRJ-01), al abrirlos.
  */
 import {
   DIAS_MAXIMOS_DE_LAS_NOTAS_DE_LAS_SESIONES,
+  DIAS_MAXIMOS_DE_OTRAS_ACTIVIDADES,
   notasPorSesion,
   sumarDias,
   todasLasPaginas,
+  type Actividad,
   type EjecucionDeEntrenamiento,
   type EsfuerzoDeLaSesion,
   type NotaDeLaSesion,
@@ -49,11 +52,13 @@ const sesiones = estanteDeLaApi<LasSesiones>(1);
 const indicado = estanteDeLaApi<LoIndicado>(1);
 const acompana = estanteDeLaApi<LoQueAcompana>(1);
 const tiempos = estanteDeLaApi<TiemposDeSesion>(8);
+const actividades = estanteDeLaApi<readonly Actividad[]>(1);
 alSalirDeLaSesion(() => {
   sesiones.olvidar();
   indicado.olvidar();
   acompana.olvidar();
   tiempos.olvidar();
+  actividades.olvidar();
 });
 
 /** Un año justo de semanas enteras: 52. */
@@ -110,6 +115,16 @@ export function useLoQueAcompana({ token, id, sesionPerdida }: DeQuien, desde: s
     return falla ? ({ tipo: 'falla', motivo: porQueNo(falla) } as const) : ({ tipo: 'lista', valor } as const);
   }, [token, id, sesionPerdida, desde, hasta]);
   return useDelEstante<LoQueAcompana, PorQueNo>(acompana, haceFalta ? `${id}|${desde}|${hasta}` : null, leer, 'de-nuevo');
+}
+
+/** Lo que hizo fuera del plan, de lo más viejo a lo más nuevo. */
+export function useOtrasActividades({ token, id, sesionPerdida }: DeQuien, desde: string, hasta: string) {
+  const leer = useCallback(async () => {
+    const { partes, falla } = await leerEnTramos(periodoDe(desde, hasta), DIAS_MAXIMOS_DE_OTRAS_ACTIVIDADES, (d, h) => api.otrasActividadesDeLaPersona(token, id, { periodStart: d, periodEnd: h }));
+    if (falla && sesionPerdida(falla)) return null;
+    return falla ? ({ tipo: 'falla', motivo: porQueNo(falla) } as const) : ({ tipo: 'lista', valor: partes.flatMap((p) => p.data.activities) } as const);
+  }, [token, id, sesionPerdida, desde, hasta]);
+  return useDelEstante<readonly Actividad[], PorQueNo>(actividades, `${id}|${desde}|${hasta}`, leer, 'de-nuevo');
 }
 
 /** Los tiempos de una sesión, del reloj de la app. */

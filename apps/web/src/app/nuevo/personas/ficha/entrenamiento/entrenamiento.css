@@ -846,6 +846,7 @@
     gap: 0.625rem;
   }
 
+  .be-entreno-sesiones .be-entreno-fuera__icono,
   .be-entreno-sesiones .be-foto {
     width: 2.75rem;
     height: 2.75rem;
@@ -854,6 +855,51 @@
   .be-entreno-dia__ejercicios > li > div {
     padding-inline-start: 0;
   }
+}
+
+/* ─── Lo que hizo fuera del plan ────────────────────────────────────────────────────────────── */
+
+.be-entreno-fuera__icono {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+  color: var(--tenue);
+}
+
+.be .be-entreno-fuera {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-entreno-fuera > li {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.be-entreno-fuera strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-entreno-fuera small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-entreno-fuera p {
+  margin-block: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 /* ─── Un ejercicio abierto ──────────────────────────────────────────────────────────────────── */

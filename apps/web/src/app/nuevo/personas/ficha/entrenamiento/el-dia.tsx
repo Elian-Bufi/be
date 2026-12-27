@@ -4,14 +4,15 @@
  * Un día de entrenamiento, al costado: cada ejercicio con lo que hizo al lado de lo indicado, lo que contó al terminar y cuánto duró.
  * - **«El anterior» y «El siguiente»** son los días con una sesión registrada: los vacíos se saltean.
  * - **Se compara diciendo dónde quedó,** no si está bien; y si lo indicado no se pudo leer, se dice.
+ * - **Lo que hizo fuera del plan** va al final y aparte: no es una sesión.
  * - **Los descansos y el registro original** se abren aparte: son otra lectura de lo mismo.
  */
-import { duracionParaMostrar, identidadDeVersiones, numero, numerosEfectivos, registroVigente, textoDeDescanso, textoDelEsfuerzo, textoDelEsfuerzoDeLaSesion, type EjecucionDeEntrenamiento, type RegistroDeEjecucion, type TiemposDeSesion } from '@be/domain';
+import { duracionParaMostrar, identidadDeVersiones, numero, numerosEfectivos, registroVigente, textoDeDescanso, textoDelEsfuerzo, textoDelEsfuerzoDeLaSesion, type Actividad, type EjecucionDeEntrenamiento, type RegistroDeEjecucion, type TiemposDeSesion } from '@be/domain';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { diaDelAnioEnCurso, fecha, horaEnZona } from '../../../../../lib/formato';
-import { useLoIndicado, useLoQueAcompana, useLosTiempos, type LoQueAcompana } from '../../../datos/entrenamiento';
+import { useLoIndicado, useLoQueAcompana, useLosTiempos, useOtrasActividades, type LoQueAcompana } from '../../../datos/entrenamiento';
 import { useLosEjercicios, type LosEjercicios } from '../../../datos/plantillas';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
@@ -22,12 +23,14 @@ import { laSerie, tituloDelDia, vecinosDe } from '../general/dia';
 import { hrefDeFicha } from '../rutas';
 import { useFicha } from '../usar-ficha';
 import { cuantoDuro, ejerciciosDelDia, enQueSeAparto, lasAclaraciones, type EjercicioDelDia } from './dia';
+import { enPalabras } from './fuera-del-plan';
 import { losCambios, type Cambio, type SesionHecha } from './lectura';
 import { cuantasDeCuantas, enLaLista, type SesionEnLaLista } from './las-sesiones';
 import { LasSeries, tieneSeries } from './series';
 import type { LoHecho } from './usar-lo-hecho';
 
 const NADA: ReadonlyMap<string, null> = new Map();
+const NINGUNA: readonly Actividad[] = [];
 
 export function ElDiaAbierto({ lo, dia, alIr, alAbrirElEjercicio, alCerrar }: { lo: LoHecho; dia: string; alIr: (dia: string) => void; alAbrirElEjercicio: (clave: string) => void; alCerrar: () => void }) {
   const { token, id, sesionPerdida, hoy } = useFicha();
@@ -40,7 +43,10 @@ export function ElDiaAbierto({ lo, dia, alIr, alAbrirElEjercicio, alCerrar }: { 
   const deCadaVersion = indicado.lectura.tipo === 'lista' ? indicado.lectura.valor : NADA;
   const enOrden = useMemo(() => enLaLista({ ejecuciones: lo.ejecuciones.filter((x) => x.date === dia), sesiones: suyas }, deCadaVersion, lo.notacion), [lo, dia, suyas, deCadaVersion]);
   const cambios = useMemo(() => losCambios(lo.sesiones), [lo]);
-  const vecinos = useMemo(() => vecinosDe(lo.porDia.keys(), dia), [lo, dia]);
+  const fuera = useOtrasActividades(quien, lo.desde, lo.hasta);
+  const actividades = fuera.lectura.tipo === 'lista' ? fuera.lectura.valor : NINGUNA;
+  const deEseDia = actividades.filter((a) => a.date === dia);
+  const vecinos = useMemo(() => vecinosDe(new Set([...lo.porDia.keys(), ...actividades.map((a) => a.date)]), dia), [lo, dia, actividades]);
   const sinLoIndicado = indicado.lectura.tipo === 'falla' || (indicado.lectura.tipo === 'lista' && [...deCadaVersion.values()].some((p) => p === null));
   return (
     <div className="be-leer-cajon">
@@ -65,12 +71,14 @@ export function ElDiaAbierto({ lo, dia, alIr, alAbrirElEjercicio, alCerrar }: { 
         }
       >
         <div className="be-entreno-dia">
-          {suyas.length === 0 ? <p className="be-vacio">Este día no registró ninguna sesión. No quiere decir que no haya entrenado.</p> : null}
+          {suyas.length === 0 && deEseDia.length === 0 && fuera.lectura.tipo === 'lista' ? <p className="be-vacio">Este día no registró ninguna sesión. No quiere decir que no haya entrenado.</p> : null}
           {sinLoIndicado ? <Falla texto="No se pudo leer todo lo que estaba indicado: faltan la carga y el esfuerzo, y no se compara." reintentar={() => indicado.releer()} /> : null}
+          {fuera.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(fuera.lectura.motivo, 'lo que hizo fuera del plan')} reintentar={() => fuera.releer()} /> : null}
           {fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos de sus ejercicios')} reintentar={fichas.releer} /> : null}
           {enOrden.map((una) => (
             <UnaSesion key={una.sesion.id} lo={lo} una={una} acompana={acompana.lectura.tipo === 'lista' ? acompana.lectura.valor : null} sinLeerLoQueConto={acompana.lectura.tipo === 'falla' ? () => acompana.releer() : null} fichas={fichas} cambios={cambios} alAbrirElEjercicio={alAbrirElEjercicio} />
           ))}
+          {deEseDia.length > 0 ? <FueraDelPlan suyas={deEseDia} /> : null}
           {suyas.some((s) => s.hecha) ? (
             <Enlace href={hrefDeFicha(id, 'entrenamiento', null, { cuerpo: dia })} className="be-boton be-boton--secundario be-entreno-dia__cuerpo">
               Verlo sobre el cuerpo
@@ -79,6 +87,33 @@ export function ElDiaAbierto({ lo, dia, alIr, alAbrirElEjercicio, alCerrar }: { 
         </div>
       </Ventana>
     </div>
+  );
+}
+
+function FueraDelPlan({ suyas }: { suyas: readonly Actividad[] }) {
+  return (
+    <section className="be-entreno-dia__sesion">
+      <header>
+        <h3>Fuera del plan</h3>
+        <p className="be-nota">No suma a sus sesiones ni a sus series.</p>
+      </header>
+      <ul className="be-entreno-fuera">
+        {suyas.map(enPalabras).map((a) => (
+          <li key={a.id}>
+            <i className="be-entreno-fuera__icono">
+              <Icono nombre="reloj" tamano={20} />
+            </i>
+            <div>
+              <strong>{a.nombre}</strong>
+              <small>{a.duro}</small>
+              <small>Cuánto le costó: {a.costo ?? 'sin dato'}</small>
+              {a.nota ? <p>«{a.nota}»</p> : null}
+              {a.corregida ? <small>La corrigió después de anotarla.</small> : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
