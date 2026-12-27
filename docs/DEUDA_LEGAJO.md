@@ -12598,7 +12598,7 @@ elija de una lista en el formulario. Los grupos los tiene que mirar alguien del 
 ## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
 
 **Prioridad:** media · **Documento:** DL-131 (F-05, «vienen todas marcadas»; reemplaza ese punto solo en este formulario) · DL-164 · DL-165 ·
-DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** escrita y probada en una rama aparte; decidida por Dirección el 2026-12-26
+DL-188 (campos críticos) · 09 §22.3 · REG-06-212 · **Estado:** implementada; decidida y aprobada por Dirección el 2026-12-26
 
 **Qué pasaba.** El primer formulario de Nutrición tenía 35 preguntas fijas (36 con la del embarazo) y hasta 14 más según lo que se
 respondiera. Es lo primero que la persona hace en BE.
@@ -12621,7 +12621,7 @@ primera vez viene marcada «Para empezar»; si ya se le pidió, «Para afinar».
 ## DL-261 — El chequeo semanal: cuatro toques, una vez por semana
 
 **Prioridad:** media · **Documento:** DL-164 y DL-165 (los formularios de inicio) · DL-209 (el registro diario) · 08 §11 y §14.1 · REG-06-209 ·
-**Estado:** escrito y probado en una rama aparte; decidido por Dirección el 2026-12-26
+**Estado:** implementado; decidido y aprobado por Dirección el 2026-12-26
 
 **Qué pasaba.** Después del primer formulario, BE no le vuelve a preguntar nada a la persona. Entre dos revisiones, el profesional ve qué
 comió y qué entrenó, pero no cómo estuvo.
@@ -12652,8 +12652,8 @@ responder o para corregir. La versión de la tesis no cambia.
 
 ## DL-262 — Claves de conexión: un asistente entra al catálogo y a las plantillas, y a nada más
 
-**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada en una rama aparte, sin integrar; pedida por
-Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+**Prioridad:** media · **Documento:** 07 §43-bis · 08 §23, §26 · DL-012 · DL-017 · DL-138 · DL-155 · **Estado:** implementada; pedida y
+aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos» y «Integralo»)
 
 **Qué pasaba.** El conector para asistentes (DL-255) entra con un correo y una contraseña. Quien entra con Google no tiene contraseña, y
 poner la propia en un programa le da la cuenta entera: también a las personas que acompaña.
@@ -12682,8 +12682,8 @@ comprueba que ninguna de afuera de la lista pasa.
 
 ## DL-263 — Series por tiempo: una plancha se planifica en segundos
 
-**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada en una rama aparte, sin
-integrar; pedida por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada;
+pedida y aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
 
 **Qué pasaba.** Una plancha, una isometría o un farmer se indican en segundos, y el plan solo aceptaba repeticiones. Había que dejar la serie
 vacía y escribir «40 s» en la nota: BE no lo sumaba a los minutos de la sesión y avisaba que faltaban las repeticiones. Lo registrado ya podía ser

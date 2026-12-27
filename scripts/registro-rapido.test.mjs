@@ -445,6 +445,18 @@ test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto dur�
   assert.match(pantalla, /placeholder=\{tiempo\?\.segundos \? textoDeTiempo\(tiempo\.segundos\) : ''\}/);
 });
 
+test('5 bis · DL-263: si el plan pide el tiempo en la serie, se lee en segundos y dejarla como el plan registra esa duración', () => {
+  const porTiempo = (seconds) => ({ repetitions: { seconds }, suggestedLoad: null, rir: null, restSeconds: 60 });
+  const plancha = { ...PLANCHA, professionalParameters: [], sets: [60, 40].map((seg, i) => ({ setIndex: i + 1, target: porTiempo(seg), note: null })) };
+  assert.equal(rr.esPorTiempo(plancha), true);
+  assert.equal(rr.seRegistraConElPlan(plancha), true, 'no hay nada que anotar');
+  assert.deepEqual([1, 2].map((n) => rr.tiempoPedidoEnLaSerie(plancha, n)), [{ segundos: 60, texto: '1 min' }, { segundos: 40, texto: '40 s' }]);
+  const serie = rr.serieDelPlan(plancha.sets[1]);
+  assert.equal(serie.recordedAs, 'AS_PLANNED');
+  assert.equal(serie.durationSeconds, 40);
+  assert.equal(serie.completedRepetitions, null);
+});
+
 // ─── 6. Una sesión distinta ─────────────────────────────────────────────────────────────────────
 
 test('6 · «Hice algo distinto» sin nada tildado se registra resumida: la frase y la nota son el resumen', () => {
