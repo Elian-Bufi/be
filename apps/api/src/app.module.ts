@@ -2,6 +2,7 @@ import { DynamicModule, Global, Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import type { Entorno } from './config/entorno';
 import { AccesoGoogleModule } from './acceso-google/acceso-google.module';
+import { ConexionesModule } from './conexiones/conexiones.module';
 import { AdministracionModule } from './administracion/administracion.module';
 import { DerechosModule } from './derechos/derechos.module';
 import { IncidenciasModule } from './incidencias/incidencias.module';
@@ -86,6 +87,8 @@ export class AppModule {
         SesionModule,
         // DL-138: entrar con Google, verificado por la API.
         AccesoGoogleModule,
+        // DL-262: las claves de conexión (familia CNX).
+        ConexionesModule,
         AutorizacionModule,
         ProfesionalModule,
         IdentidadModule,

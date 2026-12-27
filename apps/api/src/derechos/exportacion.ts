@@ -66,10 +66,23 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
     habitos: await filas(tx.$queryRaw`
       SELECT to_jsonb(h) - 'procedencia' AS "fila" FROM "habitos_de_la_persona" h
        WHERE h."asesorado_id" = ${titularId}::uuid ORDER BY h."momento_de_registro"`),
+    // DL-261: lo que contó en el chequeo semanal, con a quién le llegó y todas sus versiones.
+    chequeosSemanales: await filas(tx.$queryRaw`
+      SELECT jsonb_build_object(
+               'respuesta', to_jsonb(r) - 'procedencia',
+               'profesional', jsonb_build_object('identidad', c."profesional_id", 'nombreProfesional', pp."nombre_visible")) AS "fila"
+        FROM "respuesta_de_chequeo_semanal" r
+        JOIN "chequeo_semanal" c ON c."id" = r."chequeo_id"
+        LEFT JOIN "perfil_profesional" pp ON pp."identidad_id" = c."profesional_id"
+       WHERE c."asesorado_id" = ${titularId}::uuid ORDER BY r."fecha", r."version"`),
     // DL-209: el registro diario (pasos, peso y sueño), con todas sus versiones: es de ella.
     registroDiario: await filas(tx.$queryRaw`
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
        WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
+    // DL-262: sus claves de conexión, sin la huella: qué creó, cuándo, hasta cuándo valen y si las quitó.
+    clavesDeConexion: await filas(tx.$queryRaw`
+      SELECT to_jsonb(k) - 'huella' AS "fila" FROM "clave_de_conexion" k
+       WHERE k."identidad_id" = ${titularId}::uuid ORDER BY k."momento_de_registro"`),
     // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
     // DL-218: con su certificado, si lo lleva: qué es, cuánto pesa, cuándo se subió y si se suprimió (los datos, como los de
     // sus fotos; el archivo lo ve en su cuenta mientras está guardado).

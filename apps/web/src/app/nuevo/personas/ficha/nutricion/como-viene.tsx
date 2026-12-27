@@ -177,7 +177,7 @@ function LoQuePuedeDar({ dia, dias, alElegirDia, plan, mira, armado: [tocadas, s
         ) : null}
       </div>
       {estaLoDeSiempre && deSiempre.sinRegistrar.length > 0 ? <p className="be-nota">{`En ${enUnaLista(deSiempre.sinRegistrar)} va la primera opción: en estas fechas no registró ninguna.`}</p> : null}
-      <OpcionesDelDia dia={dia} mira={que} elegidas={elegidas} alElegir={(comida, opcion) => armar({ ...elegidas, [comida]: opcion })} fotoDe={plan.fotoDe} />
+      <OpcionesDelDia dia={dia} mira={que} elegidas={elegidas} alElegir={(comida, opcion) => armar({ ...elegidas, [comida]: opcion })} foto={plan.fotoDe} grandes />
     </section>
   );
 }

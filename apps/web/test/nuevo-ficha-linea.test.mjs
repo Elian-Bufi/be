@@ -181,9 +181,12 @@ describe('Un día entero', () => {
     assert.deepEqual([s(null, null, 'kg', 35), s(10, null, 'kg', 35)].map((x) => /35/.test(x)), [true, true], 'una serie por tiempo dice cuánto duró');
     assert.deepEqual([s(67.5, 8), s(20, null), s(null, 1), s(null, 12), s(null, null)], ['67,5 kg × 8', '20 kg', '1 repetición', '12 repeticiones', 'Sin datos']);
     const franja = { min: 8, max: 10 };
-    const indicado = (mas) => d.loIndicado({ series: 0, reps: null, rir: null, parametros: [], esCardio: false, ...mas });
+    const indicado = (mas) => d.loIndicado({ series: 0, reps: null, segundos: null, rir: null, parametros: [], esCardio: false, ...mas });
     assert.equal(indicado({ series: 4, reps: franja, rir: 2 }), 'Indicado: 4 series de 8 a 10, RIR 2.');
     assert.equal(indicado({ series: 3 }), 'Indicado: 3 series.');
+    assert.equal(indicado({ series: 3, segundos: 40 }), 'Indicado: 3 series de 40 s.');
+    assert.equal(s(null, null, null, 90), '1:30 min');
+    assert.equal(s(10, null, 'kg', 40), '10 kg, 40 s');
     assert.equal(indicado({ series: 1, parametros: ['Duración: 15 min'], esCardio: true }), 'Indicado: duración 15 min.', 'del cardio no se dicen series');
     assert.equal(indicado({}), null);
   });

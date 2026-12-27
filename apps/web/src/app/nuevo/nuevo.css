@@ -3936,6 +3936,12 @@ html:has(> body .be) {
   color: var(--be-nutricion-tinta);
 }
 
+/* La foto, del mismo tamaño que el dibujo: en una lista van mezclados. */
+.be-foto.be-plato__foto {
+  width: 2.375rem;
+  height: 2.375rem;
+}
+
 .be-plato__dibujo--grande,
 .be-foto.be-plato__foto--grande {
   width: 2.75rem;

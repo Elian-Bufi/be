@@ -281,6 +281,13 @@ describe('General: lo que entrenó', () => {
     assert.equal(s.ejercicios[2].series[0].segundos, 35);
     assert.equal(entrenamiento.laConto(s), true);
   });
+  it('una plancha indicada por tiempo dice cuánto dura cada serie (DL-263)', () => {
+    const con = (...segundos) => sesionesDe([ejecucion('2026-12-16', [{ id: 'pla', nombre: 'Plancha', sets: [{ ...serie(1, null, null), durationSeconds: 40 }], indicadas: segundos.map((s, i) => indicada(i + 1, { seconds: s })) }])])[0].ejercicios[0];
+    const { delPlan, series } = con(40, 40, 40);
+    assert.deepEqual([delPlan.series, delPlan.reps, delPlan.segundos], [3, null, 40]);
+    assert.equal(series[0].repsIndicadas, null);
+    assert.equal(con(40, 60).delPlan.segundos, null, 'si no son iguales no se dice una como si fueran todas');
+  });
   it('de un ejercicio que contó con palabras no se cuentan series indicadas sin hacer', () => {
     const e = ejecucion('2026-12-16', [{ ...sentadilla(50), sets: [] }]);
     const cuenta = (x) => leer.dicha(leer.leerElTrabajo({ que: 'todos' }, leer.elTrabajo(sesionesDe([x]), rango, { que: 'todos' }, zonas, sinPlan), zonas, '2026-12-16'));

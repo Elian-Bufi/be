@@ -184,7 +184,7 @@ function DetalleNutricional({
           <p>{error}</p>
         </Aviso>
       ) : null}
-      <EstructuraDeComidas estructura={p.structure} elementos={p.items} />
+      <EstructuraDeComidas estructura={p.structure} elementos={p.items} recetas={p.recipes ?? {}} />
       <h4>Nombre y descripción</h4>
       <Campo id={`tpn-${p.templateId}-nombre`} etiqueta={COPY_PLANTILLAS.nombre} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} />
       <Campo id={`tpn-${p.templateId}-descripcion`} etiqueta={COPY_PLANTILLAS.descripcion} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={1000} />
@@ -206,7 +206,7 @@ function DetalleNutricional({
   );
 }
 
-function EstructuraDeComidas({ estructura, elementos }: { estructura: EstructuraDePlanEntrada; elementos: PlantillaNutricional['items'] }) {
+function EstructuraDeComidas({ estructura, elementos, recetas }: { estructura: EstructuraDePlanEntrada; elementos: PlantillaNutricional['items']; recetas: NonNullable<PlantillaNutricional['recipes']> }) {
   return (
     <>
       {estructura.dayTypes.map((d, i) => (
@@ -220,6 +220,8 @@ function EstructuraDeComidas({ estructura, elementos }: { estructura: Estructura
               {m.options.map((o, k) => (
                 <div key={o.optionId ?? k} className="nodo nodo--opcion">
                   <p className="lista__titulo">{o.label}</p>
+                  {/* DL-258: la receta de la que nació, con la versión que cita. */}
+                  {o.recipeVersionId && recetas[o.recipeVersionId] ? <p className="nota">Receta «{recetas[o.recipeVersionId]!.name}», versión {recetas[o.recipeVersionId]!.versionNumber}</p> : null}
                   <ul className="lista-compacta">
                     {o.items.map((it, l) => {
                       const e = elementos[it.catalogItemId];

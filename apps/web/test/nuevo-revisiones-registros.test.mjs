@@ -128,6 +128,16 @@ test('con lo indicado a cada serie en su versión del plan, manda eso', () => {
   assert.deepEqual(s.ejercicios[0].series[0].indicado, { arriba: '40 kg × 5', abajo: 'RIR 3' });
 });
 
+test('una serie por tiempo se dice con su duración, sola o con carga (DL-263)', () => {
+  const plancha = prescripcion('1', 'Plancha', [serieDelPlan(1, { seconds: 40 }), serieDelPlan(2, { seconds: 90 })], { intensity: null });
+  const e = unEjercicio(plancha, hecho('1', 'Plancha', [serie(1, null, null, null, { durationSeconds: 40 })]));
+  assert.deepEqual(e.series.map((s) => s.indicado), [{ arriba: '40 s', abajo: null }, { arriba: '1:30 min', abajo: null }]);
+  const conCarga = unEjercicio({ ...plancha, suggestedLoad: { value: 20, unit: 'kg' } }, hecho('1', 'Plancha', [serie(1, 20, null, null)]));
+  assert.equal(conCarga.series[0].indicado.arriba, '20 kg × 40 s');
+  const hechaConCarga = unEjercicio(plancha, hecho('1', 'Plancha', [serie(1, 20, null, 2, { durationSeconds: 40 }), serie(2, null, null, null, { durationSeconds: 90 })]));
+  assert.deepEqual(hechaConCarga.series.map((s) => s.hecho), [{ arriba: '20 kg × 40 s', abajo: 'RIR 2' }, { arriba: '1:30 min', abajo: null }]);
+});
+
 test('lo que se anotó sin las series va entero: una caminata, un resumen o nada', () => {
   const caminata = unEjercicio(CAMINATA, hecho('2', 'Caminata', null, { executionSummary: { description: '15 minutos de caminata' } }));
   assert.deepEqual([caminata.series, caminata.indicado, caminata.hecho], [[], '15 min', '15 minutos de caminata']);

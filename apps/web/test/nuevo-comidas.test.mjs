@@ -237,7 +237,7 @@ const PLAN = {
       label: 'Los días de Ana',
       meals: [
         { mealId: 'm1', label: 'Desayuno', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o1', label: 'Lo que le gusta a Ana', recipe: null, items: [{ itemId: 'i1', catalogItemId: 'pan', name: 'Pan de campo', quantity: { value: 100, unit: 'g' }, preparationState: null, note: 'Sin sal, por la presión' }] }] },
-        { mealId: 'm2', label: 'Cena', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o2', label: '', recipe: { recipeId: 'r1', name: 'Pollo de la abuela', origin: 'OWN' }, items: [{ itemId: 'i2', catalogItemId: 'pollo', name: 'Pollo a la plancha', quantity: { value: 200, unit: 'g' }, preparationState: null, note: null }] }] },
+        { mealId: 'm2', label: 'Cena', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: 'o2', label: '', recipe: { recipeId: 'r1', recipeVersionId: 'rv1', versionNumber: 2, name: 'Pollo de la abuela', origin: 'OWN', adapted: false }, items: [{ itemId: 'i2', catalogItemId: 'pollo', name: 'Pollo a la plancha', quantity: { value: 200, unit: 'g' }, preparationState: null, note: null }] }] },
       ],
     },
   ],
@@ -247,23 +247,100 @@ const ESTIMACION = { dayTypes: [{ meals: PLAN.dayTypes[0].meals.map((m) => ({ op
 test('el plan de una persona se cuenta con la composición guardada al activarlo, no con la de hoy', () => {
   const [d] = L.leerPlanDeComidas(PLAN, ESTIMACION).dias;
   assert.equal(Number(d.promedio.energyKcal), 250 + 200);
-  assert.deepEqual(d.comidas[1].opciones[0].receta, { recipeId: 'r1', origin: 'OWN' });
+  assert.deepEqual(d.comidas[1].opciones[0].receta, { recipeId: 'r1', origin: 'OWN', nombre: 'Pollo de la abuela' });
+  assert.equal(d.comidas[1].opciones[0].nombre, 'Pollo de la abuela', 'sin un nombre tuyo, el de la receta');
   assert.equal(d.comidas[0].opciones[0].receta, null);
 });
 
 test('de un plan a una plantilla, lo que se escribió para esa persona se ve de a uno y ninguno viene marcado', () => {
-  const textos = P.textosDelPlanDeComidas(PLAN);
+  const textos = P.textosDelPlanDeComidas(PLAN, false);
   const dichos = textos.map((t) => t.texto);
   for (const t of ['Los días de Ana', 'Lo que le gusta a Ana', 'Sin sal, por la presión']) assert.ok(dichos.includes(t), `falta «${t}»`);
   assert.ok(textos.every((t) => t.medida === false), 'ninguno viaja sin que se lo elija');
   assert.equal(textos.find((t) => t.texto.startsWith('Sin sal')).rotulo, 'Nota de Pan de campo, en «Desayuno»');
 });
 
-test('las recetas de un plan se nombran antes de guardar la plantilla: pasan como alimentos sueltos', () => {
-  assert.deepEqual(P.recetasDelPlan(PLAN), ['Pollo de la abuela']);
+/** El mismo plan, con otra receta en la cena: lo que cambia es la opción. */
+const conLaCena = (mas) => {
   const [d] = PLAN.dayTypes;
-  assert.deepEqual(P.recetasDelPlan({ dayTypes: [d, d] }), ['Pollo de la abuela'], 'cada una, una vez');
-  assert.doesNotMatch(JSON.stringify(P.estructuraParaLaPlantilla(PLAN, new Set())), /recipe|abuela/);
+  const [desayuno, cena] = d.meals;
+  return { dayTypes: [{ ...d, meals: [desayuno, { ...cena, options: [{ ...cena.options[0], ...mas }] }] }] };
+};
+
+test('las recetas de un plan pasan a la plantilla como recetas, y se dice cuáles son (DL-258)', () => {
+  const abuela = { nombre: 'Pollo de la abuela', adaptada: false };
+  assert.deepEqual(P.recetasDelPlan(PLAN), [abuela]);
+  const [d] = PLAN.dayTypes;
+  const [adaptado] = conLaCena({ recipe: { ...d.meals[1].options[0].recipe, adapted: true } }).dayTypes;
+  assert.deepEqual(P.recetasDelPlan({ dayTypes: [d, d] }), [abuela], 'cada una, una vez');
+  assert.deepEqual(P.recetasDelPlan({ dayTypes: [adaptado, d] }), [{ ...abuela, adaptada: true }], 'adaptada en un solo lugar alcanza para decirlo');
+  const cena = P.estructuraParaLaPlantilla(PLAN, new Set()).dayTypes[0].meals[1].options[0];
+  assert.equal(cena.recipeVersionId, 'rv1', 'viaja la cita, con su versión');
+});
+
+test('antes de guardar se dice con qué cantidades pasa una receta, y qué se queda en ese plan', () => {
+  const una = { nombre: 'Pollo de la abuela', adaptada: false };
+  const dicho = (recetas, conCantidades) => {
+    const { titulo, detalle } = P.comoPasanLasRecetas(recetas, conCantidades);
+    return `${titulo} ${detalle}`;
+  };
+  assert.equal(P.comoPasanLasRecetas([], false), null);
+  assert.equal(dicho([una], false), '«Pollo de la abuela» pasa como receta. Con su foto y sus pasos. Con su porción de siempre, aunque no copies las cantidades.');
+  assert.equal(dicho([una], true), '«Pollo de la abuela» pasa como receta. Con su foto y sus pasos.');
+  assert.match(dicho([{ ...una, adaptada: true }], false), /lo que cambiaste para esa persona no pasa\.$/);
+  assert.match(dicho([{ ...una, adaptada: true }], true), /como la adaptaste para esa persona\.$/);
+  const cinco = ['A', 'B', 'C', 'D', 'E'].map((nombre) => ({ nombre, adaptada: false }));
+  assert.match(dicho(cinco, false), /^Pasan 5 recetas: «A», «B», «C» y 2 más\. Cada una con su foto/);
+  assert.match(dicho(cinco.slice(0, 4), false), /^Pasan 4 recetas: «A», «B», «C» y «D»\./);
+});
+
+test('la nota de un alimento de una receta se ofrece solo si pasan las cantidades: sin ellas no llega', () => {
+  const [d] = PLAN.dayTypes;
+  const plan = conLaCena({ items: d.meals[1].options[0].items.map((it) => ({ ...it, note: 'Sin piel' })) });
+  const ofrecidos = (conCantidades) => P.textosDelPlanDeComidas(plan, conCantidades).map((t) => t.texto);
+  assert.ok(ofrecidos(true).includes('Sin piel'));
+  assert.ok(!ofrecidos(false).includes('Sin piel'));
+  assert.ok(ofrecidos(false).includes('Sin sal, por la presión'), 'la de un alimento suelto, siempre');
+});
+
+// ─── Recetas en una plantilla (DL-258) ─────────────────────────────────────────────────────────
+
+const conReceta = (label, recipeVersionId, ...items) => ({ ...opcion(label, ...items), recipeVersionId });
+const TARTA = { recipeId: 'r9', recipeVersionId: 'rv9', versionNumber: 3, name: 'Tarta de queso', origin: 'BE_RECIPE_BOOK' };
+
+test('una opción de receta trae la receta y sus alimentos; las de antes se leen igual que siempre', () => {
+  const cena = comida('Cena', conReceta('Opción 1', 'rv9', item('queso', 100)), conReceta('La de los viernes', 'rv9', item('queso', 100)), opcion('Pollo', item('pollo', 100)));
+  const p = { ...plantilla(dia('Todos los días', cena)), recipes: { rv9: TARTA } };
+  const [d] = leer(p).dias;
+  const [sinNombre, conNombre, suelta] = d.comidas[0].opciones;
+  assert.deepEqual(sinNombre.receta, { recipeId: 'r9', origin: 'BE_RECIPE_BOOK', nombre: 'Tarta de queso' });
+  assert.equal(sinNombre.nombre, 'Tarta de queso', '«Opción 1» no dice qué se come');
+  assert.equal(conNombre.nombre, 'La de los viernes', 'el que le pusiste vos no se cambia');
+  assert.deepEqual([suelta.receta, suelta.nombre], [null, 'Pollo']);
+  assert.equal(Number(sinNombre.total.energyKcal.exacto), 300, 'se cuenta con los alimentos de su porción');
+  assert.deepEqual(L.recetasDeLosDias([d, d]).map((r) => r.recipeId), ['r9'], 'su foto se pide una vez');
+  assert.deepEqual(L.recetasDeLosDias([EJEMPLO]), []);
+});
+
+test('si la receta no vino, la opción se lee con sus alimentos y no nombra ninguna', () => {
+  const cena = comida('Cena', conReceta('Opción 1', 'rv9', item('queso', 100)));
+  for (const recipes of [undefined, {}, { otra: TARTA }]) {
+    const [o] = leer({ ...plantilla(dia('Todos los días', cena)), recipes }).dias[0].comidas[0].opciones;
+    assert.deepEqual([o.receta, o.nombre, o.alimentos.length], [null, 'Opción 1', 1]);
+  }
+  // Tampoco sus alimentos: queda vacía y se dice, sin un total inventado.
+  const [d] = leer({ ...plantilla(dia('Todos los días', comida('Cena', conReceta('', 'rv9')))), recipes: { rv9: TARTA } }).dias;
+  assert.deepEqual([d.comidas[0].opciones[0].nombre, d.comidas[0].opciones[0].total.energyKcal.exacto], ['Tarta de queso', null]);
+  assert.equal(L.porQueNoSuma(d).tipo, 'falta');
+});
+
+test('una receta con su porción no hace pasar por falla a una plantilla sin cantidades', () => {
+  const cena = comida('Cena', conReceta('Opción 1', 'rv9', item('queso', 100)), opcion('Pollo', item('pollo', null)));
+  const con = (...comidas) => leer({ ...plantilla(dia('Todos los días', ...comidas)), recipes: { rv9: TARTA } }).dias[0];
+  assert.deepEqual(L.porQueNoSuma(con(cena)), { tipo: 'sin-cantidades' });
+  // Si algo suelto sí la lleva, lo que falta se sigue nombrando.
+  assert.equal(L.porQueNoSuma(con(cena, DESAYUNO)).tipo, 'falta');
+  assert.equal(L.porQueNoSuma(con(comida('Cena', conReceta('Opción 1', 'rv9', item('queso', 100))))), null, 'solo recetas: el día se cuenta');
 });
 
 test('lo que no se marca no pasa; los alimentos pasan siempre y el plan no se toca', () => {
@@ -272,7 +349,7 @@ test('lo que no se marca no pasa; los alimentos pasan siempre y el plan no se to
   assert.doesNotMatch(nada, /Ana|presión/);
   assert.match(nada, /"catalogItemId":"pan"/);
   assert.match(nada, /"catalogItemId":"pollo"/);
-  const textos = P.textosDelPlanDeComidas(PLAN);
+  const textos = P.textosDelPlanDeComidas(PLAN, true);
   const elDeLaNota = textos.find((t) => t.texto.startsWith('Sin sal'));
   const conLaNota = JSON.stringify(P.estructuraParaLaPlantilla(PLAN, new Set([elDeLaNota.lugar])));
   assert.match(conLaNota, /Sin sal, por la presión/);

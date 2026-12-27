@@ -7,6 +7,7 @@
  * - **Lo indicado y lo registrado van uno al lado del otro,** sin restarlos y sin calificar.
  */
 import {
+  esPorTiempo,
   DURACION_SIN_INDICAR,
   esCardio,
   esZonaMuscular,
@@ -18,7 +19,8 @@ import {
   semanasDelPeriodo,
   seriesEfectivas,
   seriesElegidasDeLaSesion,
-  textoDeSegundos,
+  soloRepeticiones,
+  tiempoDeLaSerie,
   valorDeEpleyALaVista,
   type EjecucionDeEntrenamiento,
   type EjercicioEncontrado,
@@ -47,6 +49,8 @@ export interface Indicado {
   readonly series: number;
   /** Las repeticiones, si eran las mismas en todas. */
   readonly reps: Franja | null;
+  /** Lo que dura cada serie, en segundos, si se indica así y es igual en todas (DL-263). */
+  readonly segundos: number | null;
   readonly rir: number | null;
   /** «Tiempo: 35 s», «Descanso: 90 s». */
   readonly parametros: readonly string[];
@@ -82,15 +86,21 @@ export interface Sesion {
 }
 
 const COMO_FUE: Readonly<Record<EjecucionDeEntrenamiento['original']['sessionCondition'], ComoFue>> = { COMPLETED: 'hecha', COMPLETED_WITH_DEVIATION: 'con-cambios', NOT_COMPLETED: 'no-realizada' };
-const franjaDe = (r: Prescripcion['sets'][number]['repetitions']): Franja | null => (r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max });
+/** `null` también si la serie es por tiempo (DL-263): no indica repeticiones. */
+const franjaDe = (indicado: Prescripcion['sets'][number]['repetitions']): Franja | null => {
+  const r = soloRepeticiones(indicado);
+  return r === null ? null : 'value' in r ? { min: r.value, max: r.value } : { min: r.min, max: r.max };
+};
 
 function loDelPlan(p: Prescripcion): Indicado {
   const valen = seriesEfectivas(p.sets);
   const franjas = valen.map((s) => franjaDe(s.repetitions));
   const [una] = franjas;
+  const tiempos = valen.map((s) => (esPorTiempo(s.repetitions) ? s.repetitions.seconds : null));
   return {
     series: valen.length,
     reps: una && franjas.every((f) => f?.min === una.min && f.max === una.max) ? una : null,
+    segundos: tiempos.every((t) => t === tiempos[0]) ? (tiempos[0] ?? null) : null,
     rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : null,
     parametros: p.professionalParameters.filter((q) => q.value !== DURACION_SIN_INDICAR).map((q) => `${q.label}: ${typeof q.value === 'number' ? numero(q.value, 2) : q.value}${q.unit ? ` ${q.unit}` : ''}`),
     esCardio: esCardio(p),
@@ -238,7 +248,7 @@ const conDecimales = (n: number): string => numero(n, 2);
 export function serieEnPalabras(s: Serie, conElRir = true): string {
   const rir = conElRir && s.rir !== null ? `, RIR ${conDecimales(s.rir)}` : '';
   if (s.carga !== null && s.carga > 0) return `${conDecimales(s.carga)} ${s.unidad}${s.reps === null ? '' : ` × ${s.reps}`}${rir}`;
-  if (s.reps === null && s.segundos !== null) return `${textoDeSegundos(s.segundos)}${rir}`;
+  if (s.reps === null && s.segundos !== null) return `${tiempoDeLaSerie(s.segundos)}${rir}`;
   return s.reps === null ? 'sin repeticiones anotadas' : `${s.reps === 1 ? '1 repetición' : `${s.reps} repeticiones`}${rir}`;
 }
 

@@ -3,7 +3,7 @@
  * - **Lo que no anotó no es un cero** ni quiere decir que no lo hizo.
  * - **Lo indicado va al lado de lo registrado,** sin restarlos ni calificar.
  */
-import { numero, rasgosDeUnHecho, textoDeSegundos, type EntradaDeLineaDeTiempo, type RasgoDeUnHecho } from '@be/domain';
+import { numero, rasgosDeUnHecho, tiempoDeLaSerie, type EntradaDeLineaDeTiempo, type RasgoDeUnHecho } from '@be/domain';
 import { fechaCompleta } from '../../../../../lib/fecha-en-palabras';
 import { diaCivil, rangoCivil } from '../../../../../lib/formato';
 import { renglonDelHecho } from '../../../../pro/advisees/seguimiento/hecho-en-un-renglon';
@@ -77,15 +77,15 @@ export function vecinosDe(dias: Iterable<string>, dia: string): { readonly antes
 /** «67,5 kg × 8», «8 repeticiones». */
 export function laSerie({ carga, unidad, reps, segundos }: Pick<Serie, 'carga' | 'unidad' | 'reps' | 'segundos'>): string {
   const peso = carga === null ? null : `${numero(carga, 2)}\u00a0${unidad ?? 'kg'}`;
-  const tiempo = reps === null && segundos ? textoDeSegundos(segundos) : null;
+  const tiempo = reps === null && segundos ? tiempoDeLaSerie(segundos) : null;
   if (peso && reps !== null) return `${peso} × ${numero(reps)}`;
   if (peso) return tiempo ? `${peso}, ${tiempo}` : peso;
   if (tiempo) return tiempo;
   return reps === null ? 'Sin datos' : `${numero(reps)} ${reps === 1 ? 'repetición' : 'repeticiones'}`;
 }
-/** «Indicado: 4 series de 8 a 10, RIR 2.» «Indicado: duración 15 min.» `null`, no hay nada indicado para decir. */
-export function loIndicado({ series, reps, rir, parametros, esCardio }: Indicado): string | null {
-  const de = reps === null ? '' : reps.min === reps.max ? ` de ${numero(reps.min)}` : ` de ${numero(reps.min)} a ${numero(reps.max)}`;
+/** «Indicado: 4 series de 8 a 10, RIR 2.» «Indicado: 3 series de 40 s.» «Indicado: duración 15 min.» `null`, no hay nada indicado para decir. */
+export function loIndicado({ series, reps, segundos, rir, parametros, esCardio }: Indicado): string | null {
+  const de = segundos !== null ? ` de ${tiempoDeLaSerie(segundos)}` : reps === null ? '' : reps.min === reps.max ? ` de ${numero(reps.min)}` : ` de ${numero(reps.min)} a ${numero(reps.max)}`;
   const partes = [
     series > 0 && !esCardio ? `${numero(series)} ${series === 1 ? 'serie' : 'series'}${de}` : null,
     rir === null ? null : `RIR ${numero(rir)}`,

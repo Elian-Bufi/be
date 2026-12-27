@@ -146,7 +146,7 @@ export function DibujoDelPlato({ opcion, foto = null, grande = false }: { opcion
       ))}
     </span>
   );
-  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : undefined} siFalta={dibujos} /> : dibujos;
+  return foto ? <FotoDeLaReceta foto={foto} className={grande ? 'be-plato__foto--grande' : 'be-plato__foto'} siFalta={dibujos} /> : dibujos;
 }
 
 // ─── El día que se arma ───────────────────────────────────────────────────────────────────────
@@ -276,7 +276,7 @@ export function LoQueAporta({ opcion, mira, conLetras = false }: { opcion: Pick<
 }
 
 /** Las comidas del día, en columnas, con sus opciones para elegir. Son botones de opción de verdad: se recorren con las flechas. */
-export function OpcionesDelDia({ dia, mira, elegidas, alElegir, fotoDe }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; alElegir: (comida: string, opcion: string) => void; /** La foto de la receta de la que nació, si nació de una. */ fotoDe?: (o: OpcionLeida) => FotoDelPlato | null }) {
+export function OpcionesDelDia({ dia, mira, elegidas, foto, grandes = false, alElegir }: { dia: DiaLeido; mira: QueSeMira; elegidas: Elegidas; foto: (o: OpcionLeida) => FotoDelPlato | null; grandes?: boolean; alElegir: (comida: string, opcion: string) => void }) {
   const id = useId();
   return (
     <div className="be-comidas" data-cuantas={dia.comidas.length}>
@@ -292,7 +292,7 @@ export function OpcionesDelDia({ dia, mira, elegidas, alElegir, fotoDe }: { dia:
             {c.opciones.map((o) => (
               <label key={o.clave} className="be-plato">
                 <input type="radio" name={`${id}-${c.clave}`} checked={o.clave === elegida?.clave} onChange={() => alElegir(c.clave, o.clave)} />
-                <DibujoDelPlato opcion={o} foto={fotoDe?.(o) ?? null} grande={fotoDe !== undefined} />
+                <DibujoDelPlato opcion={o} foto={foto(o)} grande={grandes} />
                 <span className="be-plato__nombre">{o.nombre}</span>
                 <LoQueAporta opcion={o} mira={mira} />
               </label>
