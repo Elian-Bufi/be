@@ -36,7 +36,7 @@ export const PAGINA_DEL_PEDIDO = '/account/professional';
 // DL-191: también el Recetario de BE, la otra pestaña de las recetas. DL-218: también la página del pedido.
 const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news',
   // La versión nueva del espacio profesional (Dirección, 2026-12-24).
-  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos', '/nuevo/recetas', '/nuevo/personas', '/nuevo/semana', '/nuevo/novedades']);
+  '/nuevo', '/nuevo/plantillas', '/nuevo/plantillas/comidas', '/nuevo/plantillas/habituales', '/nuevo/ejercicios', '/nuevo/alimentos', '/nuevo/recetas', '/nuevo/personas', '/nuevo/semana', '/nuevo/novedades', '/nuevo/cuenta', '/nuevo/ayuda']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',

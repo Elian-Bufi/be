@@ -685,7 +685,7 @@ test('al traer uno, el de antes no queda para importar si la consulta de otro fa
 });
 
 test('si no se sabe si quedó, la pregunta al cerrar no dice que se pierde', () => {
-  assert.match(sinComentarios(leer('app/nuevo/piezas/ventana.tsx')), /const dice = enDuda \? CON_DUDA : COPY_CUADRO_ENFOCADO;/);
+  assert.match(sinComentarios(leer('app/nuevo/piezas/ventana.tsx')), /const dice = enDuda \? CON_DUDA : \(alPerderlo \?\? COPY_CUADRO_ENFOCADO\);/);
   for (const ruta of ['alimentos/cargar.tsx', 'alimentos/barras.tsx', 'ejercicios/crear.tsx', 'ejercicios/clasificacion.tsx', 'ejercicios/musculos.tsx', 'ejercicios/imagen.tsx', 'ejercicios/wger.tsx']) {
     const codigo = sinComentarios(leer(`app/nuevo/${ruta}`));
     assert.match(codigo, /\benDuda=\{/, ruta);

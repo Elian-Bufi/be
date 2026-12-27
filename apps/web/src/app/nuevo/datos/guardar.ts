@@ -29,6 +29,26 @@ export function useGuardar() {
  */
 export const insistir = <T>(mandar: () => Promise<Resultado<T>>): Promise<Resultado<T>> => insistirSi(mandar, esIncierto);
 
+/** Una respuesta que, después de un corte, no dice si lo anterior quedó: el servicio falló o pide esperar. */
+export const noAclara = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && (r.status >= 500 || r.status === 429);
+
+/**
+ * Lo que no se pudo, en una ventana: el texto y, aparte, si quedó la duda. Cerrar el texto o volver a probar no la borra; la borra una
+ * respuesta que la aclara.
+ */
+export function useLoQueNoSePudo() {
+  const [falla, setFalla] = useState<string | null>(null);
+  const [enDuda, setEnDuda] = useState(false);
+  const anotar = useCallback((r: NoSePudo) => {
+    setFalla(r.noSePudo);
+    setEnDuda(r.enDuda ?? false);
+  }, []);
+  /** Algo de acá, que ni se mandó: no toca la duda. */
+  const decir = useCallback((texto: string) => setFalla(texto), []);
+  const ocultar = useCallback(() => setFalla(null), []);
+  return { falla, enDuda, anotar, decir, ocultar };
+}
+
 /** Para lo que se crea: se puede decir porque el reintento manda lo mismo (`una-vez.ts`). */
 export const SIN_SABER_SI_QUEDO = 'No pudimos confirmar si quedó. Reintentá: si ya estaba, no se crea otro.';
 /** Por qué no se pudo. Si la respuesta nunca llegó, además queda la duda: puede haber quedado. */
