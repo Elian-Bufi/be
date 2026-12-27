@@ -11,6 +11,7 @@
  * «Completar las cuatro» fija las repeticiones de todas las series del grupo a la vez, y escribe **solo las vacías**:
  * BE no completa nada solo, y lo que el profesional ya escribió no se pisa. Lo que impide activar no cambia.
  */
+import { leerTiempoDeLaSerie, type LoQueSeHace } from '@be/domain';
 
 /** Lo mínimo de un aviso: su código y la ruta a su lugar en el plan. */
 export interface AvisoConRuta {
@@ -85,21 +86,23 @@ export const COPY_AVISOS_AGRUPADOS = {
   completar: (n: number): string => (n === 1 ? 'Completar' : `Completar las ${EN_LETRAS[n] ?? n}`),
   /** La etiqueta del campo que se abre. */
   repeticionesDeLas: (n: number): string => (n === 1 ? 'Repeticiones de la serie' : `Repeticiones de las ${EN_LETRAS[n] ?? n} series`),
-  ayuda: 'Un número o un rango, como 8-12. Se escriben solo las series vacías.',
+  ayuda: 'Un número, un rango como 8-12 o un tiempo como 40 s. Se escriben solo las series vacías.',
   aplicar: 'Completar',
   cancelar: 'Cancelar',
-  noSeEntiende: 'Escribí un número entero o un rango, como 8-12.',
+  noSeEntiende: 'Escribí un número entero, un rango como 8-12 o un tiempo como 40 s.',
   verCadaUna: (n: number): string => `Ver ${n === 2 ? 'las dos' : `cada una de las ${EN_LETRAS[n] ?? n}`}`,
   ocultar: 'Ocultar',
   /** Lo que dice el aviso de «Deshacer» después de completar. */
-  completadas: (series: string, valor: string): string => `${series.charAt(0).toUpperCase()}${series.slice(1)}: ${valor} repeticiones`,
+  completadas: (series: string, valor: string): string => `${series.charAt(0).toUpperCase()}${series.slice(1)}: ${valor}${leerTiempoDeLaSerie(valor) === null ? ' repeticiones' : ''}`,
 } as const;
 
 /** Las repeticiones de una serie, como las guarda el editor: un número, un rango o nada. */
-export type RepeticionesDelGrupo = { readonly value: number } | { readonly min: number; readonly max: number } | null;
+export type RepeticionesDelGrupo = LoQueSeHace | null;
 
 /** «10» → `{ value: 10 }`; «8-12» → `{ min: 8, max: 12 }`; otra cosa (o un rango al revés), `null`. */
 export function leerLasRepeticiones(texto: string): Exclude<RepeticionesDelGrupo, null> | null {
+  const segundos = leerTiempoDeLaSerie(texto);
+  if (segundos !== null) return Number.isNaN(segundos) ? null : { seconds: segundos };
   const rango = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(texto);
   if (rango) {
     const min = Number(rango[1]);

@@ -65324,6 +65324,20 @@
                                                             {
                                                               "type": "object",
                                                               "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
                                                                 "min": {
                                                                   "type": "integer",
                                                                   "exclusiveMinimum": 0,
@@ -65747,6 +65761,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -66423,6 +66451,20 @@
                                                               {
                                                                 "type": "object",
                                                                 "properties": {
+                                                                  "seconds": {
+                                                                    "type": "integer",
+                                                                    "exclusiveMinimum": 0,
+                                                                    "maximum": 3600
+                                                                  }
+                                                                },
+                                                                "required": [
+                                                                  "seconds"
+                                                                ],
+                                                                "additionalProperties": false
+                                                              },
+                                                              {
+                                                                "type": "object",
+                                                                "properties": {
                                                                   "min": {
                                                                     "type": "integer",
                                                                     "exclusiveMinimum": 0,
@@ -66782,6 +66824,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -67831,6 +67887,20 @@
                                                               {
                                                                 "type": "object",
                                                                 "properties": {
+                                                                  "seconds": {
+                                                                    "type": "integer",
+                                                                    "exclusiveMinimum": 0,
+                                                                    "maximum": 3600
+                                                                  }
+                                                                },
+                                                                "required": [
+                                                                  "seconds"
+                                                                ],
+                                                                "additionalProperties": false
+                                                              },
+                                                              {
+                                                                "type": "object",
+                                                                "properties": {
                                                                   "min": {
                                                                     "type": "integer",
                                                                     "exclusiveMinimum": 0,
@@ -68190,6 +68260,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -68759,6 +68843,20 @@
                                                             {
                                                               "type": "object",
                                                               "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
                                                                 "min": {
                                                                   "type": "integer",
                                                                   "exclusiveMinimum": 0,
@@ -69182,6 +69280,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -70461,6 +70573,20 @@
                                                               {
                                                                 "type": "object",
                                                                 "properties": {
+                                                                  "seconds": {
+                                                                    "type": "integer",
+                                                                    "exclusiveMinimum": 0,
+                                                                    "maximum": 3600
+                                                                  }
+                                                                },
+                                                                "required": [
+                                                                  "seconds"
+                                                                ],
+                                                                "additionalProperties": false
+                                                              },
+                                                              {
+                                                                "type": "object",
+                                                                "properties": {
                                                                   "min": {
                                                                     "type": "integer",
                                                                     "exclusiveMinimum": 0,
@@ -70820,6 +70946,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -73333,6 +73473,20 @@
                                                             {
                                                               "type": "object",
                                                               "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
                                                                 "min": {
                                                                   "type": "integer",
                                                                   "exclusiveMinimum": 0,
@@ -73756,6 +73910,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -74720,6 +74888,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -75143,6 +75325,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -76510,6 +76706,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -76933,6 +77143,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -78075,6 +78299,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -78498,6 +78736,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -82369,6 +82621,20 @@
                                                             {
                                                               "type": "object",
                                                               "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
                                                                 "min": {
                                                                   "type": "integer",
                                                                   "exclusiveMinimum": 0,
@@ -82792,6 +83058,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -83756,6 +84036,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -84179,6 +84473,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -85496,6 +85804,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -85919,6 +86241,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -87434,6 +87770,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -87857,6 +88207,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -88986,6 +89350,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -89409,6 +89787,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -90665,6 +91057,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -91088,6 +91494,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -92239,6 +92659,20 @@
                                                             {
                                                               "type": "object",
                                                               "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
                                                                 "min": {
                                                                   "type": "integer",
                                                                   "exclusiveMinimum": 0,
@@ -92662,6 +93096,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -93640,6 +94088,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -94063,6 +94525,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -95549,6 +96025,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -95972,6 +96462,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -97642,6 +98146,20 @@
                                                   {
                                                     "type": "object",
                                                     "properties": {
+                                                      "seconds": {
+                                                        "type": "integer",
+                                                        "exclusiveMinimum": 0,
+                                                        "maximum": 3600
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "seconds"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
                                                       "min": {
                                                         "type": "integer",
                                                         "exclusiveMinimum": 0,
@@ -98255,6 +98773,20 @@
                                           {
                                             "type": "object",
                                             "properties": {
+                                              "seconds": {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 3600
+                                              }
+                                            },
+                                            "required": [
+                                              "seconds"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
                                               "min": {
                                                 "type": "integer",
                                                 "exclusiveMinimum": 0,
@@ -98714,6 +99246,20 @@
                                                   },
                                                   "required": [
                                                     "value"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "seconds": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 3600
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "seconds"
                                                   ],
                                                   "additionalProperties": false
                                                 },
@@ -99381,6 +99927,20 @@
                                                   },
                                                   "required": [
                                                     "value"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "seconds": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 3600
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "seconds"
                                                   ],
                                                   "additionalProperties": false
                                                 },
@@ -101826,6 +102386,20 @@
                                                 {
                                                   "type": "object",
                                                   "properties": {
+                                                    "seconds": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 3600
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "seconds"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
                                                     "min": {
                                                       "type": "integer",
                                                       "exclusiveMinimum": 0,
@@ -102138,6 +102712,20 @@
                                                             },
                                                             "required": [
                                                               "value"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          },
+                                                          {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "seconds": {
+                                                                "type": "integer",
+                                                                "exclusiveMinimum": 0,
+                                                                "maximum": 3600
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "seconds"
                                                             ],
                                                             "additionalProperties": false
                                                           },
@@ -102644,6 +103232,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -103387,6 +103989,20 @@
                                         {
                                           "type": "object",
                                           "properties": {
+                                            "seconds": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 3600
+                                            }
+                                          },
+                                          "required": [
+                                            "seconds"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
                                             "min": {
                                               "type": "integer",
                                               "exclusiveMinimum": 0,
@@ -103686,6 +104302,20 @@
                                                     },
                                                     "required": [
                                                       "value"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "seconds": {
+                                                        "type": "integer",
+                                                        "exclusiveMinimum": 0,
+                                                        "maximum": 3600
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "seconds"
                                                     ],
                                                     "additionalProperties": false
                                                   },
@@ -104151,6 +104781,20 @@
                                                       },
                                                       "required": [
                                                         "value"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "seconds": {
+                                                          "type": "integer",
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 3600
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "seconds"
                                                       ],
                                                       "additionalProperties": false
                                                     },
@@ -104787,6 +105431,20 @@
                                               {
                                                 "type": "object",
                                                 "properties": {
+                                                  "seconds": {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0,
+                                                    "maximum": 3600
+                                                  }
+                                                },
+                                                "required": [
+                                                  "seconds"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
                                                   "min": {
                                                     "type": "integer",
                                                     "exclusiveMinimum": 0,
@@ -105099,6 +105757,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -105605,6 +106277,20 @@
                                                             },
                                                             "required": [
                                                               "value"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          },
+                                                          {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "seconds": {
+                                                                "type": "integer",
+                                                                "exclusiveMinimum": 0,
+                                                                "maximum": 3600
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "seconds"
                                                             ],
                                                             "additionalProperties": false
                                                           },
@@ -106430,6 +107116,20 @@
                                               {
                                                 "type": "object",
                                                 "properties": {
+                                                  "seconds": {
+                                                    "type": "integer",
+                                                    "exclusiveMinimum": 0,
+                                                    "maximum": 3600
+                                                  }
+                                                },
+                                                "required": [
+                                                  "seconds"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
                                                   "min": {
                                                     "type": "integer",
                                                     "exclusiveMinimum": 0,
@@ -106742,6 +107442,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -107248,6 +107962,20 @@
                                                             },
                                                             "required": [
                                                               "value"
+                                                            ],
+                                                            "additionalProperties": false
+                                                          },
+                                                          {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "seconds": {
+                                                                "type": "integer",
+                                                                "exclusiveMinimum": 0,
+                                                                "maximum": 3600
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "seconds"
                                                             ],
                                                             "additionalProperties": false
                                                           },
@@ -113582,6 +114310,20 @@
                                                               {
                                                                 "type": "object",
                                                                 "properties": {
+                                                                  "seconds": {
+                                                                    "type": "integer",
+                                                                    "exclusiveMinimum": 0,
+                                                                    "maximum": 3600
+                                                                  }
+                                                                },
+                                                                "required": [
+                                                                  "seconds"
+                                                                ],
+                                                                "additionalProperties": false
+                                                              },
+                                                              {
+                                                                "type": "object",
+                                                                "properties": {
                                                                   "min": {
                                                                     "type": "integer",
                                                                     "exclusiveMinimum": 0,
@@ -113941,6 +114683,20 @@
                                                           },
                                                           "required": [
                                                             "value"
+                                                          ],
+                                                          "additionalProperties": false
+                                                        },
+                                                        {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "seconds": {
+                                                              "type": "integer",
+                                                              "exclusiveMinimum": 0,
+                                                              "maximum": 3600
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "seconds"
                                                           ],
                                                           "additionalProperties": false
                                                         },
@@ -115657,6 +116413,20 @@
                                                       {
                                                         "type": "object",
                                                         "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
                                                           "min": {
                                                             "type": "integer",
                                                             "exclusiveMinimum": 0,
@@ -116278,6 +117048,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -116915,6 +117699,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -120457,6 +121255,20 @@
                                                 {
                                                   "type": "object",
                                                   "properties": {
+                                                    "seconds": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 3600
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "seconds"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
                                                     "min": {
                                                       "type": "integer",
                                                       "exclusiveMinimum": 0,
@@ -121969,6 +122781,20 @@
                                                   },
                                                   "required": [
                                                     "value"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "seconds": {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 3600
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "seconds"
                                                   ],
                                                   "additionalProperties": false
                                                 },
@@ -123513,6 +124339,20 @@
                                                         },
                                                         "required": [
                                                           "value"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "seconds": {
+                                                            "type": "integer",
+                                                            "exclusiveMinimum": 0,
+                                                            "maximum": 3600
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "seconds"
                                                         ],
                                                         "additionalProperties": false
                                                       },
@@ -129968,6 +130808,20 @@
                                                                   {
                                                                     "type": "object",
                                                                     "properties": {
+                                                                      "seconds": {
+                                                                        "type": "integer",
+                                                                        "exclusiveMinimum": 0,
+                                                                        "maximum": 3600
+                                                                      }
+                                                                    },
+                                                                    "required": [
+                                                                      "seconds"
+                                                                    ],
+                                                                    "additionalProperties": false
+                                                                  },
+                                                                  {
+                                                                    "type": "object",
+                                                                    "properties": {
                                                                       "min": {
                                                                         "type": "integer",
                                                                         "exclusiveMinimum": 0,
@@ -130635,6 +131489,20 @@
                                                               },
                                                               "required": [
                                                                 "value"
+                                                              ],
+                                                              "additionalProperties": false
+                                                            },
+                                                            {
+                                                              "type": "object",
+                                                              "properties": {
+                                                                "seconds": {
+                                                                  "type": "integer",
+                                                                  "exclusiveMinimum": 0,
+                                                                  "maximum": 3600
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "seconds"
                                                               ],
                                                               "additionalProperties": false
                                                             },
@@ -132089,6 +132957,20 @@
                                                       },
                                                       "required": [
                                                         "value"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "seconds": {
+                                                          "type": "integer",
+                                                          "exclusiveMinimum": 0,
+                                                          "maximum": 3600
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "seconds"
                                                       ],
                                                       "additionalProperties": false
                                                     },
@@ -159463,6 +160345,20 @@
                                                                           {
                                                                             "type": "object",
                                                                             "properties": {
+                                                                              "seconds": {
+                                                                                "type": "integer",
+                                                                                "exclusiveMinimum": 0,
+                                                                                "maximum": 3600
+                                                                              }
+                                                                            },
+                                                                            "required": [
+                                                                              "seconds"
+                                                                            ],
+                                                                            "additionalProperties": false
+                                                                          },
+                                                                          {
+                                                                            "type": "object",
+                                                                            "properties": {
                                                                               "min": {
                                                                                 "type": "integer",
                                                                                 "exclusiveMinimum": 0,
@@ -159822,6 +160718,20 @@
                                                                       },
                                                                       "required": [
                                                                         "value"
+                                                                      ],
+                                                                      "additionalProperties": false
+                                                                    },
+                                                                    {
+                                                                      "type": "object",
+                                                                      "properties": {
+                                                                        "seconds": {
+                                                                          "type": "integer",
+                                                                          "exclusiveMinimum": 0,
+                                                                          "maximum": 3600
+                                                                        }
+                                                                      },
+                                                                      "required": [
+                                                                        "seconds"
                                                                       ],
                                                                       "additionalProperties": false
                                                                     },
@@ -162689,6 +163599,20 @@
                                                                             {
                                                                               "type": "object",
                                                                               "properties": {
+                                                                                "seconds": {
+                                                                                  "type": "integer",
+                                                                                  "exclusiveMinimum": 0,
+                                                                                  "maximum": 3600
+                                                                                }
+                                                                              },
+                                                                              "required": [
+                                                                                "seconds"
+                                                                              ],
+                                                                              "additionalProperties": false
+                                                                            },
+                                                                            {
+                                                                              "type": "object",
+                                                                              "properties": {
                                                                                 "min": {
                                                                                   "type": "integer",
                                                                                   "exclusiveMinimum": 0,
@@ -163048,6 +163972,20 @@
                                                                         },
                                                                         "required": [
                                                                           "value"
+                                                                        ],
+                                                                        "additionalProperties": false
+                                                                      },
+                                                                      {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                          "seconds": {
+                                                                            "type": "integer",
+                                                                            "exclusiveMinimum": 0,
+                                                                            "maximum": 3600
+                                                                          }
+                                                                        },
+                                                                        "required": [
+                                                                          "seconds"
                                                                         ],
                                                                         "additionalProperties": false
                                                                       },

@@ -172,6 +172,9 @@ test('TEST-ET2-05 · la carga de cada semana: lineal, doble, ondulante y descarg
   const doble: ProgresionDeLaFase = { ...lineal, model: 'DOUBLE', repStep: null, repRange: { min: 6, max: 8 } };
   assert.deepEqual(prescripcionDeLaSemana(presc, semana(doble, 2), 'Sentadilla', null).sets[1]!.repetitions, { value: 7 });
   assert.deepEqual(prescripcionDeLaSemana(presc, semana(doble, 4), 'Sentadilla', null).suggestedLoad, kg(82.5));
+  // TEST-STP-007 (DL-263): una serie por tiempo conserva sus segundos; la progresión mueve las repeticiones de las demás.
+  const conPlancha = { ...presc, sets: [...presc.sets, { repetitions: { seconds: 40 } }] };
+  assert.deepEqual(prescripcionDeLaSemana(conPlancha, semana(doble, 2), 'Sentadilla', null).sets.map((s) => s.repetitions).slice(1), [{ value: 7 }, { value: 7 }, { value: 7 }, { seconds: 40 }]);
   // Ondulante: la liviana al 80 % de la carga de trabajo (64, de a 2,5: 65), por la misma parte en cada serie (85 → 70).
   const ondulante: ProgresionDeLaFase = { ...lineal, model: 'UNDULATING', loadStep: null, repStep: null, waves: [100, 80, 90] };
   const liviana = prescripcionDeLaSemana(presc, semana(ondulante, 2), 'Sentadilla trasera con barra', null);

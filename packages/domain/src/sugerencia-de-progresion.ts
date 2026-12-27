@@ -22,6 +22,7 @@ import type { VezPasada } from './la-vez-pasada';
 import { textoDelEsfuerzo, type NotacionDelEsfuerzo } from './notacion-del-esfuerzo';
 import { objetivosEfectivos, type PrescripcionParaResolver } from './objetivos-por-serie';
 import { implementoDelEjercicio, redondearAlPaso, type Implemento } from './planificacion-del-plan';
+import { soloRepeticiones, type LoQueSeHace } from './objetivo-por-tiempo';
 
 type Carga = { readonly value: number; readonly unit: 'kg' | 'lb' };
 
@@ -54,7 +55,11 @@ export function pasoDeLaProgresion(implemento: Implemento, unidad: 'kg' | 'lb'):
   return 2.5;
 }
 
-const topeDe = (r: { readonly value: number } | { readonly min: number; readonly max: number } | null): number | null => (r === null ? null : 'value' in r ? r.value : r.max);
+/** Una serie por tiempo (DL-263) no tiene tope de repeticiones: no se sugiere nada. */
+const topeDe = (indicado: LoQueSeHace | null): number | null => {
+  const r = soloRepeticiones(indicado);
+  return r === null ? null : 'value' in r ? r.value : r.max;
+};
 const todasIguales = <T>(xs: readonly T[]): boolean => xs.every((x) => x === xs[0]);
 const enCantidad = (c: Carga): string => `${numero(c.value, 2)} ${c.unit}`;
 

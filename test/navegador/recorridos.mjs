@@ -2169,7 +2169,7 @@ async function sinSaltos({ p, d, salida }) {
   await p.waitForFunction((s) => document.querySelector(`${s} [data-lo-que-no-se-entiende="2"]`), { timeout: ESPERA, polling: 100 }, E);
   nadaSeMovio(quieta, await fotoDeLugares(p, DE_LA_TABLA), 'Entrenamiento: la carga negativa y el descanso de más de una hora');
   // Las repeticiones de la serie 2, al revés: tres celdas marcadas, todo en su lugar.
-  const reps2 = await p.$(`${E} tr[data-serie="2"] td[data-etiqueta="Repeticiones"] input`);
+  const reps2 = await p.$(`${E} tr[data-serie="2"] td[data-etiqueta="Reps o tiempo"] input`);
   await reemplazarTexto(p, reps2, '12-8');
   await p.waitForFunction((s) => document.querySelector(`${s} [data-lo-que-no-se-entiende="3"]`), { timeout: ESPERA, polling: 100 }, E);
   nadaSeMovio(quieta, await fotoDeLugares(p, DE_LA_TABLA), 'Entrenamiento: tres celdas que no se entienden');

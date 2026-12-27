@@ -12601,3 +12601,34 @@ una igual que contempla la clase nueva. **Lo que se descarga con «Tus datos»**
 
 **Pruebas:** `claves-de-conexion.test.ts` y `claves-de-conexion.int-spec.ts`, que recorre todas las operaciones con sesión de BE y
 comprueba que ninguna de afuera de la lista pasa.
+
+## DL-263 — Series por tiempo: una plancha se planifica en segundos
+
+**Prioridad:** media · **Documento:** 06 §Entrenamiento · 09v10 (API-TRN) · DL-122 · DL-161 · DL-199 · DL-223 · **Estado:** implementada;
+pedida y aprobada por Dirección el 2026-12-26 («los agujeros hay que taparlos»)
+
+**Qué pasaba.** Una plancha, una isometría o un farmer se indican en segundos, y el plan solo aceptaba repeticiones. Había que dejar la serie
+vacía y escribir «40 s» en la nota: BE no lo sumaba a los minutos de la sesión y avisaba que faltaban las repeticiones. Lo registrado ya podía ser
+un tiempo (DL-161, DL-223); lo planificado, no.
+
+**Qué se hace.** El objetivo de una serie es una sola cosa: repeticiones, un rango o un tiempo (`{ seconds }`, de 1 segundo a una hora). Va en
+el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
+
+- **Se escribe en el mismo casillero**, con su unidad: «40 s», «1:30» o «2 min». Un número solo siguen siendo repeticiones. En una línea,
+  «3×40 s · 60 s» son tres series de 40 segundos con un minuto de descanso.
+- **Suma a los minutos** de la sesión lo que dura, sin estimar nada.
+- **No se mezcla con repeticiones:** no entra en la comparación de repeticiones, ni en «subí la carga», ni la cambia la progresión semanal.
+  Sigue contando como una serie en las series por músculo.
+- **Tildarla como el plan** registra su duración. Hasta ahora «como el plan» pedía la carga o las repeticiones, porque ningún plan tenía tiempos
+  (DL-161 I-2); desde acá también alcanza con la duración.
+- **La app instalada** valida las repeticiones con una forma cerrada. A quien no declara `training-timed-sets-1`, esa serie le llega sin
+  repeticiones y con el tiempo al principio de la nota, que ya muestra. El plan no se retiene.
+
+- **La app de la versión de la tesis** entiende el tiempo en sus reglas (lo lee y registra la duración), pero todavía no declara la capacidad: lo
+  sigue viendo en la nota. La muestra con su reloj la app nueva, en su rama.
+
+**La base no cambia:** el plan se guarda como contenido de su versión. Los planes de antes quedan igual.
+**Queda pendiente:** las Plantillas de BE por tiempo, la web nueva y comparar lo planificado con lo hecho en segundos.
+
+**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
+`apps/web/test/series-por-tiempo.test.mjs`.

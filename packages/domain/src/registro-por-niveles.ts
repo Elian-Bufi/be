@@ -7,7 +7,7 @@
  *   objetivo» como ayuda, con el valor real confirmado y nunca sin visibilidad). Ausente se lee `TYPED`: así quedó todo
  *   lo registrado antes.
  * - **La duración** (`durationSeconds`) la midió el cronómetro o la escribió la persona; nunca se infiere.
- * - **Una serie `AS_PLANNED` trae la carga o las repeticiones:** no existe la serie realizada sin datos, y BE no
+ * - **Una serie `AS_PLANNED` trae la carga, las repeticiones o, si el plan pide un tiempo (DL-263), la duración:** no existe la serie realizada sin datos, y BE no
  *   sintetiza series (09v10:1099-1101). Lo verifica `problemasDeCoherencia` al guardar.
  *
  * Lo que vive acá:

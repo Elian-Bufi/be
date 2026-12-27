@@ -50,10 +50,12 @@ import {
   seriesEfectivas,
   rotulosDeLasSeries,
   seMuestraElEsfuerzoDeLaSerie,
+  soloRepeticiones,
+  tiempoDeLaSerie,
 } from '@be/domain';
 import { fechaCorta } from './formato';
 import { esfuerzoParaMostrar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
-import { FILA_VACIA, serieAlTildar, sinNumerosEnElPlan, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
+import { FILA_VACIA, segundosQuePideElPlan, serieAlTildar, sinNumerosEnElPlan, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
 import { leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
 import { DONDE_SE_GUARDA } from './donde-se-guarda';
 
@@ -175,7 +177,9 @@ function porSerie(valores: readonly (string | null)[]): string | null {
 }
 
 const repeticionesDe = (s: SerieConObjetivo): string | null => {
-  const r = s.target.repetitions;
+  const segundos = segundosQuePideElPlan(s.target);
+  if (segundos !== null) return tiempoDeLaSerie(segundos);
+  const r = soloRepeticiones(s.target.repetitions);
   if (!r) return null;
   return 'value' in r ? numero(r.value, 0) : `${numero(r.min, 0)}–${numero(r.max, 0)}`;
 };
@@ -243,10 +247,12 @@ export function serieDelPlan(s: SerieConObjetivo, pideElEsfuerzo: boolean | null
   const t = s.target;
   const repeticiones = t.repetitions && 'value' in t.repetitions ? t.repetitions.value : null;
   const carga = t.suggestedLoad ? { value: t.suggestedLoad.value, unit: t.suggestedLoad.unit } : null;
-  if (repeticiones === null && carga === null) return null;
+  // DL-263: el tiempo que pide el plan en la serie es un valor del plan, como las repeticiones.
+  const segundos = segundosQuePideElPlan(t);
+  if (repeticiones === null && carga === null && segundos === null) return null;
   const rir = seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, s.setKind) && t.rir !== null && t.rir >= 0 && t.rir <= 20 ? t.rir : null;
   // DL-178: una de calentamiento se registra con su tipo; una efectiva, sin el campo, como siempre.
-  return { setIndex: s.setIndex, load: carga, completedRepetitions: repeticiones, rir, perceivedExertion: null, recordedAs: 'AS_PLANNED', ...(s.setKind === 'WARM_UP' ? { setKind: 'WARM_UP' as const } : {}) };
+  return { setIndex: s.setIndex, load: carga, completedRepetitions: repeticiones, rir, perceivedExertion: null, recordedAs: 'AS_PLANNED', ...(segundos === null ? {} : { durationSeconds: segundos }), ...(s.setKind === 'WARM_UP' ? { setKind: 'WARM_UP' as const } : {}) };
 }
 
 /** Lo mínimo de una prescripción para saber si es de cardio y leer su plan. */
@@ -258,15 +264,18 @@ const ROTULO_EN_SEGUNDOS = /^(segundos|seg)$/i;
 const SEGUNDOS_POR_UNIDAD: Readonly<Record<string, number>> = { s: 1, seg: 1, segundos: 1, min: 60, minutos: 60 };
 
 /**
- * El tiempo de cada serie que indica el plan, en segundos y como lo escribió el profesional («30 s»), o `null`. El
- * contrato no tiene un objetivo de tiempo por serie: el profesional lo escribe en un parámetro libre (B10-06:390). Un
- * cardio no cuenta: su duración es la del cardio (DL-199).
+ * El tiempo de cada serie que indica el plan, en segundos y como lo escribió el profesional («30 s»), o `null`. Desde DL-263
+ * cada serie puede tener el suyo («1 min/40 s»: `segundos` queda en `null` si no son todos iguales); en los planes de antes, el
+ * profesional lo escribía en un parámetro libre (B10-06:390). Un cardio no cuenta: su duración es la del cardio (DL-199).
  *
  * «Tiempo 30», sin unidad, también es un ejercicio por tiempo, pero no se sabe si son segundos o minutos: `segundos` queda
  * en `null` y se muestra el número como lo escribió, sin adivinar la unidad.
  */
 export function tiempoDelPlan(p: PlanDelEjercicio): { readonly segundos: number | null; readonly texto: string } | null {
   if (cardioDe(p)) return null;
+  const deCadaSerie = p.sets.map((s) => segundosQuePideElPlan(s.target));
+  const conTiempo = deCadaSerie.filter((x): x is number => x !== null);
+  if (conTiempo.length > 0) return { segundos: new Set(deCadaSerie).size === 1 ? conTiempo[0]! : null, texto: porSerie(deCadaSerie.map((x) => (x === null ? null : tiempoDeLaSerie(x))))! };
   for (const q of p.professionalParameters ?? []) {
     const rotulo = q.label.trim();
     const unidad = (q.unit ?? '').trim();
@@ -279,6 +288,14 @@ export function tiempoDelPlan(p: PlanDelEjercicio): { readonly segundos: number 
     return { segundos: Math.round(q.value * factor), texto: `${numero(q.value)} ${unidad}` };
   }
   return null;
+}
+
+/** El tiempo que el plan pide en una serie: el suyo (DL-263) o, en los planes de antes, el del ejercicio. */
+export function tiempoPedidoEnLaSerie(p: PlanDelEjercicio, setIndex: number): { readonly segundos: number | null; readonly texto: string } | null {
+  if (cardioDe(p)) return null;
+  const segundos = segundosQuePideElPlan(p.sets.find((s) => s.setIndex === setIndex)?.target ?? null);
+  if (segundos !== null) return { segundos, texto: tiempoDeLaSerie(segundos) };
+  return p.sets.some((s) => segundosQuePideElPlan(s.target) !== null) ? null : tiempoDelPlan(p);
 }
 
 /**
@@ -750,7 +767,7 @@ export const loQueVeTuProfesional = (r: Pick<ResumenDelRegistroRapido, 'nivel'>)
 export function lineaDeLaSerie(s: SerieConObjetivo, notacion: NotacionDelEsfuerzo = 'RIR'): string {
   const t = s.target;
   const reps = repeticionesDe(s);
-  const partes = [reps === null ? null : `${reps} rep.`, textoDeRir(t.rir, notacion), textoDeCarga(t.suggestedLoad)].filter((x): x is string => x !== null);
+  const partes = [reps === null ? null : segundosQuePideElPlan(t) !== null ? reps : `${reps} rep.`, textoDeRir(t.rir, notacion), textoDeCarga(t.suggestedLoad)].filter((x): x is string => x !== null);
   return partes.length > 0 ? partes.join(' · ') : COPY_ENTRENAMIENTO_POR_SERIE.sinObjetivo;
 }
 

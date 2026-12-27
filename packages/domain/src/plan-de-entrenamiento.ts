@@ -40,6 +40,7 @@ import {
 } from './bloques-de-la-sesion';
 import type { ValidationIssue } from './contratos';
 import type { CondicionDeSesion, GranularidadDeRegistro, MotivoDeIntensidadInvalida } from './entrenamiento';
+import { type LoQueSeHace } from './objetivo-por-tiempo';
 
 // ─── Lo que se guarda (versión de plan en borrador) y lo que se congela (instantánea) ───────────
 export type CriterioApi = 'PERCENT_RM' | 'RIR';
@@ -48,7 +49,8 @@ export interface IntensidadGuardada {
   readonly target: { readonly value: number; readonly reference: { readonly description: string } | null };
 }
 export interface SeriePrescriptaGuardada {
-  readonly repetitions: { readonly value: number } | { readonly min: number; readonly max: number } | null;
+  /** DL-263: repeticiones o un tiempo. */
+  readonly repetitions: LoQueSeHace | null;
   readonly note: string | null;
   /**
    * DL-122: los objetivos propios de la serie, con tres estados. La clave ausente hereda de la prescripción; `null` quita
@@ -450,9 +452,10 @@ export function problemasDeCoherencia(r: RegistroEnBorrador): { readonly granula
       e.sets.forEach((s, j) => {
         if (indices.has(s.setIndex)) valores.push({ code: R.DUPLICATE_SET_INDEX, path: `${ruta}.sets[${j}].setIndex` });
         indices.add(s.setIndex);
-        // DL-161: «como el plan» son los valores del plan que la persona confirmó. Sin carga ni repeticiones no hay
+        // DL-161: «como el plan» son los valores del plan que la persona confirmó. Sin ningún dato no hay
         // nada confirmado, y una serie realizada sin datos no existe: se rechaza ya al guardar, no recién al confirmar.
-        if (s.recordedAs === 'AS_PLANNED' && s.load === null && s.completedRepetitions === null) valores.push({ code: R.SET_WITHOUT_DATA, path: `${ruta}.sets[${j}]` });
+        // DL-263: tildar una serie por tiempo registra su duración, que también es un dato (DL-223).
+        if (s.recordedAs === 'AS_PLANNED' && !serieConDatos(s)) valores.push({ code: R.SET_WITHOUT_DATA, path: `${ruta}.sets[${j}]` });
         // ED-70: la procedencia es de un valor que está; en una serie tildada con lo planificado, nada lo escribió la persona.
         for (const c of CAMPOS_CON_ORIGEN) {
           const origen = s.fieldOrigins?.[c];

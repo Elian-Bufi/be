@@ -242,7 +242,7 @@ test('TEST-ET1-21 · revisión adversaria: heredar sin objetivo se dice, vaciar 
   assert.deepEqual(R.loQueQuedaSinCompletarEnEntrenamiento(conSuRir, { criterio: 'RIR', sinIntensidad: [] }), []);
   assert.equal(R.loQueQuedaSinCompletarEnEntrenamiento(conSuRir, { criterio: 'PERCENT_RM', sinIntensidad: [] }).length, 1, 'el % RM no tiene RIR por serie');
   // Plegado, el que hereda sin objetivo lo dice (salvo que cada serie efectiva tenga su RIR).
-  assert.match(EJERCICIO, /const avisosDelPlegado = !p\.intensity && criterioEfectivo !== null && !\(criterioEfectivo === 'RIR' && lasSeriesEfectivasTienenSuRir\(p\)\) \? \[E9\.faltaElObjetivoHeredado/);
+  assert.match(EJERCICIO, /const avisosDelPlegado = !p\.intensity && criterioEfectivo !== null && !laIntensidadEstaCubierta\(p, criterioEfectivo\) \? \[E9\.faltaElObjetivoHeredado/);
   // Vaciar el objetivo común con un RIR escrito en alguna serie deja el criterio sin objetivo (no un RIR por serie sin
   // criterio, que el contrato rechaza); sin RIR escrito, se va el criterio con las claves `rir`.
   assert.match(EJERCICIO, /const conRirEscrito = p\.sets\.some\(\(x\) => typeof x\.rir === 'number'\);/);
@@ -265,4 +265,13 @@ test('TEST-ET1-22 · revisión adversaria: los cuadros no pierden ni borran lo e
   assert.match(CUADROS, /if \(!cambio\) onDuplicar\(\);/);
   // F4: el rayado de lo que pasa del fin del plan va debajo del nombre y de las semanas.
   assert.match(CSS, /\.tarjeta-de-fase\[data-fuera\] \.tarjeta-de-fase__nombre,\n\.tarjeta-de-fase\[data-fuera\] \.tarjeta-de-fase__semanas \{\n\s*position: relative;\n\s*z-index: 1;/);
+});
+
+test('DL-263 · lo que se busca en la tabla de series por el nombre de su columna existe con ese nombre', () => {
+  // Una columna que cambia de nombre deja sin estilo a su celda y sin rumbo al recorrido, y nada más lo avisa.
+  const columnas = new Set([...EJERCICIO.matchAll(/data-etiqueta="([^"]+)"/g)].map((m) => m[1]));
+  const RECORRIDOS = readFileSync(new URL('../../../test/navegador/recorridos.mjs', import.meta.url), 'utf8');
+  const buscadas = [...CSS.matchAll(/\.series-del-editor td\[data-etiqueta="([^"]+)"\]/g), ...RECORRIDOS.matchAll(/tr\[data-serie="\d+"\] td\[data-etiqueta="([^"]+)"\]/g)].map((m) => m[1]);
+  assert.ok(buscadas.length >= 2);
+  for (const nombre of buscadas) assert.ok(columnas.has(nombre), `«${nombre}» no es una columna de la tabla`);
 });
