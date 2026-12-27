@@ -96,19 +96,19 @@ function sumarAlCatalogo(filas: readonly ElementoEncontrado[]): void {
   });
 }
 
-export function useElCatalogoDeAlimentos(token: string, sesionPerdida: SesionPerdida) {
+export function useElCatalogoDeAlimentos(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(() => leerElCatalogo(token, sesionPerdida), [token, sesionPerdida]);
-  return useDelEstante<ElCatalogo, PorQueNo>(catalogo, TODOS, leer, 'de-nuevo');
+  return useDelEstante<ElCatalogo, PorQueNo>(catalogo, haceFalta ? TODOS : null, leer, 'de-nuevo');
 }
 
 /** Los que cargaste a mano, también los retirados. */
-export function useTusAlimentos(token: string, sesionPerdida: SesionPerdida) {
+export function useTusAlimentos(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const leer = useCallback(async () => {
     const r = await todasLasPaginas((f) => api.alimentosPropios(token, f.cursor));
     if (sesionPerdida(r)) return null;
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, sesionPerdida]);
-  return useDelEstante<readonly AlimentoPropio[], PorQueNo>(tuyos, TODOS, leer, 'de-nuevo');
+  return useDelEstante<readonly AlimentoPropio[], PorQueNo>(tuyos, haceFalta ? TODOS : null, leer, 'de-nuevo');
 }
 
 /**

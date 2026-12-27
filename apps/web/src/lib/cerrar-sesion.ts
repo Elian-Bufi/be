@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react';
 import { api } from './api';
 import { COPY } from './copy';
 import { olvidarNombrePropio } from './nombre-propio';
+import { entradaDesde } from './rutas-de-la-entrada';
 import { useSesion } from './sesion';
 
 /** Lo que dice el botón mientras la API cierra la sesión. */
@@ -30,7 +31,7 @@ export function useCerrarSesion() {
     if (r.ok || (r.tipo === 'API' && CODIGOS_DE_SESION_NO_VALIDA.has(r.codigo))) {
       cerrada();
       olvidarNombrePropio();
-      window.location.assign('/login?aviso=sesion-cerrada');
+      window.location.assign(`${entradaDesde(window.location.pathname)}?aviso=sesion-cerrada`);
       return;
     }
     setCerrando(false);

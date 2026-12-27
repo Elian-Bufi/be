@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { AccesoConGoogle } from '../../components/acceso-con-google';
 import { ActosDelAlta, erroresDeLosActos, idDelActo, NINGUN_ACTO_MARCADO, type ActoDelAlta, type ActosMarcados } from '../../components/actos-del-alta';
+import { CampoDeContrasena } from '../../components/campo-de-contrasena';
 import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../../lib/ambiente';
@@ -37,6 +38,7 @@ import { buscarDestinoAlEntrar } from '../../lib/inicio';
 import { Icono } from '../../components/icono';
 import { PAGINA_DEL_PEDIDO } from '../../lib/copy';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
+import { useRutasDeLaEntrada } from '../../lib/rutas-de-la-entrada';
 import { useSesion } from '../../lib/sesion';
 
 type Campos = 'nombre' | 'correo' | 'contrasena' | ActoDelAlta;
@@ -92,6 +94,7 @@ function ParaQueVenis({ valor, alCambiar }: { valor: ParaQueVenisABe; alCambiar:
 
 export function FormularioDeRegistro() {
   const router = useRouter();
+  const rutas = useRutasDeLaEntrada();
   const { guardar } = useSesion();
   const [paraQue, setParaQue] = useState<ParaQueVenisABe>('SEGUIMIENTO');
   const [nombre, setNombre] = useState('');
@@ -114,7 +117,7 @@ export function FormularioDeRegistro() {
   function entrarConGoogle(respuesta: IniciarSesionResponse) {
     guardar(respuesta);
     // DL-218: si viene a acompañar como profesional, directo al pedido (una cuenta que ya era profesional, a su espacio).
-    void buscarDestinoAlEntrar(respuesta.data.session.accessToken, paraQue === 'PROFESIONAL' ? PAGINA_DEL_PEDIDO : null).then((destino) => router.push(destino));
+    void buscarDestinoAlEntrar(respuesta.data.session.accessToken, paraQue === 'PROFESIONAL' ? PAGINA_DEL_PEDIDO : rutas.alEntrar).then((destino) => router.push(destino));
   }
 
   async function enviar(evento: FormEvent) {
@@ -180,7 +183,7 @@ export function FormularioDeRegistro() {
         <p className="aviso__titulo">{COPY.cuentaCreada}</p>
         {paraQue === 'PROFESIONAL' ? <p>{COPY_PARA_QUE_VENIS.creadaProfesional}</p> : null}
         <p>
-          <Link className="boton boton--primario" href={paraQue === 'PROFESIONAL' ? `/login?volver=${PAGINA_DEL_PEDIDO}` : '/login'}>
+          <Link className="boton boton--primario" href={paraQue === 'PROFESIONAL' ? `${rutas.entrar}?volver=${PAGINA_DEL_PEDIDO}` : rutas.entrar}>
             {COPY.iniciarSesion}
           </Link>
         </p>
@@ -208,7 +211,7 @@ export function FormularioDeRegistro() {
           <Aviso tipo="error" enfocar>
             <p className="aviso__titulo">{COPY.registroNoDisponible}</p>
             <p>
-              {COPY.registroNoDisponibleAyuda} <Link href="/login">{COPY.iniciarSesion}</Link>
+              {COPY.registroNoDisponibleAyuda} <Link href={rutas.entrar}>{COPY.iniciarSesion}</Link>
             </p>
           </Aviso>
         ) : null}
@@ -241,11 +244,10 @@ export function FormularioDeRegistro() {
           onChange={(e) => cambiar(setCorreo)(e.target.value)}
           error={errores.correo}
         />
-        <Campo
+        <CampoDeContrasena
           id="contrasena"
           etiqueta="Contraseña"
           ayuda="Al menos 12 caracteres."
-          type="password"
           autoComplete="new-password"
           required
           value={contrasena}
@@ -259,7 +261,7 @@ export function FormularioDeRegistro() {
           {enviando ? 'Creando cuenta…' : estado.tipo === 'incierto' ? COPY.reintentar : 'Crear cuenta'}
         </button>
         <p>
-          ¿Ya tenés cuenta? <Link href="/login">{COPY.iniciarSesion}</Link>
+          ¿Ya tenés cuenta? <Link href={rutas.entrar}>{COPY.iniciarSesion}</Link>
         </p>
       </form>
     </AccesoConGoogle>

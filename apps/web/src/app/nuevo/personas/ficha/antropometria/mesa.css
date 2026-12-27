@@ -1,0 +1,910 @@
+/* La mesa de una toma nueva (`cargar-toma.tsx`) y las ventanas que abre. */
+
+.be-tomanueva {
+  display: contents;
+}
+
+/* A pantalla entera: mientras se mide no hace falta nada más. */
+.be-tomanueva > .be-ventana--grande {
+  --costado: max(2.5rem, 50vw - 50rem);
+
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.be-tomanueva .be-ventana__cabeza {
+  align-items: center;
+  padding: 0.75rem var(--costado) 0.625rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-tomanueva .be-ventana__cabeza > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.be-tomanueva .be-ventana__cuerpo {
+  padding: 1rem var(--costado) 2rem;
+}
+
+.be-tomanueva .be-ventana__pie {
+  padding: 0.625rem var(--costado);
+}
+
+.be-tomanueva__pie {
+  flex: 1 1 18rem;
+}
+
+.be-tomanueva .be-ventana__cuerpo > .be-aparte {
+  margin-bottom: 1.25rem;
+}
+
+.be-tomanueva__que-viene {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 3rem;
+}
+
+.be-tomanueva__que-viene > .be-espera {
+  height: 8rem;
+  border-radius: var(--be-radio);
+}
+
+.be-tomanueva__mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  gap: 1.25rem 2.75rem;
+  align-items: start;
+}
+
+/* ─── Los renglones ──────────────────────────────────────────────────────────────────────────── */
+
+/* Los grupos, en dos columnas que se leen de arriba abajo: el peso y los pliegues primero, y después lo demás. */
+.be-tomanueva__medidas {
+  grid-row: 1;
+  grid-column: 1;
+  min-width: 0;
+  column-count: 2;
+  column-gap: 2.75rem;
+}
+
+/* Va arriba de las dos columnas. */
+.be-tomanueva__completa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  column-span: all;
+}
+
+.be-tomanueva__medidas > .be-nota {
+  break-inside: avoid;
+}
+
+.be-tomanueva__grupo {
+  margin-bottom: 1.5rem;
+}
+
+.be-tomanueva__grupo[data-grupo='perimetros'] {
+  break-before: column;
+}
+
+.be-tomanueva__grupo > h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--be-linea-fuerte);
+  break-after: avoid;
+  font: 500 1.0625rem/1.5rem var(--be-titulo);
+}
+
+.be-tomanueva__grupo > h3 > small {
+  display: grid;
+  grid-template-columns: repeat(2, 6.25rem) 4.5rem;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-tomanueva__grupo i {
+  font-style: normal;
+}
+
+.be-tomanueva__grupo > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tomanueva__renglon {
+  --campo: 7rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--veces), var(--campo)) 4.5rem;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  padding: 0.3125rem 0;
+  border-bottom: 1px solid var(--borde);
+  break-inside: avoid;
+}
+
+.be-tomanueva__renglon:not([data-veces='1']) {
+  --campo: 6.25rem;
+}
+
+/* Con tres, el nombre va arriba, y los tres lugares abajo, en la columna de los demás. */
+.be-tomanueva__renglon[data-veces='3'] > .be-tomanueva__nombre {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+.be-tomanueva__renglon[data-veces='3'] > .be-tomanueva__nombre + .be-campo {
+  grid-column-start: 2;
+}
+
+.be-tomanueva__renglon > .be-campo {
+  max-width: none;
+}
+
+.be-tomanueva__renglon .be-con-unidad > input {
+  min-height: 2.375rem;
+  padding: 0.25rem 2.125rem 0.25rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-tomanueva__renglon .be-con-unidad > i {
+  right: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.be-tomanueva__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-tomanueva__nombre > span {
+  overflow-wrap: anywhere;
+}
+
+.be-tomanueva__nombre > small,
+.be-tomanueva__queda {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+}
+
+/* La figura está al lado: abrirla desde el renglón hace falta recién cuando no entra. */
+.be-tomanueva__nombre > .be-boton {
+  display: none;
+}
+
+.be-tomanueva__renglon[data-activa] > .be-tomanueva__nombre > span {
+  color: var(--be-antropometria);
+}
+
+/* «14,3 −0,7» y, abajo, si es un promedio. */
+.be-tomanueva__queda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.be-tomanueva__queda > small {
+  flex-basis: 100%;
+  order: 1;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-tomanueva__queda strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-tomanueva__queda > .be-boton {
+  min-height: 2rem;
+  padding-inline: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.be-tomanueva__renglon > p {
+  grid-column: 1 / -1;
+  justify-self: end;
+  order: 1;
+  margin: 0 0 0.25rem;
+}
+
+.be-tomanueva__pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* ─── Al lado ────────────────────────────────────────────────────────────────────────────────── */
+
+.be-tomanueva__lado {
+  display: grid;
+  grid-row: 1;
+  grid-column: 2;
+  position: sticky;
+  top: 0;
+  gap: 0.875rem;
+}
+
+.be-tomanueva__arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem 1rem;
+  align-items: end;
+}
+
+.be-tomanueva__arriba > .be-nota {
+  grid-column: 1 / -1;
+}
+
+.be-tomanueva__arriba .be-segmento__opcion {
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.be-tomanueva__van {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 2.25rem;
+}
+
+.be-tomanueva__van > strong {
+  margin-right: 0.125rem;
+  color: var(--texto);
+  font: 300 2.25rem/2.25rem var(--be-titulo);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.be-tomanueva__barra {
+  grid-column: 1 / -1;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--be-hueco);
+}
+
+.be-tomanueva__barra > i {
+  display: block;
+  width: var(--va);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--be-antropometria);
+  transition: width var(--be-medio) var(--be-curva);
+}
+
+.be-tomanueva__botones {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+}
+
+.be-tomanueva__donde {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.be-tomanueva__donde > div:last-child {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* El cuerpo es blanco en los dos temas: lo que se le marca encima va siempre oscuro. */
+.be-tomanueva__figura {
+  --marca: color-mix(in oklab, var(--be-antropometria) 58%, black);
+
+  position: relative;
+  height: clamp(18rem, 100dvh - 19.5rem, 28rem);
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+.be-tomanueva__figura > img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 0 1px var(--be-linea-fuerte));
+}
+
+.be-tomanueva__figura > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.be-tomanueva__figura g {
+  cursor: pointer;
+}
+
+.be-tomanueva__figura g > * {
+  fill: none;
+  stroke: var(--marca);
+  stroke-width: 1.25;
+  opacity: 0.6;
+}
+
+.be-tomanueva__figura g > .be-tomanueva__atras {
+  stroke-dasharray: 2 3;
+}
+
+.be-tomanueva__figura g[data-hecha] > :is(.be-tomanueva__adelante, .be-tomanueva__punto) {
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.be-tomanueva__figura g[data-hecha] > .be-tomanueva__punto {
+  fill: var(--marca);
+}
+
+.be-tomanueva__figura g[data-activa] > :is(.be-tomanueva__adelante, .be-tomanueva__atras, .be-tomanueva__punto, .be-tomanueva__halo) {
+  stroke-width: 3;
+  opacity: 1;
+}
+
+/* Un filo claro: el aro se sigue viendo donde sale del cuerpo. */
+.be-tomanueva__figura g[data-activa] {
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
+}
+
+.be-tomanueva__figura g[data-activa] > .be-tomanueva__halo {
+  stroke-width: 1.5;
+}
+
+.be-tomanueva__figura g > .be-tomanueva__tocable {
+  fill: transparent;
+  stroke: none;
+}
+
+.be-tomanueva__esta,
+.be-tomanueva__cuentas {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+}
+
+.be-tomanueva__esta > h3,
+.be-tomanueva__cuentas > h3 {
+  margin: 0;
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-tomanueva__esta > p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-tomanueva__cuentas > ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tomanueva__cuentas li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-tomanueva__cuentas strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-tomanueva__cuentas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.be-tomanueva__donde-grande {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.be-tomanueva__donde-grande > .be-tomanueva__figura {
+  height: clamp(16rem, 100dvh - 22rem, 28rem);
+}
+
+/* ─── Qué se mide ────────────────────────────────────────────────────────────────────────────── */
+
+.be-tomanueva-que {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem;
+}
+
+.be-tomanueva-que__protocolo > * {
+  max-width: 100%;
+}
+
+.be-tomanueva-que__protocolo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-tomanueva-que__protocolo > .be-nota {
+  font-weight: 400;
+}
+
+.be-tomanueva-que__todas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.be-tomanueva-que fieldset {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-tomanueva-que legend {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-tomanueva-que__otra {
+  padding-top: 0.25rem;
+}
+
+.be-tomanueva-que__otra > ul {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 28rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tomanueva-que__otra li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+}
+
+.be-tomanueva-que__otra small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-tomanueva-que__nueva {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 8rem) auto;
+  gap: 0.75rem;
+  align-items: start;
+  justify-content: start;
+}
+
+.be-tomanueva-que__nueva > .be-boton {
+  margin-top: 1.625rem;
+}
+
+/* ─── Cuándo y cómo ──────────────────────────────────────────────────────────────────────────── */
+
+.be-tomanueva-datos {
+  display: grid;
+  grid-template-columns: 18.5rem minmax(0, 1fr);
+  gap: 1.25rem 1.75rem;
+  align-items: start;
+}
+
+.be-tomanueva-datos__hora {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  align-items: start;
+}
+
+.be-tomanueva-datos__hora > .be-boton {
+  margin-top: 1.625rem;
+  min-height: 2.75rem;
+}
+
+.be-tomanueva-datos__uno {
+  display: grid;
+  justify-items: start;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-tomanueva-dia {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-tomanueva-dia__mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.be-tomanueva-dia__mes > strong {
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-tomanueva-dia__mes > .be-redondo[aria-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.be-tomanueva-dia__dias > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.be-tomanueva-dia__dias > div:first-child {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.75rem;
+}
+
+.be-tomanueva-dia__dias button {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.be-tomanueva-dia__dias button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-tomanueva-dia__dias button:disabled {
+  color: var(--tenue);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.be-tomanueva-dia__dias button[aria-pressed='true'] {
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-weight: 600;
+}
+
+.be-tomanueva-dia__dias button[data-con-algo]::after {
+  position: absolute;
+  bottom: 0.25rem;
+  left: calc(50% - 0.1875rem);
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--be-antropometria);
+  content: '';
+}
+
+.be-tomanueva-dia__dias button[aria-pressed='true'][data-con-algo]::after {
+  background: currentcolor;
+}
+
+/* ─── Registrar, y todo lo que sale ──────────────────────────────────────────────────────────── */
+
+.be-tomanueva-registrar__dice {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-tomanueva-registrar {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-tomanueva-registrar > legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-tomanueva-registrar > div:not(.be-aparte) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.be-tomanueva-todo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-tomanueva-todo > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-tomanueva-todo small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-tomanueva-todo strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ─── Más angosto ────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 84em) {
+  .be-tomanueva__mesa {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: 1.25rem 2rem;
+  }
+
+  .be-tomanueva__donde {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .be-tomanueva__medidas {
+    column-gap: 2rem;
+  }
+
+  .be-tomanueva__renglon {
+    --campo: 6.25rem;
+  }
+}
+
+@media (max-width: 75em) {
+  .be-tomanueva__medidas {
+    column-count: auto;
+  }
+}
+
+/* Con más lugar, la figura crece. */
+@media (min-width: 110em) and (min-height: 55em) {
+  .be-tomanueva__mesa {
+    grid-template-columns: minmax(0, 1fr) 28rem;
+  }
+
+  .be-tomanueva__donde {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+
+  .be-tomanueva__figura {
+    height: clamp(28rem, 100dvh - 19.5rem, 36rem);
+  }
+}
+
+/* Una tableta parada: la figura sigue al lado, con lo suyo abajo. */
+@media (max-width: 60em) {
+  .be-tomanueva > .be-ventana--grande {
+    --costado: 1.5rem;
+  }
+
+  .be-tomanueva__mesa {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 1.5rem;
+  }
+
+  .be-tomanueva__donde {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-tomanueva__figura {
+    height: clamp(16rem, 100dvh - 40rem, 26rem);
+  }
+
+  .be-tomanueva__renglon .be-con-unidad > input {
+    min-height: 2.75rem;
+  }
+
+  .be-tomanueva__arriba .be-segmento__opcion {
+    height: 2.5rem;
+  }
+
+  /* Con el dedo, una marca de cada una sin errarle a la de al lado. */
+  .be-tomanueva-que__todas > fieldset {
+    gap: 0;
+  }
+
+  .be-tomanueva-que .be-casilla {
+    min-height: 2.5rem;
+  }
+
+  .be-tomanueva__botones > .be-boton,
+  .be-tomanueva__pregunta > .be-boton,
+  .be-tomanueva__queda > .be-boton,
+  .be-tomanueva__esta > .be-boton,
+  .be-tomanueva__cuentas > .be-boton {
+    min-height: 2.5rem;
+  }
+
+  .be-tomanueva-que__todas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Una sola columna: cómo va, y los renglones. La figura se abre desde cada uno. */
+@media (max-width: 47em) {
+  .be-tomanueva > .be-ventana--grande {
+    --costado: 1rem;
+  }
+
+  .be-tomanueva__mesa,
+  .be-tomanueva-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-tomanueva__lado,
+  .be-tomanueva__medidas {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .be-tomanueva__lado {
+    display: contents;
+  }
+
+  .be-tomanueva__medidas {
+    order: 1;
+  }
+
+  .be-tomanueva__donde {
+    order: 2;
+  }
+
+  .be-tomanueva__donde > .be-tomanueva__figura,
+  .be-tomanueva__esta {
+    display: none;
+  }
+
+  /* El nombre y lo de antes, uno abajo del otro, y al lado dónde se mide. */
+  .be-tomanueva__nombre {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .be-tomanueva__nombre > small {
+    grid-column: 1;
+  }
+
+  .be-tomanueva__nombre > .be-boton {
+    display: inline-flex;
+    grid-row: 1 / 3;
+    grid-column: 2;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .be-tomanueva-dia {
+    justify-self: center;
+    width: min(100%, 20rem);
+  }
+}
+
+@media (max-width: 34em) {
+  .be-tomanueva__pie {
+    display: none;
+  }
+
+  .be-tomanueva .be-ventana__pie > .be-boton {
+    flex: 1 1 auto;
+    padding-inline: 0.75rem;
+  }
+
+  .be-tomanueva__renglon[data-veces='1'] {
+    --campo: 5.75rem;
+
+    grid-template-columns: minmax(0, 1fr) var(--campo) 4.25rem;
+  }
+
+  .be-tomanueva__queda > .be-boton {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* Dos o tres veces no entran al lado del nombre: van abajo, en su renglón. */
+  .be-tomanueva__renglon:not([data-veces='1']) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .be-tomanueva__renglon:not([data-veces='1']) > .be-tomanueva__nombre {
+    grid-row: 1;
+    grid-column: 1 / 3;
+  }
+
+  .be-tomanueva__renglon:not([data-veces='1']) > .be-tomanueva__queda {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .be-tomanueva__renglon[data-veces='3'] > .be-tomanueva__nombre + .be-campo {
+    grid-column-start: 1;
+  }
+
+  .be-tomanueva__grupo > h3 > small {
+    display: none;
+  }
+
+  .be-tomanueva-que__nueva {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 6rem);
+  }
+
+  .be-tomanueva-que__nueva > .be-boton {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .be-tomanueva-registrar > div:not(.be-aparte) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

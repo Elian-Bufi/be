@@ -78,6 +78,8 @@ enum MotivoDeRevocacionDeSesion {
   RECUPERACION_ASISTIDA
   /// DL-229: un secreto de renovación de la APK ya reemplazado volvió a presentarse con otro siguiente (una copia).
   RENOVACION_REUTILIZADA
+  /// DL-262: se quitó la clave de conexión con la que se había abierto.
+  CLAVE_DE_CONEXION_QUITADA
 }
 
 /// WP-ADMINISTRACION (DL-155): de qué clase es una sesión. Una ADMINISTRATIVA solo sirve en la consola de Administración
@@ -85,6 +87,8 @@ enum MotivoDeRevocacionDeSesion {
 enum ClaseDeSesion {
   PERSONAL
   ADMINISTRATIVA
+  /// DL-262: la que abre una clave de conexión. Llega solo al catálogo y a las plantillas propias.
+  CONEXION
 }
 
 /// 08 §12.2 «canal/superficie», declarado por el cliente (DEUDA_LEGAJO DL-022).
@@ -182,6 +186,8 @@ model Identidad {
   perfilPropio              PerfilPropio?
   metodosDeAcceso           MetodoDeAcceso[]
   sesiones                  Sesion[]
+  /// DL-262: las claves con las que un asistente entra a su catálogo y sus plantillas.
+  clavesDeConexion          ClaveDeConexion[]
   controlDeSesion           ControlDeSesion?
   actos                     ActoRegistrable[]
   eventos                   EventoDeDominio[]
@@ -321,6 +327,11 @@ model Identidad {
   habitosDeLaPersona       HabitosDeLaPersona[]    @relation("HabitosDeLaPersona")
   autorizacionesDeHabitos  AutorizacionDeHabitos[] @relation("AutorizacionDeHabitosDeLaPersona")
   destinatarioDeHabitos    DestinatarioDeHabitos[] @relation("DestinatarioDeHabitosDelProfesional")
+  // DL-261: el chequeo semanal, de quien lo enciende y de quien lo responde.
+  chequeosSemanalesPedidos ChequeoSemanal[] @relation("ChequeoSemanalDelProfesional")
+  chequeosSemanales        ChequeoSemanal[] @relation("ChequeoSemanalDeLaPersona")
+  // DL-265: lo que hizo fuera del plan.
+  otrasActividades         OtraActividad[] @relation("OtraActividadDeLaPersona")
   // DL-165, ronda 2.1 (D-17 nueva): los pedidos de acceso a los hábitos, de quien pide y de quien responde.
   pedidosDeAccesoHechos    PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoDelProfesional")
   pedidosDeAccesoRecibidos PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoALaPersona")
@@ -508,9 +519,52 @@ model Sesion {
   renovaciones  RenovacionDeSesion[]
   /// WP-ADMINISTRACION: el estado del segundo factor de una sesión administrativa.
   segundoFactor SegundoFactorDeSesion?
+  /// DL-262: con qué clave se abrió, si es una sesión de conexión.
+  conexion      SesionDeConexion?
 
   @@index([identidadId, estado])
   @@map("sesion")
+}
+
+/// DL-262 — Hasta dónde llega una clave de conexión: consultar, o además guardar plantillas propias.
+enum AlcanceDeClaveDeConexion {
+  CONSULTA
+  CONSULTA_Y_GUARDA
+}
+
+/// DL-262 — Una clave de conexión: con ella un asistente entra al catálogo y a las plantillas de quien la creó. Se guarda solo su
+/// huella. No se edita ni se borra: se registra que se quitó (trigger).
+model ClaveDeConexion {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identidadId         String    @map("identidad_id") @db.Uuid
+  nombre              String
+  /// SHA-256 de la clave.
+  huella              String    @unique
+  /// Sus cuatro últimas letras, para reconocerla.
+  terminacion         String
+  alcance             AlcanceDeClaveDeConexion
+  venceEn             DateTime  @map("vence_en") @db.Timestamptz(3)
+  momentoDeRevocacion DateTime? @map("momento_de_revocacion") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  identidad Identidad          @relation(fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sesiones  SesionDeConexion[]
+
+  @@index([identidadId])
+  @@map("clave_de_conexion")
+}
+
+/// DL-262 — Con qué clave se abrió cada sesión de conexión. Solo se agrega (trigger); la última dice cuándo se usó.
+model SesionDeConexion {
+  sesionId          String   @id @map("sesion_id") @db.Uuid
+  claveId           String   @map("clave_id") @db.Uuid
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  sesion Sesion          @relation(fields: [sesionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  clave  ClaveDeConexion @relation(fields: [claveId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([claveId, momentoDeRegistro])
+  @@map("sesion_de_conexion")
 }
 
 /// DL-147 — La reanudación de una sesión del website después de recargar (el «refresh rotativo» del 07 §43-bis, con cookie
@@ -2346,6 +2400,12 @@ enum TipoDeEventoDeFormulario {
   PedidoDeAccesoAPlanReemplazado
   PedidoDeAccesoAPlanAceptado
   PedidoDeAccesoAPlanNoPorAhora
+  /// DL-261: el profesional enciende, cambia de día o apaga el chequeo semanal, y la persona lo responde o lo corrige.
+  ChequeoSemanalEncendido
+  ChequeoSemanalCambiado
+  ChequeoSemanalApagado
+  RespuestaDeChequeoRegistrada
+  RespuestaDeChequeoCorregida
 }
 
 /// DL-164 D-3: PENDIENTE mientras espera que la persona la confirme; después, cómo terminó. Sin retorno.
@@ -5951,4 +6011,115 @@ model ClasificacionDeReceta {
   autor  Identidad? @relation("ClasificacionDeRecetaDelAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@map("clasificacion_de_receta")
+}
+
+/// DL-261 · el chequeo semanal: encendido o apagado.
+enum EstadoDeChequeoSemanal {
+  ENCENDIDO
+  APAGADO
+}
+
+/// DL-261 · hambre, energía y descanso de la semana. No es un puntaje: ubica, no califica.
+enum NivelDelChequeoSemanal {
+  BAJO
+  MEDIO
+  ALTO
+}
+
+/// DL-261 · lo que más le costó en la semana.
+enum LoQueMasCostoEnLaSemana {
+  NADA
+  HORARIOS
+  COCINAR
+  FIN_DE_SEMANA
+  CANTIDADES
+  ENTRENAR
+}
+
+/// DL-261 — El chequeo semanal que un profesional enciende para una persona, con su día. Una fila por par, que se reescribe
+/// (como las favoritas, DL-251): la historia queda en `evento_de_formulario`. Las fechas las cuenta el dominio.
+model ChequeoSemanal {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String                 @map("profesional_id") @db.Uuid
+  asesoradoId            String                 @map("asesorado_id") @db.Uuid
+  estado                 EstadoDeChequeoSemanal
+  /// 1 es lunes y 7, domingo.
+  dia                    Int
+  /// Desde qué fecha pregunta con ese día: al encenderlo o al cambiarlo.
+  desde                  DateTime               @db.Date
+  momentoDeRegistro      DateTime               @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime               @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad                    @relation("ChequeoSemanalDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  asesorado   Identidad                    @relation("ChequeoSemanalDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  respuestas  RespuestaDeChequeoSemanal[]
+
+  @@unique([profesionalId, asesoradoId])
+  @@index([asesoradoId, estado])
+  @@map("chequeo_semanal")
+}
+
+/// DL-261 — Lo que la persona contó de su semana, para un profesional. De solo agregar: corregir es una versión nueva de la
+/// misma fecha. Un envío que le llega a dos profesionales deja una fila para cada uno, con el mismo `envioId`.
+model RespuestaDeChequeoSemanal {
+  id                String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chequeoId         String                  @map("chequeo_id") @db.Uuid
+  envioId           String                  @map("envio_id") @db.Uuid
+  fecha             DateTime                @db.Date
+  version           Int
+  hambre            NivelDelChequeoSemanal
+  energia           NivelDelChequeoSemanal
+  descanso          NivelDelChequeoSemanal
+  loQueMasCosto     LoQueMasCostoEnLaSemana @map("lo_que_mas_costo")
+  mensaje           String?
+  procedencia       Json
+  momentoDeRegistro DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  chequeo ChequeoSemanal @relation(fields: [chequeoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([chequeoId, fecha, version])
+  @@map("respuesta_de_chequeo_semanal")
+}
+
+/// DL-265: qué fue. `OTRA` lleva su nombre.
+enum ClaseDeOtraActividad {
+  CAMINAR
+  CORRER
+  BICI
+  NADAR
+  YOGA
+  FUTBOL
+  PADEL
+  OTRA
+}
+
+enum EstadoDeOtraActividad {
+  ANOTADA
+  QUITADA
+}
+
+/// DL-265 — Lo que la persona hizo fuera del plan. No es una sesión: no suma a las series ni a la carga. De solo agregar:
+/// corregirla o quitarla es una versión nueva de la misma `actividadId`.
+model OtraActividad {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actividadId       String                @map("actividad_id") @db.Uuid
+  asesoradoId       String                @map("asesorado_id") @db.Uuid
+  version           Int
+  estado            EstadoDeOtraActividad
+  /// La fecha civil del día, en la zona de la persona.
+  fecha             DateTime              @db.Date
+  clase             ClaseDeOtraActividad
+  nombre            String?
+  minutos           Int
+  /// De 0 a 10; null: no lo dijo (nunca un cero).
+  esfuerzo          Int?
+  nota              String?
+  procedencia       Json
+  momentoDeRegistro DateTime              @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  asesorado Identidad @relation("OtraActividadDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([actividadId, version])
+  @@index([asesoradoId, fecha])
+  @@map("otra_actividad")
 }

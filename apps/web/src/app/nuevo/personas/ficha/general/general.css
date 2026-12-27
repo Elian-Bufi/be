@@ -1,0 +1,1622 @@
+/*
+ * General: la frase, el mando de las fechas, las bandas con el cuerpo al lado y lo que va debajo. Las bandas tienen su hoja
+ * (`banda.css`). Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+.be-general {
+  display: grid;
+  gap: 0.625rem;
+  container: general / inline-size;
+}
+
+.be-general__frase {
+  max-width: 76rem;
+  margin: 0;
+  color: var(--tenue);
+  font: 300 1.25rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.be-general__frase > strong {
+  color: var(--texto);
+  font-weight: 400;
+}
+
+.be-general__frase-que-viene {
+  width: min(44rem, 100%);
+  height: 1.75rem;
+}
+
+.be-general__linea {
+  min-width: 0;
+}
+
+/* ─── El mando: qué fechas y, con un día fijo, qué abrir ───────────────────────────────────── */
+
+.be-general__mando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 2.5rem;
+}
+
+.be-general__del-dia,
+.be-general__fechas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-general__vista {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.be-general__vista .be-desplegable {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Lo que trae cada una se lee entero. */
+.be-general__vista .be-desplegable__lista {
+  width: min(26rem, calc(100vw - 2.5rem));
+}
+
+/* Van juntos: si no entran al lado de las fechas, bajan los dos. */
+.be-general__que-hacer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.be-general__tramo {
+  display: grid;
+  margin: 0;
+  line-height: 1.125rem;
+}
+
+/* Cómo se lee: qué es cada marca, y los números en una tabla que se corre sola. */
+/* Más ancho que los otros: la tabla lleva una columna por cosa. */
+.be-leer-cajon > .be-ventana--cajon {
+  width: min(44rem, 100vw);
+}
+
+.be-leer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.be-leer h3 {
+  margin: 0;
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.be-leer > [data-tono] > h3::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-leer p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be .be-leer ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be .be-leer section > ul:last-child {
+  margin-bottom: 0;
+}
+
+.be-leer li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-leer li > svg {
+  margin-top: 0.0625rem;
+}
+
+.be-leer__numeros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-leer__numeros > :first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.be-leer__tabla {
+  overflow-x: auto;
+  border-block: 1px solid var(--borde);
+}
+
+.be-leer__tabla > table {
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.be-leer__tabla :is(th, td) {
+  padding: 0.5rem 0 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: end;
+  vertical-align: top;
+}
+
+.be-leer__tabla td {
+  white-space: nowrap;
+}
+
+.be-leer__tabla :is(th, td):first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  padding-inline: 0 0.5rem;
+  background: var(--superficie);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.be-leer__tabla thead th {
+  max-width: 9rem;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: bottom;
+}
+
+.be-leer__tabla thead th[data-tono] {
+  box-shadow: inset 0 -2px 0 var(--tono);
+}
+
+.be-leer__tabla tbody tr + tr > * {
+  border-top: 1px solid var(--borde);
+}
+
+.be-leer__tabla small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-leer__tabla td[data-falta] {
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-leer__tabla td[data-falta='juntas'] {
+  text-align: center;
+}
+
+/* Cómo se marca un tramo: lo dice según con qué se señala. */
+.be-general__como-se-marca > :last-child {
+  display: none;
+}
+
+@media (hover: none) {
+  .be-general__como-se-marca > :first-child {
+    display: none;
+  }
+
+  .be-general__como-se-marca > :last-child {
+    display: inline;
+  }
+}
+
+.be .be-general__llevar {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-general__llevar > legend {
+  padding: 0 0 0.375rem;
+  font-weight: 600;
+}
+
+.be-general__llevar-espera {
+  display: block;
+  height: 10rem;
+}
+
+/* El alto de las bandas mientras se sabe cuáles van: lo de abajo no salta. */
+.be-general__bandas-que-vienen {
+  display: block;
+  height: 30rem;
+}
+
+.be-general__fechas {
+  flex-wrap: nowrap;
+  margin-inline-start: auto;
+}
+
+.be-general__del-dia > strong {
+  font-weight: 600;
+}
+
+.be-general__del-dia > .be-redondo {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.be-general__fechas > .be-redondo[data-puesto] {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+/* ─── La partitura: las fechas arriba y las bandas ─────────────────────────────────────────── */
+
+.be-general__partitura {
+  container: partitura / inline-size;
+}
+
+.be-general__eje {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0 1rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-general__eje > p {
+  margin: 0;
+  padding-block: 0.5rem 0.375rem;
+}
+
+.be-general__eje > div {
+  position: relative;
+  min-width: 0;
+  height: 1.875rem;
+}
+
+.be-general__eje > div > * {
+  position: absolute;
+  bottom: 0.375rem;
+  left: var(--x);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.be-general__eje b {
+  color: var(--ahora);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.be-general__eje b[data-al-borde] {
+  transform: translateX(-100%);
+}
+
+.be-general__eje em {
+  bottom: 0.125rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.be-general__eje em[data-al-borde='derecha'] {
+  transform: translateX(-100%);
+}
+
+.be-general__eje em[data-al-borde='izquierda'] {
+  transform: none;
+}
+
+/* ─── Las fechas, con el año a la vista ────────────────────────────────────────────────────── */
+
+.be .be-general__etapas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__anio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.be-general__anio > .be-redondo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.be-general__meses {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.be-general__meses h4 {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-general__meses h4::first-letter {
+  text-transform: uppercase;
+}
+
+.be-general__mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 1px;
+}
+
+.be-general__mes > span {
+  color: var(--tenue);
+  font: 400 0.75rem/1.25rem var(--be-eje);
+  text-align: center;
+}
+
+.be-general__mes > button {
+  min-height: 1.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font: 400 0.8125rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.be-general__mes > button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-general__mes > button[data-adentro] {
+  border-radius: 0;
+  background: var(--be-hueco);
+}
+
+.be-general__mes > button[data-punta] {
+  border-radius: 0.5rem;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-weight: 600;
+}
+
+.be-general__mes > button[aria-current]:not([data-punta]) {
+  color: var(--ahora);
+  font-weight: 600;
+}
+
+.be-general__mes > button:disabled {
+  color: var(--be-linea-fuerte);
+  cursor: default;
+}
+
+/* ─── Sumar una banda ──────────────────────────────────────────────────────────────────────── */
+
+.be-general__sumar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-general__sumar > .be-nota {
+  margin: 0;
+}
+
+/* Las dos mitades tienen su alto: la lista se corre sola y la banda queda a la vista. */
+.be-sumar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 35.5rem;
+  gap: 1.5rem;
+  height: min(31rem, calc(100dvh - 13.5rem));
+}
+
+.be-sumar__que {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.be-sumar__lista {
+  position: relative;
+  margin-inline: -0.25rem;
+  padding: 0 0.25rem 0.5rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-sumar__lista h3 {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding-block: 0.5rem;
+  background: var(--superficie);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-sumar__lista h3::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-sumar__renglon {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  scroll-margin-block: 2.5rem 0.5rem;
+}
+
+.be-sumar__renglon:hover {
+  background: var(--be-velo);
+}
+
+.be-sumar__renglon:has(:checked) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-sumar__renglon:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.be-sumar__renglon > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.be-sumar__renglon > span:not(.be-foto) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-sumar__renglon :is(strong, small) {
+  display: block;
+}
+
+.be-sumar__renglon strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-sumar__renglon small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-sumar__renglon > .be-foto {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+}
+
+.be-sumar__vista {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.be-sumar__vista > .be-nota {
+  margin: 0.25rem 0 0;
+}
+
+.be-sumar__ya {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* En una pantalla angosta, la lista arriba y la banda debajo. */
+@media (max-width: 62em) {
+  .be-sumar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(12rem, 2fr) minmax(0, 3fr);
+    gap: 0.75rem;
+    height: calc(100dvh - 13.5rem);
+  }
+
+  .be-sumar__vista {
+    border-top: 1px solid var(--borde);
+  }
+}
+
+.be-general__elegidas {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+@container partitura (max-width: 38rem) {
+  .be-general__eje {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-general__frase {
+    font-size: 1.125rem;
+    line-height: 1.625rem;
+  }
+
+  .be-general__fechas {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .be-general__del-dia {
+    flex: 1 1 100%;
+  }
+
+  .be-general__mes > button {
+    min-height: 2.5rem;
+  }
+
+  /* El calendario se abre en el mes en que se está: las etapas quedan a mano, en un renglón que se corre. */
+  .be .be-general__etapas {
+    position: sticky;
+    top: -0.25rem;
+    z-index: 1;
+    flex-wrap: nowrap;
+    margin-inline: -1.5rem;
+    padding: 0.25rem 1.5rem 0.625rem;
+    overflow-x: auto;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--borde);
+    background: var(--superficie);
+    scrollbar-width: none;
+  }
+
+  .be-general__etapas .be-pastilla {
+    white-space: nowrap;
+  }
+
+  .be-general__etapas ~ div [data-mes] {
+    scroll-margin-top: 3.75rem;
+  }
+}
+
+/* Con lugar, las etapas van al costado y no se corren con los meses. */
+@media (min-width: 47.51em) {
+  .be-general__elegir[data-con-etapas] {
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .be .be-general__etapas {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-self: start;
+  }
+
+  .be-general__etapas .be-pastilla {
+    width: 100%;
+    padding: 0.4375rem 0.75rem;
+    border-radius: 0.75rem;
+    text-align: start;
+  }
+
+  .be-general__etapas small {
+    display: block;
+    line-height: 1rem;
+  }
+}
+
+/* ─── El cuerpo, al lado de las bandas ─────────────────────────────────────────────────────── */
+
+.be-general__arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.be-general__cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  container: cuerpo / inline-size;
+}
+
+.be-general__cuerpo > h2 {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.be-general__figura {
+  display: grid;
+  position: relative;
+  gap: 0.75rem;
+  justify-items: center;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.be-general__figura > .be-cuerpo {
+  gap: var(--entre-figuras);
+  height: var(--alto);
+}
+
+/* Las medidas: debajo del cuerpo donde no entran al costado. */
+.be .be-general__medidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.25rem 0.5rem;
+  order: 2;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__medidas button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 0.375rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.1875rem 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.be-general__medidas button:hover {
+  background: var(--be-velo);
+}
+
+.be-general__medidas button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-general__medidas span {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-general__medidas b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__medidas small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__lineas {
+  display: none;
+}
+
+@container cuerpo (min-width: 21.75rem) {
+  .be-general__figura[data-con-medidas] {
+    grid-template-columns: var(--nombres) auto;
+    gap: 0;
+    justify-items: start;
+    width: max-content;
+  }
+
+  .be .be-general__medidas {
+    display: block;
+    position: relative;
+    order: 0;
+    height: var(--alto);
+  }
+
+  .be-general__medidas > li {
+    position: absolute;
+    top: var(--desde);
+    left: -0.375rem;
+    width: var(--una-medida);
+  }
+
+  .be-general__lineas {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: calc(var(--nombres) + var(--alto) * 320 / 944);
+    height: var(--alto);
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .be-general__lineas path {
+    fill: none;
+    stroke: var(--be-antropometria);
+    stroke-width: 1;
+    opacity: 0.65;
+  }
+
+  .be-general__lineas circle {
+    fill: var(--be-antropometria);
+    stroke: var(--fondo);
+    stroke-width: 1;
+  }
+
+  .be-general__lineas [data-mirada] path {
+    stroke-width: 2;
+    opacity: 1;
+  }
+}
+
+.be-general__recorrer {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.be-general__recorrer > .be-boton {
+  flex: none;
+  min-width: 7.25rem;
+}
+
+/* Angosto, la barra va en su propio renglón, y todo más junto: al lado de las bandas no tiene que pasarlas de largo. */
+@container cuerpo (max-width: 20rem) {
+  .be-general__figura > .be-cuerpo {
+    height: 15.5rem;
+  }
+
+  .be-general__medidas button {
+    min-height: 2.25rem;
+    padding-block: 0;
+  }
+
+  .be-general__recorrer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
+  }
+
+  .be-general__recorrer > .be-general__barra {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+
+.be-general__recorrer > span {
+  flex: none;
+  min-width: 3.25rem;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.be-general__barra {
+  position: relative;
+  flex: 1 1 auto;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.be-general__barra::before,
+.be-general__barra::after {
+  position: absolute;
+  top: calc(50% - 0.125rem);
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--be-linea-fuerte);
+  content: '';
+  inset-inline: 0;
+}
+
+.be-general__barra::after {
+  right: auto;
+  width: var(--va);
+  background: var(--ahora);
+}
+
+.be-general__barra > i {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 0.5rem);
+  left: var(--va);
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--be-tinta);
+  transform: translateX(-50%);
+}
+
+/* Lo que se está viendo, siempre con el mismo alto: al recorrer, nada de abajo se corre. */
+.be-general__que-es {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.be-general__que-es > .be-nota {
+  min-height: 1.125rem;
+}
+
+/* El lugar elegido, a lo ancho: lo que se mide ahí, las series y los ejercicios. */
+.be-general__lugar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.5rem 2rem;
+  padding: 0.625rem 1rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--be-hondo);
+}
+
+.be-general__lugar > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+  container: parte / inline-size;
+}
+
+/* Angosto, primero lo que dice. */
+@container parte (max-width: 18rem) {
+  .be-general__trazo {
+    display: none;
+  }
+}
+
+.be-general__lugar > header {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.be-general__lugar h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-general__lugar h4 {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.be .be-general__lugar ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__lugar li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: calc(100% + 1rem);
+  min-height: 2.75rem;
+  margin-inline: -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-general__lugar li > button:hover {
+  background: var(--be-velo);
+}
+
+.be-general__lugar li > button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+.be-general__lugar button > span:not(.be-foto) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-general__lugar small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-general__lugar b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__trazo {
+  flex: none;
+  width: 3rem;
+  height: 1rem;
+  overflow: visible;
+}
+
+.be-general__trazo path {
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 1.5;
+}
+
+.be-general__trazo circle {
+  fill: var(--tono);
+}
+
+.be-general__lugar .be-foto {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+}
+
+/* ─── Lo que va debajo ─────────────────────────────────────────────────────────────────────── */
+
+.be-general__debajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  margin-top: 0.75rem;
+}
+
+.be-general__debajo > div {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.be-general__debajo > div:empty {
+  display: none;
+}
+
+.be-general__caja {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--borde);
+  container: caja / inline-size;
+}
+
+.be-general__caja > h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-general__caja > h3 + .be-nota {
+  margin-top: -0.375rem;
+}
+
+.be-general__caja--que-viene {
+  min-height: 14rem;
+}
+
+.be-general__caja > h4 {
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-general__caja > .be-falla {
+  margin-top: 0;
+}
+
+.be-general__caja > .be-boton,
+.be-general__pie > .be-boton {
+  justify-self: start;
+}
+
+.be-general__caja > .be-por-hacer > li:first-child {
+  border-top: 0;
+}
+
+.be-general__caja > .be-por-hacer .be-boton {
+  flex: none;
+}
+
+/* Lo que no come o lo que le duele se lee entero: una respuesta larga ocupa las dos columnas, y las cortas llenan el lugar que deja. */
+.be-general__caja .be-datos {
+  grid-auto-flow: dense;
+}
+
+.be-general__caja .be-datos > [data-larga] {
+  grid-column: 1 / -1;
+}
+
+.be-general__espera {
+  height: 8rem;
+}
+
+/* Lo último: el día, de qué es, qué fue. */
+.be .be-general__ultimo,
+.be .be-general__notas,
+.be .be-general__barras,
+.be .be-general__movio {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__ultimo > li > * {
+  display: grid;
+  grid-template-columns: 3.25rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.625rem;
+  min-height: 2.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.be-general__ultimo > li > a:hover {
+  background: var(--be-velo);
+}
+
+.be-general__ultimo > li > a > svg {
+  color: var(--tenue);
+}
+
+.be-general__ultimo time {
+  color: var(--tenue);
+  font: 400 0.75rem/1.25rem var(--be-eje);
+}
+
+.be-general__ultimo span:not(.be-del-area) {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-general__ultimo small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.be-general__cita {
+  margin: 0;
+  font: 400 1.125rem/1.625rem var(--be-serif);
+  overflow-wrap: anywhere;
+}
+
+.be-general__cita::before {
+  content: '«';
+}
+
+.be-general__cita::after {
+  content: '»';
+}
+
+.be-general__notas {
+  gap: 0.75rem;
+}
+
+.be-general__notas p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.be-general__notas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-general__notas small > .be-boton {
+  margin-inline-start: 0.5rem;
+}
+
+/* Lo que carga cada día: la tira de esas fechas y, debajo, lo que dice. */
+.be .be-general__carga {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-general__carga svg {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-general__carga rect {
+  fill: var(--tenue);
+}
+
+.be-general__carga rect[data-es-el-dia] {
+  fill: var(--ahora);
+}
+
+.be-general__carga p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-general__carga b {
+  margin-inline-start: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-general__carga small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* Cómo fue cada semana: una columna por semana y, en cada una, tres alturas. Sin responder, punteado. */
+.be-general__semanas {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-general__semanas tr > :first-child {
+  width: 5.25rem;
+  color: var(--tenue);
+  font-weight: 400;
+  text-align: start;
+}
+
+.be-general__semanas :is(td, th) {
+  padding: 0.25rem 0.125rem;
+  text-align: center;
+  vertical-align: bottom;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__semanas tbody [data-elegida] {
+  background: var(--be-velo);
+  font-weight: 600;
+}
+
+.be-general__semanas button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: none;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  cursor: pointer;
+}
+
+.be-general__semanas button:hover,
+.be-general__semanas button[aria-pressed='true'] {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-general__semanas i {
+  display: block;
+  width: 0.75rem;
+  height: 0.5rem;
+  margin-inline: auto;
+  border-radius: 0.1875rem;
+  background: var(--tenue);
+}
+
+.be-general__semanas i[data-nivel='MEDIUM'] {
+  height: 1rem;
+}
+
+.be-general__semanas i[data-nivel='HIGH'] {
+  height: 1.5rem;
+}
+
+.be-general__semanas i[data-nivel='SIN'] {
+  height: 1.5rem;
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+.be-general__semanas [data-elegida] i:not([data-nivel='SIN']) {
+  background: var(--be-tinta);
+}
+
+/* Los siete días, siempre a la vista: ninguno queda corrido, y el elegido menos. */
+.be .be-general__que-dia {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: 100%;
+  margin-bottom: 0.625rem;
+}
+
+.be .be-general__que-dia > .be-segmento__opcion {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+@media (max-width: 22.5em) {
+  .be .be-general__que-dia > .be-segmento__opcion {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Lo que contó la semana elegida. */
+.be-general__contado {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-general__contado > h4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* De qué macro vienen las calorías. */
+.be-general__reparto {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.be-general__reparto :is(th, td) {
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: start;
+  vertical-align: top;
+}
+
+.be-general__reparto thead th {
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.be-general__reparto thead > tr > :first-child {
+  width: 21%;
+}
+
+.be-general__reparto thead th:nth-child(3) {
+  width: 31%;
+}
+
+.be-general__reparto thead th::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 2px;
+  background: var(--tono);
+  content: '';
+}
+
+.be-general__reparto tbody > tr:last-child > * {
+  padding-block: 0.375rem 0.625rem;
+}
+
+.be-general__reparto tbody th {
+  padding-inline-end: 0.5rem;
+}
+
+.be-general__reparto :is(b, small) {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__reparto b {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-general__reparto small {
+  color: var(--tenue);
+}
+
+/* En una caja angosta los tres nombres no entran con su letra. */
+@container caja (max-width: 21rem) {
+  .be-general__reparto thead th {
+    font-size: 0.75rem;
+  }
+
+  .be-general__reparto thead > tr > :first-child {
+    width: 17%;
+  }
+
+  .be-general__reparto thead th:nth-child(3) {
+    width: 33%;
+  }
+
+  .be-general__reparto thead th::before {
+    margin-inline-end: 0.25rem;
+  }
+
+  .be-general__reparto tbody th {
+    padding-inline-end: 0.125rem;
+    font-size: 0.75rem;
+  }
+
+  .be-general__reparto b {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Y en la más angosta, de quién es cada renglón va arriba de sus números. */
+@container caja (max-width: 18.5rem) {
+  .be-general__reparto,
+  .be-general__reparto :is(thead, tbody, tr, td[colspan]) {
+    display: block;
+  }
+
+  .be-general__reparto :is(thead, tbody) > tr:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+  }
+
+  .be-general__reparto thead td {
+    display: none;
+  }
+
+  .be-general__reparto thead > tr > :is(:first-child, th:nth-child(3)) {
+    width: auto;
+  }
+
+  .be-general__reparto tbody > tr:last-child > th {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    font-size: 0.8125rem;
+  }
+
+  .be-general__reparto tbody > tr:last-child > td {
+    padding-top: 0;
+  }
+}
+
+/* Series por músculo: la barra, lo hecho; la raya, lo que indica el plan. */
+.be-general__barras button,
+.be-general__movio button {
+  display: grid;
+  align-items: center;
+  gap: 0.625rem;
+  width: calc(100% + 1rem);
+  min-height: 2rem;
+  margin-inline: -0.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-general__barras button {
+  grid-template-columns: 7.5rem minmax(0, 1fr) 2.25rem;
+}
+
+.be-general__movio button {
+  grid-template-columns: minmax(0, 1fr) auto 3rem;
+}
+
+:is(.be-general__barras, .be-general__movio) button:hover {
+  background: var(--be-velo);
+}
+
+:is(.be-general__barras, .be-general__movio) button[aria-pressed='true'] {
+  border-color: var(--be-borde-tocable);
+}
+
+:is(.be-general__barras, .be-general__movio) b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.be-general__barras i {
+  position: relative;
+  height: 0.5rem;
+}
+
+.be-general__barras i::before,
+.be-general__barras i[data-con-plan]::after {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--va);
+  border-radius: 0 4px 4px 0;
+  background: var(--tono);
+  content: '';
+}
+
+.be-general__barras i[data-con-plan]::after {
+  left: var(--plan);
+  width: 2px;
+  border-radius: 0;
+  background: var(--texto);
+  inset-block: -0.1875rem;
+}
+
+.be-general__movio small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* ─── Quien recién empieza ─────────────────────────────────────────────────────────────────── */
+
+.be-general__empieza {
+  max-width: 44rem;
+  margin-top: 0;
+}
+
+/* En dos columnas, lo de la tercera va debajo, también de a dos. */
+@container general (min-width: 42rem) {
+  .be-general__debajo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .be-general__debajo > div:nth-child(3) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    column-gap: 2rem;
+  }
+}
+
+/* Con el cuerpo debajo de las bandas sobra ancho: lo que dice va a su lado. */
+@container general (min-width: 42rem) and (max-width: 55.99rem) {
+  .be-general__cuerpo {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 2.5rem;
+  }
+
+  .be-general__cuerpo > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .be-general__cuerpo > .be-general__figura {
+    grid-row: span 2;
+    width: 23rem;
+  }
+}
+
+@container general (min-width: 60rem) {
+  .be-general__debajo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .be-general__debajo > div:nth-child(3) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: auto;
+  }
+}
+
+@container general (min-width: 56rem) {
+  .be-general__arriba[data-con-costado] {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 1.25rem;
+  }
+}
+
+/* Con muchas bandas, el cuerpo las acompaña: lo que se toca en él cambia una que puede estar abajo. */
+@container general (min-width: 56rem) {
+  @media (min-height: 40rem) {
+    .be-general__arriba[data-con-costado] > .be-general__cuerpo {
+      position: sticky;
+      top: 0.75rem;
+      align-self: start;
+    }
+  }
+}
+
+@container general (min-width: 70rem) {
+  .be-general__arriba[data-con-costado] {
+    grid-template-columns: minmax(0, 1fr) 22.25rem;
+    gap: 1.75rem;
+  }
+}
+
+@container general (max-width: 19rem) {
+  .be-general__fechas .be-segmento__opcion {
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-general__barras button,
+  .be-general__movio button {
+    min-height: 2.5rem;
+  }
+}

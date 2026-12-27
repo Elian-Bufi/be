@@ -32,7 +32,8 @@ import { useSigueAca } from './usar-estante';
 /** De a cuántas las da la API, y cuántas tandas se leen de una vez: cien plantillas antes de tener que pedir más. */
 const LEER = { limite: 20, paginas: 5 } as const;
 
-export function useLasTuyas(token: string, sesionPerdida: SesionPerdida) {
+/** Con `haceFalta` en falso (todavía no se van a ver), no pide nada. */
+export function useLasTuyas(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const [sinArea, setSinArea] = useState(false);
   const pedir = useMemo(
     () => (filtro: { cursor?: string }) =>
@@ -43,7 +44,7 @@ export function useLasTuyas(token: string, sesionPerdida: SesionPerdida) {
       }),
     [token],
   );
-  const lista = useListaCompleta(pedir, sesionPerdida, LEER);
+  const lista = useListaCompleta(haceFalta ? pedir : null, sesionPerdida, LEER);
   return { ...lista, sinArea };
 }
 
@@ -101,8 +102,8 @@ export function useCambiarla(token: string, sesionPerdida: SesionPerdida) {
   return { cambiando, cambiar };
 }
 
-/** Guardar una plantilla nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. */
-export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida) {
+/** Guardar una plantilla nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. Con `alQuedar`, no se va de la página: lo que sigue lo decide quien la pidió. */
+export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida, alQuedar?: (p: Pick<PlantillaDeEntrenamiento, 'templateId' | 'name'>) => void) {
   const sigueAca = useSigueAca();
   const intento = useClaveDeIntento();
   const [guardando, setGuardando] = useState(false);
@@ -119,6 +120,7 @@ export function useGuardarUnaNueva(token: string, sesionPerdida: SesionPerdida) 
     setGuardando(false);
     if (!r.ok) return setError(porQueNoSeGuardo(r));
     dejarElDetalle(r.datos.data);
+    if (alQuedar) return alQuedar(r.datos.data);
     dejarAvisoPara(RUTA_DE_PLANTILLAS, aviso);
     // Si mientras se guardaba se fue a otra página, no se la mueve: el aviso la espera cuando vuelva.
     if (!sigueAca()) return;

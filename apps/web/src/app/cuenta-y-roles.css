@@ -441,3 +441,33 @@
     flex: 1 1 100%;
   }
 }
+
+/* DL-262: las claves de conexión, como las áreas propias: una fila con borde por clave, y su botón al pie. */
+.claves-de-conexion {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claves-de-conexion > li {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.claves-de-conexion p {
+  margin: 0;
+}
+
+.claves-de-conexion .acciones,
+.claves-de-conexion .formulario {
+  margin: 0.6rem 0 0;
+}
+
+.claves-de-conexion .formulario {
+  display: grid;
+  gap: 0;
+}

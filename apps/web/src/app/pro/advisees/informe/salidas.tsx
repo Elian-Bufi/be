@@ -55,7 +55,7 @@ import { graficoDeLaInstantanea } from './instantanea-reglas';
 import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
 import { MedidasDeLaFigura } from './medidas-de-la-figura';
 import { AvisoDeLaSalida, LimiteDeLaSalida } from './aviso-de-la-salida';
-import { areaDeLaDireccion, motivoDelAviso, vueltaDeLaSalida, type MotivoDelAviso } from './aviso-de-la-salida-reglas';
+import { areaDeLaDireccion, DESDE_LA_VERSION_NUEVA, hrefDeLaRevisionEnLaNueva, motivoDelAviso, vieneDeLaVersionNueva, vueltaDeLaSalida, type MotivoDelAviso } from './aviso-de-la-salida-reglas';
 import { medidasEnLaSalida } from './medidas-de-la-figura-reglas';
 import './salidas.css';
 
@@ -77,8 +77,10 @@ export function SalidasDelInforme() {
   const reviewId = parametros.get('review') ?? '';
   const salida = salidaDeLaDireccion(parametros.get('salida'));
   // DL-245: sin el informe leído, el área para volver a la revisión la trae la dirección (si no, se vuelve a la ficha).
-  const vuelta = vueltaDeLaSalida(id, areaDeLaDireccion(parametros.get('area')));
-  const { token, sesionPerdida, yo } = useEspacioProfesional(`/pro/advisees/report?id=${encodeURIComponent(id)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`);
+  // Abierta desde la versión nueva (`&de=nuevo`), se vuelve a esa revisión en la versión nueva.
+  const deLaNueva = vieneDeLaVersionNueva(parametros.get('de'));
+  const vuelta = vueltaDeLaSalida(id, areaDeLaDireccion(parametros.get('area')), deLaNueva ? { reviewId } : null);
+  const { token, sesionPerdida, yo } = useEspacioProfesional(`/pro/advisees/report?id=${encodeURIComponent(id)}&review=${encodeURIComponent(reviewId)}&salida=${salida}${deLaNueva ? `&de=${DESDE_LA_VERSION_NUEVA}` : ''}`);
   const { delAsesorado } = useNombres();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
@@ -103,9 +105,9 @@ export function SalidasDelInforme() {
   // DL-245: si no se puede abrir, un aviso en el medio de la pantalla con el camino de vuelta, nunca una línea suelta.
   if (estado.tipo === 'fallo') return <AvisoDeLaSalida motivo={estado.motivo} vuelta={vuelta} onReintentar={() => void leer()} />;
   const l = estado.lectura;
-  const volver = `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
+  const volver = deLaNueva ? hrefDeLaRevisionEnLaNueva(l.informe.adviseeId, reviewId) : `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
   // Si algo falla al dibujar la salida, el mismo aviso: la página nunca queda en blanco.
-  const vueltaLeida = { href: `${volver}&vista=revisiones`, texto: 'Volver a la revisión' };
+  const vueltaLeida = { href: deLaNueva ? volver : `${volver}&vista=revisiones`, texto: 'Volver a la revisión' };
   if (salida === 'recap')
     return (
       <LimiteDeLaSalida vuelta={vueltaLeida}>

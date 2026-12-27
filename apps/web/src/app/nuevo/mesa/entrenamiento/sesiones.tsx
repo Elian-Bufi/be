@@ -1,0 +1,119 @@
+'use client';
+
+/**
+ * Las sesiones de la fase que se mira: cuál se arma, cuánto lleva y qué se le puede hacer. Una sesión nueva nace con su nombre y vacía;
+ * copiarla a otra fase la deja al final de esa fase y se sigue mirando la copia.
+ */
+import { COMO_SE_ESTIMA_LA_DURACION, duracionEstimadaDeLaSesion } from '@be/domain';
+import { ExplicacionAPedido } from '../../../../components/explicacion-a-pedido';
+import { Icono } from '../../../../components/icono';
+import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
+import { COPY_DE_LOS_EDITORES as E } from '../../../pro/advisees/editar-la-estructura';
+import { destinosDeLaSesion } from '../../../pro/advisees/training/copiar-a';
+import { COPY_DESHACER } from '../../../pro/advisees/training/deshacer-del-editor';
+import { Desplegable } from '../../piezas/desplegable';
+import { Segmento } from '../../piezas/segmento';
+import { agendaALaVista, copiarSesionA, duplicarSesion, moverSesion, nombreDeSesion, quitarSesion, sesionesEn, sumarSesion, topeDeSesiones } from './cambios';
+import { useMesa } from './contexto';
+import { diasDe, diasEnPalabras } from './dias';
+
+const nuevoId = () => crypto.randomUUID();
+
+export function Sesiones() {
+  const { borrador, lugar, mirar, fase, sesiones, sesion, cambiar, abrir } = useMesa();
+  const { estado } = borrador;
+  if (!fase) return null;
+  const agenda = agendaALaVista(estado);
+  const tope = topeDeSesiones(lugar);
+  const entran = sesiones.length < tope;
+  const semanas = fase.microcycles ?? [];
+  return (
+    <section className="be-mesaent__sesiones" aria-label="Las sesiones de la fase">
+      {lugar.micro !== null ? (
+        <Desplegable etiqueta="Qué semana" valor={String(lugar.micro)} opciones={semanas.map((m, n) => ({ valor: String(n), texto: m.label.trim() || `Semana ${n + 1}` }))} alElegir={(v) => mirar({ ...lugar, micro: Number(v), sesion: 0 })} />
+      ) : null}
+      {sesiones.length > 0 ? (
+        <Segmento
+          etiqueta="Qué sesión armás"
+          valor={String(lugar.sesion)}
+          opciones={sesiones.map((s, n) => ({ valor: String(n), texto: nombreDeSesion(s, n), detalle: diasEnPalabras(diasDe(agenda, s.sessionId)) || null }))}
+          alElegir={(v) => mirar({ ...lugar, sesion: Number(v) })}
+        />
+      ) : null}
+      {sesion ? <Acciones entran={entran} /> : null}
+      {entran ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => cambiar((e) => sumarSesion(e, lugar, nuevoId))}>
+          <Icono nombre="mas" tamano={18} />
+          Sesión
+        </button>
+      ) : (
+        <p className="be-nota">Llegaste al tope de {tope} sesiones.</p>
+      )}
+      <Minutos />
+      {sesiones.length > 0 ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-mesaent__a-la-derecha" onClick={() => abrir({ que: 'dias' })}>
+          <Icono nombre="calendario" tamano={18} />
+          Días
+        </button>
+      ) : null}
+    </section>
+  );
+
+  function Acciones({ entran: cabe }: { entran: boolean }) {
+    const nombre = nombreDeSesion(sesion!, lugar.sesion);
+    const lleno = cabe ? null : `La fase ya tiene ${tope} sesiones, el máximo.`;
+    const mover = (hacia: number) => cambiar((e) => moverSesion(e, lugar, hacia));
+    return (
+      <MenuDeAcciones
+        conCartel={false}
+        rotulo={`Más de la sesión «${nombre}»`}
+        alineado="izquierda"
+        acciones={[
+          { clave: 'nombre', texto: 'Cambiar el nombre…', icono: <Icono nombre="a-mano" tamano={18} />, alElegir: () => abrir({ que: 'nombre' }) },
+          { clave: 'duplicar', texto: 'Duplicar', detalle: 'La copia queda al lado, sin días', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: lleno, alElegir: () => cambiar((e) => duplicarSesion(e, lugar, nuevoId)) },
+          ...destinosDeLaSesion(estado.bloques, { i: lugar.fase, j: lugar.micro }).map((g) => {
+            const destino = { fase: g.i, micro: g.j, sesion: 0 };
+            const llena = sesionesEn(estado.bloques, destino).length >= topeDeSesiones(destino);
+            return {
+              clave: `a-${g.i}-${g.j ?? ''}`,
+              texto: `Copiar a «${g.nombre}»`,
+              icono: <Icono nombre="duplicar" tamano={18} />,
+              noSePuede: llena ? 'Ya tiene todas las sesiones que entran.' : null,
+              alElegir: () => cambiar((e) => copiarSesionA(e, lugar, g, nuevoId) ?? e, { que: `Copiaste «${nombre}» a «${g.nombre}».` }),
+            };
+          }),
+          { clave: 'antes', texto: 'Moverla antes', icono: <Icono nombre="izquierda" tamano={18} />, noSePuede: lugar.sesion === 0 ? E.yaEsElPrimero : null, alElegir: () => mover(lugar.sesion - 1) },
+          { clave: 'despues', texto: 'Moverla después', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: lugar.sesion === sesiones.length - 1 ? E.yaEsElUltimo : null, alElegir: () => mover(lugar.sesion + 1) },
+          {
+            clave: 'habitual',
+            texto: 'Guardarla como habitual…',
+            detalle: 'Para usarla en otros planes',
+            icono: <Icono nombre="habitual" tamano={18} />,
+            noSePuede: sesion!.prescriptions.length === 0 ? 'Todavía no tiene ejercicios.' : null,
+            alElegir: () => abrir({ que: 'guardar-habitual' }),
+          },
+          { clave: 'quitar', texto: 'Quitar la sesión', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => quitarSesion(e, lugar), { que: COPY_DESHACER.quitasteLaSesion(nombre) }) },
+        ]}
+      />
+    );
+  }
+}
+
+/** Cuánto lleva, con la cuenta a la vista: es una estimación de lo indicado, no algo que se midió. */
+function Minutos() {
+  const { sesion } = useMesa();
+  const d = sesion ? duracionEstimadaDeLaSesion(sesion) : null;
+  if (!d) return null;
+  const partes = [d.descansosMinutos > 0 ? `descansos ${d.descansosMinutos}` : null, d.seriesMinutos > 0 ? `series ${d.seriesMinutos}` : null, d.cardioMinutos > 0 ? `cardio ${d.cardioMinutos}` : null].filter(Boolean);
+  return (
+    <div className="be-mesaent__minutos">
+      <p>
+        <strong>≈ {d.totalMinutos} min</strong> {partes.join(' + ')}
+      </p>
+      <ExplicacionAPedido nombre="Cómo se estima el tiempo" como="div" lugar="esquina" conCartel={false}>
+        <p className="nota">{COMO_SE_ESTIMA_LA_DURACION}</p>
+        {d.seriesSinRepeticiones > 0 ? <p className="nota">{d.seriesSinRepeticiones === 1 ? 'Hay 1 serie sin repeticiones: no suma tiempo.' : `Hay ${d.seriesSinRepeticiones} series sin repeticiones: no suman tiempo.`}</p> : null}
+      </ExplicacionAPedido>
+    </div>
+  );
+}

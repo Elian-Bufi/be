@@ -287,6 +287,9 @@ describe('08 §29 — historia por adición', () => {
     'retiro_de_nombre_alternativo_de_alimento',
     // DL-147 (2026-10-19): las reanudaciones de las sesiones del website
     'reanudacion_de_sesion',
+    // DL-262 (2026-12-26): las claves de conexión (se quitan con UPDATE; no se borran ni se truncan) y las sesiones que abrieron
+    'clave_de_conexion',
+    'sesion_de_conexion',
     // DL-081 (2026-11-02): el catálogo de zonas y las zonas de cada ejercicio
     'zona_muscular',
     'asignacion_de_zonas_de_ejercicio',
@@ -304,6 +307,11 @@ describe('08 §29 — historia por adición', () => {
     'habitos_de_la_persona',
     'autorizacion_de_habitos',
     'destinatario_de_habitos',
+    // DL-265 (2026-12-27): lo que la persona hizo fuera del plan (de solo agregar)
+    'otra_actividad',
+    // DL-261 (2026-12-26): el chequeo semanal (se reescribe con UPDATE) y lo que la persona responde (de solo agregar)
+    'chequeo_semanal',
+    'respuesta_de_chequeo_semanal',
     // DL-165, ronda 2.1 (2026-11-06, FR-14): los pedidos de acceso a los hábitos (se resuelven con UPDATE; no se borran ni se truncan)
     'pedido_de_acceso_a_habitos',
     // Decisión de Dirección del 2026-11-13 (API-PLN-03): los rangos del plan (se reescriben con UPDATE; no se borran ni se truncan)

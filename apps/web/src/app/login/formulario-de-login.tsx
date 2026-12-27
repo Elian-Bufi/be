@@ -17,10 +17,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccesoConGoogle } from '../../components/acceso-con-google';
+import { CampoDeContrasena } from '../../components/campo-de-contrasena';
 import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { api } from '../../lib/api';
 import { avisoDe, COPY } from '../../lib/copy';
 import { buscarDestinoAlEntrar } from '../../lib/inicio';
+import { useRutasDeLaEntrada } from '../../lib/rutas-de-la-entrada';
 import { useSesion } from '../../lib/sesion';
 
 type Estado = { tipo: 'editando' } | { tipo: 'enviando' } | { tipo: 'error'; mensaje: string };
@@ -29,6 +31,7 @@ export function FormularioDeLogin() {
   const parametros = useSearchParams();
   const aviso = avisoDe(parametros.get('aviso'));
   const router = useRouter();
+  const rutas = useRutasDeLaEntrada();
   const { guardar, sesion, restaurando } = useSesion();
   // La sesión que abre este formulario navega desde `entrar`; la que se reanuda al cargar, desde el efecto de abajo.
   const entroAca = useRef(false);
@@ -47,14 +50,14 @@ export function FormularioDeLogin() {
     entroAca.current = true;
     guardar(respuesta);
     // DL-218: el retorno pedido se sigue si es de esta cuenta; uno del espacio profesional, solo si la API se lo informa.
-    void buscarDestinoAlEntrar(token, parametros.get('volver')).then((destino) => router.push(destino));
+    void buscarDestinoAlEntrar(token, parametros.get('volver') || rutas.alEntrar).then((destino) => router.push(destino));
   }
 
   const tokenReanudado = sesion?.token ?? null;
   useEffect(() => {
     if (restaurando || !tokenReanudado || entroAca.current) return;
-    void buscarDestinoAlEntrar(tokenReanudado, parametros.get('volver')).then((destino) => router.replace(destino));
-  }, [restaurando, tokenReanudado, parametros, router]);
+    void buscarDestinoAlEntrar(tokenReanudado, parametros.get('volver') || rutas.alEntrar).then((destino) => router.replace(destino));
+  }, [restaurando, tokenReanudado, parametros, router, rutas]);
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -119,10 +122,9 @@ export function FormularioDeLogin() {
           onChange={(e) => setCorreo(e.target.value)}
           error={errores.correo}
         />
-        <Campo
+        <CampoDeContrasena
           id="contrasena"
           etiqueta="Contraseña"
-          type="password"
           autoComplete="current-password"
           required
           value={contrasena}
@@ -133,12 +135,21 @@ export function FormularioDeLogin() {
           {enviando ? 'Iniciando sesión…' : COPY.iniciarSesion}
         </button>
         {/* UF-03 (DL-169): recuperar el acceso con un código, sin perder la cuenta. */}
-        <p>
-          <Link href="/recover">{COPY_RECUPERACION.enlace}</Link>
-        </p>
-        <p>
-          ¿No tenés cuenta? <Link href="/register">Crear cuenta</Link>
-        </p>
+        {rutas.versionNueva ? (
+          <p>
+            <Link href={rutas.recuperar}>Olvidé mi contraseña</Link>
+            <Link href={rutas.crear}>Crear una cuenta</Link>
+          </p>
+        ) : (
+          <>
+            <p>
+              <Link href={rutas.recuperar}>{COPY_RECUPERACION.enlace}</Link>
+            </p>
+            <p>
+              ¿No tenés cuenta? <Link href={rutas.crear}>Crear cuenta</Link>
+            </p>
+          </>
+        )}
       </form>
     </AccesoConGoogle>
   );

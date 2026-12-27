@@ -1,0 +1,305 @@
+/* La mesa donde se arma la lámina (`armar-lamina.tsx`): las hojas de un lado y, del otro, qué llevan. */
+
+.be-armarlamina {
+  display: contents;
+}
+
+/* A pantalla entera, como la mesa de una toma: la hoja es alta y angosta, y el alto es lo que manda. */
+.be-armarlamina > .be-ventana--grande {
+  --costado: max(2.5rem, 50vw - 62rem);
+
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.be-armarlamina .be-ventana__cabeza {
+  align-items: center;
+  padding: 0.625rem var(--costado) 0.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-armarlamina .be-ventana__cabeza > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.be-armarlamina .be-ventana__cuerpo {
+  padding: 0.875rem var(--costado) 1.25rem;
+}
+
+.be-armarlamina .be-ventana__cuerpo > .be-aparte,
+.be-armarlamina .be-ventana__cuerpo > .be-falla {
+  margin: 0 0 0.875rem;
+}
+
+.be-armarlamina .be-ventana__pie {
+  padding: 0.5rem var(--costado);
+}
+
+.be-armarlamina__estado {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.be-armarlamina__estado[data-error] {
+  color: var(--error);
+}
+
+.be-armarlamina__mesa {
+  /* Lo que queda de alto para la hoja, entre la cabeza, los nombres de las hojas y el pie. */
+  --alto: max(18rem, 100dvh - 12.75rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  gap: 1.25rem 2.75rem;
+  align-items: start;
+}
+
+/* ─── Las hojas ──────────────────────────────────────────────────────────────────────────────── */
+
+.be-armarlamina__lienzo {
+  --ancho-de-una: min(var(--alto) * 0.5625, (100% - (var(--cuantas) - 1) * var(--entre)) / var(--cuantas));
+
+  display: grid;
+  position: sticky;
+  top: 0;
+  justify-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Con las tres a la vista, cada nombre arriba de su hoja. */
+.be-armarlamina__lienzo[data-juntas] > .be-segmento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: calc(var(--cuantas) * var(--ancho-de-una) + (var(--cuantas) - 1) * var(--entre));
+}
+
+.be-armarlamina__hojas {
+  display: grid;
+  grid-template-columns: repeat(var(--cuantas), var(--ancho-de-una));
+  gap: var(--entre);
+  justify-content: center;
+  width: 100%;
+}
+
+.be-armarlamina__hoja {
+  aspect-ratio: 9 / 16;
+  min-width: 0;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px var(--borde);
+}
+
+.be-armarlamina__hoja > svg,
+.be-armarlamina__hoja > .be-espera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.be-armarlamina__hoja[data-elegida='true'] {
+  outline: 2px solid var(--be-tinta);
+  outline-offset: 3px;
+}
+
+.be-armarlamina__hoja[data-elegida='false'] {
+  cursor: pointer;
+}
+
+.be-armarlamina__hoja[data-elegida='false']:hover {
+  outline: 2px solid var(--be-linea-fuerte);
+  outline-offset: 3px;
+}
+
+.be-armarlamina__hoja > .be-falla {
+  margin: 0.75rem;
+}
+
+/* A su tamaño: 1080 de ancho. Si no entra, se recorre. */
+.be-armarlamina__mesa[data-tamano-real] .be-armarlamina__hojas {
+  display: block;
+  max-height: var(--alto);
+  overflow: auto;
+  border-radius: 1rem;
+  scrollbar-width: thin;
+}
+
+.be-armarlamina__mesa[data-tamano-real] .be-armarlamina__hoja {
+  width: 67.5rem;
+  margin-inline: auto;
+}
+
+/* ─── Qué llevan ─────────────────────────────────────────────────────────────────────────────── */
+
+.be-armarlamina__opciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.be-armarlamina__opciones .be-segmento__opcion {
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.be-armarlamina__opciones .be-desplegable__boton {
+  min-height: 2.25rem;
+}
+
+.be-armarlamina__tomas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 100%;
+}
+
+.be-armarlamina__como {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 100%;
+}
+
+.be-armarlamina__como > div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  font-size: 0.875rem;
+}
+
+.be-armarlamina__partes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+}
+
+.be-armarlamina__partes > legend {
+  float: left;
+  padding: 0;
+  font: 500 1rem/1.375rem var(--be-titulo);
+}
+
+.be-armarlamina__partes > .be-nota {
+  grid-column: 1 / -1;
+}
+
+.be-armarlamina__partes > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: 0.375rem 1rem;
+}
+
+.be-armarlamina__partes > div[data-largas] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-armarlamina__partes h4 {
+  grid-column: 1 / -1;
+  margin: 0.25rem 0 0;
+  color: var(--tenue);
+  font: 500 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+.be-armarlamina__partes .be-casilla {
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.be-armarlamina__partes .be-casilla b {
+  color: var(--tenue);
+  font-weight: 500;
+}
+
+.be-armarlamina__notas {
+  display: grid;
+  gap: 0.375rem;
+}
+
+/* ─── Más angosto ────────────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 84em) {
+  .be-armarlamina__mesa {
+    grid-template-columns: minmax(0, 1fr) 23.5rem;
+    gap: 1.25rem 2rem;
+  }
+}
+
+/* En tamaño real la hoja necesita todo el ancho. */
+@media (max-width: 100em) {
+  .be-armarlamina__mesa[data-tamano-real] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-armarlamina__mesa[data-tamano-real] > .be-armarlamina__opciones {
+    display: none;
+  }
+}
+
+/* Una sola columna: las hojas y, abajo, qué llevan. */
+@media (max-width: 60em) {
+  .be-armarlamina > .be-ventana--grande {
+    --costado: 1.5rem;
+  }
+
+  .be-armarlamina__mesa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-armarlamina__lienzo {
+    position: static;
+  }
+
+  .be-armarlamina__opciones .be-segmento__opcion {
+    height: 2.5rem;
+  }
+
+  .be-armarlamina__opciones .be-desplegable__boton,
+  .be-armarlamina__partes > .be-boton,
+  .be-armarlamina .be-casilla {
+    min-height: 2.5rem;
+  }
+
+  .be-armarlamina__partes > div {
+    gap: 0 1rem;
+  }
+}
+
+@media (max-width: 47em) {
+  .be-armarlamina > .be-ventana--grande {
+    --costado: 1rem;
+  }
+
+  .be-armarlamina .be-ventana__cabeza .be-nota {
+    display: none;
+  }
+
+  .be-armarlamina__estado:empty {
+    display: none;
+  }
+
+  /* Que asome lo que sigue: que debajo de la hoja se elige qué lleva. */
+  .be-armarlamina__mesa {
+    --alto: max(18rem, 100dvh - 16.5rem);
+  }
+}

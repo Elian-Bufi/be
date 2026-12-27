@@ -1,0 +1,254 @@
+/* El plan de entrenamiento que rige. Lo que comparte con el de comidas está en `nutricion/plan/plan.css`. */
+
+.be-elplan,
+.be-elplan__rige {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.be-elplan__espera {
+  display: block;
+  height: 24rem;
+  border-radius: var(--be-radio);
+}
+
+.be-elplan__dice {
+  flex: 1 1 24rem;
+  min-width: 0;
+  max-width: 46rem;
+}
+
+.be-elplan__dice > p {
+  margin: 0.125rem 0 0;
+  color: var(--tenue);
+}
+
+.be-elplan__dice strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* ─── Las fases: el ancho de cada una son sus semanas ─── */
+
+.be-elplan__fases {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-elplan__fases > li {
+  flex: var(--semanas) 1 0;
+  min-width: 8.5rem;
+}
+
+.be-elplan__fases button {
+  display: grid;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 0.875rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-elplan__semanas {
+  display: flex;
+  gap: 2px;
+  margin-block-end: 0.5rem;
+}
+
+.be-elplan__semanas > i {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--be-hueco);
+}
+
+.be-elplan__semanas > i[data-va='paso'] {
+  background: var(--tenue);
+}
+
+.be-elplan__semanas > i[data-va='esta'] {
+  background: var(--tono);
+}
+
+.be-elplan__fase {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.be-elplan__fases button[aria-pressed='true'] {
+  border-color: var(--tono);
+  background: var(--be-velo);
+}
+
+.be-elplan__fases button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-elplan__fases button:disabled {
+  color: var(--tenue);
+  cursor: default;
+}
+
+.be-elplan__fases strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.be-elplan__fases small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-elplan__fases > li[data-cuando='ahora'] .be-elplan__cuando {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* ─── Lo que viene ─── */
+
+.be-elplan__viene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-elplan__viene > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-elplan__viene > li[data-hoy] {
+  border-color: var(--tono);
+  background: var(--be-velo);
+}
+
+.be-elplan__viene small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-elplan__viene strong {
+  font-weight: 600;
+}
+
+/* ─── Lo último que registró de cada ejercicio, en la planilla ─── */
+
+.be .be-elplan__ultimo {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin-top: 0.25rem;
+  padding: 0.1875rem 0.5rem 0.1875rem 0.75rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 1rem;
+  background: none;
+  color: var(--texto);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-elplan__ultimo small {
+  display: inline-block;
+  margin-inline-start: 0.375rem;
+  color: var(--tenue);
+}
+
+.be-elplan__ultimo:hover {
+  background: var(--be-velo);
+}
+
+.be-elplan__ultimo > svg {
+  flex: none;
+}
+
+/* ─── Lo que se indicó aparte ─── */
+
+.be-elplan__datos {
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  margin-top: 0.75rem;
+}
+
+.be-elplan__datos small {
+  display: block;
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.be-elplan__notas {
+  max-width: 46rem;
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px dashed var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+}
+
+.be-elplan__notas > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.be-elplan__notas > p {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+}
+
+/* ─── Su objetivo ─── */
+
+.be-elplan__objetivo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1rem;
+}
+
+.be-elplan__objetivo > * {
+  width: 100%;
+  margin: 0;
+}
+
+.be-elplan__objetivo > .be-boton {
+  width: auto;
+}
+
+@media (max-width: 47.9375em) {
+  .be-elplan__fases {
+    flex-direction: column;
+  }
+
+  .be-elplan__fases > li {
+    flex: none;
+  }
+
+  .be .be-elplan__ultimo {
+    min-height: 2.75rem;
+    border-radius: 1.375rem;
+  }
+}

@@ -19,10 +19,12 @@
 import type { EstructuraDePlanDeEntrenamientoEntrada } from './contratos-entrenamiento';
 import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES } from './copy-entrenamiento-por-serie';
 import { esMilesConPunto, numero } from './formato-numeros';
+import { esPorTiempo, FORMA_DEL_TIEMPO, leerTiempoDeLaSerie, tiempoDeLaSerie } from './objetivo-por-tiempo';
 import { seriesDeCalentamiento, seriesEfectivas } from './tipos-de-serie';
 
 type PrescripcionEntrada = NonNullable<EstructuraDePlanDeEntrenamientoEntrada['blocks'][number]['sessions']>[number]['prescriptions'][number];
 type SerieEntrada = PrescripcionEntrada['sets'][number];
+/** Un número, un rango o, desde DL-263, un tiempo («3×40 s»). */
 type Repeticiones = NonNullable<SerieEntrada['repetitions']>;
 
 export interface PrescripcionLeida {
@@ -42,7 +44,7 @@ export const COPY_PRESCRIPCION_RAPIDA = {
   rotulo: 'Prescripción en una línea',
   ayuda: 'Por ejemplo, 4×8-12 RIR 2 · 60 kg · 90 s. Enter la aplica.',
   gramatica: [
-    'Series × repeticiones: 4×8, 4x8-12 o 3×15. Va primero.',
+    'Series × repeticiones: 4×8, 4x8-12 o 3×15. Por tiempo, con su unidad: 3×40 s o 3×1:30. Va primero.',
     'RIR: «RIR 2» o «@RIR1», de 0 a 10.',
     'Carga: «60 kg», «2,5 kg» o «135 lb».',
     'Descanso: «90 s», «3 min» o «1:30».',
@@ -59,21 +61,26 @@ export const COPY_PRESCRIPCION_RAPIDA = {
 
 const NUMERO = String.raw`\d+(?:[.,]\d+)?`;
 const aNumero = (t: string): number => Number(t.replace(',', '.'));
+const POR_TIEMPO = new RegExp(String.raw`^\s*(\d+)\s*x\s*(${FORMA_DEL_TIEMPO})(?=[\s·@]|$)`);
 
 /** Lee una línea de prescripción. Lo que no entiende lo devuelve, y entonces no hay nada que aplicar. */
 export function leerPrescripcion(texto: string): LecturaDePrescripcion {
   const C = COPY_PRESCRIPCION_RAPIDA;
   let resto = ` ${texto.trim().toLowerCase().replace(/[×✕]/g, 'x')} `;
   if (resto.trim() === '') return { ok: false, noSeEntiende: C.vacia };
-  const cabeza = /^\s*(\d+)\s*x\s*(\d+)(?:\s*[-–]\s*(\d+))?(?=[\s·@]|$)/.exec(resto);
+  // DL-263: «3×40 s» o «3×1:30» son series por tiempo. Va antes: «40» solo serían repeticiones, y la «s» no se entendería.
+  const porTiempo = POR_TIEMPO.exec(resto);
+  const cabeza = porTiempo ?? /^\s*(\d+)\s*x\s*(\d+)(?:\s*[-–]\s*(\d+))?(?=[\s·@]|$)/.exec(resto);
   if (!cabeza) return { ok: false, noSeEntiende: C.sinSeriesNiRepeticiones };
   resto = resto.slice(cabeza[0].length);
   const series = Number(cabeza[1]);
-  const min = Number(cabeza[2]);
-  const max = cabeza[3] === undefined ? null : Number(cabeza[3]);
+  const segundosDeCadaSerie = porTiempo ? leerTiempoDeLaSerie(porTiempo[2]!) : null;
+  const min = porTiempo ? 1 : Number(cabeza[2]);
+  const max = porTiempo || cabeza[3] === undefined ? null : Number(cabeza[3]);
   if (series < 1 || series > LIMITES_DE_LA_LINEA.series) return { ok: false, noSeEntiende: C.fueraDeRango('La cantidad de series') };
   if (min < 1 || (max ?? min) > LIMITES_DE_LA_LINEA.repeticiones || (max !== null && max < min)) return { ok: false, noSeEntiende: C.fueraDeRango('Las repeticiones') };
-  const repeticiones: Repeticiones = max === null || max === min ? { value: min } : { min, max };
+  if (segundosDeCadaSerie !== null && Number.isNaN(segundosDeCadaSerie)) return { ok: false, noSeEntiende: C.fueraDeRango('El tiempo de cada serie') };
+  const repeticiones: Repeticiones = segundosDeCadaSerie !== null ? { seconds: segundosDeCadaSerie } : max === null || max === min ? { value: min } : { min, max };
 
   /** Saca del resto lo que lee `re`; si aparece dos veces, es ambiguo. */
   const tomar = (re: RegExp): RegExpExecArray | null | 'repetido' => {
@@ -117,7 +124,7 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
   return { ok: true, leida: { series, repeticiones, rir: r, carga: c, descanso: d } };
 }
 
-const textoDeReps = (r: Repeticiones): string => ('value' in r ? `${r.value}` : `${r.min}-${r.max}`);
+const textoDeReps = (r: Repeticiones): string => (esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? `${r.value}` : `${r.min}-${r.max}`);
 const textoDelDescanso = (s: number): string => (s % 60 === 0 && s > 0 ? `${s / 60} min` : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
 
 /** La forma escrita, que `leerPrescripcion` vuelve a leer igual: «4×8-12 RIR 2 · 60 kg · 90 s». */
@@ -131,7 +138,7 @@ export function escribirPrescripcion(p: PrescripcionLeida): string {
 
 /** La vista previa en palabras: «4 series · 8 a 12 · RIR 2 · 60 kg · 1:30». */
 export function vistaPreviaDePrescripcion(p: PrescripcionLeida): string {
-  const reps = 'value' in p.repeticiones ? `${p.repeticiones.value}` : `${p.repeticiones.min} a ${p.repeticiones.max}`;
+  const reps = esPorTiempo(p.repeticiones) ? tiempoDeLaSerie(p.repeticiones.seconds) : 'value' in p.repeticiones ? `${p.repeticiones.value}` : `${p.repeticiones.min} a ${p.repeticiones.max}`;
   return [
     p.series === 1 ? '1 serie' : `${p.series} series`,
     reps,

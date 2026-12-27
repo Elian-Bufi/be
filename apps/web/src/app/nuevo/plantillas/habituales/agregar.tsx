@@ -92,8 +92,26 @@ const GRUPOS: readonly { readonly valor: GrupoMuscular | 'todos'; readonly texto
 const claveDelEjercicio = (e: EjercicioDeCatalogo): string => e.exerciseId;
 const NINGUNO: readonly EjercicioEncontrado[] = [];
 
-export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: Agregar<EjercicioDeCatalogo>) {
-  const campo = useRef<HTMLInputElement>(null);
+/** El catálogo con su buscador: se marca tocando. Lo que se hace con lo marcado lo decide quien lo abre. */
+export function CatalogoParaMarcar({
+  token,
+  sesionPerdida,
+  campo,
+  marcadas,
+  ocupadas,
+  alTocar,
+  falla = null,
+}: {
+  token: string;
+  sesionPerdida: SesionPerdida;
+  campo: RefObject<HTMLInputElement | null>;
+  /** Por su `exerciseId`. */
+  marcadas: ReadonlySet<string>;
+  /** Las que se están guardando: no se tocan hasta que BE conteste. */
+  ocupadas?: ReadonlySet<string>;
+  alTocar: (e: EjercicioEncontrado) => void;
+  falla?: ReactNode;
+}) {
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<GrupoMuscular | 'todos'>('todos');
   const buscado = usePausa(texto, PAUSA_DEL_BUSCADOR).trim();
@@ -116,15 +134,14 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
   const cuantos = visto.filtro === filtro ? visto.cuantos : DE_A;
   const seVen = useMemo(() => encontrados.slice(0, cuantos), [encontrados, cuantos]);
   const fichas = useLosEjercicios(token, useMemo(() => seVen.map(claveDelEjercicio), [seVen]), sesionPerdida);
-  const { marcadas, tocar, falla } = useInterruptor(marcado, claveDelEjercicio);
   const total = catalogo?.ejercicios.length ?? 0;
   const faltan = encontrados.length - seVen.length;
   const cuantosHay = encontrados.length === total ? `${numero(total)} ejercicios` : `${numero(encontrados.length)} de ${numero(total)} ejercicios`;
-  /** Marcar guarda el del catálogo: el otro nombre es de esta búsqueda. */
-  const elDelCatalogo = (e: EjercicioEncontrado): EjercicioDeCatalogo => catalogo?.ejercicios.find((x) => x.exerciseId === e.exerciseId) ?? e;
+  /** Se marca el del catálogo: el otro nombre es de esta búsqueda. */
+  const elDelCatalogo = (e: EjercicioEncontrado): EjercicioEncontrado => catalogo?.ejercicios.find((x) => x.exerciseId === e.exerciseId) ?? e;
 
   return (
-    <Ventana titulo="Agregar ejercicios" bajada="Tocá los que más usás: quedan en «Favoritos» para cualquier plan." ancho="grande" enfocar={campo} alCerrar={alCerrar}>
+    <>
       <Buscador
         etiqueta="Buscar un ejercicio"
         ayuda="Buscar por ejercicio, músculo o equipo"
@@ -146,7 +163,7 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
         <ul className="be-ejercicios">
           {seVen.map((e) => (
             <li key={e.exerciseId} className="be-ejercicio">
-              <button type="button" className="be-ejercicio__abrir" aria-pressed={marcadas.has(e.exerciseId)} {...siNoEspera(marcado.enCurso.has(e.exerciseId), () => void tocar(elDelCatalogo(e)))}>
+              <button type="button" className="be-ejercicio__abrir" aria-pressed={marcadas.has(e.exerciseId)} {...siNoEspera(ocupadas?.has(e.exerciseId) ?? false, () => alTocar(elDelCatalogo(e)))}>
                 <LoDelEjercicio token={token} sesionPerdida={sesionPerdida} ejercicio={e} ficha={fichas.ficha(e.exerciseId)} />
                 <Marca puesta={marcadas.has(e.exerciseId)} />
               </button>
@@ -159,6 +176,16 @@ export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: A
           Ver {numero(Math.min(DE_A, faltan))} más
         </button>
       ) : null}
+    </>
+  );
+}
+
+export function AgregarEjercicios({ token, sesionPerdida, marcado, alCerrar }: Agregar<EjercicioDeCatalogo>) {
+  const campo = useRef<HTMLInputElement>(null);
+  const { marcadas, tocar, falla } = useInterruptor(marcado, claveDelEjercicio);
+  return (
+    <Ventana titulo="Agregar ejercicios" bajada="Tocá los que más usás: quedan en «Favoritos» para cualquier plan." ancho="grande" enfocar={campo} alCerrar={alCerrar}>
+      <CatalogoParaMarcar token={token} sesionPerdida={sesionPerdida} campo={campo} marcadas={marcadas} ocupadas={marcado.enCurso} alTocar={(e) => void tocar(e)} falla={falla} />
     </Ventana>
   );
 }

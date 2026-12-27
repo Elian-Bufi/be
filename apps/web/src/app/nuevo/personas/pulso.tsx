@@ -3,7 +3,8 @@
 /**
  * El recorrido de una persona en cada área, sobre un eje de días que es el mismo para todas las que se miran juntas.
  * - **Un hilo por área,** con su color. El punto es el último registro; el aro, la revisión: lleno si venció, vacío si está por venir y a
- *   medias si se hizo y falta aplicarla. La barra que va del aro a hoy es lo que lleva esperando.
+ *   medias si se hizo y falta aplicarla. La barra que va del aro a hoy es lo que lleva esperando. Con una sin aplicar, la que viene
+ *   después también tiene su aro.
  * - **Lo que no entra en el eje** va en el borde, con su fecha escrita.
  * - Es un dibujo: lo mismo se dice con palabras al lado (`enPalabras`).
  */
@@ -12,7 +13,7 @@ import { Icono } from '../../../components/icono';
 import { diaYMesCivil } from '../../../lib/formato';
 import { useMedida } from '../piezas/usar-medida';
 import { conVariables } from '../piezas/variables';
-import { AREA, conSuFecha, diasDe, elDiaCivil, losLunes, lugarEn, type Area, type Escala, type Hilo } from './lectura';
+import { AREA, conSuFecha, diasDe, elDiaCivil, laQueSigue, losLunes, lugarEn, type Area, type Escala, type Hilo } from './lectura';
 
 /** Lo que ocupa una fecha del eje con su aire, en rem. */
 const UNA_FECHA = 2.95;
@@ -48,11 +49,12 @@ export function Pulso({ escala, hilos }: { escala: Escala; hilos: readonly Hilo[
   );
 }
 
-function UnHilo({ hilo: { area, ultimo, revision }, escala }: { hilo: Hilo; escala: Escala }) {
+function UnHilo({ hilo, escala }: { hilo: Hilo; escala: Escala }) {
+  const { area, ultimo, revision } = hilo;
   const { en: hoy } = lugarEn(escala, escala.hoy);
   const enElEje = (dia: string | null | undefined) => (dia ? { dia, ...lugarEn(escala, dia) } : null);
-  const [registro, aro] = [enElEje(ultimo), enElEje(revision?.dia)];
-  const lugares = [hoy, registro?.en ?? hoy, aro?.en ?? hoy];
+  const [registro, aro, sigue] = [enElEje(ultimo), enElEje(revision?.dia), enElEje(laQueSigue(hilo, escala.hoy))];
+  const lugares = [hoy, registro?.en ?? hoy, aro?.en ?? hoy, sigue?.en ?? hoy];
   return (
     <span className="be-hilo" data-tono={area}>
       <i className="be-hilo__linea" style={conVariables({ '--de': Math.min(...lugares), '--a': Math.max(...lugares) })} />
@@ -60,6 +62,11 @@ function UnHilo({ hilo: { area, ultimo, revision }, escala }: { hilo: Hilo; esca
       {revision && aro ? (
         <EnSuLugar {...aro} hoy={escala.hoy}>
           <Marca que={revision.como} />
+        </EnSuLugar>
+      ) : null}
+      {sigue ? (
+        <EnSuLugar {...sigue} hoy={escala.hoy}>
+          <Marca que="acordada" />
         </EnSuLugar>
       ) : null}
       {registro ? (

@@ -112,6 +112,12 @@ test('la versión nueva: vuelve a la receta abierta, sin la zona ni los ingredie
 });
 
 test('la versión nueva: vuelve a la persona abierta, sin lo que se filtraba', () => {
+  assert.equal(destinoSeguro('/nuevo/semana'), '/nuevo/semana');
+  assert.equal(destinoSeguro(`/nuevo/semana?persona=${UUID}`), `/nuevo/semana?persona=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/semana/', `?ver=lista&area=nutricion&persona=${UUID}`, '/nuevo/semana'), `/nuevo/semana?persona=${UUID}`);
+  assert.equal(retornoDeLaPagina('/nuevo/semana/', '?ver=lista&area=nutricion', '/nuevo/semana'), '/nuevo/semana');
+  for (const valor of ['/nuevo/novedades', '/nuevo/cuenta', '/nuevo/ayuda']) assert.equal(destinoSeguro(valor), valor);
+  for (const valor of ['/nuevo/semana?persona=ana', `/nuevo/semana?id=${UUID}`, `/nuevo/novedades?persona=${UUID}`]) assert.equal(destinoSeguro(valor), '/account/home', valor);
   assert.equal(destinoSeguro('/nuevo/personas'), '/nuevo/personas');
   assert.equal(destinoSeguro(`/nuevo/personas?persona=${UUID}`), `/nuevo/personas?persona=${UUID}`);
   assert.equal(retornoDeLaPagina('/nuevo/personas/', `?area=nutricion&que=vencida&persona=${UUID}`, '/nuevo/personas'), `/nuevo/personas?persona=${UUID}`);

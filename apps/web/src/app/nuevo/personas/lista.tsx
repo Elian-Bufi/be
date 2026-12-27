@@ -2,8 +2,9 @@
 
 /**
  * Las personas, una por renglón: quién es, qué áreas ves, su recorrido y qué hay pendiente.
- * - **Primero lo más atrasado.** Se puede ordenar también por el último registro, por nombre o por el tiempo que llevan juntos: se elige
- *   arriba de esa columna, y el segundo renglón dice lo que ordena.
+ * - **De cada una se dice cuándo fue su último registro,** debajo del nombre, y si no hay nada más urgente, cuándo es su próxima revisión.
+ * - **Primero lo más atrasado,** y al final quien no tiene nada, por cuándo toca revisarla. Se puede ordenar también por el último
+ *   registro, por nombre o por el tiempo que llevan juntos.
  * - **Los atajos** dicen cuántas personas hay de cada cosa, y con uno elegido eso va adelante en cada renglón. Los que no tienen a nadie
  *   no están.
  * - **El eje es el mismo para todas** y queda a la vista al bajar (en un teléfono, solo él). Filtrar no lo cambia: lo que se compara sigue en su lugar. Al pasar
@@ -15,12 +16,12 @@ import { memo, useId, useState } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { Buscar } from '../piezas/buscar';
 import { Desplegable, type OpcionDelDesplegable } from '../piezas/desplegable';
 import { Pastillas } from '../piezas/pastillas';
 import { Segmento } from '../piezas/segmento';
-import { AREA, AREAS, cuantasPorGrupo, deQuePaso, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hrefDeLaFicha, limpios, sinNadaPendiente, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
+import { AREA, AREAS, cuantasPorGrupo, deQuePaso, deSuRegistro, enPalabras, enPersonas, enUnaFrase, GRUPO, GRUPOS, hayFiltros, hilosDeLaLista, limpios, sinNadaPendiente, type Area, type Escala, type Filtros, type Orden, type Persona } from './lectura';
+import { hrefDeFicha } from './ficha/rutas';
 import { Eje, IconoDelArea, Pulso } from './pulso';
 
 const ORDEN: readonly OpcionDelDesplegable<Orden>[] = [
@@ -29,8 +30,8 @@ const ORDEN: readonly OpcionDelDesplegable<Orden>[] = [
   { valor: 'nombre', texto: 'Por nombre' },
   { valor: 'con-vos', texto: 'Por el tiempo con vos', detalle: 'Primero con quien llevás más' },
 ];
-/** Sin lo pendiente no se sabe qué está atrasado ni cuándo fue el último registro. */
-const SIN_LO_PENDIENTE = ORDEN.filter((o) => o.valor === 'nombre' || o.valor === 'con-vos');
+/** Sin lo pendiente no se sabe qué está atrasado. */
+const SIN_LO_PENDIENTE = ORDEN.filter((o) => o.valor !== 'atraso');
 export const ordenesQueHay = (seSabeLoPendiente: boolean): typeof ORDEN => (seSabeLoPendiente ? ORDEN : SIN_LO_PENDIENTE);
 
 export function Controles({
@@ -123,12 +124,12 @@ export function ListaDePersonas({
             </button>
           ) : null}
         </div>
-        <Eje escala={escala} senalada={lista.find((p) => p.identityId === senalada)?.hilos} />
+        <Eje escala={escala} senalada={hilosDeLaLista(lista.find((p) => p.identityId === senalada)?.hilos ?? [], filtros.area)} />
         <Desplegable etiqueta="En qué orden" className="be-gente__orden" valor={filtros.orden} opciones={ordenes} alElegir={(orden) => alFiltrar((f) => ({ ...f, orden }))} />
       </div>
       <ul className="be-gente__todas">
         {lista.map((p) => (
-          <Fila key={p.identityId} persona={p} escala={escala} orden={filtros.orden} unaSolaArea={filtros.area !== null} hoy={hoy} zona={zona} abierta={abierta === p.identityId} alAbrir={alAbrir} alSenalar={setSenalada} />
+          <Fila key={p.identityId} persona={p} escala={escala} orden={filtros.orden} area={filtros.area} hoy={hoy} zona={zona} abierta={abierta === p.identityId} alAbrir={alAbrir} alSenalar={setSenalada} />
         ))}
       </ul>
     </section>
@@ -139,7 +140,7 @@ const Fila = memo(function Fila({
   persona: p,
   escala,
   orden,
-  unaSolaArea,
+  area,
   hoy,
   zona,
   abierta,
@@ -149,7 +150,8 @@ const Fila = memo(function Fila({
   persona: Persona;
   escala: Escala;
   orden: Orden;
-  unaSolaArea: boolean;
+  /** La que se eligió mirar: su nombre no se repite en cada renglón. */
+  area: Area | null;
   hoy: string;
   zona: string;
   abierta: boolean;
@@ -159,27 +161,32 @@ const Fila = memo(function Fila({
 }) {
   const id = useId();
   const primero = p.pendientes?.[0];
+  const registro = deSuRegistro(p, hoy);
+  const unaSolaArea = area !== null;
   return (
     <li className="be-persona" data-abierta={abierta ? '' : undefined} onPointerEnter={() => alSenalar(p.identityId)} onPointerLeave={() => alSenalar(null)} onFocus={() => alSenalar(p.identityId)} onBlur={() => alSenalar(null)}>
       <button type="button" className="be-persona__abrir" aria-haspopup="dialog" aria-describedby={id} onClick={() => alAbrir(p.identityId)}>
         <Retrato nombre={p.nombre} identidad={p.identityId} tamano="medio" />
-        <strong>
-          {p.nombre}
-          {p.conReferencia ? <small> {p.referencia}</small> : null}
-        </strong>
+        <span className="be-quien">
+          <strong>
+            {p.nombre}
+            {p.conReferencia ? <small> {p.referencia}</small> : null}
+          </strong>
+          {registro ? <small aria-hidden="true">{registro}</small> : null}
+        </span>
       </button>
       <span className="be-persona__areas" aria-hidden="true">
         {AREAS.map((a) => (
           <IconoDelArea key={a} area={a} tamano={15} apagada={!p.areas.includes(a)} />
         ))}
       </span>
-      <Pulso escala={escala} hilos={p.hilos} />
+      <Pulso escala={escala} hilos={hilosDeLaLista(p.hilos, area)} />
       <p className="be-persona__que" data-nada={primero ? undefined : ''}>
         <span>{primero ? enUnaFrase(primero, unaSolaArea) : sinNadaPendiente(p) ? 'Nada pendiente' : 'No se pudo leer'}</span>
         <small>{deQuePaso(p, orden, unaSolaArea, { hoy, zona })}</small>
       </p>
-      <Enlace href={hrefDeLaFicha(p.identityId)} className="be-redondo be-persona__ficha" aria-label={`Abrir la ficha de ${p.nombre} (${SE_ABRE_EN_LA_ANTERIOR.toLowerCase()})`}>
-        <Icono nombre="abrir" tamano={18} />
+      <Enlace href={hrefDeFicha(p.identityId)} className="be-redondo be-persona__ficha" aria-label={`Abrir la ficha de ${p.nombre}`}>
+        <Icono nombre="derecha" tamano={18} />
       </Enlace>
       <span id={id} className="visualmente-oculto">
         {[`Ves ${p.areas.map((a) => AREA[a].nombre).join(', ')}.`, ...p.hilos.map((h) => enPalabras(h, hoy))].join(' ')}
