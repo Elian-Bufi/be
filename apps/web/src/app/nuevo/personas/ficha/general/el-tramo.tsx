@@ -5,6 +5,7 @@ import { DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO, diasEntreFechas, LARGO_DEL_TITULO_DEL
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
+import { useAntesDeSalir } from '../../../../../components/salida-segura';
 import { useBorrador, useElInforme } from '../../../datos/borradores-de-revisiones';
 import { useElSeguimiento, type DeQuien } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
@@ -103,6 +104,7 @@ export function VentanaDeLlevar(props: ParaLaVentana) {
 function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, abiertos, todos, conInforme }: ParaLaVentana & { quien: DeQuien; hoy: string; bajada: string; abiertos: readonly Seguimiento[]; todos: readonly Seguimiento[]; conInforme: boolean }) {
   const { avisar, persona, zona, id } = useFicha();
   const router = useRouter();
+  const antesDeSalir = useAntesDeSalir();
   const formulario = useId();
   const [area, setArea] = useState<AreaConRevision>(() => {
     const ese = van.find((x) => x.esEse && x.area !== null)?.area;
@@ -153,7 +155,7 @@ function Escribir({ dias, van, noVan, alLlevar, alCerrar, quien, hoy, bajada, ab
         : como === 'choque'
           ? `Se sumó a la revisión de ${nombre}, pero ese borrador cambió en otra pestaña: abrila para elegir con cuál seguir.`
           : `Se sumó a la revisión de ${nombre}, pero no se pudo guardar. ${rechazo ?? 'Se vuelve a intentar solo.'}`;
-    avisar({ texto, accion: { texto: 'Abrir la revisión', alTocar: () => router.push(hrefDePrepararRevision(id, area)) } });
+    avisar({ texto, accion: { texto: 'Abrir la revisión', alTocar: () => antesDeSalir(() => router.push(hrefDePrepararRevision(id, area))) } });
     alLlevar();
   };
 
