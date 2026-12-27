@@ -53,7 +53,7 @@ test('las letras de la portada de alta gama también están en el repo, con su l
   assert.deepEqual(usan, ['apps/web/src/app/page.tsx']);
 });
 
-test('las letras de la versión nueva son las del repo, y solo las carga su marco: la versión de la tesis no las pide', () => {
+test('las letras de la versión nueva son las del repo, y solo las cargan sus marcos: la versión de la tesis no las pide', () => {
   const modulo = leer(`${LETRA}/letra-de-la-version-nueva.ts`);
   assert.match(modulo, /from 'next\/font\/local'/);
   for (const [, archivo] of modulo.matchAll(/'\.\/([a-z0-9-]+\.woff2)'/g)) assert.ok(fs.existsSync(path.join(RAIZ, LETRA, archivo)), `${archivo} está en el repo`);
@@ -66,7 +66,8 @@ test('las letras de la versión nueva son las del repo, y solo las carga su marc
     }
   };
   recorrer('apps/web/src');
-  assert.deepEqual(usan, ['apps/web/src/app/nuevo/layout.tsx']);
+  // Dos marcos: el del espacio y el de su entrada, que va aparte porque todavía no hay sesión.
+  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx']);
 });
 
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
