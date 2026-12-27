@@ -71,6 +71,22 @@ test('una respuesta se cita una sola vez, y tocarla de nuevo la saca', () => {
   assert.equal(E.citarOSacar(una, { ...c, fieldCode: 'nut_estilo' }).length, 2);
 });
 
+test('una evaluación con fecha pasada usa solo lo que se sabía ese día', () => {
+  const tomas = [{ measuredOn: '2026-02-28', weightKg: 75.2 }, { measuredOn: '2026-12-05', weightKg: 77.4 }];
+  assert.equal(E.laTomaHasta(tomas, '2026-03-10').weightKg, 75.2);
+  assert.equal(E.laTomaHasta(tomas, '2026-12-05').weightKg, 77.4);
+  assert.equal(E.laTomaHasta(tomas, '2026-01-01'), null);
+  // Las 23 del 10 en Buenos Aires ya son el 11 en UTC: sigue siendo ese día.
+  const f = (fecha) => ({ origen: { fecha } });
+  assert.deepEqual(E.lasQueYaEstaban([f('2026-03-11T02:00:00.000Z'), f('2026-03-11T12:00:00.000Z')], '2026-03-10', ZONA).length, 1);
+});
+
+test('cada dato dice cómo se sabe, con el método si se calculó', () => {
+  assert.equal(E.comoSeSabe({ source: 'REPORTED' }), 'Lo contó');
+  assert.equal(E.comoSeSabe({ source: 'CALCULATED', methodStatement: ' suma de 7 pliegues ' }), 'Lo calculé: suma de 7 pliegues');
+  assert.equal(E.comoSeSabe({ source: 'OBSERVED', methodStatement: null }), 'Lo medí');
+});
+
 test('las evaluaciones, de la última hacia atrás, y cada valor con su unidad', () => {
   const e = (evaluationId, occurredAt) => ({ evaluationId, occurredAt });
   const todas = [e('a', '2026-01-01T00:00:00Z'), e('b', '2026-06-01T00:00:00Z')];

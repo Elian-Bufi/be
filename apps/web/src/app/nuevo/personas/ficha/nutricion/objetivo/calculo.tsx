@@ -209,12 +209,14 @@ export function ElCalculo({
         ) : null}
         {queFalta ? <p className="be-nota">{queFalta}</p> : null}
         {nota ? <p className="be-nota">{nota}</p> : null}
-        {kcal !== null ? (
+      </div>
+      {kcal !== null ? (
+        <div className="be-objetivo-calculo__usar">
           <button type="button" className="be-boton be-boton--secundario" disabled={quieto} onClick={() => alUsar(v, kcal)}>
             Usar {numero(kcal, 0)} kcal
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <details className="be-objetivo-calculo__fuente">
         <summary>La ecuación y de dónde sale</summary>
         {resting.state === 'CALCULATED' ? (

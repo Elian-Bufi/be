@@ -20,7 +20,7 @@ import { usePausa } from '../../../../piezas/usar-pausa';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { LoQueTrae } from '../../../../plantillas/habituales/alimentos';
 import { useFicha } from '../../usar-ficha';
-import { elPrimeroMal, laEstimacion, loQueSuma, losGramos, sumarUno, TOPE_DE_ALIMENTOS, type LoEstimado } from './estimar';
+import { elPrimeroMal, laEstimacion, loQueSuma, queTienenLosGramos, sumarUno, TOPE_DE_ALIMENTOS, type LoEstimado } from './estimar';
 import './estimar.css';
 
 const SE_MUESTRAN = 6;
@@ -122,7 +122,7 @@ export function VentanaDeEstimar({ registroId, escribio, cuanto, releer, alGuard
                     {x.que}
                     <small>{x.alimento ? (suyo ? totalEnUnaLinea(suyo) : 'Escribí los gramos para ver qué aporta') : 'No está en el catálogo: sin calcular'}</small>
                   </span>
-                  <Campo id={`estimar-${x.clave}`} etiqueta={<>Gramos<span className="visualmente-oculto"> de {x.que}</span></>} unidad="g" valor={x.gramos} maximo={6} deshabilitado={enviando} error={revisado && losGramos(x.gramos) === 'ilegible' ? 'Un número mayor que cero.' : null} alCambiar={(g) => cambiar(x.clave, g)} />
+                  <Campo id={`estimar-${x.clave}`} etiqueta={<>Gramos<span className="visualmente-oculto"> de {x.que}</span></>} unidad="g" valor={x.gramos} maximo={6} deshabilitado={enviando} error={revisado ? queTienenLosGramos(x.gramos) : null} alCambiar={(g) => cambiar(x.clave, g)} />
                   <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(enviando, () => setVan(van.filter((y) => y.clave !== x.clave)))}>
                     Quitar<span className="visualmente-oculto"> {x.que}</span>
                   </button>

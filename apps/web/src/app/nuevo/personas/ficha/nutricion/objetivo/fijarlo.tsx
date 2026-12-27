@@ -9,19 +9,20 @@ import { VentanaDelObjetivo } from './objetivo';
 export function useFijarElObjetivo(plan: Pick<ElPlan, 'suObjetivo' | 'releerElObjetivo' | 'vigente'>): { readonly abrir: () => void; readonly ventana: ReactNode } {
   const ficha = useFicha();
   const [abierta, setAbierta] = useState(false);
-  const cerrar = () => {
-    setAbierta(false);
-    plan.releerElObjetivo();
-  };
   return {
     abrir: () => setAbierta(true),
     ventana: abierta ? (
       <VentanaDelObjetivo
         quien={ficha}
         vigente={plan.suObjetivo?.version ?? null}
-        alCerrar={cerrar}
+        // Cancelar no cambió nada: releer sacaría de la pantalla lo que se estaba mirando.
+        alCerrar={(puedeHaberQuedado) => {
+          setAbierta(false);
+          if (puedeHaberQuedado) plan.releerElObjetivo();
+        }}
         alGuardar={() => {
-          cerrar();
+          setAbierta(false);
+          plan.releerElObjetivo();
           ficha.releer();
           ficha.avisar({ texto: plan.vigente ? 'El objetivo quedó guardado. El plan activo sigue igual: para usarlo, armá una versión nueva.' : 'El objetivo quedó guardado. Ya podés armar el plan.' });
         }}

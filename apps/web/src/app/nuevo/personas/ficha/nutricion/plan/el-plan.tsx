@@ -137,7 +137,7 @@ function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPl
           </button>
           <MenuDeAcciones
             rotulo="lo que se puede hacer con el plan"
-            texto="Más"
+            texto="Más del plan"
             acciones={[
               ...(esUnPlanNuevo(fechaCivil(vigente.activadaEl, zona), hoy) ? [{ clave: 'avisar', texto: 'Avisarle por WhatsApp', icono: icono('texto'), detalle: 'Con el mensaje ya escrito', alElegir: () => abrir({ que: 'whatsapp', con: 'plan-nutricion' }) }] : []),
               { clave: 'guardar', texto: 'Guardar como plantilla', icono: icono('plantillas'), detalle: 'Para usarla con otras personas', alElegir: () => setVentana('guardar') },
@@ -169,9 +169,9 @@ function ElQueRige({ rige, plan, estan }: { rige: PlanConLoQueAporta; plan: ElPl
         <p className="be-nota">Este día todavía no tiene comidas.</p>
       )}
       <details className="be-plan__constancia">
-        <summary>Constancia técnica</summary>
+        <summary>Constancia de la activación</summary>
         <p className="be-nota">
-          Activada el {diaSinElAnioEnCurso(vigente.activadaEl)} a las {horaDelDia(new Date(vigente.activadaEl))}.{version.snapshotDigest ? ` Huella de lo activado: ${version.snapshotDigest.slice(0, 16)}…` : ''}
+          Activada el {diaSinElAnioEnCurso(vigente.activadaEl)} a las {horaDelDia(new Date(vigente.activadaEl))}.{version.snapshotDigest ? ` Su código, para comprobar que no cambió desde entonces: ${version.snapshotDigest.slice(0, 16)}…` : ''}
         </p>
       </details>
       {ventana === 'comparar' ? <VentanaDeComparar historial={estan.historial} objetivo={plan.suObjetivo ?? null} alCerrar={cerrar} /> : null}

@@ -12,6 +12,11 @@
   font: 500 1.25rem/1.75rem var(--be-titulo);
 }
 
+/* Qué día del plan. */
+.be-plan__cabeza + .be-segmento {
+  margin-block: 0.875rem 0.25rem;
+}
+
 .be-plan__acciones,
 .be-plan__empezar,
 .be-plan__cuales {

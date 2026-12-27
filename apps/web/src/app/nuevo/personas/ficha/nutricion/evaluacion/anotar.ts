@@ -5,6 +5,7 @@
 import {
   COPY_EVALUACION_INICIAL as EI,
   entradasDelCalculo,
+  fechaCivil,
   leerNumero,
   numero,
   SEXOS_DE_LA_EVALUACION,
@@ -13,8 +14,11 @@ import {
   type DatoDeLaEvaluacionInicial,
   type DatoParaElCalculo,
   type EvaluacionNutricional,
+  type FuenteDeRespuestas,
 } from '@be/domain';
 import { elInstante, esFutura, leerHora } from '../../antropometria/mesa';
+
+export const SIN_VINCULAR = 'La evaluación quedó registrada, pero los formularios que respondió no quedaron vinculados.';
 
 export type FuenteDelDato = 'REPORTED' | 'OBSERVED' | 'CALCULATED';
 /** Algo que no está entre lo del cálculo: «Cintura, 82 cm, medido». */
@@ -110,6 +114,15 @@ const esLaMisma = (a: Pick<Citada, 'formResponseId' | 'fieldCode'>, b: Pick<Cita
 export const estaCitada = (citadas: readonly Citada[], c: Citada): boolean => citadas.some((x) => esLaMisma(x, c));
 export const citarOSacar = (citadas: readonly Citada[], c: Citada): readonly Citada[] => (estaCitada(citadas, c) ? citadas.filter((x) => !esLaMisma(x, c)) : [...citadas, c]);
 
+// ─── Lo que se sabía ese día ──────────────────────────────────────────────────────────────────
+/** La última toma hasta ese día. Una evaluación con fecha de marzo no lleva el peso de diciembre. */
+export const laTomaHasta = <T extends { readonly measuredOn: string }>(tomas: readonly T[], dia: string): T | null => [...tomas].filter((t) => t.measuredOn <= dia).sort((a, b) => b.measuredOn.localeCompare(a.measuredOn))[0] ?? null;
+/** Si se respondió ese día o antes. */
+export const yaEstaba = (instante: string, dia: string, zona: string): boolean => fechaCivil(instante, zona) <= dia;
+export const lasQueYaEstaban = (fuentes: readonly FuenteDeRespuestas[], dia: string, zona: string): readonly FuenteDeRespuestas[] => fuentes.filter((f) => yaEstaba(f.origen.fecha, dia, zona));
+
+/** «Lo contó», «Lo calculé: suma de 7 pliegues». */
+export const comoSeSabe = (e: { readonly source: string; readonly methodStatement?: string | null }): string => [FUENTES.find((f) => f.valor === e.source)?.texto, e.methodStatement?.trim()].filter(Boolean).join(': ');
 /** «63,5 kg», «Moderado». */
 export const elValor = (e: { readonly value: string | number; readonly unit?: string | null }): string => `${typeof e.value === 'number' ? numero(e.value, 2) : e.value}${e.unit ? ` ${e.unit}` : ''}`;
 export const laUltima = (todas: readonly EvaluacionNutricional[]): EvaluacionNutricional | null => deLaUltimaAtras(todas)[0] ?? null;

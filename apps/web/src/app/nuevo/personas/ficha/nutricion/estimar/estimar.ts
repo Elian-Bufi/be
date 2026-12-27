@@ -2,7 +2,7 @@
  * Estimar una comida que escribió con sus palabras: qué alimentos y cuánto de cada uno. Sin React ni red
  * (`test/nuevo-ficha-estimar.test.mjs`). Es una estimación de quien la acompaña: no cambia lo que anotó ni entra en las cuentas del día.
  */
-import { leerNumero, type CorregirIngestaRequest, type ElementoEncontrado } from '@be/domain';
+import { leerNumero, motivoDeNumeroIlegible, numero, type CorregirIngestaRequest, type ElementoEncontrado } from '@be/domain';
 import { totalDeLaOpcion, totalEnUnaLinea, type ComposicionConocida, type TotalDeLaOpcion } from '../../../../../pro/advisees/nutrition/rangos';
 
 export interface LoEstimado {
@@ -14,6 +14,7 @@ export interface LoEstimado {
 }
 /** Lo que admite BE en una estimación. */
 export const TOPE_DE_ALIMENTOS = 40;
+export const TOPE_DE_GRAMOS = 5000;
 
 export const sumarUno = (van: readonly LoEstimado[], alimento: LoEstimado['alimento'], que: string): readonly LoEstimado[] => [
   ...van,
@@ -24,7 +25,13 @@ export const sumarUno = (van: readonly LoEstimado[], alimento: LoEstimado['alime
 export function losGramos(texto: string): number | null | 'ilegible' {
   if (texto.trim() === '') return null;
   const n = leerNumero(texto);
-  return n !== null && n > 0 && n <= 5000 ? n : 'ilegible';
+  return n !== null && n > 0 && n <= TOPE_DE_GRAMOS ? n : 'ilegible';
+}
+/** Por qué no sirve lo escrito, en palabras. `null`: sirve, o no se escribió nada. */
+export function queTienenLosGramos(texto: string): string | null {
+  if (losGramos(texto) !== 'ilegible') return null;
+  const n = leerNumero(texto);
+  return n === null ? motivoDeNumeroIlegible(texto) : n > TOPE_DE_GRAMOS ? `Hasta ${numero(TOPE_DE_GRAMOS, 0)} g por alimento.` : 'Tiene que ser más de cero.';
 }
 export const elPrimeroMal = (van: readonly LoEstimado[]): LoEstimado | null => van.find((x) => losGramos(x.gramos) === 'ilegible') ?? null;
 

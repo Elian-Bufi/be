@@ -47,6 +47,15 @@
   grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
 }
 
+.be-evaluar__cuando > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.be-evaluaciones > li > .be-nota {
+  margin-block: 0 0.5rem;
+}
+
 .be-evaluar__datos {
   margin-block-start: 0.75rem;
 }
@@ -64,6 +73,13 @@
 
 .be-evaluar__dato--ancho {
   grid-column: 1 / -1;
+}
+
+/* Las dos opciones enteras: en un teléfono no entran en media columna. */
+@media (max-width: 39.99rem) {
+  .be-evaluar__dato--sexo {
+    grid-column: 1 / -1;
+  }
 }
 
 .be-evaluar__sumar {
@@ -131,6 +147,10 @@
   gap: 0 0.75rem;
 }
 
+.be-evaluar__respuestas > div > :is(dt, dd) {
+  grid-column: 1;
+}
+
 .be-evaluar__respuestas dt {
   color: var(--tenue);
   font-size: 0.8125rem;
@@ -140,7 +160,7 @@
   margin: 0;
 }
 
-.be-evaluar__citar {
+.be-evaluar__respuestas > div > .be-evaluar__citar {
   grid-row: 1 / span 2;
   grid-column: 2;
   align-self: center;
@@ -201,6 +221,11 @@
   overflow-wrap: anywhere;
 }
 
+.be-evaluacion__datos small {
+  display: block;
+  color: var(--tenue);
+}
+
 .be-evaluacion__notas {
   margin: 0 0 0.75rem;
   white-space: pre-line;
@@ -236,6 +261,83 @@
   color: var(--tenue);
   line-height: 2.75rem;
   cursor: pointer;
+}
+
+/* Lo que quedó vinculado a una evaluación. */
+.be-vinculados,
+.be-vinculados > ul > li,
+.be-vinculados__sumar,
+.be-vinculados__respuestas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.625rem;
+}
+
+.be-vinculados {
+  margin-block-start: 0.75rem;
+}
+
+.be-vinculados :is(h4, h5, p) {
+  margin: 0;
+}
+
+.be-vinculados :is(h4, h5) {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-vinculados > [role='status']:empty {
+  display: none;
+}
+
+.be-vinculados > ul {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-vinculados > ul > li,
+.be-vinculados__sumar {
+  width: 100%;
+  padding: 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-vinculados strong {
+  font-weight: 500;
+}
+
+.be-vinculados small {
+  display: block;
+  color: var(--tenue);
+}
+
+.be-vinculados__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-vinculados__respuestas,
+.be-vinculados__respuestas > section {
+  width: 100%;
+}
+
+.be-vinculados__respuestas h5 {
+  margin-block: 0.5rem;
+}
+
+.be-vinculados__espera {
+  display: block;
+  width: 100%;
+  height: 3rem;
+  border-radius: var(--be-radio-control);
 }
 
 .be-evaluaciones__de-donde {

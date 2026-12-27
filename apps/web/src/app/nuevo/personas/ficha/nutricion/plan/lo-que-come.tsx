@@ -4,6 +4,7 @@
  * Lo que come hoy, para decidir en la charla qué se mantiene, en qué se ajusta la porción, qué se mejora y qué se cambia. Sale de lo que
  * respondió en «Cómo comés hoy» y se lee recién al abrirlo. Nada viene elegido y nada se guarda (DL-164, D-9): se puede copiar.
  */
+import { fechaCivil } from '@be/domain';
 import { useState } from 'react';
 import { Icono } from '../../../../../../components/icono';
 import { diaDelAnioEnCurso } from '../../../../../../lib/formato';
@@ -19,7 +20,7 @@ import { decidir, paraLlevar, type LoDecidido } from './para-charlar';
 
 export function VentanaDeLoQueCome({ alCerrar }: { alCerrar: () => void }) {
   const ficha = useFicha();
-  const { nombre, hoy, abrir } = ficha;
+  const { nombre, hoy, zona, abrir } = ficha;
   const respuestas = useLoQueRespondio(ficha);
   const form = respuestas.lectura.tipo === 'lista' ? ([...respuestas.lectura.valor].filter((f) => f.templateKey === CLAVE_DE_NUTRICION_INICIO).sort((a, b) => b.answeredAt.localeCompare(a.answeredAt))[0] ?? null) : null;
   // Las palabras de cada opción están en las preguntas de la versión que respondió.
@@ -47,7 +48,7 @@ export function VentanaDeLoQueCome({ alCerrar }: { alCerrar: () => void }) {
   return (
     <Ventana
       titulo="Lo que come hoy"
-      bajada={form ? `Lo contó el ${diaDelAnioEnCurso(form.answeredAt.slice(0, 10), hoy)}. Es para charlarlo: lo que elijas acá no se guarda.` : null}
+      bajada={form ? `Lo contó el ${diaDelAnioEnCurso(fechaCivil(form.answeredAt, zona), hoy)}. Es para charlarlo: lo que elijas acá no se guarda.` : null}
       ancho="media"
       alCerrar={alCerrar}
       pie={

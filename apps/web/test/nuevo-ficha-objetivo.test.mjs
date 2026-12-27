@@ -64,6 +64,34 @@ test('sin saber los kilos, lo escrito por kilo no se guarda como gramos', () => 
   assert.equal(E.escribirEn(f, 'magra', { peso: 70, magra: null }), f);
 });
 
+test('si se borra el peso, al volver a gramos queda lo que no se había tocado', () => {
+  const k = E.escribirEn(E.paraEmpezar(con({ kcal: '2000', proteinas: '120', grasas: '60' })), 'peso', KILOS);
+  assert.deepEqual(macros(E.enGramos(E.escribirEn(k, 'gramos', SIN_KILOS), SIN_KILOS)), ['120', '245', '60']);
+  assert.equal(E.enGramos(E.escribirEn(E.escribirUno(k, 'proteinas', '2'), 'gramos', SIN_KILOS), SIN_KILOS).proteinas, '');
+});
+
+test('las fechas que no cierran se dicen, y las que cierran no', () => {
+  const sobre = (desde, elDeHoyDesde, evaluacionDel) => E.sobreLasFechas({ desde, elDeHoyDesde, evaluacionDel, enPalabras: (d) => d });
+  assert.deepEqual(sobre('2026-12-26', '2026-12-01', '2026-12-26'), []);
+  assert.deepEqual(sobre('2026-12-26', null, null), []);
+  const dos = sobre('2026-11-01', '2026-12-01', '2026-12-05');
+  assert.equal(dos.length, 2);
+  assert.match(dos[0], /rige desde el 2026-12-01/);
+  assert.match(dos[1], /evaluación del 2026-12-05/);
+});
+
+test('un reparto se guarda con los tres macros, y el de igual nombre se reconoce sin tildes ni mayúsculas', () => {
+  const r = E.elRepartoEscrito({ proteinas: '147', carbohidratos: '205', grasas: '62,5' });
+  assert.deepEqual(r, { protein: { value: 147, unit: 'g/day' }, carbohydrate: { value: 205, unit: 'g/day' }, fat: { value: 62.5, unit: 'g/day' } });
+  for (const o of [{ proteinas: '', carbohidratos: '205', grasas: '62' }, { proteinas: 'x', carbohidratos: '205', grasas: '62' }, { proteinas: '0', carbohidratos: '0', grasas: '0' }]) assert.equal(E.elRepartoEscrito(o), null);
+  assert.equal(E.esElMismoReparto(r, { ...r, fat: { value: 62, unit: 'g/day' } }), false);
+  const todos = [{ name: 'Déficit suave' }, { name: 'Mantener' }];
+  assert.equal(E.elDeEseNombre(todos, ' deficit  SUAVE '), todos[0]);
+  assert.equal(E.elDeEseNombre(todos, ''), null);
+  assert.equal(E.losGramosEnTexto({ proteinas: '147', carbohidratos: '205', grasas: '62,5' }), '147 g de proteínas, 205 g de carbohidratos y 62,5 g de grasas');
+  assert.equal(E.losGramosEnTexto({ proteinas: '', carbohidratos: ' ', grasas: '' }), null);
+});
+
 test('al elegir otro que se complete, el anterior queda con el número que se veía', () => {
   const f = E.paraEmpezar(con({ kcal: '2000', proteinas: '120', grasas: '60' }));
   const g = E.porDiferencia(f, 'grasas', KILOS);

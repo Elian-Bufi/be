@@ -27,6 +27,15 @@ const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const deCorrido = (texto) => texto.replaceAll(' ', ' ');
 
+// ─── Un reparto ───────────────────────────────────────────────────────────────────────────────
+
+test('un reparto de macros dice las calorías que suman sus gramos', () => {
+  const g = (value) => ({ value, unit: 'g/day' });
+  const { total, partes } = H.leerReparto({ distribution: { protein: g(150), carbohydrate: g(200), fat: g(60) } });
+  assert.deepEqual(total, { energyKcal: '1940', proteinG: '150', carbohydrateG: '200', fatG: '60' });
+  assert.equal(partes.length, 3);
+});
+
 // ─── Una sesión ───────────────────────────────────────────────────────────────────────────────
 
 const deReps = (min, max, mas = {}) => ({ repetitions: { min, max }, rir: 2, ...mas });

@@ -4,7 +4,7 @@
  * - **Pasar de gramos a kilos no cambia nada:** el número se ve redondeado, y mientras no se toque valen los gramos que había.
  * - **Por kilo, manda lo escrito:** si cambia el peso con el que se cuenta, «2 g por kilo» sigue siendo 2 y cambian los gramos.
  */
-import { leerNumero, numero, type VersionDeObjetivo } from '@be/domain';
+import { leerNumero, nombreNormalizadoDePlantilla, numero, type RepartoHabitual, type ResultadoDelCalculo, type VersionDeObjetivo } from '@be/domain';
 import { parametrosDelCalculador, type ValoresDelCalculador } from '../../../../../pro/advisees/nutrition/calculador-del-objetivo';
 import { enNumeros, type ObjetivoEscrito } from '../../revisiones/mesa/objetivo';
 
@@ -61,7 +61,10 @@ export function enGramos({ o, en, diferencia, porKilo, pasado }: LoQueSeEscribe,
 export function escribirEn(f: LoQueSeEscribe, en: EnQueSeEscribe, kilos: Kilos): LoQueSeEscribe {
   const base = kilosDe(en, kilos);
   if (en === f.en || (en !== 'gramos' && base === null)) return f;
-  const o = enGramos(f, kilos);
+  // Se borró el peso: lo que no se tocó desde que se pasó a kilos sigue valiendo los gramos de los que salió.
+  const sinKilos = f.en !== 'gramos' && kilosDe(f.en, kilos) === null;
+  const { pasado } = f;
+  const o = sinKilos && pasado ? { ...f.o, ...deCada((m) => (pasado.porKilo[m] === f.porKilo[m] ? pasado.gramos[m] : '')) } : enGramos(f, kilos);
   if (base === null) return { ...f, o, en, porKilo: VACIOS, pasado: null };
   const porKilo = deCada((m) => {
     const g = leerNumero(o[m]);
@@ -101,6 +104,36 @@ export function conSusMacros(v: ValoresDelCalculador, f: LoQueSeEscribe, hoy: st
   if (f.en === 'gramos' || f.diferencia !== 'carbohidratos') return sin;
   const con = { ...v, conMacros: true, base: f.en === 'peso' ? ('BODY_WEIGHT' as const) : ('LEAN_MASS' as const), proteinaPorKg: f.porKilo.proteinas, grasaPorKg: f.porKilo.grasas };
   return parametrosDelCalculador(con, hoy) ? con : sin;
+}
+
+/** «147 g de proteínas, 205 g de carbohidratos y 65 g de grasas». */
+export const losMacrosEnTexto = (m: NonNullable<ResultadoDelCalculo['macros']>['day']): string => losGramosEnTexto({ proteinas: String(m.protein.grams), carbohidratos: String(m.carbohydrate.grams), grasas: String(m.fat.grams) })!;
+
+// ─── Tus repartos ─────────────────────────────────────────────────────────────────────────────
+type Reparto = RepartoHabitual['distribution'];
+/** `null`: no hay nada escrito. */
+export function losGramosEnTexto(o: Pick<ObjetivoEscrito, MacroEscrito>): string | null {
+  if (MACROS_ESCRITOS.every((m) => o[m].trim() === '')) return null;
+  const g = (m: MacroEscrito): string => `${numero(leerNumero(o[m].replace('.', ',')) ?? 0, 1)} g de ${m === 'proteinas' ? 'proteínas' : m}`;
+  return `${g('proteinas')}, ${g('carbohidratos')} y ${g('grasas')}`;
+}
+/** Los tres macros escritos, como los guarda BE. `null`: falta alguno o no se entiende. */
+export function elRepartoEscrito(o: Pick<ObjetivoEscrito, MacroEscrito>): Reparto | null {
+  const [protein, carbohydrate, fat] = MACROS_ESCRITOS.map((m) => leerNumero(o[m]));
+  if ([protein, carbohydrate, fat].some((g) => g === null || g === undefined || g < 0) || protein! + carbohydrate! + fat! === 0) return null;
+  const g = (value: number) => ({ value, unit: 'g/day' as const });
+  return { protein: g(protein!), carbohydrate: g(carbohydrate!), fat: g(fat!) };
+}
+export const esElMismoReparto = (a: Reparto, b: Reparto): boolean => a.protein.value === b.protein.value && a.carbohydrate.value === b.carbohydrate.value && a.fat.value === b.fat.value;
+/** El que ya tiene ese nombre, sin mirar mayúsculas ni tildes: guardar otro igual lo reemplaza. */
+export const elDeEseNombre = <R extends { readonly name: string }>(todos: readonly R[], nombre: string): R | null => (nombre.trim() === '' ? null : (todos.find((r) => nombreNormalizadoDePlantilla(r.name) === nombreNormalizadoDePlantilla(nombre)) ?? null));
+
+/** Lo que hay que saber de las fechas antes de guardar. No frena: puede ser a propósito, para cargar algo de antes. */
+export function sobreLasFechas({ desde, elDeHoyDesde, evaluacionDel, enPalabras }: { readonly desde: string; readonly elDeHoyDesde: string | null; readonly evaluacionDel: string | null; readonly enPalabras: (dia: string) => string }): readonly string[] {
+  return [
+    ...(elDeHoyDesde !== null && desde < elDeHoyDesde ? [`El de hoy rige desde el ${enPalabras(elDeHoyDesde)}. Este pasa a ser el de hoy igual, con una fecha anterior a la de ese.`] : []),
+    ...(evaluacionDel !== null && desde < evaluacionDel ? [`Se apoya en una evaluación del ${enPalabras(evaluacionDel)}, que es posterior a esa fecha.`] : []),
+  ];
 }
 
 // ─── Los que ya se guardaron ──────────────────────────────────────────────────────────────────

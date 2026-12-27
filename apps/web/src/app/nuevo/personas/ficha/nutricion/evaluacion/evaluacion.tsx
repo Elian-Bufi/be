@@ -5,6 +5,7 @@
  * anotaciones. Una evaluación no se edita: la siguiente es otra.
  * - **Lo que contó queda vinculado** con la evaluación, en la versión que se vio. Además se puede citar una respuesta puntual.
  * - **Lo automático dice de dónde sale**, y si se cambia queda como cargado por vos con lo que decía antes.
+ * - **Con una fecha anterior, vale lo que se sabía ese día:** la toma y las respuestas de después no la completan ni quedan vinculadas.
  */
 import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, correccionesDeLaPersona, loQueNecesitaElCalculo, MAXIMO_DE_CITAS_POR_EVALUACION, MAXIMO_DE_FORMULARIOS_VINCULADOS, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
 import { useMemo, useRef, useState } from 'react';
@@ -15,7 +16,7 @@ import { correccionEnPalabras, fuentesDeLoQueConto, origenEnPalabras, renglonesD
 import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona, type LoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
-import { olvidarSusEvaluaciones } from '../../../../datos/objetivo-de-comidas';
+import { olvidarSusEvaluaciones, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import { porQueNo } from '../../../../datos/usar-estante';
 import { Campo } from '../../../../piezas/campo';
 import { Desplegable } from '../../../../piezas/desplegable';
@@ -26,17 +27,22 @@ import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { elMomentoDe } from '../../antropometria/mesa';
 import type { FichaAbierta } from '../../usar-ficha';
 import type { DeQuienEsElObjetivo } from '../objetivo/objetivo';
-import { citarOSacar, estaCitada, FUENTES, laEvaluacionNueva, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, unDatoVacio, type Citada, type LoQueSeAnota, type OtroDato } from './anotar';
+import { citarOSacar, estaCitada, FUENTES, laEvaluacionNueva, lasQueYaEstaban, laTomaHasta, loQueDiceElCampo, loQueLeFalta, LUGAR_DE_LA_EVALUACION, NADA_ANOTADO, unDatoVacio, yaEstaba, type Citada, type LoQueSeAnota, type OtroDato } from './anotar';
 import './evaluacion.css';
 
 /** Cuántas respuestas se ven sin pedir el resto. */
 const DE_ENTRADA = 8;
 const AYUDA_DE_LA_ACTIVIDAD = 'Trabajo, traslados y ejercicio de una semana.';
 
-export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: DeQuienEsElObjetivo & { readonly abrir?: FichaAbierta['abrir'] }; alGuardar: (aviso: string | null) => void; alCerrar: () => void }) {
+export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: DeQuienEsElObjetivo & { readonly abrir?: FichaAbierta['abrir'] }; alGuardar: (quedo: { readonly sinVincular: boolean }) => void; alCerrar: () => void }) {
   const { token, id, zona, hoy, nombre, sesionPerdida, avisarSinAcceso, abrir } = quien;
   const intento = useClaveDeIntento();
-  const { conto, medido, releer } = useLoQueSabeDeLaPersona({ area: 'nutrition', token, asesoradoId: id, sesionPerdida });
+  const { conto, releer: releerLoQueConto } = useLoQueSabeDeLaPersona({ area: 'nutrition', token, asesoradoId: id, sesionPerdida });
+  const medido = useTomasParaCalcular(quien);
+  const releer = () => {
+    releerLoQueConto();
+    medido.releer(true);
+  };
   const [a, setA] = useState<LoQueSeAnota>(NADA_ANOTADO);
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -45,10 +51,12 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
   const pone = (parte: Partial<LoQueSeAnota>) => setA((x) => ({ ...x, ...parte }));
 
   const loQueConto = conto.estado === 'listo' ? conto.datos : null;
-  const toma = medido.estado === 'listo' ? medido.datos.toma : null;
+  const dia = a.cuando?.dia ?? hoy;
+  const tomas = medido.lectura.tipo === 'lista' && medido.lectura.valor.compartida ? medido.lectura.valor.tomas : null;
+  const toma = useMemo(() => laTomaHasta(tomas ?? [], dia), [tomas, dia]);
   // Mientras se lee no se registra: saldría sin lo que la pantalla muestra un momento después.
-  const leyendo = conto.estado === 'leyendo' || medido.estado === 'leyendo';
-  const datos = useMemo(() => loQueNecesitaElCalculo({ toma, candidatos: loQueConto ? candidatosDeLasRespuestas(fuentesDeLoQueConto(loQueConto)) : [], cambiados: a.cambiados }), [toma, loQueConto, a.cambiados]);
+  const leyendo = conto.estado === 'leyendo' || medido.lectura.tipo === 'cargando';
+  const datos = useMemo(() => loQueNecesitaElCalculo({ toma, candidatos: loQueConto ? candidatosDeLasRespuestas(lasQueYaEstaban(fuentesDeLoQueConto(loQueConto), dia, zona)) : [], cambiados: a.cambiados }), [toma, loQueConto, a.cambiados, dia, zona]);
   const falta = loQueLeFalta(a, datos, { zona, ahora: Date.now() });
   const queFalta = (lugar: string): string | null => (revisado ? (falta.find((x) => x.lugar === lugar)?.texto ?? null) : null);
   const cambiar = (dato: DatoDeLaEvaluacionInicial, valor: string | undefined) =>
@@ -69,7 +77,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
       return;
     }
     // El vínculo va con lo que se vio: si algo cambió mientras tanto, es otro pedido.
-    const vinculos = (loQueConto?.respondidos ?? []).slice(0, MAXIMO_DE_FORMULARIOS_VINCULADOS).map((r) => ({ formResponseId: r.form.formResponseId, expectedVersion: r.form.version }));
+    const vinculos = (loQueConto?.respondidos ?? []).filter((r) => yaEstaba(r.form.answeredAt, dia, zona)).slice(0, MAXIMO_DE_FORMULARIOS_VINCULADOS).map((r) => ({ formResponseId: r.form.formResponseId, expectedVersion: r.form.version }));
     const que = JSON.stringify([a, datos]);
     if (mandado.current?.que !== que) mandado.current = { que, ahora: new Date().toISOString() };
     const cuerpo = laEvaluacionNueva(a, datos, { zona, ahora: mandado.current.ahora, enPalabras: diaConAnio });
@@ -92,9 +100,16 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     }
     const { evaluationId } = r.datos.data;
     await vincularAlRegistrar(token, 'nutrition', evaluationId, vinculos);
+    let sinVincular = tomarAvisoDeVinculos(evaluationId) !== null;
+    if (sinVincular) {
+      // Un corte puede perder la respuesta y no el vínculo: antes de decir que no quedaron, se mira.
+      const quedaron = await api.formulariosVinculados(token, 'nutrition', evaluationId);
+      if (sesionPerdida(quedaron)) return;
+      if (quedaron.ok && quedaron.datos.data.links.length > 0) sinVincular = false;
+    }
     olvidarSusEvaluaciones();
     setEnviando(false);
-    alGuardar(tomarAvisoDeVinculos(evaluationId));
+    alGuardar({ sinVincular });
   };
 
   return (
@@ -122,7 +137,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
         <div className="be-evaluar__que">
           <section aria-labelledby="evaluacion-calculo">
             <h3 id="evaluacion-calculo">Lo que necesita el cálculo</h3>
-            {medido.estado === 'error' ? <Falla texto={EI.noSePudoLeerLaToma} reintentar={releer} /> : null}
+            {medido.lectura.tipo === 'falla' ? <Falla texto={EI.noSePudoLeerLaToma} reintentar={releer} /> : null}
             <div className="be-evaluar__datos">
               {datos.map((d) => (
                 <UnDato key={d.dato} d={d} valor={loQueDiceElCampo(d, a.cambiados)} cambiado={a.cambiados[d.dato] !== undefined} nombre={nombre} error={queFalta(LUGAR_DE_LA_EVALUACION.dato(d.dato))} quieto={enviando} alCambiar={(v) => cambiar(d.dato, v)} />
@@ -163,6 +178,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
               onChange={(dia) => pone({ cuando: dia === hoy ? null : { dia, hora: a.cuando?.hora ?? elMomentoDe(new Date().toISOString(), zona).hora } })}
             />
             {a.cuando ? <Campo id={LUGAR_DE_LA_EVALUACION.hora} etiqueta="Hora" valor={a.cuando.hora} maximo={8} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.hora)} alCambiar={(hora) => pone({ cuando: { dia: a.cuando!.dia, hora } })} /> : null}
+            {a.cuando ? <p className="be-nota" role="status">{toma || loQueConto ? 'Arriba quedó lo que se sabía hasta ese día.' : null}</p> : null}
           </div>
           {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
         </div>
@@ -170,7 +186,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
           <h3 id="evaluacion-conto">{EI.loQueConto(nombre)}</h3>
           {conto.estado === 'leyendo' ? <span className="be-espera be-evaluar__espera" role="status" aria-label={EI.leyendo} /> : null}
           {conto.estado === 'error' ? <Falla texto={EI.noSePudoLeer} reintentar={releer} /> : null}
-          {loQueConto ? <LoQueConto conto={loQueConto} nombre={nombre} citadas={a.citadas} quieto={enviando} alCitar={(c) => setA((x) => ({ ...x, citadas: citarOSacar(x.citadas, c) }))} abrir={abrir} releer={releer} /> : null}
+          {loQueConto ? <LoQueConto conto={loQueConto} esDeDespues={(instante) => !yaEstaba(instante, dia, zona)} nombre={nombre} citadas={a.citadas} quieto={enviando} alCitar={(c) => setA((x) => ({ ...x, citadas: citarOSacar(x.citadas, c) }))} abrir={abrir} releer={releer} /> : null}
         </section>
       </div>
     </Ventana>
@@ -182,7 +198,7 @@ function UnDato({ d, valor, cambiado, nombre, error, quieto, alCambiar }: { d: D
   const antes = cambiado && d.alLado ? d.alLado : null;
   const ayuda = antes ? `Decía ${antes.texto} · ${origenEnPalabras(antes.origen, nombre, diaCorto)}` : (viene ?? (d.dato === 'actividad' ? AYUDA_DE_LA_ACTIVIDAD : null));
   return (
-    <div className={`be-evaluar__dato${d.dato === 'actividad' ? ' be-evaluar__dato--ancho' : ''}`}>
+    <div className={`be-evaluar__dato${d.dato === 'actividad' ? ' be-evaluar__dato--ancho' : d.dato === 'sexo' ? ' be-evaluar__dato--sexo' : ''}`}>
       {d.dato === 'sexo' ? (
         <div className="be-evaluar__elige">
           <span aria-hidden="true">{d.concepto}</span>
@@ -211,7 +227,7 @@ function UnDato({ d, valor, cambiado, nombre, error, quieto, alCambiar }: { d: D
   );
 }
 
-function LoQueConto({ conto, nombre, citadas, quieto, alCitar, abrir, releer }: { conto: LoQueSabeDeLaPersona; nombre: string; citadas: readonly Citada[]; quieto: boolean; alCitar: (c: Citada) => void; abrir: FichaAbierta['abrir'] | undefined; releer: () => void }) {
+function LoQueConto({ conto, esDeDespues, nombre, citadas, quieto, alCitar, abrir, releer }: { conto: LoQueSabeDeLaPersona; esDeDespues: (instante: string) => boolean; nombre: string; citadas: readonly Citada[]; quieto: boolean; alCitar: (c: Citada) => void; abrir: FichaAbierta['abrir'] | undefined; releer: () => void }) {
   /** Se fue a cargar o a pedir algo: al volver puede haber más que leer. */
   const [fue, setFue] = useState(false);
   const ir = (que: Parameters<FichaAbierta['abrir']>[0]) => {
@@ -223,11 +239,12 @@ function LoQueConto({ conto, nombre, citadas, quieto, alCitar, abrir, releer }: 
   return (
     <>
       {nada ? <p className="be-nota">{EI.sinFormularios(nombre)}</p> : null}
-      {respondidos.length > 0 ? <p className="be-nota">Quedan vinculados a esta evaluación. Si una respuesta pesa en lo que decidís, citala.</p> : null}
+      {respondidos.some((r) => !esDeDespues(r.form.answeredAt)) ? <p className="be-nota">Quedan vinculados a esta evaluación. Si una respuesta pesa en lo que decidís, citala.</p> : null}
       {respondidos.map((r) => (
         <article key={r.form.formResponseId} className="be-evaluar__formulario">
           <h4>{r.form.templateName}</h4>
           <p className="be-nota">{r.form.transcribedConfirmedAt ? EI.confirmadoEl(nombre, diaCorto(r.form.transcribedConfirmedAt)) : EI.respondido(diaCorto(r.form.answeredAt))}</p>
+          {esDeDespues(r.form.answeredAt) ? <p className="be-nota">Es de después de esta evaluación: no la completa ni queda vinculado.</p> : null}
           {correccionesDeLaPersona({ corregidos: r.corregidos, respuestas: renglonesDelRespondido(r.form) }).map((c) => (
             <p key={c.fieldCode} className="be-evaluar__corrigio">
               {correccionEnPalabras(c, nombre)}

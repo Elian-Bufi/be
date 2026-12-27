@@ -19,14 +19,16 @@ export interface ObjetivoEscrito {
   /** El de Entrenamiento es una frase. */
   readonly enunciado: string;
   readonly metodo: string;
+  /** Cómo se reparte entre las comidas, en palabras. */
+  readonly porComida: string;
   /** Desde qué día rige; `null`, desde que se registra. */
   readonly desde: string | null;
   /** En qué evaluación se apoya; `null`, la última. */
   readonly evaluacion: string | null;
 }
-export const SIN_OBJETIVO_NUEVO: ObjetivoEscrito = { kcal: '', proteinas: '', carbohidratos: '', grasas: '', enunciado: '', metodo: '', desde: null, evaluacion: null };
+export const SIN_OBJETIVO_NUEVO: ObjetivoEscrito = { kcal: '', proteinas: '', carbohidratos: '', grasas: '', enunciado: '', metodo: '', porComida: '', desde: null, evaluacion: null };
 /** Lo que acepta BE en cada uno. */
-export const MAXIMO_DEL_OBJETIVO = { enunciado: 2000, metodo: 1000, cantidad: 8 } as const;
+export const MAXIMO_DEL_OBJETIVO = { enunciado: 2000, metodo: 1000, porComida: 1000, cantidad: 8 } as const;
 
 export type NumeroDelObjetivo = 'kcal' | 'proteinas' | 'carbohidratos' | 'grasas';
 export const NUMEROS = [
@@ -54,10 +56,10 @@ const enCampo = (n: number): string => String(Math.round(n * 10) / 10).replace('
 type Vigente = (ContextoDelPeriodo & { area: 'nutricion' })['es']['objective'];
 
 /** El de hoy, para verlo al lado de cada campo o para partir de él. Un macro anotado como parte de las calorías se pasa a gramos. */
-export function elDeHoy(contexto: ContextoDelPeriodo): Partial<Record<NumeroDelObjetivo | 'enunciado', string>> | null {
+export function elDeHoy(contexto: ContextoDelPeriodo): Partial<Record<NumeroDelObjetivo | 'enunciado' | 'porComida', string>> | null {
   if (contexto.area === 'entrenamiento') return contexto.es.objective && { enunciado: contexto.es.objective.objective.statement };
   const o: Vigente = contexto.es.objective;
-  return o && enNumeros(o);
+  return o && { ...enNumeros(o), porComida: o.mealDistribution ?? '' };
 }
 /** Sus calorías y sus gramos, como se escriben en los campos. */
 export function enNumeros(o: Pick<VersionDeObjetivo, 'estimatedEnergyRequirement' | 'macronutrientDistribution'>): Record<NumeroDelObjetivo, string> {
@@ -122,7 +124,7 @@ export function elObjetivoNuevo(o: ObjetivoEscrito, { area, evaluaciones, porQue
     ...comun,
     estimatedEnergyRequirement: { value: leerNumero(o.kcal) ?? 0, unit: 'kcal/day' },
     macronutrientDistribution: { protein: gramos('proteinas'), carbohydrate: gramos('carbohidratos'), fat: gramos('grasas') },
-    mealDistribution: null,
+    mealDistribution: o.porComida.trim() || null,
     methodStatement: o.metodo.trim() || null,
   };
 }

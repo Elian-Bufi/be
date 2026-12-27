@@ -6,7 +6,7 @@
  * - **Los días posibles son del plan de hoy.** Lo registrado es de las fechas que se eligen, con el objetivo que regía cada día.
  */
 import { horaEnTexto, numero } from '@be/domain';
-import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { DIAS_LARGOS, fechaCorta } from '../../../../../lib/fecha-en-palabras';
 import { tramosDe, useLoDeCadaComida, useSusSesiones } from '../../../datos/seguimiento';
@@ -62,6 +62,9 @@ export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: El
   const fijo = elegido && elegido >= rango.desde && elegido <= rango.hasta ? elegido : null;
   const cursor = useMemo((): Cursor => ({ ...SIN_TRAMO, dia: pasando ?? fijo, lee: pasando ?? fijo, fijo, pasar: setPasando, fijar }), [pasando, fijo]);
   const etapas = useMemo(() => etapasDe(hoy, elPrimerDia(hoy), datos.planes, datos.revisiones), [hoy, datos.planes, datos.revisiones]);
+  /** Una vez que se supo, su caja no se va: al volver a leerlo se espera ahí mismo. */
+  const huboObjetivo = useRef(false);
+  if (plan.suObjetivo !== undefined) huboObjetivo.current = true;
   const proxima = loDeCadaArea(tablero).nutricion?.activePlan?.nextReviewAt ?? null;
   const proximas = useMemo(() => (proxima && proxima >= hoy ? { nutricion: proxima } : {}), [proxima, hoy]);
   const verDesde = useCallback((dia: string) => filtrar((f) => ({ ...f, periodo: { tipo: 'fechas', desde: dia < elPrimerDia(hoy) ? elPrimerDia(hoy) : dia, hasta: hoy } })), [filtrar, hoy]);
@@ -114,7 +117,7 @@ export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: El
           ['horas', <CuandoSeVe key="horas"><AQueHoraCome rango={rango} registrado={registrado} /></CuandoSeVe>],
           elDia ? ['proteina', <CuandoSeVe key="proteina"><LaProteina rango={rango} dia={elDia} suNombre={diasDelPlan.length > 1 ? elDia.nombre : null} /></CuandoSeVe>] : null,
           ['semana', <PorDiaDeLaSemana key="semana" rango={rango} datos={datos} />],
-          plan.suObjetivo === undefined ? null : ['objetivo', <SuObjetivo key="objetivo" plan={plan} />],
+          !huboObjetivo.current ? null : ['objetivo', <SuObjetivo key="objetivo" plan={plan} />],
           ['evaluacion', <CuandoSeVe key="evaluacion"><SuEvaluacion /></CuandoSeVe>],
         ]}
       />

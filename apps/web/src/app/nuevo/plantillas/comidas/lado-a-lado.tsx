@@ -223,6 +223,11 @@ function elLado({ nombre, leida }: LoLeido, elegido: string | null, elegirDia: (
   return dia && dia.comidas.length > 0 ? { tipo: 'lista', nombre, leida, dia, elegirDia } : { tipo: 'sin-nada', nombre, texto: `${nombre}: todavía no tiene comidas.` };
 }
 
+/** «v. 4», al lado del número: el nombre entero no entra, y está arriba con su color. Lo que no es una versión se distingue por ese color. */
+function enCorto(nombre: string): string | undefined {
+  const n = /^Versión (\d+)$/.exec(nombre)?.[1];
+  return n && `v.\u00a0${n}`;
+}
 const nombreDe = (n: Nutriente): string => MACROS.find((m) => m.nutriente === n)?.nombre ?? 'Calorías';
 
 function DosDias({ token, sesionPerdida, a, b, mira, alMirar, objetivo }: { token: string; sesionPerdida: SesionPerdida; a: LadoListo; b: LadoListo; mira: QueSeMira; alMirar: (q: QueSeMira) => void; objetivo: ObjetivoLeido }) {
@@ -314,7 +319,7 @@ function Dibujo({ a, b, pares, nutrientes, vista, mirar, objetivo }: { a: LadoLi
   }
   const linea = (l: LadoListo, lado: 'a' | 'b', n: Nutriente, tono: LineaDelPanel['tono'], que?: string): LineaDelPanel[] => {
     const camino = caminoEnLasDos(pares, lado, n);
-    return camino ? [{ clave: `${lado}-${n}`, tono, que, camino, total: que ? conSuUnidad(l.dia.promedio[n], n) : (enEnteros(l.dia.promedio[n]) ?? '—'), rango: rangoCortito(l.dia.rango[n]) ?? '—', unidad: UNIDAD_DEL_NUTRIENTE[n] }] : [];
+    return camino ? [{ clave: `${lado}-${n}`, tono, que, quien: vista === 'juntas' ? enCorto(l.nombre) : undefined, camino, total: que ? conSuUnidad(l.dia.promedio[n], n) : (enEnteros(l.dia.promedio[n]) ?? '—'), rango: rangoCortito(l.dia.rango[n]) ?? '—', unidad: UNIDAD_DEL_NUTRIENTE[n] }] : [];
   };
   const suObjetivo = (n: Nutriente): PanelDeDias['objetivo'] => {
     const valor = objetivo?.porDia[n] ?? null;

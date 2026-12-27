@@ -13,8 +13,9 @@ import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { Falla } from '../../../../piezas/falla';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { useFicha } from '../../usar-ficha';
-import { laUltima } from '../evaluacion/anotar';
+import { laUltima, SIN_VINCULAR } from '../evaluacion/anotar';
 import { VentanaDeLaEvaluacion } from '../evaluacion/evaluacion';
+import { VentanaDeSusEvaluaciones } from '../evaluacion/su-evaluacion';
 import { loQueIndica } from '../objetivo/escribir';
 import { useFijarElObjetivo } from '../objetivo/fijarlo';
 import type { ElPlan } from '../usar-lo-de-nutricion';
@@ -25,7 +26,7 @@ export function ElPrimerPlan({ plan, creando, alArmar, alUsarPlantilla }: { plan
   const { nombre, hoy, zona, avisar } = ficha;
   const { lectura, releer } = useEvaluacionesDeNutricion(ficha);
   const fijar = useFijarElObjetivo(plan);
-  const [ventana, setVentana] = useState<'evaluar' | 'come' | null>(null);
+  const [ventana, setVentana] = useState<'evaluar' | 'evaluaciones' | 'come' | null>(null);
   const evaluacion = lectura.tipo === 'lista' ? laUltima(lectura.valor) : null;
   const objetivo = plan.suObjetivo?.version ?? null;
   const cerrar = () => {
@@ -62,13 +63,14 @@ export function ElPrimerPlan({ plan, creando, alArmar, alUsarPlantilla }: { plan
       </button>
       {fijar.ventana}
       {ventana === 'come' ? <VentanaDeLoQueCome alCerrar={() => setVentana(null)} /> : null}
+      {ventana === 'evaluaciones' ? <VentanaDeSusEvaluaciones alCerrar={() => setVentana(null)} /> : null}
       {ventana === 'evaluar' ? (
         <VentanaDeLaEvaluacion
           quien={ficha}
           alCerrar={cerrar}
-          alGuardar={(aviso) => {
+          alGuardar={({ sinVincular }) => {
             cerrar();
-            avisar({ texto: aviso ?? 'La evaluación quedó registrada. Sigue su objetivo.' });
+            avisar(sinVincular ? { texto: SIN_VINCULAR, accion: { texto: 'Vincularlos', alTocar: () => setVentana('evaluaciones') } } : { texto: 'La evaluación quedó registrada. Sigue su objetivo.' });
           }}
         />
       ) : null}

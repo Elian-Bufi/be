@@ -38,6 +38,15 @@ test('una cantidad que no se entiende frena; vacía, no', () => {
   assert.equal(E.elPrimeroMal(van).clave, 2);
 });
 
+test('cada cantidad que no sirve dice por qué', () => {
+  assert.equal(E.queTienenLosGramos(''), null);
+  assert.equal(E.queTienenLosGramos('5000'), null);
+  assert.equal(E.queTienenLosGramos('6000').replaceAll('\u00a0', ' '), 'Hasta 5.000 g por alimento.');
+  assert.equal(E.queTienenLosGramos('0'), 'Tiene que ser más de cero.');
+  assert.match(E.queTienenLosGramos('1.500'), /sin punto de miles/);
+  assert.notEqual(E.queTienenLosGramos('un plato'), E.queTienenLosGramos('0'));
+});
+
 test('lo que se manda es lo que acepta BE, con la cuenta escrita', () => {
   const van = E.sumarUno(con(E.sumarUno([], arroz, ''), 1, '200'), null, 'salsa');
   const cuerpo = E.laEstimacion(van);

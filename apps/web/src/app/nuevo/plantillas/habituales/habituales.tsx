@@ -12,7 +12,7 @@ import { EsperandoSesion } from '../../../../lib/sesion';
 import { useSesionRequerida } from '../../../../lib/sesion-requerida';
 import { useLosAlimentos } from '../../datos/comidas';
 import type { EnElEstante } from '../../datos/estante';
-import { ALIMENTOS, COMIDAS, EJERCICIOS, SESIONES, useLoGuardado, useLoMarcado } from '../../datos/habituales';
+import { ALIMENTOS, COMIDAS, EJERCICIOS, REPARTOS, SESIONES, useLoGuardado, useLoMarcado } from '../../datos/habituales';
 import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type PorQueNo, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
@@ -22,6 +22,7 @@ import { AlimentosHabituales } from './alimentos';
 import { ComidasHabituales } from './comidas';
 import { EjerciciosHabituales } from './ejercicios';
 import { alimentosDeLasComidas } from './lectura';
+import { RepartosHabituales } from './repartos';
 import { SesionesHabituales } from './sesiones';
 
 export function Habituales() {
@@ -39,6 +40,7 @@ function LosTuyos({ token, sesionPerdida }: { token: string; sesionPerdida: Sesi
   const sesiones = useLoGuardado(SESIONES, token, sesionPerdida);
   const comidas = useLoGuardado(COMIDAS, token, sesionPerdida);
   const alimentos = useLoMarcado(ALIMENTOS, token, sesionPerdida);
+  const repartos = useLoGuardado(REPARTOS, token, sesionPerdida);
 
   // Las fotos y los músculos, y lo que trae cada alimento, se piden juntos: un mismo ejercicio suele estar en las dos listas.
   const losEjercicios = useMemo(
@@ -68,6 +70,9 @@ function LosTuyos({ token, sesionPerdida }: { token: string; sesionPerdida: Sesi
           {nutre ? (
             <div>
               <ComidasHabituales {...comunes} guardado={comidas} alimentos={queTraen} />
+              <div className="be-seccion">
+                <RepartosHabituales avisar={avisar} guardado={repartos} />
+              </div>
             </div>
           ) : null}
         </div>

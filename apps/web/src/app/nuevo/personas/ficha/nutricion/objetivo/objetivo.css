@@ -109,6 +109,15 @@
   gap: 0.5rem;
 }
 
+.be-objetivo__repartos > p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.be-objetivo__repartos > p:empty {
+  display: none;
+}
+
 .be-objetivo__espera {
   display: block;
   height: 10rem;
@@ -222,6 +231,12 @@
   margin-block-start: 0.75rem;
 }
 
+.be-objetivo-historia__cuenta > h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
 @media (min-width: 40rem) {
   .be-objetivo__macros {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -250,15 +265,16 @@
   font-weight: 500;
 }
 
-/* Queda a la vista mientras se cambia lo de arriba. En un teléfono taparía lo que se está eligiendo: ahí va en su lugar. */
-@media (min-width: 48rem) {
-  .be-objetivo-calculo__cuenta {
-    position: sticky;
-    z-index: 1;
-    bottom: 0;
-  }
+/* El resultado queda a la vista mientras se cambia lo de arriba, en un solo renglón: los pasos van en su lugar y no tapan nada. */
+.be-objetivo-calculo__usar {
+  position: sticky;
+  z-index: 1;
+  /* Hasta el borde de la ventana, que tiene su propio margen abajo: si no, ahí asoma lo que pasa por detrás. */
+  bottom: -1.25rem;
+  padding-block: 0.5rem 0.75rem;
+  background: var(--superficie);
+}
 
-  .be-objetivo-calculo :is(input, button, label) {
-    scroll-margin-bottom: 11rem;
-  }
+.be-objetivo-calculo :is(input, button, label) {
+  scroll-margin-bottom: 4.5rem;
 }

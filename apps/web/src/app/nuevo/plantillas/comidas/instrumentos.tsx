@@ -309,6 +309,8 @@ export function OpcionesDelDia({ dia, mira, elegidas, foto, grandes = false, alE
 export interface LineaDelPanel {
   readonly clave: string;
   readonly tono: Tono;
+  /** De cuál es, en corto: «v. 4». */
+  readonly quien?: string;
   /** «prot.», si en el mismo panel hay más de un nutriente. */
   readonly que?: string;
   readonly camino: CaminoDelDia;
@@ -388,7 +390,10 @@ function Panel({ comidas, panel, tope, alto, rem, mirar, conTeclado }: { comidas
         {titulo === null
           ? lineas.map((l, i) => (
               <span key={l.clave} className="be-dia__final" data-tono={l.tono} aria-hidden="true" style={{ top: rotulos[i] }}>
-                <strong>{l.total}</strong>
+                <strong>
+                  {l.total}
+                  {l.quien ? <span className="be-dia__quien">{l.quien}</span> : null}
+                </strong>
                 <small>
                   {l.rango}
                   <span className="be-dia__unidad">{l.unidad}</span>

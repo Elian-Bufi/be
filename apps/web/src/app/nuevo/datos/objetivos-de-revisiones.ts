@@ -11,14 +11,12 @@ import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
 import type { AreaConRevision } from '../personas/ficha/revisiones/lectura';
 import type { Evaluacion } from '../personas/ficha/revisiones/mesa/objetivo';
+import { useLosRepartos } from './habituales';
 import type { DeQuien } from './revisiones';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
 
 const evaluaciones = estanteDeLaApi<readonly Evaluacion[]>(1);
-const repartos = estanteDeLaApi<readonly RepartoHabitual[]>(1);
-alSalirDeLaSesion(() => {
-  for (const e of [evaluaciones, repartos]) e.olvidar();
-});
+alSalirDeLaSesion(() => evaluaciones.olvidar());
 
 export function useSusEvaluaciones({ token, sesionPerdida, id, zona }: DeQuien, area: AreaConRevision, haceFalta: boolean) {
   const leer = useCallback(async () => {
@@ -34,11 +32,6 @@ export function useSusEvaluaciones({ token, sesionPerdida, id, zona }: DeQuien, 
 
 /** Si no se pueden leer no se dice nada: son un atajo, y los gramos se escriben igual. */
 export function useMisRepartos({ token, sesionPerdida }: Pick<DeQuien, 'token' | 'sesionPerdida'>, haceFalta: boolean): readonly RepartoHabitual[] {
-  const leer = useCallback(async () => {
-    const r = await api.listarRepartosHabituales(token);
-    if (sesionPerdida(r)) return null;
-    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
-  }, [token, sesionPerdida]);
-  const { lectura } = useDelEstante<readonly RepartoHabitual[], PorQueNo>(repartos, haceFalta ? 'mios' : null, leer, 'si-falta');
+  const { lectura } = useLosRepartos(token, sesionPerdida, haceFalta);
   return lectura.tipo === 'lista' ? lectura.valor : [];
 }
