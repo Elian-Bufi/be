@@ -109,7 +109,7 @@ export function CierreDeLaSesion(c: CierreParaDibujar) {
       {c.pideLaHora ? <Campo etiqueta={COPY_ENTRENAMIENTO.horaDeLaSesion} ayuda="Hora y minutos, por ejemplo 18:30." value={c.hora} onChangeText={c.hacer.escribirHora} keyboardType="numbers-and-punctuation" maxLength={5} /> : null}
       {c.horaTomada ? (
         <Texto clase="nota" color="tenue">
-          {C.horaTomada(c.horaTomada)}
+          {`Hora de la sesión: ${c.horaTomada}, cuando la empezaste.`}
         </Texto>
       ) : null}
       <EstadoDelRegistro envio={c.envio} soloSiHayQueHacer />

@@ -238,16 +238,43 @@ function ParaCompletarTusDatos({ token, identidadId, sesionPerdida, ir }: { toke
   );
 }
 
+/**
+ * Las últimas sesiones de las que ya se leyó el aviso: solo su identificador. En un navegador no queda guardado nada del
+ * entrenamiento, y sin esto el aviso volvía cada vez que se abría la app.
+ */
+const LEIDAS = 'be.tope-de-la-sesion.leidas';
+const leidasDelTope = (): Promise<string[]> => AsyncStorage.getItem(LEIDAS).then((v) => (v ? v.split(',') : []), () => []);
+const recordarQueSeLeyo = async (ids: readonly string[]): Promise<void> => {
+  const antes = await leidasDelTope();
+  await AsyncStorage.setItem(LEIDAS, [...new Set([...ids, ...antes])].slice(0, 10).join(',')).catch(() => undefined);
+};
+
 /** Una sesión que se cerró sola por el tope de tiempo: se avisa una vez. En la sesión misma, solo el de esa. */
 export function AvisoDelTope({ draftId }: { readonly draftId?: string }) {
   const almacen = useEntrenamientoLocal();
   const pendientes = almacen.cerradasPorElTopeSinAvisar().filter((s) => draftId === undefined || s.draftId === draftId);
-  if (pendientes.length === 0) return null;
+  const cuales = pendientes.map((s) => s.draftId).join(',');
+  // Hasta saber cuáles se leyeron no se dibuja: no aparece y desaparece.
+  const [miradas, setMiradas] = useState('');
+  useEffect(() => {
+    if (cuales === '') return;
+    let vigente = true;
+    void leidasDelTope().then((leidas) => {
+      if (!vigente) return;
+      for (const id of cuales.split(',')) if (leidas.includes(id)) almacen.marcarAvisoDelTope(id);
+      setMiradas(cuales);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [almacen, cuales]);
+  if (cuales === '' || miradas !== cuales) return null;
   return (
     <Aviso titulo={TEXTOS_DE_LA_SESION.cierrePorTope} icono="reloj">
       <Boton
         texto={TEXTOS_DE_LA_SESION.entendido}
         alTocar={() => {
+          void recordarQueSeLeyo(cuales.split(','));
           for (const s of pendientes) almacen.marcarAvisoDelTope(s.draftId);
         }}
       />
