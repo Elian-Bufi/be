@@ -89,6 +89,21 @@ test('«Todas como la 1» deja el calentamiento y las notas; las libras no cambi
   assert.equal(vaEnPorcentaje({ ...p, intensity: { criterion: 'PERCENT_RM', target: { value: 75 } } }), true);
 });
 
+test('la unidad escrita manda, y una serie en otra unidad que la columna lo dice', () => {
+  const enLibras = escribir(escribir(VACIO, 0, 'carga', '60').p, 1, 'carga', '135 lb').p;
+  assert.deepEqual(enLibras.sets.map((s) => s.suggestedLoad ?? null), [{ value: 60, unit: 'kg' }, { value: 135, unit: 'lb' }, null]);
+  assert.deepEqual(filasDe(enLibras, 'RIR').map((f) => f.celdas.carga.texto), ['60', '135 lb', '']);
+  assert.match(renglonDe(enLibras, 'RIR'), /60 kg \/ 135 lb \/ —$/);
+  // Lo que se ve, escrito de vuelta, es lo mismo.
+  assert.deepEqual(escribir(enLibras, 1, 'carga', '135 lb').p.sets[1].suggestedLoad, { value: 135, unit: 'lb' });
+  assert.deepEqual(escribir(VACIO, 0, 'carga', '60KG', { notacion: 'RIR', unidad: 'lb' }).p.sets[0].suggestedLoad, { value: 60, unit: 'kg' });
+});
+
+test('otra serie no se lleva la nota de la última, que en esta mesa no se ve', () => {
+  const p = sumarSerie({ ...VACIO, sets: [{ repetitions: { value: 8 }, note: 'Hasta el fallo' }] });
+  assert.deepEqual(p.sets, [{ repetitions: { value: 8 }, note: 'Hasta el fallo' }, { repetitions: { value: 8 } }]);
+});
+
 test('los que entran del catálogo: con una serie para completar, y el cardio por duración', () => {
   const [fuerza, cardio] = ejerciciosNuevos([{ versionId: 'a' }, { versionId: 'b', classification: { muscleGroup: 'CARDIO' } }], null, () => 'id');
   assert.deepEqual(fuerza.sets, [{ repetitions: null }]);

@@ -199,7 +199,8 @@ export function VentanaDeActivar({ persona, salida, alCerrar }: PropsDeUnaVentan
               <Cosas cosas={quedan} ir={ir} />
             </section>
           ) : null}
-          <fieldset className="be-mesaent-formas be-mesaent-con-calendario">
+          {/* Mientras se activa no se cambia: se activaría con la fecha anterior a la que se ve. */}
+          <fieldset className="be-mesaent-formas be-mesaent-con-calendario" disabled={activando}>
             <legend>{Q.pregunta}</legend>
             <div>
               {opcionesDeLaPregunta(hoy, true, (f) => `${nombreDelDiaDeLaSemana(f)} ${diaDelAnioEnCurso(f, hoy)}`).map((o) => (

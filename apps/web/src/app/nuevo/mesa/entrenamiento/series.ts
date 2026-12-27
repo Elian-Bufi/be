@@ -63,6 +63,7 @@ export interface FilaDeLaSerie {
 
 export function filasDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): readonly FilaDeLaSerie[] {
   const valen = objetivosEfectivos(p);
+  const unidad = unidadDe(p);
   const cuantas = { calentamiento: 0, trabajo: 0 };
   return p.sets.map((s, n) => {
     const calentamiento = esCalentamiento(s);
@@ -74,7 +75,8 @@ export function filasDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): readon
       celdas: {
         repeticiones: { texto: repeticionesEnCampo(s.repetitions), noSeLee: repeticionesRotas(s.repetitions) },
         // Sin el punto de los miles: escrito de vuelta no se entendería.
-        carga: celda(carga?.value, (x) => numero(x).replace(/\./g, '')),
+        // Una serie en otra unidad lo dice: sola, «135» en la columna de kilos se leería como kilos.
+        carga: celda(carga?.value, (x) => `${numero(x).replace(/\./g, '')}${carga!.unit === unidad ? '' : ` ${carga!.unit}`}`),
         esfuerzo: celda(rir, (x) => esfuerzoEnCampo(x, notacion)),
         descanso: celda(descanso, relojDe),
       },
@@ -118,8 +120,11 @@ export function conLoEscrito(p: PrescripcionE, n: number, campo: CampoDeLaSerie,
       return { p: conLaSerie({ repetitions }), seLee: !repeticionesRotas(repetitions) };
     }
     case 'carga': {
-      const value = t === '' ? null : enRango(leerNumero(t.replace(/\s*(kg|lb)$/i, '')), Number.MAX_SAFE_INTEGER);
-      return { p: conLaSerie({ suggestedLoad: value === null ? null : { value, unit: como.unidad } }), seLee: !roto(value) };
+      // La unidad escrita manda sobre la de la columna: «135 lb» son libras aunque el ejercicio vaya en kilos.
+      const escrita = /\s*(kg|lb)$/i.exec(t);
+      const value = t === '' ? null : enRango(leerNumero(escrita ? t.slice(0, escrita.index) : t), Number.MAX_SAFE_INTEGER);
+      const unit = (escrita?.[1]!.toLowerCase() as UnidadDeCarga | undefined) ?? como.unidad;
+      return { p: conLaSerie({ suggestedLoad: value === null ? null : { value, unit } }), seLee: !roto(value) };
     }
     case 'esfuerzo': {
       const rir = t === '' ? null : enRango(como.notacion === 'RPE' ? leerRpeEscrito(t) : leerNumero(t), RIR_MAXIMO);
@@ -133,10 +138,12 @@ export function conLoEscrito(p: PrescripcionE, n: number, campo: CampoDeLaSerie,
 }
 
 export const cabeOtraSerie = (p: PrescripcionE): boolean => p.sets.length < TOPE_DE_SERIES;
-/** Otra como la última: es lo que casi siempre se quiere. */
+/** Otra como la última: es lo que casi siempre se quiere. Sin su nota, que es de esa serie y acá no se ve. */
 export function sumarSerie(p: PrescripcionE): PrescripcionE {
   const ultima = p.sets.at(-1);
-  return { ...p, sets: [...p.sets, ultima && !esCalentamiento(ultima) ? structuredClone(ultima) : { repetitions: null }] };
+  const nueva: SerieE = ultima && !esCalentamiento(ultima) ? structuredClone(ultima) : { repetitions: null };
+  delete nueva.note;
+  return { ...p, sets: [...p.sets, nueva] };
 }
 /** El calentamiento va antes que las demás, y nace sin kilos ni esfuerzo: los de trabajo no son los suyos. */
 export function sumarCalentamiento(p: PrescripcionE): PrescripcionE {
@@ -178,8 +185,9 @@ export const enLaUnidad = (p: PrescripcionE, unit: UnidadDeCarga): PrescripcionE
 export function renglonDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): string {
   const { resumen } = ejercicioPlegadoDelEditor(p, 0, notacion);
   const cargas = objetivosEfectivos(p).flatMap((o, n) => (esCalentamiento(p.sets[n]!) ? [] : [o.suggestedLoad]));
-  const valores = cargas.map((c) => (c ? (roto(c.value) ? '?' : numero(c.value)) : '—'));
-  return new Set(valores).size > 1 ? `${resumen} · ${valores.join(' / ')} ${unidadDe(p)}` : resumen;
+  const mezcla = new Set(cargas.flatMap((c) => (c ? [c.unit] : []))).size > 1;
+  const valores = cargas.map((c) => (c ? `${roto(c.value) ? '?' : numero(c.value)}${mezcla ? ` ${c.unit}` : ''}` : '—'));
+  return new Set(valores).size > 1 ? `${resumen} · ${valores.join(' / ')}${mezcla ? '' : ` ${cargas.find((c) => c)?.unit ?? unidadDe(p)}`}` : resumen;
 }
 
 /** Los que se eligieron del catálogo, listos para la sesión. Con una línea escrita, cada uno nace con esas series; el cardio va por duración. */
