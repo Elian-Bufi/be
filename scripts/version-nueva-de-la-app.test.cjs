@@ -74,7 +74,8 @@ const COMPARTIDO = {
   '../dialogo-de-repeticiones': ['EstadoDelDialogoDeRepeticiones'],
   // Elegir, recortar y subir la foto es lo de siempre; la hoja la dibuja nuevo/cuenta/foto.tsx.
   '../foto-de-perfil': ['FotoParaDibujar', 'TEXTOS_DE_LA_FOTO', 'TuFotoDePerfil', 'useFotoDePerfil'],
-  '../guia-en-la-pantalla': ['useGuiaVigente'],
+  // Qué guías ya se vieron se guarda en un solo lugar; la guía la dibuja nuevo/guia/guia.tsx.
+  '../guia-en-la-pantalla': ['registroDeGuias', 'useGuiaPendiente', 'useGuiaVigente'],
   // La familia de íconos es una sola: la nueva la dibuja con su propio componente (nuevo/icono.tsx).
   '../icono': ['DibujoDeIcono', 'NombreDeIcono'],
   '../cambios-sin-guardar': ['LAS_FOTOS_DEL_CHEQUEO', 'preguntarAntesDeSalir', 'useCambiosSinGuardar', 'useSePierdeAlRecargar'],

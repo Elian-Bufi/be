@@ -24,6 +24,7 @@ import { Boton, type ConPuntero } from '../boton';
 import { Columnas } from '../columnas';
 import { COMPU } from '../compu';
 import { LaFrase } from '../frase';
+import { Guia, sector } from '../guia/guia';
 import { Icono } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
 import { Verificando } from '../inicio/bloques';
@@ -275,18 +276,24 @@ function LaSesion({
           {COPY_ENTRENAMIENTO.sinPrescripciones}
         </Texto>
       )}
-      {elQueSeMira ? <ElEjercicio p={elQueSeMira} alTocar={() => setTecnica(elQueSeMira)} /> : null}
-      <AccionesDeLaSesion
-        ocurrencia={o}
-        esLaDeHoy={esLaDeHoy}
-        bloqueadaPor={bloqueadaPor}
-        pendiente={pendiente}
-        token={token}
-        sesionPerdida={sesionPerdida}
-        accesoRetirado={accesoRetirado}
-        ir={ir}
-        alSaltear={recargar}
-      />
+      {elQueSeMira ? (
+        <View ref={sector('entrenamiento:ejercicio')} collapsable={false}>
+          <ElEjercicio p={elQueSeMira} alTocar={() => setTecnica(elQueSeMira)} />
+        </View>
+      ) : null}
+      <View ref={esLaDeHoy && sinEmpezar && !bloqueadaPor && ejercicios.length > 0 ? sector('entrenamiento:acciones') : undefined} collapsable={false}>
+        <AccionesDeLaSesion
+          ocurrencia={o}
+          esLaDeHoy={esLaDeHoy}
+          bloqueadaPor={bloqueadaPor}
+          pendiente={pendiente}
+          token={token}
+          sesionPerdida={sesionPerdida}
+          accesoRetirado={accesoRetirado}
+          ir={ir}
+          alSaltear={recargar}
+        />
+      </View>
       {corriendo ? null : (
         <View style={estilos.chicos}>
           {plan.length > 1 ? <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(plan.length)} alto="chico" alTocar={() => setHoja('otra')} style={estilos.chico} /> : null}
@@ -311,7 +318,18 @@ function LaSesion({
 
   return (
     <>
-      <Columnas parte="54%" primera={aro} segunda={loQueSeHace} />
+      <Guia de="entrenamiento" />
+      <Columnas
+        parte="54%"
+        primera={
+          aro ? (
+            <View ref={sector('entrenamiento:aro')} collapsable={false}>
+              {aro}
+            </View>
+          ) : null
+        }
+        segunda={loQueSeHace}
+      />
       <Columnas
         separacion={ESPACIO.grande}
         primera={

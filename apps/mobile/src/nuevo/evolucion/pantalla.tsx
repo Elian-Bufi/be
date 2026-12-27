@@ -25,6 +25,7 @@ import { conNombresPorFecha } from '../../nombres-de-las-tomas';
 import { resumenDe } from '../../serie-de-la-medida';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Ejemplo } from '../ejemplo';
+import { Guia } from '../guia/guia';
 import { faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from '../inicio/bloques';
 import { Pestanas } from '../pestanas';
 import { AYUDA_DE_LAS_REVISIONES, ListaDeRevisiones } from '../revisiones/lista';
@@ -187,6 +188,7 @@ const ElAnio = memo(function ElAnio({ datos, token, pestana, sexoDelPerfil }: { 
   const { evaluacionId } = tomas[indice]!;
   return (
     <>
+      {pestana === 'TIEMPO' ? <Guia de="evolucion" /> : null}
       {pestana === 'TIEMPO' ? (
         <EnElTiempo datos={datos} tomas={tomas} indice={indice} alElegirLaToma={setPedida} medida={medida} alElegirLaMedida={setMedida} abrir={setAbierta} />
       ) : (

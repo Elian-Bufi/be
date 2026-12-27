@@ -46,6 +46,7 @@ import { PlatosDeLaComida } from './platos';
 import { consumoDeLaPorcion, nutrientesDeLaPorcion, porcionDelRegistro, porcionParaLeer, seCuentaEnPorciones, textoDeLaPorcion, UNA_PORCION } from './porcion';
 import { LaReceta } from './receta';
 import { TiraDeComidas, type ComidaDeLaTira } from './tira';
+import { Guia, sector } from '../guia/guia';
 import { comidaAbierta, comidasDeUnDia, conElReciente, laQueFalta, tipoDeDiaDeLosRegistros, type ComidaDeUnDia } from './un-dia';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -214,23 +215,26 @@ export function HoyNuevo({
 
   const lasComidas = (suAncho: number) =>
     comidas.length > 0 && suAncho > 0 ? (
-      <TiraDeComidas
-        token={token}
-        sesionPerdida={sesionPerdida}
-        comidas={enLaTira}
-        elegida={abierta?.clave ?? null}
-        alElegir={(c) => {
-          setAviso(null);
-          setElegida(c);
-        }}
-        ancho={suAncho}
-        enLista={columnas === 3}
-        hastaElBorde={!compu}
-      />
+      <View ref={sector('nutricion:comidas')} collapsable={false}>
+        <TiraDeComidas
+          token={token}
+          sesionPerdida={sesionPerdida}
+          comidas={enLaTira}
+          elegida={abierta?.clave ?? null}
+          alElegir={(c) => {
+            setAviso(null);
+            setElegida(c);
+          }}
+          ancho={suAncho}
+          enLista={columnas === 3}
+          hastaElBorde={!compu}
+        />
+      </View>
     ) : null;
 
   return (
     <View style={estilos.pantalla} onLayout={medir}>
+      {esHoy ? <Guia de="nutricion" /> : null}
       <SinActualizar visible={opciones.sinActualizar || historial.sinActualizar} reintentar={alCambiar} />
       {aviso ? (
         <Texto clase="notaFuerte" color="nutricion1" accessibilityLiveRegion="polite">
@@ -511,7 +515,7 @@ function ComidaDelDia({
     </View>
   );
   const elCuanto = elegirCuanto ? (
-      <View style={estilos.filaQueEnvuelve}>
+      <View style={estilos.filaQueEnvuelve} ref={contable ? sector('nutricion:cuanto') : undefined} collapsable={false}>
         {contable ? <ElegirPorcion porcion={porcion} alCambiar={elegirPorcion} deshabilitado={ocupado} /> : null}
         <Boton texto={TEXTOS_DE_HOY.receta} etiqueta={`${TEXTOS_DE_HOY.receta}: ${nombre ?? ''}`} icono="receta" alTocar={() => setHoja('receta')} style={estilos.crece} />
       </View>
@@ -523,7 +527,7 @@ function ComidaDelDia({
       </Aviso>
     ) : null;
   const losBotones = (
-    <View style={estilos.botones}>
+    <View style={estilos.botones} ref={opcion && !registro ? sector('nutricion:registrar') : undefined} collapsable={false}>
       {elegirCuanto && opcion ? (
         <Boton
           texto={contable ? TEXTOS_DE_HOY.comi(porcion) : TC.comiLaPorcion}

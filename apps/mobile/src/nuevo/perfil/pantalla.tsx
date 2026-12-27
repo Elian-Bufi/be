@@ -33,6 +33,7 @@ import { NOMBRE_DE_LA_VERSION, VERSIONES } from '../../version';
 import { TEXTOS_DE_LA_VERSION, useVersion } from '../../version-de-la-app';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
+import { Guia, sector } from '../guia/guia';
 import { FotoParaCambiar } from '../cuenta/foto';
 import { Interruptor } from '../campo';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
@@ -86,6 +87,7 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
 
   const vosYLosTuyos = (
     <>
+      <Guia de="perfil" />
       <View style={estilos.quienSos}>
         <FotoParaCambiar token={token} identidad={identidadId} nombre={quien} diametro={72} />
         <View style={estilos.textos}>
@@ -98,7 +100,9 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
           )}
         </View>
       </View>
-      <Boton texto={T.compartirTuIdentificador} icono="solicitar" alTocar={() => void compartirElCodigo()} />
+      <View ref={sector('perfil:codigo')} collapsable={false}>
+        <Boton texto={T.compartirTuIdentificador} icono="solicitar" alTocar={() => void compartirElCodigo()} />
+      </View>
 
       {pendientes && pendientes.length > 0 ? (
         <Seccion titulo={T.paraResponder}>
@@ -116,7 +120,13 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
             {`${todos?.length ? 'Hoy no te acompaña ningún profesional: nadie ve tus datos.' : T.sinProfesionales} Compartile tu código a quien te vaya a acompañar, o escribí el que te pasaron.`}
           </Texto>
         ) : null}
-        {datos ? activos?.map((p) => <TarjetaDelProfesional key={p.id} token={token} p={p} conSalud={hayPermisoDeSalud(datos.propuesta)} abrir={() => ir({ nombre: 'vinculo', id: p.areas[0]!.vinculo.relationshipId })} />) : null}
+        {datos && activos && activos.length > 0 ? (
+          <View ref={sector('perfil:profesionales')} collapsable={false} style={estilos.losTuyos}>
+            {activos.map((p) => (
+              <TarjetaDelProfesional key={p.id} token={token} p={p} conSalud={hayPermisoDeSalud(datos.propuesta)} abrir={() => ir({ nombre: 'vinculo', id: p.areas[0]!.vinculo.relationshipId })} />
+            ))}
+          </View>
+        ) : null}
         <View style={estilos.dos}>
           {todos?.length ? <Boton texto={T.quienVeQue} icono="ver" alto="chico" alTocar={() => ir({ nombre: 'quien-ve-que' })} style={estilos.segunElTexto} /> : null}
           <Boton texto={COPY_INVITACION.tengoUnCodigo} icono="mas" alto="chico" alTocar={() => ir({ nombre: 'invitacion' })} style={estilos.segunElTexto} />
@@ -262,6 +272,7 @@ const estilos = estilosPorTema((C) => ({
   dos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
   parejo: { flexGrow: 1, flexBasis: 140 },
   segunElTexto: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  losTuyos: { gap: ESPACIO.medio },
   tarjeta: { gap: ESPACIO.medio, padding: ESPACIO.normal, borderRadius: RADIO.tarjeta, borderWidth: 1, borderColor: C.linea, backgroundColor: C.superficie },
   apretada: { opacity: 0.7 },
   cabeza: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio },

@@ -43,6 +43,7 @@ import { Boton, BotonRedondo } from '../boton';
 import { ENTRENAR_PIDE_LA_SALUD, PlanNoDisponible } from '../plan-no-disponible';
 import { COMPU, costadosDeInicio } from '../compu';
 import { LaFrase } from '../frase';
+import { Guia, sector } from '../guia/guia';
 import { Icono } from '../icono';
 import { IconoRedondo, ImagenRedonda } from '../imagen-redonda';
 import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
@@ -376,11 +377,15 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
 
   // ─── Los bloques ────────────────────────────────────────────────────────────────────────────
   // Los mismos en el teléfono y en la computadora: lo que cambia es dónde va cada uno.
-  const laSemana = <Semana dias={semana} elegido={fecha} alElegir={verElDia} />;
+  const laSemana = (
+    <View ref={sector('inicio:semana')} collapsable={false}>
+      <Semana dias={semana} elegido={fecha} alElegir={verElDia} />
+    </View>
+  );
   const laEscena = (
     // Con su clave: al cruzar de ancho es otra, y en el navegador se vuelve a medir (react-native-web no observa una caja
     // que se reusa y antes no medía).
-    <View key="escena" style={compu ? null : estilos.escena} onLayout={medirLaEscena}>
+    <View key="escena" ref={esHoy && !eligeElDia && paradas.length > 0 ? sector('inicio:aro') : undefined} collapsable={false} style={compu ? null : estilos.escena} onLayout={medirLaEscena}>
       {cuadro && ancho !== null ? (
         <Aro
           ancho={ancho}
@@ -409,7 +414,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     </View>
   );
   const loDelCentro = (
-    <View style={estilos.centro}>
+    <View style={estilos.centro} ref={esHoy && (aLaVista?.tipo === 'comida' || aLaVista?.tipo === 'sesion') ? sector('inicio:centro') : undefined} collapsable={false}>
       <LaFrase frase={frase} anchoDeLaCompu={compu ? costados.izquierda : null} />
       {!esHoy ? (
         <DeOtroDia parada={aLaVista} ir={ir} volver={() => verElDia(hoy)} />
@@ -541,7 +546,8 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   if (compu) {
     return (
       <View style={estilos.pantalla}>
-        <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
+        <Guia de="inicio" />
+      <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
         <View style={[estilos.primeraVista, { minHeight: alto }]}>
           {/* Mide la primera vista, no lo que mida el día de al lado: «Llevás…» queda abajo de todo, pero a la vista. */}
           <View style={[estilos.izquierda, { width: costados.izquierda, minHeight: alto }]}>
@@ -583,6 +589,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
 
   return (
     <View style={estilos.pantalla}>
+      <Guia de="inicio" />
       <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
       <View>
         {laSemana}

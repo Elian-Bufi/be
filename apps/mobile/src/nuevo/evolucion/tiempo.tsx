@@ -12,6 +12,7 @@ import { baseDelPorcentaje, diferenciaConUnidad, filaDeLaMedida, medidasEnElMism
 import { estadoParaElLector } from '../../para-el-lector';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
+import { sector } from '../guia/guia';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Seccion } from '../tarjeta';
@@ -69,7 +70,7 @@ export function EnElTiempo({
   const tope = compu ? Math.round(Math.max(120, Math.min(200, ((vista ?? 640) - FUERA_DEL_ARO) / 2))) : undefined;
   const elAnio = (
     <>
-      <View onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))} style={ancho === 0 && estilos.sinMedir}>
+      <View ref={sector('evolucion:anio')} collapsable={false} onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))} style={ancho === 0 && estilos.sinMedir}>
         {ancho > 0 ? (
           <AnilloDelAnio
             ancho={ancho}
@@ -108,12 +109,14 @@ export function EnElTiempo({
           </AnilloDelAnio>
         ) : null}
       </View>
-      <QueToma tomas={tomas} indice={indice} alElegir={alElegirLaToma} titulo={cualEsLaToma(indice, tomas.length)} />
+      <View ref={tomas.length > 1 ? sector('evolucion:toma') : undefined} collapsable={false}>
+        <QueToma tomas={tomas} indice={indice} alElegir={alElegirLaToma} titulo={cualEsLaToma(indice, tomas.length)} />
+      </View>
     </>
   );
   const lasMedidas = (
     <Seccion titulo="En las mismas fechas" primera={compu} alLado={elegida ? <Boton texto="Toma por toma" etiqueta={`${nombre}, toma por toma`} alto="chico" alTocar={() => abrir(elegida.metrica)} /> : null}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Qué medida va en el centro">
+      <View ref={sector('evolucion:medidas')} collapsable={false} accessibilityRole="radiogroup" accessibilityLabel="Qué medida va en el centro">
         {todas.map((f) => (
           <FilaDeLaMedida key={f.metrica} fila={f} tomas={tomas} indice={indice} elegida={f === elegida} alTocar={() => alElegirLaMedida(f.metrica)} />
         ))}
