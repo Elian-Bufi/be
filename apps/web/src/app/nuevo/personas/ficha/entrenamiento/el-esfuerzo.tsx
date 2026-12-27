@@ -25,7 +25,7 @@ export function ElEsfuerzo({ trabajo: { semanas, series, rirIndicado }, movimien
   const cual = ejercicios.some(([clave]) => clave === de) ? de : TODOS;
   const suyas = conEsfuerzo.filter((s) => cual === TODOS || s.clave === cual);
   const sinAnotar = series.filter((s) => s.rir === null && (cual === TODOS || s.clave === cual)).length;
-  const indicado = esfuerzoIndicado(rirIndicado, cual === TODOS ? null : cual, filas.length);
+  const indicado = esfuerzoIndicado(rirIndicado.filter((x) => miradas.has(x.semana)), cual === TODOS ? null : cual, filas.length);
   if (series.length === 0) return null;
   return (
     <section className="be-trabajo__esfuerzo" aria-labelledby="trabajo-esfuerzo">

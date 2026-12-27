@@ -97,7 +97,8 @@ function VentanaDeDescartar({ area, enPreparacion, vigente, alDescartar, alCerra
         </>
       }
     >
-      {cuadro.parrafos.map((p) => (
+      {/* La lista de versiones no dice si se copió o se empezó en blanco: «salió de la versión 3» podía no ser cierto. */}
+      {[vigente ? 'Se borra lo que armaste en esta versión.' : cuadro.parrafos[0], ...cuadro.parrafos.slice(1)].map((p) => (
         <p key={p}>{p}</p>
       ))}
       <p>

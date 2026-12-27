@@ -67,8 +67,12 @@ export function LosMusculos({ trabajo, cuales, miradas, alMirar, fichas, esperan
           <Segmento etiqueta="Qué semanas" valor={typeof cuales === 'number' ? 'una' : cuales} opciones={opciones} alElegir={(v) => (v === 'una' ? undefined : alMirar(v as QueSemanas))} />
           <Segmento etiqueta="En qué orden" valor={orden} opciones={ORDENES} alElegir={setOrden} />
         </header>
-        <EnUnaFrase cuando={cuando} cuenta={contar(deEsas)} />
-        {trabajo.sinDias ? <p className="be-nota">Su plan tiene sesiones sin días puestos: cada una cuenta una vez por semana y, si la repite, lo de la segunda vez va de más.</p> : null}
+        <EnUnaFrase cuando={cuando} cuenta={contar(deEsas)} aMedias={[...miradas].some((i) => trabajo.aMedias.has(i))} />
+        {trabajo.sinDias ? (
+          <p className="be-nota">
+            {trabajo.sinDias === 'el-de-hoy' ? 'Su plan tiene sesiones sin días puestos: cada una cuenta una vez por semana y, si la repite, lo de la segunda vez va de más.' : 'Una versión anterior de su plan tenía sesiones sin días puestos: mientras rigió, cada una cuenta una vez por semana y, si la repitió, lo de la segunda vez va de más.'}
+          </p>
+        ) : null}
         <div className="be-trabajo__tres">
           <div className="be-trabajo__cuerpo">
             <Segmento etiqueta="Qué pinta el cuerpo" valor={pinta} opciones={QUE_PINTA} alElegir={setPinta} />
@@ -135,14 +139,14 @@ function enLaEtiqueta(fila: FilaDelMusculo | null, zona: string, semanas: number
 }
 
 /** «En doce semanas registró 210 series; el plan pedía 384. La diferencia: 120 en 8 sesiones sin registro…» */
-function EnUnaFrase({ cuando, cuenta: c }: { cuando: string; cuenta: Cuenta }) {
+function EnUnaFrase({ cuando, cuenta: c, aMedias }: { cuando: string; cuenta: Cuenta; /** De alguna de esas semanas no se sabe todo lo que pedía. */ aMedias: boolean }) {
   const porQue = deDondeSale(c);
   const hizo = c.hizo > 0 ? <strong>{unaCifra(c.hizo)} series</strong> : null;
   if (c.pide === 0) return <p className="be-trabajo__frase">{hizo ? <>{cuando} registró {hizo}. No hay un plan con el que compararlas.</> : `${cuando} no registró series.`}</p>;
   const partes = [...porQue.map((x) => ({ clave: x.clave as string, cuantas: x.cuantas, texto: x.texto })), ...(c.deMas > 0 ? [{ clave: 'de-mas', cuantas: c.deMas, texto: 'de más, por encima de lo previsto' }] : [])];
   return (
     <p className="be-trabajo__frase" aria-live="polite">
-      {cuando} {hizo ? <>registró {hizo}</> : 'no registró series'}; el plan pedía <strong>{unaCifra(c.pide)}</strong>.{partes.length > 0 ? ' La diferencia: ' : null}
+      {cuando} {hizo ? <>registró {hizo}</> : 'no registró series'}; el plan{aMedias ? ', en lo que se pudo saber,' : ''} pedía <strong>{unaCifra(c.pide)}</strong>.{partes.length > 0 ? ' La diferencia: ' : null}
       {partes.map((x, i) => (
         <span key={x.clave}>
           {i > 0 ? '; ' : ''}

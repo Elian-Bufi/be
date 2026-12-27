@@ -2,25 +2,28 @@
 
 /** Para qué entrena: una frase, por qué, desde cuándo y en qué evaluación se apoya. El que se guarda pasa a ser el de hoy; el plan activo sigue igual. */
 import { fechaCivil, type CrearObjetivoDeEntrenamientoRequest } from '@be/domain';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
+import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
+import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
 import type { SusEvaluacionesDeEntrenamiento } from '../../../../datos/para-entrenar';
 import { olvidarLosObjetivos, type ObjetivoDeHoy } from '../../../../datos/personas';
 import { porQueNo, textoDelPorQue } from '../../../../datos/usar-estante';
 import { Campo } from '../../../../piezas/campo';
 import { Desplegable } from '../../../../piezas/desplegable';
 import { Falla } from '../../../../piezas/falla';
+import { Novedad } from '../../../../piezas/novedad';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { sobreLasFechas } from '../../nutricion/objetivo/escribir';
 import { elObjetivoNuevo, laEvaluacion, loQueLeFaltaAlObjetivo, LUGAR_DEL_OBJETIVO, MAXIMO_DEL_OBJETIVO, SIN_OBJETIVO_NUEVO, type ObjetivoEscrito } from '../../revisiones/mesa/objetivo';
-import { elDiaLargo } from '../../revisiones/tiempo';
+import { elDiaLargo, lasEvaluacionesPorSuDia } from '../../revisiones/tiempo';
 import { useFicha } from '../../usar-ficha';
 
 const MAXIMO_DEL_PORQUE = 4000;
 const LUGAR_DEL_PORQUE = 'objetivo-porque';
+const altas = altasDeCadaPersona<CrearObjetivoDeEntrenamientoRequest>();
 
 export function VentanaDelObjetivo({
   vigente,
@@ -37,14 +40,14 @@ export function VentanaDelObjetivo({
   alCerrar: (puedeHaberQuedado: boolean) => void;
 }) {
   const { token, id, zona, hoy, nombre, sesionPerdida, avisarSinAcceso } = useFicha();
-  const intento = useClaveDeIntento();
+  const registrar = useAlta(altas, id);
   const [o, setO] = useState<ObjetivoEscrito>(SIN_OBJETIVO_NUEVO);
   const [porQue, setPorQue] = useState('');
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
-  // «Desde hoy» manda la hora: repetir lo mismo después de un corte tiene que mandar el mismo pedido, no otro con otra hora.
-  const mandado = useRef<{ readonly que: string; readonly ahora: string } | null>(null);
+  /** Quedó el de antes de un corte, y no lo que está escrito. */
+  const [quedo, setQuedo] = useState<string | null>(null);
   const pone = (parte: Partial<ObjetivoEscrito>) => setO((x) => ({ ...x, ...parte }));
 
   const { lectura, releer } = leidas;
@@ -63,13 +66,12 @@ export function VentanaDelObjetivo({
       return;
     }
     const que = JSON.stringify([o, porQue, seApoya?.id]);
-    if (mandado.current?.que !== que) mandado.current = { que, ahora: new Date().toISOString() };
-    const objetivo = elObjetivoNuevo(o, { area: 'entrenamiento', evaluaciones: evaluaciones ?? [], porQue, hoy, zona, ahora: mandado.current.ahora }) as CrearObjetivoDeEntrenamientoRequest | null;
+    const objetivo = elObjetivoNuevo(o, { area: 'entrenamiento', evaluaciones: evaluaciones ?? [], porQue, hoy, zona, ahora: new Date().toISOString() }) as CrearObjetivoDeEntrenamientoRequest | null;
     if (!objetivo) return;
     setEnviando(true);
     setError(null);
-    const r = await api.crearObjetivoDeEntrenamiento(token, id, objetivo, intento.actual(que));
-    intento.registrar(r);
+    setQuedo(null);
+    const { r, conLoDeAntes } = await registrar(que, objetivo, (lo, clave) => api.crearObjetivoDeEntrenamiento(token, id, lo, clave));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
@@ -77,6 +79,7 @@ export function VentanaDelObjetivo({
       return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
     }
     olvidarLosObjetivos();
+    if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');
     alGuardar();
   };
   return (
@@ -88,7 +91,7 @@ export function VentanaDelObjetivo({
       sinGuardar={o !== SIN_OBJETIVO_NUEVO || porQue !== '' ? 'el objetivo nuevo' : null}
       alCerrar={() => {
         if (error?.duda) olvidarLosObjetivos();
-        alCerrar(error?.duda ?? false);
+        alCerrar(quedo !== null || (error?.duda ?? false));
       }}
       pie={
         <>
@@ -135,7 +138,7 @@ export function VentanaDelObjetivo({
           {evaluaciones && evaluaciones.length > 1 ? (
             <div className="be-campo">
               <span aria-hidden="true">Se apoya en</span>
-              <Desplegable etiqueta="En qué evaluación se apoya" valor={seApoya?.id ?? null} opciones={evaluaciones.map((e) => ({ valor: e.id, texto: `La del ${elDiaLargo(e.dia, hoy)}` }))} deshabilitado={enviando} alElegir={(evaluacion) => pone({ evaluacion })} />
+              <Desplegable etiqueta="En qué evaluación se apoya" valor={seApoya?.id ?? null} opciones={lasEvaluacionesPorSuDia(evaluaciones, hoy, zona).map((e) => ({ valor: e.id, texto: `La del ${e.dice}` }))} deshabilitado={enviando} alElegir={(evaluacion) => pone({ evaluacion })} />
             </div>
           ) : seApoya ? (
             <p className="be-nota">Se apoya en la evaluación del {elDiaLargo(seApoya.dia, hoy)}.</p>
@@ -151,6 +154,7 @@ export function VentanaDelObjetivo({
             </p>
           ) : null}
           {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          <Novedad dice={quedo} />
         </div>
       )}
     </Ventana>

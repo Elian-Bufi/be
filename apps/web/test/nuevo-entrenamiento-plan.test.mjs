@@ -94,6 +94,17 @@ describe('con días puestos', () => {
     assert.deepEqual([viene[0].nombre, viene[0].cuando, viene[0].como], ['Día 2', 'Hoy', null]);
     assert.ok(viene.slice(1).some((x) => x.nombre === 'Día 1'));
   });
+  it('si lo que hizo no se leyó, no se dice que algo quedó sin registro', () => {
+    const { pendientes, viene } = P.loQueViene(plan({ agenda }), null, HOY, '2026-12-01');
+    assert.deepEqual(pendientes, []);
+    assert.equal(viene[0].nombre, 'Día 2');
+  });
+  it('con varias fases y sin fechas, los días son los de la fase de la última que hizo', () => {
+    const { blocks } = dosFases();
+    const sinFechas = plan({ blocks, agenda: { ...agenda, sessions: [...agenda.sessions, { sessionId: 'x1', weekdays: ['FRIDAY'] }] } });
+    assert.equal(P.queDiasVa(sinFechas, [hizo('2026-12-11', 'x1')], HOY), 'En Fuerza: viernes, Torso.');
+    assert.equal(P.queDiasVa(sinFechas, [], HOY), 'En Base: lunes, Día 1; miércoles, Día 2.');
+  });
   it('lo que ya registró hoy lo dice, y lo que hizo el lunes deja de faltar', () => {
     const { pendientes, viene } = P.loQueViene(plan({ agenda }), [hizo('2026-12-14', 'da1'), hizo(HOY, 'da2')], HOY, '2026-12-01');
     assert.deepEqual(pendientes, []);
@@ -168,8 +179,22 @@ describe('lo que la pantalla no puede hacer', () => {
   it('un segundo intento lleva la misma clave', () => {
     assert.match(nueva, /const clave = intento\.actual\(JSON\.stringify\(\[objetivoId, de\]\)\);/);
     assert.match(leer('versiones/la-que-se-prepara.tsx'), /entrenamiento: \{[^}]*api\.descartarBorradorDePlanDeEntrenamiento\(\.\.\.que\)/);
-    assert.match(leer('entrenamiento/objetivo/objetivo.tsx'), /crearObjetivoDeEntrenamiento\(token, id, objetivo, intento\.actual\(que\)\)/);
-    assert.match(leer('entrenamiento/evaluacion/evaluacion.tsx'), /crearEvaluacionDeEntrenamiento\(token, id, cuerpo, intento\.actual\(que\)\)/);
+  });
+  it('lo que no se puede borrar se registra una sola vez aunque se corte y se cambie algo (`datos/altas.ts`)', () => {
+    for (const [archivo, llamada] of [
+      ['entrenamiento/objetivo/objetivo.tsx', 'crearObjetivoDeEntrenamiento(token, id, lo, clave)'],
+      ['entrenamiento/evaluacion/evaluacion.tsx', 'crearEvaluacionDeEntrenamiento(token, id, lo.evaluacion, clave)'],
+      ['entrenamiento/observar.ts', 'registrarSerieObservada(token, id, lo, clave)'],
+      ['nutricion/evaluacion/evaluacion.tsx', 'crearEvaluacion(token, id, lo.evaluacion, clave)'],
+      ['nutricion/objetivo/objetivo.tsx', 'crearObjetivo(token, id, lo.objetivo, clave)'],
+      ['nutricion/objetivo/objetivo.tsx', 'crearObjetivoConReferencia(token, id, lo.conReferencia, clave)'],
+    ]) {
+      const codigo = leer(archivo);
+      assert.ok(codigo.includes(llamada), `${archivo}: ${llamada}`);
+      assert.match(codigo, /await registrar\(/, archivo);
+      assert.match(codigo, /conLoDeAntes/, `${archivo}: dice cuál de las dos quedó`);
+      assert.doesNotMatch(codigo, /useClaveDeIntento/, archivo);
+    }
   });
   it('las anotaciones privadas dicen que no las ve', () => {
     assert.match(leer('entrenamiento/plan/semana.tsx'), /no las ve\./);

@@ -7989,6 +7989,12 @@ div.be-abierto__origen {
     inset: -0.4375rem;
   }
 
+  .be-rotulo > button::after {
+    position: absolute;
+    content: '';
+    inset: -0.5rem;
+  }
+
   .be .a-pedido__boton {
     position: relative;
   }

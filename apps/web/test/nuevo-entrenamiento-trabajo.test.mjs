@@ -113,8 +113,9 @@ test('una sesión sin día puesto se espera una vez por semana', () => {
   assert.equal(trabajo.semanas.length, 3);
   // Con semanas distintas y sin días, no se sabe cuál tocaba: no se le pide ninguna.
   const enCiclos = T.elTrabajo(L.loQueHizo([x]), { plannedDates: [], planVersions: [VERSION] }, new Map([[PLAN, plan({ a: [[SENTADILLA, 3]], b: [[REMO, 3]] }, { ciclos: true })]]), HOY);
-  assert.equal(enCiclos.sinSaberCual, true);
+  assert.equal(enCiclos.sinSaberCual, 'el-de-hoy');
   assert.equal(T.contar(enCiclos.casillas).pide, 0);
+  assert.equal(T.losDatosDeArriba(enCiclos).sesiones.previstas, null, 'no se compara contra un total que no se sabe');
 });
 
 test('si la versión cambió en el medio de la semana, lo que hizo con la anterior sigue siendo de su plan', () => {
@@ -166,7 +167,7 @@ test('si alterna dos sesiones sin día, la que repite en la semana va de más; y
   const de = (fecha, mas = {}) => sesion(fecha, [[SENTADILLA, mas.noPudo ? null : tres(60)]], { nombre: 'Día 1', ...mas });
   const contada = (xs) => {
     const t = T.elTrabajo(L.loQueHizo(xs), { plannedDates: [], planVersions: [{ ...VERSION, from: '2026-12-21' }] }, new Map([[PLAN, plan({ [xs[0].plannedSession.sessionId]: [[SENTADILLA, 3]] })]]), HOY);
-    assert.equal(t.sinDias, true);
+    assert.equal(t.sinDias, 'el-de-hoy');
     return T.contar(t.casillas);
   };
   const repite = contada([de('2026-12-21'), de('2026-12-24')]);
@@ -174,6 +175,39 @@ test('si alterna dos sesiones sin día, la que repite en la semana va de más; y
   cierra(repite);
   const otroDia = contada([de('2026-12-21'), de('2026-12-24', { noPudo: 'Viaje' })]);
   assert.deepEqual([otroDia.pide, otroDia.hizo, otroDia.noPudo], [3, 3, 0]);
+});
+
+test('si las sesiones sin día puesto son de una versión que ya no rige, se dice de cuál', () => {
+  const NUEVA = 'otra-version';
+  const x = sesion('2026-12-08', [[SENTADILLA, tres(60)]], { nombre: 'Día 1' });
+  const suya = x.plannedSession.sessionId;
+  const planVersions = [{ ...VERSION, from: '2026-12-07', to: '2026-12-14' }, { ...VERSION, planVersionId: NUEVA, from: '2026-12-14' }];
+  const de = (agenda) => T.elTrabajo(L.loQueHizo([x]), { plannedDates: [], planVersions }, new Map([[PLAN, plan({ [suya]: [[SENTADILLA, 3]] })], [NUEVA, { ...plan({ [suya]: [[SENTADILLA, 3]] }, { agenda }), planId: NUEVA }]]), HOY).sinDias;
+  assert.equal(de(conDias(suya)), 'uno-anterior');
+  assert.equal(de(null), 'el-de-hoy', 'si la de hoy tampoco tiene, se habla de esa');
+});
+
+test('de una versión que no se pudo leer, lo que hizo no va de más; lo que falta no se sabe y esas semanas no se comparan', () => {
+  const de = (fecha, nombre = 'Día 1') => sesion(fecha, [[SENTADILLA, tres(60)]], { nombre });
+  const hechas = [de('2026-12-15'), de('2026-12-17', 'Día 2'), de('2026-12-22'), de('2026-12-24')];
+  const trabajo = T.elTrabajo(L.loQueHizo(hechas), { plannedDates: [], planVersions: [{ ...VERSION, from: '2026-12-14' }] }, new Map([[PLAN, null]]), HOY);
+  assert.deepEqual([trabajo.versionesSinLeer, [...trabajo.aMedias]], [1, [0, 1]]);
+  const c = T.contar(trabajo.casillas);
+  // Cuatro hechas y una repetida en la semana: esa sola va de más.
+  assert.deepEqual([c.pide, c.hizo, c.deMas], [9, 12, 3]);
+  cierra(c);
+  const arriba = T.losDatosDeArriba(trabajo);
+  assert.deepEqual([arriba.seriesDelPlan, arriba.sesiones], [null, { hechas: 4, previstas: null, deMas: 0 }]);
+  // Con fecha puesta: la que la cumplió es la prevista, y la de otro día de esa semana va de más.
+  const [cumplio, otra] = [de('2026-12-21'), de('2026-12-23')];
+  const conFecha = T.contar(T.elTrabajo(L.loQueHizo([cumplio, otra]), { plannedDates: [prevista('2026-12-21', cumplio, cumplio.plannedSession.sessionId)], planVersions: [VERSION] }, new Map([[PLAN, null]]), HOY).casillas);
+  assert.deepEqual([conFecha.pide, conFecha.hizo, conFecha.deMas], [3, 6, 3]);
+});
+
+test('arriba, las sesiones hechas son las previstas que hizo; las otras se cuentan aparte', () => {
+  const [prevista1, suelta] = [sesion('2026-12-21', [[SENTADILLA, tres(60)]]), sesion('2026-12-23', [[SENTADILLA, tres(60)]], { nombre: 'Suelta' })];
+  const trabajo = T.elTrabajo(L.loQueHizo([prevista1, suelta]), { plannedDates: [prevista('2026-12-21', prevista1), prevista('2026-12-24')], planVersions: [VERSION] }, new Map([[PLAN, plan({ da1: [[SENTADILLA, 3]] }, { agenda: conDias('da1') })]]), HOY);
+  assert.deepEqual(T.losDatosDeArriba(trabajo).sesiones, { hechas: 1, previstas: 2, deMas: 1 });
 });
 
 test('los kilos son carga por repeticiones; lo que no lleva carga no suma, y las libras se pasan', () => {
@@ -210,12 +244,18 @@ test('el esfuerzo va en su fila, en RIR o en RPE, con lo indicado', () => {
   assert.deepEqual(T.filasDelEsfuerzo('RIR').map((f) => f.texto), ['RIR 0', 'RIR 1', 'RIR 2', 'RIR 3', 'RIR 4', 'RIR 5 o más']);
   assert.equal(T.filasDelEsfuerzo('RPE').at(-1).texto, 'RPE 6 o menos');
   assert.deepEqual([T.filaDelEsfuerzo(0, 6), T.filaDelEsfuerzo(1.5, 6), T.filaDelEsfuerzo(9, 6)], [0, 2, 5]);
-  const indicado = new Map([['e:a', [2, 2]], ['e:b', [1, 3]]]);
+  const indicado = [['e:a', 2], ['e:a', 2], ['e:b', 1], ['e:b', 3]].map(([clave, rir], semana) => ({ semana, clave, rir }));
   assert.deepEqual(T.esfuerzoIndicado(indicado, null, 6), { de: 1, a: 3 });
   assert.deepEqual(T.esfuerzoIndicado(indicado, 'e:a', 6), { de: 2, a: 2 });
   assert.equal(T.esfuerzoIndicado(indicado, 'e:c', 6), null);
   assert.equal(T.indicadoEnPalabras(indicado, 'RIR'), '1 a 3');
   assert.equal(T.indicadoEnPalabras(indicado, 'RPE'), '7 a 9');
+  // Cada uno en su semana: el de una versión vieja no se mezcla con el de las últimas.
+  const NUEVA = 'otra-version';
+  const conRir = (planId, rir) => ({ ...plan({ da1: [[SENTADILLA, 1, rir]] }, { agenda: conDias('da1') }), planId });
+  const x = sesion('2026-12-14', [[SENTADILLA, tres(60)]]);
+  const { rirIndicado } = T.elTrabajo(L.loQueHizo([x]), { plannedDates: [prevista('2026-12-14', x), { ...prevista('2026-12-21'), planVersionId: NUEVA }], planVersions: [{ ...VERSION, to: '2026-12-20' }, { ...VERSION, planVersionId: NUEVA, from: '2026-12-20' }] }, new Map([[PLAN, conRir(PLAN, 4)], [NUEVA, conRir(NUEVA, 1)]]), HOY);
+  assert.deepEqual(rirIndicado.map((i) => [i.semana, i.rir]), [[0, 4], [1, 1]]);
 });
 
 test('los pares traen lo hecho y lo planificado de cada lado, por semana', () => {

@@ -88,7 +88,7 @@ function ElQueRige({ lo, mira, alAbrirElEjercicio, plan, leido, estan }: Props &
   const rigeDesde = fechaCivil(vigente.activadaEl, zona);
   const cuanto = haceCuanto(rigeDesde, hoy);
   const desde = cuanto.startsWith('hace') ? `el ${diaSinElAnioEnCurso(vigente.activadaEl)}, ${cuanto}` : cuanto;
-  const viene = useMemo(() => loQueViene(version, sesiones ?? [], hoy, rigeDesde), [version, sesiones, hoy, rigeDesde]);
+  const viene = useMemo(() => loQueViene(version, sesiones, hoy, rigeDesde), [version, sesiones, hoy, rigeDesde]);
   const sigue = useMemo(() => (viene || !sesiones ? null : loQueSigue(version, sesiones, hoy)), [viene, version, sesiones, hoy]);
   const afuera = loQueQuedaAfuera(version);
   const sinObjetivoHoy = objetivoId === null;

@@ -5,6 +5,7 @@
  * (`?ejercicio=`): por la dirección, también desde las otras vistas de la pestaña y desde General.
  */
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { textoDelPorQue, type PorQueNo } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { useAlVolver } from '../../../piezas/usar-al-volver';
@@ -59,15 +60,12 @@ export function Entrenamiento() {
 
 function NoSeLeyo({ motivo, reintentar }: { motivo: PorQueNo; reintentar: () => void }) {
   const { avisarSinAcceso } = useFicha();
-  return (
-    <Falla
-      texto={textoDelPorQue(motivo, 'sus sesiones')}
-      reintentar={() => {
-        if (motivo === 'NO_ESTA') avisarSinAcceso();
-        reintentar();
-      }}
-    />
-  );
+  // Se dejó de poder ver mientras se miraba: el marco vuelve a preguntar qué se comparte.
+  const noEsta = motivo === 'NO_ESTA';
+  useEffect(() => {
+    if (noEsta) avisarSinAcceso();
+  }, [noEsta, avisarSinAcceso]);
+  return <Falla texto={textoDelPorQue(motivo, 'sus sesiones')} reintentar={reintentar} />;
 }
 
 /** Mientras llega: el lugar de la frase, de los controles y del cuerpo, para que nada salte. */

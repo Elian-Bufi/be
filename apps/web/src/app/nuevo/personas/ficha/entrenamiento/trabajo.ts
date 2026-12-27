@@ -8,6 +8,8 @@
  * - **La diferencia se explica entera:** lo planificado, más lo que hizo de más, es lo hecho, lo que anotó sin detalle, lo que hizo en
  *   otro ejercicio del que no se saben los músculos, lo que hizo de menos, lo que avisó que no hacía y lo que no tiene registro. Si no
  *   cierra, la cuenta está mal.
+ * - **Si una versión del plan no se pudo leer,** lo que hizo de ella sigue siendo previsto (el registro trae lo que tenía indicado); lo
+ *   que no registró no se sabe, y esas semanas no se comparan contra un total que está incompleto.
  */
 import {
   bloquesDeLaSemana,
@@ -65,18 +67,29 @@ export interface Casilla {
   readonly prevista: boolean;
   readonly ejercicios: readonly EjercicioDeLaCasilla[];
 }
+/** De qué plan se habla: del que rige hoy o de uno que ya no. */
+export type DeQuePlan = 'el-de-hoy' | 'uno-anterior';
+export interface RirIndicado {
+  readonly semana: number;
+  readonly clave: string;
+  readonly rir: number;
+}
 export interface ElTrabajo {
   readonly semanas: readonly Semana[];
   readonly casillas: readonly Casilla[];
   readonly series: readonly SerieDelTrabajo[];
-  /** Los RIR indicados de cada ejercicio (por su clave), en lo previsto de esas semanas. */
-  readonly rirIndicado: ReadonlyMap<string, readonly number[]>;
-  /** De cuántas fechas previstas no se sabe qué tenían: esa versión del plan no se pudo leer. */
+  /** El RIR indicado de cada serie prevista, en su semana. */
+  readonly rirIndicado: readonly RirIndicado[];
+  /** De cuántas fechas previstas no se sabe qué tenían. */
   readonly sinLeer: number;
+  /** Cuántas versiones del plan, de las que rigieron en estas semanas, no se pudieron leer. */
+  readonly versionesSinLeer: number;
+  /** Las semanas de las que no se sabe todo lo que pedía el plan. */
+  readonly aMedias: ReadonlySet<number>;
   /** El plan tiene semanas distintas y no dice en qué días: no se sabe cuál tocaba. */
-  readonly sinSaberCual: boolean;
+  readonly sinSaberCual: DeQuePlan | null;
   /** Hay sesiones sin día puesto: cada una se cuenta una vez por semana, como en todo BE. */
-  readonly sinDias: boolean;
+  readonly sinDias: DeQuePlan | null;
 }
 
 type SesionDelPlan = PlanConObjetivos['blocks'][number]['sessions'][number];
@@ -105,17 +118,21 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
   const porId = new Map(deEsas.map((s) => [s.id, s]));
   const casillas: Casilla[] = [];
   const puestas = new Set<string>();
-  const rirIndicado = new Map<string, number[]>();
+  const rirIndicado: RirIndicado[] = [];
+  const aMedias = new Set<number>();
   let sinLeer = 0;
-  let sinSaberCual = false;
-  let sinDias = false;
+  let versionesSinLeer = 0;
+  let sinSaberCual: DeQuePlan | null = null;
+  let sinDias: DeQuePlan | null = null;
 
-  const anotarElRir = (s: SesionDelPlan) => {
-    for (const p of s.prescriptions)
-      for (const x of p.sets) if (x.setKind !== 'WARM_UP' && x.target.rir !== null && !cardioDe(p)) rirIndicado.set(`e:${p.exerciseId}`, [...(rirIndicado.get(`e:${p.exerciseId}`) ?? []), x.target.rir]);
+  const anotarElRir = (s: SesionDelPlan, semana: number) => {
+    for (const p of s.prescriptions) for (const x of p.sets) if (x.setKind !== 'WARM_UP' && x.target.rir !== null && !cardioDe(p)) rirIndicado.push({ semana, clave: `e:${p.exerciseId}`, rir: x.target.rir });
   };
   /** Lo previsto de cada semana, de qué versión es y cómo se llama. */
   const cubiertas: { readonly semana: number; readonly planId: string | null; readonly nombre: string }[] = [];
+  /** Las que tenían fecha esa semana: si la hizo otra vez, la segunda va de más. */
+  const conFecha = new Set<string>();
+  const enEsaSemana = (semana: number, planId: string, sessionId: string): string => `${semana}|${planId}|${sessionId}`;
   const esperadas: { readonly semana: number; readonly planId: string; readonly s: SesionDelPlan }[] = [];
   const poner = (s: SesionHecha, prevista: boolean) => {
     puestas.add(s.id);
@@ -128,20 +145,40 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
     if (p.date < desde || p.date > hasta || (p.date === hoy && !p.resolvedBy)) continue;
     const plan = planes.get(p.planVersionId) ?? null;
     const suya = plan ? (sesionesEn(plan, p.date).get(p.sessionId) ?? null) : null;
-    if (suya) anotarElRir(suya);
+    const semana = enCual(todas, p.date);
+    if (suya) anotarElRir(suya, semana);
+    conFecha.add(enEsaSemana(semana, p.planVersionId, p.sessionId));
     const hecha = p.resolvedBy ? porId.get(p.resolvedBy.executionId) : undefined;
     if (hecha) poner(hecha, true);
     else if (suya) {
-      cubiertas.push({ semana: enCual(todas, p.date), planId: p.planVersionId, nombre: suya.label });
-      casillas.push({ semana: enCual(todas, p.date), fecha: p.date, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(suya) });
-    } else sinLeer += 1;
+      cubiertas.push({ semana, planId: p.planVersionId, nombre: suya.label });
+      casillas.push({ semana, fecha: p.date, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(suya) });
+    } else {
+      sinLeer += 1;
+      aMedias.add(semana);
+    }
   }
 
   // Las que no tienen día puesto: una vez por semana, con la versión que rigió la mayor parte de esa semana. La que hizo es de su plan
   // aunque la versión haya cambiado en el medio.
   for (const v of (previsto?.planVersions ?? []).filter((x) => x.domain === 'TRAINING')) {
     const plan = planes.get(v.planVersionId);
-    if (!plan) continue;
+    const cual: DeQuePlan = v.to === null || v.to > hoy ? 'el-de-hoy' : 'uno-anterior';
+    if (!plan) {
+      let rigio = false;
+      for (const [i, semana] of todas.entries()) {
+        const suyas = deEsas.filter((x) => !puestas.has(x.id) && x.planId === v.planVersionId && enCual(todas, x.fecha) === i && !conFecha.has(enEsaSemana(i, v.planVersionId, x.sessionId)));
+        if (suyas.length === 0 && !(v.from <= semana.hasta && (v.to === null || v.to > semana.desde))) continue;
+        rigio = true;
+        aMedias.add(i);
+        for (const sessionId of new Set(suyas.map((x) => x.sessionId))) {
+          const deEsa = suyas.filter((x) => x.sessionId === sessionId);
+          poner(deEsa.find((x) => x.hecha) ?? deEsa[0]!, true);
+        }
+      }
+      if (rigio) versionesSinLeer += 1;
+      continue;
+    }
     const conDia = new Set((plan.agenda?.sessions ?? []).flatMap((x) => (x.weekdays.length > 0 ? [x.sessionId] : [])));
     const ventanas = ventanasDeLasSesiones(plan.planning, plan.blocks);
     const enCiclos = new Set(plan.blocks.flatMap((b) => (b.microcycles.length > 1 ? b.microcycles.flatMap((m) => m.sessions.map((s) => s.sessionId)) : [])));
@@ -157,12 +194,13 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
         const seEsperaba = rige && !(ventana && (semana.hasta < ventana.desde || semana.hasta > ventana.hasta));
         if (!hecha && !seEsperaba) continue;
         if (!hecha && enCiclos.has(sessionId)) {
-          sinSaberCual = true;
+          if (sinSaberCual !== 'el-de-hoy') sinSaberCual = cual;
+          aMedias.add(i);
           continue;
         }
-        sinDias = true;
+        if (sinDias !== 'el-de-hoy') sinDias = cual;
         if (hecha) {
-          anotarElRir(s);
+          anotarElRir(s, i);
           poner(hecha, true);
         } else esperadas.push({ semana: i, planId: v.planVersionId, s });
       }
@@ -178,7 +216,7 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
       return igual < 0;
     });
     for (const { s } of quedan.slice(sinPar.length)) {
-      anotarElRir(s);
+      anotarElRir(s, i);
       casillas.push({ semana: i, fecha: null, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(s) });
     }
   }
@@ -190,8 +228,10 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
     semanas: todas.slice(primera),
     casillas: casillas.map((c) => ({ ...c, semana: c.semana - primera })),
     series: lasSeries(deEsas, todas).map((s) => ({ ...s, semana: s.semana - primera })),
-    rirIndicado,
+    rirIndicado: rirIndicado.map((x) => ({ ...x, semana: x.semana - primera })),
     sinLeer,
+    versionesSinLeer,
+    aMedias: new Set([...aMedias].flatMap((i) => (i >= primera ? [i - primera] : []))),
     sinSaberCual,
     sinDias,
   };
@@ -421,12 +461,13 @@ export interface LosDatosDeArriba {
   readonly porSemana: Readonly<Record<QueSeSuma, { readonly ahora: number; readonly antes: number | null }>>;
   /** Cuántas semanas son «las últimas». */
   readonly semanas: number;
-  /** Las series que pide el plan, por semana. `null`: no se sabe. */
+  /** Las series que pide el plan, por semana. `null`: no se sabe, o no se sabe de todas. */
   readonly seriesDelPlan: number | null;
-  readonly sesiones: { readonly hechas: number; readonly previstas: number | null };
+  /** `hechas`: de las previstas; las que no lo estaban, o repitió, son `deMas`. Sin saber cuáles se preveían, `hechas` son todas. */
+  readonly sesiones: { readonly hechas: number; readonly previstas: number | null; readonly deMas: number };
   readonly rir: { readonly promedio: number; readonly series: number } | null;
 }
-export function losDatosDeArriba({ semanas, casillas, series }: ElTrabajo): LosDatosDeArriba {
+export function losDatosDeArriba({ semanas, casillas, series, aMedias }: Pick<ElTrabajo, 'semanas' | 'casillas' | 'series' | 'aMedias'>): LosDatosDeArriba {
   const cuantas = Math.min(LAS_ULTIMAS, semanas.length);
   const ultima = (semana: number): boolean => semana >= semanas.length - cuantas;
   const hayAntes = semanas.length >= LAS_ULTIMAS * 2;
@@ -436,12 +477,15 @@ export function losDatosDeArriba({ semanas, casillas, series }: ElTrabajo): LosD
   });
   const suyas = casillas.filter((c) => ultima(c.semana));
   const previstas = suyas.filter((c) => c.prevista);
+  const seSabe = previstas.length > 0 && ![...aMedias].some(ultima);
+  const hechas = suyas.filter((c) => c.paso === 'hecha');
+  const deLasPrevistas = hechas.filter((c) => c.prevista).length;
   const conRir = series.filter((s) => ultima(s.semana) && s.rir !== null);
   return {
     porSemana: { kilos: de('kilos'), series: de('series'), repeticiones: de('repeticiones') },
     semanas: cuantas,
-    seriesDelPlan: previstas.length > 0 ? contar(previstas).pide / cuantas : null,
-    sesiones: { hechas: suyas.filter((c) => c.paso === 'hecha').length, previstas: previstas.length || null },
+    seriesDelPlan: seSabe ? contar(previstas).pide / cuantas : null,
+    sesiones: seSabe ? { hechas: deLasPrevistas, previstas: previstas.length, deMas: hechas.length - deLasPrevistas } : { hechas: hechas.length, previstas: null, deMas: 0 },
     rir: conRir.length > 0 ? { promedio: conRir.reduce((n, s) => n + s.rir!, 0) / conRir.length, series: conRir.length } : null,
   };
 }
@@ -458,14 +502,14 @@ export const filaDelEsfuerzo = (rir: number, filas: number): number => Math.min(
 
 /** De cuánto a cuánto se indicó, en las filas del dibujo; `null`, no se indicó. */
 export function esfuerzoIndicado(rirIndicado: ElTrabajo['rirIndicado'], clave: string | null, filas: number): { readonly de: number; readonly a: number } | null {
-  const todos = clave ? (rirIndicado.get(clave) ?? []) : [...rirIndicado.values()].flat();
+  const todos = rirIndicado.flatMap((x) => (clave === null || x.clave === clave ? [x.rir] : []));
   if (todos.length === 0) return null;
   const suyas = todos.map((r) => filaDelEsfuerzo(r, filas));
   return { de: Math.min(...suyas), a: Math.max(...suyas) };
 }
 /** «2», «1 a 3»: el esfuerzo indicado, en la notación de su plan. */
 export function indicadoEnPalabras(rirIndicado: ElTrabajo['rirIndicado'], notacion: NotacionDelEsfuerzo): string | null {
-  const todos = [...rirIndicado.values()].flat().map((r) => enSuNotacion(r, notacion));
+  const todos = rirIndicado.map((x) => enSuNotacion(x.rir, notacion));
   if (todos.length === 0) return null;
   const [de, a] = [Math.min(...todos), Math.max(...todos)];
   return de === a ? numero(de) : `${numero(de)} a ${numero(a)}`;

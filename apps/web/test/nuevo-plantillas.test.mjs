@@ -252,9 +252,9 @@ test('lo que hay que saber para leer los minutos está dicho: cómo van las vuel
   assert.deepEqual(L.sobreSuTiempo(s).map(deCorrido), [
     '«Brazos» va en vueltas: sus ejercicios se alternan, con 90 s de descanso al terminar cada una.',
     'Sin descanso indicado: press de banca. Su tiempo sale más corto.',
-    '2 series sin repeticiones no suman tiempo.',
+    'De 2 series sin repeticiones se cuenta solo el descanso.',
   ]);
-  assert.equal(deCorrido(L.loQueElTiempoNoCuenta([s])), '2 series sin repeticiones no suman tiempo.');
+  assert.equal(deCorrido(L.loQueElTiempoNoCuenta([s])), 'De 2 series sin repeticiones se cuenta solo el descanso.');
   assert.equal(L.loQueElTiempoNoCuenta([leerUna([BANCA])]), null);
 });
 

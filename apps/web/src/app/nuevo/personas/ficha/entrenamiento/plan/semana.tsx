@@ -184,7 +184,7 @@ export function ComoEstaPlanificado({ version, fase, objetivo }: { version: Plan
             <dt>Su objetivo</dt>
             <dd>
               {objetivo.enunciado}
-              {objetivo.versionId === version.objectiveVersionId ? null : <small>Lo cambiaste después de activar este plan.</small>}
+              {objetivo.versionId === version.objectiveVersionId ? null : <small>Este plan se armó con otro objetivo.</small>}
             </dd>
           </div>
         ) : null}

@@ -69,16 +69,20 @@ export function TrabajoYEsfuerzo({ lo, alAbrirElEjercicio }: { lo: LoHecho; alAb
   const falla = previsto.lectura.tipo === 'falla' ? previsto.lectura.motivo : planes.lectura.tipo === 'falla' ? planes.lectura.motivo : null;
   const esperando = !falla && !leidos;
   const releer = () => (previsto.lectura.tipo === 'falla' ? previsto.releer() : planes.releer());
+  const sinLeer = trabajo.versionesSinLeer;
+  const versiones = sinLeer > 0 ? <Falla texto={`No se pudo leer ${sinLeer === 1 ? 'una versión' : `${numero(sinLeer)} versiones`} de su plan: de esas semanas se ve lo que registró, y falta lo que no.`} reintentar={() => planes.releer(true)} /> : null;
+  if (versiones && trabajo.casillas.length === 0) return versiones;
   if (!esperando && trabajo.casillas.length === 0) return <p className="be-vacio">No hay sesiones registradas ni previstas en las últimas doce semanas.</p>;
   return (
     <div className="be-trabajo">
       <Arriba datos={arriba} trabajo={trabajo} lo={lo} />
       {falla ? <Falla texto={textoDelPorQue(falla, 'lo que tenía planificado')} reintentar={releer} /> : null}
+      {versiones}
       {fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(fichas.motivo ?? 'OTRO', 'las fotos y los músculos de sus ejercicios')} reintentar={fichas.releer} /> : null}
       {movimientos.motivo ? <Falla texto={textoDelPorQue(movimientos.motivo, 'qué movimiento es cada ejercicio')} reintentar={movimientos.releer} /> : null}
       <CuantoHizo trabajo={trabajo} movimientos={movimientos.deCada} cuales={cuales} miradas={miradas} alMirar={setElegidas} fichas={fichas} alAbrir={alAbrirElEjercicio} />
-      {trabajo.sinLeer > 0 ? <p className="be-nota">De {trabajo.sinLeer === 1 ? 'una sesión prevista' : `${numero(trabajo.sinLeer)} sesiones previstas`} no se pudo leer qué tenía: no {trabajo.sinLeer === 1 ? 'está' : 'están'} en lo planificado.</p> : null}
-      {trabajo.sinSaberCual ? <p className="be-nota">Su plan cambia de una semana a otra y no tiene días puestos: no se sabe qué semana tocaba, y las sesiones que no registró no están en lo planificado.</p> : null}
+      {trabajo.sinLeer > 0 && !versiones ? <p className="be-nota">De {trabajo.sinLeer === 1 ? 'una sesión prevista' : `${numero(trabajo.sinLeer)} sesiones previstas`} no se pudo leer qué tenía: no {trabajo.sinLeer === 1 ? 'está' : 'están'} en lo planificado.</p> : null}
+      {trabajo.sinSaberCual ? <p className="be-nota">{trabajo.sinSaberCual === 'el-de-hoy' ? 'Su plan cambia de una semana a otra y no tiene días puestos' : 'Una versión anterior de su plan cambiaba de una semana a otra y no tenía días puestos'}: no se sabe qué semana tocaba, y las sesiones que no registró no están en lo planificado.</p> : null}
       <LosMusculos trabajo={trabajo} cuales={cuales} miradas={miradas} alMirar={setElegidas} fichas={fichas} esperando={esperando || fichas.estado === 'cargando'} alAbrir={alAbrirElEjercicio} />
       <ElEsfuerzo trabajo={trabajo} movimientos={movimientos.deCada} miradas={miradas} notacion={lo.notacion} />
     </div>
@@ -90,7 +94,7 @@ export function TrabajoYEsfuerzo({ lo, alAbrirElEjercicio }: { lo: LoHecho; alAb
 const UNIDAD: Readonly<Record<QueSeSuma, string>> = { kilos: 'kg', series: '', repeticiones: 'rep.' };
 
 function Arriba({ datos: { porSemana, semanas, seriesDelPlan, sesiones, rir }, trabajo, lo }: { datos: LosDatosDeArriba; trabajo: ElTrabajo; lo: LoHecho }) {
-  const indicado = indicadoEnPalabras(trabajo.rirIndicado, lo.notacion);
+  const indicado = indicadoEnPalabras(trabajo.rirIndicado.filter((x) => x.semana >= trabajo.semanas.length - semanas), lo.notacion);
   const ultimas = semanas === 1 ? 'Esta semana' : `Las últimas ${enLetras(semanas)} semanas`;
   return (
     <section className="be-trabajo__arriba" aria-labelledby="trabajo-ultimas">
@@ -107,7 +111,7 @@ function Arriba({ datos: { porSemana, semanas, seriesDelPlan, sesiones, rir }, t
               <dt>{texto} por semana</dt>
               <dd>
                 {numero(a)}
-                <small>{valor === 'series' ? (seriesDelPlan === null ? '' : ` de ${numero(Math.round(seriesDelPlan))}`) : ` ${UNIDAD[valor]}`}</small>
+                <small>{valor === 'series' ? (seriesDelPlan === null ? '' : ` indicadas ${numero(Math.round(seriesDelPlan))}`) : ` ${UNIDAD[valor]}`}</small>
               </dd>
               <dd className="be-nota">
                 {b === null ? null : a === b ? (
@@ -128,8 +132,9 @@ function Arriba({ datos: { porSemana, semanas, seriesDelPlan, sesiones, rir }, t
           <dt>Sesiones</dt>
           <dd>
             {numero(sesiones.hechas)}
-            <small>{sesiones.previstas === null ? '' : ` de ${numero(sesiones.previstas)}`}</small>
+            <small>{sesiones.previstas === null ? '' : ` de ${numero(sesiones.previstas)} previstas`}</small>
           </dd>
+          {sesiones.deMas > 0 ? <dd className="be-nota">y {numero(sesiones.deMas)} de más</dd> : null}
         </div>
         <div>
           <dt>{lo.notacion}, en promedio</dt>
@@ -153,14 +158,15 @@ const PARTE_DE_QUE: Readonly<Record<QueSeSuma, string>> = {
 };
 
 function CuantoHizo({ trabajo, movimientos, cuales, miradas, alMirar, fichas, alAbrir }: { trabajo: ElTrabajo; movimientos: MovimientoDeCadaUno | null; cuales: QueSemanas; miradas: ReadonlySet<number>; alMirar: (que: QueSemanas) => void; fichas: LosEjercicios; alAbrir: (clave: string) => void }) {
-  const { semanas, series, casillas } = trabajo;
+  const { semanas, series, casillas, aMedias } = trabajo;
   const [que, setQue] = useState<QueSeSuma>('kilos');
   /** El ejercicio de la lista por el que se pasa: se ve cuánto puso en cada columna. */
   const [pasando, setPasando] = useState<string | null>(null);
   const [todos, setTodos] = useState(false);
   const columnas = useMemo(() => columnasDelTrabajo(series, semanas.length, que, movimientos), [series, semanas.length, que, movimientos]);
   const nombres = losMovimientos(columnas);
-  const pide = useMemo(() => semanas.map((_, i) => contar(casillas.filter((c) => c.semana === i && c.prevista)).pide), [semanas, casillas]);
+  // De una semana a medias no se dibuja la raya: sería más baja que lo que pedía el plan.
+  const pide = useMemo(() => semanas.map((_, i) => (aMedias.has(i) ? 0 : contar(casillas.filter((c) => c.semana === i && c.prevista)).pide)), [semanas, casillas, aMedias]);
   const suyas = pasando ? series.filter((s) => s.clave === pasando) : [];
   const suMovimiento = suyas[0] ? movimientoDe(suyas[0].exerciseId, movimientos) : null;
   const lista = useMemo(() => loDeCadaEjercicio(series, miradas, que), [series, miradas, que]);

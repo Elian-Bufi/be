@@ -25,7 +25,7 @@ import { useNombres } from '../../../../../lib/nombres-ocultos';
 import { COPY_COMO_SE_CALCULO, fechaLarga } from '../../../../pro/advisees/fuerza/como-se-calculo';
 import { antiguedad, COPY_DEL_RUIDO, COPY_SUCESION, delMasReciente, estimacionDelPunto, loQueHaceFalta, loQueMueveUnRir, loQueNoEntroEnLaSesion, opcionDelCuadro, puedeSucederla, RIR_DEL_CUADRO, RIR_MAS_DE_2, valorDeLaTarjeta, type SerieObservadaEnVivo } from '../../../../pro/advisees/fuerza/fuerza';
 import type { LecturaDeFuerza } from '../../../../pro/advisees/fuerza/lectura-de-fuerza';
-import { COPY_SERIE_OBSERVADA, useSerieObservada, type FormularioDeSerieObservada } from '../../../../pro/advisees/fuerza/serie-observada';
+import { COPY_SERIE_OBSERVADA, type FormularioDeSerieObservada } from '../../../../pro/advisees/fuerza/serie-observada';
 import { useSucesion } from '../../../../pro/advisees/fuerza/suceder-serie-observada';
 import { ProveedorDeLaNotacion } from '../../../../pro/advisees/notacion-del-esfuerzo';
 import { Campo } from '../../../piezas/campo';
@@ -37,6 +37,7 @@ import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { nombreDePila } from '../cabeza/mensajes';
 import { useFicha } from '../usar-ficha';
 import { queEstimacion } from './ejercicio';
+import { useObservarUnaSerie } from './observar';
 
 export type LaFuerza = Extract<LecturaDeFuerza, { tipo: 'lista' }>;
 export type VentanaDeFuerza = { readonly que: 'cuenta' | 'suceder'; readonly punto: PuntoDeFuerza } | { readonly que: 'registrar' };
@@ -198,17 +199,18 @@ function RegistrarUna({ exerciseId, nombre, notacion, fuerza, alGuardar, alCerra
   const { token, id, sesionPerdida, nombre: persona, hoy } = useFicha();
   const quien = nombreDePila(persona) ?? 'La persona';
   const [falta, setFalta] = useState(false);
-  const x = useSerieObservada({
+  const x = useObservarUnaSerie({
     token,
-    asesoradoId: id,
+    id,
     exerciseId,
     hoy,
     zona: fuerza.zona,
     unidad: fuerza.encendido?.unidad ?? 'kg',
+    notacion,
     sesionPerdida,
-    alGuardar: () => {
+    alGuardar: (sigue) => {
       alGuardar(COPY_SERIE_OBSERVADA.guardada);
-      alCerrar();
+      if (!sigue) alCerrar();
     },
   });
   return (
@@ -240,6 +242,7 @@ function RegistrarUna({ exerciseId, nombre, notacion, fuerza, alGuardar, alCerra
         }}
       >
         {x.falla ? <Falla texto={x.falla} /> : null}
+        <Novedad dice={x.quedo} />
         <LaSerieQueViste f={x.f} cambiar={x.cambiar} hoy={hoy} notacion={notacion} quieto={x.enviando} />
         <LoQueDaria enVivo={x.enVivo} apagado={x.apagado} falta={falta} notacion={notacion} />
         <p className="be-nota">{COPY_SERIE_OBSERVADA.noSeEdita}</p>

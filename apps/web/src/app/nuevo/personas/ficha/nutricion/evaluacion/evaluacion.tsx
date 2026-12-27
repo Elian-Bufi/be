@@ -8,20 +8,22 @@
  * - **Con una fecha anterior, vale lo que se sabía ese día:** la toma y las respuestas de después no la completan, no quedan vinculadas ni se citan.
  * - **La conducta alimentaria no se cita y queda tapada hasta pedirla** (CTX-D09), como en el resto de la ficha.
  */
-import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, loQueNecesitaElCalculo, MAXIMO_DE_FORMULARIOS_VINCULADOS, SEXOS_DE_LA_EVALUACION, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
-import { useMemo, useRef, useState } from 'react';
+import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, loQueNecesitaElCalculo, MAXIMO_DE_FORMULARIOS_VINCULADOS, SEXOS_DE_LA_EVALUACION, type CrearEvaluacionRequest, type DatoDeLaEvaluacionInicial, type DatoParaElCalculo } from '@be/domain';
+import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
+import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
 import { fuentesDeLoQueConto, origenEnPalabras } from '../../../../../pro/advisees/evaluacion/datos-de-la-evaluacion';
 import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
+import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
 import { olvidarSusEvaluaciones, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import { porQueNo } from '../../../../datos/usar-estante';
 import { Campo } from '../../../../piezas/campo';
 import { Falla } from '../../../../piezas/falla';
 import { Segmento } from '../../../../piezas/segmento';
+import { Novedad } from '../../../../piezas/novedad';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { elMomentoDe } from '../../antropometria/mesa';
@@ -34,9 +36,16 @@ import './evaluacion.css';
 
 const AYUDA_DE_LA_ACTIVIDAD = 'Trabajo, traslados y ejercicio de una semana.';
 
+/** Lo que se registra y, después, lo que se le vincula: van juntos, también al reintentar. */
+interface Alta {
+  readonly evaluacion: CrearEvaluacionRequest;
+  readonly vinculos: Parameters<typeof vincularAlRegistrar>[3];
+}
+const altas = altasDeCadaPersona<Alta>();
+
 export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: DeQuienEsElObjetivo & { readonly abrir?: FichaAbierta['abrir'] }; alGuardar: (quedo: { readonly sinVincular: boolean }) => void; alCerrar: () => void }) {
   const { token, id, zona, hoy, nombre, sesionPerdida, avisarSinAcceso, abrir } = quien;
-  const intento = useClaveDeIntento();
+  const registrar = useAlta(altas, id);
   const { conto, releer: releerLoQueConto } = useLoQueSabeDeLaPersona({ area: 'nutrition', token, asesoradoId: id, sesionPerdida });
   const medido = useTomasParaCalcular(quien);
   const releer = () => {
@@ -47,7 +56,8 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
-  const mandado = useRef<{ readonly que: string; readonly ahora: string } | null>(null);
+  /** Quedó la de antes de un corte, y no lo que está escrito. */
+  const [quedo, setQuedo] = useState<string | null>(null);
   const pone = (parte: Partial<LoQueSeAnota>) => setA((x) => ({ ...x, ...parte }));
 
   const loQueConto = conto.estado === 'listo' ? conto.datos : null;
@@ -80,13 +90,12 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     // El vínculo va con lo que se vio: si algo cambió mientras tanto, es otro pedido.
     const vinculos = (loQueConto?.respondidos ?? []).filter((r) => yaEstaba(r.form.answeredAt, dia, zona)).slice(0, MAXIMO_DE_FORMULARIOS_VINCULADOS).map((r) => ({ formResponseId: r.form.formResponseId, expectedVersion: r.form.version }));
     const que = JSON.stringify([{ ...a, citadas }, datos]);
-    if (mandado.current?.que !== que) mandado.current = { que, ahora: new Date().toISOString() };
-    const cuerpo = laEvaluacionNueva({ ...a, citadas }, datos, { zona, ahora: mandado.current.ahora, enPalabras: diaConAnio });
+    const cuerpo = laEvaluacionNueva({ ...a, citadas }, datos, { zona, ahora: new Date().toISOString(), enPalabras: diaConAnio });
     if (!cuerpo) return setError({ texto: 'Falta al menos un dato: completá alguno de los del cálculo o sumá otro.', duda: false });
     setEnviando(true);
     setError(null);
-    const r = await api.crearEvaluacion(token, id, cuerpo, intento.actual(que));
-    intento.registrar(r);
+    setQuedo(null);
+    const { r, cuerpo: salio, conLoDeAntes } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacion(token, id, lo.evaluacion, clave));
     if (sesionPerdida(r)) return;
     if (!r.ok) {
       setEnviando(false);
@@ -100,7 +109,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
       return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
     }
     const { evaluationId } = r.datos.data;
-    await vincularAlRegistrar(token, 'nutrition', evaluationId, vinculos);
+    await vincularAlRegistrar(token, 'nutrition', evaluationId, salio.vinculos);
     let sinVincular = tomarAvisoDeVinculos(evaluationId) !== null;
     if (sinVincular) {
       // Un corte puede perder la respuesta y no el vínculo: antes de decir que no quedaron, se mira.
@@ -110,6 +119,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     }
     olvidarSusEvaluaciones();
     setEnviando(false);
+    if (conLoDeAntes) return setQuedo('Quedó registrada la que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo registrás, es otra evaluación.');
     alGuardar({ sinVincular });
   };
 
@@ -161,6 +171,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
             {a.cuando ? <p className="be-nota" role="status">{toma || loQueConto ? 'Arriba quedó lo que se sabía hasta ese día.' : null}{quedanAfuera > 0 ? ` ${quedanAfuera === 1 ? 'Una respuesta que citaste es de después: no va' : `${quedanAfuera} respuestas que citaste son de después: no van`} con esta evaluación.` : null}</p> : null}
           </div>
           {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          <Novedad dice={quedo} />
         </div>
         <section className="be-evaluar__conto" aria-labelledby="evaluacion-conto">
           <h3 id="evaluacion-conto">{EI.loQueConto(nombre)}</h3>

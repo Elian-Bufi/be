@@ -110,7 +110,7 @@ export function losDiasQueSueleIr(sesiones: readonly Registrada[], hoy: string):
 
 /** La que viene después de la última que registró de este plan, en el orden de la fase. `null` si no hay cómo saberlo. */
 export function loQueSigue(plan: PlanConObjetivos, sesiones: readonly Registrada[], hoy: string): { readonly sigue: string; readonly ultima: string; readonly fecha: string } | null {
-  const ultima = [...sesiones].filter((s) => s.hecha && s.planId === plan.planId).sort((a, b) => b.fecha.localeCompare(a.fecha))[0] ?? null;
+  const ultima = laUltimaDelPlan(plan, sesiones);
   if (!ultima) return null;
   const orden = faseDeAhora(plan, ultima, hoy);
   const suyas = orden ? sesionesDe(orden) : [];
@@ -128,12 +128,14 @@ export function laUltimaVez(sesiones: readonly SesionHecha[], clave: string): { 
   return null;
 }
 
+const laUltimaDelPlan = (plan: PlanConObjetivos, sesiones: readonly Registrada[]): Registrada | null => [...sesiones].filter((s) => s.hecha && s.planId === plan.planId).sort((a, b) => b.fecha.localeCompare(a.fecha))[0] ?? null;
+
 /** Qué días va cada sesión, o que no tiene: «Lunes y jueves: Torso». `sesiones` en `null`, lo que hizo no se leyó. */
 export function queDiasVa(plan: PlanConObjetivos, sesiones: readonly Registrada[] | null, hoy: string): string {
   const { agenda } = plan;
   if (agenda) {
     // Los de la fase en la que está: los de las otras se ven al elegirlas.
-    const fase = faseDeAhora(plan, null, hoy);
+    const fase = faseDeAhora(plan, laUltimaDelPlan(plan, sesiones ?? []), hoy);
     const lineas = (fase ? sesionesDe(fase) : []).flatMap((s) => {
       const dias = agenda.sessions.find((x) => x.sessionId === s.sessionId)?.weekdays ?? [];
       return dias.length > 0 ? [`${A.diasDeLaSesion(dias).toLowerCase()}, ${s.label}`] : [];
@@ -163,15 +165,18 @@ export interface LoQueViene {
   /** Desde hoy y por una semana. */
   readonly viene: readonly FechaDeLaAgenda[];
 }
-/** Con días puestos, lo de hoy, lo de la semana que sigue y lo que quedó sin registro. `null` sin días: ahí elige la persona. */
-export function loQueViene(plan: PlanConObjetivos, sesiones: readonly Registrada[], hoy: string, rigeDesde: string): LoQueViene | null {
+/**
+ * Con días puestos, lo de hoy, lo de la semana que sigue y lo que quedó sin registro. `null` sin días: ahí elige la persona. Con
+ * `sesiones` en `null`, lo que hizo no se leyó: no se dice que algo quedó sin registro.
+ */
+export function loQueViene(plan: PlanConObjetivos, sesiones: readonly Registrada[] | null, hoy: string, rigeDesde: string): LoQueViene | null {
   if (!plan.agenda || plan.agenda.sessions.every((s) => s.weekdays.length === 0)) return null;
   const nombres = new Map(plan.blocks.flatMap(sesionesDe).map((s) => [s.sessionId, s.label]));
-  const hechas = sesiones.flatMap((s) => (s.planId === plan.planId ? [{ sessionId: s.sessionId, date: s.fecha, condition: s.hecha ? ('COMPLETED' as const) : ('NOT_COMPLETED' as const) }] : []));
+  const hechas = (sesiones ?? []).flatMap((s) => (s.planId === plan.planId ? [{ sessionId: s.sessionId, date: s.fecha, condition: s.hecha ? ('COMPLETED' as const) : ('NOT_COMPLETED' as const) }] : []));
   const dia = agendaDelDia(plan.agenda, hechas, hoy, rigeDesde, ventanasDeLasSesiones(plan.planning, plan.blocks));
   const una = ({ sessionId, date }: { readonly sessionId: string; readonly date: string }, cuando: string, como: string | null): FechaDeLaAgenda => ({ clave: `${sessionId}|${date}`, cuando, nombre: nombres.get(sessionId) ?? 'Una sesión', como });
   return {
-    pendientes: dia.pendientes.map((p) => una(p, `El ${nombreDelDia(p.date)} ${Number(p.date.slice(8, 10))}`, null)),
+    pendientes: (sesiones ? dia.pendientes : []).map((p) => una(p, `El ${nombreDelDia(p.date)} ${Number(p.date.slice(8, 10))}`, null)),
     viene: [...dia.hoy.map((p) => una(p, 'Hoy', !p.resolvedBy ? null : p.resolvedBy.condition === 'NOT_COMPLETED' ? 'no la hizo' : 'ya la hizo')), ...dia.proximas.map((p) => una(p, cuandoEs(p.date, hoy), null))],
   };
 }

@@ -33,32 +33,51 @@ interface Parte {
 const nada: readonly Parte[] = [];
 const partesDeComidas = (v: VersionDePlan): Parte[] =>
   v.dayTypes.map((x) => ({ id: x.dayTypeId, nombre: x.label.trim(), adentro: x.meals.map((m) => ({ id: m.mealId, nombre: m.label.trim(), adentro: m.options.map((o, i) => ({ id: o.optionId, nombre: o.label?.trim() || `${i}`, adentro: nada })) })) }));
+/** Todas las prescripciones de una versión, también las de los microciclos. */
+const conOtrasPrescripciones = (v: PlanConObjetivos, cambiar: (p: Prescripcion) => Prescripcion): PlanConObjetivos => {
+  const sesiones = (lista: PlanConObjetivos['blocks'][number]['sessions']) => lista.map((s) => ({ ...s, prescriptions: s.prescriptions.map(cambiar) }));
+  return { ...v, blocks: v.blocks.map((b) => ({ ...b, sessions: sesiones(b.sessions), microcycles: b.microcycles.map((m) => ({ ...m, sessions: sesiones(m.sessions) })) })) };
+};
+type Prescripcion = PlanConObjetivos['blocks'][number]['sessions'][number]['prescriptions'][number];
+const todasLasDe = (v: PlanConObjetivos): Prescripcion[] => v.blocks.flatMap((b) => [...b.sessions, ...b.microcycles.flatMap((m) => m.sessions)]).flatMap((s) => s.prescriptions);
+
+/**
+ * El lugar de un ejercicio puede haber pasado a otro: el identificador es el mismo y lo que se hace, no. Comparados como si fueran el
+ * mismo, se leía que la prensa «pasó a 3 × 15» cuando salió y en su lugar entraron talones. El de antes toma un identificador propio:
+ * si ese ejercicio sigue en la sesión, en otro lugar, se lo reconoce después por cuál es.
+ */
+export function sinLosQueSonOtro(antes: PlanConObjetivos, despues: PlanConObjetivos): PlanConObjetivos {
+  const ahora = new Map(todasLasDe(despues).map((p) => [p.prescriptionId, p.exerciseId]));
+  const esOtro = (p: Prescripcion): boolean => ahora.has(p.prescriptionId) && ahora.get(p.prescriptionId) !== p.exerciseId;
+  return todasLasDe(antes).some(esOtro) ? conOtrasPrescripciones(antes, (p) => (esOtro(p) ? { ...p, prescriptionId: `${p.prescriptionId}~${p.exerciseId}` } : p)) : antes;
+}
 const partesDeEntrenamiento = (v: PlanConObjetivos): Parte[] => {
   const sesion = (s: PlanConObjetivos['blocks'][number]['sessions'][number]): Parte => ({
     id: s.sessionId,
     nombre: s.label.trim(),
-    adentro: [...(s.exerciseGroups ?? []).map((g) => ({ id: g.groupId, nombre: g.label.trim(), adentro: nada })), ...s.prescriptions.map((p) => ({ id: p.prescriptionId, nombre: p.exerciseVersionId, adentro: nada }))],
+    adentro: [...(s.exerciseGroups ?? []).map((g) => ({ id: g.groupId, nombre: g.label.trim(), adentro: nada })), ...s.prescriptions.map((p) => ({ id: p.prescriptionId, nombre: p.exerciseId, adentro: nada }))],
   });
   return v.blocks.map((b) => ({ id: b.blockId, nombre: b.label.trim(), adentro: [...b.sessions.map(sesion), ...b.microcycles.map((m) => ({ id: m.microcycleId, nombre: m.label.trim(), adentro: m.sessions.map(sesion) }))] }));
 };
-const todosLosIds = (partes: readonly Parte[]): string[] => partes.flatMap((p) => [p.id, ...todosLosIds(p.adentro)]);
+const todasLasPartes = (partes: readonly Parte[]): Parte[] => partes.flatMap((p) => [p, ...todasLasPartes(p.adentro)]);
 
 /**
  * Una versión escrita de nuevo trae otros identificadores, y la cuenta decía «+ Todos los días, − Todos los días». Las partes que no
  * tienen pareja y se llaman igual, en el mismo lugar, son la misma: así se lee qué cambió adentro. Con dos del mismo nombre van en orden,
- * si de los dos lados hay la misma cantidad; si no, no se elige.
+ * si de los dos lados hay la misma cantidad; si no, no se elige. La que conserva su identificador es ella, aunque la fase en la que
+ * estaba ya no siga.
  */
 export function conLosMismosIds<T>(antes: T, deAntes: readonly Parte[], deDespues: readonly Parte[]): T {
-  const [habia, hay] = [new Set(todosLosIds(deAntes)), new Set(todosLosIds(deDespues))];
+  const habia = new Set(todasLasPartes(deAntes).map((p) => p.id));
+  const hay = new Map(todasLasPartes(deDespues).map((p) => [p.id, p]));
   const va = new Map<string, string>();
   const emparejar = (a: readonly Parte[], b: readonly Parte[]): void => {
-    const sinPareja = (lista: readonly Parte[], enLaOtra: ReadonlySet<string>, nombre: string) => lista.filter((x) => !enLaOtra.has(x.id) && x.nombre === nombre);
+    const sinPareja = (lista: readonly Parte[], enLaOtra: { has(id: string): boolean }, nombre: string) => lista.filter((x) => !enLaOtra.has(x.id) && x.nombre === nombre);
     for (const parte of a) {
       const [suyas, otras] = [sinPareja(a, hay, parte.nombre), sinPareja(b, habia, parte.nombre)];
-      const par = hay.has(parte.id) ? b.find((x) => x.id === parte.id) : suyas.length === otras.length ? otras[suyas.indexOf(parte)] : undefined;
-      if (!par) continue;
-      if (par.id !== parte.id) va.set(parte.id, par.id);
-      emparejar(parte.adentro, par.adentro);
+      const par = hay.get(parte.id) ?? (suyas.length === otras.length ? otras[suyas.indexOf(parte)] : undefined);
+      if (par && par.id !== parte.id) va.set(parte.id, par.id);
+      emparejar(parte.adentro, par?.adentro ?? nada);
     }
   };
   emparejar(deAntes, deDespues);
@@ -76,7 +95,8 @@ export const contados = (c: CambiosFrenteALaVigente): string =>
 export function loQueCambio(dos: DosVersiones): CambiosFrenteALaVigente {
   if (dos.area === 'nutricion') return compararNutricion(deComidas(conLosMismosIds(dos.antes, partesDeComidas(dos.antes), partesDeComidas(dos.despues))), deComidas(dos.despues));
   const { despues } = dos;
-  const antes = conLosMismosIds(dos.antes, partesDeEntrenamiento(dos.antes), partesDeEntrenamiento(despues));
+  const deAntes = sinLosQueSonOtro(dos.antes, despues);
+  const antes = conLosMismosIds(deAntes, partesDeEntrenamiento(deAntes), partesDeEntrenamiento(despues));
   const nombres = new Map([...nombresDe(antes), ...nombresDe(despues)]);
   const notacion = notacionDe(despues.effortNotation);
   return compararEntrenamiento(estructuraConObjetivosComoEntrada(antes), estructuraConObjetivosComoEntrada(despues), {
