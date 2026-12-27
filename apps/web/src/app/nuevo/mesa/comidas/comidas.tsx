@@ -14,6 +14,7 @@ import { laElegida, type Elegidas } from './elegidas';
 import { noEntraOtraComida, noEntraOtraOpcion, yaEsElPrimero, yaEsElUltimo, type Estructura, type LugarDeLaComida, type LugarDeLaOpcion } from './estructura';
 import type { ComidaDeLaMesa, DiaDeLaMesa, OpcionDeLaMesa } from './lectura';
 import { MenuDeLaMesa } from './menu';
+import type { Cuidado } from './cuidado';
 import { Opcion, type QueAbre } from './opcion';
 import type { Acciones } from './usar-acciones';
 
@@ -24,7 +25,7 @@ export interface LoDeLasComidas {
   readonly acciones: Acciones;
   readonly alElegir: (l: LugarDeLaOpcion) => void;
   readonly fotoDe: (o: OpcionDeLaMesa) => FotoDelPlato | null;
-  readonly loQueLleva: (o: OpcionDeLaMesa) => string | null;
+  readonly loQueLleva: (o: OpcionDeLaMesa) => Cuidado | null;
   readonly abrir: QueAbre & {
     readonly nombrarComida: (l: LugarDeLaComida) => void;
     readonly sumarComida: () => void;

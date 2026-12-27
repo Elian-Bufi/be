@@ -867,6 +867,26 @@
   color: var(--aviso-texto);
 }
 
+/* Lo que lleva de lo que no puede o no come: en la tarjeta, al elegir y dentro del plato. */
+.be-mesacom-cuidado {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.125rem;
+  color: var(--aviso-texto);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-cuidado[data-serio] {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.be-mesacom-cuidado > svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
 .be-mesacom-arrastre {
   position: fixed;
   z-index: 50;

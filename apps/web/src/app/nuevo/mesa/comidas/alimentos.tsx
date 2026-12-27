@@ -24,6 +24,7 @@ import { usePausa } from '../../piezas/usar-pausa';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import type { AlimentosDelCatalogo } from '../../plantillas/comidas/lectura';
 import { LoQueTrae } from '../../plantillas/habituales/alimentos';
+import { queCuidar, type LoQueSeCuida } from './cuidado';
 import { LARGOS, type Opcion } from './estructura';
 import { composicionesDe } from './lectura';
 import { conPreparacion, conSuUnidad, filasDe, itemDe, loQueAporta, loQueSuman, queTiene, sumarFila, type Fila } from './plato';
@@ -42,6 +43,7 @@ export function VentanaDeLosAlimentos({
   deReceta,
   nombres,
   delCatalogo,
+  cuidar,
   alGuardar,
   alCerrar,
 }: {
@@ -53,6 +55,8 @@ export function VentanaDeLosAlimentos({
   deReceta: boolean;
   nombres: Readonly<Record<string, string>>;
   delCatalogo: AlimentosDelCatalogo;
+  /** Lo que la persona no puede o no come. */
+  cuidar: LoQueSeCuida;
   /** `cambio`: la opción es otra que la que se abrió. */
   alGuardar: (cambio: { readonly label: string; readonly items: Opcion['items'] }, nombresNuevos: Readonly<Record<string, string>>) => 'listo' | 'ya-no-esta' | 'cambio';
   alCerrar: () => void;
@@ -151,6 +155,7 @@ export function VentanaDeLosAlimentos({
               const que = comoSeLlama(id);
               const suyo = loQueAporta(f, composiciones);
               const cuanto = itemDe(f).quantity;
+              const ojo = queCuidar([{ name: que, group: conocido(id)?.foodGroup ?? null }], cuidar);
               return (
                 <li key={f.clave}>
                   <span className="be-plato__dibujo" aria-hidden="true">
@@ -160,6 +165,12 @@ export function VentanaDeLosAlimentos({
                     <strong>{que}</strong>
                     <small>{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
                     {f.item.note ? <small>Nota: {f.item.note}</small> : null}
+                    {ojo ? (
+                      <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
+                        <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
+                        {ojo.texto}
+                      </span>
+                    ) : null}
                   </span>
                   <Campo
                     id={`alimento-${f.clave}`}
@@ -206,13 +217,22 @@ export function VentanaDeLosAlimentos({
             {hallados && 'alimentos' in hallados ? (
               hallados.alimentos.length > 0 ? (
                 <ul className="be-alimentos be-alimentos--para-elegir">
-                  {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => (
+                  {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => {
+                    const ojo = queCuidar([{ name: a.name, group: a.foodGroup ?? null }], cuidar);
+                    return (
                     <li key={a.catalogItemId}>
                       <button type="button" onClick={() => sumar(a)}>
                         <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} />
+                        {ojo ? (
+                          <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
+                            <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
+                            {ojo.texto}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="be-nota">No hay ninguno con «{hallados.texto}».</p>

@@ -10,6 +10,7 @@ import { fibraDeLaOpcion, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, 
 import { enEnteros, gruposDe, leerComida, leerDia, MACROS, nutrientesDe, queFaltaParaSumar, UNIDAD_DEL_NUTRIENTE, type AlimentosDelCatalogo, type ComidaLeida, type DiaLeido, type Nutriente, type OpcionLeida, type QueSeMira } from '../../plantillas/comidas/lectura';
 import { estaAdaptada, porcionGuardada, type LoCitado } from './borrador';
 import { laElegida, type Elegidas } from './elegidas';
+import type { DeQueEs } from './cuidado';
 import { nombreDeLaOpcion, type Dia, type Estructura } from './estructura';
 
 /** Una opción, con lo que se ve de ella en la mesa. */
@@ -17,8 +18,8 @@ export interface OpcionDeLaMesa extends OpcionLeida {
   readonly adaptada: boolean;
   /** Cuánto pesa servida: «482 g», «350 g y 200 ml». `null` si a algo le falta la cantidad o va en unidades. */
   readonly peso: string | null;
-  /** Todos los grupos de alimentos que lleva, no solo los del dibujo. */
-  readonly lleva: ReadonlySet<GrupoDeAlimento | null>;
+  /** Todos los alimentos que lleva, no solo los del dibujo. */
+  readonly lleva: readonly DeQueEs[];
   /** En gramos; `null` si no se sabe. */
   readonly fibra: number | null;
 }
@@ -73,7 +74,7 @@ export function leerElDia(d: Dia, i: number, citado: LoCitado, composiciones: Co
         receta: receta ? { recipeId: receta.recipeId, origin: receta.origin, nombre: receta.name } : null,
         adaptada: o.recipeVersionId !== undefined && estaAdaptada(o, v),
         peso: pesoDe(items),
-        lleva: new Set((items ?? []).map((it) => grupo(it.catalogItemId))),
+        lleva: (items ?? []).map((it) => ({ name: it.nombre, group: grupo(it.catalogItemId) })),
         fibra: fibra === null ? null : Number(fibra),
       };
     });

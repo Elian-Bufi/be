@@ -7,7 +7,8 @@
 import { numero, type RecetaDeLaLista } from '@be/domain';
 import { useMemo, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
-import { textoDelPorQue, type PorQueNo } from '../../datos/usar-estante';
+import { useLosAlimentos } from '../../datos/comidas';
+import { textoDelPorQue, type PorQueNo, type SesionPerdida } from '../../datos/usar-estante';
 import { Buscar } from '../../piezas/buscar';
 import { Campo } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -16,6 +17,7 @@ import { Segmento } from '../../piezas/segmento';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { ConLetras } from '../../plantillas/comidas/instrumentos';
 import { comidasDe, encontrar, juntar, nombreDeLaComida as nombreDelTipo } from '../../recetas/lectura';
+import { queCuidar, type LoQueSeCuida } from './cuidado';
 import { LARGOS } from './estructura';
 
 const DE_A = 12;
@@ -34,19 +36,26 @@ export interface LasRecetasQueHay {
 }
 
 export function VentanaDeSumarOpcion({
+  token,
+  sesionPerdida,
   comida,
   yaEstan,
   recetas,
   fotoDe,
+  cuidar,
   alSumarReceta,
   alArmar,
   alCerrar,
 }: {
+  token: string;
+  sesionPerdida: SesionPerdida;
   comida: string;
   /** Las versiones de receta que esa comida ya ofrece. */
   yaEstan: ReadonlySet<string>;
   recetas: LasRecetasQueHay;
   fotoDe: (recipeId: string) => FotoDelPlato | null;
+  /** Lo que la persona no puede o no come. */
+  cuidar: LoQueSeCuida;
   alSumarReceta: (r: RecetaDeLaLista) => void;
   /** Con ese nombre, y a cargarle los alimentos. */
   alArmar: (nombre: string) => void;
@@ -65,6 +74,9 @@ export function VentanaDeSumarOpcion({
     return texto.trim() === '' ? [...encontrados.filter(esDeEsta), ...encontrados.filter((r) => !esDeEsta(r))] : encontrados;
   }, [todas, texto, comida]);
   const siguen = lista.length - hasta;
+  // De qué grupo es cada ingrediente de las que se ven: sin eso, su estilo no marca una receta que lleva carne.
+  const ingredientes = useMemo(() => (cuidar.afuera.length > 0 ? [...new Set(lista.slice(0, hasta).flatMap((r) => r.receta.ingredients.map((x) => x.catalogItemId)))].sort() : []), [cuidar.afuera, lista, hasta]);
+  const { delCatalogo } = useLosAlimentos(token, ingredientes, sesionPerdida);
   const armar = () => {
     if (nombre.trim() === '') return setFalta(true);
     alCerrar();
@@ -125,6 +137,7 @@ export function VentanaDeSumarOpcion({
                     </span>
                   );
                   const { energyKcal } = r.receta.calculation.perServing;
+                  const ojo = queCuidar(r.receta.ingredients.map((x) => ({ name: x.name, group: delCatalogo(x.catalogItemId)?.foodGroup ?? null })), cuidar);
                   return (
                     <li key={r.recipeId}>
                       <button
@@ -143,6 +156,12 @@ export function VentanaDeSumarOpcion({
                             <ConLetras de={(n) => r.receta.calculation.perServing[n].value} />
                           </span>
                           {ya ? <small>Ya está en esta comida</small> : r.de === 'TUYA' ? <small>Tuya</small> : null}
+                          {ojo ? (
+                            <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
+                              <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
+                              {ojo.texto}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
                     </li>
