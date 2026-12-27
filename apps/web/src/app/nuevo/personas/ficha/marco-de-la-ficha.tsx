@@ -25,6 +25,7 @@ import { olvidarElContexto } from '../../datos/contexto';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
 import { olvidarElSeguimiento } from '../../datos/seguimiento';
 import { useLosSeguimientos } from '../../datos/seguimientos';
+import { anotarQueSeAbrio } from '../../datos/ultimas-personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { SE_ABRE_EN_LA_ANTERIOR } from '../../marco/secciones';
 import { Aviso, useAviso } from '../../piezas/aviso';
@@ -93,6 +94,10 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const { vuelta, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
   const abrirElContexto = contexto.abrir;
   const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
+  const seVeAlgo = persona !== null && leido !== null;
+  useEffect(() => {
+    if (seVeAlgo) anotarQueSeAbrio(id);
+  }, [seVeAlgo, id]);
   // Lo de una persona no espera en la pestaña cuando se pasa a otra.
   useEffect(
     () => () => {

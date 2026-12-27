@@ -6,7 +6,8 @@
  * - Una sección que todavía no se pasó lleva a la de la versión anterior, con una flecha chica que lo dice.
  * - Achicada, quedan los dibujos: el nombre aparece al pasar el mouse o al llegar con el teclado, y el lector de pantalla lo
  *   lee siempre (el texto no se saca: se corre).
- * - En un teléfono, las secciones van detrás de un botón.
+ * - «Buscar» está arriba de todo, y también con Ctrl K.
+ * - En un teléfono, las secciones van detrás de un botón, y «Buscar» queda al lado.
  */
 import { useEffect, useId, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -15,6 +16,7 @@ import { useNovedadesSinLeer } from '../../../components/campana-de-novedades';
 import { Icono } from '../../../components/icono';
 import isotipo from '../../../marca/isotipo-96.png';
 import { BarraLateral } from '../piezas/dibujos';
+import { useAbrir } from './abrir';
 import { BIBLIOTECA, esLaActual, SE_ABRE_EN_LA_ANTERIOR, TU_TRABAJO, type Seccion } from './secciones';
 import { TuCuenta } from './tu-cuenta';
 
@@ -22,6 +24,8 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
   const id = useId();
   const ruta = usePathname();
   const [abiertas, setAbiertas] = useState(false);
+  const { abrir } = useAbrir();
+  const buscar = () => abrir({ que: 'buscar' });
   // En un teléfono, al llegar a otra página las secciones se vuelven a guardar.
   useEffect(() => setAbiertas(false), [ruta]);
 
@@ -40,6 +44,10 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
               <BarraLateral />
               <span className="be-lado__nombre">{chica ? 'Agrandar la barra' : 'Achicar la barra'}</span>
             </button>
+            <button type="button" className="be-lado__secciones be-lado__buscar" aria-haspopup="dialog" onClick={buscar}>
+              <Icono nombre="buscar" tamano={18} />
+              Buscar
+            </button>
             <button type="button" className="be-lado__secciones" onClick={() => setAbiertas((a) => !a)} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
               Secciones
               <Icono nombre={abiertas ? 'arriba' : 'abajo'} tamano={18} />
@@ -49,6 +57,11 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
       </div>
       {conSecciones ? (
         <div id={`${id}-secciones`} className="be-lado__cuerpo">
+          <button type="button" className="be-lado__fila be-lado__fila--buscar" aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={buscar}>
+            <Icono nombre="buscar" />
+            <span className="be-lado__nombre">Buscar</span>
+            <kbd aria-hidden="true">Ctrl K</kbd>
+          </button>
           <nav aria-label="Secciones">
             <ul>
               {TU_TRABAJO.map((s) => (

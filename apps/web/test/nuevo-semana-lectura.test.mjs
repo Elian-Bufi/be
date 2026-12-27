@@ -305,8 +305,8 @@ test('se lee lo mismo que en Personas, se vuelve a leer al volver a la pestaña,
   for (const fuente of ['vinculos', 'pendiente', 'seguimientos', 'mandado']) assert.match(pantalla, new RegExp(`${fuente}\\.lectura\\.tipo === 'falla'[^]{0,200}reintentar=\\{${fuente}\\.releer\\}`), fuente);
 });
 
-test('se queda en la versión nueva: solo los pedidos y las invitaciones abren la anterior, y lo dicen', () => {
-  for (const { archivo, codigo } of PANTALLA) assert.equal(codigo.includes('SE_ABRE_EN_LA_ANTERIOR'), archivo === 'al-costado.tsx', archivo);
-  assert.match(codigoDe('al-costado.tsx'), /enLaAnterior=\{e\.href === null\}/);
+test('se queda en la versión nueva: los pedidos y las invitaciones se ven en su cajón', () => {
+  for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /SE_ABRE_EN_LA_ANTERIOR|enLaAnterior/, archivo);
+  assert.match(codigoDe('al-costado.tsx'), /e\.href !== null \?[^]{0,400}abrir\(\{ que: 'esperan' \}\)/);
   for (const { archivo, codigo } of PANTALLA) assert.doesNotMatch(codigo, /['`]\/pro\//, archivo);
 });

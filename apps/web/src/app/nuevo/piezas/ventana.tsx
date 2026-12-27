@@ -48,6 +48,16 @@ export function Cancelar() {
   );
 }
 
+/** «Listo», para el pie de la que ya terminó lo suyo: sale por el mismo lugar que la cruz. */
+export function Listo() {
+  const { pedirCerrar, enviando } = useContext(LaVentana);
+  return (
+    <button type="button" className="be-boton" data-pide-cerrar disabled={enviando} onClick={deUnToque(pedirCerrar)}>
+      Listo
+    </button>
+  );
+}
+
 export function Ventana({
   titulo,
   retrato = null,

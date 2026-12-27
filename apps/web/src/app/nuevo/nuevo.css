@@ -265,6 +265,16 @@ html:has(> body .be) {
   cursor: pointer;
 }
 
+/* Buscar: con borde, porque abre una ventana y no lleva a otra página. */
+.be-lado__fila--buscar {
+  flex: none;
+  border: 1px solid var(--be-borde-control);
+}
+
+.be-lado__fila--buscar > kbd {
+  font: 500 0.75rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
 .be-lado__achicar:hover {
   background: var(--be-velo);
   color: var(--texto);
@@ -351,7 +361,8 @@ html:has(> body .be) {
     opacity: 0;
   }
 
-  .be-lado__afuera {
+  .be-lado__afuera,
+  .be-lado__fila--buscar > kbd {
     display: none;
   }
 
@@ -482,6 +493,15 @@ html:has(> body .be) {
 
   .be-lado__secciones {
     display: inline-flex;
+  }
+
+  .be-lado__buscar {
+    margin-inline-start: auto;
+  }
+
+  /* Ya está arriba, a la vista. */
+  .be-lado__fila--buscar {
+    display: none;
   }
 
   .be-lado:not([data-abierto]) > .be-lado__cuerpo {
