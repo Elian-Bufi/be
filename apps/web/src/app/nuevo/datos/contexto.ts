@@ -2,8 +2,8 @@
 
 /**
  * El contexto de una persona: lo que respondió (API-CTX-01), sus hábitos (API-HBT-05 y 07), lo que se le pidió (API-FRM-04 y 05), las
- * notas propias (API-NPP-02) y las del equipo (API-DSH-04), lo que comparte de otras áreas (API-RES-04 y 06) y su última toma
- * (API-CTX-02).
+ * notas propias (API-NPP-02) y las del equipo (API-DSH-04), lo que comparte de otras áreas (API-RES-04 y 06), su última toma
+ * (API-CTX-02) y su chequeo semanal (API-CHS-01).
  * - **Cada parte se lee recién cuando se la mira,** y una vez: son datos de salud, y cada lectura queda registrada.
  * - **Se olvida al salir de la ficha** (`olvidarElContexto`) y al cerrar la sesión: lo de una persona no espera en la pestaña.
  * - Con «de nuevo», lo que había sigue a la vista mientras llega. Si dejó de estar, no.
@@ -11,6 +11,7 @@
 import {
   todasLasPaginas,
   type AreaConPlan,
+  type ChequeoDeLaPersona,
   type CuerpoDelContexto,
   type DetalleDeSolicitudV2,
   type EntradaDeLineaDeTiempo,
@@ -61,9 +62,10 @@ const detalles = estanteDeLaApi<DetalleDeSolicitudV2>(2);
 const otras = estanteDeLaApi<ResumenesParaElProfesionalResponse['data']>(1);
 /** `null`: se lo comparte, pero esa área todavía no tiene un plan. */
 const planes = estanteDeLaApi<PlanCompartido | null>(1);
+const semanal = estanteDeLaApi<ChequeoDeLaPersona>(1);
 
 export function olvidarElContexto(): void {
-  for (const e of [respuestas, habitos, cuerpo, propias, delEquipo, solicitudes, detalles, otras, planes]) e.olvidar();
+  for (const e of [respuestas, habitos, cuerpo, propias, delEquipo, solicitudes, detalles, otras, planes, semanal]) e.olvidar();
 }
 alSalirDeLaSesion(olvidarElContexto);
 
@@ -116,6 +118,15 @@ export function useUnaSolicitud({ token, sesionPerdida }: Pick<DeQuien, 'token' 
 /** Lo que se acaba de cargar, o `null` si se retiró: lo dice la respuesta, no hace falta volver a leerlo. */
 export const dejarLoCargado = (solicitudId: string, cargado: PropuestaDeRespuesta | null, desenlace: DetalleDeSolicitudV2['lastProposalOutcome'] = null): void =>
   detalles.retocar(solicitudId, (d) => ({ ...d, proposal: cargado, lastProposalOutcome: desenlace }));
+
+// ─── El chequeo semanal ───────────────────────────────────────────────────────────────────────
+
+export function useElChequeo({ token, id, sesionPerdida }: DeQuien) {
+  const leer = useCallback(async () => terminada(await api.chequeoSemanalDeLaPersona(token, id), sesionPerdida, (d) => d.data), [token, id, sesionPerdida]);
+  return useDelEstante(semanal, id, leer);
+}
+/** Lo que quedó después de encenderlo, cambiarle el día o apagarlo: lo dice la respuesta. */
+export const dejarElChequeo = (personaId: string, chequeo: ChequeoDeLaPersona): void => semanal.retocar(personaId, () => chequeo);
 
 // ─── Las notas ────────────────────────────────────────────────────────────────────────────────
 

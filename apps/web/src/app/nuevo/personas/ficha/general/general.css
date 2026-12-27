@@ -1235,6 +1235,109 @@
   font-size: 0.8125rem;
 }
 
+/* Cómo fue cada semana: una columna por semana y, en cada una, tres alturas. Sin responder, punteado. */
+.be-general__semanas {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-general__semanas tr > :first-child {
+  width: 5.25rem;
+  color: var(--tenue);
+  font-weight: 400;
+  text-align: start;
+}
+
+.be-general__semanas :is(td, th) {
+  padding: 0.25rem 0.125rem;
+  text-align: center;
+  vertical-align: bottom;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-general__semanas tbody [data-elegida] {
+  background: var(--be-velo);
+  font-weight: 600;
+}
+
+.be-general__semanas button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: none;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+  cursor: pointer;
+}
+
+.be-general__semanas button:hover,
+.be-general__semanas button[aria-pressed='true'] {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-general__semanas i {
+  display: block;
+  width: 0.75rem;
+  height: 0.5rem;
+  margin-inline: auto;
+  border-radius: 0.1875rem;
+  background: var(--tenue);
+}
+
+.be-general__semanas i[data-nivel='MEDIUM'] {
+  height: 1rem;
+}
+
+.be-general__semanas i[data-nivel='HIGH'] {
+  height: 1.5rem;
+}
+
+.be-general__semanas i[data-nivel='SIN'] {
+  height: 1.5rem;
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+.be-general__semanas [data-elegida] i:not([data-nivel='SIN']) {
+  background: var(--be-tinta);
+}
+
+/* Los siete días, siempre a la vista: ninguno queda corrido, y el elegido menos. */
+.be .be-general__que-dia {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  width: 100%;
+  margin-bottom: 0.625rem;
+}
+
+.be .be-general__que-dia > .be-segmento__opcion {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+@media (max-width: 22.5em) {
+  .be .be-general__que-dia > .be-segmento__opcion {
+    font-size: 0.8125rem;
+  }
+}
+
+/* Lo que contó la semana elegida. */
+.be-general__contado {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-general__contado > h4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 /* De qué macro vienen las calorías. */
 .be-general__reparto {
   width: 100%;
