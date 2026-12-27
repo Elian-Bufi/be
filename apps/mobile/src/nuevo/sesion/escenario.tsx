@@ -39,6 +39,7 @@ export function Escenario({
   apagado = false,
   carga = null,
   sobre,
+  enLaEsquina,
   seLlenan = false,
 }: {
   readonly filas: readonly FilaDeLaTabla[];
@@ -59,6 +60,8 @@ export function Escenario({
   readonly carga?: LoQueCarga | null;
   /** Lo que va apoyado abajo, sobre la escena: una acción del momento. */
   readonly sobre?: ReactNode;
+  /** Lo que va arriba, a los costados de la marca: el tiempo del ejercicio. */
+  readonly enLaEsquina?: ReactNode;
 }) {
   const compu = useEsCompu();
   const [medida, setMedida] = useState<{ readonly ancho: number; readonly alto: number } | null>(null);
@@ -105,6 +108,11 @@ export function Escenario({
             )
           }
         </Dibujo>
+      ) : null}
+      {enLaEsquina ? (
+        <View style={estilos.esquina} pointerEvents="box-none">
+          {enLaEsquina}
+        </View>
       ) : null}
       {sobre ? (
         <View style={estilos.sobre} pointerEvents="box-none">
@@ -227,4 +235,5 @@ const estilos = estilosPorTema(() => ({
   centro: { alignItems: 'center', justifyContent: 'center' },
   apagado: { opacity: 0.45 },
   sobre: { position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' },
+  esquina: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
 }));

@@ -7,7 +7,7 @@ import { renglonDelPlan } from '../../rutina-en-la-sesion';
 import { FILA_VACIA, serieAlTildar, type FilaDeLaTabla } from '../../series-de-la-sesion';
 import { comoQuedaElEjercicio, dejarloComoElPlan, loQueQueda, losQueSeAnotan, planDeLaSerie, tiempoPedido, volverAlPlan } from '../entrenamiento/a-mano';
 import { relojDeLaSerie } from './escena';
-import { elTiempoQueViene, loQuePideElPlan, loRegistrado, vaPorTiempo } from './serie';
+import { loQuePideElPlan, loQueTePide, loRegistrado, vaPorTiempo } from './serie';
 
 const pide = (repetitions: ObjetivoDeSerie['repetitions'], kg: number | null = null): ObjetivoDeSerie =>
   ({ repetitions, suggestedLoad: kg === null ? null : { value: kg, unit: 'kg' }, rir: null, restSeconds: 60 }) as unknown as ObjetivoDeSerie;
@@ -32,10 +32,11 @@ describe('se lee con su tiempo', () => {
   });
   test('en la serie de la sesión, con su carga si la lleva', () => {
     expect(loQuePideElPlan(fila(pide({ seconds: 40 })), 'RIR', true)).toBe('40 s');
-    const veinte = { valor: 20, texto: '20', unidad: 'kg' } as const;
-    expect(elTiempoQueViene(fila(pide({ seconds: 40 }, 20)), veinte)).toBe('40 s · 20 kg');
-    expect(elTiempoQueViene(fila(pide({ seconds: 40 })), null)).toBe('40 s');
-    expect(elTiempoQueViene(fila(pide({ value: 8 }, 20)), veinte)).toBeNull();
+    expect(loQuePideElPlan(fila(pide({ seconds: 40 }, 20)), 'RIR', false)).toBe('40 s · 20 kg');
+    // Sin carga indicada no se la nombra: una plancha no la espera.
+    expect(loQueTePide(fila(pide({ seconds: 40 })), 'RIR', false).map((d) => [d.rotulo, d.valor])).toEqual([['Tiempo', '40'], ['Descanso', '1']]);
+    expect(loQueTePide(fila(pide({ seconds: 40 })), 'RIR', true).map((d) => d.rotulo)).toEqual(['Tiempo', 'Descanso']);
+    expect(loQueTePide(fila(pide({ seconds: 40 }, 20)), 'RIR', false).map((d) => [d.rotulo, d.valor, d.unidad])).toEqual([['Carga', '20', 'kg'], ['Tiempo', '40', 's'], ['Descanso', '1', 'min']]);
     const hecha = { ...fila(pide({ seconds: 40 }, 20)), registrada: { load: { value: 20, unit: 'kg' }, completedRepetitions: null, durationSeconds: 45 } } as unknown as FilaDeLaTabla;
     expect(loRegistrado(hecha, tiempoDeLaSerie)).toBe('45 s · 20 kg');
     expect([vaPorTiempo(fila(pide({ seconds: 40 }))), vaPorTiempo(fila(pide({ seconds: 40 }, 20))), vaPorTiempo(fila(pide({ value: 8 })))]).toEqual([true, true, false]);

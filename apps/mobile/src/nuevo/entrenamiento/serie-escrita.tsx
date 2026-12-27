@@ -2,7 +2,7 @@
  * Una serie que se anota a mano, en las dos pantallas donde pasa: «Ya la hice» y la corrección.
  *
  * - **`FilaDeSerie`**: la casilla («la hice»), su nombre, lo que queda y la flecha que la abre.
- * - **`EditorDeSerie`**: los mismos dos números grandes de la sesión, con menos y más a los lados, y el esfuerzo debajo. Una
+ * - **`EditorDeSerie`**: los mismos dos números de la sesión, con menos y más a los lados, y el esfuerzo debajo. Una
  *   serie por tiempo lleva solo cuánto duró. Lo que se ve grande es lo que se registra: si el plan da un rango, no elige por
  *   la persona.
  */
@@ -17,8 +17,8 @@ import { basesDeLaPrescripcion, type ErroresDeFila, type FilaDeLaTabla, type Fil
 import { Boton, type ConPuntero } from '../boton';
 import { Campo } from '../campo';
 import { Icono } from '../icono';
-import { MenosYMas, NumeroGrande } from '../sesion/numero';
-import { cargaALaVista, conQueSeHace, filaDelEsfuerzo, moverLaCarga, moverLasRepeticiones, opcionesDelEsfuerzo, repeticionesALaVista, type OpcionDelEsfuerzo } from '../sesion/serie';
+import { NumeroConPasos } from '../sesion/numero';
+import { cargaALaVista, conQueSeHace, conSuBase, filaDelEsfuerzo, moverLaCarga, moverLasRepeticiones, opcionesDelEsfuerzo, repeticionesALaVista, type OpcionDelEsfuerzo } from '../sesion/serie';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 
@@ -145,9 +145,8 @@ export function EditorDeSerie({
       </View>
     );
   }
-  const filas = [fila];
-  const carga = cargaALaVista({ fila, filas, escrita, antes: [], unidad });
-  const reps = repeticionesALaVista({ fila, filas, escrita, antes: [] });
+  const carga = cargaALaVista({ fila, filas: [fila], escrita, antes: [], unidad });
+  const reps = repeticionesALaVista({ fila, escrita });
   const conQue = conQueSeHace(ejercicio);
   const bases = basesDeLaPrescripcion(ejercicio);
   const cual = nombre.toLowerCase();
@@ -160,33 +159,37 @@ export function EditorDeSerie({
       {ancho > 0 ? (
         <View style={estilos.columnas}>
           <View style={estilos.columna}>
-            <NumeroGrande
+            <NumeroConPasos
+              que="carga"
               texto={carga.texto}
               escrito={carga.deDonde === 'nada' ? '' : carga.texto}
-              unidad={carga.unidad}
-              etiqueta={`Carga, ${cual}, en ${EN_PALABRAS[carga.unidad]}`}
-              nota={[carga.nota, bases.carga?.toLowerCase() ?? null].filter(Boolean).join(' · ') || null}
+              sinElegir={carga.valor === null}
+              rotulo={conSuBase(carga.unidad, bases.carga)}
+              etiqueta={`Carga, ${cual}, en ${EN_PALABRAS[carga.unidad]}${bases.carga ? `, ${bases.carga}` : ''}`}
               error={errores?.carga ?? null}
               ancho={mitad}
-              maximo={56}
+              maximo={38}
               alEscribir={(t) => alEscribir('carga', t)}
+              menos={moverCarga(-1)}
+              mas={moverCarga(1)}
             />
-            <MenosYMas que="carga" menos={moverCarga(-1)} mas={moverCarga(1)} />
           </View>
           <View style={estilos.columna}>
-            <NumeroGrande
+            <NumeroConPasos
+              que="repeticiones"
               texto={reps.texto}
               escrito={reps.valor === null ? '' : reps.texto}
-              unidad="reps"
-              etiqueta={`Repeticiones, ${cual}`}
-              nota={[reps.nota, bases.repeticiones?.toLowerCase() ?? null].filter(Boolean).join(' · ') || null}
+              sinElegir={reps.valor === null}
+              rotulo={conSuBase('reps', bases.repeticiones)}
+              etiqueta={`Repeticiones, ${cual}${bases.repeticiones ? `, ${bases.repeticiones}` : ''}`}
               error={errores?.repeticiones ?? null}
               ancho={mitad}
-              maximo={56}
+              maximo={38}
               teclado="number-pad"
               alEscribir={(t) => alEscribir('repeticiones', t)}
+              menos={moverReps(-1)}
+              mas={moverReps(1)}
             />
-            <MenosYMas que="repeticiones" menos={moverReps(-1)} mas={moverReps(1)} />
           </View>
         </View>
       ) : null}

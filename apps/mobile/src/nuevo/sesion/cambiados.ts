@@ -6,6 +6,8 @@
 import type { PrescripcionConObjetivos } from '@be/domain';
 import { useEffect, useMemo, useState } from 'react';
 import type { AccionesDeLaSesion } from '../../dibujo-de-la-sesion';
+import type { SesionLocal } from '../../almacen-de-entrenamiento';
+import { lineaDeLaSerie } from '../../sesion-en-curso';
 import { ejercicioDeLaVersion, recordarEjercicioDeLaVersion, type EjercicioNombrado } from '../../sustitucion-de-ejercicio';
 
 export interface EjercicioCambiado extends EjercicioNombrado {
@@ -16,15 +18,22 @@ type Elegido = EjercicioNombrado & { readonly prescriptionId: string };
 
 /**
  * La sesión del plan como se está haciendo: con el nombre y la foto de los que se cambiaron, para la pantalla de Hoy mientras
- * la sesión corre. Sin cambiados, la misma lista.
+ * la sesión corre. La carga del plan no pasa al otro: se pidió para el planificado. Sin cambiados, la misma lista.
  */
 export const comoSeEstaHaciendo = (prescripciones: readonly PrescripcionConObjetivos[], cambiados: ReadonlyMap<string, EjercicioCambiado>): readonly PrescripcionConObjetivos[] =>
   cambiados.size === 0
     ? prescripciones
     : prescripciones.map((p) => {
         const otro = cambiados.get(p.prescriptionId);
-        return otro ? { ...p, exerciseVersionId: otro.versionId, exerciseName: otro.nombre, exerciseId: otro.exerciseId ?? '', image: null } : p;
+        return otro ? { ...p, exerciseVersionId: otro.versionId, exerciseName: otro.nombre, exerciseId: otro.exerciseId ?? '', image: null, suggestedLoad: null, sets: p.sets.map((s) => ({ ...s, target: { ...s.target, suggestedLoad: null } })) } : p;
       });
+
+/** «Remo renegado · serie 2»: el ejercicio y la serie que corren en este teléfono, con el nombre del que se está haciendo. */
+export function laSerieQueCorre(local: Pick<SesionLocal, 'foco' | 'sesion' | 'borrador'> | null | undefined): string | null {
+  const otro = local?.borrador?.exercises.find((e) => e.substituted && e.prescriptionId === local.foco?.prescriptionId);
+  if (!local?.sesion || !otro) return lineaDeLaSerie(local);
+  return lineaDeLaSerie({ foco: local.foco, sesion: { ...local.sesion, prescriptions: local.sesion.prescriptions.map((p) => (p.prescriptionId === otro.prescriptionId ? { ...p, exerciseName: otro.performedExerciseName } : p)) } });
+}
 
 export function useEjerciciosCambiados(elegidos: readonly Elegido[], buscar: AccionesDeLaSesion['buscarEjercicios']): ReadonlyMap<string, EjercicioCambiado> {
   const [vuelta, setVuelta] = useState(0);

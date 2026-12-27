@@ -1,7 +1,7 @@
 /**
- * Un número grande de la serie (la carga, las repeticiones), con sus botones − y +. El número también se toca y se escribe:
- * abre el teclado de números con lo que había elegido, así escribir lo reemplaza. Todo lo que se escribe queda en la fila en
- * el momento; no hay que confirmarlo.
+ * Un número de la serie (la carga, las repeticiones), entre su − y su +. El número también se toca y se escribe: abre el
+ * teclado de números con lo que había elegido, así escribir lo reemplaza. Todo lo que se escribe queda en la fila en el
+ * momento; no hay que confirmarlo.
  *
  * Es un campo de texto y se ve como tal: lleva una línea fina abajo, que se enciende al escribir y se pone roja si hay un
  * error. El lector lo nombra entero: «Carga, en kilos: 67,5».
@@ -13,47 +13,62 @@ import { Icono } from '../icono';
 import { LETRA } from '../letra';
 import { COLOR, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
-import { anchoDelNumero, JUNTOS, letraDelNumero } from './escena';
+import { JUNTOS, letraDelNumero } from './escena';
 
-/** La letra de los números grandes crece poco con la del teléfono: ya es la más grande de la pantalla. */
+/** La letra de los números crece poco con la del teléfono: el campo tiene su lugar contado, entre los dos botones. */
 const LETRA_MAXIMA = 1.2;
-/** El alto del campo según su letra. El renglón mide siempre lo de la más grande: la carga y las repeticiones quedan parejas. */
 const ALTO_DE_LA_LETRA = 1.12;
+/** El − y el + a los costados, y lo que los separa del número. */
+const LADO = 48;
+const AIRE = 6;
 
-export function NumeroGrande({
+export function NumeroConPasos({
+  que,
   texto,
   escrito,
-  unidad,
+  sinElegir,
+  rotulo,
   etiqueta,
-  nota,
   error,
   ancho,
   teclado = 'decimal-pad',
   alEscribir,
-  maximo = 68,
+  menos,
+  mas,
+  maximo,
 }: {
+  /** «carga», «repeticiones»: para los botones. */
+  readonly que: string;
   /** Lo que se ve: «67,5», «6 a 8» o «—». */
   readonly texto: string;
   /** Lo que aparece para editar: el número, o nada si todavía no hay uno. */
   readonly escrito: string;
-  readonly unidad: string;
+  /** Todavía no es un número que vaya a quedar: un rango sin elegir, o nada. Va en gris. */
+  readonly sinElegir: boolean;
+  /** «kg por mancuerna». */
+  readonly rotulo: string;
   /** «Carga de la serie 3, en kilos». */
   readonly etiqueta: string;
-  readonly nota?: string | null;
   readonly error?: string | null;
   readonly ancho: number;
   readonly teclado?: KeyboardTypeOptions;
   readonly alEscribir: (texto: string) => void;
-  readonly maximo?: number | undefined;
+  readonly menos: (() => void) | null;
+  readonly mas: (() => void) | null;
+  readonly maximo: number;
 }) {
   const [borrador, setBorrador] = useState<string | null>(null);
   const aLaVista = borrador ?? texto;
-  const lugar = Math.max(60, ancho - unidad.length * 8 - 10);
-  const letra = letraDelNumero(aLaVista === '' ? '0' : aLaVista, lugar, maximo);
+  const lugar = Math.max(40, ancho - 2 * (LADO + AIRE));
+  const letra = letraDelNumero(aLaVista === '' ? '0' : aLaVista, lugar - 4, maximo, 16);
   const enFoco = borrador !== null;
   return (
     <View style={estilos.numero}>
-      <View style={[estilos.renglon, { minHeight: Math.round(maximo * ALTO_DE_LA_LETRA) }]}>
+      <Texto clase="nota" color="tenue" numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden>
+        {rotulo}
+      </Texto>
+      <View style={estilos.renglon}>
+        <Paso cual="menos" que={que} accion={menos} />
         <TextInput
           value={aLaVista}
           onChangeText={(t) => {
@@ -73,67 +88,59 @@ export function NumeroGrande({
           selectionColor={COLOR.accion}
           style={[
             estilos.campo,
-            { fontSize: letra, letterSpacing: -JUNTOS * letra, height: Math.round(letra * ALTO_DE_LA_LETRA), width: Math.min(lugar, Math.ceil(anchoDelNumero(aLaVista === '' ? '00' : aLaVista, letra)) + 8) },
+            { fontSize: letra, letterSpacing: -JUNTOS * letra, height: Math.max(LADO, Math.round(maximo * ALTO_DE_LA_LETRA)) },
+            sinElegir && !enFoco && estilos.sinElegir,
             enFoco && estilos.enFoco,
             error ? estilos.conError : null,
           ]}
         />
-        <Texto clase="nota" color="tenue" maxFontSizeMultiplier={LETRA_MAXIMA} style={estilos.unidad} importantForAccessibility="no" accessibilityElementsHidden>
-          {unidad}
-        </Texto>
+        <Paso cual="mas" que={que} accion={mas} />
       </View>
       {error ? (
         <Texto clase="nota" color="error" accessibilityRole="alert">
           {error}
-        </Texto>
-      ) : nota ? (
-        <Texto clase="nota" color="tenue" numberOfLines={3}>
-          {nota}
         </Texto>
       ) : null}
     </View>
   );
 }
 
-/** El − y el +: dos botones anchos, para tocarlos con la mano transpirada. */
-export function MenosYMas({ que, menos, mas, angosto = false }: { readonly que: string; readonly menos: (() => void) | null; readonly mas: (() => void) | null; readonly angosto?: boolean }) {
+function Paso({ cual, que, accion, ancho = LADO }: { readonly cual: 'menos' | 'mas'; readonly que: string; readonly accion: (() => void) | null; readonly ancho?: number }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${cual === 'menos' ? 'Menos' : 'Más'} ${que}`}
+      {...estadoParaElLector({ disabled: accion === null }, 'button')}
+      disabled={accion === null}
+      onPress={() => accion?.()}
+      style={({ pressed }) => [estilos.paso, { width: ancho }, accion === null && estilos.quieto, pressed && estilos.apretado]}
+    >
+      <Icono nombre={cual === 'menos' ? 'guion' : 'mas'} tamano={22} />
+    </Pressable>
+  );
+}
+
+/** El − y el + juntos, para la carga de la serie que sigue. */
+export function MenosYMas({ que, menos, mas }: { readonly que: string; readonly menos: (() => void) | null; readonly mas: (() => void) | null }) {
   return (
     <View style={estilos.pasos}>
-      {(
-        [
-          ['menos', menos, `Menos ${que}`],
-          ['mas', mas, `Más ${que}`],
-        ] as const
-      ).map(([cual, accion, etiqueta]) => (
-        <Pressable
-          key={cual}
-          accessibilityRole="button"
-          accessibilityLabel={etiqueta}
-          {...estadoParaElLector({ disabled: accion === null }, 'button')}
-          disabled={accion === null}
-          onPress={() => accion?.()}
-          style={({ pressed }) => [estilos.paso, angosto ? estilos.pasoAngosto : estilos.pasoAncho, accion === null && estilos.quieto, pressed && estilos.apretado]}
-        >
-          <Icono nombre={cual === 'menos' ? 'guion' : 'mas'} tamano={22} />
-        </Pressable>
-      ))}
+      <Paso cual="menos" que={que} accion={menos} ancho={58} />
+      <Paso cual="mas" que={que} accion={mas} ancho={58} />
     </View>
   );
 }
 
 const estilos = estilosPorTema((C) => ({
-  numero: { gap: 2 },
-  renglon: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
+  numero: { gap: 4 },
+  renglon: { flexDirection: 'row', alignItems: 'center', gap: AIRE },
   // Sin interlínea: en Android corta los números altos dentro de un campo. El alto lo da la letra.
   // Y sin el recuadro del navegador: el foco lo dice la línea de abajo.
-  campo: { outlineStyle: 'solid', outlineWidth: 0, padding: 0, margin: 0, color: C.tinta, fontFamily: LETRA.tituloFino, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center', borderBottomWidth: 1, borderBottomColor: C.linea },
+  campo: { flex: 1, minWidth: 0, textAlign: 'center', outlineStyle: 'solid', outlineWidth: 0, padding: 0, margin: 0, color: C.tinta, fontFamily: LETRA.titulo, fontVariant: ['tabular-nums'], includeFontPadding: false, textAlignVertical: 'center', borderBottomWidth: 1, borderBottomColor: C.linea },
+  sinElegir: { color: C.tenue },
   enFoco: { borderBottomColor: C.accion },
   conError: { borderBottomColor: C.error },
-  unidad: { paddingBottom: 9 },
   pasos: { flexDirection: 'row', gap: 8 },
-  paso: { minHeight: 50, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton, alignItems: 'center', justifyContent: 'center' },
-  pasoAncho: { flex: 1 },
-  pasoAngosto: { width: 58 },
+  paso: { minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton, alignItems: 'center', justifyContent: 'center' },
   quieto: { opacity: 0.45 },
   apretado: { transform: [{ scale: 0.96 }], opacity: 0.9 },
 }));

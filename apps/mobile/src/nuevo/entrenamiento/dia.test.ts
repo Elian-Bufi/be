@@ -6,6 +6,7 @@ import {
   deCuando,
   deLaSemana,
   fraseDeLaSesion,
+  cargaQuePideElPlan,
   laUltimaVez,
   minutosDeLaSesion,
   musculoParaLeer,
@@ -313,4 +314,12 @@ describe('registrar otro día', () => {
 test('si avisó que hoy no podía, la frase lo dice y no la da por hecha', () => {
   const sesion = { occurrenceId: 'o', plannedSession: { sessionId: 's', label: 'Día 2' }, execution: { state: 'REGISTERED', sessionCondition: 'NOT_COMPLETED' } };
   expect(fraseDeLaSesion({ sesion, porQue: { tipo: 'la-unica' }, enPausa: false, hizoOtra: false })).toEqual({ antes: 'Hoy no pudiste con', realce: 'Día 2.' });
+});
+
+test('antes de empezar se dice la carga que pide el plan, sin contar el calentamiento', () => {
+  const serie = (value: number | null, setKind = 'WORKING', unit = 'kg') => ({ setKind, target: { suggestedLoad: value === null ? null : { value, unit } } });
+  expect(cargaQuePideElPlan({ sets: [serie(30, 'WARM_UP'), serie(60), serie(60)] })).toBe('60 kg');
+  expect(cargaQuePideElPlan({ sets: [serie(60), serie(62.5)] })).toBe('60 a 62,5 kg');
+  expect(cargaQuePideElPlan({ sets: [serie(30, 'WARM_UP'), serie(null)] })).toBeNull();
+  expect(cargaQuePideElPlan({ sets: [serie(60), serie(130, 'WORKING', 'lb')] })).toBeNull();
 });
