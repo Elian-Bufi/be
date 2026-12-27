@@ -35,7 +35,8 @@ export interface FuenteDeFotos {
   readonly pedir: (ids: readonly string[]) => Promise<{ readonly ok: true; readonly datos: FotosDePerfilResponse } | { readonly ok: false }>;
 }
 
-export type EstadoDeLaFoto = { readonly tipo: 'sin-foto' } | { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly dataUrl: string; readonly mediaId: string };
+/** `fallo`: no se sabe si tiene, porque no se pudo leer. Un retrato muestra igual las iniciales. */
+export type EstadoDeLaFoto = { readonly tipo: 'sin-foto'; readonly fallo?: true } | { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly dataUrl: string; readonly mediaId: string };
 
 const POR_LECTURA = 100;
 const ESPERA_PARA_JUNTAR_MS = 20;
@@ -44,9 +45,11 @@ const SI_FALLA_VALE_MS = 30_000;
 const MARGEN_DE_LA_RUTA_MS = 60_000;
 const IMAGENES_COMO_MAXIMO = 200;
 
-const porIdentidad = new Map<string, { readonly foto: FotoDePerfil | null; readonly hasta: number }>();
+const porIdentidad = new Map<string, { readonly foto: FotoDePerfil | null; readonly hasta: number; readonly fallo: boolean }>();
 const imagenes = new Map<string, string>();
 const bajando = new Map<string, Promise<void>>();
+/** Las que están y no se pudieron bajar. */
+const sinBajar = new Set<string>();
 const pendientes = new Map<string, { readonly fuente: FuenteDeFotos; readonly ids: Set<string>; temporizador: ReturnType<typeof setTimeout> | null }>();
 const pidiendo = new Set<string>();
 const oyentes = new Set<() => void>();
@@ -103,7 +106,7 @@ async function leerLote(fuente: FuenteDeFotos, ids: readonly string[]) {
   for (const id of ids) {
     const foto = vinieron.get(id) ?? null;
     const hasta = foto ? venceLaRuta(foto.expiresAt, ahora) - MARGEN_DE_LA_RUTA_MS : ahora + (r.ok ? SIN_FOTO_VALE_MS : SI_FALLA_VALE_MS);
-    porIdentidad.set(claveDe(fuente, id), { foto, hasta });
+    porIdentidad.set(claveDe(fuente, id), { foto, hasta, fallo: !r.ok });
     pidiendo.delete(claveDe(fuente, id));
   }
   avisar();
@@ -124,13 +127,16 @@ function bajarImagen(foto: FotoDePerfil, tamano: TamanoDeLaFoto) {
   const clave = `${foto.mediaId}|${tamano}`;
   if (imagenes.has(clave) || bajando.has(clave)) return;
   const deEsta = generacion;
+  sinBajar.delete(clave);
   const pedido = fetch(api.urlDe(tamano === 'medium' ? foto.medium : foto.thumbnail), { credentials: 'omit', cache: 'no-store' })
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`status ${r.status}`))))
     .then(leerComoDataUrl)
     .then((dataUrl) => {
       if (deEsta === generacion) recordarImagen(clave, dataUrl);
     })
-    .catch(() => undefined)
+    .catch(() => {
+      if (deEsta === generacion) sinBajar.add(clave);
+    })
     .finally(() => {
       if (deEsta !== generacion) return;
       bajando.delete(clave);
@@ -149,6 +155,7 @@ export function olvidarFotoDePerfil(identidadId: string) {
     if (!clave.endsWith(sufijo)) continue;
     porIdentidad.delete(clave);
     if (entrada.foto) for (const tamano of ['thumbnail', 'medium'] as const) imagenes.delete(`${entrada.foto.mediaId}|${tamano}`);
+    if (entrada.foto) for (const tamano of ['thumbnail', 'medium'] as const) sinBajar.delete(`${entrada.foto.mediaId}|${tamano}`);
   }
   avisar();
 }
@@ -161,6 +168,7 @@ export function olvidarTodasLasFotos() {
   pidiendo.clear();
   porIdentidad.clear();
   imagenes.clear();
+  sinBajar.clear();
   bajando.clear();
   avisar();
 }
@@ -213,6 +221,7 @@ export function useFotoDePerfil(identidadId: string | null | undefined, tamano: 
 
   if (!fuente || !identidadId) return { tipo: 'sin-foto' };
   if (dataUrl && foto) return { tipo: 'lista', dataUrl, mediaId: foto.mediaId };
-  if (entrada && !foto) return { tipo: 'sin-foto' };
+  if (entrada && !foto) return entrada.fallo ? { tipo: 'sin-foto', fallo: true } : { tipo: 'sin-foto' };
+  if (foto && sinBajar.has(`${foto.mediaId}|${tamano}`)) return { tipo: 'sin-foto', fallo: true };
   return { tipo: 'cargando' };
 }

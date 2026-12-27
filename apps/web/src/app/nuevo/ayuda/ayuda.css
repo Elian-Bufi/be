@@ -1,0 +1,137 @@
+/*
+ * Ayuda: el buscador, las preguntas por grupo en dos columnas y, al pie, a quién pedirle lo que falta. Las mismas reglas que
+ * `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+.be-ayuda {
+  max-width: 76rem;
+}
+
+.be-ayuda__buscar {
+  max-width: 34rem;
+  margin-top: 1rem;
+}
+
+/* En columnas de texto: abrir una pregunta empuja lo de abajo en la suya, y no deja huecos en la otra. */
+.be-ayuda__grupos {
+  margin-top: 1.5rem;
+  columns: 2;
+  column-gap: clamp(2rem, 5vw, 4.5rem);
+}
+
+.be-ayuda__grupo {
+  margin-bottom: 1.75rem;
+  break-inside: avoid;
+}
+
+.be-ayuda__grupo > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0 0 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-ayuda__pregunta {
+  border-top: 1px solid var(--borde);
+}
+
+.be .be-ayuda__pregunta > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.375rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* La flecha propia va a la derecha; ni la del navegador ni la de la versión anterior. */
+.be .be-ayuda__pregunta > summary::-webkit-details-marker,
+.be .be-ayuda__pregunta > summary::before {
+  display: none;
+}
+
+.be .be-ayuda__pregunta > summary:hover {
+  color: var(--enlace);
+}
+
+.be-ayuda__pregunta > summary > .icono {
+  flex: none;
+  color: var(--tenue);
+  transition: transform var(--be-rapido) var(--be-curva);
+}
+
+.be .be-ayuda__pregunta[open] > summary {
+  font-weight: 500;
+}
+
+.be-ayuda__pregunta[open] > summary > .icono {
+  transform: rotate(180deg);
+}
+
+.be-ayuda__pregunta > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  max-width: 34rem;
+  padding-bottom: 1rem;
+}
+
+.be-ayuda__pregunta p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
+  text-wrap: pretty;
+}
+
+.be-ayuda__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1.75rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--be-radio);
+  background: var(--be-hueco);
+}
+
+.be-ayuda__pie > :first-child {
+  flex: 1 1 18rem;
+}
+
+.be-ayuda__pie h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-ayuda__pie p {
+  margin: 0;
+}
+
+.be-ayuda__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+@media (max-width: 60em) {
+  .be-ayuda__grupos {
+    columns: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .be-ayuda__pregunta > summary > .icono {
+    transition: none;
+  }
+}

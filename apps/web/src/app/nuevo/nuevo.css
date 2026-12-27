@@ -2790,6 +2790,11 @@ html:has(> body .be) {
   gap: 1.125rem;
 }
 
+/* El aire entre renglones lo pone el formulario; sin peso, para que cada bloque pueda decir otra cosa. */
+:where(.be-formulario > p) {
+  margin: 0;
+}
+
 .be-campo {
   display: grid;
   gap: 0.375rem;

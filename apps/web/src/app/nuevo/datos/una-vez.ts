@@ -45,3 +45,30 @@ export async function insistirSi<R>(
   await esperar(PARA_INSISTIR);
   return mandar();
 }
+
+/**
+ * Una clave por cada cosa que se manda, mientras no se sepa si llegó. Después de un corte, un «no se pudo» del servicio o un límite de
+ * intentos no aclaran nada: lo primero puede haber quedado, y mandarlo con otra clave dejaría dos. La clave se suelta recién con una
+ * respuesta que habla de lo que se mandó.
+ */
+export function enviosSinRepetir<R>(nuevaClave: () => string, que: { readonly esIncierto: (r: R) => boolean; readonly noAclara: (r: R) => boolean }, esperar?: (ms: number) => Promise<unknown>) {
+  const enDuda = new Map<string, string>();
+  return {
+    mandar: async <T extends R>(cual: string, pedir: (clave: string) => Promise<T>): Promise<{ readonly r: T; readonly enDuda: boolean }> => {
+      const clave = enDuda.get(cual) ?? nuevaClave();
+      let huboCorte = enDuda.has(cual);
+      const esCorte = (x: T): boolean => {
+        const corte = que.esIncierto(x);
+        huboCorte ||= corte;
+        return corte;
+      };
+      const r = await insistirSi(() => pedir(clave), esCorte, esperar);
+      const sigue = esCorte(r) || (huboCorte && que.noAclara(r));
+      if (sigue) enDuda.set(cual, clave);
+      else enDuda.delete(cual);
+      return { r, enDuda: sigue };
+    },
+    hayDuda: (cual: string): boolean => enDuda.has(cual),
+    olvidar: (): void => enDuda.clear(),
+  };
+}
