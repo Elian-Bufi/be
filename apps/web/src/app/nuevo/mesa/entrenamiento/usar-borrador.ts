@@ -211,7 +211,8 @@ export function useBorrador(deposito: Deposito, { sesionPerdida, lugar, mirar, p
         const r = await deposito.guardar(sobre, lo);
         if (perdida(r)) return false;
         if (r.ok) return quedo(r.datos, lo, edicionesAlEnviar);
-        if (r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND') {
+        // Descartado, o activado en otra pestaña: reintentar no lo guardaría nunca.
+        if (r.tipo === 'API' && (r.codigo === 'RESOURCE_NOT_FOUND' || r.codigo === 'PLAN_NOT_EDITABLE')) {
           setYaNoEsta(true);
           informar.current('OTRO');
           return false;
