@@ -1,6 +1,7 @@
 /** La ventana, para las piezas que cambian de lugar en una computadora. Las reglas están en `compu.ts`. */
 import { useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
+import type { MomentoDeLaApp } from '../momento-de-la-app';
 import { aireAlCostado, entranTresColumnas, esCompu, type FormaDeLaPantalla } from './compu';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
 
@@ -14,13 +15,23 @@ export function useColumnas(): 1 | 2 | 3 {
 
 /**
  * Si los destinos están al costado. Durante la sesión de entrenamiento no: como en el teléfono, su lugar es del entrenamiento
- * y se sale con la flecha de arriba.
+ * y se sale con la flecha de arriba. Antes de entrar tampoco: todavía no hay adónde ir.
  */
 export function useConCostado(): boolean {
   const compu = useEsCompu();
   const sesion = useMarcoDeLaSesion();
-  return compu && !sesion?.datos.pie;
+  const momento = useSyncExternalStore(suscribir, leerElMomento, leerElMomento);
+  return compu && momento === 'app' && !sesion?.datos.pie;
 }
+
+/** En qué momento está la app. Lo dice el contenido (`ancho.tsx`), y lo usan las mismas piezas que la forma. */
+let momentoVigente: MomentoDeLaApp = 'app';
+export function publicarElMomento(momento: MomentoDeLaApp): void {
+  if (momento === momentoVigente) return;
+  momentoVigente = momento;
+  for (const o of [...oyentes]) o();
+}
+const leerElMomento = (): MomentoDeLaApp => momentoVigente;
 
 /** La forma de la pantalla que está a la vista. La dice el contenido (`ancho.tsx`); la usan la cabecera y el pie, que van aparte. */
 let vigente: FormaDeLaPantalla = 'una';

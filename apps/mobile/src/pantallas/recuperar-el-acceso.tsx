@@ -10,7 +10,7 @@
 import { COPY, COPY_RECUPERACION, MENSAJE_DE_CAMPO, normalizarCodigoDeRecuperacionDeAcceso, problemaDeCredencialLocal, type EntregaDelCodigo } from '@be/domain';
 import { useState } from 'react';
 import { api } from '../api';
-import { Aviso, Boton, Campo, Parrafo, Titulo } from '../ui';
+import { usePiezasDelAcceso } from '../piezas-del-acceso';
 import type { AlIniciar } from './acceso-con-google';
 import { CanalDeContacto } from './ayuda-y-contacto';
 
@@ -18,6 +18,7 @@ const R = COPY_RECUPERACION;
 type Paso = { readonly tipo: 'pedir' } | { readonly tipo: 'completar'; readonly recoveryId: string; readonly entrega: EntregaDelCodigo } | { readonly tipo: 'listo' };
 
 export function PantallaDeRecuperarElAcceso({ irALogin, alIniciar, subir }: { irALogin: () => void; alIniciar: AlIniciar; subir: () => void }) {
+  const { Aviso, Boton, Campo, Parrafo, Titulo } = usePiezasDelAcceso();
   const [paso, setPaso] = useState<Paso>({ tipo: 'pedir' });
   const [correo, setCorreo] = useState('');
   const [codigo, setCodigo] = useState('');

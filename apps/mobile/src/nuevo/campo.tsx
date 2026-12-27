@@ -10,6 +10,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { estadoParaElLector } from '../para-el-lector';
+import { BotonRedondo } from './boton';
 import { CLASES } from './texto';
 import { COLOR, ESPACIO, estilosPorTema, RADIO, TOQUE } from './tema';
 import { Texto } from './texto';
@@ -24,6 +25,7 @@ export function Campo({
   style,
   accessibilityLabel,
   accessibilityHint,
+  secureTextEntry = false,
   ...resto
 }: {
   readonly etiqueta: string;
@@ -35,6 +37,8 @@ export function Campo({
   readonly marcado?: boolean;
 } & TextInputProps) {
   const [enFoco, setEnFoco] = useState(false);
+  // Una contraseña empieza oculta y se puede mirar antes de mandarla.
+  const [aLaVista, setALaVista] = useState(false);
   return (
     <View style={estilos.campo}>
       {conEtiqueta ? (
@@ -42,8 +46,10 @@ export function Campo({
           {etiqueta}
         </Texto>
       ) : null}
+      <View>
       <TextInput
         {...resto}
+        secureTextEntry={secureTextEntry && !aLaVista}
         multiline={multiline}
         accessibilityLabel={accessibilityLabel ?? etiqueta}
         accessibilityHint={accessibilityHint ?? ayuda ?? undefined}
@@ -58,8 +64,10 @@ export function Campo({
         placeholderTextColor={COLOR.tenue}
         selectionColor={COLOR.accion}
         underlineColorAndroid="transparent"
-        style={[CLASES.lectura, estilos.entrada, multiline ? estilos.variosRenglones : null, enFoco && estilos.enFoco, error || marcado ? estilos.conError : null, style]}
+        style={[CLASES.lectura, estilos.entrada, multiline ? estilos.variosRenglones : null, enFoco && estilos.enFoco, error || marcado ? estilos.conError : null, secureTextEntry && estilos.conOjo, style]}
       />
+      {secureTextEntry ? <BotonRedondo icono={aLaVista ? 'oculto' : 'ver'} etiqueta={aLaVista ? 'Ocultar la contraseña' : 'Mostrar la contraseña'} borde={false} alTocar={() => setALaVista((v) => !v)} style={estilos.ojo} /> : null}
+      </View>
       {error ? (
         <Texto clase="nota" color="error" accessibilityRole="alert">
           {error}
@@ -152,6 +160,8 @@ const estilos = estilosPorTema((C) => ({
   numero: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignSelf: 'stretch', paddingLeft: ESPACIO.normal, paddingVertical: 8, color: C.tinta, outlineStyle: 'solid', outlineWidth: 0 },
   enFoco: { borderColor: C.accion },
   conError: { borderColor: C.error },
+  conOjo: { paddingRight: TOQUE + ESPACIO.medio },
+  ojo: { position: 'absolute', right: 4, top: 4 },
   ajuste: { minHeight: Math.max(TOQUE, 56), flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico },
   textos: { flex: 1, gap: 2 },
   // Prendido se ve por el lugar de la perilla y por el relleno, no solo por el color.

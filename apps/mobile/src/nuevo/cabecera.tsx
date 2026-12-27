@@ -94,7 +94,7 @@ export function CabeceraNueva({
           <Pressable accessibilityRole="button" accessibilityLabel={textoDeVolverA(volverA)} onPress={volver} hitSlop={4} style={({ pressed }) => [estilos.volver, pressed && estilos.apretado]}>
             <Icono nombre="izquierda" tamano={24} />
           </Pressable>
-        ) : conLogo && !conCostado ? (
+        ) : conLogo && conSesion && !conCostado ? (
           <View style={estilos.logo} accessible accessibilityLabel="BE">
             <Image source={ISOTIPO} style={estilos.isotipo} accessible={false} />
           </View>

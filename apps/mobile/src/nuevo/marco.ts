@@ -47,6 +47,9 @@ import { PantallaDeQuienVeQueNueva } from './perfil/quien-ve-que';
 import { PantallaDeVinculosNueva } from './perfil/vinculos';
 import { AnfitrionDePreguntasNuevo } from './preguntas';
 import { PantallaDeRevisionesNueva } from './revisiones/lista';
+import { BienvenidaNueva } from './acceso/bienvenida';
+import { EsperaNueva } from './acceso/espera';
+import { PresentacionNueva } from './acceso/presentacion';
 import { PantallaDeRevisionNueva } from './revisiones/una';
 import { PantallaDeSesionNueva } from './sesion/pantalla';
 import { SesionRegistradaNueva } from './sesion/registrada';
@@ -104,6 +107,9 @@ export const MARCO_NUEVO = {
   PantallaDeCorreccion: CorreccionNueva,
   PantallaDeRegistroRapido: YaLaHiceNueva,
   PantallaDeMiRegistroDiario: PantallaDeUltimosDiasNueva,
+  PantallaDeBienvenida: BienvenidaNueva,
+  PantallaDeRecuperacion: EsperaNueva,
+  PantallaDePresentacion: PresentacionNueva,
 } as const;
 
 /**

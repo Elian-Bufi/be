@@ -99,6 +99,7 @@ import {
   type Compuerta,
   type MomentoDeLaPregunta,
 } from './src/nombre-obligatorio';
+import { momentoDeLaApp, type MomentoDeLaApp } from './src/momento-de-la-app';
 import { paraResponder } from './src/perfil';
 import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, sinBarraInferior, traePedido, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
 import type { AlIniciar } from './src/pantallas/acceso-con-google';
@@ -144,7 +145,7 @@ import { cabeceraCubierta, FUNDIDO_DE_LA_CABECERA } from './src/receta-de-vidrio
 import { ProveedorDeVidrio } from './src/vidrio';
 import { crearRegistroDelTitulo, duracionDelTitulo, tituloEnLaCabecera } from './src/titulo-de-la-cabecera';
 import { ContextoDelTitulo } from './src/titulo-en-la-cabecera';
-import { AVISO_DE_SESION_NO_VALIDA, crearGuardaDeSesion, crearVigiaDeDemora, recuperarSesion, type CausaDeLaFalla, type CredencialGuardada, type Recuperacion, type TemporizadorDeDemora } from './src/sesion-persistente';
+import { AVISO_DE_SESION_NO_VALIDA, causaDeLaFalla, crearGuardaDeSesion, crearVigiaDeDemora, recuperarSesion, type CausaDeLaFalla, type CredencialGuardada, type Recuperacion, type TemporizadorDeDemora } from './src/sesion-persistente';
 import { BARRA_DEL_SISTEMA, COLOR } from './src/tema';
 import { Icono, type NombreDeIcono } from './src/icono';
 import { Aviso, Boton, Parrafo, estilosPorTema } from './src/ui';
@@ -171,7 +172,7 @@ const AVISOS: Record<Salida, string> = {
 const guarda = crearGuardaDeSesion(almacenSeguro);
 
 /** Mientras no se sabe si la credencial guardada sirve, no se muestra nada de la cuenta. */
-type EstadoDeRecuperacion = { readonly tipo: 'verificando' } | { readonly tipo: 'sin-verificar'; readonly credencial: CredencialGuardada; readonly causa: CausaDeLaFalla };
+type EstadoDeRecuperacion = { readonly tipo: 'verificando' } | { readonly tipo: 'sin-verificar'; /** `null` en la app web: la sesión la guarda una cookie que la app no ve. */ readonly credencial: CredencialGuardada | null; readonly causa: CausaDeLaFalla };
 
 /** El temporizador del umbral de demora de la recuperación (5 s): el de la plataforma. */
 const TEMPORIZADOR_DE_DEMORA: TemporizadorDeDemora = {
@@ -218,8 +219,43 @@ const version = Constants.expoConfig?.version ?? 'no declarada';
 const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
 
 /** El ancho del contenido. La de siempre usa el de la ventana; la nueva lo acomoda en una computadora (`src/nuevo/ancho.tsx`). */
-function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readonly children: ReactNode }) {
+function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readonly momento: MomentoDeLaApp; readonly children: ReactNode }) {
   return <>{children}</>;
+}
+
+/** La bienvenida de siempre. `identidad` la dibuja la nueva; esta escribe la suya, igual. */
+function PantallaDeBienvenida({ aviso, crearCuenta, iniciarSesion }: { readonly aviso?: string; readonly crearCuenta: () => void; readonly iniciarSesion: () => void; readonly identidad: string }) {
+  return (
+    <View>
+      <Image source={ISOTIPO} style={estilos.isotipoGrande} accessible={false} />
+      <Text style={estilos.lema}>BE · Better Everyday</Text>
+      {/* PG-13: lo que BE es para la persona, en sus palabras (antes, «Plataforma integrada de inteligencia en salud»). */}
+      <Text style={estilos.tituloBienvenida} accessibilityRole="header">
+        {TEXTOS_DE_LA_PRESENTACION.bienvenida}
+      </Text>
+      {/* Las tres áreas, con los íconos de la barra: lo que hay adentro, antes de entrar. */}
+      <View style={estilos.areasDeBienvenida} accessible accessibilityLabel={AREAS_DE_LA_BIENVENIDA.map((a) => a.texto).join(', ')}>
+        {AREAS_DE_LA_BIENVENIDA.map((a) => (
+          <View key={a.icono} style={estilos.areaDeBienvenida}>
+            <Icono nombre={a.icono} tamano={24} tono="acento" />
+            <Text style={estilos.textoDeArea}>{a.texto}</Text>
+          </View>
+        ))}
+      </View>
+      {aviso ? <Aviso tipo="info" titulo={aviso} /> : null}
+      <Boton texto="Crear cuenta" onPress={crearCuenta} />
+      <Boton texto="Iniciar sesión" tipo="secundario" onPress={iniciarSesion} />
+      {/* UF-08: el aviso de prueba, solo en las builds que lo muestran; la identidad del build sigue siempre. */}
+      {AVISOS_DE_PRUEBA_VISIBLES ? (
+        <Parrafo tenue icono="info">
+          {AVISOS_DE_PRUEBA.general}
+        </Parrafo>
+      ) : null}
+      <Text style={estilos.identidad}>
+        app {version} · {extra.appEnv ?? 'ambiente no declarado'} · commit {commit}
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -227,7 +263,7 @@ function AnchoDeLaPantalla({ children }: { readonly ruta: Ruta['nombre']; readon
  * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
  * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
  */
-const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario };
+const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion };
 
 /**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
@@ -561,6 +597,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
    * JavaScript nunca ve: si la API la acepta, se entra como recién iniciada; si no, sigue el camino de siempre (Bienvenida).
    */
   const entrarRef = useRef<AlIniciar | null>(null);
+  const [reintentos, setReintentos] = useState(0);
   useEffect(() => {
     if (alMontar.estado !== 'ninguna') return;
     if (Platform.OS !== 'web') {
@@ -568,8 +605,17 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
       return;
     }
     let vigente = true;
+    vigiaDeDemora.reiniciar();
     void api.reanudarSesion().then((r) => {
       if (!vigente) return;
+      vigiaDeDemora.parar();
+      setTardando(false);
+      // Sin respuesta, o con el servicio caído, no se sabe si la sesión sigue: se dice eso y se puede reintentar. Mandar a
+      // Iniciar sesión haría creer que se cerró.
+      if (!r.ok) {
+        const causa = causaDeLaFalla(r);
+        if (causa !== 'otra') return setRecuperacion({ tipo: 'sin-verificar', credencial: null, causa });
+      }
       if (!r.ok || !entrarRef.current) return void recuperar();
       setRecuperacion(null);
       entrarRef.current(r.datos.data.session.accessToken, r.datos.data.session.expiresAt, r.datos.data.actor.identityId, r.fechaDelServidor ?? null, null);
@@ -577,7 +623,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
     return () => {
       vigente = false;
     };
-  }, [alMontar, recuperar]);
+  }, [alMontar, recuperar, vigiaDeDemora, reintentos]);
 
   /** DL-133: cuántas novedades hay sin leer, para la campana. Una lectura liviana: una novedad y el conteo. */
   const actualizarSinLeer = useCallback(async () => {
@@ -822,18 +868,22 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
   // DL-166 (PV-11): durante la sesión en vivo, la fila de acciones y la barra van fijas, apiladas y opacas; nada flota.
   const filaDeLaSesion = useFilaFija();
   const enLaSesion = conBarra && filaDeLaSesion !== null;
-  // La versión nueva cambia las piezas del marco, no su armado: con ella a la vista y la sesión abierta, el fondo, la
-  // cabecera, la barra y el lugar del contenido son los de `src/nuevo/`. Entrar, crear la cuenta, «Antes de seguir» y la
-  // presentación siguen con el marco de siempre hasta tener su pantalla nueva.
-  const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' && conSesion ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
-  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario } = marco;
+  // La versión nueva cambia las piezas del marco, no su armado: con ella a la vista, el fondo, la cabecera, la barra y el
+  // lugar del contenido son los de `src/nuevo/`, también antes de entrar.
+  const marco: typeof MARCO_DE_SIEMPRE = versionALaVista === 'nueva' ? MARCO_NUEVO : MARCO_DE_SIEMPRE;
+  const momento = momentoDeLaApp({
+    conSesion,
+    recuperando: recuperacion !== null,
+    preguntando: (enAntesDeSeguir && compuerta.tipo === 'preguntando') || (enLaPresentacion && presentacion !== 'pendiente'),
+  });
+  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.
   const ventana = useWindowDimensions();
   const filasDeLaBarra = disposicionDeLaBarra({ anchoDePantalla: ventana.width, escalaDeLetra: ventana.fontScale, zonas: ZONAS.map((z) => z.zona) }).filas.length;
   const lugar = lugarDelContenido({ conBarra, fija: enLaSesion, altoDeLaBarra, altoDeLaFila, insetAbajo: insets.bottom, filas: filasDeLaBarra, escalaDeLetra: ventana.fontScale });
-  const faseDeLaRecuperacion: FaseDeLaRecuperacion | null = !recuperacion ? null : recuperacion.tipo === 'sin-verificar' ? { tipo: 'sin-verificar', causa: recuperacion.causa } : tardando ? { tipo: 'tardando' } : { tipo: 'comprobando' };
+  const faseDeLaRecuperacion: FaseDeLaRecuperacion | null = !recuperacion ? null : recuperacion.tipo === 'sin-verificar' ? { tipo: 'sin-verificar', causa: recuperacion.causa, sinSaber: recuperacion.credencial === null } : tardando ? { tipo: 'tardando' } : { tipo: 'comprobando' };
 
   /**
    * La sesión nueva, de Iniciar sesión o de Google (DL-138: entrar, vincular o crear la cuenta desde Iniciar sesión o desde
@@ -902,47 +952,23 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
         <LoQueSePierdeAlRecargar />
         <ContextoDelTitulo.Provider value={tituloCompartido}>
         <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
-        <AnchoDeLaPantalla ruta={ruta.nombre}>
+        <AnchoDeLaPantalla ruta={ruta.nombre} momento={momento}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}
 
           {recuperacion && faseDeLaRecuperacion ? (
             <PantallaDeRecuperacion
               fase={faseDeLaRecuperacion}
-              reintentar={() => void recuperar(recuperacion.tipo === 'sin-verificar' ? recuperacion.credencial : undefined)}
+              reintentar={() => {
+                if (recuperacion.tipo !== 'sin-verificar' || recuperacion.credencial) return void recuperar(recuperacion.tipo === 'sin-verificar' ? (recuperacion.credencial ?? undefined) : undefined);
+                setRecuperacion({ tipo: 'verificando' });
+                setReintentos((n) => n + 1);
+              }}
               iniciarDeNuevo={iniciarDeNuevo}
             />
           ) : null}
 
           {!recuperacion && ruta.nombre === 'bienvenida' ? (
-            <View>
-              <Image source={ISOTIPO} style={estilos.isotipoGrande} accessible={false} />
-              <Text style={estilos.lema}>BE · Better Everyday</Text>
-              {/* PG-13: lo que BE es para la persona, en sus palabras (antes, «Plataforma integrada de inteligencia en salud»). */}
-              <Text style={estilos.tituloBienvenida} accessibilityRole="header">
-                {TEXTOS_DE_LA_PRESENTACION.bienvenida}
-              </Text>
-              {/* Las tres áreas, con los íconos de la barra: lo que hay adentro, antes de entrar. */}
-              <View style={estilos.areasDeBienvenida} accessible accessibilityLabel={AREAS_DE_LA_BIENVENIDA.map((a) => a.texto).join(', ')}>
-                {AREAS_DE_LA_BIENVENIDA.map((a) => (
-                  <View key={a.icono} style={estilos.areaDeBienvenida}>
-                    <Icono nombre={a.icono} tamano={24} tono="acento" />
-                    <Text style={estilos.textoDeArea}>{a.texto}</Text>
-                  </View>
-                ))}
-              </View>
-              {ruta.aviso ? <Aviso tipo="info" titulo={ruta.aviso} /> : null}
-              <Boton texto="Crear cuenta" onPress={() => ir({ nombre: 'registro' })} />
-              <Boton texto="Iniciar sesión" tipo="secundario" onPress={() => ir({ nombre: 'login' })} />
-              {/* UF-08: el aviso de prueba, solo en las builds que lo muestran; la identidad del build sigue siempre. */}
-              {AVISOS_DE_PRUEBA_VISIBLES ? (
-                <Parrafo tenue icono="info">
-                  {AVISOS_DE_PRUEBA.general}
-                </Parrafo>
-              ) : null}
-              <Text style={estilos.identidad}>
-                app {version} · {extra.appEnv ?? 'ambiente no declarado'} · commit {commit}
-              </Text>
-            </View>
+            <PantallaDeBienvenida aviso={ruta.aviso} crearCuenta={() => ir({ nombre: 'registro' })} iniciarSesion={() => ir({ nombre: 'login' })} identidad={`app ${version} · ${extra.appEnv ?? 'ambiente no declarado'} · commit ${commit}`} />
           ) : null}
 
           {ruta.nombre === 'registro' ? <PantallaDeRegistro irALogin={() => ir({ nombre: 'login' })} mostrarAviso={subir} alIniciar={entrar} /> : null}

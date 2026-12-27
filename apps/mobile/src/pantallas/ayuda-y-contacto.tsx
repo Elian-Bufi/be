@@ -14,6 +14,7 @@ import { api } from '../api';
 import type { Ir } from '../navegacion';
 import { ultimoProblema } from '../red-de-errores';
 import { horaDelProblema, textoParaCopiar, TEXTOS_DE_LA_RED, type UltimoProblema } from '../ultimo-problema';
+import { usePiezasDelAcceso } from '../piezas-del-acceso';
 import { Boton, estilosPorTema, Parrafo, Seccion, Titulo } from '../ui';
 
 type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'sin-respuesta' } | { readonly tipo: 'listo'; readonly canal: CanalDeContactoResponse['data'] };
@@ -21,6 +22,8 @@ const A = COPY_AYUDA;
 type TextosDeLaVia = { readonly titulo: string; readonly queEs: string; readonly escribir: string; readonly asunto: string };
 
 export function CanalDeContacto({ soloSoporte = false }: { soloSoporte?: boolean }) {
+  // También se ve en Recuperar el acceso, que se dibuja con las piezas de la versión a la vista.
+  const { Boton, Parrafo } = usePiezasDelAcceso();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const leer = useCallback(async () => {
     setEstado({ tipo: 'cargando' });
@@ -59,6 +62,7 @@ export function CanalDeContacto({ soloSoporte = false }: { soloSoporte?: boolean
 
 /** Cada vía va en su sección: con el vidrio de la etapa B (DL-170), lo que se toca va sobre una superficie, no suelto sobre el fondo. */
 function ViaDeContacto({ titulo, queEs, direccion, escribir, asunto }: { titulo: string; queEs: string; direccion: string; escribir: string; asunto: string }) {
+  const { Boton, Parrafo, Seccion } = usePiezasDelAcceso();
   return (
     <Seccion titulo={titulo}>
       <Parrafo>{queEs}</Parrafo>

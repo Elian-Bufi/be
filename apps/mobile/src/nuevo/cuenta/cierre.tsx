@@ -29,7 +29,7 @@ import { escribioCerrar, loQuePasaAlCerrar, PALABRA_PARA_CERRAR } from './cuenta
 
 type Paso = 'quieto' | 'enviando' | 'incierto' | 'volver-a-entrar' | { readonly error: string };
 
-export function Cierre({ token, identidadId, salir, ir, sesionPerdida }: { readonly token: string; readonly identidadId: string; readonly salir: (m: Salida) => void; readonly ir: Ir; readonly sesionPerdida: AlPerderLaSesion }) {
+export function Cierre({ token, identidadId, salir, ir, sesionPerdida }: { readonly token: string; readonly identidadId: string; readonly salir: (m: Salida) => void; /** Sin él (antes de entrar), no ofrece ir a Tus datos: todavía no se puede. */ readonly ir?: Ir; readonly sesionPerdida: AlPerderLaSesion }) {
   const [paso, setPaso] = useState<Paso>('quieto');
   const [palabra, setPalabra] = useState('');
   const clave = useRef<string | null>(null);
@@ -76,10 +76,12 @@ export function Cierre({ token, identidadId, salir, ir, sesionPerdida }: { reado
           </View>
         ))}
       </View>
+      {ir ? (
       <View style={estilos.dos}>
         <Boton texto="Descargar mis datos" icono="descargar" alto="chico" alTocar={() => ir({ nombre: 'tus-datos' })} style={estilos.parejo} />
         <Boton texto="Pedir que se borren" icono="solicitar" alto="chico" alTocar={() => ir({ nombre: 'tus-datos' })} style={estilos.parejo} />
       </View>
+      ) : null}
 
       <Seccion titulo="El texto que aceptás al cerrarla">
         <View style={estilos.legal}>
