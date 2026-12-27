@@ -176,6 +176,12 @@ describe('General: lo que comió', () => {
     const r = resumenDe(lo, { desde: '2026-12-14', hasta: HOY }, HOY);
     assert.deepEqual(r, { media: 1920, enteros: 5, conRegistro: 5, dias: 11 });
   });
+  it('antes del primer plan no se esperaba nada: esos días no se cuentan, salvo que haya anotado algo', () => {
+    const plan = { planVersionId: 'p1', from: '2026-12-15', to: null, activatedAt: '2026-12-15T12:00:00.000Z' };
+    const nuevo = juntarLoComido([proyeccion([punto('2026-12-10', 1800), punto('2026-12-16', 1900)], [], [plan])]);
+    assert.deepEqual([resumenDe(nuevo, { desde: '2026-06-01', hasta: HOY }, HOY)].map((x) => [x.conRegistro, x.dias]), [[2, 11]]);
+    assert.equal(resumenDe(nuevo, { desde: '2026-12-01', hasta: '2026-12-09' }, HOY).dias, 0);
+  });
   it('con menos de cuatro días no hay media, y se dice', () => {
     const pocas = juntarLoComido([proyeccion(LA_SEMANA.slice(0, 3).map((d) => punto(d, 1900)))]);
     assert.equal(semanasDe(pocas, 'kcal', { desde: '2026-12-14', hasta: '2026-12-20' }, HOY)[0].valor, null);

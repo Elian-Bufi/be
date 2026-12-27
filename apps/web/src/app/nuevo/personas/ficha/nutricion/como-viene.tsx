@@ -6,7 +6,7 @@
  * - **Los días posibles son del plan de hoy.** Lo registrado es de las fechas que se eligen, con el objetivo que regía cada día.
  */
 import { horaEnTexto, numero, type HorasDeUnaComida } from '@be/domain';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
 import { textoDelPorQue } from '../../../datos/usar-estante';
@@ -35,7 +35,12 @@ const PASO = 15;
 const CON_EL_PESO = ['nutricion', 'antropometria'] as const;
 const EL_PESO: Muestra = { area: 'antropometria', que: 'medida', medida: 'peso' };
 
-export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) {
+/** El día que se fue armando, uno por cada día del plan. Lo guarda la pestaña: ir a Registros y volver no lo borra. */
+export type LoArmado = Readonly<Record<string, Elegidas>>;
+type Armado = readonly [LoArmado, Dispatch<SetStateAction<LoArmado>>];
+const FALTA_LEER = ' Se está leyendo el resto.';
+
+export function ComoViene({ mira, plan, armado }: { mira: QueSeMiraAca; plan: ElPlan; armado: Armado }) {
   const { hoy, areas, tablero, zona } = useFicha();
   const { filtros, filtrar, abrir } = mira;
   const periodo = useMemo(() => elQueSeVe(filtros.periodo, hoy), [filtros.periodo, hoy]);
@@ -78,7 +83,7 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
         </div>
       ) : null}
       {plan.leido && !elDia ? <p className="be-nota">Su plan todavía no tiene comidas.</p> : null}
-      {elDia ? <LoQuePuedeDar dia={elDia} dias={diasDelPlan} alElegirDia={setCual} plan={plan} mira={mira} elegidas={seSabeQueEligio ? elegidas : null} /> : null}
+      {elDia ? <LoQuePuedeDar dia={elDia} dias={diasDelPlan} alElegirDia={setCual} plan={plan} mira={mira} armado={armado} elegidas={seSabeQueEligio ? elegidas : null} /> : null}
       <section className="be-nutri__registro" aria-labelledby="nutri-registro">
         <header className="be-nutri__cabeza">
           <h2 id="nutri-registro">Lo que registró</h2>
@@ -111,8 +116,7 @@ export function ComoViene({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
 
 // ─── Lo que puede dar un día ──────────────────────────────────────────────────────────────────
 
-function LoQuePuedeDar({ dia, dias, alElegirDia, plan, mira, elegidas: suyas }: { dia: DiaLeido; dias: readonly DiaLeido[]; alElegirDia: (clave: string) => void; plan: ElPlan; mira: QueSeMiraAca; /** `null`: no se sabe qué eligió. */ elegidas: readonly LoElegido[] | null }) {
-  const [tocadas, setTocadas] = useState<Readonly<Record<string, Elegidas>>>({});
+function LoQuePuedeDar({ dia, dias, alElegirDia, plan, mira, armado: [tocadas, setTocadas], elegidas: suyas }: { armado: Armado; dia: DiaLeido; dias: readonly DiaLeido[]; alElegirDia: (clave: string) => void; plan: ElPlan; mira: QueSeMiraAca; /** `null`: no se sabe qué eligió. */ elegidas: readonly LoElegido[] | null }) {
   const elegidas = tocadas[dia.clave] ?? {};
   const armar = (otras: Elegidas) => setTocadas((t) => ({ ...t, [dia.clave]: otras }));
   const { mira: que } = mira.filtros;
@@ -198,8 +202,9 @@ function LoQueMasElige({ elegidas, registrado, plan }: { elegidas: readonly LoEl
   const seVen = elegidas.slice(0, CUANTAS);
   const mas = Math.max(1, seVen[0]?.veces ?? 1);
   const falla = como.falla ? como : comoFue.falla ? comoFue : null;
+  const sigue = como.leyendo || comoFue.leyendo ? FALTA_LEER : '';
   return (
-    <Caja titulo="Lo que más elige" bajada={seVen.length === 0 ? null : falla ? 'Cuántas veces registró cada opción del plan, de lo que se pudo leer.' : 'Cuántas veces registró cada opción del plan en estas fechas.'}>
+    <Caja titulo="Lo que más elige" bajada={seVen.length === 0 ? null : `${falla ? 'Cuántas veces registró cada opción del plan, de lo que se pudo leer.' : sigue ? 'Cuántas veces registró cada opción del plan, hasta donde se leyó.' : 'Cuántas veces registró cada opción del plan en estas fechas.'}${sigue}`}>
       {falla?.falla ? <Falla texto={textoDelPorQue(falla.falla.motivo, 'qué eligió en cada comida')} reintentar={falla.reintentar} /> : null}
       {seVen.length > 0 ? (
         <ol className="be-nutri__elige">
@@ -237,7 +242,7 @@ function AQueHoraCome({ horas, registrado }: { horas: readonly HorasDeUnaComida[
   const alto = Math.min(18, 84 / Math.max(1, ...horas.flatMap((h) => h.puntos.map((p) => p.pila))));
   const marcas = Array.from({ length: Math.floor((a - de) / 180) + 1 }, (_, i) => de + i * 180);
   return (
-    <Caja titulo="A qué hora come" bajada={horas.length > 0 ? 'La hora del medio de cada comida. Cada punto es una vez: donde se apilan, come más seguido a esa hora.' : null}>
+    <Caja titulo="A qué hora come" bajada={horas.length > 0 ? `La hora del medio de cada comida. Cada punto es una vez: donde se apilan, come más seguido a esa hora.${registrado.como.leyendo ? FALTA_LEER : ''}` : null}>
       {registrado.como.falla ? <Falla texto={horas.length > 0 ? 'Falta una parte de estas fechas: no se pudo leer.' : textoDelPorQue(registrado.como.falla.motivo, 'a qué hora come')} reintentar={registrado.como.reintentar} /> : null}
       {horas.length > 0 ? (
         <div className="be-nutri__horas">

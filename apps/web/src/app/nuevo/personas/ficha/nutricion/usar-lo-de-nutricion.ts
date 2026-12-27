@@ -9,6 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo } from 'react';
 import { useFotosDeLasRecetasDelPlan, type RecetaDelPlanActivo } from '../../../../pro/advisees/nutrition/fotos-del-plan-activo';
 import { useObjetivoDeComidas, usePlanDeComidasDeHoy } from '../../../datos/comidas';
+import { useLosPlanesDeComidas } from '../../../datos/revisiones';
 import { tramosDe, useElContraste, useSusComidas } from '../../../datos/seguimiento';
 import type { PorQueNo } from '../../../datos/usar-estante';
 import type { FotoDelPlato } from '../../../piezas/foto';
@@ -18,7 +19,7 @@ import type { Rango } from '../general/mirada';
 import { comoLlego, type ComoLlego } from '../general/usar-datos';
 import { useFicha } from '../usar-ficha';
 import { hrefDeMirando, leerMirando, type Mirando } from './mirando';
-import { losDias, type Contexto } from './registros';
+import { deTodosLosDias, losDias, planesConDiasSinSaber, type Contexto } from './registros';
 import type { PorDia } from './un-dia';
 
 const EN_LA_DIRECCION: EnLaDireccion<Mirando> = { parametro: 'dia', leer: leerMirando, href: hrefDeMirando };
@@ -87,17 +88,22 @@ export function useLoRegistrado({ desde, hasta }: Rango): LoRegistrado {
   const tramos = useMemo(() => tramosDe({ desde, hasta }, hoy), [desde, hasta, hoy]);
   const contraste = useElContraste(ficha, tramos, vuelta);
   const comidas = useSusComidas(ficha, tramos, vuelta);
+  const contextos = useMemo(() => contraste.tramos.map((t) => t.valor), [contraste.tramos]);
+  // De un plan de varios días, qué comidas van en todos. Si no se puede leer, esos días quedan sin contar, y se dice.
+  const { lectura: planes } = useLosPlanesDeComidas(ficha, useMemo(() => planesConDiasSinSaber(contextos), [contextos]));
+  const porPlan = useMemo(() => (planes.tipo === 'lista' ? new Map([...planes.valor].map(([id, plan]) => [id, deTodosLosDias(plan)])) : undefined), [planes]);
   const dias = useMemo(
     () =>
       losDias(
         contraste.tramos.map((t) => ({ contexto: t.valor, entradas: comidas.tramos.find((c) => c.tramo.desde === t.tramo.desde)?.valor.entradas ?? null })),
         { desde, hasta },
+        porPlan,
       ),
-    [contraste.tramos, comidas.tramos, desde, hasta],
+    [contraste.tramos, comidas.tramos, desde, hasta, porPlan],
   );
   return {
     dias,
-    contextos: useMemo(() => contraste.tramos.map((t) => t.valor), [contraste.tramos]),
+    contextos,
     como: comoLlego(contraste),
     conLoQueFue: comidas.tramos.length === tramos.length && comidas.tramos.every((t) => t.valor.completas),
     comoFue: comoLlego(comidas),

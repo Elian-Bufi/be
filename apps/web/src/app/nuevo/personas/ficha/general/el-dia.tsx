@@ -165,7 +165,7 @@ export function LoQueSumo({ dia, datos: { comido, comoComio } }: { dia: string; 
             <div key={m} data-tono={m}>
               <dt>{NOMBRE_DE_LA_MEDIDA[m]}</dt>
               <dd>
-                {suyo === null ? 'Sin dato' : `${valorDe(m, suyo)} g`}
+                {suyo !== null ? `${valorDe(m, suyo)} g` : comoComio[m].leyendo ? 'Leyendo…' : 'Sin dato'}
                 {suyo !== null && meta !== null ? <small> de {valorDe(m, meta)}</small> : null}
               </dd>
               {suyo !== null && meta ? <i aria-hidden="true" style={conVariables({ '--parte': Math.min(1, suyo / meta) })} /> : null}

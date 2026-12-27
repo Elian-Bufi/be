@@ -180,7 +180,8 @@ describe('las cuentas de lo que registró', () => {
   });
   it('cómo viene: el registro y lo que puede dar el plan, lo que haya de los dos', () => {
     const plan = { menos: '1.397', mas: '2.374' };
-    assert.equal(junto(r.fraseDeComoViene({ media: 1800.4, conRegistro: 65, dias: 86, enteros: 60 }, plan)), 'Registró 65 de 86 días, con una media de 1.800 kcal. Con las opciones de hoy, el plan puede dar entre 1.397 y 2.374.');
+    assert.equal(junto(r.fraseDeComoViene({ media: 1800.4, conRegistro: 65, dias: 86, enteros: 60 }, plan)), 'Registró 65 de 86 días, con una media de 1.800 kcal en los 60 con todas las cantidades. Con las opciones de hoy, el plan puede dar entre 1.397 y 2.374.');
+    assert.equal(junto(r.fraseDeComoViene({ media: 1800.4, conRegistro: 5, dias: 6, enteros: 5 }, null)), 'Registró 5 de 6 días, con una media de 1.800 kcal.');
     assert.equal(junto(r.fraseDeComoViene({ media: null, conRegistro: 0, dias: 86, enteros: 0 }, null)), 'No hay comidas registradas en estas fechas.');
     assert.equal(junto(r.fraseDeComoViene({ media: null, conRegistro: 0, dias: 0, enteros: 0 }, { menos: '1.800', mas: '1.800' })), 'Elija lo que elija, el plan de hoy da 1.800 kcal.');
   });
@@ -189,6 +190,24 @@ describe('las cuentas de lo que registró', () => {
     assert.equal(desayuno.comida, 'Desayuno');
     assert.deepEqual(desayuno.dias.map((d) => d.veces), [1, 0, 0, 0, 1, 0, 1]);
     assert.deepEqual(cena.dias[4], { veces: 1, opcion: 0, otraCosa: 1 });
+  });
+  it('de un plan de varios días, lo que va en todos le tocaba aunque no haya anotado nada', () => {
+    const tipo = (...comidas) => ({ meals: comidas.map((label) => ({ label })) });
+    const parejo = r.deTodosLosDias({ dayTypes: [tipo('Desayuno', 'Cena'), tipo('Desayuno', 'Cena')] });
+    const conUnaMas = r.deTodosLosDias({ dayTypes: [tipo('Desayuno', 'Cena'), tipo('Desayuno', 'Merienda', 'Cena')] });
+    assert.deepEqual(parejo, { comidas: ['Desayuno', 'Cena'], sonTodas: true });
+    assert.deepEqual(conUnaMas, { comidas: ['Desayuno', 'Cena'], sonTodas: false });
+    const vacio = (date, planId) => ({ date, planId, meals: [], outsidePrescription: [], dataState: 'NO_DATA' });
+    const contexto = { descriptiveContrast: { days: [vacio('2026-12-21', 'p1'), vacio('2026-12-22', 'p2'), vacio('2026-12-23', null)] } };
+    assert.deepEqual(r.planesConDiasSinSaber([contexto]), ['p1', 'p2']);
+    const fechas = { desde: '2026-12-01', hasta: HOY };
+    assert.ok(r.losDias([{ contexto, entradas: null }], fechas).every((d) => d.filas.length === 0), 'sin saberlo no se inventa');
+    const [sinPlan, conDuda, seguro] = r.losDias([{ contexto, entradas: null }], fechas, new Map([['p1', parejo], ['p2', conUnaMas]]));
+    assert.deepEqual([sinPlan.filas.length, sinPlan.sinComidasDelPlan], [0, 'SIN_PLAN']);
+    assert.deepEqual([conDuda.filas.map((f) => f.comida), conDuda.sinComidasDelPlan], [['Desayuno', 'Cena'], 'SIN_DIA_TIPO']);
+    assert.equal(seguro.sinComidasDelPlan, null);
+    assert.equal(r.cuentasDe([conDuda, seguro], HOY).diasSinNada, 2);
+    assert.deepEqual(r.porDiaDeLaSemana([seguro], HOY)[0].dias[0], { veces: 1, opcion: 0, otraCosa: 0 });
   });
   it('lo que más elige, de la que más veces a la que menos', () => {
     const elegidas = r.loQueElige(DIAS);

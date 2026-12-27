@@ -47,7 +47,7 @@ export function Registros({ mira, plan }: { mira: QueSeMiraAca; plan: ElPlan }) 
   // Con una parte sin leer no se cuenta ni se dice que no haya: lo que se ve es lo que se pudo leer.
   const faltaLeer = como.sinLeer.length > 0;
   const deLaLinea = DE_LA_LINEA.includes(ver);
-  const sinPlan = diasSinComidasDelPlan(dias);
+  const sinPlan = useMemo(() => diasSinComidasDelPlan(dias.filter((d) => d.fecha !== hoy)), [dias, hoy]);
   const vista = VISTAS.find((v) => v.valor === ver)!;
   const lista = useMemo(() => lasDe(dias, ver === 'TODAS' ? 'COMIDA_DIFERENTE' : ver, hoy), [dias, ver, hoy]);
   return (
@@ -109,19 +109,24 @@ const MUEVE: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, 
 
 function ElCalendario({ calendario: { comidas, conAparte, dias }, ver, conLoQueFue, hoy, abrir }: { calendario: Calendario; ver: ClaveDeVistaDeRegistros; conLoQueFue: boolean; hoy: string; abrir: (dia: string) => void }) {
   const corre = useRef<HTMLOListElement>(null);
-  const [foco, setFoco] = useState(dias.length - 1);
+  /** Lo que falta correr para ver lo último: al llegar un trimestre más viejo, lo que se mira queda donde estaba. */
+  const hastaElFinal = useRef(0);
+  const [conFoco, setConFoco] = useState<string | null>(null);
+  const elegido = dias.findIndex((d) => d.dia.fecha === conFoco);
+  const foco = elegido === -1 ? dias.length - 1 : elegido;
   /** El día por el que se pasa, con el puntero o con el teclado: se lee abajo. */
   const [pasando, setPasando] = useState<string | null>(null);
   // Se abre en lo último: si no entran todos los días, los más viejos quedan a la izquierda.
   useLayoutEffect(() => {
-    if (corre.current) corre.current.scrollLeft = corre.current.scrollWidth;
-  }, []);
+    const c = corre.current;
+    if (c) c.scrollLeft = c.scrollWidth - c.clientWidth - hastaElFinal.current;
+  }, [dias.length]);
   const conTeclas = (e: KeyboardEvent) => {
     const cuanto = MUEVE[e.key];
     if (cuanto === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     const a = Math.max(0, Math.min(dias.length - 1, foco + cuanto));
-    setFoco(a);
+    setConFoco(dias[a]?.dia.fecha ?? null);
     corre.current?.querySelectorAll<HTMLElement>('button')[a]?.focus();
   };
   const filas = comidas.length + (conAparte ? 1 : 0);
@@ -133,9 +138,9 @@ function ElCalendario({ calendario: { comidas, conAparte, dias }, ver, conLoQueF
         ))}
         {conAparte ? <li>Aparte</li> : null}
       </ul>
-      <ol ref={corre} aria-label="Día por día. Cada uno se abre entero." onKeyDown={conTeclas} onPointerLeave={() => setPasando(null)} onBlur={() => setPasando(null)}>
+      <ol ref={corre} aria-label="Día por día. Cada uno se abre entero." onKeyDown={conTeclas} onScroll={({ currentTarget: c }) => { hastaElFinal.current = c.scrollWidth - c.clientWidth - c.scrollLeft; }} onPointerLeave={() => setPasando(null)} onBlur={() => setPasando(null)}>
         {dias.map((d, i) => (
-          <UnDia key={d.dia.fecha} dia={d} conAparte={conAparte} conFecha={d.lunes && dias.length - 1 - i > 6} esHoy={d.dia.fecha === hoy} hoy={hoy} dice={loDeEseDia(d, conLoQueFue, ver)} enElTab={i === foco} alPasar={setPasando} alTocar={() => { setFoco(i); abrir(d.dia.fecha); }} />
+          <UnDia key={d.dia.fecha} dia={d} conAparte={conAparte} conFecha={d.lunes && dias.length - 1 - i > 6} esHoy={d.dia.fecha === hoy} hoy={hoy} dice={loDeEseDia(d, conLoQueFue, ver)} enElTab={i === foco} alPasar={setPasando} alTocar={() => { setConFoco(d.dia.fecha); abrir(d.dia.fecha); }} />
         ))}
       </ol>
       <p className="be-calendario__que-es">
@@ -161,7 +166,7 @@ function UnDia({ dia: { dia, celdas, aparte, aparteSeVe, lunes }, conAparte, con
   const entero = `${fechaCompleta(dia.fecha)}: ${dice}`;
   return (
     <li data-lunes={lunes ? '' : undefined} data-hoy={esHoy ? '' : undefined}>
-      {conFecha ? <time dateTime={dia.fecha} aria-hidden="true">{fechaCorta(dia.fecha, hoy)}</time> : esHoy ? <time dateTime={dia.fecha} aria-hidden="true">hoy</time> : null}
+      {conFecha ? <time dateTime={dia.fecha} aria-hidden="true">{fechaCorta(dia.fecha, dia.fecha)}</time> : esHoy ? <time dateTime={dia.fecha} aria-hidden="true">hoy</time> : null}
       <button type="button" tabIndex={enElTab ? 0 : -1} aria-haspopup="dialog" aria-label={entero} onPointerEnter={() => alPasar(entero)} onFocus={() => alPasar(entero)} onClick={alTocar}>
         {celdas.map((c, i) => (
           <i key={i} data-como={c.como} data-afuera={c.seVe ? undefined : ''} />

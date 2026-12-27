@@ -62,7 +62,7 @@
 .be-nutri__suma {
   display: grid;
   flex: 1 1 24rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9.25rem, 1fr));
   gap: 0.75rem 1.5rem;
   max-width: 44rem;
   margin: 0;
@@ -446,7 +446,8 @@
 
 @container caja (max-width: 30rem) {
   .be-anota small {
-    display: none;
+    display: block;
+    line-height: 1rem;
   }
 
   .be-anota :is(td, tbody th) {

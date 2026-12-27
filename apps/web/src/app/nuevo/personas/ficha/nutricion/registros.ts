@@ -5,17 +5,41 @@
  * - **Hoy sigue en curso:** lo que todavía no anotó no cuenta como que faltó.
  * - **Otra cosa no es peor:** es una comida distinta de las opciones del plan, y se dice cuál.
  */
-import { componerLosRegistros, diaDeLaSemanaCivil, filaEnLaVista, horasPorComida, minutosEnLaZona, numero, opcionDeUnaComida, type ClaveDeVistaDeRegistros, type ContextoDeRevisionResponse, type DiaDeRegistros, type EntradaDeLineaDeTiempo, type FilaDeRegistro, type HorasDeUnaComida } from '@be/domain';
+import { componerLosRegistros, diaDeLaSemanaCivil, filaEnLaVista, horasPorComida, minutosEnLaZona, numero, opcionDeUnaComida, type ClaveDeVistaDeRegistros, type ContextoDeRevisionResponse, type DiaDeRegistros, type EntradaDeLineaDeTiempo, type FilaDeRegistro, type HorasDeUnaComida, type VersionDePlan } from '@be/domain';
 import type { Trozo } from '../general/hechos';
 import type { Rango } from '../general/mirada';
 import type { ResumenDeLoComido } from '../general/nutricion';
 
 export type Contexto = ContextoDeRevisionResponse['data'];
 
+/** Las comidas que van todos los días de una versión del plan, y si con eso ya se sabe qué le tocaba cualquier día. */
+export interface DeTodosLosDias {
+  readonly comidas: readonly string[];
+  readonly sonTodas: boolean;
+}
+export function deTodosLosDias({ dayTypes }: Pick<VersionDePlan, 'dayTypes'>): DeTodosLosDias {
+  const deCada = dayTypes.map((d) => [...new Set(d.meals.map((m) => m.label))]);
+  const comidas = (deCada[0] ?? []).filter((c) => deCada.every((de) => de.includes(c)));
+  return { comidas, sonTodas: deCada.every((de) => de.length === comidas.length) };
+}
+/** Las versiones de las que hace falta saberlo: rigieron un día en el que no se sabe cuál de los días del plan le tocaba. */
+export const planesConDiasSinSaber = (contextos: readonly Contexto[]): string[] => [...new Set(contextos.flatMap((c) => c.descriptiveContrast.days.flatMap((d) => (d.planId && d.meals.length === 0 ? [d.planId] : []))))];
+
+/** Sin saber qué día del plan era, las comidas que van en todos igual le tocaban: quedaron sin anotar. */
+function conLasDeTodosLosDias(d: DiaDeRegistros, suyas: DeTodosLosDias | undefined): DiaDeRegistros {
+  if (d.sinComidasDelPlan !== 'SIN_DIA_TIPO' || !suyas || suyas.comidas.length === 0) return d;
+  const sinAnotar = suyas.comidas.map((comida): FilaDeRegistro => ({ clave: `${d.fecha}|${comida}`, fecha: d.fecha, comida, estado: 'SIN_REGISTRO', registros: [], diferencias: [] }));
+  return { ...d, filas: [...sinAnotar, ...d.filas], sinComidasDelPlan: suyas.sonTodas ? null : d.sinComidasDelPlan };
+}
+
+const SIN_SABER: ReadonlyMap<string, DeTodosLosDias> = new Map();
 /** Lo de varios trimestres junto, solo con los días que se miran, del más nuevo al más viejo. */
-export function losDias(tramos: readonly { readonly contexto: Contexto; /** `null`, todavía no llegó o no se pudo leer. */ readonly entradas: readonly EntradaDeLineaDeTiempo[] | null }[], { desde, hasta }: Rango): DiaDeRegistros[] {
+export function losDias(tramos: readonly { readonly contexto: Contexto; /** `null`, todavía no llegó o no se pudo leer. */ readonly entradas: readonly EntradaDeLineaDeTiempo[] | null }[], { desde, hasta }: Rango, porPlan: ReadonlyMap<string, DeTodosLosDias> = SIN_SABER): DiaDeRegistros[] {
   return tramos
-    .flatMap(({ contexto, entradas }) => componerLosRegistros(contexto.descriptiveContrast, entradas))
+    .flatMap(({ contexto, entradas }) => {
+      const planDe = new Map(contexto.descriptiveContrast.days.map((d) => [d.date, d.planId]));
+      return componerLosRegistros(contexto.descriptiveContrast, entradas).map((d) => conLasDeTodosLosDias(d, porPlan.get(planDe.get(d.fecha) ?? '')));
+    })
     .filter((d) => d.fecha >= desde && d.fecha <= hasta)
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
@@ -129,10 +153,10 @@ export function fraseDeLosRegistros({ conRegistro, opcion, otraCosa, sinAnotar, 
   return [{ texto: principio }, f(primera), { texto: resto + deMas }];
 }
 
-/** «Registró 65 de 86 días, con una media de 1.800 kcal. Con las opciones de hoy, el plan puede dar entre 1.397 y 2.374.» */
-export function fraseDeComoViene({ media, conRegistro, dias }: ResumenDeLoComido, plan: { readonly menos: string; readonly mas: string } | null): Trozo[] {
+/** «Registró 65 de 86 días, con una media de 1.800 kcal en los 42 con todas las cantidades. Con las opciones de hoy, el plan puede dar entre 1.397 y 2.374.» */
+export function fraseDeComoViene({ media, conRegistro, enteros, dias }: ResumenDeLoComido, plan: { readonly menos: string; readonly mas: string } | null): Trozo[] {
   const registro: Trozo[] =
-    dias === 0 ? [] : conRegistro === 0 ? [f('No hay comidas registradas'), { texto: ' en estas fechas' }] : [{ texto: 'Registró ' }, f(`${numero(conRegistro)} de ${numero(dias)}${JUNTO}${dias === 1 ? 'día' : 'días'}`), ...(media === null ? [] : [{ texto: ', con una media de ' }, f(`${numero(Math.round(media))}${JUNTO}kcal`)])];
+    dias === 0 ? [] : conRegistro === 0 ? [f('No hay comidas registradas'), { texto: ' en estas fechas' }] : [{ texto: 'Registró ' }, f(`${numero(conRegistro)} de ${numero(dias)}${JUNTO}${dias === 1 ? 'día' : 'días'}`), ...(media === null ? [] : [{ texto: ', con una media de ' }, f(`${numero(Math.round(media))}${JUNTO}kcal`), ...(enteros === conRegistro ? [] : [{ texto: ` en los ${numero(enteros)} con todas las cantidades` }])])];
   const deHoy: Trozo[] = plan === null ? [] : plan.menos === plan.mas ? [{ texto: `Elija lo que elija, el plan de hoy da ${plan.menos}${JUNTO}kcal.` }] : [{ texto: `Con las opciones de hoy, el plan puede dar entre ${plan.menos} y${JUNTO}${plan.mas}.` }];
   return [...registro, ...(registro.length > 0 ? [{ texto: deHoy.length > 0 ? '. ' : '.' }] : []), ...deHoy];
 }
