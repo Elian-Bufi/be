@@ -105,6 +105,11 @@ const DONDE = (ruta: string): string => `\n\n(Estaba en ${ruta})`;
 export const LARGO_DEL_AVISO = LARGO_MAXIMO_DE_LA_DESCRIPCION_DE_INCIDENCIA - 120;
 /** Va la dirección de la pantalla y nada más: ni de quién era la ficha ni qué se estaba buscando. */
 export const conLaPantalla = (texto: string, ruta: string | null): string => `${texto.trim()}${ruta ? DONDE(ruta.split(/[?#]/)[0]!.slice(0, 100)) : ''}`;
+/** Lo que se escribió y, aparte, dónde se estaba. */
+export function loAvisado(descripcion: string): { readonly texto: string; readonly estabas: string | null } {
+  const dice = /^([\s\S]*)\n\n\(Estaba en (\/[^\s)]*)\)$/.exec(descripcion);
+  return dice ? { texto: dice[1]!, estabas: dice[2]! } : { texto: descripcion, estabas: null };
+}
 
 // ─── Cerrar la cuenta ─────────────────────────────────────────────────────────────────────────
 

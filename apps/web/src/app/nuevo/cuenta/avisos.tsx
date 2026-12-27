@@ -8,16 +8,16 @@ import { CATEGORIAS_DE_INCIDENCIA, COPY_INCIDENCIAS as C, type CategoriaDeIncide
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { dia } from '../../../lib/formato';
 import { avisarUnProblema, useTusAvisos } from '../datos/cuenta';
-import { useGuardar } from '../datos/guardar';
+import { useGuardar, useLoQueNoSePudo } from '../datos/guardar';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
 import { Campo, Casilla } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { useDondeEstabas } from './donde-estabas';
 import { Elegir } from './elegir';
-import { comoSeLlama, conLaPantalla, LARGO_DEL_AVISO } from './lectura';
+import { comoSeLlama, conLaPantalla, LARGO_DEL_AVISO, loAvisado } from './lectura';
 
-export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alMandar: (aviso: string) => void; alCerrar: () => void }) {
+export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alMandar: (aviso: string) => void; alCerrar: (enDuda: boolean) => void }) {
   const id = useId();
   const estabas = useDondeEstabas();
   const [categoria, setCategoria] = useState<CategoriaDeIncidencia | null>(null);
@@ -25,7 +25,7 @@ export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: {
   const [conDonde, setConDonde] = useState(true);
   const [falta, setFalta] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const cuadro = useRef<HTMLTextAreaElement>(null);
   const { guardando, guardar } = useGuardar();
 
@@ -36,11 +36,11 @@ export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: {
     setError(texto.trim() ? null : C.descripcionRequerida);
     if (!categoria) return;
     if (!texto.trim()) return cuadro.current?.focus();
-    setFalla(null);
+    ocultar();
     const r = await guardar(() => avisarUnProblema(token, sesionPerdida, categoria, conLaPantalla(texto, conDonde ? estabas : null)));
     if (!r) return;
     if ('campo' in r) return setError(r.campo);
-    if ('noSePudo' in r) return setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+    if ('noSePudo' in r) return anotar(r);
     alMandar('Recibimos tu aviso. La respuesta va a estar en Tu cuenta.');
   };
 
@@ -51,8 +51,8 @@ export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: {
       ancho="chica"
       enviando={guardando}
       sinGuardar={texto.trim() ? 'tu aviso' : null}
-      enDuda={falla?.enDuda ?? false}
-      alCerrar={alCerrar}
+      enDuda={enDuda}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         <>
           <Cancelar />
@@ -63,7 +63,7 @@ export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: {
       }
     >
       <form id={id} className="be-formulario" onSubmit={(e) => void mandar(e)} noValidate>
-        {falla ? <Falla texto={falla.texto} alCerrar={() => setFalla(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
         <Elegir
           titulo={C.categoria}
           opciones={CATEGORIAS_DE_INCIDENCIA.map((c) => ({ valor: c, texto: C.categorias[c] }))}
@@ -94,6 +94,7 @@ export function AvisarUnProblema({ token, sesionPerdida, alMandar, alCerrar }: {
             Decir que estaba en {comoSeLlama(estabas)}
           </Casilla>
         ) : null}
+        <p className="be-nota">Para saber, corregir o suprimir tus datos está «Hacer un pedido», en Tu cuenta: tiene su plazo.</p>
       </form>
     </Ventana>
   );
@@ -118,13 +119,15 @@ export function TusAvisos({ token, sesionPerdida, alCerrar }: { token: string; s
 }
 
 function UnAviso({ aviso: a }: { aviso: IncidenciaPropia }) {
+  const { texto, estabas } = loAvisado(a.description);
   return (
     <li>
       <h3>{C.categorias[a.category]}</h3>
       <p className="be-nota">
         {C.propias.estado[a.state]} · {C.propias.avisado(dia(a.createdAt)).toLowerCase()}
+        {estabas ? ` · estabas en ${comoSeLlama(estabas)}` : null}
       </p>
-      <p className="be-cuenta2__escrito">{a.description}</p>
+      <p className="be-cuenta2__escrito">{texto}</p>
       {a.response ? (
         <blockquote>
           <span>{C.propias.respuesta}</span>

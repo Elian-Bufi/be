@@ -8,7 +8,7 @@ import { COPY_DEL_NOMBRE, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, normalizarNombreVisib
 import { useId, useState, type FormEvent } from 'react';
 import { errorDelNombre } from '../../../lib/nombre-y-apellido';
 import { guardarElNombre } from '../datos/cuenta';
-import { useGuardar } from '../datos/guardar';
+import { useGuardar, useLoQueNoSePudo } from '../datos/guardar';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
@@ -28,12 +28,12 @@ export function CambiarTuNombre({
   /** El que ven las personas que acompañás, si se sabe. */
   profesional: string | null;
   alGuardar: (aviso: string) => void;
-  alCerrar: () => void;
+  alCerrar: (enDuda: boolean) => void;
 }) {
   const id = useId();
   const [escrito, setEscrito] = useState(perfil.displayName ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const { guardando, guardar } = useGuardar();
   const nuevo = normalizarNombreVisible(escrito);
 
@@ -42,13 +42,13 @@ export function CambiarTuNombre({
     if (guardando) return;
     const problema = errorDelNombre(escrito);
     setError(problema);
-    setFalla(null);
+    ocultar();
     if (problema) return;
-    if (nuevo === perfil.displayName) return alCerrar();
+    if (nuevo === perfil.displayName) return alCerrar(enDuda);
     const r = await guardar(() => guardarElNombre(token, sesionPerdida, perfil, escrito));
     if (!r) return;
     if ('campo' in r) return setError(r.campo);
-    if ('noSePudo' in r) return setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+    if ('noSePudo' in r) return anotar(r);
     alGuardar(`Ahora tu nombre es «${nuevo}».`);
   };
 
@@ -58,8 +58,8 @@ export function CambiarTuNombre({
       ancho="chica"
       enviando={guardando}
       sinGuardar={nuevo !== (perfil.displayName ?? '') ? 'tu nombre' : null}
-      enDuda={falla?.enDuda ?? false}
-      alCerrar={alCerrar}
+      enDuda={enDuda}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         <>
           <Cancelar />
@@ -70,10 +70,10 @@ export function CambiarTuNombre({
       }
     >
       <form id={id} className="be-formulario" onSubmit={(e) => void mandar(e)} noValidate>
-        {falla ? <Falla texto={falla.texto} alCerrar={() => setFalla(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
         <Campo
           etiqueta={COPY_DEL_NOMBRE.etiqueta}
-          ayuda="Es el que ven los profesionales que te acompañan a vos."
+          ayuda="Es el que ven los profesionales que te acompañan a vos. Tu correo no lo ven."
           error={error}
           valor={escrito}
           alCambiar={(v) => {

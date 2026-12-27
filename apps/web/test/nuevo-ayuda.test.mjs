@@ -53,6 +53,7 @@ test('se busca sin tildes, por lo que se dice y por otras palabras', () => {
   assert.ok(claves('password').includes('clave'));
   assert.ok(claves('pliegues').includes('toma'));
   assert.ok(claves('dieta').includes('primer-plan'));
+  for (const [texto, clave] of [['cambiar foto', 'foto'], ['mi nombre', 'foto'], ['descargar datos', 'datos'], ['privacidad', 'datos'], ['cerrar cuenta', 'cerrar'], ['guia', 'guia']]) assert.ok(claves(texto).includes(clave), texto);
   assert.deepEqual(claves('zzzz'), []);
   assert.ok(A.buscarEnLaAyuda('barras').every((g) => g.preguntas.length > 0), 'un grupo vacío no va');
 });

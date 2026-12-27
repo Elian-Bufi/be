@@ -16,7 +16,7 @@ import { useFotoDePerfil } from '../../../lib/fotos-de-perfil';
 import { revisarImagen, type ImagenElegida } from '../../../lib/medios';
 import { inicialesDe } from '../../../lib/retrato';
 import { ponerTuFoto, quitarTuFoto } from '../datos/cuenta';
-import { useGuardar } from '../datos/guardar';
+import { useGuardar, useLoQueNoSePudo } from '../datos/guardar';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
 import { siNoEspera } from '../piezas/si-no-espera';
@@ -27,28 +27,28 @@ const TIPOS = TipoDeImagenSchema.options.join(',');
 /** El lado del recuadro en la pantalla, en puntos: la cuenta del arrastre es sobre esa medida. */
 const LADO = 256;
 
-export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; identidadId: string; nombre: string | null; alGuardar: (aviso: string) => void; alCerrar: () => void }) {
+export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; identidadId: string; nombre: string | null; alGuardar: (aviso: string) => void; alCerrar: (enDuda: boolean) => void }) {
   const id = useId();
   const foto = useFotoDePerfil(identidadId, 'medium');
   const [elegida, setElegida] = useState<{ readonly imagen: ImagenElegida; readonly dibujo: HTMLImageElement; readonly clave: string } | null>(null);
   const [encuadre, setEncuadre] = useState<Encuadre>(ENCUADRE_INICIAL);
   const [quitando, setQuitando] = useState<string | null>(null);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, decir, ocultar } = useLoQueNoSePudo();
   const [arriba, setArriba] = useState(false);
   const { guardando, guardar } = useGuardar();
 
   const elegir = async (archivo: File | undefined) => {
     if (!archivo || guardando) return;
-    setFalla(null);
+    ocultar();
     const r = await revisarImagen(archivo);
-    if (!r.ok) return setFalla({ texto: COPY.problema[r.problema], enDuda: false });
+    if (!r.ok) return decir(COPY.problema[r.problema]);
     const dibujo = new Image();
     dibujo.onload = () => {
       setEncuadre(ENCUADRE_INICIAL);
       setQuitando(null);
       setElegida({ imagen: r.imagen, dibujo, clave: nuevaClaveDeIdempotencia() });
     };
-    dibujo.onerror = () => setFalla({ texto: COPY.problema.ILEGIBLE, enDuda: false });
+    dibujo.onerror = () => decir(COPY.problema.ILEGIBLE);
     dibujo.src = r.imagen.vistaPrevia;
   };
   const encuadrar = (e: Encuadre) => {
@@ -59,7 +59,7 @@ export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, a
   const mandar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
-    setFalla(null);
+    ocultar();
     const r = await guardar(async () => {
       if (quitando) return quitarTuFoto(token, sesionPerdida, identidadId, quitando);
       if (!elegida) return null;
@@ -67,7 +67,7 @@ export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, a
       return cuadrado ? ponerTuFoto(token, sesionPerdida, identidadId, cuadrado, elegida.clave) : { noSePudo: COPY.problema.ILEGIBLE };
     });
     if (!r) return;
-    if ('noSePudo' in r) return setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+    if ('noSePudo' in r) return anotar(r);
     alGuardar(quitando ? 'Quitaste tu foto.' : 'Guardaste tu foto.');
   };
   const alSoltar = (e: DragEvent) => {
@@ -89,9 +89,9 @@ export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, a
       ancho="chica"
       enviando={guardando}
       sinGuardar={elegida && !quitando ? 'tu foto' : null}
-      enDuda={falla?.enDuda ?? false}
+      enDuda={enDuda}
       queMuestra={elegida ? 'encuadre' : quitando ? 'quitar' : 'foto'}
-      alCerrar={alCerrar}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         elegida || quitando ? (
           <>
@@ -116,7 +116,7 @@ export function TuFoto({ token, sesionPerdida, identidadId, nombre, alGuardar, a
         onDragLeave={() => setArriba(false)}
         onDrop={alSoltar}
       >
-        {falla ? <Falla texto={falla.texto} alCerrar={() => setFalla(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
         {elegida ? (
           <Encuadrar dibujo={elegida.dibujo} encuadre={encuadre} alCambiar={encuadrar} quieto={guardando} />
         ) : (

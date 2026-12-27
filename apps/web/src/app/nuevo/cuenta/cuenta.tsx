@@ -4,6 +4,8 @@
  * Tu cuenta: cómo te ven, cómo se ve BE, con qué entrás, tus áreas, tus datos, lo que avisaste y cómo cerrarla.
  * - Todo está a la vista en dos columnas, y lo que se cambia se cambia en una ventana: la página dice cómo está cada cosa.
  * - **Lo que solo se mira va en la dirección** (`?ver=pedidos`); lo que se escribe, no.
+ * - **Una ventana que se cierra sin saber si lo suyo quedó** hace que la página se vuelva a leer. Del cierre de la cuenta queda además el
+ *   aviso, y no se lee en ese momento: si se cerró, eso sacaría de la página antes de decirlo.
  * - BE no guarda en qué equipos está abierta la cuenta: se puede cerrar en este o en todos, y se dice así.
  */
 import { COPY_CUENTA, COPY_METODOS_DE_ACCESO, ETIQUETA_DE_ALCANCE, type AreaPropiaDelProfesional } from '@be/domain';
@@ -14,13 +16,14 @@ import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
 import { vaciarLoDelCierre } from '../../../lib/al-salir-de-la-sesion';
 import { CERRANDO_SESION, useCerrarSesion } from '../../../lib/cerrar-sesion';
-import { useFotoDePerfil } from '../../../lib/fotos-de-perfil';
+import { olvidarFotoDePerfil, useFotoDePerfil } from '../../../lib/fotos-de-perfil';
 import { dia } from '../../../lib/formato';
+import { CLIENT_ID_WEB_DE_GOOGLE } from '../../../lib/google';
 import { anotarNombrePropio, nombrePropioEn, olvidarNombrePropio, useNombrePropio } from '../../../lib/nombre-propio';
 import { useRoles } from '../../../lib/roles';
 import { EsperandoSesion, useSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
-import { prepararTusDatos, useCanalDeContacto, useComoEntras, useTuPerfil, useTusAvisos, useTusClaves, useTusPedidos, useTuTratamiento } from '../datos/cuenta';
+import { elCierreQuedoEnDuda, prepararTusDatos, useCanalDeContacto, useComoEntras, useTuPerfil, useTusAvisos, useTusClaves, useTusPedidos, useTuTratamiento } from '../datos/cuenta';
 import { useGuardar } from '../datos/guardar';
 import { useLosVinculos } from '../datos/personas';
 import type { SesionPerdida } from '../datos/usar-estante';
@@ -48,7 +51,7 @@ import './cuenta.css';
 const EN_LA_DIRECCION: EnLaDireccion<null> = { parametro: 'ver', leer: () => null, href: (_, abierto) => hrefDeLaCuenta(abierto) };
 const ESTADO = { OPERATIVA: 'Está operativa.', SUSPENDIDA: 'Está suspendida.', CERRADA: 'Está cerrada.' } as const;
 
-type Abierta = { readonly que: 'foto' | 'nombre' | 'clave' | 'vincular' | 'todas' | 'pedir' | 'avisar' | 'asistente' | 'cerrar' } | { readonly que: 'desvincular'; readonly metodoId: string };
+type Abierta = { readonly que: 'foto' | 'nombre' | 'clave' | 'vincular' | 'todas' | 'pedir' | 'avisar' | 'asistente' } | { readonly que: 'desvincular'; readonly metodoId: string };
 
 export function Cuenta() {
   const { token, sesionPerdida, salir } = useSesionRequerida(RUTA);
@@ -62,6 +65,9 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
   const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA);
   const { guardar: entrarDeNuevo, cerrada } = useSesion();
   const [abierta, setAbierta] = useState<Abierta | null>(null);
+  /** «Cerrar mi cuenta» desde un pedido se abre encima: lo que se había escrito sigue ahí. */
+  const [cerrandola, setCerrandola] = useState(false);
+  const [cierreEnDuda, setCierreEnDuda] = useState(elCierreQuedoEnDuda);
   const perfil = useTuPerfil(token, sesionPerdida);
   const metodos = useComoEntras(token, sesionPerdida);
   const pedidos = useTusPedidos(token, sesionPerdida);
@@ -72,15 +78,25 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
   const { lectura: roles, releer: releerRoles } = useRoles();
   const sesionDeAca = useCerrarSesion();
   const foto = useFotoDePerfil(identidadId, 'medium');
-  useAlVolver(() => {
+  const releerTodo = () => {
     for (const l of [perfil, metodos, pedidos, avisos]) l.releer(true);
-  });
+  };
+  useAlVolver(releerTodo);
 
   const propio = useNombrePropio();
   const enLosVinculos = vinculos.lectura.tipo === 'lista' ? nombrePropioEn(vinculos.lectura.valor.vinculos, identidadId) : null;
   useEffect(() => anotarNombrePropio(enLosVinculos), [enLosVinculos]);
 
-  const cerrar = useCallback(() => setAbierta(null), []);
+  const cerrar = (enDuda = false) => {
+    setAbierta(null);
+    if (!enDuda) return;
+    olvidarFotoDePerfil(identidadId);
+    releerTodo();
+  };
+  const cerrarElCierre = () => {
+    setCerrandola(false);
+    setCierreEnDuda(elCierreQuedoEnDuda());
+  };
   const quedo = useCallback(
     (texto: string) => {
       setAbierta(null);
@@ -113,13 +129,19 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
                 dato={
                   <span className="be-cuenta2__quien">
                     <Retrato nombre={teVen.nombre} identidad={identidadId} tamano="medio" />
-                    {foto.tipo === 'lista' ? 'Tu foto' : foto.tipo === 'cargando' ? <Viene largo={5} /> : 'Se ven tus iniciales'}
+                    {foto.tipo === 'lista' ? 'Tu foto' : foto.tipo === 'cargando' ? <Viene largo={5} /> : foto.fallo ? <span role="alert">No pudimos leer tu foto.</span> : 'Se ven tus iniciales'}
                   </span>
                 }
               >
-                <Boton alTocar={abre({ que: 'foto' })} deQue="tu foto">
-                  {foto.tipo === 'lista' ? 'Cambiar' : 'Poner una foto'}
-                </Boton>
+                {foto.tipo === 'sin-foto' && foto.fallo ? (
+                  <Boton sinVentana alTocar={() => olvidarFotoDePerfil(identidadId)}>
+                    Reintentar
+                  </Boton>
+                ) : (
+                  <Boton alTocar={abre({ que: 'foto' })} deQue="tu foto">
+                    {foto.tipo === 'lista' ? 'Cambiar' : 'Poner una foto'}
+                  </Boton>
+                )}
               </Renglon>
               {teVen.otro !== null ? <Renglon dato={profesional} nota="Así te ven las personas que acompañás. Lo cambia Administración." /> : null}
               <SegunLoLeido lectura={perfil.lectura} que="tu nombre" releer={perfil.releer}>
@@ -154,7 +176,7 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
                       <Renglon dato="Google" nota={conGoogle.removable ? [conGoogle.email, `desde el ${dia(conGoogle.linkedAt)}`].filter(Boolean).join(' · ') : COPY_METODOS_DE_ACCESO.soloConGoogle}>
                         {conGoogle.removable ? <Boton alTocar={abre({ que: 'desvincular', metodoId: conGoogle.methodId })}>{COPY_METODOS_DE_ACCESO.desvincular}</Boton> : null}
                       </Renglon>
-                    ) : m.canLinkGoogle ? (
+                    ) : m.canLinkGoogle && CLIENT_ID_WEB_DE_GOOGLE ? (
                       <Renglon dato="Google" nota="Todavía no entrás con Google.">
                         <Boton alTocar={abre({ que: 'vincular' })} deQue="tu cuenta de Google">
                           Vincular
@@ -193,7 +215,9 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
             <Renglones>
               {roles.tipo === 'error' ? (
                 <Renglon dato={<span role="alert">No pudimos leer tus áreas.</span>}>
-                  <Boton alTocar={() => void releerRoles()}>Reintentar</Boton>
+                  <Boton sinVentana alTocar={() => void releerRoles()}>
+                    Reintentar
+                  </Boton>
                 </Renglon>
               ) : (
                 <Renglon dato={yo ? (tusAreas(lasAreas(yo.pedido?.areas)) ?? COPY_CUENTA.sinAreas) : <Viene largo={14} />} nota="Tus áreas. Las habilita Administración, y no es certificar una matrícula." />
@@ -274,7 +298,8 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
             </Renglones>
           </Bloque>
 
-          <Bloque titulo="Cerrar la cuenta" bajada={yo ? `${ESTADO[yo.cuenta.accountOperationalState]} Cerrarla no se deshace.` : 'No se deshace.'} accion={<Boton alTocar={abre({ que: 'cerrar' })}>Cerrar mi cuenta</Boton>} />
+          <Bloque titulo="Cerrar la cuenta" bajada={`${yo && !cierreEnDuda ? `${ESTADO[yo.cuenta.accountOperationalState]} ` : ''}Cerrarla no se deshace. Cerrar sesión no la cierra.`} accion={cierreEnDuda ? null : <Boton alTocar={() => setCerrandola(true)}>Cerrar mi cuenta</Boton>} />
+          {cierreEnDuda ? <Falla texto="Se cortó la conexión y no sabemos si tu cuenta se cerró. Probá de nuevo: si ya estaba cerrada, no pasa nada más." reintentar={() => setCerrandola(true)} /> : null}
         </div>
       </div>
 
@@ -284,11 +309,11 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
         <CambiarLaClave
           {...comunes}
           correo={conClave.email}
-          alCambiarla={(nueva, habiaClaves) => {
+          alCambiarla={(nueva, habiaClaves, esLaDeAntes) => {
             // La anterior ya no vale: sin la nueva, se entra a mano.
             if (!nueva) return salir(`/login?volver=${RUTA}`);
             entrarDeNuevo(nueva);
-            quedo(`Cambiaste tu contraseña. Se cerró la sesión en tus otros equipos${habiaClaves ? ', y tus asistentes necesitan una clave nueva' : ''}.`);
+            quedo(`${esLaDeAntes ? 'El primer intento había quedado: tu contraseña es la que escribiste esa vez, no la última.' : 'Cambiaste tu contraseña.'} Se cerró la sesión en tus otros equipos${habiaClaves ? ', y tus asistentes necesitan una clave nueva' : ''}.`);
           }}
         />
       ) : null}
@@ -304,12 +329,13 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
           }}
         />
       ) : null}
-      {abierta?.que === 'pedir' ? <PedirSobreTusDatos {...comunes} alMandar={quedo} alCerrarLaCuenta={abre({ que: 'cerrar' })} /> : null}
+      {abierta?.que === 'pedir' ? <PedirSobreTusDatos {...comunes} alMandar={quedo} alCerrarLaCuenta={() => setCerrandola(true)} /> : null}
       {abierta?.que === 'avisar' ? <AvisarUnProblema {...comunes} alMandar={quedo} /> : null}
       {abierta?.que === 'asistente' ? <ConectarUnAsistente {...comunes} alVolverAEntrar={volverAEntrar} /> : null}
-      {abierta?.que === 'cerrar' ? (
+      {cerrandola ? (
         <CerrarLaCuenta
           {...comunes}
+          alCerrar={cerrarElCierre}
           alVolverAEntrar={volverAEntrar}
           alCerrarla={() => {
             vaciarLoDelCierre();
@@ -331,9 +357,9 @@ function LaCuenta({ token, identidadId, sesionPerdida, salir }: { token: string;
 const lasAreas = (areas: readonly AreaPropiaDelProfesional[] | undefined) => (areas ?? []).filter((a) => a.scope in ETIQUETA_DE_ALCANCE);
 
 /** Abre una ventana, o vuelve a probar. `deQue` completa lo que dice para quien no ve la pantalla. */
-function Boton({ alTocar, deQue, children }: { alTocar: () => void; deQue?: string; children: string }) {
+function Boton({ alTocar, deQue, sinVentana = false, children }: { alTocar: () => void; deQue?: string; sinVentana?: boolean; children: string }) {
   return (
-    <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={alTocar}>
+    <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup={sinVentana ? undefined : 'dialog'} onClick={alTocar}>
       {children}
       {deQue ? <span className="visualmente-oculto"> {deQue}</span> : null}
     </button>
@@ -371,7 +397,7 @@ function Descargar({ token, sesionPerdida }: { token: string; sesionPerdida: Ses
     setComo({ dice: 'El archivo se está bajando.' });
   };
   return (
-    <Renglon dato="Descargar lo tuyo" nota={<span role={como?.fallo ? 'alert' : 'status'}>{como?.dice ?? 'Un archivo con todo lo que BE tiene de vos.'}</span>}>
+    <Renglon dato="Descargar lo tuyo" nota={<span role={como?.fallo ? 'alert' : 'status'}>{como?.dice ?? 'Un archivo con lo que BE tiene de vos: tu perfil, tus vínculos, tus registros, tus planes, tus medidas.'}</span>}>
       <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(guardando, () => void bajar())}>
         <Icono nombre="descargar" tamano={18} />
         {guardando ? 'Preparando…' : 'Descargar'}

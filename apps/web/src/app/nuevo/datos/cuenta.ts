@@ -5,8 +5,8 @@
  * cambia desde ahí.
  * - **Se vuelve a leer cada vez que se entra,** con lo anterior a la vista hasta que llega: el nombre o Google pudieron cambiarse en
  *   el teléfono, y un pedido puede tener su respuesta.
- * - **Lo que se manda y no se sabe si llegó se manda igual una vez más, con la misma clave.** La clave vive en la pestaña y no en la
- *   ventana: cerrarla y volver a mandar lo mismo no deja dos pedidos, ni dos avisos, ni dos cierres.
+ * - **Lo que se manda y no se sabe si llegó se manda igual una vez más, con la misma clave** (`enviosSinRepetir`). La clave vive en la
+ *   pestaña y no en la ventana: cerrarla y volver a mandar lo mismo no deja dos pedidos, ni dos avisos, ni dos cierres.
  * - La contraseña que se escribe no se guarda en ningún lado: va de la ventana a BE y se pierde con ella.
  */
 import {
@@ -33,7 +33,6 @@ import {
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
-import { ClaveDeIntento } from '../../../lib/clave-de-intento';
 import { COPY as COPY_WEB } from '../../../lib/copy';
 import { olvidarFotoDePerfil } from '../../../lib/fotos-de-perfil';
 import { esIncierto } from '../../../lib/intento';
@@ -41,8 +40,9 @@ import { subirImagen, type ImagenElegida } from '../../../lib/medios';
 import { alGuardarElNombre, yaSeGuardo } from '../../../lib/nombre-y-apellido';
 import { comoQuedoElCambio } from './cambio-de-clave';
 import type { Estante, Terminada } from './estante';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, noAclara, QUEDO, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
+import { enviosSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export type MetodosDeAcceso = MetodosDeAccesoResponse['data'];
@@ -59,12 +59,13 @@ const tratamiento = estanteDeLaApi<Tratamiento>(1);
 const canal = estanteDeLaApi<CanalDeContacto>(1);
 const claves = estanteDeLaApi<readonly ClaveDeConexion[]>(1);
 
-const claveDelPedido = new ClaveDeIntento(nuevaClaveDeIdempotencia);
-const claveDelAviso = new ClaveDeIntento(nuevaClaveDeIdempotencia);
-const claveDelCierre = new ClaveDeIntento(nuevaClaveDeIdempotencia);
+const envios = enviosSinRepetir<Resultado<unknown>>(nuevaClaveDeIdempotencia, { esIncierto, noAclara });
+/** El código que se pidió en esta pestaña: al volver a abrir la ventana se escribe, sin pedir otro. */
+let yaPedido: { readonly correo: string; readonly vence: number; readonly pedido: CodigoPedido } | null = null;
 alSalirDeLaSesion(() => {
   for (const e of [perfil, metodos, pedidos, avisos, tratamiento, canal, claves]) e.olvidar();
-  for (const c of [claveDelPedido, claveDelAviso, claveDelCierre]) c.descartar();
+  envios.olvidar();
+  yaPedido = null;
 });
 
 const SIN_SABER_SI_LLEGO = 'No pudimos confirmar si llegó. Reintentá sin cambiar nada: si ya estaba, no se manda otro.';
@@ -158,42 +159,60 @@ export interface CodigoPedido {
 /** BE no tiene cómo cambiar la contraseña con la anterior: se confirma quién es con un código, igual que al recuperarla. */
 export async function pedirElCodigo(correo: string): Promise<CodigoPedido | NoSePudo> {
   const r = await insistir(() => api.pedirRecuperacion(correo));
-  if (r.ok) return { recoveryId: r.datos.data.recoveryId, entrega: r.datos.data.delivery };
+  if (r.ok) {
+    const pedido: CodigoPedido = { recoveryId: r.datos.data.recoveryId, entrega: r.datos.data.delivery };
+    yaPedido = { correo, vence: Date.parse(r.datos.data.expiresAt), pedido };
+    return pedido;
+  }
   return conLaDuda(r, esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : esIncierto(r) ? 'No pudimos conectarnos con BE. Probá de nuevo.' : COPY.noDisponible);
 }
 
-/** `cambio` sin `sesion`: la contraseña ya es la nueva, pero no se pudo volver a entrar. `claves`: había algún asistente conectado, y ya no. */
-export type CambioDeClave = { readonly cambio: true; readonly sesion: IniciarSesionResponse | null; readonly claves: boolean } | { readonly campo: string; readonly de: 'codigo' | 'nueva' } | NoSePudo;
+export const elCodigoYaPedido = (correo: string): CodigoPedido | null => (yaPedido && yaPedido.correo === correo && yaPedido.vence > Date.now() ? yaPedido.pedido : null);
+
+/**
+ * - `cambio` sin `sesion`: la contraseña ya es la nueva, pero no se pudo volver a entrar. `claves`: había algún asistente conectado, y ya
+ *   no. `esLaDeAntes`: había quedado la del intento anterior, no la última que se escribió.
+ * - `mandada`: la contraseña que se mandó y no se sabe si quedó; `null`, si se sabe que no.
+ */
+export type CambioDeClave =
+  | { readonly cambio: true; readonly sesion: IniciarSesionResponse | null; readonly claves: boolean; readonly esLaDeAntes: boolean }
+  | { readonly campo: string; readonly de: 'codigo' | 'nueva' }
+  | { readonly noSePudo: string; readonly mandada: string | null };
 
 /**
  * Cambiarla cierra todas las sesiones, esta también, y apaga las claves de conexión: enseguida se entra con la nueva y la página sigue
- * donde estaba. `enDuda`: el intento anterior quedó sin saberse. Primero se prueba entrar: si había cambiado, su código ya no sirve.
+ * donde estaba. `enDuda`: la contraseña de un intento que quedó sin saberse. Primero se prueba entrar con esa: si había cambiado, su
+ * código ya no sirve. Si no se puede probar, no se manda nada: diría que el código no vale cuando ya se había usado.
  */
-export async function cambiarLaClave(correo: string, pedido: CodigoPedido, codigo: string, nueva: string, enDuda: boolean): Promise<CambioDeClave> {
+export async function cambiarLaClave(correo: string, pedido: CodigoPedido, codigo: string, nueva: string, enDuda: string | null): Promise<CambioDeClave> {
   const dejar = claves.paraDejar();
-  const cambio = (sesion: IniciarSesionResponse | null): CambioDeClave => {
+  const cambio = (sesion: IniciarSesionResponse | null, esLaDeAntes = false): CambioDeClave => {
     const habia = claves.ver(LO_TUYO);
     dejar(LO_TUYO, []);
-    return { cambio: true, sesion, claves: habia?.tipo === 'lista' && habia.valor.some((c) => c.state === 'ACTIVE') };
+    yaPedido = null;
+    return { cambio: true, sesion, claves: habia?.tipo === 'lista' && habia.valor.some((c) => c.state === 'ACTIVE'), esLaDeAntes };
   };
-  if (enDuda) {
-    const antes = await api.iniciarSesion(correo, nueva);
-    if (antes.ok) return cambio(antes.datos);
+  if (enDuda !== null) {
+    const antes = await insistir(() => api.iniciarSesion(correo, enDuda));
+    if (antes.ok) return cambio(antes.datos, enDuda !== nueva);
+    if (!esDeLaApi(antes, 'INVALID_CREDENTIALS')) {
+      return { noSePudo: `Todavía no sabemos si quedó el cambio anterior. ${esDeLaApi(antes, 'RATE_LIMITED') ? 'Hay que esperar unos minutos para averiguarlo.' : 'Probá de nuevo en un momento.'}`, mandada: enDuda };
+    }
   }
   // Sin insistir: un código sirve una sola vez, y repetirlo diría que no vale cuando ya se había usado.
   const r = await api.completarRecuperacion(pedido.recoveryId, codigo, nueva);
-  if (!r.ok && !esIncierto(r)) {
+  if (!r.ok && !esIncierto(r) && !(r.tipo === 'API' && r.status >= 500)) {
     if (esDeLaApi(r, 'RECOVERY_CODE_INVALID')) return { campo: COPY_RECUPERACION.codigoInvalido[pedido.entrega], de: 'codigo' };
     if (esDeLaApi(r, 'VALIDATION_FAILED')) return { campo: MENSAJE_DE_CAMPO[(r.tipo === 'API' && r.issues[0]?.code) || ''] ?? COPY_RECUPERACION.contrasenaAyuda, de: 'nueva' };
-    return { noSePudo: esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible };
+    return { noSePudo: esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible, mandada: null };
   }
   const entrada = await insistir(() => api.iniciarSesion(correo, nueva));
   if (entrada.ok) return cambio(entrada.datos);
   switch (comoQuedoElCambio(r.ok ? 'llego' : 'no-se-sabe', esDeLaApi(entrada, 'INVALID_CREDENTIALS') ? 'no-es-la-clave' : 'no-se-pudo-probar')) {
     case 'no-cambio':
-      return { noSePudo: 'Se cortó la conexión y no se cambió. Probá de nuevo.', enDuda: true };
+      return { noSePudo: 'Algo falló en el camino y no se cambió. Probá de nuevo.', mandada: nueva };
     case 'no-se-sabe':
-      return { noSePudo: 'Se cortó la conexión y no sabemos si quedó. Probá de nuevo en un momento.', enDuda: true };
+      return { noSePudo: 'Se cortó la conexión y no sabemos si quedó. Probá de nuevo en un momento.', mandada: nueva };
     default:
       return cambio(null);
   }
@@ -262,9 +281,7 @@ export async function prepararTusDatos(token: string, sesionPerdida: SesionPerdi
 
 export async function pedirSobreTusDatos(token: string, sesionPerdida: SesionPerdida, tipo: TipoDePedidoDeDerecho, nota: string): Promise<PedidoDeDerecho | DelCampo | NoSePudo | null> {
   const pedido = { type: tipo, scope: nota.trim() ? { note: nota.trim() } : {} };
-  const clave = claveDelPedido.actual(JSON.stringify(pedido));
-  const r = await insistir(() => api.pedirUnDerecho(token, pedido, clave));
-  claveDelPedido.registrar(esIncierto(r));
+  const { r, enDuda } = await envios.mandar(`pedido ${JSON.stringify(pedido)}`, (clave) => api.pedirUnDerecho(token, pedido, clave));
   if (sesionPerdida(r)) return null;
   if (r.ok) {
     const nuevo = r.datos.data;
@@ -272,16 +289,14 @@ export async function pedirSobreTusDatos(token: string, sesionPerdida: SesionPer
     return nuevo;
   }
   if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.path === 'scope.note')) return { campo: 'Es demasiado largo: hasta 1000 letras.' };
-  return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_LLEGO : esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible);
+  return { noSePudo: enDuda ? SIN_SABER_SI_LLEGO : esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible, enDuda };
 }
 
 // ─── Avisar un problema ───────────────────────────────────────────────────────────────────────
 
 export async function avisarUnProblema(token: string, sesionPerdida: SesionPerdida, categoria: CategoriaDeIncidencia, descripcion: string): Promise<Quedo | DelCampo | NoSePudo | null> {
   const aviso = { category: categoria, description: descripcion };
-  const clave = claveDelAviso.actual(JSON.stringify(aviso));
-  const r = await insistir(() => api.reportarIncidencia(token, aviso, clave));
-  claveDelAviso.registrar(esIncierto(r));
+  const { r, enDuda } = await envios.mandar(`aviso ${JSON.stringify(aviso)}`, (clave) => api.reportarIncidencia(token, aviso, clave));
   if (sesionPerdida(r)) return null;
   if (r.ok) {
     const nuevo = r.datos.data;
@@ -291,7 +306,7 @@ export async function avisarUnProblema(token: string, sesionPerdida: SesionPerdi
   if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.path === 'description')) {
     return { campo: r.issues.some((i) => i.code === 'DESCRIPTION_TOO_LONG') ? COPY_INCIDENCIAS.descripcionLarga : COPY_INCIDENCIAS.descripcionRequerida };
   }
-  return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_LLEGO : esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible);
+  return { noSePudo: enDuda ? SIN_SABER_SI_LLEGO : esDeLaApi(r, 'RATE_LIMITED') ? COPY.demasiadosIntentos : COPY.noDisponible, enDuda };
 }
 
 // ─── Conectar un asistente ────────────────────────────────────────────────────────────────────
@@ -329,16 +344,18 @@ export async function cerrarEnTodosLados(token: string, sesionPerdida: SesionPer
   return conLaDuda(r, esIncierto(r) ? 'No pudimos confirmar si se cerraron. Probá de nuevo.' : COPY.noDisponible);
 }
 
+const EL_CIERRE = 'cierre';
+/** Se mandó a cerrar la cuenta y no se sabe si quedó. */
+export const elCierreQuedoEnDuda = (): boolean => envios.hayDuda(EL_CIERRE);
+
 /**
  * Cierra la cuenta. Es lo único de acá que no se deshace: mientras no se sepa si quedó, cada reintento usa la misma clave, aunque en
  * el medio se haya cerrado la ventana.
  */
 export async function cerrarLaCuenta(token: string, sesionPerdida: SesionPerdida): Promise<Quedo | HayQueVolverAEntrar | NoSePudo | null> {
-  const clave = claveDelCierre.actual();
-  const r = await insistir(() => api.solicitarCierre(token, clave));
-  claveDelCierre.registrar(esIncierto(r));
+  const { r, enDuda } = await envios.mandar(EL_CIERRE, (clave) => api.solicitarCierre(token, clave));
   if (r.ok) return QUEDO;
-  if (esIncierto(r)) return { noSePudo: 'No pudimos confirmar si se cerró. Reintentá: si ya estaba cerrada, no pasa nada más.', enDuda: true };
+  if (enDuda) return { noSePudo: 'No pudimos confirmar si se cerró. Reintentá: si ya estaba cerrada, no pasa nada más.', enDuda: true };
   if (esDeLaApi(r, 'STEP_UP_REQUIRED')) return HAY_QUE_VOLVER_A_ENTRAR;
   if (sesionPerdida(r)) return null;
   const vieja = r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.code === 'CONSEQUENCES_NOT_PRESENTED');

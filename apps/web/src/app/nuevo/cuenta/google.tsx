@@ -10,7 +10,7 @@ import { COPY_METODOS_DE_ACCESO as M } from '@be/domain';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { CLIENT_ID_WEB_DE_GOOGLE, dibujarBotonDeGoogle } from '../../../lib/google';
 import { desvincularGoogle, vincularGoogle } from '../datos/cuenta';
-import { useGuardar } from '../datos/guardar';
+import { useGuardar, useLoQueNoSePudo } from '../datos/guardar';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
 import { siNoEspera } from '../piezas/si-no-espera';
@@ -32,27 +32,27 @@ export function VincularGoogle({
   /** La que se desvinculó: es la única que se puede volver a vincular. */
   deAntes: string | null;
   alGuardar: (aviso: string) => void;
-  alCerrar: () => void;
+  alCerrar: (enDuda: boolean) => void;
 }) {
   const id = useId();
   const [idToken, setIdToken] = useState<string | null>(null);
   const [clave, setClave] = useState('');
   const [otroCorreo, setOtroCorreo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const campo = useRef<HTMLInputElement>(null);
   const { guardando, guardar } = useGuardar();
 
   const elegirOtra = () => {
     setIdToken(null);
     setOtroCorreo(null);
-    setFalla(null);
+    ocultar();
     setError(null);
   };
   const mandar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando || !idToken) return;
-    setFalla(null);
+    ocultar();
     setError(null);
     if (!clave) {
       setError(M.contrasenaRequerida);
@@ -66,7 +66,7 @@ export function VincularGoogle({
       setOtroCorreo(null);
       return setError(r.campo);
     }
-    setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+    anotar(r);
   };
 
   return (
@@ -76,9 +76,9 @@ export function VincularGoogle({
       ancho="chica"
       enviando={guardando}
       sinGuardar={idToken ? 'tu cuenta de Google' : null}
-      enDuda={falla?.enDuda ?? false}
+      enDuda={enDuda}
       queMuestra={otroCorreo ? 'otro-correo' : idToken ? 'clave' : 'elegir'}
-      alCerrar={alCerrar}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         <>
           <Cancelar />
@@ -91,7 +91,7 @@ export function VincularGoogle({
       }
     >
       <form id={id} className="be-formulario" onSubmit={(e) => void mandar(e)} noValidate>
-        {falla ? <Falla texto={falla.texto} alCerrar={() => setFalla(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
         {!idToken ? (
           <>
             <p>Elegí la cuenta de Google. Después confirmás con tu contraseña de BE.</p>
@@ -176,18 +176,18 @@ export function DesvincularGoogle({
   metodoId: string;
   alGuardar: (aviso: string) => void;
   alVolverAEntrar: () => void;
-  alCerrar: () => void;
+  alCerrar: (enDuda: boolean) => void;
 }) {
-  const [falla, setFalla] = useState<string | null>(null);
+  const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const [hayQueEntrar, setHayQueEntrar] = useState(false);
   const { guardando, guardar } = useGuardar();
   const mandar = async () => {
-    setFalla(null);
+    ocultar();
     const r = await guardar(() => desvincularGoogle(token, sesionPerdida, metodoId));
     if (!r) return;
     if ('quedo' in r) return alGuardar('Google ya no entra a tu cuenta. Si no fuiste vos quien la vinculó, cambiá tu contraseña.');
     if ('volverAEntrar' in r) return setHayQueEntrar(true);
-    setFalla(r.noSePudo);
+    anotar(r);
   };
   return (
     <Ventana
@@ -195,7 +195,7 @@ export function DesvincularGoogle({
       ancho="chica"
       enviando={guardando}
       queMuestra={hayQueEntrar ? 'entrar' : 'desvincular'}
-      alCerrar={alCerrar}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         <>
           <Cancelar />
@@ -207,7 +207,7 @@ export function DesvincularGoogle({
         </>
       }
     >
-      {falla ? <Falla texto={falla} alCerrar={() => setFalla(null)} /> : null}
+      {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
       {hayQueEntrar ? <VolverAEntrar para="desvincular Google" alTocar={alVolverAEntrar} /> : <p>Seguís entrando con tu correo y tu contraseña, y tu cuenta no cambia.</p>}
     </Ventana>
   );

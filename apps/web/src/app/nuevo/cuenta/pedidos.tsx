@@ -5,7 +5,7 @@ import { COPY_DERECHOS as D, TIPOS_DE_PEDIDO_DE_DERECHO, type PedidoDeDerecho, t
 import { useId, useState, type FormEvent } from 'react';
 import { dia, diaCivil } from '../../../lib/formato';
 import { pedirSobreTusDatos, useTusPedidos } from '../datos/cuenta';
-import { useGuardar } from '../datos/guardar';
+import { useGuardar, useLoQueNoSePudo } from '../datos/guardar';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Campo } from '../piezas/campo';
@@ -16,24 +16,24 @@ import { Elegir } from './elegir';
 
 const LARGO_DE_LA_NOTA = 1000;
 
-export function PedirSobreTusDatos({ token, sesionPerdida, alMandar, alCerrarLaCuenta, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alMandar: (aviso: string) => void; alCerrarLaCuenta: () => void; alCerrar: () => void }) {
+export function PedirSobreTusDatos({ token, sesionPerdida, alMandar, alCerrarLaCuenta, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alMandar: (aviso: string) => void; /** Se abre encima: lo escrito acá no se pierde. */ alCerrarLaCuenta: () => void; alCerrar: (enDuda: boolean) => void }) {
   const id = useId();
   const [tipo, setTipo] = useState<TipoDePedidoDeDerecho | null>(null);
   const [nota, setNota] = useState('');
   const [falta, setFalta] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const { guardando, guardar } = useGuardar();
 
   const mandar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
     if (!tipo) return setFalta(true);
-    setFalla(null);
+    ocultar();
     const r = await guardar(() => pedirSobreTusDatos(token, sesionPerdida, tipo, nota));
     if (!r) return;
     if ('campo' in r) return setError(r.campo);
-    if ('noSePudo' in r) return setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+    if ('noSePudo' in r) return anotar(r);
     alMandar(D.pedir.enviado(diaCivil(r.deadline)));
   };
 
@@ -44,8 +44,8 @@ export function PedirSobreTusDatos({ token, sesionPerdida, alMandar, alCerrarLaC
       ancho="chica"
       enviando={guardando}
       sinGuardar={tipo || nota.trim() ? 'tu pedido' : null}
-      enDuda={falla?.enDuda ?? false}
-      alCerrar={alCerrar}
+      enDuda={enDuda}
+      alCerrar={() => alCerrar(enDuda)}
       pie={
         <>
           <Cancelar />
@@ -56,7 +56,7 @@ export function PedirSobreTusDatos({ token, sesionPerdida, alMandar, alCerrarLaC
       }
     >
       <form id={id} className="be-formulario" onSubmit={(e) => void mandar(e)} noValidate>
-        {falla ? <Falla texto={falla.texto} alCerrar={() => setFalla(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
         <Elegir
           titulo={D.pedir.tipo}
           opciones={TIPOS_DE_PEDIDO_DE_DERECHO.map((t) => ({ valor: t, texto: D.pedir.tipos[t] }))}
