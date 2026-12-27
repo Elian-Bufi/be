@@ -1,0 +1,1388 @@
+/*
+ * La mesa de comidas. Ocupa la ventana entera, como la de entrenamiento: mientras se arma un plan no hay otra cosa a la vista, y se
+ * sale por la cruz o por «Seguir después». Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+
+/* ─── La pantalla entera ───────────────────────────────────────────────────────────────────────── */
+:has(.be-mesacom).be-app {
+  --be-lado: 0rem;
+
+  display: block;
+}
+
+:has(.be-mesacom).be-app > .be-lado {
+  display: none;
+}
+
+:has(.be-mesacom).be-hoja {
+  padding: 0;
+}
+
+:has(> .be-mesacom) > .be-mesacom {
+  max-width: none;
+}
+
+.be-mesacom {
+  --orilla: clamp(1rem, 3vw, 2.75rem);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.be-mesacom__cabeza,
+.be-mesacom__pie {
+  position: sticky;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.625rem var(--orilla);
+  background: var(--fondo);
+}
+
+.be-mesacom__cabeza {
+  top: 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesacom__cabeza > h1 {
+  min-width: 0;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom__cabeza > p {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom__cabeza > .be-redondo {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--texto);
+}
+
+.be-mesacom__cuerpo {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.875rem;
+  width: 100%;
+  max-width: 118rem;
+  margin-inline: auto;
+  padding: 0.875rem var(--orilla) 1.75rem;
+}
+
+.be-mesacom-viene {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 0.875rem;
+}
+
+.be-mesacom-viene > .be-espera {
+  height: 14rem;
+  border-radius: var(--be-radio);
+}
+
+.be-mesacom-viene > .be-espera:nth-child(-n + 3) {
+  grid-column: 1 / -1;
+  height: 2.75rem;
+}
+
+.be-mesacom-viene > .be-espera:nth-child(3) {
+  height: 12rem;
+}
+
+.be-mesacom__pie {
+  bottom: 0;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesacom-guardado {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-guardado > p {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.be-mesacom-guardado[data-tipo='fallo'] > p {
+  color: var(--error);
+}
+
+.be-mesacom-choque {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--be-alta);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-choque p {
+  margin: 0;
+}
+
+.be-mesacom-choque ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+}
+
+.be-mesacom-choque > div,
+.be-mesacom-choque > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* ─── La barra: el día, el objetivo y el plan ──────────────────────────────────────────────────── */
+.be-mesacom-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+}
+
+.be-mesacom-barra__plan {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.be-mesacom-objetivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
+  min-height: var(--alto-control);
+  margin-inline-start: auto;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--be-radio-control);
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  text-decoration: none;
+}
+
+.be-mesacom-objetivo:hover {
+  background: var(--be-velo);
+}
+
+.be-mesacom-objetivo strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-mesacom-objetivo__macro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.be-mesacom-objetivo__macro::before,
+.be-mesacom-opcion__cuanto > [data-tono]::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono);
+  content: '';
+}
+
+.be-mesacom-menu {
+  position: relative;
+  flex: none;
+}
+
+.be-mesacom-menu__boton {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tenue);
+  cursor: pointer;
+}
+
+.be-mesacom-menu__boton:hover:not(:disabled),
+.be-mesacom-menu__boton[aria-expanded='true'] {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.be-mesacom-menu__boton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.be-mesacom-menu__boton--rehacer > .icono {
+  transform: scaleX(-1);
+}
+
+.be-mesacom-menu__panel {
+  position: fixed;
+  z-index: 40;
+  width: min(20rem, calc(100vw - 1.5rem));
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+}
+
+.be-mesacom-menu__panel > p {
+  margin: 0;
+  padding: 0.25rem 0.625rem 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-menu__panel > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-menu__panel > ul + ul {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesacom-menu__panel button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-menu__panel button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-mesacom-menu__panel button:disabled {
+  color: var(--tenue);
+  cursor: default;
+}
+
+.be-mesacom-menu__panel button > .icono {
+  flex: none;
+}
+
+.be-mesacom-menu__panel button > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.be-mesacom-menu__panel small {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-menu__panel kbd {
+  flex: none;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-franja > .icono {
+  flex: none;
+  color: var(--tenue);
+}
+
+.be-mesacom-franja > p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.be-mesacom-franja[data-fuerte] {
+  background: var(--be-alta);
+  box-shadow: inset 0 0 0 1px var(--be-linea-fuerte);
+}
+
+.be-mesacom-franja[data-fuerte] > .icono {
+  color: var(--aviso-texto);
+}
+
+/* ─── Lo que da el día ─────────────────────────────────────────────────────────────────────────── */
+.be-mesacom-dia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+  gap: 0.5rem 2.5rem;
+  align-items: start;
+}
+
+.be-mesacom-dia__dicho {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 1rem;
+}
+
+.be-mesacom-dia__dicho > p {
+  flex: 1 1 20rem;
+  margin: 0;
+  color: var(--tenue);
+  line-height: 1.5rem;
+}
+
+.be-mesacom-dia__dicho strong {
+  color: var(--texto);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.be-mesacom-dia__falta {
+  color: var(--aviso-texto);
+}
+
+.be-mesacom-dia__vacio {
+  min-height: 9rem;
+  border: 1px dashed var(--be-linea-fuerte);
+  border-radius: var(--be-radio-control);
+}
+
+.be-mesacom-abanico {
+  min-width: 0;
+  padding-inline-end: 4.5rem;
+}
+
+.be-mesacom-abanico__dibujo {
+  position: relative;
+  height: 10.5rem;
+  border-bottom: 1px solid var(--be-linea-fuerte);
+}
+
+.be-mesacom-abanico__dibujo > .be-lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.be-mesacom-abanico__vertical {
+  stroke: var(--borde);
+  stroke-width: 1px;
+}
+
+.be-mesacom-abanico__vertical[data-mirada] {
+  stroke: var(--tenue);
+}
+
+.be-mesacom-abanico__objetivo {
+  stroke: var(--tono, var(--tenue));
+  stroke-dasharray: 6 5;
+  stroke-width: 1.25px;
+}
+
+.be-mesacom-abanico__linea path {
+  stroke: var(--tono, var(--be-tinta));
+  stroke-linejoin: round;
+  stroke-width: 2.25px;
+}
+
+.be-mesacom-abanico__linea path[data-falta] {
+  stroke-dasharray: 2 5;
+}
+
+.be-mesacom-abanico__marca {
+  position: absolute;
+  left: 0;
+  padding-bottom: 0.125rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  transform: translateY(-100%);
+}
+
+.be-mesacom-abanico__marca[data-abajo] {
+  transform: none;
+}
+
+.be-mesacom-abanico__punto {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono, var(--be-tinta));
+  box-shadow: 0 0 0 2px var(--fondo);
+  transform: translate(-50%, -50%);
+}
+
+.be-mesacom-abanico__punto[data-mirada] {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.be-mesacom-abanico__final {
+  position: absolute;
+  left: calc(100% + 0.625rem);
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: 1.25rem;
+  line-height: 2rem;
+  white-space: nowrap;
+}
+
+.be-mesacom-abanico__final[data-chico] {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-abanico__final[data-chico]::before {
+  align-self: center;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono);
+  content: '';
+}
+
+.be-mesacom-abanico__final > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-abanico__tramo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--desde);
+  width: var(--ancho);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.be-mesacom-abanico__tramo:focus-visible {
+  outline-offset: -3px;
+}
+
+.be-mesacom-abanico__dice {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.5rem;
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(0.625rem);
+}
+
+.be-mesacom-abanico__dice[data-lado='antes'] {
+  transform: translateX(calc(-100% - 0.625rem));
+}
+
+.be-mesacom-abanico__dice small {
+  color: var(--tenue);
+}
+
+.be-mesacom-abanico__comidas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  list-style: none;
+  text-align: end;
+}
+
+.be-mesacom-abanico__comidas span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-mesacom-abanico__comidas span + span {
+  display: none;
+}
+
+.be-mesacom-reglas > ul {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-reglas > p {
+  margin: 0.375rem 0 0;
+  padding-inline: 0.625rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-regla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3125rem 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.625rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-regla:hover,
+.be-mesacom-regla[aria-pressed='true'] {
+  background: var(--be-velo);
+}
+
+.be-mesacom-regla[aria-pressed='true'] {
+  font-weight: 500;
+}
+
+.be-mesacom-regla__cuanto {
+  grid-row: 1;
+  grid-column: 2;
+  white-space: nowrap;
+}
+
+.be-mesacom-regla__raya {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--be-hueco);
+}
+
+.be-mesacom-regla__raya > i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--desde) * 100%);
+  width: max(0.375rem, calc((var(--hasta) - var(--desde)) * 100%));
+  border-radius: 999px;
+  background: var(--tono);
+}
+
+.be-mesacom-regla__raya > b {
+  position: absolute;
+  inset-block: -0.1875rem;
+  left: calc(var(--objetivo) * 100%);
+  width: 2px;
+  background: var(--texto);
+}
+
+/* ─── Las comidas ──────────────────────────────────────────────────────────────────────────────── */
+.be-mesacom-comidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 0.875rem;
+  align-items: start;
+}
+
+.be-mesacom-comida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-mesacom-comida[data-encima] {
+  border-color: var(--boton-fondo);
+}
+
+.be-mesacom-comida > header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-start: 0.375rem;
+}
+
+.be-mesacom-comida > header > h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-comida > header > p {
+  flex: none;
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesacom-comida__escala {
+  position: relative;
+  height: 0.5rem;
+  margin-inline: 0.625rem;
+}
+
+.be-mesacom-comida__escala::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--be-linea-fuerte);
+  content: '';
+}
+
+.be-mesacom-comida__escala > i {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--lugar) * 100%);
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--tono);
+  border-radius: 50%;
+  background: var(--superficie);
+  transform: translate(-50%, -50%);
+}
+
+.be-mesacom-comida__escala > i[data-elegida] {
+  background: var(--tono);
+}
+
+.be-mesacom-comida > ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-comida__vacia {
+  margin: 0;
+  padding: 0.75rem 0.375rem;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-comida__sumar,
+.be-mesacom-comidas__sumar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.be-mesacom-comidas__sumar {
+  min-height: 6rem;
+  border-radius: var(--be-radio);
+}
+
+:is(.be-mesacom-comida__sumar, .be-mesacom-comidas__sumar):hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+:is(.be-mesacom-comida__sumar, .be-mesacom-comidas__sumar):disabled {
+  color: var(--tenue);
+  cursor: default;
+}
+
+:is(.be-mesacom-comida__sumar, .be-mesacom-comidas__sumar) > small {
+  flex: 1 1 100%;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-mesacom-opcion {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+}
+
+.be-mesacom-opcion:hover {
+  border-color: var(--be-borde-control);
+}
+
+.be-mesacom-opcion[data-elegida] {
+  border-color: var(--be-tinta);
+}
+
+.be-mesacom-opcion[data-se-lleva] {
+  opacity: 0.45;
+}
+
+.be-mesacom-opcion[data-suelta]::after {
+  position: absolute;
+  inset: -0.25rem 0 auto;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--boton-fondo);
+  content: '';
+}
+
+.be-mesacom-opcion[data-suelta='despues']::after {
+  inset: auto 0 -0.25rem;
+}
+
+.be-mesacom-opcion__elegir {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.5rem 0 0.5rem 0.5rem;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.875rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: grab;
+}
+
+.be-mesacom-opcion__datos {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.be-mesacom-opcion__datos > strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-opcion__datos > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-opcion__datos > .be-espera {
+  width: 70%;
+  height: 0.875rem;
+}
+
+.be-mesacom-opcion__cuanto,
+.be-mesacom-opcion__notas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.625rem;
+}
+
+.be-mesacom-opcion__cuanto > [data-tono] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tenue);
+}
+
+.be-mesacom-opcion__cuanto b {
+  font-weight: 600;
+}
+
+.be-mesacom-opcion__notas {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-opcion__sello {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.be-mesacom-opcion__sello[data-lleva] {
+  color: var(--aviso-texto);
+}
+
+.be-mesacom-arrastre {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 20rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--boton-fondo);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  box-shadow: var(--be-sombra);
+  font-size: 0.9375rem;
+  pointer-events: none;
+}
+
+.be-mesacom-arrastre > strong {
+  font-weight: 500;
+}
+
+.be-mesacom-arrastre > small {
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+/* ─── Desde dónde se empieza ───────────────────────────────────────────────────────────────────── */
+.be-mesacom-origenes {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-mesacom-origenes h2 {
+  margin-bottom: 0.625rem;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.be-mesacom-origenes ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-origen {
+  display: grid;
+  min-height: 12rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-mesacom-origen[data-creando] {
+  border-color: var(--boton-fondo);
+}
+
+.be-mesacom-origen > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  align-content: end;
+  gap: 0.25rem;
+  padding: 0.875rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--texto);
+  font: 400 0.875rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-origen > button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-mesacom-origen > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.be-mesacom-origen > button > strong {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-origen__dibujo {
+  min-height: 5.5rem;
+}
+
+.be-mesacom-origen__que {
+  display: grid;
+  color: var(--tenue);
+}
+
+.be-mesacom-origen__vacias {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  color: var(--tenue);
+  list-style: none;
+}
+
+.be-mesacom-origen__vacias > li {
+  padding: 0.125rem 0.5rem;
+  border: 1px dashed var(--be-linea-fuerte);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* ─── Las ventanas ─────────────────────────────────────────────────────────────────────────────── */
+.be-mesacom-llevar,
+.be-mesacom-descartar,
+.be-mesacom-nombre,
+.be-mesacom-sumar,
+.be-mesacom-plato,
+.be-mesacom-contesto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+.be-mesacom-descartar > p {
+  margin: 0;
+  line-height: 1.5rem;
+}
+
+.be-mesacom-nombre__sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-mesacom-llevar h3,
+.be-mesacom-contesto h3 {
+  margin-bottom: 0.375rem;
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-llevar ul {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-llevar li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.125rem 1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-llevar li > button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-mesacom-llevar li > button:disabled {
+  color: var(--tenue);
+  cursor: default;
+}
+
+.be-mesacom-llevar small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-mesacom-contesto dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.be-mesacom-contesto dt {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesacom-contesto dd {
+  margin: 0;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-contesto dd > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-recetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-recetas > .be-espera {
+  height: 5rem;
+  border-radius: var(--be-radio-control);
+}
+
+.be-mesacom-recetas > li > button {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 400 0.875rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-recetas > li > button:hover:not(:disabled) {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-mesacom-recetas > li > button:disabled {
+  color: var(--tenue);
+  cursor: default;
+}
+
+.be-mesacom-recetas > li > button > :first-child {
+  width: 4rem;
+  height: 4rem;
+  margin: 0;
+}
+
+.be-mesacom-recetas strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-recetas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-recetas__trae {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.be-mesacom-recetas__trae > b {
+  font-weight: 600;
+}
+
+.be-mesacom-plato__filas {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-plato__filas > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 8rem auto auto;
+  gap: 0.375rem 0.875rem;
+  align-items: center;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesacom-plato__que > strong {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-plato__que > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-plato__suma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.75rem;
+  margin: 0;
+}
+
+.be-mesacom-plato__suma:empty {
+  display: none;
+}
+
+.be-mesacom-plato__suma > b {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.be-mesacom-plato__suma > small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-mesacom-activar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2.5rem;
+  align-items: start;
+}
+
+.be-mesacom-activar h3 {
+  margin-bottom: 0.375rem;
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-cosas,
+.be-mesacom-renglones {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.be-mesacom-cosas button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-cosas button:hover {
+  background: var(--be-velo);
+}
+
+.be-mesacom-cosas .icono {
+  flex: none;
+}
+
+.be-mesacom-cuando {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-mesacom-cuando > legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-cuando > div:first-of-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-mesacom-cuando label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.be-mesacom-cuando label:has(:checked) {
+  border-color: var(--be-tinta);
+  background: var(--be-velo);
+  font-weight: 500;
+}
+
+.be-mesacom-cuando label:has(:focus-visible) {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-mesacom-cuando input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* ─── El teléfono ──────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 64em) {
+  .be-mesacom-dia,
+  .be-mesacom-activar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-mesacom__cabeza > p {
+    display: none;
+  }
+
+  .be-mesacom__cabeza > h1 {
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+  }
+
+  .be-mesacom__pie {
+    gap: 0.5rem;
+  }
+
+  .be-mesacom-guardado {
+    flex-basis: 100%;
+  }
+
+  .be-mesacom__pie > .be-boton {
+    flex: 1 1 auto;
+  }
+
+  .be-mesacom-objetivo {
+    flex: 1 1 100%;
+    order: 1;
+    margin: 0;
+    padding-inline: 0;
+  }
+
+  .be-mesacom-barra__plan {
+    margin-inline-start: auto;
+  }
+
+  .be-mesacom-abanico {
+    padding-inline-end: 4rem;
+  }
+
+  /* La unidad, debajo del número: al lado se salía de la pantalla. */
+  .be-mesacom-abanico__final:not([data-chico]) {
+    flex-direction: column;
+    gap: 0;
+    font-size: 1.125rem;
+    line-height: 1.25rem;
+  }
+
+  .be-mesacom-abanico__dibujo {
+    height: 8.5rem;
+  }
+
+  .be-mesacom-abanico__comidas span {
+    display: none;
+  }
+
+  .be-mesacom-abanico__comidas span + span {
+    display: block;
+  }
+
+  .be-mesacom-plato__filas > li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .be-mesacom-plato__filas > li > .be-redondo {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .be-mesacom-plato__filas > li > .be-campo,
+  .be-mesacom-plato__filas > li > .be-segmento {
+    grid-column: 1 / -1;
+  }
+}

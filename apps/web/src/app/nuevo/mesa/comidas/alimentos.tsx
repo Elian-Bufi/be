@@ -1,0 +1,216 @@
+'use client';
+
+/**
+ * Lo de adentro de un plato: sus alimentos, cuánto de cada uno y cómo se pesa, con lo que suma a la vista mientras se escribe. Se
+ * trabaja sobre una copia: recién al guardarla cambia el plan, y es un solo paso para deshacer. Si es de una receta, el cambio es solo
+ * para esta persona: la receta queda como está.
+ */
+import { ETIQUETA_DE_PREPARACION, iconoDelAlimento, type ElementoEncontrado, type EstadoDePreparacion } from '@be/domain';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icono } from '../../../../components/icono';
+import { api } from '../../../../lib/api';
+import { mensajeDeFallo } from '../../../../lib/intento';
+import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../../pro/advisees/nutrition/opcion-en-un-cuadro';
+import { totalEnUnaLinea } from '../../../pro/advisees/nutrition/rangos';
+import { TOPES_DE_NUTRICION as TOPES } from '../../../pro/advisees/topes-del-plan';
+import { unidadDe } from '../../alimentos/lectura';
+import type { SesionPerdida } from '../../datos/usar-estante';
+import { Buscar } from '../../piezas/buscar';
+import { Campo } from '../../piezas/campo';
+import { conElOtroNombre } from '../../piezas/como-se-busca';
+import { Falla } from '../../piezas/falla';
+import { Segmento } from '../../piezas/segmento';
+import { usePausa } from '../../piezas/usar-pausa';
+import { Cancelar, Ventana } from '../../piezas/ventana';
+import type { AlimentosDelCatalogo } from '../../plantillas/comidas/lectura';
+import { LoQueTrae } from '../../plantillas/habituales/alimentos';
+import { LARGOS, type Opcion } from './estructura';
+import { composicionesDe } from './lectura';
+import { conPreparacion, filasDe, itemDe, loQueAporta, loQueSuman, queTiene, sumarFila, type Fila } from './plato';
+
+const SE_MUESTRAN = 6;
+const ESTADOS = (['RAW', 'COOKED', 'AS_PURCHASED'] as const).map((valor) => ({ valor, texto: valor === 'AS_PURCHASED' ? 'Como viene' : ETIQUETA_DE_PREPARACION[valor] }));
+const EN_QUE = { g: 'Gramos', ml: 'Mililitros', unit: 'Unidades' } as const;
+
+type Hallados = { readonly texto: string; readonly alimentos: readonly ElementoEncontrado[] } | { readonly texto: string; readonly falla: string } | null;
+
+export function VentanaDeLosAlimentos({
+  token,
+  sesionPerdida,
+  comida,
+  opcion,
+  deReceta,
+  nombres,
+  delCatalogo,
+  alGuardar,
+  alCerrar,
+}: {
+  token: string;
+  sesionPerdida: SesionPerdida;
+  /** «Almuerzo». */
+  comida: string;
+  opcion: Opcion;
+  deReceta: boolean;
+  nombres: Readonly<Record<string, string>>;
+  delCatalogo: AlimentosDelCatalogo;
+  /** `false`: la opción ya no está. */
+  alGuardar: (cambio: { readonly label: string; readonly items: Opcion['items'] }, nombresNuevos: Readonly<Record<string, string>>) => boolean;
+  alCerrar: () => void;
+}) {
+  const campo = useRef<HTMLInputElement>(null);
+  const [nombre, setNombre] = useState(opcion.label);
+  const [nuevos, setNuevos] = useState<ReadonlyMap<string, ElementoEncontrado>>(new Map());
+  const conocido: AlimentosDelCatalogo = (id) => {
+    const n = nuevos.get(id);
+    return n ? { ...n, retired: false } : delCatalogo(id);
+  };
+  const [filas, setFilas] = useState<readonly Fila[]>(() => filasDe(opcion.items, (id) => unidadDe(delCatalogo(id)?.composition ?? { referenceAmount: '100g' })));
+  const [abiertas] = useState(filas);
+  const [revisado, setRevisado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [texto, setTexto] = useState('');
+  const [vez, setVez] = useState(0);
+  const [hallados, setHallados] = useState<Hallados>(null);
+  const buscado = usePausa(texto.trim(), PAUSA_DEL_BUSCADOR);
+  useEffect(() => {
+    if (!hayQueBuscar(buscado)) return setHallados(null);
+    let vigente = true;
+    void api.buscarEnCatalogo(token, buscado).then((r) => {
+      if (!vigente || sesionPerdida(r)) return;
+      setHallados(r.ok ? { texto: buscado, alimentos: r.datos.data } : { texto: buscado, falla: mensajeDeFallo(r) });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [buscado, vez, token, sesionPerdida]);
+
+  const composiciones = composicionesDe(
+    filas.map((f) => f.item.catalogItemId),
+    conocido,
+  );
+  const { total, afuera } = loQueSuman(filas, composiciones);
+  const comoSeLlama = (id: string): string => nuevos.get(id)?.name ?? nombres[id] ?? 'Un alimento';
+  const cambio = useMemo(() => nombre !== opcion.label || filas !== abiertas, [nombre, opcion.label, filas, abiertas]);
+  const cambiar = (clave: number, como: (f: Fila) => Fila) => setFilas((x) => x.map((f) => (f.clave === clave ? como(f) : f)));
+
+  const sumar = (a: ElementoEncontrado) => {
+    const siguen = sumarFila(filas, a.catalogItemId, unidadDe(a.composition));
+    setNuevos((x) => new Map(x).set(a.catalogItemId, a));
+    setFilas(siguen);
+    setTexto('');
+    setHallados(null);
+    setError(null);
+    const { clave } = siguen.at(-1)!;
+    requestAnimationFrame(() => document.getElementById(`alimento-${clave}`)?.focus());
+  };
+  const guardar = () => {
+    setRevisado(true);
+    if (nombre.trim() === '') return document.getElementById('nombre-del-plato')?.focus();
+    const mal = filas.find((f) => queTiene(f) !== null);
+    if (mal) return document.getElementById(`alimento-${mal.clave}`)?.focus();
+    // Vacía, BE volvería a armarla con la porción de la receta: no es lo que se pidió.
+    if (deReceta && filas.length === 0) return setError('Dejale al menos un alimento. Si no va más, quitá la opción.');
+    if (!alGuardar({ label: nombre.trim(), items: filas.map(itemDe) }, Object.fromEntries([...nuevos.values()].map((a) => [a.catalogItemId, a.name])))) return setError('Esa opción ya no está en el plan: cambió en otra pestaña.');
+    alCerrar();
+  };
+
+  return (
+    <Ventana
+      titulo={`Los alimentos de «${opcion.label}»`}
+      bajada={deReceta ? `${comida}. Lo que cambies acá es solo para esta persona: la receta queda como está.` : comida}
+      ancho="grande"
+      enfocar={filas.length === 0 ? campo : undefined}
+      sinGuardar={cambio ? 'los cambios de este plato' : null}
+      alCerrar={alCerrar}
+      pie={
+        <>
+          <Cancelar />
+          <button type="button" className="be-boton" onClick={guardar}>
+            Guardar el plato
+          </button>
+        </>
+      }
+    >
+      <div className="be-mesacom-plato">
+        <Campo id="nombre-del-plato" etiqueta="Nombre" valor={nombre} maximo={LARGOS.opcion} error={revisado && nombre.trim() === '' ? 'Falta el nombre.' : null} alCambiar={setNombre} />
+        {error ? <Falla texto={error} /> : null}
+        {filas.length > 0 ? (
+          <ul className="be-mesacom-plato__filas" aria-label="Los alimentos">
+            {filas.map((f) => {
+              const id = f.item.catalogItemId;
+              const que = comoSeLlama(id);
+              const suyo = loQueAporta(f, composiciones);
+              const cuanto = itemDe(f).quantity;
+              return (
+                <li key={f.clave}>
+                  <span className="be-plato__dibujo" aria-hidden="true">
+                    <Icono nombre={iconoDelAlimento(conocido(id)?.foodGroup ?? null)} tamano={18} />
+                  </span>
+                  <span className="be-mesacom-plato__que">
+                    <strong>{que}</strong>
+                    <small>{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
+                    {f.item.note ? <small>Nota: {f.item.note}</small> : null}
+                  </span>
+                  <Campo
+                    id={`alimento-${f.clave}`}
+                    etiqueta={
+                      <>
+                        {EN_QUE[f.unidad]}
+                        <span className="visualmente-oculto"> de {que}</span>
+                      </>
+                    }
+                    unidad={f.unidad === 'unit' ? undefined : f.unidad}
+                    valor={f.cuanto}
+                    maximo={8}
+                    error={queTiene(f)}
+                    alCambiar={(cuanto) => cambiar(f.clave, (x) => ({ ...x, cuanto }))}
+                  />
+                  <Segmento etiqueta={`Cómo se pesa: ${que}`} valor={(f.item.preparationState ?? '') as EstadoDePreparacion} opciones={ESTADOS} alElegir={(v) => cambiar(f.clave, (x) => conPreparacion(x, v))} />
+                  <button type="button" className="be-redondo" aria-label={`Quitar ${que}`} onClick={() => setFilas(filas.filter((x) => x.clave !== f.clave))}>
+                    <Icono nombre="cerrar" tamano={18} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        <p className="be-mesacom-plato__suma" role="status">
+          {total ? (
+            <>
+              <b>
+                {afuera > 0 ? 'Al menos ' : ''}
+                {totalEnUnaLinea(total)}
+              </b>
+              {afuera > 0 ? <small>{afuera === 1 ? 'Falta contar uno' : `Falta contar ${afuera}`}, sin cantidad o sin dato.</small> : null}
+            </>
+          ) : filas.length > 0 ? (
+            <small>Con la primera cantidad ves cuánto suma.</small>
+          ) : null}
+        </p>
+        {filas.length >= TOPES.items ? (
+          <p className="be-nota">Un plato lleva hasta {TOPES.items} alimentos.</p>
+        ) : (
+          <>
+            <Buscar etiqueta="Buscar un alimento" ayuda={filas.length > 0 ? 'Sumar otro alimento' : 'Qué lleva el plato'} texto={texto} alEscribir={setTexto} referencia={campo} />
+            {hallados && 'falla' in hallados ? <Falla texto={hallados.falla} reintentar={() => setVez((v) => v + 1)} /> : null}
+            {hallados && 'alimentos' in hallados ? (
+              hallados.alimentos.length > 0 ? (
+                <ul className="be-alimentos be-alimentos--para-elegir">
+                  {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => (
+                    <li key={a.catalogItemId}>
+                      <button type="button" onClick={() => sumar(a)}>
+                        <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="be-nota">No hay ninguno con «{hallados.texto}».</p>
+              )
+            ) : null}
+          </>
+        )}
+      </div>
+    </Ventana>
+  );
+}
