@@ -9,6 +9,7 @@ import { Icono } from '../../../../components/icono';
 import type { FotoDelPlato } from '../../piezas/foto';
 import { DibujoDelPlato } from '../../plantillas/comidas/instrumentos';
 import { enEnteros, MACROS } from '../../plantillas/comidas/lectura';
+import type { Cuidado } from './cuidado';
 import { noEntraOtraOpcion, unPaso, type Estructura, type LugarDeLaOpcion } from './estructura';
 import type { OpcionDeLaMesa } from './lectura';
 import { MenuDeLaMesa } from './menu';
@@ -44,8 +45,8 @@ export function Opcion({
   /** El dibujo del día pasa por ella. */
   elegida: boolean;
   foto: FotoDelPlato | null;
-  /** «tiene carne», si su estilo la deja afuera. */
-  lleva: string | null;
+  /** «Alergia: tiene maní», «Tiene carne»: lo que lleva de lo que no puede o no come. */
+  lleva: Cuidado | null;
   /** Se la está arrastrando. */
   seLleva: boolean;
   /** Lo que se arrastra quedaría de este lado. */
@@ -107,9 +108,9 @@ export function Opcion({
               {opcion.peso ? <span>{opcion.peso}</span> : null}
               {opcion.adaptada ? <span className="be-mesacom-opcion__sello">adaptada</span> : null}
               {lleva ? (
-                <span className="be-mesacom-opcion__sello" data-lleva="">
-                  <Icono nombre="info" tamano={15} />
-                  {lleva}
+                <span className="be-mesacom-cuidado" data-serio={lleva.serio ? '' : undefined}>
+                  <Icono nombre={lleva.serio ? 'aviso' : 'info'} tamano={15} />
+                  {lleva.texto}
                 </span>
               ) : null}
             </span>

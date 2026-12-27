@@ -7,7 +7,7 @@
  *
  * Si la respuesta se pierde, se mira cómo quedó antes de decir nada, y el intento siguiente reusa la misma clave.
  */
-import type { ValidationIssue } from '@be/domain';
+import { COPY_LO_QUE_EVITA, type ValidationIssue } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CampoDeFecha } from '../../../../components/campo-de-fecha';
@@ -31,10 +31,12 @@ import { useSigueAca, type SesionPerdida } from '../../datos/usar-estante';
 import { Falla } from '../../piezas/falla';
 import { siNoEspera } from '../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../piezas/ventana';
-import { enComidas, enOpciones } from '../../plantillas/comidas/lectura';
+import { enComidas, enOpciones, type AlimentosDelCatalogo } from '../../plantillas/comidas/lectura';
 import { aEntrada, decirElProblema, laFechaQueRige, type ProblemaDicho } from './borrador';
+import { cuidadosDelPlan } from './cuidado';
 import { hrefDeSuPlan } from './direccion';
 import { nombreDelDia } from './estructura';
+import type { LoSuyo } from './lo-que-contesto';
 import type { BorradorAbierto } from './usar-borrador';
 
 type Revision = { readonly version: string; readonly como: 'revisando' | 'no-se-pudo' } | { readonly version: string; readonly como: 'lista'; readonly problemas: readonly ValidationIssue[] };
@@ -48,6 +50,8 @@ export function VentanaDeActivar({
   numero,
   vigente,
   borrador: b,
+  suyo,
+  delCatalogo,
   ir,
   alCerrar,
 }: {
@@ -59,6 +63,9 @@ export function VentanaDeActivar({
   numero: number;
   vigente: UnaVersionActivada | null;
   borrador: BorradorAbierto;
+  /** Lo que contestó: lo que no puede o no come. */
+  suyo: LoSuyo;
+  delCatalogo: AlimentosDelCatalogo;
   /** A donde se corrige. */
   ir: (p: ProblemaDicho) => void;
   alCerrar: () => void;
@@ -105,6 +112,8 @@ export function VentanaDeActivar({
     const dichos = [...problemas, ...deBe].map((p) => decirElProblema(p, estructura, nombres));
     return dichos.filter((p, n) => dichos.findIndex((q) => q.clave === p.clave) === n);
   }, [problemas, deBe, estructura, nombres]);
+  const { susAlimentos } = b;
+  const cuidados = useMemo(() => cuidadosDelPlan(estructura, nombres, susAlimentos, (x) => delCatalogo(x)?.foodGroup ?? null, suyo.cuidar), [estructura, nombres, susAlimentos, b.version, delCatalogo, suyo.cuidar]);
   const quedan = useMemo(() => loQueQuedaSinCompletarEnNutricion(estructura).map((p) => decirElProblema(p, estructura, nombres)), [estructura, nombres]);
   const deHoy = laDeHoy.tipo === 'lista' ? laDeHoy.valor.plan : null;
   const cambios = useMemo(() => (vigente && !deHoy ? null : compararNutricion(deHoy ? aEntrada(deHoy) : [], estructura)), [vigente, deHoy, estructura]);
@@ -212,6 +221,22 @@ export function VentanaDeActivar({
           </fieldset>
         </div>
         <div className="be-formulario">
+          <section>
+            <h3>Lo que no puede o no come</h3>
+            {suyo.lectura.tipo === 'falla' ? (
+              <Falla texto="No pudimos leer lo que contestó: fijate si tiene alergias antes de activar." reintentar={() => suyo.releer()} />
+            ) : suyo.lectura.tipo !== 'lista' ? (
+              <p className="be-nota">Leyendo lo que contestó…</p>
+            ) : (
+              <>
+                {suyo.cuidar.evita === null ? <p className="be-nota">No contestó si tiene alergias o intolerancias.</p> : null}
+                {suyo.cuidar.evita?.some((e) => e.sinGrupo) ? <p className="be-nota">{COPY_LO_QUE_EVITA.sinGrupo}</p> : null}
+                {cuidados.platos.length > 0 ? <Cosas cosas={cuidados.platos} ir={ir} /> : <p className="be-nota">Ningún nombre del plan coincide con lo que contestó.</p>}
+                {cuidados.sinLeer > 0 ? <p className="be-nota">{cuidados.sinLeer === 1 ? 'Un plato todavía no se pudo mirar.' : `${cuidados.sinLeer} platos todavía no se pudieron mirar.`}</p> : null}
+                <p className="be-nota">{COPY_LO_QUE_EVITA.alcance}</p>
+              </>
+            )}
+          </section>
           <section>
             <h3>{vigente ? A.loQueCambia(vigente.numero) : A.loQueTiene}</h3>
             {!vigente ? <p className="be-nota">{A.primeraVersion}</p> : null}
