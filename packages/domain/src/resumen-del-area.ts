@@ -26,7 +26,10 @@ export function minutosEnLaZona(instante: string, zona: string): number {
 }
 
 /** «7:45», «21:05». */
-export const horaEnTexto = (minutos: number): string => `${Math.floor(minutos / 60)}:${String(Math.round(minutos % 60)).padStart(2, '0')}`;
+export function horaEnTexto(minutos: number): string {
+  const enteros = Math.round(minutos);
+  return `${Math.floor(enteros / 60) % 24}:${String(enteros % 60).padStart(2, '0')}`;
+}
 
 /** La mediana de una lista no vacía (de dos centrales, su promedio). */
 export function medianaDe(xs: readonly number[]): number | null {

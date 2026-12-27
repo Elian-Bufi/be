@@ -162,9 +162,15 @@ export const ObjetivoDeEntrenamientoEfectivoResponseSchema = z.strictObject({
 });
 
 // ─── Estructura del plan (REG-06-111, 126, 127; 09v10 §5-§6) ────────────────────────────────────
-/** Repeticiones objetivo de una serie: un número o un rango. El 06 no fija cuáles (09v10:339). */
+/** DL-263: lo más que puede durar una serie por tiempo, en segundos (una hora). Lo más largo es cardio, con su duración propia. */
+export const SEGUNDOS_MAXIMOS_DE_UNA_SERIE = 3600;
+/**
+ * Lo que hay que hacer en una serie: repeticiones, un número o un rango (el 06 no fija cuáles, 09v10:339) **o**, desde
+ * DL-263, sostener un tiempo en segundos (una plancha de 40 s). Es una sola cosa: por eso va en la misma unión y no en otro campo.
+ */
 export const RepeticionesPrescriptasSchema = z.union([
   z.strictObject({ value: z.number().int().positive().max(1000) }),
+  z.strictObject({ seconds: z.number().int().positive().max(SEGUNDOS_MAXIMOS_DE_UNA_SERIE) }),
   z
     .strictObject({ min: z.number().int().positive().max(1000), max: z.number().int().positive().max(1000) })
     .refine((r) => r.max >= r.min, { message: 'El rango termina después de empezar', path: ['max'] }),

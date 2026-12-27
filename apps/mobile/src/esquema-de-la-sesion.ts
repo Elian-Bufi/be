@@ -23,9 +23,14 @@ import {
   type ObjetivoDeSerie,
   type ParametroDelCardio,
   type TipoDeSerie,
+  esPorTiempo,
+  soloRepeticiones,
+  tiempoDeLaSerie,
+  type LoQueSeHace,
+  type SoloRepeticiones,
 } from '@be/domain';
 
-type Repeticiones = { readonly value: number } | { readonly min: number; readonly max: number } | null;
+type Repeticiones = LoQueSeHace | null;
 
 /** Lo mínimo de una serie: la de «Hoy» (API-TRN-14) trae `repetitions`; la de API-SER-02, `target`. */
 interface SerieDelEsquema {
@@ -52,6 +57,12 @@ const repeticionesDe = (s: SerieDelEsquema): Repeticiones => (s.target ? s.targe
 const series = (n: number): string => `${numero(n, 0)} ${n === 1 ? 'serie' : 'series'}`;
 const repeticiones = (n: number): string => `${numero(n, 0)} ${n === 1 ? 'repetición' : 'repeticiones'}`;
 
+/** «40 segundos», «1 minuto y 30 segundos»: un tiempo, para el lector de pantalla. */
+export function tiempoParaLeer(segundos: number): string {
+  const [m, s] = [Math.floor(segundos / 60), segundos % 60];
+  return [m > 0 ? `${m} ${m === 1 ? 'minuto' : 'minutos'}` : null, s > 0 || m === 0 ? `${s} ${s === 1 ? 'segundo' : 'segundos'}` : null].filter((x) => x !== null).join(' y ');
+}
+
 /** El esquema de la miniatura de un ejercicio (respuesta de Dirección del 2026-12-03: solo «4×5», sin el nombre). */
 export function esquemaDeLaMiniatura(p: PrescripcionDelEsquema): EsquemaDeLaMiniatura {
   const cardio = cardioDe(p);
@@ -63,7 +74,19 @@ export function esquemaDeLaMiniatura(p: PrescripcionDelEsquema): EsquemaDeLaMini
   const efectivas = p.sets.filter((s) => !esDeCalentamiento({ setKind: s.setKind ?? undefined }));
   const n = efectivas.length;
   if (n === 0) return { texto: TEXTOS_DEL_ESQUEMA.sinSeries, paraLeer: TEXTOS_DEL_ESQUEMA.sinSeriesParaLeer };
-  const conocidas = efectivas.map(repeticionesDe).filter((r): r is NonNullable<Repeticiones> => r !== null);
+  // DL-263: una plancha dice su tiempo («3×40 s»), o entre cuáles va («3×30 s–1 min»).
+  const tiempos = efectivas.flatMap((s) => {
+    const r = repeticionesDe(s);
+    return esPorTiempo(r) ? [r.seconds] : [];
+  });
+  if (tiempos.length === n) {
+    const [corto, largo] = [Math.min(...tiempos), Math.max(...tiempos)];
+    if (corto === largo) return { texto: `${numero(n, 0)}×${tiempoDeLaSerie(corto)}`, paraLeer: `${series(n)} de ${tiempoParaLeer(corto)}` };
+    return { texto: `${numero(n, 0)}×${tiempoDeLaSerie(corto)}–${tiempoDeLaSerie(largo)}`, paraLeer: `${series(n)} de ${tiempoParaLeer(corto)} a ${tiempoParaLeer(largo)}` };
+  }
+  const conocidas = efectivas.map((s) => soloRepeticiones(repeticionesDe(s))).filter((r): r is SoloRepeticiones => r !== null);
+  // Mezcladas con otras por tiempo, no hay un número que valga para todas.
+  if (tiempos.length > 0) return { texto: series(n), paraLeer: series(n) };
   if (conocidas.length === 0) return { texto: series(n), paraLeer: series(n) };
   const minimo = Math.min(...conocidas.map((r) => ('value' in r ? r.value : r.min)));
   const maximo = Math.max(...conocidas.map((r) => ('value' in r ? r.value : r.max)));
@@ -87,7 +110,7 @@ export interface SeriesEnRenglones {
   readonly descanso: string | null;
 }
 
-const textoDeLasRepeticiones = (r: Repeticiones): string | null => (r === null ? null : 'value' in r ? numero(r.value, 0) : `${numero(r.min, 0)}–${numero(r.max, 0)}`);
+const textoDeLasRepeticiones = (r: Repeticiones): string | null => (r === null ? null : esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? numero(r.value, 0) : `${numero(r.min, 0)}–${numero(r.max, 0)}`);
 const claveDe = (s: SerieConObjetivoDelPlan, notacion: NotacionDelEsfuerzo): string =>
   [esDeCalentamiento(s) ? 'C' : 'E', textoDeLasRepeticiones(s.target.repetitions), textoDeCarga(s.target.suggestedLoad), textoDeRir(s.target.rir, notacion), s.target.restSeconds].join('|');
 const textoDelDescanso = (segundos: number | null): string | null => (segundos === null ? null : `${COPY_ENTRENAMIENTO_POR_SERIE.descansoRecomendado} ${textoDeSegundos(segundos)}`);
@@ -118,6 +141,7 @@ export function seriesEnRenglones(sets: readonly SerieConObjetivoDelPlan[], nota
 
   const renglones = grupos.map((g) => {
     const reps = textoDeLasRepeticiones(g.serie.target.repetitions);
+    const porTiempo = esPorTiempo(g.serie.target.repetitions);
     const carga = textoDeCarga(g.serie.target.suggestedLoad);
     const rir = textoDeRir(g.serie.target.rir, notacion);
     const descanso = descansoComun === null ? textoDelDescanso(g.serie.target.restSeconds) : null;
@@ -129,7 +153,7 @@ export function seriesEnRenglones(sets: readonly SerieConObjetivoDelPlan[], nota
     }
     // «S1–2: 8 × 60 kg · RIR 2»: el número de las series efectivas, las repeticiones por la carga.
     const rotulo = g.desde === g.hasta ? `S${numero(g.desde, 0)}` : `S${numero(g.desde, 0)}–${numero(g.hasta, 0)}`;
-    const repsYCarga = reps !== null && carga !== null ? `${reps}${lado} × ${carga}` : reps !== null ? `${reps} rep.${lado}` : carga;
+    const repsYCarga = reps !== null && carga !== null ? `${reps}${lado} × ${carga}` : reps !== null ? `${reps}${porTiempo ? '' : ' rep.'}${lado}` : carga;
     const partes = [repsYCarga, rir, descanso].filter((t): t is string => t !== null);
     return `${rotulo}: ${partes.length > 0 ? partes.join(' · ') : COPY_ENTRENAMIENTO_POR_SERIE.sinObjetivo}`;
   });

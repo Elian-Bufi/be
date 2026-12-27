@@ -46,10 +46,12 @@ import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
 import { COPY } from '../../lib/copy';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
 import { useRoles } from '../../lib/roles';
+import { vaciarLoDelCierre } from '../../lib/al-salir-de-la-sesion';
 import { useSesion, EsperandoSesion } from '../../lib/sesion';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
 import { ComoEntras } from './como-entras';
+import { ConectarUnAsistente } from './conectar-un-asistente';
 import { ComoProfesional } from './ser-profesional';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
 
@@ -194,7 +196,11 @@ export function Cuenta() {
           <CierreDeCuenta
             nivel={4}
             token={token}
-            alTerminar={() => salir('/?aviso=cierre-registrado')}
+            alTerminar={() => {
+              // La cuenta se cerró: lo escrito sin guardar en esta pestaña no queda.
+              vaciarLoDelCierre();
+              salir('/?aviso=cierre-registrado');
+            }}
             alPerderSesion={sesionPerdida}
             alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')}
           />
@@ -218,6 +224,8 @@ export function Cuenta() {
 
       <Bloque id="como-profesional" titulo={C.comoProfesional}>
         <ComoProfesional token={token} lectura={roles} alReintentar={() => void releer()} />
+        {/* DL-262: solo para quien ya es profesional; la API lo decide igual. */}
+        {roles.tipo === 'listo' && roles.roles.esProfesional ? <ConectarUnAsistente token={token} alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')} /> : null}
       </Bloque>
 
       <section className="seccion cuenta-bloque" aria-labelledby="titulo-ayuda">

@@ -30,6 +30,7 @@ import {
   cuentaDeSeries,
   celdaDeObjetivoDelEditor,
   ejercicioPlegadoDelEditor,
+  laIntensidadEstaCubierta,
   lasSeriesEfectivasTienenSuRir,
   esLoQueTieneLaCelda,
   leerDescanso,
@@ -62,6 +63,8 @@ import {
   REDONDEOS_DE_LAS_CARGAS,
   type RedondeoDeLasCargas,
   type UnoRMVigente,
+  esPorTiempo,
+  tiempoDeLaSerie,
 } from '@be/domain';
 import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { SeccionDeAproximaciones } from './aproximaciones-del-ejercicio';
@@ -99,6 +102,7 @@ import {
   leerCargaDeLaPlanilla,
   leerDescansoDeLaPlanilla,
   leerRepeticiones,
+  tiempoConUnPaso,
   loQueNoSeEntiendeEnLasSeries,
   loQueSePierdeAlQuitarLaSerie,
   origenDeLaCelda,
@@ -315,11 +319,11 @@ const ConAccionesRapidas = ({ children, acciones }: { children: ReactNode; accio
 /** La unidad de las cargas de una prescripción: la de su carga sugerida, o kg. Las series usan la misma (DL-122). */
 const unidadDe = (p: PrescripcionE): 'kg' | 'lb' => p.suggestedLoad?.unit ?? p.sets.find((x) => x.suggestedLoad)?.suggestedLoad?.unit ?? 'kg';
 
-const noSeEntiendenLasReps = (r: Repeticiones): boolean => !!r && ('value' in r ? Number.isNaN(r.value) : Number.isNaN(r.min) || Number.isNaN(r.max));
+const noSeEntiendenLasReps = (r: Repeticiones): boolean => !!r && (esPorTiempo(r) ? Number.isNaN(r.seconds) : 'value' in r ? Number.isNaN(r.value) : Number.isNaN(r.min) || Number.isNaN(r.max));
 /** DL-201: «Progresión…» en el «Más» del ejercicio. */
 const COPY_PROGRESION_DEL_EJERCICIO = 'Progresión…';
-const reps = (r: Repeticiones): string => (!r || noSeEntiendenLasReps(r) ? '' : 'value' in r ? String(r.value) : `${r.min}-${r.max}`);
-// Vacío: sin repeticiones fijadas. Un número o un rango «8-12». Otra cosa no se guarda como si no hubiera nada; un rango
+const reps = (r: Repeticiones): string => (!r || noSeEntiendenLasReps(r) ? '' : esPorTiempo(r) ? tiempoDeLaSerie(r.seconds) : 'value' in r ? String(r.value) : `${r.min}-${r.max}`);
+// Vacío: sin repeticiones fijadas. Un número, un rango «8-12» o, por tiempo, «40 s» (DL-263). Otra cosa no se guarda como si no hubiera nada; un rango
 // al revés («12-8») tampoco (`leerRepeticiones`, en la planilla: la usan la celda y la edición conjunta).
 const leerReps = (s: string): Repeticiones => leerRepeticiones(s);
 const mismasReps = (a: Repeticiones, b: Repeticiones): boolean => reps(a) === reps(b) && noSeEntiendenLasReps(a) === noSeEntiendenLasReps(b);
@@ -459,7 +463,7 @@ export function EjercicioDelEditor({
   const atadura: AtaduraDelPorcentaje | null = conUnoRM ? { vigente: vigenteDeLosDatos(unoRM.datos), leido: unoRM.estado === 'listo', redondeo } : null;
   // Revisión adversaria (DL-197): el que hereda la intensidad del plan sin objetivo todavía se guarda sin criterio (así lo
   // lee la persona): plegado, se dice que falta el objetivo, como en uno con su criterio propio.
-  const avisosDelPlegado = !p.intensity && criterioEfectivo !== null && !(criterioEfectivo === 'RIR' && lasSeriesEfectivasTienenSuRir(p)) ? [E9.faltaElObjetivoHeredado, ...plegado.avisos] : plegado.avisos;
+  const avisosDelPlegado = !p.intensity && criterioEfectivo !== null && !laIntensidadEstaCubierta(p, criterioEfectivo) ? [E9.faltaElObjetivoHeredado, ...plegado.avisos] : plegado.avisos;
   // Tocar el aviso «Falta el objetivo de intensidad» abre el ejercicio y lleva el foco al «Común» de la planilla (RP-19: el
   // campo ya está en su lugar; el foco no mueve nada).
   const pedirElFocoDelComun = useRef(false);
@@ -879,11 +883,13 @@ function CeldaGeneral({
   );
 }
 
-/** Las repeticiones de una serie: un número o un rango. No se toman de lo general: son de cada serie. */
+/** Las repeticiones de una serie, un número o un rango, o su tiempo («40 s», DL-263). No se toman de lo general: son de cada serie. */
 function CeldaDeRepeticiones({ id, rotulo, valor, onCambiar, aviso }: { id: string; rotulo: string; valor: Repeticiones; onCambiar: (r: Repeticiones) => void; aviso: string }) {
   const { texto, alEscribir, alSalir } = useTextoInterpretado(valor, { clave: JSON.stringify(valor), formatear: reps, interpretar: leerReps, mismo: mismasReps, alCambiar: onCambiar, normalizarAlSalir: true });
   const mal = noSeEntiendenLasReps(valor);
   const paso1 = (sube: boolean) => {
+    const tiempo = tiempoConUnPaso(texto, sube);
+    if (tiempo !== null) return alEscribir(tiempo);
     const n = pasoConElMouse('repetitions', texto, sube);
     if (n !== null) alEscribir(String(n));
   };
@@ -900,6 +906,11 @@ function CeldaDeRepeticiones({ id, rotulo, valor, onCambiar, aviso }: { id: stri
       title={COPY_DE_LOS_NUMEROS.flechas('repetitions')}
       onChange={(e) => alEscribir(e.target.value)}
       onKeyDown={(e) => {
+        const tiempo = (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.ctrlKey && !e.altKey && !e.metaKey ? tiempoConUnPaso(texto, e.key === 'ArrowUp', e.shiftKey) : null;
+        if (tiempo !== null) {
+          e.preventDefault();
+          return alEscribir(tiempo);
+        }
         const n = pasoConLaFlecha(e, 'repetitions', null);
         if (n !== null) alEscribir(String(n));
       }}
@@ -913,7 +924,7 @@ function CeldaDeRepeticiones({ id, rotulo, valor, onCambiar, aviso }: { id: stri
 const COPY_DE_LOS_NUMEROS = {
   flechas: (campo: 'repetitions' | 'restSeconds' | 'suggestedLoad', unidad: 'kg' | 'lb' = 'kg'): string => {
     const L = LIMITES_DE_LA_PLANILLA;
-    if (campo === 'repetitions') return `De ${L.repeticiones.minimo} a ${L.repeticiones.maximo}, o un rango como 8-12. ↑ y ↓ suman o restan 1.`;
+    if (campo === 'repetitions') return `De ${L.repeticiones.minimo} a ${L.repeticiones.maximo}, un rango como 8-12 o un tiempo como 40 s. ↑ y ↓ suman o restan 1 (5 segundos, en un tiempo).`;
     if (campo === 'restSeconds') return 'De 00:00 a 60:00, como 02:30 o en segundos. ↑ y ↓ suman o restan 15 segundos.';
     return `Desde 0 ${unidad}. ↑ y ↓ suman o restan ${numeroEnCampo(L.carga.paso[unidad])} ${unidad}.`;
   },
@@ -1058,8 +1069,9 @@ function SeriesDelEjercicio({
   // el RIR propio en todas, el «Común» vacío no es una falta. Se marca el «Común» y las series que no tienen.
   const hayEfectivas = p.sets.some((s) => !esDeCalentamiento(s));
   const comunVacio = !(p.intensity && (p.intensity.criterion as Criterio) === criterio && valido(p.intensity.target.value));
-  const faltaElComun = (conRir || conPorcentaje) && hayEfectivas && comunVacio && !(conRir && lasSeriesEfectivasTienenSuRir(p));
-  const faltaEnLaSerie = (n: number): boolean => faltaElComun && conRir && !esDeCalentamiento(p.sets[n]!) && !valido(p.sets[n]!.rir);
+  // DL-263: a una serie por tiempo no se le pide, salvo que el ejercicio tenga su propio criterio a medio escribir.
+  const faltaElComun = (conRir || conPorcentaje) && hayEfectivas && comunVacio && !(conRir && lasSeriesEfectivasTienenSuRir(p)) && !(!p.intensity && criterio !== null && laIntensidadEstaCubierta(p, criterio));
+  const faltaEnLaSerie = (n: number): boolean => faltaElComun && conRir && !esDeCalentamiento(p.sets[n]!) && !esPorTiempo(p.sets[n]!.repetitions) && !valido(p.sets[n]!.rir);
   const textoDelAviso = avisoDeLaIntensidad ?? textoDeLoQueNoSeEntiende(queNoSeEntiende) ?? (faltaElComun ? COPY_SERIES.faltaElObjetivo(nombreDeLaIntensidadDelCriterio(conRir, esfuerzo)) : null);
   // F14: el colSpan real (con `table-layout: fixed`, 99 desarmaba las columnas) y los anchos por clase, en el colgroup.
   const columnas = 7 + (criterio ? 1 : 0);
@@ -1085,7 +1097,9 @@ function SeriesDelEjercicio({
             <th scope="col" title={COPY_SELECCION.ayudaDeLaAproximacion}>
               {COPY_SELECCION.aprox}
             </th>
-            <th scope="col">{COPY_SELECCION.repeticiones}</th>
+            <th scope="col" aria-label={COPY_SELECCION.repeticiones} title={COPY_SELECCION.repeticiones}>
+              {COPY_SELECCION.repeticionesEnLaColumna}
+            </th>
             <th scope="col">
               <span className="series-del-editor__con-chip">
                 {COPY_SERIES.carga}
@@ -1114,7 +1128,7 @@ function SeriesDelEjercicio({
               <span className="visualmente-oculto"> {PL.generalDetalle}</span>
             </th>
             <td />
-            <td data-etiqueta="Repeticiones">
+            <td data-etiqueta="Reps o tiempo">
               <span className="nota" aria-hidden="true">
                 —
               </span>
@@ -1196,8 +1210,8 @@ function SeriesDelEjercicio({
                     <input type="checkbox" className="casilla-de-be" id={`${id}-serie-${n}-calentamiento`} checked={esDeCalentamiento(s)} onChange={() => marcarCalentamiento(n)} aria-label={`${COPY_SELECCION.aproximacion} (${rotulos[n]!.largo})`} data-marcar-calentamiento={n + 1} />
                   </label>
                 </td>
-                <td data-etiqueta="Repeticiones">
-                  <CeldaDeRepeticiones id={`${id}-serie-${n}`} rotulo={`${rotulos[n]!.largo}: repeticiones (un número o un rango, 8-12)`} valor={s.repetitions} onCambiar={(r) => cambiarLaSerie(n, (x) => ({ ...x, repetitions: r }))} aviso={aviso} />
+                <td data-etiqueta="Reps o tiempo">
+                  <CeldaDeRepeticiones id={`${id}-serie-${n}`} rotulo={`${rotulos[n]!.largo}: repeticiones (un número o un rango, 8-12) o tiempo (40 s)`} valor={s.repetitions} onCambiar={(r) => cambiarLaSerie(n, (x) => ({ ...x, repetitions: r }))} aviso={aviso} />
                 </td>
                 <td data-etiqueta={`${COPY_SERIES.carga} (${unidad})`}>
                   <CeldaDeObjetivo
@@ -1323,7 +1337,7 @@ const COPY_SERIES = {
   repeticionesEnCadaSerie: 'Las repeticiones van en cada serie.',
   aproximacionSinRir: 'Sin RIR: es una aproximación.',
   porcentajeComun: 'El % RM es el común de la fila de arriba.',
-  comoSeEscribe: 'Las repeticiones, como 8 o 8-12; el descanso, mm:ss («3» es 03:00; «130», 01:30).',
+  comoSeEscribe: 'Las repeticiones, como 8 o 8-12, o el tiempo de la serie, como 40 s; el descanso, mm:ss («3» es 03:00; «130», 01:30).',
   porcentajeBajo: '¿Quisiste escribir un RIR? El % RM va de 30 a 100: para el RIR, elegilo como intensidad en «Más opciones».',
   porcentajeNoSeEntiende: 'No se entiende el % RM: va un número de 30 a 100.',
   /** Falta el objetivo: ninguna serie efectiva lo tiene, ni propio ni del «Común». */
@@ -1557,7 +1571,7 @@ function EditarTodasLasSeries({
         </div>
       </fieldset>
       <div className="editar-todas__campos">
-        {campo('reps', COPY_SELECCION.repeticiones, '8 u 8-12')}
+        {campo('reps', COPY_SELECCION.repeticiones, '8, 8-12 o 40 s')}
         {campo('carga', `${COPY_SERIES.carga} (${unidad})`, '60')}
         {criterio === 'RIR' ? campo('rir', esfuerzo, notacion === 'RPE' ? '8' : '2') : null}
         {campo('descanso', COPY_ENTRENAMIENTO.descanso, '02:00')}
@@ -1611,10 +1625,13 @@ const COPY_SELECCION = {
   grupoEfectivas: 'Efectivas',
   todas: 'Elegir todas',
   ningunaDeNuevo: 'Ninguna',
-  repeticiones: 'Repeticiones',
+  // DL-263: el casillero recibe las dos cosas, y se tiene que ver sin abrir ninguna ayuda.
+  repeticiones: 'Reps o tiempo',
+  /** Lo mismo, con el ancho de su columna. */
+  repeticionesEnLaColumna: 'Reps/tiempo',
   escribirEn: (n: number) => (n === 1 ? 'Escribir en 1 serie' : `Escribir en ${n} series`),
   listo: 'Listo',
-  repeticionesNoSeEntienden: 'No se entiende: va un número o un rango, como 8-12.',
+  repeticionesNoSeEntienden: 'No se entiende: va un número, un rango como 8-12 o un tiempo como 40 s.',
   // RP-22: los mismos límites que las celdas.
   cargaNoSeEntiende: 'No se entiende: va un número desde 0.',
   descansoNoSeEntiende: 'No se entiende: va como 02:30, o en segundos, hasta 60:00.',

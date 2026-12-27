@@ -439,8 +439,22 @@ test('5 · 17/12: un ejercicio por tiempo (la plancha) se anota con cuánto dur�
 
   // En la pantalla, la fila de la plancha pide «Cuánto duró», con el tiempo del plan en gris.
   const pantalla = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/registro-rapido.tsx'), 'utf8');
-  assert.match(pantalla, /const tiempo = esPorTiempo\(p\) \? tiempoDelPlan\(p\) : null;/);
-  assert.match(pantalla, /placeholder=\{tiempo\.segundos === null \? '' : textoDeTiempo\(tiempo\.segundos\)\}/);
+  // DL-263: cada serie muestra el tiempo suyo.
+  assert.match(pantalla, /if \(esPorTiempo\(p\)\) \{/);
+  assert.match(pantalla, /const tiempo = tiempoPedidoEnLaSerie\(p, s\.setIndex\);/);
+  assert.match(pantalla, /placeholder=\{tiempo\?\.segundos \? textoDeTiempo\(tiempo\.segundos\) : ''\}/);
+});
+
+test('5 bis · DL-263: si el plan pide el tiempo en la serie, se lee en segundos y dejarla como el plan registra esa duración', () => {
+  const porTiempo = (seconds) => ({ repetitions: { seconds }, suggestedLoad: null, rir: null, restSeconds: 60 });
+  const plancha = { ...PLANCHA, professionalParameters: [], sets: [60, 40].map((seg, i) => ({ setIndex: i + 1, target: porTiempo(seg), note: null })) };
+  assert.equal(rr.esPorTiempo(plancha), true);
+  assert.equal(rr.seRegistraConElPlan(plancha), true, 'no hay nada que anotar');
+  assert.deepEqual([1, 2].map((n) => rr.tiempoPedidoEnLaSerie(plancha, n)), [{ segundos: 60, texto: '1 min' }, { segundos: 40, texto: '40 s' }]);
+  const serie = rr.serieDelPlan(plancha.sets[1]);
+  assert.equal(serie.recordedAs, 'AS_PLANNED');
+  assert.equal(serie.durationSeconds, 40);
+  assert.equal(serie.completedRepetitions, null);
 });
 
 // ─── 6. Una sesión distinta ─────────────────────────────────────────────────────────────────────

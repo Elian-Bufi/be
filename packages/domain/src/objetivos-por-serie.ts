@@ -17,6 +17,7 @@
  */
 import type { z } from 'zod';
 import type { CargaSchema } from './contratos-entrenamiento';
+import type { LoQueSeHace } from './objetivo-por-tiempo';
 
 type Carga = z.infer<typeof CargaSchema>;
 
@@ -27,7 +28,8 @@ export const RIR_OBJETIVO_MAXIMO = 10;
 /** De dónde sale el objetivo efectivo de una serie. */
 export type OrigenDelObjetivo = 'SET' | 'PRESCRIPTION' | 'NONE';
 
-type RepeticionesPlanificadas = { readonly value: number } | { readonly min: number; readonly max: number };
+/** DL-263: o un tiempo (`objetivo-por-tiempo.ts`). */
+type RepeticionesPlanificadas = LoQueSeHace;
 
 /** Lo mínimo de una serie planificada para resolver su objetivo. Sirve para la entrada del editor y para lo guardado. */
 export interface SerieParaResolver {

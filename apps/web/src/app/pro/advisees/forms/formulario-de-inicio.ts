@@ -15,6 +15,7 @@ import {
   CONTEXTO_DE_ENTRENAMIENTO,
   CONTEXTO_DE_NUTRICION,
   COPY_FORMULARIOS,
+  COPY_PRIMER_PEDIDO,
   MENSAJE_DE_PROBLEMA_V2,
   NOMBRE_DE_TIPO_V2,
   normalizarValor,
@@ -25,6 +26,7 @@ import {
   validarRespuestasV2,
   type Alcance,
   type CampoDePlantillaV2,
+  type ParteDelPedido,
   type ProblemaDeRespuestaV2,
   type RespuestaDeCampoV2Entrada,
   type SeccionDePlantillaV2,
@@ -40,8 +42,12 @@ import {
  * Desde DL-165 D-4 (formato 3), una pregunta puede no venir pedida (`requestedByDefault: false`, el embarazo): queda sin
  * marcar, y tampoco requerida (requerida ⊆ pedida, REG-06-212). Sin la propiedad, viene pedida, como hasta ahora.
  */
-export function marcadoPorOmision(secciones: readonly SeccionDePlantillaV2[]): { readonly pedidas: readonly string[]; readonly requeridas: readonly string[] } {
-  const campos = camposEnOrden(secciones).filter((c) => c.requestedByDefault !== false);
+export function marcadoPorOmision(
+  secciones: readonly SeccionDePlantillaV2[],
+  /** DL-260 · solo estas, si el formulario se pide en dos partes (`preguntasDeLaParte`). Sin ellas, todas. */
+  soloEstas?: readonly string[],
+): { readonly pedidas: readonly string[]; readonly requeridas: readonly string[] } {
+  const campos = camposEnOrden(secciones).filter((c) => c.requestedByDefault !== false && (!soloEstas || soloEstas.includes(c.fieldCode)));
   return { pedidas: campos.map((c) => c.fieldCode), requeridas: campos.filter((c) => c.requiredByDefault).map((c) => c.fieldCode) };
 }
 
@@ -90,10 +96,16 @@ export function vueltaDelOrigen(origen: OrigenDelPedido, asesoradoId: string): {
  * escribió él no se pisa. Sirve igual llegando desde el área que desde «Más». `sugerido` es la sugerencia que quedó
  * puesta, para la próxima elección.
  */
-export function propositoAlElegir(actual: string, sugeridoAntes: string | null, clavePlantilla: string): { readonly proposito: string; readonly sugerido: string | null } {
+export function propositoAlElegir(
+  actual: string,
+  sugeridoAntes: string | null,
+  clavePlantilla: string,
+  /** DL-260 · la parte que se pide: «Para afinar» sugiere su propio «para qué». */
+  parte?: ParteDelPedido,
+): { readonly proposito: string; readonly sugerido: string | null } {
   const sinEscribir = actual.trim() === '' || (sugeridoAntes !== null && actual === sugeridoAntes);
   if (!sinEscribir) return { proposito: actual, sugerido: sugeridoAntes };
-  const sugerido = propositoSugerido(clavePlantilla);
+  const sugerido = parte === 'AFINAR' ? COPY_PRIMER_PEDIDO.propositoParaAfinar : propositoSugerido(clavePlantilla);
   return { proposito: sugerido ?? '', sugerido };
 }
 

@@ -107,7 +107,7 @@ export const COPY_RECETAS = {
   avisoDeOpciones: 'Las opciones de una comida no son equivalencias nutricionales: cada una muestra su propia estimación.',
   porcionDeLaOpcion: 'La opción lleva los ingredientes de una porción de la receta.',
   ingredientesAlGuardar: 'Los ingredientes de una porción se cargan al guardar el borrador.',
-  recetaEnPlantilla: 'Las opciones que vienen de una receta no se guardan en plantillas ni en comidas habituales. Quitalas antes, o guardá la plantilla desde un plan sin recetas.',
+  recetaEnHabitual: 'Las opciones que vienen de una receta no se guardan en comidas habituales. Podés guardar el plan como plantilla: ahí la receta sí queda.',
   soloNutricion: 'Las recetas son del área de Nutrición, y tu cuenta no la tiene habilitada.',
   abrir: 'Abrir',
   volverALaLista: 'Volver a Mis recetas',

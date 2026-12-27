@@ -52,6 +52,9 @@ import {
   serieConDatos,
   tipoDeSerie,
   type TipoDeSerie,
+  esPorTiempo,
+  soloRepeticiones,
+  tiempoDeLaSerie,
 } from '@be/domain';
 import { esfuerzoParaEditar, esfuerzoParaMostrar, leerEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
 import { TEXTOS_DE_LA_SESION } from './textos-de-la-sesion';
@@ -194,7 +197,7 @@ export function placeholdersDeLaSerie(objetivo: ObjetivoDeSerie | null, unidadDe
   const rir = objetivo?.rir ?? null;
   return {
     carga: carga === null ? sin : carga.unit === unidadDeLaColumna ? numero(carga.value) : `${numero(carga.value)} ${carga.unit}`,
-    repeticiones: reps === null ? sin : 'value' in reps ? numero(reps.value, 0) : `${numero(reps.min, 0)}–${numero(reps.max, 0)}`,
+    repeticiones: reps === null ? sin : esPorTiempo(reps) ? tiempoDeLaSerie(reps.seconds) : 'value' in reps ? numero(reps.value, 0) : `${numero(reps.min, 0)}–${numero(reps.max, 0)}`,
     // El cero es un objetivo: «RIR 0» se muestra, no se confunde con «Sin indicar». DL-192: en RPE, «8» o «6 o menos».
     rir: esfuerzoParaMostrar(rir, notacion) ?? sin,
   };
@@ -363,7 +366,7 @@ export const textoDeTiempo = (segundos: number): string => duracionParaMostrar(s
  */
 export function valoresDelPlan(objetivo: ObjetivoDeSerie | null, menorDelRango = false): { readonly carga: SerieEjecutadaApi['load']; readonly repeticiones: number | null; readonly rir: number | null } {
   const carga = objetivo?.suggestedLoad ?? null;
-  const reps = objetivo?.repetitions ?? null;
+  const reps = soloRepeticiones(objetivo?.repetitions);
   const rir = objetivo?.rir ?? null;
   const repeticiones = reps === null ? null : 'value' in reps ? reps.value : menorDelRango ? reps.min : null;
   return {
@@ -377,7 +380,13 @@ export function valoresDelPlan(objetivo: ObjetivoDeSerie | null, menorDelRango =
  * Si el plan de la serie no trae repeticiones (ni un número ni un rango) ni carga: una plancha, que se hace por tiempo, o
  * una serie sin indicar. Ahí el tiempo de la serie alcanza para registrarla (`serieAlTildar`).
  */
-export const sinNumerosEnElPlan = (objetivo: ObjetivoDeSerie | null): boolean => !objetivo?.repetitions && !objetivo?.suggestedLoad;
+export const sinNumerosEnElPlan = (objetivo: ObjetivoDeSerie | null): boolean => !soloRepeticiones(objetivo?.repetitions) && !objetivo?.suggestedLoad;
+
+/** DL-263: los segundos que el plan pide sostener en la serie; `null` si pide repeticiones o no dice nada. */
+export const segundosQuePideElPlan = (objetivo: Pick<ObjetivoDeSerie, 'repetitions'> | null): number | null => {
+  const r = objetivo?.repetitions;
+  return esPorTiempo(r) ? r.seconds : null;
+};
 
 /**
  * DL-231: las repeticiones escritas en «¿Cuántas hiciste?», con la misma regla que en la fila: un entero de 0 al máximo.
@@ -417,6 +426,10 @@ export function origenesDeLaSerie(origenes: Partial<Record<CampoConOrigen, Orige
  * plancha: si el plan no trae repeticiones ni carga (`sinNumerosEnElPlan`), se registra con el tiempo escrito o medido,
  * `TYPED` y sin carga ni repeticiones (DL-223: la duración sola es un dato de la serie).
  *
+ * DL-263: si el plan pide un tiempo («40 s»), ese tiempo es un valor del plan como cualquier otro. Sin medirlo ni escribirlo,
+ * la serie se registra con esa duración (sin nada escrito, `AS_PLANNED`); medido o escrito, vale lo de la persona y va
+ * `TYPED`. Si la persona anotó repeticiones, no se le suma un tiempo que no dijo.
+ *
  * DL-202 (EP-D03, EP-D04): si la fila no muestra el campo del esfuerzo (`conEsfuerzo: false`: el plan no lo pide, o es
  * una aproximación; lo decide `seMuestraElEsfuerzoDeLaSerie`), se registra sin esfuerzo: ni lo escrito antes ni el del
  * plan. Lo que no se preguntó no se registra.
@@ -448,7 +461,9 @@ export function serieAlTildar(
   // La plancha y los demás ejercicios por tiempo: si el plan de la serie no trae repeticiones ni carga, el tiempo escrito
   // o medido alcanza. La API lo acepta como dato de la serie (DL-223, `serieConDatos`). Un rango sigue pidiendo las
   // repeticiones: ahí el tiempo no reemplaza lo que el plan pregunta.
-  const soloElTiempo = load === null && completedRepetitions === null && sinNumerosEnElPlan(objetivo) && (tiempo.segundos ?? 0) > 0;
+  const pedidos = completedRepetitions === null ? segundosQuePideElPlan(objetivo) : null;
+  const segundos = tiempo.segundos ?? pedidos;
+  const soloElTiempo = load === null && completedRepetitions === null && sinNumerosEnElPlan(objetivo) && (segundos ?? 0) > 0;
   if (load === null && completedRepetitions === null && !soloElTiempo) {
     const rango = f.repeticiones.trim() === '' && objetivo?.repetitions && 'min' in objetivo.repetitions ? objetivo.repetitions : null;
     if (rango) return { ok: false, errores: { fila: TEXTOS_DE_LA_SESION.repeticionesEnRango(`${numero(rango.min, 0)}–${numero(rango.max, 0)}`) } };
@@ -458,7 +473,9 @@ export function serieAlTildar(
   const rirDeLaSerie = conEsfuerzo ? (rir ?? plan.rir) : null;
   // Con solo el tiempo, la serie va `TYPED`: el tiempo lo midió o lo escribió la persona, y la API rechaza una
   // `AS_PLANNED` sin carga ni repeticiones (DL-161 I-2). Lo que completa el plan, como el RIR, lleva `PLAN`.
-  const escrita = hayValoresEscritos(f) || soloElTiempo;
+  // Un tiempo que pide el plan y nadie cambió es del plan (DL-263).
+  const elTiempoEsDeLaPersona = tiempo.segundos !== null && (soloElTiempo || pedidos !== null);
+  const escrita = hayValoresEscritos(f) || elTiempoEsDeLaPersona;
   // Lo escrito es de la persona; lo que quedó vacío y se completó, del plan; lo que no tiene valor no lleva clave. Lo que
   // volvió de una serie sin procedencia y sigue igual, tampoco: no se sabe quién lo escribió. Una carga con el mismo
   // número en otra unidad tampoco: la unidad es del ejercicio, y cambiarla no es escribir ese número (como en la corrección).
@@ -477,7 +494,7 @@ export function serieAlTildar(
     rir: rirDeLaSerie,
     perceivedExertion: null,
     recordedAs: escrita ? 'TYPED' : 'AS_PLANNED',
-    ...(tiempo.segundos === null ? {} : { durationSeconds: tiempo.segundos }),
+    ...(segundos === null ? {} : { durationSeconds: segundos }),
     ...(fieldOrigins ? { fieldOrigins } : {}),
     // DL-178: el calentamiento se registra con su tipo; una efectiva no lleva el campo, como todas las de antes.
     ...(tipo === 'WARM_UP' ? { setKind: 'WARM_UP' as const } : {}),

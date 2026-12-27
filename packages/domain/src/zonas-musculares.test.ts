@@ -154,6 +154,11 @@ test('la lista en texto nombra las principales y las secundarias en el orden de 
   assert.equal(enumerarZonas(['Pectoral']), 'Pectoral');
   assert.equal(enumerarZonas(['Pectoral', 'Tríceps']), 'Pectoral y Tríceps');
   assert.equal(enumerarZonas(['Pectoral', 'Deltoides', 'Tríceps']), 'Pectoral, Deltoides y Tríceps');
+  assert.equal(enumerarZonas(['Glúteos', 'Isquiotibiales']), 'Glúteos e Isquiotibiales');
+  assert.equal(enumerarZonas(['Isquiotibiales', 'Glúteos']), 'Isquiotibiales y Glúteos');
+  assert.equal(enumerarZonas(['«Tarta»', '«Hinojo gratinado»']), '«Tarta» e «Hinojo gratinado»');
+  assert.equal(enumerarZonas(['Limonada', 'Hielo']), 'Limonada y Hielo');
+  assert.equal(enumerarZonas(['Tarta', '3 más']), 'Tarta y 3 más');
 });
 
 test('las zonas en un renglón: las principales primero y las secundarias rotuladas; sin zonas, nada', () => {

@@ -46,8 +46,18 @@ export const AVISO_DE_LA_SALIDA: Readonly<Record<MotivoDelAviso, TextoDelAviso>>
 export type AreaEnLaDireccion = 'nutrition' | 'training';
 export const areaDeLaDireccion = (valor: string | null): AreaEnLaDireccion | null => (valor === 'nutrition' || valor === 'training' ? valor : null);
 
-/** El camino de vuelta: a las revisiones del área, si se sabe; si no, a la ficha de la persona. */
-export function vueltaDeLaSalida(asesoradoId: string, area: AreaEnLaDireccion | null): { readonly href: string; readonly texto: string } {
+/**
+ * De dónde se abrió la salida, si la dirección lo trae (`&de=nuevo`): desde la versión nueva se vuelve a esa revisión en la versión
+ * nueva. Sin eso, como siempre.
+ */
+export const DESDE_LA_VERSION_NUEVA = 'nuevo';
+export const vieneDeLaVersionNueva = (valor: string | null): boolean => valor === DESDE_LA_VERSION_NUEVA;
+/** La revisión abierta en la versión nueva (la misma dirección que `hrefDeLaRevision` de `nuevo/personas/ficha/rutas.ts`). */
+export const hrefDeLaRevisionEnLaNueva = (asesoradoId: string, reviewId: string): string => `/nuevo/personas/ficha/revisiones?${new URLSearchParams({ id: asesoradoId, revision: reviewId })}`;
+
+/** El camino de vuelta: a las revisiones del área, si se sabe; si no, a la ficha de la persona. Desde la versión nueva, a esa revisión ahí. */
+export function vueltaDeLaSalida(asesoradoId: string, area: AreaEnLaDireccion | null, enLaNueva: { readonly reviewId: string } | null = null): { readonly href: string; readonly texto: string } {
+  if (enLaNueva) return { href: hrefDeLaRevisionEnLaNueva(asesoradoId, enLaNueva.reviewId), texto: 'Volver a la revisión' };
   const id = encodeURIComponent(asesoradoId);
   return area ? { href: `/pro/advisees/${area}?id=${id}&vista=revisiones`, texto: 'Volver a la revisión' } : { href: `/pro/advisees?id=${id}`, texto: 'Volver a la ficha' };
 }

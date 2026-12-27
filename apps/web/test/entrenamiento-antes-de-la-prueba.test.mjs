@@ -103,7 +103,7 @@ test('RP-22 · lo que no se entiende en la planilla se dice en un renglón, con 
   assert.equal(P.textoDeLoQueNoSeEntiende(una), 'No se entiende el descanso común: va como 02:30 o en segundos, hasta 60:00.');
   const dos = P.loQueNoSeEntiendeEnLasSeries('e', { ...bien, sets: [{ repetitions: { value: Number.NaN } }, { repetitions: null, suggestedLoad: { value: Number.NaN } }] }, rotulos);
   assert.deepEqual(dos.map((c) => c.id), ['e-serie-0', 'e-serie-1-carga']);
-  assert.equal(P.textoDeLoQueNoSeEntiende(dos), 'No se entienden las repeticiones de la serie 1: va de 1 a 1000, o un rango como 8-12. Y 1 más, marcada.');
+  assert.equal(P.textoDeLoQueNoSeEntiende(dos), 'No se entienden las repeticiones de la serie 1: va de 1 a 1000, un rango como 8-12 o un tiempo como 40 s. Y 1 más, marcada.');
   const tres = P.loQueNoSeEntiendeEnLasSeries('e', { suggestedLoad: { value: Number.NaN }, restSeconds: Number.NaN, sets: [{ repetitions: null, rir: Number.NaN }] }, rotulos);
   assert.match(P.textoDeLoQueNoSeEntiende(tres), /\. Y 2 más, marcadas\.$/);
   // Corto, para que entre en un renglón a 1440 con el panel abierto (la tabla, de unos 680 px): con dos avisos, el de antes
