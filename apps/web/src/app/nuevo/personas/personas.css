@@ -1,0 +1,16 @@
+/* Personas: lo que se le sumó a la lista con la lectura de los seguimientos. El resto de la pantalla está en `nuevo.css`. */
+
+/* El nombre y, debajo, cuándo fue su último registro. */
+.be-quien {
+  display: grid;
+  min-width: 0;
+}
+
+.be-quien > strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-quien > small {
+  line-height: 1.125rem;
+}

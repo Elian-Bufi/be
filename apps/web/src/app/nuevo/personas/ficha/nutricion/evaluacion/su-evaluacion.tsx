@@ -1,19 +1,23 @@
 'use client';
 
 /** Su última evaluación en Cómo viene: lo que decía, tus anotaciones, las anteriores y registrar otra. */
-import { fechaCivil, type EvaluacionNutricional } from '@be/domain';
+import { fechaCivil, type EvaluacionDeEntrenamiento, type EvaluacionNutricional } from '@be/domain';
 import { useRef, useState } from 'react';
 import { diaDelAnioEnCurso } from '../../../../../../lib/formato';
 import { useEvaluacionesDeNutricion } from '../../../../datos/objetivo-de-comidas';
-import { textoDelPorQue } from '../../../../datos/usar-estante';
+import type { EnElEstante } from '../../../../datos/estante';
+import { textoDelPorQue, type PorQueNo } from '../../../../datos/usar-estante';
 import { Falla } from '../../../../piezas/falla';
 import { Ventana } from '../../../../piezas/ventana';
 import { Caja } from '../../general/debajo';
 import { useFicha } from '../../usar-ficha';
 import { comoSeSabe, deLaUltimaAtras, elValor, laUltima, SIN_VINCULAR } from './anotar';
 import { VentanaDeLaEvaluacion } from './evaluacion';
-import { Vinculados } from './vinculados';
+import { Vinculados, type AreaDeLosVinculos } from './vinculados';
 import './evaluacion.css';
+
+/** Las dos áreas registran lo mismo de una evaluación. */
+type Evaluacion = EvaluacionNutricional | EvaluacionDeEntrenamiento;
 
 const ALGUNOS = 5;
 
@@ -79,11 +83,26 @@ export function SuEvaluacion() {
 
 /** Todas, de la última a la primera, con lo que quedó vinculado a cada una. */
 export function VentanaDeSusEvaluaciones({ alCerrar }: { alCerrar: () => void }) {
-  const ficha = useFicha();
-  const { hoy, zona } = ficha;
-  const { lectura, releer } = useEvaluacionesDeNutricion(ficha);
+  return <LasEvaluaciones {...useEvaluacionesDeNutricion(useFicha())} area="nutrition" alCerrar={alCerrar} />;
+}
+
+/** Igual en las dos áreas. `alEvaluar`: registrar otra desde acá. */
+export function LasEvaluaciones({ lectura, releer, area, alEvaluar, alCerrar }: { lectura: EnElEstante<readonly Evaluacion[], PorQueNo>; releer: (deNuevo?: unknown) => void; area: AreaDeLosVinculos; alEvaluar?: () => void; alCerrar: () => void }) {
+  const { hoy, zona } = useFicha();
   return (
-    <Ventana titulo="Sus evaluaciones" bajada="Las anotaciones son solo para vos." alCerrar={alCerrar}>
+    <Ventana
+      titulo="Sus evaluaciones"
+      bajada="Las anotaciones son solo para vos."
+      alCerrar={alCerrar}
+      pie={
+        alEvaluar ? (
+          <button type="button" className="be-boton" onClick={alEvaluar}>
+            Evaluar de nuevo
+          </button>
+        ) : undefined
+      }
+    >
+      {lectura.tipo === 'lista' && lectura.valor.length === 0 ? <p className="be-vacio">Todavía no tiene ninguna.</p> : null}
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'sus evaluaciones')} reintentar={() => releer(true)} /> : null}
       {lectura.tipo === 'cargando' ? <span className="be-espera be-evaluar__espera" role="status" aria-label="Leyendo sus evaluaciones" /> : null}
       <ol className="be-evaluaciones">
@@ -104,7 +123,7 @@ export function VentanaDeSusEvaluaciones({ alCerrar }: { alCerrar: () => void })
                 </ul>
               </details>
             ) : null}
-            <Vinculados evaluationId={e.evaluationId} />
+            <Vinculados evaluationId={e.evaluationId} area={area} />
           </li>
         ))}
       </ol>
@@ -112,7 +131,7 @@ export function VentanaDeSusEvaluaciones({ alCerrar }: { alCerrar: () => void })
   );
 }
 
-function Datos({ de, hasta, conComoSeSabe = false }: { de: EvaluacionNutricional; hasta: number; conComoSeSabe?: boolean }) {
+function Datos({ de, hasta, conComoSeSabe = false }: { de: Evaluacion; hasta: number; conComoSeSabe?: boolean }) {
   return (
     <dl className="be-evaluacion__datos">
       {de.assessment.entries.slice(0, hasta).map((x, i) => (

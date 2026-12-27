@@ -600,8 +600,8 @@ export function enSuTiempo(s: SesionLeida): SesionEnElTiempo | null {
 export const enFila = (s: SesionLeida): SesionEnElTiempo =>
   enOrden(s, false, (e) => (e.series.length === 0 ? [{ ocupa: 10, serie: null }] : e.series.map((x) => ({ ocupa: 10, serie: { segundos: 6, ...comoSeVe(x, e) } }))));
 
-/** «1 serie sin repeticiones no suma tiempo.» */
-const seriesQueNoSuman = (n: number): string => (n === 1 ? '1\u00a0serie sin repeticiones no suma tiempo.' : `${numero(n)}\u00a0series sin repeticiones no suman tiempo.`);
+/** De esas no se sabe cuánto lleva hacerlas; su descanso, si está indicado, sí está en la cuenta. */
+const seriesQueNoSuman = (n: number): string => (n === 1 ? 'De 1\u00a0serie sin repeticiones se cuenta solo el descanso.' : `De ${numero(n)}\u00a0series sin repeticiones se cuenta solo el descanso.`);
 const FALTAN_LAS_POR_ARMAR = 'Faltan las aproximaciones: se arman con la carga de cada persona.';
 const hayPorArmar = (sesiones: readonly SesionLeida[]): boolean => sesiones.some((s) => s.ejercicios.some((e) => e.porArmar > 0));
 

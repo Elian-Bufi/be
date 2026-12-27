@@ -7,11 +7,12 @@
  * - **El plan activo no cambia:** sigue con el objetivo del que salió hasta que se arma una versión nueva.
  */
 import { datosDelCalculoEnLaEvaluacion, fechaCivil, leerNumero, numero, type CrearObjetivoRequest, type VersionDeObjetivo } from '@be/domain';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
-import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
+import { api, type Resultado } from '../../../../../../lib/api';
+import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
 import { calculadorInicial, calculoEnVivo, datosUsados, declaracionParaElObjetivo, falloDeLaReferencia, fuenteEnPalabras, parametrosDelCalculador, pedidoConReferencia, type ValoresDelCalculador } from '../../../../../pro/advisees/nutrition/calculador-del-objetivo';
+import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
 import { olvidarSusObjetivos } from '../../../../datos/comidas';
 import { useEvaluacionesDeNutricion, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import type { DeQuien } from '../../../../datos/revisiones';
@@ -20,11 +21,12 @@ import { Campo } from '../../../../piezas/campo';
 import { Desplegable } from '../../../../piezas/desplegable';
 import { Falla } from '../../../../piezas/falla';
 import { Segmento } from '../../../../piezas/segmento';
+import { Novedad } from '../../../../piezas/novedad';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { BarraDeMacros } from '../../../../plantillas/comidas/instrumentos';
 import { elObjetivoNuevo, enNumeros, laCuenta, laEvaluacion, loQueLeFaltaAlObjetivo, LUGAR_DEL_OBJETIVO, MAXIMO_DEL_OBJETIVO, NUMEROS, SIN_OBJETIVO_NUEVO, type ObjetivoEscrito } from '../../revisiones/mesa/objetivo';
-import { elDiaLargo } from '../../revisiones/tiempo';
+import { elDiaLargo, lasEvaluacionesPorSuDia } from '../../revisiones/tiempo';
 import type { FichaAbierta } from '../../usar-ficha';
 import { SIN_VINCULAR } from '../evaluacion/anotar';
 import { VentanaDeLaEvaluacion } from '../evaluacion/evaluacion';
@@ -45,9 +47,16 @@ const LUGAR_DEL_PORQUE = 'objetivo-porque';
 const KCAL_DE: Readonly<Record<MacroEscrito, number>> = { proteinas: 4, carbohidratos: 4, grasas: 9 };
 const LOS_MACROS = NUMEROS.filter((n): n is Extract<(typeof NUMEROS)[number], { campo: MacroEscrito }> => n.campo !== 'kcal');
 
+/** Con el cálculo del que salió, si lo tiene. */
+interface Alta {
+  readonly objetivo: CrearObjetivoRequest;
+  readonly conReferencia: ReturnType<typeof pedidoConReferencia>;
+}
+const altas = altasDeCadaPersona<Alta>();
+
 export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { quien: DeQuienEsElObjetivo; vigente: VersionDeObjetivo | null; alGuardar: (version: VersionDeObjetivo) => void; /** `puedeHaberQuedado`: se mandó y no se supo la respuesta. */ alCerrar: (puedeHaberQuedado: boolean) => void }) {
   const { token, id, zona, hoy, nombre, sesionPerdida, avisarSinAcceso } = quien;
-  const intento = useClaveDeIntento();
+  const registrar = useAlta(altas, id);
   const tomasLeidas = useTomasParaCalcular(quien);
   const evaluacionesLeidas = useEvaluacionesDeNutricion(quien);
   const deHoy = useMemo(() => (vigente ? enNumeros(vigente) : null), [vigente]);
@@ -62,8 +71,8 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
-  // «Desde hoy» manda la hora: repetir lo mismo después de un corte tiene que mandar el mismo pedido, no otro con otra hora.
-  const mandado = useRef<{ readonly que: string; readonly ahora: string } | null>(null);
+  /** Quedó el de antes de un corte, y no lo que está escrito. */
+  const [quedo, setQuedo] = useState<string | null>(null);
 
   const tomas = tomasLeidas.lectura.tipo === 'lista' ? tomasLeidas.lectura.valor : null;
   const evaluaciones = evaluacionesLeidas.lectura.tipo === 'lista' ? evaluacionesLeidas.lectura.valor : null;
@@ -123,15 +132,13 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
     }
     const conCalculo = usado && conSusMacros(usado, f, hoy);
     const que = JSON.stringify([o, porQue, seApoya?.id, conCalculo]);
-    if (mandado.current?.que !== que) mandado.current = { que, ahora: new Date().toISOString() };
-    const objetivo = elObjetivoNuevo(o, { area: 'nutricion', evaluaciones: paraApoyarse ?? [], porQue, hoy, zona, ahora: mandado.current.ahora }) as CrearObjetivoRequest | null;
+    const objetivo = elObjetivoNuevo(o, { area: 'nutricion', evaluaciones: paraApoyarse ?? [], porQue, hoy, zona, ahora: new Date().toISOString() }) as CrearObjetivoRequest | null;
     const pedido = objetivo && conCalculo ? pedidoConReferencia(objetivo, conCalculo, hoy, true) : null;
     if (!objetivo || (conCalculo && !pedido)) return setError({ texto: 'El cálculo que usaste ya no se puede guardar así. Tocá «Usar» de nuevo, o guardá el objetivo sin el cálculo.', duda: false });
     setEnviando(true);
     setError(null);
-    const clave = intento.actual(que);
-    const r = pedido ? await api.crearObjetivoConReferencia(token, id, pedido, clave) : await api.crearObjetivo(token, id, objetivo, clave);
-    intento.registrar(r);
+    setQuedo(null);
+    const { r, conLoDeAntes } = await registrar(que, { objetivo, conReferencia: pedido }, async (lo, clave): Promise<Resultado<{ readonly data: unknown }>> => (lo.conReferencia ? api.crearObjetivoConReferencia(token, id, lo.conReferencia, clave) : api.crearObjetivo(token, id, lo.objetivo, clave)));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
@@ -139,6 +146,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
       return setError({ texto: falloDeLaReferencia(r) ?? mensajeDeFallo(r), duda: esIncierto(r) });
     }
     olvidarSusObjetivos();
+    if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');
     alGuardar(r.datos.data as VersionDeObjetivo);
   };
 
@@ -164,14 +172,14 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
   return (
     <Ventana
       titulo={vigente ? 'Un objetivo nuevo' : 'Su objetivo'}
-      bajada={vigente ? `${nombre} lo ve en su app apenas lo guardes. El plan activo sigue igual hasta que armes una versión nueva.` : `De acá sale el plan de ${nombre}.`}
+      bajada={vigente ? `${nombre} lo ve en su app apenas lo guardes. El plan activo sigue igual hasta que armes una versión nueva.` : 'De acá sale su plan.'}
       ancho="grande"
       enviando={enviando}
       enDuda={error?.duda ?? false}
       sinGuardar={cambio ? 'el objetivo nuevo' : null}
       alCerrar={() => {
         if (error?.duda) olvidarSusObjetivos();
-        alCerrar(error?.duda ?? false);
+        alCerrar(quedo !== null || (error?.duda ?? false));
       }}
       pie={
         <>
@@ -285,7 +293,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
             {paraApoyarse && paraApoyarse.length > 1 ? (
               <div className="be-campo">
                 <span aria-hidden="true">Se apoya en</span>
-                <Desplegable etiqueta="En qué evaluación se apoya" valor={seApoya?.id ?? null} opciones={paraApoyarse.map((e) => ({ valor: e.id, texto: `La del ${elDiaLargo(e.dia, hoy)}` }))} deshabilitado={enviando} alElegir={(evaluacion) => pone({ evaluacion })} />
+                <Desplegable etiqueta="En qué evaluación se apoya" valor={seApoya?.id ?? null} opciones={lasEvaluacionesPorSuDia(paraApoyarse, hoy, zona).map((e) => ({ valor: e.id, texto: `La del ${e.dice}` }))} deshabilitado={enviando} alElegir={(evaluacion) => pone({ evaluacion })} />
               </div>
             ) : null}
           </div>
@@ -303,6 +311,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
             </p>
           ) : null}
           {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          <Novedad dice={quedo} />
         </div>
         <div className="be-objetivo__calculo">
           {tomasLeidas.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(tomasLeidas.lectura.motivo, 'sus tomas')} reintentar={() => tomasLeidas.releer(true)} /> : null}

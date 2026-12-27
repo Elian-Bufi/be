@@ -137,3 +137,9 @@ export const cuantoDura = ({ desde, hasta }: Tramo): string => {
   if (dias >= 350 && dias <= TODO_JUNTO + 1) return 'Un año';
   return conMayuscula(cuantoTiempo(dias));
 };
+
+/** Cada una por su día; si hay otra del mismo, también la hora: «26 de diciembre, 14:05». */
+export function lasEvaluacionesPorSuDia<E extends { readonly id: string; readonly dia: string; readonly instante: string }>(todas: readonly E[], hoy: string, zona: string): { readonly id: string; readonly dice: string }[] {
+  const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zona });
+  return todas.map((e) => ({ id: e.id, dice: `${elDiaLargo(e.dia, hoy)}${todas.some((x) => x.id !== e.id && x.dia === e.dia) ? `, ${hora.format(new Date(e.instante))}` : ''}` }));
+}

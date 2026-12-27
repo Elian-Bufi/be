@@ -203,6 +203,16 @@
   font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
+/* El nombre de una fecha, como el de los otros campos. */
+.be .be-ficha__formulario .campo {
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.be .be-ficha__formulario .campo > label {
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
 .be-ficha__formulario > .be-falla {
   margin-top: 0;
 }
