@@ -9,7 +9,7 @@ import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import { faltantesEnPalabras } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { cambioDe, cambioEnPalabras, type Composicion, type PesoEnPartes, type Toma } from './antropometria';
 import type { AlPie, Columna, QueSeDibuja } from './dibujo-de-entrenamiento';
-import { cuantasSeries, enEsasFechas, enSeries, enSesiones, puntosDe, quePuedeVerse, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type PuntoDeUnDia, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
+import { cuantasSeries, enEsasFechas, enSeries, enSesiones, laConto, losNombres, puntosDe, quePuedeVerse, realizada, serieEnPalabras, seriesDe, seriesPorMusculo, semanasDe, unidadDe, vecesDe, type PuntoDeUnDia, type Sesion, type VezDelEjercicio, type ZonasDeCadaUno } from './entrenamiento';
 import type { DelEjercicio, MuestraDe, Rango } from './mirada';
 import { estadoDelDia, objetivoDe, resumenDe, unidadDe as unidadDeLaMedida, valorDe, type LoComido, type Medida } from './nutricion';
 
@@ -22,6 +22,14 @@ export interface Lectura {
 }
 const conNumero = (cifra: string, unidad: string, nota: string): Lectura => ({ cifra, esNumero: true, unidad, nota });
 const sinNumero = (cifra: string, nota: string): Lectura => ({ cifra, esNumero: false, unidad: '', nota });
+/** Si de esas fechas falta leer algo: ahí «no hay» no se puede decir. */
+export const sinLeerEn = (sinLeer: readonly Rango[], { desde, hasta }: Rango): boolean => sinLeer.some((t) => t.desde <= hasta && t.hasta >= desde);
+/** Lo que se dice en su lugar. Un número sí se dice, pero no de cuántos días es ni que sea el último: eso no se sabe. */
+export function siSeLeyo(l: Lectura, falta: boolean, leyendo: boolean): Lectura {
+  if (!falta) return l;
+  if (l.esNumero) return { ...l, nota: leyendo ? 'leyendo el resto de estas fechas' : 'solo de lo que se pudo leer' };
+  return sinNumero(leyendo ? 'Leyendo…' : 'Sin leer', 'falta una parte de estas fechas');
+}
 /** Todo seguido, para quien no ve la pantalla. */
 export const dicha = (l: Lectura): string => [`${l.cifra}${l.unidad ? ` ${l.unidad}` : ''}`, l.nota].filter(Boolean).join(', ');
 
@@ -39,6 +47,7 @@ export function leerLoComido(lo: LoComido, medida: Medida, rango: Rango, hoy: st
       objetivo === null || medida !== 'kcal' ? null : `objetivo ${valorDe(medida, objetivo)}`].filter(Boolean).join('; '));
   }
   const { media, enteros, conRegistro, dias } = resumenDe(lo, rango, hoy);
+  if (conRegistro === 0 && rango.desde <= hoy && hoy <= rango.hasta && lo.porDia.has(hoy)) return dias === 0 ? leerLoComido(lo, medida, rango, hoy, hoy) : sinNumero('Solo hoy', 'el día sigue en curso: todavía no entra en la media');
   if (conRegistro === 0) return sinNumero('Sin comidas', 'no hay registradas en estas fechas');
   const registro = `registró ${numero(conRegistro)} de ${numero(dias)}`;
   return media === null ? sinNumero('Sin media', `hacen falta 4 días completos; ${registro}`) : conNumero(valorDe(medida, media), `${unidad}/día`, `media de ${enteros === 1 ? '1 día completo' : `${numero(enteros)} días completos`}; ${registro}`);
@@ -124,7 +133,7 @@ function leerLasFechas(q: QueDelTrabajo, sesiones: readonly Sesion[], veces: rea
   const hechas = sesiones.filter(realizada);
   if (sesiones.length === 0) return sinNumero('Sin sesiones', 'no hay registradas en estas fechas');
   if (hechas.length === 0) return sinNumero('Ninguna hecha', `${enSesiones(sesiones.length)} sin realizar`);
-  if ('ejercicio' in q && veces.length === 0) return sinNumero('Sin registros', `no lo hizo en estas fechas; ${enSesiones(hechas.length)} de otras cosas`);
+  if ('ejercicio' in q && veces.length === 0) return sinNumero('Sin registros', `no anotó series de este ejercicio; ${enSesiones(hechas.length)} de otras cosas`);
   const conEl = `en ${enSesiones(veces.length)}`;
   if (dibujo.forma === 'linea') {
     const [primero, ultimo] = [dibujo.puntos[0], dibujo.puntos.at(-1)];
@@ -151,15 +160,16 @@ const semanaConSesiones = (c: Columna, sesiones: readonly Sesion[]): boolean => 
 function leerUnDia(q: QueDelTrabajo, sesiones: readonly Sesion[], veces: readonly VezDelEjercicio[], dibujo: QueSeDibuja, zonas: ZonasDeCadaUno, dia: string): Lectura {
   const deEseDia = sesiones.filter((s) => s.dia === dia);
   if (deEseDia.length === 0) return sinNumero('Sin sesión', 'ese día no registró ninguna');
-  const nombre = deEseDia.map((s) => s.nombre).join(' y ');
   const hechas = deEseDia.filter(realizada);
-  if (hechas.length === 0) return sinNumero(nombre, 'no la realizó');
+  if (hechas.length === 0) return sinNumero(losNombres(deEseDia), deEseDia.length === 1 ? 'no la realizó' : 'no las realizó');
+  const sinHacer = deEseDia.filter((s) => !realizada(s));
+  const nombre = `${losNombres(hechas)}${sinHacer.length > 0 ? ` (${losNombres(sinHacer)}, sin realizar)` : ''}`;
   const n = cuantasSeries(hechas, null);
   if (q.que === 'musculo') {
     const suyas = seriesPorMusculo(hechas, zonas).get(q.zona) ?? 0;
     return suyas > 0 ? conNumero(numero(suyas, 1), suyas === 1 ? 'serie' : 'series', nombre) : sinNumero('Ninguna serie', `de ese músculo, en ${nombre}`);
   }
-  if (q.que === 'todos') return n.hechas === 0 ? sinNumero(nombre, 'sin series anotadas') : conNumero(numero(n.hechas), n.hechas === 1 ? 'serie' : 'series', [nombre, n.indicadas > 0 ? `${numero(n.indicadas)} indicadas` : null].filter(Boolean).join('; '));
+  if (q.que === 'todos') return n.hechas === 0 ? sinNumero(nombre, hechas.some(laConto) ? 'la contó con palabras, sin series' : 'sin series anotadas') : conNumero(numero(n.hechas), n.hechas === 1 ? 'serie' : 'series', [nombre, n.indicadas > 0 ? `${numero(n.indicadas)} indicadas` : null].filter(Boolean).join('; '));
   const vez = veces.filter((v) => v.dia === dia);
   if (vez.length === 0) return sinNumero(nombre, `sin este ejercicio; ${enSeries(n.hechas)} de otros`);
   const lasSeries = vez.flatMap((v) => v.hecho.series);

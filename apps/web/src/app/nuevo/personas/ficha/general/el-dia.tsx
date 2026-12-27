@@ -4,13 +4,13 @@
  * Un día entero, al costado: lo que comió contra su objetivo, cada sesión con sus series al lado de lo indicado, lo demás que pasó y lo
  * que cargó en su app. «El anterior» y «El siguiente» son los días con algo anotado: los vacíos se saltean.
  */
-import { cantidad, numero } from '@be/domain';
+import { cantidad, numero, TIPOS_DE_EVENTO } from '@be/domain';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { sumarDias } from '../../../../../lib/fecha-en-palabras';
 import { useLosEjercicios } from '../../../datos/plantillas';
-import { DIAS_DEL_TRAMO, tramosDe, useLaLinea, useLoQueComio, useLoQueEscribio, useSusSesiones, useSusTomas } from '../../../datos/seguimiento';
+import { DIAS_DEL_TRAMO, tramosDe, useLaLinea, useLoQueComio, useLoQueEscribio, useSusSesiones, useSusTomas, type Tramo } from '../../../datos/seguimiento';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { FotoDelEjercicio } from '../../../piezas/foto';
@@ -19,9 +19,9 @@ import { Ventana } from '../../../piezas/ventana';
 import { AREA, type Area } from '../../lectura';
 import { hrefDelDia } from '../rutas';
 import { useFicha } from '../usar-ficha';
-import { comidasDelDia, laSerie, loDemasDelDia, loIndicado, motivoDe, sesionesSueltas, tituloDelDia, vecinosDe } from './dia';
+import { comidasDelDia, laSerie, loDemasDelDia, loIndicado, motivoDe, noQuiereDecir, sesionesSueltas, tituloDelDia, vecinosDe } from './dia';
 import { tomasDe } from './antropometria';
-import type { Sesion } from './entrenamiento';
+import type { EjercicioHecho, Sesion } from './entrenamiento';
 import { MACROS, type Muestra } from './mirada';
 import { estadoDelDia, NOMBRE_DE_LA_MEDIDA, objetivoDe, valorDe } from './nutricion';
 import { loQueEscribio, renglonesDeLoCargado } from './registro';
@@ -36,6 +36,8 @@ const LO_QUE_COMIO: readonly Muestra[] = [
 /** Hasta cuántos trimestres se busca otro día con algo anotado, para cada lado. */
 const HASTA_DONDE = 4;
 const CERCA = { atras: 0, adelante: 0 };
+/** Lo que se ve en un día y no sale de sus comidas, sus sesiones ni sus tomas: una revisión, un plan, un formulario. */
+const LO_DEMAS = TIPOS_DE_EVENTO.filter((t) => t !== 'MEAL_RECORDED' && t !== 'TRAINING_SESSION_RECORDED' && t !== 'ANTHROPOMETRIC_EVALUATION_RECORDED').join(',');
 const COMO_FUE: Readonly<Record<Sesion['como'], string | null>> = { hecha: null, 'con-cambios': 'La hizo con cambios', 'no-realizada': 'Avisó que no la hizo' };
 
 export function ElDia({ dia, alIr, alCerrar, alSalir }: { dia: string; alIr: (dia: string) => void; alCerrar: () => void; /** Antes de abrir otra ventana de la ficha: se cierra también lo que hay debajo. */ alSalir: () => void }) {
@@ -183,14 +185,19 @@ function UnaSesion({ sesion: s, motivo }: { sesion: Sesion; motivo: string | nul
     <div className="be-el-dia__sesion">
       <h4>{s.nombre}</h4>
       {como || motivo ? <p className="be-nota">{[como, motivo ? `«${motivo}»` : null].filter(Boolean).join(': ')}</p> : null}
+      {s.contado ? <p>«{s.contado}»</p> : null}
       <ul>
         {s.ejercicios.map((e, i) => (
           <li key={`${e.id}-${i}`}>
             <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={fichas.ficha(e.id)} />
             <div>
               <p>{e.nombre}</p>
+              {e.enLugarDe ? <p className="be-nota">En lugar de {e.enLugarDe}</p> : null}
+              {e.contado ? <p>«{e.contado}»</p> : null}
               {e.series.length === 0 ? (
-                <p className="be-nota">No anotó las series.</p>
+                e.contado || s.como === 'no-realizada' ? null : (
+                  <p className="be-nota">No anotó las series.</p>
+                )
               ) : (
                 <ol>
                   {e.series.map((x) => (
@@ -201,13 +208,19 @@ function UnaSesion({ sesion: s, motivo }: { sesion: Sesion; motivo: string | nul
                   ))}
                 </ol>
               )}
-              {s.como === 'no-realizada' ? null : <p className="be-nota">{loIndicado(e) ?? 'No estaba en el plan de ese día.'}</p>}
+              {s.como === 'no-realizada' ? null : <Indicado de={e} />}
             </div>
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+/** De uno que cambió por otro, lo indicado era para el que decía el plan. */
+function Indicado({ de: { delPlan } }: { de: EjercicioHecho }) {
+  const dice = delPlan ? loIndicado(delPlan) : 'No estaba en el plan de ese día.';
+  return dice ? <p className="be-nota">{dice}</p> : null;
 }
 
 /** Lo que cargó en su app ese día y lo que escribió; y, si de ese día no hay nada de nada, eso. */
@@ -233,7 +246,7 @@ function LoQueCargo({ dia, sinNadaMas }: { dia: string; sinNadaMas: boolean }) {
     );
   }
   const peso = elDia?.weightKg ?? null;
-  if (renglones.length === 0 && peso === null && escrito.length === 0) return sinNadaMas && !leyendo ? <p className="be-nota">Este día no hay nada anotado. No quiere decir que no haya comido o entrenado: no lo anotó.</p> : null;
+  if (renglones.length === 0 && peso === null && escrito.length === 0) return sinNadaMas && !leyendo ? <p className="be-nota">Este día no hay nada anotado.{noQuiereDecir(areas)}</p> : null;
   return (
     <section>
       <h3>En su app</h3>
@@ -264,7 +277,10 @@ function LoQueCargo({ dia, sinNadaMas }: { dia: string; sinNadaMas: boolean }) {
 
 // ─── Los días de al lado ──────────────────────────────────────────────────────────────────────
 
-/** El día con algo anotado más cercano, para cada lado. Si en lo leído no hay, se busca un trimestre más allá. */
+/**
+ * El día con algo anotado más cercano, para cada lado: cualquier cosa de las que muestra un día. Todo se busca en los mismos trimestres:
+ * si una parte llegara más lejos que otra, el más cercano podría no serlo. Si en lo leído no hay, se busca un trimestre más allá.
+ */
 function useLosVecinos(dia: string) {
   const ficha = useFicha();
   const { hoy, vuelta, areas } = ficha;
@@ -274,12 +290,21 @@ function useLosVecinos(dia: string) {
   const comio = useLoQueComio(ficha, 'ENERGY', areas.includes('nutricion') ? tramos : null, vuelta);
   const entreno = useSusSesiones(ficha, areas.includes('entrenamiento') ? tramos : null, vuelta);
   const midio = useSusTomas(ficha, areas.includes('antropometria') ? tramos : null, vuelta);
+  // De cada lado, el trimestre de la punta: en los del medio ya se buscó. Así ninguna pasa del año que da la API.
+  const [primero, ultimo] = [tramos[0] ?? null, tramos.at(-1) ?? null];
+  const deAntes = useMemo((): Tramo | null => (primero && primero.desde < dia ? { desde: primero.desde, hasta: primero.hasta < dia ? primero.hasta : sumarDias(dia, -1) } : null), [primero, dia]);
+  const deDespues = useMemo((): Tramo | null => (ultimo && ultimo.hasta > dia ? { desde: ultimo.desde > dia ? ultimo.desde : sumarDias(dia, 1), hasta: ultimo.hasta } : null), [ultimo, dia]);
+  const paso = useLaLinea(ficha, deAntes, LO_DEMAS, vuelta);
+  const pasa = useLaLinea(ficha, deDespues, LO_DEMAS, vuelta);
+  const cargo = useLoCargado(useMemo(() => (primero && ultimo ? { desde: primero.desde, hasta: ultimo.hasta } : null), [primero, ultimo]));
   const { antes, despues } = useMemo(
-    () => vecinosDe([...tomasDe(midio.tramos.map((t) => t.valor)).map((t) => t.dia), ...comio.tramos.flatMap((t) => t.valor?.recorded.points.map((p) => p.date) ?? []), ...entreno.tramos.flatMap((t) => t.valor.registeredExecutions.map((x) => x.date))].filter((d) => d <= hoy), dia),
-    [comio.tramos, entreno.tramos, midio.tramos, dia, hoy],
+    () => vecinosDe([...[paso, pasa].flatMap(({ lectura }) => (lectura.tipo === 'lista' ? lectura.valor.entradas.map((e) => e.occurredDate) : [])), ...cargo.dias.map((d) => d.date), ...tomasDe(midio.tramos.map((t) => t.valor)).map((t) => t.dia), ...comio.tramos.flatMap((t) => t.valor?.recorded.points.map((p) => p.date) ?? []), ...entreno.tramos.flatMap((t) => t.valor.registeredExecutions.map((x) => x.date))].filter((d) => d <= hoy), dia),
+    [comio.tramos, entreno.tramos, midio.tramos, paso, pasa, cargo.dias, dia, hoy],
   );
-  const leyendo = comio.leyendo || entreno.leyendo || midio.leyendo;
-  const fallo = [comio, entreno, midio].filter((p) => p.falla !== null);
+  const lasLineas = [deAntes ? paso : null, deDespues ? pasa : null].filter((p) => p !== null);
+  // Mientras no se sepa si comparte lo que carga, tampoco se sabe si ese día hay algo.
+  const leyendo = comio.leyendo || entreno.leyendo || midio.leyendo || cargo.como.leyendo || (cargo.comparte === null && !cargo.como.falla) || lasLineas.some((p) => p.lectura.tipo === 'cargando');
+  const fallo = [...[comio, entreno, midio, cargo.como].filter((p) => p.falla !== null), ...lasLineas.filter((p) => p.lectura.tipo === 'falla').map((p) => ({ reintentar: () => p.releer() }))];
   const masAtras = fallo.length === 0 && antes === null && hasta.atras < HASTA_DONDE;
   const masAdelante = fallo.length === 0 && despues === null && fin < hoy && hasta.adelante < HASTA_DONDE;
   useEffect(() => {

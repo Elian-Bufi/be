@@ -129,15 +129,23 @@ function deUnGrafico(g: GraficoDelEnfoque, suyos: readonly string[]): readonly M
   return que ? con(que) : (SIN_EJERCICIO[g.chartId] ?? []);
 }
 
+/**
+ * Si ese gráfico, guardado como lo que se ve, ya no sería el mismo: no tiene banda, es un cruce, dibuja varias series juntas, mira una serie o una
+ * unidad en especial, o pide «el segundo que más hace», que con otra persona es otro.
+ */
+const cambiaria = (g: GraficoDelEnfoque, bandas: readonly Muestra[]): boolean =>
+  bandas.length !== 1 || (g.kind === 'CUSTOM' ? g.series.length > 1 || g.series.some((s) => s.setIndex !== null || s.unit !== null) : g.exercise?.kind === 'MOST_RECORDED' && g.exercise.rank !== 1);
+
 export interface BandasDeUnaVista {
   readonly bandas: readonly Muestra[];
-  /** Cuántos de sus gráficos no se ven como una banda. */
-  readonly sinBanda: number;
+  /** Cuántas cosas suyas se perderían si se guardara lo que se ve encima de ella. */
+  readonly sePierden: number;
 }
 /** `suyos`: los ejercicios de esa persona, del que más hace al que menos. */
 export function bandasDe(contenido: ContenidoDelEnfoque, suyos: readonly string[]): BandasDeUnaVista {
-  const deCadaUno = contenido.charts.map((g) => deUnGrafico(g, suyos));
-  return { bandas: sinRepetir(deCadaUno.flat()).slice(0, BANDAS_COMO_MUCHO), sinBanda: deCadaUno.filter((b) => b.length === 0).length };
+  const deCadaUno = contenido.charts.map((g) => ({ g, bandas: deUnGrafico(g, suyos) }));
+  const todas = sinRepetir(deCadaUno.flatMap((x) => x.bandas));
+  return { bandas: todas.slice(0, BANDAS_COMO_MUCHO), sePierden: deCadaUno.filter((x) => cambiaria(x.g, x.bandas)).length + Math.max(0, todas.length - BANDAS_COMO_MUCHO) };
 }
 
 // ─── Las de BE, para empezar ──────────────────────────────────────────────────────────────────

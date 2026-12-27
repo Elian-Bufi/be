@@ -8,8 +8,8 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { COPY_CAMPO_DE_FECHA, DIAS_DE_LA_GRILLA, fechaCompleta, fechaConLaTecla, MESES_LARGOS, semanasDelMes } from '../../../../../lib/fecha-en-palabras';
-import { rangoCivil } from '../../../../../lib/formato';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
+import { lasFechas } from './dia';
 import type { Etapa } from './hechos';
 import type { Rango } from './mirada';
 
@@ -64,7 +64,7 @@ export function VentanaDeFechas({ rango, hoy, primerDia, etapas, alElegir, alCer
       pie={
         <>
           <p className="be-general__elegidas" role="status">
-            {listo ? rangoCivil(desde, hasta!) : `Desde el ${fechaCompleta(desde)}. Falta elegir hasta cuándo.`}
+            {listo ? lasFechas(listo) : `Desde el ${fechaCompleta(desde)}. Falta elegir hasta cuándo.`}
           </p>
           <Cancelar />
           <button type="button" className="be-boton" disabled={!listo} onClick={() => listo && alElegir(listo)}>
@@ -79,7 +79,7 @@ export function VentanaDeFechas({ rango, hoy, primerDia, etapas, alElegir, alCer
             {etapas.map((e) => (
               <li key={e.clave}>
                 <button type="button" className="be-pastilla" aria-pressed={e.rango.desde === desde && e.rango.hasta === hasta} onClick={() => alElegir(e.rango)}>
-                  {e.texto} <small>{rangoCivil(e.rango.desde, e.rango.hasta)}</small>
+                  {e.texto} <small>{lasFechas(e.rango)}</small>
                 </button>
               </li>
             ))}

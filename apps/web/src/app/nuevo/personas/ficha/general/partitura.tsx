@@ -9,12 +9,12 @@ import { useMemo } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { MenuDeAcciones } from '../../../../../components/menu-de-acciones';
 import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
-import { rangoCivil } from '../../../../../lib/formato';
 import { useMedida } from '../../../piezas/usar-medida';
 import { conVariables } from '../../../piezas/variables';
 import { AREA, AREAS, type Area } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import type { Cursor } from './banda';
+import { lasFechas } from './dia';
 import { bordeDe, ejeDe, enX, marcasDelTiempo } from './escala';
 import { marcasDe, type Marca } from './hechos';
 import { BandaDeAntropometria, BandaDeEntrenamiento, BandaDeNutricion } from './las-bandas';
@@ -91,7 +91,7 @@ export function Partitura({
   return (
     <div className="be-general__partitura">
       <div className="be-general__eje">
-        <p>{rangoCivil(rango.desde, rango.hasta)}</p>
+        <p>{lasFechas(rango)}</p>
         <div ref={ref} aria-hidden="true">
           {ancho > 0 ? (
             <>

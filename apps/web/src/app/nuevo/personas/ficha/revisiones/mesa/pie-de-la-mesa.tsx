@@ -22,9 +22,9 @@ const Y_APLICARLA: Readonly<Partial<Record<Resultado, string>>> = {
   RESCHEDULE_REVIEW: 'Registrar y acordar la fecha',
 };
 
-function comoVa<M>({ como, guardadoA, escrito }: FotoDelBorrador<M>, zona: string, vacio: boolean): string {
+function comoVa<M>({ como, rechazo, guardadoA, escrito }: FotoDelBorrador<M>, zona: string, vacio: boolean): string {
   if (como === 'aca') return vacio ? '' : 'Queda en esta pestaña hasta que la registres.';
-  if (como === 'no-se-pudo') return 'No se pudo guardar el borrador. Se vuelve a intentar solo.';
+  if (como === 'no-se-pudo') return `No se pudo guardar el borrador. ${rechazo ?? 'Se vuelve a intentar solo.'}`;
   if (como === 'guardando' || como === 'pendiente') return 'Guardando el borrador…';
   return guardadoA && escrito ? `Borrador guardado a las ${horaEnZona(guardadoA, zona)}.` : '';
 }

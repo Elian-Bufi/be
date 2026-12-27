@@ -121,9 +121,14 @@ describe('La línea de tiempo: para atrás', () => {
     assert.deepEqual(l.porMes([dia('2026-12-09'), dia('2026-12-01'), dia('2025-11-30')], HOY).map((m) => [m.nombre, m.dias.length]), [['Diciembre', 2], ['Noviembre de 2025', 1]]);
   });
   it('sin nada, nunca dice que no comió ni que no entrenó', () => {
-    assert.match(l.porQueNoHay({}, '', 'todo'), /no lo anotó/);
-    assert.match(l.porQueNoHay({ quality: 'x' }, '', null), /con lo que elegiste/);
-    assert.match(l.porQueNoHay({}, 'arroz', 'todo'), /«arroz»/);
+    const [TODAS, UNA] = [['nutricion', 'entrenamiento', 'antropometria'], ['antropometria']];
+    assert.match(l.porQueNoHay({}, '', 'todo', TODAS), /no haya comido o entrenado: no lo anotó/);
+    assert.match(l.porQueNoHay({ quality: 'x' }, '', null, TODAS), /con lo que elegiste/);
+    assert.match(l.porQueNoHay({}, 'arroz', 'todo', TODAS), /«arroz»/);
+    // De lo que no comparte no se habla.
+    assert.equal(l.porQueNoHay({}, '', 'todo', UNA), 'Todavía no hay nada registrado.');
+    assert.equal(d.noQuiereDecir(['entrenamiento']), ' No quiere decir que no haya entrenado: no lo anotó.');
+    assert.doesNotMatch(l.porQueNoHay({}, '', 'hitos', ['nutricion']), /tomas/);
   });
 });
 
@@ -153,10 +158,10 @@ describe('Un día entero', () => {
     assert.equal(d.tituloDelDia('2025-12-09', HOY), 'Martes 9 de diciembre de 2025');
   });
   it('las comidas van por hora, con lo que dice la API de cada una; la que no tiene hora, al final', () => {
-    const cena = hecho({ timelineEntryId: 'c', title: 'Comida registrada · Cena', occurredAt: '2026-12-09T23:00:00.000Z', details: [{ label: 'Calorías registradas', value: '512 kcal' }] });
+    const cena = hecho({ timelineEntryId: 'c', title: 'Comida registrada · Cena', occurredAt: '2026-12-09T23:00:00.000Z', details: [{ label: 'Calorías registradas', value: '1512 kcal' }] });
     const suelta = hecho({ timelineEntryId: 'z', title: 'Comida registrada · Colación', occurredAt: null });
     const lo = d.comidasDelDia([suelta, cena, hecho()]);
-    assert.deepEqual(lo.map((c) => [c.nombre, c.kcal]), [['Almuerzo', null], ['Cena', '512 kcal'], ['Colación', null]]);
+    assert.deepEqual(lo.map((c) => [c.nombre, c.kcal]), [['Almuerzo', null], ['Cena', '1.512 kcal'], ['Colación', null]]);
   });
   it('lo demás no repite comidas ni sesiones, y una sesión sin series no se pierde', () => {
     const sesion = hecho({ timelineEntryId: 's', domain: 'TRAINING', eventType: 'TRAINING_SESSION_RECORDED', source: { type: 'X', id: 'x9' }, details: [{ label: 'Motivo', value: 'Me dolía' }] });
@@ -172,11 +177,19 @@ describe('Un día entero', () => {
     assert.deepEqual(d.vecinosDe([], '2026-12-09'), { antes: null, despues: null });
   });
   it('una serie se lee con lo que tiene, y lo indicado va al lado', () => {
-    const s = (carga, reps, unidad = 'kg') => d.laSerie({ carga, reps, unidad }).replaceAll('\u00a0', ' ');
+    const s = (carga, reps, unidad = 'kg', segundos = null) => d.laSerie({ carga, reps, unidad, segundos }).replaceAll('\u00a0', ' ');
+    assert.deepEqual([s(null, null, 'kg', 35), s(10, null, 'kg', 35)].map((x) => /35/.test(x)), [true, true], 'una serie por tiempo dice cuánto duró');
     assert.deepEqual([s(67.5, 8), s(20, null), s(null, 1), s(null, 12), s(null, null)], ['67,5 kg × 8', '20 kg', '1 repetición', '12 repeticiones', 'Sin datos']);
     const franja = { min: 8, max: 10 };
-    assert.equal(d.loIndicado({ indicadas: 4, rirIndicado: 2, series: [{ repsIndicadas: franja }, { repsIndicadas: franja }] }), 'Indicado: 4 series de 8 a 10, RIR 2.');
-    assert.equal(d.loIndicado({ indicadas: 3, rirIndicado: null, series: [{ repsIndicadas: franja }, { repsIndicadas: null }] }), 'Indicado: 3 series.');
-    assert.equal(d.loIndicado({ indicadas: 0, rirIndicado: null, series: [] }), null);
+    const indicado = (mas) => d.loIndicado({ series: 0, reps: null, rir: null, parametros: [], esCardio: false, ...mas });
+    assert.equal(indicado({ series: 4, reps: franja, rir: 2 }), 'Indicado: 4 series de 8 a 10, RIR 2.');
+    assert.equal(indicado({ series: 3 }), 'Indicado: 3 series.');
+    assert.equal(indicado({ series: 1, parametros: ['Duración: 15 min'], esCardio: true }), 'Indicado: duración 15 min.', 'del cardio no se dicen series');
+    assert.equal(indicado({}), null);
+  });
+  it('un día solo se dice una vez, y las calorías llevan el punto de los miles', () => {
+    assert.doesNotMatch(d.lasFechas({ desde: HOY, hasta: HOY }), /–|al /);
+    assert.match(d.lasFechas({ desde: '2026-12-09', hasta: '2026-12-14' }), /9.*14/);
+    assert.deepEqual(['1018 kcal', '512 kcal', '1018 g'].map(d.conMiles), ['1.018 kcal', '512 kcal', '1018 g']);
   });
 });

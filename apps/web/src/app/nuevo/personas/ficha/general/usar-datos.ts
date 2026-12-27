@@ -25,6 +25,8 @@ export interface ComoLlego {
   /** Nada llegó todavía. */
   readonly vacio: boolean;
   readonly falla: PorTramos<unknown>['falla'];
+  /** De qué fechas no se sabe todavía qué hay (`sinLeerEn`). */
+  readonly sinLeer: readonly Rango[];
   readonly sinActualizar: boolean;
   readonly reintentar: () => void;
 }
@@ -32,6 +34,7 @@ export const comoLlego = (...partes: readonly PorTramos<unknown>[]): ComoLlego =
   leyendo: partes.some((p) => p.leyendo),
   vacio: partes.some((p) => p.tramos.length === 0),
   falla: partes.find((p) => p.falla)?.falla ?? null,
+  sinLeer: partes.flatMap((p) => p.faltan),
   sinActualizar: partes.some((p) => p.sinActualizar),
   reintentar: () => partes.forEach((p) => p.reintentar()),
 });
@@ -114,7 +117,8 @@ export function useLosDatos(rango: Rango, bandas: readonly Muestra[]): LosDatos 
     comido,
     comoComio: { kcal: comoLlego(kcal), proteinas: comoLlego(proteinas), carbohidratos: comoLlego(carbohidratos), grasas: comoLlego(grasas) },
     sesiones: lasSesiones,
-    comoEntreno: comoLlego(sesiones, agenda),
+    // Sin la agenda faltan los días previstos: las sesiones están igual.
+    comoEntreno: { ...comoLlego(sesiones, agenda), sinLeer: sesiones.faltan },
     agendas,
     tomas: lasTomas,
     comoMidio: comoLlego(tomas),

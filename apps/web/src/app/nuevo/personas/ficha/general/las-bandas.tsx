@@ -18,7 +18,7 @@ import { CursorDeNutricion, DibujoDeNutricion, lugarDeLosValores, valoresQueSeVe
 import { ejerciciosDe, elDeSiempre, enEsasFechas, enSesiones } from './entrenamiento';
 import { altoDe, deLejos } from './escala';
 import { loDeCadaArea, type Marca } from './hechos';
-import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, queDelTrabajo, renglonDelMacro } from './leer';
+import { alPie, elTrabajo, indicadasPorSemana, leerElPeso, leerElTrabajo, leerLoComido, leerSuBalanza, leerUnaMedida, queDelTrabajo, renglonDelMacro, sinLeerEn } from './leer';
 import type { Lienzo } from './marco-del-dibujo';
 import { MACROS, type DelEjercicio, type Muestra, type MuestraDe, type Rango } from './mirada';
 import { medidasDe as medidasDeNutricion, NOMBRE_DE_LA_MEDIDA, semanasDe } from './nutricion';
@@ -113,7 +113,7 @@ export function BandaDeNutricion({ muestra, rango, lienzo, marcas, datos: { comi
       }
       dibujo={hay || medidas.some((m) => m.lo.objetivos.length > 0) ? <DibujoDeNutricion lienzo={lienzo} medidas={medidas} alto={alto} /> : null}
       encima={cursor.dia ? <CursorDeNutricion lienzo={lienzo} medidas={medidas} alto={alto} dia={cursor.dia} /> : null}
-      sinNada={hay || como.leyendo ? null : <SinNada dice="No hay comidas registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
+      sinNada={hay || sinLeerEn(como.sinLeer, rango) ? null : <SinNada dice="No hay comidas registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
     />
   );
 }
@@ -181,7 +181,7 @@ export function BandaDeEntrenamiento({ muestra, rango, lienzo, marcas, datos: { 
       }
       dibujo={hay ? <DibujoDeEntrenamiento lienzo={lienzo} que={trabajo.dibujo} alto={alto} pie={pie} /> : null}
       encima={cursor.dia && hay ? <CursorDeEntrenamiento lienzo={lienzo} que={trabajo.dibujo} alto={alto} dia={cursor.dia} pie={pie} /> : null}
-      sinNada={hay || comoEntreno.leyendo ? null : <SinNada dice="No hay sesiones registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
+      sinNada={hay || sinLeerEn(comoEntreno.sinLeer, rango) ? null : <SinNada dice="No hay sesiones registradas en estas fechas." ultimo={ultima && ultima < rango.desde ? ultima : null} verDesde={verDesde} />}
     />
   );
 }

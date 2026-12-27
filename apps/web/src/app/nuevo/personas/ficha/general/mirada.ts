@@ -137,6 +137,8 @@ export function dondeSeSuma(ahora: readonly Muestra[], nueva: Muestra): number {
 }
 export const conUnaMas = (ahora: readonly Muestra[], nueva: Muestra): Muestra[] => (ahora.length >= BANDAS_COMO_MUCHO ? [...ahora] : ahora.toSpliced(dondeSeSuma(ahora, nueva), 0, nueva));
 /** Saca la de ese lugar. La última que queda no se saca: sin ninguna vuelven las de siempre. */
+/** La que se quitó, de vuelta en su lugar. Lo que se cambió después queda. */
+export const conLaQueEstaba = (ahora: readonly Muestra[], esa: Muestra, lugar: number): readonly Muestra[] => (ahora.length >= BANDAS_COMO_MUCHO || ahora.some((m) => claveDe(m) === claveDe(esa)) ? ahora : [...ahora.slice(0, lugar), esa, ...ahora.slice(lugar)]);
 export const sinLaDe = (ahora: readonly Muestra[], lugar: number): Muestra[] => (ahora.length > 1 ? ahora.toSpliced(lugar, 1) : [...ahora]);
 /** La sube (−1) o la baja (+1) un lugar. */
 export function movida(ahora: readonly Muestra[], lugar: number, cuanto: -1 | 1): Muestra[] {

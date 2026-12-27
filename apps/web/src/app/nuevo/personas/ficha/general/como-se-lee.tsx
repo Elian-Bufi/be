@@ -6,17 +6,20 @@
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { fechaCorta } from '../../../../../lib/fecha-en-palabras';
-import { diaDelAnioEnCurso, diaYMesCivil, rangoCivil } from '../../../../../lib/formato';
+import { diaDelAnioEnCurso, diaYMesCivil } from '../../../../../lib/formato';
+import { Falla } from '../../../piezas/falla';
 import { Segmento } from '../../../piezas/segmento';
 import { Ventana } from '../../../piezas/ventana';
 import { AREA, AREAS, type Area } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { queMedida, pesoEnPartes, sumaDePliegues } from './antropometria';
 import { ejerciciosDe, elDeSiempre, enEsasFechas } from './entrenamiento';
+import { lasFechas } from './dia';
 import { indicadasPorSemana, queDelTrabajo } from './leer';
 import type { Muestra, Rango } from './mirada';
-import { columnasDe, cuantoHay, juntarLoQueFalta, porDia, porSemana, type LoQueSeLee } from './numeros';
-import type { LosDatos } from './usar-datos';
+import { columnasDe, cuantoHay, faltaLeer, juntarLoQueFalta, porDia, porSemana, SIN_LEER, type LoQueSeLee } from './numeros';
+import { medidasDe } from './nutricion';
+import type { ComoLlego, LosDatos } from './usar-datos';
 
 const Marca = ({ children }: { children: ReactNode }) => (
   <svg className="be-banda__svg" viewBox="0 0 28 18" width={28} height={18} aria-hidden="true" focusable="false">
@@ -152,17 +155,30 @@ const Marcas = ({ marcas }: { marcas: readonly UnaMarca[] }) => (
 export function ComoSeLee({ bandas, rango, datos, alCerrar }: { bandas: readonly Muestra[]; rango: Rango; datos: LosDatos; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const { comido, sesiones, zonas, agendas, tomas, comoComio, comoEntreno, comoMidio } = datos;
-  const d = useMemo((): LoQueSeLee => ({ comido, sesiones, zonas, indicadas: indicadasPorSemana(agendas), tomas }), [comido, sesiones, zonas, agendas, tomas]);
+  const d = useMemo(
+    (): LoQueSeLee => ({
+      comido,
+      sesiones,
+      zonas,
+      indicadas: indicadasPorSemana(agendas),
+      tomas,
+      sinLeer: { comido: { kcal: comoComio.kcal.sinLeer, proteinas: comoComio.proteinas.sinLeer, carbohidratos: comoComio.carbohidratos.sinLeer, grasas: comoComio.grasas.sinLeer }, sesiones: comoEntreno.sinLeer, tomas: comoMidio.sinLeer },
+    }),
+    [comido, sesiones, zonas, agendas, tomas, comoComio, comoEntreno, comoMidio],
+  );
   const suyas = AREAS.filter((a) => bandas.some((b) => b.area === a));
-  const como = { nutricion: comoComio.kcal, entrenamiento: comoEntreno, antropometria: comoMidio };
+  const deCadaMedida = [...new Set(['kcal' as const, ...bandas.flatMap((m) => (m.area === 'nutricion' ? medidasDe(m.que) : []))])].map((m) => comoComio[m]);
+  const como: Readonly<Record<Area, readonly ComoLlego[]>> = { nutricion: deCadaMedida, entrenamiento: [comoEntreno], antropometria: [comoMidio] };
+  const incompletas = suyas.filter((area) => faltaLeer(area, bandas, d, rango));
+  const conFalla = incompletas.flatMap((area) => como[area]).filter((c) => c.falla);
   return (
     <div className="be-leer-cajon">
-      <Ventana titulo="Cómo se lee" bajada={rangoCivil(rango.desde, rango.hasta)} ancho="cajon" alCerrar={alCerrar}>
+      <Ventana titulo="Cómo se lee" bajada={lasFechas(rango)} ancho="cajon" alCerrar={alCerrar}>
         <div className="be-leer">
           {suyas.map((area) => (
             <section key={area} data-tono={area}>
               <h3>{AREA[area].nombre}</h3>
-              <p>{como[area].falla ? 'No se pudo leer todo lo de estas fechas: puede faltar algo.' : como[area].leyendo ? 'Leyendo…' : cuantoHay(area, d, rango, hoy)}</p>
+              <p>{!incompletas.includes(area) ? cuantoHay(area, d, rango, hoy) : como[area].some((c) => c.falla) ? 'No se pudo leer todo lo de estas fechas.' : 'Leyendo…'}</p>
               <Marcas marcas={marcasDe(area, bandas, d, rango, hoy)} />
             </section>
           ))}
@@ -171,14 +187,14 @@ export function ComoSeLee({ bandas, rango, datos, alCerrar }: { bandas: readonly
             <Marcas marcas={DE_TODAS} />
             <p>Que dos cosas se muevan en las mismas fechas no dice por qué. Esa relación la ponés vos, en la revisión.</p>
           </section>
-          <LosNumeros bandas={bandas} rango={rango} d={d} />
+          <LosNumeros bandas={bandas} rango={rango} d={d} incompletos={incompletas.length > 0} reintentar={conFalla.length > 0 ? () => conFalla.forEach((c) => c.reintentar()) : null} />
         </div>
       </Ventana>
     </div>
   );
 }
 
-function LosNumeros({ bandas, rango, d }: { bandas: readonly Muestra[]; rango: Rango; d: LoQueSeLee }) {
+function LosNumeros({ bandas, rango, d, incompletos, reintentar }: { bandas: readonly Muestra[]; rango: Rango; d: LoQueSeLee; /** Falta leer algo de estas fechas. */ incompletos: boolean; /** `null`, no falló nada. */ reintentar: (() => void) | null }) {
   const { hoy } = useFicha();
   const [cada, setCada] = useState<'semana' | 'dia'>('semana');
   const columnas = useMemo(() => columnasDe(bandas, d, rango, hoy), [bandas, d, rango, hoy]);
@@ -198,8 +214,15 @@ function LosNumeros({ bandas, rango, d }: { bandas: readonly Muestra[]; rango: R
           alElegir={setCada}
         />
       </div>
+      {reintentar ? (
+        <Falla texto={cada === 'semana' ? 'No se pudo leer una parte de estas fechas: es lo que dice «Sin leer».' : 'No se pudo leer una parte de estas fechas: puede haber días que acá no están.'} reintentar={reintentar} />
+      ) : incompletos ? (
+        <p role="status">Leyendo lo que falta de estas fechas…</p>
+      ) : null}
       {filas.length === 0 ? (
-        <p>No hay nada registrado en estas fechas.</p>
+        incompletos ? null : (
+          <p>No hay nada registrado en estas fechas.</p>
+        )
       ) : (
         <div className="be-leer__tabla" role="region" aria-label="Los números de estas fechas" tabIndex={0}>
           <table>
@@ -226,7 +249,7 @@ function LosNumeros({ bandas, rango, d }: { bandas: readonly Muestra[]; rango: R
                     {cada === 'semana' ? `${diaYMesCivil(f.desde)} al ${diaDelAnioEnCurso(f.hasta, hoy)}` : fechaCorta(f.desde, hoy)}
                     {f.enCurso ? <small>en curso</small> : null}
                   </th>
-                  {conRegistro ? <td>{f.registro ?? 'Empieza hoy'}</td> : null}
+                  {conRegistro ? <td data-falta={f.registro === null || f.registro === SIN_LEER ? '' : undefined}>{f.registro ?? 'Empieza hoy'}</td> : null}
                   {juntarLoQueFalta(columnas, f.celdas).map(({ clave, celda, cuantas }) => (
                     <td key={clave} colSpan={cuantas} data-falta={!celda.falta ? undefined : cuantas > 1 ? 'juntas' : ''}>
                       {celda.dice}

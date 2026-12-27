@@ -7,9 +7,11 @@ import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { horaEnZona } from '../../../../../lib/formato';
 import { useNombres } from '../../../../../lib/nombres-ocultos';
-import { cambiosDelRegistro, dondeCoincide, ICONO_DEL_RASGO, renglonDelHecho } from '../../../../pro/advisees/seguimiento/hecho-en-un-renglon';
+import { rolDe } from '../../../../../lib/retrato';
+import { cambiosDelRegistro, dondeCoincide, ICONO_DEL_RASGO, relacionesEnPalabras, renglonDelHecho } from '../../../../pro/advisees/seguimiento/hecho-en-un-renglon';
 import { elDiaDe } from '../../lectura';
 import { useFicha } from '../usar-ficha';
+import { conMiles } from './dia';
 import { areaDelHecho, destinoDe, versionDe, type FiltrosDeLaHistoria } from './linea';
 
 export function Rasgo({ rasgo, children }: { rasgo: RasgoDeUnHecho; children?: string }) {
@@ -36,13 +38,15 @@ export function UnHecho({
   alSalir: () => void;
   verSoloEsa?: (version: NonNullable<FiltrosDeLaHistoria['version']>) => void;
 }) {
-  const { id, hoy, abrir } = useFicha();
-  const { deQuien } = useNombres();
+  const { id, hoy, abrir, tablero } = useFicha();
+  const { deQuien, enElTexto } = useNombres();
   const [abierto, setAbierto] = useState(false);
   const adentro = useId();
   const r = renglonDelHecho(e, (a) => deQuien(a, id));
   const coincide = buscado ? dondeCoincide(e, buscado) : null;
   const destino = destinoDe(id, e);
+  // «Corregida por …» lo arma la API con un nombre adentro: con «Ocultar nombres» va la referencia.
+  const relaciones = abierto ? relacionesEnPalabras(e).map((t) => enElTexto(t, [{ actor: tablero.advisee, rol: 'asesorado' }, ...(e.author ? [{ actor: e.author, rol: rolDe(e.author, id) }] : [])])) : [];
   const version = verSoloEsa ? versionDe(e) : null;
   const cuando = (instante: string): string => `${elDiaDe(instante, hoy, e.timeZone)}, ${horaEnZona(instante, e.timeZone)}`;
   return (
@@ -72,7 +76,7 @@ export function UnHecho({
               {e.details.map((d, i) => (
                 <div key={`${d.label}-${i}`}>
                   <dt>{d.label}</dt>
-                  <dd>{d.value}</dd>
+                  <dd>{conMiles(d.value)}</dd>
                 </div>
               ))}
               {cambiosDelRegistro(e).map((c) => (
@@ -88,6 +92,12 @@ export function UnHecho({
                     {cuando(e.recordedAt)}
                     {e.author ? `, ${deQuien(e.author, id)}` : ''}
                   </dd>
+                </div>
+              ) : null}
+              {relaciones.length > 0 ? (
+                <div>
+                  <dt>Con qué se relaciona</dt>
+                  <dd>{relaciones.join('; ')}</dd>
                 </div>
               ) : null}
             </dl>
