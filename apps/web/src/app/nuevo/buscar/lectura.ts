@@ -72,7 +72,8 @@ const IR: readonly Fijo[] = [
   { clave: 'ir-comidas', texto: 'Plantillas de comidas', detalle: null, seVe: icono('nutricion'), va: { href: RUTA_DE_COMIDAS }, tambien: 'nutricion' },
   { clave: 'ir-habituales', texto: 'Habituales', detalle: null, seVe: icono('habitual'), va: { href: RUTA_DE_HABITUALES }, tambien: 'favoritos plantillas' },
   { clave: 'ir-novedades', texto: 'Novedades', detalle: null, seVe: icono('novedades'), va: { href: RUTA_DE_NOVEDADES }, tambien: 'avisos notificaciones' },
-  { clave: 'ir-cuenta', texto: 'Datos de la cuenta', detalle: null, seVe: icono('persona'), va: { href: '/account' }, tambien: 'perfil privacidad seguridad' },
+  { clave: 'ir-cuenta', texto: 'Tu cuenta', detalle: null, seVe: icono('persona'), va: { href: '/nuevo/cuenta' }, tambien: 'datos perfil privacidad seguridad contraseña foto sesion asistente' },
+  { clave: 'ir-ayuda', texto: 'Ayuda', detalle: null, seVe: icono('ayuda'), va: { href: '/nuevo/ayuda' }, tambien: 'guia como hago tutorial problema soporte' },
 ];
 
 const losFijos = (todos: readonly Fijo[], texto: string): Hallado[] => {
