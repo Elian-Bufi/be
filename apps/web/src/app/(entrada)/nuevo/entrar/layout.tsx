@@ -13,7 +13,7 @@ import './entrar.css';
  */
 export default function LayoutDeLaEntrada({ children }: { children: ReactNode }) {
   return (
-    <div className={`be be-entrar ${LETRAS_DE_LA_VERSION_NUEVA}`}>
+    <div className={`be be-entrar ${LETRAS_DE_LA_VERSION_NUEVA}`} data-tema="azul-noche">
       <div className="be-entrar__lado">
         <header>
           <Enlace href="/nuevo/entrar" className="be-marca" aria-label="BE, la entrada">
