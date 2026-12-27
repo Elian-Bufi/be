@@ -20,7 +20,7 @@ import { usePausa } from '../../../../piezas/usar-pausa';
 import { Cancelar, Ventana } from '../../../../piezas/ventana';
 import { LoQueTrae } from '../../../../plantillas/habituales/alimentos';
 import { useFicha } from '../../usar-ficha';
-import { elPrimeroMal, laEstimacion, loQueSuma, queTienenLosGramos, sumarUno, TOPE_DE_ALIMENTOS, type LoEstimado } from './estimar';
+import { elPrimeroMal, enQueSeMide, laEstimacion, loQueSuma, queTieneLaCantidad, sumarUno, TOPE_DE_ALIMENTOS, type LoEstimado } from './estimar';
 import './estimar.css';
 
 const SE_MUESTRAN = 6;
@@ -60,7 +60,7 @@ export function VentanaDeEstimar({ registroId, escribio, cuanto, releer, alGuard
     const { clave } = siguen[siguen.length - 1]!;
     requestAnimationFrame(() => document.getElementById(`estimar-${clave}`)?.focus());
   };
-  const cambiar = (clave: number, gramos: string) => setVan((x) => x.map((y) => (y.clave === clave ? { ...y, gramos } : y)));
+  const cambiar = (clave: number, cuanto: string) => setVan((x) => x.map((y) => (y.clave === clave ? { ...y, cuanto } : y)));
   const lleno = van.length >= TOPE_DE_ALIMENTOS;
   const { total, afuera } = loQueSuma(van);
 
@@ -118,13 +118,14 @@ export function VentanaDeEstimar({ registroId, escribio, cuanto, releer, alGuard
           <ul className="be-estimar__van" aria-label="Lo que estimás">
             {van.map((x) => {
               const suyo = loQueSuma([x]).total;
+              const unidad = enQueSeMide(x);
               return (
                 <li key={x.clave}>
                   <span>
                     {x.que}
-                    <small>{x.alimento ? (suyo ? totalEnUnaLinea(suyo) : 'Escribí los gramos para ver qué aporta') : 'No está en el catálogo: sin calcular'}</small>
+                    <small>{x.alimento ? (suyo ? totalEnUnaLinea(suyo) : `Escribí los ${unidad === 'ml' ? 'mililitros' : 'gramos'} para ver qué aporta`) : 'No está en el catálogo: sin calcular'}</small>
                   </span>
-                  <Campo id={`estimar-${x.clave}`} etiqueta={<>Gramos<span className="visualmente-oculto"> de {x.que}</span></>} unidad="g" valor={x.gramos} maximo={6} deshabilitado={enviando} error={revisado ? queTienenLosGramos(x.gramos) : null} alCambiar={(g) => cambiar(x.clave, g)} />
+                  <Campo id={`estimar-${x.clave}`} etiqueta={<>{unidad === 'ml' ? 'Mililitros' : 'Gramos'}<span className="visualmente-oculto"> de {x.que}</span></>} unidad={unidad} valor={x.cuanto} maximo={6} deshabilitado={enviando} error={revisado ? queTieneLaCantidad(x.cuanto, unidad) : null} alCambiar={(v) => cambiar(x.clave, v)} />
                   <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(enviando, () => setVan(van.filter((y) => y.clave !== x.clave)))}>
                     Quitar<span className="visualmente-oculto"> {x.que}</span>
                   </button>
@@ -138,10 +139,10 @@ export function VentanaDeEstimar({ registroId, escribio, cuanto, releer, alGuard
             {total ? (
               <>
                 <b>{afuera > 0 ? 'Al menos ' : ''}{totalEnUnaLinea(total)}</b>
-                {afuera > 0 ? <small>{afuera === 1 ? 'Falta contar uno' : `Falta contar ${afuera}`}, sin gramos o fuera del catálogo.</small> : null}
+                {afuera > 0 ? <small>{afuera === 1 ? 'Falta contar uno' : `Falta contar ${afuera}`}, sin cantidad o fuera del catálogo.</small> : null}
               </>
             ) : (
-              <small>Con los gramos de un alimento del catálogo ves cuánto suma.</small>
+              <small>Con la cantidad de un alimento del catálogo ves cuánto suma.</small>
             )}
           </p>
         ) : null}
