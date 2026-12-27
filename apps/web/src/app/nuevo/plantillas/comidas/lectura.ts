@@ -99,7 +99,7 @@ export type AlimentosDelCatalogo = (catalogItemId: string) => AlimentoDelCatalog
 
 // ─── Leer ─────────────────────────────────────────────────────────────────────────────────────
 
-interface Ingrediente {
+export interface Ingrediente {
   /** La de su composición en `composiciones`. */
   readonly clave: string;
   readonly nombre: string;
@@ -113,7 +113,7 @@ const porNutriente = <T>(f: (n: Nutriente) => T): Readonly<Record<Nutriente, T>>
  * Los dos grupos que más calorías ponen. Sin cantidades no se sabe cuánto pone cada uno: van los dos primeros. Un alimento
  * sin grupo cuenta como uno más, con el dibujo genérico.
  */
-function gruposDe(ingredientes: readonly Ingrediente[], composiciones: Composiciones): (GrupoDeAlimento | null)[] {
+export function gruposDe(ingredientes: readonly Ingrediente[], composiciones: Composiciones): (GrupoDeAlimento | null)[] {
   const aporta = new Map<GrupoDeAlimento | null, number>();
   for (const it of ingredientes) {
     const kcal = Number(totalDeLaOpcion([{ catalogItemId: it.clave, quantity: it.cantidad, nombre: it.nombre }], composiciones).energyKcal.exacto ?? 0);
@@ -128,7 +128,8 @@ const totalDe = (ingredientes: readonly Ingrediente[], composiciones: Composicio
     composiciones,
   );
 
-function leerComida(clave: string, nombre: string, deIntercambio: boolean, opciones: readonly OpcionLeida[]): ComidaLeida {
+/** Lo que da una comida con sus opciones ya leídas. */
+export function leerComida(clave: string, nombre: string, deIntercambio: boolean, opciones: readonly OpcionLeida[]): ComidaLeida {
   const promedio = porNutriente((n) => {
     const valores = opciones.map((o) => o.total[n].exacto);
     return valores.length === 0 || valores.some((v) => v === null) ? null : mediaExacta(valores as string[]);
@@ -136,7 +137,8 @@ function leerComida(clave: string, nombre: string, deIntercambio: boolean, opcio
   return { clave, nombre, deIntercambio, opciones, rango: rangoDeLaComida(opciones, nombre), promedio };
 }
 
-function leerDia(clave: string, nombre: string, comidas: readonly ComidaLeida[]): DiaLeido {
+/** Lo que da un día con sus comidas ya leídas. */
+export function leerDia(clave: string, nombre: string, comidas: readonly ComidaLeida[]): DiaLeido {
   const conOpciones = comidas.filter((c) => c.opciones.length > 0);
   return {
     clave,
