@@ -218,6 +218,9 @@ export * from './lo-que-la-persona-evita';
 export * from './primer-pedido';
 export * from './chequeo-semanal';
 export * from './contratos-chequeo-semanal';
+// DL-265: «Hice otra actividad», lo que la persona hizo fuera del plan.
+export * from './otra-actividad';
+export * from './contratos-otra-actividad';
 // WP-EVALUACION-Y-FORMULARIOS (DL-185): los formularios vinculados a la evaluación inicial (familia EVF).
 export * from './contratos-evaluacion-y-formularios';
 export * from './copy-evaluacion-y-formularios';
