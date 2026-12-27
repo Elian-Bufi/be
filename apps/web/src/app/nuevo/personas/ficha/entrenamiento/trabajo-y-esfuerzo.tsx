@@ -147,7 +147,7 @@ function Arriba({ datos: { porSemana, semanas, seriesDelPlan, sesiones, rir }, t
 // ─── Cuánto hizo, semana por semana ───────────────────────────────────────────────────────────
 
 const PARTE_DE_QUE: Readonly<Record<QueSeSuma, string>> = {
-  kilos: 'La carga como la anotó, por las repeticiones. Lo que hace sin carga no suma.',
+  kilos: 'La carga como la anotó, por las repeticiones: si son dos mancuernas y anotó el peso de una, cuenta una. Lo que hace sin carga no suma.',
   series: 'Sin las aproximaciones. La raya es lo que pedía el plan esa semana.',
   repeticiones: 'Las que anotó en cada serie. Lo que hace por tiempo no suma.',
 };

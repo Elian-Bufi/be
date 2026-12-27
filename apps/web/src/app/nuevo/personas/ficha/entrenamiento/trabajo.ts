@@ -3,7 +3,8 @@
  * - **Las semanas son tramos de siete días que terminan hoy:** la última siempre está entera, y se compara con las demás.
  * - **Una serie** cuenta 1 en los músculos principales del ejercicio y ½ en los que acompañan (`PESO_DEL_ROL`). Las aproximaciones no.
  * - **Lo previsto** sale de la agenda, con cada fecha ya resuelta por BE (API-PRJ-01): hacerla otro día la resuelve; que falte el
- *   registro no dice que no la hizo. Una sesión sin día puesto se espera una vez por semana.
+ *   registro no dice que no la hizo. Una sesión sin día puesto se espera una vez por semana. La semana en que cambia la versión es una
+ *   sola: lo que ya tuvo con una no se le vuelve a pedir con la otra.
  * - **La diferencia se explica entera:** lo planificado, más lo que hizo de más, es lo hecho, lo que anotó sin detalle, lo que hizo en
  *   otro ejercicio del que no se saben los músculos, lo que hizo de menos, lo que avisó que no hacía y lo que no tiene registro. Si no
  *   cierra, la cuenta está mal.
@@ -113,8 +114,12 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
     for (const p of s.prescriptions)
       for (const x of p.sets) if (x.setKind !== 'WARM_UP' && x.target.rir !== null && !cardioDe(p)) rirIndicado.set(`e:${p.exerciseId}`, [...(rirIndicado.get(`e:${p.exerciseId}`) ?? []), x.target.rir]);
   };
+  /** Lo previsto de cada semana, de qué versión es y cómo se llama. */
+  const cubiertas: { readonly semana: number; readonly planId: string | null; readonly nombre: string }[] = [];
+  const esperadas: { readonly semana: number; readonly planId: string; readonly s: SesionDelPlan }[] = [];
   const poner = (s: SesionHecha, prevista: boolean) => {
     puestas.add(s.id);
+    if (prevista) cubiertas.push({ semana: enCual(todas, s.fecha), planId: s.planId, nombre: s.nombre });
     casillas.push({ semana: enCual(todas, s.fecha), fecha: s.fecha, paso: s.hecha ? 'hecha' : 'no-pudo', prevista, ejercicios: deLaSesion(s, prevista) });
   };
 
@@ -126,8 +131,10 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
     if (suya) anotarElRir(suya);
     const hecha = p.resolvedBy ? porId.get(p.resolvedBy.executionId) : undefined;
     if (hecha) poner(hecha, true);
-    else if (suya) casillas.push({ semana: enCual(todas, p.date), fecha: p.date, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(suya) });
-    else sinLeer += 1;
+    else if (suya) {
+      cubiertas.push({ semana: enCual(todas, p.date), planId: p.planVersionId, nombre: suya.label });
+      casillas.push({ semana: enCual(todas, p.date), fecha: p.date, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(suya) });
+    } else sinLeer += 1;
   }
 
   // Las que no tienen día puesto: una vez por semana, con la versión que rigió la mayor parte de esa semana. La que hizo es de su plan
@@ -154,10 +161,25 @@ export function elTrabajo(sesiones: readonly SesionHecha[], previsto: LoPrevisto
           continue;
         }
         sinDias = true;
-        anotarElRir(s);
-        if (hecha) poner(hecha, true);
-        else casillas.push({ semana: i, fecha: null, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(s) });
+        if (hecha) {
+          anotarElRir(s);
+          poner(hecha, true);
+        } else esperadas.push({ semana: i, planId: v.planVersionId, s });
       }
+    }
+  }
+  // Cada una de otra versión, esa semana, ocupa el lugar de una de las que se esperan: la que se llama igual, o la primera que quede.
+  for (const i of new Set(esperadas.map((e) => e.semana))) {
+    const quedan = esperadas.filter((e) => e.semana === i);
+    const deOtra = cubiertas.filter((c) => c.semana === i && c.planId !== quedan[0]!.planId);
+    const sinPar = deOtra.filter((c) => {
+      const igual = quedan.findIndex((e) => e.s.label === c.nombre);
+      if (igual >= 0) quedan.splice(igual, 1);
+      return igual < 0;
+    });
+    for (const { s } of quedan.slice(sinPar.length)) {
+      anotarElRir(s);
+      casillas.push({ semana: i, fecha: null, paso: 'sin-registro', prevista: true, ejercicios: loQuePedia(s) });
     }
   }
   for (const s of deEsas) if (!puestas.has(s.id) && s.hecha) poner(s, false);

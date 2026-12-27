@@ -131,6 +131,37 @@ test('si la versión cambió en el medio de la semana, lo que hizo con la anteri
   assert.deepEqual([dos.pide, dos.hizo, dos.deMas, dos.sinRegistro], [3, 3, 0, 0]);
 });
 
+test('la semana en que cambia la versión es una sola: lo que ya tuvo con una no se le pide de nuevo con la otra', () => {
+  const NUEVA = 'otra-version';
+  const de = (fecha, nombre, planId = PLAN) => sesion(fecha, [[SENTADILLA, tres(60)]], { nombre, planId });
+  const [a, b] = [de('2026-12-21', 'Día 1'), de('2026-12-22', 'Día 2')];
+  const ids = [a, b].map((x) => x.plannedSession.sessionId);
+  assert.notEqual(ids[0], ids[1]);
+  const elPlan = (planId, nombres, agenda = null) => {
+    const p = plan(Object.fromEntries(nombres.map((_, i) => [ids[i] ?? `s${i}`, [[SENTADILLA, 3]]])), { agenda });
+    return { ...p, planId, blocks: p.blocks.map((f) => ({ ...f, sessions: f.sessions.map((s, i) => ({ ...s, label: nombres[i] })) })) };
+  };
+  const contada = (hechas, corte, nombres = ['Día 1', 'Día 2'], { fechas = [], agenda = null } = {}) => {
+    const lo = L.loQueHizo(hechas);
+    const t = T.elTrabajo(lo, { plannedDates: fechas, planVersions: [{ ...VERSION, from: '2026-12-21', to: corte }, { ...VERSION, planVersionId: NUEVA, from: corte }] }, new Map([[PLAN, elPlan(PLAN, ['Día 1', 'Día 2'], agenda)], [NUEVA, elPlan(NUEVA, nombres)]]), HOY);
+    const c = T.contar(t.casillas);
+    cierra(c);
+    return [c.pide, c.hizo, c.deMas, c.sinRegistro];
+  };
+  // Hizo las dos con la vieja, y la nueva rige desde el miércoles.
+  assert.deepEqual(contada([a, b], '2026-12-23'), [6, 6, 0, 0]);
+  // Hizo una: falta la otra, una vez.
+  assert.deepEqual(contada([b], '2026-12-23'), [6, 3, 0, 3]);
+  // La nueva tiene tres: falta la que se sumó.
+  assert.deepEqual(contada([a, b], '2026-12-23', ['Día 1', 'Día 2', 'Día 3']), [9, 6, 0, 3]);
+  // Con otros nombres, igual ocupan el lugar de dos.
+  assert.deepEqual(contada([a, b], '2026-12-23', ['Empuje', 'Tracción']), [6, 6, 0, 0]);
+  // Al revés: rigió más la vieja, y las hizo con la nueva.
+  assert.deepEqual(contada([de('2026-12-26', 'Día 1', NUEVA), de('2026-12-27', 'Día 2', NUEVA)], '2026-12-26'), [6, 6, 0, 0]);
+  // La vieja tenía un día puesto y no hay registro: tampoco se pide otra vez.
+  assert.deepEqual(contada([], '2026-12-23', undefined, { agenda: conDias(...ids), fechas: [prevista('2026-12-21', null, ids[0])] }), [6, 0, 0, 6]);
+});
+
 test('si alterna dos sesiones sin día, la que repite en la semana va de más; y si un día no pudo y la hizo otro, vale la que hizo', () => {
   const de = (fecha, mas = {}) => sesion(fecha, [[SENTADILLA, mas.noPudo ? null : tres(60)]], { nombre: 'Día 1', ...mas });
   const contada = (xs) => {
