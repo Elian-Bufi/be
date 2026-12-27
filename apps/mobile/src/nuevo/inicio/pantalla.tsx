@@ -169,7 +169,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   // En un teléfono angosto, con algo para responder al lado, el día entero no entra: va abreviado («Vie 25»), nunca cortado.
   const conPedido = usePedidoVigente() !== null;
   const anchoDeLaVentana = useWindowDimensions().width;
-  const angosta = anchoDeLaVentana < 400 && conPedido;
+  const angosta = anchoDeLaVentana < 460 && conPedido;
   const nombreDelDia = enMayuscula(diaDeLaSemana(fecha));
   const columnas = useColumnas();
   const compu = columnas > 1;
