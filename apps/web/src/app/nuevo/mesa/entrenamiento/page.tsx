@@ -1,14 +1,21 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Cargando } from '../../../../components/estados';
-import { LaMesaDeAntes } from '../en-la-anterior';
+import { MesaDeEntrenamiento } from './de-una-persona';
+import './mesa-entrenamiento.css';
 
 export const metadata: Metadata = { title: 'Plan de entrenamiento · BE' };
 
 export default function PaginaDeLaMesaDeEntrenamiento() {
   return (
-    <Suspense fallback={<Cargando />}>
-      <LaMesaDeAntes mesa="entrenamiento" />
+    <Suspense
+      fallback={
+        <div className="be-mesaent">
+          <Cargando />
+        </div>
+      }
+    >
+      <MesaDeEntrenamiento />
     </Suspense>
   );
 }

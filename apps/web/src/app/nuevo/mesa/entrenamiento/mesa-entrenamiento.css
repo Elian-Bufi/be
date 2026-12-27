@@ -1,0 +1,1486 @@
+/*
+ * La mesa de entrenamiento. Ocupa la ventana entera: mientras se arma un plan no hay otra cosa a la vista, y se sale por la cruz o por
+ * «Seguir después». Todas las clases llevan `be-mesaent`; las de las ventanas, `be-mesaent-`, porque se dibujan afuera de la hoja.
+ * Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá.
+ */
+
+/* ─── La pantalla entera ───────────────────────────────────────────────────────────────────────── */
+:has(.be-mesaent).be-app {
+  --be-lado: 0rem;
+
+  display: block;
+}
+
+:has(.be-mesaent).be-app > .be-lado {
+  display: none;
+}
+
+:has(.be-mesaent).be-hoja {
+  padding: 0;
+}
+
+:has(> .be-mesaent) > .be-mesaent {
+  max-width: none;
+}
+
+.be-mesaent {
+  --orilla: clamp(1rem, 3vw, 2.75rem);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.be-mesaent__cabeza,
+.be-mesaent__pie {
+  position: sticky;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding: 0.625rem var(--orilla);
+  background: var(--fondo);
+}
+
+.be-mesaent__cabeza {
+  top: 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesaent__cabeza > h1 {
+  min-width: 0;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent__cabeza > .be-redondo {
+  margin-inline-start: auto;
+  color: var(--texto);
+}
+
+.be-mesaent__hoja {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 0.875rem;
+  width: 100%;
+  max-width: 118rem;
+  margin-inline: auto;
+  padding: 0.875rem var(--orilla) 1.75rem;
+}
+
+.be-mesaent__hoja > .be-vacio {
+  margin-top: 0.5rem;
+}
+
+.be-mesaent__que-viene {
+  display: grid;
+  gap: 1rem;
+}
+
+.be-mesaent__que-viene > .be-espera {
+  height: 6.5rem;
+  border-radius: var(--be-radio-control);
+}
+
+.be-mesaent__que-viene > .be-espera:last-child {
+  height: 18rem;
+}
+
+/* ─── El pie: cómo está el guardado ────────────────────────────────────────────────────────────── */
+.be-mesaent__pie {
+  bottom: 0;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesaent__estado {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent__estado > p {
+  margin: 0;
+}
+
+.be-mesaent__estado[data-como='fallo'] > p {
+  color: var(--error);
+}
+
+.be-mesaent__falta {
+  flex: 1 1 100%;
+  max-height: 9rem;
+  margin: 0;
+  padding: 0.5rem 0;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.be-mesaent__falta button {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent__falta button:hover {
+  background: var(--be-velo);
+}
+
+/* ─── Cambió en otra pestaña ───────────────────────────────────────────────────────────────────── */
+.be-mesaent__choque {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--be-alta);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent__choque > h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.be-mesaent__choque p {
+  margin: 0;
+}
+
+.be-mesaent__choque ul {
+  margin: 0.375rem 0 0;
+  padding-inline-start: 1.125rem;
+}
+
+.be-mesaent__choque-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* ─── La franja: el plan y sus fases ───────────────────────────────────────────────────────────── */
+.be-mesaent__franja {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr) auto;
+  gap: 0.625rem 1.25rem;
+  align-items: stretch;
+}
+
+.be-mesaent__datos {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.5rem 2.25rem 0.5rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--tenue);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent__datos:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-mesaent__datos > strong {
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-mesaent__datos > strong[data-falta] {
+  color: var(--aviso-texto);
+}
+
+.be-mesaent__datos > .icono {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.625rem;
+}
+
+.be-mesaent__objetivo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.be-mesaent__tira {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-mesaent__tira > .be-boton {
+  align-self: center;
+}
+
+.be-mesaent__fases {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.be-mesaent__fase {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 7.5rem;
+}
+
+.be-mesaent__fase > button:first-child {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0.3125rem 0.5rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  background: color-mix(in srgb, var(--fase) 9%, transparent);
+  color: var(--texto);
+  font: 400 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent__fase > button:first-child:hover {
+  background: color-mix(in srgb, var(--fase) 18%, transparent);
+}
+
+.be-mesaent__fase > button:first-child:focus-visible {
+  outline-offset: -3px;
+}
+
+.be-mesaent__fase[data-elegida] > button:first-child {
+  border-color: var(--be-tinta);
+  background: color-mix(in srgb, var(--fase) 18%, transparent);
+}
+
+.be-mesaent__fase-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+}
+
+.be-mesaent__fase-nombre > strong {
+  min-width: 2rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.be-mesaent__fase-nombre > small {
+  flex: none;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesaent__fase-nombre > small[data-falta] {
+  color: var(--aviso-texto);
+}
+
+.be-mesaent__fase[data-elegida] .be-mesaent__fase-nombre {
+  padding-inline-end: 1.75rem;
+}
+
+.be-mesaent__lapiz {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.be-mesaent__lapiz:hover {
+  background: var(--be-velo);
+}
+
+.be-mesaent__semanas {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-height: 4.5rem;
+}
+
+.be-mesaent__semanas > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.be-mesaent__semanas i,
+.be-mesaent__semanas em {
+  display: none;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+
+.be-mesaent__semanas em {
+  color: var(--tenue);
+}
+
+.be-mesaent__fases[data-valores] i,
+.be-mesaent__fases[data-numeros] em {
+  display: block;
+}
+
+.be-mesaent__semanas b {
+  width: 100%;
+  height: calc(0.1875rem + var(--alto) * 2.25rem);
+  border-radius: 4px 4px 2px 2px;
+  background: var(--fase);
+}
+
+.be-mesaent__semanas > [data-descarga] > b {
+  background: repeating-linear-gradient(135deg, var(--fase) 0 3px, color-mix(in srgb, var(--fase) 28%, transparent) 3px 6px);
+}
+
+.be-mesaent__semanas > [data-fuera] > b {
+  opacity: 0.32;
+}
+
+.be-mesaent__semanas > [data-hoy] > em {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.be-mesaent__sumar {
+  display: flex;
+  flex: none;
+}
+
+.be .be-mesaent__sumar .menu-de-acciones,
+.be .be-mesaent__sumar .menu-de-acciones__boton {
+  height: 100%;
+}
+
+.be .be-mesaent__sumar .menu-de-acciones__boton {
+  padding: 0 0.625rem;
+  border-style: dashed;
+  border-radius: var(--be-radio-control);
+}
+
+.be-mesaent__hacer {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-mesaent__hacer > .be-redondo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.be-mesaent__rehacer > .icono {
+  transform: scaleX(-1);
+}
+
+.be .be-mesaent .menu-de-acciones__boton:not(:has(span)) {
+  justify-content: center;
+  width: 2.5rem;
+  padding: 0;
+}
+
+.be-mesaent__sobra {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent__sobra > .icono {
+  color: var(--aviso-texto);
+}
+
+/* ─── Las sesiones ─────────────────────────────────────────────────────────────────────────────── */
+.be-mesaent__sesiones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+}
+
+.be-mesaent__minutos {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline-start: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesaent__minutos > p {
+  margin: 0;
+}
+
+.be-mesaent__minutos strong {
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.be-mesaent__a-la-derecha {
+  margin-inline-start: auto;
+}
+
+/* ─── La lista y el costado ────────────────────────────────────────────────────────────────────── */
+.be-mesaent__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2rem;
+  align-items: start;
+}
+
+.be-mesaent__lista {
+  min-width: 0;
+}
+
+.be-mesaent__indicacion {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2rem;
+  margin-bottom: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--texto);
+  font: 400 0.875rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  white-space: pre-line;
+  cursor: pointer;
+}
+
+.be-mesaent__indicacion[data-falta] {
+  border: 1px dashed var(--be-linea-fuerte);
+  color: var(--tenue);
+}
+
+.be-mesaent__indicacion:hover {
+  border-color: var(--be-borde-control);
+  background: var(--be-velo);
+}
+
+.be-mesaent__indicacion > strong {
+  font-weight: 600;
+}
+
+.be-mesaent__indicacion-abierta {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.625rem;
+}
+
+.be-mesaent__indicacion-abierta > label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-mesaent__indicacion-abierta > textarea {
+  width: 100%;
+  max-height: 14rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 0.9375rem/1.375rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  resize: none;
+  field-sizing: content;
+}
+
+.be-mesaent__filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent__filas > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding-block: 0.4375rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesaent__filas > li:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesaent__filas > li[data-lleva] {
+  opacity: 0.4;
+}
+
+.be-mesaent__filas > li[data-cae]::before {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--boton-fondo);
+  content: '';
+}
+
+.be-mesaent__filas > li[data-cae='arriba']::before {
+  top: -1px;
+}
+
+.be-mesaent__filas > li[data-cae='abajo']::before {
+  bottom: -1px;
+}
+
+.be-mesaent__filas > li[data-junto] {
+  box-shadow: inset 3px 0 0 var(--be-entrenamiento);
+}
+
+.be-mesaent__junto {
+  grid-column: 2 / -1;
+  margin: 0.125rem 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesaent__junto > strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-mesaent__asa {
+  display: grid;
+  grid-column: 1;
+  place-items: center;
+  width: 1.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--tenue);
+  cursor: grab;
+  touch-action: none;
+}
+
+.be-mesaent__asa:hover {
+  color: var(--texto);
+}
+
+.be-mesaent__asa:active {
+  cursor: grabbing;
+}
+
+.be-mesaent__que-es {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  align-content: center;
+  background: none;
+  color: var(--texto);
+  font: 400 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent__que-es:hover {
+  background: var(--be-velo);
+}
+
+.be-mesaent__agregar {
+  justify-self: start;
+  margin-top: 0.75rem;
+}
+
+.be-mesaent__que-es > strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent__que-es > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesaent__que-es > small[data-aviso] {
+  color: var(--aviso-texto);
+}
+
+.be-mesaent__vacia {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1.5px dashed var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+}
+
+.be-mesaent__vacia > p {
+  margin: 0;
+}
+
+.be-mesaent__elegir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-mesaent__costado {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* ─── El almanaque ─────────────────────────────────────────────────────────────────────────────── */
+.be-mesaent__almanaque {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.be-mesaent__almanaque > * {
+  min-width: 0;
+}
+
+.be-mesaent__almanaque p {
+  margin: 0;
+}
+
+.be-mesaent__almanaque h2 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+.be-mesaent__almanaque-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-mesaent__almanaque-cabeza > h2 {
+  flex: 1 1 auto;
+}
+
+.be-mesaent__almanaque-cabeza > .be-redondo {
+  width: 2.125rem;
+  height: 2.125rem;
+}
+
+.be-mesaent__almanaque-cabeza > .be-redondo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.be-mesaent__sin-dias {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.be-mesaent__meses {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.be-mesaent__almanaque[data-entero] > .be-mesaent__meses {
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 1.25rem 1.75rem;
+}
+
+.be-mesaent__mes {
+  width: 100%;
+  align-self: start;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.be-mesaent__mes > caption {
+  padding: 0 0.125rem 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: start;
+}
+
+.be-mesaent__mes > caption::first-letter {
+  text-transform: uppercase;
+}
+
+.be-mesaent__mes th {
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.be-mesaent__mes td {
+  height: 1.875rem;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesaent__mes td[data-fase] {
+  background: color-mix(in srgb, var(--fase) 24%, transparent);
+  color: var(--texto);
+}
+
+.be-mesaent__mes td[data-descarga] {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fase) 34%, transparent) 0 4px, color-mix(in srgb, var(--fase) 12%, transparent) 4px 8px);
+}
+
+.be-mesaent__mes td :is(button, span:first-child) {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  justify-content: start;
+  width: 100%;
+  height: 1.875rem;
+  padding: 0.0625rem 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1rem;
+  text-align: start;
+}
+
+.be-mesaent__mes td button {
+  cursor: pointer;
+}
+
+.be-mesaent__mes td button:hover {
+  background: var(--be-velo);
+}
+
+.be-mesaent__mes td b {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  min-width: 0.9375rem;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--be-tinta);
+  color: var(--fondo);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 0.9375rem;
+  text-align: center;
+}
+
+.be-mesaent__mes td[data-esta] > button {
+  border-color: color-mix(in srgb, var(--be-tinta) 62%, transparent);
+}
+
+.be-mesaent__mes td[data-elegido] > button {
+  border-color: var(--be-tinta);
+  background: var(--be-velo);
+}
+
+.be-mesaent__mes td[data-hoy] :is(button, span:first-child) {
+  color: var(--enlace);
+  font-weight: 700;
+}
+
+.be-mesaent__almanaque[data-entero] .be-mesaent__mes td,
+.be-mesaent__almanaque[data-entero] .be-mesaent__mes td :is(button, span:first-child) {
+  height: 2.25rem;
+}
+
+.be-mesaent__del-dia {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-alta);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent__del-dia > h3 {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-mesaent__del-dia > h3::first-letter {
+  text-transform: uppercase;
+}
+
+.be-mesaent__del-dia > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+.be-mesaent__del-dia > div > p {
+  flex: 1 1 100%;
+}
+
+.be-mesaent__leyenda:empty {
+  display: none;
+}
+
+/* ─── Desde dónde empezar ──────────────────────────────────────────────────────────────────────── */
+.be-mesaent__empezar {
+  max-width: 66rem;
+}
+
+.be-mesaent__empezar > h2 {
+  font-size: 1.375rem;
+  line-height: 1.875rem;
+}
+
+.be-mesaent__empezar > .be-aparte {
+  margin-top: 0.75rem;
+}
+
+.be-mesaent__empezar > .be-opciones {
+  margin-top: 0.75rem;
+}
+
+.be-mesaent-estructuras .be-opcion {
+  padding-inline: 1rem;
+}
+
+/* ─── Las ventanas ─────────────────────────────────────────────────────────────────────────────── */
+.be-mesaent-configurar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 2.25rem;
+}
+
+.be-mesaent-configurar > div {
+  align-content: start;
+}
+
+.be-mesaent-fechas,
+.be-mesaent-fase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.875rem 1rem;
+}
+
+.be-mesaent-fase > .be-campo {
+  flex: 1 1 14rem;
+}
+
+:is(.be-mesaent-fechas, .be-mesaent-con-calendario) > .campo {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+:is(.be-mesaent-fechas, .be-mesaent-con-calendario) > .campo > label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+:is(.be-mesaent-fechas, .be-mesaent-con-calendario) .campo-de-fecha__boton {
+  min-width: 9.5rem;
+  min-height: 2.75rem;
+  border-color: var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+}
+
+:is(.be-mesaent-fechas, .be-mesaent-con-calendario) .campo-de-fecha__boton:hover {
+  border-color: var(--boton-fondo);
+}
+
+/* El calendario se despliega adentro de la ventana, que se corre: con lugar abajo, se ve entero sin correrla. */
+.be-mesaent-con-calendario {
+  min-height: 24rem;
+  align-content: start;
+}
+
+.be-mesaent-semanas {
+  display: grid;
+  grid-template-columns: 4rem auto auto;
+  gap: 0.375rem;
+}
+
+.be-mesaent-semanas > .be-campo {
+  display: contents;
+}
+
+.be-mesaent-semanas > .be-campo > :is(label, p) {
+  grid-column: 1 / -1;
+}
+
+.be-mesaent-semanas > .be-campo > label {
+  order: -1;
+}
+
+.be-mesaent-semanas > .be-campo > input {
+  text-align: center;
+}
+
+.be-mesaent-semanas > .be-campo > p {
+  order: 1;
+}
+
+.be-mesaent-semanas > .be-redondo {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.be-mesaent-semanas > .be-redondo:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.be-mesaent-formas,
+.be-mesaent-preguntas {
+  position: relative;
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-mesaent-preguntas {
+  gap: 0.75rem;
+}
+
+.be-mesaent-formas > legend,
+.be-mesaent-preguntas > legend,
+.be-mesaent-rotulo {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-mesaent-formas > :is(.explicacion, .explicacion-a-pedido) {
+  position: absolute;
+  top: -0.25rem;
+  right: 0;
+}
+
+.be-mesaent-formas > div:not([class]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.be-mesaent-forma {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.be-mesaent-forma:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-mesaent-forma:has(:checked) {
+  border-color: var(--be-tinta);
+  background: var(--be-velo);
+  box-shadow: inset 0 0 0 1px var(--be-tinta);
+}
+
+.be-mesaent-forma:has(:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-mesaent-forma > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.be-mesaent-forma :is(strong, small) {
+  display: block;
+}
+
+.be-mesaent-forma strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-mesaent-forma small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesaent-configurar .be-segmento + .be-nota {
+  margin-top: 0.375rem;
+}
+
+.be-mesaent-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-mesaent-dias {
+  display: grid;
+  gap: 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-dias > p {
+  margin: 0;
+}
+
+.be-mesaent-dias > table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+  table-layout: fixed;
+}
+
+.be-mesaent-dias thead th {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.be-mesaent-dias :is(thead, tbody) th:first-child {
+  width: 30%;
+  padding: 0 0.5rem 0 0;
+  font-weight: 500;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-dias td {
+  padding: 0;
+  text-align: center;
+}
+
+.be-mesaent-dias td > button {
+  width: 100%;
+  height: 2.625rem;
+  padding: 0;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 9px;
+  background: none;
+  color: var(--texto);
+  font: 600 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.be-mesaent-dias td > button:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-mesaent-dias td > button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--be-tinta);
+  color: var(--fondo);
+}
+
+.be-mesaent-dias__puede > * {
+  height: 1.75rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesaent-dias__puede > th:first-child {
+  font-weight: 400;
+}
+
+.be-mesaent-destinos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-destinos .be-opcion {
+  width: 100%;
+  height: 100%;
+  padding-inline: 1rem;
+}
+
+/* Las series de un ejercicio: una fila por serie y una celda por cada cosa que se le pide. */
+.be-mesaent-series {
+  width: 100%;
+  max-width: 44rem;
+  border-collapse: separate;
+  border-spacing: 0.375rem;
+  margin: 0 -0.375rem;
+  table-layout: fixed;
+}
+
+.be-mesaent-series thead > tr > * {
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.be-mesaent-series tr > :first-child {
+  width: 3rem;
+}
+
+.be-mesaent-series tr > :last-child {
+  width: 2.5rem;
+}
+
+.be-mesaent-series tbody th {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.be-mesaent-series [data-calentamiento] > th {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-mesaent-series td {
+  padding: 0;
+}
+
+.be-mesaent-series input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: 500 1rem/1.5rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.be-mesaent-series [data-calentamiento] input {
+  background: transparent;
+  font-weight: 400;
+}
+
+.be-mesaent-series input[aria-invalid] {
+  border-color: var(--error);
+  background: var(--error-fondo);
+}
+
+.be-mesaent-series .be-redondo {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.be-mesaent-linea {
+  margin-bottom: 1rem;
+}
+
+.be-mesaent-rotas {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-carga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.be-mesaent-acciones > .be-nota {
+  align-self: center;
+}
+
+/* Antes de activar. */
+.be-mesaent-activar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.25rem 2.25rem;
+}
+
+.be-mesaent-activar > div {
+  align-content: start;
+}
+
+.be-mesaent-activar h3 {
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-mesaent-renglones {
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-renglones > li {
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-cosas {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.be-mesaent-cosas button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent-cosas button:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+/* ─── Pantallas bajas, angostas y el teléfono ──────────────────────────────────────────────────── */
+@media (max-height: 50em) {
+  .be-mesaent__objetivo {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-width: 86.25em) {
+  .be-mesaent__cuerpo {
+    grid-template-columns: minmax(0, 1fr) 18.75rem;
+    gap: 1.5rem;
+  }
+}
+
+@media (max-width: 64em) {
+  .be-mesaent__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-mesaent__costado .be-mesaent__meses {
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  .be-mesaent__franja {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .be-mesaent__tira {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-mesaent__cabeza {
+    flex-wrap: wrap;
+    padding-block: 0.5rem;
+  }
+
+  .be-mesaent__cabeza > h1 {
+    flex: 1 1 0;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+  }
+
+  .be-mesaent__cabeza > .be-nota {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .be-mesaent__estado {
+    flex: 1 1 100%;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .be-mesaent__pie > .be-boton {
+    flex: 1 1 0;
+    padding-inline: 0.5rem;
+  }
+
+  .be-mesaent__fase {
+    min-width: 9rem;
+  }
+
+  .be-mesaent__lapiz {
+    width: 2.5rem;
+    height: 2.5rem;
+    top: 0;
+    right: 0;
+  }
+
+  .be-mesaent__fase[data-elegida] .be-mesaent__fase-nombre {
+    padding-inline-end: 2.25rem;
+  }
+
+  .be-mesaent__sesiones > .be-segmento {
+    flex: 1 1 100%;
+  }
+
+  .be-mesaent__minutos {
+    margin-inline-start: 0;
+  }
+
+  .be-mesaent__filas > li {
+    column-gap: 0.5rem;
+  }
+
+  .be-mesaent__asa {
+    width: 2rem;
+    height: 2.75rem;
+  }
+
+  .be-mesaent__filas > li {
+    grid-template-columns: 2rem 2.75rem minmax(0, 1fr) auto;
+  }
+
+  .be-mesaent__indicacion {
+    min-height: 2.5rem;
+  }
+
+  .be-mesaent__almanaque-cabeza > .be-redondo {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .be-mesaent__mes td,
+  .be-mesaent__mes td :is(button, span:first-child) {
+    height: 2.5rem;
+  }
+
+  .be-mesaent__falta button {
+    min-height: 2.5rem;
+  }
+
+  :is(.be-mesaent-configurar, .be-mesaent-activar) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-mesaent-series {
+    border-spacing: 0.25rem;
+    margin: 0 -0.25rem;
+  }
+
+  .be-mesaent-series tr > :first-child {
+    width: 2rem;
+  }
+
+  .be-mesaent-dias > table {
+    border-spacing: 0.125rem;
+  }
+
+  .be-mesaent-dias :is(thead, tbody) th:first-child {
+    width: 24%;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+}

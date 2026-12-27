@@ -6,7 +6,7 @@
  *   un texto pegado que no entra entero no se corta en silencio. Si es una cantidad, lleva su unidad adentro del cuadro.
  * - **`Casilla`:** algo que se prende o se apaga. Es una casilla de verdad, dibujada con los colores de BE.
  */
-import { useId, type FocusEvent, type ReactNode, type Ref, type RefObject } from 'react';
+import { useId, type ReactNode, type Ref, type RefObject } from 'react';
 import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
@@ -23,7 +23,7 @@ function cuantoQueda(quedan: number, maximo: number): string {
 }
 
 /** Al entrar a una cantidad queda elegida entera: lo que se escribe la reemplaza. Después del clic, que si no pone el cursor. */
-export const elegirTodo = ({ currentTarget: campo }: FocusEvent<HTMLInputElement>): void => {
+export const elegirTodo = ({ currentTarget: campo }: { readonly currentTarget: HTMLInputElement }): void => {
   const antes = campo.value;
   requestAnimationFrame(() => {
     // Si ya se empezó a escribir, elegirlo haría perder la primera cifra.
