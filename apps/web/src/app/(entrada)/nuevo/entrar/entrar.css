@@ -1,16 +1,23 @@
 /*
  * La entrada de la versión nueva. Los formularios son los mismos de las páginas públicas, con sus clases de siempre: acá, y solo
  * bajo `.be-entrar`, toman la cara nueva. Ningún color se escribe en este archivo.
+ *
+ * Va siempre en Azul noche (`data-tema` en `layout.tsx`), sea cual sea la apariencia elegida: el logo es de luz.
  */
 .be-entrar {
   --aro: min(100dvh - 1.5rem, 54vw, 60rem);
+  --esquina: 1rem;
+  /* Hasta dónde se corren hacia arriba y hacia abajo las esquinas: al borde de la ventana, sin irse lejos del aro. */
+  --esquina-alto: max(-5rem, (var(--aro) - 100dvh) / 2 + 0.75rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--aro);
   gap: 0 clamp(1rem, 3vw, 4rem);
   align-items: center;
   min-height: 100dvh;
   padding-right: clamp(0.75rem, 4vw, 6rem);
-  background: radial-gradient(58% 90% at 72% 50%, var(--superficie), transparent 72%), var(--be-hondo);
+  background: radial-gradient(50% 72% at 72% 50%, var(--superficie), transparent 74%), var(--be-hondo);
+  color: var(--texto);
+  color-scheme: dark;
 }
 
 .be-entrar__lado {
@@ -82,10 +89,45 @@
   aspect-ratio: 1;
   margin: 0;
   border-radius: 50%;
+  perspective: 75rem;
+}
+
+/* El logo va detrás de las marcas: su resplandor las alumbra y no las tapa. */
+.be-entrar__logo {
+  position: absolute;
+  inset: 19.25%;
+}
+
+.be-entrar__logo > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+/* La imagen de siempre: aparece si el cristal tarda o si el navegador no puede dibujarlo. */
+.be-entrar__logo > img {
+  position: absolute;
+  inset: 12.3%;
+  width: 75.4%;
+  height: 75.4%;
+  animation: be-entrar-nace 300ms 1200ms both;
+}
+
+.be-entrar__logo[data-vive] > canvas {
+  opacity: 1;
+}
+
+.be-entrar__logo[data-vive] > img {
+  display: none;
 }
 
 .be-entrar__aro svg {
+  position: relative;
   display: block;
+  transform: rotateX(var(--de-frente, 0deg)) rotateY(var(--de-lado, 0deg));
+  will-change: transform;
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -103,10 +145,25 @@
   font-weight: 500;
 }
 
-.be-entrar__riel {
+.be-entrar__peso {
   fill: none;
-  stroke: var(--be-borde-tocable);
-  stroke-width: 1.4;
+  stroke: var(--be-antropometria);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+.be-entrar__banda {
+  fill: var(--be-antropometria);
+  opacity: 0.09;
+}
+
+.be-entrar__aro stop {
+  stop-color: var(--be-nutricion-tinta);
+}
+
+.be-entrar__aro #be-entrar-aguja stop {
+  stop-color: var(--enlace);
 }
 
 .be-entrar__marcas > * {
@@ -114,12 +171,13 @@
 }
 
 .be-entrar__marcas line {
-  stroke: var(--be-nutricion);
-  stroke-width: 2.5;
+  stroke: url(#be-entrar-dia);
+  stroke-width: 2.6;
+  stroke-linecap: round;
 }
 
 .be-entrar__marcas [data-que='comida-parcial'] {
-  opacity: 0.42;
+  opacity: 0.55;
 }
 
 .be-entrar__marcas circle {
@@ -138,11 +196,30 @@
 }
 
 .be-entrar__aro[data-mira] .be-entrar__marcas > * {
-  opacity: 0.34;
+  opacity: 0.5;
 }
 
 .be-entrar__aro[data-mira] .be-entrar__marcas > [data-luz] {
+  opacity: 0.8;
+}
+
+.be-entrar__aro[data-mira] .be-entrar__marcas > [data-luz='ese'] {
   opacity: 1;
+}
+
+.be-entrar__marcas line[data-luz='ese'] {
+  stroke: var(--be-nutricion-tinta);
+  stroke-width: 4.5;
+}
+
+.be-entrar__marcas circle[data-luz='ese'] {
+  stroke: var(--be-entrenamiento);
+  stroke-width: 5;
+}
+
+.be-entrar__marcas path[data-luz='ese'] {
+  stroke: var(--be-antropometria);
+  stroke-width: 5;
 }
 
 .be-entrar__aguja {
@@ -150,63 +227,85 @@
   transition: transform 110ms linear;
 }
 
-.be-entrar__aguja line {
-  stroke: var(--enlace);
-  stroke-width: 2.6;
+.be-entrar__aguja path {
+  fill: url(#be-entrar-aguja);
 }
 
 .be-entrar__aguja circle {
   fill: var(--enlace);
 }
 
+/* Lo de ese día va en la esquina que le queda más cerca, afuera del aro. */
 .be-entrar__dia {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: var(--esquina-alto);
+  right: calc(var(--esquina) * -1);
   display: grid;
-  gap: 0.1875rem;
-  justify-items: center;
-  min-width: 10.5rem;
-  padding: 0.75rem 1.125rem;
-  border: 1px solid var(--be-linea-fuerte);
-  border-radius: var(--be-radio);
-  background: var(--be-vidrio);
-  font-size: 0.875rem;
+  gap: 0.125rem;
+  justify-items: end;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   white-space: nowrap;
-  backdrop-filter: blur(10px);
-  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
+.be-entrar__aro[data-mira^='abajo'] > .be-entrar__dia {
+  top: auto;
+  bottom: var(--esquina-alto);
+}
+
+.be-entrar__aro[data-mira$='izquierda'] > .be-entrar__dia {
+  right: auto;
+  left: calc(var(--esquina) * -1);
+  justify-items: start;
+}
+
 .be-entrar__dia strong {
+  font-size: 0.9375rem;
   font-weight: 500;
+  line-height: 1.375rem;
 }
 
 .be-entrar__dia span {
   color: var(--tenue);
 }
 
-.be-entrar__dia [data-area='nutricion'] {
-  color: var(--be-nutricion);
+.be-entrar__aro [data-area='nutricion'] {
+  color: var(--be-nutricion-tinta);
 }
 
-.be-entrar__dia [data-area='entrenamiento'] {
+.be-entrar__aro [data-area='entrenamiento'] {
   color: var(--be-entrenamiento);
 }
 
-.be-entrar__dia [data-area='antropometria'] {
+.be-entrar__aro [data-area='antropometria'] {
   color: var(--be-antropometria);
 }
 
 .be-entrar__aro figcaption {
   position: absolute;
   right: 0;
-  bottom: 0.375rem;
-  max-width: 10rem;
+  bottom: var(--esquina-alto);
+  max-width: 11rem;
   color: var(--tenue);
   font-size: 0.8125rem;
   text-align: right;
   text-wrap: balance;
+}
+
+/* Qué es cada anillo, de adentro hacia afuera, con su color. */
+.be-entrar__que-es {
+  display: flex;
+  gap: 0.625rem;
+  justify-content: end;
+}
+
+.be-entrar__que-es i {
+  font-style: normal;
+}
+
+.be-entrar__aro[data-mira='abajo-derecha'] > figcaption {
+  visibility: hidden;
 }
 
 /* La primera vez, el año se dibuja de atrás para adelante y la aguja termina en hoy. */
@@ -216,6 +315,20 @@
 
 .be-entrar__aro[data-arranca] .be-entrar__aguja {
   animation: be-entrar-gira 1700ms cubic-bezier(0.35, 0, 0.2, 1) both;
+}
+
+.be-entrar__aro[data-arranca] .be-entrar__peso {
+  animation: be-entrar-traza 1700ms linear both;
+}
+
+.be-entrar__aro[data-arranca] .be-entrar__banda {
+  animation: be-entrar-nace 900ms 1500ms backwards;
+}
+
+@keyframes be-entrar-traza {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 @keyframes be-entrar-nace {
@@ -232,7 +345,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .be-entrar__aro[data-arranca] .be-entrar__marcas > *,
-  .be-entrar__aro[data-arranca] .be-entrar__aguja {
+  .be-entrar__aro[data-arranca] :is(.be-entrar__aguja, .be-entrar__peso, .be-entrar__banda) {
     animation: none;
   }
 
@@ -424,10 +537,6 @@
     padding-right: 1rem;
   }
 
-  .be-entrar__aro figcaption {
-    bottom: -0.75rem;
-  }
-
   .be-entrar__aro text {
     font-size: 24px;
   }
@@ -436,11 +545,12 @@
 /* En el teléfono, el aro va arriba, chico; al crear la cuenta o recuperar la clave no está. */
 @media (max-width: 56.25em) {
   .be-entrar {
-    --aro: 13.25rem;
+    --aro: clamp(13.5rem, 100dvh - 36rem, min(92vw, 28rem));
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-content: start;
     padding-right: 0;
+    background: radial-gradient(28rem 24rem at 50% 11rem, var(--superficie), transparent 76%), var(--be-hondo);
   }
 
   .be-entrar__lado {
@@ -466,16 +576,17 @@
     top: 0;
     order: -1;
     justify-self: center;
-    margin: 2.25rem 0 1.75rem;
+    margin: 1.75rem 0 2.25rem;
   }
 
   .be-entrar__aro figcaption {
-    top: calc(100% + 0.25rem);
+    top: 97%;
     right: auto;
     bottom: auto;
     left: 50%;
     width: max-content;
     max-width: none;
+    line-height: 1.125rem;
     text-align: center;
     transform: translateX(-50%);
   }
@@ -486,7 +597,15 @@
   }
 
   .be-entrar__aro .be-entrar__hoy {
-    font-size: 56px;
+    font-size: 48px;
+  }
+
+  .be-entrar__que-es {
+    justify-content: center;
+  }
+
+  .be-entrar__aro[data-mira] > figcaption {
+    visibility: hidden;
   }
 
   .be-entrar .formulario > p:has(> a + a) > a:not(.boton) {
@@ -496,9 +615,22 @@
     font-size: 0.9375rem;
   }
 
-  .be-entrar__dia {
-    min-width: 0;
-    padding: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
+  .be-entrar__aro[data-mira] > .be-entrar__dia {
+    top: 97%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    align-items: baseline;
+    justify-content: center;
+    width: calc(100vw - 2.5rem);
+    transform: translateX(-50%);
+  }
+
+  .be-entrar__dia strong {
+    font-size: inherit;
+    line-height: inherit;
   }
 }
