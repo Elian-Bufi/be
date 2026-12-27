@@ -1,0 +1,99 @@
+/**
+ * La mesa de comidas: lo de adentro de un plato (`app/nuevo/mesa/comidas/plato.ts`), sumar una receta y los problemas que se dicen al
+ * activar, con el lugar donde se corrigen.
+ */
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import test from 'node:test';
+
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
+const P = await import('../src/app/nuevo/mesa/comidas/plato.ts');
+const E = await import('../src/app/nuevo/mesa/comidas/estructura.ts');
+const B = await import('../src/app/nuevo/mesa/comidas/borrador.ts');
+
+const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+const [ARROZ, POLLO, LECHE] = [id(1), id(2), id(3)];
+const cada100 = (energyKcal, proteinG, carbohydrateG, fatG, referenceAmount = '100g') => ({ referenceAmount, energyKcal, proteinG, carbohydrateG, fatG, fiberG: null });
+const QUE_TRAEN = new Map([[ARROZ, cada100(130, 2, 28, 1)], [POLLO, cada100(165, 31, 0, 4)], [LECHE, cada100(60, 3, 5, 3, '100ml')]]);
+const enGramos = () => 'g';
+const guardado = { itemId: id(9), catalogItemId: ARROZ, quantity: { value: 240, unit: 'g' }, preparationState: 'COOKED', note: 'sin sal', householdMeasure: { kind: 'CUP', count: 1, amountPerUnit: 240 } };
+
+test('lo que no se toca vuelve igual, con su medida casera, su nota y su identificador', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  assert.equal(f.cuanto, '240');
+  assert.deepEqual(P.itemDe(f), guardado);
+});
+
+test('con otra cantidad, la medida casera de antes no viaja; lo demás sí', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  const { householdMeasure: _medida, ...resto } = guardado;
+  assert.deepEqual(P.itemDe({ ...f, cuanto: '180,5' }), { ...resto, quantity: { value: 180.5, unit: 'g' } });
+  assert.equal(P.itemDe({ ...f, cuanto: '' }).quantity, null);
+});
+
+test('una cantidad grande se escribe sin punto de miles y se vuelve a leer igual', () => {
+  const [f] = P.filasDe([{ ...guardado, quantity: { value: 1250, unit: 'g' }, householdMeasure: undefined }], enGramos);
+  assert.equal(f.cuanto, '1250');
+  assert.equal(P.itemDe({ ...f, vino: 'otra' }).quantity.value, 1250);
+});
+
+test('lo que no se entiende, el cero y lo desmedido no se guardan; vacía es sin cantidad', () => {
+  const con = (cuanto) => P.queTiene({ cuanto, vino: '' });
+  for (const x of ['abc', '0', '-5', '20000']) assert.equal(typeof con(x), 'string', x);
+  for (const x of ['', ' ', '80', '12,5']) assert.equal(con(x), null, x);
+});
+
+test('un alimento nuevo entra sin cantidad y sin decir si va crudo: no lo inventa BE', () => {
+  const filas = P.sumarFila(P.filasDe([guardado], enGramos), LECHE, 'ml');
+  assert.deepEqual(P.itemDe(filas[1]), { catalogItemId: LECHE, quantity: null, preparationState: null, note: null });
+  assert.equal(new Set(filas.map((f) => f.clave)).size, 2);
+  assert.deepEqual(P.itemDe({ ...filas[1], cuanto: '200' }).quantity, { value: 200, unit: 'ml' });
+});
+
+test('suma lo que se sabe y dice cuántos quedan afuera: lo que falta no es cero', () => {
+  const filas = P.filasDe([guardado, { catalogItemId: POLLO, quantity: { value: 100, unit: 'g' }, preparationState: 'RAW' }, { catalogItemId: LECHE, quantity: null, preparationState: null }], enGramos);
+  const { total, afuera } = P.loQueSuman(filas, QUE_TRAEN);
+  assert.equal(Math.round(Number(total.energyKcal.exacto)), 477);
+  assert.equal(afuera, 1);
+  assert.deepEqual(P.loQueSuman(filas.slice(2), QUE_TRAEN), { total: null, afuera: 1 });
+});
+
+const plan = () => [{ dayTypeId: id(20), label: 'Todos los días', meals: [{ mealId: id(21), label: 'Almuerzo', prescriptionMode: 'DISH_OPTIONS', options: [{ optionId: id(22), label: 'Tarta', items: [] }, { label: 'Guiso', items: [guardado] }] }] }];
+
+test('el plato vuelve a su opción aunque se haya movido, y si ya no está se sabe', () => {
+  const e = plan();
+  const lugar = { i: 0, j: 0, k: 0 };
+  const girada = E.moverLaOpcion(e, lugar, { i: 0, j: 0, k: 2 }).estructura;
+  assert.equal(girada[0].meals[0].options[1].label, 'Tarta');
+  assert.deepEqual(P.dondeQuedo(girada, lugar, { optionId: id(22), label: 'Tarta' }), { i: 0, j: 0, k: 1 });
+  assert.equal(P.dondeQuedo(E.quitarLaOpcion(e, lugar), lugar, { optionId: id(22), label: 'Tarta' }), null);
+  // Una nueva todavía no tiene identificador: vale su lugar, si sigue siendo ella.
+  assert.deepEqual(P.dondeQuedo(e, { i: 0, j: 0, k: 1 }, { label: 'Guiso' }), { i: 0, j: 0, k: 1 });
+  assert.equal(P.dondeQuedo(e, lugar, { label: 'Guiso' }), null);
+});
+
+test('una receta entra al final, con su nombre y sin alimentos: su porción la arma BE', () => {
+  const r = E.sumarUnaReceta(plan(), { i: 0, j: 0 }, { recipeVersionId: id(30), name: 'Budín' });
+  assert.deepEqual(r.lugar, { i: 0, j: 0, k: 2 });
+  assert.deepEqual(r.estructura[0].meals[0].options[2], { label: 'Budín', items: [], recipeVersionId: id(30) });
+});
+
+test('lo que impide activar se dice con su lugar, para ir a corregirlo', () => {
+  const vacia = B.decirElProblema({ code: 'OPTION_ITEM_REQUIRED', path: 'dayTypes[0].meals[0].options[0]' }, plan(), {});
+  assert.equal(vacia.que, 'todavía no tiene alimentos');
+  assert.deepEqual(vacia.opcion, { i: 0, j: 0, k: 0 });
+  const cruda = B.decirElProblema({ code: 'PREPARATION_STATE_REQUIRED', path: 'dayTypes[0].meals[0].options[1].items[0].preparationState' }, plan(), { [ARROZ]: 'Arroz' });
+  assert.match(cruda.donde, /Guiso, Arroz$/);
+  assert.deepEqual(cruda.opcion, { i: 0, j: 0, k: 1 });
+  assert.equal(B.decirElProblema({ code: 'DAY_TYPE_REQUIRED', path: 'dayTypes' }, [], {}).opcion, null);
+});
