@@ -33,7 +33,7 @@ function algunos(nombres: readonly string[], cuantos: number, union: 'y' | 'ni' 
 }
 
 /** La respuesta vigente a una pregunta. Los formularios vienen del más nuevo al más viejo. */
-function respuestaA(formularios: readonly FormularioEnElContexto[], codigo: string): RespuestaEnElContexto | null {
+export function respuestaA(formularios: readonly FormularioEnElContexto[], codigo: string): RespuestaEnElContexto | null {
   for (const f of formularios) for (const s of f.sections) for (const r of s.answers) if (r.fieldCode === codigo) return r;
   return null;
 }

@@ -6,7 +6,7 @@
  * para esta persona: la receta queda como está.
  */
 import { ETIQUETA_DE_PREPARACION, iconoDelAlimento, type ElementoEncontrado, type EstadoDePreparacion } from '@be/domain';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { api } from '../../../../lib/api';
 import { mensajeDeFallo } from '../../../../lib/intento';
@@ -24,9 +24,10 @@ import { usePausa } from '../../piezas/usar-pausa';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import type { AlimentosDelCatalogo } from '../../plantillas/comidas/lectura';
 import { LoQueTrae } from '../../plantillas/habituales/alimentos';
+import { queCuidar, type LoQueSeCuida } from './cuidado';
 import { LARGOS, type Opcion } from './estructura';
 import { composicionesDe } from './lectura';
-import { conPreparacion, filasDe, itemDe, loQueAporta, loQueSuman, queTiene, sumarFila, type Fila } from './plato';
+import { conPreparacion, conSuUnidad, filasDe, itemDe, loQueAporta, loQueSuman, queTiene, sumarFila, type Fila } from './plato';
 
 const SE_MUESTRAN = 6;
 const ESTADOS = (['RAW', 'COOKED', 'AS_PURCHASED'] as const).map((valor) => ({ valor, texto: valor === 'AS_PURCHASED' ? 'Como viene' : ETIQUETA_DE_PREPARACION[valor] }));
@@ -42,6 +43,7 @@ export function VentanaDeLosAlimentos({
   deReceta,
   nombres,
   delCatalogo,
+  cuidar,
   alGuardar,
   alCerrar,
 }: {
@@ -53,8 +55,10 @@ export function VentanaDeLosAlimentos({
   deReceta: boolean;
   nombres: Readonly<Record<string, string>>;
   delCatalogo: AlimentosDelCatalogo;
-  /** `false`: la opción ya no está. */
-  alGuardar: (cambio: { readonly label: string; readonly items: Opcion['items'] }, nombresNuevos: Readonly<Record<string, string>>) => boolean;
+  /** Lo que la persona no puede o no come. */
+  cuidar: LoQueSeCuida;
+  /** `cambio`: la opción es otra que la que se abrió. */
+  alGuardar: (cambio: { readonly label: string; readonly items: Opcion['items'] }, nombresNuevos: Readonly<Record<string, string>>) => 'listo' | 'ya-no-esta' | 'cambio';
   alCerrar: () => void;
 }) {
   const campo = useRef<HTMLInputElement>(null);
@@ -64,8 +68,13 @@ export function VentanaDeLosAlimentos({
     const n = nuevos.get(id);
     return n ? { ...n, retired: false } : delCatalogo(id);
   };
-  const [filas, setFilas] = useState<readonly Fila[]>(() => filasDe(opcion.items, (id) => unidadDe(delCatalogo(id)?.composition ?? { referenceAmount: '100g' })));
-  const [abiertas] = useState(filas);
+  const [escritas, setFilas] = useState<readonly Fila[]>(() => filasDe(opcion.items, () => 'g'));
+  const [abiertas] = useState(escritas);
+  const suUnidad = (id: string) => {
+    const c = conocido(id)?.composition;
+    return c ? unidadDe(c) : null;
+  };
+  const filas = escritas.map((f) => conSuUnidad(f, suUnidad(f.item.catalogItemId)));
   const [revisado, setRevisado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
@@ -90,7 +99,7 @@ export function VentanaDeLosAlimentos({
   );
   const { total, afuera } = loQueSuman(filas, composiciones);
   const comoSeLlama = (id: string): string => nuevos.get(id)?.name ?? nombres[id] ?? 'Un alimento';
-  const cambio = useMemo(() => nombre !== opcion.label || filas !== abiertas, [nombre, opcion.label, filas, abiertas]);
+  const cambio = nombre !== opcion.label || escritas !== abiertas;
   const cambiar = (clave: number, como: (f: Fila) => Fila) => setFilas((x) => x.map((f) => (f.clave === clave ? como(f) : f)));
 
   const sumar = (a: ElementoEncontrado) => {
@@ -108,9 +117,14 @@ export function VentanaDeLosAlimentos({
     if (nombre.trim() === '') return document.getElementById('nombre-del-plato')?.focus();
     const mal = filas.find((f) => queTiene(f) !== null);
     if (mal) return document.getElementById(`alimento-${mal.clave}`)?.focus();
+    // Sin leer el catálogo no se sabe si va en gramos o en mililitros.
+    const sinUnidad = filas.find((f) => !f.item.quantity && f.cuanto.trim() !== '' && suUnidad(f.item.catalogItemId) === null);
+    if (sinUnidad) return setError(`Todavía no se leyó cómo se mide ${comoSeLlama(sinUnidad.item.catalogItemId)}. Probá de nuevo en un momento.`);
     // Vacía, BE volvería a armarla con la porción de la receta: no es lo que se pidió.
     if (deReceta && filas.length === 0) return setError('Dejale al menos un alimento. Si no va más, quitá la opción.');
-    if (!alGuardar({ label: nombre.trim(), items: filas.map(itemDe) }, Object.fromEntries([...nuevos.values()].map((a) => [a.catalogItemId, a.name])))) return setError('Esa opción ya no está en el plan: cambió en otra pestaña.');
+    const como = alGuardar({ label: nombre.trim(), items: filas.map(itemDe) }, Object.fromEntries([...nuevos.values()].map((a) => [a.catalogItemId, a.name])));
+    if (como === 'ya-no-esta') return setError('Esa opción ya no está en el plan: cambió en otra pestaña.');
+    if (como === 'cambio') return setError('Este plato cambió en otra pestaña y acá ves el de antes. Cerrá esta ventana y volvé a abrirlo para seguir desde lo último.');
     alCerrar();
   };
 
@@ -141,6 +155,7 @@ export function VentanaDeLosAlimentos({
               const que = comoSeLlama(id);
               const suyo = loQueAporta(f, composiciones);
               const cuanto = itemDe(f).quantity;
+              const ojo = queCuidar([{ name: que, group: conocido(id)?.foodGroup ?? null }], cuidar);
               return (
                 <li key={f.clave}>
                   <span className="be-plato__dibujo" aria-hidden="true">
@@ -150,6 +165,12 @@ export function VentanaDeLosAlimentos({
                     <strong>{que}</strong>
                     <small>{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
                     {f.item.note ? <small>Nota: {f.item.note}</small> : null}
+                    {ojo ? (
+                      <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
+                        <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
+                        {ojo.texto}
+                      </span>
+                    ) : null}
                   </span>
                   <Campo
                     id={`alimento-${f.clave}`}
@@ -196,13 +217,22 @@ export function VentanaDeLosAlimentos({
             {hallados && 'alimentos' in hallados ? (
               hallados.alimentos.length > 0 ? (
                 <ul className="be-alimentos be-alimentos--para-elegir">
-                  {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => (
+                  {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => {
+                    const ojo = queCuidar([{ name: a.name, group: a.foodGroup ?? null }], cuidar);
+                    return (
                     <li key={a.catalogItemId}>
                       <button type="button" onClick={() => sumar(a)}>
                         <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} />
+                        {ojo ? (
+                          <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
+                            <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
+                            {ojo.texto}
+                          </span>
+                        ) : null}
                       </button>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="be-nota">No hay ninguno con «{hallados.texto}».</p>

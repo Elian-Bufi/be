@@ -12,6 +12,7 @@ import {
   type RecetaDeOpcionDelProfesional,
   type VersionDePlan,
 } from '@be/domain';
+import { eleccionAlActivar, fechaQueResulta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import type { CuerpoDelGuardado } from '../../../pro/advisees/es-lo-que-mande';
 import { adaptadaEnPantalla } from '../../../pro/advisees/nutrition/receta-en-el-plan';
 import { TEXTO_DE_LO_INCOMPLETO } from '../../../pro/advisees/revisar-el-plan';
@@ -35,6 +36,12 @@ export const aEntrada = (v: VersionDePlan): Estructura =>
 
 /** Lo que quedó guardado, en la forma en que se compara con lo que mandó esta pantalla. */
 export const cuerpoGuardado = (v: VersionDePlan): CuerpoDelGuardado => ({ estructura: aEntrada(v), proximaRevision: v.nextReviewAt, objetivo: v.objectiveVersionId });
+
+/** Lo elegido al activar, si sigue siendo lo del borrador. Si la fecha cambió en otra pestaña, manda la del borrador: es con la que se activa. */
+export function laFechaQueRige(elegida: EleccionDeLaProxima, delBorrador: string | null, hoy: string): EleccionDeLaProxima {
+  const fecha = fechaQueResulta(elegida, hoy);
+  return fecha === undefined || fecha === (delBorrador || null) ? elegida : eleccionAlActivar(delBorrador);
+}
 
 // ─── Lo que la estructura no dice sola ───────────────────────────────────────────────────────
 

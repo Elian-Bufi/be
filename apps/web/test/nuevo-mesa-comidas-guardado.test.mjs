@@ -237,7 +237,7 @@ test('el día suma lo menos y lo más de cada comida, y la línea pasa por la el
   const dicho = L.elDiaDicho(dia, 'kcal', [da], false);
   assert.deepEqual(dicho, { antes: 'Elija lo que elija,', cuanto: 'de\u00a0350\u00a0a\u00a0450', despues: '\u00a0kcal. La línea, con la primera de cada comida.', falta: null });
   assert.equal(dia.comidas[0].opciones[0].peso, '200\u00a0g');
-  assert.ok(dia.comidas[0].opciones[0].lleva.has('MEAT'));
+  assert.ok(dia.comidas[0].opciones[0].lleva.some((a) => a.group === 'MEAT'));
   assert.equal(L.fibraDelDia(dia), '2\u00a0a\u00a03');
 });
 

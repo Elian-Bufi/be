@@ -34,12 +34,12 @@ import { ComoEstaGuardado, QueNoDejaGuardar } from './estado';
 import { LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type LugarDeLaOpcion, type Opcion } from './estructura';
 import { alimentosDelBorrador, composicionesDe, leerElDia, type OpcionDeLaMesa } from './lectura';
 import { VentanaDeLlevar } from './llevar';
-import { loQueLleva } from './lo-que-no-come';
+import { queCuidar } from './cuidado';
 import { LaFranja, useLoSuyo, VentanaDeLoQueContesto } from './lo-que-contesto';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
-import { dondeQuedo } from './plato';
+import { dondeQuedo, esElMismoPlato } from './plato';
 import { VentanaDeSumarOpcion } from './sumar';
 import { useAcciones } from './usar-acciones';
 import { useBorrador } from './usar-borrador';
@@ -117,8 +117,8 @@ export function MesaAbierta({
     }));
   }, [tuyas, recetario, token, sesionPerdida]);
   const fotoDe = useCallback((o: OpcionDeLaMesa) => (o.receta ? (fotos.get(o.receta.recipeId) ?? null) : null), [fotos]);
-  const { afuera } = suyo;
-  const queLleva = useCallback((o: OpcionDeLaMesa) => loQueLleva(o.lleva, afuera), [afuera]);
+  const { cuidar } = suyo;
+  const queLleva = useCallback((o: OpcionDeLaMesa) => queCuidar(o.lleva, cuidar), [cuidar]);
 
   useAlVolver(() => {
     void b.releer().then((que) => {
@@ -306,6 +306,8 @@ export function MesaAbierta({
       ) : null}
       {ventana?.tipo === 'sumar' ? (
         <VentanaDeSumarOpcion
+          token={token}
+          sesionPerdida={sesionPerdida}
           comida={nombreDeLaComida(laComida(b.estructura, ventana.en) ?? { label: '' }, ventana.en.j)}
           yaEstan={new Set((laComida(b.estructura, ventana.en)?.options ?? []).flatMap((o) => (o.recipeVersionId ? [o.recipeVersionId] : [])))}
           recetas={{
@@ -319,6 +321,7 @@ export function MesaAbierta({
             },
           }}
           fotoDe={(id) => fotos.get(id) ?? null}
+          cuidar={cuidar}
           alSumarReceta={(r) => sumarReceta(ventana.en, r)}
           alArmar={(n) => acciones.sumarUnaOpcion(ventana.en, n.trim(), (l) => void abrirElPlato(l))}
           alCerrar={() => setVentana(null)}
@@ -333,12 +336,16 @@ export function MesaAbierta({
           deReceta={!!ventana.opcion.recipeVersionId}
           nombres={b.citado.nombres}
           delCatalogo={alimentos.delCatalogo}
+          cuidar={cuidar}
           alGuardar={(cambio, nombres) => {
             const l = dondeQuedo(b.ver(), ventana.lugar, ventana.opcion);
-            if (!l) return false;
+            const ahora = l && laOpcion(b.ver(), l);
+            if (!l || !ahora) return 'ya-no-esta';
+            // Lo trajo otra pestaña con esta ventana abierta: guardar encima borraría ese cambio sin decirlo.
+            if (!esElMismoPlato({ ...ahora, items: b.susAlimentos(ahora) ?? ahora.items }, ventana.opcion)) return 'cambio';
             b.citar({ nombres });
             acciones.cambiarElPlato(l, cambio);
-            return true;
+            return 'listo';
           }}
           alCerrar={() => setVentana(null)}
         />
@@ -352,6 +359,8 @@ export function MesaAbierta({
           numero={numero}
           vigente={vigente}
           borrador={b}
+          suyo={suyo}
+          delCatalogo={alimentos.delCatalogo}
           ir={(p) => {
             setVentana(null);
             if (p.dia !== null) irAlDia(p.dia);
