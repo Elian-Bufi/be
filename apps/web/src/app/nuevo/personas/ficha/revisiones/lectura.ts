@@ -60,7 +60,7 @@ export interface RevisionHecha {
   readonly graficos: NonNullable<Revision['attachedCharts']>;
 }
 
-const deUnaRevision = (area: AreaConRevision, r: Revision | RevisionDeEntrenamiento, zona: string): RevisionHecha => ({
+export const deUnaRevision = (area: AreaConRevision, r: Revision | RevisionDeEntrenamiento, zona: string): RevisionHecha => ({
   id: r.reviewId,
   area,
   instante: r.recordedAt,

@@ -3,7 +3,8 @@
 /**
  * Aplicar una revisión que ya está registrada: hasta ahí el plan no cambió ni quedó acordada la próxima. Qué hace cada resultado y por
  * qué puede no poderse lo dice `aplicar-la-revision.ts`, el mismo de siempre.
- * - **Si deja un borrador del plan, se abre:** ajustarlo es lo que sigue. Si mientras tanto se fue a otra pantalla, no se la mueve.
+ * - **Si deja un borrador del plan, se abre:** ajustarlo es lo que sigue. Si mientras tanto se fue a otra pantalla, no se la mueve. En Tu
+ *   semana, yendo de a una, no se abre (`irAlBorrador`): se ofrece.
  * - **Cerrar el seguimiento pregunta una vez más:** ese no se vuelve a abrir; el próximo plan que se active empieza otro.
  * - **Si no se puede, va la causa con su salida:** abrir el borrador que ya estaba, usarlo para este ajuste, ir al plan o actualizar.
  */
@@ -35,8 +36,11 @@ export interface Recien {
   readonly porQueNo: PorQueNoSeAplico | null;
 }
 
-/** `alAplicar` recibe cuál y lo que pasó, ya dicho. Si dejó un borrador del plan, además se abre. */
-export function useAplicar(quien: DeQuien, alAplicar: (id: string, texto: string) => void) {
+/** Cuál se aplicó, lo que pasó, ya dicho, y el borrador del plan que dejó. */
+export type AlAplicar = (id: string, texto: string, borrador: string | null) => void;
+
+/** Si dejó un borrador del plan, además se abre, salvo con `irAlBorrador` en falso. */
+export function useAplicar(quien: DeQuien, alAplicar: AlAplicar, irAlBorrador = true) {
   const { guardando, guardar } = useGuardar();
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
@@ -58,20 +62,21 @@ export function useAplicar(quien: DeQuien, alAplicar: (id: string, texto: string
     const hecha = r.datos.data.application;
     const borrador = hecha.createdPlanId;
     setYendo(true);
-    if (borrador && sigueAca()) antesDeSalir(() => router.push(paraSeguirElBorrador(quien.id, area, borrador)));
-    alAplicar(id, loQueHizo(hecha));
+    if (borrador && irAlBorrador && sigueAca()) antesDeSalir(() => router.push(paraSeguirElBorrador(quien.id, area, borrador)));
+    alAplicar(id, loQueHizo(hecha), borrador);
     return null;
   };
   return { aplicar, aplicando: guardando || yendo, porQueNo };
 }
 
 /** `noSePudo`, por qué no se aplicó al registrarla. `children`, lo otro que se puede hacer con ella, al lado del botón. */
-export function AplicarLa({ quien, area, revisionId, resultado, noSePudo, alAplicar, alActualizar, children }: { quien: DeQuien; area: AreaConRevision; revisionId: string; resultado: Resultado; noSePudo: PorQueNoSeAplico | null; alAplicar: (id: string, texto: string) => void; alActualizar: () => void; children?: ReactNode }) {
-  const { aplicar, aplicando, porQueNo: deAca } = useAplicar(quien, alAplicar);
+export function AplicarLa({ quien, area, revisionId, resultado, noSePudo, irAlBorrador = true, alAplicar, alActualizar, children }: { quien: DeQuien; area: AreaConRevision; revisionId: string; resultado: Resultado; noSePudo: PorQueNoSeAplico | null; irAlBorrador?: boolean; alAplicar: AlAplicar; alActualizar: () => void; children?: ReactNode }) {
+  const { aplicar, aplicando, porQueNo: deAca } = useAplicar(quien, alAplicar, irAlBorrador);
   const [toco, setToco] = useState(false);
   const porQueNo = toco ? deAca : noSePudo;
   const [preguntando, setPreguntando] = useState(false);
-  const { boton, linea } = queHaceElBoton(resultado);
+  const { boton, linea: conElBorrador } = queHaceElBoton(resultado);
+  const linea = irAlBorrador ? conElBorrador : conElBorrador.replace(', y lo abre.', '.');
   const alTocar = (sobreElBorrador = false) => {
     if (resultado === 'FINALIZE' && !preguntando) return setPreguntando(true);
     setToco(true);

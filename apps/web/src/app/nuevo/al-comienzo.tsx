@@ -7,6 +7,6 @@ import { Cargando } from '../../components/estados';
 
 export function AlComienzo() {
   const router = useRouter();
-  useEffect(() => router.replace('/nuevo/plantillas'), [router]);
+  useEffect(() => router.replace('/nuevo/semana'), [router]);
   return <Cargando />;
 }

@@ -7,9 +7,9 @@
 import { diasEntreFechas, fechaCivil, numero, type EntradaDeLineaDeTiempo, type VigenciaDePlan } from '@be/domain';
 import { MESES_LARGOS, sumarDias } from '../../../../../lib/fecha-en-palabras';
 import type { TableroDeUnaPersona } from '../../../datos/personas';
-import { AREA, cuando, type Area, type Pendiente } from '../../lectura';
+import { AREA, cuando, queHacer, type Area, type Pendiente } from '../../lectura';
 import { enUnaLista } from '../cabeza/lo-nuevo';
-import { hrefDeFicha, hrefDelDia, hrefDeLaRevision, hrefDeLaToma, hrefDePrepararRevision } from '../rutas';
+import { hrefDeFicha, hrefDelDia, hrefDeLaRevision, hrefDeLaToma } from '../rutas';
 import type { Rango } from './mirada';
 
 // ─── Las revisiones y los planes ──────────────────────────────────────────────────────────────
@@ -187,25 +187,24 @@ export interface Abierto {
   readonly boton: string;
   readonly resolver: Resolver;
 }
-const conPlan = (area: Area): 'nutricion' | 'entrenamiento' => (area === 'entrenamiento' ? 'entrenamiento' : 'nutricion');
 function deUnPendiente(id: string, p: Pendiente): Pick<Abierto, 'que' | 'boton' | 'resolver'> {
-  const plan = { href: hrefDeFicha(id, p.area, 'plan') };
+  const { href } = queHacer(id, p);
   switch (p.que) {
     case 'vencida':
     case 'proxima':
     case 'sin-fecha':
     case 'sin-acordar':
-      return { que: `Revisión de ${AREA[p.area].nombre}`, boton: 'Preparar', resolver: { href: hrefDePrepararRevision(id, conPlan(p.area)) } };
+      return { que: `Revisión de ${AREA[p.area].nombre}`, boton: 'Preparar', resolver: { href } };
     case 'sin-aplicar':
-      return { que: `Revisión de ${AREA[p.area].nombre}`, boton: 'Aplicar', resolver: { href: p.revisionId ? hrefDeLaRevision(id, p.revisionId) : hrefDeFicha(id, 'revisiones') } };
+      return { que: `Revisión de ${AREA[p.area].nombre}`, boton: 'Aplicar', resolver: { href } };
     case 'borrador':
-      return { que: `Plan de ${AREA[p.area].nombre}`, boton: 'Seguir', resolver: plan };
+      return { que: `Plan de ${AREA[p.area].nombre}`, boton: 'Seguir', resolver: { href } };
     case 'sin-plan':
-      return { que: `Plan de ${AREA[p.area].nombre}`, boton: 'Empezarlo', resolver: plan };
+      return { que: `Plan de ${AREA[p.area].nombre}`, boton: 'Empezarlo', resolver: { href } };
     case 'formulario':
       return { que: `Formulario de ${AREA[p.area].nombre}`, boton: 'Ver', resolver: { abre: 'pedidos' } };
     case 'toma':
-      return { que: 'Toma de Antropometría', boton: 'Seguir', resolver: { href: hrefDeFicha(id, 'antropometria', 'tomas') } };
+      return { que: 'Toma de Antropometría', boton: 'Seguir', resolver: { href } };
   }
 }
 const COMO: Readonly<Partial<Record<Pendiente['que'], string>>> = { borrador: 'En borrador', 'sin-plan': 'No tiene uno activo', formulario: 'Sin responder', toma: 'En preparación', 'sin-aplicar': 'Hecha, sin aplicar', 'sin-fecha': 'Sin fecha', 'sin-acordar': 'Sin fecha acordada' };

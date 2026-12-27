@@ -24,6 +24,7 @@ import { armarElDirectorio } from '../../../pro/directorio';
 import { olvidarElContexto } from '../../datos/contexto';
 import { useElTablero, useLoPendienteDeTodas, useLosVinculos } from '../../datos/personas';
 import { olvidarElSeguimiento } from '../../datos/seguimiento';
+import { useLosSeguimientos } from '../../datos/seguimientos';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { SE_ABRE_EN_LA_ANTERIOR } from '../../marco/secciones';
 import { Aviso, useAviso } from '../../piezas/aviso';
@@ -62,25 +63,29 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const { delAsesorado } = useNombres();
   const vinculos = useLosVinculos(token, sesionPerdida);
   const pendiente = useLoPendienteDeTodas(token, sesionPerdida);
+  const seguimientos = useLosSeguimientos(token, sesionPerdida);
   const tablero = useElTablero(token, id || null, sesionPerdida);
 
   const releerVinculos = vinculos.releer;
   const releerPendiente = pendiente.releer;
+  const releerSeguimientos = seguimientos.releer;
   const releerTablero = tablero.enSilencio;
   const releer = useCallback(() => {
     releerVinculos(true);
     releerPendiente(true);
+    releerSeguimientos(true);
     releerTablero();
-  }, [releerVinculos, releerPendiente, releerTablero]);
+  }, [releerVinculos, releerPendiente, releerSeguimientos, releerTablero]);
   useAlVolver(releer);
 
   const leidos = vinculos.lectura.tipo === 'lista' ? vinculos.lectura.valor : null;
   const loPendiente = pendiente.lectura.tipo === 'lista' ? pendiente.lectura.valor : null;
+  const seguidas = seguimientos.lectura.tipo === 'lista' ? seguimientos.lectura.valor : null;
   const leido = tablero.lectura.tipo === 'lista' ? tablero.lectura.valor : null;
   const zona = loPendiente?.zona ?? ZONA;
   const hoy = loPendiente?.hoy ?? fechaCivil(new Date().toISOString(), zona);
   const suyos = useMemo(() => leidos?.vinculos.filter((v) => v.professional.identityId === identidadId && v.advisee.identityId === id) ?? [], [leidos, identidadId, id]);
-  const persona = useMemo(() => juntar(armarElDirectorio(suyos, identidadId, delAsesorado), loPendiente)[0] ?? null, [suyos, identidadId, delAsesorado, loPendiente]);
+  const persona = useMemo(() => juntar(armarElDirectorio(suyos, identidadId, delAsesorado), loPendiente, seguidas)[0] ?? null, [suyos, identidadId, delAsesorado, loPendiente, seguidas]);
 
   const contexto = useContexto(id);
   const [ventana, setVentana] = useState<VentanaDeLaFicha | null>(null);

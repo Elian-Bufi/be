@@ -13,7 +13,7 @@ export interface Seccion {
 }
 
 export const TU_TRABAJO: readonly Seccion[] = [
-  { href: '/pro', texto: 'Tu semana', icono: 'calendario', enLaAnterior: true },
+  { href: '/nuevo/semana', texto: 'Tu semana', icono: 'calendario' },
   { href: '/nuevo/personas', texto: 'Personas', icono: 'asesorados' },
 ];
 
