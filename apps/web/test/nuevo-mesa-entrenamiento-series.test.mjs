@@ -13,7 +13,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
   }
 }`;
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
-const { comoLaPrimera, conLoEscrito, ejerciciosNuevos, enLaUnidad, filasDe, quitarSerie, sumarCalentamiento, sumarSerie, vaEnPorcentaje } = await import('../src/app/nuevo/mesa/entrenamiento/series.ts');
+const { comoLaPrimera, conLoEscrito, ejerciciosNuevos, enLaUnidad, filasDe, quitarSerie, renglonDe, sumarCalentamiento, sumarSerie, vaEnPorcentaje } = await import('../src/app/nuevo/mesa/entrenamiento/series.ts');
 
 const KG = { notacion: 'RIR', unidad: 'kg' };
 const VACIO = { prescriptionId: 'p', exerciseVersionId: 'v', sets: [{ repetitions: null }, { repetitions: null }, { repetitions: null }], intensity: null };
@@ -96,4 +96,21 @@ test('los que entran del catálogo: con una serie para completar, y el cardio po
   // El dominio deja el cardio con una sola serie, sin repeticiones.
   assert.deepEqual(cardio.sets, [{ repetitions: null }]);
   assert.equal(cardio.professionalParameters[0].label, 'Duración');
+});
+
+test('el renglón dice los kilos de cada serie cuando cambian, sin los del calentamiento', () => {
+  const con = (...kilos) => ({ ...VACIO, sets: [{ repetitions: { value: 5 }, setKind: 'WARM_UP', suggestedLoad: { value: 20, unit: 'kg' } }, ...kilos.map((value) => ({ repetitions: { value: 8 }, suggestedLoad: value === null ? null : { value, unit: 'kg' } }))] });
+  assert.match(renglonDe(con(60, 62.5, 65), 'RIR'), / · 60 \/ 62,5 \/ 65 kg$/);
+  assert.match(renglonDe(con(60, null), 'RIR'), / · 60 \/ — kg$/);
+  assert.equal(renglonDe(con(60, 60), 'RIR').match(/60/g).length, 1);
+});
+
+test('un problema nombra el ejercicio y numera la serie como la pantalla', async () => {
+  const { queDicen } = await import('../src/app/nuevo/mesa/entrenamiento/problemas.ts');
+  const { loQueNoDejaGuardarDelEjercicio: revisar } = await import('@be/domain');
+  const sentadilla = { prescriptionId: 'p', exerciseVersionId: 'v', intensity: { criterion: 'RIR', target: { value: 2 } }, sets: [{ repetitions: { value: 5 }, setKind: 'WARM_UP' }, { repetitions: { value: 8 }, rir: Number.NaN }] };
+  const bloques = [{ label: 'Base', sessions: [{ label: 'Pierna', prescriptions: [sentadilla] }] }];
+  const [uno] = queDicen(revisar(sentadilla, 'blocks[0].sessions[0].prescriptions[0]'), bloques, () => 'Sentadilla');
+  assert.match(uno.texto, /Sentadilla → Serie 1: /);
+  assert.equal(uno.ejercicio, 0);
 });

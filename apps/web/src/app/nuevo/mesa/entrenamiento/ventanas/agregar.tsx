@@ -53,19 +53,21 @@ export function VentanaDeAgregar({ alCerrar }: PropsDeUnaVentana) {
         </>
       }
     >
-      <Campo
-        etiqueta="Las series, para todos"
-        opcional
-        valor={linea}
-        alCambiar={(v) => {
-          setLinea(v);
-          setSalio(false);
-        }}
-        alSalir={() => setSalio(true)}
-        maximo={80}
-        error={salio ? noSeLee : null}
-        ayuda={lectura?.ok ? L.seLee(vistaPreviaDePrescripcion(lectura.leida)) : 'Por ejemplo: 4×8-12 RIR 2 · 60 kg · 90 s. Después cambiás lo que quieras en cada uno.'}
-      />
+      <div className="be-mesaent-linea">
+        <Campo
+          etiqueta="Las series, para todos"
+          opcional
+          valor={linea}
+          alCambiar={(v) => {
+            setLinea(v);
+            setSalio(false);
+          }}
+          alSalir={() => setSalio(true)}
+          maximo={80}
+          error={salio ? noSeLee : null}
+          ayuda={lectura?.ok ? L.seLee(vistaPreviaDePrescripcion(lectura.leida)) : 'Por ejemplo: 4×8-12 RIR 2 · 60 kg · 90 s. Después cambiás lo que quieras en cada uno.'}
+        />
+      </div>
       <CatalogoParaMarcar
         token={token}
         sesionPerdida={sesionPerdida}

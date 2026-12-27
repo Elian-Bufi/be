@@ -7,7 +7,7 @@
  *
  * Si la respuesta se pierde, se mira cómo quedó antes de decir nada, y el intento siguiente reusa la misma clave.
  */
-import { ejercicioPlegadoDelEditor, type ValidationIssue } from '@be/domain';
+import { type ValidationIssue } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CampoDeFecha } from '../../../../../components/campo-de-fecha';
@@ -32,6 +32,7 @@ import { citadosDe, estadoDe, sesionesDe, type Citados, type Estado } from '../b
 import { nombreDeSesion } from '../cambios';
 import { useMesa, type DeQuien } from '../contexto';
 import { queDicen, queQueda, type ProblemaDicho } from '../problemas';
+import { renglonDe } from '../series';
 import type { PropsDeUnaVentana } from './index';
 
 const NINGUNO: readonly ValidationIssue[] = [];
@@ -92,17 +93,17 @@ export function VentanaDeActivar({ persona, salida, alCerrar }: PropsDeUnaVentan
 
   const deEsta = revision?.version === version && !sucio ? revision : null;
   const deBe = deEsta?.como === 'lista' ? deEsta.problemas : NINGUNO;
-  const impiden = useMemo(() => queDicen([...impide, ...deBe], estado.bloques), [impide, deBe, estado.bloques]);
+  const impiden = useMemo(() => queDicen([...impide, ...deBe], estado.bloques, nombreDe), [impide, deBe, estado.bloques, nombreDe]);
   const quedan = useMemo(
-    () => queQueda(loQueQuedaSinCompletarEnEntrenamiento(estado.bloques, { criterio: criterioDeLaIntensidad(estado.planificacion.intensity), sinIntensidad: estado.planificacion.withoutIntensity ?? [] }), estado.bloques),
-    [estado],
+    () => queQueda(loQueQuedaSinCompletarEnEntrenamiento(estado.bloques, { criterio: criterioDeLaIntensidad(estado.planificacion.intensity), sinIntensidad: estado.planificacion.withoutIntensity ?? [] }), estado.bloques, nombreDe),
+    [estado, nombreDe],
   );
   const cambios = useMemo<CambiosFrenteALaVigente | null>(() => {
     if (vigente === 'leyendo' || vigente === 'no-se-pudo') return null;
     const antes = vigente?.estado ?? null;
     return compararEntrenamiento(antes?.bloques ?? [], estado.bloques, {
       nombreDelEjercicio: (v) => vigente?.citados[v]?.nombre ?? nombreDe(v),
-      renglon: (p) => ejercicioPlegadoDelEditor(p, 0, estado.notacion).resumen,
+      renglon: (p) => renglonDe(p, estado.notacion),
       ...(antes ? { agendas: { vigente: antes.agenda, borrador: estado.agenda }, notaciones: { vigente: antes.notacion, borrador: estado.notacion } } : {}),
     });
   }, [vigente, estado, nombreDe]);

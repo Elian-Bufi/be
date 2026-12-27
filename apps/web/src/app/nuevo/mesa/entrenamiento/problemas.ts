@@ -56,9 +56,18 @@ const QUEDA: Readonly<Record<string, string>> = {
   [INCOMPLETO.sinDuracion]: 'no dice la duración',
 };
 
+/** Como se numeran en la pantalla: el calentamiento se cuenta aparte. */
+function nombreDeLaSerie(series: readonly { readonly setKind?: string | null }[], n: number): string {
+  const esCalentamiento = (s: { readonly setKind?: string | null } | undefined) => s?.setKind === 'WARM_UP';
+  const deQue = esCalentamiento(series[n]);
+  return `${deQue ? 'Calentamiento' : 'Serie'} ${series.slice(0, n + 1).filter((s) => esCalentamiento(s) === deQue).length}`;
+}
+
+type NombreDelEjercicio = (exerciseVersionId: string) => string;
+
 export interface ProblemaDicho {
   readonly clave: string;
-  /** «Base → Pierna → Ejercicio 2: el descanso va como 02:30, o en segundos». */
+  /** «Base → Pierna → Sentadilla: el descanso va como 02:30, o en segundos». */
   readonly texto: string;
   /** A dónde ir a corregirlo. `null`: es del plan entero. */
   readonly lugar: Lugar | null;
@@ -66,10 +75,18 @@ export interface ProblemaDicho {
   readonly ejercicio: number | null;
 }
 
-export const queDicen = (problemas: readonly { readonly code: string; readonly path: string }[], bloques: Bloques): readonly ProblemaDicho[] =>
+export const queDicen = (problemas: readonly { readonly code: string; readonly path: string }[], bloques: Bloques, nombreDe: NombreDelEjercicio): readonly ProblemaDicho[] =>
   problemas.map((p, n) => {
     const l = lugarDelProblemaDeEntrenamiento(p.path);
-    const donde = ubicacionDelProblemaDeEntrenamiento(p.path, bloques);
+    const fase = l.bloque === null ? undefined : bloques[l.bloque];
+    const sesiones = l.microciclo === null ? fase?.sessions : fase?.microcycles?.[l.microciclo]?.sessions;
+    const cual = l.ejercicio === null ? undefined : sesiones?.[l.sesion ?? 0]?.prescriptions[l.ejercicio];
+    // «Sentadilla» se encuentra; «Ejercicio 5» hay que contarlo.
+    const ubicacion = ubicacionDelProblemaDeEntrenamiento(p.path, bloques);
+    const serie = /\.sets\[(\d+)\]/.exec(p.path);
+    const donde = cual
+      ? ubicacion.replace(/Ejercicio \d+/, () => nombreDe(cual.exerciseVersionId)).replace(/Serie \d+/, (t) => (serie ? nombreDeLaSerie(cual.sets, Number(serie[1])) : t))
+      : ubicacion;
     return {
       clave: `${p.code}|${p.path}|${n}`,
       texto: `${donde}: ${TEXTOS[p.code] ?? QUEDA[p.code] ?? 'hay un dato que BE no puede guardar'}.`,
@@ -79,7 +96,7 @@ export const queDicen = (problemas: readonly { readonly code: string; readonly p
   });
 
 /** Lo que queda sin completar, que no impide activar: una vez por ejercicio, no una por serie. */
-export function queQueda(lista: readonly { readonly code: string; readonly path: string }[], bloques: Bloques): readonly ProblemaDicho[] {
+export function queQueda(lista: readonly { readonly code: string; readonly path: string }[], bloques: Bloques, nombreDe: NombreDelEjercicio): readonly ProblemaDicho[] {
   const vistos = new Set<string>();
   return queDicen(
     lista.map((p) => ({ code: p.code, path: p.path.replace(/\.sets\[.*$/, '') })).filter((p) => {
@@ -87,5 +104,6 @@ export function queQueda(lista: readonly { readonly code: string; readonly path:
       return vistos.has(clave) ? false : (vistos.add(clave), true);
     }),
     bloques,
+    nombreDe,
   );
 }

@@ -1263,6 +1263,10 @@
   height: 2.5rem;
 }
 
+.be-mesaent-linea {
+  margin-bottom: 1rem;
+}
+
 .be-mesaent-rotas {
   margin: 0;
   color: var(--error);

@@ -18,6 +18,7 @@ import { useOrdenar } from './arrastrar';
 import type { PrescripcionE, SesionE } from './borrador';
 import { cabeOtroEjercicio, conLaSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
+import { renglonDe } from './series';
 
 const nuevoId = () => crypto.randomUUID();
 /** El tope del contrato para las indicaciones de una sesión. */
@@ -170,14 +171,14 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const { token, sesionPerdida, borrador, lugar, sesion, ejercicios, nombreDe, cambiar, abrir } = useMesa();
   const { estado, citados } = borrador;
   const nombre = nombreDe(p.exerciseVersionId);
-  const { resumen, avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
+  const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(citados[p.exerciseVersionId]?.exerciseId ?? null)} />
       <button type="button" className="be-mesaent__que-es" onClick={() => abrir({ que: 'ejercicio', ejercicio: n })}>
         <strong>{nombre}</strong>
-        <small>{resumen}</small>
+        <small>{renglonDe(p, estado.notacion)}</small>
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
       </button>
       <MenuDeAcciones

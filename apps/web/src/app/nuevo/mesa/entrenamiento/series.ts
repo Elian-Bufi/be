@@ -9,6 +9,7 @@
 import {
   CARDIO_SIN_INDICAR,
   conElCardio,
+  ejercicioPlegadoDelEditor,
   esCriterioRir,
   esDeCardioPorLaClasificacion,
   esfuerzoEnCampo,
@@ -172,6 +173,14 @@ export const enLaUnidad = (p: PrescripcionE, unit: UnidadDeCarga): PrescripcionE
   ...(p.suggestedLoad ? { suggestedLoad: { ...p.suggestedLoad, unit } } : {}),
   sets: p.sets.map((s) => (s.suggestedLoad ? { ...s, suggestedLoad: { ...s.suggestedLoad, unit } } : s)),
 });
+
+/** El renglón del ejercicio. Si los kilos cambian entre series, van escritos: «carga por serie» no dice cuáles. */
+export function renglonDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): string {
+  const { resumen } = ejercicioPlegadoDelEditor(p, 0, notacion);
+  const cargas = objetivosEfectivos(p).flatMap((o, n) => (esCalentamiento(p.sets[n]!) ? [] : [o.suggestedLoad]));
+  const valores = cargas.map((c) => (c ? (roto(c.value) ? '?' : numero(c.value)) : '—'));
+  return new Set(valores).size > 1 ? `${resumen} · ${valores.join(' / ')} ${unidadDe(p)}` : resumen;
+}
 
 /** Los que se eligieron del catálogo, listos para la sesión. Con una línea escrita, cada uno nace con esas series; el cardio va por duración. */
 export const ejerciciosNuevos = (elegidos: readonly EjercicioEncontrado[], leida: PrescripcionLeida | null, nuevoId: () => string): readonly PrescripcionE[] =>

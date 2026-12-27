@@ -5,11 +5,11 @@
  * elige. Lo escrito sigue en la pantalla mientras tanto.
  */
 import { compararEntrenamiento, textoDeLosContadores } from '../../../pro/advisees/comparar-versiones';
-import { ejercicioPlegadoDelEditor } from '@be/domain';
 import { useMemo } from 'react';
 import { siNoEspera } from '../../piezas/si-no-espera';
 import type { Estado } from './borrador';
 import { useMesa } from './contexto';
+import { renglonDe } from './series';
 
 const CUANTOS_SE_LISTAN = 6;
 
@@ -23,7 +23,7 @@ export function Choque({ alAbrirElActual }: { alAbrirElActual: () => void }) {
   const cambios = useMemo(() => {
     if (!otro) return null;
     const nombre = (id: string) => otro.citados[id]?.nombre ?? nombreDe(id);
-    return compararEntrenamiento(paraComparar(otro.estado), paraComparar(estado), { nombreDelEjercicio: nombre, renglon: (p) => ejercicioPlegadoDelEditor(p, 0, estado.notacion).resumen });
+    return compararEntrenamiento(paraComparar(otro.estado), paraComparar(estado), { nombreDelEjercicio: nombre, renglon: (p) => renglonDe(p, estado.notacion) });
   }, [otro, estado, nombreDe]);
   if (yaNoEsta) return <YaNoEsta alAbrirElActual={alAbrirElActual} />;
   if (!choque) return null;

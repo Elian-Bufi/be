@@ -12,12 +12,12 @@ import { useMesa } from './contexto';
 import { queDicen, type ProblemaDicho } from './problemas';
 
 export function Pie({ salida }: { salida: string }) {
-  const { borrador, persona, mirar, abrir } = useMesa();
+  const { borrador, persona, mirar, abrir, nombreDe } = useMesa();
   const { sucio, guardando, fallo, guardadoA, impide, choque, yaNoEsta, estado, guardarYa } = borrador;
   const [verQueFalta, setVerQueFalta] = useState(false);
   const dicho = estadoDeGuardado({ guardando, sucio, puedeGuardar: impide.length === 0, fallo: fallo !== null, motivoDelFallo: fallo?.motivo ?? null, conflicto: choque !== null, guardadoA });
   const nada = !sucio && !guardando && !guardadoA && !fallo && !choque;
-  const falta = queDicen(impide, estado.bloques);
+  const falta = queDicen(impide, estado.bloques, nombreDe);
   const hayQueCompletar = falta.length > 0 && !yaNoEsta;
   const irA = (p: ProblemaDicho) => {
     if (!p.lugar) return;

@@ -5,7 +5,7 @@
  * cuenta la carga; y lo que se le dice a la persona. Todo queda en el borrador mientras se escribe, y se deshace como lo demás.
  * Lo que esta mesa todavía no tiene se hace en la versión anterior, con este mismo borrador.
  */
-import { cardioDe, conElCardio, ejercicioPlegadoDelEditor, ETIQUETA_DE_BASE_DE_CARGA, leerNumero, LIMITES_DE_LA_DURACION, numero, type BaseDeCarga } from '@be/domain';
+import { cardioDe, conElCardio, ETIQUETA_DE_BASE_DE_CARGA, leerNumero, LIMITES_DE_LA_DURACION, numero, type BaseDeCarga } from '@be/domain';
 import { useRef, useState } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
@@ -24,6 +24,7 @@ import {
   enLaUnidad,
   filasDe,
   quitarSerie,
+  renglonDe,
   sonTodasIguales,
   sumarCalentamiento,
   sumarSerie,
@@ -42,7 +43,7 @@ const UNIDADES: readonly { readonly valor: UnidadDeCarga; readonly texto: string
 ];
 const mayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const BASES: readonly { readonly valor: BaseDeCarga | 'sin'; readonly texto: string }[] = [
-  { valor: 'sin', texto: 'Sin aclarar' },
+  { valor: 'sin', texto: 'Carga sin aclarar' },
   ...(Object.keys(ETIQUETA_DE_BASE_DE_CARGA) as BaseDeCarga[]).map((b) => ({ valor: b, texto: mayuscula(ETIQUETA_DE_BASE_DE_CARGA[b]) })),
 ];
 const TOPE_DE_LA_NOTA = 1000;
@@ -52,12 +53,11 @@ export function VentanaDelEjercicio({ ejercicio: n, alCerrar }: PropsDeUnaVentan
   const p = sesion?.prescriptions[n];
   if (!p) return null;
   const cuantos = sesion.prescriptions.length;
-  const { resumen } = ejercicioPlegadoDelEditor(p, 0, borrador.estado.notacion);
   return (
     <Ventana
       titulo={nombreDe(p.exerciseVersionId)}
       retrato={<FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(borrador.citados[p.exerciseVersionId]?.exerciseId ?? null)} />}
-      bajada={resumen}
+      bajada={renglonDe(p, borrador.estado.notacion)}
       ancho="grande"
       alCerrar={alCerrar}
       pie={
@@ -253,6 +253,8 @@ function Celda({ rotulo, celda, teclado, alEscribir }: { rotulo: string; celda: 
   const [escrito, setEscrito] = useState<string | null>(null);
   const [adentro, setAdentro] = useState(false);
   const toco = useRef(false);
+  /** El primer clic elige lo que hay, aunque se haya llegado con el teclado; el segundo pone el cursor. */
+  const yaEligio = useRef(false);
   const seVe = escrito !== null && (adentro || celda.noSeLee) ? escrito : celda.texto;
   return (
     <input
@@ -267,7 +269,12 @@ function Celda({ rotulo, celda, teclado, alEscribir }: { rotulo: string; celda: 
         setEscrito(seVe);
         setAdentro(true);
         toco.current = false;
+        yaEligio.current = false;
         elegirTodo(e);
+      }}
+      onClick={(e) => {
+        if (!yaEligio.current && !toco.current) elegirTodo(e);
+        yaEligio.current = true;
       }}
       onChange={(e) => {
         toco.current = true;
