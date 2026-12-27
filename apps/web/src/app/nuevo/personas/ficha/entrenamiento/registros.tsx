@@ -203,9 +203,10 @@ function UnaActividad({ de, alAbrir }: { de: Actividad; alAbrir: (dia: string) =
   );
 }
 
-function UnaSesion({ una: { sesion: s, fila }, nota, nombres, fichas, alAbrir }: { una: SesionEnLaLista; nota: string | null; nombres: ReadonlyMap<string, string>; fichas: LosEjercicios; alAbrir: (dia: string) => void }) {
+function UnaSesion({ una, nota, nombres, fichas, alAbrir }: { una: SesionEnLaLista; nota: string | null; nombres: ReadonlyMap<string, string>; fichas: LosEjercicios; alAbrir: (dia: string) => void }) {
   const { token, sesionPerdida, hoy } = useFicha();
-  const cuantas = cuantasDeCuantas(fila);
+  const { sesion: s, fila } = una;
+  const cuantas = cuantasDeCuantas(una);
   const aviso = s.noPudo ? 'No pudo' : !s.hecha ? 'Con correcciones que se contradicen' : fila.conDesvioONoRealizada ? 'La cambió' : null;
   return (
     <li data-hecha={s.hecha ? '' : undefined}>

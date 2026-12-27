@@ -217,6 +217,7 @@ export * from './contratos-notas-propias';
 export * from './contratos-contexto-de-la-persona';
 export * from './contexto-de-la-persona';
 export * from './lo-que-la-persona-evita';
+export * from './lo-que-no-come';
 export * from './primer-pedido';
 export * from './chequeo-semanal';
 export * from './contratos-chequeo-semanal';

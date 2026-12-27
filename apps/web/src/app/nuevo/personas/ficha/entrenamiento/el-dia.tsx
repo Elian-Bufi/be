@@ -126,7 +126,7 @@ function UnaSesion({ lo, una, acompana, sinLeerLoQueConto, fichas, cambios, alAb
   const tiempos = useLosTiempos({ token, id, sesionPerdida }, s.hecha ? s.id : null);
   const deLosTiempos = tiempos.lectura.tipo === 'lista' ? tiempos.lectura.valor : null;
   const version = lo.numeroDe.get(s.planId);
-  const cuantas = cuantasDeCuantas(fila);
+  const cuantas = cuantasDeCuantas(una);
   return (
     <section className="be-entreno-dia__sesion">
       <header>

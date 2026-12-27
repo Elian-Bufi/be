@@ -31,9 +31,11 @@ export function enLaLista(lo: Pick<LoHecho, 'ejecuciones' | 'sesiones'>, indicad
   });
 }
 
-/** «9 de 11 series». `null`: no la hizo, o la anotó sin series. Una adicional no suma: no estaba indicada. */
-export function cuantasDeCuantas({ ejercicios }: Pick<FilaDeSesion, 'ejercicios'>): string | null {
-  const estados = ejercicios.flatMap((e) => e.series.map((s) => s.estado));
+/** «9 de 11 series». `null`: no la hizo, o la anotó sin series. Una adicional no suma: no estaba indicada. Un cardio tampoco: se indica
+ * por minutos, aunque el plan lo guarde como una serie. */
+export function cuantasDeCuantas({ sesion, fila }: SesionEnLaLista): string | null {
+  const sinSeries = new Set(sesion.ejercicios.flatMap((e) => (e.indicadas === 0 ? [e.prescriptionId] : [])));
+  const estados = fila.ejercicios.filter((e) => !sinSeries.has(e.prescriptionId)).flatMap((e) => e.series.map((s) => s.estado));
   const registradas = estados.filter((e) => e === 'REGISTRADA').length;
   const indicadas = registradas + estados.filter((e) => e === 'SIN_REGISTRAR').length;
   return indicadas === 0 ? null : `${numero(registradas)} de ${numero(indicadas)} ${indicadas === 1 ? 'serie' : 'series'}`;
