@@ -37,7 +37,7 @@ import { useEnLaDireccion, type EnLaDireccion } from '../piezas/usar-en-la-direc
 import { usePreferencia } from '../piezas/usar-preferencia';
 import { EsperanUnaRespuesta, QuedoAMedioHacer } from './al-costado';
 import { DeAUna } from './de-a-una';
-import { aMedioHacer, areasDeLaLinea, hrefDeLaSemana, laFrase, leerFiltros, loQueEspera, marcasDe, paraEmpezar, porPersona, RUTA_DE_LA_SEMANA as RUTA, type Filtros } from './lectura';
+import { aMedioHacer, areasDeLaLinea, hrefDeLaSemana, laFrase, nadaEnLaLinea, leerFiltros, loQueEspera, marcasDe, paraEmpezar, porPersona, RUTA_DE_LA_SEMANA as RUTA, type Filtros } from './lectura';
 import { Linea } from './linea';
 import { ComoLista } from './lista';
 import { ParaEmpezar, type Modo } from './para-empezar';
@@ -112,7 +112,8 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
   const lugar = n < 0 ? null : { antes: enOrden[n - 1] ?? null, despues: enOrden[n + 1] ?? null, dice: `${n + 1} de ${enOrden.length}` };
 
   const completo = Boolean(leidos?.completos && loPendiente?.completo);
-  const frase = leyendo || !loPendiente || conVos.length === 0 ? null : laFrase(cosas, marcas, area, { hoy, completo });
+  const seLeyoTodo = completo && Boolean(seguidas?.completos);
+  const frase = leyendo || !loPendiente || conVos.length === 0 ? null : laFrase(cosas, marcas, area, { hoy, completo, lasProximas: Boolean(seguidas?.completos) });
   return (
     <>
       <header className="be-cabeza">
@@ -169,11 +170,11 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
           ) : (
             <>
               {marcas.length === 0 ? (
-                <p className="be-vacio">{seguidas ? 'Nada en estos días, ni una próxima revisión acordada.' : 'Nada en estos días.'}</p>
+                <p className="be-vacio">{nadaEnLaLinea(seLeyoTodo)}</p>
               ) : filtros.ver === 'lista' ? (
                 <ComoLista marcas={marcas} hoy={hoy} alAbrir={abrir} />
               ) : (
-                <Linea marcas={marcas} areas={area ? [area] : paraElegir} hoy={hoy} alAbrir={abrir} />
+                <Linea marcas={marcas} areas={area ? [area] : paraElegir} hoy={hoy} seLeyoTodo={seLeyoTodo} alAbrir={abrir} />
               )}
               <div className="be-semana-abajo" data-solo={esperan.length + aMedias.length === 0 ? '' : undefined}>
                 <ParaEmpezar
