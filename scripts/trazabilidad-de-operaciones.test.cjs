@@ -276,6 +276,21 @@ FAMILIAS_DE_BE.FCH = 'DL-235';
  * armar un plan), aunque guarda su marca con las mismas reglas.
  */
 FAMILIAS_DE_BE.FAV = 'DL-251';
+/** ACT (DL-265): lo que la persona hizo fuera del plan. El 09 no la tiene, y no es TRN: no es una sesión ni un registro del plan. */
+FAMILIAS_DE_BE.ACT = 'DL-265';
+
+test('DL-265 · la familia ACT son las cinco operaciones de «Hice otra actividad», y cada una cita DL-265', () => {
+  const act = OPERACIONES.filter((o) => o.id.startsWith('API-ACT-'));
+  assert.deepEqual(act.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-ACT-01', 'get', '/me/other-activities'],
+    ['API-ACT-02', 'post', '/me/other-activities'],
+    ['API-ACT-03', 'put', '/me/other-activities/{activityId}'],
+    ['API-ACT-04', 'post', '/me/other-activities/{activityId}/removal'],
+    ['API-ACT-05', 'get', '/advisees/{adviseeId}/other-activities'],
+  ]);
+  for (const o of act) assert.ok(o.fuente.includes('DL-265'), `${o.id} no cita DL-265`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-ACT-')), []);
+});
 /** CHS (DL-261; pedido por Dirección el 2026-12-26): el chequeo semanal de la persona. El 09 no la tiene. */
 FAMILIAS_DE_BE.CHS = 'DL-261';
 
