@@ -12590,10 +12590,18 @@ en el buscador antes de sumarlo, en las recetas para elegir y en «Antes de acti
 - **Reemplaza a CTX-D02 solo en este punto:** el editor de comidas lee las respuestas al abrirse, aunque el contexto esté cerrado, como
   ya hacía el de entrenamiento con las zonas a cuidar. La lectura es la misma API-CTX-01, con su permiso y su registro.
 
-**La base y la API no cambian.** **Queda pendiente:** la app de la persona, la web nueva, las comidas habituales y que la alergia se
-elija de una lista en el formulario. Los grupos los tiene que mirar alguien del área.
+**En la app nueva**, la persona ve el mismo aviso con lo que ella respondió: en la comida de Inicio y de Nutrición, en cada opción del
+plan, en la receta y en la lista de compras. La lectura son sus propios formularios (API-FRI-02 y 03) y vale su última corrección. Si no
+se pudo leer, lo dice; si nada coincide, aclara que BE no mira la etiqueta.
 
-**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
+**Se corrigió un texto:** con una sola de las dos preguntas respondida, el editor decía que no tenía «alergias ni nada que evitar». Ahora
+dice lo que respondió y cuál le falta.
+
+**La base y la API no cambian.** **Queda pendiente:** la web nueva, las comidas habituales y que la alergia se elija de una lista en el
+formulario. Los grupos los tiene que mirar alguien del área.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base), `apps/web/test/lo-que-evita.test.mjs` y, en la
+app, `lo-que-evito.test.ts`.
 
 ## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
 

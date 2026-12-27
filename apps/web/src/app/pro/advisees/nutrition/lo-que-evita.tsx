@@ -62,7 +62,9 @@ export function ParaEvitar({ lectura, avisos, alIr, onReintentar }: { lectura: L
       </Aviso>
     );
   }
-  if (lectura.evita === null || lectura.evita.length === 0) return <p className="nota" data-para-evitar-vacio>{lectura.evita === null ? C.sinResponder : C.nada}</p>;
+  // Si respondió una sola de las dos preguntas, se dice cuál falta.
+  const falta = lectura.evita === null ? '' : lectura.faltan.map((m) => ` ${C.faltaResponder[m]}`).join('');
+  if (lectura.evita === null || lectura.evita.length === 0) return <p className="nota" data-para-evitar-vacio>{lectura.evita === null ? C.sinResponder : `${C.nada(lectura.faltan)}${falta}`}</p>;
   return (
     <section className="para-evitar" aria-label={C.titulo} data-para-evitar-del-plan>
       <Icono nombre="aviso" tamano={20} />
@@ -76,7 +78,7 @@ export function ParaEvitar({ lectura, avisos, alIr, onReintentar }: { lectura: L
           ))}
         </ul>
         <p>
-          {C.enElPlan(resumenDeAvisos(avisos.map((a) => a.avisos)))} <span className="para-evitar__alcance">{C.alcance}</span>
+          {C.enElPlan(resumenDeAvisos(avisos.map((a) => a.avisos)))} <span className="para-evitar__alcance">{C.alcance}{falta}</span>
         </p>
         {avisos.length > 0 ? (
           <details>

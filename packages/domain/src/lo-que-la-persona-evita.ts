@@ -12,7 +12,7 @@
  * Lógica pura, sin React ni base (`lo-que-la-persona-evita.test.ts`, con todo el catálogo verificado).
  */
 import type { GrupoDeAlimento } from './alimentos-del-catalogo';
-import type { FormularioEnElContexto } from './contratos-contexto-de-la-persona';
+import type { FormularioEnElContexto, RespuestaEnElContexto } from './contratos-contexto-de-la-persona';
 import { normalizarTexto } from './linea-de-tiempo';
 
 export type GradoDelAviso = 'TIENE' | 'PUEDE_TENER';
@@ -144,15 +144,29 @@ export function leerLoQueEvita(texto: string, motivo: MotivoParaEvitar): LoQueEv
   return { motivo, familias, enSusPalabras: texto.trim(), palabras, sinGrupo: familias.length === 0 };
 }
 
+/** Un formulario respondido, con lo justo: el del contexto del profesional o el propio de la persona, en su app. */
+export type FormularioParaComparar = Pick<FormularioEnElContexto, 'scope' | 'answeredAt'> & {
+  readonly sections: readonly { readonly answers: readonly Pick<RespuestaEnElContexto, 'fieldCode' | 'answer'>[] }[];
+};
+/** Los de Nutrición, del más nuevo al más viejo, cada uno con sus respuestas por pregunta. */
+const porPregunta = (forms: readonly FormularioParaComparar[]) =>
+  forms
+    .filter((f) => f.scope === 'NUTRICION')
+    .map((f) => ({ cuando: f.answeredAt, por: new Map(f.sections.flatMap((s) => s.answers).map((a) => [a.fieldCode, a.answer])) }))
+    .sort((a, b) => b.cuando.localeCompare(a.cuando));
+
+/** Cuál de las dos preguntas todavía no respondió: una sin responder no es un «no». */
+export function loQueFaltaResponder(forms: readonly FormularioParaComparar[]): readonly MotivoParaEvitar[] {
+  const respuestas = porPregunta(forms);
+  return ([['nut_alergias', 'ALERGIA'], ['nut_intolerancias', 'CONDICION']] as const).flatMap(([codigo, motivo]) => (respuestas.some((f) => f.por.has(codigo)) ? [] : [motivo]));
+}
+
 /**
  * Lo que declaró, con la respuesta más nueva de cada una de las dos preguntas: pueden venir en pedidos distintos (DL-260). El
  * «¿Cuál?» sale siempre del mismo formulario que su «Sí». `null`: todavía no respondió ninguna.
  */
-export function loQueEvitaSegunElFormulario(forms: readonly FormularioEnElContexto[]): readonly LoQueEvita[] | null {
-  const respuestas = forms
-    .filter((f) => f.scope === 'NUTRICION')
-    .map((f) => ({ cuando: f.answeredAt, por: new Map(f.sections.flatMap((s) => s.answers).map((a) => [a.fieldCode, a.answer])) }))
-    .sort((a, b) => b.cuando.localeCompare(a.cuando));
+export function loQueEvitaSegunElFormulario(forms: readonly FormularioParaComparar[]): readonly LoQueEvita[] | null {
+  const respuestas = porPregunta(forms);
   const conAlergias = respuestas.find((f) => f.por.has('nut_alergias'))?.por;
   const conIntolerancias = respuestas.find((f) => f.por.has('nut_intolerancias'))?.por;
   if (!conAlergias && !conIntolerancias) return null;
@@ -231,7 +245,10 @@ export const COPY_LO_QUE_EVITA = {
     return [tienen > 0 ? n(tienen, 'lo tiene', 'lo tienen') : '', pueden > 0 ? (tienen > 0 ? `${pueden} más ${pueden === 1 ? 'puede' : 'pueden'} tenerlo` : n(pueden, 'puede tenerlo', 'pueden tenerlo')) : ''].filter(Boolean).join('; ') + '.';
   },
   sinResponder: 'Todavía no respondió por alergias ni intolerancias.',
-  nada: 'Respondió que no tiene alergias ni nada que evitar por una condición.',
+  /** Con una sola de las dos respondida, no afirma la otra. */
+  nada: (faltan: readonly MotivoParaEvitar[]) =>
+    faltan.includes('CONDICION') ? 'Respondió que no tiene alergias.' : faltan.includes('ALERGIA') ? 'Respondió que no evita nada por una intolerancia o una condición.' : 'Respondió que no tiene alergias ni nada que evitar por una condición.',
+  faltaResponder: { ALERGIA: 'Por alergias todavía no respondió.', CONDICION: 'Por intolerancias o condiciones todavía no respondió.' } as Readonly<Record<MotivoParaEvitar, string>>,
   verCuales: (n: number) => (n === 1 ? 'Ver cuál' : `Ver cuáles (${n})`),
   irA: (nombre: string) => `Ir a ${nombre}`,
   reintentar: 'Volver a leer',

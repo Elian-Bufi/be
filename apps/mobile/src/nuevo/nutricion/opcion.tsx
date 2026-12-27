@@ -33,6 +33,7 @@ import { useEsCompu } from '../usar-compu';
 import { ElegirPorcion } from './elegir-porcion';
 import { EstadoDeNutricion, estadoDeNutricion } from './estado';
 import { CadaIngrediente, useCadaIngrediente } from './ingredientes';
+import { useLoQueEvito } from './para-evitar';
 import { consumoDeLaPorcion, porcionDelRegistro, seCuentaEnPorciones, textoDeLaPorcion, UNA_PORCION } from './porcion';
 import { LaReceta } from './receta';
 
@@ -146,6 +147,7 @@ function LaOpcion({
   const sinConfirmar = registro?.consumption?.status === 'UNCONFIRMED';
   const deAntes = registro && !sinConfirmar ? porcionDelRegistro(registro.consumption, opcion.items) : null;
   const compu = useEsCompu();
+  const evito = useLoQueEvito(token, sesionPerdida);
   const [porcion, setPorcion] = useState(deAntes ?? UNA_PORCION);
   // Lo que se informó por ingrediente y no es una porción redonda se corrige por ingrediente.
   const [forma, setForma] = useState<'porcion' | 'ingredientes'>(registro?.consumption?.status === 'REPORTED' && deAntes === null ? 'ingredientes' : 'porcion');
@@ -160,7 +162,7 @@ function LaOpcion({
     volver();
   }
 
-  const receta = <LaReceta descripcion={opcion.recipe?.description} items={opcion.items} pasos={opcion.recipe?.steps ?? null} aporte={opcion.planned} porcion={contable && forma === 'porcion' && !ocupadaPorOtra ? porcion : UNA_PORCION} />;
+  const receta = <LaReceta descripcion={opcion.recipe?.description} items={opcion.items} pasos={opcion.recipe?.steps ?? null} aporte={opcion.planned} porcion={contable && forma === 'porcion' && !ocupadaPorOtra ? porcion : UNA_PORCION} evito={evito} />;
   const cabeza = (
     <>
       <View style={compu ? null : estilos.cabeza}>

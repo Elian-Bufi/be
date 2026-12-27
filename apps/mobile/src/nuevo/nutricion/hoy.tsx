@@ -44,6 +44,8 @@ import { CadaIngrediente, useCadaIngrediente } from './ingredientes';
 import { recordarCuando } from './distinta';
 import { PlatosDeLaComida } from './platos';
 import { consumoDeLaPorcion, nutrientesDeLaPorcion, porcionDelRegistro, porcionParaLeer, seCuentaEnPorciones, textoDeLaPorcion, UNA_PORCION } from './porcion';
+import { avisosDe } from './lo-que-evito';
+import { MarcaParaEvitar, useLoQueEvito } from './para-evitar';
 import { LaReceta } from './receta';
 import { TiraDeComidas, type ComidaDeLaTira } from './tira';
 import { Guia, sector } from '../guia/guia';
@@ -361,6 +363,7 @@ function ComidaDelDia({
   const indice = indiceValido(indiceDeLaOpcion(opciones, recordada), opciones.length);
   const opcion = registro ? registro.option : (opciones[indice] ?? null);
   const items = opcion?.items ?? [];
+  const evito = useLoQueEvito(token, sesionPerdida);
   const contable = seCuentaEnPorciones(items);
 
   const [, volverADibujar] = useReducer((n: number) => n + 1, 0);
@@ -497,6 +500,7 @@ function ComidaDelDia({
           </Texto>
         ) : null}
       </View>
+      {registro ? null : <MarcaParaEvitar avisos={avisosDe(items.map((i) => i.name), evito)} />}
       {registro && !sinConfirmar && registro.kind === 'PLAN_OPTION' ? (
         <Texto clase="nota" color="tenue">
           {dicha !== null ? TEXTOS_DE_HOY.comiste(dicha) : registro.consumption?.status === 'REPORTED' ? TEXTOS_DE_HOY.porIngrediente : ''}
@@ -579,7 +583,7 @@ function ComidaDelDia({
               <ElegirPorcion porcion={porcion} alCambiar={elegirPorcion} />
             </View>
           ) : null}
-          <LaReceta descripcion={opcion.recipe?.description} items={items} pasos={opcion.recipe?.steps ?? null} aporte={opcion.planned} porcion={contable ? (dicha ?? porcion) : UNA_PORCION} />
+          <LaReceta descripcion={opcion.recipe?.description} items={items} pasos={opcion.recipe?.steps ?? null} aporte={opcion.planned} porcion={contable ? (dicha ?? porcion) : UNA_PORCION} evito={evito} />
           {elegirCuanto && items.length > 0 ? <Boton texto="Cargar cada ingrediente" alTocar={() => setHoja('ingredientes')} /> : null}
         </Hoja>
       ) : null}

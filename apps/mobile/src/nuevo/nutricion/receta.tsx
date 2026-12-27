@@ -12,6 +12,8 @@ import { Aporte } from '../macros';
 import { Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { avisosDe, enPocasPalabras, type LoQueEvito } from './lo-que-evito';
+import { MarcaParaEvitar, ParaEvitarEnLaReceta } from './para-evitar';
 import { cantidadEnLaPorcion, nutrientesDeLaPorcion, textoDeLaPorcion, UNA_PORCION } from './porcion';
 
 export interface IngredienteDeLaReceta {
@@ -35,6 +37,7 @@ export function LaReceta({
   pasos,
   aporte,
   porcion = UNA_PORCION,
+  evito,
 }: {
   readonly descripcion?: string | null;
   readonly items: readonly IngredienteDeLaReceta[];
@@ -42,6 +45,7 @@ export function LaReceta({
   /** Lo que aporta una porción del plan, o `null` si no se sabe. */
   readonly aporte: Nutrientes | null;
   readonly porcion?: number;
+  readonly evito: LoQueEvito;
 }) {
   const deLaPorcion = aporte ? nutrientesDeLaPorcion(aporte, porcion) : null;
   const fibra = deLaPorcion ? nutrienteParaMostrar(deLaPorcion.fiberG, 'fiberG') : null;
@@ -68,14 +72,16 @@ export function LaReceta({
           ) : null}
         </View>
       ) : null}
+      <ParaEvitarEnLaReceta ingredientes={items.map((i) => i.name)} evito={evito} />
       {items.length > 0 ? (
         <Seccion titulo={`Ingredientes para ${textoDeLaPorcion(porcion)}`}>
           <View>
             {items.map((i) => {
               const detalle = [estadoDe(i), i.note].filter(Boolean).join(' · ');
               const cuanto = cantidadEscrita(i, porcion);
+              const avisos = avisosDe([i.name], evito);
               return (
-                <View key={i.itemId} style={estilos.ingrediente} accessible accessibilityLabel={[i.name, detalle, cuanto].filter(Boolean).join(', ')}>
+                <View key={i.itemId} style={estilos.ingrediente} accessible accessibilityLabel={[i.name, enPocasPalabras(avisos), detalle, cuanto].filter(Boolean).join(', ')}>
                   <View style={estilos.crece}>
                     <Texto clase="lectura">{i.name}</Texto>
                     {detalle ? (
@@ -83,6 +89,7 @@ export function LaReceta({
                         {detalle}
                       </Texto>
                     ) : null}
+                    <MarcaParaEvitar avisos={avisos} />
                   </View>
                   <Texto clase="dato" color={i.quantity ? 'tinta' : 'tenue'} style={estilos.cuanto}>
                     {cuanto}

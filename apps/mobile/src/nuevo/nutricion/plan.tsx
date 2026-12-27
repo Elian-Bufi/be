@@ -35,6 +35,8 @@ import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
 import { SinPlan } from './estado';
 import { ListaDeCompras } from './lista-de-compras';
+import { avisosDe, enPocasPalabras, type LoQueEvito } from './lo-que-evito';
+import { MarcaParaEvitar, useLoQueEvito } from './para-evitar';
 import { LaReceta } from './receta';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -100,6 +102,7 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida, ir }: { reado
   const [visible, setVisible] = useState(false);
   const comidas = [...(visto?.meals ?? [])].sort((a, b) => a.order - b.order);
   const compu = useEsCompu();
+  const evito = useLoQueEvito(token, sesionPerdida);
   const loDelPlan = (
     <>
       <Texto clase="nota" color="tenue">
@@ -131,6 +134,7 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida, ir }: { reado
                 key={o.optionId}
                 token={token}
                 opcion={o}
+                evito={evito}
                 sesionPerdida={sesionPerdida}
                 alTocar={() => {
                   const deHoy = ing01?.meals.find((m) => m.mealId === c.mealId)?.options.find((x) => x.optionId === o.optionId);
@@ -156,7 +160,7 @@ function ElPlan({ token, plan, zona, diaDeHoy, hoy, sesionPerdida, ir }: { reado
                 <ImagenRedonda token={token} mediaId={abierta.opcion.imagen} sesionPerdida={sesionPerdida} diametro={168} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} />
               </View>
             ) : null}
-            <LaReceta descripcion={abierta.descripcion} items={abierta.opcion.items} pasos={abierta.opcion.pasos} aporte={abierta.opcion.macros} />
+            <LaReceta descripcion={abierta.descripcion} items={abierta.opcion.items} pasos={abierta.opcion.pasos} aporte={abierta.opcion.macros} evito={evito} />
           </>
         ) : null}
       </Hoja>
@@ -210,11 +214,12 @@ function LoIndicado({ objetivo }: { readonly objetivo: Objetivo }) {
   );
 }
 
-function Opcion({ token, opcion, sesionPerdida, alTocar }: { readonly token: string; readonly opcion: OpcionDelPlan<Nutrientes>; readonly sesionPerdida: AlPerderLaSesion; readonly alTocar: () => void }) {
+function Opcion({ token, opcion, evito, sesionPerdida, alTocar }: { readonly token: string; readonly opcion: OpcionDelPlan<Nutrientes>; readonly evito: LoQueEvito; readonly sesionPerdida: AlPerderLaSesion; readonly alTocar: () => void }) {
+  const avisos = avisosDe(opcion.items.map((i) => i.name), evito);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[opcion.label, opcion.macros ? aporteParaLeer(opcion.macros) : null, 'Ver la receta'].filter(Boolean).join('. ')}
+      accessibilityLabel={[opcion.label, enPocasPalabras(avisos), opcion.macros ? aporteParaLeer(opcion.macros) : null, 'Ver la receta'].filter(Boolean).join('. ')}
       {...estadoParaElLector({}, 'button')}
       onPress={alTocar}
       style={({ pressed }) => [estilos.opcion, pressed && estilos.apretada]}
@@ -223,6 +228,7 @@ function Opcion({ token, opcion, sesionPerdida, alTocar }: { readonly token: str
       <View style={estilos.crece}>
         <Texto clase="nombre">{opcion.label}</Texto>
         {opcion.macros ? <Aporte nutrientes={opcion.macros} /> : null}
+        <MarcaParaEvitar avisos={avisos} />
       </View>
       <Icono nombre="derecha" tamano={18} color="tenue" />
     </Pressable>

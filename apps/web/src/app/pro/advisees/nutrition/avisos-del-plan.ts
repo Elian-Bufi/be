@@ -2,11 +2,11 @@
  * DL-259 · Los alimentos del plan que chocan con lo que la persona tiene que evitar, cada uno con su lugar en el editor.
  * La comparación es del dominio (`lo-que-la-persona-evita.ts`); acá, solo recorrer el plan.
  */
-import { avisosDelAlimento, type AvisoDelAlimento, type GrupoDeAlimento, type LoQueEvita } from '@be/domain';
+import { avisosDelAlimento, type AvisoDelAlimento, type GrupoDeAlimento, type LoQueEvita, type MotivoParaEvitar } from '@be/domain';
 import type { Estructura } from './comida-del-editor';
 
 /** `null`: todavía no respondió esas preguntas. */
-export type LecturaDeLoQueEvita = { readonly estado: 'leyendo' } | { readonly estado: 'falla' } | { readonly estado: 'lista'; readonly evita: readonly LoQueEvita[] | null };
+export type LecturaDeLoQueEvita = { readonly estado: 'leyendo' } | { readonly estado: 'falla' } | { readonly estado: 'lista'; readonly evita: readonly LoQueEvita[] | null; readonly faltan: readonly MotivoParaEvitar[] };
 
 /** Un alimento, una sola vez, con cada lugar del plan donde está (`path`, como los problemas del plan). */
 export interface AvisoDelPlan {
