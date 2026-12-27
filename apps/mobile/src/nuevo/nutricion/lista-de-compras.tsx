@@ -53,6 +53,8 @@ import {
   type CosaDeLaLista,
   type RegistroParaComprar,
 } from './compras';
+import { avisosDe, enPocasPalabras, TEXTOS_DE_LO_QUE_EVITO, type LoQueEvito } from './lo-que-evito';
+import { MarcaParaEvitar, useLoQueEvito } from './para-evitar';
 import { SinPlan } from './estado';
 
 /** Las que entran en un renglón del teléfono más angosto. */
@@ -112,6 +114,7 @@ export function ListaDeCompras({ token, identidadId, sesionPerdida, ir }: { read
 
 function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { readonly token: string; readonly identidadId: string; readonly plan: PlanVigente; readonly registros: readonly RegistroParaComprar[]; readonly sesionPerdida: AlPerderLaSesion }) {
   const compu = useEsCompu();
+  const evito = useLoQueEvito(token, sesionPerdida);
   const columnas = useColumnas();
   const [compra, setCompra] = useState<Compra | null>(null);
   const [cambiando, setCambiando] = useState(false);
@@ -214,7 +217,7 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
       >
         <View>
           {l.cosas.map((c) => (
-            <Cosa key={c.clave} cosa={c} tengo={compra.tengo.includes(c.clave)} alTildar={() => poner(tildar(compra, c.clave))} />
+            <Cosa key={c.clave} cosa={c} evito={evito} tengo={compra.tengo.includes(c.clave)} alTildar={() => poner(tildar(compra, c.clave))} />
           ))}
         </View>
       </Seccion>
@@ -226,6 +229,10 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
       {lista.lugares.length === 0 ? (
         <Texto clase="lectura" color="tenue">
           {T.nadaElegido}
+        </Texto>
+      ) : evito.tipo === 'falla' || (evito.tipo === 'lista' && evito.evita.length > 0) ? (
+        <Texto clase="nota" color="tenue">
+          {evito.tipo === 'falla' ? TEXTOS_DE_LO_QUE_EVITO.noSeLeyo : TEXTOS_DE_LO_QUE_EVITO.alComprar}
         </Texto>
       ) : null}
       {lista.enCasa.length > 0 ? (
@@ -240,7 +247,7 @@ function LaLista({ token, identidadId, plan, registros, sesionPerdida }: { reado
           {compra.mias.map((m) => (
             <View key={m} style={estilos.mia}>
               <View style={estilos.crece}>
-                <Cosa cosa={{ clave: claveMia(m), nombre: m, cuanto: { numero: '', unidad: '' }, yaCocido: false, para: '' }} tengo={compra.tengo.includes(claveMia(m))} alTildar={() => poner(tildar(compra, claveMia(m)))} />
+                <Cosa cosa={{ clave: claveMia(m), nombre: m, cuanto: { numero: '', unidad: '' }, yaCocido: false, para: '', enElPlan: [] }} evito={evito} tengo={compra.tengo.includes(claveMia(m))} alTildar={() => poner(tildar(compra, claveMia(m)))} />
               </View>
               <BotonRedondo icono="cerrar" borde={false} etiqueta={`Quitar ${m} de la lista`} alTocar={() => poner(quitarMia(compra, m))} />
             </View>
@@ -334,13 +341,14 @@ function useFotosDelPlan(token: string, plan: PlanVigente, sesionPerdida: AlPerd
 }
 
 /** Un renglón de la lista: se tilda tocándolo entero. Lo tildado queda a la vista, tachado. */
-function Cosa({ cosa, tengo, alTildar }: { readonly cosa: CosaDeLaLista; readonly tengo: boolean; readonly alTildar: () => void }) {
+function Cosa({ cosa, evito, tengo, alTildar }: { readonly cosa: CosaDeLaLista; readonly evito: LoQueEvito; readonly tengo: boolean; readonly alTildar: () => void }) {
   const cuanto = cuantoEnTexto(cosa);
+  const avisos = avisosDe(cosa.enElPlan.length > 0 ? cosa.enElPlan : [cosa.nombre], evito);
   const detalle = [cosa.yaCocido ? T.yaCocido : null, cosa.para].filter(Boolean).join(' · ');
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={[cosa.nombre, cuanto, cosa.yaCocido ? T.yaCocido : null, cosa.para ? `para ${cosa.para}` : null].filter(Boolean).join('. ')}
+      accessibilityLabel={[cosa.nombre, enPocasPalabras(avisos), cuanto, cosa.yaCocido ? T.yaCocido : null, cosa.para ? `para ${cosa.para}` : null].filter(Boolean).join('. ')}
       {...estadoParaElLector({ checked: tengo })}
       onPress={alTildar}
       style={({ pressed }) => [estilos.cosa, pressed && estilos.apretada]}
@@ -355,6 +363,7 @@ function Cosa({ cosa, tengo, alTildar }: { readonly cosa: CosaDeLaLista; readonl
             {detalle}
           </Texto>
         ) : null}
+        <MarcaParaEvitar avisos={avisos} />
       </View>
       {cuanto ? (
         <View style={estilos.cuanto}>

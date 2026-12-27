@@ -150,6 +150,8 @@ export interface CosaDeLaLista {
   readonly yaCocido: boolean;
   /** En qué comidas va: «Guiso de lentejas × 5». */
   readonly para: string;
+  /** Cómo se llaman en el plan los ingredientes que junta: «Queso muzzarella de leche entera». Vacío en lo que sumó ella. */
+  readonly enElPlan: readonly string[];
 }
 
 export interface ListaDeCompras {
@@ -199,6 +201,7 @@ interface Suma {
   sinCantidad: boolean;
   yaCocido: boolean;
   readonly para: Map<string, number>;
+  readonly enElPlan: Set<string>;
 }
 
 /** Para arriba, con un resto que se perdona: 6,1 huevos no son siete. */
@@ -246,7 +249,7 @@ export function listaDeCompras(plan: PlanParaComprar, c: Compra): ListaDeCompras
       const cocido = i.preparationState === 'COOKED';
       const aCrudo = factor !== undefined && (!siDiceCocido || cocido) ? factor : 1;
       const clave = `${lugar}:${nombre}`;
-      const s = sumas.get(clave) ?? { nombre, lugar, gramos: 0, unidades: 0, enMl: false, sinCantidad: false, yaCocido: false, para: new Map<string, number>() };
+      const s = sumas.get(clave) ?? { nombre, lugar, gramos: 0, unidades: 0, enMl: false, sinCantidad: false, yaCocido: false, para: new Map<string, number>(), enElPlan: new Set<string>() };
       if (i.quantity === null) s.sinCantidad = true;
       else if (i.quantity.unit === 'unit') s.unidades += i.quantity.value * veces;
       else {
@@ -254,6 +257,7 @@ export function listaDeCompras(plan: PlanParaComprar, c: Compra): ListaDeCompras
         if (i.quantity.unit === 'ml') s.enMl = true;
       }
       if (cocido && factor === undefined) s.yaCocido = true;
+      s.enElPlan.add(i.name);
       s.para.set(o.label, (s.para.get(o.label) ?? 0) + veces);
       sumas.set(clave, s);
     }
@@ -266,7 +270,7 @@ export function listaDeCompras(plan: PlanParaComprar, c: Compra): ListaDeCompras
   const alfabeto = (a: string, b: string) => a.localeCompare(b, 'es');
   const cosas = [...sumas].map(([clave, s]) => ({
     lugar: s.lugar,
-    cosa: { clave, nombre: s.nombre, cuanto: cuantoDe(s), yaCocido: s.yaCocido, para: [...s.para].map(([plato, n]) => (n > 1 ? `${plato} × ${n}` : plato)).join(', ') },
+    cosa: { clave, nombre: s.nombre, cuanto: cuantoDe(s), yaCocido: s.yaCocido, para: [...s.para].map(([plato, n]) => (n > 1 ? `${plato} × ${n}` : plato)).join(', '), enElPlan: [...s.enElPlan] },
   }));
   return {
     lugares: ORDEN.map((lugar) => ({ lugar, nombre: NOMBRE_DEL_LUGAR[lugar], cosas: cosas.filter((x) => x.lugar === lugar).map((x) => x.cosa).sort((a, b) => alfabeto(a.nombre, b.nombre)) })).filter((x) => x.cosas.length > 0),

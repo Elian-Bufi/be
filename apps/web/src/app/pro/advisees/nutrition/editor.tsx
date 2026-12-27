@@ -68,6 +68,7 @@ import {
   type EstimacionDeLasOpcionesResponse,
   RECORRIDO_DEL_EDITOR_DE_NUTRICION,
   loQueEvitaSegunElFormulario,
+  loQueFaltaResponder,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
@@ -305,7 +306,7 @@ export function EditorDeBorrador({
   useEffect(() => {
     let vivo = true;
     void api.respuestasDelContexto(token, asesoradoId).then((r) => {
-      if (vivo) setEvita(r.ok ? { estado: 'lista', evita: loQueEvitaSegunElFormulario(r.datos.data.forms) } : { estado: 'falla' });
+      if (vivo) setEvita(r.ok ? { estado: 'lista', evita: loQueEvitaSegunElFormulario(r.datos.data.forms), faltan: loQueFaltaResponder(r.datos.data.forms) } : { estado: 'falla' });
     });
     return () => {
       vivo = false;

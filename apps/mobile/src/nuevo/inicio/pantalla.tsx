@@ -50,6 +50,8 @@ import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { recordarCuando } from '../nutricion/distinta';
 import { EstadoDeNutricion, estadoDeNutricion, type HoyConOpciones as Hoy } from '../nutricion/estado';
+import { avisosDe, type LoQueEvito } from '../nutricion/lo-que-evito';
+import { MarcaParaEvitar, useLoQueEvito } from '../nutricion/para-evitar';
 import { usePedidoVigente } from '../pedido-en-la-cabecera';
 import { Seccion } from '../tarjeta';
 import { COLOR, ESPACIO, estilosPorTema, MARGEN, RADIO, TOQUE } from '../tema';
@@ -136,6 +138,7 @@ const cajasDeLasFlechas = (ancho: number, alto: number): Caja[] => [MARGEN, anch
 
 export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (motivo: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
+  const evito = useLoQueEvito(token, sesionPerdida);
   const hoy = useDiaDeLaApi();
   useAyudaDeLaPantalla(AYUDA);
 
@@ -428,6 +431,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
         <ComidaSinRegistrar
           parada={aLaVista}
           opcion={opcionDe(aLaVista)}
+          evito={evito}
           indice={indiceDeLaVista(aLaVista)}
           paraDespues={esParaDespues(aLaVista, ahora)}
           cuando={textoDeCuando(cuando, hoy, ahora, diaDeLaSemana)}
@@ -658,6 +662,7 @@ function Semana({ dias, elegido, alElegir }: { dias: readonly DiaDeLaSemana[]; e
 function ComidaSinRegistrar({
   parada,
   opcion,
+  evito,
   indice,
   paraDespues,
   cuando,
@@ -671,6 +676,7 @@ function ComidaSinRegistrar({
 }: {
   parada: ParadaDeComida;
   opcion: OpcionDelPlan | null;
+  evito: LoQueEvito;
   indice: number;
   /** Todavía no llegó su hora: el botón principal deja de ser «Comí esto». */
   paraDespues: boolean;
@@ -702,6 +708,7 @@ function ComidaSinRegistrar({
             {opcion.label}
           </Texto>
           <Aporte nutrientes={opcion.planned} />
+          <MarcaParaEvitar avisos={avisosDe(opcion.items.map((i) => i.name), evito)} />
         </View>
         <BotonRedondo icono="ver" etiqueta={`${TC.verElDetalle}: ${opcion.label}`} alTocar={() => verElDetalle(opcion)} deshabilitado={ocupado} />
       </View>

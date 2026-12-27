@@ -6,7 +6,7 @@ import test from 'node:test';
 import type { GrupoDeAlimento } from './alimentos-del-catalogo';
 import type { FormularioEnElContexto } from './contratos-contexto-de-la-persona';
 import type { ValorDeRespuestaV2 } from './contratos-formularios-v2';
-import { avisosDelAlimento, COPY_LO_QUE_EVITA, leerLoQueEvita, loQueEvitaSegunElFormulario, resumenDeAvisos } from './lo-que-la-persona-evita';
+import { avisosDelAlimento, COPY_LO_QUE_EVITA, leerLoQueEvita, loQueEvitaSegunElFormulario, loQueFaltaResponder, resumenDeAvisos } from './lo-que-la-persona-evita';
 
 const CATALOGO = ['alimentos', 'alimentos-del-recetario'].flatMap((n) =>
   (JSON.parse(readFileSync(join(__dirname, `../../../prisma/datos/catalogo-base/${n}.json`), 'utf8')) as { alimentos: { nombre: string; grupo: string }[] }).alimentos,
@@ -75,6 +75,12 @@ test('el formulario: la respuesta más nueva; sin responder no es lo mismo que n
     formulario({ nut_alergias: si, nut_alergias_cuales: mani, nut_intolerancias: ninguna }, '2026-12-01T00:00:00.000Z'),
   ])!;
   assert.deepEqual(enDos.map((e) => [e.motivo, e.familias]), [['ALERGIA', ['MANI']], ['CONDICION', ['GLUTEN']]]);
+  // Con una sola respondida, la otra no se da por contestada.
+  const no: ValorDeRespuestaV2 = { type: 'BOOLEAN', yes: false };
+  const faltan = (...f: Parameters<typeof formulario>[0][]) => loQueFaltaResponder(f.map((x) => formulario(x)));
+  assert.deepEqual([faltan(), faltan({ nut_alergias: no }), faltan({ nut_intolerancias: ninguna }), faltan({ nut_alergias: no }, { nut_intolerancias: ninguna })], [['ALERGIA', 'CONDICION'], ['CONDICION'], ['ALERGIA'], []]);
+  assert.equal(COPY_LO_QUE_EVITA.nada(['CONDICION']), 'Respondió que no tiene alergias.');
+  assert.doesNotMatch(COPY_LO_QUE_EVITA.nada(['ALERGIA']), /alergia/);
   // Dijo que sí y no dijo a qué: no se pierde.
   assert.deepEqual(loQueEvitaSegunElFormulario([formulario({ nut_alergias: si })])!.map((e) => [e.sinGrupo, e.enSusPalabras]), [[true, null]]);
 });
