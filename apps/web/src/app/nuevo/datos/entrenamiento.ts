@@ -20,6 +20,7 @@ import {
   type NotaDeLaSesion,
   type PlanConObjetivos,
   type ResumenDeVersionDePlanDeEntrenamiento,
+  type TiemposDeSesion,
 } from '@be/domain';
 import { useCallback, useMemo } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
@@ -47,10 +48,12 @@ export interface LoQueAcompana {
 const sesiones = estanteDeLaApi<LasSesiones>(1);
 const indicado = estanteDeLaApi<LoIndicado>(1);
 const acompana = estanteDeLaApi<LoQueAcompana>(1);
+const tiempos = estanteDeLaApi<TiemposDeSesion>(8);
 alSalirDeLaSesion(() => {
   sesiones.olvidar();
   indicado.olvidar();
   acompana.olvidar();
+  tiempos.olvidar();
 });
 
 /** Un año justo de semanas enteras: 52. */
@@ -107,6 +110,16 @@ export function useLoQueAcompana({ token, id, sesionPerdida }: DeQuien, desde: s
     return falla ? ({ tipo: 'falla', motivo: porQueNo(falla) } as const) : ({ tipo: 'lista', valor } as const);
   }, [token, id, sesionPerdida, desde, hasta]);
   return useDelEstante<LoQueAcompana, PorQueNo>(acompana, haceFalta ? `${id}|${desde}|${hasta}` : null, leer, 'de-nuevo');
+}
+
+/** Los tiempos de una sesión, del reloj de la app. */
+export function useLosTiempos({ token, id, sesionPerdida }: DeQuien, executionId: string | null) {
+  const leer = useCallback(async () => {
+    const r = await api.tiemposDeLaEjecucion(token, executionId!);
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, executionId, sesionPerdida]);
+  return useDelEstante<TiemposDeSesion, PorQueNo>(tiempos, executionId === null ? null : `${id}|${executionId}`, leer);
 }
 
 /** Los planes que rigieron esas sesiones, cada uno una vez, siempre en el mismo orden. */

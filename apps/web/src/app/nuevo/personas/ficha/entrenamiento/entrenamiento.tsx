@@ -13,7 +13,9 @@ import { EnLaAnterior } from '../en-la-anterior';
 import { pestanaDe, vistaDe } from '../rutas';
 import { useFicha } from '../usar-ficha';
 import { ComoViene } from './como-viene';
-import { EL_DIA, EL_EJERCICIO } from './direccion';
+import { EL_DIA, EL_EJERCICIO, unDia as unDiaQueExiste } from './direccion';
+import { ElDiaAbierto } from './el-dia';
+import { Registros } from './registros';
 import { useLoHecho } from './usar-lo-hecho';
 
 export function Entrenamiento() {
@@ -23,17 +25,23 @@ export function Entrenamiento() {
   const unEjercicio = useEnLaDireccion(EL_EJERCICIO, parametros);
   const { filtros } = unDia;
   const deLoHecho = vista === 'como-viene' || vista === 'registros';
-  const { lectura, releer } = useLoHecho(filtros.desde, deLoHecho || unDia.abierto !== null || unEjercicio.abierto !== null);
+  const dia = unDiaQueExiste(unDia.abierto);
+  // Un día de hace más de un año, abierto por un enlace, también se lee.
+  const desde = [filtros.desde, dia].filter((d) => d !== null).sort()[0] ?? null;
+  const { lectura, releer } = useLoHecho(desde, deLoHecho || dia !== null || unEjercicio.abierto !== null);
   useAlVolver(() => releer(true));
 
-  if (!deLoHecho) return <EnLaAnterior area="entrenamiento" />;
+  if (!deLoHecho && dia === null) return <EnLaAnterior area="entrenamiento" />;
   if (lectura.tipo === 'falla') return <NoSeLeyo motivo={lectura.motivo} reintentar={releer} />;
   if (lectura.tipo !== 'lista') return <LoQueViene />;
   const lo = lectura.valor;
   return (
     <>
       {lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={() => releer(true)} /> : null}
-      <ComoViene lo={lo} dia={filtros.cuerpo} alMirarUnDia={(cuerpo) => unDia.filtrar((f) => ({ ...f, cuerpo }))} alAbrirElDia={unDia.abrir} alAbrirElEjercicio={unEjercicio.abrir} />
+      {vista === 'como-viene' ? <ComoViene lo={lo} dia={filtros.cuerpo} alMirarUnDia={(cuerpo) => unDia.filtrar((f) => ({ ...f, cuerpo }))} alAbrirElDia={unDia.abrir} alAbrirElEjercicio={unEjercicio.abrir} /> : null}
+      {vista === 'registros' ? <Registros lo={lo} filtros={filtros} alFiltrar={(nuevos) => unDia.filtrar((f) => ({ ...f, desde: nuevos.desde, hasta: nuevos.hasta, version: nuevos.version, con: nuevos.con, que: nuevos.que }))} alAbrirElDia={unDia.abrir} /> : null}
+      {deLoHecho ? null : <EnLaAnterior area="entrenamiento" />}
+      {dia ? <ElDiaAbierto lo={lo} dia={dia} alIr={unDia.abrir} alAbrirElEjercicio={unEjercicio.abrir} alCerrar={unDia.cerrar} /> : null}
     </>
   );
 }

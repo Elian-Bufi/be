@@ -271,7 +271,7 @@ export function comoLoIndicado(e: { readonly clave: string; readonly exerciseId:
     exerciseId: e.exerciseId,
     nombre: e.nombre,
     disponible: true,
-    series: series.map((s) => ({ aproximacion: false, repeticiones: s.repeticiones === null ? null : { min: s.repeticiones, max: s.repeticiones }, rir: s.rir, descanso: null, carga: s.carga ? conSuUnidad(s.carga.value, s.carga.unit) : null })),
+    series: series.map((s) => ({ aproximacion: false, repeticiones: s.repeticiones === null ? null : { min: s.repeticiones, max: s.repeticiones }, tiempo: s.repeticiones === null ? s.segundos : null, rir: s.rir, descanso: null, carga: s.carga ? conSuUnidad(s.carga.value, s.carga.unit) : null })),
     efectivas: series.length,
     porArmar: 0,
     porcentajeDelMaximo: null,

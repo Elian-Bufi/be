@@ -53,7 +53,7 @@ const registro = (ejercicios, mas = {}) => ({
 
 let n = 1000;
 /** Una sesión de ese día. `ejercicios`: `[[SENTADILLA, [serie(…)]], …]`; con `null`, estaba indicado y no registró nada. */
-export function sesion(date, ejercicios, { nombre = 'Día 1', planId = PLAN, noPudo = null, correccion = null, hora = 15 } = {}) {
+export function sesion(date, ejercicios, { nombre = 'Día 1', planId = PLAN, noPudo = null, correccion = null, hora = 15, repeticiones = [{ value: 8 }, { value: 8 }, { value: 8 }] } = {}) {
   n += 1;
   return D.EjecucionDeEntrenamientoSchema.parse({
     executionId: id(n),
@@ -69,7 +69,7 @@ export function sesion(date, ejercicios, { nombre = 'Día 1', planId = PLAN, noP
       label: nombre,
       order: 1,
       instructions: null,
-      prescriptions: ejercicios.map(([exerciseId], i) => ({ prescriptionId: `p${i + 1}`, order: i + 1, exerciseId, exerciseVersionId: version(exerciseId), exerciseName: NOMBRE[exerciseId], sets: [1, 2, 3].map((setIndex) => ({ setIndex, repetitions: { value: 8 }, note: null })), intensity: null, suggestedLoad: null, professionalParameters: [], note: null })),
+      prescriptions: ejercicios.map(([exerciseId], i) => ({ prescriptionId: `p${i + 1}`, order: i + 1, exerciseId, exerciseVersionId: version(exerciseId), exerciseName: NOMBRE[exerciseId], sets: repeticiones.map((repetitions, k) => ({ setIndex: k + 1, repetitions, note: null })), intensity: null, suggestedLoad: null, professionalParameters: [], note: null })),
       blockId: 'f1',
       blockLabel: 'Fase 1',
       microcycleId: null,
