@@ -15,12 +15,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
-import { aplicarTema, leerTema, NOMBRE_DEL_TEMA, sePuedeGuardar, TEMA_PREDETERMINADO, TEMAS, type Tema } from '../../../lib/apariencia';
 import { CERRANDO_SESION, useCerrarSesion } from '../../../lib/cerrar-sesion';
 import { COPY } from '../../../lib/copy';
 import { useNombrePropio } from '../../../lib/nombre-propio';
 import { useRoles } from '../../../lib/roles';
 import { useSesion } from '../../../lib/sesion';
+import { Apariencia } from '../cuenta/apariencia';
+import { anotarLaPantalla } from '../cuenta/donde-estabas';
+import { RUTA_DE_LA_CUENTA } from '../cuenta/lectura';
 
 export function TuCuenta() {
   const id = useId();
@@ -35,6 +37,7 @@ export function TuCuenta() {
 
   useEffect(() => {
     setAbierto(false);
+    anotarLaPantalla(ruta);
     olvidarProblema();
   }, [ruta, olvidarProblema]);
 
@@ -88,13 +91,13 @@ export function TuCuenta() {
           ) : null}
           <ul>
             <li>
-              <Opcion href="/account" icono="persona" texto="Datos de la cuenta" nota="Estado, privacidad y seguridad" />
+              <Opcion href={RUTA_DE_LA_CUENTA} icono="persona" texto="Datos de la cuenta" nota="Tu nombre, cómo entrás y tus datos" />
             </li>
             <li>
-              <Opcion href="/pro/guia" icono="ayuda" texto="Guía del espacio profesional" nota="Cómo se lee cada pantalla" />
+              <Opcion href="/nuevo/ayuda" icono="ayuda" texto="Ayuda" nota="Cómo se hace cada cosa" />
             </li>
             <li>
-              <Opcion href="/legal/fuentes" icono="origen" texto="Fuentes del catálogo" nota="De dónde salen los alimentos y los ejercicios" />
+              <Opcion href="/nuevo/cuenta?ver=fuentes" icono="origen" texto="Fuentes del catálogo" nota="De dónde salen los alimentos y los ejercicios" />
             </li>
             {SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO ? (
               <li>
@@ -105,7 +108,9 @@ export function TuCuenta() {
               <Opcion href="/pro" icono="deshacer" texto="Versión anterior" nota="Sigue entera, con los mismos datos" />
             </li>
           </ul>
-          <Apariencia />
+          <div className="be-cuenta__apariencia">
+            <Apariencia className="be-segmento--entero" />
+          </div>
           <button type="button" className="be-cuenta__opcion" onClick={() => void cerrar()} disabled={cerrando} aria-busy={cerrando}>
             <Icono nombre="salir" />
             <span>{cerrando ? CERRANDO_SESION : COPY.cerrarSesion}</span>
@@ -131,42 +136,5 @@ export function Opcion({ href, icono, texto, nota, actual = false }: { href: str
       </span>
       {actual ? <Icono nombre="tilde" tamano={18} /> : null}
     </Enlace>
-  );
-}
-
-/** Azul noche o Claro: la misma preferencia de la versión anterior, guardada en este navegador (`lib/apariencia.ts`). */
-export function Apariencia() {
-  const id = useId();
-  const [tema, setTema] = useState<Tema>(TEMA_PREDETERMINADO);
-  const [guardable, setGuardable] = useState(true);
-  useEffect(() => {
-    const vigente = leerTema();
-    setTema(vigente);
-    if (document.documentElement.dataset.tema !== vigente) document.documentElement.dataset.tema = vigente;
-    setGuardable(sePuedeGuardar());
-  }, []);
-  return (
-    <fieldset className="be-cuenta__apariencia">
-      <legend className="visualmente-oculto">Apariencia</legend>
-      <span className="be-segmento be-segmento--entero">
-        {TEMAS.map((t) => (
-          <label key={t} className="be-segmento__opcion">
-            <input
-              type="radio"
-              name={`${id}-apariencia`}
-              value={t}
-              checked={tema === t}
-              onChange={() => {
-                setTema(t);
-                aplicarTema(t);
-              }}
-            />
-            <Icono nombre={t} tamano={18} />
-            {NOMBRE_DEL_TEMA[t]}
-          </label>
-        ))}
-      </span>
-      {guardable ? null : <p className="be-nota">Este navegador no guarda preferencias: vale por esta visita.</p>}
-    </fieldset>
   );
 }

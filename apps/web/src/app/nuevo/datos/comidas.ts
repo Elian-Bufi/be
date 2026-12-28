@@ -20,6 +20,7 @@ import {
   type CrearPlantillaNutricionalRequest,
   type EditarPlantillaRequest,
   type EstimacionDeLasOpcionesResponse,
+  type VersionDeObjetivo,
   type PlantillaNutricional,
   type ResumenDePlantillaNutricional,
   type VersionDePlan,
@@ -40,12 +41,21 @@ import { estanteDeLaApi, porQueNo, useDelEstante, useSigueAca, type PorQueNo, ty
 /** El plan de comidas de alguien: el vigente, con lo que aporta cada opción, y si además hay uno en preparación. */
 export interface PlanDeComidasDeHoy {
   /** `null`: todavía no tiene un plan activo. */
-  readonly vigente: { readonly plan: VersionDePlan; readonly estimacion: EstimacionDeLasOpcionesResponse['data'] } | null;
+  readonly vigente: PlanConLoQueAporta | null;
   readonly enPreparacion: string | null;
+  /** Todas sus versiones, sin lo que tiene cada una. */
+  readonly versiones: readonly ResumenDeVersionDelPlan[];
 }
+/** Una versión, con lo que aporta cada opción. */
+export interface PlanConLoQueAporta {
+  readonly plan: VersionDePlan;
+  readonly estimacion: EstimacionDeLasOpcionesResponse['data'];
+}
+export type ResumenDeVersionDelPlan = Omit<VersionDePlan, 'dayTypes'>;
 /** Lo que tiene indicado por día y, si se midió, cuánto pesa. */
 export interface ObjetivoDeComidas {
   readonly versionId: string;
+  readonly version: VersionDeObjetivo;
   readonly porDia: ObjetivoDelDia;
   readonly peso: number | null;
 }
@@ -55,12 +65,16 @@ const abiertas = estanteDeLaApi<PlantillaNutricional>(2);
 const alimentos = crearEstantePorLotes<AlimentoConsultado, PorQueNo>(200);
 const planes = estanteDeLaApi<PlanDeComidasDeHoy>(2);
 const objetivos = estanteDeLaApi<ObjetivoDeComidas | null>(1);
+const versionesDelPlan = estanteDeLaApi<PlanConLoQueAporta>(4);
+const todosLosObjetivos = estanteDeLaApi<readonly VersionDeObjetivo[]>(1);
 alSalirDeLaSesion(() => {
   detalles.olvidar();
   abiertas.olvidar();
   alimentos.olvidar();
   planes.olvidar();
   objetivos.olvidar();
+  versionesDelPlan.olvidar();
+  todosLosObjetivos.olvidar();
 });
 
 // ─── Las plantillas ───────────────────────────────────────────────────────────────────────────
@@ -68,7 +82,8 @@ alSalirDeLaSesion(() => {
 /** De a cuántas las da la API, y cuántas tandas se leen de una vez: cien plantillas antes de tener que pedir más. */
 const LEER = { limite: 20, paginas: 5 } as const;
 
-export function useLasTuyasDeComidas(token: string, sesionPerdida: SesionPerdida) {
+/** Con `haceFalta` en falso (todavía no se van a ver), no pide nada. */
+export function useLasTuyasDeComidas(token: string, sesionPerdida: SesionPerdida, haceFalta = true) {
   const [sinArea, setSinArea] = useState(false);
   const pedir = useMemo(
     () => (filtro: { cursor?: string }) =>
@@ -79,7 +94,7 @@ export function useLasTuyasDeComidas(token: string, sesionPerdida: SesionPerdida
       }),
     [token],
   );
-  const lista = useListaCompleta(pedir, sesionPerdida, LEER);
+  const lista = useListaCompleta(haceFalta ? pedir : null, sesionPerdida, LEER);
   return { ...lista, sinArea };
 }
 
@@ -169,20 +184,55 @@ export function usePlanDeComidasDeHoy(token: string, personaId: string | null, s
     if (!lista.ok) return { tipo: 'falla', motivo: porQueNo(lista) } as const;
     const vigente = lista.datos.data.find((p) => p.isEffective) ?? null;
     const enPreparacion = lista.datos.data.find((p) => p.state === 'DRAFT')?.planId ?? null;
-    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion } } as const;
+    if (!vigente) return { tipo: 'lista', valor: { vigente: null, enPreparacion, versiones: lista.datos.data } } as const;
     const [plan, estimacion] = await Promise.all([api.consultarPlan(token, vigente.planId), api.estimarLasOpcionesDelPlan(token, vigente.planId)]);
     if (sesionPerdida(plan) || sesionPerdida(estimacion)) return null;
     if (!plan.ok) return { tipo: 'falla', motivo: porQueNo(plan) } as const;
     if (!estimacion.ok) return { tipo: 'falla', motivo: porQueNo(estimacion) } as const;
-    return { tipo: 'lista', valor: { vigente: { plan: plan.datos.data, estimacion: estimacion.datos.data }, enPreparacion } } as const;
+    return { tipo: 'lista', valor: { vigente: { plan: plan.datos.data, estimacion: estimacion.datos.data }, enPreparacion, versiones: lista.datos.data } } as const;
   }, [token, personaId, sesionPerdida]);
   return useDelEstante<PlanDeComidasDeHoy, PorQueNo>(planes, personaId, leer, 'de-cero');
 }
 
-/**
- * El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan.
- * Un macro escrito como parte de las calorías (los objetivos viejos) se pasa a gramos con 4, 4 y 9 kcal por gramo.
- */
+/** Una versión activada, con lo que aporta cada opción. No cambia más: se lee una vez. */
+export function useVersionDelPlan(token: string, planId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const [plan, estimacion] = await Promise.all([api.consultarPlan(token, planId ?? ''), api.estimarLasOpcionesDelPlan(token, planId ?? '')]);
+    if (sesionPerdida(plan) || sesionPerdida(estimacion)) return null;
+    if (!plan.ok) return { tipo: 'falla', motivo: porQueNo(plan) } as const;
+    if (!estimacion.ok) return { tipo: 'falla', motivo: porQueNo(estimacion) } as const;
+    return { tipo: 'lista', valor: { plan: plan.datos.data, estimacion: estimacion.datos.data } } as const;
+  }, [token, planId, sesionPerdida]);
+  return useDelEstante<PlanConLoQueAporta, PorQueNo>(versionesDelPlan, planId, leer);
+}
+
+/** Después de guardar uno nuevo. */
+export function olvidarSusObjetivos(): void {
+  objetivos.olvidar();
+  todosLosObjetivos.olvidar();
+}
+
+/** Todos sus objetivos, el que rige y los anteriores: una versión del plan puede haber salido de uno que ya no rige. */
+export function useLosObjetivosDeComidas(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await todasLasPaginas((f) => api.listarObjetivos(token, personaId ?? '', f));
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, personaId, sesionPerdida]);
+  return useDelEstante<readonly VersionDeObjetivo[], PorQueNo>(todosLosObjetivos, personaId, leer, 'de-cero');
+}
+
+/** Lo que indica por día. Un macro escrito como parte de las calorías (los objetivos viejos) se pasa a gramos con 4, 4 y 9 kcal por gramo. */
+export function porDiaDe(objetivo: Pick<VersionDeObjetivo, 'estimatedEnergyRequirement' | 'macronutrientDistribution'>): ObjetivoDelDia {
+  const kcal = objetivo.estimatedEnergyRequirement.value;
+  const gramos = (cual: 'protein' | 'carbohydrate' | 'fat', porGramo: number): number => {
+    const m = objetivo.macronutrientDistribution[cual];
+    return m.unit === 'g/day' ? m.value : (kcal * proporcionDeclarada(m.value)) / porGramo;
+  };
+  return { energyKcal: kcal, proteinG: gramos('protein', KCAL_POR_GRAMO.proteinas), carbohydrateG: gramos('carbohydrate', KCAL_POR_GRAMO.carbohidratos), fatG: gramos('fat', KCAL_POR_GRAMO.grasas) };
+}
+
+/** El objetivo vigente de alguien. `null`: todavía no tiene, y sin él no nace un plan. */
 export function useObjetivoDeComidas(token: string, personaId: string | null, sesionPerdida: SesionPerdida) {
   const leer = useCallback(async () => {
     const [r, tomas] = await Promise.all([api.objetivoEfectivo(token, personaId ?? ''), api.tomasDeReferencia(token, personaId ?? '')]);
@@ -190,18 +240,14 @@ export function useObjetivoDeComidas(token: string, personaId: string | null, se
     if (!r.ok) return { tipo: 'falla', motivo: porQueNo(r) } as const;
     const { objective } = r.datos.data;
     if (!objective) return { tipo: 'lista', valor: null } as const;
-    const kcal = objective.estimatedEnergyRequirement.value;
-    const gramos = (cual: 'protein' | 'carbohydrate' | 'fat', porGramo: number): number => {
-      const m = objective.macronutrientDistribution[cual];
-      return m.unit === 'g/day' ? m.value : (kcal * proporcionDeclarada(m.value)) / porGramo;
-    };
     // Las tomas vienen de la más nueva a la más vieja. Si no se pudieron leer, falta un renglón y nada más.
     const peso = tomas.ok ? (tomas.datos.data.measurements.find((m) => m.weightKg !== null)?.weightKg ?? null) : null;
     return {
       tipo: 'lista',
       valor: {
         versionId: objective.versionId,
-        porDia: { energyKcal: kcal, proteinG: gramos('protein', KCAL_POR_GRAMO.proteinas), carbohydrateG: gramos('carbohydrate', KCAL_POR_GRAMO.carbohidratos), fatG: gramos('fat', KCAL_POR_GRAMO.grasas) },
+        version: objective,
+        porDia: porDiaDe(objective),
         peso,
       },
     } as const;
@@ -244,8 +290,8 @@ export function useCambiarLasComidas(token: string, sesionPerdida: SesionPerdida
   return { cambiando, cambiar };
 }
 
-/** Guardar una nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. */
-export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdida) {
+/** Guardar una nueva (API-TPL-01) y abrirla, con el aviso de lo que se guardó. Con `alQuedar`, sigue donde está quien la guardó. */
+export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdida, alQuedar?: (p: PlantillaNutricional) => void) {
   const sigueAca = useSigueAca();
   const intento = useClaveDeIntento();
   const [guardando, setGuardando] = useState(false);
@@ -262,6 +308,7 @@ export function useGuardarUnaDeComidas(token: string, sesionPerdida: SesionPerdi
     setGuardando(false);
     if (!r.ok) return setError(porQueNoSeGuardo(r));
     dejarElDetalle(r.datos.data);
+    if (alQuedar) return alQuedar(r.datos.data);
     dejarAvisoPara(RUTA_DE_COMIDAS, aviso);
     // Si mientras se guardaba se fue a otra página, no se la mueve: el aviso la espera cuando vuelva.
     if (!sigueAca()) return;

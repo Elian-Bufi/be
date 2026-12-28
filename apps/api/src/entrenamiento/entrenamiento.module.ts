@@ -21,6 +21,8 @@ import { ImagenesDeEjercicioService } from './imagenes.service';
 import { ImportacionDeEjerciciosService } from './importacion.service';
 import { NotasDeLaSesionController } from './notas-de-la-sesion.controller';
 import { NotasDeLaSesionService } from './notas-de-la-sesion.service';
+import { OtraActividadController } from './otra-actividad.controller';
+import { OtraActividadService } from './otra-actividad.service';
 import { PlanesDeEntrenamientoService } from './planes.service';
 import { PlantillasDeEntrenamientoService } from './plantillas.service';
 import { PreparacionesDePlantillaService } from './preparaciones-de-plantilla.service';
@@ -40,7 +42,7 @@ import { UnoRMService } from './uno-rm.service';
  */
 @Module({
   imports: [SesionModule, IntegracionesModule, MediosModule, InformeEnLaRevisionModule],
-  controllers: [EntrenamientoController, HabitualesDeEntrenamientoController, FavoritasDeEntrenamientoController, EntrenamientoPorSerieController, FuerzaController, NotasDeLaSesionController, EditorDeEntrenamientoTanda2Controller, PlantillasDeBeController],
+  controllers: [EntrenamientoController, HabitualesDeEntrenamientoController, FavoritasDeEntrenamientoController, EntrenamientoPorSerieController, FuerzaController, NotasDeLaSesionController, OtraActividadController, EditorDeEntrenamientoTanda2Controller, PlantillasDeBeController],
   providers: [
     EjecutorDeEntrenamiento,
     CatalogoDeEjerciciosService,
@@ -62,6 +64,8 @@ import { UnoRMService } from './uno-rm.service';
     SeriesObservadasService,
     // PG-15 (DL-173): la nota para tu profe (API-TRN-25 y sus dos lecturas).
     NotasDeLaSesionService,
+    // DL-265: «Hice otra actividad» (API-ACT-01 a 05).
+    OtraActividadService,
     // DL-198: el 1RM de referencia (API-RMX-01 y 02) y el esfuerzo de la sesión (API-ESF-01 y 02).
     UnoRMService,
     EsfuerzoDeLaSesionService,

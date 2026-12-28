@@ -9,7 +9,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
 import { useAdministracion } from '../../../lib/sesion-administrativa';
-import { Apariencia, Opcion } from '../marco/tu-cuenta';
+import { Apariencia } from '../cuenta/apariencia';
+import { Opcion } from '../marco/tu-cuenta';
 import { TU_ACCESO } from './secciones';
 import { useCerrarLaSesion } from './usar-cerrar-la-sesion';
 

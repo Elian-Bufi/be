@@ -6,12 +6,13 @@
  *   un texto pegado que no entra entero no se corta en silencio. Si es una cantidad, lleva su unidad adentro del cuadro.
  * - **`Casilla`:** algo que se prende o se apaga. Es una casilla de verdad, dibujada con los colores de BE.
  */
-import { useId, type FocusEvent, type ReactNode, type Ref } from 'react';
+import { useId, type ReactNode, type Ref, type RefObject } from 'react';
 import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
-const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías' } as const;
+const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', días: 'días', min: 'minutos', km: 'kilómetros', m: 'metros', 'g/kg': 'gramos por kilo' } as const;
+export type UnidadDelCampo = keyof typeof EN_PALABRAS;
 
 /** Al escribir no se puede pasar del tope; lo que ya venía escrito, sí, y ahí dice cuánto sobra. */
 function cuantoQueda(quedan: number, maximo: number): string {
@@ -22,7 +23,7 @@ function cuantoQueda(quedan: number, maximo: number): string {
 }
 
 /** Al entrar a una cantidad queda elegida entera: lo que se escribe la reemplaza. Después del clic, que si no pone el cursor. */
-export const elegirTodo = ({ currentTarget: campo }: FocusEvent<HTMLInputElement>): void => {
+export const elegirTodo = ({ currentTarget: campo }: { readonly currentTarget: HTMLInputElement }): void => {
   const antes = campo.value;
   requestAnimationFrame(() => {
     // Si ya se empezó a escribir, elegirlo haría perder la primera cifra.
@@ -58,12 +59,13 @@ export function Campo({
   /** Con más de uno, un cuadro que crece con lo escrito. */
   renglones?: number;
   /** Es una cantidad, y en esto. En un teléfono abre el teclado de números. */
-  unidad?: keyof typeof EN_PALABRAS | null;
+  unidad?: UnidadDelCampo | null;
   /** Son solo cifras y no una cantidad: un código. */
   soloCifras?: boolean;
   /** Si hace falta encontrarlo desde afuera. */
   id?: string;
-  referencia?: Ref<HTMLInputElement>;
+  /** Con varios renglones es el cuadro: tienen en común lo que se le pide, que es el foco. */
+  referencia?: Ref<HTMLInputElement> | RefObject<HTMLTextAreaElement | null>;
   /** Mientras se guarda: se lee y no se cambia. No se apaga, porque quien guardó con Enter perdería el foco. */
   deshabilitado?: boolean;
 }) {
@@ -84,9 +86,9 @@ export function Campo({
   } as const;
   const cuadro =
     renglones > 1 ? (
-      <textarea {...comunes} rows={renglones} onChange={(e) => alCambiar(e.target.value)} />
+      <textarea {...comunes} ref={referencia as Ref<HTMLTextAreaElement>} rows={renglones} onChange={(e) => alCambiar(e.target.value)} />
     ) : (
-      <input {...comunes} ref={referencia} type="text" inputMode={unidad ? 'decimal' : soloCifras ? 'numeric' : undefined} onFocus={unidad ? elegirTodo : undefined} onChange={(e) => alCambiar(e.target.value)} />
+      <input {...comunes} ref={referencia as Ref<HTMLInputElement>} type="text" inputMode={unidad ? 'decimal' : soloCifras ? 'numeric' : undefined} onFocus={unidad ? elegirTodo : undefined} onChange={(e) => alCambiar(e.target.value)} />
     );
   return (
     <div className="be-campo">

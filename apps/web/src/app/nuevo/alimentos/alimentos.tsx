@@ -27,6 +27,7 @@ import { conSuNombre } from '../plantillas/habituales/lectura';
 import { TraerPorCodigo } from './barras';
 import { CargarUno, CorregirUno } from './cargar';
 import { Detalle, type QueHacer } from './detalle';
+import { useSePuedeEscanear } from './escaner';
 import { enAlimentos, hrefDeAlimentos, juntar, leerFiltros, nombreDelGrupo, RUTA_DE_ALIMENTOS as RUTA, type Alimento, type Filtros } from './lectura';
 import { ListaDeAlimentos } from './lista';
 import { RetirarUno } from './retirar';
@@ -55,6 +56,7 @@ function LosAlimentos({ token, sesionPerdida, parametros }: { token: string; ses
   /** Lo que acaba de quedar en uno, para decirlo en su ficha. */
   const [novedad, setNovedad] = useState<{ readonly de: string; readonly dice: string } | null>(null);
   const [haciendo, setHaciendo] = useState<Haciendo | null>(null);
+  const conCamara = useSePuedeEscanear();
 
   const enElCatalogo = catalogo.lectura.tipo === 'lista' ? catalogo.lectura.valor : null;
   const losTuyos = tuyos.lectura.tipo === 'lista' ? tuyos.lectura.valor : null;
@@ -233,6 +235,7 @@ function LosAlimentos({ token, sesionPerdida, parametros }: { token: string; ses
       {haciendo?.que === 'traer' ? (
         <TraerPorCodigo
           {...cuenta}
+          conCamara={conCamara}
           alTraer={(nuevo) => abrirElNuevo(nuevo, 'Ya está en el catálogo, para usarlo en un plan o en una receta.')}
           alCargarUno={() => setHaciendo({ que: 'cargar', desde: null })}
           alCerrar={() => setHaciendo(null)}

@@ -3,6 +3,8 @@ import { SesionModule } from '../sesion/sesion.module';
 import { EjecutorDeFormularios } from './ejecutor';
 import { FormulariosController } from './formularios.controller';
 import { FormulariosDeInicioController } from './formularios-de-inicio.controller';
+import { ChequeoSemanalController } from './chequeo-semanal.controller';
+import { ChequeoSemanalService } from './chequeo-semanal.service';
 import { HabitosController } from './habitos.controller';
 import { HabitosService } from './habitos.service';
 import { PlantillasService } from './plantillas.service';
@@ -21,7 +23,7 @@ import { VistasV2Service } from './vistas-v2.service';
  */
 @Module({
   imports: [SesionModule],
-  controllers: [FormulariosController, FormulariosDeInicioController, HabitosController],
-  providers: [EjecutorDeFormularios, PlantillasService, SolicitudesService, RespuestasService, VistasV2Service, RespuestasV2Service, PropuestasService, HabitosService],
+  controllers: [FormulariosController, FormulariosDeInicioController, HabitosController, ChequeoSemanalController],
+  providers: [EjecutorDeFormularios, PlantillasService, SolicitudesService, RespuestasService, VistasV2Service, RespuestasV2Service, PropuestasService, HabitosService, ChequeoSemanalService],
 })
 export class FormulariosModule {}

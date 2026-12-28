@@ -1,0 +1,746 @@
+/*
+ * Tu semana: la frase de arriba, los días en la línea o como lista, y abajo lo que hay para hacer y lo que espera.
+ * Las mismas reglas que `nuevo.css`: todo en rem y ningún color escrito acá. El color de cada área llega con `data-tono`.
+ */
+
+/* ─── Arriba ───────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-semana-frase {
+  flex: 1 1 22rem;
+  margin: 0;
+  color: var(--tenue);
+  font: 300 1.125rem/1.625rem var(--be-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.be-semana-frase > strong {
+  color: var(--be-tinta);
+  font-weight: 400;
+}
+
+.be-semana-controles > .be-cabeza__acciones {
+  flex-wrap: nowrap;
+}
+
+/* ─── La línea ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-semana-linea {
+  position: relative;
+  margin-top: 0.75rem;
+}
+
+.be-semana-linea__corre {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* Cada día ocupa lo mismo. Con menos lugar que ese, se corre de costado. */
+.be-semana-linea__dias {
+  --nombres: 8.75rem;
+  --un-dia: 2.75rem;
+
+  position: relative;
+  min-width: calc(var(--nombres) + var(--columnas) * var(--un-dia));
+  padding-top: 1.625rem;
+}
+
+.be-semana-linea__fechas {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--nombres);
+  height: 1.25rem;
+  margin: 0;
+  color: var(--tenue);
+  font: 400 0.75rem/1rem var(--be-eje);
+}
+
+.be-semana-linea__fechas > * {
+  position: absolute;
+  left: calc(var(--en) * 1%);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* La de la punta termina donde termina la línea. */
+.be-semana-linea__fechas > [data-punta='despues'] {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.be-semana-linea__fechas > b {
+  color: var(--be-tinta);
+  font-weight: 600;
+}
+
+.be-semana-linea__hoy {
+  position: absolute;
+  top: 1.25rem;
+  bottom: 0;
+  left: calc(var(--nombres) + (100% - var(--nombres)) * var(--hoy) / 100);
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--ahora);
+}
+
+.be-semana-carril {
+  display: grid;
+  grid-template-columns: var(--nombres) minmax(0, 1fr);
+  align-items: center;
+  min-height: 5.625rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-semana-carril:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-semana-carril > h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-semana-carril > ul {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-semana-carril > .be-semana-carril__nada {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+/* Tan ancho como se puede sin pisar a los de al lado: es lo que tiene el nombre para escribirse. */
+.be-semana-dia {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  left: calc(var(--en) * 1%);
+  justify-items: center;
+  gap: 0.25rem;
+  width: calc(100% / var(--columnas) * var(--libre));
+  transform: translate(-50%, -50%);
+}
+
+.be-semana-cara {
+  display: grid;
+  justify-items: center;
+  gap: 0.1875rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: 400 0.75rem/1rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.be-semana-cara:focus-visible {
+  outline: none;
+}
+
+.be-semana-cara > .retrato,
+.be-semana-cara--mas > span {
+  box-sizing: border-box;
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 2px solid var(--tono);
+  background: var(--fondo);
+  color: var(--texto);
+  transition: box-shadow var(--be-rapido);
+}
+
+.be-semana-dia[data-varias] .be-semana-cara > .retrato,
+.be-semana-cara--mas > span {
+  width: 2.125rem;
+  height: 2.125rem;
+  font-size: 0.8125rem;
+}
+
+.be-semana-cara--mas > span {
+  display: grid;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 50%;
+  background: var(--be-alta);
+  font-weight: 600;
+  place-items: center;
+}
+
+.be-semana-cara[data-que='vencida'] > .retrato {
+  background: color-mix(in srgb, var(--tono) 32%, var(--fondo));
+}
+
+.be-semana-cara[data-que='sin-aplicar'] > .retrato {
+  background: linear-gradient(to right, color-mix(in srgb, var(--tono) 32%, var(--fondo)) 50%, var(--fondo) 50%);
+}
+
+.be-semana-cara:is([data-que='borrador'], [data-que='toma']) > .retrato {
+  border-style: dashed;
+}
+
+.be-semana-cara:hover > :is(.retrato, span:only-child) {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tono) 30%, transparent);
+}
+
+.be-semana-cara:focus-visible > :is(.retrato, span:only-child) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.be-semana-cara__nombre {
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--tenue);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Con otra persona el día de al lado, un punto más chico: entra entero. */
+.be-semana-dia[data-justo] .be-semana-cara__nombre {
+  font-size: 0.6875rem;
+}
+
+.be-semana-cara:is(:hover, :focus-visible) > .be-semana-cara__nombre {
+  color: var(--texto);
+}
+
+/* Qué es y de cuándo, al lado de la cara que se señala. */
+.be-semana-cartel {
+  display: grid;
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--y) - 0.5rem);
+  left: clamp(8.5rem, var(--x), 100% - 8.5rem);
+  gap: 0.125rem;
+  width: max-content;
+  max-width: 17rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.be-semana-cartel > strong {
+  color: var(--texto);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.be-semana-leyenda {
+  --tono: var(--tenue);
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.be-semana-leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.be-semana-leyenda i {
+  box-sizing: border-box;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+}
+
+.be-semana-leyenda i[data-que='vencida'] {
+  background: color-mix(in srgb, var(--tono) 55%, var(--fondo));
+}
+
+.be-semana-leyenda i[data-que='sin-aplicar'] {
+  background: linear-gradient(to right, color-mix(in srgb, var(--tono) 55%, var(--fondo)) 50%, transparent 50%);
+}
+
+.be-semana-leyenda i:is([data-que='borrador'], [data-que='toma']) {
+  border-style: dashed;
+}
+
+/* ─── Como lista ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-semana-lista {
+  margin-top: 0.75rem;
+}
+
+.be-semana-lista > table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-semana-lista :is(th, td) {
+  height: 2.75rem;
+  padding: 0.25rem 1rem 0.25rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: start;
+}
+
+.be-semana-lista thead th {
+  height: 2rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-semana-lista .be-semana-lista__tramo > th {
+  height: 2.5rem;
+  padding-top: 0.625rem;
+  font: 500 0.9375rem/1.25rem var(--be-titulo);
+}
+
+.be-semana-lista__area > .be-del-area {
+  margin-inline-end: 0.5rem;
+  vertical-align: -0.25rem;
+}
+
+.be-semana-lista .be-semana-lista__registro {
+  padding-inline-end: 0;
+  color: var(--tenue);
+}
+
+/* La persona, para abrirla: en la lista y en lo que hay para hacer. */
+.be-semana-quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-semana-quien:hover > span:not(.retrato) {
+  text-decoration: underline;
+  text-decoration-color: var(--be-linea-fuerte);
+  text-underline-offset: 0.25rem;
+}
+
+.be-semana-quien > span:not(.retrato) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.be-semana-quien small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-semana-quien .be-semana-quien__debajo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  line-height: 1.125rem;
+}
+
+/* ─── Abajo ────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-semana-abajo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem 3.5rem;
+  margin-top: 0.875rem;
+}
+
+.be-semana-abajo[data-solo] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-semana-abajo[data-solo] > .be-semana-costados {
+  display: none;
+}
+
+.be-semana-empezar__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.be-semana-empezar__cabeza > h2 {
+  margin-inline-end: auto;
+}
+
+.be-semana-empezar__cabeza > h2:focus {
+  outline: none;
+}
+
+.be-semana-empezar > .be-boton,
+.be-semana-costado > .be-boton {
+  margin-top: 0.625rem;
+}
+
+.be .be-semana-hacer,
+.be-semana-hacer > li > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-semana-hacer > li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 3.75rem;
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-semana-hacer > li:last-child {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-semana-hacer > li > ul {
+  grid-column: 2 / -1;
+}
+
+.be-semana-hacer > li > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 3rem;
+}
+
+.be-semana-hacer__que {
+  display: grid;
+  align-items: center;
+  column-gap: 0.625rem;
+  margin: 0;
+}
+
+.be-semana-hacer__que:has(> .be-del-area) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.be-semana-hacer__que > .be-del-area {
+  grid-row: 1 / span 2;
+}
+
+.be-semana-hacer__que > strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-semana-hacer__que > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-semana-costados {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.be-semana-costado > h2 {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.be-semana-costado small > .be-del-area {
+  margin-inline-end: 0.375rem;
+  vertical-align: -0.1875rem;
+}
+
+.be-semana-sin-cara {
+  display: grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--be-alta);
+  color: var(--tenue);
+  place-items: center;
+}
+
+.be-semana-parcial {
+  margin-top: 1rem;
+}
+
+.be-semana-viene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1.5rem 3.5rem;
+  margin-top: 0.75rem;
+}
+
+.be-semana-viene > .be-espera {
+  height: 16rem;
+  border-radius: 1rem;
+}
+
+.be-semana-viene > .be-espera:first-child {
+  grid-column: 1 / -1;
+  height: 13rem;
+}
+
+/* ─── De a una ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Siempre del mismo alto: al pasar de una a otra, los botones no se mueven de lugar. */
+.be .be-semana-una {
+  height: min(42rem, 100dvh - 2rem);
+}
+
+.be-semana-una__cuerpo {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.be-semana-una__cuerpo > * {
+  margin: 0;
+}
+
+.be-semana-una__que {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.be .be-semana-una__nuevo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  list-style: none;
+}
+
+.be-semana-una__nuevo > li > strong {
+  font: 400 1.375rem/1.75rem var(--be-titulo);
+}
+
+.be-semana-una__nuevo > li[data-sin-cifra] {
+  flex: 1 1 100%;
+  color: var(--tenue);
+}
+
+.be-semana-una__decidido {
+  margin-bottom: 0.875rem;
+}
+
+.be-semana-una__decidido dd {
+  font-weight: 400;
+}
+
+.be-semana-una .be-rev-falta {
+  margin-bottom: 0;
+}
+
+.be-semana-una .be-rev-hecho:focus {
+  outline: none;
+}
+
+@media (max-width: 60em) {
+  .be-semana-abajo,
+  .be-semana-viene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-semana-hacer > li {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+  }
+}
+
+/* En un teléfono: el nombre del área va arriba de su renglón y no se corre con los días, y lo que se toca mide 40 o más. */
+@media (max-width: 47.5em) {
+  .be-semana-frase {
+    flex-basis: 100%;
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  .be-semana-controles > .be-cabeza__acciones {
+    flex-wrap: wrap;
+  }
+
+  .be-semana-controles > .be-cabeza__acciones > .be-boton {
+    flex: 1 1 auto;
+    gap: 0.375rem;
+    padding-inline: 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .be-semana-linea__corre {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    scrollbar-width: none;
+  }
+
+  .be-semana-linea__dias {
+    --nombres: 0rem;
+    --un-dia: 3.25rem;
+  }
+
+  .be-semana-carril {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding-top: 0.5rem;
+  }
+
+  .be-semana-carril > h2 {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    justify-self: start;
+    padding-inline-end: 0.5rem;
+    background: var(--fondo);
+  }
+
+  .be-semana-carril > ul,
+  .be-semana-carril > .be-semana-carril__nada {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .be-semana-carril > ul {
+    min-height: 6.25rem;
+  }
+
+  .be-semana-dia[data-justo] .be-semana-cara__nombre {
+    font-size: 0.75rem;
+  }
+
+  .be-semana-dia[data-varias] .be-semana-cara > .retrato,
+  .be-semana-cara--mas > span {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+
+  .be-semana-leyenda {
+    justify-content: flex-start;
+  }
+
+  .be-semana-lista :is(table, tbody, tr, th, td) {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .be-semana-lista thead,
+  .be-semana-lista .be-semana-lista__registro {
+    display: none;
+  }
+
+  .be-semana-lista .be-semana-lista__tramo > th {
+    padding-block: 0.75rem 0.375rem;
+  }
+
+  .be-semana-lista tr:not(.be-semana-lista__tramo) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.75rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--borde);
+  }
+
+  .be-semana-lista tr > .be-semana-lista__area {
+    color: var(--tenue);
+    font-size: 0.8125rem;
+  }
+
+  .be-semana-lista tr > .be-semana-lista__area ~ td {
+    padding-inline-start: 2.5rem;
+    color: var(--tenue);
+    font-size: 0.875rem;
+  }
+
+  .be-semana-lista tr > .be-semana-lista__area ~ td + td {
+    padding-inline-start: 0;
+  }
+
+  .be-semana-quien {
+    min-height: 2.75rem;
+  }
+
+  .be-semana-empezar__cabeza > :not(h2) {
+    flex: 1 1 auto;
+  }
+
+  .be-semana-empezar__cabeza > h2 {
+    flex: 1 1 100%;
+  }
+
+  .be-semana-hacer > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .be-semana-hacer > li > .be-semana-hacer__que {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-inline-start: 3rem;
+  }
+
+  .be-semana-hacer > li > ul {
+    grid-column: 1 / -1;
+    padding-inline-start: 3rem;
+  }
+}
+
+/* La marca del último día asoma medio punto pasado el final del hilo. */
+.be-semana-una .be-recorrido {
+  padding-inline-end: 0.5rem;
+}
+
+/* En un teléfono pasar va abajo de todo: así queda en el mismo lugar aunque arriba cambien los botones. */
+@media (max-width: 47.5em) {
+  .be-semana-una .be-vistazo__pasar {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .be-semana-una .be-rev-falta {
+    padding-inline: 0.75rem;
+  }
+
+  .be-semana-una .be-rev-falta__botones > * {
+    flex: 1 1 auto;
+    max-width: 100%;
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Sin lugar para el retrato y un nombre largo: el título entero dice más, y quién es va abajo. */
+@media (max-width: 22.5em) {
+  .be-semana-una .be-ventana__cabeza > :first-child:not(div) {
+    display: none;
+  }
+}

@@ -10,7 +10,9 @@ import type { UnaPersona } from '../../datos/personas';
 import type { SesionPerdida } from '../../datos/usar-estante';
 import { VentanaDeUsarla, type CrearElBorrador, type SuArea } from '../../piezas/usarla';
 import { ClaveDelVs, Senal } from '../../piezas/vs';
-import { hrefDeSuPlanDeComidas, hrefDeSuResumenDeNutricion } from '../rutas';
+import { olvidarLosPlanesDeAlguien } from '../../datos/mesa-comidas';
+import { hrefDeLaMesa } from '../../mesa/rutas';
+import { hrefDeFicha } from '../../personas/ficha/rutas';
 import { quienQuedaMasCerca, type ObjetivoDelDia } from './comparacion';
 import { TresMacros } from './instrumentos';
 import { conSuUnidad, diaDeLaTapa, enComidas, enEnteros, leerPlanDeComidas, MACROS, NUTRIENTES, porQueNoSuma, queFaltaParaSumar, RAYA, UNIDAD_DEL_NUTRIENTE, type ComidasLeidas, type Exactos } from './lectura';
@@ -18,10 +20,13 @@ import { conSuUnidad, diaDeLaTapa, enComidas, enEnteros, leerPlanDeComidas, MACR
 const EN_NUTRICION: SuArea = {
   area: 'NUTRICION',
   sinObjetivo: 'Todavía no tiene un objetivo de alimentación.',
-  hrefDeSuPlan: hrefDeSuPlanDeComidas,
-  hrefDeSuFicha: hrefDeSuResumenDeNutricion,
+  hrefDeSuPlan: (id) => hrefDeLaMesa('comidas', id),
+  hrefDeSuFicha: (id) => hrefDeFicha(id, 'nutricion'),
   // Se llega al borrador abierto, que ya dice de qué plantilla salió: no hace falta otro aviso.
-  alCrearlo: olvidarLosPlanesDeComidas,
+  alCrearlo: () => {
+    olvidarLosPlanesDeComidas();
+    olvidarLosPlanesDeAlguien();
+  },
 };
 /** El objetivo, con la forma de un total: se dice igual. */
 const comoTotal = (o: ObjetivoDelDia): Exactos => Object.fromEntries(NUTRIENTES.map((n) => [n, o[n] === null ? null : String(o[n])])) as unknown as Exactos;

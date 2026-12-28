@@ -84,6 +84,10 @@ test('nutrición: las notas de los ítems se listan y se vacían; sin cantidades
   assert.deepEqual(sin.dayTypes[0]!.meals[0]!.options[0]!.items.map((i) => i.quantity), [null, null]);
   assert.equal(sin.dayTypes[0]!.meals[0]!.options[0]!.items[0]!.preparationState, 'RAW');
   assert.equal(comidasDeLaEstructura(e), 2);
+  // DL-258: una opción de receta queda como la receta: sin sus ítems, y con la cita.
+  const opcion = { label: 'Guiso', recipeVersionId: 'rv-1', items: [{ catalogItemId: 'al-3', quantity: { value: 90, unit: 'g' as const }, preparationState: 'COOKED' as const, note: 'Para Ana' }] };
+  const conReceta = sinCantidades({ dayTypes: [{ label: 'D', meals: [{ label: 'Cena', prescriptionMode: 'DISH_OPTIONS', options: [opcion] }] }] });
+  assert.deepEqual(conReceta.dayTypes[0]!.meals[0]!.options[0], { label: 'Guiso', recipeVersionId: 'rv-1', items: [] });
 });
 
 test('TEST-PRJ-009 · el copy de las plantillas no califica ni promete', () => {

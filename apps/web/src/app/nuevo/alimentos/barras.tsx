@@ -7,12 +7,15 @@
  *   se lo cambió.
  * - **Lo que se importa es lo que se está mirando:** al consultar otro código, el de antes se va, también si la consulta falla.
  * - **Queda para todos los profesionales:** un valor que no puede ser o un nombre que no entra se corrige antes de importarlo.
+ * - **Con la cámara**, donde el navegador sabe leer códigos (`codigo-de-barras.ts`): al leerlo se consulta solo, igual que si se lo
+ *   hubiera escrito. Se escribe siempre que se quiera, también con la cámara abierta.
  * - Si ya lo trajo alguien, se usa ese: hay uno solo por producto, y es de todos (DL-141).
  * - Si no se sabe si quedó, lo único que se puede hacer es reintentar la misma decisión (09:253-262). Al cerrar con esa duda se vuelve
  *   a leer el catálogo: si quedó, está.
  */
 import { camposCorregidosDeAlimento, COPY_INTEGRACIONES as COPY, ETIQUETA_DE_PROVEEDOR, leerNumero, motivoDeNumeroIlegible, type AlimentoCandidato, type CandidatoDeAlimento } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { Icono } from '../../../components/icono';
 import { enterAlQueFalta } from '../../../components/formulario';
 import { numeroEnCampo } from '../../../lib/formato';
 import { useTraerPorCodigo, type Decision, type Donde, type ElNuevo, type NoSeTrajo } from '../datos/alimentos';
@@ -24,11 +27,13 @@ import { Segmento } from '../piezas/segmento';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { TOPE_DEL_NOMBRE } from '../plantillas/nombre';
+import { Escaner } from './escaner';
 import { ComoQueda, LoQueTrae } from './lo-que-trae';
 import { cadaCuanto, conSuUnidad, deKilojoules, elMasGrande, loQueNoEntra, loQueTrae, NUTRIENTE, unidadDe, valoresEscritos, type Nutriente } from './lectura';
 
 const CODIGO = /^(\d{8}|\d{12,14})$/;
 const TOPE_DEL_FUNDAMENTO = 500;
+const SIN_IMPORTAR: NoSeTrajo = { por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' };
 const NO_VINO = COPY.noVinoDelProveedor.replace(/^./, (letra) => letra.toUpperCase());
 const VALORES = [
   { clave: 'kcal', campo: 'energyKcal', etiqueta: 'Calorías', unidad: 'kcal', nutriente: 'kcal' },
@@ -56,9 +61,26 @@ const comoVino = ({ name, composition: v }: AlimentoCandidato): Revisado => ({
   g: numeroEnCampo(v.fatG),
 });
 
-export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alCerrar }: { token: string; sesionPerdida: SesionPerdida; alTraer: (nuevo: ElNuevo) => void; alCargarUno: () => void; alCerrar: () => void }) {
+export function TraerPorCodigo({
+  token,
+  sesionPerdida,
+  conCamara,
+  alTraer,
+  alCargarUno,
+  alCerrar,
+}: {
+  token: string;
+  sesionPerdida: SesionPerdida;
+  /** En este equipo se puede leer con la cámara (`useSePuedeEscanear`). */
+  conCamara: boolean;
+  alTraer: (nuevo: ElNuevo) => void;
+  alCargarUno: () => void;
+  alCerrar: () => void;
+}) {
   const [deConsultar, deDecidir] = [useId(), useId()];
   const campo = useRef<HTMLInputElement>(null);
+  const abrirLaCamara = useRef<HTMLButtonElement>(null);
+  const [escaneando, setEscaneando] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [malCodigo, setMalCodigo] = useState<string | null>(null);
   const [candidato, setCandidato] = useState<CandidatoDeAlimento | null>(null);
@@ -95,6 +117,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
   const buscar = async (e: FormEvent) => {
     e.preventDefault();
     if (esperando || pendiente) return;
+    setEscaneando(false);
     const limpio = codigo.replace(/[\s-]+/g, '');
     if (!CODIGO.test(limpio)) {
       quitarElAviso();
@@ -102,8 +125,11 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       setMalCodigo('Son 8, 12, 13 o 14 números, sin letras.');
       return campo.current?.focus();
     }
+    await traerEste(limpio);
+  };
+  const traerEste = async (limpio: string) => {
     setMalCodigo(null);
-    if (tocado) return setFalla({ por: 'OTRO', noSePudo: 'Corregiste este y todavía no lo importaste. Importalo o rechazalo antes de consultar otro: si no, se pierde lo que corregiste.' });
+    if (tocado) return setFalla(SIN_IMPORTAR);
     quitarElAviso();
     setRechazado(false);
     const contesto = await consultar(limpio);
@@ -113,8 +139,18 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
     setCandidato(contesto.candidato);
     setR(comoVino(contesto.candidato.candidate));
   };
+  /** El mismo botón la abre y la apaga: el foco no se mueve, y en un teléfono no aparece el teclado. */
+  const escanear = () => {
+    if (escaneando) return setEscaneando(false);
+    if (tocado) return setFalla(SIN_IMPORTAR);
+    quitarElAviso();
+    setRechazado(false);
+    setMalCodigo(null);
+    setEscaneando(true);
+  };
   const resolver = async (d: Decision) => {
     if (!candidato) return;
+    setEscaneando(false);
     setFalla(null);
     setMalos({});
     const quedo = await decidir(candidato.candidateId, d);
@@ -132,6 +168,8 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
     campo.current?.focus();
   };
 
+  /** Donde se puede escanear, primero va eso: con el foco en el campo, el teclado del teléfono taparía media ventana. */
+  const [primero] = useState(() => (conCamara ? abrirLaCamara : campo));
   const enNumero = (texto: string): number | null => leerNumero(texto);
   const revisado: AlimentoCandidato | null = r && {
     name: r.nombre.trim() || null,
@@ -184,7 +222,7 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
       enviando={esperando}
       sinGuardar={pendiente || tocado ? 'la revisión de este alimento' : null}
       enDuda={pendiente !== null}
-      enfocar={campo}
+      enfocar={primero}
       alCerrar={() => {
         alIrse();
         alCerrar();
@@ -214,6 +252,26 @@ export function TraerPorCodigo({ token, sesionPerdida, alTraer, alCargarUno, alC
         )
       }
     >
+      {conCamara ? (
+        <button ref={abrirLaCamara} type="button" className="be-boton be-boton--secundario be-escaner__abrir" aria-expanded={escaneando} {...siNoEspera(esperando || pendiente !== null, escanear)}>
+          <Icono nombre={escaneando ? 'cerrar' : 'camara'} />
+          {escaneando ? 'Dejar de escanear' : 'Escanear con la cámara'}
+        </button>
+      ) : null}
+      {escaneando ? (
+        <Escaner
+          alLeer={(leido) => {
+            setEscaneando(false);
+            setCodigo(leido);
+            void traerEste(leido);
+          }}
+          alFallar={(noSePudo) => {
+            setEscaneando(false);
+            setFalla({ por: 'OTRO', noSePudo });
+          }}
+          alDejar={() => setEscaneando(false)}
+        />
+      ) : null}
       <form id={deConsultar} className="be-consultar" onSubmit={(e) => void buscar(e)} noValidate>
         <Campo etiqueta="El código" ayuda={COPY.ayudaCodigoDeBarras} soloCifras valor={codigo} alCambiar={setCodigo} maximo={20} error={malCodigo} referencia={campo} deshabilitado={esperando || pendiente !== null} />
         <button type="submit" className="be-boton be-boton--secundario" aria-disabled={esperando || pendiente !== null || undefined}>

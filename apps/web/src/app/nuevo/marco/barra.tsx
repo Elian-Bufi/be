@@ -3,10 +3,10 @@
 /**
  * La barra lateral de la versión nueva: adónde se puede ir, siempre a la vista y sin ocupar el alto de la pantalla, que en
  * una computadora es lo que falta. Reemplaza a la barra de arriba, sus migas y su menú.
- * - Una sección que todavía no se pasó lleva a la de la versión anterior, con una flecha chica que lo dice.
  * - Achicada, quedan los dibujos: el nombre aparece al pasar el mouse o al llegar con el teclado, y el lector de pantalla lo
  *   lee siempre (el texto no se saca: se corre).
- * - En un teléfono, las secciones van detrás de un botón.
+ * - «Buscar» está arriba de todo, y también con Ctrl K.
+ * - En un teléfono, las secciones van detrás de un botón, y «Buscar» queda al lado.
  */
 import { useEffect, useId, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -15,14 +15,17 @@ import { useNovedadesSinLeer } from '../../../components/campana-de-novedades';
 import { Icono } from '../../../components/icono';
 import isotipo from '../../../marca/isotipo-96.png';
 import { BarraLateral } from '../piezas/dibujos';
-import { BIBLIOTECA, esLaActual, SE_ABRE_EN_LA_ANTERIOR, TU_TRABAJO, type Seccion } from './secciones';
+import { useAbrir } from './abrir';
 import type { ComoEstaLaBarra } from './marco';
+import { BIBLIOTECA, esLaActual, RUTA_DE_NOVEDADES, TU_TRABAJO, type Seccion } from './secciones';
 import { TuCuenta } from './tu-cuenta';
 
 export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean } & ComoEstaLaBarra) {
   const id = useId();
   const ruta = usePathname();
   const [abiertas, setAbiertas] = useState(false);
+  const { abrir } = useAbrir();
+  const buscar = () => abrir({ que: 'buscar' });
   // En un teléfono, al llegar a otra página las secciones se vuelven a guardar.
   useEffect(() => setAbiertas(false), [ruta]);
 
@@ -41,6 +44,10 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
               <BarraLateral />
               <span className="be-lado__nombre">{chica ? 'Agrandar la barra' : 'Achicar la barra'}</span>
             </button>
+            <button type="button" className="be-lado__secciones be-lado__buscar" aria-haspopup="dialog" onClick={buscar}>
+              <Icono nombre="buscar" tamano={18} />
+              Buscar
+            </button>
             <button type="button" className="be-lado__secciones" onClick={() => setAbiertas((a) => !a)} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
               Secciones
               <Icono nombre={abiertas ? 'arriba' : 'abajo'} tamano={18} />
@@ -50,6 +57,11 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
       </div>
       {conSecciones ? (
         <div id={`${id}-secciones`} className="be-lado__cuerpo">
+          <button type="button" className="be-lado__fila be-lado__fila--buscar" aria-haspopup="dialog" aria-keyshortcuts="Control+K" onClick={buscar}>
+            <Icono nombre="buscar" />
+            <span className="be-lado__nombre">Buscar</span>
+            <kbd aria-hidden="true">Ctrl K</kbd>
+          </button>
           <nav aria-label="Secciones">
             <ul>
               {TU_TRABAJO.map((s) => (
@@ -78,17 +90,9 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
 function Fila({ seccion, ruta }: { seccion: Seccion; ruta: string }) {
   return (
     <li>
-      <Enlace href={seccion.href} className="be-lado__fila" aria-current={!seccion.enLaAnterior && esLaActual(ruta, seccion.href) ? 'page' : undefined}>
+      <Enlace href={seccion.href} className="be-lado__fila" aria-current={esLaActual(ruta, seccion.href) ? 'page' : undefined}>
         <Icono nombre={seccion.icono} />
-        <span className="be-lado__nombre">
-          {seccion.texto}
-          {seccion.enLaAnterior ? <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span> : null}
-        </span>
-        {seccion.enLaAnterior ? (
-          <span className="be-lado__afuera">
-            <Icono nombre="abrir" tamano={15} />
-          </span>
-        ) : null}
+        <span className="be-lado__nombre">{seccion.texto}</span>
       </Enlace>
     </li>
   );
@@ -98,13 +102,11 @@ function Novedades({ ruta }: { ruta: string }) {
   const sinLeer = useNovedadesSinLeer();
   const hay = sinLeer !== null && sinLeer > 0;
   return (
-    <Enlace href="/pro/news" className="be-lado__fila" aria-current={esLaActual(ruta, '/pro/news') ? 'page' : undefined}>
+    <Enlace href={RUTA_DE_NOVEDADES} className="be-lado__fila" aria-current={esLaActual(ruta, RUTA_DE_NOVEDADES) ? 'page' : undefined}>
       <Icono nombre="novedades" />
       <span className="be-lado__nombre">
         Novedades
-        <span className="visualmente-oculto">
-          {hay ? `, ${sinLeer} sin leer` : ''}. {SE_ABRE_EN_LA_ANTERIOR}
-        </span>
+        {hay ? <span className="visualmente-oculto">, {sinLeer} sin ver</span> : null}
       </span>
       {hay ? (
         <span className="be-lado__cuantas" aria-hidden="true">

@@ -16,6 +16,7 @@ export const TU_ACCESO = `${HOY}/tu-acceso`;
 export interface SeccionDeAdministracion extends Seccion {
   /** De qué se cuentan las cosas que esperan. Hoy las junta a todas: no las cuenta otra vez. */
   readonly cuenta?: readonly Tipo[];
+  readonly enLaAnterior?: true;
 }
 
 export interface Grupo {

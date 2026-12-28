@@ -1,16 +1,21 @@
 /**
  * Personas: lo que se sabe de cada una y cómo se dice, sin React ni red (`test/nuevo-personas.test.mjs`).
  *
- * Sale de tres lecturas que ya existían: los vínculos (quién es y qué áreas ves), la cartera (qué está pendiente, con el último
- * registro de esa área) y la cola de revisiones (cuáles se hicieron y falta aplicar, y qué plan no tiene ninguna acordada).
+ * Sale de cuatro lecturas: los vínculos (quién es y qué áreas ves), la cartera (qué está pendiente), la cola de revisiones (cuáles se
+ * hicieron y falta aplicar, y qué plan no tiene ninguna acordada) y los seguimientos (de cada área, el último registro y la próxima
+ * revisión).
+ * - **La próxima revisión es la de los seguimientos,** en la lista y en el vistazo: es la acordada que sigue en pie. La que trae el
+ *   tablero de cada persona puede ser una que ya se resolvió.
  * - **Una revisión hecha que falta aplicar no va también como vencida:** lo que queda por hacer es aplicarla (`cola-de-revisiones.ts`).
- * - **Lo que no se sabe no se inventa.** La cartera trae las áreas con algo pendiente: de las demás no se dice cuándo fue el último
- *   registro ni cuándo toca la próxima revisión. Eso lo lee el vistazo, de a una persona.
+ * - **Lo que no se sabe no se inventa.** Sin los seguimientos queda lo que diga la cartera, que trae solo las áreas con algo pendiente:
+ *   de las demás no se dice cuándo fue el último registro ni cuándo toca la próxima revisión.
  * - **Se habla de lo que hay que hacer, nunca de cómo es la persona:** nada la califica, ni por lo que registra ni por lo que no.
  */
-import { diasEntreFechas, fechaCivil, numero, type Alcance, type DashboardResponse, type ItemDeLaCola, type NombreDeIcono, type PendienteDeCartera, type TipoDePendiente } from '@be/domain';
+import { diasEntreFechas, fechaCivil, numero, type Alcance, type DashboardResponse, type ItemDeLaCola, type NombreDeIcono, type PendienteDeCartera, type SeguimientoDeUnaPersona, type TipoDePendiente } from '@be/domain';
 import { diaDelAnioEnCurso, nombreDelDiaDeLaSemana } from '../../../lib/formato';
 import { buscarEnElDirectorio, enOrdenAlfabetico, type PersonaDelDirectorio } from '../../pro/directorio';
+import { EN_LA_DIRECCION as CONTEXTO } from './ficha/cabeza/que-abrir';
+import { hrefDeFicha, hrefDeLaRevision, hrefDePrepararRevision } from './ficha/rutas';
 
 export const RUTA_DE_PERSONAS = '/nuevo/personas';
 
@@ -55,7 +60,7 @@ const QUE_ES: Readonly<Record<TipoDePendiente, Que>> = {
 const ES_LA_ACORDADA: ReadonlySet<Que> = new Set(['vencida', 'proxima', 'sin-fecha']);
 /** En qué orden van: primero lo que ya esperó, por lo que esperó; después lo que viene, por lo que falta; y al final lo que no tiene día. */
 const PUESTO: Readonly<Record<Que, number>> = { vencida: 0, 'sin-aplicar': 0, proxima: 1, 'sin-fecha': 2, borrador: 3, 'sin-plan': 4, 'sin-acordar': 5, formulario: 6, toma: 7 };
-const comparar = (a: Pendiente, b: Pendiente): number => PUESTO[a.que] - PUESTO[b.que] || (b.dias ?? -9999) - (a.dias ?? -9999) || AREAS.indexOf(a.area) - AREAS.indexOf(b.area);
+export const comparar = (a: Pendiente, b: Pendiente): number => PUESTO[a.que] - PUESTO[b.que] || (b.dias ?? -9999) - (a.dias ?? -9999) || AREAS.indexOf(a.area) - AREAS.indexOf(b.area);
 
 /** Los atajos de arriba de la lista: qué tiene cada persona, en grupos. */
 export const GRUPOS = ['vencida', 'proxima', 'sin-aplicar', 'a-medias', 'sin-responder', 'sin-plan', 'sin-fecha', 'nada'] as const;
@@ -111,31 +116,26 @@ const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(
 /** «Nutrición, venció hace 11 días». Mirando una sola área, su nombre no se repite en cada renglón. */
 export const enUnaFrase = (p: Pendiente, unaSolaArea = false): string => (unaSolaArea ? conMayuscula(cuando(p)) : `${AREA[p.area].nombre}, ${cuando(p)}`);
 
-/** Dónde se resuelve, en la versión anterior mientras la ficha no se pase a la nueva: el botón dice qué se hace. */
+/** Dónde se resuelve, en su ficha: el botón dice qué se hace. */
 export function queHacer(personaId: string, p: Pendiente): { readonly texto: string; readonly href: string } {
-  const id = encodeURIComponent(personaId);
-  const en = (resto: string): string => `/pro/advisees/${AREA[p.area].dominio}?id=${id}&${resto}`;
   switch (p.que) {
     case 'vencida':
     case 'proxima':
     case 'sin-fecha':
     case 'sin-acordar':
-      return { texto: 'Revisar', href: en('vista=revisiones&preparar=1') };
+      return { texto: 'Revisar', href: hrefDePrepararRevision(personaId, p.area === 'entrenamiento' ? 'entrenamiento' : 'nutricion') };
     case 'sin-aplicar':
-      return { texto: 'Aplicar', href: en(`vista=revisiones${p.revisionId ? `&revision=${encodeURIComponent(p.revisionId)}` : ''}`) };
+      return { texto: 'Aplicar', href: p.revisionId ? hrefDeLaRevision(personaId, p.revisionId) : hrefDeFicha(personaId, 'revisiones') };
     case 'borrador':
-      return { texto: 'Seguir', href: en('vista=plan') };
+      return { texto: 'Seguir', href: hrefDeFicha(personaId, p.area, 'plan') };
     case 'sin-plan':
-      return { texto: 'Empezarlo', href: en('vista=plan') };
+      return { texto: 'Empezarlo', href: hrefDeFicha(personaId, p.area, 'plan') };
     case 'formulario':
-      return { texto: 'Ver', href: `/pro/advisees/forms?id=${id}&vista=solicitudes` };
+      return { texto: 'Ver', href: hrefDeFicha(personaId, 'general', null, { [CONTEXTO]: 'pedidos' }) };
     case 'toma':
-      return { texto: 'Seguir', href: en('vista=preparacion') };
+      return { texto: 'Seguir', href: hrefDeFicha(personaId, 'antropometria', 'tomas') };
   }
 }
-/** La ficha de la persona, por ahora en la versión anterior. */
-export const hrefDeLaFicha = (personaId: string): string => `/pro/advisees?id=${encodeURIComponent(personaId)}`;
-export const hrefDelArea = (personaId: string, area: Area): string => `/pro/advisees/${AREA[area].dominio}?id=${encodeURIComponent(personaId)}&vista=${area === 'antropometria' ? 'evaluaciones' : 'resumen'}`;
 
 // ─── El recorrido de cada área: del último registro a la próxima revisión ─────────────────────
 
@@ -143,14 +143,30 @@ export interface Hilo {
   readonly area: Area;
   /** El último registro: `null`, todavía no tiene ninguno; `undefined`, no se sabe. */
   readonly ultimo: string | null | undefined;
+  /** La próxima revisión acordada, esté cerca, lejos o ya haya pasado: `null`, no hay ninguna en pie; `undefined`, no se sabe. */
+  readonly proxima: string | null | undefined;
+  /** Lo que se marca: la que se hizo y falta aplicar o, si no hay, la próxima. */
   readonly revision: { readonly dia: string; readonly como: 'vencida' | 'acordada' | 'sin-aplicar' } | null;
 }
+/** Con una revisión sin aplicar, la que viene va también, si todavía no pasó: la vieja se resuelve al aplicar. */
+export const laQueSigue = ({ revision, proxima }: Hilo, hoy: string): string | null => (revision?.como === 'sin-aplicar' && proxima && proxima >= hoy ? proxima : null);
+const elHilo = (area: Area, ultimo: Hilo['ultimo'], proxima: Hilo['proxima'], sinAplicar: string | null, hoy: string): Hilo => ({
+  area,
+  ultimo,
+  proxima,
+  revision: sinAplicar ? { dia: sinAplicar, como: 'sin-aplicar' } : proxima ? { dia: proxima, como: proxima < hoy ? 'vencida' : 'acordada' } : null,
+});
 
 /** El día de cada marca: primero los de las revisiones. */
-export const diasDe = (hilos: readonly Hilo[]): string[] => [...hilos.map((h) => h.revision?.dia), ...hilos.map((h) => h.ultimo)].filter((d) => typeof d === 'string');
+export const diasDe = (hilos: readonly Hilo[]): string[] => [...new Set([...hilos.map((h) => h.revision?.dia), ...hilos.map((h) => h.proxima), ...hilos.map((h) => h.ultimo)].filter((d) => typeof d === 'string'))];
+/** En la lista, Antropometría se dibuja si es lo que se mira o si no hay otra cosa: no tiene próxima revisión, y su última toma puede ser de hace meses. */
+export function hilosDeLaLista(hilos: readonly Hilo[], area: Area | null): readonly Hilo[] {
+  const conPlan = hilos.filter((h) => h.area !== 'antropometria');
+  return area === 'antropometria' || conPlan.length === 0 ? hilos : conPlan;
+}
 
 const DIA = 86_400_000;
-const masDias = (dia: string, n: number): string => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA).toISOString().slice(0, 10);
+export const masDias = (dia: string, n: number): string => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA).toISOString().slice(0, 10);
 const lunesDe = (dia: string): string => masDias(dia, -((new Date(`${dia}T00:00:00Z`).getUTCDay() + 6) % 7));
 /** Hasta dónde llega el eje para cada lado, como mucho. Lo que queda afuera se marca en el borde. */
 const PARA_ATRAS = 35;
@@ -216,17 +232,31 @@ export interface LoPendiente {
   readonly completo: boolean;
 }
 
+/** Lo que dicen los seguimientos, y con qué día y en qué zona lo dicen. */
+export interface LosSeguimientos {
+  readonly hoy: string;
+  readonly zona: string;
+  readonly filas: readonly SeguimientoDeUnaPersona[];
+  /** Falso si se cortó a mitad: hay más personas. */
+  readonly completos: boolean;
+  /** Hay datos de alguna persona que esta cuenta no puede ver. */
+  readonly parcial: boolean;
+}
+
 const agrupar = <T,>(items: readonly T[], de: (t: T) => string): ReadonlyMap<string, readonly T[]> => {
   const grupos = new Map<string, T[]>();
   for (const i of items) grupos.set(de(i), [...(grupos.get(de(i)) ?? []), i]);
   return grupos;
 };
 
-export function juntar(directorio: readonly PersonaDelDirectorio[], loPendiente: LoPendiente | null): Persona[] {
+export function juntar(directorio: readonly PersonaDelDirectorio[], loPendiente: LoPendiente | null, seguimientos: LosSeguimientos | null = null): Persona[] {
   const cuantasSeLlaman = new Map<string, number>();
   for (const p of directorio) cuantasSeLlaman.set(p.nombre, (cuantasSeLlaman.get(p.nombre) ?? 0) + 1);
   const cartera = agrupar(loPendiente?.cartera ?? [], (p) => p.advisee.identityId);
   const cola = agrupar(loPendiente?.cola ?? [], (q) => q.advisee.identityId);
+  const seguidas = agrupar(seguimientos?.filas ?? [], (s) => s.advisee.identityId);
+  // El mismo día para todo: con una lectura de cada lado de la medianoche, manda la de lo pendiente.
+  const { hoy, zona } = loPendiente ?? seguimientos ?? { hoy: '', zona: '' };
   return directorio.map((p) => {
     const suya = cartera.get(p.identityId) ?? [];
     const enCola = cola.get(p.identityId) ?? [];
@@ -236,7 +266,7 @@ export function juntar(directorio: readonly PersonaDelDirectorio[], loPendiente:
       areas: AREAS.filter((a) => p.vinculos.some((v) => v.alcance === AREA[a].alcance && v.conAcceso)),
       pendientes: loPendiente ? pendientesDe(suya, enCola, loPendiente.hoy) : null,
       pendienteEntero: loPendiente?.completo ?? false,
-      hilos: loPendiente ? hilosDe(suya, enCola, loPendiente.zona) : [],
+      hilos: hilosDe(suya, enCola, seguidas.get(p.identityId) ?? [], hoy, zona),
     };
   });
 }
@@ -252,20 +282,24 @@ function pendientesDe(cartera: readonly PendienteDeCartera[], cola: readonly Ite
   return [...deLaCartera, ...deLaCola].sort(comparar);
 }
 
-function hilosDe(cartera: readonly PendienteDeCartera[], cola: readonly ItemDeLaCola[], zona: string): Hilo[] {
+function hilosDe(cartera: readonly PendienteDeCartera[], cola: readonly ItemDeLaCola[], seguidas: readonly SeguimientoDeUnaPersona[], hoy: string, zona: string): Hilo[] {
   return AREAS.flatMap((area): Hilo[] => {
     const suya = cartera.filter((p) => delDominio(p.domain) === area);
+    const seguida = seguidas.find((s) => delDominio(s.domain) === area);
     const hecha = cola.find((q) => delDominio(q.domain) === area && q.reason.code === 'NEXT_ACTION_PENDING');
-    const acordada = suya.find((p) => (p.kind === 'REVIEW_OVERDUE' || p.kind === 'REVIEW_DUE_SOON') && p.since);
-    if (suya.length === 0 && !hecha) return [];
-    const ultimo = suya.length === 0 ? undefined : suya[0].lastActivityAt ? fechaCivil(suya[0].lastActivityAt, zona) : null;
-    const revision = hecha
-      ? ({ dia: hecha.pendingSince, como: 'sin-aplicar' } as const)
-      : acordada?.since
-        ? ({ dia: acordada.since, como: acordada.kind === 'REVIEW_OVERDUE' ? 'vencida' : 'acordada' } as const)
-        : null;
-    return [{ area, ultimo, revision }];
+    if (suya.length === 0 && !hecha && !seguida) return [];
+    const registro = (seguida ?? suya.at(0))?.lastActivityAt;
+    const proxima = seguida ? seguida.nextReviewDate : (suya.find((p) => p.kind === 'REVIEW_OVERDUE' || p.kind === 'REVIEW_DUE_SOON')?.since ?? undefined);
+    return [elHilo(area, registro ? fechaCivil(registro, zona) : registro, proxima, hecha?.pendingSince ?? null, hoy)];
   });
+}
+/** La revisión que viene de una persona, de hoy en adelante: la más cercana, y de qué áreas es. Las de `sin`, no. */
+export function laQueViene(p: Pick<Persona, 'hilos'>, hoy: string, sin: Area | null = null): { readonly dia: string; readonly areas: readonly Area[]; readonly soloEsa: boolean } | null {
+  const vienen = p.hilos.filter((h) => h.proxima && h.proxima >= hoy && h.area !== sin);
+  const dia = vienen.map((h) => h.proxima ?? '').sort().at(0);
+  if (!dia) return null;
+  const areas = vienen.filter((h) => h.proxima === dia).map((h) => h.area);
+  return { dia, areas, soloEsa: areas.length === p.hilos.filter((h) => h.proxima).length };
 }
 
 /** Lo que se ve de una persona con un área elegida: solo lo de esa. */
@@ -282,7 +316,7 @@ export interface Filtros {
 }
 export const SIN_FILTROS: Filtros = { area: null, grupo: null, orden: 'atraso' };
 /** Si no se pudo leer lo pendiente, no se puede elegir ni ordenar por eso. */
-export const sinLoPendiente = (f: Filtros): Filtros => ({ ...f, grupo: null, orden: f.orden === 'con-vos' ? 'con-vos' : 'nombre' });
+export const sinLoPendiente = (f: Filtros): Filtros => ({ ...f, grupo: null, orden: f.orden === 'atraso' ? 'nombre' : f.orden });
 /** Sin los filtros, en el mismo orden. */
 export const limpios = (f: Filtros): Filtros => ({ ...SIN_FILTROS, orden: f.orden });
 export const hayFiltros = (f: Filtros): boolean => f.area !== null || f.grupo !== null;
@@ -323,7 +357,7 @@ export function ultimoRegistro(p: Pick<Persona, 'hilos'>): string | null | undef
   const conDia = conocidos.filter((u) => u !== null).sort();
   return conDia.at(-1) ?? (conocidos.length > 0 ? null : undefined);
 }
-export function ordenar(personas: readonly Persona[], orden: Orden): Persona[] {
+export function ordenar(personas: readonly Persona[], orden: Orden, hoy: string): Persona[] {
   const porNombre = enOrdenAlfabetico(personas);
   if (orden === 'nombre') return porNombre;
   if (orden === 'con-vos') return porNombre.sort((a, b) => (a.conVosDesde ?? '9').localeCompare(b.conVosDesde ?? '9'));
@@ -337,7 +371,9 @@ export function ordenar(personas: readonly Persona[], orden: Orden): Persona[] {
   }
   return porNombre.sort((a, b) => {
     const [x, y] = [a.pendientes?.[0], b.pendientes?.[0]];
-    return x && y ? PUESTO[x.que] - PUESTO[y.que] || (y.dias ?? -9999) - (x.dias ?? -9999) : Number(!x) - Number(!y);
+    if (x && y) return PUESTO[x.que] - PUESTO[y.que] || (y.dias ?? -9999) - (x.dias ?? -9999);
+    // Sin nada pendiente, por cuándo toca revisarla.
+    return Number(!x) - Number(!y) || (laQueViene(a, hoy)?.dia ?? '9').localeCompare(laQueViene(b, hoy)?.dia ?? '9');
   });
 }
 
@@ -354,23 +390,37 @@ export const elDiaCivil = (dia: string, hoy: string): string => diaDelAnioEnCurs
 export const elDiaDe = (instante: string, hoy: string, zona: string): string => elDiaCivil(fechaCivil(instante, zona), hoy);
 /** «con vos desde nov 2025». */
 export const conVosDesde = (instante: string, zona: string): string => `con vos desde ${new Intl.DateTimeFormat('es-AR', { month: 'short', year: 'numeric', timeZone: zona }).format(new Date(instante)).replaceAll(' ', JUNTO)}`;
-/** El segundo renglón: lo que ordena la lista si no es el atraso y, si no, qué más hay pendiente o desde cuándo están juntos. */
+/** Debajo del nombre: «último registro, 13 dic». Si no se sabe, nada. */
+export function deSuRegistro(p: Pick<Persona, 'hilos'>, hoy: string): string | null {
+  const u = ultimoRegistro(p);
+  return u === undefined ? null : u === null ? 'sin registros todavía' : `último registro, ${elDiaCivil(u, hoy)}`;
+}
+/** «próxima revisión, 12 ene». Si las otras áreas tienen otro día, dice de cuál es. */
+export function deLaQueViene(p: Persona, hoy: string, unaSolaArea: boolean, sin: Area | null = null): string | null {
+  const viene = laQueViene(p, hoy, sin);
+  if (!viene) return null;
+  return `próxima revisión${unaSolaArea || viene.soloEsa ? '' : ` de ${viene.areas.map((a) => AREA[a].nombre).join(' y ')}`}, ${elDiaCivil(viene.dia, hoy)}`;
+}
+/** El segundo renglón: lo que ordena la lista si es el tiempo juntos y, si no, qué más hay pendiente, cuándo toca la próxima revisión o desde cuándo están juntos. */
 export function deQuePaso(p: Persona, orden: Orden, unaSolaArea: boolean, { hoy, zona }: Pick<LoPendiente, 'hoy' | 'zona'>): string {
   const juntos = p.conVosDesde ? conVosDesde(p.conVosDesde, zona) : '';
   if (orden === 'con-vos') return juntos;
-  if (orden === 'registro') {
-    const u = ultimoRegistro(p);
-    return u === undefined ? 'el último registro se ve al abrirla' : u === null ? 'sin registros todavía' : `último registro, ${elDiaCivil(u, hoy)}`;
-  }
-  const [, segunda, ...mas] = p.pendientes ?? [];
-  if (!segunda) return juntos;
+  const [primera, segunda, ...mas] = p.pendientes ?? [];
+  // De la que ya se dijo en el primer renglón no se repite el día.
+  if (!segunda) return deLaQueViene(p, hoy, unaSolaArea, primera?.que === 'proxima' ? primera.area : null) ?? juntos;
   const frase = enUnaFrase(segunda, unaSolaArea);
   return mas.length === 0 ? frase : `${frase} y ${numero(mas.length)} más`;
 }
 /** El recorrido de un área, para quien no ve el dibujo. */
-export function enPalabras({ area, ultimo, revision }: Hilo, hoy: string): string {
+export function enPalabras(hilo: Hilo, hoy: string): string {
+  const { area, ultimo, revision } = hilo;
   const COMO = { vencida: 'la revisión venció el', acordada: 'la próxima revisión es el', 'sin-aplicar': 'hay una revisión sin aplicar, del' } as const;
-  const partes = [ultimo === undefined ? null : ultimo === null ? 'todavía sin registros' : `último registro el ${elDiaCivil(ultimo, hoy)}`, revision ? `${COMO[revision.como]} ${elDiaCivil(revision.dia, hoy)}` : null];
+  const sigue = laQueSigue(hilo, hoy);
+  const partes = [
+    ultimo === undefined ? null : ultimo === null ? 'todavía sin registros' : `último registro el ${elDiaCivil(ultimo, hoy)}`,
+    revision ? `${COMO[revision.como]} ${elDiaCivil(revision.dia, hoy)}` : null,
+    sigue ? `${COMO.acordada} ${elDiaCivil(sigue, hoy)}` : null,
+  ];
   const dice = partes.filter((x) => x !== null).join('; ');
   return dice ? `${AREA[area].nombre}: ${dice}.` : `${AREA[area].nombre}.`;
 }
@@ -417,29 +467,30 @@ export interface AreaDelTablero {
   readonly datos: readonly DatoDelArea[];
 }
 /**
- * El tablero trae la última fecha que se acordó, aunque después se haya aplicado una revisión sin acordar otra. Si esa fecha todavía
- * vale lo sabe la cola: con «sin revisión acordada» entre lo pendiente, no hay una próxima (`motivoDeLaCola`).
+ * Cómo viene en cada área. La próxima revisión y el último registro son los de los seguimientos (`hilos`), los mismos que dice la lista.
+ * Si no se pudieron leer, el último registro es el del tablero; la próxima revisión, no: la fecha que trae puede ser de una que ya se
+ * resolvió, y se dice que no se sabe.
  */
-export function areasDelTablero(tablero: Tablero, pendientes: readonly Pendiente[] | null, hoy: string, zona: string): AreaDelTablero[] {
+export function areasDelTablero(tablero: Tablero, hilos: readonly Hilo[], hoy: string, zona: string): AreaDelTablero[] {
   const elDia = (instante: string): string => fechaCivil(instante, zona);
   const desdeEl = (instante: string | undefined): string | null => (instante ? `desde el ${elDiaDe(instante, hoy, zona)}` : null);
   const { nutrition, training, anthropometry } = tablero.domains;
   const conPlan = (area: 'nutricion' | 'entrenamiento', resumen: PartesDeUnPlan | null, objetivo: string | null, ultimoRegistroEn: string | null): AreaDelTablero => {
-    const ultimo = ultimoRegistroEn ? elDia(ultimoRegistroEn) : null;
+    const deLaLista = hilos.find((h) => h.area === area);
+    const ultimo = deLaLista?.ultimo !== undefined ? deLaLista.ultimo : ultimoRegistroEn ? elDia(ultimoRegistroEn) : null;
     const revisadaEl = resumen?.lastReview ? elDia(resumen.lastReview.recordedAt) : null;
     // Con el seguimiento cerrado no queda nada que aplicar.
     const sinAplicar = Boolean(resumen?.activePlan) && resumen?.lastReview?.application === null;
-    const proxima = pendientes?.some((p) => p.area === area && p.que === 'sin-acordar') ? null : (resumen?.activePlan?.nextReviewAt ?? null);
+    const proxima = deLaLista?.proxima !== undefined ? deLaLista.proxima : resumen?.activePlan?.nextReviewAt ? undefined : null;
     const faltan = proxima ? diasEntreFechas(hoy, proxima) : 0;
-    const revision: Hilo['revision'] = sinAplicar && revisadaEl ? { dia: revisadaEl, como: 'sin-aplicar' } : proxima ? { dia: proxima, como: faltan < 0 ? 'vencida' : 'acordada' } : null;
     return {
       area,
-      hilo: { area, ultimo, revision },
+      hilo: elHilo(area, ultimo, proxima, sinAplicar ? revisadaEl : null, hoy),
       datos: [
         { nombre: 'Plan activo', valor: desdeEl(resumen?.activePlan?.activatedAt), falta: 'Todavía no tiene' },
         { nombre: 'Objetivo', valor: objetivo, falta: 'Todavía no tiene' },
         { nombre: 'Última revisión', valor: revisadaEl ? `${elDiaCivil(revisadaEl, hoy)}${sinAplicar ? ', sin aplicar' : ''}` : null, falta: 'Todavía ninguna' },
-        { nombre: 'Próxima revisión', valor: proxima ? `${elDiaCivil(proxima, hoy)}, ${cuando({ que: faltan < 0 ? 'vencida' : 'proxima', dias: -faltan })}` : null, falta: 'Sin acordar' },
+        { nombre: 'Próxima revisión', valor: proxima ? `${elDiaCivil(proxima, hoy)}, ${cuando({ que: faltan < 0 ? 'vencida' : 'proxima', dias: -faltan })}` : null, falta: proxima === undefined ? 'No se pudo leer' : 'Sin acordar' },
         { nombre: 'Último registro', valor: ultimo ? elDiaCivil(ultimo, hoy) : null, falta: 'Todavía ninguno' },
         ...(resumen?.draftPlan ? [{ nombre: 'Plan en borrador', valor: desdeEl(resumen.draftPlan.recordedAt), falta: '' }] : []),
       ],
@@ -456,7 +507,7 @@ export function areasDelTablero(tablero: Tablero, pendientes: readonly Pendiente
     const ultimo = toma ? elDia(toma) : null;
     areas.push({
       area: 'antropometria',
-      hilo: { area: 'antropometria', ultimo, revision: null },
+      hilo: elHilo('antropometria', ultimo, null, null, hoy),
       datos: [
         { nombre: 'Última toma', valor: ultimo ? elDiaCivil(ultimo, hoy) : null, falta: 'Todavía ninguna' },
         { nombre: 'Tomas registradas', valor: numero(anthropometry.summary?.registeredEvaluations ?? 0), falta: '' },

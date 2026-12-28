@@ -37,6 +37,7 @@ import type { EjecucionDeEntrenamiento, EjercicioRegistrado, Prescripcion, Serie
 import { COPY_REGISTRO_POR_NIVELES, registroVigente } from './copy-entrenamiento';
 import { cantidad, numero } from './formato-numeros';
 import { numerosEfectivos } from './tipos-de-serie';
+import { soloRepeticiones } from './objetivo-por-tiempo';
 
 type Carga = { readonly value: number; readonly unit: 'kg' | 'lb' };
 type Repeticiones = NonNullable<Prescripcion['sets'][number]['repetitions']>;
@@ -325,7 +326,8 @@ export type ValorRegistrado =
 export function valorPlanificado(c: ComparacionDeEjercicio, fila: Pick<FilaDeSerie, 'planificada'>, medida: Medida): ValorPlanificado {
   if (fila.planificada.tipo === 'no-planificada') return { tipo: 'no-planificada' };
   if (medida.variable === 'repeticiones') {
-    const r = fila.planificada.repeticiones;
+    // DL-263: una serie por tiempo no fija repeticiones.
+    const r = soloRepeticiones(fila.planificada.repeticiones);
     if (!r) return { tipo: 'sin-fijar' };
     return 'value' in r ? { tipo: 'valor', valor: r.value, origen: 'serie', sugerida: false } : { tipo: 'rango', min: r.min, max: r.max };
   }

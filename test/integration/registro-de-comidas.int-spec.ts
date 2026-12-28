@@ -121,7 +121,7 @@ describe('D4 · una receta como opción de una comida del plan', () => {
     expect(hoy.body.data.activePlan.dayTypes[0].meals[0].options[0].items).toHaveLength(5);
   });
 
-  it('una opción de receta cita una receta propia y no entra en plantillas ni habituales', async () => {
+  it('una opción de receta cita una receta propia y no entra en las comidas habituales', async () => {
     const c = await circuitoListoParaPlanificar(app, 'rec-plan-errores');
     const alimentos = await alimentosUsda(app, c.pro);
     const propia = (await crearReceta(app, c.pro, cuerpoDeReceta(RECETAS[2]!, alimentos)).expect(201)).body.data;
@@ -138,10 +138,9 @@ describe('D4 · una receta como opción de una comida del plan', () => {
       const r = await guardar(estructuraConRecetas([{ label: 'Ajena', recipeVersionId }], c.pollo)).expect(422);
       expect(r.body.error.details.issues).toEqual([{ code: 'RECIPE_REFERENCE_INVALID', path: 'dayTypes[0].meals[0].options[0].recipeVersionId' }]);
     }
-    // Plantillas (TPN) y comidas habituales (HAN): 422 explícito, no se descarta la referencia en silencio.
+    // Comidas habituales (HAN): 422 explícito, no se descarta la referencia en silencio. Las plantillas sí la guardan (DL-258).
     const estructura = estructuraConRecetas([{ label: 'Lentejas', recipeVersionId: propia.recipeVersionId }], c.pollo);
-    const plantilla = await conSesion(app, c.pro.token).post('/api/v1/nutrition/plan-templates').send({ name: 'Con receta', structure: estructura }).expect(422);
-    expect(plantilla.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { issues: [{ code: 'RECIPE_OPTION_NOT_ALLOWED', path: 'structure.dayTypes[0].meals[0].options[0].recipeVersionId' }] } });
+
     const habitual = await conSesion(app, c.pro.token).post('/api/v1/nutrition/meal-presets').send({ name: 'Almuerzo con receta', structure: estructura.dayTypes[0]!.meals[0] }).expect(422);
     expect(habitual.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: { issues: [{ code: 'RECIPE_OPTION_NOT_ALLOWED', path: 'structure.options[0].recipeVersionId' }] } });
     // Con la receta propia y sin ítems, se guarda; un borrador sucesor conserva la referencia.

@@ -40,14 +40,7 @@ const DIAS_DEL_RESUMEN = 7;
 /** El plan activo que se descarga, con su área. */
 export type PlanParaDescargar = { readonly area: 'NUTRICION'; readonly version: VersionDePlan } | { readonly area: 'ENTRENAMIENTO'; readonly version: PlanConObjetivos };
 
-export function DescargarElPlan({
-  plan,
-  numero,
-  token,
-  asesoradoId,
-  sesionPerdida,
-  objetivo = null,
-}: {
+export interface LoQueSeDescarga {
   plan: PlanParaDescargar;
   /** Nutrición: el objetivo de la versión, si la pantalla ya lo leyó. */
   objetivo?: VersionDeObjetivo | null;
@@ -56,8 +49,10 @@ export function DescargarElPlan({
   token: string;
   asesoradoId: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
-}) {
-  const persona = usePersonaDelArea();
+}
+
+/** Lo que hace el botón, sin el botón: la versión nueva lo usa con el suyo. `persona`, como la muestra la pantalla. */
+export function useDescargarElPlan({ plan, numero, token, asesoradoId, sesionPerdida, objetivo = null, persona }: LoQueSeDescarga & { persona: string | null }) {
   const { ocultos, delProfesional } = useNombres();
   const [confirmando, setConfirmando] = useState(false);
   const [preparando, setPreparando] = useState(false);
@@ -141,7 +136,11 @@ export function DescargarElPlan({
     if (ocultos) return setConfirmando(true);
     void preparar();
   };
+  return { confirmando, preparando, hoja, pedir, preparar: () => void preparar(), dejarlo: () => setConfirmando(false) };
+}
 
+export function DescargarElPlan(que: LoQueSeDescarga) {
+  const { confirmando, preparando, hoja, pedir, preparar, dejarlo } = useDescargarElPlan({ ...que, persona: usePersonaDelArea() });
   return (
     <>
       <Pista texto={C.ayuda}>
@@ -157,8 +156,8 @@ export function DescargarElPlan({
         textoConfirmar={C.descargarSinNombres}
         textoEnviando={C.preparando}
         enviando={false}
-        onVolver={() => setConfirmando(false)}
-        onConfirmar={() => void preparar()}
+        onVolver={dejarlo}
+        onConfirmar={preparar}
       >
         <p>{C.conNombresOcultos}</p>
       </DialogoDeConfirmacion>

@@ -251,7 +251,7 @@ export const nombreNormalizadoDePlantilla = (nombre: string): string =>
     .toLowerCase();
 
 // ─── Nutrición: el mismo molde con la estructura de API-NUT-07 y las cantidades como dato de la persona (D-2) ─────────
-import { EstructuraDePlanEntradaSchema } from './contratos-nutricion';
+import { EstructuraDePlanEntradaSchema, RecetaDeOpcionDelProfesionalSchema } from './contratos-nutricion';
 
 export const CrearPlantillaNutricionalRequestSchema = z.strictObject({
   name: Texto(120),
@@ -290,9 +290,16 @@ export type ResumenDePlantillaNutricional = z.infer<typeof ResumenDePlantillaNut
 /** Por `catalogItemId`: el nombre vigente del elemento y si sigue disponible para este profesional. */
 export const ElementoDePlantillaSchema = z.strictObject({ name: z.string(), available: z.boolean() });
 
+/** DL-258: la receta de la que nació una opción de la plantilla, con la versión citada y de dónde es. */
+export const RecetaDePlantillaSchema = RecetaDeOpcionDelProfesionalSchema.omit({ adapted: true });
+export type RecetaDePlantilla = z.infer<typeof RecetaDePlantillaSchema>;
+
 export const PlantillaNutricionalSchema = ResumenDePlantillaNutricionalSchema.extend({
+  /** DL-258: una opción de receta sale con `recipeVersionId` y los alimentos de una porción, aunque la plantilla no copie cantidades. */
   structure: EstructuraDePlanEntradaSchema,
   items: z.record(IdOpaco, ElementoDePlantillaSchema),
+  /** DL-258: por `recipeVersionId`. Solo para quien declara `plan-template-recipes-1`. */
+  recipes: z.record(IdOpaco, RecetaDePlantillaSchema).optional(),
 });
 export type PlantillaNutricional = z.infer<typeof PlantillaNutricionalSchema>;
 export const PlantillaNutricionalResponseSchema = z.strictObject({ data: PlantillaNutricionalSchema });
@@ -301,12 +308,16 @@ export const ListaDePlantillasNutricionalesResponseSchema = z.strictObject({ dat
 /** Cuenta comidas de una estructura de comidas: días tipo → comidas. */
 export const comidasDeLaEstructura = (structure: z.infer<typeof EstructuraDePlanEntradaSchema>): number => structure.dayTypes.reduce((n, d) => n + d.meals.length, 0);
 
-/** D-2 en nutrición: quita las cantidades de cada ítem (son de la persona); el elemento, el estado de preparación y la nota quedan. */
+/**
+ * D-2 en nutrición: quita las cantidades de cada ítem (son de la persona); el elemento, el estado de preparación y la nota quedan.
+ * DL-258: una opción de receta queda como la receta, sin ítems. Lo que se le cambió era para esa persona (DL-228); al aplicar
+ * la plantilla se arma de nuevo una porción de la versión citada.
+ */
 export function sinCantidades(structure: z.infer<typeof EstructuraDePlanEntradaSchema>): z.infer<typeof EstructuraDePlanEntradaSchema> {
   return {
     dayTypes: structure.dayTypes.map((d) => ({
       ...d,
-      meals: d.meals.map((m) => ({ ...m, options: m.options.map((o) => ({ ...o, items: o.items.map((i) => ({ ...i, quantity: null })) })) })),
+      meals: d.meals.map((m) => ({ ...m, options: m.options.map((o) => ({ ...o, items: o.recipeVersionId ? [] : o.items.map((i) => ({ ...i, quantity: null })) })) })),
     })),
   };
 }

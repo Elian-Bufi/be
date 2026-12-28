@@ -60,7 +60,8 @@ export function conLaEstructura(sesiones: SesionE[], nombres: readonly string[],
 
 const repsEnTexto = (r: unknown): string => {
   if (!r || typeof r !== 'object') return '';
-  const x = r as { value?: number; min?: number; max?: number };
+  const x = r as { value?: number; min?: number; max?: number; seconds?: number };
+  if (x.seconds !== undefined) return `${x.seconds}s`;
   return x.value !== undefined ? `${x.value}` : `${x.min}-${x.max}`;
 };
 const cargaEnTexto = (c: { readonly value: number; readonly unit: string } | null | undefined): string => (c ? `${c.value}${c.unit}` : '');

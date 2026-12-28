@@ -7,14 +7,17 @@
  *   antes (`marco-de-la-espera.tsx`). Hasta entonces, la marca sola: ninguna otra barra le corresponde todavía.
  * - **La barra se achica** con su botón o con Ctrl B, y queda como se la dejó en este navegador. Sin elegir, arranca chica en
  *   una ventana angosta, donde le sacaría lugar a lo que se vino a mirar (`nuevo.css`, `data-lado`).
+ * - **Lo que se abre desde cualquier pantalla** —buscar con Ctrl K, invitar, pedir un vínculo— vive acá (`abrir.tsx`, `ventanas.tsx`).
  * - **El foco no se pierde** cuando algo de la página se va con él (`usar-no-perder-el-foco.ts`).
  * - **Lo que es dibujo y manejo** va en `BarraYHoja`: lo usa también Administración, con su propia barra (`administracion/marco.tsx`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProveedorDelMarco } from '../../../components/marco-de-la-espera';
 import { useRoles } from '../../../lib/roles';
+import { ProveedorDeLoQueSeAbre, useAbrir } from './abrir';
 import { BarraLateralDelMarco } from './barra';
 import { useNoPerderElFoco } from './usar-no-perder-el-foco';
+import { VentanasDelMarco } from './ventanas';
 
 const CLAVE_DE_LA_BARRA = 'be-barra';
 /** Por debajo de este ancho, sin elegir, la barra arranca chica. El mismo corte está en `nuevo.css`. */
@@ -51,15 +54,38 @@ function useLado() {
 }
 
 export function Marco({ children }: { children: ReactNode }) {
+  return (
+    <ProveedorDeLoQueSeAbre>
+      <ElMarco>{children}</ElMarco>
+    </ProveedorDeLoQueSeAbre>
+  );
+}
+
+function ElMarco({ children }: { children: ReactNode }) {
   const { lectura } = useRoles();
   const [hayUnPaso, setHayUnPaso] = useState(false);
   const marco = useMemo(() => ({ avisarDelPaso: setHayUnPaso }), []);
+  const { abrir } = useAbrir();
   const conSecciones = lectura.tipo === 'listo' && lectura.roles.esProfesional && !hayUnPaso;
+
+  // Ctrl K busca, desde cualquier lado. Con otra ventana abierta, no: taparía lo que se está haciendo.
+  useEffect(() => {
+    if (!conSecciones) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!e.repeat && !document.querySelector('dialog[open]')) abrir({ que: 'buscar' });
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [conSecciones, abrir]);
+
   return (
     <ProveedorDelMarco value={marco}>
       <BarraYHoja conSecciones={conSecciones} barra={(lado) => <BarraLateralDelMarco conSecciones={conSecciones} {...lado} />}>
         {children}
       </BarraYHoja>
+      {conSecciones ? <VentanasDelMarco /> : null}
     </ProveedorDelMarco>
   );
 }
