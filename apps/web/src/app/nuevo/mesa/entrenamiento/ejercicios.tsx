@@ -18,7 +18,7 @@ import { useOrdenar } from './arrastrar';
 import type { PrescripcionE, SesionE } from './borrador';
 import { cabeOtroEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
-import { juntarConElDeAbajo, noSeJunta, sacarDelGrupo } from './juntar';
+import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
 import { laQueRige } from './progresion';
 import { renglonDe, unidadDe } from './series';
 
@@ -181,6 +181,13 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
   const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
+  const juntar = () => {
+    const juntos = juntarConElDeAbajo(sesion!, n);
+    const seFueron = seriesQueSeFueron(sesion!, juntos);
+    const enVueltas = grupoDe(juntos, bloqueDe(juntos.prescriptions.find((x) => x.prescriptionId === p.prescriptionId) ?? {}) ?? '')?.kind !== 'SEQUENTIAL';
+    const deLasSeries = seFueron === 0 ? '' : seFueron === 1 ? ' Se quitó 1 serie que no entraba en las vueltas.' : ` Se quitaron ${seFueron} series que no entraban en las vueltas.`;
+    cambiar((e) => conSuSesion(e, lugar, (s) => juntarConElDeAbajo(s, n)), { que: `${enVueltas ? 'Van en vueltas, con una serie de cada uno por vuelta.' : 'Van juntos, uno después del otro.'}${deLasSeries}` });
+  };
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(citados[p.exerciseVersionId]?.exerciseId ?? null)} />
@@ -200,7 +207,7 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
           { clave: 'duplicar', texto: 'Duplicar', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: cabeOtroEjercicio(sesion!) ? null : 'La sesión ya tiene 40 ejercicios, el máximo.', alElegir: () => cambiar((e) => duplicarEjercicio(e, lugar, n, nuevoId)) },
           bloqueDe(p) !== null && bloqueDe(p) === bloqueDe(sesion!.prescriptions[n + 1] ?? {})
             ? { clave: 'sacar', texto: 'Sacarlo del grupo', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => conSuSesion(e, lugar, (s) => sacarDelGrupo(s, n)), { que: `Sacaste «${nombre}» del grupo.` }) }
-            : { clave: 'juntar', texto: 'Hacerlo junto con el de abajo', icono: <Icono nombre="actualizar" tamano={18} />, noSePuede: noSeJunta(sesion!, n), alElegir: () => cambiar((e) => conSuSesion(e, lugar, (s) => juntarConElDeAbajo(s, n)), { que: 'Van en vueltas, con una serie de cada uno por vuelta.' }) },
+            : { clave: 'juntar', texto: 'Hacerlo junto con el de abajo', icono: <Icono nombre="actualizar" tamano={18} />, noSePuede: noSeJunta(sesion!, n), alElegir: juntar },
           { clave: 'llevar', texto: 'Llevar a otra sesión…', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: hayOtra ? null : 'El plan no tiene otra sesión.', alElegir: () => abrir({ que: 'llevar', ejercicio: n }) },
           { clave: 'subir', texto: E.subir, icono: <Icono nombre="arriba" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, -1) ? null : E.yaEsElPrimero, alElegir: () => void alMover(n, n - 1) },
           { clave: 'bajar', texto: E.bajar, icono: <Icono nombre="abajo" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, 1) ? null : E.yaEsElUltimo, alElegir: () => void alMover(n, n + 1) },

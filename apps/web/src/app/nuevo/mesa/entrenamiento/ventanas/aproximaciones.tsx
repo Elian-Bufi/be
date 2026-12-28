@@ -26,6 +26,8 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
   const unidad = unidadDe(p);
   const poner = (c: ComoSeArman, q = cuantas) => cambiar((e) => conAproximaciones(e, lugar, n, c, q, nuevoId));
   const calculadas = cuantas > 0 && como.mode === 'FROM_WORKING_LOAD';
+  // Si no entran todas, se van las más livianas: los porcentajes que se ven son los de las que quedaron.
+  const primera = Math.max(0, como.workingLoadShares.length - cuantas);
   const ajuste = calculadas ? ajusteDeLasAproximaciones(p, { ...como, prescriptionId: '' }) : null;
   return (
     <section className="be-mesaent-aprox" aria-label="Aproximaciones">
@@ -48,15 +50,15 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
           <p className="be-nota" aria-hidden="true">
             {`En % de la carga de trabajo, ${numero(trabajo)} ${unidad}:`}
           </p>
-          {como.workingLoadShares.slice(0, cuantas).map((parte, m) => (
-            <Parte key={m} cual={m + 1} valor={parte} alCambiar={(v) => poner({ ...como, workingLoadShares: como.workingLoadShares.map((x, k) => (k === m ? v : x)) })} />
+          {como.workingLoadShares.slice(primera).map((parte, m) => (
+            <Parte key={m} cual={m + 1} valor={parte} alCambiar={(v) => poner({ ...como, workingLoadShares: como.workingLoadShares.map((x, k) => (k === primera + m ? v : x)) })} />
           ))}
         </div>
       ) : null}
       {ajuste ? <p className="be-nota">{ajuste}</p> : null}
       {trabajo !== null && !estanAlDia(p, como) ? (
         <div role="status">
-          <p>Los kilos de la tabla no son los que salen de esos porcentajes.</p>
+          <p>Los kilos o las repeticiones de la tabla no son los que calcula BE.</p>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => poner(como)}>
             Calcularlas de nuevo
           </button>

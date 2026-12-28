@@ -64,10 +64,15 @@ export function comoLaFase(e: Estado, q: DeQuien): Estado {
   return id === null ? e : { ...e, planificacion: sinReglaPropia(e.planificacion, [id]) };
 }
 
+/** Lo que admite el contrato en `repRange`. */
+export const TOPE_DEL_RANGO = 50;
+
 /** Otro modelo. La semana de descarga queda: se combina con cualquiera. */
 export function conElModelo(r: ProgresionDeLaFase, modelo: ModeloDeProgresion | null, paso: number, rango: { readonly min: number; readonly max: number } | null): ProgresionDeLaFase {
   const nueva = progresionPorOmision(r.blockId, modelo, paso);
-  return { ...nueva, deload: r.deload, repRange: modelo === 'DOUBLE' && rango ? { ...rango } : nueva.repRange };
+  // La regla va hasta 50 repeticiones; el ejercicio puede pedir más.
+  const suyo = rango && { min: Math.min(rango.min, TOPE_DEL_RANGO - 1), max: Math.min(rango.max, TOPE_DEL_RANGO) };
+  return { ...nueva, deload: r.deload, repRange: modelo === 'DOUBLE' && suyo ? suyo : nueva.repRange };
 }
 
 /** Sin decir cuál, la última de la fase; sin semanas, la cuarta. */

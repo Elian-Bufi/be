@@ -1,11 +1,12 @@
 'use client';
 
 /** Un ejercicio, a otra sesión: una copia al final o, si se elige, sacándolo de esta. */
+import { COPY_PROGRESIONES } from '@be/domain';
 import { useState } from 'react';
 import { sesionesDelPlan } from '../../../../pro/advisees/training/copiar-a';
 import { Casilla } from '../../../piezas/campo';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
-import { cabeOtroEjercicio, copiarEjercicioA, llevarEjercicioA, sesionEn } from '../cambios';
+import { cabeOtroEjercicio, copiarEjercicioA, dejaSuProgresion, llevarEjercicioA, nombreDeFase, sesionEn } from '../cambios';
 import { useMesa } from '../contexto';
 import type { PropsDeUnaVentana } from './index';
 
@@ -34,7 +35,9 @@ export function VentanaDeLlevar({ ejercicio: n, alCerrar }: PropsDeUnaVentana & 
                   className="be-opcion"
                   disabled={llena}
                   onClick={() => {
-                    cambiar((e) => (sacarlo ? llevarEjercicioA(e, lugar, n, d) : copiarEjercicioA(e, lugar, n, d, nuevoId)) ?? e, { que: `${sacarlo ? 'Pasaste' : 'Copiaste'} «${nombre}» a «${d.nombre}».` });
+                    const [vieja, nueva] = [nombreDeFase(bloques[lugar.fase]!, lugar.fase), nombreDeFase(bloques[d.i]!, d.i)];
+                    const deLaProgresion = !dejaSuProgresion(borrador.estado, lugar, n, d) ? '' : sacarlo ? ` ${COPY_PROGRESIONES.propiaQuitadaAlMover(nombre, vieja, nueva)}` : ` Su progresión propia no se copió: es de «${vieja}».`;
+                    cambiar((e) => (sacarlo ? llevarEjercicioA(e, lugar, n, d) : copiarEjercicioA(e, lugar, n, d, nuevoId)) ?? e, { que: `${sacarlo ? 'Pasaste' : 'Copiaste'} «${nombre}» a «${d.nombre}».${deLaProgresion}` });
                     alCerrar();
                   }}
                 >

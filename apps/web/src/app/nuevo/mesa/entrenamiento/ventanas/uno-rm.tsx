@@ -103,7 +103,7 @@ export function VentanaDelUnoRM({ persona, ejercicio: n, alCerrar }: PropsDeUnaV
         </>
       }
     >
-      <form id={id} className="be-formulario" noValidate onSubmit={guardar}>
+      <form id={id} className="be-formulario be-mesaent-cortos" noValidate onSubmit={guardar}>
         {uno.estado === 'falla' && !datos ? <Falla texto="No se pudo leer su 1RM." reintentar={() => void uno.leer()} /> : null}
         {falla ? <Falla texto={falla} /> : null}
         <p className="be-nota">{COPY_UNO_RM.queEs}</p>

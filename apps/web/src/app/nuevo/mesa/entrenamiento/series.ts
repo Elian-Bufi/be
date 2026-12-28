@@ -124,7 +124,12 @@ export function conLoEscrito(p: PrescripcionE, n: number, campo: CampoDeLaSerie,
       const escrita = /\s*(kg|lb)$/i.exec(t);
       const value = t === '' ? null : enRango(leerNumero(escrita ? t.slice(0, escrita.index) : t), Number.MAX_SAFE_INTEGER);
       const unit = (escrita?.[1]!.toLowerCase() as UnidadDeCarga | undefined) ?? como.unidad;
-      return { p: conLaSerie({ suggestedLoad: value === null ? null : { value, unit } }), seLee: !roto(value) };
+      const suya = value === null ? null : { value, unit };
+      if (!p.suggestedLoad) return { p: conLaSerie({ suggestedLoad: suya }), seLee: !roto(value) };
+      // Los kilos comunes no se ven en ningún lado: pasan a cada serie, y las cuentas salen de lo que dice la tabla.
+      const { suggestedLoad: _comun, ...sinLaComun } = p;
+      const deCada = objetivosEfectivos(p);
+      return { p: { ...sinLaComun, sets: p.sets.map((s, m) => ({ ...s, suggestedLoad: m === n ? suya : deCada[m]!.suggestedLoad })) }, seLee: !roto(value) };
     }
     case 'esfuerzo': {
       const rir = t === '' ? null : enRango(como.notacion === 'RPE' ? leerRpeEscrito(t) : leerNumero(t), RIR_MAXIMO);

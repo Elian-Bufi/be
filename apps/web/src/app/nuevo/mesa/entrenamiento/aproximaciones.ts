@@ -4,7 +4,7 @@
  * volver a entrar, BE sabe de dónde salieron. Nada se recalcula solo: si los kilos de trabajo cambian, se dice y se elige.
  */
 import type { AproximacionesDelEjercicio, PlanificacionDelPlan } from '@be/domain';
-import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
+import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, conLasAproximacionesSinRir, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
 import type { Estado, PrescripcionE } from './borrador';
 import { conElEjercicio, sesionEn } from './cambios';
 import type { Lugar } from './historia';
@@ -28,6 +28,16 @@ function conTantas(p: PrescripcionE, cuantas: number): PrescripcionE {
   return r;
 }
 
+/** Al calcularlas cambian los kilos y las repeticiones; la nota y el descanso que ya tenía cada una quedan. */
+function conLoEscritoEnCadaUna(calculadas: readonly PrescripcionE['sets'][number][], antes: PrescripcionE): PrescripcionE['sets'] {
+  const suyas = antes.sets.filter(esCalentamiento);
+  let n = 0;
+  return calculadas.map((s) => {
+    const suya = esCalentamiento(s) ? suyas[n++] : undefined;
+    return suya ? { ...s, ...(suya.restSeconds !== undefined ? { restSeconds: suya.restSeconds } : {}), ...(suya.note ? { note: suya.note } : {}) } : s;
+  });
+}
+
 export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeArman, cuantas: number, nuevoId: () => string): Estado {
   const p = sesionEn(e.bloques, l)?.prescriptions[n];
   if (!p) return e;
@@ -37,7 +47,8 @@ export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeAr
   const estado = conElEjercicio(e, l, n, (x) => {
     // Sin kilos de trabajo no hay de dónde calcular: quedan vacías, y se calculan cuando estén.
     const calculadas = cuantas > 0 && como.mode === 'FROM_WORKING_LOAD' ? conAproximacionesCalculadas(x, dicho) : null;
-    return { ...(calculadas ? { ...x, sets: [...calculadas] } : conTantas(x, cuantas)), prescriptionId };
+    // Sin un RIR pedido en el ejercicio, el contrato no acepta que una serie lo nombre.
+    return { ...(calculadas ? { ...x, ...conLasAproximacionesSinRir(x, { sets: conLoEscritoEnCadaUna(calculadas, x) }) } : conTantas(x, cuantas)), prescriptionId };
   });
   return { ...estado, planificacion: { ...e.planificacion, warmUps: cuantas > 0 ? [...otras, dicho] : otras } };
 }

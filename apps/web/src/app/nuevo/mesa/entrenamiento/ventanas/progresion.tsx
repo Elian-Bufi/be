@@ -15,7 +15,7 @@ import { Listo, Ventana } from '../../../piezas/ventana';
 import type { PrescripcionE } from '../borrador';
 import { nombreDeFase } from '../cambios';
 import { useMesa } from '../contexto';
-import { comoLaFase, comoQueda, conDescarga, conElModelo, conLaRegla, laQueRige, losQueSiguen, type DeQuien } from '../progresion';
+import { comoLaFase, comoQueda, conDescarga, conElModelo, conLaRegla, laQueRige, losQueSiguen, TOPE_DEL_RANGO, type DeQuien } from '../progresion';
 import type { PropsDeUnaVentana } from './index';
 
 const nuevoId = () => crypto.randomUUID();
@@ -70,12 +70,12 @@ export function VentanaDeLaProgresion({ fase, ejercicio, alCerrar }: PropsDeUnaV
         </>
       }
     >
-      <div className="be-formulario">
+      <div className="be-formulario be-mesaent-cortos">
         {p ? <Segmento etiqueta="Qué progresión sigue" valor={deLaFase ? 'FASE' : 'PROPIA'} opciones={DE_QUIEN} alElegir={(v) => (v === 'FASE' ? cambiar((e) => comoLaFase(e, q)) : poner((r) => r))} /> : null}
         {deLaFase ? (
           <p className="be-nota">{cambiaAlgo(regla) ? progresionEnPalabras(regla, unidad) : 'La fase no tiene: este ejercicio va igual todas las semanas.'}</p>
         ) : (
-          <LaRegla key={`${clave}|${regla?.model ?? 'NO'}`} regla={regla} unidad={unidad} semanas={semanas} alModelo={(m) => poner((r) => conElModelo(r, m, paso, rango))} poner={poner} />
+          <LaRegla key={clave} regla={regla} unidad={unidad} semanas={semanas} alModelo={(m) => poner((r) => conElModelo(r, m, paso, rango))} poner={poner} />
         )}
         {semanas === null ? (
           <div className="be-mesaent-acciones">
@@ -137,7 +137,7 @@ function LaRegla({ regla, unidad, semanas, alModelo, poner }: { regla: Progresio
       {modelo === 'DOUBLE' && regla?.repRange ? (
         <div className="be-mesaent-cuantos">
           <Cuanto etiqueta="Desde, en repeticiones" entero valor={regla.repRange.min} de={1} a={regla.repRange.max - 1} alCambiar={(min) => poner((r) => ({ ...r, repRange: { min, max: r.repRange!.max } }), 'desde')} />
-          <Cuanto etiqueta="Hasta" entero valor={regla.repRange.max} de={regla.repRange.min + 1} a={50} alCambiar={(max) => poner((r) => ({ ...r, repRange: { min: r.repRange!.min, max } }), 'hasta')} />
+          <Cuanto etiqueta="Hasta" entero valor={regla.repRange.max} de={regla.repRange.min + 1} a={TOPE_DEL_RANGO} alCambiar={(max) => poner((r) => ({ ...r, repRange: { min: r.repRange!.min, max } }), 'hasta')} />
           <Cuanto etiqueta="Carga que suma al llegar" unidad={unidad} valor={regla.loadStep ?? 0} de={0} a={50} alCambiar={(loadStep) => poner((r) => ({ ...r, loadStep }), 'paso')} />
         </div>
       ) : null}

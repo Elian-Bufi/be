@@ -715,6 +715,10 @@
   min-width: 0;
 }
 
+.be-mesaent__costado > .be-segmento {
+  justify-self: start;
+}
+
 /* ─── Los músculos, al costado ─────────────────────────────────────────────────────────────────── */
 .be-mesaent__musculos {
   display: grid;
@@ -723,6 +727,10 @@
 
 .be-mesaent__musculos > div:first-child {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .be-mesaent__musculos :is(h2, h3) {
@@ -1403,6 +1411,15 @@
   justify-self: start;
 }
 
+/* Lo que se elige en un renglón ocupa lo suyo, y nada de adentro ensancha la ventana. */
+.be-mesaent-cortos > * {
+  min-width: 0;
+}
+
+.be-mesaent-cortos > .be-segmento {
+  justify-self: start;
+}
+
 /* Varios números cortos, uno al lado del otro. */
 .be-mesaent-cuantos {
   display: grid;
@@ -1645,6 +1662,10 @@
 
   .be-mesaent__fase[data-elegida] .be-mesaent__fase-nombre {
     padding-inline-end: 2.25rem;
+  }
+
+  .be-mesaent-cortos .be-segmento__opcion {
+    padding-inline: 0.625rem;
   }
 
   .be-mesaent__sesiones > .be-segmento {

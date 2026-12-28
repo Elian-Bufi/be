@@ -6,8 +6,13 @@
  * `reordenar.ts`): con el mismo gesto se guarda lo mismo. Lo nuevo es mover una fase: solo cambia el orden, y las fechas salen solas.
  */
 import {
+  bloqueDe,
+  conProgresion,
   fechasDeLasFases,
   nombreDeLaFase,
+  progresionDeLaFase,
+  reglaPropiaDe,
+  reglasPropiasParaLaCopia,
   type AgendaDeEntrenamiento,
   type DiaDeLaSemana,
   type NotacionDelEsfuerzo,
@@ -26,7 +31,7 @@ import { moverHasta } from '../../../pro/advisees/training/reordenar';
 import { sesionesDe, type BloqueE, type Bloques, type Estado, type PrescripcionE, type SesionE } from './borrador';
 import { agendaDesde, agendaVigente, diasDe, sesionesParaLaAgenda } from './dias';
 import type { Lugar } from './historia';
-import { sinGruposDeUno } from './juntar';
+import { sinEseGrupoDeUno } from './juntar';
 
 export interface Cambio {
   readonly estado: Estado;
@@ -77,19 +82,57 @@ export function sumarFase(e: Estado, nuevoId: NuevoId): Cambio {
   return { estado: { ...estado, planificacion }, lugar: enLaFase(e.bloques.length) };
 }
 
+/** De cada ejercicio, el identificador de su copia. */
+type Copias = ReadonlyMap<string, string>;
+const copiasDe = (original: SesionE, copia: SesionE): Copias =>
+  new Map(original.prescriptions.flatMap((p, n): [string, string][] => (p.prescriptionId && copia.prescriptions[n]?.prescriptionId ? [[p.prescriptionId, copia.prescriptions[n]!.prescriptionId!]] : [])));
+
+const lasDeSusCopias = <T extends { readonly prescriptionId: string }>(lista: readonly T[] | undefined, copias: Copias): T[] =>
+  (lista ?? []).flatMap((x) => {
+    const copia = copias.get(x.prescriptionId);
+    return copia && copia !== x.prescriptionId ? [{ ...x, prescriptionId: copia }] : [];
+  });
+
+/** El redondeo de cada ejercicio y si va sin intensidad: lo mismo para su copia. */
+function conLosAjustesDeLasCopias(p: PlanificacionDelPlan, copias: Copias): PlanificacionDelPlan {
+  const redondeos = lasDeSusCopias(p.loadRoundingByExercise, copias);
+  const sinIntensidad = (p.withoutIntensity ?? []).flatMap((id) => copias.get(id) ?? []);
+  return {
+    ...p,
+    ...(redondeos.length > 0 ? { loadRoundingByExercise: [...(p.loadRoundingByExercise ?? []), ...redondeos] } : {}),
+    ...(sinIntensidad.length > 0 ? { withoutIntensity: [...new Set([...(p.withoutIntensity ?? []), ...sinIntensidad])] } : {}),
+  };
+}
+
+/** Además, cómo se arman sus aproximaciones y su progresión propia. La progresión es de una fase (DL-201): en otra, no va. */
+function conLoDeLasCopias(plan: PlanificacionDelPlan, copias: Copias, blockId: string | null | undefined): PlanificacionDelPlan {
+  const p = conLosAjustesDeLasCopias(plan, copias);
+  const aproximaciones = lasDeSusCopias(p.warmUps, copias);
+  const nuevas = new Map([...copias].filter(([de, a]) => de !== a));
+  const propias = blockId && nuevas.size > 0 ? reglasPropiasParaLaCopia(p, blockId, blockId, nuevas) : [];
+  return {
+    ...p,
+    ...(aproximaciones.length > 0 ? { warmUps: [...(p.warmUps ?? []), ...aproximaciones] } : {}),
+    ...(propias.length > 0 ? { progressions: [...(p.progressions ?? []), ...propias] } : {}),
+  };
+}
+
 export interface FaseDuplicada extends Cambio {
   readonly nombre: string;
   /** Sus sesiones tenían días y no se copiaron: sin fechas, las dos fases irían a la vez todas las semanas. */
   readonly sinDias: boolean;
 }
 
-/** La copia de una fase, justo después de la original, con sus semanas, sus aproximaciones y los días de sus sesiones. */
+/** La copia de una fase, justo después de la original, con sus semanas, su progresión, sus aproximaciones y los días de sus sesiones. */
 export function duplicarFase(e: Estado, n: number, nuevoId: NuevoId): FaseDuplicada {
   const original = e.bloques[n]!;
   const copia = copiarLaFase(original, nombreDeFaseNueva(e.bloques), nuevoId);
   const donde = n + 1;
   const bloques = [...e.bloques.slice(0, donde), copia.bloque, ...e.bloques.slice(donde)];
-  const planificacion = planificacionConLaCopia(e.planificacion, original.blockId, copia);
+  const conSusEjercicios = conLosAjustesDeLasCopias(planificacionConLaCopia(e.planificacion, original.blockId, copia), copia.prescripciones);
+  // La regla de la fase también va: es una copia, y la descarga perdida no se vería hasta esa semana.
+  const deLaFase = progresionDeLaFase(e.planificacion, original.blockId);
+  const planificacion = deLaFase ? conProgresion(conSusEjercicios, { ...deLaFase, blockId: copia.bloque.blockId! }) : conSusEjercicios;
   const conFechas = (fechasDeLasFases({ ...planificacion, weeks: null }, bloques)[donde] ?? null) !== null;
   const habiaDias = e.agenda?.sessions.some((s) => copia.sesiones.has(s.sessionId)) ?? false;
   return { estado: { ...e, bloques, planificacion, agenda: conFechas ? agendaConLaCopia(e.agenda, copia) : e.agenda }, lugar: enLaFase(donde), nombre: copia.bloque.label, sinDias: habiaDias && !conFechas };
@@ -138,10 +181,12 @@ export function sumarSesion(e: Estado, l: Lugar, nuevoId: NuevoId, sesion?: Sesi
   return { estado: conBloques(e, (b) => void listaDe(b, l).push(sesion ? conIdentificadores(structuredClone(sesion), nuevoId) : sesionNueva(listaDe(b, l), nuevoId))), lugar: { ...l, sesion: n } };
 }
 
-export const duplicarSesion = (e: Estado, l: Lugar, nuevoId: NuevoId): Cambio => ({
-  estado: conBloques(e, (b) => void duplicarEn(listaDe(b, l), l.sesion, conIdentificadores(copiaDeLaSesion(listaDe(b, l)[l.sesion]!, l.sesion), nuevoId))),
-  lugar: { ...l, sesion: l.sesion + 1 },
-});
+export function duplicarSesion(e: Estado, l: Lugar, nuevoId: NuevoId): Cambio {
+  const original = sesionEn(e.bloques, l)!;
+  const copia = conIdentificadores(copiaDeLaSesion(original, l.sesion), nuevoId);
+  const estado = conBloques(e, (b) => void duplicarEn(listaDe(b, l), l.sesion, copia));
+  return { estado: { ...estado, planificacion: conLoDeLasCopias(e.planificacion, copiasDe(original, copia), e.bloques[l.fase]?.blockId) }, lugar: { ...l, sesion: l.sesion + 1 } };
+}
 
 /** Con su identificador: no pierde sus días. */
 export const moverSesion = (e: Estado, l: Lugar, hacia: number): Cambio => ({ estado: conBloques(e, (b) => void mover(listaDe(b, l), l.sesion, hacia)), lugar: { ...l, sesion: hacia } });
@@ -155,13 +200,15 @@ export function copiarSesionA(e: Estado, l: Lugar, hacia: Pick<Grupo, 'i' | 'j'>
   const r = copiarLaSesion(e.bloques, enCopiar(l), hacia);
   if (r.tipo === 'no-se-puede') return null;
   const lugar = { fase: hacia.i, micro: hacia.j, sesion: r.posicion };
-  return { estado: conBloques({ ...e, bloques: r.bloques }, (b) => void (listaDe(b, lugar)[r.posicion] = conIdentificadores(listaDe(b, lugar)[r.posicion]!, nuevoId))), lugar };
+  const copia = conIdentificadores(sesionEn(r.bloques, lugar)!, nuevoId);
+  const planificacion = conLoDeLasCopias(e.planificacion, copiasDe(sesionEn(e.bloques, l)!, copia), e.bloques[hacia.i]?.blockId);
+  return { estado: conBloques({ ...e, bloques: r.bloques, planificacion }, (b) => void (listaDe(b, lugar)[r.posicion] = copia)), lugar };
 }
 
 /** Lo de otra sesión, en esta que está vacía: conserva su nombre, su lugar y sus días. */
 export function llenarCon(e: Estado, l: Lugar, otra: SesionE, nuevoId: NuevoId): Estado {
   const copia = conIdentificadores(structuredClone(otra), nuevoId);
-  return conBloques(e, (b) => {
+  return conBloques({ ...e, planificacion: conLoDeLasCopias(e.planificacion, copiasDe(otra, copia), e.bloques[l.fase]?.blockId) }, (b) => {
     const lista = listaDe(b, l);
     const esta = lista[l.sesion]!;
     lista[l.sesion] = { ...copia, label: esta.label, sessionId: esta.sessionId, instructions: esta.instructions ?? copia.instructions ?? null };
@@ -223,8 +270,13 @@ export function moverEjercicio(e: Estado, l: Lugar, desde: number, hasta: number
 }
 export const sePuedeMoverEl = (s: SesionE, n: number, hacia: -1 | 1): boolean => unPaso(s, n, hacia) !== null;
 
-export const duplicarEjercicio = (e: Estado, l: Lugar, n: number, nuevoId: NuevoId): Estado =>
-  conBloques(e, (b) => void duplicarEn(listaDe(b, l)[l.sesion]!.prescriptions, n, { ...copiaDelEjercicio(listaDe(b, l)[l.sesion]!.prescriptions[n]!), prescriptionId: nuevoId() }));
+/** Con lo que la planificación sabe de él: su progresión, sus aproximaciones y su redondeo. */
+export function duplicarEjercicio(e: Estado, l: Lugar, n: number, nuevoId: NuevoId): Estado {
+  const original = sesionEn(e.bloques, l)!.prescriptions[n]!;
+  const copia = { ...copiaDelEjercicio(original), prescriptionId: nuevoId() };
+  const estado = conBloques(e, (b) => void duplicarEn(listaDe(b, l)[l.sesion]!.prescriptions, n, copia));
+  return original.prescriptionId ? { ...estado, planificacion: conLoDeLasCopias(e.planificacion, new Map([[original.prescriptionId, copia.prescriptionId]]), e.bloques[l.fase]?.blockId) } : estado;
+}
 
 /** Lo de un ejercicio, cambiado. */
 export const conElEjercicio = (e: Estado, l: Lugar, n: number, f: (p: PrescripcionE) => PrescripcionE): Estado =>
@@ -241,14 +293,22 @@ export const conSuSesion = (e: Estado, l: Lugar, f: (s: SesionE) => SesionE): Es
     if (lista[l.sesion]) lista[l.sesion] = f(lista[l.sesion]!);
   });
 /** Si iba con otro y ese queda solo, el grupo se deshace. */
-export const quitarEjercicio = (e: Estado, l: Lugar, n: number): Estado => conSuSesion(e, l, (s) => sinGruposDeUno({ ...s, prescriptions: s.prescriptions.filter((_, m) => m !== n) }));
+export const quitarEjercicio = (e: Estado, l: Lugar, n: number): Estado => conSuSesion(e, l, (s) => sinEseGrupoDeUno({ ...s, prescriptions: s.prescriptions.filter((_, m) => m !== n) }, bloqueDe(s.prescriptions[n] ?? {})));
 
 /** Una copia, al final de otra sesión. */
 export function copiarEjercicioA(e: Estado, l: Lugar, n: number, hacia: LugarDeLaSesion, nuevoId: NuevoId): Estado | null {
   const r = copiarElEjercicio(e.bloques, { ...enCopiar(l), l: n }, hacia);
   if (r.tipo === 'no-se-puede') return null;
   const lugar = { fase: hacia.i, micro: hacia.j, sesion: hacia.k };
-  return conBloques({ ...e, bloques: r.bloques }, (b) => void (listaDe(b, lugar)[hacia.k]!.prescriptions[r.posicion]!.prescriptionId = nuevoId()));
+  const id = nuevoId();
+  const suyo = sesionEn(e.bloques, l)?.prescriptions[n]?.prescriptionId;
+  const planificacion = suyo ? conLoDeLasCopias(e.planificacion, new Map([[suyo, id]]), e.bloques[hacia.i]?.blockId) : e.planificacion;
+  return conBloques({ ...e, bloques: r.bloques, planificacion }, (b) => void (listaDe(b, lugar)[hacia.k]!.prescriptions[r.posicion]!.prescriptionId = id));
+}
+
+/** Si tiene una progresión propia que no va a esa sesión: es de su fase, y la otra es de otra (DL-201). */
+export function dejaSuProgresion(e: Estado, l: Lugar, n: number, hacia: LugarDeLaSesion): boolean {
+  return hacia.i !== l.fase && reglaPropiaDe(e.planificacion, e.bloques[l.fase]?.blockId, sesionEn(e.bloques, l)?.prescriptions[n]?.prescriptionId) !== null;
 }
 
 /** A otra sesión, y sale de esta. Es el mismo ejercicio: conserva su identificador, y con él sus aproximaciones. */
