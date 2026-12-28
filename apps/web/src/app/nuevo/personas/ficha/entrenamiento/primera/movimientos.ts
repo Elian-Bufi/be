@@ -85,7 +85,8 @@ export function delCatalogo(e: Pick<EjercicioEncontrado, 'exerciseId' | 'name' |
     exerciseId: e.exerciseId,
     nombre: e.name,
     patron: DE_LA_CLASIFICACION[c?.movementPattern ?? ''] ?? 'otro',
-    mide: /plancha/i.test(e.name) ? 'seg' : equipo.length > 0 && !equipo.some((q) => LLEVA_CARGA.has(q)) ? 'reps' : 'kg',
+    // El remo invertido se cuelga de una barra: figura con ella, pero lo que se mueve es su propio peso.
+    mide: /plancha/i.test(e.name) ? 'seg' : /invertido/i.test(e.name) || (equipo.length > 0 && !equipo.some((q) => LLEVA_CARGA.has(q))) ? 'reps' : 'kg',
     implemento,
   };
 }

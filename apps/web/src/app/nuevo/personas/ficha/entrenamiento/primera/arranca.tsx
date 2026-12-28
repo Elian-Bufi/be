@@ -8,7 +8,7 @@ import { Campo } from '../../../../piezas/campo';
 import { Foto } from '../trabajo-comun';
 import { Cuanto } from './cuanto';
 import { suMetodo } from './guardado';
-import { arranque, cadaUna, conSuUnidad, laSerieEnPalabras, mover, type Arranque, type Movimiento } from './regla';
+import { arranque, cadaUna, CARGA_MAXIMA, conCadaUna, conSuUnidad, laSerieEnPalabras, mover, type Arranque, type Movimiento } from './regla';
 import { conSeries, elegir, type Sesion } from './sesion';
 
 export function ConQueArranca({ sesion, fichas, quieto, alCambiar, alVerLasSeries }: { sesion: Sesion; fichas: LosEjercicios; quieto: boolean; alCambiar: (s: Sesion) => void; alVerLasSeries: (cual: number) => void }) {
@@ -34,15 +34,19 @@ function Uno({ m, a, fichas, quieto, alElegir, alVerLasSeries }: { m: Movimiento
   const e = m.ejercicio;
   /** Lo que se está escribiendo; al salir queda, si es un número. */
   const [escrito, setEscrito] = useState<string | null>(null);
+  const [noVa, setNoVa] = useState<string | null>(null);
+  const tope = e.mide === 'kg' ? CARGA_MAXIMA : e.mide === 'seg' ? 600 : 50;
   const poner = (v: number) => {
     setEscrito(null);
+    setNoVa(null);
     alElegir(v === a.daba ? null : v);
   };
   const dejar = () => {
     if (escrito === null) return;
     const v = leerNumero(escrito);
-    if (v !== null && v > 0 && v <= 600 && (e.mide === 'kg' || Number.isInteger(v))) poner(v);
-    else setEscrito(null);
+    if (v !== null && v > 0 && v <= tope && (e.mide === 'kg' || Number.isInteger(v))) return poner(v);
+    setEscrito(null);
+    setNoVa(`«${escrito}» no va: es un número${e.mide === 'kg' ? '' : ' entero'} hasta ${conSuUnidad(e, tope)}. Quedó la de antes.`);
   };
   return (
     <li>
@@ -52,22 +56,24 @@ function Uno({ m, a, fichas, quieto, alElegir, alVerLasSeries }: { m: Movimiento
         <p className="be-nota">{suMetodo(m, a)}</p>
         {a.unoRM ? <p className="be-nota">{`La cuenta: ${cuentaDelUnoRM({ carga: { value: a.serie.kg, unit: 'kg' }, repeticiones: a.serie.cuanto, rir: a.serie.quedaban })}`}</p> : null}
       </div>
-      <Cuanto etiqueta={`Arranca con${cadaUna(e) ? ',' : ''}${cadaUna(e)}`} unidad={e.mide === 'kg' ? 'kg' : e.mide === 'seg' ? 's' : 'reps'} valor={escrito ?? numero(a.con, 2)} quieto={quieto} alEscribir={setEscrito} alSalir={dejar} alMover={(para) => poner(mover(e, a.con, para))} />
+      <Cuanto de={e.nombre} etiqueta={`Arranca con${cadaUna(e) ? ',' : ''}${cadaUna(e)}`} unidad={e.mide === 'kg' ? 'kg' : e.mide === 'seg' ? 's' : 'reps'} valor={escrito ?? numero(a.con, 2)} quieto={quieto} alEscribir={setEscrito} alSalir={dejar} alMover={(para) => poner(mover(e, a.con, para))} />
       <Recta m={m} a={a} />
       <p className="be-primera__rango">
+        {noVa ? <span role="alert">{noVa} </span> : null}
         {a.corregir.length > 0 ? (
           <>
             Sin subir hasta corregir: <strong>{a.corregir.map((t) => t.charAt(0).toLowerCase() + t.slice(1)).join(', ')}</strong>.
           </>
         ) : (
           <>
-            Puede ir de <strong>{conSuUnidad(e, a.desde)}</strong> a <strong>{conSuUnidad(e, a.hasta)}</strong>.
+            {a.desde === a.hasta ? 'Sin moverla: ' : 'Puede ir de '}
+            <strong>{conSuUnidad(e, a.desde)}</strong> a <strong>{conCadaUna(e, a.hasta)}</strong>.
           </>
         )}
       </p>
       <span className="be-primera__acciones">
         {a.con !== a.daba ? (
-          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" disabled={quieto} onClick={() => poner(a.daba)}>
+          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" disabled={quieto} onClick={() => poner(a.daba)} aria-label={`Volver a ${conCadaUna(e, a.daba)} en ${e.nombre}`}>
             {`Volver a ${conSuUnidad(e, a.daba)}`}
           </button>
         ) : null}

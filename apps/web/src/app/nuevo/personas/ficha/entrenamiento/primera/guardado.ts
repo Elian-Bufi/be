@@ -4,7 +4,7 @@
  * sirve queda además como su 1RM, que es de donde salen las cargas del plan.
  */
 import { leerNumero, numero, type CrearEvaluacionDeEntrenamientoRequest, type EvaluacionDeEntrenamiento, type SumarUnoRMRequest } from '@be/domain';
-import { arranque, cadaUna, conSuUnidad, laSerieEnPalabras, REPETICIONES_DEL_ARRANQUE, RESERVA_DEL_ARRANQUE, type Arranque, type Movimiento } from './regla';
+import { arranque, cadaUna, conCadaUna, laSerieEnPalabras, REPETICIONES_DEL_ARRANQUE, RESERVA_DEL_ARRANQUE, type Arranque, type Movimiento } from './regla';
 import { conSeries, type Sesion } from './sesion';
 
 type Dato = CrearEvaluacionDeEntrenamientoRequest['assessment']['entries'][number];
@@ -16,23 +16,36 @@ const UNIDAD = { kg: 'kg', seg: 's', reps: 'repeticiones' } as const;
 const corto = (t: string, maximo: number): string => (t.length > maximo ? `${t.slice(0, maximo - 1).trimEnd()}…` : t);
 const enMinuscula = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 
-/** Las series y lo que se vio, en un renglón: es lo que se lee en «Sus evaluaciones». */
-export const loObservado = ({ ejercicio, series, visto, nota }: Movimiento): string =>
-  corto([`${cadaUna(ejercicio) ? 'Kilos de cada mancuerna: ' : ''}${series.map((s) => laSerieEnPalabras(ejercicio, s)).join(' · ')}`, visto.length > 0 ? `Se vio: ${visto.map(enMinuscula).join(', ')}` : '', nota.trim()].filter(Boolean).join('. '), 500);
+/** Lo más largo que puede ser un dato. */
+const TOPE = 500;
+/** Las series y lo que se vio, en un renglón: es lo que se lee en «Sus evaluaciones». Lo que no entra sigue en otro: nada se corta. */
+export function loObservado({ ejercicio, series, visto, nota }: Movimiento): readonly string[] {
+  const partes = [...series.map((s) => ({ une: ' · ', dice: laSerieEnPalabras(ejercicio, s) })), ...(visto.length > 0 ? [{ une: '. ', dice: `Se vio: ${visto.map(enMinuscula).join(', ')}` }] : []), ...(nota.trim() ? [{ une: '. ', dice: nota.trim() }] : [])];
+  const prefijo = cadaUna(ejercicio) ? 'Kilos de cada mancuerna: ' : '';
+  const van = [`${prefijo}${partes[0]?.dice ?? ''}`];
+  for (const { une, dice } of partes.slice(1)) {
+    const junto = `${van.at(-1)!}${une}${dice}`;
+    if (junto.length <= TOPE) van[van.length - 1] = junto;
+    else van.push(corto(une === ' · ' ? `${prefijo}${dice}` : dice, TOPE));
+  }
+  return van;
+}
 
 /** De dónde sale con qué arranca: lo que pide BE de un dato calculado. */
 export function suMetodo({ ejercicio }: Movimiento, a: Arranque): string {
-  if (a.con !== a.daba) return `La eligió quien registra. Por las series daba ${conSuUnidad(ejercicio, a.daba)}.`;
-  if (a.unoRM) return `Para ${REPETICIONES_DEL_ARRANQUE} repeticiones con ${RESERVA_DEL_ARRANQUE} en reserva, desde un 1RM estimado de ≈ ${numero(a.unoRM.valor, 1)} kg (Epley)${a.unoRM.orientativo ? ', orientativo' : ''}.`;
-  if (a.leCosto) return `Menos que ${laSerieEnPalabras(ejercicio, a.serie)}: todas le costaron.`;
-  return ejercicio.mide === 'kg' ? `La carga más alta que hizo cómoda: ${laSerieEnPalabras(ejercicio, a.serie)}.` : `Desde ${laSerieEnPalabras(ejercicio, a.serie)}.`;
+  const kilos = cadaUna(ejercicio) ? ' Son los kilos de cada mancuerna.' : '';
+  if (a.con !== a.daba) return `La eligió quien registra. Por las series daba ${conCadaUna(ejercicio, a.daba)}.`;
+  if (a.frenada) return `La que ya hizo, sin subir hasta corregir: ${a.corregir.map(enMinuscula).join(', ')}.${kilos}`;
+  if (a.unoRM) return `Para ${REPETICIONES_DEL_ARRANQUE} repeticiones con ${RESERVA_DEL_ARRANQUE} en reserva, desde un 1RM estimado de ≈ ${numero(a.unoRM.valor, 1)} kg (Epley)${a.unoRM.orientativo ? ', orientativo' : ''}.${kilos}`;
+  if (a.leCosto && ejercicio.mide === 'kg') return a.con < a.serie.kg ? `Menos que ${laSerieEnPalabras(ejercicio, a.serie)}: no le daba para ${REPETICIONES_DEL_ARRANQUE} con ${RESERVA_DEL_ARRANQUE} en reserva.${kilos}` : `Es la más liviana que hay, y le costó: ${laSerieEnPalabras(ejercicio, a.serie)}.${kilos}`;
+  return ejercicio.mide === 'kg' ? `La carga más alta que hizo cómoda: ${laSerieEnPalabras(ejercicio, a.serie)}.${kilos}` : `Desde ${laSerieEnPalabras(ejercicio, a.serie)}.`;
 }
 
 export function laEvaluacion(s: Sesion, ahora: string): CrearEvaluacionDeEntrenamientoRequest | null {
   const entries = conSeries(s).flatMap((m): Dato[] => {
     const a = arranque(s.camino, m);
     return [
-      { concept: corto(m.ejercicio.nombre, 120), value: loObservado(m), unit: null, source: 'OBSERVED', methodStatement: null },
+      ...loObservado(m).map((value, i): Dato => ({ concept: corto(i === 0 ? m.ejercicio.nombre : `${m.ejercicio.nombre} (sigue)`, 120), value, unit: null, source: 'OBSERVED', methodStatement: null })),
       ...(a ? [{ concept: corto(`${ARRANCA}${m.ejercicio.nombre}`, 120), value: numero(a.con, 2), unit: cadaUna(m.ejercicio) ? DE_CADA_UNA : UNIDAD[m.ejercicio.mide], source: 'CALCULATED' as const, methodStatement: suMetodo(m, a) }] : []),
     ];
   });
@@ -44,7 +57,7 @@ export function laEvaluacion(s: Sesion, ahora: string): CrearEvaluacionDeEntrena
 export const losUnoRM = (s: Sesion, dia: string): readonly SumarUnoRMRequest[] =>
   conSeries(s).flatMap((m): SumarUnoRMRequest[] => {
     const a = arranque(s.camino, m);
-    return a?.unoRM ? [{ origin: 'CALIBRATION', exerciseId: m.ejercicio.exerciseId, localDate: dia, load: { value: a.serie.kg, unit: 'kg' }, completedRepetitions: a.serie.cuanto, rir: a.serie.quedaban, note: `De la primera sesión${cadaUna(m.ejercicio) ? ', con los kilos de cada mancuerna' : ''}` }] : [];
+    return a?.unoRM ? [{ origin: 'CALIBRATION', exerciseId: m.ejercicio.exerciseId, localDate: dia, load: { value: a.serie.kg, unit: 'kg' }, completedRepetitions: a.serie.cuanto, rir: a.serie.quedaban, note: `De la primera sesión${cadaUna(m.ejercicio) ? ', con los kilos de cada mancuerna' : ''}${a.corregir.length > 0 ? `. Para corregir: ${a.corregir.map(enMinuscula).join(', ')}` : ''}` }] : [];
   });
 
 /** Los kilos con los que arranca, si son kilos, y si son los de cada mancuerna. */

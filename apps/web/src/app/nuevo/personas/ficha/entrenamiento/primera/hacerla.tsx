@@ -10,7 +10,7 @@ import { Segmento } from '../../../../piezas/segmento';
 import { Foto } from '../trabajo-comun';
 import { Cuanto } from './cuanto';
 import { LO_QUE_SE_VE, queMirar, type Ejercicio } from './movimientos';
-import { arranque, cadaUna, conSuUnidad, laSerieEnPalabras, loQueSigue, mover, type Quedaban, type Serie } from './regla';
+import { arranque, cadaUna, CARGA_MAXIMA, conCadaUna, conSuUnidad, laSerieEnPalabras, loQueSigue, mover, type LoQueSigue, type Quedaban, type Serie } from './regla';
 import { anotar, conSuNota, corregir, loQueViste, saltear, type Sesion } from './sesion';
 
 const CUANTAS_MAS = [
@@ -33,10 +33,12 @@ interface Entrada {
 }
 const enTexto = (v: number): string => numero(v, 2).replaceAll('.', '');
 
+const paraLaQueSigue = ({ proba, pide }: LoQueSigue): Entrada => (pide === null ? { kg: '', cuanto: String(proba), quedaban: null } : { kg: enTexto(proba), cuanto: String(pide), quedaban: null });
+
 /** La serie de esos campos, o qué falta. */
 function laSerie(e: Ejercicio, { kg, cuanto, quedaban }: Entrada): Serie | string {
   const [k, c] = [e.mide === 'kg' ? leerNumero(kg) : 0, leerNumero(cuanto)];
-  if (k === null || (e.mide === 'kg' && (k <= 0 || k > 500))) return 'Falta la carga, hasta 500 kg.';
+  if (k === null || (e.mide === 'kg' && (k <= 0 || k > CARGA_MAXIMA))) return `Falta la carga, hasta ${CARGA_MAXIMA} kg.`;
   if (c === null || !Number.isInteger(c) || c < 1 || c > (e.mide === 'seg' ? 600 : 50)) return e.mide === 'seg' ? 'Faltan los segundos, de 1 a 600.' : 'Faltan las repeticiones, de 1 a 50.';
   if (quedaban === null) return e.mide === 'seg' ? 'Falta cómo llegó. Preguntale apenas termina.' : 'Falta cuántas más podía. Preguntale apenas termina.';
   return { kg: k, cuanto: c, quedaban };
@@ -57,9 +59,7 @@ export function Hacerla({ sesion, cual, fichas, quieto, alCambiar, alIr }: { ses
   const m = sesion.movimientos[cual]!;
   const e = m.ejercicio;
   const sigue = loQueSigue(sesion.camino, m);
-  /** Las repeticiones que se piden: las de la última, o diez (ocho con quien ya entrena). */
-  const paraLaQueSigue = (series: readonly Serie[], proba: number): Entrada => ({ kg: e.mide === 'kg' ? enTexto(proba) : '', cuanto: e.mide === 'kg' ? String(series.at(-1)?.cuanto ?? (sesion.camino === 'entrena' ? 8 : 10)) : String(proba), quedaban: null });
-  const [entrada, setEntrada] = useState<Entrada>(() => paraLaQueSigue(m.series, sigue.proba));
+  const [entrada, setEntrada] = useState<Entrada>(() => paraLaQueSigue(sigue));
   const [corrige, setCorrige] = useState<number | null>(null);
   const [falta, setFalta] = useState<string | null>(null);
   const [desde, setDesde] = useState<number | null>(null);
@@ -73,7 +73,7 @@ export function Hacerla({ sesion, cual, fichas, quieto, alCambiar, alIr }: { ses
     alCambiar(s);
     setCorrige(null);
     setFalta(null);
-    setEntrada(paraLaQueSigue(suyo.series, loQueSigue(s.camino, suyo).proba));
+    setEntrada(paraLaQueSigue(loQueSigue(s.camino, suyo)));
     boton.current?.focus({ preventScroll: true });
   };
   const guardar = () => {
@@ -82,6 +82,14 @@ export function Hacerla({ sesion, cual, fichas, quieto, alCambiar, alIr }: { ses
     if (corrige !== null) return seguir(corregir(sesion, cual, corrige, serie));
     setDesde(Date.now());
     seguir(anotar(sesion, cual, serie, new Date().toISOString()));
+  };
+  /** Lo que se vio puede frenar la carga que venía puesta: si no se la tocó, cambia con ella. */
+  const ver = (dice: string) => {
+    if (quieto) return;
+    const s = loQueViste(sesion, cual, dice);
+    const [antes, ahora] = [paraLaQueSigue(sigue), paraLaQueSigue(loQueSigue(s.camino, s.movimientos[cual]!))];
+    if (corrige === null) setEntrada((x) => (x.kg === antes.kg && x.cuanto === antes.cuanto ? { ...ahora, quedaban: x.quedaban } : x));
+    alCambiar(s);
   };
   const abrir = (i: number) => {
     const s = m.series[i]!;
@@ -105,7 +113,7 @@ export function Hacerla({ sesion, cual, fichas, quieto, alCambiar, alIr }: { ses
                 <Foto exerciseId={x.ejercicio.exerciseId} fichas={fichas} />
                 <span>
                   {x.ejercicio.nombre}
-                  <small>{x.salteado ? 'Salteado' : a ? `Arranca con ${conSuUnidad(x.ejercicio, a.con)}` : 'Sin series'}</small>
+                  <small>{x.salteado ? 'Salteado' : a ? `Arranca con ${conCadaUna(x.ejercicio, a.con)}` : 'Sin series'}</small>
                 </span>
               </button>
             </li>
@@ -172,7 +180,7 @@ export function Hacerla({ sesion, cual, fichas, quieto, alCambiar, alIr }: { ses
               <li key={t}>{t}</li>
             ))}
           </ul>
-          <Pastillas etiqueta="Cómo lo hizo" aLaVista opciones={LO_QUE_SE_VE[e.patron].map((v) => ({ valor: v.dice, texto: v.dice }))} elegidas={m.visto} alTocar={(v) => (quieto ? undefined : alCambiar(loQueViste(sesion, cual, v)))} />
+          <Pastillas etiqueta="Cómo lo hizo" aLaVista opciones={LO_QUE_SE_VE[e.patron].map((v) => ({ valor: v.dice, texto: v.dice }))} elegidas={m.visto} alTocar={ver} />
           <Campo etiqueta="Otra cosa que viste" opcional valor={m.nota} maximo={200} deshabilitado={quieto} alCambiar={(nota) => alCambiar(conSuNota(sesion, cual, nota))} />
         </section>
       )}

@@ -379,7 +379,7 @@
 }
 
 .be-primera-cuanto input {
-  width: 3.25rem;
+  width: 3.75rem;
   height: 100%;
   padding: 0;
   border: 0;
@@ -562,7 +562,7 @@
   }
 
   .be-primera__anota .be-primera-cuanto input {
-    width: 2.5rem;
+    width: 3.25rem;
   }
 
   .be-primera__botones > .be-boton {

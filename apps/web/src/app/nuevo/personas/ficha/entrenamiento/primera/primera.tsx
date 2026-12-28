@@ -9,7 +9,6 @@ import { useElCatalogo } from '../../../../datos/catalogo';
 import { useLosEjercicios } from '../../../../datos/plantillas';
 import { textoDelPorQue } from '../../../../datos/usar-estante';
 import { Falla } from '../../../../piezas/falla';
-import { Novedad } from '../../../../piezas/novedad';
 import { Segmento } from '../../../../piezas/segmento';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { Ventana } from '../../../../piezas/ventana';
@@ -47,15 +46,13 @@ export function VentanaDeLaPrimeraSesion({ enSuPlan, alGuardar, alCerrar }: { en
   );
   const fichas = useLosEjercicios(token, ids, sesionPerdida);
   const empezada = conSeries(sesion).length;
-  const [vista, setVista] = useState<Vista>(empezada > 0 ? 'hacerla' : 'preparar');
-  const [cual, setCual] = useState(0);
-  const [quedoLaDeAntes, setQuedoLaDeAntes] = useState(false);
-  const cabeza = useRef<HTMLDivElement>(null);
-  const { enviando, error, olvidarElError, yaQuedo, mandar } = useRegistrar(({ conLoDeAntes }) => {
-    if (conLoDeAntes) return setQuedoLaDeAntes(true);
+  const { enviando, error, olvidarElError, aMedias, terminarSinLosUnoRM, mandar } = useRegistrar(() => {
     dejar(null);
     alGuardar();
   });
+  const [vista, setVista] = useState<Vista>(aMedias ? 'arranca' : empezada > 0 ? 'hacerla' : 'preparar');
+  const [cual, setCual] = useState(0);
+  const cabeza = useRef<HTMLDivElement>(null);
 
   const lista = lectura.tipo === 'lista';
   const n = Math.min(cual, sesion.movimientos.length - 1);
@@ -64,12 +61,8 @@ export function VentanaDeLaPrimeraSesion({ enSuPlan, alGuardar, alCerrar }: { en
     if (i !== undefined) setCual(i);
     cabeza.current?.parentElement?.scrollTo(0, 0);
   };
-  const cambiar = (s: Sesion) => {
-    setQuedoLaDeAntes(false);
-    dejar(s);
-  };
   const falta = elQueFalta(sesion, vista === 'hacerla' ? n : -1);
-  const quietos = enviando || yaQuedo;
+  const quietos = enviando || aMedias;
 
   return (
     <Ventana
@@ -78,16 +71,8 @@ export function VentanaDeLaPrimeraSesion({ enSuPlan, alGuardar, alCerrar }: { en
       ancho="grande"
       className="be-primera"
       enviando={enviando}
-      enDuda={error?.duda ?? false}
       queMuestra={vista}
-      alCerrar={() => {
-        // La evaluación ya quedó: seguir con lo mismo la registraría otra vez.
-        if (yaQuedo) {
-          dejar(null);
-          return alGuardar();
-        }
-        alCerrar();
-      }}
+      alCerrar={alCerrar}
       pie={
         lista && sesion.movimientos.length > 0 ? (
           <>
@@ -118,8 +103,13 @@ export function VentanaDeLaPrimeraSesion({ enSuPlan, alGuardar, alCerrar }: { en
                     Hacer lo que falta
                   </button>
                 ) : null}
+                {terminarSinLosUnoRM && !enviando ? (
+                  <button type="button" className="be-boton be-boton--secundario" onClick={terminarSinLosUnoRM}>
+                    Terminar sin guardarlos
+                  </button>
+                ) : null}
                 <button type="button" className="be-boton" {...siNoEspera(enviando || empezada === 0, () => void mandar(sesion))}>
-                  {enviando ? 'Registrando…' : yaQuedo ? 'Reintentar' : 'Registrar la sesión'}
+                  {enviando ? 'Registrando…' : aMedias ? 'Reintentar' : 'Registrar la sesión'}
                 </button>
               </>
             ) : null}
@@ -139,13 +129,12 @@ export function VentanaDeLaPrimeraSesion({ enSuPlan, alGuardar, alCerrar }: { en
           alElegir={(v) => ir(v)}
         />
       </div>
-      {error ? <Falla texto={error.texto} alCerrar={olvidarElError} /> : null}
-      <Novedad dice={quedoLaDeAntes ? 'Quedó registrada la que habías mandado antes del corte. Lo que cambiaste después sigue acá: si la registrás, es otra evaluación.' : null} />
+      {error ? <Falla texto={error} alCerrar={olvidarElError} /> : null}
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'los ejercicios')} reintentar={() => releer(true)} /> : null}
       {lectura.tipo === 'cargando' ? <span className="be-espera be-primera__espera" role="status" aria-label="Leyendo los ejercicios" /> : null}
-      {lista && vista === 'preparar' ? <Preparar sesion={sesion} catalogo={porNombre} fichas={fichas} enSuPlan={suyos} quieto={quietos} alCambiar={cambiar} /> : null}
-      {lista && vista === 'hacerla' && sesion.movimientos[n] ? <Hacerla key={sesion.movimientos[n].ejercicio.exerciseId} sesion={sesion} cual={n} fichas={fichas} quieto={quietos} alCambiar={cambiar} alIr={(i) => ir('hacerla', i)} /> : null}
-      {lista && vista === 'arranca' ? <ConQueArranca sesion={sesion} fichas={fichas} quieto={quietos} alCambiar={cambiar} alVerLasSeries={(i) => ir('hacerla', i)} /> : null}
+      {lista && vista === 'preparar' ? <Preparar sesion={sesion} catalogo={porNombre} fichas={fichas} enSuPlan={suyos} quieto={quietos} alCambiar={dejar} /> : null}
+      {lista && vista === 'hacerla' && sesion.movimientos[n] ? <Hacerla key={sesion.movimientos[n].ejercicio.exerciseId} sesion={sesion} cual={n} fichas={fichas} quieto={quietos} alCambiar={dejar} alIr={(i) => ir('hacerla', i)} /> : null}
+      {lista && vista === 'arranca' ? <ConQueArranca sesion={sesion} fichas={fichas} quieto={quietos} alCambiar={dejar} alVerLasSeries={(i) => ir('hacerla', i)} /> : null}
     </Ventana>
   );
 }

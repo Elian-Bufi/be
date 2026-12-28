@@ -179,11 +179,13 @@ export function sonTodasIguales(p: PrescripcionE): boolean {
 }
 
 export const unidadDe = (p: PrescripcionE): UnidadDeCarga => p.suggestedLoad?.unit ?? p.sets.find((s) => s.suggestedLoad)?.suggestedLoad?.unit ?? 'kg';
-/** Los mismos kilos en todas las de trabajo; las aproximaciones quedan con los suyos. Si son los de cada mancuerna, también se dice. */
+/** Los mismos kilos en todas las de trabajo; las aproximaciones quedan con los suyos. Si son los de cada mancuerna, también se dice: las que estaban en total pasan a la mitad. */
 export function conEsosKilos(p: PrescripcionE, carga: { readonly value: number; readonly unit: UnidadDeCarga }, deCadaUna = false): PrescripcionE {
   const deCada = objetivosEfectivos(p);
   const { suggestedLoad: _comun, ...sinLaComun } = p;
-  return { ...sinLaComun, ...(deCadaUna ? { loadBasis: 'PER_IMPLEMENT' as const } : {}), sets: p.sets.map((s, n) => ({ ...s, suggestedLoad: esCalentamiento(s) ? deCada[n]!.suggestedLoad : carga })) };
+  const eraElTotal = deCadaUna && p.loadBasis === 'TOTAL_EXTERNAL';
+  const laSuya = (c: (typeof deCada)[number]['suggestedLoad']) => (c && eraElTotal ? { ...c, value: c.value / 2 } : c);
+  return { ...sinLaComun, ...(deCadaUna ? { loadBasis: 'PER_IMPLEMENT' as const } : {}), sets: p.sets.map((s, n) => ({ ...s, suggestedLoad: esCalentamiento(s) ? laSuya(deCada[n]!.suggestedLoad) : carga })) };
 }
 export const tieneCargas = (p: PrescripcionE): boolean => !!p.suggestedLoad || p.sets.some((s) => s.suggestedLoad);
 /** Los números quedan como están: pasar kilos a libras los cambiaría sin que nadie lo pida. */

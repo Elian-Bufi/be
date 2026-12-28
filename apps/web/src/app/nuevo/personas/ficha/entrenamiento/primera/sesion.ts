@@ -15,8 +15,9 @@ export interface Sesion {
   readonly empezo: string | null;
 }
 
+const tocado = (m: Movimiento): boolean => m.series.length > 0 || m.visto.length > 0 || m.nota.trim() !== '';
 export const conSeries = (s: Sesion): readonly Movimiento[] => s.movimientos.filter((m) => !m.salteado && m.series.length > 0);
-export const hayAlgoAnotado = (s: Sesion): boolean => s.nota.trim() !== '' || s.movimientos.some((m) => m.series.length > 0 || m.visto.length > 0 || m.nota.trim() !== '');
+export const hayAlgoAnotado = (s: Sesion): boolean => s.nota.trim() !== '' || s.movimientos.some(tocado);
 
 const propuestos = (camino: Camino, equipo: Equipo, catalogo: ReadonlyMap<string, Ejercicio>, enSuPlan?: ReadonlySet<string>): readonly Movimiento[] =>
   PATRONES.flatMap(([patron]) => {
@@ -29,12 +30,13 @@ export const sesionNueva = (catalogo: ReadonlyMap<string, Ejercicio>, enSuPlan?:
 export function conOtro(s: Sesion, cambio: Partial<Pick<Sesion, 'camino' | 'equipo'>>, catalogo: ReadonlyMap<string, Ejercicio>, enSuPlan?: ReadonlySet<string>): Sesion {
   const queda = { ...s, ...cambio };
   const nuevos = propuestos(queda.camino, queda.equipo, catalogo, enSuPlan);
-  const tocado = (m: Movimiento) => m.series.length > 0 || m.visto.length > 0 || m.nota.trim() !== '';
   const usados = new Set<string>();
   const movimientos = PATRONES.flatMap(([patron]) => {
     const suyo = s.movimientos.find((m) => m.ejercicio.patron === patron);
     const nuevo = nuevos.find((m) => m.ejercicio.patron === patron);
-    const va = suyo && tocado(suyo) ? suyo : nuevo ? { ...nuevo, salteado: suyo?.salteado ?? false } : null;
+    // El que ahora se propone puede ser uno que ya se había sumado, con lo suyo anotado.
+    const yaEsta = s.movimientos.find((m) => m.ejercicio.exerciseId === nuevo?.ejercicio.exerciseId && tocado(m));
+    const va = suyo && tocado(suyo) ? suyo : (yaEsta ?? (nuevo ? { ...nuevo, salteado: suyo?.salteado ?? false } : null));
     if (va) usados.add(va.ejercicio.exerciseId);
     return va ? [va] : [];
   });
@@ -49,6 +51,6 @@ export const loQueViste = (s: Sesion, n: number, dice: string): Sesion => cambia
 export const conSuNota = (s: Sesion, n: number, nota: string): Sesion => cambiarUno(s, n, (m) => ({ ...m, nota }));
 export const saltear = (s: Sesion, n: number): Sesion => cambiarUno(s, n, (m) => ({ ...m, salteado: !m.salteado }));
 export const elegir = (s: Sesion, n: number, elegida: number | null): Sesion => cambiarUno(s, n, (m) => ({ ...m, elegida }));
-export const porOtro = (s: Sesion, n: number, e: Ejercicio): Sesion => cambiarUno(s, n, (m) => (m.ejercicio.exerciseId === e.exerciseId ? m : movimientoNuevo(e)));
+export const porOtro = (s: Sesion, n: number, e: Ejercicio): Sesion => cambiarUno(s, n, (m) => (m.ejercicio.exerciseId === e.exerciseId ? m : { ...movimientoNuevo(e), nota: m.nota }));
 export const sumar = (s: Sesion, e: Ejercicio): Sesion => (s.movimientos.some((m) => m.ejercicio.exerciseId === e.exerciseId) ? s : { ...s, movimientos: [...s.movimientos, movimientoNuevo(e)] });
 export const quitar = (s: Sesion, n: number): Sesion => ({ ...s, movimientos: s.movimientos.filter((_, i) => i !== n) });
