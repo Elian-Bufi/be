@@ -189,6 +189,12 @@ test('al guardar un plato como receta, la nota que se desmarca no viaja', async 
   assert.equal(plato.items[0].note, 'sin sal', 'el plan no cambia hasta guardar');
 });
 
+test('la nota de un alimento se escribe y se borra sin tocar lo demás', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  assert.deepEqual(P.itemDe(P.conNota(f, 'con limón')), { ...guardado, note: 'con limón' });
+  assert.equal(P.itemDe(P.conNota(f, '')).note, null);
+});
+
 test('cambiar solo el objetivo deja algo por guardar: si no, el plan no se activa', async () => {
   const { citaOtroObjetivo, pedidoDeGuardado } = await import('../src/app/nuevo/mesa/comidas/guardado.ts');
   const base = { objectiveVersionId: id(20), version: 'v1' };

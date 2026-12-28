@@ -1261,6 +1261,18 @@
   justify-self: start;
 }
 
+/* El lugar de los dos botones, también si hay uno: las columnas quedan en línea entre alimentos. */
+.be-mesacom-plato__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  min-width: 5.375rem;
+}
+
+.be-mesacom-plato__nota {
+  grid-column: 2 / -1;
+}
+
 .be-mesacom-plato__que > strong {
   display: block;
   font-weight: 500;
@@ -1468,13 +1480,15 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .be-mesacom-plato__filas > li > .be-redondo {
+  .be-mesacom-plato__filas > li > .be-mesacom-plato__acciones {
     grid-row: 1;
     grid-column: 3;
+    min-width: 0;
   }
 
   .be-mesacom-plato__filas > li > .be-campo,
-  .be-mesacom-plato__filas > li > .be-segmento {
+  .be-mesacom-plato__filas > li > .be-segmento,
+  .be-mesacom-plato__filas > li > .be-mesacom-plato__nota {
     grid-column: 1 / -1;
   }
 }
