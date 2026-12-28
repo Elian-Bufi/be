@@ -231,7 +231,9 @@ test('los topes son los del contrato', () => {
 
 test('la pantalla no pierde nada del editor anterior', () => {
   const editor = leer('app/nuevo/recetas/editor.tsx');
-  for (const que of ['etiqueta="Cómo se llama"', 'etiqueta="De qué se trata"', 'etiqueta="Para qué comida"', '<Porciones', 'api.calcularReceta(', 'api.buscarEnCatalogo(', 'ESTADOS', 'medidasDe(', 'COPY_RECETAS.avisoDeCantidades', '<LoQueFaltaContar', '<ElegirFoto', 'versionNumber + 1']) assert.ok(editor.includes(que), que);
+  for (const que of ['etiqueta="Cómo se llama"', 'etiqueta="De qué se trata"', 'etiqueta="Para qué comida"', '<Porciones', 'donde={useEnTusRecetas(', 'ESTADOS', 'medidasDe(', 'COPY_RECETAS.avisoDeCantidades', '<LoQueFaltaContar', '<ElegirFoto', 'versionNumber + 1']) assert.ok(editor.includes(que), que);
+  const tuyas = leer('app/nuevo/recetas/donde-se-escribe.ts');
+  for (const que of ['api.calcularReceta(', 'api.buscarEnCatalogo(', 'a.available']) assert.ok(tuyas.includes(que), que);
   assert.match(leer('app/nuevo/recetas/foto.tsx'), /ProcedenciaDeMedioSchema\.options[\s\S]*faltaLaProcedencia/, 'de dónde sale la foto se pide siempre');
   const proponer = leer('app/nuevo/recetas/proponer.tsx');
   assert.match(proponer, /\{CESION_DE_LA_FOTO\.texto\}/, 'la cesión se lee entera');
@@ -241,4 +243,12 @@ test('la pantalla no pierde nada del editor anterior', () => {
 test('desde las recetas nuevas ya no se sale a la versión anterior', () => {
   for (const a of ['recetas.tsx', 'detalle.tsx', 'editor.tsx', 'foto.tsx', 'proponer.tsx', 'lista.tsx']) assert.doesNotMatch(leer(`app/nuevo/recetas/${a}`), /SE_ABRE_EN_LA_ANTERIOR|'\/pro\/recipes/, a);
   assert.doesNotMatch(leer('app/nuevo/mesa/comidas/abierta.tsx'), /hrefParaEditar|pro\/recipes'/);
+});
+
+test('«Cebolla cruda» no lleva «crudo» al lado', async () => {
+  const { comoSePesa } = await import('../src/app/nuevo/recetas/lectura.ts');
+  assert.equal(comoSePesa({ name: 'Cebolla cruda', preparationState: 'RAW' }), null);
+  assert.equal(comoSePesa({ name: 'Huevo de gallina entero, crudo', preparationState: 'RAW' }), null);
+  assert.equal(comoSePesa({ name: 'Papa', preparationState: 'RAW' }), 'crudo');
+  assert.equal(comoSePesa({ name: 'Arroz crudo', preparationState: 'COOKED' }), 'cocido');
 });

@@ -36,11 +36,14 @@ export function FotoOPlato({
   receta: r,
   token,
   sesionPerdida,
+  releer,
   variante = 'thumbnail',
   dice = null,
   className = '',
 }: {
-  receta: Pick<UnaReceta, 'porcion' | 'receta'>;
+  /** En Administración: las rutas vienen firmadas, y vencen. */
+  releer?: () => void;
+  receta: Pick<UnaReceta, 'porcion'> & { readonly receta: Pick<UnaReceta['receta'], 'image'> };
   token: string;
   sesionPerdida: SesionPerdida;
   variante?: VarianteDeMedio;
@@ -50,5 +53,5 @@ export function FotoOPlato({
 }) {
   const { image } = r.receta;
   const plato = <Plato porcion={r.porcion} className={className} />;
-  return image ? <FotoDeLaReceta foto={{ medioId: image.mediaId, rutas: image.paths ?? null, token, sesionPerdida }} variante={variante} dice={dice} className={className} siFalta={plato} /> : plato;
+  return image ? <FotoDeLaReceta foto={{ medioId: image.mediaId, rutas: image.paths ?? null, token, sesionPerdida, ...(releer ? { releer } : {}) }} variante={variante} dice={dice} className={className} siFalta={plato} /> : plato;
 }

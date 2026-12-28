@@ -8,7 +8,9 @@
 import { COPY_EJERCICIOS_PROPIOS, enumerarNombres, ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN, ProcedenciaDeMedioSchema, type EjercicioPropio, type FichaVisualDeEjercicio, type LicenciaDeImagen, type ProcedenciaDeMedio } from '@be/domain';
 import { useId, useState, type DragEvent, type FormEvent } from 'react';
 import { revisarImagen, type ImagenElegida } from '../../../lib/medios';
-import { useSuImagen } from '../datos/ejercicios';
+import { useSuImagen, type LoQueSeDeclara } from '../datos/ejercicios';
+import type { Quedo } from '../datos/guardar';
+import type { NoSePudo } from '../datos/habituales';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { Campo, Casilla } from '../piezas/campo';
 import { Falla } from '../piezas/falla';
@@ -44,7 +46,33 @@ interface DeUno {
   readonly alCerrar: () => void;
 }
 
-export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, alCerrar }: DeUno) {
+/** Cómo se guarda: la de uno tuyo y la de uno de BE no van por el mismo lado, y se declaran igual. */
+export interface ComoSeGuarda {
+  readonly guardando: boolean;
+  readonly poner: (imagen: ImagenElegida, lo: LoQueSeDeclara) => Promise<Quedo | NoSePudo | null>;
+  readonly retirar: () => Promise<Quedo | NoSePudo | null>;
+  /** Al cerrar sin saber si quedó. */
+  readonly alIrse: () => void;
+}
+interface LaVentana extends ComoSeGuarda {
+  readonly nombre: string;
+  readonly tiene: boolean;
+  readonly alGuardar: () => void;
+  readonly alCerrar: () => void;
+}
+function useComoSeGuarda({ token, sesionPerdida, propio, ficha }: DeUno): ComoSeGuarda {
+  const { guardando, poner, retirar, alIrse } = useSuImagen(token, sesionPerdida);
+  return { guardando, poner: (imagen, lo) => poner(propio, ficha, imagen, lo), retirar: () => retirar(propio, ficha), alIrse: () => void alIrse(propio.exerciseId) };
+}
+
+export function PonerImagen(de: DeUno) {
+  return <VentanaDeLaImagen {...useComoSeGuarda(de)} nombre={de.propio.name} tiene={de.propio.image !== null} alGuardar={de.alGuardar} alCerrar={de.alCerrar} />;
+}
+export function RetirarImagen(de: DeUno) {
+  return <VentanaSinLaImagen {...useComoSeGuarda(de)} nombre={de.propio.name} alGuardar={de.alGuardar} alCerrar={de.alCerrar} />;
+}
+
+export function VentanaDeLaImagen({ nombre, tiene, guardando, poner, alIrse, alGuardar, alCerrar }: Omit<LaVentana, 'retirar'>) {
   const id = useId();
   const [imagen, setImagen] = useState<ImagenElegida | null>(null);
   const [procedencia, setProcedencia] = useState<ProcedenciaDeMedio | null>(null);
@@ -58,9 +86,8 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
   /** Se mandó y no se sabe si quedó: sigue así hasta la próxima respuesta. */
   const [enDuda, setEnDuda] = useState(false);
   const [arriba, setArriba] = useState(false);
-  const { guardando, poner, alIrse } = useSuImagen(token, sesionPerdida);
   const cerrar = () => {
-    alIrse(propio.exerciseId);
+    alIrse();
     alCerrar();
   };
 
@@ -87,7 +114,7 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
     }
     if (licencia.url.trim() && !esUnaDireccion(licencia.url.trim())) return setError('La dirección de la licencia tiene que empezar con https://.');
     setError(null);
-    const r = await poner(propio, ficha, imagen, { procedencia, autoria: autoria.trim(), alternativo: alternativo.trim(), licencia: declarada, revision: revisada ? 'REVIEWED_BY_PROFESSIONAL' : 'PENDING_PROFESSIONAL_REVIEW' });
+    const r = await poner(imagen, { procedencia, autoria: autoria.trim(), alternativo: alternativo.trim(), licencia: declarada, revision: revisada ? 'REVIEWED_BY_PROFESSIONAL' : 'PENDING_PROFESSIONAL_REVIEW' });
     if (!r) return;
     if ('noSePudo' in r) {
       setEnDuda(r.enDuda ?? false);
@@ -103,7 +130,7 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
 
   return (
     <Ventana
-      titulo={propio.image ? `Cambiar la imagen de «${propio.name}»` : `La imagen de «${propio.name}»`}
+      titulo={tiene ? `Cambiar la imagen de «${nombre}»` : `La imagen de «${nombre}»`}
       ancho="grande"
       enviando={guardando}
       sinGuardar={imagen || procedencia || tipo || revisada || [autoria, alternativo, terminos, ...Object.values(licencia)].some((x) => x.trim()) ? 'la imagen' : null}
@@ -158,23 +185,22 @@ export function PonerImagen({ token, sesionPerdida, propio, ficha, alGuardar, al
   );
 }
 
-export function RetirarImagen({ token, sesionPerdida, propio, ficha, alGuardar, alCerrar }: DeUno) {
+export function VentanaSinLaImagen({ nombre, guardando, retirar, alIrse, alGuardar, alCerrar }: Omit<LaVentana, 'poner' | 'tiene'>) {
   const [error, setError] = useState<string | null>(null);
-  const { guardando, retirar, alIrse } = useSuImagen(token, sesionPerdida);
   const cerrar = () => {
-    alIrse(propio.exerciseId);
+    alIrse();
     alCerrar();
   };
   const confirmar = async () => {
     setError(null);
-    const r = await retirar(propio, ficha);
+    const r = await retirar();
     if (!r) return;
     if ('noSePudo' in r) return setError(r.noSePudo);
     alGuardar();
   };
   return (
     <Ventana
-      titulo={`Retirar la imagen de «${propio.name}»`}
+      titulo={`Retirar la imagen de «${nombre}»`}
       ancho="chica"
       enviando={guardando}
       alCerrar={cerrar}

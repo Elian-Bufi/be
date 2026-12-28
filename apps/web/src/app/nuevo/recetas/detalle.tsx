@@ -7,7 +7,7 @@
  * - **Una del Recetario de BE no se cambia:** se copia, y la copia es tuya.
  * - **Una tuya** se edita, se copia, se le pone una foto y se la propone al Recetario: cada cosa en su ventana, encima de esta.
  */
-import { COPY_RECETARIO, COPY_RECETAS, ETIQUETA_DE_PREPARACION, ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN, motivoParaNoProponer, nutrienteParaMostrar, numero, UNIDAD_DE_NUTRIENTE, type CalculoDeReceta } from '@be/domain';
+import { COPY_RECETARIO, COPY_RECETAS, ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN, motivoParaNoProponer, nutrienteParaMostrar, numero, UNIDAD_DE_NUTRIENTE, type CalculoDeReceta } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { dia } from '../../../lib/formato';
 import { NUTRIENTE, NUTRIENTES, type Nutriente } from '../alimentos/lectura';
@@ -19,7 +19,7 @@ import { Novedad } from '../piezas/novedad';
 import { Dato, Parte } from '../piezas/parte';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { Ventana } from '../piezas/ventana';
-import { cantidadPara, enCantidad, enCuantosPlanes, enPorciones, nombreDeLaComida, PORCIONES_COMO_MUCHO, type UnaReceta } from './lectura';
+import { comoSePesa, cantidadPara, enCantidad, enCuantosPlanes, enPorciones, nombreDeLaComida, PORCIONES_COMO_MUCHO, type UnaReceta } from './lectura';
 import { FotoOPlato } from './plato';
 import { LoQueFaltaContar, Porciones, PorPorcion } from './por-porcion';
 
@@ -136,7 +136,7 @@ export function Detalle({
                 <li key={i.order}>
                   <span>
                     {i.name}
-                    <small> {ETIQUETA_DE_PREPARACION[i.preparationState].toLowerCase()}</small>
+                    {comoSePesa(i) ? <small> {comoSePesa(i)}</small> : null}
                   </span>
                   <b>{enCantidad(cantidadPara(i.quantity.value, receta.servings, porciones), i.quantity.unit)}</b>
                 </li>

@@ -1,0 +1,1151 @@
+/*
+ * Administración, en la versión nueva. Los controles, las ventanas y la barra son los de `nuevo.css`: acá va solo lo que Administración
+ * tiene y las demás no. Todo empieza con `be-admin`.
+ */
+
+/* ─── La entrada ───────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Una columna angosta, un poco arriba del medio. */
+.be-admin-entrada {
+  display: grid;
+  gap: 1rem;
+  width: min(26rem, 100%);
+  margin-block: clamp(1rem, 12dvh, 7rem) 2rem;
+}
+
+.be-admin-entrada > p {
+  margin: 0;
+}
+
+.be-admin-entrada .be-falla {
+  margin-top: 0;
+}
+
+.be-admin-codigo {
+  font-family: var(--be-eje) !important;
+  letter-spacing: 0.12em;
+}
+
+.be-admin-salidas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.be-admin-qr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.be-admin-qr > .be-datos {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-admin-qr svg {
+  display: block;
+  border-radius: 0.75rem;
+}
+
+.be-admin-clave {
+  font-family: var(--be-eje);
+}
+
+.be-admin-codigos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 1.125rem 1.25rem 1.125rem 2.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  font: 500 1rem/1.75rem var(--be-eje);
+}
+
+.be-admin-codigos > li::marker {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* Lo de atrás, mientras se vuelve a pedir el código: sigue montado y no se lee. */
+.be-admin-adentro {
+  max-width: none;
+}
+
+/* Las ventanas no: el cajón va pegado a la derecha. */
+.be-admin-adentro > :not(dialog) {
+  max-width: 100rem;
+  margin-inline: auto;
+}
+
+.be-admin-adentro > .be-vacio {
+  margin-inline: max(0px, (100% - 100rem) / 2) auto;
+}
+
+.be-admin-adentro > .be-aparte {
+  margin-bottom: 1rem;
+}
+
+.be-admin-adentro[data-tapado] {
+  visibility: hidden;
+}
+
+.be-admin-tapa .be-ventana__cuerpo {
+  padding-block: 1.5rem;
+}
+
+.be-admin-tapa h2 {
+  font-size: 1.25rem;
+}
+
+/* ─── Lo que corta, cierra o borra ─────────────────────────────────────────────────────────────────────────────── */
+.be-admin-peligro {
+  background: var(--peligro-fondo);
+  color: var(--peligro-texto);
+}
+
+.be-admin-peligro:hover:not(:disabled, [aria-disabled='true']) {
+  background: color-mix(in srgb, var(--peligro-fondo) 88%, var(--texto));
+}
+
+.be-admin-corta {
+  color: var(--error);
+}
+
+/* ─── Hoy ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-hoy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19.5rem;
+  gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.be-admin-hoy > section > h2 {
+  margin-bottom: 0.625rem;
+}
+
+.be-admin-con-ayuda {
+  display: flex;
+  position: relative;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.be-admin-cuentas {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+}
+
+.be-admin-cuentas table {
+  width: 100%;
+  margin-block: 0.5rem 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-admin-cuentas :is(th, td) {
+  padding: 0.5rem 0;
+  font-weight: 400;
+  text-align: end;
+}
+
+.be-admin-cuentas td {
+  width: 5.5rem;
+  font-weight: 500;
+}
+
+.be-admin-cuentas thead th {
+  padding-inline-start: 0.75rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-admin-cuentas :is(tbody, tfoot) th {
+  text-align: start;
+}
+
+.be-admin-cuentas :is(tbody, tfoot) tr > * {
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-cuentas th > span:not(.visualmente-oculto) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-admin-cuentas__que-vienen {
+  height: 11rem;
+  margin-top: 0.75rem;
+}
+
+/* ─── Los renglones ────────────────────────────────────────────────────────────────────────────────────────────── */
+.be .be-admin-renglones {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-renglon {
+  display: grid;
+  position: relative;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto auto;
+  gap: 0.25rem 0.875rem;
+  align-items: center;
+  min-height: 3.875rem;
+  margin-inline: -0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-renglon[data-sin-icono] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.be-admin-renglon:hover:not(.be-admin-renglon--que-viene) {
+  background: var(--be-velo);
+}
+
+.be-admin-renglon[data-abierto] {
+  background: var(--be-alta);
+}
+
+.be-admin-renglon__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--be-alta);
+  color: var(--tenue);
+}
+
+.be-admin-renglon__que {
+  min-width: 0;
+  margin: 0;
+}
+
+.be-admin-renglon__que > * {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.be-admin-renglon__que > strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-admin-renglon__que > small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.be-admin-renglon__cuando {
+  grid-column: -3;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.be-admin-renglon__cuando[data-apuro],
+.be-admin-apuro[data-apuro] {
+  color: var(--aviso-texto);
+  font-weight: 500;
+}
+
+.be-admin-renglon__cuando[data-apuro='vencido'],
+.be-admin-apuro[data-apuro='vencido'] {
+  color: var(--error);
+}
+
+/* El botón abre con todo el renglón. */
+.be-admin-renglon__abrir {
+  grid-column: -2;
+  min-width: 7.5rem;
+}
+
+.be-admin-renglon__abrir::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+}
+
+.be-admin-renglon--que-viene > .be-espera:first-child {
+  height: 2.25rem;
+  border-radius: 50%;
+}
+
+.be-admin-renglon--que-viene > .be-espera:last-child {
+  grid-column: 2 / -1;
+  width: min(32rem, 80%);
+  height: 0.875rem;
+}
+
+/* ─── Los profesionales ────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-gente {
+  --columnas: minmax(0, 1.5fr) repeat(3, minmax(9.5rem, 1fr)) 1.125rem;
+  margin-top: 0.75rem;
+}
+
+.be-admin-gente > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-gente__cabeza,
+.be-admin-persona {
+  display: grid;
+  grid-template-columns: var(--columnas);
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin-inline: -0.625rem;
+  padding-inline: 0.625rem;
+}
+
+.be-admin-gente__cabeza {
+  min-height: 2.25rem;
+}
+
+.be-admin-gente__cabeza > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-admin-persona {
+  position: relative;
+  min-height: 3.875rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-persona:hover {
+  background: var(--be-velo);
+}
+
+.be-admin-persona[data-abierto] {
+  background: var(--be-alta);
+}
+
+.be-admin-persona > .icono {
+  color: var(--tenue);
+}
+
+.be-admin-persona small {
+  display: block;
+}
+
+.be-admin-persona__cual {
+  display: none;
+}
+
+.be-admin-situacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-admin-situacion::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  content: '';
+}
+
+.be-admin-situacion[data-como='opera'] {
+  color: var(--exito);
+}
+
+.be-admin-situacion[data-como='en-curso'] {
+  color: var(--be-tinta);
+}
+
+.be-admin-situacion:is([data-como='opera'], [data-como='en-curso'])::before {
+  background: currentcolor;
+}
+
+.be-admin-situacion[data-como='espera'] {
+  color: var(--aviso-texto);
+}
+
+.be-admin-situacion[data-como='no-opera'] {
+  color: var(--error);
+}
+
+.be-admin-situacion[data-como='nada'] {
+  color: var(--tenue);
+}
+
+.be-admin-situacion[data-como='nada']::before {
+  width: 0.5rem;
+  height: 0;
+  border-width: 0.75px;
+  border-radius: 0;
+}
+
+.be-admin-al-pie {
+  margin-top: 1.25rem;
+}
+
+/* ─── La ficha ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-no-certifica {
+  margin-top: 1.25rem;
+  padding-block: 0.625rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-admin-area {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-admin-area > p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-admin-area > .be-nota {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-admin-area > .be-nota:empty {
+  display: none;
+}
+
+.be-admin-area__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.be-admin-area__cabeza > h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.be-admin-area__decisiones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.be-admin-que-viene {
+  height: 14rem;
+  border-radius: 1rem;
+}
+
+.be-admin-en-que-esta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  margin: 0 0 1rem;
+}
+
+/* ─── Lo que escribió alguien ──────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-cita {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 0.875rem;
+  border-inline-start: 2px solid var(--be-linea-fuerte);
+}
+
+.be-admin-cita > figcaption {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-admin-cita > blockquote {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.be-admin-cita + .be-aparte,
+.be-admin-cita:not(:first-child) {
+  margin-top: 0.75rem;
+}
+
+.be .be-admin-historia {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-historia > li {
+  display: grid;
+  position: relative;
+  gap: 0.375rem;
+  padding: 0 0 1.25rem 1.25rem;
+}
+
+/* El hilo que une los hechos, con un punto en cada uno. */
+.be-admin-historia > li::before {
+  position: absolute;
+  top: 0.4375rem;
+  left: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tono, var(--be-linea-fuerte));
+  content: '';
+}
+
+.be-admin-historia > li:not(:last-child)::after {
+  position: absolute;
+  top: 1.25rem;
+  bottom: -0.125rem;
+  left: 0.21875rem;
+  width: 1px;
+  background: var(--borde);
+  content: '';
+}
+
+.be-admin-historia p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-admin-historia .be-nota {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-admin-historia strong {
+  font-weight: 500;
+}
+
+/* ─── Lo que pasa al confirmar ─────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-que-pasa {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-alta);
+}
+
+.be-admin-que-pasa h3 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-admin-que-pasa ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-admin-que-pasa section:not(:first-child) {
+  color: var(--tenue);
+}
+
+.be-admin-de-a-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.be-admin-certificado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block: 1rem;
+}
+
+.be-admin-certificado > p {
+  margin: 0;
+}
+
+.be-admin-certificado :is(strong, small) {
+  display: block;
+}
+
+.be-admin-certificado strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-admin-certificado small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* ─── Una columna: recuperar el acceso y tu acceso ─────────────────────────────────────────────────────────────── */
+.be-admin-columna {
+  display: grid;
+  gap: 1rem;
+  width: min(44rem, 100%);
+  margin: 1rem max(0px, (100% - 100rem) / 2) 0;
+}
+
+.be-admin-columna > section > p {
+  margin: 0.375rem 0 1.125rem;
+}
+
+.be-admin-emitido {
+  padding: 1.25rem 1.375rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-admin-emitido > .be-admin-emitido__codigo {
+  margin-block: 0.75rem;
+  font: 500 clamp(1.5rem, 6vw, 2.25rem) / 1.2 var(--be-eje);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.be-admin-cosa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1.125rem;
+}
+
+.be-admin-cosa:not(:first-child) {
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-cosa > div {
+  flex: 1 1 18rem;
+}
+
+.be-admin-cosa p {
+  margin: 0.25rem 0 0;
+}
+
+.be-admin-cosa p[data-pocos] {
+  color: var(--aviso-texto);
+}
+
+/* ─── Con menos lugar ──────────────────────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 71.875em) {
+  .be-admin-hoy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-admin-cuentas {
+    width: min(26rem, 100%);
+  }
+}
+
+@media (max-width: 60em) {
+  .be-admin-gente {
+    --columnas: repeat(3, minmax(0, 1fr)) 1.125rem;
+  }
+
+  .be-admin-gente__cabeza > span {
+    display: none;
+  }
+
+  .be-admin-gente__cabeza > h2 {
+    grid-column: 1 / -1;
+  }
+
+  .be-admin-persona {
+    padding-block: 0.625rem;
+  }
+
+  .be-admin-persona > .be-persona__abrir {
+    grid-column: 1 / -2;
+  }
+
+  .be-admin-persona > .icono {
+    grid-row: 1;
+    grid-column: -2;
+  }
+
+  .be-admin-persona__cual {
+    display: block;
+    color: var(--tenue);
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+}
+
+@media (max-width: 47.5em) {
+  /* El botón baja: lo que se lee ocupa todo el ancho. */
+  .be-admin-renglon,
+  .be-admin-renglon[data-sin-icono] {
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    padding-block: 0.75rem;
+  }
+
+  .be-admin-renglon__que {
+    grid-column: 2 / -1;
+  }
+
+  .be-admin-renglon[data-sin-icono] > .be-admin-renglon__que {
+    grid-column: 1 / -1;
+  }
+
+  .be-admin-renglon__cuando {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .be-admin-renglon[data-sin-icono] > .be-admin-renglon__cuando {
+    grid-column: 1 / 3;
+  }
+
+  .be-admin-renglon__abrir {
+    grid-row: 2;
+    grid-column: 3;
+  }
+
+  .be-admin-persona__area {
+    grid-column: 1 / -1;
+  }
+
+  .be-admin-persona__area > span {
+    display: inline;
+  }
+
+  .be-admin-persona__cual {
+    display: inline-block !important;
+    width: 7.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .be-admin-persona__area > .be-admin-situacion {
+    display: inline-flex;
+  }
+
+  .be-admin-de-a-dos,
+  .be-admin-qr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-admin-codigos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Con el número al lado, «Pedidos de datos» entra en un renglón. */
+.be-admin-cuantas {
+  margin-inline-start: -0.5rem;
+}
+
+/* Se abre en la versión anterior. */
+.be-admin-afuera {
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--tenue);
+}
+
+/* La barra angosta mide esto: ahí la flecha no entra. */
+@container lado (max-width: 100px) {
+  .be-admin-afuera {
+    display: none;
+  }
+}
+
+/* ─── El catálogo ──────────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-renglon:has(> .be-foto) {
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+}
+
+.be-admin-cabeza__accion {
+  margin-inline-start: auto;
+}
+
+.be-admin-de-a-uno {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-admin-suelto {
+  margin-top: 1rem;
+}
+
+.be-admin-decidir {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-decidir > h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.be-admin-decidir > .be-segmento {
+  justify-self: start;
+}
+
+.be-admin-el-mismo {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* Elegir uno de varios: todo el renglón se toca. */
+.be-admin-opciones {
+  display: grid;
+  min-width: 0;
+  max-height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-admin-opciones > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.be-admin-opciones > label:not(:last-child) {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-admin-opciones > label:hover,
+.be-admin-opciones > label:has(:checked) {
+  background: var(--be-alta);
+}
+
+.be-admin-opciones > label:has(:focus-visible) {
+  outline: 2px solid var(--foco);
+  outline-offset: -2px;
+}
+
+/* El redondel, con los colores de BE. */
+.be-admin-opciones input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1.5px solid var(--be-borde-control);
+  border-radius: 50%;
+  outline: none;
+  background: var(--fondo);
+  appearance: none;
+}
+
+.be-admin-opciones input:checked {
+  border: 0.3125rem solid var(--texto);
+}
+
+.be-admin-opciones small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.be-admin-compara {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-admin-compara > caption {
+  padding-bottom: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+.be-admin-compara :is(th, td) {
+  padding: 0.4375rem 0;
+  font-weight: 400;
+  text-align: end;
+}
+
+.be-admin-compara tbody th {
+  text-align: start;
+}
+
+.be-admin-compara tbody tr > * {
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-compara thead th {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be .be-admin-cargas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-cargas > li {
+  display: grid;
+  gap: 0.125rem;
+  padding-block: 0.75rem;
+}
+
+.be-admin-cargas > li:not(:last-child) {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-admin-cargas strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-admin-cargas span {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-admin-cargas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-admin-arranca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.be-admin-otros {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-admin-otros > legend {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-admin-otros > legend > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-admin-otros > .be-nota {
+  margin: 0.25rem 0 0;
+}
+
+.be-admin-otro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem auto auto;
+  gap: 0.75rem;
+  align-items: start;
+  width: 100%;
+}
+
+/* A la altura del campo y no de su nombre. */
+.be-admin-otro > :not(.be-campo) {
+  margin-top: 1.75rem;
+}
+
+/* ─── Las plantillas ───────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-plantilla,
+.be-admin-plantilla__fases {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.be-admin-plantilla__fases {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-plantilla__que-es {
+  max-width: 44rem;
+  margin: 0.5rem 0 0;
+}
+
+.be-admin-plantilla__par {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.875rem 0.75rem;
+  align-items: start;
+}
+
+.be-admin-plantilla__cuales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.be-admin-plantilla__cuales > .be-segmento {
+  max-width: 100%;
+}
+
+/* Un campo solo no ocupa todo el ancho. */
+.be-admin-plantilla .be-valores {
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+}
+
+.be-admin-plantilla__quitar {
+  justify-self: start;
+}
+
+.be-admin-plantilla__sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+/* Acompaña mientras se recorre la lista. */
+.be-admin-plantilla__cuerpo {
+  display: grid;
+  position: sticky;
+  top: 0.5rem;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.be-admin-plantilla__cuerpo > .be-cuerpo {
+  height: 15rem;
+}
+
+.be .be-admin-plantilla__ejercicios {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-plantilla__ejercicio {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-admin-plantilla__ejercicio > div:first-child {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.be-admin-plantilla__ejercicio > div:first-child > strong {
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-admin-plantilla__cuanto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.be-admin-plantilla__agregar {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be .be-admin-plantilla__agregar > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 47.5em) {
+  .be-admin-plantilla__sesion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Primero se ve qué trabaja y después se arma. */
+  .be-admin-plantilla__cuerpo {
+    position: static;
+    order: -1;
+  }
+
+  .be-admin-otro {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+  }
+
+  .be-admin-otro > :not(.be-campo) {
+    margin-top: 0;
+  }
+
+  .be-admin-otro > .be-redondo {
+    justify-self: end;
+  }
+
+  .be-admin-cabeza__accion {
+    margin-inline-start: 0;
+  }
+
+  /* Un correo largo no se corta: el dato va en todo el ancho. */
+  .be-admin-datos > div:first-child {
+    grid-column: 1 / -1;
+  }
+}

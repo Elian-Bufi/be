@@ -12,7 +12,7 @@
  */
 import { enumerarZonas, numero, zonasEnTexto } from '@be/domain';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
+import type { ParaDibujar, SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { EscalaDePapeles, EscalaDeSeries } from '../piezas/matriz';
@@ -62,7 +62,7 @@ export interface DeOtraManera {
   readonly escala: ReactNode;
 }
 
-export function Lamina({ semana, indice, ejercicios, token, sesionPerdida, deOtraManera = null }: { semana: SemanaLeida; /** Qué sesión se mira; `null`, la semana entera. */ indice: number | null; ejercicios: LosEjercicios; token: string; sesionPerdida: SesionPerdida; deOtraManera?: DeOtraManera | null }) {
+export function Lamina({ semana, indice, ejercicios, token, sesionPerdida, deOtraManera = null }: { semana: SemanaLeida; /** Qué sesión se mira; `null`, la semana entera. */ indice: number | null; ejercicios: ParaDibujar; token: string; sesionPerdida: SesionPerdida; deOtraManera?: DeOtraManera | null }) {
   const [ref, { ancho, rem, ventana }] = useMedida<HTMLDivElement>();
   const { mirado, tocar } = useMirar();
   const [medidas, setMedidas] = useState<ReadonlyMap<string, MedidaDelRotulo>>(new Map());

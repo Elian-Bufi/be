@@ -5,6 +5,7 @@ import { SegundoFactorDelProfesional } from '../../components/segundo-factor-del
 import { SoloConEspacioProfesional } from '../../components/solo-con-espacio-profesional';
 import { LETRAS_DE_LA_VERSION_NUEVA } from '../../letra/letra-de-la-version-nueva';
 import { Marco } from './marco/marco';
+import { SegunDonde } from './marco/segun-donde';
 import './nuevo.css';
 
 /**
@@ -15,19 +16,24 @@ import './nuevo.css';
  * Pasa por las mismas compuertas que `/pro` (`app/pro/layout.tsx`), en el mismo orden: solo con el espacio profesional,
  * «Antes de seguir» y el segundo factor. La diferencia es que el marco, con la barra lateral, va por afuera: está siempre y
  * no se vuelve a montar al cambiar de página (`marco-de-la-espera.tsx`).
+ *
+ * `/nuevo/administracion` no pasa por nada de esto: tiene su propia sesión, con segundo factor, y su propio marco
+ * (`administracion/layout.tsx`), igual que `/admin`.
  */
 export default function LayoutDeLaVersionNueva({ children }: { children: ReactNode }) {
   return (
     <div className={`be ${LETRAS_DE_LA_VERSION_NUEVA}`}>
-      <SalidaSegura>
-        <Marco>
-          <SoloConEspacioProfesional>
-            <AntesDeSeguir espacio="pro">
-              <SegundoFactorDelProfesional>{children}</SegundoFactorDelProfesional>
-            </AntesDeSeguir>
-          </SoloConEspacioProfesional>
-        </Marco>
-      </SalidaSegura>
+      <SegunDonde administracion={children}>
+        <SalidaSegura>
+          <Marco>
+            <SoloConEspacioProfesional>
+              <AntesDeSeguir espacio="pro">
+                <SegundoFactorDelProfesional>{children}</SegundoFactorDelProfesional>
+              </AntesDeSeguir>
+            </SoloConEspacioProfesional>
+          </Marco>
+        </SalidaSegura>
+      </SegunDonde>
     </div>
   );
 }
