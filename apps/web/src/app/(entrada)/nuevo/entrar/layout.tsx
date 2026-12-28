@@ -26,6 +26,7 @@ export default function LayoutDeLaEntrada({ children }: { children: ReactNode })
           <ConLasRutasNuevas>{children}</ConLasRutasNuevas>
         </main>
         <footer>
+          <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/nuevo/instituciones">Para instituciones</Enlace>
           <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/legal/terminos">Términos</Enlace>
           <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/legal/privacidad">Privacidad</Enlace>
           <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/help">Ayuda</Enlace>
