@@ -12,6 +12,7 @@ import { createElement, Fragment, useEffect, useState } from 'react';
 import { anotarLaVersionALaVista } from '../revisiones-en-la-app';
 import { versionALaVista, type Version } from '../version';
 import { AnchoNuevo } from './ancho';
+import { PantallaDeAprenderNueva } from './aprender/pantalla';
 import { BarraNueva } from './barra';
 import { CabeceraNueva } from './cabecera';
 import { PantallaDeAyudaYContactoNueva } from './cuenta/ayuda';
@@ -99,6 +100,7 @@ export const MARCO_NUEVO = {
   PantallaDePrivacidad: PantallaDePrivacidadNueva,
   PantallaDeTusDatos: PantallaDeTusDatosNueva,
   PantallaDeAyudaYContacto: PantallaDeAyudaYContactoNueva,
+  PantallaDeAprender: PantallaDeAprenderNueva,
   PantallaDeNovedades: PantallaDeNovedadesNueva,
   PantallaDeNotasDeCoordinacion: PantallaDeNotasDeCoordinacionNueva,
   PantallaDeEntrenamiento: PantallaDeEntrenamientoNueva,

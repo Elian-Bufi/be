@@ -31,6 +31,7 @@ import { TEXTOS_DEL_PULIDO } from '../../textos-del-pulido';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { NOMBRE_DE_LA_VERSION, VERSIONES } from '../../version';
 import { TEXTOS_DE_LA_VERSION, useVersion } from '../../version-de-la-app';
+import { HAY_APRENDER } from '../aprender/dibujo';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
 import { Guia, sector } from '../guia/guia';
@@ -147,6 +148,12 @@ export function PantallaDePerfilNueva({ token, identidadId, salir, ir }: { token
           <Fila icono="informacion" titulo="Formularios" detalle={detalleDeLosFormularios(formularios?.solicitudes.filter((s) => s.status === 'PENDING').length ?? null, respondidos)} abrir={() => ir({ nombre: 'mis-solicitudes' })} />
         </View>
       </Seccion>
+
+      {HAY_APRENDER ? (
+        <Seccion titulo="Para saber más" style={estilos.deFilas}>
+          <Fila icono="pregunta" titulo="Aprender" detalle="Kcal, macros, RIR y temas de comida, movimiento y salud, en dibujos que se tocan" abrir={() => ir({ nombre: 'aprender' })} />
+        </Seccion>
+      ) : null}
 
       <Seccion titulo="Tu cuenta" style={estilos.deFilas}>
         <View>

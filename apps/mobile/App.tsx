@@ -101,7 +101,7 @@ import {
 } from './src/nombre-obligatorio';
 import { momentoDeLaApp, type MomentoDeLaApp } from './src/momento-de-la-app';
 import { paraResponder } from './src/perfil';
-import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, sinBarraInferior, traePedido, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
+import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiva, requiereSesion, sinBarraInferior, traePedido, type Ir, type ModoDeNavegacion, type Ruta, type Salida } from './src/navegacion';
 import type { AlIniciar } from './src/pantallas/acceso-con-google';
 import { PantallaAntesDeSeguir } from './src/pantallas/antes-de-seguir';
 import { PantallaDeMiEvolucion } from './src/pantallas/antropometria';
@@ -263,7 +263,10 @@ function PantallaDeBienvenida({ aviso, crearCuenta, iniciarSesion }: { readonly 
  * trae las suyas con los mismos nombres (`src/nuevo/marco.ts`). `Contenido` elige un juego o el otro, y el armado es uno
  * solo para las dos: la cabecera arriba, un área que se desplaza y la barra abajo.
  */
-const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion };
+/** «Aprender» es de la versión nueva: la de siempre no la ofrece ni la dibuja. */
+const PantallaDeAprender = (_: { readonly tema?: string; readonly leccion?: string; readonly ir: Ir }): ReactNode => null;
+
+const MARCO_DE_SIEMPRE = { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeAprender, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion };
 
 /**
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
@@ -876,7 +879,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
     recuperando: recuperacion !== null,
     preguntando: (enAntesDeSeguir && compuerta.tipo === 'preguntando') || (enLaPresentacion && presentacion !== 'pendiente'),
   });
-  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion } = marco;
+  const { AnfitrionDePreguntas, Cabecera, DesvanecidoDeLaCabecera, FondoDeLaApp, BarraDeZonas, FundidoSobreLaBarra, FilaFijaDeLaSesion, lugarDelContenido, AnchoDeLaPantalla, PantallaDeInicio, PantallaDeSesion, PantallaDeEjecucionDeEntrenamiento, PantallaDeHoy, PantallaDePlanActual, PantallaDeRevisiones, PantallaDeRevision, PantallaDeRegistros, PantallaDeRegistroNutricional, PantallaDeOpcionDeComida, PantallaDeComidaDiferente, PantallaDeMiEvolucion, PantallaDeFotosDeChequeo, PantallaDePerfil, PantallaDeQuienVeQue, PantallaDeVinculo, PantallaDeVinculos, PantallaDeInvitacion, PantallaDeConsentimiento, PantallaDeFormularios, PantallaDeMiSolicitud, PantallaDeMisHabitos, PantallaDeCuenta, PantallaDePrivacidad, PantallaDeTusDatos, PantallaDeAyudaYContacto, PantallaDeAprender, PantallaDeNovedades, PantallaDeNotasDeCoordinacion, PantallaDeEntrenamiento, PantallaDeHistorial, PantallaDePlanDeEntrenamiento, PantallaDeCorreccion, PantallaDeRegistroRapido, PantallaDeMiRegistroDiario, PantallaDeBienvenida, PantallaDeRecuperacion, PantallaDePresentacion } = marco;
   // Dónde termina el contenido, en un solo lugar para todas las pantallas (hallazgos 5 y 12): el área que se desplaza
   // termina arriba de la barra, con su alto real (o el estimado, antes de medirla), su separación y el área segura.
   // Nada pasa por detrás de la barra. Fijas, durante la sesión, quedan fuera la barra y la fila de acciones.
@@ -996,6 +999,7 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
               {ruta.nombre === 'quien-ve-que' ? <PantallaDeQuienVeQue token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'tus-datos' ? <PantallaDeTusDatos token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'ayuda-y-contacto' ? <PantallaDeAyudaYContacto ir={ir} /> : null}
+              {ruta.nombre === 'aprender' ? <PantallaDeAprender tema={ruta.tema} leccion={ruta.leccion} ir={ir} /> : null}
               {ruta.nombre === 'cuenta' ? (
                 <PantallaDeCuenta key={ruta.seccion ?? 'datos'} token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} seccion={ruta.seccion} sesionRecordada={recordada} sesionRenovable={sesion.renovable === true} />
               ) : null}

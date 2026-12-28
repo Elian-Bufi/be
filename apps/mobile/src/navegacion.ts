@@ -71,6 +71,8 @@ export type Ruta =
   | { readonly nombre: 'tus-datos'; readonly desde?: Ruta }
   // UF-07 (DL-169): «Ayuda y contacto», el canal de ayuda leído de la API.
   | { readonly nombre: 'ayuda-y-contacto'; readonly desde?: Ruta }
+  // «Aprender», de la versión nueva: la lista, un tema o una lección. La de siempre no la ofrece.
+  | { readonly nombre: 'aprender'; readonly tema?: string; readonly leccion?: string; readonly desde?: Ruta }
   // `compras`: «Tu lista de compras», que sale de este plan. Es de la versión nueva; la de siempre muestra el plan.
   | { readonly nombre: 'plan-actual'; readonly compras?: boolean; readonly desde?: Ruta }
   | { readonly nombre: 'registros-nutricionales'; readonly desde?: Ruta }
@@ -232,6 +234,7 @@ export function moduloDe(ruta: Ruta): Modulo | null {
     case 'privacidad':
     case 'tus-datos':
     case 'ayuda-y-contacto':
+    case 'aprender':
       return 'perfil';
     case 'novedades':
       return 'novedades';
@@ -336,6 +339,7 @@ function madre(ruta: Ruta): Ruta | null {
     case 'privacidad':
     case 'tus-datos':
     case 'ayuda-y-contacto':
+    case 'aprender':
     case 'mis-habitos':
       return { nombre: 'perfil' };
     case 'historial-de-entrenamiento':
@@ -400,6 +404,7 @@ function identificador(ruta: Ruta): string | null {
   if (ruta.nombre === 'revisiones') return ruta.area;
   // DL-166: cada parte de lo que era Cuenta es su propia pantalla.
   if (ruta.nombre === 'cuenta') return ruta.seccion ?? 'datos';
+  if (ruta.nombre === 'aprender') return ruta.tema ?? ruta.leccion ?? null;
   return null;
 }
 
@@ -501,6 +506,8 @@ export function textoDeVolverA(destino: Ruta): string {
       return 'Volver a Tus datos';
     case 'ayuda-y-contacto':
       return 'Volver a Ayuda y contacto';
+    case 'aprender':
+      return 'Volver a Aprender';
     case 'hoy':
       return 'Volver a Nutrición';
     case 'entrenamiento':
