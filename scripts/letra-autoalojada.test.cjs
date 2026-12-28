@@ -66,8 +66,8 @@ test('las letras de la versión nueva son las del repo, y solo las cargan sus ma
     }
   };
   recorrer('apps/web/src');
-  // Dos marcos: el del espacio y el de su entrada, que va aparte porque todavía no hay sesión.
-  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx']);
+  // Tres marcos: el del espacio y los dos que no piden sesión, la entrada y la página para instituciones.
+  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/(entrada)/nuevo/instituciones/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx']);
 });
 
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
