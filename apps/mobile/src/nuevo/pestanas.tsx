@@ -1,14 +1,14 @@
 /**
  * Las pestañas de una zona («Hoy · Plan · Registros»): la elegida va subrayada y en `tinta`; las otras, en `tenue`. Cada
- * una mide 44 dp de alto y se toca entera. Al lado puede ir algo que dependa de la pestaña (el día que se mira).
+ * una mide 44 dp de alto y se toca entera. Al lado puede ir el día que se mira (`dia-que-se-mira.tsx`).
  *
- * En una computadora van en la cabecera, al lado del título (`pestanas-en-la-cabecera.ts`): acá queda solo lo de al lado.
+ * En una computadora van en la cabecera, al lado del título (`pestanas-en-la-cabecera.ts`), con el día: acá no queda nada.
  */
-import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { ConPuntero } from './boton';
 import { estadoParaElLector } from '../para-el-lector';
-import { usePestanasEnLaCabecera } from './pestanas-en-la-cabecera';
+import { DiaQueSeMira } from './dia-que-se-mira';
+import { usePestanasEnLaCabecera, type DiaPublicado } from './pestanas-en-la-cabecera';
 import { ESPACIO, estilosPorTema, TOQUE } from './tema';
 import { Texto } from './texto';
 import { useEsCompu } from './usar-compu';
@@ -18,22 +18,24 @@ export function Pestanas<T extends string>({
   opciones,
   valor,
   alElegir,
-  alLado,
+  dia,
+  moverElDia,
 }: {
   /** Lo que dice el lector del grupo: «Qué ver en Nutrición». */
   readonly etiqueta: string;
   readonly opciones: readonly { readonly valor: T; readonly texto: string }[];
   readonly valor: T;
   readonly alElegir: (valor: T) => void;
-  readonly alLado?: ReactNode;
+  readonly dia?: DiaPublicado;
+  readonly moverElDia?: (dias: -1 | 1) => void;
 }) {
   const compu = useEsCompu();
-  usePestanasEnLaCabecera(compu ? { etiqueta, opciones, valor } : null, (elegida) => alElegir(elegida as T));
-  if (compu) return alLado ? <View style={estilos.soloLoDeAlLado}>{alLado}</View> : null;
+  usePestanasEnLaCabecera(compu ? { etiqueta, opciones, valor, dia } : null, (elegida) => alElegir(elegida as T), moverElDia);
+  if (compu) return null;
   return (
     <View style={estilos.fila}>
       <TiraDePestanas etiqueta={etiqueta} opciones={opciones} valor={valor} alElegir={alElegir} />
-      {alLado}
+      {dia && moverElDia ? <DiaQueSeMira dia={dia} mover={moverElDia} /> : null}
     </View>
   );
 }
@@ -82,5 +84,4 @@ const estilos = estilosPorTema((C) => ({
   rayaElegida: { backgroundColor: C.tinta },
   apretada: { opacity: 0.6 },
   separadas: { columnGap: ESPACIO.grande },
-  soloLoDeAlLado: { flexDirection: 'row' },
 }));

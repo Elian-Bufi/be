@@ -1,21 +1,31 @@
 /**
  * En una computadora, las pestañas de una zona («Hoy · Plan · Registros») van en la cabecera, al lado del título: quedan a
  * la vista aunque la pantalla se desplace y no gastan un renglón del contenido. La pantalla las publica y la cabecera las
- * dibuja, como el pedido (`pedido-en-la-cabecera.ts`): ninguna de las dos conoce a la otra.
+ * dibuja, como el pedido (`pedido-en-la-cabecera.ts`): ninguna de las dos conoce a la otra. El día que se mira va con ellas.
  *
  * Avisa solo si cambia lo que se ve. Elegir una va por una referencia, así un clic nunca usa una función vieja.
  */
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
+/** El día que se mira, con lo que hace falta para dibujar sus dos flechas (`dia-que-se-mira.tsx`). */
+export interface DiaPublicado {
+  readonly texto: string;
+  readonly hayAnterior: boolean;
+  readonly haySiguiente: boolean;
+}
+
 export interface PestanasPublicadas {
   readonly etiqueta: string;
   readonly opciones: readonly { readonly valor: string; readonly texto: string }[];
   readonly valor: string;
+  readonly dia?: DiaPublicado;
 }
 
 interface Publicadas {
   readonly pestanas: PestanasPublicadas;
   readonly elegir: { readonly current: (valor: string) => void };
+  /** Un día para atrás (-1) o para adelante (1). */
+  readonly mover?: { readonly current: (dias: -1 | 1) => void };
 }
 
 /** El almacén, sin React: el de la app es uno; las pruebas arman el suyo. */
@@ -48,12 +58,16 @@ export function crearPestanasEnLaCabecera() {
 
 const enLaCabecera = crearPestanasEnLaCabecera();
 
+const QUIETO = () => undefined;
+
 /** Para la pantalla: sus pestañas, o `null` si las dibuja ella (en el teléfono). Antes de pintar, para que no parpadeen. */
-export function usePestanasEnLaCabecera(pestanas: PestanasPublicadas | null, elegir: (valor: string) => void): void {
+export function usePestanasEnLaCabecera(pestanas: PestanasPublicadas | null, elegir: (valor: string) => void, mover: (dias: -1 | 1) => void = QUIETO): void {
   const ref = useRef(elegir);
   ref.current = elegir;
+  const refDeMover = useRef(mover);
+  refDeMover.current = mover;
   useLayoutEffect(() => {
-    if (pestanas) enLaCabecera.poner({ pestanas, elegir: ref });
+    if (pestanas) enLaCabecera.poner({ pestanas, elegir: ref, mover: refDeMover });
     else enLaCabecera.retirar(ref);
   });
   useEffect(() => () => enLaCabecera.retirar(ref), []);

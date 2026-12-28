@@ -455,6 +455,7 @@ const estilos = estilosPorTema((C) => ({
   encima: { backgroundColor: C.velo },
   apretado: { opacity: 0.6 },
   chicos: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.chico },
-  chico: { flexGrow: 0 },
+  // Menos aire a los costados: los tres entran en un renglón del teléfono. «Hoy no puedo» solo, abajo, quedaba tapado por la barra.
+  chico: { flexGrow: 0, paddingHorizontal: 10 },
   suelto: { alignSelf: 'flex-start' },
 }));
