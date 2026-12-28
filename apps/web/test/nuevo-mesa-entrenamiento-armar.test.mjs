@@ -17,6 +17,9 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const A = await import('../src/app/nuevo/mesa/entrenamiento/aproximaciones.ts');
 const J = await import('../src/app/nuevo/mesa/entrenamiento/juntar.ts');
 const C = await import('../src/app/nuevo/mesa/entrenamiento/cambios.ts');
+const P = await import('../src/app/nuevo/mesa/entrenamiento/progresion.ts');
+const U = await import('../src/app/nuevo/mesa/entrenamiento/porcentaje.ts');
+const { repartoDe } = await import('../src/app/nuevo/mesa/entrenamiento/reparto.ts');
 const { conLoEscrito } = await import('../src/app/nuevo/mesa/entrenamiento/series.ts');
 
 const kg = (value) => ({ value, unit: 'kg' });
@@ -85,4 +88,53 @@ test('el cardio no va en vueltas: perdería su duración', () => {
   assert.match(J.noSeJunta(s, 0), /cardio/);
   assert.equal(J.juntarConElDeAbajo(s, 0), s);
   assert.equal(cardioDe(s.prescriptions[1]).duracionMinutos, 20);
+});
+
+const FASE = { lugar: L, ejercicio: null };
+const EJ = (n) => ({ lugar: L, ejercicio: n });
+const cargas = (e, q, semanas = 4) => P.comoQueda(e, q, semanas, (v) => v).map((f) => f.semanas.map((s) => s.carga));
+
+test('la progresión de la fase la siguen todos; uno puede llevar la suya y volver', () => {
+  const con = P.conLaRegla(estado(ej('a'), ej('b', 3, 40)), FASE, (r) => P.conElModelo(r, 'LINEAR', 2.5, null), nuevoId);
+  assert.deepEqual(cargas(con, FASE), [[80, 82.5, 85, 87.5], [40, 42.5, 45, 47.5]]);
+  assert.equal(P.laQueRige(con, EJ(1)).origen, 'FASE');
+  const suya2 = P.conLaRegla(con, EJ(1), (r) => ({ ...r, loadStep: 5 }), nuevoId);
+  assert.deepEqual(cargas(suya2, FASE), [[80, 82.5, 85, 87.5], [40, 45, 50, 55]]);
+  assert.deepEqual([P.laQueRige(suya2, EJ(1)).origen, P.laQueRige(suya2, EJ(0)).origen], ['PROPIA', 'FASE']);
+  assert.equal(P.laQueRige(P.comoLaFase(suya2, EJ(1)), EJ(1)).origen, 'FASE');
+  const quieto = P.conLaRegla(con, EJ(1), (r) => P.conElModelo(r, null, 2.5, null), nuevoId);
+  assert.deepEqual(cargas(quieto, FASE), [[80, 82.5, 85, 87.5]], 'uno que no cambia aunque la fase sí');
+});
+
+test('la descarga queda al cambiar de modelo, y sin nada la regla de la fase se va', () => {
+  let e = P.conLaRegla(estado(ej('a')), FASE, (r) => P.conDescarga(r, true, 4), nuevoId);
+  assert.deepEqual(cargas(e, FASE), [[80, 80, 80, 47.5]]);
+  e = P.conLaRegla(e, FASE, (r) => P.conElModelo(r, 'DOUBLE', 2.5, { min: 6, max: 8 }), nuevoId);
+  const [r] = e.planificacion.progressions;
+  assert.deepEqual([r.repRange, r.deload.week], [{ min: 6, max: 8 }, 4]);
+  e = P.conLaRegla(e, FASE, (x) => P.conDescarga(P.conElModelo(x, null, 2.5, null), false, 4), nuevoId);
+  assert.equal(e.planificacion.progressions, undefined);
+});
+
+test('en % del 1RM las series no dicen su esfuerzo, y lo que no vale no se guarda', () => {
+  const p = conLoEscrito(ej('a'), 0, 'esfuerzo', '2', { notacion: 'RIR', unidad: 'kg' }).p;
+  const pct = U.enPorcentaje(p, true);
+  assert.deepEqual([pct.intensity.criterion, U.elPorcentaje(pct), pct.sets.some((s) => 'rir' in s)], ['PERCENT_RM', 70, false]);
+  assert.equal(pct.sets[0].suggestedLoad.value, 80, 'los kilos quedan');
+  assert.equal(U.elPorcentaje(U.conElPorcentaje(pct, '82,5')), 82.5);
+  for (const t of ['', '20', '101', 'x']) assert.equal(U.elPorcentaje(U.conElPorcentaje(pct, t)), null, t);
+  assert.equal(U.llevanEsaCarga(pct, kg(80)), true);
+  assert.equal(U.llevanEsaCarga(pct, kg(70)), false);
+  assert.equal(U.enPorcentaje(pct, false).intensity, null);
+});
+
+test('el reparto cuenta las series por los días de la sesión, sin el cardio', () => {
+  const cardio = conElCardio({ prescriptionId: 'k', exerciseVersionId: 'v-k', intensity: null, sets: [] }, { ...CARDIO_SIN_INDICAR, duracionMinutos: 20 });
+  const s = C.sesionEn(estado(ej('a', 4), cardio).bloques, L);
+  const citados = { 'v-a': { exerciseId: 'press' } };
+  const zonas = new Map([['press', [{ zoneId: 'pectoral', role: 'PRIMARY' }, { zoneId: 'triceps', role: 'SECONDARY' }]]]);
+  const r = repartoDe([s], null, citados, zonas);
+  assert.deepEqual(r.zonas.map((z) => [z.zoneId, z.series]), [['pectoral', 4], ['triceps', 2]]);
+  assert.deepEqual([r.sesionesSinDias, r.sinMusculos], [1, 0]);
+  assert.equal(r.pares[0].izquierda.series, 6);
 });

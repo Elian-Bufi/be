@@ -7,8 +7,9 @@ import { Segmento } from '../../piezas/segmento';
 import { Almanaque } from './almanaque';
 import { useMesa } from './contexto';
 import { LADOS, ladoPedido, type Lado } from './direccion';
+import { Musculos } from './musculos';
 
-const NOMBRE: Readonly<Record<Lado, string>> = { almanaque: 'Almanaque' };
+const NOMBRE: Readonly<Record<Lado, string>> = { almanaque: 'Almanaque', musculos: 'Músculos' };
 
 export function Costado() {
   const { abrir } = useMesa();
@@ -21,14 +22,18 @@ export function Costado() {
   return (
     <aside className="be-mesaent__costado" aria-label={NOMBRE[lado]}>
       {LADOS.length > 1 ? <Segmento etiqueta="Qué mirar al costado" valor={lado} opciones={LADOS.map((l) => ({ valor: l, texto: NOMBRE[l] }))} alElegir={elegir} /> : null}
-      <Almanaque
-        cuantosMeses={2}
-        cabeza={
-          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'almanaque' })}>
-            Verlo entero
-          </button>
-        }
-      />
+      {lado === 'musculos' ? (
+        <Musculos />
+      ) : (
+        <Almanaque
+          cuantosMeses={2}
+          cabeza={
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'almanaque' })}>
+              Verlo entero
+            </button>
+          }
+        />
+      )}
     </aside>
   );
 }

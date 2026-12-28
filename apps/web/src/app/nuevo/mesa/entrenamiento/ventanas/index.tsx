@@ -17,6 +17,8 @@ import { VentanaDelGrupo } from './grupo';
 import { VentanaDeHabituales, VentanaDeGuardarHabitual } from './habituales';
 import { VentanaDeLlevar } from './llevar';
 import { VentanaDeNombre } from './nombre';
+import { VentanaDeLaProgresion } from './progresion';
+import { VentanaDelUnoRM } from './uno-rm';
 
 export interface PropsDeUnaVentana {
   readonly alCerrar: () => void;
@@ -31,6 +33,10 @@ export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }:
       return <VentanaDelEjercicio ejercicio={v.ejercicio} alCerrar={alCerrar} />;
     case 'grupo':
       return <VentanaDelGrupo key={v.grupo} grupo={v.grupo} alCerrar={alCerrar} />;
+    case 'progresion':
+      return <VentanaDeLaProgresion key={`${v.fase}|${v.ejercicio}`} fase={v.fase} ejercicio={v.ejercicio} alCerrar={alCerrar} />;
+    case 'uno-rm':
+      return persona ? <VentanaDelUnoRM persona={persona} ejercicio={v.ejercicio} alCerrar={alCerrar} /> : null;
     case 'activar':
       return persona ? <VentanaDeActivar persona={persona} salida={salida} alCerrar={alCerrar} /> : null;
     case 'configurar':

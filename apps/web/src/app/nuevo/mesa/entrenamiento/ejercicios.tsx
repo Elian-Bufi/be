@@ -4,7 +4,7 @@
  * Los ejercicios de la sesión que se mira, en su orden: la foto, el nombre y lo que piden sus series. Se ordenan arrastrando desde el
  * asa o con el teclado (`arrastrar.ts`). Arriba de la lista, lo que se le dice al empezar. Una sesión vacía ofrece de dónde copiar.
  */
-import { bloqueDe, descansoEnPalabras, ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, resumenDelBloque } from '@be/domain';
+import { bloqueDe, cambiaAlgo, cardioDe, descansoEnPalabras, ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, progresionCorta, resumenDelBloque } from '@be/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
@@ -19,7 +19,8 @@ import type { PrescripcionE, SesionE } from './borrador';
 import { cabeOtroEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
 import { juntarConElDeAbajo, noSeJunta, sacarDelGrupo } from './juntar';
-import { renglonDe } from './series';
+import { laQueRige } from './progresion';
+import { renglonDe, unidadDe } from './series';
 
 const nuevoId = () => crypto.randomUUID();
 /** El tope del contrato para las indicaciones de una sesión. */
@@ -178,13 +179,17 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const { estado, citados } = borrador;
   const nombre = nombreDe(p.exerciseVersionId);
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
+  const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(citados[p.exerciseVersionId]?.exerciseId ?? null)} />
       <button type="button" className="be-mesaent__que-es" onClick={() => abrir({ que: 'ejercicio', ejercicio: n })}>
         <strong>{nombre}</strong>
-        <small>{renglonDe(p, estado.notacion)}</small>
+        <small>
+          {renglonDe(p, estado.notacion)}
+          {cambiaAlgo(regla) && !cardioDe(p) ? ` · ${progresionCorta(regla, unidadDe(p))}` : ''}
+        </small>
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
       </button>
       <MenuDeAcciones

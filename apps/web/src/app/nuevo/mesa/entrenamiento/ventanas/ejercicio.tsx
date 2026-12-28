@@ -2,12 +2,11 @@
 
 /**
  * Un ejercicio por dentro: sus series con las repeticiones (o el tiempo), los kilos, el esfuerzo y el descanso de cada una; cómo se
- * cuenta la carga; y lo que se le dice a la persona. Todo queda en el borrador mientras se escribe, y se deshace como lo demás.
- * Lo que esta mesa todavía no tiene se hace en la versión anterior, con este mismo borrador.
+ * cuenta la carga; cómo avanza semana a semana; y lo que se le dice a la persona. Todo queda en el borrador mientras se escribe, y se
+ * deshace como lo demás.
  */
 import { cardioDe, ETIQUETA_DE_BASE_DE_CARGA, type BaseDeCarga } from '@be/domain';
 import { useRef, useState } from 'react';
-import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { MenuDeAcciones } from '../../../../../components/menu-de-acciones';
 import { Campo, Casilla, elegirTodo } from '../../../piezas/campo';
@@ -18,6 +17,7 @@ import { Listo, Ventana } from '../../../piezas/ventana';
 import type { PrescripcionE } from '../borrador';
 import { conElEjercicio } from '../cambios';
 import { useMesa } from '../contexto';
+import { enPorcentaje } from '../porcentaje';
 import {
   cabeOtraSerie,
   comoLaPrimera,
@@ -40,6 +40,8 @@ import {
 import { Aproximaciones } from './aproximaciones';
 import { Cardio } from './cardio';
 import type { PropsDeUnaVentana } from './index';
+import { ElPorcentaje } from './porcentaje';
+import { SuProgresion } from './progresion';
 
 const UNIDADES: readonly { readonly valor: UnidadDeCarga; readonly texto: string }[] = [
   { valor: 'kg', texto: 'Kilos' },
@@ -88,21 +90,13 @@ export function VentanaDelEjercicio({ ejercicio: n, alCerrar }: PropsDeUnaVentan
 }
 
 function PorDentro({ p, n }: { p: PrescripcionE; n: number }) {
-  const { persona, lugar, cambiar } = useMesa();
+  const { lugar, cambiar } = useMesa();
   const poner = (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => cambiar((e) => conElEjercicio(e, lugar, n, f), junta ? { junta: `${p.prescriptionId ?? n}|${junta}` } : undefined);
   return (
     <div className="be-formulario">
       {cardioDe(p) ? <Cardio p={p} poner={poner} /> : <Series p={p} n={n} poner={poner} />}
+      <SuProgresion p={p} n={n} />
       <Campo etiqueta="Una nota para la persona" opcional renglones={2} maximo={TOPE_DE_LA_NOTA} valor={p.note ?? ''} alCambiar={(v) => poner((x) => ({ ...x, note: v || null }), 'nota')} ayuda="La lee en la app, en este ejercicio." />
-      {persona ? (
-        <div className="be-mesaent-acciones">
-          <Enlace href={`/pro/advisees/training?id=${encodeURIComponent(persona.id)}&vista=plan`} className="be-boton be-boton--secundario be-boton--compacto">
-            Progresión y % del 1RM
-            <Icono nombre="abrir" tamano={15} />
-          </Enlace>
-          <p className="be-nota">Se abren en la versión anterior, con este mismo borrador.</p>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -125,12 +119,12 @@ function Series({ p, n, poner }: Parte & { n: number }) {
   const [conNota, setConNota] = useState<ReadonlySet<number>>(new Set());
   const unidad = tieneCargas(p) ? unidadDe(p) : sinCargas;
   const filas = filasDe(p, notacion);
-  const enPorcentaje = vaEnPorcentaje(p);
+  const conPorcentaje = vaEnPorcentaje(p);
   const deTrabajo = filas.filter((f) => !f.calentamiento).length;
   const hayRotas = filas.some((f) => CAMPOS.some((c) => f.celdas[c].noSeLee));
   const titulos: Readonly<Record<CampoDeLaSerie, string>> = { repeticiones: 'Reps', carga: unidad === 'kg' ? 'Kilos' : 'Libras', esfuerzo: notacion, descanso: 'Descanso' };
   const tieneNota = (m: number): boolean => conNota.has(m) || !!p.sets[m]?.note;
-  const seVen = enPorcentaje ? CAMPOS.filter((c) => c !== 'esfuerzo') : CAMPOS;
+  const seVen = conPorcentaje ? CAMPOS.filter((c) => c !== 'esfuerzo') : CAMPOS;
   return (
     <>
       {filas.length > 0 ? (
@@ -168,7 +162,10 @@ function Series({ p, n, poner }: Parte & { n: number }) {
                     </td>
                   ))}
                   <td>
-                    <button type="button" className="be-redondo" aria-label={`Quitar ${cual.toLowerCase()}`} 
+                    <button
+                      type="button"
+                      className="be-redondo"
+                      aria-label={`Quitar ${cual.toLowerCase()}`}
                       onClick={() => {
                         // Las que siguen se corren un lugar.
                         setConNota(new Set());
@@ -193,7 +190,6 @@ function Series({ p, n, poner }: Parte & { n: number }) {
       ) : (
         <p className="be-nota">
           Repeticiones: 8, 8-12 o por tiempo, 40 s. Lo que dejes vacío no se indica.
-          {enPorcentaje ? ' Este ejercicio va en % del 1RM.' : ''}
         </p>
       )}
       <div className="be-mesaent-acciones">
@@ -220,8 +216,18 @@ function Series({ p, n, poner }: Parte & { n: number }) {
       {filas.map((f, m) =>
         tieneNota(m) ? <Campo key={m} etiqueta={`Nota de la ${nombreDeLaFila(f).toLowerCase()}`} maximo={TOPE_DE_LA_NOTA_DE_UNA_SERIE} valor={p.sets[m]!.note ?? ''} alCambiar={(t) => poner((x) => conLaNota(x, m, t), `${m}|nota`)} alSalir={() => setConNota(new Set([...conNota].filter((x) => x !== m)))} /> : null,
       )}
+      {conPorcentaje ? <ElPorcentaje p={p} n={n} poner={poner} /> : null}
       <Aproximaciones p={p} n={n} />
       <div className="be-mesaent-carga">
+        <Segmento
+          etiqueta="Cómo se pide la intensidad"
+          valor={conPorcentaje ? 'PORCENTAJE' : 'ESFUERZO'}
+          opciones={[
+            { valor: 'ESFUERZO', texto: `Por ${notacion}` },
+            { valor: 'PORCENTAJE', texto: '% del 1RM' },
+          ]}
+          alElegir={(v) => poner((x) => enPorcentaje(x, v === 'PORCENTAJE'))}
+        />
         <Segmento
           etiqueta="La carga va en"
           valor={unidad}

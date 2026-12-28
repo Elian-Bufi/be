@@ -22,7 +22,7 @@ const nuevoId = () => crypto.randomUUID();
 
 export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase: number }) {
   const id = useId();
-  const { borrador, cambiar } = useMesa();
+  const { borrador, cambiar, abrir } = useMesa();
   const { estado } = borrador;
   const b = estado.bloques[n];
   const deAntes: DatosDeLaFase = {
@@ -46,7 +46,7 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
   const conEsta = b.blockId ? semanasQueSumanLasFases(conSemanasDeLaFase(estado.planificacion, b.blockId, cuantas), estado.bloques) : 0;
 
   /** Con lo escrito, y después lo pedido: un solo paso para deshacer. */
-  const hacer = (despues: Hacer | null, que?: string) => {
+  const hacer = (despues: Hacer | null, que?: string, sigue: () => void = alCerrar) => {
     if (!datos.nombre || semanasMal) return setSeIntento(true);
     if (cambio || despues) {
       cambiar((e) => {
@@ -54,7 +54,7 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
         return despues ? despues(con) : con;
       }, que ? { que } : {});
     }
-    alCerrar();
+    sigue();
   };
   const copiar = () => {
     // Se calcula antes para poder decir si sus días no se copiaron.
@@ -107,6 +107,10 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
           ayuda="No la ve: ni en la app ni en lo que descarga."
         />
         <div className="be-mesaent-acciones">
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => hacer(null, undefined, () => abrir({ que: 'progresion', fase: n, ejercicio: null }))}>
+            <Icono nombre="rango" tamano={18} />
+            Progresión y descarga
+          </button>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={!cabeOtraFase(estado)} onClick={copiar}>
             <Icono nombre="duplicar" tamano={18} />
             Duplicarla

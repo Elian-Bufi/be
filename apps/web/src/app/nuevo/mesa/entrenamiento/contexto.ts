@@ -29,7 +29,9 @@ export type Ventana =
   | { readonly que: 'fase'; readonly fase: number }
   /** Una fecha de una sesión, para pasarla a otro día. */
   | { readonly que: 'fecha'; readonly sesion: string; readonly fecha: string }
-  | { readonly que: 'llevar' | 'ejercicio'; readonly ejercicio: number }
+  | { readonly que: 'llevar' | 'ejercicio' | 'uno-rm'; readonly ejercicio: number }
+  /** La de la fase, o la propia de un ejercicio de la sesión que se mira. */
+  | { readonly que: 'progresion'; readonly fase: number; readonly ejercicio: number | null }
   /** Los que van juntos: una superserie, un circuito. */
   | { readonly que: 'grupo'; readonly grupo: string };
 

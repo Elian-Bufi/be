@@ -7,7 +7,7 @@ import { lugarQueHay } from './cambios';
 import type { Lugar } from './historia';
 
 /** Lo del costado. Cada parte suma el suyo. */
-export const LADOS = ['almanaque'] as const;
+export const LADOS = ['almanaque', 'musculos'] as const;
 export type Lado = (typeof LADOS)[number];
 
 type Parametros = { readonly get: (nombre: string) => string | null };
