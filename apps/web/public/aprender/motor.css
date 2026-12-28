@@ -231,7 +231,13 @@
   pointer-events: none;
 }
 .ap__cui {
+  max-width: 620px;
+  margin: 4px 0 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--linea-fuerte);
+  border-radius: 12px;
   color: var(--tinta);
+  font: 400 15px/22px var(--font-texto);
 }
 .ap__mal {
   color: var(--error);
@@ -336,7 +342,7 @@
 @container (min-width: 940px) {
   .ap:not(.ap--chico) {
     grid-template-columns: 316px minmax(0, 1fr);
-    grid-template-rows: repeat(4, auto) 1fr;
+    grid-template-rows: repeat(5, auto) 1fr;
     column-gap: 60px;
     align-items: start;
   }
@@ -378,7 +384,7 @@
 .ap__pa i { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border: 1.4px solid var(--linea-fuerte); border-radius: 50%; color: var(--tenue); font: 400 14px/1 var(--font-dato); }
 .ap__en { color: var(--tenue); font: 400 17px/27px var(--font-texto); text-wrap: pretty; }
 @container (min-width: 940px) {
-  .ap--paso:not(.ap--chico) { grid-template-rows: repeat(6, auto) 1fr; }
+  .ap--paso:not(.ap--chico) { grid-template-rows: repeat(7, auto) 1fr; }
   .ap--paso:not(.ap--chico) > .ap__t { padding-bottom: 0; }
   .ap--paso:not(.ap--chico) > .ap__dice { min-height: 78px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--linea); }
 }

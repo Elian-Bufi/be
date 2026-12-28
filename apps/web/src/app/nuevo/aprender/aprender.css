@@ -167,7 +167,21 @@
   text-wrap: balance;
 }
 
-.be-aprender__abre > div > p:not(.be-nota) {
+.be-aprender h1:focus {
+  outline: none;
+}
+
+.be-aprender__abre > div > .be-aprender__espera {
+  justify-self: start;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-hueco);
+  color: var(--aviso-texto);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-aprender__abre > div > p:not(.be-nota, .be-aprender__espera) {
   max-width: 60ch;
   font-size: 1.0625rem;
   line-height: 1.625rem;

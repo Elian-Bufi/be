@@ -50,8 +50,22 @@ describe('los temas', () => {
     const fotos = new Set(readdirSync(new URL('platos/', EN)));
     for (const [, f] of todo.matchAll(/platos\/([\w-]+\.webp)/g)) assert.ok(fotos.has(f), f);
   });
-  it('sin las palabras que BE no usa', () => {
-    for (const t of temas) assert.doesNotMatch(JSON.stringify(t), /cumplimiento|adherencia/i, t.id);
+  it('sin las palabras que BE no usa, ni notas nuestras', () => {
+    for (const t of temas) assert.doesNotMatch(JSON.stringify(t), /cumplimiento|adherencia|antes de publicar|\bglifo\b|\bNo (pude|revisé)\b|en BE el/i, t.id);
+    assert.doesNotMatch(leer('motor.js').match(/AP\.USAR[\s\S]*/)?.[0] ?? '', /cumplimiento|adherencia/i);
+  });
+  it('un ejemplo sin control no pide mover nada', () => {
+    for (const t of temas) for (const e of t.ejemplos) if (!e.calcula && e.toca) assert.doesNotMatch(e.toca, /^(Mov[ée]s|Corr[ée]s|Prend[ée]s|Pon[ée]s|Cambiás|Sub[íi]s|Eleg[íi]s|Tocás|Pasás|Sumás|Sacás|Llenás|Estirás|Vas)\b| y ves /, `${t.id} · ${e.n}`);
+  });
+  it('lo que no se sabe no lleva el sello de «sin respaldo»', () => {
+    for (const t of temas) for (const { datos: d } of t.partes) if (d?.respuesta === 'no-se-sabe' && t.id !== 'ayuno-intermitente') assert.notEqual(d.certeza, 'flojo', t.id);
+  });
+  it('la advertencia de un dibujo queda a la vista, afuera de lo que se despliega', () => {
+    const motor = leer('motor.js');
+    assert.ok(motor.indexOf('class="ap__cui"') < motor.indexOf('class="ap__fu"'));
+  });
+  it('los temas delicados dicen quién los tiene que leer', () => {
+    for (const id of ['obesidad-tca', 'ayuno-intermitente', 'estetica', 'problematicas-complejas', 'nutraceutica']) assert.ok(temas.find((t) => t.id === id).espera, id);
   });
 });
 

@@ -7,7 +7,7 @@
  * - **Todavía no los revisó nadie del área, y se dice.** Son para el profesional: a la persona no le aparecen en ningún lado.
  */
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Cargando } from '../../../components/estados';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
@@ -53,11 +53,7 @@ const TODO = () => Promise.all([traerElMotor(), traerElIndice()]);
 function LoQueSeMira({ tema, leccion }: { tema: string | null; leccion: string | null }) {
   const { valor, fallo, reintentar } = useTraido(TODO);
   const [hondura, elegirHondura] = usePreferencia<Hondura>('be.aprender.hondura', HONDURAS);
-  // De una página a otra se empieza por arriba, y con el lector en el título.
   const cual = tema ?? leccion;
-  useEffect(() => {
-    if (cual) window.scrollTo(0, 0);
-  }, [cual]);
   if (fallo) return <Marco><Cabeza /><Falla texto="No pudimos traer los temas." reintentar={reintentar} /></Marco>;
   if (!valor) return <Cargando />;
   const [motor, indice] = valor;
@@ -103,9 +99,26 @@ const Marco = ({ hondura, children }: { hondura?: Hondura; children: ReactNode }
 const Cabeza = () => (
   <header className="be-cabeza">
     <h1>Aprender</h1>
-    <p className="be-nota">Cada idea se entiende tocando su dibujo. Son para vos: a las personas que acompañás no les aparecen. Todavía no los revisó nadie del área.</p>
+    <p className="be-nota">Casi todo se entiende tocando un dibujo. Está escrito como para contárselo a una persona, pero a las que acompañás todavía no les aparece: falta que lo revise alguien del área.</p>
   </header>
 );
+/** Quién lo tiene que leer antes de contarlo: en cada tema, porque también se llega por un enlace. */
+const SinRevisar = ({ espera }: { espera?: string }) => <p className="be-aprender__espera">{espera ? `Todavía no lo revisó nadie del área. Antes de contarlo, lo tiene que leer ${espera}.` : 'Todavía no lo revisó nadie del área.'}</p>;
+
+/** Al pasar de una página a otra: arriba de todo, con el foco en el título. El de la pestaña es fijo, como en toda la web. */
+function Titulo({ texto }: { texto: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    ref.current?.focus({ preventScroll: true });
+  }, [texto]);
+  return (
+    <h1 ref={ref} tabIndex={-1}>
+      <Pregunta texto={texto} />
+    </h1>
+  );
+}
+
 const Pregunta = ({ texto }: { texto: string }) => enTramos(texto).map((t, i) => (t.destacado ? <em key={i}>{t.texto}</em> : t.texto));
 const Sello = ({ certeza, conLoQueDice = false }: { certeza: Certeza; conLoQueDice?: boolean }) => (
   <span className="be-aprender__sello" data-certeza={certeza}>
@@ -181,10 +194,9 @@ function UnaLeccion({ motor, leccion, hondura }: { motor: Motor; leccion: Leccio
     <article>
       <header className="be-aprender__abre">
         <div>
-          <h1>
-            <Pregunta texto={leccion.titulo} />
-          </h1>
+          <Titulo texto={leccion.titulo} />
           <p>{leccion.baja}</p>
+          <SinRevisar />
         </div>
         <Portada motor={motor} cual={leccion === motor.LECCION ? 'bocado' : leccion.id} />
       </header>
@@ -224,11 +236,10 @@ function ElTema({ motor, id, indice, hondura }: { motor: Motor; id: string; indi
           <p className="be-nota">
             {tema.bloque} · {tema.n}
           </p>
-          <h1>
-            <Pregunta texto={tema.pregunta} />
-          </h1>
+          <Titulo texto={tema.pregunta} />
           <p>{tema.idea}</p>
           <Sello certeza={tema.certeza} conLoQueDice />
+          <SinRevisar espera={tema.espera} />
         </div>
       </header>
       {tema.partes.map((p) => (

@@ -34,6 +34,8 @@ export interface Tema {
   readonly cuidado?: string;
   /** Lo que quedó sin comprobar, para quien lo revise. */
   readonly falta?: string;
+  /** Quién lo tiene que leer antes de que se lo cuente a alguien. */
+  readonly espera?: string;
   readonly fuentes: readonly Fuente[];
 }
 export type EnLaLista = Pick<Tema, 'id' | 'n' | 'pregunta' | 'certeza'>;
