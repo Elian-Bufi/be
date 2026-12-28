@@ -94,7 +94,7 @@ export function TuCuenta() {
               <Opcion href={RUTA_DE_LA_CUENTA} icono="persona" texto="Datos de la cuenta" nota="Tu nombre, cómo entrás y tus datos" />
             </li>
             <li>
-              <Opcion href="/nuevo/ayuda" icono="ayuda" texto="Ayuda" nota="Cómo se hace cada cosa" />
+              <Opcion href="/nuevo/ayuda" icono="pregunta" texto="Ayuda" nota="Cómo se hace cada cosa" />
             </li>
             <li>
               <Opcion href="/nuevo/cuenta?ver=fuentes" icono="origen" texto="Fuentes del catálogo" nota="De dónde salen los alimentos y los ejercicios" />

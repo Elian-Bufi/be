@@ -112,7 +112,7 @@ export function ObjetivoNuevo({
       )}
       {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'en qué evaluación se apoya')} reintentar={evaluaciones.releer} /> : null}
       <div className="be-revisar-objetivo__mas">
-        <CampoDeFecha id={`${id}-desde`} etiqueta="Rige desde" value={o.desde ?? hoy} hoy={hoy} onChange={(desde) => pone({ desde: desde === hoy ? null : desde })} />
+        <CampoDeFecha id={`${id}-desde`} etiqueta="Rige desde" value={o.desde ?? hoy} hoy={hoy} max={hoy} onChange={(desde) => pone({ desde: desde === hoy ? null : desde })} />
         {todas.length > 1 ? (
           <div className="be-campo">
             <span aria-hidden="true">Se apoya en</span>

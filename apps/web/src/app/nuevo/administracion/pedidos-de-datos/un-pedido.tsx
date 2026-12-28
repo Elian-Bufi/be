@@ -135,7 +135,7 @@ function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy
             ]}
             alElegir={(c) => (quieto || loRespondioOtro ? undefined : setComo(c))}
           />
-          <Campo etiqueta="Respuesta para la persona" ayuda="La lee en su cuenta, junto al pedido." valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={RESPUESTA} renglones={4} deshabilitado={quieto} />
+          <Campo etiqueta="Respuesta para la persona" ayuda={borra ? 'La lee en su cuenta, junto al pedido. Contale qué se borró y qué se conserva.' : 'La lee en su cuenta, junto al pedido.'} valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={RESPUESTA} renglones={4} deshabilitado={quieto} />
           <Campo etiqueta="Fundamento interno" ayuda="Por qué se responde así. Lo ve solo Administración." valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={FUNDAMENTO} renglones={2} deshabilitado={quieto} />
         </form>
       </Ventana>

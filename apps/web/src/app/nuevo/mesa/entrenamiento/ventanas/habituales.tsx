@@ -31,7 +31,7 @@ type Entra = Donde | 'APARTE';
 const DONDE: readonly { readonly valor: Entra; readonly texto: string }[] = [
   { valor: 'AL_PRINCIPIO', texto: 'Al principio' },
   { valor: 'AL_FINAL', texto: 'Al final' },
-  { valor: 'APARTE', texto: 'Como otra sesión' },
+  { valor: 'APARTE', texto: 'Sesión aparte' },
 ];
 
 export function VentanaDeHabituales({ alCerrar }: PropsDeUnaVentana) {
