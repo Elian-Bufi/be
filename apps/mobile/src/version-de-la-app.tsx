@@ -12,7 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { StyleSheet, Text, View } from 'react-native';
 import { DONDE_SE_GUARDA } from './donde-se-guarda';
 import { estilos, Segmentos } from './ui';
-import { CLAVE_DE_VERSION, NOMBRE_DE_LA_VERSION, versionGuardada, VERSIONES, VERSION_PREDETERMINADA, type Version } from './version';
+import { CLAVE_DE_VERSION, NOMBRE_DE_LA_VERSION, versionDeEntrada, versionGuardada, VERSIONES, VERSION_PREDETERMINADA, type Version } from './version';
 
 /** Cuánto se espera la preferencia guardada antes de dibujar con la predeterminada. */
 const ESPERA_MAXIMA_MS = 1500;
@@ -22,13 +22,15 @@ export interface EleccionDeVersion {
   readonly cambiarVersion: (version: Version) => void;
 }
 
+/** Solo la web tiene dirección. */
+const DE_ENTRADA = versionDeEntrada((globalThis as { readonly location?: { readonly hostname?: string } }).location?.hostname);
 const ContextoDeVersion = createContext<EleccionDeVersion>({ version: VERSION_PREDETERMINADA, cambiarVersion: () => undefined });
 export const ProveedorDeVersion = ContextoDeVersion.Provider;
 export const useVersion = (): EleccionDeVersion => useContext(ContextoDeVersion);
 
 /** Para la raíz: la versión guardada, leída antes del primer dibujo (`lista`), y cómo cambiarla. */
 export function useVersionGuardada(): EleccionDeVersion & { readonly lista: boolean } {
-  const [version, setVersion] = useState<Version>(VERSION_PREDETERMINADA);
+  const [version, setVersion] = useState<Version>(DE_ENTRADA);
   const [lista, setLista] = useState(false);
   const yaLista = useRef(false);
   useEffect(() => {
@@ -40,7 +42,7 @@ export function useVersionGuardada(): EleccionDeVersion & { readonly lista: bool
     const limite = setTimeout(terminar, ESPERA_MAXIMA_MS);
     AsyncStorage.getItem(CLAVE_DE_VERSION)
       .then((guardado) => {
-        if (!yaLista.current) setVersion(versionGuardada(guardado));
+        if (!yaLista.current) setVersion(versionGuardada(guardado, DE_ENTRADA));
       })
       .catch(() => undefined)
       .finally(() => {

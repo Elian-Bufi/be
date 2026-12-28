@@ -23,10 +23,16 @@ export const CLAVE_DE_VERSION = 'be-version';
 /** Cómo se llama cada una para quien usa la app: «tesis» es un nombre de adentro. */
 export const NOMBRE_DE_LA_VERSION: Readonly<Record<Version, string>> = { tesis: 'La de siempre', nueva: 'La nueva' };
 
+/**
+ * En el sitio de prueba de la app nueva (`be-app-nueva`, 2026-12-28) se empieza en la nueva: para eso está. En cualquier otro
+ * lugar, y en la APK, que no tiene dirección, en la predeterminada.
+ */
+export const versionDeEntrada = (sitio: string | undefined): Version => (sitio === 'be-app-nueva.onrender.com' ? 'nueva' : VERSION_PREDETERMINADA);
+
 export const esVersion = (valor: unknown): valor is Version => VERSIONES.includes(valor as Version);
 
-/** Lo guardado en el teléfono, o la predeterminada si no hay nada o si es un valor que esta app no conoce. */
-export const versionGuardada = (guardado: unknown): Version => (esVersion(guardado) ? guardado : VERSION_PREDETERMINADA);
+/** Lo guardado en el teléfono, o la de entrada si no hay nada o si es un valor que esta app no conoce. */
+export const versionGuardada = (guardado: unknown, deEntrada: Version = VERSION_PREDETERMINADA): Version => (esVersion(guardado) ? guardado : deEntrada);
 
 /**
  * Qué se dibuja. La nueva necesita sus letras: mientras se leen, se sigue viendo la que estaba, así nada cambia de tamaño
