@@ -25,7 +25,7 @@ import type { FotoDelPlato } from '../../piezas/foto';
 import { Segmento } from '../../piezas/segmento';
 import { useAlVolver } from '../../piezas/usar-al-volver';
 import { enEnteros, MACROS, queSeMira, type QueSeMira } from '../../plantillas/comidas/lectura';
-import { hrefDeSuPlanDeComidas, hrefDeSuResumenDeNutricion } from '../../plantillas/rutas';
+import { hrefDeSuPlanDeComidas } from '../../plantillas/rutas';
 import { VentanaDeActivar } from './activar';
 import { VentanaDeLosAlimentos } from './alimentos';
 import { deLasOtrasComidas, loQueTrae, losDelMomento, loQueYaNoEsta, yaEsta, type Candidato } from './candidatos';
@@ -66,6 +66,8 @@ export interface LoDeLaPersona {
   readonly personaId: string;
   readonly nombre: string;
   readonly objetivo: { readonly versionId: string; readonly porDia: ObjetivoPorDia } | null;
+  /** Abrir la ventana del objetivo, sin salir de la mesa. */
+  readonly fijarElObjetivo: () => void;
   readonly avisar: (a: AvisoDeLaPagina) => void;
   readonly cerrarAviso: () => void;
 }
@@ -78,6 +80,7 @@ export function MesaAbierta({
   alDescartar,
   alAbrir,
   releerElObjetivo,
+  tapada,
   ...de
 }: LoDeLaPersona & {
   inicial: VersionDePlan;
@@ -90,8 +93,10 @@ export function MesaAbierta({
   /** Abrir otro borrador: el que se acaba de crear o, con `null`, el que haya. */
   alAbrir: (b: VersionDePlan | null) => void;
   releerElObjetivo: () => void;
+  /** Hay una ventana de la mesa encima: el teclado es de ella. */
+  tapada: boolean;
 }) {
-  const { token, identidadId, sesionPerdida, personaId, nombre, objetivo, avisar, cerrarAviso } = de;
+  const { token, identidadId, sesionPerdida, personaId, nombre, objetivo, fijarElObjetivo, avisar, cerrarAviso } = de;
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
   const parametros = useSearchParams();
@@ -151,7 +156,7 @@ export function MesaAbierta({
   });
 
   // Deshacer con el teclado, salvo donde el teclado escribe: ahí deshace lo escrito.
-  const conVentana = ventana !== null || suyo.abierta;
+  const conVentana = ventana !== null || suyo.abierta || tapada;
   useEffect(() => {
     if (conVentana) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -313,7 +318,7 @@ export function MesaAbierta({
             [{ texto: 'Quitar este día', icono: 'cerrar', noSePuede: noSeQuitaElDia(b.estructura), alElegir: () => acciones.quitarElDia(i) }],
           ]}
         />
-        <Enlace href={hrefDeSuResumenDeNutricion(personaId)} className="be-mesacom-objetivo">
+        <button type="button" className="be-mesacom-objetivo" onClick={fijarElObjetivo}>
           {objetivo ? (
             <>
               <span>
@@ -331,7 +336,7 @@ export function MesaAbierta({
           )}
           <Icono nombre="engranaje" tamano={18} />
           <span className="visualmente-oculto">Cambiarlo</span>
-        </Enlace>
+        </button>
         <div className="be-mesacom-barra__plan">
           <button type="button" className="be-mesacom-menu__boton" disabled={!b.seDeshace} aria-label={b.seDeshace ? `Deshacer: ${b.seDeshace}` : 'Deshacer'} onClick={() => paso('atras')}>
             <Icono nombre="deshacer" />
@@ -345,7 +350,7 @@ export function MesaAbierta({
             grupos={[
               [
                 { texto: 'Lo que contestó', icono: 'info', noSePuede: suyo.grupos.length === 0 ? 'Todavía no contestó nada' : null, alElegir: suyo.abrir },
-                { texto: 'Cambiar su objetivo', icono: 'objetivo', alElegir: () => salirA(hrefDeSuResumenDeNutricion(personaId)) },
+                { texto: objetivo ? 'Cambiar su objetivo…' : 'Definir su objetivo…', icono: 'objetivo', alElegir: fijarElObjetivo },
                 { texto: 'Abrirlo en la versión anterior', icono: 'abrir', alElegir: enLaAnterior },
               ],
               [{ texto: 'Guardarlo como plantilla…', icono: 'plantillas', noSePuede: b.estructura.some((d) => d.meals.some((m) => m.options.length > 0)) ? null : 'Todavía no tiene platos', alElegir: () => void abrirLaPlantilla() }],

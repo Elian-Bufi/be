@@ -101,6 +101,11 @@ export function enOtraMedida(f: Fila, medida: MedidaCasera | null, base: Unidad)
   return { ...f, ...a, cuanto, antes: { fila: de, quedo: cuanto } };
 }
 
+/** Lo que admite BE. */
+export const LARGO_DE_LA_NOTA = 300;
+/** Lo que lee la persona junto a ese alimento, como se va escribiendo: los espacios de las puntas se sacan al mandarlo. */
+export const conNota = (f: Fila, note: string): Fila => ({ ...f, item: { ...f.item, note: note === '' ? null : note } });
+
 /** El alimento como va al plan. */
 export function itemDe(f: Fila): Item {
   const texto = f.cuanto.trim();

@@ -7,7 +7,7 @@
  * - **Lo que falla se dice en su lugar:** sin el objetivo se puede seguir editando; sin sus versiones, no.
  * - Una plantilla (`?preparacion=`) todavía se arma en la versión anterior.
  */
-import { COPY_VINCULO, type VersionDePlan } from '@be/domain';
+import { COPY_VINCULO, fechaCivil, type VersionDePlan } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
@@ -20,6 +20,7 @@ import { useObjetivoDeComidas } from '../../datos/comidas';
 import { useLosPlanesDeAlguien } from '../../datos/mesa-comidas';
 import { useElTablero, useLosVinculos } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { VentanaDelObjetivo } from '../../personas/ficha/nutricion/objetivo/objetivo';
 import { juntar, RUTA_DE_PERSONAS } from '../../personas/lectura';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
@@ -32,6 +33,7 @@ import { hrefDeSuPlan } from './direccion';
 import { MarcoDeLaMesa } from './marco';
 
 const RUTA = rutaDeLaMesa('comidas');
+const ZONA = 'America/Argentina/Buenos_Aires';
 
 export function MesaDeComidas() {
   const { token, sesionPerdida } = useSesionRequerida(RUTA);
@@ -69,6 +71,10 @@ function LaMesaDe({ id, token, identidadId, sesionPerdida }: { id: string; token
 
   const releerPlanes = planes.releer;
   const releerObjetivo = objetivo.releer;
+  const releerTablero = tablero.releer;
+  const [fijando, setFijando] = useState(false);
+  const nombre = persona?.nombre ?? '';
+  const quien = useMemo(() => ({ token, sesionPerdida, id, zona: ZONA, hoy: fechaCivil(new Date().toISOString(), ZONA), nombre, avisarSinAcceso: () => releerTablero() }), [token, sesionPerdida, id, nombre, releerTablero]);
   const alAbrir = useCallback(
     (b: VersionDePlan | null) => {
       setRecien(b);
@@ -115,7 +121,7 @@ function LaMesaDe({ id, token, identidadId, sesionPerdida }: { id: string; token
   }
   if (!persona || !ultimas || (!versiones && recien === null) || tablero.lectura.tipo !== 'lista') return <MesaQueViene nombre={persona?.nombre ?? null} id={id} />;
 
-  const comun = { token, identidadId, sesionPerdida, personaId: id, nombre: persona.nombre, objetivo: suObjetivo, avisar, cerrarAviso: cerrar, crear, alAbrir };
+  const comun = { token, identidadId, sesionPerdida, personaId: id, nombre: persona.nombre, objetivo: suObjetivo, fijarElObjetivo: () => setFijando(true), avisar, cerrarAviso: cerrar, crear, alAbrir };
   return (
     <>
       {borrador ? (
@@ -129,12 +135,28 @@ function LaMesaDe({ id, token, identidadId, sesionPerdida }: { id: string; token
             avisar({ texto: 'Se descartó. Podés empezar de nuevo desde acá.' });
           }}
           releerElObjetivo={() => releerObjetivo(true)}
+          tapada={fijando}
           {...comun}
         />
       ) : (
         <DesdeDonde activadas={ultimas.activadas} objetivoLeido={ultimoObjetivo !== null} {...comun} />
       )}
       {objetivo.lectura.tipo === 'falla' && !ultimoObjetivo && !borrador ? <Falla texto={textoDelPorQue(objetivo.lectura.motivo, 'su objetivo')} reintentar={() => objetivo.releer()} /> : null}
+      {fijando ? (
+        <VentanaDelObjetivo
+          quien={quien}
+          vigente={suObjetivo?.version ?? null}
+          alCerrar={(puedeHaberQuedado) => {
+            setFijando(false);
+            if (puedeHaberQuedado) releerObjetivo(true);
+          }}
+          alGuardar={() => {
+            setFijando(false);
+            releerObjetivo(true);
+            avisar({ texto: borrador ? 'El objetivo quedó guardado. Este plan ya se arma con el nuevo.' : 'El objetivo quedó guardado. Ya podés armar el plan.' });
+          }}
+        />
+      ) : null}
       <Aviso aviso={aviso} alCerrar={cerrar} />
     </>
   );
