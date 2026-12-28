@@ -38,6 +38,7 @@ import {
   type UnidadDeCarga,
 } from '../series';
 import { Aproximaciones } from './aproximaciones';
+import { SuArranque } from './arranque';
 import { Cardio } from './cardio';
 import type { PropsDeUnaVentana } from './index';
 import { ElPorcentaje } from './porcentaje';
@@ -111,7 +112,7 @@ const CAMPOS: readonly CampoDeLaSerie[] = ['repeticiones', 'carga', 'esfuerzo', 
 const TECLADO = { repeticiones: 'text', carga: 'decimal', esfuerzo: 'decimal', descanso: 'text' } as const;
 
 function Series({ p, n, poner }: Parte & { n: number }) {
-  const { borrador } = useMesa();
+  const { borrador, persona } = useMesa();
   const { notacion } = borrador.estado;
   const [sinCargas, setSinCargas] = useState<UnidadDeCarga>(unidadDe(p));
   const [cambioLaUnidad, setCambioLaUnidad] = useState(false);
@@ -218,7 +219,7 @@ function Series({ p, n, poner }: Parte & { n: number }) {
       {filas.map((f, m) =>
         tieneNota(m) ? <Campo key={m} etiqueta={`Nota de la ${nombreDeLaFila(f).toLowerCase()}`} maximo={TOPE_DE_LA_NOTA_DE_UNA_SERIE} valor={p.sets[m]!.note ?? ''} alCambiar={(t) => poner((x) => conLaNota(x, m, t), `${m}|nota`)} alSalir={() => setConNota(new Set([...conNota].filter((x) => x !== m)))} /> : null,
       )}
-      {conPorcentaje ? <ElPorcentaje p={p} n={n} poner={poner} /> : null}
+      {conPorcentaje ? <ElPorcentaje p={p} n={n} poner={poner} /> : persona ? <SuArranque persona={persona} p={p} poner={poner} /> : null}
       <Aproximaciones p={p} n={n} />
       <div className="be-mesaent-carga">
         <Segmento

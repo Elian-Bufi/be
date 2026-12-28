@@ -1372,6 +1372,14 @@
   gap: 0.5rem 0.75rem;
 }
 
+.be-mesaent-aprox > p {
+  margin: 0;
+}
+
+.be-mesaent-aprox > button {
+  justify-self: start;
+}
+
 .be-mesaent-aprox h3 {
   margin: 0;
   font-size: 0.9375rem;
