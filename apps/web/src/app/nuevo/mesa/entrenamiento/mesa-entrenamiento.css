@@ -682,6 +682,88 @@
   line-height: 1.125rem;
 }
 
+/* Lo que hizo la última vez va del color de lo registrado, para no confundirlo con lo que se le pide. */
+.be-mesaent__que-es > small[data-hizo] > span {
+  color: var(--be-entrenamiento);
+}
+
+.be-mesaent__filas > li:has(> .be-mesaent__sube) {
+  grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) auto auto;
+}
+
+.be-mesaent__sube {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: 500 0.8125rem/1.125rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.be-mesaent__sube:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.be-mesaent-subir {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-subir > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesaent-subir strong {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.be-mesaent-hizo > h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-hizo > ol {
+  display: grid;
+  max-width: 44rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-hizo > ol > li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.125rem 1rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--borde);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesaent-hizo small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
 .be-mesaent__que-es > small[data-aviso] {
   color: var(--aviso-texto);
 }
@@ -1727,8 +1809,7 @@
   }
 
   .be-mesaent__pie > .be-boton {
-    flex: 1 1 0;
-    padding-inline: 0.5rem;
+    flex: 1 1 auto;
   }
 
   .be-mesaent__fase {
@@ -1811,4 +1892,80 @@
     font-size: 0.8125rem;
     line-height: 1.125rem;
   }
+}
+
+/* Cómo lo recibe: la sesión en su teléfono. */
+.be-mesaent-recibe {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-recibe > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesaent-recibe > li > p {
+  grid-column: 1 / -1;
+}
+
+.be-mesaent-recibe .be-foto {
+  width: 3rem;
+  height: 3rem;
+}
+
+.be-mesaent-recibe strong {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-recibe span {
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesaent-recibe div > span {
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-recibe small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesaent-recibe div > span > small {
+  display: inline;
+  margin-inline-end: 0.5rem;
+}
+
+.be-mesaent-recibe__indicacion {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  white-space: pre-line;
+}
+
+.be-mesaent-recibe__indicacion[class] {
+  margin-top: 0.75rem;
+}
+
+.be-mesaent-recibe__sin-kilos > p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.be-mesaent-recibe__sin-kilos > ul {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.125rem;
+  color: var(--tenue);
 }

@@ -39,6 +39,7 @@ export function GraficoGuardado({
   primero = 0,
   cuantos = 1,
   enGrande = false,
+  yaNombrado = false,
 }: {
   grafico: GraficoDeLaInstantanea;
   senales: readonly SenalConLetra[];
@@ -52,6 +53,8 @@ export function GraficoGuardado({
   cuantos?: number;
   /** Para presentarlo: con la letra que se lee de lejos. */
   enGrande?: boolean;
+  /** Su nombre ya está escrito al lado: no se repite. */
+  yaNombrado?: boolean;
 }) {
   const [caja, { ancho }] = useMedida<HTMLElement>();
   // En una pantalla angosta no entra la letra grande: los nombres de las series se irían del dibujo.
@@ -67,7 +70,7 @@ export function GraficoGuardado({
   return (
     <figure ref={caja} className="be-rev-guardado" data-grande={grande ? '' : undefined}>
       <figcaption>
-        <strong>{grafico.title}</strong>
+        {yaNombrado ? null : <strong>{grafico.title}</strong>}
         {conLeyenda ? (
           <ul aria-label="Cómo se lee">
             {r && !r.rotulo ? <EnLaLeyenda marca="revision" texto="Esta revisión" /> : null}

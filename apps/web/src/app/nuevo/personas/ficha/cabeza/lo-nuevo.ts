@@ -32,6 +32,24 @@ export const loNuevo = (antes: Marcas, ahora: Marcas): LoNuevo => ({
   dejaronDeVerse: AREAS.filter((a) => antes[a] !== undefined && ahora[a] === undefined),
 });
 
+/** Lo que se empezó o se dejó de ver porque lo cambió quien mira (pausó, reanudó o terminó) ya lo sabe: se da por visto. */
+export function dandoPorVisto(antes: Marcas, ahora: Marcas, suyas: ReadonlySet<Area>): Marcas {
+  const marcas: Partial<Record<Area, string>> = { ...antes };
+  for (const area of suyas) {
+    if ((antes[area] === undefined) === (ahora[area] === undefined)) continue;
+    if (ahora[area] === undefined) delete marcas[area];
+    else marcas[area] = ahora[area];
+  }
+  return marcas;
+}
+
+/**
+ * Las que siguen anotadas después de una lectura. La que cambió ya se dio por vista. La que quedó en duda por un corte (`true`) y no cambió
+ * se olvida: lo que pase después no lo hizo quien mira.
+ */
+export const lasQueSiguen = (antes: Marcas, ahora: Marcas, suyas: ReadonlyMap<Area, boolean>): Map<Area, boolean> =>
+  new Map([...suyas].filter(([area, enDuda]) => !enDuda && (antes[area] === undefined) === (ahora[area] === undefined)));
+
 export const enUnaLista = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`);
 const nombres = (areas: readonly Area[]): string => enUnaLista(areas.map((a) => AREA[a].nombre));
 

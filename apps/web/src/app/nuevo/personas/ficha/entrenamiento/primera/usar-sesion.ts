@@ -4,7 +4,7 @@
  * La primera sesión de cada persona, en la memoria de la pestaña: cerrar la ventana no la pierde, y se sigue después. No se guarda en el
  * navegador (DL-148, D-5); por eso, con algo anotado sin registrar, el navegador avisa antes de cerrar o recargar la pestaña.
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../../../../lib/al-salir-de-la-sesion';
 import { hayAlgoAnotado, type Sesion } from './sesion';
 
@@ -48,4 +48,11 @@ export function useLaSesion(id: string): readonly [Sesion | null, (s: Sesion | n
     [id],
   );
   return [sesion, dejar];
+}
+
+const lasEmpezadas = (): string => [...sesiones].flatMap(([id, s]) => (hayAlgoAnotado(s) ? [id] : [])).join(' ');
+/** De quiénes quedó una empezada, sin registrar. */
+export function useLasEmpezadas(): ReadonlySet<string> {
+  const cuales = useSyncExternalStore(mirar, lasEmpezadas, () => '');
+  return useMemo(() => new Set(cuales.split(' ')), [cuales]);
 }

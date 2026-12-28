@@ -4,15 +4,14 @@
  * Lo que dejó una revisión al aplicarse, o una decisión de la bitácora: el objetivo, la versión del plan y en qué quedó cada uno. Qué
  * cambió en el plan se lee recién al pedirlo: son dos versiones enteras. Se dice qué cambió, sin juzgarlo.
  */
-import type { EtapasDeLaRevision } from '@be/domain';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { useDosVersiones, type DeQuien } from '../../../datos/revisiones';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import { hrefDeFicha } from '../rutas';
-import { paraCompararLasEtapas, paraSeguirElBorrador } from './caminos';
-import { Ir } from './comunes';
+import { paraSeguirElBorrador } from './caminos';
+import { LasDosEtapas, type QueSeCompara } from './las-dos-etapas';
 import type { AreaConRevision, VersionDelObjetivo, VersionDelPlan } from './lectura';
 import { contados, loQueCambio } from './que-cambio';
 import { elDiaCorto } from './tiempo';
@@ -64,10 +63,11 @@ export function ElReparto({ version, antes }: { version: VersionDelObjetivo; ant
   );
 }
 
-/** `etapas`: con la de antes y la de después activadas, se pueden comparar. En la bitácora no va: «Cómo siguió» ya está al lado. */
-export function ElPlanQueDejo({ quien, area, plan, planes, hoy, etapas = null }: { quien: DeQuien; area: AreaConRevision; plan: VersionDelPlan; planes: readonly VersionDelPlan[]; hoy: string; etapas?: EtapasDeLaRevision | null }) {
+/** `compara`: con la de antes y la de después activadas, se pueden poner lado a lado. En la bitácora no va: «Cómo siguió» ya está al lado. */
+export function ElPlanQueDejo({ quien, area, plan, planes, hoy, compara = null }: { quien: DeQuien; area: AreaConRevision; plan: VersionDelPlan; planes: readonly VersionDelPlan[]; hoy: string; compara?: QueSeCompara | null }) {
   const id = useId();
   const [abierto, setAbierto] = useState(false);
+  const [comparando, setComparando] = useState(false);
   const antes = planes.find((p) => p.planId === plan.predecessorPlanId) ?? null;
   const borrador = plan.numero === null || plan.dia === null;
   return (
@@ -91,10 +91,17 @@ export function ElPlanQueDejo({ quien, area, plan, planes, hoy, etapas = null }:
             Ver el plan<span className="visualmente-oculto">, la versión {plan.numero}</span>
           </Enlace>
         )}
-        {etapas ? <Ir a={paraCompararLasEtapas(quien.id, area, etapas)} texto={`Comparar con la etapa de la versión ${etapas.antes.numero}`} className="be-boton be-boton--secundario be-boton--compacto" /> : null}
+        {compara ? (
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-expanded={comparando} aria-controls={`${id}-etapas`} onClick={() => setComparando(!comparando)}>
+            {comparando ? 'Ocultar la comparación' : `Comparar con la etapa de la versión ${compara.etapas.antes.numero}`}
+          </button>
+        ) : null}
       </span>
       <div id={id} hidden={!abierto} className="be-rev-dejo__cambios">
         {abierto && antes ? <QueCambio quien={quien} area={area} antes={antes} despues={plan} /> : null}
+      </div>
+      <div id={`${id}-etapas`} hidden={!comparando} className="be-rev-dejo__cambios be-rev-dejo__etapas">
+        {comparando && compara ? <LasDosEtapas {...compara} quien={quien} area={area} planes={planes} hoy={hoy} /> : null}
       </div>
     </div>
   );

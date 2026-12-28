@@ -6,11 +6,12 @@
  */
 import { createContext, useContext } from 'react';
 import type { LosEjercicios } from '../../datos/plantillas';
-import type { SesionPerdida } from '../../datos/usar-estante';
+import type { PorQueNo, SesionPerdida } from '../../datos/usar-estante';
 import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import type { BloqueE, SesionE } from './borrador';
 import type { FaseDeLaFranja } from './franja';
 import type { Lugar } from './historia';
+import type { LasVeces } from './la-ultima-vez';
 import type { Borrador, ComoSeCambia, Hacer } from './usar-borrador';
 
 /** De quién es el plan. Una plantilla no tiene. */
@@ -25,7 +26,7 @@ export interface DeQuien {
 }
 
 export type Ventana =
-  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'agregar' | 'activar' | 'kilos' }
+  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'agregar' | 'activar' | 'kilos' | 'subir' | 'recibe' }
   /** Guardar la sesión que se mira (`null`), o un bloque que empieza por ese ejercicio. */
   | { readonly que: 'guardar-habitual'; readonly ejercicio: number | null }
   | { readonly que: 'fase'; readonly fase: number }
@@ -36,6 +37,14 @@ export type Ventana =
   | { readonly que: 'progresion'; readonly fase: number; readonly ejercicio: number | null }
   /** Los que van juntos: una superserie, un circuito. */
   | { readonly que: 'grupo'; readonly grupo: string };
+
+/** Lo que registró con los ejercicios del borrador. Mientras se lee, o si no se pudo, no hay nada que mostrar al lado. */
+export interface LoQueHizoAntes {
+  readonly veces: LasVeces;
+  readonly listo: boolean;
+  readonly falla: PorQueNo | null;
+  readonly releer: () => void;
+}
 
 export interface LaMesaAbierta {
   readonly token: string;
@@ -53,6 +62,7 @@ export interface LaMesaAbierta {
   readonly franja: readonly FaseDeLaFranja[];
   /** Las fotos y las zonas de los ejercicios del borrador. */
   readonly ejercicios: LosEjercicios;
+  readonly loQueHizo: LoQueHizoAntes;
   readonly nombreDe: (exerciseVersionId: string) => string;
   /** Cambia el borrador. Con `que`, además lo dice abajo, con «Deshacer». */
   readonly cambiar: (f: Hacer, como?: ComoSeCambia) => void;

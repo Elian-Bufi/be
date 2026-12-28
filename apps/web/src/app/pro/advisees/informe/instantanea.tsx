@@ -66,7 +66,7 @@ const recortar = (texto: string, largo: number): string => (texto.length > largo
  * Las series de cada gráfico de los hallazgos, ya calculadas, con la fecha de los datos. Lo que no se pudo leer (sin acceso,
  * sin datos o una serie que pide algo que el gráfico guardado no trae) no entra: esa salida lo dibuja en vivo.
  */
-export async function armarLaInstantanea(lectura: Lectura, informe: InformeDeRevision, hoy: string): Promise<InstantaneaDeLosGraficos | null> {
+export async function armarLaInstantanea(lectura: Lectura, informe: { readonly findings: readonly Pick<InformeDeRevision['findings'][number], 'evidence'>[] }, hoy: string): Promise<InstantaneaDeLosGraficos | null> {
   const charts: GraficoDeLaInstantanea[] = [];
   const vistas = new Set<string>();
   // Lo disponible de cada período (los ejercicios y las versiones), una sola vez aunque lo pidan varios gráficos.

@@ -19,6 +19,7 @@ import { useAbrir } from './abrir';
 import type { ComoEstaLaBarra } from './marco';
 import { BIBLIOTECA, esLaActual, RUTA_DE_NOVEDADES, TU_TRABAJO, type Seccion } from './secciones';
 import { TuCuenta } from './tu-cuenta';
+import { UltimasPersonas } from './ultimas';
 
 export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean } & ComoEstaLaBarra) {
   const id = useId();
@@ -76,6 +77,7 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
                 <Fila key={s.href} seccion={s} ruta={ruta} />
               ))}
             </ul>
+            <UltimasPersonas />
           </nav>
           <div className="be-lado__pie">
             <Novedades ruta={ruta} />

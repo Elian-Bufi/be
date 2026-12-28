@@ -8,7 +8,7 @@
  */
 import { cantidadDeLaMedida, leerNumero, motivoDeNumeroIlegible, numero, type EstadoDePreparacion, type MedidaCasera } from '@be/domain';
 import { totalDeLaOpcion, type Composiciones, type TotalDeLaOpcion } from '../../../pro/advisees/nutrition/rangos';
-import type { Estructura, LugarDeLaOpcion, Opcion } from './estructura';
+import type { Dia, Estructura, LugarDeLaOpcion, Opcion } from './estructura';
 
 export type Item = Opcion['items'][number];
 type Unidad = NonNullable<Item['quantity']>['unit'];
@@ -136,6 +136,10 @@ export function esElMismoPlato(a: Opcion, b: Opcion): boolean {
     JSON.stringify([o.label, o.recipeVersionId ?? null, o.items.map((x) => [x.catalogItemId, x.quantity?.value ?? null, x.quantity?.unit ?? null, x.preparationState ?? null, x.note ?? null, (x.quantity && x.householdMeasure) || null])]);
   return loQueDice(a) === loQueDice(b);
 }
+
+/** Un día entero, con la misma cuenta: las mismas comidas en el mismo orden, y los mismos platos. */
+export const esElMismoDia = (a: Dia | undefined, b: Dia): boolean =>
+  a !== undefined && a.meals.length === b.meals.length && a.meals.every((m, j) => m.label === b.meals[j]!.label && m.options.length === b.meals[j]!.options.length && m.options.every((o, k) => esElMismoPlato(o, b.meals[j]!.options[k]!)));
 
 /**
  * Dónde está ahora la opción que se abrió: mientras tanto el guardado le pudo dar su identificador, o el plan pudo cambiar en otra

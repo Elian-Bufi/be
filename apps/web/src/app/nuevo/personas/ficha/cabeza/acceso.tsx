@@ -3,26 +3,24 @@
 /**
  * Qué comparte la persona con quien mira: cada área, desde cuándo y si hoy se la puede ver; y sus hábitos, que son un permiso aparte.
  * - Una que se dejó de compartir sigue acá, con lo que se sabe: nunca quién lo decidió ni por qué, si BE no lo dice.
- * - Pausar un vínculo o terminarlo se hace en la cuenta, como siempre: pide un motivo.
+ * - Pausar un área, reanudarla o terminarla se abre con su engranaje (`vinculo.tsx`).
  */
 import { COPY_VINCULO } from '@be/domain';
 import { useMemo } from 'react';
-import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { DOMINIO_DEL_ALCANCE, estadoDelArea, pistaDelAcceso } from '../../../../pro/advisees/acceso-por-area';
 import { useSusHabitos } from '../../../datos/contexto';
 import { textoDelPorQue } from '../../../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../../marco/secciones';
 import { Falla } from '../../../piezas/falla';
 import { Ventana } from '../../../piezas/ventana';
 import { AREA, AREAS, elDiaDe } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { useFicha } from '../usar-ficha';
 import { nombreDePila } from './mensajes';
-import { comoEsta, hrefDelVinculo } from './permisos';
+import { comoEsta, diceQuePuede, quePuedeHacer } from './permisos';
 
 export function VentanaDeAcceso({ alCerrar }: { alCerrar: () => void }) {
-  const { nombre, vinculos, areas, hoy, zona } = useFicha();
+  const { nombre, vinculos, areas, hoy, zona, abrir } = useFicha();
   const quien = nombreDePila(nombre) ?? nombre;
   // De cada área, el vínculo de ahora: uno que terminó y se volvió a pedir deja el anterior en la lista.
   const filas = useMemo(
@@ -51,9 +49,11 @@ export function VentanaDeAcceso({ alCerrar }: { alCerrar: () => void }) {
               {seVe ? <Icono nombre="tilde" tamano={15} /> : null}
               {dice}
             </span>
-            <Enlace href={hrefDelVinculo(vinculo)} className="be-redondo" aria-label={`Pausar o terminar ${AREA[area].nombre}. ${SE_ABRE_EN_LA_ANTERIOR}`}>
-              <Icono nombre="engranaje" tamano={18} />
-            </Enlace>
+            {quePuedeHacer(vinculo).length > 0 ? (
+              <button type="button" className="be-redondo" aria-haspopup="dialog" aria-label={`${diceQuePuede(quePuedeHacer(vinculo))} ${AREA[area].nombre}`} onClick={() => abrir({ que: 'vinculo', area, vinculoId: vinculo.relationshipId })}>
+                <Icono nombre="engranaje" tamano={18} />
+              </button>
+            ) : null}
           </li>
         ))}
         <SusHabitos />
