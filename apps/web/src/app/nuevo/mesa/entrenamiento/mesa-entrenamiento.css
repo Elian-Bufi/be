@@ -1283,6 +1283,83 @@
   padding-inline: 1rem;
 }
 
+/* Los ejercicios que lleva un bloque. */
+.be-mesaent-elegidos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-mesaent-elegidos > legend {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* Lo que va en porcentaje y todavía no dice los kilos. */
+.be-mesaent__sin-kilos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+}
+
+.be-mesaent__sin-kilos > p {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+/* Los kilos de todo el plan: un ejercicio por renglón, con su 1RM al lado. */
+.be-mesaent-kilos {
+  display: grid;
+  gap: 1rem;
+}
+
+.be-mesaent-kilos > ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-kilos > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  align-items: start;
+  gap: 0.5rem 1.25rem;
+  padding-block: 0.875rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesaent-kilos > ul > li > div:first-child > :is(strong, span, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-kilos > ul > li strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-mesaent-kilos > ul > li span {
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesaent-kilos > ul > li small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
 /* Las series de un ejercicio: una fila por serie y una celda por cada cosa que se le pide. */
 .be-mesaent-series {
   width: 100%;

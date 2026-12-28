@@ -647,8 +647,8 @@ const repeticionesEnTexto = ({ repeticiones: r, tiempo }: SerieLeida): string | 
 const POR_LADO = '\u00a0por\u00a0lado';
 
 /**
- * Lo que se hace de un ejercicio, en pocas palabras: «4 × 6–8» y «RIR 2». Son las series efectivas; las aproximaciones, la
- * carga y el descanso están en la planilla. Lo que cambia de una serie a otra no se resume con un rango: se dice una por una
+ * Lo que se hace de un ejercicio, en pocas palabras: «4 × 6–8» y «RIR 2». Son las series efectivas, con su
+ * carga si la tienen; las aproximaciones y el descanso están en la planilla. Lo que cambia de una serie a otra no se resume con un rango: se dice una por una
  * («8-8-6-6», «1 min/40 s») o se dice que cambia. Sin repeticiones, lo que se indicó aparte es lo que hay que hacer («3 series, tiempo 30 s»).
  */
 export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; readonly como: string | null } | null {
@@ -666,10 +666,12 @@ export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; reado
   const unaPorUna = iguales(repeticiones) ? null : repeticiones.every((r) => r !== null && !r.includes('–')) ? repeticiones.join(conTiempo ? '/' : '-') : conTiempo ? 'cada serie, distinta' : 'repeticiones por serie';
   const intensidad = e.porcentajeDelMaximo !== null ? `${numero(e.porcentajeDelMaximo)} % del 1RM` : iguales(rires) ? rires[0] : 'RIR por serie';
   const lado = e.porLado ? POR_LADO : '';
+  const cargas = efectivas.map((s) => s.carga);
+  const carga = iguales(cargas) ? cargas[0] : 'carga por serie';
   const enVezDeRepeticiones = repeticiones.every((r) => r === null) ? e.aparte.map((a) => a.replace(': ', ' ').toLowerCase()) : [];
   return {
     cuanto: iguales(repeticiones) && repeticiones[0] ? `${numero(efectivas.length)} × ${repeticiones[0]}${lado}` : enSeries(efectivas.length),
-    como: [unaPorUna && `${unaPorUna}${lado}`, ...enVezDeRepeticiones, intensidad].filter(Boolean).join(', ') || null,
+    como: [unaPorUna && `${unaPorUna}${lado}`, ...enVezDeRepeticiones, carga, intensidad].filter(Boolean).join(', ') || null,
   };
 }
 

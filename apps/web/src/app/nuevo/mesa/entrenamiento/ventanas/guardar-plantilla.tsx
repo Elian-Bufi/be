@@ -53,6 +53,9 @@ function useLaBase({ templateId, baseVersionId }: PreparacionDePlantilla): Base 
   return templateId ? base : null;
 }
 
+/** Las plantillas a las que se les sacaron los kilos a propósito, mientras dure la pestaña. Solo sus identificadores. */
+const LAS_SACO = new Set<string>();
+
 export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: PropsDeUnaVentana & { preparacion: PreparacionDePlantilla; datos: DatosDeLaPlantilla }) {
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
@@ -111,6 +114,12 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
   const conCarga = useMemo(() => prescripcionesDe(estado.bloques).filter((p) => cargaDeTrabajo(p) !== null).length, [estado.bloques]);
 
   const poner = (d: Partial<DatosDeLaPlantilla>, junta?: string) => cambiar((e) => (e.plantilla ? { ...e, plantilla: { ...e.plantilla, ...d } } : e), junta ? { junta: `plantilla|${junta}` } : undefined);
+  // Los kilos escritos en una plantilla son de la plantilla, no de una persona: van, salvo que se los saque acá. BE la empieza sin
+  // ellos (DL-108, D-2), y así se perdían al guardarla.
+  const alAbrir = useRef(() => {
+    if (conCarga > 0 && !datos.conCargas && !LAS_SACO.has(draftId)) poner({ conCargas: true });
+  });
+  useEffect(() => alAbrir.current(), []);
   const ir = (p: ProblemaDicho) => {
     if (!p.lugar) return;
     mirar(p.lugar);
@@ -205,7 +214,11 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
             </>
           ) : null}
           {conCarga > 0 ? (
-            <Casilla marcada={datos.conCargas} deshabilitada={ocupada} alCambiar={(conCargas) => poner({ conCargas })} detalle={datos.conCargas ? P.cargasVan(conCarga) : P.cargasEscritasNoVan(conCarga)}>
+            <Casilla marcada={datos.conCargas} deshabilitada={ocupada} alCambiar={(conCargas) => {
+              if (conCargas) LAS_SACO.delete(draftId);
+              else LAS_SACO.add(draftId);
+              poner({ conCargas });
+            }} detalle={datos.conCargas ? P.cargasVan(conCarga) : P.cargasEscritasNoVan(conCarga)}>
               Guardar también las cargas
             </Casilla>
           ) : null}

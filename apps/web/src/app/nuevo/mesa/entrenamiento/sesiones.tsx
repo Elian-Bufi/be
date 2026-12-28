@@ -86,11 +86,11 @@ export function Sesiones() {
           { clave: 'despues', texto: 'Moverla después', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: lugar.sesion === sesiones.length - 1 ? E.yaEsElUltimo : null, alElegir: () => mover(lugar.sesion + 1) },
           {
             clave: 'habitual',
-            texto: 'Guardarla como habitual…',
-            detalle: 'Para usarla en otros planes',
+            texto: 'Guardarla para otros planes…',
+            detalle: 'Entera, o un bloque con algunos ejercicios',
             icono: <Icono nombre="habitual" tamano={18} />,
             noSePuede: sesion!.prescriptions.length === 0 ? 'Todavía no tiene ejercicios.' : null,
-            alElegir: () => abrir({ que: 'guardar-habitual' }),
+            alElegir: () => abrir({ que: 'guardar-habitual', ejercicio: null }),
           },
           { clave: 'quitar', texto: 'Quitar la sesión', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => quitarSesion(e, lugar), { que: COPY_DESHACER.quitasteLaSesion(nombre) }) },
         ]}

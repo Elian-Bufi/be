@@ -60,6 +60,9 @@ function SuUnoRM({ persona, p, n, poner }: { persona: string; p: PrescripcionE; 
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'uno-rm', ejercicio: n })}>
           {vigente ? 'Cambiar el 1RM' : 'Ponerle uno'}
         </button>
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'kilos' })}>
+          Los de todo el plan
+        </button>
       </div>
       {otraUnidad ? <p className="be-nota">{COPY_UNO_RM.otraUnidad}</p> : null}
       {vigente && carga && porcentaje !== null ? (

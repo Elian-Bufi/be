@@ -15,10 +15,11 @@ import { Falla } from '../../piezas/falla';
 import { FotoDelEjercicio } from '../../piezas/foto';
 import { textoDelPorQue } from '../../datos/usar-estante';
 import { useOrdenar } from './arrastrar';
-import type { PrescripcionE, SesionE } from './borrador';
+import { prescripcionesDe, type PrescripcionE, type SesionE } from './borrador';
 import { cabeOtroEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
 import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
+import { sinKilos } from './kilos';
 import { laQueRige } from './progresion';
 import { renglonDe, unidadDe } from './series';
 
@@ -49,7 +50,7 @@ export function Ejercicios() {
             Sumar una sesión
           </button>
           <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'habituales' })}>
-            Una de tus habituales
+            Un bloque o una sesión guardada
           </button>
           <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'desde' })}>
             {persona ? 'Una estructura o una plantilla' : 'Una estructura'}
@@ -60,6 +61,7 @@ export function Ejercicios() {
   }
   return (
     <section className="be-mesaent__lista" aria-label={`Los ejercicios de «${nombreDeSesion(sesion, lugar.sesion)}»`}>
+      {persona ? <FaltanLosKilos /> : null}
       <Indicaciones key={sesion.sessionId ?? `${lugar.fase}|${lugar.micro}|${lugar.sesion}`} />
       {ejercicios.estado === 'falla' && ejercicios.motivo ? <Falla texto={textoDelPorQue(ejercicios.motivo, 'las fotos')} reintentar={ejercicios.releer} /> : null}
       {sesion.prescriptions.length === 0 ? (
@@ -67,13 +69,34 @@ export function Ejercicios() {
       ) : (
         <>
           <Filas sesion={sesion} />
-          <button type="button" className="be-boton be-boton--secundario be-mesaent__agregar" disabled={!cabeOtroEjercicio(sesion)} onClick={() => abrir({ que: 'agregar' })}>
-            <Icono nombre="mas" tamano={18} />
-            Agregar ejercicios
-          </button>
+          <div className="be-mesaent-acciones be-mesaent__agregar">
+            <button type="button" className="be-boton be-boton--secundario" disabled={!cabeOtroEjercicio(sesion)} onClick={() => abrir({ que: 'agregar' })}>
+              <Icono nombre="mas" tamano={18} />
+              Agregar ejercicios
+            </button>
+            <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'habituales' })}>
+              <Icono nombre="habitual" tamano={18} />
+              Sumar un bloque
+            </button>
+          </div>
         </>
       )}
     </section>
+  );
+}
+
+/** Lo que va en % y todavía no dice los kilos: así, la persona vería la serie sin carga. */
+function FaltanLosKilos() {
+  const { borrador, abrir } = useMesa();
+  const cuantos = useMemo(() => new Set(prescripcionesDe(borrador.estado.bloques).filter(sinKilos).map((p) => p.exerciseVersionId)).size, [borrador.estado.bloques]);
+  if (cuantos === 0) return null;
+  return (
+    <div className="be-mesaent__sin-kilos">
+      <p>{cuantos === 1 ? 'En el plan, 1 ejercicio va en % del 1RM y todavía no tiene kilos.' : `En el plan, ${cuantos} ejercicios van en % del 1RM y todavía no tienen kilos.`}</p>
+      <button type="button" className="be-boton be-boton--compacto" onClick={() => abrir({ que: 'kilos' })}>
+        Calcular los kilos
+      </button>
+    </div>
   );
 }
 
@@ -209,6 +232,7 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
             ? { clave: 'sacar', texto: 'Sacarlo del grupo', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => conSuSesion(e, lugar, (s) => sacarDelGrupo(s, n)), { que: `Sacaste «${nombre}» del grupo.` }) }
             : { clave: 'juntar', texto: 'Hacerlo junto con el de abajo', icono: <Icono nombre="actualizar" tamano={18} />, noSePuede: noSeJunta(sesion!, n), alElegir: juntar },
           { clave: 'llevar', texto: 'Llevar a otra sesión…', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: hayOtra ? null : 'El plan no tiene otra sesión.', alElegir: () => abrir({ que: 'llevar', ejercicio: n }) },
+          { clave: 'bloque', texto: 'Guardar en un bloque…', detalle: 'Con otros que uses siempre juntos', icono: <Icono nombre="habitual" tamano={18} />, alElegir: () => abrir({ que: 'guardar-habitual', ejercicio: n }) },
           { clave: 'subir', texto: E.subir, icono: <Icono nombre="arriba" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, -1) ? null : E.yaEsElPrimero, alElegir: () => void alMover(n, n - 1) },
           { clave: 'bajar', texto: E.bajar, icono: <Icono nombre="abajo" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, 1) ? null : E.yaEsElUltimo, alElegir: () => void alMover(n, n + 1) },
           { clave: 'quitar', texto: 'Quitar', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => quitarEjercicio(e, lugar, n), { que: COPY_DESHACER.quitasteElEjercicio(nombre) }) },
@@ -245,7 +269,7 @@ function Vacia() {
         ))}
         <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'habituales' })}>
           <Icono nombre="habitual" tamano={18} />
-          Una de tus habituales
+          Un bloque o una sesión guardada
         </button>
       </div>
     </div>
