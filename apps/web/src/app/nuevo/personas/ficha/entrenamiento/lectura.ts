@@ -2,7 +2,8 @@
  * Lo que hizo una persona entrenando, sin React ni red (`test/nuevo-entrenamiento-lectura.test.mjs`): qué hizo en cada sesión, cómo
  * cambió cada ejercicio y qué músculos trabajó.
  * - **Se mira lo que rige:** si una sesión se corrigió, sus series son las corregidas (`compararEjecucion`, la cuenta del dominio).
- * - **La carga de un ejercicio en una sesión** es la de su serie más pesada; entre iguales, la última. Las aproximaciones no cuentan.
+ * - **La carga de un ejercicio en una sesión** es la de su serie más pesada; a igual carga, la de más repeticiones o la más larga
+ *   (`leGana`, la misma cuenta que un ejercicio abierto). Las aproximaciones no cuentan.
  * - **Lo que falta no es cero.** Una serie sin registrar, un ejercicio que se anotó en una frase o una sesión que no se hizo no suman
  *   ni bajan nada: se dicen.
  * - **Un número no es un juicio.** Que la carga suba o baje se dice igual, sin color ni adjetivo.
@@ -142,12 +143,16 @@ export interface ComoCambio {
   readonly ultima: string;
 }
 
-const cuantoEs = (s: SerieHecha, medida: Medida): number | null => (medida === 's' ? s.segundos : medida === 'rep' ? s.repeticiones : s.carga?.unit === medida ? s.carga.value : null);
+export const cuantoEs = (s: SerieHecha, medida: Medida): number | null => (medida === 's' ? s.segundos : medida === 'rep' ? s.repeticiones : s.carga?.unit === medida ? s.carga.value : null);
 
-/** La serie que habla por ese ejercicio ese día: la más pesada (la más larga, la de más repeticiones); entre iguales, la última. */
+/** Si una serie le gana a otra: más carga; a igual carga, más repeticiones (DL-236); si no, más tiempo. Las dos, con esa medida. */
+export const leGana = (a: SerieHecha, b: SerieHecha, medida: Medida): boolean =>
+  (cuantoEs(a, medida)! - cuantoEs(b, medida)! || (a.repeticiones ?? 0) - (b.repeticiones ?? 0) || (a.segundos ?? 0) - (b.segundos ?? 0)) > 0;
+
+/** La serie que habla por ese ejercicio ese día: la que les gana a las otras. */
 export function laMasPesada(series: readonly SerieHecha[], medida: Medida): SerieHecha | null {
   let mejor: SerieHecha | null = null;
-  for (const s of series) if (cuantoEs(s, medida) !== null && (mejor === null || cuantoEs(s, medida)! >= cuantoEs(mejor, medida)!)) mejor = s;
+  for (const s of series) if (cuantoEs(s, medida) !== null && (mejor === null || leGana(s, mejor, medida))) mejor = s;
   return mejor;
 }
 

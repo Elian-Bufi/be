@@ -35,7 +35,7 @@ import { laSerie } from '../general/dia';
 import type { Franja, PuntoDeUnaSerie, PuntoDeUnDia } from '../general/entrenamiento';
 import { ejerciciosDelDia, type EjercicioDelDia } from './dia';
 import { enLaLista, objetivosDe } from './las-sesiones';
-import { conSuDia, medidaDe, type Medida, type SerieHecha, type SesionHecha, type Unidad } from './lectura';
+import { conSuDia, cuantoEs, leGana, medidaDe, type Medida, type SerieHecha, type SesionHecha, type Unidad } from './lectura';
 import type { LoHecho } from './usar-lo-hecho';
 
 /** Lo que se le pedía a una serie. */
@@ -88,7 +88,6 @@ function loPedido(repeticiones: Prescripcion['sets'][number]['repetitions'], rir
 
 // ─── Los números de arriba ────────────────────────────────────────────────────────────────────
 
-const cuantoEs = (s: SerieHecha, medida: Medida): number | null => (medida === 's' ? s.segundos : medida === 'rep' ? s.repeticiones : s.carga?.unit === medida ? s.carga.value : null);
 /** Con qué se sigue: su carga; si no lleva, el tiempo o las repeticiones. */
 export const conQueSeMide = (veces: readonly Vez[]): Medida | null => medidaDe(veces.flatMap((v) => v.partes.map((p) => p.del.hecho)));
 
@@ -101,10 +100,7 @@ export function laMejor(veces: readonly Vez[], medida: Medida): UnaSerieConSuDia
   let mejor: UnaSerieConSuDia | null = null;
   for (const v of veces)
     for (const serie of seriesDeLaVez(v)) {
-      const cuanto = cuantoEs(serie, medida);
-      if (cuanto === null) continue;
-      const deMas: number = mejor === null ? 1 : cuanto - cuantoEs(mejor.serie, medida)! || (serie.repeticiones ?? 0) - (mejor.serie.repeticiones ?? 0) || (serie.segundos ?? 0) - (mejor.serie.segundos ?? 0);
-      if (deMas > 0) mejor = { serie, fecha: v.sesion.fecha };
+      if (cuantoEs(serie, medida) !== null && (mejor === null || leGana(serie, mejor.serie, medida))) mejor = { serie, fecha: v.sesion.fecha };
     }
   return mejor;
 }

@@ -48,6 +48,11 @@ test('la carga de una sesión es la de su serie más pesada; las aproximaciones 
   assert.equal(L.hastaEl(c, '2026-10-01'), null, 'antes de la primera no hay nada que decir');
 });
 
+test('a igual carga, habla la de más repeticiones, venga antes o después', () => {
+  const de2 = (...series) => L.comoCambioCadaUno(L.loQueHizo([sesion('2026-12-02', [[SENTADILLA, series]])]))[0].puntos[0].repeticiones;
+  assert.deepEqual([de2(serie(kg(50), 10), serie(kg(50), 8)), de2(serie(kg(50), 8), serie(kg(50), 10))], [10, 10]);
+});
+
 test('sin carga se sigue por el tiempo o por las repeticiones; anotado en una frase, por la frase', () => {
   const por = (...hizo) => L.comoCambioCadaUno(L.loQueHizo(hizo.map((h, i) => sesion(`2026-12-0${i + 1}`, [[PLANCHA, h]]))))[0];
   assert.deepEqual([por([serie(null, null, null, { durationSeconds: 35 })]).medida, por([serie(null, 12)]).medida], ['s', 'rep']);
