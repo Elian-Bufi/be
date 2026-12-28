@@ -175,6 +175,41 @@ function trabajaLoMismo(a: DelCatalogo, b: DelCatalogo): boolean {
   const [x, y] = [a.classification, b.classification];
   return !!x?.muscleGroup && !!x.movementPattern && x.movementPattern !== 'OTHER' && x.muscleGroup === y?.muscleGroup && x.movementPattern === y.movementPattern;
 }
+/** Cuánto se parece uno del catálogo al del plan; a más puntos, antes se ofrece. */
+function puntosDeParecido(delPlan: DelCatalogo, clase: Clase, yaHechos: ReadonlySet<string>): (e: DelCatalogo) => number {
+  const principales = zonas(delPlan, 'PRIMARY');
+  const { movementPattern: patron = null, joints = null, muscleGroup: grupo = null } = delPlan.classification ?? {};
+  // Primero el mismo movimiento del mismo grupo (un remo al mentón es de hombros: no reemplaza a uno de espalda); después, que se llame igual, que también lleve carga, y que mueva las mismas articulaciones.
+  return (e) =>
+    (e.classification?.movementPattern === patron ? 8 : 0) +
+    (e.classification?.muscleGroup === grupo ? 8 : 0) +
+    (clase === 'cardio' && SE_SOSTIENE.test(e.name) === SE_SOSTIENE.test(delPlan.name) ? 8 : 0) +
+    Math.min(3, comparten(palabras(delPlan.name), palabras(e.name)) * 1.5) +
+    (casiIguales(e.name, delPlan.name) ? 12 : 0) +
+    (conCarga(e) === conCarga(delPlan) ? 3 : 0) +
+    (e.classification?.joints === joints ? 3 : 0) +
+    (yaHechos.has(e.name) ? 2 : 0) -
+    (PIDE_MAS.test(e.name) && !PIDE_MAS.test(delPlan.name) ? 16 : 0) +
+    Math.min(1.9, comparten(principales, zonas(e, 'PRIMARY')) * 0.6 + comparten(zonas(delPlan, 'SECONDARY'), zonas(e, 'SECONDARY')) * 0.3);
+}
+
+/** Cuántos se ofrecen al cambiar uno en plena sesión: más que estos ya es buscar por el nombre, que está arriba. */
+const CUANTOS_AL_CAMBIAR = 12;
+/**
+ * Los que tienen el mismo músculo principal que el del plan, primero los más parecidos. Sin los músculos cargados no van: se
+ * muestran como «Trabajan el mismo músculo», y de esos no se sabe.
+ */
+export function losDelMismoMusculo<E extends DelCatalogo>(exerciseId: string, catalogo: readonly E[]): readonly E[] {
+  const delPlan = catalogo.find((e) => e.exerciseId === exerciseId);
+  if (!delPlan) return [];
+  const [clase, principales] = [claseDelCatalogo(delPlan), zonas(delPlan, 'PRIMARY')];
+  const puntos = puntosDeParecido(delPlan, clase, new Set());
+  return catalogo
+    .filter((e) => e.available && e.exerciseId !== exerciseId && claseDelCatalogo(e) === clase && comparten(principales, zonas(e, 'PRIMARY')) > 0)
+    .sort((a, b) => puntos(b) - puntos(a) || a.name.localeCompare(b.name, 'es'))
+    .slice(0, CUANTOS_AL_CAMBIAR);
+}
+
 /** Cuántos se ofrecen de a uno: más que estos ya es buscar, y eso se hace dentro de la sesión. */
 const CUANTOS = 5;
 
@@ -219,20 +254,8 @@ export function cambiosParaOtroLado({
     const falta = delPlan ? leFalta(delPlan, hay) : null;
     if (!delPlan || !falta || falta.length === 0) continue;
     const clase = claseDelPlan(p, delPlan);
-    const principales = zonas(delPlan, 'PRIMARY');
-    const { movementPattern: patron = null, joints = null, muscleGroup: grupo = null } = delPlan.classification ?? {};
-    // Primero el mismo movimiento del mismo grupo (un remo al mentón es de hombros: no reemplaza a uno de espalda); después, que se llame igual, que también lleve carga, y que mueva las mismas articulaciones.
-    const puntos = (e: DelCatalogo): number =>
-      (e.classification?.movementPattern === patron ? 8 : 0) +
-      (e.classification?.muscleGroup === grupo ? 8 : 0) +
-      (clase === 'cardio' && SE_SOSTIENE.test(e.name) === SE_SOSTIENE.test(delPlan.name) ? 8 : 0) +
-      Math.min(3, comparten(palabras(delPlan.name), palabras(e.name)) * 1.5) +
-      (casiIguales(e.name, delPlan.name) ? 12 : 0) +
-      (conCarga(e) === conCarga(delPlan) ? 3 : 0) +
-      (e.classification?.joints === joints ? 3 : 0) +
-      (yaHechos.has(e.name) ? 2 : 0) -
-      (PIDE_MAS.test(e.name) && !PIDE_MAS.test(delPlan.name) ? 16 : 0) +
-      Math.min(1.9, comparten(principales, zonas(e, 'PRIMARY')) * 0.6 + comparten(zonas(delPlan, 'SECONDARY'), zonas(e, 'SECONDARY')) * 0.3);
+    const patron = delPlan.classification?.movementPattern ?? null;
+    const puntos = puntosDeParecido(delPlan, clase, yaHechos);
     const opciones = catalogo
       .filter(
         (e) =>

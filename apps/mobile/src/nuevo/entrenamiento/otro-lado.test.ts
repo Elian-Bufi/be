@@ -21,6 +21,7 @@ import {
   type DelCatalogo,
   type Elegidos,
   type OtroLado,
+  losDelMismoMusculo,
 } from './otro-lado';
 
 type Clase = Partial<ClasificacionDeEjercicio>;
@@ -270,4 +271,15 @@ test('los textos, en singular y en plural', () => {
   expect(T.cuantosCambian(3)).toBe('3 cambian');
   expect(T.noSabemos(['Rueda abdominal'])).toBe('No sabemos qué pide Rueda abdominal: fijate si ahí lo podés hacer.');
   expect(T.noSabemos(['A', 'B', 'C'])).toBe('No sabemos qué piden A, B y C: fijate si ahí los podés hacer.');
+});
+
+test('al cambiar uno en la sesión: solo los de su músculo principal, primero el mismo movimiento; sin músculos cargados, no va', () => {
+  const secundario = { ...ej('Arrastre de trineo con soga', 'dorsal', ['OTHER'], 'PULL'), muscleZones: [{ zoneId: 'dorsal', role: 'PRIMARY' }, { zoneId: 'cuadriceps', role: 'SECONDARY' }] } as DelCatalogo;
+  const nombres = losDelMismoMusculo('Sentadilla trasera con barra', [secundario, ej('Sentadilla sin datos', '', ['BARBELL'], 'SQUAT'), ...CATALOGO]).map((e) => e.name);
+  expect(nombres).not.toContain('Arrastre de trineo con soga');
+  expect(nombres).not.toContain('Sentadilla sin datos');
+  expect(nombres).not.toContain('Sentadilla trasera con barra');
+  expect(nombres[0]).toBe('Sentadilla goblet con mancuerna');
+  expect(nombres.indexOf('Prensa de piernas')).toBeLessThan(nombres.indexOf('Zancadas con peso corporal'));
+  expect(losDelMismoMusculo('no está', CATALOGO)).toEqual([]);
 });

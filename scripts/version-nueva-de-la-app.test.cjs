@@ -109,7 +109,6 @@ const COMPARTIDO = {
   // La corrección y «Ya la hice» son las pantallas de siempre, con sus reglas: la nueva les pasa cómo se dibujan.
   '../pantallas/correccion-de-entrenamiento': ['PantallaDeCorreccion'],
   '../pantallas/sesion-enfocada': ['explicacionDelConflicto'],
-  '../pantallas/sustituir-ejercicio': ['zonaPrincipalDe'],
   '../red-de-errores': ['ultimoProblema'],
   '../registro-de-comidas': ['ahoraEnElServidor', 'rectificarCantidades', 'registrarComida'],
   '../titulo-en-la-cabecera': ['TituloCompartido', 'useTituloDeLaCabecera', 'useTituloFijo'],

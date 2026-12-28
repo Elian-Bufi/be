@@ -3,16 +3,17 @@
  * principal. Con series ya registradas, pregunta adentro de la hoja antes de reasignarlas. Las reglas son las de siempre
  * (`sustitucion-de-ejercicio.ts`); no es una equivalencia de carga ni una recomendación.
  */
-import { nombreConAlternativo, type EjercicioEncontrado } from '@be/domain';
-import { useEffect, useState } from 'react';
+import { nombreConAlternativo, todasLasPaginas, type EjercicioEncontrado } from '@be/domain';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { api } from '../../api';
 import type { SesionParaDibujar } from '../../dibujo-de-la-sesion';
 import { useFichasDeEjercicios } from '../../fichas-de-ejercicios';
 import { estadoParaElLector } from '../../para-el-lector';
-import { zonaPrincipalDe } from '../../pantallas/sustituir-ejercicio';
 import { recordarEjercicioDeLaVersion, sustitutosPosibles, textoDeLaConfirmacion, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado } from '../../sustitucion-de-ejercicio';
 import { Boton } from '../boton';
 import { Campo } from '../campo';
+import { losDelMismoMusculo } from '../entrenamiento/otro-lado';
 import { Hoja } from '../hoja';
 import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema } from '../tema';
@@ -29,7 +30,7 @@ export function HojaDeCambiar({ s, alCerrar }: { readonly s: SesionParaDibujar; 
   const [resultados, setResultados] = useState<readonly EjercicioEncontrado[] | null>(null);
   const [fallo, setFallo] = useState<'sin-conexion' | 'otro' | null>(null);
   const [buscando, setBuscando] = useState(false);
-  const [sugeridos, setSugeridos] = useState<readonly EjercicioEncontrado[] | null>(null);
+  const [catalogo, setCatalogo] = useState<readonly EjercicioEncontrado[] | null>(null);
   const [porConfirmar, setPorConfirmar] = useState<{ readonly elegido: EjercicioNombrado; readonly texto: string } | null>(null);
   // Cada vez que se abre empieza de cero; mientras está abierta, un fallo no borra lo escrito.
   useEffect(() => {
@@ -37,24 +38,24 @@ export function HojaDeCambiar({ s, alCerrar }: { readonly s: SesionParaDibujar; 
     setTexto('');
     setResultados(null);
     setFallo(null);
-    setSugeridos(null);
     setPorConfirmar(null);
   }, [visible]);
-  const delPlanificado = useFichasDeEjercicios(token, [sustitucion.ejercicioDelPlanificado], sesionPerdida, visible);
-  const zona = delPlanificado.tipo === 'listas' ? zonaPrincipalDe(delPlanificado.fichas.get(sustitucion.ejercicioDelPlanificado)?.muscleZones) : null;
+  // El catálogo entero, una vez por sesión: buscar por músculo trae también los que lo trabajan de costado.
+  const falta = visible && catalogo === null;
   useEffect(() => {
-    if (!visible || zona === null) return;
+    if (!falta) return;
     let vigente = true;
-    void buscar('', zona).then((r) => {
+    void todasLasPaginas(({ cursor }) => api.paginaDelCatalogoDeEjercicios(token, cursor ?? null)).then((r) => {
       if (!vigente || sesionPerdida(r)) return;
-      setSugeridos(r.ok ? r.datos.data : []);
+      if (r.ok) setCatalogo(r.datos.data);
     });
     return () => {
       vigente = false;
     };
-    // `buscar` y `sesionPerdida` llegan nuevas en cada dibujo: se pide una vez por apertura y por zona.
-  }, [visible, zona]);
-  const encontrados = sustitutosPosibles(sustitucion, resultados ?? sugeridos ?? []);
+    // `sesionPerdida` llega nueva en cada dibujo: se pide al abrir, y otra vez en la próxima apertura si no llegó.
+  }, [falta, token]);
+  const sugeridos = useMemo(() => (catalogo ? losDelMismoMusculo(sustitucion.ejercicioDelPlanificado, catalogo) : []), [catalogo, sustitucion.ejercicioDelPlanificado]);
+  const encontrados = sustitutosPosibles(sustitucion, resultados ?? sugeridos);
   const fichas = useFichasDeEjercicios(token, [...new Set(encontrados.map((e) => e.exerciseId))].slice(0, 50), sesionPerdida, visible && encontrados.length > 0);
 
   async function hacerLaBusqueda() {
