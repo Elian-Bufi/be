@@ -79,7 +79,7 @@ export function FichaAbierta({ id, alCerrar }: { id: string; alCerrar: () => voi
 function QuienEs({ ficha: { professional: p }, alCambiarElNombre }: { ficha: Ficha; alCambiarElNombre: () => void }) {
   return (
     <>
-      <dl className="be-datos">
+      <dl className="be-datos be-admin-datos">
         <Dato nombre={F.correo} valor={p.email} falta="Sin correo" />
         <Dato nombre="Matrícula" valor={p.license ? `${p.license.number} · ${p.license.jurisdiction}` : null} falta={p.profileType === 'HEALTH_PROFESSIONAL' ? 'Sin cargar' : 'No lleva'} />
         <Dato nombre={F.desde} valor={p.profileSince ? dia(p.profileSince) : null} />

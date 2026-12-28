@@ -40,7 +40,7 @@ export function FotoOPlato({
   dice = null,
   className = '',
 }: {
-  receta: Pick<UnaReceta, 'porcion' | 'receta'>;
+  receta: Pick<UnaReceta, 'porcion'> & { readonly receta: Pick<UnaReceta['receta'], 'image'> };
   token: string;
   sesionPerdida: SesionPerdida;
   variante?: VarianteDeMedio;

@@ -1,0 +1,66 @@
+/** El catálogo en Administración: qué se abre después de decidir, cuánto se separan los parecidos y la historia de una receta. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { register } from 'node:module';
+
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
+const { elAbierto, elQueSigue, entreCuanto, historiaDe } = await import('../src/app/nuevo/administracion/catalogo.ts');
+const { EN_ALIMENTOS, EN_RECETAS } = await import('../src/app/nuevo/administracion/direccion.ts');
+
+const filas = ['a', 'b', 'c'].map((id) => ({ id, espera: id !== 'b' }));
+const sigue = (id, lista = filas) => elQueSigue(lista, (f) => f.id === id, (f) => f.espera)?.id ?? null;
+
+test('Al decidir se abre el que sigue sin decidir, y al final se vuelve al principio', () => {
+  assert.equal(sigue('a'), 'c');
+  assert.equal(sigue('c'), 'a');
+  assert.equal(sigue('a', [filas[0], filas[1]]), null);
+  // El que se decidió ya no está en la lista: se sigue por el primero.
+  assert.equal(sigue('otro'), 'a');
+});
+
+test('Lo abierto dice de qué lista es', () => {
+  assert.equal(elAbierto('cargado', 'cargado.123'), '123');
+  assert.equal(elAbierto('cargado', 'de-be.123'), null);
+  assert.equal(elAbierto('parecidos', 'parecidos.pan. integral'), 'pan. integral');
+  assert.equal(elAbierto('cargado', null), null);
+});
+
+const cargado = (energyKcal) => ({ composition: { referenceAmount: '100g', energyKcal, proteinG: 1, carbohydrateG: 1, fatG: 1 } });
+test('Dice cuánto se separan solo si se separan', () => {
+  assert.match(entreCuanto({ loads: [cargado(240), cargado(120)] }), /^Van de 120.kcal a 240.kcal cada 100\.$/);
+  assert.equal(entreCuanto({ loads: [cargado(120), cargado(120.2)] }), null);
+  assert.equal(entreCuanto({ loads: [cargado(120)] }), null);
+});
+
+test('La historia de una receta junta versiones, fotos y bajas, de lo último a lo primero, con quién', () => {
+  const h = historiaDe({
+    versions: [
+      { recipeVersionId: '1', versionNumber: 1, name: 'x', recordedAt: '2026-12-01T10:00:00.000Z', author: 'BE', authorName: null },
+      { recipeVersionId: '2', versionNumber: 2, name: 'x', recordedAt: '2026-12-04T10:00:00.000Z', author: 'ADMINISTRATION', authorName: 'Ana' },
+    ],
+    imageHistory: [{ change: 'ADDED', recordedAt: '2026-12-02T10:00:00.000Z', author: 'ADMINISTRATION', authorName: null }],
+    availabilityHistory: [{ availability: 'WITHDRAWN', decidedAt: '2026-12-05T10:00:00.000Z', reason: 'Repetida', administratorName: 'Ana' }],
+  });
+  assert.deepEqual(h.map((x) => `${x.que}, ${x.quien}`), ['Se dio de baja, Ana', 'Se guardó la versión 2, Ana', 'Se cargó la foto, Administración', 'Se creó, BE']);
+  assert.equal(h[0].motivo, 'Repetida');
+});
+
+test('La dirección guarda cómo se mira, y nada de lo que se mira siempre', () => {
+  const de = (texto) => new URLSearchParams(texto);
+  const alimentos = EN_ALIMENTOS.leer(de(''));
+  assert.equal(EN_ALIMENTOS.href(alimentos, null), '/nuevo/administracion/alimentos');
+  const deBe = EN_ALIMENTOS.leer(de('ver=de-be&cuales=de-baja&grupo=MEAT&origen=inventado'));
+  assert.deepEqual([deBe.ver, deBe.cuales, deBe.grupo, deBe.origen], ['de-be', 'de-baja', 'MEAT', null]);
+  assert.equal(EN_ALIMENTOS.href(deBe, 'de-be.1'), '/nuevo/administracion/alimentos?ver=de-be&cuales=de-baja&grupo=MEAT&abierto=de-be.1');
+  assert.equal(EN_RECETAS.href(EN_RECETAS.leer(de('estado=sumadas')), null), '/nuevo/administracion/recetas?estado=sumadas');
+});

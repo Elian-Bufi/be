@@ -6976,6 +6976,10 @@ div.be-abierto__origen {
   margin-top: 0;
 }
 
+.be-una-receta__resto > .be-aparte {
+  margin-top: 1rem;
+}
+
 .be .be-una-receta__versiones {
   display: grid;
   gap: 0.375rem;

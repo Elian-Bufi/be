@@ -97,6 +97,8 @@ export interface EnLaCola {
   readonly apuro: Apuro;
   /** De quién es la foto; sin cuenta, el ícono de su tipo. */
   readonly retrato: { readonly nombre: string; readonly identidad: string } | null;
+  /** Uno propio, en lugar del de su tipo. */
+  readonly icono?: NombreDeIcono;
   readonly accion: string;
   /** Se resuelve en otra página. */
   readonly href?: string;
@@ -185,8 +187,8 @@ export function juntas(cuentas: readonly (Cuantos | null)[]): Cuantos | null {
 export const enLaBarra = (c: Cuantos): string => (c.n > 99 ? '99+' : enCifra(c));
 
 const DEL_CATALOGO = {
-  alimentos: { uno: '1 alimento sin revisar', varios: (n: string) => `${n} alimentos sin revisar`, detalle: 'Los cargó a mano un profesional', href: '/admin/foods' },
-  recetas: { uno: '1 receta propuesta', varios: (n: string) => `${n} recetas propuestas`, detalle: 'Para sumarla o no al Recetario de BE', href: '/admin/recipes?vista=propuestas' },
+  alimentos: { uno: '1 alimento sin revisar', varios: (n: string) => `${n} alimentos sin revisar`, detalle: 'Los cargó a mano un profesional', href: '/nuevo/administracion/alimentos' },
+  recetas: { uno: '1 receta propuesta', varios: (n: string) => `${n} recetas propuestas`, detalle: 'Para sumarla o no al Recetario de BE', href: '/nuevo/administracion/recetas' },
 } as const;
 
 export function delCatalogo(tipo: keyof typeof DEL_CATALOGO, cuantos: Cuantos): EnLaCola | null {

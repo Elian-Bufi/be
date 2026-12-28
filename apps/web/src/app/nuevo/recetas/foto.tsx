@@ -97,27 +97,24 @@ export function ElegirFoto({ foto, alCambiar, faltaDeDonde, guardando, id }: { f
   );
 }
 
-export function PonerFoto({
-  token,
-  sesionPerdida,
-  receta,
-  pendiente,
-  alGuardar,
-  alCerrar,
-}: {
-  token: string;
-  sesionPerdida: SesionPerdida;
-  receta: RecetaDeLaLista;
+interface PonerUna {
+  readonly receta: RecetaDeLaLista;
   /** La que se eligió al crear la receta y no se pudo cargar: la receta ya está guardada. */
-  pendiente: ImagenPendiente | null;
-  alGuardar: () => void;
-  alCerrar: () => void;
-}) {
+  readonly pendiente: ImagenPendiente | null;
+  readonly alGuardar: (receta: RecetaDeLaLista) => void;
+  readonly alCerrar: () => void;
+}
+type ConLaFoto = ReturnType<typeof useSuFoto>;
+
+export function PonerFoto({ token, sesionPerdida, ...lo }: PonerUna & { token: string; sesionPerdida: SesionPerdida }) {
+  return <VentanaDeLaFoto {...lo} {...useSuFoto(token, sesionPerdida, lo.pendiente)} />;
+}
+
+export function VentanaDeLaFoto({ receta, pendiente, alGuardar, alCerrar, guardando, poner }: PonerUna & Pick<ConLaFoto, 'guardando' | 'poner'>) {
   const id = useId();
   const [foto, setFoto] = useState<FotoEnCurso>(pendiente ?? SIN_FOTO);
   const [falta, setFalta] = useState(false);
   const [error, setError] = useState<string | null>(pendiente ? textoDeLaFalla(pendiente.motivo, true) : null);
-  const { guardando, poner } = useSuFoto(token, sesionPerdida, pendiente);
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
     if (guardando) return;
@@ -134,7 +131,7 @@ export function PonerFoto({
     const r = await poner(receta, { elegida, procedencia, autoria }, pendiente !== null);
     if (!r) return;
     if ('noSePudo' in r) return setError(r.noSePudo);
-    alGuardar();
+    alGuardar(r.receta);
   };
   return (
     <Ventana
@@ -161,15 +158,20 @@ export function PonerFoto({
   );
 }
 
-export function RetirarFoto({ token, sesionPerdida, receta, alGuardar, alCerrar }: { token: string; sesionPerdida: SesionPerdida; receta: RecetaDeLaLista; alGuardar: () => void; alCerrar: () => void }) {
+type RetirarUna = Omit<PonerUna, 'pendiente'>;
+
+export function RetirarFoto({ token, sesionPerdida, ...lo }: RetirarUna & { token: string; sesionPerdida: SesionPerdida }) {
+  return <VentanaSinLaFoto {...lo} {...useSuFoto(token, sesionPerdida)} />;
+}
+
+export function VentanaSinLaFoto({ receta, alGuardar, alCerrar, guardando, retirar }: RetirarUna & Pick<ConLaFoto, 'guardando' | 'retirar'>) {
   const [error, setError] = useState<string | null>(null);
-  const { guardando, retirar } = useSuFoto(token, sesionPerdida);
   const confirmar = async () => {
     setError(null);
     const r = await retirar(receta);
     if (!r) return;
     if ('noSePudo' in r) return setError(r.noSePudo);
-    alGuardar();
+    alGuardar(r.receta);
   };
   return (
     <Ventana

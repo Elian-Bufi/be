@@ -7,7 +7,7 @@
  *   dicen siempre lo mismo.
  * - **Lo que espera se lee entero** (hasta 200 de cada cosa): se cuenta y se ordena. Lo resuelto, de a una hoja.
  */
-import type { Alcance, CuentasPorAreaResponse, DetalleDeIncidenciaResponse, EntradaDelHistorialAdministrativo, EstadoDeIncidencia, EstadoDeSesionAdministrativaResponse, FichaDeProfesionalResponse, IncidenciaAdministrativa, PedidoParaSerProfesionalAdministrativo, ProfesionalDeLaLista, ResultadoAdministrativo, SituacionDeArea, CategoriaDeIncidencia } from '@be/domain';
+import type { AlimentoDeBeAdministrado, AlimentoParaRevisar, AlimentoVerificado, Alcance, CuentasPorAreaResponse, DetalleDeIncidenciaResponse, DisponibilidadEnElRecetario, EntradaDelHistorialAdministrativo, EstadoDeIncidencia, EstadoDePropuesta, EstadoEnElCatalogoDeAlimentos, EstadoDeSesionAdministrativaResponse, FichaDeProfesionalResponse, GrupoDeAlimento, GrupoDeParecidos, IncidenciaAdministrativa, OrigenDeAlimentoDeBe, PedidoParaSerProfesionalAdministrativo, ProfesionalDeLaLista, PropuestaParaRevisar, RecetaDelRecetarioAdministrada, ResultadoAdministrativo, SituacionDeArea, CategoriaDeIncidencia } from '@be/domain';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { apiAdministrativa as api } from '../../../lib/api-administrativa';
@@ -181,14 +181,65 @@ export const useTuAcceso = () => useUna(accesos, 'el-tuyo', tuAcceso);
 
 // ─── Lo que espera del catálogo ────────────────────────────────────────────────────────────────
 
-const alimentos = nuevoEstante<EnHojas<unknown>>();
-const unosAlimentos = (token: string, _clave: string, cursor?: string): Promise<ResultadoAdministrativo<Hoja<unknown>>> => api.alimentosParaRevisar(token, { state: 'PENDING', limit: DE_A, ...conCursor(cursor) });
-const recetas = nuevoEstante<EnHojas<unknown>>();
-const unasRecetas = (token: string, _clave: string, cursor?: string): Promise<ResultadoAdministrativo<Hoja<unknown>>> => api.propuestasAlRecetario(token, { state: 'PENDING', limit: DE_A, ...conCursor(cursor) });
-/** Solo se cuentan: alcanza con que cada una sea distinta. */
-const cualquiera = (t: unknown) => JSON.stringify(t);
+/** Lo escrito en un buscador va al final de la clave: puede traer cualquier letra. */
+const partir = (clave: string, cuantas: number): readonly string[] => {
+  const partes = clave.split('|');
+  return [...partes.slice(0, cuantas), partes.slice(cuantas).join('|')];
+};
+const conTexto = (q: string | undefined) => (q ? { q } : {});
 
-export const cuantasHay = <T>({ lectura }: Pick<UnaLista<T>, 'lectura'>): Cuantos | null => (lectura.tipo === 'lista' ? { n: lectura.valor.total ?? lectura.valor.filas.length, alMenos: lectura.valor.total === null && lectura.valor.siguiente !== null } : null);
+export type EstadoDelCargado = AlimentoParaRevisar['review']['state'];
+const cargados = nuevoEstante<EnHojas<AlimentoParaRevisar>>();
+const unosCargados = (token: string, clave: string, cursor?: string) => {
+  const [estado, q] = partir(clave, 1);
+  return api.alimentosParaRevisar(token, { ...(estado ? { state: estado as EstadoDelCargado } : {}), ...conTexto(q), limit: DE_A, ...conCursor(cursor) });
+};
+const cualAlimento = (a: { readonly catalogItemId: string }) => a.catalogItemId;
+/** Los que cargó a mano un profesional. `null`: todos. */
+export const useCargados = (estado: EstadoDelCargado | null, buscado: string) => useLista(cargados, `${estado ?? ''}|${buscado}`, unosCargados, cualAlimento, estado === 'PENDING' && !buscado ? LO_QUE_ESPERA : 1);
+
+const parecidos = nuevoEstante<EnHojas<GrupoDeParecidos>>();
+const unosParecidos = async (token: string, q: string): Promise<ResultadoAdministrativo<Hoja<GrupoDeParecidos>>> => {
+  const r = await api.alimentosParecidos(token, { ...conTexto(q), limit: DE_A });
+  return r.ok ? { ...r, datos: { data: r.datos.data, page: { nextCursor: null } } } : r;
+};
+const cualGrupo = (g: GrupoDeParecidos) => g.key;
+export const useParecidos = (buscado: string) => useLista(parecidos, buscado, unosParecidos, cualGrupo);
+
+const verificados = nuevoEstante<EnHojas<AlimentoVerificado>>();
+const unosVerificados = async (token: string, q: string): Promise<ResultadoAdministrativo<Hoja<AlimentoVerificado>>> => {
+  const r = await api.buscarVerificados(token, { q, limit: 8 });
+  return r.ok ? { ...r, datos: { data: r.datos.data, page: { nextCursor: null } } } : r;
+};
+/** Los de BE que se llaman parecido, para decir que uno cargado es el mismo. Sin texto no se busca. */
+export const useVerificados = (buscado: string) => useLista(verificados, buscado || null, unosVerificados, cualAlimento);
+
+const deBe = nuevoEstante<EnHojas<AlimentoDeBeAdministrado>>();
+const unosDeBe = (token: string, clave: string, cursor?: string) => {
+  const [estado, origen, grupo, q] = partir(clave, 3);
+  return api.catalogoDeAlimentos(token, { state: estado as EstadoEnElCatalogoDeAlimentos, ...(origen ? { origin: origen as OrigenDeAlimentoDeBe } : {}), ...(grupo ? { group: grupo as GrupoDeAlimento } : {}), ...conTexto(q), limit: DE_A, ...conCursor(cursor) });
+};
+export const useLosDeBe = (estado: EstadoEnElCatalogoDeAlimentos, origen: OrigenDeAlimentoDeBe | null, grupo: GrupoDeAlimento | null, buscado: string) => useLista(deBe, [estado, origen ?? '', grupo ?? '', buscado].join('|'), unosDeBe, cualAlimento);
+
+const unoDeBe = nuevoEstante<AlimentoDeBeAdministrado>();
+const elDeBe = (token: string, id: string) => api.alimentoDeBe(token, id);
+/** Uno entero, con su historia y lo que lo usa. */
+export const useUnoDeBe = (id: string | null) => useUna(unoDeBe, id, elDeBe);
+
+const propuestas = nuevoEstante<EnHojas<PropuestaParaRevisar>>();
+const unasPropuestas = (token: string, estado: string, cursor?: string) => api.propuestasAlRecetario(token, { state: estado as EstadoDePropuesta, limit: DE_A, ...conCursor(cursor) });
+const cualPropuesta = (p: PropuestaParaRevisar) => p.proposalId;
+export const usePropuestas = (estado: EstadoDePropuesta) => useLista(propuestas, estado, unasPropuestas, cualPropuesta, estado === 'PENDING' ? LO_QUE_ESPERA : 1);
+
+const recetario = nuevoEstante<EnHojas<RecetaDelRecetarioAdministrada>>();
+const unasDelRecetario = (token: string, clave: string, cursor?: string) => {
+  const [cuales, q] = partir(clave, 1);
+  return api.recetario(token, { availability: cuales as DisponibilidadEnElRecetario | 'ALL', ...conTexto(q), limit: DE_A, ...conCursor(cursor) });
+};
+const cualReceta = (r: RecetaDelRecetarioAdministrada) => r.recipeId;
+export const useElRecetarioDeBe = (cuales: DisponibilidadEnElRecetario | 'ALL', buscado: string) => useLista(recetario, `${cuales}|${buscado}`, unasDelRecetario, cualReceta);
+
+export const cuantasHay = ({ lectura }: Pick<UnaLista<unknown>, 'lectura'>): Cuantos | null => (lectura.tipo === 'lista' ? { n: lectura.valor.total ?? lectura.valor.filas.length, alMenos: lectura.valor.total === null && lectura.valor.siguiente !== null } : null);
 
 /** Todo lo que espera, para la barra y para Hoy. Las dos miran lo mismo: se lee una sola vez. */
 export function useLoQueEspera() {
@@ -197,8 +248,8 @@ export function useLoQueEspera() {
     'quiere-serlo': useQuienesQuierenSerlo(),
     area: useProfesionales(null, 'PENDING_REVIEW', ''),
     incidencia: useIncidencias(PENDIENTES, null),
-    alimentos: useLista(alimentos, 'sin-revisar', unosAlimentos, cualquiera, LO_QUE_ESPERA),
-    recetas: useLista(recetas, 'propuestas', unasRecetas, cualquiera, LO_QUE_ESPERA),
+    alimentos: useCargados('PENDING', ''),
+    recetas: usePropuestas('PENDING'),
   };
 }
 export type LoQueEsperaLeido = ReturnType<typeof useLoQueEspera>;

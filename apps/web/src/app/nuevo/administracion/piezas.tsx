@@ -8,7 +8,6 @@ import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
 import type { UnaLista } from '../datos/administracion';
 import { textoDelPorQue } from '../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
 import { Falla } from '../piezas/falla';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../piezas/ventana';
@@ -18,23 +17,24 @@ import { TIPO, type EnLaCola } from './cola';
  * Una cosa de una lista: qué es, de quién, desde cuándo y qué se hace. Se toca en cualquier parte del renglón y hace lo que dice su
  * botón.
  */
-export function Renglon({ cosa: c, abierto = false, conIcono = true, alAbrir }: { cosa: EnLaCola; abierto?: boolean; conIcono?: boolean; alAbrir: (clave: string) => void }) {
+export function Renglon({ cosa: c, abierto = false, conIcono = true, foto = null, alAbrir }: { cosa: EnLaCola; abierto?: boolean; conIcono?: boolean; /** En lugar del ícono. */ foto?: ReactNode; alAbrir: (clave: string) => void }) {
   const dice = (
     <>
       {c.accion}
       <span className="visualmente-oculto">
         : {c.titulo}. {c.detalle}
-        {c.href ? `. ${SE_ABRE_EN_LA_ANTERIOR}` : ''}
       </span>
     </>
   );
   return (
     <li className="be-admin-renglon" data-abierto={abierto ? '' : undefined} data-sin-icono={conIcono ? undefined : ''}>
-      {!conIcono ? null : c.retrato ? (
+      {!conIcono ? null : foto ? (
+        foto
+      ) : c.retrato ? (
         <Retrato nombre={c.retrato.nombre} identidad={c.retrato.identidad} tamano="medio" />
       ) : (
         <span className="be-admin-renglon__icono">
-          <Icono nombre={TIPO[c.tipo].icono} />
+          <Icono nombre={c.icono ?? TIPO[c.tipo].icono} />
         </span>
       )}
       <p className="be-admin-renglon__que" aria-hidden="true">
@@ -49,7 +49,6 @@ export function Renglon({ cosa: c, abierto = false, conIcono = true, alAbrir }: 
       {c.href ? (
         <Enlace href={c.href} className="be-boton be-boton--secundario be-boton--compacto be-admin-renglon__abrir">
           {dice}
-          <Icono nombre="abrir" tamano={15} />
         </Enlace>
       ) : (
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-admin-renglon__abrir" aria-haspopup="dialog" onClick={() => alAbrir(c.clave)}>

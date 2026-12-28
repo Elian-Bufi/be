@@ -9,7 +9,7 @@
  * - **Se busca acá, en lo que se leyó:** por el nombre y, si ninguna se llama así, por lo que lleva. BE busca solo por el nombre
  *   (`apps/api/src/nutricion/filtros-de-recetas.ts`) y no sabe otros nombres de una receta: no hay nada que preguntarle.
  */
-import {
+import { ETIQUETA_DE_PREPARACION,
   enOrdenAlfabetico,
   ETIQUETA_DE_FALTANTE,
   NOMBRE_DE_SIN_TIPO,
@@ -366,3 +366,7 @@ export function hrefDeRecetas(f: Filtros, receta: string | null = null): string 
   ].filter((x): x is string => x !== null);
   return partes.length > 0 ? `${RUTA_DE_RECETAS}?${partes.join('&')}` : RUTA_DE_RECETAS;
 }
+
+const YA_LO_DICE = { RAW: /(^|[^\p{L}])crud[oa]s?(?!\p{L})/iu, COOKED: /(^|[^\p{L}])cocid[oa]s?(?!\p{L})/iu, AS_PURCHASED: null } as const;
+/** «crudo», «cocido»: cómo se pesa. `null` si el nombre ya lo dice: «Cebolla cruda» no lleva «crudo» al lado. */
+export const comoSePesa = (i: { readonly name: string; readonly preparationState: keyof typeof YA_LO_DICE }): string | null => (YA_LO_DICE[i.preparationState]?.test(i.name) ? null : ETIQUETA_DE_PREPARACION[i.preparationState].toLowerCase());

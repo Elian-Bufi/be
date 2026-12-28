@@ -2,10 +2,10 @@
  * Lo que se mira, en la dirección. En todas las páginas de Administración lo abierto se llama igual —`?abierto=incidencia.<id>`— y es
  * lo mismo abrirlo desde Hoy que desde su sección. Un correo o un nombre escrito en un buscador no viaja nunca.
  */
-import { ALCANCES, CATEGORIAS_DE_INCIDENCIA, SITUACIONES_DE_AREA, type Alcance, type CategoriaDeIncidencia, type SituacionDeArea } from '@be/domain';
+import { ALCANCES, CATEGORIAS_DE_INCIDENCIA, GRUPOS_DE_ALIMENTO, ORIGENES_DE_ALIMENTO_DE_BE, SITUACIONES_DE_AREA, type Alcance, type CategoriaDeIncidencia, type GrupoDeAlimento, type OrigenDeAlimentoDeBe, type SituacionDeArea } from '@be/domain';
 import type { EnLaDireccion } from '../piezas/usar-en-la-direccion';
 import { TIPOS, type Tipo } from './cola';
-import { HOY, INCIDENCIAS, PEDIDOS_DE_DATOS, PROFESIONALES } from './secciones';
+import { ALIMENTOS, HOY, INCIDENCIAS, PEDIDOS_DE_DATOS, PROFESIONALES, RECETAS } from './secciones';
 
 const ABIERTO = 'abierto';
 const unoDe = <V extends string>(opciones: readonly V[], dice: string | null): V | null => opciones.find((o) => o === dice) ?? null;
@@ -51,4 +51,46 @@ export const EN_PROFESIONALES: EnLaDireccion<FiltrosDeProfesionales> = {
   parametro: ABIERTO,
   leer: (p) => ({ quienes: p.get('ver') === 'quieren-serlo' ? 'quieren-serlo' : 'lo-son', area: unoDe(ALCANCES, p.get('area')), situacion: unoDe(SITUACIONES_DE_AREA, p.get('situacion')) }),
   href: (f, abierto) => hrefDe(PROFESIONALES, f.quienes === 'quieren-serlo' ? { ver: 'quieren-serlo', abierto } : { area: f.area, situacion: f.situacion, abierto }),
+};
+
+export const VISTAS_DE_ALIMENTOS = ['cargados', 'parecidos', 'de-be'] as const;
+export const ESTADOS_DE_LOS_CARGADOS = ['sin-revisar', 'verificados', 'equivalentes', 'todos'] as const;
+export const CUALES_DE_BE = ['disponibles', 'de-baja', 'todos'] as const;
+export interface FiltrosDeAlimentos {
+  /** Los que cargaron a mano, juntos por nombre parecido, o los que ven todos. */
+  readonly ver: (typeof VISTAS_DE_ALIMENTOS)[number];
+  readonly estado: (typeof ESTADOS_DE_LOS_CARGADOS)[number];
+  readonly cuales: (typeof CUALES_DE_BE)[number];
+  readonly origen: OrigenDeAlimentoDeBe | null;
+  readonly grupo: GrupoDeAlimento | null;
+}
+const siNoEs = <V extends string>(valor: V, elDeSiempre: V): V | null => (valor === elDeSiempre ? null : valor);
+export const EN_ALIMENTOS: EnLaDireccion<FiltrosDeAlimentos> = {
+  parametro: ABIERTO,
+  leer: (p) => ({
+    ver: unoDe(VISTAS_DE_ALIMENTOS, p.get('ver')) ?? 'cargados',
+    estado: unoDe(ESTADOS_DE_LOS_CARGADOS, p.get('estado')) ?? 'sin-revisar',
+    cuales: unoDe(CUALES_DE_BE, p.get('cuales')) ?? 'disponibles',
+    origen: unoDe(ORIGENES_DE_ALIMENTO_DE_BE, p.get('origen')),
+    grupo: unoDe(GRUPOS_DE_ALIMENTO, p.get('grupo')),
+  }),
+  href: (f, abierto) =>
+    hrefDe(ALIMENTOS, {
+      ver: siNoEs(f.ver, 'cargados'),
+      ...(f.ver === 'cargados' ? { estado: siNoEs(f.estado, 'sin-revisar') } : f.ver === 'de-be' ? { cuales: siNoEs(f.cuales, 'disponibles'), origen: f.origen, grupo: f.grupo } : {}),
+      abierto,
+    }),
+};
+
+export const VISTAS_DE_RECETAS = ['propuestas', 'de-be'] as const;
+export const ESTADOS_DE_LAS_PROPUESTAS = ['esperan', 'sumadas', 'no-sumadas'] as const;
+export interface FiltrosDeRecetas {
+  readonly ver: (typeof VISTAS_DE_RECETAS)[number];
+  readonly estado: (typeof ESTADOS_DE_LAS_PROPUESTAS)[number];
+  readonly cuales: (typeof CUALES_DE_BE)[number];
+}
+export const EN_RECETAS: EnLaDireccion<FiltrosDeRecetas> = {
+  parametro: ABIERTO,
+  leer: (p) => ({ ver: unoDe(VISTAS_DE_RECETAS, p.get('ver')) ?? 'propuestas', estado: unoDe(ESTADOS_DE_LAS_PROPUESTAS, p.get('estado')) ?? 'esperan', cuales: unoDe(CUALES_DE_BE, p.get('cuales')) ?? 'disponibles' }),
+  href: (f, abierto) => hrefDe(RECETAS, { ver: siNoEs(f.ver, 'propuestas'), ...(f.ver === 'propuestas' ? { estado: siNoEs(f.estado, 'esperan') } : { cuales: siNoEs(f.cuales, 'disponibles') }), abierto }),
 };

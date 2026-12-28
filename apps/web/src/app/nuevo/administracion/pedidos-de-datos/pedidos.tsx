@@ -32,7 +32,7 @@ export function PedidosDeDatos() {
       <header className="be-cabeza">
         <div className="be-admin-con-ayuda">
           <h1>Pedidos de datos</h1>
-          <ExplicacionAPedido nombre="Qué plazos hay" conCartel={false}>
+          <ExplicacionAPedido nombre="Qué plazos hay" lugar="esquina" conCartel={false}>
             La Ley 25.326 da diez días corridos para decir qué datos hay y cinco días hábiles para corregirlos o borrarlos. El vencimiento de cada pedido ya lo tiene en cuenta.
           </ExplicacionAPedido>
         </div>

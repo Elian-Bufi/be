@@ -19,7 +19,7 @@ export function CuentasPorArea() {
     <section className="be-admin-cuentas" aria-labelledby="cuentas-por-area" aria-busy={!cuentas}>
       <div className="be-admin-con-ayuda">
         <h2 id="cuentas-por-area">{C.titulo}</h2>
-        <ExplicacionAPedido nombre="A quién se cuenta" conCartel={false}>
+        <ExplicacionAPedido nombre="A quién se cuenta" lugar="esquina" conCartel={false}>
           {C.definicion}
         </ExplicacionAPedido>
       </div>
