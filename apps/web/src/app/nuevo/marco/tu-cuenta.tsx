@@ -121,7 +121,7 @@ export function TuCuenta() {
   );
 }
 
-function Opcion({ href, icono, texto, nota, actual = false }: { href: string; icono: NombreDeIcono; texto: string; nota: string; actual?: boolean }) {
+export function Opcion({ href, icono, texto, nota, actual = false }: { href: string; icono: NombreDeIcono; texto: string; nota: string; actual?: boolean }) {
   return (
     <Enlace href={href} className="be-cuenta__opcion" aria-current={actual ? 'true' : undefined}>
       <Icono nombre={icono} />
@@ -135,7 +135,7 @@ function Opcion({ href, icono, texto, nota, actual = false }: { href: string; ic
 }
 
 /** Azul noche o Claro: la misma preferencia de la versión anterior, guardada en este navegador (`lib/apariencia.ts`). */
-function Apariencia() {
+export function Apariencia() {
   const id = useId();
   const [tema, setTema] = useState<Tema>(TEMA_PREDETERMINADO);
   const [guardable, setGuardable] = useState(true);

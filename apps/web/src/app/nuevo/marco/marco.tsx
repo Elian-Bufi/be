@@ -8,6 +8,7 @@
  * - **La barra se achica** con su botón o con Ctrl B, y queda como se la dejó en este navegador. Sin elegir, arranca chica en
  *   una ventana angosta, donde le sacaría lugar a lo que se vino a mirar (`nuevo.css`, `data-lado`).
  * - **El foco no se pierde** cuando algo de la página se va con él (`usar-no-perder-el-foco.ts`).
+ * - **Lo que es dibujo y manejo** va en `BarraYHoja`: lo usa también Administración, con su propia barra (`administracion/marco.tsx`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProveedorDelMarco } from '../../../components/marco-de-la-espera';
@@ -53,8 +54,23 @@ export function Marco({ children }: { children: ReactNode }) {
   const { lectura } = useRoles();
   const [hayUnPaso, setHayUnPaso] = useState(false);
   const marco = useMemo(() => ({ avisarDelPaso: setHayUnPaso }), []);
-  const { elegido, chica, alternar } = useLado();
   const conSecciones = lectura.tipo === 'listo' && lectura.roles.esProfesional && !hayUnPaso;
+  return (
+    <ProveedorDelMarco value={marco}>
+      <BarraYHoja conSecciones={conSecciones} barra={(lado) => <BarraLateralDelMarco conSecciones={conSecciones} {...lado} />}>
+        {children}
+      </BarraYHoja>
+    </ProveedorDelMarco>
+  );
+}
+
+export interface ComoEstaLaBarra {
+  readonly chica: boolean;
+  readonly alAlternar: () => void;
+}
+
+export function BarraYHoja({ conSecciones, barra, children }: { conSecciones: boolean; barra: (lado: ComoEstaLaBarra) => ReactNode; children: ReactNode }) {
+  const { elegido, chica, alternar } = useLado();
   const hoja = useRef<HTMLElement>(null);
   useNoPerderElFoco(hoja);
 
@@ -72,16 +88,16 @@ export function Marco({ children }: { children: ReactNode }) {
   }, [conSecciones, alternar]);
 
   return (
-    <ProveedorDelMarco value={marco}>
+    <>
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
       <div className="be-app" data-lado={elegido ?? 'sin-elegir'}>
-        <BarraLateralDelMarco conSecciones={conSecciones} chica={chica} alAlternar={alternar} />
+        {barra({ chica, alAlternar: alternar })}
         <main ref={hoja} id="contenido" className="be-hoja" tabIndex={-1}>
           {children}
         </main>
       </div>
-    </ProveedorDelMarco>
+    </>
   );
 }

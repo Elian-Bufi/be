@@ -29,7 +29,7 @@ import { vaciarLoDeLaSesion } from './al-salir-de-la-sesion';
 import { api } from './api';
 
 /** Si la ruta es de la consola de Administración, que no usa esta sesión. */
-export const esDeAdministracion = (ruta: string | null): boolean => ruta === '/admin' || (ruta?.startsWith('/admin/') ?? false);
+export const esDeAdministracion = (ruta: string | null): boolean => ['/admin', '/nuevo/administracion'].some((de) => ruta === de || (ruta?.startsWith(`${de}/`) ?? false));
 
 interface Sesion {
   readonly token: string;

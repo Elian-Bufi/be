@@ -1,0 +1,54 @@
+/**
+ * Adónde se puede ir en Administración. Igual que en el resto de la versión nueva, lo que todavía no se pasó abre lo de la versión
+ * anterior y lo dice (`enLaAnterior`): al pasarlo, acá cambia su dirección y nada más.
+ */
+import type { NombreDeIcono } from '@be/domain';
+import { esLaActual, type Seccion } from '../marco/secciones';
+import type { Tipo } from './cola';
+
+export const HOY = '/nuevo/administracion';
+export const PROFESIONALES = `${HOY}/profesionales`;
+export const PEDIDOS_DE_DATOS = `${HOY}/pedidos-de-datos`;
+export const INCIDENCIAS = `${HOY}/incidencias`;
+export const RECUPERAR_EL_ACCESO = `${HOY}/accesos`;
+export const TU_ACCESO = `${HOY}/tu-acceso`;
+
+export interface SeccionDeAdministracion extends Seccion {
+  /** De qué se cuentan las cosas que esperan. Hoy las junta a todas: no las cuenta otra vez. */
+  readonly cuenta?: readonly Tipo[];
+}
+
+export interface Grupo {
+  readonly titulo: string | null;
+  readonly secciones: readonly SeccionDeAdministracion[];
+}
+
+export const GRUPOS: readonly Grupo[] = [
+  {
+    titulo: null,
+    secciones: [
+      { href: HOY, texto: 'Hoy', icono: 'inicio' },
+      { href: PROFESIONALES, texto: 'Profesionales', icono: 'asesorados', cuenta: ['quiere-serlo', 'area'] },
+    ],
+  },
+  {
+    titulo: 'Ayuda',
+    secciones: [
+      { href: PEDIDOS_DE_DATOS, texto: 'Pedidos de datos', icono: 'solicitud', cuenta: ['datos'] },
+      { href: INCIDENCIAS, texto: 'Incidencias', icono: 'pregunta', cuenta: ['incidencia'] },
+      { href: RECUPERAR_EL_ACCESO, texto: 'Recuperar el acceso', icono: 'acceso' },
+    ],
+  },
+  {
+    titulo: 'Catálogo',
+    secciones: [
+      { href: '/admin/foods', texto: 'Alimentos', icono: 'alimento', enLaAnterior: true, cuenta: ['alimentos'] },
+      { href: '/admin/recipes', texto: 'Recetas', icono: 'receta', enLaAnterior: true, cuenta: ['recetas'] },
+      { href: '/admin/training-templates', texto: 'Plantillas', icono: 'plantillas', enLaAnterior: true },
+      { href: '/admin/exercises', texto: 'Ejercicios', icono: 'entrenamiento', enLaAnterior: true },
+    ],
+  },
+];
+
+/** Hoy es la raíz de todas: solo es la actual cuando se la mira a ella. */
+export const seMira = (ruta: string, href: string): boolean => (href === HOY ? ruta === HOY : esLaActual(ruta, href));
