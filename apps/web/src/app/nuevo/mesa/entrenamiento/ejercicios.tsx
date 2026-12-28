@@ -20,7 +20,7 @@ import { cabeOtroEjercicio, conElEjercicio, conLaSesion, conSuSesion, duplicarEj
 import { useMesa } from './contexto';
 import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
 import { sinKilos } from './kilos';
-import { conMasCarga, cuandoFue, cuantoSube, enUnRenglon, loQueAclara, paraSubir, suUltimaVez } from './la-ultima-vez';
+import { conMasCarga, cuandoFue, cuantoSube, enUnRenglon, loQueAclara, loQueEscribio, paraSubir, sinNadaQueLeer, suUltimaVez } from './la-ultima-vez';
 import { laQueRige } from './progresion';
 import { renglonDe, unidadDe } from './series';
 
@@ -205,6 +205,7 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const nombre = nombreDe(p.exerciseVersionId);
   const suya = suUltimaVez(estado, lugar, p, citados, loQueHizo.veces);
   const sube = suya && !suya.deOtra ? paraSubir(estado, { lugar, ejercicio: n }, p, suya.vez, nombre, hoy) : null;
+  const deUnToque = sube !== null && sinNadaQueLeer(loQueHizo.notas, sube.ejecucion);
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
   const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
@@ -226,13 +227,13 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
         </small>
         {suya && !cardioDe(p) ? (
           <small data-hizo="">
-            <span>La última vez:</span> {enUnRenglon(suya.vez, estado.notacion)}, {[cuandoFue(suya.vez, hoy), ...(suya.deOtra ? [`en «${suya.vez.sesion}»`] : []), ...loQueAclara(suya.vez)].join(', ')}
+            <span>La última vez:</span> {enUnRenglon(suya.vez, estado.notacion)}, {[cuandoFue(suya.vez, hoy), ...(suya.deOtra ? [`en «${suya.vez.sesion}»`] : []), ...loQueAclara(suya.vez), ...(loQueEscribio(loQueHizo.notas, suya.vez.executionId).length > 0 ? ['dejó una nota'] : [])].join(', ')}
           </small>
         ) : null}
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
       </button>
       {sube ? (
-        <button type="button" className="be-mesaent__sube" aria-label={`${cuantoSube(sube)} a «${nombre}». ${sube.porQue}`} onClick={() => cambiar((e) => conElEjercicio(e, lugar, n, (x) => conMasCarga(x, sube)), { que: `«${nombre}» quedó en ${cantidad(sube.a, sube.unidad)}. ${sube.porQue}` })}>
+        <button type="button" className="be-mesaent__sube" aria-label={`${cuantoSube(sube)} a «${nombre}»${deUnToque ? '' : ': ver antes de subirlo'}. ${sube.porQue}`} onClick={() => (!deUnToque ? abrir({ que: 'subir' }) : cambiar((e) => conElEjercicio(e, lugar, n, (x) => conMasCarga(x, sube)), { que: `«${nombre}» quedó en ${cantidad(sube.a, sube.unidad)}. ${sube.porQue}` }))}>
           {cuantoSube(sube)}
         </button>
       ) : null}

@@ -48,6 +48,15 @@ test('está para subir si hizo todas las series con el tope de repeticiones, el 
   for (const [que, series] of Object.entries(no)) assert.equal(sube(pide(), vecesCon(...series)), null, que);
 });
 
+test('si de esa sesión escribió algo, no va tildado; y si no se sabe, tampoco', () => {
+  const veces = vecesCon(...TRES);
+  const { ejecucion } = sube(pide(), veces);
+  assert.equal(ejecucion, veces[0].executionId, 'la cuenta dice de qué sesión sale');
+  const con = new Map([[ejecucion, [{ text: 'Me molestó la rodilla' }, { text: 'Ya pasó' }]]]);
+  assert.deepEqual(V.loQueEscribio(con, ejecucion), ['Me molestó la rodilla', 'Ya pasó'], 'como lo escribió');
+  assert.deepEqual([con, null, new Map(), new Map([['otra', [{ text: 'Bien' }]]])].map((notas) => V.sinNadaQueLeer(notas, ejecucion)), [false, false, true, true]);
+});
+
 test('lo que tildó sin escribir se dice, y no alcanza para subir', () => {
   const con = (mas) => vecesCon(...TRES.map((s) => ({ ...s, ...mas })));
   const tildadas = con({ recordedAs: 'AS_PLANNED' });

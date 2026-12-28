@@ -11,7 +11,7 @@ import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import type { BloqueE, SesionE } from './borrador';
 import type { FaseDeLaFranja } from './franja';
 import type { Lugar } from './historia';
-import type { LasVeces } from './la-ultima-vez';
+import type { LasNotas, LasVeces } from './la-ultima-vez';
 import type { Borrador, ComoSeCambia, Hacer } from './usar-borrador';
 
 /** De quién es el plan. Una plantilla no tiene. */
@@ -44,6 +44,10 @@ export interface LoQueHizoAntes {
   readonly listo: boolean;
   readonly falla: PorQueNo | null;
   readonly releer: () => void;
+  /** Lo que escribió al terminar cada sesión, aparte: que no se pueda leer no tapa lo que hizo. */
+  readonly notas: LasNotas;
+  readonly fallaDeLasNotas: PorQueNo | null;
+  readonly releerLasNotas: () => void;
 }
 
 export interface LaMesaAbierta {
