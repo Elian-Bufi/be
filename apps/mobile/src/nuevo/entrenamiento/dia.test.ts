@@ -52,6 +52,13 @@ describe('los minutos de cada ejercicio', () => {
     expect(m.tramos[0]!.minutos / m.tramos[1]!.minutos).toBeCloseTo(510 / 220, 6);
   });
 
+  test('lo que va por lado ocupa el doble de tiempo de trabajo, con un solo descanso', () => {
+    const sesion = { prescriptions: [ejercicio('a', [serie(10, 60)], { repetitionBasis: 'PER_SIDE' as const }), ejercicio('b', [serie(10, 60)])] };
+    const m = minutosDeLaSesion(sesion)!;
+    expect(m.total).toBe(duracionEstimadaDeLaSesion(sesion)!.totalMinutos);
+    expect(m.tramos[0]!.minutos / m.tramos[1]!.minutos).toBeCloseTo(160 / 110, 6);
+  });
+
   test('el descanso entre vueltas de un bloque se reparte entre sus ejercicios', () => {
     const enBloque = { exerciseGroupId: 'g' };
     const sesion = {
