@@ -29,7 +29,7 @@ const COMO_SE_PIDE = { RIR: 'en RIR', RPE: 'en RPE', PERCENT_RM: 'en % del 1RM',
 const loDeLaSemana = (s: SemanaDeLaFranja): string => [s.kilos === null ? 'sin cargas escritas' : enToneladas(s.kilos), ...(s.descarga ? ['descarga'] : []), ...(s.fuera ? ['fuera del plan'] : [])].join(', ');
 
 export function Franja({ alDeshacer, alRehacer }: { alDeshacer: () => void; alRehacer: () => void }) {
-  const { borrador, lugar, franja: fases, abrir, cambiar } = useMesa();
+  const { borrador, lugar, franja: fases, abrir, cambiar, persona } = useMesa();
   const { estado } = borrador;
   const sinCarga = fases.reduce((n, f) => n + f.sinCarga, 0);
   const mirada = fases[lugar.fase];
@@ -79,12 +79,12 @@ export function Franja({ alDeshacer, alRehacer }: { alDeshacer: () => void; alRe
         </button>
         <MenuDeAcciones
           conCartel={false}
-          rotulo="Más del plan"
+          rotulo={persona ? 'Más del plan' : 'Más de la plantilla'}
           acciones={[
-            { clave: 'configurar', texto: 'Configurar el plan…', icono: <Icono nombre="engranaje" tamano={18} />, alElegir: () => abrir({ que: 'configurar' }) },
-            { clave: 'almanaque', texto: 'El almanaque', icono: <Icono nombre="calendario" tamano={18} />, alElegir: () => abrir({ que: 'almanaque' }) },
-            { clave: 'desde', texto: 'Empezar desde otro punto…', detalle: 'Tu plan de hoy, una plantilla o en blanco', icono: <Icono nombre="plantillas" tamano={18} />, alElegir: () => abrir({ que: 'desde' }) },
-            { clave: 'descartar', texto: 'Descartar el borrador…', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => abrir({ que: 'descartar' }) },
+            { clave: 'configurar', texto: persona ? 'Configurar el plan…' : 'Nombre y configuración…', icono: <Icono nombre="engranaje" tamano={18} />, alElegir: () => abrir({ que: 'configurar' }) },
+            ...(persona ? [{ clave: 'almanaque', texto: 'El almanaque', icono: <Icono nombre="calendario" tamano={18} />, alElegir: () => abrir({ que: 'almanaque' }) }] : []),
+            { clave: 'desde', texto: 'Empezar desde otro punto…', detalle: persona ? 'Su plan de hoy, una plantilla o en blanco' : 'Una estructura o en blanco', icono: <Icono nombre="plantillas" tamano={18} />, alElegir: () => abrir({ que: 'desde' }) },
+            { clave: 'descartar', texto: persona ? 'Descartar el borrador…' : 'Descartar lo preparado…', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => abrir({ que: 'descartar' }) },
           ]}
         />
       </div>
@@ -94,8 +94,18 @@ export function Franja({ alDeshacer, alRehacer }: { alDeshacer: () => void; alRe
 }
 
 function Datos() {
-  const { borrador, abrir } = useMesa();
+  const { borrador, abrir, persona } = useMesa();
   const { planificacion: p, notacion } = borrador.estado;
+  if (!persona) {
+    return (
+      <button type="button" className="be-mesaent__datos" onClick={() => abrir({ que: 'configurar' })}>
+        <strong>{p.weeks ? enSemanas(p.weeks) : 'Sin semanas'}</strong>
+        <span>{COMO_SE_PIDE[intensidadElegida(p, notacion)]}</span>
+        <Icono nombre="engranaje" tamano={18} />
+        <span className="visualmente-oculto">. Nombre y configuración</span>
+      </button>
+    );
+  }
   const cuando = !p.startDate ? 'Sin fecha de inicio' : p.weeks ? rangoCivil(p.startDate, finDelPlan(p.startDate, p.weeks)) : `Desde el ${diaCivil(p.startDate)}`;
   return (
     <button type="button" className="be-mesaent__datos" onClick={() => abrir({ que: 'configurar' })}>

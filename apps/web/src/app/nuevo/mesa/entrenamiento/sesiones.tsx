@@ -20,7 +20,7 @@ import { diasDe, diasEnPalabras } from './dias';
 const nuevoId = () => crypto.randomUUID();
 
 export function Sesiones() {
-  const { borrador, lugar, mirar, fase, sesiones, sesion, cambiar, abrir } = useMesa();
+  const { borrador, lugar, mirar, fase, sesiones, sesion, cambiar, abrir, persona } = useMesa();
   const { estado } = borrador;
   if (!fase) return null;
   const agenda = agendaALaVista(estado);
@@ -50,7 +50,7 @@ export function Sesiones() {
         <p className="be-nota">Llegaste al tope de {tope} sesiones.</p>
       )}
       <Minutos />
-      {sesiones.length > 0 ? (
+      {persona && sesiones.length > 0 ? (
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-mesaent__a-la-derecha" onClick={() => abrir({ que: 'dias' })}>
           <Icono nombre="calendario" tamano={18} />
           Días
@@ -70,7 +70,7 @@ export function Sesiones() {
         alineado="izquierda"
         acciones={[
           { clave: 'nombre', texto: 'Cambiar el nombre…', icono: <Icono nombre="a-mano" tamano={18} />, alElegir: () => abrir({ que: 'nombre' }) },
-          { clave: 'duplicar', texto: 'Duplicar', detalle: 'La copia queda al lado, sin días', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: lleno, alElegir: () => cambiar((e) => duplicarSesion(e, lugar, nuevoId)) },
+          { clave: 'duplicar', texto: 'Duplicar', detalle: persona ? 'La copia queda al lado, sin días' : 'La copia queda al lado', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: lleno, alElegir: () => cambiar((e) => duplicarSesion(e, lugar, nuevoId)) },
           ...destinosDeLaSesion(estado.bloques, { i: lugar.fase, j: lugar.micro }).map((g) => {
             const destino = { fase: g.i, micro: g.j, sesion: 0 };
             const llena = sesionesEn(estado.bloques, destino).length >= topeDeSesiones(destino);

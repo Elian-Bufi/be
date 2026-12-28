@@ -17,11 +17,11 @@ import { Icono } from '../../../components/icono';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { useALaVista } from '../../../lib/medios';
-import { DESDE_LA_NUEVA, hrefDelEditor } from '../../pro/templates/training/vuelta';
 import { useFavoritas } from '../datos/favoritas';
 import { cambiosDe, useAbrirElEditor, useLasTuyas, usePreparaciones } from '../datos/las-tuyas';
 import { useLasDeBe, type SesionPerdida } from '../datos/plantillas';
 import { textoDelPorQue } from '../datos/usar-estante';
+import { hrefDeLaMesaDePlantilla } from '../mesa/rutas';
 import { Aviso, useAviso } from '../piezas/aviso';
 import { Desplegable } from '../piezas/desplegable';
 import { Falla } from '../piezas/falla';
@@ -119,7 +119,7 @@ export function ListaDePlantillas({ token, identidadId, sesionPerdida, parametro
         {seVen.length > 0 || conSinTerminar.length > 0 || leyendo ? (
           <ul className="be-tapas" aria-busy={leyendo || undefined}>
             {conSinTerminar.map((p) => (
-              <TapaSinTerminar key={p.draftId} token={token} sesionPerdida={sesionPerdida} preparacion={p} href={hrefDelEditor(p.draftId, DESDE_LA_NUEVA)} />
+              <TapaSinTerminar key={p.draftId} token={token} sesionPerdida={sesionPerdida} preparacion={p} href={hrefDeLaMesaDePlantilla('entrenamiento', p.draftId)} />
             ))}
             {seVen.map((p) =>
               p.de === 'BE' ? (

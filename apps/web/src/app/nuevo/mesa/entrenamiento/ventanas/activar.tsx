@@ -251,7 +251,7 @@ export function VentanaDeActivar({ persona, salida, alCerrar }: PropsDeUnaVentan
   );
 }
 
-function Cosas({ cosas, ir }: { cosas: readonly ProblemaDicho[]; ir: (p: ProblemaDicho) => void }) {
+export function Cosas({ cosas, ir }: { cosas: readonly ProblemaDicho[]; ir: (p: ProblemaDicho) => void }) {
   return (
     <ul className="be-mesaent-cosas">
       {cosas.map((c) => (

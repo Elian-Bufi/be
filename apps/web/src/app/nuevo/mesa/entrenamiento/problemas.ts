@@ -56,11 +56,11 @@ const QUEDA: Readonly<Record<string, string>> = {
   [INCOMPLETO.sinDuracion]: 'no dice la duración',
 };
 
-/** Como se numeran en la pantalla: el calentamiento se cuenta aparte. */
+/** Como se numeran en la pantalla: las aproximaciones se cuentan aparte. */
 function nombreDeLaSerie(series: readonly { readonly setKind?: string | null }[], n: number): string {
   const esCalentamiento = (s: { readonly setKind?: string | null } | undefined) => s?.setKind === 'WARM_UP';
   const deQue = esCalentamiento(series[n]);
-  return `${deQue ? 'Calentamiento' : 'Serie'} ${series.slice(0, n + 1).filter((s) => esCalentamiento(s) === deQue).length}`;
+  return `${deQue ? 'Aproximación' : 'Serie'} ${series.slice(0, n + 1).filter((s) => esCalentamiento(s) === deQue).length}`;
 }
 
 type NombreDelEjercicio = (exerciseVersionId: string) => string;

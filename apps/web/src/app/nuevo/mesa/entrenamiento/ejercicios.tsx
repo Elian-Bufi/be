@@ -4,7 +4,7 @@
  * Los ejercicios de la sesión que se mira, en su orden: la foto, el nombre y lo que piden sus series. Se ordenan arrastrando desde el
  * asa o con el teclado (`arrastrar.ts`). Arriba de la lista, lo que se le dice al empezar. Una sesión vacía ofrece de dónde copiar.
  */
-import { ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, resumenDelBloque } from '@be/domain';
+import { bloqueDe, cambiaAlgo, cardioDe, descansoEnPalabras, ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, progresionCorta, resumenDelBloque } from '@be/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
@@ -16,9 +16,11 @@ import { FotoDelEjercicio } from '../../piezas/foto';
 import { textoDelPorQue } from '../../datos/usar-estante';
 import { useOrdenar } from './arrastrar';
 import type { PrescripcionE, SesionE } from './borrador';
-import { cabeOtroEjercicio, conLaSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
+import { cabeOtroEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
-import { renglonDe } from './series';
+import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
+import { laQueRige } from './progresion';
+import { renglonDe, unidadDe } from './series';
 
 const nuevoId = () => crypto.randomUUID();
 /** El tope del contrato para las indicaciones de una sesión. */
@@ -27,11 +29,11 @@ const TOPE_DE_LAS_INDICACIONES = 2000;
 const CUANTAS_PARA_COPIAR = 3;
 
 export function Ejercicios() {
-  const { fase, sesion, lugar, abrir, cambiar, ejercicios } = useMesa();
+  const { fase, sesion, lugar, abrir, cambiar, ejercicios, persona } = useMesa();
   if (!fase) {
     return (
       <div className="be-vacio">
-        <p>El plan todavía no tiene fases.</p>
+        <p>{persona ? 'El plan todavía no tiene fases.' : 'La plantilla todavía no tiene fases.'}</p>
         <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'desde' })}>
           Elegir desde dónde empezar
         </button>
@@ -50,7 +52,7 @@ export function Ejercicios() {
             Una de tus habituales
           </button>
           <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'desde' })}>
-            Una estructura o una plantilla
+            {persona ? 'Una estructura o una plantilla' : 'Una estructura'}
           </button>
         </div>
       </div>
@@ -127,7 +129,7 @@ function Indicaciones() {
 }
 
 function Filas({ sesion }: { sesion: SesionE }) {
-  const { lugar, borrador, cambiar, nombreDe } = useMesa();
+  const { lugar, borrador, cambiar, nombreDe, abrir } = useMesa();
   const { estado } = borrador;
   const lista = sesion.prescriptions;
   const nombre = (n: number) => nombreDe(lista[n]?.exerciseVersionId ?? '');
@@ -148,9 +150,14 @@ function Filas({ sesion }: { sesion: SesionE }) {
           return (
             <li key={p.prescriptionId ?? `n${n}`} {...orden.fila(n)} data-junto={g >= 0 ? '' : undefined}>
               {primero ? (
-                <p className="be-mesaent__junto">
-                  <strong>{nombreDelBloqueDeLaSesion(grupos[g]!, g)}</strong> {resumenDelBloque(grupos[g]!)}
-                </p>
+                <button type="button" className="be-mesaent__junto" onClick={() => abrir({ que: 'grupo', grupo: grupos[g]!.groupId })}>
+                  <strong>{nombreDelBloqueDeLaSesion(grupos[g]!, g)}</strong>
+                  <span>
+                    {resumenDelBloque(grupos[g]!)}
+                    {grupos[g]!.restAfterRoundSeconds ? ` · descanso ${descansoEnPalabras(grupos[g]!.restAfterRoundSeconds!)}` : ''}
+                  </span>
+                  <Icono nombre="engranaje" tamano={18} />
+                </button>
               ) : null}
               <button type="button" className="be-mesaent__asa" {...orden.asa(n)}>
                 <Icono nombre="ordenar" tamano={18} />
@@ -172,13 +179,24 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const { estado, citados } = borrador;
   const nombre = nombreDe(p.exerciseVersionId);
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
+  const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
+  const juntar = () => {
+    const juntos = juntarConElDeAbajo(sesion!, n);
+    const seFueron = seriesQueSeFueron(sesion!, juntos);
+    const enVueltas = grupoDe(juntos, bloqueDe(juntos.prescriptions.find((x) => x.prescriptionId === p.prescriptionId) ?? {}) ?? '')?.kind !== 'SEQUENTIAL';
+    const deLasSeries = seFueron === 0 ? '' : seFueron === 1 ? ' Se quitó 1 serie que no entraba en las vueltas.' : ` Se quitaron ${seFueron} series que no entraban en las vueltas.`;
+    cambiar((e) => conSuSesion(e, lugar, (s) => juntarConElDeAbajo(s, n)), { que: `${enVueltas ? 'Van en vueltas, con una serie de cada uno por vuelta.' : 'Van juntos, uno después del otro.'}${deLasSeries}` });
+  };
   return (
     <>
       <FotoDelEjercicio token={token} sesionPerdida={sesionPerdida} ficha={ejercicios.ficha(citados[p.exerciseVersionId]?.exerciseId ?? null)} />
       <button type="button" className="be-mesaent__que-es" onClick={() => abrir({ que: 'ejercicio', ejercicio: n })}>
         <strong>{nombre}</strong>
-        <small>{renglonDe(p, estado.notacion)}</small>
+        <small>
+          {renglonDe(p, estado.notacion)}
+          {cambiaAlgo(regla) && !cardioDe(p) ? ` · ${progresionCorta(regla, unidadDe(p))}` : ''}
+        </small>
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
       </button>
       <MenuDeAcciones
@@ -187,6 +205,9 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
         acciones={[
           { clave: 'editar', texto: 'Series, kilos y descanso…', icono: <Icono nombre="series" tamano={18} />, alElegir: () => abrir({ que: 'ejercicio', ejercicio: n }) },
           { clave: 'duplicar', texto: 'Duplicar', icono: <Icono nombre="duplicar" tamano={18} />, noSePuede: cabeOtroEjercicio(sesion!) ? null : 'La sesión ya tiene 40 ejercicios, el máximo.', alElegir: () => cambiar((e) => duplicarEjercicio(e, lugar, n, nuevoId)) },
+          bloqueDe(p) !== null && bloqueDe(p) === bloqueDe(sesion!.prescriptions[n + 1] ?? {})
+            ? { clave: 'sacar', texto: 'Sacarlo del grupo', icono: <Icono nombre="cerrar" tamano={18} />, alElegir: () => cambiar((e) => conSuSesion(e, lugar, (s) => sacarDelGrupo(s, n)), { que: `Sacaste «${nombre}» del grupo.` }) }
+            : { clave: 'juntar', texto: 'Hacerlo junto con el de abajo', icono: <Icono nombre="actualizar" tamano={18} />, noSePuede: noSeJunta(sesion!, n), alElegir: juntar },
           { clave: 'llevar', texto: 'Llevar a otra sesión…', icono: <Icono nombre="derecha" tamano={18} />, noSePuede: hayOtra ? null : 'El plan no tiene otra sesión.', alElegir: () => abrir({ que: 'llevar', ejercicio: n }) },
           { clave: 'subir', texto: E.subir, icono: <Icono nombre="arriba" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, -1) ? null : E.yaEsElPrimero, alElegir: () => void alMover(n, n - 1) },
           { clave: 'bajar', texto: E.bajar, icono: <Icono nombre="abajo" tamano={18} />, noSePuede: sePuedeMoverEl(sesion!, n, 1) ? null : E.yaEsElUltimo, alElegir: () => void alMover(n, n + 1) },

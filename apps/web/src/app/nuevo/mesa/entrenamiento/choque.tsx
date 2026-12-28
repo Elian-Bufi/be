@@ -17,7 +17,7 @@ const CUANTOS_SE_LISTAN = 6;
 const paraComparar = (e: Estado) => e.bloques.map((b) => ({ ...b, sessions: b.sessions ?? [], microcycles: b.microcycles ?? [] }));
 
 export function Choque({ alAbrirElActual }: { alAbrirElActual: () => void }) {
-  const { borrador, nombreDe } = useMesa();
+  const { borrador, nombreDe, persona } = useMesa();
   const { choque, estado, guardando, quedarmeConLoMio, traerLoDelOtroLado, yaNoEsta } = borrador;
   const otro = choque?.delOtroLado ?? null;
   const cambios = useMemo(() => {
@@ -25,7 +25,7 @@ export function Choque({ alAbrirElActual }: { alAbrirElActual: () => void }) {
     const nombre = (id: string) => otro.citados[id]?.nombre ?? nombreDe(id);
     return compararEntrenamiento(paraComparar(otro.estado), paraComparar(estado), { nombreDelEjercicio: nombre, renglon: (p) => renglonDe(p, estado.notacion) });
   }, [otro, estado, nombreDe]);
-  if (yaNoEsta) return <YaNoEsta alAbrirElActual={alAbrirElActual} />;
+  if (yaNoEsta) return <YaNoEsta dePlantilla={persona === null} alAbrirElActual={alAbrirElActual} />;
   if (!choque) return null;
   return (
     <section className="be-mesaent__choque" role="alert">
@@ -44,7 +44,7 @@ export function Choque({ alAbrirElActual }: { alAbrirElActual: () => void }) {
           </ul>
         </div>
       ) : (
-        <p className="be-nota">Las sesiones son las mismas: cambian las fechas, los días o cómo está configurado.</p>
+        <p className="be-nota">{persona ? 'Las sesiones son las mismas: cambian las fechas, los días o cómo está configurado.' : 'Las sesiones son las mismas: cambia el nombre o cómo está configurada.'}</p>
       )}
       <div className="be-mesaent__choque-elegir">
         {otro ? (
@@ -62,14 +62,14 @@ export function Choque({ alAbrirElActual }: { alAbrirElActual: () => void }) {
 }
 
 /** Se reemplazó, se descartó o se activó en otro lado. */
-export function YaNoEsta({ alAbrirElActual }: { alAbrirElActual: () => void }) {
+export function YaNoEsta({ dePlantilla, alAbrirElActual }: { dePlantilla: boolean; alAbrirElActual: () => void }) {
   return (
     <section className="be-mesaent__choque" role="alert">
       <h2>Este borrador ya no está</h2>
-      <p>Se activó, se descartó o se cambió por otro en otra pestaña. Lo que ves acá ya no se puede guardar.</p>
+      <p>{dePlantilla ? 'Se guardó como plantilla o se descartó en otra pestaña.' : 'Se activó, se descartó o se cambió por otro en otra pestaña.'} Lo que ves acá ya no se puede guardar.</p>
       <div className="be-mesaent__choque-elegir">
         <button type="button" className="be-boton" onClick={alAbrirElActual}>
-          Abrir lo que hay ahora
+          {dePlantilla ? 'Ver tus plantillas' : 'Abrir lo que hay ahora'}
         </button>
       </div>
     </section>

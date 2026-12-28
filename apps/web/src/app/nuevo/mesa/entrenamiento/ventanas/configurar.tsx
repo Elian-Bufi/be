@@ -7,7 +7,7 @@
  * - **Cambiar la intensidad dice qué pasa con los ejercicios** que van de otra forma, y se elige si pasan. Entre RIR y RPE no se pierde
  *   nada: es la misma medida.
  */
-import { COPY_ESFUERZO_DE_CADA_SERIE as DE_LA_SERIE, COPY_ESFUERZO_DE_LA_SESION as DE_LA_SESION, finDelPlan, REDONDEO_POR_OMISION, REDONDEOS_DE_LAS_CARGAS, semanasQueSumanLasFases, type RedondeoDeLasCargas } from '@be/domain';
+import { COPY_PREPARACION_DE_PLANTILLA, COPY_ESFUERZO_DE_CADA_SERIE as DE_LA_SERIE, COPY_ESFUERZO_DE_LA_SESION as DE_LA_SESION, finDelPlan, REDONDEO_POR_OMISION, REDONDEOS_DE_LAS_CARGAS, semanasQueSumanLasFases, type RedondeoDeLasCargas } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { CampoDeFecha } from '../../../../../components/campo-de-fecha';
 import { ExplicacionAPedido } from '../../../../../components/explicacion-a-pedido';
@@ -43,10 +43,12 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
   const [intensidad, setIntensidad] = useState(intensidadDeAntes);
   const [pasarlos, setPasarlos] = useState(true);
   const [seIntento, setSeIntento] = useState(false);
+  const deAntes = estado.plantilla;
+  const [datos, setDatos] = useState(deAntes);
 
   const semanasMal = semanas.trim() !== '' && leerSemanas(semanas, TOPE_DEL_PLAN) === null;
   const conOtra = intensidad === intensidadDeAntes ? 0 : cuantosConOtroCriterio(estado, guardadoDeLaIntensidad(intensidad, estado.notacion).intensity);
-  const cambio = JSON.stringify(p) !== JSON.stringify(antes) || intensidad !== intensidadDeAntes || semanas.trim() !== (antes.weeks === null ? '' : String(antes.weeks));
+  const cambio = JSON.stringify(p) !== JSON.stringify(antes) || intensidad !== intensidadDeAntes || semanas.trim() !== (antes.weeks === null ? '' : String(antes.weeks)) || JSON.stringify(datos) !== JSON.stringify(deAntes);
   // En un plan de antes, sin esto escrito, BE lo resuelve con lo que la persona ya registró.
   const porLosRegistros = p.askSetEffort === undefined && guardado.plan?.askSetEffort === true;
   const notacion = intensidad === 'RIR' || intensidad === 'RPE' ? intensidad : null;
@@ -59,16 +61,16 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
     e.preventDefault();
     if (semanasMal) return setSeIntento(true);
     const g = guardadoDeLaIntensidad(intensidad, estado.notacion);
-    if (cambio) cambiar((x) => conLaConfiguracion(x, { planificacion: { ...p, intensity: g.intensity }, notacion: g.notacion, pasarlos: pasarlos && conOtra > 0 }), { que: 'Cambiaste cómo está configurado el plan.' });
+    if (cambio) cambiar((x) => ({ ...conLaConfiguracion(x, { planificacion: { ...p, intensity: g.intensity }, notacion: g.notacion, pasarlos: pasarlos && conOtra > 0 }), ...(datos ? { plantilla: datos } : {}) }), { que: persona ? 'Cambiaste cómo está configurado el plan.' : 'Cambiaste cómo está configurada la plantilla.' });
     alCerrar();
   };
 
   return (
     <Ventana
-      titulo="Configurar el plan"
-      bajada="De acá salen las fechas de cada fase, el almanaque y cómo se pide el esfuerzo."
+      titulo={persona ? 'Configurar el plan' : 'Configurar la plantilla'}
+      bajada={persona ? 'De acá salen las fechas de cada fase, el almanaque y cómo se pide el esfuerzo.' : COPY_PREPARACION_DE_PLANTILLA.sinDias}
       ancho="grande"
-      sinGuardar={cambio ? 'cómo está configurado el plan' : null}
+      sinGuardar={!cambio ? null : persona ? 'cómo está configurado el plan' : 'cómo está configurada la plantilla'}
       alCerrar={alCerrar}
       pie={
         <>
@@ -81,6 +83,14 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
     >
       <form id={id} className="be-mesaent-configurar" onSubmit={aplicar} noValidate>
         <div className="be-formulario">
+          {datos?.nueva ? (
+            <>
+              <Campo etiqueta={COPY_PREPARACION_DE_PLANTILLA.nombre} valor={datos.nombre} maximo={120} alCambiar={(nombre) => setDatos({ ...datos, nombre })} ayuda={COPY_PREPARACION_DE_PLANTILLA.nombreAyuda} />
+              <Campo etiqueta={COPY_PREPARACION_DE_PLANTILLA.descripcion} opcional valor={datos.descripcion} maximo={1000} renglones={3} alCambiar={(descripcion) => setDatos({ ...datos, descripcion })} />
+            </>
+          ) : datos ? (
+            <p className="be-nota">El nombre y la descripción se cambian en la plantilla, sin crear una versión.</p>
+          ) : null}
           <div className="be-mesaent-fechas">
             {persona ? <CampoDeFecha id={`${id}-inicio`} etiqueta="Empieza" value={p.startDate ?? ''} onChange={(f) => setP((x) => conInicio(x, f))} vaciable /> : null}
             <Semanas etiqueta="Semanas" valor={semanas} alCambiar={ponerSemanas} maximo={TOPE_DEL_PLAN} error={semanasMal && seIntento ? `Van de 1 a ${TOPE_DEL_PLAN} semanas, en números enteros.` : null} />
@@ -102,20 +112,24 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
           <p className="be-nota" role="status">
             {persona && !p.startDate ? 'Elegí cuándo empieza: con eso, cada fase y cada sesión tienen sus fechas.' : (comoSuman(semanasQueSumanLasFases(p, estado.bloques), p.weeks) ?? '')}
           </p>
-          <Campo etiqueta="Para qué es este plan" opcional valor={p.goal ?? ''} maximo={1000} renglones={3} alCambiar={(v) => setP((x) => conObjetivo(x, v))} ayuda="En tus palabras. Por ahora la app no se lo muestra." />
-          <Campo
-            etiqueta={
-              <>
-                <Icono nombre="candado" tamano={15} /> Anotación tuya
-              </>
-            }
-            opcional
-            valor={p.privateNotes?.plan ?? ''}
-            maximo={4000}
-            renglones={3}
-            alCambiar={(v) => setP((x) => conAnotacionesDelPlan(x, v))}
-            ayuda="No la ve: ni en la app ni en lo que descarga."
-          />
+          {persona ? (
+            <>
+              <Campo etiqueta="Para qué es este plan" opcional valor={p.goal ?? ''} maximo={1000} renglones={3} alCambiar={(v) => setP((x) => conObjetivo(x, v))} ayuda="En tus palabras. Por ahora la app no se lo muestra." />
+              <Campo
+                etiqueta={
+                  <>
+                    <Icono nombre="candado" tamano={15} /> Anotación tuya
+                  </>
+                }
+                opcional
+                valor={p.privateNotes?.plan ?? ''}
+                maximo={4000}
+                renglones={3}
+                alCambiar={(v) => setP((x) => conAnotacionesDelPlan(x, v))}
+                ayuda="No la ve: ni en la app ni en lo que descarga."
+              />
+            </>
+          ) : null}
         </div>
         <div className="be-formulario">
           <fieldset className="be-mesaent-formas">
@@ -125,7 +139,8 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
               <p className="nota">El 1RM es lo máximo que levanta una sola vez. Con un porcentaje, BE calcula los kilos y los redondea.</p>
             </ExplicacionAPedido>
             <div>
-              {INTENSIDADES.map((i) => (
+              {/* Cómo se escribe el esfuerzo es de cada plan: una plantilla no lo guarda. */}
+              {INTENSIDADES.filter((i) => persona || i !== 'RPE').map((i) => (
                 <label key={i} className="be-mesaent-forma">
                   <input type="radio" name={`${id}-forma`} checked={i === intensidad} onChange={() => setIntensidad(i)} />
                   <span>
