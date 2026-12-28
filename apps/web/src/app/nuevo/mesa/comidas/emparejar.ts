@@ -2,8 +2,8 @@
  * Emparejar las opciones de cada comida, sin React (`test/nuevo-mesa-comidas-emparejar.test.mjs`): se achica o se agranda cada plato, de
  * a cuartos, para que dé parecido elija lo que elija. Se ve antes de aplicarlo, y es un solo paso para deshacer.
  * - **Todo el plato en la misma proporción:** no cambia qué lleva ni cuánto pesa una cosa contra la otra.
- * - **Lo que queda se puede servir:** los gramos van de a cinco, las medidas caseras de a cuartos y las unidades de a medias. Lo que da
- *   se cuenta con esas cantidades, y no con las justas; y cuánto cambió se dice por lo que quedó, no por lo que se buscaba.
+ * - **Lo que queda se puede servir:** los gramos van de a cinco, las medidas caseras de a cuartos y las unidades de a medias, también
+ *   cuando la medida casera es la unidad: un huevo. Lo que da se cuenta con esas cantidades, y no con las justas; y cuánto cambió se dice por lo que quedó, no por lo que se buscaba.
  * - **Lo que no tiene todas sus cuentas queda como está,** y no entra en el promedio.
  */
 import { cantidadDeLaMedida } from '@be/domain';
@@ -26,7 +26,7 @@ export function enEsaParte(item: Item, parte: number): Item {
   const { quantity: q, householdMeasure: m } = item;
   if (!q || parte === 1) return item;
   if (m) {
-    const casera = { ...m, count: sinRuido(haciaAlla(m.count, enPasosDe(m.count * parte, 0.25), parte)) };
+    const casera = { ...m, count: sinRuido(haciaAlla(m.count, enPasosDe(m.count * parte, m.kind === 'UNIT' ? 0.5 : 0.25), parte)) };
     return { ...item, quantity: { ...q, value: cantidadDeLaMedida(casera) }, householdMeasure: casera };
   }
   const value = q.value * parte;

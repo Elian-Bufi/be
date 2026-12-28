@@ -2,10 +2,10 @@
 
 /**
  * Lo que hace falta para sentarse a armar el plan de entrenamiento de alguien: sus versiones (API-TRN-08) y el objetivo para el que
- * nace una (API-TRN-06), y lo que registró en los últimos tres meses (API-TRN-21). Y, recién al elegir los días, los que contestó que
+ * nace una (API-TRN-06), lo que registró en los últimos tres meses (API-TRN-21) y lo que escribió al terminar (API-TRN-25-LISTA). Y, recién al elegir los días, los que contestó que
  * puede (API-CTX-01). Son lecturas de una persona: se hacen al abrir y lo de la vez anterior no se muestra.
  */
-import { DIAS_DE_LA_SEMANA, todasLasPaginas, type DiaDeLaSemana, type EjecucionDeEntrenamiento, type RespuestasDelContextoResponse } from '@be/domain';
+import { DIAS_DE_LA_SEMANA, notasPorSesion, todasLasPaginas, type DiaDeLaSemana, type EjecucionDeEntrenamiento, type NotaDeLaSesion, type RespuestasDelContextoResponse } from '@be/domain';
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
@@ -26,9 +26,11 @@ export interface ParaLaMesa {
 const mesas = estanteDeLaApi<ParaLaMesa>(1);
 const dias = estanteDeLaApi<readonly DiaDeLaSemana[]>(1);
 const sesiones = estanteDeLaApi<readonly EjecucionDeEntrenamiento[]>(1);
+const escrito = estanteDeLaApi<ReadonlyMap<string, readonly NotaDeLaSesion[]>>(1);
 alSalirDeLaSesion(() => {
   mesas.olvidar();
   sesiones.olvidar();
+  escrito.olvidar();
   dias.olvidar();
 });
 
@@ -58,6 +60,16 @@ export function useLoQueRegistro(token: string, personaId: string | null, hoy: s
     return r.ok ? ({ tipo: 'lista', valor: r.datos.data.registeredExecutions } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
   }, [token, personaId, hoy, sesionPerdida]);
   return useDelEstante<readonly EjecucionDeEntrenamiento[], PorQueNo>(sesiones, personaId, leer, 'de-cero');
+}
+
+/** Lo que escribió de cada una de esas sesiones. Se pide si registró alguna. */
+export function useLoQueEscribio(token: string, personaId: string | null, hoy: string, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await api.notasDeLasSesiones(token, personaId ?? '', { periodStart: restarDias(hoy, DIAS_QUE_SE_LEEN - 1), periodEnd: hoy });
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: notasPorSesion(r.datos.data.notes) } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, personaId, hoy, sesionPerdida]);
+  return useDelEstante<ReadonlyMap<string, readonly NotaDeLaSesion[]>, PorQueNo>(escrito, personaId, leer, 'de-cero');
 }
 
 /** Los códigos de «¿Qué días te quedan mejor?» de los formularios de BE. */
