@@ -6956,6 +6956,12 @@ div.be-abierto__origen {
   height: 2.5rem;
 }
 
+.be-una-receta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .be-una-receta__que-es {
   margin: 0;
   font-size: 0.9375rem;

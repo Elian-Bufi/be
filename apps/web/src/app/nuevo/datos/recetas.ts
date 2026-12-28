@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Las recetas: el Recetario de BE entero y las tuyas, una tuya con la historia de sus versiones, y copiar una del Recetario. Todo
- * sale de operaciones que ya existían (API-RCT-01 y 02, API-REC-01 a 03); las favoritas las lleva `favoritas.ts`.
+ * Las recetas: el Recetario de BE entero y las tuyas, una tuya con la historia de sus versiones, copiar una del Recetario, escribir
+ * una, su foto y proponerla. Todo sale de operaciones que ya existían (API-RCT-01 a 03, API-REC-01 a 07); las favoritas las lleva `favoritas.ts`.
  * - **Se leen enteras,** de a páginas: el mapa las muestra todas, y se busca y se elige en el navegador. Son pocas (150 de BE): no
  *   hace falta preguntarle a la API por cada filtro.
  * - **Se vuelven a leer cada vez que se entra.** Lo de la vez anterior se ve en el acto y lo nuevo lo reemplaza: las fotos vienen
@@ -12,11 +12,13 @@
  * - **Copiar no se repite.** Si se corta la conexión, se vuelve a mandar lo mismo con la misma clave: BE no hace dos copias y
  *   contesta cuál es. Si tampoco llega, se dice que no se sabe, y al cerrar se vuelven a leer las tuyas.
  */
-import { COPY_RECETAS, todasLasPaginas, type CrearRecetaRequest, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type RecetaDeLaLista } from '@be/domain';
-import { useCallback } from 'react';
+import { COPY_RECETARIO, COPY_RECETAS, enumerarNombres, todasLasPaginas, type CrearRecetaRequest, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type ProcedenciaDeMedio, type Receta, type RecetaDeLaLista } from '@be/domain';
+import { useCallback, useRef } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
+import { subirImagen, type ImagenElegida } from '../../../lib/medios';
+import { anotarLaImagenSinCargar, cargarLaImagen, textoDeLaFalla, type ClavesDeLaImagen, type ImagenPendiente } from '../../pro/recipes/cargar-la-imagen';
 import type { Terminada } from './estante';
 import { conLaDuda, esDeLaApi, insistir, SIN_SABER_SI_QUEDO, useGuardar } from './guardar';
 import type { NoSePudo } from './habituales';
@@ -82,6 +84,13 @@ async function volverALeerLasTuyas(token: string): Promise<void> {
   if (r.ok) dejar(TODAS, { recetas: r.datos.data, completas: r.datos.completa });
 }
 
+/** La deja a la vista entre las tuyas, sin esperar otra lectura. Si todavía no se habían leído, se leen. */
+function dejarEntreLasTuyas(token: string, dejar: ReturnType<typeof tuyas.paraDejar>, receta: RecetaDeLaLista): void {
+  const hay = tuyas.ver(TODAS);
+  if (hay?.tipo === 'lista') dejar(TODAS, { ...hay.valor, recetas: [receta, ...hay.valor.recetas.filter((x) => x.recipeId !== receta.recipeId)] });
+  else void volverALeerLasTuyas(token);
+}
+
 export function useCopiarDelRecetario(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
   const intento = useClaveDeIntento();
@@ -97,9 +106,7 @@ export function useCopiarDelRecetario(token: string, sesionPerdida: SesionPerdid
         if (!r.ok) return { noSePudo: esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) };
         // Recién hecha no está en ningún plan.
         const copia: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
-        const hay = tuyas.ver(TODAS);
-        if (hay?.tipo === 'lista') dejar(TODAS, { ...hay.valor, recetas: [copia, ...hay.valor.recetas.filter((x) => x.recipeId !== copia.recipeId)] });
-        else void volverALeerLasTuyas(token);
+        dejarEntreLasTuyas(token, dejar, copia);
         return { copia };
       }),
     [token, sesionPerdida, guardar, intento],
@@ -139,9 +146,7 @@ export function useGuardarComoReceta(token: string, sesionPerdida: SesionPerdida
           return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : lugares.length > 0 ? nombrar(lugares) : mensajeDeFallo(r));
         }
         const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
-        const hay = tuyas.ver(TODAS);
-        if (hay?.tipo === 'lista') dejar(TODAS, { ...hay.valor, recetas: [receta, ...hay.valor.recetas.filter((x) => x.recipeId !== receta.recipeId)] });
-        else void volverALeerLasTuyas(token);
+        dejarEntreLasTuyas(token, dejar, receta);
         return { receta };
       }),
     [token, sesionPerdida, guardar, intento],
@@ -149,4 +154,181 @@ export function useGuardarComoReceta(token: string, sesionPerdida: SesionPerdida
   /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
   const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
   return { guardando, crear, alIrse };
+}
+
+// ─── Escribir una: nueva o una tuya ───────────────────────────────────────────────────────────
+
+/** Los que BE no aceptó, por su nombre: ya no están en el catálogo, o cambiaron. */
+const loQueNoSeAcepto = (r: Resultado<unknown>, ingredientes: readonly string[]): string | null => {
+  const nombres = losQueNoVan(r).flatMap((i) => (ingredientes[i] ? [`«${ingredientes[i]}»`] : []));
+  if (nombres.length > 0) return `BE no aceptó ${enumerarNombres(nombres)}. Quitalo y volvé a elegirlo en el buscador.`;
+  return esDeLaApi(r, 'CATALOG_REFERENCE_INVALID') ? COPY_RECETAS.ingredienteNoDisponible : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_RECETAS.soloNutricion : null;
+};
+
+/**
+ * Guardar una receta. Una nueva se crea una sola vez, aunque se corte la conexión. Una tuya se guarda como versión nueva: los planes
+ * activados siguen con la que tenían. Si mientras tanto cambió en otro lado, no se la pisa: se dice, y `ahora` es la que hay.
+ */
+export function useEscribirReceta(token: string, sesionPerdida: SesionPerdida) {
+  const { guardando, guardar } = useGuardar();
+  const intento = useClaveDeIntento();
+  const crear = useCallback(
+    (cuerpo: CrearRecetaRequest, ingredientes: readonly string[]) =>
+      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
+        const clave = intento.actual(JSON.stringify(cuerpo));
+        const dejar = tuyas.paraDejar();
+        const r = await insistir(() => api.crearReceta(token, cuerpo, clave));
+        intento.registrar(r);
+        if (sesionPerdida(r)) return null;
+        if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : (loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)));
+        const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
+        dejarEntreLasTuyas(token, dejar, receta);
+        return { receta };
+      }),
+    [token, sesionPerdida, guardar, intento],
+  );
+  const corregir = useCallback(
+    (receta: RecetaDeLaLista, cuerpo: CrearRecetaRequest, ingredientes: readonly string[], yaEstaAsi: (r: Receta) => boolean) =>
+      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | (NoSePudo & { readonly ahora: RecetaDeLaLista }) | null> => {
+        const pedido = { ...cuerpo, expectedVersion: receta.version };
+        const clave = intento.actual(JSON.stringify(pedido));
+        const dejar = tuyas.paraDejar();
+        const r = await insistir(() => api.editarReceta(token, receta.recipeId, pedido, clave));
+        intento.registrar(r);
+        if (sesionPerdida(r)) return null;
+        if (r.ok) {
+          const nueva: RecetaDeLaLista = { ...receta, ...r.datos.data };
+          dejarEntreLasTuyas(token, dejar, nueva);
+          // En cuántos planes está la versión nueva lo dice la lista.
+          void volverALeerLasTuyas(token);
+          return { receta: nueva };
+        }
+        if (!esIncierto(r) && !esDeLaApi(r, 'VERSION_CONFLICT')) return { ...conLaDuda(r, loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)), ahora: receta };
+        // No se sabe si quedó, o cambió en otro lado: se mira cómo está.
+        const hay = await api.consultarReceta(token, receta.recipeId);
+        if (sesionPerdida(hay)) return null;
+        if (!hay.ok) return { ...conLaDuda(r, mensajeDeFallo(r)), ahora: receta };
+        const { versions: _versiones, ...como } = hay.datos.data;
+        const ahora: RecetaDeLaLista = { ...receta, ...como };
+        dejarEntreLasTuyas(token, tuyas.paraDejar(), ahora);
+        if (ahora.version !== receta.version && yaEstaAsi(ahora)) {
+          intento.descartar();
+          return { receta: ahora };
+        }
+        if (ahora.version === receta.version) return { noSePudo: 'No quedó guardada: se cortó la conexión. Lo que escribiste sigue acá: probá de nuevo.', ahora };
+        return {
+          noSePudo:
+            ahora.versionNumber === receta.versionNumber
+              ? 'Mientras tanto cambió la foto de esta receta. Guardá de nuevo: la foto queda como está ahora.'
+              : `Mientras tanto se guardó la versión ${ahora.versionNumber} en otro lado. Lo que escribiste sigue acá: si guardás de nuevo, queda como la versión ${ahora.versionNumber + 1}.`,
+          ahora,
+        };
+      }),
+    [token, sesionPerdida, guardar, intento],
+  );
+  /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
+  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  return { guardando, crear, corregir, alIrse };
+}
+
+// ─── Su foto ──────────────────────────────────────────────────────────────────────────────────
+
+/** La foto elegida, con lo que se declara de ella. */
+export interface FotoElegida {
+  readonly elegida: ImagenElegida;
+  readonly procedencia: ProcedenciaDeMedio;
+  readonly autoria: string;
+}
+/** Un archivo con lo que se declaró de él: si cambia algo, es otra subida. */
+const queEs = ({ elegida: { archivo }, procedencia, autoria }: FotoElegida): string => `${archivo.name}|${archivo.size}|${archivo.lastModified}|${procedencia}|${autoria.trim()}`;
+
+/**
+ * Poner, cambiar o retirar la foto de una tuya: es de la receta y no de una versión. Si se subió y no se pudo asociar, el reintento no
+ * la sube otra vez (`cargar-la-imagen.ts`). Si la sesión venció en el medio, queda anotada y se ofrece al volver.
+ */
+export function useSuFoto(token: string, sesionPerdida: SesionPerdida, pendiente: ImagenPendiente | null = null) {
+  const { guardando, guardar } = useGuardar();
+  const deSubir = useClaveDeIntento();
+  const deAsociar = useClaveDeIntento();
+  const deRetirar = useClaveDeIntento();
+  /** Si la foto venía de un intento anterior, sigue con sus claves. */
+  const claves: ClavesDeLaImagen = pendiente?.claves ?? { subida: deSubir, asociacion: deAsociar };
+  /** La que ya está en BE sin asociar, y con qué se declaró. */
+  const subida = useRef<{ readonly de: string; readonly mediaId: string } | null>(pendiente?.subido ? { de: queEs(pendiente), mediaId: pendiente.subido } : null);
+
+  const poner = (receta: RecetaDeLaLista, foto: FotoElegida, trasGuardar = false) =>
+    guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | (NoSePudo & { readonly pendiente: ImagenPendiente }) | null> => {
+      const de = queEs(foto);
+      const dejar = tuyas.paraDejar();
+      const r = await cargarLaImagen(
+        {
+          subir: (clave) => insistir(() => subirImagen(token, foto.elegida, { finalidad: 'RECIPE_REFERENCE', procedencia: foto.procedencia, autoria: foto.autoria.trim() || null }, clave)),
+          asociar: (mediaId, expectedVersion, clave) => insistir(() => api.asociarImagenDeReceta(token, receta.recipeId, { mediaId, expectedVersion }, clave)),
+        },
+        { version: receta.version, subido: subida.current?.de === de ? subida.current.mediaId : null, claves, queSeSube: de, sesionPerdida },
+      );
+      if (r.tipo === 'asociada') {
+        const nueva: RecetaDeLaLista = { ...receta, ...r.receta };
+        dejarEntreLasTuyas(token, dejar, nueva);
+        return { receta: nueva };
+      }
+      subida.current = r.subido ? { de, mediaId: r.subido } : null;
+      const queda: ImagenPendiente = { recetaId: receta.recipeId, elegida: foto.elegida, procedencia: foto.procedencia, autoria: foto.autoria, subido: r.subido, motivo: r.tipo === 'fallo' ? r.motivo : 'NO_CARGADA', claves };
+      if (r.tipo === 'sesion-perdida') {
+        anotarLaImagenSinCargar(receta.name, queda);
+        return null;
+      }
+      // Con lo que hay ahora en BE, el próximo intento sale sobre la versión que corresponde.
+      if (r.motivo !== 'INVALIDA') await volverALeerLasTuyas(token);
+      return { noSePudo: textoDeLaFalla(r.motivo, trasGuardar), pendiente: queda };
+    });
+
+  const retirar = (receta: RecetaDeLaLista) =>
+    guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
+      const clave = deRetirar.actual(`${receta.recipeId}|${receta.version}`);
+      const dejar = tuyas.paraDejar();
+      const r = await insistir(() => api.retirarImagenDeReceta(token, receta.recipeId, receta.version, clave));
+      deRetirar.registrar(r);
+      if (sesionPerdida(r)) return null;
+      if (!r.ok) {
+        await volverALeerLasTuyas(token);
+        return conLaDuda(r, mensajeDeFallo(r));
+      }
+      const nueva: RecetaDeLaLista = { ...receta, ...r.datos.data };
+      dejarEntreLasTuyas(token, dejar, nueva);
+      return { receta: nueva };
+    });
+  return { guardando, poner, retirar };
+}
+
+// ─── Proponerla al Recetario de BE ────────────────────────────────────────────────────────────
+
+export function useProponerla(token: string, sesionPerdida: SesionPerdida) {
+  const { guardando, guardar } = useGuardar();
+  const intento = useClaveDeIntento();
+  /** `acepto`: la versión del texto de la cesión que se leyó y se aceptó. Solo si la receta tiene foto. */
+  const proponer = useCallback(
+    (receta: RecetaDeLaLista, acepto: string | null) =>
+      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
+        const cuerpo = { expectedVersion: receta.version, photoAssignment: acepto === null ? null : { textVersion: acepto, accepted: true as const } };
+        const clave = intento.actual(JSON.stringify(cuerpo));
+        const dejar = tuyas.paraDejar();
+        const r = await insistir(() => api.proponerAlRecetario(token, receta.recipeId, cuerpo, clave));
+        intento.registrar(r);
+        if (sesionPerdida(r)) return null;
+        if (!r.ok) {
+          if (esDeLaApi(r, 'VERSION_CONFLICT')) await volverALeerLasTuyas(token);
+          const conUnoPropio = r.tipo === 'API' && r.issues.some((i) => i.code === 'OWN_FOOD_NOT_PROPOSABLE');
+          return conLaDuda(r, conUnoPropio ? COPY_RECETARIO.conAlimentoPropio : mensajeDeFallo(r));
+        }
+        const { proposalId, status, versionNumber, proposedAt, decidedAt, reason } = r.datos.data;
+        const nueva: RecetaDeLaLista = { ...receta, proposal: { proposalId, status, versionNumber, proposedAt, decidedAt, reason } };
+        dejarEntreLasTuyas(token, dejar, nueva);
+        return { receta: nueva };
+      }),
+    [token, sesionPerdida, guardar, intento],
+  );
+  /** Al cerrar sin saber si quedó: se vuelve a leer y ahí se ve. */
+  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  return { guardando, proponer, alIrse };
 }
