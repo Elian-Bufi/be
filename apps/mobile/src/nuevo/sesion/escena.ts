@@ -212,8 +212,10 @@ const enumerar = (n: readonly (number | string)[]): string => (n.length < 2 ? n.
  * registrado alcanza con «Sin registrar»: contar un cero y nombrar todas las series no suma nada. La ausencia no se llama
  * «no realizada» (DL-106).
  */
-export function cuentaDelCierre(r: { readonly registradas: number; readonly planificadas: number; readonly sinRegistrar: readonly number[]; readonly escritas: readonly number[]; readonly numeros?: ReadonlyMap<number, number | null> | undefined }): string {
+export function cuentaDelCierre(r: { readonly registradas: number; readonly planificadas: number; readonly calentamientos?: number | undefined; readonly sinRegistrar: readonly number[]; readonly escritas: readonly number[]; readonly numeros?: ReadonlyMap<number, number | null> | undefined }): string {
   const escritas = r.escritas.length === 0 ? '' : ` · ${r.escritas.length} ${r.escritas.length === 1 ? 'escrita' : 'escritas'} sin marcar`;
+  // Solo con el calentamiento hecho, «Sin registrar» a secas negaría lo que la persona marcó.
+  if (r.registradas === 0 && r.calentamientos) return `Registraste solo ${r.calentamientos === 1 ? 'una serie' : `${r.calentamientos} series`} de calentamiento${escritas}`;
   if (r.registradas === 0) return `Sin registrar${escritas}`;
   const cuenta = `${r.registradas} de ${r.planificadas} ${r.planificadas === 1 ? 'serie registrada' : 'series registradas'}`;
   if (r.sinRegistrar.length === 0) return `${cuenta}${escritas}`;

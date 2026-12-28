@@ -112,6 +112,7 @@ test('el cierre dice cuánto se registró de cada ejercicio, sin contar ceros', 
   expect(cuentaDelCierre(r)).toBe('2 de 4 series registradas. Sin registrar: series 3 y 4');
   expect(cuentaDelCierre({ ...r, registradas: 3, sinRegistrar: [6] })).toBe('3 de 4 series registradas. Sin registrar: serie 4');
   expect(cuentaDelCierre({ registradas: 1, planificadas: 1, sinRegistrar: [], escritas: [] })).toBe('1 de 1 serie registrada');
+  expect(cuentaDelCierre({ registradas: 0, planificadas: 3, calentamientos: 1, sinRegistrar: [2, 3, 4], escritas: [] })).toBe('Registraste solo una serie de calentamiento');
   expect(cuentaDelCierre({ registradas: 0, planificadas: 3, sinRegistrar: [1, 2, 3], escritas: [2] })).toBe('Sin registrar · 1 escrita sin marcar');
 });
 
