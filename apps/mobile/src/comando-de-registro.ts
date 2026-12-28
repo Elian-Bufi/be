@@ -10,7 +10,7 @@
  * - **Reintento.** Si la respuesta fue incierta (sin red, o una que no se reconoce), el próximo pedido equivalente reusa
  *   la misma clave **y el mismo cuerpo**, con su `occurredAt`: la API compara la huella del pedido y devuelve lo que
  *   guardó, sin registrar dos veces. Vale también si el reintento llega desde la otra pantalla (del carrusel al detalle):
- *   el comando vive fuera de React.
+ *   el comando vive fuera de React. Y si a ese reintento el servicio le contesta que no pudo, la duda sigue.
  * - **Otro pedido.** Si lo que se manda es distinto (otra opción, otras cantidades), es otro intento, con clave nueva. Si
  *   la comida ya quedó registrada, la API lo dice (409) y la pantalla también.
  * - **Una respuesta definitiva**, buena o mala, cierra el intento: el próximo es otro.
@@ -20,6 +20,8 @@ import type { Resultado } from '@be/domain';
 export interface DependenciasDelComando<C> {
   readonly nuevaClave: () => string;
   readonly esIncierto: (r: Resultado<unknown>) => boolean;
+  /** Una respuesta que no dice nada de lo que se mandó (el servicio caído, demasiados pedidos): después de un corte, la duda sigue. */
+  readonly noAclara?: (r: Resultado<unknown>) => boolean;
   /** Lo que identifica el pedido sin lo que cambia en cada toque (la hora): dos pedidos con la misma huella son el mismo intento. */
   readonly huella: (cuerpo: C) => string;
 }
@@ -59,7 +61,7 @@ export function crearComandoDeRegistro<C, R>(dependencias: DependenciasDelComand
       const quedaPendiente = () => intentos.set(intento, { clave, huella, cuerpo: enviado, enVuelo: null });
       const enVuelo = llamar(enviado, clave).then(
         (r) => {
-          if (dependencias.esIncierto(r)) quedaPendiente();
+          if (dependencias.esIncierto(r) || (mismo && dependencias.noAclara?.(r))) quedaPendiente();
           else intentos.delete(intento);
           return r;
         },

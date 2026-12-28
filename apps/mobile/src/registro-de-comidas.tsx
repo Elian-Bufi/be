@@ -14,11 +14,11 @@ import { api, nuevaClaveDeIdempotencia } from './api';
 import { crearComandoDeRegistro, huellaDelPedido } from './comando-de-registro';
 import { DialogoDeConfirmacion, useAccionConfirmada } from './dialogo';
 import { tocarTrasLaRespuesta } from './haptica';
-import { esIncierto } from './intento';
+import { esIncierto, noAclara } from './clave-de-intento';
 import { relojDelServidor } from './reloj-del-servidor';
 import { Parrafo } from './ui';
 
-const dependencias = { nuevaClave: nuevaClaveDeIdempotencia, esIncierto, huella: huellaDelPedido };
+const dependencias = { nuevaClave: nuevaClaveDeIdempotencia, esIncierto, noAclara, huella: huellaDelPedido };
 
 /** Registrar (API-ING-02): una opción o una comida diferente. */
 export const comandoDeRegistro = crearComandoDeRegistro<RegistrarComidaRequest, { data: RegistroDeComida }>(dependencias);

@@ -63,6 +63,9 @@ export function loQueSeAnota(x: LoAnotado): AnotarActividadRequest | null {
   return { date: x.fecha, kind: x.clase, name: x.clase === 'OTHER' ? x.nombre.trim() : null, minutes, effort: x.esfuerzo, note: x.nota.trim() || null };
 }
 
+/** La misma, anotada de nuevo en otra ventana. Con otro tiempo puede ser otra: dos caminatas en un día son dos. */
+export const esLaMismaActividad = (a: AnotarActividadRequest, b: AnotarActividadRequest): boolean => a.date === b.date && a.kind === b.kind && a.name === b.name && a.minutes === b.minutes;
+
 export const hayCambiosEnLaActividad = (antes: LoAnotado, ahora: LoAnotado): boolean => JSON.stringify(antes) !== JSON.stringify(ahora);
 
 /** Los minutos se mueven de a cinco y caen en múltiplos de cinco: de 47, más es 50 y menos es 45. */
