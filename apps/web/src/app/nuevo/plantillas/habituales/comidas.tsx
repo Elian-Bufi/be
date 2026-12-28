@@ -26,10 +26,10 @@ export function ComidasHabituales({ guardado, alimentos, avisar }: { guardado: L
       cuales={{
         clave: 'comidas',
         titulo: 'Comidas',
-        bajada: 'Se guardan y se suman enteras desde el editor de un plan de comidas.',
+        bajada: 'Se guardan y se suman enteras mientras armás un plan de comidas.',
         que: 'tus comidas habituales',
         falla: alimentos.estado === 'falla' ? <Falla texto={textoDelPorQue(alimentos.motivo ?? 'OTRO', 'lo que trae cada alimento')} reintentar={alimentos.releer} /> : null,
-        siNoHay: 'Todavía no guardaste ninguna. Se guardan desde una comida del editor de un plan, con «Guardar como habitual».',
+        siNoHay: 'Todavía no guardaste ninguna. Se guardan mientras armás un plan, desde los tres puntos de una comida, con «Guardarla como habitual».',
         tieneVuelta: comidaEntera,
         renglon: (h) => <Renglon habitual={h} alimentos={alimentos} />,
         abierta: (h) => ({

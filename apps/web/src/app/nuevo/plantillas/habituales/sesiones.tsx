@@ -35,10 +35,10 @@ export function SesionesHabituales({ guardado, avisar, ...cuenta }: DeLaSesion &
       cuales={{
         clave: 'sesiones',
         titulo: 'Sesiones',
-        bajada: 'Se guardan y se suman enteras desde el editor de un plan.',
+        bajada: 'Se guardan y se suman enteras mientras armás un plan de entrenamiento.',
         que: 'tus sesiones habituales',
         falla: cuenta.fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(cuenta.fichas.motivo ?? 'OTRO', 'las fotos y los músculos de los ejercicios')} reintentar={cuenta.fichas.releer} /> : null,
-        siNoHay: 'Todavía no guardaste ninguna. Se guardan desde una sesión del editor de un plan, con «Guardar como habitual».',
+        siNoHay: 'Todavía no guardaste ninguna. Se guardan mientras armás un plan, desde los tres puntos de una sesión, con «Guardarla como habitual».',
         tieneVuelta: sesionEntera,
         renglon: (h) => <Renglon {...cuenta} habitual={h} />,
         abierta: (h) => ({

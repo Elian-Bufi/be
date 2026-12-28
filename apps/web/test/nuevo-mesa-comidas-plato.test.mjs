@@ -30,14 +30,46 @@ const guardado = { itemId: id(9), catalogItemId: ARROZ, quantity: { value: 240, 
 
 test('lo que no se toca vuelve igual, con su medida casera, su nota y su identificador', () => {
   const [f] = P.filasDe([guardado], enGramos);
-  assert.equal(f.cuanto, '240');
+  // Se lee como se escribió: «1 taza», no «240 g».
+  assert.equal(f.cuanto, '1');
+  assert.equal(P.enQueVa(f), 'CUP');
   assert.deepEqual(P.itemDe(f), guardado);
+});
+
+test('en una medida casera viajan los gramos y cuántas son, con el peso que se guardó', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  const { quantity, householdMeasure } = P.itemDe({ ...f, cuanto: '1,5' });
+  assert.deepEqual(quantity, { value: 360, unit: 'g' });
+  assert.deepEqual(householdMeasure, { kind: 'CUP', count: 1.5, amountPerUnit: 240 });
+  // Si hoy la taza pesa otra cosa en el catálogo, la que se eligió sigue como estaba.
+  assert.deepEqual(P.medidasDe(guardado, [{ kind: 'CUP', amount: 200 }, { kind: 'TABLESPOON', amount: 15 }]), [{ kind: 'CUP', amount: 240 }, { kind: 'TABLESPOON', amount: 15 }]);
+  assert.deepEqual(P.medidasDe({ ...guardado, householdMeasure: undefined }, []), []);
+});
+
+test('pasar de tazas a gramos no cambia cuánto es; a tazas se redondea a un cuarto y se ve', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  const enG = P.enOtraMedida(f, null, 'g');
+  assert.equal(enG.cuanto, '240');
+  assert.deepEqual(P.itemDe(enG).quantity, { value: 240, unit: 'g' });
+  assert.equal('householdMeasure' in P.itemDe(enG), false, 'eligió gramos: la medida no viaja');
+  const deVuelta = P.enOtraMedida({ ...enG, cuanto: '100' }, { kind: 'CUP', amount: 240 }, 'g');
+  assert.equal(deVuelta.cuanto, '0,42', 'a media taza serían 120: ya es otra cantidad');
+  assert.equal(P.enOtraMedida({ ...enG, cuanto: '118' }, { kind: 'CUP', amount: 240 }, 'g').cuanto, '0,5', 'a un cuarto, si casi no se corre');
+  // Vuelve a lo que estaba: es el mismo, no un cambio.
+  assert.deepEqual(P.itemDe(P.enOtraMedida(enG, { kind: 'CUP', amount: 240 }, 'g')), guardado);
+});
+
+test('cuántas medidas: hasta cien, y nunca una cantidad que da cero', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  assert.equal(P.queTiene({ ...f, cuanto: '2' }), null);
+  assert.match(P.queTiene({ ...f, cuanto: '101' }), /Hasta 100/);
+  assert.equal(typeof P.queTiene({ ...f, cuanto: '0' }), 'string');
 });
 
 test('con otra cantidad, la medida casera de antes no viaja; lo demás sí', () => {
   const [f] = P.filasDe([guardado], enGramos);
   const { householdMeasure: _medida, ...resto } = guardado;
-  assert.deepEqual(P.itemDe({ ...f, cuanto: '180,5' }), { ...resto, quantity: { value: 180.5, unit: 'g' } });
+  assert.deepEqual(P.itemDe({ ...P.enOtraMedida(f, null, 'g'), cuanto: '180,5' }), { ...resto, quantity: { value: 180.5, unit: 'g' } });
   assert.equal(P.itemDe({ ...f, cuanto: '' }).quantity, null);
 });
 
@@ -119,4 +151,27 @@ test('lo que impide activar se dice con su lugar, para ir a corregirlo', () => {
   assert.match(cruda.donde, /Guiso, Arroz$/);
   assert.deepEqual(cruda.opcion, { i: 0, j: 0, k: 1 });
   assert.equal(B.decirElProblema({ code: 'DAY_TYPE_REQUIRED', path: 'dayTypes' }, [], {}).opcion, null);
+});
+
+test('mirar en qué se mide no cambia cuánto es, ni inventa una cantidad', () => {
+  const taza = { kind: 'CUP', amount: 240 };
+  const cucharada = { kind: 'TABLESPOON', amount: 15 };
+  const con = (quantity) => ({ catalogItemId: 'x', quantity, preparationState: 'RAW', note: null });
+  for (const g of [5, 100, 2000]) {
+    const [f] = P.filasDe([con({ value: g, unit: 'g' })], () => 'g');
+    const ida = P.enOtraMedida(P.enOtraMedida(f, taza, 'g'), cucharada, 'g');
+    assert.deepEqual(P.itemDe(P.enOtraMedida(ida, null, 'g')), con({ value: g, unit: 'g' }));
+  }
+  const [cinco] = P.filasDe([con({ value: 5, unit: 'g' })], () => 'g');
+  assert.equal(P.enOtraMedida(cinco, taza, 'g').cuanto, '0,02', 'no un cuarto de taza, que son 60 g');
+  const [tres] = P.filasDe([con({ value: 3, unit: 'unit' })], () => 'g');
+  const enTazas = P.enOtraMedida(tres, taza, 'g');
+  assert.equal(enTazas.cuanto, '', 'de tres unidades no se sabe cuántas tazas son');
+  assert.deepEqual(P.itemDe(P.enOtraMedida(enTazas, null, 'unit')), con({ value: 3, unit: 'unit' }));
+  const [nada] = P.filasDe([con(null)], () => 'g');
+  assert.equal(P.enOtraMedida(nada, taza, 'g').cuanto, '');
+  // Lo que se escribe en la medida nueva sí cuenta.
+  assert.equal(P.itemDe(P.enOtraMedida({ ...P.enOtraMedida(cinco, taza, 'g'), cuanto: '1' }, null, 'g')).quantity.value, 240);
+  // Cambiar cómo se pesa en el medio no se pierde al volver.
+  assert.equal(P.itemDe(P.enOtraMedida(P.conPreparacion(P.enOtraMedida(cinco, taza, 'g'), 'COOKED'), null, 'g')).preparationState, 'COOKED');
 });

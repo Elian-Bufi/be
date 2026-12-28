@@ -132,6 +132,25 @@ export function useAcciones({ borrador, dia, irAlDia, avisar, cerrarAviso }: { b
           alQuedar(n);
         }),
       sumarUnaReceta: (l: LugarDeLaComida, receta: { readonly recipeVersionId: string; readonly name: string }): void => probar(E.sumarUnaReceta(ver(), l, receta), `sumaste «${receta.name}»`, (n) => quedo(`«${receta.name}»`, n)),
+      /** Platos ya armados, de otra comida o de una habitual. `nombre` es el del plato o el de la habitual; `ademas`, lo que no entró. */
+      sumarPlatos: (l: LugarDeLaComida, nombre: string, platos: readonly E.Opcion[], ademas: string | null = null): void =>
+        probar(E.sumarPlatos(ver(), l, platos), `sumaste «${nombre}»`, (n) => {
+          quedo(`«${nombre}»`, n);
+          if (ademas) conDeshacer(`Sumaste «${nombre}». ${ademas}`);
+        }),
+      /** Otro plato en su lugar. */
+      cambiarPorOtra: (l: LugarDeLaOpcion, otra: E.Opcion): void => {
+        const antes = opcion(l);
+        probar(E.cambiarPorOtra(ver(), l, otra), `cambiaste ${antes} por «${otra.label}»`, (n) => {
+          seguir.current = elegibleDe(n);
+          conDeshacer(`Cambiaste ${antes} por «${otra.label}».`);
+        });
+      },
+      /** El plato pasó a ser una receta tuya: la porción la arma BE al guardar, con las mismas cantidades. */
+      pasarAReceta: (l: LugarDeLaOpcion, recipeVersionId: string): void => {
+        hacer(`guardaste ${opcion(l)} como receta`, (e) => E.conLaOpcion(e, l, ({ optionId, label }) => ({ ...(optionId ? { optionId } : {}), label, items: [], recipeVersionId })));
+        seguir.current = elegibleDe(l);
+      },
       /** Lo de adentro del plato, y su nombre: un solo paso para deshacer. */
       cambiarElPlato: (l: LugarDeLaOpcion, cambio: Pick<E.Opcion, 'label' | 'items'>): void => {
         hacer(`cambiaste ${opcion(l)}`, (e) => E.conLaOpcion(e, l, (o) => ({ ...o, ...cambio })));

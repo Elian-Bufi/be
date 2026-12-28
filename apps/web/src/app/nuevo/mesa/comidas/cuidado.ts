@@ -21,9 +21,14 @@ export interface LoQueSeCuida {
 }
 export const NADA_QUE_CUIDAR: LoQueSeCuida = { evita: null, noCome: [], afuera: [] };
 
+/** El grupo de las carnes no dice de qué color son: con «Sin carnes rojas» se miran por su nombre, con la regla de esas opciones. */
+const CARNES_ROJAS = ['Carne vacuna', 'Cerdo'] as const;
+
 export function loQueSeCuida(formularios: readonly FormularioEnElContexto[], afuera: readonly GrupoDeAlimento[]): LoQueSeCuida {
-  const no = respuestaA(formularios, 'nut_alimentos_no');
-  return { evita: loQueEvitaSegunElFormulario(formularios), noCome: no?.answer.type === 'FOODS' ? no.answer.foods.map((f) => f.name.trim()).filter(Boolean) : [], afuera };
+  const [no, estilo] = [respuestaA(formularios, 'nut_alimentos_no'), respuestaA(formularios, 'nut_estilo')];
+  const dichos = no?.answer.type === 'FOODS' ? no.answer.foods.map((f) => f.name.trim()).filter(Boolean) : [];
+  const rojas = estilo?.answer.type === 'CHOICE' && estilo.answer.option === 'sin_carnes_rojas' ? CARNES_ROJAS : [];
+  return { evita: loQueEvitaSegunElFormulario(formularios), noCome: [...new Set([...dichos, ...rojas])], afuera };
 }
 
 export interface DeQueEs {
@@ -64,6 +69,16 @@ export function queCuidar(alimentos: readonly DeQueEs[], c: LoQueSeCuida): Cuida
   const noCome = c.noCome.filter((n) => !palabrasDelAlimento(n).every((p) => yaDicho.has(p)) && sinDecir.some((a) => esDeLoQueNoCome(n, a)));
   if (noCome.length > 0) dichos.push(`No come ${enumerarZonas(noCome.map(enMinuscula))}`);
   return dichos.length > 0 ? { texto: dichos.join('. '), serio: avisos.some((a) => a.grado === 'TIENE') } : null;
+}
+
+/**
+ * Lo que no deja saber si un plato lleva algo que no come: todavía no se leyó qué lleva, o de un alimento no se sabe de qué grupo es y su
+ * estilo deja grupos afuera. `null`: se pudo mirar todo. Un plato sin mirar no es un plato sin nada de eso.
+ */
+export function queNoSeSabe(alimentos: readonly DeQueEs[], c: LoQueSeCuida): string | null {
+  if (alimentos.length === 0) return 'Todavía no se sabe qué lleva';
+  const sinGrupo = c.afuera.length > 0 ? alimentos.find((a) => a.group === null) : undefined;
+  return sinGrupo ? `Fijate si puede comer ${enMinuscula(sinGrupo.name)}` : null;
 }
 
 /** Los platos del plan entero que llevan algo de eso, con su lugar: primero los de una alergia o de algo que tiene que evitar. */

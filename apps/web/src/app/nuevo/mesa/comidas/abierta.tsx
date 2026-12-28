@@ -7,15 +7,18 @@
 import { posicionPedida, type RecetaDeLaLista, type VersionDePlan } from '@be/domain';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { hoyEnBuenosAires } from '../../../../lib/fecha-en-palabras';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../../lib/direccion';
+import { VentanaDeUnaDeComidas } from '../../plantillas/comidas/nueva';
 import { imagenDeLaCabecera } from '../../../pro/advisees/nutrition/imagenes-de-las-recetas';
 import { useLosAlimentos } from '../../datos/comidas';
 import type { UnaVersionActivada } from '../../datos/mesa-comidas';
 import { useElRecetario, useTusRecetas } from '../../datos/recetas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
+import { hrefParaEditar } from '../../recetas/detalle';
 import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import type { FotoDelPlato } from '../../piezas/foto';
@@ -25,29 +28,40 @@ import { enEnteros, MACROS, queSeMira, type QueSeMira } from '../../plantillas/c
 import { hrefDeSuPlanDeComidas, hrefDeSuResumenDeNutricion } from '../../plantillas/rutas';
 import { VentanaDeActivar } from './activar';
 import { VentanaDeLosAlimentos } from './alimentos';
+import { deLasOtrasComidas, loQueTrae, losDelMomento, loQueYaNoEsta, yaEsta, type Candidato } from './candidatos';
+import { VentanaDeGuardarHabitual } from './como-habitual';
+import { VentanaDeGuardarComoReceta } from './como-receta';
 import { LasComidas } from './comidas';
 import type { ComoSalioCrear, PuntoDePartida } from './crear';
 import { VentanaDeDescartar } from './descartar';
 import { hrefDeLoQueSeMira, hrefDeSuPlan } from './direccion';
 import { ElDia, type ObjetivoPorDia } from './el-dia';
 import { ComoEstaGuardado, QueNoDejaGuardar } from './estado';
-import { LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type LugarDeLaOpcion, type Opcion } from './estructura';
+import { cuantasEntran, LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type Comida, type LugarDeLaOpcion, type Opcion } from './estructura';
 import { alimentosDelBorrador, composicionesDe, leerElDia, type OpcionDeLaMesa } from './lectura';
 import { VentanaDeLlevar } from './llevar';
 import { queCuidar } from './cuidado';
+import { ComoVino } from '../como-viene';
 import { LaFranja, useLoSuyo, VentanaDeLoQueContesto } from './lo-que-contesto';
+import { dijoDeLaComida } from './lo-que-dijo';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
+import { VentanaDeUnaParecida } from './parecida';
 import { dondeQuedo, esElMismoPlato } from './plato';
-import { VentanaDeSumarOpcion } from './sumar';
+import { VentanaDeSumarOpcion, type DondeSeElige } from './sumar';
 import { useAcciones } from './usar-acciones';
 import { useBorrador } from './usar-borrador';
 
-type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { readonly tipo: 'llevar'; readonly desde: LugarDeLaOpcion } | { readonly tipo: 'descartar'; readonly paraEmpezar: boolean } | { readonly tipo: 'sumar'; readonly en: LugarDeLaComida } | { readonly tipo: 'alimentos'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion } | { readonly tipo: 'activar' };
+type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { readonly tipo: 'llevar'; readonly desde: LugarDeLaOpcion } | { readonly tipo: 'descartar'; readonly paraEmpezar: boolean } | { readonly tipo: 'sumar'; readonly en: LugarDeLaComida } | { readonly tipo: 'alimentos'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion } | { readonly tipo: 'activar' }
+  | { readonly tipo: 'parecida'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion; readonly leida: OpcionDeLaMesa }
+  | { readonly tipo: 'habitual'; readonly comida: Comida; readonly nombre: string; readonly conRecetas: boolean }
+  | { readonly tipo: 'receta'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion }
+  | { readonly tipo: 'plantilla' };
 
 export interface LoDeLaPersona {
   readonly token: string;
+  readonly identidadId: string;
   readonly sesionPerdida: SesionPerdida;
   readonly personaId: string;
   readonly nombre: string;
@@ -77,13 +91,14 @@ export function MesaAbierta({
   alAbrir: (b: VersionDePlan | null) => void;
   releerElObjetivo: () => void;
 }) {
-  const { token, sesionPerdida, personaId, nombre, objetivo, avisar, cerrarAviso } = de;
+  const { token, identidadId, sesionPerdida, personaId, nombre, objetivo, avisar, cerrarAviso } = de;
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
   const parametros = useSearchParams();
   const [ventana, setVentana] = useState<VentanaAbierta | null>(null);
   const b = useBorrador({ token, inicial, objetivoVigente: objetivo?.versionId ?? null, sesionPerdida, enPausa: ventana?.tipo === 'descartar' });
   const suyo = useLoSuyo(token, personaId, sesionPerdida);
+  const [hoy] = useState(hoyEnBuenosAires);
 
   // ─── Qué se mira ─────────────────────────────────────────────────────────────────────────
   const i = Math.max(0, posicionPedida(b.estructura.length, parametros.get('dia')));
@@ -107,6 +122,14 @@ export function MesaAbierta({
     const d = b.estructura[i];
     return d ? leerElDia(d, i, b.citado, composicionesDe(ids, alimentos.delCatalogo), alimentos.delCatalogo, b.version) : null;
   }, [b.estructura, i, b.citado, ids, alimentos.delCatalogo, b.version]);
+  // Todos los días, solo cuando se elige un plato de otra comida.
+  const seElige = ventana?.tipo === 'sumar' ? ventana.en : ventana?.tipo === 'parecida' ? ventana.lugar : null;
+  const otras = useMemo(() => {
+    if (!seElige) return [];
+    const composiciones = composicionesDe(ids, alimentos.delCatalogo);
+    return deLasOtrasComidas(b.estructura, b.estructura.map((d, n) => leerElDia(d, n, b.citado, composiciones, alimentos.delCatalogo, b.version)), seElige);
+  }, [seElige, b.estructura, b.citado, b.version, ids, alimentos.delCatalogo]);
+  const estaEnLaComida = useCallback((o: Opcion) => seElige !== null && yaEsta(b.estructura, seElige, o), [b.estructura, seElige]);
   const [lasTuyas, lasDeBe] = [useTusRecetas(token, sesionPerdida), useElRecetario(token, sesionPerdida)];
   const [tuyas, recetario] = [lasTuyas.lectura, lasDeBe.lectura];
   const fotos = useMemo(() => {
@@ -176,9 +199,73 @@ export function MesaAbierta({
     // Sin esperar al guardado solo: con su porción armada se ven sus números.
     void b.guardar();
   };
+  /** Un plato entero, de otra comida o del Recetario, en lugar del que estaba. */
+  const ponerEnSuLugar = (lugar: LugarDeLaOpcion, abierta: Opcion, c: Candidato) => {
+    const l = dondeQuedo(b.ver(), lugar, abierta);
+    const ahora = l && laOpcion(b.ver(), l);
+    if (!l || !ahora) return avisar({ texto: 'Esa opción ya no está en el plan: cambió en otra pestaña.' });
+    if (!esElMismoPlato(ahora, abierta)) return avisar({ texto: 'Esa opción cambió en otra pestaña y quedó como está ahora. Si igual la querés cambiar, abrila de nuevo.' });
+    b.citar(c.cita);
+    acciones.cambiarPorOtra(l, c.opcion);
+    void b.guardar();
+  };
+  /** La comida con los alimentos de cada opción a la vista: una habitual no lleva recetas. */
+  const abrirLaHabitual = async (lugar: LugarDeLaComida) => {
+    const conSusAlimentos = (): Comida | null => {
+      const m = laComida(b.ver(), lugar);
+      if (!m) return null;
+      const options = m.options.flatMap((o) => {
+        const items = b.susAlimentos(o);
+        const { recipeVersionId: _receta, ...suelta } = o;
+        return items === null ? [null] : items.length > 0 ? [{ ...suelta, items }] : [];
+      });
+      return options.some((o) => o === null) ? null : { ...m, options: options.filter((o) => o !== null) };
+    };
+    let comida = conSusAlimentos();
+    if (!comida) {
+      await b.guardar();
+      comida = conSusAlimentos();
+    }
+    const actual = laComida(b.ver(), lugar);
+    if (!comida || !actual) return avisar({ texto: 'Todavía no se pudo armar la porción de una receta. Probá de nuevo en un momento.' });
+    setVentana({ tipo: 'habitual', comida, nombre: nombreDeLaComida(actual, lugar.j), conRecetas: actual.options.some((o) => o.recipeVersionId) });
+  };
+  /** La plantilla sale de lo guardado: primero, que quede todo. */
+  const abrirLaPlantilla = async () => ((await b.guardar()) ? setVentana({ tipo: 'plantilla' }) : avisar({ texto: 'Primero tiene que quedar guardado lo que cambiaste. Probá de nuevo en un momento.' }));
+  const pasarAReceta = (lugar: LugarDeLaOpcion, abierta: Opcion, r: RecetaDeLaLista) => {
+    const { recipeId, recipeVersionId, versionNumber, name, servings, origin } = r;
+    const foto = { texto: 'Ponerle una foto', alTocar: () => salirA(hrefParaEditar(recipeId)) };
+    const l = dondeQuedo(b.ver(), lugar, abierta);
+    const ahora = l && laOpcion(b.ver(), l);
+    // Cambió mientras se guardaba: la receta quedó, y en el plan sigue lo último.
+    if (!l || !ahora || !esElMismoPlato(ahora, abierta)) return avisar({ texto: `«${name}» ya está entre tus recetas. En el plan el plato cambió, y quedó como estaba.`, accion: foto });
+    b.citar({ recetas: { [recipeVersionId]: { recipeId, recipeVersionId, versionNumber, name, servings, origin } } });
+    acciones.pasarAReceta(l, recipeVersionId);
+    void b.guardar();
+    avisar({ texto: `«${name}» ya está entre tus recetas.`, accion: foto });
+  };
 
   const nombreDeEste = nombreDelDia(b.estructura[i] ?? { label: '' }, i);
   const sinLugar = noEntraOtroDia(b.estructura);
+  const nombreDe = (l: LugarDeLaComida) => nombreDeLaComida(laComida(b.estructura, l) ?? { label: '' }, l.j);
+  const paraElegir: DondeSeElige = {
+    token,
+    sesionPerdida,
+    recetas: {
+      deBe: recetario.tipo === 'lista' ? recetario.valor.recetas : [],
+      tuyas: tuyas.tipo === 'lista' ? tuyas.valor.recetas : [],
+      leyendo: recetario.tipo === 'cargando' || tuyas.tipo === 'cargando',
+      falta: recetario.tipo === 'falla' ? recetario.motivo : tuyas.tipo === 'falla' ? tuyas.motivo : null,
+      releer: () => {
+        if (recetario.tipo === 'falla') lasDeBe.releer();
+        if (tuyas.tipo === 'falla') lasTuyas.releer();
+      },
+    },
+    fotoDe: (id) => fotos.get(id) ?? null,
+    suyo,
+    yaEsta: estaEnLaComida,
+    otras,
+  };
   const llevada = ventana?.tipo === 'llevar' ? laOpcion(b.estructura, ventana.desde) : null;
   return (
     <MarcoDeLaMesa
@@ -261,6 +348,7 @@ export function MesaAbierta({
                 { texto: 'Cambiar su objetivo', icono: 'objetivo', alElegir: () => salirA(hrefDeSuResumenDeNutricion(personaId)) },
                 { texto: 'Abrirlo en la versión anterior', icono: 'abrir', alElegir: enLaAnterior },
               ],
+              [{ texto: 'Guardarlo como plantilla…', icono: 'plantillas', noSePuede: b.estructura.some((d) => d.meals.some((m) => m.options.length > 0)) ? null : 'Todavía no tiene platos', alElegir: () => void abrirLaPlantilla() }],
               [
                 { texto: 'Empezar desde otro punto…', icono: 'actualizar', alElegir: () => setVentana({ tipo: 'descartar', paraEmpezar: true }) },
                 { texto: 'Descartar el borrador…', icono: 'cerrar', alElegir: () => setVentana({ tipo: 'descartar', paraEmpezar: false }) },
@@ -270,6 +358,7 @@ export function MesaAbierta({
         </div>
       </div>
       <LaFranja suyo={suyo} />
+      <ComoVino token={token} sesionPerdida={sesionPerdida} personaId={personaId} hoy={hoy} desde={vigente?.activadaEl ?? null} />
       {alimentos.estado === 'falla' && alimentos.motivo ? <Falla texto={textoDelPorQue(alimentos.motivo, 'qué trae cada alimento')} reintentar={alimentos.releer} /> : null}
       {dia ? (
         <>
@@ -285,6 +374,7 @@ export function MesaAbierta({
             alElegir={b.alElegir}
             fotoDe={fotoDe}
             loQueLleva={queLleva}
+            dijoDe={(c) => dijoDeLaComida(c, suyo.dijo)}
             abrir={{
               nombrar: (l) => nombrar({ titulo: 'El nombre de la opción', valor: laOpcion(b.estructura, l)?.label ?? '', maximo: LARGOS.opcion, boton: 'Guardar', alGuardar: (n) => acciones.nombrarLaOpcion(l, n) }),
               llevar: (desde) => setVentana({ tipo: 'llevar', desde }),
@@ -292,6 +382,15 @@ export function MesaAbierta({
               sumarComida: () => nombrar({ titulo: 'Una comida más', bajada: 'Queda al final del día.', valor: '', maximo: LARGOS.comida, boton: 'Sumarla', sugerencias: nombresParaSumar(b.estructura[i]), alGuardar: (n) => acciones.sumarUnaComida(i, n) }),
               sumarOpcion: (en) => setVentana({ tipo: 'sumar', en }),
               susAlimentos: (l) => void abrirElPlato(l),
+              aHabitual: (l) => void abrirLaHabitual(l),
+              aReceta: (l) => {
+                const o = laOpcion(b.ver(), l);
+                if (o) setVentana({ tipo: 'receta', lugar: l, opcion: o });
+              },
+              cambiar: (l) => {
+                const [o, leida] = [laOpcion(b.ver(), l), dia.comidas[l.j]?.opciones[l.k]];
+                if (o && leida) setVentana({ tipo: 'parecida', lugar: l, opcion: o, leida });
+              },
             }}
           />
         </>
@@ -306,26 +405,59 @@ export function MesaAbierta({
       ) : null}
       {ventana?.tipo === 'sumar' ? (
         <VentanaDeSumarOpcion
-          token={token}
-          sesionPerdida={sesionPerdida}
-          comida={nombreDeLaComida(laComida(b.estructura, ventana.en) ?? { label: '' }, ventana.en.j)}
-          yaEstan={new Set((laComida(b.estructura, ventana.en)?.options ?? []).flatMap((o) => (o.recipeVersionId ? [o.recipeVersionId] : [])))}
-          recetas={{
-            deBe: recetario.tipo === 'lista' ? recetario.valor.recetas : [],
-            tuyas: tuyas.tipo === 'lista' ? tuyas.valor.recetas : [],
-            leyendo: recetario.tipo === 'cargando' || tuyas.tipo === 'cargando',
-            falta: recetario.tipo === 'falla' ? recetario.motivo : tuyas.tipo === 'falla' ? tuyas.motivo : null,
-            releer: () => {
-              if (recetario.tipo === 'falla') lasDeBe.releer();
-              if (tuyas.tipo === 'falla') lasTuyas.releer();
-            },
-          }}
-          fotoDe={(id) => fotos.get(id) ?? null}
-          cuidar={cuidar}
+          {...paraElegir}
+          comida={nombreDe(ventana.en)}
+          libres={cuantasEntran(laComida(b.estructura, ventana.en))}
           alSumarReceta={(r) => sumarReceta(ventana.en, r)}
+          alTraer={(c) => {
+            acciones.sumarPlatos(ventana.en, c.nombre, [c.opcion]);
+            void b.guardar();
+          }}
+          alUsarHabitual={(h, que) => {
+            b.citar({ nombres: que.nombres });
+            const yaNoEsta = loQueYaNoEsta(que);
+            const ademas = [
+              yaNoEsta ? `${yaNoEsta.charAt(0).toUpperCase()}${yaNoEsta.slice(1)}.` : null,
+              que.quedanAfuera > 0 ? `${que.quedanAfuera === 1 ? 'Una opción no entró' : `${que.quedanAfuera} opciones no entraron`}: la comida llegó a su tope.` : null,
+              h.copiedQuantities ? null : 'Falta cargarle las cantidades.',
+            ].filter(Boolean);
+            acciones.sumarPlatos(ventana.en, h.name, que.platos, ademas.length > 0 ? ademas.join(' ') : null);
+          }}
           alArmar={(n) => acciones.sumarUnaOpcion(ventana.en, n.trim(), (l) => void abrirElPlato(l))}
           alCerrar={() => setVentana(null)}
         />
+      ) : null}
+      {ventana?.tipo === 'parecida' ? (
+        <VentanaDeUnaParecida
+          {...paraElegir}
+          otras={losDelMomento(otras, nombreDe(ventana.lugar))}
+          comida={nombreDe(ventana.lugar)}
+          nombre={ventana.leida.nombre}
+          trae={loQueTrae(ventana.leida)}
+          alElegir={(c) => ponerEnSuLugar(ventana.lugar, ventana.opcion, c)}
+          alCerrar={() => setVentana(null)}
+        />
+      ) : null}
+      {ventana?.tipo === 'habitual' ? (
+        <VentanaDeGuardarHabitual token={token} sesionPerdida={sesionPerdida} comida={ventana.comida} nombreDeHoy={ventana.nombre} conRecetas={ventana.conRecetas} alQuedar={(n) => avisar({ texto: `«${n}» ya está entre tus comidas habituales.` })} alCerrar={() => setVentana(null)} />
+      ) : null}
+      {ventana?.tipo === 'receta' ? (
+        <VentanaDeGuardarComoReceta
+          token={token}
+          sesionPerdida={sesionPerdida}
+          opcion={ventana.opcion}
+          k={ventana.lugar.k}
+          nombres={b.citado.nombres}
+          alQuedar={(r) => pasarAReceta(ventana.lugar, ventana.opcion, r)}
+          alEditar={() => void abrirElPlato(ventana.lugar)}
+          alCerrar={() => setVentana(null)}
+        />
+      ) : null}
+      {ventana?.tipo === 'plantilla' ? (
+        <VentanaDeUnaDeComidas token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} de={{ plan: b.version, estimacion: { dayTypes: [] } }} alQuedar={(p) => {
+            setVentana(null);
+            avisar({ texto: `«${p.name}» ya está entre tus plantillas.` });
+          }} alCerrar={() => setVentana(null)} />
       ) : null}
       {ventana?.tipo === 'alimentos' ? (
         <VentanaDeLosAlimentos

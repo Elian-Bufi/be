@@ -115,7 +115,7 @@ function LaMesaDe({ id, token, identidadId, sesionPerdida }: { id: string; token
   }
   if (!persona || !ultimas || (!versiones && recien === null) || tablero.lectura.tipo !== 'lista') return <MesaQueViene nombre={persona?.nombre ?? null} id={id} />;
 
-  const comun = { token, sesionPerdida, personaId: id, nombre: persona.nombre, objetivo: suObjetivo, avisar, cerrarAviso: cerrar, crear, alAbrir };
+  const comun = { token, identidadId, sesionPerdida, personaId: id, nombre: persona.nombre, objetivo: suObjetivo, avisar, cerrarAviso: cerrar, crear, alAbrir };
   return (
     <>
       {borrador ? (

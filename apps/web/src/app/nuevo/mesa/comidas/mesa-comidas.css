@@ -714,6 +714,14 @@
   list-style: none;
 }
 
+.be-mesacom-comida__dijo {
+  margin: 0;
+  padding-inline: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
 .be-mesacom-comida__vacia {
   margin: 0;
   padding: 0.75rem 0.375rem;
@@ -1159,6 +1167,42 @@
 }
 
 .be-mesacom-recetas small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesacom-recetas__cambia {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesacom-ahora {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.be-mesacom-ahora > span:first-child {
+  color: var(--tenue);
+}
+
+.be-mesacom-ahora > b {
+  font-weight: 600;
+}
+
+.be-mesacom-lista {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+}
+
+.be-mesacom-lista small {
+  margin-inline-start: 0.5rem;
   color: var(--tenue);
   font-size: 0.8125rem;
 }
@@ -1187,6 +1231,12 @@
   align-items: center;
   padding-block: 0.625rem;
   border-bottom: 1px solid var(--borde);
+}
+
+/* En qué se mide va abajo, junto al nombre: solo lo tienen los alimentos con medidas caseras. */
+.be-mesacom-plato__filas > li > .be-mesacom-plato__en {
+  grid-column: 2 / -1;
+  justify-self: start;
 }
 
 .be-mesacom-plato__que > strong {

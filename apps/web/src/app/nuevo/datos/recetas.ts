@@ -2,7 +2,7 @@
 
 /**
  * Las recetas: el Recetario de BE entero y las tuyas, una tuya con la historia de sus versiones, y copiar una del Recetario. Todo
- * sale de operaciones que ya existían (API-RCT-01 y 02, API-REC-02 y 03); las favoritas las lleva `favoritas.ts`.
+ * sale de operaciones que ya existían (API-RCT-01 y 02, API-REC-01 a 03); las favoritas las lleva `favoritas.ts`.
  * - **Se leen enteras,** de a páginas: el mapa las muestra todas, y se busca y se elige en el navegador. Son pocas (150 de BE): no
  *   hace falta preguntarle a la API por cada filtro.
  * - **Se vuelven a leer cada vez que se entra.** Lo de la vez anterior se ve en el acto y lo nuevo lo reemplaza: las fotos vienen
@@ -12,13 +12,13 @@
  * - **Copiar no se repite.** Si se corta la conexión, se vuelve a mandar lo mismo con la misma clave: BE no hace dos copias y
  *   contesta cuál es. Si tampoco llega, se dice que no se sabe, y al cerrar se vuelven a leer las tuyas.
  */
-import { COPY_RECETAS, todasLasPaginas, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type RecetaDeLaLista } from '@be/domain';
+import { COPY_RECETAS, todasLasPaginas, type CrearRecetaRequest, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type RecetaDeLaLista } from '@be/domain';
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import type { Terminada } from './estante';
-import { esDeLaApi, insistir, SIN_SABER_SI_QUEDO, useGuardar } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, SIN_SABER_SI_QUEDO, useGuardar } from './guardar';
 import type { NoSePudo } from './habituales';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
@@ -107,4 +107,46 @@ export function useCopiarDelRecetario(token: string, sesionPerdida: SesionPerdid
   /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
   const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
   return { guardando, copiar, alIrse };
+}
+
+// ─── Una nueva, de un plato del plan ─────────────────────────────────────────────────────────
+
+/** Los alimentos que BE no aceptó, por su lugar en la receta: `ingredients[2].catalogItemVersionId`. */
+const losQueNoVan = (r: Resultado<unknown>): readonly number[] => (!r.ok && r.tipo === 'API' ? [...new Set(r.issues.flatMap((x) => (/^ingredients\[(\d+)\]/.exec(x.path ?? '') ? [Number(/\d+/.exec(x.path!)![0])] : [])))] : []);
+
+/**
+ * Crea una tuya con los alimentos de un plato (API-REC-01). Una receta cita la versión de cada alimento: se leen en el momento.
+ * `armar` recibe esas versiones y devuelve el cuerpo, o por qué no se puede.
+ */
+export function useGuardarComoReceta(token: string, sesionPerdida: SesionPerdida) {
+  const { guardando, guardar } = useGuardar();
+  const intento = useClaveDeIntento();
+  const crear = useCallback(
+    (ids: readonly string[], armar: (versiones: ReadonlyMap<string, string>) => CrearRecetaRequest | NoSePudo, nombrar: (lugares: readonly number[]) => string) =>
+      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
+        const leidos = await api.consultarAlimentos(token, [...new Set(ids)]);
+        if (sesionPerdida(leidos)) return null;
+        if (!leidos.ok) return { noSePudo: mensajeDeFallo(leidos) };
+        const cuerpo = armar(new Map(leidos.datos.data.map((a) => [a.catalogItemId, a.versionId])));
+        if ('noSePudo' in cuerpo) return cuerpo;
+        const clave = intento.actual(JSON.stringify(cuerpo));
+        const dejar = tuyas.paraDejar();
+        const r = await insistir(() => api.crearReceta(token, cuerpo, clave));
+        intento.registrar(r);
+        if (sesionPerdida(r)) return null;
+        if (!r.ok) {
+          const lugares = losQueNoVan(r);
+          return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : lugares.length > 0 ? nombrar(lugares) : mensajeDeFallo(r));
+        }
+        const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
+        const hay = tuyas.ver(TODAS);
+        if (hay?.tipo === 'lista') dejar(TODAS, { ...hay.valor, recetas: [receta, ...hay.valor.recetas.filter((x) => x.recipeId !== receta.recipeId)] });
+        else void volverALeerLasTuyas(token);
+        return { receta };
+      }),
+    [token, sesionPerdida, guardar, intento],
+  );
+  /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
+  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  return { guardando, crear, alIrse };
 }

@@ -20,6 +20,7 @@ import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
+import { ComoVino } from '../como-viene';
 import { prescripcionesDe, type Bloques } from './borrador';
 import { sesionEn, sesionesEn } from './cambios';
 import { ProveedorDeLaMesa, type DeQuien, type LaMesaAbierta, type Ventana } from './contexto';
@@ -155,6 +156,7 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
     <ProveedorDeLaMesa value={mesa}>
       <Marco cabeza={cabeza} pie={<Pie salida={salida} />}>
         <Choque alAbrirElActual={() => alCambiarDeBorrador(null, null)} />
+        {persona ? <ComoVino token={token} sesionPerdida={sesionPerdida} personaId={persona.id} hoy={hoy} desde={persona.vigente?.activadaEl ?? null} /> : null}
         <Franja alDeshacer={() => volver('deshacer')} alRehacer={() => volver('rehacer')} />
         <Sesiones />
         <div className="be-mesaent__cuerpo">
