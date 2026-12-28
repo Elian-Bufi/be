@@ -8,16 +8,19 @@
  */
 import type { Resultado } from '@be/domain';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useMovimientoReducido } from '../../movimiento-reducido';
 import type { FilaDeLaTabla } from '../../series-de-la-sesion';
 import { punto, radioDeLaMarca, trazoDelArco } from '../aro/geometria';
+import { estadoParaElLector } from '../../para-el-lector';
 import { CuerpoEnMovimiento } from '../cuerpo/en-movimiento';
-import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
+import { prenderLosMusculos, useMusculosPrendidos } from '../cuerpo/musculos-prendidos';
+import { COLOR, estilosPorTema, partido, TIEMPO, TOQUE } from '../tema';
 import { useEsCompu } from '../usar-compu';
 import { arcosDeLasSeries, giroDeLasSeries, radioDelEscenario, MARCAS_DEL_DESCANSO, type EstadoDelArco } from './escena';
 import type { LoQueCarga } from './barra';
+import { Texto } from '../texto';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
 
@@ -109,6 +112,7 @@ export function Escenario({
           }
         </Dibujo>
       ) : null}
+      {vista === 'movimiento' && musculos ? <LosMusculos /> : null}
       {enLaEsquina ? (
         <View style={estilos.esquina} pointerEvents="box-none">
           {enLaEsquina}
@@ -120,6 +124,24 @@ export function Escenario({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** Prende o apaga los músculos en el cuerpo. Es discreto: la serie manda. */
+function LosMusculos() {
+  const prendidos = useMusculosPrendidos();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel="Músculos prendidos en el cuerpo"
+      {...estadoParaElLector({ checked: prendidos })}
+      onPress={() => prenderLosMusculos(!prendidos)}
+      style={({ pressed }) => [estilos.musculos, prendidos && estilos.musculosPrendidos, pressed && estilos.apretado]}
+    >
+      <Texto clase="nota" color={prendidos ? 'enlace' : 'tenue'} maxFontSizeMultiplier={1.2}>
+        Músculos
+      </Texto>
+    </Pressable>
   );
 }
 
@@ -226,7 +248,7 @@ function Dibujo({
   );
 }
 
-const estilos = estilosPorTema(() => ({
+const estilos = estilosPorTema((C) => ({
   // Crece con lo que sobra de la primera vista. En un teléfono bajo se achica hasta acá: el esfuerzo, que se anota en cada
   // serie, tiene que verse sin desplazar.
   escena: { flexGrow: 1, flexShrink: 0, minHeight: 124, maxHeight: 380 },
@@ -234,6 +256,9 @@ const estilos = estilosPorTema(() => ({
   capa: { position: 'absolute', left: 0, top: 0 },
   centro: { alignItems: 'center', justifyContent: 'center' },
   apagado: { opacity: 0.45 },
+  musculos: { position: 'absolute', left: 0, bottom: 2, minHeight: TOQUE, paddingHorizontal: 12, borderRadius: TOQUE / 2, borderWidth: 1, borderColor: C.bordeBoton, backgroundColor: C.boton, alignItems: 'center', justifyContent: 'center' },
+  musculosPrendidos: { borderColor: C.accion },
+  apretado: { opacity: 0.7 },
   sobre: { position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' },
   esquina: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
 }));

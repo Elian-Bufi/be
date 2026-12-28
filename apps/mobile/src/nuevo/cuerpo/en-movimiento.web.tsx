@@ -14,6 +14,7 @@ import { useApariencia } from '../../apariencia';
 import { COLOR } from '../tema';
 import { useCualCuerpo } from './cual-cuerpo';
 import type { CuerpoQueSeMueve } from './en-movimiento';
+import { useMusculosPrendidos } from './musculos-prendidos';
 import { carpetaDelCuerpo, leerElIndice, musculosQueSeEncienden, type IndiceDelCuerpo } from './movimiento';
 
 export type { CuerpoQueSeMueve } from './en-movimiento';
@@ -126,11 +127,12 @@ export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, 
   const [montado, setMontado] = useState<Montado | null>(null);
   const [aLaVista, setALaVista] = useState(false);
   const prendidos = JSON.stringify(musculosQueSeEncienden(musculos));
+  const conLuz = useMusculosPrendidos();
   const lleva = JSON.stringify(carga);
   const medidas = useRef(aire);
   medidas.current = aire;
-  const inicial = useRef({ ejercicio, prendidos, vista, tema, conReloj });
-  inicial.current = { ejercicio, prendidos, vista, tema, conReloj };
+  const inicial = useRef({ ejercicio, prendidos, conLuz, vista, tema, conReloj });
+  inicial.current = { ejercicio, prendidos, conLuz, vista, tema, conReloj };
 
   useEffect(() => {
     if (!quien) return;
@@ -147,6 +149,7 @@ export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, 
           tema: i.tema,
           vista: i.vista,
           musculos: JSON.parse(i.prendidos) as object,
+          prendidos: i.conLuz,
           instrumento: i.conReloj,
           rotulo: i.conReloj,
           margen: () => ({ x: medidas.current.costado, a: medidas.current.arriba, b: medidas.current.abajo, r: medidas.current.radio }),
@@ -179,6 +182,9 @@ export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, 
     caja?.setAttribute('aria-label', paraLeer);
     caja?.setAttribute('tabindex', seGira ? '0' : '-1');
   }, [montado, ejercicio, prendidos, paraLeer, seGira]);
+  useEffect(() => {
+    montado?.ajustar({ prendidos: conLuz });
+  }, [montado, conLuz, ejercicio]);
   useEffect(() => {
     montado?.carga(JSON.parse(lleva) as object | null);
   }, [montado, lleva, ejercicio]);

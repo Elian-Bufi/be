@@ -12,6 +12,7 @@ import { DosCuerpos, type MusculosDelEjercicio } from '../sesion/musculos';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { CuerpoEnMovimiento, useSeMueve } from './en-movimiento';
+import { prenderLosMusculos, useMusculosPrendidos } from './musculos-prendidos';
 import { CREDITO_DEL_CUERPO, VISTAS_DEL_CUERPO, type VistaDelCuerpo } from './movimiento';
 
 const ALTO = 312;
@@ -36,6 +37,7 @@ export function EjercicioALaVista({
   readonly children: (yaSeVen: boolean) => ReactNode;
 }) {
   const seMueve = useSeMueve(nombre);
+  const conLuz = useMusculosPrendidos();
   const [conFoto, setConFoto] = useState(false);
   const [vista, setVista] = useState<VistaDelCuerpo>('musculo');
   const [lento, setLento] = useState(false);
@@ -87,17 +89,18 @@ export function EjercicioALaVista({
             nombre="Cómo se mueve"
             rol="checkbox"
             opciones={[
+              ...(musculos ? [{ codigo: 'musculos', texto: 'Músculos prendidos', elegida: conLuz }] : []),
               { codigo: 'lento', texto: 'Más lento', elegida: lento },
               { codigo: 'pausa', texto: 'En pausa', elegida: enPausa },
             ]}
-            alTocar={(c) => (c === 'lento' ? setLento(!lento) : setEnPausa(!enPausa))}
+            alTocar={(c) => (c === 'musculos' ? prenderLosMusculos(!conLuz) : c === 'lento' ? setLento(!lento) : setEnPausa(!enPausa))}
           />
           <Texto clase="nota" color="tenue">
             También se gira arrastrándolo de costado.
           </Texto>
         </View>
       ) : null}
-      {children(enMovimiento)}
+      {children(enMovimiento && conLuz)}
     </>
   );
 }
