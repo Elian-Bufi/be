@@ -1976,3 +1976,23 @@
   padding-inline-start: 1.125rem;
   color: var(--tenue);
 }
+
+/* El tempo y el agarre, uno al lado del otro si entran. */
+.be .be-mesaent-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+.be .be-mesaent-otros {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.be .be-mesaent-otros li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
