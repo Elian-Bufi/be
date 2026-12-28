@@ -18,7 +18,7 @@ import { useLosAlimentos } from '../../datos/comidas';
 import type { UnaVersionActivada } from '../../datos/mesa-comidas';
 import { useElRecetario, useTusRecetas } from '../../datos/recetas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
-import { hrefParaEditar } from '../../recetas/detalle';
+import { hrefDeRecetas, SIN_FILTROS } from '../../recetas/lectura';
 import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import type { FotoDelPlato } from '../../piezas/foto';
@@ -239,7 +239,7 @@ export function MesaAbierta({
   const abrirLaPlantilla = async () => ((await b.guardar()) ? setVentana({ tipo: 'plantilla' }) : avisar({ texto: 'Primero tiene que quedar guardado lo que cambiaste. Probá de nuevo en un momento.' }));
   const pasarAReceta = (lugar: LugarDeLaOpcion, abierta: Opcion, r: RecetaDeLaLista) => {
     const { recipeId, recipeVersionId, versionNumber, name, servings, origin } = r;
-    const foto = { texto: 'Ponerle una foto', alTocar: () => salirA(hrefParaEditar(recipeId)) };
+    const foto = { texto: 'Ponerle una foto', alTocar: () => salirA(hrefDeRecetas(SIN_FILTROS, recipeId)) };
     const l = dondeQuedo(b.ver(), lugar, abierta);
     const ahora = l && laOpcion(b.ver(), l);
     // Cambió mientras se guardaba: la receta quedó, y en el plan sigue lo último.
