@@ -27,17 +27,18 @@ import { olvidarElSeguimiento } from '../../datos/seguimiento';
 import { useLosSeguimientos } from '../../datos/seguimientos';
 import { anotarQueSeAbrio } from '../../datos/ultimas-personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
-import { SE_ABRE_EN_LA_ANTERIOR } from '../../marco/secciones';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { useAlVolver } from '../../piezas/usar-al-volver';
-import { AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
+import { AREA, AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { hayCopia, QUEDO_EN_LA_PESTANA } from './antropometria/copia-de-la-mesa';
 import { Cabeza } from './cabeza/cabeza';
-import { hrefDelVinculo, porQueNoSeVe } from './cabeza/permisos';
+import { nombreDePila } from './cabeza/mensajes';
+import { diceQuePuede, porQueNoSeVe, quePuedeHacer } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
 import { useLoNuevo } from './cabeza/usar-lo-nuevo';
 import { Ventanas, type VentanaDeLaFicha } from './cabeza/ventanas';
+import { VentanaDelVinculo } from './cabeza/vinculo';
 import { PanelDelContexto } from './contexto/panel';
 import { useContexto } from './contexto/usar-contexto';
 import { hrefDeFicha, pestanaDe, RUTA_DE_LA_FICHA } from './rutas';
@@ -118,7 +119,7 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
     // Sin un vínculo no es suya; con la lectura cortada a mitad, puede ser de las que faltan.
     const noEsta = !id || (falla ? falla.motivo === 'NO_ESTA' : leidos !== null && leidos.completos && !persona);
-    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} /> : <NoSeVe />;
+    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} token={token} sesionPerdida={sesionPerdida} releer={releer} aviso={<Aviso aviso={aviso} alCerrar={cerrarElAviso} />} avisar={(texto) => avisar({ texto })} /> : <NoSeVe />;
     if (falla) {
       return (
         <>
@@ -170,8 +171,29 @@ function NoSeVe() {
   );
 }
 
-/** Se la acompaña, y hoy no se puede ver nada suyo. */
-function NoComparte({ nombre, id, vinculos }: { nombre: string; id: string; vinculos: readonly Vinculo[] }) {
+/** Se la acompaña, y hoy no se puede ver nada suyo. Lo que se puede hacer es con el vínculo: reanudar lo que está en pausa, o terminar. */
+function NoComparte({
+  nombre,
+  id,
+  vinculos,
+  token,
+  sesionPerdida,
+  releer,
+  aviso,
+  avisar,
+}: {
+  nombre: string;
+  id: string;
+  vinculos: readonly Vinculo[];
+  token: string;
+  sesionPerdida: SesionPerdida;
+  releer: () => void;
+  aviso: ReactNode;
+  avisar: (texto: string) => void;
+}) {
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const suyos = AREAS.flatMap((area) => vinculos.filter((v) => v.scope.code === AREA[area].alcance && quePuedeHacer(v).length > 0).map((vinculo) => ({ area, vinculo, puede: quePuedeHacer(vinculo) })));
+  const elegido = suyos.find((x) => x.vinculo.relationshipId === abierto);
   return (
     <>
       <div className="be-ficha">
@@ -187,12 +209,33 @@ function NoComparte({ nombre, id, vinculos }: { nombre: string; id: string; vinc
         {porQueNoSeVe(vinculos, null).map((t) => (
           <p key={t}>{t}</p>
         ))}
-        <Enlace href={hrefDelVinculo(vinculos.find((v) => v.relationshipState !== 'FINALIZADO') ?? vinculos[0]!)} className="be-boton be-boton--secundario">
-          Ver el vínculo
-          <Icono nombre="abrir" tamano={15} />
-          <span className="visualmente-oculto">. {SE_ABRE_EN_LA_ANTERIOR}</span>
-        </Enlace>
+        {suyos.length > 0 ? (
+          <div className="be-ficha__que-hacer">
+            {suyos.map(({ area, vinculo, puede }) => (
+              <button key={vinculo.relationshipId} type="button" className={`be-boton${puede.includes('reanudar') ? '' : ' be-boton--secundario'}`} aria-haspopup="dialog" onClick={() => setAbierto(vinculo.relationshipId)}>
+                {diceQuePuede(puede)} {AREA[area].nombre}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
+      {elegido ? (
+        <VentanaDelVinculo
+          key={elegido.vinculo.relationshipId}
+          vinculo={elegido.vinculo}
+          area={elegido.area}
+          quien={nombreDePila(nombre) ?? nombre}
+          token={token}
+          sesionPerdida={sesionPerdida}
+          releer={releer}
+          alQuedar={(texto) => {
+            avisar(texto);
+            setAbierto(null);
+          }}
+          alCerrar={() => setAbierto(null)}
+        />
+      ) : null}
+      {aviso}
     </>
   );
 }

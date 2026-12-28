@@ -28,7 +28,7 @@ const FICHA = '../src/app/nuevo/personas/ficha';
 const { botonDelMomento, yaEstaAhi } = await import(`${FICHA}/cabeza/momento.ts`);
 const { adondeVer, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
 const { mensajesParaEscribirle, nombreDePila } = await import(`${FICHA}/cabeza/mensajes.ts`);
-const { comoEsta, porQueNoSeVe } = await import(`${FICHA}/cabeza/permisos.ts`);
+const { comoEsta, diceQuePuede, loQuePasa, porQueNoSeVe, quedoAsi, quePuedeHacer } = await import(`${FICHA}/cabeza/permisos.ts`);
 const { esVistaDelContexto } = await import(`${FICHA}/cabeza/que-abrir.ts`);
 const { RECORRIDO_DE_LA_FICHA_NUEVA } = await import(`${FICHA}/cabeza/recorrido.ts`);
 
@@ -80,6 +80,33 @@ describe('Lo que comparte', () => {
     assert.match(porQueNoSeVe([vinculo('NUTRICION', { consentState: 'REQUIRED' })], null).join(' '), /Falta que la persona comparta/);
     assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'PAUSADO' })], null)[0], /en pausa/);
     assert.match(porQueNoSeVe([vinculo('NUTRICION', { relationshipState: 'FINALIZADO' })], null)[0], /terminó/);
+  });
+});
+
+describe('Pausar, reanudar o terminar', () => {
+  const puede = (relationshipState, pausedBy = null) => quePuedeHacer({ relationshipState, pausedBy });
+  it('reanuda quien pausó, y lo que terminó no se toca', () => {
+    assert.deepEqual(puede('ACEPTADO'), ['pausar', 'terminar']);
+    assert.deepEqual(puede('PAUSADO', 'PROFESSIONAL'), ['reanudar', 'terminar']);
+    assert.deepEqual(puede('PAUSADO', 'ADVISEE'), ['terminar']);
+    assert.deepEqual(puede('FINALIZADO'), []);
+  });
+  it('el botón dice solo lo que se puede', () => {
+    assert.equal(diceQuePuede(puede('ACEPTADO')), 'Pausar o terminar');
+    assert.equal(diceQuePuede(puede('PAUSADO', 'PROFESSIONAL')), 'Reanudar o terminar');
+    assert.equal(diceQuePuede(puede('PAUSADO', 'ADVISEE')), 'Terminar');
+  });
+  it('si la pausó la persona, no le pide a quien mira que la reanude', () => {
+    const suya = [{ scope: { code: 'NUTRICION' }, relationshipState: 'PAUSADO', pausedBy: 'ADVISEE' }];
+    assert.match(porQueNoSeVe(suya, 'nutricion')[0], /^La persona puso Nutrición en pausa/);
+    assert.doesNotMatch(porQueNoSeVe(suya, null)[0], /reanudes/);
+  });
+  it('antes de terminar se lee que no se deshace, y que lo guardado queda', () => {
+    const t = loQuePasa('terminar', 'Nutrición', 'Ana').join(' ');
+    assert.match(t, /No se deshace/);
+    assert.match(t, /no se borra/);
+    assert.doesNotMatch(loQuePasa('pausar', 'Nutrición', 'Ana').join(' '), /No se deshace/);
+    assert.equal(quedoAsi('terminar', 'Nutrición', 'Ana'), 'Terminó el acompañamiento en Nutrición con Ana.');
   });
 });
 
