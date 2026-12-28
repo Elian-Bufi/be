@@ -92,12 +92,12 @@ function Fila({ seccion: s, ruta, espera }: { seccion: SeccionDeAdministracion; 
           </span>
         </span>
         {s.enLaAnterior ? (
-          <span className="be-lado__afuera">
+          <span className="be-admin-afuera">
             <Icono nombre="abrir" tamano={15} />
           </span>
         ) : null}
         {cuantas ? (
-          <span className="be-lado__cuantas" aria-hidden="true">
+          <span className="be-lado__cuantas be-admin-cuantas" aria-hidden="true">
             {enLaBarra(cuantas)}
           </span>
         ) : null}
