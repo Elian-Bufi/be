@@ -22,6 +22,10 @@ export interface QueAbre {
   readonly nombrar: (l: LugarDeLaOpcion) => void;
   /** Elegir a qué comida llevarla. */
   readonly llevar: (l: LugarDeLaOpcion) => void;
+  /** Elegir otra que se le parezca. */
+  readonly cambiar: (l: LugarDeLaOpcion) => void;
+  /** Guardarla entre tus recetas. */
+  readonly aReceta: (l: LugarDeLaOpcion) => void;
 }
 
 export function Opcion({
@@ -72,6 +76,7 @@ export function Opcion({
   const kcal = enEnteros(total.energyKcal.exacto);
   const vacia = total.energyKcal.faltan.some((f) => f.motivo === 'SIN_ALIMENTOS');
   const sinArmar = total.energyKcal.faltan.some((f) => f.motivo === 'RECETA_SIN_GUARDAR');
+  const sinNumeros = total.energyKcal.exacto === null || MACROS.some((m) => total[m.nutriente].exacto === null);
   const leyendo = total.energyKcal.faltan.some((f) => f.motivo === 'LEYENDO');
   return (
     <li className="be-mesacom-opcion" data-opcion={`${i}-${j}-${k}`} data-elegida={elegida ? '' : undefined} data-se-lleva={seLleva ? '' : undefined} data-suelta={suelta}>
@@ -123,6 +128,7 @@ export function Opcion({
         grupos={[
           [
             { texto: 'Cambiar sus alimentos…', icono: 'alimento', alElegir: susAlimentos },
+            { texto: 'Cambiarla por una parecida…', icono: 'comparar', noSePuede: vacia ? 'Primero cargale los alimentos' : sinNumeros ? 'Le falta un dato para compararla' : null, alElegir: () => abrir.cambiar(lugar) },
             { texto: 'Cambiar el nombre…', icono: 'texto', alElegir: () => abrir.nombrar(lugar) },
           ],
           [
@@ -131,6 +137,7 @@ export function Opcion({
             { texto: 'Llevarla a otra comida…', icono: 'derecha', atajo: 'Alt →', alElegir: () => abrir.llevar(lugar) },
             { texto: 'Duplicarla', icono: 'duplicar', noSePuede: noEntraOtraOpcion(comida), alElegir: () => acciones.duplicarLaOpcion(lugar) },
           ],
+          [{ texto: 'Guardarla como receta…', icono: 'receta', noSePuede: opcion.receta ? 'Ya es una receta' : vacia ? 'Primero cargale los alimentos' : null, alElegir: () => abrir.aReceta(lugar) }],
           [{ texto: 'Quitarla', icono: 'cerrar', alElegir: () => acciones.quitarLaOpcion(lugar) }],
         ]}
       />

@@ -32,6 +32,8 @@ export interface LoDeLasComidas {
     readonly sumarOpcion: (l: LugarDeLaComida) => void;
     /** Lo de adentro de una opción. */
     readonly susAlimentos: (l: LugarDeLaOpcion) => void;
+    /** Guardarla entre tus comidas habituales. */
+    readonly aHabitual: (l: LugarDeLaComida) => void;
   };
 }
 
@@ -104,6 +106,7 @@ function Comida({
               { texto: 'Moverla antes', icono: 'izquierda', noSePuede: j === 0 ? yaEsElPrimero : null, alElegir: () => acciones.moverLaComida(lugar, j - 1) },
               { texto: 'Moverla después', icono: 'derecha', noSePuede: j === cuantas - 1 ? yaEsElUltimo : null, alElegir: () => acciones.moverLaComida(lugar, j + 1) },
             ],
+            [{ texto: 'Guardarla como habitual…', icono: 'habitual', noSePuede: m.options.some((o) => o.items.length > 0 || o.recipeVersionId) ? null : 'Todavía no tiene platos', alElegir: () => abrir.aHabitual(lugar) }],
             [{ texto: 'Quitar la comida', icono: 'cerrar', alElegir: () => acciones.quitarLaComida(lugar) }],
           ]}
         />

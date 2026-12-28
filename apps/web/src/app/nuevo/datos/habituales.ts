@@ -9,7 +9,7 @@
  *
  * Nada se adelanta: la lista cambia recién cuando la API contesta que quedó.
  */
-import { COPY_HABITUALES, todasLasPaginas, type ComidaHabitual, type EditarHabitualRequest, type EjercicioDeCatalogo, type ElementoDeCatalogo, type EstadoDeMarca, type RepartoHabitual, type SesionHabitual } from '@be/domain';
+import { COPY_HABITUALES, todasLasPaginas, type ComidaEntrada, type ComidaHabitual, type EditarHabitualRequest, type EjercicioDeCatalogo, type ElementoDeCatalogo, type EstadoDeMarca, type RepartoHabitual, type SesionHabitual } from '@be/domain';
 import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, type Resultado } from '../../../lib/api';
@@ -264,6 +264,40 @@ export function useGuardarUnReparto(token: string, sesionPerdida: SesionPerdida)
     dejar(TODOS, conUno(sinUno(loQueHay(REPARTOS), quedo.presetId, REPARTOS.claveDe), quedo, 0, REPARTOS.claveDe));
     setEnviando(false);
     return { quedo };
+  };
+  return { enviando, guardar };
+}
+
+/** Tus comidas habituales, para usar una o guardar otra. */
+export const useLasComidasHabituales = (token: string, sesionPerdida: SesionPerdida) => useLaLista(COMIDAS, token, sesionPerdida);
+
+/** Guardar una comida nueva, o reemplazar la que tiene ese nombre (API-HAN-04). */
+export function useGuardarUnaComida(token: string, sesionPerdida: SesionPerdida) {
+  const intento = useClaveDeIntento();
+  const [enviando, setEnviando] = useState(false);
+  const guardar = async (name: string, structure: ComidaEntrada, copyQuantities: boolean, pisa: ComidaHabitual | null): Promise<{ readonly quedo: ComidaHabitual } | NoSePudo | null> => {
+    const cuerpo = { name, structure, copyQuantities, ...(pisa ? { replaces: pisa.presetId } : {}) };
+    const dejar = COMIDAS.estante.paraDejar();
+    setEnviando(true);
+    try {
+      const r = await api.guardarComidaHabitual(token, cuerpo, intento.actual(JSON.stringify(cuerpo)));
+      intento.registrar(r);
+      if (sesionPerdida(r)) return null;
+      if (r.ok) {
+        const quedo = r.datos.data;
+        dejar(TODOS, conUno(sinUno(loQueHay(COMIDAS), quedo.presetId, COMIDAS.claveDe), quedo, 0, COMIDAS.claveDe));
+        return { quedo };
+      }
+      // La lista de acá está vieja: con la nueva se puede decir a cuál reemplaza.
+      if (esDeLaApi(r, CAMBIO) || esDeLaApi(r, NO_ESTA) || esDeLaApi(r, new Set(['PRESET_NAME_TAKEN']))) {
+        const como = await COMIDAS.leer(token);
+        if (sesionPerdida(como)) return null;
+        if (como.ok) dejar(TODOS, como.datos.data);
+      }
+      return { noSePudo: porQueNoSeGuardo(r), enDuda: esIncierto(r) };
+    } finally {
+      setEnviando(false);
+    }
   };
   return { enviando, guardar };
 }

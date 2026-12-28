@@ -5,7 +5,7 @@
  * trabaja sobre una copia: recién al guardarla cambia el plan, y es un solo paso para deshacer. Si es de una receta, el cambio es solo
  * para esta persona: la receta queda como está.
  */
-import { ETIQUETA_DE_PREPARACION, iconoDelAlimento, type ElementoEncontrado, type EstadoDePreparacion } from '@be/domain';
+import { equivalenciaEnPalabras, ETIQUETA_DE_PREPARACION, iconoDelAlimento, NOMBRE_DE_LA_MEDIDA, numero, type ElementoEncontrado, type EstadoDePreparacion } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { api } from '../../../../lib/api';
@@ -27,11 +27,14 @@ import { LoQueTrae } from '../../plantillas/habituales/alimentos';
 import { queCuidar, type LoQueSeCuida } from './cuidado';
 import { LARGOS, type Opcion } from './estructura';
 import { composicionesDe } from './lectura';
-import { conPreparacion, conSuUnidad, filasDe, itemDe, loQueAporta, loQueSuman, queTiene, sumarFila, type Fila } from './plato';
+import { conPreparacion, conSuUnidad, enOtraMedida, enQueVa, filasDe, itemDe, loQueAporta, loQueSuman, medidasDe, queTiene, sumarFila, type Fila } from './plato';
 
 const SE_MUESTRAN = 6;
 const ESTADOS = (['RAW', 'COOKED', 'AS_PURCHASED'] as const).map((valor) => ({ valor, texto: valor === 'AS_PURCHASED' ? 'Como viene' : ETIQUETA_DE_PREPARACION[valor] }));
 const EN_QUE = { g: 'Gramos', ml: 'Mililitros', unit: 'Unidades' } as const;
+const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** «Gramos», «Tazas»: lo que se está escribiendo. */
+const loQueSeEscribe = (f: Fila): string => (f.medida ? conMayuscula(NOMBRE_DE_LA_MEDIDA[f.medida.kind].varias) : EN_QUE[f.unidad]);
 
 type Hallados = { readonly texto: string; readonly alimentos: readonly ElementoEncontrado[] } | { readonly texto: string; readonly falla: string } | null;
 
@@ -155,6 +158,7 @@ export function VentanaDeLosAlimentos({
               const que = comoSeLlama(id);
               const suyo = loQueAporta(f, composiciones);
               const cuanto = itemDe(f).quantity;
+              const [base, medidas] = [suUnidad(id) ?? (f.unidad === 'ml' ? 'ml' : 'g'), medidasDe(f.item, conocido(id)?.householdMeasures ?? [])];
               const ojo = queCuidar([{ name: que, group: conocido(id)?.foodGroup ?? null }], cuidar);
               return (
                 <li key={f.clave}>
@@ -163,7 +167,7 @@ export function VentanaDeLosAlimentos({
                   </span>
                   <span className="be-mesacom-plato__que">
                     <strong>{que}</strong>
-                    <small>{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
+                    <small>{f.medida && cuanto ? `${numero(cuanto.value)} ${cuanto.unit}: ` : ''}{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
                     {f.item.note ? <small>Nota: {f.item.note}</small> : null}
                     {ojo ? (
                       <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
@@ -176,11 +180,11 @@ export function VentanaDeLosAlimentos({
                     id={`alimento-${f.clave}`}
                     etiqueta={
                       <>
-                        {EN_QUE[f.unidad]}
+                        {loQueSeEscribe(f)}
                         <span className="visualmente-oculto"> de {que}</span>
                       </>
                     }
-                    unidad={f.unidad === 'unit' ? undefined : f.unidad}
+                    unidad={f.unidad === 'unit' || f.medida ? undefined : f.unidad}
                     valor={f.cuanto}
                     maximo={8}
                     error={queTiene(f)}
@@ -190,6 +194,22 @@ export function VentanaDeLosAlimentos({
                   <button type="button" className="be-redondo" aria-label={`Quitar ${que}`} onClick={() => setFilas(filas.filter((x) => x.clave !== f.clave))}>
                     <Icono nombre="cerrar" tamano={18} />
                   </button>
+                  {medidas.length > 0 ? (
+                    <Segmento
+                      className="be-mesacom-plato__en"
+                      etiqueta={`En qué se mide: ${que}`}
+                      valor={enQueVa(f)}
+                      opciones={[
+                        { valor: base, texto: EN_QUE[base] },
+                        ...(f.item.quantity?.unit === 'unit' ? [{ valor: 'unit', texto: EN_QUE.unit }] : []),
+                        ...medidas.map((m) => ({ valor: m.kind as string, texto: conMayuscula(NOMBRE_DE_LA_MEDIDA[m.kind].varias), detalle: equivalenciaEnPalabras(m, base === 'ml' ? '100ml' : '100g') })),
+                      ]}
+                      alElegir={(v) => {
+                        const medida = medidas.find((m) => m.kind === v) ?? null;
+                        cambiar(f.clave, (x) => enOtraMedida(conSuUnidad(x, base), medida, v === 'unit' ? 'unit' : base));
+                      }}
+                    />
+                  ) : null}
                 </li>
               );
             })}
