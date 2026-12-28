@@ -6,11 +6,12 @@
  * - `OtraCosaHoy`: el lugar en Hoy.
  * - `RenglonDeActividad`: una, en una lista.
  */
-import { COPY_OTRA_ACTIVIDAD, textoDelEsfuerzoDeLaSesion, TOPES_DE_LA_ACTIVIDAD, type AnotarActividadRequest, type ClaseDeActividad, type MiActividad, type Resultado } from '@be/domain';
+import { COPY_OTRA_ACTIVIDAD, textoDelEsfuerzoDeLaSesion, TOPES_DE_LA_ACTIVIDAD, type AnotarActividadRequest, type ClaseDeActividad, type MiActividad, type MiActividadResponse, type Resultado } from '@be/domain';
 import { useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
-import { api } from '../../api';
+import { api, nuevaClaveDeIdempotencia } from '../../api';
 import { useSePierdeAlRecargar } from '../../cambios-sin-guardar';
+import { crearAltaSinRepetir } from '../../clave-de-intento';
 import { PUNTOS_DE_LA_ESCALA } from '../../esfuerzo-de-la-sesion';
 import { fechaLarga } from '../../formato';
 import { falloDe, useClaveDeIntento } from '../../intento';
@@ -23,7 +24,7 @@ import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
 import { Falla } from './acciones';
 import { useMisActividades, type AlPerderLaSesion } from './lecturas';
-import { detalleDeLaActividad, diasDeLaActividad, hayCambiosEnLaActividad, loAnotadoDe, loQueFalta, loQueSeAnota, moverMinutos, nombreParaVer, OPCIONES_DE_ACTIVIDAD, quienesLaVen, type LoAnotado } from './otra-actividad';
+import { detalleDeLaActividad, diasDeLaActividad, esLaMismaActividad, hayCambiosEnLaActividad, loAnotadoDe, loQueFalta, loQueSeAnota, moverMinutos, nombreParaVer, OPCIONES_DE_ACTIVIDAD, quienesLaVen, type LoAnotado } from './otra-actividad';
 
 const CAMBIO_EN_OTRO_LADO = 'La cambiaste desde otro lado. Cerrá, mirá cómo quedó y volvé a probar.';
 
@@ -81,6 +82,11 @@ export function useOtraActividad({ token, hoy, quienes, recargar, sesionPerdida 
 /** Por qué no se guardó. Lo escrito sigue en la hoja. */
 const problemaDe = (r: Resultado<unknown>): string => falloDe(r, { VERSION_CONFLICT: { mensaje: CAMBIO_EN_OTRO_LADO, tipo: 'actualizar' } }).mensaje;
 
+/** La que quedó en duda después de un corte sobrevive a cerrar la ventana, y es de una sola sesión. */
+const nuevaAlta = () => crearAltaSinRepetir<AnotarActividadRequest, MiActividadResponse>(nuevaClaveDeIdempotencia, esLaMismaActividad);
+let alta = { token: '', anotar: nuevaAlta() };
+const altaDe = (token: string) => (alta.token === token ? alta : (alta = { token, anotar: nuevaAlta() })).anotar;
+
 function HojaDeActividad({
   visible,
   actividad,
@@ -105,6 +111,7 @@ function HojaDeActividad({
   const [haciendo, setHaciendo] = useState<'guardar' | 'quitar' | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
   const enCurso = useRef(false);
+  const ventana = useRef({});
   const intento = useClaveDeIntento();
   const cambio = hayCambiosEnLaActividad(alAbrir, x);
   useSePierdeAlRecargar(visible && cambio);
@@ -138,7 +145,10 @@ function HojaDeActividad({
     if (!cuerpo) return;
     const r = actividad
       ? await api.corregirOtraActividad(token, actividad.activityId, { ...cuerpo, expectedVersion: actividad.version }, intento.actual())
-      : await api.anotarOtraActividad(token, cuerpo, intento.actual());
+      : await altaDe(token)(ventana.current, cuerpo, {
+          crear: (c, clave) => api.anotarOtraActividad(token, c, clave),
+          corregir: ({ data }, c) => api.corregirOtraActividad(token, data.activityId, { ...c, expectedVersion: data.version }, nuevaClaveDeIdempotencia()),
+        });
     if (!terminar(r)) return;
     AccessibilityInfo.announceForAccessibility('Guardada.');
     alTerminar(null, cuerpo);

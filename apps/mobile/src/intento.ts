@@ -1,40 +1,20 @@
 /**
  * Escrituras del APK (09:253-262; 10-B04 §39; 10-B10:430-438):
  * - una Idempotency-Key por intento lógico; si el resultado es incierto, el reintento reusa la MISMA key y el servidor
- *   devuelve el resultado original en vez de ejecutar dos veces;
+ *   devuelve el resultado original en vez de ejecutar dos veces (`clave-de-intento.ts`);
  * - después de una respuesta definitiva (éxito o error), el próximo intento es otro intento lógico, con key nueva;
  * - revocar B2 y A3 no lleva key (idempotentes por semántica, 09v8:1758): reintentar repite el POST.
  * Ningún fallo muestra su código: cada uno se traduce a un mensaje neutral (10-B01:1146-1189).
  */
 import { COPY, COPY_VINCULO, type Resultado } from '@be/domain';
-import { useMemo, useRef } from 'react';
+import { useState } from 'react';
 import { nuevaClaveDeIdempotencia } from './api';
+import { crearClaveDeIntento, esIncierto, type ClaveDeIntento } from './clave-de-intento';
 
-/** Sin respuesta, o con una que la UI no reconoce: no se sabe si la acción ocurrió. */
-export function esIncierto(r: Resultado<unknown>): boolean {
-  return !r.ok && (r.tipo === 'RED' || r.codigo === 'RESPUESTA_NO_RECONOCIDA');
-}
+export { esIncierto };
 
-export function useClaveDeIntento() {
-  const clave = useRef<string | null>(null);
-  return useMemo(
-    () => ({
-      /** La key del intento en curso; se crea al primer uso. */
-      actual(): string {
-        clave.current ??= nuevaClaveDeIdempotencia();
-        return clave.current;
-      },
-      /** Después de cada respuesta: solo un resultado incierto conserva la key para el reintento. */
-      registrar(r: Resultado<unknown>): void {
-        if (!esIncierto(r)) clave.current = null;
-      },
-      /** Quien usa la pantalla abandona el intento (cambia de decisión o cierra la confirmación). */
-      descartar(): void {
-        clave.current = null;
-      },
-    }),
-    [],
-  );
+export function useClaveDeIntento(): ClaveDeIntento {
+  return useState(() => crearClaveDeIntento(nuevaClaveDeIdempotencia))[0];
 }
 
 /**
