@@ -131,6 +131,7 @@ export interface Lugar {
 export function mensajeDelLugar({ tipo, sedes, profesionales, personas }: Lugar) {
   const n = (v: number) => v.toLocaleString('es-AR');
   const lugar = `Hola. Tengo un ${tipo}${sedes > 1 ? ` con ${n(sedes)} sedes` : ''}.`;
-  const equipo = profesionales === 1 ? `Trabaja un profesional con ${n(personas)} personas.` : `Trabajan ${n(profesionales)} profesionales con ${n(personas)} personas.`;
+  const gente = personas === 1 ? 'una persona' : `${n(personas)} personas`;
+  const equipo = profesionales === 1 ? `Trabaja un profesional con ${gente}.` : `Trabajan ${n(profesionales)} profesionales con ${gente}.`;
   return `${lugar} ${equipo} Quiero saber cómo sumar BE y cuánto sale.`;
 }

@@ -64,6 +64,7 @@ test('quien empezó hace poco no cuenta como que dejó', () => {
 test('el mensaje se lee como lo diría una persona', () => {
   assert.equal(c.mensajeDelLugar({ tipo: 'gimnasio', sedes: 1, profesionales: 6, personas: 40 }), 'Hola. Tengo un gimnasio. Trabajan 6 profesionales con 40 personas. Quiero saber cómo sumar BE y cuánto sale.');
   assert.equal(c.mensajeDelLugar({ tipo: 'club', sedes: 3, profesionales: 1, personas: 20 }), 'Hola. Tengo un club con 3 sedes. Trabaja un profesional con 20 personas. Quiero saber cómo sumar BE y cuánto sale.');
+  assert.match(c.mensajeDelLugar({ tipo: 'consultorio', sedes: 1, profesionales: 1, personas: 1 }), /Trabaja un profesional con una persona\. /);
   assert.equal(c.enLista(['a', 'b', 'c']), 'a, b y c');
 });
 

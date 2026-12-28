@@ -1,6 +1,7 @@
 El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar cada parte. La última va arriba.
 
+2026-12-28 14:38 · Retoques de la ficha de Entrenamiento y del mensaje de la página para instituciones.
 2026-12-28 13:26 · La página para instituciones, en /nuevo/instituciones: en preparación, sin aparecer en los buscadores.
 
 2026-12-28 12:28 · Administración entera, la primera sesión de Entrenamiento, los bloques de ejercicios, los kilos y el RIR en las
