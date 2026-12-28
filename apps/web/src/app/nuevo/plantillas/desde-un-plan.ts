@@ -12,6 +12,7 @@ import {
   leerIntensidadDelCardio,
   loQueViajaALaPlantilla,
   normalizarTexto,
+  sinElUnoRM,
   notasDeLaEstructura,
   type EstructuraDePlanDeEntrenamientoEntrada,
   type PlanConObjetivos,
@@ -76,5 +77,11 @@ export const loQuePasaSiempre = (plan: PlanConObjetivos): string =>
   plan.blocks.length > 1 ? `Pasan sus ${plan.blocks.length} fases, con sus ejercicios, las series, los descansos y la intensidad.` : `Pasan sus ejercicios, las series, los descansos y la intensidad: ${renglonDeLaTapa(leerPlan(plan))}.`;
 
 const LOS_TEXTOS = { nombres: loQueViajaALaPlantilla, notas: notasDeLaEstructura } as const;
-/** La estructura con lo que se eligió llevar, y sin el resto de los textos. */
-export const sinLosTextos = (e: EstructuraDePlanDeEntrenamientoEntrada, seLlevan: ReadonlySet<string>): EstructuraDePlanDeEntrenamientoEntrada => sinLosQueNoVan(e, seLlevan, LOS_TEXTOS);
+/** La estructura con lo que se eligió llevar, y sin el resto de los textos. De qué 1RM salía cada porcentaje no se elige: es de la persona y no va. */
+export const sinLosTextos = (e: EstructuraDePlanDeEntrenamientoEntrada, seLlevan: ReadonlySet<string>): EstructuraDePlanDeEntrenamientoEntrada => ({
+  blocks: sinLosQueNoVan(e, seLlevan, LOS_TEXTOS).blocks.map((b) => ({
+    ...b,
+    ...(b.sessions ? { sessions: b.sessions.map(sinElUnoRM) } : {}),
+    ...(b.microcycles ? { microcycles: b.microcycles.map((m) => ({ ...m, sessions: m.sessions.map(sinElUnoRM) })) } : {}),
+  })),
+});

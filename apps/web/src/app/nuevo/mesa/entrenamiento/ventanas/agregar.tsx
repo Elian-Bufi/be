@@ -4,7 +4,7 @@
  * Agregar ejercicios a la sesión: se marcan en el catálogo, con su foto, y entran juntos en el orden en que se marcaron. Una línea
  * opcional («4×8-12 RIR 2 · 60 kg · 90 s») los trae con sus series puestas. Al terminar se abre el primero, para completar lo suyo.
  */
-import { COPY_PRESCRIPCION_RAPIDA as L, leerPrescripcion, vistaPreviaDePrescripcion, type EjercicioEncontrado } from '@be/domain';
+import { COPY_PRESCRIPCION_RAPIDA as L, leerPrescripcion, seHaceDeAUnLado, vistaPreviaDePrescripcion, type EjercicioEncontrado } from '@be/domain';
 import { useMemo, useRef, useState } from 'react';
 import { Campo } from '../../../piezas/campo';
 import { Falla } from '../../../piezas/falla';
@@ -31,7 +31,8 @@ export function VentanaDeAgregar({ alCerrar }: PropsDeUnaVentana) {
   const noSeLee = lectura && !lectura.ok ? lectura.noSeEntiende : null;
   const listo = elegidos.length > 0 && elegidos.length <= caben && !noSeLee;
   const agregar = () => {
-    const nuevos = ejerciciosNuevos(elegidos, lectura?.ok ? lectura.leida : null, nuevoId);
+    // Los que se hacen de a un lado entran ya marcados: se ve en su ventana y se cambia ahí. Lo que se escribió manda.
+    const nuevos = ejerciciosNuevos(elegidos, lectura?.ok ? lectura.leida : null, nuevoId).map((p, n) => (!p.repetitionBasis && seHaceDeAUnLado(elegidos[n]!.name) ? { ...p, repetitionBasis: 'PER_SIDE' as const } : p));
     borrador.citar(Object.fromEntries(elegidos.map((e) => [e.versionId, { exerciseId: e.exerciseId, nombre: e.name }])));
     cambiar((e) => sumarEjercicios(e, lugar, nuevos), { que: elegidos.length === 1 ? `Agregaste «${elegidos[0]!.name}».` : `Agregaste ${elegidos.length} ejercicios.` });
     abrir({ que: 'ejercicio', ejercicio: habia });

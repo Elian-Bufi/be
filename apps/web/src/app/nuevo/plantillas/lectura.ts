@@ -495,8 +495,8 @@ export function resumenDeLaSemana(semana: SemanaLeida): ResumenDeLaSemana {
 
 // ─── La sesión en su tiempo ───────────────────────────────────────────────────────────────────
 
-/** Cuánto lleva hacer una serie: lo que dura, si es por tiempo; si no, la cuenta de BE, con el punto medio de un rango. Sin ninguna de las dos, no se sabe. */
-export const segundosDeLaSerie = (s: SerieLeida): number => s.tiempo ?? (s.repeticiones ? ((s.repeticiones.min + s.repeticiones.max) / 2) * SEGUNDOS_POR_REPETICION : 0);
+/** Cuánto lleva hacer una serie: lo que dura, si es por tiempo; si no, la cuenta de BE, con el punto medio de un rango. Por lado, el doble. Sin ninguna de las dos, no se sabe. */
+export const segundosDeLaSerie = (s: SerieLeida, porLado: boolean): number => (s.tiempo ?? (s.repeticiones ? ((s.repeticiones.min + s.repeticiones.max) / 2) * SEGUNDOS_POR_REPETICION : 0)) * (porLado ? 2 : 1);
 
 /** Si dice qué tan cerca del límite va: con repeticiones en reserva o con porcentaje del máximo. */
 const diceLaIntensidad = (s: SerieLeida, porcentajeDelMaximo: number | null): boolean => s.rir !== null || porcentajeDelMaximo !== null;
@@ -595,7 +595,7 @@ export function enSuTiempo(s: SesionLeida): SesionEnElTiempo | null {
       return segundos > 0 ? [{ ocupa: segundos, serie: { segundos, alto: 0.6, aproximacion: false, sinIntensidad: false } }] : [];
     }
     return e.series.map((x) => {
-      const segundos = segundosDeLaSerie(x);
+      const segundos = segundosDeLaSerie(x, e.porLado);
       return { ocupa: segundos + (x.descanso ?? 0), serie: { segundos, ...comoSeVe(x, e) } };
     });
   });

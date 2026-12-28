@@ -4,7 +4,7 @@
  * Las sesiones de la fase que se mira: cuál se arma, cuánto lleva y qué se le puede hacer. Una sesión nueva nace con su nombre y vacía;
  * copiarla a otra fase la deja al final de esa fase y se sigue mirando la copia.
  */
-import { COMO_SE_ESTIMA_LA_DURACION, duracionEstimadaDeLaSesion } from '@be/domain';
+import { COMO_SE_ESTIMA_LA_DURACION, duracionEstimadaDeLaSesion, seHaceDeAUnLado } from '@be/domain';
 import { ExplicacionAPedido } from '../../../../components/explicacion-a-pedido';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
@@ -13,7 +13,8 @@ import { destinosDeLaSesion } from '../../../pro/advisees/training/copiar-a';
 import { COPY_DESHACER } from '../../../pro/advisees/training/deshacer-del-editor';
 import { Desplegable } from '../../piezas/desplegable';
 import { Segmento } from '../../piezas/segmento';
-import { agendaALaVista, copiarSesionA, duplicarSesion, moverSesion, nombreDeSesion, quitarSesion, sesionesEn, sumarSesion, topeDeSesiones } from './cambios';
+import { agendaALaVista, conSuSesion, copiarSesionA, duplicarSesion, moverSesion, nombreDeSesion, quitarSesion, sesionesEn, sumarSesion, topeDeSesiones } from './cambios';
+import { enUnaLista } from './bloques';
 import { useMesa } from './contexto';
 import { diasDe, diasEnPalabras } from './dias';
 
@@ -101,9 +102,12 @@ export function Sesiones() {
 
 /** Cuánto lleva, con la cuenta a la vista: es una estimación de lo indicado, no algo que se midió. */
 function Minutos() {
-  const { sesion } = useMesa();
+  const { sesion, lugar, nombreDe, cambiar } = useMesa();
   const d = sesion ? duracionEstimadaDeLaSesion(sesion) : null;
-  if (!d) return null;
+  if (!sesion || !d) return null;
+  // Se hacen de a un lado y nadie dijo cómo se cuentan: el tiempo saldría corto.
+  const sinDecir = new Set(sesion.prescriptions.filter((p) => !p.repetitionBasis && seHaceDeAUnLado(nombreDe(p.exerciseVersionId))).map((p) => p.exerciseVersionId));
+  const porLado = () => cambiar((e) => conSuSesion(e, lugar, (s) => ({ ...s, prescriptions: s.prescriptions.map((p) => (!p.repetitionBasis && sinDecir.has(p.exerciseVersionId) ? { ...p, repetitionBasis: 'PER_SIDE' } : p)) })), { que: 'Ahora van por lado: el tiempo de sus series cuenta doble.' });
   const partes = [d.descansosMinutos > 0 ? `descansos ${d.descansosMinutos}` : null, d.seriesMinutos > 0 ? `series ${d.seriesMinutos}` : null, d.cardioMinutos > 0 ? `cardio ${d.cardioMinutos}` : null].filter(Boolean);
   return (
     <div className="be-mesaent__minutos">
@@ -113,6 +117,14 @@ function Minutos() {
       <ExplicacionAPedido nombre="Cómo se estima el tiempo" como="div" lugar="esquina" conCartel={false}>
         <p className="nota">{COMO_SE_ESTIMA_LA_DURACION}</p>
         {d.seriesSinRepeticiones > 0 ? <p className="nota">{d.seriesSinRepeticiones === 1 ? 'Hay 1 serie sin repeticiones: no suma tiempo.' : `Hay ${d.seriesSinRepeticiones} series sin repeticiones: no suman tiempo.`}</p> : null}
+        {sinDecir.size > 0 ? (
+          <>
+            <p className="nota">{enUnaLista([...sinDecir].map(nombreDe))}: de a un lado, pero sin decir que las repeticiones son por lado. Por ahora cuentan una sola vez.</p>
+            <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={porLado}>
+              Contar por lado
+            </button>
+          </>
+        ) : null}
       </ExplicacionAPedido>
     </div>
   );

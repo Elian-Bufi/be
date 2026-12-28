@@ -74,6 +74,11 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
   const [error, setError] = useState<string | null>(null);
   const [nombreTomado, setNombreTomado] = useState<string | null>(null);
   const base = useLaBase(preparacion);
+  const conCarga = useMemo(() => prescripcionesDe(estado.bloques).filter((p) => cargaDeTrabajo(p) !== null).length, [estado.bloques]);
+  // Los kilos escritos en una plantilla son de la plantilla, no de una persona: van, salvo que se los saque acá. BE la empieza sin
+  // ellos (DL-108, D-2), y así se perdían al guardarla. Se le dice recién al guardar: abrir para mirar no cambia nada.
+  const conCargas = datos.conCargas || (conCarga > 0 && !LAS_SACO.has(draftId));
+  const faltaDecirlo = conCargas !== datos.conCargas;
   const noSeGuarda = impide.length > 0 || choque !== null || yaNoEsta;
   const ocupada = pedido || mandando;
 
@@ -93,7 +98,7 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
   const lista = revision?.como === 'lista' ? revision : null;
   const alDia = lista !== null && lista.version === version && !sucio;
   // Mientras se escribe el nombre se sigue viendo lo último que dijo BE: la lista no parpadea con cada letra.
-  const issues = useMemo(() => (lista ? lista.dice.issues.filter((i) => !DEL_NOMBRE.includes(i.code)) : []), [lista]);
+  const issues = useMemo(() => (lista ? lista.dice.issues.filter((i) => !DEL_NOMBRE.includes(i.code) && !(faltaDecirlo && i.code === 'TEMPLATE_UNCHANGED')) : []), [lista, faltaDecirlo]);
   const impiden = useMemo<readonly ProblemaDicho[]>(
     () => [
       ...queDicen([...impide, ...issues.filter((i) => !P.problema[i.code])], estado.bloques, nombreDe),
@@ -103,7 +108,7 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
   );
   const quedan = useMemo(() => (lista ? queQueda(lista.dice.toComplete, estado.bloques, nombreDe) : []), [lista, estado.bloques, nombreDe]);
   // Sin las cargas marcadas, la plantilla no las lleva: que cambien no es un cambio.
-  const queVan = useMemo(() => (datos.conCargas ? estado.bloques : sinCargasSugeridas({ blocks: estado.bloques }).blocks), [datos.conCargas, estado.bloques]);
+  const queVan = useMemo(() => (conCargas ? estado.bloques : sinCargasSugeridas({ blocks: estado.bloques }).blocks), [conCargas, estado.bloques]);
   const cambios = useMemo(
     () =>
       base === null || base === 'leyendo' || base === 'no-se-pudo'
@@ -111,15 +116,8 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
         : compararEntrenamiento(enLista(base.bloques), enLista(queVan), { nombreDelEjercicio: (v) => base.nombres[v] ?? nombreDe(v), renglon: (p) => renglonDe(p, estado.notacion) }),
     [base, queVan, estado.notacion, nombreDe],
   );
-  const conCarga = useMemo(() => prescripcionesDe(estado.bloques).filter((p) => cargaDeTrabajo(p) !== null).length, [estado.bloques]);
 
   const poner = (d: Partial<DatosDeLaPlantilla>, junta?: string) => cambiar((e) => (e.plantilla ? { ...e, plantilla: { ...e.plantilla, ...d } } : e), junta ? { junta: `plantilla|${junta}` } : undefined);
-  // Los kilos escritos en una plantilla son de la plantilla, no de una persona: van, salvo que se los saque acá. BE la empieza sin
-  // ellos (DL-108, D-2), y así se perdían al guardarla.
-  const alAbrir = useRef(() => {
-    if (conCarga > 0 && !datos.conCargas && !LAS_SACO.has(draftId)) poner({ conCargas: true });
-  });
-  useEffect(() => alAbrir.current(), []);
   const ir = (p: ProblemaDicho) => {
     if (!p.lugar) return;
     mirar(p.lugar);
@@ -177,7 +175,9 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
   const guardar = () => {
     setSeIntento(true);
     setError(null);
-    if (nombre) setPedido(true);
+    if (!nombre) return;
+    if (faltaDecirlo) poner({ conCargas });
+    setPedido(true);
   };
   const sePuede = !ocupada && !noSeGuarda && impiden.length === 0 && lista !== null;
   return (
@@ -214,11 +214,11 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
             </>
           ) : null}
           {conCarga > 0 ? (
-            <Casilla marcada={datos.conCargas} deshabilitada={ocupada} alCambiar={(conCargas) => {
-              if (conCargas) LAS_SACO.delete(draftId);
+            <Casilla marcada={conCargas} deshabilitada={ocupada} alCambiar={(si) => {
+              if (si) LAS_SACO.delete(draftId);
               else LAS_SACO.add(draftId);
-              poner({ conCargas });
-            }} detalle={datos.conCargas ? P.cargasVan(conCarga) : P.cargasEscritasNoVan(conCarga)}>
+              poner({ conCargas: si });
+            }} detalle={conCargas ? P.cargasVan(conCarga) : P.cargasEscritasNoVan(conCarga)}>
               Guardar también las cargas
             </Casilla>
           ) : null}

@@ -3,13 +3,14 @@
 /** Un ejercicio en % del 1RM: cuánto pide, el 1RM del que sale y los kilos que da. Los kilos se ponen con un toque, nunca solos. */
 import { baseDelPorcentaje, COPY_UNO_RM, numero, origenDelUnoRM, redondeoDelEjercicio } from '@be/domain';
 import { useState } from 'react';
-import { cargaQuePideElPorcentaje, conLasCargasDelUnoRM, useUnoRM, vigenteDeLosDatos } from '../../../../pro/advisees/training/uno-rm-del-ejercicio';
+import { cargaQuePideElPorcentaje, useUnoRM, vigenteDeLosDatos } from '../../../../pro/advisees/training/uno-rm-del-ejercicio';
 import { Campo } from '../../../piezas/campo';
 import { Falla } from '../../../piezas/falla';
 import type { PrescripcionE } from '../borrador';
 import { useMesa } from '../contexto';
+import { conEsaCarga } from '../kilos';
 import { conElPorcentaje, elPorcentaje, llevanEsaCarga, PORCENTAJE } from '../porcentaje';
-import { unidadDe } from '../series';
+import { tieneCargas, unidadDe } from '../series';
 
 export function ElPorcentaje({ p, n, poner }: { p: PrescripcionE; n: number; poner: (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => void }) {
   const { persona } = useMesa();
@@ -28,7 +29,7 @@ export function ElPorcentaje({ p, n, poner }: { p: PrescripcionE; n: number; pon
           poner((x) => conElPorcentaje(x, t), 'porcentaje');
         }}
       />
-      {persona ? <SuUnoRM persona={persona.id} p={p} n={n} poner={poner} /> : <p className="be-nota">Al pasárselo a una persona, los kilos salen de su 1RM.</p>}
+      {persona ? <SuUnoRM persona={persona.id} p={p} n={n} poner={poner} /> : <p className="be-nota">En el plan de cada persona, «Calcular los kilos» los pone desde su 1RM.</p>}
     </section>
   );
 }
@@ -39,7 +40,7 @@ function SuUnoRM({ persona, p, n, poner }: { persona: string; p: PrescripcionE; 
   if (estado === 'falla' && !datos) return <Falla texto="No se pudo leer su 1RM." reintentar={() => void leer()} />;
   if (estado === 'leyendo' && !datos) return <p className="be-nota">Leyendo su 1RM…</p>;
   const vigente = vigenteDeLosDatos(datos);
-  const otraUnidad = vigente !== null && vigente.valor.unit !== unidadDe(p) && p.sets.some((s) => s.suggestedLoad);
+  const otraUnidad = vigente !== null && vigente.valor.unit !== unidadDe(p) && tieneCargas(p);
   const carga = otraUnidad ? null : cargaQuePideElPorcentaje(p, vigente, nombreDe(p.exerciseVersionId), redondeoDelEjercicio(borrador.estado.planificacion, p.prescriptionId));
   const porcentaje = elPorcentaje(p);
   return (
@@ -71,7 +72,7 @@ function SuUnoRM({ persona, p, n, poner }: { persona: string; p: PrescripcionE; 
           {llevanEsaCarga(p, carga) ? (
             <p className="be-nota">Las series ya van con esa carga.</p>
           ) : (
-            <button type="button" className="be-boton be-boton--compacto" onClick={() => poner((x) => ({ ...x, ...conLasCargasDelUnoRM(x, carga, vigente) }))}>
+            <button type="button" className="be-boton be-boton--compacto" onClick={() => poner((x) => conEsaCarga(x, carga, vigente))}>
               Ponerla en las series
             </button>
           )}

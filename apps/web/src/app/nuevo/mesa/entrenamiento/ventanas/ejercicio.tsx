@@ -5,7 +5,7 @@
  * cuenta la carga; cómo avanza semana a semana; y lo que se le dice a la persona. Todo queda en el borrador mientras se escribe, y se
  * deshace como lo demás.
  */
-import { cardioDe, ETIQUETA_DE_BASE_DE_CARGA, type BaseDeCarga } from '@be/domain';
+import { cardioDe, ETIQUETA_DE_BASE_DE_CARGA, seHaceDeAUnLado, type BaseDeCarga } from '@be/domain';
 import { useRef, useState } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { MenuDeAcciones } from '../../../../../components/menu-de-acciones';
@@ -112,7 +112,7 @@ const CAMPOS: readonly CampoDeLaSerie[] = ['repeticiones', 'carga', 'esfuerzo', 
 const TECLADO = { repeticiones: 'text', carga: 'decimal', esfuerzo: 'decimal', descanso: 'text' } as const;
 
 function Series({ p, n, poner }: Parte & { n: number }) {
-  const { borrador, persona } = useMesa();
+  const { borrador, persona, nombreDe } = useMesa();
   const { notacion } = borrador.estado;
   const [sinCargas, setSinCargas] = useState<UnidadDeCarga>(unidadDe(p));
   const [cambioLaUnidad, setCambioLaUnidad] = useState(false);
@@ -248,7 +248,7 @@ function Series({ p, n, poner }: Parte & { n: number }) {
           }}
         />
         <Desplegable etiqueta="Cómo se cuenta la carga" valor={p.loadBasis ?? 'sin'} opciones={BASES} alElegir={(b) => poner((x) => ({ ...x, loadBasis: b === 'sin' ? null : b }))} />
-        <Casilla marcada={p.repetitionBasis === 'PER_SIDE'} alCambiar={(si) => poner((x) => ({ ...x, repetitionBasis: si ? 'PER_SIDE' : null }))}>
+        <Casilla marcada={p.repetitionBasis === 'PER_SIDE'} alCambiar={(si) => poner((x) => ({ ...x, repetitionBasis: si ? 'PER_SIDE' : seHaceDeAUnLado(nombreDe(p.exerciseVersionId)) ? 'PER_SET' : null }))} detalle="Su tiempo cuenta doble">
           Las repeticiones son por lado
         </Casilla>
       </div>

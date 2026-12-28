@@ -10,18 +10,21 @@ import { api, nuevaClaveDeIdempotencia } from '../../../../../lib/api';
 import { esIncierto, mensajeDeFallo } from '../../../../../lib/intento';
 import { vigenteDeLosDatos } from '../../../../pro/advisees/training/uno-rm-del-ejercicio';
 import { useSigueAca } from '../../../datos/usar-estante';
-import { Campo } from '../../../piezas/campo';
+import { Campo, Casilla } from '../../../piezas/campo';
 import { Falla } from '../../../piezas/falla';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
+import { enUnaLista } from '../bloques';
 import { useMesa, type DeQuien } from '../contexto';
-import { conLosKilos, kilosDe, losQueVanEnPorcentaje, type EnPorcentaje } from '../kilos';
-import { elPorcentaje } from '../porcentaje';
+import { cargasDeHoy, conLosKilos, kilosDe, losQueVanEnPorcentaje, type EnPorcentaje } from '../kilos';
+import { elPorcentaje, llevanEsaCarga } from '../porcentaje';
 import { unidadDe } from '../series';
 import type { PropsDeUnaVentana } from './index';
 
 /** Cuántos ejercicios contesta BE por pedido (API-RMX-01). */
 const DE_A = 60;
 const MAXIMO = 1000;
+/** «70 y 75 kg». */
+const enPalabras = (cargas: readonly CargaDelUnoRM[]): string => `${enUnaLista(cargas.map((c) => numero(c.value, 2)))} ${cargas[0]!.unit}`;
 
 export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { persona: DeQuien }) {
   const id = useId();
@@ -35,6 +38,10 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
   const [seIntento, setSeIntento] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  /** Cambiar también lo que ya tiene kilos: si no, esos quedan como están. */
+  const [tambien, setTambien] = useState(false);
+  /** Los que ya quedaron guardados en un intento que después falló: su 1RM se escribió acá. */
+  const [guardados, setGuardados] = useState<ReadonlySet<string>>(new Set());
   /** Una clave por cada valor mandado: volver a probar no lo guarda dos veces. */
   const claves = useRef(new Map<string, string>());
 
@@ -71,10 +78,21 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
     const cambio = escritos[x.exerciseId] !== undefined && valor !== null && !(vigente && texto === numero(vigente.valor.value, 2));
     return { vigente, unidad, texto, valor: cambio ? valor : (vigente?.valor ?? null), cambio, mal: texto.trim() !== '' && !vale, vacio: texto.trim() === '' };
   };
+  /** Si se le escribió el 1RM acá, sus kilos salen de ese. */
+  const pisa = (x: EnPorcentaje): boolean => tambien || guardados.has(x.exerciseId) || deEste(x).cambio;
+  /** Los que ya tienen otros kilos: escritos a mano, o de un 1RM anterior. */
+  const conOtros = ejercicios.filter((x) => {
+    const { valor, cambio, mal, vacio } = deEste(x);
+    if (!valor || mal || vacio || cambio || guardados.has(x.exerciseId)) return false;
+    return x.veces.some((p) => {
+      const kilos = kilosDe(estado, p, valor, x.nombre);
+      return kilos !== null && cargasDeHoy(p).length > 0 && !llevanEsaCarga(p, kilos);
+    });
+  });
   const algunoMal = ejercicios.some((x) => deEste(x).mal);
   const seSaben = ejercicios.filter((x) => !deEste(x).vacio).length;
   // Lo que todavía no se entiende también es algo escrito: cerrar lo perdería.
-  const conCambios = ejercicios.some((x) => deEste(x).cambio || deEste(x).mal);
+  const conCambios = tambien || ejercicios.some((x) => deEste(x).cambio || deEste(x).mal);
 
   const ponerlos = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -84,6 +102,8 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
     if (algunoMal || seSaben === 0) return;
     setGuardando(true);
     let hay = new Map(vigentes);
+    const cuales = new Set(ejercicios.filter(pisa).map((x) => x.exerciseId));
+    const quedaron: string[] = [];
     for (const x of ejercicios) {
       const { cambio, valor, vacio } = deEste(x);
       // Borrar el campo no borra su 1RM guardado: solo deja a ese ejercicio afuera de esta cuenta.
@@ -97,8 +117,12 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
       if (!r.ok) {
         // Los que ya quedaron no se vuelven a mandar.
         setGuardando(false);
-        return setError({ texto: `${esIncierto(r) ? `No sabemos si quedó guardado el 1RM de «${x.nombre}»` : `No se guardó el 1RM de «${x.nombre}»`}, y los kilos no cambiaron. ${mensajeDeFallo(r)}`, enDuda: esIncierto(r) });
+        return setError({ texto: `${esIncierto(r) ? `No sabemos si quedó guardado el 1RM de «${x.nombre}»` : `No se guardó el 1RM de «${x.nombre}»`}, y los kilos no cambiaron. ${quedaron.length > 0 ? `Sí quedó guardado el de ${enUnaLista(quedaron)}. ` : ''}${mensajeDeFallo(r)}`, enDuda: esIncierto(r) });
       }
+      quedaron.push(x.nombre);
+      setGuardados((g) => new Set(g).add(x.exerciseId));
+      // Con este guardado, volver a un valor de antes es un pedido nuevo.
+      for (const k of [...claves.current.keys()]) if (k.startsWith(`${x.exerciseId}|`)) claves.current.delete(k);
       const quedo = vigenteDeLosDatos(r.datos.data.exercise);
       if (quedo) {
         hay = new Map(hay).set(x.exerciseId, quedo);
@@ -107,12 +131,13 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
       }
     }
     setGuardando(false);
-    const { cambiaron } = conLosKilos(estado, citados, nombreDe, hay);
+    const pisaEse = (exerciseId: string): boolean => cuales.has(exerciseId);
+    const { estado: despues, cambiaron } = conLosKilos(estado, citados, nombreDe, hay, pisaEse);
     const faltan = ejercicios.length - seSaben;
     const loQueFalta = faltan === 0 ? '' : faltan === 1 ? ' A 1 le falta el 1RM.' : ` A ${faltan} les falta el 1RM.`;
-    const que = cambiaron === 0 ? `Los kilos ya eran esos.${loQueFalta}` : `${cambiaron === 1 ? 'Cambiaron los kilos en 1 lugar del plan.' : `Cambiaron los kilos en ${cambiaron} lugares del plan.`}${loQueFalta}`;
-    if (cambiaron === 0) avisar({ texto: que });
-    else cambiar((e) => conLosKilos(e, citados, nombreDe, hay).estado, { que });
+    const que = cambiaron === 0 ? `${conOtros.length > 0 && !tambien ? 'Los que ya tenían kilos quedaron como estaban.' : 'Los kilos ya eran esos.'}${loQueFalta}` : `${cambiaron === 1 ? 'Cambiaron los kilos en 1 lugar del plan.' : `Cambiaron los kilos en ${cambiaron} lugares del plan.`}${loQueFalta}`;
+    if (despues === estado) avisar({ texto: que });
+    else cambiar((e) => conLosKilos(e, citados, nombreDe, hay, pisaEse).estado, { que });
     alCerrar();
   };
 
@@ -159,6 +184,15 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
                   }),
                 ),
               ];
+              const deHoy = [
+                ...new Set(
+                  x.veces.flatMap((p) => {
+                    const kilos = valor && !mal ? kilosDe(estado, p, valor, x.nombre) : null;
+                    const cargas = cargasDeHoy(p);
+                    return kilos && cargas.length > 0 && !llevanEsaCarga(p, kilos) ? [enPalabras(cargas)] : [];
+                  }),
+                ),
+              ];
               return (
                 <li key={x.exerciseId}>
                   <div>
@@ -166,6 +200,7 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
                     {cuentas.map((c) => (
                       <span key={c}>{c}</span>
                     ))}
+                    {deHoy.length > 0 ? <span>{`Hoy tiene ${deHoy.join(' · ')}${pisa(x) ? ': cambia.' : ': queda así.'}`}</span> : null}
                     {vigente && !cambio ? <small>{origenDelUnoRM(vigente.origen, vigente.fecha, vigente.banda)}</small> : null}
                   </div>
                   <Campo
@@ -189,7 +224,12 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
             })}
           </ul>
         ) : null}
-        <p className="be-nota">Los que escribas quedan guardados como su 1RM de referencia. Los que dejes vacíos no cambian.</p>
+        {conOtros.length > 0 ? (
+          <Casilla marcada={tambien} deshabilitada={guardando} alCambiar={setTambien} detalle={`${enUnaLista(conOtros.map((x) => x.nombre))}. Sin marcar, quedan con los de hoy.`}>
+            Cambiar también los que ya tienen kilos
+          </Casilla>
+        ) : null}
+        <p className="be-nota">Los que escribas quedan guardados como su 1RM de referencia, aunque después deshagas los kilos. Los que dejes vacíos no cambian.</p>
       </form>
     </Ventana>
   );

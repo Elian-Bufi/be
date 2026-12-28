@@ -8,10 +8,11 @@
  * - **Guardar:** se marcan los ejercicios que lleva. En el plan de una persona, las cargas y las notas son suyas: van solo si se eligen.
  *   Con un nombre que ya se usó, reemplaza a ese, y se dice antes.
  */
-import { COPY_HABITUALES as H, nombreNormalizadoDePlantilla, notasDeLaSesion, objetivosEfectivos, sinIdentificadoresDeSesion, vaciarNota, type SesionHabitual } from '@be/domain';
+import { COPY_HABITUALES as H, nombreNormalizadoDePlantilla, notasDeLaSesion, objetivosEfectivos, SesionEntradaSchema, sinElUnoRM, sinIdentificadoresDeSesion, vaciarNota, type SesionHabitual } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api } from '../../../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../../../lib/intento';
+import { TOPES_DE_ENTRENAMIENTO } from '../../../../pro/advisees/topes-del-plan';
 import { SESIONES, useLoGuardado } from '../../../datos/habituales';
 import { textoDelPorQue, useSigueAca } from '../../../datos/usar-estante';
 import { Campo, Casilla } from '../../../piezas/campo';
@@ -44,14 +45,18 @@ export function VentanaDeHabituales({ alCerrar }: PropsDeUnaVentana) {
   const noEntra = (h: SesionHabitual): string | null => {
     if (vacia) return null;
     if (donde === 'APARTE') return sesiones.length >= topeDeSesiones(lugar) ? 'La fase ya tiene todas las sesiones que entran.' : null;
-    return habia + h.prescriptionCount > TOPE_DE_EJERCICIOS ? `Una sesión lleva hasta ${TOPE_DE_EJERCICIOS} ejercicios, y esta ya tiene ${habia}.` : null;
+    if (habia + h.prescriptionCount > TOPE_DE_EJERCICIOS) return `Una sesión lleva hasta ${TOPE_DE_EJERCICIOS} ejercicios, y esta ya tiene ${habia}.`;
+    const tope = TOPES_DE_ENTRENAMIENTO.bloquesDeLaSesion;
+    return (sesion?.exerciseGroups?.length ?? 0) + (h.structure.exerciseGroups?.length ?? 0) > tope ? `Una sesión lleva hasta ${tope} superseries o circuitos, y con esto se pasa.` : null;
   };
   const traer = (h: SesionHabitual) => {
     borrador.citar(Object.fromEntries(Object.entries(h.exercises).map(([version, x]) => [version, { exerciseId: x.exerciseId, nombre: x.exerciseName }])));
+    // Uno guardado antes puede traer el 1RM de la persona con la que se armó.
+    const suya = sinElUnoRM(h.structure);
     cambiar(
       (e) => {
-        if (vacia) return llenarCon(e, lugar, h.structure, nuevoId);
-        return donde === 'APARTE' ? sumarSesion(e, lugar, nuevoId, { ...h.structure, label: h.structure.label.trim() || h.name }) : sumarElBloque(e, lugar, h.structure, donde, nuevoId);
+        if (vacia) return llenarCon(e, lugar, suya, nuevoId);
+        return donde === 'APARTE' ? sumarSesion(e, lugar, nuevoId, { ...suya, label: suya.label.trim() || h.name }) : sumarElBloque(e, lugar, suya, donde, nuevoId);
       },
       { que: `Agregaste «${h.name}». Revisá las cargas y las notas.` },
     );
@@ -121,7 +126,8 @@ export function VentanaDeGuardarHabitual({ ejercicio, alCerrar }: PropsDeUnaVent
   const [error, setError] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
   if (!sesion) return null;
   const n = nombre.trim();
-  const parte = entera ? sesion : { ...soloEstos(sesion, marcados), label: n || 'Bloque' };
+  // Abierta desde un ejercicio es un bloque, aunque los lleve todos: se llama como se le puso, no como la sesión.
+  const parte = sinElUnoRM(entera && ejercicio === null && sesion.label.trim() ? sesion : { ...soloEstos(sesion, marcados), label: n || 'Bloque' });
   const notas = notasDeLaSesion(parte);
   const conKilos = parte.prescriptions.filter((p) => objetivosEfectivos(p).some((o) => o.suggestedLoad)).length;
   const marcar = (m: number, si: boolean) => {
@@ -143,6 +149,8 @@ export function VentanaDeGuardarHabitual({ ejercicio, alCerrar }: PropsDeUnaVent
     if (marcados.size === 0) return;
     const sinLasOtras = notas.reduce((s, nota) => (seLlevan.has(nota.lugar) ? s : vaciarNota(s, nota.lugar)), parte);
     const que = { name: n, structure: sinIdentificadoresDeSesion(sinLasOtras), copySuggestedLoads: conCargas, ...(laDeAntes ? { replaces: laDeAntes.presetId } : {}) };
+    // Un número a medio escribir está marcado en su ejercicio: BE lo rechazaría sin decir dónde.
+    if (!SesionEntradaSchema.safeParse(que.structure).success) return setError({ texto: 'Alguno de esos ejercicios tiene algo sin completar o que no se entiende. Corregilo y volvé a guardar.', enDuda: false });
     setGuardando(true);
     setError(null);
     const r = await api.guardarSesionHabitual(token, que, intento.actual(JSON.stringify(que)));

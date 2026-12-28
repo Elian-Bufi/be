@@ -195,9 +195,12 @@ export const enLaUnidad = (p: PrescripcionE, unit: UnidadDeCarga): PrescripcionE
   sets: p.sets.map((s) => (s.suggestedLoad ? { ...s, suggestedLoad: { ...s.suggestedLoad, unit } } : s)),
 });
 
+/** «3 × 8–10 rep. por lado», «3 × 40 s por lado». Sin repeticiones ni tiempo no hay qué aclarar. */
+const conSuLado = (r: string): string => (r.includes(' rep.') ? r.replace(' rep.', ' rep. por lado') : r.replace(/^\d+ × [^·+]*[^·+\s]/, (s) => `${s} por lado`));
 /** El renglón del ejercicio. Si los kilos cambian entre series, van escritos: «carga por serie» no dice cuáles. */
 export function renglonDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): string {
-  const { resumen } = ejercicioPlegadoDelEditor(p, 0, notacion);
+  const plegado = ejercicioPlegadoDelEditor(p, 0, notacion).resumen;
+  const resumen = p.repetitionBasis === 'PER_SIDE' ? conSuLado(plegado) : plegado;
   const cargas = objetivosEfectivos(p).flatMap((o, n) => (esCalentamiento(p.sets[n]!) ? [] : [o.suggestedLoad]));
   const mezcla = new Set(cargas.flatMap((c) => (c ? [c.unit] : []))).size > 1;
   const valores = cargas.map((c) => (c ? `${roto(c.value) ? '?' : numero(c.value)}${mezcla ? ` ${c.unit}` : ''}` : '—'));
