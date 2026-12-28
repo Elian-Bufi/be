@@ -595,7 +595,8 @@ const estilos = estilosPorTema((C) => ({
 
   pide: { gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: C.accion, backgroundColor: C.superficie },
   pideAdentro: { gap: 7 },
-  pideArriba: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: ESPACIO.chico },
+  // Si no entran los dos en un renglón, «Tu entrenador te pide» baja: ninguno se corta.
+  pideArriba: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: ESPACIO.chico },
   pideQuien: { flexShrink: 1 },
   pideDatos: { flexDirection: 'row', gap: 8 },
   // Cada dato toma lo que necesita: «2» deja lugar a «1:15 min».

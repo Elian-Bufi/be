@@ -818,6 +818,8 @@ export interface ResumenDelEjercicio {
   readonly ejecutado: string | null;
   readonly registradas: number;
   readonly planificadas: number;
+  /** Las de calentamiento registradas: no cuentan como series, y se nombran si es lo único que se hizo. Ausente: ninguna. */
+  readonly calentamientos?: number;
   /** Las series planificadas que no tienen registro. La ausencia no es «no realizada» (DL-106). */
   readonly sinRegistrar: readonly number[];
   /** Las series sin registrar que tienen algo escrito (PA-01): se nombran para registrarlas o descartarlas. */
@@ -843,9 +845,11 @@ export function resumenDelRegistro(
     const delEjercicio = escritasDelEjercicio(escritas, p.prescriptionId);
     const filas = filasDelEjercicio(p, guardadasVigentes(borrador, p.prescriptionId, quitadas), locales, 0, undefined, delEjercicio.keys());
     const registrado = borrador?.exercises.find((e) => e.prescriptionId === p.prescriptionId);
+    const calentamientos = filas.filter((f) => f.tipo !== 'WORKING' && f.estado !== 'sin-registrar').length;
     return {
       prescriptionId: p.prescriptionId,
       nombre: p.exerciseName,
+      ...(calentamientos > 0 ? { calentamientos } : {}),
       ejecutado: registrado?.substituted ? registrado.performedExerciseName : null,
       // DL-178: la cuenta y la barra de la sesión son de las series efectivas; el calentamiento se registra y no cuenta.
       registradas: filas.filter((f) => f.tipo === 'WORKING' && f.estado !== 'sin-registrar').length,
