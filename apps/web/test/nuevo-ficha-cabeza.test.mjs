@@ -26,7 +26,7 @@ register(
 );
 const FICHA = '../src/app/nuevo/personas/ficha';
 const { botonDelMomento, yaEstaAhi } = await import(`${FICHA}/cabeza/momento.ts`);
-const { adondeVer, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
+const { adondeVer, dandoPorVisto, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
 const { mensajesParaEscribirle, nombreDePila } = await import(`${FICHA}/cabeza/mensajes.ts`);
 const { comoEsta, diceQuePuede, loQuePasa, porQueNoSeVe, quedoAsi, quePuedeHacer } = await import(`${FICHA}/cabeza/permisos.ts`);
 const { esVistaDelContexto } = await import(`${FICHA}/cabeza/que-abrir.ts`);
@@ -128,6 +128,18 @@ describe('Hay datos nuevos', () => {
     const cambio = loNuevo(antes, marcasDe(leido(dominios()), YO));
     assert.deepEqual(cambio, { conDatos: [], dejaronDeVerse: ['nutricion'] });
     assert.equal(diceLoQueNoSeVe(cambio.dejaronDeVerse), 'Ahora no podés ver Nutrición: puede haber cambiado su permiso.');
+  });
+  it('lo que pausó o reanudó quien mira ya lo sabe: ni se deja de ver ni es nuevo', () => {
+    const sin = marcasDe(leido(dominios()), YO);
+    const suya = new Set(['nutricion']);
+    assert.deepEqual(loNuevo(dandoPorVisto(antes, sin, suya), sin), { conDatos: [], dejaronDeVerse: [] });
+    assert.deepEqual(loNuevo(dandoPorVisto(sin, antes, suya), antes), { conDatos: [], dejaronDeVerse: [] });
+    // Si no lo hizo quien mira, se dice como siempre.
+    assert.deepEqual(loNuevo(dandoPorVisto(antes, sin, new Set(['entrenamiento'])), sin).dejaronDeVerse, ['nutricion']);
+  });
+  it('una comida que llega mientras tanto se avisa igual: solo se da por visto que el área aparece o se va', () => {
+    const ahora = marcasDe(leido(dominios({ nutrition: nutricion({ registeredIntakes: 11, lastIntakeAt: '2026-12-14T12:00:00.000Z' }) })), YO);
+    assert.deepEqual(loNuevo(dandoPorVisto(antes, ahora, new Set(['nutricion'])), ahora).conDatos, ['nutricion']);
   });
   it('dice de qué áreas y lleva a la que no se está mirando', () => {
     assert.equal(diceLoNuevo(['nutricion', 'antropometria']), 'Hay datos nuevos en Nutrición y Antropometría.');

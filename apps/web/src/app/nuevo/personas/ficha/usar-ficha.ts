@@ -48,6 +48,8 @@ export interface FichaAbierta {
    * en las dependencias de su lectura, o en la `key` de lo que lee.
    */
   readonly vuelta: number;
+  /** Quien mira pausó, reanudó o terminó esta área: no se le avisa como una novedad. */
+  readonly loCambieYo: (area: Area) => void;
 }
 
 const Contexto = createContext<FichaAbierta | null>(null);

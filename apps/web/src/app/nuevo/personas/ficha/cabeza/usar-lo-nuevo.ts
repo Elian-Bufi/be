@@ -5,6 +5,7 @@
  * se dice, y se vuelve a leer recién con «Ver» (`lo-nuevo.ts`).
  * - Si lo nuevo es de otra área que la que se mira, «Ver» lleva a ella.
  * - Si un área se dejó de ver, su pestaña ya no está: se dice por qué puede ser.
+ * - Lo que cambió quien mira (pausar un área, reanudarla) no es una novedad: se anota con `loCambieYo` y no se avisa.
  * - Cerrar el aviso vale por enterado: no vuelve a aparecer por lo mismo.
  */
 import { usePathname, useRouter } from 'next/navigation';
@@ -15,13 +16,14 @@ import type { TableroDeUnaPersona } from '../../../datos/personas';
 import type { AvisoDeLaPagina } from '../../../piezas/aviso';
 import type { Area } from '../../lectura';
 import { hrefDeFicha, pestanaDe } from '../rutas';
-import { adondeVer, diceLoNuevo, diceLoQueNoSeVe, loNuevo, marcasDe, type Marcas } from './lo-nuevo';
+import { adondeVer, dandoPorVisto, diceLoNuevo, diceLoQueNoSeVe, loNuevo, marcasDe, type Marcas } from './lo-nuevo';
 
 export function useLoNuevo(id: string, tablero: TableroDeUnaPersona | null, identidadId: string, avisar: (a: AvisoDeLaPagina) => void) {
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
   const mirando = pestanaDe(usePathname()).area;
   const vistas = useRef<Marcas | null>(null);
+  const suyas = useRef(new Set<Area>());
   const [conDatos, setConDatos] = useState<readonly Area[]>([]);
   const [vuelta, setVuelta] = useState(0);
   const ahora = useMemo(() => (tablero ? marcasDe(tablero, identidadId) : null), [tablero, identidadId]);
@@ -33,15 +35,17 @@ export function useLoNuevo(id: string, tablero: TableroDeUnaPersona | null, iden
       vistas.current = ahora;
       return;
     }
-    const cambio = loNuevo(antes, ahora);
+    // Lo del contexto puede ser de un área que ya no se ve: no queda a mano.
+    if (loNuevo(antes, ahora).dejaronDeVerse.length > 0) olvidarElContexto();
+    const conocidas = dandoPorVisto(antes, ahora, suyas.current);
+    for (const area of [...suyas.current]) if ((antes[area] === undefined) !== (ahora[area] === undefined)) suyas.current.delete(area);
+    const cambio = loNuevo(conocidas, ahora);
+    vistas.current = Object.fromEntries(Object.entries(conocidas).filter(([area]) => ahora[area as Area] !== undefined));
     setConDatos(cambio.conDatos);
-    if (cambio.dejaronDeVerse.length === 0) return;
-    // Lo del contexto puede ser de esa área: no queda a mano.
-    olvidarElContexto();
-    vistas.current = Object.fromEntries(Object.entries(antes).filter(([area]) => ahora[area as Area] !== undefined));
-    avisar({ texto: diceLoQueNoSeVe(cambio.dejaronDeVerse) });
+    if (cambio.dejaronDeVerse.length > 0) avisar({ texto: diceLoQueNoSeVe(cambio.dejaronDeVerse) });
   }, [ahora, avisar]);
 
+  const loCambieYo = useCallback((area: Area) => void suyas.current.add(area), []);
   const enterado = useCallback(() => {
     vistas.current = ahora;
     setConDatos([]);
@@ -56,5 +60,5 @@ export function useLoNuevo(id: string, tablero: TableroDeUnaPersona | null, iden
   }, [conDatos, mirando, enterado, router, antesDeSalir, id]);
 
   const aviso = useMemo<AvisoDeLaPagina | null>(() => (conDatos.length > 0 ? { texto: diceLoNuevo(conDatos), accion: { texto: 'Ver', alTocar: ver } } : null), [conDatos, ver]);
-  return { aviso, enterado, vuelta };
+  return { aviso, enterado, vuelta, loCambieYo };
 }

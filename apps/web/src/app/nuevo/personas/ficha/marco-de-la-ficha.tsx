@@ -92,7 +92,7 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const contexto = useContexto(id);
   const [ventana, setVentana] = useState<VentanaDeLaFicha | null>(null);
   const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA_DE_LA_FICHA);
-  const { vuelta, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
+  const { vuelta, loCambieYo, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
   const abrirElContexto = contexto.abrir;
   const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
   const seVeAlgo = persona !== null && leido !== null;
@@ -112,14 +112,14 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     if (!persona || !leido) return null;
     const { nutrition, training, anthropometry } = leido.domains;
     const seVe: Readonly<Record<Area, boolean>> = { nutricion: nutrition.available, entrenamiento: training.available, antropometria: anthropometry.available };
-    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta };
-  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta]);
+    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta, loCambieYo };
+  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta, loCambieYo]);
 
   if (!ficha) {
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
     // Sin un vínculo no es suya; con la lectura cortada a mitad, puede ser de las que faltan.
     const noEsta = !id || (falla ? falla.motivo === 'NO_ESTA' : leidos !== null && leidos.completos && !persona);
-    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} token={token} sesionPerdida={sesionPerdida} releer={releer} aviso={<Aviso aviso={aviso} alCerrar={cerrarElAviso} />} avisar={(texto) => avisar({ texto })} /> : <NoSeVe />;
+    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} token={token} sesionPerdida={sesionPerdida} releer={releer} aviso={<Aviso aviso={aviso} alCerrar={cerrarElAviso} />} avisar={(texto) => avisar({ texto })} loCambieYo={loCambieYo} /> : <NoSeVe />;
     if (falla) {
       return (
         <>
@@ -181,6 +181,7 @@ function NoComparte({
   releer,
   aviso,
   avisar,
+  loCambieYo,
 }: {
   nombre: string;
   id: string;
@@ -190,6 +191,7 @@ function NoComparte({
   releer: () => void;
   aviso: ReactNode;
   avisar: (texto: string) => void;
+  loCambieYo: (area: Area) => void;
 }) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const suyos = AREAS.flatMap((area) => vinculos.filter((v) => v.scope.code === AREA[area].alcance && quePuedeHacer(v).length > 0).map((vinculo) => ({ area, vinculo, puede: quePuedeHacer(vinculo) })));
@@ -229,6 +231,7 @@ function NoComparte({
           sesionPerdida={sesionPerdida}
           releer={releer}
           alQuedar={(texto) => {
+            loCambieYo(elegido.area);
             avisar(texto);
             setAbierto(null);
           }}

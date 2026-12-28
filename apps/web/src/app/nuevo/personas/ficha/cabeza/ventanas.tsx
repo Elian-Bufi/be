@@ -19,7 +19,7 @@ export type VentanaDeLaFicha = Exclude<QueAbrir, { que: 'contexto' }>;
 
 /** Desde «Qué comparte con vos»: al cancelar se vuelve ahí. */
 function ElVinculo({ de: { area, vinculoId }, alCerrar }: { de: Extract<QueAbrir, { que: 'vinculo' }>; alCerrar: () => void }) {
-  const { vinculos, nombre, token, sesionPerdida, releer, avisar, abrir } = useFicha();
+  const { vinculos, nombre, token, sesionPerdida, releer, avisar, abrir, loCambieYo } = useFicha();
   const vinculo = vinculos.find((v) => v.relationshipId === vinculoId);
   if (!vinculo) return null;
   return (
@@ -31,6 +31,7 @@ function ElVinculo({ de: { area, vinculoId }, alCerrar }: { de: Extract<QueAbrir
       sesionPerdida={sesionPerdida}
       releer={releer}
       alQuedar={(texto) => {
+        loCambieYo(area);
         avisar({ texto });
         alCerrar();
       }}
