@@ -5,6 +5,7 @@
  * copiarla a otra fase la deja al final de esa fase y se sigue mirando la copia.
  */
 import { COMO_SE_ESTIMA_LA_DURACION, duracionEstimadaDeLaSesion, seHaceDeAUnLado } from '@be/domain';
+import { useMemo } from 'react';
 import { ExplicacionAPedido } from '../../../../components/explicacion-a-pedido';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
@@ -17,12 +18,14 @@ import { agendaALaVista, conSuSesion, copiarSesionA, duplicarSesion, moverSesion
 import { enUnaLista } from './bloques';
 import { useMesa } from './contexto';
 import { diasDe, diasEnPalabras } from './dias';
+import { losQueEstanParaSubir } from './la-ultima-vez';
 
 const nuevoId = () => crypto.randomUUID();
 
 export function Sesiones() {
-  const { borrador, lugar, mirar, fase, sesiones, sesion, cambiar, abrir, persona } = useMesa();
-  const { estado } = borrador;
+  const { borrador, lugar, mirar, fase, sesiones, sesion, cambiar, abrir, persona, nombreDe, loQueHizo, hoy } = useMesa();
+  const { estado, citados } = borrador;
+  const suben = useMemo(() => losQueEstanParaSubir(estado, lugar, citados, nombreDe, loQueHizo.veces, hoy).length, [estado, lugar, citados, nombreDe, loQueHizo.veces, hoy]);
   if (!fase) return null;
   const agenda = agendaALaVista(estado);
   const tope = topeDeSesiones(lugar);
@@ -54,6 +57,12 @@ export function Sesiones() {
         <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'dias' })}>
           <Icono nombre="calendario" tamano={18} />
           Días
+        </button>
+      ) : null}
+      {suben > 0 ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'subir' })}>
+          <Icono nombre="arriba" tamano={18} />
+          {suben} para subir
         </button>
       ) : null}
       <Minutos />

@@ -41,6 +41,7 @@ import { Aproximaciones } from './aproximaciones';
 import { SuArranque } from './arranque';
 import { Cardio } from './cardio';
 import type { PropsDeUnaVentana } from './index';
+import { LoQueHizo } from './lo-que-hizo';
 import { ElPorcentaje } from './porcentaje';
 import { SuProgresion } from './progresion';
 
@@ -91,11 +92,12 @@ export function VentanaDelEjercicio({ ejercicio: n, alCerrar }: PropsDeUnaVentan
 }
 
 function PorDentro({ p, n }: { p: PrescripcionE; n: number }) {
-  const { lugar, cambiar } = useMesa();
+  const { lugar, cambiar, persona } = useMesa();
   const poner = (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => cambiar((e) => conElEjercicio(e, lugar, n, f), junta ? { junta: `${p.prescriptionId ?? n}|${junta}` } : undefined);
   return (
     <div className="be-formulario">
       {cardioDe(p) ? <Cardio p={p} poner={poner} /> : <Series p={p} n={n} poner={poner} />}
+      {persona && !cardioDe(p) ? <LoQueHizo p={p} /> : null}
       <SuProgresion p={p} n={n} />
       <Campo etiqueta="Una nota para la persona" opcional renglones={2} maximo={TOPE_DE_LA_NOTA} valor={p.note ?? ''} alCambiar={(v) => poner((x) => ({ ...x, note: v || null }), 'nota')} ayuda="La lee en la app, en este ejercicio." />
     </div>

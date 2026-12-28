@@ -6,7 +6,6 @@
  * - **Una sin aplicar lo dice primero,** con lo que pasa al aplicarla: hasta ahí el plan no cambió ni quedó acordada la próxima.
  * - **Se pasa a la anterior y a la que sigue** de su área, en orden de tiempo: a la izquierda, la más vieja.
  */
-import { NOMBRE_DEL_GRAFICO_DE_LA_REVISION } from '@be/domain';
 import { useMemo } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { fechaEnZona } from '../../../../../lib/formato';
@@ -17,13 +16,13 @@ import { Ventana } from '../../../piezas/ventana';
 import { AREA } from '../../lectura';
 import { IconoDelArea } from '../../pulso';
 import { AplicarLa, type Recien } from './aplicar';
-import { hrefDelInforme, paraVerSusGraficos, SALIDAS_DEL_INFORME } from './caminos';
-import { Ir } from './comunes';
+import { hrefDelInforme, SALIDAS_DEL_INFORME } from './caminos';
 import { LosRegistros } from './evidencia';
 import { LosHallazgos } from './hallazgos';
 import { enParrafos, loQueDejo, loQueRigeHoy, nombreDelResultado, type AreaConRevision, type RevisionHecha } from './lectura';
 import { ElObjetivoQueDejo, ElPlanQueDejo } from './lo-que-dejo';
 import { LoQuePasaba, useQueSeMira } from './lo-que-pasaba';
+import { LosAdjuntos } from './los-adjuntos';
 import { delAl, elDiaCorto, elDiaLargo } from './tiempo';
 import type { LoLeido } from './usar-lo-leido';
 
@@ -101,24 +100,7 @@ export function RevisionAbierta({
           {r.proxima ? <p className="be-rev-texto">{r.aplicada ? `La próxima quedó para el ${elDiaLargo(r.proxima, hoy)}.` : `Propone volver a mirar el ${elDiaLargo(r.proxima, hoy)}. Queda acordado al aplicarla. ${espera ? loQueRigeHoy(espera.rige, r.proxima, hoy) : ''}`.trim()}</p> : <p className="be-rev-texto be-rev-texto--tenue">Sin una fecha para la próxima.</p>}
         </Parte>
         <LosRegistros key={`registros|${r.id}`} quien={quien} revision={r} hoy={hoy} />
-        {r.graficos.length > 0 ? (
-          <Parte titulo="Los gráficos que adjuntaste">
-            <ul className="be-por-hacer">
-              {r.graficos.map((g, i) => (
-                <li key={i}>
-                  <p>
-                    <strong>{nombreDelAdjunto(g)}</strong>
-                    <small>{delAl(g.period.start, g.period.end, hoy)}</small>
-                    <small>{g.note}</small>
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="be-rev-salidas">
-              <Ir a={paraVerSusGraficos(quien.id, r)} texto={r.graficos.length === 1 ? 'Verlo dibujado' : 'Verlos dibujados'} className="be-boton be-boton--secundario be-boton--compacto" />
-            </div>
-          </Parte>
-        ) : null}
+        {r.graficos.length > 0 ? <LosAdjuntos key={`adjuntos|${r.id}`} quien={quien} revision={r} hoy={hoy} /> : null}
         {r.informe ? (
           <Parte titulo="Su informe" bajada={r.informe.version > 1 ? `Versión ${r.informe.version}. Cada uno se abre en otra pestaña.` : 'Cada uno se abre en otra pestaña.'}>
             <div className="be-rev-salidas">
@@ -146,8 +128,6 @@ const Parrafos = ({ de }: { de: readonly string[] }) =>
       {p}
     </p>
   ));
-/** Uno armado a mano lleva el título que se le puso. */
-const nombreDelAdjunto = (g: RevisionHecha['graficos'][number]): string => (g.chart !== 'ANALYSIS' ? NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart].titulo : g.graph?.kind === 'CUSTOM' ? g.graph.title : 'Un gráfico de Analizar');
 
 function SinAplicar({ leido: { quien, hoy, releerEnSilencio }, revision: r, abierto, siguiente, recien, alPreparar, alAplicar }: { leido: LoLeido; revision: RevisionHecha; abierto: boolean; siguiente: RevisionHecha | null; recien: Recien | null; alPreparar: (area: AreaConRevision) => void; alAplicar: (id: string, texto: string) => void }) {
   return (
@@ -180,7 +160,7 @@ function Dejo({ leido, revision: r }: { leido: LoLeido; revision: RevisionHecha 
     <Parte titulo="Lo que dejó" bajada={`Se aplicó el ${elDia}.`}>
       {!dejo ? <p className="be-rev-texto">El plan y el objetivo siguieron como estaban.</p> : null}
       {dejo?.objetivo ? dejo.objetivo.version ? <ElObjetivoQueDejo version={dejo.objetivo.version} antes={dejo.objetivo.antes} hoy={leido.hoy} /> : <p className="be-rev-texto">Un objetivo nuevo.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
-      {dejo?.plan ? plan && rigio ? <ElPlanQueDejo key={plan.planId} quien={leido.quien} area={r.area} plan={plan} planes={rigio.planes} hoy={leido.hoy} etapas={dejo.plan.etapas} /> : <p className="be-rev-texto">Una versión nueva del plan.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
+      {dejo?.plan ? plan && rigio ? <ElPlanQueDejo key={plan.planId} quien={leido.quien} area={r.area} plan={plan} planes={rigio.planes} hoy={leido.hoy} compara={dejo.plan.etapas ? { etapas: dejo.plan.etapas, conPeso: leido.verAntropometria, ejercicio: leido.ejercicio?.clave ?? null } : null} /> : <p className="be-rev-texto">Una versión nueva del plan.{rigio ? ' Ya no figura entre sus versiones.' : ''}</p> : null}
       {dejo?.cerro ? <p className="be-rev-texto">El seguimiento quedó cerrado. La historia se conserva.</p> : null}
     </Parte>
   );
