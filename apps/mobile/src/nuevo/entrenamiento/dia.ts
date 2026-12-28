@@ -67,9 +67,11 @@ const indicado = (n: number | null | undefined): number => (typeof n === 'number
 function segundosDe(p: PrescripcionParaEstimar): number {
   const cardio = cardioDe(p);
   if (cardio) return indicado(cardio.duracionMinutos) * 60;
+  // Lo que va por lado se hace dos veces; su descanso, una.
+  const veces = p.repetitionBasis === 'PER_SIDE' ? 2 : 1;
   return p.sets.reduce((s, x) => {
     const descanso = x.target ? x.target.restSeconds : x.restSeconds === undefined ? p.restSeconds : x.restSeconds;
-    return s + segundosDeLaSerie(x.target ? x.target.repetitions : x.repetitions) + indicado(descanso);
+    return s + segundosDeLaSerie(x.target ? x.target.repetitions : x.repetitions) * veces + indicado(descanso);
   }, 0);
 }
 
