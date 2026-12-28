@@ -64,7 +64,7 @@ const mismoNombre = (a: string, b: string): boolean => nombreNormalizadoDePlanti
 
 export function VentanaDeGuardarHabitual({ alCerrar }: PropsDeUnaVentana) {
   const id = useId();
-  const { token, sesionPerdida, sesion, lugar, avisar } = useMesa();
+  const { token, sesionPerdida, sesion, lugar, avisar, persona } = useMesa();
   const { lectura, releer } = useLoGuardado(SESIONES, token, sesionPerdida);
   const intento = useClaveDeIntento();
   const sigueAca = useSigueAca();
@@ -122,7 +122,7 @@ export function VentanaDeGuardarHabitual({ alCerrar }: PropsDeUnaVentana) {
     >
       <form id={id} className="be-formulario" onSubmit={(e) => void guardar(e)} noValidate>
         <Campo etiqueta="Nombre" valor={nombre} maximo={120} referencia={campo} deshabilitado={guardando} alCambiar={setNombre} error={n ? null : 'Escribí un nombre.'} ayuda={laDeAntes ? `Ya tenés «${laDeAntes.name}»: se reemplaza por esta.` : null} />
-        <Casilla marcada={conCargas} alCambiar={setConCargas} deshabilitada={guardando} detalle="Los kilos son de esta persona. Sin marcar, no se copian.">
+        <Casilla marcada={conCargas} alCambiar={setConCargas} deshabilitada={guardando} detalle={persona ? 'Los kilos son de esta persona. Sin marcar, no se copian.' : 'Sin marcar, no se copian.'}>
           Conservar las cargas como referencia
         </Casilla>
         {notas.length > 0 ? <LoQueEscribiste textos={notas.map((x) => ({ lugar: x.lugar, rotulo: x.rotulo, texto: x.texto, queda: null, medida: false }))} seLlevan={seLlevan} alCambiar={setSeLlevan} deshabilitado={guardando} /> : null}

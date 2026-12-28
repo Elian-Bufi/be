@@ -2,8 +2,7 @@
 
 /**
  * Las plantillas de entrenamiento propias (API-TPL-02), las que quedaron en preparación (API-TPL-08) y cómo se abre el
- * editor con cada una (API-TPL-06 y 07). El editor es el del plan, que todavía está en la versión anterior: se abre allá y,
- * al guardar o descartar, vuelve acá (`hrefDelEditor`, `DESDE_LA_NUEVA`).
+ * editor con cada una (API-TPL-06 y 07). El editor es la mesa del plan (`mesa/entrenamiento`): al guardar o descartar, vuelve acá.
  * También, lo que cambia una plantilla sin tocar lo que tiene adentro: su nombre, su descripción y si está en uso.
  */
 import {
@@ -24,7 +23,7 @@ import { dejarAvisoPara } from '../../../lib/aviso-al-llegar';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { useListaCompleta } from '../../../lib/lista-completa';
-import { DESDE_LA_NUEVA, hrefDelEditor } from '../../pro/templates/training/vuelta';
+import { hrefDeLaMesaDePlantilla } from '../mesa/rutas';
 import { hrefDeUnaPropia, RUTA_DE_PLANTILLAS } from '../plantillas/rutas';
 import { paraDejarElDetalle, type SesionPerdida } from './plantillas';
 import { useSigueAca } from './usar-estante';
@@ -153,7 +152,7 @@ export function useAbrirElEditor(token: string, sesionPerdida: SesionPerdida) {
     // Si mientras se abría se fue a otra página, no se la mueve: lo que se preparó queda en la lista, sin terminar.
     if (!sigueAca()) return;
     // Sigue «abriendo» hasta que la página cambia: un segundo toque en el medio no crea otra.
-    antesDeSalir(() => router.push(hrefDelEditor(r.datos.data.draftId, DESDE_LA_NUEVA)));
+    antesDeSalir(() => router.push(hrefDeLaMesaDePlantilla('entrenamiento', r.datos.data.draftId)));
   };
   return {
     abriendo,

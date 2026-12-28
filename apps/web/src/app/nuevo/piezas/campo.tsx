@@ -11,7 +11,7 @@ import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
-const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', días: 'días', min: 'minutos', 'g/kg': 'gramos por kilo' } as const;
+const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', días: 'días', min: 'minutos', km: 'kilómetros', m: 'metros', 'g/kg': 'gramos por kilo' } as const;
 export type UnidadDelCampo = keyof typeof EN_PALABRAS;
 
 /** Al escribir no se puede pasar del tope; lo que ya venía escrito, sí, y ahí dice cuánto sobra. */

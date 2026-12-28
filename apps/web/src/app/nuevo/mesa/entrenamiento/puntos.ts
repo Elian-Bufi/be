@@ -11,8 +11,11 @@ const LA_PRIMERA: Lugar = { fase: 0, micro: null, sesion: 0 };
 /** Los nombres y los días de una estructura, en la fase que se mira. Si no hay ninguna fase, primero se suma una. */
 export const ponerLaEstructura =
   (preset: Extract<Punto, { tipo: 'estructura' }>['preset'], lugar: Lugar, hoy: string): Hacer =>
-  (e) =>
-    e.bloques.length > 0 ? conLaEstructuraDe(e, lugar, preset, hoy, nuevoId) : conLaEstructuraDe(sumarFase(e, nuevoId).estado, LA_PRIMERA, preset, hoy, nuevoId);
+  (e) => {
+    const c = e.bloques.length > 0 ? conLaEstructuraDe(e, lugar, preset, hoy, nuevoId) : conLaEstructuraDe(sumarFase(e, nuevoId).estado, LA_PRIMERA, preset, hoy, nuevoId);
+    // Una plantilla no lleva días: se eligen en el plan de cada persona.
+    return e.plantilla ? { ...c, estado: { ...c.estado, agenda: null } } : c;
+  };
 
 /** Lo que falta hacerle a un borrador recién nacido. Los demás puntos ya vienen hechos del servidor. */
 export const alAbrirCon = (p: Punto | null, hoy: string): { readonly hacer: Hacer; readonly como: ComoSeCambia } | null =>

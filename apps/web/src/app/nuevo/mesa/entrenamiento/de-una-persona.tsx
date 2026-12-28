@@ -23,10 +23,11 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { hrefDeFicha } from '../../personas/ficha/rutas';
 import { RUTA_DE_PERSONAS } from '../../personas/lectura';
 import { Falla } from '../../piezas/falla';
-import { LaMesaDeAntes } from '../en-la-anterior';
+import { RUTA_DE_PLANTILLAS } from '../../plantillas/rutas';
 import { hrefDeLaMesa } from '../rutas';
 import type { DeQuien } from './contexto';
 import type { Punto } from './crear';
+import { DeUnaPlantilla } from './de-una-plantilla';
 import { depositoDelPlan } from './deposito';
 import { conElPlan } from './direccion';
 import { Empezar } from './empezar';
@@ -34,9 +35,25 @@ import { CabezaDeLaMesa, LaMesa, LaMesaQueViene, Marco } from './la-mesa';
 import { alAbrirCon } from './puntos';
 
 export function MesaDeEntrenamiento() {
-  const id = useSearchParams().get('id');
-  // La de una plantilla todavía se arma en la versión anterior.
-  return id ? <DeUnaPersona key={id} id={id} /> : <LaMesaDeAntes mesa="entrenamiento" />;
+  const parametros = useSearchParams();
+  const [id, preparacion] = [parametros.get('id'), parametros.get('preparacion')];
+  if (id) return <DeUnaPersona key={id} id={id} />;
+  return preparacion ? <DeUnaPlantilla key={preparacion} id={preparacion} /> : <SinElegir />;
+}
+
+/** Una dirección sin decir de quién es: los dos caminos para llegar. */
+function SinElegir() {
+  return (
+    <div className="be-vacio">
+      <p>La mesa se abre desde el plan de una persona o desde una plantilla.</p>
+      <Enlace href={RUTA_DE_PERSONAS} className="be-boton">
+        Ver las personas que acompañás
+      </Enlace>
+      <Enlace href={RUTA_DE_PLANTILLAS} className="be-boton be-boton--secundario">
+        Ver las plantillas
+      </Enlace>
+    </div>
+  );
 }
 
 function DeUnaPersona({ id }: { id: string }) {

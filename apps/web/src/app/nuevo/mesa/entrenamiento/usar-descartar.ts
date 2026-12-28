@@ -15,10 +15,12 @@ export function useDescartar() {
   const [descartando, setDescartando] = useState(false);
   /** `null`: ya no está en la pantalla. Si quedó descartado (o ya no estaba), sigue «descartando» hasta que cambie la página. */
   const descartar = async (): Promise<{ readonly listo: true } | { readonly noSePudo: string } | null> => {
-    const { plan, version } = borrador.guardado;
-    if (!plan) return null;
+    const { plan, preparacion, version } = borrador.guardado;
+    const id = plan?.planId ?? preparacion?.draftId;
+    if (!id) return null;
     setDescartando(true);
-    const r = await api.descartarBorradorDePlanDeEntrenamiento(token, plan.planId, version, intento.actual(`${plan.planId}|${version}`));
+    const clave = intento.actual(`${id}|${version}`);
+    const r = plan ? await api.descartarBorradorDePlanDeEntrenamiento(token, id, version, clave) : await api.descartarPreparacionDePlantilla(token, id, version, clave);
     intento.registrar(r);
     if (!sigueAca() || sesionPerdida(r)) return null;
     const noSePudo = textoDelDescarteQueNoSeHizo(resultadoDelDescarte(r));

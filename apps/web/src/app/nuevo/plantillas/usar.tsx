@@ -18,16 +18,17 @@ import { ClaveDelVs, Senal } from '../piezas/vs';
 import { caraACara, loQueTiene, seriesPorGrupo } from './comparacion';
 import { Mariposa } from './instrumentos';
 import { ejerciciosDe, leerPlan, loQueNoSeSabe, renglonDeLaTapa, semanaDeHoy, semanaDeLaTapa, sinMusculos, type PlantillaLeida } from './lectura';
-import { hrefDeSuPlan, hrefDeSuResumen, RUTA_DE_SU_ENTRENAMIENTO } from './rutas';
+import { hrefDeLaMesa, rutaDeLaMesa } from '../mesa/rutas';
+import { hrefDeFicha } from '../personas/ficha/rutas';
 
 const EN_ENTRENAMIENTO: SuArea = {
   area: 'ENTRENAMIENTO',
   sinObjetivo: 'Todavía no tiene un objetivo de entrenamiento.',
-  hrefDeSuPlan,
-  hrefDeSuFicha: hrefDeSuResumen,
+  hrefDeSuPlan: (id) => hrefDeLaMesa('entrenamiento', id),
+  hrefDeSuFicha: (id) => hrefDeFicha(id, 'entrenamiento'),
   alCrearlo: (aviso) => {
     olvidarLosPlanes();
-    if (aviso) dejarAvisoPara(RUTA_DE_SU_ENTRENAMIENTO, aviso);
+    if (aviso) dejarAvisoPara(rutaDeLaMesa('entrenamiento'), aviso);
   },
 };
 

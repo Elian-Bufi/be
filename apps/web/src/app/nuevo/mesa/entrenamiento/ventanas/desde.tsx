@@ -106,14 +106,15 @@ export function VentanaDesdeOtroPunto({ alCambiarDeBorrador, alCerrar }: PropsDe
     );
   }
   return (
-    <Ventana titulo="Empezar desde otro punto" bajada="Lo que ve hoy no cambia: es solo este borrador." ancho="grande" enviando={leyendo} alCerrar={alCerrar} pie={<Cancelar />}>
+    <Ventana titulo="Empezar desde otro punto" bajada={persona ? 'Lo que ve hoy no cambia: es solo este borrador.' : 'Cambia solo lo que estás armando.'} ancho="grande" enviando={leyendo} alCerrar={alCerrar} pie={<Cancelar />}>
       {error ? <Falla texto={error} alCerrar={() => setError(null)} /> : null}
       <PuntosDePartida
         {...{ token, sesionPerdida }}
         planDeHoy={persona?.vigente ?? null}
         conPlantillas={persona?.objetivo != null}
+        conDias={persona !== null}
         deshabilitados={leyendo}
-        notaDeLasEstructuras={`Los nombres y los días. Se suma a ${fase ? `«${nombreDeFase(fase, lugar.fase)}»` : 'una fase nueva'} y no toca las sesiones que ya tienen ejercicios.`}
+        notaDeLasEstructuras={`${persona ? 'Los nombres y los días' : 'Los nombres de las sesiones'}. Se suma a ${fase ? `«${nombreDeFase(fase, lugar.fase)}»` : 'una fase nueva'} y no toca las sesiones que ya tienen ejercicios.`}
         alElegir={elegir}
       />
     </Ventana>
