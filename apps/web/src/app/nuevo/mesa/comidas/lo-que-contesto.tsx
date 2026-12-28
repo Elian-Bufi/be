@@ -14,6 +14,7 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Falla } from '../../piezas/falla';
 import { Ventana } from '../../piezas/ventana';
 import { loQueSeCuida, NADA_QUE_CUIDAR } from './cuidado';
+import { loQueDijo, NADA_DICHO } from './lo-que-dijo';
 import { loQueNoCome } from './lo-que-no-come';
 
 const NADA_AFUERA: readonly GrupoDeAlimento[] = [];
@@ -26,8 +27,9 @@ export function useLoSuyo(token: string, personaId: string, sesionPerdida: Sesio
   const leido = lectura.tipo === 'lista' ? lectura.valor : null;
   const enCorto = useMemo(() => (leido ? loQueNoCome(leido.formularios) : null), [leido]);
   const cuidar = useMemo(() => (leido ? loQueSeCuida(leido.formularios, enCorto?.afuera ?? NADA_AFUERA) : NADA_QUE_CUIDAR), [leido, enCorto]);
+  const dijo = useMemo(() => (leido ? loQueDijo(leido.formularios) : NADA_DICHO), [leido]);
   const grupos = useMemo(() => (leido ? loImportante('NUTRICION', { formularios: leido.formularios, habitos: habitosDe(leido) }, { fecha: elDia, hora: (iso) => horaDelDia(new Date(iso)), nombre: delProfesional }) : []), [leido, delProfesional]);
-  return { lectura, releer, leido, enCorto, grupos, afuera: enCorto?.afuera ?? NADA_AFUERA, cuidar, abierta, abrir: () => setAbierta(true), cerrar: () => setAbierta(false) };
+  return { lectura, releer, leido, enCorto, grupos, afuera: enCorto?.afuera ?? NADA_AFUERA, cuidar, dijo, abierta, abrir: () => setAbierta(true), cerrar: () => setAbierta(false) };
 }
 export type LoSuyo = ReturnType<typeof useLoSuyo>;
 

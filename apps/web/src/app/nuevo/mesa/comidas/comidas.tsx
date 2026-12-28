@@ -26,6 +26,8 @@ export interface LoDeLasComidas {
   readonly alElegir: (l: LugarDeLaOpcion) => void;
   readonly fotoDe: (o: OpcionDeLaMesa) => FotoDelPlato | null;
   readonly loQueLleva: (o: OpcionDeLaMesa) => Cuidado | null;
+  /** Lo que la persona contestó de una comida, por su nombre. */
+  readonly dijoDe: (comida: string) => string | null;
   readonly abrir: QueAbre & {
     readonly nombrarComida: (l: LugarDeLaComida) => void;
     readonly sumarComida: () => void;
@@ -80,6 +82,7 @@ function Comida({
   alElegir,
   fotoDe,
   loQueLleva,
+  dijoDe,
   abrir,
 }: { comida: ComidaDeLaMesa; lugar: LugarDeLaComida; mayor: number; arrastre: Arrastre | null; alApretar: ReturnType<typeof useArrastrar>['alApretar'] } & LoDeLasComidas) {
   const { i, j } = lugar;
@@ -91,6 +94,7 @@ function Comida({
   const llena = noEntraOtraOpcion(m);
   const cuantas = estructura[i]!.meals.length;
   const ultima = comida.opciones.length - 1;
+  const dijo = dijoDe(comida.nombre);
   return (
     <section className="be-mesacom-comida" data-comida={`${i}-${j}`} data-encima={encima !== null ? '' : undefined} aria-label={comida.nombre}>
       <header>
@@ -111,6 +115,7 @@ function Comida({
           ]}
         />
       </header>
+      {dijo ? <p className="be-mesacom-comida__dijo">{dijo}</p> : null}
       <div className="be-mesacom-comida__escala" data-tono={TONO[n!]} aria-hidden="true">
         {comida.opciones.map((o, k) => (o.total[n!].exacto === null ? null : <i key={o.clave} data-elegida={k === elegida ? '' : undefined} style={conVariables({ '--lugar': Number(o.total[n!].exacto) / mayor })} />))}
       </div>

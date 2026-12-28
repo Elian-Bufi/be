@@ -7,6 +7,7 @@
 import { posicionPedida, type RecetaDeLaLista, type VersionDePlan } from '@be/domain';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { hoyEnBuenosAires } from '../../../../lib/fecha-en-palabras';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { useAntesDeSalir } from '../../../../components/salida-segura';
@@ -40,7 +41,9 @@ import { cuantasEntran, LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLa
 import { alimentosDelBorrador, composicionesDe, leerElDia, type OpcionDeLaMesa } from './lectura';
 import { VentanaDeLlevar } from './llevar';
 import { queCuidar } from './cuidado';
+import { ComoVino } from '../como-viene';
 import { LaFranja, useLoSuyo, VentanaDeLoQueContesto } from './lo-que-contesto';
+import { dijoDeLaComida } from './lo-que-dijo';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
@@ -95,6 +98,7 @@ export function MesaAbierta({
   const [ventana, setVentana] = useState<VentanaAbierta | null>(null);
   const b = useBorrador({ token, inicial, objetivoVigente: objetivo?.versionId ?? null, sesionPerdida, enPausa: ventana?.tipo === 'descartar' });
   const suyo = useLoSuyo(token, personaId, sesionPerdida);
+  const [hoy] = useState(hoyEnBuenosAires);
 
   // ─── Qué se mira ─────────────────────────────────────────────────────────────────────────
   const i = Math.max(0, posicionPedida(b.estructura.length, parametros.get('dia')));
@@ -222,9 +226,9 @@ export function MesaAbierta({
       await b.guardar();
       comida = conSusAlimentos();
     }
-    const hoy = laComida(b.ver(), lugar);
-    if (!comida || !hoy) return avisar({ texto: 'Todavía no se pudo armar la porción de una receta. Probá de nuevo en un momento.' });
-    setVentana({ tipo: 'habitual', comida, nombre: nombreDeLaComida(hoy, lugar.j), conRecetas: hoy.options.some((o) => o.recipeVersionId) });
+    const actual = laComida(b.ver(), lugar);
+    if (!comida || !actual) return avisar({ texto: 'Todavía no se pudo armar la porción de una receta. Probá de nuevo en un momento.' });
+    setVentana({ tipo: 'habitual', comida, nombre: nombreDeLaComida(actual, lugar.j), conRecetas: actual.options.some((o) => o.recipeVersionId) });
   };
   /** La plantilla sale de lo guardado: primero, que quede todo. */
   const abrirLaPlantilla = async () => ((await b.guardar()) ? setVentana({ tipo: 'plantilla' }) : avisar({ texto: 'Primero tiene que quedar guardado lo que cambiaste. Probá de nuevo en un momento.' }));
@@ -354,6 +358,7 @@ export function MesaAbierta({
         </div>
       </div>
       <LaFranja suyo={suyo} />
+      <ComoVino token={token} sesionPerdida={sesionPerdida} personaId={personaId} hoy={hoy} desde={vigente?.activadaEl ?? null} />
       {alimentos.estado === 'falla' && alimentos.motivo ? <Falla texto={textoDelPorQue(alimentos.motivo, 'qué trae cada alimento')} reintentar={alimentos.releer} /> : null}
       {dia ? (
         <>
@@ -369,6 +374,7 @@ export function MesaAbierta({
             alElegir={b.alElegir}
             fotoDe={fotoDe}
             loQueLleva={queLleva}
+            dijoDe={(c) => dijoDeLaComida(c, suyo.dijo)}
             abrir={{
               nombrar: (l) => nombrar({ titulo: 'El nombre de la opción', valor: laOpcion(b.estructura, l)?.label ?? '', maximo: LARGOS.opcion, boton: 'Guardar', alGuardar: (n) => acciones.nombrarLaOpcion(l, n) }),
               llevar: (desde) => setVentana({ tipo: 'llevar', desde }),

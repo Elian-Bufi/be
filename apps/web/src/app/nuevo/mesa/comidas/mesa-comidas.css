@@ -714,6 +714,14 @@
   list-style: none;
 }
 
+.be-mesacom-comida__dijo {
+  margin: 0;
+  padding-inline: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
 .be-mesacom-comida__vacia {
   margin: 0;
   padding: 0.75rem 0.375rem;
@@ -1159,6 +1167,7 @@
 }
 
 .be-mesacom-recetas small {
+  display: block;
   color: var(--tenue);
   font-size: 0.8125rem;
 }

@@ -22,11 +22,12 @@ import { Cancelar, Ventana } from '../../piezas/ventana';
 import { ConLetras, DibujoDelPlato } from '../../plantillas/comidas/instrumentos';
 import { enOpciones, rangoCortito } from '../../plantillas/comidas/lectura';
 import { alimentosDeLasComidas, leerComidaHabitual } from '../../plantillas/habituales/lectura';
-import { encontrar, juntar } from '../../recetas/lectura';
+import { encontrar, juntar, type UnaReceta as UnaRecetaLeida } from '../../recetas/lectura';
 import { deUnaHabitual, deUnaReceta, esPara, loQueYaNoEsta, type Candidato, type LoQueEntra } from './candidatos';
 import { queCuidar, queNoSeSabe } from './cuidado';
 import { LARGOS, type Opcion } from './estructura';
 import type { LoSuyo } from './lo-que-contesto';
+import { leGustaLoQueLleva } from './lo-que-dijo';
 import { Cuidar, LoQueFaltaSaber, TarjetaDelPlato, TarjetasQueVienen } from './tarjeta';
 
 const DE_A = 12;
@@ -145,14 +146,20 @@ const VerMas = ({ cuantas, alVer }: { cuantas: number; alVer: () => void }) =>
 
 // ─── Una receta ──────────────────────────────────────────────────────────────────────────────
 
-function UnaReceta({ token, sesionPerdida, recetas, fotoDe, suyo: { cuidar }, yaEsta, comida, campo, alElegir }: DondeSeElige & { comida: string; campo: RefObject<HTMLInputElement | null>; alElegir: (r: RecetaDeLaLista) => void }) {
+function UnaReceta({ token, sesionPerdida, recetas, fotoDe, suyo: { cuidar, dijo }, yaEsta, comida, campo, alElegir }: DondeSeElige & { comida: string; campo: RefObject<HTMLInputElement | null>; alElegir: (r: RecetaDeLaLista) => void }) {
   const [texto, setTexto] = useState('');
   const [hasta, setHasta] = useState(DE_A);
   const todas = useMemo(() => juntar(recetas.deBe, recetas.tuyas), [recetas.deBe, recetas.tuyas]);
   const lista = useMemo(() => {
     const { encontrados } = encontrar(todas, texto);
-    return texto.trim() === '' ? [...encontrados.filter((r) => esPara(r, comida)), ...encontrados.filter((r) => !esPara(r, comida))] : encontrados;
-  }, [todas, texto, comida]);
+    if (texto.trim() !== '') return encontrados;
+    // Primero, las de esa comida; entre ellas, las que llevan lo que dijo que le gusta y nada de lo que no come.
+    const lugar = (r: UnaRecetaLeida): number => {
+      const { lleva } = deUnaReceta(r, () => null);
+      return (esPara(r, comida) ? 0 : 2) + (leGustaLoQueLleva(lleva, dijo) !== null && queCuidar(lleva, cuidar) === null ? 0 : 1);
+    };
+    return encontrados.map((r) => ({ r, n: lugar(r) })).sort((a, b) => a.n - b.n).map(({ r }) => r);
+  }, [todas, texto, comida, dijo, cuidar]);
   // De qué grupo es cada ingrediente de las que se ven: sin eso, su estilo no marca una receta que lleva carne.
   const ingredientes = useMemo(() => (cuidar.afuera.length > 0 ? [...new Set(lista.slice(0, hasta).flatMap((r) => r.receta.ingredients.map((x) => x.catalogItemId)))].sort() : []), [cuidar.afuera, lista, hasta]);
   const alimentos = useLosAlimentos(token, ingredientes, sesionPerdida);
@@ -175,7 +182,7 @@ function UnaReceta({ token, sesionPerdida, recetas, fotoDe, suyo: { cuidar }, ya
         <ul className="be-mesacom-recetas">
           {lista.slice(0, hasta).map((r) => {
             const c = deUnaReceta(r, (id) => delCatalogo(id)?.foodGroup ?? null);
-            return <TarjetaDelPlato key={r.recipeId} plato={c} foto={fotoDe(r.recipeId)} ojo={queCuidar(c.lleva, cuidar)} duda={alimentos.estado === 'cargando' ? 'Mirando qué lleva…' : queNoSeSabe(c.lleva, cuidar)} yaEsta={yaEsta(c.opcion)} alElegir={() => alElegir(r.receta)} />;
+            return <TarjetaDelPlato key={r.recipeId} plato={c} foto={fotoDe(r.recipeId)} ojo={queCuidar(c.lleva, cuidar)} duda={alimentos.estado === 'cargando' ? 'Mirando qué lleva…' : queNoSeSabe(c.lleva, cuidar)} gusta={leGustaLoQueLleva(c.lleva, dijo)} yaEsta={yaEsta(c.opcion)} alElegir={() => alElegir(r.receta)} />;
           })}
         </ul>
       ) : recetas.leyendo ? (

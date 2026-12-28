@@ -13,6 +13,7 @@ import { Cancelar, Ventana } from '../../piezas/ventana';
 import { ConLetras } from '../../plantillas/comidas/instrumentos';
 import { juntar } from '../../recetas/lectura';
 import { deUnaReceta, enQueCambia, esDeOtroMomento, losCercanos, losParecidos, type Candidato, type Trae } from './candidatos';
+import { leGustaLoQueLleva } from './lo-que-dijo';
 import type { DondeSeElige } from './sumar';
 import { LoQueFaltaSaber, TarjetaDelPlato, TarjetasQueVienen } from './tarjeta';
 
@@ -79,6 +80,7 @@ export function VentanaDeUnaParecida({
                 plato={c}
                 foto={c.recipeId ? fotoDe(c.recipeId) : null}
                 ojo={null}
+                gusta={leGustaLoQueLleva(c.lleva, suyo.dijo)}
                 cambia={enQueCambia(cambia)}
                 alElegir={() => {
                   alCerrar();

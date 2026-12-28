@@ -39,6 +39,7 @@ export function TarjetaDelPlato({
   foto,
   ojo,
   duda = null,
+  gusta = null,
   yaEsta = false,
   cambia = null,
   alElegir,
@@ -48,6 +49,8 @@ export function TarjetaDelPlato({
   ojo: Cuidado | null;
   /** Qué no deja saber si lleva algo que no come. */
   duda?: string | null;
+  /** «Le gusta: lentejas»: lo que lleva de lo que dijo que le gusta. */
+  gusta?: string | null;
   /** La comida ya lo tiene. */
   yaEsta?: boolean;
   /** «35 kcal más»: en qué cambia si se lo pone en lugar de otro. */
@@ -76,6 +79,7 @@ export function TarjetaDelPlato({
           {yaEsta ? <small>Ya está en esta comida</small> : p.de ? <small>{p.de}</small> : null}
           {ojo ? <Cuidar ojo={ojo} /> : null}
           {duda ? <small>{duda}</small> : null}
+          {gusta ? <small>{gusta}</small> : null}
         </span>
       </button>
     </li>
