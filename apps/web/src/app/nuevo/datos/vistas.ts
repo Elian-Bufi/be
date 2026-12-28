@@ -15,7 +15,7 @@ import { ClavesPorPedido } from '../../../lib/clave-de-intento';
 import { esIncierto, mensajeDeFallo } from '../../../lib/intento';
 import type { DeQuien } from './contexto';
 import type { EnElEstante } from './estante';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, mandarOAclarar, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
@@ -29,8 +29,8 @@ interface Nueva {
   readonly name: string;
   readonly content: ContenidoDelEnfoque;
 }
-const altas = altasSinRepetir<Nueva>(nuevaClaveDeIdempotencia, (a, b) => JSON.stringify(a) === JSON.stringify(b));
-const LA_PESTANA = {};
+const laMisma = (a: Nueva, b: Nueva): boolean => JSON.stringify(a) === JSON.stringify(b);
+const altas = altasSinRepetir<Nueva>(nuevaClaveDeIdempotencia, laMisma);
 let bajas = new ClavesPorPedido(nuevaClaveDeIdempotencia);
 alSalirDeLaSesion(() => {
   vistas.olvidar();
@@ -56,7 +56,8 @@ export interface LasVistas {
   readonly falla: PorQueNo | null;
   readonly releer: () => void;
   readonly guardando: boolean;
-  readonly crear: (name: string, content: ContenidoDelEnfoque) => Promise<{ readonly quedo: Enfoque } | NoSePudo | null>;
+  /** `ventana`: desde cuál se guarda. `conLoDeAntes`: quedó la que se había mandado antes de un corte, y no la de ahora. */
+  readonly crear: (name: string, content: ContenidoDelEnfoque, ventana: object) => Promise<{ readonly quedo: Enfoque; readonly conLoDeAntes: boolean } | NoSePudo | null>;
   readonly reemplazar: (v: Pick<Enfoque, 'setId' | 'version'>, name: string, content: ContenidoDelEnfoque) => Promise<{ readonly quedo: Enfoque } | NoSePudo | null>;
   readonly borrar: (setId: string) => Promise<Quedo | NoSePudo | null>;
   /** Que esta persona se abra con esa. */
@@ -104,18 +105,21 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
     return r.ok ? { es: r.datos.data.find((e) => e.scope === 'PERSON') ?? null } : { no: noQuedo(r, mensajeDeFallo(r)) };
   }, [token, id, noQuedo]);
   const crear = useCallback<LasVistas['crear']>(
-    (name, content) =>
+    (name, content, ventana) =>
       guardar(async () => {
-        const alta = altas.paraMandar({ name, content }, LA_PESTANA, (otra) => {
+        const nueva: Nueva = { name, content };
+        const yaSeVe = (otra: Nueva): boolean => {
           const hay = vistas.ver(TODAS);
           return hay?.tipo === 'lista' && hay.valor.some((v) => v.name === otra.name);
-        });
-        const r = await insistir(() => api.crearEnfoque(token, alta.lo, alta.clave));
-        altas.registrar(alta, !esIncierto(r));
-        if (!r.ok) return noQuedo(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : undefined);
+        };
+        const { r, mando, enDuda } = await mandarOAclarar(altas, nueva, ventana, laMisma, (lo, clave) => api.crearEnfoque(token, lo, clave), yaSeVe);
+        if (!r.ok) {
+          const no = noQuedo(r, enDuda ? SIN_SABER_SI_QUEDO : undefined);
+          return no && { ...no, enDuda };
+        }
         const quedo = r.datos.data;
         vistas.retocar(TODAS, (hay) => [quedo, ...hay.filter((v) => v.setId !== quedo.setId)]);
-        return { quedo };
+        return { quedo, conLoDeAntes: !laMisma(mando, nueva) };
       }),
     [token, guardar, noQuedo],
   );

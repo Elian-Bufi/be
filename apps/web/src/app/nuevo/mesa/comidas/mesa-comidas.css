@@ -1444,6 +1444,7 @@
   .be-mesacom-objetivo {
     flex: 1 1 100%;
     order: 1;
+    column-gap: 0.5rem;
     margin: 0;
     padding-inline: 0;
   }

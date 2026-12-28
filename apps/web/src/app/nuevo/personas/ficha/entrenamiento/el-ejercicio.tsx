@@ -110,7 +110,7 @@ export function ElEjercicioAbierto({ lo, clave, alAbrirElDia, alCerrar }: { lo: 
       {ventana && exerciseId && fuerza.tipo === 'lista' ? <VentanasDeFuerza abierta={ventana} exerciseId={exerciseId} nombre={este!.nombre} fuerza={fuerza} notacion={lo.notacion} alAbrir={setVentana} alGuardar={(dice) => {
             setGuardado({ de: clave, dice });
             recargar();
-          }} alCerrar={() => setVentana(null)} /> : null}
+          }} alReleer={recargar} alCerrar={() => setVentana(null)} /> : null}
     </>
   );
 }

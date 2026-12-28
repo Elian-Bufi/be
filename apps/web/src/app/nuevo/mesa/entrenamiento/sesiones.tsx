@@ -50,13 +50,13 @@ export function Sesiones() {
       ) : (
         <p className="be-nota">Llegaste al tope de {tope} sesiones.</p>
       )}
-      <Minutos />
       {persona && sesiones.length > 0 ? (
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto be-mesaent__a-la-derecha" onClick={() => abrir({ que: 'dias' })}>
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => abrir({ que: 'dias' })}>
           <Icono nombre="calendario" tamano={18} />
           Días
         </button>
       ) : null}
+      <Minutos />
     </section>
   );
 

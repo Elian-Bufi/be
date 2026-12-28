@@ -36,7 +36,7 @@ function cabezaDe({ preparacion: p }: Guardado, { plantilla }: Estado): CabezaDe
   const nombre = plantilla?.nombre.trim();
   return {
     titulo: nombre ? `Plantilla «${nombre}»` : 'Plantilla sin título',
-    bajada: p.templateId === null || p.baseVersionNumber === null ? P.nueva : `${P.cambiosSobre(p.baseVersionNumber)}. Sigue en uso como estaba hasta que guardes la nueva.`,
+    bajada: p.templateId === null || p.baseVersionNumber === null ? 'Plantilla nueva, en preparación.' : `${P.cambiosSobre(p.baseVersionNumber)}. Sigue en uso como estaba hasta que guardes la nueva.`,
     salida: p.templateId === null ? RUTA_DE_PLANTILLAS : hrefDeUnaPropia(p.templateId),
   };
 }
