@@ -80,6 +80,10 @@
   font-weight: 400;
 }
 
+.be-armar__mas {
+  justify-self: start;
+}
+
 .be-armar__lleva > .be-nota,
 .be-armar__buscar > .be-nota {
   margin: 0;

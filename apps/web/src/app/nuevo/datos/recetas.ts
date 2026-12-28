@@ -9,19 +9,21 @@
  *   con sus rutas firmadas, que duran un rato, y una lectura nueva las renueva.
  * - **Lo que se cortó a mitad se dice:** hay más de las que se ven.
  * - Nada se adelanta: la copia aparece recién cuando la API contesta que quedó.
- * - **Copiar no se repite.** Si se corta la conexión, se vuelve a mandar lo mismo con la misma clave: BE no hace dos copias y
- *   contesta cuál es. Si tampoco llega, se dice que no se sabe, y al cerrar se vuelven a leer las tuyas.
+ * - **Copiar o crear no se repite** (`una-vez.ts`). Si se corta la conexión, se vuelve a mandar lo mismo con la misma clave: BE no hace
+ *   dos y contesta cuál es. Si tampoco llega, se dice que no se sabe, y al cerrar se vuelven a leer las tuyas.
  */
-import { COPY_RECETARIO, COPY_RECETAS, enumerarNombres, todasLasPaginas, type CrearRecetaRequest, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type ProcedenciaDeMedio, type Receta, type RecetaDeLaLista } from '@be/domain';
+import { COPY_RECETARIO, COPY_RECETAS, enumerarNombres, todasLasPaginas, type CrearRecetaRequest, type DetalleDeRecetaResponse, type ListaDeRecetasResponse, type ProcedenciaDeMedio, type RecetaDeLaLista } from '@be/domain';
 import { useCallback, useRef } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
-import { api, type Resultado } from '../../../lib/api';
+import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { subirImagen, type ImagenElegida } from '../../../lib/medios';
 import { anotarLaImagenSinCargar, cargarLaImagen, textoDeLaFalla, type ClavesDeLaImagen, type ImagenPendiente } from '../../pro/recipes/cargar-la-imagen';
+import { yaEstaAsi } from '../recetas/borrador';
 import type { Terminada } from './estante';
-import { conLaDuda, esDeLaApi, insistir, SIN_SABER_SI_QUEDO, useGuardar } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, noAclara, SIN_SABER_SI_QUEDO, useGuardar } from './guardar';
 import type { NoSePudo } from './habituales';
+import { altasSinRepetir, enviosSinRepetir, mandarElAlta } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export interface LasRecetas {
@@ -36,7 +38,12 @@ const TODAS = 'todas';
 const recetario = estanteDeLaApi<LasRecetas>(1);
 const tuyas = estanteDeLaApi<LasRecetas>(1);
 const enteras = estanteDeLaApi<RecetaEntera>(2);
+/** Las que se mandaron a crear y no se sabe si quedaron. `habia`: cuántas tuyas eran iguales antes. */
+const nuevas = altasSinRepetir<{ readonly cuerpo: CrearRecetaRequest; readonly habia: number }>(nuevaClaveDeIdempotencia, (a, b) => a.cuerpo.name === b.cuerpo.name);
+const copias = enviosSinRepetir<Resultado<unknown>>(nuevaClaveDeIdempotencia, { esIncierto, noAclara });
 alSalirDeLaSesion(() => {
+  nuevas.olvidar();
+  copias.olvidar();
   recetario.olvidar();
   tuyas.olvidar();
   enteras.olvidar();
@@ -84,36 +91,99 @@ async function volverALeerLasTuyas(token: string): Promise<void> {
   if (r.ok) dejar(TODAS, { recetas: r.datos.data, completas: r.datos.completa });
 }
 
-/** La deja a la vista entre las tuyas, sin esperar otra lectura. Si todavía no se habían leído, se leen. */
+/** La deja a la vista entre las tuyas, sin esperar otra lectura. Si no se habían leído, queda ella sola, se dice que hay más y se leen. */
 function dejarEntreLasTuyas(token: string, dejar: ReturnType<typeof tuyas.paraDejar>, receta: RecetaDeLaLista): void {
   const hay = tuyas.ver(TODAS);
   if (hay?.tipo === 'lista') dejar(TODAS, { ...hay.valor, recetas: [receta, ...hay.valor.recetas.filter((x) => x.recipeId !== receta.recipeId)] });
-  else void volverALeerLasTuyas(token);
+  else {
+    dejar(TODAS, { recetas: [receta], completas: false });
+    void volverALeerLasTuyas(token);
+  }
 }
 
 export function useCopiarDelRecetario(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
-  const intento = useClaveDeIntento();
+  const ultima = useRef<string | null>(null);
   /** Devuelve la copia, que ya está entre las tuyas. */
   const copiar = useCallback(
     (recipeId: string) =>
       guardar(async (): Promise<{ readonly copia: RecetaDeLaLista } | NoSePudo | null> => {
-        const clave = intento.actual(recipeId);
+        ultima.current = recipeId;
         const dejar = tuyas.paraDejar();
-        const r = await insistir(() => api.copiarRecetaDelRecetario(token, recipeId, clave));
-        intento.registrar(r);
+        const { r, enDuda } = await copias.mandar(recipeId, (clave) => api.copiarRecetaDelRecetario(token, recipeId, clave));
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return { noSePudo: esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) };
+        if (!r.ok) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) };
         // Recién hecha no está en ningún plan.
         const copia: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
         dejarEntreLasTuyas(token, dejar, copia);
         return { copia };
       }),
-    [token, sesionPerdida, guardar, intento],
+    [token, sesionPerdida, guardar],
   );
   /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
-  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  const alIrse = useCallback(() => (ultima.current && copias.hayDuda(ultima.current) ? void volverALeerLasTuyas(token) : undefined), [token]);
   return { guardando, copiar, alIrse };
+}
+
+// ─── Crear una ────────────────────────────────────────────────────────────────────────────────
+
+const cuantasAsi = (cuerpo: CrearRecetaRequest): number => {
+  const hay = tuyas.ver(TODAS);
+  return hay?.tipo === 'lista' ? hay.valor.recetas.filter((r) => yaEstaAsi(r, cuerpo)).length : 0;
+};
+const sonIguales = (a: CrearRecetaRequest, b: CrearRecetaRequest): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Crea una tuya una sola vez (API-REC-01). `mando` puede ser lo de un intento anterior que había quedado sin saberse: entonces lo que
+ * se cambió mientras tanto todavía no está guardado.
+ */
+async function crearUna(token: string, cuerpo: CrearRecetaRequest, ventana: object) {
+  const dejar = tuyas.paraDejar();
+  const { r, mando, enDuda } = await mandarElAlta(nuevas, { cuerpo, habia: cuantasAsi(cuerpo) }, ventana, {
+    mandar: (alta) => api.crearReceta(token, alta.lo.cuerpo, alta.clave),
+    yaSeVe: (d) => cuantasAsi(d.cuerpo) > d.habia,
+    esElMismo: (a, b) => sonIguales(a.cuerpo, b.cuerpo),
+    salio: (x) => x.ok,
+    esIncierto,
+    noAclara,
+  });
+  if (!r.ok) return { r, receta: null, enDuda, falta: false } as const;
+  const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
+  dejarEntreLasTuyas(token, dejar, receta);
+  return { r, receta, enDuda, falta: !sonIguales(mando.cuerpo, cuerpo) } as const;
+}
+
+/**
+ * Guarda una tuya como versión nueva (API-REC-03). Si no se sabe si quedó, o cambió en otro lado, se mira cómo está: no se la pisa.
+ */
+async function corregirUna(token: string, sesionPerdida: SesionPerdida, clave: string, registrar: (r: Resultado<unknown>) => void, receta: RecetaDeLaLista, cuerpo: CrearRecetaRequest, ingredientes: readonly string[]): Promise<{ readonly receta: RecetaDeLaLista } | (NoSePudo & { readonly ahora: RecetaDeLaLista }) | null> {
+  const dejar = tuyas.paraDejar();
+  const r = await insistir(() => api.editarReceta(token, receta.recipeId, { ...cuerpo, expectedVersion: receta.version }, clave));
+  registrar(r);
+  if (sesionPerdida(r)) return null;
+  if (r.ok) {
+    const nueva: RecetaDeLaLista = { ...receta, ...r.datos.data };
+    dejarEntreLasTuyas(token, dejar, nueva);
+    // En cuántos planes está la versión nueva lo dice la lista.
+    void volverALeerLasTuyas(token);
+    return { receta: nueva };
+  }
+  if (!esIncierto(r) && !esDeLaApi(r, 'VERSION_CONFLICT')) return { ...conLaDuda(r, loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)), ahora: receta };
+  const hay = await api.consultarReceta(token, receta.recipeId);
+  if (sesionPerdida(hay)) return null;
+  if (!hay.ok) return { ...conLaDuda(r, mensajeDeFallo(r)), ahora: receta };
+  const { versions: _versiones, ...como } = hay.datos.data;
+  const ahora: RecetaDeLaLista = { ...receta, ...como };
+  dejarEntreLasTuyas(token, tuyas.paraDejar(), ahora);
+  if (ahora.version !== receta.version && yaEstaAsi(ahora, cuerpo)) return { receta: ahora };
+  if (ahora.version === receta.version) return { noSePudo: 'No quedó guardada: se cortó la conexión. Lo que escribiste sigue acá: probá de nuevo.', ahora };
+  return {
+    noSePudo:
+      ahora.versionNumber === receta.versionNumber
+        ? 'Mientras tanto cambió la foto de esta receta. Guardá de nuevo: la foto queda como está ahora.'
+        : `Mientras tanto se guardó la versión ${ahora.versionNumber} en otro lado. Lo que escribiste sigue acá: si guardás de nuevo, queda como la versión ${ahora.versionNumber + 1}.`,
+    ahora,
+  };
 }
 
 // ─── Una nueva, de un plato del plan ─────────────────────────────────────────────────────────
@@ -127,7 +197,7 @@ const losQueNoVan = (r: Resultado<unknown>): readonly number[] => (!r.ok && r.ti
  */
 export function useGuardarComoReceta(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
-  const intento = useClaveDeIntento();
+  const ventana = useRef({});
   const crear = useCallback(
     (ids: readonly string[], armar: (versiones: ReadonlyMap<string, string>) => CrearRecetaRequest | NoSePudo, nombrar: (lugares: readonly number[]) => string) =>
       guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
@@ -136,23 +206,20 @@ export function useGuardarComoReceta(token: string, sesionPerdida: SesionPerdida
         if (!leidos.ok) return { noSePudo: mensajeDeFallo(leidos) };
         const cuerpo = armar(new Map(leidos.datos.data.map((a) => [a.catalogItemId, a.versionId])));
         if ('noSePudo' in cuerpo) return cuerpo;
-        const clave = intento.actual(JSON.stringify(cuerpo));
-        const dejar = tuyas.paraDejar();
-        const r = await insistir(() => api.crearReceta(token, cuerpo, clave));
-        intento.registrar(r);
+        const { r, receta, enDuda, falta } = await crearUna(token, cuerpo, ventana.current);
         if (sesionPerdida(r)) return null;
-        if (!r.ok) {
+        if (receta === null) {
           const lugares = losQueNoVan(r);
-          return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : lugares.length > 0 ? nombrar(lugares) : mensajeDeFallo(r));
+          return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : lugares.length > 0 ? nombrar(lugares) : mensajeDeFallo(r), enDuda };
         }
-        const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
-        dejarEntreLasTuyas(token, dejar, receta);
-        return { receta };
+        if (!falta) return { receta };
+        const corregida = await corregirUna(token, sesionPerdida, nuevaClaveDeIdempotencia(), () => undefined, receta, cuerpo, []);
+        return corregida && 'noSePudo' in corregida ? { noSePudo: `La receta quedó, pero no lo último que cambiaste. ${corregida.noSePudo}`, enDuda: false } : corregida;
       }),
-    [token, sesionPerdida, guardar, intento],
+    [token, sesionPerdida, guardar],
   );
   /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
-  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  const alIrse = useCallback(() => (nuevas.enDuda() ? void volverALeerLasTuyas(token) : undefined), [token]);
   return { guardando, crear, alIrse };
 }
 
@@ -172,62 +239,25 @@ const loQueNoSeAcepto = (r: Resultado<unknown>, ingredientes: readonly string[])
 export function useEscribirReceta(token: string, sesionPerdida: SesionPerdida) {
   const { guardando, guardar } = useGuardar();
   const intento = useClaveDeIntento();
+  const ventana = useRef({});
+  const corregirla = useCallback(
+    (receta: RecetaDeLaLista, cuerpo: CrearRecetaRequest, ingredientes: readonly string[]) => corregirUna(token, sesionPerdida, intento.actual(JSON.stringify([receta.recipeId, receta.version, cuerpo])), (r) => intento.registrar(r), receta, cuerpo, ingredientes),
+    [token, sesionPerdida, intento],
+  );
+  /** Con `ahora`, la receta ya quedó y lo último que se cambió no: de ahí en más se la corrige. */
   const crear = useCallback(
     (cuerpo: CrearRecetaRequest, ingredientes: readonly string[]) =>
-      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | NoSePudo | null> => {
-        const clave = intento.actual(JSON.stringify(cuerpo));
-        const dejar = tuyas.paraDejar();
-        const r = await insistir(() => api.crearReceta(token, cuerpo, clave));
-        intento.registrar(r);
+      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | (NoSePudo & { readonly ahora?: RecetaDeLaLista }) | null> => {
+        const { r, receta, enDuda, falta } = await crearUna(token, cuerpo, ventana.current);
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : (loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)));
-        const receta: RecetaDeLaLista = { ...r.datos.data, usedInPlans: 0 };
-        dejarEntreLasTuyas(token, dejar, receta);
-        return { receta };
+        if (receta === null) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : (loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)), enDuda };
+        return falta ? corregirla(receta, cuerpo, ingredientes) : { receta };
       }),
-    [token, sesionPerdida, guardar, intento],
+    [token, sesionPerdida, guardar, corregirla],
   );
-  const corregir = useCallback(
-    (receta: RecetaDeLaLista, cuerpo: CrearRecetaRequest, ingredientes: readonly string[], yaEstaAsi: (r: Receta) => boolean) =>
-      guardar(async (): Promise<{ readonly receta: RecetaDeLaLista } | (NoSePudo & { readonly ahora: RecetaDeLaLista }) | null> => {
-        const pedido = { ...cuerpo, expectedVersion: receta.version };
-        const clave = intento.actual(JSON.stringify(pedido));
-        const dejar = tuyas.paraDejar();
-        const r = await insistir(() => api.editarReceta(token, receta.recipeId, pedido, clave));
-        intento.registrar(r);
-        if (sesionPerdida(r)) return null;
-        if (r.ok) {
-          const nueva: RecetaDeLaLista = { ...receta, ...r.datos.data };
-          dejarEntreLasTuyas(token, dejar, nueva);
-          // En cuántos planes está la versión nueva lo dice la lista.
-          void volverALeerLasTuyas(token);
-          return { receta: nueva };
-        }
-        if (!esIncierto(r) && !esDeLaApi(r, 'VERSION_CONFLICT')) return { ...conLaDuda(r, loQueNoSeAcepto(r, ingredientes) ?? mensajeDeFallo(r)), ahora: receta };
-        // No se sabe si quedó, o cambió en otro lado: se mira cómo está.
-        const hay = await api.consultarReceta(token, receta.recipeId);
-        if (sesionPerdida(hay)) return null;
-        if (!hay.ok) return { ...conLaDuda(r, mensajeDeFallo(r)), ahora: receta };
-        const { versions: _versiones, ...como } = hay.datos.data;
-        const ahora: RecetaDeLaLista = { ...receta, ...como };
-        dejarEntreLasTuyas(token, tuyas.paraDejar(), ahora);
-        if (ahora.version !== receta.version && yaEstaAsi(ahora)) {
-          intento.descartar();
-          return { receta: ahora };
-        }
-        if (ahora.version === receta.version) return { noSePudo: 'No quedó guardada: se cortó la conexión. Lo que escribiste sigue acá: probá de nuevo.', ahora };
-        return {
-          noSePudo:
-            ahora.versionNumber === receta.versionNumber
-              ? 'Mientras tanto cambió la foto de esta receta. Guardá de nuevo: la foto queda como está ahora.'
-              : `Mientras tanto se guardó la versión ${ahora.versionNumber} en otro lado. Lo que escribiste sigue acá: si guardás de nuevo, queda como la versión ${ahora.versionNumber + 1}.`,
-          ahora,
-        };
-      }),
-    [token, sesionPerdida, guardar, intento],
-  );
+  const corregir = useCallback((receta: RecetaDeLaLista, cuerpo: CrearRecetaRequest, ingredientes: readonly string[]) => guardar(() => corregirla(receta, cuerpo, ingredientes)), [guardar, corregirla]);
   /** Al cerrar sin saber si quedó: si está, aparece entre las tuyas. */
-  const alIrse = useCallback(() => (intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
+  const alIrse = useCallback(() => (nuevas.enDuda() || intento.quedoIncierto() ? void volverALeerLasTuyas(token) : undefined), [token, intento]);
   return { guardando, crear, corregir, alIrse };
 }
 

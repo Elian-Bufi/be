@@ -7020,6 +7020,36 @@ div.be-abierto__origen {
   text-align: center;
 }
 
+.be-porciones > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.be-porciones input {
+  width: 3.25rem;
+  height: 2.5rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: 500 1rem/1 var(--letra-texto, Inter);
+  text-align: center;
+}
+
+/* En el teléfono, «Rinde» va arriba: los dos botones quedan a los lados del número. */
+@media (max-width: 47.5em) {
+  .be-porciones:has(> label) > span:first-child {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 22.5em) {
+  .be-porciones > label > span {
+    display: none;
+  }
+}
+
 .be-porciones > .be-redondo[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;

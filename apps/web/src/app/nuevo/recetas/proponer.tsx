@@ -15,7 +15,9 @@ import { Cancelar, Ventana } from '../piezas/ventana';
 
 export function ProponerUna({ token, sesionPerdida, receta, alProponer, alCerrar }: { token: string; sesionPerdida: SesionPerdida; receta: RecetaDeLaLista; alProponer: () => void; alCerrar: () => void }) {
   const id = useId();
-  const [acepto, setAcepto] = useState(false);
+  /** Se acepta para la foto que se está mirando: si cambia en otro lado, hay que volver a aceptar. */
+  const [aceptoPara, setAceptoPara] = useState<string | null>(null);
+  const acepto = aceptoPara !== null && aceptoPara === receta.image?.mediaId;
   const [error, setError] = useState<string | null>(null);
   const [enDuda, setEnDuda] = useState(false);
   const { guardando, proponer, alIrse } = useProponerla(token, sesionPerdida);
@@ -61,7 +63,7 @@ export function ProponerUna({ token, sesionPerdida, receta, alProponer, alCerrar
           <section id={id} className="be-cesion">
             <h3>{CESION_DE_LA_FOTO.titulo}</h3>
             <p>{CESION_DE_LA_FOTO.texto}</p>
-            <Casilla marcada={acepto} alCambiar={setAcepto} deshabilitada={guardando} detalle={`Versión del texto: ${CESION_DE_LA_FOTO.version}`}>
+            <Casilla marcada={acepto} alCambiar={(si) => setAceptoPara(si ? (receta.image?.mediaId ?? null) : null)} deshabilitada={guardando} detalle={`Versión del texto: ${CESION_DE_LA_FOTO.version}`}>
               {COPY_RECETARIO.aceptoLaCesion}
             </Casilla>
           </section>

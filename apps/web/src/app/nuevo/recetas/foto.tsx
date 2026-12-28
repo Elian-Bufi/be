@@ -55,7 +55,14 @@ export function ElegirFoto({ foto, alCambiar, faltaDeDonde, guardando, id }: { f
         onDragLeave={() => setArriba(false)}
         onDrop={alSoltar}
       >
-        <input id={`${id}-archivo`} type="file" className="visualmente-oculto" accept={TIPOS} disabled={guardando} onChange={(e) => void elegir(e.target.files?.[0])} />
+        <input id={`${id}-archivo`} type="file" className="visualmente-oculto" accept={TIPOS} disabled={guardando}
+          onChange={(e) => {
+            const archivo = e.target.files?.[0];
+            // Vacío: si se saca la foto y se elige la misma, el navegador avisa igual.
+            e.target.value = '';
+            void elegir(archivo);
+          }}
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {foto.elegida ? <img src={foto.elegida.vistaPrevia} alt="La foto que elegiste, todavía sin guardar" /> : null}
         <span className="be-boton be-boton--secundario be-boton--compacto">{foto.elegida ? 'Elegir otra' : 'Elegir una foto'}</span>
@@ -78,7 +85,10 @@ export function ElegirFoto({ foto, alCambiar, faltaDeDonde, guardando, id }: { f
             ) : null}
           </div>
           <Campo etiqueta="De quién es" opcional valor={foto.autoria} alCambiar={(autoria) => alCambiar({ ...foto, autoria })} maximo={TOPES_DE_LA_RECETA.autoria} deshabilitado={guardando} />
-          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" {...siNoEspera(guardando, () => alCambiar(SIN_FOTO))}>
+          <button type="button" className="be-boton be-boton--quieto be-boton--compacto" {...siNoEspera(guardando, () => {
+              alCambiar(SIN_FOTO);
+              document.getElementById(`${id}-archivo`)?.focus();
+            })}>
             Sacar esta foto
           </button>
         </>

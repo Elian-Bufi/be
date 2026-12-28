@@ -203,6 +203,7 @@ function LasRecetas({ token, identidadId, sesionPerdida, parametros }: { token: 
           sesionPerdida={sesionPerdida}
           lo={haciendo.que === 'corregir' && laQueSeCambia ? { que: 'corregir', receta: laQueSeCambia } : { que: 'nueva', desde: laQueSeCambia }}
           todas={todas}
+          recetarioEntero={leido.be === 'todo'}
           alGuardar={(receta, foto) => quedo(receta.recipeId, haciendo.que === 'corregir' ? COPY_RECETAS.versionNueva(receta.versionNumber) : 'Quedó entre las tuyas. Ya podés ofrecerla en un plan.', foto)}
           alCerrar={cerrarLaVentana}
         />

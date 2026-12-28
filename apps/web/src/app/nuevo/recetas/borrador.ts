@@ -6,8 +6,8 @@
  * - **Una medida casera es una forma de escribir los gramos:** la receta guarda gramos o mililitros, que es lo que BE admite.
  * - **Cómo se hace va en un solo cuadro,** un paso por renglón: así se puede pegar una receta que ya está escrita.
  */
-import { NOMBRE_DEL_TIPO_DE_COMIDA, numero, TIPOS_DE_COMIDA_DE_RECETA, type CalcularRecetaRequest, type CrearRecetaRequest, type EstadoDePreparacion, type Receta, type TipoDeComidaDeReceta } from '@be/domain';
-import { filasDe, itemDe, queTiene, sumarFila, type Fila } from '../mesa/comidas/plato';
+import { cantidadDeLaMedida, leerNumero, NOMBRE_DEL_TIPO_DE_COMIDA, numero, TIPOS_DE_COMIDA_DE_RECETA, type CalcularRecetaRequest, type CrearRecetaRequest, type EstadoDePreparacion, type MedidaCasera, type Receta, type TipoDeComidaDeReceta } from '@be/domain';
+import { enOtraMedida, filasDe, itemDe, queTiene, sumarFila, type Fila } from '../mesa/comidas/plato';
 
 /** Los del contrato (`contratos-recetas.ts`). */
 export const TOPES_DE_LA_RECETA = { nombre: 120, descripcion: 500, porciones: 50, ingredientes: 40, cantidad: 5000, pasos: 20, paso: 500, autoria: 120 } as const;
@@ -27,8 +27,10 @@ export interface Borrador {
   readonly lleva: readonly Lleva[];
   /** Un paso por renglón. */
   readonly pasos: string;
+  /** Los que ya estaban guardados: si uno no se toca, vuelve igual aunque empiece con un número. */
+  readonly pasosDeAntes: readonly string[];
 }
-export const RECETA_EN_BLANCO: Borrador = { nombre: '', descripcion: '', tipos: [], porciones: 1, lleva: [], pasos: '' };
+export const RECETA_EN_BLANCO: Borrador = { nombre: '', descripcion: '', tipos: [], porciones: 1, lleva: [], pasos: '', pasosDeAntes: [] };
 
 const enUnRenglon = (texto: string): string => texto.replace(/\s*\n+\s*/g, ' ').trim();
 
@@ -37,13 +39,15 @@ export function borradorDe(r: Pick<Receta, 'name' | 'description' | 'mealTypes' 
     r.ingredients.map((i) => ({ catalogItemId: i.catalogItemId, quantity: i.quantity, preparationState: i.preparationState, note: null })),
     () => 'g',
   );
+  const pasosDeAntes = r.steps.map(enUnRenglon);
   return {
     nombre: r.name,
     descripcion: r.description ?? '',
     tipos: r.mealTypes,
     porciones: r.servings,
     lleva: filas.map((f, i) => ({ ...f, name: r.ingredients[i]!.name, versionId: r.ingredients[i]!.catalogItemVersionId })),
-    pasos: r.steps.map(enUnRenglon).join('\n'),
+    pasos: pasosDeAntes.join('\n'),
+    pasosDeAntes,
   };
 }
 
@@ -60,24 +64,51 @@ export const cambiarUno = (lleva: readonly Lleva[], clave: number, como: (f: Fil
 /** Qué tiene la cantidad de un ingrediente. A diferencia de un plato del plan, acá no puede faltar. */
 export function queTieneLaCantidad(i: Lleva): string | null {
   if (i.cuanto.trim() === '') return 'Falta cuánto.';
-  const suyo = queTiene(i);
-  if (suyo) return suyo;
-  const { quantity } = itemDe(i);
-  return quantity && quantity.value > T.cantidad ? `Hasta ${numero(T.cantidad)} ${quantity.unit}.` : null;
+  const n = leerNumero(i.cuanto);
+  // El tope es el de una receta, en lo que pesa: en una medida casera, doce tazas pueden pasarlo.
+  const pesa = n === null || (i.medida && n > 100) ? 0 : i.medida ? cantidadDeLaMedida({ count: n, amountPerUnit: i.medida.amount }) : n;
+  if (pesa > T.cantidad) return `Hasta ${numero(T.cantidad)} ${i.unidad}.`;
+  return queTiene(i);
+}
+
+/**
+ * En qué se escribe la cantidad: `en` es «g», «ml» o el tipo de una medida. Entre gramos y mililitros BE no convierte: al cruzar, la
+ * cantidad queda para escribir.
+ */
+export function enQueSeMide(f: Fila, en: string, medidas: readonly MedidaCasera[], base: 'g' | 'ml'): Fila {
+  const medida = medidas.find((m) => m.kind === en) ?? null;
+  const unidad = medida ? base : en === 'ml' ? 'ml' : 'g';
+  return unidad === f.unidad ? enOtraMedida(f, medida, unidad) : { ...f, item: { ...f.item, quantity: null, householdMeasure: null }, unidad, medida, cuanto: '', vino: '', vinoEn: '', antes: undefined };
 }
 export const FALTA_COMO_SE_PESA = 'Falta decir cómo se pesa.';
 /** Ya se puede contar: tiene cuánto y cómo se pesa. */
 const seCuenta = (i: Lleva): boolean => queTieneLaCantidad(i) === null && i.item.preparationState !== null;
 
-/** «1. Cortar», «- Cortar» o «Paso 1: cortar» son el paso «Cortar»: el número lo pone BE. */
-const SU_NUMERO = /^(?:paso\s+\d{1,2}\s*[:.)-]\s*|\d{1,2}\s*[.)-]+\s+|[-•*]\s+)/i;
-export const pasosDe = (texto: string): string[] =>
-  texto
-    .split('\n')
-    .map((p) => p.trim().replace(SU_NUMERO, '').trim())
-    .filter((p) => p !== '');
-export function queTienenLosPasos(texto: string): string | null {
-  const pasos = pasosDe(texto);
+/**
+ * «1. Cortar», «- Cortar» o «Paso 1: cortar» son el paso «Cortar»: el número lo pone BE. Un número se saca solo si sigue la
+ * cuenta de los renglones anteriores: «10 - 15 minutos de horno» no es el paso 10.
+ */
+const SU_NUMERO = /^(?:paso\s+(\d{1,2})\s*[:.)-]\s*|(\d{1,2})\s*(?:[.)]+-?\s+|-\s+(?!\d)))/i;
+export function pasosDe(texto: string, deAntes: readonly string[] = []): string[] {
+  let van = 0;
+  let ultimo = 0;
+  return texto.split('\n').flatMap((renglon) => {
+    const paso = renglon.trim();
+    if (paso === '') return [];
+    van += 1;
+    if (deAntes.includes(paso)) return [paso];
+    const suyo = SU_NUMERO.exec(paso);
+    const cual = suyo ? Number(suyo[1] ?? suyo[2]) : null;
+    const sigue = cual !== null && (cual === 1 || cual === ultimo + 1 || cual === van);
+    if (sigue) ultimo = cual;
+    const limpio = suyo && sigue ? paso.slice(suyo[0].length) : paso.replace(/^[-•*]\s+(?!\d)/, '');
+    if (limpio.trim() !== '') return [limpio.trim()];
+    van -= 1;
+    return [];
+  });
+}
+export function queTienenLosPasos(texto: string, deAntes: readonly string[] = []): string | null {
+  const pasos = pasosDe(texto, deAntes);
   if (pasos.length > T.pasos) return `Hay ${pasos.length} pasos y entran ${T.pasos}. Juntá algunos en un mismo renglón.`;
   const largo = pasos.findIndex((p) => p.length > T.paso);
   return largo < 0 ? null : `El paso ${largo + 1} tiene ${pasos[largo]!.length} letras y entran ${T.paso}. Partilo en dos renglones.`;
@@ -93,7 +124,7 @@ export function loQueFalta(b: Borrador): readonly Falta[] {
       ...(queTieneLaCantidad(i) ? [{ en: 'cantidad', clave: i.clave } as const] : []),
       ...(i.item.preparationState === null ? [{ en: 'como-se-pesa', clave: i.clave } as const] : []),
     ]),
-    ...(queTienenLosPasos(b.pasos) ? [{ en: 'pasos' } as const] : []),
+    ...(queTienenLosPasos(b.pasos, b.pasosDeAntes) ? [{ en: 'pasos' } as const] : []),
   ];
 }
 
@@ -127,7 +158,7 @@ export const recetaEscrita = (b: Borrador): CrearRecetaRequest => ({
   ingredients: b.lleva.map(ingredienteDe),
   name: b.nombre.trim(),
   description: b.descripcion.trim() || null,
-  steps: pasosDe(b.pasos),
+  steps: pasosDe(b.pasos, b.pasosDeAntes),
   mealTypes: [...b.tipos],
 });
 
@@ -146,7 +177,8 @@ export const LOS_TIPOS = TIPOS_DE_COMIDA_DE_RECETA.map((valor) => ({ valor, text
 /** Cuánto pesa una porción, sumando sus ingredientes antes de cocinarla; `null` si alguno va en mililitros o falta: no se suman. */
 export function pesoDeUnaPorcion(b: Pick<Borrador, 'porciones' | 'lleva'>): number | null {
   if (b.lleva.length === 0 || !b.lleva.every((i) => seCuenta(i) && itemDe(i).quantity?.unit === 'g')) return null;
-  return Math.round(b.lleva.reduce((suma, i) => suma + itemDe(i).quantity!.value, 0) / b.porciones);
+  const peso = b.lleva.reduce((suma, i) => suma + itemDe(i).quantity!.value, 0) / b.porciones;
+  return peso < 0.05 ? null : peso < 10 ? Math.round(peso * 10) / 10 : Math.round(peso);
 }
 
 /** Dónde queda entre las del Recetario de BE por sus calorías: «28 del Recetario de BE tienen menos calorías por porción y 122, más». */

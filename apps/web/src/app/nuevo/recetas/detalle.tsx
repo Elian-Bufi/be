@@ -228,7 +228,7 @@ function EnTusRecetas({ token, sesionPerdida, receta: r, alHacer }: { token: str
         {receta.copiedFrom ? <Dato nombre="De dónde salió" valor={COPY_RECETARIO.copiaDe(receta.copiedFrom.name)} /> : null}
         <Dato
           nombre="Propuesta"
-          valor={propuesta ? `${COPY_RECETARIO.estadoDeLaPropuesta[propuesta.status](propuesta.versionNumber)}${propuesta.status === 'REJECTED' ? ` ${COPY_RECETARIO.motivo(propuesta.reason)}` : ''}` : COPY_RECETARIO.sinPropuesta}
+          valor={propuesta ? `${COPY_RECETARIO.estadoDeLaPropuesta[propuesta.status](propuesta.versionNumber)} ${dia(propuesta.decidedAt ?? propuesta.proposedAt)}.${propuesta.status === 'REJECTED' ? ` ${COPY_RECETARIO.motivo(propuesta.reason)}` : ''}` : COPY_RECETARIO.sinPropuesta}
         />
       </dl>
       {versiones && versiones.length > 1 ? (
@@ -253,6 +253,7 @@ function EnTusRecetas({ token, sesionPerdida, receta: r, alHacer }: { token: str
             {COPY_RECETARIO.proponer}
           </button>
         ) : null}
+        {noSePropone && noSePropone !== 'ESPERANDO' ? <p className="be-nota">{COPY_RECETARIO.noSePuedeProponer[noSePropone]}</p> : null}
       </div>
     </Parte>
   );

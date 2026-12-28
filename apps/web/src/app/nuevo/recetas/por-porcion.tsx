@@ -1,6 +1,6 @@
 /** Lo que comparten una receta abierta y una que se está escribiendo: lo que aporta una porción, lo que no se pudo contar y las porciones. */
 import { COPY_RECETAS, numero, type CalculoDeReceta } from '@be/domain';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { conSuUnidad, enNumeros, MACROS, NUTRIENTE, type Valores } from '../alimentos/lectura';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { conVariables } from '../piezas/variables';
@@ -59,16 +59,41 @@ export function LoQueFaltaContar({ calculo, ingredientes }: { calculo: CalculoDe
   );
 }
 
-export function Porciones({ etiqueta, antes, valor, alPoner, children = null }: { etiqueta: string; /** «Para», «Rinde». */ antes: string; valor: number; alPoner: (n: number) => void; children?: ReactNode }) {
+/** `seEscribe`: además de los dos botones, se puede poner el número. */
+export function Porciones({ etiqueta, antes, valor, alPoner, seEscribe = false, children = null }: { etiqueta: string; seEscribe?: boolean; /** «Para», «Rinde». */ antes: string; valor: number; alPoner: (n: number) => void; children?: ReactNode }) {
+  /** Mientras se escribe puede no ser un número que sirva: al salir vuelve al que vale. */
+  const [escribe, setEscribe] = useState<string | null>(null);
+  const enPalabra = valor === 1 ? 'porción' : 'porciones';
   return (
     <div className="be-porciones" role="group" aria-label={etiqueta}>
       <span>{antes}</span>
       <button type="button" className="be-redondo" aria-label="Una porción menos" {...siNoEspera(valor <= 1, () => alPoner(valor - 1))}>
         <span aria-hidden="true">−</span>
       </button>
-      <output aria-live="polite">
-        <b>{numero(valor)}</b> {valor === 1 ? 'porción' : 'porciones'}
-      </output>
+      {seEscribe ? (
+        <label>
+          <input
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={2}
+            value={escribe ?? String(valor)}
+            aria-label={etiqueta}
+            onChange={(e) => {
+              const dice = e.target.value.replace(/\D/g, '');
+              setEscribe(dice);
+              if (Number(dice) >= 1 && Number(dice) <= PORCIONES_COMO_MUCHO) alPoner(Number(dice));
+            }}
+            // Al entrar queda elegido: lo que se escribe lo reemplaza.
+            onFocus={(e) => e.target.select()}
+            onBlur={() => setEscribe(null)}
+          />
+          <span aria-hidden="true">{enPalabra}</span>
+        </label>
+      ) : (
+        <output aria-live="polite">
+          <b>{numero(valor)}</b> {enPalabra}
+        </output>
+      )}
       <button type="button" className="be-redondo" aria-label="Una porción más" {...siNoEspera(valor >= PORCIONES_COMO_MUCHO, () => alPoner(valor + 1))}>
         <span aria-hidden="true">+</span>
       </button>

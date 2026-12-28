@@ -9,11 +9,12 @@
  * - **Corregir hace una versión nueva.** Los planes activados siguen con la que tenían. Nada se guarda solo.
  * - **Al salir con algo escrito, pregunta.** Si se corta la conexión, lo escrito sigue acá y reintentar no crea otra.
  */
-import { COPY_RECETAS, equivalenciaEnPalabras, ETIQUETA_DE_PREPARACION, iconoDelAlimento, NOMBRE_DE_LA_MEDIDA, NOMBRE_DE_SIN_TIPO, numero, type CalculoDeReceta, type ElementoEncontrado, type EstadoDePreparacion, type RecetaDeLaLista } from '@be/domain';
+import { COPY_RECETAS, equivalenciaEnPalabras, ETIQUETA_DE_PREPARACION, iconoDelAlimento, NOMBRE_DE_LA_MEDIDA, NOMBRE_DE_SIN_TIPO, numero, origenEnElCatalogo, type CalculoDeReceta, type ElementoEncontrado, type EstadoDePreparacion, type RecetaDeLaLista } from '@be/domain';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import { enterAlQueFalta } from '../../../components/formulario';
 import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
+import { dia } from '../../../lib/formato';
 import { mensajeDeFallo } from '../../../lib/intento';
 import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../pro/advisees/nutrition/opcion-en-un-cuadro';
 import { totalEnUnaLinea } from '../../pro/advisees/nutrition/rangos';
@@ -24,7 +25,7 @@ import { esDeLaApi } from '../datos/guardar';
 import { useEscribirReceta, useSuFoto } from '../datos/recetas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { composicionesDe } from '../mesa/comidas/lectura';
-import { conPreparacion, conSuUnidad, enOtraMedida, enQueVa, itemDe, loQueAporta as loQueAportaUno, medidasDe } from '../mesa/comidas/plato';
+import { conPreparacion, conSuUnidad, enQueVa, itemDe, loQueAporta as loQueAportaUno, medidasDe } from '../mesa/comidas/plato';
 import { Buscar } from '../piezas/buscar';
 import { Campo } from '../piezas/campo';
 import { conElOtroNombre } from '../piezas/como-se-busca';
@@ -35,13 +36,14 @@ import { usePausa } from '../piezas/usar-pausa';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { LoQueTrae } from '../plantillas/habituales/alimentos';
 import { nombreDeLaCopia } from '../plantillas/nombre';
-import { alternarTipo, borradorDe, cambiarUno, entreLasDeBe, FALTA_COMO_SE_PESA, laPregunta, loQueFalta, LOS_TIPOS, pasosDe, pesoDeUnaPorcion, queTieneLaCantidad, queTienenLosPasos, RECETA_EN_BLANCO, recetaEscrita, sumarUno, TOPES_DE_LA_RECETA as TOPES, yaEstaAsi, type Borrador, type Lleva } from './borrador';
+import { alternarTipo, borradorDe, cambiarUno, enQueSeMide, entreLasDeBe, FALTA_COMO_SE_PESA, laPregunta, loQueFalta, LOS_TIPOS, pasosDe, pesoDeUnaPorcion, queTieneLaCantidad, queTienenLosPasos, RECETA_EN_BLANCO, recetaEscrita, sumarUno, TOPES_DE_LA_RECETA as TOPES, type Borrador, type Lleva } from './borrador';
 import './editor.css';
 import { ElegirFoto, SIN_FOTO, type FotoEnCurso } from './foto';
 import { loQueAporta, type UnaReceta } from './lectura';
 import { Plato } from './plato';
 import { LoQueFaltaContar, Porciones, PorPorcion } from './por-porcion';
 
+/** Los que se ven sin pedir más. */
 const SE_MUESTRAN = 6;
 /** Mientras se escribe, cuánto se espera para volver a preguntar la cuenta. */
 const PAUSA_DE_LA_CUENTA = 350;
@@ -59,6 +61,7 @@ export function EscribirReceta({
   sesionPerdida,
   lo,
   todas,
+  recetarioEntero,
   alGuardar,
   alCerrar,
 }: {
@@ -66,6 +69,8 @@ export function EscribirReceta({
   sesionPerdida: SesionPerdida;
   lo: QueSeEscribe;
   todas: readonly UnaReceta[];
+  /** Si el Recetario de BE se leyó a medias, no se lo compara: diría algo de las que no se vieron. */
+  recetarioEntero: boolean;
   /** `foto`: la que se eligió y no se pudo cargar. La receta ya está guardada. */
   alGuardar: (receta: RecetaDeLaLista, foto: ImagenPendiente | null) => void;
   alCerrar: () => void;
@@ -75,8 +80,10 @@ export function EscribirReceta({
   const buscador = useRef<HTMLInputElement>(null);
   /** La que se corrige, como está en BE: cambia si en el medio se la guardó en otro lado. */
   const [corrige, setCorrige] = useState(lo.que === 'corregir' ? lo.receta : null);
-  const [tenia] = useState<Borrador>(() => (lo.que === 'corregir' ? borradorDe(lo.receta) : lo.desde ? { ...borradorDe(lo.desde), nombre: nombreDeLaCopia(lo.desde.name) } : RECETA_EN_BLANCO));
-  const [b, setB] = useState(tenia);
+  const [alAbrir] = useState<Borrador>(() => (lo.que === 'corregir' ? borradorDe(lo.receta) : lo.desde ? { ...borradorDe(lo.desde), nombre: nombreDeLaCopia(lo.desde.name) } : RECETA_EN_BLANCO));
+  const [b, setB] = useState(alAbrir);
+  /** Contra qué se compara: si en el medio se guardó otra versión, contra esa. */
+  const tenia = useMemo(() => (corrige ? borradorDe(corrige) : alAbrir), [corrige, alAbrir]);
   const [foto, setFoto] = useState<FotoEnCurso>(SIN_FOTO);
   const [revisado, setRevisado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +96,7 @@ export function EscribirReceta({
   const pregunta = useMemo(() => laPregunta(b), [b]);
   const cuenta = useLaCuenta(token, sesionPerdida, pregunta.pedido, corrige ? corrige.calculation : null);
   const porcion = cuenta.calculo && pregunta.pedido ? loQueAporta(cuenta.calculo.perServing) : null;
-  const deBe = useMemo(() => todas.filter((r) => r.de === 'BE').map((r) => r.porcion.kcal), [todas]);
+  const deBe = useMemo(() => (recetarioEntero ? todas.filter((r) => r.de === 'BE').map((r) => r.porcion.kcal) : []), [todas, recetarioEntero]);
 
   const faltan = loQueFalta(b);
   const faltaDeDonde = foto.elegida !== null && !foto.procedencia;
@@ -98,7 +105,7 @@ export function EscribirReceta({
     const lugar = document.getElementById(elId);
     (lugar?.matches('input, textarea, button') ? lugar : lugar?.querySelector<HTMLElement>('input, button'))?.focus();
   };
-  const cambio = b !== tenia && JSON.stringify(b) !== JSON.stringify(tenia);
+  const cambio = JSON.stringify(b) !== JSON.stringify(tenia);
   const seLlamaIgual = todas.some((r) => r.de === 'TUYA' && r.recipeId !== corrige?.recipeId && r.name.trim().toLowerCase() === b.nombre.trim().toLowerCase());
 
   const mandar = async (e: FormEvent) => {
@@ -113,10 +120,10 @@ export function EscribirReceta({
     setEnviando(true);
     try {
       const [escrita, ingredientes] = [recetaEscrita(b), b.lleva.map((i) => i.name)];
-      const r = corrige ? await corregir(corrige, escrita, ingredientes, (como) => yaEstaAsi(como, escrita)) : await crear(escrita, ingredientes);
+      const r = corrige ? await corregir(corrige, escrita, ingredientes) : await crear(escrita, ingredientes);
       if (!r) return;
       if ('noSePudo' in r) {
-        if ('ahora' in r) setCorrige(r.ahora as RecetaDeLaLista);
+        if (r.ahora) setCorrige(r.ahora);
         setEnDuda(r.enDuda ?? false);
         return setError(r.noSePudo);
       }
@@ -128,7 +135,7 @@ export function EscribirReceta({
     }
   };
 
-  const pasos = pasosDe(b.pasos).length;
+  const pasos = pasosDe(b.pasos, b.pasosDeAntes).length;
   const peso = pesoDeUnaPorcion(b);
   const entreEllas = pregunta.afuera === 0 && porcion ? entreLasDeBe(porcion.kcal, deBe) : null;
   return (
@@ -156,6 +163,7 @@ export function EscribirReceta({
           {/* En un teléfono la cuenta queda lejos de lo que se escribe: se la sigue acá. Al lector ya se la dice su lugar. */}
           {porcion ? (
             <span className="be-armar-al-pie" aria-hidden="true">
+              {pregunta.afuera > 0 ? 'Al menos ' : ''}
               <b>{enNumeros(porcion.kcal, 'kcal')} kcal</b> por porción
               <small>{MACROS.map((n) => `${n.charAt(0).toUpperCase()} ${enSuUnidad(porcion[n], n)}`).join(' · ')}</small>
             </span>
@@ -189,7 +197,7 @@ export function EscribirReceta({
             renglones={5}
             valor={b.pasos}
             maximo={TOPES.pasos * (TOPES.paso + 1)}
-            error={queTienenLosPasos(b.pasos)}
+            error={queTienenLosPasos(b.pasos, b.pasosDeAntes)}
             ayuda={pasos === 0 ? 'Un paso por renglón. Podés pegarla entera: los números los pone BE.' : pasos === 1 ? 'Un paso por renglón. Va 1.' : `Un paso por renglón. Van ${pasos}.`}
             alCambiar={(v) => poner({ pasos: v })}
             deshabilitado={enviando}
@@ -199,7 +207,7 @@ export function EscribirReceta({
 
         <aside className="be-armar__cuenta" aria-label="Una porción">
           <div className="be-armar__numeros" aria-busy={cuenta.contando || undefined}>
-            <Porciones etiqueta="Cuántas porciones rinde" antes="Rinde" valor={b.porciones} alPoner={(n) => (enviando ? undefined : poner({ porciones: n }))} />
+            <Porciones etiqueta="Cuántas porciones rinde" antes="Rinde" seEscribe valor={b.porciones} alPoner={(n) => (enviando ? undefined : poner({ porciones: n }))} />
             {porcion && cuenta.calculo ? (
               <>
                 <div className="be-armar__plato">
@@ -291,8 +299,10 @@ function LosIngredientes({
   const [texto, setTexto] = useState('');
   const [vez, setVez] = useState(0);
   const [hallados, setHallados] = useState<Hallados>(null);
+  const [todosLosHallados, setTodosLosHallados] = useState(false);
   const buscado = usePausa(texto.trim(), PAUSA_DEL_BUSCADOR);
   useEffect(() => {
+    setTodosLosHallados(false);
     if (!hayQueBuscar(buscado)) return setHallados(null);
     let vigente = true;
     void api.buscarEnCatalogo(token, buscado).then((r) => {
@@ -311,6 +321,12 @@ function LosIngredientes({
     setTexto('');
     setHallados(null);
     requestAnimationFrame(() => document.getElementById(`cuanto-${clave}`)?.focus());
+  };
+  /** Al quitar uno se va el botón que se tocó: se sigue en el buscador. */
+  const quitar = (clave: number) => {
+    if (quieto) return;
+    alCambiar((antes) => antes.filter((x) => x.clave !== clave));
+    requestAnimationFrame(() => buscador.current?.focus());
   };
   const enElBuscador = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.target !== buscador.current) return;
@@ -367,7 +383,7 @@ function LosIngredientes({
                   alCambiar={(cuanto) => cambiar((x) => ({ ...x, cuanto }))}
                   deshabilitado={quieto}
                 />
-                <button type="button" className="be-redondo" aria-label={`Quitar ${i.name}`} onClick={() => (quieto ? undefined : alCambiar((antes) => antes.filter((x) => x.clave !== i.clave)))}>
+                <button type="button" className="be-redondo" aria-label={`Quitar ${i.name}`} onClick={() => quitar(i.clave)}>
                   <Icono nombre="cerrar" tamano={18} />
                 </button>
                 <div className="be-armar__como">
@@ -377,15 +393,21 @@ function LosIngredientes({
                       <p className="be-campo__error" role="alert">
                         <Icono nombre="aviso" tamano={15} />
                         {FALTA_COMO_SE_PESA}
+                        <span className="visualmente-oculto"> {i.name}</span>
                       </p>
                     ) : null}
                   </div>
-                  {medidas.length > 0 ? (
+                  {medidas.length > 0 || i.unidad !== base ? (
                     <Segmento
                       etiqueta={`En qué se mide: ${i.name}`}
                       valor={enQueVa(i)}
-                      opciones={[{ valor: base as string, texto: EN_QUE[base] }, ...medidas.map((m) => ({ valor: m.kind as string, texto: conMayuscula(NOMBRE_DE_LA_MEDIDA[m.kind].varias), detalle: equivalenciaEnPalabras(m, base === 'ml' ? '100ml' : '100g') }))]}
-                      alElegir={(v) => cambiar((x) => enOtraMedida(conSuUnidad(x, base), medidas.find((m) => m.kind === v) ?? null, base))}
+                      opciones={[
+                        { valor: base as string, texto: EN_QUE[base] },
+                        // Vino en la otra: se ve, y se la puede dejar. BE no convierte entre las dos.
+                        ...(i.unidad === base ? [] : [{ valor: i.unidad as string, texto: EN_QUE[i.unidad === 'ml' ? 'ml' : 'g'] }]),
+                        ...medidas.map((m) => ({ valor: m.kind as string, texto: conMayuscula(NOMBRE_DE_LA_MEDIDA[m.kind].varias), detalle: equivalenciaEnPalabras(m, base === 'ml' ? '100ml' : '100g') })),
+                      ]}
+                      alElegir={(v) => cambiar((x) => enQueSeMide(conSuUnidad(x, base), v, medidas, base))}
                     />
                   ) : null}
                 </div>
@@ -405,20 +427,30 @@ function LosIngredientes({
               {COPY_RECETAS.sinIngredientes}
             </p>
           ) : null}
+          <p className="visualmente-oculto" role="status">
+            {hallados && 'alimentos' in hallados && hallados.alimentos.length > 0 ? `${numero(hallados.alimentos.length)} para «${hallados.texto}». Enter suma ${hallados.alimentos[0]!.name}.` : ''}
+          </p>
           {hallados && 'falla' in hallados ? <Falla texto={hallados.falla} reintentar={() => setVez((v) => v + 1)} /> : null}
           {hallados && 'alimentos' in hallados ? (
             hallados.alimentos.length > 0 ? (
+              <>
               <ul className="be-alimentos be-alimentos--para-elegir">
-                {hallados.alimentos.slice(0, SE_MUESTRAN).map((a) => (
+                {hallados.alimentos.slice(0, todosLosHallados ? undefined : SE_MUESTRAN).map((a) => (
                   <li key={a.catalogItemId}>
                     <button type="button" onClick={() => sumar(a)}>
-                      <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} />
+                      <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} origen={origenEnElCatalogo(a, dia).breve} />
                     </button>
                   </li>
                 ))}
               </ul>
+              {hallados.alimentos.length > SE_MUESTRAN && !todosLosHallados ? (
+                <button type="button" className="be-boton be-boton--quieto be-boton--compacto be-armar__mas" onClick={() => setTodosLosHallados(true)}>
+                  Ver los {numero(hallados.alimentos.length)}
+                </button>
+              ) : null}
+              </>
             ) : (
-              <p className="be-nota">No hay ninguno con «{hallados.texto}». Podés cargarlo en Alimentos y volver a buscarlo acá.</p>
+              <p className="be-nota" role="status">No hay ninguno con «{hallados.texto}». Podés cargarlo en Alimentos y volver a buscarlo acá.</p>
             )
           ) : null}
         </div>

@@ -21,6 +21,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const B = await import('../src/app/nuevo/recetas/borrador.ts');
 const P = await import('../src/app/nuevo/mesa/comidas/plato.ts');
 const D = await import('@be/domain');
+const { altasSinRepetir, mandarElAlta } = await import('../src/app/nuevo/datos/una-vez.ts');
 
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const POLLO = '11111111-1111-4111-8111-111111111111';
@@ -111,6 +112,84 @@ test('los pasos se pegan enteros: el número y la viñeta se sacan, las cantidad
   assert.match(B.queTienenLosPasos(`Uno\n${'x'.repeat(501)}`), /^El paso 2 tiene 501 letras y entran 500\./);
 });
 
+test('un número que es parte del paso no se pierde', () => {
+  for (const paso of ['10 - 15 minutos de horno', '3 - 4 cucharadas de aceite', '20. minutos', '- 10 minutos de reposo']) assert.deepEqual(B.pasosDe('Mezclar\n' + paso), ['Mezclar', paso]);
+  assert.deepEqual(B.pasosDe('Para la masa:\n1. Mezclar\n2. Amasar\nPara el relleno:\n1. Picar'), ['Para la masa:', 'Mezclar', 'Amasar', 'Para el relleno:', 'Picar'], 'la cuenta puede volver a empezar');
+  // Lo que ya estaba guardado vuelve igual, aunque parezca numerado.
+  const b = B.borradorDe({ ...RECETA, steps: ['1. Cortar', '- Hervir'] });
+  assert.deepEqual(B.recetaEscrita(b).steps, ['1. Cortar', '- Hervir']);
+  assert.deepEqual(B.recetaEscrita({ ...b, pasos: b.pasos + '\n3. Servir' }).steps, ['1. Cortar', '- Hervir', 'Servir']);
+});
+
+test('entre gramos y mililitros no se convierte: la cantidad se vuelve a escribir', () => {
+  const { lleva } = B.borradorDe(RECETA);
+  const tazas = [{ kind: 'CUP', amount: 240 }];
+  const enMl = B.enQueSeMide(lleva[0], 'ml', tazas, 'g');
+  assert.deepEqual([enMl.unidad, enMl.cuanto, enMl.medida], ['ml', '', null]);
+  assert.deepEqual(P.itemDe({ ...enMl, cuanto: '200' }).quantity, { value: 200, unit: 'ml' });
+  const deMlATazas = B.enQueSeMide(lleva[1], 'CUP', tazas, 'g');
+  assert.deepEqual([deMlATazas.unidad, deMlATazas.cuanto], ['g', '']);
+  assert.deepEqual(P.itemDe(B.enQueSeMide(lleva[0], 'g', tazas, 'g')).quantity, { value: 312.5, unit: 'g' }, 'quedarse donde estaba no cambia nada');
+});
+
+// ─── Crear una sola vez ──────────────────────────────────────────────────────
+
+const CORTE = { ok: false, tipo: 'RED' };
+const SATURADO = { ok: false, tipo: 'API', status: 503 };
+const RECHAZO = { ok: false, tipo: 'API', status: 422 };
+/** Un BE de mentira: guarda por clave, y puede contestar otra cosa de la que hizo. */
+function unBe(respuestas) {
+  let n = 0;
+  const hechas = new Map();
+  const altas = altasSinRepetir(() => `c${++n}`, (a, b) => a.nombre === b.nombre);
+  const crear = (lo, ventana) =>
+    mandarElAlta(altas, lo, ventana, {
+      mandar: async (alta) => {
+        const { hizo, dice } = respuestas.shift() ?? { hizo: true, dice: null };
+        if (hizo && !hechas.has(alta.clave)) hechas.set(alta.clave, alta.lo);
+        return dice ?? { ok: true };
+      },
+      yaSeVe: () => false,
+      esElMismo: (a, b) => a === b,
+      salio: (r) => r.ok,
+      esIncierto: (r) => r === CORTE,
+      noAclara: (r) => r === SATURADO,
+    }, async () => {});
+  return { hechas, crear };
+}
+
+test('se cortó, se cambió algo y se guarda de nuevo: hay una sola, y se sabe que falta el cambio', async () => {
+  const { hechas, crear } = unBe([{ hizo: true, dice: CORTE }, { hizo: true, dice: CORTE }]);
+  const ventana = {};
+  const [antes, ahora] = [{ nombre: 'Guiso' }, { nombre: 'Guiso de lentejas' }];
+  assert.equal((await crear(antes, ventana)).enDuda, true);
+  const r = await crear(ahora, ventana);
+  assert.equal(hechas.size, 1);
+  assert.equal(r.mando, antes, 'quedó la primera: el cambio se corrige después');
+});
+
+test('después de un corte, «probá más tarde» no aclara si quedó', async () => {
+  const { hechas, crear } = unBe([{ hizo: true, dice: CORTE }, { hizo: false, dice: SATURADO }]);
+  const [lo, ventana] = [{ nombre: 'Guiso' }, {}];
+  assert.equal((await crear(lo, ventana)).enDuda, true);
+  assert.equal((await crear(lo, ventana)).r.ok, true);
+  assert.equal(hechas.size, 1);
+});
+
+test('si lo que estaba en duda no se aceptó, sale lo de ahora', async () => {
+  const { hechas, crear } = unBe([{ hizo: false, dice: CORTE }, { hizo: false, dice: CORTE }, { hizo: false, dice: RECHAZO }]);
+  const [antes, ahora, ventana] = [{ nombre: 'Guiso' }, { nombre: 'Guiso' }, {}];
+  await crear(antes, ventana);
+  const r = await crear(ahora, ventana);
+  assert.equal(r.mando, ahora);
+  assert.deepEqual([...hechas.values()], [ahora]);
+});
+
+test('un rechazo sin corte no deja ninguna duda', async () => {
+  const { crear } = unBe([{ hizo: false, dice: SATURADO }]);
+  assert.equal((await crear({ nombre: 'Guiso' }, {})).enDuda, false);
+});
+
 test('después de un corte se sabe si quedó', () => {
   const escrita = B.recetaEscrita(B.borradorDe(RECETA));
   assert.ok(B.yaEstaAsi({ ...RECETA, steps: ['Cortar el pollo.', 'Cocinar y servir.'] }, escrita));
@@ -122,6 +201,7 @@ test('el peso de una porción solo se dice si todo va en gramos', () => {
   const b = B.borradorDe(RECETA);
   assert.equal(B.pesoDeUnaPorcion(b), null, 'gramos y mililitros no se suman');
   assert.equal(B.pesoDeUnaPorcion({ ...b, lleva: b.lleva.slice(0, 1) }), 156);
+  assert.equal(B.pesoDeUnaPorcion({ porciones: 10, lleva: conCuanto(b.lleva, 0, '4').slice(0, 1) }), 0.4, 'poco no es cero');
 });
 
 test('dónde queda entre las del Recetario: los empates y las que no tienen dato no cuentan', () => {
