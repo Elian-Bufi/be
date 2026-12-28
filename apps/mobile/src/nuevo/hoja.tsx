@@ -61,13 +61,14 @@ export function Hoja({
       <KeyboardAvoidingView style={[estilos.fondo, compu && estilos.alCentro]} behavior="padding" pointerEvents={recibeToques ? 'auto' : 'none'}>
         <Pressable style={compu ? estilos.detras : estilos.afuera} onPress={alCerrar} accessible={false} importantForAccessibility="no" aria-hidden tabIndex={-1} />
         <View style={[estilos.hoja, compu && estilos.ventana, { maxHeight: Math.round(height * (compu ? 0.9 : 0.8)) }]} accessibilityViewIsModal>
+          {/* Fija: en una hoja larga, el título y la cruz siguen a mano al bajar. */}
+          <View style={estilos.cabeza}>
+            <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
+              {titulo}
+            </Texto>
+            <BotonRedondo icono="cerrar" etiqueta={textoDeCerrar} alTocar={alCerrar} />
+          </View>
           <ScrollView style={estilos.lista} contentContainerStyle={[estilos.contenido, { paddingBottom: pie ? ESPACIO.normal : compu ? ESPACIO.grande : bottom + 32 }]} keyboardShouldPersistTaps="handled">
-            <View style={estilos.cabeza}>
-              <Texto clase="pantalla" accessibilityRole="header" style={estilos.titulo}>
-                {titulo}
-              </Texto>
-              <BotonRedondo icono="cerrar" etiqueta={textoDeCerrar} alTocar={alCerrar} />
-            </View>
             {nota ? (
               <Texto clase="nota" color="tenue">
                 {nota}
@@ -92,7 +93,7 @@ const estilos = estilosPorTema((C) => ({
   // `flexGrow: 0`: una lista que se desplaza crece por defecto y la hoja quedaría más alta que lo que lleva adentro.
   lista: { flexGrow: 0, flexShrink: 1 },
   pie: { gap: ESPACIO.chico, paddingHorizontal: MARGEN, paddingTop: ESPACIO.medio, borderTopWidth: 1, borderTopColor: C.suave },
-  contenido: { padding: MARGEN, gap: ESPACIO.medio },
-  cabeza: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ESPACIO.chico },
+  contenido: { paddingHorizontal: MARGEN, gap: ESPACIO.medio },
+  cabeza: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: ESPACIO.chico, paddingHorizontal: MARGEN, paddingTop: MARGEN, paddingBottom: ESPACIO.medio },
   titulo: { flex: 1 },
 }));

@@ -114,7 +114,8 @@ export function BotonRedondo({
 }
 
 const estilos = estilosPorTema((C) => ({
-  boton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, borderWidth: 1 },
+  // `maxWidth`: en una fila que baja de renglón, uno más ancho que ella se saldría; así su texto pasa a dos renglones.
+  boton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, borderWidth: 1, maxWidth: '100%' },
   alto_grande: { minHeight: 56, paddingHorizontal: 18, paddingVertical: 8 },
   alto_normal: { minHeight: TOQUE, paddingHorizontal: 18, paddingVertical: 6 },
   alto_chico: { minHeight: TOQUE, paddingHorizontal: 14, paddingVertical: 6 },

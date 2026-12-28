@@ -106,6 +106,13 @@ export interface SesionDelTelefono {
 /** La sesión en curso según la API (API-TIE-04), en la forma de la pantalla. */
 export const enCursoDeLaApi = (s: SesionEnCurso): EnCurso => ({ draftId: s.draftId, occurrenceId: s.occurrenceId, fecha: s.date, etiqueta: s.sessionLabel });
 
+/**
+ * Los borradores con algo que no salió por falta de señal: se vuelven a mandar solos. Los conflictos y los errores del servidor no:
+ * repetir el mismo pedido no los resuelve, y ahí decide la persona.
+ */
+export const losQueEsperanSenal = (sesiones: readonly Pick<SesionLocal, 'draftId' | 'problema'>[]): string[] =>
+  sesiones.filter((s) => s.problema?.tipo === 'error' && s.problema.sinConexion).map((s) => s.draftId);
+
 /** La sesión del teléfono con una corrida empezada y sin cerrar, si hay una. Solo las que se entrenan en vivo corren. */
 export function enCursoEnElTelefono(sesiones: readonly SesionDelTelefono[], salvoOcurrencia: string | null = null): EnCurso | null {
   const s = sesiones.find((x) => x.modo === 'en-vivo' && x.occurrenceId !== salvoOcurrencia && corridaAbierta(x.corrida));

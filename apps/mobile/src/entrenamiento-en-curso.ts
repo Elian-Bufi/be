@@ -10,7 +10,8 @@
  *
  * La raíz abre la cuenta con sesión y la cierra al salir o al cambiar de cuenta (`useCuentaDelEntrenamiento`). Al volver
  * del segundo plano se manda lo pendiente, y se reintenta lo que no se pudo leer o guardar en el teléfono: el reloj de la
- * sesión no depende de eso, se recalcula desde los instantes.
+ * sesión no depende de eso, se recalcula desde los instantes. Con la app a la vista, lo que no salió por falta de señal se
+ * vuelve a mandar solo: en el gimnasio la señal va y viene.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { aesDecryptAsync, aesEncryptAsync, AESEncryptionKey, AESKeySize, AESSealedData, randomUUID } from 'expo-crypto';
@@ -20,7 +21,7 @@ import { crearAlmacenCifrado, type CifradorAes } from './almacen-cifrado';
 import { crearAlmacenDeEntrenamiento, type AlmacenDeEntrenamiento } from './almacen-de-entrenamiento';
 import { almacenSeguro } from './almacen-seguro';
 import { api } from './api';
-import { enCursoEnElTelefono, type EnCurso } from './sesion-en-curso';
+import { enCursoEnElTelefono, losQueEsperanSenal, type EnCurso } from './sesion-en-curso';
 import { relojDeLaSesion } from './reloj-del-telefono';
 import { relojDelServidor } from './reloj-del-servidor';
 
@@ -89,6 +90,13 @@ export function useEntrenamientoEnCursoDelTelefono(): EnCurso | null {
   return enCurso?.draftId === draftId ? enCurso : null;
 }
 
+/** Cada cuánto se prueba de nuevo lo que no salió por falta de señal. Sin nada esperando, no se pide nada. */
+const CADA_CUANTO_SE_REINTENTA_MS = 15_000;
+function reintentarSinSenal(): void {
+  if (AppState.currentState !== 'active') return;
+  for (const draftId of losQueEsperanSenal(entrenamientoLocal.sesiones())) void entrenamientoLocal.sincronizar(draftId);
+}
+
 function sincronizarTodo(): void {
   for (const s of entrenamientoLocal.sesiones()) void entrenamientoLocal.sincronizar(s.draftId);
 }
@@ -121,6 +129,10 @@ export function useCuentaDelEntrenamiento(sesion: { readonly token: string; read
       entrenamientoLocal.revisarElTope();
       sincronizarTodo();
     });
-    return () => suscripcion.remove();
+    const cadaTanto = setInterval(reintentarSinSenal, CADA_CUANTO_SE_REINTENTA_MS);
+    return () => {
+      suscripcion.remove();
+      clearInterval(cadaTanto);
+    };
   }, []);
 }
