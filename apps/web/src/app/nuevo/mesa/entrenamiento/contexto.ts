@@ -26,7 +26,7 @@ export interface DeQuien {
 }
 
 export type Ventana =
-  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'agregar' | 'activar' | 'kilos' | 'subir' }
+  | { readonly que: 'configurar' | 'dias' | 'almanaque' | 'desde' | 'descartar' | 'nombre' | 'habituales' | 'agregar' | 'activar' | 'kilos' | 'subir' | 'recibe' }
   /** Guardar la sesión que se mira (`null`), o un bloque que empieza por ese ejercicio. */
   | { readonly que: 'guardar-habitual'; readonly ejercicio: number | null }
   | { readonly que: 'fase'; readonly fase: number }

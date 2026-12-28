@@ -1599,3 +1599,110 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Cómo lo recibe: qué comida se mira y, en su teléfono, el plato. */
+.be-mesacom-recibe {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-recibe button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesacom-recibe button:hover {
+  background: var(--be-velo);
+}
+
+.be-mesacom-recibe button[aria-pressed='true'] {
+  border-color: var(--be-nutricion);
+  background: var(--be-alta);
+}
+
+.be-mesacom-recibe strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-recibe small {
+  flex: none;
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-mesacom-recibe__plato {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+.be-mesacom-recibe__plato > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.be-mesacom-recibe__plato > p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.125rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.be-mesacom-recibe__plato > p > strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesacom-recibe__plato > p > [data-tono] > [aria-hidden] {
+  color: var(--tono);
+  font-weight: 600;
+}
+
+.be-mesacom-recibe__plato > ul {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-recibe__plato li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--borde);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesacom-recibe__plato li > :last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesacom-recibe__plato li small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}

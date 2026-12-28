@@ -1,6 +1,6 @@
 'use client';
 
-/** «Invitar a alguien» y «Pedir un vínculo», iguales en todas las pantallas que los ofrecen: abren la ventana del marco. */
+/** «Invitar a alguien», «Pedir un vínculo» y «Primera sesión», iguales en todas las pantallas que los ofrecen: abren la ventana del marco. */
 import { Icono } from '../../../components/icono';
 import { useAbrir } from './abrir';
 
@@ -19,6 +19,16 @@ export function PedirUnVinculo() {
   return (
     <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'pedir' })}>
       Pedir un vínculo
+    </button>
+  );
+}
+
+/** Solo con alguien que comparta Entrenamiento. */
+export function PrimeraSesion() {
+  const { abrir } = useAbrir();
+  return (
+    <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => abrir({ que: 'primera' })}>
+      Primera sesión
     </button>
   );
 }

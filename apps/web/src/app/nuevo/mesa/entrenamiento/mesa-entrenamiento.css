@@ -1894,3 +1894,79 @@
     line-height: 1.125rem;
   }
 }
+
+/* Cómo lo recibe: la sesión en su teléfono. */
+.be-mesaent-recibe {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-recibe > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-mesaent-recibe > li > p {
+  grid-column: 1 / -1;
+}
+
+.be-mesaent-recibe .be-foto {
+  width: 3rem;
+  height: 3rem;
+}
+
+.be-mesaent-recibe strong {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-recibe span {
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesaent-recibe div > span {
+  display: block;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesaent-recibe small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesaent-recibe div > span > small {
+  display: inline;
+  margin-inline-end: 0.5rem;
+}
+
+.be-mesaent-recibe__indicacion {
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  white-space: pre-line;
+}
+
+.be-mesaent-recibe__indicacion[class] {
+  margin-top: 0.75rem;
+}
+
+.be-mesaent-recibe__sin-kilos > p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.be-mesaent-recibe__sin-kilos > ul {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.125rem;
+  color: var(--tenue);
+}

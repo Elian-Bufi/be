@@ -26,7 +26,7 @@ import { useLoPendienteDeTodas, useLosVinculos } from '../datos/personas';
 import { useLosSeguimientos } from '../datos/seguimientos';
 import { useLoQueMandaste } from '../datos/semana';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
-import { InvitarAAlguien, PedirUnVinculo } from '../marco/invitar';
+import { InvitarAAlguien, PedirUnVinculo, PrimeraSesion } from '../marco/invitar';
 import { AREA, AREAS, conAcceso, enElArea, juntar, RUTA_DE_PERSONAS, type Area, type Persona } from '../personas/lectura';
 import { IconoDelArea } from '../personas/pulso';
 import { RecienEmpieza } from '../personas/recien-empieza';
@@ -155,6 +155,7 @@ function LaSemana({ token, identidadId, sesionPerdida, parametros }: { token: st
             ) : null}
             {sinNadie ? null : (
               <div className="be-cabeza__acciones">
+                {areas.includes('entrenamiento') ? <PrimeraSesion /> : null}
                 <PedirUnVinculo />
                 <InvitarAAlguien />
               </div>

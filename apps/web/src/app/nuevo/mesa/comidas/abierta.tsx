@@ -50,6 +50,7 @@ import { VentanaDelNombre, type QueNombre } from './nombre';
 import { elDiaParejo } from './emparejar';
 import { VentanaDeEmparejar } from './parejo';
 import { VentanaDeUnaParecida } from './parecida';
+import { VentanaDeComoLoRecibe } from './como-lo-recibe';
 import { dondeQuedo, esElMismoDia, esElMismoPlato } from './plato';
 import { VentanaDeSumarOpcion, type DondeSeElige } from './sumar';
 import { useAcciones } from './usar-acciones';
@@ -60,7 +61,8 @@ type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { r
   | { readonly tipo: 'habitual'; readonly comida: Comida; readonly nombre: string; readonly conRecetas: boolean }
   | { readonly tipo: 'receta'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion }
   | { readonly tipo: 'parejo'; readonly i: number; readonly d: Dia; readonly dia: DiaDeLaMesa }
-  | { readonly tipo: 'plantilla' };
+  | { readonly tipo: 'plantilla' }
+  | { readonly tipo: 'recibe' };
 
 export interface LoDeLaPersona {
   readonly token: string;
@@ -285,6 +287,9 @@ export function MesaAbierta({
           <Enlace href={hrefDeSuPlan(personaId)} className="be-boton be-boton--secundario">
             Seguir después
           </Enlace>
+          <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => setVentana({ tipo: 'recibe' })}>
+            Cómo lo recibe
+          </button>
           <button type="button" className="be-boton" onClick={() => setVentana({ tipo: 'activar' })}>
             Revisar y activar
           </button>
@@ -462,6 +467,7 @@ export function MesaAbierta({
           alCerrar={() => setVentana(null)}
         />
       ) : null}
+      {ventana?.tipo === 'recibe' ? <VentanaDeComoLoRecibe estructura={b.estructura} desde={i} leer={leer} itemsDe={b.susAlimentos} nombres={b.citado.nombres} fotoDe={fotoDe} alCerrar={() => setVentana(null)} /> : null}
       {ventana?.tipo === 'habitual' ? (
         <VentanaDeGuardarHabitual token={token} sesionPerdida={sesionPerdida} comida={ventana.comida} nombreDeHoy={ventana.nombre} conRecetas={ventana.conRecetas} alQuedar={(n) => avisar({ texto: `«${n}» ya está entre tus comidas habituales.` })} alCerrar={() => setVentana(null)} />
       ) : null}

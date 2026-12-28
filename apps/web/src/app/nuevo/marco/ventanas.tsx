@@ -10,6 +10,7 @@ const Buscador = dynamic(() => import('../buscar/buscar').then((m) => m.Buscador
 const VentanaDeInvitar = dynamic(() => import('../invitar/invitar').then((m) => m.VentanaDeInvitar), { ssr: false });
 const VentanaDePedir = dynamic(() => import('../invitar/pedir').then((m) => m.VentanaDePedir), { ssr: false });
 const CajonDeLosQueEsperan = dynamic(() => import('../invitar/esperan').then((m) => m.CajonDeLosQueEsperan), { ssr: false });
+const VentanaDeLasPrimerasSesiones = dynamic(() => import('../personas/primeras-sesiones').then((m) => m.VentanaDeLasPrimerasSesiones), { ssr: false });
 
 export function VentanasDelMarco() {
   const { sesion } = useSesion();
@@ -26,6 +27,8 @@ export function VentanasDelMarco() {
         return <VentanaDeInvitar key={n} {...comunes} como={cual.como ?? null} />;
       case 'pedir':
         return <VentanaDePedir key={n} {...comunes} />;
+      case 'primera':
+        return <VentanaDeLasPrimerasSesiones key={n} {...comunes} />;
       case 'esperan':
         return <CajonDeLosQueEsperan key={n} {...comunes} enLoAnterior={cual.enLoAnterior ?? false} />;
     }

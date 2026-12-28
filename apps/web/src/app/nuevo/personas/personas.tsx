@@ -20,7 +20,7 @@ import { armarElDirectorio } from '../../pro/directorio';
 import { useLoPendienteDeTodas, useLosVinculos } from '../datos/personas';
 import { useLosSeguimientos } from '../datos/seguimientos';
 import { textoDelPorQue, type SesionPerdida } from '../datos/usar-estante';
-import { InvitarAAlguien } from '../marco/invitar';
+import { InvitarAAlguien, PrimeraSesion } from '../marco/invitar';
 import { Falla } from '../piezas/falla';
 import { NoEsta } from '../piezas/no-esta';
 import { useAlVolver } from '../piezas/usar-al-volver';
@@ -81,7 +81,12 @@ function LasPersonas({ token, identidadId, sesionPerdida, parametros }: { token:
   const enLaLista = lista.findIndex((p) => p.identityId === abierto);
   const lugar = enLaLista < 0 ? null : { antes: lista[enLaLista - 1]?.identityId ?? null, despues: lista[enLaLista + 1]?.identityId ?? null, dice: `${enLaLista + 1} de ${lista.length}` };
 
-  const invitar = <InvitarAAlguien />;
+  const invitar = (
+    <>
+      {conVos.some((p) => p.areas.includes('entrenamiento')) ? <PrimeraSesion /> : null}
+      <InvitarAAlguien />
+    </>
+  );
   if (vinculos.lectura.tipo === 'falla') {
     return (
       <>

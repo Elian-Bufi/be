@@ -63,7 +63,7 @@ export interface FaseDeLaFranja {
 }
 
 /** Las sesiones de una semana de la fase: las de siempre o, en un plan viejo que guardaba cada semana aparte, las de esa. */
-const sesionesDeLaSemana = (b: BloqueE, semana: number): readonly SesionE[] => {
+export const sesionesDeLaSemana = (b: BloqueE, semana: number): readonly SesionE[] => {
   const aparte = b.microcycles ?? [];
   return aparte.length > 0 ? aparte[(semana - 1) % aparte.length]!.sessions : (b.sessions ?? []);
 };
