@@ -1,0 +1,589 @@
+/* La primera sesión: prepararla, hacerla y con qué arranca. */
+.be-primera {
+  --tono: var(--be-entrenamiento);
+}
+
+.be-primera h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-primera p {
+  margin: 0;
+}
+
+.be-primera__espera {
+  min-height: 16rem;
+}
+
+.be-primera__cuenta {
+  flex: 1 1 auto;
+}
+
+.be-primera__preparar,
+.be-primera__quien {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.be-primera__quien {
+  justify-items: start;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.be-primera__quien > p {
+  max-width: 46rem;
+}
+
+.be-primera__movimientos,
+.be-primera__arranques,
+.be-primera__tira,
+.be-primera__escalera {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-primera__movimientos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.be-primera__movimientos > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+}
+
+.be-primera__movimientos .be-foto {
+  width: 100%;
+  height: 7.5rem;
+}
+
+/* El nombre entero: en dos renglones si hace falta. */
+.be-primera__movimientos .be-desplegable__boton {
+  height: auto;
+  min-height: 3.5rem;
+  text-align: start;
+}
+
+.be-primera__movimientos .be-desplegable__boton > span {
+  line-height: 1.25rem;
+  white-space: normal;
+}
+
+.be-primera__movimientos > li > strong {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-primera__movimientos > li > .be-boton {
+  align-self: start;
+  margin-block-start: auto;
+}
+
+.be-primera__movimientos > li[data-salteado] > :not(button) {
+  opacity: 0.45;
+}
+
+.be-primera__sumar {
+  justify-self: start;
+}
+
+/* ─── Hacerla ─── */
+.be-primera__hacerla {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 16rem;
+  gap: 1.5rem;
+  margin-block-start: 1rem;
+}
+
+.be-primera__tira {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.be-primera__tira button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-primera__tira button:hover {
+  background: var(--be-velo);
+}
+
+.be-primera__tira button[aria-current] {
+  border-color: var(--tono);
+  background: var(--be-velo);
+}
+
+.be-primera__tira button[data-salteado] {
+  opacity: 0.55;
+}
+
+.be-primera__tira .be-foto {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.be-primera__tira small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-primera__una {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.be-primera__una > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.be-primera__una > header > h3 {
+  flex: 1 1 12rem;
+}
+
+.be-primera__descanso {
+  font-variant-numeric: tabular-nums;
+}
+
+.be-primera__escalera {
+  display: flex;
+  align-items: end;
+  gap: 0.375rem;
+  height: 11rem;
+  padding-block-end: 1px;
+  border-block-end: 1px solid var(--be-linea-fuerte);
+  overflow-x: auto;
+}
+
+.be-primera__escalera > li {
+  display: flex;
+  flex: 1 0 5.25rem;
+  align-items: end;
+  max-width: 9rem;
+  height: 100%;
+}
+
+.be-primera__escalera :is(button, li > span) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+  height: calc(var(--alto) * 1%);
+  padding: 0.5rem 0.5rem 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
+  border-block-end: 0;
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: color-mix(in srgb, var(--tono) 12%, transparent);
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+}
+
+.be-primera__escalera button {
+  cursor: pointer;
+}
+
+.be-primera__escalera button:hover {
+  background: color-mix(in srgb, var(--tono) 20%, transparent);
+}
+
+.be-primera__escalera button[aria-pressed='true'] {
+  border-color: var(--tono);
+  background: color-mix(in srgb, var(--tono) 26%, transparent);
+}
+
+.be-primera__escalera b {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.be-primera__escalera button > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 2px;
+}
+
+.be-primera__escalera i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--tono);
+  border-radius: 50%;
+  background: var(--tono);
+}
+
+.be-primera__escalera i[data-quedaba] {
+  background: none;
+}
+
+.be-primera__escalera .be-primera__sigue > span {
+  border-style: dashed;
+  background: none;
+  color: var(--tenue);
+}
+
+.be-primera__sigue small {
+  font-size: 0.8125rem;
+}
+
+.be-primera__dice {
+  min-height: 3rem;
+}
+
+.be-primera__dice > strong {
+  font-weight: 500;
+}
+
+.be-primera__anota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.be-primera__quedaban {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+
+.be-primera__quedaban > span {
+  display: block;
+  margin-block-end: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-primera__botones {
+  display: flex;
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.be-primera__falta {
+  flex: 1 1 100%;
+  min-height: 1.25rem;
+  color: var(--error);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-primera__como {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.be-primera__como > .be-foto {
+  width: 100%;
+  height: 8.5rem;
+}
+
+.be-primera__como > ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-primera__como .be-campo {
+  margin: 0;
+}
+
+/* ─── Un número con un toque de cada lado ─── */
+.be-primera-cuanto {
+  flex: none;
+}
+
+.be-primera-cuanto > label {
+  display: block;
+  margin-block-end: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-primera-cuanto > div {
+  display: inline-flex;
+  align-items: center;
+  height: var(--alto-control);
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+}
+
+.be-primera-cuanto > div:focus-within {
+  border-color: var(--foco);
+}
+
+.be-primera-cuanto button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.be-primera-cuanto button:hover:not(:disabled) {
+  background: var(--be-velo);
+}
+
+.be-primera-cuanto input {
+  width: 3.75rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.be-primera-cuanto > div > span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+/* ─── Con qué arranca ─── */
+.be-primera__arranques {
+  margin-block: 0.5rem 1rem;
+}
+
+.be-primera__arranques > li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  grid-template-areas: 'foto que cuanto' 'foto recta recta' 'foto rango acciones';
+  align-items: center;
+  gap: 0.375rem 1rem;
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--borde);
+}
+
+.be-primera__arranques .be-foto {
+  grid-area: foto;
+  align-self: start;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.be-primera__que {
+  grid-area: que;
+}
+
+.be-primera__arranques .be-primera-cuanto {
+  grid-area: cuanto;
+  justify-self: end;
+}
+
+.be-primera__rango {
+  grid-area: rango;
+}
+
+.be-primera__rango > strong {
+  font-weight: 500;
+}
+
+.be-primera__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: acciones;
+  justify-content: end;
+  gap: 0.25rem;
+}
+
+.be-primera__recta {
+  position: relative;
+  grid-area: recta;
+  height: 1.75rem;
+}
+
+.be-primera__recta::before {
+  position: absolute;
+  inset: calc(50% - 0.5px) 0 auto;
+  height: 1px;
+  background: var(--be-linea-fuerte);
+  content: '';
+}
+
+.be-primera__recta > [data-rango] {
+  position: absolute;
+  inset-block: 0.625rem;
+  inset-inline: calc(var(--desde) * 1%) calc(100% - var(--hasta) * 1%);
+  min-width: 2px;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--tono) 28%, transparent);
+}
+
+.be-primera__recta > i {
+  position: absolute;
+  inset-block-start: calc(50% - 4.5px);
+  inset-inline-start: calc(var(--en) * 1% - 4.5px);
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--tono);
+  border-radius: 50%;
+  background: var(--superficie);
+}
+
+.be-primera__recta > i[data-costo] {
+  border-color: var(--aviso-texto);
+}
+
+.be-primera__recta > b {
+  position: absolute;
+  inset-block: 0.125rem;
+  inset-inline-start: calc(var(--en) * 1% - 1.5px);
+  width: 3px;
+  border-radius: 2px;
+  background: var(--tono);
+}
+
+/* En una pantalla baja, que entre todo sin bajar. */
+@media (min-width: 62.01em) and (max-height: 48em) {
+  .be-primera__escalera {
+    height: 7.5rem;
+  }
+
+  .be-primera__una,
+  .be-primera__anota,
+  .be-primera__como {
+    gap: 0.5rem;
+  }
+
+  .be-primera__falta {
+    min-height: 0;
+  }
+
+  .be-primera__como > .be-foto {
+    height: 5.5rem;
+  }
+
+  .be-primera__como > ul {
+    gap: 0;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+
+@media (max-width: 62em) {
+  .be-primera__hacerla {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .be-primera__tira {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .be-primera__tira > li {
+    flex: 0 0 12rem;
+  }
+}
+
+@media (max-width: 47.5em) {
+  .be-primera__movimientos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-primera__movimientos > li {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .be-primera__movimientos .be-foto {
+    grid-row: 1 / 4;
+    align-self: start;
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .be-primera__escalera {
+    height: 7rem;
+  }
+
+  .be-primera__anota .be-primera-cuanto button {
+    width: 2.5rem;
+  }
+
+  .be-primera__anota .be-primera-cuanto input {
+    width: 3.25rem;
+  }
+
+  .be-primera__botones > .be-boton {
+    flex: 1 1 auto;
+  }
+
+  .be-primera__arranques > li {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    grid-template-areas: 'foto que' 'cuanto cuanto' 'recta recta' 'rango rango' 'acciones acciones';
+  }
+
+  .be-primera__arranques .be-foto {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .be-primera__arranques .be-primera-cuanto {
+    justify-self: start;
+  }
+
+  .be-primera__acciones {
+    justify-content: start;
+  }
+}

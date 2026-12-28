@@ -495,8 +495,8 @@ export function resumenDeLaSemana(semana: SemanaLeida): ResumenDeLaSemana {
 
 // ─── La sesión en su tiempo ───────────────────────────────────────────────────────────────────
 
-/** Cuánto lleva hacer una serie: lo que dura, si es por tiempo; si no, la cuenta de BE, con el punto medio de un rango. Sin ninguna de las dos, no se sabe. */
-export const segundosDeLaSerie = (s: SerieLeida): number => s.tiempo ?? (s.repeticiones ? ((s.repeticiones.min + s.repeticiones.max) / 2) * SEGUNDOS_POR_REPETICION : 0);
+/** Cuánto lleva hacer una serie: lo que dura, si es por tiempo; si no, la cuenta de BE, con el punto medio de un rango. Por lado, el doble. Sin ninguna de las dos, no se sabe. */
+export const segundosDeLaSerie = (s: SerieLeida, porLado: boolean): number => (s.tiempo ?? (s.repeticiones ? ((s.repeticiones.min + s.repeticiones.max) / 2) * SEGUNDOS_POR_REPETICION : 0)) * (porLado ? 2 : 1);
 
 /** Si dice qué tan cerca del límite va: con repeticiones en reserva o con porcentaje del máximo. */
 const diceLaIntensidad = (s: SerieLeida, porcentajeDelMaximo: number | null): boolean => s.rir !== null || porcentajeDelMaximo !== null;
@@ -595,7 +595,7 @@ export function enSuTiempo(s: SesionLeida): SesionEnElTiempo | null {
       return segundos > 0 ? [{ ocupa: segundos, serie: { segundos, alto: 0.6, aproximacion: false, sinIntensidad: false } }] : [];
     }
     return e.series.map((x) => {
-      const segundos = segundosDeLaSerie(x);
+      const segundos = segundosDeLaSerie(x, e.porLado);
       return { ocupa: segundos + (x.descanso ?? 0), serie: { segundos, ...comoSeVe(x, e) } };
     });
   });
@@ -647,8 +647,8 @@ const repeticionesEnTexto = ({ repeticiones: r, tiempo }: SerieLeida): string | 
 const POR_LADO = '\u00a0por\u00a0lado';
 
 /**
- * Lo que se hace de un ejercicio, en pocas palabras: «4 × 6–8» y «RIR 2». Son las series efectivas; las aproximaciones, la
- * carga y el descanso están en la planilla. Lo que cambia de una serie a otra no se resume con un rango: se dice una por una
+ * Lo que se hace de un ejercicio, en pocas palabras: «4 × 6–8» y «RIR 2». Son las series efectivas, con su
+ * carga si la tienen; las aproximaciones y el descanso están en la planilla. Lo que cambia de una serie a otra no se resume con un rango: se dice una por una
  * («8-8-6-6», «1 min/40 s») o se dice que cambia. Sin repeticiones, lo que se indicó aparte es lo que hay que hacer («3 series, tiempo 30 s»).
  */
 export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; readonly como: string | null } | null {
@@ -666,10 +666,12 @@ export function loQueSeHace(e: EjercicioLeido): { readonly cuanto: string; reado
   const unaPorUna = iguales(repeticiones) ? null : repeticiones.every((r) => r !== null && !r.includes('–')) ? repeticiones.join(conTiempo ? '/' : '-') : conTiempo ? 'cada serie, distinta' : 'repeticiones por serie';
   const intensidad = e.porcentajeDelMaximo !== null ? `${numero(e.porcentajeDelMaximo)} % del 1RM` : iguales(rires) ? rires[0] : 'RIR por serie';
   const lado = e.porLado ? POR_LADO : '';
+  const cargas = efectivas.map((s) => s.carga);
+  const carga = iguales(cargas) ? cargas[0] : 'carga por serie';
   const enVezDeRepeticiones = repeticiones.every((r) => r === null) ? e.aparte.map((a) => a.replace(': ', ' ').toLowerCase()) : [];
   return {
     cuanto: iguales(repeticiones) && repeticiones[0] ? `${numero(efectivas.length)} × ${repeticiones[0]}${lado}` : enSeries(efectivas.length),
-    como: [unaPorUna && `${unaPorUna}${lado}`, ...enVezDeRepeticiones, intensidad].filter(Boolean).join(', ') || null,
+    como: [unaPorUna && `${unaPorUna}${lado}`, ...enVezDeRepeticiones, carga, intensidad].filter(Boolean).join(', ') || null,
   };
 }
 

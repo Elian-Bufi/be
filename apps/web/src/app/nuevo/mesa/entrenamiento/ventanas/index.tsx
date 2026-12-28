@@ -16,6 +16,7 @@ import { VentanaDeFecha } from './fecha';
 import { VentanaDelGrupo } from './grupo';
 import { VentanaDeGuardarPlantilla } from './guardar-plantilla';
 import { VentanaDeHabituales, VentanaDeGuardarHabitual } from './habituales';
+import { VentanaDeLosKilos } from './kilos';
 import { VentanaDeLlevar } from './llevar';
 import { VentanaDeNombre } from './nombre';
 import { VentanaDeLaProgresion } from './progresion';
@@ -59,7 +60,9 @@ export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }:
     case 'habituales':
       return <VentanaDeHabituales alCerrar={alCerrar} />;
     case 'guardar-habitual':
-      return <VentanaDeGuardarHabitual alCerrar={alCerrar} />;
+      return <VentanaDeGuardarHabitual key={v.ejercicio} ejercicio={v.ejercicio} alCerrar={alCerrar} />;
+    case 'kilos':
+      return persona ? <VentanaDeLosKilos persona={persona} alCerrar={alCerrar} /> : null;
     case 'desde':
       return <VentanaDesdeOtroPunto alCambiarDeBorrador={alCambiarDeBorrador} alCerrar={alCerrar} />;
     case 'descartar':

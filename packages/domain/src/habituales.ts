@@ -46,6 +46,14 @@ export function sinIdentificadoresDeComida(m: ComidaEntrada): ComidaEntrada {
   };
 }
 
+/**
+ * La sesión sin decir de qué 1RM salen sus porcentajes: esa referencia es de una persona («1RM 100 kg · declarado el 1 dic») y no va en
+ * algo que después usa otra. El porcentaje queda.
+ */
+export function sinElUnoRM<S extends { readonly prescriptions: readonly { readonly intensity?: { readonly target: { readonly reference?: unknown } } | null }[] }>(s: S): S {
+  return { ...s, prescriptions: s.prescriptions.map((p) => (p.intensity?.target.reference ? { ...p, intensity: { ...p.intensity, target: { ...p.intensity.target, reference: null } } } : p)) };
+}
+
 /** DL-108 D-2: la sesión sin las cargas sugeridas de cada prescripción ni, desde DL-122, de cada serie; todo lo demás queda igual. */
 export const sinCargasDeLaSesion = (s: SesionEntrada): SesionEntrada => ({
   ...s,

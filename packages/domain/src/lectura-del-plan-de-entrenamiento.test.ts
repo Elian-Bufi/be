@@ -15,6 +15,7 @@ import {
   duracionEstimadaDeLaSesion,
   duracionEstimadaEnPalabras,
   SEGUNDOS_POR_REPETICION,
+  seHaceDeAUnLado,
 } from './lectura-del-plan-de-entrenamiento';
 import { COPY_DEL_PLAN_DE_ENTRENAMIENTO, cuentaDeLaSesion, encabezadoDelEjercicio, loGeneralDelEjercicio, loQueSeMiraDelPlan, renglonDelEjercicio, seriesDelEjercicio, sesionesDelBloque } from './lectura-del-plan-de-entrenamiento';
 
@@ -233,6 +234,18 @@ test('E01 · la duración estimada de una sesión: descansos programados + 5 s p
   assert.equal(duracionEstimadaDeLaSesion({ prescriptions: [{ sets: [{ repetitions: null }] }] }), null);
   assert.equal(SEGUNDOS_POR_REPETICION, 5);
   assert.deepEqual(terminosProhibidosDeEntrenamientoEn(COMO_SE_ESTIMA_LA_DURACION), []);
+});
+
+test('E01 · lo que va por lado cuenta doble, y su descanso una vez (mutaciones: no duplicar, duplicar el descanso, duplicar «por serie»)', () => {
+  const con = (repetitionBasis: 'PER_SET' | 'PER_SIDE' | null, repetitions: { value: number } | { seconds: number } = { value: 12 }) => duracionEstimadaDeLaSesion({ prescriptions: [{ repetitionBasis, sets: iguales(4, { repetitions, restSeconds: 60 }) }] })!;
+  assert.deepEqual([con(null).seriesMinutos, con('PER_SET').seriesMinutos, con('PER_SIDE').seriesMinutos], [4, 4, 8]);
+  assert.deepEqual([con(null).descansosMinutos, con('PER_SIDE').descansosMinutos], [4, 4]);
+  assert.equal(con('PER_SIDE', { seconds: 30 }).seriesMinutos, 4, 'una plancha lateral, 30 s de cada lado');
+});
+
+test('de a un lado, por el nombre: solo lo que se hace primero con uno y después con el otro', () => {
+  for (const si of ['Remo con mancuerna a un brazo', 'Peso muerto a una pierna con mancuerna', 'Remo unilateral en polea', 'Sentadilla búlgara con mancuernas', 'Zancadas con mancuernas', 'Estocada lateral', 'Plancha lateral', 'Plancha copenhague', 'Press Pallof', 'Curl concentrado con mancuerna', 'Hip thrust con una sola pierna']) assert.equal(seHaceDeAUnLado(si), true, si);
+  for (const no of ['Remo con barra', 'Elevaciones laterales con mancuernas', 'Elevación lateral en máquina', 'Curl de bíceps alternado con mancuernas', 'Caminata lateral con banda', 'Escaladora', 'Plancha sobre antebrazos', 'Press de banca con mancuernas']) assert.equal(seHaceDeAUnLado(no), false, no);
 });
 
 test('E01 · en un bloque en vueltas también cuenta el descanso al terminar cada una (mutaciones: no sumarlo, sumarlo una sola vez, sumar el de un bloque sin ejercicios o el de uno que va seguido)', () => {

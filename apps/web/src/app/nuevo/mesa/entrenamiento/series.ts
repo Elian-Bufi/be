@@ -179,6 +179,14 @@ export function sonTodasIguales(p: PrescripcionE): boolean {
 }
 
 export const unidadDe = (p: PrescripcionE): UnidadDeCarga => p.suggestedLoad?.unit ?? p.sets.find((s) => s.suggestedLoad)?.suggestedLoad?.unit ?? 'kg';
+/** Los mismos kilos en todas las de trabajo; las aproximaciones quedan con los suyos. Si son los de cada mancuerna, también se dice: las que estaban en total pasan a la mitad. */
+export function conEsosKilos(p: PrescripcionE, carga: { readonly value: number; readonly unit: UnidadDeCarga }, deCadaUna = false): PrescripcionE {
+  const deCada = objetivosEfectivos(p);
+  const { suggestedLoad: _comun, ...sinLaComun } = p;
+  const eraElTotal = deCadaUna && p.loadBasis === 'TOTAL_EXTERNAL';
+  const laSuya = (c: (typeof deCada)[number]['suggestedLoad']) => (c && eraElTotal ? { ...c, value: c.value / 2 } : c);
+  return { ...sinLaComun, ...(deCadaUna ? { loadBasis: 'PER_IMPLEMENT' as const } : {}), sets: p.sets.map((s, n) => ({ ...s, suggestedLoad: esCalentamiento(s) ? laSuya(deCada[n]!.suggestedLoad) : carga })) };
+}
 export const tieneCargas = (p: PrescripcionE): boolean => !!p.suggestedLoad || p.sets.some((s) => s.suggestedLoad);
 /** Los números quedan como están: pasar kilos a libras los cambiaría sin que nadie lo pida. */
 export const enLaUnidad = (p: PrescripcionE, unit: UnidadDeCarga): PrescripcionE => ({
@@ -187,9 +195,12 @@ export const enLaUnidad = (p: PrescripcionE, unit: UnidadDeCarga): PrescripcionE
   sets: p.sets.map((s) => (s.suggestedLoad ? { ...s, suggestedLoad: { ...s.suggestedLoad, unit } } : s)),
 });
 
+/** «3 × 8–10 rep. por lado», «3 × 40 s por lado». Sin repeticiones ni tiempo no hay qué aclarar. */
+const conSuLado = (r: string): string => (r.includes(' rep.') ? r.replace(' rep.', ' rep. por lado') : r.replace(/^\d+ × [^·+]*[^·+\s]/, (s) => `${s} por lado`));
 /** El renglón del ejercicio. Si los kilos cambian entre series, van escritos: «carga por serie» no dice cuáles. */
 export function renglonDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): string {
-  const { resumen } = ejercicioPlegadoDelEditor(p, 0, notacion);
+  const plegado = ejercicioPlegadoDelEditor(p, 0, notacion).resumen;
+  const resumen = p.repetitionBasis === 'PER_SIDE' ? conSuLado(plegado) : plegado;
   const cargas = objetivosEfectivos(p).flatMap((o, n) => (esCalentamiento(p.sets[n]!) ? [] : [o.suggestedLoad]));
   const mezcla = new Set(cargas.flatMap((c) => (c ? [c.unit] : []))).size > 1;
   const valores = cargas.map((c) => (c ? `${roto(c.value) ? '?' : numero(c.value)}${mezcla ? ` ${c.unit}` : ''}` : '—'));

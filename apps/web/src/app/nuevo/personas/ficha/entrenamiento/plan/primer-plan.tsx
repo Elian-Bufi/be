@@ -25,6 +25,9 @@ export function ElPrimerPlan({ plan, antes, creando, alArmar, alUsarPlantilla }:
         <button type="button" className="be-boton" aria-haspopup="dialog" onClick={antes.evaluar}>
           Registrar la evaluación
         </button>
+        <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={antes.hacerLaPrimera}>
+          {antes.primeraEmpezada ? 'Seguir con la primera sesión' : 'Hacer la primera sesión'}
+        </button>
       </UnPaso>
       <UnPaso numero={2} toca={toca} titulo="Su objetivo" dice={plan.objetivo ? plan.objetivo.enunciado : 'Para qué entrena, en una frase, y por qué.'}>
         <button type="button" className="be-boton" aria-haspopup="dialog" onClick={antes.fijarElObjetivo}>

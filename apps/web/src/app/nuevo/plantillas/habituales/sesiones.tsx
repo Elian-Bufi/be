@@ -34,11 +34,11 @@ export function SesionesHabituales({ guardado, avisar, ...cuenta }: DeLaSesion &
       avisar={avisar}
       cuales={{
         clave: 'sesiones',
-        titulo: 'Sesiones',
-        bajada: 'Se guardan y se suman enteras mientras armás un plan de entrenamiento.',
-        que: 'tus sesiones habituales',
+        titulo: 'Bloques y sesiones',
+        bajada: 'Unos pocos ejercicios que usás juntos, como una entrada en calor, o una sesión entera. Se guardan y se suman mientras armás un plan o una plantilla.',
+        que: 'tus bloques y sesiones',
         falla: cuenta.fichas.estado === 'falla' ? <Falla texto={textoDelPorQue(cuenta.fichas.motivo ?? 'OTRO', 'las fotos y los músculos de los ejercicios')} reintentar={cuenta.fichas.releer} /> : null,
-        siNoHay: 'Todavía no guardaste ninguna. Se guardan mientras armás un plan, desde los tres puntos de una sesión, con «Guardarla como habitual».',
+        siNoHay: 'Todavía no guardaste ninguno. Mientras armás un plan, en los tres puntos de un ejercicio está «Guardar en un bloque», y en los de una sesión, «Guardarla para otros planes».',
         tieneVuelta: sesionEntera,
         renglon: (h) => <Renglon {...cuenta} habitual={h} />,
         abierta: (h) => ({
@@ -94,7 +94,7 @@ function LoQueLleva({ habitual: h, token, sesionPerdida, fichas }: DeLaSesion & 
         {sesion.indicaciones ? <p className="be-habitual__indicaciones">{sesion.indicaciones}</p> : null}
         <Planilla sesion={sesion} ejercicios={fichas} token={token} sesionPerdida={sesionPerdida} />
         <p className="be-nota be-habitual__donde">
-          La sumás a un plan desde «Agregar», como «Una sesión habitual»{sesion.nombre === h.name ? '' : `: ahí se llama «${sesion.nombre}»`}. Después la cambiás en ese plan sin tocar esta.
+          Entra en un plan o en una plantilla con «Sumar un bloque»: adentro de una sesión, o como otra. Lo que cambies ahí no toca lo guardado.
         </p>
       </div>
     </div>
