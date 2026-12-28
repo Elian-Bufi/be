@@ -9,10 +9,12 @@ import { COPY_NOTAS_DE_COORDINACION as T, ETIQUETA_DE_ALCANCE, ETIQUETA_DE_FINAL
 import { useState } from 'react';
 import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import { useNombres } from '../../../../../lib/nombres-ocultos';
+import { useLoQueNoSePudo } from '../../../datos/guardar';
 import { useDestinatarios, useLoQueSePuedeCitar, useMandarNota } from '../../../datos/notas';
 import { Campo, Casilla } from '../../../piezas/campo';
 import { Desplegable } from '../../../piezas/desplegable';
 import { Falla } from '../../../piezas/falla';
+import { Novedad } from '../../../piezas/novedad';
 import { Segmento } from '../../../piezas/segmento';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { AREA, type Area } from '../../lectura';
@@ -35,7 +37,9 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
   const [texto, setTexto] = useState(corrige?.texto ?? '');
   const [citadas, setCitadas] = useState<readonly string[]>([]);
   const [falta, setFalta] = useState(false);
-  const [falla, setFalla] = useState<{ readonly texto: string; readonly enDuda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar, aclarar } = useLoQueNoSePudo();
+  /** Quedó la de antes de un corte: lo que cambió después sigue escrito. */
+  const [salio, setSalio] = useState<string | null>(null);
 
   const equipo = lectura.tipo === 'lista' ? lectura.valor : null;
   const origenes = equipo?.origins.map((o) => o.code) ?? [];
@@ -50,7 +54,8 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
     if (guardando || !desde) return;
     setFalta(!finalidad || !texto.trim());
     if (!finalidad || !texto.trim()) return;
-    setFalla(null);
+    ocultar();
+    setSalio(null);
     const references = citables.filter((c) => citadas.includes(c.id)).map(({ type, id }) => ({ type, id }));
     const r = await mandar({
       originScope: desde,
@@ -63,10 +68,12 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
     if (!r) return;
     if ('noSePudo' in r) {
       if (r.cambioElEquipo) volverALeer(true);
-      return setFalla({ texto: r.noSePudo, enDuda: r.enDuda ?? false });
+      return anotar(r);
     }
+    aclarar();
     releer();
-    avisar({ texto: r.conLoDeAntes ? 'Salió la nota como la habías mandado antes del corte.' : 'Nota enviada.', accion: { texto: 'Ver las notas', alTocar: () => abrir({ que: 'contexto', ver: 'equipo' }) } });
+    if (r.conLoDeAntes) return setSalio('Salió la nota como la habías mandado antes del corte. Lo que cambiaste sigue acá: si la enviás, es otra nota.');
+    avisar({ texto: 'Nota enviada.', accion: { texto: 'Ver las notas', alTocar: () => abrir({ que: 'contexto', ver: 'equipo' }) } });
     alCerrar();
   };
 
@@ -75,15 +82,15 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
       titulo={corrige ? 'Corregir la nota' : T.tituloDelDialogo}
       bajada={corrige ? `Corrige la del ${corrige.dia}: queda la primera y, al lado, esta.` : `${nombreDePila(nombre) ?? 'La persona'} también la lee, en su app.`}
       enviando={guardando}
-      sinGuardar={escrito || falla?.enDuda ? 'la nota' : null}
-      enDuda={falla?.enDuda ?? false}
+      sinGuardar={escrito || enDuda ? 'la nota' : null}
+      enDuda={enDuda}
       alCerrar={alCerrar}
       pie={
         <>
           <Cancelar />
           {equipo && !nadie ? (
             <button type="submit" form="la-nota-de-coordinacion" className="be-boton" aria-disabled={guardando || undefined}>
-              {guardando ? 'Enviando…' : falla ? 'Reintentar' : 'Enviar la nota'}
+              {guardando ? 'Enviando…' : falla || enDuda ? 'Reintentar' : 'Enviar la nota'}
             </button>
           ) : null}
         </>
@@ -103,7 +110,8 @@ export function VentanaDeNota({ area = null, para = null, corrige = null, alCerr
                 void enviar();
               }}
             >
-              {falla ? <Falla texto={falla.texto} /> : null}
+              {falla ? <Falla texto={falla} /> : null}
+              <Novedad dice={salio} />
               <div className="be-ficha__dos">
                 <div>
                   <h3>Para</h3>

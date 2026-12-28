@@ -8,11 +8,13 @@ import { LARGO_MAXIMO_DEL_NOMBRE_DEL_ENFOQUE, type Enfoque } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { MenuDeAcciones, type AccionDelMenu } from '../../../../../components/menu-de-acciones';
+import { useLoQueNoSePudo } from '../../../datos/guardar';
 import type { NoSePudo } from '../../../datos/habituales';
 import type { LasVistas } from '../../../datos/vistas';
 import { Campo, Casilla } from '../../../piezas/campo';
 import { Desplegable, type OpcionDelDesplegable } from '../../../piezas/desplegable';
 import { Falla } from '../../../piezas/falla';
+import { Novedad } from '../../../piezas/novedad';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { enUnaLista } from '../cabeza/lo-nuevo';
 import { useFicha } from '../usar-ficha';
@@ -161,7 +163,8 @@ const enMinuscula = (texto: string): string => (/^[A-ZÁÉÍÓÚÑ][a-záéíó�
 /** Lo que cuenta la API son personas y planes, sin decir cuáles. */
 const enPersonasOPlanes = (n: number): string => (n === 1 ? 'una persona o plan' : `${n} personas o planes`);
 
-function useNombre(antes: string, nombres: readonly string[]) {
+/** `permitido`: uno que ya está y se puede volver a mandar, porque es el mismo. */
+function useNombre(antes: string, nombres: readonly string[], permitido = antes) {
   const [nombre, setNombre] = useState(antes);
   const [error, setError] = useState<string | null>(null);
   const campo = useRef<HTMLInputElement>(null);
@@ -169,7 +172,7 @@ function useNombre(antes: string, nombres: readonly string[]) {
   const igual = (a: string, b: string): boolean => a.localeCompare(b, 'es', { sensitivity: 'base' }) === 0;
   /** El nombre, si sirve; si no, dice por qué y vuelve al campo. */
   const elNombre = (): string | null => {
-    const falta = n === '' ? 'Escribí un nombre: así la encontrás después.' : nombres.some((x) => x !== antes && igual(x, n)) ? 'Ya tenés una vista con ese nombre.' : null;
+    const falta = n === '' ? 'Escribí un nombre: así la encontrás después.' : nombres.some((x) => x !== permitido && igual(x, n)) ? 'Ya tenés una vista con ese nombre.' : null;
     setError(falta);
     if (!falta) return n;
     campo.current?.focus();
@@ -199,19 +202,31 @@ function Guardar({
 }) {
   const { avisar } = useFicha();
   const id = useId();
-  const campo = useNombre('', nombres);
+  /** Cuál es esta ventana: lo que otra dejó en duda es otra vista. */
+  const [ventana] = useState<object>(() => ({}));
+  /** Con qué nombre se mandó la que no se sabe si quedó: si quedó, ya está en la lista, y reintentar es la misma. */
+  const [mandada, setMandada] = useState<string | null>(null);
+  const campo = useNombre('', nombres, mandada ?? '');
   const [siempre, setSiempre] = useState(false);
-  const [noSePudo, setNoSePudo] = useState<NoSePudo | null>(null);
+  const [quedo, setQuedo] = useState<string | null>(null);
+  const { falla, enDuda, anotar, ocultar, aclarar } = useLoQueNoSePudo();
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
     if (vistas.guardando) return;
     const nombre = campo.elNombre();
     const content = contenidoDe(bandas, comoSeLlama);
     if (!nombre || !content) return;
-    setNoSePudo(null);
-    const r = await vistas.crear(nombre, content);
+    ocultar();
+    setQuedo(null);
+    const r = await vistas.crear(nombre, content, ventana);
     if (!r) return;
-    if ('noSePudo' in r) return setNoSePudo(r);
+    if ('noSePudo' in r) {
+      setMandada((antes) => (r.enDuda ? (antes ?? nombre) : null));
+      return anotar(r);
+    }
+    aclarar();
+    setMandada(null);
+    if (r.conLoDeAntes) return setQuedo(`Quedó guardada «${r.quedo.name}», como la habías mandado antes del corte. El nombre nuevo sigue acá: si la guardás, es otra vista. Para que quede una sola, cerrá y cambiale el nombre.`);
     const abre = siempre ? await vistas.abrirCon(r.quedo.setId) : null;
     if (siempre && !abre) return;
     // La vista ya quedó: si lo otro no, se dice eso y no que falló todo.
@@ -224,8 +239,8 @@ function Guardar({
       bajada="Se guarda qué mirás, no los datos de nadie: la podés usar con cualquier persona."
       ancho="chica"
       enviando={vistas.guardando}
-      sinGuardar={campo.n ? 'la vista' : null}
-      enDuda={noSePudo?.enDuda}
+      sinGuardar={campo.n || enDuda ? 'la vista' : null}
+      enDuda={enDuda}
       enfocar={campo.campo}
       alCerrar={alCerrar}
       pie={
@@ -245,7 +260,8 @@ function Guardar({
         <Casilla marcada={siempre} alCambiar={setSiempre} deshabilitada={vistas.guardando}>
           Abrir siempre a {persona} con esta vista
         </Casilla>
-        {noSePudo ? <Falla texto={noSePudo.noSePudo} alCerrar={() => setNoSePudo(null)} /> : null}
+        {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
+        <Novedad dice={quedo} />
       </form>
     </Ventana>
   );

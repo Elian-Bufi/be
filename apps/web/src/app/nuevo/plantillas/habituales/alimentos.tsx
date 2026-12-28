@@ -5,6 +5,7 @@ import { COPY_MIS_ALIMENTOS, iconoDelAlimento, type Composicion, type ElementoDe
 import { useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
+import { hrefDeAlimentos, SIN_FILTROS } from '../../alimentos/lectura';
 import type { LosAlimentos } from '../../datos/comidas';
 import type { LoMarcado } from '../../datos/habituales';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
@@ -17,6 +18,8 @@ import { conSuUnidad } from '../comidas/lectura';
 import { AgregarAlimentos } from './agregar';
 import { RenglonesQueVienen } from './guardados';
 import { cadaCien, conSuNombre } from './lectura';
+
+const LOS_TUYOS = hrefDeAlimentos({ ...SIN_FILTROS, de: 'tuyos' });
 
 interface AlimentosTuyos {
   readonly token: string;
@@ -59,7 +62,7 @@ export function AlimentosHabituales({ marcado, alimentos, deTusComidas, avisar, 
           <p className="be-nota">Salen primero cuando buscás un alimento para un plan. {COPY_MIS_ALIMENTOS.dondeSeCorrigen} «Mis alimentos».</p>
         </div>
         <div className="be-seccion__acciones">
-          <Enlace href="/pro/foods" className="be-boton be-boton--secundario">
+          <Enlace href={LOS_TUYOS} className="be-boton be-boton--secundario">
             {COPY_MIS_ALIMENTOS.irAMisAlimentos}
           </Enlace>
           <button type="button" className="be-boton be-boton--secundario" disabled={!lista} aria-haspopup="dialog" onClick={() => setAgregando(true)}>

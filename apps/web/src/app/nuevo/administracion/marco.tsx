@@ -4,7 +4,7 @@
  * El marco de Administración: el mismo de la versión nueva (`marco/marco.tsx`), con su barra y su puerta.
  * - **Las secciones están solo adentro.** Mientras se entra, la barra es la marca.
  * - **Al volver a la pestaña** se vuelve a leer lo que está a la vista.
- * - **El resultado de lo que se hizo** se dice acá, una sola vez, y sigue a la vista aunque se cambie de página (`useAvisar`).
+ * - **El resultado de lo que se hizo** se dice acá, una sola vez, y sigue a la vista aunque se cambie de página (`useAvisar`). Con el código pedido de nuevo no se ve: puede nombrar a alguien.
  */
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { algoCambio } from '../datos/administracion';
@@ -30,7 +30,7 @@ export function MarcoDeAdministracion({ children }: { children: ReactNode }) {
         <BarraYHoja conSecciones={adentro} barra={(lado) => <BarraDeAdministracion conSecciones={adentro} {...lado} />}>
           <Puerta falta={falta}>{children}</Puerta>
         </BarraYHoja>
-        <Aviso aviso={adentro ? aviso : null} alCerrar={() => setAviso(null)} />
+        <Aviso aviso={falta === null ? aviso : null} alCerrar={() => setAviso(null)} />
       </Avisos>
     </ProveedorDePedidos>
   );

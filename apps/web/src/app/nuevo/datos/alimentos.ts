@@ -30,7 +30,7 @@ import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/inte
 import { catalogoDeLaSesion, invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-sesion';
 import { cadaCuanto, enUnaFrase, loQueSeCorrige, yaEstaAsi, type LoQueSeCarga, type LoQueSeCorrige } from '../alimentos/lectura';
 import type { Terminada } from './estante';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, insistirElAlta, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
@@ -179,10 +179,9 @@ export function useCargarUno(token: string, sesionPerdida: SesionPerdida) {
           ...(mandado.grupo ? { group: mandado.grupo } : {}),
           ...(mandado.medidas.length > 0 ? { householdMeasures: [...mandado.medidas] } : {}),
         };
-        const r = await insistir(() => api.crearElementoDeCatalogo(token, pedido, alta.clave));
-        altas.registrar(alta, !esIncierto(r));
+        const { r, enDuda } = await insistirElAlta(altas, alta, (_lo, clave) => api.crearElementoDeCatalogo(token, pedido, clave));
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r));
+        if (!r.ok) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_MIS_ALIMENTOS.soloNutricion : mensajeDeFallo(r), enDuda };
         const { catalogItemId } = r.datos.data;
         // Con la lista al día antes de abrirlo, el nuevo se ve entero, con su versión.
         const { r: lista, ahora } = await volverALeerlo(token, catalogItemId);
@@ -201,7 +200,7 @@ export function useCargarUno(token: string, sesionPerdida: SesionPerdida) {
   );
   /** Al cerrar sin saber si quedó: si está, aparece en los tuyos. */
   const alIrse = useCallback(() => {
-    if (altas.enDuda()?.ventana === ventana) void volverALeerLosTuyos(token);
+    if (altas.enDuda(ventana)) void volverALeerLosTuyos(token);
   }, [token, ventana]);
   return { guardando, cargar, alIrse };
 }

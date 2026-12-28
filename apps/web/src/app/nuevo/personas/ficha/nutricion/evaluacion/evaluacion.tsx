@@ -12,12 +12,12 @@ import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, loQueNecesita
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
 import { fuentesDeLoQueConto, origenEnPalabras } from '../../../../../pro/advisees/evaluacion/datos-de-la-evaluacion';
 import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
+import { useLoQueNoSePudo } from '../../../../datos/guardar';
 import { olvidarSusEvaluaciones, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import { porQueNo } from '../../../../datos/usar-estante';
 import { Campo } from '../../../../piezas/campo';
@@ -55,7 +55,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
   const [a, setA] = useState<LoQueSeAnota>(NADA_ANOTADO);
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
+  const { falla, enDuda, anotar, decir, ocultar, aclarar } = useLoQueNoSePudo();
   /** Quedó la de antes de un corte, y no lo que está escrito. */
   const [quedo, setQuedo] = useState<string | null>(null);
   const pone = (parte: Partial<LoQueSeAnota>) => setA((x) => ({ ...x, ...parte }));
@@ -81,7 +81,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
 
   const guardar = async () => {
     if (enviando) return;
-    if (leyendo) return setError({ texto: EI.esperandoLasLecturas, duda: false });
+    if (leyendo) return decir(EI.esperandoLasLecturas);
     if (falta.length > 0) {
       setRevisado(true);
       requestAnimationFrame(() => document.getElementById(falta[0]!.lugar)?.focus());
@@ -91,11 +91,11 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     const vinculos = (loQueConto?.respondidos ?? []).filter((r) => yaEstaba(r.form.answeredAt, dia, zona)).slice(0, MAXIMO_DE_FORMULARIOS_VINCULADOS).map((r) => ({ formResponseId: r.form.formResponseId, expectedVersion: r.form.version }));
     const que = JSON.stringify([{ ...a, citadas }, datos]);
     const cuerpo = laEvaluacionNueva({ ...a, citadas }, datos, { zona, ahora: new Date().toISOString(), enPalabras: diaConAnio });
-    if (!cuerpo) return setError({ texto: 'Falta al menos un dato: completá alguno de los del cálculo o sumá otro.', duda: false });
+    if (!cuerpo) return decir('Falta al menos un dato: completá alguno de los del cálculo o sumá otro.');
     setEnviando(true);
-    setError(null);
+    ocultar();
     setQuedo(null);
-    const { r, cuerpo: salio, conLoDeAntes } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacion(token, id, lo.evaluacion, clave));
+    const { r, cuerpo: salio, conLoDeAntes, enDuda: sinSaber, noSePudo } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacion(token, id, lo.evaluacion, clave));
     if (sesionPerdida(r)) return;
     if (!r.ok) {
       setEnviando(false);
@@ -104,9 +104,9 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
         // Las citas van en la versión que se vio: se sueltan, y se vuelven a elegir sobre lo que dice ahora.
         pone({ citadas: [] });
         releer();
-        return setError({ texto: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.', duda: false });
+        return anotar({ noSePudo: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.' });
       }
-      return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
+      return anotar({ noSePudo, enDuda: sinSaber });
     }
     const { evaluationId } = r.datos.data;
     await vincularAlRegistrar(token, 'nutrition', evaluationId, salio.vinculos);
@@ -119,6 +119,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     }
     olvidarSusEvaluaciones();
     setEnviando(false);
+    aclarar();
     if (conLoDeAntes) return setQuedo('Quedó registrada la que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo registrás, es otra evaluación.');
     alGuardar({ sinVincular });
   };
@@ -129,10 +130,10 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
       bajada={`Queda como la registres: la próxima es otra. ${nombre} no ve tus anotaciones.`}
       ancho="grande"
       enviando={enviando}
-      enDuda={error?.duda ?? false}
-      sinGuardar={a !== NADA_ANOTADO ? 'la evaluación' : null}
+      enDuda={enDuda}
+      sinGuardar={a !== NADA_ANOTADO || enDuda ? 'la evaluación' : null}
       alCerrar={() => {
-        if (error?.duda) olvidarSusEvaluaciones();
+        if (enDuda) olvidarSusEvaluaciones();
         alCerrar();
       }}
       pie={
@@ -170,7 +171,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
             {a.cuando ? <Campo id={LUGAR_DE_LA_EVALUACION.hora} etiqueta="Hora" valor={a.cuando.hora} maximo={8} deshabilitado={enviando} error={queFalta(LUGAR_DE_LA_EVALUACION.hora)} alCambiar={(hora) => pone({ cuando: { dia: a.cuando!.dia, hora } })} /> : null}
             {a.cuando ? <p className="be-nota" role="status">{toma || loQueConto ? 'Arriba quedó lo que se sabía hasta ese día.' : null}{quedanAfuera > 0 ? ` ${quedanAfuera === 1 ? 'Una respuesta que citaste es de después: no va' : `${quedanAfuera} respuestas que citaste son de después: no van`} con esta evaluación.` : null}</p> : null}
           </div>
-          {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
           <Novedad dice={quedo} />
         </div>
         <section className="be-evaluar__conto" aria-labelledby="evaluacion-conto">
