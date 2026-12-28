@@ -60,11 +60,9 @@ export function Pie({ salida }: { salida: string }) {
       <Enlace href={salida} className="be-boton be-boton--secundario">
         Seguir después
       </Enlace>
-      {persona ? (
-        <button type="button" className="be-boton" {...siNoEspera(yaNoEsta, () => abrir({ que: 'activar' }))}>
-          Revisar y activar
-        </button>
-      ) : null}
+      <button type="button" className="be-boton" {...siNoEspera(yaNoEsta, () => abrir({ que: 'activar' }))}>
+        {persona ? 'Revisar y activar' : 'Revisar y guardar'}
+      </button>
     </footer>
   );
 }

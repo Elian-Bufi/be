@@ -21,11 +21,11 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { ComoVino } from '../como-viene';
-import { prescripcionesDe, type Bloques } from './borrador';
+import { prescripcionesDe, type Bloques, type Estado } from './borrador';
 import { sesionEn, sesionesEn } from './cambios';
 import { ProveedorDeLaMesa, type DeQuien, type LaMesaAbierta, type Ventana } from './contexto';
 import { Costado } from './costado';
-import type { Deposito } from './deposito';
+import type { Deposito, Guardado } from './deposito';
 import { conElLugar, lugarPedido } from './direccion';
 import { Ejercicios } from './ejercicios';
 import { fasesDeLaFranja } from './franja';
@@ -37,15 +37,20 @@ import { Sesiones } from './sesiones';
 import { useBorrador, type ComoSeCambia, type Hacer } from './usar-borrador';
 import { LaVentana } from './ventanas';
 
-export interface PropsDeLaMesa {
-  readonly token: string;
-  readonly sesionPerdida: SesionPerdida;
-  readonly hoy: string;
-  readonly deposito: Deposito;
+export interface CabezaDeLaHoja {
   readonly titulo: string;
   readonly bajada: string | null;
   /** A dónde se vuelve. */
   readonly salida: string;
+}
+
+export interface PropsDeLaMesa extends CabezaDeLaHoja {
+  readonly token: string;
+  readonly sesionPerdida: SesionPerdida;
+  readonly hoy: string;
+  readonly deposito: Deposito;
+  /** Lo que dice la cabeza cuando depende de lo que se abrió, como el nombre de una plantilla. Mientras se abre, va lo de arriba. */
+  readonly cabezaDe?: (g: Guardado, e: Estado) => CabezaDeLaHoja | null;
   readonly persona: DeQuien | null;
   /** Lo que hay que decir al abrirla: qué trajo la plantilla con la que se empezó. */
   readonly avisoAlAbrir?: string | null;
@@ -58,7 +63,7 @@ export interface PropsDeLaMesa {
 const lugarDeAhora = (b: Bloques): Lugar => lugarPedido(loQueDiceLaDireccion(), b);
 const irA = (l: Lugar): void => cambiarLaDireccion(conElLugar(loQueDiceLaDireccion(), l));
 
-export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, salida, persona, avisoAlAbrir = null, alAbrir = null, alCambiarDeBorrador }: PropsDeLaMesa) {
+export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, salida: alSalir, cabezaDe, persona, avisoAlAbrir = null, alAbrir = null, alCambiarDeBorrador }: PropsDeLaMesa) {
   const parametros = useSearchParams();
   const [ventana, abrir] = useState<Ventana | null>(null);
   const { aviso, avisar, cerrar } = useAviso('/nuevo/mesa/entrenamiento');
@@ -138,12 +143,13 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
     };
   }, [borrador, parametros, token, sesionPerdida, hoy, persona, franja, ejercicios, cambiar, avisar]);
 
-  const cabeza = <CabezaDeLaMesa titulo={titulo} bajada={bajada} salida={salida} />;
+  const { salida, ...dice } = (borrador && cabezaDe?.(borrador.guardado, borrador.estado)) || { titulo, bajada, salida: alSalir };
+  const cabeza = <CabezaDeLaMesa {...dice} salida={salida} />;
   if (!mesa) {
     return (
       <Marco cabeza={cabeza}>
         {lectura.tipo === 'falla' && lectura.motivo === 'NO_ESTA' ? (
-          <YaNoEsta alAbrirElActual={() => alCambiarDeBorrador(null, null)} />
+          <YaNoEsta dePlantilla={persona === null} alAbrirElActual={() => alCambiarDeBorrador(null, null)} />
         ) : lectura.tipo === 'falla' ? (
           <Falla texto={textoDelPorQue(lectura.motivo, 'el borrador')} reintentar={releer} />
         ) : (
@@ -180,7 +186,7 @@ export function Marco({ cabeza, pie = null, children }: { cabeza: ReactNode; pie
   );
 }
 
-export function CabezaDeLaMesa({ titulo, bajada, salida }: { titulo: string; bajada: string | null; salida: string }) {
+export function CabezaDeLaMesa({ titulo, bajada, salida }: CabezaDeLaHoja) {
   return (
     <header className="be-mesaent__cabeza">
       <h1>{titulo}</h1>

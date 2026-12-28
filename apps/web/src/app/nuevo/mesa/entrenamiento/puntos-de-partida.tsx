@@ -23,6 +23,8 @@ export interface PropsDeLosPuntos {
   readonly planDeHoy: { readonly numero: number } | null;
   /** Las plantillas las arma BE para una persona con un objetivo. */
   readonly conPlantillas: boolean;
+  /** Una plantilla no lleva días: de una estructura, solo se dicen las sesiones. */
+  readonly conDias?: boolean;
   readonly deshabilitados: boolean;
   /** Qué pasa con cada estructura: al empezar arma el plan; adentro, se suma a la fase. */
   readonly notaDeLasEstructuras: string;
@@ -30,7 +32,7 @@ export interface PropsDeLosPuntos {
 }
 
 export function PuntosDePartida(p: PropsDeLosPuntos) {
-  const { planDeHoy, conPlantillas, deshabilitados, notaDeLasEstructuras, alElegir } = p;
+  const { planDeHoy, conPlantillas, conDias = true, deshabilitados, notaDeLasEstructuras, alElegir } = p;
   return (
     <>
       <div className="be-opciones">
@@ -44,7 +46,8 @@ export function PuntosDePartida(p: PropsDeLosPuntos) {
             <span>
               <strong>{e.nombre}</strong>
               <small>
-                {e.sesiones.map((s) => s.nombre).join(', ')} · {diasEnPalabras([...new Set(e.sesiones.flatMap((s) => s.dias))])}
+                {e.sesiones.map((s) => s.nombre).join(', ')}
+                {conDias ? ` · ${diasEnPalabras([...new Set(e.sesiones.flatMap((s) => s.dias))])}` : null}
               </small>
             </span>
           </button>

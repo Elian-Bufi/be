@@ -12,8 +12,10 @@ import { Musculos } from './musculos';
 const NOMBRE: Readonly<Record<Lado, string>> = { almanaque: 'Almanaque', musculos: 'Músculos' };
 
 export function Costado() {
-  const { abrir } = useMesa();
-  const lado = ladoPedido(useSearchParams());
+  const { abrir, persona } = useMesa();
+  const pedido = ladoPedido(useSearchParams());
+  // Una plantilla no tiene fechas: queda lo que trabaja cada músculo.
+  const lado = persona ? pedido : 'musculos';
   const elegir = (l: Lado) => {
     const p = loQueDiceLaDireccion();
     p.set('lado', l);
@@ -21,7 +23,7 @@ export function Costado() {
   };
   return (
     <aside className="be-mesaent__costado" aria-label={NOMBRE[lado]}>
-      {LADOS.length > 1 ? <Segmento etiqueta="Qué mirar al costado" valor={lado} opciones={LADOS.map((l) => ({ valor: l, texto: NOMBRE[l] }))} alElegir={elegir} /> : null}
+      {persona ? <Segmento etiqueta="Qué mirar al costado" valor={lado} opciones={LADOS.map((l) => ({ valor: l, texto: NOMBRE[l] }))} alElegir={elegir} /> : null}
       {lado === 'musculos' ? (
         <Musculos />
       ) : (

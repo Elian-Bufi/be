@@ -29,11 +29,11 @@ const TOPE_DE_LAS_INDICACIONES = 2000;
 const CUANTAS_PARA_COPIAR = 3;
 
 export function Ejercicios() {
-  const { fase, sesion, lugar, abrir, cambiar, ejercicios } = useMesa();
+  const { fase, sesion, lugar, abrir, cambiar, ejercicios, persona } = useMesa();
   if (!fase) {
     return (
       <div className="be-vacio">
-        <p>El plan todavía no tiene fases.</p>
+        <p>{persona ? 'El plan todavía no tiene fases.' : 'La plantilla todavía no tiene fases.'}</p>
         <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'desde' })}>
           Elegir desde dónde empezar
         </button>
@@ -52,7 +52,7 @@ export function Ejercicios() {
             Una de tus habituales
           </button>
           <button type="button" className="be-boton be-boton--secundario" onClick={() => abrir({ que: 'desde' })}>
-            Una estructura o una plantilla
+            {persona ? 'Una estructura o una plantilla' : 'Una estructura'}
           </button>
         </div>
       </div>

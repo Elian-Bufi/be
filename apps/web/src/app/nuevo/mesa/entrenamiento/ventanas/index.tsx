@@ -7,13 +7,14 @@ import { useMesa, type Ventana } from '../contexto';
 import { VentanaDeActivar } from './activar';
 import { VentanaDeAgregar } from './agregar';
 import { VentanaDeConfigurar } from './configurar';
-import { VentanaDeDescartar } from './descartar';
+import { VentanaDeDescartar, VentanaDeDescartarLaPlantilla } from './descartar';
 import { VentanaDesdeOtroPunto } from './desde';
 import { VentanaDeLosDias } from './dias';
 import { VentanaDelEjercicio } from './ejercicio';
 import { VentanaDeFase } from './fase';
 import { VentanaDeFecha } from './fecha';
 import { VentanaDelGrupo } from './grupo';
+import { VentanaDeGuardarPlantilla } from './guardar-plantilla';
 import { VentanaDeHabituales, VentanaDeGuardarHabitual } from './habituales';
 import { VentanaDeLlevar } from './llevar';
 import { VentanaDeNombre } from './nombre';
@@ -25,7 +26,9 @@ export interface PropsDeUnaVentana {
 }
 
 export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }: PropsDeUnaVentana & { ventana: Ventana; salida: string; alCambiarDeBorrador: (planId: string | null, aviso: string | null) => void }) {
-  const { persona } = useMesa();
+  const { persona, borrador } = useMesa();
+  const { preparacion } = borrador.guardado;
+  const { plantilla } = borrador.estado;
   switch (v.que) {
     case 'agregar':
       return <VentanaDeAgregar alCerrar={alCerrar} />;
@@ -38,7 +41,7 @@ export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }:
     case 'uno-rm':
       return persona ? <VentanaDelUnoRM persona={persona} ejercicio={v.ejercicio} alCerrar={alCerrar} /> : null;
     case 'activar':
-      return persona ? <VentanaDeActivar persona={persona} salida={salida} alCerrar={alCerrar} /> : null;
+      return persona ? <VentanaDeActivar persona={persona} salida={salida} alCerrar={alCerrar} /> : preparacion && plantilla ? <VentanaDeGuardarPlantilla preparacion={preparacion} datos={plantilla} alCerrar={alCerrar} /> : null;
     case 'configurar':
       return <VentanaDeConfigurar alCerrar={alCerrar} />;
     case 'fase':
@@ -60,7 +63,7 @@ export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }:
     case 'desde':
       return <VentanaDesdeOtroPunto alCambiarDeBorrador={alCambiarDeBorrador} alCerrar={alCerrar} />;
     case 'descartar':
-      return <VentanaDeDescartar salida={salida} alCerrar={alCerrar} />;
+      return preparacion ? <VentanaDeDescartarLaPlantilla preparacion={preparacion} alCerrar={alCerrar} /> : <VentanaDeDescartar salida={salida} alCerrar={alCerrar} />;
   }
 }
 

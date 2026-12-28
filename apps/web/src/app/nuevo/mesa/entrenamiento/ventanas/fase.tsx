@@ -22,7 +22,7 @@ const nuevoId = () => crypto.randomUUID();
 
 export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase: number }) {
   const id = useId();
-  const { borrador, cambiar, abrir } = useMesa();
+  const { borrador, cambiar, abrir, persona } = useMesa();
   const { estado } = borrador;
   const b = estado.bloques[n];
   const deAntes: DatosDeLaFase = {
@@ -90,10 +90,10 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
           <Semanas etiqueta="Semanas" valor={semanas} alCambiar={setSemanas} maximo={TOPE_DE_UNA_FASE} error={seIntento && semanasMal ? `Van de 1 a ${TOPE_DE_UNA_FASE} semanas, en números enteros.` : null} />
         </div>
         <p className="be-nota" role="status">
-          {cuantas === null ? 'Sin semanas, esta fase y las que siguen no tienen fechas.' : (comoSuman(conEsta, estado.planificacion.weeks) ?? 'Las fechas de las fases que siguen se acomodan solas.')}
+          {cuantas === null ? (persona ? 'Sin semanas, esta fase y las que siguen no tienen fechas.' : 'Las fechas salen después, en el plan de cada persona.') : (comoSuman(conEsta, estado.planificacion.weeks) ?? (persona ? 'Las fechas de las fases que siguen se acomodan solas.' : ''))}
         </p>
         <Campo etiqueta="Qué busca" opcional valor={busca} maximo={1000} renglones={2} alCambiar={setBusca} ayuda="Lo lee con su plan." />
-        <Campo
+        {persona ? <Campo
           etiqueta={
             <>
               <Icono nombre="candado" tamano={15} /> Anotación tuya
@@ -105,7 +105,7 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
           renglones={2}
           alCambiar={setNotas}
           ayuda="No la ve: ni en la app ni en lo que descarga."
-        />
+        /> : null}
         <div className="be-mesaent-acciones">
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => hacer(null, undefined, () => abrir({ que: 'progresion', fase: n, ejercicio: null }))}>
             <Icono nombre="rango" tamano={18} />
