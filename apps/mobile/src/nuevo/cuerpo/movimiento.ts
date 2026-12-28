@@ -20,7 +20,7 @@ export const VISTAS_DEL_CUERPO: readonly { readonly codigo: VistaDelCuerpo; read
 
 /** Las obras del cuerpo que se ve: sus licencias piden nombrarlas donde se lo muestra. */
 export const CREDITO_DEL_CUERPO =
-  'Cuerpo: MakeHuman y Human Base Meshes, Blender Studio (CC0), modificados. Músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International, modificados.';
+  'Cuerpo: MakeHuman (CC0) y Human Base Meshes, Blender Studio (CC0), modificados. Cabeza: Human Base Meshes, Blender Studio (CC0), modificada. Músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International, modificados.';
 
 export interface IndiceDelCuerpo {
   /** Cambia cuando cambian los archivos: va en cada pedido, para no usar uno viejo guardado. */
