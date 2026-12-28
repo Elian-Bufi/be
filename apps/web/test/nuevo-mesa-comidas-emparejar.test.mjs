@@ -71,12 +71,18 @@ test('las cantidades que quedan se pueden servir, y lo demás del alimento no ca
   assert.deepEqual(P.enEsaParte(item({ value: 3, unit: 'unit' }), 0.5).quantity, { value: 1.5, unit: 'unit' });
   const tazas = P.enEsaParte(item({ value: 480, unit: 'g' }, { householdMeasure: { kind: 'CUP', count: 2, amountPerUnit: 240 } }), 0.75);
   assert.deepEqual([tazas.quantity.value, tazas.householdMeasure.count], [360, 1.5]);
+  // Achicar nunca agranda: un cuarto de unidad no se sirve por la mitad.
+  assert.deepEqual(P.enEsaParte(item({ value: 0.25, unit: 'unit' }), 0.5).quantity, { value: 0.25, unit: 'unit' });
   const sin = item(null);
   assert.equal(P.enEsaParte(sin, 2), sin);
 });
 
 test('se dice en cuartos', () => {
   assert.deepEqual([0.5, 0.75, 1.25, 1.5, 2, 2.25].map(P.queParte), ['a la mitad', 'a ¾ de lo de ahora', 'a 1¼ de lo de ahora', 'a 1½ de lo de ahora', 'al doble', 'a 2¼ de lo de ahora']);
+});
+
+test('cuánto cambió se dice por lo que quedó, no por lo que se buscaba', () => {
+  assert.deepEqual([['400', '200'], ['100', '150'], ['400', '405'], ['400', '400'], [null, '3']].map(([a, b]) => P.cuantoCambio(a, b)), ['a la mitad', 'a 1½ de lo de ahora', 'cambia apenas', null, null]);
 });
 
 test('lo de antes y lo de ahora van en la misma escala, con objetivo o sin él', () => {

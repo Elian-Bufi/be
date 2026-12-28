@@ -3,7 +3,7 @@
  * a cuartos, para que dé parecido elija lo que elija. Se ve antes de aplicarlo, y es un solo paso para deshacer.
  * - **Todo el plato en la misma proporción:** no cambia qué lleva ni cuánto pesa una cosa contra la otra.
  * - **Lo que queda se puede servir:** los gramos van de a cinco, las medidas caseras de a cuartos y las unidades de a medias. Lo que da
- *   se cuenta con esas cantidades, y no con las justas.
+ *   se cuenta con esas cantidades, y no con las justas; y cuánto cambió se dice por lo que quedó, no por lo que se buscaba.
  * - **Lo que no tiene todas sus cuentas queda como está,** y no entra en el promedio.
  */
 import { cantidadDeLaMedida } from '@be/domain';
@@ -18,16 +18,19 @@ const [MENOS, MAS] = [0.5, 2.5];
 const enPasosDe = (n: number, paso: number): number => Math.max(paso, Math.round(n / paso) * paso);
 const sinRuido = (n: number): number => Math.round(n * 100) / 100;
 
+/** Achicar nunca agranda, ni al revés: un cuarto de unidad no se puede servir por la mitad, y queda como está. */
+const haciaAlla = (antes: number, despues: number, parte: number): number => (parte < 1 ? Math.min(antes, despues) : Math.max(antes, despues));
+
 /** El alimento, con esa parte de lo que lleva. Con `1` vuelve como vino. */
 export function enEsaParte(item: Item, parte: number): Item {
   const { quantity: q, householdMeasure: m } = item;
   if (!q || parte === 1) return item;
   if (m) {
-    const casera = { ...m, count: sinRuido(enPasosDe(m.count * parte, 0.25)) };
+    const casera = { ...m, count: sinRuido(haciaAlla(m.count, enPasosDe(m.count * parte, 0.25), parte)) };
     return { ...item, quantity: { ...q, value: cantidadDeLaMedida(casera) }, householdMeasure: casera };
   }
   const value = q.value * parte;
-  return { ...item, quantity: { ...q, value: sinRuido(q.unit === 'unit' ? enPasosDe(value, 0.5) : enPasosDe(value, value >= 20 ? 5 : 1)) } };
+  return { ...item, quantity: { ...q, value: sinRuido(haciaAlla(q.value, q.unit === 'unit' ? enPasosDe(value, 0.5) : enPasosDe(value, value >= 20 ? 5 : 1), parte)) } };
 }
 
 export interface UnPlatoParejo {
@@ -84,6 +87,14 @@ const CUARTO: Readonly<Record<number, string>> = { 0: '', 0.25: '¼', 0.5: '½',
 export const enCuartos = (n: number): string => `${Math.floor(n) || ''}${CUARTO[n - Math.floor(n)] ?? ''}`;
 /** «a la mitad», «a ¾ de ahora», «al doble», «a 1½ de ahora». */
 export const queParte = (parte: number): string => (parte === 0.5 ? 'a la mitad' : parte === 2 ? 'al doble' : `a ${enCuartos(parte)} de lo de ahora`);
+
+/** Cuánto cambió un plato, por las calorías que quedaron. `null`: quedó igual. */
+export function cuantoCambio(antes: string | null, ahora: string | null): string | null {
+  const [a, b] = [Number(antes), Number(ahora)];
+  if (antes === null || ahora === null || !(a > 0) || a === b) return null;
+  const parte = Math.round((b / a) * 4) / 4;
+  return parte === 1 ? 'cambia apenas' : queParte(parte);
+}
 
 /** Lo que da y lo que daba, en la misma regla. */
 export function enLaMismaRegla(ahora: readonly LoQueDa[], antes: readonly LoQueDa[], objetivo: Readonly<Record<Nutriente, number | null>> | null): readonly { readonly ahora: EnLaRegla; readonly antes: EnLaRegla }[] {

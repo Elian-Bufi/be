@@ -31,7 +31,7 @@ export function enLaSemana(sesion: SesionE, fase: BloqueE, planificacion: Planif
 export interface EjercicioQueLee {
   /** Lo que se le pide. Iguales, juntas («3 series»); si cambian, una por una. */
   readonly series: readonly { readonly rotulo: string | null; readonly pide: string }[];
-  /** «90 s»; `null` si no se indicó o si cambia entre series. */
+  /** «90 s», si es el mismo en todas; `null` si no se indicó. Si cambia, va en cada serie, como en la app. */
   readonly descanso: string | null;
   readonly aclaraciones: readonly string[];
   /** Pide repeticiones, y ninguna serie que cuente dice con cuánto. */
@@ -58,14 +58,14 @@ export function loQueLeePide(p: PrescripcionE, notacion: NotacionDelEsfuerzo): E
     const seLee = !r || (esPorTiempo(r) ? finito(r.seconds) : 'value' in r ? finito(r.value) : finito(r.min) && finito(r.max));
     return { ...o, repetitions: seLee ? r : null, rir: o.rir !== null && finito(o.rir) ? o.rir : null, suggestedLoad: o.suggestedLoad && finito(o.suggestedLoad.value) ? o.suggestedLoad : null };
   });
-  const todas = objetivos.map((o, n) => ({ rotulo: rotulos[n]!.largo, pide: sinCortar(textoDelPlanDeLaSerie(o, notacion)), calienta: esCalentamiento(p.sets[n]!), descanso: o.restSeconds }));
+  const descansos = objetivos.map((o) => (typeof o.restSeconds === 'number' && finito(o.restSeconds) && o.restSeconds > 0 ? descansoEnPalabras(o.restSeconds) : null));
+  const elMismo = new Set(descansos).size === 1;
+  const todas = objetivos.map((o, n) => ({ rotulo: rotulos[n]!.largo, pide: sinCortar([textoDelPlanDeLaSerie(o, notacion), elMismo || descansos[n] === null ? '' : `descanso ${descansos[n]}`].filter(Boolean).join(' · ')), calienta: esCalentamiento(p.sets[n]!) }));
   const cuentan = todas.filter((s) => !s.calienta);
   const iguales = cuentan.length > 1 && cuentan.every((s) => s.pide === cuentan[0]!.pide);
-  const descansos = new Set(cuentan.map((s) => s.descanso));
-  const [descanso] = descansos;
   return {
     series: [...todas.filter((s) => s.calienta), ...(iguales ? [{ rotulo: `${cuentan.length} series`, pide: cuentan[0]!.pide }] : cuentan)].map(({ rotulo, pide }) => ({ rotulo, pide })),
-    descanso: descansos.size === 1 && typeof descanso === 'number' && finito(descanso) && descanso > 0 ? descansoEnPalabras(descanso) : null,
+    descanso: elMismo ? descansos[0]! : null,
     aclaraciones,
     sinKilos: cuentan.length > 0 && objetivos.every((o, n) => esCalentamiento(p.sets[n]!) || (o.suggestedLoad === null && o.repetitions !== null && !esPorTiempo(o.repetitions))),
   };

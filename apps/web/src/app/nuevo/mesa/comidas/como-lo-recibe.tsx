@@ -106,6 +106,7 @@ function ElPlato({
 }) {
   const items = itemsDe(o);
   const kcal = enEnteros(leida.total.energyKcal.exacto);
+  const sinCantidad = items?.filter((it) => loQueLee(it).cuanto === null).length ?? 0;
   return (
     <div className="be-mesacom-recibe__plato">
       <div>
@@ -152,12 +153,13 @@ function ElPlato({
                   {nombres[it.catalogItemId] ?? 'Alimento'}
                   {detalle ? <small>{detalle}</small> : null}
                 </span>
-                <span>{cuanto}</span>
+                {cuanto !== null ? <span>{cuanto}</span> : null}
               </li>
             );
           })}
         </ul>
       )}
+      {sinCantidad > 0 ? <p className="be-nota">{sinCantidad === 1 ? 'Uno no tiene cantidad: le llega solo el nombre.' : `${sinCantidad} no tienen cantidad: le llega solo el nombre.`}</p> : null}
     </div>
   );
 }

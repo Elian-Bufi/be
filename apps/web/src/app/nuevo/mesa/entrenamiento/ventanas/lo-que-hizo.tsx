@@ -1,12 +1,12 @@
 'use client';
 
 /** Las últimas veces que hizo este ejercicio, debajo de lo que se le está por pedir. Es lo que anotó: no se compara ni se completa. */
-import { marcaDelPlan, textoDeLaSerie, type VezPasada } from '@be/domain';
+import type { VezPasada } from '@be/domain';
 import { textoDelPorQue } from '../../../datos/usar-estante';
 import { Falla } from '../../../piezas/falla';
 import type { PrescripcionE } from '../borrador';
 import { useMesa } from '../contexto';
-import { cuandoFue, enUnRenglon } from '../la-ultima-vez';
+import { cuandoFue, deAUna, enUnRenglon, loQueAclara } from '../la-ultima-vez';
 
 export function LoQueHizo({ p }: { p: PrescripcionE }) {
   const { borrador, loQueHizo, hoy } = useMesa();
@@ -17,7 +17,7 @@ export function LoQueHizo({ p }: { p: PrescripcionE }) {
     <section className="be-mesaent-hizo" aria-label="Lo que hizo las últimas veces">
       <h3>Lo que hizo las últimas veces</h3>
       {veces.length === 0 ? (
-        <p className="be-nota">En los últimos tres meses no lo registró.</p>
+        <p className="be-nota">En los últimos tres meses no lo registró en tus planes.</p>
       ) : (
         <ol>
           {veces.map((v) => (
@@ -37,11 +37,10 @@ export function LoQueHizo({ p }: { p: PrescripcionE }) {
 
 function UnaSola({ v }: { v: VezPasada }) {
   const { notacion } = useMesa().borrador.estado;
-  const marcas = v.como.tipo === 'series' ? new Set(v.como.series.flatMap((s) => marcaDelPlan(s, 'tildada sin escribir') ?? [])) : new Set<string>();
-  const detalles = [...marcas, ...(v.como.tipo === 'series' && v.como.enLugarDe ? [`en lugar de ${v.como.enLugarDe}`] : []), ...(v.cargadaOtroDia ? ['cargada otro día'] : []), ...(v.corregida ? ['corregida'] : [])];
+  const detalles = loQueAclara(v);
   return (
     <span>
-      {sonDistintas(v) ? (v.como.tipo === 'series' ? v.como.series.map((s) => textoDeLaSerie(s, notacion)).join(', ') : null) : enUnRenglon(v, notacion)}
+      {v.como.tipo === 'series' && sonDistintas(v) ? deAUna(v.como.series, notacion) : enUnRenglon(v, notacion)}
       {detalles.length > 0 ? <small>{detalles.join(' · ')}</small> : null}
     </span>
   );

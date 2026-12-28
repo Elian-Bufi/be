@@ -20,7 +20,7 @@ import { cabeOtroEjercicio, conElEjercicio, conLaSesion, conSuSesion, duplicarEj
 import { useMesa } from './contexto';
 import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
 import { sinKilos } from './kilos';
-import { conMasCarga, cuandoFue, cuantoSube, enUnRenglon, paraSubir } from './la-ultima-vez';
+import { conMasCarga, cuandoFue, cuantoSube, enUnRenglon, loQueAclara, paraSubir, suUltimaVez } from './la-ultima-vez';
 import { laQueRige } from './progresion';
 import { renglonDe, unidadDe } from './series';
 
@@ -203,8 +203,8 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
   const { token, sesionPerdida, borrador, lugar, sesion, ejercicios, loQueHizo, hoy, nombreDe, cambiar, abrir } = useMesa();
   const { estado, citados } = borrador;
   const nombre = nombreDe(p.exerciseVersionId);
-  const vez = loQueHizo.veces.get(citados[p.exerciseVersionId]?.exerciseId ?? '')?.[0];
-  const sube = paraSubir(estado, { lugar, ejercicio: n }, p, vez, nombre, hoy);
+  const suya = suUltimaVez(estado, lugar, p, citados, loQueHizo.veces);
+  const sube = suya && !suya.deOtra ? paraSubir(estado, { lugar, ejercicio: n }, p, suya.vez, nombre, hoy) : null;
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
   const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
@@ -224,9 +224,9 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
           {renglonDe(p, estado.notacion)}
           {cambiaAlgo(regla) && !cardioDe(p) ? ` · ${progresionCorta(regla, unidadDe(p))}` : ''}
         </small>
-        {vez && !cardioDe(p) ? (
+        {suya && !cardioDe(p) ? (
           <small data-hizo="">
-            <span>La última vez:</span> {enUnRenglon(vez, estado.notacion)}, {cuandoFue(vez, hoy)}
+            <span>La última vez:</span> {enUnRenglon(suya.vez, estado.notacion)}, {[cuandoFue(suya.vez, hoy), ...(suya.deOtra ? [`en «${suya.vez.sesion}»`] : []), ...loQueAclara(suya.vez)].join(', ')}
           </small>
         ) : null}
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}

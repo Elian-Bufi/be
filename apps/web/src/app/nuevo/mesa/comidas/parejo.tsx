@@ -14,7 +14,7 @@ import { Cancelar, Ventana } from '../../piezas/ventana';
 import { DibujoDelPlato } from '../../plantillas/comidas/instrumentos';
 import { enEnteros, MACROS, NUTRIENTES, TONO, UNIDAD_DEL_NUTRIENTE } from '../../plantillas/comidas/lectura';
 import type { ObjetivoPorDia } from './el-dia';
-import { elDiaParejo, enLaMismaRegla, lasPartes, queParte, seReparteElObjetivo, type HaciaDonde, type UnPlatoParejo } from './emparejar';
+import { cuantoCambio, elDiaParejo, enLaMismaRegla, lasPartes, seReparteElObjetivo, type HaciaDonde, type UnPlatoParejo } from './emparejar';
 import type { Dia, Opcion } from './estructura';
 import { deCuantoACuanto, elTotal, loQueDa, type DiaDeLaMesa, type OpcionDeLaMesa } from './lectura';
 
@@ -55,9 +55,10 @@ export function VentanaDeEmparejar({
     const [ahora, antes] = [NUTRIENTES.map((n) => loQueDa(leido, 0, {}, n)), NUTRIENTES.map((n) => loQueDa(dia, 0, {}, n))];
     return { partes: cuales, queda: leido, da: { ahora, antes }, reglas: enLaMismaRegla(ahora, antes, objetivo) };
   }, [d, dia, hacia, kcal, quietos, itemsDe, leer, objetivo]);
-  const cambia = partes.some((p) => p.parte !== 1);
+  const cambio = (j: number, k: number): string | null => cuantoCambio(dia.comidas[j]!.opciones[k]!.total.energyKcal.exacto, queda.comidas[j]!.opciones[k]!.total.energyKcal.exacto);
+  const cambia = partes.some((p) => cambio(p.j, p.k) !== null);
   const afuera = dia.comidas.reduce((s, c) => s + c.opciones.length, 0) - partes.length;
-  const deReceta = partes.some((p) => p.parte !== 1 && dia.comidas[p.j]!.opciones[p.k]!.receta !== null);
+  const deReceta = partes.some((p) => cambio(p.j, p.k) !== null && dia.comidas[p.j]!.opciones[p.k]!.receta !== null);
   const proteinas = da.ahora.find((x) => x.nutriente === 'proteinG')!;
   const lasQuePide = objetivo?.proteinG ?? null;
   const tildar = (clave: string, si: boolean) => {
@@ -93,9 +94,9 @@ export function VentanaDeEmparejar({
         <section aria-label="Los platos">
           {conObjetivo ? <Segmento etiqueta="Hacia dónde" valor={hacia} opciones={HACIA} alElegir={setHacia} /> : <p className="be-nota">{kcal === null ? 'Hacia el promedio de cada comida: todavía no tiene un objetivo de calorías.' : 'Hacia el promedio de cada comida: a alguna le falta un dato, y el objetivo no se puede repartir.'}</p>}
           <ul>
-            {partes.map(({ j, k, parte }) => {
+            {partes.map(({ j, k }) => {
               const [antes, ahora] = [dia.comidas[j]!.opciones[k]!, queda.comidas[j]!.opciones[k]!];
-              const clave = `${j}-${k}`;
+              const [clave, cuanto] = [`${j}-${k}`, cambio(j, k)];
               return (
                 <li key={clave}>
                   <DibujoDelPlato opcion={antes} foto={fotoDe(antes)} />
@@ -103,11 +104,11 @@ export function VentanaDeEmparejar({
                     marcada={!quietos.has(clave)}
                     alCambiar={(si) => tildar(clave, si)}
                     detalle={
-                      parte === 1 ? (
+                      cuanto === null ? (
                         `${dia.comidas[j]!.nombre}: queda igual, ${kcalDe(antes)}`
                       ) : (
                         <>
-                          {dia.comidas[j]!.nombre}: <b>{queParte(parte)}</b>, de {kcalDe(antes)} a <b>{kcalDe(ahora)}</b>
+                          {dia.comidas[j]!.nombre}: <b>{cuanto}</b>, de {kcalDe(antes)} a <b>{kcalDe(ahora)}</b>
                         </>
                       )
                     }
@@ -144,7 +145,7 @@ export function VentanaDeEmparejar({
           </ul>
           {proteinas.entero && lasQuePide !== null && elTotal(proteinas.mas) < lasQuePide ? (
             <p className="be-nota">
-              Las proteínas llegan como mucho a {enEnteros(String(elTotal(proteinas.mas)))} g, y el objetivo es {enEnteros(String(lasQuePide))}: con estos platos no alcanza con las porciones. Fijate si cambiar alguno.
+              Con estas porciones, las proteínas llegan como mucho a {enEnteros(String(elTotal(proteinas.mas)))} g, y el objetivo es {enEnteros(String(lasQuePide))}. Fijate si agrandar o cambiar algún plato.
             </p>
           ) : null}
           {deReceta ? <p className="be-nota">Las recetas quedan como están: cambia solo la porción de esta persona.</p> : null}

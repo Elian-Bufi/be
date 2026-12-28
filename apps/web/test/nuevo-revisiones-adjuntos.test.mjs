@@ -18,9 +18,8 @@ test('uno armado con series se dibuja como se guardó; una tarjeta de antes, sol
   const graph = { kind: 'CUSTOM', title: 'Peso', series: [{ metricId: 'antropometria.peso', exerciseKey: null, setIndex: null, unit: 'kg' }], mode: 'PANELS' };
   assert.deepEqual(A.comoGraficos({ chart: 'ANALYSIS', graph }), [graph]);
   assert.deepEqual(A.comoGraficos({ chart: 'NUTRITION_DAY_BY_DAY' })[0].series.map((s) => s.metricId), ['nutricion.energia', 'nutricion.proteinas', 'nutricion.carbohidratos', 'nutricion.grasas']);
-  assert.equal(A.comoGraficos({ chart: 'TRAINING_STRENGTH_BY_EXERCISE' }).length, 3, 'uno por ejercicio');
-  // Estos dicen otra cosa que las series por día: no se los reemplaza por uno parecido.
-  for (const chart of ['NUTRITION_MACRO_SHARE', 'NUTRITION_WEEK_BY_WEEK', 'NUTRITION_WEIGHT', 'NUTRITION_MEAL_TIMES', 'TRAINING_SETS_BY_ZONE', 'TRAINING_STRENGTH', 'TRAINING_AGENDA']) assert.deepEqual(A.comoGraficos({ chart }), [], chart);
+  // Estos dicen otra cosa que las series: no se los reemplaza por uno parecido. La de fuerza muestra cuatro ejercicios, y no todos en 1RM.
+  for (const chart of ['TRAINING_STRENGTH_BY_EXERCISE', 'NUTRITION_MACRO_SHARE', 'NUTRITION_WEEK_BY_WEEK', 'NUTRITION_WEIGHT', 'NUTRITION_MEAL_TIMES', 'TRAINING_SETS_BY_ZONE', 'TRAINING_STRENGTH', 'TRAINING_AGENDA']) assert.deepEqual(A.comoGraficos({ chart }), [], chart);
 });
 
 test('lo que se dibuja existe: cada gráfico es válido, está en el registro y cada serie en el catálogo', () => {

@@ -31,7 +31,7 @@ export function VentanaDeSubir({ alCerrar }: PropsDeUnaVentana) {
   return (
     <Ventana
       titulo="Para subir la carga"
-      bajada="La última vez hizo todas las series como las pide el plan, o con más. Vos decidís cuáles suben."
+      bajada="La última vez de esa sesión anotó todas las series como las pide el plan, o con más. Vos decidís cuáles suben."
       alCerrar={alCerrar}
       pie={
         <>

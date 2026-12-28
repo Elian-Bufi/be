@@ -4,6 +4,8 @@
  *
  * **Para subir** no es una nota: es una cuenta. Hizo todas las series que pide el plan, con el tope de las repeticiones, con el esfuerzo
  * pedido o más liviano y con la carga pedida o más. Si falta un dato, no se dice nada. Subirla es de quien arma el plan.
+ * - **Se compara con la última vez de esa sesión:** con un día liviano y otro pesado, lo que hizo en uno no dice nada del otro.
+ * - **Lo que tildó sin escribir no alcanza:** son los números del plan, no los suyos.
  */
 import {
   cambiaAlgo,
@@ -14,10 +16,12 @@ import {
   fechaEnPocasPalabras,
   implementoDelEjercicio,
   loQueSeHizo,
+  marcaDelPlan,
   numero,
   objetivosEfectivos,
   pasoDeLasCargas,
   redondeoDelEjercicio,
+  textoDeLaSerie,
   vecesPasadas,
   type EjecucionDeEntrenamiento,
   type NotacionDelEsfuerzo,
@@ -41,12 +45,23 @@ export const lasVecesDe = (ejecuciones: readonly EjecucionDeEntrenamiento[], ids
 const sinRepetir = (valores: readonly string[]): string => (new Set(valores).size === 1 ? valores[0]! : valores.join(' / '));
 const juntas = (valores: readonly (number | null)[]): string => sinRepetir(valores.map((v) => (v === null ? '—' : numero(v, 2))));
 
-/** «3 × 8 · 60 kg · RIR 2», como el renglón de lo que se pide. Lo que no se puede juntar así va como lo dice el dominio. */
+/** Las series de a una, en la notación del plan. Si falta alguna, cada una lleva su número: no se corre una al lugar de otra. */
+export function deAUna(series: readonly SerieDeLaVezPasada[], notacion: NotacionDelEsfuerzo): string {
+  const seguidas = series.every((s, n) => s.numero === n + 1);
+  return series.map((s) => `${seguidas ? '' : `serie ${numero(s.numero)}: `}${textoDeLaSerie(s, notacion)}`).join(', ');
+}
+/** Lo que hay que saber de esa vez para leerla: qué no escribió ella, con qué ejercicio fue, y si se cargó o se corrigió después. */
+export function loQueAclara(v: VezPasada): readonly string[] {
+  const series = v.como.tipo === 'series' ? v.como.series : [];
+  const sinEscribir = series.filter((s) => s.cargaRapida).length > 1 ? 'tildadas sin escribir' : 'tildada sin escribir';
+  return [...new Set(series.flatMap((s) => marcaDelPlan(s, sinEscribir) ?? [])), ...(v.como.tipo === 'series' && v.como.enLugarDe ? [`en lugar de ${v.como.enLugarDe}`] : []), ...(v.cargadaOtroDia ? ['cargada otro día'] : []), ...(v.corregida ? ['corregida'] : [])];
+}
+/** «3 × 8 · 60 kg · RIR 2», como el renglón de lo que se pide. Lo que no se puede juntar así va de a una serie. */
 export function enUnRenglon(v: VezPasada, notacion: NotacionDelEsfuerzo): string {
   if (v.como.tipo !== 'series') return loQueSeHizo(v, 'profesional');
   const { series } = v.como;
   const unidades = new Set(series.flatMap((s) => (s.carga ? [s.carga.unit] : [])));
-  if (unidades.size > 1 || series.some((s) => s.repeticiones === null)) return loQueSeHizo(v, 'profesional');
+  if (unidades.size > 1 || series.some((s) => s.repeticiones === null)) return deAUna(series, notacion);
   const cargas = series.map((s) => s.carga?.value ?? null);
   const esfuerzos = series.map((s) => s.rir);
   const partes = [`${series.length} × ${juntas(series.map((s) => s.repeticiones))}`];
@@ -55,6 +70,28 @@ export function enUnRenglon(v: VezPasada, notacion: NotacionDelEsfuerzo): string
   return partes.join(' · ');
 }
 export const cuandoFue = (v: Pick<VezPasada, 'fecha'>, hoy: string): string => fechaEnPocasPalabras(v.fecha, hoy);
+
+/** La última vez de un ejercicio de la sesión que se arma. `deOtra`: la que hay es de otro día del plan, y no se compara con este. */
+export interface SuUltimaVez {
+  readonly vez: VezPasada;
+  readonly deOtra: boolean;
+}
+/**
+ * Un ejercicio que está en un solo lugar de la semana tiene una sola última vez. Si está en varios, la suya es la de esa indicación o la
+ * de esa sesión, por su nombre; un nombre que se repite no alcanza para saber cuál.
+ */
+export function suUltimaVez(e: Estado, lugar: Lugar, p: PrescripcionE, citados: Citados, veces: LasVeces): SuUltimaVez | null {
+  const cual = (x: PrescripcionE): string | null => citados[x.exerciseVersionId]?.exerciseId ?? null;
+  const [id, sesiones] = [cual(p), sesionesEn(e.bloques, lugar)];
+  const suyas = id === null ? [] : (veces.get(id) ?? []);
+  if (suyas.length === 0) return null;
+  const donde = sesiones.flatMap((s) => s.prescriptions.filter((x) => cual(x) === id).map(() => s.label?.trim() ?? ''));
+  if (donde.length <= 1) return { vez: suyas[0]!, deOtra: false };
+  const nombre = sesiones[lugar.sesion]?.label?.trim() ?? '';
+  const porNombre = nombre !== '' && donde.filter((x) => x === nombre).length === 1;
+  const vez = suyas.find((v) => (p.prescriptionId !== undefined && v.prescriptionId === p.prescriptionId) || (porNombre && v.sesion.trim() === nombre));
+  return vez ? { vez, deOtra: false } : { vez: suyas[0]!, deOtra: true };
+}
 
 // ─── Para subir ───────────────────────────────────────────────────────────────────────────────
 
@@ -76,8 +113,10 @@ function elTope(r: PrescripcionE['sets'][number]['repetitions']): number | null 
  * registro no dice cómo.
  */
 const ES_OTRA_CUENTA = 1.5;
+/** Las repeticiones y, si se piden, el RIR los escribió ella. La carga puede venir del plan: es la que tenía que usar. */
+const loEscribio = (s: SerieDeLaVezPasada, conRir: boolean): boolean => !s.cargaRapida && !s.delPlan.includes('completedRepetitions') && !(conRir && s.delPlan.includes('rir'));
 const loHizo = (s: SerieDeLaVezPasada, pide: { readonly reps: number; readonly carga: number; readonly rir: number | null }, unidad: UnidadDeCarga): boolean =>
-  s.repeticiones !== null && s.repeticiones >= pide.reps && s.carga !== null && s.carga.unit === unidad && s.carga.value >= pide.carga && s.carga.value < pide.carga * ES_OTRA_CUENTA && (pide.rir === null || (s.rir !== null && s.rir >= pide.rir));
+  loEscribio(s, pide.rir !== null) && s.repeticiones !== null && s.repeticiones >= pide.reps && s.carga !== null && s.carga.unit === unidad && s.carga.value >= pide.carga && s.carga.value < pide.carga * ES_OTRA_CUENTA && (pide.rir === null || (s.rir !== null && s.rir >= pide.rir));
 
 /**
  * `null` si no hay qué decir. Tampoco se dice nada si el ejercicio ya tiene cómo avanzar (una progresión, o un porcentaje del 1RM), ni si
@@ -112,7 +151,8 @@ export function losQueEstanParaSubir(e: Estado, lugar: Lugar, citados: Citados, 
   return sesionesEn(e.bloques, lugar).flatMap((s, sesion) =>
     s.prescriptions.flatMap((p, ejercicio) => {
       const nombre = nombreDe(p.exerciseVersionId);
-      const uno = paraSubir(e, { lugar: { ...lugar, sesion }, ejercicio }, p, veces.get(citados[p.exerciseVersionId]?.exerciseId ?? '')?.[0], nombre, hoy);
+      const suya = suUltimaVez(e, { ...lugar, sesion }, p, citados, veces);
+      const uno = suya && !suya.deOtra ? paraSubir(e, { lugar: { ...lugar, sesion }, ejercicio }, p, suya.vez, nombre, hoy) : null;
       return uno ? [{ ...uno, ejercicio, sesion, nombre, clave: p.prescriptionId ?? `${sesion}|${ejercicio}` }] : [];
     }),
   );
