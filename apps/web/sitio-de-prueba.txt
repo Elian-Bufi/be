@@ -1,6 +1,9 @@
 El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar una versión para mirar, dos veces por día como mucho. La última va arriba.
 
+2026-12-28 12:28 · Administración entera, la primera sesión de Entrenamiento, los bloques de ejercicios, los kilos y el RIR en las
+plantillas, el 1RM que calcula los kilos, el tiempo de lo que va por lado, y Aprender.
+
 2026-12-28 03:15 · Crear, editar, copiar y proponer una receta, y ponerle o sacarle la foto, ya en la web nueva.
 
 2026-12-28 02:06 · La ficha entera de cada persona (General, Nutrición, Entrenamiento, Antropometría y Revisiones), las dos mesas

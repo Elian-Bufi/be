@@ -52,6 +52,8 @@ export function Registros({ lo, filtros, alFiltrar, alAbrirElDia }: { lo: LoHech
   const sinNotas = !leyendoNotas && notas === null && lo.sesiones.length > 0;
 
   const noSeLeyoLoDeAfuera = fuera.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(fuera.lectura.motivo, 'lo que hizo fuera del plan')} reintentar={() => fuera.releer()} /> : null;
+  // Sin sesiones puede haber algo de fuera del plan: no se dice «nada» antes de leerlo.
+  if (lo.sesiones.length === 0 && puestos.length === 0 && fuera.lectura.tipo === 'cargando') return <span className="be-espera be-entreno-sesiones__espera" role="status" aria-label="Leyendo lo que registró" />;
   if (lo.sesiones.length === 0 && puestos.length === 0 && actividades.length === 0) {
     return (
       <>
@@ -99,6 +101,7 @@ export function Registros({ lo, filtros, alFiltrar, alAbrirElDia }: { lo: LoHech
       ) : filtros.que === 'nota' && sinNotas ? null : (
         <p className="be-vacio">Ninguna sesión tiene todo eso a la vez.</p>
       )}
+      {!leyendo && renglones.length > 0 && actividades.length > 0 && entranLasActividades(filtros) ? <p className="be-nota">Lo que hizo fuera del plan se ve desde el {diaDelAnioEnCurso(lo.desde, hoy)}.</p> : null}
       {eligiendo ? (
         <ElegirFiltros
           lo={lo}

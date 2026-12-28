@@ -71,6 +71,7 @@ export function ElDiaAbierto({ lo, dia, alIr, alAbrirElEjercicio, alCerrar }: { 
         }
       >
         <div className="be-entreno-dia">
+          {suyas.length === 0 && fuera.lectura.tipo === 'cargando' ? <span className="be-espera be-entreno-sesiones__espera" role="status" aria-label="Leyendo ese día" /> : null}
           {suyas.length === 0 && deEseDia.length === 0 && fuera.lectura.tipo === 'lista' ? <p className="be-vacio">Este día no registró ninguna sesión. No quiere decir que no haya entrenado.</p> : null}
           {sinLoIndicado ? <Falla texto="No se pudo leer todo lo que estaba indicado: faltan la carga y el esfuerzo, y no se compara." reintentar={() => indicado.releer()} /> : null}
           {fuera.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(fuera.lectura.motivo, 'lo que hizo fuera del plan')} reintentar={() => fuera.releer()} /> : null}
