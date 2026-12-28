@@ -141,6 +141,8 @@ export function useOtrasActividades({ token, id, sesionPerdida }: DeQuien, desde
   const leer = useCallback(async () => {
     const { partes, falla } = await leerEnTramos(periodoDe(desde, hasta), DIAS_MAXIMOS_DE_OTRAS_ACTIVIDADES, (d, h) => api.otrasActividadesDeLaPersona(token, id, { periodStart: d, periodEnd: h }));
     if (falla && sesionPerdida(falla)) return null;
+    // Un servidor anterior a esta función (DL-265) no tiene la ruta: no hay nada que mostrar ni que reintentar.
+    if (falla && !falla.ok && falla.tipo === 'API' && falla.status === 404) return { tipo: 'lista', valor: [] } as const;
     return falla ? ({ tipo: 'falla', motivo: porQueNo(falla) } as const) : ({ tipo: 'lista', valor: partes.flatMap((p) => p.data.activities) } as const);
   }, [token, id, sesionPerdida, desde, hasta]);
   return useDelEstante<readonly Actividad[], PorQueNo>(actividades, `${id}|${desde}|${hasta}`, leer, 'de-nuevo');
