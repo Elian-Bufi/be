@@ -45,9 +45,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        # allowlist del ambiente test (07 §27): el website, la app en el navegador (be-app, 21/12) y el sitio de prueba de la
-        # web nueva (be-web-nueva, 25/12); no es secreto.
-        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com,https://be-web-nueva.onrender.com
+        # allowlist del ambiente test (07 §27): el website, la app en el navegador (be-app, 21/12) y los sitios de prueba
+        # de la web nueva (be-web-nueva, 25/12) y de la app nueva (be-app-nueva, 28/12); no es secreto.
+        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com,https://be-web-nueva.onrender.com,https://be-app-nueva.onrender.com
       # WP-03 (DEUDA_LEGAJO DL-036): cuentas profesionales demo que el servicio interno verifica y habilita al arrancar.
       # Solo con APP_ENV test. Van por identidad ya registrada, no por correo: nadie puede anticiparse registrando el
       # correo publicado, y la siembra solo prepara cuentas sintéticas (@example.invalid). No es un secreto.
@@ -293,8 +293,8 @@ services:
   # main, contra la API y la base de este mismo ambiente test (las cuentas de la muestra). No reemplaza a be-app.
   # - Se arma solo cuando en `nuevo/app` cambia apps/mobile/sitio-de-prueba.txt, como be-web-nueva: los sitios estáticos no
   #   cuestan, pero cada armado gasta minutos incluidos. `commit` y no `checksPass`: esa rama no tiene CI.
-  # - Le habla a la API por su propio sitio, con el reenvío de /api/*, como be-app. Su dirección todavía no está en
-  #   CORS_ALLOWED_ORIGINS de be-api: eso cambia la configuración de la API y lleva su propio OK.
+  # - Le habla a la API por su propio sitio, con el reenvío de /api/*, como be-app. Su dirección está en
+  #   CORS_ALLOWED_ORIGINS de be-api (OK de Elián del 2026-12-28): la API exige el Origin en la reanudación.
   # - Sin el cuerpo en movimiento (no lleva BE_CUERPO_3D): sus archivos no están en este repositorio. Se ve la foto.
   # - Fuera de los buscadores: es un sitio de prueba.
   - type: web
