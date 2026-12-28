@@ -1493,3 +1493,109 @@
     grid-column: 1 / -1;
   }
 }
+
+/* ─── Emparejar las opciones ─── */
+.be-mesacom-parejo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem 2rem;
+}
+
+.be-mesacom-parejo > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-mesacom-parejo ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesacom-parejo > section:first-child li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-mesacom-parejo b {
+  color: var(--texto);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.be-mesacom-parejo h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.be-mesacom-parejo__queda > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3125rem 0.75rem;
+  padding-block: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-mesacom-parejo__queda small {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* Lo de ahora, lleno; lo de antes, en hueco alrededor. */
+.be-mesacom-parejo__raya {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 0.75rem;
+}
+
+.be-mesacom-parejo__raya::before {
+  position: absolute;
+  inset: 0.1875rem 0;
+  border-radius: 999px;
+  background: var(--be-hueco);
+  content: '';
+}
+
+.be-mesacom-parejo__raya > i {
+  position: absolute;
+  inset-block: 0.1875rem;
+  left: calc(var(--desde) * 100%);
+  width: max(0.375rem, calc((var(--hasta) - var(--desde)) * 100%));
+  border-radius: 999px;
+  background: var(--tono);
+}
+
+.be-mesacom-parejo__raya > s {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--desde-antes) * 100%);
+  width: max(0.75rem, calc((var(--hasta-antes) - var(--desde-antes)) * 100%));
+  border: 1px solid var(--tono);
+  border-radius: 999px;
+}
+
+.be-mesacom-parejo__raya > u {
+  position: absolute;
+  inset-block: -0.125rem;
+  left: calc(var(--objetivo) * 100%);
+  width: 2px;
+  background: var(--texto);
+}
+
+@media (max-width: 47.5em) {
+  .be-mesacom-parejo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

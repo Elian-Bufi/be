@@ -224,7 +224,7 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
           {renglonDe(p, estado.notacion)}
           {cambiaAlgo(regla) && !cardioDe(p) ? ` · ${progresionCorta(regla, unidadDe(p))}` : ''}
         </small>
-        {vez ? (
+        {vez && !cardioDe(p) ? (
           <small data-hizo="">
             <span>La última vez:</span> {enUnRenglon(vez, estado.notacion)}, {cuandoFue(vez, hoy)}
           </small>

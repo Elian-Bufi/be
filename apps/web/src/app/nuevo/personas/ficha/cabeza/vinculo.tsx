@@ -15,7 +15,7 @@ import { useCambiarElVinculo, type CambioDelVinculo } from '../../../datos/vincu
 import { Falla } from '../../../piezas/falla';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { AREA, type Area } from '../../lectura';
-import { loQuePasa, quedoAsi, quePuedeHacer, type QueConElVinculo } from './permisos';
+import { loQuePasa, quePuedeHacer, type QueConElVinculo } from './permisos';
 
 type Motivo = CambioDelVinculo extends infer C ? (C extends { motivo: infer M } ? M : never) : never;
 const enOpciones = (l: readonly string[]) => l.map((valor) => ({ valor: valor as Motivo, texto: ETIQUETA_DE_MOTIVO[valor as Motivo] }));
@@ -32,8 +32,7 @@ export function VentanaDelVinculo({
   quien,
   token,
   sesionPerdida,
-  releer,
-  alQuedar,
+  alResponder,
   alCerrar,
 }: {
   vinculo: Vinculo;
@@ -42,8 +41,8 @@ export function VentanaDelVinculo({
   quien: string;
   token: string;
   sesionPerdida: SesionPerdida;
-  releer: () => void;
-  alQuedar: (texto: string) => void;
+  /** Quedó, no quedó, o se cortó y no se sabe: el marco de la ficha vuelve a leer y dice cómo está. */
+  alResponder: (que: QueConElVinculo, como: 'quedo' | 'no' | 'en-duda') => void;
   alCerrar: () => void;
 }) {
   const id = useId();
@@ -68,9 +67,9 @@ export function VentanaDelVinculo({
       que === 'reanudar' ? { que } : que === 'pausar' ? { que, motivo: motivo as MotivoDePausa } : { que, motivo: motivo as Exclude<MotivoDeFinalizacion, 'CIERRE_DE_CUENTA'> },
     );
     if (!r) return;
-    releer();
-    if ('quedo' in r) return alQuedar(quedoAsi(que, nombre, quien));
+    if ('quedo' in r) return alResponder(que, 'quedo');
     anotar(r);
+    alResponder(que, r.enDuda ? 'en-duda' : 'no');
   };
 
   return (

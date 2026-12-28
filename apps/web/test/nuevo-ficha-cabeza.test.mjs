@@ -26,9 +26,9 @@ register(
 );
 const FICHA = '../src/app/nuevo/personas/ficha';
 const { botonDelMomento, yaEstaAhi } = await import(`${FICHA}/cabeza/momento.ts`);
-const { adondeVer, dandoPorVisto, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
+const { adondeVer, dandoPorVisto, diceLoNuevo, diceLoQueNoSeVe, enUnaLista, lasQueSiguen, loNuevo, marcasDe } = await import(`${FICHA}/cabeza/lo-nuevo.ts`);
 const { mensajesParaEscribirle, nombreDePila } = await import(`${FICHA}/cabeza/mensajes.ts`);
-const { comoEsta, diceQuePuede, loQuePasa, porQueNoSeVe, quedoAsi, quePuedeHacer } = await import(`${FICHA}/cabeza/permisos.ts`);
+const { comoEsta, diceQuePuede, loQuePasa, porQueNoSeVe, quedoAsi, quePuedeHacer, yaQuedo } = await import(`${FICHA}/cabeza/permisos.ts`);
 const { esVistaDelContexto } = await import(`${FICHA}/cabeza/que-abrir.ts`);
 const { RECORRIDO_DE_LA_FICHA_NUEVA } = await import(`${FICHA}/cabeza/recorrido.ts`);
 
@@ -106,6 +106,11 @@ describe('Pausar, reanudar o terminar', () => {
     assert.match(t, /No se deshace/);
     assert.match(t, /no se borra/);
     assert.doesNotMatch(loQuePasa('pausar', 'Nutrición', 'Ana').join(' '), /No se deshace/);
+    assert.match(t, /fotos de chequeo/);
+    // Después de un corte, si había quedado lo dice el vínculo. Una pausa de la persona no es la que se pidió.
+    const v = (relationshipState, pausedBy = null) => ({ relationshipState, pausedBy });
+    assert.deepEqual([yaQuedo('pausar', v('PAUSADO', 'PROFESSIONAL')), yaQuedo('pausar', v('PAUSADO', 'ADVISEE')), yaQuedo('pausar', v('ACEPTADO'))], [true, false, false]);
+    assert.deepEqual([yaQuedo('reanudar', v('ACEPTADO')), yaQuedo('reanudar', v('PAUSADO', 'PROFESSIONAL')), yaQuedo('terminar', v('FINALIZADO')), yaQuedo('terminar', v('PAUSADO', 'PROFESSIONAL'))], [true, false, true, false]);
     assert.equal(quedoAsi('terminar', 'Nutrición', 'Ana'), 'Terminó el acompañamiento en Nutrición con Ana.');
   });
 });
@@ -136,6 +141,9 @@ describe('Hay datos nuevos', () => {
     assert.deepEqual(loNuevo(dandoPorVisto(sin, antes, suya), antes), { conDatos: [], dejaronDeVerse: [] });
     // Si no lo hizo quien mira, se dice como siempre.
     assert.deepEqual(loNuevo(dandoPorVisto(antes, sin, new Set(['entrenamiento'])), sin).dejaronDeVerse, ['nutricion']);
+    // Con un corte no se sabe si quedó: vale para la lectura siguiente y nada más. Lo que quedó seguro espera a verse.
+    const siguen = (enDuda, luego) => [...lasQueSiguen(antes, luego, new Map([['nutricion', enDuda]])).keys()];
+    assert.deepEqual([siguen(true, antes), siguen(true, sin), siguen(false, antes), siguen(false, sin)], [[], [], ['nutricion'], []]);
   });
   it('una comida que llega mientras tanto se avisa igual: solo se da por visto que el área aparece o se va', () => {
     const ahora = marcasDe(leido(dominios({ nutrition: nutricion({ registeredIntakes: 11, lastIntakeAt: '2026-12-14T12:00:00.000Z' }) })), YO);

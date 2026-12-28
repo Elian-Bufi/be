@@ -37,8 +37,8 @@ import { VentanaDeDescartar } from './descartar';
 import { hrefDeLoQueSeMira, hrefDeSuPlan } from './direccion';
 import { ElDia, type ObjetivoPorDia } from './el-dia';
 import { ComoEstaGuardado, QueNoDejaGuardar } from './estado';
-import { cuantasEntran, LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type Comida, type LugarDeLaOpcion, type Opcion } from './estructura';
-import { alimentosDelBorrador, composicionesDe, leerElDia, type OpcionDeLaMesa } from './lectura';
+import { cuantasEntran, LARGOS, laComida, laOpcion, nombreDeLaComida, nombreDeLaOpcion, nombreDelDia, nombresParaSumar, noEntraOtroDia, noSeQuitaElDia, yaEsElPrimero, yaEsElUltimo, type LugarDeLaComida, type Comida, type Dia, type LugarDeLaOpcion, type Opcion } from './estructura';
+import { alimentosDelBorrador, composicionesDe, leerElDia, type DiaDeLaMesa, type OpcionDeLaMesa } from './lectura';
 import { VentanaDeLlevar } from './llevar';
 import { queCuidar } from './cuidado';
 import { ComoVino } from '../como-viene';
@@ -47,8 +47,10 @@ import { dijoDeLaComida } from './lo-que-dijo';
 import { MarcoDeLaMesa } from './marco';
 import { MenuDeLaMesa } from './menu';
 import { VentanaDelNombre, type QueNombre } from './nombre';
+import { elDiaParejo } from './emparejar';
+import { VentanaDeEmparejar } from './parejo';
 import { VentanaDeUnaParecida } from './parecida';
-import { dondeQuedo, esElMismoPlato } from './plato';
+import { dondeQuedo, esElMismoDia, esElMismoPlato } from './plato';
 import { VentanaDeSumarOpcion, type DondeSeElige } from './sumar';
 import { useAcciones } from './usar-acciones';
 import { useBorrador } from './usar-borrador';
@@ -57,6 +59,7 @@ type VentanaAbierta = { readonly tipo: 'nombre'; readonly que: QueNombre } | { r
   | { readonly tipo: 'parecida'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion; readonly leida: OpcionDeLaMesa }
   | { readonly tipo: 'habitual'; readonly comida: Comida; readonly nombre: string; readonly conRecetas: boolean }
   | { readonly tipo: 'receta'; readonly lugar: LugarDeLaOpcion; readonly opcion: Opcion }
+  | { readonly tipo: 'parejo'; readonly i: number; readonly d: Dia; readonly dia: DiaDeLaMesa }
   | { readonly tipo: 'plantilla' };
 
 export interface LoDeLaPersona {
@@ -123,10 +126,9 @@ export function MesaAbierta({
   // ─── Lo leído ────────────────────────────────────────────────────────────────────────────
   const ids = useMemo(() => alimentosDelBorrador(b.estructura, b.version), [b.estructura, b.version]);
   const alimentos = useLosAlimentos(token, ids, sesionPerdida);
-  const dia = useMemo(() => {
-    const d = b.estructura[i];
-    return d ? leerElDia(d, i, b.citado, composicionesDe(ids, alimentos.delCatalogo), alimentos.delCatalogo, b.version) : null;
-  }, [b.estructura, i, b.citado, ids, alimentos.delCatalogo, b.version]);
+  const leer = useCallback((d: Dia, n: number) => leerElDia(d, n, b.citado, composicionesDe(ids, alimentos.delCatalogo), alimentos.delCatalogo, b.version), [b.citado, ids, alimentos.delCatalogo, b.version]);
+  const dia = useMemo(() => (b.estructura[i] ? leer(b.estructura[i], i) : null), [b.estructura, i, leer]);
+  const leerElDeLaVentana = useCallback((d: Dia) => leer(d, 0), [leer]);
   // Todos los días, solo cuando se elige un plato de otra comida.
   const seElige = ventana?.tipo === 'sumar' ? ventana.en : ventana?.tipo === 'parecida' ? ventana.lugar : null;
   const otras = useMemo(() => {
@@ -367,7 +369,7 @@ export function MesaAbierta({
       {alimentos.estado === 'falla' && alimentos.motivo ? <Falla texto={textoDelPorQue(alimentos.motivo, 'qué trae cada alimento')} reintentar={alimentos.releer} /> : null}
       {dia ? (
         <>
-          <ElDia dia={dia} i={i} elegidas={b.elegidas} objetivo={objetivo?.porDia ?? null} mira={mira} alMirar={(m) => irA({ mira: m })} />
+          <ElDia dia={dia} i={i} elegidas={b.elegidas} objetivo={objetivo?.porDia ?? null} mira={mira} alMirar={(m) => irA({ mira: m })} alEmparejar={() => setVentana({ tipo: 'parejo', i, d: b.ver()[i]!, dia })} />
           <LasComidas
             key={i}
             dia={dia}
@@ -440,6 +442,23 @@ export function MesaAbierta({
           nombre={ventana.leida.nombre}
           trae={loQueTrae(ventana.leida)}
           alElegir={(c) => ponerEnSuLugar(ventana.lugar, ventana.opcion, c)}
+          alCerrar={() => setVentana(null)}
+        />
+      ) : null}
+      {ventana?.tipo === 'parejo' ? (
+        <VentanaDeEmparejar
+          d={ventana.d}
+          dia={ventana.dia}
+          objetivo={objetivo?.porDia ?? null}
+          leer={leerElDeLaVentana}
+          itemsDe={b.susAlimentos}
+          fotoDe={fotoDe}
+          alAplicar={(partes) => {
+            const ahora = b.ver()[ventana.i];
+            // Lo trajo otra pestaña con esta ventana abierta: aplicar encima borraría ese cambio sin decirlo.
+            if (!ahora || !esElMismoDia(ahora, ventana.d)) return avisar({ texto: 'El día cambió en otra pestaña y quedó como está ahora. Si igual lo querés emparejar, abrilo de nuevo.' });
+            acciones.emparejarElDia(ventana.i, elDiaParejo(ahora, partes, b.susAlimentos));
+          }}
           alCerrar={() => setVentana(null)}
         />
       ) : null}

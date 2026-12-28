@@ -1,0 +1,98 @@
+/**
+ * Emparejar las opciones de cada comida (`app/nuevo/mesa/comidas/emparejar.ts`): a qué parte va cada plato, con qué cantidades queda y qué
+ * no se toca.
+ */
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import test from 'node:test';
+
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
+const P = await import('../src/app/nuevo/mesa/comidas/emparejar.ts');
+const L = await import('../src/app/nuevo/mesa/comidas/lectura.ts');
+const { esElMismoDia } = await import('../src/app/nuevo/mesa/comidas/plato.ts');
+
+const A = '00000001-0000-4000-8000-000000000000';
+const SIN_DATO = '00000002-0000-4000-8000-000000000000';
+// 100 g dan 100 kcal: los gramos y las calorías son el mismo número.
+const alimento = { composition: { referenceAmount: '100g', energyKcal: 100, proteinG: 10, carbohydrateG: 10, fatG: 2, fiberG: null }, foodGroup: null };
+const delCatalogo = (id) => (id === A ? alimento : null);
+const plato = (label, value, id = A) => ({ label, items: [{ catalogItemId: id, quantity: value === null ? null : { value, unit: 'g' }, preparationState: null, note: null }] });
+const dia = (...comidas) => ({ label: 'Todos los días', meals: comidas.map((options, j) => ({ label: `Comida ${j + 1}`, prescriptionMode: 'DISH_OPTIONS', options })) });
+const leer = (d) => L.leerElDia(d, 0, { nombres: { [A]: 'Algo', [SIN_DATO]: 'Otro' }, recetas: {} }, L.composicionesDe([A, SIN_DATO], delCatalogo), delCatalogo, null);
+const susItems = (o) => o.items;
+const partes = (d, hacia, objetivo = null, quietos = new Set()) => P.lasPartes(leer(d), hacia, objetivo, quietos).map((p) => p.parte);
+const gramos = (d) => d.meals.map((m) => m.options.map((o) => o.items[0].quantity?.value ?? null));
+
+test('al promedio de su comida, de a cuartos y sin pasar de la mitad ni de dos veces y media', () => {
+  const d = dia([plato('a', 400), plato('b', 600)], [plato('c', 100), plato('d', 2000)]);
+  assert.deepEqual(partes(d, 'promedio'), [1.25, 0.75, 2.5, 0.5]);
+  assert.deepEqual(gramos(P.elDiaParejo(d, P.lasPartes(leer(d), 'promedio', null, new Set()), susItems)), [[500, 450], [250, 1000]]);
+});
+
+test('al objetivo, cada comida pone lo que hoy pesa en el día', () => {
+  const d = dia([plato('a', 400), plato('b', 400)], [plato('c', 600)]);
+  assert.deepEqual(partes(d, 'objetivo', 1500), [1.5, 1.5, 1.5]);
+  // Con una comida sin contar, el objetivo no se reparte: las otras cargarían con todo.
+  const aMedias = dia([plato('a', 400), plato('b', 600)], [plato('c', null)]);
+  assert.equal(P.seReparteElObjetivo(leer(aMedias), 1500), false);
+  assert.deepEqual(partes(aMedias, 'objetivo', 1500), [1.25, 0.75]);
+  assert.equal(P.seReparteElObjetivo(leer(d), null), false);
+});
+
+test('el que se destilda y el que no se puede contar vuelven como estaban', () => {
+  const d = dia([plato('a', 400), plato('b', 600), plato('c', 300, SIN_DATO)]);
+  const queda = P.elDiaParejo(d, P.lasPartes(leer(d), 'promedio', null, new Set(['0-1'])), susItems);
+  assert.deepEqual(gramos(queda), [[500, 600, 300]]);
+  assert.equal(queda.meals[0].options[1], d.meals[0].options[1]);
+  assert.equal(queda.meals[0].options[2], d.meals[0].options[2]);
+});
+
+test('hay algo para emparejar solo con dos platos contados en la misma comida', () => {
+  assert.equal(P.seEmpareja(leer(dia([plato('a', 400)], [plato('b', 300)]))), false);
+  assert.equal(P.seEmpareja(leer(dia([plato('a', 400), plato('b', null)]))), false);
+  assert.equal(P.seEmpareja(leer(dia([plato('a', 400), plato('b', 300)]))), true);
+});
+
+test('las cantidades que quedan se pueden servir, y lo demás del alimento no cambia', () => {
+  const item = (quantity, mas = {}) => ({ catalogItemId: A, quantity, preparationState: 'COOKED', note: 'sin sal', ...mas });
+  assert.deepEqual(P.enEsaParte(item({ value: 130, unit: 'g' }), 0.75), item({ value: 100, unit: 'g' }));
+  assert.deepEqual(P.enEsaParte(item({ value: 10, unit: 'g' }), 0.75).quantity, { value: 8, unit: 'g' });
+  assert.deepEqual(P.enEsaParte(item({ value: 1, unit: 'unit' }), 0.75).quantity, { value: 1, unit: 'unit' });
+  assert.deepEqual(P.enEsaParte(item({ value: 3, unit: 'unit' }), 0.5).quantity, { value: 1.5, unit: 'unit' });
+  const tazas = P.enEsaParte(item({ value: 480, unit: 'g' }, { householdMeasure: { kind: 'CUP', count: 2, amountPerUnit: 240 } }), 0.75);
+  assert.deepEqual([tazas.quantity.value, tazas.householdMeasure.count], [360, 1.5]);
+  const sin = item(null);
+  assert.equal(P.enEsaParte(sin, 2), sin);
+});
+
+test('se dice en cuartos', () => {
+  assert.deepEqual([0.5, 0.75, 1.25, 1.5, 2, 2.25].map(P.queParte), ['a la mitad', 'a ¾ de lo de ahora', 'a 1¼ de lo de ahora', 'a 1½ de lo de ahora', 'al doble', 'a 2¼ de lo de ahora']);
+});
+
+test('lo de antes y lo de ahora van en la misma escala, con objetivo o sin él', () => {
+  const [antes, ahora] = [dia([plato('a', 400), plato('b', 600)]), dia([plato('a', 500), plato('b', 450)])].map((d) => ['energyKcal'].map((n) => L.loQueDa(leer(d), 0, {}, n)));
+  for (const objetivo of [null, { energyKcal: 500, proteinG: null, carbohydrateG: null, fatG: null }]) {
+    const [r] = P.enLaMismaRegla(ahora, antes, objetivo);
+    assert.ok(Math.abs(r.ahora.hasta / r.antes.hasta - 500 / 600) < 1e-9);
+    assert.ok(r.antes.hasta <= 1 && r.ahora.desde > r.antes.desde);
+  }
+});
+
+test('el día cambió si cambió un plato, el orden o el nombre de una comida; que le pongan identificadores, no', () => {
+  const d = dia([plato('a', 400), plato('b', 600)]);
+  const guardado = { ...d, dayTypeId: 'x', meals: d.meals.map((m) => ({ ...m, mealId: 'y', options: m.options.map((o) => ({ ...o, optionId: 'z' })) })) };
+  assert.equal(esElMismoDia(guardado, d), true);
+  assert.equal(esElMismoDia(dia([plato('b', 600), plato('a', 400)]), d), false);
+  assert.equal(esElMismoDia(dia([plato('a', 400), plato('b', 605)]), d), false);
+  assert.equal(esElMismoDia(undefined, d), false);
+});

@@ -28,9 +28,13 @@ export function loQuePasa(que: QueConElVinculo, area: string, quien: string): re
     case 'reanudar':
       return [`Volvés a ver y a escribir en ${area}, si ${quien} mantiene su permiso. Le llega un aviso.`];
     case 'terminar':
-      return [`Dejás de ver y de escribir en ${area}. Lo guardado no se borra: queda para ${quien}.`, 'No se deshace: para volver hace falta una invitación nueva.', `A ${quien} le llega un aviso, y el motivo queda en su historial.`];
+      return [`Dejás de ver y de escribir en ${area}. Lo guardado no se borra: queda para ${quien}.`, 'Si es la última área que comparten, también se retira el permiso de sus fotos de chequeo.', 'No se deshace: para volver hace falta una invitación nueva.', `A ${quien} le llega un aviso, y el motivo queda en su historial.`];
   }
 }
+
+/** Si el vínculo ya está como se pidió: después de un corte, es lo que dice si había quedado. */
+export const yaQuedo = (que: QueConElVinculo, { relationshipState, pausedBy }: Pick<Vinculo, 'relationshipState' | 'pausedBy'>): boolean =>
+  que === 'pausar' ? relationshipState === 'PAUSADO' && pausedBy === 'PROFESSIONAL' : relationshipState === (que === 'reanudar' ? 'ACEPTADO' : 'FINALIZADO');
 
 /** Lo que se dice abajo de la pantalla cuando quedó. */
 export const quedoAsi = (que: QueConElVinculo, area: string, quien: string): string =>

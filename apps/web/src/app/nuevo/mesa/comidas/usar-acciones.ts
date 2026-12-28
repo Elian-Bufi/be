@@ -156,6 +156,12 @@ export function useAcciones({ borrador, dia, irAlDia, avisar, cerrarAviso }: { b
         hacer(`cambiaste ${opcion(l)}`, (e) => E.conLaOpcion(e, l, (o) => ({ ...o, ...cambio })));
         quedo(`«${cambio.label}»`, l);
       },
+      /** Las porciones de todo un día, de una vez. */
+      emparejarElDia: (i: number, nuevo: E.Dia): void => {
+        cerrarAviso();
+        hacer(`emparejaste las opciones de ${delDia(i)}`, (e) => e.map((d, n) => (n === i ? nuevo : d)));
+        conDeshacer('Emparejaste las opciones.');
+      },
       nombrarLaOpcion: (l: LugarDeLaOpcion, nombre: string): void => {
         hacer(`le cambiaste el nombre a ${opcion(l)}`, (e) => E.nombrarLaOpcion(e, l, nombre));
       },

@@ -34,7 +34,7 @@ import { AREA, AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { hayCopia, QUEDO_EN_LA_PESTANA } from './antropometria/copia-de-la-mesa';
 import { Cabeza } from './cabeza/cabeza';
 import { nombreDePila } from './cabeza/mensajes';
-import { diceQuePuede, porQueNoSeVe, quePuedeHacer } from './cabeza/permisos';
+import { diceQuePuede, porQueNoSeVe, quedoAsi, quePuedeHacer, yaQuedo, type QueConElVinculo } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
 import { useLoNuevo } from './cabeza/usar-lo-nuevo';
 import { Ventanas, type VentanaDeLaFicha } from './cabeza/ventanas';
@@ -42,7 +42,7 @@ import { VentanaDelVinculo } from './cabeza/vinculo';
 import { PanelDelContexto } from './contexto/panel';
 import { useContexto } from './contexto/usar-contexto';
 import { hrefDeFicha, pestanaDe, RUTA_DE_LA_FICHA } from './rutas';
-import { ProveedorDeLaFicha, type FichaAbierta } from './usar-ficha';
+import { ProveedorDeLaFicha, type AlCambiarElVinculo, type FichaAbierta } from './usar-ficha';
 
 /** La zona de BE, hasta que la diga la lectura. */
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -95,6 +95,29 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const { vuelta, loCambieYo, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
   const abrirElContexto = contexto.abrir;
   const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
+  // Pausar, reanudar o terminar. Si se cortó, al volver a leer se ve si había quedado, aunque la ventana ya no esté.
+  const [enDuda, setEnDuda] = useState<{ readonly vinculoId: string; readonly area: Area; readonly que: QueConElVinculo } | null>(null);
+  const quien = persona ? (nombreDePila(persona.nombre) ?? persona.nombre) : '';
+  const quedo = useCallback(
+    (area: Area, que: QueConElVinculo) => {
+      setEnDuda(null);
+      setVentana(null);
+      avisar({ texto: quedoAsi(que, AREA[area].nombre, quien) });
+    },
+    [avisar, quien],
+  );
+  const alCambiarElVinculo = useCallback<AlCambiarElVinculo>(
+    ({ area, vinculoId }, que, como) => {
+      if (como !== 'no') loCambieYo(area, como === 'en-duda');
+      if (como === 'en-duda') setEnDuda({ vinculoId, area, que });
+      if (como === 'quedo') quedo(area, que);
+      releer();
+    },
+    [loCambieYo, quedo, releer],
+  );
+  useEffect(() => {
+    if (enDuda && suyos.some((v) => v.relationshipId === enDuda.vinculoId && yaQuedo(enDuda.que, v))) quedo(enDuda.area, enDuda.que);
+  }, [enDuda, suyos, quedo]);
   const seVeAlgo = persona !== null && leido !== null;
   useEffect(() => {
     if (seVeAlgo) anotarQueSeAbrio(id);
@@ -112,14 +135,14 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     if (!persona || !leido) return null;
     const { nutrition, training, anthropometry } = leido.domains;
     const seVe: Readonly<Record<Area, boolean>> = { nutricion: nutrition.available, entrenamiento: training.available, antropometria: anthropometry.available };
-    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta, loCambieYo };
-  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta, loCambieYo]);
+    return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta, alCambiarElVinculo };
+  }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta, alCambiarElVinculo]);
 
   if (!ficha) {
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
     // Sin un vínculo no es suya; con la lectura cortada a mitad, puede ser de las que faltan.
     const noEsta = !id || (falla ? falla.motivo === 'NO_ESTA' : leidos !== null && leidos.completos && !persona);
-    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} token={token} sesionPerdida={sesionPerdida} releer={releer} aviso={<Aviso aviso={aviso} alCerrar={cerrarElAviso} />} avisar={(texto) => avisar({ texto })} loCambieYo={loCambieYo} /> : <NoSeVe />;
+    if (noEsta) return persona && suyos.length > 0 ? <NoComparte nombre={persona.nombre} id={id} vinculos={suyos} token={token} sesionPerdida={sesionPerdida} ventana={ventana} abrir={setVentana} alCambiarElVinculo={alCambiarElVinculo} aviso={<Aviso aviso={aviso} alCerrar={cerrarElAviso} />} /> : <NoSeVe />;
     if (falla) {
       return (
         <>
@@ -178,22 +201,22 @@ function NoComparte({
   vinculos,
   token,
   sesionPerdida,
-  releer,
+  ventana,
+  abrir,
+  alCambiarElVinculo,
   aviso,
-  avisar,
-  loCambieYo,
 }: {
   nombre: string;
   id: string;
   vinculos: readonly Vinculo[];
   token: string;
   sesionPerdida: SesionPerdida;
-  releer: () => void;
+  ventana: VentanaDeLaFicha | null;
+  abrir: (v: VentanaDeLaFicha | null) => void;
+  alCambiarElVinculo: AlCambiarElVinculo;
   aviso: ReactNode;
-  avisar: (texto: string) => void;
-  loCambieYo: (area: Area) => void;
 }) {
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const abierto = ventana?.que === 'vinculo' ? ventana.vinculoId : null;
   const suyos = AREAS.flatMap((area) => vinculos.filter((v) => v.scope.code === AREA[area].alcance && quePuedeHacer(v).length > 0).map((vinculo) => ({ area, vinculo, puede: quePuedeHacer(vinculo) })));
   const elegido = suyos.find((x) => x.vinculo.relationshipId === abierto);
   return (
@@ -214,7 +237,7 @@ function NoComparte({
         {suyos.length > 0 ? (
           <div className="be-ficha__que-hacer">
             {suyos.map(({ area, vinculo, puede }) => (
-              <button key={vinculo.relationshipId} type="button" className={`be-boton${puede.includes('reanudar') ? '' : ' be-boton--secundario'}`} aria-haspopup="dialog" onClick={() => setAbierto(vinculo.relationshipId)}>
+              <button key={vinculo.relationshipId} type="button" className={`be-boton${puede.includes('reanudar') ? '' : ' be-boton--secundario'}`} aria-haspopup="dialog" onClick={() => abrir({ que: 'vinculo', area, vinculoId: vinculo.relationshipId })}>
                 {diceQuePuede(puede)} {AREA[area].nombre}
               </button>
             ))}
@@ -229,13 +252,8 @@ function NoComparte({
           quien={nombreDePila(nombre) ?? nombre}
           token={token}
           sesionPerdida={sesionPerdida}
-          releer={releer}
-          alQuedar={(texto) => {
-            loCambieYo(elegido.area);
-            avisar(texto);
-            setAbierto(null);
-          }}
-          alCerrar={() => setAbierto(null)}
+          alResponder={(que, como) => alCambiarElVinculo({ area: elegido.area, vinculoId: elegido.vinculo.relationshipId }, que, como)}
+          alCerrar={() => abrir(null)}
         />
       ) : null}
       {aviso}

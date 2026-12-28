@@ -18,23 +18,18 @@ import { VentanaDeWhatsApp } from './whatsapp';
 export type VentanaDeLaFicha = Exclude<QueAbrir, { que: 'contexto' }>;
 
 /** Desde «Qué comparte con vos»: al cancelar se vuelve ahí. */
-function ElVinculo({ de: { area, vinculoId }, alCerrar }: { de: Extract<QueAbrir, { que: 'vinculo' }>; alCerrar: () => void }) {
-  const { vinculos, nombre, token, sesionPerdida, releer, avisar, abrir, loCambieYo } = useFicha();
-  const vinculo = vinculos.find((v) => v.relationshipId === vinculoId);
+function ElVinculo({ de }: { de: Extract<QueAbrir, { que: 'vinculo' }> }) {
+  const { vinculos, nombre, token, sesionPerdida, abrir, alCambiarElVinculo } = useFicha();
+  const vinculo = vinculos.find((v) => v.relationshipId === de.vinculoId);
   if (!vinculo) return null;
   return (
     <VentanaDelVinculo
       vinculo={vinculo}
-      area={area}
+      area={de.area}
       quien={nombreDePila(nombre) ?? nombre}
       token={token}
       sesionPerdida={sesionPerdida}
-      releer={releer}
-      alQuedar={(texto) => {
-        loCambieYo(area);
-        avisar({ texto });
-        alCerrar();
-      }}
+      alResponder={(que, como) => alCambiarElVinculo(de, que, como)}
       alCerrar={() => abrir({ que: 'acceso' })}
     />
   );
@@ -47,7 +42,7 @@ export function Ventanas({ abierta, alCerrar }: { abierta: VentanaDeLaFicha | nu
     case 'acceso':
       return <VentanaDeAcceso alCerrar={alCerrar} />;
     case 'vinculo':
-      return <ElVinculo key={abierta.vinculoId} de={abierta} alCerrar={alCerrar} />;
+      return <ElVinculo key={abierta.vinculoId} de={abierta} />;
     case 'habitos':
       return <VentanaDePedirHabitos area={abierta.area ?? null} alCerrar={alCerrar} />;
     case 'nota':
