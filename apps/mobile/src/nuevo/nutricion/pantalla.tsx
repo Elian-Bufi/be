@@ -15,12 +15,10 @@ import { memoria, useSeleccionRecordada } from '../../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../../navegacion';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { useAlPedirHoy, VISTA_RECORDADA } from '../../volver-a-hoy';
-import { BotonRedondo } from '../boton';
 import { DIAS_PARA_ELEGIR, enMayuscula, lugarAlVolver, type LugarEnInicio } from '../inicio/cuando';
 import { sumarDias } from '../inicio/dia';
 import { Pestanas } from '../pestanas';
 import { ESPACIO, estilosPorTema } from '../tema';
-import { Texto } from '../texto';
 import { HoyNuevo } from './hoy';
 import { PlanDeNutricion } from './plan';
 import { RegistrosDeNutricion } from './registros';
@@ -122,9 +120,11 @@ export function PantallaDeNutricionNueva({
   useTituloFijo(COPY_NUTRICION.pestana, true);
   useAyudaDeLaPantalla(AYUDAS[visible]);
 
+  const elDia = { texto: fecha === hoy ? 'Hoy' : `${enMayuscula(diaDeLaSemana(fecha)).slice(0, 3)} ${Number(fecha.slice(8, 10))}`, hayAnterior: fecha > primero, haySiguiente: fecha < hoy };
+
   return (
     <View style={estilos.pantalla}>
-      <Pestanas etiqueta={COPY_REGISTRO_DE_COMIDAS.queVer} opciones={VISTAS} valor={visible} alElegir={elegirVista} alLado={visible === 'HOY' ? <DiaQueSeMira fecha={fecha} hoy={hoy} primero={primero} alElegir={verElDia} /> : null} />
+      <Pestanas etiqueta={COPY_REGISTRO_DE_COMIDAS.queVer} opciones={VISTAS} valor={visible} alElegir={elegirVista} dia={visible === 'HOY' ? elDia : undefined} moverElDia={(dias) => verElDia(sumarDias(fecha, dias))} />
       {visible === 'HOY' ? <HoyNuevo key={fecha} token={token} sesionPerdida={sesionPerdida} ir={ir} hoy={hoy} fecha={fecha} verElDia={verElDia} pedida={fecha === hoy ? pedida.current : null} /> : null}
       {visible === 'PLAN' ? <PlanDeNutricion token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}
       {visible === 'REGISTROS' ? (
@@ -144,23 +144,6 @@ export function PantallaDeNutricionNueva({
   );
 }
 
-/** «‹ Jue 24 ›»: el día que se mira. La flecha de la derecha se apaga en hoy: lo que viene no se registra. */
-function DiaQueSeMira({ fecha, hoy, primero, alElegir }: { readonly fecha: string; readonly hoy: string; readonly primero: string; readonly alElegir: (dia: string) => void }) {
-  const texto = fecha === hoy ? 'Hoy' : `${enMayuscula(diaDeLaSemana(fecha)).slice(0, 3)} ${Number(fecha.slice(8, 10))}`;
-  return (
-    <View style={estilos.dia}>
-      <BotonRedondo icono="izquierda" borde={false} etiqueta="El día anterior" alTocar={() => alElegir(sumarDias(fecha, -1))} deshabilitado={fecha <= primero} />
-      <Texto clase="notaFuerte" style={estilos.nombreDelDia} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.5}>
-        {texto}
-      </Texto>
-      <BotonRedondo icono="derecha" borde={false} etiqueta="El día siguiente" alTocar={() => alElegir(sumarDias(fecha, 1))} deshabilitado={fecha >= hoy} />
-    </View>
-  );
-}
-
 const estilos = estilosPorTema(() => ({
   pantalla: { gap: ESPACIO.medio },
-  dia: { flexDirection: 'row', alignItems: 'center', marginRight: -ESPACIO.medio },
-  // Ancho fijo: las flechas no se corren bajo el dedo al pasar de «Hoy» a «Mié 24».
-  nombreDelDia: { minWidth: 48, textAlign: 'center' },
 }));

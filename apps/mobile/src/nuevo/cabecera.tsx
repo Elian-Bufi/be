@@ -37,6 +37,7 @@ import { COMPU } from './compu';
 import { Icono } from './icono';
 import { medidasDelMarco } from './medidas-del-marco';
 import { usePedidoVigente } from './pedido-en-la-cabecera';
+import { DiaQueSeMira } from './dia-que-se-mira';
 import { TiraDePestanas } from './pestanas';
 import { usePestanasVigentes } from './pestanas-en-la-cabecera';
 import { useMarcoDeLaSesion } from './sesion/marco-de-la-sesion';
@@ -103,6 +104,7 @@ export function CabeceraNueva({
         {compu && pestanas ? (
           <View style={estilos.lugarDeLasPestanas}>
             <TiraDePestanas {...pestanas.pestanas} separadas alElegir={(v) => pestanas.elegir.current(v)} />
+            {pestanas.pestanas.dia ? <DiaQueSeMira dia={pestanas.pestanas.dia} mover={(dias) => pestanas.mover?.current(dias)} /> : null}
           </View>
         ) : null}
         {sesion && mando ? (
@@ -194,7 +196,7 @@ const estilos = estilosPorTema((C) => ({
   alLadoDeLosDestinos: { marginLeft: COMPU.costado },
   filaEnLaCompu: { minHeight: 64, paddingRight: COMPU.margen },
   tituloConPestanas: { flexGrow: 0, flexBasis: 'auto' },
-  lugarDeLasPestanas: { flexGrow: 1, marginLeft: ESPACIO.grande },
+  lugarDeLasPestanas: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', columnGap: ESPACIO.grande, marginLeft: ESPACIO.grande },
   apretado: { opacity: 0.6 },
   // El botón de volver se corre 10 a la izquierda: la flecha queda alineada con el borde del contenido.
   volver: { width: TOQUE, height: TOQUE, marginLeft: -10, borderRadius: TOQUE / 2, alignItems: 'center', justifyContent: 'center' },

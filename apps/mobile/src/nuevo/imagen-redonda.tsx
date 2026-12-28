@@ -36,6 +36,9 @@ function useImagen(token: string, mediaId: string | null, sesionPerdida: (r: Res
   return { estado, cargador };
 }
 
+/** Cuánto del círculo ocupa la foto mezclada con el escenario. */
+const PARTE_DE_LA_FOTO = 0.86;
+
 export function ImagenRedonda({
   token,
   mediaId,
@@ -63,8 +66,17 @@ export function ImagenRedonda({
 
   const forma = { width: diametro, height: diametro, borderRadius: diametro / 2 };
   const paraElLector = rotulo === null ? ({ accessible: false, importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const) : ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: rotulo } as const);
+  if (estado.tipo === 'lista' && mezclada) {
+    // Entera y un poco más chica que el círculo: la persona llega a los bordes de la foto y se le cortaban la cabeza y los pies.
+    const lado = Math.round(diametro * PARTE_DE_LA_FOTO);
+    return (
+      <View style={[estilos.imagen, estilos.mezclada, estilos.alCentro, forma]} {...paraElLector}>
+        <Image source={{ uri: estado.url }} style={{ width: lado, height: lado }} resizeMode="contain" onError={() => cargador.alFallarLaDescarga()} />
+      </View>
+    );
+  }
   if (estado.tipo === 'lista') {
-    return <Image source={{ uri: estado.url }} style={[estilos.imagen, forma, mezclada && estilos.mezclada]} resizeMode="cover" onError={() => cargador.alFallarLaDescarga()} {...paraElLector} />;
+    return <Image source={{ uri: estado.url }} style={[estilos.imagen, forma]} resizeMode="cover" onError={() => cargador.alFallarLaDescarga()} {...paraElLector} />;
   }
   if (estado.tipo === 'cargando') return <View style={[estilos.imagen, forma, mezclada && estilos.mezclada]} {...paraElLector} />;
   return (
@@ -110,6 +122,7 @@ const estilos = estilosPorTema((C) => ({
   imagen: { backgroundColor: C.superficieAlta },
   // En un Android que no sabe mezclar, la foto se ve con su fondo blanco: igual que siempre.
   mezclada: { backgroundColor: 'transparent', mixBlendMode: 'multiply' },
+  alCentro: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   vacio: { alignItems: 'center', justifyContent: 'center' },
   borde: { position: 'absolute', left: 0, top: 0 },
 }));

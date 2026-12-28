@@ -21,7 +21,6 @@ import { Icono } from '../icono';
 import { Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
-import { useEsCompu } from '../usar-compu';
 import { faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from './bloques';
 import { HojaDelDia, ICONO_DEL_CAMPO, type DiaAbierto } from './hoja-del-dia';
 import { CAMPOS_DEL_DIA, partesDelValor, type CampoDelDia } from './lo-del-dia';
@@ -88,12 +87,11 @@ function Cuadros({
   readonly sinLaNota?: boolean;
   readonly alTocar?: (campo: CampoDelDia) => void;
 }) {
-  const compu = useEsCompu();
   const dia = datos.days.find((d) => d.date === datos.today) ?? null;
   return (
     <View style={estilos.cuadros}>
       {CAMPOS_DEL_DIA.filter((c) => !sinLaNota || c !== 'nota').map((campo) => (
-        <Cuadro key={campo} campo={campo} dia={dia} datos={datos} guardado={guardados.includes(campo)} enCuatro={compu} alTocar={alTocar ? () => alTocar(campo) : undefined} />
+        <Cuadro key={campo} campo={campo} dia={dia} datos={datos} guardado={guardados.includes(campo)} alTocar={alTocar ? () => alTocar(campo) : undefined} />
       ))}
     </View>
   );
@@ -104,14 +102,12 @@ function Cuadro({
   dia,
   datos,
   guardado,
-  enCuatro,
   alTocar,
 }: {
   readonly campo: CampoDelDia;
   readonly dia: DiaDelRegistro | null;
   readonly datos: Pick<MiRegistroDiarioResponse['data'], 'today' | 'days'>;
   readonly guardado: boolean;
-  readonly enCuatro: boolean;
   readonly alTocar?: () => void;
 }) {
   const nota = campo === 'nota' ? notaDelDia(dia) : null;
@@ -154,7 +150,7 @@ function Cuadro({
       ) : null}
     </>
   );
-  const caja = [estilos.cuadro, enCuatro ? estilos.deACuatro : estilos.deADos, falta && estilos.faltante];
+  const caja = [estilos.cuadro, falta && estilos.faltante];
   if (!alTocar) return <View style={caja}>{adentro}</View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={etiqueta} onPress={alTocar} style={({ pressed, hovered }: ConPuntero) => [...caja, hovered && estilos.encima, pressed && estilos.apretado]}>
@@ -182,9 +178,8 @@ export function Valor({ texto }: { readonly texto: string }) {
 
 const estilos = estilosPorTema((K) => ({
   cuadros: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACIO.medio },
-  cuadro: { minHeight: 96, gap: ESPACIO.chico, padding: 14, borderRadius: RADIO.tarjeta, borderWidth: 1, borderColor: K.linea, backgroundColor: K.superficie },
-  deADos: { flexGrow: 1, flexShrink: 1, flexBasis: '45%' },
-  deACuatro: { flexGrow: 1, flexShrink: 1, flexBasis: 170 },
+  // De a dos, también en la computadora: en su media pantalla entraban tres y la nota quedaba sola en otro renglón.
+  cuadro: { flexGrow: 1, flexShrink: 1, flexBasis: '45%', minHeight: 96, gap: ESPACIO.chico, padding: 14, borderRadius: RADIO.tarjeta, borderWidth: 1, borderColor: K.linea, backgroundColor: K.superficie },
   faltante: { borderStyle: 'dashed', borderColor: K.lineaFuerte, backgroundColor: 'transparent' },
   encima: { backgroundColor: K.superficieAlta },
   apretado: { opacity: 0.6 },
