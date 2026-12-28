@@ -7,14 +7,15 @@
  */
 import { ETIQUETA_DE_PREPARACION, numero, type RecetaDeLaLista } from '@be/domain';
 import { useState } from 'react';
-import { alimentosQueNoSePudieron, conMedidasCaseras, COPY_OPCION_COMO_RECETA as COPY, cuerpoDeLaReceta, descripcionConLasNotas, loQueImpide } from '../../../pro/advisees/nutrition/opcion-como-receta';
+import { alimentosQueNoSePudieron, conMedidasCaseras, COPY_OPCION_COMO_RECETA as COPY, cuerpoDeLaReceta, loQueImpide } from '../../../pro/advisees/nutrition/opcion-como-receta';
 import { useLoQueNoSePudo } from '../../datos/guardar';
 import { useGuardarComoReceta } from '../../datos/recetas';
 import { useSigueAca, type SesionPerdida } from '../../datos/usar-estante';
-import { Campo } from '../../piezas/campo';
+import { Campo, Casilla } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { LARGOS, type Opcion } from './estructura';
+import { conLasNotasElegidas } from './notas-de-la-receta';
 
 export function VentanaDeGuardarComoReceta({
   token,
@@ -40,8 +41,12 @@ export function VentanaDeGuardarComoReceta({
   const { falla, enDuda, anotar, ocultar } = useLoQueNoSePudo();
   const sigueAca = useSigueAca();
   const [nombre, setNombre] = useState(opcion.label);
+  /** Las notas que se quedan afuera: una puede ser solo de esta persona («sin sal, por tu presión»). */
+  const [sinNota, setSinNota] = useState<ReadonlySet<number>>(new Set());
   const n = nombre.trim();
-  const impide = loQueImpide(opcion, nombres);
+  const elegida = conLasNotasElegidas(opcion, sinNota);
+  const impide = loQueImpide(elegida, nombres);
+  const conNota = opcion.items.flatMap((it, i) => (it.note?.trim() ? [{ i, de: nombres[it.catalogItemId] ?? 'Un alimento', nota: it.note.trim() }] : []));
   const cerrar = () => {
     alIrse();
     alCerrar();
@@ -52,7 +57,7 @@ export function VentanaDeGuardarComoReceta({
     const r = await crear(
       opcion.items.map((it) => it.catalogItemId),
       (versiones) => {
-        const que = cuerpoDeLaReceta({ ...opcion, label: n }, k, nombres, versiones);
+        const que = cuerpoDeLaReceta({ ...elegida, label: n }, k, nombres, versiones);
         return que.tipo === 'listo' ? que.cuerpo : { noSePudo: que.tipo === 'no-se-puede' ? que.lineas.join(' ') : COPY.sinVersion(que.nombres) };
       },
       (lugares) => COPY.noSePudieron(alimentosQueNoSePudieron(lugares.map((x) => ({ path: `ingredients[${x}]` })), opcion, nombres)),
@@ -67,7 +72,7 @@ export function VentanaDeGuardarComoReceta({
       titulo="Guardarla como receta"
       bajada="Queda entre tus recetas, y en este plan pasa a ser esa receta."
       enviando={guardando}
-      sinGuardar={nombre !== opcion.label || falla ? 'la receta' : null}
+      sinGuardar={nombre !== opcion.label || sinNota.size > 0 || falla ? 'la receta' : null}
       enDuda={enDuda}
       alCerrar={cerrar}
       pie={
@@ -116,10 +121,20 @@ export function VentanaDeGuardarComoReceta({
                 </li>
               ))}
             </ul>
-            {descripcionConLasNotas(opcion.items, nombres) ? <p className="be-nota">{COPY.notasALaDescripcion}</p> : null}
             {conMedidasCaseras(opcion.items) ? <p className="be-nota">{COPY.medidasEnGramos}</p> : null}
           </>
         )}
+        {conNota.length > 0 ? (
+          <fieldset className="be-mesacom-notas">
+            <legend>Notas que pasan a la receta</legend>
+            <p className="be-nota">Las lee cualquier persona a la que le des esta receta. Las que desmarques se borran también de este plan.</p>
+            {conNota.map(({ i, de, nota }) => (
+              <Casilla key={i} marcada={!sinNota.has(i)} deshabilitada={guardando} detalle={nota} alCambiar={(si) => setSinNota((s) => new Set(si ? [...s].filter((x) => x !== i) : [...s, i]))}>
+                {de}
+              </Casilla>
+            ))}
+          </fieldset>
+        ) : null}
         {falla ? <Falla texto={falla} /> : null}
       </div>
     </Ventana>

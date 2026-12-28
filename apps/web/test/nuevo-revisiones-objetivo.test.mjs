@@ -33,6 +33,8 @@ test('en blanco pide cada dato en su lugar, y uno mal escrito dice cómo se escr
   assert.deepEqual(O.loQueLeFaltaAlObjetivo(DE_COMIDAS, 'nutricion', LAS_DOS), []);
   assert.match(O.loQueLeFaltaAlObjetivo({ ...DE_COMIDAS, kcal: '1.950' }, 'nutricion', LAS_DOS)[0].texto, /sin punto de miles/);
   assert.match(O.loQueLeFaltaAlObjetivo({ ...DE_COMIDAS, kcal: '0' }, 'nutricion', LAS_DOS)[0].texto, /más de cero/);
+  assert.match(O.loQueLeFaltaAlObjetivo({ ...DE_COMIDAS, kcal: '19500' }, 'nutricion', LAS_DOS)[0].texto, /hasta 10\.000 kcal por día/);
+  assert.match(O.loQueLeFaltaAlObjetivo({ ...DE_COMIDAS, grasas: '6200' }, 'nutricion', LAS_DOS)[0].texto, /hasta 2\.000 g por día/);
   // Cero gramos de un macro es una indicación posible.
   assert.deepEqual(O.loQueLeFaltaAlObjetivo({ ...DE_COMIDAS, grasas: '0' }, 'nutricion', LAS_DOS), []);
 });

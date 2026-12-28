@@ -21,7 +21,7 @@ import type { SesionPerdida } from '../../datos/usar-estante';
 import { aEntrada, conLoCitadoPor, loQueNoDejaGuardarla, NADA_CITADO, porcionGuardada, type LoCitado, type Problema } from './borrador';
 import { elegir, seguirLasElegidas, type Elegidas } from './elegidas';
 import type { Estructura, LugarDeLaOpcion, Opcion } from './estructura';
-import { conSusIdentificadores, guardarElBorrador, llevaNuevos } from './guardado';
+import { citaOtroObjetivo, conSusIdentificadores, guardarElBorrador, llevaNuevos } from './guardado';
 import { alGuardarse, anotar, deshacer, empezarLaHistoria, rehacer, type Historia } from './historia';
 
 interface Estado {
@@ -104,6 +104,9 @@ export function useBorrador({
   );
   const alElegir = useCallback((lugar: LugarDeLaOpcion) => cambiar({ elegidas: elegir(ahora.current.elegidas, lugar) }), [cambiar]);
 
+  /** Lo que BE todavía no tiene: lo cambiado acá o, si no se tocó nada más, que el plan cite el objetivo que rige hoy. Sin eso no se activa. */
+  const faltaGuardar = useCallback((e: Estado): boolean => estaSucio(e) || citaOtroObjetivo(e.version, objetivo.current), []);
+
   // ─── Guardar ─────────────────────────────────────────────────────────────────────────────
 
   const sinRespuesta = useRef<readonly CuerpoDelGuardado[]>([]);
@@ -153,14 +156,14 @@ export function useBorrador({
     // Con uno en viaje, primero su respuesta: trae la versión y los identificadores con los que se manda lo que sigue.
     if (enViaje.current) await enViaje.current;
     const e = ahora.current;
-    if (!estaSucio(e)) return true;
+    if (!faltaGuardar(e)) return true;
     if (e.choque || e.seFue || loQueNoDejaGuardarla(e.historia.ahora).length > 0) return false;
     enViaje.current ??= mandar().finally(() => {
       enViaje.current = null;
     });
     await enViaje.current;
-    return !estaSucio(ahora.current);
-  }, [mandar]);
+    return !faltaGuardar(ahora.current);
+  }, [mandar, faltaGuardar]);
 
   const problemas = useMemo(() => loQueNoDejaGuardarla(estado.historia.ahora), [estado.historia.ahora]);
   const sucio = estaSucio(estado);
@@ -258,6 +261,7 @@ export function useBorrador({
     }, []),
     guardar,
     sucio,
+    porGuardar: sucio || citaOtroObjetivo(estado.version, objetivoVigente),
     guardando: estado.guardando,
     guardadoA: estado.guardadoA,
     problemas,

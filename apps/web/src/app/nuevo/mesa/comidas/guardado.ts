@@ -23,13 +23,16 @@ export interface ParaGuardar {
   readonly objetivoVigente: string | null;
 }
 
+/** El borrador salió de un objetivo que ya no rige: así no se activa, hasta que se guarda citando el de hoy. */
+export const citaOtroObjetivo = (base: Pick<VersionDePlan, 'objectiveVersionId'>, vigente: string | null): boolean => !!vigente && vigente !== base.objectiveVersionId;
+
 /** El pedido, igual al del editor anterior. */
 export function pedidoDeGuardado({ base, estructura, proximaRevision, objetivoVigente }: ParaGuardar): EditarBorradorRequest {
   return {
     expectedVersion: base.version,
     changes: { dayTypes: estructura },
     nextReviewAt: proximaRevision || null,
-    ...(objetivoVigente && objetivoVigente !== base.objectiveVersionId ? { objectiveVersionId: objetivoVigente } : {}),
+    ...(objetivoVigente && citaOtroObjetivo(base, objetivoVigente) ? { objectiveVersionId: objetivoVigente } : {}),
   };
 }
 

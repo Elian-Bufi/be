@@ -17,7 +17,7 @@ import { Listo, Ventana } from '../../../piezas/ventana';
 import type { PrescripcionE } from '../borrador';
 import { conElEjercicio } from '../cambios';
 import { useMesa } from '../contexto';
-import { enPorcentaje } from '../porcentaje';
+import { deVueltaAlEsfuerzo, enPorcentaje } from '../porcentaje';
 import {
   cabeOtraSerie,
   comoLaPrimera,
@@ -117,6 +117,8 @@ function Series({ p, n, poner }: Parte & { n: number }) {
   const [cambioLaUnidad, setCambioLaUnidad] = useState(false);
   /** Las series a las que se les está por escribir una nota. */
   const [conNota, setConNota] = useState<ReadonlySet<number>>(new Set());
+  /** Cómo estaba antes de pasarlo a %. */
+  const enEsfuerzo = useRef<PrescripcionE | null>(null);
   const unidad = tieneCargas(p) ? unidadDe(p) : sinCargas;
   const filas = filasDe(p, notacion);
   const conPorcentaje = vaEnPorcentaje(p);
@@ -226,7 +228,12 @@ function Series({ p, n, poner }: Parte & { n: number }) {
             { valor: 'ESFUERZO', texto: `Por ${notacion}` },
             { valor: 'PORCENTAJE', texto: '% del 1RM' },
           ]}
-          alElegir={(v) => poner((x) => enPorcentaje(x, v === 'PORCENTAJE'))}
+          alElegir={(v) => {
+            if ((v === 'PORCENTAJE') === conPorcentaje) return;
+            const antes = enEsfuerzo.current;
+            enEsfuerzo.current = conPorcentaje ? null : p;
+            poner((x) => (conPorcentaje ? deVueltaAlEsfuerzo(x, antes) : enPorcentaje(x, true)));
+          }}
         />
         <Segmento
           etiqueta="La carga va en"

@@ -23,6 +23,11 @@ export function enPorcentaje(p: PrescripcionE, si: boolean): PrescripcionE {
   };
 }
 
+/** De vuelta al esfuerzo. Si en % no se escribió nada, vuelve como estaba, con el RIR de cada serie: tocar para mirar no borra. */
+export function deVueltaAlEsfuerzo(p: PrescripcionE, antes: PrescripcionE | null): PrescripcionE {
+  return antes && JSON.stringify(p) === JSON.stringify(enPorcentaje(antes, true)) ? antes : enPorcentaje(p, false);
+}
+
 /** Lo escrito que no vale queda como NaN, que no deja guardar y se marca, como en las series. */
 export function conElPorcentaje(p: PrescripcionE, texto: string): PrescripcionE {
   const n = leerNumero(texto);
