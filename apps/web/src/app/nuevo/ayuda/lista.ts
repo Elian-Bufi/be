@@ -52,7 +52,6 @@ export const GRUPOS: readonly GrupoDePreguntas[] = [
     titulo: 'Con una persona',
     icono: 'persona',
     preguntas: [
-      { clave: 'guia', pregunta: 'Saber cómo se lee cada gráfico', respuesta: 'La guía explica cada pantalla y cada número, en el orden en que se trabaja. Se abre en la versión anterior.', tambien: 'guia manual explicacion metricas numeros interpretar', lleva: { texto: 'Abrir la guía', href: '/pro/guia' } },
       { clave: 'recorrido', pregunta: 'Entender qué hay en su ficha', respuesta: 'En su ficha, «Más» y después «Ver el recorrido»: te muestra cada parte sobre la pantalla.', tambien: 'guia tutorial explicacion partes', lleva: A_QUIEN },
       { clave: 'pedir-informacion', pregunta: 'Pedirle que conteste un formulario', respuesta: 'En su ficha, «Pedir información». Lo responde en su app, o lo cargan juntos en la charla y después lo confirma.', tambien: 'preguntas anamnesis habitos sueño entrevista', lleva: A_QUIEN },
       { clave: 'chequeo', pregunta: 'Que cuente cómo anduvo cada semana', respuesta: 'En General, «Encender el chequeo semanal» y elegís el día. Lo que contesta se ve al lado de sus registros.', tambien: 'hambre energia descanso chequeo semanal', lleva: A_QUIEN },
@@ -74,6 +73,24 @@ export const GRUPOS: readonly GrupoDePreguntas[] = [
       { clave: 'plan-pdf', pregunta: 'Darle el plan en PDF', respuesta: 'En su plan, «Descargar en PDF».', tambien: 'imprimir hoja papel', lleva: A_QUIEN },
       { clave: 'revision', pregunta: 'Preparar una revisión', respuesta: 'En la pestaña Revisiones elegís el área: a la izquierda ves lo que registró y a la derecha escribís lo que viste y lo que sigue.', tambien: 'control seguimiento informe decision', lleva: A_QUIEN },
       { clave: 'informe', pregunta: 'Mostrarle o mandarle la revisión', respuesta: 'Abrí la revisión: «Presentar» la pasa de a una lámina, y también sale en PDF o como «Resumen en imágenes».', tambien: 'informe pdf imagenes compartir presentacion', lleva: A_QUIEN },
+    ],
+  },
+  {
+    clave: 'leer',
+    titulo: 'Cómo se lee',
+    icono: 'analizar',
+    preguntas: [
+      { clave: 'guia', pregunta: 'Qué es cada marca de las líneas', respuesta: 'En General, «Cómo se lee» dice qué es cada marca de lo que estás mirando, y trae los números por semana o por día.', tambien: 'guia manual explicacion metricas numeros interpretar grafico punto', lleva: A_QUIEN },
+      { clave: 'sin-registro', pregunta: 'Un día sin registro, ¿es un cero?', respuesta: 'No: ese día no hay dato. Puede haber comido o entrenado sin anotarlo. Por eso no entra en ninguna media.', tambien: 'falta vacio hueco cero nada', lleva: null },
+      { clave: 'media', pregunta: 'De qué días sale la media', respuesta: 'De los que tienen todas las cantidades. El que tiene alguna sin decir queda afuera. Una semana necesita cuatro días enteros para tener media.', tambien: 'promedio semana subtotal calorias macros', lleva: null },
+      { clave: 'sin-confirmar', pregunta: 'Una comida «Sin confirmar»', respuesta: 'Anotó qué opción comió y no dijo cuánto. No se completa con las porciones del plan: queda así hasta que se sepa.', tambien: 'cantidades porciones registro comida', lleva: null },
+      { clave: 'fuera-de-lo-indicado', pregunta: 'Una serie fuera de lo indicado', respuesta: 'Hizo más o menos repeticiones, u otro RIR, que los del plan que regía ese día. Es un dato: la lectura la hacés vos.', tambien: 'diferencia repeticiones rir plan entrenamiento', lleva: null },
+      { clave: 'no-la-hizo', pregunta: 'Una sesión que no está anotada', respuesta: 'La cruz quiere decir que avisó que no la hizo. Si estaba prevista y no hay registro, puede haberla hecho igual.', tambien: 'cruz falto entrenamiento dia', lleva: null },
+      { clave: 'uno-rm', pregunta: 'De dónde sale el 1RM estimado', respuesta: 'De la serie más pesada que la persona escribió con RIR de 0 a 2 y hasta 12 repeticiones contando el RIR, en los básicos con barra. Es una cuenta de BE, no una prueba de máxima.', tambien: 'fuerza maxima repeticion epley kilos', lleva: null },
+      { clave: 'clases', pregunta: 'Medido, reportado o calculado', respuesta: 'Lo medido se tomó en la toma, lo reportado lo dijo la persona y lo calculado sale de una ecuación. Con otra ecuación da otro número.', tambien: 'antropometria grasa musculo ecuacion estimacion', lleva: null },
+      { clave: 'se-corta', pregunta: 'Una línea que se corta', respuesta: 'Cambió el protocolo o el método con que se midió, y esas tomas no se comparan entre sí.', tambien: 'comparar tomas protocolo antropometria interrumpida', lleva: null },
+      { clave: 'coinciden', pregunta: 'Dos cosas que cambian a la vez', respuesta: 'Se ven juntas porque pasaron en las mismas fechas; eso no dice que una cause la otra. La relación la escribís vos, en la revisión.', tambien: 'causa relacion cruce correlacion', lleva: null },
+      { clave: 'sin-aplicar', pregunta: 'Hice la revisión y el plan sigue igual', respuesta: 'Registrarla deja escrito lo que viste. El plan cambia cuando la aplicás y activás la versión nueva; hasta ahí, la persona sigue con la de siempre.', tambien: 'aplicar activar revision version borrador', lleva: null },
     ],
   },
   {

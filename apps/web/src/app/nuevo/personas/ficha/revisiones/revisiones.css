@@ -1093,6 +1093,102 @@
   flex: 1 1 100%;
 }
 
+.be-rev-dejo__etapas:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.be-rev-etapas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.be-rev-etapas > figcaption {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-etapas > figcaption > strong {
+  font-weight: 500;
+}
+
+.be-rev-etapas > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.be-rev-etapas dt {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-rev-etapas dd {
+  margin: 0.375rem 0 0;
+  font-family: var(--be-titulo);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.625rem;
+}
+
+.be-rev-etapas small {
+  display: block;
+  color: var(--tenue);
+  font-family: var(--letra-texto, Inter), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-rev-etapas__dibujo {
+  min-height: 13rem;
+}
+
+.be-rev-etapas__dibujo > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.be-rev-etapas__grilla {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.be-rev-etapas__eje {
+  fill: var(--tenue);
+  font-family: var(--be-eje);
+  font-size: 0.75rem;
+}
+
+.be-rev-etapas__punto {
+  fill: var(--tono);
+  fill-opacity: 0.55;
+}
+
+.be-rev-etapas__punto[data-afuera] {
+  fill: var(--superficie);
+  fill-opacity: 1;
+  stroke: var(--grafico-hueco);
+  stroke-width: 1.5;
+}
+
+.be-rev-etapas__medio {
+  stroke: var(--texto);
+  stroke-width: 2;
+}
+
+li.be-rev-adjunto[class] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
 .be-rev-dejo__cambios > ul {
   display: grid;
   gap: 0.375rem;

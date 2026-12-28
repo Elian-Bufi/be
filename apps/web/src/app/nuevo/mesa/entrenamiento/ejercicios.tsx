@@ -4,7 +4,7 @@
  * Los ejercicios de la sesión que se mira, en su orden: la foto, el nombre y lo que piden sus series. Se ordenan arrastrando desde el
  * asa o con el teclado (`arrastrar.ts`). Arriba de la lista, lo que se le dice al empezar. Una sesión vacía ofrece de dónde copiar.
  */
-import { bloqueDe, cambiaAlgo, cardioDe, descansoEnPalabras, ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, progresionCorta, resumenDelBloque } from '@be/domain';
+import { bloqueDe, cambiaAlgo, cantidad, cardioDe, descansoEnPalabras, ejercicioPlegadoDelEditor, nombreDelBloqueDeLaSesion, progresionCorta, resumenDelBloque } from '@be/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
@@ -16,10 +16,11 @@ import { FotoDelEjercicio } from '../../piezas/foto';
 import { textoDelPorQue } from '../../datos/usar-estante';
 import { useOrdenar } from './arrastrar';
 import { prescripcionesDe, type PrescripcionE, type SesionE } from './borrador';
-import { cabeOtroEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
+import { cabeOtroEjercicio, conElEjercicio, conLaSesion, conSuSesion, duplicarEjercicio, llenarCon, moverEjercicio, nombreDeSesion, quitarEjercicio, sePuedeMoverEl, sesionEn, sumarSesion } from './cambios';
 import { useMesa } from './contexto';
 import { grupoDe, juntarConElDeAbajo, noSeJunta, sacarDelGrupo, seriesQueSeFueron } from './juntar';
 import { sinKilos } from './kilos';
+import { conMasCarga, cuandoFue, cuantoSube, enUnRenglon, loQueAclara, paraSubir, suUltimaVez } from './la-ultima-vez';
 import { laQueRige } from './progresion';
 import { renglonDe, unidadDe } from './series';
 
@@ -30,7 +31,7 @@ const TOPE_DE_LAS_INDICACIONES = 2000;
 const CUANTAS_PARA_COPIAR = 3;
 
 export function Ejercicios() {
-  const { fase, sesion, lugar, abrir, cambiar, ejercicios, persona } = useMesa();
+  const { fase, sesion, lugar, abrir, cambiar, ejercicios, loQueHizo, persona } = useMesa();
   if (!fase) {
     return (
       <div className="be-vacio">
@@ -64,6 +65,7 @@ export function Ejercicios() {
       {persona ? <FaltanLosKilos /> : null}
       <Indicaciones key={sesion.sessionId ?? `${lugar.fase}|${lugar.micro}|${lugar.sesion}`} />
       {ejercicios.estado === 'falla' && ejercicios.motivo ? <Falla texto={textoDelPorQue(ejercicios.motivo, 'las fotos')} reintentar={ejercicios.releer} /> : null}
+      {loQueHizo.falla ? <Falla texto={textoDelPorQue(loQueHizo.falla, 'lo que hizo las últimas veces')} reintentar={loQueHizo.releer} /> : null}
       {sesion.prescriptions.length === 0 ? (
         <Vacia />
       ) : (
@@ -198,9 +200,11 @@ function Filas({ sesion }: { sesion: SesionE }) {
 }
 
 function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde: number, hasta: number) => number | null }) {
-  const { token, sesionPerdida, borrador, lugar, sesion, ejercicios, nombreDe, cambiar, abrir } = useMesa();
+  const { token, sesionPerdida, borrador, lugar, sesion, ejercicios, loQueHizo, hoy, nombreDe, cambiar, abrir } = useMesa();
   const { estado, citados } = borrador;
   const nombre = nombreDe(p.exerciseVersionId);
+  const suya = suUltimaVez(estado, lugar, p, citados, loQueHizo.veces);
+  const sube = suya && !suya.deOtra ? paraSubir(estado, { lugar, ejercicio: n }, p, suya.vez, nombre, hoy) : null;
   const { avisos } = ejercicioPlegadoDelEditor(p, 0, estado.notacion);
   const { regla } = laQueRige(estado, { lugar, ejercicio: n });
   const hayOtra = useMemo(() => sesionesDelPlan(estado.bloques).length > 1, [estado.bloques]);
@@ -220,8 +224,18 @@ function Fila({ p, n, alMover }: { p: PrescripcionE; n: number; alMover: (desde:
           {renglonDe(p, estado.notacion)}
           {cambiaAlgo(regla) && !cardioDe(p) ? ` · ${progresionCorta(regla, unidadDe(p))}` : ''}
         </small>
+        {suya && !cardioDe(p) ? (
+          <small data-hizo="">
+            <span>La última vez:</span> {enUnRenglon(suya.vez, estado.notacion)}, {[cuandoFue(suya.vez, hoy), ...(suya.deOtra ? [`en «${suya.vez.sesion}»`] : []), ...loQueAclara(suya.vez)].join(', ')}
+          </small>
+        ) : null}
         {avisos.length > 0 ? <small data-aviso="">{avisos.join(' · ')}</small> : null}
       </button>
+      {sube ? (
+        <button type="button" className="be-mesaent__sube" aria-label={`${cuantoSube(sube)} a «${nombre}». ${sube.porQue}`} onClick={() => cambiar((e) => conElEjercicio(e, lugar, n, (x) => conMasCarga(x, sube)), { que: `«${nombre}» quedó en ${cantidad(sube.a, sube.unidad)}. ${sube.porQue}` })}>
+          {cuantoSube(sube)}
+        </button>
+      ) : null}
       <MenuDeAcciones
         conCartel={false}
         rotulo={`Más de «${nombre}»`}

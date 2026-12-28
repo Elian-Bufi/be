@@ -211,6 +211,12 @@ html:has(> body .be) {
   line-height: 1.25rem !important;
 }
 
+.be-lado__ultimas .be-lado__nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .be-lado__pie {
   display: grid;
   gap: 1px;

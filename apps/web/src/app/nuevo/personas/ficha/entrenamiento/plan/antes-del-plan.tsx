@@ -1,7 +1,9 @@
 'use client';
 
 /** Lo que va antes de un plan: sus evaluaciones y su objetivo. Las ventanas se abren desde el plan, y al terminar se vuelve a leer lo que cambió. */
-import { useMemo, useState, type ReactNode } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../../../../lib/direccion';
 import { useEvaluacionesDeEntrenamiento, type SusEvaluacionesDeEntrenamiento } from '../../../../datos/para-entrenar';
 import { SIN_VINCULAR } from '../../nutricion/evaluacion/anotar';
 import { LasEvaluaciones } from '../../nutricion/evaluacion/su-evaluacion';
@@ -31,6 +33,16 @@ export function useAntesDelPlan(plan: ElPlan, haceFalta = false): AntesDelPlan {
   const [primera] = useLaSesion(ficha.id);
   const evaluaciones = useEvaluacionesDeEntrenamiento(ficha, haceFalta || abierta !== null);
   const cerrar = () => setAbierta(null);
+  // Se llega desde la lista de primeras sesiones. El pedido sale de la dirección: al recargar no se vuelve a abrir.
+  const ruta = usePathname();
+  const pide = useSearchParams().get('primera');
+  useEffect(() => {
+    if (!pide) return;
+    setAbierta(pide === 'ver' ? 'evaluaciones' : 'primera');
+    const queda = new URLSearchParams(loQueDiceLaDireccion().toString());
+    queda.delete('primera');
+    cambiarLaDireccion(`${ruta}?${queda.toString()}`);
+  }, [pide, ruta]);
   const suyos = useMemo(() => plan.vigente?.blocks.flatMap((b) => b.sessions.flatMap((s) => s.prescriptions.map((p) => p.exerciseName))), [plan.vigente]);
   const ventana =
     abierta === 'evaluar' ? (

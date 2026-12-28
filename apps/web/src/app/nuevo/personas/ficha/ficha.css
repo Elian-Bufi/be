@@ -123,6 +123,13 @@
   margin: 0;
 }
 
+/* Sin nada a la vista: lo que se puede hacer con cada área. */
+.be-ficha__que-hacer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
 /* Un área por renglón: qué es, desde cuándo y cómo está hoy. */
 .be .be-ficha__acceso {
   margin: 0 0 0.875rem;

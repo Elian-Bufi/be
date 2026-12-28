@@ -16,12 +16,13 @@ import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../../lib/direccion';
 import { COPY_DESHACER, esCampoDeTexto, esDeshacer } from '../../../pro/advisees/training/deshacer-del-editor';
+import { useLoQueRegistro } from '../../datos/para-la-mesa';
 import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
 import { ComoVino } from '../como-viene';
-import { prescripcionesDe, type Bloques, type Estado } from './borrador';
+import type { Bloques, Estado } from './borrador';
 import { sesionEn, sesionesEn } from './cambios';
 import { ProveedorDeLaMesa, type DeQuien, type LaMesaAbierta, type Ventana } from './contexto';
 import { Costado } from './costado';
@@ -31,6 +32,7 @@ import { Ejercicios } from './ejercicios';
 import { fasesDeLaFranja } from './franja';
 import { Franja } from './franja-en-pantalla';
 import { esRehacer, type Lugar } from './historia';
+import { lasVecesDe, losDelBorrador } from './la-ultima-vez';
 import { Pie } from './pie';
 import { Choque, YaNoEsta } from './choque';
 import { Sesiones } from './sesiones';
@@ -69,12 +71,18 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
   const { aviso, avisar, cerrar } = useAviso('/nuevo/mesa/entrenamiento');
   const { lectura, releer, borrador } = useBorrador(deposito, { sesionPerdida, lugar: lugarDeAhora, mirar: irA, pausado: ventana?.que === 'descartar' || ventana?.que === 'desde' });
 
-  const bloques = borrador?.estado.bloques;
-  const citados = borrador?.citados;
-  const ids = useMemo(() => (bloques && citados ? [...new Set(prescripcionesDe(bloques).flatMap((p) => citados[p.exerciseVersionId]?.exerciseId ?? []))].sort() : []), [bloques, citados]);
-  const ejercicios = useLosEjercicios(token, ids, sesionPerdida);
-
   const estado = borrador?.estado;
+  const citados = borrador?.citados;
+  const juntos = estado && citados ? losDelBorrador(estado, citados).join('|') : '';
+  const ids = useMemo(() => (juntos ? juntos.split('|') : []), [juntos]);
+  const ejercicios = useLosEjercicios(token, ids, sesionPerdida);
+  const registro = useLoQueRegistro(token, persona?.id ?? null, hoy, sesionPerdida);
+  const { lectura: loRegistrado, releer: releerLoRegistrado } = registro;
+  const loQueHizo = useMemo(
+    () => ({ veces: loRegistrado.tipo === 'lista' ? lasVecesDe(loRegistrado.valor, ids, hoy) : new Map(), listo: loRegistrado.tipo === 'lista', falla: persona && loRegistrado.tipo === 'falla' ? loRegistrado.motivo : null, releer: () => releerLoRegistrado() }),
+    [loRegistrado, releerLoRegistrado, ids, hoy, persona],
+  );
+
   const franja = useMemo(() => (estado && citados ? fasesDeLaFranja(estado, citados, hoy) : []), [estado, citados, hoy]);
 
   const cambiarElBorrador = borrador?.cambiar;
@@ -136,12 +144,13 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
       sesion: sesionEn(b, lugar),
       franja,
       ejercicios,
+      loQueHizo,
       nombreDe: (id) => borrador.citados[id]?.nombre ?? 'Un ejercicio',
       cambiar,
       avisar,
       abrir,
     };
-  }, [borrador, parametros, token, sesionPerdida, hoy, persona, franja, ejercicios, cambiar, avisar]);
+  }, [borrador, parametros, token, sesionPerdida, hoy, persona, franja, ejercicios, loQueHizo, cambiar, avisar]);
 
   const { salida, ...dice } = (borrador && cabezaDe?.(borrador.guardado, borrador.estado)) || { titulo, bajada, salida: alSalir };
   const cabeza = <CabezaDeLaMesa {...dice} salida={salida} />;

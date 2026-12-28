@@ -20,6 +20,8 @@ export type QueAbrir =
   | { readonly que: 'nota'; readonly area?: Area; /** A quién, si ya se sabe: su cuenta. */ readonly para?: string; readonly corrige?: NotaQueSeCorrige }
   | { readonly que: 'historia'; readonly area?: Area }
   | { readonly que: 'acceso' }
+  /** Pausar un área, reanudarla o terminarla. */
+  | { readonly que: 'vinculo'; readonly area: Area; readonly vinculoId: string }
   | { readonly que: 'whatsapp'; /** La clave del mensaje con el que empieza (`mensajes.ts`). */ readonly con?: string }
   | { readonly que: 'recorrido' };
 

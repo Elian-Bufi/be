@@ -135,7 +135,7 @@ export interface DosEtapasLadoALado {
 
 export interface EntradaDeDosEtapas {
   /** Las observaciones (el día, la sesión o la toma), no un agrupado por semana. */
-  readonly serie: SerieAnalitica;
+  readonly serie: Pick<SerieAnalitica, 'points' | 'unit'> & Partial<SerieAnalitica>;
   readonly definicion: Pick<DefinicionDeMetrica, 'id' | 'area' | 'decimales'>;
   readonly a: EtapaDeLaComparacion;
   readonly b: EtapaDeLaComparacion;

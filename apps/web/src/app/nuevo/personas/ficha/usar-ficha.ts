@@ -10,7 +10,11 @@ import type { TableroDeUnaPersona } from '../../datos/personas';
 import type { SesionPerdida } from '../../datos/usar-estante';
 import type { AvisoDeLaPagina } from '../../piezas/aviso';
 import type { Area, Persona } from '../lectura';
+import type { QueConElVinculo } from './cabeza/permisos';
 import type { QueAbrir } from './cabeza/que-abrir';
+
+/** `en-duda`: se cortó, y no se sabe si quedó. */
+export type AlCambiarElVinculo = (cual: { readonly area: Area; readonly vinculoId: string }, que: QueConElVinculo, como: 'quedo' | 'no' | 'en-duda') => void;
 
 export interface FichaAbierta {
   readonly token: string;
@@ -48,6 +52,8 @@ export interface FichaAbierta {
    * en las dependencias de su lectura, o en la `key` de lo que lee.
    */
   readonly vuelta: number;
+  /** Lo que pasó al pausar, reanudar o terminar un área: se vuelve a leer, se dice cómo quedó y no se le avisa como una novedad. */
+  readonly alCambiarElVinculo: AlCambiarElVinculo;
 }
 
 const Contexto = createContext<FichaAbierta | null>(null);

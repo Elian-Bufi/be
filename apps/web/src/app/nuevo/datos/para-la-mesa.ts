@@ -2,13 +2,14 @@
 
 /**
  * Lo que hace falta para sentarse a armar el plan de entrenamiento de alguien: sus versiones (API-TRN-08) y el objetivo para el que
- * nace una (API-TRN-06). Y, recién al elegir los días, los que contestó que puede (API-CTX-01). Son lecturas de una persona: se hacen
- * al abrir y lo de la vez anterior no se muestra.
+ * nace una (API-TRN-06), y lo que registró en los últimos tres meses (API-TRN-21). Y, recién al elegir los días, los que contestó que
+ * puede (API-CTX-01). Son lecturas de una persona: se hacen al abrir y lo de la vez anterior no se muestra.
  */
-import { DIAS_DE_LA_SEMANA, todasLasPaginas, type DiaDeLaSemana, type RespuestasDelContextoResponse } from '@be/domain';
+import { DIAS_DE_LA_SEMANA, todasLasPaginas, type DiaDeLaSemana, type EjecucionDeEntrenamiento, type RespuestasDelContextoResponse } from '@be/domain';
 import { useCallback } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api } from '../../../lib/api';
+import { restarDias } from '../../pro/advisees/seguimiento/estado';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
 
 export type VersionDelPlan = Extract<Awaited<ReturnType<typeof api.listarPlanesDeEntrenamiento>>, { ok: true }>['datos']['data'][number];
@@ -24,8 +25,10 @@ export interface ParaLaMesa {
 
 const mesas = estanteDeLaApi<ParaLaMesa>(1);
 const dias = estanteDeLaApi<readonly DiaDeLaSemana[]>(1);
+const sesiones = estanteDeLaApi<readonly EjecucionDeEntrenamiento[]>(1);
 alSalirDeLaSesion(() => {
   mesas.olvidar();
+  sesiones.olvidar();
   dias.olvidar();
 });
 
@@ -42,6 +45,19 @@ export function useParaLaMesa(token: string, personaId: string | null, sesionPer
     } as const;
   }, [token, personaId, sesionPerdida]);
   return useDelEstante<ParaLaMesa, PorQueNo>(mesas, personaId, leer, 'de-cero');
+}
+
+/** Con hoy, 91 días: la API acepta 92, y su hoy puede ir un día adelante. */
+const DIAS_QUE_SE_LEEN = 91;
+
+/** Las sesiones que registró en los planes de quien mira. Una plantilla (`null`) no es de nadie: no pide nada. */
+export function useLoQueRegistro(token: string, personaId: string | null, hoy: string, sesionPerdida: SesionPerdida) {
+  const leer = useCallback(async () => {
+    const r = await api.contextoDeRevisionDeEntrenamiento(token, personaId ?? '', { periodStart: restarDias(hoy, DIAS_QUE_SE_LEEN - 1) });
+    if (sesionPerdida(r)) return null;
+    return r.ok ? ({ tipo: 'lista', valor: r.datos.data.registeredExecutions } as const) : ({ tipo: 'falla', motivo: porQueNo(r) } as const);
+  }, [token, personaId, hoy, sesionPerdida]);
+  return useDelEstante<readonly EjecucionDeEntrenamiento[], PorQueNo>(sesiones, personaId, leer, 'de-cero');
 }
 
 /** Los códigos de «¿Qué días te quedan mejor?» de los formularios de BE. */

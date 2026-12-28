@@ -9,6 +9,7 @@ import { conVariables } from '../../piezas/variables';
 import { MACROS, NUTRIENTES, nutrientesDe, TONO, UNIDAD_DEL_NUTRIENTE, type Nutriente, type QueSeMira } from '../../plantillas/comidas/lectura';
 import { Abanico } from './abanico';
 import { laElegida, type Elegidas } from './elegidas';
+import { seEmpareja } from './emparejar';
 import { deCuantoACuanto, elDiaDicho, elTotal, enSuRegla, fibraDelDia, loQueDa, type DiaDeLaMesa, type EnLaRegla, type LoQueDa } from './lectura';
 
 /** `null`: de ese no se escribió un objetivo. */
@@ -17,7 +18,7 @@ export type ObjetivoPorDia = Readonly<Record<Nutriente, number | null>>;
 const NOMBRE = { energyKcal: 'Calorías', ...Object.fromEntries(MACROS.map((m) => [m.nutriente, m.nombre])) } as Readonly<Record<Nutriente, string>>;
 const COMO_SE_MIRA = { energyKcal: 'kcal', ...Object.fromEntries(MACROS.map((m) => [m.nutriente, m.clave])) } as Readonly<Record<Nutriente, QueSeMira>>;
 
-export function ElDia({ dia, i, elegidas, objetivo, mira, alMirar }: { dia: DiaDeLaMesa; /** Qué día es. */ i: number; elegidas: Elegidas; objetivo: ObjetivoPorDia | null; mira: QueSeMira; alMirar: (q: QueSeMira) => void }) {
+export function ElDia({ dia, i, elegidas, objetivo, mira, alMirar, alEmparejar }: { dia: DiaDeLaMesa; /** Qué día es. */ i: number; elegidas: Elegidas; objetivo: ObjetivoPorDia | null; mira: QueSeMira; alMirar: (q: QueSeMira) => void; alEmparejar: () => void }) {
   const da = useMemo(() => NUTRIENTES.map((n) => loQueDa(dia, i, elegidas, n)), [dia, i, elegidas]);
   const seMiran = da.filter((d) => nutrientesDe(mira).includes(d.nutriente));
   const dicho = elDiaDicho(dia, mira, da, dia.comidas.some((_, j) => laElegida(elegidas, { i, j }) > 0));
@@ -38,6 +39,11 @@ export function ElDia({ dia, i, elegidas, objetivo, mira, alMirar }: { dia: DiaD
           ) : null}
           {dicho.falta ? <span className="be-mesacom-dia__falta"> {dicho.falta}</span> : null}
         </p>
+        {seEmpareja(dia) ? (
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={alEmparejar}>
+            Emparejar las opciones
+          </button>
+        ) : null}
         {algo ? (
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => alMirar(mira === 'macros' ? 'kcal' : 'macros')}>
             {mira === 'macros' ? 'Ver las calorías' : 'Ver los tres macros'}

@@ -15,6 +15,8 @@ export type Abierta =
   /** `como`: una ya mandada, para hacer otra igual. Si todavía estaba en pie, la reemplaza. */
   | { readonly que: 'invitar'; readonly como?: UnaInvitacion }
   | { readonly que: 'pedir' }
+  /** A quién le falta la primera sesión. */
+  | { readonly que: 'primera' }
   /** `enLoAnterior`: en lo que ya se contestó. */
   | { readonly que: 'esperan'; readonly enLoAnterior?: boolean };
 
