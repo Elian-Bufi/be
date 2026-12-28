@@ -76,7 +76,7 @@ export function PlantillaDeBeAbierta({ clave, catalogo, alCerrar }: { clave: str
         {ofrecer.falla ? <Falla texto={ofrecer.falla} /> : null}
         {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'esa plantilla')} reintentar={releer} /> : null}
         {lectura.tipo === 'lista' && lectura.sinActualizar ? <Falla texto="No se pudo actualizar: puede haber cambiado." reintentar={releer} /> : null}
-        {p ? <LoQueLleva plantilla={p} catalogo={catalogo} /> : lectura.tipo === 'cargando' ? <span className="be-espera be-admin-que-viene" /> : null}
+        {p ? <LoQueLleva key={p.version} plantilla={p} catalogo={catalogo} /> : lectura.tipo === 'cargando' ? <span className="be-espera be-admin-que-viene" /> : null}
       </Ventana>
       {p && encima === 'editar' ? <EscribirPlantilla plantilla={p} catalogo={catalogo} alCerrar={() => setEncima(null)} alGuardar={(q) => hecho(C.guardada(q.name, q.version))} /> : null}
       {p && encima === 'retirar' ? (

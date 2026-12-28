@@ -1037,6 +1037,11 @@
   max-width: 100%;
 }
 
+/* Un campo solo no ocupa todo el ancho. */
+.be-admin-plantilla .be-valores {
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+}
+
 .be-admin-plantilla__quitar {
   justify-self: start;
 }

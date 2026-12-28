@@ -353,7 +353,7 @@ function UnaSesion({ sesion: s, poner, conPorcentaje, catalogo, deWger, alQuitar
             />
           ))}
         </ol>
-        <div id={idDe(campoDeLaSesion(s, 'ejercicios'))}>
+        <div id={idDe(campoDeLaSesion(s, 'ejercicios'))} className="be-admin-plantilla__agregar">
           {error(campoDeLaSesion(s, 'ejercicios')) ? <p className="be-campo__error">{error(campoDeLaSesion(s, 'ejercicios'))}</p> : null}
           {s.ejercicios.length < TOPES.ejercicios ? <AgregarUno catalogo={catalogo} espera={espera} alElegir={(x) => poner({ ejercicios: [...s.ejercicios, ejercicioNuevo({ exerciseId: x.exerciseId, nombre: x.name })] })} /> : <p className="be-nota">Ya tiene {TOPES.ejercicios}, el tope de una sesión.</p>}
         </div>

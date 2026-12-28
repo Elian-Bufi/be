@@ -2657,9 +2657,14 @@ html:has(> body .be) {
   cursor: pointer;
 }
 
-.be-redondo:hover:not(:disabled) {
+.be-redondo:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--boton-fondo);
   background: var(--be-velo);
+}
+
+.be-redondo[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* ─── Las ventanas ─────────────────────────────────────────────────────────────────────────────────────────────── */
