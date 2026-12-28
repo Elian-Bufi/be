@@ -126,7 +126,7 @@ export function TuCuenta() {
   );
 }
 
-function Opcion({ href, icono, texto, nota, actual = false }: { href: string; icono: NombreDeIcono; texto: string; nota: string; actual?: boolean }) {
+export function Opcion({ href, icono, texto, nota, actual = false }: { href: string; icono: NombreDeIcono; texto: string; nota: string; actual?: boolean }) {
   return (
     <Enlace href={href} className="be-cuenta__opcion" aria-current={actual ? 'true' : undefined}>
       <Icono nombre={icono} />

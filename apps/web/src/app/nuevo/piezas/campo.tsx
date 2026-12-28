@@ -11,6 +11,8 @@ import { Icono } from '../../../components/icono';
 
 /** Desde qué parte del tope se empieza a decir cuánto queda. */
 const CERCA_DEL_TOPE = 0.8;
+/** Un código de dos letras o «8-12» no se cuentan: el lugar que tienen es el que ocupan. */
+const SE_CUENTA_DESDE = 10;
 const EN_PALABRAS = { g: 'gramos', ml: 'mililitros', kcal: 'kilocalorías', kg: 'kilos', lb: 'libras', cm: 'centímetros', años: 'años', días: 'días', min: 'minutos', km: 'kilómetros', m: 'metros', 'g/kg': 'gramos por kilo' } as const;
 export type UnidadDelCampo = keyof typeof EN_PALABRAS;
 
@@ -72,7 +74,7 @@ export function Campo({
   const propio = useId();
   const id = pedido ?? propio;
   const quedan = maximo - valor.length;
-  const seDice = !unidad && !soloCifras && valor.length >= maximo * CERCA_DEL_TOPE;
+  const seDice = !unidad && !soloCifras && maximo > SE_CUENTA_DESDE && valor.length >= maximo * CERCA_DEL_TOPE;
   const describen = [error ? `${id}-error` : null, ayuda ? `${id}-ayuda` : null, seDice ? `${id}-quedan` : null].filter(Boolean).join(' ');
   const comunes = {
     id,

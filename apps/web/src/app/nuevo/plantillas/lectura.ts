@@ -37,6 +37,7 @@ import {
   type IdDeZonaMuscular,
   type LoQueSeHace,
   type PlanConObjetivos,
+  type ContenidoDePlantillaDeBe,
   type PlantillaDeBeApi,
   type PlantillaDeEntrenamiento,
 } from '@be/domain';
@@ -336,8 +337,11 @@ export function seriesDeLaIndicacion(texto: string): { readonly series: number; 
   return { series: Number(m[1]), repeticiones: { min, max: m[3] ? Number(m[3]) : min } };
 }
 
-/** Una plantilla de BE. Los descansos y las aproximaciones salen de su definición; si Administración la cambió, no se saben y no se inventan. */
-export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
+/**
+ * Una plantilla de BE. Los descansos y las aproximaciones salen de su definición; si Administración la cambió, no se saben y no se
+ * inventan. Del lado de Administración sí se saben: están en su contenido.
+ */
+export function leerPlantillaDeBe(t: PlantillaDeBeApi, contenido: ContenidoDePlantillaDeBe | null = null): PlantillaLeida {
   const definicion = definicionDe(t);
   return {
     de: 'BE',
@@ -353,7 +357,8 @@ export function leerPlantillaDeBe(t: PlantillaDeBeApi): PlantillaLeida {
       sesiones: f.sessions.map((s, j): SesionLeida => {
         const ejercicios = s.exercises.map((e, k): EjercicioLeido => {
           const dicho = seriesDeLaIndicacion(e.prescription);
-          const definido = definicion?.fases[i].sesiones[j].ejercicios[k];
+          const dado = contenido?.phases[i]?.sessions[j]?.exercises[k];
+          const definido = dado ? { descanso: dado.restSeconds, aproximaciones: dado.warmUpSets } : definicion?.fases[i].sesiones[j].ejercicios[k];
           return {
             clave: `f${i}-s${j}-${k}`,
             exerciseId: e.exerciseId,

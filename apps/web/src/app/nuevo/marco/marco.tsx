@@ -9,6 +9,7 @@
  *   una ventana angosta, donde le sacaría lugar a lo que se vino a mirar (`nuevo.css`, `data-lado`).
  * - **Lo que se abre desde cualquier pantalla** —buscar con Ctrl K, invitar, pedir un vínculo— vive acá (`abrir.tsx`, `ventanas.tsx`).
  * - **El foco no se pierde** cuando algo de la página se va con él (`usar-no-perder-el-foco.ts`).
+ * - **Lo que es dibujo y manejo** va en `BarraYHoja`: lo usa también Administración, con su propia barra (`administracion/marco.tsx`).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ProveedorDelMarco } from '../../../components/marco-de-la-espera';
@@ -64,9 +65,38 @@ function ElMarco({ children }: { children: ReactNode }) {
   const { lectura } = useRoles();
   const [hayUnPaso, setHayUnPaso] = useState(false);
   const marco = useMemo(() => ({ avisarDelPaso: setHayUnPaso }), []);
-  const { elegido, chica, alternar } = useLado();
   const { abrir } = useAbrir();
   const conSecciones = lectura.tipo === 'listo' && lectura.roles.esProfesional && !hayUnPaso;
+
+  // Ctrl K busca, desde cualquier lado. Con otra ventana abierta, no: taparía lo que se está haciendo.
+  useEffect(() => {
+    if (!conSecciones) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!e.repeat && !document.querySelector('dialog[open]')) abrir({ que: 'buscar' });
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [conSecciones, abrir]);
+
+  return (
+    <ProveedorDelMarco value={marco}>
+      <BarraYHoja conSecciones={conSecciones} barra={(lado) => <BarraLateralDelMarco conSecciones={conSecciones} {...lado} />}>
+        {children}
+      </BarraYHoja>
+      {conSecciones ? <VentanasDelMarco /> : null}
+    </ProveedorDelMarco>
+  );
+}
+
+export interface ComoEstaLaBarra {
+  readonly chica: boolean;
+  readonly alAlternar: () => void;
+}
+
+export function BarraYHoja({ conSecciones, barra, children }: { conSecciones: boolean; barra: (lado: ComoEstaLaBarra) => ReactNode; children: ReactNode }) {
+  const { elegido, chica, alternar } = useLado();
   const hoja = useRef<HTMLElement>(null);
   useNoPerderElFoco(hoja);
 
@@ -83,30 +113,17 @@ function ElMarco({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', alTeclear);
   }, [conSecciones, alternar]);
 
-  // Ctrl K busca, desde cualquier lado. Con otra ventana abierta, no: taparía lo que se está haciendo.
-  useEffect(() => {
-    if (!conSecciones) return;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
-      e.preventDefault();
-      if (!e.repeat && !document.querySelector('dialog[open]')) abrir({ que: 'buscar' });
-    };
-    document.addEventListener('keydown', alTeclear);
-    return () => document.removeEventListener('keydown', alTeclear);
-  }, [conSecciones, abrir]);
-
   return (
-    <ProveedorDelMarco value={marco}>
+    <>
       <a className="saltar" href="#contenido">
         Saltar al contenido
       </a>
       <div className="be-app" data-lado={elegido ?? 'sin-elegir'}>
-        <BarraLateralDelMarco conSecciones={conSecciones} chica={chica} alAlternar={alternar} />
+        {barra({ chica, alAlternar: alternar })}
         <main ref={hoja} id="contenido" className="be-hoja" tabIndex={-1}>
           {children}
         </main>
       </div>
-      {conSecciones ? <VentanasDelMarco /> : null}
-    </ProveedorDelMarco>
+    </>
   );
 }

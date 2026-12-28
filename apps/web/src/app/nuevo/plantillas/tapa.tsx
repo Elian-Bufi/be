@@ -13,7 +13,7 @@ import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { useALaVista } from '../../../lib/medios';
 import isotipo from '../../../marca/isotipo-96.png';
-import { useDetalleDeLaPlantilla, useDetalleDeLaPreparacion, useLosEjercicios, type LosEjercicios, type SesionPerdida } from '../datos/plantillas';
+import { useDetalleDeLaPlantilla, useDetalleDeLaPreparacion, useLosEjercicios, type ParaDibujar, type SesionPerdida } from '../datos/plantillas';
 import { Cuerpo, type NivelesPorZona } from '../piezas/cuerpo';
 import { FallaEnLaTapa } from '../piezas/falla';
 import { BotonDeFavorita } from '../piezas/favorita';
@@ -47,7 +47,7 @@ export function nivelesDelCuerpo(semana: SemanaLeida, zonas: ZonasDeLosEjercicio
 }
 
 /** El cuerpo y la matriz de una semana, juntos: pasar por un día muestra ese día en el cuerpo. */
-function QueTrabaja({ semana, ejercicios, sello }: { semana: SemanaLeida; ejercicios: LosEjercicios; sello: ReactNode }) {
+function QueTrabaja({ semana, ejercicios, sello }: { semana: SemanaLeida; ejercicios: ParaDibujar; sello: ReactNode }) {
   const [dia, setDia] = useState<number | null>(null);
   const filas = useMemo(() => matrizDeLaSemana(semana, ejercicios.zonas), [semana, ejercicios.zonas]);
   const niveles = useMemo(() => nivelesDelCuerpo(semana, ejercicios.zonas, dia), [semana, ejercicios.zonas, dia]);
@@ -115,7 +115,7 @@ export function TapaDeBe({ token, sesionPerdida, plantilla, ...resto }: PropsDeU
   return <Tapa {...resto} de="BE" nombre={plantilla.name} retirada={false} leida={leida} ejercicios={ejercicios} falla={null} renglon={renglonDeLaTapa(leida)} aviso={null} />;
 }
 
-function Tapa({
+export function Tapa({
   referencia,
   de,
   nombre,
@@ -126,15 +126,18 @@ function Tapa({
   renglon,
   aviso,
   href,
-  favorita,
+  favorita = false,
   alAlternar,
-}: Omit<PropsDeUnaTapa, 'token' | 'sesionPerdida'> & {
+}: Pick<PropsDeUnaTapa, 'href'> & {
+  favorita?: boolean;
+  /** Sin esto no lleva la estrella: en Administración no hay favoritas. */
+  alAlternar?: () => void;
   referencia?: Ref<HTMLLIElement>;
   de: 'BE' | 'TUYA';
   nombre: string;
   retirada: boolean;
   leida: PlantillaLeida | null;
-  ejercicios: LosEjercicios;
+  ejercicios: ParaDibujar;
   /** Cómo volver a pedir el detalle, si no se pudo leer. */
   falla: (() => void) | null;
   renglon: string;
@@ -164,7 +167,7 @@ function Tapa({
       <p id={`${id}-renglon`} className="be-tapa__renglon">
         {renglon}
       </p>
-      <BotonDeFavorita nombre={nombre} favorita={favorita} alAlternar={alAlternar} />
+      {alAlternar ? <BotonDeFavorita nombre={nombre} favorita={favorita} alAlternar={alAlternar} /> : null}
       {aviso ? (
         <p className="be-tapa__aviso">
           <Icono nombre="borrador" tamano={15} />

@@ -251,7 +251,8 @@ test('donde hay calorías están los tres macros, y se puede mirar uno solo', ()
 
 test('la receta abierta no pierde nada de la pantalla anterior', () => {
   const detalle = codigoDe('detalle.tsx');
-  for (const que of ['ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN', 'image.authorship', 'receta.description', 'ETIQUETA_DE_PREPARACION', 'receta.steps', 'COPY_RECETAS.sinDato', 'COPY_RECETAS.metodo', 'receta.versionNumber', 'receta.usedInPlans', 'receta.copiedFrom', 'propuesta.reason', 'versions']) assert.ok(detalle.includes(que), que);
+  for (const que of ['ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN', 'image.authorship', 'receta.description', 'comoSePesa(', 'receta.steps', 'COPY_RECETAS.sinDato', 'COPY_RECETAS.metodo', 'receta.versionNumber', 'receta.usedInPlans', 'receta.copiedFrom', 'propuesta.reason', 'versions']) assert.ok(detalle.includes(que), que);
+  assert.match(codigoDe('lectura.ts'), /ETIQUETA_DE_PREPARACION\[i\.preparationState\]/, 'crudo o cocido');
   assert.match(detalle, /r\.de === 'BE' \?[\s\S]*alCopiar[\s\S]*alHacer\('corregir'\)/, 'la de BE se copia; la tuya se edita');
   for (const que of ['copia', 'foto', 'sin-foto', 'proponer']) assert.ok(detalle.includes(`alHacer('${que}')`), que);
 });
