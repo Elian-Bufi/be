@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { enUnaFrase, iconoDelGrupo } from '../../alimentos/lectura';
-import { cuantasHay, useCargados, useLosDeBe, useParecidos, type EstadoDelCargado } from '../../datos/administracion';
+import { cuantasHay, PARECIDOS_QUE_TRAE, useCargados, useLosDeBe, useParecidos, type EstadoDelCargado } from '../../datos/administracion';
 import { Buscar } from '../../piezas/buscar';
 import { Desplegable } from '../../piezas/desplegable';
 import { Segmento } from '../../piezas/segmento';
@@ -126,24 +126,27 @@ function LosParecidos({ abierto, abrir, cerrar }: Mirar) {
       <div className="be-filtros be-filtros--juntos">{campo}</div>
       <ListaLeida lista={lista} que="los parecidos" vacio={<p className="be-vacio">{buscado ? R.sinParecidos : 'Todavía nadie cargó alimentos a mano.'}</p>}>
         {(grupos) => (
-          <ul className="be-admin-renglones">
-            {grupos.map((g) => (
-              <Renglon
-                key={g.key}
-                cosa={cosa({
-                  id: g.key,
-                  clave: `parecidos.${g.key}`,
-                  titulo: g.names[0] ?? g.key,
-                  detalle: [R.cargas(g.loads.length), g.names.length > 1 ? `también como ${g.names.slice(1).map((n) => `«${n}»`).join(', ')}` : null].filter(Boolean).join(' · '),
-                  icono: iconoDelGrupo(g.loads.find((a) => a.foodGroup)?.foodGroup ?? 'SIN_GRUPO'),
-                  cuando: g.professionals === 1 ? '1 profesional' : `${g.professionals} profesionales`,
-                  accion: 'Comparar',
-                })}
-                abierto={g.key === clave}
-                alAbrir={abrir}
-              />
-            ))}
-          </ul>
+          <>
+            {grupos.length >= PARECIDOS_QUE_TRAE ? <p className="be-nota">Se ven los {PARECIDOS_QUE_TRAE} primeros: buscá por nombre para encontrar otros.</p> : null}
+            <ul className="be-admin-renglones">
+              {grupos.map((g) => (
+                <Renglon
+                  key={g.key}
+                  cosa={cosa({
+                    id: g.key,
+                    clave: `parecidos.${g.key}`,
+                    titulo: g.names[0] ?? g.key,
+                    detalle: [R.cargas(g.loads.length), g.names.length > 1 ? `también como ${g.names.slice(1).map((n) => `«${n}»`).join(', ')}` : null].filter(Boolean).join(' · '),
+                    icono: iconoDelGrupo(g.loads.find((a) => a.foodGroup)?.foodGroup ?? 'SIN_GRUPO'),
+                    cuando: g.professionals === 1 ? '1 profesional' : `${g.professionals} profesionales`,
+                    accion: 'Comparar',
+                  })}
+                  abierto={g.key === clave}
+                  alAbrir={abrir}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </ListaLeida>
       {clave ? <ParecidosAbiertos clave={clave} lista={lista} alSumar={(id) => abrir(`de-be.${id}`)} alCerrar={cerrar} /> : null}

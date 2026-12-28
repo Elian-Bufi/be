@@ -8,7 +8,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
 import { dia, diaCivil } from '../../../../lib/formato';
-import { esIncierto } from '../../../../lib/intento';
 import { algoCambio, type UnaLista } from '../../datos/administracion';
 import { Campo } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -34,7 +33,10 @@ const QUE_CORRESPONDE: Readonly<Record<PedidoDeDatos['type'], string>> = {
 export function PedidoDeDatosAbierto({ id, lista, hoy, alCerrar }: { id: string; lista: UnaLista<PedidoDeDatos>; hoy: string; alCerrar: () => void }) {
   const { lectura } = lista;
   const pedido = useElUltimo(id, lectura.tipo === 'lista' ? lectura.valor.filas.find((p) => p.requestId === id) : undefined);
-  if (pedido) return pedido.state === 'RECEIVED' ? <PorResponder key={id} pedido={pedido} hoy={hoy} alCerrar={alCerrar} /> : <Respondido pedido={pedido} alCerrar={alCerrar} />;
+  /** El que se abrió para responder: si otra persona lo responde en el medio, lo que se estaba escribiendo no se va. */
+  const [porResponder, setPorResponder] = useState<string | null>(null);
+  if (pedido?.state === 'RECEIVED' && porResponder !== id) setPorResponder(id);
+  if (pedido) return pedido.state === 'RECEIVED' || porResponder === id ? <PorResponder key={id} pedido={pedido} hoy={hoy} alCerrar={alCerrar} /> : <Respondido pedido={pedido} alCerrar={alCerrar} />;
   if (lectura.tipo !== 'lista') return null;
   return <NoEsta que="ese pedido" puedeSer="que ya se haya respondido" todos={`${PEDIDOS_DE_DATOS}?estado=todos`} reintentar={lectura.valor.siguiente ? lista.verMas : null} alCerrar={alCerrar} />;
 }
@@ -48,19 +50,23 @@ function LoQuePidio({ pedido: p }: { pedido: PedidoDeDatos }) {
 function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy: string; alCerrar: () => void }) {
   const id = useId();
   const avisar = useAvisar();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<'respuesta' | 'fundamento'>();
   const [como, setComo] = useState<'RESOLVED' | 'REJECTED'>('RESOLVED');
   const [respuesta, setRespuesta] = useState('');
   const [fundamento, setFundamento] = useState('');
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const borra = p.type === 'SUPPRESSION' && como === 'RESOLVED';
+  const loRespondioOtro = p.state !== 'RECEIVED' && !quieto;
+  const cerrar = () => {
+    if (enDuda) algoCambio();
+    alCerrar();
+  };
 
   function revisar(e: FormEvent) {
     e.preventDefault();
-    if (mandando) return;
+    if (mandando || loRespondioOtro) return;
     setFalla(null);
     if (marcar({ respuesta: respuesta.trim() ? undefined : 'Escribí la respuesta para la persona.', fundamento: fundamento.trim() ? undefined : 'Escribí por qué se responde así.' })) return;
     if (borra) return setConfirmando(true);
@@ -76,7 +82,6 @@ function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy
       alCerrar();
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && r.codigo === 'INVALID_STATE_TRANSITION') {
       algoCambio();
       return setFalla('Este pedido ya se respondió: lo que escribiste no se mandó.');
@@ -84,6 +89,7 @@ function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy
     setFalla(porQueNoSeHizo(r));
   }
 
+  if (loRespondioOtro && !respuesta && !fundamento) return <Respondido pedido={p} alCerrar={alCerrar} />;
   const { dice, apuro } = cuandoVence(p.deadline, hoy);
   return (
     <>
@@ -101,20 +107,23 @@ function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy
         sinGuardar={respuesta || fundamento ? 'la respuesta' : null}
         enDuda={enDuda}
         enLaDireccion
-        alCerrar={() => {
-          if (enDuda) algoCambio();
-          alCerrar();
-        }}
+        alCerrar={cerrar}
         pie={
           <>
-            <p className="be-nota be-ventana__estado">Se responde una sola vez.</p>
+            {loRespondioOtro ? null : <p className="be-nota be-ventana__estado">Se responde una sola vez.</p>}
             <Cancelar />
-            <BotonQueManda forma={id} dice="Responder" mandandoDice="Respondiendo…" mandando={mandando} peligro={borra} />
+            {loRespondioOtro ? null : <BotonQueManda forma={id} dice="Responder" mandandoDice="Respondiendo…" mandando={mandando} peligro={borra} />}
           </>
         }
       >
         <form ref={formulario} id={id} className="be-formulario" onSubmit={revisar} noValidate>
-          {falla ? <Falla texto={falla} /> : null}
+          {loRespondioOtro ? (
+            <p className="be-aparte" role="alert">
+              Otra persona ya lo respondió como «{p.state === 'RESOLVED' ? 'Hecho' : 'No se puede hacer'}», y se responde una sola vez. Lo que escribiste no se mandó: sigue acá por si lo querés copiar.
+            </p>
+          ) : falla ? (
+            <Falla texto={falla} />
+          ) : null}
           <LoQuePidio pedido={p} />
           <p className="be-aparte">{QUE_CORRESPONDE[p.type]}</p>
           <Segmento
@@ -124,13 +133,13 @@ function PorResponder({ pedido: p, hoy, alCerrar }: { pedido: PedidoDeDatos; hoy
               { valor: 'RESOLVED', texto: 'Hecho' },
               { valor: 'REJECTED', texto: 'No se puede hacer' },
             ]}
-            alElegir={setComo}
+            alElegir={(c) => (quieto || loRespondioOtro ? undefined : setComo(c))}
           />
-          <Campo etiqueta="Respuesta para la persona" ayuda="La lee en su cuenta, junto al pedido." valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={RESPUESTA} renglones={4} deshabilitado={mandando} />
-          <Campo etiqueta="Fundamento interno" ayuda="Por qué se responde así. Lo ve solo Administración." valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={FUNDAMENTO} renglones={2} deshabilitado={mandando} />
+          <Campo etiqueta="Respuesta para la persona" ayuda="La lee en su cuenta, junto al pedido." valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={RESPUESTA} renglones={4} deshabilitado={quieto} />
+          <Campo etiqueta="Fundamento interno" ayuda="Por qué se responde así. Lo ve solo Administración." valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={FUNDAMENTO} renglones={2} deshabilitado={quieto} />
         </form>
       </Ventana>
-      {confirmando ? (
+      {confirmando && !loRespondioOtro ? (
         <Confirmacion titulo="¿Borrar y responder?" confirmar="Borrar y responder" mandandoDice="Borrando…" mandando={mandando} alConfirmar={() => void responder()} alCerrar={() => setConfirmando(false)}>
           <p>
             BE borra las fotos de chequeo de {deQuien(p)} y los certificados que mandó para ser profesional. <strong>No se puede deshacer.</strong>

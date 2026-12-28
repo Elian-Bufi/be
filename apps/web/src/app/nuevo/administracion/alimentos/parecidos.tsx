@@ -14,6 +14,9 @@ import { useElUltimo } from '../usar-mandar';
 import { decididoEnPalabras } from './cargado';
 import { SumarParaTodos } from './escribir';
 
+/** Las que manda BE de cada grupo, como mucho. */
+const TOPE_DE_CARGAS = 50;
+
 export function ParecidosAbiertos({ clave, lista, alSumar, alCerrar }: { clave: string; lista: UnaLista<GrupoDeParecidos>; alSumar: (catalogItemId: string) => void; alCerrar: () => void }) {
   const { lectura } = lista;
   const avisar = useAvisar();
@@ -38,6 +41,7 @@ export function ParecidosAbiertos({ clave, lista, alSumar, alCerrar }: { clave: 
         }
       >
         {separados ? <p className="be-aparte">{separados}</p> : null}
+        {g.loads.length >= TOPE_DE_CARGAS ? <p className="be-nota">Se ven {TOPE_DE_CARGAS} cargas de este grupo: puede haber más.</p> : null}
         <ul className="be-admin-cargas">
           {g.loads.map((a) => (
             <li key={a.catalogItemId}>

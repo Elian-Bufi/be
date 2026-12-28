@@ -10,15 +10,15 @@
  */
 import { COPY_ALIMENTOS, COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION as C, COPY_REVISION_DE_ALIMENTOS as R, leerNumero, NOMBRE_DE_LA_MEDIDA, TIPOS_DE_MEDIDA_CASERA, type AlimentoDeBeAdministrado, type AlimentoDelCanonResponse, type AlimentoParaRevisar, type GrupoDeParecidos, type ResultadoAdministrativo } from '@be/domain';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { usePausa } from '../../piezas/usar-pausa';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
 import { numeroEnCampo } from '../../../../lib/formato';
-import { esIncierto } from '../../../../lib/intento';
-import { borradorDe, borradorDesde, pedidoDeAlta, pedidoDeCambio, problemasDelBorrador, type BorradorDeAlimentoDeBe } from '../../../admin/foods/formulario-de-be';
+import { borradorDe, borradorDesde, esOtroNombreDe, pedidoDeAlta, pedidoDeCambio, problemasDelBorrador, type BorradorDeAlimentoDeBe } from '../../../admin/foods/formulario-de-be';
 import { alimentoEscrito } from '../../../pro/advisees/nutrition/valores-del-alimento';
 import { ElegirGrupo } from '../../alimentos/grupos';
 import { deKilojoules, loQueTrae, unidadDe, valoresEscritos } from '../../alimentos/lectura';
 import { ComoQueda } from '../../alimentos/lo-que-trae';
-import { algoCambio } from '../../datos/administracion';
+import { algoCambio, useLosQueSeLlamanAsi } from '../../datos/administracion';
 import { Campo, Casilla } from '../../piezas/campo';
 import { Desplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
@@ -90,6 +90,8 @@ export function CorregirAlimento({ alimento: ahora, alGuardar, alCerrar }: { ali
 export function SumarParaTodos({ grupo, alSumar, alCerrar }: { grupo: GrupoDeParecidos; alSumar: (nuevo: AlimentoDelCanonResponse['data']) => void; alCerrar: () => void }) {
   const [de, setDe] = useState(grupo.loads[0]?.catalogItemId ?? '');
   const [marcar, setMarcar] = useState(true);
+  /** Los que ya se decidieron se dejan como están: señalarlos de nuevo les sacaría su fuente. */
+  const sinDecidir = grupo.loads.filter((a) => a.review.state === 'PENDING');
   const comoLoCargo = (a: AlimentoParaRevisar | undefined): Borrador => ({ ...borradorDe(), ...(a ? { ...alimentoEscrito(a), base: a.composition.referenceAmount } : { nombre: grupo.names[0] ?? '' }) });
   const [inicial] = useState(() => comoLoCargo(grupo.loads[0]));
   return (
@@ -119,14 +121,16 @@ export function SumarParaTodos({ grupo, alSumar, alCerrar }: { grupo: GrupoDePar
           </div>
         ) : null
       }
-      despues={(espera) => (
-        <Casilla marcada={marcar} alCambiar={setMarcar} deshabilitada={espera} detalle="A cada uno, el buscador le va a sugerir este antes que el suyo.">
-          {grupo.loads.length === 1 ? 'Señalar el que cargó como el mismo' : `Señalar los ${grupo.loads.length} que cargaron como el mismo`}
-        </Casilla>
-      )}
+      despues={(espera) =>
+        sinDecidir.length === 0 ? null : (
+          <Casilla marcada={marcar} alCambiar={setMarcar} deshabilitada={espera} detalle={`El buscador les va a sugerir este antes que el suyo.${sinDecidir.length < grupo.loads.length ? ' Los que ya tienen una decisión quedan como están.' : ''}`}>
+            {sinDecidir.length === 1 ? 'Señalar como el mismo el que está sin revisar' : `Señalar como el mismo los ${sinDecidir.length} que están sin revisar`}
+          </Casilla>
+        )
+      }
       mandar={(b, mandar) => {
         const { name, composition, group, source } = pedidoDeAlta({ ...b, medidas: {}, otros: [] });
-        const pedido = { name, composition, source, ...(group ? { group } : {}), ...(de ? { fromCatalogItemId: de } : {}), ...(marcar ? { equivalentCatalogItemIds: grupo.loads.map((a) => a.catalogItemId) } : {}) };
+        const pedido = { name, composition, source, ...(group ? { group } : {}), ...(de ? { fromCatalogItemId: de } : {}), ...(marcar && sinDecidir.length > 0 ? { equivalentCatalogItemIds: sinDecidir.map((a) => a.catalogItemId) } : {}) };
         return mandar(pedido, (token, clave) => apiAdministrativa.sumarAlCanon(token, pedido, clave));
       }}
       alGuardar={(r) => alSumar(r.data)}
@@ -170,12 +174,11 @@ function Escribir<T>({
 }) {
   const id = useId();
   const nombre = useRef<HTMLInputElement>(null);
-  const { mandando, mandar: conSuClave } = useMandar();
+  const { mandando, enDuda, quieto, mandar: conSuClave } = useMandar();
   const [b, setB] = useState(inicial);
   const [seIntento, setSeIntento] = useState(false);
   const [repetido, setRepetido] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   const puede = corrige?.editable ?? { name: true, composition: true, source: true, details: true };
   const idDe = (campo: string) => `${id}-${campo}`;
   const problemas = problemasDelBorrador(soloLoBasico ? { ...b, medidas: {}, otros: [] } : b, idDe, corrige);
@@ -184,6 +187,10 @@ function Escribir<T>({
   const cambio = JSON.stringify(b) !== JSON.stringify(inicial);
   const unidad = b.base === '100ml' ? 'ml' : 'g';
   const kcal = leerNumero(b.kcal);
+  // BE frena el mismo nombre, no que ya sea otro nombre de uno: «Palta», con «Aguacate, también palta» en el catálogo.
+  const buscado = usePausa(puede.name && b.nombre.trim() !== inicial.nombre.trim() ? b.nombre.trim() : corrige ? '' : b.nombre.trim(), 400);
+  const { lectura: parecidos } = useLosQueSeLlamanAsi(buscado.slice(0, 80));
+  const esElDe = parecidos.tipo === 'lista' && buscado === b.nombre.trim() ? esOtroNombreDe(buscado, parecidos.valor.filas, corrige?.catalogItemId ?? null) : null;
 
   function porQueNo(r: NoSeHizo): string | null {
     const es = (codigo: string) => r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.code === codigo);
@@ -213,7 +220,6 @@ function Escribir<T>({
       alGuardar(r.datos);
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' && alChocar && corrige) {
       await alChocar(async () => {
         const ahora = await conSuClave(['leer', corrige.catalogItemId], (token) => apiAdministrativa.alimentoDeBe(token, corrige.catalogItemId));
@@ -248,8 +254,11 @@ function Escribir<T>({
       {falla ? <Falla texto={falla} alCerrar={() => setFalla(null)} /> : null}
       <form id={id} className="be-cargar" noValidate onSubmit={(e) => void guardar(e)}>
         <div className="be-formulario">
-          {antes?.(poner, mandando)}
-          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={F.nombre} ayuda="Como lo va a buscar un profesional." valor={b.nombre} alCambiar={(v) => poner({ nombre: v })} error={error('nombre')} maximo={120} deshabilitado={mandando || !puede.name} />
+          {antes?.(poner, quieto)}
+          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={F.nombre} ayuda="Como lo va a buscar un profesional." valor={b.nombre} alCambiar={(v) => poner({ nombre: v })} error={error('nombre')} maximo={120} deshabilitado={quieto || !puede.name} />
+          <p className="be-aparte" role="status" hidden={!esElDe}>
+            {esElDe ? C.errores.esOtroNombreDe(buscado, esElDe) : null}
+          </p>
           {puede.composition ? (
             <>
               {corrige ? null : (
@@ -260,33 +269,37 @@ function Escribir<T>({
                     { valor: '100g', texto: 'Cada 100 g' },
                     { valor: '100ml', texto: 'Cada 100 ml' },
                   ]}
-                  alElegir={(base) => (mandando ? undefined : poner({ base }))}
+                  alElegir={(base) => (quieto ? undefined : poner({ base }))}
                 />
               )}
-              <div className="be-valores">
+              <div className="be-valores" id={idDe('valores')}>
                 {VALORES.map(({ clave, etiqueta, unidad: en }) => (
-                  <Campo key={clave} id={idDe(clave)} etiqueta={etiqueta} opcional={clave === 'fibra'} unidad={en} valor={b[clave]} alCambiar={(v) => poner({ [clave]: v })} error={error(clave)} maximo={7} deshabilitado={mandando} />
+                  <Campo key={clave} id={idDe(clave)} etiqueta={etiqueta} opcional={clave === 'fibra'} unidad={en} valor={b[clave]} alCambiar={(v) => poner({ [clave]: v })} error={error(clave)} maximo={7} deshabilitado={quieto} />
                 ))}
               </div>
-              {error('valores') ? <p className="be-campo__error">{error('valores')}</p> : null}
+              {error('valores') ? (
+                <p className="be-campo__error" role="alert">
+                  {error('valores')}
+                </p>
+              ) : null}
               <p className="be-nota">{F.convencion}</p>
             </>
           ) : (
             <p className="be-aparte">Sus valores vienen de la fuente y no se cambian. Si hacen falta otros, creá uno a partir de este.</p>
           )}
-          {puede.source ? <Campo id={idDe('fuente')} etiqueta={F.fuente} ayuda="La tabla, la publicación o la etiqueta, con lo que haga falta para encontrarla." valor={b.fuente} alCambiar={(v) => poner({ fuente: v })} error={error('fuente')} maximo={500} renglones={2} deshabilitado={mandando} /> : null}
+          {puede.source ? <Campo id={idDe('fuente')} etiqueta={F.fuente} ayuda="La tabla, la publicación o la etiqueta, con lo que haga falta para encontrarla." valor={b.fuente} alCambiar={(v) => poner({ fuente: v })} error={error('fuente')} maximo={500} renglones={2} deshabilitado={quieto} /> : null}
         </div>
 
         <ComoQueda
           valores={puede.composition ? valoresEscritos(b, 100) : loQueTrae(corrige!)}
           unidad={corrige ? unidadDe(corrige.composition) : unidad}
-          alPasarAKcal={kcal === null || mandando || !puede.composition ? null : () => poner({ kcal: numeroEnCampo(deKilojoules(kcal)) })}
+          alPasarAKcal={kcal === null || quieto || !puede.composition ? null : () => poner({ kcal: numeroEnCampo(deKilojoules(kcal)) })}
         />
 
         {puede.details ? (
           <div className="be-formulario">
             <div id={idDe('grupo')}>
-              <ElegirGrupo elegido={b.grupo || null} aLaVista ayuda="Con su grupo se lo encuentra más rápido y se ve con qué reemplazarlo." espera={mandando} alElegir={(g) => poner({ grupo: g === b.grupo && !corrige?.foodGroup ? '' : g })} />
+              <ElegirGrupo elegido={b.grupo || null} aLaVista ayuda="Con su grupo se lo encuentra más rápido y se ve con qué reemplazarlo." espera={quieto} alElegir={(g) => poner({ grupo: g === b.grupo && !corrige?.foodGroup ? '' : g })} />
             </div>
             {soloLoBasico ? null : (
               <>
@@ -297,14 +310,14 @@ function Escribir<T>({
                   <p className="be-nota">{COPY_ALIMENTOS.medidasCaserasAyuda}</p>
                   <div>
                     {TIPOS_DE_MEDIDA_CASERA.map((t) => (
-                      <Campo key={t} id={idDe(`medida-${t}`)} etiqueta={`1 ${NOMBRE_DE_LA_MEDIDA[t].una}`} unidad={unidad} valor={b.medidas?.[t] ?? ''} alCambiar={(v) => poner({ medidas: { ...b.medidas, [t]: v } })} error={error(`medida-${t}`)} maximo={7} deshabilitado={mandando} />
+                      <Campo key={t} id={idDe(`medida-${t}`)} etiqueta={`1 ${NOMBRE_DE_LA_MEDIDA[t].una}`} unidad={unidad} valor={b.medidas?.[t] ?? ''} alCambiar={(v) => poner({ medidas: { ...b.medidas, [t]: v } })} error={error(`medida-${t}`)} maximo={7} deshabilitado={quieto} />
                     ))}
                   </div>
                 </fieldset>
-                <OtrosNombres textos={F} otros={b.otros} alCambiar={(otros) => poner({ otros })} idDe={idDe} error={error} espera={mandando} />
+                <OtrosNombres textos={F} otros={b.otros} alCambiar={(otros) => poner({ otros })} idDe={idDe} error={error} espera={quieto} />
               </>
             )}
-            {despues?.(mandando)}
+            {despues?.(quieto)}
           </div>
         ) : null}
       </form>

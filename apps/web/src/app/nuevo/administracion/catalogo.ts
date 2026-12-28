@@ -40,9 +40,13 @@ export function historiaDe(r: Pick<RecetaDelRecetarioAdministrada, 'versions' | 
 
 export const LO_QUE_FALTA = ['foto', 'musculos', 'clasificacion'] as const;
 export type LoQueFalta = (typeof LO_QUE_FALTA)[number];
-/** Lo que un ejercicio todavía no tiene. Sin músculos no suma en las cuentas de un plan; sin clasificar, los filtros no lo encuentran. */
+/**
+ * Lo que un ejercicio todavía no tiene. Sin músculos no suma en las cuentas de un plan. Clasificado a medias también le falta: el
+ * filtro de lo que no tiene (el grupo, el equipamiento o el movimiento) no lo encuentra.
+ */
 export function loQueLeFalta(e: Pick<EjercicioDeAdministracion, 'image' | 'muscleZones' | 'classification'>): LoQueFalta[] {
-  const falta: Readonly<Record<LoQueFalta, boolean>> = { foto: e.image === null, musculos: e.muscleZones.length === 0, clasificacion: loClasificado(e.classification) === null };
+  const c = loClasificado(e.classification);
+  const falta: Readonly<Record<LoQueFalta, boolean>> = { foto: e.image === null, musculos: e.muscleZones.length === 0, clasificacion: !c || !c.muscleGroup || c.equipment.length === 0 || !c.movementPattern };
   return LO_QUE_FALTA.filter((x) => falta[x]);
 }
 

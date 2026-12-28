@@ -10,7 +10,6 @@ import { LARGO_MAXIMO_DE_LA_RESPUESTA_DE_INCIDENCIA, LARGO_MAXIMO_DEL_MOTIVO_DE_
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
 import { fecha } from '../../../../lib/formato';
-import { esIncierto } from '../../../../lib/intento';
 import { algoCambio, useIncidencia, type IncidenciaEntera } from '../../datos/administracion';
 import { textoDelPorQue } from '../../datos/usar-estante';
 import { Campo } from '../../piezas/campo';
@@ -126,17 +125,19 @@ function LoQueSeSabe({ incidencia: i }: { incidencia: IncidenciaEntera }) {
 function Cambiar({ incidencia: i, cambio, alCerrar, alCambiar }: { incidencia: IncidenciaEntera; cambio: Cambio; alCerrar: () => void; alCambiar: () => void }) {
   const id = useId();
   const { titulo, a, boton, mandando: mandandoDice } = CAMBIO[cambio];
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<'motivo' | 'respuesta'>();
   const [estado, setEstado] = useState<EstadoDeIncidencia>(a[0]!);
   const [motivo, setMotivo] = useState('');
   const [respuesta, setRespuesta] = useState('');
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   /** La versión que otra persona cambió: con una más nueva a la vista, ya se releyó. */
   const [choco, setChoco] = useState<string | null>(null);
+  /** La que había al empezar: con otra a la vista, alguien la cambió mientras se escribía. */
+  const [alEmpezar] = useState(i.version);
+  const laCambiaron = i.version !== alEmpezar;
   const resuelve = estado === 'RESOLVED';
-  const yaEstaAsi = i.state === estado;
+  const yaEstaAsi = i.state === estado && !enDuda;
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -151,7 +152,6 @@ function Cambiar({ incidencia: i, cambio, alCerrar, alCambiar }: { incidencia: I
       alCambiar();
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && (r.codigo === 'VERSION_CONFLICT' || r.codigo === 'INVALID_STATE_TRANSITION')) {
       setChoco(i.version);
       return algoCambio();
@@ -179,14 +179,14 @@ function Cambiar({ incidencia: i, cambio, alCerrar, alCambiar }: { incidencia: I
     >
       <form ref={formulario} id={id} className="be-formulario" onSubmit={guardar} noValidate>
         {falla ? <Falla texto={falla} /> : null}
-        {choco ? (
+        {!enDuda && (choco || laCambiaron) ? (
           <p className="be-aparte" role="alert">
-            {i.version === choco ? 'Alguien la cambió mientras la mirabas. Buscando cómo está ahora…' : `Alguien la cambió mientras la mirabas: ahora está ${ESTADO[i.state].toLowerCase()}. ${yaEstaAsi ? 'No hace falta este cambio.' : 'Lo que escribiste sigue acá: si corresponde, volvé a mandarlo.'}`}
+            {i.version === choco ? 'Alguien la cambió mientras la mirabas. Buscando cómo está ahora…' : `Alguien la cambió mientras la mirabas: ahora está ${ESTADO[i.state].toLowerCase()}${i.assignee && i.state === 'IN_PROGRESS' ? ` y a cargo de ${i.assignee.name}` : ''}. ${yaEstaAsi ? 'No hace falta este cambio.' : 'Lo que escribiste sigue acá: si corresponde, mandalo igual.'}`}
           </p>
         ) : null}
-        {a.length > 1 ? <Segmento etiqueta="Cómo queda" valor={estado} opciones={a.map((x) => ({ valor: x, texto: ESTADO[x] }))} alElegir={setEstado} /> : null}
-        <Campo etiqueta="Respuesta para quien la avisó" opcional={!resuelve} ayuda="La lee en su cuenta." valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={LARGO_MAXIMO_DE_LA_RESPUESTA_DE_INCIDENCIA} renglones={3} deshabilitado={mandando} />
-        <Campo etiqueta="Motivo interno" ayuda="Qué se hizo, o qué falta. Lo ve solo Administración." valor={motivo} alCambiar={setMotivo} error={errores.motivo} maximo={LARGO_MAXIMO_DEL_MOTIVO_DE_INCIDENCIA} renglones={2} deshabilitado={mandando} />
+        {a.length > 1 ? <Segmento etiqueta="Cómo queda" valor={estado} opciones={a.map((x) => ({ valor: x, texto: ESTADO[x] }))} alElegir={(x) => (quieto ? undefined : setEstado(x))} /> : null}
+        <Campo etiqueta="Respuesta para quien la avisó" opcional={!resuelve} ayuda="La lee en su cuenta." valor={respuesta} alCambiar={setRespuesta} error={errores.respuesta} maximo={LARGO_MAXIMO_DE_LA_RESPUESTA_DE_INCIDENCIA} renglones={3} deshabilitado={quieto} />
+        <Campo etiqueta="Motivo interno" ayuda="Qué se hizo, o qué falta. Lo ve solo Administración." valor={motivo} alCambiar={setMotivo} error={errores.motivo} maximo={LARGO_MAXIMO_DEL_MOTIVO_DE_INCIDENCIA} renglones={2} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

@@ -40,7 +40,7 @@ export function PropuestaAbierta({ id, lista, alSeguir, alCerrar }: { id: string
 
 function Decidir({ propuesta: p, alTerminar, alCerrar }: { propuesta: PropuestaParaRevisar; alTerminar: () => void; alCerrar: () => void }) {
   const avisar = useAvisar();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, mandar } = useMandar();
   const [encima, setEncima] = useState<'sumar' | 'no' | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
   const quedo = (texto: string) => {
@@ -61,6 +61,10 @@ function Decidir({ propuesta: p, alTerminar, alCerrar }: { propuesta: PropuestaP
     setFalla(r.tipo === 'API' && r.codigo === 'INVALID_STATE_TRANSITION' ? 'Esta propuesta ya se decidió, quizás en otra pestaña.' : es('OWN_FOOD_NOT_PROPOSABLE') ? P.conAlimentosAMano : es('NAME_ALREADY_IN_RECIPE_BOOK') ? C.nombreRepetido : r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' ? COPY.noDisponible : porQueNoSeHizo(r));
   }
   const espera = p.status === 'PENDING';
+  const cerrar = () => {
+    if (enDuda) algoCambio();
+    alCerrar();
+  };
   return (
     <>
       <Ventana
@@ -70,13 +74,16 @@ function Decidir({ propuesta: p, alTerminar, alCerrar }: { propuesta: PropuestaP
         enviando={mandando}
         queMuestra={p.proposalId}
         enLaDireccion
-        alCerrar={alCerrar}
+        enDuda={enDuda}
+        alCerrar={cerrar}
         pie={
-          espera ? (
+          espera || enDuda ? (
             <>
-              <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => setEncima('no')}>
-                {P.rechazar}
-              </button>
+              {enDuda ? null : (
+                <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => setEncima('no')}>
+                  {P.rechazar}
+                </button>
+              )}
               <button type="button" className="be-boton" aria-haspopup="dialog" onClick={() => setEncima('sumar')}>
                 {P.sumar}
               </button>

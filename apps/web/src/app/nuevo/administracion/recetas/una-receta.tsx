@@ -3,6 +3,7 @@
 /** Lo que se ve de una receta del lado de Administración, sea una propuesta o una del Recetario: su foto, lo que aporta, lo que lleva y cómo se hace. */
 import { COPY_RECETAS, ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN, type PropuestaParaRevisar } from '@be/domain';
 import type { ReactNode } from 'react';
+import { algoCambio } from '../../datos/administracion';
 import { Parte } from '../../piezas/parte';
 import { comoSePesa, enCantidad, enPorciones, loQueAporta } from '../../recetas/lectura';
 import { FotoOPlato } from '../../recetas/plato';
@@ -14,7 +15,7 @@ export type LoQueSeMira = Pick<PropuestaParaRevisar['recipe'], 'name' | 'descrip
 const nadaQuePerder = (): boolean => false;
 
 export function SuFoto({ receta: r, enSuFicha = false }: { receta: Pick<LoQueSeMira, 'name' | 'calculation' | 'image'>; enSuFicha?: boolean }) {
-  return <FotoOPlato receta={{ porcion: loQueAporta(r.calculation.perServing), receta: r }} token="" sesionPerdida={nadaQuePerder} variante={enSuFicha ? 'large' : 'thumbnail'} dice={enSuFicha ? `Foto de ${r.name}` : null} />;
+  return <FotoOPlato receta={{ porcion: loQueAporta(r.calculation.perServing), receta: r }} token="" sesionPerdida={nadaQuePerder} releer={algoCambio} variante={enSuFicha ? 'large' : 'thumbnail'} dice={enSuFicha ? `Foto de ${r.name}` : null} />;
 }
 
 /** «4 porciones · 380 kcal cada una», para una lista. */

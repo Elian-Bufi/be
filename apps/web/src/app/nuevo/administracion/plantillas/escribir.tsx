@@ -19,7 +19,6 @@ import {
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import {
   borradorDe,
   campoDelEjercicio,
@@ -80,7 +79,7 @@ function losDeWger(p: PlantillaDeBeParaAdministrar | null): ReadonlyMap<string, 
 export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCerrar }: { /** `null`: una nueva. */ plantilla: PlantillaDeBeParaAdministrar | null; catalogo: DelCatalogo; alGuardar: (p: PlantillaDeBeParaAdministrar) => void; alCerrar: () => void }) {
   const id = useId();
   const nombre = useRef<HTMLInputElement>(null);
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   // Se corrige la que se abrió: si en el medio la cambió otra persona, primero se dice.
   const [p, setP] = useState(ahora);
   const [inicial] = useState(() => borradorDe(ahora));
@@ -90,7 +89,6 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
   const [seIntento, setSeIntento] = useState(false);
   const [repetido, setRepetido] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   /** El campo que hay que mirar: puede estar en otra fase o en otra sesión, y recién está cuando se la muestra. */
   const [aMirar, setAMirar] = useState<{ readonly campo: string } | null>(null);
   useEffect(() => {
@@ -143,7 +141,6 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
       alGuardar(r.datos.data);
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (p && r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
       const todas = await mandar(['leer', p.key], (token) => apiAdministrativa.plantillasDeBe(token, { state: 'ALL' }));
       if (!todas) return;
@@ -178,23 +175,23 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
       <form id={id} className="be-admin-plantilla" noValidate onSubmit={(x) => void guardar(x)}>
         {falla ? <Falla texto={falla} alCerrar={() => setFalla(null)} /> : null}
         <div className="be-formulario">
-          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={E.nombre} ayuda={E.nombreAyuda} valor={b.nombre} alCambiar={(v) => poner({ nombre: v })} error={error('nombre')} maximo={120} deshabilitado={mandando} />
-          <Campo etiqueta={E.descripcion} opcional ayuda={E.descripcionAyuda} valor={b.descripcion} alCambiar={(v) => poner({ descripcion: v })} maximo={600} renglones={2} deshabilitado={mandando} />
+          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={E.nombre} ayuda={E.nombreAyuda} valor={b.nombre} alCambiar={(v) => poner({ nombre: v })} error={error('nombre')} maximo={120} deshabilitado={quieto} />
+          <Campo etiqueta={E.descripcion} opcional ayuda={E.descripcionAyuda} valor={b.descripcion} alCambiar={(v) => poner({ descripcion: v })} maximo={600} renglones={2} deshabilitado={quieto} />
           <Pastillas
             etiqueta={E.division}
             aLaVista
-            opciones={DivisionDeLaPlantillaDeBeSchema.options.map((d) => ({ valor: d, texto: NOMBRE_DE_LA_DIVISION[d], apagada: mandando }))}
+            opciones={DivisionDeLaPlantillaDeBeSchema.options.map((d) => ({ valor: d, texto: NOMBRE_DE_LA_DIVISION[d], apagada: quieto }))}
             elegidas={[b.division]}
             alTocar={(division) => poner({ division })}
           />
           <div className="be-admin-plantilla__par">
-            <Campo id={idDe('dias')} etiqueta={E.dias} soloCifras valor={b.dias} alCambiar={(v) => poner({ dias: v })} error={error('dias')} maximo={1} deshabilitado={mandando} />
-            <Campo etiqueta={E.diasSugeridos} opcional ayuda="Como «lun · mié · vie»." valor={b.diasSugeridos} alCambiar={(v) => poner({ diasSugeridos: v })} maximo={120} deshabilitado={mandando} />
+            <Campo id={idDe('dias')} etiqueta={E.dias} soloCifras valor={b.dias} alCambiar={(v) => poner({ dias: v })} error={error('dias')} maximo={1} deshabilitado={quieto} />
+            <Campo etiqueta={E.diasSugeridos} opcional ayuda="Como «lun · mié · vie»." valor={b.diasSugeridos} alCambiar={(v) => poner({ diasSugeridos: v })} maximo={120} deshabilitado={quieto} />
           </div>
           <Pastillas
             etiqueta={E.intensidad}
             aLaVista
-            opciones={(['PERCENT_RM', 'NONE'] as const).map((x) => ({ valor: x, texto: E.intensidades[x], apagada: mandando }))}
+            opciones={(['PERCENT_RM', 'NONE'] as const).map((x) => ({ valor: x, texto: E.intensidades[x], apagada: quieto }))}
             elegidas={[b.intensidad]}
             alTocar={(intensidad) => poner({ intensidad })}
           />
@@ -206,7 +203,7 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
             <button
               type="button"
               className="be-boton be-boton--secundario be-boton--compacto"
-              {...siNoEspera(mandando || b.fases.length >= TOPES.fases, () => {
+              {...siNoEspera(quieto || b.fases.length >= TOPES.fases, () => {
                 const nueva = faseNueva(b.fases.at(-1) ?? null, b.fases.length + 1);
                 poner({ fases: [...b.fases, nueva] });
                 setCualFase(nueva.clave);
@@ -216,7 +213,11 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
               {E.agregarFase}
             </button>
           </div>
-          {error('fases') ? <p className="be-campo__error">{error('fases')}</p> : null}
+          {error('fases') ? (
+            <p className="be-campo__error" role="alert">
+              {error('fases')}
+            </p>
+          ) : null}
           <UnaFase
             key={fase.clave}
             fase={fase}
@@ -228,7 +229,7 @@ export function EscribirPlantilla({ plantilla: ahora, catalogo, alGuardar, alCer
             alElegirSesion={setCualSesion}
             idDe={idDe}
             error={error}
-            espera={mandando}
+            espera={quieto}
             alQuitar={
               b.fases.length > 1
                 ? () => {
@@ -354,7 +355,11 @@ function UnaSesion({ sesion: s, poner, conPorcentaje, catalogo, deWger, alQuitar
           ))}
         </ol>
         <div id={idDe(campoDeLaSesion(s, 'ejercicios'))} className="be-admin-plantilla__agregar">
-          {error(campoDeLaSesion(s, 'ejercicios')) ? <p className="be-campo__error">{error(campoDeLaSesion(s, 'ejercicios'))}</p> : null}
+          {error(campoDeLaSesion(s, 'ejercicios')) ? (
+        <p className="be-campo__error" role="alert">
+          {error(campoDeLaSesion(s, 'ejercicios'))}
+        </p>
+      ) : null}
           {s.ejercicios.length < TOPES.ejercicios ? <AgregarUno catalogo={catalogo} espera={espera} alElegir={(x) => poner({ ejercicios: [...s.ejercicios, ejercicioNuevo({ exerciseId: x.exerciseId, nombre: x.name })] })} /> : <p className="be-nota">Ya tiene {TOPES.ejercicios}, el tope de una sesión.</p>}
         </div>
         {alQuitar ? (

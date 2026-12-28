@@ -23,7 +23,6 @@ import {
 } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import { CampoDeAcceso } from '../acceso/campo-de-acceso';
 import { algoCambio } from '../../datos/administracion';
 import { Campo } from '../../piezas/campo';
@@ -46,7 +45,7 @@ function campoDe(i: ValidationIssue): CampoDelFormulario {
 
 export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?: PedidoParaSerProfesionalAdministrativo | null; alCerrar: () => void; alIncorporar: (p: { readonly id: string; readonly nombre: string }) => void }) {
   const id = useId();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<CampoDelFormulario>();
   const [inicial] = useState(() => (pedido ? datosDelPedidoParaElFormulario(pedido) : { nombre: '', sanitario: true, numero: '', jurisdiccion: '', areas: [] as readonly Alcance[] }));
   const [correo, setCorreo] = useState('');
@@ -57,7 +56,6 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
   const [areas, setAreas] = useState<readonly Alcance[]>(inicial.areas);
   const [fundamento, setFundamento] = useState('');
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   const cambio = correo !== '' || nombre !== inicial.nombre || sanitario !== inicial.sanitario || numero !== inicial.numero || jurisdiccion !== inicial.jurisdiccion || areas.join() !== inicial.areas.join() || fundamento !== '';
 
   function mostrar(issues: readonly ValidationIssue[]): boolean {
@@ -96,7 +94,6 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
       alIncorporar({ id: p.professionalId, nombre: p.displayName });
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API') {
       if (r.codigo === 'VALIDATION_FAILED' && r.issues.length > 0 && mostrar(r.issues)) return;
       if (pedido && (r.codigo === 'VERSION_CONFLICT' || r.codigo === 'RESOURCE_NOT_FOUND')) {
@@ -128,8 +125,8 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
     >
       <form ref={formulario} id={id} className="be-formulario" onSubmit={incorporar} noValidate>
         {falla ? <Falla texto={falla} /> : null}
-        {pedido ? null : <CampoDeAcceso que="correo-de-otra-persona" etiqueta={I.correo} ayuda={I.correoAyuda} valor={correo} alCambiar={setCorreo} error={errores.correo} enviando={mandando} />}
-        <Campo etiqueta={I.nombre} ayuda="Como lo van a ver las personas que acompañe." valor={nombre} alCambiar={setNombre} error={errores.nombre} maximo={LARGO_MAXIMO_DEL_NOMBRE_VISIBLE} deshabilitado={mandando} />
+        {pedido ? null : <CampoDeAcceso que="correo-de-otra-persona" etiqueta={I.correo} ayuda={I.correoAyuda} valor={correo} alCambiar={setCorreo} error={errores.correo} enviando={quieto} />}
+        <Campo etiqueta={I.nombre} ayuda="Como lo van a ver las personas que acompañe." valor={nombre} alCambiar={setNombre} error={errores.nombre} maximo={LARGO_MAXIMO_DEL_NOMBRE_VISIBLE} deshabilitado={quieto} />
         <Segmento
           etiqueta={I.tipo}
           valor={sanitario ? 'si' : 'no'}
@@ -137,12 +134,12 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
             { valor: 'si', texto: 'De la salud, con matrícula' },
             { valor: 'no', texto: 'No sanitario' },
           ]}
-          alElegir={(v) => setSanitario(v === 'si')}
+          alElegir={(v) => (quieto ? undefined : setSanitario(v === 'si'))}
         />
         {sanitario ? (
           <div className="be-admin-de-a-dos">
-            <Campo etiqueta={I.matriculaNumero} ayuda="Con su prefijo: «MN 12345»." valor={numero} alCambiar={setNumero} error={errores.numero} maximo={LARGO_MAXIMO_DEL_NUMERO_DE_MATRICULA} deshabilitado={mandando} />
-            <Campo etiqueta="Jurisdicción" ayuda="Nacional, o la provincia." valor={jurisdiccion} alCambiar={setJurisdiccion} error={errores.jurisdiccion} maximo={LARGO_MAXIMO_DE_LA_JURISDICCION} deshabilitado={mandando} />
+            <Campo etiqueta={I.matriculaNumero} ayuda="Con su prefijo: «MN 12345»." valor={numero} alCambiar={setNumero} error={errores.numero} maximo={LARGO_MAXIMO_DEL_NUMERO_DE_MATRICULA} deshabilitado={quieto} />
+            <Campo etiqueta="Jurisdicción" ayuda="Nacional, o la provincia." valor={jurisdiccion} alCambiar={setJurisdiccion} error={errores.jurisdiccion} maximo={LARGO_MAXIMO_DE_LA_JURISDICCION} deshabilitado={quieto} />
           </div>
         ) : null}
         <div className="be-campo">
@@ -151,7 +148,7 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
             aLaVista
             opciones={ALCANCES.map((a) => ({ valor: a, texto: ETIQUETA_DE_ALCANCE[a], icono: <IconoDelAlcance alcance={a} /> }))}
             elegidas={areas}
-            alTocar={(a) => setAreas((antes) => (mandando ? antes : ALCANCES.filter((x) => (x === a) !== antes.includes(x))))}
+            alTocar={(a) => setAreas((antes) => (quieto ? antes : ALCANCES.filter((x) => (x === a) !== antes.includes(x))))}
           />
           {errores.areas ? (
             <p className="be-campo__error" role="alert">
@@ -159,7 +156,7 @@ export function Incorporar({ pedido = null, alCerrar, alIncorporar }: { pedido?:
             </p>
           ) : null}
         </div>
-        <Campo etiqueta={I.fundamento} ayuda={I.fundamentoAyuda} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={mandando} />
+        <Campo etiqueta={I.fundamento} ayuda={I.fundamentoAyuda} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

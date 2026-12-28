@@ -4,7 +4,6 @@
 import { COPY_ADMINISTRACION, evaluarCambioDeNombre, LARGO_MAXIMO_DEL_FUNDAMENTO, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, type ValidationIssue } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import { algoCambio } from '../../datos/administracion';
 import { Campo } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -17,12 +16,13 @@ const PROBLEMA: Readonly<Record<string, string>> = { ...COPY_ADMINISTRACION.inco
 
 export function CambiarElNombre({ profesionalId, nombre: elDeHoy, alCerrar, alCambiar }: { profesionalId: string; nombre: string; alCerrar: () => void; alCambiar: (dice: string) => void }) {
   const id = useId();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<'nombre' | 'fundamento'>();
+  const [alEmpezar] = useState(elDeHoy);
   const [nombre, setNombre] = useState(elDeHoy);
+  const loCambiaron = elDeHoy !== alEmpezar && !enDuda;
   const [fundamento, setFundamento] = useState('');
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   /** Todos los problemas, cada uno en su campo. */
   const mostrar = (issues: readonly ValidationIssue[]) => {
     const nuevos: { nombre?: string; fundamento?: string } = {};
@@ -36,14 +36,13 @@ export function CambiarElNombre({ profesionalId, nombre: elDeHoy, alCerrar, alCa
     setFalla(null);
     const pedido = { professionalName: nombre, expectedName: elDeHoy, rationale: fundamento };
     const evaluado = evaluarCambioDeNombre(pedido, elDeHoy);
-    if (mostrar(evaluado.ok ? [] : evaluado.issues)) return;
+    if (!enDuda && mostrar(evaluado.ok ? [] : evaluado.issues)) return;
     const r = await mandar(pedido, (token, clave) => apiAdministrativa.cambiarNombreProfesional(token, profesionalId, pedido, clave));
     if (!r) return;
     if (r.ok) {
       alCambiar(N.cambiado(r.datos.data.professional.displayName));
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
       algoCambio();
       return setFalla('Alguien lo cambió mientras tanto. Fijate cuál es el de ahora antes de volver a mandarlo.');
@@ -58,7 +57,7 @@ export function CambiarElNombre({ profesionalId, nombre: elDeHoy, alCerrar, alCa
       bajada={`Hoy es «${elDeHoy}».`}
       ancho="chica"
       enviando={mandando}
-      sinGuardar={nombre !== elDeHoy || fundamento ? 'el nombre nuevo' : null}
+      sinGuardar={nombre !== alEmpezar || fundamento ? 'el nombre nuevo' : null}
       enDuda={enDuda}
       alCerrar={() => {
         if (enDuda) algoCambio();
@@ -72,9 +71,15 @@ export function CambiarElNombre({ profesionalId, nombre: elDeHoy, alCerrar, alCa
       }
     >
       <form ref={formulario} id={id} className="be-formulario" onSubmit={cambiar} noValidate>
-        {falla ? <Falla texto={falla} /> : null}
-        <Campo etiqueta={N.nombre} ayuda="Lo ven las personas que acompaña." valor={nombre} alCambiar={setNombre} error={errores.nombre} maximo={LARGO_MAXIMO_DEL_NOMBRE_VISIBLE} deshabilitado={mandando} />
-        <Campo etiqueta={N.fundamento} ayuda={`${N.fundamentoAyuda} Queda en el historial.`} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={mandando} />
+        {falla ? (
+          <Falla texto={falla} />
+        ) : loCambiaron ? (
+          <p className="be-aparte" role="alert">
+            Alguien lo cambió mientras escribías: ahora es «{elDeHoy}». Si lo mandás, queda el tuyo.
+          </p>
+        ) : null}
+        <Campo etiqueta={N.nombre} ayuda="Lo ven las personas que acompaña." valor={nombre} alCambiar={setNombre} error={errores.nombre} maximo={LARGO_MAXIMO_DEL_NOMBRE_VISIBLE} deshabilitado={quieto} />
+        <Campo etiqueta={N.fundamento} ayuda={`${N.fundamentoAyuda} Queda en el historial.`} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

@@ -30,7 +30,7 @@ const UN_MOMENTO = 300;
 const CUALES = { disponibles: 'AVAILABLE', 'de-baja': 'RETIRED', todos: 'ALL' } as const;
 const DICE = { disponibles: C.disponibles, 'de-baja': C.dadosDeBaja, todos: C.todos } as const;
 const FALTA: Readonly<Record<LoQueFalta, string>> = { foto: 'la foto', musculos: 'los músculos', clasificacion: 'la clasificación' };
-const SIN: Readonly<Record<LoQueFalta, string>> = { foto: 'sin foto', musculos: 'sin músculos', clasificacion: 'sin clasificar' };
+const SIN: Readonly<Record<LoQueFalta, string>> = { foto: 'sin foto', musculos: 'sin músculos', clasificacion: 'con la clasificación incompleta' };
 
 const soloLosQue = (lista: UnaLista<EjercicioDeAdministracion>, falta: LoQueFalta | null): UnaLista<EjercicioDeAdministracion> =>
   falta === null || lista.lectura.tipo !== 'lista' ? lista : { ...lista, lectura: { ...lista.lectura, valor: { ...lista.lectura.valor, filas: lista.lectura.valor.filas.filter((e) => loQueLeFalta(e).includes(falta)) } } };

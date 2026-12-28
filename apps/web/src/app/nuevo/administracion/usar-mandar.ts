@@ -2,42 +2,56 @@
 
 /**
  * Mandar un cambio en Administración. Lo comparten todas sus ventanas:
- * - **Uno por vez,** y el mismo pedido va siempre con la misma clave: si la respuesta no llegó, se manda otra vez igual y BE no lo
- *   hace dos veces. Con algo distinto escrito, es otro pedido.
- * - **Si no se sabe si quedó,** se dice eso y no «no se pudo».
+ * - **Uno por vez.** Si la respuesta no llegó, se manda otra vez igual y BE no lo hace dos veces (`envio.ts`).
+ * - **Si no se sabe si quedó,** se dice eso y no «no se pudo», y lo escrito espera quieto (`quieto`): reintentar manda lo mismo.
  * - Devuelve `null` si se perdió la sesión: la página ya está yendo a la entrada (`usar-pedir.tsx`).
  */
 import { COPY, type ResultadoAdministrativo } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { esIncierto, useClaveDeIntento } from '../../../lib/intento';
-import { useGuardar } from '../datos/guardar';
-import { insistirSi } from '../datos/una-vez';
+import { nuevaClaveDeIdempotencia } from '../../../lib/api';
+import { esIncierto } from '../../../lib/intento';
+import { noAclara, useGuardar } from '../datos/guardar';
+import { unEnvioPorVez } from './envio';
 import { usePedir } from './usar-pedir';
 
 type NoSeHizo = Extract<ResultadoAdministrativo<unknown>, { ok: false }>;
 
-export function useMandar() {
+type Respuesta = ResultadoAdministrativo<unknown> | null;
+/** La conexión se cortó, y lo que contestó después el servicio no dice si aquello quedó. */
+const SIN_RESPUESTA = { ok: false, tipo: 'RED' } as const;
+
+export function useMandar({ puedeCambiar = false }: { /** Lo que se manda puede cambiar aunque lo anterior haya quedado en duda. */ puedeCambiar?: boolean } = {}) {
   const pedir = usePedir();
-  const clave = useClaveDeIntento();
+  const conSesion = useRef(pedir);
+  useEffect(() => {
+    conSesion.current = pedir;
+  }, [pedir]);
   const { guardando: mandando, guardar } = useGuardar();
+  const [enDuda, setEnDuda] = useState(false);
+  const [envio] = useState(() =>
+    unEnvioPorVez<Respuesta>({
+      nuevaClave: nuevaClaveDeIdempotencia,
+      pedir: (hacer) => conSesion.current(hacer as (token: string) => Promise<ResultadoAdministrativo<unknown>>),
+      esIncierto: (r) => r !== null && esIncierto(r),
+      noAclara: (r) => r !== null && noAclara(r),
+      puedeCambiar,
+    }),
+  );
   /** `que`: todo lo que se manda. De ahí sale si es el mismo pedido u otro. */
   const mandar = useCallback(
-    <T>(que: unknown, hacer: (token: string, clave: string) => Promise<ResultadoAdministrativo<T>>) =>
+    <T>(que: unknown, hacer: (token: string, clave: string) => Promise<ResultadoAdministrativo<T>>): Promise<ResultadoAdministrativo<T> | null> =>
       guardar(async () => {
-        const conEsta = clave.actual(JSON.stringify(que));
-        const r = await insistirSi(
-          () => pedir((token) => hacer(token, conEsta)),
-          (x) => x !== null && esIncierto(x),
-        );
-        if (r) clave.registrar(r);
-        return r;
+        const quedo = await envio.mandar(que, hacer);
+        setEnDuda(quedo.enDuda);
+        return (quedo.enDuda ? SIN_RESPUESTA : quedo.r) as ResultadoAdministrativo<T> | null;
       }),
-    [pedir, clave, guardar],
+    [envio, guardar],
   );
-  return { mandando, mandar };
+  /** `quieto`: lo escrito no se toca, porque se está mandando o porque no se sabe si quedó. */
+  return { mandando, enDuda, quieto: mandando || enDuda, mandar };
 }
 
-export const SIN_SABER = 'No pudimos confirmar si quedó. Reintentá: si ya estaba, no se hace dos veces.';
+export const SIN_SABER = 'No pudimos confirmar si quedó. Volvé a mandarlo como está: si ya había quedado, no se hace dos veces.';
 
 /** Lo que se dice cuando no se hizo y no hay nada mejor que decir. */
 export function porQueNoSeHizo(r: NoSeHizo): string {

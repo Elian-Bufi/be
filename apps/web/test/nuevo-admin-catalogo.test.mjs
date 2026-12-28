@@ -71,6 +71,8 @@ test('De un ejercicio se dice lo que falta cargar, y nada si está completo', ()
   const completo = { image: {}, muscleZones: [{ zoneId: 'x', role: 'PRIMARY' }], classification: { ...sinNada, equipment: ['BARBELL'], joints: 'COMPOUND', movementPattern: 'SQUAT', muscleGroup: 'LEGS' } };
   assert.deepEqual(loQueLeFalta(completo), []);
   assert.deepEqual(loQueLeFalta({ ...completo, image: null }), ['foto']);
+  // Clasificado a medias: el filtro de lo que no tiene no lo encuentra.
+  assert.deepEqual(loQueLeFalta({ ...completo, classification: { ...completo.classification, equipment: [] } }), ['clasificacion']);
 });
 
 test('La historia de una plantilla junta sus versiones con lo que se decidió, de lo último a lo primero', () => {

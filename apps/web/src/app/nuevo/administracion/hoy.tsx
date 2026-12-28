@@ -14,8 +14,9 @@ import { cuantasHay, useLoQueEspera } from '../datos/administracion';
 import { textoDelPorQue } from '../datos/usar-estante';
 import { Falla } from '../piezas/falla';
 import { Pastillas } from '../piezas/pastillas';
+import { useAlVolver } from '../piezas/usar-al-volver';
 import { useEnLaDireccion } from '../piezas/usar-en-la-direccion';
-import { armarLaCola, queDiceLaClave, TIPO, TIPOS, ZONA } from './cola';
+import { armarLaCola, enCifra, queDiceLaClave, TIPO, TIPOS, ZONA } from './cola';
 import { CuentasPorArea } from './cuentas-por-area';
 import { EN_HOY } from './direccion';
 import { IncidenciaAbierta } from './incidencias/una-incidencia';
@@ -29,8 +30,10 @@ const NADA = { filas: [], n: { n: 0, alMenos: false } } as const;
 export function Hoy() {
   const { filtros, abierto, abrir, filtrar, cerrar } = useEnLaDireccion(EN_HOY, useSearchParams());
   const espera = useLoQueEspera();
-  const [ahora] = useState(() => new Date().toISOString());
+  const [ahora, setAhora] = useState(() => new Date().toISOString());
   const hoy = fechaCivil(ahora, ZONA);
+  // Con la página abierta de un día para el otro, los plazos se dicen desde hoy.
+  useAlVolver(() => setAhora(new Date().toISOString()));
   const { datos, 'quiere-serlo': quierenSerlo, area, incidencia, alimentos, recetas } = espera;
   const cola = useMemo(
     () =>
@@ -83,7 +86,7 @@ export function Hoy() {
                   etiqueta="Qué se mira"
                   opciones={hayDe.map((t) => {
                     const deEse = cola.filter((c) => c.tipo === t).length;
-                    return { valor: t, texto: TIPO[t].texto, dice: numero(t === 'alimentos' || t === 'recetas' ? (cuantasHay(espera[t])?.n ?? 0) : deEse), deQue: 'por resolver' };
+                    return { valor: t, texto: TIPO[t].texto, dice: t === 'alimentos' || t === 'recetas' ? enCifra(cuantasHay(espera[t]) ?? NADA.n) : numero(deEse), deQue: 'por resolver' };
                   })}
                   elegidas={tipo ? [tipo] : []}
                   alTocar={(t) => filtrar((f) => ({ tipo: f.tipo === t ? null : t }))}

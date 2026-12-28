@@ -20,7 +20,7 @@ const NO_SIRVE = ['FILE_TYPE_NOT_ALLOWED', 'FILE_SIZE_NOT_ALLOWED', 'FILE_CONTEN
 
 export function useSuImagenDeBe(e: EjercicioDeAdministracion): ComoSeGuarda {
   const { guardando, guardar } = useGuardar();
-  const { mandar } = useMandar();
+  const { mandar } = useMandar({ puedeCambiar: true });
   /** La versión que se vio: la del ejercicio abierto, o la que se leyó después de que lo cambiara otra persona. */
   const version = useRef(e.version);
   const subida = useRef<{ readonly imagen: ImagenElegida; readonly de: string; readonly mediaId: string } | null>(null);

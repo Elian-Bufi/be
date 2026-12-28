@@ -10,7 +10,6 @@
 import { COPY_ADMINISTRACION, DECISIONES_CON_MENSAJE_OBLIGATORIO, LARGO_MAXIMO_DEL_FUNDAMENTO, LARGO_MAXIMO_DEL_MENSAJE, type AreaDeLaFicha, type DecisionAdministrativa, type DecisionRegistradaResponse, type ResultadoAdministrativo } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import { algoCambio } from '../../datos/administracion';
 import { Campo, Casilla } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -24,17 +23,19 @@ type Registrada = DecisionRegistradaResponse['data'];
 
 export function Decidir({ profesionalId, profesional, area, decision, alCerrar, alDecidir }: { profesionalId: string; profesional: string; area: AreaDeLaFicha; decision: DecisionAdministrativa; alCerrar: () => void; alDecidir: (dice: string) => void }) {
   const id = useId();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<'fundamento' | 'mensaje'>();
   const [fundamento, setFundamento] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [quiereLasDos, setQuiereLasDos] = useState(true);
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   /** La versión del área que ya no era: con otra a la vista, ya se releyó. */
   const [choco, setChoco] = useState<string | null>(null);
   /** Se verificó y faltó habilitar: lo que queda es solo eso. */
   const [verificada, setVerificada] = useState<Registrada | null>(null);
+  /** La que había al empezar: con otra a la vista, alguien la cambió mientras se escribía. */
+  const [alEmpezar] = useState(area.version);
+  const laCambiaron = !quieto && !verificada && area.version !== alEmpezar;
   const seHabilita = seHabilitaJunto(estadoDe(area), decision);
   const juntas = quiereLasDos && seHabilita;
   const deLaVerificada = verificada ? { ...area, ...verificada.scope } : null;
@@ -51,7 +52,6 @@ export function Decidir({ profesionalId, profesional, area, decision, alCerrar, 
     algoCambio();
   };
   function noQuedo(r: Extract<ResultadoAdministrativo<unknown>, { ok: false }>, version: string) {
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API') {
       if (['VERSION_CONFLICT', 'INVALID_STATE_TRANSITION', 'IDEMPOTENCY_KEY_REUSED'].includes(r.codigo)) {
         setVerificada(null);
@@ -67,7 +67,7 @@ export function Decidir({ profesionalId, profesional, area, decision, alCerrar, 
 
   async function confirmar(e: FormEvent) {
     e.preventDefault();
-    if (mandando || !efecto) return;
+    if (mandando || (!efecto && !enDuda)) return;
     setFalla(null);
     setChoco(null);
     if (marcar({ fundamento: fundamento.trim() ? undefined : D.faltaFundamento, mensaje: conMensaje && !mensaje.trim() ? D.faltaMensaje : undefined })) return;
@@ -86,7 +86,7 @@ export function Decidir({ profesionalId, profesional, area, decision, alCerrar, 
     noQuedo(r, hecha.scope.version);
   }
 
-  const relei = choco !== null && area.version !== choco;
+  const relei = area.version !== (choco ?? alEmpezar);
   const cerrar = () => {
     if (enDuda || verificada) algoCambio();
     alCerrar();
@@ -101,14 +101,14 @@ export function Decidir({ profesionalId, profesional, area, decision, alCerrar, 
       pie={
         <>
           <Cancelar />
-          {efecto ? <BotonQueManda forma={id} dice={juntas && !verificada ? efecto.confirmar : nombre[verificada ? 'GRANT_ENABLEMENT' : decision]} mandandoDice={D.registrando} mandando={mandando} peligro={CORTA.has(decision)} /> : null}
+          {efecto || enDuda ? <BotonQueManda forma={id} dice={efecto && juntas && !verificada ? efecto.confirmar : nombre[verificada ? 'GRANT_ENABLEMENT' : decision]} mandandoDice={D.registrando} mandando={mandando} peligro={CORTA.has(decision)} /> : null}
         </>
       }
     >
       <form ref={formulario} id={id} className="be-formulario" onSubmit={confirmar} noValidate>
         {verificada && !mandando ? <p className="be-aparte">El área quedó verificada. Falta concederle la habilitación: al reintentar se hace solo eso.</p> : null}
         {falla ? <Falla texto={falla} /> : null}
-        {choco ? (
+        {(choco && !enDuda) || laCambiaron ? (
           <div className="be-aparte" role="alert">
             <p>
               <strong>{D.conflictoTitulo}.</strong> {relei ? `${D.ahora(COPY_ADMINISTRACION.situacion[area.situation])} ${efecto ? 'Lo que escribiste sigue acá: si corresponde, confirmala de nuevo.' : 'Esta decisión ya no corresponde.'}` : 'Buscando cómo está ahora…'}
@@ -125,12 +125,12 @@ export function Decidir({ profesionalId, profesional, area, decision, alCerrar, 
           />
         ) : null}
         {seHabilita && !verificada ? (
-          <Casilla marcada={quiereLasDos} alCambiar={setQuiereLasDos} deshabilitada={mandando} detalle="Sin esto queda verificada, y todavía no puede operar.">
+          <Casilla marcada={quiereLasDos} alCambiar={setQuiereLasDos} deshabilitada={quieto} detalle="Sin esto queda verificada, y todavía no puede operar.">
             Habilitarlo también para operar en BE
           </Casilla>
         ) : null}
-        {verificada ? null : <Campo etiqueta={D.mensaje} opcional={!conMensaje} ayuda={D.mensajeAyuda} valor={mensaje} alCambiar={setMensaje} error={errores.mensaje} maximo={LARGO_MAXIMO_DEL_MENSAJE} renglones={3} deshabilitado={mandando} />}
-        <Campo etiqueta={D.fundamento} ayuda={D.fundamentoAyuda} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={mandando} />
+        {verificada ? null : <Campo etiqueta={D.mensaje} opcional={!conMensaje} ayuda={D.mensajeAyuda} valor={mensaje} alCambiar={setMensaje} error={errores.mensaje} maximo={LARGO_MAXIMO_DEL_MENSAJE} renglones={3} deshabilitado={quieto} />}
+        <Campo etiqueta={D.fundamento} ayuda={D.fundamentoAyuda} valor={fundamento} alCambiar={setFundamento} error={errores.fundamento} maximo={LARGO_MAXIMO_DEL_FUNDAMENTO} renglones={3} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

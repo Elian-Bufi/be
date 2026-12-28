@@ -15,6 +15,7 @@ import { useImagenDeMedio } from '../../../lib/medios';
 import { crearEstante } from '../datos/estante';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { sacarElFondoBlanco } from './recorte';
+import { pedirRutasNuevas } from './rutas-que-vencen';
 
 interface FotoLista {
   /** Como dirección `data:`: la política del sitio no deja mostrar otra cosa (`lib/medios.ts`). */
@@ -61,6 +62,10 @@ export function useFotoSinFondo(token: string, medioId: string | null, variante:
     window.addEventListener('online', deNuevo);
     return () => window.removeEventListener('online', deNuevo);
   }, [fallo, recargar]);
+  const [vencida, releer] = [fallo ? (firmada?.ruta ?? null) : null, firmada?.releer];
+  useEffect(() => {
+    if (vencida && releer) pedirRutasNuevas(vencida, releer);
+  }, [vencida, releer]);
   if (lista?.tipo === 'lista') return { tipo: 'lista', ...lista.valor };
   const chica = medioId && variante === 'large' ? listas.ver(`${medioId}|thumbnail`) : undefined;
   if (chica?.tipo === 'lista') return { tipo: 'lista', ...chica.valor };

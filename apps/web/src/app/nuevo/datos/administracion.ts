@@ -201,6 +201,8 @@ const cualAlimento = (a: { readonly catalogItemId: string }) => a.catalogItemId;
 export const useCargados = (estado: EstadoDelCargado | null, buscado: string) => useLista(cargados, `${estado ?? ''}|${buscado}`, unosCargados, cualAlimento, estado === 'PENDING' && !buscado ? LO_QUE_ESPERA : 1);
 
 const parecidos = nuevoEstante<EnHojas<GrupoDeParecidos>>();
+/** BE manda una sola hoja y no dice si hay más: con esta cantidad, puede haber. */
+export const PARECIDOS_QUE_TRAE = DE_A;
 const unosParecidos = async (token: string, clave: string): Promise<ResultadoAdministrativo<Hoja<GrupoDeParecidos>>> => {
   const [, q] = partir(clave, 1);
   const r = await api.alimentosParecidos(token, { ...conTexto(q), limit: DE_A });
@@ -210,8 +212,9 @@ const cualGrupo = (g: GrupoDeParecidos) => g.key;
 export const useParecidos = (buscado: string) => useLista(parecidos, `${TODOS}|${buscado}`, unosParecidos, cualGrupo);
 
 const verificados = nuevoEstante<EnHojas<AlimentoVerificado>>();
+export const VERIFICADOS_QUE_TRAE = 8;
 const unosVerificados = async (token: string, q: string): Promise<ResultadoAdministrativo<Hoja<AlimentoVerificado>>> => {
-  const r = await api.buscarVerificados(token, { q, limit: 8 });
+  const r = await api.buscarVerificados(token, { q, limit: VERIFICADOS_QUE_TRAE });
   return r.ok ? { ...r, datos: { data: r.datos.data, page: { nextCursor: null } } } : r;
 };
 /** Los de BE que se llaman parecido, para decir que uno cargado es el mismo. Sin texto no se busca. */
@@ -223,6 +226,9 @@ const unosDeBe = (token: string, clave: string, cursor?: string) => {
   return api.catalogoDeAlimentos(token, { state: estado as EstadoEnElCatalogoDeAlimentos, ...(origen ? { origin: origen as OrigenDeAlimentoDeBe } : {}), ...(grupo ? { group: grupo as GrupoDeAlimento } : {}), ...conTexto(q), limit: DE_A, ...conCursor(cursor) });
 };
 export const useLosDeBe = (estado: EstadoEnElCatalogoDeAlimentos, origen: OrigenDeAlimentoDeBe | null, grupo: GrupoDeAlimento | null, buscado: string) => useLista(deBe, [estado, origen ?? '', grupo ?? '', buscado].join('|'), unosDeBe, cualAlimento);
+
+/** Los de BE que se encuentran con ese nombre, para avisar si ya es otro nombre de uno. Sin texto no se busca. */
+export const useLosQueSeLlamanAsi = (nombre: string) => useLista(deBe, nombre ? ['AVAILABLE', '', '', nombre].join('|') : null, unosDeBe, cualAlimento);
 
 const unoDeBe = nuevoEstante<AlimentoDeBeAdministrado>();
 const elDeBe = (token: string, id: string) => api.alimentoDeBe(token, id);

@@ -25,7 +25,8 @@ import { DarDeBaja, useDarDeAlta } from '../disponibilidad';
 import { BotonQueManda } from '../piezas';
 import { RECETAS } from '../secciones';
 import { useElUltimo } from '../usar-mandar';
-import { comoLaDelEditor, useEnElRecetario, useSuFotoEnElRecetario } from './en-el-recetario';
+import { usePedir } from '../usar-pedir';
+import { comoLaDelEditor, laDeAhora, useEnElRecetario, useSuFotoEnElRecetario } from './en-el-recetario';
 import { UnaReceta } from './una-receta';
 
 type Administrada = RecetaDelRecetarioAdministrada;
@@ -36,12 +37,12 @@ export function NuevaEnElRecetario({ alGuardar, alCerrar }: { alGuardar: (r: Adm
 function Corregir({ receta, alGuardar, alCerrar }: { receta: Administrada; alGuardar: (r: Administrada) => void; alCerrar: () => void }) {
   return <EditorDeReceta donde={useEnElRecetario()} lo={{ que: 'corregir', receta: comoLaDelEditor(receta) }} todas={[]} recetarioEntero={false} alGuardar={(r) => alGuardar(r as unknown as Administrada)} alCerrar={alCerrar} />;
 }
-function PonerLaFoto({ pendiente, ...lo }: { receta: Administrada; pendiente: ImagenPendiente | null; alGuardar: (r: Administrada) => void; alCerrar: () => void }) {
-  const con = useSuFotoEnElRecetario(pendiente);
+function PonerLaFoto({ pendiente, alChocar, ...lo }: { receta: Administrada; pendiente: ImagenPendiente | null; alChocar: () => Promise<void>; alGuardar: (r: Administrada) => void; alCerrar: () => void }) {
+  const con = useSuFotoEnElRecetario(pendiente, alChocar);
   return <VentanaDeLaFoto {...con} receta={comoLaDelEditor(lo.receta)} pendiente={pendiente} alGuardar={(r) => lo.alGuardar(r as unknown as Administrada)} alCerrar={lo.alCerrar} />;
 }
-function SacarLaFoto(lo: { receta: Administrada; alGuardar: (r: Administrada) => void; alCerrar: () => void }) {
-  const con = useSuFotoEnElRecetario(null);
+function SacarLaFoto(lo: { receta: Administrada; alChocar: () => Promise<void>; alGuardar: (r: Administrada) => void; alCerrar: () => void }) {
+  const con = useSuFotoEnElRecetario(null, lo.alChocar);
   return <VentanaSinLaFoto {...con} receta={comoLaDelEditor(lo.receta)} alGuardar={(r) => lo.alGuardar(r as unknown as Administrada)} alCerrar={lo.alCerrar} />;
 }
 
@@ -67,7 +68,14 @@ export function DelRecetarioAbierta({
   const r = useElUltimo(id, enLaLista ?? conocida);
   const [encima, setEncima] = useState<'corregir' | 'foto' | 'sin-foto' | 'baja' | null>(pendiente ? 'foto' : null);
   const [quedo, setQuedo] = useState<string | null>(null);
+  const pedir = usePedir();
+  /** La cambió otra persona, y puede haber salido de la lista que se mira: sin esto se seguiría viendo la de antes. */
+  const traerLaDeAhora = async () => {
+    const hay = r ? await laDeAhora(pedir, r) : null;
+    if (hay) alCambiar(hay);
+  };
   const alta = useDarDeAlta({
+    alChocar: traerLaDeAhora,
     mandar: (token, clave) => apiAdministrativa.disponibilidadDeRecetaDelRecetario(token, id, { decision: 'RESTORE', expectedVersion: r?.version ?? '' }, clave),
     que: [id, r?.version],
     repetido: { codigo: 'NAME_ALREADY_IN_RECIPE_BOOK', dice: C.nombreRepetidoAlReactivar },
@@ -147,12 +155,13 @@ export function DelRecetarioAbierta({
         />
       </Ventana>
       {encima === 'corregir' ? <Corregir receta={r} alCerrar={() => setEncima(null)} alGuardar={(como) => hecho({ ...r, ...como }, `Se guardó la versión ${como.versionNumber}.`)} /> : null}
-      {encima === 'foto' ? <PonerLaFoto receta={r} pendiente={pendiente} alCerrar={() => setEncima(null)} alGuardar={(como) => hecho({ ...r, ...como }, 'La foto quedó guardada.')} /> : null}
-      {encima === 'sin-foto' ? <SacarLaFoto receta={r} alCerrar={() => setEncima(null)} alGuardar={(como) => hecho({ ...r, ...como }, COPY_RECETAS.imagenRetirada)} /> : null}
+      {encima === 'foto' ? <PonerLaFoto alChocar={traerLaDeAhora} receta={r} pendiente={pendiente} alCerrar={() => setEncima(null)} alGuardar={(como) => hecho({ ...r, ...como }, 'La foto quedó guardada.')} /> : null}
+      {encima === 'sin-foto' ? <SacarLaFoto alChocar={traerLaDeAhora} receta={r} alCerrar={() => setEncima(null)} alGuardar={(como) => hecho({ ...r, ...como }, COPY_RECETAS.imagenRetirada)} /> : null}
       {encima === 'baja' ? (
         <DarDeBaja
           pregunta={C.darDeBajaPregunta(r.name)}
           quePasa={[C.darDeBajaExplica]}
+          alChocar={traerLaDeAhora}
           mandar={(motivo, mandar) => {
             const pedido = { decision: 'WITHDRAW' as const, expectedVersion: r.version, ...(motivo ? { reason: motivo } : {}) };
             return mandar([id, pedido], (token, clave) => apiAdministrativa.disponibilidadDeRecetaDelRecetario(token, id, pedido, clave));

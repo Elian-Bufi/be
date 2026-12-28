@@ -13,7 +13,6 @@ import { Retrato } from '../../../../components/retrato';
 import { abrirEnOtraPestana } from '../../../../lib/abrir-en-otra-pestana';
 import { api } from '../../../../lib/api';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import { algoCambio, type UnaLista } from '../../datos/administracion';
 import { Campo } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -113,11 +112,10 @@ function Certificado({ pedido: p }: { pedido: PedidoParaSerProfesionalAdministra
 
 function NoHabilitar({ pedido: p, alCerrar, alTerminar }: { pedido: PedidoParaSerProfesionalAdministrativo; alCerrar: () => void; alTerminar: () => void }) {
   const id = useId();
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   const { formulario, errores, marcar } = useErrores<'motivo'>();
   const [motivo, setMotivo] = useState('');
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -130,7 +128,6 @@ function NoHabilitar({ pedido: p, alCerrar, alTerminar }: { pedido: PedidoParaSe
       alTerminar();
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && (r.codigo === 'VERSION_CONFLICT' || r.codigo === 'RESOURCE_NOT_FOUND')) {
       algoCambio();
       return setFalla(YA_NO_ESTA);
@@ -160,7 +157,7 @@ function NoHabilitar({ pedido: p, alCerrar, alTerminar }: { pedido: PedidoParaSe
       <form ref={formulario} id={id} className="be-formulario" onSubmit={enviar} noValidate>
         {falla ? <Falla texto={falla} /> : null}
         <p>El pedido queda cerrado. La persona lo ve en su cuenta, puede corregirlo y volver a pedirlo.</p>
-        <Campo etiqueta={P.motivo} ayuda="Lo lee la persona: qué falta, o por qué no se habilita." valor={motivo} alCambiar={setMotivo} error={errores.motivo} maximo={LARGO_MAXIMO_DEL_MOTIVO_DE_NO_HABILITAR} renglones={4} deshabilitado={mandando} />
+        <Campo etiqueta={P.motivo} ayuda="Lo lee la persona: qué falta, o por qué no se habilita." valor={motivo} alCambiar={setMotivo} error={errores.motivo} maximo={LARGO_MAXIMO_DEL_MOTIVO_DE_NO_HABILITAR} renglones={4} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

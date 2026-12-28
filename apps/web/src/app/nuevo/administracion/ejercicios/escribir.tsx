@@ -10,7 +10,6 @@
 import { COPY_EJERCICIOS_EN_ADMINISTRACION as C, type EjercicioDeAdministracion, type ResultadoAdministrativo } from '@be/domain';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
-import { esIncierto } from '../../../../lib/intento';
 import { borradorDe, pedidoDeAlta, pedidoDeCambio, problemasDelBorrador, type BorradorDeEjercicio } from '../../../admin/exercises/formulario';
 import { algoCambio } from '../../datos/administracion';
 import { CamposDeClasificacion } from '../../ejercicios/clasificacion';
@@ -29,7 +28,7 @@ type NoSeHizo = Extract<ResultadoAdministrativo<unknown>, { ok: false }>;
 export function EscribirEjercicio({ ejercicio: ahora, alGuardar, alCerrar }: { /** `null`: uno nuevo. */ ejercicio: EjercicioDeAdministracion | null; alGuardar: (e: EjercicioDeAdministracion) => void; alCerrar: () => void }) {
   const id = useId();
   const nombre = useRef<HTMLInputElement>(null);
-  const { mandando, mandar } = useMandar();
+  const { mandando, enDuda, quieto, mandar } = useMandar();
   // Se corrige el que se abrió: si en el medio lo cambió otra persona, primero se dice.
   const [e, setE] = useState(ahora);
   const [inicial] = useState(() => borradorDe(ahora));
@@ -40,7 +39,6 @@ export function EscribirEjercicio({ ejercicio: ahora, alGuardar, alCerrar }: { /
   const [seIntento, setSeIntento] = useState(false);
   const [repetido, setRepetido] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
 
   const idDe = (campo: string) => `${id}-${campo}`;
   const clasificacion = grupoElegido ? b.clasificacion : { ...b.clasificacion, muscleGroup: grupoPropuesto(eleccion) };
@@ -76,7 +74,6 @@ export function EscribirEjercicio({ ejercicio: ahora, alGuardar, alCerrar }: { /
       alGuardar(r.datos.data);
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (e && r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
       const otra = await mandar(['leer', e.exerciseId], (token) => apiAdministrativa.ejercicioDeTodos(token, e.exerciseId));
       if (!otra) return;
@@ -110,18 +107,18 @@ export function EscribirEjercicio({ ejercicio: ahora, alGuardar, alCerrar }: { /
       <form id={id} className="be-crear" noValidate onSubmit={(x) => void guardar(x)}>
         {falla ? <Falla texto={falla} alCerrar={() => setFalla(null)} /> : null}
         <div className="be-formulario">
-          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={F.nombre} ayuda="Como lo va a buscar un profesional." valor={b.nombre} alCambiar={(v) => setB({ ...b, nombre: v })} error={error('nombre')} maximo={120} deshabilitado={mandando} />
+          <Campo id={idDe('nombre')} referencia={nombre} etiqueta={F.nombre} ayuda="Como lo va a buscar un profesional." valor={b.nombre} alCambiar={(v) => setB({ ...b, nombre: v })} error={error('nombre')} maximo={120} deshabilitado={quieto} />
           <CamposDeClasificacion
             valor={clasificacion}
             alCambiar={(c) => {
               if (c.muscleGroup !== clasificacion.muscleGroup) setGrupoElegido(true);
               setB({ ...b, clasificacion: c });
             }}
-            deshabilitados={mandando}
+            deshabilitados={quieto}
           />
-          <OtrosNombres textos={F} otros={b.otros} alCambiar={(otros) => setB({ ...b, otros })} idDe={idDe} error={error} espera={mandando} />
+          <OtrosNombres textos={F} otros={b.otros} alCambiar={(otros) => setB({ ...b, otros })} idDe={idDe} error={error} espera={quieto} />
         </div>
-        <ElegirMusculos eleccion={eleccion} alCambiar={setEleccion} deshabilitado={mandando} />
+        <ElegirMusculos eleccion={eleccion} alCambiar={setEleccion} deshabilitado={quieto} />
       </form>
     </Ventana>
   );

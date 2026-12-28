@@ -5,16 +5,16 @@
  * - **Verificarlo** con la fuente de donde salen sus valores, o decir que **es el mismo que uno de BE**. Al elegir cuál, se ven los dos
  *   juntos: así se nota si de verdad son el mismo.
  * - **Al guardar se abre el que sigue** sin revisar: son muchos, y se hacen de corrido.
- * - Si quien lo cargó lo corrigió mientras tanto, BE no decide sobre lo que ya no es: se dice, y se lo lee de nuevo.
+ * - Si quien lo cargó lo corrigió mientras tanto, BE no decide sobre lo que ya no es: se dice, y se lo lee de nuevo. Que otra persona
+ *   ya haya decidido, BE no lo frena: se mira antes de mandar, y no se reemplaza su decisión sin decirlo.
  */
-import { COPY_REVISION_DE_ALIMENTOS as R, type AlimentoParaRevisar, type AlimentoVerificado, type DecidirSobreAlimentoRequest } from '@be/domain';
+import { COPY, COPY_REVISION_DE_ALIMENTOS as R, type AlimentoParaRevisar, type AlimentoVerificado, type DecidirSobreAlimentoRequest } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
 import { dia } from '../../../../lib/formato';
-import { esIncierto } from '../../../../lib/intento';
 import { cadaCuanto, conSuUnidad, loQueTrae, nombreDelGrupo, NUTRIENTE, NUTRIENTES, unidadDe } from '../../alimentos/lectura';
 import { LoQueTrae } from '../../alimentos/lo-que-trae';
-import { algoCambio, useVerificados, type EstadoDelCargado, type UnaLista } from '../../datos/administracion';
+import { algoCambio, useVerificados, VERIFICADOS_QUE_TRAE, type EstadoDelCargado, type UnaLista } from '../../datos/administracion';
 import { Buscar } from '../../piezas/buscar';
 import { Campo } from '../../piezas/campo';
 import { Falla } from '../../piezas/falla';
@@ -28,6 +28,7 @@ import { useAvisar } from '../marco';
 import { BotonQueManda, ListaLeida } from '../piezas';
 import { ALIMENTOS } from '../secciones';
 import { porQueNoSeHizo, useElUltimo, useErrores, useMandar } from '../usar-mandar';
+import { usePedir } from '../usar-pedir';
 
 type Decision = DecidirSobreAlimentoRequest['decision'];
 const TOPE_DE_LA_FUENTE = 500;
@@ -50,24 +51,55 @@ export function CargadoAbierto({ id, lista, alSeguir, alCerrar }: { id: string; 
   return <NoEsta que="ese alimento" puedeSer="que ya se haya revisado" todos={`${ALIMENTOS}?estado=todos`} reintentar={lectura.valor.siguiente ? lista.verMas : null} alCerrar={alCerrar} />;
 }
 
-function Revisar({ alimento: a, sigue, alSeguir, alCerrar }: { alimento: AlimentoParaRevisar; sigue: string | null; alSeguir: (id: string) => void; alCerrar: () => void }) {
+const loDecidido = (a: AlimentoParaRevisar): string => JSON.stringify(a.review);
+
+function Revisar({ alimento: deLaLista, sigue, alSeguir, alCerrar }: { alimento: AlimentoParaRevisar; sigue: string | null; alSeguir: (id: string) => void; alCerrar: () => void }) {
   const id = useId();
   const avisar = useAvisar();
-  const { mandando, mandar } = useMandar();
+  const pedir = usePedir();
+  const { mandando: seManda, enDuda, mandar } = useMandar();
+  /** Mirando cómo está, justo antes de mandar. */
+  const [mirando, setMirando] = useState(false);
+  const mandando = seManda || mirando;
+  const quieto = mandando || enDuda;
+  /** Como se lo leyó recién, si no era lo que se estaba viendo. */
+  const [releido, setReleido] = useState<AlimentoParaRevisar | null>(null);
+  const a = releido ?? deLaLista;
+  const [alEmpezar] = useState(() => loDecidido(deLaLista));
+  const yaSeDecidio = !quieto && loDecidido(a) !== alEmpezar;
   const { formulario, errores, marcar } = useErrores<'fuente' | 'cual'>();
   const { state } = a.review;
   const [decision, setDecision] = useState<Decision>(state === 'CERTIFIED' ? 'EQUIVALENT' : 'CERTIFY');
   const [fuente, setFuente] = useState('');
   const [cual, setCual] = useState<AlimentoVerificado | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
-  const [enDuda, setEnDuda] = useState(false);
   const opciones: readonly Decision[] = state === 'PENDING' ? ['CERTIFY', 'EQUIVALENT'] : ['CERTIFY', 'EQUIVALENT', 'CLEAR'];
+
+  async function comoEsta(): Promise<AlimentoParaRevisar | 'falla' | null | undefined> {
+    setMirando(true);
+    try {
+      const r = await pedir((token) => apiAdministrativa.alimentosParaRevisar(token, { q: a.name.slice(0, 80), limit: 50 }));
+      if (!r) return null;
+      return r.ok ? r.datos.data.find((x) => x.catalogItemId === a.catalogItemId) : 'falla';
+    } finally {
+      setMirando(false);
+    }
+  }
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
     if (mandando) return;
     setFalla(null);
     if (marcar({ fuente: decision === 'CERTIFY' && !fuente.trim() ? 'Escribí de dónde salen estos valores.' : undefined, cual: decision === 'EQUIVALENT' && !cual ? 'Elegí cuál de BE es.' : undefined })) return;
+    if (!enDuda) {
+      const ahora = await comoEsta();
+      if (ahora === null) return;
+      if (ahora === 'falla') return setFalla(COPY.noDisponible);
+      if (ahora && loDecidido(ahora) !== loDecidido(a)) {
+        setReleido(ahora);
+        return algoCambio();
+      }
+    }
     const pedido: DecidirSobreAlimentoRequest = {
       expectedVersion: a.version,
       decision,
@@ -82,10 +114,13 @@ function Revisar({ alimento: a, sigue, alSeguir, alCerrar }: { alimento: Aliment
       else alCerrar();
       return algoCambio();
     }
-    setEnDuda(esIncierto(r));
     if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
+      const ahora = await comoEsta();
+      if (ahora === null) return;
       algoCambio();
-      return setFalla('Cambió mientras lo mirabas: ahora ves cómo está. Lo que escribiste sigue acá; si corresponde, volvé a guardarlo.');
+      if (!ahora || ahora === 'falla') return setFalla('Quien lo cargó lo cambió mientras lo mirabas, y no lo pudimos volver a leer. Cerrá y abrilo de nuevo.');
+      setReleido(ahora);
+      return setFalla('Quien lo cargó lo cambió mientras lo mirabas: ahora ves cómo está. Lo que escribiste sigue acá; si corresponde, volvé a guardarlo.');
     }
     setFalla(porQueNoSeHizo(r));
   }
@@ -111,7 +146,13 @@ function Revisar({ alimento: a, sigue, alSeguir, alCerrar }: { alimento: Aliment
         </>
       }
     >
-      {falla ? <Falla texto={falla} /> : null}
+      {falla ? (
+        <Falla texto={falla} />
+      ) : yaSeDecidio ? (
+        <p className="be-aparte" role="alert">
+          Mientras lo mirabas, otra persona decidió sobre este alimento: ahora está «{decididoEnPalabras(state).toLowerCase()}». Si guardás, tu decisión reemplaza a la suya.
+        </p>
+      ) : null}
       <Parte titulo={cadaCuanto(a.composition).replace(/^c/, 'C')}>
         <LoQueTrae valores={loQueTrae(a)} cantidad={100} unidad={unidadDe(a.composition)} />
         <dl className="be-datos">
@@ -126,14 +167,14 @@ function Revisar({ alimento: a, sigue, alSeguir, alCerrar }: { alimento: Aliment
           valor={decision}
           opciones={opciones.map((d) => ({ valor: d, texto: DECIDIR[d] }))}
           alElegir={(d) => {
-            if (mandando) return;
+            if (quieto) return;
             marcar({});
             setDecision(d);
           }}
         />
         <p className="be-nota">{R.queQueda[decision]}</p>
-        {decision === 'EQUIVALENT' ? <ElMismo de={a} cual={cual} error={errores.cual ?? null} espera={mandando} alElegir={setCual} /> : null}
-        {decision === 'CLEAR' ? null : <Campo etiqueta={R.fuente} opcional={decision === 'EQUIVALENT'} ayuda="La tabla, la publicación o la etiqueta, con lo que haga falta para encontrarla." valor={fuente} alCambiar={setFuente} error={errores.fuente ?? null} maximo={TOPE_DE_LA_FUENTE} renglones={2} deshabilitado={mandando} />}
+        {decision === 'EQUIVALENT' ? <ElMismo de={a} cual={cual} error={errores.cual ?? null} espera={quieto} alElegir={setCual} /> : null}
+        {decision === 'CLEAR' ? null : <Campo etiqueta={R.fuente} opcional={decision === 'EQUIVALENT'} ayuda="La tabla, la publicación o la etiqueta, con lo que haga falta para encontrarla." valor={fuente} alCambiar={setFuente} error={errores.fuente ?? null} maximo={TOPE_DE_LA_FUENTE} renglones={2} deshabilitado={quieto} />}
       </form>
     </Ventana>
   );
@@ -165,6 +206,7 @@ function ElMismo({ de: a, cual, error, espera, alElegir }: { de: AlimentoParaRev
                   <small>{conSuUnidad(v.composition.energyKcal, 'kcal')}</small>
                 </label>
               ))}
+              {filas.length >= VERIFICADOS_QUE_TRAE ? <p className="be-nota">Se ven {VERIFICADOS_QUE_TRAE}: si no está, escribí más de su nombre.</p> : null}
             </fieldset>
           )}
         </ListaLeida>

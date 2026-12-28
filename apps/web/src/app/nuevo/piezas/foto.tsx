@@ -8,13 +8,14 @@
  * ficha, o sin foto en ella, falta.
  */
 import type { FichaVisualDeEjercicio, VarianteDeMedio } from '@be/domain';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import type { imagenDeLaCabecera } from '../../pro/advisees/nutrition/imagenes-de-las-recetas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { FallaEnLaTapa } from './falla';
 import { useFotoSinFondo, type FotoFirmada } from './foto-sin-fondo';
+import { pedirRutasNuevas } from './rutas-que-vencen';
 
 /** Lo que hace falta de una ficha para mostrar su foto. */
 export type ConSuFoto = Pick<FichaVisualDeEjercicio, 'image'> & { readonly firmada?: FotoFirmada };
@@ -45,7 +46,7 @@ export function FotoDelEjercicio({ token, sesionPerdida, ficha, variante = 'thum
 }
 
 /** La foto de una receta, con sus rutas firmadas: vienen con la receta, no se pide un acceso por cada una. */
-export type FotoDelPlato = NonNullable<ReturnType<typeof imagenDeLaCabecera>> & { readonly token: string; readonly sesionPerdida: SesionPerdida };
+export type FotoDelPlato = NonNullable<ReturnType<typeof imagenDeLaCabecera>> & { readonly token: string; readonly sesionPerdida: SesionPerdida; /** En Administración: volver a leer lo que trae sus rutas, cuando vencieron. */ readonly releer?: () => void };
 
 export function FotoDeLaReceta({
   foto,
@@ -67,7 +68,14 @@ export function FotoDeLaReceta({
   const [fijas, setFijas] = useState({ medioId: foto.medioId, rutas: foto.rutas });
   if (fijas.medioId !== foto.medioId) setFijas({ medioId: foto.medioId, rutas: foto.rutas });
   const { estado } = useImagenDeMedio(foto.token, aLaVista ? foto.medioId : null, foto.sesionPerdida, { recordar: true, variante, rutas: fijas.medioId === foto.medioId ? fijas.rutas : foto.rutas });
-  if (estado.tipo === 'fallo') return siFalta;
+  const fallo = estado.tipo === 'fallo';
+  const vencida = fallo ? (fijas.rutas?.large ?? null) : null;
+  const { releer } = foto;
+  useEffect(() => {
+    if (vencida && releer) pedirRutasNuevas(vencida, releer);
+  }, [vencida, releer]);
+  if (fallo && releer && foto.rutas && foto.rutas.large !== fijas.rutas?.large) setFijas({ medioId: foto.medioId, rutas: foto.rutas });
+  if (fallo) return siFalta;
   return (
     <span ref={ref} className={`be-foto ${className}`} aria-hidden={dice ? undefined : 'true'}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
