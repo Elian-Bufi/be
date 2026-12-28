@@ -127,6 +127,7 @@ function ElQueRige({ lo, mira, alAbrirElEjercicio, plan, leido, estan }: Props &
               { clave: 'plantilla', texto: 'Versión nueva desde una plantilla', icono: icono('duplicar'), noSePuede: porQueNoCrea, alElegir: () => setVentana('plantilla') },
               { clave: 'blanco', texto: 'Versión nueva en blanco', icono: icono('plan'), detalle: 'Sin copiar la que rige', noSePuede: porQueNoCrea, alElegir: () => void nueva.crear('en-blanco') },
               { clave: 'evaluaciones', texto: 'Sus evaluaciones', icono: icono('reportado'), detalle: 'Verlas o registrar otra', alElegir: antes.verLasEvaluaciones },
+              { clave: 'primera', texto: antes.primeraEmpezada ? 'Seguir con la primera sesión' : 'Primera sesión', icono: icono('series'), detalle: 'Ver con qué arranca cada ejercicio', alElegir: antes.hacerLaPrimera },
               { clave: 'objetivo', texto: sinObjetivoHoy ? 'Definir su objetivo' : 'Cambiar su objetivo', icono: icono('objetivo'), noSePuede: objetivoId === undefined ? 'Falta leer su objetivo' : null, alElegir: antes.fijarElObjetivo },
             ]}
           />

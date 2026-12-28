@@ -55,7 +55,7 @@ const guardada = (prescriptions, mas = {}, sinEstos = []) => ({
 test('una sesión habitual dice cuánto lleva: sus ejercicios, sus series y el cardio aparte', () => {
   const lleva = (...p) => deCorrido(H.cuantoLleva(H.leerSesionHabitual(guardada(p))));
   assert.equal(lleva(CURL, SOGA), '2 ejercicios · 6 series', 'sin descansos no se dice un tiempo');
-  assert.equal(lleva(CAMINATA, PERRO), '2 ejercicios · 2 series · 10 min de cardio · unos 14 min', '90 s de series y 90 de descansos: BE redondea cada parte');
+  assert.equal(lleva(CAMINATA, PERRO), '2 ejercicios · 2 series · 10 min de cardio · unos 15 min', '180 s de series, porque van por lado, y 90 de descansos: BE redondea cada parte');
   assert.equal(lleva(CAMINATA), '1 ejercicio · 10 min de cardio', 'un cardio no tiene series: no son cero, y lo que dura ya está dicho');
   assert.equal(lleva(CURL, { ...SOGA, sets: [] }), '2 ejercicios · más de 3 series');
 });

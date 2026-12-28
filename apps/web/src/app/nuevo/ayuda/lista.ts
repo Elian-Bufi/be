@@ -95,6 +95,7 @@ export const GRUPOS: readonly GrupoDePreguntas[] = [
       { clave: 'ejercicio', pregunta: 'Sumar un ejercicio que no está', respuesta: '«Crear un ejercicio» desde cero, o «Traer de wger», un catálogo abierto. También podés partir de uno de BE y editar una copia.', tambien: 'cargar imagen foto movimiento', lleva: { texto: 'Ir a Ejercicios', href: '/nuevo/ejercicios' } },
       { clave: 'receta', pregunta: 'Encontrar una receta con lo que hay en casa', respuesta: 'En Recetas, «Por ingrediente»: elegís lo que tiene que llevar y lo que no.', tambien: 'cocina ingredientes filtro', lleva: { texto: 'Ir a Recetas', href: '/nuevo/recetas' } },
       { clave: 'comidas', pregunta: 'Ver mis plantillas de comidas', respuesta: 'Están en Plantillas, en Comidas. Se guardan desde el plan de alguien.', tambien: 'dieta menu nutricion', lleva: { texto: 'Ir a las de comidas', href: RUTA_DE_COMIDAS } },
+      { clave: 'bloques', pregunta: 'Guardar una entrada en calor para varias rutinas', respuesta: 'Armando un plan, en los tres puntos de un ejercicio, «Guardar en un bloque», y marcás los que van juntos. Después, «Sumar un bloque».', tambien: 'mini plantilla grupo ejercicios movilidad repetir', lleva: { texto: 'Ir a Habituales', href: RUTA_DE_HABITUALES } },
       { clave: 'habituales', pregunta: 'Tener a mano lo que más uso', respuesta: 'En Habituales guardás los ejercicios y los alimentos que repetís.', tambien: 'favoritos frecuentes', lleva: { texto: 'Ir a Habituales', href: RUTA_DE_HABITUALES } },
     ],
   },

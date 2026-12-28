@@ -92,6 +92,8 @@ export interface PrescripcionParaEstimar extends ConBloque {
     readonly target?: { readonly repetitions: RepeticionesParaEstimar; readonly restSeconds: number | null };
   }[];
   readonly restSeconds?: number | null;
+  /** `PER_SIDE`: lo indicado se hace una vez con cada lado. */
+  readonly repetitionBasis?: 'PER_SET' | 'PER_SIDE' | null;
   readonly suggestedLoad?: unknown;
   readonly professionalParameters?: readonly ParametroDelCardio[] | null;
 }
@@ -115,12 +117,21 @@ const segundosDeLaSerie = (r: RepeticionesParaEstimar | undefined): number | nul
   const n = !r ? null : 'value' in r ? r.value : (r.min + r.max) / 2;
   return seSabe(n) ? n * SEGUNDOS_POR_REPETICION : null;
 };
+/**
+ * Si un ejercicio se hace primero con un lado y después con el otro, por su nombre: «a un brazo», «búlgara», «zancadas». Sirve para
+ * proponer que sus repeticiones son por lado (pedido de Elián, 28/12): lo que vale es lo que quede indicado (`repetitionBasis`).
+ */
+export function seHaceDeAUnLado(nombre: string): boolean {
+  const n = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /\b(a|de|con) una? sol[oa]? ?(brazo|mano|pierna|lado)\b|\b(a|de|con) una? (brazo|mano|pierna|lado)\b|unilateral|bulgara|zancada|estocada|pistol|plancha lateral|copenhague|acostad[oa] de lado|concentrado|pallof|flexion lateral de tronco/.test(n);
+}
 const enMinutos = (segundos: number): number => (segundos <= 0 ? 0 : Math.max(1, Math.round(segundos / 60)));
 
 /**
  * E01 (pedido de Elián, 2/12): cuánto dura una sesión, estimado con lo que indica el plan: los descansos programados de
  * cada serie —y, en un bloque en vueltas, el que va al terminar cada una— más unos 5 segundos por repetición (un rango
- * cuenta su punto medio), lo que dura cada serie por tiempo y, en el cardio, su duración. No mide nada de la persona: es una cuenta sobre lo indicado, y se
+ * cuenta su punto medio), lo que dura cada serie por tiempo y, en el cardio, su duración. Lo que va por lado se hace dos veces
+ * y cuenta doble (28/12); su descanso, una. No mide nada de la persona: es una cuenta sobre lo indicado, y se
  * muestra con la cuenta. `null` si no hay nada para sumar.
  */
 export function duracionEstimadaDeLaSesion(sesion: SesionConBloques<PrescripcionParaEstimar>): DuracionEstimadaDeLaSesion | null {
@@ -138,7 +149,7 @@ export function duracionEstimadaDeLaSesion(sesion: SesionConBloques<Prescripcion
       const dura = segundosDeLaSerie(s.target ? s.target.repetitions : s.repetitions);
       const descanso = s.target ? s.target.restSeconds : s.restSeconds === undefined ? (p.restSeconds ?? null) : s.restSeconds;
       if (dura === null) sinRepeticiones += 1;
-      else series += dura;
+      else series += p.repetitionBasis === 'PER_SIDE' ? dura * 2 : dura;
       descansos += loIndicado(descanso);
     }
   }
@@ -163,7 +174,7 @@ export function duracionEstimadaEnPalabras(d: DuracionEstimadaDeLaSesion): strin
 }
 
 /** La aclaración de la cuenta, para el lector de pantalla y el título: qué se suma y que es una estimación. */
-export const COMO_SE_ESTIMA_LA_DURACION = `Duración estimada: los descansos programados, también los que van al terminar cada vuelta de un bloque, más unos ${SEGUNDOS_POR_REPETICION} segundos por repetición indicada (un rango cuenta su punto medio), lo que dura cada serie por tiempo y, en el cardio, su duración.`;
+export const COMO_SE_ESTIMA_LA_DURACION = `Duración estimada: los descansos programados, también los que van al terminar cada vuelta de un bloque, más unos ${SEGUNDOS_POR_REPETICION} segundos por repetición indicada (un rango cuenta su punto medio), lo que dura cada serie por tiempo y, en el cardio, su duración. Lo que va por lado cuenta doble: se hace una vez con cada uno.`;
 
 // ─── Un ejercicio ───────────────────────────────────────────────────────────────────────────────
 

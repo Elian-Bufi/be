@@ -171,6 +171,9 @@ const dicho = (p) => {
 
 test('lo que se hace se dice corto, y lo que cambia de serie a serie se dice una por una', () => {
   assert.deepEqual(dicho(BANCA), ['3 × 8–10', 'RIR 2']);
+  const con = (kg) => ({ suggestedLoad: { value: kg, unit: 'kg' }, rir: 2 });
+  assert.deepEqual(dicho(ej('banca', veces(3, de(8, 10, con(20))))), ['3 × 8–10', '20 kg, RIR 2'], 'los kilos guardados se ven');
+  assert.deepEqual(dicho(ej('banca', [de(8, 8, con(20)), de(8, 8, con(25))])), ['2 × 8', 'carga por serie, RIR 2']);
   assert.deepEqual(dicho(ej('banca', [de(8), de(8), de(6), de(6)])), ['4 series', '8-8-6-6']);
   assert.deepEqual(dicho(ej('banca', [de(8, 10), de(6, 8)])), ['2 series', 'repeticiones por serie']);
   assert.deepEqual(dicho(ej('banca', [de(8, 8, { rir: 2 }), de(8, 8, { rir: 0 })])), ['2 × 8', 'RIR por serie']);
