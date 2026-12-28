@@ -17,6 +17,7 @@ export const BIBLIOTECA: readonly Seccion[] = [
   { href: '/nuevo/recetas', texto: 'Recetas', icono: 'receta' },
   { href: '/nuevo/ejercicios', texto: 'Ejercicios', icono: 'entrenamiento' },
   { href: '/nuevo/alimentos', texto: 'Alimentos', icono: 'alimento' },
+  { href: '/nuevo/aprender', texto: 'Aprender', icono: 'pregunta' },
 ];
 
 export const RUTA_DE_NOVEDADES = '/nuevo/novedades';
