@@ -9,20 +9,16 @@
  * - **Corregir hace una versión nueva.** Los planes activados siguen con la que tenían. Nada se guarda solo.
  * - **Al salir con algo escrito, pregunta.** Si se corta la conexión, lo escrito sigue acá y reintentar no crea otra.
  */
-import { COPY_RECETAS, equivalenciaEnPalabras, ETIQUETA_DE_PREPARACION, iconoDelAlimento, NOMBRE_DE_LA_MEDIDA, NOMBRE_DE_SIN_TIPO, numero, origenEnElCatalogo, type CalculoDeReceta, type ElementoEncontrado, type EstadoDePreparacion, type RecetaDeLaLista } from '@be/domain';
+import { COPY_RECETAS, equivalenciaEnPalabras, ETIQUETA_DE_PREPARACION, iconoDelAlimento, NOMBRE_DE_LA_MEDIDA, NOMBRE_DE_SIN_TIPO, numero, type CalculoDeReceta, type EstadoDePreparacion, type RecetaDeLaLista } from '@be/domain';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import { enterAlQueFalta } from '../../../components/formulario';
 import { Icono } from '../../../components/icono';
-import { api } from '../../../lib/api';
-import { dia } from '../../../lib/formato';
 import { mensajeDeFallo } from '../../../lib/intento';
 import { hayQueBuscar, PAUSA_DEL_BUSCADOR } from '../../pro/advisees/nutrition/opcion-en-un-cuadro';
 import { totalEnUnaLinea } from '../../pro/advisees/nutrition/rangos';
 import type { ImagenPendiente } from '../../pro/recipes/cargar-la-imagen';
 import { conSuUnidad as enSuUnidad, enNumeros, MACROS, unidadDe } from '../alimentos/lectura';
-import { useLosAlimentos } from '../datos/comidas';
 import { esDeLaApi } from '../datos/guardar';
-import { useEscribirReceta, useSuFoto } from '../datos/recetas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { composicionesDe } from '../mesa/comidas/lectura';
 import { conPreparacion, conSuUnidad, enQueVa, itemDe, loQueAporta as loQueAportaUno, medidasDe } from '../mesa/comidas/plato';
@@ -38,6 +34,7 @@ import { LoQueTrae } from '../plantillas/habituales/alimentos';
 import { nombreDeLaCopia } from '../plantillas/nombre';
 import { alternarTipo, borradorDe, cambiarUno, enQueSeMide, entreLasDeBe, FALTA_COMO_SE_PESA, laPregunta, loQueFalta, LOS_TIPOS, pasosDe, pesoDeUnaPorcion, queTieneLaCantidad, queTienenLosPasos, RECETA_EN_BLANCO, recetaEscrita, sumarUno, TOPES_DE_LA_RECETA as TOPES, type Borrador, type Lleva } from './borrador';
 import './editor.css';
+import { useEnTusRecetas, type Elegible, type DondeSeEscribe } from './donde-se-escribe';
 import { ElegirFoto, SIN_FOTO, type FotoEnCurso } from './foto';
 import { loQueAporta, type UnaReceta } from './lectura';
 import { Plato } from './plato';
@@ -56,25 +53,29 @@ const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(
 /** Qué se escribe: una nueva (en blanco o desde otra) o una tuya que ya está. */
 export type QueSeEscribe = { readonly que: 'nueva'; readonly desde: RecetaDeLaLista | null } | { readonly que: 'corregir'; readonly receta: RecetaDeLaLista };
 
-export function EscribirReceta({
-  token,
-  sesionPerdida,
+interface LoQueSeEscribe {
+  readonly lo: QueSeEscribe;
+  readonly todas: readonly UnaReceta[];
+  /** Si el Recetario de BE se leyó a medias, no se lo compara: diría algo de las que no se vieron. */
+  readonly recetarioEntero: boolean;
+  /** `foto`: la que se eligió y no se pudo cargar. La receta ya está guardada. */
+  readonly alGuardar: (receta: RecetaDeLaLista, foto: ImagenPendiente | null) => void;
+  readonly alCerrar: () => void;
+}
+
+/** Una de las tuyas. */
+export function EscribirReceta({ token, sesionPerdida, ...lo }: LoQueSeEscribe & { token: string; sesionPerdida: SesionPerdida }) {
+  return <EditorDeReceta {...lo} donde={useEnTusRecetas(token, sesionPerdida)} />;
+}
+
+export function EditorDeReceta({
+  donde,
   lo,
   todas,
   recetarioEntero,
   alGuardar,
   alCerrar,
-}: {
-  token: string;
-  sesionPerdida: SesionPerdida;
-  lo: QueSeEscribe;
-  todas: readonly UnaReceta[];
-  /** Si el Recetario de BE se leyó a medias, no se lo compara: diría algo de las que no se vieron. */
-  recetarioEntero: boolean;
-  /** `foto`: la que se eligió y no se pudo cargar. La receta ya está guardada. */
-  alGuardar: (receta: RecetaDeLaLista, foto: ImagenPendiente | null) => void;
-  alCerrar: () => void;
-}) {
+}: LoQueSeEscribe & { /** Entre las tuyas o en el Recetario de BE. */ donde: DondeSeEscribe }) {
   const id = useId();
   const nombre = useRef<HTMLInputElement>(null);
   const buscador = useRef<HTMLInputElement>(null);
@@ -89,12 +90,11 @@ export function EscribirReceta({
   const [error, setError] = useState<string | null>(null);
   const [enDuda, setEnDuda] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const { crear, corregir, alIrse } = useEscribirReceta(token, sesionPerdida);
-  const { poner: ponerLaFoto } = useSuFoto(token, sesionPerdida);
+  const { crear, corregir, alIrse, ponerLaFoto } = donde;
   const poner = (c: Partial<Borrador>) => setB((antes) => ({ ...antes, ...c }));
 
   const pregunta = useMemo(() => laPregunta(b), [b]);
-  const cuenta = useLaCuenta(token, sesionPerdida, pregunta.pedido, corrige ? corrige.calculation : null);
+  const cuenta = useLaCuenta(donde, pregunta.pedido, corrige ? corrige.calculation : null);
   const porcion = cuenta.calculo && pregunta.pedido ? loQueAporta(cuenta.calculo.perServing) : null;
   const deBe = useMemo(() => (recetarioEntero ? todas.filter((r) => r.de === 'BE').map((r) => r.porcion.kcal) : []), [todas, recetarioEntero]);
 
@@ -146,7 +146,7 @@ export function EscribirReceta({
           ? `Se guarda como la versión ${corrige.versionNumber + 1}. Los planes ya activados siguen con la que tenían.`
           : lo.que === 'nueva' && lo.desde
             ? `Arranca de «${lo.desde.name}», que queda como está.${lo.desde.image ? ' La foto no se copia.' : ''}`
-            : 'Queda entre las tuyas, para ofrecerla en tus planes.'
+            : donde.alEmpezar
       }
       ancho="grande"
       className="be-armar-ventana"
@@ -189,7 +189,7 @@ export function EscribirReceta({
             alCambiar={(v) => poner({ nombre: v })}
             deshabilitado={enviando}
           />
-          <LosIngredientes id={id} token={token} sesionPerdida={sesionPerdida} lleva={b.lleva} revisado={revisado} quieto={enviando} buscador={buscador} alCambiar={(como) => setB((antes) => ({ ...antes, lleva: como(antes.lleva) }))} />
+          <LosIngredientes id={id} donde={donde} lleva={b.lleva} revisado={revisado} quieto={enviando} buscador={buscador} alCambiar={(como) => setB((antes) => ({ ...antes, lleva: como(antes.lleva) }))} />
           <Campo
             id={`${id}-pasos`}
             etiqueta="Cómo se hace"
@@ -246,7 +246,7 @@ export function EscribirReceta({
 }
 
 /** La cuenta de BE para lo que se lleva escrito: mientras llega la nueva, queda la de antes. `inicial`: la de la receta como se abrió. */
-function useLaCuenta(token: string, sesionPerdida: SesionPerdida, pedido: ReturnType<typeof laPregunta>['pedido'], inicial: CalculoDeReceta | null) {
+function useLaCuenta({ calcular, sesionPerdida }: DondeSeEscribe, pedido: ReturnType<typeof laPregunta>['pedido'], inicial: CalculoDeReceta | null) {
   const clave = pedido ? JSON.stringify(pedido) : null;
   const [de, setDe] = useState<{ readonly clave: string | null; readonly calculo: CalculoDeReceta | null; readonly falla: string | null }>({ clave: inicial ? clave : null, calculo: inicial, falla: null });
   const sabida = de.clave;
@@ -254,7 +254,7 @@ function useLaCuenta(token: string, sesionPerdida: SesionPerdida, pedido: Return
     if (clave === null || clave === sabida) return;
     let vigente = true;
     const espera = setTimeout(async () => {
-      const r = await api.calcularReceta(token, JSON.parse(clave));
+      const r = await calcular(JSON.parse(clave));
       if (!vigente || sesionPerdida(r)) return;
       if (r.ok) setDe({ clave, calculo: r.datos.data, falla: null });
       else setDe({ clave, calculo: null, falla: esDeLaApi(r, 'CATALOG_REFERENCE_INVALID') ? COPY_RECETAS.ingredienteNoDisponible : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
@@ -263,7 +263,7 @@ function useLaCuenta(token: string, sesionPerdida: SesionPerdida, pedido: Return
       vigente = false;
       clearTimeout(espera);
     };
-  }, [clave, sabida, token, sesionPerdida]);
+  }, [clave, sabida, calcular, sesionPerdida]);
   return {
     calculo: de.calculo,
     contando: clave !== null && clave !== sabida,
@@ -272,12 +272,11 @@ function useLaCuenta(token: string, sesionPerdida: SesionPerdida, pedido: Return
   };
 }
 
-type Hallados = { readonly texto: string; readonly alimentos: readonly ElementoEncontrado[] } | { readonly texto: string; readonly falla: string } | null;
+type Hallados = { readonly texto: string; readonly alimentos: readonly Elegible[] } | { readonly texto: string; readonly falla: string } | null;
 
 function LosIngredientes({
   id,
-  token,
-  sesionPerdida,
+  donde,
   lleva,
   revisado,
   quieto,
@@ -285,8 +284,7 @@ function LosIngredientes({
   alCambiar,
 }: {
   id: string;
-  token: string;
-  sesionPerdida: SesionPerdida;
+  donde: DondeSeEscribe;
   lleva: readonly Lleva[];
   revisado: boolean;
   quieto: boolean;
@@ -294,7 +292,8 @@ function LosIngredientes({
   alCambiar: (como: (lleva: readonly Lleva[]) => readonly Lleva[]) => void;
 }) {
   const ids = useMemo(() => [...new Set(lleva.map((i) => i.item.catalogItemId))].sort(), [lleva]);
-  const { delCatalogo } = useLosAlimentos(token, ids, sesionPerdida);
+  const { buscar, sesionPerdida } = donde;
+  const delCatalogo = donde.useAlimentos(ids);
   const composiciones = composicionesDe(ids, delCatalogo);
   const [texto, setTexto] = useState('');
   const [vez, setVez] = useState(0);
@@ -305,16 +304,16 @@ function LosIngredientes({
     setTodosLosHallados(false);
     if (!hayQueBuscar(buscado)) return setHallados(null);
     let vigente = true;
-    void api.buscarEnCatalogo(token, buscado).then((r) => {
+    void buscar(buscado).then((r) => {
       if (!vigente || sesionPerdida(r)) return;
-      setHallados(r.ok ? { texto: buscado, alimentos: r.datos.data.filter((a) => a.available) } : { texto: buscado, falla: mensajeDeFallo(r) });
+      setHallados(r.ok ? { texto: buscado, alimentos: r.datos.data } : { texto: buscado, falla: mensajeDeFallo(r) });
     });
     return () => {
       vigente = false;
     };
-  }, [buscado, vez, token, sesionPerdida]);
+  }, [buscado, vez, buscar, sesionPerdida]);
 
-  const sumar = (a: ElementoEncontrado) => {
+  const sumar = (a: Elegible) => {
     if (quieto) return;
     const clave = sumarUno(lleva, a, unidadDe(a.composition)).at(-1)!.clave;
     alCambiar((antes) => sumarUno(antes, a, unidadDe(a.composition)));
@@ -438,7 +437,7 @@ function LosIngredientes({
                 {hallados.alimentos.slice(0, todosLosHallados ? undefined : SE_MUESTRAN).map((a) => (
                   <li key={a.catalogItemId}>
                     <button type="button" onClick={() => sumar(a)}>
-                      <LoQueTrae nombre={conElOtroNombre(a.name, a.matchedAlternativeName)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} origen={origenEnElCatalogo(a, dia).breve} />
+                      <LoQueTrae nombre={conElOtroNombre(a.name, a.otroNombre)} composicion={a.composition} icono={iconoDelAlimento(a.foodGroup)} origen={a.origen} />
                     </button>
                   </li>
                 ))}
@@ -450,7 +449,7 @@ function LosIngredientes({
               ) : null}
               </>
             ) : (
-              <p className="be-nota" role="status">No hay ninguno con «{hallados.texto}». Podés cargarlo en Alimentos y volver a buscarlo acá.</p>
+              <p className="be-nota" role="status">No hay ninguno con «{hallados.texto}». {donde.siNoHay}</p>
             )
           ) : null}
         </div>

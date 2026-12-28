@@ -24,6 +24,7 @@ import { api } from '../../../lib/api';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
 import { crearEstantePorLotes } from './estante';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo, type SesionPerdida } from './usar-estante';
+import type { ConSuFoto } from '../piezas/foto';
 
 export type { PorQueNo, SesionPerdida } from './usar-estante';
 
@@ -126,6 +127,9 @@ export interface LosEjercicios {
   readonly zonas: ReadonlyMap<string, readonly ZonaDelEjercicio[]>;
   readonly releer: () => void;
 }
+
+/** Lo que hace falta para dibujar unos ejercicios: su foto y sus músculos. */
+export type ParaDibujar = Omit<LosEjercicios, 'ficha'> & { readonly ficha: (exerciseId: string | null) => ConSuFoto | null | undefined };
 
 /** Para dejar la ficha que devolvió un cambio (los músculos o la imagen de uno tuyo). Se pide antes de mandarlo. */
 export const paraDejarLaFicha = () => fichas.paraDejar();

@@ -8,7 +8,7 @@
 import { numero } from '@be/domain';
 import { Fragment, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
-import type { LosEjercicios, SesionPerdida } from '../datos/plantillas';
+import type { ParaDibujar, SesionPerdida } from '../datos/plantillas';
 import { Corre } from '../piezas/corre';
 import { FotoDelEjercicio } from '../piezas/foto';
 import { useMedida } from '../piezas/usar-medida';
@@ -18,7 +18,7 @@ import { columnasDe, enAproximaciones, filasDeSeries, type EjercicioLeido, type 
 /** Desde cuántos rem entran el nombre y sus números en el mismo renglón. */
 const CON_EL_NOMBRE_AL_LADO = 34;
 
-export function Planilla({ sesion, ejercicios, token, sesionPerdida, deCadaUno }: { /** Algo más debajo del nombre de cada ejercicio. */ deCadaUno?: (e: EjercicioLeido) => ReactNode; sesion: SesionLeida; ejercicios: LosEjercicios; token: string; sesionPerdida: SesionPerdida }) {
+export function Planilla({ sesion, ejercicios, token, sesionPerdida, deCadaUno }: { /** Algo más debajo del nombre de cada ejercicio. */ deCadaUno?: (e: EjercicioLeido) => ReactNode; sesion: SesionLeida; ejercicios: ParaDibujar; token: string; sesionPerdida: SesionPerdida }) {
   const [ref, { ancho, rem }] = useMedida<HTMLDivElement>();
   const angosta = ancho > 0 && ancho < CON_EL_NOMBRE_AL_LADO * rem;
   const columnas = columnasDe(sesion);

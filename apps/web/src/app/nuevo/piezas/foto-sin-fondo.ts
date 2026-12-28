@@ -15,12 +15,22 @@ import { useImagenDeMedio } from '../../../lib/medios';
 import { crearEstante } from '../datos/estante';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { sacarElFondoBlanco } from './recorte';
+import { pedirRutasNuevas } from './rutas-que-vencen';
 
 interface FotoLista {
   /** Como dirección `data:`: la política del sitio no deja mostrar otra cosa (`lib/medios.ts`). */
   readonly src: string;
   readonly recortada: boolean;
 }
+/** Una foto que ya vino con su ruta: en Administración no hay una sesión de profesional con que pedir el acceso. */
+export interface FotoFirmada {
+  /** Sin ruta, se espera a la que traiga la próxima lectura. */
+  readonly ruta: string | null;
+  /** Volver a leer lo que la trae: las rutas duran poco. */
+  readonly releer: () => void;
+}
+const HASTA_QUE_SE_LEA = '9999-12-31T00:00:00.000Z';
+
 export type EstadoDeLaFoto = { readonly tipo: 'espera' } | { readonly tipo: 'falla'; readonly reintentar: () => void } | ({ readonly tipo: 'lista' } & FotoLista);
 
 const listas = crearEstante<FotoLista, never>(1);
@@ -30,14 +40,17 @@ alSalirDeLaSesion(() => listas.olvidar());
 const LADO_MAXIMO = 1000;
 
 /** Con `medioId` en `null` (no tiene, o todavía no está por verse), no pide nada. */
-export function useFotoSinFondo(token: string, medioId: string | null, variante: VarianteDeMedio, sesionPerdida: SesionPerdida): EstadoDeLaFoto {
+export function useFotoSinFondo(token: string, medioId: string | null, variante: VarianteDeMedio, sesionPerdida: SesionPerdida, firmada: FotoFirmada | null = null): EstadoDeLaFoto {
   const clave = medioId ? `${medioId}|${variante}` : null;
   const lista = useSyncExternalStore(
     listas.suscribir,
     () => (clave ? listas.ver(clave) : undefined),
     () => undefined,
   );
-  const { estado, recargar } = useImagenDeMedio(token, lista?.tipo === 'lista' ? null : medioId, sesionPerdida, { recordar: true, variante });
+  const seSabe = lista?.tipo === 'lista' || (firmada !== null && firmada.ruta === null);
+  const rutas = firmada?.ruta ? { thumbnail: firmada.ruta, large: firmada.ruta, expiresAt: HASTA_QUE_SE_LEA } : null;
+  const { estado, recargar: pedirOtroAcceso } = useImagenDeMedio(token, seSabe ? null : medioId, sesionPerdida, { recordar: true, variante, rutas });
+  const recargar = firmada?.releer ?? pedirOtroAcceso;
   const comoVino = estado.tipo === 'lista' ? estado.dataUrl : null;
   useEffect(() => {
     if (clave && comoVino) listas.pedir(clave, async () => ({ tipo: 'lista', valor: await sinFondo(comoVino) }));
@@ -49,6 +62,10 @@ export function useFotoSinFondo(token: string, medioId: string | null, variante:
     window.addEventListener('online', deNuevo);
     return () => window.removeEventListener('online', deNuevo);
   }, [fallo, recargar]);
+  const [vencida, releer] = [fallo ? (firmada?.ruta ?? null) : null, firmada?.releer];
+  useEffect(() => {
+    if (vencida && releer) pedirRutasNuevas(vencida, releer);
+  }, [vencida, releer]);
   if (lista?.tipo === 'lista') return { tipo: 'lista', ...lista.valor };
   const chica = medioId && variante === 'large' ? listas.ver(`${medioId}|thumbnail`) : undefined;
   if (chica?.tipo === 'lista') return { tipo: 'lista', ...chica.valor };

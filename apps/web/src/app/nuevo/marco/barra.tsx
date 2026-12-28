@@ -16,10 +16,11 @@ import { Icono } from '../../../components/icono';
 import isotipo from '../../../marca/isotipo-96.png';
 import { BarraLateral } from '../piezas/dibujos';
 import { useAbrir } from './abrir';
+import type { ComoEstaLaBarra } from './marco';
 import { BIBLIOTECA, esLaActual, RUTA_DE_NOVEDADES, TU_TRABAJO, type Seccion } from './secciones';
 import { TuCuenta } from './tu-cuenta';
 
-export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean; chica: boolean; alAlternar: () => void }) {
+export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean } & ComoEstaLaBarra) {
   const id = useId();
   const ruta = usePathname();
   const [abiertas, setAbiertas] = useState(false);
