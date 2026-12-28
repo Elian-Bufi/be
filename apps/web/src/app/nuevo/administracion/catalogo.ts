@@ -1,8 +1,9 @@
 /**
  * Lo que comparten las páginas del catálogo en Administración. Sin React ni red, con su prueba (`test/nuevo-admin-catalogo.test.mjs`).
  */
-import { COPY_RECETARIO_ADMINISTRADO as C, type GrupoDeParecidos, type RecetaDelRecetarioAdministrada } from '@be/domain';
+import { COPY_RECETARIO_ADMINISTRADO as C, COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION as DE_PLANTILLAS, type EjercicioDeAdministracion, type GrupoDeParecidos, type PlantillaDeBeParaAdministrar, type RecetaDelRecetarioAdministrada } from '@be/domain';
 import { conSuUnidad, valorDe } from '../alimentos/lectura';
+import { loClasificado } from '../ejercicios/lectura';
 
 /** «cargado.<id>» → el id, si lo que está abierto es de esos. */
 export const elAbierto = (letra: string, abierto: string | null): string | null => (abierto?.startsWith(`${letra}.`) ? abierto.slice(letra.length + 1) : null);
@@ -34,5 +35,21 @@ export function historiaDe(r: Pick<RecetaDelRecetarioAdministrada, 'versions' | 
     ...r.versions.map((v) => ({ que: v.versionNumber === 1 ? 'Se creó' : `Se guardó la versión ${v.versionNumber}`, cuando: v.recordedAt, quien: quien(v.author, v.authorName), motivo: null })),
     ...r.imageHistory.map((h) => ({ que: C.cambioDeFoto[h.change], cuando: h.recordedAt, quien: quien(h.author, h.authorName), motivo: null })),
     ...r.availabilityHistory.map((h) => ({ que: h.availability === 'AVAILABLE' ? 'Volvió a ofrecerse' : 'Se dio de baja', cuando: h.decidedAt, quien: h.administratorName ?? C.autor.ADMINISTRATION, motivo: h.reason })),
+  ].sort((a, b) => b.cuando.localeCompare(a.cuando));
+}
+
+export const LO_QUE_FALTA = ['foto', 'musculos', 'clasificacion'] as const;
+export type LoQueFalta = (typeof LO_QUE_FALTA)[number];
+/** Lo que un ejercicio todavía no tiene. Sin músculos no suma en las cuentas de un plan; sin clasificar, los filtros no lo encuentran. */
+export function loQueLeFalta(e: Pick<EjercicioDeAdministracion, 'image' | 'muscleZones' | 'classification'>): LoQueFalta[] {
+  const falta: Readonly<Record<LoQueFalta, boolean>> = { foto: e.image === null, musculos: e.muscleZones.length === 0, clasificacion: loClasificado(e.classification) === null };
+  return LO_QUE_FALTA.filter((x) => falta[x]);
+}
+
+/** Las versiones de una Plantilla de BE y lo que se decidió con ella, de lo último a lo primero. */
+export function historiaDeLaPlantilla(p: Pick<PlantillaDeBeParaAdministrar, 'versions' | 'history'>): UnHecho[] {
+  return [
+    ...p.versions.map((v) => ({ que: v.version === 1 ? 'Se creó' : `Se guardó la versión ${v.version}`, cuando: v.recordedAt, quien: v.administratorName ?? DE_PLANTILLAS.autorDeLaVersion[v.author], motivo: null })),
+    ...p.history.map((h) => ({ que: h.state === 'PUBLISHED' ? 'Se volvió a ofrecer' : 'Se retiró', cuando: h.decidedAt, quien: h.administratorName ?? DE_PLANTILLAS.autorDeLaVersion.ADMINISTRATION, motivo: h.reason })),
   ].sort((a, b) => b.cuando.localeCompare(a.cuando));
 }

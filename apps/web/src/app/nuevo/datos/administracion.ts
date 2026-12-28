@@ -7,7 +7,7 @@
  *   dicen siempre lo mismo.
  * - **Lo que espera se lee entero** (hasta 200 de cada cosa): se cuenta y se ordena. Lo resuelto, de a una hoja.
  */
-import type { AlimentoDeBeAdministrado, AlimentoParaRevisar, AlimentoVerificado, Alcance, CuentasPorAreaResponse, DetalleDeIncidenciaResponse, DisponibilidadEnElRecetario, EntradaDelHistorialAdministrativo, EstadoDeIncidencia, EstadoDePropuesta, EstadoEnElCatalogoDeAlimentos, EstadoDeSesionAdministrativaResponse, FichaDeProfesionalResponse, GrupoDeAlimento, GrupoDeParecidos, IncidenciaAdministrativa, OrigenDeAlimentoDeBe, PedidoParaSerProfesionalAdministrativo, ProfesionalDeLaLista, PropuestaParaRevisar, RecetaDelRecetarioAdministrada, ResultadoAdministrativo, SituacionDeArea, CategoriaDeIncidencia } from '@be/domain';
+import type { AlimentoDeBeAdministrado, AlimentoParaRevisar, AlimentoVerificado, Alcance, CuentasPorAreaResponse, DetalleDeIncidenciaResponse, DisponibilidadEnElRecetario, EjercicioDeAdministracion, EntradaDelHistorialAdministrativo, EstadoDeIncidencia, EstadoDePropuesta, EstadoEnElCatalogoDeAlimentos, EstadoDeSesionAdministrativaResponse, FichaDeProfesionalResponse, GrupoDeAlimento, GrupoDeParecidos, IncidenciaAdministrativa, OrigenDeAlimentoDeBe, PedidoParaSerProfesionalAdministrativo, PlantillaDeBeParaAdministrar, ProfesionalDeLaLista, PropuestaParaRevisar, RecetaDelRecetarioAdministrada, ResultadoAdministrativo, SituacionDeArea, CategoriaDeIncidencia } from '@be/domain';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { apiAdministrativa as api } from '../../../lib/api-administrativa';
@@ -107,16 +107,18 @@ function useLista<T>(estante: Estante<EnHojas<T>, PorQueNo>, clave: string | nul
   return useMemo(() => ({ lectura, releer: () => releer(true), verMas: () => void verMas(), trayendo }), [lectura, releer, verMas, trayendo]);
 }
 
+/** Con la clave vacía el estante entiende que todavía no hay qué leer. */
+const TODOS = 'todos';
 const conCursor = (cursor: string | undefined) => (cursor ? { cursor } : {});
 
 // ─── Los pedidos de datos ──────────────────────────────────────────────────────────────────────
 
 export type EstadoDelPedido = PedidoDeDatos['state'];
 const datos = nuevoEstante<EnHojas<PedidoDeDatos>>();
-const unosDatos = (token: string, estado: string, cursor?: string) => api.pedidosDeDerechos(token, { ...(estado ? { state: estado as EstadoDelPedido } : {}), limit: DE_A, ...conCursor(cursor) });
+const unosDatos = (token: string, estado: string, cursor?: string) => api.pedidosDeDerechos(token, { ...(estado !== TODOS ? { state: estado as EstadoDelPedido } : {}), limit: DE_A, ...conCursor(cursor) });
 const cualDato = (p: PedidoDeDatos) => p.requestId;
 /** `null`: todos. */
-export const usePedidosDeDatos = (estado: EstadoDelPedido | null) => useLista(datos, estado ?? '', unosDatos, cualDato, estado === 'RECEIVED' ? LO_QUE_ESPERA : 1);
+export const usePedidosDeDatos = (estado: EstadoDelPedido | null) => useLista(datos, estado ?? TODOS, unosDatos, cualDato, estado === 'RECEIVED' ? LO_QUE_ESPERA : 1);
 
 // ─── Las incidencias ───────────────────────────────────────────────────────────────────────────
 
@@ -199,12 +201,13 @@ const cualAlimento = (a: { readonly catalogItemId: string }) => a.catalogItemId;
 export const useCargados = (estado: EstadoDelCargado | null, buscado: string) => useLista(cargados, `${estado ?? ''}|${buscado}`, unosCargados, cualAlimento, estado === 'PENDING' && !buscado ? LO_QUE_ESPERA : 1);
 
 const parecidos = nuevoEstante<EnHojas<GrupoDeParecidos>>();
-const unosParecidos = async (token: string, q: string): Promise<ResultadoAdministrativo<Hoja<GrupoDeParecidos>>> => {
+const unosParecidos = async (token: string, clave: string): Promise<ResultadoAdministrativo<Hoja<GrupoDeParecidos>>> => {
+  const [, q] = partir(clave, 1);
   const r = await api.alimentosParecidos(token, { ...conTexto(q), limit: DE_A });
   return r.ok ? { ...r, datos: { data: r.datos.data, page: { nextCursor: null } } } : r;
 };
 const cualGrupo = (g: GrupoDeParecidos) => g.key;
-export const useParecidos = (buscado: string) => useLista(parecidos, buscado, unosParecidos, cualGrupo);
+export const useParecidos = (buscado: string) => useLista(parecidos, `${TODOS}|${buscado}`, unosParecidos, cualGrupo);
 
 const verificados = nuevoEstante<EnHojas<AlimentoVerificado>>();
 const unosVerificados = async (token: string, q: string): Promise<ResultadoAdministrativo<Hoja<AlimentoVerificado>>> => {
@@ -238,6 +241,33 @@ const unasDelRecetario = (token: string, clave: string, cursor?: string) => {
 };
 const cualReceta = (r: RecetaDelRecetarioAdministrada) => r.recipeId;
 export const useElRecetarioDeBe = (cuales: DisponibilidadEnElRecetario | 'ALL', buscado: string) => useLista(recetario, `${cuales}|${buscado}`, unasDelRecetario, cualReceta);
+
+export type CualesEjercicios = 'AVAILABLE' | 'RETIRED' | 'ALL';
+/** El catálogo entero entra en pocas hojas: hasta 1000. */
+const TODO_EL_CATALOGO = 20;
+const ejercicios = nuevoEstante<EnHojas<EjercicioDeAdministracion>>();
+const unosEjercicios = (token: string, clave: string, cursor?: string) => {
+  const [estado, , q] = partir(clave, 2);
+  return api.ejerciciosDeTodos(token, { state: estado as CualesEjercicios, ...conTexto(q), limit: DE_A, ...conCursor(cursor) });
+};
+const cualEjercicio = (e: { readonly exerciseId: string }) => e.exerciseId;
+/** `enteros`: todas las hojas de una vez, para buscar entre todos algo que la API no filtra. */
+export const useEjerciciosDeBe = (cuales: CualesEjercicios, buscado: string, enteros = false) => useLista(ejercicios, `${cuales}|${enteros ? 'enteros' : ''}|${buscado}`, unosEjercicios, cualEjercicio, enteros ? TODO_EL_CATALOGO : 1);
+
+const unEjercicio = nuevoEstante<EjercicioDeAdministracion>();
+const elEjercicio = (token: string, id: string) => api.ejercicioDeTodos(token, id);
+/** Uno entero, con su historia. */
+export const useEjercicioDeBe = (id: string | null) => useUna(unEjercicio, id, elEjercicio);
+
+export type CualesPlantillas = 'PUBLISHED' | 'WITHDRAWN' | 'ALL';
+const plantillas = nuevoEstante<EnHojas<PlantillaDeBeParaAdministrar>>();
+const unasPlantillas = async (token: string, clave: string): Promise<ResultadoAdministrativo<Hoja<PlantillaDeBeParaAdministrar>>> => {
+  const [estado, q] = partir(clave, 1);
+  const r = await api.plantillasDeBe(token, { state: estado as CualesPlantillas, ...conTexto(q) });
+  return r.ok ? { ...r, datos: { data: r.datos.data, page: { nextCursor: null } } } : r;
+};
+const cualPlantilla = (p: PlantillaDeBeParaAdministrar) => p.key;
+export const usePlantillasDeBe = (cuales: CualesPlantillas, buscado: string) => useLista(plantillas, `${cuales}|${buscado}`, unasPlantillas, cualPlantilla);
 
 export const cuantasHay = ({ lectura }: Pick<UnaLista<unknown>, 'lectura'>): Cuantos | null => (lectura.tipo === 'lista' ? { n: lectura.valor.total ?? lectura.valor.filas.length, alMenos: lectura.valor.total === null && lectura.valor.siguiente !== null } : null);
 

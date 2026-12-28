@@ -14,8 +14,8 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 }`;
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
-const { elAbierto, elQueSigue, entreCuanto, historiaDe } = await import('../src/app/nuevo/administracion/catalogo.ts');
-const { EN_ALIMENTOS, EN_RECETAS } = await import('../src/app/nuevo/administracion/direccion.ts');
+const { elAbierto, elQueSigue, entreCuanto, historiaDe, historiaDeLaPlantilla, loQueLeFalta } = await import('../src/app/nuevo/administracion/catalogo.ts');
+const { EN_ALIMENTOS, EN_EJERCICIOS, EN_PLANTILLAS, EN_RECETAS } = await import('../src/app/nuevo/administracion/direccion.ts');
 
 const filas = ['a', 'b', 'c'].map((id) => ({ id, espera: id !== 'b' }));
 const sigue = (id, lista = filas) => elQueSigue(lista, (f) => f.id === id, (f) => f.espera)?.id ?? null;
@@ -63,4 +63,35 @@ test('La dirección guarda cómo se mira, y nada de lo que se mira siempre', () 
   assert.deepEqual([deBe.ver, deBe.cuales, deBe.grupo, deBe.origen], ['de-be', 'de-baja', 'MEAT', null]);
   assert.equal(EN_ALIMENTOS.href(deBe, 'de-be.1'), '/nuevo/administracion/alimentos?ver=de-be&cuales=de-baja&grupo=MEAT&abierto=de-be.1');
   assert.equal(EN_RECETAS.href(EN_RECETAS.leer(de('estado=sumadas')), null), '/nuevo/administracion/recetas?estado=sumadas');
+});
+
+test('De un ejercicio se dice lo que falta cargar, y nada si está completo', () => {
+  const sinNada = { movementPattern: null, equipment: [], joints: null, muscleGroup: null };
+  assert.deepEqual(loQueLeFalta({ image: null, muscleZones: [], classification: sinNada }), ['foto', 'musculos', 'clasificacion']);
+  const completo = { image: {}, muscleZones: [{ zoneId: 'x', role: 'PRIMARY' }], classification: { ...sinNada, equipment: ['BARBELL'], joints: 'COMPOUND', movementPattern: 'SQUAT', muscleGroup: 'LEGS' } };
+  assert.deepEqual(loQueLeFalta(completo), []);
+  assert.deepEqual(loQueLeFalta({ ...completo, image: null }), ['foto']);
+});
+
+test('La historia de una plantilla junta sus versiones con lo que se decidió, de lo último a lo primero', () => {
+  const h = historiaDeLaPlantilla({
+    versions: [
+      { version: 1, author: 'BE', administratorName: null, recordedAt: '2026-01-01T10:00:00.000Z' },
+      { version: 2, author: 'ADMINISTRATION', administratorName: 'Ana', recordedAt: '2026-01-02T10:00:00.000Z' },
+    ],
+    history: [
+      { state: 'WITHDRAWN', administratorName: 'Ana', reason: 'Repetida', decidedAt: '2026-01-03T10:00:00.000Z' },
+      { state: 'PUBLISHED', administratorName: 'Ana', reason: null, decidedAt: '2026-01-04T10:00:00.000Z' },
+    ],
+  });
+  assert.deepEqual(h.map((x) => x.que), ['Se volvió a ofrecer', 'Se retiró', 'Se guardó la versión 2', 'Se creó']);
+  assert.equal(h[1].motivo, 'Repetida');
+  assert.ok(h[3].quien, 'la primera dice de quién es aunque no la haya hecho una persona');
+});
+
+test('La dirección de ejercicios y plantillas también guarda cómo se mira', () => {
+  const de = (texto) => new URLSearchParams(texto);
+  assert.equal(EN_EJERCICIOS.href(EN_EJERCICIOS.leer(de('falta=inventado')), null), '/nuevo/administracion/ejercicios');
+  assert.equal(EN_EJERCICIOS.href(EN_EJERCICIOS.leer(de('cuales=todos&falta=foto')), 'ejercicio.1'), '/nuevo/administracion/ejercicios?cuales=todos&falta=foto&abierto=ejercicio.1');
+  assert.equal(EN_PLANTILLAS.href(EN_PLANTILLAS.leer(de('cuales=retiradas')), null), '/nuevo/administracion/plantillas?cuales=retiradas');
 });

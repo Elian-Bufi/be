@@ -14,6 +14,8 @@ export const RECUPERAR_EL_ACCESO = `${HOY}/accesos`;
 export const TU_ACCESO = `${HOY}/tu-acceso`;
 export const ALIMENTOS = `${HOY}/alimentos`;
 export const RECETAS = `${HOY}/recetas`;
+export const PLANTILLAS = `${HOY}/plantillas`;
+export const EJERCICIOS = `${HOY}/ejercicios`;
 
 export interface SeccionDeAdministracion extends Seccion {
   /** De qué se cuentan las cosas que esperan. Hoy las junta a todas: no las cuenta otra vez. */
@@ -47,8 +49,8 @@ export const GRUPOS: readonly Grupo[] = [
     secciones: [
       { href: ALIMENTOS, texto: 'Alimentos', icono: 'alimento', cuenta: ['alimentos'] },
       { href: RECETAS, texto: 'Recetas', icono: 'receta', cuenta: ['recetas'] },
-      { href: '/admin/training-templates', texto: 'Plantillas', icono: 'plantillas', enLaAnterior: true },
-      { href: '/admin/exercises', texto: 'Ejercicios', icono: 'entrenamiento', enLaAnterior: true },
+      { href: PLANTILLAS, texto: 'Plantillas', icono: 'plantillas' },
+      { href: EJERCICIOS, texto: 'Ejercicios', icono: 'entrenamiento' },
     ],
   },
 ];

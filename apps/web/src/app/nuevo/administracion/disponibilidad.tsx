@@ -1,6 +1,6 @@
 'use client';
 
-/** Sacar algo del catálogo de BE y volver a ponerlo: lo comparten los alimentos y las recetas. Nada se borra. */
+/** Sacar algo del catálogo de BE y volver a ponerlo: lo comparten los alimentos, las recetas, las plantillas y los ejercicios. Nada se borra. */
 import type { ResultadoAdministrativo } from '@be/domain';
 import { useId, useState, type FormEvent } from 'react';
 import { esIncierto } from '../../../lib/intento';
@@ -22,7 +22,7 @@ function siCambio(r: NoSeHizo): string | null {
   return 'Otra persona lo cambió mientras lo mirabas. Fijate cómo está ahora y, si corresponde, probá de nuevo.';
 }
 
-export function DarDeBaja<T>({ pregunta, confirmar: dice = 'Dar de baja', mandandoDice = 'Dando de baja…', quienVeElMotivo = 'Queda en su historia.', quePasa, mandar, alQuedar, alCerrar }: { pregunta: string; confirmar?: string; mandandoDice?: string; quienVeElMotivo?: string; quePasa: readonly string[]; mandar: (motivo: string, mandar: Mandar) => Promise<ResultadoAdministrativo<T> | null>; alQuedar: (quedo: T) => void; alCerrar: () => void }) {
+export function DarDeBaja<T>({ pregunta, confirmar: dice = 'Dar de baja', mandandoDice = 'Dando de baja…', quienVeElMotivo = 'Queda en su historia.', conMotivo = true, quePasa, mandar, alQuedar, alCerrar }: { pregunta: string; confirmar?: string; mandandoDice?: string; quienVeElMotivo?: string; /** De un ejercicio, BE no guarda por qué. */ conMotivo?: boolean; quePasa: readonly string[]; mandar: (motivo: string, mandar: Mandar) => Promise<ResultadoAdministrativo<T> | null>; alQuedar: (quedo: T) => void; alCerrar: () => void }) {
   const id = useId();
   const { mandando, mandar: conSuClave } = useMandar();
   const [motivo, setMotivo] = useState('');
@@ -64,7 +64,7 @@ export function DarDeBaja<T>({ pregunta, confirmar: dice = 'Dar de baja', mandan
         {quePasa.map((p) => (
           <p key={p}>{p}</p>
         ))}
-        <Campo etiqueta="Motivo" opcional ayuda={quienVeElMotivo} valor={motivo} alCambiar={setMotivo} maximo={TOPE_DEL_MOTIVO} renglones={2} deshabilitado={mandando} />
+        {conMotivo ? <Campo etiqueta="Motivo" opcional ayuda={quienVeElMotivo} valor={motivo} alCambiar={setMotivo} maximo={TOPE_DEL_MOTIVO} renglones={2} deshabilitado={mandando} /> : null}
       </form>
     </Ventana>
   );

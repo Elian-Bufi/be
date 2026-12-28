@@ -9,9 +9,10 @@
  * - **Se busca acá, en lo que se leyó:** por el nombre y, si ninguna se llama así, por lo que lleva. BE busca solo por el nombre
  *   (`apps/api/src/nutricion/filtros-de-recetas.ts`) y no sabe otros nombres de una receta: no hay nada que preguntarle.
  */
-import { ETIQUETA_DE_PREPARACION,
+import {
   enOrdenAlfabetico,
   ETIQUETA_DE_FALTANTE,
+  ETIQUETA_DE_PREPARACION,
   NOMBRE_DE_SIN_TIPO,
   NOMBRE_DEL_TIPO_DE_COMIDA,
   numero,

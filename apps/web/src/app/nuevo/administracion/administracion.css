@@ -1000,7 +1000,129 @@
   margin-top: 1.75rem;
 }
 
+/* ─── Las plantillas ───────────────────────────────────────────────────────────────────────────────────────────── */
+.be-admin-plantilla,
+.be-admin-plantilla__fases {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.be-admin-plantilla__fases {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.be-admin-plantilla__que-es {
+  max-width: 44rem;
+  margin: 0.5rem 0 0;
+}
+
+.be-admin-plantilla__par {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.875rem 0.75rem;
+  align-items: start;
+}
+
+.be-admin-plantilla__cuales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.be-admin-plantilla__cuales > .be-segmento {
+  max-width: 100%;
+}
+
+.be-admin-plantilla__quitar {
+  justify-self: start;
+}
+
+.be-admin-plantilla__sesion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+/* Acompaña mientras se recorre la lista. */
+.be-admin-plantilla__cuerpo {
+  display: grid;
+  position: sticky;
+  top: 0.5rem;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.be-admin-plantilla__cuerpo > .be-cuerpo {
+  height: 15rem;
+}
+
+.be .be-admin-plantilla__ejercicios {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-admin-plantilla__ejercicio {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 0.875rem 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+}
+
+.be-admin-plantilla__ejercicio > div:first-child {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.be-admin-plantilla__ejercicio > div:first-child > strong {
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-admin-plantilla__cuanto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.be-admin-plantilla__agregar {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be .be-admin-plantilla__agregar > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 @media (max-width: 47.5em) {
+  .be-admin-plantilla__sesion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Primero se ve qué trabaja y después se arma. */
+  .be-admin-plantilla__cuerpo {
+    position: static;
+    order: -1;
+  }
+
   .be-admin-otro {
     grid-template-columns: minmax(0, 1fr) 6.5rem;
   }

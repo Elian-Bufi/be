@@ -10,11 +10,10 @@
  */
 import { COPY_ALIMENTOS, COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION as C, COPY_REVISION_DE_ALIMENTOS as R, leerNumero, NOMBRE_DE_LA_MEDIDA, TIPOS_DE_MEDIDA_CASERA, type AlimentoDeBeAdministrado, type AlimentoDelCanonResponse, type AlimentoParaRevisar, type GrupoDeParecidos, type ResultadoAdministrativo } from '@be/domain';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Icono } from '../../../../components/icono';
 import { apiAdministrativa } from '../../../../lib/api-administrativa';
 import { numeroEnCampo } from '../../../../lib/formato';
 import { esIncierto } from '../../../../lib/intento';
-import { borradorDe, borradorDesde, claveDeRenglon, pedidoDeAlta, pedidoDeCambio, problemasDelBorrador, type BorradorDeAlimentoDeBe } from '../../../admin/foods/formulario-de-be';
+import { borradorDe, borradorDesde, pedidoDeAlta, pedidoDeCambio, problemasDelBorrador, type BorradorDeAlimentoDeBe } from '../../../admin/foods/formulario-de-be';
 import { alimentoEscrito } from '../../../pro/advisees/nutrition/valores-del-alimento';
 import { ElegirGrupo } from '../../alimentos/grupos';
 import { deKilojoules, loQueTrae, unidadDe, valoresEscritos } from '../../alimentos/lectura';
@@ -25,6 +24,7 @@ import { Desplegable } from '../../piezas/desplegable';
 import { Falla } from '../../piezas/falla';
 import { Segmento } from '../../piezas/segmento';
 import { Cancelar, Ventana } from '../../piezas/ventana';
+import { OtrosNombres } from '../otros-nombres';
 import { BotonQueManda } from '../piezas';
 import { porQueNoSeHizo, useMandar } from '../usar-mandar';
 
@@ -301,7 +301,7 @@ function Escribir<T>({
                     ))}
                   </div>
                 </fieldset>
-                <OtrosNombres b={b} poner={poner} idDe={idDe} error={error} espera={mandando} />
+                <OtrosNombres textos={F} otros={b.otros} alCambiar={(otros) => poner({ otros })} idDe={idDe} error={error} espera={mandando} />
               </>
             )}
             {despues?.(mandando)}
@@ -309,39 +309,5 @@ function Escribir<T>({
         ) : null}
       </form>
     </Ventana>
-  );
-}
-
-function OtrosNombres({ b, poner, idDe, error, espera }: { b: Borrador; poner: (c: Partial<Borrador>) => void; idDe: (campo: string) => string; error: (campo: string) => string | null; espera: boolean }) {
-  const cambiar = (clave: string, c: Partial<Borrador['otros'][number]>) => poner({ otros: b.otros.map((o) => (o.clave === clave ? { ...o, ...c } : o)) });
-  return (
-    <fieldset className="be-admin-otros">
-      <legend>
-        {F.alternativos} <small>(opcional)</small>
-      </legend>
-      <p className="be-nota">{F.alternativosAyuda}</p>
-      {b.otros.map((o) => (
-        <div key={o.clave} className="be-admin-otro">
-          <Campo id={idDe(`otro-${o.clave}`)} etiqueta={F.nombreAlternativo} valor={o.nombre} alCambiar={(nombre) => cambiar(o.clave, { nombre })} error={error(`otro-${o.clave}`)} maximo={120} deshabilitado={espera} />
-          <Campo id={idDe(`region-${o.clave}`)} etiqueta="País" opcional ayuda="Como AR o ES" valor={o.region} alCambiar={(region) => cambiar(o.clave, { region: region.toUpperCase() })} error={error(`region-${o.clave}`)} maximo={2} deshabilitado={espera} />
-          <Segmento
-            etiqueta={F.idioma}
-            valor={o.idioma}
-            opciones={[
-              { valor: 'ES', texto: F.idiomas.ES },
-              { valor: 'EN', texto: F.idiomas.EN },
-            ]}
-            alElegir={(idioma) => (espera ? undefined : cambiar(o.clave, { idioma }))}
-          />
-          <button type="button" className="be-redondo" disabled={espera} aria-label={F.quitarAlternativo(o.nombre)} onClick={() => poner({ otros: b.otros.filter((x) => x.clave !== o.clave) })}>
-            <Icono nombre="cerrar" tamano={18} />
-          </button>
-        </div>
-      ))}
-      <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={espera} onClick={() => poner({ otros: [...b.otros, { clave: claveDeRenglon(), nombre: '', idioma: 'ES', region: '' }] })}>
-        <Icono nombre="mas" tamano={18} />
-        {F.agregarAlternativo}
-      </button>
-    </fieldset>
   );
 }

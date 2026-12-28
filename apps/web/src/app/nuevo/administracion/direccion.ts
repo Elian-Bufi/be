@@ -5,7 +5,8 @@
 import { ALCANCES, CATEGORIAS_DE_INCIDENCIA, GRUPOS_DE_ALIMENTO, ORIGENES_DE_ALIMENTO_DE_BE, SITUACIONES_DE_AREA, type Alcance, type CategoriaDeIncidencia, type GrupoDeAlimento, type OrigenDeAlimentoDeBe, type SituacionDeArea } from '@be/domain';
 import type { EnLaDireccion } from '../piezas/usar-en-la-direccion';
 import { TIPOS, type Tipo } from './cola';
-import { ALIMENTOS, HOY, INCIDENCIAS, PEDIDOS_DE_DATOS, PROFESIONALES, RECETAS } from './secciones';
+import { LO_QUE_FALTA, type LoQueFalta } from './catalogo';
+import { ALIMENTOS, EJERCICIOS, HOY, INCIDENCIAS, PEDIDOS_DE_DATOS, PLANTILLAS, PROFESIONALES, RECETAS } from './secciones';
 
 const ABIERTO = 'abierto';
 const unoDe = <V extends string>(opciones: readonly V[], dice: string | null): V | null => opciones.find((o) => o === dice) ?? null;
@@ -93,4 +94,25 @@ export const EN_RECETAS: EnLaDireccion<FiltrosDeRecetas> = {
   parametro: ABIERTO,
   leer: (p) => ({ ver: unoDe(VISTAS_DE_RECETAS, p.get('ver')) ?? 'propuestas', estado: unoDe(ESTADOS_DE_LAS_PROPUESTAS, p.get('estado')) ?? 'esperan', cuales: unoDe(CUALES_DE_BE, p.get('cuales')) ?? 'disponibles' }),
   href: (f, abierto) => hrefDe(RECETAS, { ver: siNoEs(f.ver, 'propuestas'), ...(f.ver === 'propuestas' ? { estado: siNoEs(f.estado, 'esperan') } : { cuales: siNoEs(f.cuales, 'disponibles') }), abierto }),
+};
+
+export interface FiltrosDeEjercicios {
+  readonly cuales: (typeof CUALES_DE_BE)[number];
+  /** Solo los que no tienen esto cargado. */
+  readonly falta: LoQueFalta | null;
+}
+export const EN_EJERCICIOS: EnLaDireccion<FiltrosDeEjercicios> = {
+  parametro: ABIERTO,
+  leer: (p) => ({ cuales: unoDe(CUALES_DE_BE, p.get('cuales')) ?? 'disponibles', falta: unoDe(LO_QUE_FALTA, p.get('falta')) }),
+  href: (f, abierto) => hrefDe(EJERCICIOS, { cuales: siNoEs(f.cuales, 'disponibles'), falta: f.falta, abierto }),
+};
+
+export const CUALES_PLANTILLAS = ['ofrecidas', 'retiradas', 'todas'] as const;
+export interface FiltrosDePlantillas {
+  readonly cuales: (typeof CUALES_PLANTILLAS)[number];
+}
+export const EN_PLANTILLAS: EnLaDireccion<FiltrosDePlantillas> = {
+  parametro: ABIERTO,
+  leer: (p) => ({ cuales: unoDe(CUALES_PLANTILLAS, p.get('cuales')) ?? 'ofrecidas' }),
+  href: (f, abierto) => hrefDe(PLANTILLAS, { cuales: siNoEs(f.cuales, 'ofrecidas'), abierto }),
 };

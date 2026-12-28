@@ -14,12 +14,15 @@ import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import type { imagenDeLaCabecera } from '../../pro/advisees/nutrition/imagenes-de-las-recetas';
 import type { SesionPerdida } from '../datos/usar-estante';
 import { FallaEnLaTapa } from './falla';
-import { useFotoSinFondo } from './foto-sin-fondo';
+import { useFotoSinFondo, type FotoFirmada } from './foto-sin-fondo';
 
-export function FotoDelEjercicio({ token, sesionPerdida, ficha, variante = 'thumbnail', enSuFicha = false, className = '' }: { token: string; sesionPerdida: SesionPerdida; ficha: FichaVisualDeEjercicio | null | undefined; variante?: VarianteDeMedio; /** Sola, en grande: dice qué muestra y, si no se pudo leer, cómo reintentar. */ enSuFicha?: boolean; className?: string }) {
+/** Lo que hace falta de una ficha para mostrar su foto. */
+export type ConSuFoto = Pick<FichaVisualDeEjercicio, 'image'> & { readonly firmada?: FotoFirmada };
+
+export function FotoDelEjercicio({ token, sesionPerdida, ficha, variante = 'thumbnail', enSuFicha = false, className = '' }: { token: string; sesionPerdida: SesionPerdida; ficha: ConSuFoto | null | undefined; variante?: VarianteDeMedio; /** Sola, en grande: dice qué muestra y, si no se pudo leer, cómo reintentar. */ enSuFicha?: boolean; className?: string }) {
   const imagen = ficha?.image ?? null;
   const { ref, aLaVista } = useALaVista<HTMLSpanElement>(imagen !== null);
-  const foto = useFotoSinFondo(token, imagen && aLaVista ? imagen.mediaId : null, variante, sesionPerdida);
+  const foto = useFotoSinFondo(token, imagen && aLaVista ? imagen.mediaId : null, ficha?.firmada ? 'large' : variante, sesionPerdida, ficha?.firmada ?? null);
   const falta = ficha !== undefined && imagen === null;
   return (
     <span ref={ref} className={`be-foto ${className}`} data-falta={falta || foto.tipo === 'falla' ? '' : undefined} data-recortada={foto.tipo === 'lista' && foto.recortada ? '' : undefined} aria-hidden={enSuFicha ? undefined : 'true'}>
