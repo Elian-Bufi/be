@@ -15,6 +15,7 @@ import { DIAS_DE_ACTIVIDAD, leerActividadDeEntrenamiento } from '../../lecturas-
 import { SEMANAS_DE_LA_CARGA } from '../../semanas-de-entrenamiento';
 import { sesionDesdeLaOcurrencia } from '../../series-de-la-sesion';
 import type { RegistroDelEjercicio } from './dia';
+import { sePuedeAnotarOtra } from './otra-actividad';
 
 export type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 export type EntrenamientoDeHoy = HoyDeEntrenamientoResponse['data'];
@@ -100,7 +101,7 @@ export function useHistorial(token: string, hoy: string, sesionPerdida: AlPerder
 export function useMisActividades(token: string, hoy: string, sesionPerdida: AlPerderLaSesion) {
   const { r, cargar } = useLecturaRecordada(token, `entrenamiento-otras:${hoy}`, useCallback(() => api.misOtrasActividades(token), [token]), sesionPerdida);
   const datos = r?.ok ? r.datos.data : null;
-  return { actividades: datos?.activities ?? null, quienes: datos?.professionals.map((p) => p.displayName) ?? [], llego: r !== null, cargar } as const;
+  return { actividades: datos?.activities ?? null, quienes: datos?.professionals.map((p) => p.displayName) ?? [], llego: r !== null, seOfrece: sePuedeAnotarOtra(r), cargar } as const;
 }
 
 /** Los planes que tuvo la persona, el vigente y los de antes. */

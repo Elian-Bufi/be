@@ -1,12 +1,21 @@
 import { describe, expect, test } from '@jest/globals';
 import type { MiActividad } from '@be/domain';
-import { detalleDeLaActividad, diasDeLaActividad, hayCambiosEnLaActividad, loAnotadoDe, loQueFalta, loQueSeAnota, moverMinutos, quienesLaVen } from './otra-actividad';
+import { detalleDeLaActividad, diasDeLaActividad, hayCambiosEnLaActividad, loAnotadoDe, loQueFalta, loQueSeAnota, moverMinutos, quienesLaVen, sePuedeAnotarOtra } from './otra-actividad';
 
 const HOY = '2026-12-27';
 const nueva = loAnotadoDe(null, HOY);
 const UNA: MiActividad = { activityId: 'a', date: '2026-12-10', kind: 'OTHER', name: 'Escalada', minutes: 75, effort: 6, note: 'Con Leo', corrected: false, recordedAt: '2026-12-10T12:00:00.000Z', version: 'v1' };
 
 describe('Hice otra actividad (DL-265)', () => {
+  test('se ofrece salvo que la API no la tenga; sin señal, también', () => {
+    const falla = (codigo: string, status: number) => ({ ok: false as const, tipo: 'API' as const, status, codigo, issues: [] });
+    expect(sePuedeAnotarOtra(null)).toBe(false);
+    expect(sePuedeAnotarOtra(falla('RESOURCE_NOT_FOUND', 404))).toBe(false);
+    expect(sePuedeAnotarOtra(falla('SERVICE_UNAVAILABLE', 503))).toBe(true);
+    expect(sePuedeAnotarOtra({ ok: false, tipo: 'RED' })).toBe(true);
+    expect(sePuedeAnotarOtra({ ok: true, datos: {} } as Parameters<typeof sePuedeAnotarOtra>[0])).toBe(true);
+  });
+
   test('una nueva: hoy y 45 minutos, sin nada elegido; el esfuerzo sin contestar va sin dato, nunca en cero', () => {
     expect(nueva).toEqual({ clase: null, nombre: '', fecha: HOY, minutos: '45', esfuerzo: null, nota: '' });
     expect(loQueFalta(nueva)).toBe('Elegí qué hiciste.');
