@@ -1809,8 +1809,7 @@
   }
 
   .be-mesaent__pie > .be-boton {
-    flex: 1 1 0;
-    padding-inline: 0.5rem;
+    flex: 1 1 auto;
   }
 
   .be-mesaent__fase {

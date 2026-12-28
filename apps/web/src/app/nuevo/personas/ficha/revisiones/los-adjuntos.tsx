@@ -73,5 +73,5 @@ function Dibujado({ quien, revision: r, adjunto, hoy }: { quien: DeQuien; revisi
         {enLaAnterior}
       </>
     );
-  return lectura.valor.map((g, i) => <GraficoGuardado key={g.key} grafico={g} senales={[]} datosAl={hoy} revision={revision} primero={i} cuantos={lectura.valor.length} />);
+  return lectura.valor.map((g, i) => <GraficoGuardado key={g.key} grafico={g} senales={[]} datosAl={hoy} revision={revision} primero={i} cuantos={lectura.valor.length} yaNombrado={g.title === nombreDelAdjunto(adjunto)} />);
 }

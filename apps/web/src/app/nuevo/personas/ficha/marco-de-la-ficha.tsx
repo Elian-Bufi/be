@@ -95,28 +95,29 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
   const { vuelta, loCambieYo, ...nuevo } = useLoNuevo(id, leido, identidadId, avisar);
   const abrirElContexto = contexto.abrir;
   const abrir = useCallback((que: QueAbrir) => (que.que === 'contexto' ? abrirElContexto(que.ver) : setVentana(que)), [abrirElContexto]);
-  // Pausar, reanudar o terminar. Si se cortó, al volver a leer se ve si había quedado, aunque la ventana ya no esté.
-  const [enDuda, setEnDuda] = useState<{ readonly vinculoId: string; readonly area: Area; readonly que: QueConElVinculo } | null>(null);
+  // Pausar, reanudar o terminar. Si se cortó, al volver a leer se ve si había quedado, aunque la ventana ya no esté. Se la nombra
+  // como se la veía al tocar: terminado el acompañamiento, su nombre ya no llega.
+  const [enDuda, setEnDuda] = useState<{ readonly vinculoId: string; readonly area: Area; readonly que: QueConElVinculo; readonly quien: string } | null>(null);
   const quien = persona ? (nombreDePila(persona.nombre) ?? persona.nombre) : '';
   const quedo = useCallback(
-    (area: Area, que: QueConElVinculo) => {
+    (area: Area, que: QueConElVinculo, con: string) => {
       setEnDuda(null);
       setVentana(null);
-      avisar({ texto: quedoAsi(que, AREA[area].nombre, quien) });
+      avisar({ texto: quedoAsi(que, AREA[area].nombre, con) });
     },
-    [avisar, quien],
+    [avisar],
   );
   const alCambiarElVinculo = useCallback<AlCambiarElVinculo>(
     ({ area, vinculoId }, que, como) => {
       if (como !== 'no') loCambieYo(area, como === 'en-duda');
-      if (como === 'en-duda') setEnDuda({ vinculoId, area, que });
-      if (como === 'quedo') quedo(area, que);
+      if (como === 'en-duda') setEnDuda({ vinculoId, area, que, quien });
+      if (como === 'quedo') quedo(area, que, quien);
       releer();
     },
-    [loCambieYo, quedo, releer],
+    [loCambieYo, quedo, quien, releer],
   );
   useEffect(() => {
-    if (enDuda && suyos.some((v) => v.relationshipId === enDuda.vinculoId && yaQuedo(enDuda.que, v))) quedo(enDuda.area, enDuda.que);
+    if (enDuda && suyos.some((v) => v.relationshipId === enDuda.vinculoId && yaQuedo(enDuda.que, v))) quedo(enDuda.area, enDuda.que, enDuda.quien);
   }, [enDuda, suyos, quedo]);
   const seVeAlgo = persona !== null && leido !== null;
   useEffect(() => {
