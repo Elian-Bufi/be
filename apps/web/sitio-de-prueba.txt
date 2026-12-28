@@ -1,6 +1,8 @@
 El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar cada parte. La última va arriba.
 
+2026-12-28 20:49 · El tempo y el agarre de cada ejercicio, en la mesa de entrenamiento. La primera sesión entra entera en la pantalla.
+
 2026-12-28 18:57 · Pausar, reanudar y terminar un acompañamiento; gráficos en las revisiones y comparar etapas; la última vez de cada ejercicio,
 emparejar las opciones y cómo lo recibe en las mesas; la primera sesión; las últimas personas; la guía; imágenes y códigos de acceso.
 2026-12-28 15:31 · La repasada final: después de un corte de conexión no se guarda dos veces ni se pierde lo escrito, y retoques de las mesas.
