@@ -1,0 +1,248 @@
+/* Escribir una receta: lo que lleva y cómo se hace de un lado; una porción, siempre a la vista, del otro. */
+.be-armar-ventana {
+  width: min(76rem, calc(100vw - 2rem));
+}
+
+.be-armar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem 2rem;
+}
+
+.be-armar__cuenta {
+  display: grid;
+  position: sticky;
+  top: 0;
+  gap: 1.125rem;
+}
+
+.be-armar__numeros {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem 1.25rem 1.125rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--fondo);
+}
+
+.be-armar__numeros p {
+  margin: 0;
+}
+
+.be-armar__numeros[aria-busy='true'] > .be-armar__plato {
+  opacity: 0.6;
+}
+
+/* Se ve que entran varios renglones antes de escribir el primero. */
+.be-armar textarea[rows='5'] {
+  min-height: 6.5rem;
+}
+
+.be-armar__plato {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  transition: opacity var(--be-rapido);
+}
+
+.be-armar__plato > .be-foto {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 1rem;
+}
+
+.be-armar__plato > .be-trae {
+  margin: 0;
+}
+
+.be-armar__lleva,
+.be-armar__buscar,
+.be-armar__foto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.be-armar__lleva > h3,
+.be-armar__foto > h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-armar__lleva > h3 > small,
+.be-armar__foto > h3 > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-armar__mas {
+  justify-self: start;
+}
+
+.be-armar__lleva > .be-nota,
+.be-armar__buscar > .be-nota {
+  margin: 0;
+}
+
+.be .be-armar__filas {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--borde);
+  list-style: none;
+}
+
+.be-armar__filas > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 8rem auto;
+  align-items: center;
+  gap: 0.375rem 0.875rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* La cantidad y el botón, al lado de las dos cosas del ingrediente. */
+.be-armar__filas > li > .be-campo {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+.be-armar__filas > li > .be-redondo {
+  grid-row: 1 / span 2;
+  grid-column: 4;
+}
+
+.be-armar__que > strong {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.be-armar__que > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-armar__que > small[data-falta] {
+  color: var(--aviso-texto);
+}
+
+.be-armar__como {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.be-armar__como > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* La foto, sin ocupar media ventana: la elegida se ve entera. */
+.be-armar-foto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.875rem;
+}
+
+.be-armar-foto > * {
+  width: 100%;
+}
+
+.be-armar-foto > .be-boton {
+  width: auto;
+}
+
+.be-armar-foto > .be-soltar {
+  min-height: 8.5rem;
+}
+
+.be-armar-foto > .be-soltar > img {
+  width: auto;
+  max-height: 9rem;
+}
+
+.be-cesion {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--fondo);
+}
+
+.be-cesion > :is(h3, p) {
+  margin: 0;
+}
+
+.be-cesion > h3 {
+  font-size: 1rem;
+}
+
+/* Solo donde la cuenta no queda al lado de lo que se escribe. */
+.be-armar-al-pie {
+  display: none;
+  flex: 1 1 auto;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+}
+
+.be-armar-al-pie > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 54em) {
+  .be-armar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-armar__cuenta {
+    position: static;
+  }
+
+  .be-armar-al-pie {
+    display: block;
+  }
+}
+
+@media (max-width: 47.5em) {
+  /* La barra ya dice el reparto: el dibujo le quita el lugar a los números. */
+  .be-armar__plato {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-armar__plato > .be-foto {
+    display: none;
+  }
+
+  .be-armar__filas > li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .be-armar__filas > li > .be-redondo {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .be-armar__filas > li > .be-campo {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .be-armar__como {
+    grid-column: 1 / -1;
+  }
+}

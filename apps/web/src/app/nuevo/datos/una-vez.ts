@@ -72,3 +72,29 @@ export function enviosSinRepetir<R>(nuevaClave: () => string, que: { readonly es
     olvidar: (): void => enDuda.clear(),
   };
 }
+
+/**
+ * Manda un alta y dice qué se mandó, que puede ser lo de antes: si quedó en duda, primero se aclara eso, con su clave. Si resulta que
+ * aquello no había quedado, sale lo de ahora. Después de un corte, un «no se pudo» del servicio no aclara nada.
+ */
+export async function mandarElAlta<L, R>(
+  altas: ReturnType<typeof altasSinRepetir<L>>,
+  lo: L,
+  ventana: object,
+  que: { readonly mandar: (alta: Alta<L>) => Promise<R>; readonly yaSeVe: (enDuda: L) => boolean; readonly esElMismo: (a: L, b: L) => boolean; readonly salio: (r: R) => boolean; readonly esIncierto: (r: R) => boolean; readonly noAclara: (r: R) => boolean },
+  esperar?: (ms: number) => Promise<unknown>,
+): Promise<{ readonly r: R; readonly mando: L; readonly enDuda: boolean }> {
+  for (;;) {
+    const alta = altas.paraMandar(lo, ventana, que.yaSeVe);
+    let huboCorte = altas.enDuda()?.clave === alta.clave;
+    const esCorte = (x: R): boolean => {
+      const corte = que.esIncierto(x);
+      huboCorte ||= corte;
+      return corte;
+    };
+    const r = await insistirSi(() => que.mandar(alta), esCorte, esperar);
+    const enDuda = esCorte(r) || (huboCorte && que.noAclara(r));
+    altas.registrar(alta, !enDuda);
+    if (enDuda || que.salio(r) || que.esElMismo(alta.lo, lo)) return { r, mando: alta.lo, enDuda };
+  }
+}
