@@ -13,6 +13,7 @@ import { VentanaDeLosDias } from './dias';
 import { VentanaDelEjercicio } from './ejercicio';
 import { VentanaDeFase } from './fase';
 import { VentanaDeFecha } from './fecha';
+import { VentanaDelGrupo } from './grupo';
 import { VentanaDeHabituales, VentanaDeGuardarHabitual } from './habituales';
 import { VentanaDeLlevar } from './llevar';
 import { VentanaDeNombre } from './nombre';
@@ -28,6 +29,8 @@ export function LaVentana({ ventana: v, salida, alCambiarDeBorrador, alCerrar }:
       return <VentanaDeAgregar alCerrar={alCerrar} />;
     case 'ejercicio':
       return <VentanaDelEjercicio ejercicio={v.ejercicio} alCerrar={alCerrar} />;
+    case 'grupo':
+      return <VentanaDelGrupo key={v.grupo} grupo={v.grupo} alCerrar={alCerrar} />;
     case 'activar':
       return persona ? <VentanaDeActivar persona={persona} salida={salida} alCerrar={alCerrar} /> : null;
     case 'configurar':

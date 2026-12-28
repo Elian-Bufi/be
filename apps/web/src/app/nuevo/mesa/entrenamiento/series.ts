@@ -40,7 +40,7 @@ const RIR_MAXIMO = 10;
 export const esCalentamiento = (s: SerieE): boolean => s.setKind === 'WARM_UP';
 const roto = (n: number | null | undefined): boolean => typeof n === 'number' && Number.isNaN(n);
 
-const relojDe = (segundos: number): string => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+export const relojDe = (segundos: number): string => `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
 function repeticionesEnCampo(r: SerieE['repetitions']): string {
   if (!r) return '';
   if ('seconds' in r) return roto(r.seconds) ? '' : tiempoDeLaSerie(r.seconds);
@@ -86,7 +86,7 @@ export function filasDe(p: PrescripcionE, notacion: NotacionDelEsfuerzo): readon
 
 const enRango = (n: number | null, maximo: number): number => (n !== null && n >= 0 && n <= maximo ? n : Number.NaN);
 /** «90», «1:30», «90 s» o «2 min». */
-const descansoEscrito = (t: string): number => enRango(leerDescanso(t) ?? leerTiempoDeLaSerie(t), DESCANSO_MAXIMO);
+export const descansoEscrito = (t: string): number => enRango(leerDescanso(t) ?? leerTiempoDeLaSerie(t), DESCANSO_MAXIMO);
 
 /** El esfuerzo de una serie. Al ponerlo, cada una queda con el suyo; sin ninguno, el ejercicio deja de pedirlo. */
 function conElEsfuerzo(p: PrescripcionE, n: number, rir: number | null): PrescripcionE {
@@ -138,7 +138,7 @@ export function conLoEscrito(p: PrescripcionE, n: number, campo: CampoDeLaSerie,
 }
 
 export const cabeOtraSerie = (p: PrescripcionE): boolean => p.sets.length < TOPE_DE_SERIES;
-/** Otra como la última: es lo que casi siempre se quiere. Sin su nota, que es de esa serie y acá no se ve. */
+/** Otra como la última: es lo que casi siempre se quiere. Sin su nota, que es de esa serie. */
 export function sumarSerie(p: PrescripcionE): PrescripcionE {
   const ultima = p.sets.at(-1);
   const nueva: SerieE = ultima && !esCalentamiento(ultima) ? structuredClone(ultima) : { repetitions: null };
@@ -151,6 +151,7 @@ export function sumarCalentamiento(p: PrescripcionE): PrescripcionE {
   const antes = p.sets.filter(esCalentamiento).length;
   return { ...p, sets: [...p.sets.slice(0, antes), nueva, ...p.sets.slice(antes)] };
 }
+export const conLaNota = (p: PrescripcionE, n: number, nota: string): PrescripcionE => ({ ...p, sets: p.sets.map((s, m) => (m === n ? { ...s, note: nota || null } : s)) });
 export const quitarSerie = (p: PrescripcionE, n: number): PrescripcionE => ({ ...p, sets: p.sets.filter((_, m) => m !== n) });
 
 /** Todas las de trabajo, como la primera. Cada una conserva su nota. */

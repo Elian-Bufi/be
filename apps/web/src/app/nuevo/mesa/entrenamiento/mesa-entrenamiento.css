@@ -594,11 +594,29 @@
 }
 
 .be-mesaent__junto {
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 2 / -1;
+  align-items: center;
+  justify-self: start;
+  gap: 0 0.5rem;
+  min-height: 2.25rem;
   margin: 0.125rem 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  background: none;
   color: var(--tenue);
+  font: inherit;
   font-size: 0.8125rem;
   line-height: 1.125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-mesaent__junto:hover {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
 }
 
 .be-mesaent__junto > strong {
@@ -1261,6 +1279,87 @@
 .be-mesaent-series .be-redondo {
   width: 2.5rem;
   height: 2.5rem;
+}
+
+/* Las aproximaciones: cuántas, cómo se arman y de qué porcentajes salen. */
+.be-mesaent-aprox {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+}
+
+.be-mesaent-aprox > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.be-mesaent-aprox h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+
+.be-mesaent-aprox p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesaent-aprox input {
+  box-sizing: border-box;
+  width: 3.25rem;
+  height: 2.5rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: var(--be-radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+  font: 500 1rem/1.5rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.be-mesaent-aprox input[aria-invalid] {
+  border-color: var(--error);
+}
+
+.be-mesaent-cardio {
+  display: grid;
+  gap: 1rem;
+  max-width: 30rem;
+}
+
+.be-mesaent-juntos {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.be-mesaent-juntos > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.be-mesaent-juntos :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.be-mesaent-juntos strong {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.be-mesaent-juntos small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
 }
 
 .be-mesaent-linea {

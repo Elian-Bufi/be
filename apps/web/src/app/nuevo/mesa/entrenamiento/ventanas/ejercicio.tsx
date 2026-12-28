@@ -5,10 +5,11 @@
  * cuenta la carga; y lo que se le dice a la persona. Todo queda en el borrador mientras se escribe, y se deshace como lo demás.
  * Lo que esta mesa todavía no tiene se hace en la versión anterior, con este mismo borrador.
  */
-import { cardioDe, conElCardio, ETIQUETA_DE_BASE_DE_CARGA, leerNumero, LIMITES_DE_LA_DURACION, numero, type BaseDeCarga } from '@be/domain';
+import { cardioDe, ETIQUETA_DE_BASE_DE_CARGA, type BaseDeCarga } from '@be/domain';
 import { useRef, useState } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
+import { MenuDeAcciones } from '../../../../../components/menu-de-acciones';
 import { Campo, Casilla, elegirTodo } from '../../../piezas/campo';
 import { Desplegable } from '../../../piezas/desplegable';
 import { FotoDelEjercicio } from '../../../piezas/foto';
@@ -20,21 +21,24 @@ import { useMesa } from '../contexto';
 import {
   cabeOtraSerie,
   comoLaPrimera,
+  conLaNota,
   conLoEscrito,
   enLaUnidad,
   filasDe,
   quitarSerie,
   renglonDe,
   sonTodasIguales,
-  sumarCalentamiento,
   sumarSerie,
   tieneCargas,
   unidadDe,
   vaEnPorcentaje,
   type CampoDeLaSerie,
   type CeldaDeLaSerie,
+  type FilaDeLaSerie,
   type UnidadDeCarga,
 } from '../series';
+import { Aproximaciones } from './aproximaciones';
+import { Cardio } from './cardio';
 import type { PropsDeUnaVentana } from './index';
 
 const UNIDADES: readonly { readonly valor: UnidadDeCarga; readonly texto: string }[] = [
@@ -47,6 +51,8 @@ const BASES: readonly { readonly valor: BaseDeCarga | 'sin'; readonly texto: str
   ...(Object.keys(ETIQUETA_DE_BASE_DE_CARGA) as BaseDeCarga[]).map((b) => ({ valor: b, texto: mayuscula(ETIQUETA_DE_BASE_DE_CARGA[b]) })),
 ];
 const TOPE_DE_LA_NOTA = 1000;
+const TOPE_DE_LA_NOTA_DE_UNA_SERIE = 200;
+const nombreDeLaFila = (f: FilaDeLaSerie): string => (f.calentamiento ? `Aproximación ${f.numero}` : `Serie ${f.numero}`);
 
 export function VentanaDelEjercicio({ ejercicio: n, alCerrar }: PropsDeUnaVentana & { ejercicio: number }) {
   const { token, sesionPerdida, borrador, sesion, ejercicios, nombreDe, abrir } = useMesa();
@@ -86,12 +92,12 @@ function PorDentro({ p, n }: { p: PrescripcionE; n: number }) {
   const poner = (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => cambiar((e) => conElEjercicio(e, lugar, n, f), junta ? { junta: `${p.prescriptionId ?? n}|${junta}` } : undefined);
   return (
     <div className="be-formulario">
-      {cardioDe(p) ? <Cardio p={p} poner={poner} /> : <Series p={p} poner={poner} />}
+      {cardioDe(p) ? <Cardio p={p} poner={poner} /> : <Series p={p} n={n} poner={poner} />}
       <Campo etiqueta="Una nota para la persona" opcional renglones={2} maximo={TOPE_DE_LA_NOTA} valor={p.note ?? ''} alCambiar={(v) => poner((x) => ({ ...x, note: v || null }), 'nota')} ayuda="La lee en la app, en este ejercicio." />
       {persona ? (
         <div className="be-mesaent-acciones">
           <Enlace href={`/pro/advisees/training?id=${encodeURIComponent(persona.id)}&vista=plan`} className="be-boton be-boton--secundario be-boton--compacto">
-            Progresión, % del 1RM y superseries
+            Progresión y % del 1RM
             <Icono nombre="abrir" tamano={15} />
           </Enlace>
           <p className="be-nota">Se abren en la versión anterior, con este mismo borrador.</p>
@@ -106,46 +112,24 @@ interface Parte {
   readonly poner: (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => void;
 }
 
-function Cardio({ p, poner }: Parte) {
-  const cardio = cardioDe(p)!;
-  const [escrito, setEscrito] = useState(cardio.duracionMinutos === null ? '' : numero(cardio.duracionMinutos));
-  const { min, max } = LIMITES_DE_LA_DURACION;
-  const leer = (t: string): number | null | undefined => {
-    if (t.trim() === '') return null;
-    const m = leerNumero(t);
-    return m !== null && m >= min && m <= max ? m : undefined;
-  };
-  return (
-    <Campo
-      etiqueta="Duración"
-      unidad="min"
-      maximo={5}
-      valor={escrito}
-      error={leer(escrito) === undefined ? `Va de ${numero(min)} a ${max} minutos. Mientras tanto queda lo de antes.` : null}
-      alCambiar={(v) => {
-        setEscrito(v);
-        const duracionMinutos = leer(v);
-        if (duracionMinutos !== undefined) poner((x) => conElCardio(x, { ...cardio, duracionMinutos }), 'duracion');
-      }}
-    />
-  );
-}
-
 const CAMPOS: readonly CampoDeLaSerie[] = ['repeticiones', 'carga', 'esfuerzo', 'descanso'];
 /** El teclado del teléfono: «8-12» y «1:30» no entran en el de números. */
 const TECLADO = { repeticiones: 'text', carga: 'decimal', esfuerzo: 'decimal', descanso: 'text' } as const;
 
-function Series({ p, poner }: Parte) {
+function Series({ p, n, poner }: Parte & { n: number }) {
   const { borrador } = useMesa();
   const { notacion } = borrador.estado;
   const [sinCargas, setSinCargas] = useState<UnidadDeCarga>(unidadDe(p));
   const [cambioLaUnidad, setCambioLaUnidad] = useState(false);
+  /** Las series a las que se les está por escribir una nota. */
+  const [conNota, setConNota] = useState<ReadonlySet<number>>(new Set());
   const unidad = tieneCargas(p) ? unidadDe(p) : sinCargas;
   const filas = filasDe(p, notacion);
   const enPorcentaje = vaEnPorcentaje(p);
   const deTrabajo = filas.filter((f) => !f.calentamiento).length;
   const hayRotas = filas.some((f) => CAMPOS.some((c) => f.celdas[c].noSeLee));
   const titulos: Readonly<Record<CampoDeLaSerie, string>> = { repeticiones: 'Reps', carga: unidad === 'kg' ? 'Kilos' : 'Libras', esfuerzo: notacion, descanso: 'Descanso' };
+  const tieneNota = (m: number): boolean => conNota.has(m) || !!p.sets[m]?.note;
   const seVen = enPorcentaje ? CAMPOS.filter((c) => c !== 'esfuerzo') : CAMPOS;
   return (
     <>
@@ -164,11 +148,11 @@ function Series({ p, poner }: Parte) {
           </thead>
           <tbody>
             {filas.map((f, m) => {
-              const cual = f.calentamiento ? `Calentamiento ${f.numero}` : `Serie ${f.numero}`;
+              const cual = nombreDeLaFila(f);
               return (
                 <tr key={m} data-calentamiento={f.calentamiento ? '' : undefined}>
                   <th scope="row">
-                    <span aria-hidden="true">{f.calentamiento ? 'Cal.' : f.numero}</span>
+                    <span aria-hidden="true">{f.calentamiento ? `A${f.numero}` : f.numero}</span>
                     <span className="visualmente-oculto">{cual}</span>
                   </th>
                   {seVen.map((c) => (
@@ -184,7 +168,13 @@ function Series({ p, poner }: Parte) {
                     </td>
                   ))}
                   <td>
-                    <button type="button" className="be-redondo" aria-label={`Quitar ${cual.toLowerCase()}`} onClick={() => poner((x) => quitarSerie(x, m))}>
+                    <button type="button" className="be-redondo" aria-label={`Quitar ${cual.toLowerCase()}`} 
+                      onClick={() => {
+                        // Las que siguen se corren un lugar.
+                        setConNota(new Set());
+                        poner((x) => quitarSerie(x, m));
+                      }}
+                    >
                       <Icono nombre="cerrar" tamano={18} />
                     </button>
                   </td>
@@ -211,17 +201,26 @@ function Series({ p, poner }: Parte) {
           <Icono nombre="mas" tamano={18} />
           Otra serie
         </button>
-        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={!cabeOtraSerie(p)} onClick={() => poner(sumarCalentamiento)}>
-          <Icono nombre="mas" tamano={18} />
-          Calentamiento
-        </button>
         {deTrabajo > 1 && !sonTodasIguales(p) ? (
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => poner(comoLaPrimera)}>
             <Icono nombre="duplicar" tamano={18} />
             Todas como la 1
           </button>
         ) : null}
+        {filas.length > 0 ? (
+          <MenuDeAcciones
+            conCartel={false}
+            rotulo="Nota para una serie"
+            texto="Nota para una serie"
+            icono="texto"
+            acciones={filas.map((f, m) => ({ clave: String(m), texto: nombreDeLaFila(f), icono: <Icono nombre="texto" tamano={18} />, noSePuede: tieneNota(m) ? 'Ya tiene la suya, acá abajo.' : null, alElegir: () => setConNota(new Set([...conNota, m])) }))}
+          />
+        ) : null}
       </div>
+      {filas.map((f, m) =>
+        tieneNota(m) ? <Campo key={m} etiqueta={`Nota de la ${nombreDeLaFila(f).toLowerCase()}`} maximo={TOPE_DE_LA_NOTA_DE_UNA_SERIE} valor={p.sets[m]!.note ?? ''} alCambiar={(t) => poner((x) => conLaNota(x, m, t), `${m}|nota`)} alSalir={() => setConNota(new Set([...conNota].filter((x) => x !== m)))} /> : null,
+      )}
+      <Aproximaciones p={p} n={n} />
       <div className="be-mesaent-carga">
         <Segmento
           etiqueta="La carga va en"

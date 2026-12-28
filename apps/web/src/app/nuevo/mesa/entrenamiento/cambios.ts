@@ -26,6 +26,7 @@ import { moverHasta } from '../../../pro/advisees/training/reordenar';
 import { sesionesDe, type BloqueE, type Bloques, type Estado, type PrescripcionE, type SesionE } from './borrador';
 import { agendaDesde, agendaVigente, diasDe, sesionesParaLaAgenda } from './dias';
 import type { Lugar } from './historia';
+import { sinGruposDeUno } from './juntar';
 
 export interface Cambio {
   readonly estado: Estado;
@@ -233,7 +234,14 @@ export const conElEjercicio = (e: Estado, l: Lugar, n: number, f: (p: Prescripci
   });
 export const sumarEjercicios = (e: Estado, l: Lugar, nuevos: readonly PrescripcionE[]): Estado => conBloques(e, (b) => void listaDe(b, l)[l.sesion]!.prescriptions.push(...structuredClone(nuevos)));
 export const TOPE_DE_EJERCICIOS: number = TOPES.ejercicios;
-export const quitarEjercicio = (e: Estado, l: Lugar, n: number): Estado => conBloques(e, (b) => void listaDe(b, l)[l.sesion]!.prescriptions.splice(n, 1));
+/** Lo de una sesión, cambiado. */
+export const conSuSesion = (e: Estado, l: Lugar, f: (s: SesionE) => SesionE): Estado =>
+  conBloques(e, (b) => {
+    const lista = listaDe(b, l);
+    if (lista[l.sesion]) lista[l.sesion] = f(lista[l.sesion]!);
+  });
+/** Si iba con otro y ese queda solo, el grupo se deshace. */
+export const quitarEjercicio = (e: Estado, l: Lugar, n: number): Estado => conSuSesion(e, l, (s) => sinGruposDeUno({ ...s, prescriptions: s.prescriptions.filter((_, m) => m !== n) }));
 
 /** Una copia, al final de otra sesión. */
 export function copiarEjercicioA(e: Estado, l: Lugar, n: number, hacia: LugarDeLaSesion, nuevoId: NuevoId): Estado | null {
