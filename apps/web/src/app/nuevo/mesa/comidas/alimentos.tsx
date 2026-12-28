@@ -27,7 +27,7 @@ import { LoQueTrae } from '../../plantillas/habituales/alimentos';
 import { queCuidar, type LoQueSeCuida } from './cuidado';
 import { LARGOS, type Opcion } from './estructura';
 import { composicionesDe } from './lectura';
-import { conPreparacion, conSuUnidad, enOtraMedida, enQueVa, filasDe, itemDe, loQueAporta, loQueSuman, medidasDe, queTiene, sumarFila, type Fila } from './plato';
+import { conNota, conPreparacion, conSuUnidad, enOtraMedida, enQueVa, filasDe, itemDe, LARGO_DE_LA_NOTA, loQueAporta, loQueSuman, medidasDe, queTiene, sumarFila, type Fila } from './plato';
 
 const SE_MUESTRAN = 6;
 const ESTADOS = (['RAW', 'COOKED', 'AS_PURCHASED'] as const).map((valor) => ({ valor, texto: valor === 'AS_PURCHASED' ? 'Como viene' : ETIQUETA_DE_PREPARACION[valor] }));
@@ -81,6 +81,8 @@ export function VentanaDeLosAlimentos({
   const [revisado, setRevisado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
+  /** A los que se les está por escribir una nota. */
+  const [conSuNota, setConSuNota] = useState<ReadonlySet<number>>(new Set());
   const [vez, setVez] = useState(0);
   const [hallados, setHallados] = useState<Hallados>(null);
   const buscado = usePausa(texto.trim(), PAUSA_DEL_BUSCADOR);
@@ -125,7 +127,7 @@ export function VentanaDeLosAlimentos({
     if (sinUnidad) return setError(`Todavía no se leyó cómo se mide ${comoSeLlama(sinUnidad.item.catalogItemId)}. Probá de nuevo en un momento.`);
     // Vacía, BE volvería a armarla con la porción de la receta: no es lo que se pidió.
     if (deReceta && filas.length === 0) return setError('Dejale al menos un alimento. Si no va más, quitá la opción.');
-    const como = alGuardar({ label: nombre.trim(), items: filas.map(itemDe) }, Object.fromEntries([...nuevos.values()].map((a) => [a.catalogItemId, a.name])));
+    const como = alGuardar({ label: nombre.trim(), items: filas.map((f) => ({ ...itemDe(f), note: f.item.note?.trim() || null })) }, Object.fromEntries([...nuevos.values()].map((a) => [a.catalogItemId, a.name])));
     if (como === 'ya-no-esta') return setError('Esa opción ya no está en el plan: cambió en otra pestaña.');
     if (como === 'cambio') return setError('Este plato cambió en otra pestaña y acá ves el de antes. Cerrá esta ventana y volvé a abrirlo para seguir desde lo último.');
     alCerrar();
@@ -158,6 +160,7 @@ export function VentanaDeLosAlimentos({
               const que = comoSeLlama(id);
               const suyo = loQueAporta(f, composiciones);
               const cuanto = itemDe(f).quantity;
+              const seEscribe = !!f.item.note || conSuNota.has(f.clave);
               const [base, medidas] = [suUnidad(id) ?? (f.unidad === 'ml' ? 'ml' : 'g'), medidasDe(f.item, conocido(id)?.householdMeasures ?? [])];
               const ojo = queCuidar([{ name: que, group: conocido(id)?.foodGroup ?? null }], cuidar);
               return (
@@ -168,7 +171,6 @@ export function VentanaDeLosAlimentos({
                   <span className="be-mesacom-plato__que">
                     <strong>{que}</strong>
                     <small>{f.medida && cuanto ? `${numero(cuanto.value)} ${cuanto.unit}: ` : ''}{suyo ? totalEnUnaLinea(suyo) : cuanto === null ? 'Sin cantidad' : conocido(id) === undefined ? 'Leyendo qué aporta…' : 'Sin dato de lo que aporta'}</small>
-                    {f.item.note ? <small>Nota: {f.item.note}</small> : null}
                     {ojo ? (
                       <span className="be-mesacom-cuidado" data-serio={ojo.serio ? '' : undefined}>
                         <Icono nombre={ojo.serio ? 'aviso' : 'info'} tamano={15} />
@@ -191,9 +193,24 @@ export function VentanaDeLosAlimentos({
                     alCambiar={(cuanto) => cambiar(f.clave, (x) => ({ ...x, cuanto }))}
                   />
                   <Segmento etiqueta={`Cómo se pesa: ${que}`} valor={(f.item.preparationState ?? '') as EstadoDePreparacion} opciones={ESTADOS} alElegir={(v) => cambiar(f.clave, (x) => conPreparacion(x, v))} />
-                  <button type="button" className="be-redondo" aria-label={`Quitar ${que}`} onClick={() => setFilas(filas.filter((x) => x.clave !== f.clave))}>
-                    <Icono nombre="cerrar" tamano={18} />
-                  </button>
+                  <span className="be-mesacom-plato__acciones">
+                    {seEscribe ? null : (
+                      <button
+                        type="button"
+                        className="be-redondo"
+                        aria-label={`Escribir una nota en ${que}`}
+                        onClick={() => {
+                          setConSuNota(new Set([...conSuNota, f.clave]));
+                          requestAnimationFrame(() => document.getElementById(`nota-${f.clave}`)?.focus());
+                        }}
+                      >
+                        <Icono nombre="texto" tamano={18} />
+                      </button>
+                    )}
+                    <button type="button" className="be-redondo" aria-label={`Quitar ${que}`} onClick={() => setFilas(filas.filter((x) => x.clave !== f.clave))}>
+                      <Icono nombre="cerrar" tamano={18} />
+                    </button>
+                  </span>
                   {medidas.length > 0 ? (
                     <Segmento
                       className="be-mesacom-plato__en"
@@ -209,6 +226,22 @@ export function VentanaDeLosAlimentos({
                         cambiar(f.clave, (x) => enOtraMedida(conSuUnidad(x, base), medida, v === 'unit' ? 'unit' : base));
                       }}
                     />
+                  ) : null}
+                  {seEscribe ? (
+                    <div className="be-mesacom-plato__nota">
+                      <Campo
+                        id={`nota-${f.clave}`}
+                        etiqueta={
+                          <>
+                            Nota para la persona<span className="visualmente-oculto"> en {que}</span>
+                          </>
+                        }
+                        valor={f.item.note ?? ''}
+                        maximo={LARGO_DE_LA_NOTA}
+                        alCambiar={(t) => cambiar(f.clave, (x) => conNota(x, t))}
+                        alSalir={() => setConSuNota(new Set([...conSuNota].filter((x) => x !== f.clave)))}
+                      />
+                    </div>
                   ) : null}
                 </li>
               );

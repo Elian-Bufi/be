@@ -17,7 +17,6 @@ import { Falla } from '../../piezas/falla';
 import { HacesDeLaTapa } from '../../plantillas/comidas/instrumentos';
 import { alimentosDe, diaDeLaTapa, diaEnPalabras, enComidas, leerPlanDeComidas, leerPlantillaDeComidas, porQueNoSuma, renglonesDeComidas, type ComidasLeidas } from '../../plantillas/comidas/lectura';
 import { EsperaDeLosHaces } from '../../plantillas/comidas/tapa';
-import { hrefDeSuResumenDeNutricion } from '../../plantillas/rutas';
 import type { LoDeLaPersona } from './abierta';
 import { aEntrada } from './borrador';
 import type { ComoSalioCrear, PuntoDePartida } from './crear';
@@ -38,7 +37,7 @@ interface EnComun {
 }
 
 export function DesdeDonde({ activadas, objetivoLeido, crear, alAbrir, ...de }: LoDeLaPersona & { activadas: readonly UnaVersionActivada[]; /** Ya se sabe si tiene un objetivo. */ objetivoLeido: boolean; crear: (p: PuntoDePartida) => Promise<ComoSalioCrear | null>; alAbrir: (b: VersionDePlan | null) => void }) {
-  const { token, sesionPerdida, personaId, nombre, objetivo, avisar } = de;
+  const { token, sesionPerdida, personaId, nombre, objetivo, fijarElObjetivo, avisar } = de;
   const suyo = useLoSuyo(token, personaId, sesionPerdida);
   const tuyas = useLasTuyasDeComidas(token, sesionPerdida);
   const [creando, setCreando] = useState<string | null>(null);
@@ -83,9 +82,9 @@ export function DesdeDonde({ activadas, objetivoLeido, crear, alAbrir, ...de }: 
           <p>
             <strong>Primero, su objetivo.</strong> El plan nace para uno: las calorías y los macros por día.
           </p>
-          <Enlace href={hrefDeSuResumenDeNutricion(personaId)} className="be-boton be-boton--compacto">
-            Escribirlo
-          </Enlace>
+          <button type="button" className="be-boton be-boton--compacto" onClick={fijarElObjetivo}>
+            Definirlo
+          </button>
         </div>
       ) : null}
       {falla ? <Falla texto={falla} alCerrar={() => setFalla(null)} /> : null}

@@ -77,7 +77,7 @@ export function VentanaDeActivar({
   const intento = useClaveDeIntento();
   const [hoy] = useState(() => hoyEn());
   const { planId, version } = b.version;
-  const { sucio, guardando, fallo, problemas, choque, seFue, guardar } = b;
+  const { porGuardar: sucio, guardando, fallo, problemas, choque, seFue, guardar } = b;
   const [revision, setRevision] = useState<Revision | null>(null);
   const [elegida, setCuando] = useState<EleccionDeLaProxima>(() => eleccionAlActivar(b.proxima));
   const cuando = laFechaQueRige(elegida, b.proxima, hoy);

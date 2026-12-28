@@ -13,4 +13,3 @@ export const RUTA_DE_HABITUALES = '/nuevo/plantillas/habituales';
 /** Su alimentación en la versión anterior, para lo que la mesa todavía no hace. */
 const RUTA_DE_SU_NUTRICION = '/pro/advisees/nutrition';
 export const hrefDeSuPlanDeComidas = (personaId: string): string => `${conId(RUTA_DE_SU_NUTRICION, 'id', personaId)}&vista=plan`;
-export const hrefDeSuResumenDeNutricion = (personaId: string): string => `${conId(RUTA_DE_SU_NUTRICION, 'id', personaId)}&vista=resumen`;

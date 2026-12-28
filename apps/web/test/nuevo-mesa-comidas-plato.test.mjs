@@ -175,3 +175,31 @@ test('mirar en qué se mide no cambia cuánto es, ni inventa una cantidad', () =
   // Cambiar cómo se pesa en el medio no se pierde al volver.
   assert.equal(P.itemDe(P.enOtraMedida(P.conPreparacion(P.enOtraMedida(cinco, taza, 'g'), 'COOKED'), null, 'g')).preparationState, 'COOKED');
 });
+
+test('al guardar un plato como receta, la nota que se desmarca no viaja', async () => {
+  const { conLasNotasElegidas } = await import('../src/app/nuevo/mesa/comidas/notas-de-la-receta.ts');
+  const { cuerpoDeLaReceta } = await import('../src/app/pro/advisees/nutrition/opcion-como-receta.ts');
+  const plato = { label: 'Arroz con pollo', items: [guardado, { ...guardado, catalogItemId: POLLO, note: 'sin piel' }] };
+  const nombres = { [ARROZ]: 'Arroz', [POLLO]: 'Pollo' };
+  const versiones = new Map([[ARROZ, id(11)], [POLLO, id(12)]]);
+  const descripcion = (sin) => cuerpoDeLaReceta(conLasNotasElegidas(plato, new Set(sin)), 0, nombres, versiones).cuerpo.description;
+  assert.equal(descripcion([]), 'Arroz: sin sal\nPollo: sin piel');
+  assert.equal(descripcion([0]), 'Pollo: sin piel');
+  assert.equal(descripcion([0, 1]), null);
+  assert.equal(plato.items[0].note, 'sin sal', 'el plan no cambia hasta guardar');
+});
+
+test('la nota de un alimento se escribe y se borra sin tocar lo demás', () => {
+  const [f] = P.filasDe([guardado], enGramos);
+  assert.deepEqual(P.itemDe(P.conNota(f, 'con limón')), { ...guardado, note: 'con limón' });
+  assert.equal(P.itemDe(P.conNota(f, '')).note, null);
+});
+
+test('cambiar solo el objetivo deja algo por guardar: si no, el plan no se activa', async () => {
+  const { citaOtroObjetivo, pedidoDeGuardado } = await import('../src/app/nuevo/mesa/comidas/guardado.ts');
+  const base = { objectiveVersionId: id(20), version: 'v1' };
+  assert.deepEqual([null, id(20), id(21)].map((x) => citaOtroObjetivo(base, x)), [false, false, true]);
+  const pedido = (objetivoVigente) => pedidoDeGuardado({ base, estructura: [], proximaRevision: null, objetivoVigente });
+  assert.equal(pedido(id(21)).objectiveVersionId, id(21));
+  assert.equal('objectiveVersionId' in pedido(id(20)), false);
+});

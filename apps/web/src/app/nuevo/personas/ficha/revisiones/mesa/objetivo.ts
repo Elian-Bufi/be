@@ -30,6 +30,9 @@ export const SIN_OBJETIVO_NUEVO: ObjetivoEscrito = { kcal: '', proteinas: '', ca
 /** Lo que acepta BE en cada uno. */
 export const MAXIMO_DEL_OBJETIVO = { enunciado: 2000, metodo: 1000, porComida: 1000, cantidad: 8 } as const;
 
+/** Por encima de esto es un error al escribir, no un criterio: un cero de más se guardaría y la persona lo vería en el momento. */
+const TOPE_POR_DIA = { kcal: 10000, g: 2000 } as const;
+
 export type NumeroDelObjetivo = 'kcal' | 'proteinas' | 'carbohidratos' | 'grasas';
 export const NUMEROS = [
   { campo: 'kcal', nombre: 'Calorías', unidad: 'kcal', tono: 'nutricion', falta: 'Faltan las calorías.' },
@@ -103,10 +106,11 @@ export function loQueLeFaltaAlObjetivo(o: ObjetivoEscrito, area: AreaConRevision
   if (area === 'entrenamiento') {
     if (o.enunciado.trim() === '') falta.push({ lugar: LUGAR_DEL_OBJETIVO.enunciado, texto: 'Falta escribir el objetivo nuevo.' });
   } else {
-    for (const { campo, falta: texto } of NUMEROS) {
+    for (const { campo, unidad, falta: texto } of NUMEROS) {
       const escrito = leerNumero(o[campo]);
       if (escrito === null) falta.push({ lugar: LUGAR_DEL_OBJETIVO[campo], texto: o[campo].trim() === '' ? texto : motivoDeNumeroIlegible(o[campo]) });
       else if (escrito < 0 || (campo === 'kcal' && escrito === 0)) falta.push({ lugar: LUGAR_DEL_OBJETIVO[campo], texto: campo === 'kcal' ? 'Tienen que ser más de cero.' : 'No puede ser menos de cero.' });
+      else if (escrito > TOPE_POR_DIA[unidad]) falta.push({ lugar: LUGAR_DEL_OBJETIVO[campo], texto: `Revisá el número: admite hasta ${numero(TOPE_POR_DIA[unidad], 0)} ${unidad} por día.` });
     }
   }
   if (evaluaciones === null) falta.push({ lugar: LUGAR_DEL_OBJETIVO.titulo, texto: 'Todavía no leímos sus evaluaciones, y el objetivo se apoya en una. Probá en un momento.' });

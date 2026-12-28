@@ -126,6 +126,9 @@ test('en % del 1RM las series no dicen su esfuerzo, y lo que no vale no se guard
   assert.equal(U.llevanEsaCarga(pct, kg(80)), true);
   assert.equal(U.llevanEsaCarga(pct, kg(70)), false);
   assert.equal(U.enPorcentaje(pct, false).intensity, null);
+  assert.deepEqual(U.deVueltaAlEsfuerzo(pct, p), p, 'mirar y volver no borra el RIR');
+  const tocado = U.deVueltaAlEsfuerzo(U.conElPorcentaje(pct, '80'), p);
+  assert.deepEqual([tocado.intensity, tocado.sets.some((s) => 'rir' in s)], [null, false], 'con otro porcentaje escrito, ya no es lo de antes');
 });
 
 test('el reparto cuenta las series por los días de la sesión, sin el cardio', () => {
