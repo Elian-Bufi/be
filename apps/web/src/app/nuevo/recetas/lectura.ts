@@ -324,7 +324,7 @@ export function faltantesDe(calculo: CalculoDeReceta, ingredientes: readonly { r
   for (const n of NUTRIENTES) {
     for (const f of calculo.total[NUTRIENTE[n].campo].missing) {
       const que = `${nombres.get(f.key) ?? `Ingrediente ${f.key}`}: ${ETIQUETA_DE_FALTANTE[f.reason]}`;
-      hay.set(que, [...(hay.get(que) ?? []), n]);
+      hay.set(que, [...new Set([...(hay.get(que) ?? []), n])]);
     }
   }
   return [...hay].map(([que, afecta]) => ({ que, afecta }));
