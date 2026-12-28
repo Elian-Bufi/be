@@ -17,7 +17,14 @@ import {
   type AnotarActividadRequest,
   type ClaseDeActividad,
   type MiActividad,
+  type Resultado,
 } from '@be/domain';
+
+/**
+ * Si se ofrece anotar otra actividad. Una API que todavía no la tiene contesta «no encontrado» a la lista: ahí no se ofrece
+ * algo que no se va a poder guardar. Sin señal o con otra falla sí, como todo lo demás. `null`: todavía no contestó.
+ */
+export const sePuedeAnotarOtra = (r: Resultado<unknown> | null): boolean => r !== null && (r.ok || r.tipo !== 'API' || r.codigo !== 'RESOURCE_NOT_FOUND');
 import { diaDeLaSemana, fechaCorta, fechaLarga } from '../../formato';
 
 export interface LoAnotado {

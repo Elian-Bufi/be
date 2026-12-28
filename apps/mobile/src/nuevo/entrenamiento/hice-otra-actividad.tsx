@@ -240,9 +240,10 @@ export function RenglonDeActividad({ a, conFecha, abrir }: { readonly a: MiActiv
 
 /** En Hoy: lo que ya anotó hoy y el botón para sumar. Si no se pudo leer lo anotado, el botón está igual. */
 export function OtraCosaHoy({ hoy, token, sesionPerdida, primera = false }: { readonly hoy: string; readonly token: string; readonly sesionPerdida: AlPerderLaSesion; readonly primera?: boolean }) {
-  const { actividades, quienes, cargar } = useMisActividades(token, hoy, sesionPerdida);
+  const { actividades, quienes, seOfrece, cargar } = useMisActividades(token, hoy, sesionPerdida);
   const { abrir, hoja, aviso, guardada } = useOtraActividad({ token, hoy, quienes, recargar: cargar, sesionPerdida });
   const deHoy = (actividades ?? []).filter((a) => a.date === hoy);
+  if (!seOfrece) return null;
   return (
     <Seccion titulo={deHoy.length > 0 ? 'Hoy también' : '¿Hiciste otra cosa?'} primera={primera}>
       {deHoy.length > 0 ? (
