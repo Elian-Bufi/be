@@ -6,6 +6,8 @@
  * pedido o más liviano y con la carga pedida o más. Si falta un dato, no se dice nada. Subirla es de quien arma el plan.
  * - **Se compara con la última vez de esa sesión:** con un día liviano y otro pesado, lo que hizo en uno no dice nada del otro.
  * - **Lo que tildó sin escribir no alcanza:** son los números del plan, no los suyos.
+ * - **Lo que escribió al terminar se lee antes:** los números no dicen si algo le molestó. No se interpreta: se muestra, y ese queda sin
+ *   tildar. Mientras no se sabe si escribió algo, tampoco se tilda.
  */
 import {
   cambiaAlgo,
@@ -25,6 +27,7 @@ import {
   vecesPasadas,
   type EjecucionDeEntrenamiento,
   type NotacionDelEsfuerzo,
+  type NotaDeLaSesion,
   type SerieDeLaVezPasada,
   type VezPasada,
 } from '@be/domain';
@@ -95,7 +98,15 @@ export function suUltimaVez(e: Estado, lugar: Lugar, p: PrescripcionE, citados: 
 
 // ─── Para subir ───────────────────────────────────────────────────────────────────────────────
 
+/** Lo que escribió de cada sesión. `null`: todavía no se sabe, o no se pudo leer. */
+export type LasNotas = ReadonlyMap<string, readonly Pick<NotaDeLaSesion, 'text'>[]> | null;
+export const loQueEscribio = (notas: LasNotas, sesion: string): readonly string[] => (notas?.get(sesion) ?? []).map((n) => n.text);
+/** Si puede subirse sin mirar nada más. */
+export const sinNadaQueLeer = (notas: LasNotas, sesion: string): boolean => notas !== null && loQueEscribio(notas, sesion).length === 0;
+
 export interface ParaSubir {
+  /** La sesión de la que sale la cuenta. */
+  readonly ejecucion: string;
   /** La que pide el plan, y la que quedaría. */
   readonly de: number;
   readonly a: number;
@@ -136,7 +147,7 @@ export function paraSubir(e: Estado, q: { readonly lugar: Lugar; readonly ejerci
   if (!pide.every((x, n) => x.reps !== null && loHizo(series[n]!, { reps: x.reps, carga: carga.value, rir: x.rir }, carga.unit))) return null;
   const paso = pasoDeLasCargas(redondeoDelEjercicio(e.planificacion, p.prescriptionId), implementoDelEjercicio(nombre, p.loadBasis ?? null), carga.value, carga.unit);
   const pedidas = pide.length === 1 ? 'la serie' : `las ${pide.length} series`;
-  return { de: carga.value, a: Math.round((carga.value + paso) * 100) / 100, unidad: carga.unit, porQue: `Hizo ${pedidas} con lo que pide el plan: ${enUnRenglon(vez, e.notacion)}, ${cuandoFue(vez, hoy)}.` };
+  return { ejecucion: vez.executionId, de: carga.value, a: Math.round((carga.value + paso) * 100) / 100, unidad: carga.unit, porQue: `Hizo ${pedidas} con lo que pide el plan: ${enUnRenglon(vez, e.notacion)}, ${cuandoFue(vez, hoy)}.` };
 }
 export const cuantoSube = (s: ParaSubir): string => `+${cantidad(Math.round((s.a - s.de) * 100) / 100, s.unidad)}`;
 

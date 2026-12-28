@@ -725,6 +725,13 @@
   border-bottom: 1px solid var(--borde);
 }
 
+.be-mesaent-subir [data-nota] {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--texto);
+  overflow-wrap: anywhere;
+}
+
 .be-mesaent-subir strong {
   font-weight: 500;
   font-variant-numeric: tabular-nums;

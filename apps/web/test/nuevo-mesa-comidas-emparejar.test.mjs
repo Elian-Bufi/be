@@ -71,6 +71,8 @@ test('las cantidades que quedan se pueden servir, y lo demás del alimento no ca
   assert.deepEqual(P.enEsaParte(item({ value: 3, unit: 'unit' }), 0.5).quantity, { value: 1.5, unit: 'unit' });
   const tazas = P.enEsaParte(item({ value: 480, unit: 'g' }, { householdMeasure: { kind: 'CUP', count: 2, amountPerUnit: 240 } }), 0.75);
   assert.deepEqual([tazas.quantity.value, tazas.householdMeasure.count], [360, 1.5]);
+  const huevos = (count, parte) => P.enEsaParte(item({ value: 50 * count, unit: 'g' }, { householdMeasure: { kind: 'UNIT', count, amountPerUnit: 50 } }), parte);
+  assert.deepEqual([huevos(1, 1.25), huevos(1, 0.75), huevos(3, 0.75), huevos(2, 1.25)].map((x) => [x.householdMeasure.count, x.quantity.value]), [[1.5, 75], [1, 50], [2.5, 125], [2.5, 125]]);
   // Achicar nunca agranda: un cuarto de unidad no se sirve por la mitad.
   assert.deepEqual(P.enEsaParte(item({ value: 0.25, unit: 'unit' }), 0.5).quantity, { value: 0.25, unit: 'unit' });
   const sin = item(null);

@@ -16,7 +16,7 @@ import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../../lib/direccion';
 import { COPY_DESHACER, esCampoDeTexto, esDeshacer } from '../../../pro/advisees/training/deshacer-del-editor';
-import { useLoQueRegistro } from '../../datos/para-la-mesa';
+import { useLoQueEscribio, useLoQueRegistro } from '../../datos/para-la-mesa';
 import { useLosEjercicios } from '../../datos/plantillas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
@@ -78,9 +78,19 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
   const ejercicios = useLosEjercicios(token, ids, sesionPerdida);
   const registro = useLoQueRegistro(token, persona?.id ?? null, hoy, sesionPerdida);
   const { lectura: loRegistrado, releer: releerLoRegistrado } = registro;
+  const conSesiones = persona !== null && loRegistrado.tipo === 'lista' && loRegistrado.valor.length > 0;
+  const { lectura: loEscrito, releer: releerLoEscrito } = useLoQueEscribio(token, conSesiones ? persona.id : null, hoy, sesionPerdida);
   const loQueHizo = useMemo(
-    () => ({ veces: loRegistrado.tipo === 'lista' ? lasVecesDe(loRegistrado.valor, ids, hoy) : new Map(), listo: loRegistrado.tipo === 'lista', falla: persona && loRegistrado.tipo === 'falla' ? loRegistrado.motivo : null, releer: () => releerLoRegistrado() }),
-    [loRegistrado, releerLoRegistrado, ids, hoy, persona],
+    () => ({
+      veces: loRegistrado.tipo === 'lista' ? lasVecesDe(loRegistrado.valor, ids, hoy) : new Map(),
+      listo: loRegistrado.tipo === 'lista',
+      falla: persona && loRegistrado.tipo === 'falla' ? loRegistrado.motivo : null,
+      releer: () => releerLoRegistrado(),
+      notas: loEscrito.tipo === 'lista' ? loEscrito.valor : null,
+      fallaDeLasNotas: conSesiones && loEscrito.tipo === 'falla' ? loEscrito.motivo : null,
+      releerLasNotas: () => releerLoEscrito(),
+    }),
+    [loRegistrado, releerLoRegistrado, loEscrito, releerLoEscrito, conSesiones, ids, hoy, persona],
   );
 
   const franja = useMemo(() => (estado && citados ? fasesDeLaFranja(estado, citados, hoy) : []), [estado, citados, hoy]);
