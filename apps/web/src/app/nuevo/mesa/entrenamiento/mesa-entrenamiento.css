@@ -1412,7 +1412,8 @@
 }
 
 /* Lo que se elige en un renglón ocupa lo suyo, y nada de adentro ensancha la ventana. */
-.be-mesaent-cortos > * {
+/* Lo que no entra en el ancho se corre o se parte adentro: no ensancha la ventana. */
+:is(.be-mesaent-cortos, .be-mesaent-configurar > div) > * {
   min-width: 0;
 }
 

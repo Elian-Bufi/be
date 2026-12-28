@@ -6,7 +6,7 @@
  *
  * Guardar crea la plantilla la primera vez y una versión nueva las siguientes. Los planes que ya salieron de ella no cambian.
  */
-import { COPY_GUARDADO, COPY_PLANTILLAS, COPY_PREPARACION_DE_PLANTILLA as P, type PreparacionDePlantilla, type RevisionDePreparacion } from '@be/domain';
+import { COPY_GUARDADO, COPY_PLANTILLAS, COPY_PREPARACION_DE_PLANTILLA as P, sinCargasSugeridas, type PreparacionDePlantilla, type RevisionDePreparacion } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAntesDeSalir } from '../../../../../components/salida-segura';
@@ -99,12 +99,14 @@ export function VentanaDeGuardarPlantilla({ preparacion, datos, alCerrar }: Prop
     [impide, issues, estado.bloques, nombreDe],
   );
   const quedan = useMemo(() => (lista ? queQueda(lista.dice.toComplete, estado.bloques, nombreDe) : []), [lista, estado.bloques, nombreDe]);
+  // Sin las cargas marcadas, la plantilla no las lleva: que cambien no es un cambio.
+  const queVan = useMemo(() => (datos.conCargas ? estado.bloques : sinCargasSugeridas({ blocks: estado.bloques }).blocks), [datos.conCargas, estado.bloques]);
   const cambios = useMemo(
     () =>
       base === null || base === 'leyendo' || base === 'no-se-pudo'
         ? null
-        : compararEntrenamiento(enLista(base.bloques), enLista(estado.bloques), { nombreDelEjercicio: (v) => base.nombres[v] ?? nombreDe(v), renglon: (p) => renglonDe(p, estado.notacion) }),
-    [base, estado, nombreDe],
+        : compararEntrenamiento(enLista(base.bloques), enLista(queVan), { nombreDelEjercicio: (v) => base.nombres[v] ?? nombreDe(v), renglon: (p) => renglonDe(p, estado.notacion) }),
+    [base, queVan, estado.notacion, nombreDe],
   );
   const conCarga = useMemo(() => prescripcionesDe(estado.bloques).filter((p) => cargaDeTrabajo(p) !== null).length, [estado.bloques]);
 

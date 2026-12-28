@@ -114,20 +114,20 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
           </p>
           {persona ? (
             <>
-          <Campo etiqueta="Para qué es este plan" opcional valor={p.goal ?? ''} maximo={1000} renglones={3} alCambiar={(v) => setP((x) => conObjetivo(x, v))} ayuda="En tus palabras. Por ahora la app no se lo muestra." />
-          <Campo
-            etiqueta={
-              <>
-                <Icono nombre="candado" tamano={15} /> Anotación tuya
-              </>
-            }
-            opcional
-            valor={p.privateNotes?.plan ?? ''}
-            maximo={4000}
-            renglones={3}
-            alCambiar={(v) => setP((x) => conAnotacionesDelPlan(x, v))}
-            ayuda="No la ve: ni en la app ni en lo que descarga."
-          />
+              <Campo etiqueta="Para qué es este plan" opcional valor={p.goal ?? ''} maximo={1000} renglones={3} alCambiar={(v) => setP((x) => conObjetivo(x, v))} ayuda="En tus palabras. Por ahora la app no se lo muestra." />
+              <Campo
+                etiqueta={
+                  <>
+                    <Icono nombre="candado" tamano={15} /> Anotación tuya
+                  </>
+                }
+                opcional
+                valor={p.privateNotes?.plan ?? ''}
+                maximo={4000}
+                renglones={3}
+                alCambiar={(v) => setP((x) => conAnotacionesDelPlan(x, v))}
+                ayuda="No la ve: ni en la app ni en lo que descarga."
+              />
             </>
           ) : null}
         </div>

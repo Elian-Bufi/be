@@ -93,19 +93,21 @@ export function VentanaDeFase({ fase: n, alCerrar }: PropsDeUnaVentana & { fase:
           {cuantas === null ? (persona ? 'Sin semanas, esta fase y las que siguen no tienen fechas.' : 'Las fechas salen después, en el plan de cada persona.') : (comoSuman(conEsta, estado.planificacion.weeks) ?? (persona ? 'Las fechas de las fases que siguen se acomodan solas.' : ''))}
         </p>
         <Campo etiqueta="Qué busca" opcional valor={busca} maximo={1000} renglones={2} alCambiar={setBusca} ayuda="Lo lee con su plan." />
-        {persona ? <Campo
-          etiqueta={
-            <>
-              <Icono nombre="candado" tamano={15} /> Anotación tuya
-            </>
-          }
-          opcional
-          valor={notas}
-          maximo={2000}
-          renglones={2}
-          alCambiar={setNotas}
-          ayuda="No la ve: ni en la app ni en lo que descarga."
-        /> : null}
+        {persona ? (
+          <Campo
+            etiqueta={
+              <>
+                <Icono nombre="candado" tamano={15} /> Anotación tuya
+              </>
+            }
+            opcional
+            valor={notas}
+            maximo={2000}
+            renglones={2}
+            alCambiar={setNotas}
+            ayuda="No la ve: ni en la app ni en lo que descarga."
+          />
+        ) : null}
         <div className="be-mesaent-acciones">
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => hacer(null, undefined, () => abrir({ que: 'progresion', fase: n, ejercicio: null }))}>
             <Icono nombre="rango" tamano={18} />
