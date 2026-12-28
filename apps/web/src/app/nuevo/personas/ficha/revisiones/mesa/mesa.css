@@ -856,7 +856,7 @@ button.be-revisar-letra:focus-visible {
 
 .be-revisar-tomas :is(th, td) {
   padding: 0.125rem 0 0.125rem 0.625rem;
-  border-bottom: 1px solid var(--be-linea);
+  border-bottom: 1px solid var(--borde);
   font-weight: 400;
   text-align: end;
   white-space: nowrap;

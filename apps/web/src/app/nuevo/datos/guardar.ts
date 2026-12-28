@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import type { Resultado } from '../../../lib/api';
 import { esIncierto } from '../../../lib/intento';
 import type { NoSePudo } from './habituales';
-import { insistirSi } from './una-vez';
+import { insistirSi, mandarEsaAlta, type Alta, type altasSinRepetir } from './una-vez';
 
 export const esDeLaApi = (r: Resultado<unknown>, ...codigos: readonly string[]): boolean => !r.ok && r.tipo === 'API' && codigos.includes(r.codigo);
 
@@ -31,6 +31,10 @@ export const insistir = <T>(mandar: () => Promise<Resultado<T>>): Promise<Result
 
 /** Una respuesta que, después de un corte, no dice si lo anterior quedó: el servicio falló o pide esperar. */
 export const noAclara = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && (r.status >= 500 || r.status === 429);
+
+/** Manda un alta con su clave y, si no se sabe si quedó, la conserva para el reintento. */
+export const insistirElAlta = <L, T>(altas: ReturnType<typeof altasSinRepetir<L>>, alta: Alta<L>, mandar: (lo: L, clave: string) => Promise<Resultado<T>>) =>
+  mandarEsaAlta<L, Resultado<T>>(altas, alta, { mandar: (a) => mandar(a.lo, a.clave), esIncierto, noAclara });
 
 /**
  * Lo que no se pudo, en una ventana: el texto y, aparte, si quedó la duda. Cerrar el texto o volver a probar no la borra; la borra una

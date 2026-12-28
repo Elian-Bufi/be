@@ -36,7 +36,7 @@ import { invalidarElCatalogo } from '../../pro/advisees/training/catalogo-en-la-
 import { eleccionDe, mismaClasificacion, musculosEnFrase, sonLosMismos } from '../ejercicios/lectura';
 import type { ZonaDelEjercicio } from '../plantillas/lectura';
 import { sumarAlCatalogo, volverALeerElCatalogo } from './catalogo';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, insistirElAlta, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { paraDejarLaFicha } from './plantillas';
 import { altasSinRepetir } from './una-vez';
@@ -175,10 +175,9 @@ export function useCrearUnEjercicio(token: string, sesionPerdida: SesionPerdida)
             if (cuantosSeLlaman(duda.lo.nombre, lista.datos.data) > duda.lo.habia) return { noSePudo: `«${duda.lo.nombre}» había quedado creado, y está en los tuyos. Si además querés este, guardalo de nuevo.` };
           }
           const alta = altas.paraMandar({ nombre, clasificacion, habia: cuantosSeLlaman(nombre) }, ventana, (d) => cuantosSeLlaman(d.nombre) > d.habia);
-          const r = await insistir(() => api.crearEjercicio(token, alta.lo.nombre, alta.clave, alta.lo.clasificacion ?? undefined));
-          altas.registrar(alta, !esIncierto(r));
+          const { r, enDuda } = await insistirElAlta(altas, alta, (lo, clave) => api.crearEjercicio(token, lo.nombre, clave, lo.clasificacion ?? undefined));
           if (sesionPerdida(r)) return null;
-          if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_EJERCICIOS_PROPIOS.soloEntrenamiento : mensajeDeFallo(r));
+          if (!r.ok) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : esDeLaApi(r, 'ACTION_FORBIDDEN') ? COPY_EJERCICIOS_PROPIOS.soloEntrenamiento : mensajeDeFallo(r), enDuda };
           creado.current = { exerciseId: r.datos.data.exerciseId, versionId: r.datos.data.versionId, clasificacion: alta.lo.clasificacion };
           invalidarElCatalogo();
         }

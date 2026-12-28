@@ -16,7 +16,7 @@ import { ClavesPorPedido } from '../../../lib/clave-de-intento';
 import { esIncierto, mensajeDeFallo } from '../../../lib/intento';
 import { restarDias } from '../../pro/advisees/seguimiento/estado';
 import { dejarLaNota, type DeQuien } from './contexto';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, insistirElAlta, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
@@ -95,10 +95,9 @@ export function useNotas({ token, id, sesionPerdida }: DeQuien) {
       guardar(async (): Promise<NotaGuardada | NoSePudo | null> => {
         const { altas, ventana } = lasPropias.de(id);
         const alta = altas.paraMandar(texto, ventana, () => false);
-        const r = await insistir(() => api.agregarNotaPropia(token, id, { text: alta.lo }, alta.clave));
-        altas.registrar(alta, !esIncierto(r));
+        const { r, enDuda } = await insistirElAlta(altas, alta, (text, clave) => api.agregarNotaPropia(token, id, { text }, clave));
         if (sesionPerdida(r)) return null;
-        if (!r.ok) return conLaDuda(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : mensajeDeFallo(r));
+        if (!r.ok) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : mensajeDeFallo(r), enDuda };
         dejarLaNota(id, r.datos.data);
         return { nota: r.datos.data, conLoDeAntes: alta.lo !== texto };
       }),
@@ -168,13 +167,12 @@ export function useMandarNota({ token, id, sesionPerdida }: DeQuien) {
       guardar(async (): Promise<{ readonly conLoDeAntes: boolean } | NoSeMando | null> => {
         const { altas, ventana } = lasDeCoordinacion.de(id);
         const alta = altas.paraMandar(nota, ventana, () => false);
-        const r = await insistir(() => api.crearNotaDeCoordinacion(token, id, alta.lo, alta.clave));
-        altas.registrar(alta, !esIncierto(r));
+        const { r, enDuda } = await insistirElAlta(altas, alta, (lo, clave) => api.crearNotaDeCoordinacion(token, id, lo, clave));
         if (sesionPerdida(r)) return null;
         if (r.ok) return { conLoDeAntes: JSON.stringify(alta.lo) !== JSON.stringify(nota) };
         if (esDeLaApi(r, 'COORDINATION_RECIPIENT_NOT_AVAILABLE')) return { noSePudo: 'Esa persona ya no la acompaña, o cambió su permiso. Elegí de nuevo a quién le escribís.', cambioElEquipo: true };
         if (esDeLaApi(r, 'COORDINATION_REFERENCE_INVALID')) return { noSePudo: 'Algo de lo que citás ya no está disponible. Sacalo y mandala de nuevo.' };
-        return conLaDuda(r, esIncierto(r) ? 'No pudimos confirmar si salió. Reintentá: si ya estaba, no se manda otra.' : mensajeDeFallo(r));
+        return { noSePudo: enDuda ? 'No pudimos confirmar si salió. Reintentá: si ya estaba, no se manda otra.' : mensajeDeFallo(r), enDuda };
       }),
     [token, id, sesionPerdida, guardar],
   );

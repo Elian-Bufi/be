@@ -3,10 +3,11 @@
  * `una-vez.ts`), y dos evaluaciones del mismo día se distinguen (`personas/ficha/revisiones/tiempo.ts`).
  */
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import './nuevo-entrenamiento-muestra.mjs';
 
-const { altasSinRepetir } = await import('../src/app/nuevo/datos/una-vez.ts');
+const { altasSinRepetir, mandarEsaAlta } = await import('../src/app/nuevo/datos/una-vez.ts');
 const { lasEvaluacionesPorSuDia } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
 
 const deUnaPersona = () => {
@@ -32,6 +33,27 @@ test('cerrar la ventana y escribir lo mismo tampoco lo registra otra vez; escrib
   altas.registrar(primera, false);
   assert.equal(altas.paraMandar({ que: 'A', cuerpo: { hora: 9 } }, {}, nunca).clave, primera.clave);
   assert.notEqual(altas.paraMandar({ que: 'B', cuerpo: { hora: 9 } }, {}, nunca).clave, primera.clave);
+});
+
+test('después de un corte, un servicio caído no aclara nada: el reintento va con la misma clave', async () => {
+  const altas = deUnaPersona();
+  const ventana = {};
+  const claves = [];
+  const manda = (...respuestas) => {
+    const alta = altas.paraMandar({ que: 'A', cuerpo: {} }, ventana, nunca);
+    return mandarEsaAlta(altas, alta, { mandar: async (a) => (claves.push(a.clave), respuestas.shift()), esIncierto: (r) => r === 'corte', noAclara: (r) => r === 503 || r === 429 }, async () => {});
+  };
+  assert.deepEqual(await manda('corte', 503), { r: 503, enDuda: true });
+  assert.deepEqual(await manda(429), { r: 429, enDuda: true }, 'la duda sigue aunque el reintento tampoco la aclare');
+  assert.deepEqual(await manda(201), { r: 201, enDuda: false });
+  assert.deepEqual(claves, ['clave-1', 'clave-1', 'clave-1', 'clave-1']);
+  assert.deepEqual(await manda(503), { r: 503, enDuda: false }, 'sin un corte antes, un servicio caído es un no');
+  assert.equal(claves.at(-1), 'clave-2');
+});
+
+test('ninguna alta decide sola que ya se sabe si quedó', () => {
+  const carpeta = new URL('../src/app/nuevo/datos/', import.meta.url);
+  for (const f of readdirSync(carpeta).filter((x) => x.endsWith('.ts') && x !== 'una-vez.ts')) assert.doesNotMatch(readFileSync(new URL(f, carpeta), 'utf8'), /altas\.registrar\(/, f);
 });
 
 test('dos evaluaciones del mismo día llevan la hora; las otras, no', () => {

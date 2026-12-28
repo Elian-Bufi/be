@@ -12,7 +12,7 @@ import { candidatosDeLasRespuestas, COPY_EVALUACION_INICIAL as EI, loQueNecesita
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
+import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { fuentesDeLoQueConto, origenEnPalabras } from '../../../../../pro/advisees/evaluacion/datos-de-la-evaluacion';
 import { diaConAnio, diaCorto, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
@@ -95,7 +95,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
     setEnviando(true);
     setError(null);
     setQuedo(null);
-    const { r, cuerpo: salio, conLoDeAntes } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacion(token, id, lo.evaluacion, clave));
+    const { r, cuerpo: salio, conLoDeAntes, enDuda } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacion(token, id, lo.evaluacion, clave));
     if (sesionPerdida(r)) return;
     if (!r.ok) {
       setEnviando(false);
@@ -106,7 +106,7 @@ export function VentanaDeLaEvaluacion({ quien, alGuardar, alCerrar }: { quien: D
         releer();
         return setError({ texto: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.', duda: false });
       }
-      return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
+      return setError({ texto: mensajeDeFallo(r), duda: enDuda });
     }
     const { evaluationId } = r.datos.data;
     await vincularAlRegistrar(token, 'nutrition', evaluationId, salio.vinculos);

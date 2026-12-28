@@ -73,9 +73,28 @@ export function enviosSinRepetir<R>(nuevaClave: () => string, que: { readonly es
   };
 }
 
+/** Manda esa alta, con su clave, y anota si quedó en duda. Después de un corte, un «no se pudo» del servicio no aclara nada: la clave se conserva. */
+export async function mandarEsaAlta<L, R>(
+  altas: ReturnType<typeof altasSinRepetir<L>>,
+  alta: Alta<L>,
+  que: { readonly mandar: (alta: Alta<L>) => Promise<R>; readonly esIncierto: (r: R) => boolean; readonly noAclara: (r: R) => boolean },
+  esperar?: (ms: number) => Promise<unknown>,
+): Promise<{ readonly r: R; readonly enDuda: boolean }> {
+  let huboCorte = altas.enDuda()?.clave === alta.clave;
+  const esCorte = (x: R): boolean => {
+    const corte = que.esIncierto(x);
+    huboCorte ||= corte;
+    return corte;
+  };
+  const r = await insistirSi(() => que.mandar(alta), esCorte, esperar);
+  const enDuda = esCorte(r) || (huboCorte && que.noAclara(r));
+  altas.registrar(alta, !enDuda);
+  return { r, enDuda };
+}
+
 /**
  * Manda un alta y dice qué se mandó, que puede ser lo de antes: si quedó en duda, primero se aclara eso, con su clave. Si resulta que
- * aquello no había quedado, sale lo de ahora. Después de un corte, un «no se pudo» del servicio no aclara nada.
+ * aquello no había quedado, sale lo de ahora.
  */
 export async function mandarElAlta<L, R>(
   altas: ReturnType<typeof altasSinRepetir<L>>,
@@ -86,15 +105,7 @@ export async function mandarElAlta<L, R>(
 ): Promise<{ readonly r: R; readonly mando: L; readonly enDuda: boolean }> {
   for (;;) {
     const alta = altas.paraMandar(lo, ventana, que.yaSeVe);
-    let huboCorte = altas.enDuda()?.clave === alta.clave;
-    const esCorte = (x: R): boolean => {
-      const corte = que.esIncierto(x);
-      huboCorte ||= corte;
-      return corte;
-    };
-    const r = await insistirSi(() => que.mandar(alta), esCorte, esperar);
-    const enDuda = esCorte(r) || (huboCorte && que.noAclara(r));
-    altas.registrar(alta, !enDuda);
+    const { r, enDuda } = await mandarEsaAlta(altas, alta, que, esperar);
     if (enDuda || que.salio(r) || que.esElMismo(alta.lo, lo)) return { r, mando: alta.lo, enDuda };
   }
 }

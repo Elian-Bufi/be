@@ -5,7 +5,7 @@ import { fechaCivil, type CrearObjetivoDeEntrenamientoRequest } from '@be/domain
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
+import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
 import type { SusEvaluacionesDeEntrenamiento } from '../../../../datos/para-entrenar';
 import { olvidarLosObjetivos, type ObjetivoDeHoy } from '../../../../datos/personas';
@@ -71,12 +71,12 @@ export function VentanaDelObjetivo({
     setEnviando(true);
     setError(null);
     setQuedo(null);
-    const { r, conLoDeAntes } = await registrar(que, objetivo, (lo, clave) => api.crearObjetivoDeEntrenamiento(token, id, lo, clave));
+    const { r, conLoDeAntes, enDuda } = await registrar(que, objetivo, (lo, clave) => api.crearObjetivoDeEntrenamiento(token, id, lo, clave));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
       if (porQueNo(r) === 'NO_ESTA') return avisarSinAcceso();
-      return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
+      return setError({ texto: mensajeDeFallo(r), duda: enDuda });
     }
     olvidarLosObjetivos();
     if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');

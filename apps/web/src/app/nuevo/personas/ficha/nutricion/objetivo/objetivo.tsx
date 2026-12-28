@@ -10,7 +10,7 @@ import { datosDelCalculoEnLaEvaluacion, fechaCivil, leerNumero, numero, type Cre
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api, type Resultado } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
+import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { calculadorInicial, calculoEnVivo, datosUsados, declaracionParaElObjetivo, falloDeLaReferencia, fuenteEnPalabras, parametrosDelCalculador, pedidoConReferencia, type ValoresDelCalculador } from '../../../../../pro/advisees/nutrition/calculador-del-objetivo';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
 import { olvidarSusObjetivos } from '../../../../datos/comidas';
@@ -138,12 +138,12 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
     setEnviando(true);
     setError(null);
     setQuedo(null);
-    const { r, conLoDeAntes } = await registrar(que, { objetivo, conReferencia: pedido }, async (lo, clave): Promise<Resultado<{ readonly data: unknown }>> => (lo.conReferencia ? api.crearObjetivoConReferencia(token, id, lo.conReferencia, clave) : api.crearObjetivo(token, id, lo.objetivo, clave)));
+    const { r, conLoDeAntes, enDuda } = await registrar(que, { objetivo, conReferencia: pedido }, async (lo, clave): Promise<Resultado<{ readonly data: unknown }>> => (lo.conReferencia ? api.crearObjetivoConReferencia(token, id, lo.conReferencia, clave) : api.crearObjetivo(token, id, lo.objetivo, clave)));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
       if (porQueNo(r) === 'NO_ESTA') return avisarSinAcceso();
-      return setError({ texto: falloDeLaReferencia(r) ?? mensajeDeFallo(r), duda: esIncierto(r) });
+      return setError({ texto: falloDeLaReferencia(r) ?? mensajeDeFallo(r), duda: enDuda });
     }
     olvidarSusObjetivos();
     if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');

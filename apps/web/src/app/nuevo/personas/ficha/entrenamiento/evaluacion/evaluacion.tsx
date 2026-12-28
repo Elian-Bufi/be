@@ -8,7 +8,7 @@ import { CONCEPTOS_FRECUENTES_DE_ENTRENAMIENTO, COPY_EVALUACION_INICIAL as EI, M
 import { useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { esIncierto, mensajeDeFallo } from '../../../../../../lib/intento';
+import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { diaConAnio, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
@@ -76,7 +76,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
     setEnviando(true);
     setError(null);
     setQuedo(null);
-    const { r, cuerpo: salio, conLoDeAntes } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacionDeEntrenamiento(token, id, lo.evaluacion, clave));
+    const { r, cuerpo: salio, conLoDeAntes, enDuda } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacionDeEntrenamiento(token, id, lo.evaluacion, clave));
     if (sesionPerdida(r)) return;
     if (!r.ok) {
       setEnviando(false);
@@ -87,7 +87,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
         releer();
         return setError({ texto: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.', duda: false });
       }
-      return setError({ texto: mensajeDeFallo(r), duda: esIncierto(r) });
+      return setError({ texto: mensajeDeFallo(r), duda: enDuda });
     }
     const { evaluationId } = r.datos.data;
     await vincularAlRegistrar(token, 'training', evaluationId, salio.vinculos);

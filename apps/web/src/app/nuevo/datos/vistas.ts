@@ -15,7 +15,7 @@ import { ClavesPorPedido } from '../../../lib/clave-de-intento';
 import { esIncierto, mensajeDeFallo } from '../../../lib/intento';
 import type { DeQuien } from './contexto';
 import type { EnElEstante } from './estante';
-import { conLaDuda, esDeLaApi, insistir, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, insistirElAlta, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
@@ -110,9 +110,11 @@ export function useVistas({ token, id, sesionPerdida }: DeQuien): LasVistas {
           const hay = vistas.ver(TODAS);
           return hay?.tipo === 'lista' && hay.valor.some((v) => v.name === otra.name);
         });
-        const r = await insistir(() => api.crearEnfoque(token, alta.lo, alta.clave));
-        altas.registrar(alta, !esIncierto(r));
-        if (!r.ok) return noQuedo(r, esIncierto(r) ? SIN_SABER_SI_QUEDO : undefined);
+        const { r, enDuda } = await insistirElAlta(altas, alta, (lo, clave) => api.crearEnfoque(token, lo, clave));
+        if (!r.ok) {
+          const no = noQuedo(r, enDuda ? SIN_SABER_SI_QUEDO : undefined);
+          return no && { ...no, enDuda };
+        }
         const quedo = r.datos.data;
         vistas.retocar(TODAS, (hay) => [quedo, ...hay.filter((v) => v.setId !== quedo.setId)]);
         return { quedo };

@@ -10,8 +10,7 @@
 import { useCallback, useState } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { nuevaClaveDeIdempotencia, type Resultado } from '../../../lib/api';
-import { esIncierto } from '../../../lib/intento';
-import { insistir } from './guardar';
+import { insistirElAlta } from './guardar';
 import { altasSinRepetir } from './una-vez';
 
 /** `que`: lo que escribió, sin la hora en que lo manda. Dos con lo mismo son la misma. */
@@ -37,6 +36,8 @@ export interface LoQueSalio<C, T> {
   readonly cuerpo: C;
   /** Se mandó lo que había quedado en duda, y no lo que ahora está escrito. */
   readonly conLoDeAntes: boolean;
+  /** No se sabe si quedó: reintentar manda lo mismo. */
+  readonly enDuda: boolean;
 }
 
 /** `clave`: de quién es o, si hace falta separar, de quién y de qué. */
@@ -46,9 +47,8 @@ export function useAlta<C>(altas: (clave: string) => Altas<C>, clave: string) {
     async <T>(que: string, cuerpo: C, mandar: (cuerpo: C, clave: string) => Promise<Resultado<T>>): Promise<LoQueSalio<C, T>> => {
       const suyas = altas(clave);
       const alta = suyas.paraMandar({ que, cuerpo }, ventana, () => false);
-      const r = await insistir(() => mandar(alta.lo.cuerpo, alta.clave));
-      suyas.registrar(alta, !esIncierto(r));
-      return { r, cuerpo: alta.lo.cuerpo, conLoDeAntes: alta.lo.que !== que };
+      const { r, enDuda } = await insistirElAlta(suyas, alta, (lo, suClave) => mandar(lo.cuerpo, suClave));
+      return { r, cuerpo: alta.lo.cuerpo, conLoDeAntes: alta.lo.que !== que, enDuda };
     },
     [altas, clave, ventana],
   );
