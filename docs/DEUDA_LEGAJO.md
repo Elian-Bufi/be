@@ -12812,3 +12812,23 @@ entra en lo que se descarga con «Tus datos».
 versión, que entrenamiento sí tiene (API-TPL-14).
 
 **Pruebas:** `preparacion-de-plantilla-de-comidas.test.ts` y `preparacion-de-plantilla-de-comidas.int-spec.ts`.
+
+## DL-268 — Las instituciones entran al alcance de BE
+
+**Prioridad:** media · **Documento:** alcance (el legajo describe solo profesionales independientes y las personas que acompañan) ·
+**Estado:** alcance aprobado por Dirección el 2026-12-24; de esto existe solo la página de presentación, en la rama de la web nueva
+
+**Qué pasaba.** El legajo no contempla un gimnasio, un estudio, un club o un consultorio con varios profesionales.
+
+**Qué se decide.** BE suma a las instituciones: con una o varias sedes, cada una con su gimnasio 3D, y pago por cantidad de personas. El
+legajo no se edita: la decisión queda acá.
+
+**Qué hay hoy.** Una página pública, `/nuevo/instituciones`, que dice que todavía no está abierto, muestra ejemplos inventados y rotulados,
+no pone precio y no guarda ni manda nada: arma un mensaje para copiar.
+
+**Qué no hay.** Ni tablas, ni API, ni permisos de institución. El diseño tiene que respetar esto: **administrar no es ver la salud**. Quien
+administra no lee planes, medidas ni revisiones por administrar; lo que ve una persona lo sigue decidiendo el PDP.
+
+**Queda pendiente de Dirección:** cuánto se paga, y la revisión de lo que necesita servidor (sedes, equipo, cuotas y reparto).
+
+**Pruebas:** `apps/web/test/nuevo-instituciones.test.mjs`.
