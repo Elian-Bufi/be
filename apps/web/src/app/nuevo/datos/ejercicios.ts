@@ -166,12 +166,12 @@ export function useCrearUnEjercicio(token: string, sesionPerdida: SesionPerdida)
       guardar(async (): Promise<Creado | NoSePudo | null> => {
         if (!creado.current) {
           // Con otro nombre ya no es el mismo, y a uno tuyo no se le cambia el nombre: primero, si el de antes había quedado.
-          const duda = altas.enDuda();
-          if (duda && duda.ventana === ventana && duda.lo.nombre !== nombre) {
+          const duda = altas.enDuda(ventana);
+          if (duda && duda.lo.nombre !== nombre) {
             const lista = await volverALeerLosTuyos(token);
             if (sesionPerdida(lista)) return null;
             if (!lista.ok) return { noSePudo: mensajeDeFallo(lista), enDuda: true };
-            altas.olvidar();
+            altas.olvidar(duda.clave);
             if (cuantosSeLlaman(duda.lo.nombre, lista.datos.data) > duda.lo.habia) return { noSePudo: `«${duda.lo.nombre}» había quedado creado, y está en los tuyos. Si además querés este, guardalo de nuevo.` };
           }
           const alta = altas.paraMandar({ nombre, clasificacion, habia: cuantosSeLlaman(nombre) }, ventana, (d) => cuantosSeLlaman(d.nombre) > d.habia);
@@ -211,7 +211,7 @@ export function useCrearUnEjercicio(token: string, sesionPerdida: SesionPerdida)
   );
   /** Al cerrar sin saber si quedó: si está, aparece en los tuyos. */
   const alIrse = useCallback(() => {
-    if (altas.enDuda()?.ventana === ventana) void volverALeerLosTuyos(token);
+    if (altas.enDuda(ventana)) void volverALeerLosTuyos(token);
   }, [token, ventana]);
   return { creando, crear, alIrse };
 }

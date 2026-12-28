@@ -200,7 +200,7 @@ export function useCargarUno(token: string, sesionPerdida: SesionPerdida) {
   );
   /** Al cerrar sin saber si quedó: si está, aparece en los tuyos. */
   const alIrse = useCallback(() => {
-    if (altas.enDuda()?.ventana === ventana) void volverALeerLosTuyos(token);
+    if (altas.enDuda(ventana)) void volverALeerLosTuyos(token);
   }, [token, ventana]);
   return { guardando, cargar, alIrse };
 }

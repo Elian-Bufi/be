@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import './nuevo-entrenamiento-muestra.mjs';
 
-const { altasSinRepetir, mandarEsaAlta } = await import('../src/app/nuevo/datos/una-vez.ts');
+const { altasSinRepetir, mandarElAlta, mandarEsaAlta } = await import('../src/app/nuevo/datos/una-vez.ts');
 const { lasEvaluacionesPorSuDia } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
 
 const deUnaPersona = () => {
@@ -49,6 +49,40 @@ test('después de un corte, un servicio caído no aclara nada: el reintento va c
   assert.deepEqual(claves, ['clave-1', 'clave-1', 'clave-1', 'clave-1']);
   assert.deepEqual(await manda(503), { r: 503, enDuda: false }, 'sin un corte antes, un servicio caído es un no');
   assert.equal(claves.at(-1), 'clave-2');
+});
+
+test('con dos ventanas cortadas, aclarar una no borra la duda de la otra', () => {
+  const altas = deUnaPersona();
+  const [una, otra] = [{}, {}];
+  const a = altas.paraMandar({ que: 'A', cuerpo: {} }, una, nunca);
+  altas.registrar(a, false);
+  const b = altas.paraMandar({ que: 'B', cuerpo: {} }, otra, nunca);
+  altas.registrar(b, false);
+  altas.registrar(b, true);
+  assert.equal(altas.enDuda(otra), null);
+  assert.equal(altas.enDuda(una).clave, a.clave);
+  assert.equal(altas.paraMandar({ que: 'A y algo más', cuerpo: {} }, una, nunca).clave, a.clave);
+});
+
+test('si lo de antes no se aceptó, el motivo que se muestra es de lo que está escrito ahora', async () => {
+  const altas = deUnaPersona();
+  const ventana = {};
+  const mandadas = [];
+  const manda = (que, ...respuestas) =>
+    mandarElAlta(altas, { que }, ventana, { mandar: async (a) => (mandadas.push(a.lo.que), respuestas.shift()), yaSeVe: nunca, esElMismo: (x, y) => x.que === y.que, salio: (r) => r === 201, esIncierto: (r) => r === 'corte', noAclara: (r) => r === 503 }, async () => {});
+  assert.equal((await manda('vieja', 'corte', 'corte')).enDuda, true);
+  const r = await manda('nueva', 422, 201);
+  assert.deepEqual([r.r, r.mando.que, r.enDuda], [201, 'nueva', false]);
+  assert.deepEqual(mandadas, ['vieja', 'vieja', 'vieja', 'nueva']);
+});
+
+test('después de un corte, si salió lo de antes no se cierra la ventana: se dice y lo escrito sigue', () => {
+  const lee = (f) => readFileSync(new URL(`../src/app/nuevo/personas/ficha/${f}`, import.meta.url), 'utf8');
+  for (const f of ['nota/ventana.tsx', 'general/la-vista.tsx', 'entrenamiento/evaluacion/evaluacion.tsx', 'entrenamiento/objetivo/objetivo.tsx', 'nutricion/evaluacion/evaluacion.tsx', 'nutricion/objetivo/objetivo.tsx']) {
+    assert.match(lee(f), /onLoDeAntes\) return set(Quedo|Salio)\(/, f);
+    assert.match(lee(f), /enDuda=\{enDuda\}/, f);
+  }
+  assert.match(lee('entrenamiento/fuerza-estimada.tsx'), /enDuda=\{x\.enDuda\}/);
 });
 
 test('ninguna alta decide sola que ya se sabe si quedó', () => {

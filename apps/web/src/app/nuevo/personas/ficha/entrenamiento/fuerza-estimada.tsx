@@ -118,10 +118,10 @@ function LoEstimado({ fuerza: { apagado, encendido, deOtros }, notacion, alAbrir
   );
 }
 
-export function VentanasDeFuerza({ abierta, exerciseId, nombre, fuerza, notacion, alAbrir, alGuardar, alCerrar }: { abierta: VentanaDeFuerza; exerciseId: string; nombre: string; fuerza: LaFuerza; notacion: NotacionDelEsfuerzo; alAbrir: (v: VentanaDeFuerza) => void; alGuardar: (dice: string) => void; alCerrar: () => void }) {
+export function VentanasDeFuerza({ abierta, exerciseId, nombre, fuerza, notacion, alAbrir, alGuardar, alReleer, alCerrar }: { abierta: VentanaDeFuerza; exerciseId: string; nombre: string; fuerza: LaFuerza; notacion: NotacionDelEsfuerzo; alAbrir: (v: VentanaDeFuerza) => void; alGuardar: (dice: string) => void; /** Se cerró sin saber si algo quedó: si quedó, aparece. */ alReleer: () => void; alCerrar: () => void }) {
   if (abierta.que === 'cuenta') return <ComoSeCalculo punto={abierta.punto} fuerza={fuerza} nombre={nombre} notacion={notacion} alSuceder={() => alAbrir({ que: 'suceder', punto: abierta.punto })} alCerrar={alCerrar} />;
   const comun = { exerciseId, nombre, notacion, alGuardar, alCerrar };
-  return <ProveedorDeLaNotacion value={notacion}>{abierta.que === 'registrar' ? <RegistrarUna {...comun} fuerza={fuerza} /> : <CorregirOAnular {...comun} observationId={abierta.punto.origin.id} />}</ProveedorDeLaNotacion>;
+  return <ProveedorDeLaNotacion value={notacion}>{abierta.que === 'registrar' ? <RegistrarUna {...comun} fuerza={fuerza} alReleer={alReleer} /> : <CorregirOAnular {...comun} observationId={abierta.punto.origin.id} />}</ProveedorDeLaNotacion>;
 }
 
 function ComoSeCalculo({ punto: p, fuerza, nombre, notacion, alSuceder, alCerrar }: { punto: PuntoDeFuerza; fuerza: LaFuerza; nombre: string; notacion: NotacionDelEsfuerzo; alSuceder: () => void; alCerrar: () => void }) {
@@ -195,7 +195,7 @@ interface DeUnFormulario {
   readonly alCerrar: () => void;
 }
 
-function RegistrarUna({ exerciseId, nombre, notacion, fuerza, alGuardar, alCerrar }: DeUnFormulario & { readonly fuerza: LaFuerza }) {
+function RegistrarUna({ exerciseId, nombre, notacion, fuerza, alGuardar, alReleer, alCerrar }: DeUnFormulario & { readonly fuerza: LaFuerza; readonly alReleer: () => void }) {
   const { token, id, sesionPerdida, nombre: persona, hoy } = useFicha();
   const quien = nombreDePila(persona) ?? 'La persona';
   const [falta, setFalta] = useState(false);
@@ -218,8 +218,12 @@ function RegistrarUna({ exerciseId, nombre, notacion, fuerza, alGuardar, alCerra
       titulo={COPY_SERIE_OBSERVADA.titulo}
       bajada={`${nombre}. ${COPY_SERIE_OBSERVADA.noLaVe(quien)}`}
       enviando={x.enviando}
-      sinGuardar={x.conCambios ? 'la serie' : null}
-      alCerrar={alCerrar}
+      sinGuardar={x.conCambios || x.enDuda ? 'la serie' : null}
+      enDuda={x.enDuda}
+      alCerrar={() => {
+        if (x.enDuda) alReleer();
+        alCerrar();
+      }}
       pie={
         <>
           <Cancelar />

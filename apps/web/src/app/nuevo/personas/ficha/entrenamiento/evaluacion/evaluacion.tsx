@@ -8,11 +8,11 @@ import { CONCEPTOS_FRECUENTES_DE_ENTRENAMIENTO, COPY_EVALUACION_INICIAL as EI, M
 import { useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { diaConAnio, useLoQueSabeDeLaPersona } from '../../../../../pro/advisees/evaluacion/evaluacion-inicial';
 import { vincularAlRegistrar } from '../../../../../pro/advisees/evaluacion/formularios-de-la-evaluacion';
 import { tomarAvisoDeVinculos } from '../../../../../pro/advisees/evaluacion/formularios-vinculados';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
+import { useLoQueNoSePudo } from '../../../../datos/guardar';
 import { olvidarSusEvaluacionesDeEntrenamiento } from '../../../../datos/para-entrenar';
 import { porQueNo } from '../../../../datos/usar-estante';
 import { Campo, type UnidadDelCampo } from '../../../../piezas/campo';
@@ -47,7 +47,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
   const [escritos, setEscritos] = useState(NADA_ESCRITO);
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
+  const { falla, enDuda, anotar, decir, ocultar, aclarar } = useLoQueNoSePudo();
   /** Quedó la de antes de un corte, y no lo que está escrito. */
   const [quedo, setQuedo] = useState<string | null>(null);
   const pone = (parte: Partial<LoQueSeAnota>) => setA((x) => ({ ...x, ...parte }));
@@ -62,7 +62,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
   const guardar = async () => {
     if (enviando) return;
     // Mientras se lee no se registra: saldría sin los vínculos que la pantalla muestra un momento después.
-    if (conto.estado === 'leyendo') return setError({ texto: EI.esperandoLasLecturas, duda: false });
+    if (conto.estado === 'leyendo') return decir(EI.esperandoLasLecturas);
     if (falta.length > 0) {
       setRevisado(true);
       requestAnimationFrame(() => document.getElementById(falta[0]!.lugar)?.focus());
@@ -72,11 +72,11 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
     const todo = conLosFrecuentes({ ...a, citadas }, escritos);
     const que = JSON.stringify(todo);
     const cuerpo: CrearEvaluacionDeEntrenamientoRequest | null = laEvaluacionNueva(todo, [], { zona, ahora: new Date().toISOString(), enPalabras: diaConAnio });
-    if (!cuerpo) return setError({ texto: 'Falta al menos un dato: completá alguno de los de arriba o sumá otro.', duda: false });
+    if (!cuerpo) return decir('Falta al menos un dato: completá alguno de los de arriba o sumá otro.');
     setEnviando(true);
-    setError(null);
+    ocultar();
     setQuedo(null);
-    const { r, cuerpo: salio, conLoDeAntes, enDuda } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacionDeEntrenamiento(token, id, lo.evaluacion, clave));
+    const { r, cuerpo: salio, conLoDeAntes, enDuda: sinSaber, noSePudo } = await registrar(que, { evaluacion: cuerpo, vinculos }, (lo, clave) => api.crearEvaluacionDeEntrenamiento(token, id, lo.evaluacion, clave));
     if (sesionPerdida(r)) return;
     if (!r.ok) {
       setEnviando(false);
@@ -85,9 +85,9 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
         // Las citas van en la versión que se vio: se sueltan, y se vuelven a elegir sobre lo que dice ahora.
         pone({ citadas: [] });
         releer();
-        return setError({ texto: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.', duda: false });
+        return anotar({ noSePudo: 'Una de las respuestas que citaste cambió recién. No se registró nada: volvé a mirar lo que contó y citala de nuevo.' });
       }
-      return setError({ texto: mensajeDeFallo(r), duda: enDuda });
+      return anotar({ noSePudo, enDuda: sinSaber });
     }
     const { evaluationId } = r.datos.data;
     await vincularAlRegistrar(token, 'training', evaluationId, salio.vinculos);
@@ -100,6 +100,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
     }
     olvidarSusEvaluacionesDeEntrenamiento();
     setEnviando(false);
+    aclarar();
     if (conLoDeAntes) return setQuedo('Quedó registrada la que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo registrás, es otra evaluación.');
     alGuardar({ sinVincular });
   };
@@ -110,11 +111,11 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
       bajada={`Queda como la registres: la próxima es otra. ${nombre} no ve tus anotaciones.`}
       ancho="grande"
       enviando={enviando}
-      enDuda={error?.duda ?? false}
-      sinGuardar={a !== NADA_ANOTADO || escritos !== NADA_ESCRITO ? 'la evaluación' : null}
+      enDuda={enDuda}
+      sinGuardar={a !== NADA_ANOTADO || escritos !== NADA_ESCRITO || enDuda ? 'la evaluación' : null}
       alCerrar={() => {
-        if (error?.duda) olvidarSusEvaluacionesDeEntrenamiento();
-        alCerrar(quedo !== null || (error?.duda ?? false));
+        if (enDuda) olvidarSusEvaluacionesDeEntrenamiento();
+        alCerrar(quedo !== null || enDuda);
       }}
       pie={
         <>
@@ -157,7 +158,7 @@ export function VentanaDeLaEvaluacion({ alGuardar, alCerrar }: { alGuardar: (que
               </p>
             ) : null}
           </div>
-          {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
           <Novedad dice={quedo} />
         </div>
         <section className="be-evaluar__conto" aria-labelledby="evaluacion-conto">

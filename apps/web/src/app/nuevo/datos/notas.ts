@@ -9,14 +9,14 @@
  *   contexto o pasar a otra ficha no lo pierde; al salir de la sesión se borra.
  */
 import { type Alcance, type CrearNotaDeCoordinacionRequest, type DestinatariosPosiblesResponse, type NotaPropia } from '@be/domain';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../lib/al-salir-de-la-sesion';
 import { api, nuevaClaveDeIdempotencia } from '../../../lib/api';
 import { ClavesPorPedido } from '../../../lib/clave-de-intento';
 import { esIncierto, mensajeDeFallo } from '../../../lib/intento';
 import { restarDias } from '../../pro/advisees/seguimiento/estado';
 import { dejarLaNota, type DeQuien } from './contexto';
-import { conLaDuda, esDeLaApi, insistir, insistirElAlta, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
+import { conLaDuda, esDeLaApi, insistir, mandarOAclarar, QUEDO, SIN_SABER_SI_QUEDO, useGuardar, type Quedo } from './guardar';
 import type { NoSePudo } from './habituales';
 import { altasSinRepetir } from './una-vez';
 import { estanteDeLaApi, porQueNo, useDelEstante, type PorQueNo } from './usar-estante';
@@ -34,8 +34,10 @@ function altasPorPersona<L>(seLlamanIgual: (a: L, b: L) => boolean) {
   };
 }
 
-const lasPropias = altasPorPersona<string>((a, b) => a === b);
-const lasDeCoordinacion = altasPorPersona<CrearNotaDeCoordinacionRequest>((a, b) => JSON.stringify(a) === JSON.stringify(b));
+const elMismoTexto = (a: string, b: string): boolean => a === b;
+const laMismaNota = (a: CrearNotaDeCoordinacionRequest, b: CrearNotaDeCoordinacionRequest): boolean => JSON.stringify(a) === JSON.stringify(b);
+const lasPropias = altasPorPersona<string>(elMismoTexto);
+const lasDeCoordinacion = altasPorPersona<CrearNotaDeCoordinacionRequest>(laMismaNota);
 const borradores = new Map<string, string>();
 const losQueMiran = new Set<() => void>();
 const miranElBorrador = (avisar: () => void) => {
@@ -94,12 +96,11 @@ export function useNotas({ token, id, sesionPerdida }: DeQuien) {
     (texto: string) =>
       guardar(async (): Promise<NotaGuardada | NoSePudo | null> => {
         const { altas, ventana } = lasPropias.de(id);
-        const alta = altas.paraMandar(texto, ventana, () => false);
-        const { r, enDuda } = await insistirElAlta(altas, alta, (text, clave) => api.agregarNotaPropia(token, id, { text }, clave));
+        const { r, mando, enDuda } = await mandarOAclarar(altas, texto, ventana, elMismoTexto, (text, clave) => api.agregarNotaPropia(token, id, { text }, clave));
         if (sesionPerdida(r)) return null;
         if (!r.ok) return { noSePudo: enDuda ? SIN_SABER_SI_QUEDO : mensajeDeFallo(r), enDuda };
         dejarLaNota(id, r.datos.data);
-        return { nota: r.datos.data, conLoDeAntes: alta.lo !== texto };
+        return { nota: r.datos.data, conLoDeAntes: mando !== texto };
       }),
     [token, id, sesionPerdida, guardar],
   );
@@ -162,21 +163,19 @@ export type NoSeMando = NoSePudo & { readonly cambioElEquipo?: boolean };
 
 export function useMandarNota({ token, id, sesionPerdida }: DeQuien) {
   const { guardando, guardar } = useGuardar();
+  /** Cuál es esta ventana: lo que otra dejó en duda es otra nota, salvo que diga lo mismo. */
+  const [ventana] = useState<object>(() => ({}));
   const mandar = useCallback(
     (nota: CrearNotaDeCoordinacionRequest) =>
       guardar(async (): Promise<{ readonly conLoDeAntes: boolean } | NoSeMando | null> => {
-        const { altas, ventana } = lasDeCoordinacion.de(id);
-        const alta = altas.paraMandar(nota, ventana, () => false);
-        const { r, enDuda } = await insistirElAlta(altas, alta, (lo, clave) => api.crearNotaDeCoordinacion(token, id, lo, clave));
+        const { r, mando, enDuda } = await mandarOAclarar(lasDeCoordinacion.de(id).altas, nota, ventana, laMismaNota, (lo, clave) => api.crearNotaDeCoordinacion(token, id, lo, clave));
         if (sesionPerdida(r)) return null;
-        if (r.ok) return { conLoDeAntes: JSON.stringify(alta.lo) !== JSON.stringify(nota) };
+        if (r.ok) return { conLoDeAntes: !laMismaNota(mando, nota) };
         if (esDeLaApi(r, 'COORDINATION_RECIPIENT_NOT_AVAILABLE')) return { noSePudo: 'Esa persona ya no la acompaña, o cambió su permiso. Elegí de nuevo a quién le escribís.', cambioElEquipo: true };
         if (esDeLaApi(r, 'COORDINATION_REFERENCE_INVALID')) return { noSePudo: 'Algo de lo que citás ya no está disponible. Sacalo y mandala de nuevo.' };
         return { noSePudo: enDuda ? 'No pudimos confirmar si salió. Reintentá: si ya estaba, no se manda otra.' : mensajeDeFallo(r), enDuda };
       }),
-    [token, id, sesionPerdida, guardar],
+    [token, id, sesionPerdida, guardar, ventana],
   );
-  /** Una nota que salió puede verse en «Equipo». */
-  const quedoIncierta = useCallback(() => lasDeCoordinacion.de(id).altas.enDuda() !== null, [id]);
-  return { guardando, mandar, quedoIncierta };
+  return { guardando, mandar };
 }

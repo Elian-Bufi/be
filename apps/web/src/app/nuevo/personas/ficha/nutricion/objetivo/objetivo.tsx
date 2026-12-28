@@ -10,9 +10,9 @@ import { datosDelCalculoEnLaEvaluacion, fechaCivil, leerNumero, numero, type Cre
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api, type Resultado } from '../../../../../../lib/api';
-import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { calculadorInicial, calculoEnVivo, datosUsados, declaracionParaElObjetivo, falloDeLaReferencia, fuenteEnPalabras, parametrosDelCalculador, pedidoConReferencia, type ValoresDelCalculador } from '../../../../../pro/advisees/nutrition/calculador-del-objetivo';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
+import { useLoQueNoSePudo } from '../../../../datos/guardar';
 import { olvidarSusObjetivos } from '../../../../datos/comidas';
 import { useEvaluacionesDeNutricion, useTomasParaCalcular } from '../../../../datos/objetivo-de-comidas';
 import type { DeQuien } from '../../../../datos/revisiones';
@@ -70,7 +70,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
   const [sinVincular, setSinVincular] = useState(false);
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
+  const { falla, enDuda, anotar, decir, ocultar, aclarar } = useLoQueNoSePudo();
   /** Quedó el de antes de un corte, y no lo que está escrito. */
   const [quedo, setQuedo] = useState<string | null>(null);
 
@@ -134,18 +134,19 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
     const que = JSON.stringify([o, porQue, seApoya?.id, conCalculo]);
     const objetivo = elObjetivoNuevo(o, { area: 'nutricion', evaluaciones: paraApoyarse ?? [], porQue, hoy, zona, ahora: new Date().toISOString() }) as CrearObjetivoRequest | null;
     const pedido = objetivo && conCalculo ? pedidoConReferencia(objetivo, conCalculo, hoy, true) : null;
-    if (!objetivo || (conCalculo && !pedido)) return setError({ texto: 'El cálculo que usaste ya no se puede guardar así. Tocá «Usar» de nuevo, o guardá el objetivo sin el cálculo.', duda: false });
+    if (!objetivo || (conCalculo && !pedido)) return decir('El cálculo que usaste ya no se puede guardar así. Tocá «Usar» de nuevo, o guardá el objetivo sin el cálculo.');
     setEnviando(true);
-    setError(null);
+    ocultar();
     setQuedo(null);
-    const { r, conLoDeAntes, enDuda } = await registrar(que, { objetivo, conReferencia: pedido }, async (lo, clave): Promise<Resultado<{ readonly data: unknown }>> => (lo.conReferencia ? api.crearObjetivoConReferencia(token, id, lo.conReferencia, clave) : api.crearObjetivo(token, id, lo.objetivo, clave)));
+    const { r, conLoDeAntes, enDuda: sinSaber, noSePudo } = await registrar(que, { objetivo, conReferencia: pedido }, async (lo, clave): Promise<Resultado<{ readonly data: unknown }>> => (lo.conReferencia ? api.crearObjetivoConReferencia(token, id, lo.conReferencia, clave) : api.crearObjetivo(token, id, lo.objetivo, clave)));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
       if (porQueNo(r) === 'NO_ESTA') return avisarSinAcceso();
-      return setError({ texto: falloDeLaReferencia(r) ?? mensajeDeFallo(r), duda: enDuda });
+      return anotar({ noSePudo: sinSaber ? noSePudo : (falloDeLaReferencia(r) ?? noSePudo), enDuda: sinSaber });
     }
     olvidarSusObjetivos();
+    aclarar();
     if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');
     alGuardar(r.datos.data as VersionDeObjetivo);
   };
@@ -175,11 +176,11 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
       bajada={vigente ? `${nombre} lo ve en su app apenas lo guardes. El plan activo sigue igual hasta que armes una versión nueva.` : 'De acá sale su plan.'}
       ancho="grande"
       enviando={enviando}
-      enDuda={error?.duda ?? false}
-      sinGuardar={cambio ? 'el objetivo nuevo' : null}
+      enDuda={enDuda}
+      sinGuardar={cambio || enDuda ? 'el objetivo nuevo' : null}
       alCerrar={() => {
-        if (error?.duda) olvidarSusObjetivos();
-        alCerrar(quedo !== null || (error?.duda ?? false));
+        if (enDuda) olvidarSusObjetivos();
+        alCerrar(quedo !== null || enDuda);
       }}
       pie={
         <>
@@ -310,7 +311,7 @@ export function VentanaDelObjetivo({ quien, vigente, alGuardar, alCerrar }: { qu
               {queFalta(LUGAR_DEL_OBJETIVO.titulo)}
             </p>
           ) : null}
-          {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
           <Novedad dice={quedo} />
         </div>
         <div className="be-objetivo__calculo">

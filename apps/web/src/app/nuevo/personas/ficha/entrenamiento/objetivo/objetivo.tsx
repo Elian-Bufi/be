@@ -5,8 +5,8 @@ import { fechaCivil, type CrearObjetivoDeEntrenamientoRequest } from '@be/domain
 import { useMemo, useState } from 'react';
 import { CampoDeFecha } from '../../../../../../components/campo-de-fecha';
 import { api } from '../../../../../../lib/api';
-import { mensajeDeFallo } from '../../../../../../lib/intento';
 import { altasDeCadaPersona, useAlta } from '../../../../datos/altas';
+import { useLoQueNoSePudo } from '../../../../datos/guardar';
 import type { SusEvaluacionesDeEntrenamiento } from '../../../../datos/para-entrenar';
 import { olvidarLosObjetivos, type ObjetivoDeHoy } from '../../../../datos/personas';
 import { porQueNo, textoDelPorQue } from '../../../../datos/usar-estante';
@@ -45,7 +45,7 @@ export function VentanaDelObjetivo({
   const [porQue, setPorQue] = useState('');
   const [revisado, setRevisado] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<{ readonly texto: string; readonly duda: boolean } | null>(null);
+  const { falla, enDuda, anotar, ocultar, aclarar } = useLoQueNoSePudo();
   /** Quedó el de antes de un corte, y no lo que está escrito. */
   const [quedo, setQuedo] = useState<string | null>(null);
   const pone = (parte: Partial<ObjetivoEscrito>) => setO((x) => ({ ...x, ...parte }));
@@ -69,16 +69,17 @@ export function VentanaDelObjetivo({
     const objetivo = elObjetivoNuevo(o, { area: 'entrenamiento', evaluaciones: evaluaciones ?? [], porQue, hoy, zona, ahora: new Date().toISOString() }) as CrearObjetivoDeEntrenamientoRequest | null;
     if (!objetivo) return;
     setEnviando(true);
-    setError(null);
+    ocultar();
     setQuedo(null);
-    const { r, conLoDeAntes, enDuda } = await registrar(que, objetivo, (lo, clave) => api.crearObjetivoDeEntrenamiento(token, id, lo, clave));
+    const { r, conLoDeAntes, enDuda: sinSaber, noSePudo } = await registrar(que, objetivo, (lo, clave) => api.crearObjetivoDeEntrenamiento(token, id, lo, clave));
     if (sesionPerdida(r)) return;
     setEnviando(false);
     if (!r.ok) {
       if (porQueNo(r) === 'NO_ESTA') return avisarSinAcceso();
-      return setError({ texto: mensajeDeFallo(r), duda: enDuda });
+      return anotar({ noSePudo, enDuda: sinSaber });
     }
     olvidarLosObjetivos();
+    aclarar();
     if (conLoDeAntes) return setQuedo('Quedó guardado el que habías mandado antes del corte. Lo que cambiaste después sigue acá: si lo guardás, pasa a ser el de hoy y el otro queda en su historia.');
     alGuardar();
   };
@@ -87,11 +88,11 @@ export function VentanaDelObjetivo({
       titulo={vigente ? 'Un objetivo nuevo' : 'Su objetivo'}
       bajada={vigente ? 'El plan activo sigue igual hasta que armes una versión nueva.' : 'De acá sale su plan.'}
       enviando={enviando}
-      enDuda={error?.duda ?? false}
-      sinGuardar={o !== SIN_OBJETIVO_NUEVO || porQue !== '' ? 'el objetivo nuevo' : null}
+      enDuda={enDuda}
+      sinGuardar={o !== SIN_OBJETIVO_NUEVO || porQue !== '' || enDuda ? 'el objetivo nuevo' : null}
       alCerrar={() => {
-        if (error?.duda) olvidarLosObjetivos();
-        alCerrar(quedo !== null || (error?.duda ?? false));
+        if (enDuda) olvidarLosObjetivos();
+        alCerrar(quedo !== null || enDuda);
       }}
       pie={
         <>
@@ -153,7 +154,7 @@ export function VentanaDelObjetivo({
               {queFalta(LUGAR_DEL_OBJETIVO.titulo)}
             </p>
           ) : null}
-          {error ? <Falla texto={error.texto} alCerrar={() => setError(null)} /> : null}
+          {falla ? <Falla texto={falla} alCerrar={ocultar} /> : null}
           <Novedad dice={quedo} />
         </div>
       )}
