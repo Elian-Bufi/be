@@ -5,7 +5,6 @@
  * mira o se copia. La dirección es la del canal de ayuda, que se lee de la API para que no quede escrita en la página.
  */
 import { useEffect, useId, useRef, useState } from 'react';
-import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { api } from '../../../../lib/api';
 import { Segmento } from '../../../nuevo/piezas/segmento';
@@ -20,9 +19,9 @@ const TIPOS: readonly { valor: TipoDeLugar; texto: string }[] = [
 
 const PASOS = [
   { titulo: 'Contanos cómo es tu lugar', dice: 'Te respondemos en qué está y, antes de empezar, te pasamos el precio.' },
-  { titulo: 'Sumás a tu equipo con su correo', dice: 'BE comprueba la matrícula o la formación de cada profesional. Esos papeles no pasan por vos.' },
-  { titulo: 'Cada persona recibe un enlace', dice: 'Al aceptar elige con quién va y qué comparte.' },
-  { titulo: 'Marcás el lugar', dice: 'Máquinas, horarios, cuota y vencimiento. Se cambia cuando quieras.' },
+  { titulo: 'Vas a sumar a tu equipo con su correo', dice: 'Administración revisa la matrícula o la formación de cada profesional antes de habilitarlo; no es una certificación. Esos papeles no van a pasar por vos.' },
+  { titulo: 'Cada persona va a recibir un enlace', dice: 'Al aceptar va a elegir con quién va y qué comparte.' },
+  { titulo: 'Vas a marcar cómo es el lugar', dice: 'Máquinas, horarios, cuota y vencimiento. Lo vas a poder cambiar cuando quieras.' },
 ];
 
 const PREGUNTAS = [
@@ -42,14 +41,16 @@ function Contador({ nombre, valor, de, a, paso = 1, alCambiar }: { nombre: strin
     <div className="be-inst-forma__cuantos">
       <label htmlFor={id}>{nombre}</label>
       <div className="be-inst-paso" role="group" aria-label={nombre}>
-        <button type="button" aria-label="Menos" aria-disabled={valor <= de} onClick={() => alCambiar(entra(valor - paso))}>−</button>
+        <button type="button" aria-label="Menos" aria-disabled={valor <= de} onClick={() => alCambiar(entra((Math.ceil(valor / paso) - 1) * paso))}>−</button>
         <input
           id={id}
           type="text"
           inputMode="numeric"
-          maxLength={3}
+          maxLength={7}
           autoComplete="off"
           value={escrito ?? valor}
+          // Al entrar queda todo elegido: lo que se escribe reemplaza, no se suma a lo que estaba.
+          onFocus={(ev) => ev.currentTarget.select()}
           onChange={(ev) => {
             const solo = ev.target.value.replace(/\D/g, '');
             setEscrito(solo);
@@ -60,7 +61,7 @@ function Contador({ nombre, valor, de, a, paso = 1, alCambiar }: { nombre: strin
             setEscrito(null);
           }}
         />
-        <button type="button" aria-label="Más" aria-disabled={valor >= a} onClick={() => alCambiar(entra(valor + paso))}>+</button>
+        <button type="button" aria-label="Más" aria-disabled={valor >= a} onClick={() => alCambiar(entra((Math.floor(valor / paso) + 1) * paso))}>+</button>
       </div>
     </div>
   );
@@ -68,7 +69,8 @@ function Contador({ nombre, valor, de, a, paso = 1, alCambiar }: { nombre: strin
 
 function Formulario() {
   const [lugar, setLugar] = useState<Lugar>({ tipo: 'gimnasio', sedes: 1, profesionales: 6, personas: 40 });
-  const [correo, setCorreo] = useState<{ readonly leido: boolean; readonly direccion: string | null }>({ leido: false, direccion: null });
+  const [correo, setCorreo] = useState<{ readonly estado: 'leyendo' | 'leido' | 'no-se-pudo'; readonly direccion: string | null }>({ estado: 'leyendo', direccion: null });
+  const [intento, setIntento] = useState(0);
   const [copia, setCopia] = useState<'copiado' | 'no-se-pudo' | null>(null);
   const texto = useRef<HTMLParagraphElement>(null);
   const mensaje = mensajeDelLugar(lugar);
@@ -80,12 +82,12 @@ function Formulario() {
   useEffect(() => {
     let sigue = true;
     void api.consultarCanalDeContacto().then((r) => {
-      if (sigue) setCorreo({ leido: true, direccion: r.ok ? r.datos.data.supportEmail : null });
+      if (sigue) setCorreo(r.ok ? { estado: 'leido', direccion: r.datos.data.supportEmail } : { estado: 'no-se-pudo', direccion: null });
     });
     return () => {
       sigue = false;
     };
-  }, []);
+  }, [intento]);
 
   const copiar = async () => {
     try {
@@ -102,9 +104,9 @@ function Formulario() {
     <div className="be-inst-forma" role="group" aria-labelledby="forma-titulo">
       <h3 id="forma-titulo">Contanos cómo es tu lugar</h3>
       <Segmento className="be-inst-opciones" etiqueta="Qué es" valor={lugar.tipo} opciones={TIPOS} alElegir={(tipo) => con({ tipo })} />
-      <Contador nombre="Sedes" valor={lugar.sedes} de={1} a={60} alCambiar={(sedes) => con({ sedes })} />
-      <Contador nombre="Profesionales que trabajan ahí" valor={lugar.profesionales} de={1} a={60} alCambiar={(profesionales) => con({ profesionales })} />
-      <Contador nombre="Personas que acompañan" valor={lugar.personas} de={5} a={995} paso={5} alCambiar={(personas) => con({ personas })} />
+      <Contador nombre="Sedes" valor={lugar.sedes} de={1} a={999} alCambiar={(sedes) => con({ sedes })} />
+      <Contador nombre="Profesionales que trabajan ahí" valor={lugar.profesionales} de={1} a={9999} alCambiar={(profesionales) => con({ profesionales })} />
+      <Contador nombre="Personas que acompañan" valor={lugar.personas} de={1} a={99999} paso={5} alCambiar={(personas) => con({ personas })} />
       <div className="be-inst-forma__mensaje">
         <small>Lo que nos vas a mandar</small>
         <p ref={texto}>{mensaje}</p>
@@ -115,7 +117,11 @@ function Formulario() {
             Escribirnos por correo
           </a>
         ) : null}
-        {correo.leido && !correo.direccion ? <Enlace className="be-boton be-inst__grande" href="/help">Ver cómo escribirnos</Enlace> : null}
+        {correo.estado === 'no-se-pudo' ? (
+          <button type="button" className="be-boton be-inst__grande" onClick={() => setIntento((n) => n + 1)}>
+            Buscar la dirección de nuevo
+          </button>
+        ) : null}
         <button type="button" className="be-boton be-boton--secundario be-inst__grande" onClick={() => void copiar()}>
           Copiar el mensaje
         </button>
@@ -123,6 +129,8 @@ function Formulario() {
       <p className="be-inst__nota" role="status">
         {copia === 'copiado' ? 'Copiado. ' : copia === 'no-se-pudo' ? 'No se pudo copiar: quedó seleccionado para que lo copies. ' : ''}
         {correo.direccion ? `Va a ${correo.direccion}. ` : ''}
+        {correo.estado === 'leido' && !correo.direccion ? 'La dirección para escribirnos todavía no está publicada; por ahora podés copiar el mensaje. ' : ''}
+        {correo.estado === 'no-se-pudo' ? 'No pudimos leer la dirección para escribirnos. ' : ''}
         El precio depende de cuántos son.
       </p>
     </div>

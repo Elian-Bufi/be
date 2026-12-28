@@ -47,19 +47,19 @@ export function Cobros() {
       <div className="be-inst__dos">
         <div className="be-inst__texto">
           <h2 id="cobros-titulo">Entró la cuota. <em>¿Qué le toca a cada uno?</em></h2>
-          <p className="be-inst__bajada">Acordás una parte con cada profesional y BE hace la cuenta con lo que ya entró. Anota los pagos: no cobra ni mueve plata.</p>
+          <p className="be-inst__bajada">Vas a acordar una parte con cada profesional y BE va a hacer la cuenta con lo que ya entró. Va a anotar los pagos: no va a cobrar ni a mover plata.</p>
           <div className="be-inst-parte">
             <p>
               De la cuota de su área, <b>{quien.nombre}</b> se lleva
             </p>
             <div className="be-inst-paso" role="group" aria-label={`La parte de ${quien.nombre}`}>
               <button type="button" aria-label="Cinco menos" aria-disabled={parte <= 0} onClick={() => mover(-PASO)}>−</button>
-              <output aria-live="polite">{parte} de 100</output>
+              <output aria-live="off">{parte} de 100</output>
               <button type="button" aria-label="Cinco más" aria-disabled={parte >= 100} onClick={() => mover(PASO)}>+</button>
             </div>
           </div>
           <p className="be-inst__dice" aria-live="polite">
-            En el mes entraron {pesos(mes.entro)}. A {dePila(quien.nombre)} le tocan <b>{pesos(mes.de[quien.id] ?? 0)}</b> y en el gimnasio quedan <b>{pesos(mes.gimnasio)}</b>.
+            En el mes entraron {pesos(mes.entro)}. Con {parte} de 100, a {dePila(quien.nombre)} le tocan <b>{pesos(mes.de[quien.id] ?? 0)}</b> y en el gimnasio quedan <b>{pesos(mes.gimnasio)}</b>, antes de los gastos.
           </p>
         </div>
         <div>
@@ -91,7 +91,7 @@ export function Cobros() {
               ))}
             </ul>
           </div>
-          <p className="be-inst__nota">Cada línea, {pesos(CADA_LINEA)}. Tocá a alguien del equipo para cambiar su parte.</p>
+          <p className="be-inst__nota">Pagos de muestra. Cada línea, {pesos(CADA_LINEA)}. Tocá a alguien del equipo para cambiar su parte.</p>
         </div>
       </div>
     </section>

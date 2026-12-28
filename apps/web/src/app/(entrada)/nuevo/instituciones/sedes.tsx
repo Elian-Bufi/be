@@ -15,7 +15,7 @@ export function Sedes() {
     <section className="be-inst__banda" data-tema="azul-noche" aria-labelledby="sedes-titulo">
       <div className="be-inst__cabeza">
         <h2 id="sedes-titulo">¿Más de una sede? <em>La sesión se acomoda.</em></h2>
-        <p className="be-inst__bajada">Una persona se inscribe en una y, si querés, entrena en todas. Elegí a cuál va hoy: si ahí falta una máquina, BE propone el ejercicio más parecido.</p>
+        <p className="be-inst__bajada">Cada persona va a tener su sede y, si querés, va a poder entrenar en todas. Elegí a cuál va hoy: si ahí falta una máquina, BE va a proponer el ejercicio más parecido.</p>
       </div>
       <fieldset className="be-inst-sedes">
         <legend className="visualmente-oculto">A qué sede va hoy</legend>
@@ -41,7 +41,7 @@ export function Sedes() {
           </label>
         ))}
       </fieldset>
-      <p className="be-inst__nota">En el mes. Cada punto es una persona; los vacíos todavía no pagaron. La raya marca con cuántas la sede se paga sola.</p>
+      <p className="be-inst__nota">Sedes de muestra. Lo del mes, ya descontados los gastos de cada una. Cada punto es una persona; los vacíos todavía no pagaron. La raya marca con cuántas la sede se paga sola.</p>
       <div className="be-inst-sesion">
         <div aria-live="polite">
           <h3>Su sesión de hoy, en {sede.nombre}</h3>
@@ -70,7 +70,7 @@ export function Sedes() {
         </ul>
       </div>
       <div className="be-inst__ademas">
-        <b>Además</b>
+        <b>También va a estar</b>
         <p>Las sedes lado a lado: qué deja cada una, cuándo se llena y qué ejercicios se hacen solo ahí.</p>
         <p>Quién entrena también en otra, y en cuál se le cuenta la cuota.</p>
         <p>Qué máquina o qué turno conviene mover de una a otra, con la cuenta hecha.</p>

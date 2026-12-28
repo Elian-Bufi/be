@@ -10,7 +10,7 @@ const OJOS = [
   { valor: 'cargo', texto: 'Quien está a cargo', dice: 'lo que ve quien está a cargo del gimnasio' },
   { valor: 'recepcion', texto: 'Recepción', dice: 'lo que ve quien atiende en la recepción' },
   { valor: 'profesionales', texto: 'Sus profesionales', dice: 'lo que ve cada profesional, en su área' },
-  { valor: 'persona', texto: 'La propia persona', dice: 've todo lo suyo, y decide quién más' },
+  { valor: 'persona', texto: 'La propia persona', dice: 've lo suyo, menos las notas privadas, y decide quién más' },
 ] as const;
 type Ojos = (typeof OJOS)[number]['valor'];
 
@@ -39,11 +39,11 @@ export function QuienVeQue() {
       <div className="be-inst__dos">
         <div className="be-inst__texto">
           <h2 id="ve-titulo">Administrar no es <em>ver la salud</em></h2>
-          <p className="be-inst__bajada">La misma persona, mirada por cada uno. Lo que alguien no puede ver, no le llega: no es que esté tapado.</p>
+          <p className="be-inst__bajada">La misma persona, mirada por cada uno. Lo que alguien no puede ver no le va a llegar, ni siquiera tapado.</p>
           <Segmento className="be-inst-opciones" etiqueta="Con los ojos de" valor={ojos} opciones={OJOS} alElegir={setOjos} />
         </div>
-        <div className="be-inst-vista" aria-live="polite">
-          <header>
+        <div className="be-inst-vista">
+          <header aria-live="polite">
             <span aria-hidden="true">CR</span>
             <p>
               <b>Carolina R.</b>

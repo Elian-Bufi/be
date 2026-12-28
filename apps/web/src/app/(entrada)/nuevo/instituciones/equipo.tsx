@@ -1,6 +1,7 @@
 'use client';
 
-/** Alguien deja el equipo: con quién sigue cada una de sus personas. Cada rayita es una persona, y es siempre la misma. */
+/** Alguien deja el equipo: con quién sigue cada una de sus personas. Cada rayita es una persona con ese profesional: quien va con
+ * dos tiene dos. */
 import { useState } from 'react';
 import { Segmento } from '../../../nuevo/piezas/segmento';
 import { useMedida } from '../../../nuevo/piezas/usar-medida';
@@ -17,6 +18,9 @@ const TONO: Record<Area, string> = { N: 'nutricion', E: 'entrenamiento' };
 const SUYAS = deQuien(PERSONAS, SE_VA);
 const nombreDe = (id: string) => dePila(EQUIPO.find((p) => p.id === id)?.nombre ?? '');
 const NUMERO = ['', 'una', 'dos', 'tres', 'cuatro'];
+const CON_DOS = PERSONAS.filter((p) => p.entrena && p.come).length;
+/** Más angosto que esto (o con la letra muy grande), los nombres se pisan: va una lista. */
+const ENTRA = 310;
 
 interface Rayita {
   readonly clave: string;
@@ -77,8 +81,18 @@ function Rueda({ paso, seMueve }: { paso: Paso; seMueve: boolean }) {
   rayas.sort((a, b) => a.r.clave.localeCompare(b.r.clave));
   return (
     <div ref={caja} className="be-inst-rueda" data-se-mueve={seMueve || undefined}>
-      {w > 40 ? (
-        <svg viewBox={`0 0 ${f(w)} ${f(h)}`} role="img" aria-label="El equipo del gimnasio de muestra: cada rayita es una persona, al lado de quien la acompaña">
+      {w > 40 && w < ENTRA ? (
+        <ul>
+          {lugares.map(({ p, dice }) => (
+            <li key={p.id} data-tono={TONO[p.area]}>
+              <b>{p.nombre}</b>
+              {dice}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {w >= ENTRA ? (
+        <svg viewBox={`0 0 ${f(w)} ${f(h)}`} role="img" aria-label="El equipo del gimnasio de muestra: cada rayita es una persona al lado de quien la acompaña; quien va con dos profesionales tiene dos">
           {rayas.map(({ r: raya, lugar }) => (
             <line key={raya.clave} x2={chica ? 10 : 13} data-tono={TONO[raya.area]} data-suelta={raya.suelta || undefined} style={{ transform: lugar, transitionDelay: seMueve ? `${raya.turno * 90}ms` : undefined }} />
           ))}
@@ -104,14 +118,14 @@ function Dice({ paso }: { paso: Paso }) {
   if (paso === 'hoy') {
     return (
       <>
-        <b>{PERSONAS.length} personas y {EQUIPO.length} profesionales.</b> Cada rayita es una persona, al lado de quien la acompaña. {dePila(EQUIPO.find((p) => p.seSuma)?.nombre ?? '')} se está sumando: BE comprueba su matrícula antes de que empiece.
+        <b>{PERSONAS.length} personas y {EQUIPO.length} profesionales.</b> Cada rayita es una persona con ese profesional; {CON_DOS} van con dos. {dePila(EQUIPO.find((p) => p.seSuma)?.nombre ?? '')} se está sumando: Administración revisa su matrícula antes de que empiece.
       </>
     );
   }
   if (paso === 'termina') {
     return (
       <>
-        <b>Bruno Ledesma termina a fin de mes.</b> BE les avisa a sus {SUYAS.length} personas. Nadie pasa con otro profesional sin elegirlo.
+        <b>Bruno Ledesma termina a fin de mes.</b> BE les va a avisar a sus {SUYAS.length} personas. Nadie va a pasar con otro profesional sin elegirlo.
       </>
     );
   }
@@ -119,7 +133,7 @@ function Dice({ paso }: { paso: Paso }) {
   const frase = enLista(con);
   return (
     <>
-      <b>{`${frase.charAt(0).toUpperCase()}${frase.slice(1)}.`}</b> Otra prefirió seguir con Bruno, por su cuenta, y se lleva su historia. Falta que elija una: la ves y le podés escribir.
+      <b>{`${frase.charAt(0).toUpperCase()}${frase.slice(1)}.`}</b> Otra prefirió seguir con Bruno, por su cuenta, y se lleva su historia. Falta que elija una: la vas a ver y le vas a poder escribir.
     </>
   );
 }
@@ -133,7 +147,7 @@ export function Equipo() {
         <div className="be-inst__texto">
           <p className="be-inst__ante">Para gimnasios, estudios, clubes y consultorios</p>
           <h1 id="equipo-titulo">Alguien deja el equipo. <em>Nadie empieza de cero.</em></h1>
-          <p className="be-inst__bajada">Los planes, las medidas y las revisiones son de cada persona. Cuando un profesional termina, cada una elige con quién sigue y, si quiere, le abre su historia.</p>
+          <p className="be-inst__bajada">Los planes, las medidas y las revisiones son de cada persona. Cuando un profesional termine, cada una va a elegir con quién sigue y, si quiere, le va a abrir su historia.</p>
           <p className="be-inst__aviso"><b>En preparación.</b> Todavía no está abierto: así lo estamos armando.</p>
           <Segmento
             etiqueta="Tres momentos"

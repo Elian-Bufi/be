@@ -44,7 +44,7 @@ export function Salon() {
     <section className="be-inst__banda" aria-labelledby="salon-titulo">
       <div className="be-inst__cabeza">
         <h2 id="salon-titulo">¿Qué puede planificar tu equipo con <em>lo que tenés?</em></h2>
-        <p className="be-inst__bajada">Marcá tus máquinas y mirá qué ejercicios entran. Al armar un plan para alguien del gimnasio, tu equipo elige entre esos.</p>
+        <p className="be-inst__bajada">Marcá tus máquinas y mirá qué ejercicios entran. Al armar un plan para alguien del gimnasio, tu equipo va a elegir entre esos.</p>
       </div>
       <div className="be-inst-salon">
         <div className="be-inst-maquinas">
@@ -89,7 +89,10 @@ export function Salon() {
         <div className="be-inst-suma">
           <div aria-live="polite">
             <h3>{MAQUINAS.find((m) => m.id === mirada)?.nombre}</h3>
-            <p>{dice}</p>
+            <p>
+              {dice}
+              <span className="visualmente-oculto"> En este salón se pueden hacer {si.size} de {EJERCICIOS.length}.</span>
+            </p>
           </div>
           {conFoto.length ? (
             <ul>

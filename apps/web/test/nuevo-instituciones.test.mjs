@@ -67,6 +67,19 @@ test('el mensaje se lee como lo diría una persona', () => {
   assert.equal(c.enLista(['a', 'b', 'c']), 'a, b y c');
 });
 
+test('un lugar grande entra entero en el mensaje, y sin dirección no se manda a nadie a buscarla', () => {
+  assert.match(c.mensajeDelLugar({ tipo: 'club', sedes: 12, profesionales: 80, personas: 12000 }), /con 12 sedes\. Trabajan 80 profesionales con 12\.000 personas/);
+  const forma = leer('empezar.tsx');
+  assert.match(forma, /a=\{99999\}/);
+  assert.match(forma, /maxLength=\{7\}/);
+  assert.doesNotMatch(forma, /\/help/);
+  assert.match(forma, /todavía no está publicada/);
+});
+
+test('lo que todavía no existe se cuenta en futuro', () => {
+  assert.doesNotMatch(TODO, /BE propone|BE hace la cuenta|tu equipo elige|BE comprueba|avisados a tu equipo|BE les avisa/);
+});
+
 test('cada foto nombrada existe, y no hay ninguna de más', () => {
   const nombradas = new Set([...ejercicios.flatMap((e) => (e.foto ? [e.foto] : [])), ...[...MUESTRA.matchAll(/foto: '([0-9a-f]{8})'/g)].map((m) => m[1])]);
   for (const f of nombradas) assert.ok(existsSync(join(FOTOS, `${f}.webp`)), f);

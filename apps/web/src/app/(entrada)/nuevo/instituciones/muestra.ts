@@ -2,7 +2,7 @@
  * El Gimnasio Norte: un lugar inventado, con nombres y números inventados, para mostrar cómo se usaría BE en una institución.
  * Los ejercicios y lo que pide cada uno son los del catálogo de BE; las fotos, ilustraciones hechas para BE.
  */
-import type { EjercicioDeMuestra, Maquina, PersonaDeMuestra, Profesional, TramoDeMuestra } from './cuentas';
+import { seHacen, type EjercicioDeMuestra, type Maquina, type PersonaDeMuestra, type Profesional, type TramoDeMuestra } from './cuentas';
 import datos from './muestra.json';
 
 export const EJERCICIOS = datos.ejercicios as readonly EjercicioDeMuestra[];
@@ -84,7 +84,8 @@ export interface Sede {
 const REMO = { nombre: 'Remo con mancuerna a un brazo', foto: '7b65324d' };
 const PESO_MUERTO = { nombre: 'Peso muerto rumano con mancuernas', foto: '3f625674' };
 export const SEDES: readonly Sede[] = [
-  { id: 'belgrano', nombre: 'Belgrano', ejercicios: 194, personas: 42, pagaron: 36, alcanza: 25, deja: 194630, cambia: [null, null, null, null, REMO] },
+  // Belgrano es el gimnasio del resto de la página: sus números salen de ahí.
+  { id: 'belgrano', nombre: 'Belgrano', ejercicios: seHacen(EJERCICIOS, MAQUINAS, PISO, new Set(TIENE_DE_ENTRADA)).size, personas: PERSONAS.length, pagaron: PERSONAS.filter((p) => p.pago).length, alcanza: 25, deja: 194630, cambia: [null, null, null, null, REMO] },
   { id: 'nunez', nombre: 'Núñez', ejercicios: 196, personas: 31, pagaron: 28, alcanza: 28, deja: 9700, cambia: [null, null, null, PESO_MUERTO, null] },
   {
     id: 'olivos',
