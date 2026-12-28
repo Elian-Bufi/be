@@ -1,0 +1,11 @@
+/* Lo que la web ya trae y esta app no: el punto de partida de los dibujos. Va antes que motor.css, y sin peso, para que él mande. */
+:where(.be-aprender, .be-aprender *) { box-sizing: border-box; }
+:where(.be-aprender) { color: var(--tinta); font: 400 17px/26px var(--font-texto); -webkit-font-smoothing: antialiased; }
+:where(.be-aprender) :where(p, h1, h2, h3, h4, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+:where(.be-aprender) :where(ul, ol) { list-style: none; }
+:where(.be-aprender) :where(button) { margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:where(.be-aprender) :where(a) { color: var(--enlace); }
+:where(.be-aprender) :where(img) { max-width: 100%; }
+:where(.be-aprender) :where(b, strong) { font-weight: 500; }
+:where(.be-aprender) :where([hidden]) { display: none; }
+.be-aprender :focus-visible { outline: 2px solid var(--senal); outline-offset: 3px; }

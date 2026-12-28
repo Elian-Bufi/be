@@ -1,6 +1,9 @@
 El sitio de prueba de la app nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar una versión para mirar, dos veces por día como mucho. La última va arriba.
 
+2026-12-28, 13:30 · Tercera versión: «Aprender», en Perfil, con las cinco lecciones y 62 temas en dibujos que se tocan. Y los minutos de una
+sesión cuentan dos veces lo que se hace de un lado y del otro.
+
 2026-12-28 · Segunda versión: el sitio abre directo en la app nueva. La de siempre se elige en Perfil, «Versión de la app».
 
 2026-12-28 02:05 · Primera versión del sitio. La app nueva se elige en Perfil, «Versión de la app». El cuerpo en movimiento no está
