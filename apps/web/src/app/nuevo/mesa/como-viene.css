@@ -1,0 +1,106 @@
+/* Lo que contó de su semana, en las dos mesas: una franja que se lee de un vistazo. Lo que se sale de lo común, con más peso. */
+.be-comoviene {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1.25rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--be-radio-control);
+  background: var(--be-velo);
+}
+
+.be-comoviene > h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+}
+
+.be-comoviene small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-comoviene > dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  margin: 0;
+}
+
+.be-comoviene > dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.be-comoviene > dl > div[data-resalta] {
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1px var(--be-linea-fuerte);
+}
+
+.be-comoviene dt {
+  color: var(--tenue);
+}
+
+.be-comoviene dd {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin: 0;
+}
+
+.be-comoviene > dl > div[data-resalta] > dd {
+  font-weight: 600;
+}
+
+.be-comoviene > blockquote {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.be-comoviene > blockquote > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.be-comoviene > blockquote[data-entero] > span {
+  display: block;
+}
+
+.be-comoviene > blockquote > button {
+  flex: none;
+}
+
+@media (max-width: 47.5em) {
+  .be-comoviene > blockquote {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .be-comoviene > blockquote > span {
+    -webkit-line-clamp: 2;
+  }
+}
+
+.be-comoviene > p {
+  flex: 0 1 auto;
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}

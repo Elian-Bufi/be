@@ -22,6 +22,7 @@ import {
   type ComposicionParaCalcular,
   type EstimacionDeLasOpcionesResponse,
   type GrupoDeAlimento,
+  type MedidaCasera,
   type PlantillaNutricional,
   type VersionDePlan,
 } from '@be/domain';
@@ -99,6 +100,8 @@ export interface AlimentoDelCatalogo {
   readonly composition: ComposicionParaCalcular;
   readonly foodGroup?: GrupoDeAlimento | null | undefined;
   readonly retired: boolean;
+  /** Cuánto pesa una taza, una unidad…, si se cargó. */
+  readonly householdMeasures?: readonly MedidaCasera[] | undefined;
 }
 /** `undefined`: todavía no llegó. `null`: la API respondió y ese no vino. */
 export type AlimentosDelCatalogo = (catalogItemId: string) => AlimentoDelCatalogo | null | undefined;

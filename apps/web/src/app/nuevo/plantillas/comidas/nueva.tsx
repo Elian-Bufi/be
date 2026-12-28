@@ -4,9 +4,9 @@
  * «Nueva plantilla» de comidas: hoy nace del plan de alguien, sin lo que podría nombrar a la persona (`desde-un-plan.ts`). Va
  * directo a ese paso: es la única forma que BE tiene de armarla. Desde la ficha viene con la persona y su plan ya leído (`de`).
  */
-import type { PlantillaNutricional } from '@be/domain';
+import type { EstimacionDeLasOpcionesResponse, PlantillaNutricional, VersionDePlan } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { useGuardarUnaDeComidas, usePlanDeComidasDeHoy, type PlanConLoQueAporta } from '../../datos/comidas';
+import { useGuardarUnaDeComidas, usePlanDeComidasDeHoy } from '../../datos/comidas';
 import type { UnaPersona } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Campo, Casilla } from '../../piezas/campo';
@@ -19,8 +19,13 @@ import { comoPasanLasRecetas, estructuraParaLaPlantilla, recetasDelPlan, textosD
 import { leerPlanDeComidas, renglonDeComidas } from './lectura';
 
 const NINGUNO: ReadonlySet<string> = new Set();
+/** De qué plan sale. La estimación solo hace falta para decir cuánto da: de un borrador puede venir vacía. */
+export interface DeQuePlan {
+  readonly plan: VersionDePlan;
+  readonly estimacion: Pick<EstimacionDeLasOpcionesResponse['data'], 'dayTypes'>;
+}
 
-export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, de = null, alQuedar, alCerrar }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; de?: PlanConLoQueAporta | null; /** Con esto, no se va a la plantilla nueva. */ alQuedar?: (p: PlantillaNutricional) => void; alCerrar: () => void }) {
+export function VentanaDeUnaDeComidas({ token, identidadId, sesionPerdida, de = null, alQuedar, alCerrar }: { token: string; identidadId: string; sesionPerdida: SesionPerdida; de?: DeQuePlan | null; /** Con esto, no se va a la plantilla nueva. */ alQuedar?: (p: PlantillaNutricional) => void; alCerrar: () => void }) {
   const id = useId();
   const [persona, setPersona] = useState<UnaPersona | null>(null);
   const [nombre, setNombre] = useState('');

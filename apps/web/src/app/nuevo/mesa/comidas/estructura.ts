@@ -144,6 +144,25 @@ export const quitarLaOpcion = (e: Estructura, { i, j, k }: LugarDeLaOpcion): Est
 export const sumarUnaReceta = (e: Estructura, lugar: LugarDeLaComida, receta: { readonly recipeVersionId: string; readonly name: string }): Hecho<LugarDeLaOpcion> =>
   entrar(e, lugar, Number.POSITIVE_INFINITY, { label: receta.name, items: [], recipeVersionId: receta.recipeVersionId });
 
+/** Cuántas opciones le entran todavía. */
+export const cuantasEntran = (m: Pick<Comida, 'options'> | null): number => (m ? Math.max(0, TOPES.opciones - opcionesQueSiguen(m.options)) : 0);
+
+/** Platos ya armados, de otra comida o de una habitual: al final, en su orden. Dice dónde quedó el primero. */
+export function sumarPlatos(e: Estructura, lugar: LugarDeLaComida, platos: readonly Opcion[]): Hecho<LugarDeLaOpcion> {
+  let quedo: Hecho<LugarDeLaOpcion> = { noSePuede: 'No hay ningún plato para sumar.' };
+  let primero: LugarDeLaOpcion | null = null;
+  for (const p of platos) {
+    quedo = entrar(sePudo(quedo) ? quedo.estructura : e, lugar, Number.POSITIVE_INFINITY, p);
+    if (!sePudo(quedo)) return quedo;
+    primero ??= quedo.lugar;
+  }
+  return sePudo(quedo) && primero ? { estructura: quedo.estructura, lugar: primero } : quedo;
+}
+
+/** Otro plato en el lugar de una opción. No hereda su identificador: es otro plato, no una versión de ese. */
+export const cambiarPorOtra = (e: Estructura, lugar: LugarDeLaOpcion, otra: Opcion): Hecho<LugarDeLaOpcion> =>
+  laOpcion(e, lugar) ? { estructura: conLaOpcion(e, lugar, () => otra), lugar } : { noSePuede: 'Esa opción ya no está.' };
+
 /** Pone una opción en una comida, en el lugar `k` o al final. */
 function entrar(e: Estructura, { i, j }: LugarDeLaComida, k: number, nueva: Opcion): Hecho<LugarDeLaOpcion> {
   const comida = laComida(e, { i, j });
