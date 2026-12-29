@@ -19,6 +19,7 @@ import {
 } from '@be/domain';
 import { aproximacionesDe } from '../../../pro/advisees/training/fases-del-plan';
 import type { BloqueE, PrescripcionE, SesionE } from './borrador';
+import { enPalabras } from './datos-propios';
 import { esCalentamiento } from './series';
 
 /** La sesión en esa semana de su fase. Sin progresión, la misma. */
@@ -47,6 +48,7 @@ export function loQueLeePide(p: PrescripcionE, notacion: NotacionDelEsfuerzo): E
   const aclaraciones = [
     p.note,
     ...p.sets.map((s, n) => (s.note?.trim() ? `${rotulos[n]!.largo}: ${s.note.trim()}` : null)),
+    ...enPalabras(p),
     p.loadBasis ? `Carga: ${ETIQUETA_DE_BASE_DE_CARGA[p.loadBasis]}` : null,
     p.repetitionBasis ? `Repeticiones: ${ETIQUETA_DE_BASE_DE_REPETICIONES[p.repetitionBasis]}` : null,
   ].filter((t): t is string => !!t?.trim());

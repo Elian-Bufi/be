@@ -17,6 +17,7 @@ import { Listo, Ventana } from '../../../piezas/ventana';
 import type { PrescripcionE } from '../borrador';
 import { conElEjercicio } from '../cambios';
 import { useMesa } from '../contexto';
+import { cabeOtroDato, conElDato, elDato, losOtros, sinElOtro, TOPE_DE_UN_DATO, type DatoConLugar } from '../datos-propios';
 import { deVueltaAlEsfuerzo, enPorcentaje } from '../porcentaje';
 import {
   cabeOtraSerie,
@@ -99,6 +100,7 @@ function PorDentro({ p, n }: { p: PrescripcionE; n: number }) {
       {cardioDe(p) ? <Cardio p={p} poner={poner} /> : <Series p={p} n={n} poner={poner} />}
       {persona && !cardioDe(p) ? <LoQueHizo p={p} /> : null}
       <SuProgresion p={p} n={n} />
+      <DatosPropios p={p} poner={poner} />
       <Campo etiqueta="Una nota para la persona" opcional renglones={2} maximo={TOPE_DE_LA_NOTA} valor={p.note ?? ''} alCambiar={(v) => poner((x) => ({ ...x, note: v || null }), 'nota')} ayuda="La lee en la app, en este ejercicio." />
     </div>
   );
@@ -107,6 +109,40 @@ function PorDentro({ p, n }: { p: PrescripcionE; n: number }) {
 interface Parte {
   readonly p: PrescripcionE;
   readonly poner: (f: (x: PrescripcionE) => PrescripcionE, junta?: string) => void;
+}
+
+const CON_LUGAR: readonly { readonly rotulo: DatoConLugar; readonly ayuda: string }[] = [
+  { rotulo: 'Tempo', ayuda: 'Con palabras: bajar en 3 segundos y subir en 1.' },
+  { rotulo: 'Agarre', ayuda: 'Por ejemplo: neutro, o prono y ancho.' },
+];
+
+/** El tempo y el agarre, que la persona lee en la app; y, si los hay, los que se pusieron en el editor anterior. */
+function DatosPropios({ p, poner }: Parte) {
+  const otros = losOtros(p);
+  const seVen = cardioDe(p) ? [] : CON_LUGAR.filter(({ rotulo }) => cabeOtroDato(p) || elDato(p, rotulo) !== '');
+  return (
+    <>
+      {seVen.length > 0 ? (
+        <div className="be-mesaent-datos">
+          {seVen.map(({ rotulo, ayuda }) => (
+            <Campo key={rotulo} etiqueta={rotulo} opcional maximo={TOPE_DE_UN_DATO} valor={elDato(p, rotulo)} alCambiar={(v) => poner((x) => conElDato(x, rotulo, v), rotulo)} ayuda={ayuda} />
+          ))}
+        </div>
+      ) : null}
+      {otros.length > 0 ? (
+        <ul className="be-mesaent-otros" aria-label="Otros datos de este ejercicio">
+          {otros.map((o) => (
+            <li key={o.lugar}>
+              <span>{o.texto}</span>
+              <button type="button" className="be-redondo" aria-label={`Quitar «${o.texto}»`} onClick={() => poner((x) => sinElOtro(x, o.lugar))}>
+                <Icono nombre="cerrar" tamano={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
 }
 
 const CAMPOS: readonly CampoDeLaSerie[] = ['repeticiones', 'carga', 'esfuerzo', 'descanso'];
