@@ -87,9 +87,9 @@ test('cada foto nombrada existe, y no hay ninguna de más', () => {
   assert.deepEqual(readdirSync(FOTOS).filter((n) => !nombradas.has(n.replace('.webp', ''))), []);
 });
 
-test('se dice que todavía no está abierto y que los números son inventados; no hay precio ni promesas de hoy', () => {
-  assert.match(leer('equipo.tsx'), /En preparación\.<\/b> Todavía no está abierto/);
-  assert.match(leer('equipo.tsx'), /los nombres y los números de esta página son inventados/);
+test('se dice que todavía no se puede usar, sin carteles de prueba; no hay precio ni promesas de hoy', () => {
+  assert.match(leer('equipo.tsx'), /Buscamos los <b>primeros lugares<\/b> para empezar/);
+  assert.doesNotMatch(TODO, /de muestra[ :.,]|inventad|En preparación/);
   assert.match(leer('empezar.tsx'), /¿Ya se puede usar\?', respuesta: 'Todavía no\./);
   assert.match(leer('page.tsx'), /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(TODO + MUESTRA, /Arce|WhatsApp|gratis|cumplimiento|adherencia|volumen/i);

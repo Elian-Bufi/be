@@ -95,7 +95,7 @@ export function TiempoYRevisiones({ children }: { /** El título, la bajada y lo
             ))}
           </div>
           <p className="po-pie-de-grafico">
-            <span>Un año de Carolina R., persona de muestra. Datos inventados.</span>
+            <span>Un año de seguimiento, con las tres áreas sobre las mismas fechas.</span>
             <span>{FRASE_DE_LA_COINCIDENCIA}</span>
           </p>
         </div>
@@ -309,10 +309,10 @@ function LoQueViste({ valor, alEscribir }: { valor: string; alEscribir: (v: stri
 }
 
 /** Lo marcado, un área por renglón: el dibujo y, afuera, su número. */
-function Tiras({ tramo, movimiento, apiladas = false }: { tramo: Tramo; movimiento: Movimiento; apiladas?: boolean }) {
+function Tiras({ tramo, movimiento, apiladas }: { tramo: Tramo; movimiento: Movimiento; apiladas?: 'renglon' | 'dos' }) {
   const v = alrededor(S, tramo);
   return (
-    <div className="po-tiras" data-apiladas={apiladas ? '' : undefined}>
+    <div className="po-tiras" data-apiladas={apiladas}>
       {BANDAS.map((b) => {
         const d = datoDelArea(S, b, tramo, movimiento);
         return (
@@ -424,7 +424,7 @@ function Salidas({ tramo, movimiento, frase, decision, hoja, alPasar }: { tramo:
             </span>
           </p>
           <h3>{dicho}</h3>
-          <Tiras tramo={tramo} movimiento={movimiento} />
+          <Tiras tramo={tramo} movimiento={movimiento} apiladas="renglon" />
           <p className="po-hoja-pdf__sigue">
             <b>{d.titulo}</b>
             {d.que}. <span>{d.porQue}</span>
@@ -456,7 +456,7 @@ function Salidas({ tramo, movimiento, frase, decision, hoja, alPasar }: { tramo:
             <>
               <p className="po-hoja-tel__alto">{cuando}</p>
               <h3>{dicho}</h3>
-              <Tiras tramo={tramo} movimiento={movimiento} apiladas />
+              <Tiras tramo={tramo} movimiento={movimiento} apiladas="dos" />
             </>
           )}
           <p className="po-hoja-tel__pie">

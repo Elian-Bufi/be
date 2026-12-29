@@ -92,7 +92,7 @@ function Rueda({ paso, seMueve }: { paso: Paso; seMueve: boolean }) {
         </ul>
       ) : null}
       {w >= ENTRA ? (
-        <svg viewBox={`0 0 ${f(w)} ${f(h)}`} role="img" aria-label="El equipo del gimnasio de muestra: cada rayita es una persona al lado de quien la acompaña; quien va con dos profesionales tiene dos">
+        <svg viewBox={`0 0 ${f(w)} ${f(h)}`} role="img" aria-label="El equipo del gimnasio: cada rayita es una persona al lado de quien la acompaña; quien va con dos profesionales tiene dos">
           {rayas.map(({ r: raya, lugar }) => (
             <line key={raya.clave} x2={chica ? 10 : 13} data-tono={TONO[raya.area]} data-suelta={raya.suelta || undefined} style={{ transform: lugar, transitionDelay: seMueve ? `${raya.turno * 90}ms` : undefined }} />
           ))}
@@ -148,7 +148,7 @@ export function Equipo() {
           <p className="be-inst__ante">Para gimnasios, estudios, clubes y consultorios</p>
           <h1 id="equipo-titulo">Alguien deja el equipo. <em>Nadie empieza de cero.</em></h1>
           <p className="be-inst__bajada">Los planes, las medidas y las revisiones son de cada persona. Cuando un profesional termine, cada una va a elegir con quién sigue y, si quiere, le va a abrir su historia.</p>
-          <p className="be-inst__aviso"><b>En preparación.</b> Todavía no está abierto: así lo estamos armando.</p>
+          <p className="be-inst__aviso">Buscamos los <b>primeros lugares</b> para empezar.</p>
           <Segmento
             etiqueta="Tres momentos"
             valor={paso}
@@ -162,7 +162,6 @@ export function Equipo() {
           <a className="be-boton be-inst__grande" href="#empezar">Quiero estar entre los primeros</a>
         </div>
         <Rueda paso={paso} seMueve={seMueve} />
-        <p className="be-inst__nota be-inst__entera">Un gimnasio de muestra: los nombres y los números de esta página son inventados.</p>
       </div>
     </section>
   );

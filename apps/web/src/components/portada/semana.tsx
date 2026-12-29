@@ -65,7 +65,6 @@ export function LaSemana() {
           <i className="po-clave__revision" />
           la que viene
         </span>
-        <span>Personas de muestra</span>
       </p>
     </div>
   );

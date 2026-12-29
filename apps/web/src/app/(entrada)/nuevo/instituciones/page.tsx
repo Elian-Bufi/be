@@ -9,7 +9,7 @@ import { Sedes } from './sedes';
 
 export const metadata: Metadata = {
   title: 'Para instituciones · BE',
-  description: 'BE para gimnasios, estudios, clubes y consultorios: en preparación.',
+  description: 'BE para gimnasios, estudios, clubes y consultorios.',
   robots: { index: false, follow: false },
 };
 

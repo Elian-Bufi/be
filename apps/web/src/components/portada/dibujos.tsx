@@ -37,8 +37,8 @@ function Calorias({ s, v, sel }: { s: Seguimiento; v: Tramo; sel: Tramo }) {
   return (
     <>
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
-        <path className="po-objetivo" d={tramos.map((t, i) => `${i ? 'L' : 'M'}${f(x(t.de))} ${f(y(t.k))}H${f(x(t.a))}`).join('')} />
-        {/* La línea une las semanas seguidas; donde faltan días completos, va punteada. */}
+        <path className="po-objetivo" d={tramos.map((t) => `M${f(x(t.de))} ${f(y(t.k))}H${f(x(t.a))}`).join('')} />
+        {/* El objetivo, un renglón por cada uno. La línea une las semanas; donde faltan días completos, va más fina y tenue. */}
         {puntos.slice(1).map((p, i) => {
           const antes = puntos[i];
           if (!antes) return null;

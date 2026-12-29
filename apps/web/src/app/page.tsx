@@ -125,7 +125,6 @@ export default function Inicio() {
               </div>
               <p className="po-pie-de-grafico">
                 <span>El resto es lo que no es grasa ni músculo esquelético: hueso, órganos, piel y líquidos. Sale por diferencia.</span>
-                <span>Tomas de muestra, inventadas.</span>
               </p>
               <Ademas titulo="Los métodos, por su nombre">
                 <li>Durnin y Womersley, Faulkner, Lee, Kerr y el somatotipo de Heath y Carter.</li>
@@ -176,9 +175,6 @@ export default function Inicio() {
                   </div>
                 </dl>
               </div>
-              <p className="po-pie-de-grafico">
-                <span>Pantallas de la app con personas de muestra.</span>
-              </p>
             </div>
           </section>
 
@@ -226,7 +222,7 @@ export default function Inicio() {
                   ¿Tenés un gimnasio, un club o <em>un consultorio?</em>
                 </h2>
                 <p className="po-bajada">
-                  Estamos preparando BE para el equipo entero, en una sede o en varias: quién trabaja con quién, qué se puede hacer en tu salón, cuánto se queda cada persona y qué le toca a cada profesional. Sin abrir la salud de nadie.
+                  Buscamos los primeros lugares para llevar BE al equipo entero, en una sede o en varias: quién trabaja con quién, qué se puede hacer en tu salón, cuánto se queda cada persona y qué le toca a cada profesional. Sin abrir la salud de nadie.
                 </p>
                 <Link className="be-boton be-boton--secundario po-grande" href="/nuevo/instituciones">
                   Ver BE para instituciones
@@ -310,10 +306,10 @@ const EQUIPO = [
   { nombre: 'Bruno', area: 'entrenamiento', personas: 8 },
 ] as const;
 
-/** Un equipo de muestra alrededor de su sede: cada raya es una persona. */
+/** Un equipo alrededor de su sede: cada raya es una persona. */
 function Equipo() {
   return (
-    <svg className="po-equipo" viewBox="0 0 440 440" role="img" aria-label={`Un equipo de muestra: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
+    <svg className="po-equipo" viewBox="0 0 440 440" role="img" aria-label={`El equipo: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
       <circle className="po-equipo__orbita" cx="220" cy="220" r="145" />
       {EQUIPO.map((p, i) => {
         const giro = (i / EQUIPO.length) * 2 * Math.PI - Math.PI / 2;
@@ -328,11 +324,8 @@ function Equipo() {
           </g>
         );
       })}
-      <text className="po-equipo__centro" x="220" y="216">
+      <text className="po-equipo__centro" x="220" y="226">
         Tu sede
-      </text>
-      <text className="po-equipo__nota" x="220" y="240">
-        equipo de muestra
       </text>
     </svg>
   );

@@ -224,7 +224,6 @@
 
 .be-entrar__aguja {
   transform-origin: 500px 500px;
-  transition: transform 110ms linear;
 }
 
 .be-entrar__aguja path {
@@ -314,7 +313,7 @@
 }
 
 .be-entrar__aro[data-arranca] .be-entrar__aguja {
-  animation: be-entrar-gira 1700ms cubic-bezier(0.35, 0, 0.2, 1) both;
+  animation: be-entrar-gira 1700ms cubic-bezier(0.35, 0, 0.2, 1) backwards;
 }
 
 .be-entrar__aro[data-arranca] .be-entrar__peso {
@@ -347,10 +346,6 @@
   .be-entrar__aro[data-arranca] .be-entrar__marcas > *,
   .be-entrar__aro[data-arranca] :is(.be-entrar__aguja, .be-entrar__peso, .be-entrar__banda) {
     animation: none;
-  }
-
-  .be-entrar__aguja {
-    transition: none;
   }
 }
 

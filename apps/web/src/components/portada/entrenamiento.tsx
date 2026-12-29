@@ -62,7 +62,7 @@ export function MusculoPorMusculo() {
             <i className="po-clave__hizo" />
             registradas
           </span>
-          <span>por semana, en un plan de muestra</span>
+          <span>por semana</span>
         </p>
         <div className="po-musculos__otros" role="group" aria-label="Los demás músculos">
           {LOS_DEMAS.map((x) => (

@@ -221,5 +221,6 @@ test('los textos: presente, sin «en desarrollo» ni la IA, sin el lema retirado
   assert.match(MUESTRA, /\{FRASE_DE_LA_COINCIDENCIA\}/);
   const frases = [...MUESTRA.matchAll(/'([^'\n]*[ \t][^'\n]*)'|>([^<>{}=;]+)</g)].map((m) => (m[1] ?? m[2]).trim()).filter((f) => /[a-záéíóú]/i.test(f));
   for (const f of frases) assert.deepEqual(P.terminosProhibidosEnUnGrafico(f, ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA']), [], f);
-  assert.match(MUESTRA, /inventad/, 'la muestra dice que los datos son inventados');
+  // Dirección, 2026-12-29: la página ya se muestra, sin carteles de prueba.
+  assert.doesNotMatch(todo, /(personas?|plan|tomas|equipo|pantallas|figura) de muestra[,.;<'"]|datos inventados/i);
 });
