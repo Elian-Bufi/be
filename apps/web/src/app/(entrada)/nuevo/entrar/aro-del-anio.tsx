@@ -11,7 +11,7 @@
 import { usePathname } from 'next/navigation';
 import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import isotipo from '../../../../marca/isotipo-640.png';
-import { avanzar, llego, type Aguja } from './aguja';
+import { avanzar, llego, SIGUE, VUELVE, type Aguja } from './aguja';
 import { COMIDAS, SESIONES, TOMAS } from './anio-de-muestra';
 import type { Cristal } from './cristal';
 
@@ -89,7 +89,7 @@ let yaSeDibujo = false;
 const TARDE = 1100;
 
 /** El logo: la imagen de siempre, y encima el cristal cuando el navegador puede dibujarlo. */
-function Logo({ mira, aro }: { readonly mira: number | null; readonly aro: React.RefObject<HTMLElement | null> }) {
+function Logo({ mira, anio }: { readonly mira: number | null; readonly anio: React.RefObject<HTMLElement | null> }) {
   const lugar = useRef<HTMLDivElement>(null);
   const cristal = useRef<Cristal | null>(null);
   const elegido = useRef(mira);
@@ -109,8 +109,8 @@ function Logo({ mira, aro }: { readonly mira: number | null; readonly aro: React
         alGirar: (deLado, deFrente) => {
           // El año acompaña al logo, menos; mientras se elige un día queda de frente, para acertarle.
           inclina += ((elegido.current === null ? 1 : 0) - inclina) * 0.12;
-          aro.current?.style.setProperty('--de-lado', `${(-deLado * 26 * inclina).toFixed(2)}deg`);
-          aro.current?.style.setProperty('--de-frente', `${(-deFrente * 26 * inclina).toFixed(2)}deg`);
+          // Va directo en su estilo: como variable, haría repasar las setecientas marcas en cada cuadro.
+          anio.current?.style.setProperty('transform', `rotateX(${(-deFrente * 26 * inclina).toFixed(2)}deg) rotateY(${(-deLado * 26 * inclina).toFixed(2)}deg)`);
         },
         alPrimerCuadro: () => setVive(true),
         alPerderse: () => setVive(false),
@@ -142,7 +142,7 @@ function Logo({ mira, aro }: { readonly mira: number | null; readonly aro: React
       lienzo.remove();
       setVive(false);
     };
-  }, [aro]);
+  }, [anio]);
 
   useEffect(() => {
     elegido.current = mira;
@@ -159,10 +159,14 @@ function Logo({ mira, aro }: { readonly mira: number | null; readonly aro: React
   );
 }
 
-/** Mueve la aguja hasta donde se la manda y prende las marcas por las que va pasando. */
+/**
+ * Mueve la aguja hasta donde se la manda y prende las marcas por las que va pasando. La aguja y las marcas prendidas van cada una en
+ * su propia hoja, encima del año: moverlas no obliga a volver a dibujarlo.
+ */
 function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
-  const aguja = useRef<SVGGElement>(null);
-  const estado = useRef({ esta: { va: 0, lleva: 0 } as Aguja, destino: 0, prende: false, pedido: 0, antes: 0, dia: -1 });
+  const aguja = useRef<SVGSVGElement>(null);
+  const luces = useRef<SVGGElement>(null);
+  const estado = useRef({ esta: { va: 0, lleva: 0 } as Aguja, destino: 0, ganas: SIGUE, prende: false, pedido: 0, antes: 0, dia: -1 });
   const marcas = useRef<SVGElement[][] | null>(null);
 
   function alumbrar(dia: number) {
@@ -173,11 +177,17 @@ function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
       for (const m of caja.current?.querySelectorAll<SVGElement>('[data-d]') ?? []) l[Number(m.dataset.d)]?.push(m);
       marcas.current = l;
     }
-    const cada = (d: number, que: (m: SVGElement, lejos: number) => void) => {
-      if (d >= 0) for (let k = -3; k <= 3; k += 1) marcas.current?.[d + k]?.forEach((m) => que(m, Math.abs(k)));
-    };
-    cada(e.dia, (m) => delete m.dataset.luz);
-    cada(dia, (m, lejos) => (m.dataset.luz = lejos === 0 ? 'ese' : 'cerca'));
+    const prendidas: SVGElement[] = [];
+    if (dia >= 0) {
+      for (let k = -3; k <= 3; k += 1) {
+        for (const m of marcas.current[dia + k] ?? []) {
+          const copia = m.cloneNode() as SVGElement;
+          copia.dataset.luz = k === 0 ? 'ese' : 'cerca';
+          prendidas.push(copia);
+        }
+      }
+    }
+    luces.current?.replaceChildren(...prendidas);
     e.dia = dia;
   }
 
@@ -190,7 +200,7 @@ function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
   function cuadro(ahora: number) {
     const e = estado.current;
     e.pedido = 0;
-    e.esta = avanzar(e.esta, e.destino, e.antes ? Math.min((ahora - e.antes) / 1000, 0.05) : 1 / 60);
+    e.esta = avanzar(e.esta, e.destino, e.antes ? Math.min((ahora - e.antes) / 1000, 0.05) : 1 / 60, e.ganas);
     e.antes = ahora;
     const ya = llego(e.esta, e.destino);
     if (ya) e.esta = { va: e.destino, lleva: 0 };
@@ -201,7 +211,7 @@ function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
 
   function apuntar(grado: number, prende: boolean) {
     const e = estado.current;
-    [e.destino, e.prende] = [grado, prende];
+    [e.destino, e.prende, e.ganas] = [grado, prende, prende ? SIGUE : VUELVE];
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       e.esta = { va: grado, lleva: 0 };
       poner();
@@ -215,13 +225,18 @@ function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
       e.pedido = 0;
     };
   }, []);
-  return { aguja, apuntar };
+  return { aguja, luces, apuntar };
 }
+
+/** Cuánto espera antes de volver a hoy: pasar por arriba del logo o rozar el borde no es irse. */
+const ESPERA = 650;
 
 export function AroDelAnio() {
   const ruta = usePathname();
   const caja = useRef<HTMLElement>(null);
-  const { aguja, apuntar } = useLaAguja(caja);
+  const anio = useRef<HTMLDivElement>(null);
+  const { aguja, luces, apuntar } = useLaAguja(caja);
+  const seVa = useRef(0);
   const [dia, setDia] = useState<number | null>(null);
   const [arranca, setArranca] = useState(() => !yaSeDibujo);
   /** La fecha se sabe recién en el navegador: antes de eso los meses no se escriben. */
@@ -251,17 +266,29 @@ export function AroDelAnio() {
         return f.getDate() === 1 && grados(d) < 352 ? [[d, MESES[f.getMonth()]!] as const] : [];
       });
 
+  useEffect(() => () => window.clearTimeout(seVa.current), []);
+
   /** Sin día elegido, la aguja vuelve a hoy. */
   function soltar() {
+    window.clearTimeout(seVa.current);
+    seVa.current = 0;
     setDia(null);
     apuntar(0, false);
   }
 
+  /** Se fue del año: la aguja se queda donde estaba, y si no vuelve enseguida, va a hoy. */
+  function alejarse() {
+    if (dia !== null && !seVa.current) seVa.current = window.setTimeout(soltar, ESPERA);
+  }
+
   function mover(e: PointerEvent<SVGSVGElement>) {
-    const q = e.currentTarget.getBoundingClientRect();
+    // Se mide el aro, que está quieto, y no el año, que se inclina.
+    const q = (caja.current ?? e.currentTarget).getBoundingClientRect();
     const [x, y] = [e.clientX - q.left - q.width / 2, e.clientY - q.top - q.height / 2];
     const radio = (Math.hypot(x, y) / q.width) * 1000;
-    if (radio < 215 || radio > 500) return soltar();
+    if (radio < 215 || radio > 500) return e.type === 'pointerdown' ? soltar() : alejarse();
+    window.clearTimeout(seVa.current);
+    seVa.current = 0;
     const g = ((Math.atan2(y, x) * 180) / Math.PI + 450) % 360;
     setDia(diaEn(g));
     apuntar(g, true);
@@ -272,6 +299,8 @@ export function AroDelAnio() {
     const va = e.key === 'Home' ? 0 : e.key === 'End' ? HOY : paso === undefined ? null : Math.max(0, Math.min(HOY, (dia ?? HOY) + paso));
     if (va === null) return;
     e.preventDefault();
+    window.clearTimeout(seVa.current);
+    seVa.current = 0;
     setDia(va);
     apuntar(grados(va), true);
   }
@@ -297,37 +326,42 @@ export function AroDelAnio() {
       onKeyDown={tecla}
       onBlur={soltar}
     >
-      <Logo mira={dia} aro={caja} />
-      <svg viewBox="0 0 1000 1000" aria-hidden="true" onPointerDown={mover} onPointerMove={mover} onPointerLeave={(e) => (e.pointerType === 'mouse' ? soltar() : undefined)}>
-        <defs>
-          <radialGradient id="be-entrar-dia" gradientUnits="userSpaceOnUse" cx={500} cy={500} r={344}>
-            <stop offset="0.72" stopOpacity={0.42} />
-            <stop offset="1" />
-          </radialGradient>
-          <linearGradient id="be-entrar-aguja" gradientUnits="userSpaceOnUse" x1={0} y1={292} x2={0} y2={60}>
-            <stop offset="0" stopOpacity={0} />
-            <stop offset="0.4" />
-          </linearGradient>
-        </defs>
-        <path className="be-entrar__banda" d={BANDA_DEL_PESO} />
-        <path className="be-entrar__peso" d={LINEA_DEL_PESO} pathLength={1} />
-        {meses.map(([d, mes]) => {
-          const [x, y] = en(grados(d), 474);
-          return (
-            <text key={d} x={x} y={y + 6}>
-              {mes}
-            </text>
-          );
-        })}
-        <Marcas />
-        <g ref={aguja} className="be-entrar__aguja">
+      <Logo mira={dia} anio={anio} />
+      <div ref={anio} className="be-entrar__anio">
+        <svg viewBox="0 0 1000 1000" aria-hidden="true" onPointerDown={mover} onPointerMove={mover} onPointerLeave={(e) => (e.pointerType === 'mouse' ? alejarse() : undefined)}>
+          <defs>
+            <radialGradient id="be-entrar-dia" gradientUnits="userSpaceOnUse" cx={500} cy={500} r={344}>
+              <stop offset="0.72" stopOpacity={0.42} />
+              <stop offset="1" />
+            </radialGradient>
+            <linearGradient id="be-entrar-aguja" gradientUnits="userSpaceOnUse" x1={0} y1={292} x2={0} y2={60}>
+              <stop offset="0" stopOpacity={0} />
+              <stop offset="0.4" />
+            </linearGradient>
+          </defs>
+          <path className="be-entrar__banda" d={BANDA_DEL_PESO} />
+          <path className="be-entrar__peso" d={LINEA_DEL_PESO} pathLength={1} />
+          {meses.map(([d, mes]) => {
+            const [x, y] = en(grados(d), 474);
+            return (
+              <text key={d} x={x} y={y + 6}>
+                {mes}
+              </text>
+            );
+          })}
+          <Marcas />
+          <text className="be-entrar__hoy" x={500} y={33}>
+            hoy
+          </text>
+        </svg>
+        <svg viewBox="0 0 1000 1000" aria-hidden="true">
+          <g ref={luces} className="be-entrar__marcas be-entrar__luces" />
+        </svg>
+        <svg ref={aguja} className="be-entrar__aguja" viewBox="0 0 1000 1000" aria-hidden="true">
           <path d="M498.6 292L501.4 292L501.4 60L498.6 60Z" />
           <circle cx={500} cy={56} r={6} />
-        </g>
-        <text className="be-entrar__hoy" x={500} y={33}>
-          hoy
-        </text>
-      </svg>
+        </svg>
+      </div>
       {dia === null ? null : (
         <div className="be-entrar__dia">
           <strong>{fechaDe(dia)}</strong>

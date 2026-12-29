@@ -26,6 +26,13 @@ test('arranca suave, avanza siempre para el mismo lado, no se pasa y llega', () 
   assert.ok(llego(pasos.at(-1), 90));
 });
 
+test('con media vuelta por delante viaja pareja, y llega', () => {
+  const pasos = andar(0, 179, 240);
+  const saltos = pasos.slice(1).map((p, i) => p.va - pasos[i].va);
+  assert.ok(Math.max(...saltos) < 7, 'ningún salto grande');
+  assert.ok(llego(pasos.at(-1), 179));
+});
+
 test('va igual de rápido con 30, 60 o 144 cuadros por segundo', () => {
   const alMedioSegundo = [30, 60, 144].map((n) => andar(0, 90, n / 2, 1 / n).at(-1).va);
   for (const v of alMedioSegundo) assert.ok(Math.abs(v - alMedioSegundo[1]) < 1e-6);

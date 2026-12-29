@@ -123,11 +123,17 @@
   display: none;
 }
 
-.be-entrar__aro svg {
-  position: relative;
-  display: block;
-  transform: rotateX(var(--de-frente, 0deg)) rotateY(var(--de-lado, 0deg));
+/* Se inclina con el logo; adentro, tres hojas: el año, lo prendido y la aguja. */
+.be-entrar__anio {
+  position: absolute;
+  inset: 0;
   will-change: transform;
+}
+
+.be-entrar__aro svg {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -166,7 +172,11 @@
   stop-color: var(--enlace);
 }
 
-.be-entrar__marcas > * {
+.be-entrar__aro svg + svg {
+  pointer-events: none;
+}
+
+.be-entrar__marcas {
   transition: opacity var(--be-rapido);
 }
 
@@ -195,15 +205,15 @@
   fill: var(--be-antropometria);
 }
 
-.be-entrar__aro[data-mira] .be-entrar__marcas > * {
-  opacity: 0.5;
+.be-entrar__aro[data-mira] .be-entrar__marcas:not(.be-entrar__luces) {
+  opacity: 0.55;
 }
 
-.be-entrar__aro[data-mira] .be-entrar__marcas > [data-luz] {
-  opacity: 0.8;
+.be-entrar__luces > [data-luz='cerca'] {
+  opacity: 0.7;
 }
 
-.be-entrar__aro[data-mira] .be-entrar__marcas > [data-luz='ese'] {
+.be-entrar__luces > [data-luz='ese'] {
   opacity: 1;
 }
 
@@ -222,8 +232,8 @@
   stroke-width: 5;
 }
 
-.be-entrar__aguja {
-  transform-origin: 500px 500px;
+.be-entrar__aro .be-entrar__aguja {
+  will-change: transform;
 }
 
 .be-entrar__aguja path {
@@ -308,7 +318,7 @@
 }
 
 /* La primera vez, el año se dibuja de atrás para adelante y la aguja termina en hoy. */
-.be-entrar__aro[data-arranca] .be-entrar__marcas > * {
+.be-entrar__aro[data-arranca] .be-entrar__marcas:not(.be-entrar__luces) > * {
   animation: be-entrar-nace 420ms calc(var(--k) * 1500ms) both;
 }
 
@@ -343,7 +353,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .be-entrar__aro[data-arranca] .be-entrar__marcas > *,
+  .be-entrar__aro[data-arranca] .be-entrar__marcas:not(.be-entrar__luces) > *,
   .be-entrar__aro[data-arranca] :is(.be-entrar__aguja, .be-entrar__peso, .be-entrar__banda) {
     animation: none;
   }

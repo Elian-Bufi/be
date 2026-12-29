@@ -9,8 +9,11 @@ export interface Aguja {
   readonly lleva: number;
 }
 
-/** Con qué ganas persigue: más alto, más pegada al puntero. */
-const GANAS = 11;
+/** Con qué ganas persigue: más alto, más pegada al puntero. A hoy vuelve más tranquila. */
+export const SIGUE = 7.5;
+export const VUELVE = 4;
+/** Lo más lejos que mira, en grados: si le queda media vuelta, viaja pareja en lugar de salir disparada. */
+const MIRA = 90;
 
 /** De −180 a 180: lo que falta por el camino más corto. */
 export const falta = (desde: number, hasta: number): number => ((((hasta - desde) % 360) + 540) % 360) - 180;
@@ -18,9 +21,9 @@ export const falta = (desde: number, hasta: number): number => ((((hasta - desde
 export const llego = ({ va, lleva }: Aguja, destino: number): boolean => Math.abs(falta(va, destino)) < 0.02 && Math.abs(lleva) < 0.2;
 
 /** Un resorte justo, que no se pasa ni rebota. Da lo mismo con cualquier cantidad de cuadros por segundo. */
-export function avanzar({ va, lleva }: Aguja, destino: number, segundos: number): Aguja {
-  const lejos = -falta(va, destino);
-  const cede = Math.exp(-GANAS * segundos);
-  const empuje = (lleva + GANAS * lejos) * segundos;
-  return { va: va + (lejos + empuje) * cede - lejos, lleva: (lleva - GANAS * empuje) * cede };
+export function avanzar({ va, lleva }: Aguja, destino: number, segundos: number, ganas = SIGUE): Aguja {
+  const lejos = -Math.max(-MIRA, Math.min(MIRA, falta(va, destino)));
+  const cede = Math.exp(-ganas * segundos);
+  const empuje = (lleva + ganas * lejos) * segundos;
+  return { va: va + (lejos + empuje) * cede - lejos, lleva: (lleva - ganas * empuje) * cede };
 }
