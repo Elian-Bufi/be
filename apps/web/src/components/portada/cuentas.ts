@@ -49,7 +49,13 @@ export function fecha(s: Seguimiento, d: number): string {
   const f = new Date(Date.parse(`${s.inicio}T00:00:00Z`) + d * DIA_EN_MS);
   return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]}`;
 }
-export const deCuandoACuando = (s: Seguimiento, [a, b]: Tramo): string => `${fecha(s, a)} a ${fecha(s, b)}`;
+const anioDel = (s: Seguimiento, d: number): number => new Date(Date.parse(`${s.inicio}T00:00:00Z`) + d * DIA_EN_MS).getUTCFullYear();
+/** Con el año cuando no es el de hoy: sin él, un año entero se lee como una semana. */
+export function deCuandoACuando(s: Seguimiento, [a, b]: Tramo): string {
+  const [de, al, este] = [anioDel(s, a), anioDel(s, b), anioDel(s, s.hoy)];
+  if (de !== al) return `${fecha(s, a)} ${de} a ${fecha(s, b)}`;
+  return `${fecha(s, a)} a ${fecha(s, b)}${al === este ? '' : ` ${al}`}`;
+}
 
 /** Los primeros días de cada mes que caen en el tramo, para el eje. */
 export function meses(s: Seguimiento, [a, b]: Tramo): readonly { readonly d: number; readonly nombre: string }[] {
@@ -63,6 +69,12 @@ export function meses(s: Seguimiento, [a, b]: Tramo): readonly { readonly d: num
 }
 
 export const objetivoDel = (s: Seguimiento, d: number): number | null => [...s.objetivos].reverse().find(([desde]) => desde <= d)?.[1] ?? null;
+
+/** Los objetivos que rigieron en el tramo, en orden: también el que empezó y terminó en el medio. */
+export function objetivosDel(s: Seguimiento, [a, b]: Tramo): readonly number[] {
+  const primero = objetivoDel(s, a);
+  return [...(primero === null ? [] : [primero]), ...s.objetivos.filter(([d]) => d > a && d <= b).map(([, k]) => k)];
+}
 
 /** El promedio de los días con el registro completo; `null` si no hay ninguno. */
 export function caloriasDel(s: Seguimiento, [a, b]: Tramo): { readonly promedio: number | null; readonly dias: number } {
@@ -85,19 +97,20 @@ export function semanasDeCalorias(s: Seguimiento): readonly { readonly semana: n
   return l;
 }
 
-const LARGO_MINIMO = 7;
-/** Lleva lo marcado a semanas enteras, adentro del seguimiento y de una semana como mínimo. */
+/** El último día de la última semana entera: la que está en curso se ve, pero todavía no se marca. */
+export const finDeLoQueSeMarca = (s: Seguimiento): number => Math.floor((s.hoy + 1) / 7) * 7 - 1;
+
+/** Lleva lo marcado a semanas enteras, adentro del seguimiento. */
 export function aSemanas(s: Seguimiento, uno: number, otro: number): Tramo {
   const [a, b] = uno < otro ? [uno, otro] : [otro, uno];
-  const desde = Math.max(s.desde, Math.floor(a / 7) * 7);
-  const hasta = Math.min(s.hoy, Math.floor(b / 7) * 7 + 6);
-  return hasta - desde + 1 < LARGO_MINIMO ? [Math.max(s.desde, hasta - 6), hasta] : [desde, hasta];
+  const fin = finDeLoQueSeMarca(s);
+  return [Math.max(s.desde, Math.floor(Math.min(a, fin) / 7) * 7), Math.min(fin, Math.floor(b / 7) * 7 + 6)];
 }
 
 /** Corre lo marcado una semana, o lo estira si `estira`. */
 export function correr(s: Seguimiento, [a, b]: Tramo, semanas: number, estira: boolean): Tramo {
   if (estira) return aSemanas(s, a, Math.max(a, b + semanas * 7));
-  const paso = Math.min(Math.max(semanas * 7, s.desde - a), s.hoy - b);
+  const paso = Math.min(Math.max(semanas * 7, s.desde - a), finDeLoQueSeMarca(s) - b);
   return [a + paso, b + paso];
 }
 

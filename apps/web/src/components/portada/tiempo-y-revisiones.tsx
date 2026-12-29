@@ -23,10 +23,16 @@ const VENTANA = TODO_EL_ANIO;
 const MESES_DEL_ANIO = meses(S, VENTANA);
 const LARGO_DE_LA_FRASE = 90;
 
-const DECIDE: Readonly<Record<Decision, { readonly titulo: string; readonly que: string; readonly porQue: string }>> = {
-  ajustar: { titulo: 'Ajustar el plan', que: 'El peso muerto rumano pasa del Día\u00a03 al Día\u00a01', porQue: 'En las últimas cinco semanas registró dos veces el Día\u00a03.' },
-  mantener: { titulo: 'Mantener el plan', que: 'El plan sigue igual', porQue: 'Seguimos con lo mismo hasta la próxima revisión.' },
-};
+/** Lo que sigue, con su porqué: sale de las semanas marcadas, como lo demás. */
+function loQueSigue(decision: Decision, tramo: Tramo): { readonly titulo: string; readonly que: string; readonly porQue: string } {
+  if (decision === 'mantener') return { titulo: 'Mantener el plan', que: 'El plan sigue igual', porQue: 'Seguimos con lo mismo hasta la próxima revisión.' };
+  const l = sentadillaDel(S, tramo);
+  const ultima = l.at(-1);
+  const semanas = Math.round((tramo[1] - tramo[0] + 1) / 7);
+  const cuando = semanas === 1 ? 'En esta semana' : `En estas ${semanas} semanas`;
+  if (!ultima) return { titulo: 'Ajustar el plan', que: 'La sentadilla vuelve al Día\u00a01', porQue: `${cuando} no la registró.` };
+  return { titulo: 'Ajustar el plan', que: 'La sentadilla suma una serie el Día\u00a01', porQue: `${cuando} la registró ${l.length === 1 ? 'una vez' : `${l.length} veces`}; la última, ${nn(ultima[1])}\u00a0kg × ${ultima[2]}.` };
+}
 
 /** Lo que se lee en cada momento ofrecido, con los números de la muestra. */
 function fraseDelMomento(i: number): string {
@@ -39,7 +45,7 @@ function fraseDelMomento(i: number): string {
     return `Pasó de mover ${nn(l[0]?.[1] ?? 0)} a ${nn(l.at(-1)?.[1] ?? 0)} kg por semana`;
   }
   if (i === 1) return `La sentadilla pasó a ${nn(sentadillaDel(S, momento.tramo).at(-1)?.[1] ?? 0)} kg y el peso corporal siguió en ${nn(b?.peso ?? 0)}`;
-  return `Con un objetivo de ${nn(objetivoDel(S, momento.tramo[0]) ?? 0)} kcal, el peso fue de ${nn(a?.peso ?? 0)} a ${nn(b?.peso ?? 0)} kg`;
+  return `Con un objetivo de ${nn(objetivoDel(S, a?.d ?? momento.tramo[0]) ?? 0)} kcal, el peso fue de ${nn(a?.peso ?? 0)} a ${nn(b?.peso ?? 0)} kg`;
 }
 const FRASES = MOMENTOS.map((_, i) => fraseDelMomento(i));
 
@@ -56,7 +62,8 @@ export function TiempoYRevisiones({ children }: { /** El título, la bajada y lo
     setTramo(m.tramo);
     setMovimiento(m.movimiento);
     setMomento(i);
-    setFrase(FRASES[i] ?? '');
+    // Lo que escribió la persona queda: solo se cambia lo que había puesto la muestra.
+    setFrase((antes) => (antes.trim() === '' || FRASES.includes(antes) ? (FRASES[i] ?? '') : antes));
     setHoja('viste');
   };
   const marcar = (t: Tramo) => {
@@ -68,8 +75,10 @@ export function TiempoYRevisiones({ children }: { /** El título, la bajada y lo
     setHoja('viste');
   };
   const cambiarMovimiento = (m: Movimiento) => {
+    if (m === movimiento) return;
     setMovimiento(m);
     setMomento(null);
+    setFrase((antes) => (FRASES.includes(antes) ? '' : antes));
   };
   return (
     <>
@@ -152,6 +161,8 @@ function Linea({ tramo, movimiento, alMarcar, alCambiarMovimiento }: { tramo: Tr
   const desde = useRef<number | null>(null);
   /** Con el dedo, dónde empezó: hasta que no se va de costado, no marca. */
   const espera = useRef<number | null>(null);
+  /** Si se agarró lo marcado, lo que había: arrastrar lo corre en vez de marcar de nuevo. */
+  const agarrado = useRef<Tramo | null>(null);
   const diaEn = (e: PointerEvent) => {
     const c = campo.current?.getBoundingClientRect();
     if (!c || c.width === 0) return VENTANA[0];
@@ -163,15 +174,17 @@ function Linea({ tramo, movimiento, alMarcar, alCambiarMovimiento }: { tramo: Tr
     desde.current = diaEn(e);
     // Con el mouse, tocar ya marca esa semana; con el dedo se espera al arrastre, que puede ser para bajar la página.
     espera.current = e.pointerType === 'touch' ? e.clientX : null;
+    agarrado.current = (e.target as HTMLElement).closest('.po-marca') ? tramo : null;
     if (e.pointerType !== 'touch') {
       e.currentTarget.setPointerCapture(e.pointerId);
-      alMarcar(aSemanas(S, desde.current, desde.current));
+      if (!agarrado.current) alMarcar(aSemanas(S, desde.current, desde.current));
     }
   };
   const alMover = (e: PointerEvent<HTMLDivElement>) => {
     if (desde.current === null || (espera.current !== null && Math.abs(e.clientX - espera.current) < 10)) return;
     espera.current = null;
-    alMarcar(aSemanas(S, desde.current, diaEn(e)));
+    const dia = diaEn(e);
+    alMarcar(agarrado.current ? correr(S, agarrado.current, Math.round((dia - desde.current) / 7), false) : aSemanas(S, desde.current, dia));
   };
   const soltar = () => {
     desde.current = null;
@@ -324,7 +337,7 @@ function Tiras({ tramo, movimiento, apiladas = false }: { tramo: Tramo; movimien
 }
 
 function Salidas({ tramo, movimiento, frase, decision, hoja, alPasar }: { tramo: Tramo; movimiento: Movimiento; frase: string; decision: Decision; hoja: Hoja; alPasar: (h: Hoja) => void }) {
-  const d = DECIDE[decision];
+  const d = loQueSigue(decision, tramo);
   const cuando = deCuandoACuando(S, tramo);
   const dicho = frase.trim() === '' ? <span className="po-sin-escribir">Lo que escribas va acá</span> : frase;
   const orden: readonly Hoja[] = ['portada', 'viste', 'sigue'];

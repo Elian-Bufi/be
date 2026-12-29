@@ -206,7 +206,7 @@ export default function Inicio() {
                     No. BE no diagnostica ni arma planes por su cuenta: te da plantillas, cuentas y sugerencias, y cada plan lo definís vos.
                   </Pregunta>
                   <Pregunta titulo="¿Qué más trae?">
-                    Formularios de inicio y evaluación inicial, plantillas propias, un catálogo de 240 ejercicios con imagen y sus músculos, el Recetario de BE para Nutrición y el plan para imprimir o guardar en PDF.
+                    Formularios de inicio y evaluación inicial, plantillas propias, un catálogo de más de 200 ejercicios, la mayoría con los músculos que trabaja, el Recetario de BE para Nutrición y el plan para imprimir o guardar en PDF.
                   </Pregunta>
                   <Pregunta titulo="¿Qué necesito para usarlo?">
                     Vos, un navegador: no se instala nada. La persona, un teléfono con Android: por ahora la app es solo para Android.

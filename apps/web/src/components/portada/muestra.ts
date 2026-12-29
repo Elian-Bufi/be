@@ -24,9 +24,9 @@ export const GENTE = datos.gente as readonly PersonaDeLaSemana[];
 export const PROFESIONAL = 'Lic. Ana Ferrer';
 export const TODO_EL_ANIO: Tramo = [CAROLINA.desde, CAROLINA.hoy];
 
-/** Los tres momentos que se ofrecen marcados. */
+/** Los tres momentos que se ofrecen marcados, en semanas enteras. */
 export const MOMENTOS = [
   { tramo: [-56, -22], movimiento: 'todo' },
-  { tramo: [48, 77], movimiento: 'sentadilla' },
-  { tramo: [-176, -147], movimiento: 'todo' },
+  { tramo: [49, 83], movimiento: 'sentadilla' },
+  { tramo: [-182, -141], movimiento: 'todo' },
 ] as const satisfies readonly { readonly tramo: Tramo; readonly movimiento: 'todo' | 'sentadilla' }[];

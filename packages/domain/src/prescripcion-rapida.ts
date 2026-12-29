@@ -54,7 +54,7 @@ export const COPY_PRESCRIPCION_RAPIDA = {
   sinSeriesNiRepeticiones: 'Empezá por las series y las repeticiones, como 4×8-12.',
   noSeEntiende: (resto: string) => `No se entiende «${resto}». No se aplicó nada.`,
   repetido: (que: string) => `${que} está dos veces. No se aplicó nada.`,
-  fueraDeRango: (que: string) => `${que} está fuera de rango. No se aplicó nada.`,
+  fueraDeRango: (que: string, son = false) => `${que} ${son ? 'están' : 'está'} fuera de rango. No se aplicó nada.`,
   seLee: (vista: string) => `Se lee: ${vista}`,
   escritaPara: (reps: string) => `escrita para ${reps}: revisala`,
 } as const;
@@ -78,7 +78,7 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
   const min = porTiempo ? 1 : Number(cabeza[2]);
   const max = porTiempo || cabeza[3] === undefined ? null : Number(cabeza[3]);
   if (series < 1 || series > LIMITES_DE_LA_LINEA.series) return { ok: false, noSeEntiende: C.fueraDeRango('La cantidad de series') };
-  if (min < 1 || (max ?? min) > LIMITES_DE_LA_LINEA.repeticiones || (max !== null && max < min)) return { ok: false, noSeEntiende: C.fueraDeRango('Las repeticiones') };
+  if (min < 1 || (max ?? min) > LIMITES_DE_LA_LINEA.repeticiones || (max !== null && max < min)) return { ok: false, noSeEntiende: C.fueraDeRango('Las repeticiones', true) };
   if (segundosDeCadaSerie !== null && Number.isNaN(segundosDeCadaSerie)) return { ok: false, noSeEntiende: C.fueraDeRango('El tiempo de cada serie') };
   const repeticiones: Repeticiones = segundosDeCadaSerie !== null ? { seconds: segundosDeCadaSerie } : max === null || max === min ? { value: min } : { min, max };
 

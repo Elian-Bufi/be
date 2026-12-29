@@ -150,11 +150,22 @@ test('lo que se marca va por semanas enteras, adentro del seguimiento', () => {
   assert.deepEqual(C.aSemanas(DATOS, 20, 3), [0, 20], 'al revés, igual');
   for (let d = DATOS.desde; d <= DATOS.hoy; d += 1) {
     const [a, b] = C.aSemanas(DATOS, d, d);
-    assert.ok(a >= DATOS.desde && b <= DATOS.hoy && b - a >= 6, `día ${d}: ${a} a ${b}`);
+    assert.ok(a >= DATOS.desde && b <= DATOS.hoy && a % 7 === 0 && b - a === 6, `día ${d}: ${a} a ${b}`);
+    // Donde hay una columna dibujada, hay un número.
+    if (DATOS.kilos.some(([w]) => w * 7 === a)) assert.equal(C.kilosDel(DATOS, [a, b]).length, 1, `día ${d}`);
   }
   assert.deepEqual(C.correr(DATOS, [DATOS.desde, DATOS.desde + 6], -4, false), [DATOS.desde, DATOS.desde + 6], 'no se va por la izquierda');
-  assert.equal(C.correr(DATOS, [70, 83], 4, false)[1], DATOS.hoy, 'ni por la derecha');
+  assert.deepEqual(C.correr(DATOS, [63, 76], 4, false), [70, 83], 'ni por la derecha: hasta la última semana entera');
   assert.deepEqual(C.correr(DATOS, [0, 13], 1, true), [0, 20], 'se estira');
+  for (const m of leer('src/components/portada/muestra.ts').matchAll(/tramo: \[(-?\d+), (-?\d+)\]/g)) assert.deepEqual(C.aSemanas(DATOS, Number(m[1]), Number(m[2])), [Number(m[1]), Number(m[2])], 'los tres momentos, en semanas enteras');
+});
+
+test('las fechas de otro año dicen el año, y los objetivos del medio no se saltean', () => {
+  assert.equal(C.deCuandoACuando(DATOS, [-56, -22]), '3 ago a 6 sep');
+  assert.equal(C.deCuandoACuando(DATOS, [-287, -281]), '15 dic a 21 dic 2025');
+  assert.equal(C.deCuandoACuando(DATOS, [-287, 83]), '15 dic 2025 a 20 dic');
+  assert.deepEqual(C.objetivosDel(DATOS, [-224, -71]), [1650, 2050, 1600]);
+  assert.deepEqual(C.objetivosDel(DATOS, [0, 6]), [1950]);
 });
 
 test('la suma de las partes es el peso en cada toma, y lo que cambió se dice con esos números', () => {

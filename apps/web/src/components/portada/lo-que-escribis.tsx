@@ -56,7 +56,7 @@ export function LoQueEscribis() {
           />
         </label>
         <p id={`${id}-se-lee`} className="po-escribe__dice" aria-live="polite">
-          {lectura.ok ? COPY_PRESCRIPCION_RAPIDA.seLee(vistaPreviaDePrescripcion(lectura.leida)) : lectura.noSeEntiende}
+          {lectura.ok ? COPY_PRESCRIPCION_RAPIDA.seLee(vistaPreviaDePrescripcion(lectura.leida)) : lectura.noSeEntiende.replace(' No se aplicó nada.', '')}
         </p>
         <div className="po-escribe__ejemplos" role="group" aria-label="Probá con otro">
           {EJEMPLOS.map((x, i) => (

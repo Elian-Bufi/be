@@ -40,6 +40,12 @@ export function LaSemana() {
               </span>
               <span className="po-semana__dice" data-vencida={primera.en < 0 ? '' : undefined}>
                 <b>{ETIQUETA_DE_ALCANCE[primera.area]}</b>, {cuando(primera.en)}
+                {g.revisiones.slice(1).map((r) => (
+                  <span key={r.area} className="visualmente-oculto">
+                    {' '}
+                    También {ETIQUETA_DE_ALCANCE[r.area]}, {cuando(r.en)}.
+                  </span>
+                ))}
                 <small>último registro, hace {-g.ultimo} días</small>
               </span>
             </li>

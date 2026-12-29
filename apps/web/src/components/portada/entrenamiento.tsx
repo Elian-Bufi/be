@@ -2,7 +2,7 @@
 
 /** Entrenamiento en la portada: lo planificado y lo registrado, músculo por músculo, y el cuerpo que se toca. */
 import { nombreDeZona } from '@be/domain';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CuerpoQueSeToca } from '../../app/nuevo/piezas/cuerpo-que-se-toca';
 import type { Nivel } from '../../app/nuevo/piezas/cuerpo';
 import { conVariables } from '../../app/nuevo/piezas/variables';
@@ -10,6 +10,7 @@ import { nn } from './cuentas';
 import { MUSCULOS } from './muestra';
 
 const VISTOS = MUSCULOS.filter((m) => m.visible).sort((a, b) => b.planificadas - a.planificadas);
+const LOS_DEMAS = MUSCULOS.filter((m) => !m.visible);
 const TOPE = Math.max(...VISTOS.map((m) => m.planificadas));
 const MAS = Math.max(...MUSCULOS.map((m) => m.registradas));
 const NIVELES = new Map(MUSCULOS.map((m) => [m.zona, (m.registradas === 0 ? 0 : Math.max(1, Math.ceil((m.registradas / MAS) * 4))) as Nivel]));
@@ -19,6 +20,16 @@ const CUANTOS = 4;
 export function MusculoPorMusculo() {
   const [elegido, setElegido] = useState('isquios');
   const [senalada, setSenalada] = useState<string | null>(null);
+  // El cuerpo son 36 imágenes: se piden cuando la persona se acerca, no al abrir la página.
+  const lugarDelCuerpo = useRef<HTMLDivElement>(null);
+  const [cerca, setCerca] = useState(false);
+  useEffect(() => {
+    const n = lugarDelCuerpo.current;
+    if (!n) return;
+    const mira = new IntersectionObserver((l) => l.some((x) => x.isIntersecting) && setCerca(true), { rootMargin: '900px 0px' });
+    mira.observe(n);
+    return () => mira.disconnect();
+  }, []);
   const m = MUSCULOS.find((x) => x.zona === elegido) ?? MUSCULOS[0];
   if (!m) return null;
   const uno = m.ejercicios.length === 1;
@@ -53,19 +64,30 @@ export function MusculoPorMusculo() {
           </span>
           <span>por semana, en un plan de muestra</span>
         </p>
+        <div className="po-musculos__otros" role="group" aria-label="Los demás músculos">
+          {LOS_DEMAS.map((x) => (
+            <button key={x.zona} type="button" aria-pressed={x.zona === elegido} onClick={() => setElegido(x.zona)} onPointerEnter={(e) => e.pointerType === 'mouse' && setSenalada(x.zona)} onPointerLeave={() => setSenalada(null)}>
+              {nombreDeZona(x.zona)}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="po-cuerpo">
-        <CuerpoQueSeToca
-          niveles={NIVELES}
-          elegidas={new Set([elegido])}
-          senalada={senalada}
-          alSenalar={setSenalada}
-          alTocar={(z) => {
-            if (MUSCULOS.some((x) => x.zona === z)) setElegido(z);
-          }}
-          seToca={(z) => MUSCULOS.some((x) => x.zona === z)}
-          dice={(z) => nombreDeZona(z) ?? ''}
-        />
+      <div className="po-cuerpo" ref={lugarDelCuerpo}>
+        {cerca ? (
+          <CuerpoQueSeToca
+            niveles={NIVELES}
+            elegidas={new Set([elegido])}
+            senalada={senalada}
+            alSenalar={setSenalada}
+            alTocar={(z) => {
+              if (MUSCULOS.some((x) => x.zona === z)) setElegido(z);
+            }}
+            seToca={(z) => MUSCULOS.some((x) => x.zona === z)}
+            dice={(z) => nombreDeZona(z) ?? ''}
+          />
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <p className="po-clave po-clave--centro">
           <span>pocas series</span>
           <i className="po-clave__calor" />

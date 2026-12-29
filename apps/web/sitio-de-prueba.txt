@@ -1,6 +1,7 @@
 El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar cada parte. La última va arriba.
 
+2026-12-29 12:39 · La portada nueva: se marca, se escribe y se toca, con el renglón del plan que se ve en el teléfono
 2026-12-28 23:55 · Los botones de la portada abren la entrada nueva y hay un enlace a la página para instituciones. En el teléfono, los
 títulos de las revisiones se leen enteros.
 

@@ -13,6 +13,7 @@
 import {
   AREA_INCLUIDA,
   AREAS_QUE_SE_CONTRATAN,
+  COBRO_MAXIMO_POR_PERSONA,
   ETIQUETA_DE_ALCANCE,
   importeEnPesos,
   PERSONAS_POR_BLOQUE,
@@ -85,7 +86,7 @@ export function CalculoDePrecios() {
             placeholder="tu precio"
             value={escrito}
             onFocus={() => setEscrito(escrito.replace(/\D/g, ''))}
-            onChange={(e) => setEscrito(e.target.value.replace(/\D/g, ''))}
+            onChange={(e) => setEscrito(e.target.value.replace(/\D/g, '').slice(0, String(COBRO_MAXIMO_POR_PERSONA).length))}
             onBlur={() => setEscrito(cobro === null ? '' : importeEnPesos(cobro))}
           />
           pesos
@@ -94,7 +95,7 @@ export function CalculoDePrecios() {
       <p className="po-cuenta__retorno" aria-live="polite">
         {areas.length === 0 ? null : cobrado === null ? (
           'Poné cuánto cobrás por persona y ves lo que te queda en el mes.'
-        ) : cobrado <= costo ? (
+        ) : cobrado < costo ? (
           <>Con ese precio, lo que cobrás no cubre BE: probá con más personas o con otro precio.</>
         ) : (
           <>

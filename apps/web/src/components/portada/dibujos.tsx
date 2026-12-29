@@ -4,7 +4,7 @@
  * y los textos van en HTML encima, sin deformarse.
  */
 import type { CSSProperties } from 'react';
-import { caloriasDel, kilosDel, nn, objetivoDel, semanasDeCalorias, sentadillaDel, tomasDel, type Movimiento, type Seguimiento, type Tramo } from './cuentas';
+import { caloriasDel, kilosDel, nn, objetivosDel, semanasDeCalorias, sentadillaDel, tomasDel, type Movimiento, type Seguimiento, type Tramo } from './cuentas';
 
 export type Banda = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA';
 export const BANDAS: readonly Banda[] = ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA'];
@@ -101,8 +101,8 @@ export interface Dato {
 export function datoDelArea(s: Seguimiento, banda: Banda, sel: Tramo, movimiento: Movimiento): Dato {
   if (banda === 'NUTRICION') {
     const { promedio, dias } = caloriasDel(s, sel);
-    const [antes, despues] = [objetivoDel(s, sel[0]), objetivoDel(s, sel[1])];
-    const objetivo = antes === null || despues === null ? '' : antes === despues ? `objetivo ${nn(despues)}` : `objetivo ${nn(antes)} a ${nn(despues)}`;
+    const l = objetivosDel(s, sel);
+    const objetivo = l.length > 2 ? `objetivos, ${nn(Math.min(...l))} a ${nn(Math.max(...l))}` : `objetivo ${l.map((k) => nn(k)).join(' a ')}`;
     if (promedio === null) return { cifra: '—', unidad: '', nota: `Ningún día completo; ${objetivo}` };
     return { cifra: nn(promedio), unidad: 'kcal por día', nota: `${dias} ${dias === 1 ? 'día completo' : 'días completos'}; ${objetivo}` };
   }
