@@ -111,7 +111,7 @@ export function datoDelArea(s: Seguimiento, banda: Banda, sel: Tramo, movimiento
       const l = sentadillaDel(s, sel);
       const [primera, ultima] = [l[0], l.at(-1)];
       if (!primera || !ultima) return { cifra: '—', unidad: '', nota: 'Sin sentadilla registrada' };
-      return { cifra: nn(ultima[1]), unidad: `kg × ${ultima[2]}`, nota: `Sentadilla, ${l.length} ${l.length === 1 ? 'sesión' : 'sesiones'}; la primera, ${nn(primera[1])} × ${primera[2]}` };
+      return { cifra: nn(ultima[1]), unidad: `kg × ${ultima[2]}`, nota: `${l.length} ${l.length === 1 ? 'sesión' : 'sesiones'}; la primera, ${nn(primera[1])} × ${primera[2]}` };
     }
     const l = kilosDel(s, sel);
     const [primera, ultima] = [l[0], l.at(-1)];

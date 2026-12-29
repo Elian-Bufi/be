@@ -2335,8 +2335,28 @@ html:has(.po) {
 
   /* Cada número va arriba de su dibujo, en el mismo renglón de la línea. */
   .po-linea {
-    --pista: 7.75rem;
+    --texto-arriba: 4.25rem;
+    --pista: calc(var(--texto-arriba) + 4rem);
     display: block;
+  }
+
+  /* La marca se agarra de punta a punta, pero se pinta solo sobre los dibujos: no pasa por encima de los números. */
+  .po-marca {
+    border-color: transparent;
+    background: none;
+  }
+
+  .po-marca::before {
+    position: absolute;
+    inset: 0 -1px;
+    border-inline: 1px solid var(--senal);
+    background: color-mix(in srgb, var(--senal) 13%, transparent);
+    mask-image: repeating-linear-gradient(to bottom, transparent 0 var(--texto-arriba), currentcolor var(--texto-arriba) var(--pista));
+    content: '';
+  }
+
+  .po-marca > .po-letra {
+    top: calc(var(--texto-arriba) - 0.75rem);
   }
 
   .po-linea__datos {
@@ -2390,7 +2410,7 @@ html:has(.po) {
 
   .po-linea__campo > .po-pista {
     border: 0;
-    margin-top: 3.75rem;
+    margin-top: var(--texto-arriba);
   }
 
   .po-linea__eje span:nth-child(even) {
@@ -2578,6 +2598,10 @@ html:has(.po) {
   .po .be-boton--compacto {
     position: relative;
   }
+
+  .po-musculos .po-musculos__otros button {
+    min-height: 2.75rem;
+  }
 }
 
 /* El pie es el de todo el sitio, alineado con la portada. */
@@ -2605,11 +2629,7 @@ html:has(.po) {
 
   /* Lo que se mira de Entrenamiento baja un renglón, y la nota le deja el lugar. */
   .po-linea {
-    --pista: 8.75rem;
-  }
-
-  .po-linea__campo > .po-pista {
-    margin-top: 4.75rem;
+    --texto-arriba: 5.5rem;
   }
 
   .po-dato:has(.po-chico) .po-dato__area {
