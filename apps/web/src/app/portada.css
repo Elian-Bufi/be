@@ -1197,7 +1197,7 @@ html:has(.po) {
 .po-escribe {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
-  gap: 2rem clamp(2rem, 6vw, 6rem);
+  gap: 1.75rem clamp(2rem, 5vw, 5rem);
   align-items: center;
   margin-top: clamp(2.5rem, 5vw, 4.5rem);
   padding-top: clamp(2.5rem, 5vw, 4.5rem);
@@ -1258,9 +1258,197 @@ html:has(.po) {
   margin-top: 1rem;
 }
 
+.po-escribe__ejemplos > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem 0.25rem 0.25rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.po-escribe__ejemplos img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--be-escenario);
+  object-fit: cover;
+}
+
 .po-escribe__ejemplos [aria-pressed='true'] {
   border-color: var(--boton-fondo);
   background: var(--be-velo);
+}
+
+.po-escribe__credito {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.po-escribe > .po-llega {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.po-avanza {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.po-avanza__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.be.po .po-avanza h4 {
+  margin: 0;
+  font: 500 1.25rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.po-avanza__descarga {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.po-avanza__descarga > i {
+  position: relative;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--be-borde-control);
+  transition: background var(--be-medio) var(--be-curva);
+}
+
+.po-avanza__descarga > i::after {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 1.125rem;
+  border-radius: 50%;
+  background: var(--superficie);
+  transition: translate var(--be-medio) var(--be-curva);
+  content: '';
+}
+
+.po-avanza__descarga[aria-checked='true'] > i {
+  background: var(--boton-fondo);
+}
+
+.po-avanza__descarga[aria-checked='true'] > i::after {
+  translate: 1rem 0;
+}
+
+.po-avanza__dice,
+.po-avanza__regla {
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.po-avanza__dice {
+  min-height: 2.75rem;
+  margin-top: 0.625rem;
+}
+
+.po-avanza__regla {
+  font-size: 0.875rem;
+}
+
+.po-avanza__semanas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+}
+
+.po-avanza__semanas > button {
+  display: grid;
+  gap: 0.125rem;
+  justify-items: center;
+  min-width: 0;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.875rem;
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.po-avanza__semanas > button:hover {
+  background: var(--be-velo);
+}
+
+.po-avanza__semanas > [aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.po-avanza__semanas b {
+  color: var(--texto);
+  font: 500 1.125rem/1.5rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.po-avanza__semanas small {
+  font-size: 0.8125rem;
+}
+
+.po-avanza__semanas small > span + span {
+  display: none;
+}
+
+.po-avanza__barra {
+  display: flex;
+  align-items: end;
+  width: min(100%, 2.75rem);
+  height: 5.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.po-avanza__barra > i {
+  width: 100%;
+  height: var(--alto);
+  border-radius: 0.375rem 0.375rem 0.125rem 0.125rem;
+  background: color-mix(in srgb, var(--be-entrenamiento) 45%, transparent);
+  transition: height var(--be-lento) var(--be-curva);
+}
+
+[aria-pressed='true'] > .po-avanza__barra > i {
+  background: var(--be-entrenamiento);
+}
+
+.po-avanza__semanas > [data-descarga]:not([aria-pressed='true']) > .po-avanza__barra > i {
+  background: color-mix(in srgb, var(--be-entrenamiento) 20%, transparent);
 }
 
 .po-llega {
@@ -1273,24 +1461,68 @@ html:has(.po) {
   box-shadow: var(--be-sombra);
 }
 
-.po-llega__foto {
-  display: grid;
-  place-items: center;
+.po-llega__arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.po-llega__foto img {
-  width: 11rem;
-  height: 11rem;
+.po-llega__arriba > p {
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.po-llega__arriba small {
+  margin-left: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.po-llega__quien .be-segmento__opcion {
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.po-cuerpo3d {
+  position: relative;
+  height: 20rem;
+  margin-inline: -1rem;
+}
+
+.po-cuerpo3d > div {
+  position: absolute;
+  inset: 0;
+}
+
+.po-cuerpo3d__foto {
+  display: grid;
+  place-items: center;
+  transition: opacity var(--be-lento) var(--be-curva);
+}
+
+.po-cuerpo3d .esc .esc-fase {
+  font-family: var(--be-titulo);
+}
+
+.po-cuerpo3d .esc .esc-fase span {
+  font-family: var(--be-eje);
+}
+
+.po-cuerpo3d[data-se-ve] > .po-cuerpo3d__foto {
+  opacity: 0;
+}
+
+.po-cuerpo3d__foto > img {
+  width: 13rem;
+  height: 13rem;
   border: 2px solid var(--enlace);
   border-radius: 50%;
-  outline: 1px dashed var(--be-linea-fuerte);
-  outline-offset: 0.5rem;
   background: var(--be-escenario);
   object-fit: cover;
 }
 
 .po-llega__nombre {
-  margin-top: 0.5rem;
   font: 500 1.125rem/1.5rem var(--be-titulo);
 }
 
@@ -1319,6 +1551,7 @@ html:has(.po) {
 
 .po-llega dl {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
 }
@@ -2198,6 +2431,53 @@ html:has(.po) {
   letter-spacing: -0.02em;
 }
 
+/* ─── Dónde trabaja el profesional ─── */
+.po-mesas__cual {
+  margin-bottom: 1.25rem;
+}
+
+.po-mesas {
+  display: grid;
+  gap: clamp(1.25rem, 2.4vw, 2rem);
+}
+
+.po-mesas__pantalla {
+  overflow: auto hidden;
+  border: 1px solid color-mix(in srgb, var(--tono) 45%, var(--borde));
+  border-radius: clamp(0.875rem, 1.6vw, 1.5rem);
+  background: var(--fondo);
+  box-shadow: 0 2.5rem 6rem -2.5rem color-mix(in srgb, var(--tono) 45%, transparent);
+  overscroll-behavior-x: contain;
+}
+
+.po-mesas__pantalla:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 3px;
+}
+
+.po-mesas__pantalla img {
+  width: 100%;
+  height: auto;
+}
+
+.po-mesas dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem clamp(1.5rem, 3vw, 3rem);
+}
+
+.po-mesas dt {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.po-mesas dd {
+  margin-top: 0.25rem;
+  color: var(--tenue);
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
 /* ─── La aparición al bajar, donde el navegador la sabe hacer sola ─── */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -2321,12 +2601,48 @@ html:has(.po) {
   }
 
   .po-escribe > .po-llega {
+    grid-row: auto;
+    grid-column: auto;
     width: min(100%, 23rem);
     margin-inline: auto;
   }
 }
 
 @media (max-width: 700px) {
+  .po-mesas__pantalla img {
+    width: 50rem;
+    max-width: none;
+  }
+
+  .po-mesas dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .po-avanza__semanas {
+    gap: 0.125rem;
+  }
+
+  .po-avanza__semanas > button {
+    padding-inline: 0.125rem;
+  }
+
+  .po-avanza__semanas > button {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .po-avanza__semanas b {
+    font-size: 1rem;
+  }
+
+  .po-avanza__semanas small > span:first-child {
+    display: none;
+  }
+
+  .po-avanza__semanas small > span + span {
+    display: inline;
+  }
+
   .po-barra {
     gap: 0.5rem;
   }
@@ -2640,6 +2956,21 @@ html:has(.po) {
 
 /* Los teléfonos más angostos: la barra dice lo mismo con menos letras. */
 @media (max-width: 380px) {
+  .po-avanza__semanas {
+    gap: 0;
+  }
+
+  .po-avanza__semanas > button {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+    font-size: 0.6875rem;
+    letter-spacing: -0.03em;
+  }
+
+  .po-avanza__barra {
+    width: 2.375rem;
+  }
+
   .po-barra__largo {
     display: none;
   }

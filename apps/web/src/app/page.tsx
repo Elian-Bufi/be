@@ -9,6 +9,7 @@ import { PortadaConSesion } from '../components/portada-con-sesion';
 import { DeQueEstaHecho } from '../components/portada/antropometria';
 import { Barra } from '../components/portada/barra';
 import { MusculoPorMusculo } from '../components/portada/entrenamiento';
+import { DondeTrabajas } from '../components/portada/donde-trabajas';
 import { LoQueEscribis } from '../components/portada/lo-que-escribis';
 import { ElDiaDeComidas } from '../components/portada/nutricion';
 import { Precios } from '../components/portada/precios';
@@ -96,7 +97,7 @@ export default function Inicio() {
               <Ademas>
                 <li>Cada serie, con su carga y sus repeticiones, al lado de lo indicado.</li>
                 <li>Lo que registró la vez pasada, junto al plan.</li>
-                <li>La progresión, semana por semana.</li>
+                <li>Bloques, circuitos, aproximaciones y cardio, con el mismo renglón.</li>
               </Ademas>
             </div>
           </section>
@@ -134,6 +135,17 @@ export default function Inicio() {
             </div>
           </section>
 
+          <section className="po-banda" id="donde-trabajas" data-tema="azul-noche" aria-labelledby="titulo-donde-trabajas">
+            <div className="po-envase">
+              <DondeTrabajas>
+                <h2 id="titulo-donde-trabajas">
+                  Para cada cosa que hacés, <em>su lugar de trabajo</em>
+                </h2>
+                <p className="po-bajada">Armar una rutina, elegir los platos, mirar cómo viene o decidir qué sigue: cada una tiene su pantalla, con lo que necesitás a mano. Desde el navegador, sin instalar nada.</p>
+              </DondeTrabajas>
+            </div>
+          </section>
+
           <section className="po-banda" id="app" data-tema="azul-noche" aria-labelledby="titulo-app">
             <div className="po-envase">
               <div className="po-cabeza">
@@ -146,14 +158,14 @@ export default function Inicio() {
                 <Telefono
                   archivo="app-inicio.webp"
                   titulo="Sus comidas"
-                  descripcion="El inicio de la app de la persona: el día en un aro, lo que sigue en el plan, desayuno, avena con leche y banana, con sus calorías y sus tres macros, y los botones «Comí esto», «Otra opción» y «Comí algo diferente»."
+                  descripcion="El inicio de la app de la persona: el día en un aro, lo que sigue en el plan, desayuno, avena cocida con banana y canela, con su foto, sus calorías y sus tres macros, y los botones «Comí esto», «Otra opción» y «Comí algo diferente»."
                 >
                   Ve el plan del día y registra lo que comió. Si fue otra cosa, la anota.
                 </Telefono>
                 <Telefono
                   archivo="app-sesion.webp"
                   titulo="Sus sesiones, serie por serie"
-                  descripcion="Una sesión en curso en la app: el peso muerto convencional con su imagen, el descanso que baja, lo que pide el entrenador para la serie que sigue y la carga de la persona, con los discos que van de cada lado de la barra."
+                  descripcion="Una sesión en curso en la app: el peso muerto rumano con barra y su imagen, el descanso que baja, lo que pide el entrenador para la serie que sigue y la carga de la persona, con los discos que van de cada lado de la barra."
                 >
                   Mientras entrena, con el descanso y la imagen de cada ejercicio.
                 </Telefono>
