@@ -2,8 +2,8 @@
  * El cuerpo que hace los ejercicios, sin dibujo: dónde están sus archivos, qué ejercicios sabe hacer, qué músculos prende y
  * qué cuerpo es. Es lógica pura (`movimiento.test.ts`); lo carga y lo muestra `en-movimiento.web.tsx`.
  *
- * El cuerpo y su motor NO están en este repositorio: la app los pide a la carpeta que diga el build (`BE_CUERPO_3D`). Sin esa
- * carpeta, si no llega, o si el ejercicio todavía no tiene su movimiento, se ve la foto de siempre.
+ * El cuerpo y su motor están en `public/cuerpo-3d/`, ya armados: la app los pide a la carpeta que diga el build
+ * (`BE_CUERPO_3D`). Sin esa carpeta, si no llega, o si el ejercicio todavía no tiene su movimiento, se ve la foto de siempre.
  */
 import type { IdDeZonaMuscular, SexoDeLaLamina, SexoParaLosCalculos } from '@be/domain';
 import { figuraQueSeDibuja } from '../../figura-de-la-persona';
@@ -59,8 +59,15 @@ export function musculosQueSeEncienden(m: { readonly principales: readonly IdDeZ
   return Object.fromEntries([...m.acompanan.map((z) => [z, 0.5] as const), ...m.principales.map((z) => [z, 1] as const)]);
 }
 
-/** El cuerpo es del mismo sexo que las demás figuras de la app (DL-208). Lo que todavía se está leyendo es `undefined`: se espera. */
-export function cuerpoDe(delPerfil: SexoParaLosCalculos | null | undefined, deLaToma: SexoDeLaLamina | null | undefined): 'mujer' | 'hombre' | null {
-  if (delPerfil === undefined || deLaToma === undefined) return null;
+/**
+ * El cuerpo es del mismo sexo que las demás figuras de la app (DL-208). Lo que todavía se está leyendo es `undefined`: se
+ * espera, y da `null`. Quien contestó «Prefiero no decirlo» no tiene cuerpo (`ninguno`) hasta que elige una figura: no se
+ * deduce de sus mediciones ni se pone una por omisión.
+ */
+export type CualCuerpo = 'mujer' | 'hombre' | 'ninguno';
+export function cuerpoDe(delPerfil: SexoParaLosCalculos | null | undefined, deLaToma: SexoDeLaLamina | null | undefined, elegida: SexoDeLaLamina | null | undefined): CualCuerpo | null {
+  if (delPerfil === undefined) return null;
+  if (delPerfil === 'NO_INDICA') return elegida === undefined ? null : elegida === null ? 'ninguno' : elegida === 'MUJER' ? 'mujer' : 'hombre';
+  if (deLaToma === undefined) return null;
   return figuraQueSeDibuja({ delPerfil, deLaToma }).sexo === 'MUJER' ? 'mujer' : 'hombre';
 }

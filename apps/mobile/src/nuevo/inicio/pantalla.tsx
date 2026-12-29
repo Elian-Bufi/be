@@ -50,6 +50,7 @@ import { Aporte, enKcal, kcalDe, LosMacros, type Macro } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { recordarCuando } from '../nutricion/distinta';
 import { EstadoDeNutricion, estadoDeNutricion, type HoyConOpciones as Hoy } from '../nutricion/estado';
+import { useTipoDeHoy } from '../nutricion/usar-tipo-de-hoy';
 import { avisosDe, type LoQueEvito } from '../nutricion/lo-que-evito';
 import { MarcaParaEvitar, useLoQueEvito } from '../nutricion/para-evitar';
 import { usePedidoVigente } from '../pedido-en-la-cabecera';
@@ -189,6 +190,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   // ─── Las lecturas ──────────────────────────────────────────────────────────────────────────────
   const nutricion = useLecturaDeHoyConOpciones(token, sesionPerdida);
   const datos: Hoy | null = nutricion.r?.ok ? nutricion.r.datos.data : null;
+  const tipoDeHoy = useTipoDeHoy(datos, nutricion.setDiaTipo);
   const desde = useMemo(() => sumarDias(hoy, -(DIAS_DEL_HISTORIAL - 1)), [hoy]);
   const pedirHistorial = useCallback(() => leerHistorialDeComidas(api, token, desde, hoy), [token, desde, hoy]);
   const historial = useLecturaRecordada(token, `inicio-historial:${desde}:${hoy}`, pedirHistorial, sesionPerdida);
@@ -242,7 +244,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   const comidas = datos?.meals ?? [];
   const registrosDeLaFecha = useMemo(() => (esHoy ? (registrosDeHoy ?? []).filter((r) => r.annulment === null) : registrosDelDia(todos, fecha)), [esHoy, registrosDeHoy, todos, fecha]);
   const paradas: Parada[] = esHoy ? paradasDeHoy({ comidas, registros: registrosDeHoy ?? [], habituales, ahora, horaDe, sesion: sesionDelDia }) : paradasDeOtroDia(registrosDeLaFecha, sesionDelDia, horaDe);
-  const estado = estadoDeNutricion(nutricion.r, datos, nutricionRetirada);
+  const estado = estadoDeNutricion(nutricion.r, datos, nutricionRetirada, tipoDeHoy.resolviendo);
   // Con varios tipos de día y ninguno elegido, lo primero es elegirlo (BE no lo elige, DL-049): el centro queda para eso
   // hasta que la persona mire otra cosa.
   const eligeElDia = esHoy && estado.tipo === 'elegir-dia' && mira === null;
@@ -473,7 +475,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
           />
         </View>
       ) : null}
-      {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? <EstadoDeNutricion estado={estado} elegirDia={nutricion.setDiaTipo} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
+      {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? <EstadoDeNutricion estado={estado} elegirDia={tipoDeHoy.elegir} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
     </View>
   );
   const laOtraMitad = esHoy ? (
@@ -513,7 +515,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
       <Seccion
         primera={columnas === 3}
         titulo={`${esHoy ? 'Hoy' : cualDia(fecha, hoy, diaDeLaSemana)}, hora por hora`}
-        alLado={esHoy && datos && datos.dayTypes.length > 1 && datos.selectedDayTypeId ? <Boton texto="Cambiar el día" alto="chico" alTocar={() => nutricion.setDiaTipo(undefined)} /> : undefined}
+        alLado={esHoy && datos && datos.dayTypes.length > 1 && datos.selectedDayTypeId ? <Boton texto="Cambiar el día" alto="chico" alTocar={() => tipoDeHoy.elegir(undefined)} /> : undefined}
       >
         {esHoy && datos ? <DiaDelPlan nombre={nombreDelDiaEnInicio(datos.dayTypes, datos.selectedDayTypeId)} /> : null}
         <HoraPorHora paradas={conLaSesionAparte ? paradas.filter((p) => p.tipo !== 'sesion') : paradas} opcionDe={opcionDe} esHoy={esHoy} ir={ir} />

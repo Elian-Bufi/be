@@ -174,7 +174,7 @@ function Cabeza({ x, aviso, duracion, token, sesionPerdida }: { x: EjecucionDeEn
       ) : null}
       {musculos ? (
         <View style={estilos.cuerpos}>
-          <DosCuerpos musculos={musculos} alto={190} separacion={2} />
+          <DosCuerpos musculos={musculos} alto={190} separacion={2} token={token} sesionPerdida={sesionPerdida} />
           <View style={estilos.crece}>
             <Texto clase="nota" color="tenue">
               Trabajaste

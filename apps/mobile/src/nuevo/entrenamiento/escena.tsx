@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useMovimientoReducido } from '../../movimiento-reducido';
+import { useSinCuerpo } from '../cuerpo/cual-cuerpo';
 import { CuerpoEnMovimiento, useSeMueve } from '../cuerpo/en-movimiento';
 import { fraccion, giroMasCorto, largoDeLaRaya, punto, radioDeLaMarca, tramosDeAsoma, trazoDelArco, vueltaDelPunto } from '../aro/geometria';
 import { FotoEnElEscenario } from '../sesion/foto';
@@ -137,7 +138,8 @@ function Dibujo({
   const luz = [partido(COLOR.luz), partido(COLOR.luzMedia), partido(COLOR.luzFin)];
   const foto = Math.round(2 * (R - 20));
   const mirado = ejercicios[elegido];
-  const seMueve = useSeMueve(mirado?.nombre ?? null);
+  const sinCuerpo = useSinCuerpo(token, sesionPerdida);
+  const seMueve = useSeMueve(mirado?.nombre ?? null) && !sinCuerpo;
   const laFoto = (
     <View style={[estilos.capa, { left: cx - foto / 2, top: cy - foto / 2, width: foto, height: foto }]} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <FotoEnElEscenario token={token} mediaId={mirado?.mediaId ?? null} sesionPerdida={sesionPerdida} diametro={foto} />

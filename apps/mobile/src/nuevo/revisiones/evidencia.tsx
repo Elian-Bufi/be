@@ -14,7 +14,7 @@ import { diferencia } from '../../informe-en-la-app';
 import { useFichasDeEjercicios } from '../../fichas-de-ejercicios';
 import { useLecturaRecordada } from '../../lecturas';
 import { conNombresPorFecha } from '../../nombres-de-las-tomas';
-import { useSexoDeLaFigura } from '../../pantallas/figura-de-la-toma';
+import { ElegirLaFigura, useFiguraDeLasMedidas } from '../evolucion/elegir-figura';
 import { resumenDe } from '../../serie-de-la-medida';
 import { Boton } from '../boton';
 import { leerMiAnio } from '../evolucion/anio';
@@ -224,14 +224,14 @@ function ElCuerpo({ token, hallazgo, evidencia, sesionPerdida }: LoDelHallazgo &
   const tomas = useMemo(() => (datos ? conNombresPorFecha(tomasDelPeriodo(datos)) : []), [datos]);
   const ahora = useMemo(() => (datos ? resumenDe(datos, currentTake.takeId) : null), [datos, currentTake.takeId]);
   const antes = useMemo(() => (datos ? resumenDe(datos, comparedTake.takeId) : null), [datos, comparedTake.takeId]);
-  const figura = useSexoDeLaFigura(sexoDelPerfil, useMemo(() => sexoDeLasFormulas([ahora, antes].flatMap((t) => t ?? [])), [ahora, antes]));
+  const figura = useFiguraDeLasMedidas(sexoDelPerfil, useMemo(() => sexoDeLasFormulas([ahora, antes].flatMap((t) => t ?? [])), [ahora, antes]));
   const deLaFigura = measures.filter((m) => m.current !== null && familiaDelSitio(m.key) !== null);
   // Abre en la medida que marcó el profesional.
   const [elegida, setElegida] = useState<string | null>((deLaFigura.find((m) => marcaDeLaMedida(hallazgo.signals, m.key)) ?? deLaFigura[0])?.key ?? null);
   const familia = elegida ? familiaDelSitio(elegida) : null;
   const familias = [...new Set(deLaFigura.map((m) => familiaDelSitio(m.key)!))];
   const indice = tomas.findIndex((t) => t.evaluacionId === currentTake.takeId);
-  const conLamina = datos !== null && ahora && antes && figura && familia && indice >= 0;
+  const conMedidas = datos !== null && ahora && antes && familia && indice >= 0;
   const tope = useTopeDeLaVista(familias.length > 1 ? 1 : 0, ALTO_DEL_CUERPO);
   return (
     <View style={estilos.bloque}>
@@ -242,7 +242,8 @@ function ElCuerpo({ token, hallazgo, evidencia, sesionPerdida }: LoDelHallazgo &
           ))}
         </View>
       ) : null}
-      {conLamina ? (
+      {conMedidas && figura.falta ? <ElegirLaFigura /> : null}
+      {conMedidas && figura.sexo ? (
         <LaminaDeLaToma
           datos={datos}
           toma={ahora}

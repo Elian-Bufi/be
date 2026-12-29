@@ -135,7 +135,7 @@ export function CuerpoEnMovimiento({ token, sesionPerdida, ejercicio, musculos, 
   inicial.current = { ejercicio, prendidos, conLuz, vista, tema, conReloj };
 
   useEffect(() => {
-    if (!quien) return;
+    if (!quien || quien === 'ninguno') return;
     let vigente = true;
     let este: Montado | null = null;
     let cuadro = 0;

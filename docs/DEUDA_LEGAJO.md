@@ -12832,3 +12832,24 @@ administra no lee planes, medidas ni revisiones por administrar; lo que ve una p
 **Queda pendiente de Dirección:** cuánto se paga, y la revisión de lo que necesita servidor (sedes, equipo, cuotas y reparto).
 
 **Pruebas:** `apps/web/test/nuevo-instituciones.test.mjs`.
+
+## DL-269 — «Prefiero no decirlo» no se deduce, y el tipo de día se elige una vez por día
+
+**Prioridad:** media · **Documento:** DL-049 · DL-208 (PD-D1) · DL-169 · **Estado:** implementada en la app nueva, con el OK de Dirección
+del 2026-12-29; la versión de la tesis queda como está. En la web nueva falta aplicar lo mismo
+
+**Qué pasaba.** A quien contestaba «Prefiero no decirlo» la app le dibujaba un cuerpo sacado de las fórmulas de sus mediciones o, si no
+había, el de varón: contestaba por la persona. Y con varios tipos de día en el plan, al abrir la app de nuevo se volvía a preguntar cuál
+tocaba, aunque ya hubiera comidas anotadas: era fácil elegir otro sin darse cuenta.
+
+**Qué se hace.**
+
+- **Sin contestar (`NULL`)** sigue la regla de DL-208. **«Prefiero no decirlo» (`NO_INDICA`)** no tiene figura: en Entrenamiento se ven la
+  foto del ejercicio y los nombres de los músculos; en Evolución y en las revisiones, donde las medidas van sobre un cuerpo, la persona
+  elige con cuál verlas y la puede cambiar.
+- Esa elección es solo del dibujo: queda cifrada en el aparato, no va a la API, no cambia ninguna cuenta y se borra al cerrar la sesión.
+- **El tipo de día** vale hasta que termina el día: se repite el que la persona eligió hoy en ese aparato o, si no hay, el de lo que ya
+  anotó hoy. BE no lo elige por ella (DL-049). Al otro día se vuelve a preguntar.
+- **Los avisos de prueba** (DL-169) quedan apagados en la app nueva salvo que el armado los pida (`BE_AVISOS_DE_PRUEBA`).
+
+**Pruebas:** `tipo-de-hoy.test.ts`, `figura-de-las-medidas.test.ts` y `movimiento.test.ts`.

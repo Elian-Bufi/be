@@ -28,7 +28,7 @@ import { Icono } from '../icono';
 import { NoSePudo, SinActualizar, Verificando } from '../inicio/bloques';
 import { HojaDeCuando, TEXTOS_DE_LA_COMIDA as TC, useRegistroDesdeInicio, type PlanParaRegistrar } from '../inicio/comida';
 import { cuandoDe, textoDeCuando, type Cuando, type CuandoDeUnaComida } from '../inicio/cuando';
-import { articuloDe, CERCA_DE_AHORA, diasConLaComida, enHora, enMinuscula, horaDeReparto, horasHabituales, instanteDe, loQueDiceElRegistro, sinAdornos, sumarDias } from '../inicio/dia';
+import { articuloDe, CERCA_DE_AHORA, conSuRegistro, diasConLaComida, enHora, enMinuscula, horaDeReparto, horasHabituales, instanteDe, loQueDiceElRegistro, sinAdornos, sumarDias } from '../inicio/dia';
 import { conLoDeHoy, DIAS_DEL_HISTORIAL, leerHistorialDeComidas, registrosDelDia } from '../inicio/historial';
 import { Aporte, enKcal, kcalDe } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
@@ -49,6 +49,7 @@ import { MarcaParaEvitar, useLoQueEvito } from './para-evitar';
 import { LaReceta } from './receta';
 import { TiraDeComidas, type ComidaDeLaTira } from './tira';
 import { Guia, sector } from '../guia/guia';
+import { useTipoDeHoy } from './usar-tipo-de-hoy';
 import { comidaAbierta, comidasDeUnDia, conElReciente, laQueFalta, tipoDeDiaDeLosRegistros, type ComidaDeUnDia } from './un-dia';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -130,10 +131,11 @@ export function HoyNuevo({
   useEffect(() => {
     if (datos) setTipos((antes) => (antes.length === datos.dayTypes.length && datos.dayTypes.every((d, i) => d.dayTypeId === antes[i]) ? antes : datos.dayTypes.map((d) => d.dayTypeId)));
   }, [datos]);
+  const recordado = useTipoDeHoy(esHoy ? datos : null, elegirElDeHoy);
   const [eligiendoElTipo, setEligiendoElTipo] = useState(false);
   const elegirElTipo = (dia: string | undefined) => {
     setEligiendoElTipo(false);
-    if (esHoy) elegirElDeHoy(dia);
+    if (esHoy) recordado.elegir(dia);
     else elegirElDeEseDia(dia ?? null);
   };
 
@@ -170,7 +172,7 @@ export function HoyNuevo({
   const [ancho, setAncho] = useState(0);
   const medir = (e: LayoutChangeEvent) => setAncho(Math.round(e.nativeEvent.layout.width));
 
-  const estado = estadoDeNutricion(opciones.r, datos, retirado);
+  const estado = estadoDeNutricion(opciones.r, datos, retirado, recordado.resolviendo);
   if (estado.tipo !== 'lista' || !datos?.plan || !datos.selectedDayTypeId) return <EstadoDeNutricion completo estado={estado} elegirDia={elegirElTipo} reintentar={() => void cargarOpciones()} ir={ir} />;
   if (eligiendoElTipo) return <EstadoDeNutricion completo estado={{ tipo: 'elegir-dia', dias: datos.dayTypes }} elegirDia={elegirElTipo} reintentar={() => void cargarOpciones()} ir={ir} />;
   // Los registros de otro día salen del historial: sin él no se afirma que ese día está vacío.
@@ -181,7 +183,7 @@ export function HoyNuevo({
   const plan: PlanParaRegistrar = { planId: datos.plan.planId, diaTipoId: datos.selectedDayTypeId, desde: activado };
   const regiaOtro = fecha < activado;
   const comidas = comidasDeUnDia(regiaOtro ? [] : datos.meals, registros, esHoy);
-  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(datos.meals, registros, null) : null);
+  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(conSuRegistro(datos.meals, registros), registros, null) : null);
   const habitualDe = (nombre: string): number | null => habituales.get(sinAdornos(nombre))?.hora ?? null;
 
   const enLaTira = comidas.map((c): ComidaDeLaTira => {
@@ -495,7 +497,7 @@ function ComidaDelDia({
           ) : null}
         </View>
         {!registro && opciones.length > 1 ? (
-          <Texto clase="nota" color="tenue" accessibilityLabel={TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}>
+          <Texto clase="nota" color="tenue" numberOfLines={1} style={{ flexShrink: 0 }} accessibilityLabel={TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}>
             {TEXTOS_DE_HOY.opcionEnCorto(indice + 1, opciones.length)}
           </Texto>
         ) : null}

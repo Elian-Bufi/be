@@ -12,7 +12,7 @@ import { familiaQueSeVe, type FamiliaDeLaFigura } from '../../composicion-de-la-
 import { fechaCorta, valorConUnDecimal } from '../../formato';
 import { SUMA_DEL_MAPA } from '../../mapa-en-carrusel';
 import { filaDeLaMedida } from '../../medidas-en-el-mismo-tiempo';
-import { useSexoDeLaFigura } from '../../pantallas/figura-de-la-toma';
+import { CambiarLaFigura, ElegirLaFigura, useFiguraDeLasMedidas } from './elegir-figura';
 import { resumenDe } from '../../serie-de-la-medida';
 import { Boton } from '../boton';
 import { Columnas } from '../columnas';
@@ -64,7 +64,7 @@ export function MedidasDelCuerpo({
   readonly sexoDeLasTomas: SexoDeLaLamina | null;
   readonly abrir: (metrica: string) => void;
 }) {
-  const figura = useSexoDeLaFigura(sexoDelPerfil, sexoDeLasTomas);
+  const figura = useFiguraDeLasMedidas(sexoDelPerfil, sexoDeLasTomas);
   const compu = useEsCompu();
   const { evaluacionId } = tomas[indice]!;
   const toma = useMemo(() => resumenDe(datos, evaluacionId), [datos, evaluacionId]);
@@ -99,7 +99,8 @@ export function MedidasDelCuerpo({
       {claves.length === 0 && (conPerimetros || conPliegues) ? (
         <Aviso titulo={`La toma del ${fechaCorta(toma.fecha)} no tiene ${visible === 'PERIMETROS' ? 'circunferencias' : 'pliegues'}`} texto="Con las flechas de arriba podés ver otra." icono="antropometria" />
       ) : null}
-      {claves.length > 0 && figura ? (
+      {claves.length > 0 && figura.falta ? <ElegirLaFigura /> : null}
+      {claves.length > 0 && figura.sexo ? (
         <>
           <LaminaDeLaToma datos={datos} toma={toma} tomas={tomas} indice={indice} primera={primera} contra={contra} anterior={anterior} familia={visible} sexo={figura.sexo} elegida={elegida} alElegir={alElegirElSitio} />
           <View style={estilos.contra}>
@@ -112,6 +113,7 @@ export function MedidasDelCuerpo({
                 <Boton texto="Contra la anterior" alto="chico" elegido={contra === 'ANTERIOR'} alTocar={() => alElegirContraQue('ANTERIOR')} style={estilos.mitad} />
               </View>
             ) : null}
+            {figura.laEligio ? <CambiarLaFigura /> : null}
           </View>
         </>
       ) : null}

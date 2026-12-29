@@ -1,16 +1,18 @@
 /**
  * Qué cuerpo hace los ejercicios: el mismo que Evolución dibuja para esa persona (DL-208). Manda el sexo del perfil; si no
- * lo dijo, el de las fórmulas de sus mediciones, y recién ahí se leen, una sola vez por sesión. `null` mientras se averigua:
+ * contestó, el de las fórmulas de sus mediciones, y recién ahí se leen, una sola vez por sesión. Si contestó «Prefiero no
+ * decirlo», la figura que haya elegido, y si no, ninguna (`movimiento.ts`). `null` mientras se averigua:
  * mejor la foto un instante más que un cuerpo que después cambia.
  */
 import { tomasDelPeriodo, type Resultado, type SexoDeLaLamina } from '@be/domain';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
-import { FIGURA_DEL_SEXO_DECLARADO, sexoDeLasFormulas } from '../../figura-de-la-persona';
+import { sexoDeLasFormulas } from '../../figura-de-la-persona';
+import { useFiguraElegida } from '../../figura-elegida-en-el-telefono';
 import { resumenDe } from '../../serie-de-la-medida';
 import { leerMiAnio } from '../evolucion/anio';
 import { useSexoDelPerfil } from '../evolucion/sexo-del-perfil';
-import { cuerpoDe } from './movimiento';
+import { cuerpoDe, type CualCuerpo } from './movimiento';
 
 let leido: { readonly token: string; readonly sexo: Promise<SexoDeLaLamina | null> } | null = null;
 
@@ -23,10 +25,11 @@ function deLasMediciones(token: string): Promise<SexoDeLaLamina | null> {
   return sexo;
 }
 
-export function useCualCuerpo(token: string, sesionPerdida: (r: Resultado<unknown>) => boolean): 'mujer' | 'hombre' | null {
+export function useCualCuerpo(token: string, sesionPerdida: (r: Resultado<unknown>) => boolean): CualCuerpo | null {
   const { sexoDelPerfil } = useSexoDelPerfil(token, sesionPerdida);
   const [deLaToma, setDeLaToma] = useState<SexoDeLaLamina | null | undefined>(undefined);
-  const hayQueLeer = sexoDelPerfil !== undefined && (sexoDelPerfil === null || FIGURA_DEL_SEXO_DECLARADO[sexoDelPerfil] === null);
+  const elegida = useFiguraElegida();
+  const hayQueLeer = sexoDelPerfil === null;
   useEffect(() => {
     if (!hayQueLeer) return;
     let vigente = true;
@@ -37,5 +40,8 @@ export function useCualCuerpo(token: string, sesionPerdida: (r: Resultado<unknow
       vigente = false;
     };
   }, [hayQueLeer, token]);
-  return cuerpoDe(sexoDelPerfil, hayQueLeer ? deLaToma : null);
+  return cuerpoDe(sexoDelPerfil, hayQueLeer ? deLaToma : null, elegida);
 }
+
+/** Si se dibuja sin cuerpo: la foto del ejercicio y los nombres de los músculos. */
+export const useSinCuerpo = (token: string, sesionPerdida: (r: Resultado<unknown>) => boolean): boolean => useCualCuerpo(token, sesionPerdida) === 'ninguno';

@@ -18,6 +18,7 @@ import { TEXTOS_DEL_DESCANSO } from '../../textos-del-descanso';
 import { Boton, BotonRedondo } from '../boton';
 import { Icono } from '../icono';
 import { LETRA } from '../letra';
+import { useSinCuerpo } from '../cuerpo/cual-cuerpo';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { comoSeHace } from './como-se-hace';
@@ -114,6 +115,8 @@ export function NombreDelEjercicio({
   readonly s: Pick<SesionParaDibujar, 'token' | 'sesionPerdida'>;
 }) {
   const { nombre: letraDelNombre, sinLosMusculos } = useTamanos();
+  // Sin cuerpo, los músculos se leen siempre: es el único lugar donde están.
+  const sinCuerpo = useSinCuerpo(s.token, s.sesionPerdida);
   return (
     <View style={[estilos.ejercicio, soloElNombre && estilos.soloElNombre]}>
       <View style={estilos.textos}>
@@ -130,16 +133,16 @@ export function NombreDelEjercicio({
           <Texto clase="nota" color="tenue">
             {bloque}
           </Texto>
-        ) : musculos && !(sinLosMusculos && mediaId) ? (
+        ) : musculos && (sinCuerpo || !(sinLosMusculos && mediaId)) ? (
           <Texto clase="nota" color="tenue" numberOfLines={1}>
             {musculos.texto}
           </Texto>
         ) : null}
       </View>
-      {musculos && mediaId && !soloElNombre ? (
+      {musculos && mediaId && !soloElNombre && !sinCuerpo ? (
         <Pressable accessibilityRole="button" accessibilityLabel={vista !== 'foto' ? 'Ver la foto del ejercicio' : seMueve ? 'Ver el ejercicio en movimiento, con los músculos que trabaja' : `Ver los músculos que trabaja: ${musculos.texto}`} onPress={alDarVuelta} style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretado]}>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
-            {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
+            {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} token={s.token} sesionPerdida={s.sesionPerdida} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
           </View>
         </Pressable>
       ) : null}

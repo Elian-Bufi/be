@@ -96,6 +96,26 @@ export function diasConLaComida(registros: readonly Pick<RegistroDeComida, 'loca
   return [...new Set(dias)];
 }
 
+/**
+ * Las comidas del plan, cada una con su registro del día. Primero vale la comida misma (`mealId`). Pero ese código cambia
+ * si el plan se vuelve a activar o si la persona elige otro tipo de día, y lo que ya comió sigue siendo su desayuno: lo que
+ * no encontró su comida se une por el nombre. Con dos comidas del mismo nombre no se adivina: queda como algo aparte.
+ */
+export function conSuRegistro<C extends Pick<ComidaDelPlan, 'mealId' | 'label' | 'recordId'>>(comidas: readonly C[], registros: readonly RegistroDeComida[]): C[] {
+  const vigentes = registros.filter((r) => r.annulment === null);
+  const propios = comidas.map((c) => registroDeLaComida(c, vigentes));
+  const usados = new Set(propios.map((r) => r?.recordId));
+  const delPlan = new Set(comidas.map((c) => c.mealId));
+  return comidas.map((c, i) => {
+    if (propios[i] || c.recordId !== null) return c;
+    const nombre = sinAdornos(c.label);
+    if (nombre === '' || comidas.filter((x) => sinAdornos(x.label) === nombre).length > 1) return c;
+    const suyos = vigentes.filter((r) => r.meal !== null && !delPlan.has(r.meal.mealId) && !usados.has(r.recordId) && sinAdornos(r.meal.label) === nombre);
+    const ultimo = suyos.reduce<RegistroDeComida | null>((u, r) => (u === null || r.recordedAt > u.recordedAt ? r : u), null);
+    return ultimo ? { ...c, recordId: ultimo.recordId } : c;
+  });
+}
+
 /** La hora en que la persona suele entrenar: la mediana de las sesiones que realizó. `null` si son pocas. */
 export function horaHabitualDeEntrenar(sesiones: readonly { readonly occurredAt: string; readonly realizada: boolean }[], horaDe: (iso: string) => number, minimo = REGISTROS_PARA_UNA_HORA_HABITUAL): number | null {
   const horas = sesiones.filter((s) => s.realizada).map((s) => horaDe(s.occurredAt));
@@ -201,7 +221,7 @@ const enElOrdenDelPlan = (comidas: readonly ComidaDelPlan[]): ComidaDelPlan[] =>
 
 /** Las paradas de hoy: cada comida del plan, lo registrado fuera del plan y la sesión. */
 export function paradasDeHoy({ comidas, registros, habituales, ahora, horaDe, sesion }: DatosDeHoy): Parada[] {
-  const enOrden = enElOrdenDelPlan(comidas);
+  const enOrden = conSuRegistro(enElOrdenDelPlan(comidas), registros);
   const estados = estadosDeLasComidas(enOrden, registros);
   const sigue = laQueSigueEnElPlan(enOrden, registros);
   const delPlan = new Set<string>();
@@ -259,7 +279,7 @@ export function centroDeHoy(paradas: readonly Parada[], mira: string | null, com
   if (mira !== null && paradas.some((p) => p.clave === mira)) return mira;
   const sesion = paradas.find((p): p is ParadaDeSesion => p.tipo === 'sesion') ?? null;
   if (sesion?.estado === 'en-curso') return sesion.clave;
-  const sigue = laQueSigueEnElPlan(enElOrdenDelPlan(comidas), registros);
+  const sigue = laQueSigueEnElPlan(conSuRegistro(enElOrdenDelPlan(comidas), registros), registros);
   if (sigue !== null) return claveDeLaComida(sigue);
   if (sesion?.estado === 'por-hacer') return sesion.clave;
   return null;

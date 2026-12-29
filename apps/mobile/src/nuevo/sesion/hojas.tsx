@@ -322,7 +322,7 @@ export function HojaDeLaTecnica({
         {(yaSeVen) =>
           musculos ? (
             <View style={estilos.musculos}>
-              {yaSeVen ? null : <DosCuerpos musculos={musculos} alto={132} separacion={8} />}
+              {yaSeVen ? null : <DosCuerpos musculos={musculos} alto={132} separacion={8} token={token} sesionPerdida={sesionPerdida} />}
               <View style={estilos.textos}>
                 <Texto clase="notaFuerte">Trabaja</Texto>
                 <Texto clase="lectura">{musculos.texto}</Texto>

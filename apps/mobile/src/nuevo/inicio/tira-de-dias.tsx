@@ -8,7 +8,8 @@
  */
 import type { DatoDelRegistroDiario } from '@be/domain';
 import { Pressable, View } from 'react-native';
-import { estilosPorTema } from '../tema';
+import { ColumnaEnPunta } from '../columna-en-punta';
+import { COLOR, estilosPorTema } from '../tema';
 
 const PUNTO = 8;
 
@@ -39,7 +40,9 @@ export function TiraDeDias({
               ) : dato === 'peso' ? (
                 <View style={[estilos.punto, { marginBottom: Math.round(d.altura * (alto - PUNTO)) }]} />
               ) : (
-                <View style={[estilos.barra, dato === 'pasos' ? estilos.pasos : estilos.sueno, { height: Math.max(3, Math.round(d.altura * alto)) }]} />
+                <View style={estilos.barra}>
+                  <ColumnaEnPunta alto={Math.max(3, Math.round(d.altura * alto))} color={dato === 'pasos' ? COLOR.movimiento2 : COLOR.movimiento1} />
+                </View>
               )}
             </View>
             <View style={[estilos.base, d.fecha === hoy && estilos.baseDeHoy]} />
@@ -68,11 +71,9 @@ const estilos = estilosPorTema((C) => ({
   tocable: { borderRadius: 6, paddingTop: 6 },
   mirado: { backgroundColor: C.velo },
   columna: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' },
-  barra: { width: '62%', maxWidth: 14, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  barra: { width: '62%', maxWidth: 14 },
   punto: { width: PUNTO, height: PUNTO, borderRadius: PUNTO / 2, borderWidth: 2, borderColor: C.antropometria2 },
   hueco: { width: 4, height: 4, borderRadius: 2, borderWidth: 1, borderColor: C.tenue },
   base: { alignSelf: 'stretch', height: 2, borderRadius: 1, backgroundColor: C.suave },
   baseDeHoy: { backgroundColor: C.tinta },
-  pasos: { backgroundColor: C.movimiento2 },
-  sueno: { backgroundColor: C.movimiento1 },
 }));

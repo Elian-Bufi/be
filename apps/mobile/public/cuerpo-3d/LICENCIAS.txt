@@ -1,0 +1,9 @@
+El cuerpo que hace los ejercicios en BE. Obras de las que parte, todas modificadas:
+
+- Cuerpos: MakeHuman (CC0) y Human Base Meshes, de Blender Studio (CC0).
+- Cabezas: Human Base Meshes, de Blender Studio (CC0).
+- Músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International
+  (https://creativecommons.org/licenses/by/4.0/).
+- Dibujo en 3D: three.js, © 2010-2023 Three.js Authors, licencia MIT.
+
+La ropa y el signo son de BE. Los archivos ya vienen armados: no se editan a mano.
