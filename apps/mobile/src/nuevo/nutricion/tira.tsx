@@ -3,13 +3,13 @@
  * suma, la hora si no). La elegida lleva un aro; la registrada, su tilde.
  *
  * Hasta cinco se reparten el ancho; con más, la tira se desliza y la que sigue asoma, así se ve que hay más. Los nombres no
- * se cortan: si no entran en un renglón, van en dos.
+ * se cortan: si no entran en un renglón, van en dos o en tres.
  *
  * En una computadora con lugar van en una lista, una debajo de la otra, con el dato a la derecha.
  */
 import type { Resultado } from '@be/domain';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { estadoParaElLector } from '../../para-el-lector';
 import type { ConPuntero } from '../boton';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
@@ -19,8 +19,9 @@ import { Texto } from '../texto';
 
 const FOTO = 44;
 const SIN_DESLIZAR = 5;
-/** El ancho de una comida cuando la tira se desliza: entran cuatro y media en un teléfono de 412. */
+/** El ancho de una comida cuando la tira se desliza: entran cuatro y media en un teléfono de 412. Crece con la letra de la persona. */
 const ANCHO_AL_DESLIZAR = 82;
+const LETRA_MAXIMA = 1.3;
 
 export interface ComidaDeLaTira {
   readonly clave: string;
@@ -56,7 +57,8 @@ export function TiraDeComidas({
 }) {
   const lista = useRef<ScrollView>(null);
   const desliza = comidas.length > SIN_DESLIZAR;
-  const cada = desliza ? ANCHO_AL_DESLIZAR : Math.floor(ancho / Math.max(1, comidas.length));
+  const letra = Math.min(LETRA_MAXIMA, Math.max(1, useWindowDimensions().fontScale || 1));
+  const cada = desliza ? Math.round(ANCHO_AL_DESLIZAR * letra) : Math.floor(ancho / Math.max(1, comidas.length));
   const indice = comidas.findIndex((c) => c.clave === elegida);
   useEffect(() => {
     if (desliza && indice >= 0) lista.current?.scrollTo({ x: Math.max(0, (indice - 1) * cada), animated: false });
@@ -80,11 +82,11 @@ export function TiraDeComidas({
             </View>
           ) : null}
         </View>
-        <Texto clase={esta ? 'notaFuerte' : 'nota'} color={esta ? 'tinta' : 'tenue'} numberOfLines={2} maxFontSizeMultiplier={1.3} style={enLista ? estilos.crece : estilos.nombre}>
+        <Texto clase={esta ? 'notaFuerte' : 'nota'} color={esta ? 'tinta' : 'tenue'} numberOfLines={3} maxFontSizeMultiplier={LETRA_MAXIMA} style={enLista ? estilos.crece : estilos.nombre}>
           {c.nombre}
         </Texto>
         {c.dato ? (
-          <Texto clase="datoChico" color={c.registrada ? 'nutricion1' : 'tenue'} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          <Texto clase="datoChico" color={c.registrada ? 'nutricion1' : 'tenue'} numberOfLines={1} maxFontSizeMultiplier={LETRA_MAXIMA}>
             {c.dato}
           </Texto>
         ) : null}

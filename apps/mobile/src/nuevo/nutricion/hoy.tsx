@@ -495,7 +495,7 @@ function ComidaDelDia({
           ) : null}
         </View>
         {!registro && opciones.length > 1 ? (
-          <Texto clase="nota" color="tenue" accessibilityLabel={TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}>
+          <Texto clase="nota" color="tenue" numberOfLines={1} style={{ flexShrink: 0 }} accessibilityLabel={TEXTOS_DE_HOY.opcionDelPlan(indice + 1, opciones.length)}>
             {TEXTOS_DE_HOY.opcionEnCorto(indice + 1, opciones.length)}
           </Texto>
         ) : null}

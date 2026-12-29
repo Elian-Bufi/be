@@ -25,12 +25,12 @@ export const kcalDe = (n: Nutrientes | null | undefined): number | null => {
 };
 export const enKcal = (v: number): string => numero(Math.round(v), 0);
 
-/** Los tres macros en una línea. */
-export function LosMacros({ valores }: { readonly valores: Readonly<Record<Macro, string | null>> }) {
+/** Los tres macros en una línea. Con `juntos` no se separan: si no entran al lado de las calorías, bajan los tres. */
+export function LosMacros({ valores, juntos = false }: { readonly valores: Readonly<Record<Macro, string | null>>; readonly juntos?: boolean }) {
   return (
-    <View style={estilos.fila} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+    <View style={[estilos.fila, juntos && estilos.juntos]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {MACROS.map((m) => (
-        <Texto key={m} clase="dato" color={TEXTO_DEL_MACRO[m]}>
+        <Texto key={m} clase="dato" color={TEXTO_DEL_MACRO[m]} maxFontSizeMultiplier={juntos ? 1.4 : undefined}>
           {`${valores[m] ?? '—'} ${LETRA_DEL_MACRO[m]}`}
         </Texto>
       ))}
@@ -62,12 +62,13 @@ export function Aporte({ nutrientes, grande = false }: { readonly nutrientes: Nu
           {' kcal'}
         </Texto>
       </Texto>
-      <LosMacros valores={macrosEscritos(nutrientes)} />
+      <LosMacros juntos valores={macrosEscritos(nutrientes)} />
     </View>
   );
 }
 
 const estilos = estilosPorTema(() => ({
   fila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: ESPACIO.medio },
+  juntos: { flexWrap: 'nowrap', flexShrink: 0 },
   repartida: { justifyContent: 'space-between' },
 }));
