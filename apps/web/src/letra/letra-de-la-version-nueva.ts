@@ -2,8 +2,8 @@ import localFont from 'next/font/local';
 
 /**
  * Las letras de la versión nueva del espacio profesional (`app/nuevo/`; Dirección, 2026-12-24), autoalojadas como las del
- * resto del sitio: los archivos y sus licencias ya estaban en esta carpeta, se sirven desde el mismo origen y solo las pide
- * el marco de la versión nueva, que es el único que las importa.
+ * resto del sitio: los archivos y sus licencias ya estaban en esta carpeta, se sirven desde el mismo origen y solo las piden
+ * los marcos de la versión nueva y la portada.
  * - **Poppins 300 y 500:** los títulos y las cifras grandes, finos.
  * - **Instrument Serif itálica:** una sola palabra, el «vs» entre dos cosas que se miran una al lado de la otra.
  * - **IBM Plex Mono 400:** los ejes de un gráfico y los atajos del teclado.

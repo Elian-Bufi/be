@@ -31,32 +31,13 @@ test('las dos letras y sus licencias están en el repo, al lado del módulo que 
   assert.equal((modulo.match(/adjustFontFallback: 'Arial'/g) ?? []).length, 2, 'las dos con el respaldo ajustado');
 });
 
-test('las letras de la portada de alta gama también están en el repo, con su licencia, y solo las carga la portada', () => {
-  for (const archivo of ['poppins-latin-300.woff2', 'poppins-latin-500.woff2', 'instrument-serif-latin-400-italic.woff2', 'ibm-plex-mono-latin-400.woff2', 'ibm-plex-mono-latin-500.woff2']) {
-    const bytes = fs.readFileSync(path.join(RAIZ, LETRA, archivo));
-    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'wOF2', `${archivo} es un woff2`);
-  }
+test('las letras de la versión nueva son las del repo, con su licencia, y solo las cargan sus marcos y la portada: la versión de la tesis no las pide', () => {
   for (const licencia of ['LICENCIA-INSTRUMENT-SERIF.txt', 'LICENCIA-IBM-PLEX-MONO.txt']) {
     assert.match(leer(`${LETRA}/${licencia}`), /SIL Open Font License, Version 1\.1/);
   }
-  const modulo = leer(`${LETRA}/letra-de-la-portada.ts`);
-  assert.match(modulo, /from 'next\/font\/local'/);
-  const usan = [];
-  const recorrer = (dir) => {
-    for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) {
-      const r = `${dir}/${e.name}`;
-      if (e.isDirectory()) recorrer(r);
-      else if (/\.tsx?$/.test(e.name) && /letra-de-la-portada/.test(leer(r)) && !r.endsWith('letra-de-la-portada.ts')) usan.push(r);
-    }
-  };
-  recorrer('apps/web/src');
-  assert.deepEqual(usan, ['apps/web/src/app/page.tsx']);
-});
-
-test('las letras de la versión nueva son las del repo, y solo las cargan sus marcos: la versión de la tesis no las pide', () => {
   const modulo = leer(`${LETRA}/letra-de-la-version-nueva.ts`);
   assert.match(modulo, /from 'next\/font\/local'/);
-  for (const [, archivo] of modulo.matchAll(/'\.\/([a-z0-9-]+\.woff2)'/g)) assert.ok(fs.existsSync(path.join(RAIZ, LETRA, archivo)), `${archivo} está en el repo`);
+  for (const [, archivo] of modulo.matchAll(/'\.\/([a-z0-9-]+\.woff2)'/g)) assert.equal(fs.readFileSync(path.join(RAIZ, LETRA, archivo)).subarray(0, 4).toString('latin1'), 'wOF2', `${archivo} es un woff2`);
   const usan = [];
   const recorrer = (dir) => {
     for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) {
@@ -66,8 +47,8 @@ test('las letras de la versión nueva son las del repo, y solo las cargan sus ma
     }
   };
   recorrer('apps/web/src');
-  // Tres marcos: el del espacio y los dos que no piden sesión, la entrada y la página para instituciones.
-  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/(entrada)/nuevo/instituciones/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx']);
+  // Tres marcos (el del espacio y los dos que no piden sesión: la entrada y la página para instituciones) y la portada.
+  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/(entrada)/nuevo/instituciones/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx', 'apps/web/src/app/page.tsx']);
 });
 
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {

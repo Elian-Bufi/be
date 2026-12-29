@@ -265,45 +265,24 @@ const PARES_GRAFICO = [
 ];
 
 /**
- * La portada de alta gama (pedido de Dirección del 2026-12-02; `app/presentacion.css`): en las dos apariencias. Las bandas
- * blancas (`presentacion-papel`, que en Azul noche es un azul de superficie) y las bandas Azul noche, que son las mismas
- * en los dos temas. Los gráficos de muestra marcan con el color de cada área sobre la banda que les toca.
+ * La portada (`app/portada.css`): bandas de Azul noche y hojas claras, siempre iguales. Los textos y los colores de cada área son
+ * los de la versión nueva; acá van los pares que solo usa ella: lo marcado en ámbar, el ahorro y los controles sobre la hoja.
  */
-const PARES_PRESENTACION = [
-  ['presentacion-tinta', 'presentacion-papel', TEXTO, 'texto de las bandas blancas'],
-  ['presentacion-tinta', 'presentacion-papel-2', TEXTO, 'texto sobre el papel hundido'],
-  ['presentacion-tenue', 'presentacion-papel', TEXTO, 'bajadas, rótulos y notas de las bandas blancas'],
-  ['presentacion-tenue', 'presentacion-papel-2', TEXTO, 'rótulos sobre el papel hundido'],
-  ['presentacion-acento-texto', 'presentacion-papel', TEXTO, 'enlaces, números de lámina y antetítulos en las bandas blancas'],
-  ['presentacion-boton-texto', 'presentacion-boton', TEXTO, 'botón primario en las bandas blancas'],
-  ['presentacion-boton-texto', 'presentacion-boton-activo', TEXTO, 'botón primario al pasar el puntero'],
-  ['presentacion-foco', 'presentacion-papel', NO_TEXTO, 'anillo de foco en las bandas blancas'],
-  ['presentacion-area-n', 'presentacion-papel', NO_TEXTO, 'marcas de Nutrición en las láminas'],
-  ['presentacion-area-e', 'presentacion-papel', NO_TEXTO, 'marcas de Entrenamiento en las láminas'],
-  ['presentacion-area-a', 'presentacion-papel', NO_TEXTO, 'marcas de Antropometría en las láminas'],
-  ['presentacion-libre', 'presentacion-papel', NO_TEXTO, 'la masa libre de grasa en la composición'],
-  ['presentacion-grasa', 'presentacion-papel', NO_TEXTO, 'la masa grasa en la composición'],
-  ['presentacion-noche-texto', 'presentacion-noche-fondo', TEXTO, 'texto de las bandas Azul noche'],
-  ['presentacion-noche-texto', 'presentacion-noche-sup', TEXTO, 'texto de la lectura del instrumento y de los marcos azules'],
-  ['presentacion-noche-tenue', 'presentacion-noche-fondo', TEXTO, 'bajadas y rótulos de las bandas Azul noche'],
-  ['presentacion-noche-tenue', 'presentacion-noche-fondo-2', TEXTO, 'rótulos del instrumento y de la lámina del registro diario'],
-  ['presentacion-noche-tenue', 'presentacion-noche-sup', TEXTO, 'rótulos de la lectura del instrumento y de la descarga'],
-  ['presentacion-cian-texto', 'presentacion-noche-fondo', TEXTO, 'enlaces y antetítulos en las bandas Azul noche'],
-  ['presentacion-cian-texto', 'presentacion-noche-sup', TEXTO, 'el título del globo de los gráficos'],
-  ['presentacion-noche-fondo', 'presentacion-cian', TEXTO, 'botón primario en las bandas Azul noche'],
-  ['presentacion-noche-fondo', 'presentacion-cian-activo', TEXTO, 'botón primario al pasar el puntero, en Azul noche'],
-  ['presentacion-noche-foco', 'presentacion-noche-fondo', NO_TEXTO, 'anillo de foco en las bandas Azul noche'],
-  ['presentacion-noche-area-n', 'presentacion-noche-fondo-2', NO_TEXTO, 'Nutrición en el instrumento'],
-  ['presentacion-noche-area-e', 'presentacion-noche-fondo-2', NO_TEXTO, 'Entrenamiento en el instrumento'],
-  ['presentacion-noche-area-a', 'presentacion-noche-fondo-2', NO_TEXTO, 'Antropometría en el instrumento'],
-  ['presentacion-marco-blanco-tinta', 'presentacion-marco-blanco-fondo', TEXTO, 'la barra del marco blanco de una captura'],
-  ['presentacion-tel-texto', 'presentacion-tel-pantalla', TEXTO, 'la hora en la barra del teléfono dibujado'],
+const PARES_PORTADA = [
+  ['fondo', 'senal', TEXTO, 'la letra A sobre su círculo'],
+  ['senal', 'fondo', TEXTO, 'las fechas de lo marcado en la imagen del teléfono'],
+  ['senal', 'superficie', NO_TEXTO, 'los bordes de lo marcado sobre la hoja'],
+  ['exito', 'superficie', TEXTO, 'lo que se ahorra con las dos áreas'],
+  ['texto', 'be-alta', TEXTO, 'el músculo elegido y la parte de la página en la barra'],
+  ['tenue', 'superficie', TEXTO, 'bajadas y notas sobre las hojas claras'],
+  ['tenue', 'be-hondo', TEXTO, 'las notas de la imagen del teléfono'],
+  ['be-borde-control', 'superficie', NO_TEXTO, 'el último registro en la semana'],
 ];
 
 test('website · la portada de alta gama, en las dos apariencias', () => {
   const { claro, oscuro } = temasWeb();
-  verificar(claro, PARES_PRESENTACION, 'claro');
-  verificar(oscuro, PARES_PRESENTACION, 'azul noche');
+  verificar(claro, PARES_PORTADA, 'claro');
+  verificar(oscuro, PARES_PORTADA, 'azul noche');
 });
 
 /**

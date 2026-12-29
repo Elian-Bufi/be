@@ -58,14 +58,6 @@
   cursor: default !important;
 }
 
-.vista-de-ejemplo__captura {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--borde);
-  border-radius: 10px;
-}
-
 .vista-de-ejemplo-oculta {
   margin: 0.5rem 0 0;
 }
