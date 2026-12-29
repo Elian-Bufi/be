@@ -1,0 +1,89 @@
+/**
+ * Antropometría, en la versión nueva: qué tomas arman el cuerpo en 3D y qué lleva cada una (`ficha/antropometria/a-medida.ts`).
+ */
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+import test from 'node:test';
+
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
+const A = await import('../src/app/nuevo/personas/ficha/antropometria/a-medida.ts');
+
+const toma = (id, dia, hora = '12:00') => ({ id, dia, en: `${dia}T${hora}:00.000Z`, autor: 'Alguien', metricas: new Set() });
+const TOMAS = [toma('a', '2026-02-10'), toma('b', '2026-06-26'), toma('c', '2026-12-11')];
+const medida = (clave, valores, deOtraManera = []) => ({ clave, puntos: Object.entries(valores).map(([t, valor]) => ({ toma: t, valor })), deOtraManera });
+const MEDIDAS = [
+  medida('talla', { a: 166, c: 166.2 }),
+  medida('perimetro-cintura', { a: 84.3, b: 77.1, c: 74.7 }),
+  medida('perimetro-cadera', { a: 104, c: 99.7 }),
+  medida('perimetro-brazo-relajado', { a: 29 }),
+  medida('perimetro-brazo-flexionado', { a: 31 }),
+  medida('pliegue-cresta-iliaca', { a: 18 }),
+  medida('diametro-torax-anteroposterior', { c: 19 }),
+];
+const sin = (clave) => MEDIDAS.filter((m) => m.clave !== clave);
+const arma = (mas = {}) => A.cuerpoAMedida({ tomas: TOMAS, medidas: MEDIDAS, figura: 'MUJER', edad: 31, ...mas });
+
+test('cada toma lleva lo que se midió ese día y nada más', () => {
+  assert.deepEqual(arma(), {
+    tipo: 'cuerpo',
+    sexo: 'm',
+    // La de junio no tiene cadera ni abdomen. El brazo de diciembre no se completa con el de febrero, y el flexionado no es el relajado.
+    tomas: [
+      { toma: 'a', dia: '2026-02-10', talla: 166.2, brazo: 29, cintura: 84.3, cadera: 104, p: { cresta: 18 }, d: {} },
+      { toma: 'c', dia: '2026-12-11', talla: 166.2, cintura: 74.7, cadera: 99.7, p: {}, d: { torax_fondo: 19 } },
+    ],
+    habia: 2,
+  });
+  assert.equal(arma({ figura: 'HOMBRE' }).sexo, 'h');
+});
+
+test('lo que se tomó de otra manera no entra', () => {
+  const medidas = [...sin('perimetro-cintura'), medida('perimetro-cintura', { c: 74.7 }, [{ toma: 'a', valor: 84.3 }])];
+  assert.deepEqual(arma({ medidas }).tomas.map((t) => t.toma), ['c']);
+});
+
+test('cuando no se puede armar, dice por qué', () => {
+  const casos = [
+    [{ figura: null }, 'figura'],
+    [{ edad: null }, 'edad'],
+    [{ edad: 17 }, 'menor'],
+    [{ medidas: sin('talla') }, 'talla'],
+    [{ medidas: [...sin('talla'), medida('talla', { a: 120 })] }, 'talla-afuera'],
+    [{ medidas: sin('perimetro-cintura') }, 'medidas'],
+    [{ medidas: sin('perimetro-cadera') }, 'medidas'],
+    [{ tomas: [] }, 'medidas'],
+  ];
+  for (const [mas, por] of casos) assert.deepEqual(arma(mas), { tipo: 'no', por });
+  assert.equal(arma({ edad: 18 }).tipo, 'cuerpo');
+  for (const frase of Object.values(A.POR_QUE_NO)) assert.match(frase, /^\p{Lu}.+\.$/u);
+});
+
+test('dos del mismo día: va la última que alcanza', () => {
+  const tomas = [toma('a', '2026-02-10', '10:00'), toma('b', '2026-02-10', '15:00'), toma('c', '2026-02-10', '18:00')];
+  const medidas = [medida('talla', { a: 170 }), medida('perimetro-cintura', { a: 80, b: 81, c: 82 }), medida('perimetro-abdomen', { a: 85, b: 86 })];
+  assert.deepEqual(arma({ tomas, medidas }).tomas.map((t) => t.toma), ['b']);
+});
+
+test('si son muchas, quedan la primera, la última y las que reparten el tiempo', () => {
+  const de = (...dias) => dias.map((dia) => ({ dia }));
+  const elige = (tomas, cuantas) => A.lasQueEntran(tomas, cuantas).map((t) => t.dia);
+  const anio = de('2026-01-01', '2026-01-08', '2026-01-15', '2026-01-22', '2026-05-01', '2026-06-20', '2026-09-01', '2026-10-20', '2026-12-31');
+  // A un tercio y a dos tercios del año: 2 de mayo y 31 de agosto.
+  assert.deepEqual(elige(anio, 4), ['2026-01-01', '2026-05-01', '2026-09-01', '2026-12-31']);
+  assert.deepEqual(elige(anio.slice(0, 3), 4), ['2026-01-01', '2026-01-08', '2026-01-15']);
+  const juntasAlFinal = de('2026-01-01', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31');
+  const seis = elige(juntasAlFinal, 6);
+  assert.equal(new Set(seis).size, 6, 'ninguna sale dos veces');
+  assert.deepEqual([...seis].sort(), seis, 'en orden');
+  assert.equal(seis[5], '2026-12-31');
+});
