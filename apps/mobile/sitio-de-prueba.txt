@@ -1,6 +1,9 @@
 El sitio de prueba de la app nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar una versión para mirar, dos veces por día como mucho. La última va arriba.
 
+2026-12-29 · Cuarta versión: los arreglos de Inicio, Nutrición y Entrenamiento, la foto entera y los reintentos después de un corte. El día va
+primero en el teléfono, el aviso de las 12 horas sale al volver a entrar, y el tempo y el agarre se ven durante la serie.
+
 2026-12-28, 13:30 · Tercera versión: «Aprender», en Perfil, con las cinco lecciones y 62 temas en dibujos que se tocan. Y los minutos de una
 sesión cuentan dos veces lo que se hace de un lado y del otro.
 
@@ -8,4 +11,3 @@ sesión cuentan dos veces lo que se hace de un lado y del otro.
 
 2026-12-28 02:05 · Primera versión del sitio. La app nueva se elige en Perfil, «Versión de la app». El cuerpo en movimiento no está
 en este sitio: se ve la foto del ejercicio.
-- 29/12: los arreglos de Inicio, Nutrición y Entrenamiento, la foto entera y los reintentos después de un corte.

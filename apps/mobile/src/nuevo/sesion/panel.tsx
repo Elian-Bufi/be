@@ -20,6 +20,7 @@ import { Icono } from '../icono';
 import { LETRA } from '../letra';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
+import { comoSeHace } from './como-se-hace';
 import { descansoCorto, letraDelNumero, relojALaVista, relojDeLaSerie, relojDelDescanso, tamanosDelPanel } from './escena';
 import { llevaDiscos, textoDeLaBarra } from './barra';
 import type { VistaDeLaEscena } from './escenario';
@@ -165,14 +166,16 @@ export function NotaDelProfesional({ nota, alAbrirla }: { readonly nota: string;
  * entrenador. Lo que no indicó se dice; no se completa con lo que se hizo la vez pasada. En el descanso muestra lo mismo de
  * la serie que sigue.
  */
-export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo' | 'sustitucion' | 'sinPlanPorSerie'>; readonly fila: FilaDeLaTabla; readonly sigue?: boolean; readonly children?: ReactNode }) {
+export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: Pick<SesionParaDibujar, 'filas' | 'notacion' | 'pideElEsfuerzo' | 'prescripcion' | 'sustitucion' | 'sinPlanPorSerie'>; readonly fila: FilaDeLaTabla; readonly sigue?: boolean; readonly children?: ReactNode }) {
   const cambiado = s.sustitucion.ejecutado !== null;
   const datos = loQueTePide(fila, s.notacion, s.pideElEsfuerzo, s.sinPlanPorSerie ? 'sin-leer' : cambiado ? 'cambiado' : null);
+  // Son del ejercicio del plan: si lo cambió, no van.
+  const como = cambiado ? [] : comoSeHace(s.prescripcion);
   const nombre = nombreDeLaSerie(s.filas, fila);
   const cual = sigue ? `Sigue, ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}` : nombre;
   return (
     <View style={estilos.pide}>
-      <View accessible accessibilityLabel={datos.length > 0 ? `${cual}. Tu entrenador te pide: ${loQueTePideParaLeer(datos)}` : cual} style={estilos.pideAdentro}>
+      <View accessible accessibilityLabel={datos.length > 0 ? `${cual}. Tu entrenador te pide: ${[loQueTePideParaLeer(datos), ...como].join('. ')}` : [cual, ...como].join('. ')} style={estilos.pideAdentro}>
         <View style={estilos.pideArriba}>
           <Texto clase="notaFuerte" numberOfLines={1}>
             {cual}
@@ -205,6 +208,11 @@ export function LoQueTePide({ s, fila, sigue = false, children }: { readonly s: 
               </View>
             ))}
           </View>
+        ) : null}
+        {como.length > 0 ? (
+          <Texto clase="nota" numberOfLines={3}>
+            {como.join(' · ')}
+          </Texto>
         ) : null}
       </View>
       {cambiado && !sigue && fila.planificada && !vaPorTiempo(fila) ? (
