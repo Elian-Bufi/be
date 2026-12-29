@@ -28,6 +28,8 @@ export default function LayoutDeInstituciones({ children }: { children: ReactNod
           <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/legal/privacidad">Privacidad</Enlace>
           <Enlace className="be-boton be-boton--quieto be-boton--compacto" href="/help">Ayuda</Enlace>
         </nav>
+        {/* Sus licencias piden nombrarlas donde se los muestra. */}
+        <small>Los cuerpos en 3D. Músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International, modificados. Cuerpo: Human Base Meshes, Blender Studio (CC0).</small>
       </footer>
     </div>
   );

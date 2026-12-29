@@ -32,7 +32,9 @@ function conLasDeTodosLosDias(d: DiaDeRegistros, suyas: DeTodosLosDias | undefin
   return { ...d, filas: [...sinAnotar, ...d.filas], sinComidasDelPlan: suyas.sonTodas ? null : d.sinComidasDelPlan };
 }
 
-const igual = (a: string | null, b: string | null): boolean => a !== null && b !== null && a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es');
+/** Igual que en la app: sin tildes ni mayúsculas. */
+const sinAdornos = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+const igual = (a: string | null, b: string | null): boolean => a !== null && b !== null && sinAdornos(a) === sinAdornos(b);
 /**
  * Si ese día cambió de tipo de día o de versión del plan, lo que ya había anotado llega como una comida más, con el mismo nombre y al
  * final: el desayuno quedaba sin anotar y otra vez, anotado. Es una sola. Con dos comidas que se llaman igual no se adivina.

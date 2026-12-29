@@ -138,7 +138,7 @@ function Dice({ paso }: { paso: Paso }) {
   if (paso === 'hoy') {
     return (
       <>
-        <b>{PERSONAS.length} personas y {EQUIPO.length} profesionales.</b> Cada rayita es una persona con ese profesional; {CON_DOS} van con dos. {dePila(EQUIPO.find((p) => p.seSuma)?.nombre ?? '')} se está sumando: Administración revisa su matrícula antes de que empiece.
+        <b>Imaginá un gimnasio con {PERSONAS.length} personas y {EQUIPO.length} profesionales.</b> Cada rayita es una persona con ese profesional; {CON_DOS} van con dos. {dePila(EQUIPO.find((p) => p.seSuma)?.nombre ?? '')} se está sumando: Administración revisa su matrícula antes de que empiece.
       </>
     );
   }

@@ -7,12 +7,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Segmento } from '../../../nuevo/piezas/segmento';
 import { seHacenCon } from './cuentas';
-import { EJERCICIOS, fotoDe, MAQUINAS } from './muestra';
+import { EJERCICIOS, fotoDe, MAQUINAS, PISO } from './muestra';
 
 const TOMAS = [
   { valor: 'jalon', texto: 'Polea alta', ejercicio: 'Jalón al pecho', con: 'la polea alta', trabaja: 'la espalda', fotos: ['53773f98', '6d101826', '1a0e16b9', '0f273c41'] },
   { valor: 'prensa', texto: 'Prensa', ejercicio: 'Prensa de piernas', con: 'la prensa', trabaja: 'los cuádriceps', fotos: ['bb0634ac', 'd780ae93'] },
-  { valor: 'rack', texto: 'Rack', ejercicio: 'Sentadilla trasera con barra', con: 'rack y barra', trabaja: 'los cuádriceps y los glúteos', fotos: ['2aba46d7', '3c49c42b', '656754be', 'c38648d4'] },
+  { valor: 'rack', texto: 'Rack', ejercicio: 'Sentadilla trasera con barra', con: 'rack y barra', trabaja: 'los cuádriceps y los glúteos', fotos: ['2aba46d7', '3c49c42b', '656754be'] },
 ] as const;
 type Toma = (typeof TOMAS)[number]['valor'];
 
@@ -21,11 +21,12 @@ export function Arranque() {
   const [quieta, setQuieta] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const toma = TOMAS.find((t) => t.valor === cual) ?? TOMAS[0];
-  const cuantos = seHacenCon(EJERCICIOS, MAQUINAS.find((m) => m.id === cual)?.da ?? []).length;
+  const cuantos = seHacenCon(EJERCICIOS, MAQUINAS.find((m) => m.id === cual)?.da ?? [], PISO).length;
 
-  // A quien pidió menos movimiento le queda la foto, y el botón para verla moverse.
+  // A quien pidió menos movimiento, o ahorrar datos, le queda la foto y el botón para verla moverse.
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) setQuieta(true);
+    const ahorra = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (ahorra || matchMedia('(prefers-reduced-motion: reduce)').matches) setQuieta(true);
   }, []);
 
   // Se mueve mientras se la ve: al bajar por la página no sigue gastando.
@@ -36,8 +37,9 @@ export function Arranque() {
       v.pause();
       return;
     }
-    // Si el navegador no la deja arrancar sola, queda la foto.
-    const mira = new IntersectionObserver((l) => (l.at(-1)?.isIntersecting ? void v.play().catch(() => undefined) : v.pause()));
+    // Si el navegador no la deja arrancar sola, queda la foto, y el botón lo dice.
+    const noLaDeja = (e: unknown) => (e instanceof DOMException && e.name === 'NotAllowedError' ? setQuieta(true) : undefined);
+    const mira = new IntersectionObserver((l) => (l.at(-1)?.isIntersecting ? void v.play().catch(noLaDeja) : v.pause()));
     mira.observe(v);
     return () => mira.disconnect();
   }, [cual, quieta]);
@@ -45,7 +47,7 @@ export function Arranque() {
   return (
     <section className="be-inst__banda be-inst-arranque" data-tema="azul-noche" aria-labelledby="arranque-titulo">
       <div className="be-inst-arranque__toma" aria-hidden="true">
-        <video key={cual} ref={video} src={`/instituciones/gimnasio/${cual}.mp4`} poster={`/instituciones/gimnasio/${cual}.webp`} width={1600} height={900} muted loop playsInline preload="auto" tabIndex={-1} />
+        <video key={cual} ref={video} src={`/instituciones/gimnasio/${cual}.mp4`} poster={`/instituciones/gimnasio/${cual}.webp`} width={1600} height={900} muted loop playsInline preload="metadata" tabIndex={-1} />
       </div>
       <div className="be-inst__texto">
         <p className="be-inst__ante">Para gimnasios, estudios, clubes y consultorios</p>
@@ -67,7 +69,7 @@ export function Arranque() {
         </div>
         <p aria-live="polite">
           <b>{toma.ejercicio}</b>
-          En azul, {toma.trabaja}. Con {toma.con} se {cuantos === 1 ? 'planifica un ejercicio' : `planifican ${cuantos} ejercicios`}.
+          En azul, {toma.trabaja}. Solo con {toma.con}, {cuantos === 1 ? 'un ejercicio' : `${cuantos} ejercicios`}.
         </p>
         <ul aria-hidden="true">
           {toma.fotos.map((f) => (

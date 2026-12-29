@@ -18,8 +18,9 @@ export const CREDITO_DEL_CUERPO =
 interface Montado {
   poner(ejercicio: string, opciones: object): void;
   carga(lleva: LoQueLleva): void;
+  pausa(si: boolean): void;
   soltar(): void;
-  readonly estado: { readonly hay: boolean };
+  readonly estado: { readonly hay: boolean; readonly pausado: boolean };
 }
 interface Escenario {
   listo(): Promise<unknown>;
@@ -48,7 +49,11 @@ function traer(nombre: string, version: string): Promise<void> {
 let version: Promise<string> | null = null;
 async function cargar(quien: Cual): Promise<Escenario> {
   version ??= fetch(`${CARPETA}indice.json`).then(async (r) => String(((await r.json()) as { version: unknown }).version));
-  const v = await version;
+  // Si no llegó, la próxima vez se pide de nuevo.
+  const v = await version.catch((e: unknown) => {
+    version = null;
+    throw e;
+  });
   await Promise.all(['escena.css', 'escena.js', `cuerpo-${quien}.js`, 'sombras.js'].map((n) => traer(n, v)));
   const escenario = (window as unknown as { ESCENARIO?: Escenario }).ESCENARIO;
   if (!escenario) throw new Error('Sin escenario');
@@ -62,6 +67,7 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, children
   const [cerca, setCerca] = useState(false);
   const [montado, setMontado] = useState<Montado | null>(null);
   const [seVe, setSeVe] = useState(false);
+  const [pausado, setPausado] = useState(false);
   const inicial = useRef({ ejercicio, musculos });
   inicial.current = { ejercicio, musculos };
 
@@ -98,6 +104,7 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, children
       este?.soltar();
       setMontado(null);
       setSeVe(false);
+      setPausado(false);
     };
   }, [cerca, quien]);
 
@@ -114,7 +121,23 @@ export function CuerpoEnMovimiento({ ejercicio, quien, musculos, lleva, children
   return (
     <div className="po-cuerpo3d" data-se-ve={seVe ? '' : undefined}>
       <div className="po-cuerpo3d__foto">{children}</div>
-      <div ref={lugar} className="po-cuerpo3d__lugar" />
+      {/* También se pausa con la barra espaciadora, desde adentro: el botón se entera. */}
+      <div ref={lugar} className="po-cuerpo3d__lugar" onKeyUp={() => setPausado(montado?.estado.pausado ?? false)} />
+      {montado && seVe ? (
+        <button
+          type="button"
+          className="po-cuerpo3d__pausa"
+          aria-label={pausado ? 'Ver el movimiento' : 'Pausar el movimiento'}
+          onClick={() => {
+            montado.pausa(!montado.estado.pausado);
+            setPausado(montado.estado.pausado);
+          }}
+        >
+          <svg viewBox="0 0 20 20" width={18} height={18} aria-hidden="true">
+            <path d={pausado ? 'M6.5 4.2v11.6L15.8 10z' : 'M5.5 4h3v12h-3zM11.5 4h3v12h-3z'} />
+          </svg>
+        </button>
+      ) : null}
     </div>
   );
 }

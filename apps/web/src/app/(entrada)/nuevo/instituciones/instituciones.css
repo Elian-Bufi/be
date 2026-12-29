@@ -263,6 +263,11 @@ html:has(.be-inst) {
   min-width: 0;
 }
 
+/* El botón de pausa siempre entra: lo que se corre es el selector. */
+.be-inst-arranque__mandos > .be-segmento {
+  flex: 0 1 auto;
+}
+
 .be-inst-arranque__pausa {
   display: grid;
   flex: none;
@@ -1194,6 +1199,12 @@ html:has(.be-inst) {
   margin-left: auto;
 }
 
+.be-inst__pie small {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
 @media (min-width: 77.5625em) {
   .be-inst :is(.be-inst-zonas, .be-inst-suma) {
     position: sticky;
@@ -1229,12 +1240,12 @@ html:has(.be-inst) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* En el teléfono, primero el gimnasio y abajo lo que dice. */
+  /* En el teléfono, primero el gimnasio con lo que se elige, y abajo lo que dice: así se ve cambiar lo que se toca. */
   .be-inst-arranque {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     min-height: 0;
-    padding-top: min(74vw, 52svh);
+    padding-top: min(66vw, 46svh);
   }
 
   .be-inst-arranque__toma {
@@ -1248,6 +1259,12 @@ html:has(.be-inst) {
 
   .be-inst-arranque__maquina {
     grid-template-columns: minmax(0, 1fr);
+    order: -1;
+  }
+
+  /* Las fotos están más abajo, en el salón: acá le dejan el lugar al título. */
+  .be-inst-arranque__maquina ul {
+    display: none;
   }
 
   .be-inst__dice {

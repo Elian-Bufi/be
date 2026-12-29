@@ -206,7 +206,7 @@ test('el renglón avanza semana a semana con las cuentas del editor, y la barra 
   assert.equal(S.puedeAvanzar(leido('3×40 s · 1:00')), false);
   assert.ok(semanas('3×40 s · 1:00', plancha, 'LINEAR', false).every((x) => x.carga === null && x.series === 3));
   assert.deepEqual(S.loQueCarga(sentadilla, 62.5, 'kg'), { discos: [20, 1.25] });
-  assert.deepEqual(S.loQueCarga(press, 12.5, 'kg'), { kg: 13 });
+  assert.deepEqual(S.loQueCarga(press, 12.5, 'kg'), { kg: 12.5 });
   assert.equal(S.loQueCarga(plancha, null, 'kg'), null);
 });
 

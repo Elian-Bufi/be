@@ -190,7 +190,7 @@ export function LoQueEscribis() {
         </div>
         <p className="po-avanza__regla">
           {regla && (regla.model || regla.deload) ? `${progresionEnPalabras(regla, unidad).replace(/^./, (x) => x.toUpperCase())}. ` : ''}
-          {p?.carga ? 'El alto de la barra son los kilos que pide el plan esa semana.' : ''}
+          {p?.carga ? 'El alto de la barra es la carga de trabajo de esa semana: series por repeticiones por kilos.' : ''}
         </p>
       </section>
       <p className="po-escribe__credito">{CREDITO_DEL_CUERPO}</p>

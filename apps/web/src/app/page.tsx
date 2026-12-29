@@ -310,11 +310,12 @@ function Pregunta({ titulo, abierta = false, children }: { titulo: string; abier
   );
 }
 
+/** El mismo equipo, con la misma gente, que la página para instituciones (`test/nuevo-instituciones.test.mjs`). */
 const EQUIPO = [
-  { nombre: 'Tomás', cara: 'tomas', area: 'entrenamiento', personas: 9 },
-  { nombre: 'Paula', cara: 'paula', area: 'nutricion', personas: 7 },
-  { nombre: 'Micaela', cara: 'micaela', area: 'entrenamiento', personas: 11 },
-  { nombre: 'Lucía', cara: 'lucia', area: 'nutricion', personas: 5 },
+  { nombre: 'Tomás', cara: 'tomas', area: 'entrenamiento', personas: 13 },
+  { nombre: 'Paula', cara: 'paula', area: 'nutricion', personas: 13 },
+  { nombre: 'Micaela', cara: 'micaela', area: 'entrenamiento', personas: 10 },
+  { nombre: 'Andrés', cara: 'andres', area: 'entrenamiento', personas: 6 },
   { nombre: 'Bruno', cara: 'bruno', area: 'entrenamiento', personas: 8 },
 ] as const;
 

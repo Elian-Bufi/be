@@ -1513,6 +1513,32 @@ html:has(.po) {
   opacity: 0;
 }
 
+/* El dibujo trae sus propias capas: quedan adentro, y el botón, siempre arriba. */
+.po-cuerpo3d__lugar {
+  isolation: isolate;
+}
+
+.po-cuerpo3d > .po-cuerpo3d__pausa {
+  position: absolute;
+  z-index: 1;
+  right: 1rem;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.po-cuerpo3d__pausa path {
+  fill: currentcolor;
+}
+
 .po-cuerpo3d__foto > img {
   width: 13rem;
   height: 13rem;
@@ -2611,6 +2637,24 @@ html:has(.po) {
     width: min(100%, 23rem);
     margin-inline: auto;
   }
+
+  /* Primero las semanas y justo abajo el cuerpo: se ve qué cambia al tocar una. */
+  .po-escribe > .po-avanza {
+    order: 1;
+  }
+
+  .po-escribe > .po-llega {
+    order: 2;
+  }
+
+  .po-escribe > .po-escribe__credito {
+    order: 3;
+  }
+
+  /* El dibujo se achica con la pantalla: los nombres, no tanto. */
+  .po-equipo text {
+    font-size: 19px;
+  }
 }
 
 @media (max-width: 700px) {
@@ -2968,8 +3012,8 @@ html:has(.po) {
   .po-avanza__semanas > button {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 0;
-    font-size: 0.6875rem;
-    letter-spacing: -0.03em;
+    font-size: 0.75rem;
+    letter-spacing: -0.05em;
   }
 
   .po-avanza__barra {

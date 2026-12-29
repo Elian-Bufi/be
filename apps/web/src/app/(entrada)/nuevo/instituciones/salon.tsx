@@ -37,8 +37,8 @@ export function Salon() {
         ? 'No suma ejercicios: con lo demás ya se hacen todos.'
         : 'Sin esto no se pierde ninguno: con lo demás se hacen igual.'
       : puesta
-        ? `${n === 1 ? 'Un ejercicio depende' : `${n} ejercicios dependen`} de esto.`
-        : `Sin esto, ${n === 1 ? 'un ejercicio deja' : `${n} ejercicios dejan`} de aparecer al planificar.`;
+        ? `${n === 1 ? 'Un ejercicio depende' : `${n} ejercicios dependen`} de esto. Los demás se hacen también con otra máquina del salón.`
+        : `Sin esto, ${n === 1 ? 'un ejercicio no va' : `${n} ejercicios no van`} a aparecer al planificar.`;
 
   return (
     <section id="salon" className="be-inst__banda" aria-labelledby="salon-titulo">

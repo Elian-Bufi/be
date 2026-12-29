@@ -63,8 +63,9 @@ export function seHacen(ejercicios: readonly EjercicioDeMuestra[], maquinas: rea
   return new Set(ejercicios.filter((e) => e.pide?.some((forma) => forma.every((x) => hay.has(x)))).map((e) => e.nombre));
 }
 
-/** Los ejercicios en los que se usa algo de lo que da una máquina. */
-export const seHacenCon = (ejercicios: readonly EjercicioDeMuestra[], da: readonly string[]) => ejercicios.filter((e) => e.pide?.some((forma) => forma.some((x) => da.includes(x))));
+/** Los ejercicios que usan esa máquina y no piden nada más que ella y lo que hay en el piso. */
+export const seHacenCon = (ejercicios: readonly EjercicioDeMuestra[], da: readonly string[], piso: readonly string[]) =>
+  ejercicios.filter((e) => e.pide?.some((forma) => forma.some((x) => da.includes(x)) && forma.every((x) => da.includes(x) || piso.includes(x))));
 
 /** La máquina que falta y más ejercicios agregaría; `null` si ninguna agrega. */
 export function laQueMasAgrega(ejercicios: readonly EjercicioDeMuestra[], maquinas: readonly Maquina[], piso: readonly string[], tiene: ReadonlySet<string>) {

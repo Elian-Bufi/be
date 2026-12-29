@@ -71,5 +71,5 @@ export function loQueCarga(ejercicio: string, carga: number | null, unidad: 'kg'
     for (const d of DISCOS) for (; falta >= d * 1000 && discos.length < 9; falta -= d * 1000) discos.push(d);
     return { discos };
   }
-  return /mancuerna/.test(ejercicio) && kilos >= 1 ? { kg: Math.round(kilos) } : null;
+  return /mancuerna/.test(ejercicio) && kilos >= 1 ? { kg: Math.round(kilos * 2) / 2 } : null;
 }

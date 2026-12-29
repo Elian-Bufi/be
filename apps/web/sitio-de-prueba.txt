@@ -1,6 +1,7 @@
 El sitio de prueba de la web nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar cada parte. La última va arriba.
 
+2026-12-29 14:49 · 29/12 · portada e instituciones corregidas: cuentas, rostros, teléfono y pausa
 2026-12-29 14:33 · 29/12: la línea de hoy se desplaza suave en la entrada
 2026-12-29 14:25 · 29/12: lo ya comido sigue en su comida si cambió el tipo de día o el plan
 2026-12-29 14:15 · Instituciones abre con el gimnasio 3D en movimiento y el equipo con rostros.

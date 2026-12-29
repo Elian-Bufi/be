@@ -224,6 +224,8 @@ describe('las cuentas de lo que registró', () => {
       assert.deepEqual(r.elCalendario([d], 'TODAS', HOY).dias[0].celdas.map((x) => x.como), ['opcion', 'opcion', 'sin-anotar']);
       assert.deepEqual(r.cuentasDe([d], HOY), { conRegistro: 1, opcion: 2, otraCosa: 0, sinAnotar: 1, diasSinNada: 0 });
     }
+    // Con o sin tilde es la misma, como en la app.
+    assert.deepEqual(como(elDia([m('c1', 'Colación'), m('c0', 'COLACION', 'd')], [{ executionId: 'd', planId: 'p1', dayTypeId: 'entreno' }])), [['Colación', 'REGISTRADA']]);
     // Dos del mismo plan que se llaman igual son dos, y con tres no se adivina cuál es.
     const dos = elDia([m('c1', 'Colación'), m('c2', 'Colación', 'a')], [almuerzo]);
     assert.deepEqual(como(dos), [['Colación', 'SIN_REGISTRO'], ['Colación', 'REGISTRADA']]);

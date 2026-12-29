@@ -38,7 +38,8 @@ test('la máquina que más agrega es la que falta y suma más; si ninguna suma, 
   const mejor = c.laQueMasAgrega(EJ, MAQUINAS, ['piso'], new Set());
   assert.deepEqual([mejor.maquina.id, mejor.suma], ['poleas', 2]);
   assert.equal(c.laQueMasAgrega(EJ, MAQUINAS, ['piso'], new Set(['poleas'])), null, 'la polea alta no agrega nada a la torre');
-  assert.deepEqual(c.seHacenCon(EJ, ['poleaB']).map((e) => e.nombre), ['Curl'], 'los que usan algo de esa máquina');
+  assert.deepEqual(c.seHacenCon(EJ, ['poleaB'], ['piso']).map((e) => e.nombre), ['Curl'], 'los que usan esa máquina');
+  assert.deepEqual(c.seHacenCon(EJ, ['poleaB'], []), [], 'si pide algo más que la máquina y el piso, no se cuenta');
 });
 
 test('el reparto: lo que entró es, peso por peso, lo de cada profesional más lo del gimnasio', () => {
@@ -94,6 +95,21 @@ test('cada rostro del equipo existe, no hay ninguno de más y se dice de dónde 
   const caras = new Set([...`${MUESTRA}${TODO}${PORTADA}`.matchAll(/cara: '(\w+)'|caraDe\('(\w+)'\)/g)].map((m) => m[1] ?? m[2]));
   assert.deepEqual(readdirSync(join(FOTOS, 'equipo')).sort(), [...[...caras].map((n) => `${n}.webp`), 'CREDITOS.txt'].sort());
   assert.match(readFileSync(join(FOTOS, 'equipo', 'CREDITOS.txt'), 'utf8'), /generados con inteligencia artificial/);
+});
+
+test('«Tu sede» en la portada y el equipo de esta página son la misma gente, con las mismas personas', () => {
+  const PORTADA = readFileSync(new URL('../src/app/page.tsx', import.meta.url), 'utf8');
+  const suyos = {};
+  for (const p of personas) for (const id of [p.entrena, p.come]) if (id) suyos[id] = (suyos[id] ?? 0) + 1;
+  const equipo = new Map(MUESTRA.split('\n').flatMap((l) => (/cara: '/.test(l) && /\bid: '/.test(l) ? [[/cara: '(\w+)'/.exec(l)[1], suyos[/\bid: '(\w+)'/.exec(l)[1]] ?? 0]] : [])));
+  const sede = [...PORTADA.matchAll(/cara: '(\w+)', area: '\w+', personas: (\d+)/g)].map((m) => [m[1], Number(m[2])]);
+  assert.ok(sede.length >= 4 && equipo.size >= sede.length, `${sede.length} y ${equipo.size}`);
+  for (const [cara, n] of sede) assert.equal(n, equipo.get(cara), cara);
+});
+
+test('donde se ven los cuerpos en 3D se dice de quién son: lo pide la licencia', () => {
+  const DEL_CUERPO = readFileSync(new URL('../src/components/portada/cuerpo-en-movimiento.tsx', import.meta.url), 'utf8');
+  for (const t of [leer('layout.tsx'), DEL_CUERPO]) assert.match(t, /BodyParts3D, © The Database Center for Life Science/);
 });
 
 test('el gimnasio en 3D: cada máquina con su toma y su tapa, liviana, y se puede pausar', () => {

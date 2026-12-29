@@ -667,9 +667,11 @@ html:has(> body .be) {
   color: var(--fondo);
 }
 
-.be-segmento__opcion:has(:focus-visible) {
+/* Por dentro: el selector recorta lo que sale de su borde. El hilo del fondo lo separa de la opción elegida. */
+.be-segmento__opcion:is(:focus-visible, :has(:focus-visible)) {
   outline: 3px solid var(--foco);
-  outline-offset: 2px;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--fondo);
 }
 
 .be-desplegable {
