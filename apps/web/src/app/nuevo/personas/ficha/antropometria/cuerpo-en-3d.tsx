@@ -18,7 +18,7 @@ import { elDiaCivil, type Area } from '../../lectura';
 import { elPrimerDia, type Muestra } from '../general/mirada';
 import { useLosDatos } from '../general/usar-datos';
 import { useFicha } from '../usar-ficha';
-import { cuerpoAMedida, losHabitos, POR_QUE_NO, type CuerpoAMedida, type HabitosDeLaFigura, type TomaDeLaFigura } from './a-medida';
+import { cuantasVan, cuerpoAMedida, losHabitos, POR_QUE_NO, type CuerpoAMedida, type HabitosDeLaFigura, type TomaDeLaFigura } from './a-medida';
 import { QueFigura } from './figura-con-medidas';
 import { hrefDeMirando, leerMirando, type Mirando } from './lectura';
 import type { LoLeido } from './usar-lo-leido';
@@ -56,11 +56,11 @@ export function VerloEn3D({ leido, alAbrir }: { leido: LoLeido; alAbrir: () => v
 
 export function CuerpoEn3D({ leido, alCerrar }: { leido: LoLeido; alCerrar: () => void }) {
   const cuerpo = useElCuerpo(leido);
-  const faltan = cuerpo.tipo === 'cuerpo' && cuerpo.habia > cuerpo.tomas.length ? ` Van ${cuerpo.tomas.length} de sus ${cuerpo.habia} tomas, de la primera a la última.` : '';
+  const van = cuerpo.tipo === 'cuerpo' ? cuantasVan(cuerpo) : '';
   return (
     // El visor es siempre Azul noche: la ventana también, para que sean una sola cosa.
     <div className="be-cuerpo3d" data-tema="azul-noche">
-      <Ventana titulo="Su cuerpo en 3D" bajada={`Una aproximación armada con sus medidas. Lo que no se midió, se estima.${faltan}`} ancho="grande" enLaDireccion alCerrar={alCerrar}>
+      <Ventana titulo="Su cuerpo en 3D" bajada={`Una aproximación armada con sus medidas. Lo que no se midió, se estima. ${van}`.trim()} ancho="grande" enLaDireccion alCerrar={alCerrar}>
         {cuerpo.tipo === 'no' ? (
           <p className="be-cuerpo3d__antes">{POR_QUE_NO[cuerpo.por]}</p>
         ) : !leido.figuraSabida ? (
@@ -113,6 +113,8 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
 /** Lo que el visor lee de su marco (`window.frameElement.ficha`). */
 interface LoDeLaFicha {
   readonly sexo: 'm' | 'h';
+  /** El día de hoy en la zona de BE: el reloj de quien mira puede ir por otro. */
+  readonly hoy: string;
   readonly tomas: readonly (TomaDeLaFigura & { readonly fecha: string })[];
   habitos: HabitosDeLaFigura | null;
   readonly cerrar: () => void;
@@ -138,7 +140,7 @@ function Visor({ cuerpo, habitos, alCerrar }: { cuerpo: ElCuerpo; habitos: Habit
         const m = marco.current;
         if (!sigue || !m) return;
         const { cuerpo: suyo, habitos: los, hoy: elDia } = loUltimo.current;
-        m.ficha = { sexo: suyo.sexo, tomas: suyo.tomas.map((t) => ({ ...t, fecha: elDiaCivil(t.dia, elDia) })), habitos: los, cerrar: () => loUltimo.current.alCerrar() };
+        m.ficha = { sexo: suyo.sexo, hoy: elDia, tomas: suyo.tomas.map((t) => ({ ...t, fecha: elDiaCivil(t.dia, elDia) })), habitos: los, cerrar: () => loUltimo.current.alCerrar() };
         m.srcdoc = pagina;
       })
       .catch(() => (sigue ? setNoLlego(true) : undefined));

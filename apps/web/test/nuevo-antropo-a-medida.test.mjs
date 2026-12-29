@@ -39,10 +39,11 @@ test('cada toma lleva lo que se midió ese día y nada más', () => {
     sexo: 'm',
     // La de junio no tiene cadera ni abdomen. El brazo de diciembre no se completa con el de febrero, y el flexionado no es el relajado.
     tomas: [
-      { toma: 'a', dia: '2026-02-10', talla: 166.2, brazo: 29, cintura: 84.3, cadera: 104, p: { cresta: 18 }, d: {} },
-      { toma: 'c', dia: '2026-12-11', talla: 166.2, cintura: 74.7, cadera: 99.7, p: {}, d: { torax_fondo: 19 } },
+      { toma: 'a', dia: '2026-02-10', talla: 166.2, tallaDeEseDia: 166, brazo: 29, cintura: 84.3, cadera: 104, otras: [], p: { cresta: 18 }, d: {} },
+      { toma: 'c', dia: '2026-12-11', talla: 166.2, tallaDeEseDia: 166.2, cintura: 74.7, cadera: 99.7, otras: [], p: {}, d: { torax_fondo: 19 } },
     ],
-    habia: 2,
+    dias: 3,
+    alcanzan: 2,
   });
   assert.equal(arma({ figura: 'HOMBRE' }).sexo, 'h');
 });
@@ -50,6 +51,20 @@ test('cada toma lleva lo que se midió ese día y nada más', () => {
 test('lo que se tomó de otra manera no entra', () => {
   const medidas = [...sin('perimetro-cintura'), medida('perimetro-cintura', { c: 74.7 }, [{ toma: 'a', valor: 84.3 }])];
   assert.deepEqual(arma({ medidas }).tomas.map((t) => t.toma), ['c']);
+});
+
+test('lo que ese día se midió de otra manera no se da por no medido', () => {
+  const medidas = [...sin('perimetro-brazo-relajado'), medida('perimetro-brazo-relajado', { a: 29 }, [{ toma: 'c', valor: 28 }])];
+  assert.deepEqual(arma({ medidas }).tomas.map((t) => [t.brazo, t.otras]), [[29, []], [undefined, ['brazo']]]);
+});
+
+test('cuántas tomas van, sin decir que van todas ni desde la primera', () => {
+  const dice = (van, alcanzan, dias) => A.cuantasVan({ tomas: Array(van).fill(0), alcanzan, dias });
+  assert.equal(dice(5, 5, 5), '');
+  assert.equal(dice(6, 14, 14), 'Van 6 de sus 14 tomas, repartidas en el tiempo.');
+  assert.equal(dice(5, 5, 14), 'Van 5 de sus 14 tomas: en 9 falta algo para armar el cuerpo.');
+  assert.equal(dice(6, 7, 14), 'Van 6 de sus 14 tomas, repartidas en el tiempo; en 7 falta algo para armar el cuerpo.');
+  assert.equal(dice(1, 1, 2), 'Va una de sus 2 tomas: en una falta algo para armar el cuerpo.');
 });
 
 test('cuando no se puede armar, dice por qué', () => {
@@ -109,7 +124,7 @@ test('sus hábitos: lo que no se sabe no es un cero, y hoy no entra en ningún p
       { c: null, s: 0, no: true },
       // La que no se hizo no cuenta como que ya había empezado.
       { c: null, s: 0, no: true },
-      { c: { kc: 2000, p: 120, h: null, g: null, todo: true }, s: 0 },
+      { c: { kc: 2000, p: 120, h: null, g: null, todo: true }, s: 0, sinSaberS: true },
       { c: null, s: 2 },
       { c: { kc: null, p: null, h: null, g: null, todo: false }, s: 0 },
       { c: { kc: 900, p: null, h: null, g: null, todo: false }, s: 0 },

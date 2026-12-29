@@ -537,6 +537,21 @@ const ABDOMEN = (() => {
     saca: (X, z, ny) => sua(.500, .525, z) * (1 - sua(.706, .728, z)) * (1 - sua(.052, .070, X)) * sua(.15, .45, -ny),
     /** Lo ancho de esa parte, sin surcos, en la malla gruesa (antes de la cinta, que después vuelve a dar lo medido): sin esto quedaba un escalón bajo el pecho. */
     fondo: (X, z) => paso(FONDO, z) / 1750 * (1 - sua(.040, .085, X)),
+    /** Al sumar músculo y grasa, la primera columna de puntos se separaba del medio casi al triple de lo que le toca y dejaba un panel chato con dos bordes.
+        Acá ese corrimiento crece parejo desde el medio: los puntos se deslizan sobre la piel, la forma no cambia. */
+    centrar: (d, P, H, N, { c, v }) => {
+      const n = d.n, p = d.p, en = [], w = new Float32Array(n), u = new Float32Array(n), Nn = N.normales(d, P);
+      for (let i = 0; i < n; i++) { u[i] = i < d.nm ? 0 : P[i * 3] / H - p[i * 3]; const z = p[i * 3 + 2]; if (i < d.nm || Math.abs(p[i * 3]) > .066 || d.nn[i * 3 + 1] > -.2 || d.br[i] > .3) continue; w[i] = sua(.495, .530, z) * (1 - sua(.725, .765, z)); if (w[i]) en.push(i); }
+      const u0 = Float32Array.from(u); for (let k = 0; k < 120; k++) for (const i of en) { let s = 0; for (let j = c[i]; j < c[i + 1]; j++) s += u[v[j]]; u[i] = s / (c[i + 1] - c[i]); }
+      for (const i of en) { const dx = (u[i] - u0[i]) * w[i] * H, ny = Math.min(-.3, Nn[i * 3 + 1]); P[i * 3] += dx; P[i * 3 + 1] -= Nn[i * 3] / ny * dx; }
+      // Lo que quedaba del panel es una cresta fina en el medio: se empareja de adelante hacia atrás, de ida y de vuelta para no achicar la curva.
+      const l = [], q = new Float32Array(n), m = new Float32Array(n); for (let i = 0; i < n; i++) { const z = p[i * 3 + 2], X = Math.abs(p[i * 3]); if (X > .055 || d.nn[i * 3 + 1] > -.2 || d.br[i] > .3) continue; m[i] = sua(.495, .530, z) * (1 - sua(.715, .745, z)) * (1 - sua(.030, .055, X)); if (m[i]) l.push(i); }
+      const espejo = (i) => { let s = 0, k = 0; for (let j = c[i]; j < c[i + 1]; j++) { const f = i < d.nm && v[j] >= d.nm ? 2 : 1; s += f * P[v[j] * 3 + 1]; k += f; } return s / k; };
+      for (let k = 0; k < 24; k++) for (const f of [.5, -.52]) { for (const i of l) q[i] = espejo(i) - P[i * 3 + 1]; for (const i of l) P[i * 3 + 1] += f * m[i] * q[i]; }
+    },
+    /** Cuánto se ve según la grasa que hay encima, en milímetros: entero hasta 7, nada desde 15. El ombligo no se tapa. */
+    seVe: (t) => 1 - sua(7, 15, t * 1000),
+    ombligo: (X, z, ny) => (Math.abs(z - OMBLIGO) > .03 || X > .03 ? 0 : -.0046 * g(X, .0052) * g(z - OMBLIGO, .0062) * sua(.15, .50, -ny)),
     /** Cuánto sale (+) o entra (−) cada punto, en alturas de la persona. */
     relieve: (X, z, ny) => {
       if (z < .50 || z > .74 || X > .10) return 0; const fr = sua(.15, .50, -ny); if (!fr) return 0;
@@ -546,7 +561,6 @@ const ABDOMEN = (() => {
       a -= .0014 * g(X - W * 1.03, .0095) * alto * (.75 + .25 * arriba) * (1 - .75 * sua(.655, .700, z));                            // el borde del recto
       for (const [c, k, sube] of CORTES) a -= k * g(z - c - sube * (X - .020), .0068) * sua(.000, .011, X) * (1 - sua(.62, 1.05, X / W));
       a += .0007 * g(X, .024) * g(z - .580, .022);                                                 // debajo del ombligo, lleno y parejo
-      a -= .0046 * g(X, .0052) * g(z - OMBLIGO, .0062);
       return a * fr;
     },
   };
@@ -577,9 +591,10 @@ function vestir(d, s, A, e, H, rapido) {
   const campos = [F.cab, PECHO.si ? PIEZAS.pecho(ctx) : null].filter(Boolean), Nn = N.normales(d, P);
   if (F.con !== PECHO.si) { F.con = PECHO.si; F.y0 = new Float32Array(n); F.w0 = new Float32Array(n); for (let i = 0; i < n; i++) for (const f of campos) { const r = f(Math.abs(d.p[i * 3]), d.p[i * 3 + 1], d.p[i * 3 + 2], d.br[i], d.nn[i * 3 + 1], -d.nn[i * 3]); F.y0[i] += r[0]; F.w0[i] += r[1]; } F.yf = F.dato(F.y0).map((v) => -v); F.wf = F.dato(F.w0).map((v) => -v); for (let i = n; i < F.nf; i++) for (const g of campos) { const r = g(Math.abs(F.B[i * 4]), F.B[i * 4 + 1], F.B[i * 4 + 2], F.B[i * 4 + 3], F.nny[i], F.nnx[i]); F.yf[i] += r[0]; F.wf[i] += r[1]; } }
   const { y0, w0 } = F; for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) P[i * 3 + j] += w0[i] * H * Nn[i * 3 + j]; P[i * 3 + 1] += y0[i] * H; } for (let i = 0; i < d.nm; i++) P[i * 3] = 0;
+  if (s === 'h') ABDOMEN.centrar(d, P, H, N, { c: vc, v: vv });
   volverAMedir(ctx); for (let i = d.nm; i < n; i++) { const g = P[i * 3] / H; if (g > -.006 && d.p[i * 3 + 2] < .56) P[i * 3] = (-.0004 - .0009 * Math.log1p(Math.exp((-g - .0004) / .0009))) * H; }
   const f = N.afinar(d, P, N.normales(d, P)), B = F.B, { yf, wf } = F;
-  for (let i = n; i < F.nf; i++) { for (let j = 0; j < 3; j++) f.P[i * 3 + j] += wf[i] * H * f.N[i * 3 + j]; f.P[i * 3 + 1] += yf[i] * H; } if (s === 'h') { F.abd ??= Float32Array.from({ length: F.nf }, (_, i) => (B[i * 4 + 3] < .3 ? ABDOMEN.relieve(Math.abs(B[i * 4]), B[i * 4 + 2], F.nny[i]) : 0)); const ve = F.dato(ctx.seVe); for (let i = 0; i < F.nf; i++) if (F.abd[i]) for (let j = i < d.nm ? 1 : 0; j < 3; j++) f.P[i * 3 + j] += F.abd[i] * ve[i] * ctx.fmu * H * f.N[i * 3 + j]; }
+  for (let i = n; i < F.nf; i++) { for (let j = 0; j < 3; j++) f.P[i * 3 + j] += wf[i] * H * f.N[i * 3 + j]; f.P[i * 3 + 1] += yf[i] * H; } if (s === 'h') { const de = (que) => Float32Array.from({ length: F.nf }, (_, i) => (B[i * 4 + 3] < .3 ? que(Math.abs(B[i * 4]), B[i * 4 + 2], F.nny[i]) : 0)); F.abd ??= de(ABDOMEN.relieve); F.omb ??= de(ABDOMEN.ombligo); const ve = F.dato(ctx.seVe), gr = F.dato(ctx.grasa); for (let i = 0; i < F.nf; i++) if (F.abd[i] || F.omb[i]) { const sale = F.abd[i] * ABDOMEN.seVe(gr[i]) * ctx.fmu + F.omb[i] * (.35 + .65 * ve[i]); for (let j = i < d.nm ? 1 : 0; j < 3; j++) f.P[i * 3 + j] += sale * H * f.N[i * 3 + j]; } }
   normalesTri(f.P, F.ix, f.N, B);
   const som = F.dato(N.sombra(d, ap)); ctx.fina = { P: f.P, N: f.N, ix: F.ix, base: B, som }; TALLA.value = H;
   const dP = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) dP[i] = P[i] - antes[i];

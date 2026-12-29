@@ -157,3 +157,4 @@ header { display: none; } .vistas { top: 10px; }
 @media (min-width: 900px) { .vistas { top: 22px; } }
 
 @media (min-width: 900px) { .contra .elige, .contra.corto .elige { max-width: 210px; } }
+@media (max-width: 899px) and (max-height: 700px) and (orientation: portrait) { .contra .elige { max-width: 146px; } }

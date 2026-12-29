@@ -55,7 +55,12 @@ type Valores<T extends Nombres> = Readonly<Partial<Record<T[keyof T], number>>>;
 export type TomaDeLaFigura = Valores<typeof CINTAS> & {
   readonly toma: string;
   readonly dia: string;
+  /** Con la que se arma: la misma en todas. */
   readonly talla: number;
+  /** La que se midió ese día, si se midió. */
+  readonly tallaDeEseDia?: number;
+  /** Lo que ese día se midió en otra toma, o con otro protocolo: no se compara, así que tampoco dibuja, pero no se dice que falta. */
+  readonly otras: readonly (typeof CINTAS)[keyof typeof CINTAS][];
   /** Los pliegues, en milímetros. */
   readonly p: Valores<typeof PLIEGUES>;
   /** Los diámetros, en centímetros. */
@@ -85,9 +90,18 @@ export type CuerpoAMedida =
       readonly tipo: 'cuerpo';
       readonly sexo: 'm' | 'h';
       readonly tomas: readonly TomaDeLaFigura[];
-      /** Cuántas alcanzaban: si son más que las que entran, se dice. */
-      readonly habia: number;
+      /** Cuántos días se midió, y en cuántos alcanza para armarlo: si no van todos, se dice. */
+      readonly dias: number;
+      readonly alcanzan: number;
     };
+
+/** «Van 6 de sus 14 tomas, repartidas en el tiempo.» Vacía si van todas. */
+export function cuantasVan({ tomas, dias, alcanzan }: Pick<Extract<CuerpoAMedida, { tipo: 'cuerpo' }>, 'dias' | 'alcanzan'> & { readonly tomas: readonly unknown[] }): string {
+  if (tomas.length === dias) return '';
+  const [reparte, faltan] = [alcanzan > tomas.length, dias - alcanzan];
+  const sin = faltan > 0 ? `${reparte ? '; ' : ': '}${faltan === 1 ? 'en una falta' : `en ${faltan} falta`} algo para armar el cuerpo` : '';
+  return `${tomas.length === 1 ? 'Va una' : `Van ${tomas.length}`} de sus ${dias} tomas${reparte ? ', repartidas en el tiempo' : ''}${sin}.`;
+}
 
 /** De muchas, las que mejor reparten el tiempo: la primera y la última van siempre. */
 export function lasQueEntran<T extends { readonly dia: string }>(tomas: readonly T[], cuantas: number = CUANTAS): T[] {
@@ -147,12 +161,23 @@ export function cuerpoAMedida({ tomas, medidas, figura, edades }: LoQueHay): Cue
         return suyo ? [[nombre, suyo.valor]] : [];
       }),
     ) as Valores<T>;
+  const otras = (t: Toma, suyas: Valores<typeof CINTAS>): TomaDeLaFigura['otras'] => {
+    const deEseDia = new Set(tomas.filter((o) => o.dia === t.dia).map((o) => o.id));
+    return Object.entries(CINTAS).flatMap(([clave, nombre]) => {
+      const m = suyas[nombre] === undefined ? medidas.find((x) => x.clave === clave) : undefined;
+      return m && [...m.puntos, ...m.deOtraManera].some((p) => deEseDia.has(p.toma)) ? [nombre] : [];
+    });
+  };
   const completas = deAdulto
-    .map((t): TomaDeLaFigura => ({ toma: t.id, dia: t.dia, talla, ...deLaToma(CINTAS, t.id), p: deLaToma(PLIEGUES, t.id), d: deLaToma(DIAMETROS, t.id) }))
+    .map((t): TomaDeLaFigura => {
+      const cintas = deLaToma(CINTAS, t.id);
+      const deEseDia = deTalla.find((p) => p.toma === t.id)?.valor;
+      return { toma: t.id, dia: t.dia, talla, ...(deEseDia === undefined ? {} : { tallaDeEseDia: deEseDia }), ...cintas, otras: otras(t, cintas), p: deLaToma(PLIEGUES, t.id), d: deLaToma(DIAMETROS, t.id) };
+    })
     .filter((t) => t.cintura !== undefined && (t.cadera !== undefined || t.abdomen !== undefined));
   const alcanzan = unaPorDia(completas, (t) => t.dia);
   if (alcanzan.length === 0) return no('medidas');
-  return { tipo: 'cuerpo', sexo: figura === 'MUJER' ? 'm' : 'h', tomas: lasQueEntran(alcanzan), habia: alcanzan.length };
+  return { tipo: 'cuerpo', sexo: figura === 'MUJER' ? 'm' : 'h', tomas: lasQueEntran(alcanzan), dias: unaPorDia(tomas, (t) => t.dia).length, alcanzan: alcanzan.length };
 }
 
 // ─── Lo que hizo en esas fechas ───────────────────────────────────────────────────────────────
@@ -161,7 +186,9 @@ export function cuerpoAMedida({ tomas, medidas, figura, edades }: LoQueHay): Cue
 export interface DiaDeLaFigura {
   readonly c: { readonly kc: number | null; readonly p: number | null; readonly h: number | null; readonly g: number | null; /** Tiene las cantidades enteras, y ya terminó. */ readonly todo: boolean } | null;
   readonly s: number;
-  /** De ese día no se sabe nada. */
+  /** Todavía no había empezado a anotar comidas, o sesiones: de ese día no se sabe. Con las dos, tampoco se dibuja nada. */
+  readonly sinSaberC?: true;
+  readonly sinSaberS?: true;
   readonly no?: true;
 }
 export interface HabitosDeLaFigura {
@@ -186,8 +213,9 @@ export function losHabitos({ desde, leidoDesde, hoy, comido, sesiones }: LoQueHi
   const enFecha = (dia: string): boolean => dia >= leidoDesde && dia <= hoy;
   const hechas = (sesiones ?? []).filter((s) => realizada(s) && enFecha(s.dia));
   const comidas = (comido?.kcal.puntos ?? []).filter((p) => enFecha(p.date));
-  const empezo = [...hechas.map((s) => s.dia), ...comidas.map((p) => p.date)].sort()[0];
-  if (empezo === undefined || desde > hoy) return null;
+  // Cada una por su lado: quien entrena desde agosto y anota desde octubre no pasó dos meses sin comer.
+  const [empezoS, empezoC] = [hechas.map((s) => s.dia).sort()[0], comidas.map((p) => p.date).sort()[0]];
+  if ((empezoS === undefined && empezoC === undefined) || desde > hoy) return null;
   const porDia = new Map<string, number>();
   for (const s of hechas) porDia.set(s.dia, (porDia.get(s.dia) ?? 0) + 1);
   const entero = (medida: DeLoComido, dia: string): number | null => {
@@ -195,11 +223,14 @@ export function losHabitos({ desde, leidoDesde, hoy, comido, sesiones }: LoQueHi
     return p && dia < hoy && estadoDelDia(p) === 'entero' ? p.value : null;
   };
   const dias = fechasDelRango(desde, hoy).map((dia): DiaDeLaFigura => {
-    if (dia < empezo) return { c: null, s: 0, no: true };
+    const [sinS, sinC] = [empezoS === undefined || dia < empezoS, empezoC === undefined || dia < empezoC];
+    if (sinS && sinC) return { c: null, s: 0, no: true };
     const suyo = comido?.kcal.porDia.get(dia);
     return {
       c: suyo ? { kc: suyo.value, p: entero('proteinas', dia), h: entero('carbohidratos', dia), g: entero('grasas', dia), todo: entero('kcal', dia) !== null } : null,
       s: porDia.get(dia) ?? 0,
+      ...(sinC ? { sinSaberC: true } : {}),
+      ...(sinS ? { sinSaberS: true } : {}),
     };
   });
   return { dias, comidas: comidas.length > 0, sesiones: hechas.length > 0, minimo: MINIMO_DE_DIAS_PARA_LA_MEDIA };
