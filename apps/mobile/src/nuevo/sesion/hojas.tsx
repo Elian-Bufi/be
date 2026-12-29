@@ -36,6 +36,7 @@ import { Icono } from '../icono';
 import { ESPACIO, estilosPorTema, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { BARRAS, llevaDiscos, type LoQueCarga } from './barra';
+import { comoSeHace } from './como-se-hace';
 import { EstadoDelRegistro } from './envio';
 import { FotoEnElEscenario } from './foto';
 import { DosCuerpos, type MusculosDelEjercicio } from './musculos';
@@ -283,7 +284,7 @@ export function indicacionesDelProfesional(p: PrescripcionConObjetivos, filas: r
   return [
     ...(p.note ? [p.note] : []),
     ...filas.flatMap((f) => (f.nota ? [`${nombreDeLaSerie(filas, f).split(' de ')[0]}: ${f.nota}`] : [])),
-    ...p.professionalParameters.map((q) => `${q.label}: ${typeof q.value === 'number' ? numero(q.value) : q.value}${q.unit ? ` ${q.unit}` : ''}`),
+    ...comoSeHace(p),
   ];
 }
 
