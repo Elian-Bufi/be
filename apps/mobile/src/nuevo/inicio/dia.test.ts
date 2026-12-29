@@ -361,6 +361,15 @@ describe('qué dice', () => {
     expect(fraseDeHoy(comidaDe(paradas, 'm3'), 13.5).antes).toBe('Después,');
   });
 
+  test('sin hora habitual y con el día por terminar, lo que falta está sin anotar y se puede anotar', () => {
+    const paradas = paradasDeHoy({ comidas: PLAN, registros: [], habituales: new Map(), ahora: 23.7, horaDe, sesion: null });
+    for (const m of ['m1', 'm3']) {
+      expect(fraseDeHoy(comidaDe(paradas, m), 23.7).antes).toBe('Sin anotar,');
+      expect(esParaDespues(comidaDe(paradas, m), 23.7)).toBe(false);
+    }
+    expect(fraseDeHoy(comidaDe(paradas, 'm1'), 21.9).antes).toBe('Sigue,');
+  });
+
   test('una comida que quedó atrás de lo registrado está sin anotar, diga lo que diga el reloj', () => {
     const registros = [registro({ fecha: HOY, hora: '08:00', comida: { mealId: 'm2', label: 'Almuerzo' } })];
     const paradas = paradasDeHoy({ comidas: PLAN, registros, habituales: new Map([['desayuno', { hora: 11, veces: 5 }]]), ahora: 9, horaDe, sesion: null });

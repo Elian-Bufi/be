@@ -355,11 +355,14 @@ export function fraseDeHoy(parada: Parada | null, ahora: number): Frase {
 
 /**
  * La palabra de una comida sin registrar. Una que quedó atrás de lo ya registrado está «sin anotar». Con hora (la de ahora
- * o la habitual), manda el reloj: «Ahora», «Después» o «Sin anotar». Sin hora, manda el plan: «Sigue» o «Después».
+ * o la habitual), manda el reloj: «Ahora», «Después» o «Sin anotar». Sin hora, manda el plan: «Sigue» o «Después»; pero con el
+ * día por terminar ya no sigue nada: a las 23:42, lo que falta del día está «sin anotar».
  */
+const TERMINA_EL_DIA = 22;
 export function palabraDeLaComida(parada: Pick<ParadaDeComida, 'estado' | 'origen' | 'habitual'>, ahora: number): string {
   if (parada.estado === 'sin-registrar') return TEXTOS_DEL_DIA.sinAnotar;
   if (parada.origen === 'ahora') return TEXTOS_DEL_DIA.ahora;
+  if (parada.habitual === null && ahora >= TERMINA_EL_DIA) return TEXTOS_DEL_DIA.sinAnotar;
   if (parada.habitual === null) return parada.estado === 'la-que-sigue' ? TEXTOS_DEL_DIA.sigue : TEXTOS_DEL_DIA.despues;
   if (Math.abs(parada.habitual - ahora) <= CERCA_DE_AHORA) return TEXTOS_DEL_DIA.ahora;
   return parada.habitual > ahora ? TEXTOS_DEL_DIA.despues : TEXTOS_DEL_DIA.sinAnotar;
