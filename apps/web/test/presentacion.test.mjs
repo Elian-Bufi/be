@@ -1,19 +1,18 @@
 /**
- * La portada para profesionales (pedido de Dirección del 2026-12-02, para la presentación del 4/12; desde la noche del
- * 2/12, la de alta gama de la maqueta A). Sin React ni navegador:
- *  1. los precios del dominio son los decididos por Dirección el 13/12 (más IVA), con su unidad, y ninguna pantalla de la
- *     portada los escribe a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
- *  2. cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real; solo la esfera de arriba se
- *     pide enseguida;
- *  3. lo que ya servía sigue: el acceso, la descarga de la app (con su ancla) y los avisos de prueba;
- *  4. los textos: en presente, sin «en desarrollo» ni foco en la IA, sin el lema retirado, sin vocabulario prohibido en
- *     la muestra del gráfico y con «pesos» escrito.
+ * La portada para profesionales (maqueta «La web de BE», aprobada el 29/12/2026). Sin navegador:
+ *  1. los precios del dominio son los decididos por Dirección el 13/12, precio final sin IVA, y ninguna pantalla de la portada los
+ *     escribe a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
+ *  2. cada imagen existe, es WebP, pesa menos de 250 KB, la página declara su tamaño real y se pide al acercarse;
+ *  3. las cuentas de la muestra: lo que se marca, lo que se dice de cada área y lo que cambia entre dos tomas;
+ *  4. lo que ya servía sigue: el acceso, la descarga de la app (con su ancla) y los avisos de prueba;
+ *  5. los textos: en presente, sin foco en la IA, sin el lema retirado y sin vocabulario prohibido en los gráficos.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -25,12 +24,12 @@ const RAIZ = join(WEB, '..', '..');
 const sinComentarios = (codigo) => codigo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const leer = (ruta) => sinComentarios(readFileSync(join(WEB, ruta), 'utf8'));
 const PORTADA = leer('src/app/page.tsx');
-const PRECIOS = leer('src/components/presentacion/precios.tsx');
-const MUESTRA = leer('src/components/presentacion/muestra-en-el-tiempo.tsx');
-/** Todo lo de la portada: la página y sus piezas (`components/presentacion`). */
-const PIEZAS = readdirSync(join(WEB, 'src/components/presentacion'))
+const PRECIOS = leer('src/components/portada/precios.tsx');
+const MUESTRA = leer('src/components/portada/tiempo-y-revisiones.tsx');
+/** Todo lo de la portada: la página y sus piezas (`components/portada`). */
+const PIEZAS = readdirSync(join(WEB, 'src/components/portada'))
   .filter((n) => /\.tsx?$/.test(n))
-  .map((n) => [n, leer(`src/components/presentacion/${n}`)]);
+  .map((n) => [n, leer(`src/components/portada/${n}`)]);
 const TODA_LA_PORTADA = [['page.tsx', PORTADA], ...PIEZAS];
 
 test('los precios del dominio son los decididos por Dirección el 13/12: por mes, cada 10 personas, precio final sin IVA, con Antropometría incluida', () => {
@@ -106,79 +105,96 @@ function tamanoDelWebp(b) {
   throw new Error(`WebP desconocido: ${tipo}`);
 }
 
-test('cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real', () => {
-  const imagenes = [];
-  for (const [, texto] of TODA_LA_PORTADA) {
-    for (const m of texto.matchAll(/archivo="([^"]+)"\s+ancho=\{(\d+)\}\s+alto=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
-    // El recorte para el teléfono de una captura del escritorio (`<picture>`).
-    for (const m of texto.matchAll(/angosta="([^"]+)"\s+anchoAngosta=\{(\d+)\}\s+altoAngosta=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
-    // La esfera, escrita en su lugar.
-    for (const m of texto.matchAll(/src="\/presentacion\/([^"]+)"\s+width=\{(\d+)\}\s+height=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
-  }
-  // 19 desde el 22/12: se suman las tres salidas de una revisión (la presentación, el PDF y una imagen).
-  assert.equal(imagenes.length, 19);
-  const carpeta = join(WEB, 'public/presentacion');
-  assert.deepEqual(readdirSync(carpeta).sort(), imagenes.map((c) => c.archivo).sort(), 'ninguna imagen de más ni de menos');
-  for (const c of imagenes) {
-    const ruta = join(carpeta, c.archivo);
-    assert.ok(statSync(ruta).size < 250 * 1024, `${c.archivo} pesa menos de 250 KB`);
-    assert.deepEqual(tamanoDelWebp(readFileSync(ruta)), [c.ancho, c.alto], c.archivo);
-  }
-  // Nada embebido: ni data URI ni base64.
-  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto, /data:image|base64/, nombre);
-  // Solo la esfera de arriba se pide enseguida; las demás, al acercarse.
-  const astro = PIEZAS.find(([n]) => n === 'astro.tsx')[1];
-  assert.match(astro, /loading=\{arriba \? 'eager' : 'lazy'\}/);
-  assert.match(astro, /fetchPriority=\{arriba \? 'high' : 'auto'\}/);
-  assert.equal((PORTADA.match(/<Astro [^>]*\barriba\b/g) ?? []).length, 1, 'una sola esfera arriba');
+const DATOS = JSON.parse(readFileSync(join(WEB, 'src/components/portada/muestra.json'), 'utf8'));
+
+test('cada imagen existe, es WebP, pesa menos de 250 KB, la página declara su tamaño real y se pide al acercarse', () => {
+  const carpeta = join(WEB, 'public/portada');
+  const usadas = new Map();
+  const suma = (archivo, ancho, alto) => usadas.set(archivo, [Number(ancho), Number(alto)]);
   for (const [nombre, texto] of TODA_LA_PORTADA) {
     for (const m of texto.matchAll(/<img\b[^>]*>/g)) {
-      if (/src=\{`\/presentacion\/|src=\{ruta\(/.test(m[0])) assert.match(m[0], /loading="lazy"/, `${nombre}: ${m[0].slice(0, 80)}`);
+      if (!/\/portada\//.test(m[0])) continue;
+      assert.match(m[0], /loading="lazy"/, `${nombre}: ${m[0].slice(0, 80)}`);
+      assert.match(m[0], /width=\{\d+\}\s+height=\{\d+\}/, nombre);
     }
+    for (const m of texto.matchAll(/src="\/portada\/([^"]+)"\s+width=\{(\d+)\}\s+height=\{(\d+)\}/g)) suma(m[1], m[2], m[3]);
+    for (const m of texto.matchAll(/foto: '([^']+)'/g)) suma(m[1], 560, 560);
+    for (const m of texto.matchAll(/archivo="([^"]+)"/g)) suma(m[1], 824, 1784);
   }
-  // Cada imagen con su descripción: nada de «captura» o «imagen» a secas.
-  const descripciones = TODA_LA_PORTADA.flatMap(([, texto]) => [...texto.matchAll(/descripcion="([^"]+)"/g)].map((m) => m[1]));
-  assert.equal(descripciones.length, 14);
+  // Las fotos que salen de la muestra: los cuatro primeros ejercicios de cada músculo, que son los que se ven, y los platos.
+  for (const x of DATOS.musculos.flatMap((q) => (q.visible ? q.ejercicios.slice(0, 4) : []))) suma(x.foto, 560, 560);
+  for (const x of DATOS.comidas.flatMap((q) => q.opciones)) suma(x.foto, 360, 250);
+  assert.deepEqual(readdirSync(carpeta).sort(), [...usadas.keys()].sort(), 'ninguna imagen de más ni de menos');
+  for (const [archivo, tamano] of usadas) {
+    const ruta = join(carpeta, archivo);
+    assert.ok(statSync(ruta).size < 250 * 1024, `${archivo} pesa menos de 250 KB`);
+    assert.deepEqual(tamanoDelWebp(readFileSync(ruta)), tamano, archivo);
+  }
+  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto, /data:image|base64/, nombre);
+  const descripciones = [...PORTADA.matchAll(/descripcion="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(descripciones.length, 3, 'las tres pantallas de la app');
   for (const d of descripciones) assert.ok(d.length > 60, d);
 });
 
-test('las láminas son imágenes con su título y su resumen, y las que tienen tabla la muestran', () => {
-  const lamina = PIEZAS.find(([n]) => n === 'lamina-de-muestra.tsx')[1];
-  assert.match(lamina, /role="img"\s+aria-labelledby=\{`\$\{id\}-titulo \$\{id\}-resumen`\}/);
-  assert.match(lamina, /<title id=\{`\$\{id\}-titulo`\}>\{titulo\}<\/title>/);
-  assert.match(lamina, /<desc id=\{`\$\{id\}-resumen`\}>\{resumen\}<\/desc>/);
-  const resumenes = [...PORTADA.matchAll(/resumen=(?:"([^"]+)"|\{`([^`]+)`\})/g)].map((m) => m[1] ?? m[2]);
-  assert.equal(resumenes.length, 5, 'las cinco láminas con su resumen');
-  for (const r of resumenes) assert.ok(r.length > 60, r);
-  assert.equal((PORTADA.match(/^\s+datos$/gm) ?? []).length, 3, 'tres láminas con su tabla');
-  // El instrumento: sus tres paneles con su título y la semana con el teclado.
-  assert.match(MUESTRA, /role="img"\s+aria-labelledby=\{`pt-panel-\$\{p\.clave\}`\}/);
-  assert.match(MUESTRA, /aria-pressed=\{i === sel\}/);
-  assert.match(MUESTRA, /<div className="pt-lectura" aria-live="polite">/);
+test('tocar un músculo que no está en la lista también muestra ejercicios con su foto', () => {
+  const hay = new Set(readdirSync(join(WEB, 'public/portada')));
+  for (const m of DATOS.musculos) for (const e of m.ejercicios.slice(0, 4)) assert.ok(hay.has(e.foto), `${m.zona}: ${e.nombre}`);
+});
+
+// Las cuentas no tienen React: Node las lee como están, sacando los tipos.
+registerHooks({ resolve: (que, contexto, sigue) => sigue(/^\.\/cuentas$/.test(que) ? './cuentas.ts' : que, contexto) });
+const C = await import(new URL('../src/components/portada/cuentas.ts', import.meta.url).href);
+
+test('lo que se marca va por semanas enteras, adentro del seguimiento', () => {
+  assert.deepEqual(C.aSemanas(DATOS, 3, 3), [0, 6]);
+  assert.deepEqual(C.aSemanas(DATOS, 20, 3), [0, 20], 'al revés, igual');
+  for (let d = DATOS.desde; d <= DATOS.hoy; d += 1) {
+    const [a, b] = C.aSemanas(DATOS, d, d);
+    assert.ok(a >= DATOS.desde && b <= DATOS.hoy && b - a >= 6, `día ${d}: ${a} a ${b}`);
+  }
+  assert.deepEqual(C.correr(DATOS, [DATOS.desde, DATOS.desde + 6], -4, false), [DATOS.desde, DATOS.desde + 6], 'no se va por la izquierda');
+  assert.equal(C.correr(DATOS, [70, 83], 4, false)[1], DATOS.hoy, 'ni por la derecha');
+  assert.deepEqual(C.correr(DATOS, [0, 13], 1, true), [0, 20], 'se estira');
+});
+
+test('la suma de las partes es el peso en cada toma, y lo que cambió se dice con esos números', () => {
+  for (const t of DATOS.tomas) if (t.musculo !== null) assert.ok(Math.abs(t.grasa + t.musculo + t.resto - t.peso) < 0.11, `toma ${t.d}`);
+  const [a, b] = [DATOS.tomas[5], DATOS.tomas[4]];
+  assert.equal(C.respuestaDe(a, b), 'Según estos métodos: la grasa y el músculo, iguales; el resto, 0,4 kg más.');
+  const falta = DATOS.tomas.findIndex((t) => t.musculo === null);
+  assert.match(C.respuestaDe(DATOS.tomas[falta], DATOS.tomas[falta - 1]), /falta un pliegue, así que el músculo no se separa\.$/);
+  assert.equal(C.nn(1950), '1.950');
+  assert.equal(C.nn(-0.4), '−0,4');
+});
+
+test('el día de comidas: el abanico va de lo menos a lo más, y lo elegido queda adentro', () => {
+  for (const n of ['kcal', 'proteinas', 'carbohidratos', 'grasas']) {
+    const { menos, mas, linea } = C.comoSuma(DATOS.comidas, [0, 1, 1, 2], n);
+    linea.forEach((v, i) => assert.ok(v >= menos[i] && v <= mas[i], `${n}, ${i}`));
+  }
+});
+
+test('lo que se escribe en un renglón se lee con la cuenta del editor, y los tres ejemplos se entienden', () => {
+  const pieza = PIEZAS.find(([n]) => n === 'lo-que-escribis.tsx')[1];
+  assert.match(pieza, /leerPrescripcion\(texto\)/);
+  const ejemplos = [...pieza.matchAll(/texto: '([^']+)'/g)].map((m) => m[1]);
+  assert.equal(ejemplos.length, 3);
+  for (const e of ejemplos) assert.equal(P.leerPrescripcion(e).ok, true, e);
 });
 
 test('las revisiones: lo que la persona se lleva, con las tres salidas del informe, y ninguna promesa que BE no cumpla', () => {
-  assert.match(PORTADA, /id="revisiones"[\s\S]*Tu trabajo, como lo ve/);
-  assert.match(PORTADA, /href="#revisiones"/, 'se llega desde el menú');
-  const salidas = PIEZAS.find(([n]) => n === 'salidas-de-la-revision.tsx')[1];
-  for (const que of ['La presentación.', 'El PDF.', 'Las imágenes.']) assert.ok(salidas.includes(`<b>${que}</b>`), que);
-  assert.doesNotMatch(salidas + PORTADA, /más pacientes|vas a cobrar más|te garantiza/i);
-});
-
-test('la fuerza estimada de la muestra usa la cuenta de BE: Epley con las repeticiones más el RIR (DL-171)', () => {
-  // 55 kg × 6 con RIR 1 son 7 repeticiones equivalentes: 67,8 kg. Sin el RIR daba 66,0, y no coincidía con BE.
-  assert.equal(P.epley(55, 6 + 1).toFixed(1), '67.8');
-  assert.match(leer('src/components/presentacion/muestra.ts'), /fuerzaEstimada = \(carga: number, repeticiones: number, rir: number\) => epley\(carga, repeticiones \+ rir\)/);
-  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto, /\/ 30\b/, nombre + ': la cuenta sale del dominio, no se escribe acá');
-  assert.match(MUESTRA, /fuerzaEstimada\(c, r, D\.rir\[sel\]!\)/);
-  assert.match(PORTADA, /fuerzaEstimada\(carga, repeticiones, rir\)/);
+  assert.match(MUESTRA, /id="revisiones"[\s\S]*Tu trabajo, como lo ve/);
+  assert.match(PIEZAS.find(([n]) => n === 'barra.tsx')[1], /id: 'revisiones'/, 'se llega desde la barra');
+  for (const que of ['La presentación.', 'El PDF.', 'Las imágenes.']) assert.ok(MUESTRA.includes(`<b>${que}</b>`), que);
+  assert.match(MUESTRA, /no se guarda ni se manda/);
+  assert.doesNotMatch(TODA_LA_PORTADA.map(([, x]) => x).join(''), /más pacientes|vas a cobrar más|te garantiza/i);
 });
 
 test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y los avisos de prueba', () => {
   assert.match(PORTADA, /<PortadaConSesion>/);
   assert.match(PORTADA, /<DescargaDeLaApp textoDelBoton=\{AVISOS_DE_PRUEBA_VISIBLES \? AVISOS_DE_PRUEBA\.descargarLaApk : COPY_DESCARGA\.bajar\} \/>/);
   assert.match(PORTADA, /<div id="la-app" className="presentacion__descarga">\s*<DescargaDeLaApp/);
-  assert.ok((PORTADA.match(/href="#la-app"/g) ?? []).length >= 2, 'la persona llega a la descarga desde arriba y desde el cierre');
+  assert.match(PORTADA, /href="#la-app"/, 'la persona llega a la descarga desde arriba');
   assert.match(PORTADA, /href="\/nuevo\/entrar\/cuenta"/);
   assert.match(PORTADA, /href="\/nuevo\/entrar"/);
   assert.match(PORTADA, /<Link href="\/help">Ayuda y contacto<\/Link>/);

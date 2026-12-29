@@ -114,11 +114,3 @@ export function VistaDeEjemplo({
     </div>
   );
 }
-
-/** Una captura de la portada como ejemplo (inerte por naturaleza): para lo que no se puede dibujar sin una lectura. */
-export function CapturaDeEjemplo({ archivo, ancho, alto }: { archivo: string; ancho: number; alto: number }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img className="vista-de-ejemplo__captura" src={`/presentacion/${archivo}`} width={ancho} height={alto} alt="" loading="lazy" decoding="async" />
-  );
-}
