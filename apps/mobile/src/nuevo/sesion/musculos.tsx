@@ -4,7 +4,7 @@
  * y los que acompañan, en uno más apagado; el nombre de cada uno va escrito al lado, así el color no es la única señal.
  *
  * El cuerpo es el de la persona, el mismo que hace los ejercicios (`cuerpo/cual-cuerpo.ts`). Mientras se averigua, el lugar queda
- * vacío: mejor eso que uno que después cambia.
+ * vacío: mejor eso que uno que después cambia. Quien prefirió no decir su sexo y no eligió una figura lee los nombres, sin cuerpo.
  */
 import { enumerarZonas, vistasDeZona, zonasEnTexto, zonasJuntas, type IdDeZonaMuscular, type Resultado, type VistaAnatomica } from '@be/domain';
 import { Image, View } from 'react-native';
@@ -56,6 +56,7 @@ export function DosCuerpos({
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }) {
   const quien = useCualCuerpo(token, sesionPerdida);
+  if (quien === 'ninguno') return null;
   const [cuerpo, mascaras] = quien === 'mujer' ? [CUERPO_DE_MUJER, MASCARAS_DE_MUJER] : [CUERPO, MASCARAS];
   const ancho = Math.round(alto * PROPORCION_DEL_CUERPO);
   // Cada capa lleva su tamaño: una imagen local toma como medida la de su archivo, y esa le gana a `top/left/right/bottom`.

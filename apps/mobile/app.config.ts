@@ -154,7 +154,8 @@ const config: ExpoConfig = {
     appEnv: process.env.APP_ENV ?? 'development',
     // UF-08 de WP-USO-FINAL (DL-169): «no» apaga los avisos de prueba en un build que no es de producción, para mostrar
     // BE como la app final; en producción no aparecen nunca (src/ambiente.ts).
-    avisosDePrueba: process.env.BE_AVISOS_DE_PRUEBA ?? null,
+    // Apagados salvo que se pidan (OK de Elián del 2026-12-29): la app nueva ya se muestra.
+    avisosDePrueba: process.env.BE_AVISOS_DE_PRUEBA ?? 'no',
     apiBaseUrl: process.env.API_BASE_URL ?? null,
     googleWebClientId: CLIENT_ID_WEB_DE_GOOGLE,
     // La carpeta del mismo sitio con el cuerpo que hace los ejercicios: `public/cuerpo-3d/`, solo en esta rama (OK de Elián del

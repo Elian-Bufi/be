@@ -29,13 +29,15 @@ export type EstadoDelPlan =
   | { readonly tipo: 'elegir-dia'; readonly dias: HoyConOpciones['dayTypes'] }
   | { readonly tipo: 'lista' };
 
-export function estadoDeNutricion(r: Lectura, datos: HoyConOpciones | null, retirado: boolean): EstadoDelPlan {
+/** `resolviendo`: el tipo de día de hoy ya se sabe y está por ponerse (`usar-tipo-de-hoy.ts`): no se pregunta. */
+export function estadoDeNutricion(r: Lectura, datos: HoyConOpciones | null, retirado: boolean, resolviendo = false): EstadoDelPlan {
   if (retirado) return { tipo: 'retirado' };
   if (!r) return { tipo: 'cargando' };
   if (faltaElA3(r)) return { tipo: 'sin-a3' };
   if (!r.ok) return { tipo: 'falla', falla: r };
   if (!datos || datos.planState === 'NO_ACTIVE_PLAN') return { tipo: 'sin-plan' };
   if (datos.planState === 'NOT_AVAILABLE') return { tipo: 'no-disponible' };
+  if (resolviendo) return { tipo: 'cargando' };
   if (datos.selectedDayTypeId === null && datos.dayTypes.length > 0) return { tipo: 'elegir-dia', dias: datos.dayTypes };
   return { tipo: 'lista' };
 }

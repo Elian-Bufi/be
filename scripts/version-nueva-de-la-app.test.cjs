@@ -81,7 +81,7 @@ const COMPARTIDO = {
   '../dialogo': ['useAccionConfirmada'],
   '../ejemplo': ['preferenciaDeEjemplos', 'useEjemplosVisibles'],
   // El cuerpo de Medidas es la misma figura, elegida con la misma regla; la pinta nuevo/evolucion/lamina-dibujada.tsx.
-  '../pantallas/figura-de-la-toma': ['CORRIMIENTOS_DEL_CONTORNO', 'IMAGEN', 'useSexoDeLaFigura'],
+  '../pantallas/figura-de-la-toma': ['CORRIMIENTOS_DEL_CONTORNO', 'IMAGEN'],
   // Cerrar la sesión o la cuenta retira antes los avisos de este teléfono, igual que siempre.
   '../pantallas/cuenta': ['retirarAvisos'],
   '../pantallas/barritas-del-dia': ['TEXTOS_DE_LAS_BARRITAS', 'textosDeLoQueNoSuma'],

@@ -49,6 +49,7 @@ import { MarcaParaEvitar, useLoQueEvito } from './para-evitar';
 import { LaReceta } from './receta';
 import { TiraDeComidas, type ComidaDeLaTira } from './tira';
 import { Guia, sector } from '../guia/guia';
+import { useTipoDeHoy } from './usar-tipo-de-hoy';
 import { comidaAbierta, comidasDeUnDia, conElReciente, laQueFalta, tipoDeDiaDeLosRegistros, type ComidaDeUnDia } from './un-dia';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -130,10 +131,11 @@ export function HoyNuevo({
   useEffect(() => {
     if (datos) setTipos((antes) => (antes.length === datos.dayTypes.length && datos.dayTypes.every((d, i) => d.dayTypeId === antes[i]) ? antes : datos.dayTypes.map((d) => d.dayTypeId)));
   }, [datos]);
+  const recordado = useTipoDeHoy(esHoy ? datos : null, elegirElDeHoy);
   const [eligiendoElTipo, setEligiendoElTipo] = useState(false);
   const elegirElTipo = (dia: string | undefined) => {
     setEligiendoElTipo(false);
-    if (esHoy) elegirElDeHoy(dia);
+    if (esHoy) recordado.elegir(dia);
     else elegirElDeEseDia(dia ?? null);
   };
 
@@ -170,7 +172,7 @@ export function HoyNuevo({
   const [ancho, setAncho] = useState(0);
   const medir = (e: LayoutChangeEvent) => setAncho(Math.round(e.nativeEvent.layout.width));
 
-  const estado = estadoDeNutricion(opciones.r, datos, retirado);
+  const estado = estadoDeNutricion(opciones.r, datos, retirado, recordado.resolviendo);
   if (estado.tipo !== 'lista' || !datos?.plan || !datos.selectedDayTypeId) return <EstadoDeNutricion completo estado={estado} elegirDia={elegirElTipo} reintentar={() => void cargarOpciones()} ir={ir} />;
   if (eligiendoElTipo) return <EstadoDeNutricion completo estado={{ tipo: 'elegir-dia', dias: datos.dayTypes }} elegirDia={elegirElTipo} reintentar={() => void cargarOpciones()} ir={ir} />;
   // Los registros de otro día salen del historial: sin él no se afirma que ese día está vacío.

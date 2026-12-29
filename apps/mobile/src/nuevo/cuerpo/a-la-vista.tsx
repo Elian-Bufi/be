@@ -11,6 +11,7 @@ import { FotoEnElEscenario } from '../sesion/foto';
 import { DosCuerpos, type MusculosDelEjercicio } from '../sesion/musculos';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
+import { useSinCuerpo } from './cual-cuerpo';
 import { CuerpoEnMovimiento, useSeMueve } from './en-movimiento';
 import { prenderLosMusculos, useMusculosPrendidos } from './musculos-prendidos';
 import { CREDITO_DEL_CUERPO, VISTAS_DEL_CUERPO, type VistaDelCuerpo } from './movimiento';
@@ -36,7 +37,8 @@ export function EjercicioALaVista({
   /** Lo que va debajo. Recibe si los músculos ya se ven prendidos en el cuerpo: ahí no hace falta dibujarlos otra vez. */
   readonly children: (yaSeVen: boolean) => ReactNode;
 }) {
-  const seMueve = useSeMueve(nombre);
+  const sinCuerpo = useSinCuerpo(token, sesionPerdida);
+  const seMueve = useSeMueve(nombre) && !sinCuerpo;
   const conLuz = useMusculosPrendidos();
   const [conFoto, setConFoto] = useState(false);
   const [vista, setVista] = useState<VistaDelCuerpo>('musculo');

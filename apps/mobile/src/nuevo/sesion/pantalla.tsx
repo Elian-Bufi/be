@@ -34,6 +34,7 @@ import { FilaDeEjercicios } from './ejercicios';
 import { EsperaDeLaSesionNueva } from './espera';
 import { EstadoDelRegistro, MedicionAbierta } from './envio';
 import { descansoCorto, estadoDelEjercicio, filaQueSeMira, MARCAS_DEL_DESCANSO, momentoDeLaSesion, relojALaVista, relojDeLaSerie, relojDelDescanso, sigueCorriendo, tiempoDeLaSesion, tramosDeLaSesion } from './escena';
+import { useSinCuerpo } from '../cuerpo/cual-cuerpo';
 import { useSeMueve } from '../cuerpo/en-movimiento';
 import { Escenario, type VistaDeLaEscena } from './escenario';
 import { HojaDeLaRutina, HojaDeLasSeries, HojaDeLaTecnica, HojaDelCardio, HojaDelDescanso, HojaDelEsfuerzo, HojaDelRango, HojaDelTiempo, HojaDeLosTiempos, HojaDeLaVezPasada, HojaDeMas } from './hojas';
@@ -100,8 +101,9 @@ function LaSesion(s: SesionParaDibujar) {
   const nombre = ejecutado?.nombre ?? p.exerciseName;
   const musculos = musculosDe(exerciseId ? fichas?.get(exerciseId) : undefined);
   // Arranca con el cuerpo haciendo el ejercicio, si está; si no, con la foto. Sin foto cargada, los músculos: dicen más que un ícono.
-  const seMueve = useSeMueve(nombre);
-  const vista: VistaDeLaEscena = seMueve ? (vistaElegida === 'foto' && mediaId !== null ? 'foto' : 'movimiento') : mediaId === null && musculos ? 'musculos' : vistaElegida === 'la-otra' ? 'musculos' : 'foto';
+  const sinCuerpo = useSinCuerpo(token, s.sesionPerdida);
+  const seMueve = useSeMueve(nombre) && !sinCuerpo;
+  const vista: VistaDeLaEscena = sinCuerpo ? 'foto' : seMueve ? (vistaElegida === 'foto' && mediaId !== null ? 'foto' : 'movimiento') : mediaId === null && musculos ? 'musculos' : vistaElegida === 'la-otra' ? 'musculos' : 'foto';
 
   // ─── En qué momento está ───
   const enfocada = s.filaActiva?.setIndex ?? null;

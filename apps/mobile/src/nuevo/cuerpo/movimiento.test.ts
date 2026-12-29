@@ -29,12 +29,17 @@ describe('qué se prende y qué cuerpo es', () => {
     expect(musculosQueSeEncienden(null)).toEqual({});
   });
   test('sigue el sexo del perfil y, si no lo dijo, el de sus mediciones; mientras se lee, no elige', () => {
-    expect(cuerpoDe('FEMENINO', null)).toBe('mujer');
-    expect(cuerpoDe('MASCULINO', 'MUJER')).toBe('hombre');
-    expect(cuerpoDe('NO_INDICA', 'MUJER')).toBe('mujer');
-    expect(cuerpoDe(null, 'MUJER')).toBe('mujer');
-    expect(cuerpoDe(null, null)).toBe('hombre');
-    expect(cuerpoDe(undefined, null)).toBeNull();
-    expect(cuerpoDe(null, undefined)).toBeNull();
+    expect(cuerpoDe('FEMENINO', null, null)).toBe('mujer');
+    expect(cuerpoDe('MASCULINO', 'MUJER', 'MUJER')).toBe('hombre');
+    expect(cuerpoDe(null, 'MUJER', null)).toBe('mujer');
+    expect(cuerpoDe(null, null, null)).toBe('hombre');
+    expect(cuerpoDe(undefined, null, null)).toBeNull();
+    expect(cuerpoDe(null, undefined, null)).toBeNull();
+    // «Prefiero no decirlo»: ni las mediciones ni la omisión ponen un cuerpo. Solo el que eligió.
+    expect(cuerpoDe('NO_INDICA', 'MUJER', null)).toBe('ninguno');
+    expect(cuerpoDe('NO_INDICA', null, null)).toBe('ninguno');
+    expect(cuerpoDe('NO_INDICA', 'HOMBRE', 'MUJER')).toBe('mujer');
+    expect(cuerpoDe('NO_INDICA', null, 'HOMBRE')).toBe('hombre');
+    expect(cuerpoDe('NO_INDICA', null, undefined)).toBeNull();
   });
 });
