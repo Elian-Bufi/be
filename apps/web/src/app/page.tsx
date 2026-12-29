@@ -71,10 +71,10 @@ export default function Inicio() {
               <a href="#preguntas">Preguntas</a>
             </nav>
             <div className="pt-acciones">
-              <Link className="pt-boton pt-boton--secundario" href="/login">
+              <Link className="pt-boton pt-boton--secundario" href="/nuevo/entrar">
                 Ya tengo cuenta
               </Link>
-              <Link className="pt-boton pt-boton--primario" href="/register">
+              <Link className="pt-boton pt-boton--primario" href="/nuevo/entrar/cuenta">
                 Sumate al piloto
               </Link>
             </div>
@@ -104,13 +104,13 @@ export default function Inicio() {
                     </div>
                   </Suspense>
                   <div className="pt-acciones">
-                    <Link className="pt-boton pt-boton--primario" href="/register">
+                    <Link className="pt-boton pt-boton--primario" href="/nuevo/entrar/cuenta">
                       Sumate al piloto{' '}
                       <span className="pt-flechita" aria-hidden="true">
                         →
                       </span>
                     </Link>
-                    <Link className="pt-boton pt-boton--secundario" href="/login">
+                    <Link className="pt-boton pt-boton--secundario" href="/nuevo/entrar">
                       Ya tengo cuenta
                     </Link>
                   </div>
@@ -663,6 +663,9 @@ export default function Inicio() {
                   No. BE no diagnostica ni prescribe, y no arma planes por su cuenta: cada plan lo arma un profesional. BE ordena la historia para que decidas con
                   todo a la vista.
                 </Pregunta>
+                <Pregunta titulo="¿Tenés un gimnasio, un club o un consultorio?">
+                  Lo estamos armando para el equipo entero, en una sede o en varias. Mirá <Link href="/nuevo/instituciones">BE para instituciones</Link>.
+                </Pregunta>
                 <Pregunta titulo="¿Cómo me sumo como profesional?">
                   Creá tu cuenta y escribinos desde <Link href="/help">Ayuda y contacto</Link> con tu matrícula (número y jurisdicción) si sos profesional de la
                   salud, o tu formación si no, y las áreas en que trabajás.
@@ -684,13 +687,13 @@ export default function Inicio() {
               </h2>
               <p>Sumate al piloto: creá tu cuenta, contanos en qué áreas trabajás y empezá a invitar a tus personas.</p>
               <div className="pt-acciones">
-                <Link className="pt-boton pt-boton--primario" href="/register">
+                <Link className="pt-boton pt-boton--primario" href="/nuevo/entrar/cuenta">
                   Sumate al piloto{' '}
                   <span className="pt-flechita" aria-hidden="true">
                     →
                   </span>
                 </Link>
-                <Link className="pt-boton pt-boton--secundario" href="/login">
+                <Link className="pt-boton pt-boton--secundario" href="/nuevo/entrar">
                   Ya tengo cuenta
                 </Link>
               </div>

@@ -179,8 +179,8 @@ test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y l
   assert.match(PORTADA, /<DescargaDeLaApp textoDelBoton=\{AVISOS_DE_PRUEBA_VISIBLES \? AVISOS_DE_PRUEBA\.descargarLaApk : COPY_DESCARGA\.bajar\} \/>/);
   assert.match(PORTADA, /<div id="la-app" className="presentacion__descarga">\s*<DescargaDeLaApp/);
   assert.ok((PORTADA.match(/href="#la-app"/g) ?? []).length >= 2, 'la persona llega a la descarga desde arriba y desde el cierre');
-  assert.match(PORTADA, /href="\/register"/);
-  assert.match(PORTADA, /href="\/login"/);
+  assert.match(PORTADA, /href="\/nuevo\/entrar\/cuenta"/);
+  assert.match(PORTADA, /href="\/nuevo\/entrar"/);
   assert.match(PORTADA, /<Link href="\/help">Ayuda y contacto<\/Link>/);
   assert.match(PORTADA, /<Precios \/>/);
   assert.match(PRECIOS, /id="precios"/);
