@@ -2127,7 +2127,7 @@ li.be-rev-adjunto[class] {
     display: -webkit-box;
     white-space: normal;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 5;
   }
 
   .be-rev-una__abrir {
