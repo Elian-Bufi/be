@@ -12,6 +12,7 @@ import type { Composicion, Toma } from './antropometria';
 import type { PuntoDeUnDia } from './entrenamiento';
 import { enX, enY, type Alto, type Eje } from './escala';
 import { altoDelRiel, type Lienzo } from './marco-del-dibujo';
+import { ColumnaEnPunta } from '../../../piezas/columna-en-punta';
 
 export type QueSeMide =
   | { readonly forma: 'partes'; readonly tomas: readonly Composicion[]; readonly enPorcentaje: boolean }
@@ -67,7 +68,7 @@ function Partes({ lienzo: { eje, letra }, alto, que: { tomas, enPorcentaje } }: 
               const valor = t[p] ?? 0;
               return (
                 <g key={p}>
-                  <rect className="be-banda__parte" data-parte={p} data-sin-separar={p === 'resto' && t.musculo === null ? '' : undefined} x={x} width={ancho} y={y[p][0] + 0.75} height={Math.max(0, y[p][1] - y[p][0] - 1.5)} rx={3} />
+                  <ColumnaEnPunta className="be-banda__parte" data-parte={p} data-sin-separar={p === 'resto' && t.musculo === null ? '' : undefined} x={x} ancho={ancho} y={y[p][0] + 0.75} alto={y[p][1] - y[p][0] - 1.5} />
                   {conNumeros && y[p][1] - y[p][0] > letra * 1.3 ? (
                     <text className="be-banda__adentro" x={x + ancho / 2} y={(y[p][0] + y[p][1]) / 2 + letra * 0.35} textAnchor="middle">
                       {numero(enPorcentaje ? (valor / t.peso) * 100 : valor, 1)}

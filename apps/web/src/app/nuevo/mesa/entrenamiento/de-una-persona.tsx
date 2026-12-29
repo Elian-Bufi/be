@@ -18,11 +18,13 @@ import { useSesionRequerida } from '../../../../lib/sesion-requerida';
 import { armarElDirectorio } from '../../../pro/directorio';
 import { numeroDelBorrador } from '../../../pro/advisees/descartar-el-borrador';
 import { useParaLaMesa } from '../../datos/para-la-mesa';
-import { olvidarLosPlanes, useLosVinculos } from '../../datos/personas';
+import { olvidarLosPlanes, useElTablero, useLosVinculos } from '../../datos/personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { hrefDeFicha } from '../../personas/ficha/rutas';
+import { useFiguraDeLaPersona } from '../../personas/figura-de-la-persona';
 import { RUTA_DE_PERSONAS } from '../../personas/lectura';
 import { Falla } from '../../piezas/falla';
+import { ConLaFigura } from '../../piezas/figura-del-cuerpo';
 import { RUTA_DE_PLANTILLAS } from '../../plantillas/rutas';
 import { hrefDeLaMesa } from '../rutas';
 import type { DeQuien } from './contexto';
@@ -33,6 +35,8 @@ import { conElPlan } from './direccion';
 import { Empezar } from './empezar';
 import { CabezaDeLaMesa, LaMesa, LaMesaQueViene, Marco } from './la-mesa';
 import { alAbrirCon } from './puntos';
+
+const ZONA = 'America/Argentina/Buenos_Aires';
 
 export function MesaDeEntrenamiento() {
   const parametros = useSearchParams();
@@ -73,6 +77,10 @@ function SuMesa({ id, token, identidadId, sesionPerdida }: { id: string; token: 
   const { delAsesorado } = useNombres();
   const vinculos = useLosVinculos(token, sesionPerdida);
   const { lectura, releer } = useParaLaMesa(token, id, sesionPerdida);
+  // Del tablero, solo con qué figura se dibuja su cuerpo: si no se lee, la mesa abre igual.
+  const tablero = useElTablero(token, id, sesionPerdida).lectura;
+  const deQuien = useFiguraDeLaPersona({ token, id, zona: ZONA, sesionPerdida }, tablero.tipo === 'lista' ? tablero.valor : null);
+  const figura = tablero.tipo === 'falla' ? null : deQuien;
   const pedido = useSearchParams().get('plan');
   /** Con qué se empezó recién: lo que falta hacer y decir al abrirlo. */
   const [recien, setRecien] = useState<{ readonly planId: string; readonly aviso: string | null; readonly punto: Punto | null } | null>(null);
@@ -110,14 +118,16 @@ function SuMesa({ id, token, identidadId, sesionPerdida }: { id: string; token: 
   if (borrador && deposito && persona) {
     const esteNacio = recien?.planId === borrador ? recien : null;
     return (
-      <LaMesa
-        key={borrador}
-        {...{ token, sesionPerdida, hoy, deposito, titulo, salida, persona }}
-        bajada={persona.numero === null ? 'En preparación. No lo ve hasta que lo actives.' : `Versión ${persona.numero}, en preparación. No la ve hasta que la actives.`}
-        avisoAlAbrir={esteNacio?.aviso ?? null}
-        alAbrir={esteNacio ? alAbrirCon(esteNacio.punto, hoy) : null}
-        alCambiarDeBorrador={cambiarDeBorrador}
-      />
+      <ConLaFigura sexo={figura}>
+        <LaMesa
+          key={borrador}
+          {...{ token, sesionPerdida, hoy, deposito, titulo, salida, persona }}
+          bajada={persona.numero === null ? 'En preparación. No lo ve hasta que lo actives.' : `Versión ${persona.numero}, en preparación. No la ve hasta que la actives.`}
+          avisoAlAbrir={esteNacio?.aviso ?? null}
+          alAbrir={esteNacio ? alAbrirCon(esteNacio.punto, hoy) : null}
+          alCambiarDeBorrador={cambiarDeBorrador}
+        />
+      </ConLaFigura>
     );
   }
   const cabeza = <CabezaDeLaMesa titulo={titulo} bajada={null} salida={salida} />;

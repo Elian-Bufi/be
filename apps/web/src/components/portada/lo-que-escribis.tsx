@@ -177,7 +177,7 @@ export function LoQueEscribis() {
               onClick={() => setSemana(x.semana)}
             >
               <span className="po-avanza__barra" style={conVariables({ '--alto': `${(x.total / tope) * 100}%` })}>
-                <i />
+                <i className="be-en-punta" />
               </span>
               <b>{x.carga === null ? `${x.series}×` : nn(x.carga, 2)}</b>
               <span>{x.carga === null ? (p ? porSerie(p, x, avance) : '') : `${x.series}×${p ? porSerie(p, x, avance) : ''}`}</span>

@@ -1201,6 +1201,7 @@
 
 .be-general__carga svg {
   display: block;
+  overflow: visible;
   width: 100%;
   height: 2.5rem;
   border-bottom: 1px solid var(--borde);
@@ -1210,8 +1211,16 @@
   fill: var(--tenue);
 }
 
+.be-general__carga g {
+  --punta: var(--tenue);
+}
+
 .be-general__carga rect[data-es-el-dia] {
   fill: var(--ahora);
+}
+
+.be-general__carga g[data-es-el-dia] {
+  --punta: var(--ahora);
 }
 
 .be-general__carga p {

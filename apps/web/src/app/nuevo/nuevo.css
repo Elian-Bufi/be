@@ -1516,6 +1516,41 @@ html:has(> body .be) {
   white-space: nowrap;
 }
 
+/* Toda columna termina en punta: el cuerpo es un tono suave que se apaga hacia la base y lo que se marca es dónde termina, con una raya.
+   Sin borde, sin brillo y sin reflejo. El color lo pone `--punta`; una marcada sube `--arriba` y `--abajo`. Las dibujadas en un svg
+   usan la misma receta (`piezas/columna-en-punta.tsx`). */
+.be-en-punta {
+  --raya: linear-gradient(var(--punta), var(--punta));
+  --desde: color-mix(in srgb, var(--punta) var(--arriba, 30%), transparent);
+  --hasta: color-mix(in srgb, var(--punta) var(--abajo, 12%), transparent);
+
+  border-radius: 2px 2px 0 0;
+  background: var(--raya) top / 100% 2px no-repeat, linear-gradient(to bottom, var(--desde), var(--hasta));
+}
+
+.be-en-punta[data-hacia='abajo'] {
+  border-radius: 0 0 2px 2px;
+  background: var(--raya) bottom / 100% 2px no-repeat, linear-gradient(to top, var(--desde), var(--hasta));
+}
+
+.be-en-punta[data-hacia='derecha'] {
+  border-radius: 0 2px 2px 0;
+  background: var(--raya) right / 2px 100% no-repeat, linear-gradient(to left, var(--desde), var(--hasta));
+}
+
+.be-columna-en-punta stop {
+  stop-color: var(--punta);
+  stop-opacity: var(--arriba, 0.3);
+}
+
+.be-columna-en-punta stop + stop {
+  stop-opacity: var(--abajo, 0.12);
+}
+
+.be-columna-en-punta > line {
+  stroke: var(--punta);
+}
+
 /* Una barra entera es una serie; media, la mitad justa: el largo de la fila es el número que va al lado. El paso se achica
    para que entre la más larga, y va de a dos píxeles: así todas las barras salen parejas. Si casi no hay lugar, quedan pegadas. */
 .be-barras {
@@ -1538,13 +1573,12 @@ html:has(> body .be) {
   flex: none;
   width: calc(var(--paso) - var(--aire));
   margin-inline-end: var(--aire);
-  border-radius: 2px;
-  background: var(--be-calor-3);
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(var(--be-calor-3), var(--be-calor-3)) top / 100% 2px no-repeat, linear-gradient(to bottom, color-mix(in srgb, var(--be-calor-3) 48%, transparent), color-mix(in srgb, var(--be-calor-3) 22%, transparent));
 }
 
 .be-barras > i[data-media] {
   width: calc(var(--paso) / 2 - var(--aire));
-  background: var(--be-calor-1);
 }
 
 .be-barras[data-hacia='izquierda'] {
@@ -4252,15 +4286,14 @@ html:has(> body .be) {
   position: absolute;
   bottom: calc((1 - var(--cero)) * 100%);
   height: calc(var(--parte) * 100%);
-  border-radius: 4px 4px 0 0;
-  background: var(--tono);
   inset-inline: max(calc(50% - 1.75rem), 12%);
+
+  --punta: var(--tono);
 }
 
 .be-diferencia[data-menos] > i {
   top: calc(var(--cero) * 100%);
   bottom: auto;
-  border-radius: 0 0 4px 4px;
 }
 
 .be-diferencia > b {

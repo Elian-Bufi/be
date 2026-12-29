@@ -396,6 +396,16 @@ button.be-revisar-letra:focus-visible {
   content: '';
 }
 
+/* Cerca del borde no entra: se escribe del otro lado de su raya. */
+.be-revisar-banda__version[data-hacia='adentro'] {
+  padding-inline: 0 0.625rem;
+  transform: translateX(-100%);
+}
+
+.be-revisar-banda__version[data-hacia='adentro']::before {
+  inset-inline: auto 0;
+}
+
 /* ─── En números y día por día, debajo de las bandas ──────────────────────────────────────────────────────────── */
 .be-revisar-abajo {
   display: grid;

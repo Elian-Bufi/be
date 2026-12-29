@@ -493,11 +493,11 @@ html:has(.po) {
 }
 
 .po-columna {
-  fill: var(--tono);
+  --punta: var(--tono);
 }
 
 .po-columna[data-fuera] {
-  fill-opacity: 0.4;
+  opacity: 0.4;
 }
 
 .po-punto {
@@ -1065,8 +1065,8 @@ html:has(.po) {
   display: block;
   width: var(--pide);
   height: 0.5rem;
-  border-radius: 999px;
-  background: var(--be-calor-1);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(var(--be-calor-1), var(--be-calor-1)) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--be-calor-1) 46%, transparent), color-mix(in srgb, var(--be-calor-1) 22%, transparent));
   overflow: hidden;
 }
 
@@ -1074,8 +1074,7 @@ html:has(.po) {
   display: block;
   width: var(--hizo);
   height: 100%;
-  border-radius: inherit;
-  background: var(--be-entrenamiento);
+  background: linear-gradient(var(--be-entrenamiento), var(--be-entrenamiento)) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--be-entrenamiento) 62%, transparent), color-mix(in srgb, var(--be-entrenamiento) 34%, transparent));
 }
 
 .po-musculos__n {
@@ -1438,17 +1437,20 @@ html:has(.po) {
 .po-avanza__barra > i {
   width: 100%;
   height: var(--alto);
-  border-radius: 0.375rem 0.375rem 0.125rem 0.125rem;
-  background: color-mix(in srgb, var(--be-entrenamiento) 45%, transparent);
+
+  --punta: var(--be-entrenamiento);
+
   transition: height var(--be-lento) var(--be-curva);
 }
 
 [aria-pressed='true'] > .po-avanza__barra > i {
-  background: var(--be-entrenamiento);
+  --arriba: 62%;
+  --abajo: 30%;
 }
 
 .po-avanza__semanas > [data-descarga]:not([aria-pressed='true']) > .po-avanza__barra > i {
-  background: color-mix(in srgb, var(--be-entrenamiento) 20%, transparent);
+  --arriba: 14%;
+  --abajo: 6%;
 }
 
 .po-llega {

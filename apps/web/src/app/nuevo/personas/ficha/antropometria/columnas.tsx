@@ -11,6 +11,7 @@ import { numeroConPrecision } from '@be/domain';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Icono } from '../../../../../components/icono';
 import { porcentajeEnPalabras } from '../../../../pro/advisees/seguimiento/composicion';
+import { ColumnaEnPunta } from '../../../piezas/columna-en-punta';
 import { Corre } from '../../../piezas/corre';
 import { siNoEspera } from '../../../piezas/si-no-espera';
 import { useMedida } from '../../../piezas/usar-medida';
@@ -110,8 +111,14 @@ export function Columnas({ repartos, en, mirada, alElegir }: { repartos: readonl
                   {partes.length === 0 ? <rect className="be-calculos-columna__sola" x={x(i) - columna / 2} y={y(total)} width={columna} height={y(0) - y(total)} /> : null}
                   {partes.map((p) => (
                     <g key={p.clave} data-parte={p.clave}>
-                      <rect className="be-calculos-columna__parte" x={x(i) - columna / 2} y={y(p.a)} width={columna} height={Math.max(0, y(p.de) - y(p.a) - 1)} style={p.sinSaber ? { fill: `url(#${rayado})` } : undefined} data-sin-saber={p.sinSaber ? '' : undefined} />
-                      <line className="be-calculos-columna__borde" x1={x(i) - columna / 2} x2={x(i) + columna / 2} y1={y(p.a) + 1} y2={y(p.a) + 1} />
+                      {p.sinSaber ? (
+                        <>
+                          <rect x={x(i) - columna / 2} y={y(p.a)} width={columna} height={Math.max(0, y(p.de) - y(p.a) - 1)} style={{ fill: `url(#${rayado})` }} />
+                          <line className="be-calculos-columna__borde" x1={x(i) - columna / 2} x2={x(i) + columna / 2} y1={y(p.a) + 1} y2={y(p.a) + 1} />
+                        </>
+                      ) : (
+                        <ColumnaEnPunta className="be-calculos-columna__parte" x={x(i) - columna / 2} y={y(p.a)} ancho={columna} alto={y(p.de) - y(p.a) - 1} />
+                      )}
                       {conValores && !p.sinSaber && y(p.de) - y(p.a) > 1.125 * rem ? (
                         <text className="be-calculos-columna__valor" x={x(i)} y={(y(p.a) + y(p.de)) / 2 + 4} textAnchor="middle">
                           {numeroConPrecision(en === 'kilos' ? p.cuanto.kg : p.cuanto.parte, 1)}

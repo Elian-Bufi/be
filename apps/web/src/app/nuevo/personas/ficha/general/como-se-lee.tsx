@@ -20,6 +20,7 @@ import type { Muestra, Rango } from './mirada';
 import { columnasDe, cuantoHay, faltaLeer, juntarLoQueFalta, porDia, porSemana, SIN_LEER, type LoQueSeLee } from './numeros';
 import { medidasDe } from './nutricion';
 import type { ComoLlego, LosDatos } from './usar-datos';
+import { ColumnaEnPunta } from '../../../piezas/columna-en-punta';
 
 const Marca = ({ children }: { children: ReactNode }) => (
   <svg className="be-banda__svg" viewBox="0 0 28 18" width={28} height={18} aria-hidden="true" focusable="false">
@@ -80,7 +81,7 @@ const DEL_EJERCICIO: Readonly<Record<'linea' | 'series' | 'columnas', readonly U
       dibujo: (
         <>
           <rect className="be-banda__contorno" x={8.5} width={11} y={2} height={15} rx={2} />
-          <rect className="be-banda__hecho" x={8.5} width={11} y={7} height={10} rx={2} />
+          <ColumnaEnPunta className="be-banda__hecho" x={8.5} ancho={11} y={7} alto={10} />
         </>
       ),
       dice: 'Las series que hizo. El contorno, las que indicaba el plan.',
@@ -97,7 +98,7 @@ const DE_LAS_SESIONES: readonly UnaMarca[] = [
 const DEL_PESO: readonly UnaMarca[] = [
   {
     clave: 'partes',
-    dibujo: (['grasa', 'musculo', 'resto'] as const).map((p, i) => <rect key={p} className="be-banda__parte" data-parte={p} x={7} width={14} y={1 + i * 5.5} height={4.75} rx={1} />),
+    dibujo: (['grasa', 'musculo', 'resto'] as const).map((p, i) => <ColumnaEnPunta key={p} className="be-banda__parte" data-parte={p} x={7} ancho={14} y={1 + i * 5.5} alto={4.75} radio={1} />),
     dice: 'De qué está hecho el peso de cada toma: grasa, músculo y el resto. Son estimaciones, y las tres salen de las mismas ecuaciones.',
   },
   { clave: 'cinta', dibujo: <rect className="be-banda__cinta" data-parte="musculo" x={0} width={28} y={4} height={10} />, dice: 'Une una toma con la siguiente. Qué pasó entre las dos no se sabe.' },

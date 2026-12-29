@@ -29,7 +29,9 @@ import { anotarQueSeAbrio } from '../../datos/ultimas-personas';
 import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Aviso, useAviso } from '../../piezas/aviso';
 import { Falla } from '../../piezas/falla';
+import { ConLaFigura } from '../../piezas/figura-del-cuerpo';
 import { useAlVolver } from '../../piezas/usar-al-volver';
+import { useFiguraDeLaPersona } from '../figura-de-la-persona';
 import { AREA, AREAS, juntar, RUTA_DE_PERSONAS, type Area } from '../lectura';
 import { hayCopia, QUEDO_EN_LA_PESTANA } from './antropometria/copia-de-la-mesa';
 import { Cabeza } from './cabeza/cabeza';
@@ -139,6 +141,8 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     return { token, sesionPerdida, identidadId, id, nombre: persona.nombre, persona, vinculos: suyos, areas: AREAS.filter((a) => seVe[a]), tablero: leido, hoy, zona, releer, avisarSinAcceso: releer, abrir, avisar, vuelta, alCambiarElVinculo };
   }, [persona, leido, token, sesionPerdida, identidadId, id, suyos, hoy, zona, releer, abrir, avisar, vuelta, alCambiarElVinculo]);
 
+  const figura = useFiguraDeLaPersona({ token, id, zona, sesionPerdida }, leido);
+
   if (!ficha) {
     const falla = vinculos.lectura.tipo === 'falla' ? vinculos.lectura : tablero.lectura.tipo === 'falla' ? tablero.lectura : null;
     // Sin un vínculo no es suya; con la lectura cortada a mitad, puede ser de las que faltan.
@@ -164,7 +168,9 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     <ProveedorDeLaFicha value={ficha}>
       <Cabeza contexto={contexto} />
       {tablero.lectura.tipo === 'lista' && tablero.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={releer} /> : null}
-      <SoloLoQueSeVe ficha={ficha}>{children}</SoloLoQueSeVe>
+      <ConLaFigura sexo={figura}>
+        <SoloLoQueSeVe ficha={ficha}>{children}</SoloLoQueSeVe>
+      </ConLaFigura>
       <PanelDelContexto contexto={contexto} conVentana={ventana !== null} />
       <Ventanas abierta={ventana} alCerrar={() => setVentana(null)} />
       <Aviso aviso={aviso ?? nuevo.aviso} alCerrar={aviso ? cerrarElAviso : nuevo.enterado} />

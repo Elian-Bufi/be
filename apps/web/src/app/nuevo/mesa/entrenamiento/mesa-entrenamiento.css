@@ -378,12 +378,12 @@
 .be-mesaent__semanas b {
   width: 100%;
   height: calc(0.1875rem + var(--alto) * 2.25rem);
-  border-radius: 4px 4px 2px 2px;
-  background: var(--fase);
+
+  --punta: var(--fase);
 }
 
 .be-mesaent__semanas > [data-descarga] > b {
-  background: repeating-linear-gradient(135deg, var(--fase) 0 3px, color-mix(in srgb, var(--fase) 28%, transparent) 3px 6px);
+  background: var(--raya) top / 100% 2px no-repeat, repeating-linear-gradient(135deg, var(--desde) 0 3px, transparent 3px 6px);
 }
 
 .be-mesaent__semanas > [data-fuera] > b {

@@ -451,7 +451,7 @@ export function PanelesDeDiferencias({ comidas, paneles, mirar }: { comidas: rea
           <div className="be-diferencias" style={conVariables({ '--cero': arriba / total, '--barras': p.barras.length })}>
             {p.barras.map((b) => (
               <span key={b.clave} className="be-diferencia" data-tono={p.tono} data-menos={b.valor < 0 ? '' : undefined} aria-hidden="true" style={conVariables({ '--parte': Math.abs(b.valor) / total })}>
-                <i />
+                <i className="be-en-punta" data-hacia={b.valor < 0 ? 'abajo' : undefined} />
                 <b>{b.dice}</b>
               </span>
             ))}

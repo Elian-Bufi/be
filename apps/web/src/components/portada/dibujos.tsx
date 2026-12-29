@@ -3,6 +3,7 @@
  * salen enteros del servidor, sin medir nada, y sirven igual en la línea grande, en el PDF y en la imagen del teléfono. Los puntos
  * y los textos van en HTML encima, sin deformarse.
  */
+import { ColumnaEnPunta } from '../../app/nuevo/piezas/columna-en-punta';
 import type { CSSProperties } from 'react';
 import { caloriasDel, kilosDel, nn, objetivosDel, semanasDeCalorias, sentadillaDel, tomasDel, type Movimiento, type Seguimiento, type Tramo } from './cuentas';
 
@@ -60,7 +61,7 @@ function Kilos({ s, v, sel }: { s: Seguimiento; v: Tramo; sel: Tramo }) {
       {s.kilos
         .filter(([w]) => w * 7 >= v[0] && w * 7 + 6 <= v[1] + 3)
         .map(([w, k]) => (
-          <rect key={w} className="po-columna" data-fuera={w * 7 >= sel[0] && w * 7 + 6 <= sel[1] ? undefined : ''} x={f(lugar(v, w * 7) * 10 + ancho * 0.14)} width={f(ancho * 0.72)} y={f(100 - (k / tope) * 100)} height={f((k / tope) * 100)} />
+          <ColumnaEnPunta key={w} estirada className="po-columna" data-fuera={w * 7 >= sel[0] && w * 7 + 6 <= sel[1] ? undefined : ''} x={lugar(v, w * 7) * 10 + ancho * 0.14} ancho={ancho * 0.72} y={100 - (k / tope) * 100} alto={(k / tope) * 100} />
         ))}
     </svg>
   );

@@ -194,7 +194,7 @@ function CuantoHizo({ trabajo, movimientos, cuales, miradas, alMirar, fichas, al
                   <span className="be-trabajo__columna">
                     <b>{c.total === 0 ? <span className="visualmente-oculto">sin series registradas</span> : dice}</b>
                     <span className="be-trabajo__pila" style={conVariables({ '--alto': c.total / maximo })} aria-hidden="true">
-                      {[...c.partes].reverse().map((p) => (p.valor > 0 ? <i key={p.clave} data-movimiento={p.clave} style={conVariables({ '--parte': p.valor / c.total, '--suyo': pasando && p.clave === suMovimiento ? suyo / p.valor : 0 })} /> : null))}
+                      {[...c.partes].reverse().map((p) => (p.valor > 0 ? <i key={p.clave} className="be-en-punta" data-movimiento={p.clave} style={conVariables({ '--parte': p.valor / c.total, '--suyo': pasando && p.clave === suMovimiento ? suyo / p.valor : 0 })} /> : null))}
                     </span>
                     {que === 'series' && pide[i]! > 0 ? <i className="be-trabajo__plan" style={conVariables({ '--alto': pide[i]! / maximo })} aria-hidden="true" /> : null}
                   </span>

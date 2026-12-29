@@ -207,10 +207,9 @@
   height: calc(var(--alto) * 1%);
   padding: 0.5rem 0.5rem 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
-  border-block-end: 0;
-  border-radius: 0.625rem 0.625rem 0 0;
-  background: color-mix(in srgb, var(--tono) 12%, transparent);
+  border: 0;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(var(--tono), var(--tono)) top / 100% 2px no-repeat, linear-gradient(to bottom, color-mix(in srgb, var(--tono) var(--arriba, 26%), transparent), color-mix(in srgb, var(--tono) var(--abajo, 10%), transparent));
   color: var(--texto);
   font: inherit;
   text-align: start;
@@ -221,12 +220,12 @@
 }
 
 .be-primera__escalera button:hover {
-  background: color-mix(in srgb, var(--tono) 20%, transparent);
+  --arriba: 36%;
 }
 
 .be-primera__escalera button[aria-pressed='true'] {
-  border-color: var(--tono);
-  background: color-mix(in srgb, var(--tono) 26%, transparent);
+  --arriba: 50%;
+  --abajo: 24%;
 }
 
 .be-primera__escalera b {

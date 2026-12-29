@@ -11,6 +11,7 @@ import { bordeDe, deLejos, enX, enY, type Alto } from './escala';
 import type { ComoFue, PuntoDeUnaSerie, PuntoDeUnDia, Unidad } from './entrenamiento';
 import { dondeQuedo } from './entrenamiento';
 import { altoDelRiel, LineaConHuecos, type Lienzo } from './marco-del-dibujo';
+import { ColumnaEnPunta } from '../../../piezas/columna-en-punta';
 
 /** Las series de una sesión o de una semana. */
 export interface Columna {
@@ -139,7 +140,7 @@ function Columnas({ lienzo: { eje, letra }, alto, columnas }: { lienzo: Lienzo; 
         return (
           <g key={c.desde}>
             {c.indicadas ? <rect className="be-banda__contorno" x={x} width={ancho} y={enY(alto, c.indicadas)} height={cero - enY(alto, c.indicadas)} rx={2} /> : null}
-            {c.hechas > 0 ? <rect className="be-banda__hecho" x={x} width={ancho} y={enY(alto, c.hechas)} height={cero - enY(alto, c.hechas)} rx={2} /> : null}
+            {c.hechas > 0 ? <ColumnaEnPunta className="be-banda__hecho" x={x} ancho={ancho} y={enY(alto, c.hechas)} alto={cero - enY(alto, c.hechas)} /> : null}
             {c === ultima ? (
               <text className="be-banda__numero" x={Math.min(eje.ancho - letra, centro)} y={enY(alto, Math.max(c.hechas, c.indicadas ?? 0)) - letra * 0.45} textAnchor="middle">
                 {numero(c.hechas, 1)}

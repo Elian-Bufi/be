@@ -257,26 +257,30 @@
   height: calc(var(--alto) * 1%);
   border: 0 solid var(--tono);
   border-radius: 2px 2px 0 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tono) var(--arriba, 30%), transparent), color-mix(in srgb, var(--tono) var(--abajo, 12%), transparent));
 }
 
 .be-rev-dibujo__barra[data-como='entera'] {
   border-top-width: 2px;
-  background: color-mix(in srgb, var(--tono) 46%, transparent);
 }
 
 .be-rev-dibujo__barra[data-como='con-faltantes'] {
-  border-width: 2px 1px 0;
-  background: color-mix(in srgb, var(--tono) 14%, transparent);
+  --arriba: 14%;
+  --abajo: 5%;
+
+  border-top: 2px dashed var(--tono);
 }
 
 .be-rev-dibujo__barra[data-como='sin-media'] {
   height: 0.375rem;
   border: 1px dashed var(--be-borde-control);
   border-bottom: 0;
+  background: none;
 }
 
 .be-rev-dibujo__barra[data-senalado] {
-  background: color-mix(in srgb, var(--tono) 72%, transparent);
+  --arriba: 60%;
+  --abajo: 30%;
 }
 
 /* Un día: un punto a su altura, arriba de la barra de su semana. Hueco, es un subtotal. */
