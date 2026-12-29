@@ -7,11 +7,16 @@
  * - **Es para mirar.** Nada de lo que se toca adentro cambia una toma.
  * - **Con las dos figuras se ve otro cuerpo:** si nada dice cuál es la suya, primero se elige.
  * - **Lo que hizo en esas fechas** (comidas y sesiones) va al lado solo si lo comparte, y llega después: la figura no lo espera.
+ * - **Lo que trabajó cada músculo** (`lo-entrenado.ts`) sale de esas mismas sesiones. Las fotos de los ejercicios se piden al abrir uno.
  */
+import { sumarDias, type IdDeZonaMuscular } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observacionesDeLasTomas } from '../../../../pro/advisees/graficos/antropometria/tomas';
+import { useLosEjercicios } from '../../../datos/plantillas';
+import { tramosDe } from '../../../datos/seguimiento';
 import { Falla } from '../../../piezas/falla';
+import { useFotoSinFondo } from '../../../piezas/foto-sin-fondo';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil, type Area } from '../../lectura';
@@ -21,6 +26,7 @@ import { useFicha } from '../usar-ficha';
 import { cuantasVan, cuerpoAMedida, losHabitos, POR_QUE_NO, type CuerpoAMedida, type HabitosDeLaFigura, type TomaDeLaFigura } from './a-medida';
 import { QueFigura } from './figura-con-medidas';
 import { hrefDeMirando, leerMirando, type Mirando } from './lectura';
+import { enPalabras, loEntrenado, type LoEntrenado, type MusculoEntrenado, type SemanasDelMapa } from './lo-entrenado';
 import type { LoLeido } from './usar-lo-leido';
 import './cuerpo-en-3d.css';
 
@@ -77,6 +83,10 @@ export function CuerpoEn3D({ leido, alCerrar }: { leido: LoLeido; alCerrar: () =
 }
 
 const SOLO: readonly Area[] = ['nutricion', 'entrenamiento'];
+const SESIONES: readonly Area[] = ['entrenamiento'];
+const SIN_BANDAS: readonly Muestra[] = [];
+/** Las doce semanas de antes de la primera toma: sin ellas, el mapa de ese día no se sabría. */
+const DIAS_DE_ANTES = 12 * 7;
 const BANDAS: readonly Muestra[] = [
   { area: 'nutricion', que: 'kcal' },
   { area: 'nutricion', que: 'macros' },
@@ -97,6 +107,7 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
     () => (leyendo ? null : losHabitos({ desde, leidoDesde: rango.desde, hoy, comido: conComidas ? { kcal, proteinas, carbohidratos, grasas } : null, sesiones: conSesiones ? sesiones : null })),
     [leyendo, desde, rango, hoy, conComidas, conSesiones, kcal, proteinas, carbohidratos, grasas, sesiones],
   );
+  const entrenado = useLoEntrenado(desde, entrena);
   const cual = [sinComidas ? 'sus comidas' : null, sinSesiones ? 'sus sesiones' : null].filter(Boolean).join(' ni ');
   const reintentar = () => {
     if (sinComidas) deComer.forEach((c) => (c.falla ? c.reintentar() : undefined));
@@ -105,9 +116,53 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
   return (
     <>
       {cual ? <Falla texto={`No se pudieron leer ${cual}. El cuerpo está igual.`} reintentar={reintentar} /> : null}
-      <Visor key={JSON.stringify(cuerpo)} cuerpo={cuerpo} habitos={habitos} alCerrar={alCerrar} />
+      <Visor key={JSON.stringify(cuerpo)} cuerpo={cuerpo} habitos={habitos} entrenado={entrenado} alCerrar={alCerrar} />
     </>
   );
+}
+
+/** Lo que trabajó cada músculo, como lo pide el visor. */
+type LoDeLosMusculos =
+  | { readonly tipo: 'leyendo' }
+  | { readonly tipo: 'no'; readonly por: string }
+  | {
+      readonly tipo: 'lista';
+      /** Lo de antes no se leyó: no es que no haya. */
+      readonly leidoDesde: string;
+      readonly mapa: LoEntrenado['mapa'];
+      readonly musculo: (zona: IdDeZonaMuscular, hasta: string, semanas: SemanasDelMapa) => (MusculoEntrenado & { readonly coincidio: ReturnType<typeof enPalabras> }) | null;
+    };
+
+/** `null`: sus sesiones no se ven desde acá. */
+function useLoEntrenado(desde: string, entrena: boolean): LoDeLosMusculos | null {
+  const { hoy } = useFicha();
+  const rango = useMemo(() => {
+    const deAntes = sumarDias(desde, -DIAS_DE_ANTES);
+    return { desde: deAntes < elPrimerDia(hoy) ? elPrimerDia(hoy) : deAntes, hasta: hoy };
+  }, [desde, hoy]);
+  const { sesiones, comoEntreno, zonas, sinCatalogo } = useLosDatos(rango, SIN_BANDAS, SESIONES);
+  const falla = comoEntreno.falla !== null;
+  // Los músculos de cada ejercicio llegan con el catálogo, por su lado.
+  const leyendo = comoEntreno.leyendo || (zonas.size === 0 && sinCatalogo === null);
+  return useMemo(() => {
+    if (!entrena) return null;
+    if (falla) return { tipo: 'no', por: 'No se pudieron leer sus sesiones.' };
+    if (sinCatalogo !== null) return { tipo: 'no', por: 'No se pudo leer qué músculos trabaja cada ejercicio.' };
+    if (leyendo) return { tipo: 'leyendo' };
+    // Los trimestres se leen enteros: lo que vino de más también vale.
+    const leidoDesde = tramosDe(rango, hoy)[0]?.desde ?? rango.desde;
+    const lo = loEntrenado({ sesiones, zonas, leidoDesde, hoy });
+    if (!lo) return { tipo: 'no', por: 'Todavía no registró sesiones.' };
+    return {
+      tipo: 'lista',
+      leidoDesde,
+      mapa: lo.mapa,
+      musculo: (zona, hasta, semanas) => {
+        const suyo = lo.musculo(zona, hasta, semanas);
+        return suyo && { ...suyo, coincidio: enPalabras(suyo) };
+      },
+    };
+  }, [entrena, falla, sinCatalogo, leyendo, sesiones, zonas, rango, hoy]);
 }
 
 /** Lo que el visor lee de su marco (`window.frameElement.ficha`). */
@@ -117,20 +172,33 @@ interface LoDeLaFicha {
   readonly hoy: string;
   readonly tomas: readonly (TomaDeLaFigura & { readonly fecha: string })[];
   habitos: HabitosDeLaFigura | null;
+  entrenado: LoDeLosMusculos | null;
+  /** «10 dic»: como se dice un día en la ficha. */
+  readonly dia: (dia: string) => string;
+  /** Pide las fotos de esos ejercicios: llegan de a una, por `VISOR.foto`. */
+  readonly pedirFotos: (ejercicios: readonly string[]) => void;
   readonly cerrar: () => void;
 }
 type ElMarco = HTMLIFrameElement & { ficha?: LoDeLaFicha };
-type LaDelVisor = Window & { readonly VISOR?: { readonly habitos: (h: HabitosDeLaFigura | null) => void } };
+type LaDelVisor = Window & {
+  readonly VISOR?: {
+    readonly habitos: (h: HabitosDeLaFigura | null) => void;
+    readonly entrenado: (e: LoDeLosMusculos | null) => void;
+    /** `null`: no tiene, o no se pudo leer. */
+    readonly foto: (ejercicio: string, src: string | null) => void;
+  };
+};
 const EL_VISOR = '/cuerpo-a-medida/marco.html';
 
-function Visor({ cuerpo, habitos, alCerrar }: { cuerpo: ElCuerpo; habitos: HabitosDeLaFigura | null; alCerrar: () => void }) {
+function Visor({ cuerpo, habitos, entrenado, alCerrar }: { cuerpo: ElCuerpo; habitos: HabitosDeLaFigura | null; entrenado: LoDeLosMusculos | null; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const marco = useRef<ElMarco>(null);
   const [intento, setIntento] = useState(0);
   const [noLlego, setNoLlego] = useState(false);
-  const loUltimo = useRef({ cuerpo, habitos, alCerrar, hoy });
+  const [conFoto, setConFoto] = useState<readonly string[]>([]);
+  const loUltimo = useRef({ cuerpo, habitos, entrenado, alCerrar, hoy });
   useEffect(() => {
-    loUltimo.current = { cuerpo, habitos, alCerrar, hoy };
+    loUltimo.current = { cuerpo, habitos, entrenado, alCerrar, hoy };
   });
   useEffect(() => {
     let sigue = true;
@@ -139,8 +207,10 @@ function Visor({ cuerpo, habitos, alCerrar }: { cuerpo: ElCuerpo; habitos: Habit
       .then((pagina) => {
         const m = marco.current;
         if (!sigue || !m) return;
-        const { cuerpo: suyo, habitos: los, hoy: elDia } = loUltimo.current;
-        m.ficha = { sexo: suyo.sexo, hoy: elDia, tomas: suyo.tomas.map((t) => ({ ...t, fecha: elDiaCivil(t.dia, elDia) })), habitos: los, cerrar: () => loUltimo.current.alCerrar() };
+        const { cuerpo: suyo, habitos: los, entrenado: loSuyo, hoy: elDia } = loUltimo.current;
+        const dia = (d: string): string => elDiaCivil(d, elDia);
+        const pedirFotos = (ids: readonly string[]) => setConFoto((ya) => (ids.every((x) => ya.includes(x)) ? ya : [...new Set([...ya, ...ids])]));
+        m.ficha = { sexo: suyo.sexo, hoy: elDia, tomas: suyo.tomas.map((t) => ({ ...t, fecha: dia(t.dia) })), habitos: los, entrenado: loSuyo, dia, pedirFotos, cerrar: () => loUltimo.current.alCerrar() };
         m.srcdoc = pagina;
       })
       .catch(() => (sigue ? setNoLlego(true) : undefined));
@@ -154,9 +224,43 @@ function Visor({ cuerpo, habitos, alCerrar }: { cuerpo: ElCuerpo; habitos: Habit
     m.ficha.habitos = habitos;
     (m.contentWindow as LaDelVisor | null)?.VISOR?.habitos(habitos);
   }, [habitos]);
+  useEffect(() => {
+    const m = marco.current;
+    if (!m?.ficha) return;
+    m.ficha.entrenado = entrenado;
+    (m.contentWindow as LaDelVisor | null)?.VISOR?.entrenado(entrenado);
+  }, [entrenado]);
+  const alTenerla = useCallback((id: string, src: string | null) => (marco.current?.contentWindow as LaDelVisor | null)?.VISOR?.foto(id, src), []);
   const deNuevo = () => {
     setNoLlego(false);
     setIntento((n) => n + 1);
   };
-  return noLlego ? <Falla texto="No se pudo abrir el cuerpo en 3D." reintentar={deNuevo} /> : <iframe ref={marco} className="be-cuerpo3d__visor" aria-label="El cuerpo en 3D, con sus medidas y sus músculos" />;
+  if (noLlego) return <Falla texto="No se pudo abrir el cuerpo en 3D." reintentar={deNuevo} />;
+  return (
+    <>
+      <iframe ref={marco} className="be-cuerpo3d__visor" aria-label="El cuerpo en 3D, con sus medidas y sus músculos" />
+      <LasFotos ejercicios={conFoto} alTenerla={alTenerla} />
+    </>
+  );
+}
+
+type AlTenerla = (ejercicio: string, src: string | null) => void;
+/** Las fotos de los ejercicios que mira el visor: se leen acá, con la sesión de la ficha, y se le pasan listas. */
+function LasFotos({ ejercicios, alTenerla }: { ejercicios: readonly string[]; alTenerla: AlTenerla }) {
+  const { token, sesionPerdida } = useFicha();
+  const { ficha } = useLosEjercicios(token, ejercicios, sesionPerdida);
+  return ejercicios.map((id) => {
+    const suya = ficha(id);
+    return suya === undefined ? null : <UnaFoto key={id} id={id} medioId={suya?.image?.mediaId ?? null} alTenerla={alTenerla} />;
+  });
+}
+function UnaFoto({ id, medioId, alTenerla }: { id: string; medioId: string | null; alTenerla: AlTenerla }) {
+  const { token, sesionPerdida } = useFicha();
+  const foto = useFotoSinFondo(token, medioId, 'thumbnail', sesionPerdida);
+  const src = foto.tipo === 'lista' ? foto.src : null;
+  const seSabe = medioId === null || foto.tipo !== 'espera';
+  useEffect(() => {
+    if (seSabe) alTenerla(id, src);
+  }, [seSabe, id, src, alTenerla]);
+  return null;
 }
