@@ -41,7 +41,7 @@ export function Salon() {
         : `Sin esto, ${n === 1 ? 'un ejercicio deja' : `${n} ejercicios dejan`} de aparecer al planificar.`;
 
   return (
-    <section className="be-inst__banda" aria-labelledby="salon-titulo">
+    <section id="salon" className="be-inst__banda" aria-labelledby="salon-titulo">
       <div className="be-inst__cabeza">
         <h2 id="salon-titulo">¿Qué puede planificar tu equipo con <em>lo que tenés?</em></h2>
         <p className="be-inst__bajada">Marcá tus máquinas y mirá qué ejercicios entran. Al armar un plan para alguien del gimnasio, tu equipo va a elegir entre esos.</p>

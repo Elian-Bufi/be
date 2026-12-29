@@ -2349,6 +2349,11 @@ html:has(.po) {
   stroke-dasharray: 2 6;
 }
 
+.po-equipo .po-equipo__sede {
+  fill: url('#po-equipo-vidrio');
+  stroke: var(--be-linea-fuerte);
+}
+
 .po-equipo line {
   stroke: var(--tono);
   stroke-width: 3;
@@ -2362,7 +2367,7 @@ html:has(.po) {
 }
 
 .po-equipo .po-equipo__centro {
-  font: 300 26px/1 var(--be-titulo);
+  font: 300 23px/1 var(--be-titulo);
 }
 
 .po-equipo .po-equipo__nota {

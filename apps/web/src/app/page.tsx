@@ -311,17 +311,27 @@ function Pregunta({ titulo, abierta = false, children }: { titulo: string; abier
 }
 
 const EQUIPO = [
-  { nombre: 'Tomás', area: 'entrenamiento', personas: 9 },
-  { nombre: 'Paula', area: 'nutricion', personas: 7 },
-  { nombre: 'Micaela', area: 'entrenamiento', personas: 11 },
-  { nombre: 'Lucía', area: 'nutricion', personas: 5 },
-  { nombre: 'Bruno', area: 'entrenamiento', personas: 8 },
+  { nombre: 'Tomás', cara: 'tomas', area: 'entrenamiento', personas: 9 },
+  { nombre: 'Paula', cara: 'paula', area: 'nutricion', personas: 7 },
+  { nombre: 'Micaela', cara: 'micaela', area: 'entrenamiento', personas: 11 },
+  { nombre: 'Lucía', cara: 'lucia', area: 'nutricion', personas: 5 },
+  { nombre: 'Bruno', cara: 'bruno', area: 'entrenamiento', personas: 8 },
 ] as const;
 
 /** Un equipo alrededor de su sede: cada raya es una persona. */
 function Equipo() {
   return (
-    <svg className="po-equipo" viewBox="0 0 440 440" role="img" aria-label={`El equipo: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
+    <svg className="po-equipo" viewBox="0 -18 440 460" role="img" aria-label={`El equipo: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
+      <defs>
+        <clipPath id="po-equipo-cara">
+          <circle r="43" />
+        </clipPath>
+        <radialGradient id="po-equipo-vidrio" cx="0.36" cy="0.28" r="0.85">
+          <stop offset="0" stopColor="var(--texto)" stopOpacity="0.34" />
+          <stop offset="0.42" stopColor="var(--be-entrenamiento)" stopOpacity="0.16" />
+          <stop offset="1" stopColor="var(--superficie)" stopOpacity="0.9" />
+        </radialGradient>
+      </defs>
       <circle className="po-equipo__orbita" cx="220" cy="220" r="145" />
       {EQUIPO.map((p, i) => {
         const giro = (i / EQUIPO.length) * 2 * Math.PI - Math.PI / 2;
@@ -329,14 +339,16 @@ function Equipo() {
         return (
           <g key={p.nombre} className={`po-de-${p.area}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
             {Array.from({ length: p.personas }, (_, j) => (
-              <line key={j} x1="0" x2="0" y1="-49" y2="-59" transform={`rotate(${(j - (p.personas - 1) / 2) * 13 + (giro * 180) / Math.PI + 90})`} />
+              <line key={j} x1="0" x2="0" y1="-52" y2="-63" transform={`rotate(${(j - (p.personas - 1) / 2) * 13 + (giro * 180) / Math.PI + 90})`} />
             ))}
-            <circle r="42" />
-            <text y="5">{p.nombre}</text>
+            <circle r="46" />
+            <image href={`/instituciones/equipo/${p.cara}.webp`} x="-43" y="-43" width="86" height="86" clipPath="url(#po-equipo-cara)" />
+            <text y={Math.sin(giro) < 0 ? -73 : 85}>{p.nombre}</text>
           </g>
         );
       })}
-      <text className="po-equipo__centro" x="220" y="226">
+      <circle className="po-equipo__sede" cx="220" cy="220" r="58" />
+      <text className="po-equipo__centro" x="220" y="227">
         Tu sede
       </text>
     </svg>

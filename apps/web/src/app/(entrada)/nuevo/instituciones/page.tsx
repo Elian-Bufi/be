@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Arranque } from './arranque';
 import { Cobros } from './cobros';
 import { Empezar } from './empezar';
 import { Equipo } from './equipo';
@@ -16,8 +17,9 @@ export const metadata: Metadata = {
 export default function Pagina() {
   return (
     <main id="contenido">
-      <Equipo />
+      <Arranque />
       <Salon />
+      <Equipo />
       <Sedes />
       <Cobros />
       <Permanencia />
