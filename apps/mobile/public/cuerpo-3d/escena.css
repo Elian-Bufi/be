@@ -1,0 +1,30 @@
+/* El escenario: el lugar donde un ejercicio se ve hacer. Llena la caja donde se lo monta. */
+.esc { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: #011325; color: #f4f8fc; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; outline: none; }
+.esc[data-tema="claro"] { background: #f2f6fc; color: #0a1f44; }
+.esc--gira { cursor: grabbing; }
+.esc:focus-visible { box-shadow: inset 0 0 0 2px var(--foco, #fbbf24); }
+.esc > *, .esc-caja > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.esc-3d { display: block; }
+/* Mientras carga, la figura quieta de la lámina; en cuanto hay algo dibujado, se va. */
+.esc > .esc-espera { inset: auto; transition: opacity .3s; }
+.esc--hay .esc-espera { opacity: 0; }
+.esc-caja { opacity: 0; z-index: 1; }
+.esc--viva .esc-caja { opacity: 1; }
+/* El papel guarda la última figura: se ve cuando el lienzo está en otro lado, y al cambiar de ejercicio se desvanece encima. */
+.esc-papel { z-index: 0; }
+.esc--viva .esc-papel { z-index: 2; opacity: 0; transition: opacity .32s ease-out; pointer-events: none; }
+.esc--viva.esc--cambia .esc-papel { opacity: 1; transition: none; }
+/* En qué parte del gesto está. */
+.esc .esc-fase { z-index: 3; inset: auto 0 clamp(8px, 2.6%, 20px); width: auto; height: auto; margin: 0; display: flex; align-items: baseline; justify-content: center; gap: 8px; font-family: Poppins, Inter, sans-serif; font-size: 15px; line-height: 20px; letter-spacing: -.005em; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.esc--viva .esc-fase { opacity: 1; }
+.esc-fase b { font-weight: 500; }
+.esc-fase span { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; opacity: .72; min-width: 3.6em; }
+.esc-fase span:empty { display: none; }
+.esc--sin .esc-fase { display: none; }
+@media (prefers-reduced-motion: reduce) { .esc-papel, .esc-espera, .esc-fase { transition: none !important; } }
+/* En la app se apoya en la pantalla: sin caja, sin fondo y con sus letras. */
+.esc, .esc[data-tema="claro"] { background: none; border-radius: 0; color: inherit; }
+.esc-caja, .esc-papel { -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, transparent, #000 22px calc(100% - 22px), transparent); }
+.esc .esc-fase[hidden] { display: none; }
+.esc .esc-fase { bottom: 6px; font: 500 17px/24px be-titulo-500, Poppins, system-ui, sans-serif; }
+.esc .esc-fase span { font: 400 13px/24px be-dato-400, ui-monospace, monospace; }

@@ -2,8 +2,8 @@
  * El cuerpo que hace los ejercicios, sin dibujo: dónde están sus archivos, qué ejercicios sabe hacer, qué músculos prende y
  * qué cuerpo es. Es lógica pura (`movimiento.test.ts`); lo carga y lo muestra `en-movimiento.web.tsx`.
  *
- * El cuerpo y su motor NO están en este repositorio: la app los pide a la carpeta que diga el build (`BE_CUERPO_3D`). Sin esa
- * carpeta, si no llega, o si el ejercicio todavía no tiene su movimiento, se ve la foto de siempre.
+ * El cuerpo y su motor están en `public/cuerpo-3d/`, ya armados: la app los pide a la carpeta que diga el build
+ * (`BE_CUERPO_3D`). Sin esa carpeta, si no llega, o si el ejercicio todavía no tiene su movimiento, se ve la foto de siempre.
  */
 import type { IdDeZonaMuscular, SexoDeLaLamina, SexoParaLosCalculos } from '@be/domain';
 import { figuraQueSeDibuja } from '../../figura-de-la-persona';
