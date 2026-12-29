@@ -1,0 +1,6 @@
+Los rostros del equipo en la portada y en la página para instituciones.
+
+Son retratos generados con inteligencia artificial (ChatGPT, de OpenAI) para los ejemplos de BE, el 4/12/2026.
+No son fotos de personas reales ni de profesionales que trabajen con BE, y los nombres también son de ejemplo.
+
+Los archivos de esta carpeta están recortados y achicados. Los originales traen la marca de origen C2PA de OpenAI.

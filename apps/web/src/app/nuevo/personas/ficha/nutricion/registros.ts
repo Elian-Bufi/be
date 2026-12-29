@@ -32,13 +32,36 @@ function conLasDeTodosLosDias(d: DiaDeRegistros, suyas: DeTodosLosDias | undefin
   return { ...d, filas: [...sinAnotar, ...d.filas], sinComidasDelPlan: suyas.sonTodas ? null : d.sinComidasDelPlan };
 }
 
+const igual = (a: string | null, b: string | null): boolean => a !== null && b !== null && a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es');
+/**
+ * Si ese día cambió de tipo de día o de versión del plan, lo que ya había anotado llega como una comida más, con el mismo nombre y al
+ * final: el desayuno quedaba sin anotar y otra vez, anotado. Es una sola. Con dos comidas que se llaman igual no se adivina.
+ */
+function conLoDeAntesDelCambio(d: DiaDeRegistros, { descriptiveContrast, registeredIntakes }: Contexto): DiaDeRegistros {
+  const contraste = descriptiveContrast.days.find((x) => x.date === d.fecha);
+  const deOtroPlan = (fila: FilaDeRegistro): boolean => {
+    const suya = registeredIntakes.find((i) => i.executionId === fila.registros[0]?.id);
+    return suya !== undefined && (suya.planId !== contraste?.planId || suya.dayTypeId !== contraste.dayTypeId);
+  };
+  const juntas = new Map<FilaDeRegistro, FilaDeRegistro>();
+  for (const [i, falta] of d.filas.entries()) {
+    if (falta.estado !== 'SIN_REGISTRO' || falta.comida === null) continue;
+    const mismas = d.filas.filter((x) => x !== falta && igual(x.comida, falta.comida));
+    const anotada = mismas[0];
+    if (mismas.length === 1 && anotada?.estado === 'REGISTRADA' && d.filas.indexOf(anotada) > i && deOtroPlan(anotada)) juntas.set(falta, anotada);
+  }
+  if (juntas.size === 0) return d;
+  const yaEstan = new Set(juntas.values());
+  return { ...d, filas: d.filas.filter((x) => !yaEstan.has(x)).map((x) => { const anotada = juntas.get(x); return anotada ? { ...anotada, comida: x.comida } : x; }) };
+}
+
 const SIN_SABER: ReadonlyMap<string, DeTodosLosDias> = new Map();
 /** Lo de varios trimestres junto, solo con los días que se miran, del más nuevo al más viejo. */
 export function losDias(tramos: readonly { readonly contexto: Contexto; /** `null`, todavía no llegó o no se pudo leer. */ readonly entradas: readonly EntradaDeLineaDeTiempo[] | null }[], { desde, hasta }: Rango, porPlan: ReadonlyMap<string, DeTodosLosDias> = SIN_SABER): DiaDeRegistros[] {
   return tramos
     .flatMap(({ contexto, entradas }) => {
       const planDe = new Map(contexto.descriptiveContrast.days.map((d) => [d.date, d.planId]));
-      return componerLosRegistros(contexto.descriptiveContrast, entradas).map((d) => conLasDeTodosLosDias(d, porPlan.get(planDe.get(d.fecha) ?? '')));
+      return componerLosRegistros(contexto.descriptiveContrast, entradas).map((d) => conLoDeAntesDelCambio(conLasDeTodosLosDias(d, porPlan.get(planDe.get(d.fecha) ?? '')), contexto));
     })
     .filter((d) => d.fecha >= desde && d.fecha <= hasta)
     .sort((a, b) => b.fecha.localeCompare(a.fecha));

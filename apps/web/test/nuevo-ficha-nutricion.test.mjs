@@ -209,6 +209,27 @@ describe('las cuentas de lo que registró', () => {
     assert.equal(r.cuentasDe([conDuda, seguro], HOY).diasSinNada, 2);
     assert.deepEqual(r.porDiaDeLaSemana([seguro], HOY)[0].dias[0], { veces: 1, opcion: 0, otraCosa: 0 });
   });
+  it('si cambió el tipo de día o el plan, lo que ya había anotado sigue en su comida', () => {
+    const m = (mealId, label, executionId = null) => ({ mealId, label, state: executionId ? 'REGISTERED' : 'NO_DATA', registeredOptionId: null, executionId, differentMealExecutionIds: [], quantityDifferences: [] });
+    const elDia = (meals, registeredIntakes) => {
+      const contexto = { registeredIntakes, descriptiveContrast: { days: [{ date: '2026-12-22', planId: 'p2', dayTypeId: 'entreno', dataState: 'HAS_DATA', meals, outsidePrescription: [] }] } };
+      return r.losDias([{ contexto, entradas: null }], { desde: '2026-12-01', hasta: HOY })[0];
+    };
+    const como = (d) => d.filas.map((f) => [f.comida, f.estado]);
+    const almuerzo = { executionId: 'a', planId: 'p2', dayTypeId: 'entreno' };
+    for (const antes of [{ planId: 'p1', dayTypeId: 'entreno' }, { planId: 'p2', dayTypeId: 'descanso' }]) {
+      const d = elDia([m('d2', 'Desayuno'), m('a2', 'Almuerzo', 'a'), m('c2', 'Cena'), m('d1', ' desayuno', 'd')], [almuerzo, { executionId: 'd', ...antes }]);
+      assert.deepEqual(como(d), [['Desayuno', 'REGISTRADA'], ['Almuerzo', 'REGISTRADA'], ['Cena', 'SIN_REGISTRO']]);
+      assert.equal(d.filas[0].registros[0].id, 'd');
+      assert.deepEqual(r.elCalendario([d], 'TODAS', HOY).dias[0].celdas.map((x) => x.como), ['opcion', 'opcion', 'sin-anotar']);
+      assert.deepEqual(r.cuentasDe([d], HOY), { conRegistro: 1, opcion: 2, otraCosa: 0, sinAnotar: 1, diasSinNada: 0 });
+    }
+    // Dos del mismo plan que se llaman igual son dos, y con tres no se adivina cuál es.
+    const dos = elDia([m('c1', 'Colación'), m('c2', 'Colación', 'a')], [almuerzo]);
+    assert.deepEqual(como(dos), [['Colación', 'SIN_REGISTRO'], ['Colación', 'REGISTRADA']]);
+    const tres = elDia([m('c1', 'Colación'), m('c2', 'Colación'), m('c0', 'Colación', 'd')], [{ executionId: 'd', planId: 'p1', dayTypeId: 'entreno' }]);
+    assert.equal(tres.filas.length, 3);
+  });
   it('lo que más elige, de la que más veces a la que menos', () => {
     const elegidas = r.loQueElige(DIAS);
     assert.deepEqual(elegidas[0], { nombre: 'Avena', comida: 'Desayuno', veces: 2, ultima: '2026-12-26' });

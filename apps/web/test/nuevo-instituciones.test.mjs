@@ -89,10 +89,11 @@ test('cada foto nombrada existe, y no hay ninguna de más', () => {
   for (const m of leer('arranque.tsx').matchAll(/fotos: \[([^\]]+)\]/g)) for (const f of m[1].match(/[0-9a-f]{8}/g)) assert.ok(nombradas.has(f), f);
 });
 
-test('cada rostro del equipo existe y no hay ninguno de más', () => {
+test('cada rostro del equipo existe, no hay ninguno de más y se dice de dónde salieron', () => {
   const PORTADA = readFileSync(new URL('../src/app/page.tsx', import.meta.url), 'utf8');
   const caras = new Set([...`${MUESTRA}${TODO}${PORTADA}`.matchAll(/cara: '(\w+)'|caraDe\('(\w+)'\)/g)].map((m) => m[1] ?? m[2]));
-  assert.deepEqual(readdirSync(join(FOTOS, 'equipo')).sort(), [...caras].map((n) => `${n}.webp`).sort());
+  assert.deepEqual(readdirSync(join(FOTOS, 'equipo')).sort(), [...[...caras].map((n) => `${n}.webp`), 'CREDITOS.txt'].sort());
+  assert.match(readFileSync(join(FOTOS, 'equipo', 'CREDITOS.txt'), 'utf8'), /generados con inteligencia artificial/);
 });
 
 test('el gimnasio en 3D: cada máquina con su toma y su tapa, liviana, y se puede pausar', () => {
