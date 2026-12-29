@@ -77,7 +77,7 @@ export function EjercicioALaVista({
             style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretada]}
           >
             <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
-              {enMovimiento ? foto(54) : musculos ? <DosCuerpos musculos={musculos} alto={46} separacion={2} /> : null}
+              {enMovimiento ? foto(54) : musculos ? <DosCuerpos musculos={musculos} alto={46} separacion={2} token={token} sesionPerdida={sesionPerdida} /> : null}
             </View>
           </Pressable>
         ) : null}

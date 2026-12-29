@@ -98,7 +98,7 @@ function UnaSesion({
       </View>
       {musculos ? (
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <DosCuerpos musculos={musculos} alto={78} separacion={4} />
+          <DosCuerpos musculos={musculos} alto={78} separacion={4} token={token} sesionPerdida={sesionPerdida} />
         </View>
       ) : null}
     </Pressable>

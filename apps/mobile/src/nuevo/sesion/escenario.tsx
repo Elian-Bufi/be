@@ -105,7 +105,7 @@ export function Escenario({
         >
           {(lado) =>
             vista === 'musculos' && musculos ? (
-              <DosCuerpos musculos={musculos} alto={Math.round(lado * 0.86)} separacion={Math.round(lado * 0.05)} />
+              <DosCuerpos musculos={musculos} alto={Math.round(lado * 0.86)} separacion={Math.round(lado * 0.05)} token={token} sesionPerdida={sesionPerdida} />
             ) : (
               <FotoEnElEscenario token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} diametro={lado} rotulo={mediaId ? nombre : null} />
             )

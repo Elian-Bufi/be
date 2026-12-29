@@ -139,7 +139,7 @@ export function NombreDelEjercicio({
       {musculos && mediaId && !soloElNombre ? (
         <Pressable accessibilityRole="button" accessibilityLabel={vista !== 'foto' ? 'Ver la foto del ejercicio' : seMueve ? 'Ver el ejercicio en movimiento, con los músculos que trabaja' : `Ver los músculos que trabaja: ${musculos.texto}`} onPress={alDarVuelta} style={({ pressed }) => [estilos.miniatura, pressed && estilos.apretado]}>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
-            {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
+            {vista === 'foto' ? <DosCuerpos musculos={musculos} alto={50} separacion={3} token={s.token} sesionPerdida={s.sesionPerdida} /> : <FotoEnElEscenario token={s.token} mediaId={mediaId} sesionPerdida={s.sesionPerdida} diametro={50} />}
           </View>
         </Pressable>
       ) : null}

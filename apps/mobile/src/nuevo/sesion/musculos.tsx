@@ -3,13 +3,16 @@
  * y el website (`assets/zonas`, DL-081): el cuerpo y una máscara por zona. Los principales van en el color de Entrenamiento
  * y los que acompañan, en uno más apagado; el nombre de cada uno va escrito al lado, así el color no es la única señal.
  *
- * El set tiene un solo cuerpo, de varón: el de mujer todavía no está dibujado.
+ * El cuerpo es el de la persona, el mismo que hace los ejercicios (`cuerpo/cual-cuerpo.ts`). Mientras se averigua, el lugar queda
+ * vacío: mejor eso que uno que después cambia.
  */
-import { enumerarZonas, vistasDeZona, zonasEnTexto, zonasJuntas, type IdDeZonaMuscular, type VistaAnatomica } from '@be/domain';
+import { enumerarZonas, vistasDeZona, zonasEnTexto, zonasJuntas, type IdDeZonaMuscular, type Resultado, type VistaAnatomica } from '@be/domain';
 import { Image, View } from 'react-native';
 import { CUERPO, MASCARAS, PROPORCION_DEL_CUERPO } from '../../pantallas/miniaturas-de-la-sesion';
 import type { ZonasDelEjercicio } from '../../zonas-de-la-sesion';
+import { useCualCuerpo } from '../cuerpo/cual-cuerpo';
 import { COLOR, estilosPorTema } from '../tema';
+import { CUERPO_DE_MUJER, MASCARAS_DE_MUJER } from './figura-de-mujer';
 
 export interface MusculosDelEjercicio {
   readonly principales: readonly IdDeZonaMuscular[];
@@ -39,7 +42,21 @@ export function musculosDeVarios(fichas: readonly ZonasDelEjercicio[]): Musculos
 
 const VISTAS: readonly VistaAnatomica[] = ['ANTERIOR', 'POSTERIOR'];
 
-export function DosCuerpos({ musculos, alto, separacion = 6 }: { readonly musculos: MusculosDelEjercicio; readonly alto: number; readonly separacion?: number }) {
+export function DosCuerpos({
+  musculos,
+  alto,
+  separacion = 6,
+  token,
+  sesionPerdida,
+}: {
+  readonly musculos: MusculosDelEjercicio;
+  readonly alto: number;
+  readonly separacion?: number;
+  readonly token: string;
+  readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
+}) {
+  const quien = useCualCuerpo(token, sesionPerdida);
+  const [cuerpo, mascaras] = quien === 'mujer' ? [CUERPO_DE_MUJER, MASCARAS_DE_MUJER] : [CUERPO, MASCARAS];
   const ancho = Math.round(alto * PROPORCION_DEL_CUERPO);
   // Cada capa lleva su tamaño: una imagen local toma como medida la de su archivo, y esa le gana a `top/left/right/bottom`.
   const capa = { position: 'absolute', left: 0, top: 0, width: ancho, height: alto } as const;
@@ -47,7 +64,7 @@ export function DosCuerpos({ musculos, alto, separacion = 6 }: { readonly muscul
     zonas
       .filter((z) => vistasDeZona(z).includes(vista))
       .map((z) => {
-        const mascara = MASCARAS[vista][z];
+        const mascara = mascaras[vista][z];
         return mascara ? <Image key={z} source={mascara} style={[capa, { tintColor: color }]} resizeMode="stretch" /> : null;
       });
   return (
@@ -59,9 +76,13 @@ export function DosCuerpos({ musculos, alto, separacion = 6 }: { readonly muscul
     >
       {VISTAS.map((v) => (
         <View key={v} style={{ width: ancho, height: alto }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Image source={CUERPO[v]} style={capa} resizeMode="stretch" />
-          {pintar(v, musculos.acompanan, COLOR.entrenamiento4)}
-          {pintar(v, musculos.principales, COLOR.entrenamiento2)}
+          {quien === null ? null : (
+            <>
+              <Image source={cuerpo[v]} style={capa} resizeMode="stretch" />
+              {pintar(v, musculos.acompanan, COLOR.entrenamiento4)}
+              {pintar(v, musculos.principales, COLOR.entrenamiento2)}
+            </>
+          )}
         </View>
       ))}
     </View>

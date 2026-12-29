@@ -84,7 +84,7 @@ function SesionDelPlan({ ocurrencia: o, hoy, token, sesionPerdida }: { readonly 
       separacion={ESPACIO.grande}
       primera={
         <>
-          <Resumen sesion={sesion} minutos={entera ? minutosDeLaSesion(sesion) : null} fichas={fichas} semana={semana} />
+          <Resumen sesion={sesion} minutos={entera ? minutosDeLaSesion(sesion) : null} fichas={fichas} semana={semana} token={token} sesionPerdida={sesionPerdida} />
           <SeriesPorMusculo sesion={sesion} fichas={fichas} />
         </>
       }
@@ -102,7 +102,7 @@ function SesionDelPlan({ ocurrencia: o, hoy, token, sesionPerdida }: { readonly 
   );
 }
 
-function Resumen({ sesion, minutos, fichas, semana }: { readonly sesion: SesionConObjetivos; readonly minutos: MinutosDeLaSesion | null; readonly fichas: EstadoDeLasFichas; readonly semana: string | null }) {
+function Resumen({ sesion, minutos, fichas, semana, token, sesionPerdida }: { readonly sesion: SesionConObjetivos; readonly minutos: MinutosDeLaSesion | null; readonly fichas: EstadoDeLasFichas; readonly semana: string | null; readonly token: string; readonly sesionPerdida: AlPerderLaSesion }) {
   const series = seriesDeLaSesion(sesion);
   const musculos = fichas.tipo === 'listas' ? musculosDeVarios(sesion.prescriptions.flatMap((p) => fichas.fichas.get(p.exerciseId) ?? [])) : null;
   return (
@@ -119,7 +119,7 @@ function Resumen({ sesion, minutos, fichas, semana }: { readonly sesion: SesionC
         </View>
         {musculos ? (
           <View accessible accessibilityRole="image" accessibilityLabel={[musculos.texto, musculos.textoDeLosQueAcompanan].filter(Boolean).join('. ')}>
-            <DosCuerpos musculos={musculos} alto={128} />
+            <DosCuerpos musculos={musculos} alto={128} token={token} sesionPerdida={sesionPerdida} />
           </View>
         ) : null}
       </View>
