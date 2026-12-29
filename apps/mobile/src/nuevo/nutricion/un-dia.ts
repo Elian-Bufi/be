@@ -1,13 +1,13 @@
 /**
  * Las comidas de un día, juntas: las del plan, con su registro si lo tienen, y lo registrado que no es de ninguna de ellas
- * (algo de otro tipo de día, o de una versión del plan que ya cambió). Son cuentas solas, sin pantalla.
+ * (algo distinto, o de una comida que este plan no tiene). Son cuentas solas, sin pantalla.
  *
  * Los días de atrás se pueden completar, con las comidas del plan vigente. Antes de que ese plan se activara regía otro:
  * de esos días se muestra lo que se anotó, sin invitar a registrar con un plan que no era el suyo.
  */
 import type { RegistroDeComida } from '@be/domain';
 import { registroDeLaComida } from '../../comidas-de-hoy';
-import { nombreDelRegistro, type ComidaDelPlan } from '../inicio/dia';
+import { conSuRegistro, nombreDelRegistro, type ComidaDelPlan } from '../inicio/dia';
 
 export interface ComidaDeUnDia {
   readonly clave: string;
@@ -27,13 +27,11 @@ export const claveDelSuelto = (recordId: string): string => `registro:${recordId
  */
 export function comidasDeUnDia(comidas: readonly ComidaDelPlan[], registros: readonly RegistroDeComida[], esHoy: boolean): ComidaDeUnDia[] {
   const vigentes = registros.filter((r) => r.annulment === null);
-  const delPlan = [...comidas]
-    .sort((a, b) => a.order - b.order)
-    .map((c): ComidaDeUnDia => {
-      const recordId = esHoy ? c.recordId : null;
-      const registro = registroDeLaComida({ mealId: c.mealId, recordId }, vigentes);
-      return { clave: c.mealId, nombre: c.label, comida: c, registro, registrada: registro !== null || recordId !== null };
-    });
+  const enOrden = [...comidas].sort((a, b) => a.order - b.order).map((c) => (esHoy ? c : { ...c, recordId: null }));
+  const delPlan = conSuRegistro(enOrden, vigentes).map((c): ComidaDeUnDia => {
+    const registro = registroDeLaComida(c, vigentes);
+    return { clave: c.mealId, nombre: c.label, comida: c, registro, registrada: registro !== null || c.recordId !== null };
+  });
   const usados = new Set(delPlan.map((c) => c.registro?.recordId));
   const sueltos = vigentes
     .filter((r) => !usados.has(r.recordId))

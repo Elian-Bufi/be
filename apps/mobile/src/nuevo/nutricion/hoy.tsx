@@ -28,7 +28,7 @@ import { Icono } from '../icono';
 import { NoSePudo, SinActualizar, Verificando } from '../inicio/bloques';
 import { HojaDeCuando, TEXTOS_DE_LA_COMIDA as TC, useRegistroDesdeInicio, type PlanParaRegistrar } from '../inicio/comida';
 import { cuandoDe, textoDeCuando, type Cuando, type CuandoDeUnaComida } from '../inicio/cuando';
-import { articuloDe, CERCA_DE_AHORA, diasConLaComida, enHora, enMinuscula, horaDeReparto, horasHabituales, instanteDe, loQueDiceElRegistro, sinAdornos, sumarDias } from '../inicio/dia';
+import { articuloDe, CERCA_DE_AHORA, conSuRegistro, diasConLaComida, enHora, enMinuscula, horaDeReparto, horasHabituales, instanteDe, loQueDiceElRegistro, sinAdornos, sumarDias } from '../inicio/dia';
 import { conLoDeHoy, DIAS_DEL_HISTORIAL, leerHistorialDeComidas, registrosDelDia } from '../inicio/historial';
 import { Aporte, enKcal, kcalDe } from '../macros';
 import { useAltoDeLaVista } from '../medidas-del-marco';
@@ -181,7 +181,7 @@ export function HoyNuevo({
   const plan: PlanParaRegistrar = { planId: datos.plan.planId, diaTipoId: datos.selectedDayTypeId, desde: activado };
   const regiaOtro = fecha < activado;
   const comidas = comidasDeUnDia(regiaOtro ? [] : datos.meals, registros, esHoy);
-  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(datos.meals, registros, null) : null);
+  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(conSuRegistro(datos.meals, registros), registros, null) : null);
   const habitualDe = (nombre: string): number | null => habituales.get(sinAdornos(nombre))?.hora ?? null;
 
   const enLaTira = comidas.map((c): ComidaDeLaTira => {

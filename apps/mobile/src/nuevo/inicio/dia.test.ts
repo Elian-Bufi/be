@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { RegistroDeComida } from '@be/domain';
 import {
   articuloDe,
+  conSuRegistro,
   diasConLaComida,
   centroDeHoy,
   centroDeOtroDia,
@@ -288,6 +289,38 @@ describe('las paradas de hoy', () => {
     const enOrden = enElOrdenDelDia(paradas);
     expect(enOrden.map((p) => p.hora)).toEqual([7.75, 9, 13.15, 17.3, 21]);
     expect(enOrden).toHaveLength(paradas.length);
+  });
+});
+
+describe('lo que se anotó con otro tipo de día, o antes de que cambiara el plan', () => {
+  const horas = { habituales: HABITUALES, ahora: 13.88, horaDe, sesion: null };
+  const desayuno = registro({ fecha: HOY, hora: '10:01', comida: { mealId: 'otro-1', label: 'Desayuno' }, recordId: 'des' });
+  const almuerzo = registro({ fecha: HOY, hora: '13:12', comida: { mealId: 'otro-2', label: 'almuerzo ' }, recordId: 'alm' });
+
+  test('ocupa su comida por el nombre, no queda repetido y sigue la merienda', () => {
+    const paradas = paradasDeHoy({ comidas: PLAN, registros: [desayuno, almuerzo], ...horas });
+    expect(paradas).toHaveLength(4);
+    expect(paradas.map((p) => (p.tipo === 'comida' ? [p.comida.label, p.registro?.recordId ?? null, p.estado] : p.tipo))).toEqual([
+      ['Desayuno', 'des', 'registrada'],
+      ['Almuerzo', 'alm', 'registrada'],
+      ['Merienda', null, 'la-que-sigue'],
+      ['Cena', null, 'por-venir'],
+    ]);
+    expect(centroDeHoy(paradas, null, PLAN, [desayuno, almuerzo])).toBe(claveDeLaComida('m3'));
+  });
+
+  test('manda la comida misma: el nombre solo cubre a la que no tiene registro', () => {
+    const suyo = registro({ fecha: HOY, hora: '09:00', comida: { mealId: 'm1', label: 'Desayuno' }, recordId: 'suyo' });
+    const paradas = paradasDeHoy({ comidas: PLAN, registros: [suyo, desayuno], ...horas });
+    expect(paradas.filter((p) => p.tipo === 'registro').map((p) => p.clave)).toEqual([claveDelRegistro('des')]);
+    expect(conSuRegistro(PLAN, [suyo, desayuno])[0].recordId).toBeNull();
+  });
+
+  test('con dos comidas del mismo nombre, sin nombre o deshecho, no se adivina', () => {
+    const dos = [comida('c1', 'Colación', 1), comida('c2', 'Colación', 2)];
+    expect(conSuRegistro(dos, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: 'Colación' } })])).toEqual(dos);
+    expect(conSuRegistro(PLAN, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: '' } }), registro({ fecha: HOY, hora: '10:00' })])).toEqual(PLAN);
+    expect(conSuRegistro(PLAN, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: 'Desayuno' }, deshecho: true })])).toEqual(PLAN);
   });
 });
 

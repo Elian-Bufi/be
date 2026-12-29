@@ -26,6 +26,7 @@ import { Columnas } from '../columnas';
 import { ImagenRedonda } from '../imagen-redonda';
 import { NoSePudo, Verificando } from '../inicio/bloques';
 import { useRegistroDesdeInicio } from '../inicio/comida';
+import { conSuRegistro } from '../inicio/dia';
 import { Aviso, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Texto } from '../texto';
@@ -58,7 +59,7 @@ function DeHoy({ token, opcionId, comidaId, salir, ir, volver }: Omit<Entrada, '
   const { retirado, accesoRetirado } = useAccesoRetirado();
   const { r, cargar, setDiaTipo } = useLecturaDeHoyConOpciones(token, sesionPerdida);
   const datos = r?.ok ? r.datos.data : null;
-  const comida = datos?.meals.find((m) => m.mealId === comidaId) ?? null;
+  const comida = (datos ? conSuRegistro(datos.meals, datos.records) : []).find((m) => m.mealId === comidaId) ?? null;
   useTituloFijo(comida?.label ?? COPY_REGISTRO_DE_COMIDAS.detalleDeLaComida, true);
   const estado = estadoDeNutricion(r, datos, retirado);
   if (estado.tipo !== 'lista' || !datos) return <EstadoDeNutricion completo estado={estado} elegirDia={setDiaTipo} reintentar={() => void cargar()} ir={ir} />;

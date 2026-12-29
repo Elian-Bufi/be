@@ -31,6 +31,13 @@ describe('las comidas de un día', () => {
     expect(dia[2]).toMatchObject({ clave: claveDelSuelto('r9'), nombre: 'Merienda', comida: null, registrada: true });
   });
 
+  test('lo anotado con otro tipo de día es de su comida, por el nombre: hoy y en otro día', () => {
+    for (const esHoy of [true, false]) {
+      const dia = comidasDeUnDia([comida('Desayuno', 1), comida('Cena', 2)], [registro('r7', 'otro', { meal: { mealId: 'otro', label: 'Desayuno' } })], esHoy);
+      expect(dia.map((c) => [c.nombre, c.registrada])).toEqual([['Desayuno', true], ['Cena', false]]);
+    }
+  });
+
   test('lo deshecho no aparece', () => {
     expect(comidasDeUnDia([], [registro('r1', 'Almuerzo', { annulment: { annulledAt: 'x', reason: null } })], false)).toEqual([]);
   });
