@@ -4,13 +4,13 @@ import { esVersion, NOMBRE_DE_LA_VERSION, versionALaVista, versionDeEntrada, ver
 
 describe('las dos versiones de la app', () => {
   it('empieza en la de siempre, hasta que Dirección diga lo contrario', () => {
-    expect(VERSION_PREDETERMINADA).toBe('tesis');
-    expect(versionGuardada(null)).toBe('tesis');
+    expect(VERSION_PREDETERMINADA).toBe('nueva');
+    expect(versionGuardada(null)).toBe('nueva');
   });
 
   it('solo el sitio de prueba de la app nueva empieza en la nueva, y ahí también manda lo elegido', () => {
     expect(versionDeEntrada('be-app-nueva.onrender.com')).toBe('nueva');
-    for (const otro of [undefined, '', 'localhost', 'be-app-6wm6.onrender.com']) expect(versionDeEntrada(otro)).toBe('tesis');
+    for (const otro of [undefined, '', 'localhost', 'be-app-6wm6.onrender.com']) expect(versionDeEntrada(otro)).toBe('nueva');
     expect(versionGuardada(null, 'nueva')).toBe('nueva');
     expect(versionGuardada('tesis', 'nueva')).toBe('tesis');
   });
@@ -20,7 +20,7 @@ describe('las dos versiones de la app', () => {
     expect(versionGuardada('tesis')).toBe('tesis');
     for (const raro of ['', 'Nueva', 'otra', 0, undefined, {}]) {
       expect(esVersion(raro)).toBe(false);
-      expect(versionGuardada(raro)).toBe('tesis');
+      expect(versionGuardada(raro)).toBe('nueva');
     }
   });
 

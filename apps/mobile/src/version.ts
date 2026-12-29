@@ -8,14 +8,14 @@
  * - **Lo de siempre no conoce a lo nuevo:** ninguna pieza de afuera de `src/nuevo/` lo importa, salvo `App.tsx`, que es
  *   donde se elige qué se dibuja. `scripts/version-nueva-de-la-app.test.cjs` lo comprueba. Por eso esta elección vive acá
  *   y no en `nuevo/`: la usan las dos.
- * - **Empieza en la de siempre** hasta que Dirección diga lo contrario. Es el único lugar donde se cambia.
+ * - **Empieza en la nueva** en esta APK de prueba (OK de Dirección del 2026-12-29); en las demás ramas, en la de siempre. Es el único lugar donde se cambia.
  *
  * Puro: sin React ni el teléfono. Lo prueba `version.test.ts`.
  */
 export const VERSIONES = ['tesis', 'nueva'] as const;
 export type Version = (typeof VERSIONES)[number];
 
-export const VERSION_PREDETERMINADA: Version = 'tesis';
+export const VERSION_PREDETERMINADA: Version = 'nueva';
 
 /** Dónde queda guardada en el teléfono. Es solo de la app: el website lleva la suya. */
 export const CLAVE_DE_VERSION = 'be-version';

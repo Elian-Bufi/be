@@ -174,7 +174,7 @@ test('el marco es uno solo: las dos versiones entregan las mismas piezas, y App.
 
 test('la app arranca en la versión de siempre, y la nueva espera a sus letras', () => {
   const version = codigo(join(SRC, 'version.ts'));
-  assert.match(version, /export const VERSION_PREDETERMINADA: Version = 'tesis';/);
+  assert.match(version, /export const VERSION_PREDETERMINADA: Version = 'nueva';/);
   assert.match(version, /export const VERSIONES = \['tesis', 'nueva'\] as const;/);
   assert.match(APP, /const eleccion = useVersionGuardada\(\);\s*const aLaVista = useVersionALaVista\(eleccion\.version, eleccion\.lista\);/);
   assert.match(APP, /if \(!apariencia\.lista \|\| !aLaVista\.lista\) return <View style=\{\[estilos\.raiz, estilos\.raizLisa\]\} \/>;/, 'hasta saber la versión y tener sus letras, solo el fondo');
