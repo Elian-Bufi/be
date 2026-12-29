@@ -4,6 +4,7 @@
  *
  * - Se dibuja con WebGL2, sin librerías. Si el navegador no lo tiene, `encenderElCristal` devuelve `null` y queda la imagen.
  * - No gasta cuando no se ve: para con la pestaña oculta, fuera de la pantalla y mientras se escribe (`pausar`).
+ * - Si la compu no llega, lo dibuja más chico: lo de alrededor tiene que moverse suave.
  * - Con «reducir movimiento» dibuja la escena terminada y quieta.
  */
 
@@ -331,8 +332,9 @@ export function encenderElCristal(lienzo: HTMLCanvasElement, opciones: OpcionesD
   let hojas: { escena: Hoja; medias: [Hoja, Hoja]; cuartos: [Hoja, Hoja] } | null = null;
   const lisa = gl.createFramebuffer();
   const [colorLiso, hondura] = [gl.createRenderbuffer(), gl.createRenderbuffer()];
+  let achica = 1;
   function medir() {
-    const nuevo = Math.min(1400, Math.round(lienzo.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
+    const nuevo = Math.min(1400, Math.round(lienzo.clientWidth * Math.min(window.devicePixelRatio || 1, 2) * achica));
     if (nuevo < 8 || nuevo === lado) return;
     lado = nuevo;
     lienzo.width = nuevo;
@@ -472,9 +474,24 @@ export function encenderElCristal(lienzo: HTMLCanvasElement, opciones: OpcionesD
   let destino: readonly [number, number] | null = null;
   let [enPausa, aLaVista, primero, vivo] = [false, true, true, true];
 
+  /** Cada tanto mira cuánto tarda un cuadro. Si achicar no lo mejora, el problema es otro: vuelve al tamaño de siempre y no insiste. */
+  let [cuadros, tardaron, antesTardaba, mide] = [0, 0, 0, true];
+  function cuidarElRitmo(milisegundos: number) {
+    if (!mide) return;
+    cuadros += 1;
+    tardaron += milisegundos;
+    if (cuadros < 40) return;
+    const tarda = tardaron / cuadros;
+    [cuadros, tardaron] = [0, 0];
+    if (antesTardaba > 0 && tarda > antesTardaba * 0.9) [achica, mide] = [1, false];
+    else if (tarda > 24 && achica > 0.55) [achica, antesTardaba] = [achica * 0.8, tarda];
+    else mide = false;
+  }
+
   function cuadro(ahora: number) {
     pedido = 0;
     if (!vivo) return;
+    if (antes && t >= ARMADA) cuidarElRitmo(ahora - antes);
     const paso = antes ? Math.min((ahora - antes) / 1000, 0.05) : 0;
     antes = ahora;
     t = Math.min(t + paso, ARMADA);

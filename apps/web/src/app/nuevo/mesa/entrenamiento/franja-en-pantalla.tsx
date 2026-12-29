@@ -158,7 +158,7 @@ function UnaFase({ fase: f, alto, elegida, alElegir, alEditar }: { fase: FaseDeL
           {f.semanas.map((s) => (
             <span key={s.numero} data-descarga={s.descarga ? '' : undefined} data-fuera={s.fuera ? '' : undefined} data-hoy={s.esHoy ? '' : undefined} onPointerEnter={() => setSobre(s)}>
               <i>{s.kilos === null ? '' : enToneladas(s.kilos)}</i>
-              <b style={{ '--alto': alto(s) } as CSSProperties} />
+              <b className="be-en-punta" style={{ '--alto': alto(s) } as CSSProperties} />
               <em>{s.numero}</em>
             </span>
           ))}

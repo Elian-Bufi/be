@@ -133,7 +133,6 @@ export function ElDiaDeComidas({ children }: { children: React.ReactNode }) {
         <span>
           Con estas opciones, el día da entre {nn(kcal.menos.at(-1) ?? 0, 0)} y {nn(kcal.mas.at(-1) ?? 0, 0)} kcal: {COMBINACIONES} combinaciones posibles.
         </span>
-        <span>Gráfico y plan de muestra.</span>
       </p>
     </>
   );

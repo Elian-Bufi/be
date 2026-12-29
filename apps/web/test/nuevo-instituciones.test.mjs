@@ -2,7 +2,7 @@
  * La página para instituciones: las cuentas del gimnasio de muestra, y que se diga que todavía no está abierta.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +38,8 @@ test('la máquina que más agrega es la que falta y suma más; si ninguna suma, 
   const mejor = c.laQueMasAgrega(EJ, MAQUINAS, ['piso'], new Set());
   assert.deepEqual([mejor.maquina.id, mejor.suma], ['poleas', 2]);
   assert.equal(c.laQueMasAgrega(EJ, MAQUINAS, ['piso'], new Set(['poleas'])), null, 'la polea alta no agrega nada a la torre');
+  assert.deepEqual(c.seHacenCon(EJ, ['poleaB'], ['piso']).map((e) => e.nombre), ['Curl'], 'los que usan esa máquina');
+  assert.deepEqual(c.seHacenCon(EJ, ['poleaB'], []), [], 'si pide algo más que la máquina y el piso, no se cuenta');
 });
 
 test('el reparto: lo que entró es, peso por peso, lo de cada profesional más lo del gimnasio', () => {
@@ -84,12 +86,52 @@ test('lo que todavía no existe se cuenta en futuro', () => {
 test('cada foto nombrada existe, y no hay ninguna de más', () => {
   const nombradas = new Set([...ejercicios.flatMap((e) => (e.foto ? [e.foto] : [])), ...[...MUESTRA.matchAll(/foto: '([0-9a-f]{8})'/g)].map((m) => m[1])]);
   for (const f of nombradas) assert.ok(existsSync(join(FOTOS, `${f}.webp`)), f);
-  assert.deepEqual(readdirSync(FOTOS).filter((n) => !nombradas.has(n.replace('.webp', ''))), []);
+  assert.deepEqual(readdirSync(FOTOS).filter((n) => n.endsWith('.webp') && !nombradas.has(n.replace('.webp', ''))), []);
+  for (const m of leer('arranque.tsx').matchAll(/fotos: \[([^\]]+)\]/g)) for (const f of m[1].match(/[0-9a-f]{8}/g)) assert.ok(nombradas.has(f), f);
 });
 
-test('se dice que todavía no está abierto y que los números son inventados; no hay precio ni promesas de hoy', () => {
-  assert.match(leer('equipo.tsx'), /En preparación\.<\/b> Todavía no está abierto/);
-  assert.match(leer('equipo.tsx'), /los nombres y los números de esta página son inventados/);
+test('cada rostro del equipo existe, no hay ninguno de más y se dice de dónde salieron', () => {
+  const PORTADA = readFileSync(new URL('../src/app/page.tsx', import.meta.url), 'utf8');
+  const caras = new Set([...`${MUESTRA}${TODO}${PORTADA}`.matchAll(/cara: '(\w+)'|caraDe\('(\w+)'\)/g)].map((m) => m[1] ?? m[2]));
+  assert.deepEqual(readdirSync(join(FOTOS, 'equipo')).sort(), [...[...caras].map((n) => `${n}.webp`), 'CREDITOS.txt'].sort());
+  assert.match(readFileSync(join(FOTOS, 'equipo', 'CREDITOS.txt'), 'utf8'), /generados con inteligencia artificial/);
+});
+
+test('«Tu sede» en la portada y el equipo de esta página son la misma gente, con las mismas personas', () => {
+  const PORTADA = readFileSync(new URL('../src/app/page.tsx', import.meta.url), 'utf8');
+  const suyos = {};
+  for (const p of personas) for (const id of [p.entrena, p.come]) if (id) suyos[id] = (suyos[id] ?? 0) + 1;
+  const equipo = new Map(MUESTRA.split('\n').flatMap((l) => (/cara: '/.test(l) && /\bid: '/.test(l) ? [[/cara: '(\w+)'/.exec(l)[1], suyos[/\bid: '(\w+)'/.exec(l)[1]] ?? 0]] : [])));
+  const sede = [...PORTADA.matchAll(/cara: '(\w+)', area: '\w+', personas: (\d+)/g)].map((m) => [m[1], Number(m[2])]);
+  assert.ok(sede.length >= 4 && equipo.size >= sede.length, `${sede.length} y ${equipo.size}`);
+  for (const [cara, n] of sede) assert.equal(n, equipo.get(cara), cara);
+});
+
+test('donde se ven los cuerpos en 3D se dice de quién son: lo pide la licencia', () => {
+  const DEL_CUERPO = readFileSync(new URL('../src/components/portada/cuerpo-en-movimiento.tsx', import.meta.url), 'utf8');
+  for (const t of [leer('layout.tsx'), DEL_CUERPO]) assert.match(t, /BodyParts3D, © The Database Center for Life Science/);
+});
+
+test('el gimnasio en 3D: cada máquina con su toma y su tapa, liviana, y se puede pausar', () => {
+  const T = leer('arranque.tsx');
+  const tomas = [...T.matchAll(/valor: '([\w-]+)', texto/g)].map((m) => m[1]);
+  assert.equal(tomas.length, 3);
+  for (const t of tomas) assert.match(MUESTRA, new RegExp(`id: '${t}'`), 'es una de las máquinas que se marcan más abajo');
+  assert.deepEqual(readdirSync(join(FOTOS, 'gimnasio')).sort(), tomas.flatMap((t) => [`${t}.mp4`, `${t}.webp`]).sort());
+  for (const t of tomas) {
+    assert.ok(statSync(join(FOTOS, 'gimnasio', `${t}.mp4`)).size < 2.5e6, t);
+    assert.ok(statSync(join(FOTOS, 'gimnasio', `${t}.webp`)).size < 250 * 1024, t);
+  }
+  assert.match(T, /muted loop playsInline/);
+  assert.match(T, /Pausar el movimiento/);
+  assert.match(T, /prefers-reduced-motion/);
+  assert.match(leer('page.tsx'), /<main id="contenido">\s*<Arranque \/>/, 'es lo primero');
+});
+
+test('se dice que todavía no se puede usar, sin carteles de prueba; no hay precio ni promesas de hoy', () => {
+  assert.match(leer('arranque.tsx'), /Quiero estar entre los primeros/);
+  assert.match(leer('arranque.tsx'), /Vas a armar tu salón/);
+  assert.doesNotMatch(TODO, /de muestra[ :.,]|inventad|En preparación/);
   assert.match(leer('empezar.tsx'), /¿Ya se puede usar\?', respuesta: 'Todavía no\./);
   assert.match(leer('page.tsx'), /robots: \{ index: false, follow: false \}/);
   assert.doesNotMatch(TODO + MUESTRA, /Arce|WhatsApp|gratis|cumplimiento|adherencia|volumen/i);

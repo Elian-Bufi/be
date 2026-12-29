@@ -9,24 +9,25 @@
  */
 import { ZONAS_MUSCULARES, type VistaAnatomica } from '@be/domain';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
-import { puntosDeLaMascara, urlDe } from '../../../components/figura-de-calor';
-import { ANCLAS, VISTAS } from '../plantillas/rotulos';
+import { puntosDeLaMascara } from '../../../components/figura-de-calor';
+import { ANCLAS, ANCLAS_DE_MUJER, VISTAS } from '../plantillas/rotulos';
 import { ARCHIVO, VistaDelCuerpo, type NivelesPorZona } from './cuerpo';
+import { useFiguraDelCuerpo, type FiguraDelCuerpo } from './figura-del-cuerpo';
 import { armarElMapa, musculoEn, type CapaDeMusculo, type MapaDeMusculos } from './que-musculo';
 
 type Mapas = Readonly<Record<VistaAnatomica, MapaDeMusculos | null>>;
 /** Cuánto se perdona de la puntería, en píxeles de la pantalla. */
 const PERDON = { puntero: 7, dedo: 14 } as const;
 
-/** Se arman una vez por pestaña: son 19 máscaras. Si alguna no llegó, la próxima vez se prueba de nuevo. */
-let armados: Promise<Mapas> | null = null;
-async function armar(): Promise<Mapas> {
+/** Los de cada figura se arman una vez por pestaña: son 19 máscaras. Si alguna no llegó, la próxima vez se prueba de nuevo. */
+const armados = new Map<FiguraDelCuerpo, Promise<Mapas>>();
+async function armar(figura: FiguraDelCuerpo): Promise<Mapas> {
   let enteros = true;
   const deUna = async (vista: VistaAnatomica): Promise<MapaDeMusculos | null> => {
     const suyas = ZONAS_MUSCULARES.filter((z) => (z.anatomicalViews as readonly VistaAnatomica[]).includes(vista));
     const capas = await Promise.all(
       suyas.map(async ({ zoneId }): Promise<CapaDeMusculo | null> => {
-        const leida = await puntosDeLaMascara(urlDe(ARCHIVO[vista], zoneId));
+        const leida = await puntosDeLaMascara(`/zonas/be-mask-${figura}-${ARCHIVO[vista]}-${zoneId}.png`);
         if (!leida) enteros = false;
         return leida && { zona: zoneId, ancho: leida.width, alto: leida.height, puntos: leida.data };
       }),
@@ -34,9 +35,11 @@ async function armar(): Promise<Mapas> {
     return armarElMapa(capas.filter((c): c is CapaDeMusculo => c !== null));
   };
   const [ANTERIOR, POSTERIOR] = await Promise.all(VISTAS.map(deUna));
-  if (!enteros) armados = null;
+  if (!enteros) armados.delete(figura);
   return { ANTERIOR, POSTERIOR };
 }
+
+const anclaDe = (figura: FiguraDelCuerpo | null, vista: VistaAnatomica, zona: string) => ((figura === 'f' ? ANCLAS_DE_MUJER : ANCLAS)[vista] as Readonly<Record<string, readonly [number, number] | undefined>>)[zona];
 
 interface Apuntado {
   readonly vista: VistaAnatomica;
@@ -67,18 +70,22 @@ export function CuerpoQueSeToca({
   dice: (zona: string) => string;
   className?: string;
 }) {
+  const figura = useFiguraDelCuerpo();
   const mapas = useRef<Mapas | null>(null);
   const [apuntado, setApuntado] = useState<Apuntado | null>(null);
   useEffect(() => {
     let sigue = true;
-    armados ??= armar();
-    void armados.then((m) => {
+    mapas.current = null;
+    if (!figura) return;
+    const suyos = armados.get(figura) ?? armar(figura);
+    armados.set(figura, suyos);
+    void suyos.then((m) => {
       if (sigue) mapas.current = m;
     });
     return () => {
       sigue = false;
     };
-  }, []);
+  }, [figura]);
 
   const queHay = (e: MouseEvent<HTMLElement>, vista: VistaAnatomica, perdon: number): Apuntado | null => {
     const mapa = mapas.current?.[vista];
@@ -87,7 +94,7 @@ export function CuerpoQueSeToca({
     const x = (e.clientX - caja.left) / caja.width;
     const zona = musculoEn(mapa, x, (e.clientY - caja.top) / caja.height, (perdon * mapa.alto) / caja.height);
     if (!zona) return null;
-    const ancla = (ANCLAS[vista] as Readonly<Record<string, readonly [number, number] | undefined>>)[zona];
+    const ancla = anclaDe(figura, vista, zona);
     return { vista, zona, espejado: ancla !== undefined && x > 0.5 !== ancla[0] > 50 };
   };
   const apuntar = (a: Apuntado | null) => {
@@ -125,7 +132,7 @@ export function CuerpoQueSeToca({
 }
 
 function Etiqueta({ vista, zona, espejado, dice }: Apuntado & { dice: string }) {
-  const ancla = (ANCLAS[vista] as Readonly<Record<string, readonly [number, number] | undefined>>)[zona];
+  const ancla = anclaDe(useFiguraDelCuerpo(), vista, zona);
   if (!ancla) return null;
   return (
     <span className="be-cuerpo__etiqueta" style={{ '--x': `${espejado ? 100 - ancla[0] : ancla[0]}%`, '--y': `${ancla[1]}%` } as CSSProperties}>

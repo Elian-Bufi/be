@@ -41,7 +41,7 @@ export function Sedes() {
           </label>
         ))}
       </fieldset>
-      <p className="be-inst__nota">Sedes de muestra. Lo del mes, ya descontados los gastos de cada una. Cada punto es una persona; los vacíos todavía no pagaron. La raya marca con cuántas la sede se paga sola.</p>
+      <p className="be-inst__nota">Lo del mes, ya descontados los gastos de cada una. Cada punto es una persona; los vacíos todavía no pagaron. La raya marca con cuántas la sede se paga sola.</p>
       <div className="be-inst-sesion">
         <div aria-live="polite">
           <h3>Su sesión de hoy, en {sede.nombre}</h3>

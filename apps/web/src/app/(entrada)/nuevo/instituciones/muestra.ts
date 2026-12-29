@@ -10,12 +10,12 @@ export const PERSONAS = datos.personas as readonly PersonaDeMuestra[];
 export const HISTORIA = datos.historia as readonly TramoDeMuestra[];
 
 export const EQUIPO: readonly Profesional[] = [
-  { id: 'tv', nombre: 'Tomás Vidal', area: 'E', parte: 60 },
-  { id: 'ms', nombre: 'Micaela Sosa', area: 'E', parte: 60 },
-  { id: 'pr', nombre: 'Paula Rey', area: 'N', parte: 70 },
-  { id: 'ak', nombre: 'Andrés Kim', area: 'E', parte: 55 },
-  { id: 'bl', nombre: 'Bruno Ledesma', area: 'E', parte: 60 },
-  { id: 'lp', nombre: 'Lucía Peralta', area: 'N', parte: 70, seSuma: true },
+  { id: 'tv', nombre: 'Tomás Vidal', area: 'E', parte: 60, cara: 'tomas' },
+  { id: 'ms', nombre: 'Micaela Sosa', area: 'E', parte: 60, cara: 'micaela' },
+  { id: 'pr', nombre: 'Paula Rey', area: 'N', parte: 70, cara: 'paula' },
+  { id: 'ak', nombre: 'Andrés Ríos', area: 'E', parte: 55, cara: 'andres' },
+  { id: 'bl', nombre: 'Bruno Ledesma', area: 'E', parte: 60, cara: 'bruno' },
+  { id: 'lp', nombre: 'Lucía Peralta', area: 'N', parte: 70, seSuma: true, cara: 'lucia' },
 ];
 
 /** Quien termina, y con quién sigue cada una de sus personas. La suya: sigue por su cuenta. `null`: todavía no eligió. */
@@ -103,3 +103,5 @@ export const MESES = ['agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre
 export const ULTIMO_MES = MESES.length - 1;
 
 export const fotoDe = (clave: string) => `/instituciones/${clave}.webp`;
+/** Los retratos son ilustraciones hechas para BE: no son de nadie. */
+export const caraDe = (cara: string) => `/instituciones/equipo/${cara}.webp`;

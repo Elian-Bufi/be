@@ -9,6 +9,7 @@ import { PortadaConSesion } from '../components/portada-con-sesion';
 import { DeQueEstaHecho } from '../components/portada/antropometria';
 import { Barra } from '../components/portada/barra';
 import { MusculoPorMusculo } from '../components/portada/entrenamiento';
+import { DondeTrabajas } from '../components/portada/donde-trabajas';
 import { LoQueEscribis } from '../components/portada/lo-que-escribis';
 import { ElDiaDeComidas } from '../components/portada/nutricion';
 import { Precios } from '../components/portada/precios';
@@ -96,7 +97,7 @@ export default function Inicio() {
               <Ademas>
                 <li>Cada serie, con su carga y sus repeticiones, al lado de lo indicado.</li>
                 <li>Lo que registró la vez pasada, junto al plan.</li>
-                <li>La progresión, semana por semana.</li>
+                <li>Bloques, circuitos, aproximaciones y cardio, con el mismo renglón.</li>
               </Ademas>
             </div>
           </section>
@@ -125,13 +126,23 @@ export default function Inicio() {
               </div>
               <p className="po-pie-de-grafico">
                 <span>El resto es lo que no es grasa ni músculo esquelético: hueso, órganos, piel y líquidos. Sale por diferencia.</span>
-                <span>Tomas de muestra, inventadas.</span>
               </p>
               <Ademas titulo="Los métodos, por su nombre">
                 <li>Durnin y Womersley, Faulkner, Lee, Kerr y el somatotipo de Heath y Carter.</li>
                 <li>Si falta una medida, lo ves: BE no la completa.</li>
                 <li>Cada toma tiene su lámina, para descargar como imagen.</li>
               </Ademas>
+            </div>
+          </section>
+
+          <section className="po-banda" id="donde-trabajas" data-tema="azul-noche" aria-labelledby="titulo-donde-trabajas">
+            <div className="po-envase">
+              <DondeTrabajas>
+                <h2 id="titulo-donde-trabajas">
+                  Para cada cosa que hacés, <em>su lugar de trabajo</em>
+                </h2>
+                <p className="po-bajada">Armar una rutina, elegir los platos, mirar cómo viene o decidir qué sigue: cada una tiene su pantalla, con lo que necesitás a mano. Desde el navegador, sin instalar nada.</p>
+              </DondeTrabajas>
             </div>
           </section>
 
@@ -147,14 +158,14 @@ export default function Inicio() {
                 <Telefono
                   archivo="app-inicio.webp"
                   titulo="Sus comidas"
-                  descripcion="El inicio de la app de la persona: el día en un aro, lo que sigue en el plan, desayuno, avena con leche y banana, con sus calorías y sus tres macros, y los botones «Comí esto», «Otra opción» y «Comí algo diferente»."
+                  descripcion="El inicio de la app de la persona: el día en un aro, lo que sigue en el plan, desayuno, avena cocida con banana y canela, con su foto, sus calorías y sus tres macros, y los botones «Comí esto», «Otra opción» y «Comí algo diferente»."
                 >
                   Ve el plan del día y registra lo que comió. Si fue otra cosa, la anota.
                 </Telefono>
                 <Telefono
                   archivo="app-sesion.webp"
                   titulo="Sus sesiones, serie por serie"
-                  descripcion="Una sesión en curso en la app: el peso muerto convencional con su imagen, el descanso que baja, lo que pide el entrenador para la serie que sigue y la carga de la persona, con los discos que van de cada lado de la barra."
+                  descripcion="Una sesión en curso en la app: el peso muerto rumano con barra y su imagen, el descanso que baja, lo que pide el entrenador para la serie que sigue y la carga de la persona, con los discos que van de cada lado de la barra."
                 >
                   Mientras entrena, con el descanso y la imagen de cada ejercicio.
                 </Telefono>
@@ -176,9 +187,6 @@ export default function Inicio() {
                   </div>
                 </dl>
               </div>
-              <p className="po-pie-de-grafico">
-                <span>Pantallas de la app con personas de muestra.</span>
-              </p>
             </div>
           </section>
 
@@ -226,7 +234,7 @@ export default function Inicio() {
                   ¿Tenés un gimnasio, un club o <em>un consultorio?</em>
                 </h2>
                 <p className="po-bajada">
-                  Estamos preparando BE para el equipo entero, en una sede o en varias: quién trabaja con quién, qué se puede hacer en tu salón, cuánto se queda cada persona y qué le toca a cada profesional. Sin abrir la salud de nadie.
+                  Buscamos los primeros lugares para llevar BE al equipo entero, en una sede o en varias: quién trabaja con quién, qué se puede hacer en tu salón, cuánto se queda cada persona y qué le toca a cada profesional. Sin abrir la salud de nadie.
                 </p>
                 <Link className="be-boton be-boton--secundario po-grande" href="/nuevo/instituciones">
                   Ver BE para instituciones
@@ -302,18 +310,29 @@ function Pregunta({ titulo, abierta = false, children }: { titulo: string; abier
   );
 }
 
+/** El mismo equipo, con la misma gente, que la página para instituciones (`test/nuevo-instituciones.test.mjs`). */
 const EQUIPO = [
-  { nombre: 'Tomás', area: 'entrenamiento', personas: 9 },
-  { nombre: 'Paula', area: 'nutricion', personas: 7 },
-  { nombre: 'Micaela', area: 'entrenamiento', personas: 11 },
-  { nombre: 'Lucía', area: 'nutricion', personas: 5 },
-  { nombre: 'Bruno', area: 'entrenamiento', personas: 8 },
+  { nombre: 'Tomás', cara: 'tomas', area: 'entrenamiento', personas: 13 },
+  { nombre: 'Paula', cara: 'paula', area: 'nutricion', personas: 13 },
+  { nombre: 'Micaela', cara: 'micaela', area: 'entrenamiento', personas: 10 },
+  { nombre: 'Andrés', cara: 'andres', area: 'entrenamiento', personas: 6 },
+  { nombre: 'Bruno', cara: 'bruno', area: 'entrenamiento', personas: 8 },
 ] as const;
 
-/** Un equipo de muestra alrededor de su sede: cada raya es una persona. */
+/** Un equipo alrededor de su sede: cada raya es una persona. */
 function Equipo() {
   return (
-    <svg className="po-equipo" viewBox="0 0 440 440" role="img" aria-label={`Un equipo de muestra: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
+    <svg className="po-equipo" viewBox="0 -18 440 460" role="img" aria-label={`El equipo: ${EQUIPO.map((p) => `${p.nombre}, con ${p.personas} personas`).join('; ')}.`}>
+      <defs>
+        <clipPath id="po-equipo-cara">
+          <circle r="43" />
+        </clipPath>
+        <radialGradient id="po-equipo-vidrio" cx="0.36" cy="0.28" r="0.85">
+          <stop offset="0" stopColor="var(--texto)" stopOpacity="0.34" />
+          <stop offset="0.42" stopColor="var(--be-entrenamiento)" stopOpacity="0.16" />
+          <stop offset="1" stopColor="var(--superficie)" stopOpacity="0.9" />
+        </radialGradient>
+      </defs>
       <circle className="po-equipo__orbita" cx="220" cy="220" r="145" />
       {EQUIPO.map((p, i) => {
         const giro = (i / EQUIPO.length) * 2 * Math.PI - Math.PI / 2;
@@ -321,18 +340,17 @@ function Equipo() {
         return (
           <g key={p.nombre} className={`po-de-${p.area}`} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
             {Array.from({ length: p.personas }, (_, j) => (
-              <line key={j} x1="0" x2="0" y1="-49" y2="-59" transform={`rotate(${(j - (p.personas - 1) / 2) * 13 + (giro * 180) / Math.PI + 90})`} />
+              <line key={j} x1="0" x2="0" y1="-52" y2="-63" transform={`rotate(${(j - (p.personas - 1) / 2) * 13 + (giro * 180) / Math.PI + 90})`} />
             ))}
-            <circle r="42" />
-            <text y="5">{p.nombre}</text>
+            <circle r="46" />
+            <image href={`/instituciones/equipo/${p.cara}.webp`} x="-43" y="-43" width="86" height="86" clipPath="url(#po-equipo-cara)" />
+            <text y={Math.sin(giro) < 0 ? -73 : 85}>{p.nombre}</text>
           </g>
         );
       })}
-      <text className="po-equipo__centro" x="220" y="216">
+      <circle className="po-equipo__sede" cx="220" cy="220" r="58" />
+      <text className="po-equipo__centro" x="220" y="227">
         Tu sede
-      </text>
-      <text className="po-equipo__nota" x="220" y="240">
-        equipo de muestra
       </text>
     </svg>
   );

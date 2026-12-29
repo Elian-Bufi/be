@@ -152,11 +152,7 @@
 }
 
 .be-calculos-columna__parte {
-  fill: color-mix(in srgb, var(--suyo) 32%, var(--fondo));
-}
-
-.be-calculos-columna__parte[data-sin-saber] {
-  fill-opacity: 1;
+  --punta: var(--suyo);
 }
 
 .be-calculos-columna__borde {
@@ -170,8 +166,9 @@
   stroke-dasharray: 3 3;
 }
 
-.be-calculos-columna[data-elegida] .be-calculos-columna__parte:not([data-sin-saber]) {
-  fill: color-mix(in srgb, var(--suyo) 52%, var(--fondo));
+.be-calculos-columna[data-elegida] .be-calculos-columna__parte {
+  --arriba: 0.54;
+  --abajo: 0.28;
 }
 
 .be-calculos-columna__valor,
@@ -313,13 +310,16 @@
 }
 
 .be-calculos-dos__barra > i {
+  --punta: var(--suyo);
+  --arriba: 18%;
+  --abajo: 8%;
+
   width: var(--cuanto);
-  border: 1.5px solid var(--suyo);
-  border-radius: 3px;
 }
 
 .be-calculos-dos__barra[data-cual='ahora'] > i {
-  background: var(--suyo);
+  --arriba: 54%;
+  --abajo: 28%;
 }
 
 .be-calculos-dos {

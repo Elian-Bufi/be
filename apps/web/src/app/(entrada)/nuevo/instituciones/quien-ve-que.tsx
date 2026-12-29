@@ -4,13 +4,13 @@
 import { useState } from 'react';
 import { Segmento } from '../../../nuevo/piezas/segmento';
 import { pesos } from './cuentas';
-import { PRECIO } from './muestra';
+import { caraDe, PRECIO } from './muestra';
 
 const OJOS = [
-  { valor: 'cargo', texto: 'Quien está a cargo', dice: 'lo que ve quien está a cargo del gimnasio' },
+  { valor: 'cargo', texto: 'A cargo', dice: 'lo que ve quien está a cargo del gimnasio' },
   { valor: 'recepcion', texto: 'Recepción', dice: 'lo que ve quien atiende en la recepción' },
-  { valor: 'profesionales', texto: 'Sus profesionales', dice: 'lo que ve cada profesional, en su área' },
-  { valor: 'persona', texto: 'La propia persona', dice: 've lo suyo, menos las notas privadas, y decide quién más' },
+  { valor: 'profesionales', texto: 'Profesionales', dice: 'lo que ve cada profesional, en su área' },
+  { valor: 'persona', texto: 'Carolina', dice: 've lo suyo, menos las notas privadas, y decide quién más' },
 ] as const;
 type Ojos = (typeof OJOS)[number]['valor'];
 
@@ -44,7 +44,8 @@ export function QuienVeQue() {
         </div>
         <div className="be-inst-vista">
           <header aria-live="polite">
-            <span aria-hidden="true">CR</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={caraDe('carolina')} width={224} height={224} alt="" loading="lazy" decoding="async" />
             <p>
               <b>Carolina R.</b>
               {OJOS.find((o) => o.valor === ojos)?.dice}

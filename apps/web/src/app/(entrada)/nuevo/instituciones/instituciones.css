@@ -41,7 +41,6 @@ html:has(.be-inst) {
 }
 
 .be-inst-equipo {
-  padding-block: clamp(0.5rem, 1.5vh, 2rem) clamp(1.5rem, 4vh, 3.75rem);
   background: radial-gradient(46% 72% at 78% 44%, var(--superficie), transparent 76%), var(--fondo);
 }
 
@@ -126,16 +125,7 @@ html:has(.be-inst) {
   text-wrap: pretty;
 }
 
-.be-inst__aviso {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--be-linea-fuerte);
-  border-radius: var(--be-radio-control);
-  color: var(--tenue);
-  font-size: 0.9375rem;
-  line-height: 1.375rem;
-}
-
-.be-inst :is(.be-inst__aviso, .be-inst__dice, .be-inst-parte, .be-inst-vidas__dice) b {
+.be-inst :is(.be-inst__dice, .be-inst-parte, .be-inst-vidas__dice) b {
   color: var(--texto);
 }
 
@@ -196,6 +186,138 @@ html:has(.be-inst) {
   color: var(--texto);
 }
 
+/* ─── El arranque: el gimnasio en 3D, a primera vista ─── */
+.be-inst-arranque {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 42rem);
+  gap: 1.5rem;
+  align-content: space-between;
+  min-height: min(calc(100svh - 4rem), 50rem);
+  padding-block: clamp(1.25rem, 5vh, 4.5rem) clamp(1rem, 3vh, 2.25rem);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.be-inst-arranque__toma {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.be-inst-arranque__toma video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 50%;
+  animation: be-inst-llega 600ms var(--be-curva) backwards;
+}
+
+@keyframes be-inst-llega {
+  from {
+    opacity: 0;
+  }
+}
+
+/* El lado del texto se oscurece: la foto cambia, y siempre se tiene que poder leer. */
+.be-inst-arranque__toma::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--fondo) 94%, transparent) 14%, color-mix(in srgb, var(--fondo) 72%, transparent) 38%, transparent 62%),
+    linear-gradient(0deg, var(--fondo), transparent 22%);
+}
+
+.be-inst-arranque .be-inst__bajada {
+  max-width: 34rem;
+}
+
+.be-inst-arranque__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.375rem;
+}
+
+.be-inst-arranque__maquina {
+  display: grid;
+  max-width: 36rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  padding: 0.875rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--superficie) 74%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.be-inst-arranque__mandos {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+/* El botón de pausa siempre entra: lo que se corre es el selector. */
+.be-inst-arranque__mandos > .be-segmento {
+  flex: 0 1 auto;
+}
+
+.be-inst-arranque__pausa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--borde-control);
+  border-radius: 50%;
+  background: none;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.be-inst-arranque__pausa:hover {
+  border-color: var(--texto);
+}
+
+.be-inst-arranque__pausa path {
+  fill: currentcolor;
+}
+
+.be-inst-arranque__maquina > p {
+  padding-left: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+}
+
+.be-inst-arranque__maquina > p b {
+  display: block;
+  color: var(--texto);
+  font: 400 1.0625rem / 1.4375rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.be-inst-arranque__maquina ul {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.be-inst-arranque__maquina li img {
+  display: block;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 0.875rem;
+  background: var(--be-escenario);
+  object-fit: contain;
+}
+
 /* ─── El equipo ─── */
 .be-inst-rueda {
   min-height: 24rem;
@@ -250,6 +372,11 @@ html:has(.be-inst) {
   stroke-width: 1.7;
 }
 
+.be-inst-rueda .be-inst-rueda__centro {
+  fill: url('#vidrio-inst-vidrio');
+  stroke: var(--be-linea-fuerte);
+}
+
 .be-inst-rueda path {
   fill: none;
   stroke: var(--be-linea-fuerte);
@@ -264,7 +391,7 @@ html:has(.be-inst) {
 
 .be-inst-rueda line[data-suelta] {
   stroke: var(--texto);
-  stroke-dasharray: 0.1 5.4;
+  stroke-dasharray: 2.6 5.2;
 }
 
 .be-inst-rueda :is([data-estado='suma'], [data-estado='termina'], [data-estado='fue']) circle {
@@ -277,6 +404,14 @@ html:has(.be-inst) {
 
 .be-inst-rueda [data-estado='fue'] circle {
   stroke: var(--tenue);
+}
+
+.be-inst-rueda :is([data-estado='suma'], [data-estado='fue']) image {
+  opacity: 0.72;
+}
+
+.be-inst-rueda [data-estado='fue'] image {
+  filter: grayscale(0.7);
 }
 
 .be-inst-rueda [data-estado='fue'] path {
@@ -865,15 +1000,10 @@ html:has(.be-inst) {
   line-height: 1.25rem;
 }
 
-.be-inst-vista > header > span {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
+.be-inst-vista > header > img {
+  width: 3.25rem;
+  height: 3.25rem;
   border-radius: 50%;
-  background: var(--be-alta);
-  color: var(--texto);
-  font-weight: 500;
 }
 
 .be-inst-vista > header b {
@@ -1069,6 +1199,12 @@ html:has(.be-inst) {
   margin-left: auto;
 }
 
+.be-inst__pie small {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
 @media (min-width: 77.5625em) {
   .be-inst :is(.be-inst-zonas, .be-inst-suma) {
     position: sticky;
@@ -1104,6 +1240,33 @@ html:has(.be-inst) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* En el teléfono, primero el gimnasio con lo que se elige, y abajo lo que dice: así se ve cambiar lo que se toca. */
+  .be-inst-arranque {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    min-height: 0;
+    padding-top: min(66vw, 46svh);
+  }
+
+  .be-inst-arranque__toma {
+    inset: 0 0 auto;
+    height: min(84vw, 58svh);
+  }
+
+  .be-inst-arranque__toma::after {
+    background: linear-gradient(0deg, var(--fondo), transparent 34%);
+  }
+
+  .be-inst-arranque__maquina {
+    grid-template-columns: minmax(0, 1fr);
+    order: -1;
+  }
+
+  /* Las fotos están más abajo, en el salón: acá le dejan el lugar al título. */
+  .be-inst-arranque__maquina ul {
+    display: none;
+  }
+
   .be-inst__dice {
     min-height: 6.5rem;
   }
@@ -1123,7 +1286,8 @@ html:has(.be-inst) {
     border: 1px solid var(--borde);
     border-radius: 999px;
     background: var(--superficie);
-    box-shadow: var(--be-sombra);
+    /* Un margen del color del fondo: los botones pasan por detrás sin asomar por los costados. */
+    box-shadow: 0 0 0 0.625rem var(--fondo);
     color: var(--tenue);
     font-size: 0.9375rem;
   }
@@ -1186,5 +1350,9 @@ html:has(.be-inst) {
 
   .be-inst :is(g, line, path, i, svg) {
     transition: none;
+  }
+
+  .be-inst-arranque__toma video {
+    animation: none;
   }
 }

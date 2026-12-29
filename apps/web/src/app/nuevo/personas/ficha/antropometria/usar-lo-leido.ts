@@ -12,8 +12,8 @@ import { figuraDelSexo } from '../../../../pro/advisees/anthropometry/figura-del
 import { FIGURA_POR_OMISION, figuraElegidaAntes, recordarLaFigura } from '../../../../pro/advisees/anthropometry/figura-elegida';
 import type { DatosDeLaEvolucion, LoMedido } from '../../../datos/antropometria';
 import type { LosChequeos } from '../../../datos/fotos-de-chequeo';
-import { alSalirDeLaSesion } from '../../../../../lib/al-salir-de-la-sesion';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
+import { elegirSuFigura, useFiguraElegida } from '../../figura-de-la-persona';
 import { useFicha } from '../usar-ficha';
 import { laMasCercana } from './lectura-de-las-fotos';
 import { figuraDeLosMetodos, hrefDeMirando, lasMedidas, lasTomas, leerMirando, type Medida, type Mirando, type Toma } from './lectura';
@@ -52,10 +52,6 @@ const lasDeCadaToma = (tomas: readonly Toma[], chequeos: readonly ChequeoDelComp
     }),
   );
 
-/** La figura que se eligió para cada persona mientras dure la sesión en esta pestaña: al salir de Antropometría y volver no se pregunta otra vez. No se guarda en ningún lado. */
-const elegidas = new Map<string, SexoDeLaLamina>();
-alSalirDeLaSesion(() => elegidas.clear());
-
 /**
  * La figura con que se mira. Manda la que se elige acá; después, la que la persona dijo en su perfil; si no contestó, la de las
  * ecuaciones con que se hicieron sus cálculos; y al final, la última que se usó en este navegador. «Prefiero no decirlo» se respeta:
@@ -63,9 +59,7 @@ alSalirDeLaSesion(() => elegidas.clear());
  */
 export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
   const { tablero, id } = useFicha();
-  // La elegida se lee de lo anotado para esta persona en cada dibujo: si la ficha pasa a otra sin desarmarse, no arrastra la anterior.
-  const [, repintar] = useState(0);
-  const elegida = elegidas.get(id) ?? null;
+  const elegida = useFiguraElegida(id);
   const [antes, setAntes] = useState<SexoDeLaLamina | null>(null);
   // Lo guardado en el navegador no se sabe hasta que la página ya está dibujada.
   useEffect(() => setAntes(figuraElegidaAntes()), []);
@@ -73,9 +67,8 @@ export function useFigura(evolucion: readonly DatosDeLaEvolucion[] | null) {
   const deLosMetodos = useMemo(() => (evolucion ? figuraDeLosMetodos(evolucion) : null), [evolucion]);
   const elegir = useCallback(
     (sexo: SexoDeLaLamina) => {
-      elegidas.set(id, sexo);
+      elegirSuFigura(id, sexo);
       recordarLaFigura(sexo);
-      repintar((n) => n + 1);
     },
     [id],
   );

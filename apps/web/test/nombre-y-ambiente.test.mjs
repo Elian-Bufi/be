@@ -218,7 +218,7 @@ const SIN_RENDER = { RENDER: undefined, BE_GOOGLE_WEB_CLIENT_ID: undefined };
 test('TEST-UF-012 · next.config: sin BE_AMBIENTE, `development` con next dev y `test` en otro build; el interruptor va tal cual', async () => {
   const build = (await conEntorno('../next.config.mjs', { ...SIN_RENDER, NODE_ENV: undefined, BE_AMBIENTE: undefined, BE_AVISOS_DE_PRUEBA: undefined })).default;
   assert.equal(build.env.BE_AMBIENTE, 'test', 'Render no la define hoy, y test es el único ambiente');
-  assert.equal(build.env.BE_AVISOS_DE_PRUEBA, '');
+  assert.equal(build.env.BE_AVISOS_DE_PRUEBA, 'no', 'sin la variable, la web se muestra como la final (2026-12-29)');
   const dev = (await conEntorno('../next.config.mjs', { ...SIN_RENDER, NODE_ENV: 'development', BE_AMBIENTE: undefined, BE_AVISOS_DE_PRUEBA: undefined })).default;
   assert.equal(dev.env.BE_AMBIENTE, 'development');
   const prod = (await conEntorno('../next.config.mjs', { ...SIN_RENDER, NODE_ENV: 'production', BE_AMBIENTE: 'production', BE_AVISOS_DE_PRUEBA: ' No ' })).default;

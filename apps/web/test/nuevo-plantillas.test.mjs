@@ -568,8 +568,8 @@ test('los ejercicios de las dos se separan en los de una, los de otra y los que 
 
 // ─── La lámina ────────────────────────────────────────────────────────────────────────────────
 
-test('los 17 músculos tienen dónde colgar su rótulo, en cada figura en la que se ven', () => {
-  for (const { zoneId } of ZONAS_MUSCULARES) for (const vista of vistasDeZona(zoneId)) assert.ok(R.ANCLAS[vista][zoneId], `${zoneId}, ${vista}`);
+test('los 17 músculos tienen dónde colgar su rótulo, en cada figura en la que se ven, de varón y de mujer', () => {
+  for (const anclas of [R.ANCLAS, R.ANCLAS_DE_MUJER]) for (const { zoneId } of ZONAS_MUSCULARES) for (const vista of vistasDeZona(zoneId)) assert.ok(anclas[vista][zoneId], `${zoneId}, ${vista}`);
 });
 
 test('en una sesión, cada ejercicio cuelga de uno solo de sus músculos y los otros lo nombran', () => {

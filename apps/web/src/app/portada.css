@@ -477,22 +477,27 @@ html:has(.po) {
 }
 
 .po .po-linea-n[data-hueco] {
-  stroke-width: 1.2;
-  stroke-dasharray: 2 4;
+  stroke-width: 1.4;
+  stroke-opacity: 0.5;
+}
+
+.po .po-linea-n[data-hueco][data-fuera] {
+  stroke-opacity: 0.26;
 }
 
 .po :is(.po-pista, .po-abanico) .po-objetivo {
   stroke: var(--tenue);
-  stroke-width: 1.2;
-  stroke-dasharray: 5 4;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
 }
 
 .po-columna {
-  fill: var(--tono);
+  --punta: var(--tono);
 }
 
 .po-columna[data-fuera] {
-  fill-opacity: 0.4;
+  opacity: 0.4;
 }
 
 .po-punto {
@@ -514,7 +519,13 @@ html:has(.po) {
   top: 0;
   bottom: 0;
   border-inline: 1px solid var(--senal);
-  background: color-mix(in srgb, var(--senal) 13%, transparent);
+  background: color-mix(in srgb, var(--texto) 7%, transparent);
+}
+
+.po-tira .po-mini__marca {
+  border: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--texto) 4%, transparent);
 }
 
 .po-marca {
@@ -696,7 +707,8 @@ html:has(.po) {
 .po-lamina,
 .po-hoja-pdf,
 .po-hoja-tel {
-  overflow: hidden;
+  /* `clip` y no `hidden`: si lo escrito no entra, la hoja crece en vez de pisarse. */
+  overflow: clip;
   border-radius: 0.875rem;
   container-type: inline-size;
 }
@@ -713,7 +725,6 @@ html:has(.po) {
   grid-area: 1 / 1;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
   padding: 4.2cqw 5cqw 3.2cqw;
   transition:
     opacity var(--be-medio),
@@ -806,9 +817,8 @@ html:has(.po) {
 
 .po-tiras {
   display: grid;
-  flex: 1 1 auto;
-  grid-auto-rows: minmax(0, 1fr);
-  min-height: 0;
+  flex: 1 0 auto;
+  grid-auto-rows: minmax(min-content, 1fr);
 }
 
 .po-tira {
@@ -816,7 +826,7 @@ html:has(.po) {
   grid-template-columns: 27% minmax(0, 1fr);
   gap: 2cqw;
   align-items: center;
-  min-height: 0;
+  padding-block: 0.25rem;
   border-top: 1px solid var(--borde);
 }
 
@@ -854,10 +864,19 @@ html:has(.po) {
 }
 
 .po-tiras[data-apiladas] .po-tira {
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  gap: 1cqw;
+  grid-template: auto minmax(1.75rem, 1fr) / minmax(0, 1fr);
+  gap: 0.25rem;
   align-items: stretch;
-  padding-block: 1.6cqw;
+  padding-block: 0.375rem;
+}
+
+/* En el papel, el área y su número van en el mismo renglón, arriba de su dibujo. */
+.po-tiras[data-apiladas='renglon'] .po-tira p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .po-hoja-pdf {
@@ -890,12 +909,12 @@ html:has(.po) {
   line-height: 1.25;
 }
 
-.po-hoja-pdf .po-tira {
-  grid-template-columns: 40% minmax(0, 1fr);
+.po-hoja-pdf .po-tira p {
+  font-size: 0.6875rem;
 }
 
-.po-hoja-pdf .po-tira p {
-  font-size: 0.625rem;
+.po-hoja-pdf .po-tira b {
+  font-size: 1.35em;
 }
 
 .po-hoja-pdf__sigue {
@@ -1046,8 +1065,8 @@ html:has(.po) {
   display: block;
   width: var(--pide);
   height: 0.5rem;
-  border-radius: 999px;
-  background: var(--be-calor-1);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(var(--be-calor-1), var(--be-calor-1)) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--be-calor-1) 46%, transparent), color-mix(in srgb, var(--be-calor-1) 22%, transparent));
   overflow: hidden;
 }
 
@@ -1055,8 +1074,7 @@ html:has(.po) {
   display: block;
   width: var(--hizo);
   height: 100%;
-  border-radius: inherit;
-  background: var(--be-entrenamiento);
+  background: linear-gradient(var(--be-entrenamiento), var(--be-entrenamiento)) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--be-entrenamiento) 62%, transparent), color-mix(in srgb, var(--be-entrenamiento) 34%, transparent));
 }
 
 .po-musculos__n {
@@ -1178,7 +1196,7 @@ html:has(.po) {
 .po-escribe {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
-  gap: 2rem clamp(2rem, 6vw, 6rem);
+  gap: 1.75rem clamp(2rem, 5vw, 5rem);
   align-items: center;
   margin-top: clamp(2.5rem, 5vw, 4.5rem);
   padding-top: clamp(2.5rem, 5vw, 4.5rem);
@@ -1239,9 +1257,200 @@ html:has(.po) {
   margin-top: 1rem;
 }
 
+.po-escribe__ejemplos > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem 0.25rem 0.25rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.po-escribe__ejemplos img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--be-escenario);
+  object-fit: cover;
+}
+
 .po-escribe__ejemplos [aria-pressed='true'] {
   border-color: var(--boton-fondo);
   background: var(--be-velo);
+}
+
+.po-escribe__credito {
+  grid-column: 1 / -1;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.po-escribe > .po-llega {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.po-avanza {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.po-avanza__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.be.po .po-avanza h4 {
+  margin: 0;
+  font: 500 1.25rem/1.75rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.po-avanza__descarga {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+}
+
+.po-avanza__descarga > i {
+  position: relative;
+  width: 2.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--be-borde-control);
+  transition: background var(--be-medio) var(--be-curva);
+}
+
+.po-avanza__descarga > i::after {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 1.125rem;
+  border-radius: 50%;
+  background: var(--superficie);
+  transition: translate var(--be-medio) var(--be-curva);
+  content: '';
+}
+
+.po-avanza__descarga[aria-checked='true'] > i {
+  background: var(--boton-fondo);
+}
+
+.po-avanza__descarga[aria-checked='true'] > i::after {
+  translate: 1rem 0;
+}
+
+.po-avanza__dice,
+.po-avanza__regla {
+  color: var(--tenue);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.po-avanza__dice {
+  min-height: 2.75rem;
+  margin-top: 0.625rem;
+}
+
+.po-avanza__regla {
+  font-size: 0.875rem;
+}
+
+.po-avanza__semanas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+}
+
+.po-avanza__semanas > button {
+  display: grid;
+  gap: 0.125rem;
+  justify-items: center;
+  min-width: 0;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.875rem;
+  background: none;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.po-avanza__semanas > button:hover {
+  background: var(--be-velo);
+}
+
+.po-avanza__semanas > [aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--be-velo);
+}
+
+.po-avanza__semanas b {
+  color: var(--texto);
+  font: 500 1.125rem/1.5rem var(--be-titulo);
+  letter-spacing: -0.02em;
+}
+
+.po-avanza__semanas small {
+  font-size: 0.8125rem;
+}
+
+.po-avanza__semanas small > span + span {
+  display: none;
+}
+
+.po-avanza__barra {
+  display: flex;
+  align-items: end;
+  width: min(100%, 2.75rem);
+  height: 5.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.po-avanza__barra > i {
+  width: 100%;
+  height: var(--alto);
+
+  --punta: var(--be-entrenamiento);
+
+  transition: height var(--be-lento) var(--be-curva);
+}
+
+[aria-pressed='true'] > .po-avanza__barra > i {
+  --arriba: 62%;
+  --abajo: 30%;
+}
+
+.po-avanza__semanas > [data-descarga]:not([aria-pressed='true']) > .po-avanza__barra > i {
+  --arriba: 14%;
+  --abajo: 6%;
 }
 
 .po-llega {
@@ -1254,24 +1463,94 @@ html:has(.po) {
   box-shadow: var(--be-sombra);
 }
 
-.po-llega__foto {
-  display: grid;
-  place-items: center;
+.po-llega__arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.po-llega__foto img {
-  width: 11rem;
-  height: 11rem;
+.po-llega__arriba > p {
+  font: 500 1rem/1.5rem var(--be-titulo);
+}
+
+.po-llega__arriba small {
+  margin-left: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.po-llega__quien .be-segmento__opcion {
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.po-cuerpo3d {
+  position: relative;
+  height: 20rem;
+  margin-inline: -1rem;
+}
+
+.po-cuerpo3d > div {
+  position: absolute;
+  inset: 0;
+}
+
+.po-cuerpo3d__foto {
+  display: grid;
+  place-items: center;
+  transition: opacity var(--be-lento) var(--be-curva);
+}
+
+.po-cuerpo3d .esc .esc-fase {
+  font-family: var(--be-titulo);
+}
+
+.po-cuerpo3d .esc .esc-fase span {
+  font-family: var(--be-eje);
+}
+
+.po-cuerpo3d[data-se-ve] > .po-cuerpo3d__foto {
+  opacity: 0;
+}
+
+/* El dibujo trae sus propias capas: quedan adentro, y el botón, siempre arriba. */
+.po-cuerpo3d__lugar {
+  isolation: isolate;
+}
+
+.po-cuerpo3d > .po-cuerpo3d__pausa {
+  position: absolute;
+  z-index: 1;
+  right: 1rem;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.po-cuerpo3d__pausa path {
+  fill: currentcolor;
+}
+
+.po-cuerpo3d__foto > img {
+  width: 13rem;
+  height: 13rem;
   border: 2px solid var(--enlace);
   border-radius: 50%;
-  outline: 1px dashed var(--be-linea-fuerte);
-  outline-offset: 0.5rem;
   background: var(--be-escenario);
   object-fit: cover;
 }
 
 .po-llega__nombre {
-  margin-top: 0.5rem;
   font: 500 1.125rem/1.5rem var(--be-titulo);
 }
 
@@ -1300,6 +1579,7 @@ html:has(.po) {
 
 .po-llega dl {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
 }
@@ -2097,6 +2377,11 @@ html:has(.po) {
   stroke-dasharray: 2 6;
 }
 
+.po-equipo .po-equipo__sede {
+  fill: url('#po-equipo-vidrio');
+  stroke: var(--be-linea-fuerte);
+}
+
 .po-equipo line {
   stroke: var(--tono);
   stroke-width: 3;
@@ -2110,7 +2395,7 @@ html:has(.po) {
 }
 
 .po-equipo .po-equipo__centro {
-  font: 300 26px/1 var(--be-titulo);
+  font: 300 23px/1 var(--be-titulo);
 }
 
 .po-equipo .po-equipo__nota {
@@ -2179,6 +2464,53 @@ html:has(.po) {
   letter-spacing: -0.02em;
 }
 
+/* ─── Dónde trabaja el profesional ─── */
+.po-mesas__cual {
+  margin-bottom: 1.25rem;
+}
+
+.po-mesas {
+  display: grid;
+  gap: clamp(1.25rem, 2.4vw, 2rem);
+}
+
+.po-mesas__pantalla {
+  overflow: auto hidden;
+  border: 1px solid color-mix(in srgb, var(--tono) 45%, var(--borde));
+  border-radius: clamp(0.875rem, 1.6vw, 1.5rem);
+  background: var(--fondo);
+  box-shadow: 0 2.5rem 6rem -2.5rem color-mix(in srgb, var(--tono) 45%, transparent);
+  overscroll-behavior-x: contain;
+}
+
+.po-mesas__pantalla:focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 3px;
+}
+
+.po-mesas__pantalla img {
+  width: 100%;
+  height: auto;
+}
+
+.po-mesas dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem clamp(1.5rem, 3vw, 3rem);
+}
+
+.po-mesas dt {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.po-mesas dd {
+  margin-top: 0.25rem;
+  color: var(--tenue);
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
 /* ─── La aparición al bajar, donde el navegador la sabe hacer sola ─── */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -2209,6 +2541,12 @@ html:has(.po) {
 
 /* ─── Más angosta ─── */
 @media (max-width: 1239px) {
+  /* Más angosto, el papel y la imagen piden más lugar que la lámina para seguir leyéndose. */
+  .po-salidas {
+    grid-template-columns: minmax(0, 560fr) minmax(0, 304fr) minmax(0, 236fr);
+    gap: 1.25rem;
+  }
+
   .po-barra__partes {
     display: none;
   }
@@ -2296,12 +2634,66 @@ html:has(.po) {
   }
 
   .po-escribe > .po-llega {
+    grid-row: auto;
+    grid-column: auto;
     width: min(100%, 23rem);
     margin-inline: auto;
+  }
+
+  /* Primero las semanas y justo abajo el cuerpo: se ve qué cambia al tocar una. */
+  .po-escribe > .po-avanza {
+    order: 1;
+  }
+
+  .po-escribe > .po-llega {
+    order: 2;
+  }
+
+  .po-escribe > .po-escribe__credito {
+    order: 3;
+  }
+
+  /* El dibujo se achica con la pantalla: los nombres, no tanto. */
+  .po-equipo text {
+    font-size: 19px;
   }
 }
 
 @media (max-width: 700px) {
+  .po-mesas__pantalla img {
+    width: 50rem;
+    max-width: none;
+  }
+
+  .po-mesas dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .po-avanza__semanas {
+    gap: 0.125rem;
+  }
+
+  .po-avanza__semanas > button {
+    padding-inline: 0.125rem;
+  }
+
+  .po-avanza__semanas > button {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .po-avanza__semanas b {
+    font-size: 1rem;
+  }
+
+  .po-avanza__semanas small > span:first-child {
+    display: none;
+  }
+
+  .po-avanza__semanas small > span + span {
+    display: inline;
+  }
+
   .po-barra {
     gap: 0.5rem;
   }
@@ -2335,8 +2727,28 @@ html:has(.po) {
 
   /* Cada número va arriba de su dibujo, en el mismo renglón de la línea. */
   .po-linea {
-    --pista: 7.75rem;
+    --texto-arriba: 4.25rem;
+    --pista: calc(var(--texto-arriba) + 4rem);
     display: block;
+  }
+
+  /* La marca se agarra de punta a punta, pero se pinta solo sobre los dibujos: no pasa por encima de los números. */
+  .po-marca {
+    border-color: transparent;
+    background: none;
+  }
+
+  .po-marca::before {
+    position: absolute;
+    inset: 0 -1px;
+    border-inline: 1px solid var(--senal);
+    background: color-mix(in srgb, var(--senal) 13%, transparent);
+    mask-image: repeating-linear-gradient(to bottom, transparent 0 var(--texto-arriba), currentcolor var(--texto-arriba) var(--pista));
+    content: '';
+  }
+
+  .po-marca > .po-letra {
+    top: calc(var(--texto-arriba) - 0.75rem);
   }
 
   .po-linea__datos {
@@ -2390,7 +2802,7 @@ html:has(.po) {
 
   .po-linea__campo > .po-pista {
     border: 0;
-    margin-top: 3.75rem;
+    margin-top: var(--texto-arriba);
   }
 
   .po-linea__eje span:nth-child(even) {
@@ -2432,7 +2844,7 @@ html:has(.po) {
   .po-lamina,
   .po-hoja-pdf,
   .po-hoja-tel {
-    height: 27.5rem;
+    min-height: 27.5rem;
     aspect-ratio: auto;
   }
 
@@ -2463,7 +2875,7 @@ html:has(.po) {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .po-tira {
+  .po-tira:not([data-apiladas] > *) {
     grid-template-columns: 38% minmax(0, 1fr);
   }
 
@@ -2578,6 +2990,10 @@ html:has(.po) {
   .po .be-boton--compacto {
     position: relative;
   }
+
+  .po-musculos .po-musculos__otros button {
+    min-height: 2.75rem;
+  }
 }
 
 /* El pie es el de todo el sitio, alineado con la portada. */
@@ -2591,6 +3007,21 @@ html:has(.po) {
 
 /* Los teléfonos más angostos: la barra dice lo mismo con menos letras. */
 @media (max-width: 380px) {
+  .po-avanza__semanas {
+    gap: 0;
+  }
+
+  .po-avanza__semanas > button {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+    font-size: 0.75rem;
+    letter-spacing: -0.05em;
+  }
+
+  .po-avanza__barra {
+    width: 2.375rem;
+  }
+
   .po-barra__largo {
     display: none;
   }
@@ -2605,11 +3036,7 @@ html:has(.po) {
 
   /* Lo que se mira de Entrenamiento baja un renglón, y la nota le deja el lugar. */
   .po-linea {
-    --pista: 8.75rem;
-  }
-
-  .po-linea__campo > .po-pista {
-    margin-top: 4.75rem;
+    --texto-arriba: 5.5rem;
   }
 
   .po-dato:has(.po-chico) .po-dato__area {

@@ -143,6 +143,7 @@ test('tocar un músculo que no está en la lista también muestra ejercicios con
 
 // Las cuentas no tienen React: Node las lee como están, sacando los tipos.
 registerHooks({ resolve: (que, contexto, sigue) => sigue(/^\.\/cuentas$/.test(que) ? './cuentas.ts' : que, contexto) });
+const S = await import(new URL('../src/components/portada/renglon-en-semanas.ts', import.meta.url).href);
 const C = await import(new URL('../src/components/portada/cuentas.ts', import.meta.url).href);
 
 test('lo que se marca va por semanas enteras, adentro del seguimiento', () => {
@@ -185,12 +186,45 @@ test('el día de comidas: el abanico va de lo menos a lo más, y lo elegido qued
   }
 });
 
-test('lo que se escribe en un renglón se lee con la cuenta del editor, y los tres ejemplos se entienden', () => {
+test('lo que se escribe en un renglón se lee con la cuenta del editor, y los cuatro ejemplos se entienden', () => {
   const pieza = PIEZAS.find(([n]) => n === 'lo-que-escribis.tsx')[1];
   assert.match(pieza, /leerPrescripcion\(texto\)/);
-  const ejemplos = [...pieza.matchAll(/texto: '([^']+)'/g)].map((m) => m[1]);
-  assert.equal(ejemplos.length, 3);
+  const ejemplos = [...pieza.matchAll(/texto: '([^']+)', corto:/g)].map((m) => m[1]);
+  assert.equal(ejemplos.length, 4);
   for (const e of ejemplos) assert.equal(P.leerPrescripcion(e).ok, true, e);
+});
+
+test('el renglón avanza semana a semana con las cuentas del editor, y la barra lleva los discos de esa semana', () => {
+  const leido = (texto) => { const l = P.leerPrescripcion(texto); assert.equal(l.ok, true, texto); return l.leida; };
+  const semanas = (texto, ejercicio, avance, descarga) => { const p = leido(texto); return S.semanasDelRenglon(p, ejercicio, S.reglaDelRenglon(p, ejercicio, avance, descarga)); };
+  const [sentadilla, rumano, press, plancha] = ['Sentadilla trasera con barra', 'Peso muerto rumano con barra', 'Press de hombros con mancuernas', 'Plancha sobre antebrazos'];
+  assert.deepEqual(semanas('4×8-12 RIR 2 · 60 kg · 90 s', sentadilla, 'LINEAR', true).map((x) => x.carga), [60, 62.5, 65, 40, 67.5, 70]);
+  assert.deepEqual(semanas('5×5 @RIR1 · 72,5 kg · 3 min', rumano, 'UNDULATING', true).map((x) => x.carga), [72.5, 57.5, 65, 40, 72.5, 57.5]);
+  const doble = semanas('3×8-10 RIR 1 · 12,5 kg · 60 s', press, 'DOUBLE', true);
+  assert.deepEqual(doble.map((x) => x.carga), [12.5, 12.5, 12.5, 7.5, 15, 15]);
+  assert.equal(doble[2].repeticiones, 10);
+  assert.equal(S.puedeAvanzar(leido('3×40 s · 1:00')), false);
+  assert.ok(semanas('3×40 s · 1:00', plancha, 'LINEAR', false).every((x) => x.carga === null && x.series === 3));
+  assert.deepEqual(S.loQueCarga(sentadilla, 62.5, 'kg'), { discos: [20, 1.25] });
+  assert.deepEqual(S.loQueCarga(press, 12.5, 'kg'), { kg: 12.5 });
+  assert.equal(S.loQueCarga(plancha, null, 'kg'), null);
+});
+
+test('el cuerpo que hace los ejercicios va con su licencia y con el crédito a la vista', () => {
+  const carpeta = join(WEB, 'public/cuerpo-3d');
+  assert.deepEqual(readdirSync(carpeta).sort(), ['LICENCIAS.txt', 'cuerpo-hombre.js', 'cuerpo-mujer.js', 'escena.css', 'escena.js', 'indice.json', 'signo.png', 'sombras.js']);
+  assert.match(readFileSync(join(carpeta, 'LICENCIAS.txt'), 'utf8'), /BodyParts3D/);
+  assert.match(PIEZAS.find(([n]) => n === 'cuerpo-en-movimiento.tsx')[1], /CREDITO_DEL_CUERPO[^;]*BodyParts3D[^;]*CC/s);
+  assert.match(PIEZAS.find(([n]) => n === 'lo-que-escribis.tsx')[1], /\{CREDITO_DEL_CUERPO\}/);
+});
+
+test('dónde trabaja el profesional: cuatro pantallas de verdad, cada una con lo que muestra y tres cosas que resuelve', () => {
+  const pieza = PIEZAS.find(([n]) => n === 'donde-trabajas.tsx')[1];
+  const alt = [...pieza.matchAll(/alt="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(alt.length, 4);
+  for (const a of alt) assert.ok(a.length > 100, a);
+  assert.equal([...pieza.matchAll(/^ {6}\['/gm)].length, 12);
+  assert.match(PORTADA, /<DondeTrabajas>/);
 });
 
 test('las revisiones: lo que la persona se lleva, con las tres salidas del informe, y ninguna promesa que BE no cumpla', () => {
@@ -221,5 +255,6 @@ test('los textos: presente, sin «en desarrollo» ni la IA, sin el lema retirado
   assert.match(MUESTRA, /\{FRASE_DE_LA_COINCIDENCIA\}/);
   const frases = [...MUESTRA.matchAll(/'([^'\n]*[ \t][^'\n]*)'|>([^<>{}=;]+)</g)].map((m) => (m[1] ?? m[2]).trim()).filter((f) => /[a-záéíóú]/i.test(f));
   for (const f of frases) assert.deepEqual(P.terminosProhibidosEnUnGrafico(f, ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA']), [], f);
-  assert.match(MUESTRA, /inventad/, 'la muestra dice que los datos son inventados');
+  // Dirección, 2026-12-29: la página ya se muestra, sin carteles de prueba.
+  assert.doesNotMatch(todo, /(personas?|plan|tomas|equipo|pantallas|figura) de muestra[,.;<'"]|datos inventados/i);
 });

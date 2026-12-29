@@ -8,8 +8,9 @@
 import { nombreDeZona } from '@be/domain';
 import type { CSSProperties } from 'react';
 import { nivelesDe, QueMusculos } from '../plantillas/lamina';
-import { acomodar, ANCLAS, vistaDe, VISTAS } from '../plantillas/rotulos';
+import { acomodar, ANCLAS, ANCLAS_DE_MUJER, vistaDe, VISTAS } from '../plantillas/rotulos';
 import { Cuerpo } from './cuerpo';
+import { useFiguraDelCuerpo } from './figura-del-cuerpo';
 import { EscalaDePapeles } from './matriz';
 
 const ALTO = 16;
@@ -23,10 +24,11 @@ const ANCHO = DE_UNA_FIGURA * 2 + ENTRE_FIGURAS + PARA_LA_LINEA * 2;
 const EN_EL_DIBUJO = 10;
 
 export function SusMusculos({ principales, acompanan }: { principales: readonly string[]; acompanan: readonly string[] }) {
+  const anclas = useFiguraDelCuerpo() === 'f' ? ANCLAS_DE_MUJER : ANCLAS;
   const lados = VISTAS.map((vista, i) => {
     const suyos = [...principales, ...acompanan]
       .flatMap((zona) => {
-        const ancla = vistaDe(zona, principales) === vista ? (ANCLAS[vista] as Readonly<Record<string, readonly [number, number] | undefined>>)[zona] : undefined;
+        const ancla = vistaDe(zona, principales) === vista ? (anclas[vista] as Readonly<Record<string, readonly [number, number] | undefined>>)[zona] : undefined;
         return ancla ? [{ zona, principal: principales.includes(zona), x: PARA_LA_LINEA + i * (DE_UNA_FIGURA + ENTRE_FIGURAS) + (DE_UNA_FIGURA * ancla[0]) / 100, y: (ALTO * ancla[1]) / 100 }] : [];
       })
       .sort((a, b) => a.y - b.y);

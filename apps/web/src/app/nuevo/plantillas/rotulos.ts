@@ -15,7 +15,8 @@ export const VISTAS = ['ANTERIOR', 'POSTERIOR'] as const satisfies readonly Vist
  * máscara. En la de frente, el del lado izquierdo del dibujo; en la de espalda, el del derecho: para esos lados salen las
  * líneas.
  */
-export const ANCLAS: Readonly<Record<VistaAnatomica, Readonly<Partial<Record<IdDeZonaMuscular, readonly [x: number, y: number]>>>>> = {
+export type Anclas = Readonly<Record<VistaAnatomica, Readonly<Partial<Record<IdDeZonaMuscular, readonly [x: number, y: number]>>>>>;
+export const ANCLAS: Anclas = {
   ANTERIOR: {
     antebrazo: [12.2, 37.4],
     deltoides: [17.8, 19.8],
@@ -38,6 +39,32 @@ export const ANCLAS: Readonly<Record<VistaAnatomica, Readonly<Partial<Record<IdD
     gluteos: [62.2, 46.6],
     isquios: [63.1, 55.4],
     gemelos: [68.8, 75.3],
+  },
+};
+/** Los mismos puntos, en la figura de mujer. */
+export const ANCLAS_DE_MUJER: Anclas = {
+  ANTERIOR: {
+    antebrazo: [19.1, 36],
+    deltoides: [25, 18.9],
+    biceps: [24.1, 29],
+    pectoral: [38.4, 21.4],
+    oblicuos: [33.1, 37.6],
+    'recto-abdominal': [44.4, 40.8],
+    aductores: [40.3, 52.4],
+    cuadriceps: [30.6, 52.3],
+    tibial: [32.5, 77.4],
+  },
+  POSTERIOR: {
+    trapecio: [59.4, 17.9],
+    deltoides: [73.8, 18.9],
+    romboides: [55.6, 25.1],
+    triceps: [75.9, 28.1],
+    dorsal: [62.8, 36.1],
+    erectores: [54.4, 39.9],
+    antebrazo: [80.6, 36.3],
+    gluteos: [62.8, 47],
+    isquios: [61.3, 54.8],
+    gemelos: [64.1, 76.6],
   },
 };
 

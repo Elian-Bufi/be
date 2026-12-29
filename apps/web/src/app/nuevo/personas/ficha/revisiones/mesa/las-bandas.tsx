@@ -82,7 +82,7 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
           <b style={conVariables({ '--en': laHoy })}>hoy {Number(hoy.slice(8))}</b>
         </span>
         {versiones.map((v) => (
-          <small key={v.id} className="be-revisar-banda__version" data-tono={v.area} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
+          <small key={v.id} className="be-revisar-banda__version" data-tono={v.area} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 4 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
             plan v{v.numero}
           </small>
         ))}

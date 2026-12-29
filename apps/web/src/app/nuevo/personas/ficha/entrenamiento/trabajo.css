@@ -221,19 +221,18 @@
   width: 66%;
   max-width: 3.75rem;
   height: calc((100% - 1.25rem) * var(--alto));
-  overflow: hidden;
-  border-radius: 0.25rem 0.25rem 0 0;
 }
 
 .be-trabajo__pila > i {
+  --punta: var(--mov);
+
   flex: var(--parte) 1 0;
-  min-height: 1px;
-  background: var(--mov);
+  min-height: 2px;
 }
 
 /* Al pasar por un ejercicio, lo suyo queda lleno y el resto se aclara. */
 .be-trabajo__columnas[data-pasando] .be-trabajo__pila > i {
-  background: linear-gradient(to top, var(--mov) calc(var(--suyo) * 100%), color-mix(in srgb, var(--mov) 26%, transparent) 0);
+  background: linear-gradient(to top, color-mix(in srgb, var(--mov) 66%, transparent) calc(var(--suyo) * 100%), color-mix(in srgb, var(--mov) 12%, transparent) 0);
 }
 
 .be-trabajo__plan {
@@ -283,13 +282,13 @@
   flex: none;
   width: 0.75rem;
   height: 0.75rem;
-  border-radius: 0.1875rem;
-  background: var(--mov, var(--be-calor-2));
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(var(--mov, var(--be-calor-2)), var(--mov, var(--be-calor-2))) top / 100% 2px no-repeat, color-mix(in srgb, var(--mov, var(--be-calor-2)) 30%, transparent);
   content: '';
 }
 
 .be-trabajo__clave > span[data-que='pide']::before {
-  background: var(--tenue);
+  --mov: var(--tenue);
 }
 
 .be-trabajo__clave > span[data-que='frase']::before {
@@ -507,7 +506,7 @@
 
 .be-trabajo__vasos > i::after {
   height: calc(var(--lleno) * 100%);
-  background: var(--be-calor-2);
+  background: linear-gradient(var(--be-calor-2), var(--be-calor-2)) top / 100% 2px no-repeat, linear-gradient(to bottom, color-mix(in srgb, var(--be-calor-2) 42%, transparent), color-mix(in srgb, var(--be-calor-2) 20%, transparent));
 }
 
 .be-trabajo__vasos > i[data-sin-registro] {
@@ -531,13 +530,14 @@
 .be-trabajo__barras > i {
   width: calc(var(--parte) * 100%);
   height: 0.3125rem;
-  border-radius: 0 999px 999px 0;
-  background: var(--tenue);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(var(--deja, var(--tenue)), var(--deja, var(--tenue))) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--deja, var(--tenue)) 42%, transparent), color-mix(in srgb, var(--deja, var(--tenue)) 20%, transparent));
 }
 
 .be-trabajo__barras > i + i {
+  --deja: var(--be-calor-2);
+
   height: 0.5rem;
-  background: var(--be-calor-2);
 }
 
 .be-trabajo__numeros {
@@ -780,7 +780,7 @@
 
 .be-trabajo__equilibrio i::before {
   width: calc(var(--hizo) * 100%);
-  background: var(--be-calor-2);
+  background: linear-gradient(var(--be-calor-2), var(--be-calor-2)) right / 2px 100% no-repeat, linear-gradient(to left, color-mix(in srgb, var(--be-calor-2) 48%, transparent), color-mix(in srgb, var(--be-calor-2) 24%, transparent));
 }
 
 .be-trabajo__equilibrio i::after {
@@ -796,6 +796,7 @@
 
 .be-trabajo__equilibrio [data-lado='a'] i::before {
   right: 0;
+  background: linear-gradient(var(--be-calor-2), var(--be-calor-2)) left / 2px 100% no-repeat, linear-gradient(to right, color-mix(in srgb, var(--be-calor-2) 48%, transparent), color-mix(in srgb, var(--be-calor-2) 24%, transparent));
   border-radius: 999px 0 0 999px;
 }
 

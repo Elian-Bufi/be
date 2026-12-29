@@ -515,7 +515,7 @@
 }
 
 .be-banda__hecho {
-  fill: var(--tono);
+  --punta: var(--tono);
 }
 
 .be-banda__sesion {
@@ -548,10 +548,10 @@
 }
 
 .be-banda__parte {
-  fill: color-mix(in srgb, var(--tono) 58%, var(--fondo));
+  --punta: var(--tono);
 }
 
-.be-banda__parte[data-sin-separar] {
+.be-banda__parte[data-sin-separar] > rect {
   stroke: var(--tono);
   stroke-width: 1;
   stroke-dasharray: 3 3;

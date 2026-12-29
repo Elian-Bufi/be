@@ -12,6 +12,8 @@ export interface Profesional {
   /** Qué parte de la cuota de su área se lleva, de cada 100. */
   readonly parte: number;
   readonly seSuma?: boolean;
+  /** Su retrato, en `public/instituciones/equipo`. */
+  readonly cara: string;
 }
 
 export interface PersonaDeMuestra {
@@ -60,6 +62,10 @@ export function seHacen(ejercicios: readonly EjercicioDeMuestra[], maquinas: rea
   const hay = new Set([...piso, ...maquinas.filter((m) => tiene.has(m.id)).flatMap((m) => m.da)]);
   return new Set(ejercicios.filter((e) => e.pide?.some((forma) => forma.every((x) => hay.has(x)))).map((e) => e.nombre));
 }
+
+/** Los ejercicios que usan esa máquina y no piden nada más que ella y lo que hay en el piso. */
+export const seHacenCon = (ejercicios: readonly EjercicioDeMuestra[], da: readonly string[], piso: readonly string[]) =>
+  ejercicios.filter((e) => e.pide?.some((forma) => forma.some((x) => da.includes(x)) && forma.every((x) => da.includes(x) || piso.includes(x))));
 
 /** La máquina que falta y más ejercicios agregaría; `null` si ninguna agrega. */
 export function laQueMasAgrega(ejercicios: readonly EjercicioDeMuestra[], maquinas: readonly Maquina[], piso: readonly string[], tiene: ReadonlySet<string>) {

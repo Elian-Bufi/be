@@ -5,6 +5,7 @@ import { nombreDeZona } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { CuerpoQueSeToca } from '../../app/nuevo/piezas/cuerpo-que-se-toca';
 import type { Nivel } from '../../app/nuevo/piezas/cuerpo';
+import { ConLaFigura } from '../../app/nuevo/piezas/figura-del-cuerpo';
 import { conVariables } from '../../app/nuevo/piezas/variables';
 import { nn } from './cuentas';
 import { MUSCULOS } from './muestra';
@@ -62,7 +63,7 @@ export function MusculoPorMusculo() {
             <i className="po-clave__hizo" />
             registradas
           </span>
-          <span>por semana, en un plan de muestra</span>
+          <span>por semana</span>
         </p>
         <div className="po-musculos__otros" role="group" aria-label="Los demás músculos">
           {LOS_DEMAS.map((x) => (
@@ -74,17 +75,19 @@ export function MusculoPorMusculo() {
       </div>
       <div className="po-cuerpo" ref={lugarDelCuerpo}>
         {cerca ? (
-          <CuerpoQueSeToca
-            niveles={NIVELES}
-            elegidas={new Set([elegido])}
-            senalada={senalada}
-            alSenalar={setSenalada}
-            alTocar={(z) => {
-              if (MUSCULOS.some((x) => x.zona === z)) setElegido(z);
-            }}
-            seToca={(z) => MUSCULOS.some((x) => x.zona === z)}
-            dice={(z) => nombreDeZona(z) ?? ''}
-          />
+          <ConLaFigura sexo="MUJER">
+            <CuerpoQueSeToca
+              niveles={NIVELES}
+              elegidas={new Set([elegido])}
+              senalada={senalada}
+              alSenalar={setSenalada}
+              alTocar={(z) => {
+                if (MUSCULOS.some((x) => x.zona === z)) setElegido(z);
+              }}
+              seToca={(z) => MUSCULOS.some((x) => x.zona === z)}
+              dice={(z) => nombreDeZona(z) ?? ''}
+            />
+          </ConLaFigura>
         ) : (
           <span aria-hidden="true" />
         )}

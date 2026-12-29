@@ -91,7 +91,7 @@ export function Cobros() {
               ))}
             </ul>
           </div>
-          <p className="be-inst__nota">Pagos de muestra. Cada línea, {pesos(CADA_LINEA)}. Tocá a alguien del equipo para cambiar su parte.</p>
+          <p className="be-inst__nota">Cada línea, {pesos(CADA_LINEA)}. Tocá a alguien del equipo para cambiar su parte.</p>
         </div>
       </div>
     </section>

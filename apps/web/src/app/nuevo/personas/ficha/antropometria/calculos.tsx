@@ -219,7 +219,7 @@ function LasDos({ dos, antes, ahora }: { dos: DosTomas; antes: Reparto; ahora: R
   const barra = (cual: 'antes' | 'ahora') => (
     <div className="be-calculos-dos__barra" data-cual={cual}>
       {dos.partes.map((p) => (
-        <i key={p.clave} data-parte={p.clave} style={conVariables({ '--cuanto': `${(p[cual].kg / Math.max(antes.peso, ahora.peso)) * 100}%` })} />
+        <i key={p.clave} className="be-en-punta" data-hacia="derecha" data-parte={p.clave} style={conVariables({ '--cuanto': `${(p[cual].kg / Math.max(antes.peso, ahora.peso)) * 100}%` })} />
       ))}
     </div>
   );

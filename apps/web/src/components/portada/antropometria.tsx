@@ -60,7 +60,7 @@ export function DeQueEstaHecho() {
     <>
       <div className="po-figura" role="group" aria-label="Las medidas de la toma, sobre la figura">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/portada/figura.webp" width={526} height={1300} alt="Figura de muestra de una mujer, de frente y con ropa deportiva, con las cinco medidas de la toma señaladas en su lugar." loading="lazy" decoding="async" />
+        <img src="/portada/figura.webp" width={526} height={1300} alt="Figura de una mujer, de frente y con ropa deportiva, con las cinco medidas de la toma señaladas en su lugar." loading="lazy" decoding="async" />
         <svg viewBox={`0 0 100 ${FIGURA_ALTO.toFixed(2)}`} aria-hidden="true">
           {MEDIDAS.map((m) => {
             const [cx, cy, rx] = [FIGURA_X + (m.x / 100) * FIGURA_ANCHO, (m.y / 100) * FIGURA_ALTO, (m.radio / 100) * FIGURA_ANCHO];
