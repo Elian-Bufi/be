@@ -44,6 +44,7 @@ import { leerMiEvolucion } from '../../lecturas-de-las-zonas';
 import type { Ir } from '../../navegacion';
 import { marcaDeCompletarTusDatos } from '../../pantallas/inicio-datos-del-perfil';
 import { pasosQueFaltan, type PasoQueFalta } from '../../pasos-del-acceso';
+import { enCursoEnElTelefono } from '../../sesion-en-curso';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
 import { Boton } from '../boton';
@@ -56,6 +57,7 @@ import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { textoDeLaFalla, type AlPerderLaSesion, type Falla } from './sesion';
+import { queHacerConLaRecordada } from './tope-al-volver';
 
 export { faltaElA3 };
 
@@ -249,9 +251,39 @@ const recordarQueSeLeyo = async (ids: readonly string[]): Promise<void> => {
   await AsyncStorage.setItem(LEIDAS, [...new Set([...ids, ...antes])].slice(0, 10).join(',')).catch(() => undefined);
 };
 
-/** Una sesión que se cerró sola por el tope de tiempo: se avisa una vez. En la sesión misma, solo el de esa. */
-export function AvisoDelTope({ draftId }: { readonly draftId?: string }) {
+/** La última sesión que corrió en este aparato: solo su identificador. */
+const LA_QUE_CORRIO = 'be.tope-de-la-sesion.la-que-corrio';
+
+/** La que se cerró por el tope mientras el aparato ya no la tenía (un navegador, al volver a entrar): la confirma el servidor. */
+function useElTopeAlVolver(token: string | undefined): readonly [string | null, () => void] {
   const almacen = useEntrenamientoLocal();
+  const corre = enCursoEnElTelefono(almacen.sesiones())?.draftId ?? null;
+  const [cual, setCual] = useState<string | null>(null);
+  useEffect(() => {
+    if (corre) void AsyncStorage.setItem(LA_QUE_CORRIO, corre).catch(() => undefined);
+  }, [corre]);
+  useEffect(() => {
+    if (!token) return;
+    let vigente = true;
+    void (async () => {
+      const id = await AsyncStorage.getItem(LA_QUE_CORRIO).catch(() => null);
+      // Si el aparato la tiene, avisa él.
+      if (!id || !vigente || almacen.sesiones().some((s) => s.draftId === id)) return;
+      const que = await queHacerConLaRecordada(id, { enCurso: () => api.sesionEnCurso(token), tiempos: (d) => api.tiemposDelBorrador(token, d) });
+      if (que === 'olvidar') await AsyncStorage.removeItem(LA_QUE_CORRIO).catch(() => undefined);
+      if (vigente && que === 'avisar' && !(await leidasDelTope()).includes(id)) setCual(id);
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, [almacen, token]);
+  return [cual, () => setCual(null)];
+}
+
+/** Una sesión que se cerró sola por el tope de tiempo: se avisa una vez. En la sesión misma, solo el de esa. */
+export function AvisoDelTope({ draftId, token }: { readonly draftId?: string; readonly token?: string }) {
+  const almacen = useEntrenamientoLocal();
+  const [alVolver, yaSeLeyo] = useElTopeAlVolver(token);
   const pendientes = almacen.cerradasPorElTopeSinAvisar().filter((s) => draftId === undefined || s.draftId === draftId);
   const cuales = pendientes.map((s) => s.draftId).join(',');
   // Hasta saber cuáles se leyeron no se dibuja: no aparece y desaparece.
@@ -268,13 +300,15 @@ export function AvisoDelTope({ draftId }: { readonly draftId?: string }) {
       vigente = false;
     };
   }, [almacen, cuales]);
-  if (cuales === '' || miradas !== cuales) return null;
+  const delAparato = cuales !== '' && miradas === cuales;
+  if (!delAparato && alVolver === null) return null;
   return (
     <Aviso titulo={TEXTOS_DE_LA_SESION.cierrePorTope} icono="reloj">
       <Boton
         texto={TEXTOS_DE_LA_SESION.entendido}
         alTocar={() => {
-          void recordarQueSeLeyo(cuales.split(','));
+          void recordarQueSeLeyo([...(delAparato ? cuales.split(',') : []), ...(alVolver ? [alVolver] : [])]);
+          yaSeLeyo();
           for (const s of pendientes) almacen.marcarAvisoDelTope(s.draftId);
         }}
       />
