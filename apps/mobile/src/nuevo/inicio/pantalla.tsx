@@ -499,7 +499,7 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   );
   const losAvisos = (
     <>
-      <AvisoDelTope />
+      {compu ? <AvisoDelTope /> : null}
       <ParaResponder token={token} sesionPerdida={sesionPerdida} ir={ir} />
       <ChequeoSemanal token={token} hoy={hoy} sesionPerdida={sesionPerdida} />
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
@@ -602,8 +602,10 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
         {laOtraMitad}
         {loQueLlevas}
       </View>
-      {losAvisos}
+      {/* El día primero; lo que hay para responder ya está arriba, en la cabecera. */}
+      <AvisoDelTope />
       {horaPorHora}
+      {losAvisos}
       {comoEstas}
       {lasCajas}
       {laHojaDeCuando}

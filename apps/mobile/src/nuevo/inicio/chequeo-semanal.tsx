@@ -19,7 +19,7 @@ import { Boton } from '../boton';
 import { Campo } from '../campo';
 import { Fichas } from '../formularios/controles';
 import { Hoja } from '../hoja';
-import { Aviso, Seccion } from '../tarjeta';
+import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { hayCambiosEnElChequeo, lasAnteriores, laSemanaDe, datosDelChequeo, lineaDeLoQueFalta, loElegidoDe, loQueSeManda, type LoElegido } from './chequeo';
@@ -37,16 +37,21 @@ export function ChequeoSemanal({ token, hoy, sesionPerdida }: { readonly token: 
   const { date, answer, professionals } = datos.current;
   const anteriores = lasAnteriores(datos);
   return (
-    <Seccion titulo={C.titulo}>
-      <Texto clase="nota" color="tenue">
-        {answer ? `${laSemanaDe(date)}. ${C.enviado}` : `${laSemanaDe(date)}. ${C.bajada}`}
-      </Texto>
-      {answer ? <LoQueContaste respuesta={answer} /> : null}
-      {answer?.message ? <Texto clase="lectura">«{answer.message}»</Texto> : null}
-      <View style={estilos.botones}>
-        <Boton texto={answer ? C.cambiar : 'Responder'} tipo={answer ? 'secundario' : 'principal'} alTocar={() => setAbierta('responder')} />
-        {anteriores.length > 0 ? <Boton texto="Otras semanas" alTocar={() => setAbierta('anteriores')} /> : null}
-      </View>
+    <Seccion titulo={answer ? undefined : C.titulo} primera={answer !== null}>
+      {/* Ya mandado, un renglón: lo que contó y las otras semanas se abren desde ahí. */}
+      {answer ? (
+        <Renglon titulo={C.titulo} detalle={`${laSemanaDe(date)}. ${C.enviado}`} alTocar={() => setAbierta('anteriores')} />
+      ) : (
+        <>
+          <Texto clase="nota" color="tenue">
+            {`${laSemanaDe(date)}. ${C.bajada}`}
+          </Texto>
+          <View style={estilos.botones}>
+            <Boton texto="Responder" tipo="principal" alTocar={() => setAbierta('responder')} />
+            {anteriores.length > 0 ? <Boton texto="Otras semanas" alTocar={() => setAbierta('anteriores')} /> : null}
+          </View>
+        </>
+      )}
       <HojaDelChequeo
 
         token={token}
@@ -57,7 +62,15 @@ export function ChequeoSemanal({ token, hoy, sesionPerdida }: { readonly token: 
         recargar={cargar}
         alCerrar={() => setAbierta(null)}
       />
-      <Hoja visible={abierta === 'anteriores'} titulo="Otras semanas" nota="Lo que contaste, tal como lo mandaste." alCerrar={() => setAbierta(null)}>
+      <Hoja visible={abierta === 'anteriores'} titulo={answer ? 'Tus semanas' : 'Otras semanas'} nota="Lo que contaste, tal como lo mandaste." alCerrar={() => setAbierta(null)}>
+        {answer ? (
+          <View style={estilos.anterior}>
+            <Texto clase="nombre">{laSemanaDe(date)}</Texto>
+            <LoQueContaste respuesta={answer} />
+            {answer.message ? <Texto clase="nota">«{answer.message}»</Texto> : null}
+            <Boton texto={C.cambiar} alTocar={() => setAbierta('responder')} />
+          </View>
+        ) : null}
         {anteriores.map((h) => (
           <View key={h.date} style={estilos.anterior}>
             <Texto clase="nombre">{laSemanaDe(h.date)}</Texto>

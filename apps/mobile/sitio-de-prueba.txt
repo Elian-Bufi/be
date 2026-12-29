@@ -8,3 +8,4 @@ sesión cuentan dos veces lo que se hace de un lado y del otro.
 
 2026-12-28 02:05 · Primera versión del sitio. La app nueva se elige en Perfil, «Versión de la app». El cuerpo en movimiento no está
 en este sitio: se ve la foto del ejercicio.
+- 29/12: los arreglos de Inicio, Nutrición y Entrenamiento, la foto entera y los reintentos después de un corte.
