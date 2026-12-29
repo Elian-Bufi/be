@@ -110,7 +110,7 @@ export function PantallaDeEntrenamientoNueva({ token, identidadId, salir, ir, su
     <View style={estilos.pantalla}>
       <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={elegirVista} />
       {/* DL-230: si una sesión se cerró sola a las 12 horas, se dice acá la próxima vez que se la ve. */}
-      <AvisoDelTope />
+      <AvisoDelTope token={token} />
       {contenido}
       {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} style={estilos.suelto} /> : null}
     </View>
