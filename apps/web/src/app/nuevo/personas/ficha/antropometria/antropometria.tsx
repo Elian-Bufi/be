@@ -26,6 +26,7 @@ import { Calculos } from './calculos';
 import { CargarToma, type ComoQuedo } from './cargar-toma';
 import { ComoViene } from './como-viene';
 import { hayCopia, leerLaCopia, QUEDO_EN_LA_PESTANA } from './copia-de-la-mesa';
+import { CuerpoEn3D, useCuerpoEn3D, type ElCuerpoEn3D } from './cuerpo-en-3d';
 import { Fotos } from './fotos';
 import { OtraToma, useLaEmpezada } from './otra-toma';
 import { TomaAbierta } from './toma-abierta';
@@ -34,10 +35,10 @@ import { LaFiguraSabida } from './una-foto';
 import { useFigura, useMirando, useOrdenado, type LoLeido, type QueSeMira } from './usar-lo-leido';
 
 export function Antropometria() {
-  return <LoQueSeMidio mira={useMirando()} arma={useArmando()} />;
+  return <LoQueSeMidio mira={useMirando()} arma={useArmando()} en3D={useCuerpoEn3D()} />;
 }
 
-function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
+function LoQueSeMidio({ mira, arma, en3D }: { mira: QueSeMira; arma: LoQueSeArma; en3D: ElCuerpoEn3D }) {
   const { token, sesionPerdida, id, hoy, zona, avisarSinAcceso, releer: releerLaFicha } = useFicha();
   const [cargando, setCargando] = useState(false);
   const identidadId = useSesion().sesion?.identidadId ?? null;
@@ -110,10 +111,11 @@ function LoQueSeMidio({ mira, arma }: { mira: QueSeMira; arma: LoQueSeArma }) {
   return (
     <div className="be-antropo">
       {medido.lectura.tipo === 'lista' && medido.lectura.sinActualizar ? <Falla texto="No se pudo actualizar: lo que se ve es de la última vez que se leyó." reintentar={medido.enSilencio} /> : null}
-      {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} />}
+      {leido.tomas.length === 0 ? <SinTomas alCargar={() => setCargando(true)} /> : vista === 'tomas' ? <Tomas leido={leido} mira={mira} alCargar={() => setCargando(true)} /> : vista === 'calculos' ? <Calculos leido={leido} mira={mira} /> : <ComoViene leido={leido} mira={mira} alVerloEn3D={() => en3D.abrir('3d')} />}
       <LoQueFaltaDecir leido={leido} />
       <LaFiguraSabida.Provider value={sabida}>{abierta ? <TomaAbierta leido={leido} tomaId={abierta} mira={mira} /> : null}</LaFiguraSabida.Provider>
       {arma.abierto && leido.tomas.length > 0 ? <Lamina key={id} leido={leido} arma={arma} /> : null}
+      {en3D.abierto && leido.tomas.length > 0 ? <CuerpoEn3D key={`cuerpo-${id}`} leido={leido} alCerrar={en3D.cerrar} /> : null}
       {cargando ? <CargarToma leido={leido} sexoElegido={mira.filtros.ecuaciones === null ? null : mira.filtros.ecuaciones === 'mujer' ? 'MUJER' : 'HOMBRE'} alQuedar={alQuedar} alCerrar={cerrarLaMesa} /> : null}
       <Aviso aviso={aviso} alCerrar={cerrarElAviso} />
     </div>

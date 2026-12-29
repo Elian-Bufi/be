@@ -5,9 +5,13 @@
  *   que no hubo.
  * - **Lo que no se midió no se manda:** la figura lo estima y lo dice; acá no se completa con la toma de antes.
  * - **Una sola talla para todas,** la última que se midió: un milímetro de diferencia entre dos tomas no agranda a nadie.
- * - **Es un modelo de adultos.** Sin la edad, o con menos de 18, no se arma.
+ * - **Es un modelo de adultos.** Sin la edad no se arma, y las tomas de antes de los 18 no entran.
+ * - **Los hábitos van al lado, sin sacar conclusiones:** un día que no se leyó, o de antes de que empezara a anotar, no es un día sin nada.
  */
-import type { SexoDeLaLamina } from '@be/domain';
+import { diasEntreFechas, fechasDelRango, type SexoDeLaLamina } from '@be/domain';
+import { MINIMO_DE_DIAS_PARA_LA_MEDIA } from '../../../../pro/advisees/graficos/nutricion/por-semana';
+import { realizada, type Sesion } from '../general/entrenamiento';
+import { estadoDelDia, type LoComido, type Medida as DeLoComido } from '../general/nutricion';
 import { unaPorDia, type Medida, type Punto, type Toma } from './lectura';
 
 /** Cada medida del catálogo, con el nombre que lleva en la figura. Todas van en su unidad: cm, y los pliegues en mm. */
@@ -107,14 +111,28 @@ interface LoQueHay {
   readonly medidas: readonly Medida[];
   /** `null`: todavía no se sabe. */
   readonly figura: SexoDeLaLamina | null;
-  readonly edad: number | null;
+  /** Las que se anotaron, de la más vieja a la más nueva. */
+  readonly edades: readonly EdadAnotada[];
+}
+export interface EdadAnotada {
+  readonly dia: string;
+  readonly valor: number;
 }
 
-export function cuerpoAMedida({ tomas, medidas, figura, edad }: LoQueHay): CuerpoAMedida {
+/** Cuántos años tenía ese día, por lo menos: parte de la última edad que se anotó hasta ahí o, si no hay, de la primera que vino después. */
+export function edadEn(edades: readonly EdadAnotada[], dia: string): number | null {
+  const antes = edades.filter((e) => e.dia <= dia).at(-1);
+  if (antes) return antes.valor + Math.floor(diasEntreFechas(antes.dia, dia) / 365.25);
+  const despues = edades[0];
+  return despues ? despues.valor - Math.ceil(diasEntreFechas(dia, despues.dia) / 365.25) : null;
+}
+
+export function cuerpoAMedida({ tomas, medidas, figura, edades }: LoQueHay): CuerpoAMedida {
   const no = (por: PorQueNo): CuerpoAMedida => ({ tipo: 'no', por });
   if (figura === null) return no('figura');
-  if (edad === null) return no('edad');
-  if (edad < DESDE_QUE_EDAD) return no('menor');
+  if (edades.length === 0) return no('edad');
+  const deAdulto = tomas.filter((t) => (edadEn(edades, t.dia) ?? 0) >= DESDE_QUE_EDAD);
+  if (tomas.length > 0 && deAdulto.length === 0) return no('menor');
 
   const puntos = (clave: string): readonly Punto[] => medidas.find((m) => m.clave === clave)?.puntos ?? [];
   const deTalla = puntos('talla');
@@ -129,10 +147,60 @@ export function cuerpoAMedida({ tomas, medidas, figura, edad }: LoQueHay): Cuerp
         return suyo ? [[nombre, suyo.valor]] : [];
       }),
     ) as Valores<T>;
-  const completas = tomas
+  const completas = deAdulto
     .map((t): TomaDeLaFigura => ({ toma: t.id, dia: t.dia, talla, ...deLaToma(CINTAS, t.id), p: deLaToma(PLIEGUES, t.id), d: deLaToma(DIAMETROS, t.id) }))
     .filter((t) => t.cintura !== undefined && (t.cadera !== undefined || t.abdomen !== undefined));
   const alcanzan = unaPorDia(completas, (t) => t.dia);
   if (alcanzan.length === 0) return no('medidas');
   return { tipo: 'cuerpo', sexo: figura === 'MUJER' ? 'm' : 'h', tomas: lasQueEntran(alcanzan), habia: alcanzan.length };
+}
+
+// ─── Lo que hizo en esas fechas ───────────────────────────────────────────────────────────────
+
+/** Un día, como lo lee la figura: `c` lo que comió, con `null` en lo que no se sabe entero; `s` cuántas sesiones hizo. */
+export interface DiaDeLaFigura {
+  readonly c: { readonly kc: number | null; readonly p: number | null; readonly h: number | null; readonly g: number | null; /** Tiene las cantidades enteras, y ya terminó. */ readonly todo: boolean } | null;
+  readonly s: number;
+  /** De ese día no se sabe nada. */
+  readonly no?: true;
+}
+export interface HabitosDeLaFigura {
+  /** Todos los días desde la primera toma hasta hoy. */
+  readonly dias: readonly DiaDeLaFigura[];
+  readonly comidas: boolean;
+  readonly sesiones: boolean;
+  /** Con cuántos días enteros se hace un promedio. */
+  readonly minimo: number;
+}
+interface LoQueHizo {
+  /** El día de la primera toma, y desde cuándo se leyó: lo de antes no se sabe. */
+  readonly desde: string;
+  readonly leidoDesde: string;
+  readonly hoy: string;
+  /** `null`, en estas dos: no lo comparte, o no se pudo leer. */
+  readonly comido: Readonly<Record<DeLoComido, LoComido>> | null;
+  readonly sesiones: readonly Sesion[] | null;
+}
+
+export function losHabitos({ desde, leidoDesde, hoy, comido, sesiones }: LoQueHizo): HabitosDeLaFigura | null {
+  const enFecha = (dia: string): boolean => dia >= leidoDesde && dia <= hoy;
+  const hechas = (sesiones ?? []).filter((s) => realizada(s) && enFecha(s.dia));
+  const comidas = (comido?.kcal.puntos ?? []).filter((p) => enFecha(p.date));
+  const empezo = [...hechas.map((s) => s.dia), ...comidas.map((p) => p.date)].sort()[0];
+  if (empezo === undefined || desde > hoy) return null;
+  const porDia = new Map<string, number>();
+  for (const s of hechas) porDia.set(s.dia, (porDia.get(s.dia) ?? 0) + 1);
+  const entero = (medida: DeLoComido, dia: string): number | null => {
+    const p = comido?.[medida].porDia.get(dia);
+    return p && dia < hoy && estadoDelDia(p) === 'entero' ? p.value : null;
+  };
+  const dias = fechasDelRango(desde, hoy).map((dia): DiaDeLaFigura => {
+    if (dia < empezo) return { c: null, s: 0, no: true };
+    const suyo = comido?.kcal.porDia.get(dia);
+    return {
+      c: suyo ? { kc: suyo.value, p: entero('proteinas', dia), h: entero('carbohidratos', dia), g: entero('grasas', dia), todo: entero('kcal', dia) !== null } : null,
+      s: porDia.get(dia) ?? 0,
+    };
+  });
+  return { dias, comidas: comidas.length > 0, sesiones: hechas.length > 0, minimo: MINIMO_DE_DIAS_PARA_LA_MEDIA };
 }

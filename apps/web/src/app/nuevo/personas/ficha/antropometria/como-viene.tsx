@@ -12,13 +12,14 @@ import { useMemo } from 'react';
 import { useMedida } from '../../../piezas/usar-medida';
 import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
+import { VerloEn3D } from './cuerpo-en-3d';
 import { DesdeCuando } from './desde-cuando';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
 import { cambio, conAlgoDe, conFechaEscrita, conUnidad, cuandoFue, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, unaPorDia, type Medida, type Toma } from './lectura';
 import { enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
-export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) {
+export function ComoViene({ leido, mira, alVerloEn3D }: { leido: LoLeido; mira: QueSeMira; alVerloEn3D: () => void }) {
   const { hoy } = useFicha();
   const { conFotos, figura, figuraSabida, alElegirFigura } = leido;
   const { filtros, filtrar } = mira;
@@ -99,6 +100,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
           <FiguraConMedidas sexo={figura} elegida={filtros.medida} alElegir={(medida) => filtrar((f) => ({ ...f, medida }))} medidas={paraLaFigura(deATomas(enLaFigura, contra.id, enElCuerpo.id), hoy)} />
           <div className="be-antropo-viene__pie">
             <p className="be-nota">{LA_FIGURA_ES}</p>
+            <VerloEn3D leido={leido} alAbrir={alVerloEn3D} />
             <button type="button" className="be-boton be-boton--secundario" aria-haspopup="dialog" onClick={() => leido.armarLaLamina(enElCuerpo.id === leido.tomas[leido.tomas.length - 1]!.id ? null : enElCuerpo.id)}>
               Armar la lámina
             </button>

@@ -31,7 +31,7 @@ const MEDIDAS = [
   medida('diametro-torax-anteroposterior', { c: 19 }),
 ];
 const sin = (clave) => MEDIDAS.filter((m) => m.clave !== clave);
-const arma = (mas = {}) => A.cuerpoAMedida({ tomas: TOMAS, medidas: MEDIDAS, figura: 'MUJER', edad: 31, ...mas });
+const arma = (mas = {}) => A.cuerpoAMedida({ tomas: TOMAS, medidas: MEDIDAS, figura: 'MUJER', edades: [{ dia: '2026-12-11', valor: 31 }], ...mas });
 
 test('cada toma lleva lo que se midió ese día y nada más', () => {
   assert.deepEqual(arma(), {
@@ -55,8 +55,8 @@ test('lo que se tomó de otra manera no entra', () => {
 test('cuando no se puede armar, dice por qué', () => {
   const casos = [
     [{ figura: null }, 'figura'],
-    [{ edad: null }, 'edad'],
-    [{ edad: 17 }, 'menor'],
+    [{ edades: [] }, 'edad'],
+    [{ edades: [{ dia: '2026-12-11', valor: 17 }] }, 'menor'],
     [{ medidas: sin('talla') }, 'talla'],
     [{ medidas: [...sin('talla'), medida('talla', { a: 120 })] }, 'talla-afuera'],
     [{ medidas: sin('perimetro-cintura') }, 'medidas'],
@@ -64,7 +64,6 @@ test('cuando no se puede armar, dice por qué', () => {
     [{ tomas: [] }, 'medidas'],
   ];
   for (const [mas, por] of casos) assert.deepEqual(arma(mas), { tipo: 'no', por });
-  assert.equal(arma({ edad: 18 }).tipo, 'cuerpo');
   for (const frase of Object.values(A.POR_QUE_NO)) assert.match(frase, /^\p{Lu}.+\.$/u);
 });
 
@@ -86,4 +85,45 @@ test('si son muchas, quedan la primera, la última y las que reparten el tiempo'
   assert.equal(new Set(seis).size, 6, 'ninguna sale dos veces');
   assert.deepEqual([...seis].sort(), seis, 'en orden');
   assert.equal(seis[5], '2026-12-31');
+});
+
+test('las tomas de antes de los 18 no entran', () => {
+  const dias = (edades) => arma({ edades }).tomas?.map((t) => t.dia) ?? arma({ edades }).por;
+  assert.deepEqual(dias([{ dia: '2026-02-10', valor: 17 }, { dia: '2026-12-11', valor: 18 }]), ['2026-12-11']);
+  // Con una sola edad, anotada al final: en febrero podía tener 17.
+  assert.deepEqual(dias([{ dia: '2026-12-11', valor: 18 }]), ['2026-12-11']);
+  // Se anotó hace tres años: ya creció.
+  assert.deepEqual(dias([{ dia: '2023-12-01', valor: 16 }]), ['2026-02-10', '2026-12-11']);
+  assert.equal(A.edadEn([], '2026-02-10'), null);
+});
+
+const punto = (date, value) => ({ date, value, quality: 'COMPLETE', partialBucket: false, missing: [], coverage: null });
+const lo = (...puntos) => ({ puntos, porDia: new Map(puntos.map((p) => [p.date, p])), objetivos: [], planes: [] });
+const sesion = (dia, como = 'hecha') => ({ id: dia + como, dia, como, nombre: 'Día 1', contado: '', ejercicios: [] });
+
+test('sus hábitos: lo que no se sabe no es un cero, y hoy no entra en ningún promedio', () => {
+  const comido = { kcal: lo(punto('2026-12-12', 2000), punto('2026-12-14', null), punto('2026-12-15', 900)), proteinas: lo(punto('2026-12-12', 120)), carbohidratos: lo(), grasas: lo() };
+  const h = A.losHabitos({ desde: '2026-12-10', leidoDesde: '2026-12-10', hoy: '2026-12-15', comido, sesiones: [sesion('2026-12-13'), sesion('2026-12-13', 'con-cambios'), sesion('2026-12-11', 'no-realizada')] });
+  assert.deepEqual(h, {
+    dias: [
+      { c: null, s: 0, no: true },
+      // La que no se hizo no cuenta como que ya había empezado.
+      { c: null, s: 0, no: true },
+      { c: { kc: 2000, p: 120, h: null, g: null, todo: true }, s: 0 },
+      { c: null, s: 2 },
+      { c: { kc: null, p: null, h: null, g: null, todo: false }, s: 0 },
+      { c: { kc: 900, p: null, h: null, g: null, todo: false }, s: 0 },
+    ],
+    comidas: true,
+    sesiones: true,
+    minimo: 4,
+  });
+});
+
+test('sin nada compartido, o sin nada anotado, no hay hábitos', () => {
+  const nada = { desde: '2026-12-10', leidoDesde: '2026-12-10', hoy: '2026-12-15' };
+  assert.equal(A.losHabitos({ ...nada, comido: null, sesiones: null }), null);
+  assert.equal(A.losHabitos({ ...nada, comido: { kcal: lo(), proteinas: lo(), carbohidratos: lo(), grasas: lo() }, sesiones: [] }), null);
+  const solo = A.losHabitos({ ...nada, comido: null, sesiones: [sesion('2026-12-14')] });
+  assert.deepEqual([solo.comidas, solo.sesiones, solo.dias.length], [false, true, 6]);
 });

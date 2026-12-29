@@ -1,0 +1,59 @@
+/* Su cuerpo en 3D (`cuerpo-en-3d.tsx`): la ventana a pantalla entera; adentro, el visor. */
+
+.be-cuerpo3d {
+  display: contents;
+}
+
+.be-cuerpo3d > .be-ventana--grande {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.be-cuerpo3d .be-ventana__cabeza {
+  align-items: center;
+  padding: 0.625rem 1.5rem 0.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-cuerpo3d .be-ventana__cabeza > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+}
+
+.be-cuerpo3d .be-ventana__cuerpo {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.be-cuerpo3d__visor {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+.be-cuerpo3d__antes {
+  display: grid;
+  flex: 1;
+  gap: 1rem;
+  align-content: center;
+  justify-items: center;
+  margin: 0;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+@media (max-width: 47.99rem) {
+  .be-cuerpo3d .be-ventana__cabeza {
+    padding: 0.5rem 1rem;
+  }
+}
