@@ -14,6 +14,7 @@ import { Desplegable } from '../../../piezas/desplegable';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Segmento } from '../../../piezas/segmento';
 import { Listo, Ventana } from '../../../piezas/ventana';
+import { sinLaSerie } from '../aproximaciones';
 import type { PrescripcionE } from '../borrador';
 import { conElEjercicio } from '../cambios';
 import { useMesa } from '../contexto';
@@ -26,7 +27,6 @@ import {
   conLoEscrito,
   enLaUnidad,
   filasDe,
-  quitarSerie,
   renglonDe,
   sonTodasIguales,
   sumarSerie,
@@ -150,7 +150,7 @@ const CAMPOS: readonly CampoDeLaSerie[] = ['repeticiones', 'carga', 'esfuerzo', 
 const TECLADO = { repeticiones: 'text', carga: 'decimal', esfuerzo: 'decimal', descanso: 'text' } as const;
 
 function Series({ p, n, poner }: Parte & { n: number }) {
-  const { borrador, persona, nombreDe } = useMesa();
+  const { borrador, persona, nombreDe, lugar, cambiar } = useMesa();
   const { notacion } = borrador.estado;
   const [sinCargas, setSinCargas] = useState<UnidadDeCarga>(unidadDe(p));
   const [cambioLaUnidad, setCambioLaUnidad] = useState(false);
@@ -210,7 +210,7 @@ function Series({ p, n, poner }: Parte & { n: number }) {
                       onClick={() => {
                         // Las que siguen se corren un lugar.
                         setConNota(new Set());
-                        poner((x) => quitarSerie(x, m));
+                        cambiar((e) => sinLaSerie(e, lugar, n, m));
                       }}
                     >
                       <Icono nombre="cerrar" tamano={18} />

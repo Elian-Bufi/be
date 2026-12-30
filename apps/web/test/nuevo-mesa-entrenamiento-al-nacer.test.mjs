@@ -43,9 +43,31 @@ test('lo que la plantilla ya traía con kilos queda, y se avisa que no son los s
   const e = estado([enPct('a', 'sent', 80, { suggestedLoad: kg(100) }), enPct('b', 'banca', 70)]);
   const r = nacer(e, ['E1', vigente(60)], ['E2', vigente(50)]);
   assert.deepEqual(llevan(r.estado), [[100], [35]]);
-  assert.match(r.que, /1 ejercicio quedó con los kilos de la plantilla, que no son los de su 1RM\.$/);
+  assert.match(r.que, /1 ejercicio quedó con otros kilos, que no son los de su 1RM\.$/);
   const solo = nacer(estado([enPct('a', 'sent', 80, { suggestedLoad: kg(100) })]), ['E1', vigente(60)]);
-  assert.deepEqual([solo.que, solo.quedaron], [null, '1 ejercicio quedó con los kilos de la plantilla, que no son los de su 1RM.']);
+  assert.deepEqual([solo.que, solo.quedaron], [null, '1 ejercicio quedó con otros kilos, que no son los de su 1RM.']);
+});
+
+test('el cartel no culpa al 1RM cuando lo que choca es la unidad, ni a los kilos que ya eran los suyos', () => {
+  const lb = (value) => ({ ...vigente(value), valor: { value, unit: 'lb' } });
+  const serie = (suggestedLoad) => ({ repetitions: { value: 5 }, ...(suggestedLoad ? { suggestedLoad } : {}) });
+  const justa = nacer(estado([enPct('a', 'sent', 80, { sets: [serie(kg(80)), serie()] })]), ['E1', vigente(100)]);
+  assert.deepEqual([llevan(justa.estado), justa.que], [[[80, 80]], 'Kilos puestos desde su 1RM en 1 ejercicio.']);
+  const mezcla = nacer(estado([enPct('a', 'sent', 80), enPct('b', 'sent', 80, { sets: [serie(kg(60)), serie()] })]), ['E1', lb(225)]);
+  assert.equal(mezcla.que, 'Kilos puestos desde su 1RM en 1 ejercicio. En 1 ejercicio hay cargas en otra unidad que su 1RM: esas no se tocaron.');
+  const doble = nacer(estado([enPct('a', 'sent', 80, { suggestedLoad: kg(100) })]), ['E1', lb(100)]);
+  assert.deepEqual([doble.que, doble.quedaron], [null, 'En 1 ejercicio hay cargas en otra unidad que su 1RM: esas no se tocaron.'], '100 kg con un máximo de 100 lb se avisa');
+});
+
+test('en la copia de una plantilla de BE las aproximaciones están solo dichas: nacen con los kilos', () => {
+  const warmUps = [{ prescriptionId: 'a', mode: 'FROM_WORKING_LOAD', workingLoadShares: [40, 60, 80], step: 2.5 }];
+  const r = nacer(estado([enPct('a', 'sent', 80)], { warmUps }), ['E1', vigente(100)]).estado;
+  assert.deepEqual(llevan(r), [[32.5, 47.5, 65, 80]]);
+  assert.deepEqual(r.bloques[0].sessions[0].prescriptions[0].sets.map((s) => s.repetitions.value), [10, 10, 10, 5]);
+  // Si no entran todas las que se escribieron, no se borra ninguna.
+  const escritas = [12, 8, 4].map((value) => ({ repetitions: { value }, setKind: 'WARM_UP', note: String(value) }));
+  const chica = nacer(estado([enPct('a', 'sent', 75, { sets: [...escritas, { repetitions: { value: 5 } }] })], { warmUps }), ['E1', vigente(10)]).estado;
+  assert.deepEqual(chica.bloques[0].sessions[0].prescriptions[0].sets.map((s) => s.note ?? null), ['12', '8', '4', null]);
 });
 
 test('las aproximaciones que calcula BE también toman sus kilos; las hechas a mano, no', () => {

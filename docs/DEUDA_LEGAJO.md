@@ -12781,10 +12781,10 @@ pedir «Calcular los kilos»; con una de BE salían solos.
 
 - **Todas empiezan en 10**, calculadas por BE o a mano (por tiempo, sin repeticiones). La que se suma repite como la última.
 - **Las repeticiones son del profesional:** recalcular cambia los kilos y nada más, y otras repeticiones no son un aviso. Los planes ya
-  escritos quedan como están.
+  escritos quedan como están, también en el editor anterior. Si entran menos, se van las más livianas.
 - **Al abrir el borrador que nació de una plantilla propia**, lo que va en % toma los kilos del 1RM de la persona, también en las
   aproximaciones que calcula BE. Llena solo lo vacío, lo dice y se deshace. Lo que la plantilla ya traía con kilos queda, y se avisa si no
-  son los de su 1RM.
+  son los de su 1RM o están en otra unidad. En la copia de una plantilla de BE, las aproximaciones nacen ahí.
 
 **Queda pendiente:** el servidor arma las Plantillas de BE con la misma cuenta del dominio: empiezan en 10 cuando esto llegue a `main`.
 

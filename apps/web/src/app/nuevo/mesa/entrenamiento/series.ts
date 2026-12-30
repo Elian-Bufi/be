@@ -13,19 +13,18 @@ import {
   esCriterioRir,
   esDeCardioPorLaClasificacion,
   esfuerzoEnCampo,
-  esPorTiempo,
   leerDescanso,
   leerNumero,
   leerRpeEscrito,
   leerTiempoDeLaSerie,
   numero,
   objetivosEfectivos,
-  REPETICIONES_DE_APROXIMACION,
   tiempoDeLaSerie,
   type EjercicioEncontrado,
   type NotacionDelEsfuerzo,
   type PrescripcionLeida,
 } from '@be/domain';
+import { repeticionesDeUnaNueva } from '../../../pro/advisees/training/aproximaciones';
 import { leerRepeticiones } from '../../../pro/advisees/training/planilla-de-series';
 import { prescripcionesDeLosMarcados } from '../../../pro/advisees/training/varios-a-la-vez';
 import type { PrescripcionE } from './borrador';
@@ -154,12 +153,8 @@ export function sumarSerie(p: PrescripcionE): PrescripcionE {
 }
 /** El calentamiento va antes que las demás, y nace sin kilos ni esfuerzo: los de trabajo no son los suyos. */
 export function sumarCalentamiento(p: PrescripcionE): PrescripcionE {
-  const suyas = p.sets.filter(esCalentamiento);
-  // Como la última que ya tenía; la primera empieza en 10, salvo que el ejercicio vaya por tiempo.
-  const trabajo = p.sets.find((s) => !esCalentamiento(s))?.repetitions;
-  const repetitions = suyas.at(-1)?.repetitions ?? (trabajo && esPorTiempo(trabajo) ? null : { value: REPETICIONES_DE_APROXIMACION });
-  const nueva: SerieE = { repetitions, setKind: 'WARM_UP', suggestedLoad: null, ...(esCriterioRir(p.intensity) ? { rir: null } : {}) };
-  const antes = suyas.length;
+  const nueva: SerieE = { repetitions: repeticionesDeUnaNueva(p), setKind: 'WARM_UP', suggestedLoad: null, ...(esCriterioRir(p.intensity) ? { rir: null } : {}) };
+  const antes = p.sets.filter(esCalentamiento).length;
   return { ...p, sets: [...p.sets.slice(0, antes), nueva, ...p.sets.slice(antes)] };
 }
 export const conLaNota = (p: PrescripcionE, n: number, nota: string): PrescripcionE => ({ ...p, sets: p.sets.map((s, m) => (m === n ? { ...s, note: nota || null } : s)) });

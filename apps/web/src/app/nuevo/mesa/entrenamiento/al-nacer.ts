@@ -5,9 +5,8 @@
  * - **Es un cambio más:** se ve, se dice y se deshace.
  */
 import type { UnoRMVigente, VersionDePlanDeEntrenamiento } from '@be/domain';
-import { prescripcionesDe, type Citados, type Estado } from './borrador';
+import type { Citados, Estado } from './borrador';
 import { cargasDeHoy, conLosKilos, kilosDe, losQueVanEnPorcentaje, sinKilos } from './kilos';
-import { llevanEsaCarga } from './porcentaje';
 
 /** Los que ya se miraron en esta pestaña: si se deshace, no se vuelve a hacer al abrirlo de nuevo. Solo sus identificadores. */
 const YA = new Set<string>();
@@ -15,30 +14,37 @@ export const yaTieneSusKilos = (planId: string): void => void YA.add(planId);
 /** Un borrador que salió de una plantilla y que nadie tocó todavía: sigue en su primera versión. */
 export const esperaSusKilos = (p: Pick<VersionDePlanDeEntrenamiento, 'planId' | 'state' | 'version' | 'templateOrigin'>): boolean => p.state === 'DRAFT' && Boolean(p.templateOrigin) && p.version === 'v1' && !YA.has(p.planId);
 
-const ejercicios = (n: number): string => (n === 1 ? '1 ejercicio' : `${n} ejercicios`);
-
 export interface LosKilosAlNacer {
   readonly estado: Estado;
   /** Qué se hizo; `null`, si no se puso nada. */
   readonly que: string | null;
-  /** Lo que quedó con los kilos de la plantilla, que no son los de su 1RM; `null`, si nada. */
+  /** Lo que conviene mirar: otros kilos que los de su 1RM, o en otra unidad; `null`, si nada. */
   readonly quedaron: string | null;
 }
 
 export function losKilosAlNacer(e: Estado, citados: Citados, nombreDe: (version: string) => string, de: ReadonlyMap<string, UnoRMVigente>): LosKilosAlNacer {
-  const faltan = (x: Estado): number => new Set(prescripcionesDe(x.bloques).filter(sinKilos).map((p) => citados[p.exerciseVersionId]?.exerciseId ?? p.exerciseVersionId)).size;
   const { estado } = conLosKilos(e, citados, nombreDe, de, () => false);
-  const otros = losQueVanEnPorcentaje(e, citados, nombreDe).filter((x) => {
+  const despues = losQueVanEnPorcentaje(estado, citados, nombreDe);
+  let [puestos, sinSu1RM, conOtros, enOtraUnidad] = [0, 0, 0, 0];
+  losQueVanEnPorcentaje(e, citados, nombreDe).forEach((x, i) => {
     const vigente = de.get(x.exerciseId);
-    return x.veces.some((p) => {
-      const kilos = vigente ? kilosDe(e, p, vigente.valor, x.nombre) : null;
-      return kilos !== null && cargasDeHoy(p).length > 0 && !llevanEsaCarga(p, kilos);
-    });
-  }).length;
-  const [antes, despues] = [faltan(e), faltan(estado)];
-  const puestos = antes - despues;
-  const quedaron = otros === 0 ? null : `${otros === 1 ? '1 ejercicio quedó' : `${otros} ejercicios quedaron`} con los kilos de la plantilla, que no son los de su 1RM.`;
+    const quedo = despues[i]!.veces;
+    if (!vigente) {
+      if (x.veces.some(sinKilos)) sinSu1RM += 1;
+      return;
+    }
+    if (x.veces.some((p, k) => sinKilos(p) && !sinKilos(quedo[k]!))) puestos += 1;
+    const suyos = quedo.map((p) => kilosDe(estado, p, vigente.valor, x.nombre));
+    if (suyos.includes(null)) enOtraUnidad += 1;
+    else if (quedo.some((p, k) => cargasDeHoy(p).some((c) => c.value !== suyos[k]!.value || c.unit !== suyos[k]!.unit))) conOtros += 1;
+  });
+  const dice = (n: number, uno: string, varios: string): string[] => (n === 0 ? [] : [n === 1 ? uno : varios]);
+  const paraMirar = [
+    ...dice(conOtros, '1 ejercicio quedó con otros kilos, que no son los de su 1RM.', `${conOtros} ejercicios quedaron con otros kilos, que no son los de su 1RM.`),
+    ...dice(enOtraUnidad, 'En 1 ejercicio hay cargas en otra unidad que su 1RM: esas no se tocaron.', `En ${enOtraUnidad} ejercicios hay cargas en otra unidad que su 1RM: esas no se tocaron.`),
+  ];
+  const quedaron = paraMirar.join(' ') || null;
   if (estado === e) return { estado, que: null, quedaron };
-  const partes = [puestos > 0 ? `Kilos puestos desde su 1RM en ${ejercicios(puestos)}.` : 'Kilos al día con su 1RM.', ...(despues > 0 ? [despues === 1 ? 'A 1 le falta el 1RM.' : `A ${despues} les falta el 1RM.`] : []), ...(quedaron ? [quedaron] : [])];
-  return { estado, que: partes.join(' '), quedaron };
+  const hecho = puestos === 0 ? 'Kilos al día con su 1RM.' : `Kilos puestos desde su 1RM en ${puestos === 1 ? '1 ejercicio' : `${puestos} ejercicios`}.`;
+  return { estado, que: [hecho, ...dice(sinSu1RM, 'A 1 le falta el 1RM.', `A ${sinSu1RM} les falta el 1RM.`), ...paraMirar].join(' '), quedaron };
 }

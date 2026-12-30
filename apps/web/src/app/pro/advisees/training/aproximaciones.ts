@@ -10,6 +10,7 @@
  */
 import {
   DESCANSO_DE_APROXIMACION,
+  REPETICIONES_DE_APROXIMACION,
   aproximacionesAjustadas,
   esDeCalentamiento,
   implementoDelEjercicio,
@@ -60,12 +61,35 @@ export function conAproximacionesCalculadas(p: Prescripcion, a: AproximacionesDe
   return [...seriesDeAproximacion(trabajo, a.workingLoadShares, a.step, unidadDeLaPrescripcion(p)), ...efectivas];
 }
 
-/** «A mano»: tantas aproximaciones como se pidan; las que se suman copian la última (o nacen vacías), las de más se quitan. */
+/** Con qué repeticiones nace una más: las de la última que ya tenía; la primera, 10, salvo que el ejercicio vaya por tiempo. */
+export function repeticionesDeUnaNueva(p: Prescripcion): Serie['repetitions'] {
+  const ultima = p.sets.filter(esDeCalentamiento).at(-1);
+  if (ultima) return ultima.repetitions;
+  const deTrabajo = p.sets.find((s) => !esDeCalentamiento(s))?.repetitions;
+  return deTrabajo && esPorTiempo(deTrabajo) ? null : { value: REPETICIONES_DE_APROXIMACION };
+}
+
+/**
+ * Al calcularlas cambian las cargas y nada más: las repeticiones, la nota y el descanso que ya tenía cada una quedan. Si ahora entran
+ * menos, se van las más livianas, y cada una de las que quedan sigue con lo suyo.
+ */
+export function conLoEscritoEnCadaUna(calculadas: readonly Serie[], antes: Prescripcion): Serie[] {
+  const suyas = antes.sets.filter(esDeCalentamiento).slice(-Math.max(1, calculadas.filter(esDeCalentamiento).length));
+  let n = 0;
+  return calculadas.map((s) => {
+    if (!esDeCalentamiento(s)) return s;
+    const suya = suyas[n++];
+    if (!suya) return { ...s, repetitions: repeticionesDeUnaNueva(antes) };
+    return { ...s, repetitions: suya.repetitions, ...(suya.restSeconds !== undefined ? { restSeconds: suya.restSeconds } : {}), ...(suya.note ? { note: suya.note } : {}) };
+  });
+}
+
+/** «A mano»: tantas aproximaciones como se pidan; las que se suman copian la última (o nacen sin carga, con 10 repeticiones), las de más se quitan. */
 export function conCantidadAMano(p: Prescripcion, cuantas: number): readonly Serie[] {
   const actuales = p.sets.filter(esDeCalentamiento);
   const efectivas = p.sets.filter((s) => !esDeCalentamiento(s));
   const ultima = actuales[actuales.length - 1];
-  const nuevas: Serie[] = Array.from({ length: Math.max(0, cuantas - actuales.length) }, (): Serie => (ultima ? structuredClone(ultima) : { repetitions: null, setKind: 'WARM_UP', rir: null, restSeconds: DESCANSO_DE_APROXIMACION }));
+  const nuevas: Serie[] = Array.from({ length: Math.max(0, cuantas - actuales.length) }, (): Serie => (ultima ? structuredClone(ultima) : { repetitions: repeticionesDeUnaNueva(p), setKind: 'WARM_UP', rir: null, restSeconds: DESCANSO_DE_APROXIMACION }));
   return [...actuales.slice(0, cuantas), ...nuevas, ...efectivas];
 }
 

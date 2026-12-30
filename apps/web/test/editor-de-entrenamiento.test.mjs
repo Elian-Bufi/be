@@ -151,6 +151,12 @@ test('TEST-EE-14 · las aproximaciones «Por %» desde la carga de trabajo, con 
   // «A mano»: suma o quita aproximaciones sin tocar las efectivas.
   assert.equal(A.conCantidadAMano(conAprox, 1).length, 3);
   assert.equal(A.conCantidadAMano(p, 2).filter((s) => s.setKind === 'WARM_UP').length, 2);
+  assert.deepEqual(A.conCantidadAMano(p, 2).slice(0, 2).map((s) => s.repetitions), [{ value: 10 }, { value: 10 }]);
+  // DL-270: un plan escrito con 8, 5 y 3 las conserva al recalcular, y así se ve antes.
+  const de853 = { ...conAprox, sets: conAprox.sets.map((s, n) => (n < 3 ? { ...s, repetitions: { value: [8, 5, 3][n] } } : s)) };
+  assert.deepEqual(A.conLoEscritoEnCadaUna(A.conAproximacionesCalculadas(de853, { ...config, step: 5 }), de853).slice(0, 3).map((s) => s.repetitions.value), [8, 5, 3]);
+  assert.match(APROXIMACIONES, /sets: conLoEscritoEnCadaUna\(sets, conCarga\)/);
+  assert.match(APROXIMACIONES, /previas = calculadas \? conLoEscritoEnCadaUna\(calculadas, p\)/);
   // Los rótulos: A1, A2… y las efectivas 1, 2.
   assert.deepEqual(A.rotulosConAproximaciones(sets).map((r) => r.corto), ['A1', 'A2', 'A3', '1', '2']);
   // Sin carga de trabajo, no hay qué calcular.
