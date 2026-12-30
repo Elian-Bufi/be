@@ -13010,9 +13010,6 @@ pedir «Calcular los kilos»; con una de BE salían solos.
 
 **Pruebas:** `planificacion-del-plan.test.ts`, `nuevo-mesa-entrenamiento-armar.test.mjs` y `nuevo-mesa-entrenamiento-al-nacer.test.mjs`.
 
-**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
-`apps/web/test/series-por-tiempo.test.mjs`.
-
 ## DL-271 — El asistente (MCP) guarda los kilos que el profesional dicta
 
 **Prioridad:** media · **Documento:** DL-108 (D-2: las cargas de una plantilla) · DL-122 (la carga de cada serie) · DL-257 · **Estado:**
