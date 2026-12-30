@@ -133,6 +133,7 @@ function Tuyas({ creando, alEmpezar }: { creando: boolean; alEmpezar: (de: DeDon
           ))}
         </ul>
       ) : null}
+      {enUso.length > 0 ? <p className="be-nota">Lo que va en porcentaje toma los kilos de su 1RM. Donde no lo tengas, queda para completar.</p> : null}
       {lista && !lista.completa ? (
         <button type="button" className="be-boton be-boton--secundario be-ver-mas" {...siNoEspera(lista.actualizando, () => void verMas())}>
           {lista.actualizando ? 'Leyendo…' : 'Ver más'}

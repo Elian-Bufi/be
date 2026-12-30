@@ -58,7 +58,7 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
       {ajuste ? <p className="be-nota">{ajuste}</p> : null}
       {trabajo !== null && !estanAlDia(p, como) ? (
         <div role="status">
-          <p>Los kilos o las repeticiones de la tabla no son los que calcula BE.</p>
+          <p>Los kilos de la tabla no son los que calcula BE.</p>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => poner(como)}>
             Calcularlas de nuevo
           </button>

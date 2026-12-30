@@ -17,6 +17,7 @@ import {
   coincidenConLosPorcentajes,
   conAproximacionesCalculadas,
   conCantidadAMano,
+  conLoEscritoEnCadaUna,
   cuantasAproximaciones,
   PASOS_DE_REDONDEO,
   unidadDeLaPrescripcion,
@@ -40,16 +41,19 @@ export const COPY_APROXIMACIONES = {
   recalcular: 'Recalcular',
   pasarAMano: 'Dejarlas a mano',
   porcentajes: 'Porcentajes de la carga de trabajo',
-  vistaPrevia: (reps: number, carga: number, unidad: string) => `${reps} × ${numeroEnCampo(carga)} ${unidad}`,
+  vistaPrevia: (reps: string, carga: number, unidad: string) => `${reps} × ${numeroEnCampo(carga)} ${unidad}`,
   base: (carga: number, unidad: string) => `Base: ${numeroEnCampo(carga)} ${unidad}, la carga de trabajo`,
   queSon:
     'Las aproximaciones son series con menos carga, antes de las efectivas, para llegar a la carga de trabajo. Se indican y se registran, pero no entran en las cuentas ni en los gráficos.',
   comoSeCalculan:
-    'Por porcentaje: BE calcula cada una como una parte de la carga de trabajo (por ejemplo, 40, 60 y 80 % de la carga de trabajo) y la redondea al múltiplo que elijas: sin decimales raros, porque no todos los gimnasios tienen discos chicos. Las repeticiones bajan a medida que la carga sube (8, 5 y 3).',
+    'Por porcentaje: BE calcula cada una como una parte de la carga de trabajo (por ejemplo, 40, 60 y 80 % de la carga de trabajo) y la redondea al múltiplo que elijas: sin decimales raros, porque no todos los gimnasios tienen discos chicos. Empiezan con 10 repeticiones cada una, y las cambiás en la tabla.',
   redondeoPorOmision: 'El redondeo sale del implemento: máquina de placas, de a 5; barra o discos, de a 2,5; mancuernas livianas (hasta unos 10 kg), de a 1. Lo cambiás cuando quieras.',
   aManoExplica: 'A mano: escribís cada una en la tabla, arriba de las efectivas. Podés tocar cualquier carga también en «Por porcentaje»: BE avisa que ya no coincide y no pisa nada.',
 } as const;
 const T = COPY_APROXIMACIONES;
+
+/** «10», «8-12», «40 s»; sin indicar, una raya. */
+const enPalabras = (r: PrescripcionE['sets'][number]['repetitions']): string => (!r ? '—' : 'seconds' in r ? `${r.seconds} s` : 'value' in r ? String(r.value) : `${r.min}-${r.max}`);
 
 export function SeccionDeAproximaciones({
   id,
@@ -80,7 +84,7 @@ export function SeccionDeAproximaciones({
     onConfig(c);
     if (c.mode === 'FROM_WORKING_LOAD') {
       const sets = conAproximacionesCalculadas(conCarga, { ...c, prescriptionId: '' });
-      if (sets) onCambiar({ ...(conCarga !== p ? { suggestedLoad: conCarga.suggestedLoad } : {}), sets: [...sets] });
+      if (sets) onCambiar({ ...(conCarga !== p ? { suggestedLoad: conCarga.suggestedLoad } : {}), sets: conLoEscritoEnCadaUna(sets, conCarga) });
       else if (conCarga !== p) onCambiar({ suggestedLoad: conCarga.suggestedLoad });
     }
   };
@@ -93,7 +97,8 @@ export function SeccionDeAproximaciones({
     aplicar({ mode: 'FROM_WORKING_LOAD', workingLoadShares: [...porcentajesPara(n)], step: actual.step });
   };
   const noCoinciden = actual.mode === 'FROM_WORKING_LOAD' && cuantas > 0 && trabajo !== null && !coincidenConLosPorcentajes(p, { ...actual, prescriptionId: '' });
-  const previas = actual.mode === 'FROM_WORKING_LOAD' && trabajo !== null && cuantas > 0 ? conAproximacionesCalculadas(p, { ...actual, prescriptionId: '' }) : null;
+  const calculadas = actual.mode === 'FROM_WORKING_LOAD' && trabajo !== null && cuantas > 0 ? conAproximacionesCalculadas(p, { ...actual, prescriptionId: '' }) : null;
+  const previas = calculadas ? conLoEscritoEnCadaUna(calculadas, p) : null;
   return (
     <section className="aproximaciones-del-ejercicio con-ayuda-en-la-esquina" aria-labelledby={`${propio}-titulo`} data-aproximaciones data-recorrido="editor-entrenamiento-aproximaciones">
       <p id={`${propio}-titulo`} className="ejercicio-del-plan__subtitulo">
@@ -187,7 +192,7 @@ export function SeccionDeAproximaciones({
         <p className="nota aproximaciones-del-ejercicio__vista-previa" data-vista-previa-de-aproximaciones>
           {previas
             .filter((s) => s.setKind === 'WARM_UP')
-            .map((s) => T.vistaPrevia(s.repetitions && 'value' in s.repetitions ? s.repetitions.value : 0, s.suggestedLoad?.value ?? 0, unidad))
+            .map((s) => T.vistaPrevia(enPalabras(s.repetitions), s.suggestedLoad?.value ?? 0, unidad))
             .join(' · ')}
         </p>
       ) : null}

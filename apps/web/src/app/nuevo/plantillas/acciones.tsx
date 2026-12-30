@@ -37,6 +37,8 @@ interface Cuenta {
   readonly leida: PlantillaLeida;
 }
 
+const vaEnPorcentaje = (p: PlantillaLeida): boolean => p.semanas.some((s) => s.sesiones.some((x) => x.ejercicios.some((e) => e.porcentajeDelMaximo !== null)));
+const DESDE_SU_1RM = 'Los kilos salen del 1RM de la persona. Donde no lo tengas, quedan para completar.';
 const tieneSesiones = (p: PlantillaLeida): boolean => p.semanas.some((s) => s.sesiones.length > 0);
 
 // ─── Una tuya ─────────────────────────────────────────────────────────────────────────────────
@@ -108,7 +110,7 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
       </button>
       {ventana === 'nombre' ? <VentanaDeNombre plantilla={plantilla} cambiando={cambiando} cambiar={cambiar} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
       {ventana === 'versiones' ? <VentanaDeVersiones token={token} sesionPerdida={sesionPerdida} editor={editor} templateId={plantilla.templateId} nombre={plantilla.name} alCerrar={cerrar} /> : null}
-      {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={plantilla.copiedLoads ? 'Las cargas de referencia pasan al borrador: revisalas para esta persona.' : null} crear={crear} alCerrar={cerrar} /> : null}
+      {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={[...(vaEnPorcentaje(leida) ? [DESDE_SU_1RM] : []), ...(plantilla.copiedLoads ? ['Las cargas de referencia pasan al borrador: revisalas para esta persona.'] : [])].join(' ') || null} crear={crear} alCerrar={cerrar} /> : null}
     </>
   );
 }

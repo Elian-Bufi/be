@@ -4,11 +4,11 @@
  * volver a entrar, BE sabe de dónde salieron. Nada se recalcula solo: si los kilos de trabajo cambian, se dice y se elige.
  */
 import type { AproximacionesDelEjercicio, PlanificacionDelPlan } from '@be/domain';
-import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, conLasAproximacionesSinRir, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
+import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, conLasAproximacionesSinRir, conLoEscritoEnCadaUna, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
 import type { Estado, PrescripcionE } from './borrador';
 import { conElEjercicio, sesionEn } from './cambios';
 import type { Lugar } from './historia';
-import { esCalentamiento, sumarCalentamiento, TOPE_DE_SERIES } from './series';
+import { esCalentamiento, quitarSerie, sumarCalentamiento, TOPE_DE_SERIES } from './series';
 
 export type ComoSeArman = Omit<AproximacionesDelEjercicio, 'prescriptionId'>;
 
@@ -28,14 +28,17 @@ function conTantas(p: PrescripcionE, cuantas: number): PrescripcionE {
   return r;
 }
 
-/** Al calcularlas cambian los kilos y las repeticiones; la nota y el descanso que ya tenía cada una quedan. */
-function conLoEscritoEnCadaUna(calculadas: readonly PrescripcionE['sets'][number][], antes: PrescripcionE): PrescripcionE['sets'] {
-  const suyas = antes.sets.filter(esCalentamiento);
-  let n = 0;
-  return calculadas.map((s) => {
-    const suya = esCalentamiento(s) ? suyas[n++] : undefined;
-    return suya ? { ...s, ...(suya.restSeconds !== undefined ? { restSeconds: suya.restSeconds } : {}), ...(suya.note ? { note: suya.note } : {}) } : s;
-  });
+/**
+ * Las de «Las calcula BE» que esperaban los kilos de trabajo: ahora que están, se calculan. En la copia de una plantilla de BE solo está
+ * dicho cómo se arman, y nacen acá. Lo escrito no se toca, y si no entran todas las escritas quedan como estaban: no se borra ninguna.
+ */
+export function conLasQueEsperabanKilos(plan: PlanificacionDelPlan, p: PrescripcionE): PrescripcionE {
+  const dicho = plan.warmUps?.find((w) => w.prescriptionId === p.prescriptionId);
+  const suyas = p.sets.filter(esCalentamiento);
+  if (dicho?.mode !== 'FROM_WORKING_LOAD' || suyas.some((s) => s.suggestedLoad)) return p;
+  const calculadas = conAproximacionesCalculadas(p, dicho);
+  const son = calculadas?.filter(esCalentamiento).length ?? 0;
+  return calculadas && son >= suyas.length && son <= cuantasEntran(p, son) ? { ...p, ...conLasAproximacionesSinRir(p, { sets: conLoEscritoEnCadaUna(calculadas, p) }) } : p;
 }
 
 export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeArman, cuantas: number, nuevoId: () => string): Estado {
@@ -51,6 +54,14 @@ export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeAr
     return { ...(calculadas ? { ...x, ...conLasAproximacionesSinRir(x, { sets: conLoEscritoEnCadaUna(calculadas, x) }) } : conTantas(x, cuantas)), prescriptionId };
   });
   return { ...estado, planificacion: { ...e.planificacion, warmUps: cuantas > 0 ? [...otras, dicho] : otras } };
+}
+
+/** Al quitar la última aproximación deja de estar dicho cómo se arman: si no, volverían al calcular los kilos. */
+export function sinLaSerie(e: Estado, l: Lugar, n: number, cual: number): Estado {
+  const estado = conElEjercicio(e, l, n, (p) => quitarSerie(p, cual));
+  const [antes, despues] = [e, estado].map((x) => sesionEn(x.bloques, l)?.prescriptions[n]);
+  if (!antes || !despues || !e.planificacion.warmUps || cuantasAproximaciones(antes) === 0 || cuantasAproximaciones(despues) > 0) return estado;
+  return { ...estado, planificacion: { ...estado.planificacion, warmUps: e.planificacion.warmUps.filter((w) => w.prescriptionId !== antes.prescriptionId) } };
 }
 
 /** Si las escritas son las que salen de los porcentajes. A mano, o sin kilos de trabajo, no hay con qué comparar. */

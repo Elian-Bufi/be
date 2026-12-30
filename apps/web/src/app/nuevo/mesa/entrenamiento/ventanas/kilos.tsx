@@ -16,12 +16,11 @@ import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { enUnaLista } from '../bloques';
 import { useMesa, type DeQuien } from '../contexto';
 import { cargasDeHoy, conLosKilos, kilosDe, losQueVanEnPorcentaje, type EnPorcentaje } from '../kilos';
+import { leerLosUnoRM } from '../los-uno-rm';
 import { elPorcentaje, llevanEsaCarga } from '../porcentaje';
 import { unidadDe } from '../series';
 import type { PropsDeUnaVentana } from './index';
 
-/** Cuántos ejercicios contesta BE por pedido (API-RMX-01). */
-const DE_A = 60;
 const MAXIMO = 1000;
 /** «70 y 75 kg». */
 const enPalabras = (cargas: readonly CargaDelUnoRM[]): string => `${enUnaLista(cargas.map((c) => numero(c.value, 2)))} ${cargas[0]!.unit}`;
@@ -48,17 +47,10 @@ export function VentanaDeLosKilos({ persona, alCerrar }: PropsDeUnaVentana & { p
   const [pedidos] = useState(() => ejercicios.map((x) => x.exerciseId));
   const leer = useCallback(async () => {
     setNoSeLeyo(false);
-    const hay = new Map<string, UnoRMVigente>();
-    for (let n = 0; n < pedidos.length; n += DE_A) {
-      const r = await api.unoRMDeLaPersona(token, persona.id, pedidos.slice(n, n + DE_A));
-      if (!sigueAca() || sesionPerdida(r)) return;
-      if (!r.ok) return setNoSeLeyo(true);
-      for (const x of r.datos.data) {
-        const v = vigenteDeLosDatos(x);
-        if (v) hay.set(x.exerciseId, v);
-      }
-    }
-    setVigentes(hay);
+    const hay = await leerLosUnoRM(token, persona.id, pedidos, (r) => !sigueAca() || sesionPerdida(r));
+    if (hay === 'NADA') return;
+    if (hay) setVigentes(hay);
+    else setNoSeLeyo(true);
   }, [pedidos, token, persona.id, sesionPerdida, sigueAca]);
   const yaSePidio = useRef(false);
   useEffect(() => {
