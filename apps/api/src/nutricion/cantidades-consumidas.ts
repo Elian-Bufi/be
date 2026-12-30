@@ -20,6 +20,10 @@ export interface CantidadesConsumidas {
   readonly items: readonly ItemConsumido[];
 }
 
+/** Una cantidad con unidad y sin número no dice cuánto: se lee como «no se sabe», y no tira abajo la lectura del período. */
+const conNumero = (q: Cantidad | null | undefined): Cantidad | null => (typeof q?.value === 'number' && Number.isFinite(q.value) ? q : null);
+const sinNumerosRotos = (c: CantidadesConsumidas): CantidadesConsumidas => ({ ...c, items: c.items.map((i) => (i.quantity && !conNumero(i.quantity) ? { ...i, quantity: null } : i)) });
+
 type IngestaConRectificaciones = IngestaNutricional & { readonly rectificaciones?: readonly RectificacionDeCantidades[] };
 
 /**
@@ -28,7 +32,7 @@ type IngestaConRectificaciones = IngestaNutricional & { readonly rectificaciones
  */
 function cantidadesDeV1(itemsConsumidos: unknown): CantidadesConsumidas {
   const items = (itemsConsumidos as { itemId: string; quantity: Cantidad }[]) ?? [];
-  return items.length === 0 ? { status: 'UNCONFIRMED', items: [] } : { status: 'REPORTED', items: items.map((i) => ({ itemId: i.itemId, quantity: i.quantity, notEaten: false })) };
+  return items.length === 0 ? { status: 'UNCONFIRMED', items: [] } : { status: 'REPORTED', items: items.map((i) => ({ itemId: i.itemId, quantity: conNumero(i.quantity), notEaten: false })) };
 }
 
 /** La rectificación terminal de una cadena lineal (la base garantiza una raíz y una sucesora por eslabón). */
@@ -43,8 +47,8 @@ function terminal(rectificaciones: readonly RectificacionDeCantidades[]): Rectif
 export function cantidadesEfectivas(i: IngestaConRectificaciones): { readonly cantidades: CantidadesConsumidas; readonly fuente: 'ORIGINAL' | 'RECTIFIED'; readonly rectificadaEn: Date | null } | null {
   if (i.origen !== 'PRESCRIPTA') return null;
   const ultima = terminal(i.rectificaciones ?? []);
-  if (ultima) return { cantidades: ultima.cantidades as unknown as CantidadesConsumidas, fuente: 'RECTIFIED', rectificadaEn: ultima.momentoDeRegistro };
-  const original = i.cantidadesConsumidas ? (i.cantidadesConsumidas as unknown as CantidadesConsumidas) : cantidadesDeV1(i.itemsConsumidos);
+  if (ultima) return { cantidades: sinNumerosRotos(ultima.cantidades as unknown as CantidadesConsumidas), fuente: 'RECTIFIED', rectificadaEn: ultima.momentoDeRegistro };
+  const original = i.cantidadesConsumidas ? sinNumerosRotos(i.cantidadesConsumidas as unknown as CantidadesConsumidas) : cantidadesDeV1(i.itemsConsumidos);
   return { cantidades: original, fuente: 'ORIGINAL', rectificadaEn: null };
 }
 
@@ -54,8 +58,7 @@ export function cantidadesEfectivas(i: IngestaConRectificaciones): { readonly ca
  * un ítem no informado. Lo registrado por NUT-15 y nunca rectificado sale exactamente como se guardó.
  */
 export function itemsConsumidosV1(i: IngestaConRectificaciones): { itemId: string; quantity: Cantidad }[] {
-  if (i.origen !== 'PRESCRIPTA') return i.itemsConsumidos as unknown as { itemId: string; quantity: Cantidad }[];
-  if (!i.cantidadesConsumidas && (i.rectificaciones ?? []).length === 0) return i.itemsConsumidos as unknown as { itemId: string; quantity: Cantidad }[];
+  if (i.origen !== 'PRESCRIPTA' || (!i.cantidadesConsumidas && (i.rectificaciones ?? []).length === 0)) return ((i.itemsConsumidos as unknown as { itemId: string; quantity: Cantidad }[]) ?? []).filter((it) => conNumero(it.quantity));
   const efectivas = cantidadesEfectivas(i)!.cantidades;
   return efectivas.items.flatMap((it) => (it.quantity && !it.notEaten ? [{ itemId: it.itemId, quantity: it.quantity }] : []));
 }

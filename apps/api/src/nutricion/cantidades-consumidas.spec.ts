@@ -51,6 +51,16 @@ describe('DL-121 · las cantidades consumidas: vista efectiva y forma v1', () =>
     expect(itemsConsumidosV1(ingesta({ origen: 'FUERA_DE_PRESCRIPCION' }))).toEqual([]);
   });
 
+  it('una cantidad con unidad y sin número es «no se sabe», y el resto se lee igual', () => {
+    const rota = { unit: 'g' } as unknown as ReturnType<typeof g>;
+    const items = [{ itemId: 'a', quantity: g(80), notEaten: false }, { itemId: 'b', quantity: rota, notEaten: false }];
+    const leidas = { status: 'REPORTED', items: [{ itemId: 'a', quantity: g(80), notEaten: false }, { itemId: 'b', quantity: null, notEaten: false }] };
+    expect(cantidadesEfectivas(ingesta({ cantidadesConsumidas: { status: 'REPORTED', items } }))!.cantidades).toEqual(leidas);
+    const v1 = ingesta({ itemsConsumidos: [{ itemId: 'a', quantity: g(80) }, { itemId: 'b', quantity: rota }] });
+    expect(cantidadesEfectivas(v1)!.cantidades).toEqual(leidas);
+    expect(itemsConsumidosV1(v1)).toEqual([{ itemId: 'a', quantity: g(80) }]);
+  });
+
   it('dos estados equivalentes son iguales aunque cambie el orden de los ítems o de las claves', () => {
     const a = { status: 'REPORTED' as const, items: [{ itemId: 'a', quantity: g(1), notEaten: false }, { itemId: 'b', quantity: null, notEaten: true }] };
     const b = { status: 'REPORTED' as const, items: [{ notEaten: true, quantity: null, itemId: 'b' }, { itemId: 'a', notEaten: false, quantity: g(1) }] };

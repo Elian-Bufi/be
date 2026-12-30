@@ -370,6 +370,9 @@ export interface IngestaParaContraste {
   readonly contextMealId?: string | null;
 }
 
+/** El nombre de una comida para compararlo: sin tildes, mayúsculas ni espacios de más. */
+const nombreComparable = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
 /**
  * Por día: qué versión regía, qué comidas tenían registro y cuáles no (NO_DATA), las ingestas fuera del plan aparte y,
  * si el asesorado informó cantidades, la diferencia con lo prescripto para el mismo ítem y unidad. No hay porcentajes,
@@ -379,6 +382,8 @@ export interface IngestaParaContraste {
  * registrado no se pierde porque el profesional haya activado una sucesora ese mismo día.
  * - La versión del día es la del último registro del plan de esa fecha; sin registros, la que regía al terminar el día.
  * - Una comida de la versión del día toma el registro con su mismo nodo (la sucesora conserva los identificadores).
+ * - Si esa comida no lo encontró por su nodo, toma el que se llama igual: otro día tipo u otra versión le cambian el nodo, y lo que ya
+ *   comió sigue siendo su desayuno. Con dos comidas o dos registros del mismo nombre no se adivina.
  * - Un registro cuya comida no está en la versión del día se agrega con la etiqueta de su propia versión.
  *
  * El día tipo de una fecha es el que usó el asesorado al registrar; si el plan tiene uno solo, ese. Si tiene varios y
@@ -437,8 +442,22 @@ export function construirContraste(fechas: readonly string[], versiones: readonl
       const dayTypeId = propias.find((i) => i.dayTypeId)?.dayTypeId ?? (version.instantanea.dayTypes.length === 1 ? version.instantanea.dayTypes[0]!.dayTypeId : null);
       const dia = version.instantanea.dayTypes.find((d) => d.dayTypeId === dayTypeId);
       const usadas = new Set<string>();
-      const meals = (dia?.meals ?? []).map((m) => {
+      const delDiaTipo = dia?.meals ?? [];
+      const porNodo = delDiaTipo.map((m) => {
         const registro = propias.find((i) => i.mealId === m.mealId) ?? prescriptas.find((i) => i.mealId === m.mealId && !usadas.has(i.executionId)) ?? null;
+        if (registro) usadas.add(registro.executionId);
+        return registro;
+      });
+      // Después de todos los nodos: el nombre solo cubre a la comida que quedó sin registro.
+      const sinComida = prescriptas.filter((i) => !usadas.has(i.executionId));
+      const porNombre = (label: string) => {
+        const nombre = nombreComparable(label);
+        if (nombre === '' || delDiaTipo.filter((m) => nombreComparable(m.label) === nombre).length > 1) return null;
+        const suyos = sinComida.filter((i) => nombreComparable(comidaDe(i)?.label ?? '') === nombre);
+        return suyos.length === 1 ? suyos[0]! : null;
+      };
+      const meals = delDiaTipo.map((m, n) => {
+        const registro = porNodo[n] ?? porNombre(m.label);
         if (registro) usadas.add(registro.executionId);
         return entrada(m.mealId, m.label, registro, diferentesDe(version.planId, m.mealId));
       });
