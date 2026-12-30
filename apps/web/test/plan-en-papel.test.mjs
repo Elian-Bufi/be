@@ -280,7 +280,7 @@ test('TEST-PG-016 · Entrenamiento: cada bloque y microciclo, con sus sesiones, 
 test('TEST-PG-016 · el QR baja la app, el mismo archivo de la portada, sin datos de la persona ni del plan', () => {
   for (const hoja of [H.hojaDeNutricion(NUTRICION, CONTEXTO), H.hojaDeEntrenamiento(ENTRENAMIENTO, CONTEXTO)]) {
     assert.equal(hoja.app.enlace, D.APK_DE_LA_ULTIMA);
-    assert.equal(hoja.app.enlace, 'https://github.com/Elian-Bufi/be/releases/latest/download/be.apk');
+    assert.equal(hoja.app.enlace, 'https://github.com/Elian-Bufi/be-descargas/releases/latest/download/be.apk');
     const qr = JSON.stringify(hoja.app);
     for (const dato of [PERSONA, 'Diego', ASESORADO, PLAN, 'Sofía']) assert.ok(!qr.includes(dato), `el QR no lleva «${dato}»`);
     assert.equal(hoja.app.titulo, 'Escaneá para bajar BE');

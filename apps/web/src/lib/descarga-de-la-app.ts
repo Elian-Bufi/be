@@ -7,12 +7,15 @@
  * archivo, no a una página en inglés. La versión y el tamaño se leen en el navegador, de la API pública de GitHub de la
  * última publicación; si no responde, o lo que responde no tiene la forma esperada, la línea no se dibuja. Nunca se
  * escribe una versión a mano: quedaría vieja con la APK siguiente.
+ *
+ * Las publicaciones viven en `be-descargas`, un repositorio público que tiene solo el instalador (Elián, 2026-12-30): el del
+ * código puede ser privado sin cortar la descarga. Cada APK nueva se publica ahí como la última, con su `be.apk`.
  */
 
 /** El archivo de la última publicación, siempre con el mismo nombre (PG-D5). */
-export const APK_DE_LA_ULTIMA = 'https://github.com/Elian-Bufi/be/releases/latest/download/be.apk';
+export const APK_DE_LA_ULTIMA = 'https://github.com/Elian-Bufi/be-descargas/releases/latest/download/be.apk';
 /** La lectura pública de la última publicación: sin credenciales y sin datos de quien mira. */
-export const LECTURA_DE_LA_ULTIMA = 'https://api.github.com/repos/Elian-Bufi/be/releases/latest';
+export const LECTURA_DE_LA_ULTIMA = 'https://api.github.com/repos/Elian-Bufi/be-descargas/releases/latest';
 /** El nombre fijo de la copia que lleva cada publicación. */
 export const NOMBRE_DEL_ARCHIVO = 'be.apk';
 /** Cuánto se espera a GitHub antes de dejar la línea sin dibujar. */

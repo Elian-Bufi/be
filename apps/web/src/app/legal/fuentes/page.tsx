@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Fuentes del catálogo · BE' };
 /**
  * Website `/legal/fuentes` (DL-141 D-6): las atribuciones que piden las licencias de los catálogos base, en la cara
  * pública, junto a los textos legales. No lee datos ni pide sesión. La autoría de cada ejercicio de wger está en
- * `docs/catalogo/FUENTES.md` del repositorio público, que genera `scripts/catalogo-base/generar-migracion.mjs`: un
+ * `public/fuentes-del-catalogo.txt`, el mismo texto que `docs/catalogo/FUENTES.md`: los escribe `scripts/catalogo-base/generar-migracion.mjs`. Un
  * enlace a un recurso con esos datos es una forma razonable de atribuir (CC BY-SA 4.0, §3(a)(2)).
  */
 export default function FuentesDelCatalogo() {
@@ -42,7 +42,7 @@ export default function FuentesDelCatalogo() {
           <p>{F.ejercicios.texto}</p>
           <ul>
             <li>
-              <a href="https://github.com/Elian-Bufi/be/blob/main/docs/catalogo/FUENTES.md" rel="noopener noreferrer">
+              <a href="/fuentes-del-catalogo.txt" download>
                 {F.ejercicios.lista}
               </a>
             </li>

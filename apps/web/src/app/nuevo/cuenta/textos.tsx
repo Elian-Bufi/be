@@ -53,7 +53,7 @@ const FUENTES: readonly { readonly titulo: string; readonly texto: string; reado
   {
     ...F.ejercicios,
     enlaces: [
-      ['https://github.com/Elian-Bufi/be/blob/main/docs/catalogo/FUENTES.md', F.ejercicios.lista],
+      ['/fuentes-del-catalogo.txt', F.ejercicios.lista],
       ['https://wger.de/', 'wger'],
       ['https://creativecommons.org/licenses/by-sa/4.0/deed.es', 'CC BY-SA 4.0'],
       ['https://creativecommons.org/licenses/by-sa/3.0/deed.es', 'CC BY-SA 3.0'],
