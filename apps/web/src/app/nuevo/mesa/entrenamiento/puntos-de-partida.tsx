@@ -66,7 +66,7 @@ function LasPlantillas({ token, sesionPerdida, deshabilitados, alElegir }: Props
     <>
       {tuyas.tipo === 'error' ? <Falla texto={textoDelPorQue(tuyas.motivo, 'tus plantillas')} reintentar={() => void recargar()} /> : null}
       {enUso.length > 0 ? (
-        <Partida titulo="Tus plantillas" nota="Entra una copia: la plantilla no se toca. Lo que va en % toma los kilos de su 1RM, donde lo tengas.">
+        <Partida titulo="Tus plantillas" nota="Entra una copia: la plantilla no se toca. Lo que va en porcentaje toma los kilos de su 1RM, donde lo tengas.">
           {enUso.map((p) => (
             <MiniPropia key={p.templateId} {...comunes} plantilla={p} alElegir={() => alElegir({ tipo: 'tuya', plantilla: p })} />
           ))}

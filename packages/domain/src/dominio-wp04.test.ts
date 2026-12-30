@@ -455,6 +455,53 @@ test('INV-06-13 · lo registrado contra una versión no se pierde si ese día se
   assert.equal(ambos?.meals[1]?.quantityDifferences[0]?.difference, -20);
 });
 
+test('lo que ya se anotó ocupa su comida por el nombre si ese día cambió el plan o el tipo de día', () => {
+  const con = (nombres: readonly string[]) => {
+    const inst = construirInstantanea(planDeEjemplo(), RESUELTO)!;
+    const dia = inst.dayTypes[0]!;
+    const modelo = dia.meals[0]!;
+    return { ...inst, dayTypes: [{ ...dia, meals: nombres.map((label, n) => ({ ...modelo, mealId: `${modelo.mealId}-${n}`, label })) }] };
+  };
+  const anotar = (inst: ReturnType<typeof con>, planId: string, n: number, executionId: string) => {
+    const m = inst.dayTypes[0]!.meals[n]!;
+    return { executionId, planId, localDate: '2026-09-02', origin: 'PRESCRIBED' as const, dayTypeId: inst.dayTypes[0]!.dayTypeId, mealId: m.mealId, optionId: m.options[0]!.optionId, consumedItems: [], description: null };
+  };
+  const otraCosa = (inst: ReturnType<typeof con>, planId: string, n: number, executionId: string) => ({ executionId, planId, localDate: '2026-09-02', origin: 'OUTSIDE_PRESCRIPTION' as const, dayTypeId: null, mealId: null, optionId: null, consumedItems: [], description: 'Medialunas', contextMealId: inst.dayTypes[0]!.meals[n]!.mealId });
+  const dia = (antes: ReturnType<typeof con>, despues: ReturnType<typeof con>, registros: readonly (ReturnType<typeof anotar> | ReturnType<typeof otraCosa>)[]) =>
+    construirContraste(
+      ['2026-09-02'],
+      [
+        { planId: 'v1', desde: '2026-09-01', hasta: '2026-09-02', instantanea: antes },
+        { planId: 'v2', desde: '2026-09-02', hasta: null, instantanea: despues },
+      ],
+      registros,
+    ).days[0]!.meals.map((m) => [m.label, m.executionId, ...m.differentMealExecutionIds]);
+
+  const v1 = con(['desayuno ', 'Almuerzo']);
+  const v2 = con(['Desayuno', 'Almuerzo', 'Cena']);
+  // El desayuno se anotó con el plan anterior: es uno solo, en su lugar y con el nombre del plan del día.
+  assert.deepEqual(dia(v1, v2, [anotar(v1, 'v1', 0, 'des'), anotar(v2, 'v2', 1, 'alm')]), [['Desayuno', 'des'], ['Almuerzo', 'alm'], ['Cena', null]]);
+  // Manda la comida misma: lo anotado antes con ese nombre queda aparte, sin perderse.
+  assert.deepEqual(dia(v1, v2, [anotar(v1, 'v1', 1, 'antes'), anotar(v2, 'v2', 1, 'alm')]), [['Desayuno', null], ['Almuerzo', 'alm'], ['Cena', null], ['Almuerzo', 'antes']]);
+  // Con dos comidas del mismo nombre, o dos registros, no se adivina.
+  const dos = con(['Colación', 'Almuerzo', 'Colación']);
+  const una = con(['Colación', 'Colación']);
+  assert.deepEqual(dia(una, dos, [anotar(una, 'v1', 0, 'c'), anotar(dos, 'v2', 1, 'alm')]), [['Colación', null], ['Almuerzo', 'alm'], ['Colación', null], ['Colación', 'c']]);
+  const sola = con(['Colación', 'Almuerzo']);
+  assert.deepEqual(dia(una, sola, [anotar(una, 'v1', 0, 'c1'), anotar(una, 'v1', 1, 'c2'), anotar(sola, 'v2', 1, 'alm')]), [['Colación', null], ['Almuerzo', 'alm'], ['Colación', 'c1'], ['Colación', 'c2']]);
+  // Tampoco si se repetía en el plan de antes: la de la mañana no es la de la tarde, que es la que quedó.
+  assert.deepEqual(dia(una, sola, [anotar(una, 'v1', 0, 'c1'), anotar(sola, 'v2', 1, 'alm')]), [['Colación', null], ['Almuerzo', 'alm'], ['Colación', 'c1']]);
+  // Ni si las dos ya convivían y a la otra le cambiaron el nombre: el nodo dice que son distintas.
+  const renombrada = { ...v1, dayTypes: [{ ...v1.dayTypes[0]!, meals: [{ ...v1.dayTypes[0]!.meals[1]!, label: 'Desayuno' }, v2.dayTypes[0]!.meals[2]!] }] };
+  assert.deepEqual(dia(v1, renombrada, [anotar(v1, 'v1', 0, 'des'), anotar(renombrada, 'v2', 1, 'cena')]), [['Desayuno', null], ['Cena', 'cena'], ['desayuno ', 'des']]);
+
+  // Comer otra cosa también es de su comida: por el nombre, y por el nodo aunque sea de otra versión.
+  assert.deepEqual(dia(v1, v2, [otraCosa(v1, 'v1', 0, 'otra'), anotar(v2, 'v2', 1, 'alm')]), [['Desayuno', null, 'otra'], ['Almuerzo', 'alm'], ['Cena', null]]);
+  assert.deepEqual(dia(v1, v1, [otraCosa(v1, 'v1', 0, 'otra'), anotar(v1, 'v2', 1, 'alm')]), [['desayuno ', null, 'otra'], ['Almuerzo', 'alm']]);
+  // Si a la comida de hoy ya le anotó otra cosa, la opción de antes queda aparte: ninguna de las dos tapa a la otra.
+  assert.deepEqual(dia(v1, v2, [anotar(v1, 'v1', 0, 'des'), otraCosa(v2, 'v2', 0, 'otra'), anotar(v2, 'v2', 1, 'alm')]), [['Desayuno', null, 'otra'], ['Almuerzo', 'alm'], ['Cena', null], ['desayuno ', 'des']]);
+});
+
 test('fechasDelPeriodo · incluye los extremos y respeta los cambios de mes', () => {
   assert.deepEqual(fechasDelPeriodo('2026-09-29', '2026-10-02'), ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02']);
   assert.deepEqual(fechasDelPeriodo('2026-09-02', '2026-09-01'), []);

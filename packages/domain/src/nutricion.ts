@@ -370,6 +370,9 @@ export interface IngestaParaContraste {
   readonly contextMealId?: string | null;
 }
 
+/** El nombre de una comida para compararlo: sin tildes, mayúsculas ni espacios de más. */
+const nombreComparable = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
 /**
  * Por día: qué versión regía, qué comidas tenían registro y cuáles no (NO_DATA), las ingestas fuera del plan aparte y,
  * si el asesorado informó cantidades, la diferencia con lo prescripto para el mismo ítem y unidad. No hay porcentajes,
@@ -379,6 +382,9 @@ export interface IngestaParaContraste {
  * registrado no se pierde porque el profesional haya activado una sucesora ese mismo día.
  * - La versión del día es la del último registro del plan de esa fecha; sin registros, la que regía al terminar el día.
  * - Una comida de la versión del día toma el registro con su mismo nodo (la sucesora conserva los identificadores).
+ * - Si a esa comida no le quedó nada por su nodo, toma lo anotado en la que se llama igual, sea una opción o una comida diferente: otro
+ *   día tipo u otra versión le cambian el nodo, y lo que ya comió sigue siendo su desayuno. Con la duda no se adivina: si el nombre se
+ *   repite en el día de hoy o en el de antes, si las dos ya convivían en un mismo día o si hay lo anotado en más de una.
  * - Un registro cuya comida no está en la versión del día se agrega con la etiqueta de su propia versión.
  *
  * El día tipo de una fecha es el que usó el asesorado al registrar; si el plan tiene uno solo, ese. Si tiene varios y
@@ -386,13 +392,16 @@ export interface IngestaParaContraste {
  */
 export function construirContraste(fechas: readonly string[], versiones: readonly VersionEnPeriodo[], ingestas: readonly IngestaParaContraste[]): ContrasteDescriptivo {
   const porId = new Map(versiones.map((v) => [v.planId, v]));
-  const comidaDe = (i: IngestaParaContraste) => {
-    for (const d of porId.get(i.planId)?.instantanea.dayTypes ?? []) {
-      const m = d.meals.find((x) => x.mealId === i.mealId);
-      if (m) return m;
+  /** La comida en la que se anotó, con las del mismo día tipo; la de una comida diferente es la de su contexto. */
+  const lugarDe = (i: IngestaParaContraste) => {
+    const mealId = i.mealId ?? i.contextMealId ?? null;
+    for (const { meals } of porId.get(i.planId)?.instantanea.dayTypes ?? []) {
+      const comida = meals.find((x) => x.mealId === mealId);
+      if (comida) return { comida, delMismoDia: meals };
     }
     return null;
   };
+  const comidaDe = (i: IngestaParaContraste) => lugarDe(i)?.comida ?? null;
   const entrada = (mealId: string, label: string, registro: IngestaParaContraste | null, diferentes: readonly string[] = []) => {
     const opcion = registro ? comidaDe(registro)?.options.find((o) => o.optionId === registro.optionId) : undefined;
     const quantityDifferences = (registro?.consumedItems ?? []).flatMap((c) => {
@@ -426,7 +435,7 @@ export function construirContraste(fechas: readonly string[], versiones: readonl
       const libresDelDia = delDia.filter((i) => i.origin === 'OUTSIDE_PRESCRIPTION');
       const libres = libresDelDia.map((i) => ({ executionId: i.executionId, description: i.description ?? '' }));
       /** DL-121: las comidas diferentes registradas en el contexto de una comida del plan, sin dejar de estar fuera de él. */
-      const diferentesDe = (planId: string, mealId: string) => libresDelDia.filter((i) => i.planId === planId && i.contextMealId === mealId).map((i) => i.executionId);
+      const diferentesDe = (mealId: string) => libresDelDia.filter((i) => i.contextMealId === mealId).map((i) => i.executionId);
       const prescriptas = delDia.filter((i) => i.origin === 'PRESCRIBED' && porId.has(i.planId));
       const dataState = delDia.length > 0 ? ('HAS_DATA' as const) : ('NO_DATA' as const);
       const referenciada = prescriptas.length > 0 ? porId.get(prescriptas[prescriptas.length - 1]!.planId)! : null;
@@ -437,10 +446,33 @@ export function construirContraste(fechas: readonly string[], versiones: readonl
       const dayTypeId = propias.find((i) => i.dayTypeId)?.dayTypeId ?? (version.instantanea.dayTypes.length === 1 ? version.instantanea.dayTypes[0]!.dayTypeId : null);
       const dia = version.instantanea.dayTypes.find((d) => d.dayTypeId === dayTypeId);
       const usadas = new Set<string>();
-      const meals = (dia?.meals ?? []).map((m) => {
+      const delDiaTipo = dia?.meals ?? [];
+      const porNodo = delDiaTipo.map((m) => {
         const registro = propias.find((i) => i.mealId === m.mealId) ?? prescriptas.find((i) => i.mealId === m.mealId && !usadas.has(i.executionId)) ?? null;
         if (registro) usadas.add(registro.executionId);
-        return entrada(m.mealId, m.label, registro, diferentesDe(version.planId, m.mealId));
+        return registro;
+      });
+      // Después de todos los nodos: el nombre solo cubre a la comida que quedó sin nada anotado.
+      const sueltas = [...prescriptas.filter((i) => !usadas.has(i.executionId)), ...libresDelDia.filter((i) => !delDiaTipo.some((m) => m.mealId === i.contextMealId))].flatMap((i) => {
+        const lugar = lugarDe(i);
+        return lugar ? [{ i, ...lugar }] : [];
+      });
+      const porNombre = ({ mealId, label }: { readonly mealId: string; readonly label: string }) => {
+        const nombre = nombreComparable(label);
+        const seRepite = (meals: readonly { readonly label: string }[]) => meals.filter((m) => nombreComparable(m.label) === nombre).length > 1;
+        const suyas = sueltas.filter((s) => nombreComparable(s.comida.label) === nombre);
+        const conDuda = nombre === '' || seRepite(delDiaTipo) || new Set(suyas.map((s) => s.comida.mealId)).size > 1 || suyas.some((s) => seRepite(s.delMismoDia) || s.delMismoDia.some((m) => m.mealId === mealId));
+        const opciones = suyas.filter((s) => s.i.origin === 'PRESCRIBED');
+        if (conDuda || opciones.length > 1) return null;
+        return { registro: opciones[0]?.i ?? null, diferentes: suyas.filter((s) => s.i.origin === 'OUTSIDE_PRESCRIPTION').map((s) => s.i.executionId) };
+      };
+      const meals = delDiaTipo.map((m, n) => {
+        const propio = porNodo[n] ?? null;
+        const diferentes = diferentesDe(m.mealId);
+        const deAntes = propio === null && diferentes.length === 0 ? porNombre(m) : null;
+        const registro = propio ?? deAntes?.registro ?? null;
+        if (registro) usadas.add(registro.executionId);
+        return entrada(m.mealId, m.label, registro, deAntes?.diferentes ?? diferentes);
       });
       for (const i of prescriptas) {
         if (usadas.has(i.executionId)) continue;

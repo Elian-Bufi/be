@@ -1,7 +1,7 @@
 /**
  * WP-CATALOGO-VISUAL (etapa 2; DL-081): las capas de la figura de zonas del website (`apps/web/public/zonas/`) son las
  * del set de Dirección, una por zona y vista, y ninguna sobra ni falta. La figura arma el nombre de cada archivo con el
- * identificador de la zona (`be-mask-m-{front|back}-{zona}.png`): una zona nueva o renombrada en el dominio sin su
+ * identificador de la zona (`be-mask-{m|f}-{front|back}-{zona}.png`): una zona nueva o renombrada en el dominio sin su
  * máscara se vería como un hueco en la pantalla, sin error. También cuida el peso: el cuerpo de frente original pesaba
  * 2,1 MB.
  *
@@ -18,9 +18,12 @@ const ARCHIVO_DE_LA_VISTA = { ANTERIOR: 'front', POSTERIOR: 'back' };
 /** Lo que pesa, como mucho, cada capa: las máscaras rondan los 6 KB y el cuerpo de frente, 65 KB. */
 const KB_MAXIMOS = { mascara: 16, cuerpo: 100 };
 
-test('hay un cuerpo por vista y una máscara por zona y vista declarada, y nada más', () => {
-  const esperados = ['be-body-m-front.webp', 'be-body-m-back.webp'];
-  for (const zona of ZONAS_MUSCULARES) for (const vista of zona.anatomicalViews) esperados.push(`be-mask-m-${ARCHIVO_DE_LA_VISTA[vista]}-${zona.zoneId}.png`);
+test('en cada figura, la de él y la de ella, hay un cuerpo por vista y una máscara por zona y vista declarada, y nada más', () => {
+  const esperados = [];
+  for (const figura of ['m', 'f']) {
+    esperados.push(`be-body-${figura}-front.webp`, `be-body-${figura}-back.webp`);
+    for (const zona of ZONAS_MUSCULARES) for (const vista of zona.anatomicalViews) esperados.push(`be-mask-${figura}-${ARCHIVO_DE_LA_VISTA[vista]}-${zona.zoneId}.png`);
+  }
   assert.deepEqual(readdirSync(CARPETA).sort(), esperados.sort());
 });
 
