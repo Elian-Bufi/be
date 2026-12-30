@@ -108,6 +108,7 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
     [leyendo, desde, rango, hoy, conComidas, conSesiones, kcal, proteinas, carbohidratos, grasas, sesiones],
   );
   const entrenado = useLoEntrenado(desde, entrena);
+  const [mostrando, setMostrando] = useState(false);
   const cual = [sinComidas ? 'sus comidas' : null, sinSesiones ? 'sus sesiones' : null].filter(Boolean).join(' ni ');
   const reintentar = () => {
     if (sinComidas) deComer.forEach((c) => (c.falla ? c.reintentar() : undefined));
@@ -115,8 +116,9 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
   };
   return (
     <>
-      {cual ? <Falla texto={`No se pudieron leer ${cual}. El cuerpo está igual.`} reintentar={reintentar} /> : null}
-      <Visor key={JSON.stringify(cuerpo)} cuerpo={cuerpo} habitos={habitos} entrenado={entrenado} alCerrar={alCerrar} />
+      {/* Mientras se lo muestra a la persona, no: es para quien lo prepara. */}
+      {cual && !mostrando ? <Falla texto={`No se pudieron leer ${cual}. El cuerpo está igual.`} reintentar={reintentar} /> : null}
+      <Visor key={JSON.stringify(cuerpo)} cuerpo={cuerpo} habitos={habitos} entrenado={entrenado} alMostrar={setMostrando} alCerrar={alCerrar} />
     </>
   );
 }
@@ -188,6 +190,8 @@ interface LoDeLaFicha {
   readonly dia: (dia: string) => string;
   /** Pide las fotos de esos ejercicios: llegan de a una, por `VISOR.foto`. */
   readonly pedirFotos: (ejercicios: readonly string[]) => void;
+  /** Empezó o terminó «Mostrárselo». */
+  readonly mostrando: (si: boolean) => void;
   readonly cerrar: () => void;
 }
 type ElMarco = HTMLIFrameElement & { ficha?: LoDeLaFicha };
@@ -201,7 +205,7 @@ type LaDelVisor = Window & {
 };
 const EL_VISOR = '/cuerpo-a-medida/marco.html';
 
-function Visor({ cuerpo, habitos, entrenado, alCerrar }: { cuerpo: ElCuerpo; habitos: HabitosDeLaFigura | null; entrenado: LoDeLosMusculos | null; alCerrar: () => void }) {
+function Visor({ cuerpo, habitos, entrenado, alMostrar, alCerrar }: { cuerpo: ElCuerpo; habitos: HabitosDeLaFigura | null; entrenado: LoDeLosMusculos | null; alMostrar: (si: boolean) => void; alCerrar: () => void }) {
   const { hoy } = useFicha();
   const marco = useRef<ElMarco>(null);
   const [intento, setIntento] = useState(0);
@@ -221,14 +225,15 @@ function Visor({ cuerpo, habitos, entrenado, alCerrar }: { cuerpo: ElCuerpo; hab
         const { cuerpo: suyo, habitos: los, entrenado: loSuyo, hoy: elDia } = loUltimo.current;
         const dia = (d: string): string => elDiaCivil(d, elDia);
         const pedirFotos = (ids: readonly string[]) => setConFoto((ya) => (ids.every((x) => ya.includes(x)) ? ya : [...new Set([...ya, ...ids])]));
-        m.ficha = { sexo: suyo.sexo, hoy: elDia, tomas: suyo.tomas.map((t) => ({ ...t, fecha: dia(t.dia) })), habitos: los, entrenado: loSuyo, dia, pedirFotos, cerrar: () => loUltimo.current.alCerrar() };
+        m.ficha = { sexo: suyo.sexo, hoy: elDia, tomas: suyo.tomas.map((t) => ({ ...t, fecha: dia(t.dia) })), habitos: los, entrenado: loSuyo, dia, pedirFotos, mostrando: alMostrar, cerrar: () => loUltimo.current.alCerrar() };
         m.srcdoc = pagina;
       })
       .catch(() => (sigue ? setNoLlego(true) : undefined));
     return () => {
       sigue = false;
+      alMostrar(false);
     };
-  }, [intento]);
+  }, [intento, alMostrar]);
   useEffect(() => {
     const m = marco.current;
     if (!m?.ficha) return;
