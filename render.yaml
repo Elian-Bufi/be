@@ -45,9 +45,9 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        # allowlist del ambiente test (07 §27): el website, la app en el navegador (be-app, 21/12) y el sitio de prueba de la
-        # web nueva (be-web-nueva, 25/12); no es secreto.
-        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com,https://be-web-nueva.onrender.com
+        # allowlist del ambiente test (07 §27): el website, la app en el navegador (be-app, 21/12) y los sitios de prueba
+        # de la web nueva (be-web-nueva, 25/12) y de la app nueva (be-app-nueva, 28/12); no es secreto.
+        value: https://be-web-1ngj.onrender.com,https://be-app-6wm6.onrender.com,https://be-web-nueva.onrender.com,https://be-app-nueva.onrender.com
       # WP-03 (DEUDA_LEGAJO DL-036): cuentas profesionales demo que el servicio interno verifica y habilita al arrancar.
       # Solo con APP_ENV test. Van por identidad ya registrada, no por correo: nadie puede anticiparse registrando el
       # correo publicado, y la siembra solo prepara cuentas sintéticas (@example.invalid). No es un secreto.
@@ -288,3 +288,59 @@ services:
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://be-api-hndp.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+  # Sitio de prueba de la app nueva de la persona (pedido de Elián del 2026-12-28): la rama `nuevo/app`, sin integrarla a
+  # main, contra la API y la base de este mismo ambiente test (las cuentas de la muestra). No reemplaza a be-app.
+  # - Se arma solo cuando en `nuevo/app` cambia apps/mobile/sitio-de-prueba.txt, como be-web-nueva: los sitios estáticos no
+  #   cuestan, pero cada armado gasta minutos incluidos. `commit` y no `checksPass`: esa rama no tiene CI.
+  # - Le habla a la API por su propio sitio, con el reenvío de /api/*, como be-app. Su dirección está en
+  #   CORS_ALLOWED_ORIGINS de be-api (OK de Elián del 2026-12-28): la API exige el Origin en la reanudación.
+  # - Sin el cuerpo en movimiento (no lleva BE_CUERPO_3D): sus archivos no están en este repositorio. Se ve la foto.
+  # - Fuera de los buscadores: es un sitio de prueba.
+  - type: web
+    name: be-app-nueva
+    runtime: static
+    branch: nuevo/app
+    buildCommand: npm ci -w @be/mobile -w @be/domain --include-workspace-root && npm run build -w @be/domain && npm run web:exportar -w @be/mobile
+    staticPublishPath: ./apps/mobile/dist/web
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - apps/mobile/sitio-de-prueba.txt
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_BASE_URL
+        value: mismo-origen
+      - key: APP_ENV
+        value: test
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://be-api-hndp.onrender.com/api/*
+      # La navegación de la app vive en la memoria, no en la URL: cualquier otra ruta abre la app.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
