@@ -193,13 +193,13 @@ EQ3.pendulo = {
 const RODILLA = { y: 0.63, z: 0.22 };
 /** Sentado con las rodillas en el eje: el respaldo se corre hasta la espalda, como se ajusta en la máquina. */
 const enRodilla = (m, inc, atras = -0.27) => { const hy = 0.565 + m.atras + 0.006; const hz = RODILLA.z - Math.sqrt(m.muslo ** 2 - (hy - RODILLA.y) ** 2) + 0.004; const s = sentado(m, 0.571, 0.615, atras, inc); return { p: { pel: [0, hy, hz], inc: s.inc, libre: true }, dz: hz - s.pel[2] }; };
-const sentada = (f, { y = 0.565, atras = -0.27, inc = 0.16, alto = 0.76, r = f } = {}) => { H.asiento(f, { y, z: -0.085, w: 0.46, d: 0.36, zp: -0.06 }); H.respaldo(r, { y: y + 0.05, z: atras, alto, w: 0.36, inc }); r.viga('marco', [[0, y - 0.03, -0.44], [0, y + 0.45, atras - 0.105 - Math.sin(inc) * 0.4]], 0.045, 0.06, { up: [0, 0, 1] }); f.viga('marco', [[0, 0.07, -0.42], [0, y + 0.42, -0.46]], 0.06, 0.08, { up: [0, 0, 1] }); for (const s of [-1, 1]) { f.tubo('acero', [[s * 0.2, y - 0.1, -0.16], [s * 0.31, y - 0.02, -0.15], [s * 0.31, y + 0.05, -0.13], [s * 0.31, y + 0.13, 0.0]], 0.0145, { curva: 0.04 }); H.agarre(f, [s * 0.31, y + 0.062, -0.115], [s * 0.31, y + 0.13, 0.0]); } };
+const sentada = (f, { y = 0.565, atras = -0.27, inc = 0.16, alto = 0.76, r = f, za = -0.085, d = 0.36 } = {}) => { H.asiento(f, { y, z: za, w: 0.46, d, zp: -0.06 }); H.respaldo(r, { y: y + 0.05, z: atras, alto, w: 0.36, inc }); r.viga('marco', [[0, y - 0.03, -0.44], [0, y + 0.45, atras - 0.105 - Math.sin(inc) * 0.4]], 0.045, 0.06, { up: [0, 0, 1] }); f.viga('marco', [[0, 0.07, -0.42], [0, y + 0.42, -0.46]], 0.06, 0.08, { up: [0, 0, 1] }); for (const s of [-1, 1]) { f.tubo('acero', [[s * 0.2, y - 0.1, -0.16], [s * 0.31, y - 0.02, -0.15], [s * 0.31, y + 0.05, -0.13], [s * 0.31, y + 0.13, 0.0]], 0.0145, { curva: 0.04 }); H.agarre(f, [s * 0.31, y + 0.062, -0.115], [s * 0.31, y + 0.13, 0.0]); } };
 const palanca = (p, sg) => {
   const f = p.f; const b = p.parte('brazo'); const { y, z } = RODILLA;
-  for (const s of [-1, 1]) { f.chapa('marco', [[-0.2, -0.13], [0.04, -0.13], [0.06, 0.05], [-0.04, 0.07], [-0.2, -0.04]], 0.01, en(s * 0.235, y, z, 0, -PI / 2), { r: 0.03 }); H.cubo(f, [s * 0.262, y, z], [s, 0, 0], 0.052, 0.045); b.viga('marco', [[s * 0.295, y, z], [s * 0.295, y - 0.36, z + sg * 0.03]], 0.024, 0.055, { up: [0, 0, 1], r: 0.008 }); }
+  for (const s of [-1, 1]) { f.chapa('marco', sg > 0 ? [[-0.2, -0.13], [0.04, -0.13], [0.06, 0.05], [-0.04, 0.07], [-0.2, -0.04]] : [[-0.2, -0.15], [-0.03, -0.15], [0.045, -0.03], [0.045, 0.045], [-0.03, 0.045], [-0.05, -0.09], [-0.2, -0.1]], 0.01, en(s * 0.235, y, z, 0, -PI / 2), { r: sg > 0 ? 0.03 : 0.012 }); H.cubo(f, [s * 0.262, y, z], [s, 0, 0], 0.052, 0.045); b.viga('marco', [[s * 0.295, y, z], [s * 0.295, y - 0.36, z + sg * 0.03]], 0.024, 0.055, { up: [0, 0, 1], r: 0.008 }); }
   const zr = sg > 0 ? 0.105 : -0.105; b.eje('acero', [-0.305, y - 0.36, z + zr], [0.305, y - 0.36, z + zr], 0.012); for (const s of [-1, 1]) b.viga('marco', [[s * 0.295, y - 0.35, z + sg * 0.02], [s * 0.295, y - 0.365, z + zr + sg * 0.012]], 0.024, 0.04, { up: [0, 1, 0], r: 0.006 }); H.rodillo(b, [-0.27, y - 0.36, z + zr], [-0.02, y - 0.36, z + zr], 0.056); H.rodillo(b, [0.02, y - 0.36, z + zr], [0.27, y - 0.36, z + zr], 0.056);
-  // La leva que tira del cable.
-  b.chapa('panel', Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * PI * 1.25 - 0.5; return [Math.cos(a) * 0.14, Math.sin(a) * 0.14]; }).concat([[-0.05, -0.05]]), 0.02, en(0.325, y, z, 0, PI / 2, sg > 0 ? 0.6 : 2.4), { canto: 0.004 }); H.cubo(b, [0.33, y, z], [1, 0, 0], 0.045, 0.04);
+  // La leva que tira del cable: en el femoral va del otro lado, para que se vea el músculo.
+  const le = sg > 0 ? 1 : -1; b.chapa('panel', Array.from({ length: 22 }, (_, i) => { const a = (i / 21) * PI * 1.25 - 0.5; return [Math.cos(a) * 0.14, Math.sin(a) * 0.14]; }).concat([[-0.05, -0.05]]), 0.02, en(le * 0.325, y, z, 0, PI / 2, sg > 0 ? 0.6 : 2.4), { canto: 0.004 }); H.cubo(b, [le * 0.33, y, z], [le, 0, 0], 0.045, 0.04);
 };
 EQ3.cuadriceps = {
   arma(p) { const f = p.f; H.torre(p, { z: -0.62, h: 1.52, placas: 16, elige: 6 }); H.larguero(f, 0, -0.52, 0.42, { h: 0.06, w: 0.085 }); H.pie(f, 0.4, 0.66); sentada(f, { r: p.parte('respaldo') }); f.viga('marco', [[-0.23, 0.44, 0.06], [0.23, 0.44, 0.06]], 0.05, 0.05); f.viga('marco', [[0, 0.06, 0.1], [0, 0.42, 0.05]], 0.06, 0.07, { up: [0, 0, 1] }); palanca(p, 1); },
@@ -210,11 +210,11 @@ EQ3.cuadriceps = {
 };
 EQ3['femoral-sentado'] = {
   arma(p) {
-    const f = p.f; H.torre(p, { z: -0.66, h: 1.52, placas: 16, elige: 6 }); H.larguero(f, 0, -0.56, 0.5, { h: 0.06, w: 0.085 }); H.pie(f, 0.48, 0.66); sentada(f, { inc: 0.3, r: p.parte('respaldo') }); f.viga('marco', [[-0.23, 0.44, 0.02], [0.23, 0.44, 0.02]], 0.05, 0.05); f.viga('marco', [[0, 0.06, 0.04], [0, 0.42, 0.02]], 0.06, 0.07, { up: [0, 0, 1] }); palanca(p, -1);
+    const f = p.f; H.torre(p, { z: -0.66, h: 1.52, placas: 16, elige: 6 }); H.larguero(f, 0, -0.56, 0.5, { h: 0.06, w: 0.085 }); H.pie(f, 0.48, 0.66); sentada(f, { inc: 0.3, r: p.parte('respaldo'), za: -0.15, d: 0.24 }); f.viga('marco', [[-0.23, 0.44, 0.02], [0.23, 0.44, 0.02]], 0.05, 0.05); f.viga('marco', [[0, 0.06, 0.04], [0, 0.42, 0.02]], 0.06, 0.07, { up: [0, 0, 1] }); palanca(p, -1);
     // El rodillo que sostiene los muslos.
     f.tubo('marco', [[0.262, 0.6, 0.12], [0.29, 0.8, 0.1], [0, 0.8, 0.1], [-0.29, 0.8, 0.1], [-0.262, 0.6, 0.12]], 0.015, { curva: 0.07 }); H.rodillo(f, [-0.24, 0.8, 0.1], [0.24, 0.8, 0.1], 0.05);
   },
-  gestos: [{ n: 'Curl femoral sentado', quien: 'mujer', ve: [2.2, 1.25, 1.7], ritmo: [1.1, 0.4, 1.7, 0.3], fuerza: 'ida', pose(k, t, m) {
+  gestos: [{ n: 'Curl femoral sentado', quien: 'mujer', ve: [2.35, 0.7, 0.75], ritmo: [1.1, 0.4, 1.7, 0.3], fuerza: 'ida', pose(k, t, m) {
     const { y, z } = RODILLA; const { p, dz } = enRodilla(m, 0.3); const a = mez(1.3, -0.2, k); const s = [-Math.cos(a), Math.sin(a)]; const an = [y + s[0] * m.canilla, z + s[1] * m.canilla];
     return { ...p, cab: 0.2, manos: par(0.31, 0.664, -0.058), ejes: [[0, 0.5, 1], [0, -0.5, -1]], pies: null, tobillos: par(0.13, ...an), suela: [0, -s[0], -s[1]], punta: [0.06, Math.sin(a) + 0.12 * Math.cos(a), Math.cos(a) - 0.12 * Math.sin(a)], rod: [0.02, 1, 0.6], codo: [0.45, 0.1, -1], piezas: { brazo: gira('x', -a, [0, y, z]), pila: corre(0, 0.27 * k, 0), respaldo: corre(0, 0, dz) } };
   } }],
