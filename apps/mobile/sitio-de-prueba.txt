@@ -1,6 +1,9 @@
 El sitio de prueba de la app nueva se arma solo cuando cambia este archivo, no con cada cambio de la rama: cada armado gasta de los
 minutos incluidos en Render. Se cambia al cerrar una versión para mirar, dos veces por día como mucho. La última va arriba.
 
+2026-12-30 · Sexta versión: la comida del plan que se anota queda en su lugar, los textos entran con la letra grande, el tipo de día se elige
+una vez por día, el dibujo de los músculos usa la figura de cada persona y «Prefiero no decirlo» no se deduce (DL-269). Sin cartel de prueba.
+
 2026-12-29, mediodía · Quinta versión: el cuerpo que hace los ejercicios, en 239 de los 240.
 
 2026-12-29 · Cuarta versión: los arreglos de Inicio, Nutrición y Entrenamiento, la foto entera y los reintentos después de un corte. El día va
