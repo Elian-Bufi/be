@@ -32,10 +32,10 @@ test('lo que se guarda se vuelve a leer igual, y se puede volver a escribir ente
   assert.equal(seConservaEntera(guardada(), ficha, fichaDe), true);
 });
 
-test('lo que el profesional cargó en BE y acá no tiene lugar se nota: kilos, aproximaciones, series distintas, reglas propias', () => {
+test('lo que el profesional cargó en BE y acá no tiene lugar se nota: libras, aproximaciones, series distintas, reglas propias', () => {
   const cambios = {
-    kilos: (g) => (g.structure.blocks[0].sessions[0].prescriptions[0].suggestedLoad = { value: 60, unit: 'kg' }),
-    'kilos en una serie': (g) => (g.structure.blocks[0].sessions[0].prescriptions[0].sets[1].suggestedLoad = { value: 60, unit: 'kg' }),
+    libras: (g) => (g.structure.blocks[0].sessions[0].prescriptions[0].suggestedLoad = { value: 60, unit: 'lb' }),
+    'kilos en una sola serie': (g) => (g.structure.blocks[0].sessions[0].prescriptions[0].sets[1].suggestedLoad = { value: 60, unit: 'kg' }),
     aproximaciones: (g) => g.structure.blocks[0].sessions[0].prescriptions[0].sets.unshift({ repetitions: { value: 5 }, setKind: 'WARM_UP' }),
     'series distintas': (g) => (g.structure.blocks[0].sessions[0].prescriptions[0].sets[3].repetitions = { value: 6 }),
     'regla de un ejercicio': (g) => (g.planning.progressions[0].prescriptionIds = [g.structure.blocks[0].sessions[0].prescriptions[0].prescriptionId]),
@@ -100,6 +100,54 @@ test('lo que no cierra se dice con su lugar', () => {
   assert.throws(() => resolver(ejercicio({ id: 'inventado' }), ficha), /inventado/);
 });
 
+test('los kilos dictados se guardan y se vuelven a leer: uno para todas las series o uno por serie (DL-271)', async () => {
+  for (const kilos of [60, [60, 62.5, 65]]) {
+    const { plantillas, cosas, pedidos } = con();
+    const { guardado } = await plantillas.guardarRutina(ejercicio({ kilos }));
+    assert.equal(pedidos.find((p) => p.method === 'PATCH').cuerpo.copySuggestedLoads, true);
+    const [p] = cosas.get(guardado.draftId).structure.blocks[0].sessions[0].prescriptions;
+    assert.deepEqual(p.sets.map((s) => (s.suggestedLoad ?? p.suggestedLoad).value), Array.isArray(kilos) ? kilos : [60, 60, 60]);
+    const { contenido, completa } = await plantillas.ver('borrador', guardado.draftId);
+    assert.equal(completa, true);
+    assert.deepEqual(contenido.fases[0].sesiones[0].ejercicios[0].kilos, kilos);
+  }
+});
+
+test('sin kilos dictados no se toca lo que BE hace con las cargas; los que no se van a conservar no se pisan', async () => {
+  const { plantillas, cosas, pedidos } = con();
+  const { guardado } = await plantillas.guardarRutina(CORTA);
+  assert.equal('copySuggestedLoads' in pedidos.find((p) => p.method === 'PATCH').cuerpo, false);
+  const b = cosas.get(guardado.draftId);
+  b.structure.blocks[0].sessions[0].prescriptions[0].suggestedLoad = { value: 20, unit: 'kg' };
+  b.copySuggestedLoads = false;
+  await assert.rejects(plantillas.guardarRutina(CORTA, { tipo: 'borrador', id: guardado.draftId, version: b.version }), /no la toqué/);
+});
+
+test('los kilos como los deja el editor, repetidos en cada serie, se leen una vez; una serie que dice que no lleva no toma los del ejercicio', () => {
+  const g = guardada();
+  const p = g.structure.blocks[0].sessions[0].prescriptions[0];
+  Object.assign(p, { suggestedLoad: null });
+  p.sets.forEach((s) => (s.suggestedLoad = { value: 80, unit: 'kg' }));
+  assert.equal(loGuardado(g, fichaDe).fases[0].sesiones[0].ejercicios[0].kilos, 80);
+  assert.equal(seConservaEntera(g, ficha, fichaDe), true);
+  p.loadBasis = 'PER_IMPLEMENT';
+  assert.equal(loGuardado(g, fichaDe).fases[0].sesiones[0].ejercicios[0].los_kilos_son, 'de cada mancuerna');
+  assert.equal(seConservaEntera(g, ficha, fichaDe), true);
+  p.suggestedLoad = { value: 80, unit: 'kg' };
+  p.sets[0].suggestedLoad = null;
+  assert.equal(loGuardado(g, fichaDe).fases[0].sesiones[0].ejercicios[0].kilos, undefined);
+  assert.equal(seConservaEntera(g, ficha, fichaDe), false);
+});
+
+test('kilos que no cierran: con % RM, en el cardio o para otra cantidad de series', () => {
+  const problemas = (c) => problemasDe(resolver(ejercicio(c), ficha)).join(' ');
+  assert.match(problemas({ kilos: 60, rir: undefined, porcentaje_rm: 80 }), /kilos o % RM, no los dos/);
+  assert.match(problemas({ kilos: [60, 65] }), /son 3 series y hay kilos para 2/);
+  assert.match(problemas({ id: 'bici', series: undefined, repeticiones: undefined, rir: undefined, minutos: 20, kilos: 10 }), /cardio no lleva kilos/);
+  assert.match(problemas({ los_kilos_son: 'en total' }), /va con los kilos/);
+  assert.equal(problemas({ kilos: 60 }), '');
+});
+
 test('una rutina nueva queda en preparación, con todo adentro', async () => {
   const { plantillas, cosas, pedidos } = con();
   const { guardado } = await plantillas.guardarRutina(CORTA);
@@ -128,7 +176,7 @@ test('no pisa lo que el profesional cargó en BE', async () => {
   const { plantillas, cosas } = con();
   const { guardado } = await plantillas.guardarRutina(CORTA);
   const b = cosas.get(guardado.draftId);
-  b.structure.blocks[0].sessions[0].prescriptions[0].suggestedLoad = { value: 20, unit: 'kg' };
+  b.structure.blocks[0].sessions[0].prescriptions[0].suggestedLoad = { value: 20, unit: 'lb' };
   await assert.rejects(plantillas.guardarRutina(CORTA, { tipo: 'borrador', id: guardado.draftId, version: b.version }), /no la toqué/);
   assert.equal(b.version, guardado.version);
 });

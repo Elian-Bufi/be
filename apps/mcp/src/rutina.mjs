@@ -2,7 +2,7 @@
  * Una rutina dicha en castellano ↔ la estructura con la que BE guarda una plantilla de entrenamiento.
  *
  * Lo que se cuenta (series por músculo y duración) sigue las reglas del dominio: `test/contra-el-dominio.test.mjs` compara
- * las dos cuentas y pasa lo armado por los contratos de verdad. No hay lugar para cargas en kilos: son de cada persona.
+ * las dos cuentas y pasa lo armado por los contratos de verdad. Los kilos van solo si el profesional los dicta (DL-271).
  */
 import { randomUUID } from 'node:crypto';
 import { ErrorDeBe } from './be.mjs';
@@ -10,6 +10,9 @@ import { ErrorDeBe } from './be.mjs';
 const MODELOS = { Lineal: 'LINEAR', 'Doble progresión': 'DOUBLE', Ondulante: 'UNDULATING' };
 export const PROGRESIONES = Object.keys(MODELOS);
 const DEL_DETALLE = { Lineal: ['aumento_de_carga', 'aumento_de_repeticiones'], 'Doble progresión': ['aumento_de_carga', 'repeticiones'], Ondulante: ['ondas'] };
+/** De qué son los kilos: con mancuernas, «20 kg» puede ser cada una o las dos. */
+const BASES = { 'de cada mancuerna': 'PER_IMPLEMENT', 'de una sola': 'SINGLE_IMPLEMENT', 'en total': 'TOTAL_EXTERNAL' };
+export const LOS_KILOS_SON = Object.keys(BASES);
 const SEGUNDOS_POR_REPETICION = 5;
 const DURACION = 'Duración';
 const INTENSIDAD = 'Intensidad';
@@ -59,6 +62,10 @@ export function problemasDe(rutina) {
         if (e.rir !== undefined && e.porcentaje_rm !== undefined) p.push(`${donde}: lleva RIR o % RM, no los dos.`);
         if (e.segundos !== undefined && (e.rir !== undefined || e.porcentaje_rm !== undefined)) p.push(`${donde}: un ejercicio por tiempo no lleva RIR ni % RM.`);
         if (!cardio && e.series === undefined) p.push(`${donde}: faltan las series.`);
+        if (e.los_kilos_son !== undefined && e.kilos === undefined) p.push(`${donde}: «los_kilos_son» va con los kilos.`);
+        if (cardio && e.kilos !== undefined) p.push(`${donde}: el cardio no lleva kilos.`);
+        if (e.kilos !== undefined && e.porcentaje_rm !== undefined) p.push(`${donde}: lleva kilos o % RM, no los dos. Con % RM, los kilos salen del 1RM de cada persona al darle la plantilla.`);
+        if (Array.isArray(e.kilos) && e.series !== undefined && e.kilos.length !== e.series) p.push(`${donde}: son ${e.series} series y hay kilos para ${e.kilos.length}. Va uno por serie, o uno solo para todas.`);
         if (e.vueltas !== anterior && e.vueltas !== undefined) {
           if (vistos.has(e.vueltas)) p.push(`${donde}: los ejercicios de «${e.vueltas}» tienen que ir seguidos.`);
           vistos.add(e.vueltas);
@@ -74,6 +81,9 @@ export function problemasDe(rutina) {
   return p;
 }
 
+const enKilos = (value) => ({ value, unit: 'kg' });
+export const tieneKilos = (rutina) => ejerciciosDe(rutina).some((e) => e.kilos !== undefined);
+
 function prescripcionDe(e, prescriptionId) {
   const cardio = e.minutos !== undefined;
   const parametros = cardio
@@ -85,7 +95,9 @@ function prescripcionDe(e, prescriptionId) {
   return {
     prescriptionId,
     exerciseVersionId: e.ficha.versionId,
-    sets: Array.from({ length: cardio ? 1 : e.series }, () => ({ repetitions })),
+    sets: Array.from({ length: cardio ? 1 : e.series }, (_, n) => ({ repetitions, ...(Array.isArray(e.kilos) ? { suggestedLoad: enKilos(e.kilos[n]) } : {}) })),
+    ...(typeof e.kilos === 'number' ? { suggestedLoad: enKilos(e.kilos) } : {}),
+    ...(e.los_kilos_son ? { loadBasis: BASES[e.los_kilos_son] } : {}),
     intensity: criterio ? { criterion: criterio[0], target: { value: criterio[1] } } : null,
     professionalParameters: parametros,
     ...(e.nota ? { note: e.nota } : {}),
@@ -121,7 +133,7 @@ function reglaDe(f, blockId) {
   ];
 }
 
-/** Lo que se le manda a BE: la estructura y la planificación, con los mismos identificadores en las dos. */
+/** Lo que se le manda a BE: la estructura y la planificación, con los mismos identificadores en las dos. Sin `copySuggestedLoads`, BE saca los kilos. */
 export function paraGuardar(rutina, nuevoId = randomUUID) {
   const blocks = rutina.fases.map((f) => ({ blockId: nuevoId(), label: f.nombre, ...(f.proposito ? { purpose: f.proposito } : {}), sessions: f.sesiones.map((s) => sesionDe(s, nuevoId)) }));
   const todas = blocks.flatMap((b) => b.sessions.flatMap((s) => s.prescriptions));
@@ -134,6 +146,7 @@ export function paraGuardar(rutina, nuevoId = randomUUID) {
   const progresiones = rutina.fases.flatMap((f, n) => reglaDe(f, blocks[n].blockId));
   return {
     structure: { blocks },
+    ...(tieneKilos(rutina) ? { copySuggestedLoads: true } : {}),
     planning: {
       weeks: semanas.includes(null) ? null : semanas.reduce((a, b) => a + b, 0),
       phases: blocks.map((b, n) => ({ blockId: b.blockId, weeks: semanas[n] })),
@@ -146,6 +159,7 @@ export function paraGuardar(rutina, nuevoId = randomUUID) {
 
 // ─── Volver a leerla ─────────────────────────────────────────────────────────
 
+const DE_LA_BASE = Object.fromEntries(Object.entries(BASES).map(([k, v]) => [v, k]));
 const DEL_MODELO = Object.fromEntries(Object.entries(MODELOS).map(([k, v]) => [v, k]));
 const limpio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null));
 
@@ -172,13 +186,29 @@ function sinRepetir(guardado) {
     sets: p.sets.map((s) => ({ ...s, ...(sobraRir ? { rir: undefined } : {}), ...(sobraDescanso ? { restSeconds: undefined } : {}) })),
   };
 }
+/**
+ * Los kilos, dichos de una sola manera: en el ejercicio si son los mismos en todas las series, y si no, en cada una. La serie que no los
+ * dice toma los del ejercicio; con `null` no lleva, aunque el ejercicio los tenga (DL-122).
+ */
+function conLosKilosUnaVez(p) {
+  const deCadaUna = p.sets.map((s) => (s.suggestedLoad === undefined ? (p.suggestedLoad ?? null) : s.suggestedLoad));
+  const iguales = deCadaUna.length > 0 && deCadaUna.every((c) => c?.value === deCadaUna[0]?.value && c?.unit === deCadaUna[0]?.unit);
+  return { ...p, suggestedLoad: iguales ? deCadaUna[0] : null, sets: p.sets.map((s, n) => ({ ...s, suggestedLoad: iguales ? undefined : deCadaUna[n] })) };
+}
 const sinRepetirEn = (structure) => ({
   ...structure,
-  blocks: structure.blocks.map((b) => ({ ...b, ...(b.sessions ? { sessions: b.sessions.map((s) => ({ ...s, prescriptions: s.prescriptions.map(sinRepetir) })) } : {}) })),
+  blocks: structure.blocks.map((b) => ({ ...b, ...(b.sessions ? { sessions: b.sessions.map((s) => ({ ...s, prescriptions: s.prescriptions.map((p) => conLosKilosUnaVez(sinRepetir(p))) })) } : {}) })),
 });
 
+/** Los de las series de trabajo: uno, o uno por serie. En libras, o si a alguna le faltan, no se dicen: acá no se podrían volver a escribir. */
+function kilosDe(p) {
+  const cargas = p.suggestedLoad ? [p.suggestedLoad] : p.sets.filter((s) => s.setKind !== 'WARM_UP').map((s) => s.suggestedLoad);
+  if (cargas.length === 0 || cargas.some((c) => c?.unit !== 'kg')) return undefined;
+  return p.suggestedLoad || cargas.every((c) => c.value === cargas[0].value) ? cargas[0].value : cargas.map((c) => c.value);
+}
+
 function ejercicioLeido(guardado, grupos, fichaDe) {
-  const p = sinRepetir(guardado);
+  const p = conLosKilosUnaVez(sinRepetir(guardado));
   const de = (rotulo) => p.professionalParameters?.find((q) => q.label === rotulo)?.value;
   // Las aproximaciones no son series de trabajo: contarlas acá diría una serie de más.
   const series = p.sets.filter((s) => s.setKind !== 'WARM_UP');
@@ -196,6 +226,8 @@ function ejercicioLeido(guardado, grupos, fichaDe) {
     intensidad: cardio ? de(INTENSIDAD) : undefined,
     rir: p.intensity?.criterion === 'RIR' ? p.intensity.target.value : p.intensity ? undefined : enTodas('rir'),
     porcentaje_rm: p.intensity?.criterion === 'PERCENT_RM' ? p.intensity.target.value : undefined,
+    kilos: kilosDe(p),
+    los_kilos_son: DE_LA_BASE[p.loadBasis],
     descanso_segundos: p.restSeconds ?? enTodas('restSeconds'),
     por_lado: p.repetitionBasis === 'PER_SIDE' || undefined,
     vueltas: p.exerciseGroupId ? grupos.get(p.exerciseGroupId) : undefined,
@@ -253,12 +285,14 @@ function esencia(x, llave = '') {
 
 /**
  * `true` si con las palabras de acá se puede volver a escribir todo lo que hay en BE. Si el profesional cargó en el editor
- * algo que acá no tiene lugar (kilos, aproximaciones, series distintas entre sí), es `false`: reescribirla lo borraría.
+ * algo que acá no tiene lugar (libras, aproximaciones, series distintas entre sí), es `false`: reescribirla lo borraría. También si
+ * los kilos están en un borrador que no los va a conservar: escribirla de nuevo cambiaría lo que eligió.
  */
 export function seConservaEntera(guardado, porId, fichaDe) {
   const leida = loGuardado(guardado, fichaDe);
   if (ejerciciosDe(leida).some((e) => !porId.has(e.id))) return false;
   if (guardado.structure.blocks.some((b) => (b.microcycles ?? []).length > 0)) return false;
+  if (guardado.copySuggestedLoads === false && tieneKilos(leida)) return false;
   let rehecha;
   try {
     const r = resolver(leida, porId);

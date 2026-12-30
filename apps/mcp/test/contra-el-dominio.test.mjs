@@ -32,6 +32,20 @@ test('la rutina entra por el contrato del borrador y se normaliza sin problemas'
   assert.deepEqual(dominio.planificacionDeLaPlantillaPodada(r.data.planning, n.contenido), r.data.planning);
 });
 
+test('los kilos dictados entran por el contrato y BE los ve en cada serie; sin copySuggestedLoads los sacaría (DL-271)', () => {
+  const r = structuredClone(RUTINA);
+  Object.assign(r.fases[0].sesiones[0].ejercicios[0], { kilos: [60, 60, 62.5, 65] });
+  Object.assign(r.fases[0].sesiones[0].ejercicios[2], { kilos: 20, los_kilos_son: 'de cada mancuerna' });
+  const armada = resolver(r, ficha);
+  assert.deepEqual(problemasDe(armada), []);
+  const cuerpo = dominio.GuardarPreparacionDePlantillaRequestSchema.parse({ expectedVersion: 'v1', ...paraGuardar(armada) });
+  assert.equal(cuerpo.copySuggestedLoads, true);
+  const kilos = (p) => dominio.objetivosEfectivos(p).map((o) => o.suggestedLoad?.value ?? null);
+  const [sentadilla, press, remo] = cuerpo.structure.blocks[0].sessions[0].prescriptions;
+  assert.deepEqual([kilos(sentadilla), kilos(press), kilos(remo)], [[60, 60, 62.5, 65], [null, null, null], [20, 20, 20]]);
+  assert.equal(remo.loadBasis, 'PER_IMPLEMENT');
+});
+
 test('el conector avisa que entiende todo lo de Entrenamiento: si BE suma algo nuevo, esta prueba lo pide', () => {
   assert.deepEqual([...CAPACIDADES].sort(), dominio.CAPACIDADES_CONOCIDAS.filter((c) => /^(training|plan-template)-/.test(c)).sort());
 });

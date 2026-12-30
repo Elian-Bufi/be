@@ -77,6 +77,13 @@ test('nada de lo que identifica a la persona llega al otro lado, esté donde est
   assert.deepEqual(loQueNoDebeSalir(texto, [quien.displayName, profesional.displayName], catalogo), []);
 });
 
+test('los kilos del plan de una persona no salen, aunque el conector ya sepa leerlos (DL-271)', () => {
+  const plan = structuredClone(PLAN);
+  const todas = plan.blocks.flatMap((b) => [...(b.microcycles ?? []).flatMap((m) => m.sessions), ...(b.sessions ?? [])]).flatMap((s) => s.prescriptions);
+  for (const p of todas) Object.assign(p, { suggestedLoad: { value: 77.5, unit: 'kg' }, loadBasis: 'TOTAL_EXTERNAL' });
+  assert.doesNotMatch(JSON.stringify(planDeEntrenamiento(plan, ejercicios)), /77[.,]5|kilos/);
+});
+
 test('lo que sí llega está bien contado', () => {
   const [entreno, nutri, rutina, comidas] = TODO;
   assert.deepEqual(entreno.sesiones_hechas_por_semana, [1, 0, 0, 0, 0, 1]);

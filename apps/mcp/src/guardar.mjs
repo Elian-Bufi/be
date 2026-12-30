@@ -6,7 +6,7 @@ import { avisosDelPlanDeComidas } from './evitar.mjs';
 import { ZONAS } from './nombres.mjs';
 import { conCuidado, contesta, cuentaEnPalabras, decimales, enteros, SOLO_LEE } from './palabras.mjs';
 import { codigoDeCaso } from './personas.mjs';
-import { minutosDe, PROGRESIONES, seriesPorMusculo } from './rutina.mjs';
+import { LOS_KILOS_SON, minutosDe, PROGRESIONES, seriesPorMusculo, tieneKilos } from './rutina.mjs';
 
 const GUARDA = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
@@ -14,6 +14,8 @@ const id = z.string().min(1).max(100);
 const nombre = (max) => z.string().trim().min(1).max(max);
 const entero = (min, max) => z.number().int().min(min).max(max);
 const rango = z.strictObject({ desde: entero(1, 100), hasta: entero(1, 100) }).refine((r) => r.hasta >= r.desde, { message: '«hasta» no puede ser menor que «desde».' });
+
+const kilos = z.number().positive().max(1000);
 
 const Ejercicio = z.strictObject({
   id: id.describe('El id que devolvió buscar_ejercicios'),
@@ -25,6 +27,11 @@ const Ejercicio = z.strictObject({
   intensidad: nombre(60).optional().describe('Solo para cardio: «Zona 2», «Esfuerzo 6 de 10» o unas palabras'),
   rir: z.number().min(0).max(10).multipleOf(0.5).optional().describe('Repeticiones en reserva. Si hablan de RPE, es 10 menos el RPE'),
   porcentaje_rm: z.number().min(1).max(100).optional(),
+  kilos: z
+    .union([kilos, z.array(kilos).min(1).max(20)])
+    .optional()
+    .describe('Solo los que el profesional dictó, tal cual: uno para todas las series, o uno por serie. Nunca los propongas, los calcules ni los saques de un caso. Si no los dijo, no va'),
+  los_kilos_son: z.enum(LOS_KILOS_SON).optional().describe('Con mancuernas, preguntalo si no lo dijo: no es lo mismo 20 cada una que 20 en total'),
   descanso_segundos: entero(0, 3600).optional().describe('Después de cada serie'),
   por_lado: z.boolean().optional().describe('Las repeticiones son de cada lado'),
   vueltas: nombre(60).optional().describe('El mismo nombre en dos o más ejercicios seguidos los alterna en vueltas (superserie o circuito); las series son las vueltas'),
@@ -113,6 +120,7 @@ const version = z.string().regex(/^v\d{1,9}$/).describe('La versión que mostró
 
 const enTiempo = (s) => (s < 60 ? `${s} s` : s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`);
 const deA = (r) => (r.desde === r.hasta ? `${r.desde}` : `${r.desde}–${r.hasta}`);
+const enKilos = (k) => `${[k].flat().map((n) => decimales.format(n)).join(' · ')} kg`;
 function ejercicioEnPalabras(e) {
   const cuanto = e.minutos !== undefined ? `${decimales.format(e.minutos)} min` : e.segundos !== undefined ? `${e.series} × ${enTiempo(e.segundos)}` : `${e.series} × ${deA(e.repeticiones)}`;
   return `  - ${e.nombre}: ${[
@@ -120,6 +128,7 @@ function ejercicioEnPalabras(e) {
     e.intensidad,
     e.rir !== undefined ? `RIR ${decimales.format(e.rir)}` : null,
     e.porcentaje_rm !== undefined ? `${decimales.format(e.porcentaje_rm)} % RM` : null,
+    e.kilos !== undefined ? `kilos: ${enKilos(e.kilos)}${e.los_kilos_son ? ` ${e.los_kilos_son}` : ''}` : null,
     e.descanso_segundos !== undefined ? `descanso ${enTiempo(e.descanso_segundos)}` : null,
     e.vueltas ? `en vueltas «${e.vueltas}»` : null,
     e.nota,
@@ -203,7 +212,7 @@ const EN_PREPARACION = new Set(['borrador', 'comidas_a_medias']);
 const renglon = (tipo, p, detalle) => `- ${p.name || 'Sin nombre'} · ${detalle} · versión ${p.version} [${tipo} ${EN_PREPARACION.has(tipo) ? p.draftId : p.templateId}]`;
 const LO_QUE_NO_SE_VE = {
   comidas: 'alimentos sin cantidad, medidas caseras o una receta propia',
-  rutinas: 'kilos, aproximaciones o series distintas entre sí',
+  rutinas: 'cargas en libras, aproximaciones o series distintas entre sí',
 };
 const faltantes = (plan) => loQueFalta(plan).map((x) => `- ${x}`);
 
@@ -265,7 +274,7 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
     'guardar_rutina',
     {
       title: 'Guardar una rutina en BE',
-      description: 'Deja una rutina en preparación en «Mis plantillas» del profesional. No la guarda como plantilla ni la asigna a nadie: eso lo hace el profesional desde BE. Usala solo cuando te pida guardarla, después de mostrarle cómo queda.',
+      description: 'Deja una rutina en preparación en «Mis plantillas» del profesional. No la guarda como plantilla ni la asigna a nadie: eso lo hace el profesional desde BE. Usala solo cuando te pida guardarla, después de mostrarle cómo queda. Los kilos van solo si los dictó.',
       annotations: GUARDA,
       inputSchema: z.strictObject({ ...Rutina, reemplaza: reemplazaRutina }),
     },
@@ -276,7 +285,8 @@ export function registrarGuardado(servidor, catalogo, plantillas, casos = null) 
         deUnaExistente ? 'Son cambios sobre una plantilla que ya existe: la versión anterior sigue como estaba hasta que el profesional los guarde.' : null,
         deUnaExistente && guardado.name !== rutina.nombre ? 'El nombre y la descripción de una plantilla que ya existe se cambian en BE: esos no se tocaron.' : null,
         revisionEnPalabras(revision),
-        'Para terminar, el profesional la busca en «Mis plantillas» de BE, toca «Retomar», la corrige si hace falta y la guarda con «Revisar y guardar…». Los kilos no van: se ponen al llevarla a cada persona.',
+        'Para terminar, el profesional la busca en «Mis plantillas» de BE, toca «Retomar», la corrige si hace falta y la guarda con «Revisar y guardar…».',
+        tieneKilos(lista) ? 'Lleva kilos fijos: son los mismos para cualquiera que la reciba. Confirmale los que quedaron, y que los revise al llevarla a cada persona.' : 'No lleva kilos: se ponen al llevarla a cada persona.',
         ...rutinaEnPalabras(lista),
       );
     }),

@@ -12816,3 +12816,25 @@ internacional, el consentimiento de cada persona revisado por alguien de derecho
 el período de los hallazgos (seis semanas) coincida con el que propone la pantalla, que arranca en la última revisión.
 
 **Pruebas:** `apps/mcp/test/revision.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.
+
+## DL-271 — El asistente (MCP) guarda los kilos que el profesional dicta
+
+**Prioridad:** media · **Documento:** DL-108 (D-2: las cargas de una plantilla) · DL-122 (la carga de cada serie) · DL-257 · **Estado:**
+pedido por Dirección el 2026-12-30; hecho en la rama del conector, sin integrar ni instalar
+
+**Qué pasaba.** El conector armaba la rutina y dejaba afuera los kilos, aunque el profesional los hubiera dicho: tenía que cargarlos a mano
+en BE. Y si la plantilla ya tenía kilos, no la podía cambiar.
+
+**Qué se decide.**
+
+- **Van solo los que el profesional dicta**, en kg: uno para todas las series o uno por serie. El asistente no los propone, no los calcula ni
+  los saca de un caso. Eso se lo pide la herramienta; un programa no puede comprobar que los haya dictado, y por eso al guardar los repite
+  para que los confirme.
+- **De qué son:** de cada mancuerna, de una sola o en total. No es lo mismo 20 cada una que 20 en total.
+- **Kilos o % RM, no los dos.** Con % RM salen del 1RM de cada persona al darle la plantilla (DL-270).
+- **No se pisa lo que no se sabe escribir:** libras, aproximaciones, series distintas, o kilos que el borrador no va a conservar.
+- **El plan de una persona sigue saliendo sin kilos** (DL-257). Los de una plantilla propia se ven al abrirla.
+
+La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoads`.
+
+**Pruebas:** `apps/mcp/test/guardar.test.mjs`, `contra-el-dominio.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.

@@ -23,7 +23,7 @@ Con `BE_MCP_GUARDAR=si` se suman:
 | `guardar_plan_de_comidas` | La guarda como plantilla, o como versión nueva de una que ya existe. Con `a_medias` la deja en preparación, aunque le falten opciones o alimentos (DL-266) |
 | `ver_mis_plantillas` | La lista, o el contenido de una para cambiarle algo |
 
-Nunca publica una rutina, no asigna planes, no archiva ni borra plantillas. Un plan de comidas a medias se cierra solo cuando ese mismo plan ya quedó guardado entero como plantilla. Si en BE hay algo que desde acá no se puede volver a escribir (kilos, aproximaciones, series distintas entre sí), no la toca y lo dice.
+Nunca publica una rutina, no asigna planes, no archiva ni borra plantillas. Un plan de comidas a medias se cierra solo cuando ese mismo plan ya quedó guardado entero como plantilla. Si en BE hay algo que desde acá no se puede volver a escribir (cargas en libras, aproximaciones, series distintas entre sí), no la toca y lo dice.
 
 Con `BE_MCP_CASOS=muestra` se suman los casos, **solo con las personas inventadas de la muestra**:
 
@@ -65,6 +65,6 @@ Necesitan Node 22 y el dominio compilado (`npm run build:domain` en la raíz).
 
 - No distingue alérgenos: BE no los registra. «Sin lácteos» mira el grupo y el nombre, y lo avisa en cada respuesta.
 - No ofrece lo sembrado como demostración.
-- No manda kilos: la carga es de cada persona.
+- No propone kilos. Guarda solo los que el profesional dicta (DL-271), en kg y para todas las series o uno por serie; con % RM no van, porque salen del 1RM de cada persona. Los de una persona real no salen nunca (`filtro.mjs`).
 - Con una sola receta, la opción queda en BE como esa receta, con sus pasos y su foto (DL-258). BE guarda una por opción: con más de una, entran como sus ingredientes. **Necesita una API que ya tenga DL-258**; si no, BE rechaza la plantilla.
 - Con correo y contraseña no entra con Google ni pide el segundo factor. Con una clave de conexión no hace falta.
