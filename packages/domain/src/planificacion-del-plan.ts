@@ -9,7 +9,7 @@
  *   las sesiones todas las semanas. Sin fechas (un plan de antes), todo sigue como estaba.
  * - **El almanaque** (EE-04): un mes de lunes a domingo, con cada semana del color de su fase y las sesiones de cada día.
  * - **Las aproximaciones** (EE-07): sus cargas desde la carga de trabajo, redondeadas a un paso sin decimales raros, y sus
- *   repeticiones, que bajan.
+ *   repeticiones, 10 en cada una para empezar.
  */
 import type { AgendaDeEntrenamiento, PasoDeRedondeo, PlanificacionDelPlan } from './contratos-entrenamiento';
 import { fechasPrevistas, type FechaPrevista, type VentanasDeLasSesiones } from './agenda-de-entrenamiento';
@@ -302,15 +302,8 @@ export const PORCENTAJES_DE_APROXIMACION: Readonly<Record<number, readonly numbe
   6: [30, 45, 55, 65, 75, 85],
 };
 
-/** Las repeticiones de cada aproximación, que bajan a medida que la carga sube (con tres: 8, 5 y 3). */
-export const REPETICIONES_DE_APROXIMACION: Readonly<Record<number, readonly number[]>> = {
-  1: [5],
-  2: [6, 3],
-  3: [8, 5, 3],
-  4: [8, 5, 3, 2],
-  5: [10, 8, 5, 3, 2],
-  6: [10, 8, 6, 4, 3, 2],
-};
+/** Las repeticiones con las que empieza cada aproximación (Elián, 30/12/2026; antes bajaban: 8, 5 y 3). El profesional las cambia. */
+export const REPETICIONES_DE_APROXIMACION = 10;
 
 /** Con qué se hace el ejercicio, para el paso del redondeo. La v1 del catálogo no lo dice: se deduce del nombre. */
 export type Implemento = 'MAQUINA' | 'BARRA' | 'MANCUERNA' | 'OTRO';
@@ -406,9 +399,7 @@ export interface SerieDeAproximacion {
 /** Las aproximaciones «Por %», listas para ir arriba de las series efectivas. */
 export function seriesDeAproximacion(cargaDeTrabajo: number, porcentajes: readonly number[], paso: number, unidad: 'kg' | 'lb'): SerieDeAproximacion[] {
   const { cargas } = aproximacionesAjustadas(cargaDeTrabajo, porcentajes, paso);
-  // Con menos, se van las más livianas: las repeticiones son las de las que quedan (las más altas, las de menos repeticiones).
-  const repeticiones = (REPETICIONES_DE_APROXIMACION[porcentajes.length] ?? []).slice(porcentajes.length - cargas.length);
-  return cargas.map((c, n) => ({ setKind: 'WARM_UP', repetitions: { value: repeticiones[n] ?? 3 }, suggestedLoad: { value: c, unit: unidad }, rir: null, restSeconds: DESCANSO_DE_APROXIMACION }));
+  return cargas.map((c) => ({ setKind: 'WARM_UP', repetitions: { value: REPETICIONES_DE_APROXIMACION }, suggestedLoad: { value: c, unit: unidad }, rir: null, restSeconds: DESCANSO_DE_APROXIMACION }));
 }
 
 /** Los porcentajes que se proponen para esa cantidad (entre 1 y 6). */

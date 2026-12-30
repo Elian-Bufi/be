@@ -45,7 +45,7 @@ export const COPY_APROXIMACIONES = {
   queSon:
     'Las aproximaciones son series con menos carga, antes de las efectivas, para llegar a la carga de trabajo. Se indican y se registran, pero no entran en las cuentas ni en los gráficos.',
   comoSeCalculan:
-    'Por porcentaje: BE calcula cada una como una parte de la carga de trabajo (por ejemplo, 40, 60 y 80 % de la carga de trabajo) y la redondea al múltiplo que elijas: sin decimales raros, porque no todos los gimnasios tienen discos chicos. Las repeticiones bajan a medida que la carga sube (8, 5 y 3).',
+    'Por porcentaje: BE calcula cada una como una parte de la carga de trabajo (por ejemplo, 40, 60 y 80 % de la carga de trabajo) y la redondea al múltiplo que elijas: sin decimales raros, porque no todos los gimnasios tienen discos chicos. Empiezan con 10 repeticiones cada una, y las cambiás en la tabla.',
   redondeoPorOmision: 'El redondeo sale del implemento: máquina de placas, de a 5; barra o discos, de a 2,5; mancuernas livianas (hasta unos 10 kg), de a 1. Lo cambiás cuando quieras.',
   aManoExplica: 'A mano: escribís cada una en la tabla, arriba de las efectivas. Podés tocar cualquier carga también en «Por porcentaje»: BE avisa que ya no coincide y no pisa nada.',
 } as const;
