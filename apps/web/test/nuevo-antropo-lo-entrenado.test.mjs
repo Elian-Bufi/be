@@ -37,7 +37,7 @@ const tres = (c = 50, r = 8, rir = 2) => [serie(c, r, rir), serie(c, r, rir), se
 test('las directas y las indirectas van por separado, y por semana cuentan 1 y ½', () => {
   const m = lo([sesion('2026-12-01', [ejercicio('press', tres())]), sesion('2026-12-28', [ejercicio('press', tres())])]).mapa(HOY, 4);
   assert.deepEqual([m.desde, m.semanas, m.sesiones], ['2026-12-02', 4, 1]);
-  assert.deepEqual(m.zonas, { pectoral: { directas: 3, indirectas: 0, porSemana: 0.75, nivel: 1 }, triceps: { directas: 0, indirectas: 3, porSemana: 0.375, nivel: 1 } });
+  assert.deepEqual(m.zonas, { pectoral: { directas: 3, indirectas: 0, porSemana: 0.8, nivel: 1, conPalabras: 0 }, triceps: { directas: 0, indirectas: 3, porSemana: 0.4, nivel: 1, conPalabras: 0 } });
   // De las cuatro, tres no tuvieron sesiones: se dividió igual por cuatro, y se dice.
   assert.equal(m.sinEntrenar, 3);
 });
@@ -61,13 +61,14 @@ test('de lo que no se leyó no se dice que no hizo nada', () => {
 
 test('lo que contó con palabras y lo que no tiene músculos se dicen aparte', () => {
   const m = lo([
-    sesion('2026-12-22', [ejercicio('press', tres()), ejercicio('caminata', [], { contado: '15 minutos' })]),
+    sesion('2026-12-23', [ejercicio('press', tres()), ejercicio('caminata', [], { contado: '15 minutos' })]),
     sesion('2026-12-24', [ejercicio('press', [], { contado: 'hice las tres' })]),
     sesion('2026-12-26', [], { contado: 'hice todo' }),
     sesion('2026-12-27', [ejercicio('caminata', [serie(null, null)]), ejercicio('de-otro', [serie(10, 10)])]),
   ]).mapa(HOY, 4);
-  // La caminata contada no cuenta: no trabaja ningún músculo que falte sumar.
-  assert.equal(m.conPalabras, 2);
+  // La caminata contada no se nombra: no trabaja ningún músculo que falte sumar.
+  assert.deepEqual([m.contadas, m.conPalabras], [1, ['press']]);
+  assert.deepEqual([m.zonas.pectoral.directas, m.zonas.pectoral.conPalabras], [3, 1]);
   assert.deepEqual(m.sinMusculos, ['caminata', 'de-otro']);
 });
 
@@ -88,6 +89,7 @@ test('la ficha de un músculo: días, última vez, cerca del fallo y con qué lo
       ['prensa', true, 2, 1, '110 kg × 8'],
     ],
   );
+  assert.deepEqual([f.conPalabras, f.contadas, f.ejercicios[0].contado], [0, 0, null]);
   assert.deepEqual(f.ejercicios.map((e) => e.rm), [null, null]);
 });
 
@@ -113,53 +115,94 @@ test('el 1RM estimado va con la serie de la que sale y, si pasó tiempo, con el 
   assert.equal(dosSemanas.musculo('cuadriceps', HOY, 1).ejercicios[0].rm.antes, null);
 });
 
-test('comparar: con pocas veces calla, y una diferencia chica o de azar no es diferencia', () => {
-  const seis = (v) => Array(6).fill(v);
-  assert.equal(L.comparar(seis(0).slice(1), seis(3)).que, 'pocas');
-  assert.equal(L.comparar(seis(0), seis(0.4)).que, 'igual');
-  assert.equal(L.comparar(seis(0), seis(1)).que, 'menos');
-  assert.equal(L.comparar(seis(1), seis(0)).que, 'mas');
+test('lo que contó con palabras no es «no lo trabajó»', () => {
+  const plancha = (dia, dice) => sesion(dia, [ejercicio('prensa', [], { contado: dice }), ejercicio('press', tres())]);
+  const lo2 = lo([plancha('2026-12-10', '3 × 35 s'), plancha('2026-12-23', '3 × 40 s')]);
+  assert.deepEqual(lo2.mapa(HOY, 1).zonas.cuadriceps, { directas: 0, indirectas: 0, porSemana: 0, nivel: 0, conPalabras: 1 });
+  const f = lo2.musculo('cuadriceps', HOY, 4);
+  // Empezó hace 20 días: son dos semanas enteras, y la primera sesión queda afuera.
+  assert.deepEqual([f.directas, f.conPalabras, f.ultima.dia], [0, 1, '2026-12-23']);
+  assert.deepEqual(f.ejercicios, [{ id: 'prensa', nombre: 'prensa', directo: true, series: 0, dias: 0, contado: { dice: '3 × 40 s', dias: 1 }, mejor: null, rm: null }]);
+});
+
+test('el color sale del número que se lee', () => {
+  // 59 directas y 1 indirecta en 12 semanas son 4,958: se lee 5, y el color es el de 5.
+  const lista = [sesion('2026-10-07', [ejercicio('press', tres())])];
+  for (let i = 0; i < 56; i += 1) lista.push(sesion('2026-12-20', [ejercicio('press', [serie(50, 8)])]));
+  const z = lo(lista).mapa(HOY, 12).zonas.pectoral;
+  assert.deepEqual([z.directas, z.porSemana, z.nivel], [59, 4.9, 1]);
+  const una = lo([...lista, sesion('2026-12-21', [ejercicio('press', [serie(50, 8)])])]).mapa(HOY, 12).zonas;
+  assert.deepEqual([una.pectoral.porSemana, una.pectoral.nivel, una.triceps.porSemana], [5, 2, 2.5]);
+  // Lo poco que hizo no se redondea a nada.
+  assert.equal(lo([sesion('2026-10-07', [ejercicio('press', [serie(50, 8)])]), sesion('2026-12-20', [ejercicio('prensa', tres())])]).mapa(HOY, 12).zonas.triceps.porSemana, 0.1);
+});
+
+const filas = (grupo, uno, ys, desde = 0) => ys.map((y, i) => ({ grupo, dia: `${uno ? 'a' : 'b'}${desde + i}`, uno, y }));
+const seis = (v) => Array(6).fill(v);
+
+test('comparar: con pocas sesiones calla, y una diferencia chica o de azar no es diferencia', () => {
+  const que = (a, b, minima) => L.comparar([...filas('x', true, a), ...filas('x', false, b)], minima).que;
+  assert.equal(que(seis(0).slice(1), seis(3)), 'pocas');
+  assert.equal(que(seis(0), seis(0.4)), 'igual');
+  assert.equal(que(seis(0), seis(1)), 'menos');
+  assert.equal(que(seis(1), seis(0)), 'mas');
+  assert.equal(que(seis(0), seis(0.8), 1), 'igual');
   // Una repetición de diferencia en promedio, con valores que van de −4 a 5: puede ser azar.
-  assert.equal(L.comparar([-4, 4, -4, 4, -4, 4], [-3, 5, -3, 5, -3, 5]).que, 'igual');
-  assert.deepEqual(L.comparar([1, 3], []), { que: 'pocas', uno: { veces: 2, media: 2 }, otro: { veces: 0, media: 0 } });
+  assert.equal(que([-4, 4, -4, 4, -4, 4], [-3, 5, -3, 5, -3, 5]), 'igual');
+  assert.deepEqual(L.comparar([]), { que: 'pocas', diferencia: 0, uno: 0, otro: 0 });
+});
+
+test('comparar: solo adentro de cada grupo, y varios ejercicios del mismo día son una sesión', () => {
+  // Uno siempre de un lado y otro siempre del otro: la diferencia es entre ejercicios, no entre descansos.
+  assert.deepEqual(L.comparar([...filas('x', true, seis(5)), ...filas('y', false, seis(12))]), { que: 'pocas', diferencia: 0, uno: 6, otro: 6 });
+  const elMismoDia = [0, 1, 2].flatMap((e) => [...filas(`x${e}`, true, [0, 0, 0]), ...filas(`x${e}`, false, [3, 3, 3])]);
+  assert.deepEqual([L.comparar(elMismoDia).que, L.comparar(elMismoDia).uno], ['pocas', 3]);
+  // Repartidos distinto en cada grupo, la diferencia sale entera: 2, y no menos.
+  const c = L.comparar([...filas('x', true, [8]), ...filas('x', false, [10, 10, 10, 10, 10]), ...filas('y', true, [3, 3, 3, 3, 3], 10), ...filas('y', false, [5], 10)]);
+  assert.deepEqual([c.que, Math.round(c.diferencia * 1000) / 1000, c.uno, c.otro], ['menos', -2, 6, 6]);
 });
 
 /** Una serie por sesión: qué día (contando desde el 1 de febrero), con qué carga, cuántas y cuántas le quedaban. */
 const seguidas = (lista) => lista.map(([d, carga, reps, rir]) => sesion(sumarDias('2026-02-01', d), [ejercicio('prensa', [serie(carga, reps, rir)])]));
 
-test('el descanso se compara con la vez anterior, a la misma carga', () => {
+test('el descanso se compara a la misma carga, y la diferencia es la que hay', () => {
   const lista = [];
-  // Vuelve a los 2 días y puede dos menos; a los 5, dos más.
+  // Vuelve a los 2 días y puede dos menos que a los 5: son dos, no cuatro.
   for (let i = 0; i < 7; i += 1) lista.push([i * 7, 50, 10, 2], [i * 7 + 2, 50, 8, 2]);
   const { descanso } = lo(seguidas(lista)).musculo('cuadriceps', HOY, 1);
-  assert.deepEqual(descanso, { que: 'menos', uno: { veces: 7, media: -2 }, otro: { veces: 6, media: 2 } });
+  assert.deepEqual([descanso.que, descanso.uno, descanso.otro, Math.round(descanso.diferencia * 1000) / 1000], ['menos', 7, 6, -2]);
   // Cambiar la carga corta la comparación: con otra carga no se sabe.
   const subiendo = lo(seguidas(lista.map(([d, , r, e], i) => [d, 50 + i, r, e]))).musculo('cuadriceps', HOY, 1);
-  assert.deepEqual([subiendo.descanso.uno.veces, subiendo.descanso.otro.veces], [0, 0]);
+  assert.deepEqual([subiendo.descanso.que, subiendo.descanso.uno, subiendo.descanso.otro], ['pocas', 7, 6]);
 });
 
 test('después de llegar cerca del fallo se compara con la de antes de esa, no con esa', () => {
   // Una de cada tres es un mal día (podía 7 y no 12): contra ese día, la siguiente parecería mejor.
   const lista = [];
-  for (let i = 0; i < 24; i += 1) lista.push([i * 3, 50, i % 3 === 1 ? 7 : 10, i % 3 === 1 ? 0 : 2]);
+  for (let i = 0; i < 48; i += 1) lista.push([i * 3, 50, i % 3 === 1 ? 7 : 10, i % 3 === 1 ? 0 : 2]);
   const { esfuerzo } = lo(seguidas(lista)).musculo('cuadriceps', HOY, 1);
-  assert.equal(esfuerzo.uno.media, 0);
-  assert.ok(esfuerzo.uno.veces >= 6);
+  assert.ok(esfuerzo.uno >= 6);
+  assert.notEqual(esfuerzo.que, 'mas');
+  // De la sesión que contó con palabras no se sabe si llegó: la siguiente no va en ningún lado.
+  const contada = [...seguidas([[0, 50, 10, 2], [6, 50, 10, 2]]), sesion(sumarDias('2026-02-01', 3), [ejercicio('prensa', [], { contado: 'todo' })])];
+  assert.deepEqual([lo(contada).musculo('cuadriceps', HOY, 1).esfuerzo.uno, lo(contada).musculo('cuadriceps', HOY, 1).esfuerzo.otro], [0, 0]);
 });
 
-test('en la misma sesión: de la primera a la última con la carga más alta', () => {
-  const una = (d, rir, ultima) => sesion(sumarDias('2026-02-01', d), [ejercicio('prensa', [serie(30, 12, 5), serie(50, 10, rir), serie(50, 9, 1), serie(50, ultima, 0)])]);
-  const lista = [];
-  for (let i = 0; i < 12; i += 1) lista.push(una(i * 3, i % 2 ? 0 : 3, i % 2 ? 7 : 10));
-  assert.deepEqual(lo(lista).musculo('cuadriceps', HOY, 1).enLaSesion, { que: 'menos', uno: { veces: 6, media: -3 }, otro: { veces: 6, media: 0 } });
+test('en la misma sesión se compara lo que podía: guardarse en la primera no es cansarse', () => {
+  const una = (d, [r1, e1], [r2, e2]) => sesion(sumarDias('2026-02-01', d), [ejercicio('prensa', [serie(30, 12, 5), serie(50, r1, e1), serie(50, 9, 1), serie(50, r2, e2)])]);
+  const doce = (cerca, lejos) => Array.from({ length: 12 }, (_, i) => una(i * 3, ...(i % 2 ? cerca : lejos)));
+  // Puede 12 en todas: arrancar con 9 y 3 en reserva, y terminar con 12 y 0, es lo mismo.
+  assert.equal(lo(doce([[12, 0], [12, 0]], [[9, 3], [12, 0]])).musculo('cuadriceps', HOY, 1).enLaSesion.que, 'igual');
+  const cansa = lo(doce([[12, 0], [9, 0]], [[9, 3], [12, 0]])).musculo('cuadriceps', HOY, 1).enLaSesion;
+  assert.deepEqual([cansa.que, cansa.uno, cansa.otro, Math.round(cansa.diferencia)], ['menos', 6, 6, -3]);
 });
 
-test('en palabras: dice cuántas veces se apoya, y no saca conclusiones', () => {
-  const c = (que, a, b, x = 0, y = 0) => ({ que, uno: { veces: a, media: x }, otro: { veces: b, media: y } });
-  const [descanso, esfuerzo, sesiones] = L.enPalabras({ descanso: c('pocas', 1, 36), esfuerzo: c('menos', 26, 83, -0.9, 0.12), enLaSesion: c('igual', 15, 105) });
-  assert.equal(descanso.dice, 'Todavía no alcanza para comparar: 1 vez volviendo a los 2 días o antes y 36 veces dejando 3 días o más. Hacen falta 6 de cada una.');
-  assert.equal(esfuerzo.dice, 'La vez siguiente pudo 1 repetición menos que después de guardarse más. Son 26 veces después de llegar cerca del fallo y 83 veces después de guardarse más.');
-  assert.equal(sesiones.dice, 'Sin diferencia clara entre las 15 veces con la primera serie cerca del fallo y las 105 veces con la primera guardándose más.');
+test('en palabras: dice en cuántas sesiones se apoya, y no saca conclusiones', () => {
+  const c = (que, uno, otro, diferencia = 0) => ({ que, diferencia, uno, otro });
+  const [descanso, esfuerzo, sesiones] = L.enPalabras({ descanso: c('pocas', 1, 36), esfuerzo: c('menos', 26, 83, -1.02), enLaSesion: c('igual', 15, 105) });
+  assert.equal(descanso.dice, 'Todavía no alcanza para comparar: 1 sesión volviendo a los 2 días o antes y 36 sesiones dejando 3 días o más. Hacen falta 6 de cada una con el mismo ejercicio y la misma carga.');
+  assert.equal(esfuerzo.dice, 'La vez siguiente pudo 1 repetición menos que después de guardarse más. Son 26 sesiones después de llegar cerca del fallo y 83 sesiones después de guardarse más.');
+  assert.equal(sesiones.dice, 'Sin diferencia clara: 15 sesiones con la primera serie cerca del fallo y 105 sesiones con la primera guardándose más.');
   for (const { titulo, dice } of [descanso, esfuerzo, sesiones]) assert.doesNotMatch(titulo + dice, /porque|causa|debería|conviene|recuper|volumen|cumpli|adheren/i);
   assert.deepEqual(L.enPalabras({ descanso: c('pocas', 0, 0), esfuerzo: c('pocas', 0, 0), enLaSesion: c('pocas', 0, 0) }), []);
 });

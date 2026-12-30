@@ -13,15 +13,17 @@ import { sumarDias, type IdDeZonaMuscular } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observacionesDeLasTomas } from '../../../../pro/advisees/graficos/antropometria/tomas';
+import { useElCatalogo } from '../../../datos/catalogo';
 import { useLosEjercicios } from '../../../datos/plantillas';
-import { tramosDe } from '../../../datos/seguimiento';
+import { tramosDe, useSusSesiones } from '../../../datos/seguimiento';
 import { Falla } from '../../../piezas/falla';
 import { useFotoSinFondo } from '../../../piezas/foto-sin-fondo';
 import { useEnLaDireccion, type EnLaDireccion } from '../../../piezas/usar-en-la-direccion';
 import { Ventana } from '../../../piezas/ventana';
 import { elDiaCivil, type Area } from '../../lectura';
+import { sesionesDe, zonasDelCatalogo } from '../general/entrenamiento';
 import { elPrimerDia, type Muestra } from '../general/mirada';
-import { useLosDatos } from '../general/usar-datos';
+import { comoLlego, useLosDatos } from '../general/usar-datos';
 import { useFicha } from '../usar-ficha';
 import { cuantasVan, cuerpoAMedida, losHabitos, POR_QUE_NO, type CuerpoAMedida, type HabitosDeLaFigura, type TomaDeLaFigura } from './a-medida';
 import { QueFigura } from './figura-con-medidas';
@@ -83,8 +85,6 @@ export function CuerpoEn3D({ leido, alCerrar }: { leido: LoLeido; alCerrar: () =
 }
 
 const SOLO: readonly Area[] = ['nutricion', 'entrenamiento'];
-const SESIONES: readonly Area[] = ['entrenamiento'];
-const SIN_BANDAS: readonly Muestra[] = [];
 /** Las doce semanas de antes de la primera toma: sin ellas, el mapa de ese día no se sabría. */
 const DIAS_DE_ANTES = 12 * 7;
 const BANDAS: readonly Muestra[] = [
@@ -124,7 +124,7 @@ function ConSusHabitos({ cuerpo, alCerrar }: { cuerpo: ElCuerpo; alCerrar: () =>
 /** Lo que trabajó cada músculo, como lo pide el visor. */
 type LoDeLosMusculos =
   | { readonly tipo: 'leyendo' }
-  | { readonly tipo: 'no'; readonly por: string }
+  | { readonly tipo: 'no'; readonly por: string; readonly reintentar?: () => void }
   | {
       readonly tipo: 'lista';
       /** Lo de antes no se leyó: no es que no haya. */
@@ -135,23 +135,34 @@ type LoDeLosMusculos =
 
 /** `null`: sus sesiones no se ven desde acá. */
 function useLoEntrenado(desde: string, entrena: boolean): LoDeLosMusculos | null {
-  const { hoy } = useFicha();
-  const rango = useMemo(() => {
+  const quien = useFicha();
+  const { hoy, token, sesionPerdida, vuelta } = quien;
+  const tramos = useMemo(() => {
     const deAntes = sumarDias(desde, -DIAS_DE_ANTES);
-    return { desde: deAntes < elPrimerDia(hoy) ? elPrimerDia(hoy) : deAntes, hasta: hoy };
-  }, [desde, hoy]);
-  const { sesiones, comoEntreno, zonas, sinCatalogo } = useLosDatos(rango, SIN_BANDAS, SESIONES);
-  const falla = comoEntreno.falla !== null;
-  // Los músculos de cada ejercicio llegan con el catálogo, por su lado.
-  const leyendo = comoEntreno.leyendo || (zonas.size === 0 && sinCatalogo === null);
+    return entrena ? tramosDe({ desde: deAntes < elPrimerDia(hoy) ? elPrimerDia(hoy) : deAntes, hasta: hoy }, hoy) : null;
+  }, [desde, entrena, hoy]);
+  const leidas = useSusSesiones(quien, tramos, vuelta);
+  const { lectura, releer } = useElCatalogo(token, sesionPerdida, entrena);
+  const { leyendo, falla, reintentar } = comoLlego(leidas);
+  const hayFalla = falla !== null;
+  const loUltimo = useRef({ reintentar, releer });
+  useEffect(() => {
+    loUltimo.current = { reintentar, releer };
+  });
   return useMemo(() => {
-    if (!entrena) return null;
-    if (falla) return { tipo: 'no', por: 'No se pudieron leer sus sesiones.' };
-    if (sinCatalogo !== null) return { tipo: 'no', por: 'No se pudo leer qué músculos trabaja cada ejercicio.' };
-    if (leyendo) return { tipo: 'leyendo' };
+    if (!tramos) return null;
+    if (hayFalla) return { tipo: 'no', por: 'No se pudieron leer sus sesiones.', reintentar: () => loUltimo.current.reintentar() };
+    // Con la mitad del catálogo, de los demás ejercicios parecería que no trabajan ningún músculo.
+    if (lectura.tipo === 'falla' || (lectura.tipo === 'lista' && !lectura.valor.completo)) return { tipo: 'no', por: 'No se pudo leer qué músculos trabaja cada ejercicio.', reintentar: () => loUltimo.current.releer(true) };
+    if (leyendo || lectura.tipo !== 'lista') return { tipo: 'leyendo' };
+    const { ejercicios } = lectura.valor;
+    const sesiones = sesionesDe(
+      leidas.tramos.flatMap((t) => t.valor.registeredExecutions),
+      ejercicios,
+    );
     // Los trimestres se leen enteros: lo que vino de más también vale.
-    const leidoDesde = tramosDe(rango, hoy)[0]?.desde ?? rango.desde;
-    const lo = loEntrenado({ sesiones, zonas, leidoDesde, hoy });
+    const leidoDesde = tramos[0]!.desde;
+    const lo = loEntrenado({ sesiones, zonas: zonasDelCatalogo(ejercicios), leidoDesde, hoy });
     if (!lo) return { tipo: 'no', por: 'Todavía no registró sesiones.' };
     return {
       tipo: 'lista',
@@ -162,7 +173,7 @@ function useLoEntrenado(desde: string, entrena: boolean): LoDeLosMusculos | null
         return suyo && { ...suyo, coincidio: enPalabras(suyo) };
       },
     };
-  }, [entrena, falla, sinCatalogo, leyendo, sesiones, zonas, rango, hoy]);
+  }, [tramos, hayFalla, lectura, leyendo, leidas.tramos, hoy]);
 }
 
 /** Lo que el visor lee de su marco (`window.frameElement.ficha`). */
