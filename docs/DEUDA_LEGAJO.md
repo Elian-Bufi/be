@@ -12689,8 +12689,8 @@ el mismo lugar que las repeticiones, así que una serie no puede pedir las dos.
 
 **Prioridad:** alta (contradice una regla escrita y toca información de salud) · DL-148 (D-5) · DL-012 ·
 `apps/web/src/lib/al-salir-de-la-sesion.ts` · `apps/web/src/app/nuevo/personas/ficha/antropometria/copia-de-la-mesa.ts` ·
-**Estado:** ABIERTA. Está hecha solo en la web nueva (`nuevo/web`), que no está integrada ni en línea. **No pasa a `main` sin
-la decisión de Dirección.**
+**Estado:** RESUELTA por Dirección el 30/12/2026: opción A. La regla sigue siendo no guardar datos de salud en el navegador; la
+excepción es lo que se está cargando, hasta que BE confirma que quedó guardado.
 
 **La tensión.** DL-148, D-5, dice: «Nada se guarda en el navegador: un borrador es información de salud», y descarta guardarlo
 en localStorage o IndexedDB porque quedaría «por tiempo indefinido». En la web nueva, una toma se carga en una mesa con hasta
@@ -12719,7 +12719,8 @@ al volver a entrar. Para que no se pierda, la mesa deja una copia en el navegado
   con correo y contraseña sin recargar; se pierde al recargar, al cerrar la pestaña y al entrar con Google. El cambio es
   chico: el lugar donde se guarda ya es una pieza aparte.
 
-**Provisorio en código.** La opción A, solo en la rama de la web nueva. Si Dirección elige B, se cambia antes de integrar.
+**En código.** La opción A. La copia se borra cuando BE devuelve lo guardado, no al tocar el botón; si nadie la retoma, a las dos
+horas. Para cualquier otro dato, DL-148 (D-5) sigue igual.
 
 **Pruebas:** `apps/web/test/nuevo-antropo-copia.test.mjs` (de quién es y cuánto dura, qué se ofrece, cuándo se borra y que
 cerrar la sesión la borra aunque la mesa no se haya cargado en esa página).
