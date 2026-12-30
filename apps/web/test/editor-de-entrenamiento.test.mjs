@@ -138,7 +138,7 @@ test('TEST-EE-14 · las aproximaciones «Por %» desde la carga de trabajo, con 
   const sets = A.conAproximacionesCalculadas(p, config);
   assert.deepEqual(
     sets.map((s) => `${s.setKind ?? 'WORKING'} ${s.repetitions.value}×${s.suggestedLoad?.value ?? ''}`),
-    ['WARM_UP 8×40', 'WARM_UP 5×60', 'WARM_UP 3×80', 'WORKING 5×', 'WORKING 5×'],
+    ['WARM_UP 10×40', 'WARM_UP 10×60', 'WARM_UP 10×80', 'WORKING 5×', 'WORKING 5×'],
   );
   const conAprox = { ...p, sets };
   assert.equal(A.cuantasAproximaciones(conAprox), 3);

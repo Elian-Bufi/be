@@ -105,7 +105,7 @@ test('TEST-ET1-13 · F15 y la captura de Dirección: las aproximaciones sin RIR,
     [12, 18, 24],
   );
   assert.ok(aproximaciones.every((s) => s.rir === null && s.restSeconds === d.DESCANSO_DE_APROXIMACION));
-  assert.equal(A.resumenDeLasAproximaciones({ ...p, sets }), '8 × 12 · 5 × 18 · 3 × 24 kg');
+  assert.equal(A.resumenDeLasAproximaciones({ ...p, sets }), '10 × 12 · 10 × 18 · 10 × 24 kg');
   assert.equal(A.ajusteDeLasAproximaciones(p, config), null);
   // De a 5, con 30 kg y 3 aproximaciones de 50, 75 y 85 %, la segunda baja un paso: se dice.
   assert.match(A.ajusteDeLasAproximaciones(p, { ...config, workingLoadShares: [50, 75, 85], step: 5 }), /más abajo que su porcentaje/);

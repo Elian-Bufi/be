@@ -3,6 +3,7 @@
  * todas las sesiones donde aparece. Nada se pone solo: se calcula cuando se pide.
  */
 import { cargaAtadaAlPorcentaje, implementoDelEjercicio, objetivosEfectivos, redondeoDelEjercicio, unoRMEnUnRenglon, type CargaDelUnoRM, type UnoRMVigente } from '@be/domain';
+import { conLasQueEsperabanKilos } from './aproximaciones';
 import { prescripcionesDe, type Citados, type Estado, type PrescripcionE } from './borrador';
 import { elPorcentaje, llevanEsaCarga } from './porcentaje';
 import { esCalentamiento, tieneCargas, unidadDe } from './series';
@@ -101,7 +102,7 @@ export function conLosKilos(
     }
     if (!pisa(exerciseId) && !sinKilos(p)) return p;
     cambiaron += 1;
-    return pisa(exerciseId) ? conEsaCarga(p, carga, vigente) : enLasQueFaltan(p, carga, vigente);
+    return conLasQueEsperabanKilos(e.planificacion, pisa(exerciseId) ? conEsaCarga(p, carga, vigente) : enLasQueFaltan(p, carga, vigente));
   };
   const enSesiones = <S extends { prescriptions: PrescripcionE[] }>(lista: S[]): S[] => lista.map((s) => ({ ...s, prescriptions: s.prescriptions.map(una) }));
   const bloques = e.bloques.map((b) => ({ ...b, ...(b.sessions ? { sessions: enSesiones(b.sessions) } : {}), ...(b.microcycles ? { microcycles: b.microcycles.map((m) => ({ ...m, sessions: enSesiones(m.sessions) })) } : {}) }));

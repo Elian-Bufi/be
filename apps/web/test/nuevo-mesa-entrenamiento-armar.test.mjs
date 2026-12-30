@@ -141,3 +141,19 @@ test('el reparto cuenta las series por los días de la sesión, sin el cardio', 
   assert.deepEqual([r.sesionesSinDias, r.sinMusculos], [1, 0]);
   assert.equal(r.pares[0].izquierda.series, 6);
 });
+
+test('las aproximaciones empiezan en 10, y las repeticiones que se cambian quedan', () => {
+  const reps = (e) => suya(e).sets.filter((s) => s.setKind === 'WARM_UP').map((s) => s.repetitions?.value ?? null);
+  const con = { ...ej('a'), sets: [serie(80), serie(80)] };
+  const como = { mode: 'FROM_WORKING_LOAD', workingLoadShares: [50, 75], step: 2.5 };
+  const dos = A.conAproximaciones(estado(con), L, 0, como, 2, nuevoId);
+  assert.deepEqual(reps(dos), [10, 10]);
+  const [primera] = dos.bloques[0].sessions;
+  const suyas = { ...dos, bloques: [{ ...dos.bloques[0], sessions: [{ ...primera, prescriptions: primera.prescriptions.map((p) => ({ ...p, sets: p.sets.map((s, n) => (n < 2 ? { ...s, repetitions: { value: [6, 3][n] } } : s)) })) }] }] };
+  assert.equal(A.estanAlDia(suya(suyas), como), true, 'otras repeticiones no son un error');
+  assert.deepEqual(reps(A.conAproximaciones(suyas, L, 0, { ...como, step: 5 }, 2, nuevoId)), [6, 3], 'cambiar el redondeo no las pisa');
+  assert.deepEqual(reps(A.conAproximaciones(suyas, L, 0, { ...como, workingLoadShares: [40, 60, 80] }, 3, nuevoId)), [6, 3, 3], 'la que se suma, como la última');
+  assert.deepEqual(reps(A.conAproximaciones(estado(ej('b')), L, 0, { ...como, mode: 'MANUAL' }, 2, nuevoId)), [10, 10], 'a mano, también');
+  const plancha = { ...ej('c'), sets: [{ repetitions: { seconds: 40 } }] };
+  assert.deepEqual(reps(A.conAproximaciones(estado(plancha), L, 0, { ...como, mode: 'MANUAL' }, 1, nuevoId)), [null], 'por tiempo no lleva repeticiones');
+});

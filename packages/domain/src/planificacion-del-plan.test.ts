@@ -131,11 +131,11 @@ test('TEST-EE-06 · el redondeo de las aproximaciones no deja decimales raros: m
   assert.equal(redondearAlPaso(41.3, 5), 40);
   assert.equal(redondearAlPaso(7.6, 1), 8);
   assert.equal(redondearAlPaso(0.1 + 0.2, 0.1), 0.3);
-  // 40/60/80 % de 100 kg con barra: 40, 60 y 80; las repeticiones bajan 8, 5 y 3.
+  // 40/60/80 % de 100 kg con barra: 40, 60 y 80; las repeticiones, 10 en cada una.
   assert.deepEqual(cargasDeAproximacion(100, [40, 60, 80], 2.5), [40, 60, 80]);
   assert.deepEqual(
     seriesDeAproximacion(100, porcentajesPara(3), 2.5, 'kg').map((s) => `${s.repetitions.value}×${s.suggestedLoad.value}`),
-    ['8×40', '5×60', '3×80'],
+    ['10×40', '10×60', '10×80'],
   );
   // ET1-D08 (F15): sin RIR y con su descanso corto propio; no toman el común de las efectivas.
   assert.ok(seriesDeAproximacion(100, porcentajesPara(3), 2.5, 'kg').every((s) => s.rir === null && s.restSeconds === DESCANSO_DE_APROXIMACION));
@@ -167,8 +167,8 @@ test('TEST-ET1-01 · las aproximaciones de una carga chica (Dirección, 25/11): 
       }
     }
   }
-  // Con menos aproximaciones, las repeticiones son las de las más pesadas.
-  assert.deepEqual(seriesDeAproximacion(10, [90, 95], 5, 'kg').map((x) => `${x.repetitions.value}×${x.suggestedLoad.value}`), ['3×5']);
+  // Con menos aproximaciones, las que quedan también empiezan en 10.
+  assert.deepEqual(seriesDeAproximacion(10, [90, 95], 5, 'kg').map((x) => `${x.repetitions.value}×${x.suggestedLoad.value}`), ['10×5']);
 });
 
 test('TEST-ET1-02 · las fases de más (F4): nada después del fin del plan, ni en el almanaque ni en la agenda', () => {

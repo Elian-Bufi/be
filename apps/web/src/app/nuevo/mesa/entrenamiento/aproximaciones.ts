@@ -28,14 +28,25 @@ function conTantas(p: PrescripcionE, cuantas: number): PrescripcionE {
   return r;
 }
 
-/** Al calcularlas cambian los kilos y las repeticiones; la nota y el descanso que ya tenía cada una quedan. */
+/** Al calcularlas cambian los kilos. Las repeticiones, la nota y el descanso que ya tenía cada una quedan; las que se suman repiten como la última. */
 function conLoEscritoEnCadaUna(calculadas: readonly PrescripcionE['sets'][number][], antes: PrescripcionE): PrescripcionE['sets'] {
   const suyas = antes.sets.filter(esCalentamiento);
   let n = 0;
   return calculadas.map((s) => {
-    const suya = esCalentamiento(s) ? suyas[n++] : undefined;
-    return suya ? { ...s, ...(suya.restSeconds !== undefined ? { restSeconds: suya.restSeconds } : {}), ...(suya.note ? { note: suya.note } : {}) } : s;
+    if (!esCalentamiento(s)) return s;
+    const suya = suyas[n++];
+    const repetitions = (suya ?? suyas.at(-1))?.repetitions ?? s.repetitions;
+    return !suya ? { ...s, repetitions } : { ...s, repetitions, ...(suya.restSeconds !== undefined ? { restSeconds: suya.restSeconds } : {}), ...(suya.note ? { note: suya.note } : {}) };
   });
+}
+
+/** Las de «Las calcula BE» que quedaron sin kilos porque no había de dónde sacarlos: ahora que hay, se llenan. Lo escrito no se toca. */
+export function conLasQueEsperabanKilos(plan: PlanificacionDelPlan, p: PrescripcionE): PrescripcionE {
+  const dicho = plan.warmUps?.find((w) => w.prescriptionId === p.prescriptionId);
+  const suyas = p.sets.filter(esCalentamiento);
+  if (dicho?.mode !== 'FROM_WORKING_LOAD' || suyas.length === 0 || suyas.some((s) => s.suggestedLoad)) return p;
+  const calculadas = conAproximacionesCalculadas(p, dicho);
+  return calculadas ? { ...p, ...conLasAproximacionesSinRir(p, { sets: conLoEscritoEnCadaUna(calculadas, p) }) } : p;
 }
 
 export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeArman, cuantas: number, nuevoId: () => string): Estado {

@@ -16,6 +16,7 @@ import { api } from '../../../lib/api';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { cambiosDe, useAbrirElEditor, useCambiarla, usePreparaciones } from '../datos/las-tuyas';
 import type { SesionPerdida } from '../datos/usar-estante';
+import { nacioDeUnaTuya } from '../mesa/entrenamiento/al-nacer';
 import type { AvisoDeLaPagina } from '../piezas/aviso';
 import { siNoEspera } from '../piezas/si-no-espera';
 import { SU_PLAN_CAMBIO, type CrearElBorrador } from '../piezas/usarla';
@@ -37,6 +38,8 @@ interface Cuenta {
   readonly leida: PlantillaLeida;
 }
 
+const vaEnPorcentaje = (p: PlantillaLeida): boolean => p.semanas.some((s) => s.sesiones.some((x) => x.ejercicios.some((e) => e.porcentajeDelMaximo !== null)));
+const DESDE_SU_1RM = 'Los kilos salen del 1RM de la persona. Donde no lo tengas, quedan para completar.';
 const tieneSesiones = (p: PlantillaLeida): boolean => p.semanas.some((s) => s.sesiones.length > 0);
 
 // ─── Una tuya ─────────────────────────────────────────────────────────────────────────────────
@@ -79,7 +82,10 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
     const r = await api.crearPlanDeEntrenamiento(token, personaId, que, intento.actual(`${personaId}|${JSON.stringify(que)}`));
     intento.registrar(r);
     if (sesionPerdida(r)) return { tipo: 'sesion-perdida' };
-    if (r.ok) return { tipo: 'listo', aviso: COPY_PLANTILLAS.aplicada };
+    if (r.ok) {
+      nacioDeUnaTuya(r.datos.data.planId);
+      return { tipo: 'listo', aviso: COPY_PLANTILLAS.aplicada };
+    }
     if (r.tipo === 'API' && r.codigo === 'TEMPLATE_ARCHIVED') return { tipo: 'falla', texto: 'La retiraste: volvé a ponerla en uso para usarla con alguien.' };
     if (r.tipo === 'API' && (r.codigo === 'RESOURCE_CONFLICT' || r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE')) return { tipo: 'cambio', siNo: SU_PLAN_CAMBIO };
     return { tipo: 'falla', texto: mensajeDeFallo(r) };
@@ -108,7 +114,7 @@ export function AccionesDeUnaPropia({ plantilla, leida, pagina, ...cuenta }: Cue
       </button>
       {ventana === 'nombre' ? <VentanaDeNombre plantilla={plantilla} cambiando={cambiando} cambiar={cambiar} alGuardar={(texto) => avisar({ texto })} alCerrar={cerrar} /> : null}
       {ventana === 'versiones' ? <VentanaDeVersiones token={token} sesionPerdida={sesionPerdida} editor={editor} templateId={plantilla.templateId} nombre={plantilla.name} alCerrar={cerrar} /> : null}
-      {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={plantilla.copiedLoads ? 'Las cargas de referencia pasan al borrador: revisalas para esta persona.' : null} crear={crear} alCerrar={cerrar} /> : null}
+      {ventana === 'usar' ? <VentanaDeUsar {...cuenta} plantilla={leida} nota={[...(vaEnPorcentaje(leida) ? [DESDE_SU_1RM] : []), ...(plantilla.copiedLoads ? ['Las cargas de referencia pasan al borrador: revisalas para esta persona.'] : [])].join(' ') || null} crear={crear} alCerrar={cerrar} /> : null}
     </>
   );
 }

@@ -15,6 +15,7 @@ import { useLasTuyas } from '../../../../datos/las-tuyas';
 import { olvidarLosPlanes } from '../../../../datos/personas';
 import { useLasDeBe } from '../../../../datos/plantillas';
 import { porQueNo, textoDelPorQue, useSigueAca } from '../../../../datos/usar-estante';
+import { nacioDeUnaTuya } from '../../../../mesa/entrenamiento/al-nacer';
 import { hrefDeLaMesa } from '../../../../mesa/rutas';
 import { Falla } from '../../../../piezas/falla';
 import { Segmento } from '../../../../piezas/segmento';
@@ -53,6 +54,7 @@ export function useUnaVersionNueva(objetivoId: string | null | undefined, alCamb
     if (r.ok) {
       const { planId } = r.datos.data;
       const falto = 'beTemplate' in r.datos ? loQueFalto(r.datos.beTemplate as LoQueTrajoLaDeBe) : null;
+      if (typeof de === 'object' && 'fromTemplateVersionId' in de) nacioDeUnaTuya(planId);
       olvidarLosPlanes();
       if (!sigueAca()) return false;
       const seguir = () => antesDeSalir(() => router.push(hrefDeLaMesa('entrenamiento', id, planId)));
@@ -133,6 +135,7 @@ function Tuyas({ creando, alEmpezar }: { creando: boolean; alEmpezar: (de: DeDon
           ))}
         </ul>
       ) : null}
+      {enUso.length > 0 ? <p className="be-nota">Lo que va en porcentaje toma los kilos de su 1RM. Donde no lo tengas, queda para completar.</p> : null}
       {lista && !lista.completa ? (
         <button type="button" className="be-boton be-boton--secundario be-ver-mas" {...siNoEspera(lista.actualizando, () => void verMas())}>
           {lista.actualizando ? 'Leyendo…' : 'Ver más'}

@@ -12767,3 +12767,25 @@ administra no lee planes, medidas ni revisiones por administrar; lo que ve una p
 **Queda pendiente de Dirección:** cuánto se paga, y la revisión de lo que necesita servidor (sedes, equipo, cuotas y reparto).
 
 **Pruebas:** `apps/web/test/nuevo-instituciones.test.mjs`.
+
+## DL-270 — Las aproximaciones empiezan en 10, y una plantilla propia pone los kilos desde el 1RM
+
+**Prioridad:** media · **Documento:** DL-196 (EE-D04: las repeticiones propuestas de cada aproximación) y DL-108 (las cargas de una
+plantilla) · **Estado:** pedido por Dirección el 2026-12-30; hecho en la rama de la web nueva
+
+**Qué pasaba.** Las aproximaciones nacían con repeticiones que bajaban: con dos, 6 y 3; con tres, 8, 5 y 3. Si el profesional ponía otras,
+la mesa decía que no eran las de BE y al recalcular las pisaba. Y al dar una plantilla propia en % del 1RM, los kilos quedaban vacíos hasta
+pedir «Calcular los kilos»; con una de BE salían solos.
+
+**Qué se decide.**
+
+- **Todas empiezan en 10**, calculadas por BE o a mano (por tiempo, sin repeticiones). La que se suma repite como la última.
+- **Las repeticiones son del profesional:** recalcular cambia los kilos y nada más, y otras repeticiones no son un aviso. Los planes ya
+  escritos quedan como están.
+- **Al abrir el borrador que nació de una plantilla propia**, lo que va en % toma los kilos del 1RM de la persona, también en las
+  aproximaciones que calcula BE. Llena solo lo vacío, lo dice y se deshace. Lo que la plantilla ya traía con kilos queda, y se avisa si no
+  son los de su 1RM.
+
+**Queda pendiente:** el servidor arma las Plantillas de BE con la misma cuenta del dominio: empiezan en 10 cuando esto llegue a `main`.
+
+**Pruebas:** `planificacion-del-plan.test.ts`, `nuevo-mesa-entrenamiento-armar.test.mjs` y `nuevo-mesa-entrenamiento-al-nacer.test.mjs`.
