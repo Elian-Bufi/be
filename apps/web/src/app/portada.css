@@ -1833,14 +1833,51 @@ html:has(.po) {
 
 .po-figura {
   position: relative;
-  aspect-ratio: 100 / 143.35;
+  aspect-ratio: 100 / 144.97;
+  margin-bottom: 2.75rem;
 }
 
 .po-figura > img {
   position: absolute;
   right: 0;
-  width: 58%;
+  width: 54%;
   height: 100%;
+  opacity: 0;
+  transition: opacity 0s 0.24s;
+}
+
+/* El que llega aparece encima; el que se va espera a quedar tapado. */
+.po-figura > img[data-va] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.24s ease-out;
+}
+
+.po-figura > :is(svg, dl) {
+  z-index: 2;
+}
+
+.po-figura__contorno {
+  fill: none;
+  stroke: var(--be-antropometria);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.po-figura__de-cual b {
+  font-size: 1rem;
+}
+
+.po-figura__nota {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  left: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  text-align: end;
 }
 
 .po-figura > svg {
@@ -2917,6 +2954,16 @@ html:has(.po) {
 
   .po-tomas button[aria-pressed='true'] > :is(.po-tomas__peso, .po-tomas__fecha) {
     transform: translateX(-15%);
+  }
+
+  /* La primera no se sale por la izquierda, y la que está pegada le deja lugar. */
+  .po-tomas svg + button[data-otra] > :is(.po-tomas__peso, .po-tomas__fecha) {
+    left: 0;
+    transform: none;
+  }
+
+  .po-tomas svg + button[data-otra] + button[aria-pressed='true'] > :is(.po-tomas__peso, .po-tomas__fecha) {
+    transform: translateX(50%);
   }
 
   .po-tomas button:last-child[aria-pressed='true'] > :is(.po-tomas__peso, .po-tomas__fecha) {

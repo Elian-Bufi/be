@@ -1,9 +1,11 @@
 'use client';
 
-/** Antropometría en la portada: de qué está hecho el peso en cada toma, y en qué parte cambió. */
+/** Antropometría en la portada: de qué está hecho el peso en cada toma, en qué parte cambió y cómo es el cuerpo
+ * de ese día. Los cuerpos salen de «Su cuerpo en 3D», armados con esas mismas medidas (`cuerpo-por-toma.json`). */
 import { useState, type KeyboardEvent } from 'react';
 import { Segmento } from '../../app/nuevo/piezas/segmento';
-import { fecha, nn, queCambio, redondo, respuestaDe, type Toma } from './cuentas';
+import CUERPOS from './cuerpo-por-toma.json';
+import { fecha, fechaConAnio, nn, queCambio, redondo, respuestaDe, type Toma } from './cuentas';
 import { CAROLINA } from './muestra';
 
 const TOMAS = CAROLINA.tomas;
@@ -27,25 +29,29 @@ const partesDe = (t: Toma): readonly (readonly [Parte, number])[] =>
         ['grasa', t.grasa],
       ];
 
-/** Cada medida sobre la figura: el centro y el ancho de su anillo, en porcentaje de la imagen, y a qué altura va su cartel. */
+/** Cada medida, y a qué altura va su cartel, en porcentaje. Su anillo sale de cada cuerpo: el centro, la altura y el ancho. */
 const MEDIDAS = [
-  { clave: 'brazo', nombre: 'Brazo', x: 20.2, y: 28, radio: 6.6, cartel: 25 },
-  { clave: 'cintura', nombre: 'Cintura', x: 50, y: 37.5, radio: 19.5, cartel: 37.5 },
-  { clave: 'cadera', nombre: 'Cadera', x: 50, y: 49.5, radio: 28.6, cartel: 50 },
-  { clave: 'muslo', nombre: 'Muslo', x: 35, y: 58.5, radio: 12, cartel: 62.5 },
-  { clave: 'pantorrilla', nombre: 'Pantorrilla', x: 32, y: 76, radio: 8.4, cartel: 76 },
+  { clave: 'brazo', nombre: 'Brazo', cartel: 22 },
+  { clave: 'cintura', nombre: 'Cintura', cartel: 35 },
+  { clave: 'cadera', nombre: 'Cadera', cartel: 48 },
+  { clave: 'muslo', nombre: 'Muslo', cartel: 61 },
+  { clave: 'pantorrilla', nombre: 'Pantorrilla', cartel: 75.5 },
 ] as const;
+const CARTEL_DEL_CONTORNO = 90;
 /** La figura ocupa la derecha del cuadro; los carteles, la izquierda. En unidades de un cuadro de 100 de ancho. */
-const [FIGURA_X, FIGURA_ANCHO] = [42, 58];
-const FIGURA_ALTO = FIGURA_ANCHO * (1300 / 526);
+const [FIGURA_X, FIGURA_ANCHO] = [46, 54];
+const FIGURA_ALTO = FIGURA_ANCHO * (CUERPOS.alto / CUERPOS.ancho);
 const signo = (v: number): string => (v === 0 ? 'igual' : `${v > 0 ? '+' : '−'}${nn(Math.abs(v))}`);
 
 export function DeQueEstaHecho() {
   const [elegida, setElegida] = useState(5);
   const [contra, setContra] = useState<'anterior' | 'primera'>('anterior');
+  /** Los cuerpos se piden de a poco: el elegido, sus vecinos y el primero; los demás, cuando alguien se acerca a las tomas. */
+  const [todos, setTodos] = useState(false);
   const otra = contra === 'anterior' ? elegida - 1 : 0;
   const [a, b] = [TOMAS[elegida], TOMAS[otra]];
-  if (!a || !b) return null;
+  const [cuerpo, antes] = [CUERPOS.tomas[elegida], CUERPOS.tomas[otra]];
+  if (!a || !b || !cuerpo || !antes) return null;
   const { peso } = queCambio(a, b);
   const elegir = (i: number) => setElegida(Math.min(TOMAS.length - 1, Math.max(1, i)));
   const alTeclear = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -59,11 +65,18 @@ export function DeQueEstaHecho() {
   return (
     <>
       <div className="po-figura" role="group" aria-label="Las medidas de la toma, sobre la figura">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/portada/figura.webp" width={526} height={1300} alt="Figura de una mujer, de frente y con ropa deportiva, con las cinco medidas de la toma señaladas en su lugar." loading="lazy" decoding="async" />
+        {CUERPOS.tomas.map((t, i) =>
+          todos || i === 0 || Math.abs(i - elegida) < 2 ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={t.foto} src={`/portada/${t.foto}`} width={447} height={1200} data-va={i === elegida ? '' : undefined} alt={i === elegida ? `El cuerpo de Carolina el ${fechaConAnio(CAROLINA, a.d)}, armado con sus medidas: de frente y con ropa deportiva.` : ''} loading="lazy" decoding="async" />
+          ) : null,
+        )}
         <svg viewBox={`0 0 100 ${FIGURA_ALTO.toFixed(2)}`} aria-hidden="true">
+          <path className="po-figura__contorno" d={antes.contorno} transform={`translate(${FIGURA_X} 0) scale(${(FIGURA_ANCHO / CUERPOS.ancho).toFixed(5)})`} />
+          <path className="po-figura__guia" d={`M36 ${((CARTEL_DEL_CONTORNO / 100) * FIGURA_ALTO).toFixed(1)}H${(FIGURA_X + (antes.borde / 100) * FIGURA_ANCHO).toFixed(1)}`} />
           {MEDIDAS.map((m) => {
-            const [cx, cy, rx] = [FIGURA_X + (m.x / 100) * FIGURA_ANCHO, (m.y / 100) * FIGURA_ALTO, (m.radio / 100) * FIGURA_ANCHO];
+            const [x = 0, alturaDelAnillo = 0, radio = 0] = cuerpo.anillos[m.clave];
+            const [cx, cy, rx] = [FIGURA_X + (x / 100) * FIGURA_ANCHO, (alturaDelAnillo / 100) * FIGURA_ALTO, (radio / 100) * FIGURA_ANCHO];
             const y = (m.cartel / 100) * FIGURA_ALTO;
             return (
               <g key={m.clave}>
@@ -83,7 +96,14 @@ export function DeQueEstaHecho() {
               </dd>
             </div>
           ))}
+          <div className="po-figura__de-cual" style={{ top: `${CARTEL_DEL_CONTORNO}%` }}>
+            <dt>Contorno</dt>
+            <dd>
+              <b>{fechaConAnio(CAROLINA, b.d)}</b>
+            </dd>
+          </div>
         </dl>
+        <p className="po-figura__nota">El cuerpo se arma con las medidas de cada toma. Es una aproximación.</p>
       </div>
       <div className="po-cinco__texto">
         <p className="po-area po-de-antropometria">Antropometría</p>
@@ -126,7 +146,7 @@ export function DeQueEstaHecho() {
             </span>
           </p>
         </div>
-        <div className="po-tomas" role="group" aria-label={`Las ${TOMAS.length} tomas de un año, partidas en grasa, músculo y resto`} onKeyDown={alTeclear}>
+        <div className="po-tomas" role="group" aria-label={`Las ${TOMAS.length} tomas de un año, partidas en grasa, músculo y resto`} onKeyDown={alTeclear} onPointerEnter={() => setTodos(true)} onFocus={() => setTodos(true)}>
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
             {/* Los puentes entre dos tomas: se ve cómo se mueve cada parte, y dónde no se pudo separar. */}
             {TOMAS.slice(1).map((t, i) => {
@@ -152,7 +172,7 @@ export function DeQueEstaHecho() {
               aria-pressed={i === elegida}
               tabIndex={i === elegida ? 0 : -1}
               data-otra={i === otra ? '' : undefined}
-              aria-label={`Toma del ${fecha(CAROLINA, t.d)}, ${nn(t.peso)} kg`}
+              aria-label={`Toma del ${fechaConAnio(CAROLINA, t.d)}, ${nn(t.peso)} kg`}
               style={{ left: `${lugar(t.d)}%`, width: `${ANCHO}%` }}
               onClick={() => elegir(i)}
             >
@@ -162,7 +182,8 @@ export function DeQueEstaHecho() {
                   <i key={parte} data-parte={parte} style={{ flexGrow: kg }} />
                 ))}
               </span>
-              <span className="po-tomas__fecha">{fecha(CAROLINA, t.d)}</span>
+              {/* Con el año solo si no choca con la fecha de al lado. */}
+              <span className="po-tomas__fecha">{(i === otra && elegida - otra > 2 ? fechaConAnio : fecha)(CAROLINA, t.d)}</span>
             </button>
           ))}
         </div>

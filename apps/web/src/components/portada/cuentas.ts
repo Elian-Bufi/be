@@ -50,6 +50,8 @@ export function fecha(s: Seguimiento, d: number): string {
   return `${f.getUTCDate()} ${MESES[f.getUTCMonth()]}`;
 }
 const anioDel = (s: Seguimiento, d: number): number => new Date(Date.parse(`${s.inicio}T00:00:00Z`) + d * DIA_EN_MS).getUTCFullYear();
+/** Un día suelto, con su año si no es el de hoy. */
+export const fechaConAnio = (s: Seguimiento, d: number): string => `${fecha(s, d)}${anioDel(s, d) === anioDel(s, s.hoy) ? '' : ` ${anioDel(s, d)}`}`;
 /** Con el año cuando no es el de hoy: sin él, un año entero se lee como una semana. */
 export function deCuandoACuando(s: Seguimiento, [a, b]: Tramo): string {
   const [de, al, este] = [anioDel(s, a), anioDel(s, b), anioDel(s, s.hoy)];

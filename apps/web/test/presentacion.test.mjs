@@ -107,6 +107,20 @@ function tamanoDelWebp(b) {
 
 const DATOS = JSON.parse(readFileSync(join(WEB, 'src/components/portada/muestra.json'), 'utf8'));
 
+const CUERPOS = JSON.parse(readFileSync(join(WEB, 'src/components/portada/cuerpo-por-toma.json'), 'utf8'));
+
+test('Antropometría: hay un cuerpo por toma, y sus anillos siguen lo que midió la cinta', () => {
+  assert.equal(CUERPOS.tomas.length, DATOS.tomas.length);
+  const pieza = PIEZAS.find(([n]) => n === 'antropometria.tsx')[1];
+  assert.match(pieza, new RegExp(`width=\\{${CUERPOS.ancho}\\} height=\\{${CUERPOS.alto}\\}`));
+  assert.match(pieza, /Es una aproximación\./);
+  const [uno, dos] = [0, DATOS.tomas.length - 1];
+  for (const k of ['brazo', 'cintura', 'cadera', 'muslo', 'pantorrilla']) {
+    assert.ok(DATOS.tomas[uno].medidas[k] > DATOS.tomas[dos].medidas[k] && CUERPOS.tomas[uno].anillos[k][2] > CUERPOS.tomas[dos].anillos[k][2], k);
+  }
+  for (const x of CUERPOS.tomas) assert.match(x.contorno, /^M\d+ \d+l[-\d ]+z$/);
+});
+
 test('cada imagen existe, es WebP, pesa menos de 250 KB, la página declara su tamaño real y se pide al acercarse', () => {
   const carpeta = join(WEB, 'public/portada');
   const usadas = new Map();
@@ -124,6 +138,7 @@ test('cada imagen existe, es WebP, pesa menos de 250 KB, la página declara su t
   // Las fotos que salen de la muestra: los cuatro primeros ejercicios de cada músculo, que son los que se ven, y los platos.
   for (const x of DATOS.musculos.flatMap((q) => (q.visible ? q.ejercicios.slice(0, 4) : []))) suma(x.foto, 560, 560);
   for (const x of DATOS.comidas.flatMap((q) => q.opciones)) suma(x.foto, 360, 250);
+  for (const x of CUERPOS.tomas) suma(x.foto, CUERPOS.ancho, CUERPOS.alto);
   assert.deepEqual(readdirSync(carpeta).sort(), [...usadas.keys()].sort(), 'ninguna imagen de más ni de menos');
   for (const [archivo, tamano] of usadas) {
     const ruta = join(carpeta, archivo);
