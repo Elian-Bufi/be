@@ -12544,6 +12544,93 @@ cualquier profesional de Entrenamiento.
 
 **Pruebas:** `test/integration/catalogo-visual.int-spec.ts` (la curada y la de otro profesional, con el vínculo y sin él).
 
+## DL-255 — El catálogo de BE para un asistente (MCP), solo lectura
+
+**Prioridad:** media (pedido de Dirección del 2026-12-26) · DL-119 · DL-130 · DL-191 · DL-199 · 08 §23 · `apps/mcp` ·
+**Estado:** etapa 1 escrita y probada en una rama aparte; no está publicada ni la usa ninguna parte de BE ·
+**Sigue en:** DL-256, que suma guardar plantillas propias.
+
+**Qué se hace.** Un conector con el protocolo MCP deja que un asistente busque ejercicios, alimentos, recetas y Plantillas de
+BE, y que calcule unas comidas con la cuenta de BE. Usa cinco operaciones que ya existían; no agrega ninguna a la API.
+
+**Por qué no choca con 08 §23.** Al asistente le llega el catálogo, que no es de nadie. El conector no puede pedir personas,
+planes ni registros: la lista de lo que lee es cerrada y una prueba la fija. Sus instrucciones le piden al asistente que no
+use nombres ni datos de salud. Llevarle los datos de una persona sigue afuera, y necesita otra decisión.
+
+**Lo que no se promete.** BE no registra alérgenos. «Sin lácteos» saca el grupo y lo que el nombre delata (la manteca está en
+«Aceites y grasas»), y cada respuesta avisa que no alcanza para una alergia. Lo sembrado como demostración no se ofrece.
+
+**Aparte del resto.** Tiene su propio `package-lock.json`, fuera de los `workspaces`: no cambia lo que instalan la API, la web
+ni la app. Sus pruebas se corren en su carpeta; la integración continua todavía no las corre.
+
+**Pruebas:** `apps/mcp/test/*.test.mjs`.
+
+## DL-256 — El asistente (MCP) guarda rutinas y comidas como plantillas propias del profesional
+
+**Prioridad:** media (pedido de Dirección del 2026-12-26) · DL-108 · DL-119 · DL-182 · DL-255 · 08 §23 · `apps/mcp` ·
+**Estado:** etapa 2 escrita y probada en una rama aparte, contra una copia local; no está publicada ·
+**Vuelve:** cuando un profesional la use con su propia cuenta: hoy se entra con correo y clave, y una cuenta creada con
+Google no los tiene. Hace falta una clave de conexión que se pueda anular y que solo alcance al catálogo y a las plantillas.
+
+**Qué se hace.** El asistente arma una rutina o un plan de comidas con lo que hay en BE, muestra las series por músculo, los
+minutos y las calorías, y si el profesional lo pide, lo guarda. La rutina queda **en preparación**: la termina de guardar el
+profesional en el editor. Las comidas no tienen preparación en BE, así que entran como plantilla o como versión nueva; las
+versiones anteriores quedan. No agrega operaciones a la API.
+
+**Lo que no puede.** Asignar un plan, publicar una rutina, archivar, borrar ni leer nada de una persona. Las escrituras son
+otra lista cerrada, y sin `BE_MCP_GUARDAR=si` el conector solo lee y esas herramientas no aparecen.
+
+**No pisa lo del profesional.** Se escribe sobre la versión que se leyó. Si en BE hay algo que desde acá no se puede volver a
+escribir (kilos, aproximaciones, series distintas entre sí), no se toca y se dice. El conector declara todas las capacidades
+de Entrenamiento, porque la API recorta lo que un cliente no declara y una lectura recortada parecería completa.
+
+**Los kilos no van.** La carga es de cada persona: se pone al llevarle la plantilla.
+
+**Lo que se vio de BE al hacerlo.** Una plantilla de comidas no guardaba la receta ni su foto (resuelto en DL-258) y no
+tiene preparación; las series por tiempo no tenían un objetivo propio ni sumaban a los minutos (resuelto en DL-263); hay
+ejercicios sin músculos cargados, y sus series no se cuentan.
+
+**Con DL-263 en BE.** El conector declara `training-timed-sets-1` y guarda el tiempo en cada serie. Las plantillas que había
+guardado con el tiempo como un dato suelto se leen igual y, al volver a guardarlas, el tiempo pasa a su lugar.
+
+**Pruebas:** `apps/mcp/test/guardar.test.mjs` y `contra-el-dominio.test.mjs`, que valida lo armado con los contratos de la API y
+compara las dos cuentas que se repiten (series por músculo y duración) con las del dominio.
+
+## DL-257 — El asistente (MCP) ve casos de la muestra, filtrados y con un código
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-26) · DL-255 · DL-256 · 08 §22, §23, §34 y §35 · `apps/mcp` ·
+**Estado:** etapa 3 escrita y probada en una rama aparte, **solo con personas inventadas**; no está publicada ·
+**Vuelve:** antes de usarla con una persona real, con el expediente de 08 §23 completo.
+
+**Qué se hace.** El profesional elige a una de sus personas en una ventana de su programa; al asistente le llega un código de
+cuatro letras. Con ese código ve cómo vienen el entrenamiento, la alimentación y las medidas en seis semanas, y el plan
+vigente. Lo que proponga se guarda como plantilla (DL-256): el profesional la lleva a la persona desde BE.
+
+**El filtro.** Lo que sale se arma de cero con una lista de campos permitidos. No van nombres, fechas, edad, sexo, kilos,
+medidas ni textos libres (lesiones, notas, motivos, rótulos fuera de una lista de palabras conocidas, ejercicios y alimentos
+propios). Las cargas y las medidas van como cambio en porcentaje, los días como semana 1 a 6 y el objetivo, redondeado. Después
+una red revisa el texto final y, si encuentra un nombre, una fecha, un correo o un identificador que no es del catálogo, no
+sale nada.
+
+**Un código al azar, no un hash.** El hash de un nombre se adivina probando nombres. Lo que une el código con la persona vive
+en la memoria del proceso, en la máquina del profesional, y se pierde al cerrarlo.
+
+**Esto no es anonimizar.** El profesional puede volver a unir el código con la persona: según 08 §22 sigue siendo un dato
+personal, y según 08 §23 ningún proveedor externo de IA recibe datos de salud identificables de personas reales. El filtro baja
+el riesgo; no reemplaza el permiso.
+
+**El candado.** Hacen falta tres cosas a la vez: `BE_MCP_CASOS=muestra`, un entorno que diga ser de prueba o de desarrollo, y
+una cuenta con un correo `.invalid`, que no puede ser de nadie. En el entorno de prueba también hay cuentas de verdad: por eso
+no alcanza con el entorno. No hay opción para saltearlo.
+
+**Qué falta para una persona real** (08 §23): el caso de uso y su finalidad; qué campos y por qué; evaluar al proveedor (dónde
+procesa, cuánto guarda, si entrena con eso) y su contrato; la transferencia internacional; un permiso propio de la persona,
+aparte de los que ya existen y que se pueda retirar, con el texto revisado por un abogado; la evaluación de riesgos; y la
+decisión registrada de la Dirección. En el código: ese permiso en BE, comprobado por el servidor en cada lectura, y el registro
+de qué se le mostró al asistente.
+
+**Pruebas:** `apps/mcp/test/filtro.test.mjs`, con la identidad de una persona inventada escondida en todos los campos.
+
 ## DL-258 — Una plantilla de comidas guarda la receta de cada opción
 
 **Prioridad:** media · **Documento:** DL-119 (reemplaza «Las plantillas y las comidas habituales no la aceptan», solo para las
@@ -12602,6 +12689,11 @@ formulario. Los grupos los tiene que mirar alguien del área.
 
 **Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base), `apps/web/test/lo-que-evita.test.mjs` y, en la
 app, `lo-que-evito.test.ts`.
+
+**En el asistente (DL-257).** De las respuestas sale solo el grupo («leche»), nunca lo que escribió la persona; lo que BE no reconoce
+se manda a mirar a BE. Al revisar o guardar un plan para un caso, avisa qué alimentos lo tienen. Sigue siendo solo con la muestra.
+
+**Pruebas:** `lo-que-la-persona-evita.test.ts` (con los 389 alimentos del catálogo base) y `apps/web/test/lo-que-evita.test.mjs`.
 
 ## DL-260 — «Cómo comés hoy» se pide en dos partes: «Para empezar» y «Para afinar»
 
@@ -12813,6 +12905,48 @@ versión, que entrenamiento sí tiene (API-TPL-14).
 
 **Pruebas:** `preparacion-de-plantilla-de-comidas.test.ts` y `preparacion-de-plantilla-de-comidas.int-spec.ts`.
 
+## DL-267 — El asistente (MCP) deja una revisión en borrador, con cada afirmación atada a su dato
+
+**Prioridad:** media · **Documento:** 08 §22, §23, §34, §35 · 09v10 (API-INF) · DL-236 · DL-246 · DL-257 · **Estado:** implementada en una rama
+aparte, **solo con las personas inventadas de la muestra**. Es la dirección que marcó Dirección el 2026-12-26: el asistente escribe la revisión y
+una persona la verifica
+
+**Qué pasaba.** Leer seis semanas de registros y escribir la revisión es lo que más tiempo lleva. El informe de revisión (DL-236) ya tiene un
+borrador que solo ve el profesional, con hallazgos y gráficos. Faltaba quién lo empezara.
+
+**Qué se hace.** El conector suma dos herramientas:
+
+- **`preparar_revision`** le da al asistente los datos del área ya contados y numerados («E5», «N2», «M1»), cada uno con el gráfico de BE que lo
+  muestra. De cada ejercicio cuenta la última serie de cada vez, que es la que dibuja ese gráfico, y lo que pedía el plan.
+- **`dejar_revision_en_borrador`** recibe hasta seis hallazgos, cada uno con los códigos de los datos en que se apoya, y los guarda como el
+  borrador de siempre (API-INF-03). La API no cambia.
+
+**Lo que el programa rechaza:**
+
+- Un número que no está en los datos que cita ese hallazgo, aunque esté en otro. «1 vez» no se respalda con «semana 1»: va con su unidad.
+- Una causa, un diagnóstico, una cuenta propia («la mitad», «el doble») o una palabra que juzgue cuánto cumplió.
+- Un hallazgo sin gráfico: BE pide uno para registrar.
+
+**Lo que cuida:**
+
+- **El profesional confirma** en una ventana con el nombre de la persona. Al asistente le llega solo el código del caso.
+- **La decisión queda vacía.** El conector no registra, no aplica y no descarta una revisión.
+- **No pisa un borrador ajeno.** Solo reemplaza el que él mismo dejó en esa conexión, si nadie lo tocó después.
+- **La carga sale como cambio** frente a la primera vez, nunca en kilos, y vez por vez: una sola sesión distinta no parece una tendencia. Menos de
+  un 1 % es «casi no cambió».
+- **Lo que falta se dice:** días con comidas sin cantidad, un plan sin días fijados, un objetivo que empezó a mitad del período.
+
+**Lo que un programa no puede comprobar:** que la frase diga bien lo que el dato muestra, ni que sea lo importante. Eso lo hace el profesional, con
+el gráfico al lado.
+
+**No cambia el 08 §23.** Con una persona real queda apagado hasta tener la evaluación del proveedor, el contrato, la transferencia
+internacional, el consentimiento de cada persona revisado por alguien de derecho, y la decisión registrada de Dirección.
+
+**Queda pendiente:** que el borrador guarde que lo empezó un asistente y la pantalla lo diga; las señales sobre el gráfico («dónde mirar»); y que
+el período de los hallazgos (seis semanas) coincida con el que propone la pantalla, que arranca en la última revisión.
+
+**Pruebas:** `apps/mcp/test/revision.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.
+
 ## DL-268 — Las instituciones entran al alcance de BE
 
 **Prioridad:** media · **Documento:** alcance (el legajo describe solo profesionales independientes y las personas que acompañan) ·
@@ -12875,3 +13009,28 @@ pedir «Calcular los kilos»; con una de BE salían solos.
 **Queda pendiente:** el servidor arma las Plantillas de BE con la misma cuenta del dominio: empiezan en 10 cuando esto llegue a `main`.
 
 **Pruebas:** `planificacion-del-plan.test.ts`, `nuevo-mesa-entrenamiento-armar.test.mjs` y `nuevo-mesa-entrenamiento-al-nacer.test.mjs`.
+
+**Pruebas:** `objetivo-por-tiempo.test.ts`, `sin-series-por-tiempo.interceptor.spec.ts`, `series-por-tiempo.int-spec.ts` y
+`apps/web/test/series-por-tiempo.test.mjs`.
+
+## DL-271 — El asistente (MCP) guarda los kilos que el profesional dicta
+
+**Prioridad:** media · **Documento:** DL-108 (D-2: las cargas de una plantilla) · DL-122 (la carga de cada serie) · DL-257 · **Estado:**
+pedido por Dirección el 2026-12-30; hecho en la rama del conector, sin integrar ni instalar
+
+**Qué pasaba.** El conector armaba la rutina y dejaba afuera los kilos, aunque el profesional los hubiera dicho: tenía que cargarlos a mano
+en BE. Y si la plantilla ya tenía kilos, no la podía cambiar.
+
+**Qué se decide.**
+
+- **Van solo los que el profesional dicta**, en kg: uno para todas las series o uno por serie. El asistente no los propone, no los calcula ni
+  los saca de un caso. Eso se lo pide la herramienta; un programa no puede comprobar que los haya dictado, y por eso al guardar los repite
+  para que los confirme.
+- **De qué son:** de cada mancuerna, de una sola o en total. No es lo mismo 20 cada una que 20 en total.
+- **Kilos o % RM, no los dos.** Con % RM salen del 1RM de cada persona al darle la plantilla (DL-270).
+- **No se pisa lo que no se sabe escribir:** libras, aproximaciones, series distintas, o kilos que el borrador no va a conservar.
+- **El plan de una persona sigue saliendo sin kilos** (DL-257). Los de una plantilla propia se ven al abrirla.
+
+La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoads`.
+
+**Pruebas:** `apps/mcp/test/guardar.test.mjs`, `contra-el-dominio.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.
