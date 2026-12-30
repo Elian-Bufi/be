@@ -52,7 +52,7 @@ const a = (fecha: string, hora: string): string => new Date(Date.parse(`${fecha}
 const comida = (mealId: string, label: string, order: number, recordId: string | null = null): ComidaDelPlan => ({ mealId, label, order, options: [], recordId }) as ComidaDelPlan;
 
 let cuenta = 0;
-function registro(parcial: { fecha: string; hora: string; comida?: { mealId: string; label: string } | null; deshecho?: boolean; recordId?: string; descripcion?: string; opcion?: string }): RegistroDeComida {
+function registro(parcial: { fecha: string; hora: string; comida?: { mealId: string; label: string } | null; deshecho?: boolean; recordId?: string; descripcion?: string; opcion?: string; tipoDeDia?: string }): RegistroDeComida {
   cuenta += 1;
   return {
     recordId: parcial.recordId ?? `r${cuenta}`,
@@ -63,7 +63,7 @@ function registro(parcial: { fecha: string; hora: string; comida?: { mealId: str
     timeZone: 'America/Argentina/Buenos_Aires',
     occurredAt: a(parcial.fecha, parcial.hora),
     recordedAt: a(parcial.fecha, parcial.hora),
-    dayTypeId: 'dia',
+    dayTypeId: parcial.tipoDeDia ?? 'dia',
     meal: parcial.comida === undefined ? null : parcial.comida,
     option: parcial.opcion ? { label: parcial.opcion } : null,
     consumption: null,
@@ -321,6 +321,34 @@ describe('lo que se anotó con otro tipo de día, o antes de que cambiara el pla
     expect(conSuRegistro(dos, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: 'Colación' } })])).toEqual(dos);
     expect(conSuRegistro(PLAN, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: '' } }), registro({ fecha: HOY, hora: '10:00' })])).toEqual(PLAN);
     expect(conSuRegistro(PLAN, [registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'x', label: 'Desayuno' }, deshecho: true })])).toEqual(PLAN);
+  });
+});
+
+describe('cuándo el nombre no alcanza para unir lo que ya se anotó', () => {
+  const TARDE = [comida('c-tarde', 'Colación', 1), comida('m4', 'Cena', 2)];
+  const deLaManana = (tipoDeDia: string) => registro({ fecha: HOY, hora: '10:00', comida: { mealId: 'c-manana', label: 'Colación' }, recordId: 'man', opcion: 'Fruta', tipoDeDia });
+
+  test('si se corrigió el plan y sacaron esa comida, lo anotado no pasa a la otra que se llama igual', () => {
+    const registros = [deLaManana('entreno')];
+    expect(conSuRegistro(TARDE, registros, 'entreno')).toEqual(TARDE);
+    const paradas = paradasDeHoy({ comidas: TARDE, tipoDeDia: 'entreno', registros, habituales: HABITUALES, ahora: 13, horaDe, sesion: null });
+    expect(paradas.map((p) => p.clave)).toEqual([claveDeLaComida('c-tarde'), claveDeLaComida('m4'), claveDelRegistro('man')]);
+    expect(centroDeHoy(paradas, null, TARDE, registros, 'entreno')).toBe(claveDeLaComida('c-tarde'));
+    // Con otro tipo de día u otro plan, el código cambia aunque sea la misma comida.
+    expect(conSuRegistro(TARDE, registros, 'descanso')[0].recordId).toBe('man');
+  });
+
+  test('si lo anotado viene de dos comidas, tampoco; de una sola, la opción antes que lo diferente', () => {
+    const otra = registro({ fecha: HOY, hora: '17:00', comida: { mealId: 'c-otra', label: 'Colación' }, opcion: 'Yogur', tipoDeDia: 'entreno' });
+    expect(conSuRegistro(TARDE, [deLaManana('entreno'), otra], 'descanso')).toEqual(TARDE);
+    const diferente = registro({ fecha: HOY, hora: '10:30', comida: { mealId: 'c-manana', label: 'Colación' }, descripcion: 'Medialunas', tipoDeDia: 'entreno' });
+    expect(conSuRegistro(TARDE, [deLaManana('entreno'), diferente], 'descanso')[0].recordId).toBe('man');
+  });
+
+  test('la opción de antes no se pierde si en la comida de hoy ya anotó otra cosa: queda aparte', () => {
+    const hoy = registro({ fecha: HOY, hora: '17:00', comida: { mealId: 'c-tarde', label: 'Colación' }, descripcion: 'Medialunas', recordId: 'dif', tipoDeDia: 'descanso' });
+    const paradas = paradasDeHoy({ comidas: TARDE, tipoDeDia: 'descanso', registros: [deLaManana('entreno'), hoy], habituales: HABITUALES, ahora: 18, horaDe, sesion: null });
+    expect(paradas.map((p) => [p.clave, p.tipo === 'sesion' ? null : (p.registro?.recordId ?? null)])).toEqual([[claveDeLaComida('c-tarde'), 'dif'], [claveDeLaComida('m4'), null], [claveDelRegistro('man'), 'man']]);
   });
 });
 

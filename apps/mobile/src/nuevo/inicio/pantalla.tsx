@@ -243,12 +243,12 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
 
   const comidas = datos?.meals ?? [];
   const registrosDeLaFecha = useMemo(() => (esHoy ? (registrosDeHoy ?? []).filter((r) => r.annulment === null) : registrosDelDia(todos, fecha)), [esHoy, registrosDeHoy, todos, fecha]);
-  const paradas: Parada[] = esHoy ? paradasDeHoy({ comidas, registros: registrosDeHoy ?? [], habituales, ahora, horaDe, sesion: sesionDelDia }) : paradasDeOtroDia(registrosDeLaFecha, sesionDelDia, horaDe);
+  const paradas: Parada[] = esHoy ? paradasDeHoy({ comidas, tipoDeDia: datos?.selectedDayTypeId ?? null, registros: registrosDeHoy ?? [], habituales, ahora, horaDe, sesion: sesionDelDia }) : paradasDeOtroDia(registrosDeLaFecha, sesionDelDia, horaDe);
   const estado = estadoDeNutricion(nutricion.r, datos, nutricionRetirada, tipoDeHoy.resolviendo);
   // Con varios tipos de día y ninguno elegido, lo primero es elegirlo (BE no lo elige, DL-049): el centro queda para eso
   // hasta que la persona mire otra cosa.
   const eligeElDia = esHoy && estado.tipo === 'elegir-dia' && mira === null;
-  const centro = eligeElDia ? null : esHoy ? centroDeHoy(paradas, mira, comidas, registrosDeHoy ?? []) : centroDeOtroDia(paradas, mira);
+  const centro = eligeElDia ? null : esHoy ? centroDeHoy(paradas, mira, comidas, registrosDeHoy ?? [], datos?.selectedDayTypeId ?? null) : centroDeOtroDia(paradas, mira);
   const paradaDe = (clave: string | null): Parada | null => paradas.find((p) => p.clave === clave) ?? null;
   const delCentro = paradaDe(centro);
   const aLaVista = pasando !== null ? (paradaDe(pasando) ?? delCentro) : delCentro;

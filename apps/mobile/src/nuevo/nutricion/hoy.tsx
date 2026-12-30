@@ -182,8 +182,8 @@ export function HoyNuevo({
   const activado = fechaCivilDeUnInstante(datos.plan.activatedAt);
   const plan: PlanParaRegistrar = { planId: datos.plan.planId, diaTipoId: datos.selectedDayTypeId, desde: activado };
   const regiaOtro = fecha < activado;
-  const comidas = comidasDeUnDia(regiaOtro ? [] : datos.meals, registros, esHoy);
-  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(conSuRegistro(datos.meals, registros), registros, null) : null);
+  const comidas = comidasDeUnDia(regiaOtro ? [] : datos.meals, registros, esHoy, plan.diaTipoId);
+  const abierta = comidaAbierta(comidas, elegida, esHoy ? comidaQueSeMuestra(conSuRegistro(datos.meals, registros, plan.diaTipoId), registros, null) : null);
   const habitualDe = (nombre: string): number | null => habituales.get(sinAdornos(nombre))?.hora ?? null;
 
   const enLaTira = comidas.map((c): ComidaDeLaTira => {
