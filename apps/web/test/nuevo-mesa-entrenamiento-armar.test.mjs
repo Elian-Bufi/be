@@ -154,6 +154,15 @@ test('las aproximaciones empiezan en 10, y las repeticiones que se cambian queda
   assert.deepEqual(reps(A.conAproximaciones(suyas, L, 0, { ...como, step: 5 }, 2, nuevoId)), [6, 3], 'cambiar el redondeo no las pisa');
   assert.deepEqual(reps(A.conAproximaciones(suyas, L, 0, { ...como, workingLoadShares: [40, 60, 80] }, 3, nuevoId)), [6, 3, 3], 'la que se suma, como la última');
   assert.deepEqual(reps(A.conAproximaciones(estado(ej('b')), L, 0, { ...como, mode: 'MANUAL' }, 2, nuevoId)), [10, 10], 'a mano, también');
+  // Si entran menos, se van las más livianas y cada una sigue con lo suyo.
+  const tres = { ...ej('d'), sets: [...[8, 5, 3].map((value) => ({ repetitions: { value }, setKind: 'WARM_UP' })), serie(10)] };
+  assert.deepEqual(reps(A.conAproximaciones(estado(tres), L, 0, { ...como, workingLoadShares: [40, 60, 80], step: 5 }, 3, nuevoId)), [3]);
+  // Al quitar la última a mano, BE deja de tenerlas pendientes.
+  const una = A.sinLaSerie(dos, L, 0, 0);
+  assert.equal(una.planificacion.warmUps.length, 1);
+  assert.deepEqual(A.sinLaSerie(una, L, 0, 0).planificacion.warmUps, []);
+  const conPeso = { ...ej('e'), sets: [{ repetitions: { seconds: 40 }, suggestedLoad: kg(20) }] };
+  assert.deepEqual(reps(A.conAproximaciones(estado(conPeso), L, 0, como, 2, nuevoId)), [null, null], 'por tiempo, tampoco las que calcula BE');
   const plancha = { ...ej('c'), sets: [{ repetitions: { seconds: 40 } }] };
   assert.deepEqual(reps(A.conAproximaciones(estado(plancha), L, 0, { ...como, mode: 'MANUAL' }, 1, nuevoId)), [null], 'por tiempo no lleva repeticiones');
 });
