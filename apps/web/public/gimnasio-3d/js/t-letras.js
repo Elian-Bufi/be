@@ -1,3 +1,5 @@
+/** Los códigos de cada máquina, a la vista. Se prende cuando el código abra el ejercicio de verdad (bases de NFC y QR). */
+const CODIGOS = false;
 /* Los números, las marcas, los carteles y las pantallas que llevan los equipos. Se dibujan una vez, con el nombre y el color del gimnasio. */
 const KG_MANCUERNA = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40];
 (() => {
@@ -44,7 +46,7 @@ const KG_MANCUERNA = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32
   for (const q of (globalThis.EQUIPOS ?? EQUIPOS).filter((x) => !['Muebles', 'Baños'].includes(x.g))) L.reserva('placa-' + q.k, 5, 7, (g, w, h, d) => {
     g.fillStyle = '#f3f7fa'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c2233'; g.fillRect(0, 0, w, 44); signo(g, d, 8, 8, 28, d.acento); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = P(13, 600); g.fillText('BE', 42, 23);
     g.fillStyle = '#0c2233'; let s = 17; do { g.font = P(s, 600); s -= 0.5; } while (g.measureText(q.n).width > w - 16 && s > 8); g.fillText(q.n, 8, 62);
-    const m = (typeof QRS !== 'undefined' && QRS[q.k]) || null; const n = 25; const t = Math.floor((w - 34) / n); const [x0, y0] = [(w - t * n) / 2, 84];
+    const m = (CODIGOS && typeof QRS !== 'undefined' && QRS[q.k]) || null; if (!m) { signo(g, d, w / 2 - 42, h / 2 - 22, 84, d.acento); return; } const n = 25; const t = Math.floor((w - 34) / n); const [x0, y0] = [(w - t * n) / 2, 84];
     if (m) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y * n + x] === '1') g.fillRect(x0 + x * t, y0 + y * t, t, t);
     g.font = P(10, 500); g.textAlign = 'center'; g.fillText('Miralo en la app', w / 2, h - 13);
   });

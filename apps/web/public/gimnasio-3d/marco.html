@@ -10,6 +10,7 @@
 </head>
 <body data-theme="azul-noche">
 <div class="gy"><div class="gy-lienzo"></div><div class="gy-pines"></div><div class="gy-med" aria-hidden="true"></div><div class="gy-tip" aria-hidden="true"></div><div class="gy-carga"><img src="/gimnasio-3d/datos/esfera.webp" alt="BE"><p>Abriendo el gimnasio…</p><i></i></div></div>
+<script>addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') parent.postMessage('be-gimnasio-falla', self.origin); }, true);</script>
 <script src="/gimnasio-3d/js/three-160.js"></script><script>window.THREE = window.THREE160;</script>
 <script async src="/gimnasio-3d/datos/cuerpo-be.js"></script><script async src="/gimnasio-3d/datos/sombras.js"></script><script src="/gimnasio-3d/datos/qr.js"></script>
 <script src="/gimnasio-3d/js/d-catalogo.js"></script>
