@@ -4,16 +4,16 @@
  * - **Llena solo lo que está vacío.** Lo que la plantilla ya traía con kilos queda, y si no son los de su 1RM se dice.
  * - **Es un cambio más:** se ve, se dice y se deshace.
  */
-import type { UnoRMVigente } from '@be/domain';
+import type { UnoRMVigente, VersionDePlanDeEntrenamiento } from '@be/domain';
 import { prescripcionesDe, type Citados, type Estado } from './borrador';
 import { cargasDeHoy, conLosKilos, kilosDe, losQueVanEnPorcentaje, sinKilos } from './kilos';
 import { llevanEsaCarga } from './porcentaje';
 
-/** Los que nacieron de una plantilla tuya y todavía no se abrieron. En la memoria de la pestaña, y solo sus identificadores. */
-const RECIEN = new Set<string>();
-export const nacioDeUnaTuya = (planId: string): void => void RECIEN.add(planId);
-export const esperaSusKilos = (planId: string): boolean => RECIEN.has(planId);
-export const yaTieneSusKilos = (planId: string): void => void RECIEN.delete(planId);
+/** Los que ya se miraron en esta pestaña: si se deshace, no se vuelve a hacer al abrirlo de nuevo. Solo sus identificadores. */
+const YA = new Set<string>();
+export const yaTieneSusKilos = (planId: string): void => void YA.add(planId);
+/** Un borrador que salió de una plantilla y que nadie tocó todavía: sigue en su primera versión. */
+export const esperaSusKilos = (p: Pick<VersionDePlanDeEntrenamiento, 'planId' | 'state' | 'version' | 'templateOrigin'>): boolean => p.state === 'DRAFT' && Boolean(p.templateOrigin) && p.version === 'v1' && !YA.has(p.planId);
 
 const ejercicios = (n: number): string => (n === 1 ? '1 ejercicio' : `${n} ejercicios`);
 

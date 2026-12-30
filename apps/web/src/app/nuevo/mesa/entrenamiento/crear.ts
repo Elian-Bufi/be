@@ -12,7 +12,6 @@ import { api } from '../../../../lib/api';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { olvidarLosPlanes } from '../../datos/personas';
 import { useSigueAca, type SesionPerdida } from '../../datos/usar-estante';
-import { nacioDeUnaTuya } from './al-nacer';
 
 export type Punto =
   | { readonly tipo: 'hoy' }
@@ -67,11 +66,7 @@ export function useCrear(token: string, personaId: string, sesionPerdida: Sesion
       const r = await api.crearPlanDeEntrenamiento(token, personaId, que, clave(que));
       intento.registrar(r);
       if (sesionPerdida(r)) return { tipo: 'sesion-perdida' };
-      if (r.ok) {
-        const { planId } = r.datos.data;
-        if (p.tipo === 'tuya') nacioDeUnaTuya(planId);
-        return { tipo: 'nacio', planId, aviso: p.tipo === 'tuya' ? COPY_PLANTILLAS.aplicada : null };
-      }
+      if (r.ok) return { tipo: 'nacio', planId: r.datos.data.planId, aviso: p.tipo === 'tuya' ? COPY_PLANTILLAS.aplicada : null };
       if (r.tipo === 'API' && r.codigo === 'TEMPLATE_ARCHIVED') return no('Esa plantilla está retirada: volvé a ponerla en uso para empezar con ella.');
       if (r.tipo === 'API' && (r.codigo === 'RESOURCE_CONFLICT' || r.codigo === 'OBJECTIVE_NOT_EFFECTIVE_OR_COMPATIBLE')) return no(SU_PLAN_CAMBIO, true);
       return no(mensajeDeFallo(r));

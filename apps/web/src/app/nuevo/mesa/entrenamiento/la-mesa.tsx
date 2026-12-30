@@ -182,7 +182,7 @@ export function LaMesa({ token, sesionPerdida, hoy, deposito, titulo, bajada, sa
     <ProveedorDeLaMesa value={mesa}>
       <Marco cabeza={cabeza} pie={<Pie salida={salida} />}>
         <Choque alAbrirElActual={() => alCambiarDeBorrador(null, null)} />
-        {persona && mesa.borrador.guardado.plan ? <KilosAlNacer personaId={persona.id} planId={mesa.borrador.guardado.plan.planId} /> : null}
+        {persona && mesa.borrador.guardado.plan ? <KilosAlNacer key={mesa.borrador.guardado.plan.planId} personaId={persona.id} plan={mesa.borrador.guardado.plan} /> : null}
         {persona ? <ComoVino token={token} sesionPerdida={sesionPerdida} personaId={persona.id} hoy={hoy} desde={persona.vigente?.activadaEl ?? null} /> : null}
         <Franja alDeshacer={() => volver('deshacer')} alRehacer={() => volver('rehacer')} />
         <Sesiones />
