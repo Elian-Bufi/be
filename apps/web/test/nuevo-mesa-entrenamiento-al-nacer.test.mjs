@@ -1,6 +1,5 @@
 // Los kilos de un plan que nació de una plantilla propia: del 1RM de la persona, sin pisar lo escrito.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 
@@ -57,13 +56,10 @@ test('las aproximaciones que calcula BE también toman sus kilos; las hechas a m
   assert.deepEqual(llevan(de('MANUAL')), [[null, null, 80]]);
 });
 
-test('se hace una vez, y desde los tres lugares donde nace', () => {
-  assert.equal(N.esperaSusKilos('p'), false);
-  N.nacioDeUnaTuya('p');
-  assert.equal(N.esperaSusKilos('p'), true);
+test('solo en el borrador que salió de una plantilla y nadie tocó, y una vez', () => {
+  const plan = (mas) => ({ planId: 'p', state: 'DRAFT', version: 'v1', templateOrigin: { templateId: 't', templateVersionId: 'v' }, ...mas });
+  assert.equal(N.esperaSusKilos(plan()), true);
+  for (const mas of [{ version: 'v2' }, { state: 'ACTIVATED' }, { templateOrigin: null }, { templateOrigin: undefined }]) assert.equal(N.esperaSusKilos(plan(mas)), false, JSON.stringify(mas));
   N.yaTieneSusKilos('p');
-  assert.equal(N.esperaSusKilos('p'), false);
-  for (const f of ['mesa/entrenamiento/crear.ts', 'plantillas/acciones.tsx', 'personas/ficha/entrenamiento/plan/una-version-nueva.tsx']) {
-    assert.match(readFileSync(new URL(`../src/app/nuevo/${f}`, import.meta.url), 'utf8'), /nacioDeUnaTuya\(/, f);
-  }
+  assert.equal(N.esperaSusKilos(plan()), false, 'si se deshizo, no se vuelve a hacer');
 });
