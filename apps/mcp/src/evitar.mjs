@@ -11,24 +11,32 @@ const SIN_LEER = 'No se pudo leer si tiene alergias. Decíselo al profesional an
 const SIN_RESPONDER = 'Todavía no respondió si tiene alergias. Decíselo al profesional antes de proponer comidas.';
 const ESCRITO = 'Escribió algo que BE no reconoce como un grupo de alimentos. Pedile al profesional que lo mire en BE antes de proponer comidas.';
 
-/** `evita`: lo que devuelve `loQueEvitaSegunElFormulario` (`null`, no respondió) o `undefined` si no se pudo leer. */
-export function paraEvitar(evita) {
-  if (evita === undefined) return { atencion: SIN_LEER };
+/** Si contestó una sola de las dos preguntas, cuál falta: una sin responder no es un «no». */
+const loQueFalta = (faltan) => (faltan.length === 0 ? null : `${faltan.map((m) => COPY_LO_QUE_EVITA.faltaResponder[m]).join(' ')} Decíselo al profesional antes de proponer comidas.`);
+
+/** `leido`: `{ evita, faltan }`, con `evita` en `null` si no respondió ninguna de las dos, o `undefined` si no se pudo leer. */
+export function paraEvitar(leido) {
+  if (leido === undefined) return { atencion: SIN_LEER };
+  const { evita, faltan } = leido;
   if (evita === null) return { atencion: SIN_RESPONDER };
-  if (evita.length === 0) return { respondio: 'En lo que contestó no figura nada que evitar. No quiere decir que haya contestado todo.' };
+  const falta = loQueFalta(faltan);
+  if (evita.length === 0) return { respondio: COPY_LO_QUE_EVITA.nada(faltan), ...(falta ? { atencion: falta } : {}) };
+  const atencion = [evita.some((e) => e.sinGrupo) ? ESCRITO : null, falta].filter(Boolean).join(' ');
   const [alergia, condicion] = [grupos(evita, 'ALERGIA'), grupos(evita, 'CONDICION')];
   return {
     ...(alergia.length > 0 ? { por_alergia: alergia } : {}),
     ...(condicion.length > 0 ? { por_intolerancia_o_condicion: condicion } : {}),
-    ...(evita.some((e) => e.sinGrupo) ? { atencion: ESCRITO } : {}),
+    ...(atencion ? { atencion } : {}),
   };
 }
 
 /** Los avisos de un plan de comidas ya armado: cada alimento una sola vez, con las comidas donde está. */
-export function avisosDelPlanDeComidas(lista, evita) {
-  if (evita === undefined) return [`Atención: ${SIN_LEER}`];
+export function avisosDelPlanDeComidas(lista, leido) {
+  if (leido === undefined) return [`Atención: ${SIN_LEER}`];
+  const { evita, faltan } = leido;
   if (evita === null) return [`Atención: ${SIN_RESPONDER}`];
-  if (evita.length === 0) return [];
+  const falta = loQueFalta(faltan);
+  if (evita.length === 0) return falta ? [`Atención: ${falta}`] : [];
   const conocidos = new Set(evita.flatMap((e) => e.familias.map(nombreDeLaFamilia)));
   // Varias palabras de la persona en un mismo alimento son un solo aviso.
   const publicos = (avisos) => [...avisos.filter((a) => conocidos.has(a.que)), ...avisos.filter((a) => !conocidos.has(a.que)).slice(0, 1).map((a) => ({ ...a, que: DE_LA_PERSONA }))].sort((a, b) => (a.grado === b.grado ? 0 : a.grado === 'TIENE' ? -1 : 1));
@@ -51,6 +59,7 @@ export function avisosDelPlanDeComidas(lista, evita) {
       : 'Ningún nombre del plan coincide con lo que este caso tiene que evitar.',
     ...todos.sort((a, b) => primero(a) - primero(b)).map((x) => `- ${x.nombre}: ${COPY_LO_QUE_EVITA.enLaFila(x.avisos).toLowerCase()} (${unicos(x.donde).join('; ')})`),
     ...(evita.some((e) => e.sinGrupo) ? [ESCRITO] : []),
+    ...(falta ? [falta] : []),
     COPY_LO_QUE_EVITA.alcance,
   ];
 }

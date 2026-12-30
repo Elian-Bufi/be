@@ -327,7 +327,7 @@ export function seriesPorMusculo(sesiones) {
 }
 
 const enMinutos = (segundos) => (segundos <= 0 ? 0 : Math.max(1, Math.round(segundos / 60)));
-/** Los minutos de una sesión con la cuenta de BE: descansos, 5 segundos por repetición, lo que dura cada serie por tiempo y cardio. */
+/** Los minutos de una sesión con la cuenta de BE: descansos, 5 segundos por repetición, lo que dura cada serie por tiempo y cardio. Lo que va por lado, dos veces. */
 export function minutosDe(sesion) {
   let descansos = 0;
   let series = 0;
@@ -338,7 +338,7 @@ export function minutosDe(sesion) {
       continue;
     }
     descansos += e.series * (e.descanso_segundos ?? 0);
-    series += e.series * (e.segundos ?? ((e.repeticiones.desde + e.repeticiones.hasta) / 2) * SEGUNDOS_POR_REPETICION);
+    series += e.series * (e.por_lado ? 2 : 1) * (e.segundos ?? ((e.repeticiones.desde + e.repeticiones.hasta) / 2) * SEGUNDOS_POR_REPETICION);
   }
   return enMinutos(descansos) + enMinutos(series) + enMinutos(cardio);
 }

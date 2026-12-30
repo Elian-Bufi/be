@@ -213,6 +213,19 @@ test('si no respondió o no se pudo leer, se dice: nunca pasa por «no tiene ale
     });
   }
 });
+test('si contestó una sola de las dos preguntas, se dice cuál falta; con las dos en «no», no hay nada que avisar', async () => {
+  const sinAlergias = respuesta('nut_alergias', { type: 'BOOLEAN', yes: false });
+  const conAlergia = [respuesta('nut_alergias', { type: 'BOOLEAN', yes: true }), respuesta('nut_alergias_cuales', { type: 'TEXT', text: 'queso' })];
+  const sinCondicion = respuesta('nut_intolerancias', { type: 'MULTI_CHOICE', options: ['ninguna'], otherText: null });
+  const FALTA = /Por intolerancias o condiciones todavía no respondió/;
+  for (const [respuestas, falta] of [[[sinAlergias], FALTA], [conAlergia, FALTA], [[sinCondicion], /Por alergias todavía no respondió/], [[sinAlergias, sinCondicion], null]]) {
+    await conConector({ guardar: true, casos: true, responder: atender(false, FORMULARIO(...respuestas)) }, async ({ usar }) => {
+      const caso = (await usar('elegir_caso')).texto.match(/caso (\w{4})/)[1];
+      const textos = [(await usar('ver_caso', { caso })).texto, (await usar('revisar_plan_de_comidas', { ...PROPUESTO, caso })).texto];
+      for (const t of textos) falta ? assert.match(t, falta) : assert.doesNotMatch(t, /todavía no respondió/i);
+    });
+  }
+});
 test('si la persona dejó de compartir un área, esa parte no está y lo demás sí; si el profesional cancela, no hay caso', async () => {
   await conConector({ casos: true, responder: atender(true) }, async ({ usar, contestar }) => {
     const caso = (await usar('elegir_caso')).texto.match(/caso (\w{4})/)[1];

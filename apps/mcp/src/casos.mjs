@@ -8,7 +8,7 @@ import { randomInt } from 'node:crypto';
 import { ErrorDeBe } from './be.mjs';
 import { paraEvitar } from './evitar.mjs';
 import { entrenamientoDe, loQueNoDebeSalir, medidasDe, nutricionDe, planDeComidas, planDeEntrenamiento, SEMANAS } from './filtro.mjs';
-import { loQueEvitaSegunElFormulario } from './lo-que-evita.mjs';
+import { loQueEvitaSegunElFormulario, loQueFaltaResponder } from './lo-que-evita.mjs';
 import { AREAS_DE_REVISION, cuerpoDelBorrador, datosDeEntrenamiento, datosDeMedidas, datosDeNutricion, DIAS_DE_LAS_MEDIDAS, revisarHallazgos } from './revision.mjs';
 
 const LETRAS = 'CDFHJKMNPQRTVWXY34679';
@@ -75,12 +75,13 @@ export function crearCasos(be, catalogo, azar = randomInt) {
     return c;
   };
 
-  /** Lo que tiene que evitar (DL-259). `null`: no respondió. `undefined`: no se pudo leer, y eso también se dice. */
+  /** Lo que tiene que evitar (DL-259) y cuál de las dos preguntas falta. `undefined`: no se pudo leer, y eso también se dice. */
   async function loQueEvita(codigo) {
     const { id, areas } = elCaso(codigo);
     if (!areas.includes('nutrition')) return undefined;
     try {
-      return loQueEvitaSegunElFormulario((await be.leer('respuestas', { id })).data.forms);
+      const { forms } = (await be.leer('respuestas', { id })).data;
+      return { evita: loQueEvitaSegunElFormulario(forms), faltan: loQueFaltaResponder(forms) };
     } catch {
       return undefined;
     }

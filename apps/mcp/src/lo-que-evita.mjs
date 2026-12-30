@@ -98,15 +98,22 @@ export function leerLoQueEvita(texto, motivo) {
     const palabras = enPalabras(t, (p) => CLAVES.some((c) => FAMILIAS[c].seEscribe.test(p)));
     return { motivo, familias, enSusPalabras: texto.trim(), palabras, sinGrupo: familias.length === 0 };
 }
+/** Los de Nutrición, del más nuevo al más viejo, cada uno con sus respuestas por pregunta. */
+const porPregunta = (forms) => forms
+    .filter((f) => f.scope === 'NUTRICION')
+    .map((f) => ({ cuando: f.answeredAt, por: new Map(f.sections.flatMap((s) => s.answers).map((a) => [a.fieldCode, a.answer])) }))
+    .sort((a, b) => b.cuando.localeCompare(a.cuando));
+/** Cuál de las dos preguntas todavía no respondió: una sin responder no es un «no». */
+export function loQueFaltaResponder(forms) {
+    const respuestas = porPregunta(forms);
+    return [['nut_alergias', 'ALERGIA'], ['nut_intolerancias', 'CONDICION']].flatMap(([codigo, motivo]) => (respuestas.some((f) => f.por.has(codigo)) ? [] : [motivo]));
+}
 /**
  * Lo que declaró, con la respuesta más nueva de cada una de las dos preguntas: pueden venir en pedidos distintos (DL-260). El
  * «¿Cuál?» sale siempre del mismo formulario que su «Sí». `null`: todavía no respondió ninguna.
  */
 export function loQueEvitaSegunElFormulario(forms) {
-    const respuestas = forms
-        .filter((f) => f.scope === 'NUTRICION')
-        .map((f) => ({ cuando: f.answeredAt, por: new Map(f.sections.flatMap((s) => s.answers).map((a) => [a.fieldCode, a.answer])) }))
-        .sort((a, b) => b.cuando.localeCompare(a.cuando));
+    const respuestas = porPregunta(forms);
     const conAlergias = respuestas.find((f) => f.por.has('nut_alergias'))?.por;
     const conIntolerancias = respuestas.find((f) => f.por.has('nut_intolerancias'))?.por;
     if (!conAlergias && !conIntolerancias)
@@ -181,7 +188,9 @@ export const COPY_LO_QUE_EVITA = {
         return [tienen > 0 ? n(tienen, 'lo tiene', 'lo tienen') : '', pueden > 0 ? (tienen > 0 ? `${pueden} más ${pueden === 1 ? 'puede' : 'pueden'} tenerlo` : n(pueden, 'puede tenerlo', 'pueden tenerlo')) : ''].filter(Boolean).join('; ') + '.';
     },
     sinResponder: 'Todavía no respondió por alergias ni intolerancias.',
-    nada: 'Respondió que no tiene alergias ni nada que evitar por una condición.',
+    /** Con una sola de las dos respondida, no afirma la otra. */
+    nada: (faltan) => faltan.includes('CONDICION') ? 'Respondió que no tiene alergias.' : faltan.includes('ALERGIA') ? 'Respondió que no evita nada por una intolerancia o una condición.' : 'Respondió que no tiene alergias ni nada que evitar por una condición.',
+    faltaResponder: { ALERGIA: 'Por alergias todavía no respondió.', CONDICION: 'Por intolerancias o condiciones todavía no respondió.' },
     verCuales: (n) => (n === 1 ? 'Ver cuál' : `Ver cuáles (${n})`),
     irA: (nombre) => `Ir a ${nombre}`,
     reintentar: 'Volver a leer',
