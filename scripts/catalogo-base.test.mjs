@@ -340,6 +340,8 @@ test('las migraciones y el documento de fuentes son exactamente lo que produce e
   // Con las atribuciones de las ampliaciones de ejercicios (DL-234), que tienen su propia migración.
   const ampliaciones = [JSON.parse(leer('prisma', 'datos', 'catalogo-base', 'ejercicios-ampliacion-1.json'))];
   assert.equal(leer('docs', 'catalogo', 'FUENTES.md'), fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones));
+  // El website lleva el mismo texto: el enlace de «Fuentes del catálogo» no depende de que el repositorio sea público.
+  assert.equal(leer('apps', 'web', 'public', 'fuentes-del-catalogo.txt').replace(/^\uFEFF/, ''), leer('docs', 'catalogo', 'FUENTES.md'));
   assert.ok(fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones).startsWith(fuentesEnMarkdown(ejercicios, alimentos, correcciones)), 'las ampliaciones solo se suman al final');
   // Y producirlo dos veces da el mismo texto.
   assert.equal(sqlDeEjercicios(ejercicios), sqlDeEjercicios(JSON.parse(JSON.stringify(ejercicios))));

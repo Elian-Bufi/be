@@ -5,6 +5,7 @@
  *   prisma/datos/catalogo-base/alimentos.json    → prisma/migrations/20261019120100_catalogo_base_de_alimentos/migration.sql
  *   prisma/datos/catalogo-base/correcciones.json → prisma/migrations/20261019210000_catalogo_base_correspondencia_de_cortes/migration.sql
  *   los tres y las ampliaciones de ejercicios    → docs/catalogo/FUENTES.md (las atribuciones, D-6, y la correspondencia)
+ *                                                → apps/web/public/fuentes-del-catalogo.txt (el mismo texto, para el website)
  * La migración de cada ampliación (DL-234: ejercicios-ampliacion-1.json) la escribe su propio generador
  * (`generar-ejercicios-ampliacion.mjs`); acá solo se suman sus atribuciones al documento de fuentes.
  *
@@ -36,6 +37,8 @@ const salidas = [
   { archivo: join(RAIZ, 'prisma', 'migrations', CARPETA_DE_ALIMENTOS, 'migration.sql'), texto: sqlDeAlimentos(alimentos) },
   { archivo: join(RAIZ, 'prisma', 'migrations', CARPETA_DE_CORRECCIONES, 'migration.sql'), texto: sqlDeCorrecciones(correcciones, alimentos) },
   { archivo: join(RAIZ, 'docs', 'catalogo', 'FUENTES.md'), texto: fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones) },
+  // Con la marca de UTF-8: es texto plano y, sin ella, el navegador puede leer mal las tildes.
+  { archivo: join(RAIZ, 'apps', 'web', 'public', 'fuentes-del-catalogo.txt'), texto: `\uFEFF${fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones)}` },
 ];
 
 let distintas = 0;

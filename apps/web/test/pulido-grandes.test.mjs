@@ -62,7 +62,7 @@ const ultima = (extra = {}) => ({
 });
 
 test('TEST-PG-005 · el QR y el botón llevan al archivo de la última publicación, no a una página', () => {
-  assert.equal(D.APK_DE_LA_ULTIMA, 'https://github.com/Elian-Bufi/be/releases/latest/download/be.apk');
+  assert.equal(D.APK_DE_LA_ULTIMA, 'https://github.com/Elian-Bufi/be-descargas/releases/latest/download/be.apk');
   assert.equal(D.NOMBRE_DEL_ARCHIVO, 'be.apk');
   const c = leer('src/components/descarga-de-la-app.tsx');
   assert.match(c, /<CodigoQr texto=\{APK_DE_LA_ULTIMA\} etiqueta=\{C\.etiquetaDelQr\}/);
