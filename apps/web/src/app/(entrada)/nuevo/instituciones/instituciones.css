@@ -1173,6 +1173,46 @@ html:has(.be-inst) {
   line-height: 1.5625rem;
 }
 
+/* El gimnasio en 3D: ocupa la pantalla entera, con una sola barra; los créditos quedan abajo. */
+.be-inst:has(.be-inst-3d) > .be-inst__barra {
+  display: none;
+}
+
+.be-inst-3d {
+  display: grid;
+  grid-template-rows: auto minmax(26rem, 1fr);
+  height: 100dvh;
+  background: var(--fondo);
+  color: var(--texto);
+  color-scheme: dark;
+}
+
+.be-inst-3d__arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem var(--margen);
+}
+
+.be-inst-3d__arriba h1 {
+  font: 500 1.125rem/1.5rem var(--be-titulo);
+}
+
+.be-inst-3d__marco {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.be-inst-3d__falla {
+  display: grid;
+  gap: 1rem;
+  place-content: center;
+  justify-items: center;
+}
+
 .be-inst__pie {
   display: flex;
   flex-wrap: wrap;

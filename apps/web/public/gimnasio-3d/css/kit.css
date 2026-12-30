@@ -1,0 +1,119 @@
+@font-face { font-family: "Poppins"; src: url("letra-1.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("letra-2.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("letra-3.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("letra-4.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("letra-5.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("letra-6.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+:root, [data-theme="azul-noche"] {
+  --fondo: #011325;
+  --fondo-hondo: #000f1b;
+  --superficie: #052238;
+  --superficie-alta: #0a2c47;
+  --tinta: #f4f8fc;
+  --tenue: #a3b1c2;
+  --linea: #173d5b;
+  --linea-fuerte: #2f5a7e;
+  --borde-control: #5f83a1;
+  --accion: #27d5f9;
+  --accion-activa: #8ae9fb;
+  --sobre-accion: #011325;
+  --enlace: #46e2f3;
+  --velo: #27d5f91a;
+  --senal: #fbbf24;
+  --senal-velo: #fbbf2424;
+  --sobre-senal: #1a1200;
+  --foco: #fbbf24;
+  --nutricion-1: #75f0df;
+  --nutricion-2: #2bb3a3;
+  --nutricion-3: #008477;
+  --nutricion-4: #0a6157;
+  --mov-1: #d3e2ff;
+  --mov-2: #86b0ff;
+  --mov-3: #4a7de6;
+  --mov-4: #3157ab;
+  --macro-1: #17a5a0;
+  --macro-2: #86cf4a;
+  --macro-3: #f0ee86;
+  --entrenamiento-1: #b7d2ff;
+  --entrenamiento-2: #5593f7;
+  --entrenamiento-3: #356dce;
+  --entrenamiento-4: #1650b0;
+  --antropometria-1: #e9dffd;
+  --antropometria-2: #c9a7ff;
+  --antropometria-3: #9775c9;
+  --antropometria-4: #6b4999;
+  --error: #ff9b8f;
+  --error-fondo: #3b1a25;
+  --exito: #6ee7b7;
+  --exito-fondo: #0b3a3a;
+  --elevada: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+}
+[data-theme="claro"] {
+  --fondo: #f2f6fc;
+  --fondo-hondo: #e6edf7;
+  --superficie: #ffffff;
+  --superficie-alta: #e4ecf8;
+  --tinta: #0a1f44;
+  --tenue: #566881;
+  --linea: #dce6f4;
+  --linea-fuerte: #b3c2d6;
+  --borde-control: #6d819c;
+  --accion: #1e6bf2;
+  --accion-activa: #1453c9;
+  --sobre-accion: #ffffff;
+  --enlace: #135ddf;
+  --velo: #1e6bf214;
+  --senal: #b45309;
+  --senal-velo: #b4530918;
+  --sobre-senal: #ffffff;
+  --foco: #b45309;
+  --nutricion-1: #004e44;
+  --nutricion-2: #00796b;
+  --nutricion-3: #49a898;
+  --nutricion-4: #6fcbbb;
+  --mov-1: #0b2a5e;
+  --mov-2: #2c62b8;
+  --mov-3: #6d9ae6;
+  --mov-4: #aac7f5;
+  --macro-1: #0e9296;
+  --macro-2: #35690f;
+  --macro-3: #9a8600;
+  --entrenamiento-1: #013168;
+  --entrenamiento-2: #184c8d;
+  --entrenamiento-3: #4d81c7;
+  --entrenamiento-4: #7db3fd;
+  --antropometria-1: #5a1d8f;
+  --antropometria-2: #833ec4;
+  --antropometria-3: #b06ef7;
+  --antropometria-4: #c79cfb;
+  --error: #ad471a;
+  --error-fondo: #fff4f0;
+  --exito: #0f7640;
+  --exito-fondo: #eef8f2;
+  --elevada: 0 24px 60px -24px rgba(10, 31, 68, 0.35);
+}
+:root {
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 40px;
+  --esp-7: 64px;
+  --esp-8: 104px;
+  --radio-signo: 4px;
+  --radio-control: 12px;
+  --radio-panel: 20px;
+  --radio-pildora: 999px;
+  --altura-control: 40px;
+  --altura-toque: 48px;
+  --altura-fila: 64px;
+  --dur-toque: 160ms;
+  --dur-panel: 240ms;
+  --dur-dato: 700ms;
+  --font-titulo: Poppins, Inter, 'Segoe UI', sans-serif;
+  --font-texto: Inter, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-dato: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+

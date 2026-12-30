@@ -5,6 +5,7 @@
  * planificar. Cada toma es una repetición entera grabada de nuestro gimnasio 3D: termina donde empezó y sigue sin salto.
  */
 import { useEffect, useRef, useState } from 'react';
+import { Enlace } from '../../../../components/enlace';
 import { Segmento } from '../../../nuevo/piezas/segmento';
 import { seHacenCon } from './cuentas';
 import { EJERCICIOS, fotoDe, MAQUINAS, PISO } from './muestra';
@@ -79,6 +80,7 @@ export function Arranque() {
             </li>
           ))}
         </ul>
+        <Enlace className="be-boton be-boton--secundario" href="/nuevo/instituciones/gimnasio">Recorrer el gimnasio</Enlace>
       </div>
     </section>
   );

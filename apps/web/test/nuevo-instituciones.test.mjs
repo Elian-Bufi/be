@@ -147,8 +147,20 @@ test('nada del sistema a la vista, ni colores escritos, ni estilos de más', () 
   assert.doesNotMatch(TODO, /\stitle=|<select|<datalist|<abbr|alert\(|confirm\(/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   const clases = (texto, patron) => new Set([...texto.matchAll(patron)].map((m) => m[1]));
-  const usadas = clases(TODO, /(?<![\w/-])(be-inst[\w-]*)/g);
+  const usadas = clases(TODO + leer('gimnasio/page.tsx') + leer('gimnasio/el-gimnasio.tsx'), /(?<![\w/-])(be-inst[\w-]*)/g);
   const conEstilo = clases(css, /\.(be-inst[\w-]*)/g);
   assert.deepEqual([...usadas].filter((u) => !conEstilo.has(u)), []);
   assert.deepEqual([...conEstilo].filter((u) => !usadas.has(u)), []);
+});
+
+test('el gimnasio en 3D: no pide nada afuera, están todos sus archivos y sin carteles de muestra', () => {
+  const G = fileURLToPath(new URL('../public/gimnasio-3d/', import.meta.url));
+  const marco = readFileSync(G + 'marco.html', 'utf8');
+  const usa = [...marco.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]).filter((u) => u !== '/gimnasio-3d/');
+  assert.ok(usa.length > 40);
+  for (const u of usa) assert.ok(u.startsWith('/gimnasio-3d/') && readFileSync(G + u.slice('/gimnasio-3d/'.length)).length > 0, u);
+  // La seguridad del sitio no deja usar letras adentro de los estilos: van en archivos.
+  for (const m of readFileSync(G + 'css/kit.css', 'utf8').matchAll(/url\("?([^")]+)/g)) assert.ok(readFileSync(G + 'css/' + m[1]).length > 0, m[1]);
+  assert.doesNotMatch(readFileSync(G + 'js/g-app.js', 'utf8'), /datos de muestra|plan de muestra/);
+  assert.match(leer('arranque.tsx'), /href="\/nuevo\/instituciones\/gimnasio"/);
 });
