@@ -29,7 +29,7 @@ import { Icono } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
 import { NoSePudo, Verificando } from '../inicio/bloques';
 import { DIAS_PARA_ELEGIR, enMayuscula } from '../inicio/cuando';
-import { nombreDelRegistro, sumarDias } from '../inicio/dia';
+import { conSuRegistro, nombreDelRegistro, sumarDias } from '../inicio/dia';
 import { leerHistorialDeComidas } from '../inicio/historial';
 import { enKcal, LosMacros, MACROS, NOMBRE_DEL_MACRO, RELLENO_DEL_MACRO, type Macro } from '../macros';
 import { Aviso, Seccion } from '../tarjeta';
@@ -103,7 +103,7 @@ export function RegistrosDeNutricion({ token, sesionPerdida, ir, primerDiaParaCo
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [plan],
   );
-  const faltan = deHoy?.ok && deHoy.datos.data.selectedDayTypeId ? comidasQueFaltan(deHoy.datos.data.meals, deHoy.datos.data.records) : [];
+  const faltan = deHoy?.ok && deHoy.datos.data.selectedDayTypeId ? comidasQueFaltan(conSuRegistro(deHoy.datos.data.meals, deHoy.datos.data.records, deHoy.datos.data.selectedDayTypeId), deHoy.datos.data.records) : [];
 
   const compu = useEsCompu();
   const [eleccion, setEleccion] = useState<Readonly<Record<string, boolean>>>({});

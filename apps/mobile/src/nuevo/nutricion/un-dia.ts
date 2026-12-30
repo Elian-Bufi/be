@@ -25,10 +25,10 @@ export const claveDelSuelto = (recordId: string): string => `registro:${recordId
  * `esHoy`: la API marca en cada comida su registro de hoy (`recordId`). Al mirar otro día esa marca no vale: el registro se
  * busca por la comida, entre los de esa fecha.
  */
-export function comidasDeUnDia(comidas: readonly ComidaDelPlan[], registros: readonly RegistroDeComida[], esHoy: boolean): ComidaDeUnDia[] {
+export function comidasDeUnDia(comidas: readonly ComidaDelPlan[], registros: readonly RegistroDeComida[], esHoy: boolean, tipoDeDia: string | null = null): ComidaDeUnDia[] {
   const vigentes = registros.filter((r) => r.annulment === null);
   const enOrden = [...comidas].sort((a, b) => a.order - b.order).map((c) => (esHoy ? c : { ...c, recordId: null }));
-  const delPlan = conSuRegistro(enOrden, vigentes).map((c): ComidaDeUnDia => {
+  const delPlan = conSuRegistro(enOrden, vigentes, tipoDeDia).map((c): ComidaDeUnDia => {
     const registro = registroDeLaComida(c, vigentes);
     return { clave: c.mealId, nombre: c.label, comida: c, registro, registrada: registro !== null || c.recordId !== null };
   });

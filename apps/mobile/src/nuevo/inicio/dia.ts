@@ -99,9 +99,14 @@ export function diasConLaComida(registros: readonly Pick<RegistroDeComida, 'loca
 /**
  * Las comidas del plan, cada una con su registro del día. Primero vale la comida misma (`mealId`). Pero ese código cambia
  * si el plan se vuelve a activar o si la persona elige otro tipo de día, y lo que ya comió sigue siendo su desayuno: lo que
- * no encontró su comida se une por el nombre. Con dos comidas del mismo nombre no se adivina: queda como algo aparte.
+ * no encontró su comida se une por el nombre. Con la duda no se adivina, y queda como algo aparte:
+ * - si el nombre se repite en el plan, o lo anotado viene de más de una comida;
+ * - si se anotó en este mismo tipo de día (`tipoDeDia`): al corregir un plan los códigos se conservan, así que esa comida ya
+ *   no está, y la que se llama igual es otra (se sacó la colación de la mañana y quedó la de la tarde).
+ *
+ * El teléfono no recibe las comidas del plan anterior: si ese otro día tenía dos con el mismo nombre, acá no se sabe.
  */
-export function conSuRegistro<C extends Pick<ComidaDelPlan, 'mealId' | 'label' | 'recordId'>>(comidas: readonly C[], registros: readonly RegistroDeComida[]): C[] {
+export function conSuRegistro<C extends Pick<ComidaDelPlan, 'mealId' | 'label' | 'recordId'>>(comidas: readonly C[], registros: readonly RegistroDeComida[], tipoDeDia: string | null = null): C[] {
   const vigentes = registros.filter((r) => r.annulment === null);
   const propios = comidas.map((c) => registroDeLaComida(c, vigentes));
   const usados = new Set(propios.map((r) => r?.recordId));
@@ -111,7 +116,10 @@ export function conSuRegistro<C extends Pick<ComidaDelPlan, 'mealId' | 'label' |
     const nombre = sinAdornos(c.label);
     if (nombre === '' || comidas.filter((x) => sinAdornos(x.label) === nombre).length > 1) return c;
     const suyos = vigentes.filter((r) => r.meal !== null && !delPlan.has(r.meal.mealId) && !usados.has(r.recordId) && sinAdornos(r.meal.label) === nombre);
-    const ultimo = suyos.reduce<RegistroDeComida | null>((u, r) => (u === null || r.recordedAt > u.recordedAt ? r : u), null);
+    if (new Set(suyos.map((r) => r.meal?.mealId)).size > 1 || suyos.some((r) => tipoDeDia !== null && r.dayTypeId === tipoDeDia)) return c;
+    // De la misma comida, la opción del plan antes que lo diferente, como en la comida de hoy.
+    const opciones = suyos.filter((r) => r.kind === 'PLAN_OPTION');
+    const ultimo = (opciones.length > 0 ? opciones : suyos).reduce<RegistroDeComida | null>((u, r) => (u === null || r.recordedAt > u.recordedAt ? r : u), null);
     return ultimo ? { ...c, recordId: ultimo.recordId } : c;
   });
 }
@@ -208,6 +216,8 @@ export interface SesionDelDia {
 export interface DatosDeHoy {
   /** Las comidas del plan de hoy, con el tipo de día elegido. Sin plan o sin elegir, ninguna. */
   readonly comidas: readonly ComidaDelPlan[];
+  /** El tipo de día elegido: dice si lo anotado en otra comida es de este mismo día del plan. */
+  readonly tipoDeDia?: string | null;
   /** Los registros de hoy, como los trae «Hoy» (API-ING-01). */
   readonly registros: readonly RegistroDeComida[];
   readonly habituales: ReadonlyMap<string, HoraHabitual>;
@@ -220,8 +230,8 @@ export interface DatosDeHoy {
 const enElOrdenDelPlan = (comidas: readonly ComidaDelPlan[]): ComidaDelPlan[] => [...comidas].sort((a, b) => a.order - b.order);
 
 /** Las paradas de hoy: cada comida del plan, lo registrado fuera del plan y la sesión. */
-export function paradasDeHoy({ comidas, registros, habituales, ahora, horaDe, sesion }: DatosDeHoy): Parada[] {
-  const enOrden = conSuRegistro(enElOrdenDelPlan(comidas), registros);
+export function paradasDeHoy({ comidas, tipoDeDia = null, registros, habituales, ahora, horaDe, sesion }: DatosDeHoy): Parada[] {
+  const enOrden = conSuRegistro(enElOrdenDelPlan(comidas), registros, tipoDeDia);
   const estados = estadosDeLasComidas(enOrden, registros);
   const sigue = laQueSigueEnElPlan(enOrden, registros);
   const delPlan = new Set<string>();
@@ -275,11 +285,11 @@ export const HORA_DE_DESCANSO = 15.1;
  * La parada del centro, hoy: lo que la persona eligió mirar; si no, la sesión que está en curso; si no, la comida que sigue
  * en el plan; si no queda ninguna, la sesión que falta; y si no falta nada, nada: el día está completo.
  */
-export function centroDeHoy(paradas: readonly Parada[], mira: string | null, comidas: readonly ComidaDelPlan[], registros: readonly RegistroDeComida[]): string | null {
+export function centroDeHoy(paradas: readonly Parada[], mira: string | null, comidas: readonly ComidaDelPlan[], registros: readonly RegistroDeComida[], tipoDeDia: string | null = null): string | null {
   if (mira !== null && paradas.some((p) => p.clave === mira)) return mira;
   const sesion = paradas.find((p): p is ParadaDeSesion => p.tipo === 'sesion') ?? null;
   if (sesion?.estado === 'en-curso') return sesion.clave;
-  const sigue = laQueSigueEnElPlan(conSuRegistro(enElOrdenDelPlan(comidas), registros), registros);
+  const sigue = laQueSigueEnElPlan(conSuRegistro(enElOrdenDelPlan(comidas), registros, tipoDeDia), registros);
   if (sigue !== null) return claveDeLaComida(sigue);
   if (sesion?.estado === 'por-hacer') return sesion.clave;
   return null;

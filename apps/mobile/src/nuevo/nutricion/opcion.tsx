@@ -61,7 +61,7 @@ function DeHoy({ token, opcionId, comidaId, salir, ir, volver }: Omit<Entrada, '
   const { r, cargar, setDiaTipo } = useLecturaDeHoyConOpciones(token, sesionPerdida);
   const datos = r?.ok ? r.datos.data : null;
   const { elegir, resolviendo } = useTipoDeHoy(datos, setDiaTipo);
-  const comida = (datos ? conSuRegistro(datos.meals, datos.records) : []).find((m) => m.mealId === comidaId) ?? null;
+  const comida = (datos ? conSuRegistro(datos.meals, datos.records, datos.selectedDayTypeId) : []).find((m) => m.mealId === comidaId) ?? null;
   useTituloFijo(comida?.label ?? COPY_REGISTRO_DE_COMIDAS.detalleDeLaComida, true);
   const estado = estadoDeNutricion(r, datos, retirado, resolviendo);
   if (estado.tipo !== 'lista' || !datos) return <EstadoDeNutricion completo estado={estado} elegirDia={elegir} reintentar={() => void cargar()} ir={ir} />;
