@@ -24,10 +24,18 @@ export function ElGimnasio() {
       sigue = false;
     };
   }, [intento]);
+  // El gimnasio avisa cuando un archivo suyo no llegó o cuando la placa de video se cayó.
+  useEffect(() => {
+    const oye = (e: MessageEvent) => {
+      if (e.data === 'be-gimnasio-falla' && marco.current && e.source === marco.current.contentWindow) setNoLlego(true);
+    };
+    window.addEventListener('message', oye);
+    return () => window.removeEventListener('message', oye);
+  }, []);
   if (noLlego)
     return (
       <div className="be-inst-3d__falla" role="alert">
-        <p>No se pudo abrir el gimnasio.</p>
+        <p>No se pudo mostrar el gimnasio. Lo que armaste sigue guardado.</p>
         <button type="button" className="be-boton be-boton--secundario" onClick={() => { setNoLlego(false); setIntento((n) => n + 1); }}>Reintentar</button>
       </div>
     );

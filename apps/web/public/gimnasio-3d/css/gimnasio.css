@@ -686,3 +686,4 @@ details .nota { margin-top: 10px !important; }
 [data-theme="claro"] .fr__yo path { stroke: #0a1f44; }
 
 @media (max-width: 819px) { .gy .seg--quien button { min-height: 44px; } }
+.gy-falla { position: absolute; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #04101b; color: #fff; }
