@@ -103,6 +103,21 @@ const corridaDe = (almacen: Awaited<ReturnType<typeof almacenAbierto>>, draftId 
   return [...s.corrida.registrados, ...s.corrida.pendientes].sort((a, b) => a.sequence - b.sequence);
 };
 
+describe('El cardio y la pausa de la sesión, en el almacén', () => {
+  test('lo que frenó la pausa sigue al reanudar, también si la app se cerró en el medio', async () => {
+    const t = relojDePrueba();
+    const datos = plano();
+    const antes = await conLaSesionEmpezada(t, datos);
+    antes.fijarCronometroDelCardio('borrador-1', 'rx-a', { estado: 'corriendo', desde: 1_000, acumuladoMs: 0 });
+    antes.pausarLosCardios('borrador-1', 61_000);
+    await antes.guardarYa();
+    const despues = await almacenAbierto({ datos, reloj: t });
+    expect(despues.sesion('borrador-1')!.cardio).toEqual({ 'rx-a': { estado: 'en-pausa', acumuladoMs: 60_000, porLaSesion: true } });
+    despues.seguirLosCardios('borrador-1', 200_000);
+    expect(despues.sesion('borrador-1')!.cardio).toEqual({ 'rx-a': { estado: 'corriendo', desde: 200_000, acumuladoMs: 60_000 } });
+  });
+});
+
 describe('DL-230 · el tope de 12 horas en el teléfono', () => {
   test('una acción a las 12 horas no se marca: la sesión se cierra por el tope, sin afirmar cuándo terminó, y se avisa una vez', async () => {
     const t = relojDePrueba();

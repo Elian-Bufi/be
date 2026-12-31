@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { parametrosDelCardio, type PrescripcionConObjetivos } from '@be/domain';
 import {
   cardioDeLaPrescripcion,
+  cardiosAlReanudar,
   cardiosEnPausa,
   empezarElCardio,
   esCronometroDelCardio,
@@ -101,6 +102,8 @@ describe('DL-223 · el cronómetro del cardio', () => {
   test('lo guardado en el teléfono se lee con cuidado', () => {
     expect(esCronometroDelCardio({ estado: 'corriendo', desde: T0, acumuladoMs: 0 })).toBe(true);
     expect(esCronometroDelCardio({ estado: 'en-pausa', acumuladoMs: 600_000 })).toBe(true);
+    expect(esCronometroDelCardio({ estado: 'en-pausa', acumuladoMs: 600_000, porLaSesion: true })).toBe(true);
+    expect(esCronometroDelCardio({ estado: 'en-pausa', acumuladoMs: 600_000, porLaSesion: 'si' })).toBe(false);
     expect(esCronometroDelCardio({ estado: 'corriendo', acumuladoMs: 0 })).toBe(false);
     expect(esCronometroDelCardio({ estado: 'en-pausa', acumuladoMs: -1 })).toBe(false);
     expect(esCronometroDelCardio({ estado: 'otro', acumuladoMs: 0 })).toBe(false);
@@ -112,13 +115,30 @@ describe('DL-226 · el cardio con la pausa de la sesión y al registrar', () => 
   test('pausar la sesión pausa el cronómetro que corre: el tiempo en pausa no se suma a la duración', () => {
     const cardio = { 'rx-cinta': empezarElCardio(T0), 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } as const };
     const pausados = cardiosEnPausa(cardio, T0 + 10 * MIN);
-    expect(pausados).toEqual({ 'rx-cinta': { estado: 'en-pausa', acumuladoMs: 10 * MIN }, 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } });
+    expect(pausados).toEqual({ 'rx-cinta': { estado: 'en-pausa', acumuladoMs: 10 * MIN, porLaSesion: true }, 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } });
     // La sesión estuvo 20 minutos en pausa; al seguir el cardio y terminar 5 minutos después, se registran 15, no 35.
     const cinta = pausados?.['rx-cinta'];
     expect(cinta).toBeDefined();
     if (!cinta) return;
     const siguio = seguirElCardio(cinta, T0 + 30 * MIN);
     expect(segundosAlTerminarElCardio(siguio, T0 + 35 * MIN)).toEqual({ ok: true, segundos: 15 * 60 });
+  });
+
+  test('al reanudar sigue solo el cardio que frenó la sesión; el pausado a mano queda en pausa', () => {
+    const cardio = { 'rx-cinta': empezarElCardio(T0), 'rx-bici': pausarElCardio(empezarElCardio(T0), T0 + 5 * MIN) };
+    const siguen = cardiosAlReanudar(cardiosEnPausa(cardio, T0 + 10 * MIN) ?? undefined, T0 + 30 * MIN);
+    expect(siguen).toEqual({ 'rx-cinta': { estado: 'corriendo', desde: T0 + 30 * MIN, acumuladoMs: 10 * MIN }, 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } });
+    // Los 20 minutos de la pausa no se suman: 5 minutos después de reanudar son 15.
+    expect(segundosAlTerminarElCardio(siguen!['rx-cinta']!, T0 + 35 * MIN)).toEqual({ ok: true, segundos: 15 * 60 });
+  });
+
+  test('si no frenó ninguno la sesión, reanudar no pone nada en marcha', () => {
+    expect(cardiosAlReanudar(undefined, T0)).toBeNull();
+    expect(cardiosAlReanudar({ 'rx-cinta': empezarElCardio(T0) }, T0)).toBeNull();
+    // Seguido y vuelto a pausar a mano: ya no es de la sesión.
+    const aMano = pausarElCardio(seguirElCardio({ estado: 'en-pausa', acumuladoMs: MIN, porLaSesion: true }, T0), T0 + MIN);
+    expect(aMano).toEqual({ estado: 'en-pausa', acumuladoMs: 2 * MIN });
+    expect(cardiosAlReanudar({ 'rx-cinta': aMano }, T0 + 2 * MIN)).toBeNull();
   });
 
   test('sin un cronómetro que corra no hay nada que cambiar', () => {

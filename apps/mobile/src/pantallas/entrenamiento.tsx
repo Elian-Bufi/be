@@ -1737,6 +1737,11 @@ export function PantallaDeSesion({
     if (enElTelefono && estadoLocal(enElTelefono.corrida).pausada) entrenamientoLocal.pausarLosCardios(draftId, Date.now());
   }
 
+  /** «Reanudar»: con la sesión sigue el cardio que frenó su pausa. El que la persona pausó a mano queda en pausa. */
+  function reanudar() {
+    if (hacer({ tipo: 'reanudar' }, 'Sesión reanudada')) entrenamientoLocal.seguirLosCardios(draftId, Date.now());
+  }
+
   async function iniciarEntrenamiento() {
     if (enCurso.current) return;
     enCurso.current = true;
@@ -2046,7 +2051,7 @@ export function PantallaDeSesion({
     medio: () => {
       const medio = datosDeLaFila?.medio;
       if (!medio) return;
-      if (medio.tipo === 'reanudar') return void hacer({ tipo: 'reanudar' }, 'Sesión reanudada');
+      if (medio.tipo === 'reanudar') return reanudar();
       if (medio.tipo === 'siguiente-ejercicio') return void (ejercicioSiguiente && pasarA(ejercicioSiguiente.prescriptionId));
       if (medio.tipo === 'finalizar') return abrirAntesDeFinalizar();
       const toque = queHaceElMedio(medio, filas);
@@ -2462,7 +2467,7 @@ export function PantallaDeSesion({
           releer: () => void leer(),
           iniciar: () => void iniciarEntrenamiento(),
           pausar,
-          reanudar: () => void hacer({ tipo: 'reanudar' }, 'Sesión reanudada'),
+          reanudar,
           terminar: () => {
             abrirAntesDeFinalizar();
             subir();
