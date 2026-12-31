@@ -13054,7 +13054,7 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - que la app abra la máquina con la serie de hoy: con la versión instalada, esa dirección cae en Inicio;
 - guardar en qué máquina se hizo cada ejercicio, para que el profesional lo vea;
 - quién puede ser dueño de un gimnasio sin ser profesional de Entrenamiento: hoy lo crea uno verificado;
-- la dirección propia de BE. Lo impreso y lo grabado abre el dominio que había ese día: conviene tener el definitivo antes de imprimir en cantidad;
+- la dirección propia de BE. Lo impreso y lo grabado abre el dominio que había ese día: hay que tener el definitivo antes de imprimir, y sumarlo a la app (`HOST_DEL_WEBSITE`, que va adentro de la APK) y a `assetlinks.json`;
 - probar la grabación con un teléfono y una etiqueta de verdad, también sobre metal: hasta ahora se probó con un lector simulado.
 
 **Pruebas:** `packages/domain/src/contratos-maquinas.test.ts`, `test/integration/maquinas.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/maquinas.test.mjs`.
