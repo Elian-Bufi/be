@@ -13055,6 +13055,8 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - guardar en qué máquina se hizo cada ejercicio, para que el profesional lo vea;
 - quién puede ser dueño de un gimnasio sin ser profesional de Entrenamiento: hoy lo crea uno verificado;
 - la dirección propia de BE. Lo impreso y lo grabado abre el dominio que había ese día: hay que tener el definitivo antes de imprimir, y sumarlo a la app (`HOST_DEL_WEBSITE`, que va adentro de la APK) y a `assetlinks.json`;
+- **antes de pegar la primera etiqueta en un gimnasio, poder dejarla fija:** un paso aparte de «Grabar», con el aviso de que no se deshace, y solo con la dirección definitiva. Sin eso, cualquiera la regraba para que abra otra página, incluso una que imite la entrada de BE. Falta confirmar en la documentación si Chrome para Android lo permite desde la web; si no, se indica una aplicación que la bloquee;
+- evaluar que la tarjeta impresa lleve la dirección en texto: si alguien pega otro QR encima, se nota que no coincide;
 - probar la grabación con un teléfono y una etiqueta de verdad, también sobre metal: hasta ahora se probó con un lector simulado.
 
 **Pruebas:** `packages/domain/src/contratos-maquinas.test.ts`, `test/integration/maquinas.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/maquinas.test.mjs`.
