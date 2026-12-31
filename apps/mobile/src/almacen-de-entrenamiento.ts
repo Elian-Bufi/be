@@ -60,7 +60,7 @@ import {
   type Resultado,
   type SesionConObjetivos,
 } from '@be/domain';
-import { cardiosEnPausa, esCronometroDelCardio, type CronometroDelCardio } from './cronometro-del-cardio';
+import { cardiosAlReanudar, cardiosEnPausa, esCronometroDelCardio, type CronometroDelCardio } from './cronometro-del-cardio';
 import { aplicarResultadosDelLote, armarAccion, CORRIDA_VACIA, corridaAbierta, estadoLocal, eventosDeLaCorrida, loteSiguiente, type AccionDeTiempo, type Corrida, type ResultadoDeAccion } from './corrida-de-entrenamiento';
 import type { RelojDeSesion } from './reloj-de-sesion';
 import {
@@ -1227,6 +1227,11 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
     pausarLosCardios(draftId: string, ahora: number): void {
       if (!cardiosEnPausa(sesiones.get(draftId)?.cardio, ahora)) return;
       cambiar(draftId, (x) => ({ ...x, cardio: cardiosEnPausa(x.cardio, ahora) ?? x.cardio }));
+    },
+    /** Al reanudar la sesión siguen los cronómetros del cardio que frenó su pausa; el pausado a mano, no. */
+    seguirLosCardios(draftId: string, ahora: number): void {
+      if (!cardiosAlReanudar(sesiones.get(draftId)?.cardio, ahora)) return;
+      cambiar(draftId, (x) => ({ ...x, cardio: cardiosAlReanudar(x.cardio, ahora) ?? x.cardio }));
     },
     /** Las filas de más de un ejercicio («Agregar una serie»). */
     fijarFilasDeMas(draftId: string, prescriptionId: string, cantidad: number): void {

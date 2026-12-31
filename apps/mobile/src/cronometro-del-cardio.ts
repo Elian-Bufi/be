@@ -14,7 +14,8 @@
  * - Lo que falta no es un cero: sin empezar no hay cronómetro (no se dibuja «00:00»), y terminar sin un segundo medido
  *   no registra nada.
  * - **La pausa de la sesión pausa el cardio** (DL-226, revisa DL-223, que los dejaba independientes): el tiempo en pausa
- *   no se suma a la duración registrada.
+ *   no se suma a la duración registrada. Al reanudar, sigue solo el cardio que frenó esa pausa; el que la persona pausó
+ *   con «Pausa» queda en pausa hasta «Seguir».
  *
  * Es puro: lo prueba `cronometro-del-cardio.test.ts`.
  */
@@ -24,7 +25,8 @@ import { leerTiempo, MAXIMO_DE_SEGUNDOS, textoDeTiempo } from './series-de-la-se
 /** El cronómetro de un cardio que empezó. Sin empezar, no hay (el almacén no guarda nada). */
 export type CronometroDelCardio =
   | { readonly estado: 'corriendo'; readonly desde: number; readonly acumuladoMs: number }
-  | { readonly estado: 'en-pausa'; readonly acumuladoMs: number };
+  /** `porLaSesion`: lo frenó la pausa de la sesión, no la persona; al reanudarla sigue solo. */
+  | { readonly estado: 'en-pausa'; readonly acumuladoMs: number; readonly porLaSesion?: true };
 
 const numeroValido = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
@@ -33,7 +35,7 @@ export function esCronometroDelCardio(v: unknown): v is CronometroDelCardio {
   if (!v || typeof v !== 'object') return false;
   const c = v as Record<string, unknown>;
   if (!numeroValido(c.acumuladoMs)) return false;
-  if (c.estado === 'en-pausa') return true;
+  if (c.estado === 'en-pausa') return c.porLaSesion === undefined || c.porLaSesion === true;
   return c.estado === 'corriendo' && numeroValido(c.desde);
 }
 
@@ -55,13 +57,23 @@ export function seguirElCardio(c: CronometroDelCardio, ahora: number): Cronometr
 
 /**
  * DL-226 (revisa DL-223): «Pausar» en la barra de la sesión pausa también el cronómetro del cardio que corre, de
- * cualquier ejercicio: lo que pasa con la sesión en pausa no se suma a la duración. Al reanudar la sesión, el cardio
- * sigue en pausa hasta que la persona toque «Seguir». Devuelve los cronómetros con los que corrían en pausa, o `null` si
- * ninguno corría (no hay nada que cambiar).
+ * cualquier ejercicio: lo que pasa con la sesión en pausa no se suma a la duración. Los que frena quedan marcados
+ * (`porLaSesion`), para que sigan al reanudar (`cardiosAlReanudar`). Devuelve los cronómetros con los que corrían en
+ * pausa, o `null` si ninguno corría (no hay nada que cambiar).
  */
 export function cardiosEnPausa(cardio: Readonly<Record<string, CronometroDelCardio>> | undefined, ahora: number): Record<string, CronometroDelCardio> | null {
   if (!cardio || !Object.values(cardio).some((c) => c.estado === 'corriendo')) return null;
-  return Object.fromEntries(Object.entries(cardio).map(([id, c]) => [id, pausarElCardio(c, ahora)]));
+  return Object.fromEntries(Object.entries(cardio).map(([id, c]) => [id, c.estado === 'corriendo' ? { estado: 'en-pausa', acumuladoMs: transcurridoDelCardio(c, ahora), porLaSesion: true } : c]));
+}
+
+/**
+ * Al reanudar la sesión siguen los cronómetros que frenó su pausa, desde ahora y con lo acumulado: el tiempo en pausa no
+ * se suma. El que la persona había pausado a mano queda como estaba. `null` si no hay ninguno que seguir.
+ */
+export function cardiosAlReanudar(cardio: Readonly<Record<string, CronometroDelCardio>> | undefined, ahora: number): Record<string, CronometroDelCardio> | null {
+  const loFrenoLaSesion = (c: CronometroDelCardio) => c.estado === 'en-pausa' && c.porLaSesion === true;
+  if (!cardio || !Object.values(cardio).some(loFrenoLaSesion)) return null;
+  return Object.fromEntries(Object.entries(cardio).map(([id, c]) => [id, loFrenoLaSesion(c) ? seguirElCardio(c, ahora) : c]));
 }
 
 /** Lo medido hasta ahora, en ms, sin las pausas. */

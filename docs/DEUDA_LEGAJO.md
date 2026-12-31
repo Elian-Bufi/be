@@ -10715,7 +10715,9 @@ una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pant
   (seleccionable), «Copiar» y «Borrar». «Copiar» abre el menú del teléfono, que tiene «Copiar» y las apps para mandarlo:
   la APK no tiene un módulo de portapapeles y sumarlo es una dependencia nativa nueva.
 - **El cardio.** «Pausar» en la barra de la sesión pausa también el cronómetro del cardio que corre; al reanudar, el
-  cardio sigue en pausa hasta «Seguir» (nunca se suma tiempo que la persona no midió). Si la serie ya estaba registrada,
+  cardio seguía en pausa hasta «Seguir» (nunca se suma tiempo que la persona no midió). *Cambiado el 2026-12-31 en
+  `nuevo/app`, por una nota de uso de Dirección («se pausa pero no se reanuda el cardio»): al reanudar sigue solo el
+  cardio que frenó esa pausa, y el que la persona pausó a mano queda en pausa. El tiempo en pausa sigue sin sumarse.* Si la serie ya estaba registrada,
   «Terminar» (o «Registrar» con la duración escrita) lo dice y limpia el cronómetro. Ningún intento que no registra queda
   callado, y «Escribí cuánto duró» aparece solo cuando lo escrito no se pudo leer como una duración.
 - **Las fichas de los ejercicios.** Una tarjeta cuyas fichas fallaron vuelve a pedirlas al volver la app al primer plano y
@@ -10725,7 +10727,8 @@ una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pant
 **A ratificar por Dirección.**
 1. Que el error se guarde solo en el teléfono y que mandarlo dependa de la persona («Copiar»), sin un servicio de
    reportes automático (que sería un tercero que recibe datos de uso).
-2. Que la pausa de la sesión pause el cardio y que reanudarla no lo siga solo (revisa lo de DL-223).
+2. Que la pausa de la sesión pause el cardio (revisa lo de DL-223) y que reanudarla lo siga, salvo que la persona lo
+   hubiera pausado a mano (cambio del 2026-12-31).
 3. Que «Copiar» abra el menú de compartir del teléfono hasta que la APK sume un portapapeles propio.
 
 ---
