@@ -144,6 +144,13 @@ function rutasDel09() {
   return rutas;
 }
 
+/**
+ * MAQ (DL-272, pedido de Dirección del 2026-12-30): las máquinas de un gimnasio, cada una con un código para su QR o su etiqueta
+ * NFC, y la página pública que se abre al escanearlo. El 09 no la tiene: no nombra gimnasios ni equipamiento con identidad. Se
+ * declara aparte para que se integre sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.MAQ = 'DL-272';
+
 const inventario = new Set([...fs.readFileSync(INVENTARIO, 'utf8').matchAll(/`(API-[A-Z-]+-\d{2})`/g)].map((m) => m[1]));
 const del09 = rutasDel09();
 

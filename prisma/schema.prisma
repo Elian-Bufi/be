@@ -294,6 +294,8 @@ model Identidad {
   suscripcionesPush          SuscripcionPush[]           @relation("SuscripcionPushDeLaIdentidad")
   preferenciasDeRecordatorio PreferenciaDeRecordatorio[] @relation("PreferenciaDeRecordatorioDeLaIdentidad")
   recorridosGuiados          RecorridoGuiadoVisto[]      @relation("RecorridoGuiadoVistoDeLaIdentidad")
+  /// DL-272: los gimnasios que administra.
+  gimnasios                  Gimnasio[]                  @relation("GimnasioDelResponsable")
 
   // WP-INVITACION (DL-136)
   invitacionesDeVinculo    InvitacionDeVinculo[]    @relation("InvitacionDelProfesional")
@@ -2445,6 +2447,8 @@ model EjercicioDeCatalogo {
   clasificaciones     ClasificacionDeEjercicio[]
   /// DL-198 (ET2-01): los 1RM de referencia de las personas en este ejercicio.
   unosRM              UnoRMDeReferencia[]
+  /// DL-272: las máquinas en las que se hace.
+  enMaquinas          EjercicioDeMaquina[]            @relation("EjercicioEnUnaMaquina")
 
   @@map("ejercicio_de_catalogo")
 }
@@ -6153,4 +6157,65 @@ model OtraActividad {
   @@unique([actividadId, version])
   @@index([asesoradoId, fecha])
   @@map("otra_actividad")
+}
+
+/// DL-272 — Un gimnasio con sus máquinas. Lo administra quien lo cargó; administrarlo no deja ver nada de quienes entrenan ahí.
+model Gimnasio {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  responsableId     String   @map("responsable_id") @db.Uuid
+  nombre            String
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  responsable Identidad            @relation("GimnasioDelResponsable", fields: [responsableId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  maquinas    MaquinaDeGimnasio[]
+
+  @@index([responsableId])
+  @@map("gimnasio")
+}
+
+/// DL-272 — Una máquina. Su código va impreso (QR) o grabado (NFC): no cambia ni se reusa (trigger en la migración).
+model MaquinaDeGimnasio {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gimnasioId        String    @map("gimnasio_id") @db.Uuid
+  codigo            String    @unique
+  nombre            String
+  /// El número que tiene pegado o dónde está.
+  lugar             String?
+  /// Fuera de uso: su página dice que ya no está. Se puede volver a poner.
+  retiradaEn        DateTime? @map("retirada_en") @db.Timestamptz(3)
+  procedencia       Json
+  momentoDeRegistro DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  gimnasio   Gimnasio             @relation(fields: [gimnasioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  ejercicios EjercicioDeMaquina[]
+  aperturas  AperturaDeMaquina[]
+
+  @@index([gimnasioId])
+  @@map("maquina_de_gimnasio")
+}
+
+/// DL-272 — Qué se hace en la máquina: solo ejercicios del catálogo de todos (trigger en la migración).
+model EjercicioDeMaquina {
+  maquinaId   String @map("maquina_id") @db.Uuid
+  ejercicioId String @map("ejercicio_id") @db.Uuid
+  orden       Int
+
+  maquina   MaquinaDeGimnasio   @relation(fields: [maquinaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  ejercicio EjercicioDeCatalogo @relation("EjercicioEnUnaMaquina", fields: [ejercicioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([maquinaId, ejercicioId])
+  @@map("ejercicio_de_maquina")
+}
+
+/// DL-272 — Cuántas veces se abrió la página de una máquina cada día. Un contador: no guarda quién ni desde dónde.
+model AperturaDeMaquina {
+  maquinaId String   @map("maquina_id") @db.Uuid
+  dia       DateTime @db.Date
+  cantidad  Int
+
+  maquina MaquinaDeGimnasio @relation(fields: [maquinaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([maquinaId, dia])
+  @@map("apertura_de_maquina")
 }

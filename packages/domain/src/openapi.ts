@@ -210,6 +210,17 @@ import {
   RepartoHabitualResponseSchema,
 } from './contratos-habituales';
 import { ChequeoDeLaPersonaResponseSchema, ConfigurarChequeoRequestSchema, MiChequeoResponseSchema, ResponderChequeoRequestSchema } from './contratos-chequeo-semanal';
+import {
+  CambiarMaquinaRequestSchema,
+  GimnasioResponseSchema,
+  GimnasiosResponseSchema,
+  MaquinaPublicaResponseSchema,
+  MaquinaResponseSchema,
+  MaquinasDelGimnasioResponseSchema,
+  MaquinasResponseSchema,
+  NombrarGimnasioRequestSchema,
+  SumarMaquinasRequestSchema,
+} from './contratos-maquinas';
 import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, AnotarActividadRequestSchema, CorregirActividadRequestSchema, MiActividadResponseSchema, MisActividadesResponseSchema, QuitarActividadRequestSchema } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
@@ -5249,6 +5260,108 @@ const DEFINIDAS: readonly Operacion[] = [
     fuente: 'Pedido de Dirección del 2026-11-23 («un tutorial para las primeras veces») · WP-RECORRIDOS-GUIADOS GUI-06 · ID propio de BE (familia RGU) · DEUDA_LEGAJO DL-195',
   },
 
+  // ─── DL-272: las máquinas de un gimnasio, cada una con su código para el QR y la etiqueta NFC, familia MAQ ───────────────
+  {
+    id: 'API-MAQ-01',
+    metodo: 'get',
+    ruta: '/gyms',
+    resumen:
+      'Los gimnasios que administra quien pregunta, con cuántas máquinas en uso tiene cada uno. Solo un profesional de Entrenamiento verificado y habilitado.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: GimnasiosResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-02',
+    metodo: 'post',
+    ruta: '/gyms',
+    resumen:
+      'Crear un gimnasio. Lo administra solo quien lo crea. Hasta 20: el siguiente responde 422 VALIDATION_FAILED.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: NombrarGimnasioRequestSchema,
+    exitos: [{ status: 201, schema: GimnasioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-03',
+    metodo: 'get',
+    ruta: '/gyms/{gymId}',
+    resumen:
+      'Un gimnasio propio con sus máquinas, también las retiradas: su código, qué se hace en cada una y cuántas veces se abrió su página en 7 días, en 30 y en total. Es un contador: no dice quién. Ajeno o inexistente: 404, sin distinguir.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MaquinasDelGimnasioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-04',
+    metodo: 'patch',
+    ruta: '/gyms/{gymId}',
+    resumen:
+      'Cambiarle el nombre a un gimnasio propio.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: NombrarGimnasioRequestSchema,
+    exitos: [{ status: 200, schema: GimnasioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-05',
+    metodo: 'post',
+    ruta: '/gyms/{gymId}/machines',
+    resumen:
+      'Sumar de una a 60 máquinas, todas o ninguna. BE le da a cada una un código al azar que no cambia ni se reusa. Los ejercicios son del catálogo de todos: uno propio, retirado o inexistente responde 422 EXERCISE_REFERENCE_INVALID. Hasta 400 por gimnasio.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: SumarMaquinasRequestSchema,
+    exitos: [{ status: 201, schema: MaquinasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['EXERCISE_REFERENCE_INVALID', 'VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-06',
+    metodo: 'patch',
+    ruta: '/gyms/{gymId}/machines/{machineId}',
+    resumen:
+      'Cambiar el nombre de una máquina, su lugar, sus ejercicios o si está en uso (ACTIVE) o retirada (RETIRED). Va solo lo que cambia, al menos una cosa; lo demás queda como está. El código no cambia. Un ejercicio que ya tenía se conserva aunque el catálogo lo haya retirado.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: CambiarMaquinaRequestSchema,
+    exitos: [{ status: 200, schema: MaquinaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 422: ['EXERCISE_REFERENCE_INVALID'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-07',
+    metodo: 'get',
+    ruta: '/machines/{code}',
+    resumen:
+      'Lo que ve cualquiera que escanea la máquina, con o sin cuenta: su nombre, el del gimnasio y sus ejercicios, con los músculos y la foto de BE. No dice quién la administra. Retirada o inexistente: 404. Con el identificador de cada ejercicio, la app encuentra en el teléfono la serie de hoy: BE no se entera de quién escaneó.',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MaquinaPublicaResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+  {
+    id: 'API-MAQ-08',
+    metodo: 'post',
+    ruta: '/machines/{code}/openings',
+    resumen:
+      'Sumar uno a las veces que se abrió la máquina hoy. No lleva cuerpo ni identidad, y no se guarda desde dónde llegó.',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    exitos: [{ status: 204 }],
+    errores: { 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'] },
+    fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
+  },
+
   // ─── WP-INVITACION (DL-136): el profesional invita con un enlace o un código; usarla crea la solicitud de REL-01 ────────
   // 06 §7.4 (invitación previa a Identidad BE) · 05 UC-P04 V04 y UC-P05 V01 · 08 §24.3 y §24.5. El 09 no la contrata.
   {
@@ -6872,7 +6985,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-TPN-07', 'API-TPN-10', 'API-TPN-11', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-TPN-07', 'API-TPN-10', 'API-TPN-11', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MAQ-04', 'API-MAQ-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

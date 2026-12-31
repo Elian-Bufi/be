@@ -47,8 +47,8 @@ test('las letras de la versión nueva son las del repo, con su licencia, y solo 
     }
   };
   recorrer('apps/web/src');
-  // Tres marcos (el del espacio y los dos que no piden sesión: la entrada y la página para instituciones) y la portada.
-  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/(entrada)/nuevo/instituciones/layout.tsx', 'apps/web/src/app/nuevo/layout.tsx', 'apps/web/src/app/page.tsx']);
+  // Cuatro marcos (el del espacio y los tres que no piden sesión: la entrada, la página para instituciones y la de una máquina) y la portada.
+  assert.deepEqual(usan.sort(), ['apps/web/src/app/(entrada)/nuevo/entrar/layout.tsx', 'apps/web/src/app/(entrada)/nuevo/instituciones/layout.tsx', 'apps/web/src/app/abrir/maquina/page.tsx', 'apps/web/src/app/nuevo/layout.tsx', 'apps/web/src/app/page.tsx']);
 });
 
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
