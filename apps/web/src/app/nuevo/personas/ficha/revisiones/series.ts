@@ -9,7 +9,7 @@
 import { cantidad, diasEntreFechas, fechasDelRango, numero, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type PuntoAnalitico } from '@be/domain';
 import { saberDelDia } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { mediasDeLasSemanas, MINIMO_DE_DIAS_PARA_LA_MEDIA, type MediaDeLaSemana } from '../../../../pro/advisees/graficos/nutricion/por-semana';
-import { bandaDe, elDiaCorto, elDiaDeLaSemana, lugarDe, type Eje, type Tramo } from './tiempo';
+import { bandaDe, delAl, elDiaCorto, elDiaDeLaSemana, lugarDe, type Eje, type Tramo } from './tiempo';
 
 const JUNTO = '\u00a0';
 
@@ -234,7 +234,7 @@ export function lineaEnPalabras(puntos: readonly PuntoDeLaLinea[], unidad: strin
   if (!primero || !ultimo) return 'Sin datos en ese tiempo.';
   const en = `${numero(puntos.length)} ${puntos.length === 1 ? enQue[0] : enQue[1]}`;
   if (primero === ultimo) return `${cantidad(primero.valor, unidad)} el ${elDiaCorto(primero.dia, hoy)}, en ${en}.`;
-  if (puntos.every((p) => p.valor === primero.valor)) return `Siempre ${cantidad(primero.valor, unidad)}, en ${en}, del ${elDiaCorto(primero.dia, hoy)} al ${elDiaCorto(ultimo.dia, hoy)}.`;
+  if (puntos.every((p) => p.valor === primero.valor)) return `Siempre ${cantidad(primero.valor, unidad)}, en ${en}, ${delAl(primero.dia, ultimo.dia, hoy)}.`;
   return `De ${cantidad(primero.valor, unidad)} el ${elDiaCorto(primero.dia, hoy)} a ${cantidad(ultimo.valor, unidad)} el ${elDiaCorto(ultimo.dia, hoy)}, en ${en}.`;
 }
 /** De las semanas de un período: «7 de 9 semanas con media, entre 1.820 kcal y 2.010 kcal por día.» */

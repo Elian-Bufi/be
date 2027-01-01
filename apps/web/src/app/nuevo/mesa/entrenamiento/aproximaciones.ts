@@ -1,7 +1,8 @@
 /**
  * Las aproximaciones de un ejercicio en la mesa, sin React: cuántas son y si las calcula BE, desde los kilos de trabajo, o van a mano.
  * Las cuentas son las del editor anterior (`pro/advisees/training/aproximaciones.ts`). Cómo se arman queda en la planificación: al
- * volver a entrar, BE sabe de dónde salieron. Nada se recalcula solo: si los kilos de trabajo cambian, se dice y se elige.
+ * volver a entrar, BE sabe de dónde salieron. Las que estaban vacías esperando los kilos de trabajo se llenan al escribirlos; las que ya
+ * tienen kilos no se recalculan solas: si los de trabajo cambian, se dice y se elige.
  */
 import type { AproximacionesDelEjercicio, PlanificacionDelPlan } from '@be/domain';
 import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, conLasAproximacionesSinRir, conLoEscritoEnCadaUna, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
@@ -40,6 +41,15 @@ export function conLasQueEsperabanKilos(plan: PlanificacionDelPlan, p: Prescripc
   const son = calculadas?.filter(esCalentamiento).length ?? 0;
   return calculadas && son >= suyas.length && son <= cuantasEntran(p, son) ? { ...p, ...conLasAproximacionesSinRir(p, { sets: conLoEscritoEnCadaUna(calculadas, p) }) } : p;
 }
+
+/** Al salir de una celda de kilos: se llenan las que esperaban. Solo si son las mismas filas: el foco ya está en otra, y no se puede correr. */
+export function alEscribirLosKilos(plan: PlanificacionDelPlan, p: PrescripcionE): PrescripcionE {
+  const r = conLasQueEsperabanKilos(plan, p);
+  return r.sets.length === p.sets.length ? r : p;
+}
+
+/** A mano, con kilos en las series y ninguno en las aproximaciones: la persona no sabe cuánto cargar. */
+export const vanSinKilos = (p: PrescripcionE, como: ComoSeArman): boolean => como.mode === 'MANUAL' && cuantasAproximaciones(p) > 0 && !p.sets.some((s) => esCalentamiento(s) && s.suggestedLoad);
 
 export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeArman, cuantas: number, nuevoId: () => string): Estado {
   const p = sesionEn(e.bloques, l)?.prescriptions[n];

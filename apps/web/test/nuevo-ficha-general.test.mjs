@@ -707,6 +707,24 @@ describe('General: los hechos', () => {
     assert.equal(dicha({ sesiones: { desde: desdeCuando('entrenamiento', HOY, [], null), hechas: 1 }, proxima: { area: 'entrenamiento', dia: '2027-01-08' } }), 'En las últimas cuatro semanas hizo 1 sesión. La próxima revisión, de Entrenamiento, es el 8 de enero de 2027.');
     assert.equal(dicha({ toma: '2026-12-11' }), 'La última toma es del 11 de diciembre.');
   });
+  it('el primer día del plan no dice que faltó, pero la sesión que hizo se cuenta', () => {
+    const desde = desdeCuando('entrenamiento', HOY, [], HOY);
+    assert.equal(hechos.seCuentanLasSesiones(HOY, HOY, 0), false);
+    assert.equal(hechos.seCuentanLasSesiones(HOY, HOY, 1), true);
+    assert.equal(hechos.seCuentanLasSesiones('2026-12-24', HOY, 0), true);
+    assert.equal(dicha({ sesiones: { desde, hechas: 1 } }), 'Desde que empezó su plan, hoy, hizo 1 sesión.');
+    // Lo que anotó hoy tampoco se calla, y dos revisiones del mismo día se dicen juntas.
+    assert.equal(
+      dicha({ comidas: { desde, con: 0, de: 0, hoy: true }, sesiones: { desde, hechas: 1 }, proxima: { area: 'nutricion', dia: '2027-01-22', tambien: 'entrenamiento' } }),
+      'Desde que empezó su plan, hoy, registró comidas e hizo 1 sesión. La próxima revisión, de Nutrición y Entrenamiento, es el 22 de enero de 2027.',
+    );
+    assert.equal(dicha({ comidas: { desde, con: 0, de: 0, hoy: false }, toma: '2026-12-11' }), 'La última toma es del 11 de diciembre.');
+  });
+  it('un área sin plan y sin nada registrado nunca no se nombra', () => {
+    const con = (activePlan, registeredIntakes) => ({ domains: { nutrition: { available: true, summary: { activePlan, registeredIntakes } }, training: { available: true, summary: { activePlan: null, registeredExecutions: 3 } }, anthropometry: { available: false } } });
+    assert.deepEqual([con(null, 0), con(null, 4), con({ planVersionId: 'v' }, 0)].map((t) => hechos.noSeEsperaNada('nutricion', t)), [true, false, false]);
+    assert.equal(hechos.noSeEsperaNada('entrenamiento', con(null, 0)), false, 'sin plan, pero entrenó');
+  });
   it('de quien recién empieza dice qué hay y qué falta', () => {
     const tablero = { domains: { nutrition: { available: true, summary: { activePlan: { planVersionId: 'v', activatedAt: '2026-12-20T15:00:00.000Z', nextReviewAt: null }, draftPlan: null, registeredIntakes: 0, objective: { estimatedEnergyRequirement: { value: 1900, unit: 'kcal/day' } } } }, training: { available: true, summary: { activePlan: null, draftPlan: { draftId: 'd' }, registeredExecutions: 0 } }, anthropometry: { available: false, reason: 'NOT_AVAILABLE_TO_VIEW' } } };
     assert.equal(hechos.sinNadaTodavia(tablero), true);

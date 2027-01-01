@@ -7,7 +7,7 @@
  * - **De quien recién empieza** no hay nada para dibujar: se dice qué hay y qué falta.
  * - **Lo que se mira va en la dirección** (`mirada.ts`): las fechas, qué muestra cada banda y el día en que se dejó el cursor.
  */
-import { diasEntreFechas, fechaCivil } from '@be/domain';
+import { fechaCivil } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { textoDelPorQue } from '../../../datos/usar-estante';
@@ -30,7 +30,7 @@ import { LaLinea } from './la-linea';
 import { sumaDePliegues } from './antropometria';
 import { ElTramo, VentanaDeLlevar } from './el-tramo';
 import { ejerciciosDe, elDeSiempre, enEsasFechas, realizada } from './entrenamiento';
-import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, sinNadaTodavia, type Trozo } from './hechos';
+import { comoEmpieza, desdeCuando, etapasDe, laFrase, laFraseDeQuienEmpieza, loDeCadaArea, noSeEsperaNada, seCuentanLasSesiones, sinNadaTodavia, type Trozo } from './hechos';
 import { LaVista } from './la-vista';
 import { sinLeerEn } from './leer';
 import { Mando } from './mando';
@@ -288,17 +288,18 @@ function fraseDe(datos: LosDatos, ficha: FichaAbierta, empezo: (area: Area) => s
   const sinSesiones = entrena && sinLeerEn(comoEntreno.sinLeer, { desde: deSesiones.desde, hasta: hoy });
   if ((sinComidas && comoComio.kcal.leyendo) || (sinSesiones && comoEntreno.leyendo)) return null;
   const lo = resumenDe(datos.comido.kcal, { desde: deComidas.desde, hasta: hoy }, hoy);
+  const hechas = enEsasFechas(datos.sesiones, { desde: deSesiones.desde, hasta: hoy }).filter(realizada).length;
   const proximas = proximasDe(ficha);
-  const [proxima] = Object.entries(proximas)
+  const [proxima, otra] = Object.entries(proximas)
     .filter(([, dia]) => dia >= hoy)
     .sort(([, a], [, b]) => a.localeCompare(b));
   return laFrase({
     hoy,
-    comidas: come && !sinComidas && !comoComio.kcal.vacio ? { desde: deComidas, con: lo.conRegistro, de: lo.dias, hoy: datos.comido.kcal.porDia.has(hoy) } : null,
-    sesiones: entrena && !sinSesiones && !comoEntreno.vacio && diasEntreFechas(deSesiones.desde, hoy) > 0 ? { desde: deSesiones, hechas: enEsasFechas(datos.sesiones, { desde: deSesiones.desde, hasta: hoy }).filter(realizada).length } : null,
+    comidas: come && !sinComidas && !comoComio.kcal.vacio && !noSeEsperaNada('nutricion', ficha.tablero) ? { desde: deComidas, con: lo.conRegistro, de: lo.dias, hoy: datos.comido.kcal.porDia.has(hoy) } : null,
+    sesiones: entrena && !sinSesiones && !comoEntreno.vacio && !noSeEsperaNada('entrenamiento', ficha.tablero) && seCuentanLasSesiones(deSesiones.desde, hoy, hechas) ? { desde: deSesiones, hechas } : null,
     toma: datos.tomas.at(-1)?.dia ?? null,
     pendientes: persona.pendientes ?? [],
-    proxima: proxima ? { area: proxima[0] as Area, dia: proxima[1] } : null,
+    proxima: proxima ? { area: proxima[0] as Area, dia: proxima[1], ...(otra?.[1] === proxima[1] ? { tambien: otra[0] as Area } : {}) } : null,
   });
 }
 

@@ -17,7 +17,7 @@ import { guardadoDeLaIntensidad, INTENSIDADES, intensidadElegida, type Intensida
 import { Campo, Casilla } from '../../../piezas/campo';
 import { Segmento } from '../../../piezas/segmento';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
-import { conLaConfiguracion, cuantosConOtroCriterio } from '../cambios';
+import { conLaConfiguracion, conLaUnicaFase, cuantosConOtroCriterio } from '../cambios';
 import { useMesa } from '../contexto';
 import { comoSuman, leerSemanas, TOPE_DEL_PLAN } from '../semanas';
 import { Semanas } from './semanas';
@@ -110,7 +110,7 @@ export function VentanaDeConfigurar({ alCerrar }: PropsDeUnaVentana) {
             ) : null}
           </div>
           <p className="be-nota" role="status">
-            {persona && !p.startDate ? 'Elegí cuándo empieza: con eso, cada fase y cada sesión tienen sus fechas.' : (comoSuman(semanasQueSumanLasFases(p, estado.bloques), p.weeks) ?? '')}
+            {persona && !p.startDate ? 'Elegí cuándo empieza: con eso, cada fase y cada sesión tienen sus fechas.' : (comoSuman(semanasQueSumanLasFases(conLaUnicaFase(estado, p), estado.bloques), p.weeks) ?? '')}
           </p>
           {persona ? (
             <>

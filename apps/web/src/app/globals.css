@@ -24758,10 +24758,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
   margin-bottom: 0.5rem;
 }
 
+/* «Enero de 2027»: solo la primera letra. */
 .campo-de-fecha__titulo {
   margin: 0;
   font-weight: 600;
-  text-transform: capitalize;
+}
+
+.campo-de-fecha__titulo::first-letter {
+  text-transform: uppercase;
 }
 
 .campo-de-fecha__grilla {

@@ -207,6 +207,8 @@ test('donde no entra el nombre de una comida va cortado, y dos distintas no qued
 });
 
 test('cuántos días distintos tiene y cuántas combinaciones da cada uno', () => {
+  const porDia = (...cuantas) => deCorrido(L.comidasPorDia(cuantas.map((n) => ({ meals: Array(n).fill(null) }))));
+  assert.deepEqual([porDia(4), porDia(1), porDia(4, 4), porDia(4, 5), porDia(4, 0), porDia()], ['4 comidas', '1 comida', '2 días distintos, de 4 comidas cada uno', '2 días distintos, de 4 a 5 comidas', '4 comidas', '0 comidas']);
   const renglones = (...dias) => L.renglonesDeComidas(leer(plantilla(...dias))).map(deCorrido);
   assert.deepEqual(renglones(dia('Todos', DESAYUNO, ALMUERZO)), ['El mismo día siempre', '6 combinaciones']);
   assert.deepEqual(renglones(dia('Con entrenamiento', DESAYUNO, ALMUERZO), dia('De descanso', DESAYUNO)), ['2 días distintos', 'de 2 a 6 combinaciones por día']);

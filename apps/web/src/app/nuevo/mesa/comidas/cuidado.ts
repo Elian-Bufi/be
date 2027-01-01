@@ -21,6 +21,16 @@ export interface LoQueSeCuida {
 }
 export const NADA_QUE_CUIDAR: LoQueSeCuida = { evita: null, noCome: [], afuera: [] };
 
+/**
+ * Lo que se dice cuando ningún plato tiene aviso. Que no haya avisos porque no contestó no es lo mismo que haber mirado el plan: «coincide
+ * con lo que contestó», sin una respuesta, daría por revisado lo que no se revisó. `comparo`: había contra qué mirar.
+ */
+export function sinAvisos(c: LoQueSeCuida): { readonly texto: string; readonly comparo: boolean } {
+  const comparo = (c.evita?.length ?? 0) > 0 || c.noCome.length > 0 || c.afuera.length > 0;
+  if (comparo) return { texto: 'Ningún nombre del plan coincide con lo que contestó.', comparo };
+  return { texto: c.evita === null ? 'El plan no se pudo comparar con nada: preguntale antes de activarlo.' : 'No nombró nada que tenga que evitar.', comparo };
+}
+
 /** El grupo de las carnes no dice de qué color son: con «Sin carnes rojas» se miran por su nombre, con la regla de esas opciones. */
 const CARNES_ROJAS = ['Carne vacuna', 'Cerdo'] as const;
 

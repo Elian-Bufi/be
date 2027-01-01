@@ -147,7 +147,7 @@ function LaPortada({ ficha, leido, peso, como }: { ficha: FichaAbierta; leido: L
   const entre = (puntos: readonly PuntoDeLaLinea[], [una, varias]: readonly [string, string]): string => {
     const [primero, ultimo] = [puntos[0], puntos.at(-1)];
     if (!primero || !ultimo) return '';
-    return primero === ultimo ? `En 1 ${una}, el ${elDiaCorto(primero.dia, hoy)}.` : `En ${numero(puntos.length)} ${varias}, del ${elDiaCorto(primero.dia, hoy)} al ${elDiaCorto(ultimo.dia, hoy)}.`;
+    return primero === ultimo ? `En 1 ${una}, el ${elDiaCorto(primero.dia, hoy)}.` : `En ${numero(puntos.length)} ${varias}, ${delAl(primero.dia, ultimo.dia, hoy)}.`;
   };
   return (
     <>
@@ -165,7 +165,7 @@ function LaPortada({ ficha, leido, peso, como }: { ficha: FichaAbierta; leido: L
             nombre="Calorías por día, de media"
             valor={media && media.media !== null ? enSuUnidad(media.media, 'ENERGY') : null}
             falta={enSuLugar(como.comidas, 'Sin media')}
-            nota={[media ? `Con ${numero(media.con)} ${media.con === 1 ? 'día' : 'días'} con todo registrado.` : '', rige ? `Hoy el objetivo es ${enSuUnidad(rige.valor, 'ENERGY')}.` : ''].filter(Boolean).join(' ')}
+            nota={[media ? media.con === 0 ? 'Todavía no hay un día con todo registrado.' : `Con ${numero(media.con)} ${media.con === 1 ? 'día' : 'días'} con todo registrado.` : '', rige ? `Hoy el objetivo es ${enSuUnidad(rige.valor, 'ENERGY')}.` : ''].filter(Boolean).join(' ')}
           />
         ) : null}
         {como.carga !== 'no-va' ? (

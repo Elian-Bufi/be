@@ -92,6 +92,13 @@ export function desdeCuando(area: Area, hoy: string, revisiones: readonly Revisi
   return empezo && empezo > semanas ? { desde: empezo, como: 'empezo', dia: empezo } : { desde: semanas, como: 'semanas', dia: semanas };
 }
 type Cuando = ReturnType<typeof desdeCuando>;
+/** Sin plan en un área y sin haber registrado nunca nada ahí, no falta nada: la frase no la nombra. */
+export function noSeEsperaNada(area: 'nutricion' | 'entrenamiento', tablero: TableroDeUnaPersona): boolean {
+  const { nutricion, entrenamiento } = loDeCadaArea(tablero);
+  return area === 'nutricion' ? !nutricion?.activePlan && !nutricion?.registeredIntakes : !entrenamiento?.activePlan && !entrenamiento?.registeredExecutions;
+}
+/** El día que empieza su plan todavía no faltó a ninguna; la que ya hizo, sí se cuenta. */
+export const seCuentanLasSesiones = (desde: string, hoy: string, hechas: number): boolean => hechas > 0 || diasEntreFechas(desde, hoy) > 0;
 
 export interface ParaLaFrase {
   readonly hoy: string;
@@ -102,13 +109,16 @@ export interface ParaLaFrase {
   readonly toma: string | null;
   readonly pendientes: readonly Pendiente[];
   /** La próxima revisión acordada, si no venció. */
-  readonly proxima: { readonly area: Area; readonly dia: string } | null;
+  readonly proxima: { readonly area: Area; readonly dia: string; /** La otra área, si es el mismo día. */ readonly tambien?: Area } | null;
 }
 const enDias = (n: number): string => (n === 1 ? '1 día' : `${numero(n)} días`);
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
-const elPrincipio = (c: Cuando, hoy: string): string => (c.como === 'semanas' ? 'En las últimas cuatro semanas' : c.como === 'empezo' ? `Desde que empezó su plan, el ${diaLargo(c.dia, hoy)},` : `Desde la revisión del ${diaLargo(c.dia, hoy)}`);
-const lasComidas = (c: NonNullable<ParaLaFrase['comidas']>): Trozo[] => 
-  c.con === 0
+const elPrincipio = (c: Cuando, hoy: string): string => (c.como === 'semanas' ? 'En las últimas cuatro semanas' : c.como === 'empezo' ? `Desde que empezó su plan, ${c.dia === hoy ? 'hoy' : `el ${diaLargo(c.dia, hoy)}`},` : `Desde la revisión del ${diaLargo(c.dia, hoy)}`);
+const lasComidas = (c: NonNullable<ParaLaFrase['comidas']>): Trozo[] =>
+  c.de === 0
+    ? // Empezó hoy: no hay días de los que contar, pero lo que anotó se dice.
+      [{ texto: 'registró ' }, fuerte('comidas')]
+    : c.con === 0
     ? c.hoy
       ? [{ texto: 'registró comidas ' }, fuerte('solo hoy')]
       : [fuerte('no hay comidas registradas')]
@@ -118,7 +128,7 @@ const lasSesiones = (s: NonNullable<ParaLaFrase['sesiones']>): Trozo[] => (s.hec
 /** Lo que registró desde la última revisión y qué pasa con la próxima. En trozos: lo que importa va más fuerte. */
 export function laFrase({ hoy, comidas, sesiones, toma, pendientes, proxima }: ParaLaFrase): Trozo[] {
   const que: Trozo[] = [];
-  const c = comidas && comidas.de > 0 ? comidas : null;
+  const c = comidas && (comidas.de > 0 || comidas.hoy) ? comidas : null;
   const juntas = c && sesiones && c.desde.desde === sesiones.desde.desde;
   if (juntas) {
     que.push({ texto: `${elPrincipio(c.desde, hoy)} ` });
@@ -139,7 +149,7 @@ export function laFrase({ hoy, comidas, sesiones, toma, pendientes, proxima }: P
   const sinAplicar = pendientes.filter((p) => p.que === 'sin-aplicar');
   if (vencida) que.push({ texto: ` ${deQue(vencida.area)} ` }, fuerte(cuando(vencida)), { texto: '.' });
   else if (sinAplicar.length > 0) que.push({ texto: ' Falta aplicar ' }, fuerte(sinAplicar.length > 1 ? 'las dos revisiones' : deQue(sinAplicar[0].area).replace('La', 'la')), { texto: '.' });
-  else if (proxima) que.push({ texto: ` La próxima${yaDijoRevision ? '' : ' revisión'}, de ${AREA[proxima.area].nombre}, ` }, fuerte(proxima.dia === hoy ? 'es hoy' : `es el ${diaLargo(proxima.dia, hoy)}`), { texto: '.' });
+  else if (proxima) que.push({ texto: ` La próxima${yaDijoRevision ? '' : ' revisión'}, de ${enUnaLista([proxima.area, ...(proxima.tambien ? [proxima.tambien] : [])].map((a) => AREA[a].nombre))}, ` }, fuerte(proxima.dia === hoy ? 'es hoy' : `es el ${diaLargo(proxima.dia, hoy)}`), { texto: '.' });
   // Sin comidas ni sesiones para contar, lo que hay es la toma.
   if (toma && !c && !sesiones) que.push({ texto: `${que.length > 0 ? ' ' : ''}La última toma ` }, fuerte(`es del ${diaLargo(toma, hoy)}`), { texto: '.' });
   return que.map((t, i) => (i === 0 ? { ...t, texto: conMayuscula(t.texto.trimStart()) } : t));

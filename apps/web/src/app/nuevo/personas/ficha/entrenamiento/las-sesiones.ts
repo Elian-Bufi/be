@@ -10,6 +10,7 @@ import { diaDelAnioEnCurso } from '../../../../../lib/formato';
 import type { LosFiltros, QueTienen } from './direccion';
 import { enElTramo, enLetras, enUnaLinea, SEMANAS_DEL_CUERPO, type EjercicioHecho, type SesionHecha } from './lectura';
 import type { LoHecho } from './usar-lo-hecho';
+import { delAl } from '../revisiones/tiempo';
 
 export interface SesionEnLaLista {
   readonly sesion: SesionHecha;
@@ -85,7 +86,7 @@ export const deCuantasNoSeSabe = (todas: readonly SesionEnLaLista[], f: LosFiltr
 
 /** «del 3 nov al 20 nov», «desde el 3 nov»; `null`, sin fechas. */
 export function lasFechasDe({ desde, hasta }: Pick<LosFiltros, 'desde' | 'hasta'>, hoy: string): string | null {
-  if (desde && hasta) return desde === hasta ? `el ${diaDelAnioEnCurso(desde, hoy)}` : `del ${diaDelAnioEnCurso(desde, hoy)} al ${diaDelAnioEnCurso(hasta, hoy)}`;
+  if (desde && hasta) return delAl(desde, hasta, hoy);
   return desde ? `desde el ${diaDelAnioEnCurso(desde, hoy)}` : hasta ? `hasta el ${diaDelAnioEnCurso(hasta, hoy)}` : null;
 }
 

@@ -54,7 +54,8 @@ function Frase({ lo }: { lo: LoHecho }) {
     <p className="be-frase be-entreno-frase">
       {f.hechas > 0 ? (
         <>
-          Hizo <strong>{cuantasSesiones(f.hechas)}</strong> en {enLetras(f.semanas)} semanas.
+          Hizo <strong>{cuantasSesiones(f.hechas)}</strong>
+          {f.desde === null ? ` en ${enLetras(f.semanas)} semanas` : f.desde === hoy ? ', hoy' : `${f.hechas === 1 && f.desde === f.ultima ? ', el' : ' desde el'} ${diaDelAnioEnCurso(f.desde, hoy)}`}.
         </>
       ) : f.ultima ? (
         <>

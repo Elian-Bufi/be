@@ -14,7 +14,7 @@ import { Desplegable } from '../../../piezas/desplegable';
 import { FotoDelEjercicio } from '../../../piezas/foto';
 import { Segmento } from '../../../piezas/segmento';
 import { Listo, Ventana } from '../../../piezas/ventana';
-import { sinLaSerie } from '../aproximaciones';
+import { alEscribirLosKilos, sinLaSerie } from '../aproximaciones';
 import type { PrescripcionE } from '../borrador';
 import { conElEjercicio } from '../cambios';
 import { useMesa } from '../contexto';
@@ -197,7 +197,11 @@ function Series({ p, n, poner }: Parte & { n: number }) {
                         celda={f.celdas[c]}
                         teclado={TECLADO[c]}
                         alEscribir={(t, alSalir) => {
-                          if (alSalir || conLoEscrito(p, m, c, t, { notacion, unidad }).seLee) poner((x) => conLoEscrito(x, m, c, t, { notacion, unidad }).p, `${m}|${c}`);
+                          if (!alSalir && !conLoEscrito(p, m, c, t, { notacion, unidad }).seLee) return;
+                          poner((x) => {
+                            const con = conLoEscrito(x, m, c, t, { notacion, unidad }).p;
+                            return alSalir && c === 'carga' && !f.calentamiento ? alEscribirLosKilos(borrador.estado.planificacion, con) : con;
+                          }, `${m}|${c}`);
                         }}
                       />
                     </td>

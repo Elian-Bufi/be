@@ -55,7 +55,7 @@ export function UnHecho({
         <Icono nombre={r.icono} tamano={18} />
         <span>
           {r.nombre}
-          {r.dato ? <small>{r.dato}</small> : null}
+          {r.dato ? <small>{conMiles(r.dato)}</small> : null}
           {coincide ? <small>{coincide}</small> : null}
           {rasgosDeUnHecho(e).map((x) => (
             <Rasgo key={x} rasgo={x} />

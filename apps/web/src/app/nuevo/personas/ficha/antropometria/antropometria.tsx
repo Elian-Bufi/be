@@ -133,6 +133,7 @@ function SinTomas({ alCargar }: { alCargar: () => void }) {
   return (
     <div className="be-vacio">
       <p>{COPY_ANTROPOMETRIA.sinEvaluaciones}</p>
+      <p className="be-nota">Con la primera se ven sus medidas sobre la figura, los cálculos y la lámina para darle. Desde la segunda, cuánto cambió.</p>
       {empezada.dicha ? <p className="be-nota">{empezada.dicha}</p> : null}
       <OtraToma empezada={empezada} alCargar={alCargar} />
     </div>

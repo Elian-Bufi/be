@@ -7,7 +7,7 @@ import { ajusteDeLasAproximaciones, cargaDeTrabajo, cuantasAproximaciones, PASOS
 import { elegirTodo } from '../../../piezas/campo';
 import { Desplegable } from '../../../piezas/desplegable';
 import { Segmento } from '../../../piezas/segmento';
-import { comoSeArman, conAproximaciones, cuantasEntran, estanAlDia, type ComoSeArman } from '../aproximaciones';
+import { comoSeArman, conAproximaciones, cuantasEntran, estanAlDia, vanSinKilos, type ComoSeArman } from '../aproximaciones';
 import type { PrescripcionE } from '../borrador';
 import { useMesa } from '../contexto';
 import { unidadDe } from '../series';
@@ -19,7 +19,7 @@ const FORMAS = [
 ] as const;
 
 export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
-  const { borrador, lugar, cambiar, nombreDe } = useMesa();
+  const { borrador, lugar, cambiar, nombreDe, persona } = useMesa();
   const como = comoSeArman(borrador.estado.planificacion, p, nombreDe(p.exerciseVersionId));
   const cuantas = cuantasAproximaciones(p);
   const trabajo = cargaDeTrabajo(p);
@@ -56,6 +56,14 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
         </div>
       ) : null}
       {ajuste ? <p className="be-nota">{ajuste}</p> : null}
+      {trabajo !== null && vanSinKilos(p, como) ? (
+        <div role="status">
+          <p>{persona ? 'Van sin kilos: en la app no dice cuánto cargar.' : 'Van sin kilos.'}</p>
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => poner({ ...como, mode: 'FROM_WORKING_LOAD' })}>
+            Que las calcule BE
+          </button>
+        </div>
+      ) : null}
       {trabajo !== null && !estanAlDia(p, como) ? (
         <div role="status">
           <p>Los kilos de la tabla no son los que calcula BE.</p>

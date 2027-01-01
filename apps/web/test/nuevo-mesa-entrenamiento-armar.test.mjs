@@ -60,6 +60,43 @@ test('sin kilos de trabajo quedan vacías; las que ya estaban son a mano', () =>
   assert.equal(A.cuantasEntran(ej('c', 18), 6), 2);
 });
 
+test('las que esperaban los kilos de trabajo se llenan al escribirlos; las que ya tienen no se pisan, y las filas no se corren', () => {
+  const e = estado(ej('a', 3, null));
+  const como = { ...A.comoSeArman(e.planificacion, suya(e), 'Press de banca con barra'), workingLoadShares: [50, 75] };
+  const r = A.conAproximaciones(e, L, 0, como, 2, nuevoId);
+  const con = (p, fila, kilos) => A.alEscribirLosKilos(r.planificacion, conLoEscrito(p, fila, 'carga', kilos, { notacion: 'RIR', unidad: 'kg' }).p);
+  const llenas = con(suya(r), 2, '40');
+  assert.deepEqual(deAprox(llenas), [20, 30]);
+  assert.equal(A.estanAlDia(llenas, como), true);
+  assert.deepEqual(deAprox(con(llenas, 2, '60')), [20, 30], 'ya tenían: se dice, no se pisa');
+  const plan = { ...e.planificacion, warmUps: r.planificacion.warmUps };
+  const sinFilas = ej('a', 3, 40);
+  assert.equal(A.alEscribirLosKilos(plan, sinFilas), sinFilas, 'nacerían dos filas con el foco en otra');
+  // A mano y vacías, con kilos en las series: se avisa.
+  const vacias = { ...ej('b'), sets: [{ ...serie(null), setKind: 'WARM_UP' }, serie(80)] };
+  const aMano = A.comoSeArman(e.planificacion, vacias, 'Remo');
+  assert.equal(A.vanSinKilos(vacias, aMano), true);
+  assert.equal(A.vanSinKilos({ ...vacias, sets: [{ ...serie(20), setKind: 'WARM_UP' }, serie(80)] }, aMano), false);
+  assert.equal(A.vanSinKilos(ej('c'), aMano), false);
+});
+
+test('con una sola fase, sus semanas son las del plan; lo que alguien puso distinto no se toca', () => {
+  const con = (weeks, fase, nuevas, fases = 1) => {
+    const e = estado(ej('a'));
+    const phases = fase === null ? [] : [{ blockId: 'f', weeks: fase }];
+    const con2 = { ...e, bloques: fases === 1 ? e.bloques : [...e.bloques, { blockId: 'g', label: 'Otra', sessions: [] }], planificacion: { ...e.planificacion, weeks, phases } };
+    const r = C.conLaConfiguracion(con2, { planificacion: { ...con2.planificacion, weeks: nuevas }, notacion: 'RIR', pasarlos: false });
+    return r.planificacion.phases.find((f) => f.blockId === 'f')?.weeks ?? null;
+  };
+  assert.equal(con(null, null, 4), 4);
+  assert.equal(con(4, 4, 3), 3, 'si no, sumaría más que el plan y no se podría activar');
+  assert.equal(con(6, 4, 8), 4, 'puso cuatro de seis: queda');
+  assert.equal(con(4, null, 4), null, 'las semanas del plan no cambiaron');
+  assert.equal(con(4, 4, null), 4);
+  assert.equal(con(null, null, 60), null, 'una fase no llega a tantas');
+  assert.equal(con(null, null, 4, 2), null, 'con dos fases, se reparte a mano');
+});
+
 test('juntar con el de abajo arma una superserie, con una serie por vuelta', () => {
   const s = C.sesionEn(estado(ej('a', 4), ej('b', 2), ej('c', 3)).bloques, L);
   const dos = J.juntarConElDeAbajo(s, 0);

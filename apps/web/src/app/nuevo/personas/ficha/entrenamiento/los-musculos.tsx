@@ -141,7 +141,7 @@ function enLaEtiqueta(fila: FilaDelMusculo | null, zona: string, semanas: number
 /** «En doce semanas registró 210 series; el plan pedía 384. La diferencia: 120 en 8 sesiones sin registro…» */
 function EnUnaFrase({ cuando, cuenta: c, aMedias }: { cuando: string; cuenta: Cuenta; /** De alguna de esas semanas no se sabe todo lo que pedía. */ aMedias: boolean }) {
   const porQue = deDondeSale(c);
-  const hizo = c.hizo > 0 ? <strong>{unaCifra(c.hizo)} series</strong> : null;
+  const hizo = c.hizo > 0 ? <strong>{unaCifra(c.hizo)} {c.hizo === 1 ? 'serie' : 'series'}</strong> : null;
   if (c.pide === 0) return <p className="be-trabajo__frase">{hizo ? <>{cuando} registró {hizo}. No hay un plan con el que compararlas.</> : `${cuando} no registró series.`}</p>;
   const partes = [...porQue.map((x) => ({ clave: x.clave as string, cuantas: x.cuantas, texto: x.texto })), ...(c.deMas > 0 ? [{ clave: 'de-mas', cuantas: c.deMas, texto: 'de más, por encima de lo previsto' }] : [])];
   return (
