@@ -148,7 +148,7 @@ test('dirección: todo va de cinco en cinco', () => {
   assert.deepEqual([[41, 12], [42, 13], [43, 17], [48, 18]].map(([p, c]) => { const f = filas(g('A', p, c))[0]; return [f.personas, f.casos]; }), [[40, 10], [40, 15], [45, 15], [50, 20]]);
 });
 
-test('dirección: restar dos meses no dice lo de quien entró', () => {
+test('dirección: restar dos meses tiene siempre más de una explicación', () => {
   // El caso del auditor: 10 de 41 y, al mes siguiente, 11 de 42.
   assert.deepEqual(filas(g('A', 41, 10)), filas(g('A', 42, 11)));
   // Por fuerza bruta: entre un mes y el otro entra una persona, con el dato o sin él. Lo que se ve tiene que poder explicarse de las dos maneras.
@@ -167,6 +167,18 @@ test('dirección: restar dos meses no dice lo de quien entró', () => {
     if (cambios.has('1/1')) assert.ok(cambios.has('1/0') || cambios.has('2/1') || cambios.has('0/0'), k);
     assert.ok(new Set([...cambios].map((x) => x.split('/')[1])).size > 1, `cuántos casos cambiaron se sabría: ${k}`);
   }
+});
+
+test('dirección: el límite del redondeo, si se sabe que entró una sola persona y nada más cambió', () => {
+  let pares = 0;
+  let seDeduce = 0;
+  for (let p = 20; p < 80; p++)
+    for (let c = 5; c <= p - 6; c++) {
+      pares++;
+      if (filas(g('A', p + 1, c + 1))[0].casos !== filas(g('A', p + 1, c))[0].casos) seDeduce++;
+    }
+  // Uno de cada cinco. Si alguien cambia la regla, esto dice si mejoró o empeoró.
+  assert.ok(Math.abs(seDeduce / pares - 1 / 5) < 0.01, `${seDeduce} de ${pares}`);
 });
 
 test('dirección: una persona en dos áreas se cuenta una vez, o no hay total', () => {

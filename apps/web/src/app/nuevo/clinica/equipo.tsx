@@ -111,7 +111,7 @@ function Tablero() {
           ))}
         </tbody>
       </table>
-      <p className="be-nota">Los números van de cinco en cinco: así, restando dos meses, no se sabe lo de quien entró. {t.total ? `En total, unas ${t.total.casos} de ${t.total.personas} personas, cada una contada una vez.` : '«No se muestra» puede ser que no haya ninguna, que sean pocas, casi todas o todas: cualquiera de las cuatro diría algo de alguien. Con un área así tampoco va el total, porque se sacaría restando.'}</p>
+      <p className="be-nota">Los números van de cinco en cinco, para que restando dos meses cueste saber lo de quien entró. {t.total ? `En total, unas ${t.total.casos} de ${t.total.personas} personas, cada una contada una vez.` : '«No se muestra» puede ser que no haya ninguna, que sean pocas, casi todas o todas: cualquiera de las cuatro diría algo de alguien. Con un área así tampoco va el total, porque se sacaría restando.'}</p>
     </>
   );
 }

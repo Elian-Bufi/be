@@ -170,6 +170,9 @@ const deACinco = (n: number): number => Math.round(n / DE_A_CUANTOS) * DE_A_CUAN
  * - Un grupo de menos de cinco no se muestra. Tampoco si los que tienen el dato, o los que no, son menos de cinco, **ni si son
  *   cero**: «0 de 6» dice lo de los seis igual que «6 de 6».
  * - Lo que se muestra va redondeado a cinco. Sin eso, 10 de 41 en un mes y 11 de 42 en el siguiente cuentan lo de quien entró.
+ *   **No es una garantía:** de 12 a 13 se ve de 10 a 15, y quien sabe que entró una sola persona y que lo demás no cambió lo
+ *   deduce. Le pasa a uno de cada cinco casos, y a cualquier redondeo fijo. Antes de mostrarle esto a alguien hay que decidir si
+ *   alcanza, o si se cuenta por trimestre.
  * - El total no es la suma de las filas: una persona puede estar en dos áreas. Se cuenta aparte (`distintas`) o no va.
  * - Con una fila tapada no hay total.
  * - El mes es entero y ya terminó: con fechas a gusto se restan dos tableros y aparece una persona.

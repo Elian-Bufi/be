@@ -92,7 +92,7 @@ Todas con sesión, segundo factor y registro. Ninguna dirección lleva datos de 
 | `POST` y `DELETE …/permisos-de-cuidador` | Da o retira | Solo la persona |
 | `GET …/accesos` | Quién miró su historia | La persona ve todos; el profesional, los suyos |
 | `POST …/emergencia` | Abre por un rato, con motivo | Vence sola a las horas que se decidan |
-| `GET /clinica/tablero?mes=` | Cuántos, por área | Usa `tableroDeDireccion`: mes cerrado, un solo corte, números de cinco en cinco. Se tapa si los que tienen el dato, o los que no, son menos de cinco, también cero. El total cuenta a cada persona una vez, y no va si hay una fila tapada |
+| `GET /clinica/tablero?mes=` | Cuántos, por área | Usa `tableroDeDireccion`: mes cerrado, un solo corte, números de cinco en cinco. Se tapa si los que tienen el dato, o los que no, son menos de cinco, también cero. El total cuenta a cada persona una vez, y no va si hay una fila tapada. El redondeo no es una garantía: si se sabe que entró una sola persona y nada más cambió, en uno de cada cinco casos se deduce. Hay que decidir si alcanza o si se cuenta por trimestre |
 | `POST /clinica/papeles` | Sube un papel | Queda en espera hasta que alguien confirma la lectura |
 | `POST /clinica/laboratorio/mensajes` | Recibe del laboratorio | Credencial propia de cada laboratorio |
 
