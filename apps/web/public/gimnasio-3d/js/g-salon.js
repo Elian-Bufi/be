@@ -4,6 +4,10 @@
  */
 const GYM = { modelo: 'club', nombre: 'Gimnasio Avellaneda', ancho: 18, fondo: 13, alto: 3.7, noche: 1, acento: '#27d5f9', marco: 'grafito', P: null, T: null, pisos: [{}], escaleras: [], columnas: [], zonas: [], muros: [], color: null, eq: [] };
 let PROX_ID = 1;
+/** El número del próximo equipo. Sale siempre de lo que hay puesto y nunca baja mientras la página está abierta: con dos equipos del mismo número, el salón no se puede guardar. */
+const numerar = () => { PROX_ID = Math.max(PROX_ID, ...GYM.eq.map((q) => q.id + 1)); };
+/** Cambia lo que hay puesto por otro salón. Todo lo que lo reemplaza pasa por acá: abrirlo, deshacer, lo que llega de BE, empezar desde uno armado. */
+const ponerSalon = (s) => { Object.assign(GYM, s); numerar(); };
 const rad = (g) => (g * Math.PI) / 180;
 /**
  * Acomoda los equipos de un piso. Si es un rectángulo libre, en filas por grupo: la primera contra el fondo y después de a dos, espalda con
@@ -93,6 +97,6 @@ const columnasMod = (m) => (m.columnas ?? '').split(',').map((s) => s.trim()).fi
 const zonasMod = (m) => (m.zonas ?? '').split(',').map((s) => s.trim()).filter(Boolean).map((s, n) => { const [x, z, w, d, h, mat, acc = 'escalon', l = 0, p = 0] = s.split(/\s+/); return { id: n + 1, p: +p, x: +x, z: +z, w: +w, d: +d, h: +h, m: mat, acc, l: +l }; });
 const esTalCual = (k) => { const m = MODELOS.find((q) => q.k === k); if (!m || GYM.muros.length || GYM.zonas.some((z) => z.dn) || !mismoSalon(m, GYM)) return false; const c = colgadoDe(m); const z = (l) => l.map((q) => [q.p, q.x, q.z, q.w, q.d, q.h, q.m, q.acc, q.l]); return JSON.stringify([GYM.T.map((t) => t.v ?? []), GYM.columnas, z(GYM.zonas), GYM.color ?? null, GYM.T.map((t) => t.col ?? null), GYM.pisos.map((q) => materialDe(q.mat))]) === JSON.stringify([GYM.T.map((_, i) => c[i] ?? []), columnasMod(m), z(zonasMod(m)), m.color ?? null, GYM.T.map((_, i) => m.T?.[i]?.col ?? null), GYM.pisos.map((_, i) => materialDe(m.mats?.[i]))]); };
 const ponerModelo = (k) => {
-  const m = MODELOS.find((q) => q.k === k); if (m.guardado) { Object.assign(GYM, { columnas: [], zonas: [], muros: [], color: null }, JSON.parse(JSON.stringify(m.guardado)), { modelo: k }); PROX_ID = Math.max(0, ...GYM.eq.map((q) => q.id)) + 1; return; } const base = m.P ? { P: m.P, T: m.T ?? PLANTA.vestida(m.P) } : alDia({ ancho: m.ancho, fondo: m.fondo, puerta: m.puerta }); const cuelga = colgadoDe(m);
-  Object.assign(GYM, { modelo: k, nombre: m.n, ancho: m.ancho, fondo: m.fondo, alto: m.alto ?? 3.7, P: base.P.map((p) => [...p]), T: base.T.map((t, i) => ({ ...t, ...PLANTA.colgando(cuelga[i] ?? []) })), columnas: columnasMod(m), zonas: zonasMod(m), muros: [], color: m.color ?? null, pisos: [{}, ...(m.pisos ?? []).map((P) => ({ P: P.map((p) => [...p]) }))].map((q, i) => (m.mats?.[i] ? { ...q, mat: m.mats[i] } : q)), escaleras: (m.escaleras ?? []).map((e) => ({ ...e })), eq: listaDe(m) });
+  const m = MODELOS.find((q) => q.k === k); if (m.guardado) return ponerSalon({ columnas: [], zonas: [], muros: [], color: null, ...JSON.parse(JSON.stringify(m.guardado)), modelo: k }); const base = m.P ? { P: m.P, T: m.T ?? PLANTA.vestida(m.P) } : alDia({ ancho: m.ancho, fondo: m.fondo, puerta: m.puerta }); const cuelga = colgadoDe(m);
+  ponerSalon({ modelo: k, nombre: m.n, ancho: m.ancho, fondo: m.fondo, alto: m.alto ?? 3.7, P: base.P.map((p) => [...p]), T: base.T.map((t, i) => ({ ...t, ...PLANTA.colgando(cuelga[i] ?? []) })), columnas: columnasMod(m), zonas: zonasMod(m), muros: [], color: m.color ?? null, pisos: [{}, ...(m.pisos ?? []).map((P) => ({ P: P.map((p) => [...p]) }))].map((q, i) => (m.mats?.[i] ? { ...q, mat: m.mats[i] } : q)), escaleras: (m.escaleras ?? []).map((e) => ({ ...e })), eq: listaDe(m) });
 };

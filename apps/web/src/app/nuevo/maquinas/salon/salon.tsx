@@ -4,7 +4,7 @@
  * El salón de un gimnasio en 3D: se arma, se guarda solo en BE y cada equipo puede ser una de las máquinas cargadas. El dibujo es el
  * motor (`components/gimnasio-3d.tsx`); acá está lo que es de BE: qué se guarda, cómo va, y qué máquina es cada equipo.
  */
-import { SalonSchema, type Gimnasio, type Maquina, type Salon } from '@be/domain';
+import type { Gimnasio, Maquina, Salon } from '@be/domain';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
@@ -22,8 +22,8 @@ import { textoDelPorQue, type SesionPerdida } from '../../datos/usar-estante';
 import { Falla } from '../../piezas/falla';
 import { RUTA_DE_LAS_MAQUINAS } from '../lectura';
 import { UnaMaquina } from '../una';
-import type { ComoVa, Guardado } from './guardado';
-import { comoEstan, cuantasFaltanUbicar, cuantosSinMaquina, paraElMotor, RUTA_DEL_SALON, rutaDelSalon, type ClasesDelSalon } from './reglas';
+import { alSalir, recibir, type ComoVa, type Guardado } from './guardado';
+import { comoEstan, cuantasFaltanUbicar, cuantosSinMaquina, paraElMotor, RUTA_DEL_SALON, rutaDelSalon, type ClasesDelSalon, type ComoEstan } from './reglas';
 import { CrearDesdeElSalon, PorUbicar, QueMaquinaEs } from './unir';
 import '../maquinas.css';
 import './salon.css';
@@ -74,7 +74,10 @@ const NINGUNA: readonly Maquina[] = [];
 
 function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; sesionPerdida: SesionPerdida; gimnasio: Gimnasio; maquina: string | null }) {
   const mandar = useRef<MandarAlGimnasio | null>(null);
-  const { lectura, releer } = useElSalon(token, gimnasio.gymId, sesionPerdida, (plan) => mandar.current?.('poner', { salon: plan, dice: 'Este salón se cambió desde otro lado: es el último que se guardó.' }));
+  /** Cuál de los salones que se le dieron al motor es el último. Cada cambio vuelve con el suyo: uno hecho sobre el de antes no se guarda encima. */
+  const vuelta = useRef(0);
+  const ponerlo = (salon: Salon, dice: string) => mandar.current?.('poner', { salon, dice, vuelta: (vuelta.current += 1) });
+  const { lectura, releer } = useElSalon(token, gimnasio.gymId, sesionPerdida, (plan) => ponerlo(plan, 'Este salón se cambió desde otro lado: es el último que se guardó.'));
   const guardado = lectura.tipo === 'lista' ? lectura.guardado : null;
   const va = useComoVa(guardado);
   const suyas = useSusMaquinas(token, gimnasio.gymId, sesionPerdida);
@@ -88,7 +91,8 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
   const { porUbicar, sinMaquina, equipoDe } = estan;
   const cerrar = useCallback(() => setHaciendo(null), []);
 
-  useCambiosParaSalir(!!va && va.estado !== 'guardado', 'el salón', guardado ? { sePuede: va?.estado !== 'choque' && va?.estado !== 'no-entra', ocupado: va?.estado === 'guardando', guardar: guardado.guardarYa } : null);
+  const salida = alSalir(guardado, va);
+  useCambiosParaSalir(salida.hay, 'el salón', salida.guardarDesdeAhi);
 
   /** La que se pidió ver desde la lista. Se atiende una vez: volver a abrir el marco no la vuelve a mostrar. */
   const pedida = useRef(maquina);
@@ -120,13 +124,11 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
     if (!guardado) return;
     if (d.que === 'pide') {
       setClases(null);
-      return mandar.current?.('abrir', { salon: guardado.ver().plan, modelo, maquinas: maquinas.map(paraElMotor), noche: temaAplicado() !== 'claro', modo: guardado.ver().plan ? 'recorrer' : 'armar', nombre: gimnasio.name });
+      guardado.seAbrio();
+      return mandar.current?.('abrir', { vuelta: (vuelta.current += 1), salon: guardado.ver().plan, modelo, maquinas: maquinas.map(paraElMotor), noche: temaAplicado() !== 'claro', modo: guardado.ver().plan ? 'recorrer' : 'armar', nombre: gimnasio.name });
     }
     if (d.que === 'listo') return setClases(d.clases as ClasesDelSalon);
-    if (d.que === 'cambio') {
-      const r = SalonSchema.safeParse(d.salon);
-      return r.success ? guardado.cambio(r.data) : guardado.noEntra('Esto último no se puede guardar así. Deshacelo y el salón se guarda.');
-    }
+    if (d.que === 'cambio') return recibir(guardado, d, vuelta.current);
     if (d.que === 'elegir' && typeof d.equipo === 'number') return setHaciendo({ que: 'elegir', equipo: d.equipo });
     if (d.que === 'maquina' && typeof d.maquina === 'string') return setHaciendo({ que: 'una', machineId: d.maquina });
   };
@@ -151,26 +153,12 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
       <header className="be-salon__arriba">
         <Volver gymId={gimnasio.gymId} />
         <h1>{gimnasio.name}</h1>
-        {va && !empezar ? <EstadoDelGuardado va={va} /> : null}
-        {clases && hayMaquinas ? (
-          <div className="be-salon__cuentas">
-            {porUbicar.length > 0 ? (
-              <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => setHaciendo({ que: 'por-ubicar' })}>
-                {cuantasFaltanUbicar(porUbicar.length)}
-              </button>
-            ) : null}
-            {sinMaquina.length > 0 ? (
-              <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => setHaciendo({ que: 'crear' })}>
-                {cuantosSinMaquina(sinMaquina.length)}
-              </button>
-            ) : null}
-            {porUbicar.length === 0 && sinMaquina.length === 0 && equipoDe.size > 0 ? <p className="be-nota">Cada equipo tiene su máquina</p> : null}
-          </div>
-        ) : null}
+        {va ? <EstadoDelGuardado va={va} /> : null}
+        {clases && hayMaquinas ? <Cuentas estan={estan} alElegir={(que) => setHaciendo({ que })} /> : null}
       </header>
-      {lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(lectura.motivo, 'el salón')} reintentar={() => void releer()} /> : null}
+      {lectura.tipo === 'falla' ? <Falla texto={lectura.texto} reintentar={() => void releer()} /> : null}
       {suyas.lectura.tipo === 'falla' ? <Falla texto={textoDelPorQue(suyas.lectura.motivo, 'las máquinas')} reintentar={suyas.releer} /> : null}
-      {guardado && va ? <SiNoSeGuardo va={va} guardado={guardado} verLaOtra={(plan) => mandar.current?.('poner', { salon: plan, dice: 'Es el que se guardó desde el otro lado. El tuyo está a un paso atrás.' })} /> : null}
+      {guardado && va ? <SiNoSeGuardo va={va} guardado={guardado} ponerlo={ponerlo} /> : null}
       {lectura.tipo === 'cargando' ? <span className="be-espera be-salon__espera" aria-hidden="true" /> : null}
       {empezar ? (
         <div className="be-vacio">
@@ -209,8 +197,28 @@ function Abierto({ token, sesionPerdida, gimnasio, maquina }: { token: string; s
   );
 }
 
-/** Siempre a la vista, y dicho cuando cambia. */
-function EstadoDelGuardado({ va }: { va: ComoVa }) {
+/** Qué falta entre el salón y las máquinas cargadas. */
+export function Cuentas({ estan: { porUbicar, sinMaquina, completo }, alElegir }: { estan: ComoEstan; alElegir: (que: 'por-ubicar' | 'crear') => void }) {
+  return (
+    <div className="be-salon__cuentas">
+      {porUbicar.length > 0 ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => alElegir('por-ubicar')}>
+          {cuantasFaltanUbicar(porUbicar.length)}
+        </button>
+      ) : null}
+      {sinMaquina.length > 0 ? (
+        <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => alElegir('crear')}>
+          {cuantosSinMaquina(sinMaquina.length)}
+        </button>
+      ) : null}
+      {completo ? <p className="be-nota">Cada equipo tiene su máquina</p> : null}
+    </div>
+  );
+}
+
+/** Siempre a la vista, y dicho cuando cambia. Sin nada armado no hay nada que decir. */
+export function EstadoDelGuardado({ va }: { va: ComoVa }) {
+  if (va.estado === 'sin-armar') return null;
   const bien = va.estado === 'guardado';
   const yendo = va.estado === 'guardando' || va.estado === 'pendiente';
   return (
@@ -221,7 +229,7 @@ function EstadoDelGuardado({ va }: { va: ComoVa }) {
   );
 }
 
-function SiNoSeGuardo({ va, guardado, verLaOtra }: { va: ComoVa; guardado: Guardado; verLaOtra: (plan: Salon) => void }) {
+export function SiNoSeGuardo({ va, guardado, ponerlo }: { va: ComoVa; guardado: Guardado; ponerlo: (plan: Salon, dice: string) => void }) {
   if (va.estado === 'choque' && va.otra)
     return (
       <div className="be-falla" role="alert">
@@ -234,7 +242,7 @@ function SiNoSeGuardo({ va, guardado, verLaOtra }: { va: ComoVa; guardado: Guard
           className="be-boton be-boton--secundario be-boton--compacto"
           onClick={() => {
             const plan = guardado.verLaOtra();
-            if (plan) verLaOtra(plan);
+            if (plan) ponerlo(plan, 'Es el que se guardó desde el otro lado.');
           }}
         >
           Ver el otro
@@ -244,6 +252,24 @@ function SiNoSeGuardo({ va, guardado, verLaOtra }: { va: ComoVa; guardado: Guard
         </button>
       </div>
     );
-  if ((va.estado !== 'falla' && va.estado !== 'no-entra') || !va.falla) return null;
-  return <Falla texto={va.falla} {...(va.estado === 'falla' ? { reintentar: () => void guardado.guardarYa() } : {})} />;
+  return (
+    <>
+      {(va.estado === 'falla' || va.estado === 'no-entra') && va.falla ? <Falla texto={va.falla} {...(va.estado === 'falla' ? { reintentar: () => void guardado.guardarYa() } : {})} /> : null}
+      {va.mia ? (
+        <div className="be-salon__mio" role="status">
+          <p>Estás viendo el que se guardó desde otro lado. El tuyo no está guardado: lo tenés acá hasta que elijas.</p>
+          <button
+            type="button"
+            className="be-boton be-boton--secundario be-boton--compacto"
+            onClick={() => void guardado.volverALaMia().then((plan) => plan && ponerlo(plan, 'Este es el tuyo. Todavía no está guardado.'))}
+          >
+            Volver al mío
+          </button>
+          <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={guardado.seguirConEsta}>
+            Seguir con este
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
 }

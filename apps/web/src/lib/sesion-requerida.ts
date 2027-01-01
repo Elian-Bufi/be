@@ -15,9 +15,9 @@
 import { CODIGOS_DE_SESION_NO_VALIDA } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
-import { siLaTerminaron } from './al-salir-de-la-sesion';
+import { loQueSePierde, siLaTerminaron } from './al-salir-de-la-sesion';
 import type { Resultado } from './api';
-import { retornoDeLaPagina } from './copy';
+import { avisoAlPerderla, retornoDeLaPagina } from './copy';
 import { entradaDesde } from './rutas-de-la-entrada';
 import { useSesion } from './sesion';
 
@@ -44,7 +44,7 @@ export function useSesionPerdida(volver: string) {
       if (!r.ok && r.tipo === 'API' && CODIGOS_DE_SESION_NO_VALIDA.has(r.codigo)) {
         // Vencida, lo escrito sin guardar se ofrece al volver a entrar; terminada desde otro lado, no queda.
         siLaTerminaron(r.codigo);
-        salir(`${entradaDesde(volver)}?volver=${volverA()}&aviso=${r.codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida'}`);
+        salir(`${entradaDesde(volver)}?volver=${volverA()}&aviso=${avisoAlPerderla(r.codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida', loQueSePierde())}`);
         return true;
       }
       return false;
@@ -64,7 +64,10 @@ export function useSesionRequerida(volver: string) {
   useEffect(() => {
     if (restaurando || token || saliendo.current) return;
     // Una sesión que no se pudo recuperar por la conexión no es una sesión vencida: la entrada dice cuál de las dos fue.
-    router.replace(`${entradaDesde(volver)}?volver=${volverA()}${vencida ? '&aviso=sesion-vencida' : sinConexion ? '&aviso=sin-conexion' : ''}`);
+    // La página se entera antes que lo que vacía la memoria: todavía se sabe si algo quedó sin guardar. Terminada desde otra pestaña, también.
+    const sePierde = loQueSePierde();
+    const aviso = vencida ? avisoAlPerderla('sesion-vencida', sePierde) : sinConexion ? 'sin-conexion' : sePierde ? avisoAlPerderla('sesion-no-valida', sePierde) : null;
+    router.replace(`${entradaDesde(volver)}?volver=${volverA()}${aviso ? `&aviso=${aviso}` : ''}`);
   }, [token, restaurando, vencida, sinConexion, router, volver, volverA, saliendo]);
 
   return { token, salir, sesionPerdida, restaurando };

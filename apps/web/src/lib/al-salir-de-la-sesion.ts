@@ -19,6 +19,19 @@ export function alSalirDeLaSesion(limpiar: () => void, de: readonly SesionDeLaPe
   return () => limpiezas.delete(limpiar);
 }
 
+/**
+ * Lo que una pantalla guarda sola en BE y, si la sesión termina, se pierde con ella (el salón de un gimnasio: no queda copia en el navegador).
+ * La pantalla lo dice acá, y la entrada lo cuenta: `sesion-requerida.ts` lo pregunta antes de que se vacíe.
+ */
+export type LoQueSePierde = 'salon';
+const quedan = new Map<LoQueSePierde, () => boolean>();
+export function siQuedaAlgoSinGuardar(que: LoQueSePierde, queda: () => boolean): () => void {
+  quedan.set(que, queda);
+  return () => quedan.delete(que);
+}
+/** Lo que se está por perder, o `null`. */
+export const loQueSePierde = (): LoQueSePierde | null => [...quedan].find(([, queda]) => queda())?.[0] ?? null;
+
 const alCerrar = new Set<() => void>();
 
 /**

@@ -26,14 +26,19 @@ export interface ComoEstan {
   /** Equipos donde se entrena, sin máquina. */
   readonly sinMaquina: readonly EquipoDelSalon[];
   readonly equipoDe: ReadonlyMap<string, number>;
+  /** Cada equipo donde se entrena tiene una máquina que se puede escanear, y no falta ubicar ninguna. */
+  readonly completo: boolean;
 }
 export function comoEstan(plan: Salon | null, maquinas: readonly Maquina[]): ComoEstan {
   const eq = plan?.eq ?? [];
   const equipoDe = new Map(eq.flatMap((q) => (q.maq ? [[q.maq, q.id] as const] : [])));
+  const enUso = new Set(maquinas.filter((m) => m.state === 'ACTIVE').map((m) => m.machineId));
+  const deEntrenar = eq.filter((q) => !esMuebleDelSalon(q.k));
   return {
     equipoDe,
     porUbicar: maquinas.filter((m) => m.state === 'ACTIVE' && !equipoDe.has(m.machineId)),
-    sinMaquina: eq.filter((q) => !q.maq && !esMuebleDelSalon(q.k)),
+    sinMaquina: deEntrenar.filter((q) => !q.maq),
+    completo: deEntrenar.length > 0 && deEntrenar.every((q) => q.maq !== undefined && enUso.has(q.maq)) && [...enUso].every((m) => equipoDe.has(m)),
   };
 }
 

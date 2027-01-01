@@ -10,6 +10,9 @@ export const AVISOS = {
   'sesion-no-valida': 'La sesión ya no es válida. Iniciá sesión para continuar.',
   // DL-147: la sesión dura 12 h desde que se inició; al volver a entrar, se vuelve al mismo lugar.
   'sesion-vencida': 'Tu sesión venció. Volvé a entrar para seguir donde estabas.',
+  // DL-273: el salón de un gimnasio se guarda solo y no deja copia en el navegador. Si quedó algo sin guardar, se dice: seguiría creyendo que está.
+  'sesion-vencida-salon': 'Tu sesión venció y lo último que cambiaste en el salón no llegó a guardarse. Volvé a entrar para seguir desde lo que quedó guardado.',
+  'sesion-no-valida-salon': 'La sesión ya no es válida, y lo último que cambiaste en el salón no llegó a guardarse. Iniciá sesión para seguir desde lo que quedó guardado.',
   // DL-147: la reanudación falló por la conexión, no por la sesión ni por los datos de acceso.
   'sin-conexion': 'No pudimos conectarnos con BE para recuperar tu sesión: no venció ni tus datos están mal. Cuando vuelva la conexión seguimos solos; si no, volvé a entrar.',
   reautenticar: 'Por seguridad, volvé a iniciar sesión para confirmar esta acción.',
@@ -17,6 +20,9 @@ export const AVISOS = {
 } as const;
 
 export type ClaveDeAviso = keyof typeof AVISOS;
+
+/** El aviso de una sesión que terminó sola, con lo que se perdió si algo quedó sin guardar. */
+export const avisoAlPerderla = (como: 'sesion-vencida' | 'sesion-no-valida', sePierde: 'salon' | null): ClaveDeAviso => (sePierde ? `${como}-${sePierde}` : como);
 
 export function avisoDe(valor: string | null): string | null {
   return valor && Object.hasOwn(AVISOS, valor) ? AVISOS[valor as ClaveDeAviso] : null;

@@ -45,10 +45,12 @@ window.ANFITRION = (() => {
   };
   return {
     como, soloSalon, sePasa, dice, abierto, pone, nombreDe, ficha, equipo: null, nombre: '',
+    /** Cuál de los salones que mandó BE está puesto. Vuelve con cada cambio: así la página sabe si se hizo sobre uno que ya no es el último. */
+    vuelta: 0,
     oye: (f) => { escucha = f; for (const m of cola.splice(0)) f(m); },
     /** Lo que hay ya está guardado: no se vuelve a mandar hasta que cambie. */
     yaEsta: (o) => { ultimo = JSON.stringify(soloSalon(o)); },
-    cambio: (o) => { if (como !== 'salon') return; const s = soloSalon(o); const t = JSON.stringify(s); if (t === ultimo) return; ultimo = t; dice('cambio', { salon: s }); },
+    cambio(o) { if (como !== 'salon') return; const s = soloSalon(o); const t = JSON.stringify(s); if (t === ultimo) return; ultimo = t; dice('cambio', { salon: s, vuelta: this.vuelta }); },
   };
 })();
 window.ANFITRION?.dice('pide');

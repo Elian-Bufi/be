@@ -68,6 +68,32 @@ main > .be-salon {
   margin: 0 1.25rem 0.625rem;
 }
 
+/* Lo propio espera mientras se ve el de otra persona: se dice sin apuro, no es una falla. */
+.be-salon__mio {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 1.25rem 0.625rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.be-salon__mio > p {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+/* Los dos botones del choque van juntos, debajo de lo que se pregunta. */
+.be-salon > .be-falla > p {
+  flex: 1 1 13rem;
+}
+
 .be-salon > .be-vacio {
   margin: 1rem 1.25rem;
 }
@@ -133,7 +159,7 @@ main > .be-salon {
     margin-inline-start: 0;
   }
 
-  .be-salon > .be-falla {
+  .be-salon > :is(.be-falla, .be-salon__mio) {
     margin-inline: 1rem;
   }
 }

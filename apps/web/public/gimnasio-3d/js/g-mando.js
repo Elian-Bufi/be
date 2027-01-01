@@ -77,8 +77,8 @@ const montarMando = (ESC, MAR, AL) => {
     else if (k === 'plano') { const w = lz.clientWidth || 1; const h = lz.clientHeight || 1; const an = o.libre ?? w; const f = 20; const alto = Math.max(((GYM.fondo + 1.6) * h) / (o.alto ?? h), ((GYM.ancho + 1.6) * h) / an); Mt.t.set(0, 0, 0); ESC.ir({ th: 0, ph: 0.0012, r: alto / 2 / Math.tan((f * PI) / 360), fov: f, lento: 3 }); }
     else if (antes === 'caminar' || antes === 'plano') Mt.fov = 46;
   };
-  /** Escape mientras se arrastra: el equipo vuelve a donde estaba. */
-  const cancela = () => { const q = g; if (!q?.va && q?.t !== 'dial') return; g = null; AL.suelta?.(q, true); };
+  /** Suelta lo que se tiene en la mano, sin moverlo: con Escape, o porque el salón cambió. Lo que se apretó y todavía no se movió, también. */
+  const cancela = () => { const q = g; if (q?.t !== 'equipo' && q?.t !== 'dial') return; g = null; if (q.va || q.t === 'dial') AL.suelta?.(q, true); };
   /** Sube o baja caminando hasta un piso, y se aleja unos pasos de la escalera. */
   const irAlPiso = (n) => { if (n === yo.p && !yo.e) return; const e = n > yo.p ? GYM.escaleras.find((x) => x.p === n - 1) : GYM.escaleras.find((x) => x.p === n); if (!e) return AL.noLlega?.(n); const s = ESCAL.sale(e); const q = n > yo.p ? [s.m[0] + s.hacia[0] * 2.4, s.m[1] + s.hacia[1] * 2.4] : ESCAL.pie(e); const c = PLANTA.centro(GYM.P, n > yo.p ? [contornoDe(n)] : []); irCaminando({ x: q[0], z: q[1], piso: n, mira: c.r ? [c.x, c.z] : [0, 0] }); };
   return { irAlPiso, get piso() { return yo.p; }, cancela, M, modo, girar, acercar, correr, irCaminando, olvidar: () => { red = null; }, get camina() { return M.modo === 'caminar'; } };
