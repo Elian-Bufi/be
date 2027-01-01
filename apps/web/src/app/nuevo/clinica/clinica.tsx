@@ -1,0 +1,50 @@
+'use client';
+
+/**
+ * BE Clínica: la historia de una persona en una sola hoja, cómo explicarle un resultado y qué ve cada uno de su equipo.
+ * - **En la dirección va solo qué pantalla se mira** (`?ver=…`). Ni el valor elegido ni nada de la persona: eso queda en la memoria
+ *   de la pestaña, y tampoco se guarda en el navegador.
+ * - **BE ordena y explica.** No diagnostica, no receta y no dice por qué pasó algo.
+ */
+import { edadEn } from '@be/domain/dist/clinica';
+import { useSearchParams } from 'next/navigation';
+import { cambiarLaDireccion } from '../../../lib/direccion';
+import { EsperandoSesion } from '../../../lib/sesion';
+import { useSesionRequerida } from '../../../lib/sesion-requerida';
+import { Segmento } from '../piezas/segmento';
+import { HOY, PERSONA } from './caso';
+import './clinica.css';
+import { Equipo } from './equipo';
+import { Explicar } from './explicar';
+import { Historia } from './historia';
+import { cuando } from './lectura';
+import { esDe } from './rutas';
+
+const RUTA = '/nuevo/clinica';
+const SECCIONES = [
+  { valor: 'historia', texto: 'La historia' },
+  { valor: 'explicar', texto: 'Explicar' },
+  { valor: 'equipo', texto: 'El equipo' },
+] as const;
+type Seccion = (typeof SECCIONES)[number]['valor'];
+
+export function Clinica() {
+  const { token } = useSesionRequerida(RUTA);
+  const ver = esDe(SECCIONES, useSearchParams().get('ver')) ?? 'historia';
+  if (!token) return <EsperandoSesion />;
+  const ir = (s: Seccion) => cambiarLaDireccion(s === 'historia' ? RUTA : `${RUTA}?ver=${s}`, { agregarAlHistorial: true });
+  return (
+    <div className="be-clinica">
+      <header className="be-cabeza">
+        <h1>
+          {PERSONA.nombre} <em>{PERSONA.apellido}</em>
+        </h1>
+        <p className="be-nota">
+          {edadEn(PERSONA.nacimiento, HOY)} años. {PERSONA.mano}. {PERSONA.hace}. Al {cuando(HOY)}.
+        </p>
+        <Segmento etiqueta="Qué se mira" valor={ver} opciones={SECCIONES} alElegir={ir} />
+      </header>
+      {ver === 'historia' ? <Historia /> : ver === 'explicar' ? <Explicar /> : <Equipo />}
+    </div>
+  );
+}

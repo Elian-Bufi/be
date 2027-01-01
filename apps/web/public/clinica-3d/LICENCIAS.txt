@@ -1,0 +1,8 @@
+El cuerpo de BE Clínica: órganos, huesos y músculos. Obras de las que parte, todas modificadas:
+
+- Órganos, huesos y músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International
+  (https://creativecommons.org/licenses/by/4.0/).
+- La piel y la ropa de alrededor: el cuerpo de BE, que parte de MakeHuman (CC0) y Human Base Meshes, de Blender Studio (CC0).
+- Dibujo en 3D: three.js, © 2010-2023 Three.js Authors, licencia MIT.
+
+`comun.bin` y `mujer.bin` ya vienen armados, y `cuerpo.json` es su índice: no se editan a mano.
