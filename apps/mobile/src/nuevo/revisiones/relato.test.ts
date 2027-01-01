@@ -13,6 +13,7 @@ import {
   diasConRegistro,
   LO_QUE_DECIDIO,
   loQueCambia,
+  queSignificaHoy,
   loQueMiro,
   loQueViene,
   marcasDelInforme,
@@ -226,6 +227,13 @@ describe('qué cambia y cuándo es la próxima', () => {
     expect(loQueCambia(revision(), diaDe)).toEqual({ titulo: 'Tu plan, ajustado', estado: 'Todavía no se aplicó', pendiente: true });
     expect(loQueCambia(revision({ application: { appliedAt: '2026-12-10T12:00:00.000Z' } as never }), diaDe).estado).toBe('Se aplicó el 10 dic');
     expect(loQueCambia(revision({ result: 'MAINTAIN' }), diaDe)).toEqual({ titulo: 'Tu plan sigue igual', estado: null, pendiente: false });
+  });
+  test('con el plan ya aplicado, no dice que lo van a preparar', () => {
+    const application = { appliedAt: '2026-12-10T12:00:00.000Z' } as never;
+    expect(queSignificaHoy(revision())).toContain('va a preparar');
+    expect(queSignificaHoy(revision({ application }))).toBe('Tu profesional ajustó tu plan y ya lo aplicó.');
+    expect(queSignificaHoy(revision({ result: 'REPLACE', application }))).toBe('Tu profesional preparó un plan nuevo y ya lo aplicó.');
+    expect(queSignificaHoy(revision({ result: 'MAINTAIN', application }))).toBe('Tu plan sigue igual.');
   });
   test('la próxima, con los días que faltan', () => {
     expect(proximaRevision(revision(), '2026-12-25')).toMatchObject({ faltan: 5, frase: { antes: 'La próxima,', realce: 'el 30 de diciembre' }, nota: 'Es el miércoles 30 de diciembre. Faltan 5 días.' });
