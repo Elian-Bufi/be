@@ -8,7 +8,7 @@ import type { DiaDeComidas, IdDeFrase, TomaEnCasa } from '@be/domain/dist/clinic
 import { TOMA } from '../caso';
 
 /** Los que no firman como médicos y también la atienden. */
-export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina' } as const;
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado' } as const;
 
 // ─── Lo que toma ───
 
@@ -27,6 +27,7 @@ const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'
   const t = TOMA.find((x) => x.nombre === nombre)!;
   return { id, nombre, dosis: t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
 };
+export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const;
 /** La lista entera, con los que se cruzan uno al lado del otro. */
 export const LISTA: readonly RemedioDeLaLista[] = [
   deLaToma('losartan', 'Losartán', 'dia'),

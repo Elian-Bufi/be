@@ -57,5 +57,9 @@ export const FUENTES_DE_LAS_AREAS = {
   quirofanoConsentimiento: { ...QUIROFANO, cita: 'CONSENTIMIENTO INFORMADO FIRMADO' },
   quirofanoAlergias: { ...QUIROFANO, cita: 'El coordinador le preguntará si el paciente tiene alergias conocidas y, si es así, cuáles' },
   quirofanoUnias: { ...QUIROFANO, cita: 'Despintar, si fuese necesario las uñas' },
+  quirofanoAire: { ...QUIROFANO, cita: 'usando un método válido es más importante que el método elegido' },
+  anestesiaAlergias: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Tiene alergias o un historial familiar de alergia a los medicamentos' },
+  anestesiaFuma: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Tiene problemas cardíacos, pulmonares o renales' },
+  anestesiaAyuno: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Siga las instrucciones acerca de cuándo dejar de comer y beber' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;

@@ -68,7 +68,7 @@ export const mirarUnResultado = (valor: ValorQueSeMiraHoy, va: boolean, area: Ar
   if (va ? !ya : ya?.area === area) cambiar({ mirados: va ? [...hoy.mirados, { valor, area }] : hoy.mirados.filter((m) => m !== ya) });
 };
 /** Quién lo miró hoy, si alguien. */
-export const loMiroHoy = (h: LoDeHoy, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
+export const loMiroHoy = (h: Pick<LoDeHoy, 'mirados'>, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
 export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
 export const contestar = (que: Partial<LoQueContesto>): void => cambiar({ contesto: { ...hoy.contesto, ...que } });
 export const guardarElControl = (control: ControlDeHoy | null): void => cambiar({ control });
@@ -92,6 +92,8 @@ export const useLoDeHoy = (): LoDeHoy => useSyncExternalStore(escuchar, loDeHoy,
 
 // ─── Lo que cambia con eso ───
 
+/** Anestesia la atiende y todavía no firmó ningún papel: su nombre no está en el equipo de la historia. */
+const nombreDe = (area: AreaMedica): string => EQUIPO[area] ?? profesional(area).persona!;
 const DE_BASE = historiaDesde(HECHOS, PERSONA.nacimiento);
 export const POR_QUE_NO_HAY_HISTORIA: string | null = DE_BASE.ok ? null : DE_BASE.motivo;
 /** La historia con lo que se miró hoy: cada resultado de ese valor queda revisado por quien lo miró. */
@@ -102,7 +104,7 @@ export function historiaDeHoy(mirados: LoDeHoy['mirados']): Historia {
       id: `mirada-de-hoy-${v}`,
       fecha: HOY,
       cargado: HOY,
-      autor: { nombre: EQUIPO[area]!, area },
+      autor: { nombre: nombreDe(area), area },
       origen: 'consulta',
       clase: 'anotacion',
       titulo: `Miró ${VALORES[v].nombre.toLowerCase()}`,

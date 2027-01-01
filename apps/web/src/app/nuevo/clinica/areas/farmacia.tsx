@@ -16,14 +16,13 @@ import { Segmento } from '../../piezas/segmento';
 import { conVariables } from '../../piezas/variables';
 import { DATOS, HOY } from '../caso';
 import { cuando, fuentesDe } from '../lectura';
-import { LISTA, LO_INDICO, type IdDeRemedio } from './caso-areas';
+import { DIAS, LISTA, LO_INDICO, type IdDeRemedio } from './caso-areas';
 import { enAniosYMeses } from './lectura-areas';
 import { contestar, loDeHoy, useLoDeHoy, type LoQueContesto } from './memoria';
 import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
 const YO = profesional('farmacia');
-export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const;
 const enLista = (l: readonly string[]): string => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 /** «los lunes», «los sábados». */
 export const losDias = (d: number): string => `los ${DIAS[d]}${d > 4 ? 's' : ''}`;

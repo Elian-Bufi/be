@@ -32,8 +32,8 @@ export const SISTEMAS: readonly Sistema[] = [
   { id: 'digestivo', nombre: 'Digestivo', es: 'De la boca al recto, con el hígado y el páncreas.', luz: ['esofago', 'estomago', 'higado', 'pancreas', 'duodeno', 'yeyuno', 'ileon', 'colon', 'recto'], ancla: ['colon', 1], lado: 'derecha' },
 ];
 
-export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria';
-export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }];
+export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia';
+export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }];
 export interface Profesional {
   readonly id: string;
   readonly nombre: string;
@@ -64,7 +64,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('reumatologia', 'reumatologia', 'Reumatología', 'Las articulaciones inflamadas y las defensas.', ['movimiento', 'sangre'], { persona: EQUIPO.reumatologia, luz: ['h_palma', 'MANOS', 'h_radio', 'h_cubito'] }),
       atiende('endocrinologia', 'endocrinologia', 'Endocrinología', 'Tiroides, azúcar, huesos y hormonas.', ['hormonas'], { persona: EQUIPO.endocrinologia, luz: S.hormonas, mesa: 'endocrinologia' }),
       atiende('cirugia', 'cirugia', 'Cirugía', 'Opera, y sigue cómo cicatriza.', ['digestivo', 'movimiento'], { persona: EQUIPO.cirugia, luz: [...S.digestivo, 'm_supraes-'] }),
-      atiende('anestesia', 'anestesia', 'Anestesia', 'La duerme, la cuida mientras la operan y le calma el dolor.', ['corazon', 'aire', 'nervios', 'rinon'], { luz: [...CORAZON_Y_AIRE, 'laringe', 'traquea', 'rinones'] }),
+      atiende('anestesia', 'anestesia', 'Anestesia', 'La duerme, la cuida mientras la operan y le calma el dolor.', ['corazon', 'aire', 'nervios', 'rinon'], { persona: TAMBIEN_LA_ATIENDEN.anestesia, luz: [...CORAZON_Y_AIRE, 'laringe', 'traquea', 'rinones'], mesa: 'anestesia' }),
       atiende('enfermeria', 'enfermeria', 'Enfermería', 'Está al lado de ella y nota primero lo que cambia.', IDS_DE_SISTEMA, { persona: TAMBIEN_LA_ATIENDEN.enfermeria, luz: CORAZON_Y_AIRE, mesa: 'enfermeria' }),
       atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { persona: TAMBIEN_LA_ATIENDEN.farmacia, luz: ['estomago', 'higado', 'rinones'], mesa: 'farmacia' }),
       atiende('laboratorio', 'laboratorio', 'Laboratorio', 'Que el número sea bueno, llegue y alguien lo lea.', ['sangre', 'rinon', 'hormonas'], { persona: TAMBIEN_LA_ATIENDEN.laboratorio, luz: S.sangre, mesa: 'laboratorio' }),

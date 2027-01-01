@@ -5,7 +5,7 @@
  * - `alDibujar` avisa después de cada cuadro, para lo que tiene que seguir a una pieza. No pasa por React: se dibuja derecho.
  * - Si no llega o el navegador no puede, se dice, se puede reintentar, y lo demás se lee igual.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Falla } from '../../piezas/falla';
 import { traerElModulo, type CuerpoVivo } from '../cuerpo';
 import type { EnElCuerpo } from '../lectura';
@@ -20,6 +20,26 @@ export interface Lugar {
 export function dondeSeVe(c: CuerpoVivo, pieza: string, lado?: 1 | -1): Lugar {
   const d: { readonly x: number; readonly y: number; readonly alto?: number; readonly porMetro?: number; readonly metros: number } = c.donde(pieza, lado as 1 | -1);
   return { x: d.x, y: d.y, porMetro: d.porMetro ?? (d.alto ?? 0) / d.metros };
+}
+
+export type Lugares = Readonly<Record<string, { readonly x: number; readonly y: number; readonly m: number } | undefined>>;
+/** Dónde está cada pieza en la pantalla, para dibujarle algo encima. `piezas` tiene que ser siempre la misma lista. */
+export function useLugares(piezas: readonly string[]): readonly [Lugares, (c: CuerpoVivo) => void] {
+  const [lugares, setLugares] = useState<Lugares>({});
+  const seguir = useCallback(
+    (c: CuerpoVivo) => {
+      const van: Lugares = Object.fromEntries(
+        piezas.flatMap((p) => {
+          const d = dondeSeVe(c, p);
+          return Number.isFinite(d.x + d.y + d.porMetro) ? [[p, { x: d.x, y: d.y, m: d.porMetro }]] : [];
+        }),
+      );
+      const igual = (v: Lugares) => piezas.every((p) => v[p] && van[p] && Math.abs(v[p].x - van[p].x) + Math.abs(v[p].y - van[p].y) + Math.abs(v[p].m - van[p].m) < 0.5);
+      setLugares((v) => (igual(v) ? v : van));
+    },
+    [piezas],
+  );
+  return [lugares, seguir];
 }
 
 /** Lo que se enciende y, además, todo el esqueleto de fondo y el brazo derecho levantado desde la cabeza del húmero. */

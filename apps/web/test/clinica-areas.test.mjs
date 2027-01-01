@@ -48,6 +48,7 @@ const Trauma = await de('traumatologia.tsx');
 const Lab = await de('laboratorio.tsx');
 const Farma = await de('farmacia.tsx');
 const Enfe = await de('enfermeria.tsx');
+const Anes = await de('anestesia.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -58,7 +59,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -339,6 +340,28 @@ describe('cada mesa', () => {
     for (const id of ['entrenador', 'nutricion']) assert.doesNotMatch(texto(comoLaVe(id)), /138,5|61,8/, id);
     M.tenerListo('consentimiento', true);
     assert.match(texto(mesa(Enfe.Enfermeria)), /Para la operación faltan 3 cosas: los estudios del hombro, el ayuno, el baño previo/);
+  });
+  it('anestesia: está lleno lo que tiene papel, y lo que se contradice es lo que dicen los dos papeles', () => {
+    const p = Anes.losPuntos(M.historiaDeHoy([]), M.loDeHoy());
+    assert.deepEqual(Object.fromEntries(p.map((x) => [x.id, x.como])), { via: 'falta', pulmon: 'falta', estomago: 'falta', corazon: 'esta', sangre: 'sin-leer', rinon: 'sin-leer' });
+    for (const x of p) {
+      assert.equal(x.como === 'falta', x.papeles.length === 0, x.id);
+      for (const id of x.papeles) assert.ok(C.HECHOS.some((h) => h.id === id), id);
+    }
+    for (const c of Anes.SE_CONTRADICEN) for (const x of [c.uno, c.otro]) assert.ok(C.HECHOS.find((h) => h.id === x.hecho).texto.includes(x.dice), `${x.hecho}: ${x.dice}`);
+    const t = texto(mesa(Anes.Anestesia));
+    assert.match(t, /Hay papeles sobre el corazón, la sangre y los riñones\. Sobre la boca, los pulmones y el ayuno, nada\./);
+    assert.doesNotMatch(t, /\bASA\b|mallampati|\bapta?\b|riesgo (alto|bajo|medio|quir)|suspender|dejar de tomar|\d+ horas de ayuno/i);
+  });
+  it('anestesia ve lo que hicieron hoy las otras mesas, y lo que mira queda a su nombre', () => {
+    M.contestar({ metotrexato: 0, caja: 50 });
+    M.tenerListo('ayuno', true);
+    M.guardarElControl({ presion: { alta: 138, baja: 85 }, tomas: 2, brazo: 'izquierdo', como: [], peso: 61.8 });
+    M.mirarUnResultado('creatinina', true, 'anestesia');
+    const t = texto(mesa(Anes.Anestesia));
+    for (const x of ['La caja que usa dice 50 µg: lo vio Farmacia hoy', 'El lunes, según le dijo a Farmacia', 'Ayuno explicado', '138/85 De hoy, en Enfermería', '61,8 kg']) assert.ok(t.includes(x), x);
+    assert.deepEqual(M.historiaDeHoy(M.loDeHoy().mirados).find((h) => h.id === 'mirada-de-hoy-creatinina').autor, { nombre: 'Elena Prado', area: 'anestesia' });
+    assert.match(texto(entrada(null)), /Creatinina 1,24, la miró Anestesia hoy/);
   });
   it('kinesiología: cada medida es de una sesión que está en la historia', () => {
     for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);
