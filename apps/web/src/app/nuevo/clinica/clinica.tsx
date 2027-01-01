@@ -12,6 +12,7 @@ import { cambiarLaDireccion } from '../../../lib/direccion';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { Segmento } from '../piezas/segmento';
+import { Areas } from './areas/areas';
 import { HOY, PERSONA } from './caso';
 import './clinica.css';
 import { Equipo } from './equipo';
@@ -25,6 +26,7 @@ const SECCIONES = [
   { valor: 'historia', texto: 'La historia' },
   { valor: 'explicar', texto: 'Explicar' },
   { valor: 'equipo', texto: 'El equipo' },
+  { valor: 'areas', texto: 'Las áreas' },
 ] as const;
 type Seccion = (typeof SECCIONES)[number]['valor'];
 
@@ -44,7 +46,7 @@ export function Clinica() {
         </p>
         <Segmento etiqueta="Qué se mira" valor={ver} opciones={SECCIONES} alElegir={ir} />
       </header>
-      {ver === 'historia' ? <Historia /> : ver === 'explicar' ? <Explicar /> : <Equipo />}
+      {ver === 'historia' ? <Historia /> : ver === 'explicar' ? <Explicar /> : ver === 'areas' ? <Areas /> : <Equipo />}
     </div>
   );
 }

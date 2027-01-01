@@ -1,0 +1,229 @@
+/** Las áreas de BE Clínica: que esté todo el centro, que cada uno vea solo lo suyo y que lo que hace una mesa se vea en las otras. */
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire, register } from 'node:module';
+import { afterEach, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+/** Además de los `.ts`, los `.tsx`: lo que dibuja una pantalla se mira en lo que dibuja, no en cómo está escrita. */
+const gancho = `import { readFile } from 'node:fs/promises';
+import ts from ${JSON.stringify(pathToFileURL(createRequire(import.meta.url).resolve('typescript')).href)};
+export async function load(url, contexto, siguiente) {
+  if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+  if (!url.endsWith('.tsx')) return siguiente(url, contexto);
+  const { outputText } = ts.transpileModule(await readFile(new URL(url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
+  return { format: 'module', source: outputText, shortCircuit: true };
+}
+export async function resolve(especificador, contexto, siguiente) {
+  const base = ${JSON.stringify(import.meta.url)};
+  // La medida de una caja la da el navegador: acá, la que pide cada prueba.
+  if (especificador.endsWith('/usar-medida')) return { url: 'data:text/javascript,' + encodeURIComponent('export const useMedida = () => [null, globalThis.LA_MEDIDA ?? { ancho: 0, alto: 0, rem: 16, ventana: 800 }];'), shortCircuit: true };
+  // Sin navegador, \`useSyncExternalStore\` pide lo del servidor: acá tiene que dar lo de hoy.
+  if (especificador === 'react' && contexto.parentURL?.endsWith('/areas/memoria.ts')) return { url: 'data:text/javascript,' + encodeURIComponent('export const useSyncExternalStore = (_, leer) => leer();'), shortCircuit: true };
+  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', base).href, contexto);
+  if (especificador === '@be/domain/dist/clinica') return siguiente(new URL('../../../packages/domain/dist/clinica/index.js', base).href, contexto);
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto).catch(() => siguiente(especificador + '.tsx', contexto));
+    if (/^next\\/[a-z]+$/.test(especificador)) return siguiente(especificador + '.js', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+const CARPETA = new URL('../src/app/nuevo/clinica/areas/', import.meta.url);
+const de = (a) => import(new URL(a, CARPETA).href);
+const D = await import('../../../packages/domain/dist/clinica/index.js');
+const C = await import('../src/app/nuevo/clinica/caso.ts');
+const S = await de('sistemas.ts');
+const L = await de('lectura-areas.ts');
+const M = await de('memoria.ts');
+const A = await de('caso-areas.ts');
+const Cardio = await de('cardiologia.tsx');
+const Nutri = await de('nutricion.tsx');
+const { Entrada } = await de('areas.tsx');
+const { Kinesiologia } = await de('kinesiologia.tsx');
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
+const nada = () => undefined;
+const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
+const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
+const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
+const comoLaVe = (id) => entrada({ que: 'quien', id });
+const mesa = (pieza) => pintar(pieza, { alVolver: nada });
+const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
+/** Lo que nunca puede llegarle a quien entrena o da de comer. */
+const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
+
+afterEach(() => M.empezarDeNuevo());
+
+describe('la entrada', () => {
+  it('están los ocho sistemas y todo el centro, y cada uno dice para qué está', () => {
+    assert.equal(S.SISTEMAS.length, 8);
+    assert.deepEqual([...S.SISTEMAS.map((s) => s.id)].sort(), [...S.IDS_DE_SISTEMA].sort());
+    assert.ok(S.PROFESIONALES.length >= 30, String(S.PROFESIONALES.length));
+    assert.equal(new Set(S.PROFESIONALES.map((p) => p.id)).size, S.PROFESIONALES.length);
+    for (const p of S.PROFESIONALES) assert.ok(p.hace.length > 10, p.nombre);
+    for (const s of S.SISTEMAS) assert.ok(S.PROFESIONALES.filter((p) => p.sistemas.includes(s.id)).length >= 3, `«${s.nombre}» casi no tiene quién lo atienda`);
+    const t = texto(entrada(null));
+    for (const x of [...S.SISTEMAS, ...S.PROFESIONALES]) assert.ok(t.includes(x.nombre), x.nombre);
+  });
+  it('lo que se enciende y de dónde salen las líneas son piezas que existen', () => {
+    const d = JSON.parse(readFileSync(new URL('../public/clinica-3d/cuerpo.json', import.meta.url), 'utf8'));
+    const hay = new Set(d.piezas.flatMap((p) => (p.par ? [p.n, `${p.n}-`, `${p.n}+`] : [p.n])));
+    const guion = readFileSync(new URL('../public/clinica-3d/cuerpo.js', import.meta.url), 'utf8');
+    const esta = (n) => hay.has(n) || (/^[A-Z]+-?$/.test(n) && guion.includes(n.replace('-', '')));
+    for (const n of [...S.SISTEMAS.flatMap((s) => [...s.luz, s.ancla[0]]), ...S.PROFESIONALES.flatMap((p) => p.luz), ...S.DE_FONDO]) assert.ok(esta(n), `no hay una pieza «${n}»`);
+  });
+  it('de un sistema sin nada se dice eso, y no se enciende ni se inventa', () => {
+    const ve = L.loQueVePorSistema(S.ELLA, cosas());
+    assert.deepEqual(S.IDS_DE_SISTEMA.filter((s) => !ve[s].length), ['aire']);
+    assert.match(texto(entrada({ que: 'sistema', id: 'aire' })), /De Nora no hay nada cargado\./);
+  });
+  it('los números de la entrada son los de la historia', () => {
+    const t = cosas().map((c) => `${c.corto} ${c.dato.detalle}`).join(' ');
+    for (const [v, n] of [['creatinina', '1,24'], ['hemoglobina', '11,7'], ['peso', '62,1'], ['tsh', '6,8']]) {
+      assert.equal(D.conComa(L.ultimoDe(M.historiaDeHoy([]), v).valor, n.split(',')[1].length), n);
+      assert.ok(t.includes(n), v);
+    }
+  });
+});
+
+describe('quién ve qué', () => {
+  it('quien no la atiende no ve nada de ella', () => {
+    for (const p of S.PROFESIONALES.filter((x) => !x.quien.laAtiende)) {
+      assert.equal(Object.values(L.loQueVePorSistema(p.quien, cosas())).flat().length, 0, p.nombre);
+      assert.equal(L.cuantas(L.lasFrasesDe(p.quien, { mirados: [], frases: ['avisarMareo', 'suplementos'], grados: null, avisos: [] })), 0, p.nombre);
+    }
+    const t = texto(comoLaVe('neumonologia'));
+    assert.match(t, /Hoy no atiende a Nora: no ve nada de ella/);
+    assert.doesNotMatch(t, /1,24|Hipertensión|artritis/i);
+  });
+  it('a entrenamiento y a nutrición no les llega nada de salud, tampoco en la entrada', () => {
+    for (const id of ['entrenador', 'nutricion']) {
+      assert.equal(Object.values(L.loQueVePorSistema(S.profesional(id).quien, cosas())).flat().length, 0, id);
+      // Los nombres de las áreas son botones: se miran las tarjetas y lo que dice el panel.
+      const h = comoLaVe(id);
+      const suyo = texto(`${h.match(/<div class="be-areas__sistemas"[\s\S]*?<p class="be-areas__todo">[\s\S]*?<\/p>/)[0]} ${h.match(/<section class="be-areas__dice"[\s\S]*?<\/section>/)[0]}`);
+      assert.doesNotMatch(suyo, DE_SALUD, id);
+      assert.match(suyo, /indicaciones firmadas.*No recibe qué tiene, ni análisis, ni remedios\. Solo esto: Puede\./);
+    }
+  });
+  it('la mesa de nutrición no dice qué tiene, ni que la operan, ni quién firma qué', () => {
+    globalThis.LA_MEDIDA = { ancho: 600, alto: 450, rem: 16, ventana: 800 };
+    M.firmarUnaFrase('suplementos', true);
+    const t = texto(mesa(Nutri.Nutricion));
+    assert.doesNotMatch(t, DE_SALUD);
+    assert.match(t, /Sumar suplementos o sales sin preguntarle antes al médico Nueva, de hoy/);
+    assert.match(t, /Lo firmó Pablo Rey, médica o médico que la atiende/);
+  });
+  it('kinesiología ve la operación y lo que midió; un análisis o un remedio, no', () => {
+    const t = texto(mesa(Kinesiologia));
+    assert.doesNotMatch(t, /creatinina|hemoglobina|losart|levotirox|metotrex|ibuprofeno|hipertens|tiroid|dipirona/i);
+    assert.match(t, /Preguntarle por alergias antes de ponerle algo/);
+    assert.match(t, /Hasta operarse, puede hasta 90°/);
+  });
+  it('su ánimo lo ve ella y Clínica médica, y nadie más', () => {
+    const ven = S.PROFESIONALES.filter((p) => L.loQueVePorSistema(p.quien, cosas()).nervios.some((c) => c.id === 'animo')).map((p) => p.id);
+    assert.deepEqual(ven, ['clinica']);
+  });
+});
+
+describe('lo que hace una mesa se ve en las otras', () => {
+  it('mirar la creatinina la saca de lo que quedó sin mirar, en la entrada y en la historia', () => {
+    assert.match(texto(entrada(null)), /Creatinina 1,24, sin mirar/);
+    M.mirarUnResultado('creatinina', true);
+    const h = M.historiaDeHoy(M.loDeHoy().mirados);
+    assert.ok(!L.sinMirar(h, 'creatinina') && L.sinMirar(h, 'hemoglobina'));
+    assert.match(texto(entrada(null)), /Creatinina 1,24, la miró Cardiología hoy/);
+    M.mirarUnResultado('creatinina', false);
+    assert.ok(L.sinMirar(M.historiaDeHoy(M.loDeHoy().mirados), 'creatinina'), 'se puede deshacer');
+  });
+  it('los tres resultados se pueden mirar: el dominio los acepta', () => {
+    const h = M.historiaDeHoy(['potasio', 'creatinina', 'hemoglobina']);
+    for (const v of ['potasio', 'creatinina', 'hemoglobina']) assert.ok(h.some((x) => x.id === `mirada-de-cardiologia-${v}` && x.reviso.length), v);
+  });
+  it('una frase firmada llega a quien le toca, sin el área de quien la firmó', () => {
+    const antes = Object.fromEntries(['entrenador', 'kinesiologia', 'nutricion'].map((id) => [id, L.cuantas(L.lasFrasesDe(S.profesional(id).quien, M.loDeHoy()))]));
+    M.firmarUnaFrase('avisarMareo', true);
+    const ahora = (id) => L.lasFrasesDe(S.profesional(id).quien, M.loDeHoy());
+    assert.equal(L.cuantas(ahora('entrenador')), antes.entrenador + 1);
+    assert.equal(L.cuantas(ahora('kinesiologia')), antes.kinesiologia + 1);
+    assert.equal(L.cuantas(ahora('nutricion')), antes.nutricion);
+    assert.doesNotMatch(JSON.stringify(ahora('entrenador')), /cardio/i);
+  });
+  it('un aviso escrito nunca sale hacia el gimnasio, la mesa o quien no la atiende', () => {
+    const a = (para) => M.avisar({ id: 'x', de: 'cardiologia', para, dice: 'Creatinina 1,24' });
+    for (const para of ['entrenador', 'nutricion', 'neumonologia', 'no-existe']) assert.equal(a(para), false, para);
+    assert.equal(M.loDeHoy().avisos.length, 0);
+    assert.equal(a('anestesia'), true);
+    assert.match(texto(comoLaVe('anestesia')), /Hoy le dejó Cardiología: Creatinina 1,24/);
+  });
+  it('medir el brazo cambia la entrada, y no le llega al entrenador', () => {
+    M.medirElBrazo(95);
+    assert.ok(cosas().some((c) => c.corto === 'Levanta el brazo hasta 95°'));
+    assert.doesNotMatch(texto(comoLaVe('entrenador')), /95°/);
+  });
+});
+
+describe('cada mesa', () => {
+  it('cardiología: está lleno lo que nombra el papel del 3 de diciembre, y nada más', () => {
+    const papel = C.HECHOS.find((h) => h.id === Cardio.LA_CONSULTA);
+    const e = Cardio.lasEstaciones(M.historiaDeHoy([]));
+    const como = (hoy) => Object.fromEntries(e.map((x) => [x.id, Cardio.comoEsta(x, papel.texto, hoy)]));
+    assert.deepEqual(como(M.loDeHoy()), { electro: 'nombrada', ecocardio: 'nombrada', losartan: 'nombrada', ibuprofeno: 'falta', potasio: 'falta', creatinina: 'falta', hemoglobina: 'falta' });
+    M.mirarUnResultado('potasio', true);
+    assert.equal(como(M.loDeHoy()).potasio, 'hoy');
+    for (const x of e) {
+      for (const id of x.de) assert.ok(C.HECHOS.some((h) => h.id === id), `${x.id}: falta el papel «${id}»`);
+      if (x.fecha) assert.ok(C.HECHOS.some((h) => h.fecha === x.fecha), `${x.id}: ${x.fecha}`);
+    }
+    assert.deepEqual(e.find((x) => x.id === 'ibuprofeno').mira.luz, [], 'un remedio no señala un órgano');
+  });
+  it('kinesiología: cada medida es de una sesión que está en la historia', () => {
+    for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);
+    const cierre = C.HECHOS.find((h) => h.id === A.SESIONES.de);
+    assert.ok(cierre.titulo.includes(`${A.SESIONES.hechas} sesiones`));
+    assert.ok(cierre.texto.startsWith(A.COMO_CERRO));
+    for (const f of Object.keys(A.EN_EL_GIMNASIO)) assert.ok(D.FRASES[f], f);
+  });
+  it('kinesiología: los ejercicios que nombra están en el catálogo de BE', () => {
+    const hay = new Set(JSON.parse(readFileSync(new URL('../public/cuerpo-3d/indice.json', import.meta.url), 'utf8')).ejercicios.map((e) => e.nombre ?? e));
+    for (const e of Object.values(A.EN_EL_GIMNASIO).flat()) assert.ok(hay.has(e), e);
+  });
+  it('nutrición: el plan de hoy no queda por debajo de un día común, cierra con sus macros y cada plato tiene su foto', () => {
+    const suma = Nutri.loQueSuma(A.PLAN.map((c) => c.platos[0]));
+    assert.equal(suma.kcal, 1588);
+    assert.ok(suma.kcal >= A.HABITUAL.kcal);
+    for (const p of A.PLAN.flatMap((c) => c.platos)) {
+      const k = p.proteinas * 4 + p.carbohidratos * 4 + p.grasas * 9;
+      assert.ok(Math.abs(k - p.kcal) / p.kcal < 0.08, `${p.nombre}: ${p.kcal} contra ${k}`);
+      assert.ok(existsSync(new URL(`../public/clinica-3d/platos/${p.receta}.webp`, import.meta.url)), p.receta);
+    }
+  });
+});
+
+describe('cómo está escrito', () => {
+  const archivos = readdirSync(CARPETA).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
+  const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  it('nada de salud en el navegador ni en la dirección', () => {
+    for (const { a, t } of archivos) assert.doesNotMatch(sinComentarios(t), /localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(/, a);
+    const van = archivos.flatMap(({ t }) => [...sinComentarios(t).matchAll(/cambiarLaDireccion\(([^,]+)/g)].map((m) => m[1]));
+    assert.deepEqual([...new Set(van)].sort(), ["'/nuevo/clinica?ver=seguimiento'", 'RUTA', '`${RUTA}&mesa=${m}`'].sort());
+  });
+  it('nadie dice por qué pasó, qué tomar ni que está bien', () => {
+    M.mirarUnResultado('creatinina', true);
+    const t = [entrada(null), ...S.SISTEMAS.map((s) => entrada({ que: 'sistema', id: s.id })), mesa(Cardio.Cardiologia), mesa(Kinesiologia), mesa(Nutri.Nutricion)].map(texto).join(' ');
+    assert.doesNotMatch(t, /\b(debido a|por culpa|a causa de|provoc[oó]|conviene (empezar|dejar|suspender)|dej(e|á) de tomar|cumplimiento|adherencia|volumen|en preparaci[oó]n|de prueba)\b/i);
+  });
+  it('los colores salen de las fichas de BE', () => {
+    const css = archivos.find((x) => x.a === 'areas.css').t;
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsl/i);
+  });
+  it('el panel que dice las indicaciones firmadas crece con ellas: nunca las corta', () => {
+    const css = archivos.find((x) => x.a === 'areas.css').t;
+    const reglas = [...css.matchAll(/^\s*\.be-areas__dice \{([^}]*)\}/gm)].map((m) => m[1]);
+    assert.ok(reglas.length > 0);
+    for (const r of reglas) assert.doesNotMatch(r, /(^|[\s;])(height|max-height|overflow[a-z-]*|block-size)\s*:/);
+  });
+});

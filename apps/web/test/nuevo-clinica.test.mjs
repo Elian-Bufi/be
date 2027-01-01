@@ -39,7 +39,7 @@ const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
 const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')) };
-const archivos = readdirSync(CARPETA).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
+const archivos = readdirSync(CARPETA).filter((a) => /\.\w+$/.test(a)).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const armada = D.historiaDesde(C.HECHOS, C.PERSONA.nacimiento);

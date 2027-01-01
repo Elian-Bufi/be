@@ -1,0 +1,91 @@
+/**
+ * Lo que se hizo hoy en una mesa, para que se vea en las demás.
+ * - Vive en la memoria de esta página: al recargar no queda nada, y **nunca se guarda en el navegador**.
+ * - Un resultado mirado entra en la historia como un hecho más, con las reglas del dominio. Nada se pisa.
+ * - Un aviso escrito va solo a quien puede leer un dato de salud. Al gimnasio y a la mesa les llegan frases firmadas, y nada más.
+ */
+import { agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase } from '@be/domain/dist/clinica';
+import { useSyncExternalStore } from 'react';
+import { DATOS, EQUIPO, HECHOS, HOY, PERSONA } from '../caso';
+import { VALORES } from '../lectura';
+import { profesional } from './sistemas';
+
+export type ValorQueSeMiraHoy = 'creatinina' | 'potasio' | 'hemoglobina';
+export interface Aviso {
+  readonly id: string;
+  readonly de: string;
+  readonly para: string;
+  readonly dice: string;
+}
+export interface LoDeHoy {
+  /** Los resultados que miró Cardiología, en el orden en que los miró. */
+  readonly mirados: readonly ValorQueSeMiraHoy[];
+  /** Las frases que firmó Cardiología para el gimnasio y la mesa. */
+  readonly frases: readonly IdDeFrase[];
+  /** Hasta dónde llegó hoy el brazo, si Kinesiología lo midió. */
+  readonly grados: number | null;
+  readonly avisos: readonly Aviso[];
+}
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [] };
+let hoy: LoDeHoy = NADA;
+const escuchan = new Set<() => void>();
+const cambiar = (v: Partial<LoDeHoy>): void => {
+  hoy = { ...hoy, ...v };
+  escuchan.forEach((f) => f());
+};
+const con = <T>(lista: readonly T[], x: T, va: boolean): readonly T[] => (va ? [...lista.filter((y) => y !== x), x] : lista.filter((y) => y !== x));
+
+export const mirarUnResultado = (v: ValorQueSeMiraHoy, va: boolean): void => cambiar({ mirados: con(hoy.mirados, v, va) });
+export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
+export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
+/** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
+export function avisar(a: Aviso): boolean {
+  const para = profesional(a.para);
+  if (!para?.quien.laAtiende || SOLO_INDICACIONES.includes(para.quien.rol)) return false;
+  cambiar({ avisos: [...hoy.avisos.filter((x) => x.id !== a.id), a] });
+  return true;
+}
+export const retirarElAviso = (id: string): void => cambiar({ avisos: hoy.avisos.filter((a) => a.id !== id) });
+export const empezarDeNuevo = (): void => cambiar(NADA);
+export const loDeHoy = (): LoDeHoy => hoy;
+const escuchar = (f: () => void) => {
+  escuchan.add(f);
+  return () => void escuchan.delete(f);
+};
+export const useLoDeHoy = (): LoDeHoy => useSyncExternalStore(escuchar, loDeHoy, () => NADA);
+
+// ─── Lo que cambia con eso ───
+
+const DE_BASE = historiaDesde(HECHOS, PERSONA.nacimiento);
+export const POR_QUE_NO_HAY_HISTORIA: string | null = DE_BASE.ok ? null : DE_BASE.motivo;
+/** La historia con lo que se miró hoy: cada resultado de ese valor que nadie había nombrado queda revisado por Cardiología. */
+export function historiaDeHoy(mirados: LoDeHoy['mirados']): Historia {
+  let h: Historia = DE_BASE.ok ? DE_BASE.historia : [];
+  for (const v of mirados) {
+    const r = agregarHecho(h, {
+      id: `mirada-de-cardiologia-${v}`,
+      fecha: HOY,
+      cargado: HOY,
+      autor: { nombre: EQUIPO.cardiologia!, area: 'cardiologia' },
+      origen: 'consulta',
+      clase: 'anotacion',
+      titulo: `Miró ${VALORES[v].nombre.toLowerCase()}`,
+      reviso: serieDe(h, v).map((p) => ({ hecho: p.hecho.id, valor: v })),
+    });
+    if (r.ok) h = r.historia;
+  }
+  return h;
+}
+
+/** Hasta cuándo valen las frases de hoy: el mismo día que las de Traumatología, el anterior a la operación. */
+export const HASTA_LA_OPERACION = DATOS.find((d) => d.id === 'hombro')!.indicacion!.hasta;
+/** Las frases de Cardiología, como un dato más del equipo. Quién las recibe lo decide `queVe`. */
+export const loQueFirmoCardiologia = (frases: LoDeHoy['frases']): DatoDelEquipo => ({
+  id: 'frases-de-cardiologia',
+  clase: 'medida',
+  titulo: 'Lo que firmó Cardiología hoy',
+  detalle: 'Cuándo avisar y qué no sumar hasta la operación.',
+  indicacion: { frases, firma: { nombre: EQUIPO.cardiologia!, area: 'cardiologia' }, desde: HOY, hasta: HASTA_LA_OPERACION },
+});
+/** La firma tal como le llega al gimnasio y a la mesa: sin la especialidad. */
+export const LA_FIRMA_DE_CARDIOLOGIA = firmaParaAfuera(EQUIPO.cardiologia!);

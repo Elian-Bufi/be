@@ -1,0 +1,1248 @@
+/* Las áreas: la entrada con el cuerpo en el medio, y las mesas de trabajo. */
+
+/* ─── La entrada ─── */
+.be-areas {
+  display: grid;
+  grid-template-columns: minmax(0, 17fr) minmax(0, 13fr);
+  align-items: start;
+  gap: 1rem 1.25rem;
+}
+
+.be-areas__persona {
+  --lineas: si;
+  position: relative;
+  display: grid;
+  grid-template-columns: 11.75rem minmax(0, 1fr) 11.75rem;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(30rem, calc(100dvh - 8.5rem), 46rem);
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: radial-gradient(circle at 50% 45%, var(--be-alta), var(--superficie) 70%);
+}
+
+.be-areas__aro {
+  position: absolute;
+  inset: calc(50% - 1.25rem) auto auto 50%;
+  height: calc(100% - 4rem);
+  transform: translate(-50%, -50%);
+}
+
+.be-areas__aro > * {
+  fill: none;
+  stroke: var(--be-linea-fuerte);
+}
+
+.be-areas__cuerpo {
+  position: relative;
+  grid-area: 1 / 2 / 2 / 3;
+  min-width: 0;
+  min-height: 0;
+}
+
+.be-areas__cuerpo > div:first-child,
+.be-areas__cuerpo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.be-areas__cuerpo canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.be-areas__cuerpo[data-fijo] canvas {
+  pointer-events: none;
+}
+
+.be-areas__espera {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  color: var(--tenue);
+  text-align: center;
+}
+
+.be-areas__lineas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.be-areas__lineas > path {
+  fill: none;
+  stroke: var(--be-borde-control);
+  stroke-width: 1;
+  transition: opacity var(--be-rapido);
+}
+
+.be-areas__lineas > [data-va='si'] {
+  stroke: var(--ahora);
+  stroke-width: 1.75;
+}
+
+.be-areas__lineas > [data-va='no'] {
+  opacity: 0.25;
+}
+
+.be-areas__sistemas {
+  display: contents;
+}
+
+.be-areas__sistemas > div {
+  z-index: 1;
+  display: grid;
+  grid-area: 1 / 1 / 2 / 2;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0 0.25rem 0.75rem;
+}
+
+.be-areas__sistemas > div + div {
+  grid-area: 1 / 3 / 2 / 4;
+  padding: 0.75rem 0.75rem 0.25rem 0;
+}
+
+.be-areas__sistema {
+  display: grid;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: var(--be-radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--be-rapido);
+}
+
+.be-areas__sistema > strong {
+  font-family: var(--be-titulo);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+
+.be-areas__sistema > span {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-areas__sistema small {
+  font-size: inherit;
+  white-space: nowrap;
+}
+
+.be-areas__sistema:hover {
+  border-color: var(--be-borde-control);
+}
+
+.be-areas__sistema[aria-pressed='true'] {
+  border-color: var(--ahora);
+  box-shadow: inset 0 0 0 1px var(--ahora);
+}
+
+.be-areas__sistema[data-apagado] {
+  border-style: dashed;
+}
+
+.be-areas__todo {
+  grid-column: 1 / -1;
+  padding: 0.5rem 1rem 0.625rem;
+  border-block-start: 1px solid var(--borde);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.be-areas__todo > strong {
+  margin-inline-end: 0.375rem;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.be-areas__centro {
+  display: grid;
+  gap: 0.875rem;
+}
+
+/* Un alto de base: al tocar cambia lo que dice y los botones de abajo casi no se corren. Si no entra, crece: una indicación cortada es peor. */
+.be-areas__dice {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  min-height: 15.25rem;
+  scroll-margin-block: 4.5rem 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-areas__dice > h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+:is(.be-areas__dice, .be-mesa__cabeza) > h2 em {
+  font-family: var(--be-serif);
+  font-size: 1.1em;
+}
+
+.be-areas__dice > ul {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-areas__dice > .be-areas__firmadas {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-areas__mesas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.be-areas__mesas > span {
+  flex: 1 0 100%;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-areas__dice li > strong {
+  font-weight: 600;
+}
+
+.be-areas__dice > .be-boton {
+  justify-self: start;
+  margin-block-start: 0.25rem;
+}
+
+.be-areas__llego,
+.be-mesa__llego {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--ahora);
+}
+
+.be-areas__grupo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.be-areas__grupo > h3 {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-areas__grupo > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.be-areas__quien {
+  min-height: 1.625rem;
+  padding: 0.0625rem 0.5625rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  cursor: pointer;
+  transition:
+    opacity var(--be-rapido),
+    border-color var(--be-rapido);
+}
+
+.be-areas__quien:hover {
+  background: var(--be-velo);
+}
+
+.be-areas__quien[data-mesa] {
+  font-weight: 600;
+}
+
+.be-areas__quien[data-va='si'] {
+  border-color: var(--ahora);
+}
+
+.be-areas__quien[data-va='no'] {
+  border-color: transparent;
+  color: var(--tenue);
+}
+
+.be-areas__quien[aria-pressed='true'] {
+  border-color: var(--ahora);
+  background: var(--ahora);
+  color: var(--fondo);
+}
+
+.be-areas__quien[data-aviso]::before {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: var(--aviso-texto);
+  content: '';
+}
+
+/* ─── Una mesa ─── */
+.be-mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: 'cabeza cabeza' 'dibujo costado' 'abajo abajo';
+  align-items: start;
+  gap: 0.875rem 1.25rem;
+}
+
+.be-mesa__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: cabeza;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.be-mesa__dibujo {
+  display: grid;
+  grid-area: dibujo;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: radial-gradient(circle at 50% 55%, var(--be-alta), var(--superficie) 70%);
+}
+
+.be-mesa__dibujo > h3 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  text-wrap: balance;
+}
+
+.be-mesa__costado {
+  display: grid;
+  grid-area: costado;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.be-mesa__abajo {
+  grid-area: abajo;
+  columns: 3 19rem;
+  column-gap: 1.25rem;
+}
+
+.be-mesa__abajo > section {
+  margin-block-end: 0.875rem;
+  break-inside: avoid;
+}
+
+.be-mesa__bloque,
+.be-mesa__elegido {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.be-mesa__bloque > h3,
+.be-mesa__elegido > h3 {
+  font-size: 1rem;
+  line-height: 1.375rem;
+}
+
+.be-mesa__elegido > h3 > small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-mesa__bloque > .be-boton {
+  justify-self: start;
+}
+
+.be-mesa__bloque > details {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.be-mesa__bloque > details > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.be-mesa__bloque > details[open] > summary {
+  margin-block-end: 0.375rem;
+}
+
+.be-mesa__bloque > details > .be-clinica__fuentes {
+  margin-block-start: 0.375rem;
+  font-size: inherit;
+}
+
+.be-mesa__bloque .be-datos dd > small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-mesa__numero {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.be-mesa__numero > span,
+.be-mesa__numero > small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesa__numero > strong {
+  font-family: var(--be-titulo);
+  font-size: 1.75rem;
+  font-weight: 300;
+  line-height: 2.125rem;
+}
+
+.be-mesa__numero em {
+  margin-inline-start: 0.375rem;
+  padding-inline: 0.4375rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 999px;
+  color: var(--aviso-texto);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
+.be-mesa__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.be-mesa__ojo {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: var(--be-radio-control);
+  color: var(--aviso-texto);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesa__ojo > svg,
+.be-mesa__dejar svg {
+  vertical-align: -0.25rem;
+}
+
+.be-mesa__lista,
+.be-mesa__alarmas {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-mesa__lista strong {
+  font-weight: 600;
+}
+
+.be-mesa__alarmas > li,
+.be-mesa__frases li {
+  position: relative;
+  padding-inline-start: 1rem;
+}
+
+.be-mesa__alarmas > li::before,
+.be-mesa__frases li::before {
+  position: absolute;
+  inset: 0.5em auto auto 0;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+}
+
+.be-mesa__alarmas > li::before {
+  background: var(--aviso-texto);
+}
+
+.be-mesa__par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.be-mesa__frases {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-mesa__frases[data-no] li::before {
+  border: 1.5px solid var(--aviso-texto);
+  background: none;
+}
+
+.be-mesa__frases > h4 {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-mesa__frases > ul {
+  display: grid;
+  gap: 0.3125rem;
+}
+
+.be-mesa__frases small {
+  color: var(--ahora);
+  font-size: inherit;
+}
+
+.be-mesa__dejar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.be-mesa__dejar > p {
+  flex: 1 1 11rem;
+}
+
+.be-mesa__dejar small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-mesa__dejar + .be-mesa__dejar {
+  padding-block-start: 0.625rem;
+  border-block-start: 1px solid var(--borde);
+}
+
+.be-mesa__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-mesa__leyenda > span::before {
+  display: inline-block;
+  width: 1.25rem;
+  margin-inline-end: 0.4375rem;
+  border-block-start: 3px solid var(--ahora);
+  vertical-align: 0.25em;
+  content: '';
+}
+
+.be-mesa__leyenda > [data-como='falta']::before {
+  border-block-start: 3px dotted var(--aviso-texto);
+}
+
+.be-mesa__leyenda > [data-como='franja']::before {
+  border-block-start: 8px solid var(--tenue);
+  opacity: 0.45;
+  vertical-align: 0;
+}
+
+.be-aro__fino {
+  fill: none;
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+/* ─── El circuito, de Cardiología ─── */
+.be-circuito {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.be-circuito__aro {
+  position: relative;
+  height: clamp(19rem, calc(100dvh - 18rem), 30rem);
+}
+
+.be-circuito__aro > svg,
+.be-gonio > svg,
+.be-dia24 > svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.be-circuito__cuerpo {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  overflow: hidden;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.be-circuito__cuerpo > .be-areas__cuerpo {
+  grid-area: auto;
+}
+
+.be-circuito__tramo {
+  fill: none;
+  stroke: var(--ahora);
+  stroke-width: 4;
+}
+
+[data-como='falta'] > .be-circuito__tramo {
+  stroke: var(--aviso-texto);
+  stroke-dasharray: 0.1 7;
+  stroke-linecap: round;
+}
+
+.be-circuito__punto {
+  fill: var(--ahora);
+  stroke: var(--ahora);
+  stroke-width: 2;
+  transition: r var(--be-rapido);
+}
+
+[data-como='falta'] > .be-circuito__punto {
+  fill: var(--superficie);
+  stroke: var(--aviso-texto);
+}
+
+.be-circuito__estacion {
+  display: grid;
+  align-content: start;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-circuito__estacion > strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.be-circuito__estacion > span {
+  color: var(--tenue);
+}
+
+.be-circuito__estacion:hover {
+  background: var(--be-velo);
+}
+
+.be-circuito__estacion[aria-pressed='true'] {
+  border-color: var(--ahora);
+  background: var(--superficie);
+}
+
+[data-nombres] > .be-circuito__estacion {
+  position: absolute;
+  transform: translate(0.875rem, -50%);
+}
+
+[data-nombres] > .be-circuito__estacion[data-lado='izquierda'] {
+  text-align: end;
+  transform: translate(calc(-100% - 0.875rem), -50%);
+}
+
+[data-nombres] > .be-circuito__estacion[data-alto='arriba'] {
+  margin-block-start: -0.75rem;
+}
+
+[data-nombres] > .be-circuito__estacion[data-alto='abajo'] {
+  margin-block-start: 0.75rem;
+}
+
+.be-circuito__nombres {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.be-circuito__nombres > .be-circuito__estacion {
+  position: relative;
+  padding-inline-start: 1.5rem;
+  border-color: var(--be-borde-tocable);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.be-circuito__nombres > .be-circuito__estacion::before {
+  position: absolute;
+  inset: 0.5625rem auto auto 0.5rem;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border: 2px solid var(--ahora);
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+}
+
+.be-circuito__nombres > .be-circuito__estacion[data-como='falta']::before {
+  border-color: var(--aviso-texto);
+  background: none;
+}
+
+.be-circuito__nombres > .be-circuito__estacion[aria-pressed='true'] {
+  border-color: var(--ahora);
+}
+
+/* ─── El goniómetro, de Kinesiología ─── */
+.be-gonio {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(21rem, calc(100dvh - 15.5rem), 34rem);
+}
+
+.be-gonio > .be-areas__cuerpo {
+  grid-area: 1 / 1 / 2 / 2;
+}
+
+.be-gonio__habitual {
+  fill: none;
+  opacity: 0.45;
+  stroke: var(--tenue);
+  stroke-width: 14;
+}
+
+.be-gonio__gano {
+  fill: var(--be-velo);
+}
+
+.be-gonio__va,
+.be-gonio__brazo {
+  fill: none;
+  stroke: var(--ahora);
+  stroke-width: 4;
+}
+
+.be-gonio__brazo {
+  stroke-width: 2.5;
+}
+
+.be-gonio__no {
+  fill: none;
+  stroke: var(--aviso-texto);
+  stroke-width: 4;
+  stroke-dasharray: 0.1 8;
+  stroke-linecap: round;
+}
+
+.be-gonio__limite {
+  stroke: var(--aviso-texto);
+  stroke-width: 2;
+}
+
+.be-gonio__antes {
+  stroke: var(--tenue);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+
+.be-gonio__eje {
+  fill: var(--superficie);
+  stroke: var(--ahora);
+  stroke-width: 2.5;
+}
+
+.be-gonio text {
+  fill: var(--texto);
+  stroke: var(--superficie);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+
+.be-gonio__chico {
+  font-size: 0.8125rem;
+}
+
+.be-gonio__grande {
+  font-family: var(--be-titulo);
+  font-size: 1.75rem;
+  font-weight: 300;
+}
+
+.be-gonio__tirador {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.be-gonio__tirador > circle {
+  fill: transparent;
+}
+
+.be-gonio__tirador > circle + circle {
+  fill: var(--ahora);
+  stroke: var(--superficie);
+  stroke-width: 3;
+}
+
+.be-gonio__control {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.be-gonio__control > input {
+  width: 100%;
+  min-height: 1.75rem;
+  margin: 0;
+  accent-color: var(--ahora);
+}
+
+.be-gonio__sesiones {
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  gap: 0.1875rem;
+}
+
+.be-gonio__sesiones > i {
+  height: 1.125rem;
+  border: 1px solid var(--be-borde-control);
+  border-radius: 2px;
+}
+
+.be-gonio__sesiones > [data-hecha] {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-gonio__plan dd {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.be-gonio__etapas {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-gonio__etapas > li {
+  flex-basis: 3.5rem;
+  padding-block-start: 0.375rem;
+  border-block-start: 4px solid var(--be-calor-2);
+}
+
+.be-gonio__etapas > li:first-child {
+  border-color: var(--be-calor-1);
+}
+
+.be-gonio__etapas > li:nth-child(3) {
+  border-color: var(--be-calor-3);
+}
+
+.be-gonio__etapas > li:last-child {
+  border-color: var(--be-calor-4);
+}
+
+.be-gonio__etapas strong {
+  display: block;
+  font-weight: 600;
+}
+
+/* ─── La mesa del día, de Nutrición ─── */
+.be-dia24 {
+  position: relative;
+  height: clamp(20rem, calc(100dvh - 15.5rem), 32rem);
+}
+
+.be-dia24__noche,
+.be-dia24__come {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 3;
+  stroke-dasharray: 0.1 8;
+  stroke-linecap: round;
+}
+
+.be-dia24__come {
+  stroke: var(--be-nutricion);
+  stroke-dasharray: none;
+}
+
+.be-dia24__rato {
+  position: absolute;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.be-dia24__suma {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 9.5rem;
+  transform: translate(-50%, -50%);
+}
+
+.be-dia24__suma > strong {
+  font-family: var(--be-titulo);
+  font-size: 2.75rem;
+  font-weight: 300;
+  line-height: 3rem;
+}
+
+.be-dia24__suma[data-corta] > strong {
+  color: var(--aviso-texto);
+}
+
+.be-dia24__suma[data-chica] {
+  width: 7rem;
+}
+
+.be-dia24__suma[data-chica] > strong {
+  font-size: 2rem;
+  line-height: 2.25rem;
+}
+
+.be-dia24__suma > span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-dia24__suma > i {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 0.4375rem;
+  margin-block: 0.5rem 0.375rem;
+}
+
+.be-dia24__suma > i > b {
+  flex: var(--parte) 1 0;
+  border-radius: 999px;
+  background: var(--tono);
+}
+
+.be-dia24__suma > small {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.be-dia24__suma > small b {
+  color: var(--tono);
+  font-weight: 600;
+}
+
+.be-dia24__plato {
+  position: absolute;
+  inset: var(--y) auto auto var(--x);
+  width: var(--plato);
+  height: var(--plato);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.be-dia24__plato > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 3px solid var(--superficie);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.be-dia24__plato[aria-pressed='true'] > img {
+  border-color: var(--be-nutricion);
+}
+
+.be-dia24__plato > span {
+  position: absolute;
+  inset: 50% auto auto calc(100% + 0.5rem);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  text-align: start;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.be-dia24__plato > span > strong {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.be-dia24__plato[data-lado='izquierda'] > span {
+  inset: 50% calc(100% + 0.5rem) auto auto;
+  text-align: end;
+}
+
+/* Sin lugar al costado, la hora va debajo de cada plato y el nombre lo dice el que está elegido. */
+.be-dia24__plato:not([data-nombres]) > span {
+  inset: auto auto -0.5rem 50%;
+  padding-inline: 0.375rem;
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 0;
+  line-height: 0;
+  transform: translateX(-50%);
+}
+
+.be-dia24__plato:not([data-nombres]) > span > strong {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.be-dia24__platos {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.be-dia24__platos > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-dia24__platos > button:hover {
+  background: var(--be-velo);
+}
+
+.be-dia24__platos > button[aria-pressed='true'] {
+  border-color: var(--ahora);
+}
+
+.be-dia24__platos img {
+  flex: none;
+  border-radius: var(--be-radio-chico);
+  object-fit: cover;
+}
+
+.be-dia24__platos > button > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.be-dia24__platos strong {
+  display: block;
+  font-weight: 600;
+}
+
+.be-dia24__platos small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-catorce {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.be-catorce::before,
+.be-catorce::after {
+  position: absolute;
+  inset: calc(5rem * (1 - var(--mitad))) 0 auto;
+  border-block-start: 1px dashed var(--aviso-texto);
+  content: '';
+}
+
+.be-catorce::after {
+  inset-block-start: calc(5rem * (1 - var(--comun)));
+  border-color: var(--be-borde-control);
+}
+
+.be-catorce > span {
+  display: grid;
+  grid-template-rows: 5rem auto;
+  align-items: end;
+  justify-items: center;
+}
+
+.be-catorce i {
+  width: 100%;
+  height: calc(100% * var(--alto));
+  border-radius: 3px 3px 0 0;
+  background: var(--be-nutricion);
+  opacity: 0.75;
+}
+
+.be-catorce [data-poco] > i {
+  background: var(--aviso-texto);
+  opacity: 1;
+}
+
+.be-catorce [data-sin] > i {
+  border: 1px dashed var(--be-borde-control);
+  background: none;
+}
+
+.be-catorce small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+/* ─── Cuando no entran dos columnas ─── */
+@container (max-width: 66rem) {
+  .be-areas__persona {
+    grid-template-columns: 10.5rem minmax(0, 1fr) 10.5rem;
+  }
+}
+
+@container (max-width: 52rem) {
+  .be-areas,
+  .be-mesa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-mesa {
+    grid-template-areas: 'cabeza' 'dibujo' 'costado' 'abajo';
+  }
+
+  .be-areas__dice {
+    min-height: 9rem;
+  }
+}
+
+/* En el teléfono: el cuerpo arriba y los sistemas de a dos, en el mismo orden. Las líneas no se dibujan. */
+@container (max-width: 40rem) {
+  .be-areas__persona {
+    --lineas: no;
+    --alto-del-cuerpo: clamp(15rem, 42dvh, 22rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: var(--alto-del-cuerpo) auto auto;
+    height: auto;
+  }
+
+  .be-areas__aro {
+    inset-block-start: calc(var(--alto-del-cuerpo) / 2);
+    height: min(calc(var(--alto-del-cuerpo) - 1rem), calc(100% - 1rem));
+    max-width: calc(100% - 1rem);
+  }
+
+  .be-areas__cuerpo {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .be-areas__sistemas > div,
+  .be-areas__sistemas > div + div {
+    grid-area: 2 / 1 / 3 / 2;
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 0.375rem;
+    padding: 0 0.1875rem 0.5rem 0.5rem;
+  }
+
+  .be-areas__sistemas > div + div {
+    grid-area: 2 / 2 / 3 / 3;
+    padding: 0 0.5rem 0.5rem 0.1875rem;
+  }
+
+  .be-areas__sistema {
+    align-content: start;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .be-mesa__dibujo {
+    padding: 0.75rem;
+  }
+
+  .be-gonio {
+    height: 22rem;
+  }
+
+  .be-circuito__aro {
+    height: min(calc(100cqi - 1.5rem), 26rem);
+  }
+
+  .be-dia24 {
+    height: min(calc(100cqi - 1.5rem), 28rem);
+  }
+}
+
+/* Con el dedo, todo lo que se toca mide 44 puntos o más. */
+@media (pointer: coarse) {
+  .be-areas__quien {
+    min-height: 2.75rem;
+    padding-inline: 0.875rem;
+  }
+
+  .be-gonio__control > input,
+  .be-mesa__bloque > details > summary {
+    min-height: 2.75rem;
+  }
+
+  .be-mesa__bloque > details > summary {
+    line-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .be-areas__lineas > path,
+  .be-areas__quien,
+  .be-areas__sistema,
+  .be-circuito__punto {
+    transition: none;
+  }
+}

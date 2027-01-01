@@ -1,0 +1,254 @@
+'use client';
+
+/**
+ * Las áreas: una sola persona en el medio, sus ocho sistemas alrededor y, al lado, todos los profesionales del centro.
+ * - Tocar un sistema lo enciende, dice qué hay de ella ahí y deja a la vista quiénes trabajan en él.
+ * - Tocar un profesional enciende lo que mira, y las tarjetas pasan a decir **solo lo que ese puede ver**.
+ * - Nada se mueve de lugar al tocar: cambia lo que está encendido.
+ * - En la dirección va solo qué mesa se mira (`&mesa=…`). De la persona, nada.
+ */
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cambiarLaDireccion } from '../../../../lib/direccion';
+import { Icono } from '../../../../components/icono';
+import { Falla } from '../../piezas/falla';
+import { useMedida } from '../../piezas/usar-medida';
+import type { CuerpoVivo } from '../cuerpo';
+import type { EnElCuerpo } from '../lectura';
+import { esDe } from '../rutas';
+import './areas.css';
+import { Cardiologia } from './cardiologia';
+import { Kinesiologia } from './kinesiologia';
+import { cuantas, lasCosas, lasFrasesDe, loQueVePorSistema, soloIndicaciones, type PorSistema } from './lectura-areas';
+import { dondeSeVe, Lienzo } from './lienzo';
+import { marcasDelAro } from './mesa';
+import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
+import { Nutricion } from './nutricion';
+import { DE_FONDO, DE_HUESO, ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
+
+const RUTA = '/nuevo/clinica?ver=areas';
+export type Elegido = { readonly que: 'sistema'; readonly id: IdDeSistema } | { readonly que: 'quien'; readonly id: string } | null;
+
+export function Areas() {
+  const mesa = esDe(MESAS, useSearchParams().get('mesa'));
+  const [elegido, setElegido] = useState<Elegido>(null);
+  if (POR_QUE_NO_HAY_HISTORIA) return <Falla texto={`No pudimos armar la historia. ${POR_QUE_NO_HAY_HISTORIA}`} />;
+  const abrir = (m: IdDeMesa) => {
+    setElegido({ que: 'quien', id: m });
+    cambiarLaDireccion(`${RUTA}&mesa=${m}`, { agregarAlHistorial: true });
+    window.scrollTo({ top: 0 });
+  };
+  const volver = () => {
+    cambiarLaDireccion(RUTA, { agregarAlHistorial: true });
+    window.scrollTo({ top: 0 });
+  };
+  if (mesa === 'cardiologia') return <Cardiologia alVolver={volver} />;
+  if (mesa === 'kinesiologia') return <Kinesiologia alVolver={volver} />;
+  if (mesa === 'nutricion') return <Nutricion alVolver={volver} />;
+  return <Entrada elegido={elegido} alElegir={setElegido} alAbrir={abrir} />;
+}
+
+/** Qué se enciende: lo del elegido o, sin elegir, los sistemas donde hay algo de ella. */
+function loEncendido(elegido: Elegido, ve: PorSistema, alto: number): EnElCuerpo {
+  const s = elegido?.que === 'sistema' ? SISTEMAS.find((x) => x.id === elegido.id)! : null;
+  const p = elegido?.que === 'quien' ? profesional(elegido.id) : null;
+  const van = s ? [s] : p ? [] : SISTEMAS.filter((x) => ve[x.id].length);
+  return { luz: p ? p.luz : s ? s.luz : van.map((x) => x.ancla[0]), loza: s || p?.luz.length ? DE_HUESO : DE_FONDO, alto, dicho: s ? s.nombre : p ? `lo que mira ${p.nombre}` : van.map((x) => x.nombre).join(', ') };
+}
+
+export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alElegir: (e: Elegido) => void; alAbrir: (m: IdDeMesa) => void }) {
+  const hoy = useLoDeHoy();
+  const cosas = useMemo(() => lasCosas(historiaDeHoy(hoy.mirados), hoy), [hoy]);
+  const quien = elegido?.que === 'quien' ? profesional(elegido.id) : null;
+  const ve = useMemo(() => loQueVePorSistema(quien?.quien ?? ELLA, cosas), [quien, cosas]);
+  const [capa, { ancho, rem }] = useMedida<HTMLDivElement>();
+  // Con las tarjetas a los costados, el lugar del cuerpo es angosto y alto; en el teléfono, cuadrado.
+  const alto = ancho > rem * 40 ? 1.5 : 1.8;
+  const mira = useMemo(() => loEncendido(elegido, ve, alto), [elegido, ve, alto]);
+  const seguir = useCallback((c: CuerpoVivo) => unirConSuLugar(capa.current, c), [capa]);
+  // En el teléfono lo que dice queda lejos de lo que se tocó: se corre hasta que se vea.
+  const dice = useRef<HTMLElement>(null);
+  const primera = useRef(true);
+  useEffect(() => {
+    if (!primera.current && elegido) dice.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    primera.current = false;
+  }, [elegido]);
+  const tocar = (e: NonNullable<Elegido>) => alElegir(elegido?.que === e.que && elegido.id === e.id ? null : e);
+  const tarjeta = (s: Sistema) => <UnSistema key={s.id} sistema={s} cosas={ve[s.id]} quien={quien} elegido={elegido?.que === 'sistema' && elegido.id === s.id} apagado={quien !== null && !quien.sistemas.includes(s.id)} alTocar={() => tocar({ que: 'sistema', id: s.id })} />;
+  return (
+    <div className="be-areas">
+      <div ref={capa} className="be-areas__persona">
+        <svg className="be-areas__aro" viewBox="-202 -202 404 404" aria-hidden="true">
+          <circle r="200" />
+          <path d={marcasDelAro(0, 0, 200, 0, 354)} />
+        </svg>
+        <Lienzo mira={mira} alDibujar={seguir} dicho={mira.luz.length ? `El cuerpo de ${NOMBRE_DE_ELLA}. Encendido: ${mira.dicho}.` : `El cuerpo de ${NOMBRE_DE_ELLA}, sin nada encendido.`} />
+        <svg className="be-areas__lineas" aria-hidden="true">
+          {SISTEMAS.map((s) => (
+            <path key={s.id} data-linea={s.id} data-va={elegido?.que === 'sistema' ? (elegido.id === s.id ? 'si' : 'no') : quien ? (quien.sistemas.includes(s.id) ? undefined : 'no') : undefined} />
+          ))}
+        </svg>
+        <div className="be-areas__sistemas" role="group" aria-label={`Los sistemas de ${NOMBRE_DE_ELLA}`}>
+          <div>{SISTEMAS.filter((s) => s.lado === 'izquierda').map(tarjeta)}</div>
+          <div>{SISTEMAS.filter((s) => s.lado === 'derecha').map(tarjeta)}</div>
+        </div>
+        <TodoElCuerpo ve={ve} quien={quien} hoy={hoy} />
+      </div>
+      <div className="be-areas__centro">
+        <section ref={dice} className="be-areas__dice" aria-live="polite">
+          {elegido?.que === 'sistema' ? <DeUnSistema sistema={SISTEMAS.find((s) => s.id === elegido.id)!} ve={ve} /> : quien ? <DeUnProfesional quien={quien} ve={ve} hoy={hoy} alAbrir={alAbrir} /> : <DeTodos alAbrir={alAbrir} />}
+        </section>
+        {GRUPOS.map((g) => (
+          <section key={g.titulo} className="be-areas__grupo">
+            <h3>{g.titulo}</h3>
+            <div>
+              {g.quienes.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="be-areas__quien"
+                  data-mesa={p.mesa ? '' : undefined}
+                  data-va={elegido?.que === 'sistema' ? (p.sistemas.includes(elegido.id) ? 'si' : 'no') : undefined}
+                  data-aviso={hoy.avisos.some((a) => a.para === p.id) ? '' : undefined}
+                  aria-pressed={quien?.id === p.id}
+                  onClick={() => tocar({ que: 'quien', id: p.id })}
+                >
+                  {p.nombre}
+                  {hoy.avisos.some((a) => a.para === p.id) ? <span className="visualmente-oculto">. Tiene un aviso de hoy</span> : null}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** La línea de cada tarjeta hasta su lugar en el cuerpo: se mueve con él, sin volver a armar la pantalla. */
+function unirConSuLugar(raiz: HTMLElement | null, c: CuerpoVivo): void {
+  const cuerpo = raiz?.querySelector<HTMLElement>('.be-areas__cuerpo');
+  if (!raiz || !cuerpo) return;
+  const caja = raiz.getBoundingClientRect();
+  const suya = cuerpo.getBoundingClientRect();
+  const alCostado = getComputedStyle(raiz).getPropertyValue('--lineas').trim() === 'si';
+  for (const s of SISTEMAS) {
+    const linea = raiz.querySelector<SVGPathElement>(`[data-linea="${s.id}"]`);
+    const tarjeta = raiz.querySelector<HTMLElement>(`[data-sistema="${s.id}"]`);
+    if (!linea || !tarjeta) continue;
+    if (!alCostado) {
+      linea.setAttribute('d', '');
+      continue;
+    }
+    const t = tarjeta.getBoundingClientRect();
+    const a = dondeSeVe(c, s.ancla[0], s.ancla[1]);
+    const [x, y] = [a.x + suya.left - caja.left, a.y + suya.top - caja.top];
+    const desde = (s.lado === 'izquierda' ? t.right : t.left) - caja.left;
+    const alto = t.top + t.height / 2 - caja.top;
+    linea.setAttribute('d', `M${desde.toFixed(1)} ${alto.toFixed(1)}h${s.lado === 'izquierda' ? 14 : -14}L${x.toFixed(1)} ${y.toFixed(1)}m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0`);
+  }
+}
+
+function UnSistema({ sistema: s, cosas, quien, elegido, apagado, alTocar }: { sistema: Sistema; cosas: PorSistema[IdDeSistema]; quien: Profesional | null; elegido: boolean; apagado: boolean; alTocar: () => void }) {
+  const [primera] = cosas;
+  return (
+    <button type="button" className="be-areas__sistema" data-sistema={s.id} data-hay={primera ? '' : undefined} data-apagado={apagado ? '' : undefined} aria-pressed={elegido} onClick={alTocar}>
+      <strong>{s.nombre}</strong>
+      <span>
+        {/* Lo mismo si no hay nada que si no lo puede ver: decir cuál de las dos ya sería contarle algo. */}
+        {primera ? primera.corto : quien ? 'No ve nada de acá' : 'Nada cargado'}
+        {cosas.length > 1 ? (
+          <>
+            {' '}
+            <small>y {cosas.length - 1} más</small>
+          </>
+        ) : null}
+      </span>
+    </button>
+  );
+}
+
+/** Lo que no es de un solo lugar. Al gimnasio y a la mesa les llega acá lo único que reciben: qué puede, qué no y cuándo avisar. */
+function TodoElCuerpo({ ve, quien, hoy }: { ve: PorSistema; quien: Profesional | null; hoy: LoDeHoy }) {
+  const frases = quien && soloIndicaciones(quien.quien) ? cuantas(lasFrasesDe(quien.quien, hoy)) : 0;
+  return (
+    <p className="be-areas__todo">
+      <strong>{frases ? 'Lo único que le llega' : 'Todo el cuerpo'}</strong> {frases ? `${frases} indicaciones firmadas: qué puede, qué todavía no y cuándo avisar` : ve.todo.length ? ve.todo.map((c) => c.corto).join(' · ') : 'No ve nada'}
+    </p>
+  );
+}
+
+const DeTodos = ({ alAbrir }: { alAbrir: (m: IdDeMesa) => void }) => (
+  <>
+    <h2>
+      Todo el centro, alrededor de <em>{NOMBRE_DE_ELLA}</em>
+    </h2>
+    <p>Tocá un sistema para ver qué hay de ella ahí. Tocá un área y mirá qué ve de ella.</p>
+    <p className="be-areas__mesas">
+      <span>Abrí una mesa de trabajo</span>
+      {MESAS.map(({ valor }) => (
+        <button key={valor} type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-label={`Abrir la mesa de ${profesional(valor).nombre}`} onClick={() => alAbrir(valor)}>
+          {profesional(valor).nombre}
+        </button>
+      ))}
+    </p>
+  </>
+);
+
+function DeUnSistema({ sistema: s, ve }: { sistema: Sistema; ve: PorSistema }) {
+  return (
+    <>
+      <h2>{s.nombre}</h2>
+      <p>{s.es}</p>
+      {ve[s.id].length ? (
+        <ul>
+          {ve[s.id].map((c) => (
+            <li key={c.id}>
+              <strong>{c.titulo}.</strong> {c.detalle}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>De {NOMBRE_DE_ELLA} no hay nada cargado.</p>
+      )}
+    </>
+  );
+}
+
+function DeUnProfesional({ quien: p, ve, hoy, alAbrir }: { quien: Profesional; ve: PorSistema; hoy: LoDeHoy; alAbrir: (m: IdDeMesa) => void }) {
+  const cosas = Object.values(ve).reduce((n, c) => n + c.length, 0);
+  const suyas = lasFrasesDe(p.quien, hoy);
+  const frases = cuantas(suyas);
+  const avisos = hoy.avisos.filter((a) => a.para === p.id);
+  return (
+    <>
+      <h2>
+        {p.nombre} {p.persona ? <em>{p.persona}</em> : null}
+      </h2>
+      {soloIndicaciones(p.quien) ? null : <p>{p.hace}</p>}
+      {avisos.map((a) => (
+        <p key={a.id} className="be-areas__llego">
+          <strong>Hoy le dejó {profesional(a.de).nombre}:</strong> {a.dice}
+        </p>
+      ))}
+      <p>{!p.quien.laAtiende ? `Hoy no atiende a ${NOMBRE_DE_ELLA}: no ve nada de ella.` : soloIndicaciones(p.quien) ? `No recibe qué tiene, ni análisis, ni remedios. Solo esto:` : `De ${NOMBRE_DE_ELLA} ve ${cosas === 1 ? 'un dato' : `${cosas} datos`}${frases ? ` y recibe ${frases} indicaciones firmadas` : ''}.`}</p>
+      {soloIndicaciones(p.quien) ? (
+        <ul className="be-areas__firmadas">
+          {([['Puede', suyas.puede], ['Todavía no', suyas.todaviaNo], ['Avisar', suyas.avisar]] as const).map(([titulo, van]) =>
+            van.length ? (
+              <li key={titulo}>
+                <strong>{titulo}.</strong> {van.map((f) => f.dice).join(' · ')}
+              </li>
+            ) : null,
+          )}
+        </ul>
+      ) : null}
+      {p.mesa ? (
+        <button type="button" className="be-boton be-boton--compacto" onClick={() => alAbrir(p.mesa!)}>
+          Abrir su mesa
+          <Icono nombre="derecha" tamano={18} />
+        </button>
+      ) : null}
+    </>
+  );
+}
