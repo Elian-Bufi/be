@@ -36,6 +36,7 @@ import {
   POR_QUE,
   proximaRevision,
   queSignificaHoy,
+  sinPartirLaMedida,
   tramoEscrito,
   type AreaDeLaRevision,
   type Parte,
@@ -185,7 +186,7 @@ function ElHallazgo(p: LoDeLaRevision & { hallazgo: Extract<Parte, { tipo: 'hall
             {total === 1 ? 'Lo que vio' : `Lo que vio · ${hallazgo.number} de ${total}`}
           </Texto>
           <Texto clase={junto || hallazgo.title.length > TITULO_LARGO ? 'pantalla' : 'cifraGrande'} accessibilityRole="header" accessibilityLiveRegion={junto ? 'none' : 'polite'}>
-            {hallazgo.title}
+            {sinPartirLaMedida(hallazgo.title)}
           </Texto>
         </View>
       }
