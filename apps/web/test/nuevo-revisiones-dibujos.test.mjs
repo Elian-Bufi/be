@@ -3,6 +3,7 @@
  * sesión por sesión y dónde cae lo que se marca.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 
@@ -70,6 +71,15 @@ test('un clic en una línea vale por la sesión más cercana, si hay una cerca; 
   assert.equal(Di.elDiaTocado(comidas([]), eje, 14.5 / 28, HOY), '2026-12-12');
   assert.deepEqual([Di.diaEn(eje, -1, HOY), Di.diaEn(eje, 2, HOY)], ['2026-11-28', HOY]);
   assert.deepEqual(Di.entreDos('2026-12-20', '2026-12-05'), { desde: '2026-12-05', hasta: '2026-12-20' });
+});
+
+test('al soltar un arrastre vale donde se soltó, no lo último que se dibujó', () => {
+  for (const [f, hasta] of [['../src/app/nuevo/personas/ficha/revisiones/mesa/las-bandas.tsx', 'const alTeclear'], ['../src/app/nuevo/piezas/mapa.tsx', 'const alTocar']]) {
+    const codigo = readFileSync(new URL(f, import.meta.url), 'utf8');
+    const alSoltar = codigo.slice(codigo.indexOf('const alSoltar'), codigo.indexOf(hasta));
+    assert.match(alSoltar, /donde\(e\)/, f);
+    assert.doesNotMatch(alSoltar, /alMarcar\((banda, senalado\.dias|enMovimiento)\)/, f);
+  }
 });
 
 test('las flechas van de un día con datos al que sigue, y no se salen', () => {
