@@ -5,7 +5,7 @@
  * sola marca los recorre a todos y dice qué se sabía ese día: si no hubo un resultado, el último de antes, con su fecha.
  */
 import { COINCIDE_NO_ES_CAUSA, diasEntre, historiaDesde, serieDe, tandasDePresion, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Falla } from '../piezas/falla';
 import { HECHOS, HOY, PERSONA, TOMA } from './caso';
 import { PRESION_EN_CASA } from './caso-seguimiento';
@@ -45,6 +45,9 @@ export function SeguirJuntos() {
   const renglones = useMemo(losRenglones, []);
   const fechas = useMemo(() => [...new Set((renglones ?? []).flatMap((r) => r.puntos.map((p) => p.fecha)))].sort(), [renglones]);
   const [cual, setCual] = useState(fechas.length - 1);
+  // El renglón de los años mide lo mismo que el hueco de la lista (1.5rem), también con la letra grande.
+  const [pie, setPie] = useState(24);
+  useEffect(() => setPie(1.5 * parseFloat(getComputedStyle(document.documentElement).fontSize)), []);
   if (!renglones || !fechas.length) return <Falla texto="No pudimos armar los análisis." />;
   const fecha = fechas[cual]!;
   const desde = `${fechas[0]!.slice(0, 7)}-01`;
@@ -78,18 +81,18 @@ export function SeguirJuntos() {
         </ul>
         <Grafico clase="be-seguir__grafico--juntos" etiqueta="Todos los análisis en el tiempo" cuantos={fechas.length} cual={cual} alMover={setCual} xDe={(i, c) => X(fechas[i]!, c)} dice={dice}>
           {(caja) => {
-            const alto = (caja.h - 24) / renglones.length;
+            const alto = (caja.h - pie) / renglones.length;
             return (
               <>
                 {anios.map((a) => (
                   <g key={a}>
-                    <line className="be-seguir__raya" x1={X(a, caja)} x2={X(a, caja)} y1="0" y2={caja.h - 22} />
+                    <line className="be-seguir__raya" x1={X(a, caja)} x2={X(a, caja)} y1="0" y2={caja.h - pie + 2} />
                     <text className="be-seguir__eje" x={X(a, caja)} y={caja.h - 6} textAnchor="middle">
-                      {a.slice(0, 4)}
+                      {caja.w / anios.length < 55 ? `’${a.slice(2, 4)}` : a.slice(0, 4)}
                     </text>
                   </g>
                 ))}
-                <line className="be-seguir__cursor" x1={X(fecha, caja)} x2={X(fecha, caja)} y1="0" y2={caja.h - 22} />
+                <line className="be-seguir__cursor" x1={X(fecha, caja)} x2={X(fecha, caja)} y1="0" y2={caja.h - pie + 2} />
                 {renglones.map((r, i) => {
                   const numeros = r.puntos.flatMap((p) => [p.valor, ...(p.rango ?? [])]);
                   const medio = (Math.min(...numeros) + Math.max(...numeros)) / 2;

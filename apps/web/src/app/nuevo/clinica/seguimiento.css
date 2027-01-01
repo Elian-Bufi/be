@@ -68,7 +68,8 @@
 
 .be-seguir__eje {
   fill: var(--tenue);
-  font: 400 0.75rem var(--be-eje);
+  /* El lugar de los números del eje no crece con la letra: más que esto, se cortan. El valor se lee grande, fuera del dibujo. */
+  font: 400 min(0.75rem, 15px) var(--be-eje);
 }
 
 .be-seguir__raya {
@@ -1124,6 +1125,84 @@
     height: auto;
     min-height: 3.5rem;
     padding-block: 0.375rem;
+  }
+}
+
+/* La letra muy grande en un teléfono: lo que iba de a varios por renglón, va de a uno. */
+@container (max-width: 15rem) {
+  .be-seguir__semanas,
+  .be-seguir__metas > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-seguir__renglones button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .be-seguir__renglones button > strong {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .be-seguir__grande > strong {
+    font-size: 2.75rem;
+  }
+
+  .be-seguir__dia strong {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .be-seguir__mandos {
+    flex-wrap: wrap;
+  }
+
+  .be-seguir__corazon {
+    height: 9rem;
+  }
+
+  .be-seguir__que-pasa {
+    min-height: 0;
+  }
+
+  .be-seguir__telefono button {
+    height: auto;
+    min-height: 3.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .be-seguir__mesa {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  }
+
+  .be-seguir__valores > li {
+    padding-inline: 0.375rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+
+  .be-seguir__valores strong {
+    font-size: 0.875rem;
+  }
+
+  .be-seguir__valores em {
+    font-size: 0.5625rem;
+    line-height: 0.75rem;
+  }
+
+  .be-seguir .be-clinica__donde {
+    font-size: 0.625rem;
+    line-height: 0.875rem;
+  }
+
+  .be-seguir .be-clinica__manejo {
+    gap: 0.125rem;
+  }
+
+  .be-seguir .be-clinica__manejo > .be-redondo {
+    width: 2.25rem;
+    min-width: 0;
+    height: 2.25rem;
+    min-height: 0;
   }
 }
 
