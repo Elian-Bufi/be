@@ -5369,11 +5369,11 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/gyms/{gymId}/floor-plan',
     resumen:
-      'El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Ajeno o inexistente: 404, sin distinguir.',
+      'El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Si el guardado no se puede leer con esta versión, 409 FLOOR_PLAN_UNREADABLE: sigue guardado. Ajeno o inexistente: 404, sin distinguir.',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: SalonGuardadoResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['FLOOR_PLAN_UNREADABLE'] },
     fuente: 'Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273',
   },
   {

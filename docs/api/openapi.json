@@ -206277,7 +206277,7 @@
     "/gyms/{gymId}/floor-plan": {
       "get": {
         "operationId": "API-MAQ-09",
-        "summary": "El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Ajeno o inexistente: 404, sin distinguir.",
+        "summary": "El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Si el guardado no se puede leer con esta versión, 409 FLOOR_PLAN_UNREADABLE: sigue guardado. Ajeno o inexistente: 404, sin distinguir.",
         "description": "Fuente: Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273. AuthN: SESSION.",
         "security": [
           {
@@ -207169,6 +207169,16 @@
           },
           "404": {
             "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: FLOOR_PLAN_UNREADABLE",
             "content": {
               "application/json": {
                 "schema": {

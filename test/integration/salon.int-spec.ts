@@ -37,6 +37,10 @@ const SALON: Salon = {
 /** El mismo, con una máquina en el primer equipo y otra en el segundo. */
 const con = (...maq: (string | undefined)[]): Salon => ({ ...SALON, eq: SALON.eq.map((q, i) => (maq[i] ? { ...q, maq: maq[i] } : q)) });
 
+/** Zonas y muros con todo lo que pueden llevar: cada lista entra en su tope. */
+const zonas = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, p: 0, x: 0, z: 0, w: 2, d: 2, h: 0.3, acc: 'escalon', l: 0, Q: Array.from({ length: 48 }, () => [-29.1234, 11.1234]) }));
+const muros = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, p: 0, a: [0, 0], b: [3, 0], g: 0.1, m: 'durlock', v: Array.from({ length: 12 }, (_, j) => ({ id: j + 1, q: 'ventana', k: 10.1234, w: 10.1234, h: 1.1234, y: 1.1234 })) }));
+
 const publico = () => request(app.getHttpServer());
 const ruta = (gymId: string): string => `/api/v1/gyms/${gymId}/floor-plan`;
 const crear = async (p: Parte, name: string): Promise<string> => (await conSesion(app, p.token).post('/api/v1/gyms').send({ name }).expect(201)).body.data.gymId as string;
@@ -108,14 +112,41 @@ describe('DL-273 · quien administra el gimnasio', () => {
     const g = await crear(duenio, 'De afuera');
     const codigo = '"><img src=x onerror=alert(1)>';
     for (const mal of [{ acento: codigo }, { T: [{ t: codigo }, ...SALON.T.slice(1)] }, { eq: [{ ...SALON.eq[0], k: codigo }] }, { eq: [{ ...SALON.eq[0], id: codigo }] }, { html: codigo }]) await guardar(duenio, g, 'v0', { ...SALON, ...mal }).expect(400);
-    const Q = Array.from({ length: 48 }, (_, i) => [-29.123456789012 + i / 10, 11.123456789012345]);
-    const zonas = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, p: 0, x: 0, z: 0, w: 2, d: 2, h: 0.3, acc: 'escalon', l: 0, Q }));
-    await guardar(duenio, g, 'v0', { ...SALON, zonas }).expect(400);
+    await guardar(duenio, g, 'v0', { ...SALON, muros: muros(80), zonas: zonas(40) }).expect(400);
     // Con todo lo que entra, pasa los 16 KB de las demás escrituras: el límite de esta ruta es mayor.
     const eq = Array.from({ length: TOPES_DEL_SALON.equipos }, (_, i) => ({ ...SALON.eq[0]!, id: i + 1, x: (i % 20) / 2 + 0.125, z: 1.25 }));
     expect(JSON.stringify(eq).length).toBeGreaterThan(16 * 1024);
     await guardar(duenio, g, 'v0', { ...SALON, eq }).expect(200);
     expect((await ver(duenio, g)).plan!.eq).toHaveLength(TOPES_DEL_SALON.equipos);
+  });
+
+  it('un número que en la base se escribe larguísimo es un pedido mal hecho, no un error del servidor', async () => {
+    const g = await crear(duenio, 'Chiquitos');
+    const eq = Array.from({ length: TOPES_DEL_SALON.equipos }, (_, i) => ({ ...SALON.eq[0]!, id: i + 1, x: 1e-300, z: 1e-300 }));
+    for (const version of ['v0', 'v1']) expect((await guardar(duenio, g, version, { ...SALON, eq }).expect(400)).body.error.code).toBe('INVALID_REQUEST');
+    await guardar(duenio, g, 'v0', { ...SALON, eq: [{ ...SALON.eq[0]!, x: 1e-300 }] }).expect(400);
+    // Con cada número lo más largo que puede ser, y cada lista llena hasta donde entra, la tabla lo guarda.
+    const grande = { ...SALON, zonas: zonas(40), muros: [] as unknown[] };
+    for (const m of muros(80)) if (JSON.stringify({ ...grande, muros: [...grande.muros, m] }).length <= TOPES_DEL_SALON.largo) grande.muros.push(m);
+    expect(JSON.stringify(grande).length).toBeGreaterThan(TOPES_DEL_SALON.largo - 2000);
+    await guardar(duenio, g, 'v0', grande).expect(200);
+  });
+
+  it('un salón guardado que esta versión no entiende: su responsable se entera y no se pisa; quien escanea ve la máquina sin plano', async () => {
+    const g = await crear(duenio, 'De otra versión');
+    const [m] = await sumar(duenio, g, 'Prensa');
+    await guardar(duenio, g, 'v0', con(m!.machineId)).expect(200);
+    const enElSalon = async () => MaquinaPublicaResponseSchema.parse((await publico().get(`/api/v1/machines/${m!.code}`).expect(200)).body).data.onFloorPlan;
+    expect(await enElSalon()).toBe(true);
+    const viejo = { ...con(m!.machineId), eq: con(m!.machineId).eq.map((q) => (q.id === 2 ? { ...q, k: 'una-clase-que-ya-no-esta' } : q)) };
+    await prisma.salonDeGimnasio.update({ where: { gimnasioId: g }, data: { version: 2, contenido: viejo } });
+    const r = await conSesion(app, duenio.token).get(ruta(g)).expect(409);
+    expect([r.body.error.code, r.body.error.message]).toEqual(['FLOOR_PLAN_UNREADABLE', expect.stringMatching(/está guardado.*No se perdió nada/)]);
+    // Sin su versión no se puede poner otro encima.
+    expect((await guardar(duenio, g, 'v0', SALON).expect(409)).body.error.code).toBe('VERSION_CONFLICT');
+    expect((await prisma.salonDeGimnasio.findUniqueOrThrow({ where: { gimnasioId: g } })).contenido).toEqual(viejo);
+    await publico().get(`/api/v1/machines/${m!.code}/floor-plan`).expect(404);
+    expect(await enElSalon()).toBe(false);
   });
 
   it('un equipo se une a una máquina del mismo gimnasio, nunca a una de otro', async () => {

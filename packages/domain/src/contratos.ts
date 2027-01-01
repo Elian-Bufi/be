@@ -39,6 +39,8 @@ export const CodigoDeError = {
   INVALID_PROFILE_DATA: 'INVALID_PROFILE_DATA',
   // Transversales que aparecen con WP-03 (09v7 §4)
   VERSION_CONFLICT: 'VERSION_CONFLICT',
+  /** DL-273: el salón está guardado, pero esta versión de BE no lo sabe leer. No es que falte: no se ofrece armar otro encima. */
+  FLOOR_PLAN_UNREADABLE: 'FLOOR_PLAN_UNREADABLE',
   ACTION_FORBIDDEN: 'ACTION_FORBIDDEN',
   INVALID_CURSOR: 'INVALID_CURSOR',
   // REL y CON (09v8:1807-1826; 09:2513-2516)

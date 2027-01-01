@@ -1,7 +1,7 @@
 /** DL-273: la forma del salón. Viene de afuera y el motor arma HTML con él: acá se prueba que no pase nada suelto. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EQUIPOS_DEL_SALON, esMuebleDelSalon, GuardarSalonRequestSchema, loQueVeQuienEscanea, MaquinaEnElSalonSchema, SalonGuardadoSchema, SalonPublicoSchema, SalonSchema, SIN_SALON, TOPES_DEL_SALON, type Salon } from './contratos-salon';
+import { elSalonGuardado, EQUIPOS_DEL_SALON, esMuebleDelSalon, GuardarSalonRequestSchema, loQueVeQuienEscanea, MaquinaEnElSalonSchema, SalonGuardadoSchema, SalonPublicoSchema, SalonSchema, SIN_SALON, TOPES_DEL_SALON, type Salon } from './contratos-salon';
 
 const ID = (n: number): string => `${String(n).padStart(8, '0')}-7a01-4c01-9e01-6a6d2b6a0e01`;
 const SALON: Salon = {
@@ -49,6 +49,113 @@ test('nada de más, en ningún nivel', () => {
   for (const mal of [{ __proto__x: 1 }, { eq: uno(SALON.eq, { quien: 'x' }) }, { T: uno(SALON.T, { html: 'x' }) }, { zonas: uno(SALON.zonas, { i: 1 }) }]) assert.equal(con(mal), false, JSON.stringify(mal).slice(0, 60));
 });
 
+/** El salón con `valor` en `ruta` («T.2.v.0.w»). */
+const puesto = (ruta: string, valor: unknown): unknown => {
+  const s: unknown = JSON.parse(JSON.stringify(SALON));
+  const claves = ruta.split('.');
+  let en = s as Record<string, unknown>;
+  for (const k of claves.slice(0, -1)) en = en[k] as Record<string, unknown>;
+  en[claves.at(-1)!] = valor;
+  return s;
+};
+const entra = (ruta: string, valor: unknown): boolean => SalonSchema.safeParse(puesto(ruta, valor)).success;
+
+/** Las cuarenta zonas con todas sus puntas y `n` muros con todas sus aberturas: cada lista entra en su tope, y junto puede no entrar. */
+const lleno = (n: number) => ({
+  zonas: Array.from({ length: 40 }, (_, i) => ({ ...SALON.zonas[1]!, id: i + 1, Q: Array.from({ length: 48 }, () => [-29.1234, 11.1234] as [number, number]) })),
+  muros: Array.from({ length: n }, (_, i) => ({ ...SALON.muros[0]!, id: i + 1, v: Array.from({ length: 12 }, (_, j) => ({ id: j + 1, q: 'ventana' as const, k: 10.1234, w: 10.1234, h: 1.1234, y: 1.1234 })) })),
+});
+
+test('cada número llega justo hasta su tope, y ni un paso más', () => {
+  // Escritos a mano, y no leídos del contrato: si uno cambia, tiene que ser a propósito. Lo que ya está guardado depende de ellos.
+  const RANGOS: readonly (readonly [string, number, number])[] = [
+    ['ancho', 3, 50], ['fondo', 3, 40], ['alto', 2.4, 6],
+    ['P.0.0', -30, 30], ['P.0.1', -30, 30], ['pisos.1.P.0.0', -30, 30],
+    ['T.2.e', 0, 1], ['T.2.v.0.k', -1, 60], ['T.2.v.0.w', 0.3, 48], ['T.2.v.0.h', 0.2, 6], ['T.2.v.0.y', 0, 6], ['T.2.v.0.p', 0, 1],
+    ['escaleras.0.x', -30, 30], ['escaleras.0.z', -30, 30], ['escaleras.0.p', 0, 1],
+    ['columnas.0.g', 0.1, 1.2], ['columnas.0.x', -30, 30], ['columnas.0.z', -30, 30], ['columnas.0.p', 0, 1],
+    ['zonas.1.x', -30, 30], ['zonas.1.z', -30, 30], ['zonas.1.w', 0.1, 48], ['zonas.1.d', 0.1, 48], ['zonas.1.h', 0, 2], ['zonas.1.f', 0.1, 48], ['zonas.1.n', 1, 8], ['zonas.1.l', 0, 3], ['zonas.1.p', 0, 1], ['zonas.1.Q.0.0', -30, 30],
+    ['muros.0.a.0', -30, 30], ['muros.0.b.1', -30, 30], ['muros.0.g', 0.03, 0.5], ['muros.0.h', 0.2, 6], ['muros.0.p', 0, 1], ['muros.0.v.0.k', 0, 60], ['muros.0.v.0.w', 0.3, 48], ['muros.0.v.0.h', 0.2, 6], ['muros.0.v.0.y', 0, 6],
+    ['eq.0.id', 1, 1_000_000], ['eq.0.x', -30, 30], ['eq.0.z', -30, 30], ['eq.0.p', 0, 1],
+  ];
+  for (const [ruta, min, max] of RANGOS) {
+    const paso = /\.(id|p|l|n)$/.test(ruta) ? 1 : 0.0001;
+    const lejos = (n: number) => Math.round(n * 1e4) / 1e4;
+    assert.deepEqual([entra(ruta, min), entra(ruta, max), entra(ruta, lejos(min - paso)), entra(ruta, lejos(max + paso))], [true, true, false, false], `${ruta}: de ${min} a ${max}`);
+    if (paso === 1) assert.equal(entra(ruta, min + 0.5), false, `${ruta}: entero`);
+  }
+  // La vuelta entera es cero: 360 no va.
+  for (const ruta of ['eq.0.r', 'escaleras.0.r']) assert.deepEqual([0, 359.9999, -0.0001, 360].map((n) => entra(ruta, n)), [true, true, false, false], ruta);
+});
+
+test('cada lista llega justo hasta su tope, y ni uno más', () => {
+  const varios = <T extends object>(n: number, q: T): unknown[] => Array.from({ length: n }, (_, i) => ({ ...q, id: i + 1 }));
+  const vueltas = (n: number): number[][] => Array.from({ length: n }, (_, i) => [i / 10, (i % 2) / 10]);
+  const LISTAS: Readonly<Record<Exclude<keyof typeof TOPES_DEL_SALON, 'largo'>, readonly [number, (n: number) => boolean]>> = {
+    cartel: [28, (n) => entra('nombre', 'x'.repeat(n))],
+    equipos: [300, (n) => entra('eq', varios(n, { k: 'banco', x: 0, z: 0, r: 0, p: 0 }))],
+    pisos: [3, (n) => entra('pisos', [{}, ...Array.from({ length: n - 1 }, () => SALON.pisos[1])])],
+    paredes: [48, (n) => con({ P: vueltas(n), T: Array.from({ length: n }, () => ({ t: 'liso' })) })],
+    puntasDeZona: [48, (n) => entra('zonas.1.Q', vueltas(n))],
+    escaleras: [12, (n) => entra('escaleras', varios(n, SALON.escaleras[0]!))],
+    columnas: [60, (n) => entra('columnas', varios(n, SALON.columnas[0]!))],
+    zonas: [40, (n) => entra('zonas', varios(n, SALON.zonas[0]!))],
+    muros: [80, (n) => entra('muros', varios(n, SALON.muros[0]!))],
+    porPared: [24, (n) => entra('T.2.v', varios(n, SALON.T[2]!.v![0]!))],
+    porMuro: [12, (n) => entra('muros.0.v', varios(n, SALON.muros[0]!.v![0]!))],
+  };
+  assert.deepEqual(Object.keys({ ...LISTAS, largo: 0 }).sort(), Object.keys(TOPES_DEL_SALON).sort(), 'un tope nuevo se prueba acá');
+  for (const [que, [tope, cabe]] of Object.entries(LISTAS)) assert.deepEqual([cabe(tope), cabe(tope + 1)], [true, false], `${que}: hasta ${tope}`);
+  // Un contorno de arriba también, y ninguno con menos de tres puntas.
+  assert.deepEqual([48, 49, 2].map((n) => entra('pisos.1.P', vueltas(n))), [true, false, false]);
+  assert.equal(entra('zonas.1.Q', vueltas(2)), false);
+  // Lo mínimo: un triángulo de un piso y un cartel de una letra sirven; una lista vacía de ventanas no, va sin ella.
+  const triangulo = { P: vueltas(3), T: Array.from({ length: 3 }, () => ({ t: 'liso' })), pisos: [{}], escaleras: [], columnas: [], zonas: [], muros: [], eq: [], nombre: 'A' };
+  assert.equal(con(triangulo), true);
+  for (const mal of [{ nombre: '' }, { nombre: ' ' }, { pisos: [] }, { P: vueltas(2), T: triangulo.T.slice(1) }]) assert.equal(con({ ...triangulo, ...mal }), false, JSON.stringify(mal).slice(0, 60));
+  for (const ruta of ['T.2.v', 'muros.0.v']) assert.equal(entra(ruta, []), false, ruta);
+});
+
+test('entero, pesa hasta 64.000 letras escrito como JSON', () => {
+  const de = (n: number, sobra: number) => ({ ...SALON, ...lleno(n), zonas: lleno(0).zonas.map((z, i) => ({ ...z, Q: z.Q.map(([x], j) => [x, i * 48 + j < sobra ? 11.123 : 11.1234]) })) });
+  const pesa = (s: unknown) => JSON.stringify(s).length;
+  const n = Array.from({ length: 81 }, (_, i) => i).find((i) => pesa(de(i, 0)) > 64_000)!;
+  const justo = pesa(de(n, 0)) - 64_000;
+  assert.ok(justo > 0 && justo <= 40 * 48, `sobran ${justo}`);
+  assert.deepEqual([pesa(de(n, justo)), SalonSchema.safeParse(de(n, justo)).success], [64_000, true]);
+  assert.deepEqual([pesa(de(n, justo - 1)), SalonSchema.safeParse(de(n, justo - 1)).success], [64_001, false]);
+});
+
+test('un número va con hasta cuatro decimales, como los redondea el motor', () => {
+  // «1e-300» son seis letras acá y trescientas en la base: con trescientos equipos pasaba el tope de la tabla y era un error del servidor.
+  for (const ruta of ['eq.0.x', 'eq.0.r', 'P.0.0', 'T.2.e', 'zonas.0.h', 'muros.0.v.0.y', 'escaleras.0.r']) assert.deepEqual([0.1234, 1e-300, 0.12345, 5e-324].map((n) => entra(ruta, n)), [true, false, false, false], ruta);
+  for (const n of [0.1, 0.2, 0.3, 1.1, 2.675, 9.9999, 29.9999, 14.2857]) assert.equal(entra('eq.0.x', n), true, String(n));
+});
+
+test('lo que ya se guardó se sigue pudiendo leer: las listas se agrandan y no se achican', () => {
+  // Cada palabra que alguna versión dejó guardar. Si una falta en el contrato, los salones que la usan dejan de abrir: para cambiarle el nombre o
+  // sacarla hace falta una migración que los convierta. Al sumar una, se agrega acá.
+  const GUARDADAS: Readonly<Record<string, readonly string[]>> = {
+    'eq.0.k': 'rack press-banca plataforma banco banco-reg banco-dec mancuernero kettlebells barras scott poleas poleas-dobles jalon remo-bajo prensa prensa-placas cinturon hack pendulo cuadriceps femoral-acostado femoral-sentado femoral-pie aductores gemelos-sentado gemelos-pie patada hip ghd hiper-inversa smith pecho pecho-inclinado contractora hombros laterales remo-maquina remo-alto pullover remo-t biceps triceps asistidas torre abdominales rotacion hiper cinta cinta-curva bici bici-reclinada bici-aire eliptico escaladora remo-erg esqui piso cajon anillas trineo cuerdas balones recepcion recepcion-chica molinete sillon mesita heladera agua planta tabique tabique-corto tabique-puerta lockers banca cabina cabina-amplia lavatorio ducha'.split(' '),
+    modelo: ['club', 'barrio', 'recepcion', 'fuerza', 'box', 'grande', 'casa', 'vacio'],
+    marco: ['grafito', 'negro', 'blanco', 'champana'],
+    'T.0.t': ['listones', 'espejo', 'ventanal', 'liso', 'vidrio'],
+    'T.2.v.0.q': ['ventana', 'espejo'],
+    'pisos.0.mat': ['caucho', 'negro', 'gris', 'roble', 'nogal', 'cemento', 'porcelanato', 'pasto', 'pastoazul', 'pista'],
+    'escaleras.0.t': ['recta', 'vuelta', 'caracol'],
+    'columnas.0.f': ['redonda', 'cuadrada'],
+    'zonas.0.m': ['caucho', 'negro', 'gris', 'roble', 'nogal', 'cemento', 'porcelanato', 'pasto', 'pastoazul', 'pista'],
+    'zonas.0.acc': ['escalon', 'rampa'],
+    'zonas.1.k': ['recta', 'esquina', 'curva', 'ele'],
+    'muros.0.m': ['durlock', 'vidrio'],
+    'muros.0.v.0.q': ['paso', 'ventana'],
+  };
+  for (const [ruta, palabras] of Object.entries(GUARDADAS)) for (const k of palabras) assert.ok(elSalonGuardado(puesto(ruta, k)), `${ruta}: «${k}» se dejó guardar y ya no se lee`);
+  assert.deepEqual(GUARDADAS['eq.0.k'], Object.keys(EQUIPOS_DEL_SALON), 'una clase nueva se agrega a esta lista: desde que se publica, hay salones que la tienen');
+  assert.equal(elSalonGuardado(puesto('eq.0.k', 'una-que-no-esta')), null);
+  assert.equal(elSalonGuardado({}), null);
+});
+
 test('los números tienen su rango, y son números', () => {
   for (const mal of [{ ancho: 1e9 }, { alto: -1 }, { ancho: Number.NaN }, { fondo: Number.POSITIVE_INFINITY }, { ancho: '18' }, { eq: uno(SALON.eq, { x: 99 }) }, { eq: uno(SALON.eq, { r: 360 }) }, { eq: uno(SALON.eq, { p: 1.5 }) }, { P: [[0, 0], [1, 1]], T: [{ t: 'liso' }, { t: 'liso' }] }]) assert.equal(con(mal), false, JSON.stringify(mal).slice(0, 60));
 });
@@ -66,9 +173,8 @@ test('tiene tope: de cantidad y de tamaño', () => {
   const eq = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, k: 'banco', x: 0, z: 0, r: 0, p: 0, maq: ID(i + 1) }));
   assert.equal(con({ eq: eq(TOPES_DEL_SALON.equipos) }), true, 'trescientos equipos, todos unidos');
   assert.equal(con({ eq: eq(TOPES_DEL_SALON.equipos + 1) }), false);
-  const Q = Array.from({ length: 48 }, (_, i) => [-29.123456789012 + i / 10, 11.123456789012345]);
-  const zonas = Array.from({ length: 40 }, (_, i) => ({ ...SALON.zonas[1], id: i + 1, Q }));
-  assert.equal(con({ zonas }), false, 'cada lista entra en su tope, pero entero pesa demasiado');
+  assert.equal(con(lleno(5)), true);
+  assert.equal(con(lleno(80)), false, 'cada lista entra en su tope, pero entero pesa demasiado');
 });
 
 test('se guarda contra una versión: la primera vez, «v0»', () => {

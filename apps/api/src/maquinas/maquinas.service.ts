@@ -1,14 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   CambiarMaquinaRequestSchema,
   CodigoDeError,
   CodigoDeMaquinaSchema,
+  elSalonGuardado,
   GuardarSalonRequestSchema,
   LARGO_DEL_CODIGO_DE_MAQUINA,
   LETRAS_DEL_CODIGO_DE_MAQUINA,
   loQueVeQuienEscanea,
   NombrarGimnasioRequestSchema,
-  SalonSchema,
   SIN_SALON,
   SumarMaquinasRequestSchema,
   TOPES_DE_LAS_MAQUINAS,
@@ -65,6 +65,7 @@ const codigoNuevo = (): string => Array.from({ length: LARGO_DEL_CODIGO_DE_MAQUI
  */
 @Injectable()
 export class MaquinasService {
+  private readonly registro = new Logger('Maquinas');
   private readonly ofrece: boolean;
 
   constructor(
@@ -234,14 +235,15 @@ export class MaquinasService {
       const ids = ejercicios.map((e) => e.exerciseId);
       const zonas = await zonasDeEjercicios(tx, ids);
       const imagenes = await imagenesDeEjercicios(tx, ids, null);
-      const enElSalon = (await tx.salonDeGimnasio.count({ where: { gimnasioId: m.gimnasioId, contenido: { path: ['eq'], array_contains: [{ maq: m.id }] } } })) > 0;
+      // Con la misma regla que API-MAQ-11: si acá dice que sí, allá el plano está.
+      const salon = await tx.salonDeGimnasio.findFirst({ where: { gimnasioId: m.gimnasioId, contenido: { path: ['eq'], array_contains: [{ maq: m.id }] } }, select: { contenido: true } });
       return {
         data: {
           code: m.codigo,
           name: m.nombre,
           spot: m.lugar,
           gym: { name: m.gimnasio.nombre },
-          onFloorPlan: enElSalon,
+          onFloorPlan: this.enElPlano(salon?.contenido, m.id) !== null,
           exercises: ejercicios.map((e) => {
             const imagen = imagenes.get(e.exerciseId)?.imagen ?? null;
             const rutas = imagen ? this.medios.rutasDelCatalogoDeTodos(imagen.mediaId) : null;
@@ -280,7 +282,13 @@ export class MaquinasService {
       lectura: async (tx) => {
         const gimnasioId = await this.propio(tx, 'API-MAQ-09', actor, gymId, ctx);
         const s = await tx.salonDeGimnasio.findUnique({ where: { gimnasioId } });
-        return { data: s ? { version: token(s.version), savedAt: s.momentoDeActualizacion.toISOString(), plan: SalonSchema.parse(s.contenido) } : { version: SIN_SALON, savedAt: null, plan: null } };
+        if (!s) return { data: { version: SIN_SALON, savedAt: null, plan: null } };
+        const plan = elSalonGuardado(s.contenido);
+        if (!plan) {
+          this.registro.error(`El salón del gimnasio ${gimnasioId} (${token(s.version)}) no cumple el contrato de esta versión.`);
+          throw errores.salonIlegible();
+        }
+        return { data: { version: token(s.version), savedAt: s.momentoDeActualizacion.toISOString(), plan } };
       },
     });
   }
@@ -322,13 +330,18 @@ export class MaquinasService {
   async dondeEsta(code: string): Promise<MaquinaEnElSalonResponse> {
     this.exigirCodigo(code);
     const m = await this.prisma.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, retiradaEn: true, gimnasio: { select: { salon: { select: { contenido: true } } } } } });
-    const salon = m && !m.retiradaEn ? m.gimnasio.salon : null;
-    const ve = m && salon ? loQueVeQuienEscanea(SalonSchema.parse(salon.contenido), m.id) : null;
+    const ve = m && !m.retiradaEn ? this.enElPlano(m.gimnasio.salon?.contenido, m.id) : null;
     if (!ve) throw errores.recursoNoEncontrado();
     return { data: { code, ...ve } };
   }
 
   // ─── Apoyo ─────────────────────────────────────────────────────────────────────────────────
+  /** Lo que ve quien escanea. Un salón que no se puede leer es, para el público, uno donde la máquina no está. */
+  private enElPlano(contenido: unknown, machineId: string): ReturnType<typeof loQueVeQuienEscanea> {
+    const salon = contenido ? elSalonGuardado(contenido) : null;
+    return salon ? loQueVeQuienEscanea(salon, machineId) : null;
+  }
+
   private exigirCodigo(code: string): void {
     if (!CodigoDeMaquinaSchema.safeParse(code).success) throw errores.recursoNoEncontrado();
   }

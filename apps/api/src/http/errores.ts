@@ -62,6 +62,8 @@ export const errores = {
   /** 09:255-257: la versión mostrada ya no es la vigente. «El cliente no hace blind retry». */
   conflictoDeVersion: () =>
     new ErrorDeApi(409, CodigoDeError.VERSION_CONFLICT, 'Este contenido cambió desde que lo abriste. Actualizá la vista antes de volver a intentar.'),
+  /** DL-273: lo guardado sigue ahí y no se toca; un «no hay salón» invitaría a armar otro encima. */
+  salonIlegible: () => new ErrorDeApi(409, CodigoDeError.FLOOR_PLAN_UNREADABLE, 'Tu salón está guardado, pero esta versión de BE no lo puede abrir. No se perdió nada.'),
   /** 403 solo cuando revelar la prohibición no filtra existencia (09v7:151-157): el actor ya es participante. */
   accionNoPermitida: () => new ErrorDeApi(403, CodigoDeError.ACTION_FORBIDDEN, 'Esta acción no está disponible para vos.'),
   cursorInvalido: () => new ErrorDeApi(400, CodigoDeError.INVALID_CURSOR, 'La solicitud no es válida.'),

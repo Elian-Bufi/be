@@ -107,14 +107,20 @@ export const esMuebleDelSalon = (k: ClaseDeEquipo): boolean => 'mueble' in EQUIP
 
 // ─── Las piezas ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Hasta la décima de milímetro, que es como redondea el motor. Sin esto, «1e-300» pesa seis letras en el pedido y trescientas en la base, que
+ * escribe los números sin exponente: el tope de `largo` no la protegería.
+ */
+const hastaCuatroDecimales = (n: number): boolean => Math.round(n * 1e4) / 1e4 === n;
+const Medida = z.number().refine(hastaCuatroDecimales, { message: 'Va con hasta cuatro decimales.' });
 /** Un salón mide hasta 48 × 36: nada queda a más de 24 metros del centro, y se deja aire para lo que asoma. */
-const Coordenada = z.number().min(-30).max(30);
-const Largo = (min: number, max: number) => z.number().min(min).max(max);
+const Largo = (min: number, max: number) => Medida.min(min).max(max);
+const Coordenada = Largo(-30, 30);
 const Punto = z.tuple([Coordenada, Coordenada]);
 const Contorno = (tope: number) => z.array(Punto).min(3).max(tope);
 const Id = z.number().int().min(1).max(1_000_000);
 const Piso = z.number().int().min(0).max(TOPES_DEL_SALON.pisos - 1);
-const Giro = z.number().min(0).lt(360);
+const Giro = Medida.min(0).lt(360);
 const Color = z.string().regex(/^#[0-9a-f]{6}$/);
 const Si = z.literal(1);
 const Material = z.enum(['caucho', 'negro', 'gris', 'roble', 'nogal', 'cemento', 'porcelanato', 'pasto', 'pastoazul', 'pista']);
@@ -242,6 +248,15 @@ export const MaquinaEnElSalonSchema = z.strictObject({ code: CodigoDeMaquinaSche
 export type MaquinaEnElSalon = z.infer<typeof MaquinaEnElSalonSchema>;
 export const MaquinaEnElSalonResponseSchema = z.strictObject({ data: MaquinaEnElSalonSchema });
 export type MaquinaEnElSalonResponse = z.infer<typeof MaquinaEnElSalonResponseSchema>;
+
+/**
+ * Un salón que ya estaba guardado. `null`: el contrato de hoy no lo entiende, porque se lo guardó con algo que después cambió (un equipo que ya
+ * no está en la lista, un rango más corto). Se rompe solo por un error nuestro: la lista se agranda y no se achica (`contratos-salon.test.ts`).
+ */
+export function elSalonGuardado(contenido: unknown): Salon | null {
+  const r = SalonSchema.safeParse(contenido);
+  return r.success ? r.data : null;
+}
 
 /** Lo que ve quien escanea `machineId`. `null`: el gimnasio todavía no la puso en el salón. */
 export function loQueVeQuienEscanea(salon: Salon, machineId: string): Pick<MaquinaEnElSalon, 'equipmentId' | 'plan'> | null {
