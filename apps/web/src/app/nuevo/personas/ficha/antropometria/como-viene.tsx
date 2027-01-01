@@ -14,7 +14,7 @@ import { elDiaCivil } from '../../lectura';
 import { useFicha } from '../usar-ficha';
 import { DesdeCuando } from './desde-cuando';
 import { FiguraConMedidas, LA_FIGURA_ES, paraLaFigura, QueFigura } from './figura-con-medidas';
-import { cambio, conAlgoDe, conFechaEscrita, conUnidad, cuandoFue, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, unaPorDia, type Medida, type Toma } from './lectura';
+import { cambio, conAlgoDe, conFechaQueEntra, conUnidad, cuandoFue, deATomas, elEje, elTiempo, elValor, enElTiempo, enEseTiempo, enLaToma, hastaElDia, laFrase, laResta, laRestaDicha, lasDe, lasPrimeras, lugarDelDia, SIN_DATO, unaPorDia, type Medida, type Toma } from './lectura';
 import { enPixeles, Linea, useMirarUnaToma } from './linea';
 import type { LoLeido, QueSeMira } from './usar-lo-leido';
 
@@ -40,8 +40,9 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
   const enLaFigura = lasDe(medidas, familia);
   const conFigura = conAlgoDe(tomas, enLaFigura);
   const [enElCuerpo, contra] = [suya ?? conFigura[conFigura.length - 1] ?? vista, conFigura[0] ?? primera];
-  // Las fechas se escriben de costado: tantas como entran, y una por día.
-  const escritas = conFechaEscrita(unaPorDia(tomas, (t) => t.dia), Math.max(2, Math.min(5, Math.floor(ancho / (6 * rem)))));
+  const enLaLinea = (t: Toma) => enPixeles(lugarDelDia(eje, t.dia), ancho);
+  // Las fechas que entran sin pisarse, y una por día. Con su año, una mide unos 5 rem.
+  const escritas = conFechaQueEntra(unaPorDia(tomas, (t) => t.dia), enLaLinea, { fecha: 5.5 * rem, borde: 0.75 * rem, hasta: 5 });
   return (
     <div className="be-antropo-viene" data-sin-figura={enLaFigura.length === 0 ? '' : undefined}>
       <div className="be-antropo-viene__arriba">
@@ -72,7 +73,7 @@ export function ComoViene({ leido, mira }: { leido: LoLeido; mira: QueSeMira }) 
           <span className="be-nota">{hayFotos && primeras.some((m) => m.clave === 'peso') ? <><i className="be-antropo-clave-fotos" /> con fotos</> : null}</span>
           <div role="group" aria-label="Las tomas: con las flechas se pasa de una a otra" onClick={(e) => (mirada && !conElDedo.current && e.detail > 0 ? abrir(mirada) : undefined)}>
             {tomas.map((t) => (
-              <button key={t.id} {...boton(t)} className="be-antropo-rombo" data-mirada={t.id === vista.id ? '' : undefined} style={{ left: enPixeles(lugarDelDia(eje, t.dia), ancho) }} aria-haspopup="dialog">
+              <button key={t.id} {...boton(t)} className="be-antropo-rombo" data-mirada={t.id === vista.id ? '' : undefined} style={{ left: enLaLinea(t) }} aria-haspopup="dialog">
                 <span className="visualmente-oculto">
                   Toma del {cuandoFue(t, hoy)}
                   {idsConFotos.has(t.id) ? ', con fotos de esos días' : ''}

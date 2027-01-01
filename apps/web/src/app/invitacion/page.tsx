@@ -1,9 +1,16 @@
 import type { Metadata } from 'next';
-import { Encabezado } from '../../components/encabezado';
-import { Pie } from '../../components/pie';
+import { tarjeta } from '../../lib/tarjeta';
+import { Escena } from '../(entrada)/nuevo/entrar/escena';
 import { AbrirInvitacion } from './abrir-invitacion';
 
-export const metadata: Metadata = { title: 'Te invitaron a BE · BE', robots: { index: false, follow: false } };
+const DESCRIPCION = 'Un profesional te invitó a hacer tu seguimiento en BE. Abrí la invitación desde tu teléfono.';
+
+export const metadata: Metadata = {
+  title: 'Te invitaron a BE · BE',
+  description: DESCRIPCION,
+  ...tarjeta('Te invitaron a BE', DESCRIPCION),
+  robots: { index: false, follow: false },
+};
 
 /**
  * Website `/invitacion` (WP-INVITACION; DEUDA_LEGAJO DL-136): donde cae el enlace de una invitación si el teléfono no lo
@@ -12,12 +19,8 @@ export const metadata: Metadata = { title: 'Te invitaron a BE · BE', robots: { 
  */
 export default function Invitacion() {
   return (
-    <div className="cara-publica">
-      <Encabezado />
-      <main id="contenido" className="contenido acceso">
-        <AbrirInvitacion />
-      </main>
-      <Pie />
-    </div>
+    <Escena paraQuienInvitan>
+      <AbrirInvitacion />
+    </Escena>
   );
 }

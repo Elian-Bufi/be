@@ -408,7 +408,6 @@ function Descargar({ token, sesionPerdida }: { token: string; sesionPerdida: Ses
 }
 
 function Correos({ soporte, privacidad }: { soporte: string | null; privacidad: string | null }) {
-  if (!soporte && !privacidad) return <Renglon dato="Escribirnos" nota="El correo de ayuda todavía no está publicado." />;
   return (
     <>
       {soporte ? <Renglon dato={<a href={`mailto:${soporte}?subject=${encodeURIComponent('Ayuda con BE')}`}>{soporte}</a>} nota="Por la app, tu cuenta o el acceso. Escribí desde tu correo de BE." /> : null}

@@ -14,6 +14,8 @@
   gap: 0 clamp(1rem, 3vw, 4rem);
   align-items: center;
   min-height: 100dvh;
+  /* El año, al inclinarse, se sale un poco de su lugar: que no corra la página de costado. */
+  overflow-x: clip;
   padding-right: clamp(0.75rem, 4vw, 6rem);
   background: radial-gradient(50% 72% at 72% 50%, var(--superficie), transparent 74%), var(--be-hondo);
   color: var(--texto);
@@ -535,6 +537,30 @@
   background: var(--be-velo);
 }
 
+/* La invitación, en una computadora: el código para el teléfono, al lado de su texto. */
+.be-entrar .invitar__qr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.be-entrar .invitar__qr > figcaption {
+  text-wrap: pretty;
+}
+
+.be-entrar .codigo-qr {
+  border-radius: var(--be-radio-control);
+}
+
+.be-entrar__cuerpo > p {
+  margin: 0;
+}
+
+.be-entrar__cuerpo > p > .boton {
+  width: 100%;
+}
+
 @media (max-width: 73.75em) {
   .be-entrar {
     --aro: min(100dvh - 1.5rem, 48vw);
@@ -552,8 +578,9 @@
   .be-entrar {
     --aro: clamp(13.5rem, 100dvh - 36rem, min(92vw, 28rem));
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     gap: 0;
-    align-content: start;
+    align-items: stretch;
     padding-right: 0;
     background: radial-gradient(28rem 24rem at 50% 11rem, var(--superficie), transparent 76%), var(--be-hondo);
   }
@@ -568,8 +595,19 @@
     min-height: 100dvh;
   }
 
-  .be-entrar:has([data-solo-ancho]) .be-entrar__cuerpo {
+  .be-entrar__cuerpo {
+    grid-row: 2;
     align-content: start;
+  }
+
+  .be-entrar__lado > footer {
+    grid-row: 3;
+    gap: 0.375rem;
+    margin-top: 1rem;
+  }
+
+  .be .be-entrar__lado > footer a {
+    padding-inline: 0.6875rem;
   }
 
   .be-entrar:not(:has([data-solo-ancho])) .be-entrar__lado > header {

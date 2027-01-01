@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { Encabezado } from '../../components/encabezado';
-import { Pie } from '../../components/pie';
+import { Escena } from '../(entrada)/nuevo/entrar/escena';
+import { QrParaElTelefono } from './qr-para-el-telefono';
 
 /** A qué pantalla de la app lleva el botón: la raíz de `/abrir` es Inicio; `/abrir/nutricion` y `/abrir/entrenamiento`, el área. */
 export type AreaParaAbrir = 'nutricion' | 'entrenamiento';
@@ -20,25 +20,20 @@ export const enlaceDeLaAppParaAbrir = (area?: AreaParaAbrir): string => `be://ab
  */
 export function AbrirBe({ area }: { area?: AreaParaAbrir }) {
   return (
-    <div className="cara-publica">
-      <Encabezado />
-      <main id="contenido" className="contenido acceso">
-        <h1>Abrí BE en tu teléfono</h1>
-        <p>{FRASE[area ?? 'inicio']}</p>
-        <p>
-          <a className="boton boton--primario" href={enlaceDeLaAppParaAbrir(area)} data-abrir-be>
-            Abrir BE
-          </a>
-        </p>
-        <p className="nota">
-          ¿Todavía no la tenés?{' '}
-          <Link href="/#la-app" data-bajar-la-app-desde-abrir>
-            Bajá la app para Android
-          </Link>
-          .
-        </p>
-      </main>
-      <Pie />
-    </div>
+    <Escena paraQuienInvitan>
+      <h1>Abrí BE en tu teléfono</h1>
+      <p>{FRASE[area ?? 'inicio']}</p>
+      <p>
+        <a className="boton boton--primario" href={enlaceDeLaAppParaAbrir(area)} data-abrir-be>
+          Abrir BE
+        </a>
+      </p>
+      <QrParaElTelefono />
+      <p>
+        <Link className="boton boton--secundario" href="/#la-app" data-bajar-la-app-desde-abrir>
+          Todavía no la tengo
+        </Link>
+      </p>
+    </Escena>
   );
 }

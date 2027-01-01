@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { SCRIPT_DE_INICIO, TEMA_PREDETERMINADO } from '../lib/apariencia';
 import { SCRIPT_DE_ATRAS } from '../lib/ir-atras';
+import { direccionDelWebsite, tarjeta } from '../lib/tarjeta';
 import { ProveedorDeSesion } from '../lib/sesion';
 import { letraDeMarca, letraDeTexto } from '../letra/letra';
 import './tokens.css';
@@ -24,9 +25,13 @@ import './cuenta-y-roles.css';
 // Crítica del 2026-12-10: los campos decimales, con coma al salir.
 import { ComaDecimalAlSalir } from '../components/coma-decimal';
 
+const DESCRIPCION = 'Nutrición, Entrenamiento y Antropometría en un mismo lugar, para profesionales y las personas que acompañan.';
+
 export const metadata: Metadata = {
+  metadataBase: direccionDelWebsite(process.env.BE_DIRECCION_WEB),
   title: 'BE',
-  description: 'BE — Plataforma integrada de inteligencia en salud.',
+  description: DESCRIPCION,
+  ...tarjeta('BE', DESCRIPCION),
   robots: { index: false, follow: false },
 };
 

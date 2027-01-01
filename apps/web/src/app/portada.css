@@ -2748,7 +2748,8 @@ html:has(.po) {
   }
 
   .po-marca > .po-letra {
-    top: calc(var(--texto-arriba) - 0.75rem);
+    /* Apoyada en el gráfico: más arriba tocaba la nota del área. */
+    top: calc(var(--texto-arriba) - 0.3125rem);
   }
 
   .po-linea__datos {
@@ -3002,7 +3003,44 @@ html:has(.po) {
 }
 
 .po .pie__contenido {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
   max-width: none;
+}
+
+.po .pie ul {
+  gap: 0.5rem;
+}
+
+/* Lo que lleva a otra página es un botón, como en las demás páginas públicas (`hoja-publica.css`). */
+.po .pie a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  text-decoration: none;
+}
+
+.po .pie a:hover {
+  background: var(--be-velo);
+  color: var(--texto);
+}
+
+.po .pie .identidad {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 47.5em) {
+  .po .pie .identidad {
+    width: 100%;
+    margin: 0.5rem 0 0;
+  }
 }
 
 /* Los teléfonos más angostos: la barra dice lo mismo con menos letras. */

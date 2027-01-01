@@ -35,7 +35,7 @@
 
 /* Cada día ocupa lo mismo. Con menos lugar que ese, se corre de costado. */
 .be-semana-linea__dias {
-  --nombres: 8.75rem;
+  --nombres: 10.25rem;
   --un-dia: 2.75rem;
 
   position: relative;

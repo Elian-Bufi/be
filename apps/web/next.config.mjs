@@ -22,6 +22,10 @@
  * - BE_AVISOS_DE_PRUEBA: el interruptor, tal cual. Sin ella, «no»: la web se muestra como la final (pedido de Dirección del
  *   2026-12-29). Con «si», los avisos vuelven a aparecer fuera de producción.
  * Ninguna de las dos es secreta: van en el JS del website.
+ *
+ * La tarjeta que se ve al compartir un enlace (WhatsApp, redes) necesita la dirección completa de su imagen. BE_DIRECCION_WEB es
+ * optativa, para cuando haya un dominio propio; sin ella vale RENDER_EXTERNAL_URL, que Render le da a cada sitio. Sin ninguna (una
+ * PC), la tarjeta va sin imagen.
  * @type {import('next').NextConfig}
  */
 import { readFileSync } from 'node:fs';
@@ -33,11 +37,15 @@ const apiBaseUrl = (process.env.BE_API_BASE_URL ?? '').replace(/\/+$/, '');
 const googleWebClientId = (process.env.BE_GOOGLE_WEB_CLIENT_ID ?? '').trim();
 const ambiente = (process.env.BE_AMBIENTE ?? '').trim() || (desarrollo ? 'development' : 'test');
 const avisosDePrueba = process.env.BE_AVISOS_DE_PRUEBA ?? 'no';
+const direccionWeb = (process.env.BE_DIRECCION_WEB ?? process.env.RENDER_EXTERNAL_URL ?? '').trim().replace(/\/+$/, '');
 
 if (process.env.RENDER && !/^https:\/\/[a-z0-9.-]+$/i.test(apiBaseUrl)) {
   throw new Error('BE_API_BASE_URL es obligatoria en el build de Render: origen https de la API, sin ruta (DL-030)');
 }
 // La misma forma que exige la API (apps/api/src/config/entorno.ts).
+if (direccionWeb && !/^https:\/\/[a-z0-9.-]+$/i.test(direccionWeb)) {
+  throw new Error('BE_DIRECCION_WEB tiene que ser el origen https del website, sin ruta');
+}
 if (googleWebClientId && !/^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/.test(googleWebClientId)) {
   throw new Error('BE_GOOGLE_WEB_CLIENT_ID no tiene la forma de un client ID de Google (…apps.googleusercontent.com) (DL-138)');
 }
@@ -58,6 +66,7 @@ const nextConfig = {
     BE_COMMIT: process.env.RENDER_GIT_COMMIT ?? '',
     BE_CONSTRUIDO_EN: new Date().toISOString(),
     BE_API_BASE_URL: apiBaseUrl,
+    BE_DIRECCION_WEB: direccionWeb,
     BE_GOOGLE_WEB_CLIENT_ID: googleWebClientId,
     // WP-USO-FINAL UF-08: el ambiente y el interruptor de los avisos de prueba (ver arriba).
     BE_AMBIENTE: ambiente,

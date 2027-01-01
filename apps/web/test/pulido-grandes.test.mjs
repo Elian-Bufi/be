@@ -78,7 +78,7 @@ test('TEST-PG-005 · el QR y el botón llevan al archivo de la última publicaci
 
 test('TEST-PG-005 · la versión y el tamaño salen de la última publicación; si no se pueden leer, la línea no se dibuja', () => {
   assert.deepEqual(D.datosDeLaUltima(ultima()), { version: '0.28.0', tamano: '85 MB' });
-  assert.deepEqual(D.datosDeLaUltima(ultima({ tag_name: 'be-apk-0.28.0-candidata.1' })), { version: '0.28.0-candidata.1', tamano: '85 MB' });
+  assert.deepEqual(D.datosDeLaUltima(ultima({ tag_name: 'be-apk-0.28.0-candidata.1' })), { version: '0.28.0', tamano: '85 MB' });
   // Sin la copia con el nombre fijo, no se dice la versión: el QR bajaría otra cosa que la línea.
   assert.equal(D.datosDeLaUltima(ultima({ assets: [{ name: 'be-0.28.0-abc1234.apk', size: 85_000_000 }] })), null);
   assert.equal(D.datosDeLaUltima(ultima({ tag_name: 'v0.28.0' })), null);

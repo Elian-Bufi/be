@@ -17,15 +17,16 @@ import { LaSemana } from '../components/portada/semana';
 import { TiempoYRevisiones } from '../components/portada/tiempo-y-revisiones';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../lib/ambiente';
 import { COPY_DESCARGA } from '../lib/descarga-de-la-app';
+import { tarjeta } from '../lib/tarjeta';
 import { LETRAS_DE_LA_VERSION_NUEVA } from '../letra/letra-de-la-version-nueva';
 import './nuevo/nuevo.css';
 import './portada.css';
 
-export const metadata: Metadata = {
-  title: 'BE · El seguimiento de tus personas, en el tiempo',
-  description:
-    'Nutrición, Entrenamiento y Antropometría en un mismo lugar: planes, lo que la persona registra desde su app, revisiones con gráficos y las áreas sobre las mismas fechas.',
-};
+const TITULO = 'BE · El seguimiento de tus personas, en el tiempo';
+const DESCRIPCION =
+  'Nutrición, Entrenamiento y Antropometría en un mismo lugar: planes, lo que la persona registra desde su app, revisiones con gráficos y las áreas sobre las mismas fechas.';
+
+export const metadata: Metadata = { title: TITULO, description: DESCRIPCION, ...tarjeta(TITULO, DESCRIPCION) };
 
 /**
  * La portada pública de BE para profesionales (maqueta «La web de BE», aprobada por Dirección el 29/12). Cada parte es una pieza
