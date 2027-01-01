@@ -12,7 +12,7 @@ const montarMando = (ESC, MAR, AL) => {
   const acercar = (k, x = null, y = null) => { if (M.modo === 'caminar') { Mt.fov = lim(Mt.fov * k, 28, 74); return ESC.ir({ fov: Mt.fov, lento: 8 }); } const r0 = Mt.r; Mt.r *= k; topes(); const f = 1 - Mt.r / r0; const p = x === null ? null : ESC.enPiso(x, y); if (p && f > 0) { Mt.t.x += (lim(p.x, -GYM.ancho / 2, GYM.ancho / 2) - Mt.t.x) * f * 0.75; Mt.t.z += (lim(p.z, -GYM.fondo / 2, GYM.fondo / 2) - Mt.t.z) * f * 0.75; if (p.piso || Mt.t.y > 1.6) Mt.t.y += (p.y + 0.6 - Mt.t.y) * f * 0.75; topes(); } ESC.ir({ lento: 7 }); };
   lz.addEventListener('contextmenu', (e) => e.preventDefault());
   lz.addEventListener('pointerdown', (e) => {
-    dedos.set(e.pointerId, [e.clientX, e.clientY]); try { lz.setPointerCapture(e.pointerId); } catch {} lz.focus({ preventScroll: true }); if (M.quieto) return; ESC.cine.toca();
+    dedos.set(e.pointerId, [e.clientX, e.clientY]); try { lz.setPointerCapture(e.pointerId); } catch {} /* Con el dedo o el mouse, el marco del foco no va: es para el teclado. */ lz.toggleAttribute('data-tocado', true); lz.focus({ preventScroll: true }); if (M.quieto) return; ESC.cine.toca();
     if (dedos.size === 2) { if (g?.t === 'equipo' || g?.t === 'dial') AL.suelta?.(g, true); const [a, b] = [...dedos.values()]; pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; g = { t: 'dos', mov: 99 }; return; }
     g = { t: 'gira', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mov: 0, corre: e.button === 2 || e.button === 1 || e.shiftKey };
     if (M.edita && e.button === 0) { const p = ESC.enPiso(e.clientX, e.clientY); if (p && MAR.enDial(p)) { g.t = 'dial'; AL.empieza?.('dial', p); return; } const id = ESC.tocado(e.clientX, e.clientY); if (id !== null) { g.t = 'equipo'; g.id = id; g.p0 = p; } }
@@ -68,7 +68,7 @@ const montarMando = (ESC, MAR, AL) => {
   addEventListener('keydown', (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (M.modo === 'caminar') { const k = e.key.toLowerCase(); if (/^(w|a|s|d|arrow.*|shift)$/.test(k)) { teclas.add(k); if (k.startsWith('arrow')) e.preventDefault(); toca(); ESC.pedir(); } } }); 
   /* Con el salón enfocado, las flechas giran y + y − acercan. */
   lz.addEventListener('keydown', (e) => { if (M.modo === 'caminar' || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key; const f = { ArrowLeft: [42, 0], ArrowRight: [-42, 0], ArrowUp: [0, 32], ArrowDown: [0, -32] }[k]; if (f && M.flechas) { e.preventDefault(); toca(); girar(...f); } else if (/^[+=\-_]$/.test(k)) { e.preventDefault(); toca(); acercar(/[+=]/.test(k) ? 0.85 : 1.18); } });
-  addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
+  addEventListener('keydown', () => lz.removeAttribute('data-tocado'), true); addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
 
   /** Cambia la forma de mirar. */
   const modo = (k, o = {}) => {
@@ -81,5 +81,7 @@ const montarMando = (ESC, MAR, AL) => {
   const cancela = () => { const q = g; if (q?.t !== 'equipo' && q?.t !== 'dial') return; g = null; if (q.va || q.t === 'dial') AL.suelta?.(q, true); };
   /** Sube o baja caminando hasta un piso, y se aleja unos pasos de la escalera. */
   const irAlPiso = (n) => { if (n === yo.p && !yo.e) return; const e = n > yo.p ? GYM.escaleras.find((x) => x.p === n - 1) : GYM.escaleras.find((x) => x.p === n); if (!e) return AL.noLlega?.(n); const s = ESCAL.sale(e); const q = n > yo.p ? [s.m[0] + s.hacia[0] * 2.4, s.m[1] + s.hacia[1] * 2.4] : ESCAL.pie(e); const c = PLANTA.centro(GYM.P, n > yo.p ? [contornoDe(n)] : []); irCaminando({ x: q[0], z: q[1], piso: n, mira: c.r ? [c.x, c.z] : [0, 0] }); };
-  return { irAlPiso, get piso() { return yo.p; }, cancela, M, modo, girar, acercar, correr, irCaminando, olvidar: () => { red = null; }, get camina() { return M.modo === 'caminar'; } };
+  /** Queda parado donde estaba la cámara, mirando para el mismo lado: desde ahí se sigue a pie. `y`: la altura de los ojos. */
+  const quedar = (x, y, z) => { M.modo = 'caminar'; red = null; sigue = null; teclas.clear(); const s = GYM.escaleras.map((e) => ({ e, s: sobreEsc(e, x, z, 0.1) })).find((q) => q.s && Math.abs(q.s.y + PISO_OJO - y) < 0.5); const n = GYM.pisos.findLastIndex((_, i) => alturaDe(i) < y - 0.9); yo = s ? { p: s.e.p, e: s.e, y: s.s.y } : { p: n, e: null, y: alturaDe(n) }; sube = y - PISO_OJO - yo.y; return yo.p; };
+  return { irAlPiso, quedar, get piso() { return yo.p; }, cancela, M, modo, girar, acercar, correr, irCaminando, olvidar: () => { red = null; }, get camina() { return M.modo === 'caminar'; } };
 };

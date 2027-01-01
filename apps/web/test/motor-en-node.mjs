@@ -76,8 +76,9 @@ function elemento(datos = {}) {
  * - `manda(que, datos)`: lo que manda la página de BE.
  * - `toca({ hace: 'deshacer' })`: un toque en un botón con ese `data-hace`.
  * - `ve(codigo)`: lo que vale algo del motor.
+ * `pide`: lo demás que se le pide al abrir (`equipo`, `ejercicio`).
  */
-export async function abrirElMotor({ como = 'salon', salon = null, maquinas = [], modo = 'armar', mas = {} } = {}) {
+export async function abrirElMotor({ como = 'salon', salon = null, maquinas = [], modo = 'armar', mas = {}, pide = {} } = {}) {
   const dichos = [];
   const delaVentana = new Map();
   const padre = { postMessage: (d) => dichos.push(d), location: { origin: 'https://be.example' } };
@@ -114,9 +115,9 @@ export async function abrirElMotor({ como = 'salon', salon = null, maquinas = []
     EQ3: new Proxy({}, { get: () => ({ gestos: [{ n: '' }, { n: '' }] }) }), CUERPO3D: deMentira({ texturas: async () => {}, dos: () => true }), FIGURA: deMentira(), PINTURA: deMentira({ TERMINA: { grafito: { n: 'Grafito' } } }), LUZ: deMentira(), ...mas,
   });
   vm.runInContext(js('t-piezas').split('\n').filter((l) => /^const (lim|suave|PI) = /.test(l)).join('\n') + '\nconst GESTO_DE = new Map(); const CODIGOS = false; const ANGULO_MAQUETA = -0.46; const miradorDe = () => ({ fov: 50 });', ventana);
-  for (const f of ['d-catalogo', 'd-laminas', 'd-planes', 'd-iconos', 'd-equipos', 'd-lados', 'd-obra', 't-planta', 'g-salon', 'g-edificio', 'g-zonas', 'g-muros', 'g-camino', 'g-cuentas', 'g-planta', 'g-be', 'g-app']) vm.runInContext(js(f), ventana, { filename: `${f}.js` });
+  for (const f of ['d-catalogo', 'd-laminas', 'd-planes', 'd-iconos', 'd-equipos', 'd-lados', 'd-obra', 't-planta', 'g-salon', 'g-edificio', 'g-zonas', 'g-muros', 'g-camino', 'g-cuentas', 'g-planta', 'g-llevar', 'g-be', 'g-app']) vm.runInContext(js(f), ventana, { filename: `${f}.js` });
   const llega = (data) => (delaVentana.get('message') ?? []).forEach((f) => f({ source: padre, origin: 'https://be.example', data: { be: 'pagina', ...data } }));
-  llega({ que: 'abrir', salon, modelo: null, maquinas, modo, nombre: 'Mitre' });
+  llega({ que: 'abrir', salon, modelo: null, maquinas, modo, nombre: 'Mitre', ...pide });
   const manda = (que, datos = {}) => llega({ que, ...datos });
   const ve = (codigo) => JSON.parse(vm.runInContext(`JSON.stringify((${codigo}) ?? null)`, ventana));
   for (let i = 0; i < 400 && !dichos.some((d) => d.que === 'listo'); i++) await new Promise((r) => setTimeout(r, 5));

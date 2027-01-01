@@ -44,7 +44,7 @@ window.ANFITRION = (() => {
     return `<section class="maq"><p class="mono">La máquina de BE</p><p class="nota">Este equipo todavía no tiene una: nadie puede escanearlo.</p><button type="button" class="bo bo--si bo--ancho" data-be-une>Elegir su máquina</button></section>`;
   };
   return {
-    como, soloSalon, sePasa, dice, abierto, pone, nombreDe, ficha, equipo: null, nombre: '',
+    como, soloSalon, sePasa, dice, abierto, pone, nombreDe, ficha, equipo: null, nombre: '', ejercicio: '',
     /** Cuál de los salones que mandó BE está puesto. Vuelve con cada cambio: así la página sabe si se hizo sobre uno que ya no es el último. */
     vuelta: 0,
     oye: (f) => { escucha = f; for (const m of cola.splice(0)) f(m); },

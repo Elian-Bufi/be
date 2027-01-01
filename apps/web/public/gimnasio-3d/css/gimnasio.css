@@ -12,7 +12,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fondo)
 .gy h1, .gy h2, .gy h3, .gy p, .gy ul, .gy ol, .gy dl, .gy dd { margin: 0; padding: 0; }
 .gy ul, .gy ol { list-style: none; }
 .gy :focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
-.gy-lienzo canvas:focus-visible { outline: 2px solid var(--foco) !important; outline-offset: -4px; }
+.gy-lienzo canvas:focus-visible { outline: 2px solid var(--foco) !important; outline-offset: -4px; } .gy-lienzo canvas[data-tocado]:focus-visible { outline: none !important; }
 .gy ::placeholder { color: var(--tenue); opacity: 1; }
 .ic { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .gy-lienzo, .gy-pines, .gy-med { position: absolute; inset: 0; }
@@ -695,6 +695,10 @@ details .nota { margin-top: 10px !important; }
 .gy[data-be="maquina"] { --abajo: 0px; }
 .gy[data-be="maquina"] .pin--t { display: flex; align-items: center; background: var(--tinta); color: var(--fondo); font-size: 14px; }
 .gy[data-be="maquina"] .seg--quien button { flex: none; padding: 0 16px; }
+.gy[data-be="maquina"] .man .bo { min-height: 44px; }
+.gy[data-be="maquina"] .man .bo--solo { width: 44px; border-radius: 999px; }
+/* Mientras te lleva, nada más que el camino y «Saltear». */
+.gy[data-be="maquina"][data-va] :is(.gy-vistas, .gy-pisos, .gy-cred) { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
 .gy .maq { padding: 14px; border-radius: 16px; border: 1px solid var(--pa-b); background: color-mix(in srgb, var(--accion) 7%, transparent); }
 .maq h3 { font-family: Poppins, sans-serif; font-weight: 400; font-size: 18px; line-height: 24px; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .gy .maq .cifras dd { font-size: 20px; line-height: 27px; white-space: nowrap; }

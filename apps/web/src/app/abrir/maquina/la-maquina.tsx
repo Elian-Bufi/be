@@ -7,14 +7,14 @@
  */
 import { codigoALaVista, LARGO_DEL_CODIGO_DE_MAQUINA, RUTA_DE_LA_MAQUINA, type MaquinaPublica } from '@be/domain';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CREDITO_DEL_CUERPO, CuerpoEnMovimiento, type Cual } from '../../../components/portada/cuerpo-en-movimiento';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { adelantarElCuerpo, CREDITO_DEL_CUERPO, CuerpoEnMovimiento, type Cual } from '../../../components/portada/cuerpo-en-movimiento';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
-import { useImagenDeRutaFirmada } from '../../../lib/medios';
+import { useALaVista, useImagenDeRutaFirmada } from '../../../lib/medios';
 import { Campo } from '../../nuevo/piezas/campo';
-import { Segmento } from '../../nuevo/piezas/segmento';
+import { Segmento, useLoQueSigue } from '../../nuevo/piezas/segmento';
 import { DondeEsta } from './donde-esta';
 import { hayQueNombrarlo, loPedido, porQueNoAbre, SIN_CONTAR, susMusculos, type EjercicioDeLaMaquina } from './lectura';
 
@@ -40,6 +40,11 @@ export function LaMaquina() {
   const [lectura, setLectura] = useState<Lectura>({ tipo: 'cargando' });
   /** Al reintentar, el aviso se queda hasta que hay respuesta: si se fuera, quien usa teclado perdería el lugar. */
   const [probando, setProbando] = useState(false);
+
+  // Casi todos los ejercicios tienen su movimiento: empieza a bajar junto con la máquina, no después.
+  useEffect(() => {
+    if (codigo) void adelantarElCuerpo('mujer');
+  }, [codigo]);
 
   useEffect(() => {
     if (!codigo) return;
@@ -93,7 +98,7 @@ export function LaMaquina() {
   return <Hoja key={lectura.maquina.code} maquina={lectura.maquina} enfocar={vez > 0} />;
 }
 
-function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean }) {
+export function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean }) {
   const titulo = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (enfocar) titulo.current?.focus();
@@ -106,7 +111,7 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
   const { principales, acompanan, encendidos } = susMusculos(ejercicio.muscleZones);
   const varios = maquina.exercises.length > 1;
   const seMueve = seMueven?.has(ejercicio.name) ?? false;
-  const foto = <Foto clave={`${maquina.code}|${ejercicio.exerciseId}`} ejercicio={ejercicio} />;
+  const foto = <Foto key={ejercicio.exerciseId} clave={claveDe(maquina, ejercicio)} ejercicio={ejercicio} />;
   return (
     <article className="maq-hoja">
       <header>
@@ -119,15 +124,6 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
         </h1>
       </header>
       <div className="maq-ver">
-        {varios ? (
-          <div className="maq-cuales" role="group" aria-label="Qué se hace en esta máquina">
-            {maquina.exercises.map((e, i) => (
-              <button key={e.exerciseId} type="button" aria-pressed={i === elegido} onClick={() => setElegido(i)}>
-                {e.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
         <div className="maq-escenario">
           {seMueve ? <Segmento className="maq-quien" etiqueta="Qué cuerpo lo hace" valor={quien} opciones={CUERPOS} alElegir={setQuien} /> : null}
           {seMueve ? (
@@ -138,9 +134,10 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
             <div className="maq-quieta">{foto}</div>
           )}
         </div>
+        {varios ? <LosEjercicios maquina={maquina} elegido={elegido} alElegir={setElegido} /> : null}
       </div>
       <div className="maq-dice">
-        {!varios && hayQueNombrarlo(maquina, ejercicio) ? <h2>{ejercicio.name}</h2> : null}
+        {varios || hayQueNombrarlo(maquina, ejercicio) ? <h2>{ejercicio.name}</h2> : null}
         {principales.length > 0 ? (
           <dl className="maq-musculos">
             <div>
@@ -155,7 +152,8 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
             ) : null}
           </dl>
         ) : null}
-        {maquina.onFloorPlan ? <DondeEsta codigo={maquina.code} nombre={maquina.name} /> : null}
+        {seMueve && principales.length > 0 ? <p className="maq-guia">Se encienden más fuerte al empujar y más suave al volver. Es una guía visual, no una medición.</p> : null}
+        {maquina.onFloorPlan ? <DondeEsta codigo={maquina.code} nombre={maquina.name} ejercicio={ejercicio.name} /> : null}
         <section className="maq-seguir" aria-labelledby="titulo-seguir">
           <h2 id="titulo-seguir">¿Entrenás con BE?</h2>
           <p>Tus series, tus kilos y tus descansos están en la app.</p>
@@ -175,8 +173,43 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
   );
 }
 
+/** Lo que se hace en esta máquina, en fotos: se elige una sola, así que con teclado es una sola parada y se recorre con las flechas. */
+function LosEjercicios({ maquina, elegido, alElegir }: { maquina: MaquinaPublica; elegido: number; alElegir: (i: number) => void }) {
+  const nombre = useId();
+  const sigue = useLoQueSigue<HTMLFieldSetElement>(String(elegido), maquina.code);
+  return (
+    <fieldset {...sigue} className="maq-tira">
+      <legend className="visualmente-oculto">Qué se hace en esta máquina</legend>
+      {maquina.exercises.map((e, i) => (
+        <label key={e.exerciseId}>
+          <input type="radio" name={nombre} checked={i === elegido} onChange={() => alElegir(i)} />
+          <Miniatura clave={claveDe(maquina, e)} ejercicio={e} />
+          <span>{e.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+const claveDe = (maquina: MaquinaPublica, e: EjercicioDeLaMaquina) => `${maquina.code}|${e.exerciseId}`;
+
+function Miniatura({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDeLaMaquina }) {
+  const { ref, aLaVista } = useALaVista<HTMLSpanElement>(ejercicio.image !== null);
+  const estado = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail, aLaVista);
+  return (
+    <span ref={ref} className={`maq-tira__foto ${estado.tipo === 'cargando' ? 'be-espera' : ''}`}>
+      {/* El nombre va al lado: la foto no suma otra lectura. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {estado.tipo === 'lista' ? <img src={estado.dataUrl} alt="" decoding="async" /> : estado.tipo === 'cargando' ? null : <Icono nombre="entrenamiento" tamano={20} />}
+    </span>
+  );
+}
+
+/** La foto grande y, hasta que llega, la chica: pesa poco y suele estar ya en la tira. */
 function Foto({ clave, ejercicio }: { clave: string; ejercicio: EjercicioDeLaMaquina }) {
-  const estado = useImagenDeRutaFirmada(ejercicio.image ? clave : null, ejercicio.image?.large);
+  const grande = useImagenDeRutaFirmada(ejercicio.image ? clave : null, ejercicio.image?.large);
+  const chica = useImagenDeRutaFirmada(ejercicio.image ? `${clave}|chica` : null, ejercicio.image?.thumbnail);
+  const estado = grande.tipo === 'lista' ? grande : chica.tipo === 'lista' ? chica : grande;
   if (estado.tipo === 'cargando') return <span className="be-espera maq-espera-foto" aria-hidden="true" />;
   if (estado.tipo !== 'lista') return <Icono nombre="entrenamiento" tamano={20} />;
   // eslint-disable-next-line @next/next/no-img-element

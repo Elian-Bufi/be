@@ -632,38 +632,34 @@ test('en otro piso nunca es «cerca»: primero se dice el piso, y después de qu
   assert.deepEqual([1, 2, 3].map((n) => L.dondeQueda(s, n)), ['En el primer piso, del lado de la entrada, a la derecha', 'En el segundo piso, al fondo, a la izquierda', 'Cerca de la entrada, a la derecha']);
 });
 
-/** Un punto del salón, como queda en el plano: a la derecha y hacia abajo. */
-const enElPlano = (v, [x, z]) => { const a = (v.giro * Math.PI) / 180; return [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)]; };
-
 test('las palabras y el plano nunca se contradicen', () => {
   for (const [que, forma] of Object.entries(FORMAS)) for (const p of [0, 1]) {
     const s = conForma(forma, grilla(forma[0]).slice(0, 300).map(([x, z], i) => ({ id: i + 1, k: 'banco', x, z, r: 0, p })), { pisos: [{}, { P: forma[0] }] });
     for (const q of s.eq) {
       const v = L.elPlano(s, q.id);
-      const [ex, ey] = enElPlano(v, v.entrada.en);
-      const [x, y] = enElPlano(v, [v.esta.x, v.esta.z]);
+      // Con dos pisos se los dibuja uno encima del otro y acostados: de qué lado queda se mira en el suyo, con la entrada justo abajo.
+      const alto = p ? 0.6 : 1;
+      const enSuPiso = ([a, b]) => [a, b / alto];
+      const [ex, ey] = enSuPiso(v.en(L.laEntrada(s).en, p));
+      const [x, y] = enSuPiso(v.esta.centro);
+      assert.equal(v.entrada[0], ex, 'las entradas de los dos pisos están una arriba de la otra');
       const dice = L.dondeQueda(s, q.id);
       const esta = `${que}, piso ${p}: «${dice}» en ${(x - ex).toFixed(1)}, ${(y - ey).toFixed(1)}`;
       if (/izquierda/.test(dice)) assert.ok(x < ex, esta);
       if (/derecha/.test(dice)) assert.ok(x > ex, esta);
       if (/de frente/.test(dice)) assert.ok(Math.abs(x - ex) < Math.max(1.01, (ey - y) * 0.61), esta);
-      const arriba = v.contorno.map((c) => ey - enElPlano(v, c)[1]);
+      const arriba = v.pisos[p].contorno.map((c) => ey - enSuPiso(c)[1]);
       if (/al fondo/i.test(dice)) assert.ok(ey - y > Math.max(...arriba) * 0.6, esta);
       if (/más atrás/i.test(dice)) assert.ok(y > ey, esta);
       if (/a mitad/i.test(dice)) assert.ok(ey - y > 0 && ey - y < Math.max(...arriba) * 0.7, esta);
       // Y todo entra en el cuadro.
-      for (const c of [...v.contorno, ...(v.abajo ?? [])].map((c) => enElPlano(v, c))) assert.ok(c[0] >= v.marco.x && c[0] <= v.marco.x + v.marco.ancho && c[1] >= v.marco.z && c[1] <= v.marco.z + v.marco.alto, `${que}: se corta`);
+      for (const c of v.pisos.flatMap((f) => [...f.contorno, ...(f.abajo ?? [])])) assert.ok(c[0] >= v.marco.x && c[0] <= v.marco.x + v.marco.ancho && c[1] >= v.marco.z && c[1] <= v.marco.z + v.marco.alto, `${que}: se corta`);
     }
   }
 });
 
-/** Las cuatro puntas de un rectángulo del plano, leídas de lo que se dibujó. */
-const puntasDelRect = (t) => {
-  const n = (k) => Number(new RegExp(` ${k}="(-?[\\d.e-]+)"`).exec(t)[1]);
-  const [, x, z, giro] = /transform="translate\((\S+) (\S+)\) rotate\((\S+)\)"/.exec(t).map(Number);
-  const a = (giro * Math.PI) / 180;
-  return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => [n('x') + i * n('width'), n('y') + j * n('height')]).map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]);
-};
+/** Las puntas de algo del plano, leídas de lo que se dibujó. */
+const puntasDe = (t) => / points="([^"]+)"/.exec(t)[1].split(' ').map((q) => q.split(',').map(Number));
 const mismasPuntas = (a, b, que) => {
   assert.equal(a.length, b.length, que);
   for (const p of a) assert.ok(b.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.011), `${que}: ${JSON.stringify([a, b])}`);
@@ -677,21 +673,28 @@ test('el plano dibuja cada equipo y cada escalera donde los pone el salón en 3D
   const m = await abrirElMotor({ salon: s });
   const suyas = m.ve('{ eq: GYM.eq.map((q) => [q.id, puntasDe(q)]), esc: GYM.escaleras.map((q) => [q.id, ESCAL.puntas(q)]) }');
   const [delEquipo, deLaEscalera] = [new Map(suyas.eq), new Map(suyas.esc)];
-  for (const [equipmentId, otros, escaleras] of [[7, [8], [1]], [8, [7], [1]], [9, [10], [1, 2, 3]]]) {
+  // En cada piso, los equipos y las escaleras: las que salen de ese piso y las que llegan. De una de arriba se dibujan los dos pisos.
+  for (const [equipmentId, pisos, cuantas] of [[7, [[[8], [1]]], 1], [8, [[[7], [1]]], 1], [9, [[[7, 8], [1]], [[10], [1, 2, 3]]], 3]]) {
     const t = html(Plano, { donde: { plan: s, equipmentId } });
-    const rects = (clase) => [...t.matchAll(new RegExp(`<rect class="${clase}"[^>]*>`, 'g'))].map((x) => puntasDelRect(x[0]));
-    assert.equal(rects('maq-plano__esta').length, 1);
-    mismasPuntas(rects('maq-plano__esta')[0], delEquipo.get(equipmentId), 'la que se escaneó');
-    assert.equal(rects('maq-plano__equipo').length, otros.length);
-    otros.forEach((n, i) => mismasPuntas(rects('maq-plano__equipo')[i], delEquipo.get(n), `equipo ${n}`));
+    const v = L.elPlano(s, equipmentId);
+    const suyo = (l, p) => l.map((c) => v.en(c, p));
+    const dibujos = (de, clase) => [...de.matchAll(new RegExp(`<polygon class="${clase}"[^>]*>`, 'g'))].map((x) => puntasDe(x[0]));
+    assert.equal(dibujos(t, 'maq-plano__esta').length, 1);
+    mismasPuntas(dibujos(t, 'maq-plano__esta')[0], suyo(delEquipo.get(equipmentId), pisos.length - 1), 'la que se escaneó');
+    const partes = t.split('<g data-piso=').slice(1);
+    assert.equal(partes.length, pisos.length);
+    pisos.forEach(([otros, escaleras], p) => {
+      const equipos = dibujos(partes[p], 'maq-plano__equipo');
+      assert.equal(equipos.length, otros.length);
+      otros.forEach((n, i) => mismasPuntas(equipos[i], suyo(delEquipo.get(n), p), `equipo ${n}`));
+      const dibujadas = [...partes[p].matchAll(/<g class="maq-plano__escalera"[^>]*>(<polygon[^>]*>)/g)].map((x) => puntasDe(x[1]));
+      assert.equal(dibujadas.length, escaleras.length, `escaleras desde ${equipmentId}`);
+      escaleras.forEach((n, i) => mismasPuntas(dibujadas[i], suyo(deLaEscalera.get(n), p), `escalera ${n}`));
+    });
     const aro = /<circle class="maq-plano__aro" cx="(\S+)" cy="(\S+)"/.exec(t);
     const q = s.eq.find((x) => x.id === equipmentId);
-    assert.deepEqual([Number(aro[1]), Number(aro[2])], [q.x, q.z], 'el aro');
-    // Las escaleras que salen de ese piso y las que llegan.
-    const dibujadas = [...t.matchAll(/<g class="maq-plano__escalera"[^>]*(transform="[^"]*")[^>]*><rect([^>]*)>/g)].map((x) => puntasDelRect(`${x[2]} ${x[1]}`));
-    assert.equal(dibujadas.length, escaleras.length, `escaleras desde ${equipmentId}`);
-    escaleras.forEach((n, i) => mismasPuntas(dibujadas[i], deLaEscalera.get(n), `escalera ${n}`));
-    assert.match(t, escaleras.length === 1 ? />Escalera</ : />Escaleras</);
+    assert.deepEqual([Number(aro[1]), Number(aro[2])], v.en([q.x, q.z], q.p), 'el aro');
+    assert.match(t, cuantas === 1 ? />Escalera</ : />Escaleras</);
     assert.match(t, q.p ? /Entrada, en la planta baja/ : />Entrada</);
   }
   assert.doesNotMatch(html(Plano, { donde: { plan: salon([eq(1, 'prensa')]), equipmentId: 1 } }), /Escalera/);

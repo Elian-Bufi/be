@@ -13079,6 +13079,9 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - **En el navegador no queda nada.** Lo que no se pudo guardar sigue en la memoria de la pestaña mientras dura la sesión. Si la sesión termina con algo sin guardar, la entrada lo dice.
 - **Un salón guardado que una versión nueva no entiende no se tapa.** A su responsable le responde 409 `FLOOR_PLAN_UNREADABLE`, y la pantalla dice que sigue guardado y no ofrece armar otro; quien escanea ve la máquina sin el plano. Por eso las listas del contrato se agrandan y no se achican: una prueba tiene escritas todas las palabras que alguna versión dejó guardar.
 - **Las palabras y el plano de quien escanea salen de la misma cuenta.** «Cerca de la entrada» es por los metros que hay hasta la puerta, no por la profundidad, y en otro piso no se dice. El plano se gira para que la entrada quede abajo, así «a la izquierda» es a la izquierda del dibujo; y muestra las escaleras.
+- **El camino también.** Del plano al 3D es una sola cuenta: `caminoHasta`, en `g-camino.js`, desde la puerta hasta el frente de la máquina, por los pasillos y por la escalera. El plano la corre en otro hilo (`caminos.js`, 10 KB comprimido, que sale de ese mismo archivo) sin bajar el motor. Si hay que caminar más de 12 metros no se dice «cerca» y se dice cuánto, redondeado a cinco; si caminando no se llega, no hay trazo y las palabras siguen. De una máquina de arriba se dibujan los dos pisos, uno sobre otro.
+- **«Llevame» hace ese camino en 3D** a la altura de los ojos, entre 6 y 12 segundos, sin girar nunca a más de 80 grados por segundo, y termina frente a alguien que la usa. Tocar lo corta y la vista queda ahí. Con «menos movimiento» no hay viaje: el trazo está entero y el 3D abre quieto.
+- **El orden de la página al escanear:** la máquina, el movimiento, los ejercicios en una tira de fotos (una sola elección), los músculos y dónde está. La respuesta pública no suma ningún dato.
 - **El motor trata el plano como un dato ajeno:** arma HTML con él, así que lo que entra y lo que sale se limpia en un solo lugar (`public/gimnasio-3d/js/g-be.js`) y los nombres se escriben como texto.
 - **La página para instituciones queda igual:** sin cuenta ni servidor, guarda en el navegador de quien la prueba.
 - Familia **API-MAQ** (09 a 11), una tabla que solo suma (`20270101120000_salon_de_gimnasio`) y un dato nuevo en API-MAQ-07: `onFloorPlan`, si se puede ver dónde está.
@@ -13090,4 +13093,4 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - que otra persona del gimnasio lo arme con su propia cuenta: hoy es uno solo, el mismo de DL-272;
 - que la app lo muestre: la dirección de una máquina se abre en la web.
 
-**Pruebas:** `packages/domain/src/contratos-salon.test.ts`, `test/integration/salon.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/salon.test.mjs`.
+**Pruebas:** `packages/domain/src/contratos-salon.test.ts`, `test/integration/salon.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts`, `apps/web/test/camino.test.mjs` y `apps/web/test/salon.test.mjs`.

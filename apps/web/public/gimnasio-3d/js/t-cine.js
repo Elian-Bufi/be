@@ -216,6 +216,10 @@ le = -mvPosition.z; }`, fragmentShader: 'varying float le; void main() { gl_Frag
       else { const l = aOjo(f, lados(f)); l.sort((a, b) => b.s - a.s); const m = l[0] ?? { th: f.giro + 0.8, ph: 1.32, r: f.r }; f.abre = [0.14, 0.14]; f.b = encuadra(f, m.th, m.ph, m.r); }
       const { a, th, ph, r, fov } = f.b; return { a: a.toArray(), th, ph, r, fov, cine: f };
     };
+    /** Elige el lado de una máquina antes de ir, sin mover la cámara: cuando vaya, ya sabe desde dónde. */
+    const deAntemano = (id, G, o = {}) => new Promise((ok) => { const f = arma(id, G, o); if (!f || previas.has(f.clave)) return ok(); const v = version; prueba(f, () => v === version, (q) => { if (q && v === version) previas.set(f.clave, q); ok(); }); pedir(); });
+    /** Estos equipos, y quienes los usan, quedan transparentes: la cámara está por pasarles por al lado. */
+    const deja = (ids) => { if (!F) return; for (const id of ids) { const o = equipos.get(id); if (o) F.marca.add(o); for (const q of gente.values()) if (q.eq === id) F.marca.add(q); } };
     const pone = (f) => { const { a, th, ph, r, fov } = f.b; Mt.t.copy(a); Mt.th = corto(C.th, th); Mt.ph = ph; Mt.r = r; Mt.fov = fov; if (f.B.ref) sigue(f, true); f.off = 0; f.va = Math.min(f.va, 0.4); };
     /** Quiénes están ahora, y dónde: si cambia, hay que volver a mirar qué tapa. */
     const quienes = () => { let s = String(version); for (const p of gente.values()) s += `|${p.id}·${p.eq}`; return s; };
@@ -293,7 +297,7 @@ le = -mvPosition.z; }`, fragmentShader: 'varying float le; void main() { gl_Frag
     /** Un ejemplo de cada material, para ir preparando sus programas mientras carga la página. */
     const muestras = (q, deHuesos, varios) => { q.setAttribute('aDat', new T.BufferAttribute(new Float32Array(12), 4)); return { escena: [new T.Mesh(q, M.edificio), new T.Mesh(q, M.cristal)], sueltas: [deHuesos(M.cuerpo), varios(M.equipo), deHuesos(M.gente), deHuesos(M.silueta)], pases: [M.borra, M.junta], nada: eC }; };
     return {
-      toma, empieza, termina, toca, cambio, adelanta, nuevoLibre, reencuadra, paso, silueta, vidrio, viste, muestras,
+      toma, prepara: deAntemano, deja, empieza, termina, toca, cambio, adelanta, nuevoLibre, reencuadra, paso, silueta, vidrio, viste, muestras,
       /** La persona está moviendo la cámara, o recién la soltó. */
       get enMano() { return mano && performance.now() - ultimaMano < 8000; }, get foco() { return F; }, get mano() { return mano; },
       /** La cámara la lleva el cine (y no la persona). `espera`: todavía no se movió, para no saltar dos veces. */
