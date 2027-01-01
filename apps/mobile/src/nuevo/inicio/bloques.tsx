@@ -58,6 +58,7 @@ import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { textoDeLaFalla, type AlPerderLaSesion, type Falla } from './sesion';
 import { queHacerConLaRecordada } from './tope-al-volver';
+import { paraQueSonLosQueFaltan } from './sin-plan';
 
 export { faltaElA3 };
 
@@ -231,11 +232,11 @@ export function CompletaTusDatos({ token, identidadId, sesionPerdida, ir }: { to
 function ParaCompletarTusDatos({ token, identidadId, sesionPerdida, ir }: { token: string; identidadId: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
   const lectura = useLecturaRecordada(token, 'perfil-propio', useCallback(() => api.consultarPerfilPropio(token), [token]), sesionPerdida);
   const perfil = lectura.r?.ok ? lectura.r.datos.data : null;
-  const faltan = perfil ? datosDelPerfilQueFaltan(perfil).length : 0;
-  if (faltan === 0) return null;
+  const faltan = perfil ? datosDelPerfilQueFaltan(perfil) : [];
+  if (faltan.length === 0) return null;
   const C = COPY_DATOS_DEL_PERFIL;
   return (
-    <Aviso titulo={C.tarjeta.titulo(faltan)} texto={C.tarjeta.cuerpo} icono="persona">
+    <Aviso titulo={C.tarjeta.titulo(faltan.length)} texto={paraQueSonLosQueFaltan(faltan)} icono="persona">
       <Boton texto={C.tarjeta.completar} icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'cuenta', seccion: 'datos' })} />
       <Boton texto={C.tarjeta.ahoraNo} alTocar={() => void marcaDeCompletarTusDatos.marcar(identidadId)} />
     </Aviso>

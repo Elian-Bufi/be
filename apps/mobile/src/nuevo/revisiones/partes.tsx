@@ -14,6 +14,7 @@ import { Columnas } from '../columnas';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
 import { useAltoDeLaVista } from '../medidas-del-marco';
 import { Avatar } from '../perfil/avatar';
+import { sinPartirLaMedida } from '../que-entre';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
@@ -36,7 +37,6 @@ import {
   POR_QUE,
   proximaRevision,
   queSignificaHoy,
-  sinPartirLaMedida,
   tramoEscrito,
   type AreaDeLaRevision,
   type Parte,

@@ -96,9 +96,6 @@ export function tituloDeLaRevision(area: string, fecha: string, ancho: number): 
 
 // ─── Lo que miró ───────────────────────────────────────────────────────────────────────────
 
-/** Un número y su unidad no se separan al cambiar de renglón: «47,5 kg». Para los títulos que escribe el profesional. */
-export const sinPartirLaMedida = (texto: string): string => texto.replace(/(\d) (?=(?:kg|g|mg|lb|cm|mm|kcal|ml|l|rep|reps|min|seg|%)(?![\p{L}\d]))/gu, '$1\u00a0');
-
 /** Una fecha en medio de una frase: el día y su mes no se parten en dos renglones. */
 const fechaJunta = (f: string): string => fechaCorta(f).replaceAll(' ', '\u00a0');
 

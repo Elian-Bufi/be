@@ -8,7 +8,8 @@
  *   persona lo vio y lo aceptó: queda como dicho por ella, nunca como del plan.
  * - **Las repeticiones:** lo escrito o las del plan. Un rango se muestra como rango («6 a 8») y **nunca se convierte solo en un
  *   número** (DL-231): el primer + da el mayor, el primer − el menor, y registrar sin tocar pregunta cuántas fueron.
- * - **El RIR** no se propone nunca: el que pide el plan se ve punteado, y lo que elige la persona se ve lleno.
+ * - **El RIR** no se propone nunca: el que pide el plan se ve punteado, y lo que elige la persona se ve lleno. Si no elige,
+ *   queda guardado el del plan y marcado como del plan (`PLAN`, ED-70): nunca pasa por dicho por ella.
  *
  * Lo que no hay es «—», nunca cero. Es lógica pura (`serie.test.ts`): lo que se guarda lo decide, como siempre,
  * `../../series-de-la-sesion.ts`.
