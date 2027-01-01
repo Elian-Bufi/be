@@ -5,7 +5,7 @@
  * - **Las tres del ejercicio son de su última serie y van juntas en un solo gráfico,** el mismo que usa el informe: marcar en una es marcar
  *   en las tres.
  */
-import { graficoSugerido, type GraficoDelEnfoque } from '@be/domain';
+import { enumerarZonas, graficoSugerido, type GraficoDelEnfoque } from '@be/domain';
 import { MACROS_DE_LA_SERIE, NOMBRE_DE_LA_METRICA, TONO_DE_LA_METRICA, type EjercicioQueSeMira, type Metrica } from '../series';
 
 export type Banda = Metrica | 'peso' | 'carga' | 'repeticiones' | 'rir';
@@ -18,12 +18,13 @@ export const NOMBRE_DE_LA_BANDA: Readonly<Record<Banda, string>> = { ...NOMBRE_D
 /** `data-tono`. */
 export const TONO_DE_LA_BANDA: Readonly<Record<Banda, string>> = { ...TONO_DE_LA_METRICA, peso: 'antropometria', carga: 'entrenamiento', repeticiones: 'entrenamiento', rir: 'entrenamiento' };
 
-/** Las versiones del plan para el dibujo: las del mismo día van en una sola marca («plan v1 y v2»). Sin área, si son de las dos. */
+/** Las versiones del plan para el dibujo: las del mismo día van en una sola marca («plan v1 y v2»). De dos áreas son dos planes: un solo número los haría uno. */
 export function versionesPorDia<A extends string>(versiones: readonly { readonly area: A; readonly dia: string; readonly numero: number | null }[]): { readonly dia: string; readonly area: A | null; readonly texto: string }[] {
   return [...new Set(versiones.map((v) => v.dia))].map((dia) => {
     const suyas = versiones.filter((v) => v.dia === dia);
-    const numeros = [...new Set(suyas.map((v) => v.numero))].sort((a, b) => (a ?? 0) - (b ?? 0)).map((n) => `v${n}`);
-    return { dia, area: suyas.every((v) => v.area === suyas[0]!.area) ? suyas[0]!.area : null, texto: `plan ${numeros.length > 1 ? `${numeros.slice(0, -1).join(', ')} y ${numeros.at(-1)}` : numeros[0]}` };
+    if (new Set(suyas.map((v) => v.area)).size > 1) return { dia, area: null, texto: 'los dos planes' };
+    const numeros = [...new Set(suyas.flatMap((v) => (v.numero === null ? [] : [v.numero])))].sort((a, b) => a - b).map((n) => `v${n}`);
+    return { dia, area: suyas[0]!.area, texto: ['plan', enumerarZonas(numeros)].filter(Boolean).join(' ') };
   });
 }
 

@@ -82,7 +82,7 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
           <b style={conVariables({ '--en': laHoy })}>hoy {Number(hoy.slice(8))}</b>
         </span>
         {versionesPorDia(versiones).map((v) => (
-          <small key={v.dia} className="be-revisar-banda__version" data-tono={v.area ?? undefined} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 4 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
+          <small key={v.dia} className="be-revisar-banda__version" data-tono={v.area ?? undefined} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 5.5 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
             {v.texto}
           </small>
         ))}
@@ -96,7 +96,7 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
             ))}
             {versiones.map((v) => (
               <li key={v.id}>
-                Plan de {AREA[v.area].nombre}, versión {v.numero}, desde el {elDiaCorto(v.dia, hoy)}
+                Plan de {AREA[v.area].nombre}{v.numero === null ? '' : `, versión ${v.numero}`}, desde el {elDiaCorto(v.dia, hoy)}
               </li>
             ))}
           </ul>

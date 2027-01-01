@@ -13,6 +13,11 @@ test('LC-02 · lo que no se puede acortar sin perder algo queda como vino', () =
   for (const igual of [
     '+ Remo en Cuerpo completo A',
     'Fase: Base → Fuerza',
+    'Fase: Mes 1 · Base → Mes 1 · Fuerza',
+    'Sesión: Semana A · Torso → Semana A · Piernas',
+    'Sesión: Piernas → Piernas · Glúteos',
+    'Piernas, bloque Final: nombre: Final · A → Final · B',
+    'Remo → T: 3 × 8 rep. · 40 kg → 3 × 8 rep. · 45 kg',
     'Sentadilla: 4 × 3 → 4 × 6-8',
     'Cuerpo completo A: cambió el orden de los ejercicios',
     'Piernas, bloque Torso: Seguido → En vueltas · descanso al terminar cada vuelta: sin indicar → 01:30',

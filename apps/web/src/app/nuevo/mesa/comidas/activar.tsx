@@ -33,7 +33,7 @@ import { siNoEspera } from '../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../piezas/ventana';
 import { enComidas, enOpciones, type AlimentosDelCatalogo } from '../../plantillas/comidas/lectura';
 import { aEntrada, decirElProblema, laFechaQueRige, type ProblemaDicho } from './borrador';
-import { cuidadosDelPlan, sinAvisos } from './cuidado';
+import { cuidadosDelPlan, loQueFaltaSaber, sinAvisos } from './cuidado';
 import { hrefDeSuPlan } from './direccion';
 import { nombreDelDia } from './estructura';
 import type { LoSuyo } from './lo-que-contesto';
@@ -229,8 +229,11 @@ export function VentanaDeActivar({
               <p className="be-nota">Leyendo lo que contestó…</p>
             ) : (
               <>
-                {suyo.cuidar.evita === null ? <p className="be-nota">No contestó si tiene alergias o intolerancias.</p> : null}
-                {suyo.cuidar.evita?.some((e) => e.sinGrupo) ? <p className="be-nota">{COPY_LO_QUE_EVITA.sinGrupo}</p> : null}
+                {loQueFaltaSaber(suyo.cuidar).map((t) => (
+                  <p key={t} className="be-nota">
+                    {t}
+                  </p>
+                ))}
                 {cuidados.platos.length > 0 ? <Cosas cosas={cuidados.platos} ir={ir} /> : <p className="be-nota">{sinAvisos(suyo.cuidar).texto}</p>}
                 {cuidados.sinLeer > 0 ? <p className="be-nota">{cuidados.sinLeer === 1 ? 'Un plato todavía no se pudo mirar.' : `${cuidados.sinLeer} platos todavía no se pudieron mirar.`}</p> : null}
                 {cuidados.platos.length > 0 || sinAvisos(suyo.cuidar).comparo ? <p className="be-nota">{COPY_LO_QUE_EVITA.alcance}</p> : null}

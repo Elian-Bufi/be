@@ -10,7 +10,7 @@ import { avisosDelAlimento, COPY_LO_QUE_EVITA, enumerarZonas, esDeLoQueNoCome, l
 import type { LoCitado, ProblemaDicho } from './borrador';
 import { nombreDeLaOpcion, nombreDelDia, type Estructura, type Opcion } from './estructura';
 import { nombreDeLaComida } from '../../../pro/advisees/nutrition/rangos';
-import { loQueLleva, respuestaA } from './lo-que-no-come';
+import { estiloEscritoAMano, loQueLleva, respuestaA } from './lo-que-no-come';
 
 export interface LoQueSeCuida {
   /** `null`: no contestó si tiene alergias o intolerancias, o todavía no se leyó. */
@@ -18,17 +18,35 @@ export interface LoQueSeCuida {
   readonly noCome: readonly string[];
   /** Los grupos que su estilo deja afuera. */
   readonly afuera: readonly GrupoDeAlimento[];
+  /** De las dos preguntas, las que no contestó cuando la otra sí. */
+  readonly sinContestar: readonly ('alergias' | 'intolerancias')[];
+  /** Un estilo escrito a mano: BE no sabe qué deja afuera. */
+  readonly estiloAMano: string | null;
 }
-export const NADA_QUE_CUIDAR: LoQueSeCuida = { evita: null, noCome: [], afuera: [] };
+export const NADA_QUE_CUIDAR: LoQueSeCuida = { evita: null, noCome: [], afuera: [], sinContestar: [], estiloAMano: null };
+
+/** Dijo que sí, y no a qué: no hay nada con qué mirar un alimento. */
+const sinDecirCual = (e: LoQueEvita): boolean => e.familias.length === 0 && e.palabras.length === 0 && e.enSusPalabras === null;
+
+/** Lo que no se sabe o BE no puede mirar solo. Va siempre antes de «ningún nombre coincide»: sin esto, ese renglón da por revisado lo que no se revisó. */
+export function loQueFaltaSaber(c: LoQueSeCuida): readonly string[] {
+  return [
+    c.evita === null ? 'No contestó si tiene alergias o intolerancias.' : c.sinContestar.length > 0 ? `No contestó si tiene ${enumerarZonas(c.sinContestar)}.` : '',
+    c.evita?.some(sinDecirCual) ? `Dijo que tiene ${c.evita.some((e) => sinDecirCual(e) && e.motivo === 'ALERGIA') ? 'una alergia' : 'algo que evitar'}, y no a qué alimento. Preguntale antes de activar el plan.` : '',
+    c.evita?.some((e) => e.sinGrupo && !sinDecirCual(e)) ? COPY_LO_QUE_EVITA.sinGrupo : '',
+    c.estiloAMano ? `Su estilo lo escribió con sus palabras y BE no lo compara: «${c.estiloAMano}».` : '',
+  ].filter(Boolean);
+}
 
 /**
  * Lo que se dice cuando ningún plato tiene aviso. Que no haya avisos porque no contestó no es lo mismo que haber mirado el plan: «coincide
  * con lo que contestó», sin una respuesta, daría por revisado lo que no se revisó. `comparo`: había contra qué mirar.
  */
 export function sinAvisos(c: LoQueSeCuida): { readonly texto: string; readonly comparo: boolean } {
-  const comparo = (c.evita?.length ?? 0) > 0 || c.noCome.length > 0 || c.afuera.length > 0;
-  if (comparo) return { texto: 'Ningún nombre del plan coincide con lo que contestó.', comparo };
-  return { texto: c.evita === null ? 'El plan no se pudo comparar con nada: preguntale antes de activarlo.' : 'No nombró nada que tenga que evitar.', comparo };
+  const comparo = (c.evita?.some((e) => e.familias.length > 0 || e.palabras.length > 0) ?? false) || c.noCome.length > 0 || c.afuera.length > 0;
+  const falta = loQueFaltaSaber(c).length > 0;
+  if (comparo) return { texto: falta ? 'Con lo demás que contestó, ningún nombre del plan coincide.' : 'Ningún nombre del plan coincide con lo que contestó.', comparo };
+  return { texto: falta ? 'El plan no se pudo comparar con nada: miralo a mano antes de activarlo.' : 'No nombró nada que tenga que evitar.', comparo };
 }
 
 /** El grupo de las carnes no dice de qué color son: con «Sin carnes rojas» se miran por su nombre, con la regla de esas opciones. */
@@ -38,7 +56,9 @@ export function loQueSeCuida(formularios: readonly FormularioEnElContexto[], afu
   const [no, estilo] = [respuestaA(formularios, 'nut_alimentos_no'), respuestaA(formularios, 'nut_estilo')];
   const dichos = no?.answer.type === 'FOODS' ? no.answer.foods.map((f) => f.name.trim()).filter(Boolean) : [];
   const rojas = estilo?.answer.type === 'CHOICE' && estilo.answer.option === 'sin_carnes_rojas' ? CARNES_ROJAS : [];
-  return { evita: loQueEvitaSegunElFormulario(formularios), noCome: [...new Set([...dichos, ...rojas])], afuera };
+  const evita = loQueEvitaSegunElFormulario(formularios);
+  const sinContestar = evita === null ? [] : (['alergias', 'intolerancias'] as const).filter((q) => !respuestaA(formularios, `nut_${q}`));
+  return { evita, noCome: [...new Set([...dichos, ...rojas])], afuera, sinContestar, estiloAMano: estiloEscritoAMano(formularios) };
 }
 
 export interface DeQueEs {

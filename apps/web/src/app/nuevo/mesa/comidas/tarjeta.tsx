@@ -1,7 +1,7 @@
 'use client';
 
 /** Un plato para elegir: qué es, de dónde sale, qué trae y qué cuidar. La misma tarjeta para sumarlo y para cambiarlo por otro. */
-import { COPY_LO_QUE_EVITA, numero } from '@be/domain';
+import { numero } from '@be/domain';
 import type { ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { textoDelPorQue } from '../../datos/usar-estante';
@@ -9,7 +9,7 @@ import { Falla } from '../../piezas/falla';
 import { FotoDeLaReceta, type FotoDelPlato } from '../../piezas/foto';
 import { ConLetras, DibujoDelPlato } from '../../plantillas/comidas/instrumentos';
 import type { Candidato } from './candidatos';
-import type { Cuidado } from './cuidado';
+import { loQueFaltaSaber, type Cuidado } from './cuidado';
 import type { LoSuyo } from './lo-que-contesto';
 
 const enTexto = (v: number | null): string | null => (v === null ? null : String(v));
@@ -25,7 +25,7 @@ export const Cuidar = ({ ojo }: { ojo: Cuidado }) => (
 /** Lo que no se sabe de la persona, donde se elige un plato: sin eso, que una tarjeta no avise no quiere decir nada. */
 export function LoQueFaltaSaber({ suyo: { lectura, releer, cuidar } }: { suyo: LoSuyo }) {
   if (lectura.tipo === 'falla') return <Falla texto={textoDelPorQue(lectura.motivo, 'lo que contestó: fijate si tiene alergias antes de elegir')} reintentar={() => releer()} />;
-  const falta = lectura.tipo !== 'lista' ? 'Leyendo qué no puede o no come…' : cuidar.evita === null ? 'No contestó si tiene alergias o intolerancias.' : cuidar.evita.some((e) => e.sinGrupo) ? COPY_LO_QUE_EVITA.sinGrupo : null;
+  const falta = lectura.tipo !== 'lista' ? 'Leyendo qué no puede o no come…' : loQueFaltaSaber(cuidar).join(' ');
   return falta ? (
     <p className="be-mesacom-cuidado">
       <Icono nombre="info" tamano={15} />
