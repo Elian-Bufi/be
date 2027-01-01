@@ -388,10 +388,12 @@ function Cifra({ valor, unidad }: { valor: string; unidad: string }) {
 /** «23 oct» no se parte entre dos renglones. */
 const sinPartirLaFecha = (texto: string): string => texto.replace(/(\d{1,2}) (?=(?:ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\b)/g, '$1\u00a0');
 
-export function UltimaMedida({ token, sesionPerdida, ir }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
+/** `yaPideLaSalud`: arriba ya se dijo que falta el permiso de datos de salud. Una vez alcanza: la caja no se dibuja. */
+export function UltimaMedida({ token, sesionPerdida, yaPideLaSalud, ir }: { token: string; sesionPerdida: AlPerderLaSesion; yaPideLaSalud: boolean; ir: Ir }) {
   const { r, cargar, sinActualizar } = useLecturaRecordada(token, 'mi-evolucion:ultimos-90', useCallback(() => leerMiEvolucion(api, token), [token]), sesionPerdida);
   const toma = r?.ok ? resumenDe(r.datos) : null;
   const destacada = toma ? medidaDestacada(toma) : null;
+  if (r && faltaElA3(r) && yaPideLaSalud) return null;
   if (toma && destacada) {
     const m = medidaDeInicio(destacada, toma.medidas.includes(destacada));
     return (
@@ -427,8 +429,9 @@ export function UltimaMedida({ token, sesionPerdida, ir }: { token: string; sesi
   );
 }
 
-export function Actividad({ lectura, ir }: { lectura: LecturaRecordada<ActividadDeEntrenamiento>; ir: Ir }) {
+export function Actividad({ lectura, yaPideLaSalud, ir }: { lectura: LecturaRecordada<ActividadDeEntrenamiento>; yaPideLaSalud: boolean; ir: Ir }) {
   const { r, cargar, sinActualizar } = lectura;
+  if (r && faltaElA3(r) && yaPideLaSalud) return null;
   let contenido: ReactNode;
   if (!r) contenido = <Verificando />;
   else if (faltaElA3(r)) contenido = <SinA3 texto={COPY_ENTRENAMIENTO.historialNecesitaA3} ir={ir} />;

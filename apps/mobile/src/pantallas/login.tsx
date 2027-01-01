@@ -12,12 +12,15 @@ import { AccesoConGoogle, type AlIniciar } from './acceso-con-google';
 
 export function PantallaDeLogin({
   aviso,
+  correoInicial = '',
   alIniciar,
   irARegistro,
   irARecuperar,
   subir,
 }: {
   aviso?: string;
+  /** El de la cuenta recién creada: queda puesto, y solo falta la contraseña. */
+  correoInicial?: string;
   /** El identificador de la identidad solo sirve para mostrar lo propio (por ejemplo, los vínculos donde es asesorado). */
   /** `fechaDelServidor`: la cabecera `Date` de la respuesta, para medir la vigencia contra el reloj del servidor. */
   alIniciar: AlIniciar;
@@ -28,7 +31,7 @@ export function PantallaDeLogin({
   subir: () => void;
 }) {
   const { Aviso, Boton, Campo, Titulo } = usePiezasDelAcceso();
-  const [correo, setCorreo] = useState('');
+  const [correo, setCorreo] = useState(correoInicial);
   const [contrasena, setContrasena] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +68,8 @@ export function PantallaDeLogin({
           autoComplete="email"
           keyboardType="email-address"
           textContentType="username"
+          returnKeyType="go"
+          onSubmitEditing={() => (contrasena ? void enviar() : undefined)}
         />
         <Campo
           etiqueta="Contraseña"
@@ -74,6 +79,8 @@ export function PantallaDeLogin({
           autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={() => void enviar()}
         />
         <Boton texto={enviando ? 'Iniciando sesión…' : COPY.iniciarSesion} onPress={enviar} ocupado={enviando} />
         <Boton texto={COPY_RECUPERACION.enlace} tipo="enlace" onPress={irARecuperar} />

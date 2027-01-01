@@ -35,7 +35,7 @@ type Estado = 'editando' | 'enviando' | 'creada' | 'no-disponible' | 'incierto' 
  * `mostrarAviso` lleva la pantalla al principio, donde están el resumen de errores y el resultado: el botón «Crear
  * cuenta» queda al final de un formulario largo y, sin esto, el resultado aparecería fuera de la vista.
  */
-export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { irALogin: () => void; mostrarAviso: () => void; alIniciar: AlIniciar }) {
+export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { /** Con el correo de la cuenta recién creada, que queda puesto en «Iniciar sesión». */ irALogin: (correo?: string) => void; mostrarAviso: () => void; alIniciar: AlIniciar }) {
   const { Aviso, Boton, Campo, Parrafo, Titulo } = usePiezasDelAcceso();
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
@@ -112,7 +112,7 @@ export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { irAL
       <>
         <Titulo>Crear cuenta</Titulo>
         <Aviso tipo="exito" titulo={COPY.cuentaCreada}>
-          <Boton texto={COPY.iniciarSesion} onPress={irALogin} />
+          <Boton texto={COPY.iniciarSesion} onPress={() => irALogin(correo.trim())} />
         </Aviso>
       </>
     );
@@ -127,7 +127,7 @@ export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { irAL
         {estado === 'no-disponible' ? (
           <Aviso tipo="error" titulo={COPY.registroNoDisponible}>
             <Parrafo>{COPY.registroNoDisponibleAyuda}</Parrafo>
-            <Boton texto={COPY.iniciarSesion} tipo="enlace" onPress={irALogin} />
+            <Boton texto={COPY.iniciarSesion} tipo="enlace" onPress={() => irALogin()} />
           </Aviso>
         ) : null}
         {estado === 'incierto' ? <Aviso tipo="error" titulo={COPY.resultadoIncierto} /> : null}
@@ -173,7 +173,7 @@ export function PantallaDeRegistro({ irALogin, mostrarAviso, alIniciar }: { irAL
         <ActosDelAlta marcados={actos} errores={errores} alCambiar={(acto, valor) => cambiar(setActos)({ ...actos, [acto]: valor })} />
 
         <Boton texto={estado === 'enviando' ? 'Creando cuenta…' : estado === 'incierto' ? COPY.reintentar : 'Crear cuenta'} onPress={enviar} ocupado={estado === 'enviando'} />
-        <Boton texto="¿Ya tenés cuenta? Iniciar sesión" tipo="enlace" onPress={irALogin} />
+        <Boton texto="¿Ya tenés cuenta? Iniciar sesión" tipo="enlace" onPress={() => irALogin()} />
       </AccesoConGoogle>
     </>
   );

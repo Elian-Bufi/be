@@ -28,7 +28,8 @@ export type Ruta =
   | { readonly nombre: 'bienvenida'; readonly aviso?: string }
   | { readonly nombre: 'registro' }
   // `alEntrar`: adónde lleva iniciar sesión cuando no es Inicio (por ahora, solo de vuelta a Cerrar mi cuenta).
-  | { readonly nombre: 'login'; readonly aviso?: string; readonly alEntrar?: 'cuenta' }
+  /** `correo`: el de la cuenta recién creada, para no escribirlo otra vez. */
+  | { readonly nombre: 'login'; readonly aviso?: string; readonly alEntrar?: 'cuenta'; readonly correo?: string }
   // UF-03 (DL-169): recuperar el acceso con un código, desde Iniciar sesión. Pública, como el login.
   | { readonly nombre: 'recuperar-el-acceso' }
   // Las cinco raíces de la barra. Algunas aceptan un pedido de una sola vez: abrir la acción de registrar, o una vista y
