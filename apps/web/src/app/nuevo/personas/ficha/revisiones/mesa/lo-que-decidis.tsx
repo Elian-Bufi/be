@@ -104,7 +104,8 @@ function LaProxima({ cuando, conSinFecha, anteriores, rige, hoy, falta, quieto, 
       <p className="be-nota" aria-live="polite">
         {fecha ? `El ${diaConSuSemana(fecha)}, cuando la apliques. ${loQueRigeHoy(rige, fecha, hoy)}` : cuando.tipo === 'SIN_FECHA' ? COPY_CUANDO.efectoSinFecha('REVISION', false) : (antes ? COPY_CUANDO.cicloAntes(antes) : 'Todavía no elegiste cuándo.')}
       </p>
-      <Error texto={falta} />
+      {/* Con el nombre que tiene la opción acá: «Sin fecha». */}
+      <Error texto={falta === COPY_CUANDO.falta ? 'Elegí cuándo la revisás, o «Sin fecha».' : falta} />
     </div>
   );
 }
