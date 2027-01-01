@@ -2693,6 +2693,70 @@
   content: '≠';
 }
 
+.be-perfil svg .be-perfil__marco {
+  stroke: var(--ahora);
+  stroke-width: 2;
+}
+
+.be-perfil svg [data-como='falta'] > .be-perfil__marco {
+  stroke: var(--aviso-texto);
+  stroke-dasharray: 5 4;
+}
+
+.be-perfil svg [data-va] > .be-perfil__marco {
+  stroke-width: 3.5;
+}
+
+.be-perfil__punto > em {
+  color: var(--aviso-texto);
+  font-style: normal;
+}
+
+.be-placas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.be-placas > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.125rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--be-radio-control);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-placas > [data-falta] {
+  border: 2px dashed var(--aviso-texto);
+}
+
+.be-placas > [data-falta] > small {
+  color: var(--aviso-texto);
+}
+
+.be-placas strong,
+.be-placas b {
+  font-weight: 600;
+}
+
+.be-placas small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.be-placas span {
+  color: var(--tenue);
+}
+
+.be-placas .be-boton {
+  align-self: end;
+  margin-block-start: 0.25rem;
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 66rem) {
   .be-areas__persona {

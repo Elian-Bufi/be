@@ -14,7 +14,7 @@ import { veElCuidador, type PermisoDeCuidador } from './persona';
 
 export const AREAS_MEDICAS = ['clinica', 'cardiologia', 'traumatologia', 'endocrinologia', 'reumatologia', 'anestesia', 'cirugia', 'guardia'] as const;
 export type AreaMedica = (typeof AREAS_MEDICAS)[number];
-export type Rol = AreaMedica | 'farmacia' | 'laboratorio' | 'enfermeria' | 'kinesiologia' | 'nutricion' | 'entrenador' | 'persona' | 'cuidador' | 'direccion';
+export type Rol = AreaMedica | 'farmacia' | 'laboratorio' | 'imagenes' | 'enfermeria' | 'kinesiologia' | 'nutricion' | 'entrenador' | 'persona' | 'cuidador' | 'direccion';
 
 export type ClaseDeDato = 'analisis' | 'medida' | 'remedio' | 'alergia' | 'operacion' | 'imagen' | 'movimiento' | 'consulta' | 'vida';
 
@@ -29,7 +29,7 @@ const MATRIZ: Readonly<Record<ClaseDeDato, Fila>> = {
   remedio: { farmacia: 'todo', enfermeria: 'todo', kinesiologia: 'indicaciones', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   alergia: { farmacia: 'todo', laboratorio: 'nada', enfermeria: 'todo', kinesiologia: 'su-parte', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   operacion: { farmacia: 'su-parte', enfermeria: 'todo', kinesiologia: 'todo', nutricion: 'indicaciones', entrenador: 'indicaciones' },
-  imagen: { kinesiologia: 'su-parte', enfermeria: 'nada', nutricion: 'indicaciones', entrenador: 'indicaciones' },
+  imagen: { imagenes: 'todo', kinesiologia: 'su-parte', enfermeria: 'nada', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   // Lo que se mide y se trabaja en kinesiología: hasta dónde llega, cuántas sesiones y cómo terminó.
   movimiento: { enfermeria: 'nada', kinesiologia: 'todo', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   consulta: { enfermeria: 'su-parte', kinesiologia: 'nada', nutricion: 'indicaciones', entrenador: 'indicaciones' },

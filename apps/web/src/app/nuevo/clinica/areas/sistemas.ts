@@ -32,8 +32,8 @@ export const SISTEMAS: readonly Sistema[] = [
   { id: 'digestivo', nombre: 'Digestivo', es: 'De la boca al recto, con el hígado y el páncreas.', luz: ['esofago', 'estomago', 'higado', 'pancreas', 'duodeno', 'yeyuno', 'ileon', 'colon', 'recto'], ancla: ['colon', 1], lado: 'derecha' },
 ];
 
-export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia';
-export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }];
+export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia' | 'enfermeria' | 'anestesia' | 'imagenes';
+export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }, { valor: 'enfermeria' }, { valor: 'anestesia' }, { valor: 'imagenes' }];
 export interface Profesional {
   readonly id: string;
   readonly nombre: string;
@@ -68,6 +68,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('enfermeria', 'enfermeria', 'Enfermería', 'Está al lado de ella y nota primero lo que cambia.', IDS_DE_SISTEMA, { persona: TAMBIEN_LA_ATIENDEN.enfermeria, luz: CORAZON_Y_AIRE, mesa: 'enfermeria' }),
       atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { persona: TAMBIEN_LA_ATIENDEN.farmacia, luz: ['estomago', 'higado', 'rinones'], mesa: 'farmacia' }),
       atiende('laboratorio', 'laboratorio', 'Laboratorio', 'Que el número sea bueno, llegue y alguien lo lea.', ['sangre', 'rinon', 'hormonas'], { persona: TAMBIEN_LA_ATIENDEN.laboratorio, luz: S.sangre, mesa: 'laboratorio' }),
+      atiende('imagenes', 'imagenes', 'Imágenes', 'El estudio nuevo, al lado del anterior.', IDS_DE_SISTEMA, { persona: TAMBIEN_LA_ATIENDEN.imagenes, luz: ['h_humero', 'h_escapula', 'h_clavicula', 'LUMBAR', 'tiroides'], mesa: 'imagenes' }),
       atiende('kinesiologia', 'kinesiologia', 'Kinesiología', 'Volver a moverse, por etapas y con medidas.', ['movimiento'], { persona: TAMBIEN_LA_ATIENDEN.kinesiologia, luz: ['HOMBRO', 'm_delant-', 'm_dellat-', 'm_delpos-'], mesa: 'kinesiologia' }),
       atiende('nutricion', 'nutricion', 'Nutrición', 'Qué come, y cómo sostenerlo.', ['digestivo'], { persona: TAMBIEN_LA_ATIENDEN.nutricion, luz: ['estomago', 'yeyuno', 'ileon'], mesa: 'nutricion' }),
       atiende('entrenador', 'entrenador', 'Entrenamiento', 'La fuerza y el movimiento de todos los días.', ['movimiento'], { luz: ['m_recto', 'm_vastoext', 'm_vastomed', 'm_glmayor', 'm_pecest', 'm_dellat', 'm_bicepsl', 'm_gemint'] }),
@@ -95,7 +96,6 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       esta('oncologia', 'Oncología', 'Tratamiento y controles del cáncer.', IDS_DE_SISTEMA, ['timo', 'bazo', 'higado', 'pulmon_d', 'pulmon_i']),
       esta('deporte', 'Medicina del deporte', 'Entrenar con una lesión o después de una operación.', ['movimiento', 'corazon'], ['h_femur', 'h_tibia', 'h_rotula', 'm_recto', 'corazon_d', 'corazon_i']),
       esta('ocupacional', 'Terapia ocupacional', 'Volver a vestirse, cocinar y trabajar.', ['movimiento', 'nervios'], ['h_palma', 'MANOS', 'h_radio', 'h_cubito']),
-      esta('imagenes', 'Imágenes', 'El estudio nuevo, al lado del anterior.', IDS_DE_SISTEMA, ['h_humero', 'h_escapula', 'h_clavicula', 'pulmon_d', 'pulmon_i']),
       esta('patologia', 'Patología', 'Mira el tejido y dice qué es.', IDS_DE_SISTEMA, ['tiroides', 'colon', 'utero']),
       esta('pediatria', 'Pediatría', `Chicas y chicos: crecer, con sus vacunas.`, IDS_DE_SISTEMA, ['h_femur', 'h_tibia', 'h_humero', 'h_craneo']),
       esta('social', 'Trabajo social', 'La casa, la familia y los trámites.', [], []),

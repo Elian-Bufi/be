@@ -22,12 +22,13 @@ test('el entrenador y la nutricionista nunca reciben el dato: ni el título, ni 
       }
 });
 
-test('farmacia, enfermería, kinesiología y laboratorio: la tabla entera, celda por celda', () => {
+test('farmacia, enfermería, kinesiología, laboratorio e imágenes: la tabla entera, celda por celda', () => {
   const T = 'todo', P = 'su-parte', I = 'indicaciones', N = 'nada';
-  const tabla: Record<'farmacia' | 'laboratorio' | 'enfermeria' | 'kinesiologia', readonly string[]> = {
+  const tabla: Record<'farmacia' | 'laboratorio' | 'imagenes' | 'enfermeria' | 'kinesiologia', readonly string[]> = {
     //             analisis medida remedio alergia operacion imagen consulta vida movimiento
     farmacia: [P, N, T, T, P, N, N, N, N],
     laboratorio: [T, N, N, N, N, N, N, N, N],
+    imagenes: [N, N, N, N, N, T, N, N, N],
     enfermeria: [P, T, T, T, T, N, P, N, N],
     kinesiologia: [N, I, I, P, T, P, N, N, T],
   };
@@ -94,7 +95,7 @@ test('una indicación vencida, sin empezar, sin fecha o sin firma de un médico 
 });
 
 test('quien no la atiende no ve nada, sea quien sea', () => {
-  for (const rol of [...AREAS_MEDICAS, 'farmacia', 'laboratorio', 'enfermeria', 'kinesiologia', 'nutricion', 'entrenador', 'direccion'] as const)
+  for (const rol of [...AREAS_MEDICAS, 'farmacia', 'laboratorio', 'imagenes', 'enfermeria', 'kinesiologia', 'nutricion', 'entrenador', 'direccion'] as const)
     for (const clase of CLASES) assert.deepEqual(queVe({ rol, laAtiende: false }, dato(clase), HOY), { nivel: 'nada' });
 });
 
@@ -109,7 +110,7 @@ test('lo que no está previsto, no se ve', () => {
   assert.deepEqual(ve('farmacia', dato('toString' as ClaseDeDato)), { nivel: 'nada' });
   assert.deepEqual(ve('farmacia', dato('analisis', { parte: {} })), { nivel: 'nada' }, 'sin su parte escrita no se le da el resto');
   assert.deepEqual(ve('laboratorio', dato('consulta')), { nivel: 'nada' });
-  for (const rol of ['farmacia', 'laboratorio', 'enfermeria', 'kinesiologia', 'nutricion', 'entrenador'] as const) assert.deepEqual(ve(rol, dato('vida')), { nivel: 'nada' });
+  for (const rol of ['farmacia', 'laboratorio', 'imagenes', 'enfermeria', 'kinesiologia', 'nutricion', 'entrenador'] as const) assert.deepEqual(ve(rol, dato('vida')), { nivel: 'nada' });
 });
 
 test('lo que la persona reservó para un área lo ve esa área y ella', () => {

@@ -8,7 +8,7 @@ import type { DiaDeComidas, IdDeFrase, TomaEnCasa } from '@be/domain/dist/clinic
 import { TOMA } from '../caso';
 
 /** Los que no firman como médicos y también la atienden. */
-export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado' } as const;
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega', enfermeria: 'Rosa Medina', anestesia: 'Elena Prado', imagenes: 'Diego Luján' } as const;
 
 // ─── Lo que toma ───
 

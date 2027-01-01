@@ -49,6 +49,7 @@ const Lab = await de('laboratorio.tsx');
 const Farma = await de('farmacia.tsx');
 const Enfe = await de('enfermeria.tsx');
 const Anes = await de('anestesia.tsx');
+const Ima = await de('imagenes.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -59,7 +60,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria, Anes.Anestesia, Ima.Imagenes];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -162,6 +163,12 @@ describe('quién ve qué', () => {
     const t = texto(mesa(Enfe.Enfermeria));
     assert.doesNotMatch(t, /creatinina|hemoglobina|potasio|1,24|11,7|\bmm de|16 mm|resonancia|ecograf|densitometr|supraespinoso|[aá]nimo|artritis/i);
     assert.match(t, /Hay un análisis para avisar\./);
+  });
+  it('imágenes ve sus estudios; qué tiene, qué toma, qué dio un análisis y que la operan, no', () => {
+    const t = texto(mesa(Ima.Imagenes));
+    assert.doesNotMatch(t, /artritis|hipertens|hipotiroid|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergi|creatinina|hemoglobina|potasio|TSH|operan|operar|operaci[oó]n|62,1|\/8\d/i);
+    const ve = Object.values(L.loQueVePorSistema(S.profesional('imagenes').quien, cosas())).flat().map((c) => c.id);
+    assert.deepEqual(ve.sort(), ['dmo', 'eco-tiroides', 'ecocardio', 'electro', 'resonancia']);
   });
   it('su ánimo lo ve ella y Clínica médica, y nadie más', () => {
     const ven = S.PROFESIONALES.filter((p) => L.loQueVePorSistema(p.quien, cosas()).nervios.some((c) => c.id === 'animo')).map((p) => p.id);
@@ -362,6 +369,26 @@ describe('cada mesa', () => {
     for (const x of ['La caja que usa dice 50 µg: lo vio Farmacia hoy', 'El lunes, según le dijo a Farmacia', 'Ayuno explicado', '138/85 De hoy, en Enfermería', '61,8 kg']) assert.ok(t.includes(x), x);
     assert.deepEqual(M.historiaDeHoy(M.loDeHoy().mirados).find((h) => h.id === 'mirada-de-hoy-creatinina').autor, { nombre: 'Elena Prado', area: 'anestesia' });
     assert.match(texto(entrada(null)), /Creatinina 1,24, la miró Anestesia hoy/);
+  });
+  it('imágenes: están todos sus estudios, del más nuevo al más viejo, y vacío el lugar de lo que se pidió', () => {
+    const h = M.historiaDeHoy([]);
+    const suyos = Ima.ZONAS.flatMap((z) => z.estudios.map((e) => e.id));
+    assert.deepEqual([...suyos].sort(), C.HECHOS.filter((x) => x.clase === 'imagen').map((x) => x.id).sort());
+    for (const z of Ima.ZONAS) {
+      const f = z.estudios.map((e) => C.HECHOS.find((x) => x.id === e.id).fecha);
+      assert.deepEqual(f, [...f].sort().reverse(), z.id);
+      for (const e of z.estudios) {
+        const papel = C.HECHOS.find((x) => x.id === e.id).texto;
+        for (const n of e.contesto.match(/\d+(,\d+)?/g) ?? []) assert.ok(papel.includes(n), `${e.id}: ${n}`);
+      }
+    }
+    const pide = Ima.ZONAS.flatMap((z) => (z.pide ? [z.pide.id] : []));
+    const abiertos = D.loQueQuedoAbierto(h, C.HOY).flatMap((a) => (a.clase === 'pedido' && !a.pedido.mide ? [a.pedido.id] : []));
+    assert.deepEqual([...pide].sort(), [...abiertos].sort());
+    const t = texto(mesa(Ima.Imagenes));
+    assert.match(t, /Hay 6 estudios en 4 lugares\. Faltan dos que ya se pidieron/);
+    assert.match(t, /Ecografía de tiroides\. Era para antes del 6 oct 2023: pasaron 3 años y 2 meses/);
+    for (const para of ['endocrinologia', 'reumatologia', 'traumatologia']) assert.ok(S.profesional(para).quien.laAtiende, para);
   });
   it('kinesiología: cada medida es de una sesión que está en la historia', () => {
     for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);

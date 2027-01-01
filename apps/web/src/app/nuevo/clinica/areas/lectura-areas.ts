@@ -60,6 +60,7 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     { en: 'hormonas', corto: 'Levotiroxina, con dos dosis anotadas', dato: { id: 'levotiroxina', clase: 'remedio', titulo: 'Levotiroxina', detalle: '75 µg por día desde junio. Un papel de diciembre dice 50.' } },
     { en: 'movimiento', corto: 'Hombro: la operan el 11\u00a0feb', dato: yaCargado('hombro') },
     { en: 'movimiento', corto: `Levanta el brazo hasta ${grados}°`, dato: { id: 'brazo', clase: 'movimiento', titulo: `Levanta el brazo derecho hasta ${grados}°`, detalle: `Medido ${hoy.grados === null ? `el ${cuando(dia)}, al cierre de ${SESIONES.hechas} sesiones. ${COMO_CERRO}` : 'hoy en Kinesiología.'}` } },
+    { en: 'movimiento', corto: 'Resonancia de hombro de junio', dato: { id: 'resonancia', clase: 'imagen', titulo: 'Resonancia de hombro', detalle: 'Del 9 jun 2026. También hay una ecografía y una radiografía.' } },
     { en: 'movimiento', corto: 'Artritis reumatoidea desde 2016', dato: { id: 'ar', clase: 'consulta', titulo: 'Artritis reumatoidea', detalle: 'Desde 2016, en manos y muñecas.' } },
     { en: 'movimiento', corto: 'Falta repetir la densitometría', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
     { en: 'digestivo', corto: 'Vesícula operada en 1994', dato: { id: 'vesicula', clase: 'operacion', titulo: 'Operación de vesícula', detalle: 'En 1994. Lo contó ella: falta el papel.' } },

@@ -61,5 +61,8 @@ export const FUENTES_DE_LAS_AREAS = {
   anestesiaAlergias: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Tiene alergias o un historial familiar de alergia a los medicamentos' },
   anestesiaFuma: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Tiene problemas cardíacos, pulmonares o renales' },
   anestesiaAyuno: { ...MEDLINE, titulo: 'Anestesia general', url: 'https://medlineplus.gov/spanish/ency/article/007410.htm', cita: 'Siga las instrucciones acerca de cuándo dejar de comer y beber' },
+  densidadPreparacion: { ...MEDLINE, titulo: 'Examen de densidad mineral ósea', url: 'https://medlineplus.gov/spanish/ency/article/007197.htm', cita: 'NO tome suplementos de calcio por 24 horas antes de la prueba' },
+  densidadMetal: { ...MEDLINE, titulo: 'Examen de densidad mineral ósea', url: 'https://medlineplus.gov/spanish/ency/article/007197.htm', cita: 'quitarse todos los artículos de metal de su cuerpo, como las joyas y hebillas' },
+  ecoTiroidesPreparacion: { ...MEDLINE, titulo: 'Ecografía de la tiroides', url: 'https://medlineplus.gov/spanish/ency/article/003776.htm', cita: 'No necesitan preparación especial para este examen' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;
