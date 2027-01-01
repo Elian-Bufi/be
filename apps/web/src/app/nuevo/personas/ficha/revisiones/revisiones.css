@@ -1493,7 +1493,7 @@ li.be-rev-adjunto[class] {
 
 .be-rev-decision__partes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1.25rem 2rem;
   margin-top: 0.75rem;
 }
@@ -2149,4 +2149,10 @@ li.be-rev-adjunto[class] {
   .be-rev-que-se-mira > .be-segmento__opcion {
     height: 2.5rem;
   }
+}
+
+/* El nombre del ejercicio se acorta antes que salirse de la ventana. */
+.be-rev-ejercicio > .be-desplegable {
+  flex: 0 1 auto;
+  min-width: 0;
 }

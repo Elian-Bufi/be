@@ -5,7 +5,9 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { register } from 'node:module';
+import { basename, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const gancho = `export async function resolve(especificador, contexto, siguiente) {
   if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
@@ -23,6 +25,7 @@ const { queAparato, direccionParaSeguir } = await import('../src/lib/que-aparato
 const { destinoAlEntrar, inicioSinEspacio } = await import('../src/lib/copy.ts');
 const { separados } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
 const { conFechaQueEntra } = await import('../src/app/nuevo/personas/ficha/antropometria/lectura.ts');
+const { altoDeLaLista, ladoDeLaLista } = await import('../src/app/nuevo/piezas/donde-va-la-lista.ts');
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 
 test('la tarjeta al compartir: con la dirección del website lleva la imagen; sin ella, va sin imagen y no con una dirección de una PC', () => {
@@ -202,4 +205,40 @@ test('en un teléfono chico las marcas del año no se salen: si no entran con su
     const salen = separados(dias, marca, marca / 2, ancho - marca / 2);
     assert.ok(salen[0] >= marca / 2 - 0.01 && salen.at(-1) <= ancho - marca / 2 + 0.01, String(ancho));
   }
+});
+
+test('una lista que cuelga de un botón no se sale de la pantalla, esté donde esté el botón', () => {
+  const [de, a] = [16, 374];
+  for (let left = de; left <= a - 60; left += 7) {
+    for (const ancho of [90, 200, 335, 358]) {
+      const boton = { left, right: left + 60 };
+      const { hastaElFinal, corre } = ladoDeLaLista({ boton, ancho, de, a });
+      const empieza = hastaElFinal ? boton.right - ancho : boton.left + corre;
+      assert.ok(empieza >= de && empieza + ancho <= a, `botón en ${left}, lista de ${ancho}: va de ${empieza} a ${empieza + ancho}`);
+    }
+  }
+  // Con lugar de sobra empieza donde empieza el botón, y una más ancha que la pantalla no pierde el comienzo.
+  assert.deepEqual(ladoDeLaLista({ boton: { left: 20, right: 80 }, ancho: 200, de, a }), { hastaElFinal: false, corre: 0 });
+  assert.equal(100 + ladoDeLaLista({ boton: { left: 100, right: 160 }, ancho: 500, de, a }).corre, de);
+});
+
+test('una lista que se abre hacia arriba no queda debajo de la barra, y hacia abajo no pasa del pie', () => {
+  const [techo, piso] = [56, 640];
+  for (let top = techo; top <= 590; top += 9) {
+    const boton = { top, bottom: top + 44 };
+    const { arriba, entra } = altoDeLaLista({ boton, alto: 384, techo, piso });
+    const mide = Math.min(384, entra);
+    if (arriba) assert.ok(boton.top - 6 - mide >= techo, `botón en ${top}: empieza en ${boton.top - 6 - mide}`);
+    else assert.ok(boton.bottom + 6 + mide <= piso, `botón en ${top}: termina en ${boton.bottom + 6 + mide}`);
+  }
+  assert.equal(altoDeLaLista({ boton: { top: 400, bottom: 444 }, alto: 120, techo, piso }).arriba, false, 'si entra abajo, va abajo');
+  // En una ventana baja no entra de ningún lado: abajo se alcanza corriendo; arriba quedaría cortada.
+  assert.deepEqual(altoDeLaLista({ boton: { top: 200, bottom: 244 }, alto: 384, techo: 90, piso: 280 }), { arriba: false, entra: 160 });
+});
+
+test('ninguna grilla de la web nueva pide una columna más ancha que el lugar que hay', () => {
+  const hojas = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? hojas(join(d, e.name)) : e.name.endsWith('.css') ? [join(d, e.name)] : []));
+  const todas = hojas(fileURLToPath(new URL('../src/app/nuevo/', import.meta.url)));
+  assert.ok(todas.length > 10, 'se leen las hojas');
+  for (const hoja of todas) for (const [texto, ancho] of readFileSync(hoja, 'utf8').matchAll(/repeat\(auto-fi(?:ll|t), minmax\(([\d.]+)rem/g)) assert.ok(Number(ancho) < 12, `${basename(hoja)}: «${texto}» va con min(…, 100%)`);
 });

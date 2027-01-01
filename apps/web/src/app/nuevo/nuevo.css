@@ -717,11 +717,11 @@ html:has(> body .be) {
   position: absolute;
   z-index: 40;
   top: calc(100% + 6px);
-  left: 0;
+  left: var(--corre, 0);
   width: max-content;
   min-width: 100%;
   max-width: min(24rem, 86vw);
-  max-height: min(24rem, 60dvh);
+  max-height: min(24rem, 60dvh, var(--entra, 24rem));
   padding: 0.375rem;
   overflow-y: auto;
   border: 1px solid var(--be-linea-fuerte);
@@ -1689,7 +1689,7 @@ html:has(> body .be) {
 
 .be-tres-listas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 1.5rem 2.5rem;
   margin-top: 1rem;
 }
@@ -2822,6 +2822,24 @@ html:has(> body .be) {
   border-top: 1px solid var(--borde);
 }
 
+/* En un teléfono chico, menos aire a los costados y el título un punto más bajo: «mancuernas» entra entera al lado de la foto. */
+@media (max-width: 22.5em) {
+  .be-ventana__cabeza {
+    gap: 0.625rem;
+    padding: 1rem 1rem 0.625rem;
+  }
+
+  .be-ventana__cabeza h2 {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .be-ventana__cuerpo,
+  .be-ventana__pie {
+    padding-inline: 1rem;
+  }
+}
+
 .be-ventana__pregunta > p {
   flex: 1 1 18rem;
   margin: 0;
@@ -2833,8 +2851,10 @@ html:has(> body .be) {
 }
 
 /* ─── Lo que se escribe y lo que se marca ──────────────────────────────────────────────────────────────────────── */
+/* La columna no crece con lo más largo que tenga adentro: eso se corre o se parte, y la ventana queda entera. */
 .be-formulario {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.125rem;
 }
 
@@ -3095,7 +3115,7 @@ html:has(> body .be) {
 
 .be-personas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
   gap: 0.375rem;
   max-height: 19rem;
   margin: 0.375rem -0.5rem 0;
@@ -3293,7 +3313,7 @@ html:has(> body .be) {
 /* ─── Desde qué arrancar ───────────────────────────────────────────────────────────────────────────────────────── */
 .be-opciones {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -3370,7 +3390,7 @@ html:has(> body .be) {
 
 .be-minis {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14.25rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(14.25rem, 100%), 1fr));
   gap: 0.75rem;
   margin-top: 0.625rem;
 }
@@ -8274,4 +8294,12 @@ div.be-abierto__origen {
 /* Es blanca: sobre lo claro se perdía. */
 [data-tema='claro'] .be-figura-de-be {
   filter: brightness(0.6);
+}
+
+/* En un teléfono chico, «Articulaciones» entra entera en medio renglón. */
+@media (max-width: 22.5em) {
+  .be-filtros--de-clase .be-desplegable__boton {
+    padding-inline: 0.5rem 0.25rem;
+    font-size: 0.8125rem;
+  }
 }

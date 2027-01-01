@@ -6,14 +6,17 @@
  * - **Con el teclado:** Enter, Espacio o las flechas lo abren; las flechas, Inicio y Fin se mueven; escribir salta a la que
  *   empieza así; Enter, Espacio o Tab eligen; Escape lo cierra sin cambiar nada, y no llega a la ventana que lo contenga.
  * - **Con el lector de pantalla** es un «combobox» sin texto para escribir: dice qué se elige, el valor y cuántas hay.
- * - Empieza donde empieza el botón. Si por ese lado no entra, termina donde termina él; y si abajo no entra, se abre hacia arriba.
+ * - Empieza donde empieza el botón. Si no entra, termina donde termina él, o se corre lo justo (`donde-va-la-lista.ts`); y si abajo no
+ *   entra, se abre hacia arriba.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
+import { altoDeLaLista, ladoDeLaLista } from './donde-va-la-lista';
 import { aQueOpcionVa } from './moverse-en-la-lista';
+import { conVariables } from './variables';
 
 /** Dónde se dibuja la lista. */
-const DEBAJO = { arriba: false, hastaElFinal: false };
+const DEBAJO = { arriba: false, hastaElFinal: false, corre: 0, entra: null as number | null };
 
 export interface OpcionDelDesplegable<V extends string> {
   readonly valor: V;
@@ -71,18 +74,23 @@ export function Desplegable<V extends string>({
   };
 
   useLayoutEffect(() => {
-    const [b, l, caja] = [boton.current?.getBoundingClientRect(), lista.current, raiz.current?.closest('.be-hoja, .be-ventana__cuerpo')];
-    if (!abierto || !b || !l || !caja) return setDonde(DEBAJO);
-    const [{ left: de, right: a }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
-    const [aLaDerecha, aLaIzquierda] = [a - margen - b.left, b.right - margen - de];
+    const [b, l, caja] = [boton.current?.getBoundingClientRect(), lista.current, raiz.current?.closest('.be-hoja, .be-ventana__cuerpo') ?? document.documentElement];
+    if (!abierto || !b || !l) return setDonde(DEBAJO);
+    const [{ left: de, right: a, top, bottom }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
+    // Adentro de una ventana, hasta sus bordes. En la página, la barra del teléfono queda fija arriba y taparía el comienzo de la lista.
+    const enVentana = caja.matches('.be-ventana__cuerpo');
+    const barra = document.querySelector('.be-lado')?.getBoundingClientRect();
+    const techo = enVentana ? Math.max(0, top) : barra && barra.width > window.innerWidth / 2 ? Math.max(0, barra.bottom) : 0;
     setDonde({
-      arriba: b.bottom + 6 + l.offsetHeight > window.innerHeight && b.top > window.innerHeight - b.bottom,
-      hastaElFinal: l.offsetWidth > aLaDerecha && aLaIzquierda > aLaDerecha,
+      ...altoDeLaLista({ boton: b, alto: l.offsetHeight, techo, piso: enVentana ? Math.min(bottom, window.innerHeight) : window.innerHeight }),
+      ...ladoDeLaLista({ boton: b, ancho: l.offsetWidth, de: de + margen, a: a - margen }),
     });
   }, [abierto]);
+  // Recién cuando está en su lugar: antes, mostrar la marcada corre la página, y la lista queda donde el botón ya no está.
+  const ubicada = donde.entra !== null;
   useLayoutEffect(() => {
-    if (abierto) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
-  }, [abierto, marcada, id]);
+    if (abierto && ubicada) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
+  }, [abierto, ubicada, marcada, id]);
   useEffect(() => {
     if (!abierto) return;
     const alTocar = (e: PointerEvent) => {
@@ -148,7 +156,7 @@ export function Desplegable<V extends string>({
         <span>{elegida >= 0 ? (opciones[elegida].enElBoton ?? opciones[elegida].texto) : sinElegir}</span>
         <Icono nombre="abajo" tamano={18} />
       </button>
-      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde.arriba ? '' : undefined} data-hasta-el-final={donde.hastaElFinal ? '' : undefined} hidden={!abierto} tabIndex={-1}>
+      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde.arriba ? '' : undefined} data-hasta-el-final={donde.hastaElFinal ? '' : undefined} style={donde.entra === null ? undefined : conVariables({ '--corre': `${donde.corre / 16}rem`, '--entra': `${donde.entra / 16}rem` })} hidden={!abierto} tabIndex={-1}>
         {abierto
           ? grupos.map((g, n) => (
               <div key={g.nombre ?? n} role={g.nombre ? 'group' : 'presentation'} aria-labelledby={g.nombre ? `${id}-g${n}` : undefined}>

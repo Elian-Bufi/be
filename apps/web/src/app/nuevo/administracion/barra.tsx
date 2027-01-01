@@ -5,13 +5,14 @@
  * cada una está en `secciones.ts`, y al lado de cada nombre, cuántas cosas esperan ahí.
  */
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import isotipo from '../../../marca/isotipo-96.png';
 import { cuantasHay, useLoQueEspera, type LoQueEsperaLeido } from '../datos/administracion';
 import type { ComoEstaLaBarra } from '../marco/marco';
 import { SE_ABRE_EN_LA_ANTERIOR } from '../marco/secciones';
+import { useSeccionesAbiertas } from '../marco/secciones-abiertas';
 import { BarraLateral } from '../piezas/dibujos';
 import { enCifra, enLaBarra, juntas } from './cola';
 import { TuCuentaDeAdministracion } from './cuenta';
@@ -20,11 +21,9 @@ import { GRUPOS, HOY, seMira, type SeccionDeAdministracion } from './secciones';
 export function BarraDeAdministracion({ conSecciones, chica, alAlternar }: { conSecciones: boolean } & ComoEstaLaBarra) {
   const id = useId();
   const ruta = usePathname();
-  const [abiertas, setAbiertas] = useState(false);
-  // En un teléfono, al llegar a otra página las secciones se vuelven a guardar.
-  useEffect(() => setAbiertas(false), [ruta]);
+  const { barra, boton, abiertas, alternar } = useSeccionesAbiertas(ruta);
   return (
-    <header className="be-lado" data-abierto={abiertas ? '' : undefined}>
+    <header ref={barra} className="be-lado" data-abierto={abiertas ? '' : undefined}>
       <div className="be-lado__marca">
         <Enlace href={HOY} className="be-marca" aria-label="Administración de BE, ir a Hoy">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -37,7 +36,7 @@ export function BarraDeAdministracion({ conSecciones, chica, alAlternar }: { con
               <BarraLateral />
               <span className="be-lado__nombre">{chica ? 'Agrandar la barra' : 'Achicar la barra'}</span>
             </button>
-            <button type="button" className="be-lado__secciones" onClick={() => setAbiertas((a) => !a)} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
+            <button ref={boton} type="button" className="be-lado__secciones" onClick={alternar} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
               Secciones
               <Icono nombre={abiertas ? 'arriba' : 'abajo'} tamano={18} />
             </button>

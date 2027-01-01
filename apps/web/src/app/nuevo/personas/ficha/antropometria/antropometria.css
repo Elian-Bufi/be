@@ -2009,3 +2009,11 @@
     text-align: center;
   }
 }
+
+/* En un teléfono chico, «Brazo flexionado» entra entero al lado del cuerpo. */
+@media (max-width: 22.5em) {
+  .be-antropo-figura__rotulo {
+    padding-inline: 0;
+    letter-spacing: -0.01em;
+  }
+}

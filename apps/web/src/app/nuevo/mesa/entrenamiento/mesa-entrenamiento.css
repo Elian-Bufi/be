@@ -1573,6 +1573,7 @@
 
 .be-mesaent-cardio {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 30rem;
 }
@@ -2017,5 +2018,26 @@
 
   .be-mesaent__pie > .be-boton:not(.be-boton--secundario) {
     flex-basis: 100%;
+  }
+}
+
+/* En un teléfono chico, lo que se cambia en cada serie se tiene que poder leer entero: «8-10», «42,5», «2:30». */
+@media (max-width: 22.5em) {
+  .be-mesaent-series {
+    border-spacing: 0.125rem 0.25rem;
+    margin: 0 -0.125rem;
+  }
+
+  .be-mesaent-series thead > tr > * {
+    font-size: 0.75rem;
+  }
+
+  .be-mesaent-series tr > :first-child {
+    width: 1.75rem;
+  }
+
+  .be-mesaent-series input {
+    padding: 0;
+    font-size: 0.9375rem;
   }
 }

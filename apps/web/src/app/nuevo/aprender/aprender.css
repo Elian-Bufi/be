@@ -30,7 +30,7 @@
 /* ─── La portada ─── */
 .be-aprender__palabras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -90,7 +90,7 @@
 
 .be-aprender__bloque > ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -213,7 +213,7 @@
 
 .be-aprender__llevate {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1.25rem;
 }
 

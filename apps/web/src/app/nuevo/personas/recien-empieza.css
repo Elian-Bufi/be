@@ -42,7 +42,7 @@
 /* Los tres pasos, uno al lado del otro. El de ahora se nota. */
 .be-recien > ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   gap: 1rem 1.5rem;
   max-width: 66rem;
   margin-top: 1rem;
