@@ -74,6 +74,41 @@ describe('los días del período', () => {
     expect(marcasDeLosDias(anio).length).toBeLessThan(70);
     expect(marcasDeLosDias(anio).filter((m) => m.mayor)).toHaveLength(12);
   });
+  test('entre una parte y la que sigue queda el hueco pedido, también en lo encendido, y un día nunca se pierde', () => {
+    for (const p of [MES, { start: '2026-09-10', end: '2026-12-09' }, { start: '2026-01-01', end: '2026-12-31' }]) {
+      const partes = partesDelAro(p, 0.006);
+      partes.slice(1).forEach((t, i) => expect(t.desde - partes[i]!.hasta).toBeGreaterThanOrEqual(0.006 - 1e-9));
+      const dias = diasDelAro(p);
+      const todos = encendidosDelAro(p, new Set(dias.map((d) => d.fecha)), 0.006);
+      expect(todos).toHaveLength(partes.length);
+      todos.forEach((t) => expect(t.hasta).toBeGreaterThan(t.desde));
+      todos.slice(1).forEach((t, i) => expect(t.desde - todos[i]!.hasta).toBeGreaterThan(dias[1]!.desde - dias[0]!.hasta - 1e-9));
+    }
+    // Un solo día registrado, el primero del mes: se achica, y sigue.
+    const [suelto] = encendidosDelAro({ start: '2026-01-01', end: '2026-12-31' }, new Set(['2026-06-01']), 0.006);
+    expect(suelto!.hasta).toBeGreaterThan(suelto!.desde);
+  });
+  test('en un período de un solo día, ese día es casi toda la vuelta', () => {
+    const [d] = diasDelAro({ start: '2026-12-22', end: '2026-12-22' });
+    expect(d!.hasta - d!.desde).toBeGreaterThan(0.94);
+  });
+  test('la punta redonda no se pasa del tramo', () => {
+    const t = { desde: 0.2, hasta: 0.25 };
+    const visto = tramoEncendido(t, 1, 3.4, 100)!;
+    const punta = 1.7 / (2 * Math.PI * 100);
+    expect(visto.desde - punta).toBeCloseTo(t.desde, 6);
+    expect(visto.hasta + punta).toBeCloseTo(t.hasta, 6);
+  });
+  test('la marca de cada día va al medio de su pedazo, y la letra, al medio de su raya', () => {
+    const dias = diasDelAro(MES);
+    marcasDeLosDias(MES).forEach((m, i) => expect(m.vuelta).toBeCloseTo((dias[i]!.desde + dias[i]!.hasta) / 2, 6));
+    const m = marcaEnElAro({ desde: '2026-12-01', hasta: '2026-12-04' }, MES);
+    expect(m.medio).toBeCloseTo((m.desde + m.hasta) / 2, 6);
+  });
+  test('en pocos días sin un lunes se escriben el primero y el último; en uno solo, ese', () => {
+    expect(fechasDelAro({ start: '2026-12-23', end: '2026-12-24' }, 100).map((d) => d.texto)).toEqual(['23 dic', '24 dic']);
+    expect(fechasDelAro({ start: '2026-12-23', end: '2026-12-23' }, 100)).toEqual([{ fecha: '2026-12-23', texto: '23 dic', medio: 0.5 }]);
+  });
   test('en un teléfono angosto el aro se achica hasta que las fechas entran', () => {
     for (const ancho of [280, 320, 358, 372]) {
       const R = radioQueEntra(MES, ancho, 136, 84);
@@ -89,8 +124,19 @@ test('dos letras de la misma semana se separan y no cambian de orden', () => {
   expect(c).toBe(0.2);
   expect(b! - a!).toBeGreaterThanOrEqual(0.04 - 1e-9);
   const cerca = separarEnElAro([0.97, 0.98], 0.05);
-  expect(cerca[1]).toBeLessThanOrEqual(1);
-  expect(cerca[1]! - cerca[0]!).toBeCloseTo(0.05);
+  expect(cerca[1]).toBeLessThanOrEqual(0.975 + 1e-9);
+  expect(cerca[1]! - cerca[0]!).toBeCloseTo(0.05, 6);
+  // Tres seguidas se abren parejo: la del medio no se mueve, y las otras dos se corren lo mismo.
+  const tres = separarEnElAro([0.49, 0.5, 0.51], 0.04);
+  [0.46, 0.5, 0.54].forEach((v, i) => expect(tres[i]).toBeCloseTo(v, 6));
+  // Las que no se pisan quedan donde están.
+  expect(separarEnElAro([0.2, 0.5, 0.8], 0.04)).toEqual([0.2, 0.5, 0.8].map((v) => expect.closeTo(v, 6)));
+  // Muchas más de las que entran: en orden, sin salirse.
+  const muchas = separarEnElAro(Array.from({ length: 30 }, () => 0.5), 0.07);
+  muchas.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(muchas[i]!));
+  expect(muchas[0]).toBeGreaterThan(0);
+  expect(muchas[29]).toBeLessThan(1);
+  expect(separarEnElAro([], 0.05)).toEqual([]);
 });
 
 test('la espera dice qué pasó, cuál es hoy y qué falta', () => {

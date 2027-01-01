@@ -48,6 +48,7 @@ import {
   quienesLasVen,
   sePuedeGuardar,
   sexoDeLaGuia,
+  tamanoDeLaFigura,
   type FotoDeLaCaptura,
   type FotosDeLaCaptura,
   type GuiaDeLaPose,
@@ -56,7 +57,7 @@ import {
 import { falloDe, useClaveDeIntento } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
-import { SiluetaDeLaPose } from '../silueta-de-la-pose';
+import { CREDITO_DE_LA_GUIA, SiluetaDeLaPose } from '../silueta-de-la-pose';
 import { Aviso, Boton, COLOR, estilosPorTema, Parrafo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
 
 const C = COPY_FOTOS_DE_CHEQUEO;
@@ -463,6 +464,8 @@ export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, 
 
   const guia = guiaDeLaPose(pose, sexo);
   const modo = modoDeLaGuia(fase.tipo === 'revisar' ? { origen: fase.origen } : null, conSilueta);
+  const altoDeLaGuia = modo === 'REFERENCIA' ? 96 : 300;
+  const lugarDeLaGuia = tamanoDeLaFigura(altoDeLaGuia);
   return (
     <View style={estilos.pantalla}>
       {encabezado}
@@ -475,9 +478,9 @@ export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, 
           <View style={modo === 'REFERENCIA' ? estilos.guiaDeReferencia : estilos.guia} pointerEvents="none">
             {perfilCargando ? (
               // Revisión de PCE (aviso 204): mientras llega el perfil, el lugar de la guía vacío y del mismo tamaño.
-              <View style={{ width: ((modo === 'REFERENCIA' ? 96 : 300) * 2) / 3, height: modo === 'REFERENCIA' ? 96 : 300 }} />
+              <View style={{ width: lugarDeLaGuia.ancho, height: lugarDeLaGuia.alto }} />
             ) : (
-              <SiluetaDeLaPose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} color={COLOR.acento} borde={COLOR.fondo} />
+              <SiluetaDeLaPose pose={pose} guia={guia} modo={modo} alto={altoDeLaGuia} color={COLOR.acento} borde={COLOR.fondo} />
             )}
           </View>
         )}
@@ -503,6 +506,7 @@ export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, 
           <Parrafo tenue>{C.consejo}</Parrafo>
           <Parrafo tenue>{C.laCamaraNoTieneGuia}</Parrafo>
           <Parrafo tenue>{C.consejoDelTemporizador(LIMITES_DE_FOTOS_DE_CHEQUEO.temporizadorSegundos)}</Parrafo>
+          <Parrafo tenue>{CREDITO_DE_LA_GUIA}</Parrafo>
           <Boton texto={C.abrirLaCamara} icono="camara" onPress={() => void elegir('camara')} ocupado={fase.tipo === 'eligiendo'} />
           <Boton texto={C.desdeLaGaleria} tipo="secundario" icono="imagen" onPress={() => void elegir('galeria')} deshabilitado={fase.tipo === 'eligiendo'} />
           {/* DL-246 (crítica del 14/12): «Saltear» y «Cancelar» son acciones: botones, no texto en el color del acento. */}
