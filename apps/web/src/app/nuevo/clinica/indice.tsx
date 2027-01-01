@@ -6,7 +6,7 @@
  * - Encendido quiere decir «está en la historia», no «está mal». Lo que no tiene un lugar no está: no se inventa.
  * - Alrededor no va el tiempo a escala: cada año ocupa según cuántos papeles tiene, y los años sin papeles no están.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { Icono } from '../../../components/icono';
 import './indice.css';
 import type { CuerpoVivo } from './cuerpo';
@@ -166,7 +166,7 @@ export function useLasLineas(indice: readonly EnElIndice[]): LasLineas {
   );
 }
 
-export function LosNombres({ indice, lineas, lugar: L, cada, rem, senalados, mirado, deEseDia, alSenalar, alMirar }: { indice: readonly EnElIndice[]; lineas: LasLineas; lugar: ElLugar; cada: number; rem: number; senalados: readonly string[]; mirado: string | null; /** De qué habla el día elegido: los demás nombres se apartan. */ deEseDia: readonly string[] | null; alSenalar: (ids: readonly string[]) => void; alMirar: (id: string | null) => void }) {
+export function LosNombres({ indice, lineas, lugar: L, cada, rem, senalados, mirado, deEseDia, faltan, alSenalar, alMirar }: { indice: readonly EnElIndice[]; lineas: LasLineas; lugar: ElLugar; cada: number; rem: number; senalados: readonly string[]; mirado: string | null; /** De qué habla el día elegido. */ deEseDia: readonly string[] | null; /** Lo que ese día todavía no estaba en ningún papel. */ faltan: readonly string[]; alSenalar: (ids: readonly string[]) => void; alMirar: (id: string | null) => void }) {
   /** Cuánto mide cada nombre, en veces su letra. Hasta medirlo, lo que mide uno de los más anchos. */
   const [anchos, setAnchos] = useState<Readonly<Record<string, number>>>({});
   useLayoutEffect(() => {
@@ -183,14 +183,14 @@ export function LosNombres({ indice, lineas, lugar: L, cada, rem, senalados, mir
   }, [indice, lineas]);
   const { nombres, letra, entran } = useMemo(() => acomodar(indice, L, cada, rem, (i) => anchos[i.id] ?? i.nombre.length * 0.55), [L, anchos, cada, indice, rem]);
   const va = (id: string) => senalados.includes(id) || mirado === id || !!deEseDia?.includes(id);
-  // De cerca, los otros nombres caerían encima de lo que se mira.
-  const calla = (id: string) => !va(id) && (!!mirado || !entran);
-  const hayOtro = senalados.length > 0 || !!mirado || !!deEseDia;
+  // De cerca, los otros nombres caerían encima de lo que se mira. Sin lugar para todos, los de un día caerían encima del cuerpo.
+  const calla = (id: string) => !senalados.includes(id) && mirado !== id && (!!mirado || !entran);
+  const hayOtro = senalados.length > 0 || !!mirado;
   return (
     <div ref={lineas.capa} className="be-indice">
       <svg aria-hidden="true">
         {indice.filter((i) => !mirado || mirado === i.id).map((i) => (
-          <path key={i.id} data-linea={i.id} data-va={va(i.id) ? 'si' : hayOtro ? 'no' : undefined} />
+          <path key={i.id} data-linea={i.id} data-va={va(i.id) ? 'si' : faltan.includes(i.id) ? 'falta' : hayOtro ? 'no' : undefined} />
         ))}
       </svg>
       <ul aria-label="Cada cosa en su lugar">
@@ -200,7 +200,7 @@ export function LosNombres({ indice, lineas, lugar: L, cada, rem, senalados, mir
               type="button"
               data-indice={i.id}
               data-senalado={va(i.id) ? '' : undefined}
-              data-aparte={deEseDia && !va(i.id) ? '' : undefined}
+              data-falta={faltan.includes(i.id) && !va(i.id) ? '' : undefined}
               data-calla={calla(i.id) ? '' : undefined}
               aria-pressed={mirado === i.id}
               aria-label={`${i.entero}: ver en el cuerpo`}
@@ -249,30 +249,115 @@ export function losAnios(papeles: readonly UnPapel[]): readonly UnAnio[] {
     return { anio, desde, hasta: va, papeles: l.map((p, i) => ({ ...p, en: desde + (ancho * (i + 0.95)) / (l.length + 0.9) })) };
   });
 }
-/** El papel cuya marca está más cerca de un punto del aro. */
+/** El papel cuya marca está más cerca de un punto del aro. `null`: está más cerca de hoy. */
 export function elMasCercano(anios: readonly UnAnio[], dx: number, dy: number): UnPapel | null {
   const v = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1;
   const lejos = (en: number) => { const d = Math.abs((en % 1) - v); return Math.min(d, 1 - d); };
-  return anios.flatMap((a) => a.papeles).reduce<(UnPapel & { en: number }) | null>((m, p) => (!m || lejos(p.en) < lejos(m.en) ? p : m), null);
+  const cerca = anios.flatMap((a) => a.papeles).reduce<(UnPapel & { en: number }) | null>((m, p) => (!m || lejos(p.en) < lejos(m.en) ? p : m), null);
+  return cerca && lejos(cerca.en) <= lejos(enHoy(anios)) ? cerca : null;
 }
 
-/** La línea del tiempo, en redondo. Es un solo control: se toca donde está la marca, o se pasa de día en día con las flechas. */
-export function AroDelTiempo({ papeles, lugar: L, dia, alElegir }: { papeles: readonly UnPapel[]; lugar: ElLugar; dia: string | null; alElegir: (fecha: string | null) => void }) {
+/** Dónde termina el aro: hoy. */
+export const enHoy = (anios: readonly UnAnio[]): number => (anios.at(-1)?.hasta ?? 1.5) - 0.003;
+/** A qué altura de la historia cae un punto. Abajo el aro está abierto: por ahí no se pasa de una punta a la otra. */
+export function porDondeVa(anios: readonly UnAnio[], dx: number, dy: number, venia: number): number {
+  const [empieza, termina] = [(anios[0]?.desde ?? 0.5) + 0.003, enHoy(anios)];
+  let v = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1;
+  if (v < 0.5) v += 1;
+  if (Math.abs(v - venia) > 0.5) v = venia > 1 ? termina : empieza;
+  return Math.max(empieza, Math.min(termina, v));
+}
+/** El último papel que había hasta ahí; antes del primero, el primero. `null`: hasta hoy. */
+export function elUltimoHasta(anios: readonly UnAnio[], v: number): UnPapel | null {
+  if (v >= enHoy(anios) - 1e-6) return null;
+  const todos = anios.flatMap((a) => a.papeles);
+  return todos.findLast((p) => p.en <= v + 0.003) ?? todos[0] ?? null;
+}
+
+/**
+ * La línea del tiempo, en redondo, y el punto que dice hasta qué día se mira. Es un solo control:
+ * - **Arrastrar el punto** recorre los años, y al soltarlo vuelve a hoy. Con el mouse se lo agarra desde cualquier parte del aro; con
+ *   el dedo, desde él, para que sobre el resto se pueda correr la página.
+ * - **Tocar una marca**, o pasar con las flechas, se queda en ese día. Escape vuelve a hoy.
+ */
+export function AroDelTiempo({ papeles, lugar: L, dia, recorre = false, alElegir, alRecorrer }: { papeles: readonly UnPapel[]; lugar: ElLugar; dia: string | null; recorre?: boolean; alElegir: (fecha: string | null) => void; alRecorrer: (fecha: string | null, sigue: boolean) => void }) {
   const anios = useMemo(() => losAnios(papeles), [papeles]);
   const dias = useMemo(() => [...new Set(anios.flatMap((a) => a.papeles.map((p) => p.fecha)))], [anios]);
   const [sobre, setSobre] = useState<string | null>(null);
+  const punto = useRef<SVGGElement>(null);
+  const lugarDe = (f: string | null) => (f ? anios.flatMap((a) => a.papeles).findLast((p) => p.fecha === f)?.en : null) ?? enHoy(anios);
+  const gira = (v: number) => `rotate(${(v * 360).toFixed(2)}deg)`;
+  const [alArmar] = useState(() => gira(lugarDe(dia)));
+  /** Lo que hace el puntero desde que apoyó. Mientras arrastra, el punto va con él sin volver a armar la pantalla. */
+  const gesto = useRef<{ readonly x: number; readonly y: number; v: number; arrastra: boolean; dia: string | null } | null>(null);
+  const reciente = useRef(false);
+  const donde = lugarDe(dia);
+  useLayoutEffect(() => {
+    if (!gesto.current?.arrastra) punto.current?.style.setProperty('transform', gira(donde));
+  }, [donde, recorre]);
+  // Sin esto el teléfono corre la página y corta el arrastre: lo que dice la hoja de estilo no le alcanza a una parte de un dibujo.
+  useEffect(() => {
+    const g = punto.current;
+    const quieta = (e: TouchEvent) => e.cancelable && e.preventDefault();
+    g?.addEventListener('touchstart', quieta, { passive: false });
+    return () => g?.removeEventListener('touchstart', quieta);
+  }, []);
+  const agarra = (e: PointerEvent<SVGElement>) => {
+    if (e.button === 0) gesto.current = { x: e.clientX, y: e.clientY, v: donde, arrastra: false, dia };
+  };
+  const mueve = (e: PointerEvent<SVGSVGElement>) => {
+    const g = gesto.current;
+    if (!g) return;
+    if (!g.arrastra) {
+      if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 4) return;
+      g.arrastra = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setSobre(null);
+      alRecorrer(g.dia, true);
+    }
+    const c = e.currentTarget.getBoundingClientRect();
+    g.v = porDondeVa(anios, e.clientX - c.left - L.x, e.clientY - c.top - L.y, g.v);
+    punto.current?.style.setProperty('transform', gira(g.v));
+    const f = elUltimoHasta(anios, g.v)?.fecha ?? null;
+    if (f === g.dia) return;
+    g.dia = f;
+    alRecorrer(f, true);
+  };
+  const suelta = () => {
+    const g = gesto.current;
+    gesto.current = null;
+    if (!g?.arrastra) return;
+    reciente.current = true;
+    alRecorrer(null, false);
+  };
+  const soltar = useRef(suelta);
+  soltar.current = suelta;
+  useEffect(() => {
+    if (!recorre) return;
+    const escape = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), soltar.current());
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [recorre]);
   const en = (v: number, r: number) => `${(Math.sin(v * 2 * Math.PI) * r).toFixed(2)} ${(-Math.cos(v * 2 * Math.PI) * r).toFixed(2)}`;
   const arco = (a: number, b: number, r: number) => `M${en(a, r)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${en(b, r)}`;
   const va = dia ? dias.indexOf(dia) : -1;
   const deEseDia = (f: string) => papeles.filter((p) => p.fecha === f).map((p) => p.titulo).join('; ');
   const tecla = (e: KeyboardEvent) => {
-    const a = { ArrowRight: va + 1, ArrowUp: va + 1, ArrowLeft: va < 0 ? dias.length - 1 : va - 1, ArrowDown: va < 0 ? dias.length - 1 : va - 1, Home: 0, End: dias.length - 1 }[e.key];
+    // Hoy va después del último día.
+    const esta = va < 0 ? dias.length : va;
+    const a = { ArrowRight: esta + 1, ArrowUp: esta + 1, ArrowLeft: esta - 1, ArrowDown: esta - 1, Home: 0, End: dias.length }[e.key];
     if (e.key === 'Escape' && dia) return void (e.preventDefault(), alElegir(null));
-    if (a === undefined) return;
+    if (a === undefined || recorre) return;
     e.preventDefault();
-    alElegir(dias[Math.max(0, Math.min(dias.length - 1, a))]);
+    alElegir(dias[Math.max(0, a)] ?? null);
   };
-  const cual = (e: PointerEvent<SVGElement>) => {
+  const toca = (e: MouseEvent<SVGElement>) => {
+    // Lo que se suelta después de arrastrar no es un toque.
+    if (reciente.current) return;
+    const p = cual(e);
+    alElegir(p && p.fecha !== dia ? p.fecha : null);
+  };
+  const cual = (e: MouseEvent<SVGElement>) => {
     const c = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
     return elMasCercano(anios, e.clientX - c.left - L.x, e.clientY - c.top - L.y);
   };
@@ -282,11 +367,16 @@ export function AroDelTiempo({ papeles, lugar: L, dia, alElegir }: { papeles: re
       role="slider"
       tabIndex={0}
       aria-label="Los días de la historia"
-      aria-valuemin={0}
-      aria-valuemax={dias.length}
-      aria-valuenow={va + 1}
-      aria-valuetext={dia ? `${cuando(dia)}: ${deEseDia(dia)}` : 'Ningún día elegido'}
+      data-recorre={recorre ? '' : undefined}
+      aria-valuemin={1}
+      aria-valuemax={dias.length + 1}
+      aria-valuenow={va < 0 ? dias.length + 1 : va + 1}
+      aria-valuetext={dia ? `${cuando(dia)}: ${deEseDia(dia)}` : 'Hoy, con toda la historia'}
       onKeyDown={tecla}
+      onPointerDownCapture={() => (reciente.current = false)}
+      onPointerMove={mueve}
+      onPointerUp={suelta}
+      onPointerCancel={suelta}
     >
       <g transform={`translate(${L.x} ${L.y})`}>
         {anios.map((a) => {
@@ -294,13 +384,15 @@ export function AroDelTiempo({ papeles, lugar: L, dia, alElegir }: { papeles: re
           // En la mitad de abajo el año se da vuelta: siempre se lee derecho.
           const abajo = medio % 1 > 0.25 && medio % 1 < 0.75;
           return (
-            <g key={a.anio} data-va={dia?.startsWith(a.anio) ? '' : undefined}>
-              <path d={arco(a.desde + 0.003, a.hasta - 0.003, L.r)} />
+            <g key={a.anio} data-va={dia?.startsWith(a.anio) ? '' : undefined} data-falta={dia && a.anio > dia.slice(0, 4) ? '' : undefined}>
+              {/* Hasta el punto, encendido: lo que falta recorrer, no. */}
+              {dia && donde > a.desde ? <path data-va="ya" d={arco(a.desde + 0.003, Math.min(donde, a.hasta - 0.003), L.r)} /> : null}
+              {!dia || donde < a.hasta - 0.003 ? <path d={arco(dia ? Math.max(donde, a.desde + 0.003) : a.desde + 0.003, a.hasta - 0.003, L.r)} /> : null}
               <text textAnchor="middle" transform={`rotate(${((medio * 360) % 360).toFixed(2)}) translate(0 ${-L.r - 5})${abajo ? ' rotate(180) translate(0 8)' : ''}`}>
                 {a.anio}
               </text>
               {a.papeles.map((p) => (
-                <path key={p.id} className="be-indice__marca" data-va={p.fecha === dia ? 'si' : p.fecha === sobre ? 'sobre' : undefined} d={`M${en(p.en, L.r - 1)}L${en(p.en, L.r - 9)}`} />
+                <path key={p.id} className="be-indice__marca" data-va={p.fecha === dia ? 'si' : p.fecha === sobre ? 'sobre' : dia && p.fecha < dia ? 'antes' : undefined} d={`M${en(p.en, L.r - 1)}L${en(p.en, L.r - 9)}`} />
               ))}
             </g>
           );
@@ -308,13 +400,16 @@ export function AroDelTiempo({ papeles, lugar: L, dia, alElegir }: { papeles: re
         <circle
           className="be-indice__banda"
           r={L.r - 2}
-          onPointerMove={(e) => e.pointerType === 'mouse' && setSobre(cual(e)?.fecha ?? null)}
+          onPointerDown={(e) => e.pointerType === 'mouse' && agarra(e)}
+          onPointerMove={(e) => e.pointerType === 'mouse' && !e.buttons && setSobre(cual(e)?.fecha ?? null)}
           onPointerLeave={() => setSobre(null)}
-          onClick={(e) => {
-            const p = cual(e as unknown as PointerEvent<SVGElement>);
-            if (p) alElegir(p.fecha === dia ? null : p.fecha);
-          }}
+          onClick={toca}
         />
+        <g ref={punto} className="be-indice__punto" style={{ transform: alArmar }} onPointerDown={agarra} onClick={toca}>
+          <circle cy={-L.r} r={22} />
+          <circle cy={-L.r} r={10} />
+          <circle cy={-L.r} r={4} />
+        </g>
         {sobre && sobre !== dia ? (
           <text className="be-indice__sobre" textAnchor="middle" y={L.r - 22}>
             {cuando(sobre)}

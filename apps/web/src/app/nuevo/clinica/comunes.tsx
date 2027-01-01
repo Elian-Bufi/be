@@ -1,11 +1,11 @@
 /** Lo que usan todas las pantallas de Clínica: una fecha con su aviso y una lista de fuentes. */
 import { cuando, pasoMasDeUnAnio, type FuenteALaVista } from './lectura';
 
-/** Un dato con más de un año lo dice siempre al lado de la fecha. */
-export const Fecha = ({ fecha }: { fecha: string }) => (
+/** Un dato con más de un año lo dice siempre al lado de la fecha. `al`: mirado desde ese día, y no desde hoy. */
+export const Fecha = ({ fecha, al }: { fecha: string; al?: string }) => (
   <span className="be-clinica__fecha">
     {cuando(fecha)}
-    {pasoMasDeUnAnio(fecha) ? <small>Más de un año</small> : null}
+    {pasoMasDeUnAnio(fecha, al) ? <small>Más de un año</small> : null}
   </span>
 );
 

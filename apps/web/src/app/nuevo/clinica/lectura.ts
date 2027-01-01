@@ -4,7 +4,7 @@
  */
 import { ANALISIS, cambioDelFiltrado, cambioDePeso, cambioReal, conComa, DICHO_DEL_CAMBIO_REAL, diasEntre, edadEn, esViejo, filtrado, filtradoHabitual, FUENTES_CLINICAS, loQueQuedoAbierto, NOMBRE_DE_LA_FORMULA, serieDe, SIGNO_DEL_COMPARADOR, type AreaMedica, type Hecho, type Historia, type IdDeValor, type IdFuenteClinica, type Medida, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { diaCivil } from '../../../lib/formato';
-import { ANOTADO, COMO_SE_CUENTA, EN_QUE_PARTE, HOY, PERSONA, TOMA } from './caso';
+import { ANOTADO, COMO_SE_CUENTA, EN_QUE_PARTE, HOJA, HOY, PERSONA, TOMA } from './caso';
 
 export const NOMBRE_DEL_AREA: Readonly<Record<AreaMedica | 'persona', string>> = {
   clinica: 'Clínica médica',
@@ -26,6 +26,7 @@ const MES_CORTO = new Intl.DateTimeFormat('es-AR', { month: 'short', year: 'nume
 export const cuando = (fecha: string): string => (fecha.length === 4 ? fecha : fecha.length === 7 ? MES_CORTO.format(new Date(`${fecha}-15T12:00:00Z`)) : diaCivil(fecha));
 /** Lo mismo, para adentro de una frase: «el 24 nov 2026» o «en nov 2026». */
 export const elDia = (fecha: string): string => `${fecha.length === 10 ? 'el' : 'en'} ${cuando(fecha)}`;
+export const hastaEl = (fecha: string): string => `hasta ${fecha.length === 10 ? 'el ' : ''}${cuando(fecha)}`;
 
 export interface FuenteALaVista {
   readonly texto: string;
@@ -116,6 +117,24 @@ export const ERROR_SUPUESTO = 'El informe no trae el error del laboratorio: se s
 
 /** Lo que tomaba un día, según los papeles. */
 export const loQueTomaba = (fecha: string) => TOMA.filter((t) => t.desde <= fecha).map((t) => ({ nombre: t.nombre, dosis: t.cambia && t.cambia.fecha <= fecha ? t.cambia.dosis : t.dosis }));
+
+/** Lo que se sabía de un valor ese día: el resultado de ese día o el último de antes. Entre dos análisis no hay ninguno. */
+export const loQueDecia = (serie: readonly PuntoDeLaSerie[], dia: string): PuntoDeLaSerie | null => serie.findLast((p) => p.fecha <= dia) ?? null;
+const renglon = (nombre: string) => HOJA.flatMap((b) => b.renglones).find((r) => r.nombre === nombre);
+const fechasDe = (historia: Historia, papeles: readonly string[]): readonly string[] => historia.filter((h) => papeles.includes(h.id)).map((h) => h.fecha).sort();
+/** Desde cuándo está en los papeles un valor o un renglón de la hoja. */
+export const desdeCuando = (historia: Historia, id: string): string | null => (LOS_VALORES.some((v) => v === id) ? serieDe(historia, id as ValorQueSeMira)[0]?.fecha : fechasDe(historia, renglon(id)?.de ?? [])[0]) ?? null;
+/** Cada remedio de la hoja y cuánto tomaba ese día según los papeles que ya había; `null`: todavía no estaba. */
+export function tomabaEseDia(historia: Historia, dia: string): readonly { readonly nombre: string; readonly dosis: string | null }[] {
+  const con = loQueTomaba(dia);
+  return (HOJA.find((b) => b.titulo === 'Lo que toma')?.renglones ?? []).map((r) => {
+    const fechas = fechasDe(historia, r.de);
+    if (!fechas[0] || fechas[0] > dia) return { nombre: r.nombre, dosis: null };
+    // Si nunca cambió, o con todos sus papeles a la vista, se sabe lo mismo que hoy.
+    const cambia = TOMA.some((t) => t.nombre === r.nombre && t.cambia);
+    return { nombre: r.nombre, dosis: !cambia || fechas.at(-1)! <= dia ? r.dice : (con.find((t) => t.nombre === r.nombre)?.dosis ?? r.dice) };
+  });
+}
 
 export interface LoAbierto {
   readonly id: string;

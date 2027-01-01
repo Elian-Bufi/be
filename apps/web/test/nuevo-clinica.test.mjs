@@ -397,7 +397,9 @@ describe('cada pantalla entera, como abre', () => {
     assert.match(t, /Encendido: Lo que dice la historia, cada cosa en su lugar/);
     assert.doesNotMatch(t, /be-clinica__donde/);
     assert.deepEqual([...t.matchAll(/data-indice="([^"]+)"/g)].map((m) => m[1]).sort(), L.INDICE.map((i) => i.id).sort());
-    assert.match(t, /role="slider"[^>]*aria-valuenow="0" aria-valuetext="Ningún día elegido"/);
+    const dias = new Set(D.vigentes(historia).map((p) => p.fecha)).size;
+    assert.match(t, new RegExp(`role="slider"[^>]*aria-valuemin="1" aria-valuemax="${dias + 1}" aria-valuenow="${dias + 1}" aria-valuetext="Hoy, con toda la historia"`));
+    assert.ok(!/data-va="falta"|be-clinica__ultimo" data-falta|>Lo que tomaba<|be-indice__ahi/.test(t), 'hoy no falta nada');
     assert.doesNotMatch(t, /data-senalado|aria-pressed="true"[^>]*data-indice|data-va="si"/);
   });
   it('la hoja marca afuera lo de afuera, y aparte lo que no se puede comparar', () => {
@@ -940,11 +942,93 @@ describe('el cuerpo como índice', () => {
     assert.ok(anios[0].desde > 0.5 && anios.at(-1).hasta < 1.5);
   });
   it('es un solo control: dice el día y qué hay, y los dos papeles de un mismo día van juntos', () => {
-    const t = pintar(PANTALLA.AroDelTiempo, { papeles, lugar: { x: 240, y: 228, r: 210 }, dia: '2026-03-02', alElegir: () => {} });
+    const t = pintar(PANTALLA.AroDelTiempo, { papeles, lugar: { x: 240, y: 228, r: 210 }, dia: '2026-03-02', alElegir: () => {}, alRecorrer: () => {} });
     const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
-    assert.match(t, new RegExp(`role="slider" tabindex="0" aria-label="Los días de la historia" aria-valuemin="0" aria-valuemax="${dias.length}" aria-valuenow="${dias.indexOf('2026-03-02') + 1}" aria-valuetext="2 mar 2026: [^"]*Guardia por una caída[^"]*"`));
+    assert.match(t, new RegExp(`role="slider" tabindex="0" aria-label="Los días de la historia" aria-valuemin="1" aria-valuemax="${dias.length + 1}" aria-valuenow="${dias.indexOf('2026-03-02') + 1}" aria-valuetext="2 mar 2026: [^"]*Guardia por una caída[^"]*"`));
     assert.equal(t.split('be-indice__marca" data-va="si"').length - 1, papeles.filter((p) => p.fecha === '2026-03-02').length);
     assert.equal(papeles.filter((p) => p.fecha === '2026-03-02').length, 2);
+  });
+  it('al recorrer los años se para siempre en un papel: el último que había hasta ahí, y al final, hoy', () => {
+    const anios = PANTALLA.losAnios(papeles);
+    const marcas = anios.flatMap((a) => a.papeles);
+    const hoy = PANTALLA.enHoy(anios);
+    assert.ok(hoy > marcas.at(-1).en && hoy < 1.5, 'hoy va después del último papel y antes de donde se abre el aro');
+    let antes = '';
+    for (let v = 0.5; v < 1.5; v += 0.001) {
+      const p = PANTALLA.elUltimoHasta(anios, v);
+      if (v >= hoy - 1e-6) { assert.equal(p, null); continue; }
+      assert.ok(marcas.some((m) => m.id === p.id) && p.fecha >= antes, 'nunca para atrás');
+      assert.ok(!marcas.some((m) => m.en <= v && m.fecha > p.fecha), 'no se saltea ninguno');
+      antes = p.fecha;
+    }
+    assert.equal(antes, marcas.at(-1).fecha);
+    // Por abajo, donde el aro está abierto, no se pasa de una punta a la otra.
+    const en = (v, venia) => PANTALLA.porDondeVa(anios, Math.sin(v * 2 * Math.PI) * 200, -Math.cos(v * 2 * Math.PI) * 200, venia);
+    assert.ok(Math.abs(en(1.2, 1.1) - 1.2) < 1e-6);
+    assert.equal(en(0.55, 1.45), hoy);
+    assert.ok(en(1.45, 0.55) < marcas[0].en);
+    assert.equal(PANTALLA.elMasCercano(anios, Math.sin(hoy * 2 * Math.PI) * 200, -Math.cos(hoy * 2 * Math.PI) * 200), null, 'tocar el punto cuando está en hoy no abre un día');
+  });
+  it('el aro está encendido hasta el punto, y desde ahí no', () => {
+    const l = PANTALLA.elAroDelIndice(477, 511, 16);
+    const anios = PANTALLA.losAnios(papeles);
+    const ver = (dia) => pintar(PANTALLA.AroDelTiempo, { papeles, lugar: l, dia, alElegir: () => {}, alRecorrer: () => {} });
+    const donde = (v) => `${(Math.sin(v * 2 * Math.PI) * l.r).toFixed(2)} ${(-Math.cos(v * 2 * Math.PI) * l.r).toFixed(2)}`;
+    assert.doesNotMatch(ver(null), /data-va="ya"|data-va="antes"|data-falta/, 'hoy no hay nada recorrido');
+    for (const dia of ['1994', '2019-04-02', '2026-03-02']) {
+      const t = ver(dia);
+      const ya = [...t.matchAll(/data-va="ya" d="M[^A]+A[^"]* 0 [01] 1 ([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(ya.length, anios.filter((a) => a.anio <= dia.slice(0, 4)).length);
+      assert.equal(ya.at(-1), donde(anios.flatMap((a) => a.papeles).findLast((p) => p.fecha === dia).en), 'termina en el punto');
+      assert.equal(t.split('<g data-falta=""').length - 1, anios.filter((a) => a.anio > dia.slice(0, 4)).length);
+    }
+  });
+  it('la hoja de un día: de cada valor, el último resultado hasta ahí con su fecha, y nunca uno de después ni uno intermedio', () => {
+    const ver = (dia) => pintar(PANTALLA.LaHoja, { historia, dia, alVerElValor: () => {}, alAbrir: () => {}, senalar: () => {}, alVerLoAbierto: () => {} });
+    const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
+    for (const dia of [...dias, '2024-07-01', '2025-12-31']) {
+      const t = ver(dia);
+      const tarjetas = [...t.matchAll(/class="be-clinica__ultimo"([^>]*)><span>([^<]+)<\/span><strong>([^<]+?)\s*(?:<small>|<\/strong>)(.*?)<\/button>/g)];
+      assert.equal(tarjetas.length, L.LOS_VALORES.length, dia);
+      for (const [n, [, atributos, nombre, valor, resto]] of tarjetas.entries()) {
+        const v = L.LOS_VALORES[n];
+        const habia = D.serieDe(historia, v).filter((p) => p.fecha <= dia);
+        assert.equal(nombre, L.VALORES[v].nombre);
+        assert.equal(valor.replace('&lt;', '<'), habia.length ? L.escrito(v, habia.at(-1)) : 'Sin dato', `${dia}: ${v}`);
+        assert.equal(/data-falta/.test(atributos), !habia.length);
+        assert.equal(/data-senalado/.test(atributos), habia.at(-1)?.fecha === dia, 'se enciende lo de ese día');
+        if (habia.length) {
+          assert.ok(resto.includes(L.cuando(habia.at(-1).fecha)), `${dia}: ${v} lleva su fecha`);
+          assert.equal(/Más de un año/.test(resto), D.esViejo(habia.at(-1).fecha, dia), 'viejo, mirado desde ese día');
+        }
+      }
+      assert.match(t, new RegExp(`Lo último de cada valor, hasta ${dia.length === 10 ? 'el ' : ''}${L.cuando(dia)}<`));
+      assert.match(t, /class="be-clinica__hoja" hidden=""/, 'lo demás de la hoja es de hoy');
+    }
+    assert.ok(!/>Lo que tomaba<|be-clinica__hoja" hidden|be-clinica__ultimo" data-falta|, hasta el/.test(ver(null)));
+  });
+  it('lo que tomaba ese día sale de los papeles que ya había', () => {
+    const el = (dia) => Object.fromEntries(L.tomabaEseDia(historia, dia).map((t) => [t.nombre, t.dosis]));
+    const remedios = C.HOJA.find((b) => b.titulo === 'Lo que toma').renglones;
+    assert.deepEqual(Object.values(el('1994')), remedios.map(() => null));
+    assert.deepEqual(el('2018-05-11'), { Metotrexato: '15 mg, una vez por semana', 'Ácido fólico': '5 mg, una vez por semana', Prednisona: null, Losartán: null, Levotiroxina: '50 µg por día', Ibuprofeno: null });
+    assert.equal(el('2026-06-28').Levotiroxina, '50 µg por día');
+    assert.equal(el('2026-06-29').Levotiroxina, '75 µg por día');
+    assert.equal(el('2026-03-02').Ibuprofeno, '600 mg cada 8 horas, por 7 días', 'lo de los días de dolor se supo en septiembre');
+    assert.match(el('2026-09-28').Ibuprofeno, /días de dolor/);
+    assert.deepEqual(el(C.HOY), Object.fromEntries(remedios.map((r) => [r.nombre, r.dice])), 'con todos los papeles, lo mismo que la hoja');
+  });
+  it('en el cuerpo, lo que todavía no estaba en ningún papel va apagado', () => {
+    const desde = Object.fromEntries(L.INDICE.map((i) => [i.id, L.desdeCuando(historia, i.id)]));
+    assert.deepEqual(desde, { tsh: '2023-08-14', hemoglobina: '2023-08-14', potasio: '2025-05-12', creatinina: '2023-08-14', Hipotiroidismo: '2011-06-07', 'Tendón roto en el hombro derecho': '2026-04-28', Hipertensión: '2019-04-02', 'Artritis reumatoidea': '2016-09-05' });
+    const l = PANTALLA.elAroDelIndice(477, 511, 16);
+    const t = pintar(PANTALLA.LosNombres, { indice: L.INDICE, lineas: { capa: { current: null } }, lugar: l, cada: 30, rem: 16, senalados: [], mirado: null, deEseDia: ['Hipertensión'], faltan: ['tsh', 'potasio'], alSenalar: () => {}, alMirar: () => {} });
+    assert.deepEqual([...t.matchAll(/data-indice="([^"]+)"[^>]*data-falta/g)].map((m) => m[1]).sort(), ['potasio', 'tsh']);
+    assert.deepEqual([...t.matchAll(/data-linea="([^"]+)" data-va="falta"/g)].map((m) => m[1]).sort(), ['potasio', 'tsh']);
+    assert.match(t, /data-linea="Hipertensión" data-va="si"/);
+    // Sin lugar para los nombres, los de ese día tampoco salen: caerían encima del cuerpo.
+    const chico = pintar(PANTALLA.LosNombres, { indice: L.INDICE, lineas: { capa: { current: null } }, lugar: PANTALLA.elAroDelIndice(280, 330, 32), cada: 44, rem: 32, senalados: [], mirado: null, deEseDia: ['Hipertensión', 'tsh'], faltan: [], alSenalar: () => {}, alMirar: () => {} });
+    assert.equal(chico.split('data-calla=""').length - 1, L.INDICE.length);
   });
   it('un día muestra sus papeles y ninguno más, y en las puntas no se sigue', () => {
     const dias = [...new Set(papeles.map((p) => p.fecha))].sort();

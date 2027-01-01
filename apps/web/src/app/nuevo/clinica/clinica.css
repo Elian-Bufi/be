@@ -162,6 +162,11 @@
   gap: 0.5rem;
 }
 
+/* Mientras se recorren los años, ahí va lo de ese día. */
+.be-clinica__lamina:has(.be-indice__ahi) > .be-clinica__manejo {
+  visibility: hidden;
+}
+
 /* Los cuatro entran al lado, también con la letra muy grande en un teléfono. */
 .be-clinica__lamina > .be-clinica__manejo > .be-redondo.be-redondo {
   width: min(2.5rem, 52px, 17cqi);
@@ -242,6 +247,41 @@
   border-color: var(--ahora);
 }
 
+/* Lo que ese día todavía no estaba en ningún papel. */
+.be-clinica__ultimo[data-falta] {
+  border-style: dashed;
+  background: none;
+  color: var(--tenue);
+}
+
+/* Mientras se recorren los años, las tarjetas no cambian de alto. */
+.be-clinica__ultimos[data-dia] > li {
+  min-height: 9.25rem;
+}
+
+.be-clinica__tomaba-ahi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+  gap: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+}
+
+.be-clinica__tomaba-ahi > li {
+  display: grid;
+  align-content: start;
+}
+
+.be-clinica__tomaba-ahi > li > span,
+.be-clinica__tomaba-ahi > li[data-falta] {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-clinica__tomaba-ahi > li[data-falta] > strong {
+  font-weight: 400;
+}
+
 .be-clinica__ultimo > strong {
   font-family: var(--be-titulo);
   font-size: 1.5rem;
@@ -291,6 +331,10 @@
 .be-clinica__hoja {
   columns: 2 17rem;
   column-gap: 1.5rem;
+}
+
+.be-clinica__hoja[hidden] {
+  display: none;
 }
 
 .be-clinica__hoja > section {
