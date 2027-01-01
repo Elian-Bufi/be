@@ -145,14 +145,16 @@ function UnHilo({ a, abierto, avisado, historia, alTocar, alAbrir }: { a: LoAbie
           <span>
             {a.titulo}
             <small>
-              Le toca a {NOMBRE_DEL_AREA[a.toca]}, {EQUIPO[a.toca]}
-              {avisado ? <b>Avisaste hoy{aviso.para === a.toca ? '' : ` a ${profesional(aviso.para).nombre}`}</b> : null}
+              <i>Le toca a </i>
+              {NOMBRE_DEL_AREA[a.toca]}
+              <i>, {EQUIPO[a.toca]}</i>
+              {avisado ? <b> Avisaste hoy{aviso.para === a.toca ? '' : ` a ${profesional(aviso.para).nombre}`}</b> : null}
             </small>
           </span>
         </button>
       </h4>
       {abierto ? (
-        <div>
+        <div data-titulo={`Le toca a ${NOMBRE_DEL_AREA[a.toca]}, ${EQUIPO[a.toca]}`}>
           <p>{a.dice}</p>
           <div className="be-hilos__papeles">
             {a.de.flatMap((id) => {
@@ -230,9 +232,11 @@ function Hilos({ historia, abiertas, elegida, hoy }: { historia: readonly Hecho[
             {CARRILES.map((c) => (
               <g key={c}>
                 <path className="be-hilos__carril" d={`M${izquierda} ${y(c)}H${w - 2}`} />
-                <text x={alCostado ? izquierda - 12 : izquierda} y={alCostado ? y(c) : y(c) - 9} textAnchor={alCostado ? 'end' : 'start'} dominantBaseline={alCostado ? 'middle' : 'auto'}>
-                  {nombreDelCarril(c)}
-                </text>
+                {alCostado ? (
+                  <text x={izquierda - 12} y={y(c)} textAnchor="end" dominantBaseline="middle">
+                    {nombreDelCarril(c)}
+                  </text>
+                ) : null}
               </g>
             ))}
             {orden.map((a) => {
@@ -249,7 +253,7 @@ function Hilos({ historia, abiertas, elegida, hoy }: { historia: readonly Hecho[
             {elegida && NO_COINCIDEN.includes(elegida.id)
               ? (() => {
                   const [p, q] = puntosDe(elegida);
-                  // En el teléfono, los nombres van sobre los carriles: la marca se corre para no taparlos.
+                  // En el teléfono, los nombres van sobre los carriles: la marca se corre para no quedar detrás.
                   const en = alCostado ? 0.5 : 0.78;
                   const [lejos, cerca] = [(1 - en) ** 3, en ** 3];
                   const pasa = lejos + 3 * (1 - en) ** 2 * en;
@@ -262,6 +266,14 @@ function Hilos({ historia, abiertas, elegida, hoy }: { historia: readonly Hecho[
               : null}
           </svg>
         ) : null}
+        {/* Sin lugar al costado, cada nombre va sobre su carril y con el fondo de la tarjeta: los hilos pasan por detrás. */}
+        {h && !alCostado
+          ? CARRILES.map((c) => (
+              <span key={c} className="be-hilos__nombre" aria-hidden="true" style={{ top: y(c) - 4 }}>
+                {nombreDelCarril(c)}
+              </span>
+            ))
+          : null}
       </div>
       <p className="be-mesa__leyenda">
         <span data-como="vacio">Abierta, sin avisar</span>

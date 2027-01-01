@@ -227,7 +227,7 @@ describe('cada mesa', () => {
     }
     for (const id of Clinica.NO_COINCIDEN) assert.ok(abiertas.find((a) => a.id === id)?.de.length >= 2, id);
     M.avisar(Clinica.avisoDe(abiertas.find((a) => a.id === 'papel-del-94')));
-    assert.match(texto(mesa(Clinica.ClinicaMedica)), /10 cosas siguen abiertas entre 7 áreas\. De 1 ya avisaste\..*Le toca a Cirugía, Julián Cano Avisaste hoy/, 'avisar no la cierra');
+    assert.match(texto(mesa(Clinica.ClinicaMedica)), /10 cosas siguen abiertas entre 7 áreas\. De 1 ya avisaste\..*Le toca a Cirugía ?, Julián Cano Avisaste hoy/, 'avisar no la cierra');
     // El hilo, su final y su renglón: los tres marcados, con el nombre que usa la hoja.
     assert.equal((mesa(Clinica.ClinicaMedica).match(/data-avisada=""/g) ?? []).length, 3);
     assert.match(readFileSync(new URL('areas.css', CARPETA), 'utf8'), /\.be-hilos__fin\[data-avisada\]/);
@@ -254,6 +254,7 @@ describe('cada mesa', () => {
     }
     const t = texto(mesa(Trauma.Traumatologia));
     assert.doesNotMatch(t, /artroscop|sutur|reparaci[oó]n|anclaj|pr[oó]tesis|t[eé]cnica|(creci[oó]|aument[oó]) \d|rotura (peque|median|gran|masiv)|conviene operar/i);
+    assert.match(t, /El informe no dice hacia qué lado van los 16 mm/);
     assert.match(t, /Faltan 42 días para la operación/);
     for (const v of ['creatinina', 'hemoglobina', 'potasio']) M.mirarUnResultado(v, true, 'traumatologia');
     assert.match(texto(mesa(Trauma.Traumatologia)), /Los miraste hoy/);

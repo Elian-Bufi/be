@@ -81,9 +81,6 @@ export function Traumatologia({ alVolver }: { alVolver: () => void }) {
               <strong>Cuánta grasa hay en el músculo.</strong> La resonancia no lo nombra, y pesa en cómo puede andar el hombro después.
             </li>
             <li>
-              <strong>Hacia qué lado mide la ecografía.</strong> Da un solo número: {DEL_HOMBRO[0].mm} mm.
-            </li>
-            <li>
               <strong>Si creció.</strong> {DEL_HOMBRO[0].mm} y {DEL_HOMBRO[1].mm} mm son de dos métodos distintos: no se restan.
             </li>
           </ul>
@@ -226,6 +223,7 @@ function ElHombro({ estudio }: { estudio: (typeof ESTUDIOS)[number] }) {
         <span data-como="nombrada">Lo que ve este estudio</span>
         {estudio.mm ? <span data-como="medida">La rotura, a escala</span> : null}
       </p>
+      {estudio.mm ? <p className="be-nota">El informe no dice hacia qué lado van los {estudio.mm} mm: acá van de adelante hacia atrás.</p> : null}
     </div>
   );
 }
