@@ -14,3 +14,5 @@ export * from './persona';
 export * from './quien-ve';
 export * from './historia';
 export * from './cuentas';
+export * from './fuentes-areas';
+export * from './mesas';

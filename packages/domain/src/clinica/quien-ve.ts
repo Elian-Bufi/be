@@ -16,7 +16,7 @@ export const AREAS_MEDICAS = ['clinica', 'cardiologia', 'traumatologia', 'endocr
 export type AreaMedica = (typeof AREAS_MEDICAS)[number];
 export type Rol = AreaMedica | 'farmacia' | 'laboratorio' | 'enfermeria' | 'kinesiologia' | 'nutricion' | 'entrenador' | 'persona' | 'cuidador' | 'direccion';
 
-export type ClaseDeDato = 'analisis' | 'medida' | 'remedio' | 'alergia' | 'operacion' | 'imagen' | 'consulta' | 'vida';
+export type ClaseDeDato = 'analisis' | 'medida' | 'remedio' | 'alergia' | 'operacion' | 'imagen' | 'movimiento' | 'consulta' | 'vida';
 
 /** Todo · solo lo que necesita para su tarea · solo las indicaciones · nada. */
 export type Nivel = 'todo' | 'su-parte' | 'indicaciones' | 'nada';
@@ -30,6 +30,8 @@ const MATRIZ: Readonly<Record<ClaseDeDato, Fila>> = {
   alergia: { farmacia: 'todo', laboratorio: 'nada', enfermeria: 'todo', kinesiologia: 'su-parte', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   operacion: { farmacia: 'su-parte', enfermeria: 'todo', kinesiologia: 'todo', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   imagen: { kinesiologia: 'su-parte', enfermeria: 'nada', nutricion: 'indicaciones', entrenador: 'indicaciones' },
+  // Lo que se mide y se trabaja en kinesiología: hasta dónde llega, cuántas sesiones y cómo terminó.
+  movimiento: { enfermeria: 'nada', kinesiologia: 'todo', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   consulta: { enfermeria: 'su-parte', kinesiologia: 'nada', nutricion: 'indicaciones', entrenador: 'indicaciones' },
   vida: {},
 };

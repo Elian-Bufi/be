@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { AREAS_MEDICAS, DE_A_CUANTOS, firmaParaAfuera, FRASES, GRUPO_MINIMO, loQueVeDeTodo, queVe, tableroDeDireccion, type ClaseDeDato, type DatoDelEquipo, type Indicacion, type LoQueVe, type Rol } from './quien-ve';
 
 const HOY = '2026-12-31';
-const CLASES: readonly ClaseDeDato[] = ['analisis', 'medida', 'remedio', 'alergia', 'operacion', 'imagen', 'consulta', 'vida'];
+const CLASES: readonly ClaseDeDato[] = ['analisis', 'medida', 'remedio', 'alergia', 'operacion', 'imagen', 'consulta', 'vida', 'movimiento'];
 const SECRETO = 'artritis reumatoidea, creatinina 1,24, metotrexato';
 const TODAS = Object.keys(FRASES) as (keyof typeof FRASES)[];
 const INDICACION: Indicacion = { frases: TODAS, firma: { nombre: 'Pablo Rey', area: 'traumatologia' }, desde: '2026-12-01', hasta: '2027-02-10' };
@@ -25,11 +25,11 @@ test('el entrenador y la nutricionista nunca reciben el dato: ni el título, ni 
 test('farmacia, enfermería, kinesiología y laboratorio: la tabla entera, celda por celda', () => {
   const T = 'todo', P = 'su-parte', I = 'indicaciones', N = 'nada';
   const tabla: Record<'farmacia' | 'laboratorio' | 'enfermeria' | 'kinesiologia', readonly string[]> = {
-    //             analisis medida remedio alergia operacion imagen consulta vida
-    farmacia: [P, N, T, T, P, N, N, N],
-    laboratorio: [T, N, N, N, N, N, N, N],
-    enfermeria: [P, T, T, T, T, N, P, N],
-    kinesiologia: [N, I, I, P, T, P, N, N],
+    //             analisis medida remedio alergia operacion imagen consulta vida movimiento
+    farmacia: [P, N, T, T, P, N, N, N, N],
+    laboratorio: [T, N, N, N, N, N, N, N, N],
+    enfermeria: [P, T, T, T, T, N, P, N, N],
+    kinesiologia: [N, I, I, P, T, P, N, N, T],
   };
   for (const [rol, fila] of Object.entries(tabla)) assert.deepEqual(CLASES.map((c) => ve(rol as Rol, dato(c)).nivel), fila, rol);
 });
