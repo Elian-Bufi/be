@@ -2,28 +2,29 @@
  * Los dos aros de una revisión: el del período que miró el profesional y el que espera la próxima. Son el reloj del gesto de
  * la técnica con otro tiempo: acá cada marca es un día.
  *
- * - **La corona** tiene una marca por día, más larga los lunes, con la fecha por fuera. El centro queda limpio.
+ * - **La corona** tiene una marca por día, más larga donde empieza una semana (o un mes, si el período es largo; en uno
+ *   de más de cuatro meses, una por semana). Las fechas van por fuera y el centro queda limpio.
  * - **La pista** va partida en semanas y se enciende en los días con algo registrado. Un día sin registro queda tenue: no es
  *   una cuenta de lo que faltó, es dónde hay datos y dónde no.
- * - **El punto** recorre el período una vez, al abrir, y se queda en el último día. Con «reducir movimiento» ya está ahí.
- * - **Las letras son las del profesional,** en las fechas que marcó. Tocar una lleva a lo que vio ahí.
+ * - **El punto** recorre el período una vez, cada vez que se abre esa parte, y se queda en el último día. Con «reducir movimiento» ya está ahí.
+ * - **Las letras son las del profesional,** con su raya en las fechas exactas que marcó. Tocar una lleva a lo que vio ahí.
  */
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { useMovimientoReducido } from '../../movimiento-reducido';
-import { frenado, punto, trazoDelArco, VUELTA } from '../aro/geometria';
+import { frenado, punto, trazoDelArco, VUELTA, type Arco } from '../aro/geometria';
 import { COLOR, estilosPorTema, partido, TOQUE } from '../tema';
 import { Texto } from '../texto';
-import { ADENTRO_DE_LA_PISTA, BRILLO, MARCA, PISTA, PUNTO, TENUE, TRAZO } from './aro-del-gesto';
-import { afueraDelAro, diasDelAro, encendidosDelAro, esperaEnElAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro, tramoEncendido } from './aro-geometria';
+import { BRILLO, HUECO, MARCA, MARCA_DEL_PROFESIONAL, PISTA, PUNTO, TENUE, TRAZO } from './aro-del-gesto';
+import { ABERTURA, afueraDelAro, diasDelAro, encendidosDelAro, esperaEnElAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro, tramoEncendido } from './aro-geometria';
 import type { MarcaDelProfesional, Periodo } from './dibujo';
 import { Letra } from './grafico';
 import { diasConRegistro, NOMBRE_DEL_AREA, tramoEscrito, type AreaDeLaRevision } from './relato';
 
-/** Lo que ocupan, arriba y abajo de la vuelta, las marcas y las fechas. */
-const ALREDEDOR = 32;
+/** Lo que ocupan, arriba y abajo de la vuelta, las marcas y las fechas: en el aro más grande que se usa, 36. */
+const ALREDEDOR = 36;
 /** El más chico en el que se lee lo que va adentro. */
 const RADIO_MINIMO = 84;
 /** Cuánto tarda el punto en recorrer el período. */
@@ -56,6 +57,10 @@ function useRecorrido(arranca: boolean): number {
   return reducido ? 1 : frenado(va);
 }
 
+const mismoPeriodo = (a: Periodo, b: Periodo): boolean => a.start === b.start && a.end === b.end;
+/** Cuánto es, en vueltas, el hueco entre dos partes de la pista. */
+const huecoEn = (r: number): number => HUECO / (VUELTA * r);
+
 /** Lo que no se mueve: la luz, la corona de días y la pista apagada. */
 const Corona = memo(function Corona({ cx, cy, R, periodo, nombre }: { cx: number; cy: number; R: number; periodo: Periodo; nombre: string }) {
   const luz = [partido(COLOR.luz), partido(COLOR.luzMedia), partido(COLOR.luzFin)];
@@ -74,36 +79,40 @@ const Corona = memo(function Corona({ cx, cy, R, periodo, nombre }: { cx: number
         const [a, b] = [punto(cx, cy, R, m.vuelta), punto(cx, cy, R * (m.mayor ? MARCA.mayor : MARCA.dia), m.vuelta)];
         return <Line key={m.vuelta} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLOR.aroRayaMayor} strokeWidth={m.mayor ? TRAZO.marcaMayor : TRAZO.marca} strokeOpacity={m.mayor ? TENUE.marcaMayor : TENUE.marca} />;
       })}
-      {partesDelAro(periodo).map((t) => (
+      {partesDelAro(periodo, huecoEn(R * PISTA)).map((t) => (
         <Path key={t.desde} d={trazoDelArco(cx, cy, R * PISTA, t)} fill="none" stroke={COLOR.aroRayaMayor} strokeWidth={TRAZO.pista} strokeOpacity={TENUE.pista} />
       ))}
     </>
   );
-});
+}, (a, b) => a.cx === b.cx && a.cy === b.cy && a.R === b.R && a.nombre === b.nombre && mismoPeriodo(a.periodo, b.periodo));
 
-/** Los tramos encendidos hasta donde va el punto. */
-function Encendidos({ cx, cy, r, tramos, hasta, color, grosor }: { cx: number; cy: number; r: number; tramos: readonly { readonly desde: number; readonly hasta: number }[]; hasta: number; color: string; grosor: number }) {
+/**
+ * Los tramos encendidos hasta donde va el punto, en un solo trazo por capa: con un año de días sueltos son los mismos pocos dibujos que
+ * con una semana. Cuando un día mide casi lo que el trazo va con la punta recta: redonda se comería el lugar del día de al lado, y la
+ * mitad de los días se vería como todos. Ahí va también sin brillo: cada día tiraría su propio rayo y la línea se vería dentada.
+ */
+function Encendidos({ cx, cy, r, dias, tramos, hasta, color, grosor }: { cx: number; cy: number; r: number; /** Cuántos días da la vuelta. */ dias: number; tramos: readonly Arco[]; hasta: number; color: string; grosor: number }) {
+  const redondo = ((1 - ABERTURA) / dias) * VUELTA * r >= 2 * grosor;
+  const punta = redondo ? grosor : 0;
+  const enteros = useMemo(() => tramos.map((t) => trazoDelArco(cx, cy, r, tramoEncendido(t, 1, punta, r) ?? t)), [tramos, cx, cy, r, punta]);
+  const d = tramos
+    .map((t, i) => {
+      if (t.hasta <= hasta) return enteros[i]!;
+      const visto = tramoEncendido(t, hasta, punta, r);
+      return visto ? trazoDelArco(cx, cy, r, visto) : '';
+    })
+    .join('');
+  if (!d) return null;
   return (
-    <>
-      {tramos.map((t) => {
-        const visto = tramoEncendido(t, hasta, grosor, r);
-        if (!visto) return null;
-        const d = trazoDelArco(cx, cy, r, visto);
-        return (
-          <G key={t.desde} fill="none" stroke={color} strokeLinecap="round">
-            {BRILLO.map((b) => (
-              <Path key={b.ancho} d={d} strokeWidth={grosor * b.ancho} strokeOpacity={b.opacidad} />
-            ))}
-            <Path d={d} strokeWidth={grosor} />
-          </G>
-        );
-      })}
-    </>
+    <G fill="none" stroke={color} strokeLinecap={redondo ? 'round' : 'butt'}>
+      {redondo ? BRILLO.map((b) => <Path key={b.ancho} d={d} strokeWidth={grosor * b.ancho} strokeOpacity={b.opacidad} />) : null}
+      <Path d={d} strokeWidth={grosor} />
+    </G>
   );
 }
 
 /** El punto que avanza, con su brillo. */
-function PuntoQueAvanza({ cx, cy, r, vuelta, color, nombre, escala = 1 }: { cx: number; cy: number; r: number; vuelta: number; color: string; nombre: string; escala?: number }) {
+function PuntoQueAvanza({ cx, cy, r, vuelta, color, nombre, escala = 1, brilla = true }: { cx: number; cy: number; r: number; vuelta: number; color: string; nombre: string; escala?: number; brilla?: boolean }) {
   const q = punto(cx, cy, r, vuelta);
   return (
     <>
@@ -114,14 +123,33 @@ function PuntoQueAvanza({ cx, cy, r, vuelta, color, nombre, escala = 1 }: { cx: 
           <Stop offset={1} stopColor={color} stopOpacity={0} />
         </RadialGradient>
       </Defs>
-      <Circle cx={q.x} cy={q.y} r={PUNTO.brillo * escala} fill={`url(#brillo-${nombre})`} />
+      {brilla ? <Circle cx={q.x} cy={q.y} r={PUNTO.brillo * escala} fill={`url(#brillo-${nombre})`} /> : null}
       <Circle cx={q.x} cy={q.y} r={PUNTO.radio * escala} fill={COLOR.tinta} />
     </>
   );
 }
 
+/** Lo único que se vuelve a dibujar en cada cuadro: lo encendido y el punto. */
+function Avance({ arranca, llega, alFinalBrilla = true, ...p }: { cx: number; cy: number; r: number; dias: number; tramos: readonly Arco[]; color: string; nombre: string; arranca: boolean; /** Hasta qué vuelta va el punto. */ llega: number; /** Si el día donde se queda tiene registro: sin él, el punto queda sin su brillo. */ alFinalBrilla?: boolean }) {
+  const va = useRecorrido(arranca);
+  const hasta = ABERTURA / 2 + (llega - ABERTURA / 2) * va;
+  return (
+    <>
+      <Encendidos cx={p.cx} cy={p.cy} r={p.r} dias={p.dias} tramos={p.tramos} hasta={hasta} color={p.color} grosor={TRAZO.encendida} />
+      <PuntoQueAvanza cx={p.cx} cy={p.cy} r={p.r} vuelta={hasta} color={p.color} nombre={p.nombre} brilla={alFinalBrilla || va < 1} />
+    </>
+  );
+}
+
+/** Lo que ocupan hacia adentro, desde la pista, las letras del profesional; sin ellas, el aire. */
+const haciaAdentro = (conMarcas: boolean): number => (conMarcas ? MARCA_DEL_PROFESIONAL.letra + 13 : 14);
+
+/** El diámetro que le queda a lo del centro en el aro de un período. */
+export const lugarDelCentro = (periodo: Periodo, ancho: number, tope: number, conMarcas: boolean): number => 2 * (radioQueEntra(periodo, ancho, tope, RADIO_MINIMO) * PISTA - haciaAdentro(conMarcas));
+
 function Escena({ ancho, tope, periodo, nombre, adentro, children, encima, centro }: { ancho: number; tope: number; periodo: Periodo; nombre: string; /** Lo que ocupa, hacia adentro, lo que va pegado a la pista. */ adentro: number; children: (m: { cx: number; cy: number; R: number; r: number }) => ReactNode; encima?: (m: { cx: number; cy: number; R: number; r: number }) => ReactNode; centro: ReactNode }) {
-  const R = radioQueEntra(periodo, ancho, tope, RADIO_MINIMO);
+  const { start, end } = periodo;
+  const R = useMemo(() => radioQueEntra({ start, end }, ancho, tope, RADIO_MINIMO), [start, end, ancho, tope]);
   const alto = 2 * (R + ALREDEDOR);
   const m = { cx: ancho / 2, cy: ALREDEDOR + R, R, r: R * PISTA };
   const lado = 2 * (m.r - adentro);
@@ -148,6 +176,9 @@ function Escena({ ancho, tope, periodo, nombre, adentro, children, encima, centr
   );
 }
 
+/** Dónde va cada letra, en vueltas: en el medio de su raya o, si se encima con otra, apenas corrida. */
+const dondeVanLasLetras = (lugares: readonly { readonly medio: number }[], r: number): number[] => separarEnElAro(lugares.map((l) => l.medio), 26 / (VUELTA * (r - MARCA_DEL_PROFESIONAL.letra)));
+
 export function AroDelPeriodo({
   ancho,
   tope,
@@ -169,24 +200,21 @@ export function AroDelPeriodo({
   readonly children: ReactNode;
 }) {
   const nombre = `periodo-${area}-${ancho}`;
-  const va = useRecorrido(dias !== null);
-  const color = colorDelArea(area);
   const enElAro = diasDelAro(periodo);
-  const hasta = enElAro[0]!.desde + (enElAro[enElAro.length - 1]!.hasta - enElAro[0]!.desde) * va;
+  const ultimo = enElAro[enElAro.length - 1]!;
   const lugares = marcas.map((m) => marcaEnElAro(m, periodo));
-  const conMarcas = marcas.length > 0;
   return (
     <Escena
       ancho={ancho}
       tope={tope}
       periodo={periodo}
       nombre={nombre}
-      adentro={conMarcas ? ADENTRO_DE_LA_PISTA + 14 : 14}
+      adentro={haciaAdentro(marcas.length > 0)}
       centro={children}
       encima={({ cx, cy, r }) => {
-        const medios = separarEnElAro(lugares.map((l) => l.medio), 27 / (VUELTA * (r - ADENTRO_DE_LA_PISTA)));
+        const medios = dondeVanLasLetras(lugares, r);
         return marcas.map((m, i) => {
-          const q = punto(cx, cy, r - ADENTRO_DE_LA_PISTA, medios[i]!);
+          const q = punto(cx, cy, r - MARCA_DEL_PROFESIONAL.letra, medios[i]!);
           const caja = { left: q.x - TOQUE / 2, top: q.y - TOQUE / 2 };
           return alTocarLaLetra ? (
             <Pressable
@@ -207,19 +235,23 @@ export function AroDelPeriodo({
         });
       }}
     >
-      {({ cx, cy, r }) => (
-        <>
-          {lugares.map((l, i) => (
-            <Path key={marcas[i]!.letra} d={trazoDelArco(cx, cy, r - ADENTRO_DE_LA_PISTA, l)} fill="none" stroke={COLOR.senal} strokeWidth={TRAZO.senal} strokeLinecap="round" />
-          ))}
-          {dias ? (
-            <>
-              <Encendidos cx={cx} cy={cy} r={r} tramos={encendidosDelAro(periodo, dias)} hasta={hasta} color={color} grosor={TRAZO.encendida} />
-              <PuntoQueAvanza cx={cx} cy={cy} r={r} vuelta={hasta} color={color} nombre={nombre} />
-            </>
-          ) : null}
-        </>
-      )}
+      {({ cx, cy, r }) => {
+        const medios = dondeVanLasLetras(lugares, r);
+        return (
+          <>
+            {lugares.map((l, i) => {
+              const [a, b] = [punto(cx, cy, r - MARCA_DEL_PROFESIONAL.raya, l.medio), punto(cx, cy, r - MARCA_DEL_PROFESIONAL.letra, medios[i]!)];
+              return (
+                <G key={marcas[i]!.letra} fill="none" stroke={COLOR.senal} strokeLinecap="round">
+                  <Path d={trazoDelArco(cx, cy, r - MARCA_DEL_PROFESIONAL.raya, l)} strokeWidth={TRAZO.senal} />
+                  <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={TRAZO.union} />
+                </G>
+              );
+            })}
+            {dias ? <Avance cx={cx} cy={cy} r={r} dias={enElAro.length} tramos={encendidosDelAro(periodo, dias, huecoEn(r))} color={colorDelArea(area)} nombre={nombre} arranca llega={ultimo.hasta} alFinalBrilla={dias.has(ultimo.fecha)} /> : null}
+          </>
+        );
+      }}
     </Escena>
   );
 }
@@ -237,13 +269,13 @@ export function AroChico({ lado, area, periodo, dias, children }: { readonly lad
           const [a, b] = [punto(c, c, R, m.vuelta), punto(c, c, R + (m.mayor ? 3 : 1.4), m.vuelta)];
           return <Line key={m.vuelta} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLOR.aroRayaMayor} strokeWidth={1} strokeOpacity={m.mayor ? TENUE.marcaMayor : TENUE.marca} />;
         })}
-        {partesDelAro(periodo).map((t) => (
+        {partesDelAro(periodo, huecoEn(r) * 0.6).map((t) => (
           <Path key={t.desde} d={trazoDelArco(c, c, r, t)} fill="none" stroke={COLOR.aroRayaMayor} strokeWidth={1.2} strokeOpacity={TENUE.pista} />
         ))}
         {dias ? (
           <>
-            <Encendidos cx={c} cy={c} r={r} tramos={encendidosDelAro(periodo, dias)} hasta={1} color={colorDelArea(area)} grosor={2.4} />
-            <PuntoQueAvanza cx={c} cy={c} r={r} vuelta={enElAro[enElAro.length - 1]!.hasta} color={colorDelArea(area)} nombre={`chico-${area}`} escala={0.68} />
+            <Encendidos cx={c} cy={c} r={r} dias={enElAro.length} tramos={encendidosDelAro(periodo, dias, huecoEn(r) * 0.6)} hasta={1} color={colorDelArea(area)} grosor={2.4} />
+            <PuntoQueAvanza cx={c} cy={c} r={r} vuelta={enElAro[enElAro.length - 1]!.hasta} color={colorDelArea(area)} nombre={`chico-${area}`} escala={0.68} brilla={dias.has(enElAro[enElAro.length - 1]!.fecha)} />
           </>
         ) : null}
       </Svg>
@@ -263,13 +295,11 @@ export function periodoParaLeer(area: AreaDeLaRevision, periodo: Periodo, dias: 
 /** De la última revisión a la que viene: lo que pasó, encendido; hoy, el punto; el día de la próxima, la marca de color. */
 export function AroDeLaEspera({ ancho, tope, desde, hasta, hoy, children }: { readonly ancho: number; readonly tope: number; readonly desde: string; readonly hasta: string; readonly hoy: string; readonly children: ReactNode }) {
   const nombre = `espera-${ancho}`;
-  const va = useRecorrido(true);
   const { dias } = esperaEnElAro(desde, hasta, hoy);
   const periodo = { start: dias[0]!.fecha, end: dias[dias.length - 1]!.fecha };
   const deHoy = dias.find((d) => d.esHoy);
   // Con la fecha ya pasada, el punto queda al final.
   const llega = deHoy ? deHoy.medio : hoy > periodo.end ? dias[dias.length - 1]!.hasta : dias[0]!.desde;
-  const ahora = dias[0]!.desde + (llega - dias[0]!.desde) * va;
   const pasados = encendidosDelAro(periodo, new Set(dias.filter((d) => d.paso || d.esHoy).map((d) => d.fecha)));
   const proxima = dias[dias.length - 1]!;
   return (
@@ -278,9 +308,8 @@ export function AroDeLaEspera({ ancho, tope, desde, hasta, hoy, children }: { re
         const [a, b] = [punto(cx, cy, r - 5, proxima.medio), punto(cx, cy, R * 1.082, proxima.medio)];
         return (
           <>
-            <Encendidos cx={cx} cy={cy} r={r} tramos={pasados} hasta={ahora} color={COLOR.accion} grosor={TRAZO.encendida} />
             <Line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={COLOR.accion} strokeWidth={3} strokeLinecap="round" />
-            <PuntoQueAvanza cx={cx} cy={cy} r={r} vuelta={ahora} color={COLOR.accion} nombre={nombre} />
+            <Avance cx={cx} cy={cy} r={r} dias={dias.length} tramos={pasados} color={COLOR.accion} nombre={nombre} arranca llega={llega} />
           </>
         );
       }}

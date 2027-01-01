@@ -14,8 +14,7 @@ import { LAS_FOTOS_DEL_CHEQUEO, preguntarAntesDeSalir, useCambiosSinGuardar } fr
 import { fechaCivil, fechaLarga } from '../../formato';
 import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, sePuedeGuardar } from '../../fotos-de-chequeo-en-el-telefono';
 import { etiquetaDelVisor, type ChequeoParaDibujar } from '../../pantallas/fotos-de-chequeo';
-import { PoseEnChico, SiluetaDeLaPose } from '../../silueta-de-la-pose';
-
+import { CREDITO_DE_LA_GUIA, PoseEnChico, SiluetaDeLaPose } from '../../silueta-de-la-pose';
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton, BotonRedondo } from '../boton';
 import { Columnas } from '../columnas';
@@ -162,6 +161,9 @@ function ChequeoNuevo({ c }: { readonly c: ChequeoParaDibujar }) {
           )}
           <Texto clase="lectura" color="tenue">
             {C.paraQueLaSilueta}
+          </Texto>
+          <Texto clase="datoChico" color="tenue">
+            {CREDITO_DE_LA_GUIA}
           </Texto>
         </Plegable>
       )}

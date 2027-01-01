@@ -14,8 +14,8 @@ import { fechaCorta } from '../../../formato';
 import { pantallasDelRecap, periodoDelHallazgo, TAMANO_DEL_RECAP, type PantallaDelRecap } from '../../../informe-en-la-app';
 import { punto, trazoDelArco } from '../../aro/geometria';
 import type { PaletaNueva } from '../../tema';
-import { ADENTRO_DE_LA_PISTA, MARCA, PISTA, TRAZO } from '../aro-del-gesto';
-import { afueraDelAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro } from '../aro-geometria';
+import { HUECO, MARCA, MARCA_DEL_PROFESIONAL, PISTA, TRAZO } from '../aro-del-gesto';
+import { afueraDelAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro, tramoEncendido } from '../aro-geometria';
 import { componerElGrafico, marcasDelPeriodo, type MarcaDelProfesional } from '../dibujo';
 import { avances, deDondeSaleLaFuerza, LO_QUE_DECIDIO, NOMBRE_DEL_AREA, unidadALaVista, vistasDelHallazgo, type Avance, type VistaDelGrafico } from '../relato';
 import { anchoDe, type NombreDeLetra } from './anchos-de-letra';
@@ -204,10 +204,13 @@ function aroDelPeriodo(informe: InformeParaLasSalidas, marcas: readonly MarcaDel
   const R = radioQueEntra(periodo, UTIL, RADIO_DEL_ARO, 280, PUNTO_DEL_ARO);
   const e = PUNTO_DEL_ARO;
   const r = R * PISTA;
-  const raya = r - ADENTRO_DE_LA_PISTA * e;
+  const raya = r - MARCA_DEL_PROFESIONAL.raya * e;
+  const letra = r - MARCA_DEL_PROFESIONAL.letra * e;
+  const grosor = TRAZO.encendida * e;
   const cx = ANCHO / 2;
   const { antes, realce } = LO_QUE_DECIDIO[informe.decision.result];
-  const adentro = 2 * R * 0.7;
+  // Con letras, lo de adentro les deja su lugar a los costados.
+  const adentro = Math.min(2 * R * 0.7, marcas.length > 0 ? 2 * (letra - 28 - 10) : Infinity);
   const primera = queEntre(antes, 'tituloFino', [80, 70, 60], adentro, 1);
   const segunda = queEntre(realce, 'realce', [104, 92, 80, 68, 58], adentro, 1);
   return {
@@ -215,7 +218,7 @@ function aroDelPeriodo(informe: InformeParaLasSalidas, marcas: readonly MarcaDel
     piezas: (y) => {
       const cy = y + alrededor + R;
       const lugares = marcas.map((m) => marcaEnElAro(m, periodo));
-      const medios = separarEnElAro(lugares.map((l) => l.medio), 68 / (2 * Math.PI * raya));
+      const medios = separarEnElAro(lugares.map((l) => l.medio), 68 / (2 * Math.PI * letra));
       return [
         { t: 'luz', x: cx, y: cy, r: R * 1.25, color, opacidad: 0.3 },
         { t: 'circulo', x: cx, y: cy, r: R, borde: C.aroRaya, grosor: TRAZO.corona * e },
@@ -224,15 +227,15 @@ function aroDelPeriodo(informe: InformeParaLasSalidas, marcas: readonly MarcaDel
           return { t: 'trazo', d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`, color: m.mayor ? C.aroRayaMayor : C.aroRaya, grosor: (m.mayor ? TRAZO.marcaMayor : TRAZO.marca) * e };
         }),
         // Parejo de punta a punta: la imagen se comparte, y no dice qué días faltó un registro.
-        ...partesDelAro(periodo).map((t): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, r, t), color, grosor: TRAZO.encendida * e, redondo: true })),
+        ...partesDelAro(periodo, (HUECO * e) / (2 * Math.PI * r)).map((t): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, r, tramoEncendido(t, 1, grosor, r)!), color, grosor, redondo: true })),
         ...fechasDelAro(periodo, R, e).map((f): Pieza => {
           const q = punto(cx, cy, R * MARCA.mayor + afueraDelAro(f.texto, f.medio, e), f.medio);
           return { t: 'texto', x: q.x, y: q.y + NOTA * 0.34, texto: f.texto, letra: 'dato', tamano: NOTA, color: C.tenue, juntas: 0, desde: 'middle' };
         }),
         ...lugares.map((l): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, raya, l), color: C.senal, grosor: TRAZO.senal * e, redondo: true })),
-        ...marcas.flatMap((m, i) => {
-          const q = punto(cx, cy, raya, medios[i]!);
-          return letraDeLaMarca(q.x, q.y, m.letra, C);
+        ...marcas.flatMap((m, i): Pieza[] => {
+          const [a, q] = [punto(cx, cy, raya, lugares[i]!.medio), punto(cx, cy, letra, medios[i]!)];
+          return [{ t: 'trazo', d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}`, color: C.senal, grosor: TRAZO.union * e }, ...letraDeLaMarca(q.x, q.y, m.letra, C)];
         }),
         { t: 'texto', x: cx, y: cy - 14, texto: primera.renglones[0]!, letra: 'tituloFino', tamano: primera.tamano, color: C.tinta, juntas: JUNTAS.tituloFino, desde: 'middle' },
         { t: 'texto', x: cx, y: cy + segunda.tamano * 0.84, texto: segunda.renglones[0]!, letra: 'realce', tamano: segunda.tamano, color: C.enlace, juntas: JUNTAS.realce, desde: 'middle' },

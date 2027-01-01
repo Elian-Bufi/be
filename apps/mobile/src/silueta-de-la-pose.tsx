@@ -2,7 +2,7 @@
  * La guía para sacarse la foto: cómo pararse de frente, de perfil o de espalda, con el cuerpo de BE.
  *
  * - **Sola o de referencia:** la figura, de mujer o de hombre según el perfil. Sin ese dato, el contorno neutro.
- * - **Encima de una foto:** solo el contorno, con un borde oscuro por debajo: se ve sobre cualquier foto y no la tapa.
+ * - **Encima de una foto:** solo el contorno, con un borde del color del fondo por debajo: se ve sobre cualquier foto y no la tapa.
  * - **De espalda,** el contorno lleva la línea de la columna: sin ella es igual al de frente.
  */
 import { Image, type ImageSourcePropType } from 'react-native';
@@ -20,7 +20,11 @@ export const IMAGEN_DE_LA_GUIA: Readonly<Record<FiguraDeLaGuia, ImageSourcePropT
   HOMBRE_ESPALDA: require('../assets/figura/guia-hombre-espalda.webp') as ImageSourcePropType,
 };
 
-const LA_COLUMNA = 'M50 30V84';
+/** De quién son las obras de las que salen la figura y su contorno: se dice donde se la muestra (`assets/figura/LICENCIAS-de-la-guia.txt`). */
+export const CREDITO_DE_LA_GUIA =
+  'La figura: MakeHuman (CC0) y Human Base Meshes, Blender Studio (CC0), modificados. Músculos: BodyParts3D, © The Database Center for Life Science, licencia CC Attribution 4.0 International, modificados.';
+
+const LA_COLUMNA = 'M50 30V81';
 const OCULTA = { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
 const quienEs = (guia: GuiaDeLaPose): 'MUJER' | 'HOMBRE' | 'NEUTRA' => (guia.tipo === 'FIGURA' ? guia.sexo : 'NEUTRA');

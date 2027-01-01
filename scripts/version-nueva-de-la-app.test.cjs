@@ -91,7 +91,9 @@ const COMPARTIDO = {
   '../pantallas/entrenamiento': ['MOTIVO_ANTES_DE_INICIAR', 'PantallaDeEjecucionDeEntrenamiento', 'PantallaDeSesion', 'saltearSesion', 'textoDePrescripcion', 'textoDeSerie', 'textoDelNivelDelRegistro', 'useAbrirOcurrencia', 'useDejarIncompleto'],
   '../pantallas/esfuerzo-de-la-sesion': ['EsfuerzoDeLaSesion'],
   // Sacar un chequeo —la cámara, achicar, subir y guardar— es lo de siempre; la dibuja nuevo/evolucion/nuevo-chequeo.tsx.
-  '../pantallas/fotos-de-chequeo': ['ChequeoParaDibujar', 'IMAGEN_DE_LA_GUIA', 'NuevoChequeo', 'etiquetaDelVisor'],
+  '../pantallas/fotos-de-chequeo': ['ChequeoParaDibujar', 'NuevoChequeo', 'etiquetaDelVisor'],
+  // La guía para la foto —la figura y el contorno de BE— es una sola para las dos versiones.
+  '../silueta-de-la-pose': ['CREDITO_DE_LA_GUIA', 'PoseEnChico', 'SiluetaDeLaPose'],
   '../pantallas/inicio-datos-del-perfil': ['marcaDeCompletarTusDatos'],
   // «Tu día» es la misma lectura, con la misma clave: la dibujan nuevo/inicio/tu-dia.tsx y ultimos-dias.tsx.
   '../pantallas/inicio-registro-diario': ['useMiRegistroDiario'],
