@@ -13080,6 +13080,7 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - **El motor trata el plano como un dato ajeno:** arma HTML con él, así que lo que entra y lo que sale se limpia en un solo lugar (`public/gimnasio-3d/js/g-be.js`) y los nombres se escriben como texto.
 - **La página para instituciones queda igual:** sin cuenta ni servidor, guarda en el navegador de quien la prueba.
 - Familia **API-MAQ** (09 a 11), una tabla que solo suma (`20270101120000_salon_de_gimnasio`) y un dato nuevo en API-MAQ-07: `onFloorPlan`, si se puede ver dónde está.
+- **Crear las máquinas del salón de una vez** manda hasta sesenta con doce ejercicios cada una, más que los 16 KB de un pedido común: API-MAQ-05 y API-MAQ-10 pasan al límite de planes y recetas.
 
 **Queda pendiente:**
 - decidir si el gimnasio puede no mostrar su plano: hoy, ubicar una máquina alcanza para que quien la escanea vea el salón, y la pantalla lo dice antes de empezar;
