@@ -7,7 +7,7 @@
  */
 import { COPY_REVISIONES_PROPIAS } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, View } from 'react-native';
+import { Animated, Easing, Pressable, useWindowDimensions, View } from 'react-native';
 import { useAyudaDeLaPantalla } from '../../ayuda-en-la-cabecera';
 import { useDiaDeLaApi } from '../../dia-de-la-api';
 import { fechaCorta, fechaCivilDeUnInstante } from '../../formato';
@@ -23,7 +23,7 @@ import { Boton } from '../boton';
 import { ESPACIO, estilosPorTema, TIEMPO } from '../tema';
 import { useInforme, useDiasConRegistro, useRevision, type AlPerderLaSesion } from './lecturas';
 import { LaParte } from './partes';
-import { claveDeLaParte, NOMBRE_DEL_AREA, parteDeLaLetra, partesDeLaRevision, type AreaDeLaRevision, type Parte, type RevisionPropia } from './relato';
+import { claveDeLaParte, NOMBRE_DEL_AREA, parteDeLaLetra, partesDeLaRevision, tituloDeLaRevision, type AreaDeLaRevision, type Parte, type RevisionPropia } from './relato';
 import { escucharLasFlechas } from './teclas';
 
 const FORMAS = [
@@ -46,7 +46,8 @@ export function PantallaDeRevisionNueva({ token, area, id, salir, ir, subir }: {
   const { r, cargar, sinActualizar } = useRevision(token, area, id, sesionPerdida);
   const nada = useCallback(() => undefined, []);
   const irA = ir ?? nada;
-  useTituloFijo(r?.ok ? `${NOMBRE_DEL_AREA[area]}, ${fechaCorta(fechaCivilDeUnInstante(r.datos.data.recordedAt))}` : 'Tu revisión', true);
+  const ventana = useWindowDimensions();
+  useTituloFijo(r?.ok ? tituloDeLaRevision(NOMBRE_DEL_AREA[area], fechaCorta(fechaCivilDeUnInstante(r.datos.data.recordedAt)), ventana.width / ventana.fontScale) : 'Tu revisión', true);
   useAyudaDeLaPantalla(AYUDA);
   if (r === null) return <Verificando />;
   if (!r.ok) {

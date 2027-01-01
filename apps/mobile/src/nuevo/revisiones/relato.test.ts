@@ -15,6 +15,7 @@ import {
   loQueCambia,
   queSignificaHoy,
   sinPartirLaMedida,
+  tituloDeLaRevision,
   loQueMiro,
   loQueViene,
   marcasDelInforme,
@@ -226,6 +227,15 @@ test('un número no se separa de su unidad; lo demás se corta donde haga falta'
   expect(sinPartirLaMedida('Con 47,5 kg pasaste de 6 a 8 repeticiones')).toBe('Con 47,5\u00a0kg pasaste de 6 a 8 repeticiones');
   expect(sinPartirLaMedida('Del 30 % al 28 %, y 1.900 kcal')).toBe('Del 30\u00a0% al 28\u00a0%, y 1.900\u00a0kcal');
   expect(sinPartirLaMedida('Llevás 3 gramos y 2 litros')).toBe('Llevás 3 gramos y 2 litros');
+});
+
+test('arriba, la fecha no se corta: si no entra todo, se va el área', () => {
+  expect(tituloDeLaRevision('Entrenamiento', '1 ene', 390)).toBe('Entrenamiento, 1 ene');
+  expect(tituloDeLaRevision('Entrenamiento', '1 ene', 320)).toBe('Revisión, 1 ene');
+  expect(tituloDeLaRevision('Nutrición', '14 dic 2026', 390)).toBe('Nutrición, 14 dic 2026');
+  expect(tituloDeLaRevision('Entrenamiento', '14 dic 2026', 390)).toBe('Revisión, 14 dic 2026');
+  expect(tituloDeLaRevision('Entrenamiento', '14 dic 2026', 320)).toBe('14 dic 2026');
+  expect(tituloDeLaRevision('Entrenamiento', '14 dic 2026', 1480)).toBe('Entrenamiento, 14 dic 2026');
 });
 
 describe('qué cambia y cuándo es la próxima', () => {
