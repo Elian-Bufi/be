@@ -75,9 +75,21 @@ test('las que esperaban los kilos de trabajo se llenan al escribirlos; las que y
   // A mano y vacías, con kilos en las series: se avisa.
   const vacias = { ...ej('b'), sets: [{ ...serie(null), setKind: 'WARM_UP' }, serie(80)] };
   const aMano = A.comoSeArman(e.planificacion, vacias, 'Remo');
-  assert.equal(A.vanSinKilos(vacias, aMano), true);
-  assert.equal(A.vanSinKilos({ ...vacias, sets: [{ ...serie(20), setKind: 'WARM_UP' }, serie(80)] }, aMano), false);
-  assert.equal(A.vanSinKilos(ej('c'), aMano), false);
+  assert.equal(A.kilosAMano(vacias, aMano), 'sin-kilos');
+  assert.equal(A.kilosAMano({ ...vacias, sets: [{ ...serie(20), setKind: 'WARM_UP' }, serie(80)] }, aMano), null);
+  assert.equal(A.kilosAMano(ej('c'), aMano), null);
+  // Sin decir nada, toman los del ejercicio: el calentamiento queda con los de trabajo, y BE los puede calcular.
+  const heredan = { ...ej('b'), suggestedLoad: { value: 70, unit: 'kg' }, sets: [{ repetitions: { value: 8 }, setKind: 'WARM_UP', restSeconds: 60 }, { repetitions: { min: 6, max: 8 } }] };
+  assert.equal(A.kilosAMano(heredan, aMano), 'los-de-las-series');
+  assert.equal(A.kilosAMano({ ...heredan, sets: [{ ...heredan.sets[0], suggestedLoad: null }, heredan.sets[1]] }, aMano), 'sin-kilos');
+  // Al subir las series quedan escritas con los kilos de antes: 55 de 57,5 sigue sin ser calentamiento. Al 95 %, todavía lo es.
+  const conA = (a, w) => ({ ...ej('b', 1, w), sets: [{ ...serie(a), setKind: 'WARM_UP' }, serie(w)] });
+  assert.equal(A.kilosAMano(conA(55, 57.5), aMano), 'los-de-las-series');
+  assert.equal(A.kilosAMano(conA(95, 100), aMano), null);
+  assert.equal(A.kilosAMano({ ...conA(55, 57.5), sets: [{ ...serie(null), suggestedLoad: { value: 55, unit: 'lb' }, setKind: 'WARM_UP' }, serie(57.5)] }, aMano), null, 'en otra unidad no se compara');
+  assert.equal(A.kilosAMano(conA(55, 57.5), { ...aMano, mode: 'FROM_WORKING_LOAD' }), null, 'las que calcula BE ya dicen si no están al día');
+  const calculada = A.conAproximaciones(estado(heredan), L, 0, { ...aMano, mode: 'FROM_WORKING_LOAD', workingLoadShares: [50] }, 1, nuevoId);
+  assert.deepEqual(deAprox(suya(calculada)), [35], 'BE la calcula desde los kilos de las series');
 });
 
 test('con una sola fase, sus semanas son las del plan; lo que alguien puso distinto no se toca', () => {

@@ -7,7 +7,7 @@ import { ajusteDeLasAproximaciones, cargaDeTrabajo, cuantasAproximaciones, PASOS
 import { elegirTodo } from '../../../piezas/campo';
 import { Desplegable } from '../../../piezas/desplegable';
 import { Segmento } from '../../../piezas/segmento';
-import { comoSeArman, conAproximaciones, cuantasEntran, estanAlDia, vanSinKilos, type ComoSeArman } from '../aproximaciones';
+import { comoSeArman, conAproximaciones, cuantasEntran, estanAlDia, kilosAMano, type ComoSeArman } from '../aproximaciones';
 import type { PrescripcionE } from '../borrador';
 import { useMesa } from '../contexto';
 import { unidadDe } from '../series';
@@ -29,6 +29,7 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
   // Si no entran todas, se van las más livianas: los porcentajes que se ven son los de las que quedaron.
   const primera = Math.max(0, como.workingLoadShares.length - cuantas);
   const ajuste = calculadas ? ajusteDeLasAproximaciones(p, { ...como, prescriptionId: '' }) : null;
+  const reparo = kilosAMano(p, como);
   return (
     <section className="be-mesaent-aprox" aria-label="Aproximaciones">
       <div>
@@ -56,9 +57,9 @@ export function Aproximaciones({ p, n }: { p: PrescripcionE; n: number }) {
         </div>
       ) : null}
       {ajuste ? <p className="be-nota">{ajuste}</p> : null}
-      {trabajo !== null && vanSinKilos(p, como) ? (
+      {reparo ? (
         <div role="status">
-          <p>{persona ? 'Van sin kilos: en la app no dice cuánto cargar.' : 'Van sin kilos.'}</p>
+          <p>{reparo === 'los-de-las-series' ? 'Alguna va con los kilos de las series, o casi.' : persona ? 'Van sin kilos: en la app no dice cuánto cargar.' : 'Van sin kilos.'}</p>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" onClick={() => poner({ ...como, mode: 'FROM_WORKING_LOAD' })}>
             Que las calcule BE
           </button>
