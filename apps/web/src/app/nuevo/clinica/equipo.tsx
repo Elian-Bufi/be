@@ -4,7 +4,7 @@
  * Un dato, visto por todo el equipo. Lo que recibe cada uno sale de `queVe`, la función del dominio: esta pantalla no decide nada, y lo
  * que alguien no puede ver tampoco se le nombra. La dirección tiene otra puerta, que solo cuenta.
  */
-import { queVe, tableroDeDireccion } from '@be/domain/dist/clinica';
+import { queVe, tableroDeDireccion, type DatoDelEquipo } from '@be/domain/dist/clinica';
 import { useState } from 'react';
 import { useMedida } from '../piezas/usar-medida';
 import { Segmento } from '../piezas/segmento';
@@ -21,7 +21,6 @@ export function Equipo() {
   const dato = DATOS.find((d) => d.id === cualDato) ?? DATOS[0];
   const uno = EQUIPO_ENTERO.find((u) => u.id === cual) ?? EQUIPO_ENTERO[0];
   const todos = EQUIPO_ENTERO.map((u) => ({ uno: u, ve: queVe(u.quien, dato, HOY) }));
-  const ve = todos.find((t) => t.uno === uno)!.ve;
   return (
     <div className="be-clinica__dos">
       <div className="be-clinica__elige">
@@ -34,34 +33,41 @@ export function Equipo() {
         <section aria-labelledby="clinica-equipo" aria-live="polite">
           <h2 id="clinica-equipo">{dato.titulo}</h2>
           <p className="be-nota">Se carga una vez. Cada uno recibe lo suyo, y lo que no le toca no le aparece.</p>
-          <div className="be-clinica__recibe" data-nivel={ve.nivel}>
-            <h3>
-              {uno.nombre}
-              <small>{uno.quien.rol === 'direccion' ? 'Ve cuántos, nunca quién' : NIVEL[ve.nivel]}</small>
-            </h3>
-            {ve.nivel === 'todo' || ve.nivel === 'su-parte' ? (
-              <p>
-                <strong>{ve.titulo}.</strong> {ve.detalle}
-              </p>
-            ) : ve.nivel === 'indicaciones' ? (
-              <>
-                <Frases titulo="Puede" frases={ve.puede} />
-                <Frases titulo="Todavía no" frases={ve.todaviaNo} />
-                <Frases titulo="Cuándo avisar" frases={ve.avisar} />
-                <p className="be-nota">
-                  Lo firmó {ve.firma}. Vale hasta el {cuando(ve.hasta)}.
-                </p>
-              </>
-            ) : uno.quien.rol === 'direccion' ? (
-              <Tablero />
-            ) : (
-              <p>No le aparece nada, y no se entera de que existe.</p>
-            )}
-          </div>
+          <LoQueRecibe uno={uno} dato={dato} />
           <h3>Por qué</h3>
           <p>{uno.porQue}</p>
         </section>
       </div>
+    </div>
+  );
+}
+/** Lo que le llega a uno de ese dato, y nada más. */
+export function LoQueRecibe({ uno, dato }: { uno: UnoDelEquipo; dato: DatoDelEquipo }) {
+  const ve = queVe(uno.quien, dato, HOY);
+  return (
+    <div className="be-clinica__recibe" data-nivel={ve.nivel}>
+      <h3>
+        {uno.nombre}
+        <small>{uno.quien.rol === 'direccion' ? 'Ve cuántos, nunca quién' : NIVEL[ve.nivel]}</small>
+      </h3>
+      {ve.nivel === 'todo' || ve.nivel === 'su-parte' ? (
+        <p>
+          <strong>{ve.titulo}.</strong> {ve.detalle}
+        </p>
+      ) : ve.nivel === 'indicaciones' ? (
+        <>
+          <Frases titulo="Puede" frases={ve.puede} />
+          <Frases titulo="Todavía no" frases={ve.todaviaNo} />
+          <Frases titulo="Cuándo avisar" frases={ve.avisar} />
+          <p className="be-nota">
+            Lo firmó {ve.firma}. Vale hasta el {cuando(ve.hasta)}.
+          </p>
+        </>
+      ) : uno.quien.rol === 'direccion' ? (
+        <Tablero />
+      ) : (
+        <p>No le aparece nada, y no se entera de que existe.</p>
+      )}
     </div>
   );
 }

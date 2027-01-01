@@ -83,7 +83,7 @@ export function comoCambio(historia: Historia, id: ValorQueSeMira): readonly Una
   if (!antes || !ahora || antes === ahora) return [{ dice: 'Hay un solo valor: no se puede comparar.', fuentes: [] }];
   if (id === 'peso') {
     const c = cambioDePeso(serie.map((p) => ({ fecha: p.fecha, kg: p.valor })));
-    return [c.ok ? { dice: `De ${escrito(id, antes)} a ${escrito(id, ahora)} kg: ${conComa(Math.abs(c.kg), 1)} kg ${c.kg < 0 ? 'menos' : 'más'}.`, cuidado: c.noDice, fuentes: fuentesDe(...c.fuentes) } : { dice: c.motivo, fuentes: [] }];
+    return [c.ok ? { dice: `De ${escrito(id, antes)} a ${escrito(id, ahora)} kg: ${c.kg === 0 ? 'el mismo peso' : `${conComa(Math.abs(c.kg), 1)} kg ${c.kg < 0 ? 'menos' : 'más'}`}.`, cuidado: c.noDice, fuentes: fuentesDe(...c.fuentes) } : { dice: c.motivo, fuentes: [] }];
   }
   const van: UnaCuenta[] = [{ dice: `De ${escrito(id, antes)} a ${escrito(id, ahora)} ${VALORES[id].unidad}, entre el ${cuando(antes.fecha)} y el ${cuando(ahora.fecha)}.`, fuentes: [] }];
   const r = cambioReal({ analisis: id, antes, ahora });

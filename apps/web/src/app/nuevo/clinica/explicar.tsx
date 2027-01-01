@@ -64,7 +64,7 @@ function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; dond
   );
 }
 
-function ElConjunto({ escena: e, elegir }: { escena: EscenaDelCuerpo; elegir: ReactNode }) {
+export function ElConjunto({ escena: e, elegir }: { escena: EscenaDelCuerpo; elegir: ReactNode }) {
   const [id, setId] = useState(e.partes[0].id);
   const parte = e.partes.find((p) => p.id === id) ?? e.partes[0];
   return (

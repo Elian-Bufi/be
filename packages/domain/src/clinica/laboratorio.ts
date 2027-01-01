@@ -210,8 +210,8 @@ export function cambiarDeUnidad(analisis: AnalisisConCambio, valor: number, desd
   if (desde !== c.de && desde !== c.a) return sinCuenta(`${ANALISIS[analisis].nombre}: la unidad ${desde} no es ${c.de} ni ${c.a}.`);
   const v = desde === c.de ? valor * c.por : valor / c.por;
   const ucum = desde === c.de ? c.a : c.de;
-  const redondo = redondear(v, v >= 100 ? 1 : 2);
-  return { ok: true, valor: v, ucum, texto: `${conComa(redondo, v >= 100 ? 1 : 2)} ${ucum}`, fuentes: [c.fuente], noDice: 'Es el mismo resultado escrito en otra unidad.' };
+  const decimales = v >= 100 ? 1 : 2;
+  return { ok: true, valor: v, ucum, texto: `${conComa(redondear(v, decimales), decimales)} ${ucum}`, fuentes: [c.fuente], noDice: 'Es el mismo resultado escrito en otra unidad.' };
 }
 
 /** Otros códigos LOINC del mismo análisis (tabla de la NLM, 2026): en ayunas, en moles o con otra fórmula. */

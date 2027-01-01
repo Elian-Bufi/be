@@ -182,7 +182,7 @@ export function elConjunto(historia: Historia): EscenaDelCuerpo {
       { id: 'todo', texto: 'Todo junto', cuerpo: todo },
       { id: 'presion', texto: 'La presión', cuerpo: { ...todo, luz: corazon, dicho: 'El corazón y las arterias' } },
       { id: 'rinon', texto: 'El riñón', cuerpo: { ...todo, luz: ['rinones'], dicho: 'Los riñones' } },
-      { id: 'remedios', texto: 'Lo que toma', cuerpo: { ...todo, luz: ['estomago', 'rinones'], dicho: 'El estómago, por donde entran, y los riñones, por donde salen casi todos' } },
+      { id: 'remedios', texto: 'Lo que toma', cuerpo: { ...todo, luz: ['estomago', 'rinones'], dicho: 'El estómago, por donde entran, y los riñones, por donde sale la mayoría' } },
     ],
     cuenta: [
       'El corazón empuja la sangre por las arterias. La presión es la fuerza de ese empuje.',

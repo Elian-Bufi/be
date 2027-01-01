@@ -69,6 +69,12 @@ test('cada uno recibe lo suyo, no lo del otro', () => {
   assert.equal(textos(e).filter((t) => textos(n).includes(t)).length, 0);
   assert.equal(textos(e).length + textos(n).length, TODAS.length);
   assert.ok(e.nivel === 'indicaciones' && e.puede.length && e.todaviaNo.length && e.avisar.length);
+  // Y no al revés: el ejercicio va al gimnasio y la comida a la mesa. Kinesiología trabaja el movimiento.
+  assert.ok(textos(e).includes(FRASES.empujar.dice) && !textos(e).includes(FRASES.comidasRepartidas.dice));
+  assert.ok(textos(n).includes(FRASES.comidasRepartidas.dice) && !textos(n).includes(FRASES.empujar.dice));
+  const k = ve('kinesiologia', dato('remedio'));
+  assert.ok(k.nivel === 'indicaciones');
+  assert.deepEqual(textos(k), textos(e));
 });
 
 test('una indicación vencida, sin empezar, sin fecha o sin firma de un médico no sale', () => {
@@ -118,7 +124,9 @@ test('lo que la persona reservó para un área lo ve esa área y ella', () => {
 });
 
 test('la lista no delata que hay algo tapado', () => {
-  assert.equal(loQueVeDeTodo({ rol: 'entrenador', laAtiende: true }, [dato('analisis', { indicacion: null }), dato('operacion')], HOY).length, 1);
+  const van = (datos: readonly DatoDelEquipo[]) => loQueVeDeTodo({ rol: 'entrenador', laAtiende: true }, datos, HOY).map((v) => v.nivel);
+  assert.deepEqual(van([dato('analisis', { indicacion: null }), dato('operacion')]), ['indicaciones']);
+  assert.deepEqual(van([dato('analisis', { indicacion: null })]), []);
 });
 
 const mes = { mes: '2026-11', hoy: HOY };
@@ -166,6 +174,8 @@ test('dirección: una persona en dos áreas se cuenta una vez, o no hay total', 
   const t = (distintas?: { personas: number; casos: number } | null, x = grupos) => tableroDeDireccion({ ...mes, grupos: x, distintas });
   assert.equal(t()!.total, null, 'sumar las filas contaría dos veces a la misma');
   assert.deepEqual(t({ personas: 163, casos: 31 })!.total, { casos: 30, personas: 165 });
+  assert.deepEqual(t({ personas: 100, casos: 20 })!.total, { casos: 20, personas: 100 }, 'las mismas personas en las dos áreas');
+  assert.deepEqual(t({ personas: 200, casos: 40 })!.total, { casos: 40, personas: 200 }, 'nadie repetido');
   assert.equal(t({ personas: 120, casos: 30 }, [g('A', 100, 27), g('B', 30, 3)])!.total, null, 'con una fila tapada no hay total');
   for (const mal of [{ personas: 201, casos: 31 }, { personas: 99, casos: 31 }, { personas: 163, casos: 41 }, { personas: 163, casos: 19 }, { personas: 150.5, casos: 31 }]) assert.equal(t(mal), null, JSON.stringify(mal));
   assert.equal(t({ personas: 24, casos: 21 }, [g('A', 20, 15), g('B', 18, 12)])!.total, null, 'faltan tres: también se nota');

@@ -26,7 +26,7 @@ function Filtro({ w, h, rem, esta, primera }: Lugar) {
   const van = esta === primera ? [esta] : [primera, esta];
   const renglon = rem * 1.5;
   const arriba = 34 + rem * 0.75;
-  const cada = (h - arriba - rem * 2.5) / van.length;
+  const cada = (h - arriba - rem * 3.5) / van.length;
   const mas = Math.max(...van.flatMap((v) => [v.dibujo, v.habitual?.promedio ?? 0]));
   const s = Math.min((cada - renglon - 14) / mas, 1.5);
   const k = Math.min(mas * s, 92);
@@ -180,17 +180,22 @@ function elPie(id: IdDeEscena, esta: Vez, primera: Vez): string {
   return '';
 }
 
+/** El dibujo solo, con las medidas dadas. */
+export function Dibujo({ escena, w, h, rem, esta, primera }: { escena: Escena } & Lugar) {
+  const Uno = DIBUJO[escena.id];
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${escena.nombre}. ${escena.dicho(esta, primera)}`}>
+      <Uno w={w} h={h} rem={rem} esta={esta} primera={primera} />
+    </svg>
+  );
+}
+
 export function PorDentro({ escena, esta, primera }: { escena: Escena; esta: Vez; primera: Vez }) {
   const [ref, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
-  const Uno = DIBUJO[escena.id];
   const pie = elPie(escena.id, esta, primera);
   return (
     <div ref={ref} className="be-clinica__lamina be-clinica__lamina--dentro">
-      {w && h ? (
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${escena.nombre}. ${escena.dicho(esta, primera)}`}>
-          <Uno w={w} h={h} rem={rem} esta={esta} primera={primera} />
-        </svg>
-      ) : null}
+      {w && h ? <Dibujo escena={escena} w={w} h={h} rem={rem} esta={esta} primera={primera} /> : null}
       {pie ? <p className="be-clinica__pie">{pie}</p> : null}
     </div>
   );

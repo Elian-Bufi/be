@@ -1037,6 +1037,11 @@ button.be-clinica__renglon:hover {
     min-height: 2.75rem;
   }
 
+  .be-clinica .be-segmento > .be-segmento__opcion {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+
   .be-clinica .be-redondo,
   .be-clinica .be-boton {
     min-width: 2.75rem;

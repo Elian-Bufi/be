@@ -243,9 +243,9 @@
         return a + (b - a) * k;
       };
       for (const q in V) V[q] = ir(V[q], M[q]);
-      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? 0.28 : 0.5);
+      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
-      const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? 0.45 : 1;
+      const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
       piel.uniforms.k.value = ir(piel.uniforms.k.value, cuantaPiel);
       ropa.uniforms.k.value = ir(ropa.uniforms.k.value, Math.min(1, cuantaPiel));
       piel.uniforms.c.value.lerp(enLaPiel ? celeste : aire, k);

@@ -58,7 +58,7 @@ export function EnElTiempo({ historia, valor, alElegir, alAbrir, alAvanzar }: { 
   );
 }
 
-function Trazo({ t, serie, valor, punto, alElegir }: { t: Trazado; serie: readonly PuntoDeLaSerie[]; valor: ValorQueSeMira; punto: PuntoDeLaSerie; alElegir: (hecho: string) => void }) {
+export function Trazo({ t, serie, valor, punto, alElegir }: { t: Trazado; serie: readonly PuntoDeLaSerie[]; valor: ValorQueSeMira; punto: PuntoDeLaSerie; alElegir: (hecho: string) => void }) {
   const [X, Y] = [(f: string) => t.x(f) * 1000, (v: number) => 1000 - t.y(v) * 1000];
   const limites = [...new Set(serie.flatMap((p) => [p.rango?.desde, p.rango?.hasta]).filter((n): n is number => typeof n === 'number' && n > 0))];
   const conLimite = serie.some((p) => p.comparador);

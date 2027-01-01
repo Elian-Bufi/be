@@ -81,7 +81,7 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
 
 const LUGAR_CORTO: Readonly<Record<Lugar, string>> = { 'por-encima': 'Por encima del rango', 'por-debajo': 'Por debajo del rango', dentro: 'Dentro del rango', 'sin-rango': 'Sin rango', 'no-se-sabe': 'Sin un número exacto' };
 
-function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { historia: LaHistoria; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
+export function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { historia: LaHistoria; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
   const toma = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
   return (
     <>
@@ -193,7 +193,7 @@ function UnRenglon({ renglon: r, alAbrir, senalar, alVerLoAbierto }: { renglon: 
   );
 }
 
-function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiertos: readonly LoAbierto[]; elegido: LoAbierto | null; alElegir: (id: string | null) => void; alAbrir: (d: LoDeAtras) => void; historia: LaHistoria }) {
+export function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiertos: readonly LoAbierto[]; elegido: LoAbierto | null; alElegir: (id: string | null) => void; alAbrir: (d: LoDeAtras) => void; historia: LaHistoria }) {
   const van = vigentes(historia);
   return (
     <section aria-labelledby="clinica-abierto">
@@ -250,7 +250,7 @@ function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiert
 
 const quienEs = (a: Hecho['autor']): string => (a.area === 'persona' ? a.nombre : a.area === 'guardia' ? 'La guardia' : `${a.nombre}, ${NOMBRE_DEL_AREA[a.area]}`);
 /** Un hecho entero, con lo que decía antes si se corrigió. De uno retirado va solo cuándo y quién: puede ser de otra persona. */
-function Papel({ historia, id }: { historia: LaHistoria; id: string }) {
+export function Papel({ historia, id }: { historia: LaHistoria; id: string }) {
   const leido = versionesDe(historia, id);
   if (leido?.retirado)
     return (

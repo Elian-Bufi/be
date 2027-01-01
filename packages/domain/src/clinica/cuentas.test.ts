@@ -53,7 +53,12 @@ test('redondea la mitad para arriba sin el error de la coma flotante', () => {
   assert.equal(redondear(1e-9, 2), 0);
 });
 
+test('redondea también lo que la computadora escribe con potencias', () => {
+  assert.deepEqual([redondear(2.5e-7, 7), redondear(1e-9, 2)], [3e-7, 0]);
+});
+
 test('fechas: lo que no existe no entra, y el 29 de febrero cumple', () => {
+  assert.deepEqual([edadEn('2026-05-14', '2026-05-14'), edadEn('2026-05-14', '2026-05-13')], [0, null], 'el día que nace tiene cero');
   assert.equal(edadEn('1963-05-14', '2026-05-13'), 62);
   assert.equal(edadEn('1963-05-14', '2026-05-14'), 63);
   assert.equal(edadEn('2004-02-29', '2025-02-28'), 20);
@@ -79,6 +84,9 @@ test('filtrado con MDRD-4 y factor 186: mujer y varón', () => {
   assert.equal(bien(filtrado({ creatinina: 2, edad: 50, sexo: 'varon', trazable: false })).formula, 'mdrd-4');
 });
 test('filtrado: se informa como manda el Ministerio, y nada más que eso', () => {
+  // Calculado aparte: 60,1 y 59,6. El 60 justo ya es «mayor o igual a 60».
+  assert.deepEqual([bien(filtrado({ creatinina: 1, edad: 60, sexo: 'mujer', trazable: false })).texto, bien(filtrado({ creatinina: 1.04, edad: 50, sexo: 'mujer', trazable: false })).texto], ['mayor o igual a 60', 'mayor o igual a 60']);
+  assert.equal(bien(filtrado({ creatinina: 1.02, edad: 65, sexo: 'mujer', trazable: false })).texto, '58');
   assert.deepEqual([fg(1, 65, 'mujer', false), fg(1.3, 55, 'varon', false), fg(0.6, 30, 'mujer', false)], [59, 'mayor o igual a 60', 'mayor o igual a 60']);
   const borde = bien(filtrado({ creatinina: 1.3, edad: 55, sexo: 'varon', trazable: false }));
   assert.deepEqual(borde.informado, { valor: 60, comparador: '>=' });
@@ -157,6 +165,9 @@ test('cambio del filtrado: cada análisis con la edad de ese día, la misma fór
   assert.deepEqual([lenta.antes, lenta.ahora, lenta.pasaLaViaArgentina, lenta.pasaElVeintePorCiento], [47, 36, true, true]);
   const dentroDelGrado = de('2020-01-01', 0.8, '2026-01-01', 0.95);
   assert.deepEqual([dentroDelGrado.antes, dentroDelGrado.ahora, dentroDelGrado.esMasDeLoQueVariaSolo, dentroDelGrado.pasaLaViaArgentina, dentroDelGrado.pasaElVeintePorCiento], [86, 68, true, false, true], 'bajó, pero menos de 5 por año y en el mismo grado');
+  // Calculado aparte: de 84,8 a 68,6 en 1096 días son 5,4 por año, sin cambiar de grado.
+  const rapida = de('2023-01-01', 0.8, '2026-01-01', 0.94);
+  assert.deepEqual([rapida.antes, rapida.ahora, rapida.porAnio, rapida.pasaLaViaArgentina], [85, 69, -5.4, true]);
   const sube = de('2024-01-01', 1.3, '2026-01-01', 0.9);
   assert.deepEqual([sube.pasaLaViaArgentina, sube.pasaElVeintePorCiento], [false, false], 'si mejora no avisa');
   const sinNumero = falta(cambioDelFiltrado({ ...e, antes: { fecha: '2023-08-14', creatinina: 0.6, trazable: true }, ahora: { fecha: '2026-11-24', creatinina: 1.24, trazable: true } }));
@@ -165,7 +176,8 @@ test('cambio del filtrado: cada análisis con la edad de ese día, la misma fór
   assert.match(falta(cambioDelFiltrado({ ...e, sexo: null, antes: { fecha: '2023-08-14', creatinina: 1, trazable: true }, ahora: { fecha: '2026-11-24', creatinina: 1, trazable: true } })), /sexo/);
   assert.match(falta(cambioDelFiltrado({ ...e, antes: { fecha: '2023-08-14', creatinina: 0.78, trazable: false }, ahora: { fecha: '2026-11-24', creatinina: 1.24, trazable: true } })), /distinta manera/);
   falta(cambioDelFiltrado({ ...e, antes: { fecha: '2026-11-24', creatinina: 1, trazable: true }, ahora: { fecha: '2026-11-24', creatinina: 1, trazable: true } }));
-  falta(cambioDelFiltrado({ ...e, antes: { fecha: '1960-11-24', creatinina: 1, trazable: true }, ahora: { fecha: '2026-11-24', creatinina: 1, trazable: true } }));
+  for (const [antes, ahora] of [['1960-11-24', '2026-11-24'], ['2023-02-30', '2026-11-24'], ['2023-02-20', '2026-11'], ['1960-11-24', '1961-11-24']])
+    assert.match(falta(cambioDelFiltrado({ ...e, antes: { fecha: antes, creatinina: 1, trazable: true }, ahora: { fecha: ahora, creatinina: 1, trazable: true } })), /Falta una fecha, o es anterior al nacimiento/);
 });
 
 test('azúcar: los cortes de la guía, sin nombrar una enfermedad', () => {
@@ -197,7 +209,9 @@ test('colesterol: qué fórmula, y cuándo ninguna', () => {
   assert.deepEqual([c(190, 38, 260).ldl, c(300, 30, 900).ldl, c(140, 50, 105).ldl], [107, 108, 71]);
   for (const mal of [{ total: 19 }, { total: 1501 }, { hdl: 2 }, { hdl: 201 }, { trigliceridos: 9 }, { trigliceridos: 20_001 }, { trigliceridos: { valor: 50, comparador: '<' as const } }]) falta(colesterolCalculado({ total: 300, hdl: 50, trigliceridos: 100, ...mal }));
   for (const entra of [{ total: 1500 }, { hdl: 3 }, { hdl: 200 }, { trigliceridos: 10 }, { trigliceridos: 20_000 }]) bien(colesterolCalculado({ total: 300, hdl: 50, trigliceridos: 100, ...entra }));
-  falta(colesterolCalculado({ total: 50, hdl: 50, trigliceridos: 100 }));
+  assert.match(falta(colesterolCalculado({ total: 50, hdl: 50, trigliceridos: 100 })), /igual ni mayor que el total/);
+  // Calculado aparte con Sampson: 0,57, que redondeado es 1, y 7,3.
+  assert.deepEqual([c(64, 50, 50).ldl, c(20, 3, 10).ldl], [1, 7]);
   assert.match(falta(colesterolCalculado({ total: 60, hdl: 50, trigliceridos: 300 })), /no puede ser/);
 });
 
@@ -305,7 +319,9 @@ test('laboratorio: el rango es el del informe, con los bordes adentro', () => {
   assert.equal(lugarEnElRango(1, { desde: 2, hasta: 1 }), 'sin-rango', 'un rango al revés no se usa');
   assert.equal(lugarEnElRango(7, { desde: null, hasta: 5 }), 'por-encima');
   assert.equal(lugarEnElRango(1, { desde: NaN, hasta: NaN }), 'sin-rango', 'un rango mal leído no dice que está bien');
-  assert.equal(lugarEnElRango(NaN, r), 'sin-rango');
+  for (const malo of [{ desde: NaN, hasta: 5 }, { desde: 0.5, hasta: NaN }, { desde: -Infinity, hasta: 5 }]) assert.equal(lugarEnElRango(1, malo), 'sin-rango');
+  for (const v of [NaN, Infinity]) assert.equal(lugarEnElRango(v, r), 'sin-rango');
+  assert.deepEqual([4.9, 5, 5.1].map((v) => lugarEnElRango(v, { desde: 5, hasta: 5 })), ['por-debajo', 'dentro', 'por-encima']);
 });
 
 test('laboratorio: «<» y «>» dicen dónde cae solo cuando alcanza', () => {
@@ -341,6 +357,29 @@ test('laboratorio: cada análisis tiene unidad UCUM y un LOINC con su dígito de
   }
 });
 
+// Publicado: Rimac y otros, 2025, tabla de variación biológica: la propia, la de entre personas y el índice que dan ellos.
+const VARIACION = { creatinina: [4.4, 16.2, 0.27], hemoglobina: [2.7, 6.2, 0.44], tsh: [17.9, 36.1, 0.5], potasio: [3.9, 5.3, 0.74], sodio: [0.5, 0.7, 0.71], glucosa: [4.6, 8.1, 0.57], colesterol: [5.2, 15.3, 0.34] } as const;
+test('cuánto varía solo cada análisis: la tabla publicada, y su índice', () => {
+  for (const [k, a] of Object.entries(ANALISIS) as [keyof typeof ANALISIS, (typeof ANALISIS)[keyof typeof ANALISIS]][]) {
+    const publicado = Object.hasOwn(VARIACION, k) ? VARIACION[k as keyof typeof VARIACION] : null;
+    assert.deepEqual(a.variacion && [a.variacion.propia, a.variacion.entre], publicado && [publicado[0], publicado[1]], k);
+    if (!publicado) assert.match(falta(sirveElRango(k)), /cuánto varía solo/);
+    else assert.deepEqual([bien(sirveElRango(k)).indice, bien(sirveElRango(k)).miraSuHistorial], [publicado[2], publicado[2] < 0.6], k);
+  }
+});
+test('lo que puede ser una persona viva: cada límite entra, y lo que sigue se frena', () => {
+  const LIMITES: Record<keyof typeof ANALISIS, readonly [number, number]> = {
+    creatinina: [0.1, 25], filtrado: [1, 200], hemoglobina: [2, 25], tsh: [0, 500], pcr: [0, 700], potasio: [1, 12], sodio: [90, 200], calcio: [2, 25], glucosa: [10, 1500],
+    glicosilada: [2, 25], colesterol: [20, 1500], hdl: [3, 200], ldl: [1, 1000], trigliceridos: [10, 20000], plaquetas: [1, 5000], rin: [0.5, 20], albuminaEnOrina: [0, 30000],
+  };
+  for (const [k, a] of Object.entries(ANALISIS)) {
+    const [menor, mayor] = LIMITES[k as keyof typeof ANALISIS];
+    const va = (valor: number, comparador?: '<') => recibirResultado({ estado: 'F', loinc: a.loinc, ucum: a.ucum, valor, ...(comparador ? { comparador } : {}), rango: null, deQuien: 'confirmada', anterior: null }).destino;
+    assert.deepEqual([va(menor - 0.01), va(menor), va(mayor), va(mayor + 0.01)], ['frenar', 'guardar', 'guardar', 'frenar'], k);
+    assert.deepEqual([va(0, '<'), va(-0.01, '<')], ['guardar', 'frenar'], `${k}: con «<» el número es el límite del aparato`);
+  }
+});
+
 test('un valor que obliga a llamar: manda el corte del laboratorio', () => {
   const v = (valor: number, internado = false) => bien(valorCritico({ analisis: 'potasio', valor, internado }));
   assert.deepEqual([v(2.8).lado, v(2.9).lado, v(5.9).lado, v(6).lado], ['bajo', null, null, 'alto']);
@@ -351,6 +390,7 @@ test('un valor que obliga a llamar: manda el corte del laboratorio', () => {
   falta(valorCritico({ analisis: 'potasio', valor: 9, internado: false, cortesDelLaboratorio: { bajo: null, alto: null } }));
   assert.match(falta(valorCritico({ analisis: 'potasio', valor: 9, internado: false, cortesDelLaboratorio: { bajo: 2.5, alto: NaN } })), /mal cargado/);
   assert.match(falta(valorCritico({ analisis: 'potasio', valor: 4, internado: false, cortesDelLaboratorio: { bajo: 6, alto: 2.8 } })), /mal cargado/, 'al revés, todo daría bajo');
+  assert.match(falta(valorCritico({ analisis: 'potasio', valor: 4, internado: false, cortesDelLaboratorio: { bajo: 6, alto: 6 } })), /mal cargado/);
 });
 
 test('cada corte de arranque, a los dos lados', () => {
@@ -378,6 +418,7 @@ test('unidades: ida y vuelta da lo mismo, y una unidad ajena no entra', () => {
     assert.ok(Math.abs(bien(cambiarDeUnidad(a as 'glucosa', ida.valor, c.a)).valor - 123.4) < 1e-9);
   }
   assert.equal(bien(cambiarDeUnidad('creatinina', 1.2, 'mg/dL')).texto, '106,1 umol/L');
+  assert.deepEqual([8840, 8831.16, 0].map((v) => bien(cambiarDeUnidad('creatinina', v, 'umol/L')).texto), ['100,0 mg/dL', '99,90 mg/dL', '0,00 mg/dL']);
   falta(cambiarDeUnidad('creatinina', 1.2, 'mmol/L'));
   falta(cambiarDeUnidad('creatinina', -1, 'mg/dL'));
 });
@@ -395,7 +436,7 @@ test('la puerta de entrada: lo dudoso se frena', () => {
   assert.equal(recibirResultado({ ...r, deQuien: 'dudosa' }).destino, 'frenar');
   assert.equal(recibirResultado({ ...r, loinc: null }).destino, 'frenar');
   assert.equal(recibirResultado({ ...r, loinc: '9999-9' }).destino, 'frenar');
-  assert.equal(recibirResultado({ ...r, loinc: 'toString' }).destino, 'frenar');
+  for (const loinc of ['toString', '', '2160', '2160-0 ', null]) assert.match(recibirResultado({ ...r, loinc }).motivo, /sin código LOINC/, String(loinc));
   for (const ucum of ['mmol/L', 'toString', '', null]) assert.match(recibirResultado({ ...r, ucum }).motivo, /unidad/, String(ucum));
   for (const valor of [null, NaN]) assert.match(recibirResultado({ ...r, valor }).motivo, /número/);
   assert.match(recibirResultado({ ...r, valor: 106 }).motivo, /laboratorio ya/, 'un valor en µmol/l rotulado mg/dl');
@@ -457,6 +498,15 @@ test('NEWS2: la tabla, casillero por casillero', () => {
   assert.equal(p({ alerta: false }).control, 'cada hora', 'uno solo en tres ya obliga');
   assert.equal(p({ respiraciones: 21 }).control, 'cada 4 a 6 horas');
   assert.equal(p({ respiraciones: 25, conOxigeno: true, pulso: 111 }).control, 'sin parar');
+  // Los totales, justo en cada umbral y sin que ninguno solo llegue a tres: 1, 4, 5, 6 y 7.
+  const suma = (e: Partial<SignosDeNews2>) => { const x = p(e); return [x.total, x.unoSoloEnTres, x.control]; };
+  assert.deepEqual(suma({ temperatura: 38.1 }), [1, false, 'cada 4 a 6 horas']);
+  assert.deepEqual(suma({ conOxigeno: true, respiraciones: 21 }), [4, false, 'cada 4 a 6 horas']);
+  assert.deepEqual(suma({ conOxigeno: true, respiraciones: 21, temperatura: 38.1 }), [5, false, 'cada hora']);
+  assert.deepEqual(suma({ conOxigeno: true, respiraciones: 21, pulso: 111 }), [6, false, 'cada hora']);
+  assert.deepEqual(suma({ conOxigeno: true, respiraciones: 21, pulso: 111, temperatura: 38.1 }), [7, false, 'sin parar']);
+  for (const [k, menor, mayor] of [['edad', 16, 115], ['respiraciones', 0, 80], ['saturacion', 40, 100], ['presionAlta', 30, 300], ['pulso', 0, 300], ['temperatura', 25, 45]] as const)
+    assert.deepEqual([menor - 0.1, menor, mayor, mayor + 0.1].map((v) => news2({ ...SANA, [k]: v }).ok), [false, true, true, false], k);
   falta(news2({ ...SANA, edad: 15 }));
   falta(news2({ ...SANA, embarazada: true }));
   falta(news2({ ...SANA, temperatura: 99 }));
@@ -465,7 +515,12 @@ test('NEWS2: la tabla, casillero por casillero', () => {
 test('Glasgow: sin una respuesta no se suma', () => {
   assert.deepEqual([bien(glasgow({ ojos: 4, palabra: 4, movimiento: 6 }, 15)).total, bien(glasgow({ ojos: 4, palabra: 4, movimiento: 6 }, 15)).bajo], [14, 1]);
   assert.equal(bien(glasgow({ ojos: 1, palabra: 1, movimiento: 1 })).total, 3);
-  falta(glasgow({ ojos: 4, palabra: null, movimiento: 6 }));
+  for (const una of ['ojos', 'palabra', 'movimiento']) assert.match(falta(glasgow({ ...{ ojos: 4, palabra: 5, movimiento: 6 }, [una]: null } as Parameters<typeof glasgow>[0])), /^No se suma/, una);
+  assert.equal(bien(glasgow({ ojos: 4, palabra: 5, movimiento: 6 })).total, 15);
+  for (const mal of [{ ojos: 4.2 }, { ojos: 5 }, { ojos: 0 }, { palabra: 6 }, { palabra: 0 }, { movimiento: 7 }, { movimiento: 0 }]) falta(glasgow({ ...{ ojos: 4, palabra: 5, movimiento: 6 }, ...mal } as Parameters<typeof glasgow>[0]));
+  for (const [anterior, entra] of [[2, false], [3, true], [15, true], [16, false], [10.5, false]] as const) assert.equal(glasgow({ ojos: 1, palabra: 1, movimiento: 1 }, anterior).ok, entra, String(anterior));
+  for (const [r, limite] of [[{ ojos: 5 }, 'de 1 a 4'], [{ palabra: 6 }, 'de 1 a 5'], [{ movimiento: 7 }, 'de 1 a 6']] as const) assert.ok(falta(glasgow({ ...{ ojos: 4, palabra: 5, movimiento: 6 }, ...r } as unknown as Parameters<typeof glasgow>[0])).includes(limite));
+  assert.match(falta(glasgow({ ojos: 1, palabra: 1, movimiento: 1 }, 16)), /de 3 a 15/);
 });
 
 test('remedios: la tabla solo tiene cruces con cita, y lo que no está se dice', () => {
@@ -533,6 +588,7 @@ test('ningún texto de la clínica dice «sin cruces» ni manda a tomar, dejar o
 test('remedios repetidos: la misma droga en dos cajas y dos de la misma familia', () => {
   const r = bien(remediosRepetidos([{ nombre: 'Antigripal', drogas: ['Paracetamol', 'pseudoefedrina'] }, { nombre: 'Paracetamol 500', drogas: ['paracetamol'] }, { nombre: 'Ibuprofeno', drogas: ['ibuprofeno'] }, { nombre: 'Crema', drogas: ['diclofenac'] }]));
   assert.deepEqual(r.mismaDroga, [{ droga: 'Paracetamol', en: ['Antigripal', 'Paracetamol 500'] }]);
+  assert.deepEqual(bien(remediosRepetidos([{ nombre: 'Crema', drogas: ['diclofenac'] }])).mismaFamilia, [], 'uno solo no se repite');
   assert.deepEqual(r.mismaFamilia, [{ familia: 'Antiinflamatorios', drogas: ['ibuprofeno', 'diclofenac'] }]);
 });
 
@@ -546,7 +602,11 @@ test('plazos de ley: 48 horas, 10 días corridos y 5 hábiles', () => {
   assert.equal(v('correccion', '2027-02-04T10:00').sinFeriados, true);
   assert.equal(bien(plazoDelPedido({ pedido: 'copia', desde: '2027-01-04T10:00', ahora: '2027-01-06T10:00' })).vencido, false);
   assert.equal(bien(plazoDelPedido({ pedido: 'copia', desde: '2027-01-04T10:00', ahora: '2027-01-06T10:01' })).vencido, true);
-  falta(plazoDelPedido({ pedido: 'copia', desde: '2027-01-04 10:00', ahora: '2027-01-06T10:01' }));
+  for (const mal of ['2027-01-04 10:00', '2027-02-30T10:00', '2027-01-04T24:00', '2027-01-04T10:60', '']) assert.match(falta(plazoDelPedido({ pedido: 'copia', desde: mal, ahora: '2027-03-06T10:01' })), /Falta la fecha y la hora/, mal);
+  assert.match(falta(plazoDelPedido({ pedido: 'copia', desde: '2027-01-04T10:00', ahora: '2027-01-04T09:59' })), /de después/);
+  // Cada plazo con su ley: la 26.529 para la copia; la 25.326, artículos 14 y 16, para lo demás.
+  assert.deepEqual((['copia', 'acceso', 'correccion'] as const).map((p) => ((x) => [x.ok && [...x.fuentes], x.ok && x.sinFeriados])(plazoDelPedido({ pedido: p, desde: '2027-01-04T10:00', ahora: '2027-01-04T10:00' }))), [[['l2652914'], false], [['l2532614'], false], [['l2532616'], true]]);
+  assert.equal(v('correccion', '2027-01-04T10:00', []).sinFeriados, false);
 });
 
 test('quien cuida: cada condición, sola, alcanza para no ver', () => {
@@ -554,6 +614,7 @@ test('quien cuida: cada condición, sola, alcanza para no ver', () => {
   assert.equal(veElCuidador(p, 'turnos', '2027-06-30').ve, true);
   for (const [cambio, parte, hoy] of [[{ firmado: false }, 'turnos', '2027-01-01'], [{ retirado: true }, 'turnos', '2027-01-01'], [{}, 'turnos', '2027-07-01'], [{}, 'notas', '2027-01-01'], [{ vence: '' }, 'turnos', '2027-01-01']] as const) assert.equal(veElCuidador({ ...p, ...cambio }, parte, hoy).ve, false);
   assert.equal(veElCuidador(null, 'turnos', '2027-01-01').ve, false);
+  for (const [vence, hoy] of [['siempre', '2027-01-01'], ['2027-06-30', ''], ['2027-06-30', '1/1/2027']]) assert.match(veElCuidador({ ...p, vence }, 'turnos', hoy).motivo, /venció/, `${vence} ${hoy}`);
 });
 
 test('quién miró: lo que no tiene motivo se avisa', () => {
@@ -563,6 +624,11 @@ test('quién miró: lo que no tiene motivo se avisa', () => {
   assert.equal(comoSeCuentaLaMirada({ ...m, quien: 'profesional', conTurnoCerca: true, porEmergencia: true }).avisar, true);
   assert.equal(comoSeCuentaLaMirada({ ...m, quien: 'administracion', porEmergencia: true }).grupo, 'Sin motivo registrado');
   assert.equal(comoSeCuentaLaMirada({ ...m, quien: 'cuidador', porEmergencia: true }).avisar, true);
+  const c = (quien: 'persona' | 'cuidador' | 'profesional' | 'administracion', mas: object = {}) => { const x = comoSeCuentaLaMirada({ ...m, quien, ...mas }); return [x.grupo, x.avisar]; };
+  const SIN = ['Sin motivo registrado', true];
+  assert.deepEqual([c('persona'), c('cuidador', { conPermiso: true }), c('cuidador')], [['Vos', false], ['Quien te cuida', false], SIN]);
+  assert.deepEqual([c('profesional', { conTurnoCerca: true }), c('profesional', { porUnPase: true }), c('profesional', { porEmergencia: true }), c('profesional')], [['Tu equipo', false], ['Por un pase', false], ['Por una emergencia', true], SIN]);
+  assert.deepEqual([c('administracion', { conTurnoCerca: true }), c('administracion'), c('administracion', { porUnPase: true })], [['Administración', false], SIN, SIN]);
 });
 
 test('la misma persona: solo se une con los cuatro datos', () => {
@@ -584,8 +650,9 @@ test('la misma persona: solo se une con los cuatro datos', () => {
 test('peso y simetría: la cuenta y nada más', () => {
   const p = bien(cambioDePeso([{ fecha: '2026-12-03', kg: 62.1 }, { fecha: '2023-08-28', kg: 68.4 }]));
   assert.deepEqual([p.kg, p.porcentaje, p.dias], [-6.3, -9.2, 1193]);
-  falta(cambioDePeso([{ fecha: '2026-12-03', kg: 62.1 }]));
+  for (const pocos of [[], [{ fecha: '2026-12-03', kg: 62.1 }], [{ fecha: '2026-12-03', kg: 62.1 }, { fecha: '2026-12-03', kg: 63 }]]) assert.match(falta(cambioDePeso(pocos)), /dos pesos de días distintos/);
+  for (const [kg, entra] of [[19.9, false], [20, true], [400, true], [400.1, false]] as const) assert.equal(cambioDePeso([{ fecha: '2026-12-03', kg }, { fecha: '2026-12-04', kg: 70 }]).ok, entra, String(kg));
   assert.equal(bien(simetria({ operado: 134, otro: 161, contraReloj: false })).porcentaje, 83.2);
   assert.equal(bien(simetria({ operado: 2, otro: 1.8, contraReloj: true })).porcentaje, 90);
-  falta(simetria({ operado: 1, otro: 0, contraReloj: false }));
+  for (const [operado, otro] of [[1, 0], [0, 1], [0, 0], [-1, -1], [NaN, 1], [1, NaN], [Infinity, 1], [1, Infinity]]) falta(simetria({ operado, otro, contraReloj: false }));
 });

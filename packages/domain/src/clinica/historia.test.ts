@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agregarHecho, alrededorDe, copiaDeLaHistoria, historiaDesde, loQueDiceAlLado, loQueQuedoAbierto, serieDe, versionesDe, versionesParaAuditoria, vigentes, type Hecho, type Historia } from './historia';
+import { agregarHecho, alrededorDe, copiaDeLaHistoria, enSemanas, historiaDesde, loQueDiceAlLado, loQueQuedoAbierto, serieDe, versionesDe, versionesParaAuditoria, vigentes, type Hecho, type Historia } from './historia';
 
 const hecho = (id: string, fecha: string, mas: Partial<Hecho> = {}): Hecho => ({ id, fecha, cargado: fecha.length === 10 ? fecha : '2023-01-01', autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'consulta', clase: 'consulta', titulo: id, ...mas });
 const creatinina = (id: string, fecha: string, valor: number, mas: Partial<Hecho> = {}) => hecho(id, fecha, { clase: 'laboratorio', origen: 'laboratorio', valores: { creatinina: { valor, rango: { desde: 0.5, hasta: 1.1 } } }, ...mas });
@@ -24,6 +24,24 @@ test('nada se pisa: la historia de antes queda igual y no se puede tocar', () =>
   assert.equal(r.historia[0].valores!.creatinina!.valor, 1, 'el primero sigue diciendo lo que decía');
   assert.throws(() => { (r.historia as Hecho[]).push(hecho('z', '2026-01-01')); });
   assert.throws(() => { (r.historia[0].valores!.creatinina as { valor: number }).valor = 9; });
+});
+
+test('una historia con un hecho que no entra no se arma a medias, y dice cuál', () => {
+  const r = historiaDesde([hecho('a', '2026-01-01'), hecho('b', '2026-02-30', { cargado: '2026-03-01' })]);
+  assert.deepEqual(r, { ok: false, motivo: 'b: La fecha no existe.' });
+});
+
+test('el peso: de 0,3 a 500 kilos, con los bordes adentro', () => {
+  const va = (valor: number) => agregarHecho([], hecho('a', '2026-01-01', { valores: { peso: { valor, rango: null } } })).ok;
+  assert.deepEqual([0.29, 0.3, 500, 500.1].map(va), [false, true, true, false]);
+});
+
+test('un nacimiento mal escrito no deja entrar cualquier fecha', () => {
+  for (const nacimiento of ['ayer', '', undefined]) assert.equal(agregarHecho([], hecho('a', '1800-01-01'), nacimiento).ok, false, String(nacimiento));
+});
+
+test('a tantas semanas: 8 semanas son 56 días', () => {
+  assert.deepEqual([enSemanas('2026-06-15', 8), enSemanas('2026-12-31', 1), enSemanas('2026-02-30', 1)], ['2026-08-10', '2027-01-07', null]);
 });
 
 test('lo que carga quien escribe no queda atado a la historia', () => {
