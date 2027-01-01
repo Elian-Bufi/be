@@ -151,6 +151,7 @@
     }
     const abrir = (nombres) => [...new Set(nombres.flatMap((n) => JUNTOS[n] ?? [n]).flatMap((n) => (fichas[n]?.par ? [n + '-', n + '+'] : fichas[n] || fichas[n.slice(0, -1)] ? [n] : [])))];
 
+    let laPiel = null;
     D.cuerpos[QUIEN].forEach((d, i) => {
       const a = new Int16Array(BUF[QUIEN], d.p, d.nv * 3);
       const pos = new Float32Array(a.length);
@@ -162,6 +163,7 @@
       const m = new T.Mesh(g, i ? ropa : piel);
       m.renderOrder = 8 + i;
       G.add(m);
+      if (!i) laPiel = g;
     });
     // El esqueleto entero en una sola malla, de vidrio: es el fondo.
     const huesos = Object.keys(fichas)
@@ -198,6 +200,95 @@
       Object.assign(m.userData, { luz: 0, hay: 0 });
       G.add(m);
       mallas[clave] = m;
+    }
+
+    /**
+     * El manguito del tensiómetro en el brazo izquierdo. Sale del mismo cuerpo: sigue al húmero, copia la forma de la piel y su borde de
+     * abajo queda dos centímetros por encima del pliegue del codo.
+     */
+    let manguito = null;
+    function ponerManguito(va) {
+      if (manguito) manguito.visible = Boolean(va);
+      if (!va || manguito) return;
+      const hueso = ['h_humero-', 'h_humero+'].map(forma).find((g) => g.boundingBox.min.x + g.boundingBox.max.x > 0);
+      const b = hueso.boundingBox;
+      const largo = b.max.y - b.min.y;
+      const punta = (sirve) => {
+        const p = hueso.attributes.position.array;
+        const c = new T.Vector3();
+        let n = 0;
+        for (let i = 0; i < p.length; i += 3) if (sirve(p[i + 1])) { c.x += p[i]; c.y += p[i + 1]; c.z += p[i + 2]; n++; }
+        return c.divideScalar(n);
+      };
+      const abajo = punta((y) => y < b.min.y + largo * 0.12);
+      const eje = punta((y) => y > b.max.y - largo * 0.12).sub(abajo).normalize();
+      const u = new T.Vector3(0, 0, 1).addScaledVector(eje, -eje.z).normalize();
+      const w = eje.clone().cross(u);
+      // El pliegue está apenas por encima de donde termina el húmero. Alto: el de un manguito común.
+      const [desde, alto] = [b.min.y + 0.035 - abajo.y, 0.125];
+      const [pisos, lados] = [14, 56];
+      // Solo la piel de alrededor del brazo: buscar en todo el cuerpo sería lento.
+      const cerca = [];
+      const [A, B, C] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+      const { position, index } = { position: laPiel.attributes.position, index: laPiel.index };
+      for (let i = 0; i < index.count; i += 3) {
+        A.fromBufferAttribute(position, index.getX(i)).sub(abajo);
+        const h = A.dot(eje);
+        if (h > desde - 0.06 && h < desde + alto + 0.06 && A.lengthSq() - h * h < 0.0121) cerca.push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+      }
+      const rayo = new T.Ray();
+      const toca = new T.Vector3();
+      const radio = [];
+      for (let p = 0; p <= pisos; p++) {
+        rayo.origin.copy(abajo).addScaledVector(eje, desde + (alto * p) / pisos);
+        const fila = [];
+        for (let l = 0; l < lados; l++) {
+          const g = (l / lados) * Math.PI * 2;
+          rayo.direction.copy(u).multiplyScalar(Math.cos(g)).addScaledVector(w, Math.sin(g));
+          let r = Infinity;
+          for (let i = 0; i < cerca.length; i += 3) {
+            A.fromBufferAttribute(position, cerca[i]);
+            B.fromBufferAttribute(position, cerca[i + 1]);
+            C.fromBufferAttribute(position, cerca[i + 2]);
+            if (rayo.intersectTriangle(A, B, C, false, toca)) r = Math.min(r, toca.distanceTo(rayo.origin));
+          }
+          fila.push(r);
+        }
+        // Si un rayo se va hacia el tronco, vale lo que midieron los demás de su vuelta.
+        const medio = [...fila].sort((x, y) => x - y)[lados >> 1];
+        radio.push(fila.map((r) => Math.min(r, medio * 1.3)));
+      }
+      const parejo = (p, l) => {
+        let s = 0;
+        let n = 0;
+        for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) { const fila = radio[p + i]; if (fila) { s += fila[(l + j + lados) % lados]; n++; } }
+        return s / n;
+      };
+      // Por afuera, el canto de arriba, por adentro y el de abajo: es una tela con espesor.
+      const perfil = [...Array.from({ length: pisos + 1 }, (_, p) => [p, 0.0085]), [pisos, 0.0025], ...Array.from({ length: pisos + 1 }, (_, p) => [pisos - p, 0.0015]), [0, 0.0025], [0, 0.0085]];
+      const pos = [];
+      const caras = [];
+      perfil.forEach(([p, aire], i) => {
+        for (let l = 0; l < lados; l++) {
+          const g = (l / lados) * Math.PI * 2;
+          const r = parejo(p, l) + aire;
+          A.copy(abajo).addScaledVector(eje, desde + (alto * p) / pisos).addScaledVector(u, Math.cos(g) * r).addScaledVector(w, Math.sin(g) * r);
+          pos.push(A.x, A.y, A.z);
+          if (!i) continue;
+          const [x, y, x1, y1] = [(i - 1) * lados + l, i * lados + l, (i - 1) * lados + ((l + 1) % lados), i * lados + ((l + 1) % lados)];
+          caras.push(x, x1, y, x1, y1, y);
+        }
+      });
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setIndex(caras);
+      g.computeVertexNormals();
+      const tela = new T.MeshPhysicalMaterial({ roughness: 0.54, clearcoat: 0.16, clearcoatRoughness: 0.46, side: T.DoubleSide });
+      manguito = new T.Mesh(g, tela);
+      manguito.renderOrder = 7;
+      manguito.userData.pinta = () => tela.color.copy(loza);
+      manguito.userData.pinta();
+      G.add(manguito);
     }
 
     // ── La cámara: dónde está (V) y a dónde va (M)
@@ -273,6 +364,7 @@
       onda.value = SIN_ONDA;
       pide = p;
       encender(p);
+      ponerManguito(p.manguito);
       M.a = p.giro ?? 0;
       M.e = p.arriba ?? 0.04;
       // Por el lado más corto, aunque se lo haya dado vuelta varias veces.
@@ -320,6 +412,7 @@
       ropa.uniforms.c.value.set(o ? 0x6fa8d8 : 0x2f5583);
       ambiente.groundColor.set(o ? 0x33506b : 0x8fa3ba);
       R.toneMappingExposure = o ? 0.92 : 1.12;
+      manguito?.userData.pinta();
       despertar();
     }
 

@@ -957,7 +957,7 @@ describe('el cuerpo como índice', () => {
 
 describe('la página', () => {
   it('lo de la persona está en un solo archivo', () => {
-    for (const { a, t } of archivos) if (a !== 'caso.ts') assert.doesNotMatch(sinComentarios(t), /Nora|Villalba|Celina|Irene Sosa|Pablo Rey/, a);
+    for (const { a, t } of archivos) if (!/^caso(-seguimiento)?\.ts$/.test(a)) assert.doesNotMatch(sinComentarios(t), /\bNora\b|Ernesto\b|Villalba|Celina|Irene Sosa|Pablo Rey/, a);
   });
   it('no guarda nada en el navegador ni pone nada de la persona en la dirección', () => {
     for (const { a, t } of archivos) {

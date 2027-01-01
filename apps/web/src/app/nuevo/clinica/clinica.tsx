@@ -8,21 +8,25 @@
  */
 import { edadEn } from '@be/domain/dist/clinica';
 import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { cambiarLaDireccion } from '../../../lib/direccion';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { Segmento } from '../piezas/segmento';
 import { HOY, PERSONA } from './caso';
+import { ERNESTO } from './caso-seguimiento';
 import './clinica.css';
 import { Equipo } from './equipo';
 import { Explicar } from './explicar';
 import { Historia } from './historia';
 import { cuando } from './lectura';
 import { esDe } from './rutas';
+import { Seguimiento, type ParteDelSeguimiento } from './seguimiento';
 
 const RUTA = '/nuevo/clinica';
 const SECCIONES = [
   { valor: 'historia', texto: 'La historia' },
+  { valor: 'seguimiento', texto: 'El seguimiento' },
   { valor: 'explicar', texto: 'Explicar' },
   { valor: 'equipo', texto: 'El equipo' },
 ] as const;
@@ -31,20 +35,24 @@ type Seccion = (typeof SECCIONES)[number]['valor'];
 export function Clinica() {
   const { token } = useSesionRequerida(RUTA);
   const ver = esDe(SECCIONES, useSearchParams().get('ver')) ?? 'historia';
+  const [sigue, setSigue] = useState<ParteDelSeguimiento>('presion');
   if (!token) return <EsperandoSesion />;
+  // La glucosa se muestra con otra persona: la de la historia no tiene diabetes.
+  const otra = ver === 'seguimiento' && sigue === 'glucosa' ? ERNESTO : null;
+  const quien = otra ?? PERSONA;
   const ir = (s: Seccion) => cambiarLaDireccion(s === 'historia' ? RUTA : `${RUTA}?ver=${s}`, { agregarAlHistorial: true });
   return (
     <div className="be-clinica">
       <header className="be-cabeza">
         <h1>
-          {PERSONA.nombre} <em>{PERSONA.apellido}</em>
+          {quien.nombre} <em>{quien.apellido}</em>
         </h1>
         <p className="be-nota">
-          {edadEn(PERSONA.nacimiento, HOY)} años. {PERSONA.mano}. {PERSONA.hace}. Al {cuando(HOY)}.
+          {edadEn(quien.nacimiento, HOY)} años. {otra ? otra.presenta : `${PERSONA.mano}. ${PERSONA.hace}.`} Al {cuando(HOY)}.
         </p>
         <Segmento etiqueta="Qué se mira" valor={ver} opciones={SECCIONES} alElegir={ir} />
       </header>
-      {ver === 'historia' ? <Historia /> : ver === 'explicar' ? <Explicar /> : <Equipo />}
+      {ver === 'historia' ? <Historia /> : ver === 'seguimiento' ? <Seguimiento parte={sigue} alElegir={setSigue} /> : ver === 'explicar' ? <Explicar /> : <Equipo />}
     </div>
   );
 }
