@@ -289,6 +289,7 @@ import {
   type CambiarMaquinaRequest,
   type SumarMaquinasRequest,
 } from './contratos-maquinas';
+import { MaquinaEnElSalonResponseSchema, SalonGuardadoResponseSchema, SalonQuedoResponseSchema, type GuardarSalonRequest } from './contratos-salon';
 import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, MiActividadResponseSchema, MisActividadesResponseSchema, type AnotarActividadRequest, type CorregirActividadRequest, type QuitarActividadRequest } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
@@ -2282,6 +2283,19 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-MAQ-08: pública. Suma uno a la cuenta del día; no dice quién. */
     contarAperturaDeMaquina(codigo: string): Promise<Resultado<null>> {
       return llamar('POST', `/machines/${encodeURIComponent(codigo)}/openings`, { esquema: null });
+    },
+
+    /** API-MAQ-09 (DL-273): el salón en 3D de un gimnasio propio; sin armar, `plan` en `null` y versión «v0». */
+    consultarSalon(token: string, gymId: string) {
+      return llamar('GET', `/gyms/${encodeURIComponent(gymId)}/floor-plan`, { token, esquema: SalonGuardadoResponseSchema });
+    },
+    /** API-MAQ-10: entero, contra la versión que se vio. Repetir lo que ya quedó no es un choque. */
+    guardarSalon(token: string, gymId: string, cuerpo: GuardarSalonRequest) {
+      return llamar('PUT', `/gyms/${encodeURIComponent(gymId)}/floor-plan`, { token, cuerpo, esquema: SalonQuedoResponseSchema });
+    },
+    /** API-MAQ-11: pública, sin sesión. Dónde está la máquina escaneada. */
+    consultarDondeEsta(codigo: string) {
+      return llamar('GET', `/machines/${encodeURIComponent(codigo)}/floor-plan`, { esquema: MaquinaEnElSalonResponseSchema });
     },
 
     // ─── INV · invitaciones de vínculo (WP-INVITACION; DL-136) ──────────────────────────────────

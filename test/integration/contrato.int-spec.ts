@@ -4063,6 +4063,36 @@ it('TEST-CT (DL-272): las ocho operaciones MAQ, con éxitos y errores declarados
   await nadie.post('/api/v1/machines/23456789/openings').expect(404);
 });
 
+it('TEST-CT (DL-273): las tres operaciones MAQ del salón, con éxitos y errores declarados', async () => {
+  const ent = await prepararProfesional(app, 'ct-sal', ['ENTRENAMIENTO']);
+  const ase = await prepararAsesorado(app, 'ct-sal');
+  const [pro, yo] = [conSesion(app, ent.token), conSesion(app, ase.token)];
+  const nadie = request(app.getHttpServer());
+  const { gymId } = (await pro.post('/api/v1/gyms').send({ name: 'Con salón' }).expect(201)).body.data;
+  const [{ machineId, code }] = (await pro.post(`/api/v1/gyms/${gymId}/machines`).send({ machines: [{ name: 'Prensa', spot: null, exerciseIds: ['b68abbb0-6043-5e9d-b12a-c44447f40d61'] }] }).expect(201)).body.data;
+  const T = [{ t: 'listones', c: 1 }, { t: 'ventanal' }, { t: 'liso', e: 0.5 }, { t: 'espejo' }];
+  const plan = { modelo: 'club', nombre: 'Gimnasio', ancho: 10, fondo: 8, alto: 3, acento: '#27d5f9', marco: 'negro', color: null, P: [[-5, -4], [5, -4], [5, 4], [-5, 4]], T, pisos: [{}], escaleras: [], columnas: [], zonas: [], muros: [], eq: [{ id: 1, k: 'prensa', x: 0, z: 0, r: 0, p: 0, maq: machineId }] };
+  const salon = `/api/v1/gyms/${gymId}/floor-plan`;
+  // MAQ-09, sin armar
+  await pro.get(salon).expect(200);
+  // MAQ-10
+  await pro.put(salon).send({ expectedVersion: 'v0', plan }).expect(200);
+  await pro.put(salon).send({ expectedVersion: 'v0', plan: { ...plan, nombre: 'Otro' } }).expect(409); // VERSION_CONFLICT
+  await pro.put(salon).send({ expectedVersion: 'v1', plan, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.put(salon).send({ expectedVersion: 'v1', plan: { ...plan, eq: [{ ...plan.eq[0], maq: randomUUID() }] } }).expect(422); // VALIDATION_FAILED
+  await pro.put(`/api/v1/gyms/${randomUUID()}/floor-plan`).send({ expectedVersion: 'v0', plan }).expect(404);
+  await yo.put(salon).send({ expectedVersion: 'v1', plan }).expect(403);
+  // MAQ-09
+  await pro.get(salon).expect(200);
+  await pro.get(`${salon}?x=1`).expect(400);
+  await pro.get(`/api/v1/gyms/${randomUUID()}/floor-plan`).expect(404);
+  await yo.get(salon).expect(403);
+  // MAQ-11, sin sesión
+  await nadie.get(`/api/v1/machines/${code}/floor-plan`).expect(200);
+  await nadie.get(`/api/v1/machines/${code}/floor-plan?x=1`).expect(400);
+  await nadie.get('/api/v1/machines/23456789/floor-plan').expect(404);
+});
+
 it('TEST-CT (DL-261): las cuatro operaciones CHS, con éxitos y errores declarados', async () => {
   const ase = await prepararAsesorado(app, 'ct-chs', { a3: true });
   const nut = await prepararProfesional(app, 'ct-chs', ['NUTRICION']);

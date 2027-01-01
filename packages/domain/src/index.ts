@@ -304,3 +304,5 @@ export * from './acceso-del-informe';
 export * from './progreso-del-informe';
 // DL-272: las máquinas de un gimnasio, con su código para el QR y la etiqueta NFC (familia MAQ).
 export * from './contratos-maquinas';
+// DL-273: el salón en 3D de un gimnasio, con sus máquinas en su lugar.
+export * from './contratos-salon';

@@ -3,18 +3,26 @@ import {
   CambiarMaquinaRequestSchema,
   CodigoDeError,
   CodigoDeMaquinaSchema,
+  GuardarSalonRequestSchema,
   LARGO_DEL_CODIGO_DE_MAQUINA,
   LETRAS_DEL_CODIGO_DE_MAQUINA,
+  loQueVeQuienEscanea,
   NombrarGimnasioRequestSchema,
+  SalonSchema,
+  SIN_SALON,
   SumarMaquinasRequestSchema,
   TOPES_DE_LAS_MAQUINAS,
   type Gimnasio,
   type Maquina,
+  type MaquinaEnElSalonResponse,
   type MaquinaPublicaResponse,
   type MaquinasDelGimnasio,
+  type Salon,
+  type SalonGuardado,
 } from '@be/domain';
 import type { Prisma } from '@prisma/client';
 import { randomInt } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { Entorno } from '../config/entorno';
 import { ENTORNO } from '../config/tokens';
 import { ejercicioVisible } from '../entrenamiento/catalogo.service';
@@ -27,25 +35,33 @@ import { ErrorDeApi, errores } from '../http/errores';
 import { MediosService } from '../medios/medios.service';
 import { ofreceDemostracion } from '../plataforma/catalogo-de-demostracion';
 import type { ResultadoIdempotente } from '../plataforma/idempotencia.service';
-import { conReintento } from '../prisma/concurrencia';
+import { conReintento, momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
+import { token } from '../vinculo/lectura';
 
 type Tx = Prisma.TransactionClient;
 
 const CASO_DE_USO = 'DL-272';
+const CASO_DEL_SALON = 'DL-273';
 const GIMNASIO = 'Gimnasio';
 const MAQUINA = 'MaquinaDeGimnasio';
+const SALON = 'SalonDeGimnasio';
+
+/** Lo mismo que devuelve la base: los identificadores en minúscula y sin el «menos cero», que JSON no guarda. */
+const comoSeGuarda = (plan: Salon): Salon => JSON.parse(JSON.stringify({ ...plan, eq: plan.eq.map((q) => (q.maq ? { ...q, maq: q.maq.toLowerCase() } : q)) })) as Salon;
 
 /** Al azar y no en orden: el código de una máquina no dice cuál es el de otra. */
 const codigoNuevo = (): string => Array.from({ length: LARGO_DEL_CODIGO_DE_MAQUINA }, () => LETRAS_DEL_CODIGO_DE_MAQUINA[randomInt(LETRAS_DEL_CODIGO_DE_MAQUINA.length)]).join('');
 
 /**
- * DL-272 — Las máquinas de un gimnasio (API-MAQ-01 a 08).
+ * DL-272 — Las máquinas de un gimnasio (API-MAQ-01 a 08) y, desde DL-273, su salón en 3D (09 a 11).
  * - **Administrar no es ver la salud** (DL-268): acá no hay ninguna persona. De cada máquina se sabe qué se hace en ella y cuántas
  *   veces se abrió su página, por día. Ni quién, ni desde dónde: la tabla no tiene dónde guardarlo.
  * - **Un gimnasio es de quien lo carga.** Ajeno o inexistente, el mismo 404.
- * - **Lo que se ve al escanear es público,** así que solo van ejercicios del catálogo de todos, con la foto que curó BE.
+ * - **Lo que se ve al escanear es público,** así que solo van ejercicios del catálogo de todos, con la foto que curó BE. Del salón, cuál
+ *   es esa máquina y dónde hay otros equipos: ni qué máquinas son, ni sus códigos, ni sus cuentas.
+ * - **El salón se guarda contra la versión que se vio:** si otra persona guardó en el medio, no se pisa.
  */
 @Injectable()
 export class MaquinasService {
@@ -212,18 +228,20 @@ export class MaquinasService {
   async publica(code: string): Promise<MaquinaPublicaResponse> {
     this.exigirCodigo(code);
     return this.prisma.$transaction(async (tx) => {
-      const m = await tx.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, codigo: true, nombre: true, lugar: true, retiradaEn: true, gimnasio: { select: { nombre: true } } } });
+      const m = await tx.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, codigo: true, nombre: true, lugar: true, retiradaEn: true, gimnasioId: true, gimnasio: { select: { nombre: true } } } });
       if (!m || m.retiradaEn) throw errores.recursoNoEncontrado();
       const ejercicios = (await this.ejerciciosDe(tx, [m.id])).get(m.id) ?? [];
       const ids = ejercicios.map((e) => e.exerciseId);
       const zonas = await zonasDeEjercicios(tx, ids);
       const imagenes = await imagenesDeEjercicios(tx, ids, null);
+      const enElSalon = (await tx.salonDeGimnasio.count({ where: { gimnasioId: m.gimnasioId, contenido: { path: ['eq'], array_contains: [{ maq: m.id }] } } })) > 0;
       return {
         data: {
           code: m.codigo,
           name: m.nombre,
           spot: m.lugar,
           gym: { name: m.gimnasio.nombre },
+          onFloorPlan: enElSalon,
           exercises: ejercicios.map((e) => {
             const imagen = imagenes.get(e.exerciseId)?.imagen ?? null;
             const rutas = imagen ? this.medios.rutasDelCatalogoDeTodos(imagen.mediaId) : null;
@@ -249,6 +267,65 @@ export class MaquinasService {
         ON CONFLICT ("maquina_id", "dia") DO UPDATE SET "cantidad" = "apertura_de_maquina"."cantidad" + 1`,
     );
     if (sumadas === 0) throw errores.recursoNoEncontrado();
+  }
+
+  // ─── API-MAQ-09 ────────────────────────────────────────────────────────────────────────────
+  salon(actor: ActorAutenticado, gymId: string, ctx: ContextoDeSolicitud): Promise<{ data: SalonGuardado }> {
+    return this.ejecutor.leer({
+      operacion: 'API-MAQ-09',
+      casoDeUso: CASO_DEL_SALON,
+      actor,
+      ctx,
+      recursoIntentado: { tipo: SALON, id: gymId },
+      lectura: async (tx) => {
+        const gimnasioId = await this.propio(tx, 'API-MAQ-09', actor, gymId, ctx);
+        const s = await tx.salonDeGimnasio.findUnique({ where: { gimnasioId } });
+        return { data: s ? { version: token(s.version), savedAt: s.momentoDeActualizacion.toISOString(), plan: SalonSchema.parse(s.contenido) } : { version: SIN_SALON, savedAt: null, plan: null } };
+      },
+    });
+  }
+
+  // ─── API-MAQ-10 ────────────────────────────────────────────────────────────────────────────
+  guardarSalon(actor: ActorAutenticado, gymId: string, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+    const recurso = { tipo: SALON, id: gymId };
+    return this.ejecutor.escribir({
+      operacion: 'API-MAQ-10',
+      casoDeUso: CASO_DEL_SALON,
+      actor,
+      ctx,
+      recursoIntentado: recurso,
+      esquema: GuardarSalonRequestSchema,
+      cuerpo,
+      efecto: async (tx, pedido, procedencia) => {
+        // Con el gimnasio tomado, dos que guardan a la vez pasan de a uno: también si ninguno lo había guardado antes.
+        const gimnasioId = await this.propio(tx, 'API-MAQ-10', actor, gymId, ctx, true);
+        const plan = comoSeGuarda(pedido.plan);
+        const hay = await tx.salonDeGimnasio.findUnique({ where: { gimnasioId } });
+        const quedo = (s: { version: number; momentoDeActualizacion: Date }) => ({ estadoHttp: 200 as const, cuerpo: { data: { version: token(s.version), savedAt: s.momentoDeActualizacion.toISOString() } }, sujetoId: null, recurso });
+        if (pedido.expectedVersion !== (hay ? token(hay.version) : SIN_SALON)) {
+          // La respuesta se perdió y el pedido volvió: lo que se quiere guardar ya es lo que está.
+          if (hay && isDeepStrictEqual(hay.contenido, plan)) return quedo(hay);
+          throw errores.conflictoDeVersion();
+        }
+        const unidas = plan.eq.flatMap((q, i) => (q.maq ? [{ maq: q.maq, i }] : []));
+        const suyas = new Set((await tx.maquinaDeGimnasio.findMany({ where: { gimnasioId, id: { in: unidas.map((u) => u.maq) } }, select: { id: true } })).map((m) => m.id));
+        const ajenas = unidas.filter((u) => !suyas.has(u.maq));
+        if (ajenas.length > 0) throw errores.validacionFallida(ajenas.slice(0, 20).map((u) => ({ code: 'MACHINE_REFERENCE_INVALID', path: `plan.eq.${u.i}.maq` })));
+        const datos = { contenido: plan as unknown as Prisma.InputJsonValue, procedencia: procedencia as unknown as Prisma.InputJsonValue, momentoDeActualizacion: await momentoDeLaBase(tx) };
+        if (!hay) return quedo(await tx.salonDeGimnasio.create({ data: { gimnasioId, ...datos } }));
+        return quedo(await tx.salonDeGimnasio.update({ where: { gimnasioId }, data: { ...datos, version: hay.version + 1 } }));
+      },
+    });
+  }
+
+  // ─── API-MAQ-11 ────────────────────────────────────────────────────────────────────────────
+  async dondeEsta(code: string): Promise<MaquinaEnElSalonResponse> {
+    this.exigirCodigo(code);
+    const m = await this.prisma.maquinaDeGimnasio.findUnique({ where: { codigo: code }, select: { id: true, retiradaEn: true, gimnasio: { select: { salon: { select: { contenido: true } } } } } });
+    const salon = m && !m.retiradaEn ? m.gimnasio.salon : null;
+    const ve = m && salon ? loQueVeQuienEscanea(SalonSchema.parse(salon.contenido), m.id) : null;
+    if (!ve) throw errores.recursoNoEncontrado();
+    return { data: { code, ...ve } };
   }
 
   // ─── Apoyo ─────────────────────────────────────────────────────────────────────────────────

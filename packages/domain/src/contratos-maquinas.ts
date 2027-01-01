@@ -10,6 +10,7 @@
  * - API-MAQ-06 · `PATCH /gyms/{gymId}/machines/{machineId}` — corregir una, sacarla o volver a ponerla. Su código no cambia nunca.
  * - API-MAQ-07 · `GET /machines/{code}` — pública: qué se hace en esa máquina.
  * - API-MAQ-08 · `POST /machines/{code}/openings` — pública: suma uno a su cuenta del día. No se guarda quién fue.
+ * - API-MAQ-09 a 11: el salón en 3D, con cada máquina en su lugar (`contratos-salon.ts`, DL-273).
  */
 import { z } from 'zod';
 import { IdOpaco, Instante } from './contratos';
@@ -96,6 +97,8 @@ export const MaquinaPublicaSchema = z.strictObject({
   name: z.string(),
   spot: z.string().nullable(),
   gym: z.strictObject({ name: z.string() }),
+  /** El gimnasio armó su salón y puso ahí esta máquina: se puede pedir dónde está (API-MAQ-11). */
+  onFloorPlan: z.boolean(),
   exercises: z.array(
     z.strictObject({
       /** Con este identificador, la app busca la máquina en la sesión de hoy de la persona. El cruce lo hace la app: BE no lo ve. */

@@ -6169,9 +6169,25 @@ model Gimnasio {
 
   responsable Identidad            @relation("GimnasioDelResponsable", fields: [responsableId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   maquinas    MaquinaDeGimnasio[]
+  salon       SalonDeGimnasio?
 
   @@index([responsableId])
   @@map("gimnasio")
+}
+
+/// DL-273 — El salón en 3D de un gimnasio, uno por gimnasio. La forma de `contenido` la valida `SalonSchema` (packages/domain) antes de
+/// guardarlo. `version` avanza de a uno: se guarda contra la que se vio, y el segundo que guarda se entera.
+model SalonDeGimnasio {
+  gimnasioId             String   @id @map("gimnasio_id") @db.Uuid
+  version                Int      @default(1)
+  contenido              Json
+  procedencia            Json
+  momentoDeRegistro      DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  gimnasio Gimnasio @relation(fields: [gimnasioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("salon_de_gimnasio")
 }
 
 /// DL-272 — Una máquina. Su código va impreso (QR) o grabado (NFC): no cambia ni se reusa (trigger en la migración).

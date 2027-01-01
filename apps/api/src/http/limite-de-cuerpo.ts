@@ -35,18 +35,20 @@ export const LIMITE_DE_PLANES_Y_RECETAS = 700 * 1024;
 
 export interface RutaConLimiteMayor {
   readonly operacion: string;
-  readonly metodo: 'POST' | 'PATCH';
+  readonly metodo: 'POST' | 'PATCH' | 'PUT';
   /** Sobre la ruta sin la consulta. Sin distinguir mayúsculas y con la barra final opcional, como el router de Express. */
   readonly patron: RegExp;
 }
 
 /**
- * Las veinte escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
+ * Las veintidós escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
  * ED-64 (WP-EDITORES-PROFESIONAL, DL-167), los habituales: una sesión de 8 ejercicios × 6 series con notas pasa los 16 KB. Las
  * demás de esas familias (validar, activar, descartar, cambiar el nombre o el estado de una plantilla, el cálculo de una
  * receta, su imagen) siguen con 16 KB: sus cuerpos son chicos. Desde DL-203, también API-HAB-07: un preset de fase lleva sus
  * sesiones enteras (hasta 30, con 40 ejercicios cada una). Desde DL-240, las tres escrituras de una revisión con su informe:
- * llevan la instantánea de los gráficos. Desde DL-266, también API-TPN-10, como API-TPL-10.
+ * llevan la instantánea de los gráficos. Desde DL-266, también API-TPN-10, como API-TPL-10. Desde DL-273, también API-MAQ-10: el
+ * salón de un gimnasio va entero; su contrato lo corta mucho antes, en 64.000 caracteres. Y API-MAQ-05: las máquinas de un salón se
+ * crean juntas, y sesenta con sus doce ejercicios pasan los 16 KB.
  */
 export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-NUT-07', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/nutrition\/plans\/?$/i },
@@ -72,9 +74,12 @@ export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-NUT-18', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/nutrition\/reviews\/?$/i },
   { operacion: 'API-TRN-22', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/training\/reviews\/?$/i },
   { operacion: 'API-INF-05', metodo: 'POST', patron: /^\/api\/v1\/reviews\/[^/]+\/report\/versions\/?$/i },
+  // DL-273: el salón en 3D, con sus equipos, y las máquinas que se crean desde él.
+  { operacion: 'API-MAQ-05', metodo: 'POST', patron: /^\/api\/v1\/gyms\/[^/]+\/machines\/?$/i },
+  { operacion: 'API-MAQ-10', metodo: 'PUT', patron: /^\/api\/v1\/gyms\/[^/]+\/floor-plan\/?$/i },
 ];
 
-/** Si el pedido es una de esas veinte escrituras, por su método y su ruta (sin la consulta). */
+/** Si el pedido es una de esas veintidós escrituras, por su método y su ruta (sin la consulta). */
 export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | 'url'>): boolean {
   const ruta = (req.url ?? '').split('?')[0] ?? '';
   return RUTAS_DE_PLANES_Y_RECETAS.some((r) => r.metodo === req.method && r.patron.test(ruta));
@@ -82,7 +87,7 @@ export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | '
 
 /**
  * El `type` del parser de planes y recetas (bootstrap.ts): un cuerpo JSON, como el que lee el parser general, en una de
- * las veinte rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
+ * las veintidós rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
  */
 export function esJsonDePlanOReceta(req: IncomingMessage): boolean {
   const tipo = String(req.headers['content-type'] ?? '')

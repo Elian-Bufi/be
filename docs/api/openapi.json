@@ -206025,6 +206025,9 @@
                           ],
                           "additionalProperties": false
                         },
+                        "onFloorPlan": {
+                          "type": "boolean"
+                        },
                         "exercises": {
                           "type": "array",
                           "items": {
@@ -206108,6 +206111,7 @@
                         "name",
                         "spot",
                         "gym",
+                        "onFloorPlan",
                         "exercises"
                       ],
                       "additionalProperties": false
@@ -206216,6 +206220,2768 @@
         "responses": {
           "204": {
             "description": "Éxito, sin cuerpo"
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/gyms/{gymId}/floor-plan": {
+      "get": {
+        "operationId": "API-MAQ-09",
+        "summary": "El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Ajeno o inexistente: 404, sin distinguir.",
+        "description": "Fuente: Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273. AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gymId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "v0"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^v[1-9]\\d*$"
+                            }
+                          ]
+                        },
+                        "savedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "plan": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "modelo": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "club",
+                                        "barrio",
+                                        "recepcion",
+                                        "fuerza",
+                                        "box",
+                                        "grande",
+                                        "casa",
+                                        "vacio"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "nombre": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 28
+                                },
+                                "ancho": {
+                                  "type": "number",
+                                  "minimum": 3,
+                                  "maximum": 50
+                                },
+                                "fondo": {
+                                  "type": "number",
+                                  "minimum": 3,
+                                  "maximum": 40
+                                },
+                                "alto": {
+                                  "type": "number",
+                                  "minimum": 2.4,
+                                  "maximum": 6
+                                },
+                                "acento": {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                "marco": {
+                                  "type": "string",
+                                  "enum": [
+                                    "grafito",
+                                    "negro",
+                                    "blanco",
+                                    "champana"
+                                  ]
+                                },
+                                "color": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^#[0-9a-f]{6}$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "P": {
+                                  "minItems": 3,
+                                  "maxItems": 48,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                },
+                                "T": {
+                                  "minItems": 3,
+                                  "maxItems": 48,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "t": {
+                                        "type": "string",
+                                        "enum": [
+                                          "listones",
+                                          "espejo",
+                                          "ventanal",
+                                          "liso",
+                                          "vidrio"
+                                        ]
+                                      },
+                                      "c": {
+                                        "type": "number",
+                                        "const": 1
+                                      },
+                                      "e": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      },
+                                      "col": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-f]{6}$"
+                                      },
+                                      "v": {
+                                        "minItems": 1,
+                                        "maxItems": 24,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 1000000
+                                            },
+                                            "q": {
+                                              "type": "string",
+                                              "enum": [
+                                                "ventana",
+                                                "espejo"
+                                              ]
+                                            },
+                                            "k": {
+                                              "type": "number",
+                                              "minimum": -1,
+                                              "maximum": 60
+                                            },
+                                            "w": {
+                                              "type": "number",
+                                              "minimum": 0.3,
+                                              "maximum": 48
+                                            },
+                                            "h": {
+                                              "type": "number",
+                                              "minimum": 0.2,
+                                              "maximum": 6
+                                            },
+                                            "y": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 6
+                                            },
+                                            "p": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 2
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "q",
+                                            "k",
+                                            "w",
+                                            "h",
+                                            "y",
+                                            "p"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "t"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "pisos": {
+                                  "minItems": 1,
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "P": {
+                                        "minItems": 3,
+                                        "maxItems": 48,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -30,
+                                              "maximum": 30
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -30,
+                                              "maximum": 30
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      },
+                                      "mat": {
+                                        "type": "string",
+                                        "enum": [
+                                          "caucho",
+                                          "negro",
+                                          "gris",
+                                          "roble",
+                                          "nogal",
+                                          "cemento",
+                                          "porcelanato",
+                                          "pasto",
+                                          "pastoazul",
+                                          "pista"
+                                        ]
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "escaleras": {
+                                  "maxItems": 12,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000000
+                                      },
+                                      "t": {
+                                        "type": "string",
+                                        "enum": [
+                                          "recta",
+                                          "vuelta",
+                                          "caracol"
+                                        ]
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "r": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "exclusiveMaximum": 360
+                                      },
+                                      "p": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "t",
+                                      "x",
+                                      "z",
+                                      "r",
+                                      "p"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "columnas": {
+                                  "maxItems": 60,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000000
+                                      },
+                                      "f": {
+                                        "type": "string",
+                                        "enum": [
+                                          "redonda",
+                                          "cuadrada"
+                                        ]
+                                      },
+                                      "g": {
+                                        "type": "number",
+                                        "minimum": 0.1,
+                                        "maximum": 1.2
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "p": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "f",
+                                      "g",
+                                      "x",
+                                      "z",
+                                      "p"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "zonas": {
+                                  "maxItems": 40,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000000
+                                      },
+                                      "p": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "w": {
+                                        "type": "number",
+                                        "minimum": 0.1,
+                                        "maximum": 48
+                                      },
+                                      "d": {
+                                        "type": "number",
+                                        "minimum": 0.1,
+                                        "maximum": 48
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      },
+                                      "m": {
+                                        "type": "string",
+                                        "enum": [
+                                          "caucho",
+                                          "negro",
+                                          "gris",
+                                          "roble",
+                                          "nogal",
+                                          "cemento",
+                                          "porcelanato",
+                                          "pasto",
+                                          "pastoazul",
+                                          "pista"
+                                        ]
+                                      },
+                                      "acc": {
+                                        "type": "string",
+                                        "enum": [
+                                          "escalon",
+                                          "rampa"
+                                        ]
+                                      },
+                                      "l": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 3
+                                      },
+                                      "dn": {
+                                        "type": "number",
+                                        "const": 1
+                                      },
+                                      "f": {
+                                        "type": "number",
+                                        "minimum": 0.1,
+                                        "maximum": 48
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 8
+                                      },
+                                      "k": {
+                                        "type": "string",
+                                        "enum": [
+                                          "recta",
+                                          "esquina",
+                                          "curva",
+                                          "ele"
+                                        ]
+                                      },
+                                      "Q": {
+                                        "minItems": 3,
+                                        "maxItems": 48,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "prefixItems": [
+                                            {
+                                              "type": "number",
+                                              "minimum": -30,
+                                              "maximum": 30
+                                            },
+                                            {
+                                              "type": "number",
+                                              "minimum": -30,
+                                              "maximum": 30
+                                            }
+                                          ],
+                                          "items": false,
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "p",
+                                      "x",
+                                      "z",
+                                      "w",
+                                      "d",
+                                      "h",
+                                      "acc",
+                                      "l"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "muros": {
+                                  "maxItems": 80,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000000
+                                      },
+                                      "p": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      },
+                                      "a": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -30,
+                                            "maximum": 30
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -30,
+                                            "maximum": 30
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "b": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -30,
+                                            "maximum": 30
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -30,
+                                            "maximum": 30
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "g": {
+                                        "type": "number",
+                                        "minimum": 0.03,
+                                        "maximum": 0.5
+                                      },
+                                      "h": {
+                                        "type": "number",
+                                        "minimum": 0.2,
+                                        "maximum": 6
+                                      },
+                                      "m": {
+                                        "type": "string",
+                                        "enum": [
+                                          "durlock",
+                                          "vidrio"
+                                        ]
+                                      },
+                                      "col": {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-f]{6}$"
+                                      },
+                                      "pa": {
+                                        "type": "number",
+                                        "const": 1
+                                      },
+                                      "pb": {
+                                        "type": "number",
+                                        "const": 1
+                                      },
+                                      "v": {
+                                        "minItems": 1,
+                                        "maxItems": 12,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 1000000
+                                            },
+                                            "q": {
+                                              "type": "string",
+                                              "enum": [
+                                                "paso",
+                                                "ventana"
+                                              ]
+                                            },
+                                            "k": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 60
+                                            },
+                                            "w": {
+                                              "type": "number",
+                                              "minimum": 0.3,
+                                              "maximum": 48
+                                            },
+                                            "h": {
+                                              "type": "number",
+                                              "minimum": 0.2,
+                                              "maximum": 6
+                                            },
+                                            "y": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 6
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "q",
+                                            "k",
+                                            "w",
+                                            "h",
+                                            "y"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "p",
+                                      "a",
+                                      "b",
+                                      "g",
+                                      "m"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "eq": {
+                                  "maxItems": 300,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1000000
+                                      },
+                                      "k": {
+                                        "type": "string",
+                                        "enum": [
+                                          "rack",
+                                          "press-banca",
+                                          "plataforma",
+                                          "banco",
+                                          "banco-reg",
+                                          "banco-dec",
+                                          "mancuernero",
+                                          "kettlebells",
+                                          "barras",
+                                          "scott",
+                                          "poleas",
+                                          "poleas-dobles",
+                                          "jalon",
+                                          "remo-bajo",
+                                          "prensa",
+                                          "prensa-placas",
+                                          "cinturon",
+                                          "hack",
+                                          "pendulo",
+                                          "cuadriceps",
+                                          "femoral-acostado",
+                                          "femoral-sentado",
+                                          "femoral-pie",
+                                          "aductores",
+                                          "gemelos-sentado",
+                                          "gemelos-pie",
+                                          "patada",
+                                          "hip",
+                                          "ghd",
+                                          "hiper-inversa",
+                                          "smith",
+                                          "pecho",
+                                          "pecho-inclinado",
+                                          "contractora",
+                                          "hombros",
+                                          "laterales",
+                                          "remo-maquina",
+                                          "remo-alto",
+                                          "pullover",
+                                          "remo-t",
+                                          "biceps",
+                                          "triceps",
+                                          "asistidas",
+                                          "torre",
+                                          "abdominales",
+                                          "rotacion",
+                                          "hiper",
+                                          "cinta",
+                                          "cinta-curva",
+                                          "bici",
+                                          "bici-reclinada",
+                                          "bici-aire",
+                                          "eliptico",
+                                          "escaladora",
+                                          "remo-erg",
+                                          "esqui",
+                                          "piso",
+                                          "cajon",
+                                          "anillas",
+                                          "trineo",
+                                          "cuerdas",
+                                          "balones",
+                                          "recepcion",
+                                          "recepcion-chica",
+                                          "molinete",
+                                          "sillon",
+                                          "mesita",
+                                          "heladera",
+                                          "agua",
+                                          "planta",
+                                          "tabique",
+                                          "tabique-corto",
+                                          "tabique-puerta",
+                                          "lockers",
+                                          "banca",
+                                          "cabina",
+                                          "cabina-amplia",
+                                          "lavatorio",
+                                          "ducha"
+                                        ]
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "z": {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      "r": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "exclusiveMaximum": 360
+                                      },
+                                      "p": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2
+                                      },
+                                      "maq": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "k",
+                                      "x",
+                                      "z",
+                                      "r",
+                                      "p"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "modelo",
+                                "nombre",
+                                "ancho",
+                                "fondo",
+                                "alto",
+                                "acento",
+                                "marco",
+                                "color",
+                                "P",
+                                "T",
+                                "pisos",
+                                "escaleras",
+                                "columnas",
+                                "zonas",
+                                "muros",
+                                "eq"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "savedAt",
+                        "plan"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "API-MAQ-10",
+        "summary": "Guardar el salón entero contra la versión que se vio. Si otra persona guardó en el medio, 409 VERSION_CONFLICT y no se pisa nada; repetir lo que ya quedó guardado responde la versión vigente. Cada máquina unida tiene que ser del mismo gimnasio: si no, 422 VALIDATION_FAILED.",
+        "description": "Fuente: Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273. AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gymId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "v0"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^v[1-9]\\d*$"
+                      }
+                    ]
+                  },
+                  "plan": {
+                    "type": "object",
+                    "properties": {
+                      "modelo": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "club",
+                              "barrio",
+                              "recepcion",
+                              "fuerza",
+                              "box",
+                              "grande",
+                              "casa",
+                              "vacio"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "nombre": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 28
+                      },
+                      "ancho": {
+                        "type": "number",
+                        "minimum": 3,
+                        "maximum": 50
+                      },
+                      "fondo": {
+                        "type": "number",
+                        "minimum": 3,
+                        "maximum": 40
+                      },
+                      "alto": {
+                        "type": "number",
+                        "minimum": 2.4,
+                        "maximum": 6
+                      },
+                      "acento": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                      },
+                      "marco": {
+                        "type": "string",
+                        "enum": [
+                          "grafito",
+                          "negro",
+                          "blanco",
+                          "champana"
+                        ]
+                      },
+                      "color": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "P": {
+                        "minItems": 3,
+                        "maxItems": 48,
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "T": {
+                        "minItems": 3,
+                        "maxItems": 48,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "t": {
+                              "type": "string",
+                              "enum": [
+                                "listones",
+                                "espejo",
+                                "ventanal",
+                                "liso",
+                                "vidrio"
+                              ]
+                            },
+                            "c": {
+                              "type": "number",
+                              "const": 1
+                            },
+                            "e": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "col": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "v": {
+                              "minItems": 1,
+                              "maxItems": 24,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "q": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ventana",
+                                      "espejo"
+                                    ]
+                                  },
+                                  "k": {
+                                    "type": "number",
+                                    "minimum": -1,
+                                    "maximum": 60
+                                  },
+                                  "w": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 48
+                                  },
+                                  "h": {
+                                    "type": "number",
+                                    "minimum": 0.2,
+                                    "maximum": 6
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "q",
+                                  "k",
+                                  "w",
+                                  "h",
+                                  "y",
+                                  "p"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "t"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "pisos": {
+                        "minItems": 1,
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "P": {
+                              "minItems": 3,
+                              "maxItems": 48,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "mat": {
+                              "type": "string",
+                              "enum": [
+                                "caucho",
+                                "negro",
+                                "gris",
+                                "roble",
+                                "nogal",
+                                "cemento",
+                                "porcelanato",
+                                "pasto",
+                                "pastoazul",
+                                "pista"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "escaleras": {
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            "t": {
+                              "type": "string",
+                              "enum": [
+                                "recta",
+                                "vuelta",
+                                "caracol"
+                              ]
+                            },
+                            "x": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "z": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "r": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 360
+                            },
+                            "p": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "t",
+                            "x",
+                            "z",
+                            "r",
+                            "p"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "columnas": {
+                        "maxItems": 60,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            "f": {
+                              "type": "string",
+                              "enum": [
+                                "redonda",
+                                "cuadrada"
+                              ]
+                            },
+                            "g": {
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 1.2
+                            },
+                            "x": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "z": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "p": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "f",
+                            "g",
+                            "x",
+                            "z",
+                            "p"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "zonas": {
+                        "maxItems": 40,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            "p": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "x": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "z": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "w": {
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 48
+                            },
+                            "d": {
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 48
+                            },
+                            "h": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "m": {
+                              "type": "string",
+                              "enum": [
+                                "caucho",
+                                "negro",
+                                "gris",
+                                "roble",
+                                "nogal",
+                                "cemento",
+                                "porcelanato",
+                                "pasto",
+                                "pastoazul",
+                                "pista"
+                              ]
+                            },
+                            "acc": {
+                              "type": "string",
+                              "enum": [
+                                "escalon",
+                                "rampa"
+                              ]
+                            },
+                            "l": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3
+                            },
+                            "dn": {
+                              "type": "number",
+                              "const": 1
+                            },
+                            "f": {
+                              "type": "number",
+                              "minimum": 0.1,
+                              "maximum": 48
+                            },
+                            "n": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 8
+                            },
+                            "k": {
+                              "type": "string",
+                              "enum": [
+                                "recta",
+                                "esquina",
+                                "curva",
+                                "ele"
+                              ]
+                            },
+                            "Q": {
+                              "minItems": 3,
+                              "maxItems": 48,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "p",
+                            "x",
+                            "z",
+                            "w",
+                            "d",
+                            "h",
+                            "acc",
+                            "l"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "muros": {
+                        "maxItems": 80,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            "p": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "a": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number",
+                                  "minimum": -30,
+                                  "maximum": 30
+                                },
+                                {
+                                  "type": "number",
+                                  "minimum": -30,
+                                  "maximum": 30
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "b": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number",
+                                  "minimum": -30,
+                                  "maximum": 30
+                                },
+                                {
+                                  "type": "number",
+                                  "minimum": -30,
+                                  "maximum": 30
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "g": {
+                              "type": "number",
+                              "minimum": 0.03,
+                              "maximum": 0.5
+                            },
+                            "h": {
+                              "type": "number",
+                              "minimum": 0.2,
+                              "maximum": 6
+                            },
+                            "m": {
+                              "type": "string",
+                              "enum": [
+                                "durlock",
+                                "vidrio"
+                              ]
+                            },
+                            "col": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "pa": {
+                              "type": "number",
+                              "const": 1
+                            },
+                            "pb": {
+                              "type": "number",
+                              "const": 1
+                            },
+                            "v": {
+                              "minItems": 1,
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "q": {
+                                    "type": "string",
+                                    "enum": [
+                                      "paso",
+                                      "ventana"
+                                    ]
+                                  },
+                                  "k": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 60
+                                  },
+                                  "w": {
+                                    "type": "number",
+                                    "minimum": 0.3,
+                                    "maximum": 48
+                                  },
+                                  "h": {
+                                    "type": "number",
+                                    "minimum": 0.2,
+                                    "maximum": 6
+                                  },
+                                  "y": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 6
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "q",
+                                  "k",
+                                  "w",
+                                  "h",
+                                  "y"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "p",
+                            "a",
+                            "b",
+                            "g",
+                            "m"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "eq": {
+                        "maxItems": 300,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            "k": {
+                              "type": "string",
+                              "enum": [
+                                "rack",
+                                "press-banca",
+                                "plataforma",
+                                "banco",
+                                "banco-reg",
+                                "banco-dec",
+                                "mancuernero",
+                                "kettlebells",
+                                "barras",
+                                "scott",
+                                "poleas",
+                                "poleas-dobles",
+                                "jalon",
+                                "remo-bajo",
+                                "prensa",
+                                "prensa-placas",
+                                "cinturon",
+                                "hack",
+                                "pendulo",
+                                "cuadriceps",
+                                "femoral-acostado",
+                                "femoral-sentado",
+                                "femoral-pie",
+                                "aductores",
+                                "gemelos-sentado",
+                                "gemelos-pie",
+                                "patada",
+                                "hip",
+                                "ghd",
+                                "hiper-inversa",
+                                "smith",
+                                "pecho",
+                                "pecho-inclinado",
+                                "contractora",
+                                "hombros",
+                                "laterales",
+                                "remo-maquina",
+                                "remo-alto",
+                                "pullover",
+                                "remo-t",
+                                "biceps",
+                                "triceps",
+                                "asistidas",
+                                "torre",
+                                "abdominales",
+                                "rotacion",
+                                "hiper",
+                                "cinta",
+                                "cinta-curva",
+                                "bici",
+                                "bici-reclinada",
+                                "bici-aire",
+                                "eliptico",
+                                "escaladora",
+                                "remo-erg",
+                                "esqui",
+                                "piso",
+                                "cajon",
+                                "anillas",
+                                "trineo",
+                                "cuerdas",
+                                "balones",
+                                "recepcion",
+                                "recepcion-chica",
+                                "molinete",
+                                "sillon",
+                                "mesita",
+                                "heladera",
+                                "agua",
+                                "planta",
+                                "tabique",
+                                "tabique-corto",
+                                "tabique-puerta",
+                                "lockers",
+                                "banca",
+                                "cabina",
+                                "cabina-amplia",
+                                "lavatorio",
+                                "ducha"
+                              ]
+                            },
+                            "x": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "z": {
+                              "type": "number",
+                              "minimum": -30,
+                              "maximum": 30
+                            },
+                            "r": {
+                              "type": "number",
+                              "minimum": 0,
+                              "exclusiveMaximum": 360
+                            },
+                            "p": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "maq": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "k",
+                            "x",
+                            "z",
+                            "r",
+                            "p"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "modelo",
+                      "nombre",
+                      "ancho",
+                      "fondo",
+                      "alto",
+                      "acento",
+                      "marco",
+                      "color",
+                      "P",
+                      "T",
+                      "pisos",
+                      "escaleras",
+                      "columnas",
+                      "zonas",
+                      "muros",
+                      "eq"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "expectedVersion",
+                  "plan"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "savedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "savedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/machines/{code}/floor-plan": {
+      "get": {
+        "operationId": "API-MAQ-11",
+        "summary": "Dónde está la máquina escaneada, con o sin cuenta: el salón y cuál de sus equipos es. De los demás se ve que hay un equipo y de qué clase, no qué máquina es, ni su código, ni cuántas veces se abrió. Retirada, inexistente o sin ubicar: 404.",
+        "description": "Fuente: Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273. AuthN: PUBLIC.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$"
+                        },
+                        "equipmentId": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1000000
+                        },
+                        "plan": {
+                          "type": "object",
+                          "properties": {
+                            "modelo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "club",
+                                    "barrio",
+                                    "recepcion",
+                                    "fuerza",
+                                    "box",
+                                    "grande",
+                                    "casa",
+                                    "vacio"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "nombre": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 28
+                            },
+                            "ancho": {
+                              "type": "number",
+                              "minimum": 3,
+                              "maximum": 50
+                            },
+                            "fondo": {
+                              "type": "number",
+                              "minimum": 3,
+                              "maximum": 40
+                            },
+                            "alto": {
+                              "type": "number",
+                              "minimum": 2.4,
+                              "maximum": 6
+                            },
+                            "acento": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            },
+                            "marco": {
+                              "type": "string",
+                              "enum": [
+                                "grafito",
+                                "negro",
+                                "blanco",
+                                "champana"
+                              ]
+                            },
+                            "color": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-f]{6}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "P": {
+                              "minItems": 3,
+                              "maxItems": 48,
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "T": {
+                              "minItems": 3,
+                              "maxItems": 48,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "t": {
+                                    "type": "string",
+                                    "enum": [
+                                      "listones",
+                                      "espejo",
+                                      "ventanal",
+                                      "liso",
+                                      "vidrio"
+                                    ]
+                                  },
+                                  "c": {
+                                    "type": "number",
+                                    "const": 1
+                                  },
+                                  "e": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  },
+                                  "col": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "v": {
+                                    "minItems": 1,
+                                    "maxItems": 24,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 1000000
+                                        },
+                                        "q": {
+                                          "type": "string",
+                                          "enum": [
+                                            "ventana",
+                                            "espejo"
+                                          ]
+                                        },
+                                        "k": {
+                                          "type": "number",
+                                          "minimum": -1,
+                                          "maximum": 60
+                                        },
+                                        "w": {
+                                          "type": "number",
+                                          "minimum": 0.3,
+                                          "maximum": 48
+                                        },
+                                        "h": {
+                                          "type": "number",
+                                          "minimum": 0.2,
+                                          "maximum": 6
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 6
+                                        },
+                                        "p": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 2
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "q",
+                                        "k",
+                                        "w",
+                                        "h",
+                                        "y",
+                                        "p"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "t"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "pisos": {
+                              "minItems": 1,
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "P": {
+                                    "minItems": 3,
+                                    "maxItems": 48,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  },
+                                  "mat": {
+                                    "type": "string",
+                                    "enum": [
+                                      "caucho",
+                                      "negro",
+                                      "gris",
+                                      "roble",
+                                      "nogal",
+                                      "cemento",
+                                      "porcelanato",
+                                      "pasto",
+                                      "pastoazul",
+                                      "pista"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "escaleras": {
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "t": {
+                                    "type": "string",
+                                    "enum": [
+                                      "recta",
+                                      "vuelta",
+                                      "caracol"
+                                    ]
+                                  },
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "r": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "exclusiveMaximum": 360
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "t",
+                                  "x",
+                                  "z",
+                                  "r",
+                                  "p"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "columnas": {
+                              "maxItems": 60,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "f": {
+                                    "type": "string",
+                                    "enum": [
+                                      "redonda",
+                                      "cuadrada"
+                                    ]
+                                  },
+                                  "g": {
+                                    "type": "number",
+                                    "minimum": 0.1,
+                                    "maximum": 1.2
+                                  },
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "f",
+                                  "g",
+                                  "x",
+                                  "z",
+                                  "p"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "zonas": {
+                              "maxItems": 40,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  },
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "w": {
+                                    "type": "number",
+                                    "minimum": 0.1,
+                                    "maximum": 48
+                                  },
+                                  "d": {
+                                    "type": "number",
+                                    "minimum": 0.1,
+                                    "maximum": 48
+                                  },
+                                  "h": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  },
+                                  "m": {
+                                    "type": "string",
+                                    "enum": [
+                                      "caucho",
+                                      "negro",
+                                      "gris",
+                                      "roble",
+                                      "nogal",
+                                      "cemento",
+                                      "porcelanato",
+                                      "pasto",
+                                      "pastoazul",
+                                      "pista"
+                                    ]
+                                  },
+                                  "acc": {
+                                    "type": "string",
+                                    "enum": [
+                                      "escalon",
+                                      "rampa"
+                                    ]
+                                  },
+                                  "l": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 3
+                                  },
+                                  "dn": {
+                                    "type": "number",
+                                    "const": 1
+                                  },
+                                  "f": {
+                                    "type": "number",
+                                    "minimum": 0.1,
+                                    "maximum": 48
+                                  },
+                                  "n": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 8
+                                  },
+                                  "k": {
+                                    "type": "string",
+                                    "enum": [
+                                      "recta",
+                                      "esquina",
+                                      "curva",
+                                      "ele"
+                                    ]
+                                  },
+                                  "Q": {
+                                    "minItems": 3,
+                                    "maxItems": 48,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        },
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        }
+                                      ],
+                                      "items": false,
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "p",
+                                  "x",
+                                  "z",
+                                  "w",
+                                  "d",
+                                  "h",
+                                  "acc",
+                                  "l"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "muros": {
+                              "maxItems": 80,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  },
+                                  "a": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "b": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      },
+                                      {
+                                        "type": "number",
+                                        "minimum": -30,
+                                        "maximum": 30
+                                      }
+                                    ],
+                                    "items": false,
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "g": {
+                                    "type": "number",
+                                    "minimum": 0.03,
+                                    "maximum": 0.5
+                                  },
+                                  "h": {
+                                    "type": "number",
+                                    "minimum": 0.2,
+                                    "maximum": 6
+                                  },
+                                  "m": {
+                                    "type": "string",
+                                    "enum": [
+                                      "durlock",
+                                      "vidrio"
+                                    ]
+                                  },
+                                  "col": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  },
+                                  "pa": {
+                                    "type": "number",
+                                    "const": 1
+                                  },
+                                  "pb": {
+                                    "type": "number",
+                                    "const": 1
+                                  },
+                                  "v": {
+                                    "minItems": 1,
+                                    "maxItems": 12,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 1000000
+                                        },
+                                        "q": {
+                                          "type": "string",
+                                          "enum": [
+                                            "paso",
+                                            "ventana"
+                                          ]
+                                        },
+                                        "k": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 60
+                                        },
+                                        "w": {
+                                          "type": "number",
+                                          "minimum": 0.3,
+                                          "maximum": 48
+                                        },
+                                        "h": {
+                                          "type": "number",
+                                          "minimum": 0.2,
+                                          "maximum": 6
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 6
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "q",
+                                        "k",
+                                        "w",
+                                        "h",
+                                        "y"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "p",
+                                  "a",
+                                  "b",
+                                  "g",
+                                  "m"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "eq": {
+                              "maxItems": 300,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1000000
+                                  },
+                                  "k": {
+                                    "type": "string",
+                                    "enum": [
+                                      "rack",
+                                      "press-banca",
+                                      "plataforma",
+                                      "banco",
+                                      "banco-reg",
+                                      "banco-dec",
+                                      "mancuernero",
+                                      "kettlebells",
+                                      "barras",
+                                      "scott",
+                                      "poleas",
+                                      "poleas-dobles",
+                                      "jalon",
+                                      "remo-bajo",
+                                      "prensa",
+                                      "prensa-placas",
+                                      "cinturon",
+                                      "hack",
+                                      "pendulo",
+                                      "cuadriceps",
+                                      "femoral-acostado",
+                                      "femoral-sentado",
+                                      "femoral-pie",
+                                      "aductores",
+                                      "gemelos-sentado",
+                                      "gemelos-pie",
+                                      "patada",
+                                      "hip",
+                                      "ghd",
+                                      "hiper-inversa",
+                                      "smith",
+                                      "pecho",
+                                      "pecho-inclinado",
+                                      "contractora",
+                                      "hombros",
+                                      "laterales",
+                                      "remo-maquina",
+                                      "remo-alto",
+                                      "pullover",
+                                      "remo-t",
+                                      "biceps",
+                                      "triceps",
+                                      "asistidas",
+                                      "torre",
+                                      "abdominales",
+                                      "rotacion",
+                                      "hiper",
+                                      "cinta",
+                                      "cinta-curva",
+                                      "bici",
+                                      "bici-reclinada",
+                                      "bici-aire",
+                                      "eliptico",
+                                      "escaladora",
+                                      "remo-erg",
+                                      "esqui",
+                                      "piso",
+                                      "cajon",
+                                      "anillas",
+                                      "trineo",
+                                      "cuerdas",
+                                      "balones",
+                                      "recepcion",
+                                      "recepcion-chica",
+                                      "molinete",
+                                      "sillon",
+                                      "mesita",
+                                      "heladera",
+                                      "agua",
+                                      "planta",
+                                      "tabique",
+                                      "tabique-corto",
+                                      "tabique-puerta",
+                                      "lockers",
+                                      "banca",
+                                      "cabina",
+                                      "cabina-amplia",
+                                      "lavatorio",
+                                      "ducha"
+                                    ]
+                                  },
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  "r": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "exclusiveMaximum": 360
+                                  },
+                                  "p": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "k",
+                                  "x",
+                                  "z",
+                                  "r",
+                                  "p"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "modelo",
+                            "nombre",
+                            "ancho",
+                            "fondo",
+                            "alto",
+                            "acento",
+                            "marco",
+                            "color",
+                            "P",
+                            "T",
+                            "pisos",
+                            "escaleras",
+                            "columnas",
+                            "zonas",
+                            "muros",
+                            "eq"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "equipmentId",
+                        "plan"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "400": {
             "description": "ErrorEnvelope: INVALID_REQUEST",

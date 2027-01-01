@@ -9,8 +9,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { esEscrituraDePlanOReceta, LIMITE_DE_PLANES_Y_RECETAS, RUTAS_DE_PLANES_Y_RECETAS } from './limite-de-cuerpo';
 
 /**
- * DL-168 · el límite del cuerpo por ruta (arreglo del 2026-11-11). Las veinte escrituras que llevan un plan entero (un
- * borrador o una plantilla) o una receta aceptan hasta 700 KB; el resto de la API, 16 KB, como siempre. Estas pruebas no
+ * DL-168 · el límite del cuerpo por ruta (arreglo del 2026-11-11). Las veintidós escrituras que llevan un plan entero (un
+ * borrador o una plantilla), una receta o un salón aceptan hasta 700 KB; el resto de la API, 16 KB, como siempre. Estas pruebas no
  * usan base de datos: la app se
  * arma con `crearApp`, como en producción, y un pedido sin sesión que pasa el parser llega al guard (401). Lo que guarda
  * cada ruta con PostgreSQL lo prueba `test/integration/guardado-de-planes-grandes.int-spec.ts`.
@@ -28,7 +28,7 @@ function cuerpoDe(bytes: number): string {
 }
 
 /**
- * Las veinte, fijas y como las declaran los controladores: el archivo, el decorador y, de ahí, el método y una ruta de
+ * Las veintidós, fijas y como las declaran los controladores: el archivo, el decorador y, de ahí, el método y una ruta de
  * ejemplo. Las pruebas de abajo recorren esta lista y no la de `limite-de-cuerpo.ts`, que es lo que se prueba: si una ruta
  * se cae de aquella, su pedido grande deja de entrar y la prueba lo dice.
  */
@@ -58,12 +58,18 @@ const ESPERADAS: Readonly<Record<string, readonly [archivo: string, decorador: s
   'API-NUT-18': ['nutricion/nutricion.controller.ts', "@Post('advisees/:adviseeId/nutrition/reviews')"],
   'API-TRN-22': ['entrenamiento/entrenamiento.controller.ts', "@Post('advisees/:adviseeId/training/reviews')"],
   'API-INF-05': ['informe/informe.controller.ts', "@Post('reviews/:reviewId/report/versions')"],
+  // DL-273: el salón de un gimnasio va entero en cada guardado. El decorador va sin su prefijo, que es el del controlador.
+  'API-MAQ-05': ['maquinas/maquinas.controller.ts', "@Post(':gymId/machines')"],
+  'API-MAQ-10': ['maquinas/maquinas.controller.ts', "@Put(':gymId/floor-plan')"],
 };
 
-/** El método y una ruta de ejemplo de una de las veinte, con un identificador en cada parámetro. */
+/** Lo que pone `@Controller('…')`, en los que lo llevan. */
+const PREFIJOS: Readonly<Record<string, string>> = { 'API-MAQ-05': 'gyms/', 'API-MAQ-10': 'gyms/' };
+
+/** El método y una ruta de ejemplo de una de las veintidós, con un identificador en cada parámetro. */
 function pedidoDe(operacion: string): { readonly metodo: string; readonly ruta: string } {
   const [, metodo, ruta] = /^@(\w+)\('([^']+)'\)$/.exec((ESPERADAS[operacion] as readonly [string, string])[1]) as RegExpExecArray;
-  return { metodo: metodo!.toUpperCase(), ruta: `/api/v1/${ruta!.replace(/:\w+/g, ID)}` };
+  return { metodo: metodo!.toUpperCase(), ruta: `/api/v1/${PREFIJOS[operacion] ?? ''}${ruta!.replace(/:\w+/g, ID)}` };
 }
 const rutaDe = (operacion: string): string => pedidoDe(operacion).ruta;
 
@@ -102,9 +108,13 @@ const VECINAS: readonly (readonly [string, string])[] = [
   ['PATCH', `/api/v1/training/prescription-presets/${ID}`],
   ['POST', '/api/v1/nutrition/macro-presets'],
   ['POST', `/api/v1/training/session-presets/${ID}`],
+  // DL-273: del gimnasio, solo el salón.
+  ['PATCH', `/api/v1/gyms/${ID}`],
+  ['PATCH', `/api/v1/gyms/${ID}/machines/${ID}`],
+  ['PUT', `/api/v1/machines/${ID}/floor-plan`],
 ];
 
-describe('DL-168 · las veinte escrituras con el límite de planes y recetas (diez de DL-168, cuatro de ED-64, una de PLT, DL-182, una de DL-203, tres de DL-240 y una de DL-266)', () => {
+describe('DL-168 · las veintidós escrituras con el límite de planes y recetas (diez de DL-168, cuatro de ED-64, una de PLT, DL-182, una de DL-203, tres de DL-240, una de DL-266 y dos de DL-273)', () => {
   it('son las de los controladores, con su método y su ruta', () => {
     expect(RUTAS_DE_PLANES_Y_RECETAS.map((r) => r.operacion).sort()).toEqual(Object.keys(ESPERADAS).sort());
     for (const [operacion, [archivo, decorador]] of Object.entries(ESPERADAS)) {

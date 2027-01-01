@@ -221,6 +221,7 @@ import {
   NombrarGimnasioRequestSchema,
   SumarMaquinasRequestSchema,
 } from './contratos-maquinas';
+import { GuardarSalonRequestSchema, MaquinaEnElSalonResponseSchema, SalonGuardadoResponseSchema, SalonQuedoResponseSchema } from './contratos-salon';
 import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, AnotarActividadRequestSchema, CorregirActividadRequestSchema, MiActividadResponseSchema, MisActividadesResponseSchema, QuitarActividadRequestSchema } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
@@ -5362,6 +5363,45 @@ const DEFINIDAS: readonly Operacion[] = [
     fuente: 'Pedido de Dirección del 2026-12-30 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-272',
   },
 
+  // ─── DL-273: el salón en 3D, guardado en BE y con cada máquina en su lugar ──────────────────────────────────────────────
+  {
+    id: 'API-MAQ-09',
+    metodo: 'get',
+    ruta: '/gyms/{gymId}/floor-plan',
+    resumen:
+      'El salón en 3D de un gimnasio propio: su edificio, sus equipos y qué máquina es cada uno. Sin armar responde versión «v0» y el salón en null. Ajeno o inexistente: 404, sin distinguir.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: SalonGuardadoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273',
+  },
+  {
+    id: 'API-MAQ-10',
+    metodo: 'put',
+    ruta: '/gyms/{gymId}/floor-plan',
+    resumen:
+      'Guardar el salón entero contra la versión que se vio. Si otra persona guardó en el medio, 409 VERSION_CONFLICT y no se pisa nada; repetir lo que ya quedó guardado responde la versión vigente. Cada máquina unida tiene que ser del mismo gimnasio: si no, 422 VALIDATION_FAILED.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarSalonRequestSchema,
+    exitos: [{ status: 200, schema: SalonQuedoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273',
+  },
+  {
+    id: 'API-MAQ-11',
+    metodo: 'get',
+    ruta: '/machines/{code}/floor-plan',
+    resumen:
+      'Dónde está la máquina escaneada, con o sin cuenta: el salón y cuál de sus equipos es. De los demás se ve que hay un equipo y de qué clase, no qué máquina es, ni su código, ni cuántas veces se abrió. Retirada, inexistente o sin ubicar: 404.',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MaquinaEnElSalonResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'] },
+    fuente: 'Pedido de Dirección del 2027-01-01 · ID propio de BE (familia MAQ) · DEUDA_LEGAJO DL-273',
+  },
+
   // ─── WP-INVITACION (DL-136): el profesional invita con un enlace o un código; usarla crea la solicitud de REL-01 ────────
   // 06 §7.4 (invitación previa a Identidad BE) · 05 UC-P04 V04 y UC-P05 V01 · 08 §24.3 y §24.5. El 09 no la contrata.
   {
@@ -6985,7 +7025,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-TPN-07', 'API-TPN-10', 'API-TPN-11', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MAQ-04', 'API-MAQ-06', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-TPN-07', 'API-TPN-10', 'API-TPN-11', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-FAV-02', 'API-FAV-03', 'API-FAV-05', 'API-FAV-06', 'API-MAQ-04', 'API-MAQ-06', 'API-MAQ-10', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

@@ -13063,3 +13063,28 @@ La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoad
 - probar la grabación con un teléfono y una etiqueta de verdad, también sobre metal: hasta ahora se probó con un lector simulado.
 
 **Pruebas:** `packages/domain/src/contratos-maquinas.test.ts`, `test/integration/maquinas.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/maquinas.test.mjs`.
+
+## DL-273 — El salón del gimnasio en 3D se guarda en BE, y cada equipo puede ser una máquina cargada
+
+**Prioridad:** media · **Documento:** `06` (datos), `09` (API), `10-B10` (website) y `12` (trazabilidad) · **Estado:** hecho en su rama (`local/gimnasio-3d`, 2027-01-01); no está en `main`. Falta que Dirección lo vea
+
+**Qué pasaba.** El salón 3D vivía en el navegador de quien lo armaba, era uno solo y no sabía nada de las máquinas de DL-272. Desde otra computadora no estaba, y quien escaneaba una máquina no veía dónde queda.
+
+**Qué se decide.**
+- **Un salón por gimnasio, guardado entero.** Es un dato con forma cerrada (`packages/domain/src/contratos-salon.ts`): cada texto sale de una lista, es un color o es el cartel; cada número tiene su rango; y el conjunto, un tope (64.000 caracteres, 300 equipos). Lo que no entra en esa forma no se guarda. La base repite el tope y la forma general.
+- **Nadie pisa a nadie.** Se guarda contra la versión que se vio. Si en el medio se guardó otra, el segundo se entera y elige: ve el otro, con el suyo a un deshacer, o deja el suyo. Repetir lo que ya está guardado no suma una versión, así que reintentar después de un corte es seguro.
+- **La unión va en el salón** (`maq`, en el equipo): mover un equipo, acomodar o deshacer no la suelta. Una máquina está en un solo equipo, y tiene que ser de ese gimnasio.
+- **Solo lo lee y lo cambia el responsable del gimnasio,** como sus máquinas.
+- **Quien escanea ve dónde está,** si el gimnasio la ubicó. Recibe el plano sin las uniones: de las demás máquinas se ve que hay un equipo, no cuál es ni su código. Nunca lleva cuentas de aperturas. Es otra lectura (API-MAQ-11): abrir la máquina no baja el plano.
+- **En el navegador no queda nada.** Lo que no se pudo guardar sigue en la memoria de la pestaña mientras dura la sesión.
+- **El motor trata el plano como un dato ajeno:** arma HTML con él, así que lo que entra y lo que sale se limpia en un solo lugar (`public/gimnasio-3d/js/g-be.js`) y los nombres se escriben como texto.
+- **La página para instituciones queda igual:** sin cuenta ni servidor, guarda en el navegador de quien la prueba.
+- Familia **API-MAQ** (09 a 11), una tabla que solo suma (`20270101120000_salon_de_gimnasio`) y un dato nuevo en API-MAQ-07: `onFloorPlan`, si se puede ver dónde está.
+
+**Queda pendiente:**
+- decidir si el gimnasio puede no mostrar su plano: hoy, ubicar una máquina alcanza para que quien la escanea vea el salón, y la pantalla lo dice antes de empezar;
+- versiones anteriores del salón: se guarda solo la última, y el deshacer dura mientras la pantalla está abierta;
+- que otra persona del gimnasio lo arme con su propia cuenta: hoy es uno solo, el mismo de DL-272;
+- que la app lo muestre: la dirección de una máquina se abre en la web.
+
+**Pruebas:** `packages/domain/src/contratos-salon.test.ts`, `test/integration/salon.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/salon.test.mjs`.
