@@ -14,6 +14,7 @@ import {
   LO_QUE_DECIDIO,
   loQueCambia,
   queSignificaHoy,
+  sinPartirLaMedida,
   loQueMiro,
   loQueViene,
   marcasDelInforme,
@@ -219,6 +220,12 @@ describe('de qué serie sale la fuerza', () => {
   test('sin un avance de fuerza no aclara nada', () => {
     expect(deDondeSaleLaFuerza(con('LOAD', false))).toBeNull();
   });
+});
+
+test('un número no se separa de su unidad; lo demás se corta donde haga falta', () => {
+  expect(sinPartirLaMedida('Con 47,5 kg pasaste de 6 a 8 repeticiones')).toBe('Con 47,5\u00a0kg pasaste de 6 a 8 repeticiones');
+  expect(sinPartirLaMedida('Del 30 % al 28 %, y 1.900 kcal')).toBe('Del 30\u00a0% al 28\u00a0%, y 1.900\u00a0kcal');
+  expect(sinPartirLaMedida('Llevás 3 gramos y 2 litros')).toBe('Llevás 3 gramos y 2 litros');
 });
 
 describe('qué cambia y cuándo es la próxima', () => {
