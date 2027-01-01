@@ -165,7 +165,7 @@ function LaPortada({ ficha, leido, peso, como }: { ficha: FichaAbierta; leido: L
             nombre="Calorías por día, de media"
             valor={media && media.media !== null ? enSuUnidad(media.media, 'ENERGY') : null}
             falta={enSuLugar(como.comidas, 'Sin media')}
-            nota={[media ? media.con === 0 ? 'Todavía no hay un día con todo registrado.' : `Con ${numero(media.con)} ${media.con === 1 ? 'día' : 'días'} con todo registrado.` : '', rige ? `Hoy el objetivo es ${enSuUnidad(rige.valor, 'ENERGY')}.` : ''].filter(Boolean).join(' ')}
+            nota={[media ? media.con === 0 ? `En este tiempo no hay un día con todo registrado${tramo.hasta >= hoy ? ', sin contar hoy' : ''}.` : `Con ${numero(media.con)} ${media.con === 1 ? 'día' : 'días'} con todo registrado.` : '', rige ? `Hoy el objetivo es ${enSuUnidad(rige.valor, 'ENERGY')}.` : ''].filter(Boolean).join(' ')}
           />
         ) : null}
         {como.carga !== 'no-va' ? (

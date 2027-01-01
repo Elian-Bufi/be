@@ -197,7 +197,7 @@ export function LoQueConto() {
           if (!cita && datos.length === 0) {
             return (
               <>
-                <p className="be-nota">{pedir ? `Todavía no contestó «${pedir}». Con eso aparece acá lo que conviene tener presente.` : 'Todavía no contestó ningún formulario.'}</p>
+                <p className="be-nota">{respondio ? 'Lo que contestó está en «Todas sus respuestas».' : pedir ? `Todavía no contestó «${pedir}». Con eso aparece acá lo que conviene tener presente.` : 'Todavía no contestó ningún formulario.'}</p>
                 <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => abrir({ que: 'pedir', area })}>
                   Pedir información
                 </button>

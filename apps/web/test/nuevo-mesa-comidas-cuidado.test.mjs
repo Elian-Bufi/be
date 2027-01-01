@@ -17,7 +17,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 }`;
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
-const { cuidadosDelPlan, loQueSeCuida, NADA_QUE_CUIDAR, queCuidar, sinAvisos } = await import('../src/app/nuevo/mesa/comidas/cuidado.ts');
+const { cuidadosDelPlan, loQueFaltaSaber, loQueSeCuida, NADA_QUE_CUIDAR, queCuidar, sinAvisos } = await import('../src/app/nuevo/mesa/comidas/cuidado.ts');
 
 const formulario = (...answers) => [{ scope: 'NUTRICION', answeredAt: '2026-12-01T12:00:00.000Z', sections: [{ answers }] }];
 const alergia = (text) => [{ fieldCode: 'nut_alergias', answer: { type: 'BOOLEAN', yes: true } }, { fieldCode: 'nut_alergias_cuales', answer: { type: 'TEXT', text } }];
@@ -72,7 +72,34 @@ test('en el plan entero: los de una alergia primero, cada uno con su lugar, y lo
 
 test('sin una respuesta no se dice que el plan se comparó con ella', () => {
   const de = (mas) => sinAvisos({ ...NADA_QUE_CUIDAR, ...mas });
-  assert.deepEqual(de({}), { texto: 'El plan no se pudo comparar con nada: preguntale antes de activarlo.', comparo: false });
+  assert.deepEqual(de({}), { texto: 'El plan no se pudo comparar con nada: miralo a mano antes de activarlo.', comparo: false });
   assert.deepEqual(de({ evita: [] }), { texto: 'No nombró nada que tenga que evitar.', comparo: false });
-  for (const mas of [{ noCome: ['Pescado'] }, { afuera: ['MEAT'] }]) assert.deepEqual(de(mas), { texto: 'Ningún nombre del plan coincide con lo que contestó.', comparo: true });
+  for (const mas of [{ noCome: ['Pescado'] }, { afuera: ['MEAT'] }]) assert.deepEqual(de({ evita: [], ...mas }), { texto: 'Ningún nombre del plan coincide con lo que contestó.', comparo: true });
+  assert.equal(de({ noCome: ['Pescado'] }).texto, 'Con lo demás que contestó, ningún nombre del plan coincide.');
+});
+
+test('lo que falta saber se dice, y no cuenta como comparado', () => {
+  const si = (codigo, yes) => ({ fieldCode: codigo, answer: { type: 'BOOLEAN', yes } });
+  const varias = (...options) => ({ fieldCode: 'nut_intolerancias', answer: { type: 'MULTI_CHOICE', options } });
+  const estilo = (option, otherText = null) => ({ fieldCode: 'nut_estilo', answer: { type: 'CHOICE', option, otherText }, text: otherText ? `Otro: ${otherText}` : option });
+  const de = (...r) => {
+    const c = loQueSeCuida(formulario(...r), []);
+    return [loQueFaltaSaber(c), sinAvisos(c).comparo, sinAvisos(c).texto];
+  };
+  // Alergia «Sí», sin decir a qué: no hay con qué mirar el plan.
+  const [falta, comparo, texto] = de(si('nut_alergias', true), varias('ninguna'));
+  assert.deepEqual(falta, ['Dijo que tiene una alergia, y no a qué alimento. Preguntale antes de activar el plan.']);
+  assert.deepEqual([comparo, texto], [false, 'El plan no se pudo comparar con nada: miralo a mano antes de activarlo.']);
+  assert.match(de(si('nut_alergias', false), varias('otra'))[0][0], /^Dijo que tiene algo que evitar, y no a qué alimento/);
+  // Un estilo escrito a mano se muestra; uno de la lista, no.
+  assert.deepEqual(de(si('nut_alergias', false), varias('ninguna'), estilo('otro', 'Kosher, sin cerdo ni mariscos')), [['Su estilo lo escribió con sus palabras y BE no lo compara: «Kosher, sin cerdo ni mariscos».'], false, 'El plan no se pudo comparar con nada: miralo a mano antes de activarlo.']);
+  assert.deepEqual(de(si('nut_alergias', false), varias('ninguna'), estilo('de_todo')), [[], false, 'No nombró nada que tenga que evitar.']);
+  // Contestó una de las dos preguntas.
+  assert.deepEqual(de(varias('ninguna'))[0], ['No contestó si tiene alergias.']);
+  assert.deepEqual(de(si('nut_alergias', false))[0], ['No contestó si tiene intolerancias.']);
+  // Dijo a qué, y BE no conoce el grupo: se busca por el nombre y se avisa.
+  const kiwi = de(...alergia('Kiwi'), varias('ninguna'));
+  assert.equal(kiwi[0].length, 1);
+  assert.match(kiwi[0][0], /^BE no reconoce/);
+  assert.equal(kiwi[1], true);
 });

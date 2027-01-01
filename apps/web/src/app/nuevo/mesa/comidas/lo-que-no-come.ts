@@ -45,6 +45,13 @@ const ESTILO: Readonly<Record<string, { readonly dicho: string; readonly afuera:
   vegetariano: { dicho: 'Sigue un estilo vegetariano.', afuera: ['MEAT', 'FISH'] },
   vegano: { dicho: 'Sigue un estilo vegano.', afuera: ['MEAT', 'FISH', 'EGGS', 'DAIRY'] },
 };
+/** El estilo que escribió a mano. BE no sabe qué deja afuera: se muestra, y se mira a mano. `null`: eligió uno de la lista, o no contestó. */
+export function estiloEscritoAMano(formularios: readonly FormularioEnElContexto[]): string | null {
+  const r = respuestaA(formularios, 'nut_estilo');
+  if (r?.answer.type !== 'CHOICE' || ESTILO[r.answer.option]) return null;
+  return elComienzo(r.answer.otherText?.trim() || r.text);
+}
+
 /** El motivo que eligió en el formulario, por su código. */
 const MOTIVO: Readonly<Record<string, string>> = { me_cae_mal: 'intolera' };
 const POR_QUE_NO = [

@@ -68,6 +68,22 @@ test('hacia el objetivo, el día queda más parejo y más cerca que redondeando 
   assert.ok(quieto.every((p) => p.parte === 1 || p.parte === 1.25), JSON.stringify(quieto.map((p) => p.parte)));
 });
 
+test('hacia el objetivo tampoco se pasa de la mitad ni de dos veces y media', () => {
+  const d = dia([plato('a', 400)], [plato('b', 600)]);
+  assert.deepEqual(partes(d, 'objetivo', 9000), [2.5, 2.5]);
+  assert.deepEqual(partes(d, 'objetivo', 100), [0.5, 0.5]);
+});
+
+test('entre dos redondeos que dejan el día igual de cerca, el que menos mueve el peso de cada comida', () => {
+  // 1.1 de lo de ahora: subir un cuarto cualquiera de las dos deja el día casi igual; a cada una le tocan 440 y 660.
+  const d = dia([plato('a', 400)], [plato('b', 404)]);
+  const meta = (kcal) => (kcal * 904) / 804;
+  const quedan = partes(d, 'objetivo', 904);
+  const lejos = (ps) => Math.abs(ps[0] * 400 - meta(400)) + Math.abs(ps[1] * 404 - meta(404));
+  const otras = [[1, 1.25], [1.25, 1]].filter((ps) => Math.round(Math.abs(904 - ps[0] * 400 - ps[1] * 404) / 10) === Math.round(Math.abs(904 - quedan[0] * 400 - quedan[1] * 404) / 10));
+  assert.ok(otras.length === 2 && otras.every((ps) => lejos(quedan) <= lejos(ps) + 1e-9), JSON.stringify(quedan));
+});
+
 test('el que se destilda y el que no se puede contar vuelven como estaban', () => {
   const d = dia([plato('a', 400), plato('b', 600), plato('c', 300, SIN_DATO)]);
   const queda = P.elDiaParejo(d, P.lasPartes(leer(d), 'promedio', null, new Set(['0-1'])), susItems);

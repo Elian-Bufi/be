@@ -49,4 +49,7 @@ test('FS-04 · el calendario se abre en el año que tiene más de los días que 
   assert.equal(puntaQueSeAbre({ desde: '2026-10-05', hasta: '2027-01-01' }), '2026-10-05');
   assert.equal(puntaQueSeAbre({ desde: '2026-12-20', hasta: '2027-02-01' }), '2027-02-01');
   assert.equal(puntaQueSeAbre({ desde: '2026-10-05', hasta: '2026-12-30' }), '2026-12-30');
+  // Cerca del empate, manda el año con más días: 32 de un lado contra 40 del otro.
+  assert.equal(puntaQueSeAbre({ desde: '2026-11-30', hasta: '2027-02-09' }), '2027-02-09');
+  assert.equal(puntaQueSeAbre({ desde: '2026-11-22', hasta: '2027-02-01' }), '2026-11-22');
 });

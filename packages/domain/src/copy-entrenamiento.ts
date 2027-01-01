@@ -195,7 +195,7 @@ export const COPY_ENTRENAMIENTO = {
   planHistoricoTitulo: 'Plan de entrenamiento',
   corregida: 'Corregida',
   vigente: 'Vigente',
-  historialNecesitaA3: 'Para ver tu historial necesitás tener activo el consentimiento de datos de salud.',
+  historialNecesitaA3: 'Para ver tu historial necesitás tener activo el consentimiento de datos de salud. Si ya tenías sesiones, no se borraron: vuelven a verse cuando lo actives.',
   irAPrivacidad: 'Ir a Privacidad y consentimientos',
   sinPrescripciones: 'Esta sesión no tiene ejercicios prescriptos.',
   planSinSesiones: 'Este plan no tiene sesiones cargadas.',
