@@ -7,7 +7,7 @@
  *   dirección, se dice.
  * - **Lo que no existe y lo ajeno se dicen igual.** De quien sí se acompaña, si hoy no se ve nada, se dice lo que BE sabe: qué permiso
  *   falta, si está en pausa o si terminó (`cabeza/permisos.ts`).
- * - **Al volver a la pestaña** del navegador se vuelve a leer, en silencio; si hay algo nuevo se dice, y se ve al tocar «Ver».
+ * - **Al volver a la pestaña** del navegador, o al retomar la computadora después de una pausa, se vuelve a leer, en silencio; si hay
  * - **El contexto y las ventanas de la cabeza viven acá,** así que siguen abiertos al cambiar de pestaña (`cabeza/`, `contexto/`).
  */
 import { COPY_VINCULO, fechaCivil, type Vinculo } from '@be/domain';
@@ -80,7 +80,7 @@ function LaFicha({ id, token, identidadId, sesionPerdida, children }: { id: stri
     releerSeguimientos(true);
     releerTablero();
   }, [releerVinculos, releerPendiente, releerSeguimientos, releerTablero]);
-  useAlVolver(releer);
+  useAlVolver(releer, { alRetomar: true });
 
   const leidos = vinculos.lectura.tipo === 'lista' ? vinculos.lectura.valor : null;
   const loPendiente = pendiente.lectura.tipo === 'lista' ? pendiente.lectura.valor : null;

@@ -4,7 +4,7 @@
  * volver a entrar, BE sabe de dónde salieron. Las que estaban vacías esperando los kilos de trabajo se llenan al escribirlos; las que ya
  * tienen kilos no se recalculan solas: si los de trabajo cambian, se dice y se elige.
  */
-import type { AproximacionesDelEjercicio, PlanificacionDelPlan } from '@be/domain';
+import { objetivosEfectivos, type AproximacionesDelEjercicio, type PlanificacionDelPlan } from '@be/domain';
 import { aproximacionesPorOmision, coincidenConLosPorcentajes, conAproximacionesCalculadas, conLasAproximacionesSinRir, conLoEscritoEnCadaUna, cuantasAproximaciones } from '../../../pro/advisees/training/aproximaciones';
 import type { Estado, PrescripcionE } from './borrador';
 import { conElEjercicio, sesionEn } from './cambios';
@@ -48,8 +48,21 @@ export function alEscribirLosKilos(plan: PlanificacionDelPlan, p: PrescripcionE)
   return r.sets.length === p.sets.length ? r : p;
 }
 
-/** A mano, con kilos en las series y ninguno en las aproximaciones: la persona no sabe cuánto cargar. */
-export const vanSinKilos = (p: PrescripcionE, como: ComoSeArman): boolean => como.mode === 'MANUAL' && cuantasAproximaciones(p) > 0 && !p.sets.some((s) => esCalentamiento(s) && s.suggestedLoad);
+/** Lo más pesado que puede ir una aproximación, en % de la carga de trabajo: el tope de los porcentajes que se escriben en la ventana. */
+const TOPE_DE_LA_PARTE = 95;
+
+/**
+ * Qué conviene decir de los kilos de las que van a mano. Sin ninguno, la persona no sabe cuánto cargar. Y las del editor anterior no decían
+ * nada y toman los del ejercicio (DL-122): el calentamiento queda con los kilos de trabajo, o pegado a ellos si después suben las series.
+ */
+export function kilosAMano(p: PrescripcionE, como: ComoSeArman): 'sin-kilos' | 'los-de-las-series' | null {
+  const valen = objetivosEfectivos(p).map((o, n) => ({ carga: o.suggestedLoad, calienta: esCalentamiento(p.sets[n]!) }));
+  const trabajo = valen.find((x) => !x.calienta && x.carga)?.carga;
+  const suyas = valen.filter((x) => x.calienta).map((x) => x.carga);
+  if (como.mode !== 'MANUAL' || !trabajo || suyas.length === 0) return null;
+  if (suyas.every((carga) => !carga)) return 'sin-kilos';
+  return suyas.some((carga) => carga?.unit === trabajo.unit && carga.value * 100 > trabajo.value * TOPE_DE_LA_PARTE) ? 'los-de-las-series' : null;
+}
 
 export function conAproximaciones(e: Estado, l: Lugar, n: number, como: ComoSeArman, cuantas: number, nuevoId: () => string): Estado {
   const p = sesionEn(e.bloques, l)?.prescriptions[n];
