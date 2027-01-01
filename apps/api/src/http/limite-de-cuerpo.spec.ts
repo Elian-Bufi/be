@@ -152,6 +152,8 @@ const ENTORNO: Entorno = {
     recuperacionPorIp: { maximo: 30, ventanaMs: 3600000 },
     completarRecuperacion: { maximo: 10, ventanaMs: 900000 },
     derechos: { maximo: 10, ventanaMs: 3600000 },
+    maquina: { maximo: 3000, ventanaMs: 900000 },
+    aperturaDeMaquina: { maximo: 60, ventanaMs: 900000 },
   },
   saltosDeProxy: 1,
   caducidadDeSolicitudMs: 30 * 24 * 60 * 60 * 1000,

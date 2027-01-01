@@ -23,7 +23,10 @@ export type LimiteNombrado =
   | 'recuperacionPorIp'
   | 'completarRecuperacion'
   // UF-06 (DL-169): pedir un derecho (API-RGT-01) y crear una exportación (API-EXP-01), por identidad.
-  | 'derechos';
+  | 'derechos'
+  // DL-272: la página pública de una máquina.
+  | 'maquina'
+  | 'aperturaDeMaquina';
 
 /**
  * Rate limiting (08 §24.5; 09v12: «429 RATE_LIMITED con respuestas neutras»).

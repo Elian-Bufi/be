@@ -6,6 +6,7 @@ import { ConexionesModule } from './conexiones/conexiones.module';
 import { AdministracionModule } from './administracion/administracion.module';
 import { DerechosModule } from './derechos/derechos.module';
 import { IncidenciasModule } from './incidencias/incidencias.module';
+import { MaquinasModule } from './maquinas/maquinas.module';
 import { RecorridosModule } from './recorridos/recorridos.module';
 import { RecuperacionModule } from './recuperacion/recuperacion.module';
 import { ContactoModule } from './contacto/contacto.module';
@@ -131,6 +132,8 @@ export class AppModule {
         IncidenciasModule,
         // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados que vio u omitió cada usuario (familia RGU).
         RecorridosModule,
+        // DL-272: las máquinas de un gimnasio y su página pública (familia MAQ).
+        MaquinasModule,
         // DL-209: el registro diario de la persona, pasos, peso y horas de sueño (familia DIA).
         RegistroDiarioModule,
         // DL-235 (ratificada por Dirección el 2026-12-10): las fotos de chequeo (familia FCH), detrás de BE_FOTOS_DE_CHEQUEO.

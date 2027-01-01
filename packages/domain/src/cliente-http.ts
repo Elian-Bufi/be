@@ -279,6 +279,16 @@ import {
   type MarcarHabitualRequest,
 } from './contratos-habituales';
 import { ChequeoDeLaPersonaResponseSchema, MiChequeoResponseSchema, type ConfigurarChequeoRequest, type ResponderChequeoRequest } from './contratos-chequeo-semanal';
+import {
+  GimnasioResponseSchema,
+  GimnasiosResponseSchema,
+  MaquinaPublicaResponseSchema,
+  MaquinaResponseSchema,
+  MaquinasDelGimnasioResponseSchema,
+  MaquinasResponseSchema,
+  type CambiarMaquinaRequest,
+  type SumarMaquinasRequest,
+} from './contratos-maquinas';
 import { ActividadesDeLaPersonaResponseSchema, ActividadQuitadaResponseSchema, MiActividadResponseSchema, MisActividadesResponseSchema, type AnotarActividadRequest, type CorregirActividadRequest, type QuitarActividadRequest } from './contratos-otra-actividad';
 import {
   FavoritasDeEntrenamientoResponseSchema,
@@ -2238,6 +2248,40 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-RGU-02: marcar uno como visto u omitido. Repetirlo no cambia nada. */
     marcarRecorrido(token: string, recorrido: RecorridoGuiado, cuerpo: MarcarRecorridoRequest) {
       return llamar('PUT', `/me/guided-tours/${encodeURIComponent(recorrido)}`, { token, esquema: RecorridoVistoResponseSchema, cuerpo });
+    },
+
+    // ─── MAQ · las máquinas de un gimnasio (DL-272) ──────────────────────────────────────────────
+    /** API-MAQ-01: los gimnasios que administra quien pregunta. */
+    listarGimnasios(token: string) {
+      return llamar('GET', '/gyms', { token, esquema: GimnasiosResponseSchema });
+    },
+    /** API-MAQ-02. */
+    crearGimnasio(token: string, nombre: string, claveDeIdempotencia: string) {
+      return llamar('POST', '/gyms', { token, claveDeIdempotencia, cuerpo: { name: nombre }, esquema: GimnasioResponseSchema });
+    },
+    /** API-MAQ-03: sus máquinas, también las retiradas, con cuántas veces se abrió cada una. */
+    consultarGimnasio(token: string, gymId: string) {
+      return llamar('GET', `/gyms/${encodeURIComponent(gymId)}`, { token, esquema: MaquinasDelGimnasioResponseSchema });
+    },
+    /** API-MAQ-04. */
+    nombrarGimnasio(token: string, gymId: string, nombre: string) {
+      return llamar('PATCH', `/gyms/${encodeURIComponent(gymId)}`, { token, cuerpo: { name: nombre }, esquema: GimnasioResponseSchema });
+    },
+    /** API-MAQ-05: una o varias. Responde las nuevas, en el orden en que se mandaron. */
+    sumarMaquinas(token: string, gymId: string, cuerpo: SumarMaquinasRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/gyms/${encodeURIComponent(gymId)}/machines`, { token, claveDeIdempotencia, cuerpo, esquema: MaquinasResponseSchema });
+    },
+    /** API-MAQ-06: se manda solo lo que cambia. El código no cambia nunca. */
+    cambiarMaquina(token: string, gymId: string, machineId: string, cuerpo: CambiarMaquinaRequest) {
+      return llamar('PATCH', `/gyms/${encodeURIComponent(gymId)}/machines/${encodeURIComponent(machineId)}`, { token, cuerpo, esquema: MaquinaResponseSchema });
+    },
+    /** API-MAQ-07: pública, sin sesión. */
+    consultarMaquina(codigo: string) {
+      return llamar('GET', `/machines/${encodeURIComponent(codigo)}`, { esquema: MaquinaPublicaResponseSchema });
+    },
+    /** API-MAQ-08: pública. Suma uno a la cuenta del día; no dice quién. */
+    contarAperturaDeMaquina(codigo: string): Promise<Resultado<null>> {
+      return llamar('POST', `/machines/${encodeURIComponent(codigo)}/openings`, { esquema: null });
     },
 
     // ─── INV · invitaciones de vínculo (WP-INVITACION; DL-136) ──────────────────────────────────

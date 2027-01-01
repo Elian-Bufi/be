@@ -621,6 +621,14 @@ export class MediosService {
   }
 
   /**
+   * DL-272 · las de la imagen de un ejercicio del catálogo de todos, para la página pública de una máquina. Como las del recetario: la
+   * curó BE y no es un dato de nadie. Quien llama ya decidió que el ejercicio es del catálogo de todos.
+   */
+  rutasDelCatalogoDeTodos(medioId: string): RutasDeLaImagen {
+    return this.rutasDelRecetario(medioId);
+  }
+
+  /**
    * DL-191 (REC-08) · las rutas de la imagen de una propuesta para Administración, que no tiene sesión de profesional: 15
    * minutos y sin caché, porque mientras no se suma, la imagen es de quien la propuso.
    */

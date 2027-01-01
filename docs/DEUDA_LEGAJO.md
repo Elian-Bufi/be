@@ -13035,3 +13035,31 @@ en BE. Y si la plantilla ya tenía kilos, no la podía cambiar.
 La API no cambia: ya aceptaba las cargas de una plantilla con `copySuggestedLoads`.
 
 **Pruebas:** `apps/mcp/test/guardar.test.mjs`, `contra-el-dominio.test.mjs` y `filtro.test.mjs`. No hay controles automáticos para `apps/mcp`.
+
+## DL-272 — Las máquinas de un gimnasio, cada una con su código (QR y NFC)
+
+**Prioridad:** media · **Documento:** 09 (no tiene la familia), 08 (qué se guarda de quien abre una página pública) · **Estado:** hecho en su rama; no está en `main`. Lo pidió Dirección el 2026-12-30.
+
+**Qué pasaba.** Un gimnasio no tenía cómo llevar BE al salón: ni qué máquinas hay, ni una forma de que quien está parado frente a una vea qué se hace ahí.
+
+**Qué se decide.**
+- **Una dirección por máquina,** `/abrir/maquina?c=…`, con un código de ocho letras y números que no cambia nunca y no dice nada del gimnasio. El QR es esa dirección dibujada, y una etiqueta NFC es la misma dirección grabada: no hay dos caminos. Empieza con `/abrir` porque la app instalada ya reconoce esas direcciones.
+- **La página es pública** y muestra la máquina, el gimnasio, los ejercicios del catálogo de todos, su movimiento y sus músculos. Un ejercicio que cargó un profesional no se puede poner: es suyo.
+- **Se cuentan aperturas, no personas.** Queda un número por máquina y por día, sin identidad, dirección de red ni dispositivo. Tampoco se audita, porque la auditoría sí diría quién. Por eso es una cuenta que se puede inflar, y en pantalla se dice «se abrió», nunca «la usaron».
+- **El cruce con la sesión de hoy lo hace la app,** en el teléfono de la persona: BE no se entera de en qué máquina está.
+- **Administrar no es ver la salud** (DL-268): quien carga las máquinas no ve quién las abre ni qué entrena.
+- **Una máquina no se borra:** sale de uso y su código deja de abrir. Si vuelve, sirve el mismo que tiene pegado.
+- **Se corrige mandando solo lo que cambia:** quien guarda un nombre no revive una máquina que otra persona acaba de retirar.
+- **La etiqueta NFC se graba desde la misma pantalla,** en Chrome para Android; donde el navegador no puede, queda «Copiar la dirección». No se bloquea: bloquearla es para siempre, y la dirección todavía puede cambiar. Mientras tanto, cualquiera con un teléfono puede regrabarla.
+- Familia **API-MAQ** (01 a 08) y cuatro tablas que solo suman (`20261230120000_maquinas_de_gimnasio`).
+
+**Queda pendiente:**
+- que la app abra la máquina con la serie de hoy: con la versión instalada, esa dirección cae en Inicio;
+- guardar en qué máquina se hizo cada ejercicio, para que el profesional lo vea;
+- quién puede ser dueño de un gimnasio sin ser profesional de Entrenamiento: hoy lo crea uno verificado;
+- la dirección propia de BE. Lo impreso y lo grabado abre el dominio que había ese día: hay que tener el definitivo antes de imprimir, y sumarlo a la app (`HOST_DEL_WEBSITE`, que va adentro de la APK) y a `assetlinks.json`;
+- **antes de pegar la primera etiqueta en un gimnasio, poder dejarla fija:** un paso aparte de «Grabar», con el aviso de que no se deshace, y solo con la dirección definitiva. Sin eso, cualquiera la regraba para que abra otra página, incluso una que imite la entrada de BE. Falta confirmar en la documentación si Chrome para Android lo permite desde la web; si no, se indica una aplicación que la bloquee;
+- evaluar que la tarjeta impresa lleve la dirección en texto: si alguien pega otro QR encima, se nota que no coincide;
+- probar la grabación con un teléfono y una etiqueta de verdad, también sobre metal: hasta ahora se probó con un lector simulado.
+
+**Pruebas:** `packages/domain/src/contratos-maquinas.test.ts`, `test/integration/maquinas.int-spec.ts`, `TEST-CT` en `contrato.int-spec.ts` y `apps/web/test/maquinas.test.mjs`.

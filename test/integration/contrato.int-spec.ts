@@ -4014,6 +4014,55 @@ it('TEST-CT (DL-265): las cinco operaciones ACT, con éxitos y errores declarado
   await pro.post(`${mias}/${activityId}/removal`).send({ expectedVersion: 'v3' }).expect(403);
 });
 
+it('TEST-CT (DL-272): las ocho operaciones MAQ, con éxitos y errores declarados', async () => {
+  const ent = await prepararProfesional(app, 'ct-maq', ['ENTRENAMIENTO']);
+  const ase = await prepararAsesorado(app, 'ct-maq');
+  const [pro, yo] = [conSesion(app, ent.token), conSesion(app, ase.token)];
+  const nadie = request(app.getHttpServer());
+  const una = { name: 'Prensa', spot: '4', exerciseIds: ['b68abbb0-6043-5e9d-b12a-c44447f40d61'] };
+  // MAQ-02
+  const clave = claveDeIdempotencia();
+  const { gymId } = (await pro.post('/api/v1/gyms', clave).send({ name: 'Gimnasio sintético' }).expect(201)).body.data;
+  await pro.post('/api/v1/gyms', clave).send({ name: 'Otro' }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await pro.post('/api/v1/gyms').send({ name: 'x', extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post('/api/v1/gyms').send({ name: 'x' }).expect(403);
+  // MAQ-01
+  await pro.get('/api/v1/gyms').expect(200);
+  await pro.get('/api/v1/gyms?x=1').expect(400);
+  await yo.get('/api/v1/gyms').expect(403);
+  // MAQ-04
+  await pro.patch(`/api/v1/gyms/${gymId}`).send({ name: 'Con otro nombre' }).expect(200);
+  await pro.patch(`/api/v1/gyms/${gymId}`).send({ name: '' }).expect(400);
+  await pro.patch(`/api/v1/gyms/${randomUUID()}`).send({ name: 'x' }).expect(404);
+  await yo.patch(`/api/v1/gyms/${gymId}`).send({ name: 'x' }).expect(403);
+  // MAQ-05
+  const maquinas = `/api/v1/gyms/${gymId}/machines`;
+  const [{ machineId, code }] = (await pro.post(maquinas).send({ machines: [una] }).expect(201)).body.data;
+  await pro.post(maquinas).send({ machines: [] }).expect(400);
+  await pro.post(maquinas).send({ machines: [{ ...una, exerciseIds: [randomUUID()] }] }).expect(422); // EXERCISE_REFERENCE_INVALID
+  await pro.post(`/api/v1/gyms/${randomUUID()}/machines`).send({ machines: [una] }).expect(404);
+  await yo.post(maquinas).send({ machines: [una] }).expect(403);
+  // MAQ-06
+  const suya = `${maquinas}/${machineId}`;
+  await pro.patch(suya).send({ spot: null }).expect(200);
+  await pro.patch(suya).send({}).expect(400);
+  await pro.patch(suya).send({ exerciseIds: [randomUUID()] }).expect(422);
+  await pro.patch(`${maquinas}/${randomUUID()}`).send({ state: 'ACTIVE' }).expect(404);
+  await yo.patch(suya).send({ state: 'ACTIVE' }).expect(403);
+  // MAQ-03
+  await pro.get(`/api/v1/gyms/${gymId}`).expect(200);
+  await pro.get(`/api/v1/gyms/${gymId}?x=1`).expect(400);
+  await pro.get(`/api/v1/gyms/${randomUUID()}`).expect(404);
+  await yo.get(`/api/v1/gyms/${gymId}`).expect(403);
+  // MAQ-07 y 08, sin sesión
+  await nadie.get(`/api/v1/machines/${code}`).expect(200);
+  await nadie.get(`/api/v1/machines/${code}?x=1`).expect(400);
+  await nadie.get('/api/v1/machines/23456789').expect(404);
+  await nadie.post(`/api/v1/machines/${code}/openings`).expect(204);
+  await nadie.post(`/api/v1/machines/${code}/openings?x=1`).expect(400);
+  await nadie.post('/api/v1/machines/23456789/openings').expect(404);
+});
+
 it('TEST-CT (DL-261): las cuatro operaciones CHS, con éxitos y errores declarados', async () => {
   const ase = await prepararAsesorado(app, 'ct-chs', { a3: true });
   const nut = await prepararProfesional(app, 'ct-chs', ['NUTRICION']);

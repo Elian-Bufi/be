@@ -1,0 +1,248 @@
+/*
+ * La página de una máquina: primero el teléfono, que es con lo que se la abre. Todo en rem y ningún color escrito acá.
+ */
+.maq {
+  min-height: 100dvh;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.maq-arriba {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem 0;
+}
+
+.maq-arriba .be-marca {
+  min-height: 2.75rem;
+}
+
+.maq-hoja,
+.maq-aviso {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 0.75rem 1.25rem 0;
+}
+
+.maq-aviso {
+  justify-items: start;
+  padding-top: 12dvh;
+}
+
+.maq-aviso > .be-campo {
+  width: 100%;
+}
+
+.maq-aviso .be-campo input {
+  text-transform: uppercase;
+}
+
+.maq-aviso .be-campo input::placeholder {
+  text-transform: none;
+}
+
+.maq-aviso .be-boton {
+  min-height: 2.75rem;
+}
+
+.be.maq h1 {
+  font-size: clamp(1.875rem, 8vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.be.maq h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.625rem;
+  letter-spacing: -0.01em;
+}
+
+.maq-donde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+  margin-bottom: 0.5rem;
+  color: var(--tenue);
+}
+
+.maq-donde > span {
+  padding-inline: 0.5rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  color: var(--texto);
+}
+
+.maq-ver {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Varias en la misma máquina: una debajo de otra se leen enteras. */
+.maq-cuales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.maq-cuales > button {
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 1.375rem;
+  background: none;
+  color: var(--texto);
+  font: 500 0.9375rem/1.25rem var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+
+.maq-cuales > button[aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+
+.maq-escenario {
+  position: relative;
+  padding-top: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.maq-quien {
+  display: flex;
+  z-index: 2;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.maq-quien .be-segmento__opcion {
+  height: 2.25rem;
+  padding-inline: 1.25rem;
+}
+
+.maq-escenario > .po-cuerpo3d {
+  height: clamp(18rem, 50dvh, 26rem);
+  margin-inline: 0;
+}
+
+.maq-escenario .po-cuerpo3d__pausa {
+  bottom: 0.75rem;
+}
+
+.maq-escenario .po-cuerpo3d__foto > img,
+.maq-quieta > img {
+  width: 14rem;
+  height: 14rem;
+  border: 0;
+  border-radius: var(--be-radio);
+  background: var(--imagen-fondo);
+  object-fit: contain;
+}
+
+.maq-quieta {
+  display: grid;
+  place-items: center;
+  height: 18rem;
+  color: var(--tenue);
+}
+
+.maq-dice {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.maq-musculos {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.maq-musculos dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.maq-musculos dt::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--enlace);
+  content: '';
+}
+
+.maq-musculos [data-acompanan] dt::before {
+  opacity: 0.45;
+}
+
+.maq-musculos dd {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.maq-seguir {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.maq-seguir > p {
+  color: var(--tenue);
+}
+
+.maq-seguir > .be-boton {
+  min-height: 3rem;
+}
+
+.maq-credito {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+.maq-espera-titulo {
+  height: 2.5rem;
+  border-radius: var(--be-radio-control);
+}
+
+.maq-espera-cuerpo {
+  height: 24rem;
+  border-radius: var(--be-radio);
+}
+
+.maq-espera-foto {
+  width: 14rem;
+  height: 14rem;
+  border-radius: var(--be-radio);
+}
+
+/* En una compu, el movimiento de un lado y lo que se lee del otro. */
+@media (min-width: 60em) {
+  .maq-hoja {
+    grid-template: auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.25rem 3rem;
+    max-width: 68rem;
+  }
+
+  .maq-hoja > header {
+    grid-column: 2;
+  }
+
+  .maq-ver {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    align-content: start;
+  }
+
+  .maq-dice {
+    grid-column: 2;
+    align-content: start;
+  }
+}

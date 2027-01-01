@@ -91,6 +91,7 @@ const DE_A = 12;
 const GRUPOS: readonly { readonly valor: GrupoMuscular | 'todos'; readonly texto: string }[] = [{ valor: 'todos', texto: 'Todos' }, ...GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: NOMBRE_DEL_GRUPO_MUSCULAR[g] }))];
 const claveDelEjercicio = (e: EjercicioDeCatalogo): string => e.exerciseId;
 const NINGUNO: readonly EjercicioEncontrado[] = [];
+const TODOS_SIRVEN = (): boolean => true;
 
 /** El catálogo con su buscador: se marca tocando. Lo que se hace con lo marcado lo decide quien lo abre. */
 export function CatalogoParaMarcar({
@@ -100,6 +101,7 @@ export function CatalogoParaMarcar({
   marcadas,
   ocupadas,
   alTocar,
+  cuales = TODOS_SIRVEN,
   falla = null,
 }: {
   token: string;
@@ -110,6 +112,8 @@ export function CatalogoParaMarcar({
   /** Las que se están guardando: no se tocan hasta que BE conteste. */
   ocupadas?: ReadonlySet<string>;
   alTocar: (e: EjercicioEncontrado) => void;
+  /** Cuáles se ofrecen, si no son todos. Estable: si cambia, la lista se arma de nuevo. */
+  cuales?: (e: EjercicioEncontrado) => boolean;
   falla?: ReactNode;
 }) {
   const [texto, setTexto] = useState('');
@@ -118,23 +122,24 @@ export function CatalogoParaMarcar({
   const { lectura, releer } = useElCatalogo(token, sesionPerdida);
   const catalogo = lectura.tipo === 'lista' ? lectura.valor : null;
   const deBe = useLosQueEncuentraBe(token, catalogo && hayQueBuscar(buscado) ? buscado : null, sesionPerdida);
+  const posibles = useMemo(() => (catalogo?.ejercicios ?? NINGUNO).filter(cuales), [catalogo, cuales]);
   const buscando = hayQueBuscar(buscado) && deBe.lectura.tipo === 'cargando';
   const contesto = hayQueBuscar(buscado) && deBe.lectura.tipo === 'lista' ? deBe.lectura.valor : NINGUNO;
   const sinRespuesta = hayQueBuscar(buscado) && deBe.lectura.tipo === 'falla' ? deBe.lectura.motivo : null;
   /** Todavía no se puede decir que no hay ninguno: BE no contestó, o no se le pudo preguntar. */
   const noSeSabe = buscando || sinRespuesta !== null;
   const { encontrados, sonParecidos } = useMemo(() => {
-    const r = encontrar(catalogo?.ejercicios ?? NINGUNO, buscado, contesto);
+    const r = encontrar(posibles, buscado, contesto.filter(cuales));
     const deSuGrupo = r.encontrados.filter((e) => grupo === 'todos' || e.classification?.muscleGroup === grupo);
     return { encontrados: porSuNombrePrimero(deSuGrupo, r.sonParecidos ? '' : buscado), sonParecidos: r.sonParecidos };
-  }, [catalogo, buscado, contesto, grupo]);
+  }, [posibles, cuales, buscado, contesto, grupo]);
   // Al cambiar lo que se busca se vuelve a los primeros doce.
   const filtro = `${grupo}|${buscado}`;
   const [visto, setVisto] = useState({ filtro, cuantos: DE_A });
   const cuantos = visto.filtro === filtro ? visto.cuantos : DE_A;
   const seVen = useMemo(() => encontrados.slice(0, cuantos), [encontrados, cuantos]);
   const fichas = useLosEjercicios(token, useMemo(() => seVen.map(claveDelEjercicio), [seVen]), sesionPerdida);
-  const total = catalogo?.ejercicios.length ?? 0;
+  const total = posibles.length;
   const faltan = encontrados.length - seVen.length;
   const cuantosHay = encontrados.length === total ? `${numero(total)} ejercicios` : `${numero(encontrados.length)} de ${numero(total)} ejercicios`;
   /** Se marca el del catálogo: el otro nombre es de esta búsqueda. */

@@ -67,6 +67,13 @@ export interface Entorno {
      * pedidos con plazo legal y habilitaba rutas para armar archivos pesados sin límite.
      */
     readonly derechos: Limite;
+    /**
+     * DL-272: abrir la página de una máquina y sumarla a su cuenta, 3000 / 15 min por red. Es amplio: todo un gimnasio sale por la
+     * misma IP. Frena a quien quiera recorrer códigos o llenar la base, no a quien entrena.
+     */
+    readonly maquina: Limite;
+    /** DL-272: sumar a la cuenta de una misma máquina, 60 / 15 min por red. */
+    readonly aperturaDeMaquina: Limite;
   };
   /** Saltos de proxy confiables para `req.ip` (Express `trust proxy`). Render: 1. */
   readonly saltosDeProxy: number;
@@ -332,6 +339,8 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
       errores,
     ),
     derechos: limite(env.RATE_LIMIT_DERECHOS_MAX, env.RATE_LIMIT_DERECHOS_WINDOW_MS, 10, 60 * 60 * 1000, 'RATE_LIMIT_DERECHOS', errores),
+    maquina: limite(env.RATE_LIMIT_MAQUINA_MAX, env.RATE_LIMIT_MAQUINA_WINDOW_MS, 3000, 15 * 60 * 1000, 'RATE_LIMIT_MAQUINA', errores),
+    aperturaDeMaquina: limite(env.RATE_LIMIT_APERTURA_DE_MAQUINA_MAX, env.RATE_LIMIT_APERTURA_DE_MAQUINA_WINDOW_MS, 60, 15 * 60 * 1000, 'RATE_LIMIT_APERTURA_DE_MAQUINA', errores),
   };
 
   const saltosDeProxy = entero(env.TRUST_PROXY_HOPS, 1);
