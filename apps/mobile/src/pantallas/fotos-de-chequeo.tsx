@@ -8,9 +8,9 @@
  *   temporizador de la cámara del teléfono (decisión del 7/12: la guía dentro del visor, con `expo-camera`, después de la
  *   entrega). La foto se achica en el teléfono (1600 px) y se sube por API-MED-01 y 02 con CHECK_IN_PHOTO; el chequeo se
  *   guarda con API-FCH-02.
- * - **La guía (pedido de Elián del 21/12):** la figura de Antropometría, de mujer o de hombre según el sexo del perfil,
- *   donde hay una figura para la pose (`guiaDeLaPose`); si no, el contorno punteado. Sola antes de sacar; encima de la
- *   foto de la cámara, semitransparente; chica y arriba con una foto de la galería. Se oculta con un botón.
+ * - **La guía (pedidos de Elián del 21/12 y del 1/1):** el cuerpo de BE parado en esa pose, de mujer o de hombre según el sexo
+ *   del perfil (`guiaDeLaPose`); si no, un contorno neutro. Sola antes de sacar; encima de la foto de la cámara, solo el
+ *   contorno; chica y arriba con una foto de la galería. Se oculta con un botón.
  * - **Privadas:** las ve ella; un profesional, solo si se las comparte, con su permiso propio. DL-246: se comparten desde
  *   acá mismo, con un botón «Compartir con …» por profesional (y en «Quién ve qué», como todo lo demás).
  * - **Borrar es de verdad:** un chequeo entero o una foto (API-FCH-03 y 04), después de confirmar; se borra el archivo.
@@ -23,8 +23,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Image, Modal, Pressable, Text, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { AccessibilityInfo, Image, Modal, Pressable, Text, View } from 'react-native';
 import { fotoParaSubir, type Achicador } from '../achicar-la-foto';
 import { api, nuevaClaveDeIdempotencia } from '../api';
 import { AVISO_DE_FOTO_INVALIDA, fotoDesdeElSelector, leerLaFoto } from '../borrador-de-comida-diferente';
@@ -34,8 +33,6 @@ import { Cargando, ErrorConReintento } from '../estados';
 import { dia } from '../formato';
 import {
   CLAVE_DE_LAS_FOTOS,
-  OPACIDAD_DE_LA_GUIA,
-  SILUETA_DE_LA_POSE,
   chequeoEnInicio,
   claveDelChequeoPospuesto,
   cuantasFotos,
@@ -51,8 +48,6 @@ import {
   quienesLasVen,
   sePuedeGuardar,
   sexoDeLaGuia,
-  tamanoDeLaFigura,
-  type FiguraDeLaGuia,
   type FotoDeLaCaptura,
   type FotosDeLaCaptura,
   type GuiaDeLaPose,
@@ -61,6 +56,7 @@ import {
 import { falloDe, useClaveDeIntento } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { SiluetaDeLaPose } from '../silueta-de-la-pose';
 import { Aviso, Boton, COLOR, estilosPorTema, Parrafo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
 
 const C = COPY_FOTOS_DE_CHEQUEO;
@@ -236,42 +232,6 @@ function TarjetaDeChequeo({ token, chequeo, sesionPerdida, alBorrar, alFallar }:
         <Parrafo>{C.explicarBorrar}</Parrafo>
       </DialogoDeConfirmacion>
     </Tarjeta>
-  );
-}
-
-/** Las figuras de Antropometría que sirven de guía (`guiaDeLaPose` dice cuál va en cada pose). */
-export const IMAGEN_DE_LA_GUIA: Readonly<Record<FiguraDeLaGuia, ImageSourcePropType>> = {
-  MUJER_FRENTE: require('../../assets/figura/mujer-entero.png') as ImageSourcePropType,
-  HOMBRE_FRENTE: require('../../assets/figura/hombre-entero.png') as ImageSourcePropType,
-  HOMBRE_ESPALDA: require('../../assets/zonas/be-body-m-back.webp') as ImageSourcePropType,
-};
-
-/**
- * La guía de la pose, sobre lo que haya debajo (nada, o la foto): la figura de Antropometría, o el contorno punteado del
- * color de acento cuando no hay una figura honesta para la pose (perfil, espalda de mujer, o sin el sexo del perfil).
- * Sobre una foto de la cámara, la figura va del color de acento y semitransparente: se ve sobre cualquier foto.
- */
-function GuiaDePose({ pose, guia, modo, alto }: { pose: PoseDeChequeo; guia: GuiaDeLaPose; modo: Exclude<ModoDeLaGuia, 'OCULTA'>; alto: number }) {
-  const opacidad = OPACIDAD_DE_LA_GUIA[modo];
-  if (guia.tipo === 'FIGURA') {
-    const t = tamanoDeLaFigura(guia.figura, alto);
-    return (
-      <Image
-        source={IMAGEN_DE_LA_GUIA[guia.figura]}
-        style={{ width: t.ancho, height: t.alto, opacity: opacidad, ...(modo === 'ENCIMA' ? { tintColor: COLOR.acento } : null) }}
-        resizeMode="contain"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
-    );
-  }
-  const s = SILUETA_DE_LA_POSE[pose];
-  return (
-    <Svg width={(alto * 70) / 150} height={alto} viewBox="0 0 70 150" opacity={modo === 'ENCIMA' ? 1 : opacidad} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Circle cx={s.cabeza.cx} cy={s.cabeza.cy} r={s.cabeza.r} fill="none" stroke={COLOR.acento} strokeWidth={1.4} strokeDasharray="3 2" />
-      <Path d={s.cuerpo} fill="none" stroke={COLOR.acento} strokeWidth={1.4} strokeDasharray="3 2" />
-      {s.linea ? <Path d={s.linea} fill="none" stroke={COLOR.acento} strokeWidth={1} strokeDasharray="2 3" /> : null}
-    </Svg>
   );
 }
 
@@ -515,9 +475,9 @@ export function NuevoChequeo({ token, hoy, sexo, perfilCargando, sesionPerdida, 
           <View style={modo === 'REFERENCIA' ? estilos.guiaDeReferencia : estilos.guia} pointerEvents="none">
             {perfilCargando ? (
               // Revisión de PCE (aviso 204): mientras llega el perfil, el lugar de la guía vacío y del mismo tamaño.
-              <View style={{ width: ((modo === 'REFERENCIA' ? 96 : 300) * 70) / 150, height: modo === 'REFERENCIA' ? 96 : 300 }} />
+              <View style={{ width: ((modo === 'REFERENCIA' ? 96 : 300) * 2) / 3, height: modo === 'REFERENCIA' ? 96 : 300 }} />
             ) : (
-              <GuiaDePose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} />
+              <SiluetaDeLaPose pose={pose} guia={guia} modo={modo} alto={modo === 'REFERENCIA' ? 96 : 300} color={COLOR.acento} borde={COLOR.fondo} />
             )}
           </View>
         )}

@@ -4,7 +4,7 @@
  * Uso: cd apps/mobile && npx jest src/nuevo/revisiones/aro-geometria.test.ts --runInBand
  */
 import { describe, expect, test } from '@jest/globals';
-import { ABERTURA, adentroDelAro, diasDelAro, esperaEnElAro, fechasDelAro, marcaEnElAro, separarEnElAro } from './aro-geometria';
+import { ABERTURA, afueraDelAro, diasDelAro, encendidosDelAro, esperaEnElAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro, tramoEncendido } from './aro-geometria';
 
 const MES = { start: '2026-11-09', end: '2026-12-09' };
 
@@ -22,7 +22,7 @@ describe('los días del período', () => {
     expect(m.desde).toBe(dias.find((d) => d.fecha === '2026-12-01')!.desde);
     expect(m.hasta).toBe(dias.find((d) => d.fecha === '2026-12-04')!.hasta);
   });
-  test('lo que se escribe adentro no se toca, y ninguna fecha cae en la abertura', () => {
+  test('lo que se escribe alrededor no se toca, y ninguna fecha cae en la abertura', () => {
     for (const p of [MES, { start: '2026-09-10', end: '2026-12-09' }, { start: '2026-12-01', end: '2026-12-07' }]) {
       const fechas = fechasDelAro(p, 100);
       expect(fechas.length).toBeGreaterThan(0);
@@ -37,13 +37,50 @@ describe('los días del período', () => {
     expect(fechasDelAro(MES, 100).map((d) => d.texto)).toEqual(['16 nov', '23', '30', '7 dic']);
     const largo = fechasDelAro({ start: '2026-10-03', end: '2026-12-25' }, 100);
     expect(largo.map((d) => d.texto)).toEqual(['oct', 'nov', 'dic']);
-    expect(largo.map((d) => d.corte === null)).toEqual([true, false, false]);
     // Tres días de un mes no alcanzan para nombrarlo.
     expect(fechasDelAro({ start: '2026-09-29', end: '2026-12-09' }, 100).map((d) => d.texto)).toEqual(['oct', 'nov', 'dic']);
   });
   test('al costado, un texto se corre su ancho; arriba, su alto', () => {
-    expect(adentroDelAro('23 nov', 0.25)).toBeGreaterThan(adentroDelAro('23 nov', 0.5));
-    expect(adentroDelAro('23 nov', 0.25)).toBeGreaterThan(adentroDelAro('23', 0.25));
+    expect(afueraDelAro('23 nov', 0.25)).toBeGreaterThan(afueraDelAro('23 nov', 0.5));
+    expect(afueraDelAro('23 nov', 0.25)).toBeGreaterThan(afueraDelAro('23', 0.25));
+  });
+  test('la pista se parte en semanas y, en un período largo, en meses; cada parte empieza en su marca más larga', () => {
+    // Del lunes 9 de noviembre al miércoles 9 de diciembre: cinco semanas.
+    expect(partesDelAro(MES)).toHaveLength(5);
+    expect(marcasDeLosDias(MES)).toHaveLength(31);
+    expect(marcasDeLosDias(MES).filter((m) => m.mayor)).toHaveLength(5);
+    expect(partesDelAro({ start: '2026-10-03', end: '2026-12-25' })).toHaveLength(3);
+    partesDelAro(MES).slice(1).forEach((t, i) => expect(t.desde).toBeGreaterThan(partesDelAro(MES)[i]!.hasta));
+  });
+  test('se encienden solo los días con registro: los seguidos, unidos, y cortados donde empieza otra semana', () => {
+    const dias = diasDelAro(MES);
+    const de = (f: string) => dias.find((d) => d.fecha === f)!;
+    // Jueves y viernes; domingo y lunes: cuatro días, tres tramos.
+    const tramos = encendidosDelAro(MES, new Set(['2026-11-12', '2026-11-13', '2026-11-22', '2026-11-23']));
+    expect(tramos).toEqual([
+      { desde: de('2026-11-12').desde, hasta: de('2026-11-13').hasta },
+      { desde: de('2026-11-22').desde, hasta: de('2026-11-22').hasta },
+      { desde: de('2026-11-23').desde, hasta: de('2026-11-23').hasta },
+    ]);
+    expect(encendidosDelAro(MES, new Set())).toEqual([]);
+    // Un registro de afuera del período no enciende nada.
+    expect(encendidosDelAro(MES, new Set(['2026-12-20']))).toEqual([]);
+  });
+  test('en un año entero, un día suelto se sigue viendo y las marcas van por semana', () => {
+    const anio = { start: '2026-01-01', end: '2026-12-31' };
+    const [dia] = encendidosDelAro(anio, new Set(['2026-06-10']));
+    expect(tramoEncendido(dia!, 1, 3.4, 126)).not.toBeNull();
+    expect(tramoEncendido(dia!, 0.2, 3.4, 126)).toBeNull();
+    expect(marcasDeLosDias(anio).length).toBeLessThan(70);
+    expect(marcasDeLosDias(anio).filter((m) => m.mayor)).toHaveLength(12);
+  });
+  test('en un teléfono angosto el aro se achica hasta que las fechas entran', () => {
+    for (const ancho of [280, 320, 358, 372]) {
+      const R = radioQueEntra(MES, ancho, 136, 84);
+      expect(R).toBeGreaterThanOrEqual(84);
+      for (const f of fechasDelAro(MES, R)) expect(Math.abs(Math.sin(f.medio * 2 * Math.PI)) * (R * 1.056 + afueraDelAro(f.texto, f.medio)) + f.texto.length * 3.7).toBeLessThanOrEqual(ancho / 2);
+    }
+    expect(radioQueEntra(MES, 900, 270, 84)).toBe(270);
   });
 });
 
