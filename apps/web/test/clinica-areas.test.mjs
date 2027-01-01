@@ -35,12 +35,16 @@ const CARPETA = new URL('../src/app/nuevo/clinica/areas/', import.meta.url);
 const de = (a) => import(new URL(a, CARPETA).href);
 const D = await import('../../../packages/domain/dist/clinica/index.js');
 const C = await import('../src/app/nuevo/clinica/caso.ts');
+const Lectura = await import('../src/app/nuevo/clinica/lectura.ts');
 const S = await de('sistemas.ts');
 const L = await de('lectura-areas.ts');
 const M = await de('memoria.ts');
 const A = await de('caso-areas.ts');
 const Cardio = await de('cardiologia.tsx');
 const Nutri = await de('nutricion.tsx');
+const Clinica = await de('clinica-medica.tsx');
+const Endo = await de('endocrinologia.tsx');
+const Trauma = await de('traumatologia.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -51,6 +55,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -154,9 +159,24 @@ describe('lo que hace una mesa se ve en las otras', () => {
     M.mirarUnResultado('creatinina', false);
     assert.ok(L.sinMirar(M.historiaDeHoy(M.loDeHoy().mirados), 'creatinina'), 'se puede deshacer');
   });
+  it('lo que miró una mesa lo dicen las demás, con su nombre, y otra no lo puede deshacer', () => {
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    M.mirarUnResultado('creatinina', true, 'traumatologia');
+    M.mirarUnResultado('creatinina', false, 'cardiologia');
+    assert.deepEqual(M.loDeHoy().mirados, [{ valor: 'creatinina', area: 'clinica' }]);
+    assert.match(texto(entrada(null)), /Creatinina 1,24, la miró Clínica médica hoy/);
+    const h = M.historiaDeHoy(M.loDeHoy().mirados);
+    assert.deepEqual(h.find((x) => x.id === 'mirada-de-hoy-creatinina').autor, { nombre: 'Irene Sosa', area: 'clinica' });
+    assert.ok(!Lectura.loAbierto(h).some((a) => a.id === 'creatinina'), 'deja de estar suelta');
+  });
+  it('todo lo que una mesa puede dejar, llega', () => {
+    const avisos = [...Lectura.loAbierto(M.historiaDeHoy([])).map(Clinica.avisoDe), Endo.DEL_LABORATORIO];
+    assert.equal(avisos.length, 11);
+    for (const a of avisos) assert.equal(M.avisar(a), true, `${a.id} a ${a.para}`);
+  });
   it('los tres resultados se pueden mirar: el dominio los acepta', () => {
-    const h = M.historiaDeHoy(['potasio', 'creatinina', 'hemoglobina']);
-    for (const v of ['potasio', 'creatinina', 'hemoglobina']) assert.ok(h.some((x) => x.id === `mirada-de-cardiologia-${v}` && x.reviso.length), v);
+    const h = M.historiaDeHoy(['potasio', 'creatinina', 'hemoglobina'].map((valor) => ({ valor, area: 'cardiologia' })));
+    for (const v of ['potasio', 'creatinina', 'hemoglobina']) assert.ok(h.some((x) => x.id === `mirada-de-hoy-${v}` && x.reviso.length), v);
   });
   it('una frase firmada llega a quien le toca, sin el área de quien la firmó', () => {
     const antes = Object.fromEntries(['entrenador', 'kinesiologia', 'nutricion'].map((id) => [id, L.cuantas(L.lasFrasesDe(S.profesional(id).quien, M.loDeHoy()))]));
@@ -194,6 +214,49 @@ describe('cada mesa', () => {
       if (x.fecha) assert.ok(C.HECHOS.some((h) => h.fecha === x.fecha), `${x.id}: ${x.fecha}`);
     }
     assert.deepEqual(e.find((x) => x.id === 'ibuprofeno').mira.luz, [], 'un remedio no señala un órgano');
+  });
+  it('clínica médica: están todas las cosas abiertas de la historia, y cada hilo tiene de dónde salir y adónde llegar', () => {
+    globalThis.LA_MEDIDA = { ancho: 640, alto: 430, rem: 16, ventana: 800 };
+    const h = mesa(Clinica.ClinicaMedica);
+    const abiertas = Lectura.loAbierto(M.historiaDeHoy([]));
+    assert.equal((h.match(/class="be-hilos__hilo"/g) ?? []).length, abiertas.length);
+    assert.doesNotMatch(h, /NaN|undefined/);
+    for (const a of abiertas) {
+      assert.ok(texto(h).includes(a.titulo), a.titulo);
+      for (const id of a.de) assert.ok(C.HECHOS.some((x) => x.id === id), `${a.id}: falta «${id}»`);
+    }
+    for (const id of Clinica.NO_COINCIDEN) assert.ok(abiertas.find((a) => a.id === id)?.de.length >= 2, id);
+    M.avisar(Clinica.avisoDe(abiertas.find((a) => a.id === 'papel-del-94')));
+    assert.match(texto(mesa(Clinica.ClinicaMedica)), /10 cosas siguen abiertas entre 7 áreas\. De 1 ya avisaste\..*Le toca a Cirugía, Julián Cano Avisaste hoy/, 'avisar no la cierra');
+    // El hilo, su final y su renglón: los tres marcados, con el nombre que usa la hoja.
+    assert.equal((mesa(Clinica.ClinicaMedica).match(/data-avisada=""/g) ?? []).length, 3);
+    assert.match(readFileSync(new URL('areas.css', CARPETA), 'utf8'), /\.be-hilos__fin\[data-avisada\]/);
+    M.mirarUnResultado('creatinina', true, 'clinica');
+    assert.match(texto(mesa(Clinica.ClinicaMedica)), /9 cosas siguen abiertas.*Miraste la creatinina hoy/);
+  });
+  it('endocrinología: lo que no se midió no tiene un valor dibujado, y los números son los del papel', () => {
+    globalThis.LA_MEDIDA = { ancho: 400, alto: 430, rem: 16, ventana: 800 };
+    const h = mesa(Endo.Endocrinologia);
+    assert.match(texto(h), /Sin medir Hace 26 semanas que toma 75 µg.*van 18 semanas de atraso/);
+    const falta = Number(h.match(/data-falta="" aria-pressed="true" style="left:[\d.]+px;top:([\d.]+)px/)[1]);
+    const abajoDelRango = Math.max(...[...h.matchAll(/class="be-hilos__eje"[^>]* y="([\d.]+)" text-anchor="end"/g)].map((m) => Number(m[1])));
+    assert.ok(falta > abajoDelRango + 16, 'adentro de la escala sería un pronóstico');
+    const dmo = C.HECHOS.find((x) => x.id === 'dmo').texto.toLowerCase();
+    for (const v of Endo.VALORES_T) assert.ok(dmo.includes(`−${D.conComa(-v.t, 1)} en ${v.donde.toLowerCase()}`), v.donde);
+    for (const [a, b] of [['2023-08-14', '2025-05-12'], ['2025-12-31', '2026-01-01'], ['2026-06-29', '2026-08-24']]) assert.ok(Endo.enElTiempo(a) < Endo.enElTiempo(b), a);
+  });
+  it('traumatología: las medidas son las de los informes, no se restan y no se dice qué operar ni cómo', () => {
+    globalThis.LA_MEDIDA = { ancho: 600, alto: 430, rem: 16, ventana: 800 };
+    for (const e of Trauma.ESTUDIOS) {
+      const papel = C.HECHOS.find((x) => x.id === e.id);
+      assert.ok(papel, e.id);
+      for (const mm of [e.mm, e.corrida]) if (mm) assert.ok(papel.texto.includes(`${mm} mm`), `${e.id}: ${mm}`);
+    }
+    const t = texto(mesa(Trauma.Traumatologia));
+    assert.doesNotMatch(t, /artroscop|sutur|reparaci[oó]n|anclaj|pr[oó]tesis|t[eé]cnica|(creci[oó]|aument[oó]) \d|rotura (peque|median|gran|masiv)|conviene operar/i);
+    assert.match(t, /Faltan 42 días para la operación/);
+    for (const v of ['creatinina', 'hemoglobina', 'potasio']) M.mirarUnResultado(v, true, 'traumatologia');
+    assert.match(texto(mesa(Trauma.Traumatologia)), /Los miraste hoy/);
   });
   it('kinesiología: cada medida es de una sesión que está en la historia', () => {
     for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);
@@ -235,7 +298,7 @@ describe('cómo está escrito', () => {
   });
   it('nadie dice por qué pasó, qué tomar ni que está bien', () => {
     M.mirarUnResultado('creatinina', true);
-    const t = [entrada(null), ...S.SISTEMAS.map((s) => entrada({ que: 'sistema', id: s.id })), mesa(Cardio.Cardiologia), mesa(Kinesiologia), mesa(Nutri.Nutricion)].map(texto).join(' ');
+    const t = [entrada(null), ...S.SISTEMAS.map((s) => entrada({ que: 'sistema', id: s.id })), ...TODAS.map(mesa)].map(texto).join(' ');
     assert.doesNotMatch(t, /\b(debido a|por culpa|a causa de|provoc[oó]|conviene (empezar|dejar|suspender)|dej(e|á) de tomar|cumplimiento|adherencia|volumen|en preparaci[oó]n|de prueba)\b/i);
   });
   it('los colores salen de las fichas de BE', () => {

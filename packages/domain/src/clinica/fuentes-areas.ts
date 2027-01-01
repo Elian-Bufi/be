@@ -6,6 +6,8 @@ import type { FuenteClinica } from './fuentes';
 const HTA = { quien: 'Ministerio de Salud de la Nación (Argentina)', anio: 2026, titulo: 'Guía de Práctica Clínica Nacional de Hipertensión Arterial, versión breve', url: 'https://www.argentina.gob.ar/sites/default/files/guia-breve-hta-2026-14-05.pdf', argentina: true } as const;
 const HOMBRO = { quien: 'Gill y otros, BMC Musculoskeletal Disorders (Australia)', anio: 2020, titulo: 'Shoulder range of movement in the general population', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7549223/', argentina: false } as const;
 const MEDLINE = { quien: 'MedlinePlus, Biblioteca Nacional de Medicina de Estados Unidos', anio: 2026, argentina: false } as const;
+const OSTEOPOROSIS = { quien: 'Schurman y otros, Medicina (Buenos Aires)', anio: 2017, titulo: 'Guías argentinas para el diagnóstico, la prevención y el tratamiento de la osteoporosis 2015', url: 'https://www.scielo.org.ar/scielo.php?script=sci_arttext&pid=S0025-76802017000100010', argentina: true } as const;
+const RESONANCIA = { quien: 'Yubran y otros, Insights into Imaging (España)', anio: 2024, titulo: 'Rotator cuff tear patterns: MRI appearance and its surgical relevance', url: 'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10899560/fullTextXML', argentina: false } as const;
 
 export const FUENTES_DE_LAS_AREAS = {
   htaPecho: { ...HTA, cita: 'Las emergencias requieren evaluación inmediata en servicios de emergencias más allá de los valores de presión arterial.' },
@@ -17,6 +19,17 @@ export const FUENTES_DE_LAS_AREAS = {
   hombroSinDolor: { ...HOMBRO, cita: 'population cohort aged 20 years and over without shoulder pain and/or stiffness' },
   etapasDelTendon: { quien: 'American Society of Shoulder and Elbow Therapists (Estados Unidos)', anio: 2016, titulo: 'Consensus statement on rehabilitation following arthroscopic rotator cuff repair (PMID 26995456)', url: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=26995456&rettype=abstract&retmode=text', cita: '2-week period of strict immobilization and a staged introduction of protected, passive range of motion during weeks 2-6', argentina: false },
   articulacion: { ...MEDLINE, titulo: 'Artritis séptica', url: 'https://medlineplus.gov/spanish/ency/article/000430.htm', cita: 'Se presenta fiebre e inflamación articular que generalmente está en una sola articulación' },
+  tshSemanas: { quien: 'ANMAT (Argentina)', anio: 2017, titulo: 'Prospecto de levotiroxina, Disposición 10647/17', url: 'https://boletin.anmat.gob.ar/octubre_2017/Dispo_10647-17.pdf', cita: 'Se realizarán controles de laboratorio a Intervalos de 6 a 8 semanas', argentina: true },
+  tiroidesAvisa: { ...MEDLINE, titulo: 'Hipotiroidismo', url: 'https://medlineplus.gov/spanish/ency/article/000353.htm', cita: 'Presenta dolor torácico o latidos cardíacos acelerados' },
+  noduloAvisa: { ...MEDLINE, titulo: 'Nódulo tiroideo', url: 'https://medlineplus.gov/spanish/ency/article/007265.htm', cita: 'si siente u observa una protuberancia o masa en el cuello' },
+  valorT: { ...OSTEOPOROSIS, cita: 'es el número de desvíos estándar por arriba o por debajo de la media de DMO normal de la población adulta joven del mismo sexo' },
+  densidadConCorticoides: { ...OSTEOPOROSIS, cita: 'En circunstancias excepcionales (por ejemplo, tratamiento con corticoides, trasplante): 6-12 meses' },
+  pesoInvoluntario: { ...MEDLINE, titulo: 'Pérdida de peso involuntaria', url: 'https://medlineplus.gov/spanish/ency/article/003107.htm', cita: 'o el 5% de su peso corporal normal durante 6 a 12 meses o menos sin conocer la razón' },
+  metotrexatoAvisa: { ...MEDLINE, titulo: 'Metotrexato, información para pacientes', url: 'https://medlineplus.gov/spanish/druginfo/meds/a682019-es.html', cita: 'dolor de garganta, escalofríos, fiebre u otras señales de infección; moretones o sangrado inusuales; cansancio excesivo' },
+  consentimiento: { quien: 'Congreso de la Nación', anio: 2009, titulo: 'Ley 26.529, derechos del paciente, art. 7', url: 'https://www.argentina.gob.ar/normativa/nacional/ley-26529-160432/actualizacion', cita: 'en los que será por escrito y debidamente suscrito: a) Internación; b) Intervención quirúrgica', argentina: true },
+  tendonGrasa: { ...RESONANCIA, cita: 'Fatty infiltration of the RC tendons is crucial in the prognosis and outcome' },
+  tendonSinAcuerdo: { ...RESONANCIA, cita: 'There is no universally accepted classification for RC tears' },
+  estudiosDelHombro: { ...MEDLINE, titulo: 'Problemas del manguito de los rotadores', url: 'https://medlineplus.gov/spanish/ency/article/000438.htm', cita: 'Puede mostrar un desgarro en el manguito de los rotadores' },
   coagulo: { ...MEDLINE, titulo: 'Trombosis venosa profunda', url: 'https://medlineplus.gov/spanish/ency/article/000156.htm', cita: 'Inflamación (edema) de una pierna o un brazo' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;

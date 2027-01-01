@@ -1,10 +1,10 @@
 /**
- * Las cuentas de las mesas de trabajo: cuánto llega el brazo, cuántas sesiones quedan y cómo viene comiendo.
+ * Las cuentas de las mesas de trabajo: cuánto llega el brazo, cuántas sesiones quedan, cómo viene comiendo y qué control falta.
  *
  * - Una cuenta sale solo si sus datos son válidos. Si no, dice qué falta.
  * - Ninguna decide: dicen cuánto es y contra qué se compara. Un día sin anotar **no es un cero**.
  */
-import { esFechaCivil, type Sexo, type SinCuenta } from './comun';
+import { diasEntre, esFechaCivil, type Sexo, type SinCuenta } from './comun';
 import type { IdFuenteDeLasAreas } from './fuentes-areas';
 
 type DeLaMesa<T> = ({ readonly ok: true; readonly fuentes: readonly IdFuenteDeLasAreas[]; readonly noDice: string } & Readonly<T>) | SinCuenta;
@@ -47,6 +47,37 @@ export const SESIONES_DEL_PMO = 25;
 export function sesionesQueQuedan(e: { readonly hechasEsteAnio: number }): DeLaMesa<{ readonly cubre: number; readonly quedan: number }> {
   if (!Number.isInteger(e.hechasEsteAnio) || e.hechasEsteAnio < 0 || e.hechasEsteAnio > 366) return sin('Falta cuántas sesiones hizo este año.');
   return { ok: true, cubre: SESIONES_DEL_PMO, quedan: Math.max(0, SESIONES_DEL_PMO - e.hechasEsteAnio), fuentes: ['pmoSesiones'], noDice: 'Es lo que manda cubrir el Programa Médico Obligatorio. Si su cobertura da más, acá no está.' };
+}
+
+// ─── Endocrinología ───
+
+const SEMANA = 7;
+/**
+ * Si después de cambiar la dosis se volvió a medir. Un análisis del mismo día del cambio o de antes no cuenta: es de la dosis anterior.
+ * Dice si falta y desde cuándo. Si la dosis es la correcta, lo dice quien la trata.
+ */
+export function controlDespuesDeLaDosis(e: { readonly cambio: string; readonly antesDe: string; readonly medidas: readonly string[]; readonly hoy: string }): DeLaMesa<{ readonly falta: boolean; readonly semanas: number; readonly semanasDeAtraso: number }> {
+  if (![e.cambio, e.antesDe, e.hoy].every(esFechaCivil) || e.cambio > e.hoy || e.antesDe < e.cambio) return sin('Falta cuándo se cambió la dosis o para cuándo se pidió el control.');
+  const falta = !e.medidas.some((m) => esFechaCivil(m) && m > e.cambio && m <= e.hoy);
+  return {
+    ok: true,
+    falta,
+    semanas: Math.floor(diasEntre(e.cambio, e.hoy)! / SEMANA),
+    semanasDeAtraso: falta ? Math.max(0, Math.floor(diasEntre(e.antesDe, e.hoy)! / SEMANA)) : 0,
+    fuentes: ['tshSemanas'],
+    noDice: 'No dice cómo le quedó la dosis: eso lo dice el análisis que falta, y lo lee quien la trata.',
+  };
+}
+
+const DIAS_DEL_MES = 30.4375;
+/** Con corticoides, cada cuántos meses propone repetir la densitometría la guía argentina. */
+export const MESES_CON_CORTICOIDES: readonly [number, number] = [6, 12];
+/** Cuánto hace de la última densitometría y cuánto lleva con corticoides. `pasada`: la última es de antes de empezarlos y ya pasó el plazo. */
+export function densitometriaConCorticoides(e: { readonly ultima: string; readonly corticoideDesde: string; readonly hoy: string }): DeLaMesa<{ readonly mesesConCorticoide: number; readonly cadaMeses: readonly [number, number]; readonly pasada: boolean }> {
+  if (![e.ultima, e.corticoideDesde, e.hoy].every(esFechaCivil) || e.ultima > e.hoy || e.corticoideDesde > e.hoy) return sin('Falta la fecha de la densitometría o desde cuándo toma corticoides.');
+  const meses = (desde: string) => Math.floor(diasEntre(desde, e.hoy)! / DIAS_DEL_MES);
+  const mesesConCorticoide = meses(e.corticoideDesde);
+  return { ok: true, mesesConCorticoide, cadaMeses: MESES_CON_CORTICOIDES, pasada: Math.min(mesesConCorticoide, meses(e.ultima)) > MESES_CON_CORTICOIDES[1], fuentes: ['densidadConCorticoides'], noDice: 'No dice cómo están los huesos ahora ni si hace falta un tratamiento.' };
 }
 
 // ─── Nutrición ───

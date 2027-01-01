@@ -4,13 +4,18 @@
  * - Un resultado mirado entra en la historia como un hecho más, con las reglas del dominio. Nada se pisa.
  * - Un aviso escrito va solo a quien puede leer un dato de salud. Al gimnasio y a la mesa les llegan frases firmadas, y nada más.
  */
-import { agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase } from '@be/domain/dist/clinica';
+import { type AreaMedica, agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase } from '@be/domain/dist/clinica';
 import { useSyncExternalStore } from 'react';
 import { DATOS, EQUIPO, HECHOS, HOY, PERSONA } from '../caso';
 import { VALORES } from '../lectura';
 import { profesional } from './sistemas';
 
 export type ValorQueSeMiraHoy = 'creatinina' | 'potasio' | 'hemoglobina';
+/** Un resultado mirado hoy, y desde qué mesa. El primero que lo mira es el que queda. */
+export interface Mirada {
+  readonly valor: ValorQueSeMiraHoy;
+  readonly area: AreaMedica;
+}
 export interface Aviso {
   readonly id: string;
   readonly de: string;
@@ -18,8 +23,8 @@ export interface Aviso {
   readonly dice: string;
 }
 export interface LoDeHoy {
-  /** Los resultados que miró Cardiología, en el orden en que los miró. */
-  readonly mirados: readonly ValorQueSeMiraHoy[];
+  /** Los resultados que se miraron hoy, en el orden en que se miraron. */
+  readonly mirados: readonly Mirada[];
   /** Las frases que firmó Cardiología para el gimnasio y la mesa. */
   readonly frases: readonly IdDeFrase[];
   /** Hasta dónde llegó hoy el brazo, si Kinesiología lo midió. */
@@ -35,7 +40,13 @@ const cambiar = (v: Partial<LoDeHoy>): void => {
 };
 const con = <T>(lista: readonly T[], x: T, va: boolean): readonly T[] => (va ? [...lista.filter((y) => y !== x), x] : lista.filter((y) => y !== x));
 
-export const mirarUnResultado = (v: ValorQueSeMiraHoy, va: boolean): void => cambiar({ mirados: con(hoy.mirados, v, va) });
+/** Deshacer lo que miró otra mesa no se puede: cada una deshace lo suyo. */
+export const mirarUnResultado = (valor: ValorQueSeMiraHoy, va: boolean, area: AreaMedica = 'cardiologia'): void => {
+  const ya = hoy.mirados.find((m) => m.valor === valor);
+  if (va ? !ya : ya?.area === area) cambiar({ mirados: va ? [...hoy.mirados, { valor, area }] : hoy.mirados.filter((m) => m !== ya) });
+};
+/** Quién lo miró hoy, si alguien. */
+export const loMiroHoy = (h: LoDeHoy, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
 export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
 export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
 /** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
@@ -58,15 +69,15 @@ export const useLoDeHoy = (): LoDeHoy => useSyncExternalStore(escuchar, loDeHoy,
 
 const DE_BASE = historiaDesde(HECHOS, PERSONA.nacimiento);
 export const POR_QUE_NO_HAY_HISTORIA: string | null = DE_BASE.ok ? null : DE_BASE.motivo;
-/** La historia con lo que se miró hoy: cada resultado de ese valor que nadie había nombrado queda revisado por Cardiología. */
+/** La historia con lo que se miró hoy: cada resultado de ese valor queda revisado por quien lo miró. */
 export function historiaDeHoy(mirados: LoDeHoy['mirados']): Historia {
   let h: Historia = DE_BASE.ok ? DE_BASE.historia : [];
-  for (const v of mirados) {
+  for (const { valor: v, area } of mirados) {
     const r = agregarHecho(h, {
-      id: `mirada-de-cardiologia-${v}`,
+      id: `mirada-de-hoy-${v}`,
       fecha: HOY,
       cargado: HOY,
-      autor: { nombre: EQUIPO.cardiologia!, area: 'cardiologia' },
+      autor: { nombre: EQUIPO[area]!, area },
       origen: 'consulta',
       clase: 'anotacion',
       titulo: `Miró ${VALORES[v].nombre.toLowerCase()}`,

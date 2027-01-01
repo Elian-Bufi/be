@@ -1195,6 +1195,512 @@
   line-height: 1.125rem;
 }
 
+/* ─── Los hilos, de Clínica médica ─── */
+/* La lista es larga: el dibujo la acompaña. */
+.be-mesa[data-mesa='clinica'] > .be-mesa__dibujo {
+  position: sticky;
+  inset-block-start: 1rem;
+}
+
+.be-hilos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.be-hilos > div {
+  position: relative;
+  height: clamp(20rem, calc(100dvh - 14.5rem), 34rem);
+}
+
+.be-hilos svg {
+  position: absolute;
+  inset: 0;
+}
+
+:is(.be-hilos, .be-tsh, .be-hombro) text {
+  fill: var(--texto);
+  font-size: 0.8125rem;
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 4;
+}
+
+.be-hilos__eje.be-hilos__eje {
+  fill: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-hilos__carril {
+  stroke: var(--be-linea-fuerte);
+  stroke-width: 1;
+}
+
+.be-hilos__hilo {
+  fill: none;
+  opacity: 0.55;
+  stroke: var(--aviso-texto);
+  stroke-width: 1;
+}
+
+.be-hilos__hilo[data-avisada] {
+  stroke: var(--ahora);
+}
+
+.be-hilos__hilo[data-va] {
+  opacity: 1;
+  stroke-width: 3;
+}
+
+.be-hilos__papel {
+  fill: var(--tenue);
+  stroke: var(--superficie);
+  stroke-width: 1.5;
+}
+
+.be-hilos__papel[data-va] {
+  fill: var(--texto);
+}
+
+.be-hilos__fin {
+  fill: var(--superficie);
+  stroke: var(--aviso-texto);
+  stroke-width: 2;
+}
+
+.be-hilos__fin[data-avisada] {
+  fill: var(--ahora);
+  stroke: var(--ahora);
+}
+
+.be-hilos .be-hilos__no {
+  fill: var(--aviso-texto);
+  font-size: 1.75rem;
+  stroke-width: 7;
+}
+
+.be-hilos__lista > li + li {
+  border-block-start: 1px solid var(--borde);
+}
+
+.be-hilos__lista h4 > button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4375rem 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-hilos__lista h4 > button:hover {
+  color: var(--ahora);
+}
+
+.be-hilos__lista h4 i {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  margin-block-start: 0.3125rem;
+  border: 2px solid var(--aviso-texto);
+  border-radius: 50%;
+}
+
+.be-hilos__lista > [data-avisada] h4 i {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-hilos__lista small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+
+.be-hilos__lista small > b {
+  display: block;
+  color: var(--ahora);
+  font-weight: 500;
+}
+
+.be-hilos__lista > li > div {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0 0.75rem 1.3125rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-hilos__papeles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.be-hilos__papeles > button {
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.be-hilos__papeles > button:hover {
+  background: var(--be-velo);
+}
+
+.be-hilos__mirado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.be-hilos__preguntas > li::before {
+  background: var(--ahora);
+}
+
+.be-mesa__leyenda > :is([data-como='vacio'], [data-como='lleno'])::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--aviso-texto);
+  border-radius: 50%;
+  vertical-align: -0.0625rem;
+}
+
+.be-mesa__leyenda > [data-como='lleno']::before {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+/* ─── El ida y vuelta, de Endocrinología ─── */
+.be-tsh {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.5rem 0.75rem;
+}
+
+.be-tsh > .be-mesa__leyenda {
+  grid-column: 1 / -1;
+}
+
+.be-tsh__cuello,
+.be-tsh__tiempo {
+  position: relative;
+  height: clamp(18rem, calc(100dvh - 17rem), 30rem);
+}
+
+.be-tsh__cuello {
+  display: grid;
+}
+
+:is(.be-tsh, .be-hombro) svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.be-tsh__cuello > .be-areas__cuerpo,
+.be-hombro > .be-areas__cuerpo {
+  grid-area: 1 / 1 / 2 / 2;
+  mask: radial-gradient(ellipse 50% 50%, black 62%, transparent);
+}
+
+.be-tsh__camino,
+.be-tsh__fluye,
+.be-tsh__linea {
+  fill: none;
+  stroke: var(--ahora);
+  stroke-width: 2;
+}
+
+.be-tsh__camino {
+  opacity: 0.45;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.be-tsh__fluye {
+  stroke-linecap: round;
+  stroke-width: 7;
+}
+
+:is(.be-tsh__camino, .be-tsh__linea)[data-falta] {
+  opacity: 1;
+  stroke: var(--aviso-texto);
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.be-tsh__rango {
+  fill: var(--tenue);
+  opacity: 0.2;
+}
+
+.be-tsh__sin {
+  fill: var(--aviso-texto);
+  opacity: 0.1;
+}
+
+.be-tsh .be-tsh__atraso {
+  fill: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.be-tsh__escalon {
+  fill: color-mix(in srgb, var(--be-calor-3) 40%, transparent);
+}
+
+.be-tsh__cambio {
+  stroke: var(--be-borde-control);
+  stroke-dasharray: 3 4;
+}
+
+.be-tsh .be-tsh__dosis {
+  font-weight: 600;
+  stroke: none;
+}
+
+.be-tsh__corte {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.5;
+}
+
+.be-tsh__punto {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.be-tsh__punto::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--superficie);
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+}
+
+.be-tsh__punto[aria-pressed='true']::before {
+  width: 1.25rem;
+  height: 1.25rem;
+  box-shadow: 0 0 0 2px var(--ahora);
+}
+
+.be-tsh__punto > span {
+  position: absolute;
+  inset: auto auto calc(50% + 0.625rem) 50%;
+  text-shadow:
+    0 0 3px var(--superficie),
+    0 0 3px var(--superficie);
+  transform: translateX(-50%);
+}
+
+.be-tsh__punto[data-falta]::before {
+  width: 2rem;
+  height: 2rem;
+  border: 2px dashed var(--aviso-texto);
+  background: var(--superficie);
+}
+
+.be-tsh__punto[data-falta][aria-pressed='true']::before {
+  border-style: solid;
+  box-shadow: none;
+}
+
+.be-tsh__punto[data-falta] > span {
+  inset: 50% auto auto 50%;
+  color: var(--aviso-texto);
+  font-size: 1.125rem;
+  text-shadow: none;
+  transform: translate(-50%, -50%);
+}
+
+.be-mesa__leyenda > [data-como='escalon']::before {
+  border-block-start: 8px solid var(--be-calor-3);
+  vertical-align: 0;
+}
+
+.be-huesos {
+  position: relative;
+  height: 4.25rem;
+  margin-inline: 0.5rem;
+}
+
+.be-huesos::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-block-start: 2px solid var(--be-borde-control);
+  content: '';
+}
+
+.be-huesos > span {
+  position: absolute;
+  inset-inline-start: calc(var(--en) * 100%);
+  inset-block-end: calc(50% + 0.5rem);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.be-huesos > span::after {
+  position: absolute;
+  inset: calc(100% + 0.125rem) auto auto 50%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--ahora);
+  content: '';
+  transform: translateX(-50%);
+}
+
+.be-huesos > [data-abajo] {
+  inset-block: calc(50% + 0.5rem) auto;
+}
+
+.be-huesos > [data-abajo]::after {
+  inset: auto auto calc(100% + 0.125rem) 50%;
+}
+
+.be-huesos > small {
+  position: absolute;
+  inset: calc(50% + 0.375rem) auto auto 0;
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+.be-huesos > small + small {
+  inset-inline: auto 0;
+}
+
+/* ─── El hombro y el camino, de Traumatología ─── */
+.be-hombro {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(18rem, calc(100dvh - 18.5rem), 32rem);
+}
+
+.be-hombro__hueco {
+  fill: var(--superficie);
+  stroke: var(--aviso-texto);
+  stroke-width: 2.5;
+}
+
+.be-hombro__medida {
+  fill: none;
+  stroke: var(--aviso-texto);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.be-hombro__linea {
+  fill: none;
+  stroke: var(--aviso-texto);
+  stroke-width: 1;
+}
+
+.be-hombro svg > text {
+  font-family: var(--be-titulo);
+  font-size: 1.375rem;
+  font-weight: 300;
+}
+
+.be-hombro tspan {
+  font-family: var(--letra-texto, inherit);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-mesa__leyenda > [data-como='medida']::before {
+  border-color: var(--aviso-texto);
+}
+
+.be-camino {
+  display: grid;
+}
+
+.be-camino > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  padding: 0 0 0.625rem 1.5rem;
+}
+
+.be-camino > li::before {
+  position: absolute;
+  inset: 0.3125rem auto auto 0;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border: 2px solid var(--aviso-texto);
+  border-radius: 50%;
+  background: var(--superficie);
+  content: '';
+}
+
+.be-camino > li:not(:last-child)::after {
+  position: absolute;
+  inset: 1.375rem auto 0 0.375rem;
+  border-inline-start: 1px solid var(--be-borde-control);
+  content: '';
+}
+
+.be-camino > [data-esta]::before {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-camino > [data-fin] {
+  padding-block-end: 0;
+}
+
+.be-camino > [data-fin]::before {
+  border-color: var(--texto);
+}
+
+.be-camino strong {
+  grid-column: 1;
+  font-weight: 600;
+}
+
+.be-camino span {
+  grid-column: 1;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.be-camino .be-mesa__acciones {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 66rem) {
   .be-areas__persona {
@@ -1215,6 +1721,10 @@
 
   .be-mesa {
     grid-template-areas: 'cabeza' 'dibujo' 'costado' 'abajo';
+  }
+
+  .be-mesa[data-mesa='clinica'] > .be-mesa__dibujo {
+    position: static;
   }
 
   .be-areas__dice {
@@ -1265,6 +1775,32 @@
     padding-inline: 0.5rem;
   }
 
+  .be-tsh {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-tsh__cuello {
+    height: 13rem;
+  }
+
+  .be-tsh__tiempo {
+    height: 17rem;
+  }
+
+  .be-hombro {
+    height: 19rem;
+  }
+
+  /* Con dos botones, van debajo: al costado dejan el texto en una tira. */
+  .be-camino .be-mesa__acciones:has(> :nth-child(2)) {
+    grid-area: auto / 1 / auto / -1;
+    margin-block-start: 0.375rem;
+  }
+
+  .be-hilos > div {
+    height: 24rem;
+  }
+
   .be-areas__mesas strong {
     font-size: 0.8125rem;
   }
@@ -1283,12 +1819,20 @@
 }
 
 /* Con el dedo, todo lo que se toca mide 44 puntos o más. */
+/* Tres nombres largos no entran en el teléfono más chico. */
+@container (max-width: 20rem) {
+  .be-areas__mesas > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (pointer: coarse) {
   .be-areas__quien {
     min-height: 2.75rem;
     padding-inline: 0.875rem;
   }
 
+  .be-hilos__papeles > button,
   .be-mesa__bloque > details > summary {
     min-height: 2.75rem;
   }

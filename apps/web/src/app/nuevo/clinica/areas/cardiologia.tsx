@@ -16,10 +16,10 @@ import { Ventana } from '../../piezas/ventana';
 import { useMedida } from '../../piezas/usar-medida';
 import { PERSONA, VIENE } from '../caso';
 import { Papel } from '../historia';
-import { cuando, escrito, filtradoDe, fuentesDe, pasoMasDeUnAnio, VALORES, type EnElCuerpo } from '../lectura';
+import { cuando, escrito, filtradoDe, fuentesDe, NOMBRE_DEL_AREA, pasoMasDeUnAnio, VALORES, type EnElCuerpo } from '../lectura';
 import { conSigno, fuentesDeAreas, ultimoDe } from './lectura-areas';
 import { Lienzo } from './lienzo';
-import { avisar, firmarUnaFrase, historiaDeHoy, mirarUnResultado, retirarElAviso, useLoDeHoy, type LoDeHoy, type ValorQueSeMiraHoy } from './memoria';
+import { avisar, firmarUnaFrase, historiaDeHoy, loMiroHoy, mirarUnResultado, retirarElAviso, useLoDeHoy, type LoDeHoy, type ValorQueSeMiraHoy } from './memoria';
 import { arco, Bloque, Dejar, enElAro, LoQueLeDejaronHoy, marcasDelAro, Mesa } from './mesa';
 import { profesional, SISTEMAS } from './sistemas';
 
@@ -61,7 +61,7 @@ export function lasEstaciones(historia: ReturnType<typeof historiaDeHoy>): reado
 /** La nombró la consulta, la miró hoy o se la dejó a quien le toca. */
 export function comoEsta(e: Estacion, texto: string, hoy: LoDeHoy): 'nombrada' | 'hoy' | 'falta' {
   if (texto.toLowerCase().includes(e.palabra.toLowerCase())) return 'nombrada';
-  return (e.valor && hoy.mirados.includes(e.valor)) || (e.id === 'ibuprofeno' && hoy.avisos.some((a) => a.id === DEL_IBUPROFENO.id)) ? 'hoy' : 'falta';
+  return (e.valor && loMiroHoy(hoy, e.valor)) || (e.id === 'ibuprofeno' && hoy.avisos.some((a) => a.id === DEL_IBUPROFENO.id)) ? 'hoy' : 'falta';
 }
 export const DEL_IBUPROFENO = { id: 'cardiologia-ibuprofeno', de: 'cardiologia', para: 'clinica', dice: 'Toma ibuprofeno los días de dolor, junto con el losartán. Revisar la lista de lo que toma antes de la operación.' } as const;
 const DEL_RINON = { id: 'cardiologia-creatinina', de: 'cardiologia', para: 'anestesia', dice: 'Los análisis del 24 de noviembre llegaron después de pedir la operación: creatinina 1,24 y hemoglobina 11,7, las dos fuera de su rango.' } as const;
@@ -219,6 +219,7 @@ function UnaEstacion({ e, como, historia, alAbrir }: { e: Estacion; como: keyof 
   const [antes, ahora] = [serie.find((p) => p.hecho.id === EL_SUYO), serie.at(-1)];
   const c = e.valor && antes && ahora ? cambioReal({ analisis: e.valor, antes, ahora }) : null;
   const cruce = e.id === 'ibuprofeno' || e.id === 'losartan' ? crucesDeRemedios(['Losartán', 'Ibuprofeno']) : null;
+  const quien = loMiroHoy(useLoDeHoy(), e.id);
   const filtrado = e.valor === 'creatinina' && ahora ? filtradoDe(ahora) : null;
   return (
     <section className="be-mesa__elegido" aria-live="polite">
@@ -248,7 +249,8 @@ function UnaEstacion({ e, como, historia, alAbrir }: { e: Estacion; como: keyof 
       ) : null}
       {e.id === 'electro' || e.id === 'ecocardio' ? <p>{historia.find((h) => h.id === e.id)?.texto}</p> : null}
       <div className="be-mesa__acciones">
-        {e.valor && como !== 'nombrada' ? (
+        {e.valor && quien && quien !== 'cardiologia' ? <p>Lo miró {NOMBRE_DEL_AREA[quien]} hoy.</p> : null}
+        {e.valor && como !== 'nombrada' && (!quien || quien === 'cardiologia') ? (
           <button type="button" className={`be-boton be-boton--compacto ${como === 'hoy' ? 'be-boton--quieto' : ''}`} aria-pressed={como === 'hoy'} onClick={() => mirarUnResultado(e.valor!, como !== 'hoy')}>
             <Icono nombre="tilde" tamano={18} />
             {como === 'hoy' ? 'Mirado hoy' : 'Lo miré'}

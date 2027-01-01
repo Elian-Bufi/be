@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FUENTES_DE_LAS_AREAS } from './fuentes-areas';
-import { diasComiendoMenosDeLaMitad, DIAS_PARA_AVISAR, hombroDeSuEdad, ratoSinComer, sesionesQueQuedan, type DiaDeComidas } from './mesas';
+import { controlDespuesDeLaDosis, densitometriaConCorticoides, diasComiendoMenosDeLaMitad, DIAS_PARA_AVISAR, hombroDeSuEdad, ratoSinComer, sesionesQueQuedan, type DiaDeComidas } from './mesas';
 
 const dias = (...kcal: readonly (number | null)[]): readonly DiaDeComidas[] => kcal.map((k, i) => ({ fecha: `2026-12-${String(i + 1).padStart(2, '0')}`, kcal: k }));
 
@@ -58,4 +58,29 @@ test('el rato más largo sin comer da la vuelta a la noche', () => {
   const r = ratoSinComer(['06:00', '22:00']);
   assert.ok(r.ok && r.minutos === 960 && r.desde === '06:00');
   assert.ok(!ratoSinComer(['08:00']).ok && !ratoSinComer(['8', '25:00']).ok);
+});
+
+test('después de cambiar la dosis: el análisis de antes, o del mismo día, no cuenta', () => {
+  const r = (...medidas: readonly string[]) => controlDespuesDeLaDosis({ cambio: '2026-06-29', antesDe: '2026-08-24', medidas, hoy: '2026-12-31' });
+  const falta = r('2026-06-15', '2026-06-29');
+  assert.ok(falta.ok && falta.falta && falta.semanas === 26 && falta.semanasDeAtraso === 18);
+  const esta = r('2026-06-15', '2026-08-20');
+  assert.ok(esta.ok && !esta.falta && esta.semanasDeAtraso === 0);
+  const futura = r('2027-01-10');
+  assert.ok(futura.ok && futura.falta, 'uno con fecha de mañana todavía no está');
+  const aTiempo = controlDespuesDeLaDosis({ cambio: '2026-12-01', antesDe: '2027-01-20', medidas: [], hoy: '2026-12-31' });
+  assert.ok(aTiempo.ok && aTiempo.falta && aTiempo.semanasDeAtraso === 0, 'todavía no venció');
+  assert.ok(!controlDespuesDeLaDosis({ cambio: '2026-06-31', antesDe: '2026-08-24', medidas: [], hoy: '2026-12-31' }).ok);
+  assert.ok(!controlDespuesDeLaDosis({ cambio: '2026-06-29', antesDe: '2026-05-01', medidas: [], hoy: '2026-12-31' }).ok);
+});
+
+test('la densitometría con corticoides: se pasó solo si ya lleva más de un año y no hubo otra', () => {
+  const r = (ultima: string, corticoideDesde: string) => densitometriaConCorticoides({ ultima, corticoideDesde, hoy: '2026-12-31' });
+  const nora = r('2021-08-19', '2025-11-24');
+  assert.ok(nora.ok && nora.mesesConCorticoide === 13 && nora.pasada);
+  const reciente = r('2026-10-01', '2025-11-24');
+  assert.ok(reciente.ok && !reciente.pasada);
+  const recienEmpieza = r('2021-08-19', '2026-10-01');
+  assert.ok(recienEmpieza.ok && !recienEmpieza.pasada);
+  assert.ok(!r('2027-02-01', '2025-11-24').ok && !r('', '2025-11-24').ok);
 });

@@ -7,10 +7,10 @@
  */
 import { conComa, diasEntre, loQueQuedoAbierto, queVe, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type LoQueVe, type QuienMira } from '@be/domain/dist/clinica';
 import { DATOS, HOY } from '../caso';
-import { cuando, escrito, fuentesDe, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
+import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { BRAZO_MEDIDO, COMO_CERRO, SESIONES } from './caso-areas';
-import { loQueFirmoCardiologia, type LoDeHoy } from './memoria';
+import { loMiroHoy, loQueFirmoCardiologia, type LoDeHoy } from './memoria';
 import { IDS_DE_SISTEMA, type IdDeSistema } from './sistemas';
 
 /** Un dato con su lugar. `corto` es lo que entra en una tarjeta, y se usa solo si quien mira lo ve entero. */
@@ -35,8 +35,9 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     const u = ultimoDe(h, v);
     const numero = `${VALORES[v].nombre} ${escrito(v, u)}`;
     const titulo = `${numero} ${VALORES[v].unidad}`;
-    const quien = h.find((x) => x.id === `mirada-de-cardiologia-${v}`) ? 'la miró Cardiología hoy' : mas;
-    return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${quien === mas ? 'Todavía no la miró ninguna consulta' : 'La miró Cardiología hoy'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
+    const area = loMiroHoy(hoy, v);
+    const quien = area ? `la miró ${NOMBRE_DEL_AREA[area]} hoy` : mas;
+    return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${area ? `La miró ${NOMBRE_DEL_AREA[area]} hoy` : 'Todavía no la miró ninguna consulta'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
   };
   const medido = BRAZO_MEDIDO.at(-1)!;
   const [grados, dia] = hoy.grados === null ? [medido.grados, medido.fecha] : [hoy.grados, HOY];
@@ -107,6 +108,13 @@ export const soloIndicaciones = (q: QuienMira): boolean => SOLO_INDICACIONES.inc
 export const cuantas = (f: LasFrases): number => f.puede.length + f.todaviaNo.length + f.avisar.length;
 
 export const conSigno = (n: number, decimales = 0): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${conComa(Math.abs(n), decimales)}`;
+/** «5 años y 4 meses»: meses enteros, sin redondear para arriba. */
+export const enAniosYMeses = (desde: string, hasta: string = HOY): string => {
+  const [a, b] = [desde, hasta].map((f) => f.split('-').map(Number));
+  const meses = (b[0] - a[0]) * 12 + b[1] - a[1] - (b[2] < a[2] ? 1 : 0);
+  const [an, m] = [Math.floor(meses / 12), meses % 12];
+  return [an ? `${an} ${an === 1 ? 'año' : 'años'}` : '', m || !an ? `${m} ${m === 1 ? 'mes' : 'meses'}` : ''].filter(Boolean).join(' y ');
+};
 export const enHoras = (minutos: number): string => `${Math.floor(minutos / 60)} h${minutos % 60 ? ` ${minutos % 60} min` : ''}`;
 /** «21 dic»: sin el año, para una lista de días seguidos. */
 const DIA_Y_MES = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', timeZone: 'UTC' });

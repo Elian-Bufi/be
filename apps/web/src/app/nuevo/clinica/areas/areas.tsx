@@ -8,7 +8,7 @@
  * - En la dirección va solo qué mesa se mira (`&mesa=…`). De la persona, nada.
  */
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
 import { Icono } from '../../../../components/icono';
 import { Falla } from '../../piezas/falla';
@@ -18,15 +18,19 @@ import { loAbierto, NOMBRE_DEL_AREA, type LoAbierto } from '../lectura';
 import { esDe } from '../rutas';
 import './areas.css';
 import { Cardiologia } from './cardiologia';
+import { ClinicaMedica } from './clinica-medica';
+import { Endocrinologia } from './endocrinologia';
 import { Kinesiologia } from './kinesiologia';
 import { cuantas, lasCosas, lasFrasesDe, loQueVePorSistema, soloIndicaciones, type PorSistema } from './lectura-areas';
 import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
 import { marcasDelAro } from './mesa';
 import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Nutricion } from './nutricion';
+import { Traumatologia } from './traumatologia';
 import { ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
 
 const RUTA = '/nuevo/clinica?ver=areas';
+const LA_MESA: Readonly<Record<IdDeMesa, (p: { alVolver: () => void }) => ReactNode>> = { clinica: ClinicaMedica, cardiologia: Cardiologia, traumatologia: Traumatologia, endocrinologia: Endocrinologia, kinesiologia: Kinesiologia, nutricion: Nutricion };
 export type Elegido = { readonly que: 'sistema'; readonly id: IdDeSistema } | { readonly que: 'quien'; readonly id: string } | null;
 
 export function Areas() {
@@ -42,9 +46,10 @@ export function Areas() {
     cambiarLaDireccion(RUTA, { agregarAlHistorial: true });
     window.scrollTo({ top: 0 });
   };
-  if (mesa === 'cardiologia') return <Cardiologia alVolver={volver} />;
-  if (mesa === 'kinesiologia') return <Kinesiologia alVolver={volver} />;
-  if (mesa === 'nutricion') return <Nutricion alVolver={volver} />;
+  if (mesa) {
+    const Suya = LA_MESA[mesa];
+    return <Suya alVolver={volver} />;
+  }
   return <Entrada elegido={elegido} alElegir={setElegido} alAbrir={abrir} />;
 }
 
