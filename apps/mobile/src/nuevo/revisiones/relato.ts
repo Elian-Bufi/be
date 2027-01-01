@@ -7,6 +7,7 @@
  * - **Sin juicios ni puntajes:** una cuenta lleva su base y nunca un porcentaje (REG-06-117 y 125).
  */
 import {
+  COPY_REVISIONES_PROPIAS,
   claveDelGraficoDelInforme,
   ETIQUETA_DE_RESULTADO,
   NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
@@ -313,6 +314,16 @@ export function loQueCambia(r: Pick<RevisionPropia, 'result' | 'application'>, d
   const titulo = titulos[r.result];
   if (!cambiaElPlan(r.result)) return { titulo, estado: null, pendiente: false };
   return r.application ? { titulo, estado: `Se aplicó el ${diaDe(r.application.appliedAt)}`, pendiente: false } : { titulo, estado: 'Todavía no se aplicó', pendiente: true };
+}
+
+/**
+ * Lo que significa el resultado, hoy. Los textos de `ADJUST` y `REPLACE` anuncian lo que el profesional va a hacer: una vez aplicado, se
+ * dice en pasado. No dice que ese plan sea el de ahora, porque después pudo venir otro.
+ */
+export function queSignificaHoy(r: Pick<RevisionPropia, 'result' | 'application'>): string {
+  if (r.application && r.result === 'ADJUST') return 'Tu profesional ajustó tu plan y ya lo aplicó.';
+  if (r.application && r.result === 'REPLACE') return 'Tu profesional preparó un plan nuevo y ya lo aplicó.';
+  return COPY_REVISIONES_PROPIAS.queSignifica[r.result];
 }
 
 const enDias = (f: string): number => Math.round(Date.parse(`${f}T00:00:00Z`) / 86_400_000);

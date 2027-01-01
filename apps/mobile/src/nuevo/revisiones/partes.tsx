@@ -2,7 +2,7 @@
  * Cada parte de una revisión: lo que se mira y lo que se lee. En el teléfono, uno debajo del otro; en la computadora, lo que
  * se mira a la izquierda y lo que se lee a la derecha. Lo mismo sirve para «En partes» y para «Todo junto».
  */
-import { COPY_REVISIONES_PROPIAS, type InformeParaLasSalidas } from '@be/domain';
+import { type InformeParaLasSalidas } from '@be/domain';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { dia, fechaCorta, fechaCivilDeUnInstante } from '../../formato';
@@ -35,6 +35,7 @@ import {
   NOMBRE_DEL_AREA,
   POR_QUE,
   proximaRevision,
+  queSignificaHoy,
   tramoEscrito,
   type AreaDeLaRevision,
   type Parte,
@@ -325,7 +326,7 @@ function ElPorQue({ area, r, ir, junto }: LoDeLaRevision) {
           <Texto clase="lectura">{r.rationale}</Texto>
           {cambiaElPlan(r.result) || r.result === 'FINALIZE' ? (
             <Texto clase="nota" color="tenue">
-              {COPY_REVISIONES_PROPIAS.queSignifica[r.result]}
+              {queSignificaHoy(r)}
             </Texto>
           ) : null}
         </View>
