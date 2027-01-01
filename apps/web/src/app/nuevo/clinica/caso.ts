@@ -161,6 +161,30 @@ export const ANOTADO: readonly { readonly id: string; readonly titulo: string; r
   { id: 'papel-del-94', titulo: 'Falta el papel de la operación de 1994', dice: 'Solo está lo que contó Nora. Se le puede pedir a la institución donde se operó, si todavía lo guarda.', toca: 'cirugia', de: ['vesicula'] },
 ];
 
+/** Qué parte del cuerpo nombra cada papel que no trae valores, con la clave de `DONDE`. El que no nombra ninguna no está. */
+export const EN_QUE_PARTE: Readonly<Record<string, string>> = {
+  vesicula: 'papel-del-94',
+  hipo: 'Hipotiroidismo',
+  ar: 'Artritis reumatoidea',
+  hta: 'Hipertensión',
+  dmo: 'repetir-densitometria',
+  'eco-tiroides': 'Hipotiroidismo',
+  'control-24': 'Artritis reumatoidea',
+  ecocardio: 'corazon',
+  'control-25': 'Artritis reumatoidea',
+  guardia: 'hombro',
+  rx: 'hombro',
+  'hombro-1': 'hombro',
+  'eco-hombro': 'Tendón roto en el hombro derecho',
+  resonancia: 'Tendón roto en el hombro derecho',
+  'hombro-2': 'hombro',
+  'tiroides-26': 'Hipotiroidismo',
+  'kine-1': 'hombro',
+  'kine-2': 'hombro',
+  'hombro-3': 'Tendón roto en el hombro derecho',
+  electro: 'corazon',
+};
+
 /** Lo que midieron los estudios del hombro. `corrida`: cuánto se fue la punta hacia adentro, si el estudio lo dice. */
 export const DEL_HOMBRO = [
   { hecho: 'eco-hombro', fecha: '2026-04-28', mm: 14, corrida: null, losOtros: 'Este estudio no dice cómo están los otros tendones del hombro.' },

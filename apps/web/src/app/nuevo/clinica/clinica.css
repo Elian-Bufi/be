@@ -64,8 +64,16 @@
   background: radial-gradient(circle at 50% 45%, var(--be-alta), var(--superficie) 70%);
 }
 
-.be-clinica__queda:has(> fieldset) > .be-clinica__lamina {
+.be-clinica__queda:has(> .be-clinica__mirar) > .be-clinica__lamina {
   height: clamp(19rem, calc(100dvh - 13.5rem), 40rem);
+}
+
+.be-clinica__mirar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 100%;
 }
 
 .be-clinica__aro {
@@ -107,6 +115,18 @@
 
 .be-clinica__lienzo > canvas:active {
   cursor: grabbing;
+}
+
+/* En la hoja, lo que está cerca del borde de abajo se va antes de llegar a los botones. */
+.be-clinica__lamina:has(> .be-indice__aro) > .be-clinica__lienzo {
+  mask-image: linear-gradient(black calc(100% - 100px), transparent calc(100% - 66px));
+}
+
+/* Lo que va encima del cuerpo no tapa: el cuerpo se sigue girando con el dedo. */
+.be-clinica__encima {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .be-clinica__donde {
@@ -213,6 +233,10 @@
   border-color: var(--be-borde-control);
 }
 
+.be-clinica__ultimo[data-senalado] {
+  border-color: var(--ahora);
+}
+
 .be-clinica__ultimo > strong {
   font-family: var(--be-titulo);
   font-size: 1.5rem;
@@ -306,8 +330,13 @@ button.be-clinica__renglon {
   cursor: pointer;
 }
 
-button.be-clinica__renglon:hover {
+button.be-clinica__renglon:hover,
+.be-clinica__renglon[data-senalado] {
   background: var(--be-velo);
+}
+
+.be-clinica__renglon[data-senalado] > strong {
+  color: var(--enlace);
 }
 
 .be-clinica__renglon > strong {
@@ -522,6 +551,12 @@ button.be-clinica__renglon:hover {
   gap: 0.25rem;
 }
 
+.be-clinica__dia {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .be-clinica__pasar {
   display: flex;
   align-self: center;
@@ -669,7 +704,7 @@ button.be-clinica__renglon:hover {
 
 /* ─── Explicar ─── */
 .be-clinica__contar {
-  justify-self: start;
+  flex: none;
 }
 
 .be-clinica__pasos {
@@ -1003,7 +1038,7 @@ button.be-clinica__renglon:hover {
   }
 
   .be-clinica__lamina,
-  .be-clinica__queda:has(> fieldset) > .be-clinica__lamina {
+  .be-clinica__queda:has(> .be-clinica__mirar) > .be-clinica__lamina {
     height: clamp(17rem, 52dvh, 26rem);
   }
 }
@@ -1023,6 +1058,18 @@ button.be-clinica__renglon:hover {
 
   .be-clinica__ultimo {
     padding-inline: 0.75rem;
+  }
+}
+
+/* En el teléfono más chico, «Contárselo» va primero y el cuerpo cede un poco: se tiene que ver al entrar. */
+@media (max-width: 22.5em) {
+  .be-clinica__queda:has(> .be-clinica__mirar) > .be-clinica__lamina {
+    height: clamp(16.5rem, calc(100dvh - 23.5rem), 40rem);
+  }
+
+  .be-clinica__mirar {
+    flex-direction: column-reverse;
+    align-items: center;
   }
 }
 

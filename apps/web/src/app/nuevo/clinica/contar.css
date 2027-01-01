@@ -38,6 +38,23 @@ html:has(.be-contar[open]) {
   padding: 0;
 }
 
+/* Con lugar a los costados, el título va al lado del aro: todo el alto es para el dibujo. */
+@media (min-width: 62.5em) {
+  .be-contar.be-ventana > .be-ventana__cabeza {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+  }
+
+  .be-contar.be-ventana > .be-ventana__cabeza > * {
+    pointer-events: auto;
+  }
+
+  .be-contar.be-ventana > .be-ventana__cabeza h2 {
+    max-width: 20rem;
+  }
+}
+
 .be-contar__todo {
   position: relative;
   display: flex;
@@ -62,11 +79,13 @@ html:has(.be-contar[open]) {
   pointer-events: none;
 }
 
-.be-contar__lienzo > canvas {
+.be-contar__lienzo > canvas,
+.be-contar__dibujo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
 /* ─── El aro ─── */
@@ -91,6 +110,15 @@ html:has(.be-contar[open]) {
 
 .be-contar__aro > .be-contar__marcas {
   stroke-width: 0.45;
+}
+
+/* Donde lo cruza el dibujo, el aro se abre. */
+.be-contar__aro > .be-contar__puente {
+  transition: opacity var(--be-lento);
+}
+
+.be-contar__aro > .be-contar__puente[data-abierto] {
+  opacity: 0;
 }
 
 .be-contar__aro .be-contar__trazo {
@@ -136,124 +164,28 @@ html:has(.be-contar[open]) {
   line-height: 1.5rem;
   text-align: center;
   pointer-events: none;
+  translate: 0 -50%;
   animation: be-contar-abre var(--be-lento) var(--be-curva);
 }
 
-/* ─── Por dentro ─── */
-.be-contar__dibujo {
+/* ─── Lo que se lee sobre el dibujo ─── */
+/* Se pinta y no se ve: con cero, el navegador no lo pintaría. */
+.be-contar__ensayo {
   position: absolute;
   inset: 0;
-  opacity: 0;
+  opacity: 0.004;
   pointer-events: none;
-  transform-origin: 0 0;
-}
-
-.be-contar__dibujo > * {
-  position: absolute;
-}
-
-.be-contar__dibujo > svg {
-  inset: 0;
-}
-
-.be-contar__organo path {
-  fill: color-mix(in srgb, var(--ahora) 12%, var(--superficie));
-  stroke: var(--ahora);
-  stroke-linejoin: round;
-  stroke-width: 2.25;
-  vector-effect: non-scaling-stroke;
-}
-
-.be-contar__organo .be-contar__pliegues {
-  fill: none;
-  stroke: var(--be-linea-fuerte);
-  stroke-linecap: round;
-  stroke-width: 1.25;
-}
-
-.be-contar__corriente,
-.be-contar__huella {
-  mask-image: linear-gradient(90deg, black calc(100% - min(14rem, 30%)), transparent);
-  transition:
-    clip-path 1200ms var(--be-curva),
-    opacity var(--be-lento);
-}
-
-.be-contar__corriente {
-  overflow: hidden;
-  background: var(--be-velo);
-}
-
-/* La misma separación y la misma velocidad siempre: lo que cambia es cuántas filas entran. */
-.be-contar__corriente > i {
-  position: absolute;
-  inset-inline: -20px 0;
-  height: 8px;
-  margin-block-start: -4px;
-  background-image: radial-gradient(circle, var(--ahora) 2.5px, transparent 3.25px);
-  background-size: 20px 8px;
-  opacity: 0;
-  transition: opacity var(--be-lento);
-  animation: be-contar-corre 900ms linear infinite;
-  will-change: transform;
-}
-
-.be-contar__corriente > i[data-va] {
-  opacity: 1;
-}
-
-@keyframes be-contar-corre {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(20px);
-  }
-}
-
-.be-contar__huella {
-  background: color-mix(in srgb, var(--ahora) 20%, transparent);
-  opacity: 0;
-}
-
-.be-contar__huella[data-va] {
-  opacity: 1;
-}
-
-.be-contar__orilla {
-  height: 1.5px;
-  background: linear-gradient(90deg, var(--ahora) 70%, transparent);
-  transform-origin: 0 50%;
-  transition: transform 1200ms var(--be-curva);
-}
-
-.be-contar__promedio {
-  border-block-start: 2px dashed var(--texto);
-  opacity: 0;
-  transition: opacity var(--be-lento);
-}
-
-.be-contar__promedio[data-va] {
-  opacity: 0.85;
-}
-
-.be-contar__mide {
-  width: 2px;
-  background: var(--texto);
-  opacity: 0;
-  transition:
-    transform 1200ms var(--be-curva),
-    opacity var(--be-lento);
-}
-
-.be-contar__mide[data-va] {
-  opacity: 1;
 }
 
 .be-contar__numero {
+  position: absolute;
   display: grid;
+  pointer-events: none;
   animation: be-contar-abre var(--be-lento) var(--be-curva);
+}
+
+.be-contar__numero[data-de='tendon'] {
+  transform: translateY(-50%);
 }
 
 .be-contar__numero > strong {
@@ -271,19 +203,33 @@ html:has(.be-contar[open]) {
   white-space: nowrap;
 }
 
+.be-contar__rotulo {
+  position: absolute;
+  color: var(--texto);
+  font-size: clamp(0.875rem, 0.7rem + 0.45vw, 1.125rem);
+  line-height: 1.3;
+  text-align: end;
+  text-wrap: balance;
+  pointer-events: none;
+  animation: be-contar-abre var(--be-lento) var(--be-curva);
+}
+
 .be-contar__marca {
+  position: absolute;
   display: grid;
   gap: 0.25rem;
+  justify-content: start;
   color: var(--texto);
   font-size: clamp(0.875rem, 0.7rem + 0.45vw, 1.125rem);
   line-height: 1.35;
+  pointer-events: none;
   animation: be-contar-abre var(--be-lento) var(--be-curva);
 }
 
 .be-contar__marca > li {
   display: grid;
-  grid-template-columns: 1.3em minmax(0, 1fr);
-  gap: 0.4em;
+  grid-template-columns: 1.5em minmax(0, 1fr);
+  gap: 0.5em;
 }
 
 .be-contar__marca > li::before {
@@ -294,48 +240,28 @@ html:has(.be-contar[open]) {
   content: '';
 }
 
-.be-contar__marca > [data-que='huella']::before {
+.be-contar__marca > [data-que='filtro']::before {
   height: 0.75rem;
   margin-block-start: 0.3em;
   border: 0;
-  background: color-mix(in srgb, var(--ahora) 30%, transparent);
+  border-block-start: 2px solid var(--ahora);
+  background: color-mix(in srgb, var(--ahora) 28%, transparent);
 }
 
-.be-contar__entra {
-  opacity: 0;
-  transition: opacity var(--be-lento);
+.be-contar__marca > [data-que='oxigeno']::before {
+  height: 0.8em;
+  margin-block-start: 0.25em;
+  border: 1.5px dashed var(--ahora);
+  border-radius: 50%;
 }
 
-.be-contar__entra[data-va] {
-  opacity: 1;
-}
-
-.be-contar__entra > path {
-  fill: none;
-}
-
-.be-contar__cauce {
-  stroke: var(--be-velo);
-}
-
-.be-contar__hilo {
-  stroke: var(--be-linea-fuerte);
-  stroke-width: 10;
-  opacity: 0.35;
-}
-
-.be-contar__gotas {
-  stroke: var(--be-borde-control);
-  stroke-dasharray: 0 20;
-  stroke-linecap: round;
-  stroke-width: 5;
-  animation: be-contar-baja 900ms linear infinite;
-}
-
-@keyframes be-contar-baja {
-  to {
-    stroke-dashoffset: -20;
-  }
+.be-contar__marca > [data-que='orden']::before {
+  justify-self: center;
+  width: 0.5em;
+  height: 0.5em;
+  margin-block-start: 0.4em;
+  border: 1.5px solid var(--texto);
+  border-radius: 50%;
 }
 
 /* ─── La frase ─── */
@@ -362,6 +288,16 @@ html:has(.be-contar[open]) {
   letter-spacing: -0.02em;
   text-align: center;
   text-wrap: balance;
+}
+
+/* Con qué se compara en casa: la otra voz. */
+.be-contar__frases > [data-aparte='encasa'] {
+  font-family: var(--be-serif);
+  font-size: clamp(1.75rem, 0.5rem + 3.4vw, 3.75rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
 }
 
 .be-contar__lugar {
@@ -393,16 +329,11 @@ html:has(.be-contar[open]) {
 
 .be-contar__espera {
   position: absolute;
-  inset: 45% 0 auto;
+  inset: 45% 1rem auto;
   color: var(--tenue);
   text-align: center;
+  text-wrap: balance;
   pointer-events: none;
-}
-
-/* Sin el cuerpo en 3D, el dibujo aparece en su lugar y lo demás se cuenta igual. */
-.be-contar__todo[data-estado='falla'][data-donde='adentro'] .be-contar__dibujo {
-  opacity: 1;
-  transition: opacity var(--be-lento);
 }
 
 @media (max-width: 47.5em) {
@@ -432,16 +363,24 @@ html:has(.be-contar[open]) {
     font-size: min(clamp(1.375rem, 6.4vw, 1.75rem), 9vw);
   }
 
+  .be-contar__frases > [data-aparte='encasa'] {
+    font-size: min(clamp(1.625rem, 7.6vw, 2.125rem), 10.5vw);
+  }
+
   /* Con la letra del sistema muy grande, la frase crece y el dibujo no se va de la pantalla. */
   .be-contar__parte {
     font-size: min(1.125rem, 6vw);
   }
 
   .be-contar__marca,
+  .be-contar__rotulo,
   .be-contar__numero > small {
-    gap: 0.25em;
     font-size: min(0.875rem, 4.6vw);
     line-height: 1.25;
+  }
+
+  .be-contar__marca {
+    justify-content: center;
   }
 
   .be-contar__boton.be-redondo {
@@ -454,24 +393,15 @@ html:has(.be-contar[open]) {
   .be-contar.be-ventana,
   .be-contar__parte,
   .be-contar__numero,
+  .be-contar__rotulo,
   .be-contar__marca,
-  .be-contar__frase > span,
-  .be-contar__gotas,
-  .be-contar__corriente > i {
+  .be-contar__frase > span {
     animation: none;
   }
 
-  .be-contar__trazo,
   .be-contar__aro .be-contar__trazo,
-  .be-contar__punto,
-  .be-contar__corriente,
-  .be-contar__corriente > i,
-  .be-contar__huella,
-  .be-contar__orilla,
-  .be-contar__promedio,
-  .be-contar__mide,
-  .be-contar__entra,
-  .be-contar__todo .be-contar__dibujo {
+  .be-contar__aro > .be-contar__puente,
+  .be-contar__punto {
     transition: none;
   }
 }

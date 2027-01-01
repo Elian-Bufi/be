@@ -11,7 +11,7 @@ import { Fecha, Fuentes } from './comunes';
 import { Contar } from './contar';
 import { Cuerpo } from './cuerpo';
 import { PorDentro } from './dibujos';
-import { elConjunto, lasEscenas, type Escena, type EscenaDelCuerpo, type IdDeEscena } from './escenas';
+import { elConjunto, lasEscenas, type Escena, type EscenaDelCuerpo, type IdDeEscena, type Paso, type Vez } from './escenas';
 import { cuando } from './lectura';
 
 type Cual = IdDeEscena | 'conjunto';
@@ -30,11 +30,24 @@ export function Explicar() {
   return escena ? <UnaEscena escena={escena} donde={donde} alMirar={setDonde} elegir={elegir} /> : <ElConjunto escena={todo.conjunto} elegir={elegir} />;
 }
 
+/** Debajo de lo que se mira, a la vista al entrar: cómo se lo mira, y contárselo a pantalla completa. */
+function Manejo({ escena, pasos, veces, children }: { escena: Escena | EscenaDelCuerpo; pasos: () => readonly Paso[]; veces: readonly Vez[]; children: ReactNode }) {
+  const [contando, setContando] = useState(false);
+  return (
+    <div className="be-clinica__mirar">
+      {children}
+      <button type="button" className="be-boton be-clinica__contar" onClick={() => setContando(true)}>
+        <Icono nombre="ver" /> Contárselo
+      </button>
+      {contando ? <Contar escena={escena} pasos={pasos()} veces={veces} alCerrar={() => setContando(false)} /> : null}
+    </div>
+  );
+}
+
 function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; donde: 'cuerpo' | 'dentro'; alMirar: (d: 'cuerpo' | 'dentro') => void; elegir: ReactNode }) {
   const primera = e.veces[0];
   const [id, setId] = useState<string | null>(null);
   const esta = e.veces.find((v) => v.id === id) ?? e.veces.at(-1)!;
-  const [contando, setContando] = useState(false);
   return (
     <div className="be-clinica__dos">
       <div className="be-clinica__elige">{elegir}</div>
@@ -46,23 +59,19 @@ function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; dond
         ) : (
           <PorDentro escena={e} esta={esta} primera={primera} />
         )}
-        <Segmento
-          etiqueta="Dónde se mira"
-          valor={donde}
-          opciones={[
-            { valor: 'cuerpo', texto: 'En el cuerpo' },
-            { valor: 'dentro', texto: 'Por dentro' },
-          ]}
-          alElegir={alMirar}
-        />
+        <Manejo escena={e} pasos={() => e.pasos(esta, primera)} veces={[esta, primera]}>
+          <Segmento
+            etiqueta="Dónde se mira"
+            valor={donde}
+            opciones={[
+              { valor: 'cuerpo', texto: 'En el cuerpo' },
+              { valor: 'dentro', texto: 'Por dentro' },
+            ]}
+            alElegir={alMirar}
+          />
+        </Manejo>
       </div>
       <LoQueSeDice escena={e} cuenta={e.cuenta(esta, primera)}>
-        {e.pasos ? (
-          <button type="button" className="be-boton be-clinica__contar" onClick={() => setContando(true)}>
-            <Icono nombre="ver" /> Contárselo
-          </button>
-        ) : null}
-        {contando && e.pasos ? <Contar escena={e} pasos={e.pasos(esta, primera)} veces={[esta, primera]} alCerrar={() => setContando(false)} /> : null}
         <p className="be-clinica__numero">
           <strong>{esta.escrito}</strong> {e.unidad}
           <Fecha fecha={esta.fecha} />
@@ -83,7 +92,9 @@ export function ElConjunto({ escena: e, elegir }: { escena: EscenaDelCuerpo; ele
         <Cuerpo mira={parte.cuerpo}>
           <p className="be-clinica__donde">{parte.cuerpo.dicho}</p>
         </Cuerpo>
-        <Segmento etiqueta="Qué se enciende" valor={parte.id} opciones={e.partes.map((p) => ({ valor: p.id, texto: p.texto }))} alElegir={setId} />
+        <Manejo escena={e} pasos={() => e.pasos} veces={[]}>
+          <Segmento etiqueta="Qué se enciende" valor={parte.id} opciones={e.partes.map((p) => ({ valor: p.id, texto: p.texto }))} alElegir={setId} />
+        </Manejo>
       </div>
       <LoQueSeDice escena={e} cuenta={e.cuenta} />
     </div>

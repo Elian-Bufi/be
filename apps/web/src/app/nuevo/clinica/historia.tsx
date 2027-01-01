@@ -2,18 +2,21 @@
 
 /**
  * La historia: la hoja única, un valor en el tiempo con lo que pasaba alrededor, y lo que quedó abierto. Cada cosa dice de qué papel
- * sale: tocarla lo abre al costado. El cuerpo acompaña y enciende lo que se mira.
+ * sale: tocarla lo abre al costado. En la hoja el cuerpo es el índice: cada cosa está encendida en su lugar y unida con su nombre, y
+ * alrededor van los años, con una marca por papel. En las otras dos partes, acompaña y enciende lo que se mira.
  */
 import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, historiaDesde, loQueDiceAlLado, serieDe, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
+import { useMedida } from '../piezas/usar-medida';
 import { Ventana } from '../piezas/ventana';
 import { EQUIPO, HECHOS, HOJA, PERSONA, TOMA, VIENE, type Renglon } from './caso';
 import { Fecha } from './comunes';
-import { Cuerpo } from './cuerpo';
-import { cuando, DONDE, escrito, loAbierto, LOS_VALORES, NOMBRE_DE_LA_CLASE, NOMBRE_DEL_AREA, NOMBRE_DEL_ORIGEN, VALORES, type EnElCuerpo, type LoAbierto, type ValorQueSeMira } from './lectura';
+import { Cuerpo, type AdondeVa } from './cuerpo';
+import { AroDelTiempo, elAroDelIndice, LosNombres, METROS_EN_EL_ARO, useLasLineas } from './indice';
+import { cuando, deQueHabla, DONDE, ENTERO, enReposo, enSuLugar, escrito, INDICE, loAbierto, LOS_VALORES, NOMBRE_DE_LA_CLASE, NOMBRE_DEL_AREA, NOMBRE_DEL_ORIGEN, VALORES, type EnElCuerpo, type LoAbierto, type ValorQueSeMira } from './lectura';
 import { EnElTiempo } from './tiempo';
 
 const PARTES = ['hoja', 'tiempo', 'abierto'] as const;
@@ -32,16 +35,40 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
   const [valor, setValor] = useState<ValorQueSeMira>('creatinina');
   // `null`: cerró el que estaba abierto y no hay ninguno. Al entrar se abre el primero.
   const [abierto, setAbierto] = useState<string | null | undefined>(undefined);
-  const [senalado, setSenalado] = useState<string | null>(null);
+  /** Lo que se señala, en la hoja o en el cuerpo: se enciende de los dos lados. */
+  const [senalados, setSenalados] = useState<readonly string[]>([]);
+  /** Lo que se tocó: ahí va la cámara. */
+  const [mirado, setMirado] = useState<string | null>(null);
+  const [dia, setDia] = useState<string | null>(null);
   const [deAtras, setDeAtras] = useState<LoDeAtras | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
   const abiertos = useMemo(() => loAbierto(historia), [historia]);
   const elegido = abierto === null ? null : (abiertos.find((a) => a.id === abierto) ?? abiertos[0] ?? null);
-  const mira: EnElCuerpo | null = (parte === 'tiempo' ? DONDE[valor] : parte === 'abierto' ? DONDE[elegido?.id ?? ''] : DONDE[senalado ?? '']) ?? null;
+  const papeles = useMemo(() => vigentes(historia), [historia]);
+  const indice = useMemo(() => INDICE.filter((i) => HOJA.some((b) => b.renglones.some((r) => r.nombre === i.id)) || LOS_VALORES.some((v) => v === i.id && serieDe(historia, v).length > 0)), [historia]);
+  const lineas = useLasLineas(indice);
+  const [caja, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
+  const aro = useMemo(() => (w && h ? elAroDelIndice(w, h) : null), [w, h]);
+  const delDia = useMemo(() => (dia ? [...new Set(papeles.filter((p) => p.fecha === dia).flatMap(deQueHabla))] : null), [dia, papeles]);
+  const enLaHoja = useMemo((): AdondeVa => {
+    const enElAro = (c: EnElCuerpo): AdondeVa => (aro ? { ...c, alto: ((c.alto ?? METROS_EN_EL_ARO) * h) / (aro.r * 2), medio: aro.y } : c);
+    // Lo señalado se enciende del todo, y lo demás de la historia queda suave. De un día, o de cerca, solo eso.
+    const fuerte = senalados.length ? senalados : mirado ? [mirado] : [];
+    const luz = enSuLugar(fuerte.length ? fuerte : (delDia ?? []));
+    const suave = (delDia || mirado ? [] : enReposo(indice.map((i) => i.id))).filter((n) => !luz.includes(n));
+    const dicho = fuerte.length ? fuerte.map((id) => DONDE[id]?.dicho).filter(Boolean).join('. ') : delDia ? (delDia.map((id) => DONDE[id].dicho).join('. ') || 'Ese día no nombra una parte del cuerpo') : 'Lo que dice la historia, cada cosa en su lugar';
+    return { ...enElAro(mirado ? DONDE[mirado] : ENTERO), luz, suave, dicho };
+  }, [aro, delDia, h, indice, mirado, senalados]);
+  const mira: AdondeVa | null = (parte === 'tiempo' ? DONDE[valor] : parte === 'abierto' ? DONDE[elegido?.id ?? ''] : enLaHoja) ?? null;
+  const senalar = useCallback((ids: readonly string[]) => setSenalados((antes) => (String(antes) === String(ids) ? antes : ids)), []);
   const verElValor = (v: ValorQueSeMira) => {
     setValor(v);
     setParte('tiempo');
+    setSenalados([]);
   };
+  const esHoja = parte === 'hoja';
+  // Con el dedo, cada nombre mide 44 puntos.
+  const cada = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 44 : Math.max(30, rem * 1.9);
   return (
     <div className="be-clinica__dos">
       <div className="be-clinica__elige">
@@ -57,14 +84,39 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
         />
       </div>
       <div className="be-clinica__queda">
-        <Cuerpo mira={mira} avance={parte === 'tiempo' ? avance : parte === 'abierto' && elegido ? abiertos.indexOf(elegido) / abiertos.length : null}>
-          <p className="be-clinica__donde" data-vacio={mira ? undefined : ''}>
-            {mira?.dicho}
-          </p>
+        <Cuerpo
+          mira={mira}
+          avance={parte === 'tiempo' ? avance : parte === 'abierto' && elegido ? abiertos.indexOf(elegido) / abiertos.length : null}
+          {...(esHoja
+            ? {
+                aro: aro ? <AroDelTiempo papeles={papeles} lugar={aro} dia={dia} alElegir={(f) => (setDia(f), setMirado(null))} /> : <></>,
+                alDibujar: lineas.seguir,
+                alPuntero: (p) => {
+                  if (!p) return senalar([]);
+                  // De cerca los otros lugares no están a la vista: tocar el cuerpo vuelve a verlo entero.
+                  if (mirado) return void (p.toca && setMirado(null));
+                  const ids = lineas.cerca(p.x, p.y);
+                  if (!p.toca) return senalar(ids);
+                  senalar([]);
+                  setMirado(ids[0] ?? null);
+                },
+              }
+            : {})}
+        >
+          <div ref={caja} className="be-clinica__encima">
+            {esHoja && aro ? <LosNombres indice={indice} lineas={lineas} lugar={aro} metros={1.68} cada={cada} senalados={senalados} mirado={mirado} deEseDia={delDia} alSenalar={senalar} alMirar={setMirado} /> : null}
+          </div>
+          {/* En la hoja lo dicen los nombres. */}
+          {esHoja ? null : (
+            <p className="be-clinica__donde" data-vacio={mira ? undefined : ''}>
+              {mira?.dicho}
+            </p>
+          )}
         </Cuerpo>
       </div>
       <div className="be-clinica__lee">
-        {parte === 'hoja' ? <LaHoja historia={historia} alVerElValor={verElValor} alAbrir={setDeAtras} senalar={setSenalado} alVerLoAbierto={(id) => (setAbierto(id), setParte('abierto'))} /> : null}
+        {esHoja && dia ? <ElDia dia={dia} papeles={papeles} alAbrir={setDeAtras} alIr={setDia} /> : null}
+        {esHoja ? <LaHoja historia={historia} senalados={senalados.length ? senalados : mirado ? [mirado] : []} alVerElValor={verElValor} alAbrir={setDeAtras} senalar={(id) => senalar(id ? [id] : [])} alMirar={setMirado} alVerLoAbierto={(id) => (setAbierto(id), setParte('abierto'))} /> : null}
         {parte === 'tiempo' ? <EnElTiempo historia={historia} valor={valor} alElegir={setValor} alAbrir={setDeAtras} alAvanzar={setAvance} /> : null}
         {parte === 'abierto' ? <LoQueQuedo abiertos={abiertos} elegido={elegido} alElegir={setAbierto} alAbrir={setDeAtras} historia={historia} /> : null}
       </div>
@@ -81,7 +133,46 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
 
 const LUGAR_CORTO: Readonly<Record<Lugar, string>> = { 'por-encima': 'Por encima del rango', 'por-debajo': 'Por debajo del rango', dentro: 'Dentro del rango', 'sin-rango': 'Sin rango', 'no-se-sabe': 'Sin un número exacto' };
 
-export function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { historia: LaHistoria; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
+/** Lo que hay de un día: sus papeles, y cómo pasar al de antes o al de después. */
+export function ElDia({ dia, papeles, alAbrir, alIr }: { dia: string; papeles: LaHistoria; alAbrir: (d: LoDeAtras) => void; alIr: (fecha: string | null) => void }) {
+  const dias = [...new Set(papeles.map((p) => p.fecha))].sort();
+  const va = dias.indexOf(dia);
+  return (
+    <section className="be-clinica__elegido" aria-live="polite" aria-label={`Lo que hay de ${cuando(dia)}`}>
+      <div className="be-clinica__dia">
+        <h2>
+          <Fecha fecha={dia} />
+        </h2>
+        <span className="be-clinica__pasar">
+          <button type="button" className="be-redondo" aria-label="El día anterior" disabled={va <= 0} onClick={() => alIr(dias[va - 1])}>
+            <Icono nombre="izquierda" />
+          </button>
+          <button type="button" className="be-redondo" aria-label="El día siguiente" disabled={va >= dias.length - 1} onClick={() => alIr(dias[va + 1])}>
+            <Icono nombre="derecha" />
+          </button>
+          <button type="button" className="be-redondo" aria-label="Volver a toda la historia" onClick={() => alIr(null)}>
+            <Icono nombre="cerrar" />
+          </button>
+        </span>
+      </div>
+      <ul>
+        {papeles.filter((p) => p.fecha === dia).map((h) => (
+          <li key={h.id}>
+            <button type="button" className="be-clinica__renglon" aria-haspopup="dialog" onClick={() => alAbrir({ titulo: h.titulo, de: [h.id] })}>
+              <strong>{h.titulo}</strong>
+              <span>
+                {NOMBRE_DEL_AREA[h.autor.area]} · {h.texto ?? LOS_VALORES.filter((v) => h.valores?.[v]).map((v) => `${VALORES[v].nombre} ${escrito(v, h.valores![v]!)}`).join(', ')}
+              </span>
+              <Icono nombre="derecha" tamano={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function LaHoja({ historia, senalados = [], alVerElValor, alAbrir, senalar, alMirar, alVerLoAbierto }: { historia: LaHistoria; senalados?: readonly string[]; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alMirar?: (id: string) => void; alVerLoAbierto: (id: string) => void }) {
   const toma = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
   return (
     <>
@@ -94,7 +185,7 @@ export function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbiert
             const fuera = u.lugar === 'por-encima' || u.lugar === 'por-debajo';
             return (
               <li key={v}>
-                <button type="button" className="be-clinica__ultimo" onClick={() => alVerElValor(v)} onPointerEnter={() => senalar(v)} onPointerLeave={() => senalar(null)} onFocus={() => senalar(v)} onBlur={() => senalar(null)}>
+                <button type="button" className="be-clinica__ultimo" data-senalado={senalados.includes(v) ? '' : undefined} onClick={() => alVerElValor(v)} onPointerEnter={() => senalar(v)} onPointerLeave={() => senalar(null)} onFocus={() => senalar(v)} onBlur={() => senalar(null)}>
                   <span>{VALORES[v].nombre}</span>
                   <strong>
                     {escrito(v, u)} <small>{VALORES[v].unidad}</small>
@@ -116,7 +207,7 @@ export function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbiert
             <ul>
               {b.renglones.map((r) => (
                 <li key={r.nombre}>
-                  <UnRenglon renglon={r} alAbrir={alAbrir} senalar={senalar} alVerLoAbierto={alVerLoAbierto} />
+                  <UnRenglon renglon={r} senalado={senalados.includes(r.nombre)} alAbrir={(d) => (DONDE[r.nombre] && alMirar?.(r.nombre), alAbrir(d))} senalar={senalar} alVerLoAbierto={alVerLoAbierto} />
                 </li>
               ))}
             </ul>
@@ -164,7 +255,7 @@ export function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbiert
   );
 }
 
-function UnRenglon({ renglon: r, alAbrir, senalar, alVerLoAbierto }: { renglon: Renglon; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
+function UnRenglon({ renglon: r, senalado, alAbrir, senalar, alVerLoAbierto }: { renglon: Renglon; senalado: boolean; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
   const dice = (
     <>
       <strong>{r.nombre}</strong>
@@ -175,7 +266,7 @@ function UnRenglon({ renglon: r, alAbrir, senalar, alVerLoAbierto }: { renglon: 
   return (
     <>
       {r.de.length ? (
-        <button type="button" className="be-clinica__renglon" aria-haspopup="dialog" {...enciende} onClick={() => alAbrir({ titulo: r.nombre, de: r.de })}>
+        <button type="button" className="be-clinica__renglon" data-senalado={senalado ? '' : undefined} aria-haspopup="dialog" {...enciende} onClick={() => alAbrir({ titulo: r.nombre, de: r.de })}>
           {dice}
           <Icono nombre="derecha" tamano={18} />
         </button>

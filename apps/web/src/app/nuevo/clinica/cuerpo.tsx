@@ -4,33 +4,37 @@
  * El cuerpo de BE Clínica adentro de React. El dibujo es un módulo aparte (`public/clinica-3d/cuerpo.js`) que se trae recién acá:
  * React le da la caja, le dice qué encender y lo saca al irse. Si no llega o el navegador no puede, se dice y lo demás se lee igual.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { ENTERO, type EnElCuerpo } from './lectura';
 
-/** Dónde cae algo en la caja, en píxeles desde su esquina: el centro y cuánto mide de alto. */
+/** Dónde cae algo en la caja, en píxeles desde su esquina: el centro, y cuántos píxeles lleva ahí un metro. */
 export interface EnPantalla {
   readonly x: number;
   readonly y: number;
-  readonly alto: number;
+  readonly porMetro: number;
 }
-/** Además de lo de siempre: una sola de las dos mitades de lo que va en par, y en qué lugar exacto de la caja tiene que quedar. */
+/** Además de lo de siempre: en qué lugar exacto de la caja tiene que quedar lo que se mira, o a qué altura va el centro. */
 export interface AdondeVa extends EnElCuerpo {
-  readonly lado?: 1 | -1;
   readonly enPantalla?: EnPantalla;
+  readonly medio?: number;
 }
 export interface CuerpoVivo {
   readonly pon: (p: AdondeVa) => void;
+  /** Cambia lo encendido sin mover la cámara. */
+  readonly encender: (p: EnElCuerpo) => void;
+  /** Arma por adelantado lo que se va a encender más adelante. */
+  readonly preparar: (piezas: readonly string[]) => void;
   /** Un viaje que dura lo que se le dice y avisa al llegar. Con otro `viajar` o un `pon`, se corta donde está y sigue desde ahí. */
   readonly viajar: (p: AdondeVa, ms: number, alLlegar?: () => void) => void;
   /** Dónde se ve ahora una pieza, y cuánto mide de verdad, en metros. */
-  readonly donde: (pieza: string, lado: 1 | -1) => EnPantalla & { readonly metros: number };
+  readonly donde: (pieza: string, lado?: 1 | -1) => EnPantalla & { readonly metros: number };
   readonly girar: (radianes: number) => void;
   readonly acercar: (por: number) => void;
   readonly fuera: () => void;
 }
-type ElModulo = { readonly montar: (caja: HTMLElement, avisos: { readonly alCortarse: () => void; readonly alDibujar?: () => void }) => Promise<CuerpoVivo> };
+type ElModulo = { readonly montar: (caja: HTMLElement, avisos: { readonly alCortarse: () => void; readonly alDibujar?: (va: number) => void }) => Promise<CuerpoVivo> };
 
 const unGuion = (src: string): Promise<void> =>
   new Promise((listo, fallo) => {
@@ -75,11 +79,34 @@ export function Aro({ avance = null }: { avance?: number | null }) {
   );
 }
 
-export function Cuerpo({ mira, avance = null, children }: { mira: EnElCuerpo | null; avance?: number | null; children?: ReactNode }) {
+/** Lo mismo que se miraba, con otra cosa encendida: la cámara no tiene por qué moverse. */
+const mismaMirada = (a: AdondeVa, b: AdondeVa): boolean => (['alto', 'giro', 'arriba', 'centro', 'medio'] as const).every((k) => a[k] === b[k]) && String(a.foco) === String(b.foco);
+
+export function Cuerpo({
+  mira,
+  avance = null,
+  aro,
+  alDibujar,
+  alPuntero,
+  children,
+}: {
+  mira: AdondeVa | null;
+  avance?: number | null;
+  /** Otro aro en lugar del de siempre. */
+  aro?: ReactNode;
+  /** Después de cada cuadro: para lo que se dibuja encima y sigue a una pieza. */
+  alDibujar?: (c: CuerpoVivo) => void;
+  /** Por dónde anda el puntero, en píxeles de la caja, y si tocó. `null`: se fue. */
+  alPuntero?: (donde: { readonly x: number; readonly y: number; readonly toca: boolean } | null) => void;
+  children?: ReactNode;
+}) {
   const lugar = useRef<HTMLDivElement>(null);
   const vivo = useRef<CuerpoVivo | null>(null);
   const ahora = mira ?? ENTERO;
   const loQueMira = useRef(ahora);
+  const encima = useRef(alDibujar);
+  encima.current = alDibujar;
+  const apoyo = useRef<readonly [number, number] | null>(null);
   const [estado, setEstado] = useState<'cargando' | 'listo' | 'falla'>('cargando');
   const [vez, setVez] = useState(0);
 
@@ -89,7 +116,7 @@ export function Cuerpo({ mira, avance = null, children }: { mira: EnElCuerpo | n
     let sigue = true;
     setEstado('cargando');
     traerElModulo()
-      .then((m) => (sigue ? m.montar(caja, { alCortarse: () => setEstado('falla') }) : null))
+      .then((m) => (sigue ? m.montar(caja, { alCortarse: () => setEstado('falla'), alDibujar: () => vivo.current && encima.current?.(vivo.current) }) : null))
       .then(
         (c) => {
           if (!c) return;
@@ -107,14 +134,34 @@ export function Cuerpo({ mira, avance = null, children }: { mira: EnElCuerpo | n
     };
   }, [vez]);
   useEffect(() => {
+    const misma = mismaMirada(loQueMira.current, ahora);
     loQueMira.current = ahora;
-    vivo.current?.pon(ahora);
+    if (misma) vivo.current?.encender(ahora);
+    else vivo.current?.pon(ahora);
   }, [ahora]);
+  const puntero = (e: PointerEvent<HTMLDivElement>, toca: boolean) => {
+    const c = e.currentTarget.getBoundingClientRect();
+    alPuntero?.({ x: e.clientX - c.left, y: e.clientY - c.top, toca });
+  };
 
   return (
     <div className="be-clinica__lamina" data-estado={estado}>
-      <Aro avance={avance} />
-      <div ref={lugar} className="be-clinica__lienzo" role="img" aria-label={ahora.luz.length ? `El cuerpo en 3D. Encendido: ${ahora.dicho}.` : `El cuerpo en 3D, sin nada encendido. ${ahora.dicho}.`} />
+      {aro ?? <Aro avance={avance} />}
+      <div
+        ref={lugar}
+        className="be-clinica__lienzo"
+        role="img"
+        aria-label={ahora.luz.length || ahora.suave?.length ? `El cuerpo en 3D. Encendido: ${ahora.dicho}.` : `El cuerpo en 3D, sin nada encendido. ${ahora.dicho}.`}
+        {...(alPuntero
+          ? {
+              onPointerDown: (e) => (apoyo.current = [e.clientX, e.clientY]),
+              onPointerMove: (e) => e.pointerType === 'mouse' && !e.buttons && puntero(e, false),
+              onPointerLeave: () => alPuntero(null),
+              // Girar el cuerpo no es tocarlo: vale si el dedo no se corrió.
+              onPointerUp: (e) => apoyo.current && Math.hypot(e.clientX - apoyo.current[0], e.clientY - apoyo.current[1]) < 6 && puntero(e, true),
+            }
+          : {})}
+      />
       {children}
       {estado === 'cargando' ? <p className="be-clinica__espera" role="status">Trayendo el cuerpo…</p> : null}
       {estado === 'falla' ? (

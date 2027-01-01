@@ -4,7 +4,7 @@
  */
 import { ANALISIS, cambioDelFiltrado, cambioDePeso, cambioReal, conComa, DICHO_DEL_CAMBIO_REAL, diasEntre, edadEn, esViejo, filtrado, filtradoHabitual, FUENTES_CLINICAS, loQueQuedoAbierto, NOMBRE_DE_LA_FORMULA, serieDe, SIGNO_DEL_COMPARADOR, type AreaMedica, type Hecho, type Historia, type IdDeValor, type IdFuenteClinica, type Medida, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { diaCivil } from '../../../lib/formato';
-import { ANOTADO, COMO_SE_CUENTA, HOY, PERSONA, TOMA } from './caso';
+import { ANOTADO, COMO_SE_CUENTA, EN_QUE_PARTE, HOY, PERSONA, TOMA } from './caso';
 
 export const NOMBRE_DEL_AREA: Readonly<Record<AreaMedica | 'persona', string>> = {
   clinica: 'Clínica médica',
@@ -208,12 +208,22 @@ export interface EnElCuerpo {
   readonly luz: readonly string[];
   /** A qué se acerca. Sin eso, se ve el cuerpo entero. */
   readonly foco?: readonly string[];
+  /** De lo que va en par y es una pieza sola, una de las dos mitades. */
+  readonly lado?: 1 | -1;
+  /** La altura del cuerpo que va en el centro, en metros desde el piso. Sin eso, el centro de lo que se mira. */
+  readonly centro?: number;
   /** Cuánto se ve, en metros. */
   readonly alto?: number;
   readonly giro?: number;
   readonly arriba?: number;
   /** Piezas que se ven de porcelana, sin encender: lo que rodea a lo que se mira. Lo demás queda de vidrio. */
   readonly loza?: readonly string[];
+  /** Encendidas suave: están en la historia, y no son lo que se mira ahora. */
+  readonly suave?: readonly string[];
+  /** Al llegar hasta acá, las arterias se van encendiendo desde el corazón. */
+  readonly recorre?: true;
+  /** Mientras se lo mira, el empuje del corazón pasa por las arterias. */
+  readonly late?: true;
   /** Cómo se llama lo encendido, para decirlo. */
   readonly dicho: string;
 }
@@ -223,12 +233,13 @@ const MANOS: EnElCuerpo = { luz: ['h_palma', 'MANOS'], dicho: 'Las manos y las m
 export const ENTERO: EnElCuerpo = { luz: [], dicho: 'El cuerpo entero' };
 /** El supraespinoso, de cerca: con la escápula y el húmero de porcelana y el resto de vidrio. */
 export const TENDON: EnElCuerpo = { luz: ['m_supraes-'], foco: ['m_supraes-'], loza: ['h_humero-', 'h_escapula-', 'h_clavicula-'], alto: 0.24, giro: -2.9, arriba: 0.7, dicho: 'El supraespinoso derecho, de atrás y de arriba' };
+const CORAZON = ['corazon_d', 'corazon_i'];
 /** Dónde se mira cada cosa: un valor, un renglón de la hoja o algo que quedó abierto. */
 export const DONDE: Readonly<Record<string, EnElCuerpo>> = {
   creatinina: { luz: ['rinones'], foco: ['rinones'], alto: 1.15, dicho: 'Los riñones' },
   hemoglobina: { luz: SANGRE, dicho: 'El corazón y las arterias' },
   tsh: TIROIDES,
-  potasio: { luz: ['corazon_d', 'corazon_i', 'rinones'], foco: ['corazon_d', 'rinones'], alto: 1.15, dicho: 'El corazón y los riñones' },
+  potasio: { luz: [...CORAZON, 'rinones'], foco: ['corazon_d', 'rinones'], alto: 1.15, dicho: 'El corazón y los riñones' },
   // La PCR y el ibuprofeno no señalan un lugar: encender uno sería decir de dónde viene o qué dañó.
   pcr: { luz: [], dicho: 'La PCR no dice en qué parte del cuerpo' },
   peso: { luz: ['PIEL'], dicho: 'El cuerpo entero' },
@@ -238,7 +249,44 @@ export const DONDE: Readonly<Record<string, EnElCuerpo>> = {
   levotiroxina: TIROIDES,
   'papel-del-94': { luz: ['higado'], foco: ['higado'], alto: 1.15, dicho: 'El hígado: la vesícula va debajo' },
   'Tendón roto en el hombro derecho': TENDON,
+  hombro: { luz: ['HOMBRO'], foco: ['m_supraes-'], alto: 0.9, dicho: 'El hombro derecho' },
   'Artritis reumatoidea': MANOS,
-  Hipertensión: { luz: ['corazon_d', 'corazon_i', 'aorta'], foco: ['corazon_d'], alto: 1.1, dicho: 'El corazón y la aorta' },
+  corazon: { luz: CORAZON, foco: ['corazon_d'], alto: 1.1, dicho: 'El corazón' },
+  Hipertensión: { luz: [...CORAZON, 'aorta'], foco: ['corazon_d'], alto: 1.1, dicho: 'El corazón y la aorta' },
   Hipotiroidismo: TIROIDES,
 };
+
+/** Un valor o un problema de hoy, unido con su lugar del cuerpo. La clave es la de `DONDE`. */
+export interface EnElIndice {
+  readonly id: string;
+  /** Corto, para que entre al lado del cuerpo. */
+  readonly nombre: string;
+  readonly entero: string;
+  readonly lado: 'izquierda' | 'derecha';
+  /** Hasta dónde llega la línea: la pieza y, si va en par, cuál de las dos. */
+  readonly anclas: readonly (readonly [pieza: string, lado?: 1 | -1])[];
+  /** A qué altura del cuerpo está, en metros. */
+  readonly altura: number;
+}
+const delValor = (id: ValorQueSeMira, altura: number, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre: VALORES[id].nombre, entero: VALORES[id].nombre, lado: 'derecha', anclas, altura });
+const delProblema = (id: string, nombre: string, altura: number, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre, entero: id, lado: 'izquierda', anclas, altura });
+/**
+ * De arriba hacia abajo: a la derecha los valores, a la izquierda los problemas. La PCR y el peso no están, a propósito: no señalan
+ * un lugar del cuerpo.
+ */
+export const INDICE: readonly EnElIndice[] = [
+  delValor('tsh', 1.445, ['tiroides']),
+  delValor('hemoglobina', 1.27, ['corazon_i']),
+  delValor('potasio', 1.2, ['corazon_i'], ['rinones', 1]),
+  delValor('creatinina', 1.1, ['rinones', 1]),
+  delProblema('Hipotiroidismo', 'Hipotiroidismo', 1.445, ['tiroides']),
+  delProblema('Tendón roto en el hombro derecho', 'Tendón roto', 1.36, ['m_supraes-']),
+  delProblema('Hipertensión', 'Hipertensión', 1.27, ['corazon_d']),
+  delProblema('Artritis reumatoidea', 'Artritis', 0.78, ['h_palma-']),
+];
+/** Cada cosa de la lista en su lugar, encendida suave: está en la historia, y nada más que eso. */
+export const enSuLugar = (ids: readonly string[]): readonly string[] => [...new Set(ids.flatMap((id) => DONDE[id]?.luz ?? []))].filter((n) => n !== 'PIEL');
+/** Lo mismo, sin las arterias: van por todo el cuerpo y, encendidas desde el arranque, taparían lo demás. Se ven al señalar lo suyo. */
+export const enReposo = (ids: readonly string[]): readonly string[] => enSuLugar(ids).filter((n) => n !== 'aorta' && !n.startsWith('art_'));
+/** De qué partes del cuerpo habla un papel: las de los valores que trae y las que nombra. De lo que no dice una parte, ninguna. */
+export const deQueHabla = (h: Hecho): readonly string[] => [...LOS_VALORES.filter((v) => h.valores?.[v] && DONDE[v].luz.length), ...(EN_QUE_PARTE[h.id] ? [EN_QUE_PARTE[h.id]] : [])];
