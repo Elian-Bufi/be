@@ -13,7 +13,9 @@ test('las dos mesas: un primer plan sin fecha queda en «Tu semana»', () => {
   for (const f of ['mesa/comidas/activar.tsx', 'mesa/entrenamiento/ventanas/activar.tsx']) {
     const t = leer(f);
     assert.match(t, /Sin fecha, queda en «Tu semana» hasta que acuerdes una revisión\./, f);
-    assert.doesNotMatch(t, /efectoSinFecha\('ACTIVAR', (?!false)/, `${f}: el texto del primer plan es de la versión de siempre`);
+    // Con un plan vigente puede no haber ninguna acordada: no se la da por hecha.
+    assert.match(t, /Si ya había una revisión acordada, no cambia\./, f);
+    assert.doesNotMatch(t, /efectoSinFecha/, `${f}: esos textos son de la versión de siempre`);
   }
   assert.match(leer('semana/lectura.ts'), /PARA_EMPEZAR[^;]*'sin-acordar'/, '«Tu semana» la sigue mostrando');
 });
