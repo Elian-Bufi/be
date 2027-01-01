@@ -6,6 +6,9 @@
 export const sinPartirLaMedida = (texto: string): string =>
   texto.replace(/(\d) (?=(?:kg|g|mg|lb|cm|mm|kcal|ml|l|rep|reps|min|seg|%)(?![\p{L}\d]))/gu, '$1\u00a0').replace(/ × (?=\d)/g, '\u00a0×\u00a0');
 
+/** «23 oct» no se parte entre dos renglones. */
+export const sinPartirLaFecha = (texto: string): string => texto.replace(/(\d{1,2}) (?=(?:ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\b)/g, '$1\u00a0');
+
 /** Lo que mide, en promedio, una letra de las pestañas. */
 const LETRA_DE_LA_PESTANA = 8.75;
 

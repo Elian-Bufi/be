@@ -14,6 +14,7 @@ import { estadoParaElLector } from '../../para-el-lector';
 import { indiceDeLaToma, serieDe, serieDeLaMedida, type SerieDeLaMedida } from '../../serie-de-la-medida';
 import { Boton, BotonRedondo } from '../boton';
 import { Hoja } from '../hoja';
+import { sinPartirLaFecha } from '../que-entre';
 import { ESPACIO, estilosPorTema } from '../tema';
 import { Seccion } from '../tarjeta';
 import { Texto } from '../texto';
@@ -46,7 +47,7 @@ function desdeLaOtra(serie: SerieDeLaMedida, indice: number, contra: ContraQue):
   if (serie.observaciones.length === 1) return 'Una sola toma con esta medida';
   if (indice === 0) return 'La primera toma con esta medida';
   const delta = Number((o.punto.value - otra.punto.value).toPrecision(12));
-  return delta === 0 ? `Igual que el ${fechaCorta(otra.fecha)}` : `${diferenciaContraLaPrimera(delta, o.punto.unit)} desde el ${fechaCorta(otra.fecha)}`;
+  return sinPartirLaFecha(delta === 0 ? `Igual que el ${fechaCorta(otra.fecha)}` : `${diferenciaContraLaPrimera(delta, o.punto.unit)} desde el ${fechaCorta(otra.fecha)}`);
 }
 
 function CabezaDeLaMedida({ serie, indice, contra = 'PRIMERA' }: { serie: SerieDeLaMedida; indice: number; contra?: ContraQue }) {

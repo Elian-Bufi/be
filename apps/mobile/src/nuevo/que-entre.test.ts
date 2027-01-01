@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { entranLasPestanas, repartoDeLaTira, sinPartirLaMedida } from './que-entre';
+import { entranLasPestanas, repartoDeLaTira, sinPartirLaFecha, sinPartirLaMedida } from './que-entre';
 
 describe('un número no se separa de su unidad', () => {
   test('en una frase; lo demás se corta donde haga falta', () => {
@@ -11,6 +11,11 @@ describe('un número no se separa de su unidad', () => {
     expect(sinPartirLaMedida('La última vez, hasta 14 kg × 12')).toBe('La última vez, hasta 14\u00a0kg\u00a0×\u00a012');
     expect(sinPartirLaMedida('Guiso de lentejas × 4, Tortilla')).toBe('Guiso de lentejas\u00a0×\u00a04, Tortilla');
   });
+});
+
+test('el día no se separa de su mes', () => {
+  expect(sinPartirLaFecha('−6,5 kg desde el 25 ene')).toBe('−6,5 kg desde el 25\u00a0ene');
+  expect(sinPartirLaFecha('Igual que el 14 dic 2026')).toBe('Igual que el 14\u00a0dic 2026');
 });
 
 describe('las pestañas de una zona', () => {
