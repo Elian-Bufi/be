@@ -80,11 +80,11 @@ test('TEST-CTA-WEB-01 · DL-218: entrada, cambio de entorno, Cuenta en tres bloq
   const REGISTRO = leer('app/register/formulario-de-registro.tsx');
   const FICHA = leer('app/admin/professional/ficha.tsx');
   // 1. La entrada: un retorno de /pro se sigue solo con el espacio profesional; la compuerta de /pro manda al Inicio.
-  assert.match(COPIA, /if \(esDelEspacioProfesional\(destino\) && !capacidades\?\.includes\('PROFESSIONAL_WORKSPACE'\)\) return INICIO_DE_LA_PERSONA;/);
+  assert.match(COPIA, /if \(esDelEspacioProfesional\(destino\) && !capacidades\?\.includes\('PROFESSIONAL_WORKSPACE'\)\) return inicioSinEspacio\(destino\);/);
   assert.equal((LOGIN.match(/buscarDestinoAlEntrar\(/g) ?? []).length, 2);
   assert.doesNotMatch(LOGIN, /router\.(push|replace)\(destinoSeguro/);
   assert.match(LAYOUT_PRO, /<SoloConEspacioProfesional>/);
-  assert.match(COMPUERTA, /if \(sinEspacio\) router\.replace\(INICIO_DE_LA_PERSONA\);/);
+  assert.match(COMPUERTA, /if \(sinEspacio\) router\.replace\(destino\);/);
   // 2. El menú: los entornos según los roles, el actual marcado; la barra suma el Espacio profesional; los roles se releen.
   assert.match(MENU, /entornosDeLaCuenta\(roles\.roles\.capacidades\)/);
   assert.match(MENU, /aria-current=\{e === entornoActual \? 'true' : undefined\}/);

@@ -125,7 +125,7 @@ export function LoUltimo({ verTodo }: { verTodo: () => void }) {
           return cosas.length === 0 ? (
             <p className="be-nota">Todavía no pasó nada para contar.</p>
           ) : (
-            <ol className="be-general__ultimo">
+            <ol className="be-general__ultimo" data-con-anio={cosas.some((c) => c.dia.slice(0, 4) !== hoy.slice(0, 4)) || undefined}>
               {cosas.map((c) => {
                 const dice = (
                   <>

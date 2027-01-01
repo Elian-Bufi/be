@@ -20,6 +20,8 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const { tarjeta, direccionDelWebsite, IMAGEN_AL_COMPARTIR } = await import('../src/lib/tarjeta.ts');
 const { queAparato, direccionParaSeguir } = await import('../src/lib/que-aparato.ts');
+const { destinoAlEntrar, inicioSinEspacio } = await import('../src/lib/copy.ts');
+const { separados } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
 const { conFechaQueEntra } = await import('../src/app/nuevo/personas/ficha/antropometria/lectura.ts');
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 
@@ -177,4 +179,27 @@ test('en «Hoy», cuánto hay lo dicen los botones: los alimentos y las recetas 
 
 test('un título con el foco no muestra un recuadro', () => {
   assert.match(leer('src/app/nuevo/nuevo.css'), /\.be :is\(h1, h2, h3\)\[tabindex='-1'\]:focus-visible \{\s*outline: 2px solid transparent;/);
+});
+
+test('de la ayuda a «Tu cuenta»: quien no es profesional llega a la suya, donde puede avisar un problema, y no a su Inicio', () => {
+  const ayuda = leer('src/app/help/page.tsx');
+  const destino = /href="(\/nuevo\/[a-z]+)"/.exec(ayuda)[1];
+  const profesional = ['PROFESSIONAL_WORKSPACE'];
+  assert.equal(destinoAlEntrar(destino, profesional), '/nuevo/cuenta');
+  for (const capacidades of [[], null]) assert.equal(destinoAlEntrar(destino, capacidades), '/account');
+  assert.match(leer('src/app/account/cuenta.tsx'), /<AvisarUnProblema token=\{token\} \/>/);
+  // Lo demás del espacio profesional, a su Inicio, como siempre.
+  for (const otra of ['/pro', '/nuevo', '/nuevo/semana', '/nuevo/personas', '/nuevo/cuentas']) assert.equal(inicioSinEspacio(otra), '/account/home', otra);
+  for (const suya of ['/nuevo/cuenta', '/nuevo/cuenta/', '/nuevo/cuenta?x=1']) assert.equal(inicioSinEspacio(suya), '/account', suya);
+});
+
+test('en un teléfono chico las marcas del año no se salen: si no entran con su lugar entero, se achica el de todas', () => {
+  const carril = leer('src/app/nuevo/personas/ficha/revisiones/carril.tsx');
+  assert.match(carril, /const marca = Math\.min\(UNA_MARCA \* rem, ancho \/ Math\.max\(1, dias\.length\)\);/);
+  for (const ancho of [200, 273, 340, 900]) {
+    const dias = Array.from({ length: 14 }, (_, i) => (i * ancho) / 14);
+    const marca = Math.min(22, ancho / dias.length);
+    const salen = separados(dias, marca, marca / 2, ancho - marca / 2);
+    assert.ok(salen[0] >= marca / 2 - 0.01 && salen.at(-1) <= ancho - marca / 2 + 0.01, String(ancho));
+  }
 });

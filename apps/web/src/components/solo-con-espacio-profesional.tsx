@@ -5,15 +5,15 @@
  * cayó en «Espacio profesional», con la barra del profesional y «No encontramos un recurso disponible para esta acción».
  * - **Con el espacio profesional** (la API lo informa, `useRoles`): va la página, como siempre.
  * - **Sin él:** a su Inicio de persona (`/account/home`), que muestra arriba su pedido para ser profesional si lo tiene. Se
- *   dice en una línea mientras va, sin la barra del profesional.
+ *   dice en una línea mientras va, sin la barra del profesional. Si iba a «Tu cuenta», a la suya (`/account`).
  * - **Mientras se lee,** el encabezado sin barra: ninguna de las dos barras es todavía la que corresponde.
  * - **Sin sesión, o sin respuesta de la API,** cada página hace lo de siempre (mandar a entrar, o «Reintentar»).
  * - **Adentro de un marco ya puesto** (la versión nueva, `marco-de-la-espera.tsx`), va solo la línea o la espera.
  * Lo que se muestra no autoriza nada: cada lectura del espacio la decide la API.
  */
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { INICIO_DE_LA_PERSONA } from '../lib/copy';
+import { inicioSinEspacio } from '../lib/copy';
 import { useRoles } from '../lib/roles';
 import { useSesion } from '../lib/sesion';
 import { Encabezado } from './encabezado';
@@ -22,9 +22,11 @@ import { Cargando } from './estados';
 import { useMarcoPuesto } from './marco-de-la-espera';
 
 export const TE_LLEVAMOS_A_TU_INICIO = 'Tu cuenta todavía no tiene el Espacio profesional: te llevamos a tu Inicio…';
+export const TE_LLEVAMOS_A_TU_CUENTA = 'Te llevamos a tu cuenta…';
 
 export function SoloConEspacioProfesional({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const destino = inicioSinEspacio(usePathname());
   const { sesion } = useSesion();
   const { lectura } = useRoles();
   const sinEspacio = lectura.tipo === 'listo' && !lectura.roles.esProfesional;
@@ -41,13 +43,13 @@ export function SoloConEspacioProfesional({ children }: { children: ReactNode })
   }, [token, esProfesional]);
 
   useEffect(() => {
-    if (sinEspacio) router.replace(INICIO_DE_LA_PERSONA);
-  }, [sinEspacio, router]);
+    if (sinEspacio) router.replace(destino);
+  }, [sinEspacio, destino, router]);
 
   if (!sesion || lectura.tipo === 'error' || (lectura.tipo === 'listo' && lectura.roles.esProfesional)) return <>{children}</>;
   const mientras = sinEspacio ? (
     <p className="nota" role="status">
-      {TE_LLEVAMOS_A_TU_INICIO}
+      {destino === '/account' ? TE_LLEVAMOS_A_TU_CUENTA : TE_LLEVAMOS_A_TU_INICIO}
     </p>
   ) : (
     <Cargando forma="tarjeta" filas={3} />

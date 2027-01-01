@@ -7317,6 +7317,20 @@ div.be-abierto__origen {
   }
 }
 
+/* En un teléfono chico, el nombre de la columna que ordena (con su flecha) tapaba al de al lado. */
+@container mapa-y-lista (max-width: 21rem) {
+  .be-lo-que-traen thead button {
+    gap: 0;
+    padding-inline-end: 0.125rem;
+    font-size: 0.6875rem;
+  }
+
+  .be-lo-que-traen thead button > svg {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}
+
 @media (max-width: 47.5em) {
   /* Los grupos, en una sola fila que se corre. */
   .be-gondolas {

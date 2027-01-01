@@ -122,7 +122,7 @@ function dondeVaElObjetivo({ eje, letra, hoy }: Lienzo, alto: Alto, { lo }: UnaM
   return { desde, hasta: desde + letra * 1.1 };
 }
 /** Donde el número de la última media tapa menos: pegado a su raya, afuera, al costado o del otro lado. */
-function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, ultima: SemanaComida, numero: string, abajo: boolean) {
+function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, ultima: SemanaComida, numero: string, abajo: boolean, delObjetivo: { readonly y: number; readonly letras: number } | null) {
   const { eje, letra, hoy } = lienzo;
   const y = enY(alto, ultima.valor!);
   const [x1, x2] = [bordeDe(eje, ultima.desde), bordeDe(eje, ultima.hasta) + eje.dia];
@@ -149,6 +149,8 @@ function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, 
     ...objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => raya(bordeDe(eje, o.desde), bordeDe(eje, o.hasta) + eje.dia, enY(alto, o.valor), 2)),
     ...(eje.fin > hoy ? [{ caja: { x1: enX(eje, hoy) - 1, x2: enX(eje, hoy) + 1, y1: 0, y2: lienzo.alto }, pesa: 3 }] : []),
     ...(escrito ? [{ caja: { x1: enX(eje, hoy), x2: eje.ancho, y1: escrito.desde - letra, y2: escrito.hasta }, pesa: 4 }] : []),
+    // En un solo renglón, el objetivo va pegado a la derecha: el número de la media no lo tapa.
+    ...(delObjetivo ? [{ caja: { x1: eje.ancho - 2 - delObjetivo.letras * letra * 0.62, x2: eje.ancho, y1: delObjetivo.y - letra * 0.85, y2: delObjetivo.y + letra * 0.2 }, pesa: 4 }] : []),
   ];
   return elMasLibre(lugares, ocupado) ?? en(medio, Math.min(afuera, alto.abajo + letra * 0.4), 'middle');
 }
@@ -165,7 +167,9 @@ function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMe
   // Cada número va del lado de afuera: el de la media no queda entre su raya y el objetivo.
   const mediaAbajo = y !== null && yObjetivo !== null && y > yObjetivo;
   const enDos = dondeVaElObjetivo(lienzo, alto, una);
-  const deLaMedia = ultima ? dondeVaLaMedia(lienzo, alto, una, ultima, valorDe(medida, ultima.valor!), mediaAbajo) : null;
+  const elObjetivo = objetivo ? `objetivo ${valorDe(medida, objetivo.valor)}` : '';
+  const yDelObjetivo = yObjetivo === null ? null : y === null || mediaAbajo ? arribaDe(yObjetivo, letra) : abajoDe(yObjetivo, letra);
+  const deLaMedia = ultima ? dondeVaLaMedia(lienzo, alto, una, ultima, valorDe(medida, ultima.valor!), mediaAbajo, yDelObjetivo === null || enDos ? null : { y: yDelObjetivo, letras: elObjetivo.length }) : null;
   return (
     <>
       {yObjetivo === null ? null : enDos ? (
@@ -178,8 +182,8 @@ function Rotulos({ lienzo, alto, una }: { lienzo: Lienzo; alto: Alto; una: UnaMe
           </tspan>
         </text>
       ) : (
-        <text className="be-banda__letra be-banda__letra--fuerte" x={eje.ancho - 2} y={y === null || mediaAbajo ? arribaDe(yObjetivo, letra) : abajoDe(yObjetivo, letra)} textAnchor="end">
-          objetivo {valorDe(medida, objetivo!.valor)}
+        <text className="be-banda__letra be-banda__letra--fuerte" x={eje.ancho - 2} y={yDelObjetivo!} textAnchor="end">
+          {elObjetivo}
         </text>
       )}
       {deLaMedia ? (

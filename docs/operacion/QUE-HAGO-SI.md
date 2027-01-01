@@ -89,12 +89,16 @@ cambiarle la base a nadie. El resultado se guarda en `EVIDENCIA/`.
 
 | Clave | Qué hacer | Qué se nota |
 |---|---|---|
-| `JWT_SECRET` | Generar otra en Render y desplegar | Todas las personas vuelven a entrar |
+| `JWT_SECRET` | Generar otra en Render y desplegar. **No cierra las sesiones:** ver abajo | En la app hay que volver a entrar; en la web, recargar alcanza. Dejan de servir las invitaciones pendientes, los códigos de recuperación ya dados y los enlaces abiertos de fotos y descargas: hay que mandarlos de nuevo |
 | La de la base | Crear otra credencial en Render, cambiarla en `be-api` y el cron, borrar la vieja | Nada, si se hace en ese orden |
 | `BE_CLAVE_DEL_SEGUNDO_FACTOR` | No se rota sin un plan: `EVIDENCIA/ADMINISTRACION/OPERACION.md`, parte 1 | Cada administrador configura de nuevo su autenticador |
 | La del correo, Google o Firebase | Revocarla en el proveedor, crear otra y cargarla en Render | Ese servicio se corta unos minutos |
 | La contraseña de una persona | Recuperar el acceso desde Administración: cierra todas sus sesiones | La persona define otra |
 | La llave de firma de la app | No se puede cambiar sin que cada persona reinstale. Es crítico: parte 2 | Todos reinstalan |
+
+> **Falta programarlo.** Cambiar `JWT_SECRET` no echa a nadie: la web y la app guardan aparte un secreto para seguir con la misma
+> sesión, que no sale de esa clave. Para echar a todos hay que cerrar las sesiones en la base. BE sabe cerrar las de una cuenta,
+> y no hay una operación que cierre todas juntas. Hasta que exista, ante una filtración grave se apaga `be-api`.
 
 Después, revisar la auditoría desde que pudo filtrarse. La clave nueva se carga directo en Render: no pasa por ningún mensaje.
 
