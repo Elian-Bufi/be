@@ -123,7 +123,7 @@ function Cuadro({
     <>
       <View style={estilos.cabeza}>
         <Icono nombre={ICONO_DEL_CAMPO[campo]} tamano={18} color="tenue" />
-        <Texto clase="notaFuerte" color="tenue" style={estilos.nombre} numberOfLines={1}>
+        <Texto clase="notaFuerte" color="tenue" style={estilos.nombre} numberOfLines={2}>
           {campo === 'nota' ? 'Para tu profe' : NOMBRE_DEL_DATO[campo]}
         </Texto>
       </View>
