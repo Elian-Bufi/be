@@ -2,9 +2,10 @@
  * «Ayuda y contacto»: dónde se hace cada cosa, lo que más se pregunta, a quién escribirle y el último problema de la app.
  *
  * El canal se lee de la API cada vez: ninguna dirección viaja dentro de la app. Cada una abre el correo del teléfono con un
- * asunto, y se ve escrita y se puede copiar, por si el teléfono no tiene un correo configurado.
+ * asunto, y se ve escrita y se puede copiar, por si el teléfono no tiene un correo configurado. Sin un correo cargado, ni los casos
+ * comunes ni el contacto mandan a escribir: dicen lo que sí se puede hacer.
  */
-import { COPY_AYUDA as A, enlaceDeCorreo, type CanalDeContactoResponse } from '@be/domain';
+import { casosDeAyuda, COPY_AYUDA as A, enlaceDeCorreo, type CanalDeContactoResponse } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, Share, View } from 'react-native';
 import { api } from '../../api';
@@ -33,6 +34,7 @@ const COMO_SE_HACE: readonly { readonly titulo: string; readonly detalle: string
 export function PantallaDeAyudaYContactoNueva({ ir }: { ir?: Ir }) {
   useTituloFijo(A.titulo, true);
   useAyudaDeLaPantalla(null);
+  const { estado, leer } = useElCanal();
   return (
     <View style={estilos.pantalla}>
       {ir ? (
@@ -46,7 +48,7 @@ export function PantallaDeAyudaYContactoNueva({ ir }: { ir?: Ir }) {
       ) : null}
       <Seccion titulo="Lo más común" style={estilos.deFilas}>
         <View>
-          {A.casos.map((c) => (
+          {casosDeAyuda(estado.tipo === 'listo' ? estado.canal : null).map((c) => (
             <Plegable key={c.titulo} titulo={c.titulo}>
               <Texto clase="nota" color="tenue">
                 {c.texto}
@@ -56,7 +58,7 @@ export function PantallaDeAyudaYContactoNueva({ ir }: { ir?: Ir }) {
           ))}
         </View>
       </Seccion>
-      <Escribinos />
+      <Contacto estado={estado} leer={leer} />
       <ElUltimoProblema />
     </View>
   );
@@ -64,7 +66,7 @@ export function PantallaDeAyudaYContactoNueva({ ir }: { ir?: Ir }) {
 
 type Canal = { readonly tipo: 'cargando' } | { readonly tipo: 'sin-respuesta' } | { readonly tipo: 'listo'; readonly canal: CanalDeContactoResponse['data'] };
 
-function Escribinos() {
+function useElCanal(): { readonly estado: Canal; readonly leer: () => Promise<void> } {
   const [estado, setEstado] = useState<Canal>({ tipo: 'cargando' });
   const leer = useCallback(async () => {
     setEstado({ tipo: 'cargando' });
@@ -74,6 +76,10 @@ function Escribinos() {
   useEffect(() => {
     void leer();
   }, [leer]);
+  return { estado, leer };
+}
+
+function Contacto({ estado, leer }: { readonly estado: Canal; readonly leer: () => Promise<void> }) {
   const vias =
     estado.tipo === 'listo'
       ? [
@@ -82,7 +88,7 @@ function Escribinos() {
         ].flatMap((v) => (v.direccion ? [{ textos: v.textos, direccion: v.direccion }] : []))
       : [];
   return (
-    <Seccion titulo="Escribinos">
+    <Seccion titulo={vias.length > 0 ? 'Escribinos' : 'Contacto'}>
       {estado.tipo === 'cargando' ? <Verificando /> : null}
       {estado.tipo === 'sin-respuesta' ? (
         <Aviso titulo={A.sinRespuesta} icono="info">
@@ -91,7 +97,7 @@ function Escribinos() {
       ) : null}
       {estado.tipo === 'listo' && vias.length === 0 ? (
         <Texto clase="nota" color="tenue">
-          {A.sinCanal}
+          {A.sinSoporte}
         </Texto>
       ) : null}
       {vias.length > 0 ? (
