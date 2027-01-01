@@ -85,6 +85,10 @@ test('una fecha lleva el año solo si es de otro', () => {
   assert.equal(T.elDiaLargo('2025-12-14', HOY), `14${U}de${U}diciembre${U}de${U}2025`);
   assert.equal(T.delAl('2026-11-08', '2026-12-08', HOY), `del 8${U}nov al 8${U}dic`);
   assert.equal(T.delAl('2026-12-14', '2026-12-14', HOY), `el 14${U}dic`);
+  // De otro año, el año va una sola vez; entre dos años, cada uno con el suyo.
+  assert.equal(T.delAl('2026-10-22', '2026-11-22', '2027-01-01'), `del 22${U}oct al 22${U}nov${U}2026`);
+  assert.equal(T.delAl('2026-12-20', '2027-01-05', '2027-01-06'), `del 20${U}dic${U}2026 al 5${U}ene`);
+  assert.equal(T.delAl('2025-12-20', '2026-01-05', '2027-01-06'), `del 20${U}dic${U}2025 al 5${U}ene${U}2026`);
 });
 
 test('cuánto dura se dice en lo que mejor lo dice', () => {

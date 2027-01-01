@@ -125,8 +125,8 @@ export const elDiaCorto = (dia: string, hoy: string): string => diaDelAnioEnCurs
 const laSemana = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' });
 /** «lun», «sáb». */
 export const elDiaDeLaSemana = (dia: string): string => laSemana.format(new Date(`${dia}T12:00:00Z`)).replace('.', '');
-/** «del 8 nov al 8 dic»; el año, si es de otro, va en cada uno que lo necesita. */
-export const delAl = (desde: string, hasta: string, hoy: string): string => (desde === hasta ? `el ${elDiaCorto(desde, hoy)}` : `del ${elDiaCorto(desde, hoy)} al ${elDiaCorto(hasta, hoy)}`);
+/** «del 8 nov al 8 dic»; si son de otro año, se dice una sola vez («del 8 nov al 8 dic 2026»), y en los dos si son de años distintos. */
+export const delAl = (desde: string, hasta: string, hoy: string): string => (desde === hasta ? `el ${elDiaCorto(desde, hoy)}` : `del ${elDiaCorto(desde, desde.slice(0, 4) === hasta.slice(0, 4) ? desde : hoy)} al ${elDiaCorto(hasta, hoy)}`);
 /** «6 días», «5 semanas», «7 meses»: en lo que mejor lo dice. */
 export function cuantoTiempo(dias: number): string {
   const de = (n: number, uno: string, varios: string): string => `${n}${JUNTO}${n === 1 ? uno : varios}`;

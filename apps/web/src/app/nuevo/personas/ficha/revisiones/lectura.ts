@@ -27,7 +27,7 @@ import {
 import { parteEnPalabras } from '../../../../pro/advisees/nutrition/calculador-del-objetivo';
 import { hrefDeFicha, vistaDe, PESTANAS } from '../rutas';
 import { AREA } from '../../lectura';
-import { elDiaCorto, elDiaLargo, type Tramo } from './tiempo';
+import { delAl, elDiaCorto, elDiaLargo, type Tramo } from './tiempo';
 
 /** Las dos áreas que se revisan: Antropometría se mira adentro de ellas. */
 export const AREAS_CON_REVISION = ['nutricion', 'entrenamiento'] as const;
@@ -276,7 +276,7 @@ export const ICONO_DEL_RESULTADO = { MAINTAIN: 'repetir', ADJUST: 'filtros', REP
 export const nombreDelResultado = (r: Pick<RevisionHecha, 'resultado'>): string => ETIQUETA_DE_RESULTADO[r.resultado];
 /** Una marca del dibujo, para quien no lo ve: «Nutrición, 9 dic: Mantener. Miró del 8 nov al 8 dic». */
 export const marcaEnPalabras = (r: RevisionHecha, hoy: string): string =>
-  `${AREA[r.area].nombre}, ${elDiaCorto(r.dia, hoy)}: ${nombreDelResultado(r)}${r.aplicada ? '' : ', sin aplicar'}. Miró ${r.periodo.desde === r.periodo.hasta ? 'el' : 'del'} ${elDiaCorto(r.periodo.desde, hoy)}${r.periodo.desde === r.periodo.hasta ? '' : ` al ${elDiaCorto(r.periodo.hasta, hoy)}`}`;
+  `${AREA[r.area].nombre}, ${elDiaCorto(r.dia, hoy)}: ${nombreDelResultado(r)}${r.aplicada ? '' : ', sin aplicar'}. Miró ${delAl(r.periodo.desde, r.periodo.hasta, hoy)}`;
 /** «26 revisiones», «1 revisión». */
 export const enRevisiones = (n: number): string => (n === 1 ? '1 revisión' : `${numero(n)} revisiones`);
 

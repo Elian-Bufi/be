@@ -67,8 +67,11 @@
   font-size: 0.875rem;
 }
 
+/* El ejercicio se lee entero: si no entra en un renglón, sigue en otro. */
 .be-banda__cabeza > .be-desplegable > .be-desplegable__boton > span:not(.be-foto) {
   flex: 1 1 auto;
+  line-height: 1.0625rem;
+  white-space: normal;
 }
 
 .be-banda__cabeza .be-desplegable__boton > .be-foto {
