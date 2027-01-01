@@ -117,6 +117,20 @@ test('un período al lado del anterior: lo que no hay dice qué falta, y no va e
   assert.equal(S.comidasFrenteAFrente({ kcal: [], macros: [], peso: null }, ahora, null, HOY).some((f) => f.nombre.startsWith('Peso')), false, 'si no se ve Antropometría, el peso ni se nombra');
 });
 
+test('el día que termina una revisión y empieza la otra se cuenta una sola vez', () => {
+  const ahora = { desde: '2026-12-27', hasta: '2027-01-01' };
+  const antes = { desde: '2026-12-14', hasta: '2026-12-27' };
+  const sesiones = ['2026-12-20', '2026-12-27', '2026-12-29', '2026-12-31'].map((dia) => ({ dia, hecha: true }));
+  const [hechas] = S.sesionesFrenteAFrente({ sesiones, carga: null, ejercicio: null }, ahora, antes);
+  assert.deepEqual([hechas.ahora, hechas.antes], ['3', '1']);
+  const [dias_] = S.comidasFrenteAFrente({ kcal: dias('2026-12-14', 19, 1900), macros: [], peso: null }, ahora, antes, '2027-01-01');
+  assert.deepEqual([dias_.ahora, dias_.antes], ['6 de 6', '13 de 13']);
+  assert.deepEqual(T.sinPisarse(antes, ahora), { desde: '2026-12-14', hasta: '2026-12-26' });
+  assert.deepEqual(T.sinPisarse({ desde: '2026-12-01', hasta: '2026-12-26' }, ahora), { desde: '2026-12-01', hasta: '2026-12-26' }, 'si no se tocan, queda como estaba');
+  assert.equal(T.sinPisarse({ desde: '2026-12-27', hasta: '2026-12-27' }, ahora), null);
+  assert.equal(T.sinPisarse(null, ahora), null);
+});
+
 test('las sesiones que se anotaron como no realizadas van aparte, y solo si hay', () => {
   const periodo = { desde: '2026-11-01', hasta: '2026-11-30' };
   const sesiones = [

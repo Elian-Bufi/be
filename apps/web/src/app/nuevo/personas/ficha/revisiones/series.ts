@@ -5,11 +5,12 @@
  *   (`por-semana.ts`). Con menos no hay media, y se dice; nunca un cero.
  * - **La carga es la de la última serie de cada sesión,** como en Analizar y en el informe (`ultima-serie.ts`).
  * - **Un período al lado del otro son dos hechos.** Ninguno se presenta como la causa del otro.
+ * - **El día de una revisión suele estar en dos períodos:** termina uno y empieza el otro. Al compararlos cuenta una vez, en el más nuevo.
  */
 import { cantidad, diasEntreFechas, fechasDelRango, numero, type EjercicioDelPeriodo, type EscalonDelObjetivoApi, type PuntoAnalitico } from '@be/domain';
 import { saberDelDia } from '../../../../pro/advisees/graficos/nutricion/dias-de-nutricion';
 import { mediasDeLasSemanas, MINIMO_DE_DIAS_PARA_LA_MEDIA, type MediaDeLaSemana } from '../../../../pro/advisees/graficos/nutricion/por-semana';
-import { bandaDe, delAl, elDiaCorto, elDiaDeLaSemana, lugarDe, type Eje, type Tramo } from './tiempo';
+import { bandaDe, delAl, elDiaCorto, elDiaDeLaSemana, lugarDe, sinPisarse, type Eje, type Tramo } from './tiempo';
 
 const JUNTO = '\u00a0';
 
@@ -184,10 +185,10 @@ export function comidasFrenteAFrente(
     readonly objetivos?: Partial<Readonly<Record<Metrica, readonly Escalon[]>>>;
   },
   ahora: Tramo,
-  antes: Tramo | null,
+  anterior: Tramo | null,
   hoy: string,
 ): FrenteAFrente[] {
-  const cada = frenteAFrente(ahora, antes);
+  const cada = frenteAFrente(ahora, sinPisarse(anterior, ahora));
   const media = (puntos: readonly PuntoAnalitico[], m: Metrica) => (t: Tramo) => {
     const { media: valor } = mediaDelPeriodo(puntos, t, hoy);
     return valor === null ? null : enSuUnidad(valor, m);
@@ -210,8 +211,9 @@ export function comidasFrenteAFrente(
 export function sesionesFrenteAFrente(
   { sesiones, carga, ejercicio }: { readonly sesiones: readonly { readonly dia: string; readonly hecha: boolean }[]; readonly carga: readonly PuntoDeLaLinea[] | null; readonly ejercicio: EjercicioQueSeMira | null },
   ahora: Tramo,
-  antes: Tramo | null,
+  anterior: Tramo | null,
 ): FrenteAFrente[] {
+  const antes = sinPisarse(anterior, ahora);
   const cada = frenteAFrente(ahora, antes);
   const noHechas = (t: Tramo): number => enElPeriodo(sesiones, t).filter((s) => !s.hecha).length;
   return [

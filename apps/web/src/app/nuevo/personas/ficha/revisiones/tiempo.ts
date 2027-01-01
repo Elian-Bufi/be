@@ -47,6 +47,12 @@ export function tramosDe(comienzo: string | null, hoy: string): Tramo[] {
 /** El que dice la dirección (`?tramo=1`), o el de hoy. */
 export const elTramo = (tramos: readonly Tramo[], pedido: number): Tramo => tramos[pedido] ?? (tramos[0] as Tramo);
 export const adentro = ({ desde, hasta }: Tramo, dia: string): boolean => dia >= desde && dia <= hasta;
+/** El período anterior sin los días que también están en este: al compararlos, cada día cuenta una sola vez. `null`, no le queda ninguno. */
+export function sinPisarse(antes: Tramo | null, ahora: Tramo): Tramo | null {
+  if (!antes || antes.hasta < ahora.desde) return antes;
+  const hasta = sumarDias(ahora.desde, -1);
+  return antes.desde <= hasta ? { desde: antes.desde, hasta } : null;
+}
 
 // ─── El eje ───────────────────────────────────────────────────────────────────────────────────
 
