@@ -205,6 +205,8 @@ export function trazado(serie: readonly PuntoDeLaSerie[], hoy: string = HOY): Tr
 
 /** Las piezas del cuerpo que se encienden. Los nombres son los de `public/clinica-3d/cuerpo.json`. */
 export interface EnElCuerpo {
+  /** El manguito del tensiómetro puesto en el brazo. */
+  readonly manguito?: boolean;
   readonly luz: readonly string[];
   /** A qué se acerca. Sin eso, se ve el cuerpo entero. */
   readonly foco?: readonly string[];

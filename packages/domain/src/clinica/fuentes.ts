@@ -4,6 +4,8 @@
  * Cada fuente lleva la cita textual que se comprobó en el documento: sin cita, no entra. `argentina` dice si es de acá:
  * donde hay una argentina, va primero; la de afuera acompaña.
  */
+import { FUENTES_DEL_SEGUIMIENTO } from './fuentes-seguimiento';
+
 export interface FuenteClinica {
   readonly quien: string;
   readonly anio: number;
@@ -112,6 +114,7 @@ const FUENTES = {
   abim: { quien: 'American Board of Internal Medicine (Estados Unidos)', anio: 2026, titulo: 'ABIM Laboratory Test Reference Ranges, enero de 2026', url: 'https://www.abim.org/Media/bfijryql/laboratory-reference-ranges.pdf', cita: 'Creatinine, serum Female: 0.50–1.10 mg/dL; male: 0.70–1.30 mg/dL', argentina: false },
   mtxAine: { quien: 'AEMPS (España)', anio: 2026, titulo: 'Ficha técnica de metotrexato: antiinflamatorios', url: 'https://cima.aemps.es/cima/dochtml/ft/40698/FT_40698.html', cita: 'Se debe tener en cuenta el riesgo de interacción entre los AINE y metotrexato', argentina: false },
   araAine: { quien: 'ANMAT', anio: 2026, titulo: 'Prospecto de losartán (Disposición 1559/26)', url: 'https://www.bago.com.ar/wp-content/uploads/2026/04/PRESIMAX-Prospecto-D1559-26.pdf', cita: 'puede conducir a una elevación del riesgo de empeoramiento de la función renal, incluyendo posible fallo renal agudo y un aumento de los niveles plasmáticos de potasio', argentina: true },
+  ...FUENTES_DEL_SEGUIMIENTO,
 } as const satisfies Record<string, FuenteClinica>;
 
 export type IdFuenteClinica = keyof typeof FUENTES;
