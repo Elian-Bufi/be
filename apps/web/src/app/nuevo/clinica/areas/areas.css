@@ -2089,6 +2089,229 @@
   background: var(--aviso-texto);
 }
 
+/* ─── La semana, de Farmacia ─── */
+.be-siete {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: clamp(19rem, calc(100dvh - 18.5rem), 30rem);
+}
+
+.be-siete__dias,
+.be-siete__fila {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 2.2fr) repeat(7, minmax(0, 1fr));
+}
+
+.be-siete__dias > span {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.be-siete__dias > span:first-child {
+  grid-column: 2;
+}
+
+.be-siete__filas {
+  display: grid;
+  grid-row: 2;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.be-siete__fila {
+  border-block-start: 1px solid var(--borde);
+}
+
+.be-siete__fila > * {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+}
+
+.be-siete__fila > button {
+  cursor: pointer;
+}
+
+.be-siete__fila > button:hover {
+  background: var(--be-velo);
+}
+
+.be-siete__fila > button:first-child {
+  padding-inline: 0.375rem;
+  border-radius: var(--be-radio-control);
+  text-align: start;
+}
+
+.be-siete__fila strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.be-siete__fila small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-siete__fila[data-va] strong {
+  color: var(--ahora);
+}
+
+.be-siete__fila > :not(:first-child) {
+  justify-content: center;
+}
+
+.be-siete__fila > :not(:first-child)::before {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--be-borde-control);
+  content: '';
+}
+
+.be-siete__fila > [data-esta]::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--ahora);
+}
+
+.be-siete__fila > .be-siete__dia[aria-pressed='true']::before {
+  width: 1.375rem;
+  height: 1.375rem;
+  background: var(--ahora);
+}
+
+.be-siete__fila > [data-falta]::before {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px dashed var(--aviso-texto);
+  background: none;
+}
+
+/* El mismo día, los dos que se cruzan: una línea de un punto al otro. */
+.be-siete__fila > [data-cruza]::after {
+  position: absolute;
+  inset: calc(50% + 0.625rem) auto auto 50%;
+  height: calc(100% - 1.25rem);
+  border-inline-start: 3px solid var(--aviso-texto);
+  content: '';
+  transform: translateX(-50%);
+}
+
+.be-siete__cruces {
+  position: relative;
+  grid-area: 2 / 2;
+}
+
+.be-siete__cruces > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.be-siete__cruces > svg > path {
+  fill: none;
+  stroke: var(--aviso-texto);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.be-siete__cruces > svg > [data-va] {
+  stroke-width: 4;
+}
+
+.be-siete__cruces > button {
+  position: absolute;
+  inset: calc(var(--en) * 100%) auto auto 48%;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1.5px solid var(--aviso-texto);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--aviso-texto);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.be-siete__cruces > [aria-pressed='true'] {
+  background: var(--aviso-texto);
+  color: var(--superficie);
+}
+
+.be-mesa__leyenda > [data-como='preguntar']::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px dashed var(--aviso-texto);
+  border-radius: 50%;
+  vertical-align: -0.125rem;
+}
+
+.be-mesa__leyenda > [data-como='cruce']::before {
+  border-color: var(--aviso-texto);
+}
+
+.be-preguntas {
+  display: grid;
+}
+
+.be-preguntas > li {
+  position: relative;
+  padding: 0.375rem 0 0.375rem 1.25rem;
+}
+
+.be-preguntas > li::before {
+  position: absolute;
+  inset: 0.6875rem auto auto 0;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  border: 2px solid var(--aviso-texto);
+  border-radius: 50%;
+  content: '';
+}
+
+.be-preguntas > [data-ya]::before {
+  border-color: var(--ahora);
+  background: var(--ahora);
+}
+
+.be-preguntas button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.be-preguntas button:hover {
+  color: var(--ahora);
+}
+
+.be-preguntas strong {
+  font-weight: 600;
+}
+
+.be-preguntas em {
+  color: var(--ahora);
+  font-style: normal;
+  font-weight: 600;
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 66rem) {
   .be-areas__persona {
@@ -2187,6 +2410,42 @@
 
   .be-hilos > div {
     height: 24rem;
+  }
+
+  .be-siete {
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    height: auto;
+  }
+
+  .be-siete__dias,
+  .be-siete__fila {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .be-siete__dias > span:first-child {
+    grid-column: 1;
+  }
+
+  .be-siete__filas {
+    grid-auto-rows: 1fr;
+  }
+
+  .be-siete__fila > button:first-child {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-height: 2.25rem;
+    padding-inline: 0.125rem;
+  }
+
+  .be-siete__fila > :not(:first-child) {
+    min-height: 2.25rem;
+  }
+
+  /* Con el nombre en el medio, la línea lo taparía: el cruce queda al costado. */
+  .be-siete__fila > [data-cruza]::after {
+    content: none;
   }
 
   /* En el teléfono los tubos van acostados, uno por renglón. */
@@ -2340,6 +2599,34 @@
   .be-tubos > * > :is(.be-tubos__vidrio, small, .be-tubos__dia, span:last-child) {
     grid-area: auto;
   }
+
+  .be-tubos .be-tubos__vidrio > *,
+  .be-siete__dias > span {
+    font-size: 0.5rem;
+    line-height: 0.625rem;
+  }
+
+  .be-informe > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-siete {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No entran al costado: los cruces se leen abajo, en «Lo que se cruza». */
+  .be-siete__cruces {
+    display: none;
+  }
+
+  .be-siete__fila > button:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .be-siete__fila > :is([data-esta], .be-siete__dia, .be-siete__dia[aria-pressed='true'])::before {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
 }
 
 /* Con el dedo, todo lo que se toca mide 44 puntos o más. */
@@ -2349,6 +2636,9 @@
     padding-inline: 0.875rem;
   }
 
+  .be-siete__fila > .be-siete__dia,
+  .be-siete__fila > button:first-child,
+  .be-preguntas button,
   .be-hilos__lista h4 > button,
   .be-hilos__papeles > button,
   .be-mesa__bloque > details > summary {

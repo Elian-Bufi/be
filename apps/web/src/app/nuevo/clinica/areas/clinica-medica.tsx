@@ -8,6 +8,7 @@
  * - Qué quedó abierto sale de `loAbierto`, la misma lista de la historia: acá no se agrega ni se saca nada.
  * - Los papeles van en orden y no a escala: en el medio pasaron años.
  */
+import { LO_INDICO } from './caso-areas';
 import { cambioDePeso, conComa, crucesDeRemedios, DICHO_DEL_NIVEL, serieDe, vigentes, type Hecho } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
 import { Icono } from '../../../../components/icono';
@@ -284,7 +285,6 @@ function Hilos({ historia, abiertas, elegida, hoy }: { historia: readonly Hecho[
 }
 
 /** Una sola lista de lo que toma, con quién lo indicó. */
-const LO_INDICO: Readonly<Record<string, string>> = { Metotrexato: 'Reumatología', Losartán: 'Cardiología', Levotiroxina: 'Endocrinología', Prednisona: 'Reumatología', Ibuprofeno: 'La guardia' };
 function LaLista() {
   const c = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
   return (
@@ -295,7 +295,7 @@ function LaLista() {
             <dt>{t.nombre}</dt>
             <dd>
               {t.cambia?.dosis ?? t.dosis}
-              <small>{LO_INDICO[t.nombre]}</small>
+              <small>{LO_INDICO[t.nombre].replace(/^./, (x) => x.toUpperCase())}</small>
             </dd>
           </div>
         ))}

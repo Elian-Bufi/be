@@ -24,6 +24,14 @@ export interface Aviso {
   /** A qué hora se avisó, si fue por teléfono. */
   readonly hora?: string;
 }
+/** Lo que ella contestó hoy en el mostrador de Farmacia. `null`: falta preguntarle. Los días van de 0, lunes, a 6. */
+export interface LoQueContesto {
+  readonly metotrexato: number | null;
+  readonly folico: number | null;
+  readonly ibuprofeno: readonly number[] | null;
+  /** Lo que dice la caja de levotiroxina que está usando. */
+  readonly caja: 50 | 75 | null;
+}
 export interface LoDeHoy {
   /** Los resultados que se miraron hoy, en el orden en que se miraron. */
   readonly mirados: readonly Mirada[];
@@ -32,8 +40,9 @@ export interface LoDeHoy {
   /** Hasta dónde llegó hoy el brazo, si Kinesiología lo midió. */
   readonly grados: number | null;
   readonly avisos: readonly Aviso[];
+  readonly contesto: LoQueContesto;
 }
-const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [] };
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null } };
 let hoy: LoDeHoy = NADA;
 const escuchan = new Set<() => void>();
 const cambiar = (v: Partial<LoDeHoy>): void => {
@@ -50,6 +59,7 @@ export const mirarUnResultado = (valor: ValorQueSeMiraHoy, va: boolean, area: Ar
 /** Quién lo miró hoy, si alguien. */
 export const loMiroHoy = (h: LoDeHoy, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
 export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
+export const contestar = (que: Partial<LoQueContesto>): void => cambiar({ contesto: { ...hoy.contesto, ...que } });
 export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
 /** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
 export function avisar(a: Aviso): boolean {

@@ -32,8 +32,8 @@ export const SISTEMAS: readonly Sistema[] = [
   { id: 'digestivo', nombre: 'Digestivo', es: 'De la boca al recto, con el hígado y el páncreas.', luz: ['esofago', 'estomago', 'higado', 'pancreas', 'duodeno', 'yeyuno', 'ileon', 'colon', 'recto'], ancla: ['colon', 1], lado: 'derecha' },
 ];
 
-export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio';
-export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }];
+export type IdDeMesa = 'clinica' | 'cardiologia' | 'traumatologia' | 'endocrinologia' | 'kinesiologia' | 'nutricion' | 'laboratorio' | 'farmacia';
+export const MESAS: readonly { readonly valor: IdDeMesa }[] = [{ valor: 'clinica' }, { valor: 'cardiologia' }, { valor: 'traumatologia' }, { valor: 'endocrinologia' }, { valor: 'kinesiologia' }, { valor: 'nutricion' }, { valor: 'laboratorio' }, { valor: 'farmacia' }];
 export interface Profesional {
   readonly id: string;
   readonly nombre: string;
@@ -66,7 +66,7 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('cirugia', 'cirugia', 'Cirugía', 'Opera, y sigue cómo cicatriza.', ['digestivo', 'movimiento'], { persona: EQUIPO.cirugia, luz: [...S.digestivo, 'm_supraes-'] }),
       atiende('anestesia', 'anestesia', 'Anestesia', 'La duerme, la cuida mientras la operan y le calma el dolor.', ['corazon', 'aire', 'nervios', 'rinon'], { luz: [...CORAZON_Y_AIRE, 'laringe', 'traquea', 'rinones'] }),
       atiende('enfermeria', 'enfermeria', 'Enfermería', 'Está al lado de ella y nota primero lo que cambia.', IDS_DE_SISTEMA, { luz: CORAZON_Y_AIRE }),
-      atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { luz: ['estomago', 'higado', 'rinones'] }),
+      atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { persona: TAMBIEN_LA_ATIENDEN.farmacia, luz: ['estomago', 'higado', 'rinones'], mesa: 'farmacia' }),
       atiende('laboratorio', 'laboratorio', 'Laboratorio', 'Que el número sea bueno, llegue y alguien lo lea.', ['sangre', 'rinon', 'hormonas'], { persona: TAMBIEN_LA_ATIENDEN.laboratorio, luz: S.sangre, mesa: 'laboratorio' }),
       atiende('kinesiologia', 'kinesiologia', 'Kinesiología', 'Volver a moverse, por etapas y con medidas.', ['movimiento'], { persona: TAMBIEN_LA_ATIENDEN.kinesiologia, luz: ['HOMBRO', 'm_delant-', 'm_dellat-', 'm_delpos-'], mesa: 'kinesiologia' }),
       atiende('nutricion', 'nutricion', 'Nutrición', 'Qué come, y cómo sostenerlo.', ['digestivo'], { persona: TAMBIEN_LA_ATIENDEN.nutricion, luz: ['estomago', 'yeyuno', 'ileon'], mesa: 'nutricion' }),

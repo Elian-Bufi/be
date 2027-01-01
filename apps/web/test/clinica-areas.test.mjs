@@ -46,6 +46,7 @@ const Clinica = await de('clinica-medica.tsx');
 const Endo = await de('endocrinologia.tsx');
 const Trauma = await de('traumatologia.tsx');
 const Lab = await de('laboratorio.tsx');
+const Farma = await de('farmacia.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -56,7 +57,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -147,6 +148,13 @@ describe('quién ve qué', () => {
   it('laboratorio no dice qué toma, qué tiene, a qué es alérgica ni que la operan', () => {
     const t = texto(mesa(Lab.Laboratorio));
     assert.doesNotMatch(t, /metotrex|losart|levotirox|ibuprofeno|prednisona|dipirona|alergi|artritis|hipertens|hipotiroid|operar|operaci[oó]n|operan|hombro|densitometr|62,1|dosis/i);
+  });
+  it('farmacia ve los remedios y la alergia; qué tiene, cuánto pesa y qué le van a operar, no', () => {
+    const t = texto(mesa(Farma.Farmacia));
+    assert.doesNotMatch(t, /artritis|hipertens|hipotiroid|hombro|tend[oó]n|supraespinoso|hemoglobina|potasio \d|62,1|densitometr/i);
+    assert.match(t, /Un resultado para revisar lo que toma\./);
+    assert.match(t, /Hay una operación prevista\./);
+    assert.match(t, /Puede tener alergia a la dipirona\./);
   });
   it('su ánimo lo ve ella y Clínica médica, y nadie más', () => {
     const ven = S.PROFESIONALES.filter((p) => L.loQueVePorSistema(p.quien, cosas()).nervios.some((c) => c.id === 'animo')).map((p) => p.id);
@@ -285,6 +293,27 @@ describe('cada mesa', () => {
     const t = texto(mesa(Lab.Laboratorio));
     assert.match(t, /3 están fuera de su rango y nadie los leyó/);
     assert.match(t, /A las 10:42/);
+  });
+  it('farmacia: el semanal no tiene día hasta que ella lo dice, y entonces tiene uno solo', () => {
+    const semanales = A.LISTA.filter((r) => r.cada === 'semana').map((r) => r.id);
+    assert.deepEqual(semanales, ['metotrexato', 'folico']);
+    for (const r of A.LISTA) assert.ok(r.dosis.includes('semana') === (r.cada === 'semana') && A.LO_INDICO[r.nombre], r.nombre);
+    const marcas = (h, r) => (h.match(new RegExp(`aria-label="${r}, [\\s\\S]*?<\\/div>`))[0].match(/class="be-siete__dia" aria-pressed="true"/g) ?? []).length;
+    assert.equal(marcas(mesa(Farma.Farmacia), 'Metotrexato'), 0);
+    assert.match(texto(mesa(Farma.Farmacia)), /Dos van un solo día por semana, y ningún papel dice cuál/);
+    M.contestar({ metotrexato: 1 });
+    M.contestar({ metotrexato: 5 });
+    assert.equal(marcas(mesa(Farma.Farmacia), 'Metotrexato'), 1);
+    assert.match(texto(mesa(Farma.Farmacia)), /El metotrexato va los sábados, y ningún otro día/);
+  });
+  it('farmacia: los cruces son los de la tabla, se dibujan el día en que caen juntos y lo que no está en la tabla se dice', () => {
+    assert.deepEqual(Farma.LOS_CRUCES.map((c) => c.cruce.id).sort(), ['ara-antiinflamatorio', 'metotrexato-antiinflamatorio']);
+    M.contestar({ metotrexato: 1, ibuprofeno: [1, 3] });
+    const h = mesa(Farma.Farmacia);
+    assert.equal((h.match(/data-cruza=""/g) ?? []).length, 3, 'dos días con losartán y uno con metotrexato');
+    assert.match(texto(h), /13 pares no están en la tabla: no quiere decir que no haya un cruce/);
+    M.contestar({ caja: 50 });
+    assert.match(texto(mesa(Farma.Farmacia)), /La caja de levotiroxina que usa Nora dice 50 µg/);
   });
   it('kinesiología: cada medida es de una sesión que está en la historia', () => {
     for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);

@@ -10,6 +10,7 @@ const OSTEOPOROSIS = { quien: 'Schurman y otros, Medicina (Buenos Aires)', anio:
 const RESONANCIA = { quien: 'Yubran y otros, Insights into Imaging (España)', anio: 2024, titulo: 'Rotator cuff tear patterns: MRI appearance and its surgical relevance', url: 'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10899560/fullTextXML', argentina: false } as const;
 const CRITICOS = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para la comunicación efectiva de resultados críticos en el laboratorio', url: 'https://www.fba.org.ar/wp-content/uploads/2026/05/Recomendacion-4-Final.pdf', argentina: true } as const;
 const MUESTRA = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para preparar al paciente antes de la toma de sangre', url: 'https://www.fba.org.ar/wp-content/uploads/2026/02/AVANCE-3-GTFPYPA.pdf', argentina: true } as const;
+const DROGA = (titulo: string, hoja: string) => ({ ...MEDLINE, titulo: `${titulo}, información para pacientes`, url: `https://medlineplus.gov/spanish/druginfo/meds/${hoja}-es.html` }) as const;
 
 export const FUENTES_DE_LAS_AREAS = {
   htaPecho: { ...HTA, cita: 'Las emergencias requieren evaluación inmediata en servicios de emergencias más allá de los valores de presión arterial.' },
@@ -40,5 +41,13 @@ export const FUENTES_DE_LAS_AREAS = {
   muestraHora: { ...MUESTRA, cita: 'entre las 07:00 y las 09:00 h' },
   muestraReposo: { ...MUESTRA, cita: 'reposo en posición sentada durante 15 minutos previos' },
   muestraRemedios: { ...MUESTRA, cita: 'registrar esta condición y considerarla durante la interpretación de los resultados' },
+  metotrexatoPorError: { ...DROGA('Metotrexato', 'a682019'), cita: 'tomaron metotrexato una vez al día en lugar de una vez a la semana por error' },
+  metotrexatoElDia: { quien: 'AEMPS (España)', anio: 2019, titulo: 'Metotrexato: nuevas medidas para evitar reacciones adversas por errores en su administración', url: 'https://www.aemps.gob.es/informa/notasinformativas/medicamentosusohumano-3/seguridad-1/metotrexato-nuevas-medidas-para-evitar-reacciones-adversas-por-errores-en-su-administracion/', cita: 'recordando al paciente que el medicamento se debe administrar una vez por semana y comprobar que lo está tomando de forma correcta', argentina: false },
+  folicoIndicado: { ...DROGA('Ácido fólico', 'a682591'), cita: 'no deje de tomar este medicamento hasta que su médico se lo indique' },
+  losartanSal: { ...DROGA('Losartán', 'a695008'), cita: 'No use sustitutos de sal que contengan potasio sin hablar con su médico' },
+  ibuprofenoDoble: { ...DROGA('Ibuprofeno', 'a682159'), cita: 'medicamento de venta libre que también contenga ibuprofeno' },
+  levotiroxinaAyunas: { ...DROGA('Levotiroxina', 'a682461'), cita: 'con el estómago vacío, 30 minutos a 1 hora antes del desayuno' },
+  prednisonaComida: { ...DROGA('Prednisona', 'a601102'), cita: 'la prednisona se toma con alimentos' },
+  prednisonaTarjeta: { ...DROGA('Prednisona', 'a601102'), cita: 'Debe llevar una tarjeta o usar una pulsera con esta información' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;

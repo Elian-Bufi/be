@@ -5,9 +5,37 @@
  * Nada de acá contradice los papeles de `caso.ts`: cada número dice de qué hecho es.
  */
 import type { DiaDeComidas, IdDeFrase } from '@be/domain/dist/clinica';
+import { TOMA } from '../caso';
 
 /** Los que no firman como médicos y también la atienden. */
-export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte' } as const;
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte', farmacia: 'Marcos Vega' } as const;
+
+// ─── Lo que toma ───
+
+/** Quién indicó cada uno: sale de sus papeles. */
+export const LO_INDICO: Readonly<Record<string, string>> = { Metotrexato: 'Reumatología', Losartán: 'Cardiología', Levotiroxina: 'Endocrinología', Prednisona: 'Reumatología', Ibuprofeno: 'la guardia', 'Ácido fólico': 'Reumatología' };
+export type IdDeRemedio = 'losartan' | 'ibuprofeno' | 'metotrexato' | 'folico' | 'levotiroxina' | 'prednisona';
+export interface RemedioDeLaLista {
+  readonly id: IdDeRemedio;
+  readonly nombre: string;
+  readonly dosis: string;
+  readonly desde: string;
+  readonly cada: 'dia' | 'semana' | 'dolor';
+  readonly ojo?: string;
+}
+const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'], ojo?: string): RemedioDeLaLista => {
+  const t = TOMA.find((x) => x.nombre === nombre)!;
+  return { id, nombre, dosis: t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
+};
+/** La lista entera, con los que se cruzan uno al lado del otro. */
+export const LISTA: readonly RemedioDeLaLista[] = [
+  deLaToma('losartan', 'Losartán', 'dia'),
+  deLaToma('ibuprofeno', 'Ibuprofeno', 'dolor', 'Era por 7 días, y los días de dolor lo sigue tomando.'),
+  deLaToma('metotrexato', 'Metotrexato', 'semana'),
+  { id: 'folico', nombre: 'Ácido fólico', dosis: '5 mg por semana', desde: '2016-09-05', cada: 'semana' },
+  deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología la pasó a 75 µg en junio; un papel de diciembre dice 50.'),
+  deLaToma('prednisona', 'Prednisona', 'dia'),
+];
 
 // ─── Kinesiología ───
 
