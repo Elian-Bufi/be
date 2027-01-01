@@ -231,7 +231,8 @@ function useLaAguja(caja: React.RefObject<HTMLElement | null>) {
 /** Cuánto espera antes de volver a hoy: pasar por arriba del logo o rozar el borde no es irse. */
 const ESPERA = 650;
 
-export function AroDelAnio() {
+/** En el teléfono va arriba de la entrada; al crear la cuenta o recuperar la clave no está. `enElTelefono`: la página lo pide siempre. */
+export function AroDelAnio({ enElTelefono = false }: { readonly enElTelefono?: boolean }) {
   const ruta = usePathname();
   const caja = useRef<HTMLElement>(null);
   const anio = useRef<HTMLDivElement>(null);
@@ -313,7 +314,7 @@ export function AroDelAnio() {
     <figure
       ref={caja}
       className="be-entrar__aro"
-      data-solo-ancho={ruta === '/nuevo/entrar' ? undefined : ''}
+      data-solo-ancho={enElTelefono || ruta === '/nuevo/entrar' ? undefined : ''}
       data-arranca={arranca ? '' : undefined}
       data-mira={esquina}
       role="slider"

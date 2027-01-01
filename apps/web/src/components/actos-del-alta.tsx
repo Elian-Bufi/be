@@ -66,7 +66,7 @@ function Acto({
             <Enlace href={lectura.href} target="_blank" rel="noopener">
               {lectura.texto}
             </Enlace>{' '}
-            · versión <code>{version}</code>
+            <span className="acto__punto">· </span>versión <code>{version}</code>
           </>
         ) : (
           <>

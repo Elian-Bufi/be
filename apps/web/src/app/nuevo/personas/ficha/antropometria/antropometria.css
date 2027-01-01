@@ -192,6 +192,7 @@
   height: 0.9375rem;
   border: 1.25px solid var(--tenue);
   border-radius: 0.25rem;
+  background: radial-gradient(circle, var(--be-antropometria) 0.15625rem, transparent 0.1875rem);
   vertical-align: -0.125rem;
 }
 

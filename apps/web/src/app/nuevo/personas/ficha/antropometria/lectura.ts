@@ -373,6 +373,26 @@ export function conFechaEscrita<T>(tomas: readonly T[], cuantas: number): T[] {
 }
 
 /**
+ * Lo mismo, sobre una línea de tiempo: las tomas no están parejas, así que se mira el lugar de cada una y ninguna fecha pisa a otra. La
+ * primera empieza y la última termina en su marca (`borde`); las del medio van centradas. Si no entran ni esas dos, queda la última.
+ */
+export function conFechaQueEntra<T>(tomas: readonly T[], en: (t: T) => number, { fecha, borde, hasta }: { readonly fecha: number; readonly borde: number; readonly hasta: number }): T[] {
+  if (tomas.length < 2) return [...tomas];
+  const [primera, ultima, delMedio] = [tomas[0]!, tomas[tomas.length - 1]!, tomas.slice(1, -1)];
+  const [inicio, fin] = [en(primera), en(ultima)];
+  const entran = (medio: readonly T[]): boolean => {
+    const puntas = [inicio - borde + fecha, ...medio.flatMap((t) => [en(t) - fecha / 2, en(t) + fecha / 2]), fin + borde - fecha];
+    return puntas.every((p, i) => i % 2 === 1 || p <= puntas[i + 1]!);
+  };
+  for (let cuantas = Math.min(hasta, tomas.length); cuantas > 2; cuantas -= 1) {
+    const buscados = Array.from({ length: cuantas - 2 }, (_, i) => inicio + ((i + 1) * (fin - inicio)) / (cuantas - 1));
+    const medio = [...new Set(buscados.map((x) => delMedio.reduce((a, b) => (Math.abs(en(b) - x) < Math.abs(en(a) - x) ? b : a))))];
+    if (entran(medio)) return [primera, ...medio, ultima];
+  }
+  return entran([]) ? [primera, ultima] : [ultima];
+}
+
+/**
  * Los dos extremos de la escala de una medida. Cada una va en la suya, y para que lo que casi no se mueve se vea así, la escala abarca
  * al menos la vigésima parte del valor: si no, dos milímetros de talla llenarían el renglón.
  */

@@ -72,7 +72,8 @@ export interface DatosDeLaUltima {
   readonly tamano: string;
 }
 
-const ETIQUETA = /^be-apk-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$/;
+/** El apellido de la etiqueta («-candidata.1») es nuestro: a quien la baja le alcanza con el número. */
+const ETIQUETA = /^be-apk-(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.]+)?$/;
 
 /**
  * «85 MB»: el tamaño como lo dice Android al bajar (megabytes de mil kilobytes), sin decimales desde los 10 MB y con

@@ -69,10 +69,11 @@ function Fila({ fila: { area, revisiones, planes, proxima }, eje, hoy, ancho, re
   const { alTeclear, suyo } = useIrYVenir(revisiones.map((r) => r.id));
   const { nombre } = AREA[area];
   const enPixeles = (dia: string): number => (lugarDe(eje, dia) * ancho) / 100;
-  const media = (UNA_MARCA * rem) / 2;
   // La próxima entra en la cuenta: también ocupa su lugar.
   const dias = [...revisiones.map((r) => r.dia), ...(proxima && proxima <= eje.hasta ? [proxima] : [])];
-  const lugares = separados(dias.map(enPixeles), UNA_MARCA * rem, media, ancho - media);
+  // En un teléfono chico, un año de revisiones no entra con el lugar entero: se achica el de todas y ninguna se sale.
+  const marca = Math.min(UNA_MARCA * rem, ancho / Math.max(1, dias.length));
+  const lugares = separados(dias.map(enPixeles), marca, marca / 2, ancho - marca / 2);
   return (
     <div className="be-rev-fila" data-tono={area} role="group" aria-label={`Las revisiones de ${nombre} en el tiempo`} onKeyDown={alTeclear}>
       <span className="be-rev-fila__nombre" aria-hidden="true">
@@ -95,7 +96,7 @@ function Fila({ fila: { area, revisiones, planes, proxima }, eje, hoy, ancho, re
                 data-cambio={r.aplicada && (r.aplicada.planId || r.aplicada.objetivoId || r.aplicada.cerro) ? '' : undefined}
                 data-mirada={mirada === r.id ? '' : undefined}
                 aria-label={marcaEnPalabras(r, hoy)}
-                style={conVariables({ '--x': `${(lugares[i] ?? 0).toFixed(1)}px`, '--de-ancho': `${Math.min(2.75 * rem, Math.max(UNA_MARCA * rem, alrededor(lugares, i))).toFixed(1)}px` })}
+                style={conVariables({ '--x': `${(lugares[i] ?? 0).toFixed(1)}px`, '--de-ancho': `${Math.min(2.75 * rem, Math.max(marca, alrededor(lugares, i))).toFixed(1)}px` })}
                 {...suyo(r.id)}
                 onClick={() => alAbrir(r.id)}
                 onPointerEnter={() => alMirar(r.id)}

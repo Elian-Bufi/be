@@ -29,6 +29,12 @@ export function avisoDe(valor: string | null): string | null {
  */
 export const INICIO_DE_LA_PERSONA = '/account/home';
 
+/**
+ * Adónde va una cuenta sin el espacio profesional que pidió una página de ese espacio: a su Inicio, salvo que fuera a «Tu cuenta»
+ * (la ayuda manda ahí a avisar un problema). La suya está en `/account`.
+ */
+export const inicioSinEspacio = (ruta: string): '/account' | typeof INICIO_DE_LA_PERSONA => (/^\/nuevo\/cuenta\/?(\?|$)/.test(ruta) ? '/account' : INICIO_DE_LA_PERSONA);
+
 /** DL-218: la página del pedido para ser profesional (adonde sigue el alta de quien viene a acompañar como profesional). */
 export const PAGINA_DEL_PEDIDO = '/account/professional';
 
@@ -163,14 +169,15 @@ export function inicioPropio(capacidades: readonly string[] | null): '/pro' | ty
  * otra cuenta, y se seguía sin mirar la cuenta que entró. Ahora:
  * - **sin retorno,** el inicio propio (`inicioPropio`);
  * - **con un retorno del espacio profesional** (`/pro…` o, en la versión nueva, `/nuevo…`), solo si la API le informa el
- *   espacio a esta cuenta; si no, su Inicio de persona, que muestra arriba su pedido para ser profesional si lo tiene;
+ *   espacio a esta cuenta; si no, su Inicio de persona, que muestra arriba su pedido para ser profesional si lo tiene
+ *   (o su Cuenta, si iba a «Tu cuenta»: `inicioSinEspacio`);
  * - **con otro retorno propio,** ese (`destinoSeguro`).
  * Sin la respuesta de la API (`null`), un retorno de `/pro` tampoco se sigue: el Inicio reintenta.
  */
 export function destinoAlEntrar(volver: string | null, capacidades: readonly string[] | null): string {
   if (!volver) return inicioPropio(capacidades);
   const destino = destinoSeguro(volver);
-  if (esDelEspacioProfesional(destino) && !capacidades?.includes('PROFESSIONAL_WORKSPACE')) return INICIO_DE_LA_PERSONA;
+  if (esDelEspacioProfesional(destino) && !capacidades?.includes('PROFESSIONAL_WORKSPACE')) return inicioSinEspacio(destino);
   return destino;
 }
 

@@ -48,6 +48,8 @@ export const COPY_AYUDA = {
   queEs: 'Escribinos por correo. Si es sobre tu cuenta, escribí desde el correo con que entrás a BE: así podemos verificar que sos vos.',
   cargando: 'Buscando el canal de contacto…',
   sinCanal: 'El canal de contacto todavía no está publicado.',
+  /** Quien no puede entrar, sin un correo de soporte cargado: lo que sí anda. */
+  sinSoporte: 'Todavía no hay un correo de soporte. Si te acompaña un profesional, pedile que nos avise desde su cuenta, con «Avisar un problema».',
   sinRespuesta: 'No pudimos traer el canal de contacto. Revisá la conexión y probá de nuevo.',
   reintentar: 'Reintentar',
   soporte: {
@@ -62,9 +64,14 @@ export const COPY_AYUDA = {
     escribir: 'Escribir a privacidad',
     asunto: 'Mis datos en BE',
   },
-  /** Los casos más comunes, con lo que conviene escribir. */
+  /** Los casos más comunes, con lo que conviene escribir. Los que mandan a un correo llevan a cuál y qué hacer si no está cargado: se leen con `casosDeAyuda`. */
   casos: [
-    { titulo: 'No puedo entrar', texto: 'Probá primero «¿Olvidaste tu contraseña?». Si no te llega el código, escribí a soporte desde el correo de tu cuenta.' },
+    {
+      titulo: 'No puedo entrar',
+      texto: 'Probá primero «¿Olvidaste tu contraseña?». Si no te llega el código, escribí a soporte desde el correo de tu cuenta.',
+      escribeA: 'supportEmail',
+      sinCorreo: 'Probá primero «¿Olvidaste tu contraseña?». Si no te llega el código y te acompaña un profesional, pedile que nos avise desde su cuenta, con «Avisar un problema».',
+    },
     // RF-004 (DL-172): la APK congelada (la 0.24, la 0.27, la 0.28 y, desde el 2026-11-14, la 0.29) no conoce GOOGLE_ACCOUNT_UNLINKED y
     // muestra su aviso general de servicio no disponible al entrar con una cuenta de Google desvinculada. Este caso le dice a la persona qué hacer.
     {
@@ -75,7 +82,19 @@ export const COPY_AYUDA = {
     {
       titulo: 'Soy profesional y quiero usar BE',
       texto: 'Creá tu cuenta con tu nombre y escribí a soporte con tu matrícula (número y jurisdicción) si sos profesional de la salud, o tu formación si no, y las áreas en que trabajás.',
+      escribeA: 'supportEmail',
+      sinCorreo: 'Creá tu cuenta y elegí «Acompañar a personas como profesional». Al entrar seguís con el pedido: ahí cargás tu matrícula o tu formación y las áreas en que trabajás.',
     },
-    { titulo: 'Quiero mis datos o borrarlos', texto: 'En «Tus datos» podés descargar lo tuyo y pedir el acceso, la rectificación o la supresión. Si preferís, escribí a privacidad.' },
+    {
+      titulo: 'Quiero mis datos o borrarlos',
+      texto: 'En «Tus datos» podés descargar lo tuyo y pedir el acceso, la rectificación o la supresión. Si preferís, escribí a privacidad.',
+      escribeA: 'privacyEmail',
+      sinCorreo: 'En «Tus datos» podés descargar lo tuyo y pedir el acceso, la rectificación o la supresión.',
+    },
   ],
 } as const;
+
+/** Los casos comunes, sin mandar a nadie a un correo que no está: `canal` es lo que respondió la API, o `null` si todavía no se sabe. */
+export function casosDeAyuda(canal: CanalDeContactoResponse['data'] | null): readonly { readonly titulo: string; readonly texto: string }[] {
+  return COPY_AYUDA.casos.map((c) => ({ titulo: c.titulo, texto: 'escribeA' in c && !canal?.[c.escribeA] ? c.sinCorreo : c.texto }));
+}

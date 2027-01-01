@@ -1,0 +1,195 @@
+/*
+ * Las páginas públicas que se leen, con la cara nueva. Todo va bajo `.be-publica`: el encabezado y el pie son los de siempre, que siguen
+ * igual en la versión anterior. Ningún color se escribe en este archivo.
+ *
+ * No se apoya en `nuevo.css`: Next no se la suma a «Esta página no existe», ni armada ni en desarrollo, y son páginas livianas.
+ */
+.be-publica {
+  --be-titulo: var(--letra-be-titulo, Poppins), var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  --be-borde-tocable: color-mix(in srgb, var(--be-linea-fuerte) 62%, transparent);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, var(--superficie), transparent 70%),
+    var(--fondo);
+}
+
+.be-publica .encabezado {
+  border-bottom: 1px solid var(--borde);
+}
+
+.be-publica .encabezado__marca {
+  min-height: 2.75rem;
+  align-items: center;
+  font-family: var(--be-titulo);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.be-publica .encabezado__marca img {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.be-publica .menu-de-cuenta__boton {
+  font-weight: 500;
+}
+
+.be-publica .contenido {
+  max-width: 50rem;
+  padding-block: clamp(2rem, 7vh, 4.5rem) 4rem;
+  line-height: 1.625rem;
+}
+
+.be-publica .contenido :is(h1, h2, h3) {
+  margin: 0;
+  font-family: var(--be-titulo);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.be-publica .contenido h1 {
+  margin: 0 0 1rem;
+  font-weight: 300;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.be-publica .contenido h2 {
+  margin: 2.5rem 0 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--borde);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+.be-publica .contenido h3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.be-publica .contenido p {
+  max-width: 42rem;
+  text-wrap: pretty;
+}
+
+.be-publica .contenido ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Lo que lleva a otro lado es un botón, no un texto. */
+.be-publica :where(.contenido li > a, .contenido li > p > a, .pie a, .boton) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1px solid var(--be-borde-tocable);
+  border-radius: 999px;
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.be-publica :where(.contenido li > a, .contenido li > p > a, .pie a):hover {
+  background: var(--be-velo);
+}
+
+.be-publica .contenido .boton--primario {
+  border-color: transparent;
+  color: var(--boton-texto);
+}
+
+/* ─── La ayuda ─── */
+.be-publica .contenido ul:is(.casos-de-ayuda, .canal-de-contacto) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.be-publica :is(.casos-de-ayuda, .canal-de-contacto) p {
+  margin: 0.375rem 0 0;
+  color: var(--tenue);
+}
+
+.be-publica .canal-de-contacto > button {
+  margin-top: 0.875rem;
+}
+
+.be-publica .canal-de-contacto strong {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+/* ─── Los textos legales ─── */
+.be-publica .texto-legal__version {
+  margin: 0 0 1.5rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.be-publica .texto-legal__huella {
+  margin: 2.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* ─── Esta página no existe ─── */
+.be-publica .no-encontrada__icono {
+  margin-bottom: 1rem;
+  border-radius: 50%;
+}
+
+/* ─── El pie ─── */
+.be-publica .pie {
+  font-size: 0.8125rem;
+}
+
+.be-publica .pie__contenido {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.be-publica .pie ul {
+  gap: 0.5rem;
+}
+
+.be-publica .pie a {
+  padding-inline: 1rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.be-publica .pie a:hover {
+  color: var(--texto);
+}
+
+.be-publica .pie .identidad {
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 47.5em) {
+  .be-publica .acciones > .boton {
+    flex: 1 1 auto;
+  }
+
+  .be-publica .pie .identidad {
+    width: 100%;
+    margin: 0.5rem 0 0;
+  }
+}

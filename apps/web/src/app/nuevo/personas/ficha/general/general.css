@@ -1128,6 +1128,11 @@
   text-decoration: none;
 }
 
+/* Si alguna fecha es de otro año, lo lleva escrito: la columna se ensancha en todos los renglones, para que sigan alineados. */
+.be-general__ultimo[data-con-anio] > li > * {
+  grid-template-columns: 5.25rem auto minmax(0, 1fr) auto;
+}
+
 .be-general__ultimo > li > a:hover {
   background: var(--be-velo);
 }

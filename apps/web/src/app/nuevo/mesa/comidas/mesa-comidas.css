@@ -1706,3 +1706,26 @@
   font-size: 0.8125rem;
   line-height: 1.125rem;
 }
+
+/* En un teléfono chico el pie no se come la pantalla: las dos salidas comparten renglón. */
+@media (max-width: 30em) {
+  .be-mesacom__pie {
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+  }
+
+  .be-mesacom-guardado {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+  }
+
+  .be-mesacom__pie > .be-boton--secundario {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+
+  .be-mesacom__pie > .be-boton:not(.be-boton--secundario) {
+    flex-basis: 100%;
+  }
+}

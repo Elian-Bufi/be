@@ -9,7 +9,8 @@ const construidoEn = process.env.BE_CONSTRUIDO_EN ?? null;
 /**
  * Pie de la cara pública: los textos legales, «Ayuda y contacto» (UF-07), el aviso de prueba (08 §33) y la identidad del
  * build, que es la evidencia
- * de publicación de WP-01 (07 §34): qué versión y qué commit se están viendo. El aviso de prueba sale del ambiente
+ * de publicación de WP-01 (07 §34): qué versión y qué commit se están viendo. A la vista queda la versión; el commit y la
+ * fecha van en `data-commit` y `data-build`, para quien los necesite. El aviso de prueba sale del ambiente
  * (WP-USO-FINAL UF-08): en producción no aparece, y en `test` se puede apagar con el interruptor.
  */
 export function Pie() {
@@ -34,8 +35,8 @@ export function Pie() {
           <Enlace href="/help">{COPY_AYUDA.enlace}</Enlace>
         </p>
         {AVISOS_DE_PRUEBA_VISIBLES ? <p>{AVISOS_DE_PRUEBA.general}</p> : null}
-        <p className="identidad">
-          <span className="visualmente-oculto">Identidad del build: </span>web {version} · commit {commit ?? 'no declarado'} · build {construidoEn ?? 'no declarado'}
+        <p className="identidad" data-commit={commit ?? 'no declarado'} data-build={construidoEn ?? 'no declarado'}>
+          Versión {version}
         </p>
       </div>
     </footer>

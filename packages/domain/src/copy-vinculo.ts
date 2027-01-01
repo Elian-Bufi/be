@@ -404,6 +404,8 @@ export const COPY_INVITACION = {
   abrirEnLaApp: 'Abrir en la app BE',
   descargar: 'Descargar BE para Android',
   despuesDeInstalar: 'Después de instalarla, volvé a tocar el enlace de la invitación.',
+  /** En un iPhone o un iPad: la descarga y el código no le sirven. */
+  soloAndroid: 'La app de BE es para teléfonos Android. Abrí este enlace en uno, o contale a tu profesional que usás otro teléfono.',
   desdeLaComputadora: 'Si estás en una computadora, abrí este enlace desde el teléfono donde tenés BE, o escaneá este código con su cámara.',
   sinInvitacion: 'Este enlace no trae una invitación. Pedile al profesional que te la mande de nuevo, o escribí el código en la app: Cuenta → «Tengo un código».',
 

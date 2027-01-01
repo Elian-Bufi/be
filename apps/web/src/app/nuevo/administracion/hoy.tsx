@@ -75,7 +75,7 @@ export function Hoy() {
       <div className="be-admin-hoy">
         <section aria-labelledby="lo-que-espera">
           <h2 id="lo-que-espera" tabIndex={-1}>
-            {leyendo ? 'Por resolver' : aLaVista.length === 0 ? (conFalla.length > 0 ? 'De lo que se pudo leer, no hay nada por resolver' : 'No hay nada por resolver') : `${numero(aLaVista.length)} por resolver`}
+            {leyendo ? 'Por resolver' : aLaVista.length === 0 ? (conFalla.length > 0 ? 'De lo que se pudo leer, no hay nada por resolver' : 'No hay nada por resolver') : 'Por resolver'}
           </h2>
           {leyendo ? (
             <RenglonesQueVienen cuantos={8} />

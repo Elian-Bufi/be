@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { OPERACIONES } from './openapi';
-import { CanalDeContactoResponseSchema, COPY_AYUDA, direccionDeContacto, enlaceDeCorreo } from './ayuda-y-contacto';
+import { CanalDeContactoResponseSchema, casosDeAyuda, COPY_AYUDA, direccionDeContacto, enlaceDeCorreo } from './ayuda-y-contacto';
 
 test('TEST-UF-017 · la respuesta: las dos direcciones o null, nada más', () => {
   assert.ok(CanalDeContactoResponseSchema.safeParse({ data: { supportEmail: 'soporte@example.invalid', privacyEmail: 'privacidad@example.invalid' } }).success);
@@ -33,4 +33,14 @@ test('TEST-UF-017 · los textos no escriben ninguna dirección: la pantalla mues
   const todo = JSON.stringify(COPY_AYUDA);
   assert.equal(/[^\s@"]+@[^\s@"]+\.[a-z]{2,}/i.test(todo), false);
   assert.match(COPY_AYUDA.sinCanal, /todavía no está publicado/);
+});
+
+test('los casos comunes no mandan a escribir a un correo que no está cargado', () => {
+  const soporte = 'soporte@example.invalid', privacidad = 'privacidad@example.invalid';
+  const dicen = (canal: Parameters<typeof casosDeAyuda>[0]) => casosDeAyuda(canal).map((c) => c.texto).join(' ');
+  for (const canal of [null, { supportEmail: null, privacyEmail: null }]) assert.doesNotMatch(dicen(canal), /escrib|correo de tu cuenta/i);
+  assert.match(dicen({ supportEmail: soporte, privacyEmail: null }), /escribí a soporte/);
+  assert.doesNotMatch(dicen({ supportEmail: soporte, privacyEmail: null }), /escribí a privacidad/);
+  assert.doesNotMatch(dicen({ supportEmail: null, privacyEmail: privacidad }), /escribí a soporte/);
+  assert.deepEqual(casosDeAyuda({ supportEmail: soporte, privacyEmail: privacidad }), COPY_AYUDA.casos.map(({ titulo, texto }) => ({ titulo, texto })));
 });
