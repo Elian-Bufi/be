@@ -8,6 +8,8 @@ const HOMBRO = { quien: 'Gill y otros, BMC Musculoskeletal Disorders (Australia)
 const MEDLINE = { quien: 'MedlinePlus, Biblioteca Nacional de Medicina de Estados Unidos', anio: 2026, argentina: false } as const;
 const OSTEOPOROSIS = { quien: 'Schurman y otros, Medicina (Buenos Aires)', anio: 2017, titulo: 'Guías argentinas para el diagnóstico, la prevención y el tratamiento de la osteoporosis 2015', url: 'https://www.scielo.org.ar/scielo.php?script=sci_arttext&pid=S0025-76802017000100010', argentina: true } as const;
 const RESONANCIA = { quien: 'Yubran y otros, Insights into Imaging (España)', anio: 2024, titulo: 'Rotator cuff tear patterns: MRI appearance and its surgical relevance', url: 'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10899560/fullTextXML', argentina: false } as const;
+const CRITICOS = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para la comunicación efectiva de resultados críticos en el laboratorio', url: 'https://www.fba.org.ar/wp-content/uploads/2026/05/Recomendacion-4-Final.pdf', argentina: true } as const;
+const MUESTRA = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para preparar al paciente antes de la toma de sangre', url: 'https://www.fba.org.ar/wp-content/uploads/2026/02/AVANCE-3-GTFPYPA.pdf', argentina: true } as const;
 
 export const FUENTES_DE_LAS_AREAS = {
   htaPecho: { ...HTA, cita: 'Las emergencias requieren evaluación inmediata en servicios de emergencias más allá de los valores de presión arterial.' },
@@ -31,5 +33,12 @@ export const FUENTES_DE_LAS_AREAS = {
   tendonSinAcuerdo: { ...RESONANCIA, cita: 'There is no universally accepted classification for RC tears' },
   estudiosDelHombro: { ...MEDLINE, titulo: 'Problemas del manguito de los rotadores', url: 'https://medlineplus.gov/spanish/ency/article/000438.htm', cita: 'Puede mostrar un desgarro en el manguito de los rotadores' },
   coagulo: { ...MEDLINE, titulo: 'Trombosis venosa profunda', url: 'https://medlineplus.gov/spanish/ency/article/000156.htm', cita: 'Inflamación (edema) de una pierna o un brazo' },
+  criticoSinLista: { ...CRITICOS, cita: 'No existe una lista única universal de resultados críticos' },
+  criticoRepite: { ...CRITICOS, cita: 'confirma que la repetición es correcta' },
+  criticoRegistro: { ...CRITICOS, cita: 'fecha, hora, paciente, prueba, valor, unidad, emisor y receptor de la comunicación' },
+  muestraAyuno: { ...MUESTRA, cita: 'no ingerir alimentos ni bebidas por al menos 8 horas previas a la extracción' },
+  muestraHora: { ...MUESTRA, cita: 'entre las 07:00 y las 09:00 h' },
+  muestraReposo: { ...MUESTRA, cita: 'reposo en posición sentada durante 15 minutos previos' },
+  muestraRemedios: { ...MUESTRA, cita: 'registrar esta condición y considerarla durante la interpretación de los resultados' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;

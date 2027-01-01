@@ -21,6 +21,8 @@ export interface Aviso {
   readonly de: string;
   readonly para: string;
   readonly dice: string;
+  /** A qué hora se avisó, si fue por teléfono. */
+  readonly hora?: string;
 }
 export interface LoDeHoy {
   /** Los resultados que se miraron hoy, en el orden en que se miraron. */

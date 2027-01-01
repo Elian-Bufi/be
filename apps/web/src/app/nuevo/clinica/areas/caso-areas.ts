@@ -7,7 +7,7 @@
 import type { DiaDeComidas, IdDeFrase } from '@be/domain/dist/clinica';
 
 /** Los que no firman como médicos y también la atienden. */
-export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas' } as const;
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas', laboratorio: 'Inés Duarte' } as const;
 
 // ─── Kinesiología ───
 
