@@ -6,14 +6,38 @@
  * - **Con el teclado:** Enter, Espacio o las flechas lo abren; las flechas, Inicio y Fin se mueven; escribir salta a la que
  *   empieza así; Enter, Espacio o Tab eligen; Escape lo cierra sin cambiar nada, y no llega a la ventana que lo contenga.
  * - **Con el lector de pantalla** es un «combobox» sin texto para escribir: dice qué se elige, el valor y cuántas hay.
- * - Empieza donde empieza el botón. Si por ese lado no entra, termina donde termina él; y si abajo no entra, se abre hacia arriba.
+ * - Empieza donde empieza el botón. Si no entra, termina donde termina él, o se corre lo justo (`donde-va-la-lista.ts`); y si abajo no
+ *   entra, se abre hacia arriba.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
+import { lugarDeLaLista, type LugarDeLaLista, type Recorte } from './donde-va-la-lista';
 import { aQueOpcionVa } from './moverse-en-la-lista';
+import { conVariables } from './variables';
 
-/** Dónde se dibuja la lista. */
-const DEBAJO = { arriba: false, hastaElFinal: false };
+const SIN_FIN = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+
+/**
+ * Todo lo que recorta una lista que cuelga de `raiz`: la pantalla, el margen de la hoja o de la ventana, y cada parte de la página que se
+ * corre por su cuenta (en «Sumar una banda», la mitad de la ventana). En un teléfono, además, la barra que queda fija arriba.
+ */
+function recortesDe(raiz: HTMLElement): Recorte[] {
+  const recortes: Recorte[] = [{ left: 0, right: document.documentElement.clientWidth, top: 0, bottom: window.innerHeight }];
+  const caja = raiz.closest('.be-hoja, .be-ventana__cuerpo');
+  if (caja) {
+    const [{ left, right }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
+    recortes.push({ ...SIN_FIN, left: left + margen, right: right - margen });
+  }
+  for (let e = raiz.parentElement; e && e !== document.body; e = e.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(e);
+    if (overflowX === 'visible' && overflowY === 'visible') continue;
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    recortes.push({ ...SIN_FIN, ...(overflowX === 'visible' ? {} : { left, right }), ...(overflowY === 'visible' ? {} : { top, bottom }) });
+  }
+  const barra = raiz.closest('dialog') ? null : document.querySelector('.be-lado')?.getBoundingClientRect();
+  if (barra && barra.width > window.innerWidth / 2) recortes.push({ ...SIN_FIN, top: barra.bottom });
+  return recortes;
+}
 
 export interface OpcionDelDesplegable<V extends string> {
   readonly valor: V;
@@ -54,7 +78,8 @@ export function Desplegable<V extends string>({
   const lista = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [marcada, setMarcada] = useState(0);
-  const [donde, setDonde] = useState(DEBAJO);
+  /** Dónde se dibuja la lista; sin eso, todavía no se midió. */
+  const [donde, setDonde] = useState<LugarDeLaLista | null>(null);
   const escrito = useRef({ texto: '', en: 0 });
   const elegida = opciones.findIndex((o) => o.valor === valor);
 
@@ -71,18 +96,19 @@ export function Desplegable<V extends string>({
   };
 
   useLayoutEffect(() => {
-    const [b, l, caja] = [boton.current?.getBoundingClientRect(), lista.current, raiz.current?.closest('.be-hoja, .be-ventana__cuerpo')];
-    if (!abierto || !b || !l || !caja) return setDonde(DEBAJO);
-    const [{ left: de, right: a }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
-    const [aLaDerecha, aLaIzquierda] = [a - margen - b.left, b.right - margen - de];
-    setDonde({
-      arriba: b.bottom + 6 + l.offsetHeight > window.innerHeight && b.top > window.innerHeight - b.bottom,
-      hastaElFinal: l.offsetWidth > aLaDerecha && aLaIzquierda > aLaDerecha,
-    });
+    const [b, l] = [boton.current, lista.current];
+    if (!abierto || !raiz.current || !b || !l) return setDonde(null);
+    setDonde(lugarDeLaLista({ boton: b.getBoundingClientRect(), lista: { ancho: l.offsetWidth, alto: l.offsetHeight }, recortes: recortesDe(raiz.current) }));
   }, [abierto]);
+  // Recién cuando está en su lugar: antes, mostrar la marcada corre la página, y la lista queda donde el botón ya no está.
+  const ubicada = donde !== null;
   useLayoutEffect(() => {
-    if (abierto) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
-  }, [abierto, marcada, id]);
+    // En un lugar muy bajo la lista puede pasar del borde: se trae entera a la vista.
+    if (ubicada) lista.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [ubicada]);
+  useLayoutEffect(() => {
+    if (abierto && ubicada) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
+  }, [abierto, ubicada, marcada, id]);
   useEffect(() => {
     if (!abierto) return;
     const alTocar = (e: PointerEvent) => {
@@ -148,7 +174,7 @@ export function Desplegable<V extends string>({
         <span>{elegida >= 0 ? (opciones[elegida].enElBoton ?? opciones[elegida].texto) : sinElegir}</span>
         <Icono nombre="abajo" tamano={18} />
       </button>
-      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde.arriba ? '' : undefined} data-hasta-el-final={donde.hastaElFinal ? '' : undefined} hidden={!abierto} tabIndex={-1}>
+      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde?.arriba ? '' : undefined} data-hasta-el-final={donde?.hastaElFinal ? '' : undefined} style={donde ? conVariables({ '--corre': `${donde.corre}px`, '--entra': `${donde.entra}px`, '--cabe': `${donde.cabe}px` }) : undefined} hidden={!abierto} tabIndex={-1}>
         {abierto
           ? grupos.map((g, n) => (
               <div key={g.nombre ?? n} role={g.nombre ? 'group' : 'presentation'} aria-labelledby={g.nombre ? `${id}-g${n}` : undefined}>

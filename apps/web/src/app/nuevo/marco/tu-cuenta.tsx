@@ -23,6 +23,7 @@ import { useSesion } from '../../../lib/sesion';
 import { Apariencia } from '../cuenta/apariencia';
 import { anotarLaPantalla } from '../cuenta/donde-estabas';
 import { RUTA_DE_LA_CUENTA } from '../cuenta/lectura';
+import { atenderElEscape } from './secciones-abiertas';
 
 export function TuCuenta() {
   const id = useId();
@@ -43,18 +44,16 @@ export function TuCuenta() {
 
   useEffect(() => {
     if (!abierto) return;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    const dejarElEscape = atenderElEscape(document, () => {
       setAbierto(false);
       boton.current?.focus();
-    };
+    });
     const alTocar = (e: PointerEvent) => {
       if (raiz.current && e.target instanceof Node && !raiz.current.contains(e.target)) setAbierto(false);
     };
-    document.addEventListener('keydown', alTeclear);
     document.addEventListener('pointerdown', alTocar);
     return () => {
-      document.removeEventListener('keydown', alTeclear);
+      dejarElEscape();
       document.removeEventListener('pointerdown', alTocar);
     };
   }, [abierto]);

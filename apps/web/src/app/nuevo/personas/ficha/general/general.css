@@ -362,7 +362,7 @@
 
 .be-general__meses {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(13.5rem, 100%), 1fr));
   gap: 1rem 1.5rem;
 }
 
@@ -575,6 +575,22 @@
 
   .be-sumar__vista {
     border-top: 1px solid var(--borde);
+  }
+}
+
+/* Y si además es baja, se corre la ventana entera: partida en dos no se veía ni una banda. */
+@media (max-width: 62em) and (max-height: 44em) {
+  .be-sumar {
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .be-sumar__lista {
+    max-height: 11rem;
+  }
+
+  .be-sumar__vista {
+    overflow: visible;
   }
 }
 

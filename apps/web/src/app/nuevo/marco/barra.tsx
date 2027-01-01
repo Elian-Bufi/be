@@ -8,7 +8,7 @@
  * - «Buscar» está arriba de todo, y también con Ctrl K.
  * - En un teléfono, las secciones van detrás de un botón, y «Buscar» queda al lado.
  */
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { usePathname } from 'next/navigation';
 import { Enlace } from '../../../components/enlace';
 import { useNovedadesSinLeer } from '../../../components/campana-de-novedades';
@@ -18,20 +18,19 @@ import { BarraLateral } from '../piezas/dibujos';
 import { useAbrir } from './abrir';
 import type { ComoEstaLaBarra } from './marco';
 import { BIBLIOTECA, esLaActual, RUTA_DE_NOVEDADES, TU_TRABAJO, type Seccion } from './secciones';
+import { useSeccionesAbiertas } from './secciones-abiertas';
 import { TuCuenta } from './tu-cuenta';
 import { UltimasPersonas } from './ultimas';
 
 export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conSecciones: boolean } & ComoEstaLaBarra) {
   const id = useId();
   const ruta = usePathname();
-  const [abiertas, setAbiertas] = useState(false);
+  const { barra, boton, abiertas, alternar } = useSeccionesAbiertas(ruta);
   const { abrir } = useAbrir();
   const buscar = () => abrir({ que: 'buscar' });
-  // En un teléfono, al llegar a otra página las secciones se vuelven a guardar.
-  useEffect(() => setAbiertas(false), [ruta]);
 
   return (
-    <header className="be-lado" data-abierto={abiertas ? '' : undefined}>
+    <header ref={barra} className="be-lado" data-abierto={abiertas ? '' : undefined}>
       <div className="be-lado__marca">
         <Enlace href="/nuevo" className="be-marca" aria-label="BE, ir al comienzo">
           {/* El isotipo es decorativo: el nombre del enlace ya dice «BE». */}
@@ -49,7 +48,7 @@ export function BarraLateralDelMarco({ conSecciones, chica, alAlternar }: { conS
               <Icono nombre="buscar" tamano={18} />
               Buscar
             </button>
-            <button type="button" className="be-lado__secciones" onClick={() => setAbiertas((a) => !a)} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
+            <button ref={boton} type="button" className="be-lado__secciones" onClick={alternar} aria-expanded={abiertas} aria-controls={`${id}-secciones`}>
               Secciones
               <Icono nombre={abiertas ? 'arriba' : 'abajo'} tamano={18} />
             </button>
