@@ -225,6 +225,15 @@ export function crearMarcaDeLaTarjeta(almacen: AlmacenDeTexto, claveDeEsta: (cue
 /** Si la tarjeta se dibuja: tiene algo, y en este teléfono esa cuenta todavía no la vio (sin saberlo, no se dibuja). */
 export const seMuestraLaTarjeta = (p: Propuesta | null, vista: boolean | null): boolean => p !== null && vista === false && laTarjetaTieneAlgo(p);
 
+/**
+ * Falta autorizar a un profesional: eso lo dice «todavía no puede ver tus datos», y la misma pantalla ya ofrece lo demás.
+ * Hasta entonces, la tarjeta espera.
+ */
+export const faltaAutorizarAlguno = (p: Propuesta): boolean => p.items.some((i) => i.kind === 'AREA_CONSENT' && i.offered && !i.given);
+
+/** Si hay algo para compartir de un profesional con otro. Sin eso, «entre tus profesionales» no corresponde: puede haber uno solo. */
+export const hayEntreProfesionales = (p: Propuesta): boolean => p.items.some((i) => i.kind === 'SUMMARY' && i.offered && !i.given);
+
 // ─── «Quién ve qué» ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**

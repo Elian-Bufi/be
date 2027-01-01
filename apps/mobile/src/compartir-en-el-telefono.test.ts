@@ -30,6 +30,8 @@ import {
   pedidosParaResponder,
   rechazoDelToque,
   seMuestraLaTarjeta,
+  faltaAutorizarAlguno,
+  hayEntreProfesionales,
   textoDelBoton,
   textosParaLeer,
   type Cosa,
@@ -199,6 +201,18 @@ describe('TEST-CMP-046 · «Quién ve qué»: un interruptor por cosa, con el es
     // Revisión del PR: si la lectura de lo que se comparte falló, no se culpa al A3. Mutación: decir siempre «hace falta tu
     // consentimiento» cuando no hay cosa la pone en rojo.
     expect(pedidosParaResponder(null, deUnPlan, []).map((x) => [x.cosa, x.porQueNo])).toEqual([[null, null]]);
+  });
+});
+
+describe('la tarjeta de la app nueva, con la autorización pendiente o con un solo profesional', () => {
+  const dado = { given: true, offered: false, preselected: false };
+  test('espera a la autorización', () => {
+    expect(faltaAutorizarAlguno(propuesta())).toBe(true);
+    expect(faltaAutorizarAlguno(propuesta({ [`AREA_CONSENT:${VINCULO}`]: dado }))).toBe(false);
+  });
+  test('«entre tus profesionales» solo si hay algo de uno para otro', () => {
+    expect(hayEntreProfesionales(propuesta())).toBe(true);
+    expect(hayEntreProfesionales(propuesta({ [`SUMMARY:${PAZ.identityId}:ENTRENAMIENTO`]: dado, [`SUMMARY:${RUIZ.identityId}:NUTRICION`]: dado }))).toBe(false);
   });
 });
 

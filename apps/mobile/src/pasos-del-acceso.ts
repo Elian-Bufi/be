@@ -19,3 +19,19 @@ export function pasosQueFaltan(vinculos: readonly Vinculo[], a3Vigente: boolean)
   }
   return faltan;
 }
+
+/** Lo mismo, junto por profesional: un aviso por cada uno con todas sus áreas. `vinculo` es el primero, al que lleva «Completar». */
+export interface PasoDelProfesional extends PasoQueFalta {
+  readonly areas: readonly string[];
+}
+
+export function pasosPorProfesional(pasos: readonly PasoQueFalta[]): PasoDelProfesional[] {
+  const juntos = new Map<string, { readonly vinculo: Vinculo; readonly que: PasoQueFalta['que']; readonly areas: string[] }>();
+  for (const { vinculo, que } of pasos) {
+    const clave = `${vinculo.professional.identityId}:${que}`;
+    const suyo = juntos.get(clave);
+    if (suyo) suyo.areas.push(vinculo.scope.label);
+    else juntos.set(clave, { vinculo, que, areas: [vinculo.scope.label] });
+  }
+  return [...juntos.values()];
+}

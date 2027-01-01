@@ -919,6 +919,9 @@ function LaOtraMitad({
   accesoRetirado: Parameters<typeof AccionesDeLaOcurrencia>[0]['accesoRetirado'];
   ir: Ir;
 }) {
+  // En un teléfono angosto, o con la letra agrandada, el botón al costado corta el nombre de la sesión: va debajo.
+  const ventana = useWindowDimensions();
+  const botonDebajo = ventana.width / ventana.fontScale < 360;
   // Con la sesión arriba, la otra mitad es la comida que sigue.
   if (conLaSesionEnElCentro) {
     if (elegirElDia)
@@ -963,7 +966,8 @@ function LaOtraMitad({
         </View>
       </View>
     );
-  if (sesion.tipo === 'en-curso')
+  if (sesion.tipo === 'en-curso') {
+    const acciones = <AccionesDeLaSesionEnCurso sesion={sesion} token={token} sesionPerdida={sesionPerdida} ir={ir} />;
     return (
       <View style={estilos.mitad}>
         <MarcaDeLaSesion />
@@ -974,14 +978,18 @@ function LaOtraMitad({
           <Texto clase="nota" color="tenue" numberOfLines={2}>
             {[sesion.marcha === 'en-pausa' ? 'En pausa' : COPY_ENTRENAMIENTO.enCurso, sesion.enCorto].filter(Boolean).join(' · ')}
           </Texto>
+          {botonDebajo ? <View style={estilos.botonDebajo}>{acciones}</View> : null}
         </View>
-        <AccionesDeLaSesionEnCurso sesion={sesion} token={token} sesionPerdida={sesionPerdida} ir={ir} />
+        {botonDebajo ? null : acciones}
       </View>
     );
+  }
   if (sesion.tipo === 'sesiones')
     return (
       <View>
-        {sesion.ocurrencias.map((o) => (
+        {sesion.ocurrencias.map((o) => {
+          const acciones = <AccionesDeLaOcurrencia ocurrencia={o} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} />;
+          return (
           <View key={o.occurrenceId} style={estilos.mitad}>
             <MarcaDeLaSesion hecha={estaHecha(o)} />
             <View style={estilos.crece}>
@@ -991,10 +999,12 @@ function LaOtraMitad({
               <Texto clase="nota" color="tenue" numberOfLines={2}>
                 {detalleCortoDeLaOcurrencia(o, sesion.hoy)}
               </Texto>
+              {botonDebajo ? <View style={estilos.botonDebajo}>{acciones}</View> : null}
             </View>
-            <AccionesDeLaOcurrencia ocurrencia={o} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} />
+            {botonDebajo ? null : acciones}
           </View>
-        ))}
+          );
+        })}
         {sesion.notas.map((n) => (
           <Texto key={n} clase="nota" color="tenue">
             {n}
@@ -1185,6 +1195,7 @@ const estilos = estilosPorTema((C) => ({
   aSuAncho: { flexGrow: 1 },
   suelto: { alignSelf: 'flex-start' },
   crece: { flex: 1 },
+  botonDebajo: { alignSelf: 'flex-start', marginTop: ESPACIO.chico },
   anotado: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   mitad: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.minimo, marginTop: ESPACIO.medio, borderTopWidth: 1, borderTopColor: C.suave },
   llevas: { gap: 6, paddingTop: 9, marginTop: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },

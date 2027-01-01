@@ -33,7 +33,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { View } from 'react-native';
 import { api } from '../../api';
 import { marcaDeLaTarjeta } from '../../compartir';
-import { seMuestraLaTarjeta } from '../../compartir-en-el-telefono';
+import { faltaAutorizarAlguno, hayEntreProfesionales, seMuestraLaTarjeta } from '../../compartir-en-el-telefono';
 import { useEntrenamientoLocal } from '../../entrenamiento-en-curso';
 import { dia as diaDe, fechaCivil } from '../../formato';
 import { chequeoEnInicio, CLAVE_DE_LAS_FOTOS, claveDelChequeoPospuesto, pospuestoDesdeHoy } from '../../fotos-de-chequeo-en-el-telefono';
@@ -43,7 +43,7 @@ import { leerPendientes, medidaDestacada, PENDIENTES_EN_INICIO, type ActividadDe
 import { leerMiEvolucion } from '../../lecturas-de-las-zonas';
 import type { Ir } from '../../navegacion';
 import { marcaDeCompletarTusDatos } from '../../pantallas/inicio-datos-del-perfil';
-import { pasosQueFaltan, type PasoQueFalta } from '../../pasos-del-acceso';
+import { pasosPorProfesional, pasosQueFaltan, type PasoDelProfesional } from '../../pasos-del-acceso';
 import { enCursoEnElTelefono } from '../../sesion-en-curso';
 import { TEXTOS_DE_LA_SESION } from '../../textos-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA as T } from '../../textos-de-la-vuelta';
@@ -85,13 +85,14 @@ export function NoSePudo({ falla, reintentar }: { falla: Falla; reintentar: () =
 }
 
 /** Sin el consentimiento de datos de salud, lo propio no se lee: no es un error ni «sin datos», y los datos siguen guardados. */
-export function SinA3({ texto, ir }: { texto: string; ir: Ir }) {
+/** `principal`: es lo único para hacer en la pantalla. */
+export function SinA3({ texto, principal = false, ir }: { texto: string; principal?: boolean; ir: Ir }) {
   return (
     <View style={estilos.estado}>
       <Texto clase="nota" color="tenue">
         {texto}
       </Texto>
-      <Boton texto={COPY_ANTROPOMETRIA.irAPrivacidad} alTocar={() => ir({ nombre: 'privacidad' })} style={estilos.botonSuelto} />
+      <Boton texto={COPY_ANTROPOMETRIA.irAPrivacidad} tipo={principal ? 'principal' : 'secundario'} alTocar={() => ir({ nombre: 'privacidad' })} style={estilos.botonSuelto} />
     </View>
   );
 }
@@ -158,12 +159,12 @@ function Cuenta({ texto }: { texto: string }) {
 // ─── Los avisos ─────────────────────────────────────────────────────────────────────────────────
 
 export function AccesoIncompleto({ token, sesionPerdida, ir }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
-  const [faltan, setFaltan] = useState<readonly PasoQueFalta[]>([]);
+  const [faltan, setFaltan] = useState<readonly PasoDelProfesional[]>([]);
   useEffect(() => {
     let vigente = true;
     void Promise.all([api.consultarVinculos(token, { state: 'ACEPTADO' }), api.consultarRequisitoA3(token)]).then(([v, a3]) => {
       if (!vigente || sesionPerdida(v) || sesionPerdida(a3) || !v.ok || !a3.ok) return;
-      setFaltan(pasosQueFaltan(v.datos.data, a3.datos.data.currentConsent?.state === 'ACTIVE'));
+      setFaltan(pasosPorProfesional(pasosQueFaltan(v.datos.data, a3.datos.data.currentConsent?.state === 'ACTIVE')));
     });
     return () => {
       vigente = false;
@@ -172,13 +173,13 @@ export function AccesoIncompleto({ token, sesionPerdida, ir }: { token: string; 
   if (faltan.length === 0) return null;
   return (
     <>
-      {faltan.map(({ vinculo: v, que }) => (
+      {faltan.map(({ vinculo: v, que, areas }) => (
         <Aviso
           key={v.relationshipId}
           senal
           icono="acceso"
           titulo={COPY_VINCULO.inicioAccesoIncompletoTitulo}
-          texto={que === 'autorizar' ? COPY_VINCULO.inicioFaltaAutorizar(v.professional.displayName, v.scope.label) : COPY_VINCULO.inicioFaltaElTratamiento(v.professional.displayName, v.scope.label)}
+          texto={que === 'autorizar' ? COPY_VINCULO.inicioFaltaAutorizar(v.professional.displayName, areas.join(' y ')) : COPY_VINCULO.inicioFaltaElTratamiento(v.professional.displayName, areas.join(' y '))}
         >
           <Boton texto={COPY_VINCULO.completarElPaso} tipo="senal" icono="derecha" iconoAlFinal alTocar={() => ir({ nombre: 'vinculo', id: v.relationshipId })} />
         </Aviso>
@@ -200,12 +201,13 @@ function ParaCompartirTodo({ token, identidadId, sesionPerdida, ir }: { token: s
   const lectura = useLecturaRecordada(token, 'compartir-todo', useCallback(() => api.loQueSePuedeCompartir(token), [token]), sesionPerdida);
   const vista = useSyncExternalStore(marcaDeLaTarjeta.suscribir, () => marcaDeLaTarjeta.vista(identidadId));
   const propuesta = lectura.r?.ok ? lectura.r.datos.data : null;
-  if (!seMuestraLaTarjeta(propuesta, vista)) return null;
+  if (!propuesta || faltaAutorizarAlguno(propuesta) || !seMuestraLaTarjeta(propuesta, vista)) return null;
   const C = COPY_COMPARTIR;
+  const entreEllos = hayEntreProfesionales(propuesta);
   return (
-    <Aviso titulo={C.tarjeta.titulo} texto={`${C.tarjeta.cuerpo} ${C.nuncaSeComparte}`} icono="asesorados">
+    <Aviso titulo={entreEllos ? C.tarjeta.titulo : 'Compartí lo que falta'} texto={`${entreEllos ? C.tarjeta.cuerpo : 'Con eso se planifica teniendo en cuenta todo lo tuyo. Vos elegís, y lo podés cambiar cuando quieras.'} ${C.nuncaSeComparte}`} icono="asesorados">
       <Boton
-        texto={C.tarjeta.compartirTodo}
+        texto={entreEllos ? C.tarjeta.compartirTodo : 'Elegir qué compartir'}
         tipo="principal"
         alTocar={() => {
           void marcaDeLaTarjeta.marcar(identidadId);

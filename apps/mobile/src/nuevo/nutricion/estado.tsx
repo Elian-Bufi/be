@@ -45,7 +45,7 @@ export function estadoDeNutricion(r: Lectura, datos: HoyConOpciones | null, reti
 export function EstadoDeNutricion({ estado, completo = false, sinSalud = COPY_NUTRICION.hoyNecesitaA3, elegirDia, reintentar, ir }: { /** En Nutrición, sin plan se explica entero; en Inicio alcanza con un renglón. */ readonly completo?: boolean; /** Lo que se dice si falta el permiso de datos de salud. */ readonly sinSalud?: string; readonly estado: EstadoDelPlan; readonly elegirDia: (dia: string | undefined) => void; readonly reintentar: () => void; readonly ir: Ir }) {
   if (estado.tipo === 'lista') return null;
   if (estado.tipo === 'cargando') return <Verificando />;
-  if (estado.tipo === 'sin-a3') return <SinA3 texto={sinSalud} ir={ir} />;
+  if (estado.tipo === 'sin-a3') return <SinA3 texto={sinSalud} principal ir={ir} />;
   if (estado.tipo === 'falla') return <NoSePudo falla={estado.falla} reintentar={reintentar} />;
   if (estado.tipo === 'sin-plan') return completo ? <SinPlan ir={ir} /> : <Nota texto={COPY_NUTRICION.sinPlanAsesorado} />;
   if (estado.tipo === 'elegir-dia')
