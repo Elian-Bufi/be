@@ -161,11 +161,13 @@ function UnaBanda({ banda, leido, ejercicio, eje, periodo, marcado, activo, sena
     if (senalado?.banda !== banda || senalado.dias.desde !== dia || senalado.dias.hasta !== dia) senalar({ desde: dia, hasta: dia }, 'pasando');
   };
   const alSoltar = (e: PointerEvent<HTMLElement>) => {
-    if (!empezo.current) return;
+    const { current: desde } = empezo;
+    if (!desde) return;
     empezo.current = null;
-    if (senalado?.como === 'arrastrando') {
+    // Vale donde se soltó: en un arrastre rápido, lo último dibujado quedó unos días antes.
+    if (senalado?.como === 'arrastrando' || Math.abs(e.clientX - desde.x) > YA_ARRASTRA) {
       alSenalar(null);
-      return alMarcar(banda, senalado.dias);
+      return alMarcar(banda, entreDos(desde.dia, diaEn(eje, donde(e), hoy)));
     }
     const dia = elDiaTocado(datos, eje, donde(e), hoy);
     ancla.current = dia;

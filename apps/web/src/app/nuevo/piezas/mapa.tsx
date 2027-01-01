@@ -172,6 +172,7 @@ export function Mapa({
     agarrado.current = { en: p, caja: laCaja, lados: laCaja ? queSeAgarra(laCaja, p) : null, seMovio: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
+  const laZonaHasta = (a: NonNullable<typeof agarrado.current>, p: EnElDibujo): Zona => zonaDe(a.caja && a.lados ? arrastrar(a.caja, a.lados, p.x - a.en.x, p.y - a.en.y, limites) : cajaEntre(dentroDe(limites, a.en), dentroDe(limites, p)));
   const alMover = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
     const p = donde(e);
@@ -184,12 +185,15 @@ export function Mapa({
     if (!a.seMovio && Math.hypot(p.x - a.en.x, p.y - a.en.y) < ES_ARRASTRE) return;
     if (!a.seMovio) alMirar(null);
     a.seMovio = true;
-    setEnMovimiento(zonaDe(a.caja && a.lados ? arrastrar(a.caja, a.lados, p.x - a.en.x, p.y - a.en.y, limites) : cajaEntre(dentroDe(limites, a.en), dentroDe(limites, p))));
+    setEnMovimiento(laZonaHasta(a, p));
   };
-  const alSoltar = () => {
-    if (agarrado.current?.seMovio && enMovimiento) {
+  const alSoltar = (e: PointerEvent) => {
+    const a = agarrado.current;
+    if (a?.seMovio) {
       recienArrastrado.current = true;
-      alMarcar(enMovimiento);
+      // Vale donde se soltó, no lo último que se llegó a dibujar. Si el navegador lo cortó, no hay lugar: queda lo dibujado.
+      const zonaFinal = e.type === 'pointercancel' ? enMovimiento : laZonaHasta(a, donde(e));
+      if (zonaFinal) alMarcar(zonaFinal);
     }
     agarrado.current = null;
     setEnMovimiento(null);

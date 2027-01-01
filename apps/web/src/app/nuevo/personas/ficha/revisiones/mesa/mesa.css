@@ -45,6 +45,11 @@
   min-width: 0;
 }
 
+/* Ocupa toda la pantalla: la barra de la ficha, que queda detrás, no se ve al lado de las suyas. */
+html:has(.be-revisar-ventana[open]) {
+  overflow: hidden;
+}
+
 /* Solo hace falta donde no entran las dos mitades. */
 .be-revisar > .be-revisar__lados {
   display: none;
