@@ -40,7 +40,7 @@ import { horaDe, useAhora } from '../ahora';
 import { Aro, diametroDelCentro, type MarcaDelAro, type PlatoDelAro } from '../aro/aro';
 import { ALTO_MINIMO_DE_LA_ESCENA, cuadroDeInicio, type Caja } from '../aro/geometria';
 import { Boton, BotonRedondo } from '../boton';
-import { ENTRENAR_PIDE_LA_SALUD, PlanNoDisponible } from '../plan-no-disponible';
+import { ENTRENAR_PIDE_LA_SALUD, INICIO_PIDE_LA_SALUD, PlanNoDisponible } from '../plan-no-disponible';
 import { COMPU, costadosDeInicio } from '../compu';
 import { LaFrase } from '../frase';
 import { Guia, sector } from '../guia/guia';
@@ -108,6 +108,7 @@ import {
   type AlPerderLaSesion,
   type SesionDeInicio,
 } from './sesion';
+import { quienArmaElPlan } from './sin-plan';
 import { TuDia } from './tu-dia';
 
 /** La ayuda del (?) de la cabecera: cómo se usa el aro. */
@@ -248,6 +249,9 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   // Con varios tipos de día y ninguno elegido, lo primero es elegirlo (BE no lo elige, DL-049): el centro queda para eso
   // hasta que la persona mire otra cosa.
   const eligeElDia = esHoy && estado.tipo === 'elegir-dia' && mira === null;
+  const yaPideLaSalud = esHoy && estado.tipo === 'sin-a3';
+  // Sin ningún plan, las dos áreas se dicen en una sola frase.
+  const sinNingunPlan = esHoy && estado.tipo === 'sin-plan' && sesion.tipo === 'sin-plan';
   const centro = eligeElDia ? null : esHoy ? centroDeHoy(paradas, mira, comidas, registrosDeHoy ?? [], datos?.selectedDayTypeId ?? null) : centroDeOtroDia(paradas, mira);
   const paradaDe = (clave: string | null): Parada | null => paradas.find((p) => p.clave === clave) ?? null;
   const delCentro = paradaDe(centro);
@@ -475,13 +479,13 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
           />
         </View>
       ) : null}
-      {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? <EstadoDeNutricion estado={estado} elegirDia={tipoDeHoy.elegir} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
+      {esHoy && estado.tipo !== 'lista' && !(estado.tipo === 'elegir-dia' && aLaVista !== null) ? sinNingunPlan ? <SinNingunPlan token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} /> : <EstadoDeNutricion estado={estado} sinSalud={INICIO_PIDE_LA_SALUD} elegirDia={tipoDeHoy.elegir} reintentar={() => void nutricion.cargar()} ir={ir} /> : null}
     </View>
   );
-  const laOtraMitad = esHoy ? (
+  const laOtraMitad = esHoy && !sinNingunPlan ? (
     <LaOtraMitad
       conLaSesionEnElCentro={aLaVista?.tipo === 'sesion'}
-      yaPideLaSalud={estado.tipo === 'sin-a3'}
+      yaPideLaSalud={yaPideLaSalud}
       elegirElDia={estado.tipo === 'elegir-dia' && aLaVista !== null ? () => mirar(null) : null}
       sesion={sesion}
       sigue={paradas.find((p): p is ParadaDeComida => p.tipo === 'comida' && p.estado === 'la-que-sigue') ?? null}
@@ -495,7 +499,8 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
   ) : null;
   const loQueLlevas = (
     <>
-      <LoQueLlevas esHoy={esHoy} registros={loDelDia.registros} kcal={kcalDelDia} barritas={loDelDia.barritas} noSuman={textosDeLoQueNoSuma(loDelDia.noSuman)} />
+      {/* Sin un plan o sin el permiso no hay qué anotar: «todavía no anotaste» sobraría. */}
+      {(yaPideLaSalud || (esHoy && estado.tipo === 'sin-plan')) && loDelDia.registros === 0 ? null : <LoQueLlevas esHoy={esHoy} registros={loDelDia.registros} kcal={kcalDelDia} barritas={loDelDia.barritas} noSuman={textosDeLoQueNoSuma(loDelDia.noSuman)} />}
       <SinActualizar visible={nutricion.sinActualizar} reintentar={() => void nutricion.cargar()} />
     </>
   );
@@ -524,14 +529,14 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
     ) : null;
   const comoEstas = (
     <>
-      <TuDia token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      <TuDia token={token} sesionPerdida={sesionPerdida} yaPideLaSalud={yaPideLaSalud} ir={ir} />
       <ChequeoDeFotos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
     </>
   );
   const lasCajas = (
     <View style={estilos.cajas}>
-      <UltimaMedida token={token} sesionPerdida={sesionPerdida} ir={ir} />
-      <Actividad lectura={actividad} ir={ir} />
+      <UltimaMedida token={token} sesionPerdida={sesionPerdida} yaPideLaSalud={yaPideLaSalud} ir={ir} />
+      <Actividad lectura={actividad} yaPideLaSalud={yaPideLaSalud} ir={ir} />
     </View>
   );
   const laHojaDeCuando = (
@@ -611,6 +616,20 @@ export function PantallaDeInicioNueva({ token, identidadId, salir, ir }: { token
       {comoEstas}
       {lasCajas}
       {laHojaDeCuando}
+    </View>
+  );
+}
+
+/** Todavía no hay plan de ninguna de las dos áreas: quién lo puede armar, en una frase. Si no se pudo leer, lo que se sabe. */
+function SinNingunPlan({ token, identidadId, sesionPerdida, ir }: { token: string; identidadId: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
+  const { r } = useLecturaRecordada(token, 'vinculos-aceptados', useCallback(() => api.consultarVinculos(token, { state: 'ACEPTADO' }), [token]), sesionPerdida);
+  if (!r) return null;
+  return (
+    <View style={estilos.columna}>
+      <Texto clase="nota" color="tenue">
+        {(r.ok ? quienArmaElPlan(r.datos.data, identidadId) : null) ?? 'Todavía no tenés un plan activo.'}
+      </Texto>
+      <Boton texto="Ver tus vínculos" alTocar={() => ir({ nombre: 'vinculos' })} style={estilos.suelto} />
     </View>
   );
 }
@@ -949,7 +968,7 @@ function LaOtraMitad({
       <View style={estilos.mitad}>
         <MarcaDeLaSesion />
         <View style={estilos.crece}>
-          <Texto clase="nombre" numberOfLines={1}>
+          <Texto clase="nombre" numberOfLines={2}>
             {sesion.enCurso.etiqueta}
           </Texto>
           <Texto clase="nota" color="tenue" numberOfLines={2}>
@@ -966,7 +985,7 @@ function LaOtraMitad({
           <View key={o.occurrenceId} style={estilos.mitad}>
             <MarcaDeLaSesion hecha={estaHecha(o)} />
             <View style={estilos.crece}>
-              <Texto clase="nombre" numberOfLines={1}>
+              <Texto clase="nombre" numberOfLines={2}>
                 {o.plannedSession.label}
               </Texto>
               <Texto clase="nota" color="tenue" numberOfLines={2}>
@@ -1065,8 +1084,8 @@ function LoQueLlevas({
         </Texto>
         {conMacros ? <LosMacros valores={{ proteinG: gramosDe('proteinG'), carbohydrateG: gramosDe('carbohydrateG'), fatG: gramosDe('fatG') }} /> : null}
       </View>
-      {/* El hilo: cuánto de lo indicado para el día. Sin objetivo o sin dato, punteado: no es un cero. */}
-      <View style={[estilos.hilo, kcal?.lleno === null || kcal === null ? estilos.hiloSinDato : null]}>{kcal && kcal.lleno !== null ? <View style={[estilos.hiloLleno, { width: `${Math.round(kcal.lleno * 100)}%` }]} /> : null}</View>
+      {/* El hilo: cuánto de lo indicado para el día. Sin objetivo o sin dato, punteado: no es un cero. Sin nada anotado ni objetivo, no va. */}
+      {registros > 0 || (kcal && kcal.lleno !== null) ? <View style={[estilos.hilo, kcal?.lleno === null || kcal === null ? estilos.hiloSinDato : null]}>{kcal && kcal.lleno !== null ? <View style={[estilos.hiloLleno, { width: `${Math.round(kcal.lleno * 100)}%` }]} /> : null}</View> : null}
       {(conMacros || kcal?.faltaDato ? noSuman : []).map((t) => (
         <Texto key={t} clase="nota" color="tenue">
           {t}

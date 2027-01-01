@@ -31,7 +31,7 @@ import { TiraDeDias } from './tira-de-dias';
 const DURACION_DEL_GUARDADO = 3000;
 const ALTO_DE_LA_TIRA = 26;
 
-export function TuDia({ token, sesionPerdida, ir }: { readonly token: string; readonly sesionPerdida: AlPerderLaSesion; readonly ir: Ir }) {
+export function TuDia({ token, sesionPerdida, yaPideLaSalud, ir }: { readonly token: string; readonly sesionPerdida: AlPerderLaSesion; /** Arriba ya se dijo que falta el permiso de datos de salud. */ readonly yaPideLaSalud: boolean; readonly ir: Ir }) {
   const { r, cargar, sinActualizar } = useMiRegistroDiario(token, sesionPerdida);
   const [abierto, setAbierto] = useState<DiaAbierto | null>(null);
   const [guardados, setGuardados] = useState<readonly CampoDelDia[]>([]);
@@ -42,6 +42,7 @@ export function TuDia({ token, sesionPerdida, ir }: { readonly token: string; re
     return () => clearTimeout(reloj);
   }, [guardados]);
 
+  if (r && faltaElA3(r) && yaPideLaSalud) return null;
   if (!r?.ok) {
     return (
       <Seccion titulo={COPY_DE_TU_DIA.titulo}>

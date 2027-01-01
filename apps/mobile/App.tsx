@@ -977,10 +977,10 @@ function Contenido({ versionALaVista }: { versionALaVista: Version }) {
             <PantallaDeBienvenida aviso={ruta.aviso} crearCuenta={() => ir({ nombre: 'registro' })} iniciarSesion={() => ir({ nombre: 'login' })} identidad={`app ${version} · ${extra.appEnv ?? 'ambiente no declarado'} · commit ${commit}`} />
           ) : null}
 
-          {ruta.nombre === 'registro' ? <PantallaDeRegistro irALogin={() => ir({ nombre: 'login' })} mostrarAviso={subir} alIniciar={entrar} /> : null}
+          {ruta.nombre === 'registro' ? <PantallaDeRegistro irALogin={(correo) => ir({ nombre: 'login', ...(correo ? { correo } : {}) })} mostrarAviso={subir} alIniciar={entrar} /> : null}
 
           {ruta.nombre === 'login' ? (
-            <PantallaDeLogin aviso={ruta.aviso} irARegistro={() => ir({ nombre: 'registro' })} irARecuperar={() => ir({ nombre: 'recuperar-el-acceso' })} alIniciar={entrar} subir={subir} />
+            <PantallaDeLogin aviso={ruta.aviso} correoInicial={ruta.correo} irARegistro={() => ir({ nombre: 'registro' })} irARecuperar={() => ir({ nombre: 'recuperar-el-acceso' })} alIniciar={entrar} subir={subir} />
           ) : null}
 
           {/* UF-03 (DL-169): recuperar el acceso; al cambiar la contraseña entra como el login. */}
