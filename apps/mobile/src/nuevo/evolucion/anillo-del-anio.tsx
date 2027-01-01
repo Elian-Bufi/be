@@ -16,7 +16,7 @@ import { useMovimientoReducido } from '../../movimiento-reducido';
 import { fraccion, giroMasCorto, punto, tramosDeAsoma, vueltaDelPunto } from '../aro/geometria';
 import { COLOR, estilosPorTema, partido, TIEMPO } from '../tema';
 import { Texto } from '../texto';
-import { mesesDeLaVuelta, semanasDeLaVuelta, tomaMasCercana, vueltaDeLaFecha, type PeriodoDeLaVuelta, mesCorto } from './vuelta';
+import { mesesDelAro, semanasDeLaVuelta, tomaMasCercana, vueltaDeLaFecha, type PeriodoDeLaVuelta, mesCorto } from './vuelta';
 
 const DESDE = -3;
 const HASTA = 2;
@@ -59,7 +59,7 @@ export function AnilloDelAnio({
   const reducido = useMovimientoReducido();
   const { R, alto, cx, cy } = medidasDelAnillo(ancho, tope);
   const vueltas = useMemo(() => tomas.map((t) => vueltaDeLaFecha(t.fecha, periodo)), [tomas, periodo]);
-  const meses = useMemo(() => mesesDeLaVuelta(periodo), [periodo]);
+  const meses = useMemo(() => mesesDelAro(periodo), [periodo]);
   const semanas = useMemo(() => semanasDeLaVuelta(periodo, meses), [periodo, meses]);
   const objetivo = enReposo(-(vueltas[indice] ?? 0));
 

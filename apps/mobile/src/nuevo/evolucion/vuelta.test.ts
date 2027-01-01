@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { diasDeLaVuelta, mesCorto, mesesDeLaVuelta, mesesDelEje, semanasDeLaVuelta, tomaMasCercana, vueltaDeLaFecha } from './vuelta';
+import { diasDeLaVuelta, mesCorto, mesesDeLaVuelta, mesesDelAro, mesesDelEje, semanasDeLaVuelta, tomaMasCercana, vueltaDeLaFecha } from './vuelta';
 
 const ANIO = { start: '2025-12-25', end: '2026-12-25' };
 
@@ -26,6 +26,23 @@ describe('El año en el aro', () => {
     expect(meses).toHaveLength(12);
     expect(meses[0]).toBe('2026-01');
     expect(meses[11]).toBe('2026-12');
+  });
+
+  test('un día 1, el mismo mes no se escribe dos veces en el aro: queda el de ahora, y ninguna raya lo pisa', () => {
+    for (const [start, end] of [
+      ['2026-01-01', '2027-01-01'],
+      ['2027-03-01', '2028-03-01'],
+    ] as const) {
+      const p = { start, end };
+      const meses = mesesDelAro(p);
+      expect(meses).toHaveLength(12);
+      expect(new Set(meses.map((m) => mesCorto(m.fecha))).size).toBe(12);
+      expect(meses.at(-1)!.fecha).toBe(end);
+      for (const s of semanasDeLaVuelta(p)) for (const m of meses) expect(Math.min(Math.abs(m.vuelta - s), 1 - Math.abs(m.vuelta - s)) * diasDeLaVuelta(p)).toBeGreaterThan(2.5);
+      // En el gráfico recto son las dos puntas: van las dos.
+      expect(mesesDelEje(p, 1000, 42)).toHaveLength(13);
+    }
+    expect(mesesDelAro(ANIO)).toEqual(mesesDeLaVuelta(ANIO));
   });
 
   test('las rayas de las semanas no pisan la de un mes', () => {

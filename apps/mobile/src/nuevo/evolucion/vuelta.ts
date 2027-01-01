@@ -46,6 +46,22 @@ export function mesesDeLaVuelta(p: PeriodoDeLaVuelta): MesDeLaVuelta[] {
   }
 }
 
+/** Lo que separa dos lugares del aro por el camino corto: el final de la vuelta toca el principio. */
+const separacion = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % 1;
+  return Math.min(d, 1 - d);
+};
+
+/**
+ * Los meses del aro. Un día 1, el período va de un 1 de enero al otro, y en el aro los dos caen pegados: queda el último,
+ * que es el de ahora. En un gráfico recto son las dos puntas y van los dos (`mesesDelEje`).
+ */
+export function mesesDelAro(p: PeriodoDeLaVuelta): MesDeLaVuelta[] {
+  const meses = mesesDeLaVuelta(p);
+  const ultimo = meses.at(-1);
+  return meses.filter((m) => m === ultimo || separacion(m.vuelta, ultimo!.vuelta) * diasDeLaVuelta(p) > 7);
+}
+
 /**
  * Los meses que se escriben abajo de un gráfico del año, con su lugar en puntos: todos si entran o, si no, uno cada dos o
  * cada tres. El último mes que empezó va siempre.
@@ -57,12 +73,12 @@ export function mesesDelEje(p: PeriodoDeLaVuelta, ancho: number, lugarDeCadaUno:
 }
 
 /** Una raya por semana, desde el primer día: las que caen pegadas a un mes no van. */
-export function semanasDeLaVuelta(p: PeriodoDeLaVuelta, meses = mesesDeLaVuelta(p)): number[] {
+export function semanasDeLaVuelta(p: PeriodoDeLaVuelta, meses = mesesDelAro(p)): number[] {
   const rayas: number[] = [];
   const cerca = 2.5 / diasDeLaVuelta(p);
   for (let f = p.start; f <= p.end; f = sumarDias(f, 7)) {
     const v = vueltaDeLaFecha(f, p);
-    if (meses.every((m) => Math.abs(m.vuelta - v) > cerca)) rayas.push(v);
+    if (meses.every((m) => separacion(m.vuelta, v) > cerca)) rayas.push(v);
   }
   return rayas;
 }
