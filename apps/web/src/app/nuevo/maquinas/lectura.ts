@@ -28,12 +28,15 @@ export const cuantasMaquinas = (n: number): string => (n === 1 ? '1 máquina' : 
 /** «Se abrió 12 veces en 30 días»: son veces, no personas. */
 export const cuantoSeAbrio = (veces: number): string => (veces === 0 ? 'Nadie la abrió en 30 días' : veces === 1 ? 'Se abrió 1 vez en 30 días' : `Se abrió ${numero(veces)} veces en 30 días`);
 
+/** «Remo, Jalón, Face pull y 4 más»: lo que se hace en una máquina, sin llenar la pantalla. */
+export const unosPocos = (nombres: readonly string[], entre = ', ', hasta = 3): string => (nombres.length <= hasta + 1 ? nombres.join(entre) : `${nombres.slice(0, hasta).join(entre)} y ${numero(nombres.length - hasta)} más`);
+
 /** Lo que se hace en ella, sin repetir el que ya dice su nombre. */
 export const queSeHace = (m: Pick<Maquina, 'name' | 'exercises'>): string =>
-  m.exercises
-    .map((e) => e.name)
-    .filter((n) => n.toLowerCase() !== m.name.toLowerCase())
-    .join(' · ');
+  unosPocos(
+    m.exercises.map((e) => e.name).filter((n) => n.toLowerCase() !== m.name.toLowerCase()),
+    ' · ',
+  );
 
 /** Lo que se corrigió de una máquina, o `null` si está todo igual. Va solo eso: el resto puede haberlo cambiado otra persona. */
 export function loQueCambio(antes: Pick<Maquina, 'name' | 'spot' | 'exercises'>, ahora: { readonly nombre: string; readonly lugar: string; readonly ejercicios: Maquina['exercises'] }): CambiarMaquinaRequest | null {

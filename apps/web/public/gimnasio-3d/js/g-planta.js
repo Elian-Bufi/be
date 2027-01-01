@@ -244,7 +244,7 @@ const montarPlanta = ({ ESC, raiz, S, cambiar, avisa, pintar: repinta, deshacer,
   /** Corre una ventana o un espejo por su pared, para el lado `s`. Si ahí empieza otra cosa, pasa al otro lado. */
   const empuja = (o, s, m) => { const w = paredDe(o.i); const n = { ...o, k: o.k + s * m }; let k = cabeEn(w, n); if (k !== null && (k - o.k) * s < 0.01) k = cabeEn(w, n, s); if (k === null) avisa('Para ese lado no hay más lugar.'); return k === null ? null : { ...o, k }; };
   /** Rehace las manijas y deja el teclado en la misma o, si ya no está, en la que se diga. */
-  const enfoca = (b, otra = '') => { const quien = b.getAttributeNames().find((a) => a.startsWith('data-pl-')); const cual = b.getAttribute(quien); ubicar(); ($(cual ? `[${quien}="${cual}"]` : `[${quien}]`, man) ?? (otra && $(otra, raiz)))?.focus({ preventScroll: true }); };
+  const enfoca = (b, otra = '') => { const quien = b.getAttributeNames().find((a) => a.startsWith('data-pl-')); const cual = b.getAttribute(quien); ubicar(); ($(cual ? `[${quien}="${cual}"]` : `[${quien}]`, man) ?? (otra ? $(otra, raiz) : null))?.focus({ preventScroll: true }); };
   capa.addEventListener('click', (ev) => { const b = ev.target.closest(AGARRA); if (ev.detail || !b || b.dataset.plP !== undefined || b.dataset.plU !== undefined || b.dataset.plQ !== undefined || b.dataset.plK !== undefined || b.dataset.plO !== undefined || b.dataset.plS !== undefined) return; elige(queEs(b)); enfoca(b); });
   // Con el teclado, cada pared, esquina, puerta, escalera, ventana, espejo o columna se corre con las flechas; con Mayúsculas, de a un metro.
   capa.addEventListener('keydown', (ev) => {

@@ -67,6 +67,9 @@ test('se dicen veces, no personas; y un nombre no se repite', () => {
   assert.doesNotMatch(M.cuantoSeAbrio(12), /persona/);
   assert.equal(M.queSeHace(maquina({ name: 'Prensa de Piernas' })), '');
   assert.equal(M.queSeHace(maquina({ name: 'Prensa de piernas', exercises: [{ exerciseId: id(9), name: 'Prensa de piernas' }, { exerciseId: id(8), name: 'Gemelos en prensa' }] })), 'Gemelos en prensa');
+  // Las que se crean desde el salón llegan a doce: en la lista se nombran tres.
+  const de = (n) => maquina({ name: 'Rack', exercises: Array.from({ length: n }, (_, i) => ({ exerciseId: id(i + 1), name: `E${i + 1}` })) });
+  assert.deepEqual([M.queSeHace(de(4)), M.queSeHace(de(5))], ['E1 · E2 · E3 · E4', 'E1 · E2 · E3 y 2 más']);
 });
 
 test('la página de la máquina no guarda nada en el navegador, no pide sesión y no se ofrece a los buscadores', () => {

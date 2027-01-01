@@ -7,6 +7,7 @@
 import { codigoALaVista, enlaceDeLaMaquina, RUTA_DE_LA_MAQUINA, seLeeEnLaMaquina, TOPES_DE_LAS_MAQUINAS, type CambiarMaquinaRequest, type EjercicioEncontrado, type Gimnasio, type Maquina } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { CodigoQr } from '../../../components/codigo-qr';
+import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
 import { SIN_CONTAR } from '../../abrir/maquina/lectura';
 import { useLoQueNoSePudo } from '../datos/guardar';
@@ -18,8 +19,9 @@ import { Cancelar, Ventana } from '../piezas/ventana';
 import { CatalogoParaMarcar } from '../plantillas/habituales/agregar';
 import { GrabarEtiqueta } from './etiqueta';
 import { cuantoSeAbrio, loQueCambio, sePuedePoner } from './lectura';
+import { rutaDelSalon } from './salon/reglas';
 
-export function UnaMaquina({ token, sesionPerdida, gimnasio, maquina, alCerrar, alQuedar }: { token: string; sesionPerdida: SesionPerdida; gimnasio: Gimnasio; maquina: Maquina; alCerrar: (enDuda: boolean) => void; alQuedar: (dice: string) => void }) {
+export function UnaMaquina({ token, sesionPerdida, gimnasio, maquina, desdeElSalon = false, alCerrar, alQuedar }: { token: string; sesionPerdida: SesionPerdida; gimnasio: Gimnasio; maquina: Maquina; /** Ya se la está viendo ahí. */ desdeElSalon?: boolean; alCerrar: (enDuda: boolean) => void; alQuedar: (dice: string) => void }) {
   const id = useId();
   const campo = useRef<HTMLInputElement>(null);
   const [nombre, setNombre] = useState(maquina.name);
@@ -108,6 +110,12 @@ export function UnaMaquina({ token, sesionPerdida, gimnasio, maquina, alCerrar, 
         <figure className="be-maquina-abierta__codigo">
           <CodigoQr texto={enlace} etiqueta={`Código QR de ${maquina.name}`} tamano={184} />
           <figcaption translate="no">{codigoALaVista(maquina.code)}</figcaption>
+          {enUso && !desdeElSalon ? (
+            <Enlace className="be-boton be-boton--secundario be-boton--compacto" href={rutaDelSalon(gimnasio.gymId, maquina.machineId)}>
+              <Icono nombre="ver" tamano={15} />
+              Verla en el salón
+            </Enlace>
+          ) : null}
           {enUso ? (
             <a className="be-boton be-boton--secundario be-boton--compacto" href={`${RUTA_DE_LA_MAQUINA}?c=${maquina.code}&${SIN_CONTAR}=1`} target="_blank" rel="noopener">
               Ver lo que se abre

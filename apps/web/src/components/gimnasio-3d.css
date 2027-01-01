@@ -1,0 +1,20 @@
+/* El salón en 3D adentro de una página: el de quien lo administra y el de quien escanea una máquina. */
+.be-gimnasio-3d {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--be-hondo);
+}
+
+.be-gimnasio-3d--falla {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.be-gimnasio-3d--falla > p {
+  margin: 0;
+}

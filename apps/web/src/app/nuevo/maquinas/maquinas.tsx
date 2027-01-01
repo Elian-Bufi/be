@@ -6,7 +6,9 @@
  */
 import { seLeeEnLaMaquina, TOPES_DE_LAS_MAQUINAS, type Gimnasio, type Maquina } from '@be/domain';
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Enlace } from '../../../components/enlace';
 import { Icono } from '../../../components/icono';
+import { cambiarLaDireccion, loQueDiceLaDireccion } from '../../../lib/direccion';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
 import { useLoQueNoSePudo } from '../datos/guardar';
@@ -21,6 +23,7 @@ import { Segmento } from '../piezas/segmento';
 import { Cancelar, Ventana } from '../piezas/ventana';
 import { ImprimirCodigos } from './hoja';
 import { cuantasMaquinas, cuantoSeAbrio, enOrden, queSeHace, RUTA_DE_LAS_MAQUINAS as RUTA } from './lectura';
+import { rutaDelSalon } from './salon/reglas';
 import { SumarMaquinas } from './sumar';
 import { UnaMaquina } from './una';
 import './maquinas.css';
@@ -35,7 +38,12 @@ type Haciendo = { readonly que: 'sumar' } | { readonly que: 'imprimir' } | { rea
 
 function LasMaquinas({ token, sesionPerdida }: { token: string; sesionPerdida: SesionPerdida }) {
   const { lectura, releer } = useTusGimnasios(token, sesionPerdida);
-  const [elegido, setElegido] = useState<string | null>(null);
+  // El gimnasio elegido va en la dirección: al volver del salón se sigue en el mismo.
+  const [elegido, setSoloElegido] = useState<string | null>(() => loQueDiceLaDireccion().get('gimnasio'));
+  const setElegido = (gymId: string) => {
+    setSoloElegido(gymId);
+    cambiarLaDireccion(`${RUTA}?gimnasio=${gymId}`);
+  };
   const [haciendo, setHaciendo] = useState<Haciendo | null>(null);
   const { aviso, avisar, cerrar: cerrarElAviso } = useAviso(RUTA);
   const gimnasios = lectura.tipo === 'lista' ? lectura.valor : null;
@@ -79,6 +87,10 @@ function LasMaquinas({ token, sesionPerdida }: { token: string; sesionPerdida: S
       {gimnasios && gimnasio ? (
         <div className="be-maquinas__gimnasio">
           {gimnasios.length > 1 ? <Segmento etiqueta="Qué gimnasio" valor={gimnasio.gymId} opciones={gimnasios.map((g) => ({ valor: g.gymId, texto: g.name }))} alElegir={setElegido} /> : <h2>{gimnasio.name}</h2>}
+          <Enlace className="be-boton be-boton--secundario be-boton--compacto" href={rutaDelSalon(gimnasio.gymId)}>
+            <Icono nombre="ver" tamano={15} />
+            El salón en 3D
+          </Enlace>
           <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => setHaciendo({ que: 'gimnasio', cual: gimnasio })}>
             Cambiar el nombre
           </button>
@@ -106,7 +118,7 @@ function LasMaquinas({ token, sesionPerdida }: { token: string; sesionPerdida: S
       ) : null}
       {hay && !leyendo && enUso.length === 0 ? (
         <div className="be-vacio">
-          <p>{retiradas.length > 0 ? 'No hay ninguna en uso.' : 'Todavía no tiene máquinas. Marcá en el catálogo las que hay en el salón, y cada una queda con su código.'}</p>
+          <p>{retiradas.length > 0 ? 'No hay ninguna en uso.' : 'Todavía no tiene máquinas. Marcá en el catálogo las que hay, o armá el salón en 3D y se crean desde ahí, todas juntas. Cada una queda con su código.'}</p>
         </div>
       ) : null}
       {enUso.length > 0 && !leyendo ? <Lista {...lista} maquinas={enUso} /> : null}

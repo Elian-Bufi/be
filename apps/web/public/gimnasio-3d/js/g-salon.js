@@ -20,14 +20,14 @@ const enFilas = (lista, c, p) => {
   for (const q of l) { const m = EQ.get(q.k); const largo = m.d > 3.5; const w = largo ? m.d : m.w; const d = largo ? m.w : m.d; let f = filas.find((x) => x.usado + w + 0.55 <= AN - 0.6 && Math.abs(x.d - d) < 1.1); if (!f) filas.push((f = { usado: 0, d: 0, l: [] })); f.l.push({ q, w, d, largo }); f.usado += w + 0.55; f.d = Math.max(f.d, d); }
   let z = cz - FO / 2 + 0.25;
   filas.forEach((f, i) => { const mira = i % 2 ? 180 : 0; const aire = f.l.length > 1 ? Math.min(0.9, (AN - 0.6 - f.usado + 0.55) / (f.l.length - 1)) : 0; let x = cx - (f.usado - 0.55 + aire * (f.l.length - 1)) / 2; for (const t of f.l) { Object.assign(t, { x: Math.round((x + t.w / 2) * 20) / 20, z: Math.round((mira ? z + f.d - t.d / 2 : z + t.d / 2) * 20) / 20, r: t.largo ? 90 : mira }); x += t.w + 0.55 + aire; } z += f.d + (i % 2 ? 0.2 : 1.35); });
-  return filas.flatMap((f) => f.l.map((t) => ({ id: t.q.id, k: t.q.k, x: t.x, z: t.z, r: t.r, p })));
+  return filas.flatMap((f) => f.l.map((t) => ({ ...t.q, x: t.x, z: t.z, r: t.r, p })));
 };
 const contraParedes = (lista, P, p) => {
   const antes = GYM.eq; const l = [...lista].sort((a, b) => ORDEN_EQ.indexOf(EQ.get(a.k).g) - ORDEN_EQ.indexOf(EQ.get(b.k).g) || EQ.get(b.k).w - EQ.get(a.k).w); GYM.eq = antes.filter((q) => pisoDe(q) !== p || esMueble(q.k)); const W = PLANTA.paredes(P).sort((a, b) => b.L - a.L); const lugar = W.map(() => 0.35);
   try {
     for (const q of l) {
-      const m = EQ.get(q.k); let va = null; W.some((w, i) => { const r = (Math.round((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI) + 360) % 360; for (let k = lugar[i] + m.w / 2; k < w.L - m.w / 2 - 0.3; k += 0.2) { const d = m.d / 2 + 0.12; const t = { id: q.id, k: q.k, x: +(w.a[0] + w.u[0] * k + w.n[0] * d).toFixed(2), z: +(w.a[1] + w.u[1] * k + w.n[1] * d).toFixed(2), r, p }; if (libre(t)) { va = t; lugar[i] = k + m.w / 2 + 0.45; return true; } } return false; });
-      if (!va) { const c = PLANTA.centro(P); const b = buscarLugar(q.k, c.x, c.z, 0, p); va = b ? { id: q.id, k: q.k, x: b.x, z: b.z, r: b.r, p } : q; } GYM.eq.push(va);
+      const m = EQ.get(q.k); let va = null; W.some((w, i) => { const r = (Math.round((Math.atan2(w.n[0], w.n[1]) * 180) / Math.PI) + 360) % 360; for (let k = lugar[i] + m.w / 2; k < w.L - m.w / 2 - 0.3; k += 0.2) { const d = m.d / 2 + 0.12; const t = { ...q, x: +(w.a[0] + w.u[0] * k + w.n[0] * d).toFixed(2), z: +(w.a[1] + w.u[1] * k + w.n[1] * d).toFixed(2), r, p }; if (libre(t)) { va = t; lugar[i] = k + m.w / 2 + 0.45; return true; } } return false; });
+      if (!va) { const c = PLANTA.centro(P); const b = buscarLugar(q.k, c.x, c.z, 0, p); va = b ? { ...q, x: b.x, z: b.z, r: b.r, p } : q; } GYM.eq.push(va);
     }
     return GYM.eq.filter((q) => pisoDe(q) === p && !esMueble(q.k));
   } finally { GYM.eq = antes; }

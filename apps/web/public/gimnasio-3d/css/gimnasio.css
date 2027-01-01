@@ -687,3 +687,24 @@ details .nota { margin-top: 10px !important; }
 
 @media (max-width: 819px) { .gy .seg--quien button { min-height: 44px; } }
 .gy-falla { position: absolute; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: #04101b; color: #fff; }
+
+/* ─── Adentro de BE (g-be.js): la página que lo contiene ya dice qué gimnasio es ─── */
+.gy[data-be] .gy-marca { display: none; }
+/* Con la barra de BE al costado hay menos ancho: los grupos de equipos no llegan a tocar las vistas. */
+@media (min-width: 820px) and (max-width: 1320px) { .gy[data-be] .dock button { padding: 0 11px; } }
+.gy[data-be] .gy-modos { grid-column: 2; }
+.gy[data-be] .gy-der { grid-column: 3; }
+.gy[data-be="maquina"] .gy-modos, .gy[data-be="maquina"] .gy-hoja { display: none; }
+.gy[data-be="maquina"] { --abajo: 0px; }
+.gy[data-be="maquina"] .pin--t { display: flex; align-items: center; background: var(--tinta); color: var(--fondo); font-size: 14px; }
+.gy[data-be="maquina"] .seg--quien button { flex: none; padding: 0 16px; }
+.gy .maq { padding: 14px; border-radius: 16px; border: 1px solid var(--pa-b); background: color-mix(in srgb, var(--accion) 7%, transparent); }
+.maq h3 { font-family: Poppins, sans-serif; font-weight: 400; font-size: 18px; line-height: 24px; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.gy .maq .cifras dd { font-size: 20px; line-height: 27px; white-space: nowrap; }
+.maq .maq__c { letter-spacing: .01em; }
+.man--ubica .man__t { min-width: 0; }
+@media (max-width: 819px) {
+  .gy[data-be] .gy-der { grid-column: 2; }
+  .gy .man--ubica { flex-wrap: wrap; justify-content: center; border-radius: 20px; padding: 10px; }
+  .man--ubica .man__t { flex: 1 0 100%; padding: 2px 6px 4px; text-align: center; }
+}
