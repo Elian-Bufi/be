@@ -223,3 +223,16 @@ test('las versiones del plan del mismo día van en una sola marca', () => {
   ]);
   assert.equal(B.versionesPorDia([v('NUTRICION', '2027-01-01', null)])[0].texto, 'plan');
 });
+
+test('los rótulos de los planes no se pisan entre sí, ni con las revisiones, ni se salen', () => {
+  const caja = { ancho: 760, rem: 16 };
+  const lado = (rotulos, circulos = [], c = caja) => B.ladoDeLosRotulos(rotulos.map(([en, texto]) => ({ en, texto })), circulos, c);
+  assert.deepEqual(lado([[10, 'plan v1'], [50, 'plan v2']]), ['afuera', 'afuera']);
+  assert.deepEqual(lado([[97, 'plan v4']]), ['adentro'], 'contra el borde, hacia adentro');
+  // Dos en la misma semana: se lee uno, entero. Antes se escribían los dos, uno arriba del otro.
+  assert.deepEqual(lado([[95, 'los dos planes'], [99.5, 'los dos planes']]), ['adentro', null]);
+  assert.deepEqual(lado([[50, 'plan v1']], [55]), ['adentro'], 'del otro lado del círculo de una revisión');
+  assert.deepEqual(lado([[50, 'plan v1']], [45, 55]), [null], 'entre dos revisiones no entra');
+  assert.deepEqual(lado([[50, 'plan v1']], [50]), ['afuera'], 'la revisión de ese mismo día no molesta');
+  assert.deepEqual(lado([[50, 'plan v1']], [], { ancho: 0, rem: 16 }), [null], 'sin medir, todavía nada');
+});

@@ -8,6 +8,7 @@
  * - **Lo que no existe y lo ajeno se dicen igual.** De quien sí se acompaña, si hoy no se ve nada, se dice lo que BE sabe: qué permiso
  *   falta, si está en pausa o si terminó (`cabeza/permisos.ts`).
  * - **Al volver a la pestaña** del navegador, o al retomar la computadora después de una pausa, se vuelve a leer, en silencio; si hay
+ *   algo nuevo se dice, y se ve al tocar «Ver».
  * - **El contexto y las ventanas de la cabeza viven acá,** así que siguen abiertos al cambiar de pestaña (`cabeza/`, `contexto/`).
  */
 import { COPY_VINCULO, fechaCivil, type Vinculo } from '@be/domain';

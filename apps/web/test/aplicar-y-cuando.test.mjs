@@ -134,7 +134,7 @@ test('TEST-TAG-034 · nada viene elegido: sin elegir no hay fecha y falta elegir
   assert.deepEqual(cuando.NADA_ELEGIDO, { tipo: 'NADA' });
   assert.equal(cuando.fechaQueResulta(cuando.NADA_ELEGIDO, '2026-11-06'), undefined);
   assert.equal(cuando.loQueFalta(cuando.NADA_ELEGIDO, '2026-11-06'), cuando.COPY_CUANDO.falta);
-  assert.equal(cuando.claveDeLaEleccion(cuando.NADA_ELEGIDO), null);
+  assert.equal(cuando.claveDeLaEleccion(cuando.NADA_ELEGIDO, '2026-12-28'), null);
   assert.equal(cuando.loQueFalta({ tipo: 'SIN_FECHA' }, '2026-11-06'), null);
   // «Elegir una fecha» sin la fecha, o con una que no existe, todavía falta.
   assert.equal(cuando.loQueFalta({ tipo: 'FECHA', fecha: '' }, '2026-11-06'), cuando.COPY_CUANDO.faltaLaFecha);
@@ -168,7 +168,11 @@ test('TEST-TAG-034 · cada opción dice la fecha que resulta, contada desde hoy'
     opciones.map((o) => o.texto),
     ['En 1 semana · día 2027-01-04', 'En 2 semanas · día 2027-01-11', 'En 4 semanas · día 2027-01-25', 'Elegir una fecha', 'Sin fecha por ahora'],
   );
-  for (const o of opciones) assert.equal(cuando.claveDeLaEleccion(o.eleccion), o.clave);
+  for (const o of opciones) assert.equal(cuando.claveDeLaEleccion(o.eleccion, hoy), o.clave);
+  // La que eligió en la revisión se encuentra marcada al activar, el mismo día; otra fecha, o una escrita a mano, va en «Elegir una fecha».
+  assert.equal(cuando.claveDeLaEleccion(cuando.eleccionAlActivar('2027-01-11'), hoy), 'en-2');
+  assert.equal(cuando.claveDeLaEleccion(cuando.eleccionAlActivar('2027-01-12'), hoy), 'fecha');
+  assert.equal(cuando.claveDeLaEleccion({ tipo: 'FECHA', fecha: '2027-01-11' }, hoy), 'fecha');
 });
 
 test('TEST-TAG-034 · con «Reprogramar revisión» no hay «Sin fecha por ahora», y con «Finalizar» no se pregunta', () => {

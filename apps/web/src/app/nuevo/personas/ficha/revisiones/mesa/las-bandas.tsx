@@ -18,7 +18,7 @@ import { marcaEnPalabras } from '../lectura';
 import { altoDe, type EjercicioQueSeMira } from '../series';
 import { bandaDe, elDiaCorto, lugarDe, type Eje, type Tramo } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { bandasDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, type Banda, versionesPorDia } from './bandas';
+import { bandasDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, ladoDeLosRotulos, type Banda, versionesPorDia } from './bandas';
 import { conLaTecla, diaEn, dibujoDe, elDiaTocado, enNumeros, entreDos, loQueHayEn, losDiasConAlgo, valoresEscritos } from './dibujos';
 import type { Marcado } from './reglas';
 import { useLaBanda } from './usar-la-banda';
@@ -69,6 +69,8 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
   const [laHoy, nuevo] = [lugarDe(eje, hoy), bandaDe(eje, periodo.desde, periodo.hasta)];
   const hechas = todas.filter((r) => r.dia >= eje.desde && r.dia <= eje.hasta);
   const versiones = areas.flatMap((area) => (rigio[area]?.planes ?? []).flatMap((p) => (p.dia !== null && p.dia >= eje.desde && p.dia <= eje.hasta ? [{ area, dia: p.dia, numero: p.numero, id: p.planId }] : [])));
+  const rotulos = versionesPorDia(versiones).map((v) => ({ ...v, en: lugarDe(eje, v.dia) }));
+  const lados = ladoDeLosRotulos(rotulos, hechas.map((r) => lugarDe(eje, r.dia)), { ancho, rem });
   return (
     <div className="be-revisar-banda be-revisar-banda--fechas">
       <span className="be-revisar-banda__nombre" aria-hidden="true">
@@ -81,9 +83,9 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
           {eje.meses.map((m, i) => ((eje.meses.length - 1 - i) % cadaCuantas === 0 && (laHoy - m.en) * ancho > 3.6 * rem * 100 ? <span key={m.dia} style={conVariables({ '--en': m.en })}>{m.texto}</span> : null))}
           <b style={conVariables({ '--en': laHoy })}>hoy {Number(hoy.slice(8))}</b>
         </span>
-        {versionesPorDia(versiones).map((v) => (
-          <small key={v.dia} className="be-revisar-banda__version" data-tono={v.area ?? undefined} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 5.5 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
-            {v.texto}
+        {rotulos.map((v, n) => (
+          <small key={v.dia} className="be-revisar-banda__version" data-tono={v.area ?? undefined} data-hacia={lados[n] === 'adentro' ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': v.en })}>
+            {lados[n] === null ? null : v.texto}
           </small>
         ))}
         {hechas.map((r) => (

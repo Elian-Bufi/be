@@ -84,7 +84,7 @@ function LaProxima({ cuando, conSinFecha, anteriores, rige, hoy, falta, quieto, 
     { clave: 'fecha', texto: 'Otra fecha', eleccion: { tipo: 'FECHA', fecha: fecha ?? '' } },
     ...(conSinFecha ? [{ clave: 'sin-fecha', texto: 'Sin fecha', eleccion: { tipo: 'SIN_FECHA' } as const }] : []),
   ];
-  const elegida = claveDeLaEleccion(cuando);
+  const elegida = claveDeLaEleccion(cuando, hoy);
   return (
     <div className="be-revisar-cuando">
       <span className="be-revisar-cuando__que" aria-hidden="true">

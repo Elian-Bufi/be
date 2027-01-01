@@ -132,15 +132,20 @@ export function opcionesDeLaPregunta(hoy: string, conSinFecha: boolean, enPalabr
   ];
 }
 
-/** La clave de la opción elegida, para el botón de radio. */
-export function claveDeLaEleccion(e: EleccionDeLaProxima): string | null {
+/**
+ * La clave de la opción elegida, para el botón de radio. La fecha que ya traía la versión se marca en la opción que da ese mismo día:
+ * quien eligió «2» en la revisión encuentra «En 2 semanas», y no una pregunta que parece nueva.
+ */
+export function claveDeLaEleccion(e: EleccionDeLaProxima, hoy: string): string | null {
   switch (e.tipo) {
     case 'NADA':
       return null;
     case 'EN_SEMANAS':
       return `en-${e.semanas}`;
-    case 'FECHA':
-      return 'fecha';
+    case 'FECHA': {
+      const semanas = e.yaEstaba ? SEMANAS_DE_LAS_OPCIONES.find((s) => sumarDias(hoy, 7 * s) === e.fecha) : undefined;
+      return semanas ? `en-${semanas}` : 'fecha';
+    }
     case 'SIN_FECHA':
       return 'sin-fecha';
   }
