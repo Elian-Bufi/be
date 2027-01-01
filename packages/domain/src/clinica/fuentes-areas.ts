@@ -11,6 +11,7 @@ const RESONANCIA = { quien: 'Yubran y otros, Insights into Imaging (España)', a
 const CRITICOS = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para la comunicación efectiva de resultados críticos en el laboratorio', url: 'https://www.fba.org.ar/wp-content/uploads/2026/05/Recomendacion-4-Final.pdf', argentina: true } as const;
 const MUESTRA = { quien: 'Fundación Bioquímica Argentina', anio: 2026, titulo: 'Recomendaciones para preparar al paciente antes de la toma de sangre', url: 'https://www.fba.org.ar/wp-content/uploads/2026/02/AVANCE-3-GTFPYPA.pdf', argentina: true } as const;
 const DROGA = (titulo: string, hoja: string) => ({ ...MEDLINE, titulo: `${titulo}, información para pacientes`, url: `https://medlineplus.gov/spanish/druginfo/meds/${hoja}-es.html` }) as const;
+const QUIROFANO = { quien: 'Ministerio de Salud de la Nación (Argentina)', anio: 2012, titulo: 'Resolución 28/2012, lista de verificación para la seguridad de la cirugía', url: 'https://e-legis-ar.msal.gov.ar/htdocs/legisalud/migration/pdf/18959.pdf', argentina: true } as const;
 
 export const FUENTES_DE_LAS_AREAS = {
   htaPecho: { ...HTA, cita: 'Las emergencias requieren evaluación inmediata en servicios de emergencias más allá de los valores de presión arterial.' },
@@ -49,5 +50,12 @@ export const FUENTES_DE_LAS_AREAS = {
   levotiroxinaAyunas: { ...DROGA('Levotiroxina', 'a682461'), cita: 'con el estómago vacío, 30 minutos a 1 hora antes del desayuno' },
   prednisonaComida: { ...DROGA('Prednisona', 'a601102'), cita: 'la prednisona se toma con alimentos' },
   prednisonaTarjeta: { ...DROGA('Prednisona', 'a601102'), cita: 'Debe llevar una tarjeta o usar una pulsera con esta información' },
+  presionReposo: { ...HTA, cita: 'Permanecer al menos 5 minutos en reposo, sentado tranquilo y en silencio' },
+  presionPostura: { ...HTA, cita: 'Sentada, ambos pies apoyados en el piso y sin cruzar las piernas' },
+  presionManguito: { ...HTA, cita: 'Colocar el borde inferior del manguito 2 cm por encima del pliegue del codo' },
+  presionOtra: { ...HTA, cita: 'realizar al menos una medición adicional' },
+  quirofanoConsentimiento: { ...QUIROFANO, cita: 'CONSENTIMIENTO INFORMADO FIRMADO' },
+  quirofanoAlergias: { ...QUIROFANO, cita: 'El coordinador le preguntará si el paciente tiene alergias conocidas y, si es así, cuáles' },
+  quirofanoUnias: { ...QUIROFANO, cita: 'Despintar, si fuese necesario las uñas' },
 } as const satisfies Record<string, FuenteClinica>;
 export type IdFuenteDeLasAreas = keyof typeof FUENTES_DE_LAS_AREAS;

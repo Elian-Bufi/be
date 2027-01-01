@@ -4,13 +4,14 @@
  * Lo que comparten las mesas de trabajo: la cabeza con la vuelta al centro, el lugar del dibujo, lo de hoy al costado y los bloques de
  * abajo. El dibujo principal lo pone cada mesa: contesta la pregunta con la que ese profesional la abre.
  */
+import type { IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
 import { Fuentes } from '../comunes';
 import { cuando, type FuenteALaVista } from '../lectura';
 import { retirarElAviso, useLoDeHoy, avisar, type Aviso } from './memoria';
 import { NOMBRE_DE_ELLA, profesional, type Profesional } from './sistemas';
-import type { UnaFrase } from './lectura-areas';
+import { fuentesDeAreas, type UnaFrase } from './lectura-areas';
 
 export function Mesa({ quien, dice, nota, dibujo, costado, alVolver, children }: { quien: Profesional; /** Lo que contesta el dibujo, en una frase. */ dice: string; nota?: string; dibujo: ReactNode; costado: ReactNode; alVolver: () => void; children: ReactNode }) {
   // Al entrar, el foco va al título: quien usa el teclado o un lector empieza por ahí.
@@ -54,6 +55,21 @@ export function Bloque({ titulo, cuidado, fuentes, children }: { titulo: string;
     </section>
   );
 }
+
+/** De dónde sale algo que se dice al costado, cada documento una sola vez. */
+export const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => (
+  <p className="be-nota">
+    {[...new Map(fuentesDeAreas(...ids).map((f) => [f.url, f])).values()].map((f, i) => (
+      <span key={f.url}>
+        {i ? ' · ' : null}
+        <a href={f.url} target="_blank" rel="noreferrer">
+          {f.texto}
+          <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
+        </a>
+      </span>
+    ))}
+  </p>
+);
 
 /** Lo que otra mesa le dejó hoy a esta. */
 export function LoQueLeDejaronHoy({ para }: { para: string }) {

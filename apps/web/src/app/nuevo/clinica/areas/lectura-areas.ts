@@ -5,7 +5,7 @@
  * - Lo que no señala un lugar (el peso, un remedio, una alergia) va en «Todo el cuerpo»: ponerlo en un órgano sería decir de más.
  * - Las indicaciones que reciben el gimnasio y la mesa tampoco van en un sistema: el lugar ya diría de qué es.
  */
-import { conComa, diasEntre, loQueQuedoAbierto, queVe, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type LoQueVe, type QuienMira } from '@be/domain/dist/clinica';
+import { conComa, diasEntre, loQueQuedoAbierto, queVe, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type LoQueVe, type Presion, type QuienMira } from '@be/domain/dist/clinica';
 import { DATOS, HOY } from '../caso';
 import { cuando, escrito, fuentesDe, NOMBRE_DEL_AREA, VALORES, type FuenteALaVista, type ValorQueSeMira } from '../lectura';
 import { FUENTES_DE_LAS_AREAS, type IdFuenteDeLasAreas } from '@be/domain/dist/clinica';
@@ -23,6 +23,9 @@ export interface Cosa {
 export const fuentesDeAreas = (...ids: readonly IdFuenteDeLasAreas[]): readonly FuenteALaVista[] => ids.map((id) => ({ texto: `${FUENTES_DE_LAS_AREAS[id].titulo}. ${FUENTES_DE_LAS_AREAS[id].quien}, ${FUENTES_DE_LAS_AREAS[id].anio}`, url: FUENTES_DE_LAS_AREAS[id].url }));
 export { fuentesDe };
 
+/** Con decimales solo si los tiene. */
+export const numero = (n: number): string => conComa(n, Number.isInteger(n) ? 0 : 1);
+export const laPresion = (p: Presion): string => `${numero(p.alta)}/${numero(p.baja)}`;
 export const ultimoDe = (h: Historia, v: ValorQueSeMira) => serieDe(h, v).at(-1)!;
 export const sinMirar = (h: Historia, v: ValorQueSeMira): boolean => loQueQuedoAbierto(h, HOY).some((a) => a.clase === 'sin-revisar' && a.valor === v);
 export const diasDesde = (fecha: string): number => diasEntre(fecha, HOY)!;
@@ -40,10 +43,13 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     return { en, corto: quien ? `${numero}, ${quien}` : numero, dato: v === 'creatinina' ? { ...yaCargado('creatinina'), titulo, detalle: `Del ${cuando(u.fecha)}. ${area ? `La miró ${NOMBRE_DEL_AREA[area]} hoy` : 'Todavía no la miró ninguna consulta'}.` } : { id: v, clase: 'analisis', titulo, detalle: `Del ${cuando(u.fecha)}${quien ? `: ${quien}` : ''}.` } };
   };
   const medido = BRAZO_MEDIDO.at(-1)!;
+  const peso = hoy.control?.peso ?? null;
+  const pesa = peso === null ? escrito('peso', ultimoDe(h, 'peso')) : numero(peso);
   const [grados, dia] = hoy.grados === null ? [medido.grados, medido.fecha] : [hoy.grados, HOY];
   return [
     analisis('creatinina', 'rinon', sinMirar(h, 'creatinina') ? 'sin mirar' : null),
     analisis('potasio', 'rinon', null),
+    ...(hoy.control ? [{ en: 'corazon', corto: `Presión ${laPresion(hoy.control.presion)}, de hoy`, dato: { id: 'presion', clase: 'medida', titulo: `Presión ${laPresion(hoy.control.presion)}`, detalle: 'La tomó Enfermería hoy.' } } as const] : []),
     { en: 'corazon', corto: 'Electro sin alteraciones', dato: { id: 'electro', clase: 'imagen', titulo: 'Electrocardiograma', detalle: 'Del 26 nov 2026. Ritmo sinusal, 72 latidos por minuto, sin alteraciones.' } },
     { en: 'corazon', corto: 'Hipertensión desde 2019', dato: { id: 'hta', clase: 'consulta', titulo: 'Hipertensión', detalle: 'Desde 2019. Toma losartán.' } },
     { en: 'corazon', corto: 'Ecocardiograma de mayo de 2025', dato: { id: 'ecocardio', clase: 'imagen', titulo: 'Ecocardiograma', detalle: 'Del 20 may 2025. Tamaño y movimiento normales.' } },
@@ -58,7 +64,7 @@ export function lasCosas(h: Historia, hoy: LoDeHoy): readonly Cosa[] {
     { en: 'movimiento', corto: 'Falta repetir la densitometría', dato: { id: 'dmo', clase: 'imagen', titulo: 'Densitometría', detalle: 'La última es de 2021. Está pedida y falta el resultado.' } },
     { en: 'digestivo', corto: 'Vesícula operada en 1994', dato: { id: 'vesicula', clase: 'operacion', titulo: 'Operación de vesícula', detalle: 'En 1994. Lo contó ella: falta el papel.' } },
     { en: 'nervios', corto: 'Su ánimo, solo para Clínica médica', dato: yaCargado('animo') },
-    { en: 'todo', corto: `Peso ${escrito('peso', ultimoDe(h, 'peso'))}`, dato: { id: 'peso', clase: 'medida', titulo: `Peso ${escrito('peso', ultimoDe(h, 'peso'))} kg`, detalle: `Del ${cuando(ultimoDe(h, 'peso').fecha)}. En 2023 pesaba ${escrito('peso', serieDe(h, 'peso')[0])}.` } },
+    { en: 'todo', corto: `Peso ${pesa}`, dato: { id: 'peso', clase: 'medida', titulo: `Peso ${pesa} kg`, detalle: `${peso === null ? `Del ${cuando(ultimoDe(h, 'peso').fecha)}` : 'De hoy, en Enfermería'}. En 2023 pesaba ${escrito('peso', serieDe(h, 'peso')[0])}.` } },
     { en: 'todo', corto: 'Ibuprofeno los días de dolor', dato: yaCargado('ibuprofeno') },
     { en: 'todo', corto: 'Alergia a la dipirona, sin confirmar', dato: yaCargado('alergia') },
   ];

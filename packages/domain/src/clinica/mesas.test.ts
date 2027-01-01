@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FUENTES_DE_LAS_AREAS } from './fuentes-areas';
-import { controlDespuesDeLaDosis, densitometriaConCorticoides, diasComiendoMenosDeLaMitad, DIAS_PARA_AVISAR, hombroDeSuEdad, ratoSinComer, sesionesQueQuedan, type DiaDeComidas } from './mesas';
+import { controlDespuesDeLaDosis, densitometriaConCorticoides, diasComiendoMenosDeLaMitad, DIAS_PARA_AVISAR, hombroDeSuEdad, ratoSinComer, sesionesQueQuedan, tomaDeHoy, type DiaDeComidas } from './mesas';
 
 const dias = (...kcal: readonly (number | null)[]): readonly DiaDeComidas[] => kcal.map((k, i) => ({ fecha: `2026-12-${String(i + 1).padStart(2, '0')}`, kcal: k }));
 
@@ -11,6 +11,20 @@ test('cada fuente de las mesas tiene de quién es, su dirección y la cita', () 
     assert.match(f.url, /^https:\/\//, id);
     assert.ok(f.cita.length > 25, id);
   }
+});
+
+test('la presión de hoy: dos tomas, una tercera si difieren más de 10 o de 5, y el promedio sin redondear', () => {
+  const p = (alta: number, baja: number) => ({ alta, baja });
+  const una = tomaDeHoy([p(140, 85)]);
+  assert.ok(!una.ok && /dos tomas/.test(una.motivo));
+  const justo = tomaDeHoy([p(140, 85), p(130, 80)]);
+  assert.ok(justo.ok && !justo.faltaOtra, 'justo 10 y 5 no pasa');
+  assert.ok((tomaDeHoy([p(141, 85), p(130, 85)]) as { faltaOtra?: boolean }).faltaOtra);
+  assert.ok((tomaDeHoy([p(140, 86), p(140, 80)]) as { faltaOtra?: boolean }).faltaOtra);
+  const tres = tomaDeHoy([p(150, 90), p(138, 84), p(140, 86)]);
+  assert.ok(tres.ok && !tres.faltaOtra);
+  assert.deepEqual(tres.ok && tres.promedio, { alta: 142.7, baja: 86.7 });
+  assert.ok(!tomaDeHoy([p(80, 140), p(140, 80)]).ok && !tomaDeHoy([p(NaN, 80), p(140, 80)]).ok);
 });
 
 test('el hombro de su edad: la fila de la tabla, y afuera de la tabla no inventa', () => {

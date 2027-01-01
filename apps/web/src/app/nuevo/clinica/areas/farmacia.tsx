@@ -17,9 +17,9 @@ import { conVariables } from '../../piezas/variables';
 import { DATOS, HOY } from '../caso';
 import { cuando, fuentesDe } from '../lectura';
 import { LISTA, LO_INDICO, type IdDeRemedio } from './caso-areas';
-import { enAniosYMeses, fuentesDeAreas } from './lectura-areas';
+import { enAniosYMeses } from './lectura-areas';
 import { contestar, loDeHoy, useLoDeHoy, type LoQueContesto } from './memoria';
-import { Bloque, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
+import { Bloque, DeDonde, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { NOMBRE_DE_ELLA, profesional } from './sistemas';
 
 const YO = profesional('farmacia');
@@ -183,20 +183,6 @@ export function Farmacia({ alVolver }: { alVolver: () => void }) {
     </Mesa>
   );
 }
-
-const DeDonde = ({ ids }: { ids: readonly IdFuenteDeLasAreas[] }) => (
-  <p className="be-nota">
-    {[...new Map(fuentesDeAreas(...ids).map((f) => [f.url, f])).values()].map((f, i) => (
-      <span key={f.url}>
-        {i ? ' · ' : null}
-        <a href={f.url} target="_blank" rel="noreferrer">
-          {f.texto}
-          <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
-        </a>
-      </span>
-    ))}
-  </p>
-);
 
 function LaSemana({ contesto, cual, alElegir }: { contesto: LoQueContesto; cual: Elegido; alElegir: (e: Elegido) => void }) {
   const marcados = (id: IdDeRemedio): readonly number[] | null => (id === 'metotrexato' || id === 'folico' ? (contesto[id] === null ? null : [contesto[id]]) : id === 'ibuprofeno' ? contesto.ibuprofeno : [0, 1, 2, 3, 4, 5, 6]);

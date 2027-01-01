@@ -47,6 +47,7 @@ const Endo = await de('endocrinologia.tsx');
 const Trauma = await de('traumatologia.tsx');
 const Lab = await de('laboratorio.tsx');
 const Farma = await de('farmacia.tsx');
+const Enfe = await de('enfermeria.tsx');
 const { Entrada } = await de('areas.tsx');
 const { Kinesiologia } = await de('kinesiologia.tsx');
 const { createElement } = await import('react');
@@ -57,7 +58,7 @@ const texto = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").re
 const entrada = (elegido) => pintar(Entrada, { elegido, alElegir: nada, alAbrir: nada });
 const comoLaVe = (id) => entrada({ que: 'quien', id });
 const mesa = (pieza) => pintar(pieza, { alVolver: nada });
-const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia];
+const TODAS = [Clinica.ClinicaMedica, Cardio.Cardiologia, Trauma.Traumatologia, Endo.Endocrinologia, Kinesiologia, Nutri.Nutricion, Lab.Laboratorio, Farma.Farmacia, Enfe.Enfermeria];
 const cosas = () => L.lasCosas(M.historiaDeHoy(M.loDeHoy().mirados), M.loDeHoy());
 /** Lo que nunca puede llegarle a quien entrena o da de comer. */
 const DE_SALUD = /artritis|hipertens|tiroid|creatinina|hemoglobina|potasio|tsh\b|pcr\b|losart|levotirox|metotrex|ibuprofeno|prednisona|dipirona|alergia|operaci[oó]n|operan|operarse|cirug|tend[oó]n|densitometr|n[oó]dulo|electrocardio|ecocardio|filtrado|62,1|68,4|\bCardiolog|\bTraumatolog/i;
@@ -155,6 +156,11 @@ describe('quién ve qué', () => {
     assert.match(t, /Un resultado para revisar lo que toma\./);
     assert.match(t, /Hay una operación prevista\./);
     assert.match(t, /Puede tener alergia a la dipirona\./);
+  });
+  it('enfermería sabe que hay un análisis para avisar; qué dio y qué se ve en una imagen, no', () => {
+    const t = texto(mesa(Enfe.Enfermeria));
+    assert.doesNotMatch(t, /creatinina|hemoglobina|potasio|1,24|11,7|\bmm de|16 mm|resonancia|ecograf|densitometr|supraespinoso|[aá]nimo|artritis/i);
+    assert.match(t, /Hay un análisis para avisar\./);
   });
   it('su ánimo lo ve ella y Clínica médica, y nadie más', () => {
     const ven = S.PROFESIONALES.filter((p) => L.loQueVePorSistema(p.quien, cosas()).nervios.some((c) => c.id === 'animo')).map((p) => p.id);
@@ -280,6 +286,9 @@ describe('cada mesa', () => {
     assert.equal(todos.find((r) => r.id === 'l2-pcr').como, 'sin-nombrar', 'la PCR de 9 volvió al rango en el siguiente');
     assert.deepEqual(Lab.quienLoLeyo(h, 'l1', 'creatinina'), { area: 'clinica', fecha: '2023-08-28', dias: 14 });
     assert.equal(Lab.quienLoLeyo(h, 'l7', 'creatinina'), null);
+    // Una que se fue y volvió: con otras más nuevas abiertas, la vieja no vuelve a pedir que la miren.
+    const seFue = h.map((x) => (x.id === 'l2' ? { ...x, valores: { ...x.valores, creatinina: { ...x.valores.creatinina, valor: 1.3 } } } : x));
+    assert.equal(Lab.losTubos(seFue)[1].resultados[0].como, 'sin-nombrar');
     assert.deepEqual(Lab.loQueNoLlego(h).map((a) => a.pedido.id), ['repetir-tsh'], 'un estudio por imágenes no es de esta mesa');
     M.mirarUnResultado('creatinina', true, 'clinica');
     assert.equal(Lab.losTubos(M.historiaDeHoy(M.loDeHoy().mirados)).at(-1).resultados[0].como, 'leido');
@@ -314,6 +323,22 @@ describe('cada mesa', () => {
     assert.match(texto(h), /13 pares no están en la tabla: no quiere decir que no haya un cruce/);
     M.contestar({ caja: 50 });
     assert.match(texto(mesa(Farma.Farmacia)), /La caja de levotiroxina que usa Nora dice 50 µg/);
+  });
+  it('enfermería: cada barra es el promedio del dominio, y de cómo se tomó solo se llena lo que se sabe', () => {
+    const c = Enfe.losControles(M.loDeHoy());
+    assert.deepEqual(c.map((x) => [x.id, x.vale && L.laPresion(x.vale), x.sabe.join()]), [['2026-04-13', '128/79', 'dos'], ['2026-08-10', '133/82', 'dos'], ['consultorio', '136/84', ''], ['2026-12-14', '139/86', 'dos'], ['hoy', null, '']]);
+    assert.match(texto(mesa(Enfe.Enfermeria)), /En casa pasó de 128\/79 a 139\/86 en ocho meses\. Hoy falta tomarla/);
+    assert.equal(A.CONSULTORIO.fecha, C.HECHOS.find((h) => h.id === 'antes-de-operar').fecha);
+  });
+  it('enfermería: lo que toma hoy se ve en la entrada, y no le llega a quien solo recibe indicaciones', () => {
+    M.guardarElControl({ presion: { alta: 138.5, baja: 85 }, tomas: 2, brazo: 'izquierdo', como: ['reposo'], peso: 61.8 });
+    const t = texto(mesa(Enfe.Enfermeria));
+    assert.match(t, /Hoy, 138,5\/85\./);
+    assert.match(t, /Cinco minutos sentada, tranquila y en silencio\./);
+    assert.match(texto(entrada(null)), /Presión 138,5\/85, de hoy.*Peso 61,8/);
+    for (const id of ['entrenador', 'nutricion']) assert.doesNotMatch(texto(comoLaVe(id)), /138,5|61,8/, id);
+    M.tenerListo('consentimiento', true);
+    assert.match(texto(mesa(Enfe.Enfermeria)), /Para la operación faltan 3 cosas: los estudios del hombro, el ayuno, el baño previo/);
   });
   it('kinesiología: cada medida es de una sesión que está en la historia', () => {
     for (const m of A.BRAZO_MEDIDO) assert.equal(C.HECHOS.find((h) => h.id === m.hecho)?.fecha, m.fecha);

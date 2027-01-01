@@ -9,7 +9,7 @@ export interface Presion {
 export interface PresionConFecha extends Presion {
   readonly fecha: string;
 }
-const presionQueNoEntra = (p: Presion): string | null =>
+export const presionQueNoEntra = (p: Presion): string | null =>
   primerMotivo(fueraDeLoQueEntra('La presión alta', p.alta, 50, 300), fueraDeLoQueEntra('La presión baja', p.baja, 20, 200), p.baja >= p.alta ? 'La baja no puede ser igual ni mayor que la alta.' : null);
 const promedio = (l: readonly Presion[]): Presion => ({ alta: redondear(l.reduce((s, p) => s + p.alta, 0) / l.length), baja: redondear(l.reduce((s, p) => s + p.baja, 0) / l.length) });
 

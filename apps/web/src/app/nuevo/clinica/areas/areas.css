@@ -2312,6 +2312,203 @@
   font-weight: 600;
 }
 
+/* ─── Los controles, de Enfermería ─── */
+.be-controles {
+  display: grid;
+  grid-template-columns: 9.5rem repeat(5, minmax(0, 1fr));
+  height: clamp(20rem, calc(100dvh - 19rem), 30rem);
+}
+
+.be-controles > * {
+  display: grid;
+  grid-template-rows: 2.75rem minmax(0, 1fr) repeat(5, 1.75rem);
+  min-width: 0;
+}
+
+.be-controles__nombres {
+  grid-template-rows: 2.75rem minmax(0, 1fr) repeat(5, 1.75rem);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+
+.be-controles__nombres > span {
+  align-self: center;
+}
+
+.be-controles__nombres > :nth-child(2) {
+  grid-row: 3;
+}
+
+.be-controles__uno {
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--be-radio-control);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.be-controles__uno:hover {
+  background: var(--be-velo);
+}
+
+.be-controles__uno[aria-pressed='true'] {
+  border-color: var(--ahora);
+}
+
+.be-controles__cuando {
+  display: grid;
+  align-content: center;
+}
+
+.be-controles__cuando > strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.be-controles__cuando > small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+}
+
+.be-controles__barra {
+  position: relative;
+}
+
+.be-controles__barra > i {
+  position: absolute;
+  inset: auto 12% calc(var(--corte-alta) * 100%);
+  border-block-start: 2px solid var(--be-borde-control);
+}
+
+.be-controles__barra > i + i {
+  inset-block-end: calc(var(--corte-baja) * 100%);
+}
+
+.be-controles__barra > b {
+  position: absolute;
+  inset: auto auto calc(var(--baja) * 100%) 50%;
+  display: grid;
+  justify-items: center;
+  width: 1rem;
+  height: calc((var(--alta) - var(--baja)) * 100%);
+  border-radius: 0.5rem;
+  background: var(--ahora);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  transform: translateX(-50%);
+}
+
+.be-controles__barra > b > span:first-child {
+  position: absolute;
+  inset-block-end: calc(100% + 0.125rem);
+}
+
+.be-controles__barra > b > span:last-child {
+  position: absolute;
+  inset-block-start: calc(100% + 0.125rem);
+}
+
+.be-controles__barra > b[data-pasa] {
+  background: var(--aviso-texto);
+}
+
+.be-controles__barra > em {
+  position: absolute;
+  inset: 0.5rem 0.25rem;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--aviso-texto);
+  border-radius: var(--be-radio-control);
+  color: var(--aviso-texto);
+  font-size: 0.875rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.be-controles__como {
+  display: grid;
+  place-items: center;
+  border-block-start: 1px solid var(--borde);
+}
+
+.be-controles__como::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px dashed var(--be-borde-control);
+  border-radius: 50%;
+  content: '';
+}
+
+.be-controles__como[data-esta]::before {
+  border: 1.5px solid var(--ahora);
+  background: var(--ahora);
+}
+
+.be-mesa__leyenda > [data-como='corte']::before {
+  border-color: var(--be-borde-control);
+}
+
+.be-tomas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.be-tomas :is(th, td) {
+  padding: 0.25rem 0.25rem 0.25rem 0;
+  border-block-start: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: start;
+}
+
+.be-tomas thead th {
+  border: 0;
+  color: var(--tenue);
+}
+
+.be-tomas [data-no] {
+  color: var(--tenue);
+}
+
+.be-tomarla {
+  gap: 0.5rem;
+}
+
+.be-tomarla__tomas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.be-tomarla__tomas > fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.be-tomarla__tomas legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.be-preguntas small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
 /* ─── Cuando no entran dos columnas ─── */
 @container (max-width: 66rem) {
   .be-areas__persona {
@@ -2410,6 +2607,31 @@
 
   .be-hilos > div {
     height: 24rem;
+  }
+
+  .be-controles {
+    grid-template-columns: 5.5rem repeat(5, minmax(0, 1fr));
+    height: 27rem;
+  }
+
+  .be-controles > * {
+    grid-template-rows: 3.25rem minmax(0, 1fr) repeat(5, 2.25rem);
+  }
+
+  .be-controles__nombres,
+  .be-controles__cuando > strong,
+  .be-controles__cuando > small {
+    font-size: 0.75rem;
+    line-height: 0.9375rem;
+  }
+
+  .be-controles__barra > b {
+    font-size: 0.9375rem;
+  }
+
+  .be-controles__barra > em {
+    font-size: 0.75rem;
+    line-height: 0.9375rem;
   }
 
   .be-siete {

@@ -6,6 +6,7 @@
  */
 import { diasEntre, esFechaCivil, type Sexo, type SinCuenta } from './comun';
 import type { IdFuenteDeLasAreas } from './fuentes-areas';
+import { presionQueNoEntra, type Presion } from './presion-y-corazon';
 
 type DeLaMesa<T> = ({ readonly ok: true; readonly fuentes: readonly IdFuenteDeLasAreas[]; readonly noDice: string } & Readonly<T>) | SinCuenta;
 const sin = (motivo: string): SinCuenta => ({ ok: false, motivo });
@@ -78,6 +79,20 @@ export function densitometriaConCorticoides(e: { readonly ultima: string; readon
   const meses = (desde: string) => Math.floor(diasEntre(desde, e.hoy)! / DIAS_DEL_MES);
   const mesesConCorticoide = meses(e.corticoideDesde);
   return { ok: true, mesesConCorticoide, cadaMeses: MESES_CON_CORTICOIDES, pasada: Math.min(mesesConCorticoide, meses(e.ultima)) > MESES_CON_CORTICOIDES[1], fuentes: ['densidadConCorticoides'], noDice: 'No dice cómo están los huesos ahora ni si hace falta un tratamiento.' };
+}
+
+// ─── Enfermería ───
+
+/** Si las dos primeras difieren en más de esto, la guía pide al menos una más. */
+const DIFIEREN: Presion = { alta: 10, baja: 5 };
+/** La presión de una vez: el promedio de todas las tomas, con un decimal. La guía pide anotarlo sin redondear. */
+export function tomaDeHoy(tomas: readonly Presion[]): DeLaMesa<{ readonly promedio: Presion; readonly faltaOtra: boolean }> {
+  const mal = tomas.map(presionQueNoEntra).find((m) => m !== null);
+  if (mal) return sin(mal);
+  if (tomas.length < 2) return sin('Hacen falta dos tomas, cada una con su alta y su baja.');
+  const de = (k: 'alta' | 'baja') => Math.round((tomas.reduce((s, t) => s + t[k], 0) / tomas.length) * 10) / 10;
+  const lejos = (k: 'alta' | 'baja') => Math.abs(tomas[0][k] - tomas[1][k]) > DIFIEREN[k];
+  return { ok: true, promedio: { alta: de('alta'), baja: de('baja') }, faltaOtra: tomas.length === 2 && (lejos('alta') || lejos('baja')), fuentes: ['presionOtra'], noDice: 'Es la presión de un rato. Qué quiere decir lo decide quien la atiende.' };
 }
 
 // ─── Nutrición ───

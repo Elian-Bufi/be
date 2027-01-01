@@ -4,7 +4,7 @@
  * - Un resultado mirado entra en la historia como un hecho más, con las reglas del dominio. Nada se pisa.
  * - Un aviso escrito va solo a quien puede leer un dato de salud. Al gimnasio y a la mesa les llegan frases firmadas, y nada más.
  */
-import { type AreaMedica, agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase } from '@be/domain/dist/clinica';
+import { type AreaMedica, agregarHecho, firmaParaAfuera, historiaDesde, serieDe, SOLO_INDICACIONES, type DatoDelEquipo, type Historia, type IdDeFrase, type Presion } from '@be/domain/dist/clinica';
 import { useSyncExternalStore } from 'react';
 import { DATOS, EQUIPO, HECHOS, HOY, PERSONA } from '../caso';
 import { VALORES } from '../lectura';
@@ -32,6 +32,14 @@ export interface LoQueContesto {
   /** Lo que dice la caja de levotiroxina que está usando. */
   readonly caja: 50 | 75 | null;
 }
+/** Lo que tomó Enfermería hoy. `como`: lo que se cumplió de cómo se toma. */
+export interface ControlDeHoy {
+  readonly presion: Presion;
+  readonly tomas: number;
+  readonly brazo: 'derecho' | 'izquierdo';
+  readonly como: readonly string[];
+  readonly peso: number | null;
+}
 export interface LoDeHoy {
   /** Los resultados que se miraron hoy, en el orden en que se miraron. */
   readonly mirados: readonly Mirada[];
@@ -41,8 +49,11 @@ export interface LoDeHoy {
   readonly grados: number | null;
   readonly avisos: readonly Aviso[];
   readonly contesto: LoQueContesto;
+  readonly control: ControlDeHoy | null;
+  /** Lo que ya está listo para la operación. */
+  readonly listo: readonly string[];
 }
-const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null } };
+const NADA: LoDeHoy = { mirados: [], frases: [], grados: null, avisos: [], contesto: { metotrexato: null, folico: null, ibuprofeno: null, caja: null }, control: null, listo: [] };
 let hoy: LoDeHoy = NADA;
 const escuchan = new Set<() => void>();
 const cambiar = (v: Partial<LoDeHoy>): void => {
@@ -60,6 +71,8 @@ export const mirarUnResultado = (valor: ValorQueSeMiraHoy, va: boolean, area: Ar
 export const loMiroHoy = (h: LoDeHoy, valor: string): AreaMedica | null => h.mirados.find((m) => m.valor === valor)?.area ?? null;
 export const firmarUnaFrase = (f: IdDeFrase, va: boolean): void => cambiar({ frases: con(hoy.frases, f, va) });
 export const contestar = (que: Partial<LoQueContesto>): void => cambiar({ contesto: { ...hoy.contesto, ...que } });
+export const guardarElControl = (control: ControlDeHoy | null): void => cambiar({ control });
+export const tenerListo = (id: string, va: boolean): void => cambiar({ listo: con(hoy.listo, id, va) });
 export const medirElBrazo = (grados: number | null): void => cambiar({ grados });
 /** Devuelve si salió. A quien solo recibe indicaciones no se le escribe: ahí no hay forma de saber qué diría el texto. */
 export function avisar(a: Aviso): boolean {
