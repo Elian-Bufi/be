@@ -68,12 +68,27 @@ describe('la entrada', () => {
     const t = texto(entrada(null));
     for (const x of [...S.SISTEMAS, ...S.PROFESIONALES]) assert.ok(t.includes(x.nombre), x.nombre);
   });
+  it('las mesas de trabajo van antes que el cuerpo y que la lista de todos, cada una con el nombre de quien trabaja en ella', () => {
+    const h = entrada(null);
+    const mesas = h.match(/<nav class="be-areas__mesas"[\s\S]*?<\/nav>/)[0];
+    for (const { valor } of S.MESAS) {
+      const p = S.profesional(valor);
+      assert.ok(p.persona, `${p.nombre} no tiene nombre propio`);
+      assert.ok(texto(mesas).includes(`${p.nombre} ${p.persona}`), valor);
+    }
+    assert.ok(h.indexOf(mesas) < h.indexOf('be-areas__persona') && h.indexOf('be-areas__persona') < h.indexOf('be-areas__grupo'));
+  });
+  it('el esqueleto va entero y de fondo: ninguna mesa pone huesos sueltos en la entrada', () => {
+    const guion = readFileSync(new URL('../public/clinica-3d/cuerpo.js', import.meta.url), 'utf8');
+    assert.match(guion, /deFondo\.onAfterRender = \(\) => pide\.brazo \|\| R\.clearDepth\(\)/);
+    assert.match(readFileSync(new URL('areas.tsx', CARPETA), 'utf8'), /esqueleto: true/);
+  });
   it('lo que se enciende y de dónde salen las líneas son piezas que existen', () => {
     const d = JSON.parse(readFileSync(new URL('../public/clinica-3d/cuerpo.json', import.meta.url), 'utf8'));
     const hay = new Set(d.piezas.flatMap((p) => (p.par ? [p.n, `${p.n}-`, `${p.n}+`] : [p.n])));
     const guion = readFileSync(new URL('../public/clinica-3d/cuerpo.js', import.meta.url), 'utf8');
     const esta = (n) => hay.has(n) || (/^[A-Z]+-?$/.test(n) && guion.includes(n.replace('-', '')));
-    for (const n of [...S.SISTEMAS.flatMap((s) => [...s.luz, s.ancla[0]]), ...S.PROFESIONALES.flatMap((p) => p.luz), ...S.DE_FONDO]) assert.ok(esta(n), `no hay una pieza «${n}»`);
+    for (const n of [...S.SISTEMAS.flatMap((s) => [...s.luz, s.ancla[0]]), ...S.PROFESIONALES.flatMap((p) => p.luz)]) assert.ok(esta(n), `no hay una pieza «${n}»`);
   });
   it('de un sistema sin nada se dice eso, y no se enciende ni se inventa', () => {
     const ve = L.loQueVePorSistema(S.ELLA, cosas());
@@ -115,7 +130,7 @@ describe('quién ve qué', () => {
     const t = texto(mesa(Nutri.Nutricion));
     assert.doesNotMatch(t, DE_SALUD);
     assert.match(t, /Sumar suplementos o sales sin preguntarle antes al médico Nueva, de hoy/);
-    assert.match(t, /Lo firmó Pablo Rey, médica o médico que la atiende/);
+    assert.match(t, /Lo firmó Pablo Rey, de su equipo médico/);
   });
   it('kinesiología ve la operación y lo que midió; un análisis o un remedio, no', () => {
     const t = texto(mesa(Kinesiologia));
@@ -186,6 +201,13 @@ describe('cada mesa', () => {
     assert.ok(cierre.titulo.includes(`${A.SESIONES.hechas} sesiones`));
     assert.ok(cierre.texto.startsWith(A.COMO_CERRO));
     for (const f of Object.keys(A.EN_EL_GIMNASIO)) assert.ok(D.FRASES[f], f);
+  });
+  it('kinesiología: el brazo se mueve arrastrando la punta o con las flechas, y nada es del navegador', () => {
+    for (const a of readdirSync(CARPETA).filter((x) => x.endsWith('.tsx'))) assert.doesNotMatch(readFileSync(new URL(a, CARPETA), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), /<input|<select|<abbr|\btitle=/, a);
+    const k = readFileSync(new URL('kinesiologia.tsx', CARPETA), 'utf8');
+    for (const x of ['role="slider"', 'aria-valuenow={mide}', 'onKeyDown={conTeclas}', 'onPointerMove={llevar}', 'ArrowUp', 'Home']) assert.ok(k.includes(x), x);
+    const h = mesa(Kinesiologia);
+    for (const x of ['5 grados menos', '5 grados más']) assert.ok(h.includes(`aria-label="${x}"`), x);
   });
   it('kinesiología: los ejercicios que nombra están en el catálogo de BE', () => {
     const hay = new Set(JSON.parse(readFileSync(new URL('../public/cuerpo-3d/indice.json', import.meta.url), 'utf8')).ejercicios.map((e) => e.nombre ?? e));

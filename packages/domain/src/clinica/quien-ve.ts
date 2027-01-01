@@ -100,7 +100,7 @@ export type LoQueVe =
 const NADA: LoQueVe = { nivel: 'nada' };
 const esMedico = (rol: Rol): rol is AreaMedica => (AREAS_MEDICAS as readonly string[]).includes(rol);
 
-const QUIEN_LA_ATIENDE = 'médica o médico que la atiende';
+const DE_QUIEN = 'su equipo médico';
 /**
  * La firma que sale hacia el gimnasio y la mesa. Solo un nombre: si trae una coma, un número o una palabra de especialidad, va sin él.
  */
@@ -108,7 +108,7 @@ export function firmaParaAfuera(nombre: string): string {
   const limpio = nombre.trim().replace(/\s+/g, ' ');
   const esNombre = /^(?:Dra?\. )?[\p{L}]+(?:[ '’-][\p{L}]+){0,4}$/u.test(limpio) && limpio.length <= 50;
   const diceMas = /log[ií]a|[oó]log[oa]\b|iatr|cirug|cirujan|m[eé]dic|cl[ií]nic|guardia|cardio|onco|derma|neuro|trauma|servicio|unidad|hospital/i.test(limpio);
-  return esNombre && !diceMas ? `${limpio}, ${QUIEN_LA_ATIENDE}` : `${QUIEN_LA_ATIENDE[0].toUpperCase()}${QUIEN_LA_ATIENDE.slice(1)}`;
+  return esNombre && !diceMas ? `${limpio}, de ${DE_QUIEN}` : DE_QUIEN;
 }
 function indicaciones(rol: Rol, i: Indicacion | null | undefined, hoy: string): LoQueVe {
   if (!i || !esFechaCivil(hoy) || !esFechaCivil(i.desde) || !esFechaCivil(i.hasta) || hoy < i.desde || hoy > i.hasta || diasEntre(i.desde, i.hasta)! > DIAS_DE_UNA_INDICACION || !esMedico(i.firma.area)) return NADA;

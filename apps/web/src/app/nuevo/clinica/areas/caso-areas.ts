@@ -6,6 +6,9 @@
  */
 import type { DiaDeComidas, IdDeFrase } from '@be/domain/dist/clinica';
 
+/** Los que no firman como médicos y también la atienden. */
+export const TAMBIEN_LA_ATIENDEN = { kinesiologia: 'Lucía Ferro', nutricion: 'Bruno Salas' } as const;
+
 // ─── Kinesiología ───
 
 /** Hasta dónde levanta el brazo derecho al costado, sin ayuda: en la primera sesión y en la última. */

@@ -58,7 +58,7 @@ Nombres en castellano, como las demás. En todas: identificador, momento de ocur
 
 | Tabla | Guarda | Regla |
 |---|---|---|
-| `indicacion_para_el_equipo` | Las frases elegidas, quién firmó, desde y hasta | Solo frases de la lista del dominio. Firma un médico y vence como mucho a los seis meses. La firma sale con el nombre y «médica o médico que la atiende», sin la especialidad |
+| `indicacion_para_el_equipo` | Las frases elegidas, quién firmó, desde y hasta | Solo frases de la lista del dominio. Firma un médico y vence como mucho a los seis meses. La firma sale con el nombre y «de su equipo médico», sin la especialidad |
 | `parte_para_un_area` | Un título y un texto escritos para farmacia, enfermería o kinesiología | El título del dato no viaja: puede ser el diagnóstico. Si falta uno de los dos, esa área no ve nada |
 | `reserva_de_hecho` | Las áreas que eligió la persona para un dato (por ejemplo, su ánimo) | Le gana a la tabla de áreas |
 | `permiso_de_cuidador` | A quién, qué clases de dato, hasta cuándo | Lo da la persona, vence y se retira |

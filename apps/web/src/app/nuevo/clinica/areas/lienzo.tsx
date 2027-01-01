@@ -22,7 +22,13 @@ export function dondeSeVe(c: CuerpoVivo, pieza: string, lado?: 1 | -1): Lugar {
   return { x: d.x, y: d.y, porMetro: d.porMetro ?? (d.alto ?? 0) / d.metros };
 }
 
-export function Lienzo({ mira, dicho, alDibujar, fijo = false }: { mira: EnElCuerpo; /** Lo que se ve, para quien no lo ve. */ dicho: string; alDibujar?: (c: CuerpoVivo) => void; /** No se puede girar: lo dibujado encima vale solo de frente. */ fijo?: boolean }) {
+/** Lo que se enciende y, además, todo el esqueleto de fondo y el brazo derecho levantado desde la cabeza del húmero. */
+export interface LoQueSeVe extends EnElCuerpo {
+  readonly esqueleto?: boolean;
+  readonly brazo?: { readonly grados: number; readonly cabeza: { readonly adentro: number; readonly arriba: number } };
+}
+
+export function Lienzo({ mira, dicho, alDibujar, fijo = false }: { mira: LoQueSeVe; /** Lo que se ve, para quien no lo ve. */ dicho: string; alDibujar?: (c: CuerpoVivo) => void; /** No se puede girar: lo dibujado encima vale solo de frente. */ fijo?: boolean }) {
   const lugar = useRef<HTMLDivElement>(null);
   const vivo = useRef<CuerpoVivo | null>(null);
   const loQueMira = useRef(mira);

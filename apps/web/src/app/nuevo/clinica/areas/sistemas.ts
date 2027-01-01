@@ -6,6 +6,7 @@
  */
 import type { QuienMira } from '@be/domain/dist/clinica';
 import { EQUIPO, PERSONA } from '../caso';
+import { TAMBIEN_LA_ATIENDEN } from './caso-areas';
 
 export const IDS_DE_SISTEMA = ['nervios', 'movimiento', 'aire', 'rinon', 'hormonas', 'corazon', 'sangre', 'digestivo'] as const;
 export type IdDeSistema = (typeof IDS_DE_SISTEMA)[number];
@@ -67,8 +68,8 @@ export const GRUPOS: readonly { readonly titulo: string; readonly quienes: reado
       atiende('enfermeria', 'enfermeria', 'Enfermería', 'Está al lado de ella y nota primero lo que cambia.', IDS_DE_SISTEMA, { luz: CORAZON_Y_AIRE }),
       atiende('farmacia', 'farmacia', 'Farmacia', 'Una sola lista de remedios, y lo que se cruza.', ['rinon', 'digestivo', 'sangre'], { luz: ['estomago', 'higado', 'rinones'] }),
       atiende('laboratorio', 'laboratorio', 'Laboratorio', 'Que el número sea bueno, llegue y alguien lo lea.', ['sangre', 'rinon', 'hormonas'], { luz: S.sangre }),
-      atiende('kinesiologia', 'kinesiologia', 'Kinesiología', 'Volver a moverse, por etapas y con medidas.', ['movimiento'], { luz: ['HOMBRO', 'm_delant-', 'm_dellat-', 'm_delpos-'], mesa: 'kinesiologia' }),
-      atiende('nutricion', 'nutricion', 'Nutrición', 'Qué come, y cómo sostenerlo.', ['digestivo'], { luz: ['estomago', 'yeyuno', 'ileon'], mesa: 'nutricion' }),
+      atiende('kinesiologia', 'kinesiologia', 'Kinesiología', 'Volver a moverse, por etapas y con medidas.', ['movimiento'], { persona: TAMBIEN_LA_ATIENDEN.kinesiologia, luz: ['HOMBRO', 'm_delant-', 'm_dellat-', 'm_delpos-'], mesa: 'kinesiologia' }),
+      atiende('nutricion', 'nutricion', 'Nutrición', 'Qué come, y cómo sostenerlo.', ['digestivo'], { persona: TAMBIEN_LA_ATIENDEN.nutricion, luz: ['estomago', 'yeyuno', 'ileon'], mesa: 'nutricion' }),
       atiende('entrenador', 'entrenador', 'Entrenamiento', 'La fuerza y el movimiento de todos los días.', ['movimiento'], { luz: ['m_recto', 'm_vastoext', 'm_vastomed', 'm_glmayor', 'm_pecest', 'm_dellat', 'm_bicepsl', 'm_gemint'] }),
     ],
   },
@@ -106,7 +107,3 @@ export const profesional = (id: string): Profesional => PROFESIONALES.find((p) =
 /** Quien mira cuando no se eligió a nadie: es su historia, la ve entera. */
 export const ELLA: QuienMira = { rol: 'persona', laAtiende: true };
 export const NOMBRE_DE_ELLA: string = PERSONA.nombre;
-/** Lo que se ve de porcelana al entrar, para que el cuerpo no quede vacío: un pedazo de cada sistema. */
-export const DE_FONDO: readonly string[] = ['cerebro', 'traquea', 'pulmon_d', 'pulmon_i', 'corazon_d', 'corazon_i', 'aorta', 'higado', 'estomago', 'bazo', 'rinones', 'colon', 'vejiga', 'tiroides', 'h_humero', 'h_femur', 'h_tibia', 'h_coxal'];
-/** Con algo elegido quedan solo los huesos: un órgano de porcelana taparía al que se mira. */
-export const DE_HUESO: readonly string[] = ['h_humero', 'h_femur', 'h_tibia', 'h_coxal'];

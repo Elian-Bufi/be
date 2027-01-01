@@ -3,6 +3,8 @@
  * `BE_CUERPO_CLINICA.montar(caja, avisos)` dibuja adentro de `caja` y devuelve cómo manejarlo.
  * - Se dibuja solo cuando algo cambia: quieto, no gasta.
  * - Con «menos movimiento» pedido en el aparato, no viaja: aparece donde va.
+ * - `esqueleto: true` pone todo el esqueleto de porcelana, de fondo: lo encendido se dibuja encima y no queda tapado.
+ * - `brazo` mueve el derecho: `{ grados, cabeza }`, desde la cabeza del húmero.
  * - `alDibujar` avisa después de cada cuadro: con `donde` se sabe en qué lugar de la caja quedó una pieza.
  */
 'use strict';
@@ -145,10 +147,14 @@
       G.add(m);
     });
     // El esqueleto entero en una sola malla, de vidrio: es el fondo.
-    const huesos = Object.keys(fichas)
+    // El brazo derecho va al final: cuando se mueve, el de fondo no se dibuja y queda uno solo.
+    const BRAZO = abrir(['h_humero', 'h_radio', 'h_cubito', 'h_palma', ...DEDOS].map((n) => n + '-'));
+    const claves = Object.keys(fichas)
       .filter((n) => /^h_/.test(n) && !/^h_ojo/.test(n))
       .flatMap((n) => (fichas[n].par ? [n + '-', n + '+'] : [n]))
-      .map(forma);
+      .filter((n) => !BRAZO.includes(n));
+    const huesos = [...claves, ...BRAZO].map(forma);
+    const sinElBrazo = claves.reduce((s, n) => s + forma(n).index.count, 0);
     const P = new Float32Array(huesos.reduce((s, g) => s + g.attributes.position.count, 0) * 3);
     const N = new Float32Array(P.length);
     const F = new Uint32Array(huesos.reduce((s, g) => s + g.index.count, 0));
@@ -168,6 +174,30 @@
     const transparente = new T.Mesh(esqueleto, huesoDeVidrio);
     transparente.renderOrder = 5;
     G.add(transparente);
+    // El mismo esqueleto, de porcelana. Al terminar borra lo lejos que está: así una costilla no tapa al corazón encendido.
+    const deFondo = new T.Mesh(esqueleto, porcelana());
+    deFondo.material.opacity = 0;
+    deFondo.renderOrder = 1;
+    deFondo.onAfterRender = () => pide.brazo || R.clearDepth();
+    G.add(deFondo);
+    /** Cuánto está abierto el brazo en la figura, en grados: desde la cabeza del húmero hasta el codo. */
+    function enReposo(x, y) {
+      const p = forma('h_humero-').attributes.position;
+      const abajo = forma('h_humero-').boundingBox.min.y + 0.03;
+      let [s, n] = [0, 0];
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < abajo) [s, n] = [s + p.getX(i), n + 1];
+      return (Math.atan2(x - s / n, y - abajo) * 180) / Math.PI;
+    }
+    function moverElBrazo({ grados, cabeza } = {}) {
+      const c = forma('h_humero-').boundingBox.getCenter(new T.Vector3());
+      const [x, y] = cabeza ? [c.x + cabeza.adentro, c.y + cabeza.arriba] : [0, 0];
+      const a = cabeza ? ((enReposo(x, y) - grados) * Math.PI) / 180 : 0;
+      for (const n of BRAZO) {
+        mallas[n]?.rotation.set(0, 0, a);
+        mallas[n]?.position.set(x - x * Math.cos(a) + y * Math.sin(a), y - x * Math.sin(a) - y * Math.cos(a), 0);
+      }
+      esqueleto.setDrawRange(0, cabeza ? sinElBrazo : Infinity);
+    }
 
     function pieza(clave) {
       if (mallas[clave]) return;
@@ -234,6 +264,7 @@
       encendidas = new Set(abrir(p.luz));
       deLoza = new Set(abrir(p.loza ?? []));
       for (const n of [...encendidas, ...deLoza]) pieza(n);
+      moverElBrazo(p.brazo);
       M.a = p.giro ?? 0;
       M.e = p.arriba ?? 0.04;
       // Por el lado más corto, aunque se lo haya dado vuelta varias veces.
@@ -301,12 +332,16 @@
         llegada = viaje.alLlegar;
         viaje = null;
       } else falta = 1;
-      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
+      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, pide.esqueleto || deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
-      const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
+      const cuantaPiel = enLaPiel ? 2.4 : pide.esqueleto || deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
       piel.uniforms.k.value = ir(piel.uniforms.k.value, cuantaPiel);
       ropa.uniforms.k.value = ir(ropa.uniforms.k.value, Math.min(1, cuantaPiel));
       piel.uniforms.c.value.lerp(enLaPiel ? celeste : aire, k);
+      const hueso = (deFondo.material.opacity = ir(deFondo.material.opacity, pide.esqueleto ? 1 : 0));
+      deFondo.visible = hueso > 0.02;
+      // Un poco más apagado que una pieza suelta: es el fondo.
+      deFondo.material.color.copy(loza).multiplyScalar(oscuro() ? 0.72 : 1);
       for (const n in mallas) {
         const m = mallas[n];
         const luz = (m.userData.luz = ir(m.userData.luz, encendidas.has(n) ? 1 : 0));

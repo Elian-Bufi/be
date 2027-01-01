@@ -308,7 +308,7 @@ describe('el equipo', () => {
           assert.ok(!t.includes(d.titulo) && !t.includes(d.detalle), `a ${u.id} le llega «${d.titulo}»`);
           for (const [rol, p] of Object.entries(d.parte ?? {})) assert.equal(t.includes(p.detalle), rol === u.id, `${u.id} · parte de ${rol}`);
           if (r.nivel === 'nada' && u.id !== 'direccion') assert.match(t, /No le aparece nada/);
-          if (r.nivel === 'indicaciones') assert.match(t, /Lo firmó Pablo Rey, médica o médico que la atiende\. Vale hasta el/);
+          if (r.nivel === 'indicaciones') assert.match(t, /Lo firmó Pablo Rey, de su equipo médico\. Vale hasta el/);
         }
         vistos++;
       }

@@ -14,17 +14,17 @@ import { Icono } from '../../../../components/icono';
 import { Falla } from '../../piezas/falla';
 import { useMedida } from '../../piezas/usar-medida';
 import type { CuerpoVivo } from '../cuerpo';
-import type { EnElCuerpo } from '../lectura';
+import { loAbierto, NOMBRE_DEL_AREA, type LoAbierto } from '../lectura';
 import { esDe } from '../rutas';
 import './areas.css';
 import { Cardiologia } from './cardiologia';
 import { Kinesiologia } from './kinesiologia';
 import { cuantas, lasCosas, lasFrasesDe, loQueVePorSistema, soloIndicaciones, type PorSistema } from './lectura-areas';
-import { dondeSeVe, Lienzo } from './lienzo';
+import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
 import { marcasDelAro } from './mesa';
 import { historiaDeHoy, POR_QUE_NO_HAY_HISTORIA, useLoDeHoy, type LoDeHoy } from './memoria';
 import { Nutricion } from './nutricion';
-import { DE_FONDO, DE_HUESO, ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
+import { ELLA, GRUPOS, MESAS, NOMBRE_DE_ELLA, profesional, SISTEMAS, type IdDeMesa, type IdDeSistema, type Profesional, type Sistema } from './sistemas';
 
 const RUTA = '/nuevo/clinica?ver=areas';
 export type Elegido = { readonly que: 'sistema'; readonly id: IdDeSistema } | { readonly que: 'quien'; readonly id: string } | null;
@@ -49,21 +49,22 @@ export function Areas() {
 }
 
 /** Qué se enciende: lo del elegido o, sin elegir, los sistemas donde hay algo de ella. */
-function loEncendido(elegido: Elegido, ve: PorSistema, alto: number): EnElCuerpo {
+function loEncendido(elegido: Elegido, ve: PorSistema, alto: number): LoQueSeVe {
   const s = elegido?.que === 'sistema' ? SISTEMAS.find((x) => x.id === elegido.id)! : null;
   const p = elegido?.que === 'quien' ? profesional(elegido.id) : null;
   const van = s ? [s] : p ? [] : SISTEMAS.filter((x) => ve[x.id].length);
-  return { luz: p ? p.luz : s ? s.luz : van.map((x) => x.ancla[0]), loza: s || p?.luz.length ? DE_HUESO : DE_FONDO, alto, dicho: s ? s.nombre : p ? `lo que mira ${p.nombre}` : van.map((x) => x.nombre).join(', ') };
+  return { luz: p ? p.luz : s ? s.luz : van.map((x) => x.ancla[0]), esqueleto: true, alto, dicho: s ? s.nombre : p ? `lo que mira ${p.nombre}` : van.map((x) => x.nombre).join(', ') };
 }
 
 export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alElegir: (e: Elegido) => void; alAbrir: (m: IdDeMesa) => void }) {
   const hoy = useLoDeHoy();
   const cosas = useMemo(() => lasCosas(historiaDeHoy(hoy.mirados), hoy), [hoy]);
+  const abiertas = useMemo(() => loAbierto(historiaDeHoy(hoy.mirados)), [hoy.mirados]);
   const quien = elegido?.que === 'quien' ? profesional(elegido.id) : null;
   const ve = useMemo(() => loQueVePorSistema(quien?.quien ?? ELLA, cosas), [quien, cosas]);
   const [capa, { ancho, rem }] = useMedida<HTMLDivElement>();
-  // Con las tarjetas a los costados, el lugar del cuerpo es angosto y alto; en el teléfono, cuadrado.
-  const alto = ancho > rem * 40 ? 1.5 : 1.8;
+  // El cuerpo usa todo el ancho de la caja, por detrás de las tarjetas: así lo que manda es siempre el alto.
+  const alto = ancho > rem * 40 ? 1.74 : 1.8;
   const mira = useMemo(() => loEncendido(elegido, ve, alto), [elegido, ve, alto]);
   const seguir = useCallback((c: CuerpoVivo) => unirConSuLugar(capa.current, c), [capa]);
   // En el teléfono lo que dice queda lejos de lo que se tocó: se corre hasta que se vea.
@@ -77,6 +78,7 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
   const tarjeta = (s: Sistema) => <UnSistema key={s.id} sistema={s} cosas={ve[s.id]} quien={quien} elegido={elegido?.que === 'sistema' && elegido.id === s.id} apagado={quien !== null && !quien.sistemas.includes(s.id)} alTocar={() => tocar({ que: 'sistema', id: s.id })} />;
   return (
     <div className="be-areas">
+      <LasMesas alAbrir={alAbrir} />
       <div ref={capa} className="be-areas__persona">
         <svg className="be-areas__aro" viewBox="-202 -202 404 404" aria-hidden="true">
           <circle r="200" />
@@ -96,7 +98,7 @@ export function Entrada({ elegido, alElegir, alAbrir }: { elegido: Elegido; alEl
       </div>
       <div className="be-areas__centro">
         <section ref={dice} className="be-areas__dice" aria-live="polite">
-          {elegido?.que === 'sistema' ? <DeUnSistema sistema={SISTEMAS.find((s) => s.id === elegido.id)!} ve={ve} /> : quien ? <DeUnProfesional quien={quien} ve={ve} hoy={hoy} alAbrir={alAbrir} /> : <DeTodos alAbrir={alAbrir} />}
+          {elegido?.que === 'sistema' ? <DeUnSistema sistema={SISTEMAS.find((s) => s.id === elegido.id)!} ve={ve} /> : quien ? <DeUnProfesional quien={quien} ve={ve} hoy={hoy} alAbrir={alAbrir} /> : <LoQueQuedaAbierto abiertas={abiertas} />}
         </section>
         {GRUPOS.map((g) => (
           <section key={g.titulo} className="be-areas__grupo">
@@ -178,22 +180,48 @@ function TodoElCuerpo({ ve, quien, hoy }: { ve: PorSistema; quien: Profesional |
   );
 }
 
-const DeTodos = ({ alAbrir }: { alAbrir: (m: IdDeMesa) => void }) => (
-  <>
+/** Una mesa de trabajo por profesional. Va primero: en el teléfono se ve junto con el cuerpo, sin bajar. */
+const LasMesas = ({ alAbrir }: { alAbrir: (m: IdDeMesa) => void }) => (
+  <nav className="be-areas__mesas" aria-label="Las mesas de trabajo">
     <h2>
       Todo el centro, alrededor de <em>{NOMBRE_DE_ELLA}</em>
     </h2>
-    <p>Tocá un sistema para ver qué hay de ella ahí. Tocá un área y mirá qué ve de ella.</p>
-    <p className="be-areas__mesas">
-      <span>Abrí una mesa de trabajo</span>
+    <div>
       {MESAS.map(({ valor }) => (
-        <button key={valor} type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-label={`Abrir la mesa de ${profesional(valor).nombre}`} onClick={() => alAbrir(valor)}>
-          {profesional(valor).nombre}
+        <button key={valor} type="button" onClick={() => alAbrir(valor)}>
+          <strong>
+            <span className="visualmente-oculto">Abrir la mesa de </span>
+            {profesional(valor).nombre}
+          </strong>
+          <span>{profesional(valor).persona}</span>
         </button>
       ))}
-    </p>
-  </>
+    </div>
+  </nav>
 );
+
+/** Sin nada elegido: cuánto quedó abierto y a quién le toca, con un punto por cosa. */
+function LoQueQuedaAbierto({ abiertas }: { abiertas: readonly LoAbierto[] }) {
+  const areas = [...new Set(abiertas.map((a) => a.toca))].map((area) => ({ area, suyas: abiertas.filter((a) => a.toca === area) })).sort((a, b) => b.suyas.length - a.suyas.length);
+  return (
+    <>
+      <h2>Quedaron {abiertas.length} cosas abiertas</h2>
+      <ul className="be-areas__toca">
+        {areas.map(({ area, suyas }) => (
+          <li key={area}>
+            <span>{NOMBRE_DEL_AREA[area]}</span>
+            <span role="img" aria-label={suyas.length === 1 ? 'una' : String(suyas.length)}>
+              {suyas.map((a) => (
+                <i key={a.id} />
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p>Tocá un sistema o un área para ver lo suyo.</p>
+    </>
+  );
+}
 
 function DeUnSistema({ sistema: s, ve }: { sistema: Sistema; ve: PorSistema }) {
   return (

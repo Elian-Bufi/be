@@ -42,9 +42,9 @@ test('quien recibe su parte no recibe el título del dato: puede ser el diagnós
 });
 
 test('la firma que llega al gimnasio y a la mesa no dice la especialidad', () => {
-  const NEUTRA = 'Médica o médico que la atiende';
-  assert.equal(firmaParaAfuera('Pablo  Rey'), 'Pablo Rey, médica o médico que la atiende');
-  assert.equal(firmaParaAfuera("Dra. Ana María D'Angelo-Paz"), "Dra. Ana María D'Angelo-Paz, médica o médico que la atiende");
+  const NEUTRA = 'su equipo médico';
+  assert.equal(firmaParaAfuera('Pablo  Rey'), 'Pablo Rey, de su equipo médico');
+  assert.equal(firmaParaAfuera("Dra. Ana María D'Angelo-Paz"), "Dra. Ana María D'Angelo-Paz, de su equipo médico");
   for (const mala of ['Dra. Gil, Oncología', 'Gil Oncología', 'Gil oncóloga', 'Ana Psiquiatra', 'Ana Gil (VIH)', 'Ana Gil 1545', 'Servicio de Clínica', '', 'Ana Gil la controla por su enfermedad hace mucho']) assert.equal(firmaParaAfuera(mala), NEUTRA, mala);
   for (const rol of ['entrenador', 'nutricion'] as const) {
     const v = ve(rol, dato('operacion', { indicacion: { ...INDICACION, firma: { nombre: 'Gil, Oncología', area: 'clinica' } } }));

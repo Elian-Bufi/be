@@ -4,29 +4,30 @@
  * La mesa de Kinesiología.
  * Lo que se pregunta al abrir: ¿hasta dónde llega el brazo, cuánto más que la primera vez, y qué no toco todavía?
  * Lo contesta un goniómetro: el aro de BE puesto en la cabeza del húmero, sobre el hombro de porcelana, con cada medida en sus grados.
- * - Los grados van de 0, con el brazo al costado del cuerpo, a 180, con el brazo arriba. La figura no mueve el brazo: lo mide la línea.
+ * - Los grados van de 0, con el brazo al costado del cuerpo, a 180, con el brazo arriba. Se arrastra la mano: el hueso gira desde el hombro.
  * - Hasta dónde puede lo firma un médico y sale de `queVe`. Medir más allá no se impide: se avisa.
  */
 import { ALTURA_DEL_HOMBRO, edadEn, FRASES, GRADOS_DEL_HOMBRO, hombroDeSuEdad, sesionesQueQuedan, type IdDeFrase } from '@be/domain/dist/clinica';
-import { useCallback, useMemo, useState, type PointerEvent } from 'react';
+import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icono } from '../../../../components/icono';
 import { useMedida } from '../../piezas/usar-medida';
 import { HOY, PERSONA, VIENE } from '../caso';
 import type { CuerpoVivo } from '../cuerpo';
-import { cuando, type EnElCuerpo } from '../lectura';
+import { cuando } from '../lectura';
 import { BRAZO_MEDIDO, COMO_CERRO, EL_OTRO_BRAZO, EN_EL_GIMNASIO, SESIONES } from './caso-areas';
 import { conSigno, diasDesde, diaYMes, fuentesDeAreas, lasCosas, lasFrasesDe, loQueVePorSistema, soloIndicaciones } from './lectura-areas';
-import { dondeSeVe, Lienzo } from './lienzo';
+import { dondeSeVe, Lienzo, type LoQueSeVe } from './lienzo';
 import { historiaDeHoy, medirElBrazo, useLoDeHoy } from './memoria';
 import { arco, Bloque, Dejar, enElAro, Firmas, Frases, LoQueLeDejaronHoy, marcasDelAro, Mesa } from './mesa';
 import { profesional } from './sistemas';
 
 const YO = profesional('kinesiologia');
-const HOMBRO: EnElCuerpo = { luz: ['h_humero-'], foco: ['h_humero-'], loza: ['h_escapula-', 'h_clavicula-', 'h_radio-', 'h_cubito-', 'h_costillas', 'h_esternon', 'h_craneo', 'h_mandibula'], alto: 0.95, dicho: 'el hueso del brazo derecho' };
+const HOMBRO: LoQueSeVe = { luz: ['h_humero-'], foco: ['h_humero-', 'h_mandibula'], loza: ['h_radio-', 'h_cubito-', 'h_palma-', ...['thumb0', 'thumb1', 'thumb2', ...['index', 'middle', 'ring', 'pinky'].flatMap((d) => [1, 2, 3].map((i) => d + i))].map((d) => `h_${d}-`)], esqueleto: true, alto: 1.18, dicho: 'el hueso del brazo derecho' };
 /** La cabeza del húmero, desde el centro del hueso: se midió sobre la malla, en metros. */
 const LA_CABEZA = { adentro: 0.0368, arriba: 0.1303 };
-const RADIO = 0.27;
+const RADIO = 0.29;
 const PASO = 5;
+const entran = (g: number): number => Math.min(GRADOS_DEL_HOMBRO[1], Math.max(GRADOS_DEL_HOMBRO[0], Math.round(g / PASO) * PASO));
 const PRIMERA = BRAZO_MEDIDO[0];
 const ULTIMA = BRAZO_MEDIDO.at(-1)!;
 /** En el aro, los grados del brazo van de abajo hacia arriba, por el lado derecho de ella, que se ve a la izquierda. */
@@ -61,11 +62,13 @@ export function Kinesiologia({ alVolver }: { alVolver: () => void }) {
                 <Icono nombre="aviso" tamano={18} /> Pasa la altura del hombro. Desde el 5 oct, y hasta el {cuando(hasta)}, la indicación llega ahí y sin peso.
               </p>
             ) : null}
-            <label className="be-gonio__control">
-              <span>Hasta dónde llega hoy, sin ayuda</span>
-              <input type="range" min={GRADOS_DEL_HOMBRO[0]} max={GRADOS_DEL_HOMBRO[1]} step={PASO} value={mide} aria-valuetext={`${mide} grados`} onChange={(e) => setMide(Number(e.target.value))} />
-            </label>
+            <p>Arrastrá el punto del dibujo hasta donde llega hoy, sin ayuda.</p>
             <div className="be-mesa__acciones">
+              {[-PASO, PASO].map((p) => (
+                <button key={p} type="button" className="be-boton be-boton--secundario be-boton--compacto" disabled={entran(mide + p) === mide} aria-label={`${Math.abs(p)} grados ${p < 0 ? 'menos' : 'más'}`} onClick={() => setMide(entran(mide + p))}>
+                  {conSigno(p)}°
+                </button>
+              ))}
               <button type="button" className="be-boton be-boton--compacto" disabled={hoy.grados === mide} onClick={() => medirElBrazo(mide)}>
                 {hoy.grados === mide ? 'Guardada' : 'Guardar la medida de hoy'}
               </button>
@@ -171,7 +174,7 @@ interface EnLaCaja {
 function Goniometro({ mide, alMedir, limite, habitual, guardado }: { mide: number; alMedir: (g: number) => void; limite: number | null; habitual: readonly [number, number] | null; guardado: number | null }) {
   const [caja, { ancho, rem }] = useMedida<HTMLDivElement>();
   // En el teléfono se ve un poco más de cuerpo: así entra el número al costado.
-  const mira = useMemo(() => ({ ...HOMBRO, alto: ancho && ancho < rem * 25 ? 1.08 : HOMBRO.alto }), [ancho, rem]);
+  const mira = useMemo(() => ({ ...HOMBRO, brazo: { grados: mide, cabeza: LA_CABEZA }, alto: ancho && ancho < rem * 25 ? 1.3 : HOMBRO.alto }), [ancho, rem, mide]);
   const [l, setL] = useState<EnLaCaja | null>(null);
   const seguir = useCallback((c: CuerpoVivo) => {
     const e = caja.current;
@@ -181,13 +184,22 @@ function Goniometro({ mide, alMedir, limite, habitual, guardado }: { mide: numbe
     if (!Number.isFinite(n.x + n.y + n.r)) return;
     setL((a) => (a && Math.abs(a.x - n.x) + Math.abs(a.y - n.y) + Math.abs(a.r - n.r) < 0.5 && a.w === n.w && a.h === n.h ? a : n));
   }, [caja]);
-  const llevar = (e: PointerEvent<SVGElement>) => {
+  const conTeclas = (e: KeyboardEvent) => {
+    const a = { ArrowUp: mide + PASO, ArrowRight: mide + PASO, ArrowDown: mide - PASO, ArrowLeft: mide - PASO, PageUp: mide + PASO * 4, PageDown: mide - PASO * 4, Home: GRADOS_DEL_HOMBRO[0], End: GRADOS_DEL_HOMBRO[1] }[e.key];
+    if (a === undefined) return;
+    e.preventDefault();
+    alMedir(entran(a));
+  };
+  const llevar = (e: PointerEvent<HTMLElement>) => {
     if (!l || !caja.current || (e.type === 'pointermove' && !e.currentTarget.hasPointerCapture(e.pointerId))) return;
     const b = caja.current.getBoundingClientRect();
     const g = (Math.atan2(l.x - (e.clientX - b.left), e.clientY - b.top - l.y) * 180) / Math.PI;
-    alMedir(Math.min(GRADOS_DEL_HOMBRO[1], Math.max(GRADOS_DEL_HOMBRO[0], Math.round((g < -90 ? 180 : g) / PASO) * PASO)));
+    alMedir(entran(g < -90 ? 180 : g));
   };
   const entra = l !== null && l.x - l.r > rem * 7;
+  // El número grande va al lado del brazo, no encima; una marca que quedaría debajo de los dos no se escribe.
+  const elNumero = mide + (mide > 135 ? -17 : 17);
+  const seVe = (g: number) => Math.abs(g - mide) > 7 && Math.abs(g - elNumero) > 13;
   const punto = (g: number, r: number) => enElAro(l!.x, l!.y, r, alAro(g));
   const marca = (g: number, clase: string, texto: string, afuera = 12) => {
     const [x, y] = punto(g, l!.r + afuera);
@@ -213,15 +225,28 @@ function Goniometro({ mide, alMedir, limite, habitual, guardado }: { mide: numbe
           {limite === null ? null : <path className="be-gonio__limite" d={`M${punto(limite, l.r * 0.5).join(' ')}L${punto(limite, l.r + 6).join(' ')}`} />}
           <path className="be-gonio__brazo" d={`M${l.x} ${l.y}L${punto(mide, l.r).join(' ')}`} />
           <circle className="be-gonio__eje" cx={l.x} cy={l.y} r={5} />
-          {Math.abs(PRIMERA.grados - mide) > 7 ? marca(PRIMERA.grados, 'be-gonio__chico', entra ? `${PRIMERA.grados}° el ${diaYMes(PRIMERA.fecha)}` : `${PRIMERA.grados}°`) : null}
-          {limite !== null && Math.abs(limite - mide) > 7 && Math.abs(limite - PRIMERA.grados) > 7 ? marca(limite, 'be-gonio__chico', entra ? `${limite}° por ahora` : `${limite}°`) : null}
-          {mide !== ULTIMA.grados && Math.abs(ULTIMA.grados - mide) > 7 ? marca(ULTIMA.grados, 'be-gonio__chico', `${ULTIMA.grados}°`) : null}
-          {marca(mide, 'be-gonio__grande', `${mide}°`, 20)}
-          <g className="be-gonio__tirador" onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), llevar(e))} onPointerMove={llevar}>
-            <circle cx={punto(mide, l.r)[0]} cy={punto(mide, l.r)[1]} r={24} />
-            <circle cx={punto(mide, l.r)[0]} cy={punto(mide, l.r)[1]} r={9} />
-          </g>
+          {seVe(PRIMERA.grados) ? marca(PRIMERA.grados, 'be-gonio__chico', entra ? `${PRIMERA.grados}° el ${diaYMes(PRIMERA.fecha)}` : `${PRIMERA.grados}°`) : null}
+          {limite !== null && seVe(limite) && Math.abs(limite - PRIMERA.grados) > 7 ? marca(limite, 'be-gonio__chico', entra ? `${limite}° por ahora` : `${limite}°`) : null}
+          {seVe(ULTIMA.grados) ? marca(ULTIMA.grados, 'be-gonio__chico', `${ULTIMA.grados}°`) : null}
+          {marca(elNumero, 'be-gonio__grande', `${mide}°`, 22)}
         </svg>
+      ) : null}
+      {l ? (
+        <div
+          className="be-gonio__tirador"
+          role="slider"
+          tabIndex={0}
+          aria-label="Hasta dónde levanta el brazo derecho"
+          aria-orientation="vertical"
+          aria-valuemin={GRADOS_DEL_HOMBRO[0]}
+          aria-valuemax={GRADOS_DEL_HOMBRO[1]}
+          aria-valuenow={mide}
+          aria-valuetext={`${mide} grados`}
+          style={{ left: punto(mide, l.r)[0], top: punto(mide, l.r)[1] }}
+          onKeyDown={conTeclas}
+          onPointerDown={(e) => (e.currentTarget.setPointerCapture(e.pointerId), llevar(e))}
+          onPointerMove={llevar}
+        />
       ) : null}
       <p className="be-mesa__leyenda">
         <span data-como="nombrada">Hasta dónde llega</span>
