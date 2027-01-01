@@ -19,6 +19,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const { tarjeta, direccionDelWebsite, IMAGEN_AL_COMPARTIR } = await import('../src/lib/tarjeta.ts');
+const { queAparato, direccionParaSeguir } = await import('../src/lib/que-aparato.ts');
 const { conFechaQueEntra } = await import('../src/app/nuevo/personas/ficha/antropometria/lectura.ts');
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 
@@ -29,6 +30,27 @@ test('la tarjeta al compartir: con la dirección del website lleva la imagen; si
   assert.equal(new URL(IMAGEN_AL_COMPARTIR.url, direccionDelWebsite('https://be.ejemplo.com')).href, 'https://be.ejemplo.com/compartir.jpg');
   const sin = tarjeta('Título', 'Una frase.', '');
   assert.deepEqual([sin.openGraph.images, sin.twitter.card, direccionDelWebsite('')], [[], 'summary', undefined]);
+});
+
+test('la dirección del sitio: la propia, si no la de Render, y una variable vacía cuenta como si no estuviera', async () => {
+  const antes = { ...process.env };
+  let vez = 0;
+  const conVariables = async (variables) => {
+    for (const k of ['BE_DIRECCION_WEB', 'RENDER_EXTERNAL_URL', 'RENDER', 'BE_GOOGLE_WEB_CLIENT_ID']) delete process.env[k];
+    Object.assign(process.env, variables);
+    return (await import(`../next.config.mjs?vez=${(vez += 1)}`)).default.env.BE_DIRECCION_WEB;
+  };
+  try {
+    const RENDER_EXTERNAL_URL = 'https://be-web.onrender.com';
+    assert.equal(await conVariables({ BE_DIRECCION_WEB: 'https://be.ejemplo.com/', RENDER_EXTERNAL_URL }), 'https://be.ejemplo.com');
+    assert.equal(await conVariables({ RENDER_EXTERNAL_URL }), RENDER_EXTERNAL_URL);
+    assert.equal(await conVariables({ BE_DIRECCION_WEB: '  ', RENDER_EXTERNAL_URL }), RENDER_EXTERNAL_URL);
+    assert.equal(await conVariables({}), '');
+    await assert.rejects(conVariables({ RENDER_EXTERNAL_URL: 'http://localhost:3000' }), /RENDER_EXTERNAL_URL/);
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in antes)) delete process.env[k];
+    Object.assign(process.env, antes);
+  }
 });
 
 test('la imagen de la tarjeta mide lo que dice y pesa poco: WhatsApp no muestra las pesadas', () => {
@@ -87,13 +109,41 @@ test('la invitación y «Abrí BE» usan la escena de la entrada; lo que se lee,
   for (const ruta of ['src/app/help/page.tsx', 'src/app/legal/terminos/page.tsx', 'src/app/legal/privacidad/page.tsx', 'src/app/legal/fuentes/page.tsx', 'src/app/not-found.tsx']) assert.match(leer(ruta), /<HojaPublica[ >]/, ruta);
 });
 
+const AGENTES = {
+  android: 'Mozilla/5.0 (Linux; Android 15; SM-A556E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+};
+
+test('cada aparato ve lo que ahí sirve; una computadora con pantalla táctil sigue siendo una computadora', () => {
+  assert.equal(queAparato(AGENTES.android, 5), 'android');
+  assert.equal(queAparato(AGENTES.iphone, 5), 'otro-telefono');
+  assert.equal(queAparato(AGENTES.mac, 5), 'otro-telefono', 'un iPad se presenta como una Mac');
+  assert.equal(queAparato(AGENTES.mac, 0), 'computadora');
+  assert.equal(queAparato(AGENTES.windows, 10), 'computadora');
+});
+
+test('el código de «Abrí BE» lleva la página sin la consulta ni el fragmento; el de la invitación, el enlace entero', () => {
+  assert.equal(direccionParaSeguir(new URL('https://be.ejemplo.com/abrir/nutricion?de=x#t=y')), 'https://be.ejemplo.com/abrir/nutricion');
+  const abrir = leer('src/app/abrir/segun-el-aparato.tsx');
+  assert.match(abrir, /direccion: direccionParaSeguir\(window\.location\)/);
+  assert.match(abrir, /<CodigoQr texto=\{donde\.direccion\}/);
+  const invitacion = leer('src/app/invitacion/abrir-invitacion.tsx');
+  assert.match(invitacion, /enlace: window\.location\.href \}/);
+  assert.match(invitacion, /<CodigoQr texto=\{lectura\.enlace\}/);
+});
+
 test('el aro, al inclinarse, no corre la página de costado', () => {
-  assert.match(leer('src/app/(entrada)/nuevo/entrar/entrar.css'), /\.be-entrar \{[^}]*overflow-x: clip;/);
+  const css = leer('src/app/(entrada)/nuevo/entrar/entrar.css');
+  assert.match(css, /\.be-entrar \{[^}]*overflow-x: clip;/);
+  assert.deepEqual([...css.matchAll(/^\s*\.be-entrar \{([^}]*)\}/gm)].flatMap((m) => m[1].match(/overflow[a-z-]*:[^;]+/g) ?? []), ['overflow-x: clip']);
 });
 
 test('la hoja pública no depende de «nuevo.css»: Next no se la suma a «Esta página no existe»', () => {
   assert.doesNotMatch(leer('src/components/hoja-publica.tsx') + leer('src/app/not-found.tsx'), /import '[^']*nuevo\.css'/);
   const hoja = leer('src/app/hoja-publica.css');
+  assert.doesNotMatch(hoja, /@import/);
   const tokens = leer('src/app/tokens.css') + leer('src/app/globals.css') + hoja;
   for (const [, nombre] of hoja.matchAll(/var\((--[a-z0-9-]+)\)/g)) assert.ok(tokens.includes(`${nombre}:`), `${nombre} está definido`);
 });
@@ -101,8 +151,10 @@ test('la hoja pública no depende de «nuevo.css»: Next no se la suma a «Esta 
 test('sin un correo cargado, la ayuda no dice «escribinos por correo»: ofrece avisar desde la cuenta', () => {
   const ayuda = leer('src/app/help/page.tsx');
   assert.match(ayuda, /<CanalDeContacto\s+conPresentacion\s+sinCanal=/);
-  assert.doesNotMatch(ayuda, /COPY_AYUDA\.queEs/);
-  assert.match(leer('src/components/canal-de-contacto.tsx'), /if \(vias\.length === 0\) return sinCanal \?\?/);
+  assert.doesNotMatch(ayuda.slice(ayuda.indexOf('return (')), /escrib|correo|COPY_AYUDA\.(queEs|casos)/i);
+  const canal = leer('src/components/canal-de-contacto.tsx');
+  assert.match(canal, /if \(vias\.length === 0\) return sinCanal \?\?/);
+  assert.match(canal, /casosDeAyuda\(estado\.tipo === 'listo' \? estado\.canal : null\)/);
 });
 
 test('los textos legales se abren en otra pestaña: no ofrecen volver a un formulario vacío', () => {

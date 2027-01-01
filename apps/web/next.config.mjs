@@ -37,14 +37,15 @@ const apiBaseUrl = (process.env.BE_API_BASE_URL ?? '').replace(/\/+$/, '');
 const googleWebClientId = (process.env.BE_GOOGLE_WEB_CLIENT_ID ?? '').trim();
 const ambiente = (process.env.BE_AMBIENTE ?? '').trim() || (desarrollo ? 'development' : 'test');
 const avisosDePrueba = process.env.BE_AVISOS_DE_PRUEBA ?? 'no';
-const direccionWeb = (process.env.BE_DIRECCION_WEB ?? process.env.RENDER_EXTERNAL_URL ?? '').trim().replace(/\/+$/, '');
+// Una variable creada y vacía cuenta como si no estuviera.
+const direccionWeb = ((process.env.BE_DIRECCION_WEB ?? '').trim() || (process.env.RENDER_EXTERNAL_URL ?? '').trim()).replace(/\/+$/, '');
 
 if (process.env.RENDER && !/^https:\/\/[a-z0-9.-]+$/i.test(apiBaseUrl)) {
   throw new Error('BE_API_BASE_URL es obligatoria en el build de Render: origen https de la API, sin ruta (DL-030)');
 }
 // La misma forma que exige la API (apps/api/src/config/entorno.ts).
 if (direccionWeb && !/^https:\/\/[a-z0-9.-]+$/i.test(direccionWeb)) {
-  throw new Error('BE_DIRECCION_WEB tiene que ser el origen https del website, sin ruta');
+  throw new Error('La dirección del website (BE_DIRECCION_WEB o, si falta, RENDER_EXTERNAL_URL) tiene que ser un origen https, sin ruta');
 }
 if (googleWebClientId && !/^[0-9]+-[0-9a-z]+\.apps\.googleusercontent\.com$/.test(googleWebClientId)) {
   throw new Error('BE_GOOGLE_WEB_CLIENT_ID no tiene la forma de un client ID de Google (…apps.googleusercontent.com) (DL-138)');

@@ -167,6 +167,18 @@ Las direcciones del canal de ayuda las define Dirección y **nunca se escriben e
 - **Cada una es optativa:** sin ella, la API responde `null` y las pantallas dicen «El canal de contacto todavía no está publicado». Una que no es un correo no deja arrancar la API; en producción tampoco una de un dominio de ejemplo (`.invalid`, `.example`, `example.com`).
 - **Para cargarlas:** be-api → Environment → las dos variables → «Save, rebuild, and deploy». Comprobar: `/help` en el website muestra las dos.
 
+### La dirección del website y su pie (2027-01-01)
+
+- **`BE_DIRECCION_WEB`** (en be-web → Environment; optativa): el origen https del website, para la imagen que se ve al
+  compartir un enlace. Sin ella vale `RENDER_EXTERNAL_URL`, que Render le da a cada sitio y es siempre la de
+  `onrender.com`: **con un dominio propio hay que cargarla.** Vacía cuenta como si no estuviera.
+- **El pie** muestra «Versión X». El commit y la fecha del build están en `data-commit` y `data-build` del mismo renglón:
+  `document.querySelector('.identidad').dataset` en la consola del navegador.
+- **Dos cambios de `render.yaml` que esperan la aprobación de Dirección,** para cuando la web nueva pase a be-web:
+  - `camera=(self)` en lugar de `camera=()`: sin eso no se ofrece leer un código de barras. be-web-nueva ya lo tiene.
+  - `https://api.github.com` en `connect-src`: sin eso la portada no dice la versión ni el peso de la app. La descarga
+    anda igual.
+
 ### APK
 
 `apk.yml` necesita el secreto `EXPO_TOKEN` en GitHub (alta inicial, paso 3). Sin él, el build falla al autenticarse; pasó el 2026-09-19. Mientras tanto, el APK se construye con la CLI de EAS desde la máquina de Dirección, con su sesión:

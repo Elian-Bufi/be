@@ -6,6 +6,7 @@
  *   la invitación; si no, Chrome lleva a la descarga. Con los App Links verificados, tocar el enlace en WhatsApp ya abre
  *   la APK y esta página ni se ve.
  * - En una computadora, el mismo enlace como QR, para escanearlo con el teléfono.
+ * - En un iPhone o un iPad, que la app es para Android: ni el QR ni la descarga le sirven.
  * - El token sale del fragmento y queda en el navegador: esta página no llama a la API.
  * - Sin la app, la descarga va al archivo de la última publicación, el mismo de la portada (PG-06), y no a la página de
  *   publicaciones de GitHub, en inglés (PG-17 de WP-PULIDO-GRANDES, §10 punto 5).
@@ -14,17 +15,18 @@ import { COPY_INVITACION, tokenDelFragmento } from '@be/domain';
 import { useEffect, useState } from 'react';
 import { CodigoQr } from '../../components/codigo-qr';
 import { APK_DE_LA_ULTIMA } from '../../lib/descarga-de-la-app';
+import { queAparato, type Aparato } from '../../lib/que-aparato';
 
 const PAQUETE = 'com.elianbufi.be';
 
-type Lectura = { tipo: 'leyendo' } | { tipo: 'sin-invitacion' } | { tipo: 'lista'; token: string; android: boolean; enlace: string };
+type Lectura = { tipo: 'leyendo' } | { tipo: 'sin-invitacion' } | { tipo: 'lista'; token: string; aparato: Aparato; enlace: string };
 
 export function AbrirInvitacion() {
   const [lectura, setLectura] = useState<Lectura>({ tipo: 'leyendo' });
 
   useEffect(() => {
     const token = tokenDelFragmento(window.location.hash);
-    setLectura(token ? { tipo: 'lista', token, android: /Android/i.test(navigator.userAgent), enlace: window.location.href } : { tipo: 'sin-invitacion' });
+    setLectura(token ? { tipo: 'lista', token, aparato: queAparato(navigator.userAgent, navigator.maxTouchPoints), enlace: window.location.href } : { tipo: 'sin-invitacion' });
   }, []);
 
   if (lectura.tipo === 'leyendo') return <h1>{COPY_INVITACION.paginaTitulo}</h1>;
@@ -36,11 +38,20 @@ export function AbrirInvitacion() {
       </>
     );
   }
+  if (lectura.aparato === 'otro-telefono') {
+    return (
+      <>
+        <h1>{COPY_INVITACION.paginaTitulo}</h1>
+        <p>{COPY_INVITACION.paginaTexto}</p>
+        <p>{COPY_INVITACION.soloAndroid}</p>
+      </>
+    );
+  }
   return (
     <>
       <h1>{COPY_INVITACION.paginaTitulo}</h1>
       <p>{COPY_INVITACION.paginaTexto}</p>
-      {lectura.android ? (
+      {lectura.aparato === 'android' ? (
         <p>
           <a
             className="boton boton--primario"

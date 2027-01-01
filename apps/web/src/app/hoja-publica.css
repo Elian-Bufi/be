@@ -17,6 +17,8 @@
 }
 
 .be-publica .encabezado__marca {
+  min-height: 2.75rem;
+  align-items: center;
   font-family: var(--be-titulo);
   font-size: 1rem;
   font-weight: 500;
@@ -117,6 +119,10 @@
 .be-publica :is(.casos-de-ayuda, .canal-de-contacto) p {
   margin: 0.375rem 0 0;
   color: var(--tenue);
+}
+
+.be-publica .canal-de-contacto > button {
+  margin-top: 0.875rem;
 }
 
 .be-publica .canal-de-contacto strong {

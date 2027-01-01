@@ -6,16 +6,17 @@
  * - **Completo** (`/help` y `/account`): soporte y privacidad, cada uno con qué se escribe ahí y su `mailto:`.
  * - **Solo soporte** (`/recover`, la recuperación asistida): la dirección a la que hay que escribir.
  * Sin configuración, dice que el canal todavía no está publicado, o lo que la página ofrezca en su lugar (`sinCanal`); sin respuesta, lo
- * dice y ofrece reintentar. `conPresentacion` suma arriba cómo escribir, solo si hay adónde.
+ * dice y ofrece reintentar. `conPresentacion` (`/help`) suma arriba cómo escribir, solo si hay adónde, y abajo los casos comunes, que
+ * dependen de qué correo está cargado.
  */
-import { COPY_AYUDA, type CanalDeContactoResponse } from '@be/domain';
+import { casosDeAyuda, COPY_AYUDA, type CanalDeContactoResponse } from '@be/domain';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 
 type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'sin-respuesta' } | { readonly tipo: 'listo'; readonly canal: CanalDeContactoResponse['data'] };
 const A = COPY_AYUDA;
 
-export function CanalDeContacto({ soloSoporte = false, conPresentacion = false, sinCanal }: { soloSoporte?: boolean; conPresentacion?: boolean; sinCanal?: ReactNode }) {
+export function CanalDeContacto({ conPresentacion = false, ...resto }: { soloSoporte?: boolean; conPresentacion?: boolean; sinCanal?: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
   const leer = useCallback(async () => {
@@ -27,6 +28,25 @@ export function CanalDeContacto({ soloSoporte = false, conPresentacion = false, 
     void leer();
   }, [leer]);
 
+  const canal = <ElCanal estado={estado} leer={leer} conPresentacion={conPresentacion} {...resto} />;
+  if (!conPresentacion) return canal;
+  return (
+    <>
+      {canal}
+      <h2>Lo más común</h2>
+      <ul className="casos-de-ayuda">
+        {casosDeAyuda(estado.tipo === 'listo' ? estado.canal : null).map((c) => (
+          <li key={c.titulo}>
+            <h3>{c.titulo}</h3>
+            <p>{c.texto}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function ElCanal({ estado, leer, soloSoporte = false, conPresentacion, sinCanal }: { estado: Estado; leer: () => Promise<void>; soloSoporte?: boolean; conPresentacion: boolean; sinCanal?: ReactNode }) {
   if (estado.tipo === 'cargando') {
     return (
       <p className="nota" aria-busy="true">
@@ -49,7 +69,7 @@ export function CanalDeContacto({ soloSoporte = false, conPresentacion = false, 
     { clave: 'soporte', textos: A.soporte, direccion: supportEmail },
     ...(soloSoporte ? [] : [{ clave: 'privacidad', textos: A.privacidad, direccion: privacyEmail }]),
   ].filter((v) => v.direccion !== null);
-  if (vias.length === 0) return sinCanal ?? <p className="nota">{A.sinCanal}</p>;
+  if (vias.length === 0) return sinCanal ?? <p className="nota">{soloSoporte ? A.sinSoporte : A.sinCanal}</p>;
   const lista = (
     <ul className="canal-de-contacto lista-simple">
       {vias.map((v) => (

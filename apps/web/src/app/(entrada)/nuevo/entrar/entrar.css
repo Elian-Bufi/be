@@ -308,7 +308,7 @@
 .be-entrar__que-es {
   display: flex;
   gap: 0.625rem;
-  justify-content: end;
+  justify-content: flex-end;
 }
 
 .be-entrar__que-es i {
@@ -442,6 +442,28 @@
   background: none;
 }
 
+/* Leer el texto que se acepta es un botón, con lugar para el dedo. */
+.be-entrar .acto__punto {
+  display: none;
+}
+
+.be-entrar .acto__version a {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0.5rem 0;
+  padding-inline: 1rem;
+  border: 1px solid var(--be-linea-fuerte);
+  border-radius: 999px;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.be-entrar .acto__version a:hover {
+  background: var(--be-velo);
+}
+
 .be-entrar .acto strong {
   font-weight: 500;
 }
@@ -537,7 +559,7 @@
   background: var(--be-velo);
 }
 
-/* La invitación, en una computadora: el código para el teléfono, al lado de su texto. */
+/* La invitación, en una computadora: el código para el teléfono, al lado de su texto; en una ventana angosta, arriba. */
 .be-entrar .invitar__qr {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -598,6 +620,10 @@
   .be-entrar__cuerpo {
     grid-row: 2;
     align-content: start;
+  }
+
+  .be-entrar .invitar__qr {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .be-entrar__lado > footer {
