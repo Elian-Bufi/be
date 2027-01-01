@@ -494,6 +494,16 @@ html:has(> body .be) {
     margin-inline-start: auto;
   }
 
+  /* Los botones no se achican más que su palabra: si con la letra grande no entran, bajan a otro renglón en vez de pisarse. */
+  .be-lado__marca {
+    flex-wrap: wrap;
+  }
+
+  .be-lado__secciones {
+    flex: none;
+    padding-inline: clamp(0.25rem, 0.25rem + (100vw - 320px) * 0.15, 0.875rem);
+  }
+
   /* Ya está arriba, a la vista. */
   .be-lado__fila--buscar {
     display: none;
