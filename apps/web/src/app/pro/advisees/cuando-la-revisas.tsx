@@ -47,7 +47,7 @@ export function CuandoLaRevisas({
   const nombre = useId();
   const enPalabras = (f: string) => `${nombreDelDiaDeLaSemana(f)} ${diaDelAnioEnCurso(f, hoy)}`;
   const opciones = opcionesDeLaPregunta(hoy, conSinFecha, enPalabras);
-  const elegida = claveDeLaEleccion(eleccion);
+  const elegida = claveDeLaEleccion(eleccion, hoy);
   const fecha = fechaQueResulta(eleccion, hoy);
   const efecto = fecha === null ? COPY_CUANDO.efectoSinFecha(momento, primerPlan) : fecha ? COPY_CUANDO.efecto(momento, enPalabras(fecha)) : null;
   const describe = [ciclo ? `${id}-ciclo` : null, error ? `${id}-error` : null, aviso && !error ? `${id}-aviso` : null].filter(Boolean).join(' ') || undefined;
@@ -70,13 +70,13 @@ export function CuandoLaRevisas({
               value={o.clave}
               checked={elegida === o.clave}
               // «Elegir una fecha» conserva la que ya estaba escrita.
-              onChange={() => alElegir(o.clave === 'fecha' && eleccion.tipo === 'FECHA' ? eleccion : o.eleccion)}
+              onChange={() => alElegir(o.clave === 'fecha' && eleccion.tipo === 'FECHA' ? { tipo: 'FECHA', fecha: eleccion.fecha } : o.eleccion)}
             />
             <span>{o.texto}</span>
           </label>
         ))}
       </div>
-      {eleccion.tipo === 'FECHA' ? (
+      {eleccion.tipo === 'FECHA' && elegida === 'fecha' ? (
         <CampoDeFecha
           id={`${id}-fecha`}
           etiqueta={COPY_CUANDO.laFecha}

@@ -387,6 +387,7 @@ button.be-revisar-letra:focus-visible {
 
 .be-revisar-banda__version {
   padding-inline-start: 0.625rem;
+  min-height: 0.75rem;
   color: var(--tenue);
   font: 400 0.6875rem/0.75rem var(--be-eje);
   white-space: nowrap;
@@ -402,7 +403,7 @@ button.be-revisar-letra:focus-visible {
   content: '';
 }
 
-/* Cerca del borde no entra: se escribe del otro lado de su raya. */
+/* Cerca del borde, o de otra marca, no entra: se escribe del otro lado de su raya. */
 .be-revisar-banda__version[data-hacia='adentro'] {
   padding-inline: 0 0.625rem;
   transform: translateX(-100%);

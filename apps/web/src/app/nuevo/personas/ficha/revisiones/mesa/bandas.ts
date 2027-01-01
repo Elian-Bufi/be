@@ -28,6 +28,37 @@ export function versionesPorDia<A extends string>(versiones: readonly { readonly
   });
 }
 
+/** Lo que ocupa un rótulo, en rem: cada letra (es de ancho fijo), lo que lo separa de su raya y el aire que pide alrededor. */
+const LETRA = 0.4125;
+const SEPARACION = 0.625;
+const AIRE = 0.25;
+/** El medio ancho del círculo de una revisión, en rem. */
+const CIRCULO = 0.375;
+
+/**
+ * De qué lado de su raya se escribe cada versión: `null` si no entra sin pisar otra raya, otro rótulo o el círculo de una revisión.
+ * Se empieza por la más nueva. Sin rótulo queda la raya, y la versión se lee igual en la lista y en el día por día.
+ */
+export function ladoDeLosRotulos(rotulos: readonly { readonly en: number; readonly texto: string }[], circulos: readonly number[], { ancho, rem }: { readonly ancho: number; readonly rem: number }): readonly ('afuera' | 'adentro' | null)[] {
+  const largo = ancho / Math.max(1, rem);
+  const enRem = (en: number): number => (en / 100) * largo;
+  const ocupado: (readonly [number, number])[] = [];
+  const lados: ('afuera' | 'adentro' | null)[] = rotulos.map(() => null);
+  const orden = rotulos.map((_, n) => n).sort((a, b) => rotulos[b]!.en - rotulos[a]!.en);
+  for (const n of orden) {
+    const x = enRem(rotulos[n]!.en);
+    const mide = SEPARACION + rotulos[n]!.texto.length * LETRA;
+    // Las de su mismo día no molestan: el rótulo empieza después de ellas.
+    const ajenas = [...rotulos.filter((_, k) => k !== n).map((r) => [enRem(r.en), 0] as const), ...circulos.map((c) => [enRem(c), CIRCULO] as const)].filter(([c, medio]) => Math.abs(c - x) + medio > SEPARACION);
+    const entra = (de: number, a: number): boolean => de >= 0 && a <= largo && ajenas.every(([c, medio]) => c + medio + AIRE <= de || c - medio - AIRE >= a) && ocupado.every(([d, h]) => h + AIRE <= de || d - AIRE >= a);
+    const lugar = entra(x, x + mide) ? ([x, x + mide] as const) : entra(x - mide, x) ? ([x - mide, x] as const) : null;
+    if (!lugar) continue;
+    ocupado.push(lugar);
+    lados[n] = lugar[0] === x ? 'afuera' : 'adentro';
+  }
+  return lados;
+}
+
 // ─── Con qué gráfico queda ────────────────────────────────────────────────────────────────────
 
 const SERIE: Readonly<Record<Exclude<Banda, 'ENERGY' | BandaDelEjercicio>, string>> = {

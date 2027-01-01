@@ -211,12 +211,12 @@ export function VentanaDeActivar({
             <div>
               {opcionesDeLaPregunta(hoy, true, (f) => `${nombreDelDiaDeLaSemana(f)} ${diaDelAnioEnCurso(f, hoy)}`).map((o) => (
                 <label key={o.clave}>
-                  <input type="radio" name={`${id}-cuando`} checked={claveDeLaEleccion(cuando) === o.clave} onChange={() => elegir(o.eleccion)} />
+                  <input type="radio" name={`${id}-cuando`} checked={claveDeLaEleccion(cuando, hoy) === o.clave} onChange={() => elegir(o.clave === 'fecha' ? { tipo: 'FECHA', fecha: fecha ?? '' } : o.eleccion)} />
                   <span>{o.texto}</span>
                 </label>
               ))}
             </div>
-            {cuando.tipo === 'FECHA' ? <CampoDeFecha id={`${id}-fecha`} etiqueta={Q.laFecha} value={cuando.fecha} onChange={(f) => elegir({ tipo: 'FECHA', fecha: f })} /> : null}
+            {cuando.tipo === 'FECHA' && claveDeLaEleccion(cuando, hoy) === 'fecha' ? <CampoDeFecha id={`${id}-fecha`} etiqueta={Q.laFecha} value={cuando.fecha} onChange={(f) => elegir({ tipo: 'FECHA', fecha: f })} /> : null}
             {cuando.tipo === 'SIN_FECHA' ? <p className="be-nota">{Q.efectoSinFecha('ACTIVAR', !vigente)}</p> : null}
           </fieldset>
         </div>
