@@ -28,6 +28,7 @@ import { faltaElA3, NoSePudo, SinA3, SinActualizar, Verificando } from '../inici
 import { usePieDeLaPantalla } from '../pie-de-la-pantalla';
 import { Seccion } from '../tarjeta';
 import { PlanNoDisponible } from '../plan-no-disponible';
+import { sinPartirLaMedida } from '../que-entre';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useColumnas, useEsCompu } from '../usar-compu';
@@ -360,7 +361,7 @@ function Cosa({ cosa, evito, tengo, alTildar }: { readonly cosa: CosaDeLaLista; 
         </Texto>
         {detalle ? (
           <Texto clase="nota" color="tenue" numberOfLines={2}>
-            {detalle}
+            {sinPartirLaMedida(detalle)}
           </Texto>
         ) : null}
         <MarcaParaEvitar avisos={avisos} />
@@ -480,8 +481,9 @@ const estilos = estilosPorTema((C) => ({
   cosa: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico + 2, borderTopWidth: 1, borderTopColor: C.suave },
   apretada: { opacity: 0.6 },
   tachada: { textDecorationLine: 'line-through' },
-  cuanto: { alignItems: 'flex-end', maxWidth: '38%' },
-  alFinal: { textAlign: 'right' },
+  // «350 g» en un renglón; una unidad larga («rebanadas») pasa abajo.
+  cuanto: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'baseline', columnGap: ESPACIO.minimo, maxWidth: '38%' },
+  alFinal: { textAlign: 'right', flexShrink: 1 },
   mia: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.chico },
   sumar: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO.chico },
   opcion: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: ESPACIO.medio, paddingVertical: ESPACIO.chico, borderTopWidth: 1, borderTopColor: C.suave },

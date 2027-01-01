@@ -19,6 +19,7 @@ import { Icono } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
 import { HojaDeLaTecnica } from '../sesion/hojas';
 import { musculosDe } from '../sesion/musculos';
+import { sinPartirLaMedida } from '../que-entre';
 import { COLOR, ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
 import { cargaQuePideElPlan, laUltimaVez, type RegistroDelEjercicio } from './dia';
@@ -150,8 +151,8 @@ function FilaDelEjercicio({
       <ImagenRedonda token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} diametro={56} icono="entrenamiento" />
       <View style={estilos.textos}>
         <Texto clase="nombre">{p.exerciseName}</Texto>
-        <Texto clase="nota">{[pedida, esquema.texto, esfuerzo].filter(Boolean).join(' · ')}</Texto>
-        {ultima ? <Texto clase="nota" color="tenue">{`La última vez, ${ultima.texto}`}</Texto> : null}
+        <Texto clase="nota">{sinPartirLaMedida([pedida, esquema.texto, esfuerzo].filter(Boolean).join(' · '))}</Texto>
+        {ultima ? <Texto clase="nota" color="tenue">{sinPartirLaMedida(`La última vez, ${ultima.texto}`)}</Texto> : null}
         {notas.map((n) => (
           <Texto key={n} clase="nota" color="tenue">
             {n}

@@ -1,6 +1,6 @@
 import type { Vinculo } from '@be/domain';
 import { describe, expect, it } from '@jest/globals';
-import { quienArmaElPlan, SIN_PLAN_NI_VINCULO } from './sin-plan';
+import { paraQueSonLosQueFaltan, quienArmaElPlan, SIN_PLAN_NI_VINCULO } from './sin-plan';
 
 const vinculo = (quien: string, area: string, cambios: Partial<Vinculo> = {}): Vinculo =>
   ({ relationshipId: `${quien}-${area}`, relationshipState: 'ACEPTADO', consentState: 'ACTIVE', accessMode: 'CONTEXTUAL', professional: { identityId: quien, displayName: quien }, scope: { code: area, label: area }, ...cambios }) as unknown as Vinculo;
@@ -19,5 +19,13 @@ describe('Inicio sin ningún plan', () => {
   it('sin vínculos que armen planes, dice qué falta', () => {
     expect(quienArmaElPlan([], 'yo')).toBe(SIN_PLAN_NI_VINCULO);
     expect(quienArmaElPlan([vinculo('Natalia', 'ANTROPOMETRIA'), vinculo('Julieta', 'NUTRICION', { relationshipState: 'FINALIZADO' }), vinculo('yo', 'NUTRICION')], 'yo')).toBe(SIN_PLAN_NI_VINCULO);
+  });
+});
+
+describe('Completá tus datos', () => {
+  it('pide solo lo que falta', () => {
+    expect(paraQueSonLosQueFaltan(['TELEFONO'])).toBe('Tu celular, para que tus profesionales puedan escribirte. No es obligatorio.');
+    expect(paraQueSonLosQueFaltan(['SEXO'])).not.toContain('celular');
+    expect(paraQueSonLosQueFaltan(['SEXO', 'TELEFONO'])).toMatch(/sexo.*celular/);
   });
 });

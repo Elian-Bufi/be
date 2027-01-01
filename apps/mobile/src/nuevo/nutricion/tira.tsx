@@ -14,13 +14,11 @@ import { estadoParaElLector } from '../../para-el-lector';
 import type { ConPuntero } from '../boton';
 import { Icono, type NombreDeIconoNuevo } from '../icono';
 import { ImagenRedonda } from '../imagen-redonda';
+import { repartoDeLaTira } from '../que-entre';
 import { ESPACIO, estilosPorTema, MARGEN, RADIO } from '../tema';
 import { Texto } from '../texto';
 
 const FOTO = 44;
-const SIN_DESLIZAR = 5;
-/** El ancho de una comida cuando la tira se desliza: entran cuatro y media en un teléfono de 412. Crece con la letra de la persona. */
-const ANCHO_AL_DESLIZAR = 82;
 const LETRA_MAXIMA = 1.3;
 
 export interface ComidaDeLaTira {
@@ -56,9 +54,8 @@ export function TiraDeComidas({
   readonly hastaElBorde?: boolean;
 }) {
   const lista = useRef<ScrollView>(null);
-  const desliza = comidas.length > SIN_DESLIZAR;
   const letra = Math.min(LETRA_MAXIMA, Math.max(1, useWindowDimensions().fontScale || 1));
-  const cada = desliza ? Math.round(ANCHO_AL_DESLIZAR * letra) : Math.floor(ancho / Math.max(1, comidas.length));
+  const { desliza, cada, enNegrita } = repartoDeLaTira(comidas.length, ancho, letra);
   const indice = comidas.findIndex((c) => c.clave === elegida);
   useEffect(() => {
     if (desliza && indice >= 0) lista.current?.scrollTo({ x: Math.max(0, (indice - 1) * cada), animated: false });
@@ -82,7 +79,7 @@ export function TiraDeComidas({
             </View>
           ) : null}
         </View>
-        <Texto clase={esta ? 'notaFuerte' : 'nota'} color={esta ? 'tinta' : 'tenue'} numberOfLines={3} maxFontSizeMultiplier={LETRA_MAXIMA} style={enLista ? estilos.crece : estilos.nombre}>
+        <Texto clase={esta && (enLista || enNegrita) ? 'notaFuerte' : 'nota'} color={esta ? 'tinta' : 'tenue'} numberOfLines={3} maxFontSizeMultiplier={LETRA_MAXIMA} style={enLista ? estilos.crece : estilos.nombre}>
           {c.nombre}
         </Texto>
         {c.dato ? (

@@ -19,11 +19,10 @@ export type TomaDelRiel = TomaDelPeriodo;
 const ALTO_DEL_RIEL = 28;
 const BORDE = 12;
 
-/** «Toma 9 de 10 · la última». */
+/** «Toma 5 de 13», «La última de 13»: corto, para que entre entre las dos flechas. */
 export function cualEsLaToma(indice: number, cuantas: number): string {
   if (cuantas === 1) return 'La única toma';
-  const cual = `Toma ${indice + 1} de ${cuantas}`;
-  return indice === cuantas - 1 ? `${cual} · la última` : indice === 0 ? `${cual} · la primera` : cual;
+  return indice === cuantas - 1 ? `La última de ${cuantas}` : indice === 0 ? `La primera de ${cuantas}` : `Toma ${indice + 1} de ${cuantas}`;
 }
 
 export function QueToma({
