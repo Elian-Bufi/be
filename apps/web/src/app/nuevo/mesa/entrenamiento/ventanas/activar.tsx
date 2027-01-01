@@ -214,7 +214,7 @@ export function VentanaDeActivar({ persona, salida, alCerrar }: PropsDeUnaVentan
               ))}
             </div>
             {cuando.tipo === 'FECHA' && claveDeLaEleccion(cuando, hoy) === 'fecha' ? <CampoDeFecha id={`${id}-fecha`} etiqueta={Q.laFecha} value={cuando.fecha} onChange={(f) => elegir({ tipo: 'FECHA', fecha: f })} /> : null}
-            {cuando.tipo === 'SIN_FECHA' ? <p className="be-nota">{Q.efectoSinFecha('ACTIVAR', !persona.vigente)}</p> : null}
+            {cuando.tipo === 'SIN_FECHA' ? <p className="be-nota">{persona.vigente ? 'Al activar no se acuerda una fecha nueva. Si ya había una revisión acordada, no cambia.' : 'Sin fecha, queda en «Tu semana» hasta que acuerdes una revisión.'}</p> : null}
           </fieldset>
         </div>
         <div className="be-formulario">
