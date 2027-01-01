@@ -11,12 +11,33 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icono } from '../../../components/icono';
-import { altoDeLaLista, ladoDeLaLista } from './donde-va-la-lista';
+import { lugarDeLaLista, type LugarDeLaLista, type Recorte } from './donde-va-la-lista';
 import { aQueOpcionVa } from './moverse-en-la-lista';
 import { conVariables } from './variables';
 
-/** Dónde se dibuja la lista. */
-const DEBAJO = { arriba: false, hastaElFinal: false, corre: 0, entra: null as number | null };
+const SIN_FIN = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+
+/**
+ * Todo lo que recorta una lista que cuelga de `raiz`: la pantalla, el margen de la hoja o de la ventana, y cada parte de la página que se
+ * corre por su cuenta (en «Sumar una banda», la mitad de la ventana). En un teléfono, además, la barra que queda fija arriba.
+ */
+function recortesDe(raiz: HTMLElement): Recorte[] {
+  const recortes: Recorte[] = [{ left: 0, right: document.documentElement.clientWidth, top: 0, bottom: window.innerHeight }];
+  const caja = raiz.closest('.be-hoja, .be-ventana__cuerpo');
+  if (caja) {
+    const [{ left, right }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
+    recortes.push({ ...SIN_FIN, left: left + margen, right: right - margen });
+  }
+  for (let e = raiz.parentElement; e && e !== document.body; e = e.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(e);
+    if (overflowX === 'visible' && overflowY === 'visible') continue;
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    recortes.push({ ...SIN_FIN, ...(overflowX === 'visible' ? {} : { left, right }), ...(overflowY === 'visible' ? {} : { top, bottom }) });
+  }
+  const barra = raiz.closest('dialog') ? null : document.querySelector('.be-lado')?.getBoundingClientRect();
+  if (barra && barra.width > window.innerWidth / 2) recortes.push({ ...SIN_FIN, top: barra.bottom });
+  return recortes;
+}
 
 export interface OpcionDelDesplegable<V extends string> {
   readonly valor: V;
@@ -57,7 +78,8 @@ export function Desplegable<V extends string>({
   const lista = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [marcada, setMarcada] = useState(0);
-  const [donde, setDonde] = useState(DEBAJO);
+  /** Dónde se dibuja la lista; sin eso, todavía no se midió. */
+  const [donde, setDonde] = useState<LugarDeLaLista | null>(null);
   const escrito = useRef({ texto: '', en: 0 });
   const elegida = opciones.findIndex((o) => o.valor === valor);
 
@@ -74,20 +96,16 @@ export function Desplegable<V extends string>({
   };
 
   useLayoutEffect(() => {
-    const [b, l, caja] = [boton.current?.getBoundingClientRect(), lista.current, raiz.current?.closest('.be-hoja, .be-ventana__cuerpo') ?? document.documentElement];
-    if (!abierto || !b || !l) return setDonde(DEBAJO);
-    const [{ left: de, right: a, top, bottom }, margen] = [caja.getBoundingClientRect(), parseFloat(getComputedStyle(caja).paddingInlineEnd) || 0];
-    // Adentro de una ventana, hasta sus bordes. En la página, la barra del teléfono queda fija arriba y taparía el comienzo de la lista.
-    const enVentana = caja.matches('.be-ventana__cuerpo');
-    const barra = document.querySelector('.be-lado')?.getBoundingClientRect();
-    const techo = enVentana ? Math.max(0, top) : barra && barra.width > window.innerWidth / 2 ? Math.max(0, barra.bottom) : 0;
-    setDonde({
-      ...altoDeLaLista({ boton: b, alto: l.offsetHeight, techo, piso: enVentana ? Math.min(bottom, window.innerHeight) : window.innerHeight }),
-      ...ladoDeLaLista({ boton: b, ancho: l.offsetWidth, de: de + margen, a: a - margen }),
-    });
+    const [b, l] = [boton.current, lista.current];
+    if (!abierto || !raiz.current || !b || !l) return setDonde(null);
+    setDonde(lugarDeLaLista({ boton: b.getBoundingClientRect(), lista: { ancho: l.offsetWidth, alto: l.offsetHeight }, recortes: recortesDe(raiz.current) }));
   }, [abierto]);
   // Recién cuando está en su lugar: antes, mostrar la marcada corre la página, y la lista queda donde el botón ya no está.
-  const ubicada = donde.entra !== null;
+  const ubicada = donde !== null;
+  useLayoutEffect(() => {
+    // En un lugar muy bajo la lista puede pasar del borde: se trae entera a la vista.
+    if (ubicada) lista.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [ubicada]);
   useLayoutEffect(() => {
     if (abierto && ubicada) document.getElementById(`${id}-${marcada}`)?.scrollIntoView({ block: 'nearest' });
   }, [abierto, ubicada, marcada, id]);
@@ -156,7 +174,7 @@ export function Desplegable<V extends string>({
         <span>{elegida >= 0 ? (opciones[elegida].enElBoton ?? opciones[elegida].texto) : sinElegir}</span>
         <Icono nombre="abajo" tamano={18} />
       </button>
-      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde.arriba ? '' : undefined} data-hasta-el-final={donde.hastaElFinal ? '' : undefined} style={donde.entra === null ? undefined : conVariables({ '--corre': `${donde.corre / 16}rem`, '--entra': `${donde.entra / 16}rem` })} hidden={!abierto} tabIndex={-1}>
+      <div ref={lista} id={`${id}-lista`} role="listbox" aria-label={etiqueta} className="be-desplegable__lista" data-arriba={donde?.arriba ? '' : undefined} data-hasta-el-final={donde?.hastaElFinal ? '' : undefined} style={donde ? conVariables({ '--corre': `${donde.corre}px`, '--entra': `${donde.entra}px`, '--cabe': `${donde.cabe}px` }) : undefined} hidden={!abierto} tabIndex={-1}>
         {abierto
           ? grupos.map((g, n) => (
               <div key={g.nombre ?? n} role={g.nombre ? 'group' : 'presentation'} aria-labelledby={g.nombre ? `${id}-g${n}` : undefined}>

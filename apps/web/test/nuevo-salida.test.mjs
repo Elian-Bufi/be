@@ -4,17 +4,25 @@
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { register } from 'node:module';
+import { createRequire, register } from 'node:module';
 import { basename, join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const gancho = `export async function resolve(especificador, contexto, siguiente) {
+/** Además de los `.ts`, los `.tsx`: lo que dibuja un componente se mira en lo que dibuja. */
+const gancho = `import { readFile } from 'node:fs/promises';
+import ts from ${JSON.stringify(pathToFileURL(createRequire(import.meta.url).resolve('typescript')).href)};
+export async function load(url, contexto, siguiente) {
+  if (!url.endsWith('.tsx')) return siguiente(url, contexto);
+  const { outputText } = ts.transpileModule(await readFile(new URL(url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
+  return { format: 'module', source: outputText, shortCircuit: true };
+}
+export async function resolve(especificador, contexto, siguiente) {
   if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
   try {
     return await siguiente(especificador, contexto);
   } catch (error) {
-    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto).catch(() => siguiente(especificador + '.tsx', contexto));
     throw error;
   }
 }`;
@@ -23,9 +31,15 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const { tarjeta, direccionDelWebsite, IMAGEN_AL_COMPARTIR } = await import('../src/lib/tarjeta.ts');
 const { queAparato, direccionParaSeguir } = await import('../src/lib/que-aparato.ts');
 const { destinoAlEntrar, inicioSinEspacio } = await import('../src/lib/copy.ts');
-const { separados } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
+const { marcasDelAnio } = await import('../src/app/nuevo/personas/ficha/revisiones/tiempo.ts');
 const { conFechaQueEntra } = await import('../src/app/nuevo/personas/ficha/antropometria/lectura.ts');
-const { altoDeLaLista, ladoDeLaLista } = await import('../src/app/nuevo/piezas/donde-va-la-lista.ts');
+const { altoDeLaLista, ladoDeLaLista, lugarDeLaLista } = await import('../src/app/nuevo/piezas/donde-va-la-lista.ts');
+const { atenderElCierre, atenderElEscape } = await import('../src/app/nuevo/marco/secciones-abiertas.ts');
+const { altoDe, ejeDe, seTocan } = await import('../src/app/nuevo/personas/ficha/general/escala.ts');
+const { DibujoDeNutricion, lugarDeLosValores, valoresQueSeVen } = await import('../src/app/nuevo/personas/ficha/general/dibujo-de-nutricion.tsx');
+const { fechasDelRango } = await import('@be/domain');
+const { createElement } = await import('react');
+const { renderToStaticMarkup } = await import('react-dom/server');
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 
 test('la tarjeta al compartir: con la dirección del website lleva la imagen; sin ella, va sin imagen y no con una dirección de una PC', () => {
@@ -196,15 +210,22 @@ test('de la ayuda a «Tu cuenta»: quien no es profesional llega a la suya, dond
   for (const suya of ['/nuevo/cuenta', '/nuevo/cuenta/', '/nuevo/cuenta?x=1']) assert.equal(inicioSinEspacio(suya), '/account', suya);
 });
 
+test('la compuerta manda adonde dice: el destino sale de la página a la que iba', () => {
+  const compuerta = leer('src/components/solo-con-espacio-profesional.tsx');
+  assert.match(compuerta, /const destino = inicioSinEspacio\(usePathname\(\)\);/);
+  assert.match(compuerta, /if \(sinEspacio\) router\.replace\(destino\);/);
+});
+
 test('en un teléfono chico las marcas del año no se salen: si no entran con su lugar entero, se achica el de todas', () => {
-  const carril = leer('src/app/nuevo/personas/ficha/revisiones/carril.tsx');
-  assert.match(carril, /const marca = Math\.min\(UNA_MARCA \* rem, ancho \/ Math\.max\(1, dias\.length\)\);/);
   for (const ancho of [200, 273, 340, 900]) {
-    const dias = Array.from({ length: 14 }, (_, i) => (i * ancho) / 14);
-    const marca = Math.min(22, ancho / dias.length);
-    const salen = separados(dias, marca, marca / 2, ancho - marca / 2);
-    assert.ok(salen[0] >= marca / 2 - 0.01 && salen.at(-1) <= ancho - marca / 2 + 0.01, String(ancho));
+    const dias = Array.from({ length: 14 }, (_, n) => (n * ancho) / 14);
+    const { marca, lugares } = marcasDelAnio(dias, 22, ancho);
+    assert.ok(lugares[0] >= marca / 2 - 0.01 && lugares.at(-1) <= ancho - marca / 2 + 0.01, String(ancho));
+    for (let n = 1; n < lugares.length; n += 1) assert.ok(lugares[n] - lugares[n - 1] >= marca - 0.01, `${ancho}: la ${n} pisa a la de al lado`);
   }
+  assert.equal(marcasDelAnio([10, 400], 22, 900).marca, 22, 'con lugar, van enteras');
+  const carril = leer('src/app/nuevo/personas/ficha/revisiones/carril.tsx');
+  assert.match(carril, /const \{ marca, lugares \} = marcasDelAnio\(dias\.map\(enPixeles\), UNA_MARCA \* rem, ancho\);/);
 });
 
 test('una lista que cuelga de un botón no se sale de la pantalla, esté donde esté el botón', () => {
@@ -236,9 +257,148 @@ test('una lista que se abre hacia arriba no queda debajo de la barra, y hacia ab
   assert.deepEqual(altoDeLaLista({ boton: { top: 200, bottom: 244 }, alto: 384, techo: 90, piso: 280 }), { arriba: false, entra: 160 });
 });
 
+test('una lista entra en todo lo que la recorta a la vez: la pantalla, la ventana y la parte que se corre adentro', () => {
+  const pantalla = { left: 0, right: 390, top: 0, bottom: 844 };
+  const ventana = { left: 16, right: 374, top: -Infinity, bottom: Infinity };
+  // «Sumar una banda»: la mitad de abajo de la ventana se corre por su cuenta, y empieza en 420.
+  const vista = { left: 20, right: 370, top: 420, bottom: 780 };
+  const boton = { left: 24, right: 366, top: 480, bottom: 524 };
+  const d = lugarDeLaLista({ boton, lista: { ancho: 384, alto: 300 }, recortes: [pantalla, ventana, vista] });
+  assert.deepEqual([d.arriba, d.cabe], [false, 350]);
+  assert.ok(boton.bottom + 6 + Math.min(300, d.entra) <= vista.bottom);
+  const empieza = d.hastaElFinal ? boton.right - d.cabe : boton.left + d.corre;
+  assert.ok(empieza >= vista.left && empieza + d.cabe <= vista.right, String(empieza));
+  // Sin esa parte, arriba hay lugar: es lo que la dejaba cortada.
+  assert.equal(lugarDeLaLista({ boton: { ...boton, top: 600, bottom: 644 }, lista: { ancho: 300, alto: 300 }, recortes: [pantalla, ventana] }).arriba, true);
+});
+
+test('la lista mide contra lo que la recorta, y la hoja usa lo que se midió, en píxeles', () => {
+  const lista = leer('src/app/nuevo/piezas/desplegable.tsx');
+  assert.match(lista, /setDonde\(lugarDeLaLista\(\{[^\n]*recortes: recortesDe\(raiz\.current\) \}\)\);/);
+  const regla = /\n\.be-desplegable__lista \{([^}]*)\}/.exec(leer('src/app/nuevo/nuevo.css'))[1];
+  const medidas = [...lista.matchAll(/'(--[a-z]+)': `\$\{donde\.[a-z]+\}([a-z]*)`/g)];
+  assert.deepEqual(medidas.map(([, nombre, unidad]) => nombre + unidad), ['--correpx', '--entrapx', '--cabepx'], 'con la letra agrandada, un rem no son 16 píxeles');
+  for (const [nombre, propiedad] of [['--corre', 'left'], ['--entra', 'max-height'], ['--cabe', 'max-width']]) assert.match(regla, new RegExp(`\\n\\s*${propiedad}: [^;]*var\\(${nombre},`), nombre);
+});
+
+// ─── «Secciones», en un teléfono ──────────────────────────────────────────────────────────────
+
+/** Un documento con lo que hace falta: una barra con enlaces, y quien escucha. */
+function pantallaConMenu() {
+  const oyen = [];
+  const cuenta = { cerro: 0, foco: 0, ventana: false };
+  const documento = {
+    addEventListener: (que, f, antes = false) => oyen.push({ que, f, antes }),
+    removeEventListener: (que, f, antes = false) => oyen.splice(oyen.findIndex((o) => o.que === que && o.f === f && o.antes === antes), 1),
+    querySelector: () => (cuenta.ventana ? {} : null),
+  };
+  const [afuera, adentro, enlace] = [{ closest: () => null }, { closest: () => null }, { closest: (q) => (q === 'a[href]' ? {} : null) }];
+  const pasa = (que, target, mas = {}) => {
+    const e = { target, defaultPrevented: false, preventDefault: () => (e.defaultPrevented = true), ...mas };
+    for (const o of [...oyen].sort((a, b) => Number(b.antes) - Number(a.antes))) if (o.que === que) o.f(e);
+    return e;
+  };
+  const menu = { barra: () => ({ contains: (n) => n === adentro || n === enlace }), boton: () => ({ focus: () => (cuenta.foco += 1) }), cerrar: () => (cuenta.cerro += 1) };
+  return { documento, oyen, cuenta, menu, afuera, adentro, enlace, pasa };
+}
+
+test('el menú de secciones se guarda al tocar afuera, al salir con el teclado, al elegir una y con Escape', () => {
+  const p = pantallaConMenu();
+  const dejar = atenderElCierre(p.documento, p.menu);
+  p.pasa('pointerdown', p.adentro);
+  p.pasa('focusin', p.adentro);
+  p.pasa('click', p.adentro);
+  p.pasa('keydown', p.adentro, { key: 'a' });
+  assert.equal(p.cuenta.cerro, 0, 'adentro no se cierra');
+  for (const [que, donde, mas] of [['pointerdown', p.afuera], ['focusin', p.afuera], ['click', p.enlace], ['keydown', p.afuera, { key: 'Escape' }]]) {
+    const antes = p.cuenta.cerro;
+    p.pasa(que, donde, mas);
+    assert.equal(p.cuenta.cerro, antes + 1, que);
+  }
+  assert.equal(p.cuenta.foco, 2, 'al elegir y con Escape, el foco vuelve al botón');
+  dejar();
+  assert.equal(p.oyen.length, 0);
+});
+
+test('un Escape cierra una sola cosa: la ventana de encima, después «Tu cuenta» y después el menú', () => {
+  const p = pantallaConMenu();
+  atenderElCierre(p.documento, p.menu);
+  let cuentas = 0;
+  const dejar = atenderElEscape(p.documento, () => (cuentas += 1));
+  p.cuenta.ventana = true;
+  assert.equal(p.pasa('keydown', p.adentro, { key: 'Escape' }).defaultPrevented, false, 'el de la ventana no se toca');
+  assert.deepEqual([cuentas, p.cuenta.cerro], [0, 0]);
+  p.cuenta.ventana = false;
+  p.pasa('keydown', p.adentro, { key: 'Escape' });
+  assert.deepEqual([cuentas, p.cuenta.cerro], [1, 0]);
+  dejar();
+  p.pasa('keydown', p.adentro, { key: 'Escape' });
+  assert.deepEqual([cuentas, p.cuenta.cerro], [1, 1]);
+  for (const ruta of ['marco/tu-cuenta.tsx', 'administracion/cuenta.tsx']) assert.match(leer(`src/app/nuevo/${ruta}`), /atenderElEscape\(document, /, ruta);
+});
+
+test('el menú de secciones va encima de la página: abrirlo o cerrarlo no corre lo que se iba a tocar', () => {
+  const css = leer('src/app/nuevo/nuevo.css');
+  const enTelefono = css.slice(css.indexOf('@media (max-width: 759px) {\n  .be-app,'), css.indexOf('/* ─── Los controles ─'));
+  assert.match(enTelefono, /\n  \.be-lado__cuerpo \{\s*position: absolute;/);
+});
+
+// ─── Lo que se pisa o no entra ────────────────────────────────────────────────────────────────
+
+test('el número de la media no tapa al objetivo escrito en un renglón', () => {
+  const [hoy, letra, alto] = ['2026-12-20', 12, 150];
+  const rango = { desde: '2026-11-23', hasta: '2026-12-20' };
+  const numeros = (html) => [...html.matchAll(/<text class="(be-banda__numero|be-banda__letra be-banda__letra--fuerte)" x="([\d.]+)" y="([\d.]+)" text-anchor="(\w+)">([^<]+)</g)].map(([, , x, y, ancla, texto]) => {
+    const ancho = texto.length * letra * 0.6;
+    const x1 = ancla === 'start' ? Number(x) : ancla === 'end' ? Number(x) - ancho : Number(x) - ancho / 2;
+    return { x1, x2: x1 + ancho, y1: Number(y) - letra * 0.8, y2: Number(y) + letra * 0.1 };
+  });
+  let semilla = 11;
+  const azar = (de, a) => de + Math.floor(((semilla = (semilla * 48271) % 2147483647) / 2147483647) * (a - de));
+  const lunes = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'];
+  for (let vez = 0; vez < 400; vez += 1) {
+    const [ancho, objetivo] = [azar(260, 620), azar(1700, 2300)];
+    const puntos = fechasDelRango(rango.desde, rango.hasta).map((date) => ({ date, value: azar(1500, 2600), quality: 'COMPLETE', partialBucket: false }));
+    const semanas = lunes.map((desde, n) => ({ desde, hasta: fechasDelRango(desde, hoy)[6], valor: n === 3 || azar(0, 4) ? azar(1700, 2300) : null, dias: 7, de: 7 }));
+    const medidas = [{ medida: 'kcal', lo: { puntos, porDia: new Map(), objetivos: [{ desde: '2026-10-01', hasta: null, valor: objetivo }], planes: [] }, semanas }];
+    const lienzo = { eje: ejeDe(rango, hoy, ancho, false), hoy, alto, letra, marcas: [] };
+    const van = numeros(renderToStaticMarkup(createElement('svg', null, createElement(DibujoDeNutricion, { lienzo, medidas, alto: altoDe(valoresQueSeVen(medidas, rango, true), ...lugarDeLosValores(lienzo)) }))));
+    assert.equal(van.length, 2, 'la media y el objetivo están escritos');
+    assert.equal(seTocan(van[0], van[1]), false, `vez ${vez}: ${ancho} de ancho, media de ${semanas[3].valor}, objetivo de ${objetivo}`);
+  }
+});
+
+test('si una fecha lleva el año, la columna se ensancha en todos los renglones', () => {
+  const columna = (regla) => Number(new RegExp(`${regla.replace(/[.[\]>*]/g, '\\$&')} \\{[^}]*grid-template-columns: ([\\d.]+)rem`).exec(leer('src/app/nuevo/personas/ficha/general/general.css'))?.[1]);
+  assert.ok(columna('.be-general__ultimo[data-con-anio] > li > *') >= 5.25);
+  assert.match(leer('src/app/nuevo/personas/ficha/general/debajo.tsx'), /data-con-anio=\{cosas\.some\(\(c\) => c\.dia\.slice\(0, 4\) !== hoy\.slice\(0, 4\)\) \|\| undefined\}/);
+});
+
+/** Lo que mide como mínimo cada columna de un `repeat(…)`, en rem, si no lleva «min(…, 100%)». */
+function pideDeMas(css) {
+  const mal = [];
+  for (const { index } of css.matchAll(/repeat\(/g)) {
+    let [n, fin] = [1, index + 7];
+    for (; n > 0 && fin < css.length; fin += 1) n += css[fin] === '(' ? 1 : css[fin] === ')' ? -1 : 0;
+    const texto = css.slice(index, fin);
+    const minimo = /minmax\((.*?),\s*[^,]*\)\)$/s.exec(texto)?.[1] ?? texto;
+    if (/^min\(.*100%/s.test(minimo)) continue;
+    const veces = Number(/^repeat\((\d+),/.exec(texto)?.[1] ?? 1);
+    const cada = Math.max(0, ...[...minimo.matchAll(/([\d.]+)(rem|px)/g)].map(([, v, u]) => (u === 'rem' ? Number(v) : Number(v) / 16)));
+    // En un teléfono de 320 hay 18rem para todas.
+    if (cada >= 12 || veces * cada > 17) mal.push(texto);
+  }
+  return mal;
+}
+
 test('ninguna grilla de la web nueva pide una columna más ancha que el lugar que hay', () => {
+  for (const mala of ['repeat(auto-fill, minmax(480px, 1fr))', 'repeat(2, minmax(20rem, 1fr))', 'repeat(auto-fill, minmax(max(30rem, 22%), 1fr))', 'repeat(auto-fit, minmax(16rem, 1fr))']) assert.deepEqual(pideDeMas(`a { b: ${mala}; }`), [mala]);
+  for (const buena of ['repeat(auto-fit, minmax(min(100%, 240px), 1fr))', 'repeat(auto-fill, minmax(min(16rem, 100%), 1fr))', 'repeat(auto-fill, minmax(min(max(16.375rem, 22%), 100%), 1fr))', 'repeat(7, minmax(0, 1fr))', 'repeat(3, auto)']) assert.deepEqual(pideDeMas(`a { b: ${buena}; }`), []);
   const hojas = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? hojas(join(d, e.name)) : e.name.endsWith('.css') ? [join(d, e.name)] : []));
   const todas = hojas(fileURLToPath(new URL('../src/app/nuevo/', import.meta.url)));
   assert.ok(todas.length > 10, 'se leen las hojas');
-  for (const hoja of todas) for (const [texto, ancho] of readFileSync(hoja, 'utf8').matchAll(/repeat\(auto-fi(?:ll|t), minmax\(([\d.]+)rem/g)) assert.ok(Number(ancho) < 12, `${basename(hoja)}: «${texto}» va con min(…, 100%)`);
+  // La tabla de profesionales de Administración va en tres columnas fijas solo con más de 60em; por debajo se reparten lo que hay.
+  const soloEnGrande = { 'administracion.css': ['repeat(3, minmax(9.5rem, 1fr))'] };
+  assert.match(leer('src/app/nuevo/administracion/administracion.css'), /@media \(max-width: 60em\) \{\s*[^{]*\{\s*--columnas: repeat\(3, minmax\(0, 1fr\)\)/);
+  for (const hoja of todas) assert.deepEqual(pideDeMas(readFileSync(hoja, 'utf8')), soloEnGrande[basename(hoja)] ?? [], basename(hoja));
 });

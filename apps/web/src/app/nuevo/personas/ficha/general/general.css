@@ -578,6 +578,22 @@
   }
 }
 
+/* Y si además es baja, se corre la ventana entera: partida en dos no se veía ni una banda. */
+@media (max-width: 62em) and (max-height: 44em) {
+  .be-sumar {
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .be-sumar__lista {
+    max-height: 11rem;
+  }
+
+  .be-sumar__vista {
+    overflow: visible;
+  }
+}
+
 .be-general__elegidas {
   flex: 1 1 14rem;
   margin: 0;

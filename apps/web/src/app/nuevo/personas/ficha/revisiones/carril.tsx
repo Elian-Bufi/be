@@ -11,7 +11,7 @@ import { useMedida } from '../../../piezas/usar-medida';
 import { conVariables } from '../../../piezas/variables';
 import { AREA } from '../../lectura';
 import { marcaEnPalabras, type AreaConRevision, type RevisionHecha, type VersionDelPlan } from './lectura';
-import { bandaDe, elDiaCorto, lugarDe, separados, type Eje } from './tiempo';
+import { bandaDe, elDiaCorto, lugarDe, marcasDelAnio, type Eje } from './tiempo';
 import { useIrYVenir } from './usar-ir-y-venir';
 
 /** Lo que ocupa el nombre de un mes con su aire, y lo que ocupa una marca, en rem. */
@@ -71,9 +71,7 @@ function Fila({ fila: { area, revisiones, planes, proxima }, eje, hoy, ancho, re
   const enPixeles = (dia: string): number => (lugarDe(eje, dia) * ancho) / 100;
   // La próxima entra en la cuenta: también ocupa su lugar.
   const dias = [...revisiones.map((r) => r.dia), ...(proxima && proxima <= eje.hasta ? [proxima] : [])];
-  // En un teléfono chico, un año de revisiones no entra con el lugar entero: se achica el de todas y ninguna se sale.
-  const marca = Math.min(UNA_MARCA * rem, ancho / Math.max(1, dias.length));
-  const lugares = separados(dias.map(enPixeles), marca, marca / 2, ancho - marca / 2);
+  const { marca, lugares } = marcasDelAnio(dias.map(enPixeles), UNA_MARCA * rem, ancho);
   return (
     <div className="be-rev-fila" data-tono={area} role="group" aria-label={`Las revisiones de ${nombre} en el tiempo`} onKeyDown={alTeclear}>
       <span className="be-rev-fila__nombre" aria-hidden="true">

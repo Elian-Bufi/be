@@ -28,3 +28,27 @@ export function altoDeLaLista({ boton, alto, techo, piso }: { boton: { readonly 
   const arriba = alto > abajo && encima > abajo && encima >= LO_MENOS;
   return { arriba, entra: Math.max(LO_MENOS, arriba ? encima : abajo) };
 }
+
+/** Un rectángulo que recorta la lista: la pantalla, la ventana, o una parte que se corre por su cuenta. */
+export interface Recorte {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+export interface LugarDeLaLista extends LadoDeLaLista {
+  readonly arriba: boolean;
+  /** Lo más alta que puede ser. */
+  readonly entra: number;
+  /** Lo más ancha que puede ser. */
+  readonly cabe: number;
+}
+
+/** Dónde va la lista para quedar adentro de **todo** lo que la recorta a la vez, no solo de la pantalla o de la ventana. */
+export function lugarDeLaLista({ boton, lista, recortes }: { boton: Recorte; lista: { readonly ancho: number; readonly alto: number }; recortes: readonly Recorte[] }): LugarDeLaLista {
+  const [de, a] = [Math.max(...recortes.map((r) => r.left)), Math.min(...recortes.map((r) => r.right))];
+  const [techo, piso] = [Math.max(...recortes.map((r) => r.top)), Math.min(...recortes.map((r) => r.bottom))];
+  const cabe = Math.max(0, a - de);
+  return { ...altoDeLaLista({ boton, alto: lista.alto, techo, piso }), ...ladoDeLaLista({ boton, ancho: Math.min(lista.ancho, cabe), de, a }), cabe };
+}

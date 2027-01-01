@@ -2014,6 +2014,7 @@
 @media (max-width: 22.5em) {
   .be-antropo-figura__rotulo {
     padding-inline: 0;
+    font-size: 0.6875rem;
     letter-spacing: -0.01em;
   }
 }

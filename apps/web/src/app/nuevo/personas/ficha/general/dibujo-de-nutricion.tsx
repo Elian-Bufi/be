@@ -121,6 +121,8 @@ function dondeVaElObjetivo({ eje, letra, hoy }: Lienzo, alto: Alto, { lo }: UnaM
   const desde = encima - letra * 0.8 > altoDelRiel(letra) + letra * 0.85 || abajoDe(y, letra) + letra * 1.1 > alto.abajo ? encima : abajoDe(y, letra);
   return { desde, hasta: desde + letra * 1.1 };
 }
+/** Un número encima de otro no se lee: pesa más que todos los puntos y las rayas juntos. */
+const TAPA_UN_NUMERO = 1000;
 /** Donde el número de la última media tapa menos: pegado a su raya, afuera, al costado o del otro lado. */
 function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, ultima: SemanaComida, numero: string, abajo: boolean, delObjetivo: { readonly y: number; readonly letras: number } | null) {
   const { eje, letra, hoy } = lienzo;
@@ -148,9 +150,9 @@ function dondeVaLaMedia(lienzo: Lienzo, alto: Alto, { lo, semanas }: UnaMedida, 
     ...semanas.flatMap((s) => (s.valor === null ? [] : [raya(bordeDe(eje, s.desde), bordeDe(eje, s.hasta) + eje.dia, enY(alto, s.valor), 2)])),
     ...objetivosEn(lo, { desde: eje.desde, hasta: eje.fin }).map((o) => raya(bordeDe(eje, o.desde), bordeDe(eje, o.hasta) + eje.dia, enY(alto, o.valor), 2)),
     ...(eje.fin > hoy ? [{ caja: { x1: enX(eje, hoy) - 1, x2: enX(eje, hoy) + 1, y1: 0, y2: lienzo.alto }, pesa: 3 }] : []),
-    ...(escrito ? [{ caja: { x1: enX(eje, hoy), x2: eje.ancho, y1: escrito.desde - letra, y2: escrito.hasta }, pesa: 4 }] : []),
+    ...(escrito ? [{ caja: { x1: enX(eje, hoy), x2: eje.ancho, y1: escrito.desde - letra, y2: escrito.hasta }, pesa: TAPA_UN_NUMERO }] : []),
     // En un solo renglón, el objetivo va pegado a la derecha: el número de la media no lo tapa.
-    ...(delObjetivo ? [{ caja: { x1: eje.ancho - 2 - delObjetivo.letras * letra * 0.62, x2: eje.ancho, y1: delObjetivo.y - letra * 0.85, y2: delObjetivo.y + letra * 0.2 }, pesa: 4 }] : []),
+    ...(delObjetivo ? [{ caja: { x1: eje.ancho - 2 - delObjetivo.letras * letra * 0.62, x2: eje.ancho, y1: delObjetivo.y - letra * 0.85, y2: delObjetivo.y + letra * 0.2 }, pesa: TAPA_UN_NUMERO }] : []),
   ];
   return elMasLibre(lugares, ocupado) ?? en(medio, Math.min(afuera, alto.abajo + letra * 0.4), 'middle');
 }

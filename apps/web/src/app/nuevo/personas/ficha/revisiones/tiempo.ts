@@ -104,6 +104,15 @@ export function separados(lugares: readonly number[], minimo: number, de: number
   return salen;
 }
 
+/**
+ * Dónde va cada marca en un dibujo de `ancho` píxeles, y cuánto ocupa. Si con su lugar entero no entran (un año de revisiones en un teléfono
+ * chico), se achica el de todas y ninguna se sale.
+ */
+export function marcasDelAnio(dias: readonly number[], entera: number, ancho: number): { readonly marca: number; readonly lugares: number[] } {
+  const marca = Math.min(entera, ancho / Math.max(1, dias.length));
+  return { marca, lugares: separados(dias, marca, marca / 2, ancho - marca / 2) };
+}
+
 // ─── Cómo se dice ─────────────────────────────────────────────────────────────────────────────
 
 const JUNTO = '\u00a0';

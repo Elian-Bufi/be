@@ -10,6 +10,7 @@ import { Icono } from '../../../components/icono';
 import { Retrato } from '../../../components/retrato';
 import { useAdministracion } from '../../../lib/sesion-administrativa';
 import { Apariencia } from '../cuenta/apariencia';
+import { atenderElEscape } from '../marco/secciones-abiertas';
 import { Opcion } from '../marco/tu-cuenta';
 import { TU_ACCESO } from './secciones';
 import { useCerrarLaSesion } from './usar-cerrar-la-sesion';
@@ -29,18 +30,16 @@ export function TuCuentaDeAdministracion({ ruta }: { ruta: string }) {
   }, [ruta, olvidarElProblema]);
   useEffect(() => {
     if (!abierto) return;
-    const alTeclear = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    const dejarElEscape = atenderElEscape(document, () => {
       setAbierto(false);
       boton.current?.focus();
-    };
+    });
     const alTocar = (e: PointerEvent) => {
       if (raiz.current && e.target instanceof Node && !raiz.current.contains(e.target)) setAbierto(false);
     };
-    document.addEventListener('keydown', alTeclear);
     document.addEventListener('pointerdown', alTocar);
     return () => {
-      document.removeEventListener('keydown', alTeclear);
+      dejarElEscape();
       document.removeEventListener('pointerdown', alTocar);
     };
   }, [abierto]);
