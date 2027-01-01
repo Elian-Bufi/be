@@ -53,6 +53,7 @@ import { Icono } from '../icono';
 import { usePedidoEnLaCabecera } from '../pedido-en-la-cabecera';
 import { faltaElA3 } from '../perfil/lecturas';
 import { FilasParaResponder, useParaResponder } from '../perfil/para-responder';
+import { sinPartirLaFecha } from '../que-entre';
 import { Aviso, Renglon, Seccion } from '../tarjeta';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Texto } from '../texto';
@@ -387,9 +388,6 @@ function Cifra({ valor, unidad }: { valor: string; unidad: string }) {
     </Texto>
   );
 }
-
-/** «23 oct» no se parte entre dos renglones. */
-const sinPartirLaFecha = (texto: string): string => texto.replace(/(\d{1,2}) (?=(?:ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\b)/g, '$1\u00a0');
 
 /** `yaPideLaSalud`: arriba ya se dijo que falta el permiso de datos de salud. Una vez alcanza: la caja no se dibuja. */
 export function UltimaMedida({ token, sesionPerdida, yaPideLaSalud, ir }: { token: string; sesionPerdida: AlPerderLaSesion; yaPideLaSalud: boolean; ir: Ir }) {

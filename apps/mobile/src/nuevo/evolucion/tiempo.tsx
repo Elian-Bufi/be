@@ -14,6 +14,7 @@ import { Boton } from '../boton';
 import { Columnas } from '../columnas';
 import { sector } from '../guia/guia';
 import { useAltoDeLaVista } from '../medidas-del-marco';
+import { sinPartirLaFecha } from '../que-entre';
 import { ESPACIO, estilosPorTema, RADIO } from '../tema';
 import { Seccion } from '../tarjeta';
 import { Texto } from '../texto';
@@ -35,7 +36,7 @@ function cambioEnLaToma(fila: FilaDelMismoTiempo, indice: number): string {
   if (fila.desdeLaPrimera === null) return 'Una sola toma con esta medida';
   if (indice === fila.primera.indice) return 'La primera del año';
   const delta = Number((valor - fila.primera.valor).toPrecision(12));
-  return delta === 0 ? `Igual que el ${fechaCorta(fila.primera.fecha)}` : `${diferenciaConUnidad(delta, fila.unidad)} desde el ${fechaCorta(fila.primera.fecha)}`;
+  return sinPartirLaFecha(delta === 0 ? `Igual que el ${fechaCorta(fila.primera.fecha)}` : `${diferenciaConUnidad(delta, fila.unidad)} desde el ${fechaCorta(fila.primera.fecha)}`);
 }
 
 export function EnElTiempo({
