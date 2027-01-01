@@ -176,7 +176,7 @@ Un valor crítico no depende de BE: el laboratorio sigue llamando por teléfono 
 
 ## 10. Lo que tiene que contestar un abogado
 
-Con experiencia en salud y en datos personales. Leí las leyes en el sitio oficial, pero no soy abogado: acá van preguntas, no respuestas.
+Con experiencia en salud y en datos personales. Los artículos de las tres leyes y la disposición de ANMAT se consultaron en el sitio oficial, resumidos y no palabra por palabra. El decreto y la resolución del Ministerio vienen de la investigación del 31/12. Acá van preguntas, no respuestas.
 
 **Ley 26.529, derechos del paciente**
 
