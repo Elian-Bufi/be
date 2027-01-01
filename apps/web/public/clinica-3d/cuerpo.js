@@ -3,6 +3,7 @@
  * `BE_CUERPO_CLINICA.montar(caja, avisos)` dibuja adentro de `caja` y devuelve cómo manejarlo.
  * - Se dibuja solo cuando algo cambia: quieto, no gasta.
  * - Con «menos movimiento» pedido en el aparato, no viaja: aparece donde va.
+ * - `alDibujar` avisa después de cada cuadro: con `donde` se sabe en qué lugar de la caja quedó una pieza.
  */
 'use strict';
 (() => {
@@ -58,7 +59,7 @@
     return sale;
   }
 
-  async function montar(caja, { alCortarse } = {}) {
+  async function montar(caja, { alCortarse, alDibujar } = {}) {
     const T = window.THREE;
     const { D, BUF } = await traerDatos();
     const lz = document.createElement('canvas');
@@ -190,23 +191,45 @@
     let antes = 0;
     let vivo = true;
     let llego = false;
+    let viaje = null;
+    const mitades = {};
+
+    /** La caja de una pieza. Con `lado`, la de una sola mitad: los dos riñones son una pieza sola. */
+    function cajaDe(clave, lado) {
+      if (!lado) return forma(clave).boundingBox;
+      return (mitades[clave + lado] ??= (() => {
+        const p = forma(clave).attributes.position;
+        const b = new T.Box3();
+        const q = new T.Vector3();
+        for (let i = 0; i < p.count; i++) if (p.getX(i) * lado > 0) b.expandByPoint(q.fromBufferAttribute(p, i));
+        return b;
+      })());
+    }
+    const TAN = Math.tan((cam.fov * Math.PI) / 360);
 
     function encuadrar() {
       const [w, h] = [caja.clientWidth, caja.clientHeight];
       if (!w || !h) return;
       const alto = pide.alto || 1.8;
       const c = new T.Vector3(0, D.alto[QUIEN] / 2, 0.02);
+      const b = new T.Box3();
       if (pide.foco) {
-        const b = new T.Box3();
-        for (const k of abrir(pide.foco)) b.union(forma(k).boundingBox);
+        for (const k of abrir(pide.foco)) b.union(cajaDe(k, pide.lado));
         if (!b.isEmpty()) b.getCenter(c);
       }
-      Object.assign(M, { x: c.x, y: c.y, z: c.z, d: Math.max(alto / 2, (alto * 0.42) / (w / h)) / Math.tan((cam.fov * Math.PI) / 360) + 0.06 });
+      const P = pide.enPantalla;
+      if (P) {
+        // Cuánto mide un píxel a la distancia de la pieza. Con eso se corre la mirada hasta que la pieza cae donde se pidió.
+        const px = (b.max.y - b.min.y) / P.alto;
+        const [dx, dy] = [(P.x - w / 2) * px, (P.y - h / 2) * px];
+        Object.assign(M, { x: c.x - Math.cos(M.a) * dx, y: c.y + dy, z: c.z + Math.sin(M.a) * dx, d: (px * h) / 2 / TAN });
+      } else Object.assign(M, { x: c.x, y: c.y, z: c.z, d: Math.max(alto / 2, (alto * 0.42) / (w / h)) / TAN + 0.06 });
       // La primera vez aparece donde va: no llega viajando.
       if (!llego) Object.assign(V, M);
       llego = true;
     }
     function pon(p) {
+      viaje = null;
       pide = p;
       encendidas = new Set(abrir(p.luz));
       deLoza = new Set(abrir(p.loza ?? []));
@@ -217,6 +240,35 @@
       V.a = Math.atan2(Math.sin(V.a - M.a), Math.cos(V.a - M.a)) + M.a;
       encuadrar();
       despertar();
+    }
+    /** De donde esté hasta `p`, en `ms`: sale despacio, llega despacio y avisa. */
+    function viajar(p, ms, alLlegar) {
+      const nueva = !llego;
+      pon(p);
+      viaje = { de: { ...V }, desde: 0, ms: nueva || quieto.matches ? 0 : ms, alLlegar };
+    }
+    const curva = (u) => u * u * u * (u * (u * 6 - 15) + 10);
+    /** Un paso del viaje. Al acercarse, el lugar cambia junto con la distancia: así lo que se mira va derecho a su sitio. */
+    function andar(t) {
+      viaje.desde ||= t;
+      const u = viaje.ms ? Math.min(1, (t - viaje.desde) / viaje.ms) : 1;
+      const k = curva(u);
+      const { de } = viaje;
+      V.d = de.d * (M.d / de.d) ** k;
+      const falta = Math.abs(de.d - M.d) > 0.02 * M.d ? (V.d - M.d) / (de.d - M.d) : 1 - k;
+      for (const q of ['x', 'y', 'z']) V[q] = M[q] + (de[q] - M[q]) * falta;
+      for (const q of ['a', 'e']) V[q] = de[q] + (M[q] - de[q]) * k;
+      return u === 1;
+    }
+    const lugar = new T.Vector3();
+    function donde(clave, lado) {
+      const b = cajaDe(clave, lado);
+      const [w, h] = [caja.clientWidth, caja.clientHeight];
+      const metros = b.max.y - b.min.y;
+      b.getCenter(lugar).applyMatrix4(cam.matrixWorldInverse);
+      const lejos = -lugar.z;
+      const px = h / (2 * TAN * lejos);
+      return { x: w / 2 + lugar.x * px, y: h / 2 - lugar.y * px, alto: metros * px, metros };
     }
     function colores() {
       const o = oscuro();
@@ -242,7 +294,13 @@
         falta += Math.abs(b - a);
         return a + (b - a) * k;
       };
-      for (const q in V) V[q] = ir(V[q], M[q]);
+      let llegada = null;
+      if (!viaje) for (const q in V) V[q] = ir(V[q], M[q]);
+      else if (andar(t)) {
+        Object.assign(V, M);
+        llegada = viaje.alLlegar;
+        viaje = null;
+      } else falta = 1;
       huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? (oscuro() ? 0.28 : 0.1) : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
       const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? (oscuro() ? 0.45 : 0.3) : 1;
@@ -264,8 +322,10 @@
       cam.lookAt(V.x, V.y, V.z);
       luces.rotation.y = V.a;
       R.render(E, cam);
+      alDibujar?.();
       if (falta > 1e-4) despertar();
       else antes = 0;
+      llegada?.();
     }
     function despertar() {
       if (vivo && !marco) marco = requestAnimationFrame(cuadro);
@@ -325,6 +385,8 @@
 
     return {
       pon,
+      viajar,
+      donde,
       girar,
       acercar,
       fuera: () => {

@@ -24,6 +24,27 @@ export interface Vez {
   readonly corrida?: number | null;
   readonly losOtros?: string;
 }
+/**
+ * Un paso de la explicación contada a pantalla completa: una frase, y qué hace el dibujo mientras se la lee. `muestra` es el cuerpo
+ * entero, el órgano de cerca, o lo de adentro con la fecha de ese número.
+ */
+export interface Paso {
+  readonly dice: string;
+  /** Sigue a la frase del paso anterior: en la lista van juntas. */
+  readonly sigue?: true;
+  readonly muestra: 'entero' | 'organo' | PorAdentro;
+}
+export interface PorAdentro {
+  readonly vez: Vez;
+  /** Si ya se dijo el número. Antes de eso el dibujo no lleva ninguno. */
+  readonly conNumero: boolean;
+  readonly conPromedio: boolean;
+  /** La otra fecha, que queda marcada debajo. */
+  readonly huella: Vez | null;
+}
+/** Los pasos, como la lista de frases de la pantalla de atrás: son las mismas palabras. */
+export const enFrases = (pasos: readonly Paso[]): readonly string[] => pasos.reduce<string[]>((l, p) => (p.sigue ? [...l.slice(0, -1), `${l.at(-1)} ${p.dice}`] : [...l, p.dice]), []);
+
 /** Lo que tiene toda explicación, con fechas o sin ellas. */
 interface Explicacion {
   readonly nombre: string;
@@ -43,6 +64,8 @@ export interface Escena extends Explicacion {
   readonly veces: readonly Vez[];
   /** Lo que se le va diciendo, en orden. */
   readonly cuenta: (esta: Vez, primera: Vez) => readonly string[];
+  /** Las mismas frases, de a una y con lo que hace el dibujo en cada una. */
+  readonly pasos?: (esta: Vez, primera: Vez) => readonly Paso[];
   /** El dibujo, dicho entero: lo que se ve y contra qué se compara. */
   readonly dicho: (esta: Vez, primera: Vez) => string;
 }
@@ -60,9 +83,9 @@ const LOS_RINONES: FuenteALaVista = { texto: 'Los riñones y su funcionamiento. 
 const vez = (p: PuntoDeLaSerie, id: ValorQueSeMira, dibujo: number): Vez => ({ id: p.hecho.id, fecha: p.fecha, escrito: escrito(id, p), dibujo });
 
 /** Qué se le dice de lo que sigue: lo que está pedido, si lo está; si no, una pregunta para quien la atiende. */
-function loQueSigue(historia: Historia, valores: readonly IdDeValor[]): string {
+function loQueSigue(historia: Historia, valores: readonly IdDeValor[]): readonly string[] {
   const pedido = loQueQuedoAbierto(historia, HOY).find((a) => a.clase === 'pedido' && a.pedido.mide?.some((v) => valores.includes(v)));
-  return pedido?.clase === 'pedido' ? `Ya está pedido, y falta el resultado: ${pedido.pedido.que.toLowerCase()}.` : 'Con este número no se sabe por qué. ¿Conviene mirar algo más? Es una buena pregunta para quien te atiende.';
+  return pedido?.clase === 'pedido' ? [`Ya está pedido, y falta el resultado: ${pedido.pedido.que.toLowerCase()}.`] : ['Con este número no se sabe por qué.', '¿Conviene mirar algo más? Es una buena pregunta para quien te atiende.'];
 }
 
 export function lasEscenas(historia: Historia): readonly Escena[] {
@@ -72,6 +95,22 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
     return [s[0], s.at(-1)].filter((p, i, l): p is PuntoDeLaSerie => p !== undefined && l.indexOf(p) === i);
   };
   const promedio = (v: Vez) => (v.habitual ? `El promedio de ${v.habitual.edades} es ${v.habitual.promedio}.` : '');
+  const pasosDelFiltro = (esta: Vez, primera: Vez): readonly Paso[] => {
+    const sola = esta === primera;
+    const esMenos = esta.dibujo < primera.dibujo;
+    const [sigue, pregunta] = loQueSigue(historia, ['creatinina', 'filtrado']);
+    const adentro = (mas: Partial<PorAdentro>): PorAdentro => ({ vez: esta, conNumero: true, conPromedio: true, huella: null, ...mas });
+    return [
+      { dice: 'Tus riñones están acá: debajo de las costillas, uno a cada lado de la columna.', muestra: 'organo' },
+      { dice: 'La sangre pasa por ellos todo el día. La limpian, y lo que sobra se va con el pis.', muestra: adentro({ conNumero: false, conPromedio: false }) },
+      { dice: `Con la creatinina se estima cuánta limpian. ${sola ? 'En esta fecha dio' : 'En el último análisis dio'} ${esta.informado} mililitros por minuto.`, muestra: adentro({ conPromedio: false }) },
+      ...(esta.habitual ? [{ dice: promedio(esta), sigue: true, muestra: adentro({}) } as const] : []),
+      // Si ahora es menos, primero se ve la otra fecha y después cómo queda esta. Si no, las dos a la vez.
+      ...(sola ? [] : [{ dice: `La primera vez había dado ${primera.informado}.`, muestra: esMenos ? adentro({ vez: primera }) : adentro({ huella: primera }) }]),
+      ...(sola || !esMenos ? [] : [{ dice: `Ahora es menos. ${sigue}`, sigue: true, muestra: adentro({ huella: primera }) } as const]),
+      ...(sola || !esMenos || !pregunta ? [] : [{ dice: pregunta, sigue: true, muestra: 'entero' } as const]),
+    ];
+  };
   return [
     {
       id: 'filtro',
@@ -84,12 +123,8 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
         const h = filtradoHabitual(edadEn(PERSONA.nacimiento, p.fecha) ?? NaN);
         return f ? [{ ...vez(p, 'creatinina', f.valor), informado: f.texto, habitual: h.ok ? h : null }] : [];
       }),
-      cuenta: (esta, primera) => [
-        'Tus riñones están acá: debajo de las costillas, uno a cada lado de la columna.',
-        'La sangre pasa por ellos todo el día. La limpian, y lo que sobra se va con el pis.',
-        `Con la creatinina se estima cuánta limpian. ${esta === primera ? 'En esta fecha dio' : 'En el último análisis dio'} ${esta.informado} mililitros por minuto. ${promedio(esta)}`.trim(),
-        ...(esta === primera ? [] : [`La primera vez había dado ${primera.informado}.${esta.dibujo < primera.dibujo ? ` Ahora es menos. ${loQueSigue(historia, ['creatinina', 'filtrado'])}` : ''}`]),
-      ],
+      pasos: pasosDelFiltro,
+      cuenta: (esta, primera) => enFrases(pasosDelFiltro(esta, primera)),
       dicho: (esta, primera) => `En esta fecha, ${esta.informado} ${UNIDAD_DEL_FILTRADO}. ${esta === primera ? '' : `La primera vez, el ${cuando(primera.fecha)}, ${primera.informado}. `}${promedio(esta)}`.trim(),
       enCasa: 'Como una canilla: lo que se mira es cuánta agua pasa por minuto.',
       elDibujo: 'El ancho de la corriente es el número estimado, de los dos riñones juntos y ajustado al tamaño del cuerpo. El promedio es de personas de Estados Unidos y no es un mínimo: hay gente con los riñones sanos por debajo y por encima.',
@@ -109,7 +144,7 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
         'Tu sangre sale del corazón, llega a todo el cuerpo y vuelve.',
         'Los glóbulos rojos llevan el oxígeno. Cada bolita es un mililitro, en medio vaso de sangre: 100 ml.',
         esta === primera ? `En esta fecha podían llevar ${conComa(esta.dibujo, 1)} ml de oxígeno.` : `En el último análisis pueden llevar ${conComa(esta.dibujo, 1)} ml de oxígeno. En el primero, ${conComa(primera.dibujo, 1)}.`,
-        ...(esta.dibujo >= primera.dibujo ? [] : [`Ahora es menos. ${loQueSigue(historia, ['hemoglobina'])}`]),
+        ...(esta.dibujo >= primera.dibujo ? [] : [`Ahora es menos. ${loQueSigue(historia, ['hemoglobina']).join(' ')}`]),
       ],
       dicho: (esta, primera) => `${conComa(esta.dibujo, 1)} ml de oxígeno en 100 ml de sangre.${esta === primera ? '' : ` La primera vez, el ${cuando(primera.fecha)}, ${conComa(primera.dibujo, 1)}.`}`,
       enCasa: 'Un reparto con menos camionetas: cada viaje lleva un poco menos.',

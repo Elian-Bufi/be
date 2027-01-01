@@ -668,6 +668,10 @@ button.be-clinica__renglon:hover {
 }
 
 /* ─── Explicar ─── */
+.be-clinica__contar {
+  justify-self: start;
+}
+
 .be-clinica__pasos {
   display: grid;
   gap: 0.625rem;

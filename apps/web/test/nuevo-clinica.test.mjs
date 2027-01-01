@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 const gancho = `import { readFile } from 'node:fs/promises';
 import ts from ${JSON.stringify(pathToFileURL(createRequire(import.meta.url).resolve('typescript')).href)};
 export async function load(url, contexto, siguiente) {
+  if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
   if (!url.endsWith('.tsx')) return siguiente(url, contexto);
   const { outputText } = ts.transpileModule(await readFile(new URL(url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
   return { format: 'module', source: outputText, shortCircuit: true };
@@ -37,7 +38,7 @@ const Q = await import('../src/app/nuevo/clinica/quienes.ts');
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
-const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')) };
+const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')) };
 const archivos = readdirSync(CARPETA).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -597,6 +598,143 @@ describe('cada pantalla entera, como abre', () => {
     const cuenta = (...n) => E.elConjunto(armar(hecho('x', '2025-01-01'), ...n.map((v, i) => medido(`r${i}`, `202${5 + i}-03-10`, { creatinina: { valor: v } })))).cuenta;
     assert.deepEqual([[], [1], [1, 1.2]].map((n) => cuenta(...n).length), [4, 4, 5]);
     assert.ok(![...cuenta(), ...cuenta(1)].some((c) => /coincid/.test(c)));
+  });
+});
+
+describe('contárselo', () => {
+  const e = E.lasEscenas(historia).find((x) => x.id === 'filtro');
+  const [a, b] = e.veces;
+  const pasos = e.pasos(b, a);
+  const w = 1480;
+  const h = 500;
+  const L = PANTALLA.losLugares(w, h, 16);
+  const medir = (ancho, alto) => {
+    globalThis.LA_MEDIDA = { ancho, alto, rem: 16, ventana: 800 };
+  };
+  const entera = (con = pasos, veces = [b, a]) => pintar(PANTALLA.Contar, { escena: e, pasos: con, veces, alCerrar: () => {} });
+  /** El ancho de una corriente: lo que queda de la caja después de recortarla arriba y abajo. */
+  const ancho = (t, clase) => {
+    const [, alto, arriba, abajo] = new RegExp(`be-contar__${clase}"[^>]*height:([\\d.]+)px;clip-path:inset\\(([\\d.e-]+)px \\S+ ([\\d.e-]+)px`).exec(t);
+    assert.equal(arriba, abajo);
+    return alto - arriba - abajo;
+  };
+  const dibujar = (muestra, mas = {}) => pintar(PANTALLA.ElDibujo, { muestra, veces: [b, a], lugares: L, w, h, rem: 16, corre: true, ...mas });
+
+  it('dice las mismas palabras que la pantalla de atrás, en el mismo orden, y ninguna frase es larga', () => {
+    for (const v of e.veces) assert.equal(e.pasos(v, a).map((p) => p.dice).join(' '), e.cuenta(v, a).join(' '));
+    for (const p of pasos) assert.ok(p.dice.length <= 100, `${p.dice.length}: ${p.dice}`);
+    assert.deepEqual(pasos.map(PANTALLA.laParte), ['En el cuerpo', 'Por dentro', '24 nov 2026', '24 nov 2026', '14 ago 2023', '24 nov 2026', 'En el cuerpo']);
+  });
+  it('no aparece nada de lo que es para quien atiende', () => {
+    medir(w, h);
+    const t = entera().replace(/&quot;/g, '"');
+    for (const x of [e.noDecir, e.porQueNo, e.elDibujo, e.preguntale, ...e.fuentes.flatMap((f) => [f.texto, f.url])]) assert.ok(!t.includes(x), x);
+    assert.doesNotMatch(t, /Mejor no|De dónde sale|href=/);
+  });
+  it('el lector oye una sola frase: las otras guardan el lugar, escondidas', () => {
+    medir(w, h);
+    const t = entera();
+    const frases = [...t.matchAll(/<p [^>]*be-contar__(lugar|frase)"([^>]*)>(?:<span>)?([^<]+)/g)].map((m) => [m[1], /aria-hidden="true"/.test(m[2]), m[3]]);
+    assert.deepEqual(frases.filter((f) => !f[1]), [['frase', false, pasos[0].dice]]);
+    assert.equal(frases.length, pasos.length + 1);
+    assert.equal(t.split('aria-live').length - 1, 1);
+    assert.match(t, /role="img" aria-label="En el cuerpo\. Encendido: Los riñones, desde atrás\."/);
+    assert.match(t, /aria-label="Anterior" aria-disabled="true"/);
+    assert.match(t, /aria-label="Siguiente" aria-describedby="[^"]+-frase" aria-disabled="false"/);
+  });
+  it('las dos fechas, la huella y el promedio van a la misma escala y desde cero', () => {
+    const adentro = pasos.map((p) => p.muestra).filter((m) => typeof m === 'object');
+    const porUno = ancho(dibujar({ ...adentro[0], vez: a }), 'corriente') / 87;
+    const igual = (x, y) => assert.ok(Math.abs(x / y - porUno) < 1e-6, `${x} / ${y}`);
+    for (const m of adentro) {
+      const t = dibujar(m);
+      igual(ancho(t, 'corriente'), m.vez.dibujo);
+      assert.equal(/be-contar__huella" data-va/.test(t), m.huella !== null);
+      if (m.huella) igual(ancho(t, 'huella'), 87);
+      const [arriba, abajo] = [...t.matchAll(/be-contar__promedio"[^>]*top:([\d.]+)px/g)].map((x) => +x[1]);
+      igual(abajo - arriba, 85);
+      const mide = /be-contar__mide"[^>]*height:([\d.]+)px;transform:scaleY\(([\d.]+)\)/.exec(t);
+      igual(mide[1] * mide[2], m.vez.dibujo);
+    }
+  });
+  it('antes de decir el número el dibujo no muestra ninguno, y cada número va con su fecha', () => {
+    const [que, dio, promedio, antes, ahora] = pasos.slice(1, 6).map((p) => dibujar(p.muestra).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|'));
+    assert.equal(que, '|');
+    assert.equal(dio, '|49|ml/min/1,73 m²|');
+    assert.equal(promedio, '|49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|');
+    assert.equal(antes, '|87|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|');
+    assert.equal(ahora, '|49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|14 ago 2023: 87|');
+    assert.deepEqual(pasos.slice(1, 6).map((p) => PANTALLA.loQueMuestra(e, p)), [
+      'Cuánta sangre limpian los riñones.',
+      '49 ml/min/1,73 m².',
+      '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
+      '87 ml/min/1,73 m². El promedio de 60 a 69 años es 85.',
+      '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85. La primera vez, el 14 ago 2023, 87.',
+    ]);
+  });
+  it('hasta llegar no corre nada, y cada cosa aparece con su frase', () => {
+    const hay = (m, mas) => { const t = dibujar(m, mas); return ['entra', 'orilla', 'promedio', 'mide', 'huella'].filter((c) => new RegExp(`be-contar__${c}"[^>]* data-va=""`).test(t)); };
+    assert.deepEqual(pasos.slice(1, 6).map((p) => hay(p.muestra)), [['entra', 'orilla'], ['orilla', 'mide'], ['orilla', 'promedio', 'mide'], ['orilla', 'promedio', 'mide'], ['orilla', 'promedio', 'mide', 'huella']]);
+    for (const p of pasos.slice(1, 5)) {
+      assert.deepEqual(hay(p.muestra, { corre: false }), []);
+      const t = dibujar(p.muestra, { corre: false });
+      const [, largo, derecha] = /be-contar__corriente"[^>]*;width:([\d.]+)px;[^>]*clip-path:inset\([\d.]+px ([\d.]+)px/.exec(t);
+      assert.equal(derecha, largo, 'tapada entera');
+      assert.doesNotMatch(t, /be-contar__numero|be-contar__marca/);
+    }
+  });
+  it('la velocidad no es un dato: los puntos corren igual con cualquier número, y quietos si se pidió menos movimiento', () => {
+    const puntos = (v) => /<div class="be-contar__corriente"[^>]*>([\s\S]*?)<\/div>/.exec(dibujar({ vez: v, conNumero: true, conPromedio: true, huella: null }))[1];
+    const filas = (t) => t.split('data-va').length - 1;
+    assert.equal(puntos(a).replaceAll(' data-va=""', ''), puntos(b).replaceAll(' data-va=""', ''), 'las mismas filas, en el mismo lugar');
+    assert.doesNotMatch(puntos(a), /animation|duration|transform/);
+    assert.ok(filas(puntos(a)) > filas(puntos(b)) && filas(puntos(b)) >= 3, `${filas(puntos(a))} y ${filas(puntos(b))}`);
+    const css = archivos.find((x) => x.a === 'contar.css').t;
+    const [corre, quieto] = css.split('prefers-reduced-motion');
+    const de = (k) => new RegExp(`animation: be-contar-${k} (\\d+)ms linear infinite`).exec(corre)[1];
+    assert.equal(de('corre'), de('baja'));
+    assert.match(quieto, /be-contar__gotas,\s*\.be-contar__corriente > i \{\s*animation: none/);
+  });
+  it('el aro: un trazo por frase, el punto en la punta del de ahora, y cerrado al final', () => {
+    for (const va of [0, 3, 6]) {
+      const t = pintar(PANTALLA.AroPorPartes, { partes: 7, va });
+      assert.deepEqual([...t.matchAll(/data-va="(\w+)"/g)].map((m) => m[1]), Array.from({ length: 7 }, (_, i) => (i < va ? 'dicho' : i === va ? 'ahora' : 'falta')));
+      assert.ok(Math.abs(+/rotate\(([\d.]+)deg/.exec(t)[1] - ((va + 1) / 7) * 360) < 3);
+    }
+  });
+  it('el dibujo nace del órgano: afuera no se entró, adentro del todo, y siempre hacia el mismo lado', () => {
+    assert.equal(PANTALLA.cuantoEntro(90, 90, 280), 0);
+    assert.equal(PANTALLA.cuantoEntro(280, 90, 280), 1);
+    assert.equal(PANTALLA.cuantoEntro(40, 90, 280), 0);
+    const van = [100, 150, 200, 250].map((x) => PANTALLA.cuantoEntro(x, 90, 280));
+    assert.deepEqual([...van].sort((x, y) => x - y), van);
+  });
+  it('en cada pantalla el riñón entra en el aro, y el aro con su nombre, en la escena', () => {
+    for (const [ww, hh] of [[1480, 490], [1230, 480], [412, 560], [390, 560], [320, 300]]) {
+      const l = PANTALLA.losLugares(ww, hh, 16);
+      assert.ok(l.r * 2.1 < ww && l.y + l.r * 1.03 + 30 <= hh, `${ww}×${hh}: ${l.r}`);
+      const { x, y, k } = l.organo;
+      const m = PANTALLA.dondeLaMarca(l, ww, l.r * 0.46, 16);
+      const grande = PANTALLA.dondeLaMarca(l, ww, l.r * 0.46, 32);
+      assert.ok(grande.left + grande.maxWidth <= ww && grande.maxWidth >= m.maxWidth);
+      assert.ok(m.left + m.maxWidth <= ww && m.maxWidth >= 148, `${ww}×${hh}: la referencia entra, ${m.maxWidth}`);
+      assert.ok(m.left > l.x + 70 || m.top + 62 <= l.y + l.r * 1.03 + 6, `${ww}×${hh}: y no pisa el nombre`);
+      assert.ok(Math.hypot(x - 0.55 * k - l.x, 0.6 * k) < l.r * 0.93 && Math.hypot(x - l.x, k) < l.r * 0.93 && y === l.y);
+    }
+  });
+  it('si no es menos, las dos fechas se ven a la vez y no se dice que bajó; con una sola no se compara', () => {
+    const con = (...c) => {
+      const r = D.historiaDesde(c.map((valor, i) => ({ id: `r${i}`, fecha: `202${5 + i}-03-10`, cargado: `202${5 + i}-03-10`, autor: { nombre: 'Irene Sosa', area: 'clinica' }, origen: 'laboratorio', clase: 'laboratorio', titulo: 'x', valores: { creatinina: { valor, trazable: true } } })), C.PERSONA.nacimiento);
+      const x = E.lasEscenas(r.historia)[0];
+      return x.pasos(x.veces.at(-1), x.veces[0]);
+    };
+    const mas = con(1.2, 0.9);
+    assert.equal(mas.at(-1).muestra.huella.id, 'r0');
+    assert.equal(mas.at(-1).muestra.vez.id, 'r1');
+    assert.ok(!mas.some((p) => /Ahora es menos/.test(p.dice)));
+    const sola = con(1.2);
+    assert.equal(sola.length, 4);
+    assert.ok(sola.every((p) => typeof p.muestra !== 'object' || !p.muestra.huella));
   });
 });
 

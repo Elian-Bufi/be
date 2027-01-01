@@ -3,10 +3,12 @@
 /** Explicar un resultado: primero dónde queda, sobre el cuerpo, y después qué pasa por dentro. Las palabras son para decírselas a ella. */
 import { historiaDesde } from '@be/domain/dist/clinica';
 import { useMemo, useState, type ReactNode } from 'react';
+import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { HECHOS, PERSONA } from './caso';
 import { Fecha, Fuentes } from './comunes';
+import { Contar } from './contar';
 import { Cuerpo } from './cuerpo';
 import { PorDentro } from './dibujos';
 import { elConjunto, lasEscenas, type Escena, type EscenaDelCuerpo, type IdDeEscena } from './escenas';
@@ -32,6 +34,7 @@ function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; dond
   const primera = e.veces[0];
   const [id, setId] = useState<string | null>(null);
   const esta = e.veces.find((v) => v.id === id) ?? e.veces.at(-1)!;
+  const [contando, setContando] = useState(false);
   return (
     <div className="be-clinica__dos">
       <div className="be-clinica__elige">{elegir}</div>
@@ -54,6 +57,12 @@ function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; dond
         />
       </div>
       <LoQueSeDice escena={e} cuenta={e.cuenta(esta, primera)}>
+        {e.pasos ? (
+          <button type="button" className="be-boton be-clinica__contar" onClick={() => setContando(true)}>
+            <Icono nombre="ver" /> Contárselo
+          </button>
+        ) : null}
+        {contando && e.pasos ? <Contar escena={e} pasos={e.pasos(esta, primera)} veces={[esta, primera]} alCerrar={() => setContando(false)} /> : null}
         <p className="be-clinica__numero">
           <strong>{esta.escrito}</strong> {e.unidad}
           <Fecha fecha={esta.fecha} />

@@ -9,13 +9,28 @@ import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { ENTERO, type EnElCuerpo } from './lectura';
 
-interface CuerpoVivo {
-  readonly pon: (p: EnElCuerpo) => void;
+/** Dónde cae algo en la caja, en píxeles desde su esquina: el centro y cuánto mide de alto. */
+export interface EnPantalla {
+  readonly x: number;
+  readonly y: number;
+  readonly alto: number;
+}
+/** Además de lo de siempre: una sola de las dos mitades de lo que va en par, y en qué lugar exacto de la caja tiene que quedar. */
+export interface AdondeVa extends EnElCuerpo {
+  readonly lado?: 1 | -1;
+  readonly enPantalla?: EnPantalla;
+}
+export interface CuerpoVivo {
+  readonly pon: (p: AdondeVa) => void;
+  /** Un viaje que dura lo que se le dice y avisa al llegar. Con otro `viajar` o un `pon`, se corta donde está y sigue desde ahí. */
+  readonly viajar: (p: AdondeVa, ms: number, alLlegar?: () => void) => void;
+  /** Dónde se ve ahora una pieza, y cuánto mide de verdad, en metros. */
+  readonly donde: (pieza: string, lado: 1 | -1) => EnPantalla & { readonly metros: number };
   readonly girar: (radianes: number) => void;
   readonly acercar: (por: number) => void;
   readonly fuera: () => void;
 }
-type ElModulo = { readonly montar: (caja: HTMLElement, avisos: { readonly alCortarse: () => void }) => Promise<CuerpoVivo> };
+type ElModulo = { readonly montar: (caja: HTMLElement, avisos: { readonly alCortarse: () => void; readonly alDibujar?: () => void }) => Promise<CuerpoVivo> };
 
 const unGuion = (src: string): Promise<void> =>
   new Promise((listo, fallo) => {
@@ -30,7 +45,7 @@ const unGuion = (src: string): Promise<void> =>
   });
 let modulo: Promise<ElModulo> | null = null;
 /** Una sola vez por visita. Si no llega, el próximo intento lo vuelve a pedir. */
-const traerElModulo = (): Promise<ElModulo> => {
+export const traerElModulo = (): Promise<ElModulo> => {
   const p = (modulo ??= (async () => {
     await unGuion('/clinica-3d/three.min.js');
     await unGuion('/clinica-3d/cuerpo.js');
