@@ -14,7 +14,7 @@ import { Icono } from '../../../components/icono';
 import { esElSegundoToque } from '../../../components/tocar-afuera';
 import { useMedida } from '../piezas/usar-medida';
 import { Ventana } from '../piezas/ventana';
-import { ALCANZA_AL_COSTADO, ANCHO, encaminar, enElAro, enLaVuelta, laLente, losHuecos, losLugares, losTramos, PINTURAS, porDonde, suave, TARDA, type Colores, type Hueco, type Lugares, type Yendo } from './contar-dibujos';
+import { ALCANZA_AL_COSTADO, ANCHO, encaminar, enElAro, enLaVuelta, HASTA_LAS_MARCAS, laLente, losHuecos, losLugares, losTramos, PINTURAS, porDonde, suave, TARDA, type Colores, type Hueco, type Lugares, type Yendo } from './contar-dibujos';
 import './contar.css';
 import { traerElModulo, type AdondeVa, type CuerpoVivo } from './cuerpo';
 import { UNIDAD_DEL_FILTRADO, type Escena, type EscenaDelCuerpo, type IdDeEscena, type Paso, type PorAdentro, type Vez } from './escenas';
@@ -40,7 +40,7 @@ export function loQueMuestra(escena: Escena | EscenaDelCuerpo, { dibujo: m, cuer
   if (!con('numero')) return `${escena.nombre}.`;
   const dice: Record<IdDeEscena, readonly string[]> = {
     filtro: [`${m.vez.informado} ${UNIDAD_DEL_FILTRADO}.`, con('promedio') && m.vez.habitual ? `El promedio de ${m.vez.habitual.edades} es ${m.vez.habitual.promedio}.` : '', dos(() => '')[1]],
-    oxigeno: dos((v) => `${conComa(v.dibujo, 1)} ml de oxígeno en 100 ml de sangre.`),
+    oxigeno: dos((v) => `${conComa(v.dibujo, 1)} ml de oxígeno en 100 ml de sangre. Hemoglobina: ${v.escrito} ${escena.unidad}.`),
     orden: [...dos((v) => `La orden es de ${v.escrito} ${escena.unidad}.`), 'La respuesta de la tiroides está sin medir.'],
     tendon: [`Abertura de ${m.vez.escrito} mm junto al hueso.`, con('corrida') ? `La punta, corrida ${m.vez.corrida} mm hacia adentro.` : ''],
   };
@@ -84,26 +84,27 @@ export function AroPorPartes({ partes, va, huecos, cruzado }: { partes: number; 
   );
 }
 
-/** Qué es cada línea: al costado del aro si hay lugar; si no, debajo. */
-export const dondeLaReferencia = (L: Lugares, w: number, baja: number): { left: number; top: number; width: number } => {
+/** Qué es cada línea: al costado del aro si hay lugar; si no, arriba. */
+export const dondeLaReferencia = (L: Lugares, w: number, h: number, baja: number): { left: number; width: number; top?: number; bottom?: number } => {
   if (w >= ALCANZA_AL_COSTADO) {
     const left = L.x + L.r * 1.14;
     return { left, top: L.y + baja, width: w - left - 16 };
   }
-  return { left: 16, top: L.y + L.r * 1.06 + 12, width: w - 32 };
+  return { left: 16, bottom: h - (L.y - L.r * HASTA_LAS_MARCAS) + 4, width: w - 32 };
 };
 
 /** Lo que se lee sobre el dibujo: el número con su unidad, y qué es cada línea. Aparece recién cuando se llegó. */
 export function LoEscrito({ id, unidad, muestra: m, lugares: L, w, h, veces }: { id: IdDeEscena; unidad: string; muestra: PorAdentro; lugares: Lugares; w: number; h: number; veces: readonly Vez[] }) {
   const con = (x: (typeof m.con)[number]) => m.con.includes(x);
   const numero = { filtro: m.vez.informado ?? '', oxigeno: conComa(m.vez.dibujo, 1), orden: m.vez.escrito, tendon: m.vez.escrito }[id];
-  const suya = { filtro: UNIDAD_DEL_FILTRADO, oxigeno: 'ml de oxígeno', orden: unidad, tendon: unidad }[id];
+  const suya = { filtro: UNIDAD_DEL_FILTRADO, oxigeno: 'ml de oxígeno en 100 ml de sangre', orden: unidad, tendon: unidad }[id];
   const lente = laLente(L, 1, veces);
   const letra = L.r * (id === 'filtro' ? (numero.length > 3 ? 0.17 : 0.36) : id === 'oxigeno' ? 0.27 : 0.3);
   const donde = {
     filtro: { left: L.x + L.r * 0.16, bottom: h - (L.y - (L.r * ANCHO) / 2 - 10) },
-    oxigeno: { left: 0, width: w, bottom: h - (L.y - L.r * 0.19), textAlign: 'center' as const },
-    orden: { left: L.x + L.r * 0.44, top: L.y - L.r * 0.1 },
+    oxigeno: { left: L.x - L.r * 0.66, width: L.r * 1.32, bottom: h - (L.y - L.r * 0.19), textAlign: 'center' as const },
+    // Al lado de los puntos de la otra fecha, que van siempre a la misma distancia.
+    orden: { left: L.x + Math.max(L.r * 0.44, L.r * 0.33 + 26), top: L.y - L.r * 0.1 },
     tendon: { left: lente.x + 16, top: L.y },
   }[id];
   const promedio = con('promedio') ? m.vez.habitual : null;
@@ -114,6 +115,12 @@ export function LoEscrito({ id, unidad, muestra: m, lugares: L, w, h, veces }: {
         <p key={m.vez.id} className="be-contar__numero" data-de={id} style={{ ...donde, fontSize: Math.max(24, letra) }}>
           <strong>{numero}</strong>
           <small>{suya}</small>
+          {/* El del dibujo sale de una cuenta: al lado va el que está en su papel. */}
+          {id === 'oxigeno' ? (
+            <small data-que="papel">
+              Hemoglobina: {m.vez.escrito} {unidad}
+            </small>
+          ) : null}
         </p>
       )}
       {id === 'tendon' && con('corrida') ? (
@@ -128,7 +135,7 @@ export function LoEscrito({ id, unidad, muestra: m, lugares: L, w, h, veces }: {
         </p>
       ) : null}
       {promedio || otra ? (
-        <ul className="be-contar__marca" style={dondeLaReferencia(L, w, id === 'filtro' ? (L.r * ANCHO) / 2 + 14 : L.r * 0.3)}>
+        <ul className="be-contar__marca" style={dondeLaReferencia(L, w, h, id === 'filtro' ? (L.r * ANCHO) / 2 + 14 : L.r * 0.3)}>
           {promedio ? (
             <li data-que="promedio">
               Promedio de {promedio.edades}: {promedio.promedio}
@@ -361,9 +368,9 @@ export function Contar({ alCerrar, ...queCuenta }: { escena: Escena | EscenaDelC
   return (
     <Ventana titulo={escena.nombre} className="be-contar" enfocar={siguiente} alCerrar={alCerrar}>
       <div className="be-contar__todo" data-estado={estado} data-llego={llego ? '' : undefined}>
-        <div ref={medidor} className="be-contar__escena" role="img" aria-label={`${paso.parte}. ${loQueMuestra(escena, paso)}`} onClick={tocar}>
-          {/* Hacia el borde de abajo del aro el cuerpo se va: el nombre de la parte queda limpio. */}
-          <div ref={lienzo} className="be-contar__lienzo" style={seVe ? { maskImage: `linear-gradient(black ${abajo - lugares.r * 0.2}px, transparent ${abajo - 16}px)` } : undefined} />
+        <div ref={medidor} className="be-contar__escena" style={{ ['--be-aro' as string]: `${lugares.r}px` }} role="img" aria-label={`${paso.parte}. ${loQueMuestra(escena, paso)}`} onClick={tocar}>
+          {/* Arriba el cuerpo se va antes del título, y abajo, antes del nombre de la parte. */}
+          <div ref={lienzo} className="be-contar__lienzo" style={seVe ? { maskImage: `linear-gradient(transparent, black ${Math.max(28, lugares.y - lugares.r * 0.9)}px, black ${abajo - lugares.r * 0.2}px, transparent ${abajo - 16}px)` } : undefined} />
           {seVe ? (
             <>
               <div className="be-contar__centro" style={{ left: lugares.x, top: lugares.y, width: lugares.r * 2.16 }}>

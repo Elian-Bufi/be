@@ -265,26 +265,27 @@ export interface EnElIndice {
   readonly nombre: string;
   readonly entero: string;
   readonly lado: 'izquierda' | 'derecha';
-  /** Hasta dónde llega la línea: la pieza y, si va en par, cuál de las dos. */
-  readonly anclas: readonly (readonly [pieza: string, lado?: 1 | -1])[];
-  /** A qué altura del cuerpo está, en metros. */
-  readonly altura: number;
+  /** Hasta dónde llega la línea: la pieza, su lugar con el cuerpo de frente y, si va en par, cuál de las dos. */
+  readonly anclas: readonly (readonly [pieza: string, en: EnMetros, mitad?: 1 | -1])[];
 }
-const delValor = (id: ValorQueSeMira, altura: number, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre: VALORES[id].nombre, entero: VALORES[id].nombre, lado: 'derecha', anclas, altura });
-const delProblema = (id: string, nombre: string, altura: number, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre, entero: id, lado: 'izquierda', anclas, altura });
-/**
- * De arriba hacia abajo: a la derecha los valores, a la izquierda los problemas. La PCR y el peso no están, a propósito: no señalan
- * un lugar del cuerpo.
- */
+/** Desde el medio del cuerpo hacia la derecha de quien mira, y desde el piso. */
+type EnMetros = readonly [x: number, alto: number];
+const delValor = (id: ValorQueSeMira, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre: VALORES[id].nombre, entero: VALORES[id].nombre, lado: 'derecha', anclas });
+const delProblema = (id: string, nombre: string, ...anclas: EnElIndice['anclas']): EnElIndice => ({ id, nombre, entero: id, lado: 'izquierda', anclas });
+const [LA_TIROIDES, EL_RINON]: readonly EnMetros[] = [
+  [0, 1.45],
+  [0.052, 1.112],
+];
+/** A la derecha los valores, a la izquierda los problemas. La PCR y el peso no están, a propósito: no señalan un lugar del cuerpo. */
 export const INDICE: readonly EnElIndice[] = [
-  delValor('tsh', 1.445, ['tiroides']),
-  delValor('hemoglobina', 1.27, ['corazon_i']),
-  delValor('potasio', 1.2, ['corazon_i'], ['rinones', 1]),
-  delValor('creatinina', 1.1, ['rinones', 1]),
-  delProblema('Hipotiroidismo', 'Hipotiroidismo', 1.445, ['tiroides']),
-  delProblema('Tendón roto en el hombro derecho', 'Tendón roto', 1.36, ['m_supraes-']),
-  delProblema('Hipertensión', 'Hipertensión', 1.27, ['corazon_d']),
-  delProblema('Artritis reumatoidea', 'Artritis', 0.78, ['h_palma-']),
+  delValor('tsh', ['tiroides', LA_TIROIDES]),
+  delValor('hemoglobina', ['corazon_i', [0.024, 1.272]]),
+  delValor('potasio', ['corazon_i', [0.024, 1.272]], ['rinones', EL_RINON, 1]),
+  delValor('creatinina', ['rinones', EL_RINON, 1]),
+  delProblema('Hipotiroidismo', 'Hipotiroidismo', ['tiroides', LA_TIROIDES]),
+  delProblema('Tendón roto en el hombro derecho', 'Tendón roto', ['m_supraes-', [-0.119, 1.357]]),
+  delProblema('Hipertensión', 'Hipertensión', ['corazon_d', [0.007, 1.277]]),
+  delProblema('Artritis reumatoidea', 'Artritis', ['h_palma-', [-0.28, 0.78]]),
 ];
 /** Cada cosa de la lista en su lugar, encendida suave: está en la historia, y nada más que eso. */
 export const enSuLugar = (ids: readonly string[]): readonly string[] => [...new Set(ids.flatMap((id) => DONDE[id]?.luz ?? []))].filter((n) => n !== 'PIEL');

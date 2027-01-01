@@ -6,7 +6,7 @@
  * - Encendido quiere decir «está en la historia», no «está mal». Lo que no tiene un lugar no está: no se inventa.
  * - Alrededor no va el tiempo a escala: cada año ocupa según cuántos papeles tiene, y los años sin papeles no están.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { Icono } from '../../../components/icono';
 import './indice.css';
 import type { CuerpoVivo } from './cuerpo';
@@ -18,31 +18,106 @@ export interface ElLugar {
   readonly r: number;
 }
 /** Dónde va el aro en la caja: abajo quedan los botones que mueven el cuerpo, y por fuera, los años. */
-export const elAroDelIndice = (w: number, h: number): ElLugar => {
-  const alto = h - 56;
+export const elAroDelIndice = (w: number, h: number, rem: number): ElLugar => {
+  const alto = h - Math.min(rem * 2.5, 52) - 16;
   return { x: w / 2, y: alto / 2, r: Math.max(60, Math.min(w, alto) / 2 - 18) };
 };
 /** Entre qué alturas van los nombres, en radios: más arriba el aro es angosto y taparían la cabeza. */
-export const NOMBRES_ENTRE = [-0.52, 0.76] as const;
-/** Con menos que esto los nombres taparían el cuerpo: quedan los puntos, y se lee solo el de lo que se señala o se toca. */
-export const LES_ALCANZA = 330;
+const NOMBRES_ENTRE = [-0.52, 0.76] as const;
 /** El cuerpo entero, adentro del aro. */
 export const METROS_EN_EL_ARO = 1.98;
+/** La altura que va en el centro del aro. */
+const AL_MEDIO = 0.84;
+/** Hasta dónde llega el cuerpo hacia cada costado, desde cada altura hacia abajo, en metros: la cabeza, el hombro, el brazo, la mano y la pierna. */
+const SILUETA = [
+  [9, 0.09],
+  [1.43, 0.17],
+  [1.39, 0.23],
+  [1.35, 0.26],
+  [1.1, 0.29],
+  [0.98, 0.32],
+  [0.63, 0.19],
+] as const;
+/** Cuánto sigue derecha la línea al salir del nombre, y cuánto aire queda entre él y el cuerpo. */
+const [SALE, AIRE] = [8, 5];
+/** Las letras que se prueban, en rem. Si no entran con ninguna, quedan los puntos, y se lee solo el nombre de lo que se señala o se toca. */
+const LETRAS = [0.8125, 0.75] as const;
+/** Dónde dobla la línea: todas las de un lado en la misma vertical, salvo que su lugar esté más afuera. */
+const codo = (lado: EnElIndice['lado'], vertical: number, x: number): number => (lado === 'derecha' ? Math.max(vertical, x + 6) : Math.min(vertical, x - 6));
 
-/** A qué altura va cada nombre, desde la de su lugar: separados, en orden y sin salirse. */
-export function repartir(pide: readonly number[], cada: number, desde: number, hasta: number): readonly number[] {
-  const y = [...pide];
-  // Se apartan de a pares hasta que entran; el corrimiento se reparte entre los dos.
-  for (let vuelta = 0; vuelta < 60; vuelta++) {
-    for (let i = 1; i < y.length; i++) {
-      const falta = cada - (y[i] - y[i - 1]);
-      if (falta <= 0) continue;
-      y[i - 1] -= falta / 2;
-      y[i] += falta / 2;
+type Punto = readonly [x: number, y: number];
+/** Si dos tramos se cruzan. Los que llegan al mismo punto no se cruzan: se juntan. */
+export function seCruzan([a, b]: readonly [Punto, Punto], [c, d]: readonly [Punto, Punto]): boolean {
+  const de = (p: Punto, q: Punto, r: Punto) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return de(a, b, c) * de(a, b, d) < -1e-6 && de(c, d, a) * de(c, d, b) < -1e-6;
+}
+/** A cuánto pasa un tramo de un punto. */
+function aCuanto([a, b]: readonly [Punto, Punto], p: Punto): number {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+}
+/** Una línea que pasa rozando el lugar de otra parece que llega ahí. */
+export const rozan = (a: readonly [Punto, Punto], b: readonly [Punto, Punto]): boolean => Math.hypot(a[1][0] - b[1][0], a[1][1] - b[1][1]) > 1 && Math.min(aCuanto(a, b[1]), aCuanto(b, a[1])) < 7;
+const enTodosLosOrdenes = <T,>(l: readonly T[]): readonly (readonly T[])[] => (l.length < 2 ? [l] : l.flatMap((x, i) => enTodosLosOrdenes([...l.slice(0, i), ...l.slice(i + 1)]).map((r) => [x, ...r])));
+
+export interface UnNombre extends EnElIndice {
+  readonly y: number;
+  /** Del centro del aro al borde de afuera del nombre. */
+  readonly borde: number;
+}
+export interface Acomodados {
+  readonly nombres: readonly UnNombre[];
+  /** En píxeles. */
+  readonly letra: number;
+  /** Si entran todos sin taparse ni tapar el cuerpo. */
+  readonly entran: boolean;
+}
+/**
+ * Dónde va cada nombre: lo más cerca que se puede de la altura de su lugar, sin tocar el cuerpo ni a otro nombre, y en el orden en que
+ * ninguna línea cruza a otra. `ancho`: cuánto mide cada uno, en veces su letra.
+ */
+export function acomodar(indice: readonly EnElIndice[], { y: cy, r }: ElLugar, cada: number, rem: number, ancho: (i: EnElIndice) => number): Acomodados {
+  const porMetro = (r * 2) / METROS_EN_EL_ARO;
+  const [desde, hasta] = [cy + r * NOMBRES_ENTRE[0], cy + r * NOMBRES_ENTRE[1]];
+  const enElAro = (y: number) => Math.sqrt(Math.max(0, r ** 2 - (Math.abs(y - cy) + 10) ** 2)) - 14;
+  const ahi = (y: number) => SILUETA.findLast(([alto]) => AL_MEDIO - (y - cy) / porMetro <= alto)![1] * porMetro;
+  const delCuerpo = (y: number) => Math.max(ahi(y - 8), ahi(y + 8));
+  const puntos = (i: EnElIndice): readonly Punto[] => i.anclas.map(([, [x, alto]]) => [x * porMetro, cy + (AL_MEDIO - alto) * porMetro]);
+  const pide = (i: EnElIndice) => puntos(i).reduce((s, [, y]) => s + y, 0) / i.anclas.length;
+  type Van = { readonly van: readonly UnNombre[]; readonly mal: number };
+  const unLado = (lado: EnElIndice['lado'], letra: number): Van | null => {
+    const z = lado === 'derecha' ? 1 : -1;
+    let mejor: Van | null = null;
+    for (const orden of enTodosLosOrdenes(indice.filter((i) => i.lado === lado))) {
+      let y = desde - cada;
+      const van = orden.map((i): UnNombre => {
+        y = Math.max(y + cada, pide(i));
+        while (y <= hasta && enElAro(y) - ancho(i) * letra < delCuerpo(y) + AIRE) y++;
+        return { ...i, y, borde: enElAro(y) };
+      });
+      if (y > hasta) continue;
+      const vertical = z * (Math.min(...van.map((i) => i.borde - ancho(i) * letra)) - SALE);
+      const lineas = van.map((i) => puntos(i).map((p) => [[codo(lado, vertical, p[0]), i.y], p] as const));
+      const pares = lineas.flatMap((l, n) => lineas.slice(n + 1).flatMap((m) => l.flatMap((a) => m.map((b) => [a, b] as const))));
+      const mal = pares.filter(([a, b]) => seCruzan(a, b)).length * 1e5 + pares.filter(([a, b]) => rozan(a, b)).length * 1e3 + van.reduce((s, i) => s + Math.abs(i.y - pide(i)), 0);
+      if (!mejor || mal < mejor.mal) mejor = { van, mal };
     }
-    for (let i = 0; i < y.length; i++) y[i] = Math.max(desde + i * cada, Math.min(hasta - (y.length - 1 - i) * cada, y[i]));
+    return mejor;
+  };
+  let mejor: (Acomodados & { readonly mal: number }) | null = null;
+  for (const [n, l] of LETRAS.entries()) {
+    const [a, b] = [unLado('izquierda', l * rem), unLado('derecha', l * rem)];
+    // La letra más chica, solo si así quedan mucho más cerca de su lugar.
+    const mal = a && b ? a.mal + b.mal + n * 40 : Infinity;
+    if (a && b && mal < (mejor?.mal ?? Infinity)) mejor = { nombres: [...a.van, ...b.van], letra: l * rem, entran: true, mal };
   }
-  return y;
+  if (mejor) return mejor;
+  const nombres = (['izquierda', 'derecha'] as const).flatMap((lado) => indice.filter((i) => i.lado === lado).map((i, n, l): UnNombre => {
+    const y = desde + ((n + 0.5) * (hasta - desde)) / l.length;
+    return { ...i, y, borde: enElAro(y) };
+  }));
+  return { nombres, letra: LETRAS[1] * rem, entran: false };
 }
 
 interface Donde {
@@ -65,18 +140,18 @@ export function useLasLineas(indice: readonly EnElIndice[]): LasLineas {
       seguir: (c) => {
         const raiz = capa.current;
         if (!raiz) return;
-        for (const { id, anclas, lado } of indice) {
+        const van = indice.flatMap(({ id, anclas, lado }) => {
           const nombre = raiz.querySelector<HTMLElement>(`[data-indice="${id}"]`);
           const linea = raiz.querySelector<SVGPathElement>(`[data-linea="${id}"]`);
-          if (!nombre || !linea) continue;
-          const van = anclas.map(([pieza, mitad]) => c.donde(pieza, mitad));
-          puntos.current.set(id, van);
+          if (!nombre || !linea) return [];
           // El nombre va centrado en su altura: `top` ya es la mitad.
-          const y = nombre.offsetTop;
           const x = lado === 'derecha' ? nombre.offsetLeft - 2 : nombre.offsetLeft + nombre.offsetWidth + 2;
-          const z = lado === 'derecha' ? -1 : 1;
-          const soloElPunto = nombre.hasAttribute('data-calla');
-          linea.setAttribute('d', van.map((a) => `${soloElPunto ? 'M' : `M${x.toFixed(1)} ${y.toFixed(1)}h${z * 8}L`}${a.x.toFixed(1)} ${a.y.toFixed(1)}${soloElPunto ? 'm-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0' : 'm-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'}`).join(''));
+          return [{ id, lado, linea, x, y: nombre.offsetTop, calla: nombre.hasAttribute('data-calla'), anclas: anclas.map(([pieza, , mitad]) => c.donde(pieza, mitad)) }];
+        });
+        const vertical = { izquierda: Math.max(...van.map((i) => (i.lado === 'izquierda' ? i.x : -Infinity))) + SALE, derecha: Math.min(...van.map((i) => (i.lado === 'derecha' ? i.x : Infinity))) - SALE };
+        for (const { id, lado, linea, x, y, calla: soloElPunto, anclas } of van) {
+          puntos.current.set(id, anclas);
+          linea.setAttribute('d', anclas.map((a) => `${soloElPunto ? 'M' : `M${x.toFixed(1)} ${y.toFixed(1)}H${codo(lado, vertical[lado], a.x).toFixed(1)}L`}${a.x.toFixed(1)} ${a.y.toFixed(1)}${soloElPunto ? 'm-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0' : 'm-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0'}`).join(''));
         }
       },
       cerca: (x, y) => {
@@ -91,20 +166,25 @@ export function useLasLineas(indice: readonly EnElIndice[]): LasLineas {
   );
 }
 
-export function LosNombres({ indice, lineas, lugar: L, metros, cada, senalados, mirado, deEseDia, alSenalar, alMirar }: { indice: readonly EnElIndice[]; lineas: LasLineas; lugar: ElLugar; metros: number; cada: number; senalados: readonly string[]; mirado: string | null; /** De qué habla el día elegido: los demás nombres se apartan. */ deEseDia: readonly string[] | null; alSenalar: (ids: readonly string[]) => void; alMirar: (id: string | null) => void }) {
-  const porMetro = (L.r * 2) / METROS_EN_EL_ARO;
-  const lados = (['izquierda', 'derecha'] as const).map((lado) => {
-    const van = indice.filter((i) => i.lado === lado);
-    const altos = repartir(van.map((i) => L.y + (metros / 2 - i.altura) * porMetro), cada, L.y + L.r * NOMBRES_ENTRE[0], L.y + L.r * NOMBRES_ENTRE[1]);
-    return van.map((i, n) => {
-      const y = altos[n];
-      const medio = Math.sqrt(Math.max(0, L.r ** 2 - (Math.abs(y - L.y) + 10) ** 2)) - 14;
-      return { ...i, y, borde: medio };
-    });
-  });
+export function LosNombres({ indice, lineas, lugar: L, cada, rem, senalados, mirado, deEseDia, alSenalar, alMirar }: { indice: readonly EnElIndice[]; lineas: LasLineas; lugar: ElLugar; cada: number; rem: number; senalados: readonly string[]; mirado: string | null; /** De qué habla el día elegido: los demás nombres se apartan. */ deEseDia: readonly string[] | null; alSenalar: (ids: readonly string[]) => void; alMirar: (id: string | null) => void }) {
+  /** Cuánto mide cada nombre, en veces su letra. Hasta medirlo, lo que mide uno de los más anchos. */
+  const [anchos, setAnchos] = useState<Readonly<Record<string, number>>>({});
+  useLayoutEffect(() => {
+    let sigue = true;
+    const medir = () => {
+      if (!sigue || !lineas.capa.current) return;
+      const van = [...lineas.capa.current.querySelectorAll<HTMLElement>('[data-indice] > span')].map((e) => [e.parentElement!.dataset.indice!, e.offsetWidth / parseFloat(getComputedStyle(e).fontSize)] as const);
+      setAnchos((antes) => (van.every(([id, a]) => Math.abs((antes[id] ?? 0) - a) < 0.05) ? antes : Object.fromEntries(van)));
+    };
+    medir();
+    // La letra puede llegar después.
+    void document.fonts?.ready.then(medir);
+    return () => void (sigue = false);
+  }, [indice, lineas]);
+  const { nombres, letra, entran } = useMemo(() => acomodar(indice, L, cada, rem, (i) => anchos[i.id] ?? i.nombre.length * 0.55), [L, anchos, cada, indice, rem]);
   const va = (id: string) => senalados.includes(id) || mirado === id || !!deEseDia?.includes(id);
   // De cerca, los otros nombres caerían encima de lo que se mira.
-  const calla = (id: string) => !va(id) && (!!mirado || L.x * 2 < LES_ALCANZA);
+  const calla = (id: string) => !va(id) && (!!mirado || !entran);
   const hayOtro = senalados.length > 0 || !!mirado || !!deEseDia;
   return (
     <div ref={lineas.capa} className="be-indice">
@@ -114,7 +194,7 @@ export function LosNombres({ indice, lineas, lugar: L, metros, cada, senalados, 
         ))}
       </svg>
       <ul aria-label="Cada cosa en su lugar">
-        {lados.flat().map((i) => (
+        {nombres.map((i) => (
           <li key={i.id}>
             <button
               type="button"
@@ -124,14 +204,14 @@ export function LosNombres({ indice, lineas, lugar: L, metros, cada, senalados, 
               data-calla={calla(i.id) ? '' : undefined}
               aria-pressed={mirado === i.id}
               aria-label={`${i.entero}: ver en el cuerpo`}
-              style={{ top: i.y, ...(i.lado === 'derecha' ? { right: L.x - i.borde } : { left: L.x - i.borde }) }}
+              style={{ top: i.y, fontSize: letra, ...(i.lado === 'derecha' ? { right: L.x - i.borde } : { left: L.x - i.borde }) }}
               onPointerEnter={(e) => e.pointerType === 'mouse' && alSenalar([i.id])}
               onPointerLeave={() => alSenalar([])}
               onFocus={() => alSenalar([i.id])}
               onBlur={() => alSenalar([])}
               onClick={() => alMirar(mirado === i.id ? null : i.id)}
             >
-              {i.nombre}
+              <span>{i.nombre}</span>
               {mirado === i.id ? <Icono nombre="cerrar" tamano={15} /> : null}
             </button>
           </li>

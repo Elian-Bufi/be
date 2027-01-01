@@ -39,7 +39,7 @@ const P = await import('../src/app/nuevo/clinica/contar-dibujos.ts');
 const { createElement } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const pintar = (pieza, con) => renderToStaticMarkup(createElement(pieza, con));
-const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')), ...(await import('../src/app/nuevo/clinica/indice.tsx')) };
+const PANTALLA = { ...(await import('../src/app/nuevo/clinica/equipo.tsx')), ...(await import('../src/app/nuevo/clinica/dibujos.tsx')), ...(await import('../src/app/nuevo/clinica/historia.tsx')), ...(await import('../src/app/nuevo/clinica/tiempo.tsx')), ...(await import('../src/app/nuevo/clinica/explicar.tsx')), ...(await import('../src/app/nuevo/clinica/contar.tsx')), ...(await import('../src/app/nuevo/clinica/indice.tsx')), ...(await import('../src/app/nuevo/clinica/cuerpo.tsx')) };
 const archivos = readdirSync(CARPETA).map((a) => ({ a, t: readFileSync(new URL(a, CARPETA), 'utf8') }));
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -240,6 +240,13 @@ describe('explicar', () => {
     assert.ok(Math.abs(alto(deLaReso) / 16 - mm) < 1e-6);
     const [, x0, x1] = /M([\d.]+) [\d.]+H([\d.]+)M/.exec(deLaReso.slice(deLaReso.lastIndexOf('be-clinica__medida')));
     assert.ok(Math.abs((x1 - x0 + 3) / 12 - mm) < 1e-6, 'lo que se corrió la punta');
+  });
+  it('en qué parte del borde está la abertura no lo dice ningún estudio, y la explicación tampoco', () => {
+    const EN_EL_BORDE = /esquina|punta de|adelante|atr[aá]s|anterior|posterior|borde de/i;
+    for (const id of ['eco-hombro', 'resonancia']) assert.doesNotMatch(C.HECHOS.find((h) => h.id === id).texto, EN_EL_BORDE, id);
+    const e = E.lasEscenas(historia).find((x) => x.id === 'tendon');
+    for (const v of e.veces) for (const p of e.pasos(v, e.veces[0])) assert.doesNotMatch(p.dice, EN_EL_BORDE, p.dice);
+    assert.match(e.elDibujo, /Tampoco dicen en qué parte del borde está la abertura: se la dibujó en el medio/);
   });
   it('riñón, presión y lo que toma: los tres sobre el cuerpo, y de ella solo qué coincidió', () => {
     const e = E.elConjunto(historia);
@@ -479,7 +486,15 @@ describe('cada pantalla entera, como abre', () => {
     assert.equal(veces(t, 'aria-label="El tendón del hombro"'), 1);
     assert.match(t, /aria-label="El tendón del hombro"[^>]*>Tendón</);
     assert.match(t, />Creatinina</);
-    assert.match(pintar(PANTALLA.ElConjunto, { escena: E.elConjunto(historia), elegir: null }), /Encendido: El corazón, las arterias, el estómago y los riñones/);
+    const conjunto = pintar(PANTALLA.ElConjunto, { escena: E.elConjunto(historia), elegir: null });
+    assert.match(conjunto, /Encendido: El corazón, las arterias, el estómago y los riñones/);
+    for (const x of [t, conjunto]) assert.doesNotMatch(x, /be-clinica__aro/, 'el aro dice cuánto va: sin nada que recorrer, no está');
+  });
+  it('el aro está solo donde hay un avance, y su punto lo dice', () => {
+    const cuerpo = (mas) => pintar(PANTALLA.Cuerpo, { mira: L.ENTERO, ...mas });
+    assert.doesNotMatch(cuerpo({}), /be-clinica__aro|be-clinica__punto/);
+    assert.match(cuerpo({ avance: 0 }), /be-clinica__aro[^]*rotate\(0deg\)/);
+    assert.match(cuerpo({ avance: 0.25 }), /be-clinica__aro[^]*rotate\(90deg\)/);
   });
   it('el pie de cada dibujo dice contra qué se compara, y nada que no esté dibujado', () => {
     const pie = (id, i) => {
@@ -692,7 +707,7 @@ describe('contárselo', () => {
     const lee = (e, p) => `${p.parte}|${pintar(PANTALLA.LoEscrito, { id: e.id, unidad: e.unidad, muestra: p.dibujo, lugares: lugar, w, h, veces: e.veces }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')}`;
     const va = (id) => conDibujo(escenas[id]).map((p) => lee(escenas[id], p));
     assert.deepEqual(va('filtro'), ['Por dentro|', 'Por dentro|', '24 nov 2026||49|ml/min/1,73 m²|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '14 ago 2023||87|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|', '24 nov 2026||49|ml/min/1,73 m²|Promedio de 60 a 69 años: 85|14 ago 2023: 87|']);
-    assert.deepEqual(va('oxigeno'), ['Por dentro|', 'Por dentro|', '24 nov 2026||15,7|ml de oxígeno|', '14 ago 2023||17,6|ml de oxígeno|', ...Array(3).fill('24 nov 2026||15,7|ml de oxígeno|14 ago 2023: 17,6|')]);
+    assert.deepEqual(va('oxigeno'), ['Por dentro|', 'Por dentro|', ...['24 nov 2026||15,7|', '14 ago 2023||17,6|', ...Array(3).fill('24 nov 2026||15,7|')].map((x, i) => `${x}ml de oxígeno en 100 ml de sangre|Hemoglobina: ${i === 1 ? '13,1' : '11,7'} g/dl|${i > 1 ? '14 ago 2023: 17,6|' : ''}`)], 'al lado de la cuenta, el número que está en su papel');
     assert.deepEqual(va('orden'), ['En el cuerpo|', ...Array(3).fill('En el cuerpo||Respuesta: sin medir|'), '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|14 ago 2023: 2,6|', '15 jun 2026||6,8|mUI/l|Respuesta: sin medir|']);
     assert.deepEqual(va('tendon'), ['Por dentro|', 'Por dentro|', '9 jun 2026||16|mm|', '9 jun 2026||16|mm|12|mm|']);
     assert.deepEqual(ultima(escenas.filtro).slice(1, 7).map((p) => PANTALLA.loQueMuestra(escenas.filtro, p)), [
@@ -704,7 +719,7 @@ describe('contárselo', () => {
       '49 ml/min/1,73 m². El promedio de 60 a 69 años es 85. La primera vez, el 14 ago 2023, 87.',
     ]);
     const dicho = (id, n = -1) => PANTALLA.loQueMuestra(escenas[id], conDibujo(escenas[id]).at(n));
-    assert.equal(dicho('oxigeno'), '15,7 ml de oxígeno en 100 ml de sangre. La primera vez, el 14 ago 2023, 17,6.');
+    assert.equal(dicho('oxigeno'), '15,7 ml de oxígeno en 100 ml de sangre. Hemoglobina: 11,7 g/dl. La primera vez, el 14 ago 2023, 17,6.');
     assert.equal(dicho('orden'), 'La orden es de 6,8 mUI/l. La respuesta de la tiroides está sin medir.');
     assert.equal(dicho('orden', -2), 'La orden es de 6,8 mUI/l. La primera vez, el 14 ago 2023, 2,6. La respuesta de la tiroides está sin medir.');
     assert.equal(dicho('tendon'), 'Abertura de 16 mm junto al hueso. La punta, corrida 12 mm hacia adentro.');
@@ -831,15 +846,16 @@ describe('contárselo', () => {
       }
   });
   it('en cada pantalla el aro entra con su nombre, y lo que dice qué es cada línea no lo toca', () => {
-    for (const [ww, hh] of [[1480, 510], [1230, 490], [412, 560], [390, 560], [320, 300]]) {
-      const l = P.losLugares(ww, hh, 16);
+    for (const [ww, hh, rem] of [[1480, 510, 16], [1230, 490, 16], [900, 500, 16], [412, 560, 16], [390, 560, 16], [390, 590, 32], [320, 300, 16]]) {
+      const l = P.losLugares(ww, hh, rem);
       assert.ok(l.r * 2.1 < ww && l.y - l.r * 1.06 >= 0 && l.y + l.r + 12 <= hh, `${ww}×${hh}: ${l.r}`);
+      if (ww < 1000) assert.ok(hh - (l.y + l.r * 1.06) <= 16, `${ww}: la frase va junto al dibujo`);
       const { x, k } = P.elRinon(l);
       assert.ok(Math.hypot(x - 0.55 * k - l.x, 0.6 * k) < l.r * 0.93 && Math.hypot(x - l.x, k) < l.r * 0.93);
-      const ref = PANTALLA.dondeLaReferencia(l, ww, 60);
-      assert.ok(ref.left + ref.width <= ww && ref.width >= 250, `${ww}: ${ref.width}`);
-      assert.ok(ref.left > l.x + l.r * 1.06 || ref.top >= l.y + l.r + 12, 'al costado o debajo del nombre');
-      assert.ok(ref.top + 42 <= hh, `${ww}×${hh}: entra`);
+      const ref = PANTALLA.dondeLaReferencia(l, ww, hh, 60);
+      assert.ok(ref.left + ref.width <= ww && ref.width >= 190, `${ww}: ${ref.width}`);
+      if (ww < 1000) assert.ok(hh - ref.bottom <= l.y - l.r * 1.06 && hh - ref.bottom >= 42, `${ww}×${hh}: arriba del aro, y entra`);
+      else assert.ok(ref.left > l.x + l.r * 1.06 && ref.top + 42 <= hh && ref.width >= 250, 'al costado');
     }
     assert.ok(P.losLugares(1480, 510, 16).r > 225, 'lo más grande que entra');
   });
@@ -938,20 +954,48 @@ describe('el cuerpo como índice', () => {
     assert.match(ver(dias.at(-1)), /aria-label="El día siguiente" disabled=""/);
     assert.doesNotMatch(ver(dias[3]), /disabled/);
   });
-  it('los nombres no se pisan ni se cambian de orden, y quedan adentro del aro', () => {
-    for (const [ancho, alto, cada] of [[480, 513, 30], [350, 416, 44], [286, 352, 44]]) {
-      const l = PANTALLA.elAroDelIndice(ancho, alto);
-      assert.ok(l.x - l.r >= 16 && l.y - l.r >= 16 && l.y + l.r <= alto - 56);
+  /** Lo que mide cada nombre, medido en el navegador: en veces su letra. */
+  const ANCHO = { tsh: 2.05, hemoglobina: 6.35, potasio: 3.6, creatinina: 4.9, Hipotiroidismo: 7, 'Tendón roto en el hombro derecho': 5.75, Hipertensión: 6.1, 'Artritis reumatoidea': 3.25 };
+  const acomodar = (ancho, alto, cada, rem = 16) => {
+    const l = PANTALLA.elAroDelIndice(ancho, alto, rem);
+    return { l, porMetro: (l.r * 2) / PANTALLA.METROS_EN_EL_ARO, ...PANTALLA.acomodar(L.INDICE, l, cada, rem, (i) => ANCHO[i.id]) };
+  };
+  const PANTALLAS = [[477, 511, 30], [520, 540, 30], [372, 414, 44], [350, 416, 44]];
+  it('los nombres no se pisan, quedan adentro del aro y no tapan el cuerpo', () => {
+    for (const [ancho, alto, cada] of PANTALLAS) {
+      const { l, porMetro, nombres, letra, entran } = acomodar(ancho, alto, cada);
+      assert.ok(entran, `${ancho}`);
+      assert.deepEqual(nombres.map((i) => i.id).sort(), L.INDICE.map((i) => i.id).sort());
       for (const lado of ['izquierda', 'derecha']) {
-        const pide = L.INDICE.filter((i) => i.lado === lado).map((i) => i.altura);
-        assert.deepEqual([...pide].sort((x, y) => y - x), pide, 'de arriba hacia abajo: las líneas no se cruzan');
-        const y = PANTALLA.repartir(pide.map((a) => l.y + (0.84 - a) * ((l.r * 2) / PANTALLA.METROS_EN_EL_ARO)), cada, l.y + l.r * PANTALLA.NOMBRES_ENTRE[0], l.y + l.r * PANTALLA.NOMBRES_ENTRE[1]);
-        for (let i = 1; i < y.length; i++) assert.ok(y[i] - y[i - 1] >= cada - 0.5, `${ancho}: ${y}`);
-        assert.ok(y[0] >= l.y + l.r * PANTALLA.NOMBRES_ENTRE[0] - 0.5 && y.at(-1) <= l.y + l.r * PANTALLA.NOMBRES_ENTRE[1] + 0.5, `${ancho}: ${y}`);
+        const van = nombres.filter((i) => i.lado === lado);
+        for (const [n, i] of van.entries()) {
+          if (n) assert.ok(i.y - van[n - 1].y >= cada - 1e-6, `${ancho}: ${i.nombre}`);
+          assert.ok(Math.hypot(i.borde, Math.abs(i.y - l.y) + 8) < l.r - 10, `${i.nombre} no toca las marcas`);
+          const altura = 0.84 - (i.y - l.y) / porMetro;
+          // La cabeza, el hombro, el brazo, la mano y la pierna, medidos sobre el modelo.
+          const cuerpo = altura > 1.43 ? 0.08 : altura > 1.36 ? 0.2 : altura > 1.1 ? 0.26 : altura > 0.63 ? 0.3 : 0.16;
+          assert.ok(i.borde - ANCHO[i.id] * letra >= cuerpo * porMetro, `${ancho}: ${i.nombre} se mete en el cuerpo`);
+        }
       }
     }
-    assert.deepEqual(PANTALLA.repartir([0, 100], 30, -50, 200), [0, 100], 'si ya están separados, no se mueven');
-    assert.deepEqual(PANTALLA.repartir([100, 110, 300], 30, 0, 400), [90, 120, 300], 'los que se pisan se apartan lo mismo cada uno, y el resto queda');
+    assert.equal(acomodar(350, 416, 44).letra, 12);
+    assert.equal(acomodar(477, 511, 30).letra, 13, 'si entra bien, la letra de siempre');
+    assert.equal(acomodar(286, 352, 44).entran, false, 'en el más chico quedan los puntos');
+    assert.equal(acomodar(350, 416, 58, 32).entran, false, 'y con la letra al doble, también');
+  });
+  it('ninguna línea cruza a otra ni pasa rozando el lugar de otra', () => {
+    assert.ok(PANTALLA.seCruzan([[0, 0], [10, 10]], [[0, 10], [10, 0]]));
+    assert.ok(!PANTALLA.seCruzan([[0, 0], [10, 10]], [[0, 10], [10, 10]]), 'llegar al mismo lugar no es cruzarse');
+    for (const [ancho, alto, cada] of PANTALLAS) {
+      const { l, porMetro, nombres, letra } = acomodar(ancho, alto, cada);
+      for (const lado of ['izquierda', 'derecha']) {
+        const van = nombres.filter((i) => i.lado === lado);
+        const z = lado === 'derecha' ? 1 : -1;
+        const dobla = Math.min(...van.map((i) => i.borde - ANCHO[i.id] * letra)) - 8;
+        const lineas = van.map((i) => i.anclas.map(([, [x, a]]) => [[z * Math.max(dobla, z * x * porMetro + 6), i.y], [x * porMetro, l.y + (0.84 - a) * porMetro]]));
+        for (const [n, a] of lineas.entries()) for (const b of lineas.slice(n + 1)) for (const p of a) for (const q of b) assert.ok(!PANTALLA.seCruzan(p, q) && !PANTALLA.rozan(p, q), `${ancho}, ${lado}: ${van[n].nombre}`);
+      }
+    }
   });
 });
 

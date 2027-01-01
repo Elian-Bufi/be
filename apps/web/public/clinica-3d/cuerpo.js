@@ -337,7 +337,9 @@
         // Cuánto mide un píxel a la distancia de la pieza. Con eso se corre la mirada hasta que la pieza cae donde se pidió.
         const px = 1 / P.porMetro;
         const [dx, dy] = [(P.x - w / 2) * px, (P.y - h / 2) * px];
-        Object.assign(M, { x: c.x - Math.cos(M.a) * dx, y: c.y + dy, z: c.z + Math.sin(M.a) * dx, d: (px * h) / 2 / TAN });
+        // Se corre de costado y para arriba como se ve, no como está parada: mirada desde arriba, subirla sería acercarla.
+        const sube = Math.sin(M.e) * dy;
+        Object.assign(M, { x: c.x - Math.cos(M.a) * dx - Math.sin(M.a) * sube, y: c.y + Math.cos(M.e) * dy, z: c.z + Math.sin(M.a) * dx - Math.cos(M.a) * sube, d: (px * h) / 2 / TAN });
       } else {
         if (pide.centro) c.y = pide.centro;
         // `medio`: a qué altura de la caja va el centro, si no es la mitad. Quien lo pide ya contó cuánto entra.

@@ -203,6 +203,16 @@ html:has(.be-contar[open]) {
   white-space: nowrap;
 }
 
+/* Entre las dos paredes de la arteria: si no entra en un renglón, va en dos. */
+.be-contar__numero[data-de='oxigeno'] > small {
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.be-contar__numero > [data-que='papel'] {
+  color: var(--texto);
+}
+
 .be-contar__rotulo {
   position: absolute;
   color: var(--texto);
@@ -346,14 +356,24 @@ html:has(.be-contar[open]) {
     line-height: 1.375;
   }
 
+  /* El alto que sobra se reparte: arriba del dibujo y debajo de la frase, nunca entre los dos. */
+  .be-contar__escena {
+    flex: 2 1 calc(98.6vw + 4.75rem);
+    min-height: min(16rem, 42dvh);
+  }
+
   .be-contar__habla {
+    flex: 1 0 auto;
+    align-content: space-between;
     grid-template-columns: 1fr auto;
     justify-items: start;
     gap: 1rem;
     padding: 0.25rem 1.25rem 1.25rem;
   }
 
+  /* La frase va junto al dibujo; lo que sobra queda abajo. */
   .be-contar__frases {
+    align-items: start;
     grid-column: 1 / -1;
     grid-row: 1;
     justify-self: stretch;
@@ -383,9 +403,24 @@ html:has(.be-contar[open]) {
     justify-content: center;
   }
 
-  .be-contar__boton.be-redondo {
+  /* Van adentro del aro: si queda chico, la letra también. */
+  .be-contar__numero[data-de='oxigeno'] > small,
+  .be-contar__rotulo {
+    font-size: min(0.875rem, 4.6vw, calc(var(--be-aro) * 0.1));
+  }
+
+  .be-contar__habla > .be-contar__boton.be-redondo.be-redondo {
     width: min(3.5rem, 18vw);
+    min-width: 0;
     height: min(3.5rem, 18vw);
+    min-height: 0;
+  }
+
+  .be-contar.be-ventana > .be-ventana__cabeza .be-redondo {
+    width: min(2.75rem, 18vw);
+    min-width: 0;
+    height: min(2.75rem, 18vw);
+    min-height: 0;
   }
 }
 

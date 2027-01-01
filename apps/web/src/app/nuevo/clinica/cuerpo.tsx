@@ -59,8 +59,8 @@ export const traerElModulo = (): Promise<ElModulo> => {
   return p;
 };
 
-/** El aro de BE: fino, con sus marcas, y el punto que dice por dónde se va (`avance`, de 0 a 1). */
-export function Aro({ avance = null }: { avance?: number | null }) {
+/** El aro de BE: fino, con sus marcas, y el punto que dice por dónde se va (`avance`, de 0 a 1). Sin nada que recorrer, no va. */
+export function Aro({ avance }: { avance: number }) {
   const marcas = Array.from({ length: 60 }, (_, i) => {
     const a = (i / 60) * 2 * Math.PI;
     const r = i % 5 ? 97 : 94;
@@ -70,11 +70,9 @@ export function Aro({ avance = null }: { avance?: number | null }) {
     <svg className="be-clinica__aro" viewBox="-4 -4 208 208" aria-hidden="true">
       <circle cx="100" cy="100" r="99" />
       <path d={marcas} />
-      {avance === null ? null : (
-        <g className="be-clinica__punto" style={{ transform: `rotate(${avance * 360}deg)` }}>
-          <circle cx="100" cy="1" r="2.6" />
-        </g>
-      )}
+      <g className="be-clinica__punto" style={{ transform: `rotate(${avance * 360}deg)` }}>
+        <circle cx="100" cy="1" r="2.6" />
+      </g>
     </svg>
   );
 }
@@ -146,7 +144,7 @@ export function Cuerpo({
 
   return (
     <div className="be-clinica__lamina" data-estado={estado}>
-      {aro ?? <Aro avance={avance} />}
+      {aro ?? (avance === null ? null : <Aro avance={avance} />)}
       <div
         ref={lugar}
         className="be-clinica__lienzo"

@@ -96,7 +96,8 @@
 
 .be-indice__aro text {
   fill: var(--tenue);
-  font: 400 0.6875rem/1 var(--be-eje);
+  /* El arco de cada año no crece con la letra: más que esto, los años se pisan. Cada fecha se lee grande fuera del aro. */
+  font: 400 min(0.6875rem, 13px) / 1 var(--be-eje);
 }
 
 .be-indice__aro [data-va=''] > text,

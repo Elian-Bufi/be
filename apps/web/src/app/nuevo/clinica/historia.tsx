@@ -48,7 +48,7 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
   const indice = useMemo(() => INDICE.filter((i) => HOJA.some((b) => b.renglones.some((r) => r.nombre === i.id)) || LOS_VALORES.some((v) => v === i.id && serieDe(historia, v).length > 0)), [historia]);
   const lineas = useLasLineas(indice);
   const [caja, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
-  const aro = useMemo(() => (w && h ? elAroDelIndice(w, h) : null), [w, h]);
+  const aro = useMemo(() => (w && h ? elAroDelIndice(w, h, rem) : null), [w, h, rem]);
   const delDia = useMemo(() => (dia ? [...new Set(papeles.filter((p) => p.fecha === dia).flatMap(deQueHabla))] : null), [dia, papeles]);
   const enLaHoja = useMemo((): AdondeVa => {
     const enElAro = (c: EnElCuerpo): AdondeVa => (aro ? { ...c, alto: ((c.alto ?? METROS_EN_EL_ARO) * h) / (aro.r * 2), medio: aro.y } : c);
@@ -104,7 +104,7 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
             : {})}
         >
           <div ref={caja} className="be-clinica__encima">
-            {esHoja && aro ? <LosNombres indice={indice} lineas={lineas} lugar={aro} metros={1.68} cada={cada} senalados={senalados} mirado={mirado} deEseDia={delDia} alSenalar={senalar} alMirar={setMirado} /> : null}
+            {esHoja && aro ? <LosNombres indice={indice} lineas={lineas} lugar={aro} cada={cada} rem={rem} senalados={senalados} mirado={mirado} deEseDia={delDia} alSenalar={senalar} alMirar={setMirado} /> : null}
           </div>
           {/* En la hoja lo dicen los nombres. */}
           {esHoja ? null : (

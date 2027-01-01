@@ -156,13 +156,18 @@
 
 .be-clinica__manejo {
   position: absolute;
-  inset: auto 0 0.75rem;
+  inset: auto 0 12px;
   display: flex;
   justify-content: center;
   gap: 0.5rem;
 }
 
-.be-clinica__manejo > button {
+/* Los cuatro entran al lado, también con la letra muy grande en un teléfono. */
+.be-clinica__lamina > .be-clinica__manejo > .be-redondo.be-redondo {
+  width: min(2.5rem, 52px, 17cqi);
+  min-width: 0;
+  height: min(2.5rem, 52px, 17cqi);
+  min-height: 0;
   background: var(--be-vidrio);
 }
 
@@ -1097,6 +1102,11 @@ button.be-clinica__renglon:hover,
   .be-clinica .be-boton {
     min-width: 2.75rem;
     min-height: 2.75rem;
+  }
+
+  .be-clinica__lamina > .be-clinica__manejo > .be-redondo.be-redondo {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

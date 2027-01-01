@@ -183,7 +183,7 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
     ];
   };
 
-  const UNA_SABANA = 'Una sábana que se soltó de una esquina: el resto sigue tirando.';
+  const UNA_SABANA = 'Una sábana con un tramo descosido del borde: el resto sigue tirando.';
   const LO_PRIMERO = '¿Qué es lo primero que querés volver a hacer con ese brazo?';
   const pasosDelTendon = (esta: Vez): readonly Paso[] => {
     const adentro = (con: readonly YaDicho[]) => ({ parte: con.includes('numero') ? cuando(esta.fecha) : POR_DENTRO, cuerpo: TENDON, dibujo: { vez: esta, otra: null, con } });
@@ -269,7 +269,7 @@ export function lasEscenas(historia: Historia): readonly Escena[] {
       cuenta: (esta) => enFrases(pasosDelTendon(esta)),
       dicho: (esta) => `El tendón, mirado desde arriba. Abertura de ${esta.escrito} mm junto al hueso. ${esta.corrida ? `La punta, corrida ${esta.corrida} mm hacia adentro.` : 'Hasta dónde llega hacia adentro está sin medir.'}`,
       enCasa: UNA_SABANA,
-      elDibujo: 'A la misma escala van solo las medidas del informe. El ancho del tendón no figura en ninguno de los dos estudios: por eso sus bordes van cortados. La ecografía da una sola medida y no dice en qué dirección: se dibujó de adelante a atrás.',
+      elDibujo: 'A la misma escala van solo las medidas del informe. El ancho del tendón no figura en ninguno de los dos estudios: por eso sus bordes van cortados. Tampoco dicen en qué parte del borde está la abertura: se la dibujó en el medio. La ecografía da una sola medida y no dice en qué dirección: se dibujó de adelante a atrás.',
       noDecir: 'La rotura creció de un estudio al otro.',
       porQueNo: 'Una medida es de una ecografía y la otra, de una resonancia: son dos métodos distintos y no se pueden restar.',
       preguntale: LO_PRIMERO,

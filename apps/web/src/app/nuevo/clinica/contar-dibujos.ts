@@ -19,13 +19,17 @@ export interface Lugares {
 }
 /** Con este ancho, lo que dice qué es cada línea va al costado del aro; con menos, debajo. */
 export const ALCANZA_AL_COSTADO = 1000;
+/** Cuánto sale el aro de su radio, con las marcas. */
+export const HASTA_LAS_MARCAS = 1.06;
 /**
- * Dónde va el aro: lo más grande que entra. El nombre de la parte va en su borde de abajo, que queda abierto; si no hay lugar al
- * costado, abajo se guarda además el de las referencias.
+ * Dónde va el aro: lo más grande que entra. El nombre de la parte va en su borde de abajo, que queda abierto. Si no hay lugar al
+ * costado, el aro baja hasta quedar junto a la frase, y arriba se guarda el lugar de las referencias.
  */
 export function losLugares(w: number, h: number, rem: number): Lugares {
-  const alto = h - (w >= ALCANZA_AL_COSTADO ? 0 : Math.min(rem, w * 0.05) * 3.5);
-  return { x: w / 2, y: alto / 2, r: Math.max(40, Math.min((alto / 2 - 8) / 1.06, w * 0.455)) };
+  if (w >= ALCANZA_AL_COSTADO) return { x: w / 2, y: h / 2, r: Math.max(40, Math.min((h / 2 - 8) / HASTA_LAS_MARCAS, w * 0.455)) };
+  const letra = Math.min(rem, w * 0.05);
+  const r = Math.max(40, Math.min((h - letra * 4.75) / 2 / HASTA_LAS_MARCAS, w * 0.465));
+  return { x: w / 2, y: h - letra * 0.75 - r * HASTA_LAS_MARCAS, r };
 }
 /** Lo que entra en el aro, en metros: la cámara de cada paso se acomoda a él, y no a la pantalla. */
 export const enElAro = (c: AdondeVa, L: Lugares, h: number): AdondeVa => ({ ...c, alto: ((c.alto ?? 1.78) * h) / (L.r * 1.88), medio: L.y });
