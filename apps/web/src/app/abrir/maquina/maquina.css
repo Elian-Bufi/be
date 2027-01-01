@@ -223,6 +223,118 @@
   border-radius: var(--be-radio);
 }
 
+.maq-lugar {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.maq-lugar__dicho {
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+
+.maq-lugar__falla {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  color: var(--tenue);
+}
+
+.maq-lugar .be-boton {
+  min-height: 2.75rem;
+}
+
+.maq-plano {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: var(--be-radio);
+  background: var(--superficie);
+}
+
+.maq-plano > svg {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+}
+
+.maq-plano__piso {
+  fill: var(--fondo);
+  stroke: var(--be-linea-fuerte);
+}
+
+.maq-plano__zona {
+  fill: var(--be-velo);
+}
+
+.maq-plano__muro {
+  stroke: var(--be-linea-fuerte);
+}
+
+.maq-plano__columna {
+  fill: var(--be-linea-fuerte);
+}
+
+.maq-plano__equipo {
+  fill: var(--be-borde-control);
+  opacity: 0.6;
+}
+
+.maq-plano__esta,
+.maq-plano__entrada {
+  fill: var(--enlace);
+}
+
+.maq-plano__entrada {
+  fill: var(--texto);
+}
+
+.maq-plano__aro {
+  fill: none;
+  stroke: var(--enlace);
+}
+
+.maq-plano > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.maq-plano > figcaption > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.maq-plano > figcaption > span::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.1875rem;
+  background: var(--enlace);
+  content: '';
+}
+
+.maq-plano > figcaption > [data-que='entrada']::before {
+  border-radius: 0;
+  background: var(--texto);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.maq-lugar__3d {
+  height: clamp(20rem, 68dvh, 34rem);
+  border-radius: var(--be-radio);
+}
+
+.maq-espera-plano {
+  height: 15rem;
+  border-radius: var(--be-radio);
+}
+
 /* En una compu, el movimiento de un lado y lo que se lee del otro. */
 @media (min-width: 60em) {
   .maq-hoja {

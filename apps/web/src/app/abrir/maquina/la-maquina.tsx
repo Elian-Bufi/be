@@ -15,6 +15,7 @@ import { api } from '../../../lib/api';
 import { useImagenDeRutaFirmada } from '../../../lib/medios';
 import { Campo } from '../../nuevo/piezas/campo';
 import { Segmento } from '../../nuevo/piezas/segmento';
+import { DondeEsta } from './donde-esta';
 import { hayQueNombrarlo, loPedido, porQueNoAbre, SIN_CONTAR, susMusculos, type EjercicioDeLaMaquina } from './lectura';
 
 type Lectura = { readonly tipo: 'cargando' } | { readonly tipo: 'lista'; readonly maquina: MaquinaPublica } | { readonly tipo: 'no-esta' } | { readonly tipo: 'falla'; readonly texto: string };
@@ -154,6 +155,7 @@ function Hoja({ maquina, enfocar }: { maquina: MaquinaPublica; enfocar: boolean 
             ) : null}
           </dl>
         ) : null}
+        {maquina.onFloorPlan ? <DondeEsta codigo={maquina.code} nombre={maquina.name} /> : null}
         <section className="maq-seguir" aria-labelledby="titulo-seguir">
           <h2 id="titulo-seguir">¿Entrenás con BE?</h2>
           <p>Tus series, tus kilos y tus descansos están en la app.</p>
