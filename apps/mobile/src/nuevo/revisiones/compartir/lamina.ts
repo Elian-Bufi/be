@@ -14,7 +14,8 @@ import { fechaCorta } from '../../../formato';
 import { pantallasDelRecap, periodoDelHallazgo, TAMANO_DEL_RECAP, type PantallaDelRecap } from '../../../informe-en-la-app';
 import { punto, trazoDelArco } from '../../aro/geometria';
 import type { PaletaNueva } from '../../tema';
-import { adentroDelAro, diasDelAro, fechasDelAro, marcaEnElAro, separarEnElAro } from '../aro-geometria';
+import { ADENTRO_DE_LA_PISTA, MARCA, PISTA, TRAZO } from '../aro-del-gesto';
+import { afueraDelAro, fechasDelAro, marcaEnElAro, marcasDeLosDias, partesDelAro, radioQueEntra, separarEnElAro } from '../aro-geometria';
 import { componerElGrafico, marcasDelPeriodo, type MarcaDelProfesional } from '../dibujo';
 import { avances, deDondeSaleLaFuerza, LO_QUE_DECIDIO, NOMBRE_DEL_AREA, unidadALaVista, vistasDelHallazgo, type Avance, type VistaDelGrafico } from '../relato';
 import { anchoDe, type NombreDeLetra } from './anchos-de-letra';
@@ -193,15 +194,20 @@ const letraDeLaMarca = (x: number, y: number, letra: string, C: PaletaNueva, r =
 
 const RADIO_DEL_ARO = 368;
 
-/** Los días que se miraron, uno al lado del otro, con las marcas del profesional por fuera y la decisión adentro. */
+/** Lo que mide en la imagen un punto del aro de la app. */
+const PUNTO_DEL_ARO = 2.8;
+
+/** Los días que se miraron, uno por marca, con sus fechas por fuera, las marcas del profesional y la decisión adentro. */
 function aroDelPeriodo(informe: InformeParaLasSalidas, marcas: readonly MarcaDelProfesional[], C: PaletaNueva, color: string): Bloque {
-  const R = RADIO_DEL_ARO;
-  const alrededor = marcas.length > 0 ? 104 : 24;
+  const alrededor = 32 * PUNTO_DEL_ARO;
   const periodo = { start: informe.period.start, end: informe.period.end };
-  const dias = diasDelAro(periodo);
+  const R = radioQueEntra(periodo, UTIL, RADIO_DEL_ARO, 280, PUNTO_DEL_ARO);
+  const e = PUNTO_DEL_ARO;
+  const r = R * PISTA;
+  const raya = r - ADENTRO_DE_LA_PISTA * e;
   const cx = ANCHO / 2;
   const { antes, realce } = LO_QUE_DECIDIO[informe.decision.result];
-  const adentro = 2 * R * 0.74;
+  const adentro = 2 * R * 0.7;
   const primera = queEntre(antes, 'tituloFino', [80, 70, 60], adentro, 1);
   const segunda = queEntre(realce, 'realce', [104, 92, 80, 68, 58], adentro, 1);
   return {
@@ -209,17 +215,23 @@ function aroDelPeriodo(informe: InformeParaLasSalidas, marcas: readonly MarcaDel
     piezas: (y) => {
       const cy = y + alrededor + R;
       const lugares = marcas.map((m) => marcaEnElAro(m, periodo));
-      const medios = separarEnElAro(lugares.map((l) => l.medio), 68 / (2 * Math.PI * (R + 72)));
+      const medios = separarEnElAro(lugares.map((l) => l.medio), 68 / (2 * Math.PI * raya));
       return [
         { t: 'luz', x: cx, y: cy, r: R * 1.25, color, opacidad: 0.3 },
-        ...dias.map((d): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, R, d), color, grosor: dias.length > 62 ? 16 : 22 })),
-        ...fechasDelAro(periodo, R, 2.8).map((f): Pieza => {
-          const q = punto(cx, cy, R - 14 - adentroDelAro(f.texto, f.medio, 2.8), f.medio);
+        { t: 'circulo', x: cx, y: cy, r: R, borde: C.aroRaya, grosor: TRAZO.corona * e },
+        ...marcasDeLosDias(periodo).map((m): Pieza => {
+          const [a, b] = [punto(cx, cy, R, m.vuelta), punto(cx, cy, R * (m.mayor ? MARCA.mayor : MARCA.dia), m.vuelta)];
+          return { t: 'trazo', d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`, color: m.mayor ? C.aroRayaMayor : C.aroRaya, grosor: (m.mayor ? TRAZO.marcaMayor : TRAZO.marca) * e };
+        }),
+        // Parejo de punta a punta: la imagen se comparte, y no dice qué días faltó un registro.
+        ...partesDelAro(periodo).map((t): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, r, t), color, grosor: TRAZO.encendida * e, redondo: true })),
+        ...fechasDelAro(periodo, R, e).map((f): Pieza => {
+          const q = punto(cx, cy, R * MARCA.mayor + afueraDelAro(f.texto, f.medio, e), f.medio);
           return { t: 'texto', x: q.x, y: q.y + NOTA * 0.34, texto: f.texto, letra: 'dato', tamano: NOTA, color: C.tenue, juntas: 0, desde: 'middle' };
         }),
-        ...lugares.map((l): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, R + 27, l), color: C.senal, grosor: 7, redondo: true })),
+        ...lugares.map((l): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, raya, l), color: C.senal, grosor: TRAZO.senal * e, redondo: true })),
         ...marcas.flatMap((m, i) => {
-          const q = punto(cx, cy, R + 72, medios[i]!);
+          const q = punto(cx, cy, raya, medios[i]!);
           return letraDeLaMarca(q.x, q.y, m.letra, C);
         }),
         { t: 'texto', x: cx, y: cy - 14, texto: primera.renglones[0]!, letra: 'tituloFino', tamano: primera.tamano, color: C.tinta, juntas: JUNTAS.tituloFino, desde: 'middle' },
@@ -241,7 +253,7 @@ function aroDeLaCuenta(cuenta: number, base: number, C: PaletaNueva, color: stri
       const partes = Array.from({ length: base }, (_, i) => ({ desde: i / base + aire / 2, hasta: (i + 1) / base - aire / 2 }));
       return [
         { t: 'luz', x: cx, y: cy, r: R * 1.25, color, opacidad: 0.3 },
-        ...partes.map((p, i): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, R, p), color: i < cuenta ? color : C.aroRayaMayor, grosor: i < cuenta ? 22 : 5 })),
+        ...partes.map((p, i): Pieza => ({ t: 'trazo', d: trazoDelArco(cx, cy, R, p), color: i < cuenta ? color : C.aroRayaMayor, grosor: (i < cuenta ? TRAZO.encendida : TRAZO.pista) * PUNTO_DEL_ARO, redondo: i < cuenta })),
         { t: 'texto', x: cx, y: cy + 62, texto: String(cuenta), letra: 'titulo', tamano: 250, color: C.tinta, juntas: -0.05, desde: 'middle' },
         { t: 'texto', x: cx, y: cy + 152, texto: `de ${base}`, letra: 'realce', tamano: 84, color: C.enlace, juntas: JUNTAS.realce, desde: 'middle' },
       ];

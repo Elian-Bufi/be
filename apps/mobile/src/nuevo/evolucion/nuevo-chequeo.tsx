@@ -2,7 +2,7 @@
  * «Nuevo chequeo», pose por pose: cómo se dibuja. La captura, la subida y las reglas son las de siempre
  * (`../../pantallas/fotos-de-chequeo.tsx`), que entrega lo que hay para mostrar y lo que se puede hacer.
  *
- * - **Las tres poses, siempre a la vista** arriba, con la foto de las que ya están y la de ahora marcada.
+ * - **Las tres poses, siempre a la vista** arriba, con la foto de las que ya están, la silueta de las que faltan y la de ahora marcada.
  * - **Los botones, abajo**, en el pie de la pantalla: no se mueven de una pose a la otra.
  * - **En una computadora no hay dos botones que hagan lo mismo:** ahí «la cámara» y «la galería» abren la misma ventana para
  *   elegir un archivo, así que hay uno solo.
@@ -10,17 +10,16 @@
  */
 import { COPY, COPY_FOTOS_DE_CHEQUEO as C, LIMITES_DE_FOTOS_DE_CHEQUEO, NOMBRE_DE_LA_POSE, POSES_DE_CHEQUEO } from '@be/domain';
 import { Image, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { LAS_FOTOS_DEL_CHEQUEO, preguntarAntesDeSalir, useCambiosSinGuardar } from '../../cambios-sin-guardar';
 import { fechaCivil, fechaLarga } from '../../formato';
-import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, OPACIDAD_DE_LA_GUIA, sePuedeGuardar, SILUETA_DE_LA_POSE, tamanoDeLaFigura } from '../../fotos-de-chequeo-en-el-telefono';
-import { etiquetaDelVisor, IMAGEN_DE_LA_GUIA, type ChequeoParaDibujar } from '../../pantallas/fotos-de-chequeo';
+import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, sePuedeGuardar } from '../../fotos-de-chequeo-en-el-telefono';
+import { etiquetaDelVisor, type ChequeoParaDibujar } from '../../pantallas/fotos-de-chequeo';
+import { PoseEnChico, SiluetaDeLaPose } from '../../silueta-de-la-pose';
 
 import { useTituloFijo } from '../../titulo-en-la-cabecera';
 import { Boton, BotonRedondo } from '../boton';
 import { Columnas } from '../columnas';
 import { AIRE_DE_LA_APP } from '../compu';
-import { Icono } from '../icono';
 import { usePieDeLaPantalla, type PieDeLaPantalla } from '../pie-de-la-pantalla';
 import { Plegable } from '../plegable';
 import { Aviso } from '../tarjeta';
@@ -70,7 +69,7 @@ function ChequeoNuevo({ c }: { readonly c: ChequeoParaDibujar }) {
         return (
           <View key={p} style={estilos.pose} accessible accessibilityLabel={`${f ? etiquetaDeLaFoto(p, fechaCivil(c.fecha)) : C.sinFoto(nombre)}${esta ? '. Es la de ahora' : ''}`}>
             <View style={[estilos.miniatura, !f && estilos.sinFoto, esta && estilos.deAhora]}>
-              {f ? <Image source={{ uri: f.uri }} style={estilos.imagenChica} resizeMode="cover" accessibilityIgnoresInvertColors /> : <Icono nombre="camara" tamano={18} color="tenue" />}
+              {f ? <Image source={{ uri: f.uri }} style={estilos.imagenChica} resizeMode="cover" accessibilityIgnoresInvertColors /> : c.perfilCargando ? null : <PoseEnChico pose={p} guia={c.guia} alto={62} color={esta ? COLOR.accion : COLOR.tenue} />}
             </View>
             <Texto clase={esta ? 'notaFuerte' : 'nota'} color={esta ? 'tinta' : 'tenue'} numberOfLines={1}>
               {nombre}
@@ -124,7 +123,7 @@ function ChequeoNuevo({ c }: { readonly c: ChequeoParaDibujar }) {
         {c.foto ? <Image source={{ uri: c.foto.uri }} style={estilos.foto} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
         {c.modo === 'OCULTA' || c.perfilCargando ? null : (
           <View style={c.modo === 'REFERENCIA' ? estilos.deReferencia : estilos.guia} pointerEvents="none">
-            <Guia c={c} alto={c.modo === 'REFERENCIA' ? 92 : alto - 32} />
+            <SiluetaDeLaPose pose={c.pose} guia={c.guia} modo={c.modo} alto={c.modo === 'REFERENCIA' ? 92 : alto - 32} color={COLOR.accion} borde={COLOR.fondo} />
           </View>
         )}
       </View>
@@ -191,25 +190,6 @@ function ChequeoNuevo({ c }: { readonly c: ChequeoParaDibujar }) {
         }
       />
     </View>
-  );
-}
-
-/** La silueta de la pose: la figura de Antropometría o, sin ella, un contorno. Encima de una foto se ve la foto. */
-function Guia({ c, alto }: { readonly c: ChequeoParaDibujar; readonly alto: number }) {
-  if (c.modo === 'OCULTA') return null;
-  const opacity = OPACIDAD_DE_LA_GUIA[c.modo];
-  const paraElLector = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
-  if (c.guia.tipo === 'FIGURA') {
-    const t = tamanoDeLaFigura(c.guia.figura, alto);
-    return <Image source={IMAGEN_DE_LA_GUIA[c.guia.figura]} style={{ width: t.ancho, height: t.alto, opacity, ...(c.modo === 'ENCIMA' ? { tintColor: COLOR.accion } : null) }} resizeMode="contain" {...paraElLector} />;
-  }
-  const s = SILUETA_DE_LA_POSE[c.pose];
-  return (
-    <Svg width={(alto * 70) / 150} height={alto} viewBox="0 0 70 150" opacity={c.modo === 'ENCIMA' ? 1 : opacity} {...paraElLector}>
-      <Circle cx={s.cabeza.cx} cy={s.cabeza.cy} r={s.cabeza.r} fill="none" stroke={COLOR.accion} strokeWidth={1.2} strokeDasharray="3 2" />
-      <Path d={s.cuerpo} fill="none" stroke={COLOR.accion} strokeWidth={1.2} strokeDasharray="3 2" />
-      {s.linea ? <Path d={s.linea} fill="none" stroke={COLOR.accion} strokeWidth={0.9} strokeDasharray="2 3" /> : null}
-    </Svg>
   );
 }
 

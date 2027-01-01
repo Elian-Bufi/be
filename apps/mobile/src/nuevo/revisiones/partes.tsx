@@ -18,7 +18,7 @@ import { sinPartirLaMedida } from '../que-entre';
 import { ESPACIO, estilosPorTema, RADIO, TOQUE } from '../tema';
 import { Texto } from '../texto';
 import { useEsCompu } from '../usar-compu';
-import { ALTO_ALREDEDOR_DE_LA_ESPERA, altoAlrededorDelPeriodo, AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
+import { ALTO_ALREDEDOR_DEL_ARO, AroDeLaEspera, AroDelPeriodo, periodoParaLeer } from './aro';
 import { LosAvances, LosCambios } from './cambios';
 import { ImagenesParaCompartir } from './compartir/imagenes';
 import { CintaDeLosDias, EvidenciaDelHallazgo, LosCambiosDelCuerpo, marcasEnLosRenglones } from './evidencia';
@@ -112,10 +112,10 @@ const FUERA_DEL_ARO = 84;
 const RADIO_MINIMO = 130;
 
 /** El radio de un aro. En la computadora sale del alto que queda, con sus letras adentro de la vista: entra entero o crece. */
-function useRadio(telefono: number, grande: number, alrededor: number): number {
+function useRadio(telefono: number, grande: number): number {
   const esCompu = useEsCompu();
   const vista = useAltoDeLaVista() ?? 500;
-  return esCompu ? Math.max(RADIO_MINIMO, Math.min(grande, Math.floor((vista - FUERA_DEL_ARO - alrededor) / 2))) : telefono;
+  return esCompu ? Math.max(RADIO_MINIMO, Math.min(grande, Math.floor((vista - FUERA_DEL_ARO - ALTO_ALREDEDOR_DEL_ARO) / 2))) : telefono;
 }
 
 /** Un dibujo que necesita saber su ancho. */
@@ -129,7 +129,7 @@ function ConAncho({ children }: { children: (ancho: number) => ReactNode }) {
 function LaDecision({ token, area, r, informe, dias, irALaLetra, junto }: LoDeLaRevision) {
   const compu = useEsCompu();
   const marcas = marcasDelInforme(informe, r.period);
-  const tope = useRadio(124, 270, altoAlrededorDelPeriodo(marcas.length > 0));
+  const tope = useRadio(136, 270);
   const registro = dias ? diasConRegistro(area, r.period, dias) : null;
   return (
     <DosLados
@@ -380,7 +380,7 @@ function LaRuta({ pasos }: { pasos: readonly PasoDeLaRuta[] }) {
 
 function LaProxima({ token, r, informe, hoy, junto, sesionPerdida }: LoDeLaRevision) {
   const compu = useEsCompu();
-  const tope = useRadio(112, 240, ALTO_ALREDEDOR_DE_LA_ESPERA);
+  const tope = useRadio(124, 240);
   const [imagenes, setImagenes] = useState(false);
   const proxima = proximaRevision(r, hoy);
   const cierra = r.result === 'FINALIZE';

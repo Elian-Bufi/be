@@ -119,9 +119,13 @@ describe('las imágenes para compartir', () => {
   });
 
   test('la portada no dice qué días faltó un registro: todos los días del aro son iguales', () => {
-    const aro = laminasDeLaRevision(informe(), C).laminas[0]!.piezas.filter((p) => p.t === 'trazo' && p.grosor === 22);
-    expect(aro).toHaveLength(31);
-    expect(new Set(aro.map((p) => p.t === 'trazo' && p.color)).size).toBe(1);
+    const trazos = laminasDeLaRevision(informe(), C).laminas[0]!.piezas.filter((p): p is Extract<Pieza, { t: 'trazo' }> => p.t === 'trazo');
+    // Una marca por día, y la pista encendida pareja en cada semana del período.
+    expect(trazos.filter((p) => p.d.includes('L'))).toHaveLength(31);
+    const pista = trazos.filter((p) => p.color === C.nutricion2);
+    expect(pista.length).toBeGreaterThan(3);
+    expect(new Set(pista.map((p) => p.grosor)).size).toBe(1);
+    expect(laminasDeLaRevision(informe(), C).laminas[0]!.piezas).toEqual(laminasDeLaRevision({ ...informe() }, C).laminas[0]!.piezas);
   });
 
   test('la constancia prende tantos tramos como hubo, sobre su base', () => {
