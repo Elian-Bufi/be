@@ -378,7 +378,7 @@ button.be-clinica__renglon:hover {
   overflow: visible;
 }
 
-.be-clinica__grafico :is(line, polyline) {
+.be-clinica__grafico line {
   fill: none;
   vector-effect: non-scaling-stroke;
 }
@@ -399,7 +399,7 @@ button.be-clinica__renglon:hover {
 .be-clinica__linea {
   stroke: var(--ahora);
   stroke-width: 2;
-  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 
 .be-clinica__limite {
@@ -438,6 +438,12 @@ button.be-clinica__renglon:hover {
 
 .be-clinica__vez[data-fuera]::before {
   background: var(--fondo);
+}
+
+/* Un resultado con «<» o «>»: rombo, y sin línea que lo una a los otros. */
+.be-clinica__vez[data-limite]::before {
+  border-radius: 2px;
+  rotate: 45deg;
 }
 
 .be-clinica__vez[aria-pressed='true'] {
@@ -509,6 +515,18 @@ button.be-clinica__renglon:hover {
 
 .be-clinica__barra > em {
   border-inline-start: 1px dashed var(--texto);
+}
+
+.be-clinica__cuenta {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.be-clinica__pasar {
+  display: flex;
+  align-self: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
 }
 
 .be-clinica__elegido,
@@ -734,10 +752,6 @@ button.be-clinica__renglon:hover {
   stroke-dasharray: 2.5 3;
 }
 
-.be-clinica__pieza[data-va='no'] {
-  opacity: 0.7;
-}
-
 .be-clinica__pieza > .be-clinica__carga {
   fill: var(--ahora);
   stroke: none;
@@ -754,6 +768,28 @@ button.be-clinica__renglon:hover {
   stroke-width: 1.75;
 }
 
+/* El riñón va delante de la corriente que sale de él. */
+.be-clinica__glandula--llena {
+  fill: var(--superficie);
+}
+
+.be-clinica__promedio {
+  fill: none;
+  stroke: var(--texto);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.25;
+}
+
+.be-clinica__tejido {
+  fill: var(--be-velo);
+}
+
+.be-clinica__corte {
+  fill: none;
+  stroke: var(--ahora);
+  stroke-width: 1.75;
+}
+
 .be-clinica__hueso {
   fill: var(--be-hueco);
   stroke: var(--be-linea-fuerte);
@@ -762,7 +798,6 @@ button.be-clinica__renglon:hover {
 
 .be-clinica__perfil,
 .be-clinica__camino,
-.be-clinica__regla,
 .be-clinica__trazo,
 .be-clinica__fibra {
   fill: none;
@@ -784,7 +819,12 @@ button.be-clinica__renglon:hover {
   opacity: 0.45;
 }
 
+.be-clinica__fibra[data-sinmedir] {
+  stroke-dasharray: 3 6;
+}
+
 .be-clinica__medida {
+  fill: none;
   stroke: var(--texto);
   stroke-width: 2;
 }
@@ -979,6 +1019,28 @@ button.be-clinica__renglon:hover {
 
   .be-clinica__ultimo {
     padding-inline: 0.75rem;
+  }
+}
+
+/* Con el dedo, todo lo que se toca mide 44 puntos o más. */
+@media (pointer: coarse) {
+  .be-clinica {
+    --alto-control: 3.125rem;
+  }
+
+  .be-clinica__vez {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .be-clinica__quien {
+    min-height: 2.75rem;
+  }
+
+  .be-clinica .be-redondo,
+  .be-clinica .be-boton {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 }
 

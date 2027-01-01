@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AREAS_MEDICAS, FRASES, GRUPO_MINIMO, loQueVeDeTodo, queVe, tableroDeDireccion, type ClaseDeDato, type DatoDelEquipo, type Indicacion, type LoQueVe, type Rol } from './quien-ve';
+import { AREAS_MEDICAS, DE_A_CUANTOS, firmaParaAfuera, FRASES, GRUPO_MINIMO, loQueVeDeTodo, queVe, tableroDeDireccion, type ClaseDeDato, type DatoDelEquipo, type Indicacion, type LoQueVe, type Rol } from './quien-ve';
 
 const HOY = '2026-12-31';
 const CLASES: readonly ClaseDeDato[] = ['analisis', 'medida', 'remedio', 'alergia', 'operacion', 'imagen', 'consulta', 'vida'];
 const SECRETO = 'artritis reumatoidea, creatinina 1,24, metotrexato';
 const TODAS = Object.keys(FRASES) as (keyof typeof FRASES)[];
 const INDICACION: Indicacion = { frases: TODAS, firma: { nombre: 'Pablo Rey', area: 'traumatologia' }, desde: '2026-12-01', hasta: '2027-02-10' };
-const dato = (clase: ClaseDeDato, mas: Partial<DatoDelEquipo> = {}): DatoDelEquipo => ({ id: 'x', clase, titulo: SECRETO, detalle: SECRETO, parte: { farmacia: 'parte', enfermeria: 'parte', kinesiologia: 'parte' }, indicacion: INDICACION, ...mas });
+const PARTE = { titulo: 'neutro', detalle: 'parte' };
+const dato = (clase: ClaseDeDato, mas: Partial<DatoDelEquipo> = {}): DatoDelEquipo => ({ id: 'x', clase, titulo: SECRETO, detalle: SECRETO, parte: { farmacia: PARTE, enfermeria: PARTE, kinesiologia: PARTE }, indicacion: INDICACION, ...mas });
 const ve = (rol: Rol, d: DatoDelEquipo, hoy = HOY): LoQueVe => queVe({ rol, laAtiende: true }, d, hoy);
 
 test('el entrenador y la nutricionista nunca reciben el dato: ni el título, ni el detalle, ni la parte de otro', () => {
@@ -19,6 +20,41 @@ test('el entrenador y la nutricionista nunca reciben el dato: ni el título, ni 
         assert.doesNotMatch(JSON.stringify(v), /artritis|creatinina|metotrexato|parte/);
         assert.equal(v.nivel, indicacion && clase !== 'vida' ? 'indicaciones' : 'nada');
       }
+});
+
+test('farmacia, enfermería, kinesiología y laboratorio: la tabla entera, celda por celda', () => {
+  const T = 'todo', P = 'su-parte', I = 'indicaciones', N = 'nada';
+  const tabla: Record<'farmacia' | 'laboratorio' | 'enfermeria' | 'kinesiologia', readonly string[]> = {
+    //             analisis medida remedio alergia operacion imagen consulta vida
+    farmacia: [P, N, T, T, P, N, N, N],
+    laboratorio: [T, N, N, N, N, N, N, N],
+    enfermeria: [P, T, T, T, T, N, P, N],
+    kinesiologia: [N, I, I, P, T, P, N, N],
+  };
+  for (const [rol, fila] of Object.entries(tabla)) assert.deepEqual(CLASES.map((c) => ve(rol as Rol, dato(c)).nivel), fila, rol);
+});
+
+test('quien recibe su parte no recibe el título del dato: puede ser el diagnóstico', () => {
+  for (const [rol, clase] of [['farmacia', 'analisis'], ['farmacia', 'operacion'], ['enfermeria', 'analisis'], ['enfermeria', 'consulta'], ['kinesiologia', 'imagen'], ['kinesiologia', 'alergia']] as const) {
+    assert.deepEqual(ve(rol, dato(clase, { titulo: 'Metástasis en el hombro' })), { nivel: 'su-parte', titulo: 'neutro', detalle: 'parte' });
+    for (const falta of [{ titulo: '', detalle: 'x' }, { titulo: 'x', detalle: '' }]) assert.deepEqual(ve(rol, dato(clase, { parte: { [rol]: falta } })), { nivel: 'nada' }, 'sin un título escrito para ese rol no va nada');
+  }
+});
+
+test('la firma que llega al gimnasio y a la mesa no dice la especialidad', () => {
+  const NEUTRA = 'Médica o médico que la atiende';
+  assert.equal(firmaParaAfuera('Pablo  Rey'), 'Pablo Rey, médica o médico que la atiende');
+  assert.equal(firmaParaAfuera("Dra. Ana María D'Angelo-Paz"), "Dra. Ana María D'Angelo-Paz, médica o médico que la atiende");
+  for (const mala of ['Dra. Gil, Oncología', 'Gil Oncología', 'Gil oncóloga', 'Ana Psiquiatra', 'Ana Gil (VIH)', 'Ana Gil 1545', 'Servicio de Clínica', '', 'Ana Gil la controla por su enfermedad hace mucho']) assert.equal(firmaParaAfuera(mala), NEUTRA, mala);
+  for (const rol of ['entrenador', 'nutricion'] as const) {
+    const v = ve(rol, dato('operacion', { indicacion: { ...INDICACION, firma: { nombre: 'Gil, Oncología', area: 'clinica' } } }));
+    assert.ok(v.nivel === 'indicaciones');
+    assert.doesNotMatch(JSON.stringify(v), /onco|clinica/i);
+  }
+});
+
+test('las frases no cuentan lo que ya pasó', () => {
+  for (const f of Object.values(FRASES)) assert.doesNotMatch(f.dice, /vuelve|otra vez|de nuevo|sigue sin|todavía no puede|mastica|traga/i, f.dice);
 });
 
 test('las frases que salen hacia ellos no nombran enfermedades, remedios ni análisis', () => {
@@ -41,6 +77,12 @@ test('una indicación vencida, sin empezar, sin fecha o sin firma de un médico 
   assert.equal(con({}, '2027-02-11'), 'nada');
   assert.equal(con({}, '2026-11-30'), 'nada');
   assert.equal(con({ hasta: '' }), 'nada');
+  assert.equal(con({ desde: '' }), 'nada');
+  assert.equal(con({}, 'hoy'), 'nada');
+  assert.equal(con({}, '2026-12-01'), 'indicaciones', 'el primer día vale');
+  assert.equal(con({ desde: '2026-12-01', hasta: '2099-01-01' }), 'nada', 'un «hasta 2099» no vence nunca');
+  assert.equal(con({ desde: '2026-12-01', hasta: '2027-06-02' }), 'indicaciones', '183 días');
+  assert.equal(con({ desde: '2026-12-01', hasta: '2027-06-03' }), 'nada', '184');
   assert.equal(con({ firma: { nombre: 'X', area: 'entrenador' } }), 'nada');
   assert.equal(con({ frases: ['no-existe', 'toString'] }), 'nada');
 });
@@ -82,26 +124,59 @@ test('la lista no delata que hay algo tapado', () => {
 const mes = { mes: '2026-11', hoy: HOY };
 const g = (nombre: string, personas: number, casos: number) => ({ nombre, personas, casos });
 
-test('dirección: ni pocos, ni casi todos, ni todos', () => {
-  const f = (personas: number, casos: number) => tableroDeDireccion({ ...mes, grupos: [g('A', personas, casos)] })!.filas[0];
+const filas = (...grupos: ReturnType<typeof g>[]) => tableroDeDireccion({ ...mes, grupos })!.filas;
+test('dirección: ni ninguno, ni pocos, ni casi todos, ni todos', () => {
+  const f = (personas: number, casos: number) => filas(g('A', personas, casos))[0];
   assert.equal(f(40, 5).casos, 5);
-  assert.equal(f(40, 0).casos, 0);
-  assert.equal(f(40, 4).casos, null);
-  assert.equal(f(40, 1).casos, null);
-  assert.equal(f(40, 36).casos, null, 'que falten cuatro también los señala');
+  for (const casos of [0, 1, 4, 36, 40]) assert.equal(f(40, casos).casos, null, `${casos} de 40`);
   assert.equal(f(40, 35).casos, 35);
-  assert.equal(f(40, 40).casos, null, 'si lo tienen todos, se sabe de cada uno');
+  assert.deepEqual(f(6, 0), f(6, 6), '«0 de 6» y «6 de 6» se ven igual');
   assert.deepEqual(f(4, 0), { nombre: 'A', casos: null, personas: null });
+  assert.deepEqual(f(5, 0), { nombre: 'A', casos: null, personas: 5 });
 });
 
-test('dirección: con una fila tapada no hay total', () => {
-  assert.equal(tableroDeDireccion({ ...mes, grupos: [g('A', 40, 12), g('B', 30, 3)] })!.total, null);
-  assert.deepEqual(tableroDeDireccion({ ...mes, grupos: [g('A', 40, 12), g('B', 30, 6)] })!.total, { casos: 18, personas: 70 });
+test('dirección: todo va de cinco en cinco', () => {
+  assert.equal(DE_A_CUANTOS, 5);
+  assert.deepEqual([[41, 12], [42, 13], [43, 17], [48, 18]].map(([p, c]) => { const f = filas(g('A', p, c))[0]; return [f.personas, f.casos]; }), [[40, 10], [40, 15], [45, 15], [50, 20]]);
+});
+
+test('dirección: restar dos meses no dice lo de quien entró', () => {
+  // El caso del auditor: 10 de 41 y, al mes siguiente, 11 de 42.
+  assert.deepEqual(filas(g('A', 41, 10)), filas(g('A', 42, 11)));
+  // Por fuerza bruta: entre un mes y el otro entra una persona, con el dato o sin él. Lo que se ve tiene que poder explicarse de las dos maneras.
+  const ve2 = (p: number, c: number) => JSON.stringify(filas(g('A', p, c)));
+  const par = new Map<string, Set<string>>();
+  for (let p = 5; p <= 80; p++) for (let c = 0; c <= p; c++) for (let dp = -6; dp <= 6; dp++) for (let dc = -6; dc <= 6; dc++) {
+    if (p + dp < 0 || c + dc < 0 || c + dc > p + dp) continue;
+    const k = ve2(p, c) + ve2(p + dp, c + dc);
+    par.set(k, (par.get(k) ?? new Set<string>()).add(`${dp}/${dc}`));
+  }
+  // Solo los pares a los que se llega con una persona de más o de menos: los demás piden cambios más grandes que los que se probaron.
+  const deUna = [...par].filter(([, cambios]) => [...cambios].some((x) => x.split('/').every((n) => Math.abs(Number(n)) <= 1)));
+  assert.ok(deUna.length > 300);
+  for (const [k, cambios] of deUna) {
+    assert.ok(cambios.size > 1, k);
+    if (cambios.has('1/1')) assert.ok(cambios.has('1/0') || cambios.has('2/1') || cambios.has('0/0'), k);
+    assert.ok(new Set([...cambios].map((x) => x.split('/')[1])).size > 1, `cuántos casos cambiaron se sabría: ${k}`);
+  }
+});
+
+test('dirección: una persona en dos áreas se cuenta una vez, o no hay total', () => {
+  const grupos = [g('A', 100, 20), g('B', 100, 20)];
+  const t = (distintas?: { personas: number; casos: number } | null, x = grupos) => tableroDeDireccion({ ...mes, grupos: x, distintas });
+  assert.equal(t()!.total, null, 'sumar las filas contaría dos veces a la misma');
+  assert.deepEqual(t({ personas: 163, casos: 31 })!.total, { casos: 30, personas: 165 });
+  assert.equal(t({ personas: 120, casos: 30 }, [g('A', 100, 27), g('B', 30, 3)])!.total, null, 'con una fila tapada no hay total');
+  for (const mal of [{ personas: 201, casos: 31 }, { personas: 99, casos: 31 }, { personas: 163, casos: 41 }, { personas: 163, casos: 19 }, { personas: 150.5, casos: 31 }]) assert.equal(t(mal), null, JSON.stringify(mal));
+  assert.equal(t({ personas: 24, casos: 21 }, [g('A', 20, 15), g('B', 18, 12)])!.total, null, 'faltan tres: también se nota');
 });
 
 test('dirección: solo meses enteros que ya terminaron, y cuentas que cierran', () => {
   const grupos = [g('A', 40, 12)];
   for (const m of ['2026-12', '2027-01', '2026-13', '2026', '2026-11-05']) assert.equal(tableroDeDireccion({ mes: m, hoy: HOY, grupos }), null, m);
+  assert.ok(tableroDeDireccion({ ...mes, grupos }));
+  assert.equal(tableroDeDireccion({ mes: '2026-11', hoy: '31/12/2026', grupos }), null);
+  assert.equal(tableroDeDireccion({ ...mes, grupos: [g('A', 10, -1)] }), null);
   assert.equal(tableroDeDireccion({ ...mes, grupos: [] }), null);
   assert.equal(tableroDeDireccion({ ...mes, grupos: [g('A', 5, 6)] }), null);
   assert.equal(tableroDeDireccion({ ...mes, grupos: [g('A', 10, 5), g('A', 10, 5)] }), null);
@@ -120,8 +195,8 @@ test('dirección: nadie puede sacar por resta lo que está tapado', () => {
     vistos.set(v, s);
   }
   for (const [v, posibles] of vistos) {
-    const filas = (JSON.parse(v) as { filas: { casos: number | null }[] }).filas;
-    filas.forEach((f, i) => assert.ok(f.casos !== null || posibles[i].size >= 2, v));
-    for (const f of filas) assert.ok(f.casos === null || f.casos === 0 || f.casos >= GRUPO_MINIMO);
+    const van = (JSON.parse(v) as { filas: { casos: number | null }[] }).filas;
+    van.forEach((_, i) => assert.ok(posibles[i].size >= 2, v));
+    for (const f of van) assert.ok(f.casos === null || f.casos >= GRUPO_MINIMO);
   }
 });

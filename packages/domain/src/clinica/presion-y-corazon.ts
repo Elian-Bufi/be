@@ -1,5 +1,5 @@
 /** La presión y el corazón: números que ya se toman, leídos como pide cada guía. */
-import { diasEntre, esFechaCivil, fueraDeLoQueEntra, primerMotivo, redondear, sinCuenta, type Cuenta } from './comun';
+import { diasEntre, esFechaCivil, fueraDeLoQueEntra, primerMotivo, redondear, sinCuenta, sinSexo, sumarDias, type Cuenta, type Sexo } from './comun';
 import type { IdFuenteClinica } from './fuentes';
 
 export interface Presion {
@@ -13,37 +13,56 @@ const presionQueNoEntra = (p: Presion): string | null =>
   primerMotivo(fueraDeLoQueEntra('La presión alta', p.alta, 50, 300), fueraDeLoQueEntra('La presión baja', p.baja, 20, 200), p.baja >= p.alta ? 'La baja no puede ser igual ni mayor que la alta.' : null);
 const promedio = (l: readonly Presion[]): Presion => ({ alta: redondear(l.reduce((s, p) => s + p.alta, 0) / l.length), baja: redondear(l.reduce((s, p) => s + p.baja, 0) / l.length) });
 
+export interface TomaEnCasa extends PresionConFecha {
+  /** Antes del desayuno o antes de la cena. */
+  readonly momento: 'manana' | 'noche';
+}
 export interface PresionEnCasa {
+  /** Los días de la última semana con alguna toma. */
   readonly dias: number;
+  /** De esos, los que tienen dos tomas a la mañana y dos a la noche: los únicos que las guías cuentan. */
+  readonly diasCompletos: number;
+  /** Las que entran en el promedio. */
   readonly tomas: number;
+  /** Las que quedaron afuera por ser de antes de esa semana. */
+  readonly deAntes: number;
   /** Como la promedia Argentina: sin el primer día. */
   readonly promedio: Presion;
   /** Como la promedia Europa: con todas. */
   readonly promedioConTodas: Presion;
   readonly llegaAlCorte: boolean;
-  /** El consenso de 2025 pide al menos 3 días; la guía nacional de 2026, 4. */
+  /** El consenso de 2025 pide al menos 3 días; la guía nacional de 2026, 4. Los dos, con dos y dos por día. */
   readonly alcanzaParaElConsenso: boolean;
   readonly alcanzaParaLaGuia: boolean;
 }
-export function presionEnCasa(tomas: readonly PresionConFecha[]): Cuenta<PresionEnCasa> {
-  for (const t of tomas) {
-    const mal = esFechaCivil(t.fecha) ? presionQueNoEntra(t) : 'Hay una toma sin fecha.';
+/** «En la semana previa a la consulta»: siete días, contando el último. Tomas sueltas de años distintos no son un monitoreo. */
+const SEMANA = 7;
+export function presionEnCasa(todas: readonly TomaEnCasa[]): Cuenta<PresionEnCasa> {
+  for (const t of todas) {
+    const mal = !esFechaCivil(t.fecha) ? 'Hay una toma sin fecha.' : t.momento !== 'manana' && t.momento !== 'noche' ? 'Hay una toma que no dice si fue a la mañana o a la noche.' : presionQueNoEntra(t);
     if (mal) return sinCuenta(mal);
   }
+  const ultima = todas.map((t) => t.fecha).sort().at(-1);
+  const desde = ultima ? sumarDias(ultima, 1 - SEMANA)! : '';
+  const tomas = todas.filter((t) => t.fecha >= desde);
   const dias = [...new Set(tomas.map((t) => t.fecha))].sort();
-  if (dias.length < 2) return sinCuenta('Hacen falta al menos dos días: el primero no cuenta.');
+  if (dias.length < 2) return sinCuenta('Hacen falta al menos dos días de la misma semana: el primero no cuenta.');
   const cuentan = tomas.filter((t) => t.fecha !== dias[0]);
   const p = promedio(cuentan);
+  const hay = (fecha: string, momento: TomaEnCasa['momento']) => tomas.filter((t) => t.fecha === fecha && t.momento === momento).length;
+  const diasCompletos = dias.filter((d) => hay(d, 'manana') >= 2 && hay(d, 'noche') >= 2).length;
   return {
     ok: true,
     dias: dias.length,
+    diasCompletos,
     tomas: cuentan.length,
+    deAntes: todas.length - tomas.length,
     promedio: p,
     promedioConTodas: promedio(tomas),
     llegaAlCorte: p.alta >= 135 || p.baja >= 85,
-    alcanzaParaElConsenso: dias.length >= 3,
-    alcanzaParaLaGuia: dias.length >= 4,
-    fuentes: ['hta26Casa', 'hta26Dias', 'hta26CasaCorte', 'cons25Casa', 'cons25Dias', 'esc24Casa'],
+    alcanzaParaElConsenso: diasCompletos >= 3,
+    alcanzaParaLaGuia: diasCompletos >= 4,
+    fuentes: ['hta26Casa', 'hta26Dias', 'hta26CasaCorte', 'cons25Casa', 'cons25Dias', 'cons25Semana', 'esc24Casa'],
     noDice: 'No dice hipertensión: eso lo decide quien la atiende, con esto y con lo demás.',
   };
 }
@@ -59,19 +78,20 @@ export function consultorioYCasa(e: { readonly consultorio: Presion; readonly ca
 }
 
 export interface AlPararse {
+  /** Cuánto bajó cada una en la peor de las dos mediciones. */
   readonly bajaLaAlta: number;
   readonly bajaLaBaja: number;
-  /** Consenso argentino 2025: 20 o más en la alta, o 10 o más en la baja. */
+  /** Consenso argentino 2025: 20 o más en la alta, o 10 o más en la baja, al minuto «y/o» a los tres. Con una alcanza. */
   readonly llegaAlConsenso: boolean;
-  /** Guía nacional 2026: más de 20 en la alta o más de 10 en la baja. Justo 20/10 no alcanza. */
+  /** Guía nacional 2026: un descenso **sostenido** de más de 20 en la alta o más de 10 en la baja. Tiene que estar en las dos mediciones, y justo 20/10 no alcanza. */
   readonly llegaALaGuia: boolean;
 }
 export function alPararse(e: { readonly acostada: Presion; readonly alMinuto: Presion; readonly aLosTres: Presion }): Cuenta<AlPararse> {
   const mal = primerMotivo(presionQueNoEntra(e.acostada), presionQueNoEntra(e.alMinuto), presionQueNoEntra(e.aLosTres));
   if (mal) return sinCuenta(mal);
-  const alta = e.acostada.alta - Math.min(e.alMinuto.alta, e.aLosTres.alta);
-  const baja = e.acostada.baja - Math.min(e.alMinuto.baja, e.aLosTres.baja);
-  return { ok: true, bajaLaAlta: alta, bajaLaBaja: baja, llegaAlConsenso: alta >= 20 || baja >= 10, llegaALaGuia: alta > 20 || baja > 10, fuentes: ['cons25Pie', 'hta26Pie'], noDice: 'No dice por qué baja. Si se marea o se cae, cuenta aunque el número no llegue.' };
+  const alta = [e.acostada.alta - e.alMinuto.alta, e.acostada.alta - e.aLosTres.alta];
+  const baja = [e.acostada.baja - e.alMinuto.baja, e.acostada.baja - e.aLosTres.baja];
+  return { ok: true, bajaLaAlta: Math.max(...alta), bajaLaBaja: Math.max(...baja), llegaAlConsenso: alta.some((n) => n >= 20) || baja.some((n) => n >= 10), llegaALaGuia: alta.every((n) => n > 20) || baja.every((n) => n > 10), fuentes: ['cons25Pie', 'hta26Pie'], noDice: 'No dice por qué baja. Si se marea o se cae, cuenta aunque el número no llegue.' };
 }
 
 export interface QtCorregido {
@@ -80,8 +100,8 @@ export interface QtCorregido {
   /** Según Fridericia. Varones, más de 450; mujeres, más de 460; muy largo, más de 500. */
   readonly lugar: 'dentro' | 'largo' | 'muy-largo';
 }
-export function qtCorregido(e: { readonly qt: number; readonly latidos: number; readonly sexo: 'mujer' | 'varon' }): Cuenta<QtCorregido> {
-  const mal = primerMotivo(fueraDeLoQueEntra('El QT', e.qt, 200, 800), fueraDeLoQueEntra('Los latidos', e.latidos, 30, 200));
+export function qtCorregido(e: { readonly qt: number; readonly latidos: number; readonly sexo: Sexo | null }): Cuenta<QtCorregido> {
+  const mal = primerMotivo(sinSexo(e.sexo), fueraDeLoQueEntra('El QT', e.qt, 200, 800), fueraDeLoQueEntra('Los latidos', e.latidos, 30, 200));
   if (mal) return sinCuenta(mal);
   const rr = 60 / e.latidos;
   const fridericia = redondear(e.qt / Math.cbrt(rr));

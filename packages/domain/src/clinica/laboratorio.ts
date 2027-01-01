@@ -5,7 +5,7 @@
  * cambian con el método, la edad y el sexo. Lo de `referencia` acompaña: sirve para entender un número, no para juzgarlo.
  * Donde no se confirmó una referencia argentina, se dice, y la de afuera va en la nota.
  */
-import { conComa, fueraDeLoQueEntra, primerMotivo, redondear, sinCuenta, type Cuenta } from './comun';
+import { conComa, fueraDeLoQueEntra, numeroExacto, primerMotivo, redondear, sinCuenta, type Comparador, type Cuenta, type Medida } from './comun';
 import type { IdFuenteClinica } from './fuentes';
 
 export interface ReferenciaDeAfuera {
@@ -58,21 +58,35 @@ export interface RangoDelInforme {
   readonly desde: number | null;
   readonly hasta: number | null;
 }
-export type Lugar = 'dentro' | 'por-debajo' | 'por-encima' | 'sin-rango';
+/** `no-se-sabe`: vino con «<» o «>» y ese límite no alcanza para decirlo. «<5» contra un rango de 0,4 a 4,2 puede ser cualquier cosa. */
+export type Lugar = 'dentro' | 'por-debajo' | 'por-encima' | 'sin-rango' | 'no-se-sabe';
 
 /** Dónde cae un valor dentro del rango que trajo su informe. Los bordes están adentro. */
-export function lugarEnElRango(valor: number, rango: RangoDelInforme | null): Lugar {
-  if (!Number.isFinite(valor) || !rango || (rango.desde === null && rango.hasta === null)) return 'sin-rango';
-  if (rango.desde !== null && rango.hasta !== null && rango.desde > rango.hasta) return 'sin-rango';
-  if (rango.desde !== null && valor < rango.desde) return 'por-debajo';
-  if (rango.hasta !== null && valor > rango.hasta) return 'por-encima';
+export function lugarEnElRango(medida: Medida, rango: RangoDelInforme | null): Lugar {
+  const { valor, comparador } = typeof medida === 'number' ? { valor: medida, comparador: undefined } : medida;
+  const { desde, hasta } = rango ?? { desde: null, hasta: null };
+  const usable = (n: number | null) => n === null || Number.isFinite(n);
+  if (!Number.isFinite(valor) || !usable(desde) || !usable(hasta) || (desde === null && hasta === null)) return 'sin-rango';
+  if (desde !== null && hasta !== null && desde > hasta) return 'sin-rango';
+  if (comparador === '<' || comparador === '<=') {
+    if (desde !== null && (comparador === '<' ? valor <= desde : valor < desde)) return 'por-debajo';
+    // Ninguno de estos análisis da menos de cero: un rango que empieza ahí no tiene «por debajo».
+    return hasta !== null && valor <= hasta && (desde === null || desde <= 0) ? 'dentro' : 'no-se-sabe';
+  }
+  if (comparador === '>' || comparador === '>=') {
+    if (hasta !== null && (comparador === '>' ? valor >= hasta : valor > hasta)) return 'por-encima';
+    return hasta === null && desde !== null && valor >= desde ? 'dentro' : 'no-se-sabe';
+  }
+  if (desde !== null && valor < desde) return 'por-debajo';
+  if (hasta !== null && valor > hasta) return 'por-encima';
   return 'dentro';
 }
 export const DICHO_DEL_LUGAR: Readonly<Record<Lugar, string>> = {
   dentro: 'Dentro del rango del informe',
   'por-debajo': 'Por debajo del rango del informe',
   'por-encima': 'Por encima del rango del informe',
-  'sin-rango': 'El informe no trae rango',
+  'sin-rango': 'El informe no trae un rango que se pueda usar',
+  'no-se-sabe': 'El laboratorio no dio un número exacto: no se puede saber si está dentro del rango',
 };
 
 export interface CambioReal {
@@ -84,11 +98,18 @@ export interface CambioReal {
   /** El laboratorio no informó su error: se usó la mitad de lo que varía la persona. */
   readonly errorSupuesto: boolean;
 }
-/** ¿Cambió de verdad, o es lo que ese análisis se mueve solo? Valor de cambio de referencia, asimétrico, al 95 %. */
-export function cambioReal(e: { readonly analisis: IdAnalisis; readonly antes: number; readonly ahora: number; readonly errorDelLaboratorio?: number | null }): Cuenta<CambioReal> {
+/**
+ * Con qué seguridad se dice que cambió: 95 %, **a dos lados**, porque se pregunta si cambió y no si subió. Por eso va 1,96,
+ * que es lo que usa la fuente en su propia cuenta. La misma fuente transcribe 1,64 en la fórmula de la EFLM: es el 95 % a un
+ * solo lado, para quien solo pregunta si subió o solo si bajó, y avisa con cambios más chicos.
+ */
+const Z_A_DOS_LADOS = 1.96;
+export const DICHO_DEL_CAMBIO_REAL = 'Se mira para los dos lados, si subió o si bajó, y con una seguridad del 95 por ciento: en 5 de cada 100 comparaciones puede marcar un cambio que no hubo.';
+/** ¿Cambió de verdad, o es lo que ese análisis se mueve solo? Valor de cambio de referencia, asimétrico. */
+export function cambioReal(e: { readonly analisis: IdAnalisis; readonly antes: Medida; readonly ahora: Medida; readonly errorDelLaboratorio?: number | null }): Cuenta<CambioReal> {
   const a = ANALISIS[e.analisis];
   if (!a.variacion) return sinCuenta(`No tenemos con fuente cuánto varía solo: ${a.nombre}.`);
-  const minimo = Math.max(a.posible[0], Number.MIN_VALUE);
+  const minimo = Math.max(a.posible[0], 0.001);
   const mal = primerMotivo(
     fueraDeLoQueEntra('El valor de antes', e.antes, minimo, a.posible[1]),
     fueraDeLoQueEntra('El valor de ahora', e.ahora, minimo, a.posible[1]),
@@ -99,8 +120,9 @@ export function cambioReal(e: { readonly analisis: IdAnalisis; readonly antes: n
   const propia = a.variacion.propia / 100;
   const laboratorio = (errorSupuesto ? a.variacion.propia / 2 : (e.errorDelLaboratorio as number)) / 100;
   const s = Math.sqrt(Math.log(1 + laboratorio ** 2) + Math.log(1 + propia ** 2));
-  const z = 1.96 * Math.SQRT2 * s;
-  const [sube, baja, cambio] = [(Math.exp(z) - 1) * 100, (Math.exp(-z) - 1) * 100, ((e.ahora - e.antes) / e.antes) * 100];
+  const z = Z_A_DOS_LADOS * Math.SQRT2 * s;
+  const [antes, ahora] = [numeroExacto(e.antes), numeroExacto(e.ahora)];
+  const [sube, baja, cambio] = [(Math.exp(z) - 1) * 100, (Math.exp(-z) - 1) * 100, ((ahora - antes) / antes) * 100];
   return {
     ok: true,
     cambio: redondear(cambio, 1),
@@ -109,7 +131,7 @@ export function cambioReal(e: { readonly analisis: IdAnalisis; readonly antes: n
     esMasDeLoQueVariaSolo: cambio > sube || cambio < baja,
     errorSupuesto,
     fuentes: ['rcvLog', 'variacionTabla'],
-    noDice: 'No dice por qué cambió. Vale si las dos muestras se sacaron en condiciones parecidas y con el mismo método.',
+    noDice: 'No dice por qué cambió. Se mira para los dos lados, con una seguridad del 95 %. Vale si las dos muestras se sacaron en condiciones parecidas y con el mismo método.',
   };
 }
 
@@ -133,22 +155,30 @@ const CRITICOS: Partial<Record<IdAnalisis, readonly [number | null, number]>> = 
 export interface ValorCritico {
   readonly lado: 'bajo' | 'alto' | null;
   readonly corte: number | null;
+  /** El número no puede ser, o no alcanza para saber si llega al corte: se llama al laboratorio ya. No es «está bien». */
+  readonly confirmarYa: string | null;
   /** Para avisar por teléfono, en minutos desde que se verificó. */
   readonly minutos: 20 | 60;
 }
 /** Un valor que obliga a llamar. El corte es el del laboratorio; si no lo cargó, uno de arranque, de afuera. */
-export function valorCritico(e: { readonly analisis: IdAnalisis; readonly valor: number; readonly internado: boolean; readonly cortesDelLaboratorio?: { readonly bajo: number | null; readonly alto: number | null } | null }): Cuenta<ValorCritico> {
+export function valorCritico(e: { readonly analisis: IdAnalisis; readonly valor: Medida; readonly internado: boolean; readonly cortesDelLaboratorio?: { readonly bajo: number | null; readonly alto: number | null } | null }): Cuenta<ValorCritico> {
   const a = ANALISIS[e.analisis];
   const propio = e.cortesDelLaboratorio ?? null;
   const [bajo, alto] = propio ? [propio.bajo, propio.alto] : (CRITICOS[e.analisis] ?? [null, null]);
-  if (bajo === null && alto === null) return sinCuenta(`No hay un corte cargado para ${a.nombre}: lo fija el laboratorio.`);
-  const mal = fueraDeLoQueEntra(a.nombre, e.valor, a.posible[0], a.posible[1]);
-  if (mal) return sinCuenta(mal);
-  const lado = bajo !== null && e.valor <= bajo ? 'bajo' : alto !== null && e.valor >= alto ? 'alto' : null;
+  const { valor, comparador } = typeof e.valor === 'number' ? { valor: e.valor, comparador: undefined } : e.valor;
+  if (!Number.isFinite(valor)) return sinCuenta(`${a.nombre}: falta el número.`);
+  // «<1» en plaquetas es un dato, no un imposible: el número es el límite del aparato.
+  const imposible = valor < (comparador ? 0 : a.posible[0]) || valor > a.posible[1];
+  if (bajo === null && alto === null && !imposible) return sinCuenta(`No hay un corte cargado para ${a.nombre}: lo fija el laboratorio.`);
+  if ([bajo, alto].some((c) => c !== null && !Number.isFinite(c)) || (bajo !== null && alto !== null && bajo >= alto)) return sinCuenta(`El corte de ${a.nombre} está mal cargado.`);
+  const [haciaAbajo, haciaArriba] = [comparador === '<' || comparador === '<=', comparador === '>' || comparador === '>='];
+  const lado = bajo !== null && valor <= bajo && !haciaArriba ? 'bajo' : alto !== null && valor >= alto && !haciaAbajo ? 'alto' : null;
+  const sinSaber = lado === null && ((haciaAbajo && bajo !== null) || (haciaArriba && alto !== null));
   return {
     ok: true,
     lado,
     corte: lado === 'bajo' ? bajo : lado === 'alto' ? alto : null,
+    confirmarYa: imposible ? `${a.nombre} ${conComa(valor)} no puede ser. Hay que llamar al laboratorio ya: puede ser un error, o el aviso de algo grave mal escrito.` : sinSaber ? `${a.nombre}: el laboratorio no dio un número exacto y no se sabe si llega al corte. Hay que llamarlo ya.` : null,
     minutos: e.internado ? 20 : 60,
     fuentes: propio ? ['fbaCriticos', 'res594Criticos'] : ['fbaCriticos', 'res594Criticos', 'criticosEeuu'],
     noDice: propio ? 'No dice qué le pasa a la persona.' : 'El corte es de hospitales de Estados Unidos y sirve para arrancar: cada laboratorio fija el suyo. No dice qué le pasa a la persona.',
@@ -184,26 +214,87 @@ export function cambiarDeUnidad(analisis: AnalisisConCambio, valor: number, desd
   return { ok: true, valor: v, ucum, texto: `${conComa(redondo, v >= 100 ? 1 : 2)} ${ucum}`, fuentes: [c.fuente], noDice: 'Es el mismo resultado escrito en otra unidad.' };
 }
 
-/** Lo que dice un laboratorio del estado de un resultado (HL7 v2.5.1, tabla 0085). */
+/** Otros códigos LOINC del mismo análisis (tabla de la NLM, 2026): en ayunas, en moles o con otra fórmula. */
+export const OTROS_CODIGOS: Readonly<Record<string, IdAnalisis>> = {
+  '1558-6': 'glucosa',
+  '14749-6': 'glucosa',
+  '14771-0': 'glucosa',
+  '14682-9': 'creatinina',
+  '14959-1': 'albuminaEnOrina',
+  '77147-7': 'filtrado',
+  '33914-3': 'filtrado',
+};
+/**
+ * Otras unidades en las que llega cada uno, y por cuánto se multiplican para pasar a la de BE. Son la misma cantidad escrita
+ * de otra manera, comprobado en el servicio UCUM de la NLM: sodio y potasio tienen una sola carga, y por eso un mEq es un
+ * mmol. Las de moles salen de `CAMBIOS`.
+ */
+const OTRAS_UNIDADES: Partial<Record<IdAnalisis, Readonly<Record<string, number>>>> = {
+  potasio: { 'meq/L': 1 },
+  sodio: { 'meq/L': 1 },
+  tsh: { 'u[IU]/mL': 1 },
+  hemoglobina: { 'g/L': 0.1 },
+  pcr: { 'mg/dL': 10 },
+  plaquetas: { '10*9/L': 1, '/uL': 0.001, '/mm3': 0.001 },
+  albuminaEnOrina: { 'mg/g{creat}': 1, 'ug/mg': 1, 'ug/mg{creat}': 1 },
+};
+/** Por cuánto se multiplica para pasar a la unidad de BE. `null`: esa unidad no se acepta. */
+export function factorDeEntrada(analisis: IdAnalisis, ucum: string | null): number | null {
+  if (ucum === ANALISIS[analisis].ucum) return 1;
+  const otra = ucum !== null && Object.hasOwn(OTRAS_UNIDADES[analisis] ?? {}, ucum) ? OTRAS_UNIDADES[analisis]![ucum] : null;
+  const c = Object.hasOwn(CAMBIOS, analisis) ? CAMBIOS_DE_UNIDAD[analisis as AnalisisConCambio] : null;
+  return otra ?? (c && ucum === c.a ? 1 / c.por : null);
+}
+
+/** Lo que dice un laboratorio de un resultado. `estado` es el de HL7 v2.5.1, tabla 0085. */
 export interface ResultadoQueLlega {
   readonly estado: string;
   readonly loinc: string | null;
   readonly ucum: string | null;
+  readonly valor: number | null;
+  readonly comparador?: Comparador;
+  /** El del informe, en la misma unidad que el valor. */
+  readonly rango: RangoDelInforme | null;
   readonly deQuien: 'confirmada' | 'dudosa';
-  readonly yaHabiaUno: boolean;
+  /** Lo que ya había **de la misma muestra**, en la unidad de BE. */
+  readonly anterior: { readonly provisorio: boolean; readonly valor: number; readonly comparador?: Comparador } | null;
 }
-export type DestinoDelResultado = 'guardar' | 'guardar-provisorio' | 'corregir' | 'retirar' | 'sin-valor' | 'frenar';
+export type DestinoDelResultado = 'guardar' | 'guardar-provisorio' | 'pasar-a-final' | 'corregir' | 'repetido' | 'retirar' | 'sin-valor' | 'frenar';
+export interface ResultadoRecibido {
+  readonly destino: DestinoDelResultado;
+  readonly motivo: string;
+  readonly analisis: IdAnalisis | null;
+  /** En la unidad de BE, con su rango pasado igual. `original` es lo que mandó el laboratorio, sin tocar. */
+  readonly medido: { readonly valor: number; readonly comparador?: Comparador; readonly rango: RangoDelInforme | null; readonly original: { readonly valor: number; readonly ucum: string; readonly loinc: string } } | null;
+}
 /** La puerta de entrada: un resultado que no se sabe de quién es, qué es o en qué unidad está, no entra solo. */
-export function recibirResultado(r: ResultadoQueLlega): { readonly destino: DestinoDelResultado; readonly motivo: string } {
-  if (r.deQuien !== 'confirmada') return { destino: 'frenar', motivo: 'No se sabe de quién es.' };
-  const analisis = (Object.values(ANALISIS) as readonly Analisis[]).find((a) => a.loinc === r.loinc);
-  if (!r.loinc || !/^\d{1,7}-\d$/.test(r.loinc)) return { destino: 'frenar', motivo: 'Viene sin código LOINC.' };
-  if (!analisis) return { destino: 'frenar', motivo: 'Ese análisis todavía no está en la lista de BE.' };
-  if (r.estado === 'W' || r.estado === 'D') return { destino: 'retirar', motivo: 'El laboratorio lo retiró. El hecho queda, con su rastro.' };
-  if (['I', 'N', 'O', 'X'].includes(r.estado)) return { destino: 'sin-valor', motivo: 'Todavía no hay un número.' };
-  if (!['C', 'F', 'P', 'R', 'S'].includes(r.estado)) return { destino: 'frenar', motivo: 'El estado no se conoce.' };
-  if (r.ucum !== analisis.ucum) return { destino: 'frenar', motivo: 'La unidad no es la que se espera.' };
-  if (r.estado === 'C') return r.yaHabiaUno ? { destino: 'corregir', motivo: 'Corrige a uno anterior. Se avisa a quien lo había visto.' } : { destino: 'guardar', motivo: 'Viene corregido y no había otro.' };
-  if (r.estado === 'F') return { destino: 'guardar', motivo: 'Es el resultado final.' };
-  return { destino: 'guardar-provisorio', motivo: 'Puede cambiar.' };
+export function recibirResultado(r: ResultadoQueLlega): ResultadoRecibido {
+  const id = r.loinc === null ? null : ((Object.keys(ANALISIS) as IdAnalisis[]).find((k) => ANALISIS[k].loinc === r.loinc) ?? (Object.hasOwn(OTROS_CODIGOS, r.loinc) ? OTROS_CODIGOS[r.loinc] : null));
+  const va = (destino: DestinoDelResultado, motivo: string, medido: ResultadoRecibido['medido'] = null): ResultadoRecibido => ({ destino, motivo, analisis: id, medido });
+  if (r.deQuien !== 'confirmada') return va('frenar', 'No se sabe de quién es.');
+  if (!r.loinc || !/^\d{1,7}-\d$/.test(r.loinc)) return va('frenar', 'Viene sin código LOINC.');
+  if (!id) return va('frenar', 'Ese análisis todavía no está en la lista de BE.');
+  if (r.estado === 'W' || r.estado === 'D') return r.anterior ? va('retirar', 'El laboratorio lo retiró. El hecho queda, con su rastro.') : va('frenar', 'Retira un resultado que no tenemos.');
+  if (['I', 'N', 'O', 'X'].includes(r.estado)) return va('sin-valor', 'Todavía no hay un número.');
+  // «U» avisa que el provisorio quedó como final, y no lo manda de nuevo.
+  if (r.estado === 'U') return r.anterior?.provisorio ? va('pasar-a-final', 'El que estaba provisorio quedó como final, sin cambios.') : va('frenar', 'Dice que un provisorio quedó como final, y no lo tenemos.');
+  if (!['C', 'F', 'P', 'R', 'S'].includes(r.estado)) return va('frenar', 'El estado no se conoce.');
+  const por = factorDeEntrada(id, r.ucum);
+  if (por === null || r.ucum === null) return va('frenar', 'La unidad no es una de las que se aceptan.');
+  if (r.valor === null || !Number.isFinite(r.valor)) return va('frenar', 'Viene sin un número.');
+  const pasado = (n: number | null): number | null => (n === null ? null : n * por);
+  const valor = r.valor * por;
+  const [menor, mayor] = ANALISIS[id].posible;
+  if (valor < (r.comparador ? 0 : menor) || valor > mayor) return va('frenar', 'Ese número no puede ser. Hay que confirmarlo con el laboratorio ya.');
+  const medido = { valor, ...(r.comparador ? { comparador: r.comparador } : {}), rango: r.rango && { desde: pasado(r.rango.desde), hasta: pasado(r.rango.hasta) }, original: { valor: r.valor, ucum: r.ucum, loinc: r.loinc } };
+  const igual = r.anterior !== null && Math.abs(r.anterior.valor - valor) < 1e-9 && r.anterior.comparador === r.comparador;
+  const es = (destino: DestinoDelResultado, motivo: string) => va(destino, motivo, medido);
+  if (r.estado === 'C') return r.anterior ? es('corregir', 'Corrige a uno anterior. Se avisa a quien lo había visto.') : es('guardar', 'Viene corregido y no había otro.');
+  if (r.estado === 'F') {
+    if (!r.anterior) return es('guardar', 'Es el resultado final.');
+    if (r.anterior.provisorio) return igual ? es('pasar-a-final', 'El que estaba provisorio quedó como final, sin cambios.') : es('corregir', 'El final no dice lo mismo que el provisorio. Se avisa a quien lo había visto.');
+    return igual ? es('repetido', 'Ya estaba cargado: no entra dos veces.') : va('frenar', 'Ya había uno final y este dice otra cosa, sin decir que lo corrige.');
+  }
+  if (r.anterior && !r.anterior.provisorio) return va('frenar', 'Llega un provisorio y ya había uno final.');
+  return igual ? es('repetido', 'Ya estaba cargado: no entra dos veces.') : es('guardar-provisorio', 'Puede cambiar.');
 }

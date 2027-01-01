@@ -41,31 +41,65 @@ export interface Cruce {
   /** La ficha nombra uno de la familia, y la tabla la lleva a los demás. Se muestra. */
   readonly porFamilia?: string;
 }
+/** Los que nombra el prospecto de acenocumarol; de las familias que nombra enteras, los que se usan acá. */
+const ANTIBIOTICOS_DEL_ACENOCUMAROL = ['amoxicilina', 'cefuroxima', 'cefaclor', 'ceftriaxona', 'cefotaxima', 'ceftazidima', 'cefixima', 'cloranfenicol', 'eritromicina', 'ciprofloxacina', 'levofloxacina', 'moxifloxacina', 'norfloxacina', 'ofloxacina', 'neomicina', 'tetraciclina', 'doxiciclina', 'minociclina', 'clindamicina', 'metronidazol', 'trimetoprima-sulfametoxazol'];
 const { antiinflamatorios, antidepresivosIsrs, ieca, ara2, benzodiacepinas, betabloqueantes } = FAMILIAS;
 export const CRUCES: readonly Cruce[] = [
   { id: 'acenocumarol-antiinflamatorio', a: ['acenocumarol'], b: antiinflamatorios.drogas, nivel: 'no-recomendado', pasa: 'Sube el riesgo de sangrado.', fuente: 'anmatAcenoAine' },
+  { id: 'acenocumarol-antiagregante', a: ['acenocumarol'], b: ['acido acetilsalicilico', 'clopidogrel', 'ticlopidina', 'heparina'], nivel: 'no-recomendado', pasa: 'Sube el riesgo de sangrado.', fuente: 'anmatAcenoAgreg' },
+  { id: 'acenocumarol-antibiotico', a: ['acenocumarol'], b: ANTIBIOTICOS_DEL_ACENOCUMAROL, nivel: 'con-control', pasa: 'Puede potenciar al anticoagulante.', fuente: 'anmatAcenoAtb' },
+  { id: 'warfarina-antiinflamatorio', a: ['warfarina'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Potencia al anticoagulante. En dosis altas, la ficha dice que no van juntos.', fuente: 'aempsWarf', porFamilia: 'ibuprofeno y diclofenac' },
+  { id: 'apixaban-antiinflamatorio', a: ['apixaban'], b: [...antiinflamatorios.drogas, 'acido acetilsalicilico', 'clopidogrel', ...antidepresivosIsrs.drogas], nivel: 'con-control', pasa: 'Sube el riesgo de sangrado.', fuente: 'aempsApixAine' },
   { id: 'acenocumarol-amiodarona', a: ['acenocumarol'], b: ['amiodarona'], nivel: 'con-control', pasa: 'La amiodarona puede potenciar al anticoagulante.', fuente: 'anmatAcenoAmio' },
   { id: 'ieca-espironolactona', a: ieca.drogas, b: ['espironolactona', 'eplerenona', 'amilorida'], nivel: 'con-control', pasa: 'Puede subir mucho el potasio.', fuente: 'aempsEnaK', porFamilia: 'enalapril' },
   { id: 'ieca-antiinflamatorio', a: ieca.drogas, b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede empeorar el riñón y subir el potasio.', fuente: 'aempsEnaAine', porFamilia: 'enalapril' },
-  { id: 'ara-antiinflamatorio', a: ara2.drogas, b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede empeorar el riñón, subir el potasio y restarle efecto al de la presión.', fuente: 'araAine' },
+  { id: 'ara-antiinflamatorio', a: ara2.drogas, b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede empeorar el riñón, subir el potasio y restarle efecto al de la presión.', fuente: 'araAine', porFamilia: 'losartán' },
+  { id: 'ieca-ara', a: ieca.drogas, b: ara2.drogas, nivel: 'no-recomendado', pasa: 'Puede bajar mucho la presión, subir el potasio y empeorar el riñón.', fuente: 'anmatLosDoble', porFamilia: 'losartán' },
+  { id: 'ara-espironolactona', a: ara2.drogas, b: ['espironolactona', 'amilorida', 'triamtereno'], nivel: 'no-recomendado', pasa: 'Puede subir mucho el potasio.', fuente: 'anmatLosK', porFamilia: 'losartán' },
   { id: 'simvastatina-claritromicina', a: ['simvastatina'], b: ['claritromicina', 'eritromicina', 'itraconazol', 'ketoconazol'], nivel: 'contraindicado', pasa: 'Sube la simvastatina en sangre y puede dañar el músculo.', fuente: 'aempsSimva' },
   { id: 'isrs-tramadol', a: antidepresivosIsrs.drogas, b: ['tramadol'], nivel: 'con-control', pasa: 'Puede provocar un síndrome serotoninérgico.', fuente: 'aempsEsc', porFamilia: 'escitalopram' },
   { id: 'benzodiacepina-opioide', a: benzodiacepinas.drogas, b: ['tramadol', 'codeina', 'morfina', 'oxicodona', 'metadona', 'fentanilo'], nivel: 'no-recomendado', pasa: 'Puede dar mucho sueño y frenar la respiración.', fuente: 'aempsTram', porFamilia: 'tramadol' },
   { id: 'litio-antiinflamatorio', a: ['litio'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Sube el litio en sangre y puede intoxicar.', fuente: 'aempsLitio', porFamilia: 'ibuprofeno y piroxicam' },
   { id: 'metotrexato-antiinflamatorio', a: ['metotrexato'], b: antiinflamatorios.drogas, nivel: 'con-control', pasa: 'Puede subir el metotrexato en sangre, más si el riñón anda justo.', fuente: 'mtxAine' },
-  { id: 'metotrexato-trimetoprima', a: ['metotrexato'], b: ['trimetoprima-sulfametoxazol'], nivel: 'no-recomendado', pasa: 'Aumenta la toxicidad del metotrexato.', fuente: 'aempsMtx' },
+  { id: 'metotrexato-trimetoprima', a: ['metotrexato'], b: ['trimetoprima-sulfametoxazol'], nivel: 'con-control', pasa: 'Puede aumentar la toxicidad del metotrexato.', fuente: 'aempsMtx' },
   { id: 'digoxina-amiodarona', a: ['digoxina'], b: ['amiodarona', 'espironolactona', 'eritromicina', 'itraconazol'], nivel: 'con-control', pasa: 'Sube la digoxina en sangre.', fuente: 'aempsDig' },
+  { id: 'digoxina-verapamilo', a: ['digoxina'], b: ['verapamilo'], nivel: 'con-control', pasa: 'Sube la digoxina en sangre.', fuente: 'aempsDigVera' },
   { id: 'clopidogrel-omeprazol', a: ['clopidogrel'], b: ['omeprazol', 'esomeprazol'], nivel: 'no-recomendado', pasa: 'Le resta efecto al clopidogrel.', fuente: 'aempsClop' },
   { id: 'sildenafil-nitrato', a: ['sildenafil', 'tadalafil'], b: ['dinitrato de isosorbide', 'mononitrato de isosorbide', 'nitroglicerina'], nivel: 'contraindicado', pasa: 'Puede desplomar la presión.', fuente: 'aempsSild', porFamilia: 'sildenafil' },
   { id: 'alopurinol-azatioprina', a: ['alopurinol'], b: ['azatioprina', 'mercaptopurina'], nivel: 'no-recomendado', pasa: 'La azatioprina se acumula. Se notificaron casos mortales.', fuente: 'aempsAlop' },
   { id: 'glibenclamida-claritromicina', a: ['glibenclamida'], b: ['claritromicina', 'fluconazol', 'miconazol'], nivel: 'con-control', pasa: 'Puede bajar el azúcar de más.', fuente: 'anmatGlib' },
   { id: 'colchicina-claritromicina', a: ['colchicina'], b: ['claritromicina', 'eritromicina'], nivel: 'no-recomendado', pasa: 'Puede intoxicar. Se informaron muertes.', fuente: 'aempsColch' },
-  { id: 'betabloqueante-verapamilo', a: betabloqueantes.drogas, b: ['verapamilo', 'diltiazem'], nivel: 'no-recomendado', pasa: 'Puede bloquear el corazón.', fuente: 'stoppB3' },
+  { id: 'betabloqueante-verapamilo', a: betabloqueantes.drogas, b: ['verapamilo', 'diltiazem'], nivel: 'no-recomendado', pasa: 'Puede frenar de más el corazón y bajar mucho la presión.', fuente: 'aempsBiso', porFamilia: 'bisoprolol' },
   { id: 'apixaban-carbamazepina', a: ['apixaban'], b: ['carbamazepina', 'fenitoina', 'fenobarbital', 'hierba de san juan'], nivel: 'no-recomendado', pasa: 'Baja el anticoagulante en sangre.', fuente: 'aempsApix' },
   { id: 'ciprofloxacina-tizanidina', a: ['ciprofloxacina'], b: ['tizanidina'], nivel: 'contraindicado', pasa: 'Sube mucho la tizanidina en sangre.', fuente: 'aempsCipro' },
 ];
 
-const CONOCIDAS: ReadonlySet<string> = new Set([...Object.values(FAMILIAS).flatMap((f) => f.drogas as readonly string[]), ...CRUCES.flatMap((c) => [...c.a, ...c.b])]);
+const CONOCIDAS: readonly string[] = [...new Set([...Object.values(FAMILIAS).flatMap((f) => f.drogas as readonly string[]), ...CRUCES.flatMap((c) => [...c.a, ...c.b])])];
+/** Otras maneras de escribir la misma droga. Van antes de separar: «trimetoprima/sulfametoxazol» es una sola. */
+const TAMBIEN_SE_ESCRIBE: readonly (readonly [RegExp, string])[] = [
+  [/\b(?:aspirina|aas|acido acetil ?salicilico)\b/g, 'acido acetilsalicilico'],
+  [/\b(?:cotrimoxazol|co-trimoxazol|(?:trimetoprima?|tmp) ?[\/+-] ?(?:sulfametoxazol|smx)|sulfametoxazol ?[\/+-] ?trimetoprima?)(?![a-z])/g, 'trimetoprima-sulfametoxazol'],
+  [/\bsildenafilo\b/g, 'sildenafil'],
+  [/\btadalafilo\b/g, 'tadalafil'],
+  [/\bcloramfenicol\b/g, 'cloranfenicol'],
+  [/\bciprofloxacino\b/g, 'ciprofloxacina'],
+];
+/**
+ * Qué drogas de la tabla hay en un renglón: «Ibuprofeno 600 mg» es ibuprofeno. En «losartán + hidroclorotiazida» reconoce una
+ * y avisa de la otra (`sinConocer`): lo que la tabla no conoce nunca se pierde.
+ */
+function drogasDe(nombre: string): { readonly drogas: readonly string[]; readonly sinConocer: readonly string[] } {
+  const limpio = TAMBIEN_SE_ESCRIBE.reduce((t, [como, es]) => t.replace(como, es), llano(nombre));
+  const drogas: string[] = [];
+  const sinConocer: string[] = [];
+  const partes = limpio.split(/\s*[+\/,;]\s*|\s+(?:con|y|mas)\s+/).filter((p) => /[a-z]{4}/.test(p));
+  for (const parte of partes.length ? partes : [limpio]) {
+    const van = CONOCIDAS.filter((d) => new RegExp(`(?:^|[^a-z-])${d}(?![a-z-])`).test(parte));
+    if (van.length) drogas.push(...van);
+    else sinConocer.push(partes.length > 1 ? parte : nombre.trim());
+  }
+  return { drogas: [...new Set(drogas)].sort(), sinConocer };
+}
 
 export interface CruceEncontrado {
   readonly uno: string;
@@ -81,18 +115,21 @@ export interface LecturaDeRemedios {
   readonly dicho: string;
 }
 export function crucesDeRemedios(remedios: readonly string[]): Cuenta<LecturaDeRemedios> {
-  const lista = [...new Map(remedios.filter((r) => llano(r)).map((r) => [llano(r), r.trim()])).entries()];
+  const leidos = remedios.filter((r) => llano(r)).map((r) => ({ nombre: r.trim(), ...drogasDe(r) }));
+  // El mismo remedio en dos renglones («Ibuprofeno» e «Ibuprofeno 600 mg») es uno.
+  const lista = [...new Map(leidos.map((r) => [r.sinConocer.length ? llano(r.nombre) : r.drogas.join('+'), r])).values()];
   if (lista.length < 2) return sinCuenta('Hacen falta al menos dos remedios distintos.');
   const cruces: CruceEncontrado[] = [];
   let paresSinFila = 0;
-  lista.forEach(([uno, nUno], i) =>
-    lista.slice(i + 1).forEach(([otro, nOtro]) => {
-      const van = CRUCES.filter((c) => (c.a.includes(uno) && c.b.includes(otro)) || (c.a.includes(otro) && c.b.includes(uno)));
+  const hay = (r: { readonly drogas: readonly string[] }, de: readonly string[]) => r.drogas.some((d) => de.includes(d));
+  lista.forEach((uno, i) =>
+    lista.slice(i + 1).forEach((otro) => {
+      const van = CRUCES.filter((c) => (hay(uno, c.a) && hay(otro, c.b)) || (hay(otro, c.a) && hay(uno, c.b)));
       if (!van.length) paresSinFila++;
-      for (const cruce of van) cruces.push({ uno: nUno, otro: nOtro, cruce });
+      for (const cruce of van) cruces.push({ uno: uno.nombre, otro: otro.nombre, cruce });
     }),
   );
-  const noLosConoce = lista.filter(([l]) => !CONOCIDAS.has(l)).map(([, n]) => n);
+  const noLosConoce = [...new Set(lista.flatMap((r) => r.sinConocer))];
   const resto = paresSinFila === 0 ? '' : `${paresSinFila === 1 ? 'Un par no está' : `${paresSinFila} pares no están`} en la tabla: no quiere decir que no haya un cruce.`;
   return {
     ok: true,

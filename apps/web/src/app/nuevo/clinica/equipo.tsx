@@ -40,7 +40,9 @@ export function Equipo() {
               <small>{uno.quien.rol === 'direccion' ? 'Ve cuántos, nunca quién' : NIVEL[ve.nivel]}</small>
             </h3>
             {ve.nivel === 'todo' || ve.nivel === 'su-parte' ? (
-              <p>{ve.detalle}</p>
+              <p>
+                <strong>{ve.titulo}.</strong> {ve.detalle}
+              </p>
             ) : ve.nivel === 'indicaciones' ? (
               <>
                 <Frases titulo="Puede" frases={ve.puede} />
@@ -78,7 +80,7 @@ const Frases = ({ titulo, frases }: { titulo: string; frases: readonly string[] 
   ) : null;
 
 function Tablero() {
-  const t = tableroDeDireccion({ mes: TABLERO.mes, hoy: HOY, grupos: TABLERO.grupos });
+  const t = tableroDeDireccion({ mes: TABLERO.mes, hoy: HOY, grupos: TABLERO.grupos, distintas: TABLERO.distintas });
   if (!t) return <p>Todavía no hay un mes cerrado para contar.</p>;
   return (
     <>
@@ -103,7 +105,7 @@ function Tablero() {
           ))}
         </tbody>
       </table>
-      <p className="be-nota">{t.total ? `En total, ${t.total.casos} de ${t.total.personas}.` : 'Hay un área con tan pocas personas que contarlas sería nombrarlas. Por eso tampoco va el total: se sacaría restando.'}</p>
+      <p className="be-nota">Los números van de cinco en cinco: así, restando dos meses, no se sabe lo de quien entró. {t.total ? `En total, unas ${t.total.casos} de ${t.total.personas} personas, cada una contada una vez.` : '«No se muestra» puede ser que no haya ninguna, que sean pocas, casi todas o todas: cualquiera de las cuatro diría algo de alguien. Con un área así tampoco va el total, porque se sacaría restando.'}</p>
     </>
   );
 }

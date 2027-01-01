@@ -79,10 +79,13 @@ export interface DatosDeIdentidad {
   readonly dni: string | null;
   readonly nacimiento: string;
   readonly apellido: string;
+  /** Todos los nombres, como figuran en el documento. */
+  readonly nombre: string;
 }
 export type MismaPersona = 'la-misma' | 'otra' | 'mirar' | 'pedir-dni';
 /**
- * ¿Dos fichas son de la misma persona? Solo se unen solas con el mismo DNI, el mismo apellido y el mismo nacimiento.
+ * ¿Dos fichas son de la misma persona? Solo se unen solas con el mismo DNI, el mismo apellido, el mismo nacimiento y el mismo
+ * nombre. Sin el nombre, dos gemelas con un DNI mal cargado quedaban en una sola historia.
  * El sexo registrado no decide: puede haber cambiado, y no por eso es otra persona.
  */
 export function esLaMismaPersona(a: DatosDeIdentidad, b: DatosDeIdentidad): { readonly resultado: MismaPersona; readonly motivo: string } {
@@ -90,8 +93,9 @@ export function esLaMismaPersona(a: DatosDeIdentidad, b: DatosDeIdentidad): { re
   const letras = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/gi, '').toUpperCase();
   const [da, db] = [numero(a.dni), numero(b.dni)];
   const conApellido = letras(a.apellido) !== '' && letras(a.apellido) === letras(b.apellido);
+  const conNombre = letras(a.nombre) !== '' && letras(a.nombre) === letras(b.nombre);
   const conNacimiento = esFechaCivil(a.nacimiento) && a.nacimiento === b.nacimiento;
-  if (da && db && da === db) return conApellido && conNacimiento ? { resultado: 'la-misma', motivo: 'Coinciden el DNI, el apellido y el nacimiento.' } : { resultado: 'mirar', motivo: 'El DNI es el mismo y otro dato no: lo mira una persona con el documento.' };
+  if (da && db && da === db) return conApellido && conNacimiento && conNombre ? { resultado: 'la-misma', motivo: 'Coinciden el DNI, el nombre, el apellido y el nacimiento.' } : { resultado: 'mirar', motivo: 'El DNI es el mismo y otro dato no: lo mira una persona con el documento.' };
   if (da && db) return conApellido && conNacimiento ? { resultado: 'mirar', motivo: 'El DNI es distinto y lo demás coincide: puede haber un número mal cargado.' } : { resultado: 'otra', motivo: 'El DNI es distinto.' };
   return { resultado: 'pedir-dni', motivo: 'Falta un DNI: sin eso no se unen.' };
 }

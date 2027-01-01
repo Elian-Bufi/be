@@ -99,7 +99,7 @@ export function Cuerpo({ mira, avance = null, children }: { mira: EnElCuerpo | n
   return (
     <div className="be-clinica__lamina" data-estado={estado}>
       <Aro avance={avance} />
-      <div ref={lugar} className="be-clinica__lienzo" role="img" aria-label={`El cuerpo en 3D. Encendido: ${ahora.dicho}.`} />
+      <div ref={lugar} className="be-clinica__lienzo" role="img" aria-label={ahora.luz.length ? `El cuerpo en 3D. Encendido: ${ahora.dicho}.` : `El cuerpo en 3D, sin nada encendido. ${ahora.dicho}.`} />
       {children}
       {estado === 'cargando' ? <p className="be-clinica__espera" role="status">Trayendo el cuerpo…</p> : null}
       {estado === 'falla' ? (

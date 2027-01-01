@@ -21,9 +21,22 @@ export type ConCuenta<T> = { readonly ok: true; readonly fuentes: readonly IdFue
 export type Cuenta<T> = ConCuenta<T> | SinCuenta;
 
 export const sinCuenta = (motivo: string): SinCuenta => ({ ok: false, motivo });
+/** Una cuenta que cambia con el sexo registrado no elige uno: sin ese dato, no se hace. */
+export const sinSexo = (sexo: unknown): string | null => (sexo === 'mujer' || sexo === 'varon' ? null : 'Falta el sexo registrado: esta cuenta no da lo mismo en mujeres que en varones, y no se elige por nadie.');
+
+/** Cómo vino un número que el aparato no pudo medir exacto: «<0,01» quiere decir «menos de 0,01». */
+export type Comparador = '<' | '<=' | '>=' | '>';
+export const COMPARADORES: readonly Comparador[] = ['<', '<=', '>=', '>'];
+export const SIGNO_DEL_COMPARADOR: Readonly<Record<Comparador, string>> = { '<': '<', '<=': '≤', '>=': '≥', '>': '>' };
+/** Un número, o el resultado entero, con su comparador si lo trajo. Una cuenta recibe cualquiera de los dos. */
+export type Medida = number | { readonly valor: number; readonly comparador?: Comparador };
+/** El número exacto. Con un comparador no lo hay: `NaN`, y la cuenta ya avisó con `fueraDeLoQueEntra`. */
+export const numeroExacto = (m: Medida): number => (typeof m === 'number' ? m : m.comparador ? NaN : m.valor);
 
 /** El motivo por el que un número no entra, o `null` si entra. */
-export function fueraDeLoQueEntra(nombre: string, valor: number, desde: number, hasta: number): string | null {
+export function fueraDeLoQueEntra(nombre: string, medida: Medida, desde: number, hasta: number): string | null {
+  if (typeof medida === 'object' && medida?.comparador) return `${nombre}: vino como «${SIGNO_DEL_COMPARADOR[medida.comparador]}${conComa(medida.valor)}», que no es un número exacto. Con eso no se puede calcular.`;
+  const valor = typeof medida === 'object' && medida ? medida.valor : (medida as number);
   if (!Number.isFinite(valor)) return `${nombre}: falta el número.`;
   if (valor < desde || valor > hasta) return `${nombre}: la cuenta acepta de ${conComa(desde)} a ${conComa(hasta)}.`;
   return null;
@@ -50,6 +63,19 @@ export function edadEn(nacimiento: string, fecha: string): number | null {
   const dias = diasEntre(nacimiento, fecha);
   if (dias === null || dias < 0) return null;
   return Number(fecha.slice(0, 4)) - Number(nacimiento.slice(0, 4)) - (fecha.slice(5) < nacimiento.slice(5) ? 1 : 0);
+}
+
+/** El primer y el último día que puede ser una fecha a medias: «2026-10» va del 1 al 31 de octubre. `null` si no existe. */
+export function entreQueDias(fecha: string): readonly [string, string] | null {
+  if (esFechaCivil(fecha)) return [fecha, fecha];
+  if (/^\d{4}$/.test(fecha)) return [`${fecha}-01-01`, `${fecha}-12-31`];
+  if (!/^\d{4}-\d{2}$/.test(fecha) || !esFechaCivil(`${fecha}-01`)) return null;
+  return [`${fecha}-01`, sumarDias(sumarDias(`${fecha}-28`, 4)!.slice(0, 8) + '01', -1)!];
+}
+/** Si `a` fue, con seguridad, antes que `b`. El mismo día, o dos fechas a medias que se pisan, no lo es. */
+export function esAnteriorSeguro(a: string, b: string): boolean {
+  const [da, db] = [entreQueDias(a), entreQueDias(b)];
+  return da !== null && db !== null && da[1] < db[0];
 }
 
 /** Un dato de hace más de un año se muestra con su aviso. Un año es hasta el mismo día del año siguiente. */

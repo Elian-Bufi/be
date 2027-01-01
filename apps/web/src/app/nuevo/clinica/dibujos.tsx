@@ -2,11 +2,11 @@
 
 /**
  * Lo que pasa por dentro, dibujado con las medidas de la caja: así una letra mide lo mismo en un teléfono que en un monitor.
- * Cada dibujo es una comparación, no una foto: lo dice la escena.
+ * Cada dibujo es una comparación, no una foto: lo dice la escena. Una línea cortada es siempre algo que no se midió, o lo de antes.
  */
 import { conComa } from '@be/domain/dist/clinica';
 import { useMedida } from '../piezas/usar-medida';
-import { ANCHO_DEL_TENDON, type IdDeEscena, type Vez } from './escenas';
+import { UNIDAD_DEL_FILTRADO, type Escena, type IdDeEscena, type Vez } from './escenas';
 import { cuando } from './lectura';
 
 interface Lugar {
@@ -17,36 +17,43 @@ interface Lugar {
   readonly esta: Vez;
   readonly primera: Vez;
 }
-/** Siempre el mismo desorden: al cambiar de número se apagan los mismos puntos, y no otros. */
-const ORDEN = (() => {
-  const azar = (i: number) => {
-    const s = Math.sin((i + 1) * 12.9898) * 43758.5453;
-    return s - Math.floor(s);
-  };
-  const puesto: number[] = [];
-  [...Array(100).keys()].sort((a, b) => azar(a) - azar(b)).forEach((v, i) => (puesto[v] = i));
-  return puesto;
-})();
-/** Prendido, apagado entre la primera vez y esta, o apagado desde antes. */
-const comoVa = (i: number, esta: number, primera: number): 'si' | 'antes' | 'no' => (i < esta ? 'si' : i < primera ? 'antes' : 'no');
 
+/**
+ * Cuánto pasa por minuto: una corriente, tan ancha como el número. Las dos fechas van a la misma escala y arrancan de cero, con el
+ * promedio a esa edad marcado alrededor. Nada se apaga ni se vacía: un número más bajo es una corriente más fina, no filtros perdidos.
+ */
 function Filtro({ w, h, rem, esta, primera }: Lugar) {
-  // Abajo quedan dos renglones para el pie.
-  const alto = h - 54 - rem * 3.25;
-  const c = Math.min(alto / 10, (w - 32) / 10, 44);
-  const [x0, y0] = [w / 2 - c * 5, 54 + (alto - c * 10) / 2];
-  const r = c * 0.3;
+  const van = esta === primera ? [esta] : [primera, esta];
+  const renglon = rem * 1.5;
+  const arriba = 34 + rem * 0.75;
+  const cada = (h - arriba - rem * 2.5) / van.length;
+  const mas = Math.max(...van.flatMap((v) => [v.dibujo, v.habitual?.promedio ?? 0]));
+  const s = Math.min((cada - renglon - 14) / mas, 1.5);
+  const k = Math.min(mas * s, 92);
+  const x0 = Math.max(16, w * 0.05);
+  const sale = x0 + k * 0.52;
   return (
     <>
       <text className="be-clinica__titulo" x={w / 2} y={34} textAnchor="middle">
-        {esta.dibujo} de cada 100
+        {esta.informado} {UNIDAD_DEL_FILTRADO}
       </text>
-      {ORDEN.map((puesto, i) => {
-        const [x, y] = [x0 + ((i % 10) + 0.5) * c, y0 + (Math.floor(i / 10) + 0.5) * c];
+      {van.map((v, i) => {
+        const y = arriba + cada * i + renglon + (cada - renglon) / 2;
+        const grosor = v.dibujo * s;
+        const filas = Math.max(1, Math.round(grosor / 11));
+        const borde = v.habitual ? (v.habitual.promedio * s) / 2 : 0;
         return (
-          <g key={i} className="be-clinica__pieza" data-va={comoVa(puesto, esta.dibujo, primera.dibujo)}>
-            <circle cx={x} cy={y} r={r} />
-            <path d={`M${x - r * 0.55} ${y}q${r * 0.28} ${-r * 0.8} ${r * 0.55} 0t${r * 0.55} 0M${x} ${y + r}v${c * 0.13}`} />
+          <g key={v.id}>
+            <text className="be-clinica__nombre" x={x0} y={arriba + cada * i + rem}>
+              {cuando(v.fecha)}: {v.informado}
+            </text>
+            <rect className="be-clinica__vaso" x={sale} width={w - sale + 12} y={y - grosor / 2} height={grosor} />
+            {Array.from({ length: filas }, (_, j) => {
+              const yy = y - grosor / 2 + ((j + 0.5) * grosor) / filas;
+              return <path key={j} className="be-clinica__fluye" d={`M${sale + 8 + (j % 2) * 9} ${yy}H${w + 12}`} style={{ strokeDasharray: '0 18', ['--paso' as string]: '-18px' }} />;
+            })}
+            <path className="be-clinica__glandula be-clinica__glandula--llena" d={`M${sale + k * 0.1} ${y - k * 0.2}C${sale + k * 0.16} ${y - k * 0.5} ${x0 + k * 0.1} ${y - k * 0.62} ${x0} ${y - k * 0.1}C${x0 - k * 0.04} ${y + k * 0.5} ${sale + k * 0.14} ${y + k * 0.6} ${sale + k * 0.1} ${y + k * 0.2}Q${sale - k * 0.1} ${y} ${sale + k * 0.1} ${y - k * 0.2}Z`} />
+            {borde ? <path className="be-clinica__promedio" d={`M${sale + k * 0.3} ${y - borde}H${w}M${sale + k * 0.3} ${y + borde}H${w}`} /> : null}
           </g>
         );
       })}
@@ -54,9 +61,11 @@ function Filtro({ w, h, rem, esta, primera }: Lugar) {
   );
 }
 
+/** Una bolita por mililitro. Van las que había la primera vez: no hay casilleros vacíos de más, que dirían que faltan. */
 function Oxigeno({ w, h, esta, primera }: Lugar) {
-  const columnas = w > 460 ? 8 : 6;
-  const filas = 24 / columnas;
+  const cuantas = Math.ceil(Math.max(esta.dibujo, primera.dibujo));
+  const columnas = 6;
+  const filas = Math.ceil(cuantas / columnas);
   const margen = Math.max(16, w * 0.07);
   const c = Math.min((w - margen * 2) / columnas, (h - 130) / filas);
   const alto = c * filas + 16;
@@ -68,12 +77,12 @@ function Oxigeno({ w, h, esta, primera }: Lugar) {
         {conComa(esta.dibujo, 1)} ml de oxígeno
       </text>
       <rect className="be-clinica__vaso" x={-10} width={w + 20} y={y0 - 8} height={alto} />
-      {Array.from({ length: 24 }, (_, i) => {
+      {Array.from({ length: cuantas }, (_, i) => {
         const [x, y] = [x0 + ((i % columnas) + 0.5) * c, y0 + (Math.floor(i / columnas) + 0.5) * c];
         // La última bolita puede ir por la mitad: el resto del mililitro no entra.
         const lleva = Math.max(0, Math.min(1, esta.dibujo - i));
         return (
-          <g key={i} className="be-clinica__pieza" data-va={comoVa(i, Math.ceil(esta.dibujo), Math.ceil(primera.dibujo))}>
+          <g key={i} className="be-clinica__pieza" data-va={i < Math.ceil(esta.dibujo) ? 'si' : 'antes'}>
             <ellipse cx={x} cy={y} rx={r} ry={r * 0.72} />
             <circle className="be-clinica__carga" cx={x} cy={y} r={r * 0.46 * Math.sqrt(lleva)} />
           </g>
@@ -117,60 +126,68 @@ function Orden({ w, h, rem, esta }: Lugar) {
   );
 }
 
-function Tendon({ w, h, esta }: Lugar) {
-  const mm = Math.min((w - 40) / 56, (h - 150) / (ANCHO_DEL_TENDON + 2));
-  const cy = 62 + ((ANCHO_DEL_TENDON + 2) * mm) / 2;
+/** Cuánto tendón se dibuja a cada lado, en milímetros: un esquema. Ningún estudio dio el ancho, y por eso esos bordes van cortados. */
+const ALREDEDOR_DEL_TENDON = 16;
+function Tendon({ w, h, rem, esta }: Lugar) {
+  const mm = Math.min((w - 40) / 56, (h - 54 - rem * 4) / (ALREDEDOR_DEL_TENDON * 2 + 3));
+  const A = ALREDEDOR_DEL_TENDON * mm;
+  const cy = 54 + (h - 54 - rem * 3) / 2;
   const hx = w / 2 + 10 * mm;
   const izq = Math.max(16, hx - 42 * mm);
-  const [A, n] = [(ANCHO_DEL_TENDON / 2) * mm, esta.dibujo];
-  // Si el estudio no dice cuánto se corrió la punta, el fondo de la abertura es un esquema.
-  const fondo = (esta.corrida ?? 8) * mm;
-  const B = (n * mm) / 2;
-  const ry = h - 30;
-  const rx = w / 2 - 10 * mm;
+  const B = (esta.dibujo * mm) / 2;
+  const fondo = esta.corrida ? esta.corrida * mm : null;
+  const enElHueso = (q: number) => cy + q * A;
+  const enElMusculo = (q: number) => cy + q * A * 0.62;
+  const b = B / A;
+  // Con la punta medida, la abertura tiene fondo. Sin esa medida no se dibuja ninguno: solo la marca contra el hueso.
+  const borde = fondo === null ? `V${cy + B}` : `C${hx - fondo * 1.33} ${cy - B} ${hx - fondo * 1.33} ${cy + B} ${hx} ${cy + B}`;
   return (
     <>
       <text className="be-clinica__titulo" x={w / 2} y={34} textAnchor="middle">
         Abertura de {esta.escrito} mm
       </text>
-      <path className="be-clinica__hueso" d={`M${hx} ${cy - A - 10}C${hx + 20 * mm} ${cy - A - 10} ${hx + 20 * mm} ${cy + A + 10} ${hx} ${cy + A + 10}Z`} />
+      <path className="be-clinica__hueso" d={`M${hx} ${cy - A - 8}C${hx + 20 * mm} ${cy - A - 8} ${hx + 20 * mm} ${cy + A + 8} ${hx} ${cy + A + 8}Z`} />
       <text className="be-clinica__nombre" x={hx + 7.5 * mm} y={cy + 5} textAnchor="middle">
         Hueso
       </text>
-      <path className="be-clinica__glandula" d={`M${izq} ${cy - A * 0.62}L${hx} ${cy - A}V${cy - B}C${hx - fondo * 1.33} ${cy - B} ${hx - fondo * 1.33} ${cy + B} ${hx} ${cy + B}V${cy + A}L${izq} ${cy + A * 0.62}Z`} />
-      {Array.from({ length: 9 }, (_, i) => {
-        const q = (i - 4) / 4.6;
-        const y = cy + q * A;
-        const adentro = Math.abs(y - cy) < B;
-        const x = adentro ? hx - fondo * Math.sqrt(Math.max(0, 1 - ((y - cy) / B) ** 2)) : hx;
-        return <line key={i} className="be-clinica__fibra" x1={izq} y1={cy + q * A * 0.62} x2={x - 4} y2={y} />;
+      <path className="be-clinica__tejido" d={`M${izq} ${enElMusculo(-1)}L${hx} ${cy - A}V${cy - B}${borde}V${cy + A}L${izq} ${enElMusculo(1)}Z`} />
+      <path className="be-clinica__camino" data-cortado="" d={`M${izq} ${enElMusculo(-1)}L${hx} ${cy - A}M${izq} ${enElMusculo(1)}L${hx} ${cy + A}`} />
+      {Array.from({ length: 11 }, (_, i) => {
+        const q = (i - 5) / 5.6;
+        const suelta = Math.abs(q) < b;
+        const x = suelta && fondo !== null ? hx - fondo * Math.sqrt(Math.max(0, 1 - (q / b) ** 2)) - 4 : hx - (suelta ? 10 : 0);
+        return <line key={i} className="be-clinica__fibra" data-sinmedir={suelta && fondo === null ? '' : undefined} x1={izq} y1={enElMusculo(q)} x2={x} y2={enElHueso(q)} />;
       })}
-      <line className="be-clinica__medida" x1={hx - 6} x2={hx - 6} y1={cy - B + 2} y2={cy + B - 2} />
-      <text className="be-clinica__chica" x={izq} y={cy + A + 22}>
-        El músculo tira de este lado
-      </text>
-      <path className="be-clinica__regla" d={`M${rx} ${ry}H${rx + 20 * mm}${[0, 5, 10, 15, 20].map((i) => `M${rx + i * mm} ${ry}v${i % 10 ? -6 : -11}`).join('')}`} />
-      {[0, 10, 20].map((i) => (
-        <text key={i} className="be-clinica__chica" x={rx + i * mm} y={ry + 18} textAnchor="middle">
-          {i}
-          {i === 20 ? ' mm' : ''}
-        </text>
-      ))}
+      {fondo === null ? null : <path className="be-clinica__corte" d={`M${hx} ${cy - B}${borde}`} />}
+      <path className="be-clinica__medida" d={`M${hx - 5} ${cy - B}h10M${hx - 5} ${cy + B}h10M${hx} ${cy - B}V${cy + B}`} />
+      {fondo === null ? null : (
+        <>
+          <path className="be-clinica__medida" d={`M${hx - fondo} ${cy}H${hx - 3}M${hx - fondo} ${cy - 5}v10`} />
+          <text className="be-clinica__nombre" x={hx - fondo / 2} y={cy - 8} textAnchor="middle">
+            {esta.corrida}
+          </text>
+        </>
+      )}
     </>
   );
 }
 
 const DIBUJO = { filtro: Filtro, oxigeno: Oxigeno, orden: Orden, tendon: Tendon } satisfies Record<IdDeEscena, (l: Lugar) => unknown>;
+function elPie(id: IdDeEscena, esta: Vez, primera: Vez): string {
+  if (id === 'filtro') return esta.habitual ? `Entre las líneas cortadas, el promedio de ${esta.habitual.edades}: ${esta.habitual.promedio}.` : '';
+  if (id === 'oxigeno') return `En 100 ml de sangre.${esta.dibujo < primera.dibujo ? ` Con borde cortado, lo que llevaba el ${cuando(primera.fecha)}.` : ''}`;
+  if (id === 'tendon') return `Mirado desde arriba: el músculo tira hacia la izquierda. ${esta.corrida ? 'Las marcas son las dos medidas del informe, en milímetros.' : 'Hasta dónde llega hacia adentro, el informe no lo dice.'}`;
+  return '';
+}
 
-export function PorDentro({ id, nombre, esta, primera }: { id: IdDeEscena; nombre: string; esta: Vez; primera: Vez }) {
+export function PorDentro({ escena, esta, primera }: { escena: Escena; esta: Vez; primera: Vez }) {
   const [ref, { ancho: w, alto: h, rem }] = useMedida<HTMLDivElement>(true);
-  const Uno = DIBUJO[id];
-  const antes = esta.dibujo < primera.dibujo ? `Con borde cortado, como el ${cuando(primera.fecha)}.` : '';
-  const pie = id === 'filtro' ? antes : id === 'oxigeno' ? `En 100 ml de sangre. ${antes}`.trim() : '';
+  const Uno = DIBUJO[escena.id];
+  const pie = elPie(escena.id, esta, primera);
   return (
     <div ref={ref} className="be-clinica__lamina be-clinica__lamina--dentro">
       {w && h ? (
-        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${nombre}. ${id === 'filtro' ? `${esta.dibujo} de cada 100` : id === 'oxigeno' ? `${conComa(esta.dibujo, 1)} ml de oxígeno en 100 ml de sangre` : id === 'orden' ? `La orden es de ${esta.escrito}` : `Abertura de ${esta.escrito} mm`}.`}>
+        <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${escena.nombre}. ${escena.dicho(esta, primera)}`}>
           <Uno w={w} h={h} rem={rem} esta={esta} primera={primera} />
         </svg>
       ) : null}

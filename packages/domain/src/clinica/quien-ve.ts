@@ -5,9 +5,11 @@
  *   que puede, lo que todavía no y cuándo avisar, y solo si lo firmó un médico y sigue vigente. Sale de una lista
  *   cerrada de frases (`FRASES`): así no hay forma de que se cuele el motivo en una nota.
  * - Si no hay nada para ellos, no se enteran de que existe.
+ * - Farmacia, enfermería y kinesiología, cuando les toca una parte, reciben un título y un texto escritos para ellas: el título
+ *   del dato puede ser el diagnóstico.
  * - La dirección no ve a nadie: su única puerta es `tableroDeDireccion`, que cuenta.
  */
-import { esFechaCivil } from './comun';
+import { diasEntre, esFechaCivil } from './comun';
 import { veElCuidador, type PermisoDeCuidador } from './persona';
 
 export const AREAS_MEDICAS = ['clinica', 'cardiologia', 'traumatologia', 'endocrinologia', 'reumatologia', 'anestesia', 'cirugia', 'guardia'] as const;
@@ -35,11 +37,14 @@ const MATRIZ: Readonly<Record<ClaseDeDato, Fila>> = {
 export const SOLO_INDICACIONES: readonly Rol[] = ['entrenador', 'nutricion'];
 
 type Cuando = 'puede' | 'todavia-no' | 'avisar';
-/** Las únicas frases que salen hacia el gimnasio y la mesa. Ninguna nombra una enfermedad, un remedio ni un número de laboratorio. */
+/**
+ * Las únicas frases que salen hacia el gimnasio y la mesa. Ninguna nombra una enfermedad, un remedio ni un número de laboratorio, y
+ * ninguna cuenta lo que ya le pasó: «si vuelve a bajar de peso» dice que bajó.
+ */
 export const FRASES = {
   caminar: { para: 'entrenador', cuando: 'puede', dice: 'Caminar y bicicleta fija' },
   piernas: { para: 'entrenador', cuando: 'puede', dice: 'Piernas en máquina, sin sostener peso con las manos' },
-  otroBrazo: { para: 'entrenador', cuando: 'puede', dice: 'El otro brazo, con carga que no le haga apretar los dientes' },
+  otroBrazo: { para: 'entrenador', cuando: 'puede', dice: 'El otro brazo, con una carga cómoda' },
   brazoHastaElHombro: { para: 'entrenador', cuando: 'puede', dice: 'Mover el brazo derecho hasta la altura del hombro, sin peso' },
   brazoArriba: { para: 'entrenador', cuando: 'todavia-no', dice: 'Levantar el brazo derecho por encima del hombro' },
   empujar: { para: 'entrenador', cuando: 'todavia-no', dice: 'Empujar o tirar con carga del lado derecho' },
@@ -47,18 +52,21 @@ export const FRASES = {
   avisarDolor: { para: 'entrenador', cuando: 'avisar', dice: 'Si el dolor del hombro pasa de 3 sobre 10 o sigue al día siguiente' },
   avisarFuerza: { para: 'entrenador', cuando: 'avisar', dice: 'Si de golpe no puede levantar el brazo' },
   avisarMareo: { para: 'entrenador', cuando: 'avisar', dice: 'Si se marea, le falta el aire o le duele el pecho: se frena y se llama' },
-  comidasRepartidas: { para: 'nutricion', cuando: 'puede', dice: 'Repartir la comida en varias veces, sin dejar pasar la noche en blanco' },
-  consistencia: { para: 'nutricion', cuando: 'puede', dice: 'Cualquier consistencia: mastica y traga bien' },
-  dietaCorta: { para: 'nutricion', cuando: 'todavia-no', dice: 'Un plan para bajar de peso' },
+  comidasRepartidas: { para: 'nutricion', cuando: 'puede', dice: 'Repartir la comida en varias veces' },
+  consistencia: { para: 'nutricion', cuando: 'puede', dice: 'Comida de cualquier consistencia' },
+  dietaCorta: { para: 'nutricion', cuando: 'todavia-no', dice: 'Un plan con menos comida que la habitual' },
   suplementos: { para: 'nutricion', cuando: 'todavia-no', dice: 'Sumar suplementos o sales sin preguntarle antes al médico' },
-  avisarPeso: { para: 'nutricion', cuando: 'avisar', dice: 'Si vuelve a bajar de peso' },
+  avisarPeso: { para: 'nutricion', cuando: 'avisar', dice: 'Si cambia de peso sin buscarlo' },
   avisarComeMenos: { para: 'nutricion', cuando: 'avisar', dice: 'Si come menos de la mitad por más de tres días' },
 } as const satisfies Record<string, { readonly para: 'entrenador' | 'nutricion'; readonly cuando: Cuando; readonly dice: string }>;
 export type IdDeFrase = keyof typeof FRASES;
 
+/** Lo más que dura una indicación: seis meses. Con un «hasta 2099» no vencería nunca. */
+export const DIAS_DE_UNA_INDICACION = 183;
 /** Lo que un médico firma para el gimnasio o para la mesa. Vence siempre: una indicación sin fecha se vuelve mentira. */
 export interface Indicacion {
   readonly frases: readonly IdDeFrase[];
+  /** El área queda registrada y no sale: «Oncología» ya es un diagnóstico. */
   readonly firma: { readonly nombre: string; readonly area: AreaMedica };
   readonly desde: string;
   readonly hasta: string;
@@ -69,8 +77,8 @@ export interface DatoDelEquipo {
   readonly titulo: string;
   /** Lo que dice el dato. Solo para quien ve todo. */
   readonly detalle: string;
-  /** Lo justo, por rol, escrito por quien lo cargó. Si falta, ese rol no ve nada. */
-  readonly parte?: Partial<Record<'farmacia' | 'enfermeria' | 'kinesiologia', string>>;
+  /** Lo justo, por rol, con un título neutro: los dos los escribe quien lo cargó, para ese rol. Si falta uno, no ve nada. */
+  readonly parte?: Partial<Record<'farmacia' | 'enfermeria' | 'kinesiologia', { readonly titulo: string; readonly detalle: string }>>;
   readonly indicacion?: Indicacion | null;
   /** La persona eligió que lo vea una sola área (por ejemplo, su ánimo). */
   readonly soloPara?: readonly AreaMedica[] | null;
@@ -90,14 +98,24 @@ export type LoQueVe =
 const NADA: LoQueVe = { nivel: 'nada' };
 const esMedico = (rol: Rol): rol is AreaMedica => (AREAS_MEDICAS as readonly string[]).includes(rol);
 
+const QUIEN_LA_ATIENDE = 'médica o médico que la atiende';
+/**
+ * La firma que sale hacia el gimnasio y la mesa. Solo un nombre: si trae una coma, un número o una palabra de especialidad, va sin él.
+ */
+export function firmaParaAfuera(nombre: string): string {
+  const limpio = nombre.trim().replace(/\s+/g, ' ');
+  const esNombre = /^(?:Dra?\. )?[\p{L}]+(?:[ '’-][\p{L}]+){0,4}$/u.test(limpio) && limpio.length <= 50;
+  const diceMas = /log[ií]a|[oó]log[oa]\b|iatr|cirug|cirujan|m[eé]dic|cl[ií]nic|guardia|cardio|onco|derma|neuro|trauma|servicio|unidad|hospital/i.test(limpio);
+  return esNombre && !diceMas ? `${limpio}, ${QUIEN_LA_ATIENDE}` : `${QUIEN_LA_ATIENDE[0].toUpperCase()}${QUIEN_LA_ATIENDE.slice(1)}`;
+}
 function indicaciones(rol: Rol, i: Indicacion | null | undefined, hoy: string): LoQueVe {
-  if (!i || !esFechaCivil(hoy) || !esFechaCivil(i.desde) || !esFechaCivil(i.hasta) || hoy < i.desde || hoy > i.hasta || !esMedico(i.firma.area)) return NADA;
+  if (!i || !esFechaCivil(hoy) || !esFechaCivil(i.desde) || !esFechaCivil(i.hasta) || hoy < i.desde || hoy > i.hasta || diasEntre(i.desde, i.hasta)! > DIAS_DE_UNA_INDICACION || !esMedico(i.firma.area)) return NADA;
   // El kinesiólogo trabaja el mismo movimiento que el entrenador: recibe las mismas frases.
   const para = rol === 'nutricion' ? 'nutricion' : rol === 'entrenador' || rol === 'kinesiologia' ? 'entrenador' : null;
   const van = i.frases.filter((f) => Object.hasOwn(FRASES, f)).map((f) => FRASES[f]).filter((f) => f.para === para);
   if (!van.length) return NADA;
   const de = (cuando: Cuando) => van.filter((f) => f.cuando === cuando).map((f) => f.dice);
-  return { nivel: 'indicaciones', puede: de('puede'), todaviaNo: de('todavia-no'), avisar: de('avisar'), firma: i.firma.nombre, hasta: i.hasta };
+  return { nivel: 'indicaciones', puede: de('puede'), todaviaNo: de('todavia-no'), avisar: de('avisar'), firma: firmaParaAfuera(i.firma.nombre), hasta: i.hasta };
 }
 
 /** Lo que recibe ese rol de ese dato. Devuelve solo lo que puede ver: lo demás no viaja. */
@@ -114,8 +132,8 @@ export function queVe(quien: QuienMira, dato: DatoDelEquipo, hoy: string): LoQue
   if (SOLO_INDICACIONES.includes(quien.rol)) return NADA;
   if (nivel === 'todo') return todo;
   if (nivel === 'su-parte') {
-    const texto = quien.rol === 'farmacia' || quien.rol === 'enfermeria' || quien.rol === 'kinesiologia' ? dato.parte?.[quien.rol] : undefined;
-    return texto ? { nivel: 'su-parte', titulo: dato.titulo, detalle: texto } : NADA;
+    const parte = quien.rol === 'farmacia' || quien.rol === 'enfermeria' || quien.rol === 'kinesiologia' ? dato.parte?.[quien.rol] : undefined;
+    return parte?.titulo && parte.detalle ? { nivel: 'su-parte', titulo: parte.titulo, detalle: parte.detalle } : NADA;
   }
   return NADA;
 }
@@ -135,32 +153,37 @@ export interface GrupoContado {
 }
 export interface FilaDelTablero {
   readonly nombre: string;
-  /** `null`: no se muestra. No se dice si es por pocos, por casi todos o por todos. */
+  /** De cinco en cinco. `null`: no se muestra. No se dice si es por ninguno, por pocos, por casi todos o por todos. */
   readonly casos: number | null;
   readonly personas: number | null;
 }
 export interface Tablero {
   readonly filas: readonly FilaDelTablero[];
-  /** Solo si no hay ninguna fila tapada: con el total se sacaría por resta. */
+  /** Solo con las personas contadas una vez y sin ninguna fila tapada: con el total se sacaría por resta. */
   readonly total: { readonly casos: number; readonly personas: number } | null;
 }
+/** Todo lo que se muestra va al múltiplo de cinco más cercano: detrás de cada número hay cinco posibles. */
+export const DE_A_CUANTOS = 5;
+const deACinco = (n: number): number => Math.round(n / DE_A_CUANTOS) * DE_A_CUANTOS;
 /**
- * Lo único que ve la dirección: cuántos, por grupo, en un mes cerrado.
- * - Un grupo de menos de cinco no se muestra. Tampoco si los que tienen el dato, o los que no, son de uno a cuatro, ni si
- *   lo tienen todos: ahí contar es nombrar.
+ * Lo único que ve la dirección: cuántos, más o menos, por grupo, en un mes cerrado.
+ * - Un grupo de menos de cinco no se muestra. Tampoco si los que tienen el dato, o los que no, son menos de cinco, **ni si son
+ *   cero**: «0 de 6» dice lo de los seis igual que «6 de 6».
+ * - Lo que se muestra va redondeado a cinco. Sin eso, 10 de 41 en un mes y 11 de 42 en el siguiente cuentan lo de quien entró.
+ * - El total no es la suma de las filas: una persona puede estar en dos áreas. Se cuenta aparte (`distintas`) o no va.
  * - Con una fila tapada no hay total.
  * - El mes es entero y ya terminó: con fechas a gusto se restan dos tableros y aparece una persona.
  * - Cada indicador tiene un solo corte. Otro corte del mismo número permitiría la misma resta, así que no se ofrece.
  */
-export function tableroDeDireccion(e: { readonly mes: string; readonly hoy: string; readonly grupos: readonly GrupoContado[] }): Tablero | null {
+export function tableroDeDireccion(e: { readonly mes: string; readonly hoy: string; readonly grupos: readonly GrupoContado[]; readonly distintas?: { readonly personas: number; readonly casos: number } | null }): Tablero | null {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(e.mes) || !esFechaCivil(e.hoy) || e.mes >= e.hoy.slice(0, 7)) return null;
   const entero = (n: number) => Number.isInteger(n) && n >= 0;
-  if (!e.grupos.length || new Set(e.grupos.map((g) => g.nombre)).size !== e.grupos.length || !e.grupos.every((g) => entero(g.personas) && entero(g.casos) && g.casos <= g.personas)) return null;
-  const pocos = (n: number) => n > 0 && n < GRUPO_MINIMO;
-  const filas = e.grupos.map(({ nombre, personas, casos }): FilaDelTablero => {
-    if (personas < GRUPO_MINIMO) return { nombre, casos: null, personas: null };
-    return pocos(casos) || pocos(personas - casos) || casos === personas ? { nombre, casos: null, personas } : { nombre, casos, personas };
-  });
-  const suma = (k: 'casos' | 'personas') => e.grupos.reduce((s, g) => s + g[k], 0);
-  return { filas, total: filas.some((f) => f.casos === null) ? null : { casos: suma('casos'), personas: suma('personas') } };
+  const cierra = (g: { readonly personas: number; readonly casos: number }) => entero(g.personas) && entero(g.casos) && g.casos <= g.personas;
+  if (!e.grupos.length || new Set(e.grupos.map((g) => g.nombre)).size !== e.grupos.length || !e.grupos.every(cierra)) return null;
+  const seNota = (g: { readonly personas: number; readonly casos: number }) => g.casos < GRUPO_MINIMO || g.personas - g.casos < GRUPO_MINIMO;
+  const filas = e.grupos.map((g): FilaDelTablero => ({ nombre: g.nombre, casos: seNota(g) ? null : deACinco(g.casos), personas: g.personas < GRUPO_MINIMO ? null : deACinco(g.personas) }));
+  const d = e.distintas ?? null;
+  const entre = (k: 'casos' | 'personas') => d !== null && d[k] >= Math.max(...e.grupos.map((g) => g[k])) && d[k] <= e.grupos.reduce((s, g) => s + g[k], 0);
+  if (d && (!cierra(d) || !entre('casos') || !entre('personas'))) return null;
+  return { filas, total: !d || seNota(d) || filas.some((f) => f.casos === null) ? null : { casos: deACinco(d.casos), personas: deACinco(d.personas) } };
 }

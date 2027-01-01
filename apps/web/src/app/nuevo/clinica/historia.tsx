@@ -4,13 +4,13 @@
  * La historia: la hoja única, un valor en el tiempo con lo que pasaba alrededor, y lo que quedó abierto. Cada cosa dice de qué papel
  * sale: tocarla lo abre al costado. El cuerpo acompaña y enciende lo que se mira.
  */
-import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, historiaDesde, serieDe, versionesDe, vigentes, type Hecho } from '@be/domain/dist/clinica';
+import { crucesDeRemedios, DICHO_DEL_NIVEL, FUENTES_CLINICAS, historiaDesde, loQueDiceAlLado, serieDe, versionesDe, vigentes, type Hecho, type Lugar } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { Ventana } from '../piezas/ventana';
-import { EQUIPO, HECHOS, HOJA, TOMA, VIENE, type Renglon } from './caso';
+import { EQUIPO, HECHOS, HOJA, PERSONA, TOMA, VIENE, type Renglon } from './caso';
 import { Fecha } from './comunes';
 import { Cuerpo } from './cuerpo';
 import { cuando, DONDE, escrito, loAbierto, LOS_VALORES, NOMBRE_DE_LA_CLASE, NOMBRE_DEL_AREA, NOMBRE_DEL_ORIGEN, VALORES, type EnElCuerpo, type LoAbierto, type ValorQueSeMira } from './lectura';
@@ -22,7 +22,7 @@ type LoDeAtras = { readonly titulo: string; readonly de: readonly string[] };
 type LaHistoria = readonly Hecho[];
 
 export function Historia() {
-  const leida = useMemo(() => historiaDesde(HECHOS), []);
+  const leida = useMemo(() => historiaDesde(HECHOS, PERSONA.nacimiento), []);
   if (!leida.ok) return <Falla texto={`No pudimos armar la historia. ${leida.motivo}`} />;
   return <LaDeUnaPersona historia={leida.historia} />;
 }
@@ -30,12 +30,13 @@ export function Historia() {
 function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
   const [parte, setParte] = useState<ParteDeLaHistoria>('hoja');
   const [valor, setValor] = useState<ValorQueSeMira>('creatinina');
-  const [abierto, setAbierto] = useState<string | null>(null);
+  // `null`: cerró el que estaba abierto y no hay ninguno. Al entrar se abre el primero.
+  const [abierto, setAbierto] = useState<string | null | undefined>(undefined);
   const [senalado, setSenalado] = useState<string | null>(null);
   const [deAtras, setDeAtras] = useState<LoDeAtras | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
   const abiertos = useMemo(() => loAbierto(historia), [historia]);
-  const elegido = abiertos.find((a) => a.id === abierto) ?? abiertos[0];
+  const elegido = abierto === null ? null : (abiertos.find((a) => a.id === abierto) ?? abiertos[0] ?? null);
   const mira: EnElCuerpo | null = (parte === 'tiempo' ? DONDE[valor] : parte === 'abierto' ? DONDE[elegido?.id ?? ''] : DONDE[senalado ?? '']) ?? null;
   const verElValor = (v: ValorQueSeMira) => {
     setValor(v);
@@ -65,7 +66,7 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
       <div className="be-clinica__lee">
         {parte === 'hoja' ? <LaHoja historia={historia} alVerElValor={verElValor} alAbrir={setDeAtras} senalar={setSenalado} alVerLoAbierto={(id) => (setAbierto(id), setParte('abierto'))} /> : null}
         {parte === 'tiempo' ? <EnElTiempo historia={historia} valor={valor} alElegir={setValor} alAbrir={setDeAtras} alAvanzar={setAvance} /> : null}
-        {parte === 'abierto' && elegido ? <LoQueQuedo abiertos={abiertos} elegido={elegido} alElegir={setAbierto} alAbrir={setDeAtras} historia={historia} /> : null}
+        {parte === 'abierto' ? <LoQueQuedo abiertos={abiertos} elegido={elegido} alElegir={setAbierto} alAbrir={setDeAtras} historia={historia} /> : null}
       </div>
       {deAtras ? (
         <Ventana ancho="cajon" titulo={deAtras.titulo} bajada="De dónde sale" queMuestra={deAtras.titulo} alCerrar={() => setDeAtras(null)}>
@@ -77,6 +78,8 @@ function LaDeUnaPersona({ historia }: { historia: LaHistoria }) {
     </div>
   );
 }
+
+const LUGAR_CORTO: Readonly<Record<Lugar, string>> = { 'por-encima': 'Por encima del rango', 'por-debajo': 'Por debajo del rango', dentro: 'Dentro del rango', 'sin-rango': 'Sin rango', 'no-se-sabe': 'Sin un número exacto' };
 
 function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { historia: LaHistoria; alVerElValor: (v: ValorQueSeMira) => void; alAbrir: (d: LoDeAtras) => void; senalar: (de: string | null) => void; alVerLoAbierto: (id: string) => void }) {
   const toma = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
@@ -94,10 +97,10 @@ function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { 
                 <button type="button" className="be-clinica__ultimo" onClick={() => alVerElValor(v)} onPointerEnter={() => senalar(v)} onPointerLeave={() => senalar(null)} onFocus={() => senalar(v)} onBlur={() => senalar(null)}>
                   <span>{VALORES[v].nombre}</span>
                   <strong>
-                    {escrito(v, u.valor)} <small>{VALORES[v].unidad}</small>
+                    {escrito(v, u)} <small>{VALORES[v].unidad}</small>
                   </strong>
                   <span className="be-clinica__lugar" data-fuera={fuera ? '' : undefined} data-sin={fuera || u.lugar === 'dentro' ? undefined : ''}>
-                    {u.lugar === 'por-encima' ? 'Por encima del rango' : u.lugar === 'por-debajo' ? 'Por debajo del rango' : u.lugar === 'dentro' ? 'Dentro del rango' : 'Sin rango'}
+                    {LUGAR_CORTO[u.lugar]}
                   </span>
                   <Fecha fecha={u.fecha} />
                 </button>
@@ -126,7 +129,8 @@ function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { 
                       <strong>
                         {c.uno} con {c.otro.toLowerCase()}
                       </strong>
-                      {DICHO_DEL_NIVEL[c.cruce.nivel]}.{' '}
+                      {DICHO_DEL_NIVEL[c.cruce.nivel]}. {c.cruce.pasa}
+                      {c.cruce.porFamilia ? ` La ficha es la de ${c.cruce.porFamilia}.` : ''}{' '}
                       <a href={FUENTES_CLINICAS[c.cruce.fuente].url} target="_blank" rel="noreferrer">
                         {FUENTES_CLINICAS[c.cruce.fuente].titulo}
                         <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
@@ -137,6 +141,7 @@ function LaHoja({ historia, alVerElValor, alAbrir, senalar, alVerLoAbierto }: { 
                 <p className="be-nota">
                   {toma.dicho} {toma.noDice}
                 </p>
+                {toma.noLosConoce.length ? <p>La tabla todavía no conoce: {toma.noLosConoce.join(', ').toLowerCase()}. De esos no dice nada.</p> : null}
               </div>
             ) : null}
           </section>
@@ -188,19 +193,20 @@ function UnRenglon({ renglon: r, alAbrir, senalar, alVerLoAbierto }: { renglon: 
   );
 }
 
-function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiertos: readonly LoAbierto[]; elegido: LoAbierto; alElegir: (id: string) => void; alAbrir: (d: LoDeAtras) => void; historia: LaHistoria }) {
+function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiertos: readonly LoAbierto[]; elegido: LoAbierto | null; alElegir: (id: string | null) => void; alAbrir: (d: LoDeAtras) => void; historia: LaHistoria }) {
   const van = vigentes(historia);
   return (
     <section aria-labelledby="clinica-abierto">
       <h2 id="clinica-abierto">Lo que quedó sin cerrar</h2>
       <p className="be-nota">Cada cosa tiene un área que la sigue. BE encuentra los resultados que nadie nombró y los pedidos sin respuesta; lo demás lo anotó {EQUIPO.clinica} al armar la hoja.</p>
+      {abiertos.length ? null : <p className="be-vacio">No quedó nada abierto.</p>}
       <ol className="be-clinica__abiertos">
         {abiertos.map((a) => {
           const es = a === elegido;
           return (
             <li key={a.id} data-elegido={es ? '' : undefined}>
               <h3>
-                <button type="button" aria-expanded={es} onClick={() => alElegir(a.id)}>
+                <button type="button" aria-expanded={es} onClick={() => alElegir(es ? null : a.id)}>
                   <i aria-hidden="true" />
                   <span>
                     {a.titulo}
@@ -242,12 +248,20 @@ function LoQueQuedo({ abiertos, elegido, alElegir, alAbrir, historia }: { abiert
   );
 }
 
-/** Un hecho entero, con lo que decía antes si se corrigió. Nada se pisa: las dos versiones están. */
+const quienEs = (a: Hecho['autor']): string => (a.area === 'persona' ? a.nombre : a.area === 'guardia' ? 'La guardia' : `${a.nombre}, ${NOMBRE_DEL_AREA[a.area]}`);
+/** Un hecho entero, con lo que decía antes si se corrigió. De uno retirado va solo cuándo y quién: puede ser de otra persona. */
 function Papel({ historia, id }: { historia: LaHistoria; id: string }) {
-  const versiones = versionesDe(historia, id);
+  const leido = versionesDe(historia, id);
+  if (leido?.retirado)
+    return (
+      <p className="be-clinica__papel">
+        Este papel se retiró el {cuando(leido.retirado.cuando)}. Lo hizo {quienEs(leido.retirado.quien)}.
+      </p>
+    );
+  const versiones = leido?.versiones ?? [];
   const h = versiones.at(-1);
   if (!h) return null;
-  const quien = h.autor.area === 'persona' ? h.autor.nombre : h.autor.area === 'guardia' ? 'La guardia' : `${h.autor.nombre}, ${NOMBRE_DEL_AREA[h.autor.area]}`;
+  const quien = quienEs(h.autor);
   return (
     <article className="be-clinica__papel">
       <h3>{h.titulo}</h3>
@@ -259,6 +273,13 @@ function Papel({ historia, id }: { historia: LaHistoria; id: string }) {
       <p className="be-nota">
         {NOMBRE_DEL_ORIGEN[h.origen]}. Cargado el {cuando(h.cargado)}.
       </p>
+      {loQueDiceAlLado(historia, id).map((d) => (
+        <div key={d.id} className="be-clinica__version">
+          <h4>Lo que dice {d.autor.nombre}</h4>
+          <p>{d.texto}</p>
+          <p className="be-nota">Lo dejó al lado el {cuando(d.cargado)}. El papel no cambia.</p>
+        </div>
+      ))}
       {versiones.slice(0, -1).map((v, i) => (
         <div key={v.id} className="be-clinica__version">
           <h4>Lo que decía antes</h4>
@@ -280,7 +301,12 @@ const Numeros = ({ hecho }: { hecho: Hecho }) => {
         <div key={v}>
           <dt>{VALORES[v].nombre}</dt>
           <dd>
-            {escrito(v, n.valor)} {VALORES[v].unidad}
+            {escrito(v, n)} {VALORES[v].unidad}
+            {n.original && n.original.valor !== n.valor ? (
+              <small>
+                El laboratorio lo mandó como {String(n.original.valor).replace('.', ',')} {n.original.ucum}
+              </small>
+            ) : null}
             {n.rango && n.rango.desde !== null && n.rango.hasta !== null ? (
               <small>
                 Rango del informe: de {escrito(v, n.rango.desde)} a {escrito(v, n.rango.hasta)}

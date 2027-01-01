@@ -2,44 +2,46 @@
 
 /** Explicar un resultado: primero dónde queda, sobre el cuerpo, y después qué pasa por dentro. Las palabras son para decírselas a ella. */
 import { historiaDesde } from '@be/domain/dist/clinica';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Falla } from '../piezas/falla';
 import { Segmento } from '../piezas/segmento';
 import { HECHOS, PERSONA } from './caso';
 import { Fecha, Fuentes } from './comunes';
 import { Cuerpo } from './cuerpo';
 import { PorDentro } from './dibujos';
-import { lasEscenas, type Escena, type IdDeEscena } from './escenas';
+import { elConjunto, lasEscenas, type Escena, type EscenaDelCuerpo, type IdDeEscena } from './escenas';
 import { cuando } from './lectura';
 
+type Cual = IdDeEscena | 'conjunto';
+
 export function Explicar() {
-  const escenas = useMemo(() => {
-    const h = historiaDesde(HECHOS);
-    return h.ok ? lasEscenas(h.historia) : [];
+  const todo = useMemo(() => {
+    const h = historiaDesde(HECHOS, PERSONA.nacimiento);
+    return h.ok ? { escenas: lasEscenas(h.historia), conjunto: elConjunto(h.historia) } : null;
   }, []);
-  const [cual, setCual] = useState<IdDeEscena>('filtro');
+  const [cual, setCual] = useState<Cual>('filtro');
   const [donde, setDonde] = useState<'cuerpo' | 'dentro'>('cuerpo');
-  const escena = escenas.find((e) => e.id === cual);
-  if (!escena?.veces.length) return <Falla texto="No pudimos armar la explicación." />;
-  return <UnaEscena escena={escena} escenas={escenas} donde={donde} alMirar={setDonde} alElegir={setCual} />;
+  const escena = todo?.escenas.find((e) => e.id === cual);
+  if (!todo || (cual !== 'conjunto' && !escena?.veces.length)) return <Falla texto="No pudimos armar la explicación." />;
+  const opciones = [...todo.escenas.map((x) => ({ valor: x.id as Cual, texto: x.id === 'tendon' ? 'Tendón' : x.que, dicho: x.id === 'tendon' ? x.nombre : undefined })), { valor: 'conjunto' as const, texto: 'Riñón y presión', dicho: todo.conjunto.nombre }];
+  const elegir = <Segmento etiqueta="Qué se explica" valor={cual} opciones={opciones} alElegir={setCual} />;
+  return escena ? <UnaEscena escena={escena} donde={donde} alMirar={setDonde} elegir={elegir} /> : <ElConjunto escena={todo.conjunto} elegir={elegir} />;
 }
 
-function UnaEscena({ escena: e, escenas, donde, alMirar, alElegir }: { escena: Escena; escenas: readonly Escena[]; donde: 'cuerpo' | 'dentro'; alMirar: (d: 'cuerpo' | 'dentro') => void; alElegir: (id: IdDeEscena) => void }) {
+function UnaEscena({ escena: e, donde, alMirar, elegir }: { escena: Escena; donde: 'cuerpo' | 'dentro'; alMirar: (d: 'cuerpo' | 'dentro') => void; elegir: ReactNode }) {
   const primera = e.veces[0];
   const [id, setId] = useState<string | null>(null);
   const esta = e.veces.find((v) => v.id === id) ?? e.veces.at(-1)!;
   return (
     <div className="be-clinica__dos">
-      <div className="be-clinica__elige">
-        <Segmento etiqueta="Qué se explica" valor={e.id} opciones={escenas.map((x) => ({ valor: x.id, texto: x.id === 'tendon' ? 'Tendón del hombro' : x.que }))} alElegir={alElegir} />
-      </div>
+      <div className="be-clinica__elige">{elegir}</div>
       <div className="be-clinica__queda">
         {donde === 'cuerpo' ? (
           <Cuerpo mira={e.cuerpo}>
             <p className="be-clinica__donde">{e.cuerpo.dicho}</p>
           </Cuerpo>
         ) : (
-          <PorDentro id={e.id} nombre={e.nombre} esta={esta} primera={primera} />
+          <PorDentro escena={e} esta={esta} primera={primera} />
         )}
         <Segmento
           etiqueta="Dónde se mira"
@@ -51,33 +53,58 @@ function UnaEscena({ escena: e, escenas, donde, alMirar, alElegir }: { escena: E
           alElegir={alMirar}
         />
       </div>
-      <div className="be-clinica__lee">
-        <section aria-labelledby="clinica-escena">
-          <h2 id="clinica-escena">{e.nombre}</h2>
-          <p className="be-clinica__numero">
-            <strong>{esta.escrito}</strong> {e.unidad}
-            <Fecha fecha={esta.fecha} />
-          </p>
-          <Segmento etiqueta={`${e.que}, qué fecha`} valor={esta.id} opciones={e.veces.map((v) => ({ valor: v.id, texto: cuando(v.fecha), detalle: v.escrito }))} alElegir={setId} />
-          <h3>Lo que le contás a {PERSONA.nombre}</h3>
-          <ol className="be-clinica__pasos">
-            {e.cuenta(esta, primera).map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ol>
-          <p className="be-clinica__encasa">{e.enCasa}</p>
-          <h3>Para que te lo cuente ella</h3>
-          <p>{e.preguntale}</p>
-          <h3>Mejor no decirle</h3>
-          <p>
-            «{e.noDecir}» {e.porQueNo}
-          </p>
-          <h3>Lo que el dibujo no muestra</h3>
-          <p>{e.elDibujo}</p>
-          <h3>De dónde sale</h3>
-          <Fuentes fuentes={e.fuentes} />
-        </section>
+      <LoQueSeDice escena={e} cuenta={e.cuenta(esta, primera)}>
+        <p className="be-clinica__numero">
+          <strong>{esta.escrito}</strong> {e.unidad}
+          <Fecha fecha={esta.fecha} />
+        </p>
+        <Segmento etiqueta={`${e.que}, qué fecha`} valor={esta.id} opciones={e.veces.map((v) => ({ valor: v.id, texto: cuando(v.fecha), detalle: v.escrito }))} alElegir={setId} />
+      </LoQueSeDice>
+    </div>
+  );
+}
+
+function ElConjunto({ escena: e, elegir }: { escena: EscenaDelCuerpo; elegir: ReactNode }) {
+  const [id, setId] = useState(e.partes[0].id);
+  const parte = e.partes.find((p) => p.id === id) ?? e.partes[0];
+  return (
+    <div className="be-clinica__dos">
+      <div className="be-clinica__elige">{elegir}</div>
+      <div className="be-clinica__queda">
+        <Cuerpo mira={parte.cuerpo}>
+          <p className="be-clinica__donde">{parte.cuerpo.dicho}</p>
+        </Cuerpo>
+        <Segmento etiqueta="Qué se enciende" valor={parte.id} opciones={e.partes.map((p) => ({ valor: p.id, texto: p.texto }))} alElegir={setId} />
       </div>
+      <LoQueSeDice escena={e} cuenta={e.cuenta} />
+    </div>
+  );
+}
+
+function LoQueSeDice({ escena: e, cuenta, children }: { escena: Escena | EscenaDelCuerpo; cuenta: readonly string[]; children?: ReactNode }) {
+  return (
+    <div className="be-clinica__lee">
+      <section aria-labelledby="clinica-escena">
+        <h2 id="clinica-escena">{e.nombre}</h2>
+        {children}
+        <h3>Lo que le contás a {PERSONA.nombre}</h3>
+        <ol className="be-clinica__pasos">
+          {cuenta.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ol>
+        <p className="be-clinica__encasa">{e.enCasa}</p>
+        <h3>Para que te lo cuente ella</h3>
+        <p>{e.preguntale}</p>
+        <h3>Mejor no decirle</h3>
+        <p>
+          «{e.noDecir}» {e.porQueNo}
+        </p>
+        <h3>Lo que el dibujo no muestra</h3>
+        <p>{e.elDibujo}</p>
+        <h3>De dónde sale</h3>
+        <Fuentes fuentes={e.fuentes} />
+      </section>
     </div>
   );
 }

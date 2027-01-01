@@ -96,8 +96,6 @@
     const piel = vidrio(0);
     const ropa = vidrio(1);
     const huesoDeVidrio = vidrio(0.2, 0);
-    const hueso = porcelana();
-    hueso.opacity = 0;
 
     const fichas = Object.fromEntries(D.piezas.map((d) => [d.n, d]));
     const formas = {};
@@ -145,7 +143,7 @@
       m.renderOrder = 8 + i;
       G.add(m);
     });
-    // El esqueleto entero en una sola malla: sirve de fondo, de vidrio o de porcelana.
+    // El esqueleto entero en una sola malla, de vidrio: es el fondo.
     const huesos = Object.keys(fichas)
       .filter((n) => /^h_/.test(n) && !/^h_ojo/.test(n))
       .flatMap((n) => (fichas[n].par ? [n + '-', n + '+'] : [n]))
@@ -166,11 +164,9 @@
     esqueleto.setAttribute('position', new T.BufferAttribute(P, 3));
     esqueleto.setAttribute('normal', new T.BufferAttribute(N, 3));
     esqueleto.setIndex(new T.BufferAttribute(F, 1));
-    const lleno = new T.Mesh(esqueleto, hueso);
     const transparente = new T.Mesh(esqueleto, huesoDeVidrio);
-    lleno.renderOrder = 1;
     transparente.renderOrder = 5;
-    G.add(lleno, transparente);
+    G.add(transparente);
 
     function pieza(clave) {
       if (mallas[clave]) return;
@@ -179,7 +175,7 @@
       const m = new T.Mesh(g, porcelana());
       Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, opacity: 0 });
       m.renderOrder = 2;
-      m.userData.luz = 0;
+      Object.assign(m.userData, { luz: 0, hay: 0 });
       G.add(m);
       mallas[clave] = m;
     }
@@ -189,7 +185,7 @@
     const M = { ...V };
     let pide = { luz: [] };
     let encendidas = new Set();
-    let conHuesos = 0;
+    let deLoza = new Set();
     let marco = 0;
     let antes = 0;
     let vivo = true;
@@ -213,8 +209,8 @@
     function pon(p) {
       pide = p;
       encendidas = new Set(abrir(p.luz));
-      encendidas.forEach(pieza);
-      conHuesos = p.huesos ? 1 : 0;
+      deLoza = new Set(abrir(p.loza ?? []));
+      for (const n of [...encendidas, ...deLoza]) pieza(n);
       M.a = p.giro ?? 0;
       M.e = p.arriba ?? 0.04;
       // Por el lado más corto, aunque se lo haya dado vuelta varias veces.
@@ -229,7 +225,6 @@
       aire.set(o ? 0x9fd4f5 : 0x4d7096);
       for (const m of [piel, huesoDeVidrio]) m.uniforms.c.value.copy(aire);
       ropa.uniforms.c.value.set(o ? 0x6fa8d8 : 0x2f5583);
-      hueso.color.copy(loza);
       ambiente.groundColor.set(o ? 0x33506b : 0x8fa3ba);
       R.toneMappingExposure = o ? 0.92 : 1.12;
       despertar();
@@ -248,22 +243,19 @@
         return a + (b - a) * k;
       };
       for (const q in V) V[q] = ir(V[q], M[q]);
-      hueso.opacity = ir(hueso.opacity, conHuesos);
-      hueso.depthWrite = hueso.opacity > 0.5;
-      lleno.visible = hueso.opacity > 0.02;
-      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, conHuesos ? 0 : 0.5);
-      transparente.visible = huesoDeVidrio.uniforms.k.value > 0.01;
+      huesoDeVidrio.uniforms.k.value = ir(huesoDeVidrio.uniforms.k.value, deLoza.size ? 0.28 : 0.5);
       const enLaPiel = pide.luz.includes('PIEL');
-      const cuantaPiel = enLaPiel ? 2.4 : conHuesos && pide.alto < 1 ? 0.55 : 1;
+      const cuantaPiel = enLaPiel ? 2.4 : deLoza.size ? 0.45 : 1;
       piel.uniforms.k.value = ir(piel.uniforms.k.value, cuantaPiel);
       ropa.uniforms.k.value = ir(ropa.uniforms.k.value, Math.min(1, cuantaPiel));
       piel.uniforms.c.value.lerp(enLaPiel ? celeste : aire, k);
       for (const n in mallas) {
         const m = mallas[n];
         const luz = (m.userData.luz = ir(m.userData.luz, encendidas.has(n) ? 1 : 0));
-        m.visible = luz > 0.02;
-        m.material.opacity = luz;
-        m.material.depthWrite = luz > 0.5;
+        const hay = (m.userData.hay = ir(m.userData.hay, encendidas.has(n) || deLoza.has(n) ? 1 : 0));
+        m.visible = hay > 0.02;
+        m.material.opacity = hay;
+        m.material.depthWrite = hay > 0.5;
         m.material.color.copy(loza).lerp(celeste, luz * 0.85);
         m.material.emissive.copy(celeste).multiplyScalar(luz * (oscuro() ? 0.16 : 0.08));
       }
