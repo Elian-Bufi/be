@@ -5,6 +5,8 @@
  * - **Lo que queda se puede servir:** los gramos van de a cinco, las medidas caseras de a cuartos y las unidades de a medias, también
  *   cuando la medida casera es la unidad: un huevo. Lo que da se cuenta con esas cantidades, y no con las justas; y cuánto cambió se dice por lo que quedó, no por lo que se buscaba.
  * - **Lo que no tiene todas sus cuentas queda como está,** y no entra en el promedio.
+ * - **Hacia el objetivo, el cuarto de cada plato se elige mirando el día entero.** Redondeando cada uno por su lado, unos crecen y otros no:
+ *   el día quedaba más disparejo que antes, o no cambiaba nada.
  */
 import { cantidadDeLaMedida } from '@be/domain';
 import type { Dia, Opcion } from './estructura';
@@ -49,6 +51,54 @@ export const seEmpareja = (dia: DiaDeLaMesa): boolean => dia.comidas.some((_, j)
 /** El objetivo se reparte entre las comidas como hoy pesa cada una: si a alguna no se le sabe nada, no se puede repartir. */
 export const seReparteElObjetivo = (dia: DiaDeLaMesa, kcal: number | null): boolean => kcal !== null && kcal > 0 && dia.comidas.length > 0 && dia.comidas.every((_, j) => conDato(lasKcal(dia, j)).length > 0);
 
+const entreTopes = (parte: number): number => Math.max(MENOS, Math.min(MAS, parte));
+
+interface Plato {
+  readonly k: number;
+  readonly kcal: number;
+  /** Las partes que puede tomar: el cuarto de abajo y el de arriba de la justa, o solo `1` si queda quieto. */
+  readonly puede: readonly number[];
+}
+interface Reparto {
+  readonly menos: number;
+  readonly mas: number;
+  /** Cuánto se apartan los platos de lo que le toca a su comida. */
+  readonly lejos: number;
+  readonly partes: readonly UnPlatoParejo[];
+}
+
+/** Las formas de redondear una comida que pueden convenir: para cada mínimo, la que da el máximo más bajo. */
+function formasDe(j: number, platos: readonly Plato[], meta: number): readonly Reparto[] {
+  const pisos = [...new Set(platos.flatMap((p) => p.puede.map((x) => x * p.kcal)))];
+  return pisos.flatMap((piso): Reparto[] => {
+    const partes = platos.map((p) => ({ j, k: p.k, kcal: p.kcal, parte: p.puede.find((x) => x * p.kcal >= piso) }));
+    if (partes.some((p) => p.parte === undefined)) return [];
+    const dan = partes.map((p) => p.parte! * p.kcal);
+    return [{ menos: Math.min(...dan), mas: Math.max(...dan), lejos: dan.reduce((s, v) => s + Math.abs(v - meta), 0), partes: partes.map((p) => ({ j, k: p.k, parte: p.parte! })) }];
+  });
+}
+
+/** El redondeo que deja el día más cerca del objetivo en el peor de los casos; entre los que dan casi lo mismo, el que menos mueve el peso de cada comida. */
+function alObjetivoDelDia(comidas: readonly (readonly Reparto[])[], objetivo: number): readonly UnPlatoParejo[] {
+  // De a diez calorías: los que dan casi lo mismo son uno solo, y no crecen sin fin.
+  const enDieces = (n: number): number => Math.round(n / 10);
+  let van: readonly Reparto[] = [{ menos: 0, mas: 0, lejos: 0, partes: [] }];
+  for (const formas of comidas) {
+    const juntos = new Map<string, Reparto>();
+    for (const v of van) {
+      for (const f of formas) {
+        const suma = { menos: v.menos + f.menos, mas: v.mas + f.mas, lejos: v.lejos + f.lejos, partes: [...v.partes, ...f.partes] };
+        const clave = `${enDieces(suma.menos)}-${enDieces(suma.mas)}`;
+        const otro = juntos.get(clave);
+        if (!otro || suma.lejos < otro.lejos) juntos.set(clave, suma);
+      }
+    }
+    van = [...juntos.values()];
+  }
+  const peor = (r: Reparto): number => enDieces(Math.max(Math.abs(objetivo - r.menos), Math.abs(r.mas - objetivo)));
+  return van.reduce((a, b) => (peor(b) < peor(a) || (peor(b) === peor(a) && b.lejos < a.lejos) ? b : a)).partes;
+}
+
 /** A qué parte de lo de ahora va cada plato. Los que `quietos` deja como están también cuentan en el promedio de su comida. */
 export function lasPartes(dia: DiaDeLaMesa, hacia: HaciaDonde, objetivo: number | null, quietos: ReadonlySet<string>): readonly UnPlatoParejo[] {
   const medias = dia.comidas.map((_, j) => {
@@ -56,12 +106,23 @@ export function lasPartes(dia: DiaDeLaMesa, hacia: HaciaDonde, objetivo: number 
     return l.length > 0 ? promedio(l) : 0;
   });
   const delDia = medias.reduce((s, v) => s + v, 0);
-  const alObjetivo = hacia === 'objetivo' && seReparteElObjetivo(dia, objetivo);
+  if (hacia === 'objetivo' && seReparteElObjetivo(dia, objetivo)) {
+    const formas = dia.comidas.map((_, j) => {
+      const meta = (objetivo! * medias[j]!) / delDia;
+      const platos = lasKcal(dia, j).flatMap((kcal, k): Plato[] => {
+        if (kcal === null || kcal <= 0) return [];
+        const justa = entreTopes(meta / kcal) * 4;
+        return [{ k, kcal, puede: quietos.has(`${j}-${k}`) ? [1] : [...new Set([Math.floor(justa + 1e-9) / 4, Math.ceil(justa - 1e-9) / 4])] }];
+      });
+      return formasDe(j, platos, meta);
+    });
+    return alObjetivoDelDia(formas, objetivo!);
+  }
   return dia.comidas.flatMap((_, j) => {
-    const meta = alObjetivo ? (objetivo! * medias[j]!) / delDia : medias[j]!;
+    const meta = medias[j]!;
     return lasKcal(dia, j).flatMap((kcal, k) => {
       if (kcal === null || kcal <= 0) return [];
-      const parte = quietos.has(`${j}-${k}`) ? 1 : Math.max(MENOS, Math.min(MAS, Math.round((meta / kcal) * 4) / 4));
+      const parte = quietos.has(`${j}-${k}`) ? 1 : entreTopes(Math.round((meta / kcal) * 4) / 4);
       return [{ j, k, parte }];
     });
   });

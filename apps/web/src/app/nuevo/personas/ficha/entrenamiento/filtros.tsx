@@ -16,6 +16,7 @@ import { cuantosFiltros, SIN_FILTROS, type LosFiltros } from './direccion';
 import { cuantasSesiones } from './lectura';
 import { fechasAlReves, nombreDeLaVersion, QUE_TIENE } from './las-sesiones';
 import type { LoHecho } from './usar-lo-hecho';
+import { delAl } from '../revisiones/tiempo';
 
 const CUANTO = [
   { valor: '27', texto: '4 semanas' },
@@ -99,7 +100,7 @@ export function ElegirFiltros({ lo, puestos, queQueda, alAplicar, alCerrar }: { 
               valor={f.version ?? ''}
               opciones={[
                 { valor: '', texto: 'Con cualquiera' },
-                ...versiones.map(([planId, v]) => ({ valor: planId, texto: nombreDeLaVersion(lo.numeroDe, planId), detalle: `Sesiones del ${diaDelAnioEnCurso(v.desde, hoy)} al ${diaDelAnioEnCurso(v.hasta, hoy)}`, cuantos: { dice: numero(v.sesiones), seOye: cuantasSesiones(v.sesiones) } })),
+                ...versiones.map(([planId, v]) => ({ valor: planId, texto: nombreDeLaVersion(lo.numeroDe, planId), detalle: `Sesiones ${delAl(v.desde, v.hasta, hoy)}`, cuantos: { dice: numero(v.sesiones), seOye: cuantasSesiones(v.sesiones) } })),
               ]}
               alElegir={(v) => pone({ version: v || null })}
             />

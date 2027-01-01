@@ -18,6 +18,15 @@ export const NOMBRE_DE_LA_BANDA: Readonly<Record<Banda, string>> = { ...NOMBRE_D
 /** `data-tono`. */
 export const TONO_DE_LA_BANDA: Readonly<Record<Banda, string>> = { ...TONO_DE_LA_METRICA, peso: 'antropometria', carga: 'entrenamiento', repeticiones: 'entrenamiento', rir: 'entrenamiento' };
 
+/** Las versiones del plan para el dibujo: las del mismo día van en una sola marca («plan v1 y v2»). Sin área, si son de las dos. */
+export function versionesPorDia<A extends string>(versiones: readonly { readonly area: A; readonly dia: string; readonly numero: number | null }[]): { readonly dia: string; readonly area: A | null; readonly texto: string }[] {
+  return [...new Set(versiones.map((v) => v.dia))].map((dia) => {
+    const suyas = versiones.filter((v) => v.dia === dia);
+    const numeros = [...new Set(suyas.map((v) => v.numero))].sort((a, b) => (a ?? 0) - (b ?? 0)).map((n) => `v${n}`);
+    return { dia, area: suyas.every((v) => v.area === suyas[0]!.area) ? suyas[0]!.area : null, texto: `plan ${numeros.length > 1 ? `${numeros.slice(0, -1).join(', ')} y ${numeros.at(-1)}` : numeros[0]}` };
+  });
+}
+
 // ─── Con qué gráfico queda ────────────────────────────────────────────────────────────────────
 
 const SERIE: Readonly<Record<Exclude<Banda, 'ENERGY' | BandaDelEjercicio>, string>> = {

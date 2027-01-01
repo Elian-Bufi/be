@@ -68,7 +68,7 @@ export function LoQueDecidis({
       </p>
       <Error texto={queFalta(LUGAR.resultado)} />
       {conObjetivo ? children : null}
-      <Campo id={LUGAR.porQue} etiqueta="Por qué" renglones={2} valor={e.porQue} maximo={MAXIMO.porQue} deshabilitado={quieto} error={queFalta(LUGAR.porQue)} ayuda={conObjetivo ? 'Queda con la revisión y con el objetivo nuevo.' : null} alCambiar={(porQue) => alCambiar((x) => ({ ...x, porQue }))} />
+      <Campo id={LUGAR.porQue} etiqueta="Por qué" renglones={2} valor={e.porQue} maximo={MAXIMO.porQue} deshabilitado={quieto} error={queFalta(LUGAR.porQue)} ayuda={[conObjetivo ? 'Queda con la revisión y con el objetivo nuevo.' : null, e.porQue ? null : 'También lo lee en su app.'].filter(Boolean).join(' ') || null} alCambiar={(porQue) => alCambiar((x) => ({ ...x, porQue }))} />
       <Campo id={LUGAR.sigue} etiqueta={cierra ? 'Con qué se cierra' : 'Qué sigue ahora'} renglones={2} valor={e.sigue} maximo={MAXIMO.sigue} deshabilitado={quieto} error={queFalta(LUGAR.sigue)} alCambiar={(sigue) => alCambiar((x) => ({ ...x, sigue }))} />
       {e.resultado === null || sePregunta(e.resultado) ? <LaProxima cuando={e.cuando} conSinFecha={e.resultado === null || admiteSinFecha(e.resultado)} anteriores={anteriores} rige={rige} hoy={hoy} falta={queFalta(LUGAR.cuando)} quieto={quieto} alElegir={(cuando) => alCambiar((x) => ({ ...x, cuando }))} /> : null}
     </section>

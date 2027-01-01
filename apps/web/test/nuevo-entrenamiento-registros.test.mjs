@@ -89,7 +89,7 @@ test('los filtros puestos se dicen y se sacan de a uno', () => {
   const f = con({ desde: '2026-11-03', hasta: '2026-11-20', con: `e:${REMO}`, que: 'nota', version: PLAN });
   const puestos = S.losPuestos(f, lo, HOY);
   assert.deepEqual(puestos.map((p) => p.clave), ['fechas', 'con', 'que', 'version']);
-  assert.match(puestos[0].texto, /^Del 3 .* al 20 /);
+  assert.match(puestos[0].texto, /^Del 3\s.* al 20\s/);
   assert.equal(puestos[3].texto, 'Versión 3 del plan');
   assert.deepEqual(puestos[0].sin, { ...f, desde: null, hasta: null });
   assert.deepEqual(puestos[1].sin, { ...f, con: null });

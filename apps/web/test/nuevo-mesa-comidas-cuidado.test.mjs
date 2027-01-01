@@ -17,7 +17,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 }`;
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
-const { cuidadosDelPlan, loQueSeCuida, NADA_QUE_CUIDAR, queCuidar } = await import('../src/app/nuevo/mesa/comidas/cuidado.ts');
+const { cuidadosDelPlan, loQueSeCuida, NADA_QUE_CUIDAR, queCuidar, sinAvisos } = await import('../src/app/nuevo/mesa/comidas/cuidado.ts');
 
 const formulario = (...answers) => [{ scope: 'NUTRICION', answeredAt: '2026-12-01T12:00:00.000Z', sections: [{ answers }] }];
 const alergia = (text) => [{ fieldCode: 'nut_alergias', answer: { type: 'BOOLEAN', yes: true } }, { fieldCode: 'nut_alergias_cuales', answer: { type: 'TEXT', text } }];
@@ -68,4 +68,11 @@ test('en el plan entero: los de una alergia primero, cada uno con su lugar, y lo
     ['Descanso, Cena, Pollo al horno', { i: 1, j: 0, k: 0 }],
   ]);
   assert.equal(r.sinLeer, 2);
+});
+
+test('sin una respuesta no se dice que el plan se comparó con ella', () => {
+  const de = (mas) => sinAvisos({ ...NADA_QUE_CUIDAR, ...mas });
+  assert.deepEqual(de({}), { texto: 'El plan no se pudo comparar con nada: preguntale antes de activarlo.', comparo: false });
+  assert.deepEqual(de({ evita: [] }), { texto: 'No nombró nada que tenga que evitar.', comparo: false });
+  for (const mas of [{ noCome: ['Pescado'] }, { afuera: ['MEAT'] }]) assert.deepEqual(de(mas), { texto: 'Ningún nombre del plan coincide con lo que contestó.', comparo: true });
 });

@@ -197,7 +197,7 @@ export function LoQueConto() {
           if (!cita && datos.length === 0) {
             return (
               <>
-                <p className="be-nota">{pedir ? `Todavía no contó nada. Con «${pedir}» aparece acá lo que conviene tener presente.` : 'Todavía no contó nada.'}</p>
+                <p className="be-nota">{pedir ? `Todavía no contestó «${pedir}». Con eso aparece acá lo que conviene tener presente.` : 'Todavía no contestó ningún formulario.'}</p>
                 <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => abrir({ que: 'pedir', area })}>
                   Pedir información
                 </button>
@@ -485,7 +485,7 @@ export function QueTrabaja({ rango, datos, dia, bandas, llevar }: { rango: Rango
                 <i aria-hidden="true" style={conVariables({ '--va': `${(hechas / tope) * 100}%`, ...(plan === null ? {} : { '--plan': `${(plan / tope) * 100}%` }) })} data-con-plan={plan === null ? undefined : ''} />
                 <b>{numero(hechas, 1)}</b>
                 <span className="visualmente-oculto">
-                  series{plan === null ? '' : `; el plan indica ${numero(plan, 1)}`}
+                  {hechas === 1 ? 'serie' : 'series'}{plan === null ? '' : `; el plan indica ${numero(plan, 1)}`}
                 </span>
               </button>
             </li>

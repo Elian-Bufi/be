@@ -73,6 +73,20 @@ test('RP-01 · la huella cambia con lo que llega de otros, y no con lo que escri
   assert.doesNotMatch(base, /Yo|Otra/);
 });
 
+test('RP-01 · con una persona nueva, lo primero que escribe quien mira no es «nuevo»; lo que llega de otros, sí', () => {
+  const conEntrenamiento = (summary) => ({ ...dominios(), training: { available: true, relationshipId: 'r2', summary } });
+  const resumen = (cambios = {}) => ({ activePlan: null, objective: null, lastReview: null, draftPlan: null, registeredExecutions: 0, lastExecutionAt: null, ...cambios });
+  const huella = (summary) => N.huellaDelArea('ENTRENAMIENTO', [], conEntrenamiento(summary), YO);
+  const objetivoDe = (identityId) => ({ objective: { objectiveVersionId: 'o1', authoredBy: { identityId, displayName: 'Alguien' }, effectiveFrom: '2027-01-01T10:00:00.000Z' } });
+  assert.equal(N.hayDatosNuevos(huella(null), huella(resumen(objetivoDe(YO)))), false);
+  assert.ok(N.hayDatosNuevos(huella(null), huella(resumen(objetivoDe(OTRO)))));
+  assert.ok(N.hayDatosNuevos(huella(null), huella(resumen({ registeredExecutions: 1, lastExecutionAt: '2027-01-01T12:00:00.000Z' }))));
+  const toma = (identityId) => ({ ...dominios(), anthropometry: { available: true, relationshipId: 'r3', summary: { lastEvaluation: { evaluationId: 'e1', author: { identityId, displayName: 'Alguien' } } } } });
+  const medidas = (d) => N.huellaDelArea('ANTROPOMETRIA', [], d, YO);
+  assert.equal(N.hayDatosNuevos(medidas(dominios()), medidas(toma(YO))), false);
+  assert.ok(N.hayDatosNuevos(medidas(dominios()), medidas(toma(OTRO))));
+});
+
 test('RP-01 · la cabecera: sin «Actualizar» ni «Consultado a las»; la vuelta como botón; el acceso en un chip; «Hay datos nuevos · Ver»', () => {
   const marco = leer('app/pro/advisees/marco-del-area.tsx');
   assert.doesNotMatch(marco, /Consultado a las \{|horaDelDia|>\s*Actualizar\s*</);

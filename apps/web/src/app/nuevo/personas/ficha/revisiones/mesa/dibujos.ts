@@ -59,7 +59,7 @@ export interface ValorEscrito {
   readonly alto: number;
   readonly texto: string;
   /** De qué lado del punto entra. */
-  readonly lado: 'despues' | 'centro';
+  readonly lado: 'despues' | 'centro' | 'antes';
 }
 /** Los valores que se escriben en el dibujo, para leerlo sin recorrerlo: el objetivo, o la primera y la última de las que se ven. */
 export function valoresEscritos(datos: DatosDeLaBanda, eje: Eje, escala: Escala, hoy: string): ValorEscrito[] {
@@ -70,7 +70,7 @@ export function valoresEscritos(datos: DatosDeLaBanda, eje: Eje, escala: Escala,
   const seVen = datos.puntos.filter((p) => adentro(eje, p.dia));
   const [primero, ultimo] = [seVen[0], seVen.at(-1)];
   if (!primero || !ultimo) return [];
-  const uno = (p: PuntoDeLaLinea): ValorEscrito => ({ en: lugarDe(eje, p.dia), alto: altoDe(escala, p.valor), texto: conCantidad(p.valor, datos.unidad === 'kg' || datos.unidad === 'lb' ? datos.unidad : ''), lado: 'centro' });
+  const uno = (p: PuntoDeLaLinea): ValorEscrito => ({ en: lugarDe(eje, p.dia), alto: altoDe(escala, p.valor), texto: conCantidad(p.valor, datos.unidad === 'kg' || datos.unidad === 'lb' ? datos.unidad : ''), lado: lugarDe(eje, p.dia) > 92 ? 'antes' : 'centro' });
   return primero === ultimo || lugarDe(eje, ultimo.dia) - lugarDe(eje, primero.dia) < 12 ? [uno(ultimo)] : [uno(primero), uno(ultimo)];
 }
 
@@ -88,7 +88,7 @@ export function enNumeros(datos: DatosDeLaBanda, periodo: Tramo, hoy: string): E
     const { con, de } = diasConRegistros(datos.puntos, periodo);
     const objetivo = elEscalonDe(datos.objetivo, periodo.hasta);
     const unidad = datos.metrica === 'ENERGY' ? `kcal por${JUNTO}día` : `g por${JUNTO}día`;
-    const cuantos = `${numero(con)} de ${numero(de)} días con registros`;
+    const cuantos = `${numero(con)} de ${numero(de)} ${de === 1 ? 'día' : 'días'} con registros`;
     if (media === null) return { numero: null, unidad: '', nota: con === 0 ? 'Sin comidas registradas en el período.' : `Sin media: pide cuatro días con todo registrado. ${cuantos}.` };
     return { numero: numero(media, 0), unidad, nota: `${objetivo ? `Objetivo ${numero(objetivo.valor, 0)}. ` : ''}${cuantos}.` };
   }

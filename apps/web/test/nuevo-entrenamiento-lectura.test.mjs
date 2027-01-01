@@ -116,6 +116,9 @@ test('la frase: cuántas en doce semanas y los dos que más cambiaron de carga, 
   const f = L.enUnaFrase(s, L.comoCambioCadaUno(s), HOY);
   assert.deepEqual([f.hechas, f.semanas, f.ultima], [1, 12, '2026-12-05']);
   assert.deepEqual(f.cambios.map((c) => [c.nombre, c.de, c.a]), [['prensa', 100, 80], ['sentadilla trasera', 40, 50]]);
+  assert.equal(f.desde, null, 'ya entrenaba antes de esas doce semanas');
+  const nueva = L.loQueHizo([sesion('2026-12-05', [[SENTADILLA, [serie(kg(40), 8)]]])]);
+  assert.equal(L.enUnaFrase(nueva, [], HOY).desde, '2026-12-05', 'empezó hace poco: se cuenta desde ahí');
 });
 
 test('el almanaque va de lunes a domingo, y cuenta las dos puntas', () => {

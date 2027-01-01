@@ -187,7 +187,7 @@ function ParaMandarla({ creada }: { creada: InvitacionCreada }) {
           <dt>O con el código</dt>
           <dd translate="no">{creada.code}</dd>
         </dl>
-        <p className="be-nota">Lo escribe en la app, en Cuenta › «Tengo un código».</p>
+        <p className="be-nota">Lo escribe en la app, en Perfil › «Tengo un código».</p>
       </div>
       <p className="be-aparte">{COPY_INVITACION.soloAhora}</p>
     </div>

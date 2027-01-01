@@ -270,11 +270,11 @@ function Abierto({
       {v.evidence?.kind === 'FIGURE' && !hay.sinLeer.tomas ? leido.verAntropometria ? <EnDosTomas id={id} visto={v} letras={letras} hay={hay} hoy={leido.hoy} quieto={quieto} alCambiar={alCambiar} /> : <p className="be-nota">Las tomas son de un área que hoy no ves.</p> : null}
       {v.evidence?.kind === 'PHOTOS' && !hay.sinLeer.fotos ? <EnDosFotos id={id} visto={v} leido={leido} hay={hay} quieto={quieto} alCambiar={alCambiar} /> : null}
       {cruzaAreas(graficos.map(areaDeUnGrafico)) ? <p className="be-nota">{PISTA_DE_AREAS_CRUZADAS}</p> : null}
-      <Campo id={lugarDelVisto(id, 'titulo')} etiqueta="Qué viste" valor={v.title} maximo={LARGO_DEL_TITULO_DEL_HALLAZGO} deshabilitado={quieto} error={queFalta('titulo')} alCambiar={(title) => alCambiar((x) => ({ ...x, title }))} />
+      <Campo id={lugarDelVisto(id, 'titulo')} etiqueta="Qué viste" ayuda={v.title ? null : 'Es el título que lee en su app: escribíselo a esa persona.'} valor={v.title} maximo={LARGO_DEL_TITULO_DEL_HALLAZGO} deshabilitado={quieto} error={queFalta('titulo')} alCambiar={(title) => alCambiar((x) => ({ ...x, title }))} />
       <Campo
         id={lugarDelVisto(id, 'explicacion')}
         etiqueta="Cómo se lo contás"
-        ayuda={v.explanation ? null : 'Lo lee en el informe y en la presentación.'}
+        ayuda={v.explanation ? null : 'Lo lee en su app, en el informe y en la presentación.'}
         renglones={3}
         valor={v.explanation}
         maximo={LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO}

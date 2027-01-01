@@ -38,7 +38,8 @@ function huellaDelDominio(clave: ClaveDelDominio, d: Dominios, yoId: string): st
   const e = d[clave];
   if (!e.available) return `${clave}:no`;
   const s = e.summary;
-  if (!s) return `${clave}:si:vacio`;
+  // Sin nada todavía se compara como un resumen en cero: lo primero que escribe quien mira no es «nuevo».
+  if (!s) return (clave === 'anthropometry' ? [clave, ''] : [clave, `${CONTEO}0`, '', '', '']).join(':');
   if (clave === 'nutrition') {
     const n = s as NonNullable<Extract<Dominios['nutrition'], { available: true }>['summary']>;
     return [clave, CONTEO + n.registeredIntakes, n.lastIntakeAt ?? '', deOtro(n.objective?.authoredBy, n.objective?.objectiveVersionId ?? '', yoId), deOtro(n.lastReview?.author, n.lastReview?.reviewId ?? '', yoId)].join(':');

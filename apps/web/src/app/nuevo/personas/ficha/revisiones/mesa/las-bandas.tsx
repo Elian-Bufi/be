@@ -18,7 +18,7 @@ import { marcaEnPalabras } from '../lectura';
 import { altoDe, type EjercicioQueSeMira } from '../series';
 import { bandaDe, elDiaCorto, lugarDe, type Eje, type Tramo } from '../tiempo';
 import type { LoLeido } from '../usar-lo-leido';
-import { bandasDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, type Banda } from './bandas';
+import { bandasDelGrafico, NOMBRE_DE_LA_BANDA, TONO_DE_LA_BANDA, type Banda, versionesPorDia } from './bandas';
 import { conLaTecla, diaEn, dibujoDe, elDiaTocado, enNumeros, entreDos, loQueHayEn, losDiasConAlgo, valoresEscritos } from './dibujos';
 import type { Marcado } from './reglas';
 import { useLaBanda } from './usar-la-banda';
@@ -81,9 +81,9 @@ function LasFechas({ leido: { todas, rigio, areas, hoy }, eje, periodo }: DeLasB
           {eje.meses.map((m, i) => ((eje.meses.length - 1 - i) % cadaCuantas === 0 && (laHoy - m.en) * ancho > 3.6 * rem * 100 ? <span key={m.dia} style={conVariables({ '--en': m.en })}>{m.texto}</span> : null))}
           <b style={conVariables({ '--en': laHoy })}>hoy {Number(hoy.slice(8))}</b>
         </span>
-        {versiones.map((v) => (
-          <small key={v.id} className="be-revisar-banda__version" data-tono={v.area} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 4 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
-            plan v{v.numero}
+        {versionesPorDia(versiones).map((v) => (
+          <small key={v.dia} className="be-revisar-banda__version" data-tono={v.area ?? undefined} data-hacia={(100 - lugarDe(eje, v.dia)) * ancho < 4 * rem * 100 ? 'adentro' : undefined} aria-hidden="true" style={conVariables({ '--en': lugarDe(eje, v.dia) })}>
+            {v.texto}
           </small>
         ))}
         {hechas.map((r) => (

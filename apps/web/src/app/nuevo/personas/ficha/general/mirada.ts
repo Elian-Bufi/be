@@ -14,6 +14,12 @@ import { hrefDeFicha } from '../rutas';
 
 export const SEMANAS = [4, 8, 12] as const;
 export type Periodo = { readonly tipo: 'semanas'; readonly semanas: (typeof SEMANAS)[number] } | { readonly tipo: 'anio' } | { readonly tipo: 'fechas'; readonly desde: string; readonly hasta: string };
+/** En qué punta se abre el calendario: la del año que tiene más de esos días. El 1 de enero, «las últimas 12 semanas» son casi todas del año pasado. */
+export function puntaQueSeAbre({ desde, hasta }: Rango): string {
+  const delAnio = (f: string): number => (Date.UTC(Number(f.slice(0, 4)), Number(f.slice(5, 7)) - 1, Number(f.slice(8))) - Date.UTC(Number(f.slice(0, 4)), 0, 1)) / 86_400_000 + 1;
+  return desde.slice(0, 4) !== hasta.slice(0, 4) && 366 - delAnio(desde) > delAnio(hasta) ? desde : hasta;
+}
+
 export interface Rango {
   readonly desde: string;
   readonly hasta: string;

@@ -86,8 +86,8 @@ export function periodoDeEntrada(revisiones: readonly Pick<RevisionHecha, 'insta
 export function elPeriodoEnPalabras({ desde, hasta }: Tramo, hoy: string): string {
   if (hasta === hoy) return desde === hoy ? 'de hoy' : `del ${elDiaLargo(desde, hoy)} a hoy`;
   if (desde === hasta) return `del ${elDiaLargo(desde, hoy)}`;
-  // Del mismo mes, el mes se dice una sola vez.
-  return `del ${desde.slice(0, 7) === hasta.slice(0, 7) ? Number(desde.slice(8)) : elDiaLargo(desde, hoy)} al ${elDiaLargo(hasta, hoy)}`;
+  // Del mismo mes, el mes se dice una sola vez; del mismo año, el año también.
+  return `del ${desde.slice(0, 7) === hasta.slice(0, 7) ? Number(desde.slice(8)) : elDiaLargo(desde, desde.slice(0, 4) === hasta.slice(0, 4) ? desde : hoy)} al ${elDiaLargo(hasta, hoy)}`;
 }
 /** Por qué un período no sirve; `null`, sirve. */
 export function porQueNoEsUnPeriodo({ desde, hasta }: Tramo, hoy: string): string | null {

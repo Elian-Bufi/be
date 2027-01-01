@@ -7,9 +7,15 @@ const HORA = { timeStyle: 'short', hourCycle: 'h23' } as const;
 const soloDia = new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' });
 const soloHora = new Intl.DateTimeFormat('es-AR', HORA);
 
+/**
+ * Una fecha civil (`AAAA-MM-DD`) es ese día en cualquier zona: `new Date` la toma como la medianoche de UTC, que en la
+ * Argentina todavía es el día anterior.
+ */
+const momentoDe = (iso: string): Date => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
+
 /** «8 oct 2026, 08:00». */
 export const fecha = (iso: string) => `${soloDia.format(new Date(iso))}, ${soloHora.format(new Date(iso))}`;
-export const dia = (iso: string) => soloDia.format(new Date(iso));
+export const dia = (iso: string) => soloDia.format(momentoDe(iso));
 /** «13:15»: la hora de un momento de esta visita (por ejemplo, cuándo se consultaron los datos), en la zona del navegador. */
 export const horaDelDia = (momento: Date) => soloHora.format(momento);
 /**
@@ -17,7 +23,7 @@ export const horaDelDia = (momento: Date) => soloHora.format(momento);
  * lista que no dice el período: el año se escribe solo cuando hace falta para no confundir.
  */
 const diaYMesDeUnInstante = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short' });
-export const diaSinElAnioEnCurso = (iso: string, ahora: Date = new Date()) => (new Date(iso).getFullYear() === ahora.getFullYear() ? diaYMesDeUnInstante.format(new Date(iso)) : dia(iso));
+export const diaSinElAnioEnCurso = (iso: string, ahora: Date = new Date()) => (momentoDe(iso).getFullYear() === ahora.getFullYear() ? diaYMesDeUnInstante.format(momentoDe(iso)) : dia(iso));
 /**
  * «martes 10 de noviembre» si el instante es del año en curso; «martes 9 de diciembre de 2025» si no. En la zona del
  * navegador. Para una fecha dentro de una frase («vigente desde el martes 10 de noviembre»), donde «10 nov.» se lee cortado.
@@ -26,7 +32,7 @@ const diaDeLaSemanaDeUnInstante = new Intl.DateTimeFormat('es-AR', { weekday: 'l
 const diaYMesLargos = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long' });
 const diaMesYAnioLargos = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 export const diaEnUnaFrase = (iso: string, ahora: Date = new Date()): string => {
-  const d = new Date(iso);
+  const d = momentoDe(iso);
   return `${diaDeLaSemanaDeUnInstante.format(d)} ${(d.getFullYear() === ahora.getFullYear() ? diaYMesLargos : diaMesYAnioLargos).format(d)}`;
 };
 

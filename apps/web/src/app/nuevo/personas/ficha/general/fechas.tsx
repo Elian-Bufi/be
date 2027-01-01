@@ -11,13 +11,13 @@ import { COPY_CAMPO_DE_FECHA, DIAS_DE_LA_GRILLA, fechaCompleta, fechaConLaTecla,
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { lasFechas } from './dia';
 import type { Etapa } from './hechos';
-import type { Rango } from './mirada';
+import { puntaQueSeAbre, type Rango } from './mirada';
 
 export function VentanaDeFechas({ rango, hoy, primerDia, etapas, alElegir, alCerrar }: { rango: Rango; hoy: string; primerDia: string; etapas: readonly Etapa[]; alElegir: (r: Rango) => void; alCerrar: () => void }) {
   const [desde, setDesde] = useState<string>(rango.desde);
   const [hasta, setHasta] = useState<string | null>(rango.hasta);
-  const [foco, setFoco] = useState(rango.hasta);
-  const [anio, setAnio] = useState(Number(rango.hasta.slice(0, 4)));
+  const [foco, setFoco] = useState(() => puntaQueSeAbre(rango));
+  const [anio, setAnio] = useState(Number(foco.slice(0, 4)));
   const meses = useRef<HTMLDivElement>(null);
   const llevarElFoco = useRef(false);
   const [primero, ultimo] = [Number(primerDia.slice(0, 4)), Number(hoy.slice(0, 4))];

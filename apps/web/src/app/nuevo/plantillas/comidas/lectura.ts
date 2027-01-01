@@ -440,6 +440,14 @@ export function enCombinaciones(n: number): string {
 export const enComidas = (n: number): string => `${numero(n)}${JUNTO}${n === 1 ? 'comida' : 'comidas'}`;
 export const enOpciones = (n: number): string => `${numero(n)}${JUNTO}${n === 1 ? 'opción' : 'opciones'}`;
 
+/** «4 comidas»; con más de un día, «2 días distintos, de 4 comidas cada uno»: sumadas parecerían las de un solo día. */
+export function comidasPorDia(dias: readonly { readonly meals: readonly unknown[] }[]): string {
+  const cuantas = dias.map((d) => d.meals.length).filter((n) => n > 0);
+  if (cuantas.length <= 1) return enComidas(cuantas[0] ?? 0);
+  const [menos, mas] = [Math.min(...cuantas), Math.max(...cuantas)];
+  return `${numero(cuantas.length)}${JUNTO}días distintos, ${menos === mas ? `de${JUNTO}${enComidas(mas)} cada uno` : `de${JUNTO}${numero(menos)} a${JUNTO}${enComidas(mas)}`}`;
+}
+
 /** Cuántos días distintos tiene y cuántas combinaciones da cada uno: «El mismo día siempre» / «54 combinaciones», «2 días distintos» / «de 36 a 54 combinaciones por día». */
 export function renglonesDeComidas(c: ComidasLeidas): readonly string[] {
   const dias = c.dias.filter((d) => d.comidas.length > 0);

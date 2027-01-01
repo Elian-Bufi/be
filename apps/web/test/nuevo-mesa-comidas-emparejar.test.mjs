@@ -49,6 +49,25 @@ test('al objetivo, cada comida pone lo que hoy pesa en el día', () => {
   assert.equal(P.seReparteElObjetivo(leer(d), null), false);
 });
 
+test('hacia el objetivo, el día queda más parejo y más cerca que redondeando cada plato por su lado', () => {
+  // Las calorías de una plantilla de verdad contra un objetivo de 2.699: plato por plato, crecían dos de diez y el día se abría de 67 a 268.
+  const comidas = [[567, 555, 561], [813, 798, 801], [318, 304], [761, 770, 744]];
+  const d = dia(...comidas.map((c, j) => c.map((kcal, k) => plato(`${j}-${k}`, kcal))));
+  const lasDe = (partes) => comidas.map((c, j) => c.map((kcal, k) => kcal * partes.find((p) => p.j === j && p.k === k).parte));
+  const extremos = (l) => [Math.min, Math.max].map((cual) => l.reduce((s, c) => s + cual(...c), 0));
+  const [menos, mas] = extremos(lasDe(P.lasPartes(leer(d), 'objetivo', 2699, new Set())));
+  assert.ok(mas - menos < 100, `se abre ${mas - menos}`);
+  assert.ok(Math.max(Math.abs(2699 - menos), Math.abs(mas - 2699)) < 130, `${menos} a ${mas}`);
+  // Con una sola opción por comida, un faltante menor a un octavo antes no cambiaba nada.
+  const solas = dia([plato('a', 600)], [plato('b', 800)], [plato('c', 300)], [plato('d', 750)]);
+  const [unico] = extremos([600, 800, 300, 750].map((kcal, j) => [kcal * partes(solas, 'objetivo', 2700)[j]]));
+  assert.ok(Math.abs(unico - 2700) < 60, String(unico));
+  // El que queda quieto no se mueve, y los demás lo compensan sin pasar del cuarto de al lado.
+  const quieto = P.lasPartes(leer(d), 'objetivo', 2699, new Set(['3-0']));
+  assert.equal(quieto.find((p) => p.j === 3 && p.k === 0).parte, 1);
+  assert.ok(quieto.every((p) => p.parte === 1 || p.parte === 1.25), JSON.stringify(quieto.map((p) => p.parte)));
+});
+
 test('el que se destilda y el que no se puede contar vuelven como estaban', () => {
   const d = dia([plato('a', 400), plato('b', 600), plato('c', 300, SIN_DATO)]);
   const queda = P.elDiaParejo(d, P.lasPartes(leer(d), 'promedio', null, new Set(['0-1'])), susItems);

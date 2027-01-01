@@ -978,7 +978,7 @@
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fase) 34%, transparent) 0 4px, color-mix(in srgb, var(--fase) 12%, transparent) 4px 8px);
 }
 
-.be-mesaent__mes td :is(button, span:first-child) {
+.be-mesaent__mes td > :is(button, span:first-child) {
   position: relative;
   display: grid;
   box-sizing: border-box;
@@ -1027,13 +1027,13 @@
   background: var(--be-velo);
 }
 
-.be-mesaent__mes td[data-hoy] :is(button, span:first-child) {
+.be-mesaent__mes td[data-hoy] > :is(button, span:first-child) {
   color: var(--enlace);
   font-weight: 700;
 }
 
 .be-mesaent__almanaque[data-entero] .be-mesaent__mes td,
-.be-mesaent__almanaque[data-entero] .be-mesaent__mes td :is(button, span:first-child) {
+.be-mesaent__almanaque[data-entero] .be-mesaent__mes td > :is(button, span:first-child) {
   height: 2.25rem;
 }
 
@@ -1140,8 +1140,8 @@
   border-color: var(--boton-fondo);
 }
 
-/* El calendario se despliega adentro de la ventana, que se corre: con lugar abajo, se ve entero sin correrla. */
-.be-mesaent-con-calendario {
+/* El calendario se despliega adentro de la ventana, que se corre: con lugar abajo, se ve entero sin correrla. Sin calendario, ese lugar es un hueco. */
+.be-mesaent-con-calendario:has(> .campo) {
   min-height: 24rem;
   align-content: start;
 }
@@ -1870,7 +1870,7 @@
   }
 
   .be-mesaent__mes td,
-  .be-mesaent__mes td :is(button, span:first-child) {
+  .be-mesaent__mes td > :is(button, span:first-child) {
     height: 2.5rem;
   }
 

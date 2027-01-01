@@ -32,6 +32,7 @@ import { sesionesDe, type BloqueE, type Bloques, type Estado, type PrescripcionE
 import { agendaDesde, agendaVigente, diasDe, sesionesParaLaAgenda } from './dias';
 import type { Lugar } from './historia';
 import { sinEseGrupoDeUno } from './juntar';
+import { TOPE_DE_UNA_FASE } from './semanas';
 
 export interface Cambio {
   readonly estado: Estado;
@@ -78,7 +79,7 @@ export function sumarFase(e: Estado, nuevoId: NuevoId): Cambio {
   const { weeks, phases } = e.planificacion;
   const escritas = e.bloques.map((b) => phases.find((f) => f.blockId === b.blockId)?.weeks ?? null);
   const quedan = weeks !== null && escritas.every((s) => s !== null) ? weeks - escritas.reduce<number>((a, s) => a + (s ?? 0), 0) : 0;
-  const planificacion = quedan > 0 ? conSemanasDeLaFase(e.planificacion, blockId, Math.min(52, quedan)) : e.planificacion;
+  const planificacion = quedan > 0 ? conSemanasDeLaFase(e.planificacion, blockId, Math.min(TOPE_DE_UNA_FASE, quedan)) : e.planificacion;
   return { estado: { ...estado, planificacion }, lugar: enLaFase(e.bloques.length) };
 }
 
@@ -250,6 +251,15 @@ const conOtroCriterio = (p: PlanificacionDelPlan['intensity']) => {
 /** Cuántos ejercicios tienen un criterio propio que no es el de esta intensidad. RIR y RPE son el mismo. */
 export const cuantosConOtroCriterio = (e: Estado, intensidad: PlanificacionDelPlan['intensity']): number => sesionesDe(e.bloques).flatMap((s) => s.prescriptions).filter(conOtroCriterio(intensidad)).length;
 
+/** Con una sola fase, dura lo que el plan: si no tenía semanas, o tenía las del plan, toma las nuevas. */
+export function conLaUnicaFase(e: Estado, p: PlanificacionDelPlan): PlanificacionDelPlan {
+  const blockId = e.bloques.length === 1 ? e.bloques[0]!.blockId : null;
+  const antes = e.planificacion.weeks;
+  if (!blockId || p.weeks === null || p.weeks > TOPE_DE_UNA_FASE || p.weeks === antes) return p;
+  const suyas = p.phases.find((f) => f.blockId === blockId)?.weeks ?? null;
+  return suyas === null || suyas === antes ? conSemanasDeLaFase(p, blockId, p.weeks) : p;
+}
+
 export function conLaConfiguracion(e: Estado, c: { readonly planificacion: PlanificacionDelPlan; readonly notacion: NotacionDelEsfuerzo; readonly pasarlos: boolean }): Estado {
   const conOtro = conOtroCriterio(c.planificacion.intensity);
   // Los que pasan quedan sin objetivo propio y sin el RIR de sus series, como en el editor anterior.
@@ -257,7 +267,7 @@ export function conLaConfiguracion(e: Estado, c: { readonly planificacion: Plani
   const bloques = c.pasarlos
     ? e.bloques.map((b) => ({ ...b, ...(b.sessions ? { sessions: b.sessions.map(pasar) } : {}), ...(b.microcycles ? { microcycles: b.microcycles.map((m) => ({ ...m, sessions: m.sessions.map(pasar) })) } : {}) }))
     : e.bloques;
-  return { ...e, bloques, planificacion: c.planificacion, notacion: c.notacion, agenda: agendaDesde(agendaALaVista(e), c.planificacion.startDate) };
+  return { ...e, bloques, planificacion: conLaUnicaFase(e, c.planificacion), notacion: c.notacion, agenda: agendaDesde(agendaALaVista(e), c.planificacion.startDate) };
 }
 
 // ─── Los ejercicios de una sesión: su lugar ───────────────────────────────────────────────────

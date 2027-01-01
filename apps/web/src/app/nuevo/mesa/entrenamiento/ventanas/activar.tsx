@@ -30,6 +30,7 @@ import { siNoEspera } from '../../../piezas/si-no-espera';
 import { Cancelar, Ventana } from '../../../piezas/ventana';
 import { citadosDe, estadoDe, sesionesDe, type Citados, type Estado } from '../borrador';
 import { nombreDeSesion } from '../cambios';
+import { soloLoQueCambia } from '../lo-que-cambia';
 import { useMesa, type DeQuien } from '../contexto';
 import { queDicen, queQueda, type ProblemaDicho } from '../problemas';
 import { renglonDe } from '../series';
@@ -228,7 +229,7 @@ export function VentanaDeActivar({ persona, salida, alCerrar }: PropsDeUnaVentan
                 {persona.vigente ? <p className="be-nota">{textoDeLosContadores(cambios)}</p> : null}
                 <ul className="be-mesaent-renglones">
                   {cambios.lista.slice(0, CAMBIOS_A_LA_VISTA).map((c, n) => (
-                    <li key={n}>{c}</li>
+                    <li key={n}>{soloLoQueCambia(c)}</li>
                   ))}
                 </ul>
                 {cambios.lista.length > CAMBIOS_A_LA_VISTA ? <p className="be-nota">{A.yMas(cambios.lista.length - CAMBIOS_A_LA_VISTA)}</p> : null}

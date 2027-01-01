@@ -213,3 +213,12 @@ test('la dirección guarda qué se mira y nunca lo que se escribe', () => {
   assert.match(Dir.hrefDeLaMesaDeRevision({ ...m, preparar: null, revision: ID }), new RegExp(`revision=${ID}`));
   assert.deepEqual([leer('preparar=cualquiera').preparar, leer('').ve, leer('comidas=x').comidas], [null, null, 'kcal']);
 });
+
+test('las versiones del plan del mismo día van en una sola marca', () => {
+  const v = (area, dia, numero) => ({ area, dia, numero });
+  assert.deepEqual(B.versionesPorDia([v('NUTRICION', '2027-01-01', 1), v('ENTRENAMIENTO', '2027-01-01', 1)]), [{ dia: '2027-01-01', area: null, texto: 'plan v1' }]);
+  assert.deepEqual(B.versionesPorDia([v('ENTRENAMIENTO', '2027-01-01', 2), v('ENTRENAMIENTO', '2027-01-01', 1), v('ENTRENAMIENTO', '2027-01-09', 3)]), [
+    { dia: '2027-01-01', area: 'ENTRENAMIENTO', texto: 'plan v1 y v2' },
+    { dia: '2027-01-09', area: 'ENTRENAMIENTO', texto: 'plan v3' },
+  ]);
+});

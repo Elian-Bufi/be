@@ -64,6 +64,7 @@ export function AlLado({
   const { hoy } = useFicha();
   const hechas = useMemo(() => new Set(renglones.filter((r) => loQueVale(mesa.escritos[r.clave], r.grupo).valor !== null).map((r) => r.clave)), [renglones, mesa.escritos]);
   const cuentas = useMemo(() => lasCuentas(siguen, valores, renglones.map((r) => r.metrica), ecuaciones), [siguen, valores, renglones, ecuaciones.sexo, ecuaciones.conversion]);
+  const faltaElegir = !sexoSabido && cuentas.some((c) => c.valor !== null && c.porSexo);
   const r = cual?.renglon ?? null;
   const donde = r && enPalabras(leido.figura, r);
   return (
@@ -133,13 +134,19 @@ export function AlLado({
                         <span className="visualmente-oculto"> medidas que pide</span>
                       </small>
                     ) : c.porSexo && !sexoSabido ? (
-                      <small>falta para quién</small>
+                      <small>falta elegir</small>
                     ) : (
                       <strong>{c.valor}</strong>
                     )}
                   </li>
                 ))}
               </ul>
+              {/* Se elige en la misma ventana: el botón dice qué falta. */}
+              {faltaElegir ? (
+                <button type="button" className="be-boton be-boton--secundario be-boton--compacto" aria-haspopup="dialog" onClick={() => alAbrir('todo')}>
+                  Elegir mujer u hombre
+                </button>
+              ) : null}
               <button type="button" className="be-boton be-boton--quieto be-boton--compacto" aria-haspopup="dialog" onClick={() => alAbrir('todo')}>
                 Todo lo que sale
               </button>

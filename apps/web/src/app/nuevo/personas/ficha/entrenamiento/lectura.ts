@@ -334,6 +334,8 @@ export interface LaFrase {
   /** Cuántas hizo en las últimas doce semanas. */
   readonly hechas: number;
   readonly semanas: number;
+  /** El día de la primera, si empezó hace menos que eso: «en doce semanas» contaría las que todavía no entrenaba. */
+  readonly desde: string | null;
   /** El día de la última que hizo. `null`: ninguna en el año. */
   readonly ultima: string | null;
   /** Los dos ejercicios que más cambiaron de carga, para arriba o para abajo: de cuánto a cuánto. */
@@ -342,9 +344,12 @@ export interface LaFrase {
 const enKilos = ({ de, a, medida }: LaFrase['cambios'][number]): number => Math.abs(a - de) * (medida === 'lb' ? 0.4536 : 1);
 export function enUnaFrase(sesiones: readonly SesionHecha[], cambios: readonly ComoCambio[], hoy: string): LaFrase {
   const hechas = sesiones.filter((s) => s.hecha);
+  const desde = sumarDias(hoy, 1 - SEMANAS_DE_LA_FRASE * 7);
+  const primera = sesiones.at(-1)?.fecha ?? null;
   return {
-    hechas: enElTramo(hechas, sumarDias(hoy, 1 - SEMANAS_DE_LA_FRASE * 7), hoy).length,
+    hechas: enElTramo(hechas, desde, hoy).length,
     semanas: SEMANAS_DE_LA_FRASE,
+    desde: primera && primera > desde ? primera : null,
     ultima: hechas[0]?.fecha ?? null,
     cambios: cambios
       .flatMap((c) => {

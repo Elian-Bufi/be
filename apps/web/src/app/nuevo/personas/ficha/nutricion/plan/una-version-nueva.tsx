@@ -3,19 +3,20 @@
 /**
  * Empezar una versión nueva del plan de comidas —copiando la activa, en blanco o desde una plantilla—. La activa no cambia hasta que se active la nueva. Lo creado se abre en la mesa.
  */
-import { COPY_PLANTILLAS, type CrearPlanRequest } from '@be/domain';
+import { COPY_PLANTILLAS, type CrearPlanRequest, type ResumenDePlantillaNutricional } from '@be/domain';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAntesDeSalir } from '../../../../../../components/salida-segura';
 import { api } from '../../../../../../lib/api';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../../../lib/intento';
-import { olvidarLosPlanesDeComidas, useLasTuyasDeComidas } from '../../../../datos/comidas';
+import { olvidarLosPlanesDeComidas, useDetalleDeComidas, useLasTuyasDeComidas } from '../../../../datos/comidas';
 import { porQueNo, textoDelPorQue, useSigueAca } from '../../../../datos/usar-estante';
 import { hrefDeLaMesa } from '../../../../mesa/rutas';
 import { Falla } from '../../../../piezas/falla';
 import { siNoEspera } from '../../../../piezas/si-no-espera';
 import { SU_PLAN_CAMBIO } from '../../../../piezas/usarla';
 import { Ventana } from '../../../../piezas/ventana';
+import { comidasPorDia, enComidas } from '../../../../plantillas/comidas/lectura';
 import { useFicha } from '../../usar-ficha';
 
 /** De dónde sale la nueva. */
@@ -86,7 +87,7 @@ export function VentanaDesdeUnaPlantilla({ nueva, alCerrar }: { nueva: UnaVersio
             <li key={p.templateId}>
               <div>
                 <h3>{p.name}</h3>
-                <p className="be-nota">{`${COPY_PLANTILLAS.comidas(p.mealCount)} · ${p.copiedQuantities ? COPY_PLANTILLAS.conCantidades : COPY_PLANTILLAS.sinCantidades}`}</p>
+                <QueTrae plantilla={p} />
               </div>
               <button type="button" className="be-boton be-boton--secundario be-boton--compacto" {...siNoEspera(nueva.creando, () => void nueva.crear({ fromTemplateVersionId: p.versionId }))}>
                 Empezar con esta<span className="visualmente-oculto">: {p.name}</span>
@@ -102,4 +103,12 @@ export function VentanaDesdeUnaPlantilla({ nueva, alCerrar }: { nueva: UnaVersio
       ) : null}
     </Ventana>
   );
+}
+
+/** Sus días y las comidas de cada uno. El resumen trae la suma de todos los días: va solo si no se pudo leer. */
+function QueTrae({ plantilla }: { plantilla: ResumenDePlantillaNutricional }) {
+  const { token, sesionPerdida } = useFicha();
+  const { lectura } = useDetalleDeComidas(token, plantilla, sesionPerdida);
+  const cuantas = lectura.tipo === 'lista' ? comidasPorDia(lectura.valor.structure.dayTypes) : lectura.tipo === 'falla' ? `${enComidas(plantilla.mealCount)} en total` : null;
+  return <p className="be-nota">{[cuantas, plantilla.copiedQuantities ? COPY_PLANTILLAS.conCantidades : COPY_PLANTILLAS.sinCantidades].filter(Boolean).join(' · ')}</p>;
 }

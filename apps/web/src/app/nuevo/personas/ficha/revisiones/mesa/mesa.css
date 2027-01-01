@@ -250,6 +250,12 @@
   transform: none;
 }
 
+/* Contra el borde se escribe antes de su punto: encima taparía la raya de hoy. */
+.be-revisar-banda__valor[data-lado='antes'] {
+  left: calc(var(--en) * 1%);
+  transform: translateX(calc(-100% - 0.5rem));
+}
+
 /* Lo que se revisa, de arriba abajo en todas. */
 .be-revisar-banda__nuevo {
   position: absolute;
@@ -392,7 +398,7 @@ button.be-revisar-letra:focus-visible {
   width: 0.1875rem;
   height: 0.75rem;
   border-radius: 1px;
-  background: var(--tono);
+  background: var(--tono, var(--tenue));
   content: '';
 }
 
