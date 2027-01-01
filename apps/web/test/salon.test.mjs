@@ -6,23 +6,23 @@ import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 import vm from 'node:vm';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { abrirElMotor } from './motor-en-node.mjs';
 
-const gancho = `export async function resolve(especificador, contexto, siguiente) {
-  if (especificador === '@be/domain') return siguiente(new URL('../../../packages/domain/dist/index.js', ${JSON.stringify(import.meta.url)}).href, contexto);
-  try {
-    return await siguiente(especificador, contexto);
-  } catch (error) {
-    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
-    throw error;
-  }
-}`;
-register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+register('./cargar-pantallas.mjs', import.meta.url);
 
 const S = await import('../src/app/nuevo/maquinas/salon/reglas.ts');
 const L = await import('../src/app/abrir/maquina/donde.ts');
-const { guardadoDelSalon, esElMismo, PAUSA_ANTES_DE_GUARDAR } = await import('../src/app/nuevo/maquinas/salon/guardado.ts');
+const { alSalir, guardadoDelSalon, esElMismo, faltaGuardar, recibir, PAUSA_ANTES_DE_GUARDAR } = await import('../src/app/nuevo/maquinas/salon/guardado.ts');
 const D = await import('../../../packages/domain/dist/index.js');
-const { destinoSeguro, retornoDeLaPagina } = await import('../src/lib/copy.ts');
+const { avisoAlPerderla, avisoDe, destinoSeguro, retornoDeLaPagina } = await import('../src/lib/copy.ts');
+const { salonesAbiertos } = await import('../src/app/nuevo/datos/salones-abiertos.ts');
+const { loQueSePierde, siQuedaAlgoSinGuardar } = await import('../src/lib/al-salir-de-la-sesion.ts');
+const { Cuentas, EstadoDelGuardado, SiNoSeGuardo } = await import('../src/app/nuevo/maquinas/salon/salon.tsx');
+const { Plano } = await import('../src/app/abrir/maquina/donde-esta.tsx');
+const html = (que, props) => renderToStaticMarkup(createElement(que, props));
+const unRato = () => new Promise((r) => setTimeout(r, 5));
 const leer = (ruta) => readFileSync(new URL(`../src/app/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const motor = (nombre) => readFileSync(new URL(`../public/gimnasio-3d/${nombre}`, import.meta.url), 'utf8');
 
@@ -175,17 +175,347 @@ test('lo que cambió otra persona aparece al volver, salvo que haya algo propio 
   assert.equal(h.traer({ ...nueva, version: 'v10' }), true, 'v10 viene después de v9');
 });
 
-test('un salón que no cumple no se manda, y se dice', async () => {
+test('un salón que no cumple no se manda, y se dice; lo bueno de antes, que esperaba la pausa, sí se guarda', async () => {
   const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
   const g = be.abrir();
-  g.cambio(nombrado('a medias'));
+  g.cambio(nombrado('el último bueno'));
   g.noEntra('No entra.');
+  assert.deepEqual([g.ver().estado, g.ver().falla], ['no-entra', 'No entra.']);
   await be.pasaElRato();
-  assert.deepEqual(be.mandados, []);
-  assert.equal(await g.guardarYa(), false);
+  assert.equal(be.plan.nombre, 'el último bueno');
+  assert.deepEqual([g.ver().estado, await g.guardarYa(), faltaGuardar(g.ver())], ['no-entra', false, true], 'lo que se ve sigue sin estar guardado');
   g.cambio(nombrado('bien'));
   await be.pasaElRato();
   assert.equal(g.ver().estado, 'guardado');
+});
+
+test('si algo no entra mientras otro cambio viaja, ninguna respuesta lo da por guardado', async () => {
+  const llegadas = { quedó: [], 'se cortó': ['se-pierde-antes', 'se-pierde-antes'], 'BE no responde': [{ tipo: 'no', texto: 'BE no responde.', firme: false }], 'no firme': [{ tipo: 'no', texto: 'No.', firme: true }] };
+  for (const [como, fallan] of Object.entries(llegadas)) {
+    const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
+    const g = be.abrir();
+    let soltar;
+    be.demora = () => new Promise((r) => (soltar = r));
+    be.fallan = [...fallan];
+    g.cambio(nombrado('bueno'));
+    await be.pasaElRato();
+    g.noEntra('Así no entra.');
+    be.demora = undefined;
+    soltar();
+    await unRato();
+    assert.deepEqual([g.ver().estado, g.ver().falla], ['no-entra', 'Así no entra.'], como);
+    // Deshacerlo trae de nuevo el bueno: recién ahí se puede decir que está guardado.
+    g.cambio(nombrado('bueno'));
+    await be.pasaElRato();
+    assert.deepEqual([g.ver().estado, be.plan.nombre], ['guardado', 'bueno'], como);
+  }
+  // Un choque sí se ve primero: hay que elegir, y mientras tanto no se manda nada.
+  const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
+  const g = be.abrir();
+  be.otraPersona(nombrado('de ana'));
+  g.cambio(nombrado('mío'));
+  g.noEntra('Así no entra.');
+  await be.pasaElRato();
+  assert.equal(g.ver().estado, 'choque');
+  // Volver a abrir el dibujo deja lo último que se puede guardar: lo que no entraba ya no está.
+  const h = beDeMentira({ plan: nombrado('base'), version: 'v1' }).abrir();
+  h.noEntra('Así no entra.');
+  h.seAbrio();
+  assert.equal(h.ver().estado, 'guardado');
+});
+
+test('sin nada armado no se dice «Guardado», ni se manda nada', async () => {
+  const be = beDeMentira();
+  const g = be.abrir();
+  assert.deepEqual([g.ver().estado, faltaGuardar(g.ver())], ['sin-armar', false]);
+  assert.equal(html(EstadoDelGuardado, { va: g.ver() }), '');
+  assert.equal(await g.guardarYa(), true);
+  assert.deepEqual([be.mandados, g.ver().estado], [[], 'sin-armar']);
+  g.cambio(nombrado('el primero'));
+  assert.match(html(EstadoDelGuardado, { va: g.ver() }), /Guardando…/);
+  await be.pasaElRato();
+  assert.match(html(EstadoDelGuardado, { va: g.ver() }), /Guardado/);
+});
+
+/** Los botones de lo que se dibuja, por lo que dicen. */
+function botones(nodo, hay = {}) {
+  if (Array.isArray(nodo)) for (const n of nodo) botones(n, hay);
+  else if (nodo?.type === 'button') hay[[nodo.props.children].flat().join('').trim()] = nodo.props.onClick;
+  else if (nodo?.props) botones(nodo.props.children, hay);
+  return hay;
+}
+
+test('al irse se avisa lo que no está guardado, y se ofrece guardarlo solo cuando se puede', async () => {
+  const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
+  const g = be.abrir();
+  const sale = () => { const s = alSalir(g, g.ver()); return [s.hay, s.guardarDesdeAhi.sePuede]; };
+  assert.deepEqual([sale(), alSalir(null, null)], [[false, true], { hay: false, guardarDesdeAhi: null }]);
+  g.cambio(nombrado('uno'));
+  assert.deepEqual(sale(), [true, true]);
+  assert.equal(await alSalir(g, g.ver()).guardarDesdeAhi.guardar(), true);
+  assert.deepEqual([sale(), be.plan.nombre], [[false, true], 'uno']);
+  g.noEntra('Así no entra.');
+  assert.deepEqual(sale(), [true, false]);
+  const { g: h, toca } = await unChoque();
+  assert.deepEqual([alSalir(h, h.ver()).hay, alSalir(h, h.ver()).guardarDesdeAhi.sePuede], [true, false]);
+  await toca('Ver el otro');
+  assert.deepEqual([alSalir(h, h.ver()).hay, alSalir(h, h.ver()).guardarDesdeAhi.sePuede], [true, false]);
+});
+
+/** Dos personas guardaron distinto, y quien prueba es la segunda. */
+async function unChoque() {
+  const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
+  const g = be.abrir();
+  be.otraPersona(nombrado('de ana'));
+  g.cambio(nombrado('mío'));
+  await be.pasaElRato();
+  const puestos = [];
+  const pantalla = () => SiNoSeGuardo({ va: g.ver(), guardado: g, ponerlo: (plan, dice) => puestos.push([plan.nombre, dice]) });
+  return { be, g, puestos, pantalla, toca: async (que) => { await botones(pantalla())[que](); await unRato(); } };
+}
+
+test('ver el otro no pierde el mío: se puede volver, y volver es elegir de nuevo', async () => {
+  const { be, g, puestos, pantalla, toca } = await unChoque();
+  assert.deepEqual(Object.keys(botones(pantalla())), ['Ver el otro', 'Dejar el mío']);
+  await toca('Ver el otro');
+  assert.deepEqual([puestos.at(-1)[0], g.ver().plan.nombre, g.ver().mia.nombre], ['de ana', 'de ana', 'mío']);
+  assert.equal(faltaGuardar(g.ver()), true, 'al irse se avisa: el mío no está en BE');
+  assert.deepEqual(Object.keys(botones(pantalla())), ['Volver al mío', 'Seguir con este']);
+  await be.pasaElRato();
+  assert.equal(be.plan.nombre, 'de ana', 'mirar no guarda nada');
+
+  await toca('Volver al mío');
+  await be.pasaElRato();
+  assert.deepEqual([puestos.at(-1)[0], g.ver().estado, g.ver().otra.plan.nombre, be.plan.nombre], ['mío', 'choque', 'de ana', 'de ana'], 'no se guarda solo encima del otro');
+  // Se va y se viene las veces que haga falta.
+  await toca('Ver el otro');
+  await toca('Volver al mío');
+  await toca('Dejar el mío');
+  assert.deepEqual([be.plan.nombre, g.ver().estado, g.ver().mia], ['mío', 'guardado', null]);
+
+  const otra = await unChoque();
+  await otra.toca('Ver el otro');
+  await otra.toca('Seguir con este');
+  assert.deepEqual([otra.g.ver().mia, otra.be.plan.nombre, faltaGuardar(otra.g.ver()), html(() => otra.pantalla(), {})], [null, 'de ana', false, '']);
+});
+
+test('lo que se cambió en el otro antes de volver al mío también queda; si no se puede guardar, no se vuelve', async () => {
+  const { be, g, puestos, toca } = await unChoque();
+  await toca('Ver el otro');
+  g.cambio(nombrado('de ana, con un arreglo'));
+  await toca('Volver al mío');
+  assert.deepEqual([be.plan.nombre, g.ver().estado, g.ver().plan.nombre, g.ver().otra.plan.nombre], ['de ana, con un arreglo', 'choque', 'mío', 'de ana, con un arreglo']);
+
+  const otra = await unChoque();
+  await otra.toca('Ver el otro');
+  otra.g.cambio(nombrado('de ana, con un arreglo'));
+  otra.be.fallan = ['se-pierde-antes', 'se-pierde-antes'];
+  await otra.toca('Volver al mío');
+  assert.deepEqual([otra.g.ver().estado, otra.g.ver().plan.nombre, otra.g.ver().mia.nombre, otra.puestos.length], ['falla', 'de ana, con un arreglo', 'mío', 1]);
+  assert.equal(puestos.length, 2);
+});
+
+test('con dos choques seguidos quedan los dos a mano: el segundo no tira lo que ya esperaba', async () => {
+  const { be, g, toca } = await unChoque();
+  await toca('Ver el otro');
+  g.cambio(nombrado('un arreglo'));
+  be.otraPersona(nombrado('de ana, otra vez'));
+  await be.pasaElRato();
+  assert.equal(g.ver().estado, 'choque');
+  await toca('Ver el otro');
+  assert.deepEqual([g.ver().plan.nombre, g.ver().mia.nombre], ['de ana, otra vez', 'un arreglo']);
+  g.quedoAtras(nombrado('un arreglo, y otro toque'));
+  assert.equal(g.ver().mia.nombre, 'un arreglo, y otro toque', 'lo que llega tarde es de ese mismo');
+  await toca('Seguir con este');
+  assert.deepEqual([g.ver().mia?.nombre, faltaGuardar(g.ver())], ['mío', true], 'dejar ir uno no deja ir el otro');
+  await toca('Volver al mío');
+  await toca('Dejar el mío');
+  assert.deepEqual([be.plan.nombre, g.ver().estado, g.ver().mia], ['mío', 'guardado', null]);
+});
+
+test('si al dejar el mío otra persona volvió a guardar, se elige otra vez', async () => {
+  const { be, g, toca } = await unChoque();
+  be.otraPersona(nombrado('de ana, más'));
+  await toca('Dejar el mío');
+  assert.deepEqual([g.ver().estado, g.ver().otra.plan.nombre, be.plan.nombre], ['choque', 'de ana, más', 'de ana, más']);
+});
+
+test('un cambio hecho sobre el salón de antes no se guarda encima del nuevo, ni se pierde', async () => {
+  const be = beDeMentira({ plan: nombrado('base'), version: 'v1' });
+  const g = be.abrir();
+  recibir(g, { salon: nombrado('uno'), vuelta: 3 }, 3);
+  await be.pasaElRato();
+  assert.equal(be.plan.nombre, 'uno');
+  recibir(g, { salon: nombrado('tarde'), vuelta: 3 }, 4);
+  await be.pasaElRato();
+  assert.deepEqual([be.plan.nombre, g.ver().plan.nombre, g.ver().mia.nombre], ['uno', 'uno', 'tarde']);
+  recibir(g, { salon: { ...nombrado('x'), eq: 'cualquier cosa' }, vuelta: 4 }, 4);
+  assert.equal(g.ver().estado, 'no-entra');
+});
+
+// ─── Cuándo se lee, se guarda y se olvida ────────────────────────────────────────────────────────────────────────────────
+
+/** La pestaña: se va y vuelve, y se corta y vuelve la conexión. */
+function pestana() {
+  const oyen = { visibilitychange: new Set(), online: new Set() };
+  const escucha = { addEventListener: (que, f) => oyen[que].add(f), removeEventListener: (que, f) => oyen[que].delete(f) };
+  const documento = { ...escucha, visibilityState: 'visible' };
+  const suena = async (que) => { for (const f of oyen[que]) await f(); await unRato(); };
+  return {
+    con: { documento, ventana: escucha }, oyen,
+    vuelve: () => { documento.visibilityState = 'visible'; return suena('visibilitychange'); },
+    seVa: () => { documento.visibilityState = 'hidden'; return suena('visibilitychange'); },
+    conexion: () => suena('online'),
+  };
+}
+const fallo = (status, codigo) => ({ ok: false, tipo: 'API', status, codigo, mensaje: 'No.' });
+/** La API, con un salón guardado. `responde` cambia lo próximo que contesta. */
+async function conLaApi(nombre = 'base') {
+  const be = { plan: nombre ? nombrado(nombre) : null, version: nombre ? 1 : 0, pedidos: [], responde: [] };
+  const contesta = async (hacer) => { const r = be.responde.shift(); return typeof r === 'function' ? r() : r ?? hacer(); };
+  const api = {
+    consultarSalon: (token, gymId) => { be.pedidos.push(['leer', token, gymId]); return contesta(() => ({ ok: true, datos: { data: { version: `v${be.version}`, savedAt: null, plan: be.plan } } })); },
+    guardarSalon: (token, gymId, { expectedVersion, plan }) => {
+      be.pedidos.push(['guardar', token, plan.nombre, expectedVersion]);
+      return contesta(() => (expectedVersion !== `v${be.version}` ? fallo(409, 'VERSION_CONFLICT') : (Object.assign(be, { plan, version: be.version + 1 }), { ok: true, datos: { data: { version: `v${be.version}`, savedAt: '2027-01-01T12:00:00.000Z' } } })));
+    },
+  };
+  const salones = salonesAbiertos(api);
+  const perdidas = [];
+  salones.conectar('t1', (r) => !r.ok && r.codigo === 'SESSION_EXPIRED' && (perdidas.push(salones.quedoSinGuardar()), salones.olvidar(), true));
+  const abrir = async () => (await salones.abrir('g1')).guardado;
+  const guardados = () => be.pedidos.filter(([que]) => que === 'guardar').map(([, , n]) => n);
+  return { be, salones, abrir, guardados, perdidas, otraPersona: (n) => Object.assign(be, { plan: nombrado(n), version: be.version + 1 }) };
+}
+
+test('al irse de la pantalla sale ya lo que esperaba la pausa', async () => {
+  for (const antes of [() => {}, (g) => g.noEntra('Así no entra.')]) {
+    const { salones, abrir, guardados } = await conLaApi();
+    const g = await abrir();
+    const irse = salones.atender('g1', g, () => {}, pestana().con);
+    g.cambio(nombrado('lo último'));
+    antes(g);
+    irse();
+    await unRato();
+    assert.deepEqual(guardados(), ['lo último']);
+  }
+  // Sin nada pendiente, irse no manda nada y deja de escuchar.
+  const { salones, abrir, guardados } = await conLaApi();
+  const p = pestana();
+  salones.atender('g1', await abrir(), () => {}, p.con)();
+  assert.deepEqual([guardados(), p.oyen.visibilitychange.size, p.oyen.online.size], [[], 0, 0]);
+});
+
+test('al volver a la pestaña se ve lo que guardó otra persona, salvo que acá haya algo sin guardar', async () => {
+  const { salones, abrir, otraPersona, be } = await conLaApi();
+  const g = await abrir();
+  const p = pestana();
+  const puestos = [];
+  salones.atender('g1', g, (plan) => puestos.push(plan.nombre), p.con);
+  otraPersona('de ana');
+  await p.seVa();
+  assert.equal(be.pedidos.length, 1, 'al irse no se lee');
+  await p.vuelve();
+  assert.deepEqual([puestos, g.ver().plan.nombre, g.ver().version], [['de ana'], 'de ana', 'v2']);
+  await p.vuelve();
+  assert.deepEqual(puestos, ['de ana'], 'si no cambió, no se vuelve a poner');
+  otraPersona('de ana, más');
+  g.cambio(nombrado('mío'));
+  await p.vuelve();
+  assert.deepEqual([puestos.length, g.ver().plan.nombre], [1, 'mío']);
+});
+
+test('al volver la conexión se reintenta solo lo que había fallado', async () => {
+  const { salones, abrir, guardados, be } = await conLaApi();
+  const g = await abrir();
+  const p = pestana();
+  salones.atender('g1', g, () => {}, p.con);
+  await p.conexion();
+  assert.deepEqual(guardados(), []);
+  be.responde = [{ ok: false, tipo: 'RED' }, { ok: false, tipo: 'RED' }];
+  g.cambio(nombrado('uno'));
+  assert.equal(await g.guardarYa(), false);
+  assert.deepEqual([g.ver().estado, guardados().length], ['falla', 2], 'no se sabe si quedó: se manda lo mismo otra vez');
+  await p.conexion();
+  assert.deepEqual([g.ver().estado, be.plan.nombre], ['guardado', 'uno']);
+});
+
+test('lo que contesta BE: un choque se elige, y lo que no se acepta se explica', async () => {
+  const uno = await conLaApi();
+  const g = await uno.abrir();
+  uno.otraPersona('de ana');
+  g.cambio(nombrado('mío'));
+  await g.guardarYa();
+  assert.deepEqual([g.ver().estado, g.ver().otra.plan.nombre, g.ver().falla], ['choque', 'de ana', null]);
+
+  const otro = await conLaApi();
+  const h = await otro.abrir();
+  otro.be.responde = [fallo(400, 'MACHINE_REFERENCE_INVALID')];
+  h.cambio(nombrado('mío'));
+  assert.equal(await h.guardarYa(), false);
+  assert.match(h.ver().falla, /ya no es de este gimnasio/);
+});
+
+test('un salón guardado que esta versión no entiende no es «no hay salón»: se dice que está, y no se ofrece armar otro', async () => {
+  const { be, salones } = await conLaApi();
+  be.responde = [fallo(409, 'FLOOR_PLAN_UNREADABLE')];
+  const r = await salones.abrir('g1');
+  assert.equal(r.tipo, 'no');
+  assert.match(r.texto, /está guardado.*No se perdió nada/);
+});
+
+test('al terminar la sesión no queda nada, y lo que esperaba la pausa no sale con la que entra después', async () => {
+  const { be, salones, abrir, guardados } = await conLaApi();
+  const g = await abrir();
+  g.cambio(nombrado('de la cuenta que se fue'));
+  assert.equal(salones.quedoSinGuardar(), true);
+  salones.olvidar();
+  assert.equal(salones.quedoSinGuardar(), false);
+  await g.guardarYa();
+  assert.deepEqual(guardados(), [], 'sin sesión no se manda');
+  salones.conectar('t2', () => false);
+  assert.equal((await abrir()).ver().plan.nombre, 'base', 'la que entra lee el suyo de BE');
+  assert.deepEqual(be.pedidos.at(-1), ['leer', 't2', 'g1']);
+  // Terminó mientras viajaba: la respuesta que llega después no dice nada ni manda a entrar dos veces.
+  const otra = await conLaApi();
+  const h = await otra.abrir();
+  otra.be.responde = [() => (otra.salones.olvidar(), fallo(401, 'SESSION_EXPIRED'))];
+  h.cambio(nombrado('uno'));
+  await h.guardarYa();
+  assert.deepEqual(otra.perdidas, []);
+});
+
+test('lo que no se guardó sigue ahí al salir y volver a entrar a la pantalla, también el mío mientras veía el otro', async () => {
+  const { be, abrir, otraPersona } = await conLaApi();
+  const g = await abrir();
+  be.responde = [fallo(503, 'NO'), fallo(503, 'NO')];
+  g.cambio(nombrado('mío'));
+  await g.guardarYa();
+  be.responde = [];
+  assert.equal((await abrir()).ver().plan.nombre, 'mío');
+  otraPersona('de ana');
+  await g.guardarYa();
+  g.verLaOtra();
+  otraPersona('de ana, más');
+  const h = await abrir();
+  assert.deepEqual([h.ver().plan.nombre, h.ver().mia.nombre], ['de ana, más', 'mío']);
+});
+
+test('si la sesión vence con algo del salón sin guardar, la entrada lo dice', async () => {
+  const { be, salones, abrir, perdidas } = await conLaApi();
+  const g = await abrir();
+  be.responde = [fallo(401, 'SESSION_EXPIRED')];
+  g.cambio(nombrado('lo último'));
+  await g.guardarYa();
+  assert.deepEqual(perdidas, [true], 'cuando se pierde todavía se sabe que quedó algo');
+  let queda = true;
+  const quitar = siQuedaAlgoSinGuardar('salon', () => queda);
+  assert.match(avisoDe(avisoAlPerderla('sesion-vencida', loQueSePierde())), /venció.*en el salón no llegó a guardarse/);
+  assert.match(avisoDe(avisoAlPerderla('sesion-no-valida', loQueSePierde())), /ya no es válida.*en el salón no llegó a guardarse/);
+  queda = false;
+  assert.doesNotMatch(avisoDe(avisoAlPerderla('sesion-vencida', loQueSePierde())), /salón/);
+  quitar();
+  assert.equal(salones.quedoSinGuardar(), false);
 });
 
 // ─── Las máquinas ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -197,6 +527,25 @@ test('cuáles faltan ubicar y qué equipos no tienen máquina', () => {
   assert.deepEqual(r.sinMaquina.map((q) => q.k), ['cinta'], 'una planta no es una máquina');
   assert.equal(r.equipoDe.get(id(1)), 1);
   assert.deepEqual(S.comoEstan(null, ms).porUbicar.length, 2);
+});
+
+test('«cada equipo tiene su máquina» solo cuando se puede escanear cada una', () => {
+  const [prensa, remo, vieja] = [maquina(1, 'Prensa'), maquina(2, 'Remo'), maquina(3, 'Vieja', { state: 'RETIRED' })];
+  const completo = (eqs, ms) => S.comoEstan(salon(eqs), ms).completo;
+  assert.equal(completo([eq(1, 'prensa', { maq: id(1) }), eq(2, 'planta')], [prensa]), true);
+  assert.equal(completo([eq(1, 'prensa', { maq: id(1) }), eq(2, 'cinta')], [prensa]), false, 'uno sin máquina');
+  assert.equal(completo([eq(1, 'prensa', { maq: id(1) })], [prensa, remo]), false, 'falta ubicar una');
+  assert.equal(completo([eq(1, 'prensa', { maq: id(1) }), eq(2, 'cinta', { maq: id(3) })], [prensa, vieja]), false, 'una fuera de uso no es la máquina de nadie');
+  assert.equal(completo([eq(1, 'planta')], []), false, 'sin equipos no hay nada que celebrar');
+});
+
+test('arriba del salón se ve qué falta, y cada cosa abre lo suyo', () => {
+  const [prensa, remo] = [maquina(1, 'Prensa'), maquina(2, 'Remo')];
+  const abre = [];
+  const dice = (eqs, ms) => { const c = Cuentas({ estan: S.comoEstan(salon(eqs), ms), alElegir: (que) => abre.push(que) }); const b = botones(c); for (const f of Object.values(b)) f(); return [...Object.keys(b), ...(/Cada equipo tiene su máquina/.test(html(() => c)) ? ['completo'] : [])]; };
+  assert.deepEqual(dice([eq(1, 'cinta'), eq(2, 'bici')], [prensa, remo]), [S.cuantasFaltanUbicar(2), S.cuantosSinMaquina(2)]);
+  assert.deepEqual(abre, ['por-ubicar', 'crear']);
+  assert.deepEqual(dice([eq(1, 'prensa', { maq: id(1) })], [prensa]), ['completo']);
 });
 
 const CLASES = { cinta: { nombre: 'Cinta', ejercicios: ['Trote en cinta', 'Caminata en cinta'] }, prensa: { nombre: 'Prensa 45°', ejercicios: ['Prensa de piernas'] }, anillas: { nombre: 'Anillas', ejercicios: ['Algo que no está'] } };
@@ -228,12 +577,13 @@ test('dónde está, dicho como lo ve quien entra', () => {
   // Se entra por la pared de adelante (z = 4,5), en el medio, mirando al fondo (−z): la derecha es +x.
   const en = (x, z, mas = {}) => L.dondeQueda(salon([eq(1, 'prensa', { x, z, ...mas.eq })], mas.salon), 1);
   assert.equal(en(-4, -3), 'Al fondo, a la izquierda');
-  assert.equal(en(4, 3), 'Cerca de la entrada, a la derecha');
+  assert.equal(en(2, 3), 'Cerca de la entrada, a la derecha');
+  assert.equal(en(5.5, 4), 'Del lado de la entrada, a la derecha', 'en la otra punta de la misma pared no es cerca');
   assert.equal(en(0, 0), 'A mitad del salón, de frente');
   // La misma máquina, entrando por la pared de la derecha: lo que era el fondo queda a la derecha.
   const porElCostado = { salon: { T: [{ t: 'listones', c: 1 }, { t: 'vidrio', e: 0.5 }, { t: 'liso' }, { t: 'espejo' }] } };
   assert.equal(en(-4, -3, porElCostado), 'Al fondo, a la derecha');
-  assert.equal(en(4, 3, porElCostado), 'Cerca de la entrada, a la izquierda');
+  assert.equal(en(4, 2, porElCostado), 'Cerca de la entrada, a la izquierda');
   // Con el contorno dibujado al revés, el adentro sigue adentro.
   const alReves = { salon: { P: [[-6, 4.5], [6, 4.5], [6, -4.5], [-6, -4.5]], T: [{ t: 'vidrio', e: 0.5 }, { t: 'liso' }, { t: 'liso' }, { t: 'liso' }] } };
   assert.equal(en(-4, -3, alReves), 'Al fondo, a la izquierda');
@@ -242,6 +592,109 @@ test('dónde está, dicho como lo ve quien entra', () => {
   const sinEntrada = { salon: { T: [{ t: 'liso' }, { t: 'liso' }, { t: 'liso' }, { t: 'liso' }] } };
   assert.equal(en(0, 0, sinEntrada), null);
   assert.equal(L.dondeQueda(salon([]), 7), null);
+});
+
+/** Salones raros, y por cuál pared se entra. */
+const cuadro = (w, d) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+const ELE = [[-10, -8], [10, -8], [10, 0], [0, 0], [0, 8], [-10, 8]];
+const FORMAS = {
+  'un galpón ancho, entrando por el medio': [cuadro(40, 10), 2, 0.5], 'un galpón ancho, entrando por una punta': [cuadro(40, 10), 2, 0.96],
+  'un pasillo': [cuadro(8, 30), 2, 0.5], 'un pasillo, entrando por el costado': [cuadro(8, 30), 1, 0.1],
+  'una L con la entrada en el codo': [ELE, 2, 0.5], 'una L con la entrada en el otro lado del codo': [ELE, 3, 0.5], 'una L, entrando por el fondo': [ELE, 0, 0.1],
+  'torcido': [[[-8, -3], [5, -9], [9, 2], [-4, 8]], 2, 0.3],
+};
+const conForma = ([P, pared, e], equipos, mas = {}) => salon(equipos, { P, T: P.map((_, i) => (i === pared ? { t: 'vidrio', e } : { t: 'liso' })), ...mas });
+const grilla = (P) => { const l = []; for (let x = -20; x <= 20; x += 1.5) for (let z = -15; z <= 15; z += 1.5) if (dentro(P, x, z)) l.push([x, z]); return l; };
+const dentro = (P, x, z) => P.reduce((s, [ax, az], i) => { const [bx, bz] = P[(i + 1) % P.length]; return az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !s : s; }, false);
+
+test('«cerca de la entrada» es cerca de verdad, en salones de cualquier forma', () => {
+  for (const [que, forma] of Object.entries(FORMAS)) {
+    const puntos = grilla(forma[0]);
+    const s = conForma(forma, puntos.map(([x, z], i) => ({ id: i + 1, k: 'banco', x, z, r: 0, p: 0 })).slice(0, 300));
+    const { en } = L.laEntrada(s);
+    const lejos = (q) => Math.hypot(q.x - en[0], q.z - en[1]);
+    const cerca = s.eq.filter((q) => /^Cerca de la entrada/.test(L.dondeQueda(s, q.id)));
+    const masLejos = Math.max(...forma[0].map(([x, z]) => Math.hypot(x - en[0], z - en[1])));
+    assert.ok(cerca.length > 0, que);
+    for (const q of cerca) assert.ok(lejos(q) <= 7 && lejos(q) < masLejos * 0.35, `${que}: a ${lejos(q).toFixed(1)} m dice «${L.dondeQueda(s, q.id)}»`);
+    // Y al revés: lo que está al lado de la puerta lo dice.
+    for (const q of s.eq.filter((o) => lejos(o) < 2)) assert.match(L.dondeQueda(s, q.id), /^Cerca de la entrada/, que);
+  }
+  const galpon = conForma(FORMAS['un galpón ancho, entrando por una punta'], [{ id: 1, k: 'prensa', x: 18.5, z: 3.5, r: 0, p: 0 }]);
+  assert.equal(L.dondeQueda(galpon, 1), 'Del lado de la entrada, bien a la derecha', 'a 37 metros');
+  const codo = conForma(FORMAS['una L con la entrada en el codo'], [{ id: 1, k: 'prensa', x: -9, z: 7, r: 0, p: 0 }]);
+  assert.match(L.dondeQueda(codo, 1), /^Más atrás que la entrada/);
+});
+
+test('en otro piso nunca es «cerca»: primero se dice el piso, y después de qué lado queda', () => {
+  const pisos = [{}, { P: cuadro(12, 9) }, { P: cuadro(12, 9) }];
+  const s = salon([eq(1, 'prensa', { x: 2, z: 4, p: 1 }), eq(2, 'prensa', { x: -5, z: -4, p: 2 }), eq(3, 'prensa', { x: 2, z: 4 })], { pisos });
+  assert.deepEqual([1, 2, 3].map((n) => L.dondeQueda(s, n)), ['En el primer piso, del lado de la entrada, a la derecha', 'En el segundo piso, al fondo, a la izquierda', 'Cerca de la entrada, a la derecha']);
+});
+
+/** Un punto del salón, como queda en el plano: a la derecha y hacia abajo. */
+const enElPlano = (v, [x, z]) => { const a = (v.giro * Math.PI) / 180; return [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)]; };
+
+test('las palabras y el plano nunca se contradicen', () => {
+  for (const [que, forma] of Object.entries(FORMAS)) for (const p of [0, 1]) {
+    const s = conForma(forma, grilla(forma[0]).slice(0, 300).map(([x, z], i) => ({ id: i + 1, k: 'banco', x, z, r: 0, p })), { pisos: [{}, { P: forma[0] }] });
+    for (const q of s.eq) {
+      const v = L.elPlano(s, q.id);
+      const [ex, ey] = enElPlano(v, v.entrada.en);
+      const [x, y] = enElPlano(v, [v.esta.x, v.esta.z]);
+      const dice = L.dondeQueda(s, q.id);
+      const esta = `${que}, piso ${p}: «${dice}» en ${(x - ex).toFixed(1)}, ${(y - ey).toFixed(1)}`;
+      if (/izquierda/.test(dice)) assert.ok(x < ex, esta);
+      if (/derecha/.test(dice)) assert.ok(x > ex, esta);
+      if (/de frente/.test(dice)) assert.ok(Math.abs(x - ex) < Math.max(1.01, (ey - y) * 0.61), esta);
+      const arriba = v.contorno.map((c) => ey - enElPlano(v, c)[1]);
+      if (/al fondo/i.test(dice)) assert.ok(ey - y > Math.max(...arriba) * 0.6, esta);
+      if (/más atrás/i.test(dice)) assert.ok(y > ey, esta);
+      if (/a mitad/i.test(dice)) assert.ok(ey - y > 0 && ey - y < Math.max(...arriba) * 0.7, esta);
+      // Y todo entra en el cuadro.
+      for (const c of [...v.contorno, ...(v.abajo ?? [])].map((c) => enElPlano(v, c))) assert.ok(c[0] >= v.marco.x && c[0] <= v.marco.x + v.marco.ancho && c[1] >= v.marco.z && c[1] <= v.marco.z + v.marco.alto, `${que}: se corta`);
+    }
+  }
+});
+
+/** Las cuatro puntas de un rectángulo del plano, leídas de lo que se dibujó. */
+const puntasDelRect = (t) => {
+  const n = (k) => Number(new RegExp(` ${k}="(-?[\\d.e-]+)"`).exec(t)[1]);
+  const [, x, z, giro] = /transform="translate\((\S+) (\S+)\) rotate\((\S+)\)"/.exec(t).map(Number);
+  const a = (giro * Math.PI) / 180;
+  return [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => [n('x') + i * n('width'), n('y') + j * n('height')]).map(([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]);
+};
+const mismasPuntas = (a, b, que) => {
+  assert.equal(a.length, b.length, que);
+  for (const p of a) assert.ok(b.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.011), `${que}: ${JSON.stringify([a, b])}`);
+};
+
+test('el plano dibuja cada equipo y cada escalera donde los pone el salón en 3D, y marca la que se escaneó', async () => {
+  const s = salon([eq(7, 'prensa', { x: 1, z: -2, r: 30 }), eq(8, 'cinta', { x: -3, z: 1, r: 90 }), eq(9, 'banco', { x: 3, z: 2, r: 200, p: 1 }), eq(10, 'remo-t', { x: -3, z: -2, r: 300, p: 1 })], {
+    pisos: [{}, { P: cuadro(12, 9) }, { P: cuadro(12, 9) }],
+    escaleras: [{ id: 1, t: 'recta', x: 4, z: 0, r: 25, p: 0 }, { id: 2, t: 'vuelta', x: -4, z: 2, r: 90, p: 1 }, { id: 3, t: 'caracol', x: 0, z: 3, r: 0, p: 1 }],
+  });
+  const m = await abrirElMotor({ salon: s });
+  const suyas = m.ve('{ eq: GYM.eq.map((q) => [q.id, puntasDe(q)]), esc: GYM.escaleras.map((q) => [q.id, ESCAL.puntas(q)]) }');
+  const [delEquipo, deLaEscalera] = [new Map(suyas.eq), new Map(suyas.esc)];
+  for (const [equipmentId, otros, escaleras] of [[7, [8], [1]], [8, [7], [1]], [9, [10], [1, 2, 3]]]) {
+    const t = html(Plano, { donde: { plan: s, equipmentId } });
+    const rects = (clase) => [...t.matchAll(new RegExp(`<rect class="${clase}"[^>]*>`, 'g'))].map((x) => puntasDelRect(x[0]));
+    assert.equal(rects('maq-plano__esta').length, 1);
+    mismasPuntas(rects('maq-plano__esta')[0], delEquipo.get(equipmentId), 'la que se escaneó');
+    assert.equal(rects('maq-plano__equipo').length, otros.length);
+    otros.forEach((n, i) => mismasPuntas(rects('maq-plano__equipo')[i], delEquipo.get(n), `equipo ${n}`));
+    const aro = /<circle class="maq-plano__aro" cx="(\S+)" cy="(\S+)"/.exec(t);
+    const q = s.eq.find((x) => x.id === equipmentId);
+    assert.deepEqual([Number(aro[1]), Number(aro[2])], [q.x, q.z], 'el aro');
+    // Las escaleras que salen de ese piso y las que llegan.
+    const dibujadas = [...t.matchAll(/<g class="maq-plano__escalera"[^>]*(transform="[^"]*")[^>]*><rect([^>]*)>/g)].map((x) => puntasDelRect(`${x[2]} ${x[1]}`));
+    assert.equal(dibujadas.length, escaleras.length, `escaleras desde ${equipmentId}`);
+    escaleras.forEach((n, i) => mismasPuntas(dibujadas[i], deLaEscalera.get(n), `escalera ${n}`));
+    assert.match(t, escaleras.length === 1 ? />Escalera</ : />Escaleras</);
+    assert.match(t, q.p ? /Entrada, en la planta baja/ : />Entrada</);
+  }
+  assert.doesNotMatch(html(Plano, { donde: { plan: salon([eq(1, 'prensa')]), equipmentId: 1 } }), /Escalera/);
 });
 
 test('la página pública del salón no guarda nada, no pide sesión y no habla de aperturas', () => {
@@ -340,10 +793,167 @@ test('el mismo salón no se manda dos veces', () => {
   assert.equal(anfitrion('maquina').A.cambio(uno), undefined);
 });
 
+/** El motor de verdad, abierto como lo abre BE, con un salón de un piso. */
+const abierto = (equipos, mas = {}) => abrirElMotor({ salon: salon(equipos), ...mas });
+const ids = (m) => m.ve('GYM.eq.map((q) => q.id)');
+const sinRepetir = (m) => assert.equal(new Set(ids(m)).size, ids(m).length, `números repetidos: ${ids(m)}`);
+
+test('cuando llega el salón de otra persona, deshacer no trae el de antes: la historia se corta y el aviso no lo ofrece', async () => {
+  const m = await abierto([eq(1, 'banco', { x: -4 }), eq(2, 'cinta', { x: 0 }), eq(9, 'bici', { x: 4 })]);
+  m.toca({ sumar: 'banco' });
+  m.toca({ hace: 'deshacer' });
+  assert.deepEqual(ids(m), [1, 2, 9], 'lo propio se deshace');
+  m.toca({ sumar: 'banco' });
+  const antes = m.dijo('cambio').length;
+  m.manda('poner', { salon: salon([eq(1, 'banco', { x: -4 })], { nombre: 'De Ana' }), dice: 'Es el que se guardó desde el otro lado.', vuelta: 2 });
+  assert.deepEqual(m.aviso(), { dice: 'Es el que se guardó desde el otro lado.', boton: null });
+  for (const hace of ['deshacer', 'rehacer', 'deshacer']) m.toca({ hace });
+  assert.deepEqual([ids(m), m.ve('GYM.nombre'), m.dijo('cambio').length], [[1], 'De Ana', antes], 'no cambió nada ni se mandó nada');
+  // Lo que se hace después sí se deshace, hasta ahí.
+  m.toca({ sumar: 'banco' });
+  assert.equal(m.dijo('cambio').at(-1).vuelta, 2, 'cada cambio dice sobre cuál salón se hizo');
+  m.toca({ hace: 'deshacer' });
+  m.toca({ hace: 'deshacer' });
+  assert.deepEqual([ids(m), m.ve('GYM.nombre')], [[1], 'De Ana']);
+  assert.deepEqual(m.fallas, []);
+});
+
+test('el número de un equipo nuevo nunca se repite: ni deshaciendo, ni con el de otra persona, ni cuando no entró', async () => {
+  const m = await abierto([eq(1, 'banco', { x: -4 }), eq(40, 'bici', { x: 4 })]);
+  m.toca({ sumar: 'banco' });
+  assert.deepEqual(ids(m), [1, 40, 41]);
+  m.toca({ hace: 'deshacer' });
+  m.toca({ sumar: 'banco' });
+  sinRepetir(m);
+  const hasta = Math.max(...ids(m));
+  m.manda('poner', { salon: salon([eq(1, 'banco', { x: -4 })]), vuelta: 2 });
+  assert.ok(m.ve('PROX_ID') > hasta, 'no baja, aunque el otro tenga menos');
+  m.manda('poner', { salon: salon([eq(1, 'banco', { x: -4 }), eq(90, 'bici', { x: 4 })]), vuelta: 3 });
+  m.toca({ sumar: 'banco' });
+  sinRepetir(m);
+  for (const hace of ['deshacer', 'rehacer']) m.toca({ hace });
+  m.toca({ sumar: 'banco' });
+  sinRepetir(m);
+  assert.equal(D.SalonSchema.safeParse(m.dijo('cambio').at(-1).salon).success, true, 'y se puede guardar');
+  // Un salón armado entero también cuenta.
+  m.corre("ponerModelo('club')");
+  assert.ok(m.ve('PROX_ID') > Math.max(...ids(m)));
+});
+
+test('lo que pasa el tope no se pone: se dice, no se manda y no ensucia la historia', async () => {
+  const P = cuadro(40, 30);
+  const llenos = Array.from({ length: 300 }, (_, i) => ({ id: i + 1, k: 'balones', x: -18 + (i % 25) * 1.5, z: -13 + Math.floor(i / 25) * 1.5, r: 0, p: 0 }));
+  const m = await abrirElMotor({ salon: salon(llenos, { ancho: 40, fondo: 30, P }) });
+  m.toca({ sumar: 'kettlebells' });
+  assert.match(m.aviso().dice, /Hasta 300 equipos/);
+  assert.deepEqual([ids(m).length, m.dijo('cambio').length], [300, 0]);
+  m.toca({ hace: 'deshacer' });
+  assert.match(m.aviso().dice, /No hay nada para deshacer/);
+  assert.deepEqual(m.fallas, []);
+});
+
+test('unir un equipo con su máquina queda en el salón, se guarda y se puede deshacer', async () => {
+  const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { maquinas: [] });
+  m.manda('unir', { maquinas: [S.paraElMotor(maquina(1, 'Prensa'))], pares: [[1, id(1)]], dice: 'Listo.' });
+  assert.deepEqual(m.ve('GYM.eq.map((q) => q.maq ?? null)'), [id(1), null]);
+  assert.equal(m.dijo('cambio').at(-1).salon.eq[0].maq, id(1));
+  // La misma máquina en otro equipo se muda: no puede estar en dos.
+  m.manda('unir', { maquinas: [S.paraElMotor(maquina(1, 'Prensa'))], pares: [[2, id(1)]], dice: 'Listo.' });
+  assert.deepEqual(m.ve('GYM.eq.map((q) => q.maq ?? null)'), [null, id(1)]);
+  m.tocaElAviso();
+  assert.deepEqual(m.ve('GYM.eq.map((q) => q.maq ?? null)'), [id(1), null]);
+});
+
+test('tocar la ficha de un equipo que ya no está no rompe nada', async () => {
+  const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
+  m.manda('mostrar', { equipo: 2 });
+  assert.equal(m.ve('GA.S.sel'), 2);
+  m.manda('poner', { salon: salon([eq(1, 'prensa', { x: -3 })]), vuelta: 2 });
+  assert.equal(m.ve('GA.S.sel'), null);
+  for (const datos of [{ ej: 'Trote en cinta' }, { solo: 'cuadriceps' }, { hace: 'girar' }, { hace: 'duplicar' }, { hace: 'quitar' }, { junto: '2' }]) m.toca(datos);
+  m.manda('mostrar', { equipo: 77 });
+  assert.deepEqual([ids(m), m.fallas], [[1], []]);
+});
+
+/** Arma el edificio, con un desnivel contra la pared del fondo. `tira` agarra una manija y la lleva por esos puntos, en metros. */
+async function armandoElEdificio() {
+  const m = await abierto([eq(1, 'banco', { x: 0, z: 3 })]);
+  m.corre('GYM.zonas = [nuevoDesnivel()]');
+  m.toca({ sub: 'edificio' });
+  const capa = m.creado('pla');
+  const svg = capa.querySelector('svg');
+  const dibujos = [];
+  const mira = () => {
+    m.cuadro();
+    dibujos.push(...[...svg.innerHTML.matchAll(/<path class="pla__[^>]* d="([^"]*)"/g)].map((x) => x[1]));
+  };
+  mira();
+  const donde = ([x, z]) => ({ clientX: x * 10 + 500, clientY: z * 10 + 300, button: 0, pointerId: 1 });
+  const agarra = (datos, punto) => capa.suena('pointerdown', { target: m.elemento(datos), ...donde(punto) });
+  const lleva = (punto) => { capa.suena('pointermove', donde(punto)); mira(); };
+  return { m, capa, dibujos, agarra, lleva, suelta: () => { capa.suena('pointerup', {}); mira(); } };
+}
+
+test('tirar de una pared por encima de un desnivel no deja dibujos rotos', async () => {
+  const { m, dibujos, agarra, lleva, suelta } = await armandoElEdificio();
+  agarra({ plW: '0' }, [0, -4.5]);
+  for (let z = -4.25; z < 4.5; z += 0.25) {
+    lleva([0, z]);
+    assert.ok(m.ve('GYM.zonas.every((q) => Math.abs(q.z - q.d / 2 - GYM.P[0][1]) < 0.01)'), `el desnivel sigue contra la pared, en ${z}`);
+  }
+  suelta();
+  assert.ok(dibujos.length > 60, 'se dibujó en el camino');
+  for (const d of dibujos) assert.match(d, /^(?:M-?[\d.]+ -?[\d.]+(?:L-?[\d.]+ -?[\d.]+)+Z?)*$/, 'un trazo sin puntos o a medio escribir');
+  assert.ok(dibujos.some((d) => d !== ''));
+  assert.deepEqual(m.fallas, []);
+});
+
+test('deshacer con una manija agarrada la suelta: lo que se deshizo no vuelve, y nada queda en la mano', async () => {
+  const { m, agarra, lleva, suelta } = await armandoElEdificio();
+  agarra({ plW: '1' }, [6, 0]);
+  lleva([6.5, 0]);
+  lleva([7, 0]);
+  suelta();
+  const [ancho, hechos] = [m.ve('GYM.ancho'), m.dijo('cambio').length];
+  assert.ok(ancho > 12, 'la pared se corrió');
+  // Agarrada, y todavía sin moverla; y después, a medio tirar.
+  for (const mueve of [false, true]) {
+    agarra({ plW: '1' }, [6.5, 0]);
+    if (mueve) lleva([8, 0]);
+    m.toca({ hace: 'deshacer' });
+    assert.equal(m.ve('GYM.ancho'), 12);
+    lleva([9, 0]);
+    suelta();
+    assert.equal(m.ve('GYM.ancho'), 12, 'lo que se arrastró después no se pone');
+    m.toca({ hace: 'rehacer' });
+    assert.equal(m.ve('GYM.ancho'), ancho);
+  }
+  assert.equal(m.dijo('cambio').length, hechos + 4);
+  assert.deepEqual(m.fallas, []);
+});
+
+test('ninguna lista es la del sistema operativo: los planes se eligen con los botones de la casa', async () => {
+  const m = await abierto([eq(1, 'banco'), eq(2, 'cinta', { x: 3 })], { modo: 'planificar' });
+  const izq = m.raiz.querySelector('.gy-izq');
+  const todo = () => [m.raiz, izq, m.raiz.querySelector('.gy-dere')].map((x) => x.innerHTML).join('');
+  m.toca({ modo: 'planificar' });
+  assert.match(todo(), /data-planes[^>]*aria-expanded="false"/);
+  m.toca({ planes: '' });
+  assert.match(todo(), /data-planes[^>]*aria-expanded="true"/);
+  const planes = [...todo().matchAll(/data-plan="([^"]+)" aria-pressed="(true|false)"/g)];
+  assert.ok(planes.length > 1);
+  const otro = planes.find((x) => x[2] === 'false')[1];
+  m.toca({ plan: otro });
+  assert.equal(m.ve('GA.S.plan'), otro);
+  assert.match(todo(), /data-planes[^>]*aria-expanded="false"/, 'elegir cierra la lista');
+  assert.doesNotMatch(todo(), /<select/);
+  for (const f of ['g-app', 'g-planta', 'g-cuentas', 'g-be']) assert.doesNotMatch(motor(`js/${f}.js`), /<select|alert\(|confirm\(/, f);
+});
+
 // ─── Las reglas de la web ────────────────────────────────────────────────────────────────────────────────────────────────
 
 test('el salón no queda en el navegador: ni en la web, ni en el motor cuando lo abre BE', () => {
-  for (const f of ['nuevo/datos/salon.ts', 'nuevo/maquinas/salon/salon.tsx', 'nuevo/maquinas/salon/unir.tsx', 'nuevo/maquinas/salon/guardado.ts']) assert.doesNotMatch(leer(f), /localStorage|sessionStorage|indexedDB/, f);
+  for (const f of ['nuevo/datos/salon.ts', 'nuevo/datos/salones-abiertos.ts', 'nuevo/maquinas/salon/salon.tsx', 'nuevo/maquinas/salon/unir.tsx', 'nuevo/maquinas/salon/guardado.ts']) assert.doesNotMatch(leer(f), /localStorage|sessionStorage|indexedDB/, f);
   assert.doesNotMatch(motor('js/g-be.js'), /localStorage|sessionStorage|indexedDB/);
   for (const l of motor('js/g-app.js').split('\n')) for (const m of l.matchAll(/(.{0,160})localStorage/g)) assert.match(m[1], /ANFI/, `sin mirar quién lo abre: …${m[1].slice(-90)}`);
 });
@@ -357,5 +967,5 @@ test('si la sesión vence armando el salón, al entrar se vuelve al mismo', () =
 });
 
 test('ningún color se escribe a mano', () => {
-  assert.doesNotMatch(leer('nuevo/maquinas/salon/salon.css'), /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  for (const f of ['nuevo/maquinas/salon/salon.css', 'abrir/maquina/maquina.css', '../components/gimnasio-3d.css']) assert.doesNotMatch(leer(f), /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|color-mix)\(|:\s*(?:white|black|red)\b/i, f);
 });
