@@ -8,16 +8,16 @@
  * - Qué quedó abierto sale de `loAbierto`, la misma lista de la historia: acá no se agrega ni se saca nada.
  * - Los papeles van en orden y no a escala: en el medio pasaron años.
  */
-import { LO_INDICO } from './caso-areas';
 import { cambioDePeso, conComa, crucesDeRemedios, DICHO_DEL_NIVEL, serieDe, vigentes, type Hecho } from '@be/domain/dist/clinica';
 import { useMemo, useState } from 'react';
 import { Icono } from '../../../../components/icono';
 import { useMedida } from '../../piezas/usar-medida';
 import { Ventana } from '../../piezas/ventana';
-import { EQUIPO, TOMA, VIENE } from '../caso';
+import { EQUIPO, VIENE } from '../caso';
 import { Papel } from '../historia';
 import { cuando, escrito, filtradoDe, fuentesDe, loAbierto, NOMBRE_DEL_AREA, type LoAbierto } from '../lectura';
-import { conSigno, fuentesDeAreas, lasCosas, loQueVePorSistema } from './lectura-areas';
+import { LISTA, LO_INDICO } from './caso-areas';
+import { conSigno, enLista, fuentesDeAreas, lasCosas, loQueVePorSistema } from './lectura-areas';
 import { avisar, historiaDeHoy, mirarUnResultado, retirarElAviso, useLoDeHoy, type LoDeHoy, type ValorQueSeMiraHoy } from './memoria';
 import { Bloque, Dejar, LoQueLeDejaronHoy, Mesa } from './mesa';
 import { profesional } from './sistemas';
@@ -119,7 +119,7 @@ export function ClinicaMedica({ alVolver }: { alVolver: () => void }) {
               id: 'clinica-hoja-corta',
               de: 'clinica',
               para: 'anestesia',
-              dice: `Toma ${TOMA.map((t) => t.nombre.toLowerCase()).join(', ')} y ácido fólico. La creatinina, ${escrito('creatinina', serieDe(historia, 'creatinina').at(-1)!)}, y la hemoglobina, ${escrito('hemoglobina', serieDe(historia, 'hemoglobina').at(-1)!)}, son del 24 de noviembre.`,
+              dice: `Toma ${enLista(LISTA.map((t) => t.nombre.toLowerCase()))}. La creatinina, ${escrito('creatinina', serieDe(historia, 'creatinina').at(-1)!)}, y la hemoglobina, ${escrito('hemoglobina', serieDe(historia, 'hemoglobina').at(-1)!)}, son del 24 de noviembre.`,
             }}
             texto="Dejárselo a Anestesia"
           />
@@ -286,26 +286,19 @@ function Hilos({ historia, abiertas, elegida, hoy }: { historia: readonly Hecho[
 
 /** Una sola lista de lo que toma, con quién lo indicó. */
 function LaLista() {
-  const c = crucesDeRemedios([...TOMA.map((t) => t.nombre), 'Ácido fólico']);
+  const c = crucesDeRemedios(LISTA.map((t) => t.nombre));
   return (
     <Bloque titulo="Lo que toma, en una sola lista" cuidado={c.ok ? `${c.dicho} ${c.noDice}` : undefined} fuentes={c.ok ? fuentesDe(...c.fuentes) : undefined}>
       <dl className="be-datos">
-        {TOMA.map((t) => (
+        {LISTA.map((t) => (
           <div key={t.nombre}>
             <dt>{t.nombre}</dt>
             <dd>
-              {t.cambia?.dosis ?? t.dosis}
+              {t.dosis}
               <small>{LO_INDICO[t.nombre].replace(/^./, (x) => x.toUpperCase())}</small>
             </dd>
           </div>
         ))}
-        <div>
-          <dt>Ácido fólico</dt>
-          <dd>
-            5 mg por semana
-            <small>Reumatología</small>
-          </dd>
-        </div>
       </dl>
       {c.ok
         ? c.cruces.map((x) => (

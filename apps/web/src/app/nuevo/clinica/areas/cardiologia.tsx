@@ -100,7 +100,7 @@ export function Cardiologia({ alVolver }: { alVolver: () => void }) {
                   <strong>Traumatología la opera el 11 feb.</strong> Antes la ve Anestesia, el {cuando(VIENE[0].fecha)}.
                 </li>
                 <li>
-                  <strong>Anotó levotiroxina 50 µg.</strong> Endocrinología la había pasado a 75 en junio.
+                  <strong>Anotó levotiroxina 50 µg.</strong> Endocrinología había indicado 75 en junio.
                 </li>
                 <li>
                   <strong>Albúmina en orina:</strong> no hay ninguna cargada.

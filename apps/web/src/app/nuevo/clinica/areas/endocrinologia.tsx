@@ -4,9 +4,9 @@
  * La mesa de Endocrinología.
  * Lo que se pregunta al abrir: cambié la dosis, ¿cómo le quedó?
  * Lo contesta el ida y vuelta: a la izquierda, la orden que baja de la hipófisis a la tiroides; a la derecha, esa orden en el tiempo,
- * con la dosis debajo como un escalón. Después del escalón hay un lugar vacío, con su fecha: ahí tenía que haber un análisis.
+ * con la dosis debajo como un escalón. Después del escalón hay un lugar vacío, con su fecha: el del análisis que se pidió.
  * - El tiempo no es parejo: 2026 ocupa dos tercios, y el corte se ve.
- * - No dice si la dosis es la correcta: dice que no se midió.
+ * - No dice si la dosis es la correcta ni cuál toma: dice la que se indicó, lo que anotó otro papel y que no hay un análisis posterior.
  */
 import { cambioReal, conComa, controlDespuesDeLaDosis, densitometriaConCorticoides, DICHO_DEL_CAMBIO_REAL, diasEntre, serieDe, type PuntoDeLaSerie } from '@be/domain/dist/clinica';
 import { useCallback, useMemo, useState } from 'react';
@@ -26,6 +26,7 @@ import { profesional } from './sistemas';
 
 const LEVO = TOMA.find((t) => t.nombre === 'Levotiroxina')!;
 const CAMBIO = LEVO.cambia!;
+const INDICADA = CAMBIO.dosis.replace(' por día', '');
 export const EL_PEDIDO = HECHOS.find((h) => h.id === 'tiroides-26')!.pide!.find((p) => p.id === 'repetir-tsh')!;
 const EL_NODULO = HECHOS.find((h) => h.id === 'eco-tiroides')!;
 const CORTICOIDE = TOMA.find((t) => t.nombre === 'Prednisona')!;
@@ -54,7 +55,7 @@ export function Endocrinologia({ alVolver }: { alVolver: () => void }) {
       <Mesa
         quien={profesional('endocrinologia')}
         alVolver={alVolver}
-        dice={`La dosis cambió el ${cuando(CAMBIO.fecha)}. ${control.ok && !control.falta ? 'Después se volvió a medir.' : 'Cómo le quedó, todavía no se midió.'}`}
+        dice={`El ${cuando(CAMBIO.fecha)} se le indicó otra dosis. ${control.ok && !control.falta ? 'Hay una TSH posterior.' : 'No hay ninguna TSH posterior.'}`}
         dibujo={<IdaYVuelta serie={serie} cual={cual} alElegir={setCual} atraso={atraso} />}
         costado={
           <>
@@ -65,9 +66,9 @@ export function Endocrinologia({ alVolver }: { alVolver: () => void }) {
                 <>
                   <p className="be-mesa__numero">
                     <span>TSH con la dosis nueva</span>
-                    <strong>Sin medir</strong>
+                    <strong>Sin resultado</strong>
                     <small>
-                      Hace {control.ok ? control.semanas : 0} semanas que toma {CAMBIO.dosis.replace(' por día', '')}
+                      Hace {control.ok ? control.semanas : 0} semanas que se le indicaron {INDICADA}
                     </small>
                   </p>
                   <p>
@@ -91,7 +92,7 @@ export function Endocrinologia({ alVolver }: { alVolver: () => void }) {
               <ul className="be-mesa__lista">
                 <LoQueLeDejaronHoy para="endocrinologia" />
                 <li>
-                  <strong>Dos dosis anotadas.</strong> La tuya dice {CAMBIO.dosis.replace(' por día', '')}. Cardiología, en diciembre, anotó 50.
+                  <strong>Dos dosis anotadas.</strong> Indicaste {INDICADA}. Cardiología, en diciembre, anotó 50. {hoy.contesto.caja === null ? 'Cuál toma, ningún papel lo dice.' : `La caja que usa dice ${hoy.contesto.caja}: lo vio Farmacia hoy.`}
                 </li>
                 <li>
                   <strong>Se opera el {cuando(VIENE[1].fecha)}.</strong> Faltan {-diasDesde(VIENE[1].fecha)} días.
@@ -142,8 +143,8 @@ export function Endocrinologia({ alVolver }: { alVolver: () => void }) {
           </ul>
         </Bloque>
         <Bloque titulo="Lo que le pasa al siguiente">
-          <Dejar aviso={{ id: 'endocrinologia-dosis', de: 'endocrinologia', para: 'cardiologia', dice: 'La levotiroxina es de 75 µg por día desde el 29 de junio. En tu consulta de diciembre figura 50.' }} texto="Dejárselo a Cardiología" />
-          <Dejar aviso={{ id: 'endocrinologia-prednisona', de: 'endocrinologia', para: 'anestesia', dice: 'Toma prednisona 5 mg por día desde noviembre de 2025. Después de cambiar la dosis de levotiroxina, en junio, no se repitió la TSH.' }} texto="Dejárselo a Anestesia" />
+          <Dejar aviso={{ id: 'endocrinologia-dosis', de: 'endocrinologia', para: 'cardiologia', dice: 'El 29 de junio se indicaron 75 µg de levotiroxina por día. En tu consulta de diciembre figura 50.' }} texto="Dejárselo a Cardiología" />
+          <Dejar aviso={{ id: 'endocrinologia-prednisona', de: 'endocrinologia', para: 'anestesia', dice: 'Tiene indicada prednisona, 5 mg por día, desde noviembre de 2025. En junio se cambió la dosis de levotiroxina y no hay una TSH posterior.' }} texto="Dejárselo a Anestesia" />
           <Dejar aviso={{ id: 'endocrinologia-densitometria', de: 'endocrinologia', para: 'reumatologia', dice: 'Falta el resultado de la densitometría que pediste el 24 de noviembre de 2025. La última es de 2021.' }} texto="Dejárselo a Reumatología" />
         </Bloque>
       </Mesa>
@@ -168,7 +169,7 @@ function UnaMedida({ p }: { p: PuntoDeLaSerie }) {
         <small>Del {cuando(p.fecha)}</small>
       </p>
       <p>
-        {p.lugar === 'por-encima' ? 'Por encima' : p.lugar === 'por-debajo' ? 'Por debajo' : 'Dentro'} del rango de ese informe, de {conComa(p.rango!.desde!, 1)} a {conComa(p.rango!.hasta!, 1)}. Tomaba {dosisDel(p.fecha)}.
+        {p.lugar === 'por-encima' ? 'Por encima' : p.lugar === 'por-debajo' ? 'Por debajo' : 'Dentro'} del rango de ese informe, de {conComa(p.rango!.desde!, 1)} a {conComa(p.rango!.hasta!, 1)}. Tenía indicados {dosisDel(p.fecha)}.
       </p>
     </>
   );
@@ -215,7 +216,7 @@ function IdaYVuelta({ serie, cual, alElegir, atraso }: { serie: readonly PuntoDe
                   semanas
                 </tspan>
                 <tspan x={enElHueco} dy="1.25em">
-                  sin medir
+                  sin resultado
                 </tspan>
               </text>
               <path className="be-tsh__linea" d={`M${puntos.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}`} />
@@ -265,7 +266,7 @@ function IdaYVuelta({ serie, cual, alElegir, atraso }: { serie: readonly PuntoDe
         <span data-como="nombrada">TSH</span>
         <span data-como="franja">Rango del informe</span>
         <span data-como="falta">Falta</span>
-        <span data-como="escalon">Levotiroxina por día</span>
+        <span data-como="escalon">Levotiroxina indicada, por día</span>
       </p>
     </div>
   );
@@ -314,7 +315,7 @@ function LosHuesos() {
         <small>0</small>
       </div>
       <p>
-        {d.ok ? `La densitometría es de hace ${enAniosYMeses(DENSITOMETRIA.fecha)}. Después empezó prednisona, hace ${d.mesesConCorticoide} meses: con corticoides, la guía argentina propone repetirla cada ${d.cadaMeses[0]} a ${d.cadaMeses[1]}.` : d.motivo}
+        {d.ok ? `La densitometría es de hace ${enAniosYMeses(DENSITOMETRIA.fecha)}. Después se le indicó prednisona, hace ${d.mesesConCorticoide} meses: con corticoides, la guía argentina propone repetirla cada ${d.cadaMeses[0]} a ${d.cadaMeses[1]}.` : d.motivo}
       </p>
       <p>Reumatología la pidió en noviembre de 2025 y falta el resultado.</p>
     </Bloque>

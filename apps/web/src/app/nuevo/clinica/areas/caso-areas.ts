@@ -24,21 +24,24 @@ export interface RemedioDeLaLista {
   readonly cada: 'dia' | 'semana' | 'dolor';
   readonly ojo?: string;
 }
-const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'], ojo?: string): RemedioDeLaLista => {
-  const t = TOMA.find((x) => x.nombre === nombre)!;
-  return { id, nombre, dosis: t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
+/** El ácido fólico sale de los mismos papeles que el metotrexato. Si `caso.ts` ya lo trae, vale el de ahí. */
+const FOLICO = { nombre: 'Ácido fólico', desde: '2016-09-05', dosis: '5 mg, una vez por semana', cambia: undefined } as const;
+const deLaToma = (id: IdDeRemedio, nombre: string, cada: RemedioDeLaLista['cada'], ojo?: string, dosis?: string): RemedioDeLaLista => {
+  const t = TOMA.find((x) => x.nombre === nombre) ?? FOLICO;
+  return { id, nombre, dosis: dosis ?? t.cambia?.dosis ?? t.dosis, desde: t.desde, cada, ojo };
 };
 export const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] as const;
 /** «los lunes», «los sábados». */
 export const losDias = (d: number): string => `los ${DIAS[d]}${d > 4 ? 's' : ''}`;
 /** La lista entera, con los que se cruzan uno al lado del otro: del ibuprofeno salen tres, y por eso va en el medio. */
 export const LISTA: readonly RemedioDeLaLista[] = [
-  { id: 'folico', nombre: 'Ácido fólico', dosis: '5 mg por semana', desde: '2016-09-05', cada: 'semana' },
+  deLaToma('folico', FOLICO.nombre, 'semana'),
   deLaToma('metotrexato', 'Metotrexato', 'semana'),
   deLaToma('ibuprofeno', 'Ibuprofeno', 'dolor', 'Era por 7 días, y los días de dolor lo sigue tomando.'),
   deLaToma('losartan', 'Losartán', 'dia'),
   deLaToma('prednisona', 'Prednisona', 'dia'),
-  deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología la pasó a 75 µg en junio; un papel de diciembre dice 50.'),
+  // Cuál de las dos toma no consta: se dicen las dos.
+  deLaToma('levotiroxina', 'Levotiroxina', 'dia', 'Endocrinología indicó 75 µg en junio; Cardiología anotó 50 en diciembre. Cuál toma, ningún papel lo dice.', '75 o 50 µg por día'),
 ];
 
 // ─── Kinesiología ───

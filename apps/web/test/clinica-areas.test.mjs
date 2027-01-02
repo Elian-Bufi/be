@@ -600,7 +600,7 @@ describe('cada mesa', () => {
   it('endocrinología: lo que no se midió no tiene un valor dibujado, y los números son los del papel', () => {
     globalThis.LA_MEDIDA = { ancho: 400, alto: 430, rem: 16, ventana: 800 };
     const h = mesa(Endo.Endocrinologia);
-    assert.match(texto(h), /Sin medir Hace 26 semanas que toma 75 µg.*van 18 semanas de atraso/);
+    assert.match(texto(h), /Sin resultado Hace 26 semanas que se le indicaron 75 µg.*van 18 semanas de atraso/);
     const falta = Number(h.match(/data-falta="" aria-pressed="true" style="left:[\d.]+px;top:([\d.]+)px/)[1]);
     const abajoDelRango = Math.max(...[...h.matchAll(/class="be-hilos__eje"[^>]* y="([\d.]+)" text-anchor="end"/g)].map((m) => Number(m[1])));
     assert.ok(falta > abajoDelRango + 16, 'adentro de la escala sería un pronóstico');
@@ -825,6 +825,22 @@ describe('la historia se entera de lo que se hizo hoy en las mesas', () => {
     M.mirarUnResultado('creatinina', true, 'clinica');
     M.mirarUnResultado('hemoglobina', true, 'clinica');
     assert.equal(ofrece(), deLaHoja.filter((id) => !['creatinina', 'hemoglobina'].includes(id)).length);
+  });
+});
+
+describe('se dice lo que consta', () => {
+  it('qué dosis de levotiroxina toma no lo afirma ninguna mesa: dicen la que se indicó y la que anotó otro papel', () => {
+    for (const pieza of TODAS) assert.doesNotMatch(texto(mesa(pieza)), /(toma|tomaba|es de) (levotiroxina )?(50|75) µg/i, pieza.name);
+    const t = texto(mesa(Endo.Endocrinologia));
+    assert.match(t, /Indicaste 75 µg\. Cardiología, en diciembre, anotó 50\. Cuál toma, ningún papel lo dice\./);
+    for (const pieza of [Anes.Anestesia, Clinica.ClinicaMedica]) assert.match(texto(mesa(pieza)), /Levotiroxina 75 o 50 µg por día/, pieza.name);
+    M.contestar({ caja: 50 });
+    assert.match(texto(mesa(Endo.Endocrinologia)), /La caja que usa dice 50: lo vio Farmacia hoy\./);
+  });
+  it('cada remedio está una sola vez en la lista, lo traiga o no `caso.ts`', () => {
+    assert.equal(A.LISTA.length, 6);
+    assert.deepEqual([...new Set([...C.TOMA.map((t) => t.nombre), 'Ácido fólico'])].sort(), A.LISTA.map((r) => r.nombre).sort());
+    assert.equal((texto(mesa(Clinica.ClinicaMedica)).match(/Ácido fólico 5 mg/g) ?? []).length, 1);
   });
 });
 
