@@ -247,7 +247,10 @@ function LaPresion({ controles, cual, alElegir }: { controles: readonly Control[
         ))}
       </div>
       <p className="be-mesa__leyenda">
-        <span data-como="corte">El corte: {controles.some((c) => c.donde === 'En casa') ? '135/85 en casa, ' : ''}140/90 en el consultorio</span>
+        <span data-como="corte">
+          El corte: {controles.some((c) => c.donde === 'En casa') ? `${laPresion(CORTE_EN_CASA)} en casa, ` : ''}
+          {laPresion(CORTE_ACA)} en el consultorio
+        </span>
         <span data-como="lleno">Anotado</span>
         <span data-como="no-dice">No lo dice ningún papel</span>
       </p>
