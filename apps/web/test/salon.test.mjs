@@ -1126,6 +1126,18 @@ test('al armar, con el teclado, hay un atajo del principio del panel a la ficha 
   assert.deepEqual([...m.fallas, ...vacio.fallas], []);
 });
 
+test('al probar varios salones de ejemplo, el nombre del gimnasio sigue siendo el suyo', async () => {
+  const m = await abierto([eq(1, 'cinta', { x: -3 }), eq(2, 'prensa', { x: 0 })], { modo: 'armar' });
+  m.corre("GYM.nombre = 'Club del Sur'");
+  for (const modelo of ['fuerza', 'box', 'grande', 'casa']) {
+    m.toca({ modelo });
+    assert.deepEqual(m.ve('[GYM.modelo, GYM.nombre]'), [modelo, 'Club del Sur']);
+  }
+  m.toca({ modelo: 'anterior' });
+  assert.deepEqual(m.ve('[GYM.nombre, GYM.eq.length]'), ['Club del Sur', 2], 'y el que tenía vuelve entero');
+  assert.deepEqual(m.fallas, []);
+});
+
 test('con el teclado, el foco nunca queda en la nada: al abrir una máquina pasa a su ficha, y al cerrarla, a su grupo', async () => {
   const m = await abierto([eq(1, 'prensa', { x: -3 }), eq(2, 'cinta', { x: 3 })], { modo: 'recorrer' });
   const pagina = m.ventana.document;
