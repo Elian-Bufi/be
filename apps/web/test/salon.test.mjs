@@ -1047,6 +1047,14 @@ test('la primera vez se entra a un salón ya andando, con su nombre; se cambia d
   assert.deepEqual(m.fallas, []);
 });
 
+test('la primera vez no dice que el salón que se ve ya es el suyo: es desde donde arranca', async () => {
+  const m = await abrirElMotor({ modo: 'recorrer', pide: { primera: true } });
+  const dice = m.raiz.querySelector('.gy-hero').innerHTML;
+  assert.match(dice, /<h1>Así arranca<em>tu salón\.<\/em><\/h1>/);
+  assert.doesNotMatch(dice, /ya es/);
+  assert.match(dice, /¿Desde cuál empezás\?/);
+});
+
 test('a quien ya tiene su salón no le aparece, tampoco si llega mientras elige; y no se ofrece unir máquinas a uno que no es suyo', async () => {
   const con = await abierto([eq(1, 'prensa')], { modo: 'recorrer', pide: { primera: true } });
   assert.equal(con.raiz.hasAttribute('data-primera'), false, 'con un salón guardado, no');
