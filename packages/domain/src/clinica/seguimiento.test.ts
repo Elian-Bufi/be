@@ -152,10 +152,12 @@ test('el puente: sin permiso no cruza nada, y el permiso de un dato no abre otro
   for (const d of LOS_QUE_CRUZAN) assert.equal(cruza([], d, '2026-12-01', '2026-12-31'), false, d);
   assert.deepEqual(LOS_QUE_CRUZAN.filter((d) => cruza([SI], d, '2026-12-01', '2026-12-31')), ['presion']);
 });
-test('el puente: lo de antes de decir que sí no pasa, ni lo de después de retirarlo o de vencer', () => {
+test('el puente: lo de antes de decir que sí no pasa, ni lo de después de vencer; si lo retira, no se ve nada', () => {
   const pasan = (p: Partial<PermisoDeCruce>) => ['2026-10-31', '2026-11-01', '2026-12-09', '2026-12-10', '2026-12-11'].filter((f) => cruza([{ ...SI, ...p }], 'presion', f, '2026-12-31'));
   assert.deepEqual(pasan({}), ['2026-11-01', '2026-12-09', '2026-12-10', '2026-12-11']);
-  assert.deepEqual(pasan({ retirado: '2026-12-10' }), ['2026-11-01', '2026-12-09']);
+  for (const retirado of ['2026-12-10', '2026-12-31']) assert.deepEqual(pasan({ retirado }), [], 'tampoco lo que ya había llegado');
+  const otraVez = [{ ...SI, retirado: '2026-11-20' }, { ...SI, desde: '2026-12-10' }];
+  assert.deepEqual(['2026-11-05', '2026-12-09', '2026-12-10'].filter((f) => cruza(otraVez, 'presion', f, '2026-12-31')), ['2026-12-10'], 'volver a decir que sí no trae lo de antes');
   assert.deepEqual(pasan({ hasta: '2026-12-10' }), ['2026-11-01', '2026-12-09', '2026-12-10']);
 });
 test('el puente: lo que no se entiende no pasa', () => {

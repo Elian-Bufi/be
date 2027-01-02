@@ -7,8 +7,9 @@
 import { LO_QUE_CRUZA, LOS_QUE_CRUZAN, losQueCruzan, presionEnCasa, queVe, type DatoQueCruza, type PermisoDeCruce } from '@be/domain/dist/clinica';
 import { useState } from 'react';
 import { DATOS, HOY, PERSONA } from './caso';
-import { COMIO_EN_BE, DURMIO_EN_BE, ENTRENO_EN_BE, PERMISOS_DE_NORA, PESOS_EN_BE, PRESION_EN_CASA } from './caso-seguimiento';
+import { COMIO_EN_BE, DURMIO_EN_BE, ENTRENO_EN_BE, PESOS_EN_BE, PRESION_EN_CASA } from './caso-seguimiento';
 import { cuando } from './lectura';
+import { loComparte, tocarElPermiso, usePermisosDeNora } from './permisos-de-nora';
 import { conUnidad } from './seguir';
 
 const DE_BE: Readonly<Record<DatoQueCruza, readonly { readonly fecha: string }[]>> = { presion: PRESION_EN_CASA, glucosa: [], peso: PESOS_EN_BE, entrenamiento: ENTRENO_EN_BE, comidas: COMIO_EN_BE, descanso: DURMIO_EN_BE };
@@ -35,17 +36,12 @@ function enDosPalabras(dato: DatoQueCruza, permisos: readonly PermisoDeCruce[]):
 }
 
 export function SeguirPuente() {
-  const [permisos, setPermisos] = useState<readonly PermisoDeCruce[]>(PERMISOS_DE_NORA);
+  const permisos = usePermisosDeNora();
   const [ultimo, setUltimo] = useState<DatoQueCruza | null>(null);
-  const prendido = (d: DatoQueCruza) => permisos.some((p) => p.dato === d && p.retirado === null);
+  const prendido = (d: DatoQueCruza) => loComparte(permisos, d);
   const tocar = (d: DatoQueCruza) => {
     setUltimo(d);
-    setPermisos((van) => {
-      if (van.some((p) => p.dato === d && p.retirado === null)) return van.map((p) => (p.dato === d && p.retirado === null ? { ...p, retirado: HOY } : p));
-      // Lo retiró recién y se arrepintió: vuelve el que estaba.
-      if (van.some((p) => p.dato === d && p.retirado === HOY)) return van.map((p) => (p.dato === d && p.retirado === HOY ? { ...p, retirado: null } : p));
-      return [...van, { dato: d, desde: HOY, hasta: null, retirado: null }];
-    });
+    tocarElPermiso(d);
   };
   const operacion = DATOS.find((d) => d.indicacion);
   const vuelve = (['entrenador', 'nutricion'] as const).map((rol) => ({ rol, ve: operacion ? queVe({ rol, laAtiende: true }, operacion, HOY) : { nivel: 'nada' as const } }));
@@ -89,15 +85,14 @@ export function SeguirPuente() {
                   <span>No lo comparte</span>
                 ) : (
                   <span>
-                    {p.retirado ? `Lo apagó el ${cuando(p.retirado)}. ` : ''}
-                    {van ? `${CUENTA[d](van)}. ${enDosPalabras(d, permisos)}` : `Desde el ${cuando(p.desde)}. Todavía no hay nada nuevo`}
+                    {p.retirado ? `Lo apagó el ${cuando(p.retirado)}. Ya no se ve nada` : van ? `${CUENTA[d](van)}. ${enDosPalabras(d, permisos)}` : `Desde el ${cuando(p.desde)}. Todavía no hay nada nuevo`}
                   </span>
                 )}
               </li>
             );
           })}
         </ul>
-        <p className="be-nota">Llega solo lo anotado desde el día que dijo que sí. Si lo apaga, lo que ya llegó queda en la historia y no llega nada más.</p>
+        <p className="be-nota">Llega solo lo anotado desde el día que dijo que sí. Si lo apaga, deja de verse también lo que ya había llegado. Lo que alguien del equipo escribió en la historia queda.</p>
       </section>
       <section className="be-seguir__vuelve" aria-labelledby="puente-vuelve">
         <h2 id="puente-vuelve">
